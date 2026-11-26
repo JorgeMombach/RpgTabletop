@@ -199,7 +199,6 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   table: "tableShape(q, seed)",
   shelf: "shelf(q, seed)",
   bed: "bed(q, seed)",
-  bridge: "bridgeShape(q, seed)",
   well: "well(q, seed)",
   pillar: "pillar(q, seed)",
   statue: "statue(q, seed)",
@@ -372,7 +371,7 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
     // o veio corre ao longo da tábua: barril (tampa em y, aduelas para fora) e carroça (em x)
     float r = length(q);
     // a ponte tem as tábuas atravessadas (o veio em y)
-    vec2 grainUv = kind == ${KIND_INDEX("barrel")} ? (r < 0.285 ? vec2(q.y, q.x) : vec2(r * 3.0, atan(q.y, q.x) * 2.0)) : kind == ${KIND_INDEX("bridge")} ? q : vec2(q.y, q.x);
+    vec2 grainUv = kind == ${KIND_INDEX("barrel")} ? (r < 0.285 ? vec2(q.y, q.x) : vec2(r * 3.0, atan(q.y, q.x) * 2.0)) : vec2(q.y, q.x);
     float grain = vnoise(vec2(grainUv.x * 3.0, grainUv.y * 70.0)) * 0.6 + vnoise(vec2(grainUv.x * 9.0, grainUv.y * 180.0)) * 0.4;
     vec3 base = mat == ${PROP_MATERIALS.wood} ? vec3(0.52, 0.36, 0.21) : vec3(0.36, 0.25, 0.15);
     vec3 w = art(uDirt, world * 0.6, 0.6);

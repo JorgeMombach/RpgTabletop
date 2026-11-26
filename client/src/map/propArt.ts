@@ -1,7 +1,7 @@
 import type { PropKind } from "@rpg/shared";
 import { METALS, rivet, shade } from "./tokenArt";
 import { rng, shadowed, textured, WOODS } from "./wallKit";
-import { altar, bed, bones, bridge, cart, flowers, mushrooms, sacks, shelf, statue, tent, well } from "./propArtMore";
+import { altar, bed, bones, cart, flowers, mushrooms, sacks, shelf, statue, tent, well } from "./propArtMore";
 import { palm, pine, tallGrass } from "./plantArt";
 import { PROP_EXTENT } from "./props/propLayout";
 
@@ -761,7 +761,6 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   sacks,
   mushrooms,
   flowers: still(flowers),
-  bridge,
   pine: still(pine),
   palm: still(palm),
   tallGrass: still(tallGrass),

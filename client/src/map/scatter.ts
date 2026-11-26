@@ -80,7 +80,6 @@ const ROOM: Record<PropKind, number> = {
   sacks: 0.4,
   mushrooms: 0.25,
   flowers: 0.35,
-  bridge: 1.5,
   pine: 0.8,
   palm: 0.85,
   tallGrass: 0.35,

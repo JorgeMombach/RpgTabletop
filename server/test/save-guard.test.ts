@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encodeLayer } from "@rpg/shared";
+import { BRIDGE_KINDS, encodeLayer, FLOOR_MATERIALS, FRAME_STYLES, MAP_TORCH_COLORS, MAP_TORCH_STYLES, PROP_KINDS, STAIR_MATERIALS, STAIR_SHAPES, TABLE_STYLES, TERRAINS, WALL_STYLES, WEATHERS, type TableStyle, type WeatherId } from "@rpg/shared";
 import type { BossPhase, Combatant, FogState, Door, Drawing, InventoryItem, MapChest, MapProp, Bridge, Stair, MapTorch, GameState, Resource, Scene, StoredScene, LogEntry, MapEffect, MobTemplate, SavedAttack, Spell, TableRules, WeatherState, Wall, WallWindow, RollTable, TableLoot, GameClock, JournalEntry, WaterCurrent } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { useServer } from "./helpers";
@@ -237,6 +237,53 @@ describe("proteção do arquivo de sessão", () => {
     store.game.battle.map.imageVersion = before.battle.map.imageVersion;
     assert.deepEqual(store.game, before);
     assert.equal(store.mobCounters.get("t1"), 7);
+  });
+
+  // Os exemplos acima usam um valor de cada; aqui, todos os modelos que existem (tochas, objetos, terrenos, pisos,
+  // climas...): um modelo novo que o arquivo de sessão recusasse ou trocasse aparece aqui.
+  it("todos os modelos de cada coisa do mapa voltam iguais", () => {
+    // a mesa de madeira é a padrão: não vai no arquivo
+    const tableStyleSaved = (style: TableStyle) => (style === "wood" ? undefined : style);
+    const store = ctx.server.store;
+    const gm = store.createPlayer("Mestre", "gm");
+    const ana = store.createPlayer("Ana", "player");
+    const game = fullGame(ana.id, gm.id);
+    const { battle } = game;
+    // como o app guarda: a chama comum sem cor, a direção só na arandela
+    battle.torches = MAP_TORCH_STYLES.flatMap((style, styleIndex) =>
+      MAP_TORCH_COLORS.map((color, colorIndex) => ({
+        id: `t-${style}-${color}`,
+        col: styleIndex + 0.5,
+        row: colorIndex + 0.5,
+        style,
+        ...(color !== "flame" && { color }),
+        ...(style === "sconce" && { facing: 180 }),
+      })),
+    );
+    battle.props = PROP_KINDS.map((kind, index) => ({ id: `p-${kind}`, kind, col: index + 0.5, row: 12.5, size: 1, rotation: 0, seed: index, above: false, blocks: true }));
+    battle.bridges = BRIDGE_KINDS.map((kind, index) => ({ id: `b-${kind}`, from: { x: 1, y: index * 3 + 1 }, to: { x: 6, y: index * 3 + 1 }, width: 2, kind }));
+    // a escada de mão é sempre de madeira e com uma casa de largura
+    battle.stairs = STAIR_SHAPES.flatMap((shape, shapeIndex) =>
+      (shape === "ladder" ? (["wood"] as const) : STAIR_MATERIALS).map((material, materialIndex) => ({ id: `s-${shape}-${material}`, shape, points: [{ x: shapeIndex * 4 + 1, y: materialIndex * 4 + 1 }, { x: shapeIndex * 4 + 3, y: materialIndex * 4 + 1 }], width: shape === "ladder" ? 1 : 2, material, exit: "up" as const })),
+    );
+    battle.walls = WALL_STYLES.map((style, index) => ({ id: `w-${style}`, from: { col: index, row: 20 }, to: { col: index + 1, row: 20 }, thickness: 0.3, style }));
+    // todos os terrenos num pedaço (inclusive mar e neve) e todos os pisos, um em cada casa
+    battle.terrain = { "0,0": Object.fromEntries(TERRAINS.map((terrain, index) => [terrain, encodeLayer(new Uint8Array(1024).fill(index * 20 + 10))])) };
+    battle.floors = { "0,0": encodeLayer(Uint8Array.from({ length: 1024 }, (_, index) => (index % (FLOOR_MATERIALS.length + 1)))) };
+    store.game = game;
+    for (const kind of Object.keys(WEATHERS) as WeatherId[]) {
+      for (const [index, frameStyle] of FRAME_STYLES.entries()) {
+        store.game.battle.weather = { ...store.game.battle.weather, kind };
+        const { tableStyle: _previous, ...map } = store.game.battle.map;
+        const tableStyle = tableStyleSaved(TABLE_STYLES[index % TABLE_STYLES.length]);
+        store.game.battle.map = { ...map, frame: { cols: 30, rows: 20, style: frameStyle }, ...(tableStyle && { tableStyle }) };
+        const before = structuredClone(store.game);
+        importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
+        // a versão da imagem sobe de propósito ao carregar
+        store.game.battle.map.imageVersion = before.battle.map.imageVersion;
+        assert.deepEqual(store.game, before, `clima ${kind}, moldura ${frameStyle}`);
+      }
+    }
   });
 
   it("donos são religados também no estado de antes de Transformar", () => {

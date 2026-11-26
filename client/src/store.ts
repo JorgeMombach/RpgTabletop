@@ -93,8 +93,7 @@ export interface AppStore extends DicePrefs {
   calibRect: Rect | null;
   /** Centro da visão atual do mapa, em pixels do mapa. */
   viewCenter: { x: number; y: number };
-  /** Estado da mesa no último salvamento ou carregamento de arquivo (E18); `null` = nunca salvou. */
-  savedSnapshot: string | null;
+  /** Hora do último arquivo salvo ou carregado (E18); `null` = nenhum. Se há o que salvar, quem diz é o servidor. */
   savedAt: Date | null;
   /**
    * Tokens esperando um clique no mapa: conjurados (E21), um por clique, com a distância até quem conjurou
@@ -217,7 +216,6 @@ export const useApp = create<AppStore>(() => ({
   tool: "move",
   calibRect: null,
   viewCenter: { x: 0, y: 0 },
-  savedSnapshot: null,
   savedAt: null,
   placing: null,
   gathering: false,

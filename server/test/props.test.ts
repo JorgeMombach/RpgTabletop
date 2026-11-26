@@ -60,9 +60,9 @@ describe("objetos no mapa", () => {
 
   it("segunda leva: estátua, barraca e estante atrapalham a visão; os outros não; nenhum fica por cima dos tokens", async () => {
     const { g } = await setup();
-    const kinds = ["statue", "bones", "altar", "tent", "cart", "well", "shelf", "bed", "sacks", "mushrooms", "flowers", "bridge"] as const;
+    const kinds = ["statue", "bones", "altar", "tent", "cart", "well", "shelf", "bed", "sacks", "mushrooms", "flowers"] as const;
     const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
-    assert.equal(ids.length, 12);
+    assert.equal(ids.length, 11);
     assert.deepEqual(
       props().filter((p) => p.blocks).map((p) => p.kind),
       ["statue", "tent", "shelf"],

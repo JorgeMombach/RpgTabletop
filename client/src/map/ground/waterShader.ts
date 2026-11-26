@@ -16,8 +16,8 @@ export const MAX_ROCKS = 16;
 
 /** Profundidade e distância da água guardadas em 0–1 na textura assada. */
 const DEPTH_RANGE = "64.0";
-const WATER_RANGE = "136.0";
-const WATER_OFFSET = "8.0";
+export const WATER_RANGE = "136.0";
+export const WATER_OFFSET = "8.0";
 
 const COMMON = `
 const float UNIT = 48.0;            // px do teste por casa

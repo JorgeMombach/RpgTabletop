@@ -6,6 +6,22 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Alterado
+
+- **Construir:** a ferramenta *Pincel* agora se chama *Pintar efeitos* (é ela que pinta fogo, gelo, teia… casa a casa).
+
+### Removido
+
+- **Ponte de tábuas dos objetos:** saiu do painel *Objetos*; a ferramenta *Ponte* faz pontes de tábuas, pedra e corda.
+
+### Corrigido
+
+- **Mar junto à moldura:** o mar vai direto até a moldura, sem a faixa de praia ou de terra que aparecia quando havia terreno pintado do lado de fora.
+- **Sombra e luz fora da moldura:** a sombra do relevo e a poça de luz das tochas não passam mais para a mesa; fora da moldura fica só a luz geral da cena.
+- **Mar aberto:** a água rasa, a espuma e as ondas aparecem só junto à terra pintada (areia, grama, neve…); onde não há nada pintado em volta, o mar continua fundo e some aos poucos, como na borda do mapa.
+- **Clima sobre a água:** neve, granizo, poças de chuva e folhas não se acumulam mais em cima do mar, de lagos e de rios (píer, cais e pontes continuam cobertos).
+- **Aviso de não salvo:** fechar o app (ou a aba) agora pergunta se quer salvar depois de qualquer alteração, inclusive só pintar terreno, relevo ou piso, ou pôr objetos, paredes e luzes num mapa sem imagem. Antes, sem personagens nem imagem de mapa, fechava direto e perdia tudo.
+
 ## [2.15.0] - 2026-11-25
 
 ### Adicionado

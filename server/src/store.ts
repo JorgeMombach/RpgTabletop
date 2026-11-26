@@ -88,6 +88,12 @@ export class Store {
   handoutVersion = 0;
   /** Diário da campanha (Passo 14): a versão sobe a cada mudança (o servidor reenvia a cada um o que ele pode ler). */
   journalVersion = 0;
+  /**
+   * Alterações do que vai no arquivo de sessão: sobe a cada ação aceita (menos as de `UNSAVED_ACTIONS`). Igual a
+   * `savedRevision` = nada a salvar (mesa recém-aberta, logo depois de salvar ou de carregar um arquivo).
+   */
+  revision = 0;
+  savedRevision = 0;
   /** Terreno pintado a mandar no próximo envio: só estes pedaços, ou o inteiro (`"all"`). */
   terrainDirty: Set<string> | "all" = new Set();
   /** Relevo a mandar no próximo envio (como o terreno). */

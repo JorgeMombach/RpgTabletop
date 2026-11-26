@@ -315,25 +315,6 @@ Hit bed(vec2 q, float seed) {
   return o;
 }
 
-Hit bridgeShape(vec2 q, float seed) {
-  Hit o = none();
-  float L = 1.6, W = 0.48;
-  for (int i = 0; i < 2 + uNoUnroll; i++) {
-    float side = i == 0 ? -1.0 : 1.0;
-    take(o, sdBox(q - vec2(0.0, side * W * 0.9), vec2(L, 0.05)), 0.22, M_DARK, 0.4);
-    take(o, sdSegment(q, vec2(-L + 0.08, side * (W + 0.06)), vec2(L - 0.08, side * (W + 0.06)), 0.015), 0.62, M_CLOTH, 0.2);
-  }
-  float pw = 0.14, k = floor((q.x + L) / pw), f = fract((q.x + L) / pw);
-  float plank = sdBox(q - vec2(0.0, (hash12(vec2(k, seed)) - 0.5) * 0.06), vec2(L, W));
-  take(o, plank, 0.3, M_WOOD, hash12(vec2(k, seed * 1.3)));
-  if (o.mat == M_WOOD && plank > 0.0) o.edge = min(plank, min(f, 1.0 - f) * pw);
-  for (int i = 0; i < 4 + uNoUnroll; i++) {
-    vec2 c = vec2(i % 2 == 0 ? -L + 0.08 : L - 0.08, i < 2 ? -W - 0.06 : W + 0.06);
-    take(o, sdBox(q - c, vec2(0.055)), 0.7, M_DARK, 0.6);
-  }
-  return o;
-}
-
 Hit well(vec2 q, float seed) {
   Hit o = none();
   float r = length(q), a = atan(q.y, q.x);

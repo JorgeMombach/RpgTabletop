@@ -1523,6 +1523,10 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     }),
     [state.battle.walls, state.battle.map.wallStyle],
   );
+  // a moldura corta a luz da cena (só o tamanho: não refaz a luz à toa)
+  const frameCols = state.battle.map.frame?.cols;
+  const frameRows = state.battle.map.frame?.rows;
+  const lightFrame = useMemo(() => (frameCols !== undefined && frameRows !== undefined ? { cols: frameCols, rows: frameRows } : null), [frameCols, frameRows]);
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit
@@ -1533,10 +1537,11 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             scene: state.battle.weather.light,
             // O mestre nunca fica no breu (dá para trabalhar); quem vê como jogador (outra visão) vê o breu deles.
             floor: gm ? GM_FLOOR : null,
+            frame: lightFrame,
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofs, state.battle.torches, torchKey, state.battle.weather.light, gm, dragging, grid],
+    [groundLit, blockers, roofs, state.battle.torches, torchKey, state.battle.weather.light, gm, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encodeLayer, fieldScale, toHalfFloat, riverField, signedDistance, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, waterBounds, waterField, waterHalfWidth, paintRelief, SHORE_BANK, SHORE_BEACH, SHORE_NONE, SHORE_ROCK, type ReliefChunks, type TerrainChunks, type TerrainId, type WaterCurrent } from "@rpg/shared";
+import { encodeLayer, fieldScale, paintTerrain, toHalfFloat, riverField, signedDistance, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, waterBounds, waterField, waterHalfWidth, paintRelief, SHORE_BANK, SHORE_BEACH, SHORE_NONE, SHORE_ROCK, type ReliefChunks, type TerrainChunks, type TerrainId, type WaterCurrent } from "@rpg/shared";
 
 // Água animada (docs/design/agua.md): máscara da água a partir do terreno, distância com sinal e coordenadas do rio.
 
@@ -195,6 +195,46 @@ describe("mar: campo da água", () => {
     const { field } = fieldOf(chunks);
     const middle = Math.floor(field.height / 2) * field.width;
     for (let x = 0; x < field.width; x++) assert.ok(field.sdf[middle + x] > 0, `água no pixel ${x} de ${field.width}`);
+  });
+
+  it("borda aberta não é costa: neve em cima, nada embaixo nem dos lados (só a neve faz costa)", () => {
+    // como no app: retângulos do pincel de terreno (borda macia)
+    const chunks: TerrainChunks = {};
+    paintTerrain(chunks, { terrain: "snow", radius: 1, strength: 1, points: [], rect: { from: { x: 2, y: 2 }, to: { x: 22, y: 6 } } });
+    paintTerrain(chunks, { terrain: "sea", radius: 1, strength: 1, points: [], rect: { from: { x: 2, y: 6 }, to: { x: 22, y: 10 } } });
+    const { rect, field } = fieldOf(chunks);
+    const coastCells = (col: number, row: number) => field.sdf[pixel(rect, field.width, col, row)] / PER;
+    // longe da neve (embaixo e nos lados), a distância até a costa não cai na beira do campo
+    assert.ok(coastCells(12, rect.row + rect.rows - 1) > 2, "última linha embaixo");
+    assert.ok(coastCells(rect.col + rect.cols - 1, 8) > 2, "última coluna à direita");
+    assert.ok(coastCells(rect.col, 8) > 2, "primeira coluna à esquerda");
+    // junto da neve, sim: costa
+    assert.ok(coastCells(12, 6) < 1);
+  });
+
+  it("moldura: areia pintada fora dela não vira costa (o mar vai direto até a moldura)", () => {
+    const chunks: TerrainChunks = {};
+    paint(chunks, "sea", (col) => col < 12, 20, 20);
+    paint(chunks, "sand", (col) => col >= 12, 20, 20);
+    const [rect] = waterBounds(chunks, 2);
+    assert.ok(rect);
+    const loose = waterField(chunks, rect, PER);
+    const framed = waterField(chunks, rect, PER, undefined, { cols: 12, rows: 20 });
+    // sem moldura, a areia faz praia na coluna 11; com a moldura em 12, nada ali é costa e o mar segue além dela
+    assert.equal(loose.shore[pixel(rect, loose.width, 11, 8)], SHORE_BEACH);
+    assert.equal(framed.shore[pixel(rect, framed.width, 11, 8)], SHORE_NONE);
+    assert.ok(framed.sdf[pixel(rect, framed.width, 12, 8)] > 0, "água logo depois da moldura");
+  });
+
+  it("moldura: lago que atravessa a moldura não ganha barranco na linha dela", () => {
+    const chunks: TerrainChunks = {};
+    paint(chunks, "water", (col, row) => col >= 4 && row >= 4 && row < 10, 20, 20);
+    const [rect] = waterBounds(chunks, 2);
+    assert.ok(rect);
+    const framed = waterField(chunks, rect, PER, undefined, { cols: 12, rows: 20 });
+    // a água segue além da moldura (a casa 12 já é fora): sem margem na coluna 11
+    assert.ok(framed.sdf[pixel(rect, framed.width, 11, 7)] > PER, "longe da margem na beira da moldura");
+    assert.ok(framed.sdf[pixel(rect, framed.width, 13, 7)] > 0, "água do lado de fora");
   });
 
   it("costa: areia dá praia, pedra e relevo dão pedra, grama plana dá margem", () => {

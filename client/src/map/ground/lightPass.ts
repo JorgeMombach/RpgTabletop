@@ -1,6 +1,6 @@
 import type { TorchFlicker } from "../torchModels";
 import type { TorchDraw } from "./torchPass";
-import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, type LightId, type Segment } from "@rpg/shared";
+import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, type LightId, type Segment, type FrameClip } from "@rpg/shared";
 import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
@@ -44,6 +44,11 @@ export interface LightingInput {
   rooms: number[][];
   /** Janelas abertas: o sol entra por elas no cômodo. */
   windows: Segment[];
+  /**
+   * Moldura da cena (docs/design/moldura.md): fora dela (a mesa e a própria moldura) fica só a luz geral da cena, sem
+   * sombra nem luz de tocha (a sombra do relevo e a poça da tocha não passam para a mesa).
+   */
+  frame: FrameClip | null;
 }
 
 /** Origens deslocadas de cada tocha (a chama tem tamanho: a sombra sai macia). */
@@ -506,6 +511,11 @@ export class LightPass {
     gl.useProgram(this.lightOut.program);
     useVertices(gl, this.triangle);
     gl.uniform2f(uniformOf(gl, this.lightOut, "uCanvas"), width, height);
+    this.setView(this.lightOut, view);
+    const frame = input.frame;
+    gl.uniform3f(uniformOf(gl, this.lightOut, "uFrame"), frame?.cols ?? 0, frame?.rows ?? 0, frame ? 1 : 0);
+    const open = this.current;
+    gl.uniform3f(uniformOf(gl, this.lightOut, "uOpen"), open.ambient[0] + open.sun[0], open.ambient[1] + open.sun[1], open.ambient[2] + open.sun[2]);
     const floor = input.floor ?? [0, 0, 0];
     gl.uniform3f(uniformOf(gl, this.lightOut, "uFloor"), floor[0], floor[1], floor[2]);
     if (this.lightTexture) bindTextures(gl, this.lightOut, [["uLight", this.lightTexture]]);

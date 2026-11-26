@@ -17,8 +17,7 @@ export function CloseGuard() {
 
   useEffect(() => {
     desktop?.guardClose(() => {
-      const { state, journal, savedSnapshot } = useApp.getState();
-      if (isUnsaved(state, journal, savedSnapshot)) setAsking(true);
+      if (isUnsaved(useApp.getState().state)) setAsking(true);
       else desktop?.confirmClose();
     });
   }, []);

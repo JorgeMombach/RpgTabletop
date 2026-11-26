@@ -685,7 +685,6 @@ export const PROP_KINDS = [
   "sacks",
   "mushrooms",
   "flowers",
-  "bridge",
   // Vento nas plantas (docs/design/vento.md).
   "pine",
   "palm",
@@ -722,7 +721,6 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   sacks: { above: false, blocks: false, foot: 0.4 },
   mushrooms: { above: false, blocks: false, foot: 0.25 },
   flowers: { above: false, blocks: false, foot: 0.3 },
-  bridge: { above: false, blocks: false, foot: 0.6 },
   pine: { above: true, blocks: true, foot: 0.25 },
   palm: { above: true, blocks: false, foot: 0.15 },
   tallGrass: { above: false, blocks: false, foot: 0.3 },
@@ -1090,6 +1088,8 @@ export interface ClientState {
   sound: SoundState;
   /** Jogo pausado pelo mestre (Passo 7): aviso na tela de todos e tokens dos jogadores parados. Não vai no arquivo de sessão. */
   pause: { message: string } | null;
+  /** Há alteração desde o último arquivo salvo ou carregado (o aviso ao fechar). Só o mestre; jogador recebe `false`. */
+  unsaved: boolean;
   /** Só para o mestre: arquivos da pasta de sons (E25); `null` = pasta não configurada. */
   soundLibrary?: string[] | null;
   /** Só para o mestre: endereços para passar aos jogadores. */

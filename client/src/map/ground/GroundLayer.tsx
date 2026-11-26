@@ -456,6 +456,11 @@ export const GroundLayer = memo(function GroundLayer({
     return () => clearTimeout(timer);
   }, [hasSea, relief]);
 
+  // A moldura entra nas contas da água (fora dela, sem pintura): só o tamanho, para não refazer à toa.
+  const frameCols = frameInput?.frame.cols;
+  const frameRows = frameInput?.frame.rows;
+  const waterFrame = useMemo(() => (frameCols !== undefined && frameRows !== undefined ? { cols: frameCols, rows: frameRows } : null), [frameCols, frameRows]);
+
   // Água: as contas no Worker, só com o terreno confirmado (a prévia do pincel não conta).
   const lastCommitted = useRef<TerrainChunks | null>(null);
   useEffect(() => {
@@ -467,11 +472,11 @@ export const GroundLayer = memo(function GroundLayer({
     }
     const timer = window.setTimeout(() => {
       jobId.current += 1;
-      const job: WaterJob = { id: jobId.current, chunks: committed, currents, rocks, perCell: PER_CELL, relief: seaRelief };
+      const job: WaterJob = { id: jobId.current, chunks: committed, currents, rocks, perCell: PER_CELL, relief: seaRelief, frame: waterFrame };
       worker.postMessage(job);
     }, SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [worker, committed, currents, rocks, seaRelief]);
+  }, [worker, committed, currents, rocks, seaRelief, waterFrame]);
 
   const groundView: GroundView = {
     offsetX: grid.offsetX,

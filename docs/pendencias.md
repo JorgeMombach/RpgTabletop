@@ -230,6 +230,17 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 - [ ] Rio com o pincel mínimo (0,5): água no meio, margem estreita. Rio largo, lago e água funda: margem mais rasa e suave, sem degrau estranho na borda.
 - [ ] Mexer na água (pintar, apagar, correnteza): sem engasgo novo (a meia largura é calculada no Worker).
 
+### Ajustes da 2.16, bloco 1 (moldura, nomes e objetos)
+
+- [ ] Aba *Pintar efeitos* (era *Pincel*) no *Construir*, em português, inglês e espanhol; o atalho E continua.
+- [ ] Painel *Objetos* sem a ponte de tábuas; a ferramenta *Ponte* continua igual.
+- [ ] Mar pintado até a moldura, com areia ou grama pintada do lado de fora: a água vai direto até a moldura, sem faixa de praia, espuma ou terra.
+- [ ] Penhasco do *Relevo* encostado na moldura, no entardecer: a sombra não passa para a mesa. À noite, uma tocha junto à moldura não ilumina a mesa.
+- [ ] Mar pintado com terra só de um lado (ex.: neve em cima, nada embaixo nem dos lados): espuma, água rasa e ondas só junto à neve; nos outros lados o mar fica fundo e some aos poucos.
+- [ ] Neve, granizo e chuva por uns 2 minutos numa cena com mar, lago, rio e um píer: nada acumula na água; o píer, as pontes e a terra ficam cobertos.
+- [ ] App do mestre aberto do zero: pintar só um pouco de terreno (sem imagem nem personagens) e fechar a janela: aparece *Salvar e sair*. Salvar, fechar de novo: fecha direto. Cancelar o *Salvar como*: o *Não salvo* continua.
+- [ ] Carregar um arquivo salvo antes da 2.16 (com tochas, objetos, pontes, escadas, mar e neve): tudo volta igual, e o painel *Sessão* não mostra *Não salvo* logo depois de carregar.
+
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 
 - [ ] Os 10 modelos pelo painel *Tochas*, nas 5 cores: dia, entardecer, luar e noite; perto e longe nítidos; como na página aprovada ([luzes-teste.html](design/luzes-teste.html)).

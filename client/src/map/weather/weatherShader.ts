@@ -1,4 +1,5 @@
 import type { WeatherId } from "@rpg/shared";
+import { WATER_OFFSET, WATER_RANGE } from "../ground/waterShader";
 
 /**
  * Shaders do clima vivendo no mapa (docs/design/clima.md), gerados dos aprovados na página (docs/design/clima-teste.ts):
@@ -75,9 +76,19 @@ export const WEATHER_COVER_FRAGMENT = `#version 300 es
 precision highp float;
 out vec4 outColor;
 ${WEATHER_COMMON}
+uniform sampler2D uWaterLook, uWaterData;   // a água assada na tela (cobertura no alfa; distância da beira no azul)
+uniform sampler2D uFloorOver, uBridgeOver;  // píer e cais, pontes e escadas por cima da água (o clima pousa neles)
+/** 1 onde a superfície da água aparece (lago, rio, mar), 0 na terra, na margem e sobre píer e ponte. */
+float waterBelow() {
+  vec2 uv = gl_FragCoord.xy / uCanvas;
+  float w = texture(uWaterData, uv).b * ${WATER_RANGE} - ${WATER_OFFSET};
+  float water = texture(uWaterLook, uv).a * smoothstep(-1.0, 4.0, w);
+  return water * (1.0 - texture(uFloorOver, uv).a) * (1.0 - texture(uBridgeOver, uv).a);
+}
 void main() {
   vec2 c = cellNow();
-  float open = 1.0 - roofAt(c);
+  // dentro dos cômodos e sobre a água nada pousa (neve, granizo, poças e folhas afundam ou viram água)
+  float open = (1.0 - roofAt(c)) * (1.0 - waterBelow());
   float acc = uAcc * uIntensity;
   vec4 col = vec4(0.0);
   if (uKind == 0 || uKind == 1 || uKind == 7 || uKind == 10) {

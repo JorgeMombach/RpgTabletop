@@ -1,6 +1,6 @@
 // Salvar a sessão em arquivo (E18) e o controle de "alterações não salvas", usados pelo painel Sessão
 // e pelo aviso ao fechar o app do mestre (E12).
-import type { ClientState, JournalEntry, SessionExportResult } from "@rpg/shared";
+import type { ActionResult, ClientState, SessionExportResult } from "@rpg/shared";
 import { localizeError, t } from "./i18n";
 import { socket } from "./socket";
 import { useApp } from "./store";
@@ -22,26 +22,16 @@ export function sessionFileName(date = new Date()) {
 }
 
 /**
- * O que vai para o arquivo; jogadores entrando e saindo não contam como alteração. O diário chega à parte (Passo 14).
- * Campo novo do jogo que vai no arquivo de sessão e chega ao mestre entra aqui também, senão mexer só nele não acende o "Não salvo".
+ * Há alteração não salva: quem conta é o servidor (toda ação que muda o que vai no arquivo, inclusive terreno, relevo e
+ * piso, que não chegam no estado). Jogadores entrando e saindo não contam.
  */
-function snapshot(s: ClientState | null, journal: JournalEntry[]): string {
-  if (!s) return "";
-  return JSON.stringify([s.templates, s.allies, s.battle, s.log, s.sceneId, s.scenes, s.rules, s.lootSeconds, s.tables, s.clock, journal]);
+export function isUnsaved(state: ClientState | null): boolean {
+  return state?.unsaved ?? false;
 }
 
-/** Nada que valha salvar ainda (mesa vazia). */
-function empty(s: ClientState | null, journal: JournalEntry[]): boolean {
-  return !s || (s.allies.length + s.templates.length + s.battle.mobs.length + s.battle.npcs.length + s.tables.length + journal.length === 0 && !s.battle.map.hasImage);
-}
-
-export function isUnsaved(state: ClientState | null, journal: JournalEntry[], savedSnapshot: string | null): boolean {
-  return !empty(state, journal) && snapshot(state, journal) !== savedSnapshot;
-}
-
-/** O estado que está na mesa agora conta como salvo (depois de salvar ou carregar um arquivo). */
+/** A hora do último arquivo salvo ou carregado (o "Salvo às…" do painel Sessão). */
 export function markSaved(at = new Date()) {
-  useApp.setState((s) => ({ savedSnapshot: snapshot(s.state, s.journal), savedAt: at }));
+  useApp.setState({ savedAt: at });
 }
 
 function download(name: string, content: string) {
@@ -79,6 +69,12 @@ export async function saveSessionFile(): Promise<boolean> {
   } else {
     download(name, json);
   }
-  markSaved();
+  // só agora (o arquivo foi gravado) a mesa até essa alteração conta como salva; sem resposta, o aviso continua aceso
+  try {
+    const saved: ActionResult = await socket.timeout(10_000).emitWithAck("session:saved", res.revision);
+    if (saved.ok) markSaved();
+  } catch {
+    // o arquivo foi gravado; só o servidor não soube
+  }
   return true;
 }

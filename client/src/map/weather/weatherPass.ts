@@ -26,6 +26,13 @@ export interface WeatherInput {
   rooms: number[][];
 }
 
+/** O que está embaixo do clima no chão, na resolução da tela: a água assada e o que passa por cima dela. */
+export interface WeatherGround {
+  water: { terrain: WebGLTexture; data: WebGLTexture } | null;
+  floor: WebGLTexture | null;
+  bridge: WebGLTexture | null;
+}
+
 /** Lado máximo da textura do telhado (px). */
 const ROOF_MAX_SIDE = 2048;
 
@@ -84,10 +91,17 @@ export class WeatherPass {
     return last === null ? 0 : flash(time - last);
   }
 
-  /** A cobertura do chão no alvo ligado (cor pré-multiplicada). */
-  drawCover(view: GroundView, width: number, height: number, now: number) {
-    const program = (this.cover ??= linkProgram(this.gl, FULLSCREEN_VERTEX, WEATHER_COVER_FRAGMENT, "aPos"));
-    this.drawWith(program, view, width, height, now, null);
+  /** A cobertura do chão no alvo ligado (cor pré-multiplicada), fora da água (`ground`: o que está embaixo). */
+  drawCover(view: GroundView, width: number, height: number, now: number, ground: WeatherGround) {
+    const { gl } = this;
+    const program = (this.cover ??= linkProgram(gl, FULLSCREEN_VERTEX, WEATHER_COVER_FRAGMENT, "aPos"));
+    this.drawWith(program, view, width, height, now, null, [
+      // sem água, a cobertura transparente (alfa 0) deixa tudo como terra
+      ["uWaterLook", ground.water?.terrain ?? this.blank, 2],
+      ["uWaterData", ground.water?.data ?? this.blank, 3],
+      ["uFloorOver", ground.floor ?? this.blank, 4],
+      ["uBridgeOver", ground.bridge ?? this.blank, 5],
+    ]);
   }
 
   /** O que anda no ar (sem o que brilha). */
@@ -124,7 +138,7 @@ export class WeatherPass {
     return this.glowing || this.flash(now) > 0;
   }
 
-  private drawWith(program: Program, view: GroundView, width: number, height: number, now: number, glow: number | null) {
+  private drawWith(program: Program, view: GroundView, width: number, height: number, now: number, glow: number | null, extra: readonly (readonly [string, WebGLTexture, number])[] = []) {
     const { gl } = this;
     const input = this.input;
     if (!input) return;
@@ -152,6 +166,7 @@ export class WeatherPass {
     for (const [name, texture, unit] of [
       ["uNoise", noise, 0],
       ["uRoof", this.roof ?? this.blank, 1],
+      ...extra,
     ] as const) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);

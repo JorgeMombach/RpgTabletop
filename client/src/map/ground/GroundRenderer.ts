@@ -16,7 +16,7 @@ import { PropPass } from "../props/propPass";
 import { HeightPass } from "./heightPass";
 import { FogPass, type FogInput } from "./fogPass";
 import { EffectPass } from "../effects/effectPass";
-import { WeatherPass, type WeatherInput } from "../weather/weatherPass";
+import { WeatherPass, type WeatherGround, type WeatherInput } from "../weather/weatherPass";
 import { FramePass, type FrameInput } from "./framePass";
 import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
@@ -595,10 +595,16 @@ export class GroundRenderer {
     // sem nada brilhando (o comum: só brasas e afins brilham, e o clarão é um instante), a imagem de brilho é
     // esvaziada uma vez e não é refeita a cada quadro
     const glowNow = this.weather.glowsAt(now);
+    // neve, granizo e poças não pousam na água (píer, cais, ponte e escada por cima dela continuam cobertos)
+    const ground: WeatherGround = {
+      water: this.water.bakedImages,
+      floor: this.floor.empty ? null : this.floorImage,
+      bridge: this.bridges.empty && this.stairs.empty ? null : this.bridgeImage,
+    };
     const skipGlow = !glowNow && this.weatherGlowBlank;
     this.weatherGlowBlank = !glowNow;
     for (const [draw, target] of [
-      [() => this.weather.drawCover(view, width, height, now), this.weatherGroundImage],
+      [() => this.weather.drawCover(view, width, height, now, ground), this.weatherGroundImage],
       [() => this.weather.drawAir(view, width, height, now), this.weatherAirImage],
       [() => this.weather.drawGlow(view, width, height, now), this.weatherGlowImage],
     ] as const) {

@@ -1,3 +1,4 @@
+import type { FrameClip } from "./frame";
 import { reliefAt, type ReliefChunks } from "./relief";
 import { chunkKey, decodeLayer, isWaterTerrain, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, TERRAINS, type TerrainChunks, type TerrainId } from "./terrain";
 import type { WaterCurrent } from "./types";
@@ -43,6 +44,8 @@ const BEACH_TERRAINS: ReadonlySet<TerrainId> = new Set<TerrainId>(["sand", "pack
 const ROCK_TERRAINS: ReadonlySet<TerrainId> = new Set<TerrainId>(["stone", "stoneLight"]);
 /** Até onde (casas) o mar continua além da pintura, onde não há nada pintado (a borda aberta). */
 const SEA_OPEN_CELLS = 2;
+/** Até onde o campo da água preenche o vazio junto ao mar: a folga inteira do campo (a beira some pelo desenho). */
+const SEA_FILL_CELLS = SEA_OPEN_CELLS + 2;
 
 /** Ponto fino conta como água com mais da metade de água (rasa + funda). */
 const WATER_THRESHOLD = 127;
@@ -277,8 +280,16 @@ export function waterHalfWidth(sdf: Float32Array, width: number, height: number,
  * Campo de um grupo de água: a quantidade de água (rasa + funda) dos pontos finos do terreno, interpolada em cada
  * pixel; mais da metade = dentro. `deep` = parte funda dessa água.
  */
-export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: number, relief?: ReliefChunks): WaterField {
-  const read = fineReader(chunks);
+/**
+ * Com moldura (docs/design/moldura.md), fora dela vale o ponto de dentro mais perto da borda: o que estiver pintado lá
+ * fora (areia de antes da moldura) não vira costa, e mar, lago ou rio na borda continuam além dela (a mesa cobre), sem
+ * beira na linha da moldura.
+ */
+export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: number, relief?: ReliefChunks, frame?: FrameClip): WaterField {
+  const readAny = fineReader(chunks);
+  // a linha da própria moldura também conta como fora (o ponto ali é dividido com a casa de fora)
+  const clampInside = (value: number, cells: number) => Math.min(Math.max(value, 1), cells * TERRAIN_FINE - 1);
+  const read = (i: number, j: number): FinePoint => (frame ? readAny(clampInside(i, frame.cols), clampInside(j, frame.rows)) : readAny(i, j));
   const fineCols = rect.cols * TERRAIN_FINE + 2;
   const fineRows = rect.rows * TERRAIN_FINE + 2;
   const firstI = rect.col * TERRAIN_FINE;
@@ -304,8 +315,10 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
     }
   }
   // Borda aberta (docs/design/mar.md): perto do mar, o que não tem pintura nenhuma também é mar (sem margem).
-  // (+2 pontos finos: o mar chega até a beira do campo, sem um anel de "terra" na folga que viraria costa)
-  const nearSea = waterHalfWidth(seaMask, fineCols, fineRows, SEA_OPEN_CELLS * TERRAIN_FINE + 2);
+  // O alcance cobre toda a folga do campo (2 casas além da água, mais o arredondamento para casas inteiras): sem um
+  // anel "sem água" na beira do campo, que viraria costa (espuma, raso e ondas nas bordas abertas). O mar some aos
+  // poucos na beira pelo desenho (alpha), não por costa.
+  const nearSea = waterHalfWidth(seaMask, fineCols, fineRows, SEA_FILL_CELLS * TERRAIN_FINE);
   for (let index = 0; index < open.length; index++) {
     if (open[index] === 1 && nearSea[index] > 0) {
       amount[index] = 1;
