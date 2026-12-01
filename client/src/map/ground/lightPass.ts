@@ -144,6 +144,11 @@ export class LightPass {
   /** Troca da luz da cena: de onde partiu e quando (ms); termina meio segundo depois. */
   private fadeFrom: SceneLight = SCENE_LIGHT.day;
   private fadeStart = -Infinity;
+  /**
+   * Teste de desempenho (B-08): marca o começo de cada parte do mapa de luz (o `GroundRenderer` liga no passo medido
+   * dele; fora do teste não faz nada).
+   */
+  mark: (label: string) => void = () => {};
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.ambient = linkProgram(gl, FULLSCREEN_VERTEX, AMBIENT_FRAGMENT, "aPos");
@@ -436,11 +441,14 @@ export class LightPass {
     this.areaFans.clear();
   }
 
-  /** Mapa de luz no canvas (já ligado e do tamanho certo). `time` em segundos. */
-  renderLight(view: GroundView, time: number, width: number, height: number, extraShadow?: (width: number, height: number) => void, heights: HeightMap | null = null, areaLights: AreaLight[] = [], darkness: AreaLight[] = []) {
+  /**
+   * Mapa de luz para um desenho de `width` × `height`: sai no canto de baixo à esquerda do canvas, na meia resolução,
+   * e devolve esse tamanho (o pedaço a copiar; `null` sem luz). `time` em segundos.
+   */
+  renderLight(view: GroundView, time: number, width: number, height: number, extraShadow?: (width: number, height: number) => void, heights: HeightMap | null = null, areaLights: AreaLight[] = [], darkness: AreaLight[] = []): { width: number; height: number } | null {
     const { gl } = this;
     const input = this.input;
-    if (!input) return;
+    if (!input) return null;
     // Troca suave da luz da cena, contada desde a mudança (pelo relógio real).
     const k = Math.min(1, (performance.now() - this.fadeStart) / 1000 / SCENE_BLEND_SECONDS);
     this.current = blendSceneLight(this.fadeFrom, SCENE_LIGHT[input.scene], k);
@@ -451,6 +459,7 @@ export class LightPass {
     this.target(lightWidth, lightHeight);
     this.ensureShadows(scene);
     // 1. Máscara das sombras do sol.
+    this.mark("lightSunShadow");
     this.drawInto(this.shadowTexture, lightWidth, lightHeight);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -465,8 +474,10 @@ export class LightPass {
       gl.disable(gl.BLEND);
     }
     // Sombra do relevo (docs/design/relevo.md), na mesma máscara.
+    this.mark("lightReliefShadow");
     extraShadow?.(lightWidth, lightHeight);
     // Sombra de objetos e tokens pelo mapa de alturas (docs/design/sombras.md), na mesma máscara, pela maior.
+    this.mark("lightHeightShadow");
     if (heights && scene.shadowCells > 0.01) {
       gl.useProgram(this.heightSun.program);
       this.setView(this.heightSun, view);
@@ -483,8 +494,10 @@ export class LightPass {
       gl.disable(gl.BLEND);
     }
     // Borda macia: a máscara inteira desfocada (de lado e de cima), na largura de SHADOW_SOFT_CELLS casas.
+    this.mark("lightShadowBlur");
     if (scene.shadowCells > 0.01) this.softenShadow(view, lightWidth, lightHeight);
     // 1b. Telhado invisível: cômodos (1) e o sol das janelas por cima (0).
+    this.mark("lightRoofAmbient");
     this.drawInto(this.roofTexture, lightWidth, lightHeight);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -511,6 +524,7 @@ export class LightPass {
     if (this.shadowTexture && this.roofTexture) bindTextures(gl, this.ambient, [["uShadow", this.shadowTexture], ["uRoof", this.roofTexture]]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // 3. Tochas: cada recorte, somado.
+    this.mark("lightTorchMap");
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(this.torch.program);
@@ -539,16 +553,20 @@ export class LightPass {
       for (const part of mesh.fans) gl.drawArrays(gl.TRIANGLES, part.first, part.count);
     }
     // 3b. Efeitos que acendem luz (docs/design/efeitos.md): o leque parado nas paredes, somado como as tochas.
+    this.mark("lightAreas");
     if (areaLights.length > 0) this.drawAreaLights(view, time, scene, heights, areaLights);
     // 3c. Escuridão: multiplica a luz na caixa de cada uma.
     if (darkness.length > 0) this.drawDarkness(view, darkness);
     gl.disable(gl.BLEND);
-    // 4. Para o canvas, com o brilho mínimo.
+    // 4. Para o canvas, com o brilho mínimo, na meia resolução do mapa de luz (B-08): no canto de baixo à esquerda do
+    // canvas; quem chama copia só esse pedaço, e a camada da luz o estica para a tela (a luz é macia; em resolução
+    // cheia, esta passada e a cópia dela custavam como um passo de tela cheia a mais na placa integrada).
+    this.mark("lightOut");
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, width, height);
+    gl.viewport(0, 0, lightWidth, lightHeight);
     gl.useProgram(this.lightOut.program);
     useVertices(gl, this.triangle);
-    gl.uniform2f(uniformOf(gl, this.lightOut, "uCanvas"), width, height);
+    gl.uniform2f(uniformOf(gl, this.lightOut, "uCanvas"), lightWidth, lightHeight);
     this.setView(this.lightOut, view);
     const frame = input.frame;
     gl.uniform3f(uniformOf(gl, this.lightOut, "uFrame"), frame?.cols ?? 0, frame?.rows ?? 0, frame ? 1 : 0);
@@ -558,6 +576,7 @@ export class LightPass {
     gl.uniform3f(uniformOf(gl, this.lightOut, "uFloor"), floor[0], floor[1], floor[2]);
     if (this.lightTexture) bindTextures(gl, this.lightOut, [["uLight", this.lightTexture]]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return { width: lightWidth, height: lightHeight };
   }
 
   /** Chamas, faíscas e brilho no canvas (já ligado, limpo e do tamanho certo). */

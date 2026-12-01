@@ -171,6 +171,8 @@ export class GroundRenderer {
     this.terrainFramebuffer = gl.createFramebuffer();
     this.water = new WaterPass(gl);
     this.light = new LightPass(gl);
+    // teste de desempenho: as partes do mapa de luz contam à parte (fora do teste, `pass` não faz nada)
+    this.light.mark = (label) => this.pass(label);
     this.torchPass = new TorchPass(gl);
     this.relief = new ReliefPass(gl, smallScreen);
     this.walls = new WallPass(gl);
@@ -798,8 +800,9 @@ export class GroundRenderer {
     this.pass("lightHeights");
     this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin);
     this.pass("lightMap");
-    this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight), this.heights.output, this.effects.lights(), this.effects.darkness());
-    this.copyTo(this.lightImage);
+    const lightSize = this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight), this.heights.output, this.effects.lights(), this.effects.darkness());
+    // a imagem da luz sai em meia resolução (a camada dela estica para a tela)
+    this.copyTo(this.lightImage, lightSize ?? this.drawSize);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
@@ -820,11 +823,12 @@ export class GroundRenderer {
   }
 
   /**
-   * Copia o desenho que está no canvas WebGL agora para uma das saídas, do tamanho do desenho: o canto de baixo à
-   * esquerda do canvas (no WebGL a linha 0 é a de baixo), que é o canvas inteiro fora do gesto.
+   * Copia o desenho que está no canvas WebGL agora para uma das saídas, do tamanho `size` (o do desenho, ou menor para
+   * uma saída macia, como a luz): o canto de baixo à esquerda do canvas (no WebGL a linha 0 é a de baixo), que é o
+   * canvas inteiro fora do gesto. As camadas esticam cada saída para a tela, qualquer que seja o tamanho dela.
    */
-  private copyTo(target: HTMLCanvasElement) {
-    const { width, height } = this.drawSize;
+  private copyTo(target: HTMLCanvasElement, size: { width: number; height: number } = this.drawSize) {
+    const { width, height } = size;
     if (target.width !== width || target.height !== height) {
       target.width = width;
       target.height = height;
