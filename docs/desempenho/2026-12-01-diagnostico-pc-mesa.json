@@ -1,0 +1,68 @@
+{
+  "when": "2026-12-01T20:24:41.360Z",
+  "version": "2.16.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x000013C0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1920,
+    "height": 1009,
+    "dpr": 1
+  },
+  "cellPx": 155,
+  "konvaLayers": 25,
+  "variants": {
+    "still": {
+      "frames": 119,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17.1,
+      "groundMs": null,
+      "groundPaints": 0
+    },
+    "drag": {
+      "frames": 73,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 150.1,
+      "worstMs": 333.6,
+      "groundMs": 0.9,
+      "groundPaints": 14
+    },
+    "dragNoCopies": {
+      "frames": 103,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 83.5,
+      "worstMs": 233.6,
+      "groundMs": 0.5,
+      "groundPaints": 9
+    },
+    "dragGroundOnly": {
+      "frames": 102,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 83.4,
+      "worstMs": 300.3,
+      "groundMs": 0.7,
+      "groundPaints": 9
+    },
+    "cssOnly": {
+      "frames": 149,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 16.8,
+      "groundMs": null,
+      "groundPaints": 0
+    },
+    "dragLight": {
+      "frames": 149,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 83.4,
+      "groundMs": 0.7,
+      "groundPaints": 25
+    }
+  }
+}

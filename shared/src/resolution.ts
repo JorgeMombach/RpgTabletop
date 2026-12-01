@@ -92,3 +92,13 @@ export function qualityResolution(quality: MapQuality, dynamic: number): number 
   if (quality === "light") return RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1];
   return dynamic;
 }
+
+/**
+ * Resolução do chão durante o arraste e o zoom (B-08, fase 1): na placa integrada fraca, o desenho completo em
+ * resolução cheia travava a placa por 100–330 ms a cada vez que o mapa saía da folga; com os pixels da Leve o gesto
+ * fica liso. O desenho nítido vem ao soltar. Na Nítida o gesto continua em resolução cheia.
+ */
+export function gestureResolution(quality: MapQuality, current: number): number {
+  if (quality === "sharp") return current;
+  return Math.min(current, RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1]);
+}

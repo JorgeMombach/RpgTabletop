@@ -1,7 +1,7 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Image as KImage, Layer } from "react-konva";
-import { duneMask, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import { duneMask, gestureResolution, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
@@ -504,6 +504,12 @@ export const GroundLayer = memo(function GroundLayer({
   };
   const viewRef = useRef(groundView);
   viewRef.current = groundView;
+  // Desenho do meio de um arraste ou zoom (B-08, fase 1): com folga e com os pixels da Leve (na Nítida, os de sempre);
+  // o nítido vem ao soltar.
+  const gestureView = (frameView: GroundView): GroundView => ({
+    ...widerView(frameView),
+    pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO) * gestureResolution(mapQuality, resolution),
+  });
   // Zoom provisório: a escala do último desenho completo, o gesto em andamento e o desenho agendado para depois dele.
   const paintedScaleRef = useRef<number | null>(null);
   const zoomingRef = useRef(false);
@@ -696,12 +702,12 @@ export const GroundLayer = memo(function GroundLayer({
     // arrastando: um desenho com folga a cada vez que a visão chega ao React (o palco anda dentro dela)
     if (panning && paintedScaleRef.current === view.scale) {
       zoomingRef.current = false;
-      paint(renderer, widerView(groundView), timeRef.current, waterDraft);
+      paint(renderer, gestureView(groundView), timeRef.current, waterDraft);
       return;
     }
     if (paintedScaleRef.current !== null && view.scale !== paintedScaleRef.current) {
       const drawn = useGroundOutputs.getState().drawnView;
-      if (drawn && !coversView(drawn, view, size)) paint(renderer, widerView(groundView), timeRef.current, waterDraft);
+      if (drawn && !coversView(drawn, view, size)) paint(renderer, gestureView(groundView), timeRef.current, waterDraft);
       zoomingRef.current = true;
       zoomTimerRef.current = window.setTimeout(() => {
         zoomingRef.current = false;

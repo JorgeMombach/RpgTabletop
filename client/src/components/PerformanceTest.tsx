@@ -13,11 +13,15 @@ import type { DiagnosisReport, DiagnosisVariant } from "../bench/diagnose";
 
 const VARIANT_LABEL: Record<DiagnosisVariant, MessageKey> = {
   still: "perfTest.still",
+  stillLight: "perfTest.stillLight",
   drag: "perfTest.drag",
+  dragGesture: "perfTest.dragGesture",
   dragNoCopies: "perfTest.dragNoCopies",
   dragGroundOnly: "perfTest.dragGroundOnly",
   cssOnly: "perfTest.cssOnly",
-  dragLight: "perfTest.dragLight",
+  drag85: "perfTest.drag85",
+  drag70: "perfTest.drag70",
+  drag60: "perfTest.drag60",
 };
 
 /** Pergunta, fecha as Configurações (o mapa precisa ficar à vista), roda e mostra o relatório. */
@@ -50,6 +54,7 @@ function PerformanceReport({ report }: { report: DiagnosisReport }) {
       <Table.Tr key={variant}>
         <Table.Td>{translate(VARIANT_LABEL[variant])}</Table.Td>
         <Table.Td>{Math.round(result.fps)}</Table.Td>
+        <Table.Td>{Math.round(result.resolution * 100)}%</Table.Td>
         <Table.Td>{result.p95Ms}</Table.Td>
         <Table.Td>{result.worstMs}</Table.Td>
         <Table.Td>{result.groundMs ?? "—"}</Table.Td>
@@ -66,6 +71,7 @@ function PerformanceReport({ report }: { report: DiagnosisReport }) {
           <Table.Tr>
             <Table.Th>{translate("perfTest.variant")}</Table.Th>
             <Table.Th>fps</Table.Th>
+            <Table.Th>{translate("perfTest.resolution")}</Table.Th>
             <Table.Th>{translate("perfTest.p95")}</Table.Th>
             <Table.Th>{translate("perfTest.worst")}</Table.Th>
             <Table.Th>{translate("perfTest.ground")}</Table.Th>

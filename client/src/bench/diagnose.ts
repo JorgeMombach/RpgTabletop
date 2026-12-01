@@ -5,31 +5,45 @@ import { groundDiagnostics } from "../map/ground/groundDiagnostics";
 import { gpuName } from "../map/ground/gpuName";
 import { useGroundOutputs } from "../map/ground/groundOutputs";
 import { paintTerrainStroke } from "../map/mapHistory";
+import { resumeStalledAnimation } from "../map/windStall";
 import { setDicePrefs, useApp } from "../store";
 import { dragStage, fitMap, measure, settle, stageContent, wait } from "./bench";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 
 /**
- * Diagnóstico do arraste (B-08, fase 0): na cena pesada, com água na tela em zoom alto (o caso do dono: "fps = 18"),
- * arrasta o mapa com e sem cada peça suspeita do desenho, para saber quanto cada uma pesa na placa de vídeo de quem
- * roda. Roda também no app empacotado (Configurações → Este dispositivo → Teste de desempenho), porque a placa que
- * importa é a integrada fraca do PC de mesa do dono, não a do computador de quem desenvolve.
+ * Diagnóstico do arraste (B-08): na cena pesada, com água na tela em zoom alto (o caso do dono: "fps = 18"), mede o
+ * mapa parado com a água animando e arrasta com e sem cada peça suspeita do desenho, para saber quanto cada uma pesa
+ * na placa de vídeo de quem roda. Roda também no app empacotado (Configurações → Este dispositivo → Teste de
+ * desempenho), porque a placa que importa é a integrada fraca do PC de mesa do dono, não a de quem desenvolve.
  */
 
 /** O que muda em cada medida (ordem do relatório). */
-export const DIAGNOSIS_VARIANTS = ["still", "drag", "dragNoCopies", "dragGroundOnly", "cssOnly", "dragLight"] as const;
+export const DIAGNOSIS_VARIANTS = [
+  "still",
+  "stillLight",
+  "drag",
+  "dragGesture",
+  "dragNoCopies",
+  "dragGroundOnly",
+  "cssOnly",
+  "drag85",
+  "drag70",
+  "drag60",
+] as const;
 export type DiagnosisVariant = (typeof DIAGNOSIS_VARIANTS)[number];
 
 export interface VariantResult {
   frames: number;
-  /** Quadros por segundo pela mediana do intervalo entre quadros. */
+  /** Quadros por segundo de verdade: quadros entregues no tempo da medida (a mediana esconde os picos). */
   fps: number;
   medianMs: number;
   p95Ms: number;
   worstMs: number;
+  /** Resolução do chão no começo da medida (fração dos pixels da tela em cada lado). */
+  resolution: number;
   /** Média do desenho do chão durante a medida (ms de processador); `null` = o chão não desenhou. */
   groundMs: number | null;
-  /** Quantos desenhos do chão houve na medida. */
+  /** Em quantos quadros o chão desenhou durante a medida. */
   groundPaints: number;
 }
 
@@ -42,6 +56,10 @@ export interface DiagnosisReport {
   cellPx: number;
   /** Camadas do Konva no palco (cada uma é uma tela do tamanho do mapa que o navegador junta a cada quadro). */
   konvaLayers: number;
+  /** Como a animação estava antes do teste (o teste a liga à força para medir): *Reduzir efeitos* e o vigia. */
+  animationBefore: { reduceFx: boolean; stalledByWatch: boolean };
+  /** Qualidade do mapa escolhida neste aparelho (o teste troca e devolve no fim). */
+  qualityBefore: MapQuality;
   variants: Partial<Record<DiagnosisVariant, VariantResult>>;
 }
 
@@ -82,7 +100,7 @@ async function dragThereAndBack() {
 
 /**
  * O mesmo vaivém, mas só pelo CSS: o palco inteiro anda por `translate`, sem o Konva redesenhar e sem o chão desenhar
- * de novo. É o piso do que a fase 1 do B-08 pode dar (o navegador só junta as telas já prontas).
+ * de novo (o navegador só junta as telas já prontas). É o melhor que um arraste pode ficar.
  */
 async function cssThereAndBack() {
   const container = mapStage().container();
@@ -100,12 +118,25 @@ async function cssThereAndBack() {
   }
 }
 
+/**
+ * Qualidade e resolução do chão para a próxima medida. Na Nítida a resolução fica onde for posta (o regulador só mexe
+ * na Automática); na Automática o regulador pode baixá-la com a água animando, e a medida anota a de cada começo.
+ */
+async function setQuality(quality: MapQuality, resolution: number) {
+  setDicePrefs({ mapQuality: quality });
+  // o chão aplica a qualidade nova num efeito do React: a resolução forçada vem depois dele
+  await wait(100);
+  useGroundOutputs.setState({ resolution });
+  await settle();
+}
+
 /** Mede `action` e junta o tempo do desenho do chão no mesmo intervalo. */
 async function measureVariant(action: () => Promise<void>, tailMs = 500): Promise<VariantResult> {
+  const resolution = useGroundOutputs.getState().resolution;
   takeGroundPaint();
   let paints = 0;
   let paintTotal = 0;
-  // o chão anota cada desenho num acumulador só; lido a cada quadro para contar quantos houve
+  // o chão anota cada desenho num acumulador só; lido a cada quadro para contar em quantos houve desenho
   let reading = true;
   const collect = () => {
     const taken = takeGroundPaint();
@@ -116,45 +147,57 @@ async function measureVariant(action: () => Promise<void>, tailMs = 500): Promis
     if (reading) requestAnimationFrame(collect);
   };
   requestAnimationFrame(collect);
+  const started = performance.now();
   const result = await measure(action, tailMs);
+  // o `measure` espera 50 ms depois de parar de contar
+  const elapsed = performance.now() - started - 50;
   reading = false;
   const round = (value: number) => Math.round(value * 10) / 10;
   return {
     frames: result.frames,
-    fps: result.medianMs > 0 ? round(1000 / result.medianMs) : 0,
+    fps: elapsed > 0 ? round((result.frames * 1000) / elapsed) : 0,
     medianMs: result.medianMs,
     p95Ms: result.p95Ms,
     worstMs: result.worstMs,
+    resolution,
     groundMs: paints > 0 ? round(paintTotal / paints) : null,
     groundPaints: paints,
   };
 }
 
-/** Roda o diagnóstico inteiro (~1 min). `onProgress` recebe de 0 a 1. */
-export async function diagnose(onProgress?: (done: number) => void): Promise<DiagnosisReport> {
+/** Roda o diagnóstico inteiro (~1,5 min). */
+export async function diagnose(): Promise<DiagnosisReport> {
   const prefs = useApp.getState();
-  const previous: { showFps: boolean; mapQuality: MapQuality } = { showFps: prefs.showFps, mapQuality: prefs.mapQuality };
-  // o medidor de fps lê o mesmo acumulador do chão; a qualidade fixa tira a resolução dinâmica do meio das contas
-  setDicePrefs({ showFps: false, mapQuality: "sharp" });
+  const previous: { showFps: boolean; mapQuality: MapQuality; reduceFx: boolean } = { showFps: prefs.showFps, mapQuality: prefs.mapQuality, reduceFx: prefs.reduceFx };
+  const animationBefore = { reduceFx: prefs.reduceFx, stalledByWatch: prefs.windStalledUntil > performance.now() };
+  // o medidor de fps lê o mesmo acumulador do chão; a água anima à força para o custo dela entrar na conta
+  setDicePrefs({ showFps: false, reduceFx: false });
+  groundDiagnostics.ignoreStall = true;
+  resumeStalledAnimation();
   const variants: Partial<Record<DiagnosisVariant, VariantResult>> = {};
   const scene = await buildBenchScene();
   const hidden: Konva.Layer[] = [];
   try {
-    onProgress?.(0.2);
     // o lago (a "primeira água" do teste): mais água na tela
     await paintTerrainStroke({ terrain: "waterDark", radius: 4, strength: 1, points: [14, 30, 16, 30] });
     fitMap();
     await settle(8000);
     // zoom alto em cima do rio, perto do mar (casas 44–52, linhas 4–8 da cena pesada)
     await zoomInAt(screenPointOf(46, 6), 10);
-    await settle();
-    onProgress?.(0.3);
+    await setQuality("sharp", 1);
 
     variants.still = await measureVariant(() => wait(2000), 0);
-    variants.drag = await measureVariant(dragThereAndBack);
-    await settle();
-    onProgress?.(0.45);
+    await setQuality("sharp", 0.6);
+    variants.stillLight = await measureVariant(() => wait(2000), 0);
 
+    // como era até a 2.16: o gesto desenha o chão em resolução cheia
+    await setQuality("sharp", 1);
+    variants.drag = await measureVariant(dragThereAndBack);
+    // a fase 1 do B-08: na Automática, o gesto desenha com os pixels da Leve e o nítido vem ao soltar
+    await setQuality("auto", 1);
+    variants.dragGesture = await measureVariant(dragThereAndBack);
+
+    await setQuality("sharp", 1);
     groundDiagnostics.skipCopies = true;
     try {
       variants.dragNoCopies = await measureVariant(dragThereAndBack);
@@ -162,7 +205,6 @@ export async function diagnose(onProgress?: (done: number) => void): Promise<Dia
       groundDiagnostics.skipCopies = false;
     }
     await settle();
-    onProgress?.(0.6);
 
     // só a mesa e o chão: as outras camadas nem são desenhadas pelo Konva nem juntadas pelo navegador
     for (const layer of mapStage().getLayers().slice(2)) {
@@ -173,16 +215,18 @@ export async function diagnose(onProgress?: (done: number) => void): Promise<Dia
     variants.dragGroundOnly = await measureVariant(dragThereAndBack);
     for (const layer of hidden.splice(0)) layer.visible(true);
     await settle();
-    onProgress?.(0.75);
 
     variants.cssOnly = await measureVariant(cssThereAndBack);
-    await settle();
-    onProgress?.(0.85);
 
-    setDicePrefs({ mapQuality: "light" });
-    await settle();
-    variants.dragLight = await measureVariant(dragThereAndBack);
-    onProgress?.(0.95);
+    // a curva da resolução: queda aos poucos = custo por pixel; queda de repente num degrau = memória de vídeo
+    for (const [variant, resolution] of [
+      ["drag85", 0.85],
+      ["drag70", 0.7],
+      ["drag60", 0.6],
+    ] as const) {
+      await setQuality("sharp", resolution);
+      variants[variant] = await measureVariant(dragThereAndBack);
+    }
 
     const grid = useApp.getState().state?.battle.map;
     return {
@@ -192,13 +236,18 @@ export async function diagnose(onProgress?: (done: number) => void): Promise<Dia
       screen: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio },
       cellPx: grid ? Math.round(grid.cellPx * mapStage().scaleX()) : 0,
       konvaLayers: mapStage().getLayers().length,
+      animationBefore,
+      qualityBefore: previous.mapQuality,
       variants,
     };
   } finally {
     for (const layer of hidden) layer.visible(true);
     groundDiagnostics.skipCopies = false;
+    groundDiagnostics.ignoreStall = false;
     useGroundOutputs.setState({ panning: false });
     setDicePrefs(previous);
+    // Nítida de antes e de agora: o efeito da qualidade não roda de novo, e a resolução forçada ficaria
+    if (previous.mapQuality === "sharp") useGroundOutputs.setState({ resolution: 1 });
     await removeBenchScene(scene);
   }
 }

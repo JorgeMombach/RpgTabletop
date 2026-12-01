@@ -9,10 +9,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Adicionado
 
 - **Qual placa de vídeo desenha o mapa:** o medidor de fps mostra o nome da placa (passe o mouse para o nome completo). Num PC com placa dedicada, se aparecer a integrada do processador, o README explica como trocar no Windows.
-- **Teste de desempenho do mapa:** em *Configurações → Este dispositivo*, o mestre roda um teste de cerca de um minuto (arrastar o mapa com água em zoom alto, numa cena de teste que some no fim) e copia o relatório para mandar a quem desenvolve. Ajuda a achar o que deixa o mapa lento em cada computador.
+- **Teste de desempenho do mapa:** em *Configurações → Este dispositivo*, o mestre roda um teste de cerca de dois minutos (água animando e arrastar o mapa em zoom alto, numa cena de teste que some no fim) e copia o relatório para mandar a quem desenvolve. Ajuda a achar o que deixa o mapa lento em cada computador.
 
 ### Alterado
 
+- **Arrastar e dar zoom mais lisos em placa de vídeo fraca:** na qualidade *Automática* (e na *Leve*), enquanto o mapa é arrastado ou o zoom anda, o chão é redesenhado com menos pixels e fica nítido ao soltar. Antes, cada redesenho no meio do gesto travava a placa integrada por até um terço de segundo. Na *Nítida* nada muda.
 - **App do mestre usa a placa de vídeo dedicada:** num PC com duas placas (a integrada do processador e uma dedicada), o app pede a dedicada; antes o mapa podia ser desenhado na integrada, bem mais lenta.
 - **Andar com o mapa pelo W A S D mais leve:** segurar W, A, S ou D anda com o mapa como o arraste (só a imagem anda, o mapa é redesenhado com folga e fica nítido ao soltar a tecla). Antes o mapa inteiro era redesenhado a cada quadro e o fps caía bem mais que arrastando com o mouse (na placa integrada, de ~25 para ~56 quadros por segundo).
 

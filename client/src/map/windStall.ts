@@ -1,6 +1,7 @@
 import { FrameWatch } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { useApp } from "../store";
+import { groundDiagnostics } from "./ground/groundDiagnostics";
 
 /**
  * Vigia de aparelho lento (docs/design/desempenho.md), um só para os laços de animação (água e vento): quadros lentos
@@ -27,6 +28,8 @@ export function markMapBusy() {
  * animação volta sozinha). `busy`: o laço sabe de trabalho dele (relevo calculando, água chegando).
  */
 export function watchFrame(busy: boolean): boolean {
+  // teste de desempenho medindo a animação (B-08): ela não para
+  if (groundDiagnostics.ignoreStall) return true;
   const now = performance.now();
   if (now < watch.resumeAt) return false;
   if (now - lastFrame < SAME_FRAME_MS) return true;
@@ -37,6 +40,12 @@ export function watchFrame(busy: boolean): boolean {
   if (watch.tick(frameMs, now, busy || now < busyUntil)) return true;
   useApp.setState({ windStalledUntil: watch.resumeAt });
   return false;
+}
+
+/** Volta a animar já, se o vigia tinha parado (teste de desempenho, B-08). */
+export function resumeStalledAnimation() {
+  watch.resumeAt = 0;
+  useApp.setState({ windStalledUntil: 0 });
 }
 
 /** A animação está parada pelo vigia agora; volta sozinha na hora de tentar de novo. */
