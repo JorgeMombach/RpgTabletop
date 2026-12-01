@@ -77,6 +77,7 @@ import { ChestEditor, MapChestLayer } from "./MapChests";
 import { PauseButton, PauseOverlay, PingOptions } from "./PauseOverlay";
 import { ViewAsBanner } from "./ViewAsBanner";
 import { WeatherOverlay } from "./WeatherOverlay";
+import { FpsMeter } from "./FpsMeter";
 import { useShallow } from "zustand/react/shallow";
 
 /** Tipo usado ao arrastar um combatente da lista para o mapa. */
@@ -2206,6 +2207,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
         paused={!!state.pause}
       />}
       <PauseOverlay pause={state.pause} gm={gm} />
+      <FpsMeter />
       {gm && tool === "ping" && <PingOptions />}
 
       {!image && tokens.length === 0 && (

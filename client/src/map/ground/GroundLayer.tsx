@@ -7,6 +7,7 @@ import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/t
 import type { GroundView } from "./glKit";
 import { GroundRenderer, TerrainTooLarge } from "./GroundRenderer";
 import { useWindStalled, watchFrame } from "../windStall";
+import { recordGroundPaint } from "../frameStats";
 import { usePropDrag } from "../props/propDrag";
 import { useTokenDrag } from "../dragFollow";
 import type { TokenCaster } from "./shadowCasters";
@@ -511,8 +512,10 @@ export const GroundLayer = memo(function GroundLayer({
   const paint = (target: GroundRenderer, frameView: GroundView, time: number, frameDraft: boolean) => {
     // Chão já desligado: o mapa usa o desenho de antes (não insiste num programa que não compila).
     if (useApp.getState().groundFailed) return;
+    const started = performance.now();
     try {
       target.render(frameView, time, { waterDraft: frameDraft });
+      recordGroundPaint(performance.now() - started);
     } catch {
       // Programa das paredes que o aparelho recusou (compilado tarde, no desenho): volta tudo ao desenho de antes.
       useApp.setState({ groundFailed: true });

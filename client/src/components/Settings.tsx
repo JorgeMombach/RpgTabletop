@@ -143,7 +143,7 @@ function DeviceSettings() {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const { volume, muted } = useVolume();
-  const { diceAnim, reduceFx, followTurn } = useApp(useShallow((s) => ({ diceAnim: s.diceAnim, reduceFx: s.reduceFx, followTurn: s.followTurn })));
+  const { diceAnim, reduceFx, followTurn, showFps } = useApp(useShallow((s) => ({ diceAnim: s.diceAnim, reduceFx: s.reduceFx, followTurn: s.followTurn, showFps: s.showFps })));
   return (
     <Stack gap="lg">
       <Text size="xs" c="dimmed">
@@ -172,6 +172,7 @@ function DeviceSettings() {
         <Switch label={t("dice.anim")} description={t("settings.diceAnimHint")} checked={diceAnim} onChange={(e) => setDicePrefs({ diceAnim: e.currentTarget.checked })} />
         <Switch label={t("map.reduceFx")} description={t("settings.reduceFxHint")} checked={reduceFx} onChange={(e) => setDicePrefs({ reduceFx: e.currentTarget.checked })} />
         <Switch label={t("map.followTurn")} description={t("settings.followTurnHint")} checked={followTurn} onChange={(e) => setDicePrefs({ followTurn: e.currentTarget.checked })} />
+        <Switch label={t("settings.showFps")} description={t("settings.showFpsHint")} checked={showFps} onChange={(e) => setDicePrefs({ showFps: e.currentTarget.checked })} />
       </Section>
     </Stack>
   );

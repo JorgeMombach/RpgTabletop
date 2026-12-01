@@ -6,6 +6,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Medidor de fps:** em *Configurações → Mostrar fps*, cada um vê no canto do mapa quantos quadros por segundo a tela desenha, o quadro mais demorado e quanto leva o desenho do chão.
+
 ### Alterado
 
 - **Construir:** a ferramenta *Pincel* agora se chama *Pintar efeitos* (é ela que pinta fogo, gelo, teia… casa a casa).

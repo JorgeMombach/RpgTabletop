@@ -241,6 +241,10 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 - [ ] App do mestre aberto do zero: pintar só um pouco de terreno (sem imagem nem personagens) e fechar a janela: aparece *Salvar e sair*. Salvar, fechar de novo: fecha direto. Cancelar o *Salvar como*: o *Não salvo* continua.
 - [ ] Carregar um arquivo salvo antes da 2.16 (com tochas, objetos, pontes, escadas, mar e neve): tudo volta igual, e o painel *Sessão* não mostra *Não salvo* logo depois de carregar.
 
+### Desempenho em placa de vídeo integrada (bloco 2)
+
+- [ ] *Configurações → Mostrar fps*: o selo aparece no canto de baixo à esquerda do mapa (desligado, some). No PC com a GPU integrada, anote o fps parado, arrastando o mapa e com água/clima na tela: é a medida de antes das próximas etapas.
+
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 
 - [ ] Os 10 modelos pelo painel *Tochas*, nas 5 cores: dia, entardecer, luar e noite; perto e longe nítidos; como na página aprovada ([luzes-teste.html](design/luzes-teste.html)).
