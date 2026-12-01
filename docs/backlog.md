@@ -26,6 +26,117 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
+Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *Leve* e *Automática*) e ficam na frente dos antigos. Desempenho primeiro: "difícil de publicar do jeito que está".
+
+### B-06 — O app pode estar desenhando na placa integrada (P) · pronto para fazer
+- **Por quê:** na foto do dono (só grama e grid, 28 fps, pior quadro 50 ms, "chão 0.2 ms"), o Gerenciador de Tarefas mostra **GPU 0 "AMD Radeon(TM)…" a 100%** e o processador a 4%. Esse nome é o da placa integrada do Ryzen 5 9600X, não o da RX 6650 XT ("AMD Radeon RX 6650 XT"). O contexto WebGL é pedido sem `powerPreference` (`GroundRenderer.ts:161`, `torchIcons.ts:31`) e o Electron não pede a placa forte. Se confirmar, boa parte do "fps ruim ao mover a tela" é isso, e as medições do bench também podem ter saído da integrada.
+- **Pronto quando:** dá para ver qual placa o mapa usa (nome do `WEBGL_debug_renderer_info` no medidor de fps e no relatório do `rpgBench`); o app do mestre e o navegador pedem a placa de alto desempenho; o README diz como forçar no Windows (*Configurações → Sistema → Tela → Gráficos*) se o sistema ignorar; o dono confirma que o fps mudou (ou não) no PC dele.
+- **Testes:** em tela, o nome da placa no medidor; desempenho, `run(["pan", "water50"])` antes e depois, anotando a placa no relatório.
+- **Onde mexer:** `getContext("webgl2", { powerPreference: "high-performance", … })` nos dois lugares; `desktop/src/main.ts`: `app.commandLine.appendSwitch("force_high_performance_gpu")` antes do `ready`; `client/src/map/FpsMeter.tsx`; `client/src/bench/bench.ts` (campo `gpu`). Relaciona com o B-02 (medir na integrada): depois deste item, a integrada vira escolha, não acidente.
+- **Notas:** —
+
+### B-07 — W A S D move o mapa pelo caminho lento (P) · pronto para fazer
+- **Por quê:** o dono achou: "usar W A S D para mover a tela piora muito o fps; clicando e arrastando fica muito mais estável". No código, o arraste anda só com o palco (desde `f04397b`), mas o W A S D chama `setView` a cada quadro (`BattleMap.tsx` ~1650): o React refaz o `BattleMap` e o chão faz um `paint` completo por quadro.
+- **Pronto quando:** W A S D usa o mesmo caminho do arraste (palco andando, desenho com folga, visão gravada no React ao soltar a tecla ou de tempos em tempos), e o fps segurando a tecla fica igual ao do arraste.
+- **Testes:** desempenho, cenário novo `keyPan` no bench (segurar D por 1 s), antes e depois; em tela, andar com W A S D com água na tela.
+- **Onde mexer:** `client/src/map/BattleMap.tsx` (efeito do W A S D e o caminho do arraste), `client/src/map/ground/groundOutputs.ts` (`panning`), `client/src/bench/bench.ts`.
+- **Notas:** —
+
+### B-08 — Mapa mais barato a cada quadro: motor do desenho (G) · pronto para fazer (desenho primeiro)
+- **Por quê:** "seguimos com problemas grandes de desempenho… o problema é só ao mover a tela… talvez devamos migrar para alguma engine?". Mesmo só com grama a placa vai a 100%. O custo é da montagem, não do jogo: cada desenho do chão renderiza na tela WebGL e **copia** cada camada para uma tela 2D (`copyTo`, até 12 cópias de tela cheia), e o Konva junta essas telas em camadas de tela cheia; o terreno é um passo de tela cheia por tipo de terreno, com detalhe calculado por pixel; e o contexto usa `preserveDrawingBuffer: true`. Numa placa integrada isso não fecha 60 fps.
+- **Caminhos a comparar no desenho** (recomendação: A):
+  - **A. Um canvas WebGL só para o mapa:** as camadas se juntam na própria placa, sem cópia para telas 2D; o que é parado (terreno, relevo, paredes, pisos) vai para texturas em blocos guardadas, e arrastar ou dar zoom só move e escala essas texturas; por quadro, só o que anima (água, vento, tochas, clima). O Konva fica só para o que se clica (tokens, alças, régua). É o que uma engine faria, sem reescrever o app.
+  - **B. Trocar o Konva por PixiJS** (cena WebGL com objetos): resolve a junção também, mas troca toda a camada de tokens e interação; maior e mais arriscado que A.
+  - **C. Engine de jogo (Godot/Unity para a web):** descartar. Reescreveria o app inteiro, pacote pesado, e perde a integração com a interface em React.
+- **Pronto quando:** desenho aprovado com ADR (muda como o mapa é montado); depois, por fases: no PC do dono, na placa integrada e na *Automática*, arrastar e dar zoom com água na tela a ≥ 55 fps (p95 ≤ 25 ms), sem perder o visual aprovado parado.
+- **Testes:** bench completo antes e depois de cada fase, com o nome da placa (B-06); cenário de arraste com água em zoom alto (o caso do dono: "fps = 18").
+- **Onde mexer:** `client/src/map/ground/GroundRenderer.ts` (`copyTo`, passes), `GroundLayer.tsx`, `GroundOutputLayer.tsx`, `groundOutputs.ts`, `terrainShader.ts`, `BattleMap.tsx`. Base: [design/desempenho.md](design/desempenho.md), [design/renderizador-chao.md](design/renderizador-chao.md), [adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md](adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md).
+- **Notas:** —
+
+### B-09 — Animações não param ao arrastar e dar zoom (M) · em espera (depois do B-08)
+- **Por quê:** "ao clicar e mover a tela todas as animações travam… a animação cessa e volta de maneira abrupta, não é visualmente agradável". Hoje o relógio da animação sai sem desenhar durante o gesto (`GroundLayer.tsx` ~620, `zoomingRef`/`panningRef`): foi o jeito de segurar o fps.
+- **Pronto quando:** água, vento, tochas e clima continuam animando durante arraste e zoom, sem derrubar o fps abaixo da meta do B-08. Se ainda não couber em algum aparelho, a animação desacelera suave (meia taxa) em vez de congelar.
+- **Testes:** em tela, gravar arraste e zoom com água e floresta (antes/depois); desempenho, `pan` e `zoom` com animação ligada.
+- **Onde mexer:** `client/src/map/ground/GroundLayer.tsx` (relógio da água), depende de como o B-08 guarda as camadas paradas.
+- **Notas:** —
+
+### B-10 — Relevo derruba o fps enquanto é pintado (M) · pronto para fazer
+- **Por quê:** "adicionar relevo segue tendo uma perda imensa de fps (cai abaixo dos 20); depois de adicionado, volta ao normal". O empacotamento já foi para o Worker (`f5d37e2`); o que sobra é o cálculo na placa a cada traço.
+- **Pronto quando:** a causa medida (cronômetro em `ReliefPass` e no Worker); o cálculo dividido em fatias com limite de tempo por quadro (ou fora da linha principal); cenário `relief` com p95 ≤ 33 ms na placa integrada.
+- **Testes:** desempenho, `run(["relief"])` antes e depois, com o nome da placa; em tela, pintar um morro com o medidor de fps.
+- **Onde mexer:** `client/src/map/ground/reliefPass.ts`, `reliefWorker.ts`, `reliefPack.ts`, `GroundLayer.tsx`. Skill `desempenho` (*Achar a causa de uma piora*).
+- **Notas:** —
+
+### B-11 — Ponteiro do mouse por ferramenta (M) · pronto para fazer
+- **Por quê:** "fica estranho e pouco intuitivo que estamos usando uma ferramenta de desenho"; com retângulo não há nada indicando que dá para puxar; ao pôr objetos e baús o ponteiro é o normal; ao arrastar o mapa, nada de "mãozinha"; no ping, um ícone que faça sentido. Hoje só as paredes trocam o ponteiro, e quem troca (tokens, objetos, tochas, baús, ao passar o mouse) volta para `""`, não para o da ferramenta.
+- **Proposta (padrão único):**
+  - *Mover:* `grab`; segurando o mapa, `grabbing`.
+  - *Pincel* (terreno, relevo, piso, pintar efeitos, névoa): o círculo do pincel que já existe, mais `crosshair`; em *Retângulo*, `crosshair` com um quadradinho (ponteiro próprio em SVG).
+  - *Pôr no mapa* (objetos, baús, tochas, token sendo posto): ponteiro de "pôr" (SVG com +) e o objeto meio transparente seguindo o mouse.
+  - *Régua, área, ponte, escada, paredes:* `crosshair`.
+  - *Ping:* SVG de exclamação.
+  - Ao sair de cima de um token ou objeto, volta o da ferramenta.
+- **Pronto quando:** cada ferramenta tem o seu ponteiro, numa função só (`toolCursor`), e os ponteiros SVG seguem o tema; fotos de antes e depois de cada um.
+- **Testes:** em tela (skill `teste-visual`), percorrer as ferramentas; unitário não se aplica.
+- **Onde mexer:** `client/src/map/BattleMap.tsx` (ferramenta atual, cursores de pincel), `MapProps.tsx`, `MapChests.tsx`, `MapTorches.tsx`, `Token.tsx` (trocam `style.cursor`), `client/src/styles.css`, `client/public/` (SVGs). Skill `interface`.
+- **Notas:** —
+
+### B-12 — Prévia transparente ao pôr ponte, escada e área (M) · pronto para fazer
+- **Por quê:** ponte e escada: "proponho que fiquem transparentes enquanto são colocadas, para ir vendo como vai ficar; hoje é apenas um retângulo". Área: ver o tamanho só escolhendo o tipo (cone, esfera…), mais transparente, acompanhando o cursor, antes de clicar.
+- **Pronto quando:** o rascunho de ponte e escada é desenhado pelo mesmo passo da placa de vídeo, com uns 50% de opacidade, enquanto se arrasta; com a ferramenta *Área* e um tipo escolhido, a forma no tamanho padrão segue o mouse, clara, e o clique/arraste funciona como hoje.
+- **Testes:** em tela, arrastar uma ponte e uma escada e passear com cada tipo de área (antes/depois); unitário não se aplica (só cliente).
+- **Onde mexer:** `client/src/map/bridge/BridgeLayer.tsx` e `stair/StairLayer.tsx` (hoje o rascunho é `Line` com cor chapada), `ground/bridgePass.ts`, `ground/stairPass.ts` (aceitar o rascunho com opacidade), `BattleMap.tsx` (`bridgeDraft`, `stairDraft`, ferramenta `area`), `AreaShape.tsx`.
+- **Notas:** —
+
+### B-13 — Amostras de terreno, piso e ponte com a textura de verdade (M) · pronto para fazer
+- **Por quê:** "a imagem que representa cada terreno não tem relação nenhuma com o terreno desenhado em vários casos; o mesmo em pisos". No painel, o terreno usa a aquarela antiga (`terreno/<imagem>.webp` com filtro de CSS, `TerrainOptions.tsx:70`), e piso e ponte usam uma cor chapada (`ColorSwatch`).
+- **Pronto quando:** cada amostra mostra um pedaço do desenho de verdade (o mesmo programa da placa de vídeo, como já se faz com os ícones dos objetos, guardado depois da primeira vez); sem placa de vídeo, fica a amostra de hoje.
+- **Testes:** em tela, foto do painel *Construir* em Terreno, Piso e Ponte (antes/depois), comparando cada amostra com uma faixa pintada no mapa.
+- **Onde mexer:** `client/src/map/terrain/TerrainOptions.tsx`, `floor/FloorOptions.tsx`, `bridge/BridgeOptions.tsx`, `ground/GroundRenderer.ts` (função de amostra como o `propIcon`), `ground/groundOutputs.ts`.
+- **Notas:** —
+
+### B-14 — Ícones dos objetos "recarregam" ao abrir o painel (P) · pronto para fazer
+- **Por quê:** "a primeira vez que clico em objetos, os itens demoram a mostrar a textura nova; parece que os ícones tomam um reload". No código, `PropIcon` (`MapProps.tsx:264`) desenha primeiro a arte antiga em 2D e troca pela da placa de vídeo quando o programa termina de compilar (tenta de novo a cada 400 ms).
+- **Pronto quando:** ao abrir o painel, os ícones aparecem já no desenho novo, ou um espaço vazio discreto até ficarem prontos, nunca o antigo trocando pelo novo. O programa dos objetos compila logo que o mapa abre.
+- **Testes:** em tela, abrir *Objetos* logo depois de carregar a página (antes/depois).
+- **Onde mexer:** `client/src/map/MapProps.tsx` (`PropIcon`), `client/src/map/props/propPass.ts` (ícone), `ground/GroundRenderer.ts` (aquecer o programa).
+- **Notas:** —
+
+### B-15 — Tamanho padrão por objeto (cogumelos menores) (P) · pronto para fazer
+- **Por quê:** "grandes esses cogumelos no padrão, podemos diminuir". Todo objeto novo entra com `size: 1` (`BattleMap.tsx:1254`).
+- **Pronto quando:** cada tipo de objeto tem o seu tamanho padrão (cogumelos ~0,6; revisar flores, ossos, pedrinhas e outros pequenos junto com o dono), usado ao pôr e no ícone do catálogo.
+- **Testes:** unitário, se o padrão for para o `shared` (o servidor aceitar o tamanho padrão dentro de `LIMITS.propSize`); em tela, pôr cada objeto pequeno (antes/depois).
+- **Onde mexer:** `shared/src/types.ts` (`PROP_DEFAULTS` ganha `size`), `client/src/map/BattleMap.tsx`, `client/src/map/scatter.ts` (já tem tamanhos próprios). Skill `acao-nova` se mexer no contrato.
+- **Notas:** —
+
+### B-16 — Escada sobre o relevo: perspectiva e manchas na madeira (M) · pronto para fazer
+- **Por quê:** "a perspectiva da escada ainda está estranha; olha essa interação com o relevo, essas manchas de madeira estão muito estranhas" (foto do dono: escada e ponte de madeira contornando um morro em volta de um lago, com faixas escuras e degraus que não acompanham a encosta).
+- **Pronto quando:** a causa das manchas achada (suspeita: sombra do relevo ou de altura caindo sobre a madeira, ou a madeira repetida em faixas pela inclinação) e corrigida; a escada sobre encosta lê como degraus subindo; foto da mesma cena antes/depois aprovada.
+- **Testes:** em tela, montar a cena da foto (morro com lago, escada e ponte de madeira em volta) com `rpgDev.cena`; unitário não se aplica.
+- **Onde mexer:** `client/src/map/ground/stairShader.ts`, `stairPass.ts`, `bridgeShader.ts`, `heightPass.ts`/`heightCode.ts` (sombras). [design/escadas.md](design/escadas.md), [design/estruturas-ajustes.md](design/estruturas-ajustes.md).
+- **Notas:** —
+
+### B-17 — Píer difícil de achar (P) · pronto para fazer
+- **Por quê:** "não adicionamos os píers? Não achei." Ele existe: é o *Piso* de tábuas pintado sobre a água, que ganha estacas, sombra e água escura ([design/pontes.md](design/pontes.md)). Ninguém descobre isso sozinho.
+- **Pronto quando:** dá para achar o píer pela interface: um botão *Píer* no painel *Ponte* que escolhe *Piso* + tábuas (e o texto de ajuda diz "pinte sobre a água"), ou uma linha de ajuda em *Piso* e *Ponte*. Decidir com o dono qual dos dois.
+- **Testes:** em tela, achar e pintar um píer a partir do painel (antes/depois).
+- **Onde mexer:** `client/src/map/bridge/BridgeOptions.tsx`, `floor/FloorOptions.tsx`, `client/src/i18n/*.ts`. Skill `interface`.
+- **Notas:** —
+
+### B-18 — Texto escapando do painel Som (P) · pronto para fazer
+- **Por quê:** o título "EFEITOS (TOCAM UMA VEZ PARA TODOS)" passa da borda do painel lateral (foto do dono).
+- **Pronto quando:** o título cabe no painel em pt-BR, en e es (texto mais curto, como "Efeitos (para todos)", com o resto na dica, ou título que quebra linha); conferir os outros títulos de seção do painel lateral na largura mínima.
+- **Testes:** em tela, painel Som na largura mínima nos três idiomas.
+- **Onde mexer:** `client/src/i18n/pt-BR.ts` (`sound.sfx`), `en.ts`, `es.ts`, o componente do painel Som. Skill `interface`.
+- **Notas:** —
+
+### B-19 — Texturas de terreno à altura do mar (G) · pronto para fazer (desenho primeiro, depois do B-08)
+- **Por quê:** "as texturas não se conectam, parece desenho no Paint; contraste muito grande entre as texturas com efeito e as estáticas" (foto: mar animado ao lado de grama e areia chapadas, faixas de terra, pedra e lama com borda dura); e "as texturas não melhoram muito no *Automática* nem no *Nítida*". Hoje a base é a aquarela que repete a cada 8 casas, com detalhe por pixel por cima; a borda entre terrenos é ruído com um escurecido.
+- **Pronto quando:** desenho com página de teste aprovada (ADR-22) cobrindo: transição entre terrenos (mistura e sombra de contato, não recorte), variação em escala grande (sem a repetição visível), luz e relevo fino que conversam com a água, e o que cada qualidade ganha de fato (o *Nítida* precisa mostrar diferença). Depois, a passagem para o mapa por fases, com medição.
+- **Testes:** página de teste (skill `teste-visual`), foto da mesma cena (a da praia do dono) antes/depois em cada qualidade; desempenho, `idle`, `pan` e `zoom`, porque mais arte por pixel pesa, e por isso vem depois do B-08 (com o terreno guardado em textura, a arte mais rica sai de graça ao mover a tela).
+- **Onde mexer:** `client/src/map/ground/terrainShader.ts`, `client/src/map/terrain/terrainArt.ts`, `client/public/terreno/`. [design/renderizador-chao.md](design/renderizador-chao.md), memória do padrão de nitidez (Full HD, grão por pixel).
+- **Notas:** —
+
 ### B-01 — Pintar água 50 vezes ficou mais lento (M) · feito, na branch feat/ajustes-2.17
 - **Por quê:** desempenho é prioridade. No teste de desempenho, o cenário `water50` foi de p95 50 ms (2026-11-25, `docs/desempenho/2026-11-25-zoom-agua.json`) para 67 ms (2026-12-01, `2026-12-01-relevo.json`).
 - **Pronto quando:** a causa está achada e, se for regressão, o `water50` volta a ≤ 50 ms sem perder o mar aberto nem a costa (2.16) — ou está explicado por que o custo novo é o preço de algo aprovado, com o número registrado.
