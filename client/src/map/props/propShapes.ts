@@ -57,25 +57,45 @@ Hit rockAt(vec2 q, float rad, float seed) {
   return Hit((edge - r + (vnoise(p * 20.0 + seed) - 0.5) * 0.015) * k, (0.04 + 0.7 * (1.0 - t * t) + dot(-tc, g) * 0.03 * (0.4 + 0.6 * t)) * k, M_STONE, v.z, crack * k);
 }
 
+// Flores (2.16): tufos de folhas e flores de cinco pétalas com miolo, em uma ou duas cores por moita.
 Hit flowers(vec2 q, float seed) {
   Hit o = none();
-  float r = length(q);
-  vec2 dir = r > 0.0 ? q / r : vec2(1.0, 0.0);
-  float edge = 0.42 * (1.0 + 0.3 * (vnoise(dir * 4.0 + seed) - 0.5));
-  float fringe = vnoise(dir * 34.0 + seed * 3.0);
-  take(o, edge - r + (fringe - 0.5) * 0.09, 0.1 + 0.06 * vnoise(q * 18.0 + seed), M_GRASS, 0.35 + 0.3 * vnoise(q * 9.0));
-  float c1 = (1.0 + floor(hash12(vec2(seed, 1.0)) * 5.0)) / 7.0;
-  float c2 = hash12(vec2(seed, 2.0)) < 0.5 ? c1 : 0.0;
-  for (int i = 0; i < 12 + uNoUnroll; i++) {
+  int tufts = 6 + int(hash12(vec2(seed, 41.0)) * 3.0);
+  for (int t = 0; t < 8 + uNoUnroll; t++) {
+    if (t >= tufts) break;
+    float ft = float(t);
+    vec2 c = (hash22(vec2(seed, ft + 40.0)) - 0.5) * 0.5;
+    for (int l = 0; l < 8 + uNoUnroll; l++) {
+      float fl = float(l);
+      float ang = fl / 8.0 * TAU + hash12(vec2(ft + 7.0, fl + seed)) * 0.9;
+      vec2 d = vec2(cos(ang), sin(ang));
+      float len = 0.13 + 0.07 * hash12(vec2(fl, ft * 3.0 + seed));
+      vec2 p = q - c - d * len * 0.55;
+      vec2 lp = vec2(dot(p, d), dot(p, vec2(-d.y, d.x)));
+      float x = clamp(lp.x / len + 0.5, 0.0, 1.0);
+      take(o, sdEllipse(lp, vec2(len * 0.55, 0.048)), 0.05 + 0.06 * (1.0 - abs(x - 0.4)) + ft * 0.002, M_GRASS, 0.2 + 0.35 * hash12(vec2(ft, fl + 2.0)));
+    }
+  }
+  float pick = hash12(vec2(seed, 2.0));
+  // branco, amarelo, roxo ou azul; às vezes vermelho junto
+  float c1 = pick < 0.25 ? 0.0 : pick < 0.5 ? 2.0 / 7.0 : pick < 0.75 ? 3.0 / 7.0 : 4.0 / 7.0;
+  float c2 = hash12(vec2(seed, 3.0)) < 0.35 ? 1.0 / 7.0 : c1;
+  float middleTone = c1 == 2.0 / 7.0 ? 1.0 : 2.0 / 7.0;
+  int count = 6 + int(hash12(vec2(seed, 4.0)) * 4.0);
+  for (int i = 0; i < 10 + uNoUnroll; i++) {
+    if (i >= count) break;
     float fi = float(i);
-    vec2 c = (hash22(vec2(seed, fi + 3.0)) - 0.5) * 0.62;
-    if (length(c) > 0.36) continue;
-    float rad = 0.045 + 0.02 * hash12(vec2(fi, seed));
-    vec2 p = q - c;
-    float petal = rad * (0.7 + 0.3 * cos(5.0 * atan(p.y, p.x) + fi)) - length(p);
-    take(o, petal, 0.18, M_PAINT, hash12(vec2(fi, seed * 1.3)) < 0.5 ? c1 : c2);
-    float middle = rad * 0.3 - length(p);
-    if (middle > 0.0 && o.mat == M_PAINT) { o.tone = 1.0; o.edge = middle; o.h = 0.19; }
+    vec2 c = (hash22(vec2(seed, fi + 3.0)) - 0.5) * 0.7;
+    c *= min(1.0, 0.36 / max(length(c), 1e-4));
+    float rad = 0.06 + 0.035 * hash12(vec2(fi, seed));
+    vec2 p = rotv(q - c, hash12(vec2(fi + 9.0, seed)) * TAU);
+    float r = length(p);
+    float a = atan(p.y, p.x);
+    float petal = rad * (0.6 + 0.4 * pow(abs(cos(2.5 * a)), 0.7)) - r;
+    float h = 0.2 + 0.05 * (1.0 - clamp(r / rad, 0.0, 1.0)) + fi * 0.001;
+    take(o, petal, h, M_PAINT, hash12(vec2(fi, seed * 1.3)) < 0.5 ? c1 : c2);
+    float middle = rad * 0.3 - r;
+    if (middle > 0.0 && o.mat == M_PAINT) { o.tone = middleTone; o.edge = middle; o.h = h + 0.02; }
   }
   return o;
 }
@@ -108,22 +128,36 @@ Hit palm(vec2 q, float seed) {
   return o;
 }
 
+// Grama alta (2.16): três a cinco touceiras de folhas curvas tombando para um lado, pontas claras e algumas espigas.
 Hit tallGrass(vec2 q, float seed) {
   Hit o = none();
-  take(o, 0.1 - length(q) + (vnoise(q * 40.0 + seed) - 0.5) * 0.04, 0.3, M_GRASS, 0.3);
-  for (int i = 0; i < 20 + uNoUnroll; i++) {
-    float fi = float(i);
-    float ang = fi / 20.0 * TAU + (hash12(vec2(fi, seed)) - 0.5) * 0.5;
-    float L = 0.45 + hash12(vec2(seed, fi)) * 0.3;
-    float bend = (hash12(vec2(fi * 2.0, seed)) - 0.5) * 0.5;
-    vec2 dir = vec2(cos(ang), sin(ang)), side = vec2(-dir.y, dir.x);
-    float t = dot(q, dir) / L;
-    if (t < 0.0 || t > 1.0) continue;
-    float across = dot(q, side) - bend * t * t * L;
-    float s = 0.065 * (1.0 - t) + 0.006 - abs(across);
-    float h = 0.5 * sin(3.14159 * (0.3 + 0.7 * t)) + 0.15 + fi * 0.002;
-    if (s > 0.0 && (o.sd <= 0.0 || h > o.h)) { o.h = h; o.mat = M_GRASS; o.tone = 0.5 + 0.5 * t; o.edge = s; }
-    o.sd = max(o.sd, s);
+  float lean = hash12(vec2(seed, 1.0)) * TAU;
+  int tufts = 4 + int(hash12(vec2(seed, 2.0)) * 2.0);
+  for (int t = 0; t < 5 + uNoUnroll; t++) {
+    if (t >= tufts) break;
+    float ft = float(t);
+    vec2 c = (hash22(vec2(seed, ft + 10.0)) - 0.5) * 0.5;
+    vec2 p = q - c;
+    take(o, 0.07 - length(p) + (vnoise(p * 40.0 + seed + ft) - 0.5) * 0.03, 0.12, M_GRASS, 0.15);
+    for (int b = 0; b < 13 + uNoUnroll; b++) {
+      float fb = float(b);
+      float ang = lean + (hash12(vec2(fb, ft + seed)) - 0.5) * 2.6;
+      float len = 0.3 + hash12(vec2(seed + ft, fb)) * 0.28;
+      float bend = (hash12(vec2(fb * 2.0, seed + ft)) - 0.5) * 0.6;
+      vec2 dir = vec2(cos(ang), sin(ang)), side = vec2(-dir.y, dir.x);
+      float s = clamp(dot(p, dir) / len, 0.0, 1.0);
+      vec2 point = dir * s * len + side * bend * s * s * len;
+      float width = 0.044 * (1.0 - s) + 0.005;
+      float sd = width - length(p - point);
+      float h = 0.16 + 0.42 * sin(3.14159 * (0.2 + 0.62 * s)) + fb * 0.002 + ft * 0.003;
+      take(o, sd, h, M_GRASS, 0.3 + 0.65 * s);
+      // espiga na ponta de algumas folhas
+      if (hash12(vec2(fb + 3.0, ft + seed)) < 0.16) {
+        vec2 tip = dir * len + side * bend * len;
+        vec2 e = q - c - tip;
+        take(o, sdEllipse(vec2(dot(e, dir) + 0.03, dot(e, side)), vec2(0.075, 0.016)), h + 0.04, M_GRASS, 1.0);
+      }
+    }
   }
   return o;
 }
@@ -156,20 +190,59 @@ Hit rubble(vec2 q, float seed) {
   return o;
 }
 
+// Tronco caído (2.16): madeira morta (casca acinzentada, tom acima de 0,9) com sulcos fundos que pegam luz e sombra, afina
+// e curva de leve, nós em relevo, tocos de galho, uma ponta cortada (anéis) e a outra quebrada em farpas.
 Hit logShape(vec2 q, float seed) {
   Hit o = none();
-  float len = 1.6 + hash12(vec2(seed, 1.0)) * 0.5, rad = 0.2 + hash12(vec2(seed, 2.0)) * 0.06;
-  if (hash12(vec2(seed, 3.0)) < 0.6) {
-    float x = (hash12(vec2(seed, 4.0)) - 0.3) * len * 0.5;
-    float side = hash12(vec2(seed, 5.0)) < 0.5 ? -1.0 : 1.0;
-    take(o, sdSegment(q, vec2(x, side * rad * 0.6), vec2(x + rad * 0.6, side * rad * 1.7), rad * 0.17), 0.25, M_BARK, 0.3);
+  float len = 1.6 + hash12(vec2(seed, 1.0)) * 0.5, rad0 = 0.21 + hash12(vec2(seed, 2.0)) * 0.06;
+  float half_ = len * 0.5;
+  float wood = 0.92 + 0.08 * hash12(vec2(seed, 6.0));
+  // curva leve no comprimento
+  float bow = (hash12(vec2(seed, 3.0)) - 0.5) * 0.16;
+  float u = clamp(q.x / half_, -1.0, 1.0);
+  vec2 p = vec2(q.x, q.y - bow * (1.0 - u * u));
+  float rad = rad0 * (1.0 - 0.14 * (u * 0.5 + 0.5));
+  // tocos de galho (antes do corpo, por baixo dele), afinando para fora
+  int stubs = 1 + int(hash12(vec2(seed, 4.0)) * 2.0);
+  for (int i = 0; i < 2 + uNoUnroll; i++) {
+    if (i >= stubs) break;
+    float fi = float(i);
+    float x = (hash12(vec2(seed, fi + 5.0)) - 0.5) * len * 0.6;
+    float side = hash12(vec2(seed, fi + 6.0)) < 0.5 ? -1.0 : 1.0;
+    vec2 a = vec2(x, side * rad * 0.5), b = vec2(x + rad * (0.5 + 0.4 * fi), side * rad * 1.8);
+    float t = clamp(dot(p - a, b - a) / dot(b - a, b - a), 0.0, 1.0);
+    float stub = sdSegment(p, a, b, rad * (0.24 - 0.1 * t));
+    take(o, stub, 0.08 + 0.16 * sqrt(clamp(stub / (rad * 0.2), 0.0, 1.0)) * (1.0 - 0.5 * t), M_BARK, wood);
   }
-  float body = min(rad - abs(q.y), len * 0.5 - abs(q.x));
-  if (q.x < -len * 0.5 + rad) body = rad - length(q - vec2(-len * 0.5 + rad, 0.0));
-  float bulge = sqrt(max(rad * rad - q.y * q.y, 0.0));
-  float cutAt = len * 0.5 - rad * 0.35;
-  if (q.x > cutAt) { take(o, body, bulge * 0.96 + 0.02, M_RINGS, 0.5); if (o.mat == M_RINGS) o.edge = min(o.edge, q.x - cutAt); }
-  else take(o, body, bulge + 0.02, M_BARK, hash12(vec2(seed, 6.0)));
+  // ponta quebrada (esquerda): farpas em dentes irregulares
+  float teeth = abs(fract(p.y / rad * 2.2 + 0.9 * vnoise(vec2(p.y * 6.0, seed)) + hash12(vec2(seed, 8.0))) - 0.5) * 2.0;
+  float broken = -half_ + 0.03 + 0.13 * teeth * (0.2 + 0.8 * vnoise(vec2(p.y * 7.0, seed + 3.0)));
+  float body = min(rad - abs(p.y), min(p.x - broken, half_ - p.x));
+  float bulge = sqrt(max(rad * rad - p.y * p.y, 0.0));
+  float cutAt = half_ - rad * 0.3;
+  if (p.x > cutAt) {
+    take(o, body, bulge * 0.96 + 0.02, M_RINGS, 0.5);
+    if (o.mat == M_RINGS) o.edge = min(o.edge, p.x - cutAt);
+    return o;
+  }
+  if (p.x < broken + 0.07) {
+    // farpas claras da madeira por dentro, cada uma com a sua altura
+    take(o, body, bulge * 0.9 + 0.03 * teeth, M_CUT, 0.55 + 0.3 * teeth);
+    return o;
+  }
+  // sulcos da casca: cristas no comprimento que seguem a volta do tronco, tremidas
+  float around = asin(clamp(p.y / rad, -1.0, 1.0));
+  float ridges = vnoise(vec2(p.x * 2.4, around * 7.0 + seed)) * 0.6 + vnoise(vec2(p.x * 6.0, around * 16.0 + seed * 2.0)) * 0.4;
+  float groove = smoothstep(0.3, 0.7, ridges);
+  take(o, body, bulge + 0.02 + 0.035 * groove * (bulge / rad), M_BARK, wood);
+  if (body <= 0.0 || o.mat != M_BARK) return o;
+  // nós: calombos ovais de casca mais escura
+  for (int i = 0; i < 3 + uNoUnroll; i++) {
+    float fi = float(i);
+    vec2 k = vec2((hash12(vec2(seed, fi + 20.0)) - 0.5) * len * 0.7, (hash12(vec2(seed, fi + 21.0)) - 0.5) * rad);
+    float knot = sdEllipse(p - k, vec2(0.055, 0.035));
+    if (knot > 0.0) { o.tone = 0.45; o.h += 0.03 * sqrt(clamp(knot / 0.03, 0.0, 1.0)); o.edge = knot; }
+  }
   return o;
 }
 
@@ -192,21 +265,35 @@ Hit stump(vec2 q, float seed) {
   return o;
 }
 
+// Cogumelos (2.16): chapéus maiores em três tipos (vermelho com pintas, pardo ou amarelo) e botõezinhos.
 Hit mushrooms(vec2 q, float seed) {
   Hit o = none();
-  int n = 3 + int(hash12(vec2(seed, 1.0)) * 5.0);
-  bool red = hash12(vec2(seed, 2.0)) < 0.5;
-  for (int i = 0; i < 7 + uNoUnroll; i++) {
-    if (i >= n) break;
+  float kind = hash12(vec2(seed, 2.0));
+  int n = 2 + int(hash12(vec2(seed, 1.0)) * 3.0);
+  for (int i = 0; i < 9 + uNoUnroll; i++) {
     float fi = float(i);
-    vec2 c = (hash22(vec2(seed, fi)) - 0.5) * 0.55;
-    float rad = 0.06 + hash12(vec2(fi, seed)) * 0.12;
-    float d = length(q - c), t = clamp(d / rad, 0.0, 1.0);
-    take(o, rad - d, 0.1 + rad * 0.55 * (1.0 - t * t) + fi * 0.001, M_PAINT, red ? 1.0 / 7.0 : 1.0);
-    if (red && d < rad) for (int j = 0; j < 4 + uNoUnroll; j++) {
-      vec2 spot = c + (hash22(vec2(fi + float(j) * 13.0, seed)) - 0.5) * rad * 1.2;
-      float s = rad * 0.18 - length(q - spot);
-      if (s > 0.0 && o.mat == M_PAINT && o.tone > 0.1) { o.tone = 0.0; o.edge = s; }
+    bool button = i >= n;
+    if (i >= n + 3) break;
+    vec2 c = (hash22(vec2(seed, fi)) - 0.5) * (button ? 0.7 : 0.5);
+    float rad = button ? 0.045 + 0.025 * hash12(vec2(fi, seed)) : 0.12 + hash12(vec2(fi, seed)) * 0.1;
+    vec2 off = q - c;
+    float d = length(off);
+    // borda ondulada (mais no amarelo, que é afunilado: o centro afunda)
+    bool funnel = kind >= 0.75;
+    float wave = (vnoise(vec2(atan(off.y, off.x) * 2.2 + fi * 5.0, seed)) - 0.5) * (funnel ? 0.3 : 0.12);
+    float edge = rad * (1.0 + wave);
+    float t = clamp(d / edge, 0.0, 1.0);
+    float h = 0.08 + rad * 0.7 * (funnel ? 0.55 + 0.45 * sin(3.14159 * (0.35 + 0.6 * t)) : 1.0 - t * t) + fi * 0.001;
+    float tone = kind < 0.45 ? 1.0 / 7.0 : kind < 0.75 ? 1.0 : 2.0 / 7.0;
+    take(o, edge - d, h, M_PAINT, tone);
+    if (d >= edge || o.mat != M_PAINT) continue;
+    if (kind < 0.45) {
+      // vermelho: pintas brancas
+      for (int j = 0; j < 5 + uNoUnroll; j++) {
+        vec2 spot = c + (hash22(vec2(fi + float(j) * 13.0, seed)) - 0.5) * rad * 1.3;
+        float s = rad * 0.16 - length(q - spot);
+        if (s > 0.0) { o.tone = 0.0; o.edge = s; }
+      }
     }
   }
   return o;
@@ -458,22 +545,52 @@ float boneSd(vec2 q, vec2 a, vec2 b, float w) {
   s = max(s, w * 0.62 - length(q - b - n * w * 0.45));
   return max(s, w * 0.62 - length(q - b + n * w * 0.45));
 }
+// Ossos (2.16): crânio reconhecível (órbitas fundas, nariz, dentes), às vezes uma costela, e ossos longos com nós nas
+// pontas. A altura dá a seção redonda de cada osso (a luz desenha o volume); poros, manchas e rachaduras vêm do material.
 Hit bones(vec2 q, float seed) {
   Hit o = none();
-  vec2 p = rotv(q - (hash22(vec2(seed, 1.0)) - 0.5) * 0.2, hash12(vec2(seed, 2.0)) * TAU);
-  take(o, max(sdEllipse(p, vec2(0.11, 0.13)), sdEllipse(p - vec2(0.0, 0.1), vec2(0.07, 0.05))), 0.12, M_BONE, 0.6);
-  for (int i = 0; i < 2 + uNoUnroll; i++) {
-    float socket = 0.03 - length(p - vec2(i == 0 ? -0.045 : 0.045, 0.02));
-    if (socket > 0.0 && o.mat == M_BONE) { o.mat = M_DARK; o.tone = 0.0; o.h = 0.1; o.edge = socket; }
+  // crânio: a caixa, o rosto mais estreito para baixo (no próprio giro) e o queixo
+  vec2 skull = (hash22(vec2(seed, 1.0)) - 0.5) * 0.25;
+  vec2 p = rotv(q - skull, hash12(vec2(seed, 2.0)) * TAU);
+  float dome = max(sdEllipse(p, vec2(0.13, 0.14)), sdEllipse(p - vec2(0.0, -0.11), vec2(0.085, 0.07)));
+  vec2 inDome = p / vec2(0.13, 0.15);
+  take(o, dome, 0.05 + 0.11 * sqrt(clamp(1.0 - dot(inDome, inDome), 0.0, 1.0)), M_BONE, 0.65);
+  if (o.mat == M_BONE && dome > 0.0) {
+    for (int i = 0; i < 2 + uNoUnroll; i++) {
+      float socket = 0.034 - length((p - vec2(i == 0 ? -0.048 : 0.048, -0.055)) / vec2(1.0, 0.85));
+      // órbita funda: a altura cai até o fundo (a luz pega a borda de cima)
+      if (socket > 0.0) { o.mat = M_DARK; o.tone = 0.0; o.h -= 0.06 * sqrt(socket / 0.034); o.edge = socket; }
+    }
+    float nose = sdEllipse(p - vec2(0.0, -0.11), vec2(0.016, 0.024));
+    if (nose > 0.0) { o.mat = M_DARK; o.tone = 0.0; o.h -= 0.04; o.edge = nose; }
+    // dentes: risquinhos escuros na beira do rosto
+    if (p.y < -0.155 && abs(p.x) < 0.06 && fract(p.x * 42.0) < 0.22) { o.mat = M_DARK; o.tone = 0.0; o.h -= 0.01; o.edge = 0.004; }
   }
-  int n = 2 + int(hash12(vec2(seed, 3.0)) * 3.0);
-  for (int i = 0; i < 4 + uNoUnroll; i++) {
+  // costela, em metade das vezes: a espinha (vértebras) e quatro pares de costelas curvas
+  if (hash12(vec2(seed, 7.0)) < 0.5) {
+    vec2 r = rotv(q - (vec2(0.16, 0.14) + (hash22(vec2(seed, 8.0)) - 0.5) * 0.12), hash12(vec2(seed, 9.0)) * TAU);
+    float spine = sdSegment(r, vec2(0.0, -0.17), vec2(0.0, 0.17), 0.02 + 0.006 * cos(r.y * 75.0));
+    take(o, spine, 0.02 + 0.04 * sqrt(clamp(spine / 0.02, 0.0, 1.0)), M_BONE, 0.45);
+    for (int i = 0; i < 4 + uNoUnroll; i++) {
+      float y = -0.12 + float(i) * 0.08;
+      for (int k = 0; k < 2 + uNoUnroll; k++) {
+        float sx = k == 0 ? -1.0 : 1.0;
+        vec2 a = vec2(0.0, y), b = vec2(sx * 0.11, y + 0.02), e = vec2(sx * 0.16, y + 0.09);
+        float rib = max(sdSegment(r, a, b, 0.013), sdSegment(r, b, e, 0.011));
+        take(o, rib, 0.015 + 0.03 * sqrt(clamp(rib / 0.012, 0.0, 1.0)) + float(i) * 0.002, M_BONE, 0.55);
+      }
+    }
+  }
+  int n = 1 + int(hash12(vec2(seed, 3.0)) * 3.0);
+  for (int i = 0; i < 3 + uNoUnroll; i++) {
     if (i >= n) break;
     float fi = float(i);
-    vec2 a = (hash22(vec2(seed, fi + 5.0)) - 0.5) * 0.55;
-    float ang = hash12(vec2(fi, seed * 1.9)) * TAU, len = 0.3 + hash12(vec2(seed, fi * 2.0)) * 0.2;
+    vec2 a = (hash22(vec2(seed, fi + 5.0)) - 0.5) * 0.6;
+    float ang = hash12(vec2(fi, seed * 1.9)) * TAU, len = 0.32 + hash12(vec2(seed, fi * 2.0)) * 0.18;
     vec2 b = a + vec2(cos(ang), sin(ang)) * len;
-    take(o, boneSd(q, a, b, 0.06), 0.05 + fi * 0.01, M_BONE, 0.4 + 0.15 * fi);
+    float bone = boneSd(q, a, b, 0.055);
+    // seção redonda: o meio do osso mais alto, a beira descendo (os nós das pontas, mais largos, ficam mais altos)
+    take(o, bone, 0.02 + 0.06 * sqrt(clamp(bone / 0.035, 0.0, 1.0)) + fi * 0.01, M_BONE, 0.4 + 0.15 * fi);
   }
   return o;
 }

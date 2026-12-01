@@ -255,6 +255,10 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 - [ ] Pedras, entulho e um barril embaixo de uma ponte sobre um rio: ficam escondidos pelo tabuleiro e pelas cabeceiras; marcando o barril *Acima dos tokens*, ele aparece por cima da ponte. Uma pedra na sombra da ponte (na água, ao lado) continua aparecendo, mais escura. Com neve, o tabuleiro fica branco e a água embaixo não.
 - [ ] Entardecer com árvores, pilar, parede e um morro do *Relevo*: a borda das sombras é macia em qualquer zoom; de noite e de dia nada estranho; nos cômodos fechados, a luz das janelas igual a antes.
 
+### Ajustes da 2.16, bloco 4 (objetos redesenhados)
+
+- [ ] *Objetos*: flores, grama alta, cogumelos, ossos e tronco caído com o desenho novo (como em [objetos-2-16-teste.html](design/objetos-2-16-teste.html)), no mapa e nos ícones do painel; *Variar* muda cada um. Toco e palmeira com a casca de antes. Com vento, flores e grama balançam.
+
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 
 - [ ] Os 10 modelos pelo painel *Tochas*, nas 5 cores: dia, entardecer, luar e noite; perto e longe nítidos; como na página aprovada ([luzes-teste.html](design/luzes-teste.html)).
