@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { takeGroundPaint } from "./frameStats";
+import { shortGpuName } from "./ground/gpuLabel";
+import { gpuName } from "./ground/gpuName";
 import { useGroundOutputs } from "./ground/groundOutputs";
 
 /** De quanto em quanto tempo o selo é atualizado (ms): o bastante para ler os números sem pular. */
@@ -58,8 +60,16 @@ function FpsBadge() {
   }, []);
 
   if (!reading) return null;
+  // a placa que desenha o mapa (B-06): o chão já abriu quando há leitura, mas sem WebGL 2 fica sem nome
+  const gpu = gpuName();
+  const tip = (
+    <>
+      {t("fps.tip")}
+      {gpu && <Text size="xs" mt={4}>{t("fps.gpu", { name: gpu })}</Text>}
+    </>
+  );
   return (
-    <Tooltip label={t("fps.tip")} multiline w={280} position="top-start">
+    <Tooltip label={tip} multiline w={280} position="top-start">
       <Paper className="map-fps" px="xs" py={4} shadow="md">
         <Group gap="xs" wrap="nowrap">
           <Text size="xs" fw={700} c={fpsColor(reading.fps)}>
@@ -76,6 +86,11 @@ function FpsBadge() {
           {reading.ground !== null && (
             <Text size="xs" c="dimmed">
               {t("fps.ground", { ms: reading.ground.toFixed(1) })}
+            </Text>
+          )}
+          {gpu && (
+            <Text size="xs" c="dimmed" truncate maw={180}>
+              {shortGpuName(gpu)}
             </Text>
           )}
         </Group>

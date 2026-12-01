@@ -964,6 +964,7 @@ export const en: Partial<Messages> = {
   "fps.worst": "worst {ms} ms",
   "fps.ground": "ground {ms} ms",
   "fps.resolution": "resolution {percent}%",
+  "fps.gpu": "Graphics card drawing the map: {name}. If it is the processor's integrated one on a PC with a dedicated card, see \"Placa de vídeo\" in the README.",
   "settings.followTurnHint": "The map slides to whoever is playing when the turn changes.",
   "sound.ambient2": "Second ambience",
   "scenes.bring": "Bring the party when opening",

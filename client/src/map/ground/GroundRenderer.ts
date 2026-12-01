@@ -18,6 +18,7 @@ import { FogPass, type FogInput } from "./fogPass";
 import { EffectPass } from "../effects/effectPass";
 import { WeatherPass, type WeatherGround, type WeatherInput } from "../weather/weatherPass";
 import { FramePass, type FrameInput } from "./framePass";
+import { GPU_PREFERENCE, rememberGpu } from "./gpuName";
 import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
 import type { PropDrag } from "../props/propLayout";
@@ -158,9 +159,11 @@ export class GroundRenderer {
     /** Tela pequena (celular, tablet): o relevo guardado começa com menos detalhe. */
     smallScreen = false,
   ) {
-    const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true });
+    // placa dedicada, quando houver (B-06): sem pedir, o navegador pode desenhar na integrada do processador
+    const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true, powerPreference: GPU_PREFERENCE });
     if (!gl) throw new Error("WebGL 2 indisponível");
     this.gl = gl;
+    rememberGpu(gl);
     this.terrain = new ProgramCache(gl, FULLSCREEN_VERTEX);
     this.blit = linkProgram(gl, FULLSCREEN_VERTEX, BLIT_FRAGMENT, "aPos");
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);

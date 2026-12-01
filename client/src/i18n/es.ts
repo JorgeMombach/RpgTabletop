@@ -964,6 +964,7 @@ export const es: Partial<Messages> = {
   "fps.worst": "peor {ms} ms",
   "fps.ground": "suelo {ms} ms",
   "fps.resolution": "resolución {percent}%",
+  "fps.gpu": "Tarjeta gráfica del mapa: {name}. Si es la integrada del procesador en un PC con tarjeta dedicada, consulta \"Placa de vídeo\" en el README.",
   "settings.followTurnHint": "El mapa se desliza hasta quien juega cuando cambia el turno.",
   "sound.ambient2": "Segundo ambiente",
   "scenes.bring": "Llevar al grupo al abrir",

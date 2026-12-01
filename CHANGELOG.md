@@ -6,6 +6,15 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Qual placa de vídeo desenha o mapa:** o medidor de fps mostra o nome da placa (passe o mouse para o nome completo). Num PC com placa dedicada, se aparecer a integrada do processador, o README explica como trocar no Windows.
+
+### Alterado
+
+- **App do mestre usa a placa de vídeo dedicada:** num PC com duas placas (a integrada do processador e uma dedicada), o app pede a dedicada; antes o mapa podia ser desenhado na integrada, bem mais lenta.
+- **Andar com o mapa pelo W A S D mais leve:** segurar W, A, S ou D anda com o mapa como o arraste (só a imagem anda, o mapa é redesenhado com folga e fica nítido ao soltar a tecla). Antes o mapa inteiro era redesenhado a cada quadro e o fps caía bem mais que arrastando com o mouse (na placa integrada, de ~25 para ~56 quadros por segundo).
+
 ## [2.16.0] - 2026-12-01
 
 ### Adicionado

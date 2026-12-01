@@ -132,6 +132,7 @@ Com o [`docker-compose.yml`](docker-compose.yml) do repositório (edite `GM_KEY`
 | Mestre entrou como "Jogador" | Use o app na máquina do mestre (ou `http://localhost:3000`), ou o link de mestre (`?gm=`) do painel *Convidar jogadores*. |
 | A janela do app **fechou ou ficou branca** | Se só a janela cair, ela volta sozinha e o jogo continua. O app anota cada falha em `falhas.log`, na pasta dele (no Windows: `%APPDATA%\Jamal's Tabletop`). Mande esse arquivo junto com o aviso do problema. Ele só tem data, versão, motivo e memória, nada da partida. |
 | "Sala cheia" | Limite de 6 jogadores; aumente com `--max-players`. |
+| **Placa de vídeo:** mapa lento num PC com placa dedicada | Ligue *Configurações → Mostrar fps* e passe o mouse no selo: ele mostra qual placa desenha o mapa. Se for a integrada do processador (ex.: *AMD Radeon(TM) Graphics*, *Intel UHD Graphics*) em vez da dedicada, o Windows escolheu a mais fraca. O app do mestre já pede a dedicada; no navegador (ou se o Windows ignorar o pedido), vá em *Configurações → Sistema → Tela → Gráficos*, escolha o app (Jamal's Tabletop ou o navegador; se não aparecer, *Procurar* e o `.exe`), *Opções* → **Alto desempenho**, e feche e abra o app ou o navegador. |
 
 ## Desenvolvimento
 

@@ -1,4 +1,5 @@
 import { APP_VERSION } from "@rpg/shared";
+import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { glCounts, type GlCounts } from "./glCounters";
@@ -10,7 +11,7 @@ import { glCounts, type GlCounts } from "./glCounters";
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
-export type ScenarioId = "idle" | "zoom" | "pan" | "firstWater" | "water50" | "relief" | "forestWind";
+export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "forestWind";
 
 export interface ScenarioResult {
   frames: number;
@@ -26,6 +27,8 @@ export interface BenchReport {
   when: string;
   version: string;
   screen: { width: number; height: number; dpr: number };
+  /** Placa de vídeo que desenhou o mapa (B-06); `null` = o navegador não informou. Compare só medições da mesma placa. */
+  gpu: string | null;
   /** Os cenários pedidos (todos, sem filtro). */
   scenarios: Partial<Record<ScenarioId, ScenarioResult>>;
   /** Só com o "água 50×": memória e objetos da placa antes de começar. */
@@ -149,16 +152,26 @@ async function zoomScenario() {
 async function panScenario() {
   const content = stageContent();
   const start = centerOf(content);
-  // só eventos de ponteiro, como o navegador manda: com os de mouse juntos, o Konva arrastava duas vezes por passo
+  // Só eventos de mouse: o Konva 9 começa o arraste no `mousedown` e o move no `mousemove` da janela. Com só os de
+  // ponteiro (até o B-07) o palco não saía do lugar e o cenário media o mapa parado; com os dois juntos, andava duas
+  // vezes por passo.
   const fire = (target: EventTarget, type: string, x: number, y: number) => {
-    target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }));
+    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }));
   };
-  fire(content, "pointerdown", start.x, start.y);
+  fire(content, "mousedown", start.x, start.y);
   for (let step = 1; step <= 60; step++) {
-    fire(window, "pointermove", start.x - step * 10, start.y);
+    fire(window, "mousemove", start.x - step * 10, start.y);
     await wait(16);
   }
-  fire(window, "pointerup", start.x - 600, start.y);
+  fire(window, "mouseup", start.x - 600, start.y);
+}
+
+/** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
+async function keyPanScenario() {
+  const press = (type: "keydown" | "keyup") => document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
+  press("keydown");
+  await wait(1000);
+  press("keyup");
 }
 
 export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
@@ -181,6 +194,11 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     }
     if (wanted("pan")) {
       scenarios.pan = await measure(panScenario);
+      fitMap();
+      await settle();
+    }
+    if (wanted("keyPan")) {
+      scenarios.keyPan = await measure(keyPanScenario);
       fitMap();
       await settle();
     }
@@ -217,6 +235,7 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       when: new Date().toISOString(),
       version: APP_VERSION,
       screen: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio },
+      gpu: gpuName(),
       scenarios,
       ...(water50Before && { water50Before }),
       connections,

@@ -1,5 +1,6 @@
 import type { MapTorchColor, MapTorchStyle } from "@rpg/shared";
 import { linkProgram, uniformOf } from "./ground/glKit";
+import { GPU_PREFERENCE } from "./ground/gpuName";
 import { GEOMETRY_VERTEX } from "./ground/lightShader";
 import { torchFragment } from "./ground/torchShader";
 import { TORCH_CELLS } from "./MapTorches";
@@ -28,7 +29,7 @@ export function torchIconUrl(style: MapTorchStyle, color: MapTorchColor): string
   const canvas = document.createElement("canvas");
   canvas.width = ICON;
   canvas.height = ICON;
-  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: GPU_PREFERENCE });
   if (!gl) {
     icons.set(key, null);
     return null;

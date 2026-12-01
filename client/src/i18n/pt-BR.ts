@@ -971,6 +971,7 @@ export const ptBR = {
   "fps.worst": "pior {ms} ms",
   "fps.ground": "chão {ms} ms",
   "fps.resolution": "resolução {percent}%",
+  "fps.gpu": "Placa de vídeo do mapa: {name}. Se for a integrada do processador num PC com placa dedicada, veja \"Placa de vídeo\" no README.",
   "settings.followTurnHint": "O mapa desliza até quem está jogando quando a vez muda.",
   "sound.ambient2": "Segundo ambiente",
   "scenes.bring": "Levar o grupo ao abrir",

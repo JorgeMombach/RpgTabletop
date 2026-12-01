@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 // Group/Text do Mantine renomeados: os nomes colidem com os do react-konva.
 import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip } from "@mantine/core";
 import { IconArrowUpRight, IconCloudFog, IconCloudOff, IconCurrentLocation, IconFocusCentered, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
-import type Konva from "konva";
+import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
 import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
 import { act } from "../actions";
@@ -21,6 +21,7 @@ import { TipTitle } from "../components/TipTitle";
 import { CALIBRATE_HINT } from "../components/MapPanel";
 import { rectAllowed } from "./terrain/TerrainOptions";
 import { markMapBusy } from "./windStall";
+import { keyPanStep, panNeedsSync } from "./stagePan";
 import { TerrainLayer } from "./terrain/TerrainLayer";
 import { GroundLayer } from "./ground/GroundLayer";
 import { GroundRenderer } from "./ground/GroundRenderer";
@@ -161,6 +162,16 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  // O palco andou para (x, y) da tela, no arraste ou no W A S D (B-07): o que fica fora do palco (os "?" de visto por
+  // último) anda junto pelo CSS, e a visão vai para o React só quando o palco sai da folga do chão (PAN_SYNC).
+  const stageMovedRef = useRef<(x: number, y: number) => void>(() => undefined);
+  stageMovedRef.current = (x, y) => {
+    markMapBusy();
+    const synced = viewRef.current;
+    containerRef.current?.style.setProperty("--pan-x", `${x - synced.x}px`);
+    containerRef.current?.style.setProperty("--pan-y", `${y - synced.y}px`);
+    if (panNeedsSync({ x, y }, synced, size, PAN_SYNC)) setView((v) => ({ ...v, x, y }));
+  };
   // mapa saindo no meio do arraste (sem o soltar): o chão volta a animar
   useEffect(() => () => useGroundOutputs.setState({ panning: false }), []);
   // a visão chegou ao React: o deslocamento do arraste pelo CSS volta a zero
@@ -1647,28 +1658,57 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   // de texto nem com uma janela ou o menu do token abertos. O servidor confere as permissões de novo.
   // W, A, S, D andam com o mapa enquanto seguradas, em qualquer ferramenta: dá para ir traçando parede sem
   // voltar ao Mover. Velocidade em pixels da tela, então é a mesma em qualquer zoom.
+  // Pelo mesmo caminho do arraste (B-07): só o palco anda a cada quadro e o chão pinta com folga; a visão vai para o
+  // React ao sair da folga e ao soltar as teclas. Antes cada quadro gravava a visão: o React refazia o mapa e o chão
+  // pintava inteiro, e o fps caía bem mais que no arraste.
+  const mapLeftRef = useRef(mapLeft);
+  mapLeftRef.current = mapLeft;
   useEffect(() => {
     if (compact) return;
     const held = new Set<string>();
     let frame = 0;
     let last = 0;
+    // posição do palco na tela, sem a coluna da esquerda (a mesma conta do arraste)
+    const stagePosition = (stage: Konva.Stage) => ({ x: stage.x() - mapLeftRef.current, y: stage.y() });
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      const stage = stageRef.current;
+      if (stage) {
+        const { x, y } = stagePosition(stage);
+        setView((v) => ({ ...v, x, y }));
+        // a camada de clique volta a acompanhar o mapa
+        stage.batchDraw();
+      }
+      useGroundOutputs.setState({ panning: false });
+    };
     const step = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const stage = stageRef.current;
+      if (held.size === 0 || !stage) return finish();
+      const seconds = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const dx = (held.has("a") ? 1 : 0) - (held.has("d") ? 1 : 0);
-      const dy = (held.has("w") ? 1 : 0) - (held.has("s") ? 1 : 0);
-      // Na diagonal, a mesma velocidade.
-      const k = (PAN_SPEED * dt) / (Math.hypot(dx, dy) || 1);
-      if (dx || dy) setView((v) => ({ ...v, x: v.x + dx * k, y: v.y + dy * k }));
-      frame = held.size > 0 ? requestAnimationFrame(step) : 0;
+      const moved = keyPanStep(held, seconds, PAN_SPEED);
+      if (moved.x || moved.y) {
+        // Desenha já, neste quadro, e só a imagem das camadas. Com o desenho automático do Konva (pedido de dentro
+        // deste requestAnimationFrame, com a camada de clique junto) o fps caía à metade na integrada (B-07). A camada
+        // de clique fica parada até soltar as teclas, como no arraste do palco.
+        Konva.autoDrawEnabled = false;
+        stage.position({ x: stage.x() + moved.x, y: stage.y() + moved.y });
+        Konva.autoDrawEnabled = true;
+        for (const layer of stage.getLayers()) layer.drawScene();
+        const { x, y } = stagePosition(stage);
+        stageMovedRef.current(x, y);
+      }
+      frame = requestAnimationFrame(step);
     };
     const down = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
       if (!"wasd".includes(key) || key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || typingOrDialog(e)) return;
       e.preventDefault();
       held.add(key);
-      if (!frame) {
+      if (!frame && stageRef.current) {
         cancelAnimationFrame(glide.current);
+        useGroundOutputs.setState({ panning: true });
         last = performance.now();
         frame = requestAnimationFrame(step);
       }
@@ -1679,12 +1719,12 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame) finish();
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [compact]);
+  }, [compact, setView]);
 
   const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt });
   keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt };
@@ -1791,14 +1831,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           }}
           onDragMove={(e) => {
             if (e.target !== e.target.getStage()) return;
-            markMapBusy();
-            const x = e.target.x() - mapLeft;
-            const y = e.target.y();
-            const synced = viewRef.current;
-            // o que fica fora do palco (os "?" de visto por último) anda junto pelo CSS
-            containerRef.current?.style.setProperty("--pan-x", `${x - synced.x}px`);
-            containerRef.current?.style.setProperty("--pan-y", `${y - synced.y}px`);
-            if (Math.abs(x - synced.x) > size.width * PAN_SYNC || Math.abs(y - synced.y) > size.height * PAN_SYNC) setView((v) => ({ ...v, x, y }));
+            stageMovedRef.current(e.target.x() - mapLeft, e.target.y());
           }}
           onDragEnd={(e) => {
             if (e.target !== e.target.getStage()) return;
