@@ -982,6 +982,8 @@ export const es: Partial<Messages> = {
   "perfTest.stillLight": "Quieto, con el agua animada, al 60%",
   "perfTest.drag": "Arrastrando como en la 2.16",
   "perfTest.dragGesture": "Arrastrando con el dibujo ligero durante el gesto (nuevo)",
+  "perfTest.zoom": "Zoom como en la 2.16",
+  "perfTest.zoomGesture": "Zoom con el dibujo ligero durante el gesto (nuevo)",
   "perfTest.dragNoCopies": "Arrastrando, sin copiar las imágenes de la tarjeta",
   "perfTest.dragGroundOnly": "Arrastrando, solo con el suelo",
   "perfTest.cssOnly": "Solo moviendo la imagen lista",

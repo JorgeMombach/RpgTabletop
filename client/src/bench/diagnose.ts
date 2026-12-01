@@ -24,6 +24,8 @@ export const DIAGNOSIS_VARIANTS = [
   "stillLight",
   "drag",
   "dragGesture",
+  "zoom",
+  "zoomGesture",
   "dragNoCopies",
   "dragGroundOnly",
   "cssOnly",
@@ -107,6 +109,17 @@ async function zoomInAt(point: { x: number; y: number }, steps: number) {
 async function dragThereAndBack() {
   await dragStage(-1);
   await dragStage(1);
+}
+
+/** Zoom com a rodinha no meio do mapa: 10 passos afastando e 10 aproximando (volta ao zoom de antes). */
+async function zoomThereAndBack() {
+  const content = stageContent();
+  const box = content.getBoundingClientRect();
+  const point = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+  for (let step = 0; step < 20; step++) {
+    content.dispatchEvent(new WheelEvent("wheel", { ...point, deltaY: step < 10 ? 100 : -100, bubbles: true, cancelable: true }));
+    await wait(16);
+  }
 }
 
 /**
@@ -244,6 +257,11 @@ export async function diagnose(): Promise<DiagnosisReport> {
     // a fase 1 do B-08: na Automática, o gesto desenha com os pixels da Leve e o nítido vem ao soltar
     await setQuality("auto", 1);
     variants.dragGesture = await measureVariant(dragThereAndBack);
+    // o zoom do mesmo jeito: antes (Nítida, o desenho com folga em resolução cheia) e com a fase 1 (Automática)
+    await setQuality("sharp", 1);
+    variants.zoom = await measureVariant(zoomThereAndBack);
+    await setQuality("auto", 1);
+    variants.zoomGesture = await measureVariant(zoomThereAndBack);
 
     await setQuality("sharp", 1);
     groundDiagnostics.skipCopies = true;

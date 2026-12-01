@@ -982,6 +982,8 @@ export const en: Partial<Messages> = {
   "perfTest.stillLight": "Still, with water animating, at 60%",
   "perfTest.drag": "Dragging as in 2.16",
   "perfTest.dragGesture": "Dragging with the light drawing during the gesture (new)",
+  "perfTest.zoom": "Zoom as in 2.16",
+  "perfTest.zoomGesture": "Zoom with the light drawing during the gesture (new)",
   "perfTest.dragNoCopies": "Dragging, without copying the GPU images",
   "perfTest.dragGroundOnly": "Dragging, ground only",
   "perfTest.cssOnly": "Only moving the finished image",

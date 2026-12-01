@@ -675,12 +675,17 @@ export class GroundRenderer {
     };
     const skipGlow = !glowNow && this.weatherGlowBlank;
     this.weatherGlowBlank = !glowNow;
-    for (const [draw, target] of [
-      [() => this.weather.drawCover(view, width, height, now, ground), this.weatherGroundImage],
-      [() => this.weather.drawAir(view, width, height, now), this.weatherAirImage],
-      [() => this.weather.drawGlow(view, width, height, now), this.weatherGlowImage],
+    // A cobertura do chão (poças, neve, molhado) é macia: meia resolução, ampliada (B-08). A chuva e o que brilha no ar
+    // têm riscos e pontos finos e ficam na resolução do canvas.
+    this.pass("weatherCover");
+    this.drawHalf(width, height, (halfWidth, halfHeight) => this.weather.drawCover(view, halfWidth, halfHeight, now, ground));
+    this.copyTo(this.weatherGroundImage);
+    for (const [label, draw, target] of [
+      ["weatherAir", () => this.weather.drawAir(view, width, height, now), this.weatherAirImage],
+      ["weatherGlow", () => this.weather.drawGlow(view, width, height, now), this.weatherGlowImage],
     ] as const) {
       if (skipGlow && target === this.weatherGlowImage) continue;
+      this.pass(label);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);
       gl.clearColor(0, 0, 0, 0);
@@ -690,22 +695,62 @@ export class GroundRenderer {
     }
   }
 
-  /** A névoa e o véu cinza, cada um copiado para a sua saída. */
+  /**
+   * A névoa e o véu cinza, cada um copiado para a sua saída. Desenhados em meia resolução e ampliados (B-08): a fumaça
+   * e o véu são macios, e em resolução cheia a névoa era o passo mais caro do chão na placa integrada.
+   */
   private drawFog(view: GroundView, width: number, height: number, time: number) {
     const { gl } = this;
     if (!this.fog.active) return;
     gl.disable(gl.BLEND);
-    for (const [draw, target] of [
-      [() => this.fog.render(view, width, height, time), this.fogImage],
-      [() => this.fog.renderTint(view, width, height, time), this.fogTintImage],
+    this.fog.prepare(view, width, height);
+    for (const [label, draw, target] of [
+      ["fogSmoke", (halfWidth: number, halfHeight: number) => this.fog.render(view, halfWidth, halfHeight, time), this.fogImage],
+      ["fogTint", (halfWidth: number, halfHeight: number) => this.fog.renderTint(view, halfWidth, halfHeight, time), this.fogTintImage],
     ] as const) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, width, height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      draw();
+      this.pass(label);
+      this.drawHalf(width, height, draw);
       this.copyTo(target);
     }
+  }
+
+  /** Alvo de meia resolução (B-08): a névoa e a cobertura do clima desenham nele e são ampliadas para o canvas. */
+  private half: { texture: WebGLTexture; framebuffer: WebGLFramebuffer; width: number; height: number } | null = null;
+
+  /**
+   * `draw` num alvo com a metade do canvas em cada lado (o viewport e o framebuffer já ligados, limpo), depois
+   * ampliado com filtro linear para o canvas inteiro, que fica só com isso (limpo antes).
+   */
+  private drawHalf(width: number, height: number, draw: (halfWidth: number, halfHeight: number) => void) {
+    const { gl } = this;
+    const halfWidth = Math.max(1, Math.ceil(width / 2));
+    const halfHeight = Math.max(1, Math.ceil(height / 2));
+    if (!this.half || this.half.width !== halfWidth || this.half.height !== halfHeight) {
+      if (this.half) {
+        gl.deleteTexture(this.half.texture);
+        gl.deleteFramebuffer(this.half.framebuffer);
+      }
+      const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, halfWidth, halfHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      const framebuffer = gl.createFramebuffer();
+      if (!framebuffer) throw new Error("framebuffer");
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      this.half = { texture, framebuffer, width: halfWidth, height: halfHeight };
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.half.framebuffer);
+    gl.viewport(0, 0, halfWidth, halfHeight);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    draw(halfWidth, halfHeight);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, width, height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.blit.program);
+    useVertices(gl, this.triangle);
+    gl.uniform2f(uniformOf(gl, this.blit, "uCanvas"), width, height);
+    bindTextures(gl, this.blit, [["uImage", this.half.texture]]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   /** Mapa de luz e, depois, chamas e brilho (só com a luz da cena na placa). */
@@ -715,13 +760,16 @@ export class GroundRenderer {
     // Mapa de alturas na resolução da luz, com a folga da sombra mais comprida e do alcance das tochas.
     const shadowMargin = Math.max(5 * this.light.scene.shadowCells + 2, TORCH_MARGIN);
     // densidade da luz (meia resolução do canvas), em pixels por pixel CSS da tela
+    this.pass("lightHeights");
     this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin);
+    this.pass("lightMap");
     this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight), this.heights.output, this.effects.lights(), this.effects.darkness());
     this.copyTo(this.lightImage);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    this.pass("lightFlames");
     this.light.renderFlames(view, time);
     // fontes de luz fixas: o brilho (chama, brasa, vidro, cristal) junto das chamas; o corpo na imagem dele
     const scene = this.light.scene;
@@ -730,6 +778,7 @@ export class GroundRenderer {
     const glowPending = this.torchPass.render(view, time, true, scene.torch, lightFrom, models);
     this.copyTo(this.flameImage);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    this.pass("lightTorches");
     const bodyPending = this.torchPass.render(view, time, false, scene.torch, lightFrom, models);
     this.copyTo(this.torchImage);
     this.torchesPending = glowPending || bodyPending;
@@ -813,11 +862,15 @@ export class GroundRenderer {
       gl.viewport(0, 0, width, height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      this.pass(layer === "below" ? "propsBelow" : "propsAbove");
       this.props.draw(layer, view, width, height, scene, time, { leaves, stone, dirt });
       // os de baixo somem embaixo do tabuleiro das pontes (pedra no rio, barril na margem); os de cima continuam
       if (layer === "below" && !this.bridges.empty && this.deckMask) this.eraseUnder(this.deckMask, width, height);
       // copas na névoa (docs/design/nevoa.md): somem no nunca visto, escurecem no explorado
-      if (layer === "above" && this.fog.active) this.fog.shadeCanopies(view, width, height, time);
+      if (layer === "above" && this.fog.active) {
+        this.pass("propsCanopyFog");
+        this.fog.shadeCanopies(view, width, height, time);
+      }
       this.copyTo(target);
     }
     // programa ainda compilando ou forma da tela por assar: o próximo quadro desenha de novo
@@ -943,6 +996,11 @@ export class GroundRenderer {
 
   dispose() {
     const { gl } = this;
+    if (this.half) {
+      gl.deleteTexture(this.half.texture);
+      gl.deleteFramebuffer(this.half.framebuffer);
+      this.half = null;
+    }
     this.water.dispose();
     this.light.dispose();
     this.torchPass.dispose();

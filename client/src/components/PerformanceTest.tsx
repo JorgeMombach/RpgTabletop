@@ -16,6 +16,8 @@ const VARIANT_LABEL: Record<DiagnosisVariant, MessageKey> = {
   stillLight: "perfTest.stillLight",
   drag: "perfTest.drag",
   dragGesture: "perfTest.dragGesture",
+  zoom: "perfTest.zoom",
+  zoomGesture: "perfTest.zoomGesture",
   dragNoCopies: "perfTest.dragNoCopies",
   dragGroundOnly: "perfTest.dragGroundOnly",
   cssOnly: "perfTest.cssOnly",

@@ -989,6 +989,8 @@ export const ptBR = {
   "perfTest.stillLight": "Parado, com a água animando, em 60%",
   "perfTest.drag": "Arrastando como na 2.16",
   "perfTest.dragGesture": "Arrastando com o desenho leve no gesto (novo)",
+  "perfTest.zoom": "Zoom como na 2.16",
+  "perfTest.zoomGesture": "Zoom com o desenho leve no gesto (novo)",
   "perfTest.dragNoCopies": "Arrastando, sem copiar as imagens da placa",
   "perfTest.dragGroundOnly": "Arrastando, só com o chão",
   "perfTest.cssOnly": "Só movendo a imagem pronta",
