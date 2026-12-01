@@ -1,0 +1,68 @@
+# Arquitetura (para agentes)
+
+Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição de pronto: `CLAUDE.md`. Passo a passo de cada assunto: `.claude/skills/`. Decisões: [adr/](adr/README.md). Desenho de cada assunto: `docs/design/<assunto>.md`.
+
+## Fluxo de uma ação
+
+| Etapa | Onde |
+|---|---|
+| Contrato (nome, payload, limites) | `shared/src/events.ts` (`ActionPayloads`, `LIMITS`, eventos servidor↔cliente) |
+| Tipos do jogo | `shared/src/types.ts` (`GameState`, `ClientState`, combatentes, mapa, clima…) |
+| Chamada no client | `act(nome, payload)` em `client/src/actions.ts` (ack com `ActionResult`) |
+| Despacho no servidor | `runAction` em `server/src/app.ts`: acha o handler, roda, conta a alteração (`revision`, ADR-20), `broadcast()` |
+| Handler | `server/src/actions/<assunto>.ts`, registrado em `actions/index.ts`; validação em `server/src/validate.ts`; recusa com `fail()` |
+| Estado | `server/src/store.ts` (`Store`: jogo, jogadores, som, contadores) |
+| Envio filtrado por papel | `viewFor` em `server/src/view.ts` → `state:full` (ADR-05); terreno, relevo e piso vão em eventos próprios (`terrain`, `relief`, `floors`) só com os pedaços que mudaram |
+| Estado no client | `client/src/store.ts` (Zustand `useApp`; `shareEqual` em `shared/src/shareState.ts` mantém o que não mudou) |
+| Arquivo de sessão | `server/src/session-file.ts` (exportar/importar; guarda em `server/test/save-guard.test.ts`) |
+
+## Servidor (`server/src/`)
+
+| Arquivo | Papel |
+|---|---|
+| `index.ts` → `start.ts` | Linha de comando; `startServer()` é o único jeito de subir (CLI, Docker, Electron) |
+| `config.ts` | Opções (`--dev`, porta, `GM_KEY`, `PUBLIC_URLS`…) e `HELP` |
+| `app.ts` | Express + Socket.IO: entrada na sessão, ações, salvar/carregar, régua, ping, sons, rota de foto do dev |
+| `net.ts` | Quem é mestre (loopback ou chave, ADR-09/12) e endereços de convite |
+| `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`) |
+| `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
+| `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |
+
+## Client (`client/src/`)
+
+| Onde | Papel |
+|---|---|
+| `main.tsx`, `App.tsx` | Entrada; `?bench` liga `window.rpgBench`; em dev, `window.rpgDev` (`dev/devTools.ts`) |
+| `components/Shell.tsx`, `MobileShell.tsx`, `GmTabs.tsx` | Layout do mestre (colunas e abas) e do jogador no celular |
+| `components/*Panel.tsx`, `Settings.tsx` | Painéis laterais (sempre `Panel`) e configurações (`DeviceSettings` = preferências do aparelho em `store.ts`) |
+| `i18n/` | `pt-BR.ts` (fonte), `en.ts`, `es.ts`, `serverText.ts` (tradução dos textos do servidor) |
+| `map/BattleMap.tsx` | Palco Konva: visão (zoom e arraste no palco, ADR-21), ferramentas, tokens, camadas de saída do chão, sobreposições |
+| `map/ground/GroundLayer.tsx` | Liga o React ao renderizador: Workers, laço de animação (~30 fps), resolução dinâmica, quando redesenhar |
+| `map/ground/GroundRenderer.ts` | Renderizador WebGL2 do chão (ADR-19): todos os passes e as imagens de saída |
+| `map/ground/groundOutputs.ts` | Store das imagens de saída (`drawnView`, `panning`, `resolution`) e avisos de desenho para as camadas |
+| `map/props/` | Objetos: formas (`propShapes.ts`), material e luz (`propShader.ts`), atlas e desenho (`propPass.ts`) |
+| `map/weather/`, `map/effects/` | Clima e efeitos de área na placa |
+| `bench/` | Teste de desempenho (`?bench`); medições em `docs/desempenho/` |
+
+## Ordem do desenho do chão (`GroundRenderer.render`)
+
+1. Se mudou a visão ou algo do chão: terreno → pisos → relevo → pontes e escadas (com a máscara do tabuleiro, segunda saída) em texturas do tamanho da tela.
+2. Água: `bakeView` (barranco e fundo, só quando a visão ou a água mudam).
+3. Composição: terreno → água animada → pisos → relevo → pontes/escadas → poeira das dunas → `groundImage`.
+4. Saídas separadas (cada uma copiada para o seu canvas, mostrado numa camada Konva): paredes, objetos (de baixo e de cima, os de baixo apagados sob o tabuleiro), efeitos, clima (chão, ar, brilho), luz (sombra do sol desfocada, tochas, alturas; camada que multiplica), névoa, moldura.
+
+Workers: `waterWorker.ts` (campo da água: distância, costa, mar aberto; `shared/src/water.ts`) e `reliefWorker.ts` (altura do relevo por pedaço, já empacotada; `shared/src/relief.ts`).
+
+## Shared (`shared/src/`)
+
+Código usado pelos dois lados e testável no Node: `water.ts` (campo da água), `terrain.ts`, `relief.ts`, `floor.ts`, `bridge.ts`, `stair.ts`, `fog.ts`, `light.ts` (sombras e polígonos de luz), `wall*.ts` (paredes, encaixe e emendas), `grid*.ts` (quadrado e hex), `frame.ts` (moldura), `wind.ts` (vento e vigia de aparelho lento), `resolution.ts` (resolução dinâmica e qualidade), `uvtt.ts` (importar Dungeondraft), `sheetFile.ts` (fichas).
+
+## Onde medir e conferir
+
+| O quê | Como |
+|---|---|
+| Regra do servidor ou do shared | `server/test/*.test.ts` (`useServer()`, `act`, `stateWhere`; `client("10.x.x.x")` = jogador) |
+| Tela | `rpgDev.cena(...)` + `rpgDev.foto(...)` (skill `teste-visual`) |
+| Desenho novo | página de teste em `docs/design/*-teste.html`, `npm run paginas` (ADR-22) |
+| Desempenho | `rpgBench.run([cenários])`, metas e leitura na skill `desempenho`; histórico em `docs/desempenho/` |
+| Roteiro do dono antes de lançar | `docs/testes/<versão>.md` |

@@ -32,6 +32,13 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has("bench")) {
   });
 }
 
+// Atalhos do teste em tela (skill teste-visual): só em desenvolvimento, sempre ligados.
+if (import.meta.env.DEV) {
+  void import("./dev/devTools").then((dev) => {
+    window.rpgDev = dev.devTools;
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} forceColorScheme="dark">

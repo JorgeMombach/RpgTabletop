@@ -1,0 +1,41 @@
+// Servidor das páginas de teste visual (`docs/design/*-teste.html`, skill teste-visual): `npm run paginas`.
+// Serve `docs/design/` e, para as texturas do chão que as páginas pedem pelo nome (grass_01.webp…), `client/public/terreno/`.
+// Só no computador (127.0.0.1); a página nova aprovada fica em `docs/design/` junto do documento do assunto.
+import { readFile, readdir } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, normalize, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const FOLDERS = [join(root, "docs", "design"), join(root, "client", "public", "terreno")];
+const PORT = Number(process.env.PORT ?? 5197);
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".md": "text/markdown; charset=utf-8" };
+
+/** O primeiro arquivo com esse nome nas pastas servidas (nunca fora delas). */
+async function find(name) {
+  for (const folder of FOLDERS) {
+    const file = join(folder, normalize(name));
+    if (!file.startsWith(folder)) continue;
+    try {
+      return await readFile(file);
+    } catch {
+      // não está nesta pasta: tenta a próxima
+    }
+  }
+  return null;
+}
+
+/** A lista das páginas de teste (a raiz do servidor). */
+async function index() {
+  const pages = (await readdir(FOLDERS[0])).filter((name) => name.endsWith(".html")).sort();
+  const links = pages.map((name) => `<li><a href="${name}">${name}</a></li>`).join("");
+  return `<!doctype html><meta charset="utf-8"><title>Páginas de teste</title><body style="font:14px sans-serif;background:#16130f;color:#e8dcc4"><h1>Páginas de teste</h1><ul>${links}</ul>`;
+}
+
+createServer(async (request, response) => {
+  const name = decodeURIComponent((request.url ?? "/").split("?")[0]).replace(/^\/+/, "");
+  if (!name) return response.writeHead(200, { "Content-Type": TYPES[".html"] }).end(await index());
+  const data = await find(name);
+  if (!data) return response.writeHead(404).end();
+  response.writeHead(200, { "Content-Type": TYPES[extname(name)] ?? "application/octet-stream" }).end(data);
+}).listen(PORT, "127.0.0.1", () => console.log(`Páginas de teste: http://127.0.0.1:${PORT}/`));

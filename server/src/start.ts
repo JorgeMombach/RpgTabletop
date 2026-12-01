@@ -1,3 +1,4 @@
+import { basename, resolve } from "node:path";
 import { APP_VERSION } from "@rpg/shared";
 import { createApp } from "./app";
 import type { Config } from "./config";
@@ -28,6 +29,8 @@ export async function startServer(config: Config, clientDist?: string): Promise<
     publicUrls: config.publicUrls,
     detectAddresses: config.detectAddresses,
     soundsDir: config.soundsDir,
+    // dev: a foto do mapa (rpgDev.foto) vai para `.dev/fotos/` na raiz do projeto (o dev roda dentro de `server/`)
+    devPhotos: config.dev ? resolve(process.cwd(), basename(process.cwd()) === "server" ? ".." : ".", ".dev", "fotos") : undefined,
   });
 
   let port: number;

@@ -1,6 +1,8 @@
 import express from "express";
 import { randomBytes } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { join as joinPath } from "node:path";
 import { Server, type Socket } from "socket.io";
 import {
   LIMITS,
@@ -67,7 +69,13 @@ export interface AppOptions {
   detectAddresses?: boolean;
   /** Pasta de sons do mestre (E25); sem ela, só os sons gerados pelo app. */
   soundsDir?: string | null;
+  /** Só no desenvolvimento: pasta onde a foto do mapa (`rpgDev.foto`) é gravada; sem ela, a rota não existe. */
+  devPhotos?: string;
 }
+
+/** Nome de foto aceito: letras, números, hífen e sublinhado (nada de caminho). */
+const DEV_PHOTO_NAME = /^[\w-]{1,80}$/;
+const PNG_PREFIX = "data:image/png;base64,";
 
 function validRuler(raw: unknown): Ruler | null {
   const r = raw as Ruler | null;
@@ -124,6 +132,26 @@ export function createApp(opts: AppOptions) {
       players: store.connectedPlayerCount(),
     });
   });
+
+  // Foto do mapa no desenvolvimento (skill teste-visual): o client manda o PNG e ele vai para a pasta, para o agente
+  // ler a imagem inteira. Só com a pasta configurada (o `--dev` configura) e só do próprio computador.
+  const devPhotos = opts.devPhotos;
+  if (devPhotos) {
+    app.post("/__dev/foto", express.json({ limit: "60mb" }), (req, res) => {
+      const remote = req.socket.remoteAddress ?? "";
+      if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote)) return void res.status(403).end();
+      const body: unknown = req.body;
+      const name = typeof body === "object" && body !== null && "name" in body ? body.name : null;
+      const dataUrl = typeof body === "object" && body !== null && "dataUrl" in body ? body.dataUrl : null;
+      if (typeof name !== "string" || !DEV_PHOTO_NAME.test(name) || typeof dataUrl !== "string" || !dataUrl.startsWith(PNG_PREFIX)) {
+        return void res.status(400).json({ error: "Nome (letras, números, - e _) e PNG em data URL." });
+      }
+      mkdirSync(devPhotos, { recursive: true });
+      const file = joinPath(devPhotos, `${name}.png`);
+      writeFileSync(file, Buffer.from(dataUrl.slice(PNG_PREFIX.length), "base64"));
+      res.json({ path: file });
+    });
+  }
 
   // Arquivos da pasta de sons (E25): só para quem está na sessão (token de quem entrou).
   app.get("/sons/:name", (req, res) => {

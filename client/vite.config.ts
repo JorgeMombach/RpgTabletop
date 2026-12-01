@@ -29,6 +29,8 @@ export default defineConfig({
       "/socket.io": { target: "http://localhost:3999", ws: true, xfwd: true },
       // Arquivos da pasta de sons do mestre (E25).
       "/sons": { target: "http://localhost:3999" },
+      // Foto do mapa no desenvolvimento (rpgDev.foto): o servidor de dev grava em `.dev/fotos/`.
+      "/__dev": { target: "http://localhost:3999" },
     },
   },
 });

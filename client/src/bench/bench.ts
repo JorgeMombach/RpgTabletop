@@ -5,7 +5,8 @@ import { glCounts, type GlCounts } from "./glCounters";
 
 /**
  * Teste de desempenho repetível (docs/design/desempenho.md): monta a cena pesada, roda os cenários e devolve a tabela.
- * Só em desenvolvimento, com `?bench` no endereço: `await window.rpgBench.run()`. Instruções em
+ * Só em desenvolvimento, com `?bench` no endereço: `await window.rpgBench.run()` (todos) ou `run(["forestWind"])` (só
+ * esses; o que prepara a cena para os seguintes roda sem medir). Instruções em
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
@@ -25,15 +26,16 @@ export interface BenchReport {
   when: string;
   version: string;
   screen: { width: number; height: number; dpr: number };
-  scenarios: Record<ScenarioId, ScenarioResult>;
-  /** Só no "água 50×": memória e objetos da placa antes de começar. */
-  water50Before: { heapMb: number | null; gl: GlCounts };
+  /** Os cenários pedidos (todos, sem filtro). */
+  scenarios: Partial<Record<ScenarioId, ScenarioResult>>;
+  /** Só com o "água 50×": memória e objetos da placa antes de começar. */
+  water50Before?: { heapMb: number | null; gl: GlCounts };
 }
 
 declare global {
   interface Window {
     /** O teste de desempenho (só em desenvolvimento, com `?bench`). */
-    rpgBench?: { run: () => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult> };
+    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult> };
   }
 }
 
@@ -138,48 +140,63 @@ async function panScenario() {
   fire(window, "pointerup", start.x - 600, start.y);
 }
 
-export async function run(): Promise<BenchReport> {
+export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
+  const wanted = (id: ScenarioId) => !only || only.includes(id);
+  // a primeira água e o relevo ficam na cena: pedido só o forestWind, eles rodam sem medir (a cena igual à do teste inteiro)
+  const prepares = (id: ScenarioId) => wanted(id) || wanted("forestWind");
+  const scenarios: Partial<Record<ScenarioId, ScenarioResult>> = {};
+  let water50Before: BenchReport["water50Before"];
   const scene = await buildBenchScene();
   try {
     fitMap();
     await settle();
-    const idle = await measure(() => wait(3000), 0);
-    const zoom = await measure(zoomScenario);
-    await settle();
-    fitMap();
-    await settle();
-    const pan = await measure(panScenario);
-    fitMap();
-    await settle();
-    const firstWater = await measure(async () => {
+    if (wanted("idle")) scenarios.idle = await measure(() => wait(3000), 0);
+    if (wanted("zoom")) {
+      scenarios.zoom = await measure(zoomScenario);
+      await settle();
+      fitMap();
+      await settle();
+    }
+    if (wanted("pan")) {
+      scenarios.pan = await measure(panScenario);
+      fitMap();
+      await settle();
+    }
+    const firstWater = async () => {
       await paintTerrainStroke({ terrain: "waterDark", radius: 4, strength: 1, points: [14, 30, 16, 30] });
       await settle(8000);
-    }, 0);
-    const water50Before = { heapMb: heapMb(), gl: glCounts() };
-    const water50 = await measure(async () => {
-      for (let index = 0; index < 50; index++) {
-        const col = 4 + (index % 10) * 5;
-        await paintTerrainStroke({ terrain: "water", radius: 1, strength: 1, points: [col, 38, col + 2, 38] });
-        await addCurrent([col, 37, col + 3, 37]);
-        await undo("terrain");
-        await undo("terrain");
-      }
-      await settle(8000);
-      // tempo para o coletor de lixo do JS passar antes de ler a memória
-      await wait(3000);
-    }, 0);
-    const relief = await measure(async () => {
+    };
+    if (wanted("firstWater")) scenarios.firstWater = await measure(firstWater, 0);
+    else if (prepares("firstWater")) await firstWater();
+    if (wanted("water50")) {
+      water50Before = { heapMb: heapMb(), gl: glCounts() };
+      scenarios.water50 = await measure(async () => {
+        for (let index = 0; index < 50; index++) {
+          const col = 4 + (index % 10) * 5;
+          await paintTerrainStroke({ terrain: "water", radius: 1, strength: 1, points: [col, 38, col + 2, 38] });
+          await addCurrent([col, 37, col + 3, 37]);
+          await undo("terrain");
+          await undo("terrain");
+        }
+        await settle(8000);
+        // tempo para o coletor de lixo do JS passar antes de ler a memória
+        await wait(3000);
+      }, 0);
+    }
+    const relief = async () => {
       await paintReliefStroke({ level: 3, soft: true, radius: 3, points: [36, 34, 40, 36] });
       await paintReliefStroke({ level: 0, soft: true, dune: 3, radius: 4, points: [52, 30, 56, 30] });
       await settle();
-    }, 0);
-    const forestWind = await measure(() => wait(5000), 0);
+    };
+    if (wanted("relief")) scenarios.relief = await measure(relief, 0);
+    else if (prepares("relief")) await relief();
+    if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);
     return {
       when: new Date().toISOString(),
       version: APP_VERSION,
       screen: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio },
-      scenarios: { idle, zoom, pan, firstWater, water50, relief, forestWind },
-      water50Before,
+      scenarios,
+      ...(water50Before && { water50Before }),
     };
   } finally {
     await removeBenchScene(scene);

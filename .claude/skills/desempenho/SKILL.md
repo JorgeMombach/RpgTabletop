@@ -23,8 +23,8 @@ O desenho e as metas estão em `docs/design/desempenho.md`.
 2. **Janela à vista:** `tabs_context` tem que dizer que o painel do navegador está **exibido**. Com ele escondido, o navegador segura os quadros e os números não valem.
 3. **Tamanho fixo:** `resize_window` 1600 × 900, para comparar medições. Volte para `desktop` no fim.
 4. **Abrir** `http://localhost:5173/?bench` (`navigate`), esperar 3 s e conferir que `window.rpgBench` existe.
-5. **Rodar.** O teste leva uns 2 minutos, mais que o limite de um comando, então rode em duas chamadas do `javascript_tool`:
-   - `window.__benchResult = null; window.rpgBench.run().then((r) => (window.__benchResult = r), (e) => (window.__benchResult = { erro: e.message })); "começou"`
+5. **Rodar só o que a mudança toca** (ex.: `run(["forestWind"])`, `run(["zoom", "pan"])`); o teste inteiro (`run()`, ~2 min) fica para fechar um bloco ou versão. Pedido só um cenário, o que prepara a cena para ele (primeira água, relevo) roda sem medir. Rode em duas chamadas do `javascript_tool`:
+   - `window.__benchResult = null; window.rpgBench.run(["forestWind"]).then((r) => (window.__benchResult = r), (e) => (window.__benchResult = { erro: e.message })); "começou"`
    - depois, repetindo até vir: `for (let i = 0; i < 40 && !window.__benchResult; i++) await new Promise((r) => setTimeout(r, 1000)); JSON.stringify(window.__benchResult)`
 6. **Salvar** o JSON formatado em `docs/desempenho/AAAA-MM-DD-<rótulo>.json` (rótulo curto: `inicio`, `zoom`, `vazamento`…).
 7. **Comparar** com o arquivo anterior da pasta. Monte uma tabela por cenário com `p95Ms`, `worstMs` e `heapMb`: antes, depois e a diferença. No `water50`, compare também `water50Before` com o fim do `water50` (memória e `gl`).
@@ -39,6 +39,12 @@ O p95 de um cenário curto sai de poucos quadros e varia muito de uma rodada par
 - `window.rpgBench.repeatWater(10)`: os traços do `water50` 10 vezes (uma medida só).
 
 Rode como o teste inteiro (a promessa numa chamada, a espera em outra). Para achar de onde vem um quadro lento, observe os quadros longos do navegador antes de rodar: `new PerformanceObserver((list) => …).observe({ type: "long-animation-frame" })` mostra que scripts (arquivo e função) ocuparam cada quadro; quadro longo sem script é desenho do navegador.
+
+## Achar a causa de uma piora
+
+- **Tempo das peças:** antes de rodar, envolva com cronômetro o método suspeito pelo protótipo (`const { GroundRenderer } = await import(<url do módulo>)`; guarde `performance.now()` antes e depois numa lista) e leia a lista no fim. Assim se separa o que custa (ex.: `ReliefPass.setWindows` levava 70–155 ms).
+- **O cenário está medindo o que deve?** O `settle` espera 1 s sem quadro acima de 25 ms; trabalho que termina depois disso cai no cenário seguinte (já aconteceu com o relevo dentro do `forestWind`).
+- **Teste A/B:** desligue a mudança suspeita por uma constante marcada `// TEMP`, meça, volte e confira por busca que não sobrou.
 
 ## Metas
 
