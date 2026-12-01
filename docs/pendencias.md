@@ -244,6 +244,8 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 ### Desempenho em placa de vídeo integrada (bloco 2)
 
 - [ ] *Configurações → Mostrar fps*: o selo aparece no canto de baixo à esquerda do mapa (desligado, some). No PC com a GPU integrada, anote o fps parado, arrastando o mapa e com água/clima na tela: é a medida de antes das próximas etapas.
+- [ ] Arrastar o mapa devagar e rápido, numa cena com água, relevo, tochas e clima: nada de faixa vazia nas bordas nem grid sumindo; durante o arraste o mapa fica um pouco menos nítido e a água para; ao soltar volta nítido e animado. No PC com GPU integrada, compare o fps arrastando com o anotado antes.
+- [ ] Com a névoa e um *?* de visto por último na tela: arrastando, o *?* anda junto com o mapa.
 
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 

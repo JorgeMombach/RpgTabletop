@@ -900,6 +900,8 @@ abbr.abbr {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  /* arrastando a visão, anda junto com o palco até a visão chegar ao React */
+  translate: var(--pan-x, 0px) var(--pan-y, 0px);
 }
 
 .last-seen-layer.gm {

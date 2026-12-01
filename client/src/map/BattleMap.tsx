@@ -26,6 +26,7 @@ import { GroundLayer } from "./ground/GroundLayer";
 import { GroundRenderer } from "./ground/GroundRenderer";
 import { GroundEffectsImage, GroundFogLayer, GroundFrameLayer, GroundOutputLayer, GroundPropsImage, GroundWallsImage, GroundWeatherLayer } from "./ground/GroundOutputLayer";
 import type { FrameInput } from "./ground/framePass";
+import { useGroundOutputs } from "./ground/groundOutputs";
 import type { WeatherInput } from "./weather/weatherPass";
 import { fogLit, fogViewers, type FogRows, type FogScene } from "./ground/fogGeometry";
 import type { FogInput } from "./ground/fogPass";
@@ -43,6 +44,13 @@ import { CURRENT_CONTINUE, CURRENT_ERASER, CURRENT_STEP, currentsNear, simplifyC
 const WEBGL_GROUND = GroundRenderer.supported();
 /** Quanto tempo sem rodinha encerra o gesto de zoom (a visão vai para o React). */
 const ZOOM_GESTURE_MS = 120;
+/**
+ * Arrastando a visão (docs/design/desempenho.md): só o palco do Konva anda, e a visão vai para o React quando ele passa
+ * disto (fração da tela) desde a última vez. Cabe na folga do arraste (`PAN_MARGIN`), que o chão e o grid desenham.
+ */
+const PAN_SYNC = 0.15;
+/** Folga em volta da tela (fração dela, de cada lado) que o chão (1,4×) e o grid desenham para o arraste. */
+const PAN_MARGIN = 0.2;
 /** Afastando no gesto, a visão vai para o React a cada vez que a escala cai isso (2 passos; cabe na folga de 1,4× do chão). */
 const ZOOM_OUT_SYNC = 1.25;
 /** Nenhuma peça que dá luz sendo arrastada (o mesmo objeto sempre: não redesenha à toa). */
@@ -153,6 +161,13 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  // mapa saindo no meio do arraste (sem o soltar): o chão volta a animar
+  useEffect(() => () => useGroundOutputs.setState({ panning: false }), []);
+  // a visão chegou ao React: o deslocamento do arraste pelo CSS volta a zero
+  useLayoutEffect(() => {
+    containerRef.current?.style.setProperty("--pan-x", "0px");
+    containerRef.current?.style.setProperty("--pan-y", "0px");
+  }, [view.x, view.y]);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [myRuler, setMyRuler] = useState<Ruler | null>(null);
   const [myArea, setMyArea] = useState<Area | null>(null);
@@ -1771,10 +1786,26 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           scaleX={view.scale}
           scaleY={view.scale}
           draggable={tool === "move" && !shiftHeld && !placing}
+          onDragStart={(e) => {
+            if (e.target === e.target.getStage()) useGroundOutputs.setState({ panning: true });
+          }}
           onDragMove={(e) => {
             if (e.target !== e.target.getStage()) return;
             markMapBusy();
-            setView((v) => ({ ...v, x: e.target.x() - mapLeft, y: e.target.y() }));
+            const x = e.target.x() - mapLeft;
+            const y = e.target.y();
+            const synced = viewRef.current;
+            // o que fica fora do palco (os "?" de visto por último) anda junto pelo CSS
+            containerRef.current?.style.setProperty("--pan-x", `${x - synced.x}px`);
+            containerRef.current?.style.setProperty("--pan-y", `${y - synced.y}px`);
+            if (Math.abs(x - synced.x) > size.width * PAN_SYNC || Math.abs(y - synced.y) > size.height * PAN_SYNC) setView((v) => ({ ...v, x, y }));
+          }}
+          onDragEnd={(e) => {
+            if (e.target !== e.target.getStage()) return;
+            const x = e.target.x() - mapLeft;
+            const y = e.target.y();
+            setView((v) => ({ ...v, x, y }));
+            useGroundOutputs.setState({ panning: false });
           }}
           onWheel={(e) => {
             e.evt.preventDefault();
@@ -2290,10 +2321,9 @@ function FrameFallback({ frame, style, grid, view, size }: { frame: SceneFrame; 
     <Shape
       sceneFunc={(kctx) => {
         const ctx = kctx._context;
-        const x0 = -view.x / view.scale;
-        const y0 = -view.y / view.scale;
-        const w = size.width / view.scale;
-        const h = size.height / view.scale;
+        const { x0, y0, x1, y1 } = visibleWorld(view, size);
+        const w = x1 - x0;
+        const h = y1 - y0;
         const left = grid.offsetX;
         const top = grid.offsetY;
         const right = left + frame.cols * grid.cellPx;
@@ -2325,10 +2355,9 @@ function TableShape({ style, grid, view, size, bounds }: { style: TableStyle; gr
     <Shape
       sceneFunc={(kctx) => {
         const ctx = kctx._context;
-        const x0 = -view.x / view.scale;
-        const y0 = -view.y / view.scale;
-        const w = size.width / view.scale;
-        const h = size.height / view.scale;
+        const { x0, y0, x1, y1 } = visibleWorld(view, size);
+        const w = x1 - x0;
+        const h = y1 - y0;
         const tile = tableTile(style);
         const pattern = ctx.createPattern(tile, "repeat");
         if (pattern) {
@@ -2426,6 +2455,20 @@ function CellMarks({
 
 /** Hexes desenhados por quadro, no máximo (Passo 16); acima disso o grid hex não aparece. */
 const HEX_GRID_MAX_CELLS = 12_000;
+/** Lado da área desenhada com a folga do arraste, em telas (os limites de linhas do grid crescem junto). */
+const PAN_AREA = 1 + 2 * PAN_MARGIN;
+
+/**
+ * A parte do mapa à vista (coordenadas do mapa), com a folga do arraste em volta: no meio do gesto o palco anda sem o
+ * React redesenhar, e a borda que entra já está desenhada.
+ */
+function visibleWorld(view: View, size: { width: number; height: number }): { x0: number; y0: number; x1: number; y1: number } {
+  const marginX = (size.width * PAN_MARGIN) / view.scale;
+  const marginY = (size.height * PAN_MARGIN) / view.scale;
+  const x0 = -view.x / view.scale - marginX;
+  const y0 = -view.y / view.scale - marginY;
+  return { x0, y0, x1: x0 + size.width / view.scale + 2 * marginX, y1: y0 + size.height / view.scale + 2 * marginY };
+}
 
 function GridLines({
   grid,
@@ -2442,12 +2485,9 @@ function GridLines({
     <Shape
       sceneFunc={(ctx) => {
         // Só desenha as linhas visíveis: o grid é "infinito".
-        const x0 = -view.x / view.scale;
-        const y0 = -view.y / view.scale;
-        const x1 = x0 + size.width / view.scale;
-        const y1 = y0 + size.height / view.scale;
+        const { x0, y0, x1, y1 } = visibleWorld(view, size);
         const { cellPx, offsetX, offsetY } = grid;
-        if ((x1 - x0) / cellPx + (y1 - y0) / cellPx > 800) return;
+        if ((x1 - x0) / cellPx + (y1 - y0) / cellPx > 800 * PAN_AREA) return;
 
         ctx.beginPath();
         if (isHex(grid)) {
@@ -2457,7 +2497,7 @@ function GridLines({
           const last = cellAt({ x: x1, y: y1 }, grid);
           // Desenha hex a hex: com o mapa muito afastado seriam centenas de milhares por quadro (trava o arraste).
           // Como no quadrado, a partir de um tanto o grid some (as casas já nem dão para ver).
-          if ((last.col - first.col + 3) * (last.row - first.row + 3) > HEX_GRID_MAX_CELLS) return;
+          if ((last.col - first.col + 3) * (last.row - first.row + 3) > HEX_GRID_MAX_CELLS * PAN_AREA * PAN_AREA) return;
           // Os cantos do hex são os mesmos em volta de qualquer centro: calculados uma vez.
           const origin = geometry.center({ col: 0, row: 0 });
           const around = geometry.polygon({ col: 0, row: 0 }).map((corner) => ({ x: (corner.x - origin.x) * cellPx, y: (corner.y - origin.y) * cellPx }));

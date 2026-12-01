@@ -1,0 +1,111 @@
+{
+  "when": "2026-12-01T13:21:01.208Z",
+  "version": "2.15.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "scenarios": {
+    "idle": {
+      "frames": 180,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17.3,
+      "heapMb": 142.8,
+      "gl": {
+        "textures": 68,
+        "buffers": 85,
+        "programs": 80,
+        "framebuffers": 26
+      }
+    },
+    "zoom": {
+      "frames": 94,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "worstMs": 66.7,
+      "heapMb": 132.2,
+      "gl": {
+        "textures": 68,
+        "buffers": 85,
+        "programs": 84,
+        "framebuffers": 26
+      }
+    },
+    "pan": {
+      "frames": 94,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 17.7,
+      "heapMb": 123.3,
+      "gl": {
+        "textures": 68,
+        "buffers": 85,
+        "programs": 84,
+        "framebuffers": 26
+      }
+    },
+    "firstWater": {
+      "frames": 102,
+      "medianMs": 16.7,
+      "p95Ms": 33.3,
+      "worstMs": 83.5,
+      "heapMb": 149.3,
+      "gl": {
+        "textures": 71,
+        "buffers": 85,
+        "programs": 85,
+        "framebuffers": 26
+      }
+    },
+    "water50": {
+      "frames": 682,
+      "medianMs": 16.7,
+      "p95Ms": 66.6,
+      "worstMs": 83.4,
+      "heapMb": 159.3,
+      "gl": {
+        "textures": 71,
+        "buffers": 85,
+        "programs": 85,
+        "framebuffers": 26
+      }
+    },
+    "relief": {
+      "frames": 62,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "worstMs": 50.1,
+      "heapMb": 171,
+      "gl": {
+        "textures": 71,
+        "buffers": 85,
+        "programs": 85,
+        "framebuffers": 26
+      }
+    },
+    "forestWind": {
+      "frames": 263,
+      "medianMs": 16.7,
+      "p95Ms": 33.3,
+      "worstMs": 83.5,
+      "heapMb": 214.3,
+      "gl": {
+        "textures": 71,
+        "buffers": 85,
+        "programs": 85,
+        "framebuffers": 26
+      }
+    }
+  },
+  "water50Before": {
+    "heapMb": 149.3,
+    "gl": {
+      "textures": 71,
+      "buffers": 85,
+      "programs": 85,
+      "framebuffers": 26
+    }
+  }
+}

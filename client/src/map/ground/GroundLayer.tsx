@@ -41,7 +41,7 @@ export const ZOOM_SETTLE_MS = 150;
 const NO_RELIEF: ReliefChunks = {};
 /** Espera depois do último traço de relevo antes de refazer a costa do mar (pintar relevo não refaz a água a cada traço). */
 const SEA_RELIEF_SETTLE_MS = 600;
-/** Folga do desenho no meio do afastamento: cobre 1,4× a tela (uns três passos da rodinha). */
+/** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
 const ZOOM_OUT_MARGIN = 1.4;
 
 /** As imagens desenhadas na visão `drawn` cobrem a tela inteira na visão atual. */
@@ -495,6 +495,10 @@ export const GroundLayer = memo(function GroundLayer({
   // Zoom provisório: a escala do último desenho completo, o gesto em andamento e o desenho agendado para depois dele.
   const paintedScaleRef = useRef<number | null>(null);
   const zoomingRef = useRef(false);
+  // arrastando a visão: o chão fica no desenho com folga até soltar (sem animar)
+  const panning = useGroundOutputs((state) => state.panning);
+  const panningRef = useRef(panning);
+  panningRef.current = panning;
   const zoomTimerRef = useRef(0);
   useEffect(() => () => window.clearTimeout(zoomTimerRef.current), []);
   // Terreno confirmado novo que o efeito da água ainda não viu: já é pendente (no quadro logo depois de soltar o pincel,
@@ -594,7 +598,7 @@ export const GroundLayer = memo(function GroundLayer({
       // o vigia de aparelho lento (o mesmo do vento); relevo calculando e água chegando não contam
       if (!watchFrame(renderer.busy || waterPendingRef.current)) return;
       // no meio do gesto de zoom nada é redesenhado (as imagens esticam); o desenho completo vem ao parar
-      if (zoomingRef.current) return;
+      if (zoomingRef.current || panningRef.current) return;
       // Anima com água, tocha tremulando ou poeira na tela, ou com a luz da cena ainda trocando.
       // os efeitos que mexem na luz pedem o desenho inteiro (a luz tremula com eles)
       const ground = renderer.visibleWater(viewRef.current) || renderer.flickering(viewRef.current) || renderer.swaying || renderer.busy || renderer.dusting(viewRef.current) || (renderer.effecting && renderer.effectsLit);
@@ -630,7 +634,7 @@ export const GroundLayer = memo(function GroundLayer({
     let frame = 0;
     const tick = () => {
       if (!renderer.busy) return;
-      if (zoomingRef.current) {
+      if (zoomingRef.current || panningRef.current) {
         frame = requestAnimationFrame(tick);
         return;
       }
@@ -662,6 +666,12 @@ export const GroundLayer = memo(function GroundLayer({
   useEffect(() => {
     if (!renderer) return;
     window.clearTimeout(zoomTimerRef.current);
+    // arrastando: um desenho com folga a cada vez que a visão chega ao React (o palco anda dentro dela)
+    if (panning && paintedScaleRef.current === view.scale) {
+      zoomingRef.current = false;
+      paint(renderer, widerView(groundView), timeRef.current, waterDraft);
+      return;
+    }
     if (paintedScaleRef.current !== null && view.scale !== paintedScaleRef.current) {
       const drawn = useGroundOutputs.getState().drawnView;
       if (drawn && !coversView(drawn, view, size)) paint(renderer, widerView(groundView), timeRef.current, waterDraft);
@@ -677,7 +687,7 @@ export const GroundLayer = memo(function GroundLayer({
     paintedScaleRef.current = view.scale;
     paint(renderer, groundView, timeRef.current, waterDraft);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- groundView é refeito a cada render a partir destes valores
-  }, [renderer, version, waterDraft, view.x, view.y, view.scale, size.width, size.height, grid.cellPx, grid.offsetX, grid.offsetY]);
+  }, [renderer, version, waterDraft, panning, view.x, view.y, view.scale, size.width, size.height, grid.cellPx, grid.offsetX, grid.offsetY]);
 
   const drawnBox = useDrawnBox(view, size);
   if (!renderer || renderer.empty || groundFailed) return null;
