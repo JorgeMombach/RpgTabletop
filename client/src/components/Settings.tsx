@@ -1,6 +1,6 @@
 import { ActionIcon, Checkbox, Modal, NumberInput, SegmentedControl, Select, Slider, Stack, Switch, Text, Tooltip } from "@mantine/core";
 import { IconSettings } from "@tabler/icons-react";
-import { LIMITS, type ClientState, type OutsideRolls, type TableRules } from "@rpg/shared";
+import { LIMITS, MAP_QUALITIES, parseMapQuality, type ClientState, type MapQuality, type OutsideRolls, type TableRules } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i18n";
@@ -68,6 +68,10 @@ function SettingsBody({ state }: { state: ClientState }) {
     </Stack>
   );
 }
+
+/** Qualidade do mapa (docs/design/desempenho.md): o nome de cada nível e a explicação do escolhido. */
+const QUALITY_LABEL: Record<MapQuality, MessageKey> = { auto: "settings.qualityAuto", sharp: "settings.qualitySharp", light: "settings.qualityLight" };
+const QUALITY_HINT: Record<MapQuality, MessageKey> = { auto: "settings.qualityAutoHint", sharp: "settings.qualitySharpHint", light: "settings.qualityLightHint" };
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -143,7 +147,7 @@ function DeviceSettings() {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const { volume, muted } = useVolume();
-  const { diceAnim, reduceFx, followTurn } = useApp(useShallow((s) => ({ diceAnim: s.diceAnim, reduceFx: s.reduceFx, followTurn: s.followTurn })));
+  const { diceAnim, reduceFx, followTurn, showFps, mapQuality } = useApp(useShallow((s) => ({ diceAnim: s.diceAnim, reduceFx: s.reduceFx, followTurn: s.followTurn, showFps: s.showFps, mapQuality: s.mapQuality })));
   return (
     <Stack gap="lg">
       <Text size="xs" c="dimmed">
@@ -172,6 +176,16 @@ function DeviceSettings() {
         <Switch label={t("dice.anim")} description={t("settings.diceAnimHint")} checked={diceAnim} onChange={(e) => setDicePrefs({ diceAnim: e.currentTarget.checked })} />
         <Switch label={t("map.reduceFx")} description={t("settings.reduceFxHint")} checked={reduceFx} onChange={(e) => setDicePrefs({ reduceFx: e.currentTarget.checked })} />
         <Switch label={t("map.followTurn")} description={t("settings.followTurnHint")} checked={followTurn} onChange={(e) => setDicePrefs({ followTurn: e.currentTarget.checked })} />
+        <Switch label={t("settings.showFps")} description={t("settings.showFpsHint")} checked={showFps} onChange={(e) => setDicePrefs({ showFps: e.currentTarget.checked })} />
+      </Section>
+      <Section title={t("settings.mapQuality")} hint={t(QUALITY_HINT[mapQuality])}>
+        <SegmentedControl
+          fullWidth
+          data={MAP_QUALITIES.map((quality) => ({ value: quality, label: t(QUALITY_LABEL[quality]) }))}
+          value={mapQuality}
+          onChange={(value) => setDicePrefs({ mapQuality: parseMapQuality(value) })}
+          aria-label={t("settings.mapQuality")}
+        />
       </Section>
     </Stack>
   );

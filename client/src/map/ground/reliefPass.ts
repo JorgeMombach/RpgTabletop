@@ -1,6 +1,7 @@
 import { RELIEF_LEVELS, RELIEF_MARGIN, TERRAIN_CHUNK_CELLS } from "@rpg/shared";
 import { bindTextures, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { BAKE_FIELDS_FRAGMENT, BAKE_SHADOW_FRAGMENT, RELIEF_DRAW_FRAGMENT, RELIEF_SHADOW_MASK_FRAGMENT } from "./reliefShader";
+import { RELIEF_HEIGHT_RANGE } from "./reliefPack";
 import type { ReliefWindow } from "./reliefTypes";
 import type { SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
@@ -57,18 +58,6 @@ interface StoredWindow {
   side: number;
   height: Uint16Array;
   soft: Uint8Array;
-}
-
-const HEIGHT_RANGE = RELIEF_LEVELS.max - RELIEF_LEVELS.min;
-
-function compact(window: ReliefWindow): StoredWindow {
-  const height = new Uint16Array(window.heights.length);
-  const soft = new Uint8Array(window.soft.length);
-  for (let index = 0; index < height.length; index++) {
-    height[index] = Math.round(Math.min(1, Math.max(0, (window.heights[index] - RELIEF_LEVELS.min) / HEIGHT_RANGE)) * 65535);
-    soft[index] = Math.round(Math.min(1, Math.max(0, window.soft[index])) * 255);
-  }
-  return { key: window.key, side: window.side, height, soft };
 }
 
 export class ReliefPass {
@@ -160,12 +149,12 @@ export class ReliefPass {
    */
   setWindows(windows: ReliefWindow[]) {
     for (const window of windows) {
-      const flat = window.heights.every((value) => value === 0) && window.soft.every((value) => value === 0);
-      if (flat) {
+      // já empacotado no Worker (reliefPack.ts): aqui só guarda
+      if (window.flat) {
         this.removeKey(window.key);
         continue;
       }
-      this.windows.set(window.key, compact(window));
+      this.windows.set(window.key, { key: window.key, side: window.side, height: window.height, soft: window.soft });
       this.fieldsQueue.add(window.key);
     }
     this.allocate();
@@ -331,7 +320,7 @@ export class ReliefPass {
     if (this.upload.length !== count * 2) this.upload = new Float32Array(count * 2);
     const data = this.upload;
     for (let index = 0; index < count; index++) {
-      data[index * 2] = (window.height[index] / 65535) * HEIGHT_RANGE + RELIEF_LEVELS.min;
+      data[index * 2] = (window.height[index] / 65535) * RELIEF_HEIGHT_RANGE + RELIEF_LEVELS.min;
       data[index * 2 + 1] = window.soft[index] / 255;
     }
     gl.bindTexture(gl.TEXTURE_2D, this.windowTexture);

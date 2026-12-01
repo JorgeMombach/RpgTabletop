@@ -230,6 +230,35 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 - [ ] Rio com o pincel mínimo (0,5): água no meio, margem estreita. Rio largo, lago e água funda: margem mais rasa e suave, sem degrau estranho na borda.
 - [ ] Mexer na água (pintar, apagar, correnteza): sem engasgo novo (a meia largura é calculada no Worker).
 
+### Ajustes da 2.16, bloco 1 (moldura, nomes e objetos)
+
+- [ ] Aba *Pintar efeitos* (era *Pincel*) no *Construir*, em português, inglês e espanhol; o atalho E continua.
+- [ ] Painel *Objetos* sem a ponte de tábuas; a ferramenta *Ponte* continua igual.
+- [ ] Mar pintado até a moldura, com areia ou grama pintada do lado de fora: a água vai direto até a moldura, sem faixa de praia, espuma ou terra.
+- [ ] Penhasco do *Relevo* encostado na moldura, no entardecer: a sombra não passa para a mesa. À noite, uma tocha junto à moldura não ilumina a mesa.
+- [ ] Mar pintado com terra só de um lado (ex.: neve em cima, nada embaixo nem dos lados): espuma, água rasa e ondas só junto à neve; nos outros lados o mar fica fundo e some aos poucos.
+- [ ] Neve, granizo e chuva por uns 2 minutos numa cena com mar, lago, rio e um píer: nada acumula na água; o píer, as pontes e a terra ficam cobertos.
+- [ ] App do mestre aberto do zero: pintar só um pouco de terreno (sem imagem nem personagens) e fechar a janela: aparece *Salvar e sair*. Salvar, fechar de novo: fecha direto. Cancelar o *Salvar como*: o *Não salvo* continua.
+- [ ] Carregar um arquivo salvo antes da 2.16 (com tochas, objetos, pontes, escadas, mar e neve): tudo volta igual, e o painel *Sessão* não mostra *Não salvo* logo depois de carregar.
+
+### Desempenho em placa de vídeo integrada (bloco 2)
+
+- [ ] *Configurações → Mostrar fps*: o selo aparece no canto de baixo à esquerda do mapa (desligado, some). No PC com a GPU integrada, anote o fps parado, arrastando o mapa e com água/clima na tela: é a medida de antes das próximas etapas.
+- [ ] Arrastar o mapa devagar e rápido, numa cena com água, relevo, tochas e clima: nada de faixa vazia nas bordas nem grid sumindo; durante o arraste o mapa fica um pouco menos nítido e a água para; ao soltar volta nítido e animado. No PC com GPU integrada, compare o fps arrastando com o anotado antes.
+- [ ] Com a névoa e um *?* de visto por último na tela: arrastando, o *?* anda junto com o mapa.
+- [ ] Pintar relevo (morro grande, várias passadas) com o *Mostrar fps* ligado: sem travadas de um décimo de segundo a cada passada; o relevo aparece igual a antes (penhasco, encosta, sombra, objetos e escadas assentados).
+- [ ] PC com GPU integrada, *Mostrar fps* ligado, cena pesada (água, chuva à noite, tochas, floresta com vento): depois de uns segundos lentos aparece *resolução 85%* (ou menos) e o fps sobe; o mapa fica um pouco menos nítido, sem pular de lugar. Tirando o clima ou parando a água, depois de uns 10 s ela volta a 100%. No PC bom, nunca aparece.
+- [ ] *Configurações → Este dispositivo → Qualidade do mapa*: *Leve* deixa o mapa um pouco menos nítido na hora (o medidor mostra *resolução 60%*); *Nítida* fica sempre cheia, mesmo engasgando; *Automática* volta ao normal. A escolha continua depois de recarregar a página.
+
+### Ajustes da 2.16, bloco 3 (ponte e sombras)
+
+- [ ] Pedras, entulho e um barril embaixo de uma ponte sobre um rio: ficam escondidos pelo tabuleiro e pelas cabeceiras; marcando o barril *Acima dos tokens*, ele aparece por cima da ponte. Uma pedra na sombra da ponte (na água, ao lado) continua aparecendo, mais escura. Com neve, o tabuleiro fica branco e a água embaixo não.
+- [ ] Entardecer com árvores, pilar, parede e um morro do *Relevo*: a borda das sombras é macia em qualquer zoom; de noite e de dia nada estranho; nos cômodos fechados, a luz das janelas igual a antes.
+
+### Ajustes da 2.16, bloco 4 (objetos redesenhados)
+
+- [ ] *Objetos*: flores, grama alta, cogumelos, ossos e tronco caído com o desenho novo (como em [objetos-2-16-teste.html](design/objetos-2-16-teste.html)), no mapa e nos ícones do painel; *Variar* muda cada um. Toco e palmeira com a casca de antes. Com vento, flores e grama balançam.
+
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 
 - [ ] Os 10 modelos pelo painel *Tochas*, nas 5 cores: dia, entardecer, luar e noite; perto e longe nítidos; como na página aprovada ([luzes-teste.html](design/luzes-teste.html)).

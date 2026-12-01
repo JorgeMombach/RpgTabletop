@@ -199,7 +199,6 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   table: "tableShape(q, seed)",
   shelf: "shelf(q, seed)",
   bed: "bed(q, seed)",
-  bridge: "bridgeShape(q, seed)",
   well: "well(q, seed)",
   pillar: "pillar(q, seed)",
   statue: "statue(q, seed)",
@@ -372,7 +371,7 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
     // o veio corre ao longo da tábua: barril (tampa em y, aduelas para fora) e carroça (em x)
     float r = length(q);
     // a ponte tem as tábuas atravessadas (o veio em y)
-    vec2 grainUv = kind == ${KIND_INDEX("barrel")} ? (r < 0.285 ? vec2(q.y, q.x) : vec2(r * 3.0, atan(q.y, q.x) * 2.0)) : kind == ${KIND_INDEX("bridge")} ? q : vec2(q.y, q.x);
+    vec2 grainUv = kind == ${KIND_INDEX("barrel")} ? (r < 0.285 ? vec2(q.y, q.x) : vec2(r * 3.0, atan(q.y, q.x) * 2.0)) : vec2(q.y, q.x);
     float grain = vnoise(vec2(grainUv.x * 3.0, grainUv.y * 70.0)) * 0.6 + vnoise(vec2(grainUv.x * 9.0, grainUv.y * 180.0)) * 0.4;
     vec3 base = mat == ${PROP_MATERIALS.wood} ? vec3(0.52, 0.36, 0.21) : vec3(0.36, 0.25, 0.15);
     vec3 w = art(uDirt, world * 0.6, 0.6);
@@ -391,6 +390,8 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
   if (mat == M_BARK) {
     float streak = vnoise(vec2(q.x * 10.0, q.y * 55.0) + seed) * 0.65 + vnoise(q * 120.0) * 0.35;
     vec3 c = vec3(0.34, 0.23, 0.14) * (0.7 + 0.5 * streak) * (0.85 + 0.25 * tone);
+    // madeira morta (tom acima de 0,9, o tronco caído): a casca acinzenta
+    c = mix(c, vec3(0.42, 0.38, 0.33) * (0.7 + 0.5 * streak), smoothstep(0.9, 0.95, tone) * 0.65);
     float moss = smoothstep(0.6, 0.75, fbm(q * 5.0 + seed)) * smoothstep(0.8, 0.97, n.z);
     return mix(c, art(uLeaves, world * 0.5, 0.5) * vec3(0.75, 0.9, 0.55), moss * 0.8);
   }
@@ -398,7 +399,15 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
     float rings = 0.5 + 0.5 * sin(length(q) * 95.0 + vnoise(q * 6.0 + seed) * 5.0);
     return vec3(0.72, 0.56, 0.36) * (0.82 + 0.18 * rings) * (0.9 + 0.15 * vnoise(q * 50.0));
   }
-  if (mat == M_BONE) return vec3(0.88, 0.84, 0.72) * (0.82 + 0.22 * tone) * (0.9 + 0.12 * vnoise(q * 60.0));
+  if (mat == M_BONE) {
+    // osso velho: poros finos, manchas de terra, rachaduras finas e o de cima desbotado pelo sol
+    vec3 c = vec3(0.86, 0.82, 0.7) * (0.82 + 0.22 * tone);
+    c *= 0.84 + 0.2 * (vnoise(q * 140.0 + seed) * 0.5 + vnoise(q * 55.0 + seed) * 0.5);
+    c = mix(c, c * vec3(0.62, 0.52, 0.38), smoothstep(0.45, 0.8, fbm(world * 1.7 + seed)) * 0.55);
+    vec2 cell; vec3 v = voronoi(q * 9.0 + seed, cell);
+    c *= 1.0 - (1.0 - smoothstep(0.0, 0.035, v.y)) * 0.35;
+    return c * (0.85 + 0.2 * smoothstep(0.6, 1.0, n.z));
+  }
   if (mat == M_BRICK) return vec3(0.6, 0.3, 0.2) * (0.78 + 0.35 * tone) * (0.85 + 0.25 * vnoise(q * 50.0 + seed));
   if (mat == M_WATER) {
     float ripple = vnoise(q * 16.0 + vec2(uTime * 0.25, uTime * 0.1)) * vnoise(q * 9.0 - vec2(uTime * 0.15, 0.0));

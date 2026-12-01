@@ -85,6 +85,9 @@ function validPoint(raw: unknown): MapPoint | null {
 /** Intervalo mínimo entre dois pings da mesma conexão (evita enxurrada). */
 const PING_GAP_MS = 400;
 
+/** Ações que não mudam o que vai no arquivo de sessão (som, o que o mestre mostra, pausa): não acendem o "Não salvo". */
+const UNSAVED_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>(["sound:play", "sound:stop", "sound:volume", "sound:refresh", "handout:show", "handout:close", "pause:set"]);
+
 export function createApp(opts: AppOptions) {
   const app = express();
   const httpServer = createServer(app);
@@ -287,6 +290,7 @@ export function createApp(opts: AppOptions) {
       const battleBefore = store.game.battle;
       const wallsBefore = battleBefore.walls;
       const ids = handler(store, player, payload as never);
+      if (!UNSAVED_ACTIONS.has(name)) store.revision++;
       // paredes mudaram na mesma cena: a arandela que ficou solta sai (docs/design/luzes.md)
       if (store.game.battle === battleBefore && battleBefore.walls !== wallsBefore) dropLooseSconces(battleBefore);
       broadcast();
@@ -354,7 +358,19 @@ export function createApp(opts: AppOptions) {
       if (typeof ack !== "function") return;
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (player?.role !== "gm") return ack({ ok: false, error: "Só o mestre salva a sessão." });
-      ack({ ok: true, file: exportSession(store) });
+      ack({ ok: true, file: exportSession(store), revision: store.revision });
+    });
+
+    socket.on("session:saved", (revision, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Só o mestre salva a sessão." });
+      // só sobe: um aviso atrasado de um arquivo mais velho não apaga alterações feitas depois dele
+      if (Number.isInteger(revision) && revision <= store.revision && revision > store.savedRevision) {
+        store.savedRevision = revision;
+        broadcast();
+      }
+      ack({ ok: true });
     });
 
     socket.on("session:import", (file, ack) => {
@@ -363,6 +379,9 @@ export function createApp(opts: AppOptions) {
       if (player?.role !== "gm") return ack({ ok: false, error: "Só o mestre carrega uma sessão." });
       try {
         importSession(store, player, file);
+        // a mesa agora é a do arquivo: nada a salvar
+        store.revision++;
+        store.savedRevision = store.revision;
       } catch (err) {
         if (err instanceof ActionError) return ack(failure(err));
         console.error("[session:import]", err);

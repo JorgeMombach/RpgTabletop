@@ -207,6 +207,11 @@ export class WaterPass {
     return this.groups.length === 0;
   }
 
+  /** O assado na tela (cobertura no alfa de `terrain`, distância da beira no azul de `data`); sem água, nada. */
+  get bakedImages(): { terrain: WebGLTexture; data: WebGLTexture } | null {
+    return this.groups.length > 0 && this.baked ? { terrain: this.baked.terrain, data: this.baked.data } : null;
+  }
+
   /** Algum grupo de água aparece na tela agora (para não animar à toa). */
   visible(view: GroundView): boolean {
     return this.groups.some(({ field }) => this.onScreen(field, view));

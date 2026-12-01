@@ -41,7 +41,6 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
   sacks: "props.sacks",
   mushrooms: "props.mushrooms",
   flowers: "props.flowers",
-  bridge: "props.bridge",
   pine: "props.pine",
   palm: "props.palm",
   tallGrass: "props.tallGrass",

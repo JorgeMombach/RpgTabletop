@@ -44,6 +44,27 @@ uniform float uWeight;
 void main() { outColor = vec4(uWeight, 0.0, 0.0, 1.0); }`;
 
 /**
+ * Sombra macia (docs/design/sombras.md): a máscara da sombra do sol desfocada numa direção (`uStep`, um passo em
+ * fração da textura), nove amostras com pesos de gaussiana. Duas passadas (de lado e de cima) fazem o desfoque inteiro.
+ */
+export const SHADOW_BLUR_FRAGMENT = `#version 300 es
+precision highp float;
+${NO_UNROLL}
+out vec4 outColor;
+uniform sampler2D uImage;
+uniform vec2 uCanvas;
+uniform vec2 uStep;
+const float WEIGHTS[5] = float[5](0.2270, 0.1945, 0.1216, 0.0541, 0.0162);
+void main() {
+  vec2 at = gl_FragCoord.xy / uCanvas;
+  float sum = texture(uImage, at).r * WEIGHTS[0];
+  for (int k = 1; k < 5 + uNoUnroll; k++) {
+    sum += (texture(uImage, at + uStep * float(k)).r + texture(uImage, at - uStep * float(k)).r) * WEIGHTS[k];
+  }
+  outColor = vec4(sum, 0.0, 0.0, 1.0);
+}`;
+
+/**
  * Ambiente + sol fora da sombra (guardado pela metade). Debaixo do telhado invisível (cômodo fechado,
  * docs/design/paredes.md): sem sombra e só uma parte do sol (`uIndoor`).
  */
@@ -153,8 +174,19 @@ out vec4 outColor;
 uniform sampler2D uLight;
 uniform vec2 uCanvas;
 uniform vec3 uFloor;
+uniform vec4 uMapGrid;      // offsetX, offsetY, cellPx do mapa e 0
+uniform vec3 uStage;        // x, y e escala do palco
+uniform vec2 uScreen;       // tela (px CSS)
+uniform vec3 uFrame;        // moldura: colunas, linhas e 1 (0 = sem moldura)
+uniform vec3 uOpen;         // luz geral da cena (ambiente + sol), sem sombra
 void main() {
   vec3 light = texture(uLight, gl_FragCoord.xy / uCanvas).rgb * 2.0;
+  // fora da moldura (a mesa): só a luz geral, sem a sombra do relevo nem a poça das tochas
+  if (uFrame.z > 0.5) {
+    vec2 screen = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y) * (uScreen / uCanvas);
+    vec2 cell = ((screen - uStage.xy) / uStage.z - uMapGrid.xy) / uMapGrid.z;
+    if (cell.x < 0.0 || cell.y < 0.0 || cell.x > uFrame.x || cell.y > uFrame.y) light = uOpen;
+  }
   // Um tico de ruído some com os degraus da queda da luz (anéis) na imagem de 8 bits.
   float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
   outColor = vec4(min(max(light, uFloor), vec3(1.0)) + dither, 1.0);

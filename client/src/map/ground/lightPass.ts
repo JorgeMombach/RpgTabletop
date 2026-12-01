@@ -1,8 +1,8 @@
 import type { TorchFlicker } from "../torchModels";
 import type { TorchDraw } from "./torchPass";
-import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, type LightId, type Segment } from "@rpg/shared";
+import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, type LightId, type Segment, type FrameClip } from "@rpg/shared";
 import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
-import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT } from "./lightShader";
+import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_BLUR_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
 import type { HeightMap } from "./heightPass";
 import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, type SceneLight } from "./sceneLight";
@@ -44,6 +44,11 @@ export interface LightingInput {
   rooms: number[][];
   /** Janelas abertas: o sol entra por elas no cômodo. */
   windows: Segment[];
+  /**
+   * Moldura da cena (docs/design/moldura.md): fora dela (a mesa e a própria moldura) fica só a luz geral da cena, sem
+   * sombra nem luz de tocha (a sombra do relevo e a poça da tocha não passam para a mesa).
+   */
+  frame: FrameClip | null;
 }
 
 /** Origens deslocadas de cada tocha (a chama tem tamanho: a sombra sai macia). */
@@ -55,6 +60,12 @@ const SOFT_ORIGINS: [number, number][] = [
 ];
 /** Sombras do sol um pouco diferentes (borda macia), como no teste: ângulo e comprimento. */
 const SUN_SAMPLES = 5;
+/**
+ * Maciez da borda da sombra do sol (casas): a máscara é desfocada por esta largura (paredes, relevo, objetos e tokens
+ * juntos), acompanhando o zoom; o desfoque tem teto em pixels da máscara (meia resolução) para o afastado não pesar.
+ */
+const SHADOW_SOFT_CELLS = 0.18;
+const SHADOW_SOFT_MAX_PX = 10;
 /** Raio do quadrado em volta da chama (casas): chama, brilho e faíscas cabem. */
 const FLAME_BOX = 1.1;
 /** Tremor da luz no shader: chama, pouco, pulso. */
@@ -95,6 +106,7 @@ export class LightPass {
   private readonly flame: Program;
   /** Sombra do sol e da lua de objetos e tokens, pelo mapa de alturas (docs/design/sombras.md). */
   private readonly heightSun: Program;
+  private readonly shadowBlur: Program;
   /** Luz e escuridão dos efeitos de área (docs/design/efeitos.md). */
   private readonly areaLight: Program;
   private readonly areaDark: Program;
@@ -107,6 +119,8 @@ export class LightPass {
   private readonly framebuffer: WebGLFramebuffer | null;
   private lightTexture: WebGLTexture | null = null;
   private shadowTexture: WebGLTexture | null = null;
+  /** Meio do desfoque da sombra (a passada de lado; a de cima volta para `shadowTexture`). */
+  private shadowBlurTexture: WebGLTexture | null = null;
   /** Máscara do telhado invisível: 1 dentro dos cômodos, 0 fora e onde o sol entra pela janela. */
   private roofTexture: WebGLTexture | null = null;
   private roofs: { rooms: { buffer: WebGLBuffer; count: number } | null; patches: { buffer: WebGLBuffer; count: number } | null } = { rooms: null, patches: null };
@@ -138,6 +152,7 @@ export class LightPass {
     this.torch = linkProgram(gl, GEOMETRY_VERTEX, TORCH_FRAGMENT, "aCell");
     this.flame = linkProgram(gl, GEOMETRY_VERTEX, FLAME_FRAGMENT, "aCell");
     this.heightSun = linkProgram(gl, FULLSCREEN_VERTEX, HEIGHT_SUN_FRAGMENT, "aPos");
+    this.shadowBlur = linkProgram(gl, FULLSCREEN_VERTEX, SHADOW_BLUR_FRAGMENT, "aPos");
     this.areaLight = linkProgram(gl, GEOMETRY_VERTEX, AREA_LIGHT_FRAGMENT, "aCell");
     this.areaDark = linkProgram(gl, GEOMETRY_VERTEX, AREA_DARK_FRAGMENT, "aCell");
     this.boxBuffer = vertexBuffer(gl, [0, 0, 0, 0, 0, 0]);
@@ -284,8 +299,8 @@ export class LightPass {
 
   private target(width: number, height: number) {
     const { gl } = this;
-    if (this.size.width === width && this.size.height === height && this.lightTexture && this.shadowTexture && this.roofTexture) return;
-    for (const texture of [this.lightTexture, this.shadowTexture, this.roofTexture]) if (texture) gl.deleteTexture(texture);
+    if (this.size.width === width && this.size.height === height && this.lightTexture && this.shadowTexture && this.shadowBlurTexture && this.roofTexture) return;
+    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture]) if (texture) gl.deleteTexture(texture);
     const make = () => createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
     // Mapa de luz em meia precisão quando o aparelho deixa desenhar nela (sem anéis na queda da luz); senão, 8 bits.
     const precise = gl.getExtension("EXT_color_buffer_float") !== null;
@@ -293,6 +308,7 @@ export class LightPass {
       ? createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null), gl.LINEAR, gl.CLAMP_TO_EDGE)
       : createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
     this.shadowTexture = make();
+    this.shadowBlurTexture = make();
     this.roofTexture = make();
     this.size = { width, height };
   }
@@ -302,6 +318,31 @@ export class LightPass {
     gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
     gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
     gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
+  }
+
+  /** Desfoca a máscara da sombra do sol: de lado para o meio, de cima de volta para a máscara. */
+  private softenShadow(view: GroundView, width: number, height: number) {
+    const { gl } = this;
+    if (!this.shadowTexture || !this.shadowBlurTexture) return;
+    // pixels da máscara (meia resolução) por casa na tela agora
+    const cellPx = view.cellPx * view.scale * (width / view.width);
+    const radius = Math.min(SHADOW_SOFT_MAX_PX, SHADOW_SOFT_CELLS * cellPx);
+    if (radius < 0.75) return;
+    // os pesos cobrem 4 passos de cada lado: a gaussiana chega à largura pedida
+    const step = radius / 4;
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.shadowBlur.program);
+    useVertices(gl, this.triangle);
+    gl.uniform2f(uniformOf(gl, this.shadowBlur, "uCanvas"), width, height);
+    for (const [from, to, direction] of [
+      [this.shadowTexture, this.shadowBlurTexture, [step / width, 0]],
+      [this.shadowBlurTexture, this.shadowTexture, [0, step / height]],
+    ] as const) {
+      this.drawInto(to, width, height);
+      bindTextures(gl, this.shadowBlur, [["uImage", from]]);
+      gl.uniform2f(uniformOf(gl, this.shadowBlur, "uStep"), direction[0], direction[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
   }
 
   private drawInto(texture: WebGLTexture | null, width: number, height: number) {
@@ -441,6 +482,8 @@ export class LightPass {
       gl.blendEquation(gl.FUNC_ADD);
       gl.disable(gl.BLEND);
     }
+    // Borda macia: a máscara inteira desfocada (de lado e de cima), na largura de SHADOW_SOFT_CELLS casas.
+    if (scene.shadowCells > 0.01) this.softenShadow(view, lightWidth, lightHeight);
     // 1b. Telhado invisível: cômodos (1) e o sol das janelas por cima (0).
     this.drawInto(this.roofTexture, lightWidth, lightHeight);
     gl.clearColor(0, 0, 0, 1);
@@ -506,6 +549,11 @@ export class LightPass {
     gl.useProgram(this.lightOut.program);
     useVertices(gl, this.triangle);
     gl.uniform2f(uniformOf(gl, this.lightOut, "uCanvas"), width, height);
+    this.setView(this.lightOut, view);
+    const frame = input.frame;
+    gl.uniform3f(uniformOf(gl, this.lightOut, "uFrame"), frame?.cols ?? 0, frame?.rows ?? 0, frame ? 1 : 0);
+    const open = this.current;
+    gl.uniform3f(uniformOf(gl, this.lightOut, "uOpen"), open.ambient[0] + open.sun[0], open.ambient[1] + open.sun[1], open.ambient[2] + open.sun[2]);
     const floor = input.floor ?? [0, 0, 0];
     gl.uniform3f(uniformOf(gl, this.lightOut, "uFloor"), floor[0], floor[1], floor[2]);
     if (this.lightTexture) bindTextures(gl, this.lightOut, [["uLight", this.lightTexture]]);
@@ -578,8 +626,9 @@ export class LightPass {
     this.gl.deleteBuffer(this.boxBuffer);
     this.gl.deleteProgram(this.areaLight.program);
     this.gl.deleteProgram(this.areaDark.program);
+    this.gl.deleteProgram(this.shadowBlur.program);
     if (this.shadows) this.gl.deleteBuffer(this.shadows.buffer);
     for (const roof of [this.roofs.rooms, this.roofs.patches]) if (roof) this.gl.deleteBuffer(roof.buffer);
-    for (const texture of [this.lightTexture, this.shadowTexture, this.roofTexture, this.blank]) if (texture) this.gl.deleteTexture(texture);
+    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.blank]) if (texture) this.gl.deleteTexture(texture);
   }
 }

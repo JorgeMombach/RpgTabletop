@@ -33,8 +33,7 @@ export function SessionPanel() {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const { state, journal, savedSnapshot, savedAt } = useApp(useShallow((s) => ({ state: s.state, journal: s.journal, savedSnapshot: s.savedSnapshot, savedAt: s.savedAt })));
-  const unsaved = isUnsaved(state, journal, savedSnapshot);
+  const { unsaved, savedAt } = useApp(useShallow((s) => ({ unsaved: isUnsaved(s.state), savedAt: s.savedAt })));
 
   // Navegador: fechar a aba com alterações não salvas mostra o aviso padrão dele (o texto não é personalizável).
   // No app do mestre quem cuida disso é o CloseGuard, com o modal "Salvar e sair".
@@ -80,7 +79,7 @@ export function SessionPanel() {
     setBusy(true);
     try {
       const res: ActionResult = await socket.timeout(60_000).emitWithAck("session:import", parsed);
-      // O estado novo chega antes da resposta: o que está na mesa agora é o do arquivo.
+      // O servidor já conta a mesa carregada como salva; aqui só a hora do arquivo.
       if (res.ok) markSaved(parsed.savedAt ? new Date(parsed.savedAt) : new Date());
       toast(res.ok ? { kind: "success", text: t("session.loaded") } : { kind: "error", text: localizeError(res) });
     } catch {

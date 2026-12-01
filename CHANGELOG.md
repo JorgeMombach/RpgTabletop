@@ -6,6 +6,35 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.16.0] - 2026-12-01
+
+### Adicionado
+
+- **Medidor de fps:** em *Configurações → Mostrar fps*, cada um vê no canto do mapa quantos quadros por segundo a tela desenha, o quadro mais demorado e quanto leva o desenho do chão.
+- **Resolução automática do mapa:** em computador que não aguenta (placa de vídeo integrada), o mapa passa a desenhar com menos pixels enquanto anima (até 60%), um degrau por vez, e volta sozinho à resolução cheia quando alivia. Em computador bom não muda nada; o medidor de fps mostra quando está reduzida.
+- **Qualidade do mapa:** em *Configurações → Este dispositivo*, cada um escolhe *Automática* (o padrão, com a resolução automática), *Nítida* (sempre na resolução da tela) ou *Leve* (sempre com menos pixels, para computador ou celular fraco).
+
+### Alterado
+
+- **Arrastar o mapa mais leve:** durante o arraste só a imagem anda; o mapa é redesenhado com uma folga em volta a cada pedaço do caminho e fica nítido ao soltar (a água para enquanto arrasta, como no zoom). Ajuda em computador com placa de vídeo integrada.
+- **Ponte por cima dos objetos:** pedras, troncos, barris e outros objetos embaixo de uma ponte ficam escondidos pelo tabuleiro (antes apareciam por cima dele). Os marcados *Acima dos tokens*, como as árvores, continuam por cima.
+- **Sombras mais suaves:** a sombra do sol de paredes, relevo, objetos e tokens tem a borda macia.
+- **Objetos redesenhados:** flores (flores de cinco pétalas bem visíveis), grama alta (touceiras tombando, com espigas), cogumelos (maiores, em três tipos), ossos (crânio reconhecível, volume e textura de osso velho) e tronco caído (madeira morta com sulcos, nós e ponta quebrada).
+- **Pintar relevo sem engasgar:** a resposta do cálculo do relevo segurava a tela por 70 a 150 ms a cada traço (mais em computador fraco); agora leva poucos milissegundos.
+- **Construir:** a ferramenta *Pincel* agora se chama *Pintar efeitos* (é ela que pinta fogo, gelo, teia… casa a casa).
+
+### Removido
+
+- **Ponte de tábuas dos objetos:** saiu do painel *Objetos*; a ferramenta *Ponte* faz pontes de tábuas, pedra e corda.
+
+### Corrigido
+
+- **Mar junto à moldura:** o mar vai direto até a moldura, sem a faixa de praia ou de terra que aparecia quando havia terreno pintado do lado de fora.
+- **Sombra e luz fora da moldura:** a sombra do relevo e a poça de luz das tochas não passam mais para a mesa; fora da moldura fica só a luz geral da cena.
+- **Mar aberto:** a água rasa, a espuma e as ondas aparecem só junto à terra pintada (areia, grama, neve…); onde não há nada pintado em volta, o mar continua fundo e some aos poucos, como na borda do mapa.
+- **Clima sobre a água:** neve, granizo, poças de chuva e folhas não se acumulam mais em cima do mar, de lagos e de rios (píer, cais e pontes continuam cobertos).
+- **Aviso de não salvo:** fechar o app (ou a aba) agora pergunta se quer salvar depois de qualquer alteração, inclusive só pintar terreno, relevo ou piso, ou pôr objetos, paredes e luzes num mapa sem imagem. Antes, sem personagens nem imagem de mapa, fechava direto e perdia tudo.
+
 ## [2.15.0] - 2026-11-25
 
 ### Adicionado
@@ -459,7 +488,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.15.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...HEAD
+[2.16.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.12.0...v2.13.0

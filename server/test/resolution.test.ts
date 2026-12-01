@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { MAP_QUALITIES, parseMapQuality, qualityResolution, RESOLUTION_STEPS, ResolutionGovernor } from "@rpg/shared";
+
+// Resolução dinâmica do chão (docs/design/desempenho.md): com quadros perdidos enquanto o mapa anima, o chão desenha
+// com menos pixels (um degrau por vez); sem engasgo por um tempo, volta a subir. Em aparelho bom fica sempre em 100%.
+describe("resolução dinâmica do chão", () => {
+  /** Manda `ms` de quadros de `frameMs` a partir de `start`; devolve a hora no fim. */
+  function feed(governor: ResolutionGovernor, start: number, ms: number, frameMs: number): number {
+    let now = start;
+    while (now < start + ms) {
+      now += frameMs;
+      governor.tick(frameMs, now);
+    }
+    return now;
+  }
+
+  /** Manda quadros de `frameMs` até a resolução mudar (no máximo `maxMs`); devolve a hora da mudança. */
+  function feedUntilChange(governor: ResolutionGovernor, start: number, frameMs: number, maxMs = 30_000): number {
+    let now = start;
+    while (now < start + maxMs) {
+      now += frameMs;
+      if (governor.tick(frameMs, now)) return now;
+    }
+    return now;
+  }
+
+  it("aparelho bom: fica em 100% para sempre", () => {
+    const governor = new ResolutionGovernor();
+    feed(governor, 0, 60_000, 16.7);
+    assert.equal(governor.scale, 1);
+  });
+
+  it("quadros perdidos: desce um degrau por vez, até o mínimo", () => {
+    const governor = new ResolutionGovernor();
+    let now = feed(governor, 0, 2_500, 33);
+    assert.equal(governor.scale, RESOLUTION_STEPS[1]);
+    now = feed(governor, now, 30_000, 33);
+    assert.equal(governor.scale, RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1]);
+  });
+
+  it("um engasgo ou outro (menos de um quarto dos quadros) não desce", () => {
+    const governor = new ResolutionGovernor();
+    let now = 0;
+    for (let index = 0; index < 600; index++) {
+      const frameMs = index % 10 === 0 ? 40 : 16.7;
+      now += frameMs;
+      governor.tick(frameMs, now);
+    }
+    assert.equal(governor.scale, 1);
+  });
+
+  // (os quadros lentos param na decisão: mais deles seriam lentos na resolução nova e desceriam de novo)
+  it("o aparelho aliviou: volta a subir depois de um tempo liso", () => {
+    const governor = new ResolutionGovernor();
+    let now = feedUntilChange(governor, 0, 33);
+    assert.equal(governor.scale, RESOLUTION_STEPS[1]);
+    // o tempo liso conta da primeira janela cheia (1,5 s) e precisa de 8 s
+    now = feed(governor, now, 7_000, 16.7);
+    assert.equal(governor.scale, RESOLUTION_STEPS[1], "ainda esperando");
+    feed(governor, now, 3_000, 16.7);
+    assert.equal(governor.scale, 1);
+  });
+
+  it("subiu e engasgou logo de novo: espera mais antes de tentar subir outra vez", () => {
+    const governor = new ResolutionGovernor();
+    let now = feedUntilChange(governor, 0, 33);
+    now = feedUntilChange(governor, now, 16.7);
+    assert.equal(governor.scale, 1);
+    now = feedUntilChange(governor, now, 33);
+    assert.equal(governor.scale, RESOLUTION_STEPS[1]);
+    // a espera dobrou (16 s): 10 s lisos não bastam mais
+    now = feed(governor, now, 10_000, 16.7);
+    assert.equal(governor.scale, RESOLUTION_STEPS[1]);
+    feed(governor, now, 10_000, 16.7);
+    assert.equal(governor.scale, 1);
+  });
+
+  it("parado (sem animar) ou voltando do segundo plano: não conta", () => {
+    const governor = new ResolutionGovernor();
+    let now = feed(governor, 0, 1_000, 33);
+    governor.pause();
+    now = feed(governor, now + 5_000, 1_000, 33);
+    // a janela recomeçou na pausa: 1 s de cada lado não decide
+    assert.equal(governor.scale, 1);
+    governor.tick(4_000, now + 4_000);
+    assert.equal(governor.scale, 1);
+  });
+
+  it("devolve se mudou (para o chão redesenhar na resolução nova)", () => {
+    const governor = new ResolutionGovernor();
+    let changed = false;
+    let now = 0;
+    while (now < 2_500) {
+      now += 33;
+      changed = governor.tick(33, now) || changed;
+    }
+    assert.equal(changed, true);
+  });
+});
+
+// Níveis de qualidade (Configurações → Qualidade do mapa): Automática usa o regulador; Nítida fica sempre em 100%;
+// Leve desenha desde o começo no degrau mínimo.
+describe("qualidade do mapa", () => {
+  it("cada nível dá a resolução certa", () => {
+    assert.equal(qualityResolution("auto", 0.85), 0.85);
+    assert.equal(qualityResolution("sharp", 0.6), 1);
+    assert.equal(qualityResolution("light", 1), RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1]);
+  });
+
+  it("preferência guardada inválida ou antiga vira Automática", () => {
+    assert.equal(parseMapQuality(undefined), "auto");
+    assert.equal(parseMapQuality("ultra"), "auto");
+    assert.equal(parseMapQuality("light"), "light");
+    assert.deepEqual([...MAP_QUALITIES], ["auto", "sharp", "light"]);
+  });
+});

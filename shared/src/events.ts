@@ -494,7 +494,8 @@ export interface SessionFile {
  */
 export type ActionFailure = { ok: false; error: string; errorKey?: string; errorParams?: Record<string, string | number> };
 
-export type SessionExportResult = { ok: true; file: SessionFile } | ActionFailure;
+/** `revision`: a alteração que está no arquivo; o cliente avisa (`session:saved`) quando o gravou de fato. */
+export type SessionExportResult = { ok: true; file: SessionFile; revision: number } | ActionFailure;
 
 /** Conferência de um arquivo de fichas antes de importar: o que é novo, igual ou diferente da mesa. */
 export type SheetCheckResult = { ok: true; kind: SheetKind; items: SheetCheckItem[] } | ActionFailure;
@@ -525,6 +526,8 @@ export type ClientToServerEvents = ActionEvents & {
   "session:export": (ack: (res: SessionExportResult) => void) => void;
   /** Mestre: substitui o estado atual pelo do arquivo (validado inteiro antes). */
   "session:import": (file: unknown, ack: (res: ActionResult) => void) => void;
+  /** Mestre: o arquivo de `session:export` foi gravado (não cancelado); a mesa até essa alteração conta como salva. */
+  "session:saved": (revision: number, ack: (res: ActionResult) => void) => void;
   /** Mestre: ver o mapa como um jogador (Passo 11); `null` volta à visão do mestre. Chega em `view:preview`. */
   "view:as": (playerId: string | null) => void;
   /** Mestre: as coleções do catálogo de monstros (Passo 12). */

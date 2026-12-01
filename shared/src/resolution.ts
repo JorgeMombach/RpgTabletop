@@ -1,0 +1,94 @@
+/**
+ * Resolução dinâmica do chão (docs/design/desempenho.md): em computador fraco (placa de vídeo integrada), o desenho do
+ * chão (terreno, água, luz, clima, névoa) é o que mais pesa, e o peso segue o número de pixels. Com quadros perdidos
+ * enquanto o mapa anima, o chão passa a desenhar com menos pixels, um degrau por vez; liso por um tempo, volta a subir.
+ * Em aparelho bom fica sempre em 100%.
+ */
+
+/** Degraus da resolução do chão (fração dos pixels da tela, em cada lado), do melhor ao mínimo. */
+export const RESOLUTION_STEPS = [1, 0.85, 0.7, 0.6] as const;
+
+/** Janela observada e quanto dela precisa estar cheia para decidir. */
+const WINDOW_MS = 2000;
+const DECIDE_MS = 1500;
+/** Quadro perdido: passou de um quadro a 60 Hz (com folga). */
+const MISSED_FRAME_MS = 20;
+/** Mais que esta fração de quadros perdidos desce um degrau; menos que `CALM_SHARE` conta como liso. */
+const DOWN_SHARE = 0.25;
+const CALM_SHARE = 0.05;
+/** Quadro maior que isso é a aba voltando do segundo plano, não o aparelho engasgando. */
+const IGNORE_FRAME_MS = 1000;
+/** Tempo liso antes de tentar subir um degrau; se engasgar logo depois de subir, dobra (até o máximo). */
+const UP_WAIT_MS = 8000;
+const UP_WAIT_MAX_MS = 120_000;
+/** Desceu até este tempo depois de subir: a subida não aguentou. */
+const FAILED_UP_MS = 10_000;
+
+export class ResolutionGovernor {
+  private level = 0;
+  private frames: number[] = [];
+  private total = 0;
+  private calmSince: number | null = null;
+  private upWait = UP_WAIT_MS;
+  private raisedAt: number | null = null;
+
+  /** Fração dos pixels da tela (em cada lado) com que o chão desenha agora. */
+  get scale(): number {
+    return RESOLUTION_STEPS[this.level];
+  }
+
+  /** O mapa parou de animar (ou a página saiu de vista): a janela recomeça quando voltar. */
+  pause() {
+    this.frames = [];
+    this.total = 0;
+    this.calmSince = null;
+  }
+
+  /** Registra um quadro de `frameMs` terminado em `now` (mapa animando); `true` = a resolução mudou. */
+  tick(frameMs: number, now: number): boolean {
+    if (frameMs <= 0 || frameMs > IGNORE_FRAME_MS) return false;
+    this.frames.push(frameMs);
+    this.total += frameMs;
+    while (this.total > WINDOW_MS && this.frames.length > 1) this.total -= this.frames.shift() ?? 0;
+    if (this.total < DECIDE_MS) return false;
+    const missed = this.frames.filter((duration) => duration > MISSED_FRAME_MS).length / this.frames.length;
+    if (missed > DOWN_SHARE) {
+      if (this.level >= RESOLUTION_STEPS.length - 1) return false;
+      // subiu há pouco e já não aguentou: a próxima subida espera mais
+      if (this.raisedAt !== null && now - this.raisedAt < FAILED_UP_MS) this.upWait = Math.min(this.upWait * 2, UP_WAIT_MAX_MS);
+      this.raisedAt = null;
+      this.level++;
+      this.pause();
+      return true;
+    }
+    if (missed >= CALM_SHARE) {
+      this.calmSince = null;
+      return false;
+    }
+    this.calmSince ??= now;
+    if (this.level === 0 || now - this.calmSince < this.upWait) return false;
+    this.level--;
+    this.raisedAt = now;
+    this.pause();
+    return true;
+  }
+}
+
+/**
+ * Qualidade do mapa (Configurações, de cada aparelho): Automática usa o regulador acima; Nítida fica sempre na
+ * resolução da tela (quem prefere nitidez a fluidez); Leve desenha desde o começo no degrau mínimo (computador fraco).
+ */
+export const MAP_QUALITIES = ["auto", "sharp", "light"] as const;
+export type MapQuality = (typeof MAP_QUALITIES)[number];
+
+/** Preferência guardada no navegador: o que não for um nível conhecido (antiga, vazia) vira Automática. */
+export function parseMapQuality(raw: unknown): MapQuality {
+  return MAP_QUALITIES.find((quality) => quality === raw) ?? "auto";
+}
+
+/** A resolução do chão para o nível escolhido; `dynamic` é a do regulador (vale só na Automática). */
+export function qualityResolution(quality: MapQuality, dynamic: number): number {
+  if (quality === "sharp") return 1;
+  if (quality === "light") return RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1];
+  return dynamic;
+}

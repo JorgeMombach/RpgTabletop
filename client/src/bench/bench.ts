@@ -84,14 +84,21 @@ function centerOf(element: HTMLElement) {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
-/** Espera o mapa assentar (relevo calculando, água chegando): até 1 s sem quadro acima de 50 ms, no máximo `maxMs`. */
+/** Quadro mais longo que ainda conta como mapa parado (ms): um quadro perdido a 60 Hz já passa disso. */
+const SETTLED_FRAME_MS = 25;
+
+/**
+ * Espera o mapa assentar (relevo calculando, água chegando): até 1 s sem quadro perdido, no máximo `maxMs`. Com 50 ms,
+ * o fim do cálculo do relevo na placa (quadros de 33 ms) contava como assentado e caía na medição seguinte (o
+ * forestWind).
+ */
 async function settle(maxMs = 15000) {
   const started = performance.now();
   let calmSince = performance.now();
   let previous = performance.now();
   await new Promise<void>((resolve) => {
     const tick = (now: number) => {
-      if (now - previous > 50) calmSince = now;
+      if (now - previous > SETTLED_FRAME_MS) calmSince = now;
       previous = now;
       if (now - calmSince > 1000 || now - started > maxMs) resolve();
       else requestAnimationFrame(tick);

@@ -4,7 +4,7 @@ import type { DrawMode } from "./map/DrawingShape";
 import type { WallMode } from "./map/WallShape";
 import type { ScatterSet } from "./map/scatter";
 import type { FogShape } from "./map/Fog";
-import { WALL_THICKNESS, type Area, type AreaKind, type ClientState, type Handout, type JournalEntry, type FloorChunks, type FloorMaterial, type ReliefChunks, type TerrainChunks, type TerrainId, type JoinError, type MapImagePayload, type MapPoint, type ChestStyle, type EffectPreset, type MapTorchColor, type MapTorchStyle, type PropKind, type Role, type Ruler, type WallStyle, type BridgeKind, type BridgeWidth, type StairExit, type StairMaterial, type StairShape } from "@rpg/shared";
+import { WALL_THICKNESS, type Area, type AreaKind, type ClientState, type Handout, type JournalEntry, type FloorChunks, type FloorMaterial, type ReliefChunks, type TerrainChunks, type TerrainId, type JoinError, type MapImagePayload, type MapPoint, type ChestStyle, type EffectPreset, type MapTorchColor, type MapTorchStyle, type PropKind, type Role, type Ruler, type WallStyle, type BridgeKind, type BridgeWidth, type StairExit, type StairMaterial, type StairShape, parseMapQuality, type MapQuality } from "@rpg/shared";
 
 /** Quanto tempo um ping fica no mapa. */
 export const PING_MS = 2600;
@@ -29,16 +29,19 @@ export interface Rect {
   height: number;
 }
 
-/** Preferências deste navegador: animação dos dados e log destacado (E22); efeitos reduzidos (E26, L6); câmera seguindo a vez (L6). */
+/**
+ * Preferências deste navegador: animação dos dados e log destacado (E22); efeitos reduzidos (E26, L6); câmera seguindo a
+ * vez (L6); medidor de fps e qualidade do mapa (docs/design/desempenho.md).
+ */
 const PREFS_KEY = "rpg.dicePrefs";
-type DicePrefs = { diceAnim: boolean; logDetached: boolean; reduceFx: boolean; followTurn: boolean; pingLook: boolean };
+type DicePrefs = { diceAnim: boolean; logDetached: boolean; reduceFx: boolean; followTurn: boolean; pingLook: boolean; showFps: boolean; mapQuality: MapQuality };
 
 function readPrefs(): DicePrefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}");
-    return { diceAnim: p.diceAnim !== false, logDetached: p.logDetached === true, reduceFx: p.reduceFx === true, followTurn: p.followTurn === true, pingLook: p.pingLook === true };
+    return { diceAnim: p.diceAnim !== false, logDetached: p.logDetached === true, reduceFx: p.reduceFx === true, followTurn: p.followTurn === true, pingLook: p.pingLook === true, showFps: p.showFps === true, mapQuality: parseMapQuality(p.mapQuality) };
   } catch {
-    return { diceAnim: true, logDetached: false, reduceFx: false, followTurn: false, pingLook: false };
+    return { diceAnim: true, logDetached: false, reduceFx: false, followTurn: false, pingLook: false, showFps: false, mapQuality: "auto" };
   }
 }
 
@@ -93,8 +96,7 @@ export interface AppStore extends DicePrefs {
   calibRect: Rect | null;
   /** Centro da visão atual do mapa, em pixels do mapa. */
   viewCenter: { x: number; y: number };
-  /** Estado da mesa no último salvamento ou carregamento de arquivo (E18); `null` = nunca salvou. */
-  savedSnapshot: string | null;
+  /** Hora do último arquivo salvo ou carregado (E18); `null` = nenhum. Se há o que salvar, quem diz é o servidor. */
   savedAt: Date | null;
   /**
    * Tokens esperando um clique no mapa: conjurados (E21), um por clique, com a distância até quem conjurou
@@ -217,7 +219,6 @@ export const useApp = create<AppStore>(() => ({
   tool: "move",
   calibRect: null,
   viewCenter: { x: 0, y: 0 },
-  savedSnapshot: null,
   savedAt: null,
   placing: null,
   gathering: false,
@@ -291,9 +292,9 @@ export function setVolume(patch: Partial<{ volume: number; muted: boolean }>) {
 
 export function setDicePrefs(patch: Partial<DicePrefs>) {
   useApp.setState(patch);
-  const { diceAnim, logDetached, reduceFx, followTurn, pingLook } = useApp.getState();
+  const { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality } = useApp.getState();
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ diceAnim, logDetached, reduceFx, followTurn, pingLook }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality }));
   } catch {
     // sem armazenamento (aba anônima…): vale só nesta aba
   }

@@ -32,7 +32,6 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   sacks: 0.75,
   mushrooms: 0.55,
   flowers: 0.55,
-  bridge: 1.7,
   pine: 1.5,
   palm: 1.4,
   tallGrass: 0.8,
@@ -69,7 +68,6 @@ export const PROP_CAST: Record<PropKind, number> = {
   sacks: 0.4,
   mushrooms: 0.2,
   flowers: 0.15,
-  bridge: 0.3,
   palm: 1.6,
   tallGrass: 0.4,
 };

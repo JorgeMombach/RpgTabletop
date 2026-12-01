@@ -1,4 +1,4 @@
-import type { CellRect, ReliefChunks, TerrainChunks, WaterCurrent } from "@rpg/shared";
+import type { CellRect, FrameClip, ReliefChunks, TerrainChunks, WaterCurrent } from "@rpg/shared";
 
 /**
  * Água animada (docs/design/agua.md): o que vai para o Worker e o que volta dele, pronto para virar textura WebGL.
@@ -20,6 +20,8 @@ export interface WaterJob {
   perCell: number;
   /** Relevo, para a costa do mar junto a relevo mais alto virar penhasco (só com mar na cena; vazio sem ele). */
   relief: ReliefChunks;
+  /** Moldura da cena: fora dela conta como chão sem pintura (o mar segue até ela, sem beira). */
+  frame: FrameClip | null;
 }
 
 /**

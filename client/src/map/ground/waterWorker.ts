@@ -17,12 +17,12 @@ const MARGIN = 2;
 const HALF_WIDTH_REACH = 2;
 
 self.onmessage = (event: MessageEvent<WaterJob>) => {
-  const { id, chunks, currents, rocks, perCell: preferred, relief } = event.data;
+  const { id, chunks, currents, rocks, perCell: preferred, relief, frame } = event.data;
   const fields: WaterGpuField[] = [];
   const buffers: ArrayBuffer[] = [];
   for (const rect of waterBounds(chunks, MARGIN)) {
     const perCell = fieldScale(rect, preferred, MAX_FIELD_SIDE);
-    const field = waterField(chunks, rect, perCell, relief);
+    const field = waterField(chunks, rect, perCell, relief, frame ?? undefined);
     const river = riverField(field, currents);
     // distância, parte funda e meia largura da água em volta (em casas: o barranco do rio fino fica proporcional)
     const halfWidth = waterHalfWidth(field.sdf, field.width, field.height, HALF_WIDTH_REACH * perCell);

@@ -853,6 +853,16 @@ abbr.abbr {
   border: 1px solid var(--mantine-color-red-8);
 }
 
+/* Medidor de fps (Configurações → Mostrar fps): canto de baixo à esquerda do mapa. */
+.map-fps {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 6;
+  background: rgb(31 27 37 / 0.94) !important;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Opções da ferramenta Área, logo abaixo da barra do mapa. */
 .map-options {
   position: absolute;
@@ -890,6 +900,8 @@ abbr.abbr {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  /* arrastando a visão, anda junto com o palco até a visão chegar ao React */
+  translate: var(--pan-x, 0px) var(--pan-y, 0px);
 }
 
 .last-seen-layer.gm {

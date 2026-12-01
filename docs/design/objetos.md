@@ -106,6 +106,8 @@ Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conve
 
 [objetos-teste.html](objetos-teste.html): árvore, pinheiro, arbusto, pedregulho, barril e carroça sobre o chão em aquarela, com dia, entardecer e luar com tocha, três zooms, vento parado, brisa e forte, *Variar* e *Hoje* (o desenho atual no mesmo lugar). Aprovado em 2026-11-21 ("super aprovado"; texturas "perfeitas"). Ajuste pedido: a sombra do entardecer estava comprida demais; ficou ~1/3 mais curta, no teste e no app (`sceneLight.ts`).
 
+[objetos-2-16-teste.html](objetos-2-16-teste.html) (ajustes da 2.16): flores, grama alta, cogumelos, ossos e tronco caído redesenhados, com *Hoje* e *Novo*. Aprovado em 2026-12-01. Flores: tufos de folhas e flores de cinco pétalas com miolo. Grama alta: touceiras tombando para um lado, com espigas. Cogumelos: chapéus maiores de borda ondulada (vermelho com pintas, pardo ou amarelo afunilado) e botõezinhos. Ossos: seção redonda pela altura, crânio com órbitas fundas, costela às vezes, e material de osso com poros, manchas e rachaduras. Tronco caído: madeira morta (a casca acinzenta com tom acima de 0,9, só nele), sulcos em relevo, nós, tocos, ponta cortada e ponta quebrada em farpas.
+
 ## Fica para o construtor
 
 - Formato exato do atlas (tamanho das páginas, canais, quantos pontos por casa) e o teto de memória, medidos num mapa com 500–800 objetos.
