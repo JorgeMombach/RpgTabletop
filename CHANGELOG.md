@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.16.0] - 2026-12-01
+
 ### Adicionado
 
 - **Medidor de fps:** em *Configurações → Mostrar fps*, cada um vê no canto do mapa quantos quadros por segundo a tela desenha, o quadro mais demorado e quanto leva o desenho do chão.
@@ -17,6 +19,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Arrastar o mapa mais leve:** durante o arraste só a imagem anda; o mapa é redesenhado com uma folga em volta a cada pedaço do caminho e fica nítido ao soltar (a água para enquanto arrasta, como no zoom). Ajuda em computador com placa de vídeo integrada.
 - **Ponte por cima dos objetos:** pedras, troncos, barris e outros objetos embaixo de uma ponte ficam escondidos pelo tabuleiro (antes apareciam por cima dele). Os marcados *Acima dos tokens*, como as árvores, continuam por cima.
 - **Sombras mais suaves:** a sombra do sol de paredes, relevo, objetos e tokens tem a borda macia.
+- **Objetos redesenhados:** flores (flores de cinco pétalas bem visíveis), grama alta (touceiras tombando, com espigas), cogumelos (maiores, em três tipos), ossos (crânio reconhecível, volume e textura de osso velho) e tronco caído (madeira morta com sulcos, nós e ponta quebrada).
 - **Pintar relevo sem engasgar:** a resposta do cálculo do relevo segurava a tela por 70 a 150 ms a cada traço (mais em computador fraco); agora leva poucos milissegundos.
 - **Construir:** a ferramenta *Pincel* agora se chama *Pintar efeitos* (é ela que pinta fogo, gelo, teia… casa a casa).
 
@@ -485,7 +488,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.15.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...HEAD
+[2.16.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.12.0...v2.13.0

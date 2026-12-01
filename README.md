@@ -232,3 +232,4 @@ A versão do app é o campo `version` do `package.json` raiz: aparece na interfa
 | Cenário (objetos, paredes novas, painel Construir), fichas em arquivo, chat e sussurro, rolagens secretas e salvas, pausa, Dungeondraft, altura e direção, ver como jogador, catálogo SRD 5.1, tabelas aleatórias, hora do jogo | ✅ v2.13.0 |
 | Diário da campanha, grid hexagonal e criação de mapa (terreno, água animada, vento, relevo, luz e sombras, paredes e janelas em alta definição, pisos, pontes, píer e escadas) | ✅ v2.14.0 |
 | Troca do motor do mapa (objetos, sombras, névoa, efeitos e clima na placa de vídeo), moldura da cena, mar, terrenos novos, fontes de luz novas e desempenho (zoom, água, visão) | ✅ v2.15.0 |
+| Desempenho em computador fraco (medidor de fps, arraste leve, resolução automática e qualidade do mapa), ponte por cima dos objetos, sombras suaves, objetos redesenhados e correções do mar, do clima e do aviso de não salvo | ✅ v2.16.0 |
