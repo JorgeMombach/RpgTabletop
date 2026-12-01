@@ -248,6 +248,7 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 - [ ] Com a névoa e um *?* de visto por último na tela: arrastando, o *?* anda junto com o mapa.
 - [ ] Pintar relevo (morro grande, várias passadas) com o *Mostrar fps* ligado: sem travadas de um décimo de segundo a cada passada; o relevo aparece igual a antes (penhasco, encosta, sombra, objetos e escadas assentados).
 - [ ] PC com GPU integrada, *Mostrar fps* ligado, cena pesada (água, chuva à noite, tochas, floresta com vento): depois de uns segundos lentos aparece *resolução 85%* (ou menos) e o fps sobe; o mapa fica um pouco menos nítido, sem pular de lugar. Tirando o clima ou parando a água, depois de uns 10 s ela volta a 100%. No PC bom, nunca aparece.
+- [ ] *Configurações → Este dispositivo → Qualidade do mapa*: *Leve* deixa o mapa um pouco menos nítido na hora (o medidor mostra *resolução 60%*); *Nítida* fica sempre cheia, mesmo engasgando; *Automática* volta ao normal. A escolha continua depois de recarregar a página.
 
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 

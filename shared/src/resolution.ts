@@ -73,3 +73,22 @@ export class ResolutionGovernor {
     return true;
   }
 }
+
+/**
+ * Qualidade do mapa (Configurações, de cada aparelho): Automática usa o regulador acima; Nítida fica sempre na
+ * resolução da tela (quem prefere nitidez a fluidez); Leve desenha desde o começo no degrau mínimo (computador fraco).
+ */
+export const MAP_QUALITIES = ["auto", "sharp", "light"] as const;
+export type MapQuality = (typeof MAP_QUALITIES)[number];
+
+/** Preferência guardada no navegador: o que não for um nível conhecido (antiga, vazia) vira Automática. */
+export function parseMapQuality(raw: unknown): MapQuality {
+  return MAP_QUALITIES.find((quality) => quality === raw) ?? "auto";
+}
+
+/** A resolução do chão para o nível escolhido; `dynamic` é a do regulador (vale só na Automática). */
+export function qualityResolution(quality: MapQuality, dynamic: number): number {
+  if (quality === "sharp") return 1;
+  if (quality === "light") return RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1];
+  return dynamic;
+}

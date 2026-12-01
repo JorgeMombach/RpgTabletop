@@ -10,6 +10,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - **Medidor de fps:** em *Configurações → Mostrar fps*, cada um vê no canto do mapa quantos quadros por segundo a tela desenha, o quadro mais demorado e quanto leva o desenho do chão.
 - **Resolução automática do mapa:** em computador que não aguenta (placa de vídeo integrada), o mapa passa a desenhar com menos pixels enquanto anima (até 60%), um degrau por vez, e volta sozinho à resolução cheia quando alivia. Em computador bom não muda nada; o medidor de fps mostra quando está reduzida.
+- **Qualidade do mapa:** em *Configurações → Este dispositivo*, cada um escolhe *Automática* (o padrão, com a resolução automática), *Nítida* (sempre na resolução da tela) ou *Leve* (sempre com menos pixels, para computador ou celular fraco).
 
 ### Alterado
 

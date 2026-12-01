@@ -1,7 +1,7 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Image as KImage, Layer } from "react-konva";
-import { duneMask, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import { duneMask, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
@@ -483,6 +483,13 @@ export const GroundLayer = memo(function GroundLayer({
   // (o medidor de fps mostra).
   const [resolutionGovernor] = useState(() => new ResolutionGovernor());
   const resolution = useGroundOutputs((state) => state.resolution);
+  // Qualidade do mapa (Configurações): Automática segue o regulador; Nítida e Leve fixam a resolução
+  const mapQuality = useApp((state) => state.mapQuality);
+  const mapQualityRef = useRef(mapQuality);
+  mapQualityRef.current = mapQuality;
+  useEffect(() => {
+    useGroundOutputs.setState({ resolution: qualityResolution(mapQuality, resolutionGovernor.scale) });
+  }, [mapQuality, resolutionGovernor]);
   const groundView: GroundView = {
     offsetX: grid.offsetX,
     offsetY: grid.offsetY,
@@ -620,7 +627,7 @@ export const GroundLayer = memo(function GroundLayer({
       const animating = ground || renderer.fogging || renderer.effecting || renderer.weathering;
       // Resolução dinâmica (docs/design/desempenho.md): só conta com o mapa animando, sem trabalho pontual (relevo,
       // água chegando) e com a janela em foco; quadros perdidos baixam os pixels do chão, um degrau por vez.
-      if (!animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
+      if (mapQualityRef.current !== "auto" || !animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
       else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: governor.scale });
       if (now - lastDraw < FRAME_MS || !animating) return;
       lastDraw = now;

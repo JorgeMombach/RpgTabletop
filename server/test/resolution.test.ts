@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { RESOLUTION_STEPS, ResolutionGovernor } from "@rpg/shared";
+import { MAP_QUALITIES, parseMapQuality, qualityResolution, RESOLUTION_STEPS, ResolutionGovernor } from "@rpg/shared";
 
 // Resolução dinâmica do chão (docs/design/desempenho.md): com quadros perdidos enquanto o mapa anima, o chão desenha
 // com menos pixels (um degrau por vez); sem engasgo por um tempo, volta a subir. Em aparelho bom fica sempre em 100%.
@@ -96,5 +96,22 @@ describe("resolução dinâmica do chão", () => {
       changed = governor.tick(33, now) || changed;
     }
     assert.equal(changed, true);
+  });
+});
+
+// Níveis de qualidade (Configurações → Qualidade do mapa): Automática usa o regulador; Nítida fica sempre em 100%;
+// Leve desenha desde o começo no degrau mínimo.
+describe("qualidade do mapa", () => {
+  it("cada nível dá a resolução certa", () => {
+    assert.equal(qualityResolution("auto", 0.85), 0.85);
+    assert.equal(qualityResolution("sharp", 0.6), 1);
+    assert.equal(qualityResolution("light", 1), RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1]);
+  });
+
+  it("preferência guardada inválida ou antiga vira Automática", () => {
+    assert.equal(parseMapQuality(undefined), "auto");
+    assert.equal(parseMapQuality("ultra"), "auto");
+    assert.equal(parseMapQuality("light"), "light");
+    assert.deepEqual([...MAP_QUALITIES], ["auto", "sharp", "light"]);
   });
 });
