@@ -979,6 +979,7 @@ export const ptBR = {
   "perfTest.running": "Teste de desempenho rodando: não mexa no mapa por cerca de dois minutos.",
   "perfTest.failed": "O teste de desempenho parou: {reason}",
   "perfTest.summary": "Placa de vídeo: {gpu}. Tela {width} × {height}, casa com {cell} px.",
+  "perfTest.memory": "Memória do mapa (texturas e telas): {full} MB em 100%, {light} MB em 60%.",
   "perfTest.variant": "Medida",
   "perfTest.p95": "piores 5% (ms)",
   "perfTest.worst": "pior (ms)",

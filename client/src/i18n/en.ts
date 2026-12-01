@@ -972,6 +972,7 @@ export const en: Partial<Messages> = {
   "perfTest.running": "Performance test running: don't touch the map for about two minutes.",
   "perfTest.failed": "The performance test stopped: {reason}",
   "perfTest.summary": "Graphics card: {gpu}. Screen {width} × {height}, cell at {cell} px.",
+  "perfTest.memory": "Map memory (textures and canvases): {full} MB at 100%, {light} MB at 60%.",
   "perfTest.variant": "Measure",
   "perfTest.p95": "worst 5% (ms)",
   "perfTest.worst": "worst (ms)",

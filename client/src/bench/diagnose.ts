@@ -9,6 +9,7 @@ import { resumeStalledAnimation } from "../map/windStall";
 import { setDicePrefs, useApp } from "../store";
 import { dragStage, fitMap, measure, settle, stageContent, wait } from "./bench";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
+import { gpuMemoryMb, startGpuMemory, stopGpuMemory } from "./gpuMemory";
 
 /**
  * Diagnóstico do arraste (B-08): na cena pesada, com água na tela em zoom alto (o caso do dono: "fps = 18"), mede o
@@ -58,6 +59,16 @@ export interface DiagnosisReport {
   konvaLayers: number;
   /** Como a animação estava antes do teste (o teste a liga à força para medir): *Reduzir efeitos* e o vigia. */
   animationBefore: { reduceFx: boolean; stalledByWatch: boolean };
+  /**
+   * Tempo médio de cada passo do desenho completo do chão (ms por desenho), parado com a água animando, em 100% e em
+   * 60%. Medido esperando a placa a cada passo: vale para comparar os passos, não como tempo de quadro.
+   */
+  passes: { full: Record<string, number>; light: Record<string, number> };
+  /**
+   * Memória (MB): texturas da placa criadas ou refeitas durante o teste (piso: as do começo do app não entram) e as
+   * telas 2D do mapa (camadas do Konva e saídas do chão), em 100% e em 60%.
+   */
+  memory: { texturesFull: number; texturesLight: number; canvasesFull: number; canvasesLight: number };
   /** Qualidade do mapa escolhida neste aparelho (o teste troca e devolve no fim). */
   qualityBefore: MapQuality;
   variants: Partial<Record<DiagnosisVariant, VariantResult>>;
@@ -165,7 +176,34 @@ async function measureVariant(action: () => Promise<void>, tailMs = 500): Promis
   };
 }
 
-/** Roda o diagnóstico inteiro (~1,5 min). */
+/** MB das telas 2D do mapa: as camadas do Konva e as saídas do chão (cada uma do tamanho da tela). */
+function canvasesMb(): number {
+  const canvases = new Set<HTMLCanvasElement>();
+  for (const layer of mapStage().getLayers()) canvases.add(layer.getNativeCanvasElement());
+  for (const value of Object.values(useGroundOutputs.getState())) if (value instanceof HTMLCanvasElement) canvases.add(value);
+  let bytes = 0;
+  for (const canvas of canvases) bytes += canvas.width * canvas.height * 4;
+  return Math.round((bytes / 1048576) * 10) / 10;
+}
+
+/** Tempo médio de cada passo do desenho do chão (ms por desenho), 2 s parado com a água animando. */
+async function measurePasses(): Promise<Record<string, number>> {
+  const times: Record<string, number> = {};
+  groundDiagnostics.passTimes = times;
+  try {
+    await wait(2000);
+  } finally {
+    groundDiagnostics.passTimes = null;
+  }
+  const paints = times.paints ?? 0;
+  const average: Record<string, number> = { paints };
+  for (const [label, total] of Object.entries(times)) {
+    if (label !== "paints" && paints > 0) average[label] = Math.round((total / paints) * 10) / 10;
+  }
+  return average;
+}
+
+/** Roda o diagnóstico inteiro (~2 min). */
 export async function diagnose(): Promise<DiagnosisReport> {
   const prefs = useApp.getState();
   const previous: { showFps: boolean; mapQuality: MapQuality; reduceFx: boolean } = { showFps: prefs.showFps, mapQuality: prefs.mapQuality, reduceFx: prefs.reduceFx };
@@ -175,6 +213,8 @@ export async function diagnose(): Promise<DiagnosisReport> {
   groundDiagnostics.ignoreStall = true;
   resumeStalledAnimation();
   const variants: Partial<Record<DiagnosisVariant, VariantResult>> = {};
+  // as texturas da cena de teste e as refeitas a cada troca de resolução entram na conta da memória
+  startGpuMemory();
   const scene = await buildBenchScene();
   const hidden: Konva.Layer[] = [];
   try {
@@ -184,11 +224,19 @@ export async function diagnose(): Promise<DiagnosisReport> {
     await settle(8000);
     // zoom alto em cima do rio, perto do mar (casas 44–52, linhas 4–8 da cena pesada)
     await zoomInAt(screenPointOf(46, 6), 10);
+    // passar por outra resolução refaz as texturas do tamanho da tela, e elas entram na conta da memória
+    await setQuality("sharp", 0.6);
     await setQuality("sharp", 1);
 
     variants.still = await measureVariant(() => wait(2000), 0);
+    const texturesFull = gpuMemoryMb();
+    const canvasesFull = canvasesMb();
+    const passesFull = await measurePasses();
     await setQuality("sharp", 0.6);
     variants.stillLight = await measureVariant(() => wait(2000), 0);
+    const texturesLight = gpuMemoryMb();
+    const canvasesLight = canvasesMb();
+    const passesLight = await measurePasses();
 
     // como era até a 2.16: o gesto desenha o chão em resolução cheia
     await setQuality("sharp", 1);
@@ -238,12 +286,16 @@ export async function diagnose(): Promise<DiagnosisReport> {
       konvaLayers: mapStage().getLayers().length,
       animationBefore,
       qualityBefore: previous.mapQuality,
+      passes: { full: passesFull, light: passesLight },
+      memory: { texturesFull, texturesLight, canvasesFull, canvasesLight },
       variants,
     };
   } finally {
     for (const layer of hidden) layer.visible(true);
     groundDiagnostics.skipCopies = false;
     groundDiagnostics.ignoreStall = false;
+    groundDiagnostics.passTimes = null;
+    stopGpuMemory();
     useGroundOutputs.setState({ panning: false });
     setDicePrefs(previous);
     // Nítida de antes e de agora: o efeito da qualidade não roda de novo, e a resolução forçada ficaria

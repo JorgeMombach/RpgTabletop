@@ -502,7 +502,9 @@ export class GroundRenderer {
     const state = [view.offsetX, view.offsetY, view.cellPx, view.stageX, view.stageY, view.scale, view.width, view.height, width, height, waterDraft].join("|");
     if (state !== this.drawn) this.terrainDirty = true;
     gl.disable(gl.BLEND);
+    this.startPasses();
     // Relevo: alguns pedaços por quadro; o que mudou faz o terreno redesenhar.
+    this.pass("reliefBake");
     if (this.relief.bake()) this.terrainDirty = true;
     // A luz da face do relevo segue a luz da cena: mudando, a camada do relevo é refeita.
     const reliefLight = this.light.active ? this.light.scene : SCENE_LIGHT.day;
@@ -511,6 +513,7 @@ export class GroundRenderer {
       this.reliefLightKey = lightKey;
       this.terrainDirty = true;
     }
+    this.pass("terrainBake");
     if (this.terrainDirty) {
       this.drawTerrain(view, width, height, waterDraft, reliefLight);
       this.drawFloors(view, width, height, reliefLight);
@@ -521,7 +524,9 @@ export class GroundRenderer {
       this.terrainDirty = this.terrain.pending || this.floor.pending || this.bridges.pending || this.stairs.pending;
     }
     // Barranco e fundo da água na resolução da tela (só refaz quando a visão ou a água mudam).
+    this.pass("waterBake");
     this.water.bakeView(view, width, height);
+    this.pass("groundBlits");
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
@@ -538,7 +543,9 @@ export class GroundRenderer {
     // a grama pintada por cima dela ou mostraria a água da cena anterior).
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.pass("water");
     if (!waterDraft) this.water.render(view, time, width, height);
+    this.pass("groundBlits");
     // Pisos por cima da água e por baixo do relevo (a luz da encosta pega o piso; a face do penhasco o cobre).
     if (!this.floor.empty && this.floorImage) {
       gl.useProgram(this.blit.program);
@@ -564,16 +571,67 @@ export class GroundRenderer {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     // Poeira das dunas por cima de tudo do chão (só com dunas pintadas e vento).
+    this.pass("dust");
     if (this.dust.active) this.dust.draw(view, width, height, time);
     gl.disable(gl.BLEND);
     this.copyTo(this.groundImage);
+    this.pass("walls");
     this.drawWalls(view, width, height, state, lightKey, reliefLight);
+    this.pass("props");
     this.drawProps(view, width, height, state, lightKey, reliefLight, time);
+    this.pass("effects");
     this.drawEffects(view, width, height, time);
+    this.pass("weather");
     this.drawWeather(view, width, height);
+    this.pass("light");
     if (this.light.active) this.drawLight(view, width, height, time);
+    this.pass("fog");
     this.drawFog(view, width, height, time);
+    this.pass("frame");
     this.drawFrame(view, width, height);
+    this.pass(null);
+  }
+
+  /** Teste de desempenho (B-08): o passo que está sendo medido e quando começou. */
+  private passLabel: string | null = null;
+  private passStarted = 0;
+
+  private readonly syncPixel = new Uint8Array(4);
+
+  /**
+   * Espera a placa terminar tudo o que foi pedido até aqui: ler um pixel da tela WebGL obriga a fila inteira a andar
+   * (no Chromium o `gl.finish` volta antes de a placa terminar). A leitura de outro framebuffer preso é restaurada.
+   */
+  private waitGpu() {
+    const { gl } = this;
+    const bound: unknown = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.syncPixel);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, bound instanceof WebGLFramebuffer ? bound : null);
+  }
+
+  /** Começo de um desenho completo medido: espera a placa terminar o que veio antes, que não entra na conta. */
+  private startPasses() {
+    const times = groundDiagnostics.passTimes;
+    if (!times) return;
+    this.waitGpu();
+    times.paints = (times.paints ?? 0) + 1;
+    this.passLabel = null;
+    this.passStarted = performance.now();
+  }
+
+  /**
+   * Fecha o passo medido (esperando a placa terminar) e começa `label` (`null` = nenhum). Só faz algo com o teste de
+   * desempenho medindo os passos.
+   */
+  private pass(label: string | null) {
+    const times = groundDiagnostics.passTimes;
+    if (!times) return;
+    this.waitGpu();
+    const now = performance.now();
+    if (this.passLabel) times[this.passLabel] = (times[this.passLabel] ?? 0) + now - this.passStarted;
+    this.passLabel = label;
+    this.passStarted = now;
   }
 
   /** A moldura da cena com a mesa de fora, copiada para a saída dela. */
@@ -686,8 +744,12 @@ export class GroundRenderer {
     if (groundDiagnostics.skipCopies) return;
     const ctx = target.getContext("2d");
     if (!ctx) return;
+    // teste de desempenho: a cópia conta à parte, e o passo de antes continua depois dela
+    const resume = this.passLabel;
+    this.pass("copies");
     ctx.clearRect(0, 0, target.width, target.height);
     ctx.drawImage(this.canvas, 0, 0);
+    this.pass(resume);
   }
 
   /**
