@@ -2,7 +2,9 @@
 
 Simulador de combates de RPG de mesa. O mestre roda o servidor (app do mestre, Docker ou código) e os jogadores entram pelo navegador. Monorepo TypeScript: `shared/` (contrato), `server/` (Express + Socket.IO, estado em memória), `client/` (Vite + React + Zustand + react-konva; o mapa desenha na placa de vídeo, WebGL2), `desktop/` (app do mestre em Electron, ADR-18).
 
-**[SPEC.md](SPEC.md) é a fonte da verdade** (escopo, ADRs, entregáveis). Mudou uma decisão ou o escopo? Atualize a SPEC no mesmo PR. Desenho de cada assunto: `docs/design/<assunto>.md`. Pendências e roteiro de teste do dono: `docs/pendencias.md`.
+**[SPEC.md](SPEC.md) é a fonte da verdade** (escopo, entregáveis, índice dos ADRs). Mudou uma decisão ou o escopo? Atualize a SPEC no mesmo PR.
+
+**Por onde começar:** [docs/backlog.md](docs/backlog.md) (a fila: pegue o primeiro item *pronto para fazer* e, ao parar, atualize as *Notas* dele) e [docs/arquitetura.md](docs/arquitetura.md) (onde fica cada coisa). Decisões: [docs/adr/](docs/adr/README.md), uma por arquivo. Desenho de cada assunto: `docs/design/<assunto>.md`. Roteiro de teste do dono: `docs/testes/<versão>.md`. Defeitos pequenos adiados: `docs/pendencias.md`.
 
 ## Comandos
 
@@ -23,7 +25,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 - Correção ou regra nova: teste que falha antes e passa depois.
 - Mudança que aparece na tela: conferida no app, com foto de antes e depois para o dono aprovar (skill `teste-visual`).
 - Mudança no desenho do mapa ou que pode pesar: medida com o teste de desempenho, só os cenários tocados (skill `desempenho`). **Desempenho é prioridade**: o alvo inclui PC com placa de vídeo integrada.
-- Documentação no mesmo PR: linha no `## [Não lançado]` do [CHANGELOG.md](CHANGELOG.md) (*Adicionado*, *Alterado*, *Corrigido*, *Removido*) para o que o usuário percebe; [README.md](README.md) se mudou como se usa; item no roteiro de `docs/pendencias.md`.
+- Documentação no mesmo PR: linha no `## [Não lançado]` do [CHANGELOG.md](CHANGELOG.md) (*Adicionado*, *Alterado*, *Corrigido*, *Removido*) para o que o usuário percebe; [README.md](README.md) se mudou como se usa; item no roteiro da versão em `docs/testes/<versão>.md`; decisão nova de estrutura ou produto vira ADR.
 
 ## Regras de produto (não quebrar)
 

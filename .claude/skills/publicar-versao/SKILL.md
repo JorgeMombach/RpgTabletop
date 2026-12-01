@@ -13,7 +13,8 @@ A versão e o CHANGELOG **não sobem sozinhos**; o workflow de release só confe
 2. `npm install --package-lock-only` (sincroniza o lock).
 3. CHANGELOG: mover o conteúdo de `[Não lançado]` para `## [X.Y.Z] - AAAA-MM-DD`, deixar `[Não lançado]` vazio e atualizar os links de comparação no rodapé (`[Não lançado]` a partir de `vX.Y.Z` e o link novo `[X.Y.Z]`).
 4. README: linha nova na tabela *Status* (`✅ vX.Y.Z`). SPEC: seção `### X.Y.Z — …` com o que a versão decidiu (como as anteriores).
-5. Conferir: `npm run typecheck`, `npm test`, `npm run build` (e `npm run package` se tocou empacotamento).
+5. Backlog: itens `feito (vX.Y.Z)` saem de `docs/backlog.md` para `docs/historico/` (um arquivo por versão ou acrescentados ao último). O roteiro `docs/testes/X.Y.Z.md` fica; a próxima versão começa o seu.
+6. Conferir: `npm run typecheck`, `npm test`, `npm run build` (e `npm run package` se tocou empacotamento).
 
 ## Publicar (comandos para o dono)
 

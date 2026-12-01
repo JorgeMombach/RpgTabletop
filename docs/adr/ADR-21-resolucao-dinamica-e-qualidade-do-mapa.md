@@ -1,0 +1,6 @@
+# ADR-21 — Resolução dinâmica e qualidade do mapa para computador fraco
+
+- **Contexto:** com o mapa na placa de vídeo (ADR-19), um PC com placa integrada (Ryzen 5 9600X) engasgava ao arrastar e com tudo animando. O padrão de nitidez do mapa (Full HD, por pixel) não pode cair para quem tem máquina boa.
+- **Decisão:** em 2.16.0: (1) arrastar o mapa só move o palco, com o chão desenhado com folga e a visão indo para o React a cada 15% da tela; (2) o chão ajusta a resolução sozinho enquanto anima (`ResolutionGovernor`, `shared/src/resolution.ts`: 100, 85, 70 ou 60% dos pixels por quadros perdidos, subindo de volta quando alivia); (3) cada aparelho escolhe a *Qualidade do mapa*: *Automática* (padrão), *Nítida* (sempre cheia) ou *Leve* (sempre 60%); (4) medidor de fps nas Configurações para achar o que pesa.
+- **Alternativas:** baixar a resolução para todos (estraga a nitidez de quem pode); só "Reduzir efeitos" (tira a vida do mapa e não resolve o custo por pixel).
+- **Consequências:** em máquina boa nada muda; em máquina fraca o mapa fica um pouco menos nítido enquanto anima. Trabalho novo que pesa no desenho deve ser medido (skill `desempenho`) e, se preciso, respeitar a resolução do chão (`pixelRatio` do `GroundView`).

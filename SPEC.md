@@ -166,54 +166,24 @@ Servidor → cliente:
 
 ## 8. ADRs
 
-### ADR-01 — Topologia: mestre como host (cliente-servidor)
-- **Contexto:** sem servidor dedicado; várias máquinas precisam ver o mesmo estado.
-- **Decisão:** a máquina do mestre roda o servidor Node, que é a **fonte da verdade**. Jogadores acessam pelo navegador.
-- **Alternativas:** P2P com réplicas em cada máquina (exige resolução de conflitos); WebRTC/PeerJS (depende de servidor de sinalização de terceiros e sofre com NAT).
-- **Consequências:** jogador não instala nada; sem conflitos de estado. Se o PC do mestre cair, a sessão acaba — aceitável sem persistência.
+- [ADR-01 — Topologia: mestre como host (cliente-servidor)](docs/adr/ADR-01-topologia-mestre-como-host.md)
+- [ADR-02 — Conectividade remota via VPN mesh](docs/adr/ADR-02-conectividade-remota-via-vpn-mesh.md)
+- [ADR-03 — Stack: TypeScript, Node + Express + Socket.IO, Vite + React](docs/adr/ADR-03-stack-typescript-node-express-socket-io.md)
+- [ADR-04 — Estado em memória, sem persistência](docs/adr/ADR-04-estado-em-memoria-sem-persistencia.md)
+- [ADR-05 — Sincronização por estado completo filtrado por papel](docs/adr/ADR-05-sincronizacao-por-estado-completo-filtrado-por.md)
+- [ADR-06 — Sistema como registro, sem motor de regras](docs/adr/ADR-06-sistema-como-registro-sem-motor-de.md)
+- [ADR-07 — Rolagem de dados no servidor](docs/adr/ADR-07-rolagem-de-dados-no-servidor.md)
+- [ADR-08 — Mapa com Konva (react-konva)](docs/adr/ADR-08-mapa-com-konva.md)
+- [ADR-09 — Identidade sem autenticação; mestre definido por ser o host](docs/adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md)
+- [ADR-10 — Capacidade: 1 mestre + até 6 jogadores](docs/adr/ADR-10-capacidade-1-mestre-ate-6-jogadores.md)
 
-### ADR-02 — Conectividade remota via VPN mesh
-- **Decisão:** usar **Tailscale** (alternativas: ZeroTier, Radmin VPN) quando os jogadores não estão na mesma rede. Na LAN, IP local.
-- **Alternativas:** port forwarding (frágil com CGNAT/firewall, expõe porta na internet); túneis públicos tipo ngrok (dependem de serviço externo).
-- **Consequências:** zero código de rede extra; cada participante instala a VPN uma vez. Firewall do Windows do mestre precisa liberar a porta 3000.
+Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2 e 3 estão nas seções 12 e 14, e os seguintes só lá:
 
-### ADR-03 — Stack: TypeScript, Node + Express + Socket.IO, Vite + React
-- **Decisão:** monorepo TS com `/shared` (tipos e eventos), `/server`, `/client`. Express serve o build do client em produção; em dev, Vite com proxy.
-- **Alternativas:** JS puro (descartado por preferência do time); Next.js (overkill, SSR desnecessário); `ws` puro (Socket.IO já entrega reconexão, rooms e acks).
-- **Consequências:** tipos compartilhados evitam divergência entre eventos do front e do back. Comando único para o mestre: `npm run build && npm start`.
-
-### ADR-04 — Estado em memória, sem persistência
-- **Decisão:** um objeto `State` em memória no servidor.
-- **Consequências:** simples e rápido; reiniciar o servidor zera tudo (comportamento esperado). Export/import JSON fica como extensão futura, se quiserem.
-- **Exceção (diagnóstico, 2026-11-24, [docs/design/desempenho.md](docs/design/desempenho.md)):** o app do mestre grava um registro local de falhas (`falhas.log` e os relatórios do Electron, na pasta do app): data, versão, motivo e a memória do app. Nada da partida, e nada é enviado. Se a janela cair, ela recarrega sozinha (o jogo continua no servidor).
-
-### ADR-05 — Sincronização por estado completo filtrado por papel
-- **Decisão:** após cada ação, o servidor envia `state:full` para cada cliente, **filtrado por papel** (jogador não recebe HP de mob). Imagens grandes (mapa) vão em evento separado só quando mudam; avatares são reduzidos a ~128px no cliente.
-- **Alternativas:** patches/diffs (mais eficiente, mais complexo e propenso a dessync).
-- **Consequências:** estado é pequeno (dezenas de combatentes), então o custo é irrelevante e a lógica fica trivial. Rever só se surgir lentidão.
-
-### ADR-06 — Sistema como registro, sem motor de regras
-- **Decisão:** o app **não calcula** dano, cura, deslocamento, alcance nem morte. Ele só soma/subtrai os valores informados e mede distâncias na régua.
-- **Motivo:** cada validação de regra é um ponto de falha e de discussão; a mesa já resolve isso pelas fichas.
-- **Consequências:** movimento livre (a mesa pode ligar a regra *Movimento só na sua vez*: trava **quando** mover, nunca **quanto**); mob com 0 HP só é marcado, a remoção é ação explícita do mestre. Jogadores gerenciam livremente a própria vida e slots (incluindo restaurar tudo), sem aprovação nem regra de descanso no sistema.
-
-### ADR-07 — Rolagem de dados no servidor
-- **Decisão:** toda rolagem acontece no servidor (`crypto.randomInt`) e é publicada no log.
-- **Consequências:** um resultado único e confiável para todos; rolagem oculta do mestre é só um filtro de envio.
-
-### ADR-08 — Mapa com Konva (react-konva)
-- **Decisão:** renderizar mapa, grid, tokens e régua com Konva.
-- **Alternativas:** Canvas 2D puro (mais código para drag/zoom/hit-test); DOM/SVG (pior desempenho com imagem grande + muitos tokens).
-- **Consequências:** drag, zoom e camadas prontos; integração natural com React.
-
-### ADR-09 — Identidade sem autenticação; mestre definido por ser o host
-- **Decisão:** o papel de mestre é dado a conexões **loopback** (mesma máquina do servidor); todas as demais são jogadores. Entrada só com nome; `sessionToken` aleatório no `localStorage` para reconexão.
-- **Alternativas:** escolher papel na tela (qualquer um poderia virar mestre); senha/chave de mestre (atrito desnecessário).
-- **Consequências:** zero atrito e impossível "roubar" o papel de mestre de outra máquina. O mestre **precisa** acessar por `localhost` — se abrir pelo IP da VPN na própria máquina, entra como jogador (o servidor já abre o navegador no endereço certo). Confiança entre amigos é premissa.
-
-### ADR-10 — Capacidade: 1 mestre + até 6 jogadores
-- **Decisão:** limite padrão de 6 jogadores (configurável), dimensionado para o uso esperado de 4–5.
-- **Consequências:** com ~7 clientes e estado de poucos KB, broadcast de estado completo (ADR-05) é trivial; o único payload pesado é a imagem do mapa, enviada uma vez por cliente. Recomendação no README: mapas até ~5 MB (o client redimensiona/comprime imagens maiores antes do upload).
+- [ADR-19 — Mapa desenhado na placa de vídeo (WebGL2), dentro do palco Konva](docs/adr/ADR-19-mapa-desenhado-na-placa-de-video.md)
+- [ADR-20 — Alterações não salvas contadas no servidor](docs/adr/ADR-20-alteracoes-nao-salvas-contadas-no-servidor.md)
+- [ADR-21 — Resolução dinâmica e qualidade do mapa para computador fraco](docs/adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md)
+- [ADR-22 — Desenho novo aprovado em página de teste antes de entrar no app](docs/adr/ADR-22-desenho-novo-aprovado-em-pagina-de-teste.md)
+- [ADR-23 — Contexto para agentes: núcleo pequeno, passo a passo sob demanda](docs/adr/ADR-23-contexto-para-agentes.md)
 
 ---
 
@@ -313,29 +283,10 @@ Objetivo: quem desenvolve gera os pacotes; **quem mestra só baixa e dá dois cl
 
 ## 12. ADRs da Fase 2
 
-### ADR-11 — Executável com Node SEA (Single Executable Application) — *substituído pelo ADR-18 na 2.0*
-- **Contexto:** o mestre não deve precisar de Node nem de terminal. O app já é um servidor Node que serve o front; o mestre usa o navegador.
-- **Decisão:** gerar um executável único com o recurso oficial **Node SEA**: o servidor vira um único arquivo JS (esbuild), o client compilado vai embutido como asset, e tudo é injetado num binário do Node. Duplo clique → abre uma janela de console com os endereços e o navegador do mestre em `localhost`.
-- **Alternativas:**
-  - **Tauri:** é ótimo para apps com janela nativa, mas o backend é Rust. Rodar nosso servidor exigiria empacotar o Node como *sidecar* (ou seja, fazer o SEA de qualquer jeito) e ainda trazer a toolchain Rust. Só compensa se quisermos uma janela própria (ver E12).
-  - **Electron:** roda Node nativamente, mas o pacote é pesado (~150 MB+) e a janela é desnecessária — o mestre já usa o navegador.
-  - **`bun build --compile`:** gera executável e faz cross-compile fácil, mas troca o runtime (Bun) sob Express/Socket.IO — risco de comportamento diferente do que testamos.
-  - **`pkg`/`nexe`:** descontinuados ou pouco mantidos.
-- **Consequências:** ~80–100 MB por executável (é o próprio Node dentro). Um build por sistema (Windows, Linux, macOS), feito na CI. Executável sem assinatura digital → o Windows SmartScreen mostra "Fornecedor desconhecido" na primeira vez (documentar "Mais informações → Executar assim mesmo"; assinatura fica como evolução).
-
-### ADR-12 — Chave de mestre como alternativa ao loopback
-- **Contexto:** o mestre é identificado por acessar via `localhost` (ADR-09). Dentro do **Docker**, as conexões chegam pelo gateway da rede do container (ex.: `172.17.0.1`), não por loopback — ninguém seria mestre (ou, com proxy, todos).
-- **Decisão:** manter o loopback como regra padrão e adicionar uma **chave de mestre**: o servidor gera uma chave aleatória a cada execução (ou usa `GM_KEY` do ambiente) e mostra no console um link `http://localhost:3000/?gm=<chave>`. Quem entra com a chave válida é mestre. Em container, o loopback é desligado (`GM_LOOPBACK=0`) e só a chave vale.
-- **Consequências:** o fluxo do executável não muda (localhost continua funcionando). No Docker, o mestre usa o link com a chave mostrado em `docker logs`. A chave fica guardada no `localStorage` do mestre para reconexão.
-
-### ADR-13 — Docker como forma secundária de rodar
-- **Decisão:** imagem Docker oficial publicada no GitHub Container Registry (GHCR), para quem já tem Docker ou um servidor em casa. O executável continua sendo o caminho principal para o mestre comum.
-- **Consequências:** dentro do container o servidor não sabe o IP da máquina host nem da VPN; os endereços de convite vêm da variável `PUBLIC_URLS` (ou o painel mostra uma instrução no lugar). Exige ADR-12.
-
-### ADR-14 — CI/CD no GitHub Actions
-- **Decisão:** PRs rodam typecheck, testes e build. Tags `v*` na `master` geram a release: executáveis (Windows, Linux, macOS) anexados à GitHub Release e imagem Docker publicada no GHCR com as tags `vX.Y.Z` e `latest`.
-- **Consequências:** ninguém compila na própria máquina para distribuir; o link da release é o que se manda pro mestre.
-
+- [ADR-11 — Executável com Node SEA (Single Executable Application) — *substituído pelo ADR-18 na 2.0*](docs/adr/ADR-11-executavel-com-node-sea.md)
+- [ADR-12 — Chave de mestre como alternativa ao loopback](docs/adr/ADR-12-chave-de-mestre-como-alternativa-ao.md)
+- [ADR-13 — Docker como forma secundária de rodar](docs/adr/ADR-13-docker-como-forma-secundaria-de-rodar.md)
+- [ADR-14 — CI/CD no GitHub Actions](docs/adr/ADR-14-ci-cd-no-github-actions.md)
 ## 13. Entregáveis da Fase 2
 
 Estimativa total: **~1 a 1,5 semana** para 1 dev.
@@ -404,27 +355,10 @@ Objetivo: depois das primeiras sessões reais, corrigir o que incomodou, padroni
 
 ## 14. Decisões da Fase 3
 
-### ADR-15 — Mantine como biblioteca de componentes
-- **Contexto:** a interface foi feita com CSS próprio; textos vazam dos painéis, faltam tooltips e cada painel tem um jeito. Antes de adicionar mais telas (NPCs, condições, dados, mapa), é preciso uma base comum.
-- **Decisão:** adotar **Mantine** (componentes + tema) com tokens próprios: tema escuro, cor de destaque dourada atual, escala de espaçamento em múltiplos de 4 px, escala tipográfica 12/14/16/20/24, **Inter** para interface e uma fonte de fantasia (ex.: Cinzel) **só em títulos**.
-- **Alternativas:** MUI (completa, mas visual Material difícil de descaracterizar e mais pesada de customizar); shadcn/ui (Radix + Tailwind, máximo controle, mais montagem).
-- **Consequências:** o E14 migra os componentes existentes; os entregáveis seguintes já nascem com Mantine. O mapa continua em Konva (fora do Mantine).
-
-### ADR-16 — Nome do produto: Jamal's Tabletop
-- **Decisão:** o app passa a se chamar **Jamal's Tabletop** na interface, no console, no executável (nome do arquivo e metadados) e na documentação. O **repositório** (`RpgTabletop`) e, por consequência, a **imagem** `ghcr.io/jorgemombach/rpgtabletop` mantêm o nome.
-- **Consequências:** executáveis passam a `jamals-tabletop-<versão>-<sistema>-<arch>`; os padrões de arquivo da CI/release (`simulador-encontros-*`) mudam junto. O fabricante nos metadados do `.exe` passa a ser **Jorge Mombach**. O aviso do SmartScreen continua "desconhecido" sem assinatura digital (ver §16).
-
-### ADR-17 — Salvar/carregar por arquivo (evolução do ADR-04)
-- **Contexto:** ao fechar o app tudo se perde; a mesa quer continuar na próxima sessão.
-- **Decisão:** continua **sem persistência automática**. O mestre exporta a sessão para um **arquivo JSON** quando quiser e importa ao abrir a próxima. O servidor não grava nada em disco por conta própria.
-- **Consequências:** o arquivo tem uma versão de formato, para importar arquivos de versões anteriores; importar substitui o estado atual (com confirmação).
-
-### ADR-18 — App do mestre com Electron (substitui o ADR-11)
-- **Contexto:** o mestre quer uma janela própria (E12) e, principalmente, um aviso ao fechar com **Salvar e sair** — o navegador não deixa personalizar o aviso de fechar (E18). O executável SEA abria o navegador e uma janela de console.
-- **Decisão:** o app do mestre vira um **Electron**: o servidor roda dentro do processo principal (o Electron já traz o Node) e a janela mostra a mesa em `localhost`. O mesmo `startServer()` é usado pela linha de comando, pelo Docker e pelo Electron. Jogadores continuam no navegador. Empacotamento com **electron-builder**: Windows `.exe` portátil, macOS `.dmg` (arm64), Linux `.AppImage`. O SEA sai (um jeito a menos de manter); Docker continua para quem quer só o servidor.
-- **Alternativas:** Tauri (janela leve, mas exige Rust na CI e o servidor como *sidecar*); Edge/Chrome em modo app (quase sem custo, mas sem aviso de fechar próprio e dependente do Chrome no Mac/Linux); manter SEA junto (CI e testes em dobro).
-- **Consequências:** tamanho parecido com o SEA (~100–130 MB: hoje já embutíamos o Node inteiro). Sem assinatura digital: SmartScreen no Windows e Gatekeeper no Mac (liberar com `xattr -cr` ou *Privacidade e Segurança → Abrir Mesmo Assim*). No Windows portátil, o front vai dentro do `app.asar` e o `.exe` tem tela de abertura: o lançador extrai numa pasta fixa de `%TEMP%` e, aberto de novo, apagava os arquivos soltos da mesa em uso (corrigido na 2.0.1). Teste de fumaça da CI usa `--server-only` (sobe só o servidor, sem janela). Major version: **2.0.0**.
-
+- [ADR-15 — Mantine como biblioteca de componentes](docs/adr/ADR-15-mantine-como-biblioteca-de-componentes.md)
+- [ADR-16 — Nome do produto: Jamal's Tabletop](docs/adr/ADR-16-nome-do-produto-jamal-s-tabletop.md)
+- [ADR-17 — Salvar/carregar por arquivo (evolução do ADR-04)](docs/adr/ADR-17-salvar-carregar-por-arquivo.md)
+- [ADR-18 — App do mestre com Electron (substitui o ADR-11)](docs/adr/ADR-18-app-do-mestre-com-electron.md)
 ### Regras definidas para as novas features
 - **NPCs neutros:** terceiro tipo de combatente. Só o mestre cria, move e controla; **jogadores não veem a vida** (como mobs). Podem entrar na iniciativa.
   - Detalhes (E15): lista própria (`battle.npcs`); token em hexágono; criados avulsos ou a partir de um template (um NPC, sem número no nome, na paleta de cores neutra); *Rolar mobs* rola também para os NPCs (até a 2.0; desde o E21, NPCs rolam um a um); remover tem o mesmo *Desfazer* dos mobs.
@@ -660,7 +594,7 @@ Ordem: **2.0.1 → E21 → E22 → E24 → E25 → E26 → E23**. Regras de comb
   - Detalhes de toque: sem dicas flutuantes em aparelho só de toque (grudam depois do toque; os botões têm texto ou `aria-label`); atalhos de teclado escondidos; áreas seguras do iPhone (`viewport-fit=cover`, `env(safe-area-inset-*)`); altura com `dvh` (a barra do navegador não corta as abas); som liberado também no `touchend` (iPhone).
 
 ### 2.8.0 — Melhorias da mesa (backlog A–D)
-Os itens e o detalhe de cada um estão em [docs/backlog.md](docs/backlog.md) e no CHANGELOG. Decisões que valem daqui em diante:
+Os itens e o detalhe de cada um estão em [docs/historico/backlog-ate-2.16.md](docs/historico/backlog-ate-2.16.md) e no CHANGELOG. Decisões que valem daqui em diante:
 - **Proteção do arquivo de sessão:** `server/test/save-guard.test.ts` monta um jogo com todos os campos (`Required<…>`), salva, carrega e compara. Campo novo esquecido no teste quebra o typecheck; esquecido no arquivo de sessão, quebra o teste.
 - **Formato do arquivo 2:** as cenas guardadas entram no arquivo; a 2.7 recusaria em silêncio o que não conhece (perderia as outras cenas), então o formato sobe e versões antigas pedem para atualizar. Arquivos de formato 1 continuam abrindo (uma cena só, sem desenhos nem paredes).
 - **i18n (base):** catálogo em `client/src/i18n/` (pt-BR é a fonte; en e es por cima, o que faltar aparece em português), idioma do navegador por padrão e escolhido por pessoa. Texto novo de interface já nasce no catálogo; o antigo e as mensagens do servidor migram no backlog F.
@@ -672,7 +606,7 @@ Os itens e o detalhe de cada um estão em [docs/backlog.md](docs/backlog.md) e n
 - **Cenas:** a ativa vive em `battle`; as outras guardam o conteúdo do mapa (`SceneContent`) e as posições dos aliados. Trocar só fora de combate e zera a iniciativa; bestiário, personagens, log e som são da mesa. A lista de cenas é só do mestre.
 
 ### 2.9.0 — Mesa do mestre, névoa de guerra e tradução completa (backlog E–K)
-Os itens e o detalhe de cada um estão em [docs/backlog.md](docs/backlog.md) e no CHANGELOG. Decisões que valem daqui em diante:
+Os itens e o detalhe de cada um estão em [docs/historico/backlog-ate-2.16.md](docs/historico/backlog-ate-2.16.md) e no CHANGELOG. Decisões que valem daqui em diante:
 - **Regras da mesa** (`game.rules`, valem para todas as cenas): opções que o mestre liga, desligadas por padrão. *Movimento só na sua vez* trava **quando** mover, nunca **quanto** (ADR-06 continua: o app não conta deslocamento). A trava é conferida no servidor; o mestre nunca é travado.
 - **Névoa de guerra** (uma por cena, `battle.fog`): casas guardadas por linha em intervalos de colunas (leve para ir em todo envio). O jogador **não recebe** mobs, NPCs, efeitos, desenhos nem paredes que estejam inteiros na parte coberta (`view.ts`, com teste); a imagem do mapa vai inteira e a névoa é desenhada por cima (limite aceito: quem abrir as ferramentas do navegador vê o desenho do mapa, nunca os inimigos).
   - **Revelado pelo mestre** (pincel, retângulo, cômodo) é visível de verdade. *Cômodo* cresce casa a casa até paredes e portas fechadas; área que não fecha é recusada.
@@ -686,7 +620,7 @@ Os itens e o detalhe de cada um estão em [docs/backlog.md](docs/backlog.md) e n
 - **Arquivo de sessão:** continua no formato 2; os campos novos (névoa, regras, tochas, fases, modelos do log) são opcionais, então arquivos da 2.8 abrem normalmente. Uma versão 2.8 abrindo arquivo da 2.9 ignora esses campos.
 
 ### 2.10.0 — Cara de jogo e correções da mesa (backlog L e M)
-Release de interface e fluxo sobre a base do guia visual (tema, fontes e componentes ficam). Itens em [docs/backlog.md](docs/backlog.md). Decisões até aqui:
+Release de interface e fluxo sobre a base do guia visual (tema, fontes e componentes ficam). Itens em [docs/historico/backlog-ate-2.16.md](docs/historico/backlog-ate-2.16.md). Decisões até aqui:
 - **Arte desenhada no código, aprovada em protótipo antes de entrar no app**. Nada de imagens soltas: o kit visual (`client/src/map/tokenArt.ts`) desenha metal, ouro, rebites e rubis no canvas, como a névoa.
 - **Tokens:** moldura "bronze forjado" para todos (bronze no aliado, ferro no mob, prata no NPC; a cor do token vira uma faixa por dentro). Cada token pronto vira uma imagem guardada, refeita só quando muda o que aparece nela (avatar, cor, tamanho na tela em degraus de 2^¼, caído); o que anima (halo e contorno da vez, tracejado da seleção) é desenhado ao vivo e para com *Reduzir efeitos*.
 - **Chefe** é uma marca própria do mob/NPC (e do template), **pública**: todos veem a moldura de chefe (estilo carta de jogo, sempre quadrada). As fases continuam só com o mestre; por isso o brasão não depende delas. Vai no arquivo de sessão (formato 2, campo opcional).
