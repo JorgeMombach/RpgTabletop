@@ -247,6 +247,7 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 - [ ] Arrastar o mapa devagar e rápido, numa cena com água, relevo, tochas e clima: nada de faixa vazia nas bordas nem grid sumindo; durante o arraste o mapa fica um pouco menos nítido e a água para; ao soltar volta nítido e animado. No PC com GPU integrada, compare o fps arrastando com o anotado antes.
 - [ ] Com a névoa e um *?* de visto por último na tela: arrastando, o *?* anda junto com o mapa.
 - [ ] Pintar relevo (morro grande, várias passadas) com o *Mostrar fps* ligado: sem travadas de um décimo de segundo a cada passada; o relevo aparece igual a antes (penhasco, encosta, sombra, objetos e escadas assentados).
+- [ ] PC com GPU integrada, *Mostrar fps* ligado, cena pesada (água, chuva à noite, tochas, floresta com vento): depois de uns segundos lentos aparece *resolução 85%* (ou menos) e o fps sobe; o mapa fica um pouco menos nítido, sem pular de lugar. Tirando o clima ou parando a água, depois de uns 10 s ela volta a 100%. No PC bom, nunca aparece.
 
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 

@@ -32,7 +32,7 @@ import type { WaterGpuField } from "./waterTypes";
  */
 
 /** Densidade máxima da tela para o chão (acima disso o ganho não paga o peso). */
-const MAX_PIXEL_RATIO = 2;
+export const MAX_PIXEL_RATIO = 2;
 /** Folga do mapa de alturas em volta da tela (casas): o alcance de uma tocha (20 + 20 ft) com sobra. */
 const TORCH_MARGIN = 10;
 /** Pontos finos por pedaço (lado). */

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { takeGroundPaint } from "./frameStats";
+import { useGroundOutputs } from "./ground/groundOutputs";
 
 /** De quanto em quanto tempo o selo é atualizado (ms): o bastante para ler os números sem pular. */
 const READ_MS = 500;
@@ -30,6 +31,8 @@ export function FpsMeter() {
 function FpsBadge() {
   const t = useT();
   const [reading, setReading] = useState<FpsReading | null>(null);
+  // resolução dinâmica: só aparece quando o chão está desenhando com menos pixels
+  const resolution = useGroundOutputs((state) => state.resolution);
 
   useEffect(() => {
     let frame = 0;
@@ -65,6 +68,11 @@ function FpsBadge() {
           <Text size="xs" c="dimmed">
             {t("fps.worst", { ms: Math.round(reading.worst) })}
           </Text>
+          {resolution < 1 && (
+            <Text size="xs" c="bronze">
+              {t("fps.resolution", { percent: Math.round(resolution * 100) })}
+            </Text>
+          )}
           {reading.ground !== null && (
             <Text size="xs" c="dimmed">
               {t("fps.ground", { ms: reading.ground.toFixed(1) })}

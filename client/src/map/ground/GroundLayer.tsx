@@ -1,11 +1,11 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Image as KImage, Layer } from "react-konva";
-import { duneMask, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import { duneMask, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
-import { GroundRenderer, TerrainTooLarge } from "./GroundRenderer";
+import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRenderer";
 import { useWindStalled, watchFrame } from "../windStall";
 import { recordGroundPaint } from "../frameStats";
 import { usePropDrag } from "../props/propDrag";
@@ -479,6 +479,10 @@ export const GroundLayer = memo(function GroundLayer({
     return () => window.clearTimeout(timer);
   }, [worker, committed, currents, rocks, seaRelief, waterFrame]);
 
+  // Resolução dinâmica (docs/design/desempenho.md): o regulador vive com o mapa; a fração atual fica nas saídas do chão
+  // (o medidor de fps mostra).
+  const [resolutionGovernor] = useState(() => new ResolutionGovernor());
+  const resolution = useGroundOutputs((state) => state.resolution);
   const groundView: GroundView = {
     offsetX: grid.offsetX,
     offsetY: grid.offsetY,
@@ -488,7 +492,8 @@ export const GroundLayer = memo(function GroundLayer({
     scale: view.scale,
     width: size.width,
     height: size.height,
-    pixelRatio: window.devicePixelRatio || 1,
+    // resolução dinâmica: o chão desenha com menos pixels em aparelho que não aguenta (1 = a da tela)
+    pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO) * resolution,
   };
   const viewRef = useRef(groundView);
   viewRef.current = groundView;
@@ -593,16 +598,31 @@ export const GroundLayer = memo(function GroundLayer({
     if (!renderer || !animate || groundFailed) return;
     let frame = 0;
     let lastDraw = 0;
+    let previousFrame = 0;
+    const governor = resolutionGovernor;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
+      const frameMs = previousFrame > 0 ? now - previousFrame : 0;
+      previousFrame = now;
       // o vigia de aparelho lento (o mesmo do vento); relevo calculando e água chegando não contam
-      if (!watchFrame(renderer.busy || waterPendingRef.current)) return;
+      if (!watchFrame(renderer.busy || waterPendingRef.current)) {
+        governor.pause();
+        return;
+      }
       // no meio do gesto de zoom nada é redesenhado (as imagens esticam); o desenho completo vem ao parar
-      if (zoomingRef.current || panningRef.current) return;
+      if (zoomingRef.current || panningRef.current) {
+        governor.pause();
+        return;
+      }
       // Anima com água, tocha tremulando ou poeira na tela, ou com a luz da cena ainda trocando.
       // os efeitos que mexem na luz pedem o desenho inteiro (a luz tremula com eles)
       const ground = renderer.visibleWater(viewRef.current) || renderer.flickering(viewRef.current) || renderer.swaying || renderer.busy || renderer.dusting(viewRef.current) || (renderer.effecting && renderer.effectsLit);
-      if (now - lastDraw < FRAME_MS || !(ground || renderer.fogging || renderer.effecting || renderer.weathering)) return;
+      const animating = ground || renderer.fogging || renderer.effecting || renderer.weathering;
+      // Resolução dinâmica (docs/design/desempenho.md): só conta com o mapa animando, sem trabalho pontual (relevo,
+      // água chegando) e com a janela em foco; quadros perdidos baixam os pixels do chão, um degrau por vez.
+      if (!animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
+      else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: governor.scale });
+      if (now - lastDraw < FRAME_MS || !animating) return;
       lastDraw = now;
       timeRef.current = now / 1000;
       // só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão)
@@ -625,7 +645,7 @@ export const GroundLayer = memo(function GroundLayer({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [renderer, animate, groundFailed]);
+  }, [renderer, animate, groundFailed, resolutionGovernor]);
 
   // Com a animação desligada (Reduzir efeitos, aparelho lento), o relevo ainda precisa de quadros para ser calculado
   // (e as paredes, para o programa compilar): um quadro por vez até acabar (só cálculo e desenho, sem água animando).
@@ -687,7 +707,7 @@ export const GroundLayer = memo(function GroundLayer({
     paintedScaleRef.current = view.scale;
     paint(renderer, groundView, timeRef.current, waterDraft);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- groundView é refeito a cada render a partir destes valores
-  }, [renderer, version, waterDraft, panning, view.x, view.y, view.scale, size.width, size.height, grid.cellPx, grid.offsetX, grid.offsetY]);
+  }, [renderer, version, waterDraft, panning, resolution, view.x, view.y, view.scale, size.width, size.height, grid.cellPx, grid.offsetX, grid.offsetY]);
 
   const drawnBox = useDrawnBox(view, size);
   if (!renderer || renderer.empty || groundFailed) return null;

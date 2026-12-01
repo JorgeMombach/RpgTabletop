@@ -12,6 +12,7 @@ export * from "./sheetFile";
 export * from "./uvtt";
 export * from "./catalog";
 export * from "./wind";
+export * from "./resolution";
 export * from "./water";
 export * from "./light";
 export * from "./wallJoin";
