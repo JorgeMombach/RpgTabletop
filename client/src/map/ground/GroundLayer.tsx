@@ -530,13 +530,16 @@ export const GroundLayer = memo(function GroundLayer({
   const groundFailed = useApp((state) => state.groundFailed);
   const animate = !reduceFx && !windStalled;
 
-  /** Um desenho do chão: a camada da imagem, as outras saídas e, se mudou, a das paredes. */
-  const paint = (target: GroundRenderer, frameView: GroundView, time: number, frameDraft: boolean) => {
+  /**
+   * Um desenho do chão: a camada da imagem, as outras saídas e, se mudou, a das paredes. `gesture`: o desenho do meio
+   * de um arraste ou zoom (desenha num canto do canvas, sem mudar o tamanho dele).
+   */
+  const paint = (target: GroundRenderer, frameView: GroundView, time: number, frameDraft: boolean, gesture = false) => {
     // Chão já desligado: o mapa usa o desenho de antes (não insiste num programa que não compila).
     if (useApp.getState().groundFailed) return;
     const started = performance.now();
     try {
-      target.render(frameView, time, { waterDraft: frameDraft });
+      target.render(frameView, time, { waterDraft: frameDraft, keepCanvas: gesture });
       recordGroundPaint(performance.now() - started);
     } catch {
       // Programa das paredes que o aparelho recusou (compilado tarde, no desenho): volta tudo ao desenho de antes.
@@ -702,12 +705,12 @@ export const GroundLayer = memo(function GroundLayer({
     // arrastando: um desenho com folga a cada vez que a visão chega ao React (o palco anda dentro dela)
     if (panning && paintedScaleRef.current === view.scale) {
       zoomingRef.current = false;
-      paint(renderer, gestureView(groundView), timeRef.current, waterDraft);
+      paint(renderer, gestureView(groundView), timeRef.current, waterDraft, true);
       return;
     }
     if (paintedScaleRef.current !== null && view.scale !== paintedScaleRef.current) {
       const drawn = useGroundOutputs.getState().drawnView;
-      if (drawn && !coversView(drawn, view, size)) paint(renderer, gestureView(groundView), timeRef.current, waterDraft);
+      if (drawn && !coversView(drawn, view, size)) paint(renderer, gestureView(groundView), timeRef.current, waterDraft, true);
       zoomingRef.current = true;
       zoomTimerRef.current = window.setTimeout(() => {
         zoomingRef.current = false;

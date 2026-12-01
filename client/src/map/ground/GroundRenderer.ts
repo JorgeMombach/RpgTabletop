@@ -287,7 +287,7 @@ export class GroundRenderer {
   /** Só a imagem dos efeitos, no tamanho do último desenho. */
   renderEffects(view: GroundView, time: number) {
     if (this.gl.isContextLost()) return;
-    this.drawEffects(view, this.canvas.width, this.canvas.height, time);
+    this.drawEffects(view, this.drawSize.width, this.drawSize.height, time);
   }
 
   /** A moldura da cena (`null`: sem moldura). */
@@ -308,7 +308,7 @@ export class GroundRenderer {
   /** Só as três imagens do clima, no tamanho do último desenho. */
   renderWeather(view: GroundView) {
     if (this.gl.isContextLost()) return;
-    this.drawWeather(view, this.canvas.width, this.canvas.height);
+    this.drawWeather(view, this.drawSize.width, this.drawSize.height);
   }
 
   /** Névoa ligada: a fumaça anda (precisa de quadros, mas só a névoa é refeita). */
@@ -319,7 +319,7 @@ export class GroundRenderer {
   /** Só a névoa e o véu, no tamanho do último desenho (a fumaça andando, sem refazer o chão). */
   renderFog(view: GroundView, time: number) {
     if (this.gl.isContextLost() || !this.fog.active) return;
-    this.drawFog(view, this.canvas.width, this.canvas.height, time);
+    this.drawFog(view, this.drawSize.width, this.drawSize.height, time);
   }
 
   /** Planta balançando na cena: o chão precisa de quadros. */
@@ -474,16 +474,32 @@ export class GroundRenderer {
     return !this.weights && this.water.empty && !this.relief.drawable && this.walls.empty && this.floor.empty && this.bridges.empty && this.stairs.empty;
   }
 
-  render(view: GroundView, time: number, options: { waterDraft: boolean }) {
+  /**
+   * Tamanho do último desenho (pixels do aparelho). Pode ser menor que o canvas: o desenho do gesto fica no canto de
+   * baixo à esquerda (o `viewport` de cada passo) e só esse pedaço é copiado para as saídas.
+   */
+  private drawSize = { width: 0, height: 0 };
+
+  /**
+   * Desenho completo. `keepCanvas` (o desenho do meio de um arraste ou zoom, com menos pixels): se couber no canvas,
+   * desenha num canto dele em vez de mudar o tamanho (B-08: mudar o tamanho do canvas WebGL custa milissegundos de
+   * processador e espera a placa terminar o que estava na fila; o nítido do fim do gesto voltaria a mudá-lo).
+   */
+  render(view: GroundView, time: number, options: { waterDraft: boolean; keepCanvas?: boolean }) {
     const { gl, canvas } = this;
     // Contexto perdido: criar textura pode falhar (devolve nada); não desenha até o navegador devolver.
     if (gl.isContextLost()) return;
     const ratio = Math.min(view.pixelRatio, MAX_PIXEL_RATIO);
     const width = Math.max(1, Math.round(view.width * ratio));
     const height = Math.max(1, Math.round(view.height * ratio));
-    if (canvas.width !== width || canvas.height !== height || !this.terrainImage) {
+    const fits = options.keepCanvas === true && canvas.width >= width && canvas.height >= height;
+    if (!fits && (canvas.width !== width || canvas.height !== height)) {
       canvas.width = width;
       canvas.height = height;
+    }
+    // As imagens do chão têm o tamanho do desenho (os passos as leem por `gl_FragCoord` sobre esse tamanho).
+    if (this.drawSize.width !== width || this.drawSize.height !== height || !this.terrainImage) {
+      this.drawSize = { width, height };
       if (this.terrainImage) gl.deleteTexture(this.terrainImage);
       if (this.reliefImage) gl.deleteTexture(this.reliefImage);
       if (this.floorImage) gl.deleteTexture(this.floorImage);
@@ -803,11 +819,15 @@ export class GroundRenderer {
     this.torchesPending = glowPending || bodyPending;
   }
 
-  /** Copia o que está no canvas WebGL agora para uma das saídas (do mesmo tamanho). */
+  /**
+   * Copia o desenho que está no canvas WebGL agora para uma das saídas, do tamanho do desenho: o canto de baixo à
+   * esquerda do canvas (no WebGL a linha 0 é a de baixo), que é o canvas inteiro fora do gesto.
+   */
   private copyTo(target: HTMLCanvasElement) {
-    if (target.width !== this.canvas.width || target.height !== this.canvas.height) {
-      target.width = this.canvas.width;
-      target.height = this.canvas.height;
+    const { width, height } = this.drawSize;
+    if (target.width !== width || target.height !== height) {
+      target.width = width;
+      target.height = height;
     }
     if (groundDiagnostics.skipCopies) return;
     const ctx = target.getContext("2d");
@@ -816,7 +836,7 @@ export class GroundRenderer {
     const resume = this.passLabel;
     this.pass("copies");
     ctx.clearRect(0, 0, target.width, target.height);
-    ctx.drawImage(this.canvas, 0, 0);
+    ctx.drawImage(this.canvas, 0, this.canvas.height - height, width, height, 0, 0, width, height);
     this.pass(resume);
   }
 
