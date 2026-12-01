@@ -44,7 +44,7 @@ declare global {
   }
 }
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Memória do JS em MB (`performance.memory` só existe no Chromium). */
 function heapMb(): number | null {
@@ -74,7 +74,7 @@ async function checkConnections(): Promise<number | null> {
 }
 
 /** Mede os intervalos entre quadros enquanto `action` roda (mais `tailMs` depois, para o que vem atrasado). */
-async function measure(action: () => Promise<void>, tailMs = 500): Promise<ScenarioResult> {
+export async function measure(action: () => Promise<void>, tailMs = 500): Promise<ScenarioResult> {
   const intervals: number[] = [];
   let running = true;
   let previous = performance.now();
@@ -98,14 +98,14 @@ async function measure(action: () => Promise<void>, tailMs = 500): Promise<Scena
 }
 
 /** O palco do mapa (o maior conteúdo do Konva na tela). */
-function stageContent(): HTMLElement {
+export function stageContent(): HTMLElement {
   const contents = [...document.querySelectorAll<HTMLElement>(".konvajs-content")];
   const largest = contents.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   if (!largest) throw new Error("Mapa não encontrado na tela.");
   return largest;
 }
 
-function centerOf(element: HTMLElement) {
+export function centerOf(element: HTMLElement) {
   const box = element.getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
@@ -118,7 +118,7 @@ const SETTLED_FRAME_MS = 25;
  * o fim do cálculo do relevo na placa (quadros de 33 ms) contava como assentado e caía na medição seguinte (o
  * forestWind).
  */
-async function settle(maxMs = 15000) {
+export async function settle(maxMs = 15000) {
   const started = performance.now();
   let calmSince = performance.now();
   let previous = performance.now();
@@ -134,7 +134,7 @@ async function settle(maxMs = 15000) {
 }
 
 /** Enquadra o mapa inteiro (o botão do mapa). */
-function fitMap() {
+export function fitMap() {
   const button = document.querySelector<HTMLButtonElement>('button[aria-label="Enquadrar o mapa inteiro"]');
   button?.click();
 }
@@ -150,6 +150,11 @@ async function zoomScenario() {
 }
 
 async function panScenario() {
+  await dragStage(-1);
+}
+
+/** Arrasta o palco 600 px na horizontal em ~1 s (`direction` -1 = para a esquerda, 1 = para a direita). */
+export async function dragStage(direction: -1 | 1) {
   const content = stageContent();
   const start = centerOf(content);
   // Só eventos de mouse: o Konva 9 começa o arraste no `mousedown` e o move no `mousemove` da janela. Com só os de
@@ -160,10 +165,10 @@ async function panScenario() {
   };
   fire(content, "mousedown", start.x, start.y);
   for (let step = 1; step <= 60; step++) {
-    fire(window, "mousemove", start.x - step * 10, start.y);
+    fire(window, "mousemove", start.x + direction * step * 10, start.y);
     await wait(16);
   }
-  fire(window, "mouseup", start.x - 600, start.y);
+  fire(window, "mouseup", start.x + direction * 600, start.y);
 }
 
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */

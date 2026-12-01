@@ -9,6 +9,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Adicionado
 
 - **Qual placa de vídeo desenha o mapa:** o medidor de fps mostra o nome da placa (passe o mouse para o nome completo). Num PC com placa dedicada, se aparecer a integrada do processador, o README explica como trocar no Windows.
+- **Teste de desempenho do mapa:** em *Configurações → Este dispositivo*, o mestre roda um teste de cerca de um minuto (arrastar o mapa com água em zoom alto, numa cena de teste que some no fim) e copia o relatório para mandar a quem desenvolve. Ajuda a achar o que deixa o mapa lento em cada computador.
 
 ### Alterado
 

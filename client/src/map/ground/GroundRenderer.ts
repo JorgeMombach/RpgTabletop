@@ -23,6 +23,7 @@ import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
 import type { PropDrag } from "../props/propLayout";
 import type { WaterGpuField } from "./waterTypes";
+import { groundDiagnostics } from "./groundDiagnostics";
 
 /**
  * Renderizador do chão (docs/design/renderizador-chao.md): um contexto WebGL 2 que desenha o terreno pintado e a água
@@ -682,6 +683,7 @@ export class GroundRenderer {
       target.width = this.canvas.width;
       target.height = this.canvas.height;
     }
+    if (groundDiagnostics.skipCopies) return;
     const ctx = target.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, target.width, target.height);
