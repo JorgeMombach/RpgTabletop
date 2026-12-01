@@ -1,4 +1,5 @@
 import { reliefFields } from "@rpg/shared";
+import { packReliefWindow } from "./reliefPack";
 import type { ReliefJob, ReliefResult, ReliefWindow } from "./reliefTypes";
 
 /**
@@ -11,9 +12,11 @@ self.onmessage = (event: MessageEvent<ReliefJob>) => {
   const buffers: ArrayBuffer[] = [];
   for (const key of keys) {
     const { heights, soft } = reliefFields(chunks, key);
-    windows.push({ key, side: Math.round(Math.sqrt(heights.length)), heights, soft });
+    // empacotado aqui: o processo principal só guarda
+    const packed = packReliefWindow(key, heights, soft);
+    windows.push(packed);
     // Passa a memória ao invés de copiar (só buffers comuns podem ir assim).
-    for (const buffer of [heights.buffer, soft.buffer]) if (buffer instanceof ArrayBuffer) buffers.push(buffer);
+    for (const buffer of [packed.heights.buffer, packed.height.buffer, packed.soft.buffer]) if (buffer instanceof ArrayBuffer) buffers.push(buffer);
   }
   const result: ReliefResult = { id, windows };
   self.postMessage(result, { transfer: buffers });
