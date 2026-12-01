@@ -17,7 +17,8 @@
     "test": "npm test -w server",
     "package": "node scripts/package.mjs",
     "icon": "electron scripts/make-icon.cjs",
-    "app": "node scripts/package.mjs --run"
+    "app": "node scripts/package.mjs --run",
+    "paginas": "node scripts/paginas.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

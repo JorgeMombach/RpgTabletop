@@ -1,0 +1,203 @@
+import Konva from "konva";
+import { PROP_KINDS, type ActionName, type ActionPayloads, type ActionResult, type ClientState } from "@rpg/shared";
+import { act } from "../actions";
+import { t } from "../i18n";
+import { useGroundOutputs } from "../map/ground/groundOutputs";
+import { useApp } from "../store";
+
+/**
+ * Atalhos do teste em tela (skill `teste-visual`), só no desenvolvimento: `window.rpgDev`. Monta cenas prontas pelas
+ * ações do jogo, enquadra e tira a foto do mapa em tamanho real (gravada em `.dev/fotos/` pelo servidor de dev), para
+ * comparar antes e depois sem montar tudo à mão nem depender da captura reduzida do navegador.
+ */
+
+/** Prefixo das cenas de teste (o `limpar` apaga todas). */
+const TEST_PREFIX = "Teste: ";
+
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima"] as const;
+export type DevSceneName = (typeof DEV_SCENES)[number];
+
+/** Uma área do mapa, em casas (para a foto). */
+export interface DevArea {
+  col: number;
+  row: number;
+  cols: number;
+  rows: number;
+}
+
+function currentState(): ClientState {
+  const state = useApp.getState().state;
+  if (!state) throw new Error("Sem estado do jogo: abra o app como mestre (localhost) antes.");
+  return state;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Espera o estado do jogo chegar com a condição (o servidor responde antes de o estado novo chegar). */
+async function until(condition: () => boolean, timeoutMs = 5000) {
+  const started = performance.now();
+  while (!condition()) {
+    if (performance.now() - started > timeoutMs) throw new Error("O estado do jogo não chegou a tempo.");
+    await wait(50);
+  }
+}
+
+/** Manda a ação; recusada, para com o motivo. Devolve os ids criados. */
+async function must<K extends ActionName>(name: K, payload: ActionPayloads[K]): Promise<string[]> {
+  const result: ActionResult = await act(name, payload);
+  if (!result.ok) throw new Error(`${name}: ${result.error}`);
+  return result.ids ?? [];
+}
+
+const rect = (terrain: ActionPayloads["terrain:paint"]["terrain"], from: [number, number], to: [number, number]) =>
+  must("terrain:paint", { terrain, radius: 1, strength: 1, points: [], rect: { from: { x: from[0], y: from[1] }, to: { x: to[0], y: to[1] } } });
+
+/** O conteúdo de cada cena pronta (na cena de teste já ativa). */
+const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
+  // ponte de tábuas sobre um rio, com pedras embaixo e um barril "acima dos tokens"
+  ponte: async () => {
+    await rect("grass", [0, 0], [16, 12]);
+    await rect("water", [6, 0], [10, 12]);
+    await must("bridge:add", { from: { x: 4.5, y: 6 }, to: { x: 11.5, y: 6 }, width: 2, kind: "plank" });
+    for (const [kind, col, row] of [["boulder", 7.6, 6.1], ["stones", 8.9, 5.6], ["rubble", 5.2, 6.3]] as const) await must("prop:add", { kind, col, row, seed: 7 });
+    await must("prop:add", { kind: "barrel", col: 9.6, row: 6.4, above: true, seed: 7 });
+  },
+  // todos os tipos de objeto, em fileiras de 8, com sementes fixas
+  objetos: async () => {
+    await rect("grass", [0, 0], [24, 3 * Math.ceil(PROP_KINDS.length / 8) + 1]);
+    for (const [index, kind] of PROP_KINDS.entries()) await must("prop:add", { kind, col: 1.5 + (index % 8) * 3, row: 1.5 + Math.floor(index / 8) * 3, seed: 11 + index });
+  },
+  // neve em cima, mar embaixo e nada dos lados (a costa só junto à neve)
+  mar: async () => {
+    await rect("snow", [2, 2], [22, 6]);
+    await rect("sea", [2, 6], [22, 12]);
+  },
+  // entardecer com árvores, pilar, pedregulho, parede e um morro do relevo (sombras compridas)
+  sombras: async () => {
+    await rect("grass", [0, 0], [16, 12]);
+    for (const [kind, col, row] of [["tree", 2.5, 2.5], ["tree", 13, 3], ["pillar", 3, 9.5], ["boulder", 13.5, 9.5]] as const) await must("prop:add", { kind, col, row, seed: 5 });
+    await must("wall:add", { from: { col: 12, row: 7 }, to: { col: 15, row: 7 } });
+    await must("relief:paint", { level: 1, soft: false, radius: 2, points: [6, 6, 7, 6.5] });
+    await must("weather:set", { light: "dusk" });
+  },
+  // lago, mar e píer de tábuas com neve forte (o clima não pousa na água; o píer fica coberto)
+  clima: async () => {
+    await rect("grass", [0, 0], [30, 16]);
+    await rect("water", [3, 3], [11, 9]);
+    await rect("sea", [16, 0], [30, 16]);
+    await must("floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 12, y: 6 }, to: { x: 19, y: 8 } } });
+    await must("weather:set", { kind: "snow", intensity: 1 });
+  },
+};
+
+/** Monta uma cena pronta numa cena nova ("Teste: nome"), troca para ela e enquadra. Devolve o id. */
+async function cena(name: DevSceneName): Promise<string> {
+  if (!DEV_SCENES.includes(name)) throw new Error(`Cenas prontas: ${DEV_SCENES.join(", ")}.`);
+  const [sceneId] = await must("scene:add", { name: `${TEST_PREFIX}${name}` });
+  if (!sceneId) throw new Error("A cena de teste não veio com id.");
+  await must("scene:switch", { id: sceneId });
+  await until(() => currentState().sceneId === sceneId);
+  await BUILDERS[name]();
+  await wait(300);
+  ajustar();
+  return sceneId;
+}
+
+/** Apaga todas as cenas de teste (volta para outra cena antes, se preciso). */
+async function limpar(): Promise<number> {
+  const scenes = currentState().scenes ?? [];
+  const tests = scenes.filter((scene) => scene.name.startsWith(TEST_PREFIX));
+  const keep = scenes.find((scene) => !scene.name.startsWith(TEST_PREFIX));
+  if (tests.some((scene) => scene.id === currentState().sceneId)) {
+    if (!keep) throw new Error("Não há outra cena para voltar.");
+    await must("scene:switch", { id: keep.id });
+    await until(() => currentState().sceneId === keep.id);
+  }
+  for (const scene of tests) await must("scene:remove", { id: scene.id });
+  return tests.length;
+}
+
+/** Enquadra o mapa inteiro (o botão do mapa). */
+function ajustar() {
+  // o rótulo do botão segue o idioma escolhido
+  document.querySelector<HTMLButtonElement>(`button[aria-label="${t("map.fit")}"]`)?.click();
+}
+
+/** O palco do mapa (o maior da tela). */
+function mapStage(): Konva.Stage {
+  const stage = [...Konva.stages].sort((a, b) => b.width() * b.height() - a.width() * a.height())[0];
+  if (!stage) throw new Error("Mapa não encontrado na tela.");
+  return stage;
+}
+
+/** Mistura do CSS de uma camada (a luz multiplica, o brilho soma) no nome da mistura do canvas. */
+function blendOf(element: HTMLCanvasElement): GlobalCompositeOperation {
+  const mode = getComputedStyle(element).mixBlendMode;
+  const modes: Record<string, GlobalCompositeOperation> = { multiply: "multiply", screen: "screen", overlay: "overlay", lighten: "lighten", darken: "darken" };
+  return modes[mode] ?? "source-over";
+}
+
+/**
+ * Foto do mapa em tamanho real (densidade da tela), da tela inteira ou de uma área em casas, gravada pelo servidor de
+ * dev em `.dev/fotos/<nome>.png`. Junta as camadas como a tela mostra (o `toDataURL` do Konva ignora a mistura do CSS
+ * que a luz e o brilho usam). Espera dois quadros antes (o desenho do chão em dia). Devolve o caminho do arquivo.
+ */
+async function foto(name: string, area?: DevArea): Promise<string> {
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const stage = mapStage();
+  const layers = stage.getLayers().filter((layer) => layer.isVisible());
+  const first = layers[0]?.getNativeCanvasElement();
+  if (!first) throw new Error("O mapa não tem camadas desenhadas.");
+  const ratio = first.width / stage.width();
+  const map = currentState().battle.map;
+  const scale = stage.scaleX();
+  // a área em pixels do palco (sem área: a tela inteira do palco)
+  const region = area
+    ? {
+        x: stage.x() + (map.offsetX + area.col * map.cellPx) * scale,
+        y: stage.y() + (map.offsetY + area.row * map.cellPx) * scale,
+        width: area.cols * map.cellPx * scale,
+        height: area.rows * map.cellPx * scale,
+      }
+    : { x: 0, y: 0, width: stage.width(), height: stage.height() };
+  const photo = document.createElement("canvas");
+  photo.width = Math.max(1, Math.round(region.width * ratio));
+  photo.height = Math.max(1, Math.round(region.height * ratio));
+  const context = photo.getContext("2d");
+  if (!context) throw new Error("Sem canvas 2D para a foto.");
+  context.fillStyle = getComputedStyle(stage.container().parentElement ?? document.body).backgroundColor;
+  context.fillRect(0, 0, photo.width, photo.height);
+  for (const layer of layers) {
+    const element = layer.getNativeCanvasElement();
+    context.globalCompositeOperation = blendOf(element);
+    context.globalAlpha = Number(getComputedStyle(element).opacity) || 1;
+    context.drawImage(element, region.x * ratio, region.y * ratio, region.width * ratio, region.height * ratio, 0, 0, photo.width, photo.height);
+  }
+  const dataUrl = photo.toDataURL("image/png");
+  const response = await fetch("/__dev/foto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, dataUrl }) });
+  if (!response.ok) throw new Error(`Foto recusada (${response.status}): o servidor está em modo dev?`);
+  const body: { path: string } = await response.json();
+  return body.path;
+}
+
+export const devTools = {
+  act,
+  estado: currentState,
+  app: useApp,
+  chao: useGroundOutputs,
+  cena,
+  cenas: DEV_SCENES,
+  limpar,
+  ajustar,
+  foto,
+  esperar: wait,
+};
+
+declare global {
+  interface Window {
+    /** Atalhos do teste em tela (só em desenvolvimento). */
+    rpgDev?: typeof devTools;
+  }
+}

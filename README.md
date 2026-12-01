@@ -151,8 +151,11 @@ npm install
 | `npm run app` | Compila e abre o app do mestre (Electron) sem empacotar — para testar a janela, o aviso ao fechar etc. |
 | `npm run package` | Gera o app do **sistema atual** em `release/` (electron-builder, ADR-18): `.exe` portátil, `.dmg` ou `.AppImage` |
 | `npm run icon` | Regera `assets/icon.ico`, `assets/icon.png` e `assets/splash.bmp` (desenha no Electron, com a fonte Cinzel) |
+| `npm run paginas` | Serve as páginas de teste visual de `docs/design/` (com as texturas do chão) em `http://127.0.0.1:5197/` |
 
-Regras do projeto (fluxo, testes, changelog, release e **padrões de interface**) estão no [CLAUDE.md](CLAUDE.md).
+Regras do projeto (fluxo, testes, changelog e definição de pronto) estão no [CLAUDE.md](CLAUDE.md); os passo a passos de cada assunto (ação nova, **padrões de interface**, teste em tela, desempenho, publicar versão) estão em [.claude/skills/](.claude/skills/).
+
+**Teste em tela (só em `npm run dev`):** no console do navegador, `window.rpgDev` monta cenas prontas (`await rpgDev.cena("ponte")`), tira a foto do mapa em tamanho real para `.dev/fotos/` (`await rpgDev.foto("nome")`) e manda ações do jogo (`rpgDev.act`). Com `?bench` no endereço, `window.rpgBench.run()` mede o desempenho (ou `run(["zoom"])` só um cenário).
 
 **Arte da tela de entrada:** coloque uma imagem em `client/src/assets/login-bg.jpg` (ou `.png`/`.webp`) e ela vira o fundo da tela de entrada no próximo build. Sem o arquivo, o fundo é o padrão (o tapete de couro da mesa à luz de vela).
 
