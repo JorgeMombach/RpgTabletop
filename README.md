@@ -153,7 +153,7 @@ npm install
 | `npm run icon` | Regera `assets/icon.ico`, `assets/icon.png` e `assets/splash.bmp` (desenha no Electron, com a fonte Cinzel) |
 | `npm run paginas` | Serve as páginas de teste visual de `docs/design/` (com as texturas do chão) em `http://127.0.0.1:5197/` |
 
-Regras do projeto (fluxo, testes, changelog e definição de pronto) estão no [CLAUDE.md](CLAUDE.md); os passo a passos de cada assunto (ação nova, **padrões de interface**, teste em tela, desempenho, publicar versão) estão em [.claude/skills/](.claude/skills/).
+Regras do projeto (fluxo, testes, changelog e definição de pronto) estão no [CLAUDE.md](CLAUDE.md); os passo a passos de cada assunto (ação nova, **padrões de interface**, teste em tela, desempenho, publicar versão) estão em [.claude/skills/](.claude/skills/). Como o trabalho é tocado (sessões, backlog, decisões e onde está cada coisa): [docs/como-trabalhar.md](docs/como-trabalhar.md).
 
 **Teste em tela (só em `npm run dev`):** no console do navegador, `window.rpgDev` monta cenas prontas (`await rpgDev.cena("ponte")`), tira a foto do mapa em tamanho real para `.dev/fotos/` (`await rpgDev.foto("nome")`) e manda ações do jogo (`rpgDev.act`). Com `?bench` no endereço, `window.rpgBench.run()` mede o desempenho (ou `run(["zoom"])` só um cenário).
 

@@ -45,6 +45,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 | `teste-visual` | Conferir na tela, cenas prontas (`rpgDev`), foto de antes/depois, páginas de teste. |
 | `desempenho` | Medir fps, zoom, memória ou engasgo; antes e depois de mudança de desempenho. |
 | `publicar-versao` | Subir versão, tag, CHANGELOG da versão e armadilhas de empacotamento. |
+| `proximo-item` | Começar, continuar ou encerrar um item do backlog (e registrar as *Notas* ao parar). |
 
 ## Código, em uma linha cada
 
@@ -63,7 +64,8 @@ npm run package      # app do SO atual em release/ (electron-builder)
 
 ## Trabalhar barato e sem se perder
 
-- **Uma tarefa por sessão.** Sessão longa fica cara (cada resposta relê tudo). Ao terminar ou trocar de assunto, registre o que ficou (pendência, decisão) no documento do assunto para a próxima sessão começar dele.
+- **Uma tarefa por sessão** (um item do backlog ou uma fase dele). Sessão longa fica cara (cada resposta relê tudo). Ao terminar ou trocar de assunto, registre as *Notas* do item (skill `proximo-item`) e sugira sessão nova. Guia para pessoas: [docs/como-trabalhar.md](docs/como-trabalhar.md).
+- **Modelo:** desenho, investigação e revisão no mais capaz; trabalho com plano decidido (passar desenho aprovado, traduções, documentação) pode ir para sessão com modelo mais barato. Subagente só para varredura grande de código ou revisão independente.
 - **Leia só o que a tarefa pede:** a parte do arquivo (com intervalo de linhas) e busca por nome; para varrer muitos arquivos, um subagente de busca devolve só a conclusão.
 - **Texto com crase, `${…}` ou várias linhas:** ferramenta de escrita/edição de arquivo, nunca `node -e` ou heredoc no shell.
 - **Medição e foto só do que mudou** (cenário do teste de desempenho, área da foto); o completo fica para fechar o bloco.
