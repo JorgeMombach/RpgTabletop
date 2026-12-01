@@ -14,7 +14,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Alterado
 
 - **Arrastar e dar zoom mais lisos em placa de vídeo fraca:** na qualidade *Automática* (e na *Leve*), enquanto o mapa é arrastado ou o zoom anda, o chão é redesenhado com menos pixels e fica nítido ao soltar. Antes, cada redesenho no meio do gesto travava a placa integrada por até um terço de segundo. Na *Nítida* nada muda.
-- **Névoa e chuva mais leves para a placa de vídeo:** a fumaça da névoa de guerra e o molhado/neve no chão são desenhados com metade dos pixels e ampliados (são macios; a diferença não aparece). Na placa integrada, a névoa era a parte mais cara do mapa.
+- **Névoa e chuva mais leves para a placa de vídeo:** a fumaça da névoa de guerra e o molhado/neve no chão são desenhados com metade dos pixels e ampliados (são macios; a diferença não aparece). Na placa integrada, a névoa era a parte mais cara do mapa. O mesmo vale para a névoa por cima das copas das árvores (o que some no nunca visto e escurece no explorado).
 - **App do mestre usa a placa de vídeo dedicada:** num PC com duas placas (a integrada do processador e uma dedicada), o app pede a dedicada; antes o mapa podia ser desenhado na integrada, bem mais lenta.
 - **Andar com o mapa pelo W A S D mais leve:** segurar W, A, S ou D anda com o mapa como o arraste (só a imagem anda, o mapa é redesenhado com folga e fica nítido ao soltar a tecla). Antes o mapa inteiro era redesenhado a cada quadro e o fps caía bem mais que arrastando com o mouse (na placa integrada, de ~25 para ~56 quadros por segundo).
 

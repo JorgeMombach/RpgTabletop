@@ -714,7 +714,10 @@ export class GroundRenderer {
     }
   }
 
-  /** Alvo de meia resolução (B-08): a névoa e a cobertura do clima desenham nele e são ampliadas para o canvas. */
+  /**
+   * Alvo de meia resolução (B-08): a névoa, a cobertura do clima e o multiplicador da névoa nas copas desenham nele e
+   * são ampliados para o canvas.
+   */
   private half: { texture: WebGLTexture; framebuffer: WebGLFramebuffer; width: number; height: number } | null = null;
 
   /**
@@ -722,6 +725,18 @@ export class GroundRenderer {
    * ampliado com filtro linear para o canvas inteiro, que fica só com isso (limpo antes).
    */
   private drawHalf(width: number, height: number, draw: (halfWidth: number, halfHeight: number) => void) {
+    const { gl } = this;
+    this.renderHalf(width, height, draw);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    this.blitHalf(width, height);
+  }
+
+  /**
+   * `draw` no alvo de meia resolução (ligado, limpo, com o viewport dele); volta ligado ao canvas inteiro, sem limpá-lo.
+   */
+  private renderHalf(width: number, height: number, draw: (halfWidth: number, halfHeight: number) => void) {
     const { gl } = this;
     const halfWidth = Math.max(1, Math.ceil(width / 2));
     const halfHeight = Math.max(1, Math.ceil(height / 2));
@@ -744,8 +759,12 @@ export class GroundRenderer {
     draw(halfWidth, halfHeight);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.disable(gl.BLEND);
+  }
+
+  /** Amplia o alvo de meia resolução para o canvas ligado, com a mistura que estiver ligada (ou nenhuma). */
+  private blitHalf(width: number, height: number) {
+    const { gl } = this;
+    if (!this.half) return;
     gl.useProgram(this.blit.program);
     useVertices(gl, this.triangle);
     gl.uniform2f(uniformOf(gl, this.blit, "uCanvas"), width, height);
@@ -866,10 +885,17 @@ export class GroundRenderer {
       this.props.draw(layer, view, width, height, scene, time, { leaves, stone, dirt });
       // os de baixo somem embaixo do tabuleiro das pontes (pedra no rio, barril na margem); os de cima continuam
       if (layer === "below" && !this.bridges.empty && this.deckMask) this.eraseUnder(this.deckMask, width, height);
-      // copas na névoa (docs/design/nevoa.md): somem no nunca visto, escurecem no explorado
+      // copas na névoa (docs/design/nevoa.md): somem no nunca visto, escurecem no explorado. O multiplicador é macio:
+      // desenhado em meia resolução e aplicado ampliado, multiplicando cor e alfa das copas (B-08)
       if (layer === "above" && this.fog.active) {
         this.pass("propsCanopyFog");
-        this.fog.shadeCanopies(view, width, height, time);
+        this.fog.prepare(view, width, height);
+        this.renderHalf(width, height, (halfWidth, halfHeight) => this.fog.renderCanopyShade(view, halfWidth, halfHeight, time));
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.ZERO, gl.SRC_COLOR, gl.ZERO, gl.SRC_ALPHA);
+        this.blitHalf(width, height);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.disable(gl.BLEND);
       }
       this.copyTo(target);
     }

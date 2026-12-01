@@ -111,19 +111,11 @@ export class FogPass {
   }
 
   /**
-   * As copas no alvo ligado (já desenhadas): somem no nunca visto e escurecem no explorado. Multiplica o que está lá
-   * (cor e alfa), sem desenhar por cima.
+   * O multiplicador das copas no alvo ligado, como `render` (B-08: em meia resolução, aplicado ampliado sobre as copas
+   * com mistura de multiplicação, em cor e alfa): some no nunca visto e escurece no explorado.
    */
-  shadeCanopies(view: GroundView, width: number, height: number, time: number) {
-    const { gl } = this;
-    // as máscaras antes da mistura: refazê-las desliga a mistura (e o multiplicador cobriria a tela inteira)
-    this.drawMasks(view, width, height);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.ZERO, gl.SRC_COLOR, gl.ZERO, gl.SRC_ALPHA);
+  renderCanopyShade(view: GroundView, width: number, height: number, time: number) {
     this.drawFog(view, width, height, time, FOG_MODE.canopy);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.disable(gl.BLEND);
   }
 
   /** Desenha no alvo ligado, de `width` × `height`, com as máscaras já prontas. */
