@@ -250,6 +250,11 @@ Ao corrigir ou testar um item, marque `[x]` (ou apague a linha) no mesmo PR.
 - [ ] PC com GPU integrada, *Mostrar fps* ligado, cena pesada (água, chuva à noite, tochas, floresta com vento): depois de uns segundos lentos aparece *resolução 85%* (ou menos) e o fps sobe; o mapa fica um pouco menos nítido, sem pular de lugar. Tirando o clima ou parando a água, depois de uns 10 s ela volta a 100%. No PC bom, nunca aparece.
 - [ ] *Configurações → Este dispositivo → Qualidade do mapa*: *Leve* deixa o mapa um pouco menos nítido na hora (o medidor mostra *resolução 60%*); *Nítida* fica sempre cheia, mesmo engasgando; *Automática* volta ao normal. A escolha continua depois de recarregar a página.
 
+### Ajustes da 2.16, bloco 3 (ponte e sombras)
+
+- [ ] Pedras, entulho e um barril embaixo de uma ponte sobre um rio: ficam escondidos pelo tabuleiro e pelas cabeceiras; marcando o barril *Acima dos tokens*, ele aparece por cima da ponte. Uma pedra na sombra da ponte (na água, ao lado) continua aparecendo, mais escura. Com neve, o tabuleiro fica branco e a água embaixo não.
+- [ ] Entardecer com árvores, pilar, parede e um morro do *Relevo*: a borda das sombras é macia em qualquer zoom; de noite e de dia nada estranho; nos cômodos fechados, a luz das janelas igual a antes.
+
 ### Fontes de luz (bloco 6; [docs/design/luzes.md](design/luzes.md))
 
 - [ ] Os 10 modelos pelo painel *Tochas*, nas 5 cores: dia, entardecer, luar e noite; perto e longe nítidos; como na página aprovada ([luzes-teste.html](design/luzes-teste.html)).

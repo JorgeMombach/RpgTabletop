@@ -83,6 +83,13 @@ export class GroundRenderer {
   private readonly frame: FramePass;
   /** Camada das pontes, guardada como a do piso (refeita com o terreno). */
   private bridgeImage: WebGLTexture | null = null;
+  /**
+   * Máscara do tabuleiro e das cabeceiras das pontes (sai junto com elas, segunda saída do mesmo desenho): os objetos
+   * de baixo (pedras, troncos, barris…) somem embaixo dela; os marcados "Acima dos tokens" continuam por cima.
+   */
+  private deckMask: WebGLTexture | null = null;
+  /** Sobe a cada desenho das pontes: os objetos são refeitos com a máscara nova. */
+  private bridgesDrawn = 0;
   /** Relevo (docs/design/relevo.md): campos e sombra guardados por pedaço; o desenho lê (Tarefa 6). */
   readonly relief: ReliefPass;
   /**
@@ -477,7 +484,9 @@ export class GroundRenderer {
       if (this.reliefImage) gl.deleteTexture(this.reliefImage);
       if (this.floorImage) gl.deleteTexture(this.floorImage);
       if (this.bridgeImage) gl.deleteTexture(this.bridgeImage);
+      if (this.deckMask) gl.deleteTexture(this.deckMask);
       this.bridgeImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
+      this.deckMask = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
       this.floorImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
       this.terrainImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
       this.reliefImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
@@ -599,7 +608,8 @@ export class GroundRenderer {
     const ground: WeatherGround = {
       water: this.water.bakedImages,
       floor: this.floor.empty ? null : this.floorImage,
-      bridge: this.bridges.empty && this.stairs.empty ? null : this.bridgeImage,
+      // só o tabuleiro (a sombra da ponte na água continua recebendo neve e chuva da água… que não pousa nela)
+      bridge: this.bridges.empty ? null : this.deckMask,
     };
     const skipGlow = !glowNow && this.weatherGlowBlank;
     this.weatherGlowBlank = !glowNow;
@@ -729,7 +739,7 @@ export class GroundRenderer {
     if (!leaves || !stone || !dirt) return;
     this.props.bake(view);
     // a névoa entra na chave: as copas somem ou escurecem com ela
-    const key = [state, lightKey, this.props.version, this.props.swaying ? time.toFixed(3) : 0, this.fog.active ? this.fog.version : 0].join("|");
+    const key = [state, lightKey, this.props.version, this.props.swaying ? time.toFixed(3) : 0, this.fog.active ? this.fog.version : 0, this.bridges.empty ? 0 : this.bridgesDrawn].join("|");
     if (key === this.propsDrawn) return;
     for (const [layer, target] of [["below", this.propsBelowImage], ["above", this.propsAboveImage]] as const) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -737,6 +747,8 @@ export class GroundRenderer {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       this.props.draw(layer, view, width, height, scene, time, { leaves, stone, dirt });
+      // os de baixo somem embaixo do tabuleiro das pontes (pedra no rio, barril na margem); os de cima continuam
+      if (layer === "below" && !this.bridges.empty && this.deckMask) this.eraseUnder(this.deckMask, width, height);
       // copas na névoa (docs/design/nevoa.md): somem no nunca visto, escurecem no explorado
       if (layer === "above" && this.fog.active) this.fog.shadeCanopies(view, width, height, time);
       this.copyTo(target);
@@ -744,6 +756,19 @@ export class GroundRenderer {
     // programa ainda compilando ou forma da tela por assar: o próximo quadro desenha de novo
     this.propsDrawn = this.props.pending ? "" : key;
     this.propsFresh = true;
+  }
+
+  /** Apaga do alvo ligado o que fica embaixo de `mask` (alfa), na tela inteira. */
+  private eraseUnder(mask: WebGLTexture, width: number, height: number) {
+    const { gl } = this;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(this.blit.program);
+    useVertices(gl, this.triangle);
+    gl.uniform2f(uniformOf(gl, this.blit, "uCanvas"), width, height);
+    bindTextures(gl, this.blit, [["uImage", mask]]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
   }
 
   /** Pesos da água do terreno para quem lê o que está embaixo (pontes e píer); sem terreno, nada. */
@@ -760,15 +785,22 @@ export class GroundRenderer {
 
   private drawBridges(view: GroundView, width: number, height: number, scene: SceneLight) {
     const { gl } = this;
-    if (!this.bridgeImage || !this.terrainFramebuffer) return;
+    if (!this.bridgeImage || !this.deckMask || !this.terrainFramebuffer) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.terrainFramebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bridgeImage, 0);
+    // segunda saída: a máscara do tabuleiro (limpa junto, desenhada só pelas pontes)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.deckMask, 0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    this.bridgesDrawn++;
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const water = this.waterWeights();
     const bindRelief = (program: Program, extra: [string, WebGLTexture][]) => this.relief.bindSample(program, view, width, height, extra);
     this.bridges.draw(view, width, height, scene, { blank: this.blank, water, bindRelief });
+    // a máscara é só das pontes: as escadas (e quem usar o quadro depois) desenham numa saída só
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, null, 0);
     // Escadas na mesma imagem, por cima das pontes.
     this.stairs.draw(view, width, height, scene, { blank: this.blank, bindRelief });
   }
@@ -867,6 +899,7 @@ export class GroundRenderer {
     if (this.reliefImage) gl.deleteTexture(this.reliefImage);
     if (this.floorImage) gl.deleteTexture(this.floorImage);
     if (this.bridgeImage) gl.deleteTexture(this.bridgeImage);
+    if (this.deckMask) gl.deleteTexture(this.deckMask);
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

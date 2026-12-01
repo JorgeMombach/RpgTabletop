@@ -15,6 +15,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Alterado
 
 - **Arrastar o mapa mais leve:** durante o arraste só a imagem anda; o mapa é redesenhado com uma folga em volta a cada pedaço do caminho e fica nítido ao soltar (a água para enquanto arrasta, como no zoom). Ajuda em computador com placa de vídeo integrada.
+- **Ponte por cima dos objetos:** pedras, troncos, barris e outros objetos embaixo de uma ponte ficam escondidos pelo tabuleiro (antes apareciam por cima dele). Os marcados *Acima dos tokens*, como as árvores, continuam por cima.
+- **Sombras mais suaves:** a sombra do sol de paredes, relevo, objetos e tokens tem a borda macia.
 - **Pintar relevo sem engasgar:** a resposta do cálculo do relevo segurava a tela por 70 a 150 ms a cada traço (mais em computador fraco); agora leva poucos milissegundos.
 - **Construir:** a ferramenta *Pincel* agora se chama *Pintar efeitos* (é ela que pinta fogo, gelo, teia… casa a casa).
 

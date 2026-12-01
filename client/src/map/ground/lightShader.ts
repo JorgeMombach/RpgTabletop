@@ -44,6 +44,27 @@ uniform float uWeight;
 void main() { outColor = vec4(uWeight, 0.0, 0.0, 1.0); }`;
 
 /**
+ * Sombra macia (docs/design/sombras.md): a máscara da sombra do sol desfocada numa direção (`uStep`, um passo em
+ * fração da textura), nove amostras com pesos de gaussiana. Duas passadas (de lado e de cima) fazem o desfoque inteiro.
+ */
+export const SHADOW_BLUR_FRAGMENT = `#version 300 es
+precision highp float;
+${NO_UNROLL}
+out vec4 outColor;
+uniform sampler2D uImage;
+uniform vec2 uCanvas;
+uniform vec2 uStep;
+const float WEIGHTS[5] = float[5](0.2270, 0.1945, 0.1216, 0.0541, 0.0162);
+void main() {
+  vec2 at = gl_FragCoord.xy / uCanvas;
+  float sum = texture(uImage, at).r * WEIGHTS[0];
+  for (int k = 1; k < 5 + uNoUnroll; k++) {
+    sum += (texture(uImage, at + uStep * float(k)).r + texture(uImage, at - uStep * float(k)).r) * WEIGHTS[k];
+  }
+  outColor = vec4(sum, 0.0, 0.0, 1.0);
+}`;
+
+/**
  * Ambiente + sol fora da sombra (guardado pela metade). Debaixo do telhado invisível (cômodo fechado,
  * docs/design/paredes.md): sem sombra e só uma parte do sol (`uIndoor`).
  */

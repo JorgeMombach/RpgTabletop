@@ -20,7 +20,9 @@ const lift = (kind: BridgeKind) => BRIDGE_WATER_LIFT[kind].toFixed(3);
 const COMMON = `#version 300 es
 precision highp float;
 ${NO_UNROLL}
-out vec4 outColor;
+layout(location = 0) out vec4 outColor;
+// máscara do tabuleiro e das cabeceiras (sem sombra nem caminho): os objetos de baixo somem embaixo dela
+layout(location = 1) out vec4 outDeck;
 const int KIND = KIND_INDEX;  // o tipo deste programa (as funções abaixo só desenham as pontes dele)
 uniform vec4 uBridgeEnds[${MAX_BRIDGES}];  // ponta de saída (xy) e de chegada (zw), em casas
 uniform vec4 uBridgeInfo[${MAX_BRIDGES}];  // largura, nível na saída, nível na chegada, tipo
@@ -272,6 +274,7 @@ void main() {
   color *= 1.0 - dark;
   alpha = alpha + dark * (1.0 - alpha);
   // cabeceiras e tabuleiro (o de cima, o último da lista)
+  float cover = 0.0;
   for (int k = 0; k < ${MAX_BRIDGES} + uNoUnroll; k++) {
     if (k >= uBridgeCount) break;
     if (int(uBridgeInfo[k].w) != KIND) continue;
@@ -287,16 +290,19 @@ void main() {
         float lit = relativeShade(vec3(side * 1.6, 0.6));
         color = top.rgb * mix(1.0, clamp(lit, 0.45, 1.35), rim * mix(0.35, 1.0, gap));
         alpha = 1.0;
+        cover = 1.0;
       }
     } else {
       vec4 end = ends(k, l, c);
       if (end.a > 0.0) {
         color = color * (1.0 - end.a) + end.rgb;
         alpha = alpha + end.a * (1.0 - alpha);
+        cover = cover + end.a * (1.0 - cover);
       }
     }
   }
   if (alpha <= 0.001) discard;
   outColor = vec4(color, alpha);
+  outDeck = vec4(cover);
 }`;
 }
