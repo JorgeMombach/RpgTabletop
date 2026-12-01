@@ -19,15 +19,16 @@ O desenho e as metas estão em `docs/design/desempenho.md`.
 
 ## Passos
 
-1. **Dev rodando:** `preview_start` com o nome `dev` (servidor :3999 + Vite :5173). Abra pelo `localhost`, que entra como mestre.
-2. **Janela à vista:** `tabs_context` tem que dizer que o painel do navegador está **exibido**. Com ele escondido, o navegador segura os quadros e os números não valem.
-3. **Tamanho fixo:** `resize_window` 1600 × 900, para comparar medições. Volte para `desktop` no fim.
-4. **Abrir** `http://localhost:5173/?bench` (`navigate`), esperar 3 s e conferir que `window.rpgBench` existe.
-5. **Rodar só o que a mudança toca** (ex.: `run(["forestWind"])`, `run(["zoom", "pan"])`); o teste inteiro (`run()`, ~2 min) fica para fechar um bloco ou versão. Pedido só um cenário, o que prepara a cena para ele (primeira água, relevo) roda sem medir. Rode em duas chamadas do `javascript_tool`:
+1. **Dev rodando:** `preview_start` com o nome `dev` (servidor :3999 + Vite :5173). Abra pelo `localhost`, que entra como mestre. Se o dono já tem o dev desta pasta rodando (portas ocupadas), use o dele em vez de subir outro.
+2. **Só esta aba na mesa:** outra aba ou janela do app aberta (o `npm run dev` abre uma sozinho no navegador padrão; o app do mestre também conta se estiver ligado ao mesmo servidor) segue a cena de teste e redesenha a cena pesada junto. Isso levou o `water50` de 50 para 66–83 ms sem mudança de código (B-01). O teste avisa no console e grava `connections` no relatório: tem que ser `1`. Se não for, peça ao dono para fechar as outras abas antes de medir.
+3. **Janela à vista:** `tabs_context` tem que dizer que o painel do navegador está **exibido**. Com ele escondido, o navegador segura os quadros e os números não valem.
+4. **Tamanho fixo:** `resize_window` 1600 × 900, para comparar medições. Volte para `desktop` no fim.
+5. **Abrir** `http://localhost:5173/?bench` (`navigate`), esperar 3 s e conferir que `window.rpgBench` existe.
+6. **Rodar só o que a mudança toca** (ex.: `run(["forestWind"])`, `run(["zoom", "pan"])`); o teste inteiro (`run()`, ~2 min) fica para fechar um bloco ou versão. Pedido só um cenário, o que prepara a cena para ele (primeira água, relevo) roda sem medir. Rode em duas chamadas do `javascript_tool`:
    - `window.__benchResult = null; window.rpgBench.run(["forestWind"]).then((r) => (window.__benchResult = r), (e) => (window.__benchResult = { erro: e.message })); "começou"`
    - depois, repetindo até vir: `for (let i = 0; i < 40 && !window.__benchResult; i++) await new Promise((r) => setTimeout(r, 1000)); JSON.stringify(window.__benchResult)`
-6. **Salvar** o JSON formatado em `docs/desempenho/AAAA-MM-DD-<rótulo>.json` (rótulo curto: `inicio`, `zoom`, `vazamento`…).
-7. **Comparar** com o arquivo anterior da pasta. Monte uma tabela por cenário com `p95Ms`, `worstMs` e `heapMb`: antes, depois e a diferença. No `water50`, compare também `water50Before` com o fim do `water50` (memória e `gl`).
+7. **Salvar** o JSON formatado em `docs/desempenho/AAAA-MM-DD-<rótulo>.json` (rótulo curto: `inicio`, `zoom`, `vazamento`…).
+8. **Comparar** com o arquivo anterior da pasta. Monte uma tabela por cenário com `p95Ms`, `worstMs` e `heapMb`: antes, depois e a diferença. No `water50`, compare também `water50Before` com o fim do `water50` (memória e `gl`).
 
 Se der erro, a mensagem diz qual ação foi recusada. A cena de teste se apaga sozinha; se sobrar uma chamada "Teste de desempenho", apague-a no painel de cenas.
 
@@ -45,6 +46,7 @@ Rode como o teste inteiro (a promessa numa chamada, a espera em outra). Para ach
 - **Tempo das peças:** antes de rodar, envolva com cronômetro o método suspeito pelo protótipo (`const { GroundRenderer } = await import(<url do módulo>)`; guarde `performance.now()` antes e depois numa lista) e leia a lista no fim. Assim se separa o que custa (ex.: `ReliefPass.setWindows` levava 70–155 ms).
 - **O cenário está medindo o que deve?** O `settle` espera 1 s sem quadro acima de 25 ms; trabalho que termina depois disso cai no cenário seguinte (já aconteceu com o relevo dentro do `forestWind`).
 - **Teste A/B:** desligue a mudança suspeita por uma constante marcada `// TEMP`, meça, volte e confira por busca que não sobrou.
+- **Versão antiga contra a atual (piora sem suspeito):** `git worktree add --detach <pasta no scratchpad> <commit>`; na worktree, `node_modules` com junções para os pacotes do principal, **menos** `@rpg/*` (junções para as pastas da própria worktree); no `client/vite.config.ts` dela, outra porta (`strictPort`), o proxy para outra porta de servidor e `fs.allow` com a pasta do usuário (as fontes vêm do `node_modules` principal). Suba servidor (`tsx src/index.ts --dev --port …`) e Vite em segundo plano e meça os dois lados com servidor limpo (outra worktree para o código atual). Ao terminar, apague as junções com `cmd /c rmdir` **antes** do `git worktree remove --force`, senão a remoção entra nelas e apaga o `node_modules` de verdade.
 
 ## Metas
 

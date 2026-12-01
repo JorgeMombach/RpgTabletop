@@ -30,6 +30,8 @@ export interface BenchReport {
   scenarios: Partial<Record<ScenarioId, ScenarioResult>>;
   /** Só com o "água 50×": memória e objetos da placa antes de começar. */
   water50Before?: { heapMb: number | null; gl: GlCounts };
+  /** Conexões na mesa ao começar; mais de 1 = outra aba do app redesenhando junto, e a medição não vale. */
+  connections: number | null;
 }
 
 declare global {
@@ -47,6 +49,25 @@ function heapMb(): number | null {
   if (typeof memory !== "object" || memory === null) return null;
   const used: unknown = Reflect.get(memory, "usedJSHeapSize");
   return typeof used === "number" ? Math.round((used / 1048576) * 10) / 10 : null;
+}
+
+/**
+ * Quantas conexões entraram na mesa (rota de dev do servidor); avisa no console se há outra além desta. Outra aba do
+ * app aberta (o `npm run dev` abre uma sozinho) segue a cena de teste e redesenha a cena pesada junto: o `water50` foi
+ * de 50 para 66–83 ms só por isso (B-01). `null` = não deu para perguntar.
+ */
+async function checkConnections(): Promise<number | null> {
+  try {
+    const response = await fetch("/__dev/conexoes");
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    const connections = typeof body === "object" && body !== null && "connections" in body ? body.connections : null;
+    if (typeof connections !== "number") return null;
+    if (connections > 1) console.warn(`[rpgBench] ${connections} conexões na mesa: feche as outras abas e janelas do app (o \`npm run dev\` abre uma sozinho), senão a medição não vale.`);
+    return connections;
+  } catch {
+    return null;
+  }
 }
 
 /** Mede os intervalos entre quadros enquanto `action` roda (mais `tailMs` depois, para o que vem atrasado). */
@@ -146,6 +167,7 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
   const prepares = (id: ScenarioId) => wanted(id) || wanted("forestWind");
   const scenarios: Partial<Record<ScenarioId, ScenarioResult>> = {};
   let water50Before: BenchReport["water50Before"];
+  const connections = await checkConnections();
   const scene = await buildBenchScene();
   try {
     fitMap();
@@ -197,6 +219,7 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       screen: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio },
       scenarios,
       ...(water50Before && { water50Before }),
+      connections,
     };
   } finally {
     await removeBenchScene(scene);
@@ -208,6 +231,7 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
  * Cada vez enquadra o mapa e espera assentar antes.
  */
 export async function repeatZoom(times: number): Promise<ScenarioResult[]> {
+  await checkConnections();
   const scene = await buildBenchScene();
   try {
     const results: ScenarioResult[] = [];
@@ -224,6 +248,7 @@ export async function repeatZoom(times: number): Promise<ScenarioResult[]> {
 
 /** Só os traços de água do "água 50×", `times` vezes, na cena pesada (para achar de onde vêm os quadros lentos). */
 export async function repeatWater(times: number): Promise<ScenarioResult> {
+  await checkConnections();
   const scene = await buildBenchScene();
   try {
     fitMap();

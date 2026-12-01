@@ -1,0 +1,34 @@
+{
+  "when": "2026-12-01T18:35:42.989Z",
+  "version": "2.16.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "scenarios": {
+    "water50": {
+      "frames": 714,
+      "medianMs": 16.8,
+      "p95Ms": 50,
+      "worstMs": 66.6,
+      "heapMb": 266.9,
+      "gl": {
+        "textures": 70,
+        "buffers": 85,
+        "programs": 72,
+        "framebuffers": 26
+      }
+    }
+  },
+  "water50Before": {
+    "heapMb": 232.4,
+    "gl": {
+      "textures": 70,
+      "buffers": 85,
+      "programs": 72,
+      "framebuffers": 26
+    }
+  },
+  "connections": 1
+}

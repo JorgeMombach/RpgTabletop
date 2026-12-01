@@ -27,4 +27,4 @@ Os números de cada cenário:
 - **memória do JS:** em MB;
 - **objetos vivos na placa de vídeo:** texturas, buffers, programas e framebuffers.
 
-Compare sempre medições com o mesmo tamanho de tela (`screen` no arquivo).
+Compare sempre medições com o mesmo tamanho de tela (`screen` no arquivo). E só medições com uma conexão na mesa (`connections: 1`; os arquivos antes de 2026-12-01 não têm o campo): outra aba do app aberta redesenha a cena junto e piora os números.

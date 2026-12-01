@@ -26,12 +26,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-### B-01 — Pintar água 50 vezes ficou mais lento (M) · pronto para fazer
+### B-01 — Pintar água 50 vezes ficou mais lento (M) · feito, na branch feat/ajustes-2.17
 - **Por quê:** desempenho é prioridade. No teste de desempenho, o cenário `water50` foi de p95 50 ms (2026-11-25, `docs/desempenho/2026-11-25-zoom-agua.json`) para 67 ms (2026-12-01, `2026-12-01-relevo.json`).
 - **Pronto quando:** a causa está achada e, se for regressão, o `water50` volta a ≤ 50 ms sem perder o mar aberto nem a costa (2.16) — ou está explicado por que o custo novo é o preço de algo aprovado, com o número registrado.
 - **Testes:** `rpgBench.run(["water50"])` antes e depois (e `repeatWater` para separar ruído); testes de água (`server/test/water.test.ts`) verdes; foto do mar aberto e de um lago antes/depois (`rpgDev.cena("mar")`).
 - **Onde mexer:** suspeitos são o preenchimento do mar aberto (`SEA_FILL_CELLS` em `shared/src/water.ts`, campo maior a cada traço) e a moldura no Worker (`client/src/map/ground/waterWorker.ts`). Skill `desempenho` (seção *Achar a causa de uma piora*). [design/mar.md](design/mar.md), [design/agua.md](design/agua.md).
-- **Notas:** —
+- **Notas:** (2026-12-01) **Não é regressão do código; é o ambiente da medição.**
+  - A/B no mesmo navegador, 1600 × 900, cada lado com servidor e Vite próprios e limpos (worktrees temporárias, portas 3988/3989 e 5183/5184): `edfe2d7` (o dos 50 ms) deu `repeatWater(50)` p95 50,1 e 50,0; o código atual (2.16.0) deu 50,0 e 50,0, e o `run(["water50"])` deu 50,1 e 50,0 ([2026-12-01-agua-limpo.json](desempenho/2026-12-01-agua-limpo.json)). As tarefas longas de cada ação têm a mesma mediana nos dois (54–56 ms).
+  - No dev de sempre (5173/3999), o mesmo código e o mesmo estado da mesa deram 66,6, 66,6 e 83,2. A diferença: havia um **Chrome conectado ao mesmo dev** (o `npm run dev` abre uma aba sozinho, `open: true` em `client/vite.config.ts`). Essa aba entra como mestre, segue a cena de teste e redesenha a cena pesada a cada ação, disputando processador e placa de vídeo com a medição. As medições de 2026-12-01 (`arraste`, `relevo`) provavelmente pegaram isso.
+  - Onde vai o tempo de cada ação (para quem for otimizar depois): o `state:full` dispara um render do React no microtask logo após a mensagem do socket (o Zustand usa `useSyncExternalStore`, faixa síncrona); render ~10–20 ms (o shell inteiro, `DesktopShell`, re-renderiza a cada ação; muitos `Box`/`Tooltip` do Mantine) e o resto da tarefa (~30 ms) é commit e efeitos. Os handlers do socket, o ack e o desenho na placa (`GroundRenderer.render` ~2 ms) são baratos. Tudo medido no dev (React em modo de desenvolvimento, mais lento que o empacotado).
+  - O p95 do `water50` anda em degraus de quadro (50 = 3 quadros, 66,6 = 4): tarefas de 30–60 ms ficam na fronteira, então uma rodada só não separa piora de ruído.
+  - Para não repetir (decisão do dono: skill + aviso no teste): rota de dev `GET /__dev/conexoes` (`server/src/app.ts`, só com `--dev` e só do próprio computador; teste em `server/test/dev-connections.test.ts`) conta as conexões que entraram na mesa; o `rpgBench` (`client/src/bench/bench.ts`) pergunta ao começar, avisa no console se há mais de uma e grava `connections` no relatório do `run`. Skill `desempenho`: passo "Só esta aba na mesa" e o roteiro do A/B com worktree. Conferido no dev com o Chrome aberto: `connections: 2` e o aviso no console. Sem linha no CHANGELOG nem no roteiro de teste: só muda o teste de desempenho do desenvolvimento.
 
 ### B-02 — Medir a 2.16 no PC com placa integrada (P) · em espera (depende do dono)
 - **Por quê:** os ganhos do bloco de desempenho da 2.16 (arraste no palco, resolução automática, relevo no Worker) só aparecem em máquina fraca; aqui elas não perdem quadros.

@@ -69,7 +69,7 @@ export interface AppOptions {
   detectAddresses?: boolean;
   /** Pasta de sons do mestre (E25); sem ela, só os sons gerados pelo app. */
   soundsDir?: string | null;
-  /** Só no desenvolvimento: pasta onde a foto do mapa (`rpgDev.foto`) é gravada; sem ela, a rota não existe. */
+  /** Só no desenvolvimento: pasta onde a foto do mapa (`rpgDev.foto`) é gravada; sem ela, as rotas `/__dev` não existem. */
   devPhotos?: string;
 }
 
@@ -137,9 +137,9 @@ export function createApp(opts: AppOptions) {
   // ler a imagem inteira. Só com a pasta configurada (o `--dev` configura) e só do próprio computador.
   const devPhotos = opts.devPhotos;
   if (devPhotos) {
+    const fromThisComputer = (request: express.Request) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(request.socket.remoteAddress ?? "");
     app.post("/__dev/foto", express.json({ limit: "60mb" }), (req, res) => {
-      const remote = req.socket.remoteAddress ?? "";
-      if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote)) return void res.status(403).end();
+      if (!fromThisComputer(req)) return void res.status(403).end();
       const body: unknown = req.body;
       const name = typeof body === "object" && body !== null && "name" in body ? body.name : null;
       const dataUrl = typeof body === "object" && body !== null && "dataUrl" in body ? body.dataUrl : null;
@@ -150,6 +150,12 @@ export function createApp(opts: AppOptions) {
       const file = joinPath(devPhotos, `${name}.png`);
       writeFileSync(file, Buffer.from(dataUrl.slice(PNG_PREFIX.length), "base64"));
       res.json({ path: file });
+    });
+    // Quantas conexões entraram na mesa (B-01): o teste de desempenho avisa quando há outra aba do app aberta, que
+    // redesenha a cena pesada junto e piora a medição (o `npm run dev` abre uma sozinho).
+    app.get("/__dev/conexoes", (req, res) => {
+      if (!fromThisComputer(req)) return void res.status(403).end();
+      res.json({ connections: io.sockets.adapter.rooms.get(SESSION_ROOM)?.size ?? 0 });
     });
   }
 
