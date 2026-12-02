@@ -98,7 +98,6 @@ export const GroundLayer = memo(function GroundLayer({
   view,
   size,
   lighting,
-  relief,
   reliefEpoch,
   smallScreen,
   walls,
@@ -108,7 +107,7 @@ export const GroundLayer = memo(function GroundLayer({
   floors,
   bridges,
   stairs,
-  stairRelief,
+  confirmedRelief,
   fadedProps,
   weather,
   tokenCasters,
@@ -137,9 +136,10 @@ export const GroundLayer = memo(function GroundLayer({
   stairs: Stair[];
   /**
    * Relevo confirmado, sem a prévia da pincelada: o perfil das escadas é refeito só quando ele muda (a conta da altura
-   * roda no processador; a cada movimento do pincel travaria).
+   * roda no processador; a cada movimento do pincel travaria). A prévia (`reliefPreview`, no estado do app) este
+   * componente assina sozinho (B-10): assinada pelo mapa, cada passo do pincel redesenhava o mapa inteiro no React.
    */
-  stairRelief: ReliefChunks;
+  confirmedRelief: ReliefChunks;
   /** Piso da cena (com a prévia da passada, se houver). */
   floors: FloorChunks;
   /** Vento do clima para a poeira das dunas: 0 = nada, 1 = vento, 2 = tempestade de areia; direção 1 = direita. */
@@ -151,8 +151,6 @@ export const GroundLayer = memo(function GroundLayer({
   gm: boolean;
   /** Tela pequena (celular, tablet): o relevo guardado começa com menos detalhe (vale ao criar o motor). */
   smallScreen: boolean;
-  /** Relevo a desenhar (com a prévia da pincelada, se houver). */
-  relief: ReliefChunks;
   /** Sobe a cada relevo inteiro novo (outra cena, arquivo carregado). */
   reliefEpoch: number;
   /** Paredes, luzes e luz da cena (docs/design/luz.md); `null` = sem luz na placa (fica a película de antes). */
@@ -176,6 +174,9 @@ export const GroundLayer = memo(function GroundLayer({
   const renderer = engine?.renderer ?? null;
   const worker = engine?.worker ?? null;
   const reliefWorker = engine?.reliefWorker ?? null;
+  // Relevo a desenhar: a prévia da pincelada, se houver, senão o confirmado.
+  const reliefPreview = useApp((state) => state.reliefPreview);
+  const relief = reliefPreview ?? confirmedRelief;
   // Relevo: um pedido ao Worker por vez (o que muda durante ele vai junto no próximo), sempre com o relevo mais novo.
   const reliefQueue = useRef(new ReliefQueue());
   const reliefLatest = useRef(relief);
@@ -400,16 +401,16 @@ export const GroundLayer = memo(function GroundLayer({
   // Escadas: com o relevo confirmado (o perfil segue o chão); a camada é refeita no próximo desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setStairs(stairs, stairRelief);
+    renderer.setStairs(stairs, confirmedRelief);
     setVersion((value) => value + 1);
-  }, [renderer, stairs, stairRelief]);
+  }, [renderer, stairs, confirmedRelief]);
 
   // Objetos (docs/design/objetos.md): com o relevo confirmado (a base de cada um); as imagens são refeitas no desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setProps(props, stairRelief);
+    renderer.setProps(props, confirmedRelief);
     setVersion((value) => value + 1);
-  }, [renderer, props, stairRelief]);
+  }, [renderer, props, confirmedRelief]);
 
   // Objeto arrastado ou mexido pelas alças: o desenho acompanha (só o que muda; o resto do chão fica).
   const propDrag = usePropDrag();

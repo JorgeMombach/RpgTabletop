@@ -4,7 +4,7 @@ import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { glCounts, type GlCounts } from "./glCounters";
-import { dragReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
+import { dragReliefBrush, withReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
 import { useApp } from "../store";
 
 /**
@@ -206,9 +206,9 @@ async function keyPanScenario() {
 
 /**
  * Só o arraste do pincel de relevo, `times` vezes na cena pesada (B-10; cada vez desfeita depois): o p95 de cada um e
- * os cronômetros da última.
+ * os cronômetros da última. `withPasses`: também o tempo de placa de cada passo do desenho (deixa o arraste mais lento).
  */
-export async function repeatReliefDrag(times: number): Promise<{ results: ScenarioResult[]; detail: ReliefDragDetail | null }> {
+export async function repeatReliefDrag(times: number, withPasses = false): Promise<{ results: ScenarioResult[]; detail: ReliefDragDetail | null }> {
   await checkConnections();
   const scene = await buildBenchScene();
   try {
@@ -217,9 +217,11 @@ export async function repeatReliefDrag(times: number): Promise<{ results: Scenar
     const results: ScenarioResult[] = [];
     let detail: ReliefDragDetail | null = null;
     for (let index = 0; index < times; index++) {
-      detail = await withReliefTimers(async () => {
-        results.push(await measure(dragReliefBrush, 0));
-      });
+      detail = await withReliefBrush(() =>
+        withReliefTimers(async () => {
+          results.push(await measure(dragReliefBrush, 0));
+        }, withPasses),
+      );
       await settle();
       await undo("relief");
       await settle();
@@ -289,9 +291,11 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     let reliefDrag: ReliefDragDetail | undefined;
     if (wanted("reliefDrag")) {
       // só o arraste conta; o traço confirmado depois (servidor, relevo novo) assenta fora da medida e é desfeito
-      reliefDrag = await withReliefTimers(async () => {
-        scenarios.reliefDrag = await measure(dragReliefBrush, 0);
-      });
+      reliefDrag = await withReliefBrush(() =>
+        withReliefTimers(async () => {
+          scenarios.reliefDrag = await measure(dragReliefBrush, 0);
+        }),
+      );
       await settle();
       await undo("relief");
       await settle();

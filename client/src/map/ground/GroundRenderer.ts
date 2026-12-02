@@ -142,6 +142,12 @@ export class GroundRenderer {
   /** O que estava valendo no último desenho do terreno (redesenha só se mudar). */
   private drawn = "";
   private terrainDirty = true;
+  /**
+   * Só o relevo mudou (pedaços calculados, alturas novas, pontes ou escadas): refaz a camada do relevo e a das pontes e
+   * escadas, que leem a altura dele, sem o terreno e os pisos (B-10: o terreno inteiro a cada quadro do cálculo do
+   * relevo era o mais caro do desenho enquanto se pinta relevo).
+   */
+  private reliefDirty = false;
 
   /** O navegador desenha WebGL 2 (sem isso, o chão fica o desenho de antes). */
   static supported(): boolean {
@@ -215,14 +221,14 @@ export class GroundRenderer {
   setBridges(bridges: Bridge[], relief: ReliefChunks) {
     if (this.gl.isContextLost()) return;
     this.bridges.setBridges(bridges, relief);
-    this.terrainDirty = true;
+    this.reliefDirty = true;
   }
 
 /** Escadas da cena (e o relevo, para o perfil que segue o chão): a camada é refeita no próximo desenho. */
   setStairs(stairs: Stair[], relief: ReliefChunks) {
     if (this.gl.isContextLost()) return;
     this.stairs.setStairs(stairs, relief);
-    this.terrainDirty = true;
+    this.reliefDirty = true;
   }
 
   /** Objetos da cena e o relevo (a base de cada um): as imagens dos objetos são refeitas no próximo desenho. */
@@ -361,7 +367,7 @@ export class GroundRenderer {
     // objetos e escadas assentam na altura nova sem refazer a conta no processador (docs/design/desempenho.md)
     this.props.acceptReliefHeights(windows);
     this.stairs.acceptReliefHeights(windows);
-    this.terrainDirty = true;
+    this.reliefDirty = true;
   }
 
   /** Esquece pedaços do relevo (`"all"`: troca de cena, relevo apagado). */
@@ -372,7 +378,7 @@ export class GroundRenderer {
       this.props.forgetReliefHeights();
       this.stairs.forgetReliefHeights();
     }
-    this.terrainDirty = true;
+    this.reliefDirty = true;
   }
 
   /** Luz da cena para a sombra do relevo. */
@@ -523,7 +529,7 @@ export class GroundRenderer {
     this.startPasses();
     // Relevo: alguns pedaços por quadro; o que mudou faz o terreno redesenhar.
     this.pass("reliefBake");
-    if (this.relief.bake()) this.terrainDirty = true;
+    if (this.relief.bake()) this.reliefDirty = true;
     // A luz da face do relevo segue a luz da cena: mudando, a camada do relevo é refeita.
     const reliefLight = this.light.active ? this.light.scene : SCENE_LIGHT.day;
     const lightKey = [reliefLight.sunDirection.join(), reliefLight.shadowCells.toFixed(3), this.relief.shadowMix.toFixed(2)].join("|");
@@ -542,6 +548,13 @@ export class GroundRenderer {
       // Programa de terreno ou de piso ainda compilando: o terreno é refeito no próximo quadro.
       this.drawBridges(view, width, height, reliefLight);
       this.terrainDirty = this.terrain.pending || this.floor.pending || this.bridges.pending || this.stairs.pending;
+      this.reliefDirty = false;
+    } else if (this.reliefDirty) {
+      addCount("reliefRedraws", 1);
+      this.drawRelief(view, width, height, reliefLight);
+      this.drawBridges(view, width, height, reliefLight);
+      // Programa de ponte ou de escada ainda compilando: refaz no próximo quadro.
+      this.reliefDirty = this.bridges.pending || this.stairs.pending;
     }
     // Barranco e fundo da água na resolução da tela (só refaz quando a visão ou a água mudam).
     this.pass("waterBake");

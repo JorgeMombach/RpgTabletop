@@ -198,7 +198,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const stairShape = useApp((s) => s.stairBrush.shape);
   // Lidos no desenho da prévia do pincel dos objetos.
   const { propMode: propBrushMode, scatterSize: propBrushSize } = useApp(useShallow((s) => ({ propMode: s.propMode, scatterSize: s.scatterSize })));
-  const { tool, selectedId, hoverId, rulers, pings, areas, areaKind, areaFeet, calibRect, mapImage, placing, gathering, terrain, terrainEpoch, relief, reliefEpoch, reliefPreview, floors, floorPreview, groundFailed } = useApp(useShallow((s) => ({ tool: s.tool, selectedId: s.selectedId, hoverId: s.hoverId, rulers: s.rulers, pings: s.pings, areas: s.areas, areaKind: s.areaKind, areaFeet: s.areaFeet, calibRect: s.calibRect, mapImage: s.mapImage, placing: s.placing, gathering: s.gathering, terrain: s.terrain, terrainEpoch: s.terrainEpoch, relief: s.relief, reliefEpoch: s.reliefEpoch, reliefPreview: s.reliefPreview, floors: s.floors, floorPreview: s.floorPreview, groundFailed: s.groundFailed })));
+  const { tool, selectedId, hoverId, rulers, pings, areas, areaKind, areaFeet, calibRect, mapImage, placing, gathering, terrain, terrainEpoch, relief, reliefEpoch, floors, floorPreview, groundFailed } = useApp(useShallow((s) => ({ tool: s.tool, selectedId: s.selectedId, hoverId: s.hoverId, rulers: s.rulers, pings: s.pings, areas: s.areas, areaKind: s.areaKind, areaFeet: s.areaFeet, calibRect: s.calibRect, mapImage: s.mapImage, placing: s.placing, gathering: s.gathering, terrain: s.terrain, terrainEpoch: s.terrainEpoch, relief: s.relief, reliefEpoch: s.reliefEpoch, floors: s.floors, floorPreview: s.floorPreview, groundFailed: s.groundFailed })));
   // Celular: o terreno é desenhado com menos pixels por casa (pesa menos).
   const smallScreen = useSmallScreen();
   // Pôr conjurados no mapa (E21): casa sob o mouse, para a régua até quem conjurou.
@@ -1898,7 +1898,6 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
               view={stageView}
               size={stageSize}
               lighting={lighting}
-              relief={reliefPreview ?? relief}
               reliefEpoch={reliefEpoch}
               smallScreen={smallScreen}
               walls={chainWalls}
@@ -1908,7 +1907,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
               floors={floorPreview ?? floors}
               bridges={state.battle.bridges}
               stairs={state.battle.stairs}
-              stairRelief={relief}
+              confirmedRelief={relief}
               fadedProps={fadedProps}
               tokenCasters={tokenCasters}
               fog={fogInput}

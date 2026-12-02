@@ -30,6 +30,11 @@ export interface ReliefDragDetail {
   timers: Record<string, PieceSummary>;
   counts: Record<string, PieceSummary>;
   longFrames: LongFramesSummary | null;
+  /**
+   * Só pedido (`withPasses`): tempo médio de cada passo do desenho do chão durante o arraste (ms por desenho),
+   * esperando a placa a cada passo. Deixa o arraste mais lento: vale para comparar os passos, não como tempo de quadro.
+   */
+  passes?: Record<string, number>;
 }
 
 const round = (value: number) => Math.round(value * 10) / 10;
@@ -95,17 +100,31 @@ async function watchLongFrames(action: () => Promise<void>): Promise<LongFramesS
 }
 
 /**
- * Arrasta o pincel de relevo (nível 3, suave, raio 3) em zigue-zague pela cena pesada, em ~2 s, com o mapa
- * enquadrado. Ao soltar, o traço vai ao servidor como o da pessoa. Devolve a ferramenta e o pincel de antes.
+ * Roda `work` com a ferramenta de relevo e o pincel do teste (nível 3, suave, raio 3) escolhidos, e devolve a
+ * ferramenta e o pincel de antes. Fica fora da medida: trocar de ferramenta redesenha o mapa inteiro no React (~50 ms
+ * no notebook), coisa que a pessoa não faz no meio do traço.
  */
-export async function dragReliefBrush() {
+export async function withReliefBrush<Result>(work: () => Promise<Result>): Promise<Result> {
   const before = useApp.getState();
   const previousTool = before.tool;
   const previousBrush = before.reliefBrush;
   setTool("relief");
   useApp.setState({ reliefBrush: { ...previousBrush, level: 3, soft: true, radius: 3, mode: "level" } });
-  // a ferramenta nova chega ao mapa num redesenho do React
-  await wait(100);
+  try {
+    // a ferramenta nova chega ao mapa num redesenho do React
+    await wait(300);
+    return await work();
+  } finally {
+    setTool(previousTool);
+    useApp.setState({ reliefBrush: previousBrush });
+  }
+}
+
+/**
+ * Arrasta o pincel de relevo em zigue-zague pela cena pesada, em ~2 s, com o mapa enquadrado (a ferramenta já
+ * escolhida: `withReliefBrush`). Ao soltar, o traço vai ao servidor como o da pessoa.
+ */
+export async function dragReliefBrush() {
   const content = stageContent();
   // Eventos de ponteiro: o mapa escuta `onPointerDown/Move/Up`, e o Konva só os dispara para eventos de ponteiro (os
   // de mouse viram `mousedown` etc., que o pincel não escuta).
@@ -116,30 +135,42 @@ export async function dragReliefBrush() {
   const path: [number, number][] = [];
   for (let step = 0; step <= 60; step++) path.push([12 + (step / 60) * 32, 14 + (step / 60) * 2]);
   for (let step = 0; step <= 60; step++) path.push([44 - (step / 60) * 32, 20 - (step / 60) * 2]);
-  try {
-    const [firstCol, firstRow] = path[0];
-    fire("pointerdown", screenPointOf(firstCol, firstRow));
-    for (const [col, row] of path.slice(1)) {
-      fire("pointermove", screenPointOf(col, row));
-      await wait(16);
-    }
-    const [lastCol, lastRow] = path[path.length - 1];
-    fire("pointerup", screenPointOf(lastCol, lastRow));
-  } finally {
-    setTool(previousTool);
-    useApp.setState({ reliefBrush: previousBrush });
+  const [firstCol, firstRow] = path[0];
+  fire("pointerdown", screenPointOf(firstCol, firstRow));
+  for (const [col, row] of path.slice(1)) {
+    fire("pointermove", screenPointOf(col, row));
+    await wait(16);
   }
+  const [lastCol, lastRow] = path[path.length - 1];
+  fire("pointerup", screenPointOf(lastCol, lastRow));
 }
 
 /** Liga os cronômetros e o observador de quadros longos enquanto `action` roda e devolve o que eles juntaram. */
-export async function withReliefTimers(action: () => Promise<void>): Promise<ReliefDragDetail> {
+export async function withReliefTimers(action: () => Promise<void>, withPasses = false): Promise<ReliefDragDetail> {
   groundDiagnostics.timers = {};
   groundDiagnostics.counts = {};
+  const passTimes: Record<string, number> = {};
+  if (withPasses) groundDiagnostics.passTimes = passTimes;
   try {
     const longFrames = await watchLongFrames(action);
-    return { timers: summarize(groundDiagnostics.timers), counts: summarize(groundDiagnostics.counts), longFrames };
+    const detail: ReliefDragDetail = { timers: summarize(groundDiagnostics.timers), counts: summarize(groundDiagnostics.counts), longFrames };
+    if (withPasses) detail.passes = passAverages(passTimes);
+    return detail;
   } finally {
     groundDiagnostics.timers = null;
     groundDiagnostics.counts = null;
+    if (withPasses) groundDiagnostics.passTimes = null;
   }
+}
+
+/** Média por desenho de cada passo (`paints` = quantos desenhos), do mais caro ao mais barato. */
+function passAverages(passTimes: Record<string, number>): Record<string, number> {
+  const paints = passTimes.paints ?? 0;
+  const averages: Record<string, number> = { paints };
+  if (paints === 0) return averages;
+  const sorted = Object.entries(passTimes)
+    .filter(([label]) => label !== "paints")
+    .sort(([, first], [, second]) => second - first);
+  for (const [label, total] of sorted) averages[label] = round(total / paints);
+  return averages;
 }

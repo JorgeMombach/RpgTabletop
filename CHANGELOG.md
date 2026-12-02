@@ -17,6 +17,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Névoa e chuva mais leves para a placa de vídeo:** a fumaça da névoa de guerra e o molhado/neve no chão são desenhados com metade dos pixels e ampliados (são macios; a diferença não aparece). Na placa integrada, a névoa era a parte mais cara do mapa. O mesmo vale para a névoa por cima das copas das árvores (o que some no nunca visto e escurece no explorado).
 - **Luz das tochas mais leve para a placa de vídeo:** a sombra de objetos e tokens pela luz de uma tocha (ou de um efeito que acende luz) só é calculada quando há algum objeto ou token ao alcance dela; antes era calculada em toda a área iluminada, mesmo vazia. A imagem não muda.
 - **App do mestre usa a placa de vídeo dedicada:** num PC com duas placas (a integrada do processador e uma dedicada), o app pede a dedicada; antes o mapa podia ser desenhado na integrada, bem mais lenta.
+- **Pintar relevo sem derrubar o fps:** arrastar o pincel de relevo redesenhava a tela inteira do mapa a cada passo do mouse, e cada pedaço de relevo pronto refazia o terreno todo. Agora só a camada do relevo (e as pontes e escadas, que assentam nele) é refeita. No notebook de teste, o fps enquanto se pinta foi de ~30 (com trancos de até um quarto de segundo) para 60.
+- **Teste de desempenho:** mede também pintar relevo arrastando o mouse.
 - **Andar com o mapa pelo W A S D mais leve:** segurar W, A, S ou D anda com o mapa como o arraste (só a imagem anda, o mapa é redesenhado com folga e fica nítido ao soltar a tecla). Antes o mapa inteiro era redesenhado a cada quadro e o fps caía bem mais que arrastando com o mouse (na placa integrada, de ~25 para ~56 quadros por segundo).
 
 ## [2.16.0] - 2026-12-01

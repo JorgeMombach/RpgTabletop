@@ -85,7 +85,7 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
 - **Onde mexer:** `client/src/map/ground/GroundLayer.tsx` (relógio da água), depende de como o B-21 guarda as camadas paradas.
 - **Notas:** —
 
-### B-10 — Relevo derruba o fps enquanto é pintado (M) · em andamento (feat/ajustes-2.17)
+### B-10 — Relevo derruba o fps enquanto é pintado (M) · feito, na branch feat/ajustes-2.17 (falta o dono conferir no PC de mesa)
 - **Por quê:** "adicionar relevo segue tendo uma perda imensa de fps (cai abaixo dos 20); depois de adicionado, volta ao normal". O empacotamento já foi para o Worker (`f5d37e2`); o que sobra é o cálculo na placa a cada traço.
 - **Pronto quando:** a causa medida (cronômetro em `ReliefPass` e no Worker); o cálculo dividido em fatias com limite de tempo por quadro (ou fora da linha principal); cenário `relief` com p95 ≤ 33 ms na placa integrada.
 - **Testes:** desempenho, `run(["relief"])` antes e depois, com o nome da placa; em tela, pintar um morro com o medidor de fps.
@@ -105,10 +105,24 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
     - as peças do relevo são baratas: prévia 0,7 ms, envio à placa 0,6 ms por pedaço, campos e sombra < 0,1 ms de processador, pontes e dunas ~0;
     - o Worker leva ~1,2 s por pedido (~36 pedaços × 34 ms): é atraso para o relevo aparecer, não queda de fps;
     - a placa calcula até 8 pedaços por quadro (média 7,7) em ~45 quadros, e o terreno é redesenhado inteiro em 96 quadros dos ~170. Isso não pesa no notebook, mas pode pesar na integrada fraca do PC de mesa.
-  - **Falta (antes da fase 2):** o dono rodar o *Teste de desempenho* no executável do PC de mesa e colar o relatório (`reliefDrag` e `variants.reliefDrag`). O React de produção é mais rápido que o de desenvolvimento; lá se vê quanto sobra do React e quanto é a placa (cálculo dos pedaços e terreno redesenhado).
-  - **Fase 2 (proposta):**
-    - tirar a prévia do estado que o `BattleMap` assina e mandá-la direto ao `GroundLayer`/renderer;
-    - se a placa pesar: limite de tempo por quadro no `bake` e redesenho do terreno por lote.
+  - **Fase 2 (corrigir), feita na branch:**
+    - **Prévia fora do `BattleMap`:** o `GroundLayer` assina `reliefPreview` sozinho. A prop `relief` saiu e a `stairRelief` virou `confirmedRelief`. A cada passo do pincel, só o chão redesenha no React (`battleMapRender` de 66 para 1 vez por arraste).
+    - **Só isso piorou o arraste** (mediana de 50 ms, p95 de 133–183): sem o React segurando o ritmo, a placa virou o gargalo. Com `repeatReliefDrag(1, true)` (tempo de placa de cada passo), o terreno redesenhado inteiro levava 25 ms por desenho e acontecia em quase todos, porque cada lote de pedaços prontos (e cada `setBridges` da prévia) marcava `terrainDirty`.
+    - **Relevo sem refazer o terreno:** marca nova `reliefDirty` em `GroundRenderer.ts`. Pedaços calculados, alturas novas, `forgetRelief`, `setBridges` e `setStairs` refazem só a camada do relevo e a das pontes/escadas. Terreno e pisos não leem o relevo. Mudança de luz, de visão ou de terreno continua refazendo tudo.
+    - **Teste:** a troca de ferramenta e de pincel saiu de dentro da medida (`withReliefBrush`), porque redesenha o mapa (~50 ms) e a pessoa não faz isso no meio do traço.
+  - **Depois, no notebook** (`docs/desempenho/2026-12-01-relevo-arraste-depois.json`, mesma placa):
+
+    | Cenário | p95 antes → depois | pior antes → depois |
+    |---|---|---|
+    | `reliefDrag` | 66–83 → 33,3–33,4 | 233–250 → 33,5 |
+    | `relief` | 33,4 → 16,9 | 83,4 → 33,4 |
+
+    A mediana do `reliefDrag` foi de 33 para 16,7.
+  - **Falta:**
+    - o dono conferir no PC de mesa (roteiro em `docs/testes/2.17.md`, *Pintar relevo sem derrubar o fps*) e colar o relatório do *Teste de desempenho* (`variants.reliefDrag` e `reliefDrag`);
+    - se lá ainda pesar, o próximo passo é o cálculo dos pedaços: até 8 por quadro, 7,5 ms de placa no notebook. Dá para baixar o `BAKE_PER_FRAME` ou dividir campos e sombra em quadros diferentes, ao custo de o relevo aparecer um pouco mais tarde.
+  - **Sobra conhecida:** ao soltar, a resposta do servidor (o relevo confirmado) ainda faz um quadro de ~40–70 ms (`DOMWebSocket.onmessage`: o `BattleMap` redesenha com o relevo novo, e objetos e escadas refazem a base). É um tranco só, no fim do traço.
+  - **Piso e terreno têm o mesmo defeito da prévia** (`floorPreview` assinado pelo `BattleMap`, `terrainPreview` num `useState` dele): virou o B-22.
   - **Armadilha:** o `gpuName()` voltou `null` no fim do `repeatReliefDrag` (a cena de teste já tinha sido apagada); a placa foi anotada à mão.
 
 ### B-11 — Ponteiro do mouse por ferramenta (M) · pronto para fazer
@@ -193,6 +207,13 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
 - **Pronto quando:** desenho aprovado (ADR); arraste e zoom com água animando no PC de mesa mantendo a meta do B-08 (≥ 55 fps, p95 ≤ 25 na *Automática*); visual parado igual.
 - **Testes:** teste de desempenho do app no PC de mesa (arraste, zoom, parado com animação); fotos de antes/depois.
 - **Onde mexer:** `client/src/map/ground/GroundRenderer.ts`, `GroundLayer.tsx`; [design/renderizador-chao.md](design/renderizador-chao.md), [design/desempenho.md](design/desempenho.md).
+- **Notas:** —
+
+### B-22 — Pincel de piso e de terreno redesenham o mapa inteiro a cada passo (M) · pronto para fazer
+- **Por quê:** achado no B-10. A prévia do pincel de relevo, assinada pelo `BattleMap`, fazia o mapa inteiro redesenhar no React a cada passo do mouse (~43 ms no notebook, com o React de desenvolvimento). O piso tem o mesmo desenho (`floorPreview` no estado do app, lido pelo `BattleMap`), e o terreno também (`terrainPreview` num `useState` do `BattleMap`).
+- **Pronto quando:** pintar piso e terreno arrastando com p95 ≤ 33 ms na cena pesada. A prévia sai do `BattleMap` e vai direto ao `GroundLayer` (e ao `FloorLayer`/`TerrainLayer` do caminho sem WebGL), como foi feito com o relevo.
+- **Testes:** desempenho, um cenário como o `reliefDrag` para piso e para terreno (`client/src/bench/reliefDrag.ts`), antes e depois, com o cronômetro `battleMapRender`; em tela, pintar com o medidor de fps.
+- **Onde mexer:** `client/src/map/BattleMap.tsx` (`terrainAt`, o pincel de piso que grava `floorPreview` e as props do `GroundLayer`), `client/src/map/ground/GroundLayer.tsx`; o jeito do relevo está nas *Notas* do B-10.
 - **Notas:** —
 
 ### B-01 — Pintar água 50 vezes ficou mais lento (M) · feito, na branch feat/ajustes-2.17
