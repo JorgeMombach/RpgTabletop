@@ -29,6 +29,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- **Sombra do relevo em faixas por cima de pontes e escadas:** a sombra que o morro ou a cratera fazem no chão caía também na ponte e na escada que passam acima dele (no entardecer, uma faixa escura atravessando as tábuas). Agora a sombra do relevo é calculada na altura do tabuleiro e do degrau: só escurece onde o relevo tapa o sol deles de verdade.
 - **Ícones de *Objetos* sem "recarregar":** ao abrir o painel pela primeira vez, os ícones apareciam no desenho antigo e trocavam pelo novo um instante depois. Agora o mestre prepara o desenho dos objetos logo que o mapa abre, e um ícone que ainda não ficou pronto aparece vazio por um instante, sem o desenho antigo. Sem a placa de vídeo, continuam os ícones de antes.
 
 ## [2.16.0] - 2026-12-01

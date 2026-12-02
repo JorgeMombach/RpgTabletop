@@ -3,6 +3,7 @@ import { bindTextures, createTexture, linkProgram, uniformOf, useVertices, verte
 import { BAKE_FIELDS_FRAGMENT, BAKE_SHADOW_FRAGMENT, RELIEF_DRAW_FRAGMENT, RELIEF_SHADOW_MASK_FRAGMENT } from "./reliefShader";
 import { RELIEF_HEIGHT_RANGE } from "./reliefPack";
 import type { ReliefWindow } from "./reliefTypes";
+import type { HeightMap } from "./heightPass";
 import { addCount, timed } from "./groundDiagnostics";
 import type { SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
@@ -440,11 +441,19 @@ export class ReliefPass {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  /** A sombra do relevo na máscara de sombra do passo da luz (alvo já ligado), pela maior. */
-  drawShadowMask(view: GroundView, width: number, height: number) {
+  /**
+   * A sombra do relevo na máscara de sombra do passo da luz (alvo já ligado), pela maior. Com o mapa de alturas, a
+   * sombra no tabuleiro das pontes e no piso das escadas é a da altura delas (B-16).
+   */
+  drawShadowMask(view: GroundView, width: number, height: number, heights: HeightMap | null, levelHeight: number) {
     const { gl } = this;
     if (!this.index || !this.sun) return;
-    this.bindSample(this.shadowMask, view, width, height, []);
+    this.bindSample(this.shadowMask, view, width, height, heights ? [["uHeights", heights.texture]] : [["uHeights", this.shadowCurrent]]);
+    gl.uniform1f(uniformOf(gl, this.shadowMask, "uUseHeights"), heights ? 1 : 0);
+    if (heights) gl.uniform4f(uniformOf(gl, this.shadowMask, "uHeightArea"), heights.area.x, heights.area.y, heights.area.cols, heights.area.rows);
+    gl.uniform1f(uniformOf(gl, this.shadowMask, "uLevelHeight"), levelHeight);
+    gl.uniform2f(uniformOf(gl, this.shadowMask, "uSunDir"), this.sun.dir[0], this.sun.dir[1]);
+    gl.uniform1f(uniformOf(gl, this.shadowMask, "uRise"), this.sun.rise);
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.MAX);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

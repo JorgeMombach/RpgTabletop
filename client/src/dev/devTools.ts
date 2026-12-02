@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -89,6 +89,17 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await rect("sea", [16, 0], [30, 16]);
     await must("floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 12, y: 6 }, to: { x: 19, y: 8 } } });
     await must("weather:set", { kind: "snow", intensity: 1 });
+  },
+  // morro em volta de um lago, com escada de madeira subindo a encosta e ponte de tábuas (B-16)
+  escada: async () => {
+    await rect("grass", [0, 0], [20, 14]);
+    await must("relief:paint", { level: 1, soft: true, radius: 6, points: [10, 6] });
+    await must("relief:paint", { level: 2, soft: true, radius: 4, points: [10, 6] });
+    await rect("water", [8, 4], [12, 8]);
+    await must("relief:paint", { level: 0, soft: true, radius: 2.2, points: [10, 6] });
+    await must("stair:add", { shape: "path", points: [{ x: 2, y: 9 }, { x: 5, y: 11.5 }, { x: 10, y: 12 }, { x: 14, y: 10.5 }, { x: 16, y: 7 }], width: 2, material: "wood", exit: "up" });
+    await must("bridge:add", { from: { x: 6.5, y: 6 }, to: { x: 13.5, y: 6 }, width: 2, kind: "plank" });
+    await must("weather:set", { light: "dusk" });
   },
 };
 

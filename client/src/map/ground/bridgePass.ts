@@ -1,6 +1,6 @@
 import { BRIDGE_KINDS, reliefAt, TERRAIN_FINE, type Bridge, type BridgeKind, type ReliefChunks } from "@rpg/shared";
 import { bindTextures, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
-import { bridgeFragment, MAX_BRIDGES } from "./bridgeShader";
+import { bridgeFragment, bridgeHeightFragment, MAX_BRIDGES } from "./bridgeShader";
 import { faceLight, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
@@ -53,10 +53,13 @@ export class BridgePass {
   private readonly programs: ProgramCache<BridgeKind>;
   private scene: BridgeList = EMPTY_LIST;
   private draft: BridgeList = EMPTY_LIST;
+  /** O programa da altura no mapa da luz (B-16), à parte: ele desenha em outro momento do quadro. */
+  private readonly heightPrograms: ProgramCache<"height">;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.programs = new ProgramCache(gl, FULLSCREEN_VERTEX);
+    this.heightPrograms = new ProgramCache(gl, FULLSCREEN_VERTEX);
   }
 
   get empty(): boolean {
@@ -68,9 +71,41 @@ export class BridgePass {
     return this.draft.count > 0;
   }
 
-  /** Algum programa em uso (pela cena ou pelo rascunho) ainda compilando. */
+  /** Algum programa em uso (pela cena ou pelo rascunho, ou o da altura) ainda compilando. */
   get pending(): boolean {
-    return (!this.empty || this.hasDraft) && this.programs.pending;
+    return ((!this.empty || this.hasDraft) && this.programs.pending) || (!this.empty && this.heightPrograms.pending);
+  }
+
+  /**
+   * O tabuleiro no mapa de alturas da luz (alvo ligado, `width × height`, cobrindo `view`), em casas (`levelHeight`
+   * por nível). A mistura (pela maior; pela menor no A) já vem ligada por quem chama.
+   */
+  drawHeights(view: GroundView, width: number, height: number, levelHeight: number, water: BridgeGround["water"], blank: WebGLTexture) {
+    const { gl } = this;
+    this.heightPrograms.beginDraw();
+    if (this.empty) return;
+    const program = this.heightPrograms.get("height", bridgeHeightFragment);
+    if (!program) return;
+    gl.useProgram(program.program);
+    useVertices(gl, this.triangle);
+    bindTextures(gl, program, [
+      ["uWaterA", water ? water.second : blank],
+      ["uWaterB", water ? water.third : blank],
+    ]);
+    gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+    gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
+    gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
+    gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
+    gl.uniform1f(uniformOf(gl, program, "uHasWater"), water ? 1 : 0);
+    if (water) {
+      gl.uniform2f(uniformOf(gl, program, "uWeightsOrigin"), ...water.origin);
+      gl.uniform2f(uniformOf(gl, program, "uWeightsSize"), ...water.size);
+    }
+    gl.uniform4fv(uniformOf(gl, program, "uBridgeEnds[0]"), this.scene.ends);
+    gl.uniform4fv(uniformOf(gl, program, "uBridgeInfo[0]"), this.scene.info);
+    gl.uniform1i(uniformOf(gl, program, "uBridgeCount"), this.scene.count);
+    gl.uniform1f(uniformOf(gl, program, "uLevelHeight"), levelHeight);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   /** Começa a compilar o tipo escolhido na ferramenta, antes da primeira ponte dele. */
@@ -166,6 +201,7 @@ export class BridgePass {
 
   dispose() {
     this.programs.dispose();
+    this.heightPrograms.dispose();
     this.gl.deleteBuffer(this.triangle);
   }
 }

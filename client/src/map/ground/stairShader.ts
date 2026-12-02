@@ -1,5 +1,6 @@
 import { STAIR_SHAPES, type StairShape } from "@rpg/shared";
 import { NO_UNROLL } from "./glKit";
+import { HEIGHT_CODE } from "./heightCode";
 import { RELIEF_SAMPLE, SCREEN } from "./reliefShader";
 
 /**
@@ -107,7 +108,8 @@ vec3 hatch(vec2 c) { float stripe = smoothstep(0.3, 0.42, abs(fract((c.x + c.y) 
 float joint(float d, float width) { return mix(0.62, 1.0, mix(1.0, smoothstep(0.0, width, d), detail(4.0))); }
 `;
 
-const PATH = `
+/** Geometria da escada com caminho (lê a textura de dados por `data`): também a usa o programa da altura. */
+const PATH_GEOMETRY = `
 // ---------- escada com caminho ----------
 struct Local { float u; float v; float dist; vec2 side; };
 /** u ao longo (casas desde o pé), v através (com sinal), a distância e o lado, pelo trecho mais perto. */
@@ -171,7 +173,9 @@ float rampAt(int s, float u) {
   vec4 seg = segmentAt(s, u, n);
   return mix(seg.z, seg.w, clamp((u - seg.x) / max(seg.y - seg.x, 1e-4), 0.0, 1.0));
 }
+`;
 
+const PATH = `${PATH_GEOMETRY}
 /** A escada no ponto (opaca). */
 // Escadas legíveis (docs/design/estruturas-ajustes.md, teste em escadas-relevo-teste.html, "Legível"): espelho escuro,
 // nariz claro, mais claras conforme sobem e contorno escuro na mureta.
@@ -596,6 +600,49 @@ void main() {
   if (alpha <= 0.001) discard;
   outColor = vec4(color, alpha) * uOpacity;
 }`;
+
+/**
+ * Altura das escadas no relevo no mapa de alturas da luz (B-16): o piso do degrau em casas (o nível × 1,4), no topo (R)
+ * e no chão (B), sem bloquear nada (A fica no teto; a escada faz a própria sombra no passo dela). Assim a sombra do
+ * relevo e a dos objetos caem no degrau, e não no chão embaixo dele. Só as com caminho no relevo (a solta fica no chão).
+ * Mistura pela maior (pela menor no A), feita por quem chama.
+ */
+export function stairHeightFragment(): string {
+  return `#version 300 es
+precision highp float;
+${NO_UNROLL}
+out vec4 outColor;
+const int SHAPE = ${STAIR_SHAPES.indexOf("path")};
+const int MAXP = ${MAX_STAIR_PRIMS};
+const int MAXG = ${MAX_STAIR_SEGMENTS};
+const int PRIMS_AT = ${STAIR_PRIMS_AT};
+const int SEGS_AT = ${STAIR_SEGMENTS_AT};
+const float PI2 = 6.2831853;
+uniform highp sampler2D uStairData;
+uniform int uStairCount;
+uniform float uLevelHeight;      // casas de altura por nível do relevo
+${SCREEN}
+${HEIGHT_CODE}
+vec4 data(int s, int i) { return texelFetch(uStairData, ivec2(i, s), 0); }
+${PATH_GEOMETRY}
+void main() {
+  vec2 c = screenCell();
+  float top = -99.0;
+  for (int s = 0; s < ${MAX_STAIRS} + uNoUnroll; s++) {
+    if (s >= uStairCount) break;
+    if (int(data(s, 1).x) != SHAPE || int(data(s, 0).z + 0.5) != 0) continue;
+    vec4 box = data(s, 2);
+    if (c.x < box.x || c.y < box.y || c.x > box.z || c.y > box.w) continue;
+    Local L = stairLocal(s, c);
+    if (!onStair(s, L)) continue;
+    float f, tl, dh, k;
+    top = max(top, stairHeight(s, L.u, f, tl, dh, k));
+  }
+  if (top < -90.0) discard;
+  float h = encodeHeight(top * uLevelHeight);
+  outColor = vec4(h, 0.0, h, 1.0);
+}`;
+}
 
 /** Programa das escadas de um formato. */
 export function stairFragment(shape: StairShape): string {

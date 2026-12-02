@@ -13,7 +13,7 @@ import { StairPass } from "./stairPass";
 import { WallPass } from "./wallPass";
 import { WaterPass } from "./waterPass";
 import { PropPass } from "../props/propPass";
-import { HeightPass } from "./heightPass";
+import { HeightPass, LEVEL_HEIGHT, type StructureHeights } from "./heightPass";
 import { FogPass, type FogInput } from "./fogPass";
 import { EffectPass } from "../effects/effectPass";
 import { WeatherPass, type WeatherGround, type WeatherInput } from "../weather/weatherPass";
@@ -854,9 +854,15 @@ export class GroundRenderer {
     const shadowMargin = Math.max(5 * this.light.scene.shadowCells + 2, TORCH_MARGIN);
     // densidade da luz (meia resolução do canvas), em pixels por pixel CSS da tela
     this.pass("lightHeights");
-    this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin);
+    // tabuleiro das pontes e piso das escadas no mapa de alturas: a sombra do relevo e a dos objetos caem neles (B-16)
+    const water = this.bridges.empty ? null : this.waterWeights();
+    const structures: StructureHeights = (heightView, heightWidth, heightHeight, levelHeight) => {
+      this.bridges.drawHeights(heightView, heightWidth, heightHeight, levelHeight, water, this.blank);
+      this.stairs.drawHeights(heightView, heightWidth, heightHeight, levelHeight);
+    };
+    this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin, structures);
     this.pass("lightMap");
-    const lightSize = this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight), this.heights.output, this.effects.lights(), this.effects.darkness(), (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius));
+    const lightSize = this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT), this.heights.output, this.effects.lights(), this.effects.darkness(), (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius));
     // a imagem da luz sai em meia resolução (a camada dela estica para a tela)
     this.copyTo(this.lightImage, lightSize ?? this.drawSize);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
