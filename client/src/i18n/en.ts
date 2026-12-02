@@ -1390,6 +1390,7 @@ export const en: Partial<Messages> = {
   "pose.facingKeys": "turn 45°",
   "keys.height": "Up / down 5 ft (flying)",
   "keys.facing": "Turn facing 45°",
+  "keys.areaTurn": "Turn the area 15° (with the Area tool)",
   "viewAs.tip": "See the map as {name} (fog, vision and what they receive)",
   "viewAs.viewing": "Viewing as",
   "viewAs.who": "Player",

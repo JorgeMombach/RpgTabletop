@@ -61,6 +61,7 @@ const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0 };
 import { useSmallScreen } from "../layout";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
 import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
+import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./areaAim";
 import { AuraShape } from "./AuraShape";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
@@ -1183,8 +1184,20 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   }
 
   useEffect(() => {
-    if (tool !== "area") updateArea(null);
+    if (tool !== "area") {
+      updateArea(null);
+      useAreaAim.setState({ at: null });
+    }
   }, [tool]);
+
+  /** Q/E e Shift + roda (ferramenta Área): giram a prévia e a área posta, de 15 em 15°. */
+  function turnArea(steps: number) {
+    useAreaAim.setState((aim) => ({ angle: aim.angle + steps * AREA_TURN }));
+    const placed = areaRef.current;
+    if (placed && !areaDragging.current) updateArea({ ...placed, angle: placed.angle + steps * AREA_TURN });
+  }
+  const turnAreaRef = useRef(turnArea);
+  turnAreaRef.current = turnArea;
 
   // Trocar forma ou tamanho atualiza a área que já está no mapa.
   useEffect(() => {
@@ -1353,7 +1366,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       useApp.setState({ calibRect: { x: p.x, y: p.y, width: 0, height: 0 } });
     } else if (tool === "area") {
       areaDragging.current = true;
-      updateArea({ kind: areaKind, origin: areaOrigin(p, grid), angle: areaRef.current?.angle ?? 0, feet: areaFeet });
+      // põe o que a prévia mostrava: do token escolhido para o mouse, ou no mouse com o ângulo do Q/E
+      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid));
     } else if (rulerMode) {
       const cell = cellAt(p, grid);
       updateRuler({ from: cell, to: cell });
@@ -1433,6 +1447,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       setHoverCell((h) => (sameCell(h, cell) ? h : cell));
       return;
     }
+    // prévia da área seguindo o mouse (só de quem mira; não vai para o servidor)
+    if (tool === "area" && !areaDragging.current) useAreaAim.setState({ at: p });
     if (tool === "calibrate" && calibStart.current) {
       const s = calibStart.current;
       useApp.setState({
@@ -1442,7 +1458,10 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       const a = areaRef.current;
       // Esfera e cilindro: arrastar move o centro; as outras formas giram em volta da origem.
       const round = a.kind === "sphere" || a.kind === "cylinder";
-      updateArea(round ? { ...a, origin: areaOrigin(p, grid) } : { ...a, angle: angleTo(a, p) });
+      const next = round ? { ...a, origin: areaOrigin(p, grid) } : { ...a, angle: angleTo(a, p) };
+      updateArea(next);
+      // a próxima prévia começa no ângulo em que esta ficou
+      if (!round) useAreaAim.setState({ angle: next.angle });
     } else if (rulerRef.current) {
       updateRuler({ from: rulerRef.current.from, to: cellAt(p, grid) });
     }
@@ -1762,6 +1781,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       if (key === "+" || key === "=") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1.2);
       if (key === "-" || key === "_") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1 / 1.2);
       if (key === "0") return done(), fit();
+      // Ferramenta Área: Q e E giram a forma (no lugar dos atalhos de Área e Pintar efeitos; V ou Esc saem).
+      if (tool === "area" && (key === "q" || key === "e")) return done(), turnAreaRef.current(key === "q" ? -1 : 1);
       // Ferramentas (repetir a tecla volta para Mover, como no botão).
       const tools: Record<string, MapTool> = { v: "move", r: "ruler", q: "area", p: "ping", b: "draw", ...(gm ? { g: "walls", l: "torches", j: "chests", o: "props", e: "paint", m: "terrain", n: "relief", k: "floor", u: "bridge", y: "stair", f: "fog" } : {}) };
       // Teclas que também são do token ou do combate: com um token escolhido, K abre as Condições (não o Piso); em
@@ -1867,6 +1888,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           }}
           onWheel={(e) => {
             e.evt.preventDefault();
+            // Área: Shift + roda gira a forma (a roda sozinha continua sendo o zoom); com Shift, alguns navegadores
+            // mandam a roda de lado (deltaX)
+            if (tool === "area" && e.evt.shiftKey) return turnArea(Math.sign(e.evt.deltaY || e.evt.deltaX));
             const pointer = e.target.getStage()?.getPointerPosition();
             if (pointer) zoomAt({ x: pointer.x - mapLeft, y: pointer.y }, e.evt.deltaY < 0 ? 1.12 : 1 / 1.12);
           }}
@@ -1878,6 +1902,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           onPointerLeave={() => {
             onMouseUp();
             hideEffectTip();
+            useAreaAim.setState({ at: null });
             // o mouse saiu do mapa (para o submenu, por exemplo): os contornos dos pincéis somem
             for (const cursor of [terrainCursor.current, reliefCursor.current, floorCursor.current]) {
               if (!cursor?.visible()) continue;
@@ -2222,6 +2247,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
               <AreaShape key={pid} area={a.area} grid={grid} scale={view.scale} label={a.name} color="#5ba3e6" />
             ))}
             {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
+            {/* a mira antes do clique (B-12): some quando a área é posta */}
+            {tool === "area" && !myArea && !readOnly && <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} />}
           </Layer>
 
           <Layer listening={false}>

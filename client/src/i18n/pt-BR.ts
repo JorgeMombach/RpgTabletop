@@ -1397,6 +1397,7 @@ export const ptBR = {
   "pose.facingKeys": "giram 45°",
   "keys.height": "Subir / descer 5 ft (voo)",
   "keys.facing": "Girar a direção 45°",
+  "keys.areaTurn": "Girar a área 15° (com a ferramenta Área)",
   "viewAs.tip": "Ver o mapa como {name} (névoa, visão e o que ele recebe)",
   "viewAs.viewing": "Vendo como",
   "viewAs.who": "Jogador",
