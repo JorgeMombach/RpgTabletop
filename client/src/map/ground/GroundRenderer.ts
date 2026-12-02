@@ -160,16 +160,21 @@ export class GroundRenderer {
    */
   private reliefDirty = false;
 
+  /** Resposta do `supported()` (a pergunta abre um contexto de teste: uma vez por página basta). */
+  private static supportedAnswer: boolean | null = null;
+
   /** O navegador desenha WebGL 2 (sem isso, o chão fica o desenho de antes). */
   static supported(): boolean {
+    if (GroundRenderer.supportedAnswer !== null) return GroundRenderer.supportedAnswer;
     try {
       const probe = document.createElement("canvas").getContext("webgl2");
       // Só para saber: o contexto de teste é liberado na hora (o navegador limita quantos ficam abertos).
       probe?.getExtension("WEBGL_lose_context")?.loseContext();
-      return probe !== null;
+      GroundRenderer.supportedAnswer = probe !== null;
     } catch {
-      return false;
+      GroundRenderer.supportedAnswer = false;
     }
+    return GroundRenderer.supportedAnswer;
   }
 
   constructor(

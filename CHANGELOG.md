@@ -26,6 +26,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Ver onde o objeto, o baú e a tocha vão cair:** com *Objetos* (modo pôr), *Baús* ou *Tochas*, a peça escolhida segue o mouse meio transparente, no lugar onde o clique vai pô-la (o baú na casa; com Shift, o objeto no centro da casa). O objeto da prévia é exatamente o que o clique põe (a mesma variação); o próximo vem com outra.
 - **Amostras do painel *Construir* iguais ao mapa:** em *Terreno*, *Piso*, *Ponte* e *Escada*, cada amostra é um pedaço do desenho de verdade (grama com folhas, pedra em lajes, areia, neve, tábuas, mosaico, o tapete com barra e medalhão, a ponte sobre a água, a escada com degraus). Antes, o terreno usava uma aquarela antiga que às vezes nem lembrava o que se pintava (a areia saía escura) e piso, ponte e escada eram uma cor chapada. Água e mar mostram a cor da água, sem o brilho animado. Sem a placa de vídeo, ficam as amostras de antes.
 
+### Corrigido
+
+- **Ícones de *Objetos* sem "recarregar":** ao abrir o painel pela primeira vez, os ícones apareciam no desenho antigo e trocavam pelo novo um instante depois. Agora o mestre prepara o desenho dos objetos logo que o mapa abre, e um ícone que ainda não ficou pronto aparece vazio por um instante, sem o desenho antigo. Sem a placa de vídeo, continuam os ícones de antes.
+
 ## [2.16.0] - 2026-12-01
 
 ### Adicionado

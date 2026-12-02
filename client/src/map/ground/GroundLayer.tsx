@@ -396,6 +396,12 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "props") renderer.warm({ props: true });
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
 
+  // Objetos (B-14): o mestre compila logo que o mapa abre, para os ícones do painel Objetos já virem no desenho da
+  // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada).
+  useEffect(() => {
+    if (renderer && gm) renderer.warm({ props: true });
+  }, [renderer, gm]);
+
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {
     if (!renderer) return;
