@@ -206,12 +206,12 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
   - *Fase 3 feita (causa 3):* `flightGroups` em `shared/src/stair.ts`, chamada pelo `stairProfile`: lance com degrau de mais de `STAIR_MAX_TREAD` (0,45 casa) vira `floor(degraus / 3)` grupos de degraus de `STAIR_TREAD` (0,35 casa), com patamar de pelo menos `STAIR_MIN_LANDING` (0,3) entre eles; cada grupo centrado onde o chão (as amostras do perfil) passa pela altura do meio dele, preso para caber no lance. Testes novos em `server/test/stair.test.ts` (encosta de 1 nível em 8 casas; 0,3 nível em 6 casas), falhavam antes. O shader não mudou (grupos e patamares são lances e patamares comuns). SPEC e `docs/design/escadas.md` atualizados. Foto antes/depois: `b16-f2-*` × `b16-f3-*`.
   - *Ponto aberto:* no entardecer o espelho escuro perde contraste (a luz da cena escurece tudo); não mexido.
   - *Pendente do item:* medição de desempenho numa cena com pontes e escadas ao entardecer (o teste pesado é à noite e não exercita a fase 1).
-### B-17 — Píer difícil de achar (P) · pronto para fazer
+### B-17 — Píer difícil de achar (P) · feito, na branch feat/ajustes-2.17
 - **Por quê:** "não adicionamos os píers? Não achei." Ele existe: é o *Piso* de tábuas pintado sobre a água, que ganha estacas, sombra e água escura ([design/pontes.md](design/pontes.md)). Ninguém descobre isso sozinho.
 - **Pronto quando:** dá para achar o píer pela interface: um botão *Píer* no painel *Ponte* que escolhe *Piso* + tábuas (e o texto de ajuda diz "pinte sobre a água"), ou uma linha de ajuda em *Piso* e *Ponte*. Decidir com o dono qual dos dois.
 - **Testes:** em tela, achar e pintar um píer a partir do painel (antes/depois).
 - **Onde mexer:** `client/src/map/bridge/BridgeOptions.tsx`, `floor/FloorOptions.tsx`, `client/src/i18n/*.ts`. Skill `interface`.
-- **Notas:** —
+- **Notas:** Escolhido com o dono o botão (não só ajuda). `BridgeOptions.tsx`: botão *Píer* (`IconSailboat`, ao lado de *Desfazer*) chama `openPierTool()`, que põe o pincel do Piso em tábua (mantém `plankWide` se já estava; senão `plank`) e modo `rect`, e troca para a ferramenta `floor` por `setTool`. `FloorOptions.tsx`: com material de tábua (fora da borracha) aparece a linha `floor.pierHint` embaixo da dica do modo. Textos `bridge.pier`, `bridge.pierTip`, `floor.pierHint` nos três idiomas. Conferido em tela: o botão abre o Piso já configurado e o retângulo sobre o lago vira píer com estacas. Fotos em `.dev/fotos/b17-*`.
 
 ### B-18 — Texto escapando do painel Som (P) · pronto para fazer
 - **Por quê:** o título "EFEITOS (TOCAM UMA VEZ PARA TODOS)" passa da borda do painel lateral (foto do dono).

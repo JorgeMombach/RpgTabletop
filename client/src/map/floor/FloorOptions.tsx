@@ -184,6 +184,11 @@ export const FloorOptions = memo(function FloorOptions() {
       <Text size="xs" c="dimmed" mt={6}>
         {t(MODE_HINT[brush.mode])}
       </Text>
+      {PLANK_MATERIALS.includes(brush.material) && brush.mode !== "erase" && (
+        <Text size="xs" c="dimmed" mt={4}>
+          {t("floor.pierHint")}
+        </Text>
+      )}
     </Box>
   );
 });
