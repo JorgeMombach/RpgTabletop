@@ -1,4 +1,4 @@
-import type { MapChest, MapConfig } from "@rpg/shared";
+import { PROP_DEFAULTS, type MapChest, type MapConfig } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { Image as KImage, Shape } from "react-konva";
 import { useShallow } from "zustand/react/shallow";
@@ -30,7 +30,9 @@ function PropGhost({ grid, scale }: { grid: MapConfig; scale: number }) {
   const kind = useApp((state) => state.propKind);
   const groundFailed = useApp((state) => state.groundFailed);
   const gpuIcon = useGroundOutputs((state) => state.propIcon);
-  const mapSide = 2 * PROP_EXTENT[kind] * grid.cellPx;
+  // no tamanho com que o clique põe (B-15: o padrão do tipo)
+  const cellSide = grid.cellPx * PROP_DEFAULTS[kind].size;
+  const mapSide = 2 * PROP_EXTENT[kind] * cellSide;
   const pixels = Math.min(GHOST_MAX, Math.max(GHOST_STEP, Math.ceil((mapSide * scale * window.devicePixelRatio) / GHOST_STEP) * GHOST_STEP));
   const [image, setImage] = useState<{ kind: string; seed: number; canvas: HTMLCanvasElement } | null>(null);
   useEffect(() => {
@@ -53,7 +55,7 @@ function PropGhost({ grid, scale }: { grid: MapConfig; scale: number }) {
   // a imagem de outra variação ou outro tipo não serve; a de outro tamanho (zoom) serve até a nova sair
   const usable = image && image.kind === kind && image.seed === seed ? image.canvas : null;
   if (usable) return <KImage image={usable} x={x} y={y} width={mapSide} height={mapSide} offsetX={mapSide / 2} offsetY={mapSide / 2} opacity={PREVIEW_OPACITY} listening={false} />;
-  return <Shape x={x} y={y} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawProp(konva._context as CanvasRenderingContext2D, kind, grid.cellPx, seed)} />;
+  return <Shape x={x} y={y} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawProp(konva._context as CanvasRenderingContext2D, kind, cellSide, seed)} />;
 }
 
 /**

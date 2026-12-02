@@ -694,36 +694,37 @@ export type PropKind = (typeof PROP_KINDS)[number];
 
 /**
  * O que cada tipo traz de saída: camada (`above` = por cima dos tokens, como a copa da árvore), se bloqueia a
- * visão e o raio do "pé" em casas (o contorno que tapa a visão, no tamanho 1).
+ * visão, o raio do "pé" em casas (o contorno que tapa a visão, no tamanho 1) e o tamanho com que entra no mapa
+ * (B-15: os pequenos, como cogumelos e flores, entram menores; o espalhar multiplica o sorteio dele por este).
  */
-export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; foot: number }> = {
-  tree: { above: true, blocks: true, foot: 0.3 },
-  bush: { above: false, blocks: false, foot: 0.35 },
-  boulder: { above: false, blocks: true, foot: 0.5 },
-  stones: { above: false, blocks: false, foot: 0.3 },
-  log: { above: false, blocks: false, foot: 0.3 },
-  stump: { above: false, blocks: false, foot: 0.25 },
-  rubble: { above: false, blocks: false, foot: 0.4 },
-  barrel: { above: false, blocks: false, foot: 0.3 },
-  crate: { above: false, blocks: false, foot: 0.35 },
-  crates: { above: false, blocks: true, foot: 0.6 },
-  planks: { above: false, blocks: false, foot: 0.4 },
-  table: { above: false, blocks: false, foot: 0.5 },
-  pillar: { above: false, blocks: true, foot: 0.45 },
-  statue: { above: false, blocks: true, foot: 0.4 },
-  bones: { above: false, blocks: false, foot: 0.3 },
-  altar: { above: false, blocks: false, foot: 0.6 },
-  tent: { above: false, blocks: true, foot: 0.8 },
-  cart: { above: false, blocks: false, foot: 0.6 },
-  well: { above: false, blocks: false, foot: 0.5 },
-  shelf: { above: false, blocks: true, foot: 0.6 },
-  bed: { above: false, blocks: false, foot: 0.5 },
-  sacks: { above: false, blocks: false, foot: 0.4 },
-  mushrooms: { above: false, blocks: false, foot: 0.25 },
-  flowers: { above: false, blocks: false, foot: 0.3 },
-  pine: { above: true, blocks: true, foot: 0.25 },
-  palm: { above: true, blocks: false, foot: 0.15 },
-  tallGrass: { above: false, blocks: false, foot: 0.3 },
+export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; foot: number; size: number }> = {
+  tree: { above: true, blocks: true, foot: 0.3, size: 1 },
+  bush: { above: false, blocks: false, foot: 0.35, size: 1 },
+  boulder: { above: false, blocks: true, foot: 0.5, size: 1 },
+  stones: { above: false, blocks: false, foot: 0.3, size: 0.8 },
+  log: { above: false, blocks: false, foot: 0.3, size: 1 },
+  stump: { above: false, blocks: false, foot: 0.25, size: 1 },
+  rubble: { above: false, blocks: false, foot: 0.4, size: 1 },
+  barrel: { above: false, blocks: false, foot: 0.3, size: 1 },
+  crate: { above: false, blocks: false, foot: 0.35, size: 1 },
+  crates: { above: false, blocks: true, foot: 0.6, size: 1 },
+  planks: { above: false, blocks: false, foot: 0.4, size: 1 },
+  table: { above: false, blocks: false, foot: 0.5, size: 1 },
+  pillar: { above: false, blocks: true, foot: 0.45, size: 1 },
+  statue: { above: false, blocks: true, foot: 0.4, size: 1 },
+  bones: { above: false, blocks: false, foot: 0.3, size: 0.8 },
+  altar: { above: false, blocks: false, foot: 0.6, size: 1 },
+  tent: { above: false, blocks: true, foot: 0.8, size: 1 },
+  cart: { above: false, blocks: false, foot: 0.6, size: 1 },
+  well: { above: false, blocks: false, foot: 0.5, size: 1 },
+  shelf: { above: false, blocks: true, foot: 0.6, size: 1 },
+  bed: { above: false, blocks: false, foot: 0.5, size: 1 },
+  sacks: { above: false, blocks: false, foot: 0.4, size: 1 },
+  mushrooms: { above: false, blocks: false, foot: 0.25, size: 0.6 },
+  flowers: { above: false, blocks: false, foot: 0.3, size: 0.7 },
+  pine: { above: true, blocks: true, foot: 0.25, size: 1 },
+  palm: { above: true, blocks: false, foot: 0.15, size: 1 },
+  tallGrass: { above: false, blocks: false, foot: 0.3, size: 0.8 },
 };
 
 /**

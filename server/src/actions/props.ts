@@ -38,7 +38,7 @@ export function parseProp(raw: unknown): Omit<MapProp, "id"> {
     kind,
     col: coord(p.col),
     row: coord(p.row),
-    size: p.size === undefined ? 1 : sizeOf(p.size),
+    size: p.size === undefined ? PROP_DEFAULTS[kind].size : sizeOf(p.size),
     rotation: p.rotation === undefined ? 0 : rotationOf(p.rotation),
     seed: p.seed === undefined ? Math.floor(Math.random() * PROP_SEEDS) : seedOf(p.seed),
     above: p.above === undefined ? PROP_DEFAULTS[kind].above : flag(p.above),

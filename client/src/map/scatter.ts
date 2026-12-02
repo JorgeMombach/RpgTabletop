@@ -1,4 +1,4 @@
-import { propClearance, randomPointIn, touchesWall, type GridKind, type MapProp, type PropKind, type Wall } from "@rpg/shared";
+import { PROP_DEFAULTS, propClearance, randomPointIn, touchesWall, type GridKind, type MapProp, type PropKind, type Wall } from "@rpg/shared";
 
 /**
  * Pincel de espalhar (cenário, passo 3): distribui objetos nas casas pintadas, sem encavalar. Cada conjunto diz o
@@ -125,7 +125,8 @@ export function scatter(
   const squeeze = 1.15 - density * 0.35;
   // Do maior para o menor: as árvores ocupam o espaço, os arbustos enchem os vãos, as peças pequenas vêm por
   // último. Cada tipo tenta na proporção do peso dele (assim toco não sobra numa floresta rala).
-  const order = [...picks].sort((a, b) => ROOM[b.kind] * (b.size[0] + b.size[1]) - ROOM[a.kind] * (a.size[0] + a.size[1]));
+  const roomOf = (pick: SetEntry) => ROOM[pick.kind] * PROP_DEFAULTS[pick.kind].size * (pick.size[0] + pick.size[1]);
+  const order = [...picks].sort((a, b) => roomOf(b) - roomOf(a));
   for (const pick of order) {
     const mine = Math.round((tries * pick.weight) / total);
     for (let t = 0; t < mine && out.length < max; t++) {
@@ -134,7 +135,8 @@ export function scatter(
       const point = randomPointIn({ col: c, row: r }, kind, random);
       const col = point.x;
       const row = point.y;
-      const size = Math.round((pick.size[0] + random() * (pick.size[1] - pick.size[0])) * 100) / 100;
+      // o sorteio do conjunto é em volta do tamanho padrão do tipo (B-15: cogumelo espalhado também sai pequeno)
+      const size = Math.round(PROP_DEFAULTS[pick.kind].size * (pick.size[0] + random() * (pick.size[1] - pick.size[0])) * 100) / 100;
       const room = ROOM[pick.kind] * size;
       if (placed.some((p) => Math.hypot(p.col - col, p.row - row) < (p.r + room) * squeeze)) continue;
       // em centésimos, como o servidor guarda (e confere a parede)
