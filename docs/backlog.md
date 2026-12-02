@@ -78,12 +78,12 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
   - **Leitura e proposta ao dono (2026-12-01):** a meta do B-08 (arrastar e dar zoom com água ≥ 55 fps, p95 ≤ 25, na *Automática*, na integrada do PC de mesa) está cumprida no p95 dos dois e no fps do zoom; o arraste fica em 53–58 fps conforme a resolução em que a medida começa. Ajustes finos daqui (sombra das tochas por direção: ~4 ms no melhor caso dessa cena) rendem pouco por sessão. Proposta: encerrar o B-08 com a meta cumprida e passar as fases 2 (juntar saídas: cópias 9,4 ms + 214 MB), 3 (camadas paradas em texturas, destrava o B-09) e 4 (tirar `preserveDrawingBuffer`) para itens próprios, feitos quando houver motivo (memória, B-09).
   - **Proposta da fase 2 (sem o relatório novo, a decidir com o dono):** adiar. Estimativa no PC de mesa em 100%: passos ~57 → ~50 ms com as copas; as cópias são ~10 ms (~20%, por cópia e não por pixel: em 60% ainda ~7). A meta já cumprida no arraste (58 fps) e, parado com animação, a *Automática* desce a 60% (59 fps); o que resta é o zoom (esperando o relatório) e a nitidez com animação. A fase 2 é a maior e mais arriscada (ADR, ordem das camadas, `OffscreenCanvas`) para ~20%. Mais barato antes: (a) ~~saída da luz em meia resolução~~ feita, ganho pequeno (ver a fase 3 acima); o alvo certo é a sombra de objetos pela luz das tochas; (b) não refazer nem copiar saídas que não mudaram desde o último desenho (moldura, efeitos vazios, tochas de dia), o que corta cópias sem juntar as camadas. Voltar à fase 2 se, depois disso, as cópias ainda passarem de ~20% do desenho em 100% ou a memória das telas 2D aparecer como problema.
 
-### B-09 — Animações não param ao arrastar e dar zoom (M) · em espera (depois do B-21)
+### B-09 — Animações não param ao arrastar e dar zoom (M) · em espera (depois do B-20: os passos de cada quadro precisam de folga)
 - **Por quê:** "ao clicar e mover a tela todas as animações travam… a animação cessa e volta de maneira abrupta, não é visualmente agradável". Hoje o relógio da animação sai sem desenhar durante o gesto (`GroundLayer.tsx` ~620, `zoomingRef`/`panningRef`): foi o jeito de segurar o fps.
-- **Pronto quando:** água, vento, tochas e clima continuam animando durante arraste e zoom, sem derrubar o fps abaixo da meta do B-08. Se ainda não couber em algum aparelho, a animação desacelera suave (meia taxa) em vez de congelar.
+- **Pronto quando:** água, vento, tochas e clima continuam animando durante arraste e zoom, dentro da régua de 2026-12-02 no notebook (≥ 58 fps, p95 ≤ 17 ms na *Automática*; ver B-19). Se ainda não couber em algum aparelho, a animação desacelera suave (meia taxa) em vez de congelar.
 - **Testes:** em tela, gravar arraste e zoom com água e floresta (antes/depois); desempenho, `pan` e `zoom` com animação ligada.
-- **Onde mexer:** `client/src/map/ground/GroundLayer.tsx` (relógio da água), depende de como o B-21 guarda as camadas paradas.
-- **Notas:** —
+- **Onde mexer:** `client/src/map/ground/GroundLayer.tsx` (relógio da água).
+- **Notas:** em 2026-12-02 o B-21 (camadas paradas em blocos) foi medido e desfeito: na cena pesada, cada quadro animado já gasta quase todo o tempo da placa (água, luz, névoa, objetos, cópias), então animar durante o gesto depende de baratear esses passos (B-20), não de guardar o chão.
 
 ### B-10 — Relevo derruba o fps enquanto é pintado (M) · feito, na branch feat/ajustes-2.17 (falta o dono conferir no PC de mesa)
 - **Por quê:** "adicionar relevo segue tendo uma perda imensa de fps (cai abaixo dos 20); depois de adicionado, volta ao normal". O empacotamento já foi para o Worker (`f5d37e2`); o que sobra é o cálculo na placa a cada traço.
@@ -260,12 +260,12 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
   - O p95 do `water50` anda em degraus de quadro (50 = 3 quadros, 66,6 = 4): tarefas de 30–60 ms ficam na fronteira, então uma rodada só não separa piora de ruído.
   - Para não repetir (decisão do dono: skill + aviso no teste): rota de dev `GET /__dev/conexoes` (`server/src/app.ts`, só com `--dev` e só do próprio computador; teste em `server/test/dev-connections.test.ts`) conta as conexões que entraram na mesa; o `rpgBench` (`client/src/bench/bench.ts`) pergunta ao começar, avisa no console se há mais de uma e grava `connections` no relatório do `run`. Skill `desempenho`: passo "Só esta aba na mesa" e o roteiro do A/B com worktree. Conferido no dev com o Chrome aberto: `connections: 2` e o aviso no console. Sem linha no CHANGELOG nem no roteiro de teste: só muda o teste de desempenho do desenvolvimento.
 
-### B-02 — Medir a 2.16 no PC com placa integrada (P) · em espera (depende do dono)
+### B-02 — Medir a 2.16 no PC com placa integrada (P) · encerrado (2026-12-02: o PC de mesa ganhou placa dedicada e saiu da régua)
 - **Por quê:** os ganhos do bloco de desempenho da 2.16 (arraste no palco, resolução automática, relevo no Worker) só aparecem em máquina fraca; aqui elas não perdem quadros.
 - **Pronto quando:** o dono anotou, com *Mostrar fps*, o fps parado, arrastando e com água/clima, e se a *resolução* baixou sozinha; o resultado está nas *Notas* e, se ainda engasgar, há item novo com o caso.
 - **Testes:** roteiro em [testes/2.16.md](testes/2.16.md), seção de desempenho.
 - **Onde mexer:** nada até o resultado. [adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md](adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md).
-- **Notas:** —
+- **Notas:** encerrado sem medir, por decisão do dono (2026-12-02): o PC de mesa não usa mais a integrada e a referência de desempenho passou a ser o notebook, com régua mais dura (ver B-19). O B-08 já mediu a integrada do PC de mesa antes disso.
 
 ### B-03 — Instalador com atualização (G) · em espera (custo, desde 2026-11-04)
 - **Por quê:** trocar o executável portátil por instalador com atualização automática ou opcional.
