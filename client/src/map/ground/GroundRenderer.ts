@@ -1,6 +1,6 @@
-import { isWaterTerrain, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
+import { isWaterTerrain, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type MapQuality, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
 import { bindTextures, createTexture, drawToImage, imageTexture, linkProgram, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
-import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment } from "./terrainShader";
+import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment, WET_FRAGMENT } from "./terrainShader";
 import { LightPass, type LightingInput } from "./lightPass";
 import { TorchPass } from "./torchPass";
 import { ReliefPass } from "./reliefPass";
@@ -41,6 +41,8 @@ const TORCH_MARGIN = 10;
 const CHUNK_SIDE = 32;
 /** Opacidade da ponte e da escada sendo postas (aprovada na página de teste do B-12, docs/design/previas-teste.html). */
 const DRAFT_OPACITY = 0.5;
+/** A qualidade do mapa no shader do terreno (B-19): Leve tira o relevo e a sombra; Nítida soma grão e brilho. */
+const TERRAIN_QUALITY: Record<MapQuality, number> = { light: 0, auto: 1, sharp: 2 };
 
 /** O que uma amostra do painel Construir mostra (B-13). */
 export type GroundSample =
@@ -144,6 +146,12 @@ export class GroundRenderer {
   private reliefImage: WebGLTexture | null = null;
   private weights: { bounds: ChunkRect; first: WebGLTexture; second: WebGLTexture; third: WebGLTexture } | null = null;
   private watercolors: WebGLTexture[] = [];
+  /** "Perto da água" na grade dos pesos (B-19, `WET_FRAGMENT`): refeito quando o terreno muda. */
+  private wetImage: WebGLTexture | null = null;
+  private wetDirty = true;
+  private readonly wetProgram: Program;
+  /** Qualidade do mapa no shader do terreno (`TERRAIN_QUALITY`). */
+  private terrainQuality = TERRAIN_QUALITY.auto;
   /** Amostras do painel Construir já desenhadas (B-13), pela chave do pedido. */
   private readonly swatches = new Map<string, HTMLCanvasElement>();
   /** Terrenos que aparecem em algum pedaço pintado. */
@@ -189,6 +197,7 @@ export class GroundRenderer {
     rememberGpu(gl);
     this.terrain = new ProgramCache(gl, FULLSCREEN_VERTEX);
     this.blit = linkProgram(gl, FULLSCREEN_VERTEX, BLIT_FRAGMENT, "aPos");
+    this.wetProgram = linkProgram(gl, FULLSCREEN_VERTEX, WET_FRAGMENT, "aPos");
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.terrainFramebuffer = gl.createFramebuffer();
     this.water = new WaterPass(gl);
@@ -438,7 +447,16 @@ export class GroundRenderer {
     return createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
   }
 
+  /** Qualidade do mapa (B-19): muda o desenho do terreno, que é refeito. */
+  setTerrainQuality(quality: MapQuality) {
+    if (TERRAIN_QUALITY[quality] === this.terrainQuality) return;
+    this.terrainQuality = TERRAIN_QUALITY[quality];
+    this.terrainDirty = true;
+  }
+
   private releaseWeights() {
+    if (this.wetImage) this.gl.deleteTexture(this.wetImage);
+    this.wetImage = null;
     if (!this.weights) return;
     this.gl.deleteTexture(this.weights.first);
     this.gl.deleteTexture(this.weights.second);
@@ -455,6 +473,7 @@ export class GroundRenderer {
     // Contexto perdido: nada a fazer até o navegador devolver (aí o motor é refeito e tudo sobe de novo).
     if (gl.isContextLost()) return;
     this.terrainDirty = true;
+    this.wetDirty = true;
     // Terrenos que aparecem em algum pedaço: só eles ganham passada (e programa).
     this.present = new Set(Object.values(chunks).flatMap((chunk) => TERRAINS.filter((terrain) => chunk[terrain] !== undefined)));
     const bounds = terrainBounds(chunks);
@@ -1075,30 +1094,78 @@ export class GroundRenderer {
     this.terrain.beginDraw();
     const weights = this.weights;
     if (!weights || this.watercolors.length !== TERRAINS.length) return;
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const origin: [number, number] = [weights.bounds.cx * CHUNK_SIDE - 1, weights.bounds.cy * CHUNK_SIDE - 1];
     const size: [number, number] = [weights.bounds.cols * CHUNK_SIDE + 2, weights.bounds.rows * CHUNK_SIDE + 2];
-    TERRAINS.forEach((terrain, index) => {
+    const wet = this.wetNear(size);
+    // o "perto da água" desenha noutro tamanho: o alvo do terreno volta ao tamanho do desenho
+    gl.viewport(0, 0, width, height);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    TERRAINS.forEach((terrain) => {
       if (!this.present.has(terrain)) return;
       if (isWaterTerrain(terrain) && !waterDraft) return;
-      this.drawTerrainLayer(terrain, [weights.first, weights.second, weights.third][index >> 2], origin, size, view, width, height, waterDraft, scene);
+      this.drawTerrainLayer(terrain, [weights.first, weights.second, weights.third], wet, origin, size, view, width, height, waterDraft, scene, this.terrainQuality);
     });
     gl.disable(gl.BLEND);
   }
 
-  /** Uma passada de terreno no alvo ligado (com a mistura já ligada); `false` enquanto o programa compila. */
-  private drawTerrainLayer(terrain: TerrainId, weights: WebGLTexture, origin: [number, number], size: [number, number], view: GroundView, width: number, height: number, waterDraft: boolean, scene: SceneLight): boolean {
+  /**
+   * "Perto da água" na grade dos pesos (`size` texels), refeito só quando o terreno mudou. Desenha no framebuffer do
+   * terreno e devolve a imagem do terreno nele (o `viewport` fica com quem chama).
+   */
+  private wetNear(size: [number, number]): WebGLTexture {
+    const { gl } = this;
+    const weights = this.weights;
+    if (!this.wetImage) {
+      this.wetImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size[0], size[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      this.wetDirty = true;
+    }
+    if (!this.wetDirty || !weights || !this.terrainFramebuffer) return this.wetImage;
+    this.wetDirty = false;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.terrainFramebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.wetImage, 0);
+    gl.viewport(0, 0, size[0], size[1]);
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.wetProgram.program);
+    useVertices(gl, this.triangle);
+    bindTextures(gl, this.wetProgram, [
+      ["uW1", weights.second],
+      ["uW2", weights.third],
+    ]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.terrainImage, 0);
+    return this.wetImage;
+  }
+
+  /**
+   * Uma passada de terreno no alvo ligado (com a mistura já ligada); `false` enquanto o programa compila. A terra lê as
+   * três texturas de pesos (disputa a borda com os de baixo) e o "perto da água"; a água, só a do canal dela.
+   */
+  private drawTerrainLayer(terrain: TerrainId, weights: [WebGLTexture, WebGLTexture, WebGLTexture], wet: WebGLTexture, origin: [number, number], size: [number, number], view: GroundView, width: number, height: number, waterDraft: boolean, scene: SceneLight, quality: number): boolean {
     const { gl } = this;
     const program = this.terrain.get(terrain, () => terrainLayerFragment(terrain));
     if (!program) return false;
     const light = faceLight(scene);
+    const watercolor = this.watercolors[TERRAINS.indexOf(terrain)];
     gl.useProgram(program.program);
     useVertices(gl, this.triangle);
-    bindTextures(gl, program, [
-      ["uWeights", weights],
-      ["uWatercolor", this.watercolors[TERRAINS.indexOf(terrain)]],
-    ]);
+    bindTextures(
+      gl,
+      program,
+      isWaterTerrain(terrain)
+        ? [
+            ["uWeights", weights[TERRAINS.indexOf(terrain) >> 2]],
+            ["uWatercolor", watercolor],
+          ]
+        : [
+            ["uW0", weights[0]],
+            ["uW1", weights[1]],
+            ["uW2", weights[2]],
+            ["uWet", wet],
+            ["uWatercolor", watercolor],
+          ],
+    );
+    gl.uniform1f(uniformOf(gl, program, "uQuality"), quality);
     gl.uniform2f(uniformOf(gl, program, "uWeightsOrigin"), ...origin);
     gl.uniform2f(uniformOf(gl, program, "uWeightsSize"), ...size);
     gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
@@ -1136,7 +1203,10 @@ export class GroundRenderer {
       const weights = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, full), gl.NEAREST, gl.CLAMP_TO_EDGE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      const drawn = this.drawTerrainLayer(terrain, weights, [0, 0], [1, 1], view, width, height, isWaterTerrain(terrain), scene);
+      // pesos de um texel no grupo do terreno, as outras texturas vazias; sem água perto; na Automática
+      const group = index >> 2;
+      const all: [WebGLTexture, WebGLTexture, WebGLTexture] = [group === 0 ? weights : this.blank, group === 1 ? weights : this.blank, group === 2 ? weights : this.blank];
+      const drawn = this.drawTerrainLayer(terrain, all, this.blank, [0, 0], [1, 1], view, width, height, isWaterTerrain(terrain), scene, TERRAIN_QUALITY.auto);
       gl.disable(gl.BLEND);
       gl.deleteTexture(weights);
       return drawn;
@@ -1189,6 +1259,7 @@ export class GroundRenderer {
     this.releaseWeights();
     for (const texture of this.watercolors) gl.deleteTexture(texture);
     this.terrain.dispose();
+    gl.deleteProgram(this.wetProgram.program);
     if (this.terrainImage) gl.deleteTexture(this.terrainImage);
     if (this.reliefImage) gl.deleteTexture(this.reliefImage);
     if (this.floorImage) gl.deleteTexture(this.floorImage);

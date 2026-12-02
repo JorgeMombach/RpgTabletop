@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -100,6 +100,18 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await must("stair:add", { shape: "path", points: [{ x: 2, y: 9 }, { x: 5, y: 11.5 }, { x: 10, y: 12 }, { x: 14, y: 10.5 }, { x: 16, y: 7 }], width: 2, material: "wood", exit: "up" });
     await must("bridge:add", { from: { x: 6.5, y: 6 }, to: { x: 13.5, y: 6 }, width: 2, kind: "plank" });
     await must("weather:set", { light: "dusk" });
+  },
+  // vários terrenos com bordas entre eles e um mar, sem clima (o chão guardado em blocos, B-21: antes e depois iguais)
+  terreno: async () => {
+    await rect("grass", [0, 0], [40, 24]);
+    await rect("dirt", [4, 3], [14, 9]);
+    await rect("stone", [18, 2], [26, 8]);
+    await rect("grassDry", [3, 13], [15, 21]);
+    await rect("stoneLight", [14, 11], [30, 13]);
+    await rect("dirtDark", [8, 15], [12, 19]);
+    await rect("sand", [28, 0], [34, 24]);
+    await rect("sea", [33, 0], [40, 24]);
+    await must("terrain:paint", { terrain: "packedEarth", radius: 2.5, strength: 1, points: [20, 18, 24, 19, 27, 17] });
   },
 };
 

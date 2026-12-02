@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terreno à altura do mar (B-19)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  .stage { position: relative; margin: 0 16px 12px; width: 1280px; }
+  canvas { display: block; border: 1px solid #3a3025; cursor: grab; }
+  .tag { position: absolute; top: 8px; padding: 2px 8px; background: rgba(22, 19, 15, 0.8); border: 1px solid #5a4a33; border-radius: 4px; pointer-events: none; }
+  p { margin: 0 16px 8px; color: #a8987c; max-width: 1280px; }
+  #ms { color: #a8987c; min-width: 260px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="look"><b>Desenho</b><button data-v="today">Hoje</button><button data-v="new" class="on">Novo</button><button data-v="half">Metade (Hoje | Novo)</button></div>
+  <div class="group" id="quality"><b>Qualidade</b><button data-v="0">Leve</button><button data-v="1" class="on">Automática</button><button data-v="2">Nítida</button></div>
+  <div class="group" id="light"><b>Luz</b><button data-v="day" class="on">Dia</button><button data-v="dusk">Entardecer</button><button data-v="moon">Luar</button></div>
+  <div class="group" id="zoom"><b>Zoom</b><button data-v="0.5">Longe</button><button data-v="1" class="on">Normal</button><button data-v="2.5">Perto</button><button data-v="6">Bem de perto</button></div>
+  <div class="group" id="grid"><b>Grade</b><button data-v="1" class="on">Com</button><button data-v="0">Sem</button></div>
+  <div class="group"><button id="vary">Variar</button></div>
+  <span id="ms"></span>
+</header>
+<p>Praia: mar à direita, areia com linha da maré, capim seco na beira, grama com uma clareira de terra, lago com lama em volta, praça de lajes com terra batida, trilha de terra e caminho de pedra até a praia. Arraste para mover; <b>Longe</b> mostra o mapa inteiro (64 × 36 casas) para ver a repetição. <b>Variar</b> leva a mesma cena para outro lugar do mapa (outro sorteio do desenho). O mar e o lago são uma cópia simplificada do app, só para comparar com o chão.</p>
+<div class="stage">
+  <canvas id="view"></canvas>
+  <span class="tag" id="tagLeft" style="left: 8px">Hoje</span>
+  <span class="tag" id="tagRight" style="right: 8px">Novo</span>
+</div>
+<script src="terreno-hd-glsl.js"></script>
+<script>
+const { TERRAINS, VERTEX, SCREEN, NO_UNROLL, todayFragment, newFragment } = window.TERRENO_HD;
+const COLS = 64, ROWS = 36, FINE = 4, CELL = 40, CSS_W = 1280, CSS_H = 720;
+const WW = COLS * FINE, WH = ROWS * FINE;
+const T = Object.fromEntries(TERRAINS.map((name, index) => [name, index]));
+// Os terrenos da cena e a aquarela de cada um, com o ajuste de cor do app (terrainArt.ts).
+const WATERCOLOR = {
+  grass: ["grass_01", "saturate(0.75) brightness(0.85)"],
+  grassDry: ["grass_03", "saturate(0.55) brightness(0.95) sepia(0.45)"],
+  dirt: ["dirt_02", "brightness(1.6) saturate(0.9)"],
+  dirtDark: ["dirt_01", "brightness(1.75) saturate(0.7)"],
+  stone: ["stone_02", "brightness(1.9) saturate(0.4)"],
+  stoneLight: ["stone_01", "brightness(1.25) saturate(0.35)"],
+  sand: ["dirt_02", "sepia(1) saturate(0.55) brightness(1.75)"],
+  packedEarth: ["dirt_02", "sepia(0.6) saturate(0.6) brightness(1.9)"],
+};
+const SCENE = TERRAINS.filter((name) => WATERCOLOR[name]);
+// Pelo `npm run paginas` as texturas vêm pelo nome; aberta pelo Vite do dev (/@fs/…), de /terreno/ (e aí a foto grava).
+const TEXTURE_BASE = location.port === "5197" ? "" : "/terreno/";
+
+// ---------------------------------------------------------------- cena
+const shoreX = (y) => 46 + 2.0 * Math.sin(y * 0.29) + 1.0 * Math.sin(y * 0.71 + 1.3);
+const SHORE_GLSL = "float shoreX(float y) { return 46.0 + 2.0 * sin(y * 0.29) + 1.0 * sin(y * 0.71 + 1.3); }";
+const pondDepth = (x, y) => { const px = x - 16, py = (y - 11) * 1.15; return 3.2 + 0.5 * Math.sin(Math.atan2(py, px) * 3 + 0.5) - Math.hypot(px, py); };
+const POND_GLSL = "float pondDepth(vec2 m) { vec2 p = vec2(m.x - 16.0, (m.y - 11.0) * 1.15); return 3.2 + 0.5 * sin(atan(p.y, p.x) * 3.0 + 0.5) - length(p); }";
+const TUFTS = [[40.5, 6], [42, 13.5], [39.5, 21], [41.5, 30], [44, 9]];
+function sceneTerrain(x, y) {
+  const beach = shoreX(y) - 5.5 - 1.2 * Math.sin(y * 0.45 + 0.7) - 0.8 * Math.sin(y * 1.3);
+  if (TUFTS.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 1.1 + 0.4 * Math.sin(x * 3 + y))) return T.grassDry;
+  if (x > beach) return T.sand;
+  const pond = pondDepth(x, y);
+  if (pond > 0) return T.water;
+  if (pond > -1.4 - 0.4 * Math.sin(Math.atan2(y - 11, x - 16) * 5)) return T.dirtDark;
+  if (x > 24 && x < 32 && y > 19 && y < 26) return T.stone;
+  if (x > 22.5 && x < 33.5 && y > 17.5 && y < 27.5) return T.packedEarth;
+  if (x >= 33 && Math.abs(y - (22.5 + 1.2 * Math.sin(x * 0.35))) < 1.0) return T.stoneLight;
+  const trail = 4 + x * 0.62 + 1.8 * Math.sin(x * 0.23);
+  if (x < 24.5 && Math.abs(y - trail) < 0.9 + 0.3 * Math.sin(x * 0.9)) return T.dirt;
+  if (Math.hypot(x - 33, y - 8) < 2.6 + 0.6 * Math.sin(Math.atan2(y - 8, x - 33) * 4)) return T.dirt;
+  if (Math.hypot(x - 9, y - 29) < 8 + 1.5 * Math.sin(Math.atan2(y - 29, x - 9) * 3)) return T.grassDry;
+  if (x > beach - 2.2 - 0.8 * Math.sin(y * 0.9)) return T.grassDry;
+  return T.grass;
+}
+/** Pesos como o pincel deixa: cada ponto fino é de um terreno, borrado ~1 casa (soma 1). */
+function buildWeights() {
+  const layers = TERRAINS.map(() => new Float32Array(WW * WH));
+  for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) layers[sceneTerrain(i / FINE, j / FINE)][j * WW + i] = 1;
+  const blur = (data) => {
+    const radius = 3, out = new Float32Array(data.length);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) {
+        let sum = 0, n = 0;
+        for (let k = -radius; k <= radius; k++) { const ii = Math.min(WW - 1, Math.max(0, i + k)); sum += data[j * WW + ii]; n++; }
+        out[j * WW + i] = sum / n;
+      }
+      for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) {
+        let sum = 0, n = 0;
+        for (let k = -radius; k <= radius; k++) { const jj = Math.min(WH - 1, Math.max(0, j + k)); sum += out[jj * WW + i]; n++; }
+        data[j * WW + i] = sum / n;
+      }
+    }
+  };
+  layers.forEach((layer) => { if (layer.some((v) => v > 0)) blur(layer); });
+  return [0, 1, 2].map((group) => {
+    const bytes = new Uint8Array(WW * WH * 4);
+    for (let p = 0; p < WW * WH; p++) for (let ch = 0; ch < 4; ch++) bytes[p * 4 + ch] = Math.round(layers[group * 4 + ch][p] * 255);
+    return bytes;
+  });
+}
+/** Perto da água (mar e lago): 1 na beira, 0 a partir de 4 casas (distância por chanfro). */
+function buildWet() {
+  const dist = new Float32Array(WW * WH);
+  for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) {
+    const x = i / FINE, y = j / FINE;
+    dist[j * WW + i] = x > shoreX(y) || pondDepth(x, y) > 0 ? 0 : 1e9;
+  }
+  const at = (i, j) => (i < 0 || j < 0 || i >= WW || j >= WH ? 1e9 : dist[j * WW + i]);
+  for (let j = 0; j < WH; j++) for (let i = 0; i < WW; i++) dist[j * WW + i] = Math.min(dist[j * WW + i], at(i - 1, j) + 1, at(i, j - 1) + 1, at(i - 1, j - 1) + 1.414, at(i + 1, j - 1) + 1.414);
+  for (let j = WH - 1; j >= 0; j--) for (let i = WW - 1; i >= 0; i--) dist[j * WW + i] = Math.min(dist[j * WW + i], at(i + 1, j) + 1, at(i, j + 1) + 1, at(i + 1, j + 1) + 1.414, at(i - 1, j + 1) + 1.414);
+  const bytes = new Uint8Array(WW * WH * 4);
+  for (let p = 0; p < WW * WH; p++) bytes[p * 4] = Math.round(Math.max(0, 1 - dist[p] / FINE / 4) * 255);
+  return bytes;
+}
+
+// ---------------------------------------------------------------- placa de vídeo
+const canvas = document.getElementById("view");
+const gl = canvas.getContext("webgl2", { antialias: false });
+function program(fragment, label) {
+  const compile = (type, source) => { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) { console.error(source); throw new Error(label + ": " + gl.getShaderInfoLog(shader)); } return shader; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fragment));
+  gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(label + ": " + gl.getProgramInfoLog(prog));
+  const cache = new Map();
+  prog.u = (name) => { if (!cache.has(name)) cache.set(name, gl.getUniformLocation(prog, name)); return cache.get(name); };
+  return prog;
+}
+const NOISE_GLSL = `
+float hash(vec2 p) { highp uvec2 q = floatBitsToUint(p); highp uint h = (q.x * 1597334677u) ^ (q.y * 3812015801u); h ^= h >> 16u; h *= 2246822519u; h ^= h >> 13u; h *= 3266489917u; h ^= h >> 16u; return float(h) * (1.0 / 4294967296.0); }
+vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + vec2(31.7, 17.3))); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4 + uNoUnroll; i++) { s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
+vec4 voronoi(vec2 p) { vec2 i = floor(p), f = fract(p); float d1 = 9.0, d2 = 9.0; vec2 id = vec2(0); for (int y = -1; y <= 1 + uNoUnroll; y++) for (int x = -1; x <= 1 + uNoUnroll; x++) { vec2 o = vec2(x, y), r = o + hash2(i + o) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = i + o; } else if (d < d2) d2 = d; } return vec4(id, sqrt(d1), sqrt(d2) - sqrt(d1)); }
+`;
+// Água da página: o mar do app (waterShader.ts, praia), simplificado; o lago, só cor, ondinha e espuma na beira.
+const WATER_FRAGMENT = `#version 300 es
+precision highp float;
+${NO_UNROLL}
+out vec4 outColor;
+uniform sampler2D uBaked;
+uniform float uTime;
+uniform vec2 uOff;
+uniform vec3 uLightDir;
+${SCREEN}
+${NOISE_GLSL}
+${SHORE_GLSL}
+${POND_GLSL}
+#define LIGHT uLightDir
+float swellAt(vec2 c, float d, float coast) {
+  vec2 q = c + (vec2(fbm(c * 0.18), fbm(c * 0.18 + 9.0)) - 0.5) * 3.0;
+  float open = 0.0;
+  open += 0.34 * sin(dot(q, normalize(vec2(-1.0, 0.18))) * 2.6 + uTime * 1.5);
+  open += 0.24 * sin(dot(q, normalize(vec2(-1.0, -0.45))) * 3.7 + uTime * 1.9 + 1.3);
+  open += 0.18 * sin(dot(q, normalize(vec2(-0.7, 0.75))) * 5.3 + uTime * 2.4 + 2.1);
+  open += 0.12 * sin(dot(q, normalize(vec2(-1.0, 0.05))) * 8.1 + uTime * 3.1 + 4.0);
+  open += 0.12 * (fbm(q * 1.4 + vec2(uTime * 0.35, 0.0)) - 0.5) * 2.0;
+  open = 0.5 + 0.5 * open;
+  float near = coast * (1.0 - smoothstep(1.5, 5.0, d));
+  float warp = fbm(vec2(c.y * 0.3 + c.x * 0.1, d * 0.2) + 3.0) * 2.0;
+  float shore = 0.5 + 0.5 * sin(d * 6.2831853 / mix(1.4, 2.4, smoothstep(0.0, 5.0, d)) + uTime * 1.6 + warp);
+  return mix(open, shore, near * 0.85);
+}
+vec4 seaSurface(vec2 c, float d, float coast) {
+  float deep = smoothstep(0.0, 7.0, d) * coast + (1.0 - coast);
+  vec3 col = mix(vec3(0.2, 0.55, 0.56), vec3(0.07, 0.33, 0.45), smoothstep(0.0, 0.45, deep));
+  col = mix(col, vec3(0.03, 0.14, 0.28), smoothstep(0.4, 1.0, deep));
+  float e = 0.05;
+  float h = swellAt(c, d, coast);
+  float hx = swellAt(c + vec2(e, 0.0), d + e, coast) - h;
+  float hy = swellAt(c + vec2(0.0, e), d, coast) - h;
+  float chop = (fbm(c * 3.0 + uTime * vec2(0.3, 0.2)) - 0.5) * 0.6;
+  vec3 n = normalize(vec3(-hx / e * 0.35 + chop * 0.3, -hy / e * 0.35 + chop * 0.3, 1.0));
+  float diffuse = max(dot(n, LIGHT), 0.0);
+  float spec = pow(max(dot(n, normalize(LIGHT + vec3(0.0, 0.0, 1.0))), 0.0), 90.0);
+  col = col * (0.7 + 0.45 * diffuse) + vec3(1.0, 0.96, 0.85) * spec * 0.9;
+  float crest = smoothstep(0.82, 0.97, h);
+  float breaking = coast * (1.0 - smoothstep(0.2, 1.8, d));
+  float foam = crest * breaking * smoothstep(0.35, 0.6, fbm(c * 4.0 + vec2(0.0, uTime * 0.5)));
+  float whitecap = smoothstep(0.93, 0.99, h) * smoothstep(0.66, 0.74, fbm(c * 1.2 + uTime * 0.15)) * (1.0 - coast * (1.0 - smoothstep(2.0, 6.0, d)));
+  foam = max(foam, whitecap * 0.8);
+  float lace = (1.0 - smoothstep(0.0, 1.2, d)) * coast * smoothstep(0.5, 0.65, fbm(c * 6.0 + uTime * vec2(0.1, 0.25)));
+  return vec4(col, max(foam, lace * 0.55));
+}
+void main() {
+  vec2 c = screenCell();
+  vec2 m = c - uOff;
+  vec3 baked = texture(uBaked, gl_FragCoord.xy / uCanvas).rgb;
+  vec3 color = baked;
+  float sx = shoreX(m.y);
+  float pond = pondDepth(m);
+  if (m.x > sx - 1.6) {
+    float coastCells = m.x - (sx - 1.0);
+    float coast = 1.0 - smoothstep(5.0, 7.0, coastCells);
+    float seaW = coastCells + (fbm(c * 0.8) - 0.5) * 0.4 - 1.0;
+    float d = max(seaW, 0.0);
+    float runup = 0.25 + 0.35 * (0.5 + 0.5 * sin(uTime * 0.8 + c.y * 0.35 + c.x * 0.2 + fbm(c * 0.3) * 3.0));
+    float reach = seaW + runup;
+    vec4 surface = seaSurface(c, d, coast);
+    vec3 seaColor = surface.rgb;
+    float foam = max(surface.a, (1.0 - smoothstep(0.0, 0.18, abs(reach))) * smoothstep(0.3, 0.55, fbm(c * 5.0 + uTime * 0.4)));
+    seaColor = mix(baked * vec3(0.7, 0.75, 0.72) + vec3(0.04, 0.1, 0.1), seaColor, smoothstep(0.0, 0.5, reach));
+    vec4 bubble = voronoi(c * 14.0 + uTime * 0.2);
+    seaColor = mix(seaColor, vec3(0.92, 0.97, 0.96), clamp(foam * (0.75 + 0.25 * smoothstep(0.02, 0.12, bubble.w)), 0.0, 1.0) * 0.85);
+    color = pow(mix(baked, seaColor, smoothstep(-0.02, 0.06, reach)), vec3(0.95));
+  } else if (pond > -0.6) {
+    float depth = clamp(pond, 0.0, 3.0);
+    vec3 wn = normalize(vec3((fbm(c * 1.3 + uTime * 0.2) - 0.5) * 0.5, (fbm(c * 1.3 + 7.0 - uTime * 0.15) - 0.5) * 0.5, 1.0));
+    vec3 bottom = vec3(0.32, 0.27, 0.19) * (0.85 + 0.3 * fbm(c * 2.0));
+    vec3 absorb = exp(-depth * vec3(0.55, 0.2, 0.17));
+    vec3 col = bottom * absorb + vec3(0.04, 0.3, 0.36) * (1.0 - absorb);
+    col += smoothstep(0.975, 0.995, dot(wn, normalize(LIGHT + vec3(0.0, 0.0, 1.0)))) * 0.3;
+    col = mix(col, vec3(0.88, 0.95, 0.93), (1.0 - smoothstep(0.0, 0.3, pond)) * smoothstep(0.45, 0.62, fbm(c * 3.0 + uTime * 0.2)) * 0.6);
+    color = mix(baked, col, smoothstep(-0.05, 0.12, pond));
+  }
+  outColor = vec4(color, 1.0);
+}`;
+// Luz absoluta (a do passo da luz do app: ambiente + sol), a grade e a divisão do "Metade".
+const LIGHT_FRAGMENT = `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform sampler2D uImage;
+uniform vec3 uLight;
+uniform vec2 uOff;
+uniform float uGrid, uDivider;
+${SCREEN}
+void main() {
+  vec3 col = texture(uImage, gl_FragCoord.xy / uCanvas).rgb * uLight;
+  vec2 g = abs(fract(screenCell() - uOff) - 0.5);
+  col *= 1.0 - uGrid * smoothstep(0.485, 0.5, max(g.x, g.y)) * 0.12;
+  if (uDivider > 0.0 && abs(gl_FragCoord.x - uDivider) < 1.5) col = vec3(0.95, 0.8, 0.45);
+  outColor = vec4(col, 1.0);
+}`;
+
+const programs = {
+  today: Object.fromEntries(SCENE.map((name) => [name, program(todayFragment(name), "hoje " + name)])),
+  new: Object.fromEntries(SCENE.map((name) => [name, program(newFragment(name), "novo " + name)])),
+};
+const waterProgram = program(WATER_FRAGMENT, "água");
+const lightProgram = program(LIGHT_FRAGMENT, "luz");
+const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+function dataTexture(bytes, width, height) {
+  const texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return texture;
+}
+const weightTextures = buildWeights().map((bytes) => dataTexture(bytes, WW, WH));
+const wetTexture = dataTexture(buildWet(), WW, WH);
+const watercolors = {};
+function loadWatercolors() {
+  const files = [...new Set(Object.values(WATERCOLOR).map(([file]) => file))];
+  return Promise.all(files.map((file) => new Promise((resolve) => { const image = new Image(); image.onload = () => resolve([file, image]); image.src = TEXTURE_BASE + file + ".webp"; }))).then((pairs) => {
+    const images = Object.fromEntries(pairs);
+    for (const [name, [file, filter]] of Object.entries(WATERCOLOR)) {
+      const image = images[file], paint = document.createElement("canvas");
+      paint.width = image.naturalWidth; paint.height = image.naturalHeight;
+      const ctx = paint.getContext("2d"); ctx.filter = filter; ctx.drawImage(image, 0, 0);
+      const texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paint); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      watercolors[name] = texture;
+    }
+  });
+}
+// Telas intermediárias (no tamanho da resolução do chão).
+const targets = { width: 0, height: 0, terrain: null, water: null };
+function target(width, height) {
+  const texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const framebuffer = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  return { texture, framebuffer };
+}
+
+// ---------------------------------------------------------------- estado e desenho
+const LIGHTS = {
+  day: { ambient: [0.62, 0.62, 0.6], sun: [0.5, 0.48, 0.44], dir: [0.55, 0.83], elev: 1.24 },
+  dusk: { ambient: [0.36, 0.27, 0.32], sun: [0.78, 0.46, 0.24], dir: [0.97, 0.25], elev: 0.28 },
+  moon: { ambient: [0.16, 0.2, 0.33], sun: [0.17, 0.21, 0.33], dir: [0.45, 0.89], elev: 0.7 },
+};
+const ZOOM_CENTER = { "0.5": [32, 18], "1": [40, 19], "2.5": [42.5, 21.5], "6": [43.5, 22.5] };
+const state = { look: "new", quality: 1, light: "day", zoom: 1, pan: [0, 0], grid: 1, off: [0, 0] };
+let dirty = true;
+const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+function centerOn([x, y], zoom) { state.pan = [CSS_W / 2 - x * CELL * zoom, CSS_H / 2 - y * CELL * zoom]; }
+
+function screenUniforms(prog, width, height) {
+  gl.uniform4f(prog.u("uMapGrid"), -state.off[0] * CELL, -state.off[1] * CELL, CELL, 0);
+  gl.uniform3f(prog.u("uStage"), state.pan[0], state.pan[1], state.zoom);
+  gl.uniform2f(prog.u("uScreen"), CSS_W, CSS_H);
+  gl.uniform2f(prog.u("uCanvas"), width, height);
+}
+function lightDir() {
+  const L = LIGHTS[state.light], v = [-L.dir[0], -L.dir[1], L.elev], n = Math.hypot(...v);
+  return v.map((value) => value / n);
+}
+function drawLayers(look, width, height) {
+  const L = LIGHTS[state.light];
+  for (const name of SCENE) {
+    const prog = programs[look][name], index = TERRAINS.indexOf(name);
+    gl.useProgram(prog);
+    screenUniforms(prog, width, height);
+    weightTextures.forEach((texture, unit) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); gl.uniform1i(prog.u("uW" + unit), unit); });
+    gl.uniform1i(prog.u("uWeights"), Math.floor(index / 4));
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wetTexture); gl.uniform1i(prog.u("uWet"), 3);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, watercolors[name]); gl.uniform1i(prog.u("uWatercolor"), 4);
+    gl.uniform2f(prog.u("uWeightsOrigin"), state.off[0] * FINE, state.off[1] * FINE);
+    gl.uniform2f(prog.u("uWeightsSize"), WW, WH);
+    gl.uniform1f(prog.u("uWaterDraft"), 0);
+    gl.uniform3f(prog.u("uLightDir"), ...lightDir());
+    gl.uniform1f(prog.u("uLightAmount"), 1);
+    gl.uniform1f(prog.u("uAmbientLum"), luminance(L.ambient));
+    gl.uniform1f(prog.u("uSunLum"), luminance(L.sun));
+    gl.uniform1f(prog.u("uQuality"), state.quality);
+    const sharp = look === "new" && state.quality === 2;
+    gl.uniform2f(prog.u("uDetailFade"), sharp ? 0.55 : 0.35, sharp ? 1.1 : 0.8);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+}
+/** O chão inteiro (o "desenho completo" do app): mede o tempo. */
+function drawTerrain(width, height) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, targets.terrain.framebuffer);
+  gl.viewport(0, 0, width, height);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.clearColor(0.2, 0.15, 0.1, 1); gl.clear(gl.COLOR_BUFFER_BIT);   // couro da mesa
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const started = performance.now();
+  if (state.look === "half") {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, Math.floor(width / 2), height); drawLayers("today", width, height);
+    gl.scissor(Math.floor(width / 2), 0, width - Math.floor(width / 2), height); drawLayers("new", width, height);
+    gl.disable(gl.SCISSOR_TEST);
+  } else drawLayers(state.look, width, height);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  gl.disable(gl.BLEND);
+  return performance.now() - started;
+}
+let terrainMs = 0, frames = 0, fpsSince = performance.now(), fps = 0;
+function frame(now) {
+  const ratio = window.devicePixelRatio || 1;
+  const outW = Math.round(CSS_W * ratio), outH = Math.round(CSS_H * ratio);
+  if (canvas.width !== outW) { canvas.width = outW; canvas.height = outH; canvas.style.width = CSS_W + "px"; canvas.style.height = CSS_H + "px"; }
+  // Leve: o chão em 60% dos pixels (como no app); as outras, cheio.
+  const scale = state.quality === 0 ? 0.6 : 1;
+  const width = Math.round(outW * scale), height = Math.round(outH * scale);
+  if (targets.width !== width || targets.height !== height) {
+    targets.width = width; targets.height = height;
+    targets.terrain = target(width, height); targets.water = target(width, height);
+    dirty = true;
+  }
+  if (dirty) { terrainMs = drawTerrain(width, height); dirty = false; }
+  // água por cima do chão guardado
+  gl.bindFramebuffer(gl.FRAMEBUFFER, targets.water.framebuffer); gl.viewport(0, 0, width, height);
+  gl.useProgram(waterProgram); screenUniforms(waterProgram, width, height);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, targets.terrain.texture); gl.uniform1i(waterProgram.u("uBaked"), 5);
+  gl.uniform1f(waterProgram.u("uTime"), now / 1000);
+  gl.uniform2f(waterProgram.u("uOff"), ...state.off);
+  gl.uniform3f(waterProgram.u("uLightDir"), ...lightDir());
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // luz e grade na tela
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, outW, outH);
+  gl.useProgram(lightProgram); screenUniforms(lightProgram, outW, outH);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, targets.water.texture); gl.uniform1i(lightProgram.u("uImage"), 5);
+  const L = LIGHTS[state.light];
+  gl.uniform3f(lightProgram.u("uLight"), ...L.ambient.map((a, k) => a + L.sun[k] * 0.8));
+  gl.uniform2f(lightProgram.u("uOff"), ...state.off);
+  gl.uniform1f(lightProgram.u("uGrid"), state.grid);
+  gl.uniform1f(lightProgram.u("uDivider"), state.look === "half" ? outW / 2 : 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (photo) { const { name, resolve } = photo; photo = null; resolve(savePhoto(name, canvas.toDataURL("image/png"))); }
+  frames++;
+  if (now - fpsSince > 500) { fps = (frames * 1000) / (now - fpsSince); frames = 0; fpsSince = now; }
+  document.getElementById("ms").textContent = `chão: ${terrainMs.toFixed(1)} ms por desenho completo · ${fps.toFixed(0)} fps`;
+  requestAnimationFrame(frame);
+}
+
+function wire(id, apply) {
+  document.querySelectorAll(`#${id} button`).forEach((button) => (button.onclick = () => {
+    apply(button.dataset.v);
+    document.querySelectorAll(`#${id} button`).forEach((other) => other.classList.toggle("on", other === button));
+    dirty = true; tags();
+  }));
+}
+function tags() {
+  document.getElementById("tagLeft").style.display = state.look === "new" ? "none" : "";
+  document.getElementById("tagRight").style.display = state.look === "today" ? "none" : "";
+  document.getElementById("tagLeft").textContent = "Hoje";
+}
+wire("look", (value) => (state.look = value));
+wire("quality", (value) => (state.quality = +value));
+wire("light", (value) => (state.light = value));
+wire("zoom", (value) => { state.zoom = +value; centerOn(ZOOM_CENTER[value], state.zoom); });
+wire("grid", (value) => (state.grid = +value));
+document.getElementById("vary").onclick = () => { state.off = [Math.round(Math.random() * 400 - 200) + 0.37, Math.round(Math.random() * 400 - 200) + 0.61]; dirty = true; };
+let drag = null;
+canvas.onpointerdown = (event) => { drag = [event.clientX - state.pan[0], event.clientY - state.pan[1]]; canvas.setPointerCapture(event.pointerId); };
+canvas.onpointerup = () => (drag = null);
+canvas.onpointermove = (event) => { if (!drag) return; state.pan = [event.clientX - drag[0], event.clientY - drag[1]]; dirty = true; };
+centerOn(ZOOM_CENTER["1"], 1);
+tags();
+// Foto em tamanho real (só aberta pelo Vite do dev: o servidor de dev grava em .dev/fotos/, como o rpgDev.foto).
+let photo = null;
+function savePhoto(name, dataUrl) {
+  return fetch("/__dev/foto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, dataUrl }) }).then((response) => response.json());
+}
+// Para conferência: window.pagina.set({ look, quality, light, zoom, off }), window.pagina.state e
+// await window.pagina.foto("nome") (espera ~1 s para o fps e a água assentarem).
+window.pagina = { state, medir(times = 10) { drawTerrain(targets.width, targets.height); const started = performance.now(); for (let k = 0; k < times; k++) drawTerrain(targets.width, targets.height); return +((performance.now() - started) / times).toFixed(1); }, foto: (name) => new Promise((resolve) => setTimeout(() => (photo = { name, resolve }), 1000)), set(changes) { Object.assign(state, changes); if (changes.zoom !== undefined && !changes.pan) centerOn(ZOOM_CENTER[String(changes.zoom)], state.zoom); dirty = true; tags(); } };
+loadWatercolors().then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

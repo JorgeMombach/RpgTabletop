@@ -636,6 +636,13 @@ export const GroundLayer = memo(function GroundLayer({
     if (renderer.setLighting(lighting, animate)) setVersion((value) => value + 1);
   }, [renderer, lighting, animate]);
 
+  // Qualidade do mapa no desenho do terreno (B-19): Leve sem relevo nem sombra, Nítida com grão e brilho.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setTerrainQuality(mapQuality);
+    setVersion((value) => value + 1);
+  }, [renderer, mapQuality]);
+
   // Sombra do relevo: segue a luz da cena (sem luz na placa, fica a de dia).
   const sceneId = lighting?.scene ?? "day";
   useEffect(() => {

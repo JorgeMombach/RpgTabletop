@@ -1,0 +1,19 @@
+{
+  "nota": "B-21 fase 1 (terreno em blocos presos ao mapa) × desenho antigo (groundDiagnostics.skipTiles), mesma sessão, cena pesada do teste, notebook. connections = 2 (outra aba do app ligada ao servidor). Cada linha: [p95Ms, worstMs, frames] (pan: [p95Ms, worstMs, frames, medianMs]).",
+  "when": "2026-12-02",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "repeatZoom": {
+    "blocos": [[33.4, 50, 92], [16.9, 17, 108], [17, 17.5, 107], [33.2, 33.5, 102], [33, 33.4, 97], [17, 33.4, 104], [17, 17.3, 110], [17, 17.1, 110]],
+    "antigo": [[16.9, 49.9, 108], [16.9, 17.2, 109], [17.1, 17.4, 109], [17, 17.1, 110], [16.9, 17.1, 110], [16.9, 17.1, 109], [16.9, 17.1, 110], [16.9, 17.1, 110]]
+  },
+  "pan": {
+    "blocos": [[17, 66.4, 140, 16.7], [17, 50, 144, 16.7]],
+    "antigo": [[17, 50, 145, 16.7], [17, 49.9, 142, 16.7]]
+  },
+  "primeiraRodadaComBlocos": {
+    "zoom": { "frames": 79, "medianMs": 16.7, "p95Ms": 33.4, "worstMs": 433.3 },
+    "pan": { "frames": 114, "medianMs": 16.7, "p95Ms": 33.2, "worstMs": 49.9 }
+  },
+  "connections": 2
+}
