@@ -200,6 +200,19 @@ export class PropPass {
     });
   }
 
+  /**
+   * Algum objeto (com a caixa de desenho inteira, já com o arrasto) chega a menos de `radius` casas do ponto: a luz de
+   * uma tocha ali pode ter sombra de objeto (B-08; sem nenhum, a luz pula a marcha no mapa de alturas).
+   */
+  anyNear(x: number, y: number, radius: number): boolean {
+    return this.placed.some(({ prop }) => {
+      const box = propBounds(prop, this.drag?.id === prop.id ? this.drag.drag : null);
+      const nearestX = Math.max(box.left, Math.min(x, box.right));
+      const nearestY = Math.max(box.top, Math.min(y, box.bottom));
+      return Math.hypot(nearestX - x, nearestY - y) <= radius;
+    });
+  }
+
   /** Assa até `BAKE_PER_FRAME` formas da tela; devolve se assou alguma (o desenho precisa ser refeito). */
   bake(view: GroundView): boolean {
     const { gl } = this;

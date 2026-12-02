@@ -109,6 +109,14 @@ export class HeightPass {
   }
 
   /**
+   * Algo que faz sombra no mapa de alturas (objeto ou token) chega a menos de `radius` casas do ponto. Sem nada, a
+   * marcha de uma luz ali não acha sombra nenhuma (o chão sozinho não bloqueia) e pode ser pulada (B-08).
+   */
+  blockersNear(props: PropPass, x: number, y: number, radius: number): boolean {
+    return this.casters.some((caster) => Math.hypot(caster.x - x, caster.y - y) <= radius + caster.radius) || props.anyNear(x, y, radius);
+  }
+
+  /**
    * Desenha o mapa de alturas: a tela mais `margin` casas em volta (de onde uma sombra ou a luz de uma tocha alcança a
    * tela), na densidade `ratio` (pixels do mapa por pixel CSS da tela: a da luz), com teto de tamanho.
    */

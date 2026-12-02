@@ -800,7 +800,7 @@ export class GroundRenderer {
     this.pass("lightHeights");
     this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin);
     this.pass("lightMap");
-    const lightSize = this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight), this.heights.output, this.effects.lights(), this.effects.darkness());
+    const lightSize = this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight), this.heights.output, this.effects.lights(), this.effects.darkness(), (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius));
     // a imagem da luz sai em meia resolução (a camada dela estica para a tela)
     this.copyTo(this.lightImage, lightSize ?? this.drawSize);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

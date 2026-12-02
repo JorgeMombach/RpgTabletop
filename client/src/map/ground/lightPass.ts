@@ -58,6 +58,17 @@ const SOFT_ORIGINS: [number, number][] = [
   [0, 0.15],
   [0, -0.15],
 ];
+/**
+ * Até onde a luz de alcance `reach` (casas) chega de fato: o tremor da chama estica a queda em até 2%, as origens
+ * macias andam 0,15 casa, e sobra uma casa de folga. Tudo o que a marcha da sombra lê fica dentro disso (B-08).
+ */
+function lightReachWithSlack(reach: number): number {
+  return reach * 1.05 + 1;
+}
+
+/** Algo que faz sombra no mapa de alturas (objeto ou token) chega a menos de `radius` casas do ponto (x, y). */
+export type ShadowsNear = (x: number, y: number, radius: number) => boolean;
+
 /** Sombras do sol um pouco diferentes (borda macia), como no teste: ângulo e comprimento. */
 const SUN_SAMPLES = 5;
 /**
@@ -358,7 +369,7 @@ export class LightPass {
   }
 
 /** As luzes de área no alvo da luz (mistura de soma já ligada). */
-  private drawAreaLights(view: GroundView, time: number, scene: SceneLight, heights: HeightMap | null, areas: AreaLight[]) {
+  private drawAreaLights(view: GroundView, time: number, scene: SceneLight, heights: HeightMap | null, areas: AreaLight[], shadowsNear: ShadowsNear) {
     const { gl } = this;
     const input = this.input;
     if (!input) return;
@@ -367,7 +378,6 @@ export class LightPass {
     this.setView(program, view);
     gl.uniform1f(uniformOf(gl, program, "uTime"), time);
     gl.uniform1f(uniformOf(gl, program, "uScene"), scene.torch);
-    gl.uniform1i(uniformOf(gl, program, "uUseHeights"), heights ? 1 : 0);
     // a chama da área fica a 1 casa do chão, no meio; a própria área não faz sombra dela
     if (heights) gl.uniform4f(uniformOf(gl, program, "uHeightArea"), heights.area.x, heights.area.y, heights.area.cols, heights.area.rows);
     for (const area of areas) {
@@ -375,6 +385,8 @@ export class LightPass {
       if (!emit) continue;
       const center = { x: area.center.x + area.offset.x, y: area.center.y + area.offset.y };
       const reach = area.radius + emit.reach;
+      // como nas tochas (B-08): a marcha no mapa de alturas só com algo ao alcance que possa fazer sombra
+      gl.uniform1i(uniformOf(gl, program, "uUseHeights"), heights !== null && shadowsNear(center.x, center.y, lightReachWithSlack(reach)) ? 1 : 0);
       gl.uniform2f(uniformOf(gl, program, "uCenter"), center.x, center.y);
       // a chama da área fica a 1 casa do chão (do relevo, ali), no meio; a própria área não faz sombra dela
       gl.uniform1f(uniformOf(gl, program, "uTorchHeight"), this.groundHeight(center.x, center.y) + 1);
@@ -445,7 +457,7 @@ export class LightPass {
    * Mapa de luz para um desenho de `width` × `height`: sai no canto de baixo à esquerda do canvas, na meia resolução,
    * e devolve esse tamanho (o pedaço a copiar; `null` sem luz). `time` em segundos.
    */
-  renderLight(view: GroundView, time: number, width: number, height: number, extraShadow?: (width: number, height: number) => void, heights: HeightMap | null = null, areaLights: AreaLight[] = [], darkness: AreaLight[] = []): { width: number; height: number } | null {
+  renderLight(view: GroundView, time: number, width: number, height: number, extraShadow?: (width: number, height: number) => void, heights: HeightMap | null = null, areaLights: AreaLight[] = [], darkness: AreaLight[] = [], shadowsNear: ShadowsNear = () => true): { width: number; height: number } | null {
     const { gl } = this;
     const input = this.input;
     if (!input) return null;
@@ -532,12 +544,15 @@ export class LightPass {
     gl.uniform1f(uniformOf(gl, this.torch, "uTime"), time);
     gl.uniform1f(uniformOf(gl, this.torch, "uWeight"), 1 / SOFT_ORIGINS.length);
     // Sombra de objetos e tokens pelo mapa de alturas (docs/design/sombras.md); sem ele, a luz de antes.
-    gl.uniform1i(uniformOf(gl, this.torch, "uUseHeights"), heights ? 1 : 0);
     if (heights) {
       gl.uniform4f(uniformOf(gl, this.torch, "uHeightArea"), heights.area.x, heights.area.y, heights.area.cols, heights.area.rows);
       bindTextures(gl, this.torch, [["uHeights", heights.texture]]);
     } else bindTextures(gl, this.torch, [["uHeights", this.blank]]);
     for (const mesh of this.torches) {
+      // B-08: a marcha (16 leituras por pixel, por origem macia) só onde algo ao alcance pode fazer sombra; sem nada,
+      // ela não acharia sombra nenhuma, e era ~80% do custo do mapa das tochas
+      const shadowed = heights !== null && shadowsNear(mesh.source.x, mesh.source.y, lightReachWithSlack(mesh.source.reach));
+      gl.uniform1i(uniformOf(gl, this.torch, "uUseHeights"), shadowed ? 1 : 0);
       gl.uniform2f(uniformOf(gl, this.torch, "uCenter"), mesh.source.x, mesh.source.y);
       // a altura da chama conta do chão do relevo onde a luz está
       gl.uniform1f(uniformOf(gl, this.torch, "uTorchHeight"), mesh.source.height + this.groundHeight(mesh.source.x, mesh.source.y));
@@ -554,7 +569,7 @@ export class LightPass {
     }
     // 3b. Efeitos que acendem luz (docs/design/efeitos.md): o leque parado nas paredes, somado como as tochas.
     this.mark("lightAreas");
-    if (areaLights.length > 0) this.drawAreaLights(view, time, scene, heights, areaLights);
+    if (areaLights.length > 0) this.drawAreaLights(view, time, scene, heights, areaLights, shadowsNear);
     // 3c. Escuridão: multiplica a luz na caixa de cada uma.
     if (darkness.length > 0) this.drawDarkness(view, darkness);
     gl.disable(gl.BLEND);
