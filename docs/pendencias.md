@@ -101,3 +101,6 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.16](t
 - [ ] O canvas da máscara da névoa pode passar do limite do iOS numa área revelada enorme (já era assim no quadrado).
 
 ### Diário da campanha ([docs/design/diario.md](design/diario.md))
+
+### Interface
+- [ ] **Página rola de lado no tamanho mínimo (1024 × 640):** o conteúdo ocupa 1027 px e a página ganha barras de rolagem, mesmo sem nada passando das colunas (achado no B-18; não é do painel *Som*). Procurar o elemento que soma os 3 px a mais (`styles.css`, `ColumnResizer.tsx`).
