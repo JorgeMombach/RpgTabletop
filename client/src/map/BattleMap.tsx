@@ -20,6 +20,7 @@ import { LootWindow } from "../components/LootWindow";
 import { TipTitle } from "../components/TipTitle";
 import { CALIBRATE_HINT } from "../components/MapPanel";
 import { rectAllowed } from "./terrain/TerrainOptions";
+import { toolCursor } from "./toolCursor";
 import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
 import { TerrainLayer } from "./terrain/TerrainLayer";
@@ -1808,11 +1809,20 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
 
   // Trilha de iniciativa no topo (L7): só no combate e com alguém visível na ordem; os avisos do topo descem.
   const trackShown = state.battle.combat.active && state.battle.combat.order.some((id) => allCombatants(state).some((c) => c.id === id && !c.hidden));
+  // Ponteiro da ferramenta (B-11); segurando o mapa, `.grabbing` (classe posta direto, sem refazer o mapa).
+  const mapCursor = toolCursor({ tool, gm, placing: !!placing || gathering, rulerMode, terrainBrush, floorMode: floorBrush.mode, fogShape, propMode: propBrushMode, torchErase });
+  // Trocou a ferramenta com o mouse sobre uma peça: a peça para de ouvir o mouse e não avisa que ele saiu;
+  // limpar o ponteiro dela para valer o da ferramenta.
+  useEffect(() => {
+    const container = stageRef.current?.container();
+    if (container) container.style.cursor = "";
+  }, [mapCursor]);
 
   return (
     <div
       ref={containerRef}
-      className={`battle-map tool-${rulerMode || placing || gathering ? "ruler" : tool}${trackShown ? " has-track" : ""}`}
+      className={`battle-map${trackShown ? " has-track" : ""}`}
+      style={{ cursor: mapCursor }}
       // Botão do meio é ping: sem a rolagem automática do navegador.
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       onDragOver={(e) => {
@@ -1832,7 +1842,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           scaleY={view.scale}
           draggable={tool === "move" && !shiftHeld && !placing}
           onDragStart={(e) => {
-            if (e.target === e.target.getStage()) useGroundOutputs.setState({ panning: true });
+            if (e.target !== e.target.getStage()) return;
+            useGroundOutputs.setState({ panning: true });
+            containerRef.current?.classList.add("grabbing");
           }}
           onDragMove={(e) => {
             if (e.target !== e.target.getStage()) return;
@@ -1844,6 +1856,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             const y = e.target.y();
             setView((v) => ({ ...v, x, y }));
             useGroundOutputs.setState({ panning: false });
+            containerRef.current?.classList.remove("grabbing");
           }}
           onWheel={(e) => {
             e.evt.preventDefault();

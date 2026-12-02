@@ -125,26 +125,29 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
   - **Piso e terreno têm o mesmo defeito da prévia** (`floorPreview` assinado pelo `BattleMap`, `terrainPreview` num `useState` dele): virou o B-22.
   - **Armadilha:** o `gpuName()` voltou `null` no fim do `repeatReliefDrag` (a cena de teste já tinha sido apagada); a placa foi anotada à mão.
 
-### B-11 — Ponteiro do mouse por ferramenta (M) · pronto para fazer
+### B-11 — Ponteiro do mouse por ferramenta (M) · em andamento (feat/ajustes-2.17)
 - **Por quê:** "fica estranho e pouco intuitivo que estamos usando uma ferramenta de desenho"; com retângulo não há nada indicando que dá para puxar; ao pôr objetos e baús o ponteiro é o normal; ao arrastar o mapa, nada de "mãozinha"; no ping, um ícone que faça sentido. Hoje só as paredes trocam o ponteiro, e quem troca (tokens, objetos, tochas, baús, ao passar o mouse) volta para `""`, não para o da ferramenta.
 - **Proposta (padrão único):**
   - *Mover:* `grab`; segurando o mapa, `grabbing`.
   - *Pincel* (terreno, relevo, piso, pintar efeitos, névoa): o círculo do pincel que já existe, mais `crosshair`; em *Retângulo*, `crosshair` com um quadradinho (ponteiro próprio em SVG).
-  - *Pôr no mapa* (objetos, baús, tochas, token sendo posto): ponteiro de "pôr" (SVG com +) e o objeto meio transparente seguindo o mouse.
+  - *Pôr no mapa* (objetos, baús, tochas, token sendo posto): ponteiro de "pôr" (SVG com +). O objeto meio transparente seguindo o mouse saiu deste item e foi para o B-12 (decisão de 2026-12-01).
   - *Régua, área, ponte, escada, paredes:* `crosshair`.
   - *Ping:* SVG de exclamação.
   - Ao sair de cima de um token ou objeto, volta o da ferramenta.
 - **Pronto quando:** cada ferramenta tem o seu ponteiro, numa função só (`toolCursor`), e os ponteiros SVG seguem o tema; fotos de antes e depois de cada um.
 - **Testes:** em tela (skill `teste-visual`), percorrer as ferramentas; unitário não se aplica.
 - **Onde mexer:** `client/src/map/BattleMap.tsx` (ferramenta atual, cursores de pincel), `MapProps.tsx`, `MapChests.tsx`, `MapTorches.tsx`, `Token.tsx` (trocam `style.cursor`), `client/src/styles.css`, `client/public/` (SVGs). Skill `interface`.
-- **Notas:** —
+- **Notas:**
+  - *Fase 1 (feita, 2026-12-01):* `client/src/map/toolCursor.ts` decide o tipo do ponteiro (`toolCursorKind`: `grab`, `crosshair`, `rect`, `place`, `ping`) e o valor CSS (`toolCursor`); a div `.battle-map` usa como `style.cursor` e as classes `tool-*` saíram do CSS. Arrastar o mapa põe a classe `.grabbing` direto no DOM (no `onDragStart`/`onDragEnd` do Stage), sem refazer o `BattleMap`. Um `useEffect` em `mapCursor` limpa o `style.cursor` do container do Konva ao trocar de ferramenta (a peça que estava sob o mouse para de ouvir e não dispara `mouseleave`). Baú em construção e objeto passaram a `grab` (antes `pointer` e `move`). Conferido no navegador lendo o `style.cursor` de cada ferramenta e o tipo de cada caso.
+  - *Falta (fase 2):* os três SVG (`rect`, `place`, `ping`) em `client/public/cursors/`, cores do guia visual, com página de teste antes (ADR-22); hoje esses tipos caem em `crosshair` no `CURSOR_CSS`. Depois, fotos e o roteiro.
+  - *Decisão:* a prévia transparente do objeto seguindo o mouse foi para o B-12.
 
-### B-12 — Prévia transparente ao pôr ponte, escada e área (M) · pronto para fazer
-- **Por quê:** ponte e escada: "proponho que fiquem transparentes enquanto são colocadas, para ir vendo como vai ficar; hoje é apenas um retângulo". Área: ver o tamanho só escolhendo o tipo (cone, esfera…), mais transparente, acompanhando o cursor, antes de clicar.
-- **Pronto quando:** o rascunho de ponte e escada é desenhado pelo mesmo passo da placa de vídeo, com uns 50% de opacidade, enquanto se arrasta; com a ferramenta *Área* e um tipo escolhido, a forma no tamanho padrão segue o mouse, clara, e o clique/arraste funciona como hoje.
-- **Testes:** em tela, arrastar uma ponte e uma escada e passear com cada tipo de área (antes/depois); unitário não se aplica (só cliente).
-- **Onde mexer:** `client/src/map/bridge/BridgeLayer.tsx` e `stair/StairLayer.tsx` (hoje o rascunho é `Line` com cor chapada), `ground/bridgePass.ts`, `ground/stairPass.ts` (aceitar o rascunho com opacidade), `BattleMap.tsx` (`bridgeDraft`, `stairDraft`, ferramenta `area`), `AreaShape.tsx`.
-- **Notas:** —
+### B-12 — Prévia transparente ao pôr ponte, escada, área e objetos (M) · pronto para fazer
+- **Por quê:** ponte e escada: "proponho que fiquem transparentes enquanto são colocadas, para ir vendo como vai ficar; hoje é apenas um retângulo". Área: ver o tamanho só escolhendo o tipo (cone, esfera…), mais transparente, acompanhando o cursor, antes de clicar. Objetos, baús e tochas (veio do B-11): o objeto meio transparente seguindo o mouse antes de pôr.
+- **Pronto quando:** o rascunho de ponte e escada é desenhado pelo mesmo passo da placa de vídeo, com uns 50% de opacidade, enquanto se arrasta; com a ferramenta *Área* e um tipo escolhido, a forma no tamanho padrão segue o mouse, clara, e o clique/arraste funciona como hoje; com *Objetos* (modo pôr), *Baús* ou *Tochas*, a peça escolhida segue o mouse meio transparente, na casa onde vai cair.
+- **Testes:** em tela, arrastar uma ponte e uma escada, passear com cada tipo de área e com um objeto, um baú e uma tocha (antes/depois); unitário não se aplica (só cliente).
+- **Onde mexer:** `client/src/map/bridge/BridgeLayer.tsx` e `stair/StairLayer.tsx` (hoje o rascunho é `Line` com cor chapada), `ground/bridgePass.ts`, `ground/stairPass.ts` (aceitar o rascunho com opacidade), `BattleMap.tsx` (`bridgeDraft`, `stairDraft`, ferramenta `area`), `AreaShape.tsx`; para os objetos, `MapProps.tsx`, `MapChests.tsx`, `MapTorches.tsx` e a prévia do pincel de objetos que já existe em `BattleMap.tsx` (modo espalhar).
+- **Notas:** 2026-12-01: a prévia dos objetos saiu do B-11 (ponteiro por ferramenta) e veio para cá, para todas as prévias transparentes ficarem num item só; o B-11 cuida só do ponteiro.
 
 ### B-13 — Amostras de terreno, piso e ponte com a textura de verdade (M) · pronto para fazer
 - **Por quê:** "a imagem que representa cada terreno não tem relação nenhuma com o terreno desenhado em vários casos; o mesmo em pisos". No painel, o terreno usa a aquarela antiga (`terreno/<imagem>.webp` com filtro de CSS, `TerrainOptions.tsx:70`), e piso e ponte usam uma cor chapada (`ColorSwatch`).

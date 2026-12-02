@@ -95,7 +95,7 @@ const PropNode = memo(function PropNode({ p, grid, scale, editing, faded, drawnB
       }}
       onMouseEnter={(e) => {
         const stage = e.target.getStage();
-        if (stage && editing) stage.container().style.cursor = "move";
+        if (stage && editing) stage.container().style.cursor = "grab";
       }}
       onMouseLeave={(e) => {
         const stage = e.target.getStage();
