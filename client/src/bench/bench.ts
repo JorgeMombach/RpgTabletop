@@ -4,6 +4,7 @@ import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { glCounts, type GlCounts } from "./glCounters";
+import { dragBridge, drawStairDraft, undoBridge, withTool } from "./draftDrag";
 import { dragReliefBrush, withReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
 import { useApp } from "../store";
 
@@ -14,7 +15,7 @@ import { useApp } from "../store";
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
-export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "forestWind";
+export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "bridgeDraft" | "stairDraft" | "forestWind";
 
 export interface ScenarioResult {
   frames: number;
@@ -298,6 +299,15 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       );
       await settle();
       await undo("relief");
+      await settle();
+    }
+    // rascunho de ponte e de escada seguindo o mouse (B-12); a ponte posta no fim é desfeita fora da medida
+    if (wanted("bridgeDraft")) {
+      scenarios.bridgeDraft = await withTool("bridge", () => measure(dragBridge, 0));
+      await undoBridge();
+    }
+    if (wanted("stairDraft")) {
+      scenarios.stairDraft = await withTool("stair", () => measure(drawStairDraft, 0));
       await settle();
     }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);

@@ -39,6 +39,8 @@ export const MAX_PIXEL_RATIO = 2;
 const TORCH_MARGIN = 10;
 /** Pontos finos por pedaço (lado). */
 const CHUNK_SIDE = 32;
+/** Opacidade da ponte e da escada sendo postas (aprovada na página de teste do B-12, docs/design/previas-teste.html). */
+const DRAFT_OPACITY = 0.5;
 
 /** O terreno pintado não cabe nas texturas deste aparelho: quem usa o chão volta ao desenho de antes. */
 export class TerrainTooLarge extends Error {}
@@ -229,6 +231,16 @@ export class GroundRenderer {
     if (this.gl.isContextLost()) return;
     this.stairs.setStairs(stairs, relief);
     this.reliefDirty = true;
+  }
+
+  /**
+   * Ponte e escada sendo postas (B-12; `null` = nenhuma): desenhadas meio transparentes direto na tela, por cima das da
+   * cena, a cada desenho. Não refazem a camada das pontes nem o terreno (mudam a cada movimento do mouse).
+   */
+  setDrafts(bridge: Omit<Bridge, "id"> | null, stair: Omit<Stair, "id"> | null, relief: ReliefChunks) {
+    if (this.gl.isContextLost()) return;
+    this.bridges.setDraft(bridge, relief);
+    this.stairs.setDraft(stair, relief);
   }
 
   /** Objetos da cena e o relevo (a base de cada um): as imagens dos objetos são refeitas no próximo desenho. */
@@ -602,6 +614,16 @@ export class GroundRenderer {
       gl.uniform2f(uniformOf(gl, this.blit, "uCanvas"), width, height);
       bindTextures(gl, this.blit, [["uImage", this.bridgeImage]]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    // Ponte e escada sendo postas: meio transparentes, por cima das da cena (B-12).
+    if (this.bridges.hasDraft || this.stairs.hasDraft) {
+      this.pass("drafts");
+      const bindRelief = (program: Program, extra: [string, WebGLTexture][]) => this.relief.bindSample(program, view, width, height, extra);
+      this.bridges.drawDraft(DRAFT_OPACITY, view, width, height, reliefLight, { blank: this.blank, water: this.waterWeights(), bindRelief });
+      this.stairs.drawDraft(DRAFT_OPACITY, view, width, height, reliefLight, { blank: this.blank, bindRelief });
+      // os passos desligam a mistura no fim; a poeira desenha por cima com ela
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
     // Poeira das dunas por cima de tudo do chão (só com dunas pintadas e vento).
     this.pass("dust");

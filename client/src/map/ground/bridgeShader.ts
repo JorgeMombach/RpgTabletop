@@ -33,6 +33,7 @@ uniform float uHasWater, uHasRelief;
 uniform vec2 uSunShift;                    // para onde cai a sombra de um nível de altura (casas); 0 sem sol
 uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
+uniform float uOpacity;                    // 1 nas pontes da cena; o rascunho sendo arrastado vem meio transparente (B-12)
 ${SCREEN}
 ${RELIEF_SAMPLE}
 float hash(vec2 p) {
@@ -302,7 +303,7 @@ void main() {
     }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
   outDeck = vec4(cover);
 }`;
 }

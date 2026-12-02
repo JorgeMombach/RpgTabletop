@@ -123,6 +123,7 @@ export function StairLayer({
   editing,
   selectedId,
   draft,
+  draftOnGpu = false,
 }: {
   stairs: Stair[];
   grid: Grid;
@@ -131,6 +132,8 @@ export function StairLayer({
   editing: boolean;
   selectedId: string | null;
   draft: StairShapeData | null;
+  /** A placa de vídeo já desenha o rascunho meio transparente (B-12): aqui ficam só o contorno e os pontos. */
+  draftOnGpu?: boolean;
 }) {
   // Ponto sendo arrastado pela alça (a prévia segue o mouse; ao soltar vai para o servidor).
   const [moving, setMoving] = useState<{ id: string; index: number; at: LightPoint } | null>(null);
@@ -155,7 +158,7 @@ export function StairLayer({
           );
         })}
       {draft && draft.points.length >= 2 && (
-        <Line points={outline(draft, grid)} closed fill="rgba(216,180,122,0.18)" stroke="#d8b47a" strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />
+        <Line points={outline(draft, grid)} closed fill={draftOnGpu ? undefined : "rgba(216,180,122,0.18)"} stroke="#d8b47a" strokeWidth={(draftOnGpu ? 1.5 : 2) / scale} dash={[6 / scale, 4 / scale]} listening={false} />
       )}
       {draft && draft.shape === "path" && (
         <>

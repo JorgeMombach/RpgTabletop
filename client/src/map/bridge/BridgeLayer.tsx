@@ -54,6 +54,7 @@ export function BridgeLayer({
   editing,
   selectedId,
   draft,
+  draftOnGpu = false,
 }: {
   bridges: Bridge[];
   grid: Grid;
@@ -62,6 +63,8 @@ export function BridgeLayer({
   editing: boolean;
   selectedId: string | null;
   draft: Omit<Bridge, "id"> | null;
+  /** A placa de vídeo já desenha o rascunho meio transparente (B-12): aqui fica só o contorno tracejado. */
+  draftOnGpu?: boolean;
 }) {
   // Ponta sendo arrastada pela alça (a prévia segue o mouse; ao soltar vai para o servidor).
   const [moving, setMoving] = useState<{ id: string; end: "from" | "to"; at: LightPoint } | null>(null);
@@ -83,7 +86,7 @@ export function BridgeLayer({
             </Group>
           );
         })}
-      {draft && <Line points={deckCorners(draft, grid)} closed fill="rgba(216,180,122,0.18)" stroke="#d8b47a" strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />}
+      {draft && <Line points={deckCorners(draft, grid)} closed fill={draftOnGpu ? undefined : "rgba(216,180,122,0.18)"} stroke="#d8b47a" strokeWidth={(draftOnGpu ? 1.5 : 2) / scale} dash={[6 / scale, 4 / scale]} listening={false} />}
       {selected && (
         <>
           <Line points={deckCorners(shown(selected), grid)} closed stroke="#d8b47a" strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />

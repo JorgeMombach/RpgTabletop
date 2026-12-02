@@ -107,6 +107,8 @@ export const GroundLayer = memo(function GroundLayer({
   floors,
   bridges,
   stairs,
+  bridgeDraft,
+  stairDraft,
   confirmedRelief,
   fadedProps,
   weather,
@@ -134,6 +136,9 @@ export const GroundLayer = memo(function GroundLayer({
   bridges: Bridge[];
   /** Escadas da cena (docs/design/escadas.md). */
   stairs: Stair[];
+  /** Ponte e escada sendo postas (B-12): meio transparentes por cima; `null` = nenhuma. */
+  bridgeDraft: Omit<Bridge, "id"> | null;
+  stairDraft: Omit<Stair, "id"> | null;
   /**
    * Relevo confirmado, sem a prévia da pincelada: o perfil das escadas é refeito só quando ele muda (a conta da altura
    * roda no processador; a cada movimento do pincel travaria). A prévia (`reliefPreview`, no estado do app) este
@@ -404,6 +409,13 @@ export const GroundLayer = memo(function GroundLayer({
     renderer.setStairs(stairs, confirmedRelief);
     setVersion((value) => value + 1);
   }, [renderer, stairs, confirmedRelief]);
+
+  // Ponte e escada sendo postas (B-12): só o rascunho muda, a camada das pontes e o terreno ficam.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setDrafts(bridgeDraft, stairDraft, confirmedRelief);
+    setVersion((value) => value + 1);
+  }, [renderer, bridgeDraft, stairDraft, confirmedRelief]);
 
   // Objetos (docs/design/objetos.md): com o relevo confirmado (a base de cada um); as imagens são refeitas no desenho.
   useEffect(() => {

@@ -910,9 +910,16 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     else return false;
     return true;
   });
-  const stairDraft: Omit<Stair, "id"> | null = stairDrawing
-    ? stairOf(stairHover && !stairDrawing.some((point) => point.x === stairHover.x && point.y === stairHover.y) ? [...stairDrawing, stairHover] : stairDrawing)
-    : stairDrag;
+  // guardada entre redesenhos: o chão refaz o rascunho na placa só quando ele muda de fato (B-12)
+  const stairDraft: Omit<Stair, "id"> | null = useMemo(
+    () =>
+      stairDrawing
+        ? stairOf(stairHover && !stairDrawing.some((point) => point.x === stairHover.x && point.y === stairHover.y) ? [...stairDrawing, stairHover] : stairDrawing)
+        : stairDrag,
+    // stairOf lê o pincel da escada no estado do app; trocar o formato larga o desenho (efeito acima)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stairDrawing, stairHover, stairDrag],
+  );
   const snapFloor = (at: LightPoint, half: boolean): LightPoint => (half ? { x: Math.round(at.x * 2) / 2, y: Math.round(at.y * 2) / 2 } : { x: Math.round(at.x), y: Math.round(at.y) });
   function floorBrushAt(p: Point) {
     const cursor = floorCursor.current;
@@ -1920,6 +1927,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
               floors={floorPreview ?? floors}
               bridges={state.battle.bridges}
               stairs={state.battle.stairs}
+              bridgeDraft={bridgeDraft}
+              stairDraft={stairDraft}
               confirmedRelief={relief}
               fadedProps={fadedProps}
               tokenCasters={tokenCasters}
@@ -2261,9 +2270,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             )}
           </Layer>
           {/* Ferramenta Ponte: a prévia e a escolhida com as alças, por cima de tudo (a alça recebe o aperto). */}
-          <BridgeLayer bridges={state.battle.bridges} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "bridge" && !readOnly} selectedId={selectedBridgeId} draft={bridgeDraft} />
+          <BridgeLayer bridges={state.battle.bridges} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "bridge" && !readOnly} selectedId={selectedBridgeId} draft={bridgeDraft} draftOnGpu={groundLit} />
           {/* Ferramenta Escada: a prévia e a escolhida com as alças. */}
-          <StairLayer stairs={state.battle.stairs} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "stair" && !readOnly} selectedId={selectedStairId} draft={stairDraft} />
+          <StairLayer stairs={state.battle.stairs} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "stair" && !readOnly} selectedId={selectedStairId} draft={stairDraft} draftOnGpu={groundLit} />
           <EffectTipLayer effects={state.battle.effects} view={view} width={size.width} casterName={(id) => allCombatants(state).find((c) => c.id === id)?.name} />
         </Stage>
       )}

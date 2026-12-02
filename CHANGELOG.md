@@ -21,6 +21,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Teste de desempenho:** mede também pintar relevo arrastando o mouse.
 - **Andar com o mapa pelo W A S D mais leve:** segurar W, A, S ou D anda com o mapa como o arraste (só a imagem anda, o mapa é redesenhado com folga e fica nítido ao soltar a tecla). Antes o mapa inteiro era redesenhado a cada quadro e o fps caía bem mais que arrastando com o mouse (na placa integrada, de ~25 para ~56 quadros por segundo).
 - **Ponteiro do mouse por ferramenta:** com *Mover*, o ponteiro é a mãozinha (fechada enquanto se arrasta o mapa); pincéis, régua, área, ponte, escada e paredes usam a mira em cruz. Três ponteiros próprios, no estilo do app: retângulo (terreno, piso e névoa no modo retângulo, com um quadradinho), pôr no mapa (objetos, baús, tochas e token sendo posto, com um +) e ping (com uma exclamação). Ao tirar o mouse de cima de um token ou objeto, ou ao trocar de ferramenta com ele em cima, volta o ponteiro da ferramenta. Objetos, baús e tochas em construção mostram a mãozinha de arrastar.
+- **Prévia de verdade ao pôr ponte e escada:** enquanto se arrasta uma ponte ou se desenha uma escada, ela aparece como vai ficar (tábuas, pedra, madeira, sombra), meio transparente, com o contorno tracejado por cima. Antes era só um retângulo de cor chapada. Sem a placa de vídeo, continua o retângulo.
 
 ## [2.16.0] - 2026-12-01
 

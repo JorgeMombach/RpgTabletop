@@ -1,0 +1,16 @@
+{
+  "when": "2026-12-02T03:03:34.033Z",
+  "version": "2.16.0",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 2,
+  "note": "B-12: rascunho de ponte e escada pela placa, meio transparente. A/B na mesma sessão, ligado e desligado por uma constante temporária; com outra aba do app na mesa (connections 2), vale como comparação relativa, não como medição oficial. Mediana, p95, pior (ms) e memória (MB).",
+  "ab": {
+    "semRascunhoNaPlaca": { "bridgeDraft": [16.8, 33.3, 50.1, 213.9], "stairDraft": [16.8, 33.3, 33.7, 231.9] },
+    "comRascunhoNaPlaca": { "bridgeDraft": [16.8, 33.3, 49.9, 187.7], "stairDraft": [16.8, 33.3, 50.1, 188.7] }
+  },
+  "scenarios": {
+    "bridgeDraft": { "frames": 243, "medianMs": 16.8, "p95Ms": 33.3, "worstMs": 49.9, "heapMb": 187.7, "gl": { "textures": 72, "buffers": 85, "programs": 74, "framebuffers": 27 } },
+    "stairDraft": { "frames": 244, "medianMs": 16.8, "p95Ms": 33.3, "worstMs": 50.1, "heapMb": 188.7, "gl": { "textures": 72, "buffers": 85, "programs": 74, "framebuffers": 27 } }
+  }
+}

@@ -48,6 +48,7 @@ uniform float uHasRelief;
 uniform vec2 uSunShift;          // para onde cai a sombra de um nível de altura (casas); 0 sem sol
 uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
+uniform float uOpacity;          // 1 nas escadas da cena; o rascunho sendo desenhado vem meio transparente (B-12)
 ${SCREEN}
 ${RELIEF_SAMPLE}
 float hash(vec2 p) {
@@ -347,7 +348,7 @@ void main() {
     }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
 }`;
 
 const SPIRAL = `
@@ -470,7 +471,7 @@ void main() {
     if (spiral.a > 0.0) { color = spiral.rgb; alpha = 1.0; }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
 }`;
 
 const LADDER = `
@@ -593,7 +594,7 @@ void main() {
     }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
 }`;
 
 /** Programa das escadas de um formato. */
