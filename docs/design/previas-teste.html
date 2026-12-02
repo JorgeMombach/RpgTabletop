@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévias ao pôr (B-12)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; position: sticky; top: 0; background: #16130f; border-bottom: 1px solid #3a3025; z-index: 1; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  input[type=range] { width: 120px; }
+  .value { min-width: 34px; color: #a8987c; }
+  main { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px; align-items: flex-start; }
+  section { background: #1e1a14; border: 1px solid #3a3025; border-radius: 6px; padding: 10px 12px 12px; }
+  section h2 { margin: 0 0 4px; font-size: 15px; color: #c9a36a; }
+  section p { margin: 0 0 8px; color: #a8987c; max-width: 640px; }
+  canvas { display: block; border: 1px solid #3a3025; cursor: crosshair; }
+  .intro { margin: 12px 16px 0; color: #a8987c; max-width: 1100px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="mode"><b>Mostrar</b><button data-v="today">Hoje</button><button data-v="new" class="on">Novo</button></div>
+  <div class="group" id="light"><b>Luz</b><button data-v="day" class="on">Dia</button><button data-v="moon">Luar</button></div>
+  <div class="group"><b>Opacidade da peça</b><input id="pieceAlpha" type="range" min="20" max="80" step="5" value="50"><span class="value" id="pieceAlphaValue"></span></div>
+  <div class="group" id="outline"><b>Contorno (ponte, escada)</b><button data-v="1" class="on">Com</button><button data-v="0">Sem</button></div>
+  <div class="group"><b>Área ao passar</b><input id="areaAlpha" type="range" min="20" max="80" step="5" value="45"><span class="value" id="areaAlphaValue"></span></div>
+  <div class="group" id="zoom"><b>Zoom</b><button data-v="1" class="on">Normal</button><button data-v="2">Perto</button></div>
+</header>
+<p class="intro">Fotos do app (dia e luar) com a peça de verdade, misturada com o chão na opacidade escolhida. É o que a prévia vai mostrar, porque ela usa o mesmo desenho da placa de vídeo. <b>Hoje</b> é o que o app faz agora: o retângulo tracejado na ponte e na escada, e nada antes do clique na área, nos objetos, nos baús e nas tochas. Passe o mouse sobre a área e sobre <i>Pôr no mapa</i>. Na área, clique para ver como fica a forma depois do clique (como hoje).</p>
+<main>
+  <section><h2>Ponte (arrastando)</h2><p>Tábuas, 2 casas de largura, de uma margem à outra.</p><canvas id="bridge"></canvas></section>
+  <section><h2>Escada (clique a clique)</h2><p>Pedra, 1 casa de largura, com os pontos do caminho.</p><canvas id="stair"></canvas></section>
+  <section>
+    <h2>Área (antes do clique)</h2>
+    <div class="group" id="areaKind" style="margin-bottom:8px"><button data-v="cone" class="on">Cone 15 ft</button><button data-v="sphere">Esfera 20 ft</button><button data-v="cylinder">Cilindro 20 ft</button><button data-v="line">Linha 30 ft</button><button data-v="cube">Cubo 10 ft</button></div>
+    <p>Com o seu token escolhido (dourado, contorno claro), cone, linha e cubo saem da borda dele e apontam para o mouse: dá para conferir se pega o inimigo sem pôr nada. Clique no token para soltar: aí a origem segue o mouse e <b>Q</b>/<b>E</b> (ou Shift + roda) giram de 15 em 15°. Esfera e cilindro sempre seguem o mouse. Clique fora do token: põe a área para a mesa (como hoje).</p>
+    <canvas id="area"></canvas>
+  </section>
+  <section>
+    <h2>Pôr no mapa</h2>
+    <div class="group" id="piece" style="margin-bottom:8px"><button data-v="tree" class="on">Objeto (árvore)</button><button data-v="chest">Baú</button><button data-v="torch">Tocha</button></div>
+    <p>A peça segue o mouse na posição onde vai cair: o objeto e a tocha ficam onde o mouse estiver; o baú, no centro da casa.</p>
+    <canvas id="place"></canvas>
+  </section>
+</main>
+<script>
+// Página de teste do B-12 (docs/backlog.md): opacidade das prévias ao pôr ponte, escada, área e objetos.
+// As fotos (docs/design/previas/) saem do app com rpgDev.foto, 1 casa = 62,5 px (50 px de casa, tela a 125%).
+const CELL = 62.5;
+const DRAFT_FILL = "rgba(216,180,122,0.18)";
+const DRAFT_LINE = "#d8b47a";
+const MY_AREA = "#d8b47a";
+const AREA_FEET = { cone: 15, sphere: 20, cylinder: 20, line: 30, cube: 10 };
+const AREA_NAME = { cone: "Cone", sphere: "Esfera", cylinder: "Cilindro", line: "Linha", cube: "Cubo" };
+
+const state = { mode: "new", light: "day", outline: true, zoom: 1, pieceAlpha: 0.5, areaAlpha: 0.45, areaKind: "cone", areaAngle: 0, casterChosen: true, piece: "tree", areaMouse: null, areaFixed: null, placeMouse: null };
+const images = {};
+const sprites = {};
+
+function load(name) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.src = `previas/${name}.webp`;
+  });
+}
+
+/** Recorta a peça: os pixels que mudaram entre a foto com a peça e a do chão sozinho, só dentro da caixa (em casas). */
+function cutSprite(withPiece, ground, box) {
+  const width = Math.round(box.cols * CELL);
+  const height = Math.round(box.rows * CELL);
+  const read = (image) => {
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext("2d");
+    context.drawImage(image, box.col * CELL, box.row * CELL, width, height, 0, 0, width, height);
+    return context.getImageData(0, 0, width, height);
+  };
+  const piece = read(withPiece);
+  const floor = read(ground);
+  for (let index = 0; index < piece.data.length; index += 4) {
+    const change = Math.abs(piece.data[index] - floor.data[index]) + Math.abs(piece.data[index + 1] - floor.data[index + 1]) + Math.abs(piece.data[index + 2] - floor.data[index + 2]);
+    piece.data[index + 3] = Math.min(255, Math.max(0, (change - 30) * 6));
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").putImageData(piece, 0, 0);
+  return { canvas, box };
+}
+
+function setupCanvas(canvas, image) {
+  canvas.width = image.width * state.zoom;
+  canvas.height = image.height * state.zoom;
+  const context = canvas.getContext("2d");
+  context.setTransform(state.zoom, 0, 0, state.zoom, 0, 0);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0);
+  return context;
+}
+
+/** Os quatro cantos do tabuleiro (pontas ± meia largura), em pixels da foto. */
+function deck(from, to, width) {
+  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  const sideX = (-(to.y - from.y) / length) * (width / 2);
+  const sideY = ((to.x - from.x) / length) * (width / 2);
+  return [
+    [from.x + sideX, from.y + sideY],
+    [to.x + sideX, to.y + sideY],
+    [to.x - sideX, to.y - sideY],
+    [from.x - sideX, from.y - sideY],
+  ].map(([x, y]) => [x * CELL, y * CELL]);
+}
+
+function polygon(context, corners, fill, stroke, lineWidth, dash) {
+  context.beginPath();
+  corners.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
+  context.closePath();
+  if (fill) {
+    context.fillStyle = fill;
+    context.fill();
+  }
+  if (stroke) {
+    context.strokeStyle = stroke;
+    context.lineWidth = lineWidth;
+    context.setLineDash(dash ?? []);
+    context.stroke();
+    context.setLineDash([]);
+  }
+}
+
+/** Ponte ou escada: hoje o retângulo tracejado; novo, a peça de verdade meio transparente (com ou sem contorno). */
+function drawDraft(id, name, corners, path) {
+  const canvas = document.getElementById(id);
+  const ground = images[`${state.light}-${name}-base`];
+  const context = setupCanvas(canvas, ground);
+  if (state.mode === "today") {
+    polygon(context, corners, DRAFT_FILL, DRAFT_LINE, 2, [6, 4]);
+  } else {
+    context.globalAlpha = state.pieceAlpha;
+    context.drawImage(images[`${state.light}-${name}`], 0, 0);
+    context.globalAlpha = 1;
+    if (state.outline) polygon(context, corners, null, DRAFT_LINE, 1.5, [6, 4]);
+  }
+  if (path) {
+    context.strokeStyle = DRAFT_LINE;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    path.forEach(([x, y], index) => (index ? context.lineTo(x * CELL, y * CELL) : context.moveTo(x * CELL, y * CELL)));
+    context.stroke();
+    for (const [x, y] of path) {
+      context.beginPath();
+      context.arc(x * CELL, y * CELL, 4, 0, Math.PI * 2);
+      context.fillStyle = DRAFT_LINE;
+      context.fill();
+    }
+  }
+}
+
+/** A forma da área em casas (a mesma conta do app, effectLayout.areaPolygonCells), ângulo 0 = para a direita. */
+function areaCorners(kind, origin, feet, angle) {
+  const length = feet / 5;
+  const d = { x: Math.cos(angle), y: Math.sin(angle) };
+  const n = { x: -d.y, y: d.x };
+  const at = (along, side) => [(origin.x + d.x * along + n.x * side) * CELL, (origin.y + d.y * along + n.y * side) * CELL];
+  if (kind === "cone") return [[origin.x * CELL, origin.y * CELL], at(length, length / 2), at(length, -length / 2)];
+  if (kind === "line") return [at(0, 0.5), at(length, 0.5), at(length, -0.5), at(0, -0.5)];
+  return [at(0, length / 2), at(length, length / 2), at(length, -length / 2), at(0, -length / 2)];
+}
+
+function hexAlpha(alpha) {
+  return Math.round(alpha * 255).toString(16).padStart(2, "0");
+}
+
+/** Desenha a área como o AreaShape do app; `alpha` < 1 é a prévia (mais clara, contorno tracejado, sem o rótulo forte). */
+function drawArea(context, kind, origin, alpha, angle) {
+  const feet = AREA_FEET[kind];
+  const preview = alpha < 1;
+  const fill = `${MY_AREA}${hexAlpha(0.2 * alpha)}`;
+  const stroke = `${MY_AREA}${hexAlpha(alpha)}`;
+  const dash = kind === "cylinder" || preview ? [10, 6] : null;
+  if (kind === "sphere" || kind === "cylinder") {
+    context.beginPath();
+    context.arc(origin.x * CELL, origin.y * CELL, (feet / 5) * CELL, 0, Math.PI * 2);
+    context.fillStyle = fill;
+    context.fill();
+    context.strokeStyle = stroke;
+    context.lineWidth = 2;
+    context.setLineDash(dash ?? []);
+    context.stroke();
+    context.setLineDash([]);
+  } else {
+    polygon(context, areaCorners(kind, origin, feet, angle), fill, stroke, 2, dash);
+  }
+  context.beginPath();
+  context.arc(origin.x * CELL, origin.y * CELL, 4, 0, Math.PI * 2);
+  context.fillStyle = stroke;
+  context.fill();
+  context.font = "bold 14px Segoe UI, sans-serif";
+  context.lineWidth = 3;
+  context.strokeStyle = `#000000${hexAlpha(alpha)}`;
+  context.fillStyle = `#ffffff${hexAlpha(alpha)}`;
+  const text = `${AREA_NAME[kind]} ${feet} ft`;
+  context.strokeText(text, origin.x * CELL + 8, origin.y * CELL - 22);
+  context.fillText(text, origin.x * CELL + 8, origin.y * CELL - 22);
+}
+
+/** Tokens da cena da área, em casas da foto: o seu conjurador (dourado) e dois inimigos. */
+const CASTER = { x: 3.5, y: 8.5 };
+const FOES = [{ x: 8.5, y: 8.5 }, { x: 10.5, y: 7.5 }, { x: 9.5, y: 4.5 }];
+const AIMED = new Set(["cone", "line", "cube"]);
+
+function drawToken(context, at, color, chosen) {
+  context.beginPath();
+  context.arc(at.x * CELL, at.y * CELL, CELL * 0.4, 0, Math.PI * 2);
+  context.fillStyle = color;
+  context.fill();
+  context.lineWidth = chosen ? 4 : 2;
+  context.strokeStyle = chosen ? "#ffe9b0" : "#1a1410";
+  context.stroke();
+}
+
+/**
+ * Onde a prévia fica e para onde aponta. Cone, linha e cubo com o seu token escolhido: saem da borda do token, na
+ * direção do mouse. Sem token escolhido (ou esfera e cilindro): a origem segue o mouse e o ângulo é o do Q/E.
+ */
+function areaAim() {
+  const mouse = state.areaMouse;
+  if (!mouse) return null;
+  if (state.casterChosen && AIMED.has(state.areaKind)) {
+    const angle = Math.atan2(mouse.y - CASTER.y, mouse.x - CASTER.x);
+    // na meia casa, como a origem do app (areaOrigin)
+    const edge = { x: Math.round((CASTER.x + Math.cos(angle) * 0.5) * 2) / 2, y: Math.round((CASTER.y + Math.sin(angle) * 0.5) * 2) / 2 };
+    return { origin: edge, angle };
+  }
+  return { origin: { x: Math.round(mouse.x * 2) / 2, y: Math.round(mouse.y * 2) / 2 }, angle: state.areaAngle };
+}
+
+function drawAreaPanel() {
+  const canvas = document.getElementById("area");
+  const context = setupCanvas(canvas, images[`${state.light}-area-base`]);
+  FOES.forEach((foe) => drawToken(context, foe, "#b0413e", false));
+  drawToken(context, CASTER, "#c9a36a", state.casterChosen);
+  if (state.areaFixed) drawArea(context, state.areaFixed.kind, state.areaFixed.origin, 1, state.areaFixed.angle);
+  else if (state.mode === "new") {
+    const aim = areaAim();
+    if (aim) drawArea(context, state.areaKind, aim.origin, state.areaAlpha, aim.angle);
+  }
+}
+
+function drawPlacePanel() {
+  const canvas = document.getElementById("place");
+  const baseName = state.piece === "tree" ? "objeto" : "bau";
+  const context = setupCanvas(canvas, images[`${state.light}-${baseName}-base`]);
+  if (state.mode !== "new" || !state.placeMouse) return;
+  const sprite = sprites[`${state.light}-${state.piece}`];
+  const anchor = { tree: { x: 2.5, y: 2.5 }, chest: { x: 1.5, y: 2.5 }, torch: { x: 3.5, y: 2.5 } }[state.piece];
+  const spot = state.piece === "chest" ? { x: Math.floor(state.placeMouse.x) + 0.5, y: Math.floor(state.placeMouse.y) + 0.5 } : state.placeMouse;
+  context.globalAlpha = state.pieceAlpha;
+  context.drawImage(sprite.canvas, (spot.x - anchor.x + sprite.box.col) * CELL, (spot.y - anchor.y + sprite.box.row) * CELL);
+  context.globalAlpha = 1;
+}
+
+function drawAll() {
+  // ponte: de (4,5; 3) a (11,5; 3) no mapa; a foto começa na coluna 3
+  drawDraft("bridge", "ponte", deck({ x: 1.5, y: 3 }, { x: 8.5, y: 3 }, 2));
+  // escada com caminho: de (1; 9,5) a (5; 9,5); a foto começa na linha 7
+  drawDraft("stair", "escada", deck({ x: 1, y: 2.5 }, { x: 5, y: 2.5 }, 1), [[1, 2.5], [5, 2.5]]);
+  drawAreaPanel();
+  drawPlacePanel();
+  document.getElementById("pieceAlphaValue").textContent = `${Math.round(state.pieceAlpha * 100)}%`;
+  document.getElementById("areaAlphaValue").textContent = `${Math.round(state.areaAlpha * 100)}%`;
+}
+
+function cellsOf(event) {
+  const rect = event.target.getBoundingClientRect();
+  return { x: (event.clientX - rect.left) / state.zoom / CELL, y: (event.clientY - rect.top) / state.zoom / CELL };
+}
+
+function choice(groupId, apply) {
+  const group = document.getElementById(groupId);
+  group.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    group.querySelectorAll("button").forEach((other) => other.classList.toggle("on", other === button));
+    apply(button.dataset.v);
+    drawAll();
+  });
+}
+
+async function start() {
+  const names = [];
+  for (const light of ["day", "moon"]) {
+    for (const name of ["ponte", "escada", "objeto", "bau"]) names.push(`${light}-${name}-base`, `${light}-${name}`);
+    names.push(`${light}-area-base`);
+  }
+  await Promise.all(names.map(async (name) => (images[name] = await load(name))));
+  for (const light of ["day", "moon"]) {
+    // árvore em (2,5; 2,5) na foto do objeto; baú na casa (1, 2) e tocha em (3,5; 2,5) na foto do baú
+    sprites[`${light}-tree`] = cutSprite(images[`${light}-objeto`], images[`${light}-objeto-base`], { col: 0.5, row: 0.5, cols: 4, rows: 4 });
+    sprites[`${light}-chest`] = cutSprite(images[`${light}-bau`], images[`${light}-bau-base`], { col: 0.6, row: 1.6, cols: 1.9, rows: 1.8 });
+    sprites[`${light}-torch`] = cutSprite(images[`${light}-bau`], images[`${light}-bau-base`], { col: 3, row: 1.6, cols: 1, rows: 1.5 });
+  }
+  choice("mode", (value) => (state.mode = value));
+  choice("light", (value) => (state.light = value));
+  choice("outline", (value) => (state.outline = value === "1"));
+  choice("zoom", (value) => (state.zoom = Number(value)));
+  choice("areaKind", (value) => {
+    state.areaKind = value;
+    state.areaFixed = null;
+  });
+  choice("piece", (value) => (state.piece = value));
+  document.getElementById("pieceAlpha").addEventListener("input", (event) => {
+    state.pieceAlpha = Number(event.target.value) / 100;
+    drawAll();
+  });
+  document.getElementById("areaAlpha").addEventListener("input", (event) => {
+    state.areaAlpha = Number(event.target.value) / 100;
+    drawAll();
+  });
+  const area = document.getElementById("area");
+  // a origem da área anda de meia em meia casa (como no app, em grade quadrada)
+  area.addEventListener("mousemove", (event) => {
+    state.areaMouse = cellsOf(event);
+    drawAll();
+  });
+  area.addEventListener("mouseleave", () => {
+    state.areaMouse = null;
+    drawAll();
+  });
+  area.addEventListener("click", (event) => {
+    // clique no seu token: escolhe ou solta; no resto do mapa, põe a área para a mesa (como hoje) ou tira
+    const cells = cellsOf(event);
+    if (Math.hypot(cells.x - CASTER.x, cells.y - CASTER.y) < 0.45) state.casterChosen = !state.casterChosen;
+    else if (state.areaFixed) state.areaFixed = null;
+    else {
+      const aim = areaAim();
+      state.areaFixed = aim && { kind: state.areaKind, origin: aim.origin, angle: aim.angle };
+    }
+    drawAll();
+  });
+  // Q/E giram 15° (sem token escolhido); Shift + roda também (a roda sozinha é o zoom do mapa no app)
+  const turn = (steps) => {
+    state.areaAngle += (steps * Math.PI) / 12;
+    drawAll();
+  };
+  document.addEventListener("keydown", (event) => {
+    if (!state.areaMouse) return;
+    if (event.key === "q" || event.key === "Q") turn(-1);
+    else if (event.key === "e" || event.key === "E") turn(1);
+  });
+  area.addEventListener("wheel", (event) => {
+    if (!event.shiftKey) return;
+    event.preventDefault();
+    turn(Math.sign(event.deltaY || event.deltaX));
+  }, { passive: false });
+  const place = document.getElementById("place");
+  place.addEventListener("mousemove", (event) => {
+    state.placeMouse = cellsOf(event);
+    drawAll();
+  });
+  place.addEventListener("mouseleave", () => {
+    state.placeMouse = null;
+    drawAll();
+  });
+  drawAll();
+}
+
+start();
+</script>
+</body>
+</html>
