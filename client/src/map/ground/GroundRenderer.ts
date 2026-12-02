@@ -1137,7 +1137,9 @@ export class GroundRenderer {
           return ground(sample.id);
         case "floor": {
           const stone = this.watercolors[TERRAINS.indexOf("stoneLight")];
-          return this.floor.drawSample(sample.id, view, width, height, scene, stone, this.blank);
+          // o tapete em meia escala: inteiro (barra e medalhão), senão a barra ocupa a amostra toda
+          const floorView = sample.id === "carpet" ? { ...view, cellPx: cellPx / 2 } : view;
+          return this.floor.drawSample(sample.id, floorView, width, height, scene, stone, this.blank);
         }
         case "bridge":
           return ground("waterDark") && this.bridges.drawSample(sample.id, view, width, height, scene, { ...flat, water: null });

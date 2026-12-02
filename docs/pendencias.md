@@ -56,6 +56,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.16](t
 - [ ] Sem compilação em paralelo, até 3 programas compilam no mesmo quadro (terreno, paredes, poeira: um por cache).
 - [ ] O relógio da poeira volta a zero a cada 30 min: o desenho dos fiapos pula uma vez nesse instante.
 - [ ] A superfície da água ainda usa o relógio sem voltar a zero (sessões muito longas podem perder detalhe fino).
+- [ ] Amostras de água, água funda e mar no painel *Terreno* (B-13) mostram a aquarela da passada do pincel, não a água animada (que depende dos campos do Worker): a cor bate, o brilho e a espuma não.
 
 ### Paredes na placa de vídeo ([docs/design/relevo.md](design/relevo.md))
 - [ ] Grade de ferro na espessura padrão (0,18) fica fina de longe (barras com menos de 1 px a 40 px por casa).

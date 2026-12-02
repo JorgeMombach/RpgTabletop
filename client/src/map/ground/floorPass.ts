@@ -4,6 +4,7 @@ import {
   FLOOR_MATERIALS,
   floorCarpetBoxes,
   TERRAIN_CHUNK_SIDE,
+  TERRAIN_FINE,
   type FloorChunks,
   type FloorMaterial,
 } from "@rpg/shared";
@@ -184,19 +185,29 @@ export class FloorPass {
   drawSample(material: FloorMaterial, view: GroundView, width: number, height: number, scene: SceneLight, stone: WebGLTexture, blank: WebGLTexture): boolean {
     const { gl } = this;
     if (!this.programs.get(material, () => floorFragment(material))) return false;
-    // um quadrado de pontos finos com o material, centrado na casa 0 (a amostra mostra poucas casas)
+    // um quadrado de pontos finos com o material, centrado na casa 0 (a amostra mostra poucas casas); o tapete só na
+    // área à vista, porque a barra dele segue a borda da área pintada
     const side = SAMPLE_FINE_SIDE;
+    const halfCols = width / (2 * view.cellPx);
+    const halfRows = height / (2 * view.cellPx);
+    const reachX = material === "carpet" ? Math.floor(halfCols * TERRAIN_FINE) : side;
+    const reachY = material === "carpet" ? Math.floor(halfRows * TERRAIN_FINE) : side;
+    const value = encodeFloorPoint({ material, vertical: false });
+    const bytes = new Uint8Array(side * side);
+    for (let row = 0; row < side; row++) {
+      for (let col = 0; col < side; col++) {
+        if (Math.abs(col - side / 2) <= reachX && Math.abs(row - side / 2) <= reachY) bytes[row * side + col] = value;
+      }
+    }
     const texture = createTexture(
       gl,
       () => {
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, side, side, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, new Uint8Array(side * side).fill(encodeFloorPoint({ material, vertical: false })));
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, side, side, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, bytes);
       },
       gl.NEAREST,
       gl.CLAMP_TO_EDGE,
     );
-    const halfCols = width / (2 * view.cellPx);
-    const halfRows = height / (2 * view.cellPx);
     const carpets = new Float32Array(MAX_CARPETS * 4);
     carpets.set([-halfCols, -halfRows, halfCols, halfRows]);
     this.drawLayers({ texture, origin: [-side / 2, -side / 2], size: [side, side] }, new Set([material]), carpets, material === "carpet" ? 1 : 0, view, width, height, scene, stone, null, blank);

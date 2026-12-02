@@ -4,6 +4,7 @@ import { BRIDGE_KINDS, type Bridge, type BridgeKind, type BridgeWidth } from "@r
 import { memo } from "react";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
+import { GroundSwatch } from "../GroundSwatch";
 import { removeBridges, undo, updateBridge, useMapUndo } from "../mapHistory";
 import { BRIDGE_FLAT_COLOR, BRIDGE_LABEL } from "./bridgeArt";
 
@@ -37,7 +38,7 @@ export const BridgeOptions = memo(function BridgeOptions({ selected }: { selecte
           return (
             <Tooltip key={option} label={t(BRIDGE_LABEL[option])}>
               <UnstyledButton role="radio" aria-checked={active} aria-label={t(BRIDGE_LABEL[option])} onClick={() => pickKind(option)} className="floor-swatch" data-active={active || undefined}>
-                <ColorSwatch color={BRIDGE_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />
+                <GroundSwatch sample={{ kind: "bridge", id: option }} height={28} fallback={<ColorSwatch color={BRIDGE_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />} />
               </UnstyledButton>
             </Tooltip>
           );

@@ -7,6 +7,7 @@ import { confirmAction } from "../../confirm";
 import { useT, type MessageKey } from "../../i18n";
 import { useApp } from "../../store";
 import { undo, useMapUndo } from "../mapHistory";
+import { GroundSwatch } from "../GroundSwatch";
 import { TERRAIN_ART } from "./terrainArt";
 
 const TERRAIN_LABEL: Record<TerrainId, MessageKey> = {
@@ -25,8 +26,8 @@ const TERRAIN_LABEL: Record<TerrainId, MessageKey> = {
 };
 
 /**
- * Opções da ferramenta Terreno (mestre, criação de mapa): a amostra de cada terreno (a aquarela com o mesmo ajuste
- * de cor do mapa), borracha, tamanho e força do pincel, desfazer e apagar tudo. Em `memo`, como as outras opções.
+ * Opções da ferramenta Terreno (mestre, criação de mapa): a amostra de cada terreno (o desenho da placa de vídeo;
+ * sem ela, a aquarela com o mesmo ajuste de cor do mapa), borracha, tamanho e força do pincel, desfazer e apagar tudo. Em `memo`, como as outras opções.
  */
 /** Retângulo de água não faz sentido: com água ou água profunda, só o pincel. */
 export function rectAllowed(terrain: TerrainId | "erase" | "current" | "currentErase"): boolean {
@@ -67,7 +68,7 @@ export const TerrainOptions = memo(function TerrainOptions() {
                 aria-label={t(TERRAIN_LABEL[terrain])}
                 onClick={() => setBrush(rectAllowed(terrain) ? { terrain } : { terrain, shape: "brush" })}
               >
-                <Image src={`terreno/${art.image}.webp`} h="100%" w="100%" radius="sm" style={{ filter: art.filter }} alt="" />
+                <GroundSwatch sample={{ kind: "terrain", id: terrain }} height={38} fallback={<Image src={`terreno/${art.image}.webp`} h="100%" w="100%" radius="sm" style={{ filter: art.filter }} alt="" />} />
               </ActionIcon>
             </Tooltip>
           );
