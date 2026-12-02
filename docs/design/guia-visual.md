@@ -54,6 +54,7 @@ Cinzel **só** em títulos (nunca em botões ou texto corrido). Escala 12/14/16/
 - **Barra do topo:** um tom acima da tinta, filete bronze sutil embaixo; marca com ícone de d20 + "Jamal's Tabletop" em Cinzel bronze claro.
 - **Barra do mapa:** uma placa flutuante; ferramenta ativa em bronze.
 - **Tokens:** como no E19 (contorno escuro); anel da vez em bronze claro tracejado.
+- **Ponteiro do mouse no mapa (B-11, 2026-12-01):** um por ferramenta. *Mover* usa a mãozinha (fechada ao arrastar); pincéis, régua, área, ponte, escada e paredes, a mira do sistema. Três ponteiros próprios, todos com a mira pequena em pergaminho com contorno tinta no ponto do clique e um selo embaixo à direita: quadradinho tracejado em bronze claro (*retângulo*), círculo bronze com + (*pôr no mapa*) e losango bronze claro com ! (*ping*). Desenho aprovado na página `ponteiros-teste.html`, sobre grama, terra, água, piso claro, neve e névoa.
 
 ## Ícones
 

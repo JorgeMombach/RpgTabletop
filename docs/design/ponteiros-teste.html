@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponteiros do mapa (B-11)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #141218; color: #ECE4D4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #D8B47A; }
+  button { background: #2B2433; color: #ECE4D4; border: 1px solid #3D3446; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #A9844F; border-color: #D8B47A; color: #141218; }
+  p { margin: 0 16px 10px; color: #B9AE9C; max-width: 900px; }
+  table { border-collapse: separate; border-spacing: 6px; margin: 0 10px 16px; }
+  th { color: #D8B47A; font-weight: 600; text-align: left; padding: 0 4px; }
+  th small { display: block; color: #8A8073; font-weight: 400; }
+  td.tile { width: 150px; height: 104px; border: 1px solid #3D3446; border-radius: 4px; position: relative; background-size: 128px; }
+  td.tile .big { position: absolute; left: 10px; top: 10px; display: flex; gap: 10px; align-items: flex-start; pointer-events: none; }
+  td.tile .big img { image-rendering: auto; }
+  .bg-grass { background: url(grass_01.webp); }
+  .bg-dirt { background: url(dirt_01.webp); }
+  .bg-water { background: linear-gradient(135deg, #1d4f6b, #2f7898 60%, #3c8fb0); }
+  .bg-stone { background: linear-gradient(135deg, #b9b2a5, #d9d2c3); }
+  .bg-fog { background: #0c0b0f; }
+  .bg-snow { background: linear-gradient(135deg, #e9eef3, #ffffff); }
+  .row-native .big { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="mode"><b>Ponteiro</b><button data-v="new" class="on">Novo</button><button data-v="today">Hoje</button></div>
+  <div class="group" id="size"><b>Ampliação</b><button data-v="1">1×</button><button data-v="2" class="on">2×</button><button data-v="3">3×</button></div>
+</header>
+<p>Passe o mouse em cada quadro para sentir o ponteiro de verdade (a captura de tela não mostra o mouse, por isso o desenho também aparece ampliado no canto). Todos os ponteiros novos têm a mira pequena no ponto do clique, em cima à esquerda, e um selo embaixo à direita: quadradinho tracejado (retângulo), + (pôr no mapa) e losango com exclamação (ping). <b>Hoje</b> mostra o que o app usa agora: a mira do sistema nas três.</p>
+<table id="grid"></table>
+<script>
+const BACKGROUNDS = [["bg-grass", "Grama"], ["bg-dirt", "Terra"], ["bg-water", "Água"], ["bg-stone", "Piso claro"], ["bg-snow", "Neve"], ["bg-fog", "Névoa (escuro)"]];
+// [rótulo, ferramentas, CSS novo, CSS de hoje, arquivo SVG]
+const CURSORS = [
+  ["Mover", "mapa parado / segurando", "grab", "default", null],
+  ["Mira", "pincéis, régua, área, ponte, escada, paredes", "crosshair", "crosshair", null],
+  ["Retângulo", "terreno, piso e névoa no modo retângulo", "url(rect.svg) 9 9, crosshair", "crosshair", "rect.svg"],
+  ["Pôr no mapa", "objetos, baús, tochas, token sendo posto", "url(place.svg) 9 9, crosshair", "crosshair", "place.svg"],
+  ["Ping", "marcar um ponto para a mesa", "url(ping.svg) 9 9, crosshair", "crosshair", "ping.svg"],
+];
+let mode = "new", zoom = 2;
+
+function render() {
+  const head = "<tr><th></th>" + BACKGROUNDS.map(([, label]) => `<th>${label}</th>`).join("") + "</tr>";
+  const rows = CURSORS.map(([label, tools, cssNew, cssToday, file]) => {
+    const css = mode === "new" ? cssNew : cssToday;
+    const big = file && mode === "new" ? `<div class="big"><img src="${file}" width="${32 * zoom}" height="${32 * zoom}" alt=""><img src="${file}" width="32" height="32" alt=""></div>` : "";
+    const cells = BACKGROUNDS.map(([bg]) => `<td class="tile ${bg}" style="cursor: ${css}">${big}</td>`).join("");
+    return `<tr><th>${label}<small>${tools}</small></th>${cells}</tr>`;
+  });
+  document.getElementById("grid").innerHTML = head + rows.join("");
+}
+
+function bind(groupId, apply) {
+  const group = document.getElementById(groupId);
+  group.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    group.querySelectorAll("button").forEach((other) => other.classList.toggle("on", other === button));
+    apply(button.dataset.v);
+    render();
+  });
+}
+bind("mode", (value) => (mode = value));
+bind("size", (value) => (zoom = Number(value)));
+render();
+</script>
+</body>
+</html>

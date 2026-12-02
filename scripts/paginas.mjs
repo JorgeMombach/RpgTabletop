@@ -1,5 +1,6 @@
 // Servidor das páginas de teste visual (`docs/design/*-teste.html`, skill teste-visual): `npm run paginas`.
-// Serve `docs/design/` e, para as texturas do chão que as páginas pedem pelo nome (grass_01.webp…), `client/public/terreno/`.
+// Serve `docs/design/` e, para as texturas do chão que as páginas pedem pelo nome (grass_01.webp…), `client/public/terreno/`;
+// os ponteiros do mapa (rect.svg…) vêm de `client/public/cursors/`.
 // Só no computador (127.0.0.1); a página nova aprovada fica em `docs/design/` junto do documento do assunto.
 import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -7,9 +8,9 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const FOLDERS = [join(root, "docs", "design"), join(root, "client", "public", "terreno")];
+const FOLDERS = [join(root, "docs", "design"), join(root, "client", "public", "terreno"), join(root, "client", "public", "cursors")];
 const PORT = Number(process.env.PORT ?? 5197);
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".md": "text/markdown; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml",".md": "text/markdown; charset=utf-8" };
 
 /** O primeiro arquivo com esse nome nas pastas servidas (nunca fora delas). */
 async function find(name) {

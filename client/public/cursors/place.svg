@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Ponteiro "pôr no mapa" (B-11): mira no ponto do clique (9, 9) e um selo de bronze com +. Cores do guia visual. -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M9 1.5v5M9 11.5v5M1.5 9h5M11.5 9h5" stroke="#141218" stroke-width="3.5" />
+    <path d="M9 1.5v5M9 11.5v5M1.5 9h5M11.5 9h5" stroke="#ECE4D4" stroke-width="1.5" />
+  </g>
+  <circle cx="9" cy="9" r="1.5" fill="#ECE4D4" stroke="#141218" stroke-width="1" />
+  <circle cx="23" cy="23" r="7.5" fill="#A9844F" stroke="#141218" stroke-width="1.5" />
+  <path d="M23 19v8M19 23h8" stroke="#141218" stroke-width="2.4" stroke-linecap="round" />
+</svg>

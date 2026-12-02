@@ -125,7 +125,7 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
   - **Piso e terreno têm o mesmo defeito da prévia** (`floorPreview` assinado pelo `BattleMap`, `terrainPreview` num `useState` dele): virou o B-22.
   - **Armadilha:** o `gpuName()` voltou `null` no fim do `repeatReliefDrag` (a cena de teste já tinha sido apagada); a placa foi anotada à mão.
 
-### B-11 — Ponteiro do mouse por ferramenta (M) · em andamento (feat/ajustes-2.17)
+### B-11 — Ponteiro do mouse por ferramenta (M) · feito, na branch feat/ajustes-2.17 (falta o dono conferir no app)
 - **Por quê:** "fica estranho e pouco intuitivo que estamos usando uma ferramenta de desenho"; com retângulo não há nada indicando que dá para puxar; ao pôr objetos e baús o ponteiro é o normal; ao arrastar o mapa, nada de "mãozinha"; no ping, um ícone que faça sentido. Hoje só as paredes trocam o ponteiro, e quem troca (tokens, objetos, tochas, baús, ao passar o mouse) volta para `""`, não para o da ferramenta.
 - **Proposta (padrão único):**
   - *Mover:* `grab`; segurando o mapa, `grabbing`.
@@ -139,7 +139,9 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
 - **Onde mexer:** `client/src/map/BattleMap.tsx` (ferramenta atual, cursores de pincel), `MapProps.tsx`, `MapChests.tsx`, `MapTorches.tsx`, `Token.tsx` (trocam `style.cursor`), `client/src/styles.css`, `client/public/` (SVGs). Skill `interface`.
 - **Notas:**
   - *Fase 1 (feita, 2026-12-01):* `client/src/map/toolCursor.ts` decide o tipo do ponteiro (`toolCursorKind`: `grab`, `crosshair`, `rect`, `place`, `ping`) e o valor CSS (`toolCursor`); a div `.battle-map` usa como `style.cursor` e as classes `tool-*` saíram do CSS. Arrastar o mapa põe a classe `.grabbing` direto no DOM (no `onDragStart`/`onDragEnd` do Stage), sem refazer o `BattleMap`. Um `useEffect` em `mapCursor` limpa o `style.cursor` do container do Konva ao trocar de ferramenta (a peça que estava sob o mouse para de ouvir e não dispara `mouseleave`). Baú em construção e objeto passaram a `grab` (antes `pointer` e `move`). Conferido no navegador lendo o `style.cursor` de cada ferramenta e o tipo de cada caso.
-  - *Falta (fase 2):* os três SVG (`rect`, `place`, `ping`) em `client/public/cursors/`, cores do guia visual, com página de teste antes (ADR-22); hoje esses tipos caem em `crosshair` no `CURSOR_CSS`. Depois, fotos e o roteiro.
+  - *Fase 2 (feita, 2026-12-01):* três SVG 32×32 em `client/public/cursors/` (`rect`, `place`, `ping`): mira pequena com o clique em (9, 9) e um selo embaixo à direita, cores fixas do guia visual (um `url()` de ponteiro não lê variáveis CSS). Desenho aprovado pelo dono em `docs/design/ponteiros-teste.html` (Hoje/Novo sobre seis chãos, ampliado porque a captura de tela não mostra o mouse); parágrafo no `guia-visual.md`. `CURSOR_CSS` usa `url(cursors/x.svg) 9 9, crosshair`, caminho relativo como o de `terreno/`, com a mira do sistema de reserva. `scripts/paginas.mjs` passou a servir `client/public/cursors/` e `.svg`. Conferido: as três imagens carregam (200, `image/svg+xml`) no dev e entram em `dist/public/cursors/` no build.
+  - *Fotos:* o ponteiro não sai em captura; a página de teste faz o papel do antes/depois.
+  - *Armadilha:* a porta 5197 das páginas pode estar ocupada por um `npm run paginas` de outra sessão (com o código antigo); `PORT=5198 node scripts/paginas.mjs`.
   - *Decisão:* a prévia transparente do objeto seguindo o mouse foi para o B-12.
 
 ### B-12 — Prévia transparente ao pôr ponte, escada, área e objetos (M) · pronto para fazer

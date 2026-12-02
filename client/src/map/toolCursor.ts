@@ -53,13 +53,18 @@ export function toolCursorKind(input: ToolCursorInput): ToolCursorKind {
   }
 }
 
-/** Valor CSS de cada tipo; os ponteiros próprios (retângulo, pôr, ping) chegam na fase 2 do B-11. */
+/**
+ * Valor CSS de cada tipo. Os ponteiros próprios ficam em `client/public/cursors/` (desenho aprovado na página
+ * `docs/design/ponteiros-teste.html`): mira pequena com o clique em (9, 9) e um selo; sem a imagem, a mira do sistema.
+ * Caminho relativo, como o das aquarelas (`terreno/`): o servidor serve a pasta junto com o app.
+ */
+const svgCursor = (name: string) => `url(cursors/${name}.svg) 9 9, crosshair`;
 const CURSOR_CSS: Record<ToolCursorKind, string> = {
   grab: "grab",
   crosshair: "crosshair",
-  rect: "crosshair",
-  place: "crosshair",
-  ping: "crosshair",
+  rect: svgCursor("rect"),
+  place: svgCursor("place"),
+  ping: svgCursor("ping"),
 };
 
 export function toolCursor(input: ToolCursorInput): string {
