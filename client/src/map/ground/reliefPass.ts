@@ -3,6 +3,7 @@ import { bindTextures, createTexture, linkProgram, uniformOf, useVertices, verte
 import { BAKE_FIELDS_FRAGMENT, BAKE_SHADOW_FRAGMENT, RELIEF_DRAW_FRAGMENT, RELIEF_SHADOW_MASK_FRAGMENT } from "./reliefShader";
 import { RELIEF_HEIGHT_RANGE } from "./reliefPack";
 import type { ReliefWindow } from "./reliefTypes";
+import { addCount, timed } from "./groundDiagnostics";
 import type { SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
@@ -157,7 +158,7 @@ export class ReliefPass {
       this.windows.set(window.key, { key: window.key, side: window.side, height: window.height, soft: window.soft });
       this.fieldsQueue.add(window.key);
     }
-    this.allocate();
+    timed("reliefAllocate", () => this.allocate());
   }
 
   /** Esquece pedaços (cena trocada, relevo apagado): `"all"` limpa tudo. */
@@ -282,8 +283,8 @@ export class ReliefPass {
       const slot = this.slots.get(key);
       const window = this.windows.get(key);
       if (slot === undefined || !window) continue;
-      this.uploadWindow(window);
-      this.bakeFields(key, slot);
+      timed("reliefUpload", () => this.uploadWindow(window));
+      timed("reliefBakeFields", () => this.bakeFields(key, slot));
       this.shadowQueue.add(key);
       done++;
     }
@@ -294,15 +295,17 @@ export class ReliefPass {
       const slot = this.slots.get(key);
       const window = this.windows.get(key);
       if (slot === undefined || !window) continue;
-      this.uploadWindow(window);
-      this.bakeShadow(slot);
+      timed("reliefUpload", () => this.uploadWindow(window));
+      timed("reliefBakeShadow", () => this.bakeShadow(slot));
       done++;
       if (!this.ready.has(key)) {
         this.ready.add(key);
         newlyReady = true;
       }
     }
-    if (newlyReady) this.rebuildIndex();
+    if (newlyReady) timed("reliefIndex", () => this.rebuildIndex());
+    // quadros com cálculo e quantos pedaços em cada um (B-10)
+    if (done > 0) addCount("reliefBakePiecesPerFrame", done);
     // Todos prontos depois de uma troca de luz: começa a mistura.
     if (this.fadeStart === Infinity && this.shadowQueue.size === 0 && this.fieldsQueue.size === 0) this.fadeStart = performance.now();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

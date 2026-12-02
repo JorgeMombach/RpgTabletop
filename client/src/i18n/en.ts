@@ -990,6 +990,7 @@ export const en: Partial<Messages> = {
   "perfTest.drag85": "Dragging at 85%",
   "perfTest.drag70": "Dragging at 70%",
   "perfTest.drag60": "Dragging at 60% (Light)",
+  "perfTest.reliefDrag": "Painting relief by dragging",
   "perfTest.copyHint": "Copy the full report and paste it in the conversation with the developers.",
   "perfTest.copy": "Copy report",
   "perfTest.copied": "Report copied.",

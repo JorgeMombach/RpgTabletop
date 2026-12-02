@@ -1,0 +1,166 @@
+{
+  "when": "2026-12-02T01:45:17.750Z",
+  "label": "B-10 fase 1: repeatReliefDrag(3), dev (React de desenvolvimento)",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "connections": 1,
+  "results": [
+    {
+      "frames": 170,
+      "medianMs": 33.3,
+      "p95Ms": 83.3,
+      "worstMs": 250.1,
+      "heapMb": 192.4,
+      "gl": {
+        "textures": 71,
+        "buffers": 85,
+        "programs": 81,
+        "framebuffers": 27
+      }
+    },
+    {
+      "frames": 173,
+      "medianMs": 33.2,
+      "p95Ms": 83.2,
+      "worstMs": 249.8,
+      "heapMb": 343.8,
+      "gl": {
+        "textures": 71,
+        "buffers": 85,
+        "programs": 81,
+        "framebuffers": 27
+      }
+    },
+    {
+      "frames": 181,
+      "medianMs": 33.1,
+      "p95Ms": 66.7,
+      "worstMs": 233.4,
+      "heapMb": 190.1,
+      "gl": {
+        "textures": 71,
+        "buffers": 85,
+        "programs": 81,
+        "framebuffers": 27
+      }
+    }
+  ],
+  "detail": {
+    "timers": {
+      "reliefWorkerJob": {
+        "count": 5,
+        "averageMs": 1199,
+        "totalMs": 5994.9,
+        "worstMs": 1324.8
+      },
+      "battleMapRender": {
+        "count": 66,
+        "averageMs": 43.1,
+        "totalMs": 2842.1,
+        "worstMs": 73.4
+      },
+      "groundRender": {
+        "count": 201,
+        "averageMs": 3.6,
+        "totalMs": 725.7,
+        "worstMs": 10.8
+      },
+      "reliefUpload": {
+        "count": 346,
+        "averageMs": 0.6,
+        "totalMs": 202.2,
+        "worstMs": 0.9
+      },
+      "reliefWorkerPerPiece": {
+        "count": 5,
+        "averageMs": 33.7,
+        "totalMs": 168.6,
+        "worstMs": 43
+      },
+      "reliefPreviewPaint": {
+        "count": 62,
+        "averageMs": 0.7,
+        "totalMs": 40.4,
+        "worstMs": 11.7
+      },
+      "reliefPreviewState": {
+        "count": 62,
+        "averageMs": 0.3,
+        "totalMs": 16.3,
+        "worstMs": 0.9
+      },
+      "reliefBakeFields": {
+        "count": 173,
+        "averageMs": 0,
+        "totalMs": 5.9,
+        "worstMs": 0.2
+      },
+      "reliefChanged": {
+        "count": 63,
+        "averageMs": 0.1,
+        "totalMs": 3.7,
+        "worstMs": 0.2
+      },
+      "reliefAccept": {
+        "count": 5,
+        "averageMs": 0.5,
+        "totalMs": 2.7,
+        "worstMs": 0.9
+      },
+      "reliefBakeShadow": {
+        "count": 173,
+        "averageMs": 0,
+        "totalMs": 1.8,
+        "worstMs": 0.2
+      },
+      "reliefIndex": {
+        "count": 7,
+        "averageMs": 0.2,
+        "totalMs": 1.3,
+        "worstMs": 0.3
+      },
+      "reliefBridges": {
+        "count": 63,
+        "averageMs": 0,
+        "totalMs": 1.2,
+        "worstMs": 0.1
+      },
+      "reliefAllocate": {
+        "count": 5,
+        "averageMs": 0.2,
+        "totalMs": 1.1,
+        "worstMs": 0.4
+      }
+    },
+    "counts": {
+      "reliefBakePiecesPerFrame": {
+        "count": 45,
+        "averageMs": 7.7,
+        "totalMs": 346,
+        "worstMs": 8
+      },
+      "terrainRedraws": {
+        "count": 96,
+        "averageMs": 1,
+        "totalMs": 96,
+        "worstMs": 1
+      }
+    },
+    "longFrames": {
+      "count": 62,
+      "totalMs": 4236.3,
+      "renderMs": 456.9,
+      "scripts": {
+        "TimerHandler:setTimeout@": 3331.2,
+        "performWorkUntilDeadline@chunk-2FD3CWYI.js": 280.6,
+        "tick@bench.ts": 230.9,
+        "DOMWebSocket.onmessage@socket__io-client.js": 93.8,
+        "tick@GroundLayer.tsx": 72.4
+      }
+    }
+  }
+}

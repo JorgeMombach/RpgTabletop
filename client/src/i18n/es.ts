@@ -990,6 +990,7 @@ export const es: Partial<Messages> = {
   "perfTest.drag85": "Arrastrando al 85%",
   "perfTest.drag70": "Arrastrando al 70%",
   "perfTest.drag60": "Arrastrando al 60% (Ligera)",
+  "perfTest.reliefDrag": "Pintando relieve arrastrando",
   "perfTest.copyHint": "Copia el informe completo y pégalo en la conversación con quien desarrolla.",
   "perfTest.copy": "Copiar informe",
   "perfTest.copied": "Informe copiado.",

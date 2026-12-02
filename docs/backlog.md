@@ -85,12 +85,31 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
 - **Onde mexer:** `client/src/map/ground/GroundLayer.tsx` (relógio da água), depende de como o B-21 guarda as camadas paradas.
 - **Notas:** —
 
-### B-10 — Relevo derruba o fps enquanto é pintado (M) · pronto para fazer
+### B-10 — Relevo derruba o fps enquanto é pintado (M) · em andamento (feat/ajustes-2.17)
 - **Por quê:** "adicionar relevo segue tendo uma perda imensa de fps (cai abaixo dos 20); depois de adicionado, volta ao normal". O empacotamento já foi para o Worker (`f5d37e2`); o que sobra é o cálculo na placa a cada traço.
 - **Pronto quando:** a causa medida (cronômetro em `ReliefPass` e no Worker); o cálculo dividido em fatias com limite de tempo por quadro (ou fora da linha principal); cenário `relief` com p95 ≤ 33 ms na placa integrada.
 - **Testes:** desempenho, `run(["relief"])` antes e depois, com o nome da placa; em tela, pintar um morro com o medidor de fps.
 - **Onde mexer:** `client/src/map/ground/reliefPass.ts`, `reliefWorker.ts`, `reliefPack.ts`, `GroundLayer.tsx`. Skill `desempenho` (*Achar a causa de uma piora*).
-- **Notas:** —
+- **Notas:**
+  - **Fase 1 (medir), feita na branch:**
+    - O cenário `relief` antigo não reproduz a queixa: ele manda traços prontos pela ação e não passa pela prévia do pincel.
+    - Novo cenário `reliefDrag` (`client/src/bench/reliefDrag.ts`): arrasta o pincel (nível 3, suave, raio 3) em zigue-zague por ~2 s com `PointerEvent`. Com `MouseEvent` o pincel não recebe nada, porque o mapa escuta `onPointer*`.
+    - Onde rodar o `reliefDrag`:
+      - em `run(["reliefDrag"])`;
+      - em `rpgBench.repeatReliefDrag(n)`;
+      - no fim do diagnóstico do app (*Teste de desempenho*, medida "Pintando relevo arrastando").
+    - Cronômetros de processador por peça (`groundDiagnostics.timers`/`counts`, `timed`/`addTime`/`addCount`), espalhados por `BattleMap` (prévia e `battleMapRender`), `GroundLayer` (Worker, `reliefChanged`, pontes, dunas, `groundRender`), `ReliefPass` (envio, campos, sombra, índice) e `GroundRenderer` (`terrainRedraws`). O cenário também junta os quadros longos (`long-animation-frame`).
+  - **Medição no notebook** (`docs/desempenho/2026-12-01-relevo-arraste.json`, dev, React de desenvolvimento):
+    - mediana de 33 ms, p95 de 66–83 ms, pior de 233–250 ms: a queixa reproduzida;
+    - **causa principal: o redesenho do `BattleMap` no React a cada passo da prévia** (`useApp.setState({ reliefPreview })`), em média 43 ms (pior 73) × 66 passos em 2 s;
+    - as peças do relevo são baratas: prévia 0,7 ms, envio à placa 0,6 ms por pedaço, campos e sombra < 0,1 ms de processador, pontes e dunas ~0;
+    - o Worker leva ~1,2 s por pedido (~36 pedaços × 34 ms): é atraso para o relevo aparecer, não queda de fps;
+    - a placa calcula até 8 pedaços por quadro (média 7,7) em ~45 quadros, e o terreno é redesenhado inteiro em 96 quadros dos ~170. Isso não pesa no notebook, mas pode pesar na integrada fraca do PC de mesa.
+  - **Falta (antes da fase 2):** o dono rodar o *Teste de desempenho* no executável do PC de mesa e colar o relatório (`reliefDrag` e `variants.reliefDrag`). O React de produção é mais rápido que o de desenvolvimento; lá se vê quanto sobra do React e quanto é a placa (cálculo dos pedaços e terreno redesenhado).
+  - **Fase 2 (proposta):**
+    - tirar a prévia do estado que o `BattleMap` assina e mandá-la direto ao `GroundLayer`/renderer;
+    - se a placa pesar: limite de tempo por quadro no `bake` e redesenho do terreno por lote.
+  - **Armadilha:** o `gpuName()` voltou `null` no fim do `repeatReliefDrag` (a cena de teste já tinha sido apagada); a placa foi anotada à mão.
 
 ### B-11 — Ponteiro do mouse por ferramenta (M) · pronto para fazer
 - **Por quê:** "fica estranho e pouco intuitivo que estamos usando uma ferramenta de desenho"; com retângulo não há nada indicando que dá para puxar; ao pôr objetos e baús o ponteiro é o normal; ao arrastar o mapa, nada de "mãozinha"; no ping, um ícone que faça sentido. Hoje só as paredes trocam o ponteiro, e quem troca (tokens, objetos, tochas, baús, ao passar o mouse) volta para `""`, não para o da ferramenta.

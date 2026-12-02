@@ -4,12 +4,13 @@ import { takeGroundPaint } from "../map/frameStats";
 import { groundDiagnostics } from "../map/ground/groundDiagnostics";
 import { gpuName } from "../map/ground/gpuName";
 import { useGroundOutputs } from "../map/ground/groundOutputs";
-import { paintTerrainStroke } from "../map/mapHistory";
+import { paintTerrainStroke, undo } from "../map/mapHistory";
 import { resumeStalledAnimation } from "../map/windStall";
 import { setDicePrefs, useApp } from "../store";
-import { dragStage, fitMap, measure, settle, stageContent, wait } from "./bench";
+import { dragStage, fitMap, mapStage, measure, screenPointOf, settle, stageContent, wait } from "./bench";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { gpuMemoryMb, startGpuMemory, stopGpuMemory } from "./gpuMemory";
+import { dragReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
 
 /**
  * Diagnóstico do arraste (B-08): na cena pesada, com água na tela em zoom alto (o caso do dono: "fps = 18"), mede o
@@ -32,6 +33,7 @@ export const DIAGNOSIS_VARIANTS = [
   "drag85",
   "drag70",
   "drag60",
+  "reliefDrag",
 ] as const;
 export type DiagnosisVariant = (typeof DIAGNOSIS_VARIANTS)[number];
 
@@ -74,26 +76,8 @@ export interface DiagnosisReport {
   /** Qualidade do mapa escolhida neste aparelho (o teste troca e devolve no fim). */
   qualityBefore: MapQuality;
   variants: Partial<Record<DiagnosisVariant, VariantResult>>;
-}
-
-/** O palco do mapa (o maior do Konva). */
-function mapStage(): Konva.Stage {
-  const stage = [...Konva.stages].sort((a, b) => b.width() * b.height() - a.width() * a.height())[0];
-  if (!stage) throw new Error("Mapa não encontrado na tela.");
-  return stage;
-}
-
-/** Ponto da tela (px do navegador) em cima da casa (col, row) do mapa. */
-function screenPointOf(col: number, row: number) {
-  const state = useApp.getState().state;
-  if (!state) throw new Error("Sem estado do jogo.");
-  const grid = state.battle.map;
-  const stage = mapStage();
-  const box = stage.container().getBoundingClientRect();
-  return {
-    x: box.left + stage.x() + (grid.offsetX + (col + 0.5) * grid.cellPx) * stage.scaleX(),
-    y: box.top + stage.y() + (grid.offsetY + (row + 0.5) * grid.cellPx) * stage.scaleY(),
-  };
+  /** Pintar relevo arrastando o mouse (B-10), com o mapa enquadrado: cronômetros das peças e quadros longos. */
+  reliefDrag?: ReliefDragDetail;
 }
 
 /** Zoom com a rodinha em cima de um ponto da tela (`steps` passos de aproximar). */
@@ -294,6 +278,17 @@ export async function diagnose(): Promise<DiagnosisReport> {
       variants[variant] = await measureVariant(dragThereAndBack);
     }
 
+    // pintar relevo arrastando o mouse (B-10), na qualidade de antes e com o mapa inteiro na tela
+    await setQuality(previous.mapQuality, 1);
+    fitMap();
+    await settle();
+    const reliefDrag = await withReliefTimers(async () => {
+      variants.reliefDrag = await measureVariant(dragReliefBrush, 0);
+    });
+    await settle();
+    await undo("relief");
+    await settle();
+
     const grid = useApp.getState().state?.battle.map;
     return {
       when: new Date().toISOString(),
@@ -307,6 +302,7 @@ export async function diagnose(): Promise<DiagnosisReport> {
       passes: { full: passesFull, light: passesLight },
       memory: { texturesFull, texturesLight, canvasesFull, canvasesLight },
       variants,
+      reliefDrag,
     };
   } finally {
     for (const layer of hidden) layer.visible(true);

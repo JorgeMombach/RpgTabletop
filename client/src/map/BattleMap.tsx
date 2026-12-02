@@ -28,6 +28,7 @@ import { GroundRenderer } from "./ground/GroundRenderer";
 import { GroundEffectsImage, GroundFogLayer, GroundFrameLayer, GroundOutputLayer, GroundPropsImage, GroundWallsImage, GroundWeatherLayer } from "./ground/GroundOutputLayer";
 import type { FrameInput } from "./ground/framePass";
 import { useGroundOutputs } from "./ground/groundOutputs";
+import { addTime, timed } from "./ground/groundDiagnostics";
 import type { WeatherInput } from "./weather/weatherPass";
 import { fogLit, fogViewers, type FogRows, type FogScene } from "./ground/fogGeometry";
 import type { FogInput } from "./ground/fogPass";
@@ -132,6 +133,9 @@ const WALL_ERASER = 0.25;
 
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
 export function BattleMap({ state, compact = false, readOnly = false }: { state: ClientState; compact?: boolean; readOnly?: boolean }) {
+  // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
+  const renderStarted = performance.now();
+  useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
   const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
@@ -732,8 +736,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     const { points } = draft;
     if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.15, brush.radius * 0.3)) return;
     points.push(x, y);
-    paintRelief(draft.local, reliefStrokeOf(brush, [x, y]), state.battle.map.frame);
-    useApp.setState({ reliefPreview: { ...draft.local } });
+    timed("reliefPreviewPaint", () => paintRelief(draft.local, reliefStrokeOf(brush, [x, y]), state.battle.map.frame));
+    // o redesenho do React que isso pede vem depois (numa microtarefa): só o observador de quadros longos o vê
+    timed("reliefPreviewState", () => useApp.setState({ reliefPreview: { ...draft.local } }));
   }
   function finishRelief() {
     const draft = reliefRef.current;

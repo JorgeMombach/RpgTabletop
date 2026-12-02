@@ -997,6 +997,7 @@ export const ptBR = {
   "perfTest.drag85": "Arrastando em 85%",
   "perfTest.drag70": "Arrastando em 70%",
   "perfTest.drag60": "Arrastando em 60% (Leve)",
+  "perfTest.reliefDrag": "Pintando relevo arrastando",
   "perfTest.copyHint": "Copie o relatório completo e cole na conversa com quem desenvolve.",
   "perfTest.copy": "Copiar relatório",
   "perfTest.copied": "Relatório copiado.",

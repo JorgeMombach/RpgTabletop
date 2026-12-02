@@ -18,6 +18,7 @@ import type { MapEffect } from "@rpg/shared";
 import type { FogInput } from "./fogPass";
 import type { LightingInput } from "./lightPass";
 import type { ReliefJob, ReliefResult } from "./reliefTypes";
+import { addTime, groundDiagnostics, timed } from "./groundDiagnostics";
 import { SCENE_LIGHT } from "./sceneLight";
 import type { WaterJob, WaterResult, WaterRock } from "./waterTypes";
 
@@ -180,6 +181,8 @@ export const GroundLayer = memo(function GroundLayer({
   const reliefLatest = useRef(relief);
   reliefLatest.current = relief;
   const reliefSent = useRef<{ chunks: ReliefChunks; epoch: number } | null>(null);
+  /** Quando cada pedido saiu e com quantos pedaços (só com os cronômetros do diagnóstico ligados). */
+  const reliefJobStarts = useRef(new Map<number, { started: number; pieces: number }>());
   const smallScreenRef = useRef(smallScreen);
   smallScreenRef.current = smallScreen;
   const imageRef = useRef<Konva.Image>(null);
@@ -238,8 +241,9 @@ export const GroundLayer = memo(function GroundLayer({
     const queue = new ReliefQueue();
     reliefQueue.current = queue;
     createdReliefWorker.onmessage = (event: MessageEvent<ReliefResult>) => {
+      measureReliefJob(event.data);
       // Resposta de antes de recomeçar (outra cena, aplainar tudo): não vale, mas destrava o próximo pedido.
-      if (queue.accept(event.data.id)) created.setReliefWindows(event.data.windows);
+      if (queue.accept(event.data.id)) timed("reliefAccept", () => created.setReliefWindows(event.data.windows));
       sendRelief(createdReliefWorker, queue);
       setVersion((value) => value + 1);
     };
@@ -326,25 +330,38 @@ export const GroundLayer = memo(function GroundLayer({
     const next = queue.take();
     if (!next) return;
     const job: ReliefJob = { id: next.id, chunks: reliefLatest.current, keys: next.keys };
+    if (groundDiagnostics.timers) reliefJobStarts.current.set(next.id, { started: performance.now(), pieces: next.keys.length });
     target.postMessage(job);
+  }
+
+  /** Cronômetro do Worker do relevo (B-10): do pedido à resposta, e por pedaço. */
+  function measureReliefJob(result: ReliefResult) {
+    const start = reliefJobStarts.current.get(result.id);
+    if (!start) return;
+    reliefJobStarts.current.delete(result.id);
+    const elapsed = performance.now() - start.started;
+    addTime("reliefWorkerJob", elapsed);
+    addTime("reliefWorkerPerPiece", elapsed / Math.max(1, start.pieces));
   }
 
   // Relevo: marca os pedaços afetados pelo que mudou (relevo inteiro novo: recomeça do zero e redesenha na hora).
   useEffect(() => {
     if (!renderer || !reliefWorker) return;
-    const queue = reliefQueue.current;
-    const before = reliefSent.current;
-    const fresh = !before || before.epoch !== reliefEpoch;
-    if (fresh) {
-      queue.reset();
-      renderer.forgetRelief("all");
-      setVersion((value) => value + 1);
-    }
-    const changed = fresh ? Object.keys(relief) : changedChunks(before.chunks, relief);
-    reliefSent.current = { chunks: relief, epoch: reliefEpoch };
-    if (changed.length > 0) queue.mark(reliefAffected(changed));
-    sendRelief(reliefWorker, queue);
-  }, [renderer, reliefWorker, relief, reliefEpoch]);
+    timed("reliefChanged", () => {
+      const queue = reliefQueue.current;
+      const before = reliefSent.current;
+      const fresh = !before || before.epoch !== reliefEpoch;
+      if (fresh) {
+        queue.reset();
+        renderer.forgetRelief("all");
+        setVersion((value) => value + 1);
+      }
+      const changed = fresh ? Object.keys(relief) : changedChunks(before.chunks, relief);
+      reliefSent.current = { chunks: relief, epoch: reliefEpoch };
+      if (changed.length > 0) queue.mark(reliefAffected(changed));
+      sendRelief(reliefWorker, queue);
+    });
+  },[renderer, reliefWorker, relief, reliefEpoch]);
 
   // Paredes: peças novas a cada mudança (porta aberta, desenho trocado, parede nova); a camada é refeita no desenho.
   const pieces = useMemo(() => wallPieces(walls, sceneStyle, { gm }), [walls, sceneStyle, gm]);
@@ -376,7 +393,7 @@ export const GroundLayer = memo(function GroundLayer({
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setBridges(bridges, relief);
+    timed("reliefBridges", () => renderer.setBridges(bridges, relief));
     setVersion((value) => value + 1);
   }, [renderer, bridges, relief]);
 
@@ -440,7 +457,7 @@ export const GroundLayer = memo(function GroundLayer({
   const reduceDust = useApp((state) => state.reduceFx) || windStalled;
   // sem vento (ou com a animação desligada) não há poeira: a máscara nem é montada (o pincel do relevo muda a toda hora)
   const blowing = dust.level > 0 && !reduceDust;
-  const dunes = useMemo(() => (blowing ? duneMask(relief) : null), [relief, blowing]);
+  const dunes = useMemo(() => (blowing ? timed("reliefDunes", () => duneMask(relief)) : null), [relief, blowing]);
   useEffect(() => {
     if (!renderer) return;
     renderer.setDust(dunes, reduceDust ? 0 : dust.level, dust.direction);
@@ -541,6 +558,7 @@ export const GroundLayer = memo(function GroundLayer({
     try {
       target.render(frameView, time, { waterDraft: frameDraft, keepCanvas: gesture });
       recordGroundPaint(performance.now() - started);
+      addTime("groundRender", performance.now() - started);
     } catch {
       // Programa das paredes que o aparelho recusou (compilado tarde, no desenho): volta tudo ao desenho de antes.
       useApp.setState({ groundFailed: true });

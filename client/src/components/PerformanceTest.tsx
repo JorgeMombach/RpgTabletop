@@ -24,6 +24,7 @@ const VARIANT_LABEL: Record<DiagnosisVariant, MessageKey> = {
   drag85: "perfTest.drag85",
   drag70: "perfTest.drag70",
   drag60: "perfTest.drag60",
+  reliefDrag: "perfTest.reliefDrag",
 };
 
 /** Pergunta, fecha as Configurações (o mapa precisa ficar à vista), roda e mostra o relatório. */

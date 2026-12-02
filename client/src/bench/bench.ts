@@ -1,8 +1,11 @@
 import { APP_VERSION } from "@rpg/shared";
+import Konva from "konva";
 import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { glCounts, type GlCounts } from "./glCounters";
+import { dragReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
+import { useApp } from "../store";
 
 /**
  * Teste de desempenho repetível (docs/design/desempenho.md): monta a cena pesada, roda os cenários e devolve a tabela.
@@ -11,7 +14,7 @@ import { glCounts, type GlCounts } from "./glCounters";
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
-export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "forestWind";
+export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "forestWind";
 
 export interface ScenarioResult {
   frames: number;
@@ -33,6 +36,8 @@ export interface BenchReport {
   scenarios: Partial<Record<ScenarioId, ScenarioResult>>;
   /** Só com o "água 50×": memória e objetos da placa antes de começar. */
   water50Before?: { heapMb: number | null; gl: GlCounts };
+  /** Só com o "relevo arrastando" (B-10): cronômetros das peças do relevo e quadros longos durante o arraste. */
+  reliefDrag?: ReliefDragDetail;
   /** Conexões na mesa ao começar; mais de 1 = outra aba do app redesenhando junto, e a medição não vale. */
   connections: number | null;
 }
@@ -40,7 +45,7 @@ export interface BenchReport {
 declare global {
   interface Window {
     /** O teste de desempenho (só em desenvolvimento, com `?bench`). */
-    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult> };
+    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag };
   }
 }
 
@@ -133,6 +138,26 @@ export async function settle(maxMs = 15000) {
   });
 }
 
+/** O palco do mapa (o maior do Konva). */
+export function mapStage(): Konva.Stage {
+  const stage = [...Konva.stages].sort((a, b) => b.width() * b.height() - a.width() * a.height())[0];
+  if (!stage) throw new Error("Mapa não encontrado na tela.");
+  return stage;
+}
+
+/** Ponto da tela (px do navegador) em cima da casa (col, row) do mapa. */
+export function screenPointOf(col: number, row: number) {
+  const state = useApp.getState().state;
+  if (!state) throw new Error("Sem estado do jogo.");
+  const grid = state.battle.map;
+  const stage = mapStage();
+  const box = stage.container().getBoundingClientRect();
+  return {
+    x: box.left + stage.x() + (grid.offsetX + (col + 0.5) * grid.cellPx) * stage.scaleX(),
+    y: box.top + stage.y() + (grid.offsetY + (row + 0.5) * grid.cellPx) * stage.scaleY(),
+  };
+}
+
 /** Enquadra o mapa inteiro (o botão do mapa). */
 export function fitMap() {
   const button = document.querySelector<HTMLButtonElement>('button[aria-label="Enquadrar o mapa inteiro"]');
@@ -177,6 +202,32 @@ async function keyPanScenario() {
   press("keydown");
   await wait(1000);
   press("keyup");
+}
+
+/**
+ * Só o arraste do pincel de relevo, `times` vezes na cena pesada (B-10; cada vez desfeita depois): o p95 de cada um e
+ * os cronômetros da última.
+ */
+export async function repeatReliefDrag(times: number): Promise<{ results: ScenarioResult[]; detail: ReliefDragDetail | null }> {
+  await checkConnections();
+  const scene = await buildBenchScene();
+  try {
+    fitMap();
+    await settle();
+    const results: ScenarioResult[] = [];
+    let detail: ReliefDragDetail | null = null;
+    for (let index = 0; index < times; index++) {
+      detail = await withReliefTimers(async () => {
+        results.push(await measure(dragReliefBrush, 0));
+      });
+      await settle();
+      await undo("relief");
+      await settle();
+    }
+    return { results, detail };
+  } finally {
+    await removeBenchScene(scene);
+  }
 }
 
 export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
@@ -235,6 +286,16 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     };
     if (wanted("relief")) scenarios.relief = await measure(relief, 0);
     else if (prepares("relief")) await relief();
+    let reliefDrag: ReliefDragDetail | undefined;
+    if (wanted("reliefDrag")) {
+      // só o arraste conta; o traço confirmado depois (servidor, relevo novo) assenta fora da medida e é desfeito
+      reliefDrag = await withReliefTimers(async () => {
+        scenarios.reliefDrag = await measure(dragReliefBrush, 0);
+      });
+      await settle();
+      await undo("relief");
+      await settle();
+    }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);
     return {
       when: new Date().toISOString(),
@@ -243,6 +304,7 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       gpu: gpuName(),
       scenarios,
       ...(water50Before && { water50Before }),
+      ...(reliefDrag && { reliefDrag }),
       connections,
     };
   } finally {

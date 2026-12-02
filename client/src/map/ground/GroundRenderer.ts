@@ -23,7 +23,7 @@ import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
 import type { PropDrag } from "../props/propLayout";
 import type { WaterGpuField } from "./waterTypes";
-import { groundDiagnostics } from "./groundDiagnostics";
+import { addCount, groundDiagnostics } from "./groundDiagnostics";
 
 /**
  * Renderizador do chão (docs/design/renderizador-chao.md): um contexto WebGL 2 que desenha o terreno pintado e a água
@@ -533,6 +533,8 @@ export class GroundRenderer {
     }
     this.pass("terrainBake");
     if (this.terrainDirty) {
+      // quantas vezes o terreno inteiro é refeito (só o processador; a placa desenha depois)
+      addCount("terrainRedraws", 1);
       this.drawTerrain(view, width, height, waterDraft, reliefLight);
       this.drawFloors(view, width, height, reliefLight);
       this.drawRelief(view, width, height, reliefLight);
