@@ -2272,8 +2272,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             ))}
             {myRuler && <RulerShape ruler={myRuler} grid={grid} scale={view.scale} color="#d8b47a" />}
             {gm && tool === "torches" && !torchErase && torchStyle === "sconce" && <SconcePreview grid={grid} walls={state.battle.walls} />}
-            {/* baú e tocha que vão ser postos, seguindo o mouse (B-12) */}
-            {gm && !readOnly && (tool === "chests" || tool === "torches") && <PlacePreview grid={grid} chests={state.battle.chests} />}
+            {/* objeto, baú e tocha que vão ser postos, seguindo o mouse (B-12) */}
+            {gm && !readOnly && (tool === "props" || tool === "chests" || tool === "torches") && <PlacePreview grid={grid} scale={view.scale} chests={state.battle.chests} />}
             {(eraseMode || restyleMode) && eraserAt && (
               <Circle
                 x={eraserAt.x}

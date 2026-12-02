@@ -66,7 +66,7 @@ export const useGroundOutputs = create<{
   /** Resolução dinâmica do chão: fração dos pixels da tela (em cada lado) com que ele desenha agora (1 = toda). */
   resolution: number;
   /** Ícone de um tipo de objeto feito pela placa de vídeo (`null` = ainda não dá; sem motor, a função é `null`). */
-  propIcon: ((kind: PropKind, side: number) => HTMLCanvasElement | null) | null;
+  propIcon: ((kind: PropKind, side: number, seed?: number) => HTMLCanvasElement | null) | null;
 }>(() => ({ light: null, flame: null, torches: null, walls: null, propsBelow: null, propsAbove: null, fog: null, fogTint: null, effects: null, weatherGround: null, weatherAir: null, weatherGlow: null, frame: null, drawnView: null, panning: false, resolution: 1, propIcon: null }));
 
 const drawnListeners = new Set<() => void>();

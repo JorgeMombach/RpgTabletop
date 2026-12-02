@@ -56,11 +56,6 @@ export class PropPass {
   private placed: Placed[] = [];
   private faded: ReadonlySet<string> = new Set();
   private drag: { id: string; drag: PropDrag } | null = null;
-  /**
-   * O objeto que vai ser posto, seguindo o mouse (B-12): desenhado esmaecido como a copa com token embaixo, por cima
-   * dos outros da camada; fora do mapa de alturas (não faz sombra nem tapa luz).
-   */
-  private ghost: Placed | null = null;
   private wind: { strength: number; direction: [number, number] } | null = null;
   /** Relevo já amostrado: mudar só os objetos não refaz a conta do relevo. */
   private ground: { relief: ReliefChunks; groundAt: (x: number, y: number) => number } | null = null;
@@ -71,6 +66,8 @@ export class PropPass {
   private frame = 0;
   /** Ícones do painel já desenhados (tipo|lado). */
   private readonly icons = new Map<string, HTMLCanvasElement>();
+  /** A imagem do objeto que vai ser posto (B-12): uma vaga só, trocada a cada variação ou tamanho novo. */
+  private ghostIcon: { key: string; canvas: HTMLCanvasElement } | null = null;
   /** Ficou forma da tela sem assar (precisa de mais quadros). */
   private waiting = false;
   /** Faixa em volta da tela (casas) de onde a sombra pode cair dentro: a última pedida pelo mapa de alturas. */
@@ -123,9 +120,9 @@ export class PropPass {
     return this.placed.length === 0;
   }
 
-  /** Programa compilando ou forma da tela ainda por assar (também só com o objeto que vai ser posto). */
+  /** Programa compilando ou forma da tela ainda por assar. */
   get pending(): boolean {
-    return (!this.empty || this.ghost !== null) && (this.bakes.pending || this.draws.pending || this.heights.pending || this.waiting);
+    return !this.empty && (this.bakes.pending || this.draws.pending || this.heights.pending || this.waiting);
   }
 
   /** Começa a compilar o desenho e as formas dos tipos da placa (ferramenta Objetos aberta, cena com objetos). */
@@ -183,12 +180,6 @@ export class PropPass {
     this.version++;
   }
 
-  /** O objeto que vai ser posto (`null` = nenhum), assentado no relevo como os da cena. */
-  setGhost(prop: MapProp | null) {
-    this.ghost = prop ? { prop, base: this.groundHeight(prop.col, prop.row) } : null;
-    this.version++;
-  }
-
   /** Vento do clima (`null` = parado). */
   setWind(wind: { strength: number; direction: [number, number] } | null) {
     this.wind = wind;
@@ -239,7 +230,7 @@ export class PropPass {
     // Os da tela primeiro; depois os de fora cuja sombra cai na tela (só esses não deixam o passo "esperando").
     const shown = new Set(visible);
     const nearby = this.onScreen(view, this.shadowMargin).filter((placed) => !shown.has(placed));
-    for (const placed of [...visible, ...(this.ghost ? [this.ghost] : []), ...nearby]) {
+    for (const placed of [...visible, ...nearby]) {
       const { prop } = placed;
       const found = this.atlas.slotFor(`${prop.kind}|${prop.seed}|${tier}`, slotClassOf(prop.kind), this.frame);
       if (!found || !found.fresh) continue;
@@ -291,8 +282,6 @@ export class PropPass {
   draw(layer: "below" | "above", view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt) {
     this.draws.beginDraw();
     const rows = this.readyRows(this.onScreen(view).filter(({ prop }) => prop.above === (layer === "above")));
-    // o que vai ser posto, por último (por cima dos outros da camada) e esmaecido
-    if (this.ghost && this.ghost.prop.above === (layer === "above")) rows.push(...this.readyRows([this.ghost], true, true));
     if (rows.length === 0) return;
     const program = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     if (!program) return;
@@ -340,18 +329,20 @@ export class PropPass {
   /**
    * Ícone do tipo para o painel Objetos (docs/design/objetos.md): a forma de uma semente fixa, desenhada de dia num
    * alvo pequeno e copiada para uma imagem guardada. `null` enquanto um programa compila (quem pede tenta de novo).
+   * Com `seed` (o objeto que vai ser posto, B-12): a forma dessa variação, numa vaga só (a próxima troca a anterior).
    */
-  iconOf(kind: PropKind, side: number, art: PropArt): HTMLCanvasElement | null {
+  iconOf(kind: PropKind, side: number, art: PropArt, seed = ICON_SEED): HTMLCanvasElement | null {
     const { gl } = this;
-    const cached = this.icons.get(`${kind}|${side}`);
+    const iconKey = `${kind}|${side}|${seed}`;
+    const cached = seed === ICON_SEED ? this.icons.get(iconKey) : this.ghostIcon?.key === iconKey ? this.ghostIcon.canvas : undefined;
     if (cached) return cached;
     const draw = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     const bake = this.bakes.get(kind, () => propBakeFragment(kind));
     if (!draw || !bake) return null;
-    const key = `${kind}|${ICON_SEED}|${this.atlas.currentTier}`;
+    const key = `${kind}|${seed}|${this.atlas.currentTier}`;
     const found = this.atlas.slotFor(key, slotClassOf(kind), this.frame);
     if (!found) return null;
-    if (found.fresh) this.bakeOne(bake, found.slot, ICON_SEED);
+    if (found.fresh) this.bakeOne(bake, found.slot, seed);
     const target = gl.createTexture();
     const framebuffer = gl.createFramebuffer();
     if (!target || !framebuffer) return null;
@@ -361,7 +352,7 @@ export class PropPass {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed: ICON_SEED, above: false, blocks: false };
+    const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
     this.upload([propRow({ prop, base: 0, faded: false, drag: null }, found.slot)]);
     // o objeto inteiro no quadrado: o alcance do tipo vai de uma borda à outra
     const view: GroundView = { offsetX: 0, offsetY: 0, cellPx: side / (2 * PROP_EXTENT[kind]), stageX: side / 2, stageY: side / 2, scale: 1, width: side, height: side, pixelRatio: 1 };
@@ -393,16 +384,16 @@ export class PropPass {
       }
     }
     context.putImageData(image, 0, 0);
-    this.icons.set(`${kind}|${side}`, canvas);
+    if (seed === ICON_SEED) this.icons.set(iconKey, canvas);
+    else this.ghostIcon = { key: iconKey, canvas };
     return canvas;
   }
 
   /**
    * Linhas dos objetos que já têm forma no atlas; os que ainda não têm esperam o próximo quadro. `wait` = ficar sem
    * forma pede mais quadros (os da tela); a sombra de quem está fora não pede (a forma vem no `bake` seguinte).
-   * `faded` = todos esmaecidos (o objeto que vai ser posto).
    */
-  private readyRows(list: Placed[], wait = true, faded = false): Float32Array[] {
+  private readyRows(list: Placed[], wait = true): Float32Array[] {
     const tier = this.atlas.currentTier;
     const rows: Float32Array[] = [];
     for (const { prop, base } of list) {
@@ -416,7 +407,7 @@ export class PropPass {
         continue;
       }
       const drag = this.drag?.id === prop.id ? this.drag.drag : null;
-      rows.push(propRow({ prop, base, faded: faded || this.faded.has(prop.id), drag }, found.slot));
+      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), drag }, found.slot));
     }
     return rows;
   }

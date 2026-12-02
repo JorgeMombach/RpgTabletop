@@ -259,24 +259,21 @@ export class GroundRenderer {
     this.props.setDrag(id, drag);
   }
 
-  /** O objeto que vai ser posto, seguindo o mouse (B-12; `null` = nenhum): esmaecido, sem sombra. */
-  setPropGhost(prop: MapProp | null) {
-    if (this.gl.isContextLost()) return;
-    this.props.setGhost(prop);
-  }
-
   /** Vento nas plantas (`null` = parado). */
   setPropWind(wind: { strength: number; direction: [number, number] } | null) {
     this.props.setWind(wind);
   }
 
-  /** Ícone de um tipo de objeto (painel Objetos); `null` enquanto as aquarelas ou os programas não estão prontos. */
-  propIcon(kind: PropKind, side: number): HTMLCanvasElement | null {
+  /**
+   * Ícone de um tipo de objeto (painel Objetos) ou, com `seed`, a imagem do objeto que vai ser posto (B-12); `null`
+   * enquanto as aquarelas ou os programas não estão prontos.
+   */
+  propIcon(kind: PropKind, side: number, seed?: number): HTMLCanvasElement | null {
     const leaves = this.watercolors[TERRAINS.indexOf("grass")];
     const stone = this.watercolors[TERRAINS.indexOf("stoneLight")];
     const dirt = this.watercolors[TERRAINS.indexOf("dirtDark")];
     if (this.gl.isContextLost() || !leaves || !stone || !dirt) return null;
-    return this.props.iconOf(kind, side, { leaves, stone, dirt });
+    return this.props.iconOf(kind, side, { leaves, stone, dirt }, seed);
   }
 
   /** Tokens que fazem sombra (posição em casas, raio e altura), já com o arrasto: o mapa de alturas é refeito no desenho. */

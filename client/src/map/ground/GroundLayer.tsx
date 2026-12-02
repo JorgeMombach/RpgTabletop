@@ -1,8 +1,7 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Image as KImage, Layer } from "react-konva";
-import { useShallow } from "zustand/react/shallow";
-import { PROP_DEFAULTS, duneMask, gestureResolution, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import { duneMask, gestureResolution, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
@@ -10,8 +9,6 @@ import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRender
 import { useWindStalled, watchFrame } from "../windStall";
 import { recordGroundPaint } from "../frameStats";
 import { usePropDrag } from "../props/propDrag";
-import { propSpot } from "../MapProps";
-import { usePlaceAim } from "../placeAim";
 import { useTokenDrag } from "../dragFollow";
 import type { TokenCaster } from "./shadowCasters";
 import { notifyEffectsDrawn, notifyFogDrawn, notifyGroundDrawn, notifyPropsDrawn, notifyWallsDrawn, notifyWeatherDrawn, setDrawnView, useDrawnBox, useGroundOutputs, type DrawnView } from "./groundOutputs";
@@ -270,7 +267,7 @@ export const GroundLayer = memo(function GroundLayer({
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     uploaded.current = null;
-    useGroundOutputs.setState({ light: created.lightImage, flame: created.flameImage, torches: created.torchImage, walls: created.wallImage, propsBelow: created.propsBelowImage, propsAbove: created.propsAboveImage, fog: created.fogImage, fogTint: created.fogTintImage, effects: created.effectsImage, weatherGround: created.weatherGroundImage, weatherAir: created.weatherAirImage, weatherGlow: created.weatherGlowImage, frame: created.frameImage, propIcon: (kind, side) => created.propIcon(kind, side) });
+    useGroundOutputs.setState({ light: created.lightImage, flame: created.flameImage, torches: created.torchImage, walls: created.wallImage, propsBelow: created.propsBelowImage, propsAbove: created.propsAboveImage, fog: created.fogImage, fogTint: created.fogTintImage, effects: created.effectsImage, weatherGround: created.weatherGroundImage, weatherAir: created.weatherAirImage, weatherGlow: created.weatherGlowImage, frame: created.frameImage, propIcon: (kind, side, seed) => created.propIcon(kind, side, seed) });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
     lastCommitted.current = null;
     useApp.setState({ groundFailed: false });
@@ -434,19 +431,6 @@ export const GroundLayer = memo(function GroundLayer({
     renderer.setPropDrag(propDrag.id, propDrag.drag);
     setVersion((value) => value + 1);
   }, [renderer, propDrag]);
-
-  // Objeto que vai ser posto (B-12): segue o mouse esmaecido, na variação que o clique vai pôr.
-  const ghostTool = useApp(useShallow((state) => ({ tool: state.tool, propMode: state.propMode, propKind: state.propKind, selectedPropId: state.selectedPropId })));
-  const placeAim = usePlaceAim();
-  const ghostOn = gm && ghostTool.tool === "props" && ghostTool.propMode === "place" && !ghostTool.selectedPropId && placeAim.at !== null;
-  useEffect(() => {
-    if (!renderer) return;
-    const at = placeAim.at;
-    const kind = ghostTool.propKind;
-    // com um objeto escolhido, o clique no vazio só tira a escolha: nada vai ser posto, nada de prévia
-    renderer.setPropGhost(ghostOn && at ? { id: "", kind, ...propSpot(at.x, at.y, grid, placeAim.shift), size: 1, rotation: 0, seed: placeAim.propSeed, above: PROP_DEFAULTS[kind].above, blocks: false } : null);
-    setVersion((value) => value + 1);
-  }, [renderer, ghostOn, placeAim, ghostTool.propKind, grid]);
 
   useEffect(() => {
     if (!renderer) return;
