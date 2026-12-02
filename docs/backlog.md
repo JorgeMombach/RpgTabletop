@@ -165,7 +165,7 @@ Os itens B-06 a B-19 vieram do teste do dono em 2026-12-01 (2.16.0, qualidade *L
     - *Armadilha:* uma rodada do `?bench` interrompida (o painel escondido estourou o tempo da chamada) deixa a cena "Teste de desempenho" no servidor; havia 7 no dev compartilhado, não apaguei (podiam ser de outra sessão).
   - *Para a fase 2 (contexto do desenho):* jogar o rascunho na lista normal (`setBridges`/`setStairs`) refaz o terreno a cada movimento (`terrainDirty`/`reliefDirty` no `GroundRenderer`), o mesmo tranco do B-10. A ideia é um desenho à parte do rascunho, direto por cima, com um uniform de opacidade, sem máscara do tabuleiro nem terreno refeito.
 
-### B-13 — Amostras de terreno, piso e ponte com a textura de verdade (M) · pronto para fazer
+### B-13 — Amostras de terreno, piso e ponte com a textura de verdade (M) · em andamento (feat/ajustes-2.17)
 - **Por quê:** "a imagem que representa cada terreno não tem relação nenhuma com o terreno desenhado em vários casos; o mesmo em pisos". No painel, o terreno usa a aquarela antiga (`terreno/<imagem>.webp` com filtro de CSS, `TerrainOptions.tsx:70`), e piso e ponte usam uma cor chapada (`ColorSwatch`).
 - **Pronto quando:** cada amostra mostra um pedaço do desenho de verdade (o mesmo programa da placa de vídeo, como já se faz com os ícones dos objetos, guardado depois da primeira vez); sem placa de vídeo, fica a amostra de hoje.
 - **Testes:** em tela, foto do painel *Construir* em Terreno, Piso e Ponte (antes/depois), comparando cada amostra com uma faixa pintada no mapa.

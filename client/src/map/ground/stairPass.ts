@@ -1,4 +1,4 @@
-import { ReliefHeights, STAIR_LOOSE_BELOW, STAIR_SHAPES, stairLoose, stairPath, stairProfile, type ReliefChunks, type Stair, type StairShape } from "@rpg/shared";
+import { ReliefHeights, STAIR_LOOSE_BELOW, STAIR_SHAPES, stairLoose, stairPath, stairProfile, type ReliefChunks, type Stair, type StairMaterial, type StairShape } from "@rpg/shared";
 import { bindTextures, createTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { faceLight, type SceneLight } from "./sceneLight";
 import { MAX_STAIR_PRIMS, MAX_STAIR_SEGMENTS, MAX_STAIRS, STAIR_PRIMS_AT, STAIR_ROW, STAIR_SEGMENTS_AT, stairFragment } from "./stairShader";
@@ -86,6 +86,8 @@ export class StairPass {
   /** O rascunho (a escada sendo desenhada, B-12): uma linha só, na textura dele, com os mesmos programas. */
   private readonly draftTexture: WebGLTexture;
   private draftShape: StairShape | null = null;
+  /** A escada da amostra do painel (B-13), na textura dela (não mexe no rascunho nem na cena). */
+  private readonly sampleTexture: WebGLTexture;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
@@ -93,6 +95,7 @@ export class StairPass {
     const emptyRow = () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(STAIR_ROW * 4));
     this.dataTexture = createTexture(gl, emptyRow, gl.NEAREST, gl.CLAMP_TO_EDGE);
     this.draftTexture = createTexture(gl, emptyRow, gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.sampleTexture = createTexture(gl, emptyRow, gl.NEAREST, gl.CLAMP_TO_EDGE);
   }
 
   get empty(): boolean {
@@ -178,6 +181,21 @@ export class StairPass {
     this.drawRows(this.draftTexture, 1, new Set([this.draftShape]), opacity, view, width, height, scene, ground);
   }
 
+  /**
+   * Amostra do material para o painel (B-13): uma escada reta de largura 1 atravessando o alvo ligado na horizontal,
+   * solta no chão plano (subindo). `false` enquanto o programa compila.
+   */
+  drawSample(material: StairMaterial, view: GroundView, width: number, height: number, scene: SceneLight, ground: StairGround): boolean {
+    const { gl } = this;
+    if (!this.programs.get("path", () => stairFragment("path"))) return false;
+    const reach = (width / view.cellPx) * 0.6;
+    const sample: Omit<Stair, "id"> = { shape: "path", material, width: 1, exit: "up", points: [{ x: -reach, y: 0 }, { x: reach, y: 0 }] };
+    gl.bindTexture(gl.TEXTURE_2D, this.sampleTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, 1, 0, gl.RGBA, gl.FLOAT, stairRow(sample, () => 0));
+    this.drawRows(this.sampleTexture, 1, new Set(["path"]), 1, view, width, height, scene, ground);
+    return true;
+  }
+
   private drawRows(data: WebGLTexture, count: number, present: Set<StairShape>, opacity: number, view: GroundView, width: number, height: number, scene: SceneLight, ground: StairGround) {
     const { gl } = this;
     const light = faceLight(scene);
@@ -218,5 +236,6 @@ export class StairPass {
     this.gl.deleteBuffer(this.triangle);
     this.gl.deleteTexture(this.dataTexture);
     this.gl.deleteTexture(this.draftTexture);
+    this.gl.deleteTexture(this.sampleTexture);
   }
 }

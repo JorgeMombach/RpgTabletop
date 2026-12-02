@@ -1,5 +1,5 @@
 import { ReliefHeights, type MapProp, type PropKind, type ReliefChunks } from "@rpg/shared";
-import { bindTextures, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
+import { bindTextures, drawToImage, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
 import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import type { ReliefWindow } from "../ground/reliefTypes";
@@ -343,47 +343,18 @@ export class PropPass {
     const found = this.atlas.slotFor(key, slotClassOf(kind), this.frame);
     if (!found) return null;
     if (found.fresh) this.bakeOne(bake, found.slot, seed);
-    const target = gl.createTexture();
-    const framebuffer = gl.createFramebuffer();
-    if (!target || !framebuffer) return null;
-    gl.bindTexture(gl.TEXTURE_2D, target);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, side, side);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
-    this.upload([propRow({ prop, base: 0, faded: false, drag: null }, found.slot)]);
-    // o objeto inteiro no quadrado: o alcance do tipo vai de uma borda à outra
-    const view: GroundView = { offsetX: 0, offsetY: 0, cellPx: side / (2 * PROP_EXTENT[kind]), stageX: side / 2, stageY: side / 2, scale: 1, width: side, height: side, pixelRatio: 1 };
-    const wind = this.wind;
-    this.wind = null;
-    this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art);
-    this.wind = wind;
-    const pixels = new Uint8Array(side * side * 4);
-    gl.readPixels(0, 0, side, side, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.deleteFramebuffer(framebuffer);
-    gl.deleteTexture(target);
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = side;
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    const image = context.createImageData(side, side);
-    // de baixo para cima (WebGL) para de cima para baixo, e a cor sai da pré-multiplicação
-    for (let row = 0; row < side; row++) {
-      for (let col = 0; col < side; col++) {
-        const from = ((side - 1 - row) * side + col) * 4;
-        const to = (row * side + col) * 4;
-        const alpha = pixels[from + 3];
-        const scale = alpha > 0 ? 255 / alpha : 0;
-        image.data[to] = Math.min(255, pixels[from] * scale);
-        image.data[to + 1] = Math.min(255, pixels[from + 1] * scale);
-        image.data[to + 2] = Math.min(255, pixels[from + 2] * scale);
-        image.data[to + 3] = alpha;
-      }
-    }
-    context.putImageData(image, 0, 0);
+    const canvas = drawToImage(gl, side, side, () => {
+      const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
+      this.upload([propRow({ prop, base: 0, faded: false, drag: null }, found.slot)]);
+      // o objeto inteiro no quadrado: o alcance do tipo vai de uma borda à outra
+      const view: GroundView = { offsetX: 0, offsetY: 0, cellPx: side / (2 * PROP_EXTENT[kind]), stageX: side / 2, stageY: side / 2, scale: 1, width: side, height: side, pixelRatio: 1 };
+      const wind = this.wind;
+      this.wind = null;
+      this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art);
+      this.wind = wind;
+      return true;
+    });
+    if (!canvas) return null;
     if (seed === ICON_SEED) this.icons.set(iconKey, canvas);
     else this.ghostIcon = { key: iconKey, canvas };
     return canvas;

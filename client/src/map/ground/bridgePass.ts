@@ -104,6 +104,18 @@ export class BridgePass {
     this.drawList(this.draft, opacity, view, width, height, scene, ground);
   }
 
+  /**
+   * Amostra do tipo para o painel (B-13): uma ponte de largura 1 atravessando o alvo ligado na horizontal, com as
+   * pontas fora dele, no chão plano. `false` enquanto o programa compila.
+   */
+  drawSample(kind: BridgeKind, view: GroundView, width: number, height: number, scene: SceneLight, ground: BridgeGround): boolean {
+    if (!this.programs.get(kind, () => bridgeFragment(kind))) return false;
+    const reach = width / view.cellPx;
+    const sample = bridgeList([{ kind, width: 1, from: { x: -reach, y: 0 }, to: { x: reach, y: 0 } }], {});
+    this.drawList(sample, 1, view, width, height, scene, ground);
+    return true;
+  }
+
   private drawList(list: BridgeList, opacity: number, view: GroundView, width: number, height: number, scene: SceneLight, ground: BridgeGround) {
     const { gl } = this;
     if (list.count === 0) return;

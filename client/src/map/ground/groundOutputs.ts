@@ -1,5 +1,6 @@
 import type { PropKind } from "@rpg/shared";
 import { create } from "zustand";
+import type { GroundSample } from "./GroundRenderer";
 
 /**
  * Saídas do renderizador do chão que aparecem em outras camadas do mapa (docs/design/luz.md): o mapa de luz (a camada
@@ -67,7 +68,9 @@ export const useGroundOutputs = create<{
   resolution: number;
   /** Ícone de um tipo de objeto feito pela placa de vídeo (`null` = ainda não dá; sem motor, a função é `null`). */
   propIcon: ((kind: PropKind, side: number, seed?: number) => HTMLCanvasElement | null) | null;
-}>(() => ({ light: null, flame: null, torches: null, walls: null, propsBelow: null, propsAbove: null, fog: null, fogTint: null, effects: null, weatherGround: null, weatherAir: null, weatherGlow: null, frame: null, drawnView: null, panning: false, resolution: 1, propIcon: null }));
+  /** Amostra de terreno, piso, ponte ou escada feita pela placa de vídeo (B-13; mesmas regras do `propIcon`). */
+  swatch: ((sample: GroundSample, width: number, height: number, cellPx: number) => HTMLCanvasElement | null) | null;
+}>(() => ({ light: null, flame: null, torches: null, walls: null, propsBelow: null, propsAbove: null, fog: null, fogTint: null, effects: null, weatherGround: null, weatherAir: null, weatherGlow: null, frame: null, drawnView: null, panning: false, resolution: 1, propIcon: null, swatch: null }));
 
 const drawnListeners = new Set<() => void>();
 

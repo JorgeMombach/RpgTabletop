@@ -1,5 +1,5 @@
-import { isWaterTerrain, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
-import { bindTextures, createTexture, imageTexture, linkProgram, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
+import { isWaterTerrain, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
+import { bindTextures, createTexture, drawToImage, imageTexture, linkProgram, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment } from "./terrainShader";
 import { LightPass, type LightingInput } from "./lightPass";
 import { TorchPass } from "./torchPass";
@@ -41,6 +41,13 @@ const TORCH_MARGIN = 10;
 const CHUNK_SIDE = 32;
 /** Opacidade da ponte e da escada sendo postas (aprovada na página de teste do B-12, docs/design/previas-teste.html). */
 const DRAFT_OPACITY = 0.5;
+
+/** O que uma amostra do painel Construir mostra (B-13). */
+export type GroundSample =
+  | { kind: "terrain"; id: TerrainId }
+  | { kind: "floor"; id: FloorMaterial }
+  | { kind: "bridge"; id: BridgeKind }
+  | { kind: "stair"; id: StairMaterial };
 
 /** O terreno pintado não cabe nas texturas deste aparelho: quem usa o chão volta ao desenho de antes. */
 export class TerrainTooLarge extends Error {}
@@ -137,6 +144,8 @@ export class GroundRenderer {
   private reliefImage: WebGLTexture | null = null;
   private weights: { bounds: ChunkRect; first: WebGLTexture; second: WebGLTexture; third: WebGLTexture } | null = null;
   private watercolors: WebGLTexture[] = [];
+  /** Amostras do painel Construir já desenhadas (B-13), pela chave do pedido. */
+  private readonly swatches = new Map<string, HTMLCanvasElement>();
   /** Terrenos que aparecem em algum pedaço pintado. */
   private present = new Set<TerrainId>();
   /** Luz da cena do último desenho do relevo (a face muda com ela). */
@@ -413,6 +422,8 @@ export class GroundRenderer {
     if (gl.isContextLost()) return;
     for (const texture of this.watercolors) gl.deleteTexture(texture);
     this.watercolors = watercolors.map((image) => imageTexture(gl, image));
+    // as amostras do painel leem as aquarelas: refeitas com as novas
+    this.swatches.clear();
     this.water.setDirt(dirt);
     this.terrainDirty = true;
   }
@@ -1053,34 +1064,89 @@ export class GroundRenderer {
     this.terrain.beginDraw();
     const weights = this.weights;
     if (!weights || this.watercolors.length !== TERRAINS.length) return;
-    const light = faceLight(scene);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const origin: [number, number] = [weights.bounds.cx * CHUNK_SIDE - 1, weights.bounds.cy * CHUNK_SIDE - 1];
+    const size: [number, number] = [weights.bounds.cols * CHUNK_SIDE + 2, weights.bounds.rows * CHUNK_SIDE + 2];
     TERRAINS.forEach((terrain, index) => {
       if (!this.present.has(terrain)) return;
       if (isWaterTerrain(terrain) && !waterDraft) return;
-      const program = this.terrain.get(terrain, () => terrainLayerFragment(terrain));
-      if (!program) return;
-      gl.useProgram(program.program);
-      useVertices(gl, this.triangle);
-      bindTextures(gl, program, [
-        ["uWeights", [weights.first, weights.second, weights.third][index >> 2]],
-        ["uWatercolor", this.watercolors[index]],
-      ]);
-      gl.uniform2f(uniformOf(gl, program, "uWeightsOrigin"), weights.bounds.cx * CHUNK_SIDE - 1, weights.bounds.cy * CHUNK_SIDE - 1);
-      gl.uniform2f(uniformOf(gl, program, "uWeightsSize"), weights.bounds.cols * CHUNK_SIDE + 2, weights.bounds.rows * CHUNK_SIDE + 2);
-      gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
-      gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
-      gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
-      gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
-      gl.uniform1f(uniformOf(gl, program, "uWaterDraft"), waterDraft ? 1 : 0);
-      gl.uniform3f(uniformOf(gl, program, "uLightDir"), ...light.direction);
-      gl.uniform1f(uniformOf(gl, program, "uLightAmount"), light.amount);
-      gl.uniform1f(uniformOf(gl, program, "uAmbientLum"), light.ambientLum);
-      gl.uniform1f(uniformOf(gl, program, "uSunLum"), light.sunLum);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.drawTerrainLayer(terrain, [weights.first, weights.second, weights.third][index >> 2], origin, size, view, width, height, waterDraft, scene);
     });
     gl.disable(gl.BLEND);
+  }
+
+  /** Uma passada de terreno no alvo ligado (com a mistura já ligada); `false` enquanto o programa compila. */
+  private drawTerrainLayer(terrain: TerrainId, weights: WebGLTexture, origin: [number, number], size: [number, number], view: GroundView, width: number, height: number, waterDraft: boolean, scene: SceneLight): boolean {
+    const { gl } = this;
+    const program = this.terrain.get(terrain, () => terrainLayerFragment(terrain));
+    if (!program) return false;
+    const light = faceLight(scene);
+    gl.useProgram(program.program);
+    useVertices(gl, this.triangle);
+    bindTextures(gl, program, [
+      ["uWeights", weights],
+      ["uWatercolor", this.watercolors[TERRAINS.indexOf(terrain)]],
+    ]);
+    gl.uniform2f(uniformOf(gl, program, "uWeightsOrigin"), ...origin);
+    gl.uniform2f(uniformOf(gl, program, "uWeightsSize"), ...size);
+    gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+    gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
+    gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
+    gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
+    gl.uniform1f(uniformOf(gl, program, "uWaterDraft"), waterDraft ? 1 : 0);
+    gl.uniform3f(uniformOf(gl, program, "uLightDir"), ...light.direction);
+    gl.uniform1f(uniformOf(gl, program, "uLightAmount"), light.amount);
+    gl.uniform1f(uniformOf(gl, program, "uAmbientLum"), light.ambientLum);
+    gl.uniform1f(uniformOf(gl, program, "uSunLum"), light.sunLum);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return true;
+  }
+
+  /**
+   * Amostra para o painel Construir (B-13): um pedaço do desenho de verdade (os mesmos programas do mapa), de dia, no
+   * chão plano, com `cellPx` pontos por casa; guardada depois da primeira vez. Água e mar saem da aquarela da água (a
+   * da passada do pincel; a água animada depende dos campos do Worker). A ponte vai sobre água funda; a escada, sobre
+   * terra. `null` enquanto as aquarelas ou algum programa não estão prontos (quem pede tenta de novo).
+   */
+  swatch(sample: GroundSample, width: number, height: number, cellPx: number): HTMLCanvasElement | null {
+    const { gl } = this;
+    const key = `${sample.kind}|${sample.id}|${width}|${height}|${cellPx}`;
+    const cached = this.swatches.get(key);
+    if (cached) return cached;
+    if (gl.isContextLost() || this.watercolors.length !== TERRAINS.length) return null;
+    const view: GroundView = { offsetX: 0, offsetY: 0, cellPx, stageX: width / 2, stageY: height / 2, scale: 1, width, height, pixelRatio: 1 };
+    const scene = SCENE_LIGHT.day;
+    // o terreno cobrindo o alvo inteiro: pesos de um texel só, cheios no canal dele (sem borda pintada à vista)
+    const ground = (terrain: TerrainId) => {
+      const index = TERRAINS.indexOf(terrain);
+      const full = new Uint8Array(4);
+      full[index % 4] = 255;
+      const weights = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, full), gl.NEAREST, gl.CLAMP_TO_EDGE);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const drawn = this.drawTerrainLayer(terrain, weights, [0, 0], [1, 1], view, width, height, isWaterTerrain(terrain), scene);
+      gl.disable(gl.BLEND);
+      gl.deleteTexture(weights);
+      return drawn;
+    };
+    const flat = { blank: this.blank, bindRelief: () => false };
+    const image = drawToImage(gl, width, height, () => {
+      switch (sample.kind) {
+        case "terrain":
+          return ground(sample.id);
+        case "floor": {
+          const stone = this.watercolors[TERRAINS.indexOf("stoneLight")];
+          return this.floor.drawSample(sample.id, view, width, height, scene, stone, this.blank);
+        }
+        case "bridge":
+          return ground("waterDark") && this.bridges.drawSample(sample.id, view, width, height, scene, { ...flat, water: null });
+        case "stair":
+          return ground("dirt") && this.stairs.drawSample(sample.id, view, width, height, scene, flat);
+      }
+    });
+    if (image) this.swatches.set(key, image);
+    return image;
   }
 
 

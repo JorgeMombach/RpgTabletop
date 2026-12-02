@@ -95,6 +95,51 @@ export function imageTexture(gl: WebGL2RenderingContext, image: TexImageSource):
   );
 }
 
+/**
+ * Desenha num alvo do tamanho dado e copia o resultado para uma imagem (ícones dos objetos, amostras do painel
+ * Construir). `draw` devolve `false` quando algum programa ainda compila: aí nada é copiado e sai `null` (quem pede
+ * tenta de novo). A cor sai da pré-multiplicação e as linhas, de baixo para cima (WebGL), viram de cima para baixo.
+ */
+export function drawToImage(gl: WebGL2RenderingContext, width: number, height: number, draw: () => boolean): HTMLCanvasElement | null {
+  const target = gl.createTexture();
+  const framebuffer = gl.createFramebuffer();
+  if (!target || !framebuffer) return null;
+  gl.bindTexture(gl.TEXTURE_2D, target);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+  gl.viewport(0, 0, width, height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const drawn = draw();
+  const pixels = drawn ? new Uint8Array(width * height * 4) : null;
+  if (pixels) gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(framebuffer);
+  gl.deleteTexture(target);
+  if (!pixels) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const image = context.createImageData(width, height);
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      const from = ((height - 1 - row) * width + col) * 4;
+      const to = (row * width + col) * 4;
+      const alpha = pixels[from + 3];
+      const scale = alpha > 0 ? 255 / alpha : 0;
+      image.data[to] = Math.min(255, pixels[from] * scale);
+      image.data[to + 1] = Math.min(255, pixels[from + 1] * scale);
+      image.data[to + 2] = Math.min(255, pixels[from + 2] * scale);
+      image.data[to + 3] = alpha;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
 /** Liga as texturas aos uniformes, uma unidade para cada, na ordem. */
 export function bindTextures(gl: WebGL2RenderingContext, target: Program, textures: [string, WebGLTexture][]) {
   textures.forEach(([name, texture], unit) => {
