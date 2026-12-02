@@ -4,7 +4,7 @@ import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { glCounts, type GlCounts } from "./glCounters";
-import { dragBridge, drawStairDraft, undoBridge, withTool } from "./draftDrag";
+import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragReliefBrush, withReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
 import { useApp } from "../store";
 
@@ -15,7 +15,7 @@ import { useApp } from "../store";
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
-export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "bridgeDraft" | "stairDraft" | "forestWind";
+export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "bridgeDraft" | "stairDraft" | "propGhost" | "forestWind";
 
 export interface ScenarioResult {
   frames: number;
@@ -308,6 +308,10 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     }
     if (wanted("stairDraft")) {
       scenarios.stairDraft = await withTool("stair", () => measure(drawStairDraft, 0));
+      await settle();
+    }
+    if (wanted("propGhost")) {
+      scenarios.propGhost = await withTool("props", () => measure(hoverPropGhost, 0));
       await settle();
     }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);

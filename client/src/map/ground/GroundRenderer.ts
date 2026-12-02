@@ -259,6 +259,12 @@ export class GroundRenderer {
     this.props.setDrag(id, drag);
   }
 
+  /** O objeto que vai ser posto, seguindo o mouse (B-12; `null` = nenhum): esmaecido, sem sombra. */
+  setPropGhost(prop: MapProp | null) {
+    if (this.gl.isContextLost()) return;
+    this.props.setGhost(prop);
+  }
+
   /** Vento nas plantas (`null` = parado). */
   setPropWind(wind: { strength: number; direction: [number, number] } | null) {
     this.props.setWind(wind);

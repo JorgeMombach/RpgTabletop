@@ -56,6 +56,11 @@ export class PropPass {
   private placed: Placed[] = [];
   private faded: ReadonlySet<string> = new Set();
   private drag: { id: string; drag: PropDrag } | null = null;
+  /**
+   * O objeto que vai ser posto, seguindo o mouse (B-12): desenhado esmaecido como a copa com token embaixo, por cima
+   * dos outros da camada; fora do mapa de alturas (não faz sombra nem tapa luz).
+   */
+  private ghost: Placed | null = null;
   private wind: { strength: number; direction: [number, number] } | null = null;
   /** Relevo já amostrado: mudar só os objetos não refaz a conta do relevo. */
   private ground: { relief: ReliefChunks; groundAt: (x: number, y: number) => number } | null = null;
@@ -118,9 +123,9 @@ export class PropPass {
     return this.placed.length === 0;
   }
 
-  /** Programa compilando ou forma da tela ainda por assar. */
+  /** Programa compilando ou forma da tela ainda por assar (também só com o objeto que vai ser posto). */
   get pending(): boolean {
-    return !this.empty && (this.bakes.pending || this.draws.pending || this.heights.pending || this.waiting);
+    return (!this.empty || this.ghost !== null) && (this.bakes.pending || this.draws.pending || this.heights.pending || this.waiting);
   }
 
   /** Começa a compilar o desenho e as formas dos tipos da placa (ferramenta Objetos aberta, cena com objetos). */
@@ -178,6 +183,12 @@ export class PropPass {
     this.version++;
   }
 
+  /** O objeto que vai ser posto (`null` = nenhum), assentado no relevo como os da cena. */
+  setGhost(prop: MapProp | null) {
+    this.ghost = prop ? { prop, base: this.groundHeight(prop.col, prop.row) } : null;
+    this.version++;
+  }
+
   /** Vento do clima (`null` = parado). */
   setWind(wind: { strength: number; direction: [number, number] } | null) {
     this.wind = wind;
@@ -228,7 +239,7 @@ export class PropPass {
     // Os da tela primeiro; depois os de fora cuja sombra cai na tela (só esses não deixam o passo "esperando").
     const shown = new Set(visible);
     const nearby = this.onScreen(view, this.shadowMargin).filter((placed) => !shown.has(placed));
-    for (const placed of [...visible, ...nearby]) {
+    for (const placed of [...visible, ...(this.ghost ? [this.ghost] : []), ...nearby]) {
       const { prop } = placed;
       const found = this.atlas.slotFor(`${prop.kind}|${prop.seed}|${tier}`, slotClassOf(prop.kind), this.frame);
       if (!found || !found.fresh) continue;
@@ -280,6 +291,8 @@ export class PropPass {
   draw(layer: "below" | "above", view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt) {
     this.draws.beginDraw();
     const rows = this.readyRows(this.onScreen(view).filter(({ prop }) => prop.above === (layer === "above")));
+    // o que vai ser posto, por último (por cima dos outros da camada) e esmaecido
+    if (this.ghost && this.ghost.prop.above === (layer === "above")) rows.push(...this.readyRows([this.ghost], true, true));
     if (rows.length === 0) return;
     const program = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     if (!program) return;
@@ -387,8 +400,9 @@ export class PropPass {
   /**
    * Linhas dos objetos que já têm forma no atlas; os que ainda não têm esperam o próximo quadro. `wait` = ficar sem
    * forma pede mais quadros (os da tela); a sombra de quem está fora não pede (a forma vem no `bake` seguinte).
+   * `faded` = todos esmaecidos (o objeto que vai ser posto).
    */
-  private readyRows(list: Placed[], wait = true): Float32Array[] {
+  private readyRows(list: Placed[], wait = true, faded = false): Float32Array[] {
     const tier = this.atlas.currentTier;
     const rows: Float32Array[] = [];
     for (const { prop, base } of list) {
@@ -402,7 +416,7 @@ export class PropPass {
         continue;
       }
       const drag = this.drag?.id === prop.id ? this.drag.drag : null;
-      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), drag }, found.slot));
+      rows.push(propRow({ prop, base, faded: faded || this.faded.has(prop.id), drag }, found.slot));
     }
     return rows;
   }

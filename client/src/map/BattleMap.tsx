@@ -62,6 +62,8 @@ import { useSmallScreen } from "../layout";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
 import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
 import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./areaAim";
+import { nextPropSeed, usePlaceAim } from "./placeAim";
+import { PlacePreview } from "./PlacePreview";
 import { AuraShape } from "./AuraShape";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
@@ -1188,6 +1190,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       updateArea(null);
       useAreaAim.setState({ at: null });
     }
+    // a peça que ia ser posta some ao trocar de ferramenta (volta ao passar o mouse de novo)
+    usePlaceAim.setState({ at: null });
   }, [tool]);
 
   /** Q/E e Shift + roda (ferramenta Área): giram a prévia e a área posta, de 15 em 15°. */
@@ -1288,7 +1292,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       // Com um escolhido, o clique no vazio só tira a escolha; senão, põe o objeto do catálogo (Shift: no centro da casa).
       if (useApp.getState().selectedPropId) return void useApp.setState({ selectedPropId: null });
       const spot = propSpot(p.x, p.y, grid, e.evt.shiftKey);
-      void addProp({ kind: useApp.getState().propKind, ...spot, size: 1, rotation: 0 });
+      // a variação que a prévia mostrava; o próximo vem com outra
+      void addProp({ kind: useApp.getState().propKind, ...spot, size: 1, rotation: 0, seed: usePlaceAim.getState().propSeed });
+      nextPropSeed();
       return;
     }
     if (tool === "torches") {
@@ -1379,6 +1385,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     const p = worldPointer();
     if (!p) return;
     lastPoint.current = p;
+    // Onde a peça vai cair (B-12): a prévia do objeto, do baú e da tocha seguem o mouse (estado próprio, sem redesenhar o mapa)
+    if (gm && (tool === "chests" || tool === "torches" || (tool === "props" && useApp.getState().propMode === "place"))) usePlaceAim.setState({ at: p, shift: e?.evt.shiftKey ?? false });
     // Nome do efeito sob o mouse (o mapa não fica com texto escrito); com o dedo, some sozinho.
     showEffectTip(state.battle.effects, grid, p, e?.evt.pointerType === "touch");
     if (eraseMode) {
@@ -1903,6 +1911,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             onMouseUp();
             hideEffectTip();
             useAreaAim.setState({ at: null });
+            usePlaceAim.setState({ at: null });
             // o mouse saiu do mapa (para o submenu, por exemplo): os contornos dos pincéis somem
             for (const cursor of [terrainCursor.current, reliefCursor.current, floorCursor.current]) {
               if (!cursor?.visible()) continue;
@@ -2263,6 +2272,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             ))}
             {myRuler && <RulerShape ruler={myRuler} grid={grid} scale={view.scale} color="#d8b47a" />}
             {gm && tool === "torches" && !torchErase && torchStyle === "sconce" && <SconcePreview grid={grid} walls={state.battle.walls} />}
+            {/* baú e tocha que vão ser postos, seguindo o mouse (B-12) */}
+            {gm && !readOnly && (tool === "chests" || tool === "torches") && <PlacePreview grid={grid} chests={state.battle.chests} />}
             {(eraseMode || restyleMode) && eraserAt && (
               <Circle
                 x={eraserAt.x}

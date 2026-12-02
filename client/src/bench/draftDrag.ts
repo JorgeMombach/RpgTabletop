@@ -5,7 +5,8 @@ import { screenPointOf, settle, stageContent, wait } from "./bench";
 /**
  * Rascunho de ponte e de escada seguindo o mouse (B-12): o rascunho muda a cada movimento, como na mão da pessoa.
  * `bridgeDrag` arrasta uma ponte com a ponta girando em volta do começo; `stairDraft` começa uma escada com caminho e
- * passeia o mouse (o trecho até o mouse segue), sem terminar. Nada fica na cena: a ponte é desfeita, a escada cancelada.
+ * passeia o mouse (o trecho até o mouse segue), sem terminar; `propGhost` passeia com a ferramenta Objetos (o objeto da
+ * prévia segue o mouse). Nada fica na cena: a ponte é desfeita, a escada cancelada, o objeto nunca é posto.
  */
 
 /** Evento de ponteiro no palco (o mapa escuta `onPointerDown/Move/Up`); `pressed` = botão apertado. */
@@ -17,18 +18,29 @@ function fire(type: string, point: { x: number; y: number }, pressed = type !== 
 const around = (col: number, row: number, radius: number, turn: number) => screenPointOf(col + Math.cos(turn * Math.PI * 2) * radius, row + Math.sin(turn * Math.PI * 2) * radius);
 
 /** Roda `work` com a ferramenta pedida e devolve a de antes (trocar de ferramenta fica fora da medida). */
-export async function withTool<Result>(tool: "bridge" | "stair", work: () => Promise<Result>): Promise<Result> {
+export async function withTool<Result>(tool: "bridge" | "stair" | "props", work: () => Promise<Result>): Promise<Result> {
   const before = useApp.getState();
   const previousTool = before.tool;
   const previousStair = before.stairBrush;
+  const previousProp = { propMode: before.propMode, propKind: before.propKind, selectedPropId: before.selectedPropId };
   setTool(tool);
   if (tool === "stair") useApp.setState({ stairBrush: { ...previousStair, shape: "path" } });
+  if (tool === "props") useApp.setState({ propMode: "place", propKind: "tree", selectedPropId: null });
   try {
-    await wait(300);
+    // a primeira forma do objeto da prévia é assada fora da medida
+    await wait(tool === "props" ? 1500 : 300);
     return await work();
   } finally {
     setTool(previousTool);
-    useApp.setState({ stairBrush: previousStair });
+    useApp.setState({ stairBrush: previousStair, ...previousProp });
+  }
+}
+
+/** Passeia o mouse ~2 s com a ferramenta Objetos (pôr), sem clicar: o objeto da prévia segue o mouse (B-12). */
+export async function hoverPropGhost() {
+  for (let step = 0; step <= 120; step++) {
+    fire("pointermove", around(30, 20, 8, step / 120), false);
+    await wait(16);
   }
 }
 

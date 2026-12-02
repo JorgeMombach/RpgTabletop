@@ -50,7 +50,7 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
 const centerOf = (p: Pick<MapProp, "col" | "row">, g: MapConfig) => ({ x: g.offsetX + p.col * g.cellPx, y: g.offsetY + p.row * g.cellPx });
 
 /** Ponto do mapa (pixels) em casas, em centésimos; com Shift, no centro da casa. */
-export function propSpot(x: number, y: number, g: MapConfig, snap: boolean): { col: number; row: number } {
+export function propSpot(x: number, y: number, g: Pick<MapConfig, "cellPx" | "offsetX" | "offsetY">, snap: boolean): { col: number; row: number } {
   const col = (x - g.offsetX) / g.cellPx;
   const row = (y - g.offsetY) / g.cellPx;
   if (snap) return { col: Math.floor(col) + 0.5, row: Math.floor(row) + 0.5 };
