@@ -1,10 +1,11 @@
-import { ActionIcon, Checkbox, Modal, NumberInput, SegmentedControl, Select, Slider, Stack, Switch, Text, Tooltip } from "@mantine/core";
-import { IconSettings } from "@tabler/icons-react";
+import { ActionIcon, Button, Checkbox, Modal, NumberInput, SegmentedControl, Select, Slider, Stack, Switch, Text, Tooltip } from "@mantine/core";
+import { IconGauge, IconSettings } from "@tabler/icons-react";
 import { LIMITS, MAP_QUALITIES, parseMapQuality, type ClientState, type MapQuality, type OutsideRolls, type TableRules } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i18n";
 import { setDicePrefs, setVolume, useApp, useVolume } from "../store";
+import { runPerformanceTest } from "./PerformanceTest";
 import { useShallow } from "zustand/react/shallow";
 
 /** Regras da mesa, cada uma com nome e explicação. */
@@ -40,13 +41,13 @@ export function SettingsButton({ state, size = "lg" }: { state: ClientState; siz
         </ActionIcon>
       </Tooltip>
       <Modal opened={open} onClose={() => setOpen(false)} title={t("settings.title")} size="md">
-        <SettingsBody state={state} />
+        <SettingsBody state={state} onClose={() => setOpen(false)} />
       </Modal>
     </>
   );
 }
 
-function SettingsBody({ state }: { state: ClientState }) {
+function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => void }) {
   const t = useT();
   const gm = state.self.role === "gm";
   const [tab, setTab] = useState<"table" | "device">(gm ? "table" : "device");
@@ -64,7 +65,7 @@ function SettingsBody({ state }: { state: ClientState }) {
           aria-label={t("settings.title")}
         />
       )}
-      {gm && tab === "table" ? <TableSettings state={state} /> : <DeviceSettings />}
+      {gm && tab === "table" ? <TableSettings state={state} /> : <DeviceSettings gm={gm} onClose={onClose} />}
     </Stack>
   );
 }
@@ -142,8 +143,8 @@ function TableSettings({ state }: { state: ClientState }) {
   );
 }
 
-/** Cada um, só neste navegador. */
-function DeviceSettings() {
+/** Cada um, só neste navegador. O mestre também roda o teste de desempenho do mapa (B-08). */
+function DeviceSettings({ gm, onClose }: { gm: boolean; onClose: () => void }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const { volume, muted } = useVolume();
@@ -187,6 +188,13 @@ function DeviceSettings() {
           aria-label={t("settings.mapQuality")}
         />
       </Section>
+      {gm && (
+        <Section title={t("perfTest.title")} hint={t("perfTest.hint")}>
+          <Button variant="default" leftSection={<IconGauge size={16} />} onClick={() => void runPerformanceTest(onClose)}>
+            {t("perfTest.run")}
+          </Button>
+        </Section>
+      )}
     </Stack>
   );
 }

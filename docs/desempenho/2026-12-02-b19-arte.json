@@ -1,0 +1,16 @@
+{
+  "nota": "B-19 com a arte nova do terreno no app (notebook, régua de 2026-12-02: ≥ 58 fps, p95 ≤ 17 ms, chão completo ≤ 33 ms). Comparar com 2026-12-02-b19-base.json e com o 'antigo' de 2026-12-02-b21-fase1-ab.json (mesma sessão do servidor, mesmas condições). connections = 2 (outra aba do app ligada ao servidor de dev). Cada linha: [p95Ms, worstMs, frames] (pan: [p95Ms, worstMs, frames, medianMs]). terrainDrawMs: GroundRenderer.drawTerrain com espera da placa antes e depois (cronômetro temporário, 3 zooms repetidos), medido como na base.",
+  "when": "2026-12-02",
+  "version": "2.16.0",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "primeiraRodada": {
+    "zoom": { "frames": 81, "medianMs": 16.7, "p95Ms": 17, "worstMs": 416.5, "heapMb": 174.2 },
+    "pan": { "frames": 116, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 50, "heapMb": 177.7 }
+  },
+  "repeatZoom": [[17, 33.4, 105], [17, 17.2, 110], [17, 17.1, 109], [17, 17.2, 109], [17, 17.1, 110], [17, 17.1, 108], [16.9, 17.1, 109], [17, 17.1, 107]],
+  "pan": [[17, 50.1, 144, 16.7], [33.2, 50, 138, 16.7]],
+  "terrainDrawMs": { "n": 47, "median": 7.7, "p90": 17.8, "max": 22.2 },
+  "terrainDrawMsBase": { "n": 32, "median": 20.4, "p90": 28.4, "max": 37.1 },
+  "connections": 2
+}

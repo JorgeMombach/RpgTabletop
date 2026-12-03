@@ -14,6 +14,7 @@ import { PlantNode, useWindClock, type PlantRegistry } from "./PlantWind";
 import { SCATTER_SETS, type ScatterSet } from "./scatter";
 import { GPU_PROP_KINDS } from "./props/propPass";
 import { useGroundOutputs } from "./ground/groundOutputs";
+import { GroundRenderer } from "./ground/GroundRenderer";
 import { movePropDraft } from "./props/propDrag";
 
 export const PROP_LABEL: Record<PropKind, MessageKey> = {
@@ -50,7 +51,7 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
 const centerOf = (p: Pick<MapProp, "col" | "row">, g: MapConfig) => ({ x: g.offsetX + p.col * g.cellPx, y: g.offsetY + p.row * g.cellPx });
 
 /** Ponto do mapa (pixels) em casas, em centésimos; com Shift, no centro da casa. */
-export function propSpot(x: number, y: number, g: MapConfig, snap: boolean): { col: number; row: number } {
+export function propSpot(x: number, y: number, g: Pick<MapConfig, "cellPx" | "offsetX" | "offsetY">, snap: boolean): { col: number; row: number } {
   const col = (x - g.offsetX) / g.cellPx;
   const row = (y - g.offsetY) / g.cellPx;
   if (snap) return { col: Math.floor(col) + 0.5, row: Math.floor(row) + 0.5 };
@@ -95,7 +96,7 @@ const PropNode = memo(function PropNode({ p, grid, scale, editing, faded, drawnB
       }}
       onMouseEnter={(e) => {
         const stage = e.target.getStage();
-        if (stage && editing) stage.container().style.cursor = "move";
+        if (stage && editing) stage.container().style.cursor = "grab";
       }}
       onMouseLeave={(e) => {
         const stage = e.target.getStage();
@@ -260,7 +261,14 @@ export function tokenSpots(tokens: CombatantView[]): string {
   return tokens.map((c) => (c.pos ? `${c.pos.col},${c.pos.row}` : "")).join("|");
 }
 
-/** O desenho do objeto no catálogo. */
+/** Tentativas do ícone da placa enquanto o programa compila ou as aquarelas carregam (uma a cada 400 ms). */
+const ICON_TRIES = 20;
+
+/**
+ * O desenho do objeto no catálogo. Com a placa de vídeo, o quadrado fica vazio até o desenho dela ficar pronto (B-14:
+ * nunca o desenho antigo trocando pelo novo); o antigo só sem placa, para tipo que ela não desenha ou se ela não
+ * responde depois de todas as tentativas.
+ */
 export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const gpuIcon = useGroundOutputs((state) => state.propIcon);
@@ -268,21 +276,25 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
-    // Com a placa de vídeo, o ícone no desenho novo (programa compilando: tenta de novo daqui a pouco).
+    // o motor pode ainda não ter nascido (`gpuIcon` nulo logo ao abrir a página): esperado, não é falta de placa
+    const gpuExpected = GPU_PROP_KINDS.has(kind) && GroundRenderer.supported() && !groundFailed;
     let timer = 0;
     let tries = 0;
     const paint = () => {
-      const icon = gpuIcon && !groundFailed ? gpuIcon(kind, size * 2) : null;
+      const icon = gpuExpected && gpuIcon ? gpuIcon(kind, size * 2) : null;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, size * 2, size * 2);
       if (icon) {
         ctx.drawImage(icon, 0, 0);
         return;
       }
+      if (gpuExpected && tries++ < ICON_TRIES) {
+        timer = window.setTimeout(paint, 400);
+        return;
+      }
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.translate(size / 2, size / 2);
       drawProp(ctx, kind, size / (PROP_EXTENT[kind] * 2), 17);
-      if (gpuIcon && !groundFailed && tries++ < 20) timer = window.setTimeout(paint, 400);
     };
     paint();
     return () => window.clearTimeout(timer);

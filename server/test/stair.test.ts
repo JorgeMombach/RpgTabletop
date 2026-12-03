@@ -166,6 +166,40 @@ describe("escada: perfil", () => {
     near(following[0].toLevel, 0.3, 1e-6);
   });
 
+  it("encosta suave (1 nível em 8 casas): degraus de no máximo 0,45 casa, em grupos com patamar, seguindo o chão (B-16)", () => {
+    const gentle = (x: number) => Math.min(1, Math.max(0, (x - 1) / 8));
+    const segments = stairProfile(stairPath(points([0, 0], [10, 0])), (x) => gentle(x), "up");
+    const list = flights(segments);
+    assert.ok(list.length >= 2, `${list.length} lances`);
+    assert.equal(
+      list.reduce((sum, flight) => sum + flight.steps, 0),
+      10,
+      "10 degraus no total",
+    );
+    for (const flight of list) {
+      assert.ok((flight.to - flight.from) / flight.steps <= 0.45 + 1e-9, `degrau de ${(flight.to - flight.from) / flight.steps} casa`);
+      // o meio de cada grupo fica perto de onde o chão está na altura do meio do grupo
+      near(gentle((flight.from + flight.to) / 2), (flight.fromLevel + flight.toLevel) / 2, 0.15, "grupo seguindo o chão");
+    }
+    // grupos em sequência, com patamar entre eles, cobrindo o caminho sem buraco
+    for (let index = 1; index < segments.length; index++) near(segments[index].from, segments[index - 1].to, 1e-9);
+    for (let index = 1; index < list.length; index++) {
+      near(list[index].fromLevel, list[index - 1].toLevel, 1e-6);
+      assert.ok(list[index].from - list[index - 1].to >= 0.3 - 1e-9, "patamar entre os grupos");
+    }
+    near(list[0].fromLevel, 0, 1e-6);
+    near(list[list.length - 1].toLevel, 1, 1e-6);
+  });
+
+  it("subida pouca e comprida (0,3 nível em 6 casas): um grupo só, compacto, onde o chão passa do meio", () => {
+    const gentle = (x: number) => 0.3 * Math.min(1, Math.max(0, (x - 2) / 6));
+    const list = flights(stairProfile(stairPath(points([0, 0], [10, 0])), (x) => gentle(x), "up"));
+    assert.equal(list.length, 1);
+    assert.equal(list[0].steps, 3);
+    assert.ok((list[0].to - list[0].from) / 3 <= 0.45 + 1e-9);
+    near((list[0].from + list[0].to) / 2, 5, 0.3, "no meio da subida");
+  });
+
   it("chão com NaN não quebra o perfil", () => {
     const segments = stairProfile(stairPath(points([0, 0], [4, 0])), () => Number.NaN, "up");
     for (const segment of segments) assert.ok(Number.isFinite(segment.fromLevel) && Number.isFinite(segment.toLevel));

@@ -1,0 +1,28 @@
+{
+  "note": "B-20, etapa 3b (grid no shader, 7 blocos: chão, clima no chão, grid e efeitos num bloco só). Notebook, diagnose, 1600 x 900. Mesmo cellPx (155) da base com o código antigo (2026-12-02-b20-base-1600.json).",
+  "when": "2026-12-03T01:08:20.495Z",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "cellPx": 155,
+  "konvaLayers": 19,
+  "passes": {
+    "full": { "paints": 21, "reliefBake": 5.7, "terrainBake": 1.5, "waterBake": 1.7, "groundBlits": 3, "water": 3, "dust": 2.7, "copies": 13.2, "walls": 1, "props": 1.8, "propsBelow": 2.2, "propsAbove": 1.3, "propsCanopyFog": 3.7, "effects": 0.8, "weather": 0.8, "weatherCover": 2.6, "weatherAir": 3.9, "light": 0.7, "lightHeights": 2.4, "lightMap": 1, "lightSunShadow": 0.9, "lightReliefShadow": 0.8, "lightHeightShadow": 0.9, "lightShadowBlur": 0.7, "lightRoofAmbient": 1.1, "lightTorchMap": 7.8, "lightAreas": 1.5, "lightOut": 2.1, "lightFlames": 1.6, "lightTorches": 1.4, "fog": 0.7, "fogSmoke": 3.8, "fogTint": 3.5, "frame": 1.9, "bands": 7.5 },
+    "light": { "paints": 31, "reliefBake": 2.3, "terrainBake": 0.9, "waterBake": 0.8, "groundBlits": 2.3, "water": 1.9, "dust": 1.4, "copies": 10.2, "walls": 0.7, "props": 0.9, "propsBelow": 1.8, "propsAbove": 1.2, "propsCanopyFog": 2.5, "effects": 0.8, "weather": 0.7, "weatherCover": 2, "weatherAir": 2.2, "light": 0.7, "lightHeights": 1.8, "lightMap": 0.8, "lightSunShadow": 0.8, "lightReliefShadow": 0.7, "lightHeightShadow": 0.8, "lightShadowBlur": 0.7, "lightRoofAmbient": 1.1, "lightTorchMap": 3.6, "lightAreas": 0.9, "lightOut": 1.8, "lightFlames": 1.5, "lightTorches": 1.5, "fog": 0.6, "fogSmoke": 2.2, "fogTint": 2.3, "frame": 1.7, "bands": 4.5 }
+  },
+  "memory": { "texturesFull": 181.5, "texturesLight": 76.4, "canvasesFull": 117.7, "canvasesLight": 92.6 },
+  "variants": {
+    "still": { "frames": 120, "fps": 59.9, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "resolution": 1, "groundMs": 1.4, "groundPaints": 60 },
+    "stillLight": { "frames": 120, "fps": 59.9, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.2, "resolution": 0.6, "groundMs": 1.2, "groundPaints": 61 },
+    "drag": { "frames": 232, "fps": 53.9, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 99.9, "resolution": 1, "groundMs": 1.4, "groundPaints": 24 },
+    "dragGesture": { "frames": 258, "fps": 57.2, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 66.7, "resolution": 1, "groundMs": 1.6, "groundPaints": 24 },
+    "zoom": { "frames": 58, "fps": 46.5, "medianMs": 16.7, "p95Ms": 50, "worstMs": 66.7, "resolution": 1, "groundMs": 1.7, "groundPaints": 19 },
+    "zoomGesture": { "frames": 60, "fps": 51.5, "medianMs": 16.7, "p95Ms": 33.4, "worstMs": 50, "resolution": 1, "groundMs": 1.5, "groundPaints": 18 },
+    "dragNoCopies": { "frames": 235, "fps": 55.7, "medianMs": 16.7, "p95Ms": 33.2, "worstMs": 66.5, "resolution": 1, "groundMs": 1.3, "groundPaints": 25 },
+    "dragGroundOnly": { "frames": 213, "fps": 54.8, "medianMs": 16.7, "p95Ms": 33, "worstMs": 83.2, "resolution": 1, "groundMs": 1.3, "groundPaints": 25 },
+    "cssOnly": { "frames": 150, "fps": 59.1, "medianMs": 16.7, "p95Ms": 17, "worstMs": 49.9, "resolution": 1, "groundMs": 1.1, "groundPaints": 76 },
+    "drag85": { "frames": 243, "fps": 55.8, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 83.2, "resolution": 0.85, "groundMs": 1.2, "groundPaints": 25 },
+    "drag70": { "frames": 261, "fps": 58.4, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "resolution": 0.7, "groundMs": 1.2, "groundPaints": 25 },
+    "drag60": { "frames": 263, "fps": 59.3, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.6, "resolution": 0.6, "groundMs": 1.1, "groundPaints": 25 },
+    "reliefDrag": { "frames": 75, "fps": 33, "medianMs": 33.2, "p95Ms": 50, "worstMs": 50.1, "resolution": 1, "groundMs": 2.3, "groundPaints": 58 }
+  }
+}

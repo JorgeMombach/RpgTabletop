@@ -1,5 +1,6 @@
 import { STAIR_SHAPES, type StairShape } from "@rpg/shared";
 import { NO_UNROLL } from "./glKit";
+import { HEIGHT_CODE } from "./heightCode";
 import { RELIEF_SAMPLE, SCREEN } from "./reliefShader";
 
 /**
@@ -42,12 +43,18 @@ const int PRIMS_AT = ${STAIR_PRIMS_AT};
 const int SEGS_AT = ${STAIR_SEGMENTS_AT};
 const float PI2 = 6.2831853;
 const float STAIR_WALL = 0.6;    // casas de face por nível (lateral construída e parede cavada)
+// B-16: atravessando a encosta de lado, um pouco de desnível (níveis) fica sem barranco nem lateral (a escada assenta
+// no chão), e o barranco do morro suave não passa de SOFT_BANK_MAX casas
+const float SOFT_BANK_FREE = 0.12;
+const float SOFT_BANK_MAX = 0.14;
+const float LIFT_FREE = 0.1;
 uniform highp sampler2D uStairData;
 uniform int uStairCount;
 uniform float uHasRelief;
 uniform vec2 uSunShift;          // para onde cai a sombra de um nível de altura (casas); 0 sem sol
 uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
+uniform float uOpacity;          // 1 nas escadas da cena; o rascunho sendo desenhado vem meio transparente (B-12)
 ${SCREEN}
 ${RELIEF_SAMPLE}
 float hash(vec2 p) {
@@ -106,7 +113,8 @@ vec3 hatch(vec2 c) { float stripe = smoothstep(0.3, 0.42, abs(fract((c.x + c.y) 
 float joint(float d, float width) { return mix(0.62, 1.0, mix(1.0, smoothstep(0.0, width, d), detail(4.0))); }
 `;
 
-const PATH = `
+/** Geometria da escada com caminho (lê a textura de dados por `data`): também a usa o programa da altura. */
+const PATH_GEOMETRY = `
 // ---------- escada com caminho ----------
 struct Local { float u; float v; float dist; vec2 side; };
 /** u ao longo (casas desde o pé), v através (com sinal), a distância e o lado, pelo trecho mais perto. */
@@ -170,7 +178,9 @@ float rampAt(int s, float u) {
   vec4 seg = segmentAt(s, u, n);
   return mix(seg.z, seg.w, clamp((u - seg.x) / max(seg.y - seg.x, 1e-4), 0.0, 1.0));
 }
+`;
 
+const PATH = `${PATH_GEOMETRY}
 /** A escada no ponto (opaca). */
 // Escadas legíveis (docs/design/estruturas-ajustes.md, teste em escadas-relevo-teste.html, "Legível"): espelho escuro,
 // nariz claro, mais claras conforme sobem e contorno escuro na mureta.
@@ -191,16 +201,19 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
   // o chão logo fora da borda mais alto que a rampa: parede cavada dentro da borda (rocha, barranco ou alvenaria)
   vec2 outside = c + sideOut * (edge + 0.08);
   float cut = groundLevel(outside) - rampAt(s, L.u);
-  float wallW = mode == 2 ? min(cut * STAIR_WALL, 0.1) : cut * STAIR_WALL;
+  // no morro suave, atravessando a encosta de lado (B-16): o barranco do lado de cima é só um rebordo estreito e claro,
+  // e um pouco de desnível não vira barranco (senão a faixa de terra escura comia a madeira ao longo da escada toda)
+  bool softBank = mode == 0 && groundSoft(outside) >= 0.5;
+  float wallW = mode == 2 ? min(cut * STAIR_WALL, 0.1) : softBank ? min(max(cut - SOFT_BANK_FREE, 0.0) * STAIR_WALL, SOFT_BANK_MAX) : cut * STAIR_WALL;
   if (cut > 0.04 && edge < wallW) {
     float t = edge / wallW;
-    if (mode == 0 && groundSoft(outside) < 0.5) col = rockAt(c, hs + t);
-    else if (mode == 0) col = mix(vec3(0.33, 0.42, 0.19), vec3(0.42, 0.32, 0.21) * (0.85 + 0.25 * fbm(c * 6.0)), smoothstep(0.0, 0.25, t));
+    if (mode == 0 && !softBank) col = rockAt(c, hs + t);
+    else if (mode == 0) col = mix(vec3(0.33, 0.42, 0.19), vec3(0.42, 0.32, 0.21) * (0.85 + 0.25 * fbm(c * 6.0)), smoothstep(0.0, 0.45, t));
     else {
       vec2 b = vec2(L.u / 0.4 + floor(t * cut * 7.0) * 0.5, t * cut * 7.0);
       col = stoneCol(floor(b) + 11.0) * joint(min(min(fract(b.x), 1.0 - fract(b.x)) * 0.4, min(fract(b.y), 1.0 - fract(b.y)) * 0.14), 0.05);
     }
-    col *= mix(1.0, 0.72, t);
+    col *= mix(1.0, softBank ? 0.86 : 0.72, t);
     return col * relativeShade(vec3(-sideOut * 1.3, 0.6)) * dark;
   }
   // mureta (pedra) ou corrimão com postes (madeira) nas bordas
@@ -274,6 +287,8 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
 void main() {
   vec2 c = screenCell();
   float hg = groundLevel(c);
+  // de lado no morro suave, um pouco acima do chão a escada assenta (sem lateral nem sombra); no penhasco, como antes
+  float liftFree = groundSoft(c) >= 0.5 ? LIFT_FREE : 0.0;
   float reach = 1.0 + 5.0 * length(uSunShift);
   float shade = 0.0, contact = 0.0;
   // sombra das partes acima do chão (procura o ponto que tapa o sol: três voltas) e contato rente
@@ -290,11 +305,12 @@ void main() {
         Local q = stairLocal(s, c - uSunShift * h);
         if (onStair(s, q)) { h = max(rampAt(s, q.u) - hg, 0.0); hit = true; } else { hit = false; h *= 0.5; }
       }
-      if (hit && h > 0.05) shade = max(shade, 0.8);
+      // assentada no chão (até liftFree acima, de lado na encosta suave): sem sombra além do contato
+      if (hit && h > liftFree + 0.05) shade = max(shade, 0.8 * (liftFree > 0.0 ? smoothstep(liftFree + 0.05, liftFree + 0.15, h) : 1.0));
     }
     Local L = stairLocal(s, c);
     float out_ = abs(L.v) - A.x * 0.5;
-    if (out_ > 0.0 && out_ < 0.25 && L.u >= 0.0 && L.u <= A.w && abs(rampAt(s, L.u) - hg) < 0.12) contact = max(contact, pow(1.0 - out_ / 0.25, 2.0));
+    if (out_ > 0.0 && out_ < 0.25 && L.u >= 0.0 && L.u <= A.w && abs(rampAt(s, L.u) - hg) < liftFree + 0.12) contact = max(contact, pow(1.0 - out_ / 0.25, 2.0));
   }
   float dark = clamp(0.45 * shade + 0.3 * contact * (1.0 - shade), 0.0, 0.8);
   vec3 color = vec3(0.0);
@@ -331,7 +347,8 @@ void main() {
       continue;
     }
     float hs = rampAt(s, L.u);
-    float faceW = (hs - hg) * STAIR_WALL;
+    // lateral só onde a escada passa acima do chão de fato (de lado na encosta suave, um pouco acima ela assenta)
+    float faceW = (hs - hg - liftFree) * STAIR_WALL;
     if (faceW > 0.02 && out_ < faceW && !(mode == 1 && L.u > A.w - 0.4)) {
       float t = out_ / faceW;
       vec3 face;
@@ -347,7 +364,7 @@ void main() {
     }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
 }`;
 
 const SPIRAL = `
@@ -470,7 +487,7 @@ void main() {
     if (spiral.a > 0.0) { color = spiral.rgb; alpha = 1.0; }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
 }`;
 
 const LADDER = `
@@ -593,8 +610,51 @@ void main() {
     }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
 }`;
+
+/**
+ * Altura das escadas no relevo no mapa de alturas da luz (B-16): o piso do degrau em casas (o nível × 1,4), no topo (R)
+ * e no chão (B), sem bloquear nada (A fica no teto; a escada faz a própria sombra no passo dela). Assim a sombra do
+ * relevo e a dos objetos caem no degrau, e não no chão embaixo dele. Só as com caminho no relevo (a solta fica no chão).
+ * Mistura pela maior (pela menor no A), feita por quem chama.
+ */
+export function stairHeightFragment(): string {
+  return `#version 300 es
+precision highp float;
+${NO_UNROLL}
+out vec4 outColor;
+const int SHAPE = ${STAIR_SHAPES.indexOf("path")};
+const int MAXP = ${MAX_STAIR_PRIMS};
+const int MAXG = ${MAX_STAIR_SEGMENTS};
+const int PRIMS_AT = ${STAIR_PRIMS_AT};
+const int SEGS_AT = ${STAIR_SEGMENTS_AT};
+const float PI2 = 6.2831853;
+uniform highp sampler2D uStairData;
+uniform int uStairCount;
+uniform float uLevelHeight;      // casas de altura por nível do relevo
+${SCREEN}
+${HEIGHT_CODE}
+vec4 data(int s, int i) { return texelFetch(uStairData, ivec2(i, s), 0); }
+${PATH_GEOMETRY}
+void main() {
+  vec2 c = screenCell();
+  float top = -99.0;
+  for (int s = 0; s < ${MAX_STAIRS} + uNoUnroll; s++) {
+    if (s >= uStairCount) break;
+    if (int(data(s, 1).x) != SHAPE || int(data(s, 0).z + 0.5) != 0) continue;
+    vec4 box = data(s, 2);
+    if (c.x < box.x || c.y < box.y || c.x > box.z || c.y > box.w) continue;
+    Local L = stairLocal(s, c);
+    if (!onStair(s, L)) continue;
+    float f, tl, dh, k;
+    top = max(top, stairHeight(s, L.u, f, tl, dh, k));
+  }
+  if (top < -90.0) discard;
+  float h = encodeHeight(top * uLevelHeight);
+  outColor = vec4(h, 0.0, h, 1.0);
+}`;
+}
 
 /** Programa das escadas de um formato. */
 export function stairFragment(shape: StairShape): string {

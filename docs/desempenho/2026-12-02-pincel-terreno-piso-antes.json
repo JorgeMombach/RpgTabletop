@@ -1,0 +1,111 @@
+{
+  "when": "2026-12-02T23:46:21.666Z",
+  "version": "2.16.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "terrainDrag": {
+      "frames": 228,
+      "medianMs": 16.8,
+      "p95Ms": 50.1,
+      "worstMs": 250,
+      "heapMb": 165.6,
+      "gl": {
+        "textures": 76,
+        "buffers": 93,
+        "programs": 108,
+        "framebuffers": 29
+      }
+    },
+    "floorDrag": {
+      "frames": 178,
+      "medianMs": 16.8,
+      "p95Ms": 50.1,
+      "worstMs": 200,
+      "heapMb": 179.3,
+      "gl": {
+        "textures": 77,
+        "buffers": 93,
+        "programs": 114,
+        "framebuffers": 29
+      }
+    }
+  },
+  "terrainDrag": {
+    "timers": {
+      "battleMapRender": {
+        "count": 64,
+        "averageMs": 33.2,
+        "totalMs": 2126.3,
+        "worstMs": 50.3
+      },
+      "groundRender": {
+        "count": 198,
+        "averageMs": 1.9,
+        "totalMs": 382.5,
+        "worstMs": 4.6
+      }
+    },
+    "counts": {
+      "terrainRedraws": {
+        "count": 63,
+        "averageMs": 1,
+        "totalMs": 63,
+        "worstMs": 1
+      }
+    },
+    "longFrames": {
+      "count": 7,
+      "totalMs": 973.2,
+      "renderMs": 360.6,
+      "scripts": {
+        "tick@bench.ts": 330.6,
+        "TimerHandler:setTimeout@": 202,
+        "paint@GroundSwatch.tsx": 198.2,
+        "performWorkUntilDeadline@chunk-2FD3CWYI.js": 97.4,
+        "DOMWebSocket.onmessage@socket__io-client.js": 95.4
+      }
+    }
+  },
+  "floorDrag": {
+    "timers": {
+      "battleMapRender": {
+        "count": 64,
+        "averageMs": 31.7,
+        "totalMs": 2030.6,
+        "worstMs": 124.1
+      },
+      "groundRender": {
+        "count": 185,
+        "averageMs": 2.4,
+        "totalMs": 438.4,
+        "worstMs": 89.5
+      }
+    },
+    "counts": {
+      "terrainRedraws": {
+        "count": 63,
+        "averageMs": 1,
+        "totalMs": 63,
+        "worstMs": 1
+      }
+    },
+    "longFrames": {
+      "count": 18,
+      "totalMs": 1463.9,
+      "renderMs": 298.9,
+      "scripts": {
+        "TimerHandler:setTimeout@": 709,
+        "tick@bench.ts": 242.6,
+        "paint@GroundSwatch.tsx": 147.4,
+        "performWorkUntilDeadline@chunk-2FD3CWYI.js": 143.7,
+        "DOMWebSocket.onmessage@socket__io-client.js": 117.3
+      }
+    }
+  },
+  "connections": 1
+}

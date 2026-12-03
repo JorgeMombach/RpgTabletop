@@ -55,7 +55,8 @@ function ChestShape({ c, grid, editing, clickable }: { c: MapChest; grid: MapCon
       listening={editing || clickable}
       onMouseEnter={(e) => {
         const stage = e.target.getStage();
-        if (stage) stage.container().style.cursor = "pointer";
+        // Construindo: arrasta (mãozinha); fora disso, só abre (dedo).
+        if (stage) stage.container().style.cursor = editing ? "grab" : "pointer";
       }}
       onMouseLeave={(e) => {
         const stage = e.target.getStage();

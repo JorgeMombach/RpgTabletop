@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Ponteiro "ping" (B-11): mira no ponto do clique (9, 9) e um losango de bronze claro com exclamação. Cores do guia visual. -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M9 1.5v5M9 11.5v5M1.5 9h5M11.5 9h5" stroke="#141218" stroke-width="3.5" />
+    <path d="M9 1.5v5M9 11.5v5M1.5 9h5M11.5 9h5" stroke="#ECE4D4" stroke-width="1.5" />
+  </g>
+  <circle cx="9" cy="9" r="1.5" fill="#ECE4D4" stroke="#141218" stroke-width="1" />
+  <path d="M23 14.5L31.2 22.7L23 30.9L14.8 22.7Z" fill="#D8B47A" stroke="#141218" stroke-width="1.5" stroke-linejoin="round" />
+  <path d="M23 18.6v5.2" stroke="#141218" stroke-width="2.4" stroke-linecap="round" />
+  <circle cx="23" cy="27" r="1.35" fill="#141218" />
+</svg>

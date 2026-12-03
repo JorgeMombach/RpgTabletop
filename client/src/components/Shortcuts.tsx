@@ -127,6 +127,7 @@ function ShortcutsHelpWindow({ gm }: { gm: boolean }) {
         { keys: keys("U"), label: k("bridge.tool"), gm: true },
         { keys: keys("Y"), label: k("stair.tool"), gm: true },
         { keys: keys("F"), label: k("fog.tool"), gm: true },
+        { keys: keys("Q", "E"), label: k("keys.areaTurn") },
         { keys: keys("Shift", { text: k("keys.drag") }), label: k("keys.quickRuler") },
         { keys: keys("Alt", { text: k("keys.click") }), label: k("keys.quickPing") },
       ],

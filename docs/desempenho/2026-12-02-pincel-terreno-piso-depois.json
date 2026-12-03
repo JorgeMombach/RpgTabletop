@@ -1,0 +1,114 @@
+{
+  "when": "2026-12-03T00:13:02.905Z",
+  "version": "2.16.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "terrainDrag": {
+      "frames": 157,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "worstMs": 200.1,
+      "heapMb": 173.4,
+      "gl": {
+        "textures": 74,
+        "buffers": 85,
+        "programs": 114,
+        "framebuffers": 27
+      }
+    },
+    "floorDrag": {
+      "frames": 138,
+      "medianMs": 16.7,
+      "p95Ms": 33.3,
+      "worstMs": 49.9,
+      "heapMb": 176.8,
+      "gl": {
+        "textures": 75,
+        "buffers": 85,
+        "programs": 114,
+        "framebuffers": 27
+      }
+    }
+  },
+  "terrainDrag": {
+    "timers": {
+      "groundRender": {
+        "count": 106,
+        "averageMs": 2.7,
+        "totalMs": 282.6,
+        "worstMs": 4.3
+      },
+      "battleMapRender": {
+        "count": 1,
+        "averageMs": 34.5,
+        "totalMs": 34.5,
+        "worstMs": 34.5
+      }
+    },
+    "counts": {
+      "terrainPatches": {
+        "count": 62,
+        "averageMs": 1,
+        "totalMs": 62,
+        "worstMs": 1
+      },
+      "terrainRedraws": {
+        "count": 1,
+        "averageMs": 1,
+        "totalMs": 1,
+        "worstMs": 1
+      }
+    },
+    "longFrames": {
+      "count": 4,
+      "totalMs": 580.9,
+      "renderMs": 339.1,
+      "scripts": {
+        "tick@bench.ts": 328.7,
+        "DOMWebSocket.onmessage@socket__io-client.js": 118.4,
+        "performWorkUntilDeadline@chunk-2FD3CWYI.js": 70,
+        "TimerHandler:setTimeout@": 44.4
+      }
+    }
+  },
+  "floorDrag": {
+    "timers": {
+      "groundRender": {
+        "count": 144,
+        "averageMs": 2.5,
+        "totalMs": 364.9,
+        "worstMs": 4.7
+      },
+      "battleMapRender": {
+        "count": 1,
+        "averageMs": 32.7,
+        "totalMs": 32.7,
+        "worstMs": 32.7
+      }
+    },
+    "counts": {
+      "floorRedraws": {
+        "count": 63,
+        "averageMs": 1,
+        "totalMs": 63,
+        "worstMs": 1
+      }
+    },
+    "longFrames": {
+      "count": 3,
+      "totalMs": 413.9,
+      "renderMs": 240.8,
+      "scripts": {
+        "tick@bench.ts": 234.1,
+        "performWorkUntilDeadline@chunk-2FD3CWYI.js": 84.2,
+        "DOMWebSocket.onmessage@socket__io-client.js": 66.3
+      }
+    }
+  },
+  "connections": 1
+}

@@ -52,6 +52,14 @@ export const STAIR_CORNER = 0.9;
 /** Degraus por nível de relevo e casas de lance por nível (mais deitado que o penhasco: cava em cima, constrói embaixo). */
 export const STAIR_STEPS_PER_LEVEL = 10;
 export const STAIR_FLIGHT_PER_LEVEL = 2.2;
+/**
+ * Encosta suave (B-16): degrau com mais fundo que `STAIR_MAX_TREAD` casa não se lê como degrau; o lance vira grupos de
+ * ~`STAIR_GROUP_STEPS` degraus de `STAIR_TREAD` casa, com patamar de pelo menos `STAIR_MIN_LANDING` casa entre eles.
+ */
+export const STAIR_MAX_TREAD = 0.45;
+export const STAIR_TREAD = 0.35;
+export const STAIR_GROUP_STEPS = 3;
+export const STAIR_MIN_LANDING = 0.3;
 /** Abaixo dessa variação de altura (níveis) em todo o caminho, a escada é solta. */
 export const STAIR_LOOSE_BELOW = 0.25;
 /** Comprimento de um degrau da escada solta (casas). */
@@ -170,6 +178,48 @@ export function stairLoose(path: StairPath, groundAt: (x: number, y: number) => 
 }
 
 /**
+ * Lance comprido demais para os degraus dele (encosta suave, B-16): os degraus ficariam com quase uma casa de fundo e o
+ * espelho viraria uma risca (parece passarela listrada). Vira grupos de ~`STAIR_GROUP_STEPS` degraus de `STAIR_TREAD`
+ * casa, com patamar entre eles; cada grupo fica onde o chão passa pela altura do meio dele (seguindo a encosta), sem
+ * sair do lance e com pelo menos `STAIR_MIN_LANDING` casa de patamar entre um e outro. Lance que cabe: como está.
+ */
+function flightGroups(flight: StairSegment, heights: number[]): StairSegment[] {
+  const length = flight.to - flight.from;
+  if (length / flight.steps <= STAIR_MAX_TREAD) return [flight];
+  const groups = Math.max(1, Math.floor(flight.steps / STAIR_GROUP_STEPS));
+  const rise = flight.toLevel - flight.fromLevel;
+  const sign = Math.sign(rise);
+  /** Onde (u) o chão do lance chega na altura `level`; sem achar, o meio do lance. */
+  const crossing = (level: number) => {
+    const first = Math.ceil(flight.from / SAMPLE);
+    const last = Math.min(heights.length - 1, Math.floor(flight.to / SAMPLE));
+    for (let index = first; index <= last; index++) if ((heights[index] - flight.fromLevel) * sign >= (level - flight.fromLevel) * sign) return index * SAMPLE;
+    return (flight.from + flight.to) / 2;
+  };
+  const result: StairSegment[] = [];
+  let cursor = flight.from;
+  let doneSteps = 0;
+  for (let group = 0; group < groups; group++) {
+    // degraus repartidos igual (os que sobram vão para os primeiros grupos)
+    const size = Math.floor(flight.steps / groups) + (group < flight.steps % groups ? 1 : 0);
+    const groupLength = size * STAIR_TREAD;
+    const stepsAfter = flight.steps - doneSteps - size;
+    const roomAfter = stepsAfter * STAIR_TREAD + (groups - group - 1) * STAIR_MIN_LANDING;
+    const fromLevel = flight.fromLevel + (rise * doneSteps) / flight.steps;
+    const toLevel = flight.fromLevel + (rise * (doneSteps + size)) / flight.steps;
+    const earliest = group === 0 ? flight.from : cursor + STAIR_MIN_LANDING;
+    const latest = flight.to - roomAfter - groupLength;
+    const start = Math.min(latest, Math.max(earliest, crossing((fromLevel + toLevel) / 2) - groupLength / 2));
+    if (start > cursor) result.push({ from: cursor, to: start, fromLevel, toLevel: fromLevel, steps: 0 });
+    result.push({ from: start, to: start + groupLength, fromLevel, toLevel, steps: size });
+    cursor = start + groupLength;
+    doneSteps += size;
+  }
+  if (cursor < flight.to) result.push({ from: cursor, to: flight.to, fromLevel: flight.toLevel, toLevel: flight.toLevel, steps: 0 });
+  return result;
+}
+
+/**
  * Perfil da escada: lances e patamares cobrindo o caminho de ponta a ponta. No relevo, segue o chão: cada trecho que
  * sobe ou desce (sem trocar de sentido; buracos curtos emendam) vira um lance de degraus iguais, com pelo menos
  * `STAIR_FLIGHT_PER_LEVEL` casas por nível, crescendo igual dos dois lados; o resto é patamar. Solta: um lance só, do
@@ -220,7 +270,7 @@ export function stairProfile(path: StairPath, groundAt: (x: number, y: number) =
       continue;
     }
     if (from > u) segments.push({ from: u, to: from, fromLevel: level, toLevel: level, steps: 0 });
-    segments.push({ from, to, fromLevel: level, toLevel: target, steps });
+    segments.push(...flightGroups({ from, to, fromLevel: level, toLevel: target, steps }, heights));
     u = to;
     level = target;
   }

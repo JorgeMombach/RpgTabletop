@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isRevealed, LIMITS, propOccluders, sightCells, type ActionResult, type MapProp } from "@rpg/shared";
+import { isRevealed, LIMITS, PROP_DEFAULTS, PROP_KINDS, propOccluders, sightCells, type ActionResult, type MapProp } from "@rpg/shared";
+import { scatter } from "../../client/src/map/scatter";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
@@ -28,6 +29,32 @@ async function setup() {
 }
 
 describe("objetos no mapa", () => {
+  it("tamanho padrão por tipo (B-15): sem tamanho, o objeto entra com o do tipo; todos dentro do limite", async () => {
+    for (const kind of PROP_KINDS) {
+      const { size } = PROP_DEFAULTS[kind];
+      assert.ok(size >= LIMITS.propSize.min && size <= LIMITS.propSize.max, `${kind}: ${size} fora do limite`);
+    }
+    assert.equal(PROP_DEFAULTS.mushrooms.size, 0.6);
+    assert.equal(PROP_DEFAULTS.tree.size, 1);
+    const { g } = await setup();
+    const [cogumelo] = idsOf(await act(g, "prop:add", { kind: "mushrooms", col: 4, row: 4 }));
+    assert.equal(props().find((p) => p.id === cogumelo)!.size, 0.6);
+    const [flores] = idsOf(await act(g, "prop:add", { kind: "flowers", col: 6, row: 4, size: 1.5 }));
+    assert.equal(props().find((p) => p.id === flores)!.size, 1.5, "tamanho mandado vale mais que o padrão");
+  });
+
+  it("espalhar (B-15): o sorteio do conjunto multiplica o tamanho padrão do tipo", () => {
+    const cells = new Set<string>();
+    for (let col = 0; col < 12; col++) for (let row = 0; row < 12; row++) cells.add(`${col},${row}`);
+    let state = 7;
+    const random = () => ((state = (state * 16807) % 2147483647) / 2147483647);
+    const items = scatter("grove", cells, 1, [], random, "square");
+    const mushrooms = items.filter((item) => item.kind === "mushrooms");
+    assert.ok(mushrooms.length > 0, "o bosque tem cogumelos");
+    // bosque: cogumelos de 0,8 a 1,2 × 0,6
+    for (const item of mushrooms) assert.ok(item.size >= 0.48 && item.size <= 0.72, `cogumelo com ${item.size}`);
+  });
+
   it("o mestre põe objetos; o tipo dá a camada e se bloqueia a visão; jogador e tipo inválido são recusados", async () => {
     const { g, ana } = await setup();
     const [arvore] = idsOf(await act(g, "prop:add", { kind: "tree", col: 3.456, row: 2, seed: 42 }));

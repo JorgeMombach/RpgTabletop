@@ -1,0 +1,19 @@
+{
+  "when": "2026-12-02T12:54:40.223Z",
+  "version": "2.16.0",
+  "screen": { "width": 479, "height": 622, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 2,
+  "note": "B-12 fase 4: objeto da prévia seguindo o mouse na cena pesada (propGhost). A/B na mesma sessão, prévia ligada e desligada por constante temporária; mediana, p95, pior (ms) e memória (MB). Primeira versão (objeto desenhado no chão, refazendo as camadas de objetos e o chão a cada movimento), 1600x900: com 66,5 / 133,3 / 133,4; sem 16,7 / 16,9 / 17,3 (e 50 / 50,7 antes de o chão parar de redesenhar sem prévia). Versão final (imagem do objeto feita uma vez pela placa e movida pelo Konva), no tamanho do painel: abaixo. Com outra aba do app na mesa (connections 2): comparação relativa, não medição oficial.",
+  "ab": {
+    "primeiraVersaoNoChao": { "com": [66.5, 133.3, 133.4, 167.4], "sem": [16.7, 16.9, 17.3, 148.7] },
+    "versaoFinalImagem": {
+      "sem": [[16.7, 16.9, 17.3, 150.9], [16.7, 17.0, 17.2, 140.8]],
+      "com": [[16.7, 16.9, 17.1, 164.0], [16.7, 16.8, 16.9, 302.1]]
+    }
+  },
+  "scenarios": {
+    "idle": { "frames": 180, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.2, "heapMb": 301.8, "gl": { "textures": 72, "buffers": 85, "programs": 97, "framebuffers": 27 } },
+    "propGhost": { "frames": 130, "medianMs": 16.7, "p95Ms": 16.8, "worstMs": 16.9, "heapMb": 302.1, "gl": { "textures": 72, "buffers": 85, "programs": 97, "framebuffers": 27 } }
+  }
+}

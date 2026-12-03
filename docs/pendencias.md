@@ -2,13 +2,14 @@
 
 Defeitos e acabamentos achados nas revisões de cada entrega e deixados para depois (nenhum quebra o uso). Cada um tem a área e onde mexer. Ao corrigir, apague a linha (ou marque `[x]`) no mesmo PR. Trabalho maior vai para o [backlog](backlog.md).
 
-Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.16](testes/2.16.md), [2.14 e 2.15](testes/2.14-2.15.md). Versão nova: `docs/testes/<versão>.md` e cada entrega acrescenta lá o que testar.
+Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](testes/2.17.md), [2.16](testes/2.16.md), [2.14 e 2.15](testes/2.14-2.15.md). Versão nova: `docs/testes/<versão>.md` e cada entrega acrescenta lá o que testar.
 
 ### Desempenho e estabilidade ([docs/design/desempenho.md](design/desempenho.md))
 - [ ] **Primeiro zoom depois de abrir a cena:** agora um quadro de ~130–150 ms (era 350–450), só na primeira vez. Medido com os quadros longos do navegador: cai uns 400 ms depois da última rodinha (o desenho completo na escala nova) e não tem script nenhum acima de 5 ms; é o navegador compondo as telas. Sobra para um perfil do navegador no app instalado.
 - [ ] **Zoom mais leve (feito):** no gesto, aproximar mexe só no palco do Konva (a visão vai ao React 120 ms depois da última rodinha); afastar vai ao React a cada 2 passos (cabe na folga de 1,4× que o chão pinta). Repetido na cena pesada: piores 5% em 17–33 ms (antes 50 na mesma sessão). Conferir: aproximar e afastar rápido e devagar, com a rodinha e com os botões, sem pedaço preto nas bordas; WASD e arrastar logo depois do zoom sem pulo.
 - [ ] **Pintar água várias vezes seguidas (melhorado):** a causa era outra: riscar ou desfazer a correnteza redesenhava todos os painéis laterais (as correntezas não estavam na lista do que é só do mapa). Agora os 50 traços dão piores 5% em 50 ms (eram 117). O que sobra é o redesenho do mapa no React, que em desenvolvimento roda duas vezes; conferir no app instalado.
 - [ ] **Teste de desempenho:** editar arquivos de `client/src/bench/` ou de `shared/` no meio de uma medição recarrega a página ou reinicia o servidor de dev e a cena de teste fica para trás (apagar no painel de cenas).
+- [ ] **Enquadrar pelo teste não acha o botão em tela larga (achado no B-09):** `fitMap()` (`client/src/bench/bench.ts`) e `rpgDev.ajustar()` (`client/src/dev/devTools.ts`) procuram `button[aria-label="Enquadrar o mapa inteiro"]`, mas a 1600 px a barra do mapa mostra o botão com o texto *Ajustar* (`map.fitShort`), sem esse rótulo: nada acontece e a cena fica no zoom anterior (no `diagnose`, a parte do pincel de relevo "com o mapa enquadrado" roda no zoom alto do rio). Pôr o mesmo `aria-label` nas duas formas do botão (`BattleMap.tsx`, ~2800).
 
 ### Sombras de tochas, tokens e objetos ([docs/design/sombras.md](design/sombras.md))
 - [ ] Token voando faz sombra como se estivesse no chão (o mapa de alturas guarda só o topo).
@@ -56,6 +57,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.16](t
 - [ ] Sem compilação em paralelo, até 3 programas compilam no mesmo quadro (terreno, paredes, poeira: um por cache).
 - [ ] O relógio da poeira volta a zero a cada 30 min: o desenho dos fiapos pula uma vez nesse instante.
 - [ ] A superfície da água ainda usa o relógio sem voltar a zero (sessões muito longas podem perder detalhe fino).
+- [ ] Amostras de água, água funda e mar no painel *Terreno* (B-13) mostram a aquarela da passada do pincel, não a água animada (que depende dos campos do Worker): a cor bate, o brilho e a espuma não.
 
 ### Paredes na placa de vídeo ([docs/design/relevo.md](design/relevo.md))
 - [ ] Grade de ferro na espessura padrão (0,18) fica fina de longe (barras com menos de 1 px a 40 px por casa).
@@ -100,3 +102,6 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.16](t
 - [ ] O canvas da máscara da névoa pode passar do limite do iOS numa área revelada enorme (já era assim no quadrado).
 
 ### Diário da campanha ([docs/design/diario.md](design/diario.md))
+
+### Interface
+- [ ] **Página rola de lado no tamanho mínimo (1024 × 640):** o conteúdo ocupa 1027 px e a página ganha barras de rolagem, mesmo sem nada passando das colunas (achado no B-18; não é do painel *Som*). Procurar o elemento que soma os 3 px a mais (`styles.css`, `ColumnResizer.tsx`).

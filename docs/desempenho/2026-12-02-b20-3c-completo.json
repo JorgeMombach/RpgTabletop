@@ -1,0 +1,26 @@
+{
+  "note": "B-20, etapa 3c: teste completo (run()) no fim do bloco. Notebook, 1600 x 900, connections 1. Comparação mais próxima: zoom 50 / pan 17,6 em 2026-12-02-b19-base.json; water50 50 em 2026-12-01-agua-limpo.json.",
+  "when": "2026-12-03T01:20:11.366Z",
+  "version": "2.16.0",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "idle": { "frames": 180, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.1, "heapMb": 191.8, "gl": { "textures": 86, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "zoom": { "frames": 97, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 33.4, "heapMb": 188.9, "gl": { "textures": 86, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "pan": { "frames": 145, "medianMs": 16.7, "p95Ms": 17, "worstMs": 49.8, "heapMb": 203.3, "gl": { "textures": 86, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "keyPan": { "frames": 85, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 33.4, "heapMb": 206.5, "gl": { "textures": 86, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "firstWater": { "frames": 64, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.1, "heapMb": 207.9, "gl": { "textures": 89, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "water50": { "frames": 612, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 50, "heapMb": 224.4, "gl": { "textures": 89, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "relief": { "frames": 65, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17, "heapMb": 262.2, "gl": { "textures": 89, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "reliefDrag": { "frames": 126, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 181.6, "gl": { "textures": 89, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+    "terrainDrag": { "frames": 136, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 50.2, "heapMb": 280.3, "gl": { "textures": 89, "buffers": 86, "programs": 115, "framebuffers": 27 } },
+    "floorDrag": { "frames": 117, "medianMs": 16.7, "p95Ms": 33.2, "worstMs": 150.2, "heapMb": 309.6, "gl": { "textures": 90, "buffers": 86, "programs": 121, "framebuffers": 27 } },
+    "bridgeDraft": { "frames": 239, "medianMs": 16.7, "p95Ms": 33.4, "worstMs": 50, "heapMb": 320.9, "gl": { "textures": 89, "buffers": 86, "programs": 125, "framebuffers": 27 } },
+    "stairDraft": { "frames": 243, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 50, "heapMb": 321.1, "gl": { "textures": 89, "buffers": 86, "programs": 126, "framebuffers": 27 } },
+    "propGhost": { "frames": 130, "medianMs": 16.7, "p95Ms": 16.8, "worstMs": 66.8, "heapMb": 173.3, "gl": { "textures": 89, "buffers": 86, "programs": 126, "framebuffers": 27 } },
+    "forestWind": { "frames": 300, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.1, "heapMb": 177.2, "gl": { "textures": 89, "buffers": 86, "programs": 126, "framebuffers": 27 } }
+  },
+  "water50Before": { "heapMb": 207.9, "gl": { "textures": 89, "buffers": 86, "programs": 110, "framebuffers": 27 } },
+  "floorDragLongFrames": "4 quadros longos; o maior script foi paint@GroundSwatch.tsx (130 ms, amostras do painel Construir feitas na primeira vez)",
+  "connections": 1
+}

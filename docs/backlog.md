@@ -1,6 +1,6 @@
 # Backlog
 
-A fila do que fazer. Uma sessão de agente (ou uma pessoa) pega **o primeiro item "pronto para fazer"** de cima para baixo, faz numa branch própria e, ao parar, atualiza o item. Itens feitos saem daqui no fechamento da versão (o histórico até a 2.16 está em [historico/backlog-ate-2.16.md](historico/backlog-ate-2.16.md)); o que o usuário percebe vai para o CHANGELOG.
+A fila do que fazer. Uma sessão de agente (ou uma pessoa) pega **o primeiro item "pronto para fazer"** de cima para baixo, faz numa branch própria e, ao parar, atualiza o item. Itens feitos saem daqui no fechamento da versão (o histórico até a 2.16 está em [historico/backlog-ate-2.16.md](historico/backlog-ate-2.16.md); os da 2.17, em [historico/backlog-2.17.md](historico/backlog-2.17.md)); o que o usuário percebe vai para o CHANGELOG.
 
 ## Como usar
 
@@ -26,19 +26,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-### B-01 — Pintar água 50 vezes ficou mais lento (M) · pronto para fazer
-- **Por quê:** desempenho é prioridade. No teste de desempenho, o cenário `water50` foi de p95 50 ms (2026-11-25, `docs/desempenho/2026-11-25-zoom-agua.json`) para 67 ms (2026-12-01, `2026-12-01-relevo.json`).
-- **Pronto quando:** a causa está achada e, se for regressão, o `water50` volta a ≤ 50 ms sem perder o mar aberto nem a costa (2.16) — ou está explicado por que o custo novo é o preço de algo aprovado, com o número registrado.
-- **Testes:** `rpgBench.run(["water50"])` antes e depois (e `repeatWater` para separar ruído); testes de água (`server/test/water.test.ts`) verdes; foto do mar aberto e de um lago antes/depois (`rpgDev.cena("mar")`).
-- **Onde mexer:** suspeitos são o preenchimento do mar aberto (`SEA_FILL_CELLS` em `shared/src/water.ts`, campo maior a cada traço) e a moldura no Worker (`client/src/map/ground/waterWorker.ts`). Skill `desempenho` (seção *Achar a causa de uma piora*). [design/mar.md](design/mar.md), [design/agua.md](design/agua.md).
-- **Notas:** —
-
-### B-02 — Medir a 2.16 no PC com placa integrada (P) · em espera (depende do dono)
-- **Por quê:** os ganhos do bloco de desempenho da 2.16 (arraste no palco, resolução automática, relevo no Worker) só aparecem em máquina fraca; aqui elas não perdem quadros.
-- **Pronto quando:** o dono anotou, com *Mostrar fps*, o fps parado, arrastando e com água/clima, e se a *resolução* baixou sozinha; o resultado está nas *Notas* e, se ainda engasgar, há item novo com o caso.
-- **Testes:** roteiro em [testes/2.16.md](testes/2.16.md), seção de desempenho.
-- **Onde mexer:** nada até o resultado. [adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md](adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md).
-- **Notas:** —
+### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
+- **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).
+- **Pronto quando:** desenho aprovado (ADR); arraste e zoom com água animando no notebook dentro da régua de 2026-12-02 (≥ 58 fps, p95 ≤ 17 ms na *Automática*; o PC de mesa saiu da régua, ver B-19); visual parado igual.
+- **Testes:** teste de desempenho do app no notebook (arraste, zoom, parado com animação); fotos de antes/depois.
+- **Onde mexer:** `client/src/map/ground/GroundRenderer.ts`, `GroundLayer.tsx`; [design/renderizador-chao.md](design/renderizador-chao.md), [design/desempenho.md](design/desempenho.md).
+- **Notas:** fase 1 tentada em 2026-12-02 e **desfeita por decisão do dono** (o código não ficou; a cena `rpgDev.cena("terreno")` ficou): só o terreno em blocos presos ao mapa. `shared/src/groundTiles.ts` (degraus de √2 em pixels por casa, faixas de blocos; teste `server/test/groundTiles.test.ts`), `client/src/map/ground/terrainTiles.ts` (blocos de 256 px com borda de 1 px, teto 160, 6 blocos por desenho quando outro degrau cobre o lugar), `drawTerrain` no `GroundRenderer` montando a imagem do terreno com eles; chave `groundDiagnostics.skipTiles` (desenho antigo) e cena `rpgDev.cena("terreno")`. Visual igual (diferença média 0,37 e 0,18 em 255, sem emenda). **Medição A/B** (`docs/desempenho/2026-12-02-b21-fase1-ab.json`, notebook, cena pesada): zoom repetido, antigo p95 17 em 8 de 8; blocos p95 33 em 3 de 8. Arraste igual (p95 17 nos dois). Leitura: na cena pesada cada quadro animado já gasta quase todo o tempo da placa (água, luz, névoa, objetos, cópias), então espalhar os blocos novos depois do zoom empurra esses quadros para 33 ms; o desenho completo do terreno de hoje é um tranco só e cabe; e o arraste já era barato (gesto com menos pixels e o palco andando por CSS). Os blocos não pagam com o terreno de hoje; o gargalo por quadro é o do B-20. Se voltar: desenhar todos os blocos do degrau novo de uma vez (sem espalhar) ainda custa mais que o desenho de hoje (área com sobra e até 1,4× os pixels); só vale quando os passos por quadro (B-20) deixarem folga, ou para animar durante o gesto (B-09).
 
 ### B-03 — Instalador com atualização (G) · em espera (custo, desde 2026-11-04)
 - **Por quê:** trocar o executável portátil por instalador com atualização automática ou opcional.
@@ -64,3 +57,5 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 ## Ideias
 
 (soltas, sem decisão; sobem para a *Fila* quando o dono decidir)
+
+- **Sombra pela luz das tochas decidida por direção** (do B-08): hoje a marcha no mapa de alturas liga por tocha inteira quando há objeto ou token ao alcance; decidindo por intervalo de ângulo e distância visto da tocha, o pixel fora de todos os intervalos pula a marcha. No PC de mesa o mapa das tochas custa 8,3 ms na cena pesada; ganho estimado de ~4 ms nessa cena (~8% do desenho), só em cena noturna com tochas perto de objetos.

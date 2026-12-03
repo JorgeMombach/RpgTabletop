@@ -1,0 +1,344 @@
+{
+  "when": "2026-12-03T01:33:30.831Z",
+  "version": "2.16.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "cellPx": 155,
+  "konvaLayers": 19,
+  "animationBefore": {
+    "reduceFx": false,
+    "stalledByWatch": false
+  },
+  "qualityBefore": "auto",
+  "passes": {
+    "full": {
+      "paints": 23,
+      "reliefBake": 2.5,
+      "terrainBake": 0.9,
+      "waterBake": 0.8,
+      "groundBlits": 3.3,
+      "water": 2.9,
+      "dust": 2.2,
+      "copies": 12.8,
+      "walls": 2,
+      "props": 1.5,
+      "propsBelow": 1.8,
+      "propsAbove": 1.3,
+      "propsCanopyFog": 3.8,
+      "effects": 0.9,
+      "weather": 0.8,
+      "weatherCover": 2.2,
+      "weatherAir": 3.7,
+      "light": 0.8,
+      "lightHeights": 2.5,
+      "lightMap": 0.9,
+      "lightSunShadow": 0.9,
+      "lightReliefShadow": 0.7,
+      "lightHeightShadow": 0.7,
+      "lightShadowBlur": 0.8,
+      "lightRoofAmbient": 1.3,
+      "lightTorchMap": 8.3,
+      "lightAreas": 1.5,
+      "lightOut": 2.3,
+      "lightFlames": 1.8,
+      "lightTorches": 1.6,
+      "fog": 0.9,
+      "fogSmoke": 3.3,
+      "fogTint": 3.2,
+      "frame": 2.1,
+      "bands": 6.5
+    },
+    "light": {
+      "paints": 31,
+      "reliefBake": 3.4,
+      "terrainBake": 1,
+      "waterBake": 0.8,
+      "groundBlits": 2,
+      "water": 1.6,
+      "dust": 1.4,
+      "copies": 10.6,
+      "walls": 0.7,
+      "props": 1,
+      "propsBelow": 2,
+      "propsAbove": 1.6,
+      "propsCanopyFog": 2.4,
+      "effects": 0.7,
+      "weather": 0.8,
+      "weatherCover": 1.9,
+      "weatherAir": 2.4,
+      "light": 0.7,
+      "lightHeights": 1.7,
+      "lightMap": 0.7,
+      "lightSunShadow": 0.8,
+      "lightReliefShadow": 0.7,
+      "lightHeightShadow": 0.7,
+      "lightShadowBlur": 0.7,
+      "lightRoofAmbient": 1.1,
+      "lightTorchMap": 3.9,
+      "lightAreas": 1.1,
+      "lightOut": 1.8,
+      "lightFlames": 1.5,
+      "lightTorches": 1.6,
+      "fog": 0.9,
+      "fogSmoke": 2.2,
+      "fogTint": 2.1,
+      "frame": 1.8,
+      "bands": 4.1
+    }
+  },
+  "memory": {
+    "texturesFull": 158.1,
+    "texturesLight": 69.8,
+    "canvasesFull": 117.7,
+    "canvasesLight": 92.6
+  },
+  "variants": {
+    "still": {
+      "frames": 120,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17.2,
+      "resolution": 1,
+      "groundMs": 1.6,
+      "groundPaints": 61
+    },
+    "stillLight": {
+      "frames": 120,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 17.1,
+      "resolution": 0.6,
+      "groundMs": 1.2,
+      "groundPaints": 60
+    },
+    "drag": {
+      "frames": 221,
+      "fps": 52.3,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "worstMs": 83.6,
+      "resolution": 1,
+      "groundMs": 1.5,
+      "groundPaints": 25
+    },
+    "dragGesture": {
+      "frames": 258,
+      "fps": 57.1,
+      "medianMs": 16.7,
+      "p95Ms": 17.2,
+      "worstMs": 83.3,
+      "resolution": 1,
+      "groundMs": 1.3,
+      "groundPaints": 24
+    },
+    "zoom": {
+      "frames": 51,
+      "fps": 43.8,
+      "medianMs": 16.7,
+      "p95Ms": 66.6,
+      "worstMs": 66.8,
+      "resolution": 1,
+      "groundMs": 1.7,
+      "groundPaints": 17
+    },
+    "zoomGesture": {
+      "frames": 63,
+      "fps": 53.2,
+      "medianMs": 16.7,
+      "p95Ms": 33.3,
+      "worstMs": 50,
+      "resolution": 1,
+      "groundMs": 1.5,
+      "groundPaints": 18
+    },
+    "dragNoCopies": {
+      "frames": 232,
+      "fps": 55.2,
+      "medianMs": 16.7,
+      "p95Ms": 17.2,
+      "worstMs": 66.6,
+      "resolution": 1,
+      "groundMs": 1.3,
+      "groundPaints": 25
+    },
+    "dragGroundOnly": {
+      "frames": 201,
+      "fps": 54.3,
+      "medianMs": 16.7,
+      "p95Ms": 33.2,
+      "worstMs": 83.5,
+      "resolution": 1,
+      "groundMs": 1.2,
+      "groundPaints": 24
+    },
+    "cssOnly": {
+      "frames": 149,
+      "fps": 58.8,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 49.8,
+      "resolution": 1,
+      "groundMs": 1.2,
+      "groundPaints": 76
+    },
+    "drag85": {
+      "frames": 245,
+      "fps": 56.7,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 66.5,
+      "resolution": 0.85,
+      "groundMs": 1.2,
+      "groundPaints": 26
+    },
+    "drag70": {
+      "frames": 261,
+      "fps": 57.9,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 33.5,
+      "resolution": 0.7,
+      "groundMs": 1.1,
+      "groundPaints": 25
+    },
+    "drag60": {
+      "frames": 264,
+      "fps": 59.5,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 33.5,
+      "resolution": 0.6,
+      "groundMs": 1.1,
+      "groundPaints": 25
+    },
+    "reliefDrag": {
+      "frames": 75,
+      "fps": 31.8,
+      "medianMs": 33.3,
+      "p95Ms": 66.7,
+      "worstMs": 66.8,
+      "resolution": 1,
+      "groundMs": 2.4,
+      "groundPaints": 63
+    }
+  },
+  "reliefDrag": {
+    "timers": {
+      "reliefWorkerJob": {
+        "count": 2,
+        "averageMs": 967.6,
+        "totalMs": 1935.3,
+        "worstMs": 1216.3
+      },
+      "groundRender": {
+        "count": 122,
+        "averageMs": 2.5,
+        "totalMs": 310.6,
+        "worstMs": 63.4
+      },
+      "reliefUpload": {
+        "count": 152,
+        "averageMs": 1,
+        "totalMs": 157.8,
+        "worstMs": 58.4
+      },
+      "reliefWorkerPerPiece": {
+        "count": 2,
+        "averageMs": 24.7,
+        "totalMs": 49.3,
+        "worstMs": 25.3
+      },
+      "reliefPreviewPaint": {
+        "count": 62,
+        "averageMs": 0.6,
+        "totalMs": 36.6,
+        "worstMs": 1.6
+      },
+      "battleMapRender": {
+        "count": 1,
+        "averageMs": 35.5,
+        "totalMs": 35.5,
+        "worstMs": 35.5
+      },
+      "reliefPreviewState": {
+        "count": 62,
+        "averageMs": 0.3,
+        "totalMs": 18.7,
+        "worstMs": 0.6
+      },
+      "reliefBakeFields": {
+        "count": 76,
+        "averageMs": 0.1,
+        "totalMs": 5.2,
+        "worstMs": 0.3
+      },
+      "reliefChanged": {
+        "count": 63,
+        "averageMs": 0.1,
+        "totalMs": 4.1,
+        "worstMs": 0.2
+      },
+      "reliefAccept": {
+        "count": 2,
+        "averageMs": 1,
+        "totalMs": 2,
+        "worstMs": 1.2
+      },
+      "reliefIndex": {
+        "count": 6,
+        "averageMs": 0.3,
+        "totalMs": 1.6,
+        "worstMs": 0.3
+      },
+      "reliefBridges": {
+        "count": 63,
+        "averageMs": 0,
+        "totalMs": 1.5,
+        "worstMs": 0.1
+      },
+      "reliefBakeShadow": {
+        "count": 76,
+        "averageMs": 0,
+        "totalMs": 1.3,
+        "worstMs": 0.2
+      },
+      "reliefAllocate": {
+        "count": 2,
+        "averageMs": 0.3,
+        "totalMs": 0.5,
+        "worstMs": 0.3
+      }
+    },
+    "counts": {
+      "reliefBakePiecesPerFrame": {
+        "count": 20,
+        "averageMs": 7.6,
+        "totalMs": 152,
+        "worstMs": 8
+      },
+      "reliefRedraws": {
+        "count": 74,
+        "averageMs": 1,
+        "totalMs": 74,
+        "worstMs": 1
+      }
+    },
+    "longFrames": {
+      "count": 7,
+      "totalMs": 481,
+      "renderMs": 93.5,
+      "scripts": {
+        "tick@GroundLayer.tsx": 83.1,
+        "DOMWebSocket.onmessage@socket__io-client.js": 44.1,
+        "TimerHandler:setTimeout@": 37.7,
+        "Worker.onmessage@GroundLayer.tsx": 13.7
+      }
+    }
+  }
+}

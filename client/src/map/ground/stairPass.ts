@@ -1,7 +1,7 @@
-import { ReliefHeights, STAIR_LOOSE_BELOW, STAIR_SHAPES, stairLoose, stairPath, stairProfile, type ReliefChunks, type Stair, type StairShape } from "@rpg/shared";
+import { ReliefHeights, STAIR_LOOSE_BELOW, STAIR_SHAPES, stairLoose, stairPath, stairProfile, type ReliefChunks, type Stair, type StairMaterial, type StairShape } from "@rpg/shared";
 import { bindTextures, createTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { faceLight, type SceneLight } from "./sceneLight";
-import { MAX_STAIR_PRIMS, MAX_STAIR_SEGMENTS, MAX_STAIRS, STAIR_PRIMS_AT, STAIR_ROW, STAIR_SEGMENTS_AT, stairFragment } from "./stairShader";
+import { MAX_STAIR_PRIMS, MAX_STAIR_SEGMENTS, MAX_STAIRS, STAIR_PRIMS_AT, STAIR_ROW, STAIR_SEGMENTS_AT, stairFragment, stairHeightFragment } from "./stairShader";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 import type { ReliefWindow } from "./reliefTypes";
 
@@ -21,7 +21,7 @@ export interface StairGround {
  * Caracol: sempre solto (o sentido escolhido). Escada de mão: no relevo (pé e topo em alturas diferentes) os pontos vão
  * da ponta baixa para a alta, encostada na face; solta, do pé para o topo.
  */
-function stairRow(stair: Stair, groundAt: (x: number, y: number) => number): Float32Array {
+function stairRow(stair: Omit<Stair, "id">, groundAt: (x: number, y: number) => number): Float32Array {
   const row = new Float32Array(STAIR_ROW * 4);
   const shape = STAIR_SHAPES.indexOf(stair.shape);
   const xs = stair.points.map((point) => point.x);
@@ -83,20 +83,38 @@ export class StairPass {
   private readonly reliefHeights = new ReliefHeights();
   /** As últimas escadas e relevo recebidos (para refazer o perfil quando as alturas do Worker chegam). */
   private lastSet: { stairs: Stair[]; relief: ReliefChunks } | null = null;
+  /** O rascunho (a escada sendo desenhada, B-12): uma linha só, na textura dele, com os mesmos programas. */
+  private readonly draftTexture: WebGLTexture;
+  private draftShape: StairShape | null = null;
+  /** A escada da amostra do painel (B-13), na textura dela (não mexe no rascunho nem na cena). */
+  private readonly sampleTexture: WebGLTexture;
+  /** O programa da altura no mapa da luz (B-16), à parte: ele desenha em outro momento do quadro. */
+  private readonly heightPrograms: ProgramCache<"height">;
+  /** Há escada com caminho no relevo (as únicas que vão ao mapa de alturas). */
+  private onRelief = false;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.programs = new ProgramCache(gl, FULLSCREEN_VERTEX);
-    this.dataTexture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(STAIR_ROW * 4)), gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.heightPrograms = new ProgramCache(gl, FULLSCREEN_VERTEX);
+    const emptyRow = () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(STAIR_ROW * 4));
+    this.dataTexture = createTexture(gl, emptyRow, gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.draftTexture = createTexture(gl, emptyRow, gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.sampleTexture = createTexture(gl, emptyRow, gl.NEAREST, gl.CLAMP_TO_EDGE);
   }
 
   get empty(): boolean {
     return this.count === 0;
   }
 
-  /** Algum programa em uso ainda compilando. */
+  /** Há rascunho para desenhar. */
+  get hasDraft(): boolean {
+    return this.draftShape !== null;
+  }
+
+  /** Algum programa em uso (pela cena ou pelo rascunho, ou o da altura) ainda compilando. */
   get pending(): boolean {
-    return !this.empty && this.programs.pending;
+    return ((!this.empty || this.hasDraft) && this.programs.pending) || (!this.empty && this.heightPrograms.pending);
   }
 
   /** Começa a compilar o formato escolhido na ferramenta, antes da primeira escada dele. */
@@ -117,19 +135,41 @@ export class StairPass {
     this.ground = null;
   }
 
+  /** A conta da altura do chão para este relevo (guardada: só refeita quando o relevo muda). */
+  private groundFor(relief: ReliefChunks): (x: number, y: number) => number {
+    if (this.ground?.relief !== relief) this.ground = { relief, groundAt: this.reliefHeights.sampler(relief) };
+    return this.ground.groundAt;
+  }
+
+  /** A escada sendo desenhada (`null` = nenhuma), com o relevo para o perfil. */
+  setDraft(draft: Omit<Stair, "id"> | null, relief: ReliefChunks) {
+    const { gl } = this;
+    // o caminho precisa de dois pontos para ter trecho (no primeiro clique ainda não há)
+    if (!draft || draft.points.length < 2) {
+      this.draftShape = null;
+      return;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, this.draftTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, 1, 0, gl.RGBA, gl.FLOAT, stairRow(draft, this.groundFor(relief)));
+    this.draftShape = draft.shape;
+  }
+
   /** Escadas da cena e o relevo (o perfil segue a altura do chão ao longo da linha). */
   setStairs(stairs: Stair[], relief: ReliefChunks) {
     const { gl } = this;
     this.lastSet = { stairs, relief };
     const list = stairs.slice(0, MAX_STAIRS);
-    if (this.ground?.relief !== relief) this.ground = { relief, groundAt: this.reliefHeights.sampler(relief) };
-    const { groundAt } = this.ground;
+    const groundAt = this.groundFor(relief);
     const rows = Math.max(1, list.length);
     const pixels = new Float32Array(STAIR_ROW * 4 * rows);
     this.present = new Set();
+    this.onRelief = false;
     list.forEach((stair, index) => {
-      pixels.set(stairRow(stair, groundAt), index * STAIR_ROW * 4);
+      const row = stairRow(stair, groundAt);
+      pixels.set(row, index * STAIR_ROW * 4);
       this.present.add(stair.shape);
+      // texel 0, canal z: o modo (0 = no relevo)
+      if (stair.shape === "path" && row[2] === 0) this.onRelief = true;
     });
     gl.bindTexture(gl.TEXTURE_2D, this.dataTexture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, rows, 0, gl.RGBA, gl.FLOAT, pixels);
@@ -138,18 +178,66 @@ export class StairPass {
 
   /** Desenha as escadas no alvo ligado (com as pontes já desenhadas), na tela inteira; cor pré-multiplicada. */
   draw(view: GroundView, width: number, height: number, scene: SceneLight, ground: StairGround) {
-    const { gl } = this;
     this.programs.beginDraw();
     if (this.empty) return;
+    this.drawRows(this.dataTexture, this.count, this.present, 1, view, width, height, scene, ground);
+  }
+
+  /**
+   * O piso das escadas no relevo no mapa de alturas da luz (alvo ligado, `width × height`, cobrindo `view`), em casas
+   * (`levelHeight` por nível). A mistura (pela maior; pela menor no A) já vem ligada por quem chama.
+   */
+  drawHeights(view: GroundView, width: number, height: number, levelHeight: number) {
+    const { gl } = this;
+    this.heightPrograms.beginDraw();
+    if (!this.onRelief) return;
+    const program = this.heightPrograms.get("height", stairHeightFragment);
+    if (!program) return;
+    gl.useProgram(program.program);
+    useVertices(gl, this.triangle);
+    bindTextures(gl, program, [["uStairData", this.dataTexture]]);
+    gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+    gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
+    gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
+    gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
+    gl.uniform1i(uniformOf(gl, program, "uStairCount"), this.count);
+    gl.uniform1f(uniformOf(gl, program, "uLevelHeight"), levelHeight);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /** Desenha o rascunho por cima, com a opacidade pedida; programa compilando: nada, e `pending` pede o próximo quadro. */
+  drawDraft(opacity: number, view: GroundView, width: number, height: number, scene: SceneLight, ground: StairGround) {
+    this.programs.beginDraw();
+    if (!this.draftShape) return;
+    this.drawRows(this.draftTexture, 1, new Set([this.draftShape]), opacity, view, width, height, scene, ground);
+  }
+
+  /**
+   * Amostra do material para o painel (B-13): uma escada reta de largura 1 atravessando o alvo ligado na horizontal,
+   * solta no chão plano (subindo). `false` enquanto o programa compila.
+   */
+  drawSample(material: StairMaterial, view: GroundView, width: number, height: number, scene: SceneLight, ground: StairGround): boolean {
+    const { gl } = this;
+    if (!this.programs.get("path", () => stairFragment("path"))) return false;
+    const reach = (width / view.cellPx) * 0.6;
+    const sample: Omit<Stair, "id"> = { shape: "path", material, width: 1, exit: "up", points: [{ x: -reach, y: 0 }, { x: reach, y: 0 }] };
+    gl.bindTexture(gl.TEXTURE_2D, this.sampleTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, 1, 0, gl.RGBA, gl.FLOAT, stairRow(sample, () => 0));
+    this.drawRows(this.sampleTexture, 1, new Set(["path"]), 1, view, width, height, scene, ground);
+    return true;
+  }
+
+  private drawRows(data: WebGLTexture, count: number, present: Set<StairShape>, opacity: number, view: GroundView, width: number, height: number, scene: SceneLight, ground: StairGround) {
+    const { gl } = this;
     const light = faceLight(scene);
     const shift = scene.shadowCells > 0.01 ? scene.shadowCells * LEVEL_SHADOW : 0;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const shape of STAIR_SHAPES) {
-      if (!this.present.has(shape)) continue;
+      if (!present.has(shape)) continue;
       const program = this.programs.get(shape, () => stairFragment(shape));
       if (!program) continue;
-      const extra: [string, WebGLTexture][] = [["uStairData", this.dataTexture]];
+      const extra: [string, WebGLTexture][] = [["uStairData", data]];
       const relief = ground.bindRelief(program, extra);
       if (!relief) {
         gl.useProgram(program.program);
@@ -162,7 +250,8 @@ export class StairPass {
         gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
       }
       gl.uniform1f(uniformOf(gl, program, "uHasRelief"), relief ? 1 : 0);
-      gl.uniform1i(uniformOf(gl, program, "uStairCount"), this.count);
+      gl.uniform1i(uniformOf(gl, program, "uStairCount"), count);
+      gl.uniform1f(uniformOf(gl, program, "uOpacity"), opacity);
       gl.uniform2f(uniformOf(gl, program, "uSunShift"), scene.sunDirection[0] * shift, scene.sunDirection[1] * shift);
       gl.uniform3f(uniformOf(gl, program, "uLightDir"), ...light.direction);
       gl.uniform1f(uniformOf(gl, program, "uLightAmount"), light.amount);
@@ -175,7 +264,10 @@ export class StairPass {
 
   dispose() {
     this.programs.dispose();
+    this.heightPrograms.dispose();
     this.gl.deleteBuffer(this.triangle);
     this.gl.deleteTexture(this.dataTexture);
+    this.gl.deleteTexture(this.draftTexture);
+    this.gl.deleteTexture(this.sampleTexture);
   }
 }

@@ -6,6 +6,13 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["concurrently", "-k", "npm run dev -w server", "npm run dev -w client"],
       "port": 5173
+    },
+    {
+      "name": "paginas",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "paginas"],
+      "port": 5197,
+      "url": "http://127.0.0.1:5197"
     }
   ]
 }

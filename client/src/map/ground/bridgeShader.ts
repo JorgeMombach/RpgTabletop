@@ -1,5 +1,6 @@
 import { BRIDGE_KINDS, BRIDGE_WATER_LIFT, type BridgeKind } from "@rpg/shared";
 import { NO_UNROLL } from "./glKit";
+import { HEIGHT_CODE } from "./heightCode";
 import { RELIEF_SAMPLE, SCREEN } from "./reliefShader";
 
 /**
@@ -33,6 +34,7 @@ uniform float uHasWater, uHasRelief;
 uniform vec2 uSunShift;                    // para onde cai a sombra de um nível de altura (casas); 0 sem sol
 uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
+uniform float uOpacity;                    // 1 nas pontes da cena; o rascunho sendo arrastado vem meio transparente (B-12)
 ${SCREEN}
 ${RELIEF_SAMPLE}
 float hash(vec2 p) {
@@ -223,6 +225,52 @@ vec4 ends(int k, vec3 l, vec2 c) {
 }
 `;
 
+/**
+ * Altura do tabuleiro no mapa de alturas da luz (B-16), um programa para todos os tipos: a rampa entre os níveis das
+ * pontas mais a folga sobre a água, em casas (o nível × 1,4), no topo (R) e no chão (B), sem bloquear (A no teto; a
+ * ponte faz a própria sombra no passo dela). Pela maior com o chão já desenhado: onde o chão é mais alto, fica o chão
+ * (a regra de bridgeDeckHeight). Assim a sombra do relevo e a dos objetos caem no tabuleiro, não no vão embaixo.
+ */
+export function bridgeHeightFragment(): string {
+  return `#version 300 es
+precision highp float;
+${NO_UNROLL}
+out vec4 outColor;
+uniform vec4 uBridgeEnds[${MAX_BRIDGES}];
+uniform vec4 uBridgeInfo[${MAX_BRIDGES}];
+uniform int uBridgeCount;
+uniform sampler2D uWaterA, uWaterB;
+uniform vec2 uWeightsOrigin, uWeightsSize;
+uniform float uHasWater;
+uniform float uLevelHeight;   // casas de altura por nível do relevo
+${SCREEN}
+${HEIGHT_CODE}
+float waterAt(vec2 c) {
+  if (uHasWater < 0.5) return 0.0;
+  vec2 uv = (c * 4.0 - uWeightsOrigin + 0.5) / uWeightsSize;
+  return smoothstep(0.35, 0.65, textureLod(uWaterA, uv, 0.0).a + textureLod(uWaterB, uv, 0.0).r + textureLod(uWaterB, uv, 0.0).a);
+}
+void main() {
+  vec2 c = screenCell();
+  float top = -99.0;
+  for (int k = 0; k < ${MAX_BRIDGES} + uNoUnroll; k++) {
+    if (k >= uBridgeCount) break;
+    vec2 a = uBridgeEnds[k].xy, b = uBridgeEnds[k].zw;
+    float len = length(b - a);
+    if (len <= 0.0) continue;
+    vec2 dir = (b - a) / len;
+    float along = dot(c - a, dir), across = dot(c - a, vec2(-dir.y, dir.x));
+    if (along <= 0.0 || along >= len || abs(across) >= uBridgeInfo[k].x * 0.5) continue;
+    int kind = int(uBridgeInfo[k].w);
+    float lift = kind == 0 ? ${lift("plank")} : kind == 1 ? ${lift("stone")} : ${lift("rope")};
+    top = max(top, mix(uBridgeInfo[k].y, uBridgeInfo[k].z, along / len) + waterAt(c) * lift);
+  }
+  if (top < -90.0) discard;
+  float h = encodeHeight(top * uLevelHeight);
+  outColor = vec4(h, 0.0, h, 1.0);
+}`;
+}
+
 /** Programa das pontes de um tipo. */
 export function bridgeFragment(kind: BridgeKind): string {
   const index = BRIDGE_KINDS.indexOf(kind);
@@ -302,7 +350,7 @@ void main() {
     }
   }
   if (alpha <= 0.001) discard;
-  outColor = vec4(color, alpha);
+  outColor = vec4(color, alpha) * uOpacity;
   outDeck = vec4(cover);
 }`;
 }

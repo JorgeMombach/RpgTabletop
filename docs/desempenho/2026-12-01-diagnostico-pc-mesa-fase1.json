@@ -1,0 +1,119 @@
+{
+  "when": "2026-12-01T20:52:46.359Z",
+  "version": "2.16.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x000013C0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1920,
+    "height": 1009,
+    "dpr": 1
+  },
+  "cellPx": 155,
+  "konvaLayers": 25,
+  "animationBefore": {
+    "reduceFx": false,
+    "stalledByWatch": false
+  },
+  "qualityBefore": "auto",
+  "variants": {
+    "still": {
+      "frames": 51,
+      "fps": 25.4,
+      "medianMs": 16.8,
+      "p95Ms": 100.1,
+      "worstMs": 116.6,
+      "resolution": 1,
+      "groundMs": 0.6,
+      "groundPaints": 32
+    },
+    "stillLight": {
+      "frames": 119,
+      "fps": 59.3,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 16.8,
+      "resolution": 0.6,
+      "groundMs": 0.7,
+      "groundPaints": 61
+    },
+    "drag": {
+      "frames": 48,
+      "fps": 18.2,
+      "medianMs": 16.7,
+      "p95Ms": 216.8,
+      "worstMs": 467.1,
+      "resolution": 1,
+      "groundMs": 0.7,
+      "groundPaints": 15
+    },
+    "dragGesture": {
+      "frames": 120,
+      "fps": 43.6,
+      "medianMs": 16.7,
+      "p95Ms": 50.1,
+      "worstMs": 216.8,
+      "resolution": 1,
+      "groundMs": 4.4,
+      "groundPaints": 20
+    },
+    "dragNoCopies": {
+      "frames": 61,
+      "fps": 23.2,
+      "medianMs": 16.7,
+      "p95Ms": 166.8,
+      "worstMs": 317,
+      "resolution": 1,
+      "groundMs": 0.4,
+      "groundPaints": 14
+    },
+    "dragGroundOnly": {
+      "frames": 70,
+      "fps": 26,
+      "medianMs": 16.7,
+      "p95Ms": 116.8,
+      "worstMs": 300.4,
+      "resolution": 1,
+      "groundMs": 0.7,
+      "groundPaints": 18
+    },
+    "cssOnly": {
+      "frames": 137,
+      "fps": 24.7,
+      "medianMs": 16.7,
+      "p95Ms": 116.7,
+      "worstMs": 116.9,
+      "resolution": 1,
+      "groundMs": 0.7,
+      "groundPaints": 86
+    },
+    "drag85": {
+      "frames": 103,
+      "fps": 37.9,
+      "medianMs": 16.7,
+      "p95Ms": 83.5,
+      "worstMs": 233.6,
+      "resolution": 0.85,
+      "groundMs": 0.7,
+      "groundPaints": 20
+    },
+    "drag70": {
+      "frames": 117,
+      "fps": 44.1,
+      "medianMs": 16.7,
+      "p95Ms": 66.7,
+      "worstMs": 150.2,
+      "resolution": 0.7,
+      "groundMs": 0.6,
+      "groundPaints": 22
+    },
+    "drag60": {
+      "frames": 152,
+      "fps": 56.5,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 83.4,
+      "resolution": 0.6,
+      "groundMs": 0.7,
+      "groundPaints": 25
+    }
+  }
+}

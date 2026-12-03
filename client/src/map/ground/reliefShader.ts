@@ -1,4 +1,5 @@
 import { NO_UNROLL } from "./glKit";
+import { HEIGHT_CODE } from "./heightCode";
 /**
  * Shaders do relevo (docs/design/relevo.md; teste aprovado em docs/design/relevo-teste.html). Rodam uma vez por
  * pedaço, quando o relevo ou a luz da cena mudam, e o resultado fica guardado num atlas: o desenho de cada quadro só
@@ -260,15 +261,54 @@ void main() {
   outColor = vec4(col * alpha, alpha);
 }`;
 
-/** Sombra do relevo na máscara de sombra do passo da luz (mistura pelo maior): 1 − iluminado. */
+/**
+ * Sombra do relevo na máscara de sombra do passo da luz (mistura pelo maior): 1 − iluminado. Onde o mapa de alturas
+ * tem uma ponte ou escada acima do chão (B-16), a sombra guardada (a do chão embaixo) não vale: anda do piso dela na
+ * direção do sol, como no cálculo guardado, e vê se o relevo passa acima. Sem isso, a sombra da cratera ou do morro
+ * caía em faixas por cima da madeira.
+ */
 export const RELIEF_SHADOW_MASK_FRAGMENT = `#version 300 es
 precision highp float;
 ${NO_UNROLL}
 out vec4 outColor;
 ${RELIEF_SAMPLE}
 ${SCREEN}
+${HEIGHT_CODE}
+uniform sampler2D uHeights;
+uniform vec4 uHeightArea;   // canto e tamanho do mapa de alturas, em casas
+uniform float uUseHeights;  // 0 = sem mapa de alturas (só a sombra guardada)
+uniform float uLevelHeight; // casas de altura por nível
+uniform vec2 uSunDir;       // para onde a sombra cai (unitário, no mapa)
+uniform float uRise;        // níveis que o raio sobe por casa andada
+float groundAt(vec2 c) { vec2 texel; return reliefTexel(c, texel) ? reliefHeight(texel) : 0.0; }
+/** Piso no mapa de alturas (níveis): o chão, ou o tabuleiro e o degrau por cima dele. */
+float floorLevel(vec2 c) {
+  vec2 uv = (c - uHeightArea.xy) / uHeightArea.zw;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return -99.0;
+  return decodeHeight(textureLod(uHeights, vec2(uv.x, 1.0 - uv.y), 0.0).b) / uLevelHeight;
+}
+/** Iluminado (1) ou não (0) no ponto c na altura h (níveis): a marcha do cálculo guardado, de 0,15 em 0,15 casa. */
+float litAbove(vec2 c, float h) {
+  float lit = 1.0;
+  for (int i = 1; i <= 80 + uNoUnroll; i++) {
+    float t = float(i) * 0.15;
+    float ray = h + uRise * t;
+    if (ray > 3.5) break;
+    float diff = groundAt(c - uSunDir * t) - ray;
+    lit = min(lit, clamp(1.0 - (diff - 0.03) * 3.0, 0.0, 1.0));
+    if (lit <= 0.0) break;
+  }
+  return lit;
+}
 void main() {
+  vec2 c = screenCell();
   vec2 texel;
-  if (!reliefTexel(screenCell(), texel)) { outColor = vec4(0.0); return; }
+  bool relief = reliefTexel(c, texel);
+  float ground = relief ? reliefHeight(texel) : 0.0;
+  if (uUseHeights > 0.5 && uReliefSunless < 0.5) {
+    float deck = floorLevel(c);
+    if (deck > ground + 0.08) { outColor = vec4(1.0 - litAbove(c, deck), 0.0, 0.0, 1.0); return; }
+  }
+  if (!relief) { outColor = vec4(0.0); return; }
   outColor = vec4(1.0 - reliefShadowAt(texel), 0.0, 0.0, 1.0);
 }`;

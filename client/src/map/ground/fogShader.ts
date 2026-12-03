@@ -35,6 +35,8 @@ out vec4 outColor;
 uniform vec4 uMapGrid;
 uniform vec3 uStage;
 uniform vec2 uScreen, uCanvas;
+// largura da máscara ÷ largura do alvo (0,5 com o alvo do tamanho do canvas; 1 com a névoa em meia resolução)
+uniform float uMaskScale;
 uniform sampler2D uCells, uSight, uNoise;
 uniform float uTime;
 uniform int uUseSight;   // há leque (visão dos personagens com alguém no mapa)
@@ -44,8 +46,8 @@ uniform int uMode;       // 0 fumaça, 1 véu cinza, 2 copas
 float cloudA(vec2 p) { return texture(uNoise, p).r; }
 float cloudB(vec2 p) { return texture(uNoise, p).g; }
 
-/** Pixels da máscara por casa (a máscara tem a metade do canvas). */
-float maskPerCell() { return uMapGrid.z * uStage.z * (uCanvas.x / uScreen.x) * 0.5; }
+/** Pixels da máscara por casa (a máscara tem a metade do canvas do chão). */
+float maskPerCell() { return uMapGrid.z * uStage.z * (uCanvas.x / uScreen.x) * uMaskScale; }
 /** Deslocamento em casas virado deslocamento na máscara (a máscara tem o alto da tela em cima). */
 vec2 cellShift(vec2 cells) { return vec2(cells.x, -cells.y) * uMapGrid.z * uStage.z / uScreen; }
 /** A máscara desfocada por ~\`cells\` casas: o nível menor certo e 8 leituras em volta. */

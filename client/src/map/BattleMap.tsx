@@ -2,9 +2,9 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 // Group/Text do Mantine renomeados: os nomes colidem com os do react-konva.
 import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip } from "@mantine/core";
 import { IconArrowUpRight, IconCloudFog, IconCloudOff, IconCurrentLocation, IconFocusCentered, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
-import type Konva from "konva";
+import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
-import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
+import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
@@ -20,13 +20,15 @@ import { LootWindow } from "../components/LootWindow";
 import { TipTitle } from "../components/TipTitle";
 import { CALIBRATE_HINT } from "../components/MapPanel";
 import { rectAllowed } from "./terrain/TerrainOptions";
+import { toolCursor } from "./toolCursor";
 import { markMapBusy } from "./windStall";
+import { keyPanStep, panNeedsSync } from "./stagePan";
 import { TerrainLayer } from "./terrain/TerrainLayer";
-import { GroundLayer } from "./ground/GroundLayer";
+import { BandAnchor, GroundLayer } from "./ground/GroundLayer";
 import { GroundRenderer } from "./ground/GroundRenderer";
-import { GroundEffectsImage, GroundFogLayer, GroundFrameLayer, GroundOutputLayer, GroundPropsImage, GroundWallsImage, GroundWeatherLayer } from "./ground/GroundOutputLayer";
 import type { FrameInput } from "./ground/framePass";
 import { useGroundOutputs } from "./ground/groundOutputs";
+import { addTime, timed } from "./ground/groundDiagnostics";
 import type { WeatherInput } from "./weather/weatherPass";
 import { fogLit, fogViewers, type FogRows, type FogScene } from "./ground/fogGeometry";
 import type { FogInput } from "./ground/fogPass";
@@ -58,6 +60,9 @@ const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0 };
 import { useSmallScreen } from "../layout";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
 import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
+import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./areaAim";
+import { nextPropSeed, usePlaceAim } from "./placeAim";
+import { PlacePreview } from "./PlacePreview";
 import { AuraShape } from "./AuraShape";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
@@ -131,6 +136,9 @@ const WALL_ERASER = 0.25;
 
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
 export function BattleMap({ state, compact = false, readOnly = false }: { state: ClientState; compact?: boolean; readOnly?: boolean }) {
+  // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
+  const renderStarted = performance.now();
+  useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
   const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
@@ -161,6 +169,16 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  // O palco andou para (x, y) da tela, no arraste ou no W A S D (B-07): o que fica fora do palco (os "?" de visto por
+  // último) anda junto pelo CSS, e a visão vai para o React só quando o palco sai da folga do chão (PAN_SYNC).
+  const stageMovedRef = useRef<(x: number, y: number) => void>(() => undefined);
+  stageMovedRef.current = (x, y) => {
+    markMapBusy();
+    const synced = viewRef.current;
+    containerRef.current?.style.setProperty("--pan-x", `${x - synced.x}px`);
+    containerRef.current?.style.setProperty("--pan-y", `${y - synced.y}px`);
+    if (panNeedsSync({ x, y }, synced, size, PAN_SYNC)) setView((v) => ({ ...v, x, y }));
+  };
   // mapa saindo no meio do arraste (sem o soltar): o chão volta a animar
   useEffect(() => () => useGroundOutputs.setState({ panning: false }), []);
   // a visão chegou ao React: o deslocamento do arraste pelo CSS volta a zero
@@ -183,7 +201,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const stairShape = useApp((s) => s.stairBrush.shape);
   // Lidos no desenho da prévia do pincel dos objetos.
   const { propMode: propBrushMode, scatterSize: propBrushSize } = useApp(useShallow((s) => ({ propMode: s.propMode, scatterSize: s.scatterSize })));
-  const { tool, selectedId, hoverId, rulers, pings, areas, areaKind, areaFeet, calibRect, mapImage, placing, gathering, terrain, terrainEpoch, relief, reliefEpoch, reliefPreview, floors, floorPreview, groundFailed } = useApp(useShallow((s) => ({ tool: s.tool, selectedId: s.selectedId, hoverId: s.hoverId, rulers: s.rulers, pings: s.pings, areas: s.areas, areaKind: s.areaKind, areaFeet: s.areaFeet, calibRect: s.calibRect, mapImage: s.mapImage, placing: s.placing, gathering: s.gathering, terrain: s.terrain, terrainEpoch: s.terrainEpoch, relief: s.relief, reliefEpoch: s.reliefEpoch, reliefPreview: s.reliefPreview, floors: s.floors, floorPreview: s.floorPreview, groundFailed: s.groundFailed })));
+  const { tool, selectedId, hoverId, rulers, pings, areas, areaKind, areaFeet, calibRect, mapImage, placing, gathering, terrain, terrainEpoch, relief, reliefEpoch, floors, groundFailed } = useApp(useShallow((s) => ({ tool: s.tool, selectedId: s.selectedId, hoverId: s.hoverId, rulers: s.rulers, pings: s.pings, areas: s.areas, areaKind: s.areaKind, areaFeet: s.areaFeet, calibRect: s.calibRect, mapImage: s.mapImage, placing: s.placing, gathering: s.gathering, terrain: s.terrain, terrainEpoch: s.terrainEpoch, relief: s.relief, reliefEpoch: s.reliefEpoch, floors: s.floors, groundFailed: s.groundFailed })));
   // Celular: o terreno é desenhado com menos pixels por casa (pesa menos).
   const smallScreen = useSmallScreen();
   // Pôr conjurados no mapa (E21): casa sob o mouse, para a régua até quem conjurou.
@@ -655,7 +673,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     if (brushTerrain === "current" || brushTerrain === "currentErase" || rect.from.x === rect.to.x || rect.from.y === rect.to.y) return setTerrainPreview(null);
     strokeSent("terrain", paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from: rect.from, to: rect.to } }), () => setTerrainPreview(null), () => !!terrainRef.current);
   }
-  const [terrainPreview, setTerrainPreview] = useState<TerrainChunks | null>(null);
+  // A prévia vai ao estado do app e só o chão a assina (B-22): aqui, cada passo do pincel redesenharia o mapa inteiro.
+  const setTerrainPreview = (terrainPreview: TerrainChunks | null) => useApp.setState({ terrainPreview });
   // Pinceladas que ainda não voltaram do servidor (terreno, relevo, piso): a prévia só some quando nenhuma falta e
   // nenhuma está sendo pintada (numa conexão lenta, a resposta da primeira não apaga a prévia da segunda).
   const strokesOut = useRef({ terrain: 0, relief: 0, floor: 0 });
@@ -721,8 +740,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     const { points } = draft;
     if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.15, brush.radius * 0.3)) return;
     points.push(x, y);
-    paintRelief(draft.local, reliefStrokeOf(brush, [x, y]), state.battle.map.frame);
-    useApp.setState({ reliefPreview: { ...draft.local } });
+    timed("reliefPreviewPaint", () => paintRelief(draft.local, reliefStrokeOf(brush, [x, y]), state.battle.map.frame));
+    // o redesenho do React que isso pede vem depois (numa microtarefa): só o observador de quadros longos o vê
+    timed("reliefPreviewState", () => useApp.setState({ reliefPreview: { ...draft.local } }));
   }
   function finishRelief() {
     const draft = reliefRef.current;
@@ -893,9 +913,16 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     else return false;
     return true;
   });
-  const stairDraft: Omit<Stair, "id"> | null = stairDrawing
-    ? stairOf(stairHover && !stairDrawing.some((point) => point.x === stairHover.x && point.y === stairHover.y) ? [...stairDrawing, stairHover] : stairDrawing)
-    : stairDrag;
+  // guardada entre redesenhos: o chão refaz o rascunho na placa só quando ele muda de fato (B-12)
+  const stairDraft: Omit<Stair, "id"> | null = useMemo(
+    () =>
+      stairDrawing
+        ? stairOf(stairHover && !stairDrawing.some((point) => point.x === stairHover.x && point.y === stairHover.y) ? [...stairDrawing, stairHover] : stairDrawing)
+        : stairDrag,
+    // stairOf lê o pincel da escada no estado do app; trocar o formato larga o desenho (efeito acima)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stairDrawing, stairHover, stairDrag],
+  );
   const snapFloor = (at: LightPoint, half: boolean): LightPoint => (half ? { x: Math.round(at.x * 2) / 2, y: Math.round(at.y * 2) / 2 } : { x: Math.round(at.x), y: Math.round(at.y) });
   function floorBrushAt(p: Point) {
     const cursor = floorCursor.current;
@@ -1159,8 +1186,22 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   }
 
   useEffect(() => {
-    if (tool !== "area") updateArea(null);
+    if (tool !== "area") {
+      updateArea(null);
+      useAreaAim.setState({ at: null });
+    }
+    // a peça que ia ser posta some ao trocar de ferramenta (volta ao passar o mouse de novo)
+    usePlaceAim.setState({ at: null });
   }, [tool]);
+
+  /** Q/E e Shift + roda (ferramenta Área): giram a prévia e a área posta, de 15 em 15°. */
+  function turnArea(steps: number) {
+    useAreaAim.setState((aim) => ({ angle: aim.angle + steps * AREA_TURN }));
+    const placed = areaRef.current;
+    if (placed && !areaDragging.current) updateArea({ ...placed, angle: placed.angle + steps * AREA_TURN });
+  }
+  const turnAreaRef = useRef(turnArea);
+  turnAreaRef.current = turnArea;
 
   // Trocar forma ou tamanho atualiza a área que já está no mapa.
   useEffect(() => {
@@ -1251,7 +1292,10 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       // Com um escolhido, o clique no vazio só tira a escolha; senão, põe o objeto do catálogo (Shift: no centro da casa).
       if (useApp.getState().selectedPropId) return void useApp.setState({ selectedPropId: null });
       const spot = propSpot(p.x, p.y, grid, e.evt.shiftKey);
-      void addProp({ kind: useApp.getState().propKind, ...spot, size: 1, rotation: 0 });
+      // a variação que a prévia mostrava; o próximo vem com outra
+      const propKind = useApp.getState().propKind;
+      void addProp({ kind: propKind, ...spot, size: PROP_DEFAULTS[propKind].size, rotation: 0, seed: usePlaceAim.getState().propSeed });
+      nextPropSeed();
       return;
     }
     if (tool === "torches") {
@@ -1329,7 +1373,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       useApp.setState({ calibRect: { x: p.x, y: p.y, width: 0, height: 0 } });
     } else if (tool === "area") {
       areaDragging.current = true;
-      updateArea({ kind: areaKind, origin: areaOrigin(p, grid), angle: areaRef.current?.angle ?? 0, feet: areaFeet });
+      // põe o que a prévia mostrava: do token escolhido para o mouse, ou no mouse com o ângulo do Q/E
+      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid));
     } else if (rulerMode) {
       const cell = cellAt(p, grid);
       updateRuler({ from: cell, to: cell });
@@ -1341,6 +1386,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     const p = worldPointer();
     if (!p) return;
     lastPoint.current = p;
+    // Onde a peça vai cair (B-12): a prévia do objeto, do baú e da tocha seguem o mouse (estado próprio, sem redesenhar o mapa)
+    if (gm && (tool === "chests" || tool === "torches" || (tool === "props" && useApp.getState().propMode === "place"))) usePlaceAim.setState({ at: p, shift: e?.evt.shiftKey ?? false });
     // Nome do efeito sob o mouse (o mapa não fica com texto escrito); com o dedo, some sozinho.
     showEffectTip(state.battle.effects, grid, p, e?.evt.pointerType === "touch");
     if (eraseMode) {
@@ -1409,6 +1456,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       setHoverCell((h) => (sameCell(h, cell) ? h : cell));
       return;
     }
+    // prévia da área seguindo o mouse (só de quem mira; não vai para o servidor)
+    if (tool === "area" && !areaDragging.current) useAreaAim.setState({ at: p });
     if (tool === "calibrate" && calibStart.current) {
       const s = calibStart.current;
       useApp.setState({
@@ -1418,7 +1467,10 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       const a = areaRef.current;
       // Esfera e cilindro: arrastar move o centro; as outras formas giram em volta da origem.
       const round = a.kind === "sphere" || a.kind === "cylinder";
-      updateArea(round ? { ...a, origin: areaOrigin(p, grid) } : { ...a, angle: angleTo(a, p) });
+      const next = round ? { ...a, origin: areaOrigin(p, grid) } : { ...a, angle: angleTo(a, p) };
+      updateArea(next);
+      // a próxima prévia começa no ângulo em que esta ficou
+      if (!round) useAreaAim.setState({ angle: next.angle });
     } else if (rulerRef.current) {
       updateRuler({ from: rulerRef.current.from, to: cellAt(p, grid) });
     }
@@ -1647,28 +1699,57 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   // de texto nem com uma janela ou o menu do token abertos. O servidor confere as permissões de novo.
   // W, A, S, D andam com o mapa enquanto seguradas, em qualquer ferramenta: dá para ir traçando parede sem
   // voltar ao Mover. Velocidade em pixels da tela, então é a mesma em qualquer zoom.
+  // Pelo mesmo caminho do arraste (B-07): só o palco anda a cada quadro e o chão pinta com folga; a visão vai para o
+  // React ao sair da folga e ao soltar as teclas. Antes cada quadro gravava a visão: o React refazia o mapa e o chão
+  // pintava inteiro, e o fps caía bem mais que no arraste.
+  const mapLeftRef = useRef(mapLeft);
+  mapLeftRef.current = mapLeft;
   useEffect(() => {
     if (compact) return;
     const held = new Set<string>();
     let frame = 0;
     let last = 0;
+    // posição do palco na tela, sem a coluna da esquerda (a mesma conta do arraste)
+    const stagePosition = (stage: Konva.Stage) => ({ x: stage.x() - mapLeftRef.current, y: stage.y() });
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      const stage = stageRef.current;
+      if (stage) {
+        const { x, y } = stagePosition(stage);
+        setView((v) => ({ ...v, x, y }));
+        // a camada de clique volta a acompanhar o mapa
+        stage.batchDraw();
+      }
+      useGroundOutputs.setState({ panning: false });
+    };
     const step = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const stage = stageRef.current;
+      if (held.size === 0 || !stage) return finish();
+      const seconds = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const dx = (held.has("a") ? 1 : 0) - (held.has("d") ? 1 : 0);
-      const dy = (held.has("w") ? 1 : 0) - (held.has("s") ? 1 : 0);
-      // Na diagonal, a mesma velocidade.
-      const k = (PAN_SPEED * dt) / (Math.hypot(dx, dy) || 1);
-      if (dx || dy) setView((v) => ({ ...v, x: v.x + dx * k, y: v.y + dy * k }));
-      frame = held.size > 0 ? requestAnimationFrame(step) : 0;
+      const moved = keyPanStep(held, seconds, PAN_SPEED);
+      if (moved.x || moved.y) {
+        // Desenha já, neste quadro, e só a imagem das camadas. Com o desenho automático do Konva (pedido de dentro
+        // deste requestAnimationFrame, com a camada de clique junto) o fps caía à metade na integrada (B-07). A camada
+        // de clique fica parada até soltar as teclas, como no arraste do palco.
+        Konva.autoDrawEnabled = false;
+        stage.position({ x: stage.x() + moved.x, y: stage.y() + moved.y });
+        Konva.autoDrawEnabled = true;
+        for (const layer of stage.getLayers()) layer.drawScene();
+        const { x, y } = stagePosition(stage);
+        stageMovedRef.current(x, y);
+      }
+      frame = requestAnimationFrame(step);
     };
     const down = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
       if (!"wasd".includes(key) || key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || typingOrDialog(e)) return;
       e.preventDefault();
       held.add(key);
-      if (!frame) {
+      if (!frame && stageRef.current) {
         cancelAnimationFrame(glide.current);
+        useGroundOutputs.setState({ panning: true });
         last = performance.now();
         frame = requestAnimationFrame(step);
       }
@@ -1679,12 +1760,12 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame) finish();
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [compact]);
+  }, [compact, setView]);
 
   const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt });
   keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt };
@@ -1709,6 +1790,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       if (key === "+" || key === "=") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1.2);
       if (key === "-" || key === "_") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1 / 1.2);
       if (key === "0") return done(), fit();
+      // Ferramenta Área: Q e E giram a forma (no lugar dos atalhos de Área e Pintar efeitos; V ou Esc saem).
+      if (tool === "area" && (key === "q" || key === "e")) return done(), turnAreaRef.current(key === "q" ? -1 : 1);
       // Ferramentas (repetir a tecla volta para Mover, como no botão).
       const tools: Record<string, MapTool> = { v: "move", r: "ruler", q: "area", p: "ping", b: "draw", ...(gm ? { g: "walls", l: "torches", j: "chests", o: "props", e: "paint", m: "terrain", n: "relief", k: "floor", u: "bridge", y: "stair", f: "fog" } : {}) };
       // Teclas que também são do token ou do combate: com um token escolhido, K abre as Condições (não o Piso); em
@@ -1763,11 +1846,20 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
 
   // Trilha de iniciativa no topo (L7): só no combate e com alguém visível na ordem; os avisos do topo descem.
   const trackShown = state.battle.combat.active && state.battle.combat.order.some((id) => allCombatants(state).some((c) => c.id === id && !c.hidden));
+  // Ponteiro da ferramenta (B-11); segurando o mapa, `.grabbing` (classe posta direto, sem refazer o mapa).
+  const mapCursor = toolCursor({ tool, gm, placing: !!placing || gathering, rulerMode, terrainBrush, floorMode: floorBrush.mode, fogShape, propMode: propBrushMode, torchErase });
+  // Trocou a ferramenta com o mouse sobre uma peça: a peça para de ouvir o mouse e não avisa que ele saiu;
+  // limpar o ponteiro dela para valer o da ferramenta.
+  useEffect(() => {
+    const container = stageRef.current?.container();
+    if (container) container.style.cursor = "";
+  }, [mapCursor]);
 
   return (
     <div
       ref={containerRef}
-      className={`battle-map tool-${rulerMode || placing || gathering ? "ruler" : tool}${trackShown ? " has-track" : ""}`}
+      className={`battle-map${trackShown ? " has-track" : ""}`}
+      style={{ cursor: mapCursor }}
       // Botão do meio é ping: sem a rolagem automática do navegador.
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       onDragOver={(e) => {
@@ -1787,18 +1879,13 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           scaleY={view.scale}
           draggable={tool === "move" && !shiftHeld && !placing}
           onDragStart={(e) => {
-            if (e.target === e.target.getStage()) useGroundOutputs.setState({ panning: true });
+            if (e.target !== e.target.getStage()) return;
+            useGroundOutputs.setState({ panning: true });
+            containerRef.current?.classList.add("grabbing");
           }}
           onDragMove={(e) => {
             if (e.target !== e.target.getStage()) return;
-            markMapBusy();
-            const x = e.target.x() - mapLeft;
-            const y = e.target.y();
-            const synced = viewRef.current;
-            // o que fica fora do palco (os "?" de visto por último) anda junto pelo CSS
-            containerRef.current?.style.setProperty("--pan-x", `${x - synced.x}px`);
-            containerRef.current?.style.setProperty("--pan-y", `${y - synced.y}px`);
-            if (Math.abs(x - synced.x) > size.width * PAN_SYNC || Math.abs(y - synced.y) > size.height * PAN_SYNC) setView((v) => ({ ...v, x, y }));
+            stageMovedRef.current(e.target.x() - mapLeft, e.target.y());
           }}
           onDragEnd={(e) => {
             if (e.target !== e.target.getStage()) return;
@@ -1806,9 +1893,13 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             const y = e.target.y();
             setView((v) => ({ ...v, x, y }));
             useGroundOutputs.setState({ panning: false });
+            containerRef.current?.classList.remove("grabbing");
           }}
           onWheel={(e) => {
             e.evt.preventDefault();
+            // Área: Shift + roda gira a forma (a roda sozinha continua sendo o zoom); com Shift, alguns navegadores
+            // mandam a roda de lado (deltaX)
+            if (tool === "area" && e.evt.shiftKey) return turnArea(Math.sign(e.evt.deltaY || e.evt.deltaX));
             const pointer = e.target.getStage()?.getPointerPosition();
             if (pointer) zoomAt({ x: pointer.x - mapLeft, y: pointer.y }, e.evt.deltaY < 0 ? 1.12 : 1 / 1.12);
           }}
@@ -1820,6 +1911,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           onPointerLeave={() => {
             onMouseUp();
             hideEffectTip();
+            useAreaAim.setState({ at: null });
+            usePlaceAim.setState({ at: null });
             // o mouse saiu do mapa (para o submenu, por exemplo): os contornos dos pincéis somem
             for (const cursor of [terrainCursor.current, reliefCursor.current, floorCursor.current]) {
               if (!cursor?.visible()) continue;
@@ -1841,18 +1934,16 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             )}
             {/* Terreno pintado, desenhado no processador: só sem WebGL 2 (ou com o chão em WebGL falhando). */}
             {(!WEBGL_GROUND || groundFailed) && (
-              <TerrainLayer chunks={terrainPreview ?? terrain} grid={grid} pixelsPerCell={smallScreen ? 16 : 32} epoch={terrainEpoch} draft={terrainPreview !== null} />
+              <TerrainLayer committed={terrain} grid={grid} pixelsPerCell={smallScreen ? 16 : 32} epoch={terrainEpoch} />
             )}
             {/* Pisos no processador (cor chapada): só sem WebGL 2. */}
-            {(!WEBGL_GROUND || groundFailed) && <FloorLayer chunks={floorPreview ?? floors} grid={grid} />}
+            {(!WEBGL_GROUND || groundFailed) && <FloorLayer committed={floors} grid={grid} />}
           </Layer>
 
           {/* O chão (docs/design/renderizador-chao.md): terreno e água animada em WebGL, numa camada própria. */}
           {WEBGL_GROUND && (
             <GroundLayer
-              chunks={terrainPreview ?? terrain}
               committed={terrain}
-              draft={terrainPreview !== null}
               epoch={terrainEpoch}
               currents={state.battle.currents}
               props={state.battle.props}
@@ -1860,17 +1951,18 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
               view={stageView}
               size={stageSize}
               lighting={lighting}
-              relief={reliefPreview ?? relief}
               reliefEpoch={reliefEpoch}
               smallScreen={smallScreen}
               walls={chainWalls}
               sceneStyle={wallStyle}
               gm={gm}
               dust={dust}
-              floors={floorPreview ?? floors}
+              confirmedFloors={floors}
               bridges={state.battle.bridges}
               stairs={state.battle.stairs}
-              stairRelief={relief}
+              bridgeDraft={bridgeDraft}
+              stairDraft={stairDraft}
+              confirmedRelief={relief}
               fadedProps={fadedProps}
               tokenCasters={tokenCasters}
               fog={fogInput}
@@ -1881,19 +1973,22 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             />
           )}
 
-          {/* Clima vivendo no mapa (docs/design/clima.md): a cobertura do chão, logo acima do chão. */}
-          {weatherInput && <GroundWeatherLayer which="ground" view={stageView} size={stageSize} />}
+          {/* Clima vivendo no mapa (docs/design/clima.md): a cobertura do chão sai no bloco do chão, logo acima dele. */}
 
-          {/* Borda e grid: por cima do terreno e da água. */}
-          <Layer listening={false}>
-            {layout && !reduceFx && <MemoEdge bounds={layout.bounds} grid={grid} />}
-            {grid.showGrid && <MemoGrid grid={grid} view={stageView} size={stageSize} onImage />}
-          </Layer>
+          {/* Borda e grid: por cima do terreno e da água. Com o chão na placa, o grid sai no bloco do chão (entre o clima
+              no chão e os efeitos) e a borda sobe para a camada dos contornos dos efeitos (docs/design/saidas.md). */}
+          {!groundLit && (
+            <Layer listening={false}>
+              {layout && !reduceFx && <MemoEdge bounds={layout.bounds} grid={grid} />}
+              {grid.showGrid && <MemoGrid grid={grid} view={stageView} size={stageSize} onImage />}
+            </Layer>
+          )}
 
-          {/* Efeitos no mapa: acima da imagem e do grid, abaixo dos tokens (E19). */}
+          {/* Efeitos no mapa: acima da imagem e do grid, abaixo dos tokens (E19). Com o chão na placa, o desenho sai no
+              bloco do chão (docs/design/efeitos.md, docs/design/saidas.md); a camada fica com a borda do mapa e o
+              contorno dos efeitos. */}
           <Layer listening={false}>
-            {/* com o chão na placa, o desenho sai dela (docs/design/efeitos.md); aqui fica só a borda */}
-            {groundLit && <GroundEffectsImage view={stageView} size={stageSize} />}
+            {groundLit && layout && !reduceFx && <MemoEdge bounds={layout.bounds} grid={grid} />}
             {state.battle.effects.map((e) => (
               <EffectShape key={e.id} effect={e} grid={grid} scale={view.scale} outlineOnly={groundLit} />
             ))}
@@ -2069,9 +2164,12 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           </Layer>
 
           {/* Paredes e portas: acima dos desenhos. Porta abre com um clique (Mover); a ferramenta Paredes escolhe ou apaga.
-              Com o chão em WebGL, paredes, portas e janelas vêm da placa de vídeo (docs/design/relevo.md, etapa 2). */}
+              Com o chão em WebGL, paredes, portas e janelas vêm da placa de vídeo (docs/design/relevo.md, etapa 2), no bloco
+              das estruturas junto dos objetos de baixo e das tochas (docs/design/saidas.md): esta camada fica por cima
+              dele, com a seleção e os cliques. */}
+          {groundLit && <BandAnchor band="structures" />}
           <Layer listening={tool === "move" || (gm && tool === "walls")}>
-            {groundLit ? <GroundWallsImage view={stageView} size={stageSize} /> : <WallChains walls={chainWalls} grid={grid} sceneStyle={wallStyle} />}
+            {!groundLit && <WallChains walls={chainWalls} grid={grid} sceneStyle={wallStyle} />}
             {state.battle.walls.map((w) => (
               <WallShape
                 key={w.id}
@@ -2088,25 +2186,27 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             {wallDraft && wallSpan(wallDraft.from, wallDraft.to) >= 0.1 && <WallPreview from={wallDraft.from} to={wallDraft.to} opening={wallMode === "door" || wallMode === "window" ? wallMode : null} grid={grid} style={wallDrawStyle ?? wallStyle} />}
           </Layer>
 
-          {/* Objetos do cenário que ficam no chão (abaixo dos tokens): a luz das tochas e a névoa passam por cima. */}
-          {groundLit && <GroundPropsImage which="below" view={stageView} size={stageSize} />}
+          {/* Objetos do cenário que ficam no chão (abaixo dos tokens): a luz das tochas e a névoa passam por cima. Com o
+              chão na placa, saem no bloco das estruturas; aqui ficam os nós de clique. */}
           <MapPropLayer props={state.battle.props} grid={grid} scale={view.scale} layer="below" editing={gm && tool === "props"} selectedId={selectedPropId} tokens={tokens} tokenKey={tokenKey} weather={state.battle.weather} gpu={groundLit} />
 
           {/* Tochas: brilho quente em volta de quem tem tocha acesa. Abaixo da névoa: a luz só aparece
               onde se vê (não "vaza" pela parede para dentro de um cômodo coberto). */}
-          {groundLit ? (
-            <>
-              <GroundOutputLayer which="torches" view={stageView} size={stageSize} />
-              <GroundOutputLayer which="flame" view={stageView} size={stageSize} />
-            </>
-          ) : (
-            <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={state.battle.weather.light} />
-          )}
+          {/* com o chão na placa, o corpo das fontes de luz e as chamas saem no bloco das estruturas */}
+          {!groundLit && <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={state.battle.weather.light} />}
           <MapTorchLayer torches={state.battle.torches} grid={grid} editing={gm && tool === "torches" && !torchErase} fire={!groundLit} walls={state.battle.walls} />
           <MapChestLayer chests={state.battle.chests} grid={grid} editing={gm && tool === "chests"} clickable={tool === "move" && !placing && !gathering} />
 
           {/* Névoa de guerra (G): cobre mapa, efeitos, desenhos, paredes e brilho das tochas; os tokens ficam por cima. */}
-          {fogInput ? <GroundFogLayer view={stageView} size={stageSize} /> : <FogLayer fog={state.battle.fog} sight={state.battle.sight} grid={grid} gm={gm} draft={fogDraft} />}
+          {/* da placa: o véu cinza (mistura por saturação) e a fumaça, cada um num bloco */}
+          {fogInput ? (
+            <>
+              <BandAnchor band="fogTint" />
+              <BandAnchor band="fog" />
+            </>
+          ) : (
+            <FogLayer fog={state.battle.fog} sight={state.battle.sight} grid={grid} gm={gm} draft={fogDraft} />
+          )}
 
           {/* Alcance e aura: abaixo dos tokens. */}
           <Layer listening={false}>
@@ -2138,31 +2238,31 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             ))}
           </Layer>
 
-          {/* Copas e o que fica por cima dos tokens (o token passa por baixo; com alguém embaixo, fica meio transparente). */}
-          {groundLit && <GroundPropsImage which="above" view={stageView} size={stageSize} />}
+          {/* Copas e o que fica por cima dos tokens (o token passa por baixo; com alguém embaixo, fica meio transparente),
+              o que anda no ar (chuva, neve…: acima das copas, abaixo da luz, escurece à noite) e a moldura da cena (a mesa
+              cobre o que está fora; acima de tudo o que é do mapa, abaixo da luz). Com o chão na placa, os três saem no
+              bloco de cima (docs/design/saidas.md); os nós de clique dos objetos de cima ficam por cima dele. */}
+          {groundLit && <BandAnchor band="above" />}
           <MapPropLayer props={state.battle.props} grid={grid} scale={view.scale} layer="above" editing={gm && tool === "props"} selectedId={selectedPropId} tokens={tokens} tokenKey={tokenKey} weather={state.battle.weather} gpu={groundLit} />
-
-          {/* O que anda no ar (chuva, neve…): acima das copas, abaixo da luz (escurece à noite). */}
-          {weatherInput && <GroundWeatherLayer which="air" view={stageView} size={stageSize} />}
 
           {/* Luz da cena, sombras e tochas (docs/design/luz.md): multiplica tudo o que está embaixo; a interface do mapa
               (áreas, régua, pings) fica por cima, legível à noite. */}
-          {/* Moldura da cena: a mesa cobre o que está fora; acima de tudo o que é do mapa, abaixo da luz. */}
-          {frameInput && <GroundFrameLayer view={stageView} size={stageSize} />}
           {!groundLit && sceneFrame && (
             <Layer listening={false}>
               <FrameFallback frame={sceneFrame} style={sceneTable} grid={grid} view={view} size={size} />
             </Layer>
           )}
-          {groundLit && <GroundOutputLayer which="light" view={stageView} size={stageSize} />}
+          {groundLit && <BandAnchor band="light" />}
           {/* O que brilha sozinho no clima (brasas, vagalumes…) e o clarão do relâmpago: acima da luz. */}
-          {weatherInput && <GroundWeatherLayer which="glow" view={stageView} size={stageSize} />}
+          {groundLit && <BandAnchor band="glow" />}
 
           <Layer listening={false}>
             {Object.entries(areas).map(([pid, a]) => (
               <AreaShape key={pid} area={a.area} grid={grid} scale={view.scale} label={a.name} color="#5ba3e6" />
             ))}
             {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
+            {/* a mira antes do clique (B-12): some quando a área é posta */}
+            {tool === "area" && !myArea && !readOnly && <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} />}
           </Layer>
 
           <Layer listening={false}>
@@ -2177,6 +2277,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             ))}
             {myRuler && <RulerShape ruler={myRuler} grid={grid} scale={view.scale} color="#d8b47a" />}
             {gm && tool === "torches" && !torchErase && torchStyle === "sconce" && <SconcePreview grid={grid} walls={state.battle.walls} />}
+            {/* objeto, baú e tocha que vão ser postos, seguindo o mouse (B-12) */}
+            {gm && !readOnly && (tool === "props" || tool === "chests" || tool === "torches") && <PlacePreview grid={grid} scale={view.scale} chests={state.battle.chests} />}
             {(eraseMode || restyleMode) && eraserAt && (
               <Circle
                 x={eraserAt.x}
@@ -2211,9 +2313,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             )}
           </Layer>
           {/* Ferramenta Ponte: a prévia e a escolhida com as alças, por cima de tudo (a alça recebe o aperto). */}
-          <BridgeLayer bridges={state.battle.bridges} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "bridge" && !readOnly} selectedId={selectedBridgeId} draft={bridgeDraft} />
+          <BridgeLayer bridges={state.battle.bridges} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "bridge" && !readOnly} selectedId={selectedBridgeId} draft={bridgeDraft} draftOnGpu={groundLit} />
           {/* Ferramenta Escada: a prévia e a escolhida com as alças. */}
-          <StairLayer stairs={state.battle.stairs} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "stair" && !readOnly} selectedId={selectedStairId} draft={stairDraft} />
+          <StairLayer stairs={state.battle.stairs} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "stair" && !readOnly} selectedId={selectedStairId} draft={stairDraft} draftOnGpu={groundLit} />
           <EffectTipLayer effects={state.battle.effects} view={view} width={size.width} casterName={(id) => allCombatants(state).find((c) => c.id === id)?.name} />
         </Stage>
       )}

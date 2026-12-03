@@ -89,42 +89,46 @@ export class FogPass {
     };
   }
 
-  /** A fumaça no alvo ligado (cor pré-multiplicada), do tamanho `width` × `height`. */
+  /**
+   * As máscaras para um canvas do chão de `width` × `height` (só refeitas quando a tela ou a entrada mudam). Vem antes
+   * de `render`/`renderTint`, que desenham no alvo já ligado.
+   */
+  prepare(view: GroundView, width: number, height: number) {
+    this.drawMasks(view, width, height);
+  }
+
+  /**
+   * A fumaça no alvo ligado (cor pré-multiplicada), do tamanho `width` × `height`: o canvas do chão ou um alvo menor
+   * (B-08: a névoa em meia resolução, ampliada depois). As máscaras vêm de `prepare`.
+   */
   render(view: GroundView, width: number, height: number, time: number) {
     this.drawFog(view, width, height, time, FOG_MODE.smoke);
   }
 
-  /** O véu cinza que tira a cor do explorado (a camada dele mistura por saturação). */
+  /** O véu cinza que tira a cor do explorado (a camada dele mistura por saturação), como `render`. */
   renderTint(view: GroundView, width: number, height: number, time: number) {
     this.drawFog(view, width, height, time, FOG_MODE.tint);
   }
 
   /**
-   * As copas no alvo ligado (já desenhadas): somem no nunca visto e escurecem no explorado. Multiplica o que está lá
-   * (cor e alfa), sem desenhar por cima.
+   * O multiplicador das copas no alvo ligado, como `render` (B-08: em meia resolução, aplicado ampliado sobre as copas
+   * com mistura de multiplicação, em cor e alfa): some no nunca visto e escurece no explorado.
    */
-  shadeCanopies(view: GroundView, width: number, height: number, time: number) {
-    const { gl } = this;
-    // as máscaras antes da mistura: refazê-las desliga a mistura (e o multiplicador cobriria a tela inteira)
-    this.drawMasks(view, width, height);
-    gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.ZERO, gl.SRC_COLOR, gl.ZERO, gl.SRC_ALPHA);
+  renderCanopyShade(view: GroundView, width: number, height: number, time: number) {
     this.drawFog(view, width, height, time, FOG_MODE.canopy);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.disable(gl.BLEND);
   }
 
+  /** Desenha no alvo ligado, de `width` × `height`, com as máscaras já prontas. */
   private drawFog(view: GroundView, width: number, height: number, time: number, mode: number) {
     const { gl } = this;
     const input = this.input;
     if (!input) return;
-    this.drawMasks(view, width, height);
     const program = (this.fog ??= linkProgram(gl, FULLSCREEN_VERTEX, FOG_FRAGMENT, "aPos"));
     const noise = (this.noise ??= this.noiseTexture());
     if (!this.cellMask || !this.sightMask) return;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.useProgram(program.program);
+    gl.uniform1f(uniformOf(gl, program, "uMaskScale"), this.maskSize.width / width);
     useVertices(gl, this.triangle);
     gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
     gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);

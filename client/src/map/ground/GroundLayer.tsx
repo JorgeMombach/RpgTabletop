@@ -1,7 +1,7 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Image as KImage, Layer } from "react-konva";
-import { duneMask, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import { Layer } from "react-konva";
+import { duneMask, gestureResolution, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
@@ -11,15 +11,25 @@ import { recordGroundPaint } from "../frameStats";
 import { usePropDrag } from "../props/propDrag";
 import { useTokenDrag } from "../dragFollow";
 import type { TokenCaster } from "./shadowCasters";
-import { notifyEffectsDrawn, notifyFogDrawn, notifyGroundDrawn, notifyPropsDrawn, notifyWallsDrawn, notifyWeatherDrawn, setDrawnView, useDrawnBox, useGroundOutputs, type DrawnView } from "./groundOutputs";
+import { setDrawnView, useGroundOutputs, type DrawnView } from "./groundOutputs";
+import { bandAnchorName, BandScreens, type GroundBand } from "./groundBands";
 import type { WeatherInput } from "../weather/weatherPass";
 import type { FrameInput } from "./framePass";
 import type { MapEffect } from "@rpg/shared";
 import type { FogInput } from "./fogPass";
 import type { LightingInput } from "./lightPass";
 import type { ReliefJob, ReliefResult } from "./reliefTypes";
+import { addTime, groundDiagnostics, timed } from "./groundDiagnostics";
 import { SCENE_LIGHT } from "./sceneLight";
 import type { WaterJob, WaterResult, WaterRock } from "./waterTypes";
+
+/**
+ * Marca o lugar de um bloco do chão no palco (B-20, docs/design/saidas.md): uma camada vazia e escondida; a tela do
+ * bloco entra logo depois dela.
+ */
+export function BandAnchor({ band }: { band: GroundBand }) {
+  return <Layer name={bandAnchorName(band)} visible={false} listening={false} />;
+}
 
 /**
  * O chão do mapa (docs/design/renderizador-chao.md): terreno pintado e água animada num renderizador WebGL só, numa
@@ -87,9 +97,7 @@ function changedChunks<Chunk>(before: Record<string, Chunk>, after: Record<strin
 }
 
 export const GroundLayer = memo(function GroundLayer({
-  chunks,
   committed,
-  draft,
   epoch,
   currents,
   props,
@@ -97,17 +105,18 @@ export const GroundLayer = memo(function GroundLayer({
   view,
   size,
   lighting,
-  relief,
   reliefEpoch,
   smallScreen,
   walls,
   sceneStyle,
   gm,
   dust,
-  floors,
+  confirmedFloors,
   bridges,
   stairs,
-  stairRelief,
+  bridgeDraft,
+  stairDraft,
+  confirmedRelief,
   fadedProps,
   weather,
   tokenCasters,
@@ -134,13 +143,17 @@ export const GroundLayer = memo(function GroundLayer({
   bridges: Bridge[];
   /** Escadas da cena (docs/design/escadas.md). */
   stairs: Stair[];
+  /** Ponte e escada sendo postas (B-12): meio transparentes por cima; `null` = nenhuma. */
+  bridgeDraft: Omit<Bridge, "id"> | null;
+  stairDraft: Omit<Stair, "id"> | null;
   /**
    * Relevo confirmado, sem a prévia da pincelada: o perfil das escadas é refeito só quando ele muda (a conta da altura
-   * roda no processador; a cada movimento do pincel travaria).
+   * roda no processador; a cada movimento do pincel travaria). A prévia (`reliefPreview`, no estado do app) este
+   * componente assina sozinho (B-10): assinada pelo mapa, cada passo do pincel redesenhava o mapa inteiro no React.
    */
-  stairRelief: ReliefChunks;
-  /** Piso da cena (com a prévia da passada, se houver). */
-  floors: FloorChunks;
+  confirmedRelief: ReliefChunks;
+  /** Piso confirmado pelo servidor, sem a prévia da passada (esta o componente assina sozinho, como a do relevo). */
+  confirmedFloors: FloorChunks;
   /** Vento do clima para a poeira das dunas: 0 = nada, 1 = vento, 2 = tempestade de areia; direção 1 = direita. */
   dust: { level: 0 | 1 | 2; direction: 1 | -1 };
   /** Paredes, portas e janelas (com a prévia de *Trocar desenho* já aplicada): desenhadas na placa de vídeo. */
@@ -150,22 +163,20 @@ export const GroundLayer = memo(function GroundLayer({
   gm: boolean;
   /** Tela pequena (celular, tablet): o relevo guardado começa com menos detalhe (vale ao criar o motor). */
   smallScreen: boolean;
-  /** Relevo a desenhar (com a prévia da pincelada, se houver). */
-  relief: ReliefChunks;
   /** Sobe a cada relevo inteiro novo (outra cena, arquivo carregado). */
   reliefEpoch: number;
   /** Paredes, luzes e luz da cena (docs/design/luz.md); `null` = sem luz na placa (fica a película de antes). */
   lighting: LightingInput | null;
-  /** O terreno a desenhar (com a prévia da passada do pincel, se houver). */
-  chunks: TerrainChunks;
-  /** O terreno confirmado pelo servidor (o que a água usa). */
+  /**
+   * O terreno confirmado pelo servidor (o que a água usa). A prévia da passada (`terrainPreview`, no estado do app) o
+   * componente assina sozinho (B-22), como a do relevo.
+   */
   committed: TerrainChunks;
-  draft: boolean;
   /** Sobe a cada terreno inteiro novo (outra cena, arquivo carregado): tudo sobe de novo. */
   epoch: number;
   currents: WaterCurrent[];
   props: MapProp[];
-  grid: Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid">;
+  grid: Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid" | "showGrid" | "gridColor">;
   view: StageView;
   size: { width: number; height: number };
 }) {
@@ -175,14 +186,28 @@ export const GroundLayer = memo(function GroundLayer({
   const renderer = engine?.renderer ?? null;
   const worker = engine?.worker ?? null;
   const reliefWorker = engine?.reliefWorker ?? null;
+  // Relevo a desenhar: a prévia da pincelada, se houver, senão o confirmado.
+  const reliefPreview = useApp((state) => state.reliefPreview);
+  const relief = reliefPreview ?? confirmedRelief;
+  // Terreno e piso a desenhar: a prévia da passada, se houver (assinadas aqui, não no mapa: B-22).
+  const terrainPreview = useApp((state) => state.terrainPreview);
+  const chunks = terrainPreview ?? committed;
+  const draft = terrainPreview !== null;
+  const floorPreview = useApp((state) => state.floorPreview);
+  const floors = floorPreview ?? confirmedFloors;
   // Relevo: um pedido ao Worker por vez (o que muda durante ele vai junto no próximo), sempre com o relevo mais novo.
   const reliefQueue = useRef(new ReliefQueue());
   const reliefLatest = useRef(relief);
   reliefLatest.current = relief;
   const reliefSent = useRef<{ chunks: ReliefChunks; epoch: number } | null>(null);
+  /** Quando cada pedido saiu e com quantos pedaços (só com os cronômetros do diagnóstico ligados). */
+  const reliefJobStarts = useRef(new Map<number, { started: number; pieces: number }>());
   const smallScreenRef = useRef(smallScreen);
   smallScreenRef.current = smallScreen;
-  const imageRef = useRef<Konva.Image>(null);
+  // a camada vazia que marca o lugar do bloco do chão no palco (B-20); as telas dos blocos ficam no palco dela
+  const layerRef = useRef<Konva.Layer>(null);
+  const screensRef = useRef<BandScreens | null>(null);
+  useEffect(() => () => screensRef.current?.detach(), []);
   const [version, setVersion] = useState(0);
   // Sobe quando o navegador devolve o contexto WebGL perdido: o motor é refeito do zero.
   const [generation, setGeneration] = useState(0);
@@ -211,10 +236,11 @@ export const GroundLayer = memo(function GroundLayer({
   // Contexto devolvido: o motor volta.
   useEffect(() => {
     const fail = () => useApp.setState({ groundFailed: true });
-    const canvas = document.createElement("canvas");
+    const canvas = new OffscreenCanvas(1, 1);
     let created: GroundRenderer;
     try {
       created = new GroundRenderer(canvas, smallScreenRef.current);
+      screensRef.current ??= new BandScreens();
     } catch {
       fail();
       return;
@@ -238,8 +264,9 @@ export const GroundLayer = memo(function GroundLayer({
     const queue = new ReliefQueue();
     reliefQueue.current = queue;
     createdReliefWorker.onmessage = (event: MessageEvent<ReliefResult>) => {
+      measureReliefJob(event.data);
       // Resposta de antes de recomeçar (outra cena, aplainar tudo): não vale, mas destrava o próximo pedido.
-      if (queue.accept(event.data.id)) created.setReliefWindows(event.data.windows);
+      if (queue.accept(event.data.id)) timed("reliefAccept", () => created.setReliefWindows(event.data.windows));
       sendRelief(createdReliefWorker, queue);
       setVersion((value) => value + 1);
     };
@@ -257,7 +284,7 @@ export const GroundLayer = memo(function GroundLayer({
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     uploaded.current = null;
-    useGroundOutputs.setState({ light: created.lightImage, flame: created.flameImage, torches: created.torchImage, walls: created.wallImage, propsBelow: created.propsBelowImage, propsAbove: created.propsAboveImage, fog: created.fogImage, fogTint: created.fogTintImage, effects: created.effectsImage, weatherGround: created.weatherGroundImage, weatherAir: created.weatherAirImage, weatherGlow: created.weatherGlowImage, frame: created.frameImage, propIcon: (kind, side) => created.propIcon(kind, side) });
+    useGroundOutputs.setState({ propIcon: (kind, side, seed) => created.propIcon(kind, side, seed), swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx) });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
     lastCommitted.current = null;
     useApp.setState({ groundFailed: false });
@@ -268,7 +295,8 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ light: null, flame: null, torches: null, walls: null, propsBelow: null, propsAbove: null, fog: null, fogTint: null, effects: null, weatherGround: null, weatherAir: null, weatherGlow: null, frame: null, drawnView: null, propIcon: null });
+      useGroundOutputs.setState({ drawnView: null, propIcon: null, swatch: null });
+      screensRef.current?.clear();
       setEngine(null);
     };
   }, [generation]);
@@ -326,25 +354,38 @@ export const GroundLayer = memo(function GroundLayer({
     const next = queue.take();
     if (!next) return;
     const job: ReliefJob = { id: next.id, chunks: reliefLatest.current, keys: next.keys };
+    if (groundDiagnostics.timers) reliefJobStarts.current.set(next.id, { started: performance.now(), pieces: next.keys.length });
     target.postMessage(job);
+  }
+
+  /** Cronômetro do Worker do relevo (B-10): do pedido à resposta, e por pedaço. */
+  function measureReliefJob(result: ReliefResult) {
+    const start = reliefJobStarts.current.get(result.id);
+    if (!start) return;
+    reliefJobStarts.current.delete(result.id);
+    const elapsed = performance.now() - start.started;
+    addTime("reliefWorkerJob", elapsed);
+    addTime("reliefWorkerPerPiece", elapsed / Math.max(1, start.pieces));
   }
 
   // Relevo: marca os pedaços afetados pelo que mudou (relevo inteiro novo: recomeça do zero e redesenha na hora).
   useEffect(() => {
     if (!renderer || !reliefWorker) return;
-    const queue = reliefQueue.current;
-    const before = reliefSent.current;
-    const fresh = !before || before.epoch !== reliefEpoch;
-    if (fresh) {
-      queue.reset();
-      renderer.forgetRelief("all");
-      setVersion((value) => value + 1);
-    }
-    const changed = fresh ? Object.keys(relief) : changedChunks(before.chunks, relief);
-    reliefSent.current = { chunks: relief, epoch: reliefEpoch };
-    if (changed.length > 0) queue.mark(reliefAffected(changed));
-    sendRelief(reliefWorker, queue);
-  }, [renderer, reliefWorker, relief, reliefEpoch]);
+    timed("reliefChanged", () => {
+      const queue = reliefQueue.current;
+      const before = reliefSent.current;
+      const fresh = !before || before.epoch !== reliefEpoch;
+      if (fresh) {
+        queue.reset();
+        renderer.forgetRelief("all");
+        setVersion((value) => value + 1);
+      }
+      const changed = fresh ? Object.keys(relief) : changedChunks(before.chunks, relief);
+      reliefSent.current = { chunks: relief, epoch: reliefEpoch };
+      if (changed.length > 0) queue.mark(reliefAffected(changed));
+      sendRelief(reliefWorker, queue);
+    });
+  },[renderer, reliefWorker, relief, reliefEpoch]);
 
   // Paredes: peças novas a cada mudança (porta aberta, desenho trocado, parede nova); a camada é refeita no desenho.
   const pieces = useMemo(() => wallPieces(walls, sceneStyle, { gm }), [walls, sceneStyle, gm]);
@@ -373,26 +414,39 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "props") renderer.warm({ props: true });
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
 
+  // Objetos (B-14): o mestre compila logo que o mapa abre, para os ícones do painel Objetos já virem no desenho da
+  // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada).
+  useEffect(() => {
+    if (renderer && gm) renderer.warm({ props: true });
+  }, [renderer, gm]);
+
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setBridges(bridges, relief);
+    timed("reliefBridges", () => renderer.setBridges(bridges, relief));
     setVersion((value) => value + 1);
   }, [renderer, bridges, relief]);
 
   // Escadas: com o relevo confirmado (o perfil segue o chão); a camada é refeita no próximo desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setStairs(stairs, stairRelief);
+    renderer.setStairs(stairs, confirmedRelief);
     setVersion((value) => value + 1);
-  }, [renderer, stairs, stairRelief]);
+  }, [renderer, stairs, confirmedRelief]);
+
+  // Ponte e escada sendo postas (B-12): só o rascunho muda, a camada das pontes e o terreno ficam.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setDrafts(bridgeDraft, stairDraft, confirmedRelief);
+    setVersion((value) => value + 1);
+  }, [renderer, bridgeDraft, stairDraft, confirmedRelief]);
 
   // Objetos (docs/design/objetos.md): com o relevo confirmado (a base de cada um); as imagens são refeitas no desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setProps(props, stairRelief);
+    renderer.setProps(props, confirmedRelief);
     setVersion((value) => value + 1);
-  }, [renderer, props, stairRelief]);
+  }, [renderer, props, confirmedRelief]);
 
   // Objeto arrastado ou mexido pelas alças: o desenho acompanha (só o que muda; o resto do chão fica).
   const propDrag = usePropDrag();
@@ -440,7 +494,7 @@ export const GroundLayer = memo(function GroundLayer({
   const reduceDust = useApp((state) => state.reduceFx) || windStalled;
   // sem vento (ou com a animação desligada) não há poeira: a máscara nem é montada (o pincel do relevo muda a toda hora)
   const blowing = dust.level > 0 && !reduceDust;
-  const dunes = useMemo(() => (blowing ? duneMask(relief) : null), [relief, blowing]);
+  const dunes = useMemo(() => (blowing ? timed("reliefDunes", () => duneMask(relief)) : null), [relief, blowing]);
   useEffect(() => {
     if (!renderer) return;
     renderer.setDust(dunes, reduceDust ? 0 : dust.level, dust.direction);
@@ -504,10 +558,20 @@ export const GroundLayer = memo(function GroundLayer({
   };
   const viewRef = useRef(groundView);
   viewRef.current = groundView;
+  // Desenho do meio de um arraste ou zoom (B-08, fase 1): com folga e com os pixels da Leve (na Nítida, os de sempre);
+  // o nítido vem ao soltar.
+  const gestureView = (frameView: GroundView): GroundView => ({
+    ...widerView(frameView),
+    pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO) * gestureResolution(mapQuality, resolution),
+  });
+  const gestureViewRef = useRef(gestureView);
+  gestureViewRef.current = gestureView;
   // Zoom provisório: a escala do último desenho completo, o gesto em andamento e o desenho agendado para depois dele.
   const paintedScaleRef = useRef<number | null>(null);
   const zoomingRef = useRef(false);
-  // arrastando a visão: o chão fica no desenho com folga até soltar (sem animar)
+  // a visão do último desenho completo (os desenhos parciais seguem o tamanho e a visão dele)
+  const paintedViewRef = useRef<GroundView | null>(null);
+  // arrastando a visão: o chão fica no desenho com folga até soltar (animando nele, B-09)
   const panning = useGroundOutputs((state) => state.panning);
   const panningRef = useRef(panning);
   panningRef.current = panning;
@@ -524,31 +588,47 @@ export const GroundLayer = memo(function GroundLayer({
   const groundFailed = useApp((state) => state.groundFailed);
   const animate = !reduceFx && !windStalled;
 
-  /** Um desenho do chão: a camada da imagem, as outras saídas e, se mudou, a das paredes. */
-  const paint = (target: GroundRenderer, frameView: GroundView, time: number, frameDraft: boolean) => {
+  /**
+   * Um desenho do chão: a camada da imagem, as outras saídas e, se mudou, a das paredes. `gesture`: o desenho do meio
+   * de um arraste ou zoom (desenha num canto do canvas, sem mudar o tamanho dele).
+   */
+  const paint = (target: GroundRenderer, frameView: GroundView, time: number, frameDraft: boolean, gesture = false) => {
     // Chão já desligado: o mapa usa o desenho de antes (não insiste num programa que não compila).
     if (useApp.getState().groundFailed) return;
     const started = performance.now();
     try {
-      target.render(frameView, time, { waterDraft: frameDraft });
+      target.render(frameView, time, { waterDraft: frameDraft, keepCanvas: gesture });
       recordGroundPaint(performance.now() - started);
+      addTime("groundRender", performance.now() - started);
     } catch {
       // Programa das paredes que o aparelho recusou (compilado tarde, no desenho): volta tudo ao desenho de antes.
       useApp.setState({ groundFailed: true });
       return;
     }
     // as imagens ficam presas ao mapa na visão deste desenho
+    paintedViewRef.current = frameView;
     setDrawnView({ x: frameView.stageX, y: frameView.stageY, scale: frameView.scale, width: frameView.width, height: frameView.height });
-    imageRef.current?.getLayer()?.batchDraw();
-    notifyGroundDrawn();
-    if (target.wallsFresh) notifyWallsDrawn();
-    if (target.propsFresh) notifyPropsDrawn();
-    if (target.fogging) notifyFogDrawn();
-    notifyEffectsDrawn();
-    if (target.weathering) notifyWeatherDrawn();
+    present(target);
+  };
+
+  /** Os blocos que mudaram vão para as telas deles, presos à visão do último desenho (B-20, docs/design/saidas.md). */
+  const present = (target: GroundRenderer) => {
+    const screens = screensRef.current;
+    const drawn = useGroundOutputs.getState().drawnView;
+    if (!screens || !drawn) return;
+    const stage = layerRef.current?.getStage();
+    if (stage) screens.attach(stage);
+    screens.present(target.takeBands(), drawn);
   };
   const paintRef = useRef(paint);
   paintRef.current = paint;
+  const presentRef = useRef(present);
+  presentRef.current = present;
+  // a camada marca entra no palco depois do primeiro desenho: as telas dos blocos se ligam a ele quando ela aparece
+  useEffect(() => {
+    const stage = layerRef.current?.getStage();
+    if (stage) screensRef.current?.attach(stage);
+  });
 
   // Efeitos de área (docs/design/efeitos.md): as máscaras de quem mudou são refeitas.
   useEffect(() => {
@@ -556,6 +636,13 @@ export const GroundLayer = memo(function GroundLayer({
     renderer.setEffects(effects, { feetPerCell: grid.feetPerCell, grid: grid.grid });
     setVersion((value) => value + 1);
   }, [renderer, effects, grid.feetPerCell, grid.grid]);
+
+  // Grid da cena (B-20, etapa 3b): desenhado pela placa no bloco do chão.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setGrid(grid.showGrid ? { kind: grid.grid ?? "square", color: grid.gridColor } : null);
+    setVersion((value) => value + 1);
+  }, [renderer, grid.showGrid, grid.grid, grid.gridColor]);
 
   // Moldura da cena (docs/design/moldura.md): desenhada a cada desenho completo.
   useEffect(() => {
@@ -590,6 +677,13 @@ export const GroundLayer = memo(function GroundLayer({
     if (renderer.setLighting(lighting, animate)) setVersion((value) => value + 1);
   }, [renderer, lighting, animate]);
 
+  // Qualidade do mapa no desenho do terreno (B-19): Leve sem relevo nem sombra, Nítida com grão e brilho.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setTerrainQuality(mapQuality);
+    setVersion((value) => value + 1);
+  }, [renderer, mapQuality]);
+
   // Sombra do relevo: segue a luz da cena (sem luz na placa, fica a de dia).
   const sceneId = lighting?.scene ?? "day";
   useEffect(() => {
@@ -616,39 +710,36 @@ export const GroundLayer = memo(function GroundLayer({
         governor.pause();
         return;
       }
-      // no meio do gesto de zoom nada é redesenhado (as imagens esticam); o desenho completo vem ao parar
-      if (zoomingRef.current || panningRef.current) {
-        governor.pause();
-        return;
-      }
+      // Arrastando ou no zoom (B-09): a animação continua, refazendo o último desenho na mesma visão e no mesmo tamanho
+      // (o efeito do desenho, abaixo, garante que ele cobre a tela: no arraste é o desenho com folga de cada gravação;
+      // no zoom, o último completo ou o com folga, se aquele já não cobre). Desenhar na visão nova do React trocaria o
+      // tamanho do desenho a cada vez, e as texturas do tamanho dele seriam refeitas (um tranco no fim do zoom). O
+      // desenho nítido continua vindo ao soltar ou ao parar o zoom.
+      const gesturing = panningRef.current || zoomingRef.current;
+      const frameView = gesturing ? (paintedViewRef.current ?? gestureViewRef.current(viewRef.current)) : viewRef.current;
       // Anima com água, tocha tremulando ou poeira na tela, ou com a luz da cena ainda trocando.
       // os efeitos que mexem na luz pedem o desenho inteiro (a luz tremula com eles)
-      const ground = renderer.visibleWater(viewRef.current) || renderer.flickering(viewRef.current) || renderer.swaying || renderer.busy || renderer.dusting(viewRef.current) || (renderer.effecting && renderer.effectsLit);
+      const ground = renderer.visibleWater(frameView) || renderer.flickering(frameView) || renderer.swaying || renderer.busy || renderer.dusting(frameView) || (renderer.effecting && renderer.effectsLit);
       const animating = ground || renderer.fogging || renderer.effecting || renderer.weathering;
       // Resolução dinâmica (docs/design/desempenho.md): só conta com o mapa animando, sem trabalho pontual (relevo,
-      // água chegando) e com a janela em foco; quadros perdidos baixam os pixels do chão, um degrau por vez.
-      if (mapQualityRef.current !== "auto" || !animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
+      // água chegando) e com a janela em foco; quadros perdidos baixam os pixels do chão, um degrau por vez. No gesto
+      // não conta (os pixels são os do gesto, e trocar a resolução no meio refaria o desenho inteiro).
+      if (gesturing || mapQualityRef.current !== "auto" || !animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
       else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: governor.scale });
       if (now - lastDraw < FRAME_MS || !animating) return;
       lastDraw = now;
       timeRef.current = now / 1000;
-      // só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão)
+      // Só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão). Os desenhos parciais
+      // desenham no tamanho do último desenho completo, então usam a visão dele.
       if (!ground) {
-        if (renderer.effecting) {
-          renderer.renderEffects(viewRef.current, timeRef.current);
-          notifyEffectsDrawn();
-        }
-        if (renderer.fogging) {
-          renderer.renderFog(viewRef.current, timeRef.current);
-          notifyFogDrawn();
-        }
-        if (renderer.weathering) {
-          renderer.renderWeather(viewRef.current);
-          notifyWeatherDrawn();
-        }
+        const paintedView = paintedViewRef.current ?? frameView;
+        if (renderer.effecting) renderer.renderEffects(paintedView, timeRef.current);
+        if (renderer.fogging) renderer.renderFog(paintedView, timeRef.current);
+        if (renderer.weathering) renderer.renderWeather(paintedView);
+        presentRef.current(renderer);
         return;
       }
-      paintRef.current(renderer, viewRef.current, timeRef.current, waterDraftRef.current);
+      paintRef.current(renderer, frameView, timeRef.current, waterDraftRef.current, gesturing);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -696,12 +787,12 @@ export const GroundLayer = memo(function GroundLayer({
     // arrastando: um desenho com folga a cada vez que a visão chega ao React (o palco anda dentro dela)
     if (panning && paintedScaleRef.current === view.scale) {
       zoomingRef.current = false;
-      paint(renderer, widerView(groundView), timeRef.current, waterDraft);
+      paint(renderer, gestureView(groundView), timeRef.current, waterDraft, true);
       return;
     }
     if (paintedScaleRef.current !== null && view.scale !== paintedScaleRef.current) {
       const drawn = useGroundOutputs.getState().drawnView;
-      if (drawn && !coversView(drawn, view, size)) paint(renderer, widerView(groundView), timeRef.current, waterDraft);
+      if (drawn && !coversView(drawn, view, size)) paint(renderer, gestureView(groundView), timeRef.current, waterDraft, true);
       zoomingRef.current = true;
       zoomTimerRef.current = window.setTimeout(() => {
         zoomingRef.current = false;
@@ -716,11 +807,8 @@ export const GroundLayer = memo(function GroundLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- groundView é refeito a cada render a partir destes valores
   }, [renderer, version, waterDraft, panning, resolution, view.x, view.y, view.scale, size.width, size.height, grid.cellPx, grid.offsetX, grid.offsetY]);
 
-  const drawnBox = useDrawnBox(view, size);
-  if (!renderer || renderer.empty || groundFailed) return null;
-  return (
-    <Layer listening={false}>
-      <KImage ref={imageRef} image={renderer.groundImage} {...drawnBox} />
-    </Layer>
-  );
+  // camada que marca o lugar do bloco do chão (sem desenho próprio); as telas dos blocos seguem as marcas no palco.
+  // Fica até sem terreno pintado: paredes, objetos e luz da placa continuam (o bloco do chão sai transparente).
+  if (!renderer || groundFailed) return null;
+  return <Layer ref={layerRef} name={bandAnchorName("ground")} visible={false} listening={false} />;
 });

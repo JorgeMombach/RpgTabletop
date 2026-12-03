@@ -43,7 +43,13 @@ void main() {
 }`;
 
 /** Um nível do relevo tem 1,4 casa de altura (a mesma conta do relevo). */
-const LEVEL_HEIGHT = 1.4;
+export const LEVEL_HEIGHT = 1.4;
+
+/**
+ * Quem põe no mapa de alturas o piso das estruturas por cima do chão (pontes e escadas, B-16), no alvo ligado
+ * (`width × height`, cobrindo `view`), em casas (`levelHeight` por nível), com a mistura já ligada.
+ */
+export type StructureHeights = (view: GroundView, width: number, height: number, levelHeight: number) => void;
 
 /** O chão do relevo no mapa de alturas: topo e chão na altura dele, nada bloqueando. */
 const GROUND_FRAGMENT = `#version 300 es
@@ -109,10 +115,18 @@ export class HeightPass {
   }
 
   /**
+   * Algo que faz sombra no mapa de alturas (objeto ou token) chega a menos de `radius` casas do ponto. Sem nada, a
+   * marcha de uma luz ali não acha sombra nenhuma (o chão sozinho não bloqueia) e pode ser pulada (B-08).
+   */
+  blockersNear(props: PropPass, x: number, y: number, radius: number): boolean {
+    return this.casters.some((caster) => Math.hypot(caster.x - x, caster.y - y) <= radius + caster.radius) || props.anyNear(x, y, radius);
+  }
+
+  /**
    * Desenha o mapa de alturas: a tela mais `margin` casas em volta (de onde uma sombra ou a luz de uma tocha alcança a
    * tela), na densidade `ratio` (pixels do mapa por pixel CSS da tela: a da luz), com teto de tamanho.
    */
-  draw(view: GroundView, ratio: number, props: PropPass, relief: ReliefPass, time: number, margin: number) {
+  draw(view: GroundView, ratio: number, props: PropPass, relief: ReliefPass, time: number, margin: number, structures?: StructureHeights) {
     const { gl } = this;
     // folga em pixels CSS, no máximo 3/4 da tela de cada lado (bem de perto, a sombra de longe fica de fora)
     const extra = Math.min(margin * view.cellPx * view.scale, Math.max(view.width, view.height) * 0.75);
@@ -140,6 +154,14 @@ export class HeightPass {
     gl.clearColor(encodeHeight(0), 0, encodeHeight(0), 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (relief.bindSample(this.ground, wide, width, height, [])) gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (structures) {
+      // tabuleiro das pontes e piso das escadas: pela maior no topo e no chão, sem mexer no que bloqueia (A, pela menor)
+      gl.enable(gl.BLEND);
+      gl.blendEquationSeparate(gl.MAX, gl.MIN);
+      structures(wide, width, height, LEVEL_HEIGHT);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.disable(gl.BLEND);
+    }
     props.drawHeights(wide, width, height, time, margin);
     if (this.casters.length > 0) {
       gl.useProgram(this.disc.program);

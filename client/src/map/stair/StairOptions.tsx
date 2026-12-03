@@ -4,6 +4,7 @@ import { STAIR_MATERIALS, STAIR_SHAPES, type BridgeWidth, type Stair, type Stair
 import { memo } from "react";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
+import { GroundSwatch } from "../GroundSwatch";
 import { removeStairs, undo, updateStair, useMapUndo } from "../mapHistory";
 import { pointsForShape, spiralEdge, STAIR_FLAT_COLOR, STAIR_MATERIAL_LABEL, STAIR_SHAPE_LABEL } from "./stairArt";
 
@@ -67,7 +68,7 @@ export const StairOptions = memo(function StairOptions({ selected }: { selected:
               return (
                 <Tooltip key={option} label={t(STAIR_MATERIAL_LABEL[option])}>
                   <UnstyledButton role="radio" aria-checked={active} aria-label={t(STAIR_MATERIAL_LABEL[option])} onClick={() => pickMaterial(option)} className="floor-swatch" data-active={active || undefined}>
-                    <ColorSwatch color={STAIR_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />
+                    <GroundSwatch sample={{ kind: "stair", id: option }} height={28} fallback={<ColorSwatch color={STAIR_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />} />
                   </UnstyledButton>
                 </Tooltip>
               );

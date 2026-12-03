@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -90,6 +90,29 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await must("floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 12, y: 6 }, to: { x: 19, y: 8 } } });
     await must("weather:set", { kind: "snow", intensity: 1 });
   },
+  // morro em volta de um lago, com escada de madeira subindo a encosta e ponte de tábuas (B-16)
+  escada: async () => {
+    await rect("grass", [0, 0], [20, 14]);
+    await must("relief:paint", { level: 1, soft: true, radius: 6, points: [10, 6] });
+    await must("relief:paint", { level: 2, soft: true, radius: 4, points: [10, 6] });
+    await rect("water", [8, 4], [12, 8]);
+    await must("relief:paint", { level: 0, soft: true, radius: 2.2, points: [10, 6] });
+    await must("stair:add", { shape: "path", points: [{ x: 2, y: 9 }, { x: 5, y: 11.5 }, { x: 10, y: 12 }, { x: 14, y: 10.5 }, { x: 16, y: 7 }], width: 2, material: "wood", exit: "up" });
+    await must("bridge:add", { from: { x: 6.5, y: 6 }, to: { x: 13.5, y: 6 }, width: 2, kind: "plank" });
+    await must("weather:set", { light: "dusk" });
+  },
+  // vários terrenos com bordas entre eles e um mar, sem clima (o chão guardado em blocos, B-21: antes e depois iguais)
+  terreno: async () => {
+    await rect("grass", [0, 0], [40, 24]);
+    await rect("dirt", [4, 3], [14, 9]);
+    await rect("stone", [18, 2], [26, 8]);
+    await rect("grassDry", [3, 13], [15, 21]);
+    await rect("stoneLight", [14, 11], [30, 13]);
+    await rect("dirtDark", [8, 15], [12, 19]);
+    await rect("sand", [28, 0], [34, 24]);
+    await rect("sea", [33, 0], [40, 24]);
+    await must("terrain:paint", { terrain: "packedEarth", radius: 2.5, strength: 1, points: [20, 18, 24, 19, 27, 17] });
+  },
 };
 
 /** Monta uma cena pronta numa cena nova ("Teste: nome"), troca para ela e enquadra. Devolve o id. */
@@ -135,20 +158,23 @@ function mapStage(): Konva.Stage {
 /** Mistura do CSS de uma camada (a luz multiplica, o brilho soma) no nome da mistura do canvas. */
 function blendOf(element: HTMLCanvasElement): GlobalCompositeOperation {
   const mode = getComputedStyle(element).mixBlendMode;
-  const modes: Record<string, GlobalCompositeOperation> = { multiply: "multiply", screen: "screen", overlay: "overlay", lighten: "lighten", darken: "darken" };
+  const modes: Record<string, GlobalCompositeOperation> = { multiply: "multiply", screen: "screen", overlay: "overlay", lighten: "lighten", darken: "darken", saturation: "saturation" };
   return modes[mode] ?? "source-over";
 }
 
 /**
  * Foto do mapa em tamanho real (densidade da tela), da tela inteira ou de uma área em casas, gravada pelo servidor de
- * dev em `.dev/fotos/<nome>.png`. Junta as camadas como a tela mostra (o `toDataURL` do Konva ignora a mistura do CSS
- * que a luz e o brilho usam). Espera dois quadros antes (o desenho do chão em dia). Devolve o caminho do arquivo.
+ * dev em `.dev/fotos/<nome>.png`. Junta as telas do palco como a tela mostra, na ordem da página: as camadas do Konva
+ * e as telas dos blocos do chão (B-20, docs/design/saidas.md), cada uma no retângulo em que aparece (o `toDataURL` do
+ * Konva ignora a mistura do CSS que a névoa, a luz e o brilho usam, e não vê os blocos). Espera dois quadros antes (o
+ * desenho do chão em dia). Devolve o caminho do arquivo.
  */
 async function foto(name: string, area?: DevArea): Promise<string> {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const stage = mapStage();
-  const layers = stage.getLayers().filter((layer) => layer.isVisible());
-  const first = layers[0]?.getNativeCanvasElement();
+  const content = stage.content;
+  const screens = [...content.querySelectorAll("canvas")].filter((element) => getComputedStyle(element).display !== "none");
+  const first = stage.getLayers()[0]?.getNativeCanvasElement();
   if (!first) throw new Error("O mapa não tem camadas desenhadas.");
   const ratio = first.width / stage.width();
   const map = currentState().battle.map;
@@ -169,11 +195,14 @@ async function foto(name: string, area?: DevArea): Promise<string> {
   if (!context) throw new Error("Sem canvas 2D para a foto.");
   context.fillStyle = getComputedStyle(stage.container().parentElement ?? document.body).backgroundColor;
   context.fillRect(0, 0, photo.width, photo.height);
-  for (const layer of layers) {
-    const element = layer.getNativeCanvasElement();
+  const box = content.getBoundingClientRect();
+  for (const element of screens) {
+    if (element.width === 0 || element.height === 0) continue;
+    // onde a tela aparece no palco (o bloco do chão fica preso ao mapa por `transform`, e pode esticar)
+    const shown = element.getBoundingClientRect();
     context.globalCompositeOperation = blendOf(element);
     context.globalAlpha = Number(getComputedStyle(element).opacity) || 1;
-    context.drawImage(element, region.x * ratio, region.y * ratio, region.width * ratio, region.height * ratio, 0, 0, photo.width, photo.height);
+    context.drawImage(element, (shown.left - box.left - region.x) * ratio, (shown.top - box.top - region.y) * ratio, shown.width * ratio, shown.height * ratio);
   }
   const dataUrl = photo.toDataURL("image/png");
   const response = await fetch("/__dev/foto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, dataUrl }) });

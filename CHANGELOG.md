@@ -6,6 +6,42 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.17.0] - 2026-12-02
+
+### Adicionado
+
+- **Qual placa de vídeo desenha o mapa:** o medidor de fps mostra o nome da placa (passe o mouse para o nome completo). Num PC com placa dedicada, se aparecer a integrada do processador, o README explica como trocar no Windows.
+- **Botão Píer:** o painel *Ponte* ganhou o botão *Píer*, que abre o *Piso* já em tábuas e no modo retângulo. Píer é piso de tábuas pintado sobre a água (as estacas e a sombra aparecem sozinhas); antes não havia como descobrir isso pela tela. O *Piso* com tábuas também lembra disso na dica.
+- **Teste de desempenho do mapa:** em *Configurações → Este dispositivo*, o mestre roda um teste de cerca de dois minutos (água animando e arrastar o mapa em zoom alto, numa cena de teste que some no fim) e copia o relatório para mandar a quem desenvolve. Ajuda a achar o que deixa o mapa lento em cada computador.
+
+### Alterado
+
+- **Terreno mais bonito e mais leve:** a borda entre terrenos deixou de ser um recorte com faixa escura: a grama e as pedras avançam em tufos sobre a areia e a terra, a areia entra nas juntas das lajes, e o terreno mais alto faz uma sombra curta no mais baixo (mais comprida no entardecer). Manchas grandes de cor (grama secando, musgo na pedra) quebram a repetição da textura, o relevo fino pega mais luz, e perto da água a areia e a terra ficam molhadas, com uma linha de algas e conchas na praia. A qualidade do mapa muda o terreno: *Leve* tira o relevo e as sombras, *Nítida* mostra mais detalhe e brilhos de cristal na areia, na pedra e na neve. O desenho do terreno ficou mais barato para a placa de vídeo (no notebook de teste, de ~20 para ~8 ms por desenho completo).
+- **Arrastar e dar zoom mais lisos em placa de vídeo fraca:** na qualidade *Automática* (e na *Leve*), enquanto o mapa é arrastado ou o zoom anda, o chão é redesenhado com menos pixels e fica nítido ao soltar. Antes, cada redesenho no meio do gesto travava a placa integrada por até um terço de segundo. Na *Nítida* nada muda. O desenho leve do gesto usa um canto da imagem do mapa em vez de mudar o tamanho dela, o que deixava o começo e o fim de cada zoom mais lentos.
+- **Mapa com menos memória e menos trabalho do processador:** o chão, a luz, a névoa, o clima e os efeitos passam da placa de vídeo para a tela direto, juntos em poucos blocos, em vez de cada um ser copiado para uma imagem à parte. No notebook de teste, as telas do mapa caíram de ~244 para ~118 MB (a memória do mapa como um todo, de ~340 para ~270 MB) e o processador gasta cerca de metade por desenho. A aparência não muda.
+- **Névoa e chuva mais leves para a placa de vídeo:** a fumaça da névoa de guerra e o molhado/neve no chão são desenhados com metade dos pixels e ampliados (são macios; a diferença não aparece). Na placa integrada, a névoa era a parte mais cara do mapa. O mesmo vale para a névoa por cima das copas das árvores (o que some no nunca visto e escurece no explorado).
+- **Luz das tochas mais leve para a placa de vídeo:** a sombra de objetos e tokens pela luz de uma tocha (ou de um efeito que acende luz) só é calculada quando há algum objeto ou token ao alcance dela; antes era calculada em toda a área iluminada, mesmo vazia. A imagem não muda.
+- **App do mestre usa a placa de vídeo dedicada:** num PC com duas placas (a integrada do processador e uma dedicada), o app pede a dedicada; antes o mapa podia ser desenhado na integrada, bem mais lenta.
+- **Pintar relevo sem derrubar o fps:** arrastar o pincel de relevo redesenhava a tela inteira do mapa a cada passo do mouse, e cada pedaço de relevo pronto refazia o terreno todo. Agora só a camada do relevo (e as pontes e escadas, que assentam nele) é refeita. No notebook de teste, o fps enquanto se pinta foi de ~30 (com trancos de até um quarto de segundo) para 60.
+- **Pintar terreno e piso sem derrubar o fps:** arrastar o pincel de terreno ou de piso redesenhava a tela inteira do mapa a cada passo do mouse. Agora só o chão é redesenhado; o pincel de piso não refaz mais o terreno, e o de terreno refaz só o pedaço do mapa em volta do pincel.
+- **Teste de desempenho:** mede também pintar relevo, terreno e piso arrastando o mouse.
+- **Andar com o mapa pelo W A S D mais leve:** segurar W, A, S ou D anda com o mapa como o arraste (só a imagem anda, o mapa é redesenhado com folga e fica nítido ao soltar a tecla). Antes o mapa inteiro era redesenhado a cada quadro e o fps caía bem mais que arrastando com o mouse (na placa integrada, de ~25 para ~56 quadros por segundo).
+- **Animações continuam ao arrastar e dar zoom:** arrastando com o mouse, segurando W, A, S ou D ou girando a rodinha, a água, as tochas, o vento nas plantas, a névoa e o clima continuam se mexendo (no desenho mais leve do gesto, que fica nítido ao soltar ou ao parar o zoom). Antes tudo parava enquanto o mapa andava ou o zoom mudava e voltava de repente.
+- **Ponteiro do mouse por ferramenta:** com *Mover*, o ponteiro é a mãozinha (fechada enquanto se arrasta o mapa); pincéis, régua, área, ponte, escada e paredes usam a mira em cruz. Três ponteiros próprios, no estilo do app: retângulo (terreno, piso e névoa no modo retângulo, com um quadradinho), pôr no mapa (objetos, baús, tochas e token sendo posto, com um +) e ping (com uma exclamação). Ao tirar o mouse de cima de um token ou objeto, ou ao trocar de ferramenta com ele em cima, volta o ponteiro da ferramenta. Objetos, baús e tochas em construção mostram a mãozinha de arrastar.
+- **Prévia de verdade ao pôr ponte e escada:** enquanto se arrasta uma ponte ou se desenha uma escada, ela aparece como vai ficar (tábuas, pedra, madeira, sombra), meio transparente, com o contorno tracejado por cima. Antes era só um retângulo de cor chapada. Sem a placa de vídeo, continua o retângulo.
+- **Mirar a área antes de pôr:** com a ferramenta *Área*, a forma escolhida segue o mouse no tamanho escolhido, clara e tracejada, e só quem mira vê. Com um token escolhido, cone, linha e cubo saem da borda dele e apontam para o mouse: dá para ver se a magia pega alguém sem mostrar à mesa. Sem token, **Q** e **E** (ou **Shift** + roda do mouse) giram de 15 em 15°; com a *Área* aberta, Q e E deixam de trocar de ferramenta (V ou Esc saem). O clique põe a área como a prévia mostrava, e o resto continua igual (arrastar gira, *Fixar* vira efeito).
+- **Ver onde o objeto, o baú e a tocha vão cair:** com *Objetos* (modo pôr), *Baús* ou *Tochas*, a peça escolhida segue o mouse meio transparente, no lugar onde o clique vai pô-la (o baú na casa; com Shift, o objeto no centro da casa). O objeto da prévia é exatamente o que o clique põe (a mesma variação); o próximo vem com outra.
+- **Amostras do painel *Construir* iguais ao mapa:** em *Terreno*, *Piso*, *Ponte* e *Escada*, cada amostra é um pedaço do desenho de verdade (grama com folhas, pedra em lajes, areia, neve, tábuas, mosaico, o tapete com barra e medalhão, a ponte sobre a água, a escada com degraus). Antes, o terreno usava uma aquarela antiga que às vezes nem lembrava o que se pintava (a areia saía escura) e piso, ponte e escada eram uma cor chapada. Água e mar mostram a cor da água, sem o brilho animado. Sem a placa de vídeo, ficam as amostras de antes.
+- **Objetos pequenos entram menores:** cogumelos, flores, ossos, pedrinhas e capim alto já entram no mapa num tamanho mais natural (os cogumelos em 60%), ao pôr um a um e com o pincel *Espalhar*. A prévia que segue o mouse mostra o tamanho certo. Os objetos já postos não mudam, e o tamanho continua ajustável pelas alças ou pela barra.
+
+### Corrigido
+
+- **Sombra do relevo em faixas por cima de pontes e escadas:** a sombra que o morro ou a cratera fazem no chão caía também na ponte e na escada que passam acima dele (no entardecer, uma faixa escura atravessando as tábuas). Agora a sombra do relevo é calculada na altura do tabuleiro e do degrau: só escurece onde o relevo tapa o sol deles de verdade.
+- **Escada de lado na encosta do morro:** a escada que contorna um morro suave ganhava uma faixa de terra escura comendo a madeira do lado de cima, e lateral de madeira e sombra do lado de baixo mesmo quase rente ao chão. Agora o lado de cima tem só um rebordo estreito e claro (e nenhum onde o desnível é pequeno), e a lateral e a sombra só aparecem onde a escada passa acima do chão de fato. No penhasco de rocha nada muda.
+- **Degraus que se leem como degraus na encosta suave:** subindo um morro suave, a escada esticava os degraus até quase uma casa de fundo cada, e o espelho virava uma risca fina (parecia uma passarela listrada). Agora ela sobe em grupos de uns três degraus curtos, com um patamar entre um grupo e outro, cada grupo onde o chão sobe. No penhasco e na subida curta, os degraus continuam como antes.
+- **Ícones de *Objetos* sem "recarregar":** ao abrir o painel pela primeira vez, os ícones apareciam no desenho antigo e trocavam pelo novo um instante depois. Agora o mestre prepara o desenho dos objetos logo que o mapa abre, e um ícone que ainda não ficou pronto aparece vazio por um instante, sem o desenho antigo. Sem a placa de vídeo, continuam os ícones de antes.
+- **Texto saindo do painel *Som*:** o título "Efeitos (tocam uma vez para todos)" passava da borda da coluna (e fazia a coluna rolar de lado) com ela estreita. Agora é "Efeitos (para todos)", e passar o mouse no título explica que cada botão toca o efeito uma vez para toda a mesa. O botão "Golpe de espada", que saía cortado, virou "Espadada" (em espanhol, "Espadazo").
+
 ## [2.16.0] - 2026-12-01
 
 ### Adicionado
@@ -488,7 +524,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.17.0...HEAD
+[2.17.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...v2.17.0
 [2.16.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.13.0...v2.14.0

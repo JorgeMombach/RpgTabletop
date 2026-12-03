@@ -1,0 +1,20 @@
+{
+  "nota": "B-19, base antes da arte nova do terreno (notebook, régua de 2026-12-02). connections = 2 (havia outra aba do app ligada ao servidor de dev): os números podem estar um pouco piores que o real. terrainDrawMs = tempo do GroundRenderer.drawTerrain com espera da placa antes e depois (cronômetro temporário, 3 zooms repetidos; inclui desenhos do gesto em 60% e os nítidos em 100%).",
+  "when": "2026-12-02T20:31:04.620Z",
+  "version": "2.16.0",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "zoom": { "frames": 77, "medianMs": 16.7, "p95Ms": 50, "worstMs": 350.1, "heapMb": 141.1, "gl": { "textures": 73, "buffers": 85, "programs": 105, "framebuffers": 27 } },
+    "pan": { "frames": 119, "medianMs": 16.7, "p95Ms": 17.6, "worstMs": 50, "heapMb": 121.1, "gl": { "textures": 73, "buffers": 85, "programs": 107, "framebuffers": 27 } }
+  },
+  "repeatZoom5": [
+    { "p95Ms": 17, "worstMs": 33.4 },
+    { "p95Ms": 17, "worstMs": 17.2 },
+    { "p95Ms": 16.9, "worstMs": 17.3 },
+    { "p95Ms": 16.9, "worstMs": 17 },
+    { "p95Ms": 33.3, "worstMs": 50 }
+  ],
+  "terrainDrawMs": { "n": 32, "median": 20.4, "p90": 28.4, "max": 37.1 },
+  "connections": 2
+}

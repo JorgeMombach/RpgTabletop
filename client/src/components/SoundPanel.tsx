@@ -129,7 +129,14 @@ export function SoundPanel({ state }: { state: ClientState }) {
       <LoopChannel state={state} channel="ambient" label={t("sound.ambient")} />
       <LoopChannel state={state} channel="ambient2" label={t("sound.ambient2")} />
 
-      <Divider label={t("sound.sfx")} labelPosition="left" />
+      <Divider
+        label={
+          <Tooltip label={t("sound.sfxTip")}>
+            <span>{t("sound.sfx")}</span>
+          </Tooltip>
+        }
+        labelPosition="left"
+      />
       <SimpleGrid cols={2} spacing={6} verticalSpacing={6}>
         {Object.keys(GEN_SOUNDS.sfx).map((id) => (
           <Button key={id} variant="default" size="compact-sm" onClick={() => void fireSfx({ kind: "gen", id } as SoundSource)}>

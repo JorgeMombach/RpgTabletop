@@ -44,7 +44,11 @@ export function areaPolygon(a: Area, g: Grid): number[] {
   return areaPolygonCells(a, g.feetPerCell).map((value, index) => (index % 2 === 0 ? g.offsetX + value * g.cellPx : g.offsetY + value * g.cellPx));
 }
 
-export function AreaShape({ area, grid, scale, label, color }: { area: Area; grid: Grid; scale: number; label?: string; color: string }) {
+/**
+ * A área como no mapa. `preview` (a mira ao passar o mouse, B-12): contorno sempre tracejado e o grupo inteiro com a
+ * `opacity` pedida, para não ser confundida com a área posta.
+ */
+export function AreaShape({ area, grid, scale, label, color, preview = false, opacity = 1 }: { area: Area; grid: Grid; scale: number; label?: string; color: string; preview?: boolean; opacity?: number }) {
   const o = originPoint(area, grid);
   const round = area.kind === "sphere" || area.kind === "cylinder";
   const radius = (area.feet / grid.feetPerCell) * grid.cellPx;
@@ -53,13 +57,13 @@ export function AreaShape({ area, grid, scale, label, color }: { area: Area; gri
     fill: `${color}33`,
     stroke: color,
     strokeWidth: 2 / scale,
-    // Cilindro tracejado para diferenciar da esfera (vista de cima é o mesmo círculo).
-    dash: area.kind === "cylinder" ? [10 / scale, 6 / scale] : undefined,
+    // Cilindro tracejado para diferenciar da esfera (vista de cima é o mesmo círculo); a prévia, sempre.
+    dash: area.kind === "cylinder" || preview ? [10 / scale, 6 / scale] : undefined,
   };
   const text = `${t(AREA_LABEL[area.kind])} ${area.feet} ft${label ? ` (${label})` : ""}`;
 
   return (
-    <Group listening={false}>
+    <Group listening={false} opacity={opacity}>
       {round ? <Circle x={o.x} y={o.y} radius={radius} {...style} /> : <Line points={areaPolygon(area, grid)} closed {...style} />}
       <Circle x={o.x} y={o.y} radius={4 / scale} fill={color} />
       <Text

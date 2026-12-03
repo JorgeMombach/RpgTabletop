@@ -197,6 +197,9 @@ if (!serverOnly && !app.requestSingleInstanceLock()) {
   });
 
   app.setName("Jamal's Tabletop");
+  // Placa de vídeo dedicada, quando houver (B-06): sem isso, num PC com a integrada do processador junto, o Chromium
+  // pode desenhar o mapa nela. Precisa ser antes do `ready`. O Windows ainda pode ignorar (README, "Placa de vídeo").
+  app.commandLine.appendSwitch("force_high_performance_gpu");
   // Relatórios de falha do Electron só neste computador (nada é enviado), na pasta do app.
   crashReporter.start({ uploadToServer: false });
   // Outros processos do app (placa de vídeo, rede…) e erros no processo principal: só o registro.

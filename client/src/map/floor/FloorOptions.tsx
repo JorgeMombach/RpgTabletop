@@ -17,6 +17,7 @@ import { act } from "../../actions";
 import { confirmAction } from "../../confirm";
 import { useT, type MessageKey } from "../../i18n";
 import { useApp, type FloorBrush } from "../../store";
+import { GroundSwatch } from "../GroundSwatch";
 import { undo, useMapUndo } from "../mapHistory";
 import { FLOOR_FLAT_COLOR, FLOOR_LABEL, PLANK_MATERIALS } from "./floorArt";
 
@@ -87,11 +88,17 @@ export const FloorOptions = memo(function FloorOptions() {
                 className="floor-swatch"
                 data-active={active || undefined}
               >
-                <ColorSwatch
-                  color={FLOOR_FLAT_COLOR[material]}
-                  radius="sm"
-                  w="100%"
-                  h={28}
+                <GroundSwatch
+                  sample={{ kind: "floor", id: material }}
+                  height={28}
+                  fallback={
+                    <ColorSwatch
+                      color={FLOOR_FLAT_COLOR[material]}
+                      radius="sm"
+                      w="100%"
+                      h={28}
+                    />
+                  }
                 />
               </UnstyledButton>
             </Tooltip>
@@ -177,6 +184,11 @@ export const FloorOptions = memo(function FloorOptions() {
       <Text size="xs" c="dimmed" mt={6}>
         {t(MODE_HINT[brush.mode])}
       </Text>
+      {PLANK_MATERIALS.includes(brush.material) && brush.mode !== "erase" && (
+        <Text size="xs" c="dimmed" mt={4}>
+          {t("floor.pierHint")}
+        </Text>
+      )}
     </Box>
   );
 });

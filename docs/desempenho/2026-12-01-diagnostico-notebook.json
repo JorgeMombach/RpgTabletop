@@ -1,0 +1,17 @@
+{
+  "nota": "B-08 fase 0: diagnóstico do arraste no NOTEBOOK de desenvolvimento (integrada boa, ~6-7 núcleos). Não é a placa de referência (integrada do 9600X do PC de mesa): serve só para conferir que o teste funciona. Painel do app Claude, 1 conexão.",
+  "when": "2026-12-01T20:08:31.992Z",
+  "version": "2.16.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1246, "height": 622, "dpr": 1.25 },
+  "cellPx": 155,
+  "konvaLayers": 25,
+  "variants": {
+    "still": { "frames": 120, "fps": 59.9, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 17.2, "groundMs": 2.2, "groundPaints": 62 },
+    "drag": { "frames": 176, "fps": 59.9, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 66.6, "groundMs": 2, "groundPaints": 27 },
+    "dragNoCopies": { "frames": 171, "fps": 59.9, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 50.1, "groundMs": 1.1, "groundPaints": 28 },
+    "dragGroundOnly": { "frames": 171, "fps": 59.9, "medianMs": 16.7, "p95Ms": 32.8, "worstMs": 50, "groundMs": 1.8, "groundPaints": 28 },
+    "cssOnly": { "frames": 150, "fps": 59.9, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "groundMs": 2, "groundPaints": 75 },
+    "dragLight": { "frames": 177, "fps": 59.9, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 50, "groundMs": 1.9, "groundPaints": 28 }
+  }
+}

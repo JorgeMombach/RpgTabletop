@@ -1,0 +1,203 @@
+{
+  "when": "2026-12-01T23:05:18.653Z",
+  "version": "2.16.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x000013C0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1920,
+    "height": 1009,
+    "dpr": 1
+  },
+  "cellPx": 155,
+  "konvaLayers": 25,
+  "animationBefore": {
+    "reduceFx": false,
+    "stalledByWatch": false
+  },
+  "qualityBefore": "auto",
+  "passes": {
+    "full": {
+      "paints": 29,
+      "reliefBake": 0.3,
+      "terrainBake": 0.4,
+      "waterBake": 0.3,
+      "groundBlits": 1,
+      "water": 2.8,
+      "dust": 0.5,
+      "copies": 9.6,
+      "walls": 0.3,
+      "props": 0.4,
+      "propsBelow": 0.7,
+      "propsAbove": 0.6,
+      "propsCanopyFog": 10.3,
+      "effects": 0.3,
+      "weather": 0.3,
+      "weatherCover": 1.5,
+      "weatherAir": 3.9,
+      "light": 0.3,
+      "lightHeights": 5,
+      "lightMap": 9.6,
+      "lightFlames": 0.6,
+      "lightTorches": 0.5,
+      "fog": 0.3,
+      "fogSmoke": 3.4,
+      "fogTint": 3.2,
+      "frame": 0.9
+    },
+    "light": {
+      "paints": 54,
+      "reliefBake": 0.3,
+      "terrainBake": 0.4,
+      "waterBake": 0.3,
+      "groundBlits": 0.8,
+      "water": 1.3,
+      "dust": 0.6,
+      "copies": 6.6,
+      "walls": 0.3,
+      "props": 0.4,
+      "propsBelow": 0.7,
+      "propsAbove": 0.5,
+      "propsCanopyFog": 4.7,
+      "effects": 0.3,
+      "weather": 0.3,
+      "weatherCover": 1,
+      "weatherAir": 1.8,
+      "light": 0.3,
+      "lightHeights": 1.5,
+      "lightMap": 3.7,
+      "lightFlames": 0.6,
+      "lightTorches": 0.5,
+      "fog": 0.3,
+      "fogSmoke": 1.7,
+      "fogTint": 1.7,
+      "frame": 0.7
+    }
+  },
+  "memory": {
+    "texturesFull": 89.9,
+    "texturesLight": 39.3,
+    "canvasesFull": 218.2,
+    "canvasesLight": 176.7
+  },
+  "variants": {
+    "still": {
+      "frames": 79,
+      "fps": 39.5,
+      "medianMs": 33.2,
+      "p95Ms": 33.5,
+      "worstMs": 50.1,
+      "resolution": 1,
+      "groundMs": 0.8,
+      "groundPaints": 40
+    },
+    "stillLight": {
+      "frames": 119,
+      "fps": 59.3,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 16.8,
+      "resolution": 0.6,
+      "groundMs": 0.8,
+      "groundPaints": 61
+    },
+    "drag": {
+      "frames": 70,
+      "fps": 26.3,
+      "medianMs": 16.7,
+      "p95Ms": 150.2,
+      "worstMs": 283.7,
+      "resolution": 1,
+      "groundMs": 0.8,
+      "groundPaints": 17
+    },
+    "dragGesture": {
+      "frames": 156,
+      "fps": 58.3,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 66.8,
+      "resolution": 0.6,
+      "groundMs": 0.7,
+      "groundPaints": 25
+    },
+    "zoom": {
+      "frames": 15,
+      "fps": 17.4,
+      "medianMs": 33.4,
+      "p95Ms": 150.2,
+      "worstMs": 150.2,
+      "resolution": 1,
+      "groundMs": 0.8,
+      "groundPaints": 7
+    },
+    "zoomGesture": {
+      "frames": 30,
+      "fps": 30.1,
+      "medianMs": 16.7,
+      "p95Ms": 66.8,
+      "worstMs": 133.4,
+      "resolution": 1,
+      "groundMs": 8.8,
+      "groundPaints": 13
+    },
+    "dragNoCopies": {
+      "frames": 81,
+      "fps": 30.3,
+      "medianMs": 16.7,
+      "p95Ms": 150.1,
+      "worstMs": 266.9,
+      "resolution": 1,
+      "groundMs": 0.4,
+      "groundPaints": 16
+    },
+    "dragGroundOnly": {
+      "frames": 89,
+      "fps": 34,
+      "medianMs": 16.7,
+      "p95Ms": 83.4,
+      "worstMs": 266.8,
+      "resolution": 1,
+      "groundMs": 0.6,
+      "groundPaints": 18
+    },
+    "cssOnly": {
+      "frames": 141,
+      "fps": 33.2,
+      "medianMs": 16.7,
+      "p95Ms": 66.8,
+      "worstMs": 83.5,
+      "resolution": 1,
+      "groundMs": 0.7,
+      "groundPaints": 86
+    },
+    "drag85": {
+      "frames": 110,
+      "fps": 40.9,
+      "medianMs": 16.7,
+      "p95Ms": 100.1,
+      "worstMs": 200.3,
+      "resolution": 0.85,
+      "groundMs": 0.7,
+      "groundPaints": 21
+    },
+    "drag70": {
+      "frames": 136,
+      "fps": 50.9,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 133.4,
+      "resolution": 0.7,
+      "groundMs": 0.7,
+      "groundPaints": 24
+    },
+    "drag60": {
+      "frames": 156,
+      "fps": 58.3,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 66.7,
+      "resolution": 0.6,
+      "groundMs": 0.7,
+      "groundPaints": 25
+    }
+  }
+}

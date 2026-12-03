@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAP_QUALITIES, parseMapQuality, qualityResolution, RESOLUTION_STEPS, ResolutionGovernor } from "@rpg/shared";
+import { MAP_QUALITIES, parseMapQuality, gestureResolution, qualityResolution, RESOLUTION_STEPS, ResolutionGovernor } from "@rpg/shared";
 
 // Resolução dinâmica do chão (docs/design/desempenho.md): com quadros perdidos enquanto o mapa anima, o chão desenha
 // com menos pixels (um degrau por vez); sem engasgo por um tempo, volta a subir. Em aparelho bom fica sempre em 100%.
@@ -113,5 +113,18 @@ describe("qualidade do mapa", () => {
     assert.equal(parseMapQuality("ultra"), "auto");
     assert.equal(parseMapQuality("light"), "light");
     assert.deepEqual([...MAP_QUALITIES], ["auto", "sharp", "light"]);
+  });
+});
+
+describe("resolução no gesto (B-08)", () => {
+  const minimum = RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1];
+  it("Automática e Leve arrastam com os pixels da Leve, sem subir de uma resolução já menor", () => {
+    assert.equal(gestureResolution("auto", 1), minimum);
+    assert.equal(gestureResolution("auto", 0.85), minimum);
+    assert.equal(gestureResolution("light", minimum), minimum);
+    assert.equal(gestureResolution("auto", 0.5), 0.5);
+  });
+  it("Nítida arrasta na resolução de sempre", () => {
+    assert.equal(gestureResolution("sharp", 1), 1);
   });
 });

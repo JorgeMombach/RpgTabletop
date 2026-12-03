@@ -780,13 +780,10 @@ abbr.abbr {
   background: #17141c;
 }
 
-.battle-map.tool-ruler,
-.battle-map.tool-draw,
-.battle-map.tool-ping,
-.battle-map.tool-walls,
-.battle-map.tool-fog,
-.battle-map.tool-calibrate {
-  cursor: crosshair;
+/* O ponteiro de cada ferramenta vem de toolCursor (style da div); segurando o mapa, a mão fechada. */
+.battle-map.grabbing,
+.battle-map.grabbing * {
+  cursor: grabbing !important;
 }
 
 .map-toolbar {

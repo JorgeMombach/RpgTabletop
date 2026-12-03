@@ -10,13 +10,14 @@ Cada medição monta a mesma cena pesada, numa cena nova apagada no fim:
 - névoa;
 - chuva à noite.
 
-Depois ela mede 7 situações:
+Depois ela mede 8 situações:
 
 | Cenário | O que faz |
 |---|---|
 | `idle` | 3 s parado |
 | `zoom` | 40 passos da rodinha, 20 para dentro e 20 para fora |
-| `pan` | arrasta o mapa 600 px |
+| `pan` | arrasta o mapa 600 px (até 2026-12-01 os eventos não arrastavam o palco: os `pan` antigos mediram o mapa parado) |
+| `keyPan` | segura o D por 1 s (o mapa anda pelo teclado) |
 | `firstWater` | o primeiro lago da cena |
 | `water50` | 50 vezes: traço de água, correnteza e desfazer os dois |
 | `relief` | um morro e uma duna, até terminar de calcular |
@@ -27,4 +28,4 @@ Os números de cada cenário:
 - **memória do JS:** em MB;
 - **objetos vivos na placa de vídeo:** texturas, buffers, programas e framebuffers.
 
-Compare sempre medições com o mesmo tamanho de tela (`screen` no arquivo).
+Compare sempre medições com o mesmo tamanho de tela (`screen` no arquivo). E só medições com uma conexão na mesa (`connections: 1`; os arquivos antes de 2026-12-01 não têm o campo): outra aba do app aberta redesenha a cena junto e piora os números.
