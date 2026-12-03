@@ -1,6 +1,6 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Image as KImage, Layer } from "react-konva";
+import { Layer } from "react-konva";
 import { duneMask, gestureResolution, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
@@ -11,7 +11,8 @@ import { recordGroundPaint } from "../frameStats";
 import { usePropDrag } from "../props/propDrag";
 import { useTokenDrag } from "../dragFollow";
 import type { TokenCaster } from "./shadowCasters";
-import { notifyEffectsDrawn, notifyFogDrawn, notifyGroundDrawn, notifyPropsDrawn, notifyWallsDrawn, notifyWeatherDrawn, setDrawnView, useDrawnBox, useGroundOutputs, type DrawnView } from "./groundOutputs";
+import { setDrawnView, useGroundOutputs, type DrawnView } from "./groundOutputs";
+import { bandAnchorName, BandScreens, type GroundBand } from "./groundBands";
 import type { WeatherInput } from "../weather/weatherPass";
 import type { FrameInput } from "./framePass";
 import type { MapEffect } from "@rpg/shared";
@@ -21,6 +22,14 @@ import type { ReliefJob, ReliefResult } from "./reliefTypes";
 import { addTime, groundDiagnostics, timed } from "./groundDiagnostics";
 import { SCENE_LIGHT } from "./sceneLight";
 import type { WaterJob, WaterResult, WaterRock } from "./waterTypes";
+
+/**
+ * Marca o lugar de um bloco do chão no palco (B-20, docs/design/saidas.md): uma camada vazia e escondida; a tela do
+ * bloco entra logo depois dela.
+ */
+export function BandAnchor({ band }: { band: GroundBand }) {
+  return <Layer name={bandAnchorName(band)} visible={false} listening={false} />;
+}
 
 /**
  * O chão do mapa (docs/design/renderizador-chao.md): terreno pintado e água animada num renderizador WebGL só, numa
@@ -195,7 +204,10 @@ export const GroundLayer = memo(function GroundLayer({
   const reliefJobStarts = useRef(new Map<number, { started: number; pieces: number }>());
   const smallScreenRef = useRef(smallScreen);
   smallScreenRef.current = smallScreen;
-  const imageRef = useRef<Konva.Image>(null);
+  // a camada vazia que marca o lugar do bloco do chão no palco (B-20); as telas dos blocos ficam no palco dela
+  const layerRef = useRef<Konva.Layer>(null);
+  const screensRef = useRef<BandScreens | null>(null);
+  useEffect(() => () => screensRef.current?.detach(), []);
   const [version, setVersion] = useState(0);
   // Sobe quando o navegador devolve o contexto WebGL perdido: o motor é refeito do zero.
   const [generation, setGeneration] = useState(0);
@@ -224,10 +236,11 @@ export const GroundLayer = memo(function GroundLayer({
   // Contexto devolvido: o motor volta.
   useEffect(() => {
     const fail = () => useApp.setState({ groundFailed: true });
-    const canvas = document.createElement("canvas");
+    const canvas = new OffscreenCanvas(1, 1);
     let created: GroundRenderer;
     try {
       created = new GroundRenderer(canvas, smallScreenRef.current);
+      screensRef.current ??= new BandScreens();
     } catch {
       fail();
       return;
@@ -271,7 +284,7 @@ export const GroundLayer = memo(function GroundLayer({
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     uploaded.current = null;
-    useGroundOutputs.setState({ light: created.lightImage, flame: created.flameImage, torches: created.torchImage, walls: created.wallImage, propsBelow: created.propsBelowImage, propsAbove: created.propsAboveImage, fog: created.fogImage, fogTint: created.fogTintImage, effects: created.effectsImage, weatherGround: created.weatherGroundImage, weatherAir: created.weatherAirImage, weatherGlow: created.weatherGlowImage, frame: created.frameImage, propIcon: (kind, side, seed) => created.propIcon(kind, side, seed), swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx) });
+    useGroundOutputs.setState({ propIcon: (kind, side, seed) => created.propIcon(kind, side, seed), swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx) });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
     lastCommitted.current = null;
     useApp.setState({ groundFailed: false });
@@ -282,7 +295,8 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ light: null, flame: null, torches: null, walls: null, propsBelow: null, propsAbove: null, fog: null, fogTint: null, effects: null, weatherGround: null, weatherAir: null, weatherGlow: null, frame: null, drawnView: null, propIcon: null, swatch: null });
+      useGroundOutputs.setState({ drawnView: null, propIcon: null, swatch: null });
+      screensRef.current?.clear();
       setEngine(null);
     };
   }, [generation]);
@@ -589,16 +603,27 @@ export const GroundLayer = memo(function GroundLayer({
     }
     // as imagens ficam presas ao mapa na visão deste desenho
     setDrawnView({ x: frameView.stageX, y: frameView.stageY, scale: frameView.scale, width: frameView.width, height: frameView.height });
-    imageRef.current?.getLayer()?.batchDraw();
-    notifyGroundDrawn();
-    if (target.wallsFresh) notifyWallsDrawn();
-    if (target.propsFresh) notifyPropsDrawn();
-    if (target.fogging) notifyFogDrawn();
-    notifyEffectsDrawn();
-    if (target.weathering) notifyWeatherDrawn();
+    present(target);
+  };
+
+  /** Os blocos que mudaram vão para as telas deles, presos à visão do último desenho (B-20, docs/design/saidas.md). */
+  const present = (target: GroundRenderer) => {
+    const screens = screensRef.current;
+    const drawn = useGroundOutputs.getState().drawnView;
+    if (!screens || !drawn) return;
+    const stage = layerRef.current?.getStage();
+    if (stage) screens.attach(stage);
+    screens.present(target.takeBands(), drawn);
   };
   const paintRef = useRef(paint);
   paintRef.current = paint;
+  const presentRef = useRef(present);
+  presentRef.current = present;
+  // a camada marca entra no palco depois do primeiro desenho: as telas dos blocos se ligam a ele quando ela aparece
+  useEffect(() => {
+    const stage = layerRef.current?.getStage();
+    if (stage) screensRef.current?.attach(stage);
+  });
 
   // Efeitos de área (docs/design/efeitos.md): as máscaras de quem mudou são refeitas.
   useEffect(() => {
@@ -691,18 +716,10 @@ export const GroundLayer = memo(function GroundLayer({
       timeRef.current = now / 1000;
       // só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão)
       if (!ground) {
-        if (renderer.effecting) {
-          renderer.renderEffects(viewRef.current, timeRef.current);
-          notifyEffectsDrawn();
-        }
-        if (renderer.fogging) {
-          renderer.renderFog(viewRef.current, timeRef.current);
-          notifyFogDrawn();
-        }
-        if (renderer.weathering) {
-          renderer.renderWeather(viewRef.current);
-          notifyWeatherDrawn();
-        }
+        if (renderer.effecting) renderer.renderEffects(viewRef.current, timeRef.current);
+        if (renderer.fogging) renderer.renderFog(viewRef.current, timeRef.current);
+        if (renderer.weathering) renderer.renderWeather(viewRef.current);
+        presentRef.current(renderer);
         return;
       }
       paintRef.current(renderer, viewRef.current, timeRef.current, waterDraftRef.current);
@@ -773,11 +790,8 @@ export const GroundLayer = memo(function GroundLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- groundView é refeito a cada render a partir destes valores
   }, [renderer, version, waterDraft, panning, resolution, view.x, view.y, view.scale, size.width, size.height, grid.cellPx, grid.offsetX, grid.offsetY]);
 
-  const drawnBox = useDrawnBox(view, size);
-  if (!renderer || renderer.empty || groundFailed) return null;
-  return (
-    <Layer listening={false}>
-      <KImage ref={imageRef} image={renderer.groundImage} {...drawnBox} />
-    </Layer>
-  );
+  // camada que marca o lugar do bloco do chão (sem desenho próprio); as telas dos blocos seguem as marcas no palco.
+  // Fica até sem terreno pintado: paredes, objetos e luz da placa continuam (o bloco do chão sai transparente).
+  if (!renderer || groundFailed) return null;
+  return <Layer ref={layerRef} name={bandAnchorName("ground")} visible={false} listening={false} />;
 });

@@ -24,6 +24,7 @@ import type { TokenCaster } from "./shadowCasters";
 import type { PropDrag } from "../props/propLayout";
 import type { WaterGpuField } from "./waterTypes";
 import { addCount, groundDiagnostics } from "./groundDiagnostics";
+import { BAND_OF, GROUND_BANDS, GROUND_OUTPUTS, type BandFrame, type GroundBand, type GroundOutput } from "./groundBands";
 
 /**
  * Renderizador do chão (docs/design/renderizador-chao.md): um contexto WebGL 2 que desenha o terreno pintado e a água
@@ -48,6 +49,18 @@ const TERRAIN_PATCH_MARGIN = 5;
 const DRAFT_OPACITY = 0.5;
 /** A qualidade do mapa no shader do terreno (B-19): Leve tira o relevo e a sombra; Nítida soma grão e brilho. */
 const TERRAIN_QUALITY: Record<MapQuality, number> = { light: 0, auto: 1, sharp: 2 };
+
+/**
+ * Uma saída no bloco (B-20): `uRegion` é o tamanho do bloco no canto do canvas; `uScale`, a parte desenhada da textura
+ * da saída (o desenho dela sobre o tamanho da textura), esticada para cobrir o bloco.
+ */
+const COMPOSE_FRAGMENT = `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform sampler2D uImage;
+uniform vec2 uRegion;
+uniform vec2 uScale;
+void main() { outColor = texture(uImage, gl_FragCoord.xy / uRegion * uScale); }`;
 
 /** O que uma amostra do painel Construir mostra (B-13). */
 export type GroundSample =
@@ -111,30 +124,17 @@ export class GroundRenderer {
   /** Relevo (docs/design/relevo.md): campos e sombra guardados por pedaço; o desenho lê (Tarefa 6). */
   readonly relief: ReliefPass;
   /**
-   * As três saídas, copiadas do canvas WebGL em sequência a cada desenho (docs/design/luz.md): o chão (terreno e água),
-   * o mapa de luz (a camada que multiplica) e as chamas com o brilho (a camada que soma).
+   * As saídas do chão (B-20, docs/design/saidas.md), cada uma guardada numa textura do tamanho do canvas, com o
+   * desenho no canto de baixo à esquerda (`width` × `height`: o do desenho, ou menor numa saída macia, como a luz).
+   * As que não mudam num desenho (paredes, objetos parados) ficam como estão; os blocos são montados a partir delas.
    */
-  readonly groundImage = document.createElement("canvas");
-  readonly lightImage = document.createElement("canvas");
-  /** O corpo das fontes de luz fixas (mistura normal, abaixo das chamas). */
-  readonly torchImage = document.createElement("canvas");
-  readonly flameImage = document.createElement("canvas");
-  /** As paredes, portas e janelas: copiadas só quando a camada muda (visão, paredes, luz da cena). */
-  readonly wallImage = document.createElement("canvas");
-  /** Objetos de baixo (no lugar da camada de objetos de baixo) e de cima dos tokens (as copas). */
-  readonly propsBelowImage = document.createElement("canvas");
-  readonly propsAboveImage = document.createElement("canvas");
-  /** A névoa (cor pré-multiplicada) e o véu cinza do explorado (a camada dele mistura por saturação). */
-  readonly fogImage = document.createElement("canvas");
-  readonly fogTintImage = document.createElement("canvas");
-  /** Os efeitos de área, acima do chão e abaixo dos tokens. */
-  readonly effectsImage = document.createElement("canvas");
-  /** O clima: a cobertura do chão, o que anda no ar e o que brilha sozinho (com o clarão). */
-  readonly weatherGroundImage = document.createElement("canvas");
-  readonly weatherAirImage = document.createElement("canvas");
-  readonly weatherGlowImage = document.createElement("canvas");
-  /** A moldura da cena com a mesa de fora (abaixo da luz da cena). */
-  readonly frameImage = document.createElement("canvas");
+  private readonly outputs = new Map<GroundOutput, { texture: WebGLTexture; textureWidth: number; textureHeight: number; width: number; height: number }>();
+  /** Saídas desenhadas desde a última montagem dos blocos. */
+  private readonly freshOutputs = new Set<GroundOutput>();
+  /** Saídas ligadas em cada bloco na última montagem (ligar ou desligar uma também pede montar de novo). */
+  private readonly bandsShown = new Map<GroundBand, string>();
+  /** Junta as texturas das saídas num bloco (cor pré-multiplicada). */
+  private readonly compose: Program;
   /** As imagens dos objetos mudaram no último desenho. */
   propsFresh = false;
   /** A imagem de brilho do clima já está vazia (não precisa ser refeita enquanto nada brilha). */
@@ -202,7 +202,8 @@ export class GroundRenderer {
   }
 
   constructor(
-    readonly canvas: HTMLCanvasElement,
+    /** Fora da página: os blocos vão para as telas deles por `transferToImageBitmap` (B-20). */
+    readonly canvas: OffscreenCanvas,
     /** Tela pequena (celular, tablet): o relevo guardado começa com menos detalhe. */
     smallScreen = false,
   ) {
@@ -213,6 +214,7 @@ export class GroundRenderer {
     rememberGpu(gl);
     this.terrain = new ProgramCache(gl, FULLSCREEN_VERTEX);
     this.blit = linkProgram(gl, FULLSCREEN_VERTEX, BLIT_FRAGMENT, "aPos");
+    this.compose = linkProgram(gl, FULLSCREEN_VERTEX, COMPOSE_FRAGMENT, "aPos");
     this.wetProgram = linkProgram(gl, FULLSCREEN_VERTEX, WET_FRAGMENT, "aPos");
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.terrainFramebuffer = gl.createFramebuffer();
@@ -714,7 +716,7 @@ export class GroundRenderer {
     this.pass("dust");
     if (this.dust.active) this.dust.draw(view, width, height, time);
     gl.disable(gl.BLEND);
-    this.copyTo(this.groundImage);
+    this.keep("ground");
     this.pass("walls");
     this.drawWalls(view, width, height, state, lightKey, reliefLight);
     this.pass("props");
@@ -783,7 +785,7 @@ export class GroundRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.frame.draw(view, width, height);
-    this.copyTo(this.frameImage);
+    this.keep("frame");
   }
 
   /** Os efeitos de área, copiados para a saída deles. */
@@ -795,7 +797,7 @@ export class GroundRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.effects.draw(view, width, height, time);
-    this.copyTo(this.effectsImage);
+    this.keep("effects");
   }
 
   /** As três imagens do clima (o relógio dele é o do servidor: `Date.now()` contra o início do clima). */
@@ -819,19 +821,19 @@ export class GroundRenderer {
     // têm riscos e pontos finos e ficam na resolução do canvas.
     this.pass("weatherCover");
     this.drawHalf(width, height, (halfWidth, halfHeight) => this.weather.drawCover(view, halfWidth, halfHeight, now, ground));
-    this.copyTo(this.weatherGroundImage);
+    this.keep("weatherGround");
     for (const [label, draw, target] of [
-      ["weatherAir", () => this.weather.drawAir(view, width, height, now), this.weatherAirImage],
-      ["weatherGlow", () => this.weather.drawGlow(view, width, height, now), this.weatherGlowImage],
+      ["weatherAir", () => this.weather.drawAir(view, width, height, now), "weatherAir"],
+      ["weatherGlow", () => this.weather.drawGlow(view, width, height, now), "weatherGlow"],
     ] as const) {
-      if (skipGlow && target === this.weatherGlowImage) continue;
+      if (skipGlow && target === "weatherGlow") continue;
       this.pass(label);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       draw();
-      this.copyTo(target);
+      this.keep(target);
     }
   }
 
@@ -845,12 +847,12 @@ export class GroundRenderer {
     gl.disable(gl.BLEND);
     this.fog.prepare(view, width, height);
     for (const [label, draw, target] of [
-      ["fogSmoke", (halfWidth: number, halfHeight: number) => this.fog.render(view, halfWidth, halfHeight, time), this.fogImage],
-      ["fogTint", (halfWidth: number, halfHeight: number) => this.fog.renderTint(view, halfWidth, halfHeight, time), this.fogTintImage],
+      ["fogSmoke", (halfWidth: number, halfHeight: number) => this.fog.render(view, halfWidth, halfHeight, time), "fog"],
+      ["fogTint", (halfWidth: number, halfHeight: number) => this.fog.renderTint(view, halfWidth, halfHeight, time), "fogTint"],
     ] as const) {
       this.pass(label);
       this.drawHalf(width, height, draw);
-      this.copyTo(target);
+      this.keep(target);
     }
   }
 
@@ -930,7 +932,7 @@ export class GroundRenderer {
     this.pass("lightMap");
     const lightSize = this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT), this.heights.output, this.effects.lights(), this.effects.darkness(), (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius));
     // a imagem da luz sai em meia resolução (a camada dela estica para a tela)
-    this.copyTo(this.lightImage, lightSize ?? this.drawSize);
+    this.keep("light", lightSize ?? this.drawSize);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
@@ -942,34 +944,112 @@ export class GroundRenderer {
     const lightFrom: [number, number] = [-scene.sunDirection[0], -scene.sunDirection[1]];
     const models = this.light.fixedModels();
     const glowPending = this.torchPass.render(view, time, true, scene.torch, lightFrom, models);
-    this.copyTo(this.flameImage);
+    this.keep("flame");
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.pass("lightTorches");
     const bodyPending = this.torchPass.render(view, time, false, scene.torch, lightFrom, models);
-    this.copyTo(this.torchImage);
+    this.keep("torches");
     this.torchesPending = glowPending || bodyPending;
   }
 
   /**
-   * Copia o desenho que está no canvas WebGL agora para uma das saídas, do tamanho `size` (o do desenho, ou menor para
-   * uma saída macia, como a luz): o canto de baixo à esquerda do canvas (no WebGL a linha 0 é a de baixo), que é o
-   * canvas inteiro fora do gesto. As camadas esticam cada saída para a tela, qualquer que seja o tamanho dela.
+   * Guarda o desenho que está no canvas WebGL agora na textura de uma saída (cópia dentro da placa), do tamanho `size`
+   * (o do desenho, ou menor para uma saída macia, como a luz): o canto de baixo à esquerda do canvas (no WebGL a linha
+   * 0 é a de baixo), que é o canvas inteiro fora do gesto. A textura tem o tamanho do canvas (o gesto não a refaz).
    */
-  private copyTo(target: HTMLCanvasElement, size: { width: number; height: number } = this.drawSize) {
-    const { width, height } = size;
-    if (target.width !== width || target.height !== height) {
-      target.width = width;
-      target.height = height;
-    }
+  private keep(name: GroundOutput, size: { width: number; height: number } = this.drawSize) {
+    const { gl, canvas } = this;
     if (groundDiagnostics.skipCopies) return;
-    const ctx = target.getContext("2d");
-    if (!ctx) return;
     // teste de desempenho: a cópia conta à parte, e o passo de antes continua depois dela
     const resume = this.passLabel;
     this.pass("copies");
-    ctx.clearRect(0, 0, target.width, target.height);
-    ctx.drawImage(this.canvas, 0, this.canvas.height - height, width, height, 0, 0, width, height);
+    let output = this.outputs.get(name);
+    if (!output || output.textureWidth !== canvas.width || output.textureHeight !== canvas.height) {
+      if (output) gl.deleteTexture(output.texture);
+      const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      output = { texture, textureWidth: canvas.width, textureHeight: canvas.height, width: 0, height: 0 };
+      this.outputs.set(name, output);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, output.texture);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, size.width, size.height);
+    output.width = size.width;
+    output.height = size.height;
+    this.freshOutputs.add(name);
     this.pass(resume);
+  }
+
+  /** A saída vale agora (sem clima, névoa, moldura ou luz de cena, a textura dela fica de fora dos blocos). */
+  private outputLive(name: GroundOutput): boolean {
+    switch (name) {
+      case "weatherGround":
+      case "weatherAir":
+        return this.weather.active;
+      case "weatherGlow":
+        return this.weather.active && !this.weatherGlowBlank;
+      case "effects":
+        return this.effects.active;
+      case "fog":
+      case "fogTint":
+        return this.fog.active;
+      case "frame":
+        return this.frame.active;
+      case "light":
+      case "flame":
+      case "torches":
+        return this.light.active;
+      default:
+        return true;
+    }
+  }
+
+  /**
+   * Monta os blocos que mudaram desde a última vez (uma saída desenhada, ou ligada/desligada): as texturas das saídas
+   * de cada um, de baixo para cima, no canto do canvas, entregues como imagem sem cópia (`transferToImageBitmap`).
+   * Bloco sem saída ligada vem com `bitmap` nulo (a tela dele some).
+   */
+  takeBands(): BandFrame[] {
+    const { gl, canvas } = this;
+    if (gl.isContextLost() || groundDiagnostics.skipCopies) return [];
+    const resume = this.passLabel;
+    this.pass("bands");
+    const frames: BandFrame[] = [];
+    for (const band of GROUND_BANDS) {
+      const live = GROUND_OUTPUTS.filter((name) => BAND_OF[name] === band && this.outputs.has(name) && this.outputLive(name));
+      const shown = live.join();
+      if (shown === this.bandsShown.get(band) && !live.some((name) => this.freshOutputs.has(name))) continue;
+      this.bandsShown.set(band, shown);
+      const first = live[0] && this.outputs.get(live[0]);
+      if (!first) {
+        frames.push({ band, bitmap: null, width: 0, height: 0 });
+        continue;
+      }
+      const { width, height } = first;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.viewport(0, 0, width, height);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(this.compose.program);
+      useVertices(gl, this.triangle);
+      gl.uniform2f(uniformOf(gl, this.compose, "uRegion"), width, height);
+      for (const name of live) {
+        const output = this.outputs.get(name);
+        if (!output) continue;
+        // a parte desenhada da textura cobre o bloco (esticando, se a saída for menor, como a luz)
+        gl.uniform2f(uniformOf(gl, this.compose, "uScale"), output.width / output.textureWidth, output.height / output.textureHeight);
+        bindTextures(gl, this.compose, [["uImage", output.texture]]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.BLEND);
+      frames.push({ band, bitmap: canvas.transferToImageBitmap(), width, height });
+    }
+    this.freshOutputs.clear();
+    this.pass(resume);
+    return frames;
   }
 
   /**
@@ -993,7 +1073,7 @@ export class GroundRenderer {
   }
 
   /**
-   * A camada das paredes, no próprio canvas e copiada para `wallImage`, só quando algo mudou (ou um programa ainda
+   * A camada das paredes, no próprio canvas e guardada na saída `walls`, só quando algo mudou (ou um programa ainda
    * compilava). A luz é relativa, como a do relevo: a cena vem do mapa de luz por cima.
    */
   private drawWalls(view: GroundView, width: number, height: number, state: string, lightKey: string, scene: SceneLight) {
@@ -1008,7 +1088,7 @@ export class GroundRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (stone && stoneLight) this.walls.draw(view, width, height, scene, stone, stoneLight);
-    this.copyTo(this.wallImage);
+    this.keep("walls");
     this.wallsDrawn = key;
     this.wallsFresh = true;
   }
@@ -1028,7 +1108,7 @@ export class GroundRenderer {
     // a névoa entra na chave: as copas somem ou escurecem com ela
     const key = [state, lightKey, this.props.version, this.props.swaying ? time.toFixed(3) : 0, this.fog.active ? this.fog.version : 0, this.bridges.empty ? 0 : this.bridgesDrawn].join("|");
     if (key === this.propsDrawn) return;
-    for (const [layer, target] of [["below", this.propsBelowImage], ["above", this.propsAboveImage]] as const) {
+    for (const [layer, target] of [["below", "propsBelow"], ["above", "propsAbove"]] as const) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);
       gl.clearColor(0, 0, 0, 0);
@@ -1049,7 +1129,7 @@ export class GroundRenderer {
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.disable(gl.BLEND);
       }
-      this.copyTo(target);
+      this.keep(target);
     }
     // programa ainda compilando ou forma da tela por assar: o próximo quadro desenha de novo
     this.propsDrawn = this.props.pending ? "" : key;
@@ -1340,6 +1420,9 @@ export class GroundRenderer {
     if (this.floorImage) gl.deleteTexture(this.floorImage);
     if (this.bridgeImage) gl.deleteTexture(this.bridgeImage);
     if (this.deckMask) gl.deleteTexture(this.deckMask);
+    for (const output of this.outputs.values()) gl.deleteTexture(output.texture);
+    this.outputs.clear();
+    gl.deleteProgram(this.compose.program);
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

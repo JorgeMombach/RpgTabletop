@@ -24,9 +24,8 @@ import { toolCursor } from "./toolCursor";
 import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
 import { TerrainLayer } from "./terrain/TerrainLayer";
-import { GroundLayer } from "./ground/GroundLayer";
+import { BandAnchor, GroundLayer } from "./ground/GroundLayer";
 import { GroundRenderer } from "./ground/GroundRenderer";
-import { GroundEffectsImage, GroundFogLayer, GroundFrameLayer, GroundOutputLayer, GroundPropsImage, GroundWallsImage, GroundWeatherLayer } from "./ground/GroundOutputLayer";
 import type { FrameInput } from "./ground/framePass";
 import { useGroundOutputs } from "./ground/groundOutputs";
 import { addTime, timed } from "./ground/groundDiagnostics";
@@ -1974,8 +1973,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             />
           )}
 
-          {/* Clima vivendo no mapa (docs/design/clima.md): a cobertura do chão, logo acima do chão. */}
-          {weatherInput && <GroundWeatherLayer which="ground" view={stageView} size={stageSize} />}
+          {/* Clima vivendo no mapa (docs/design/clima.md): a cobertura do chão sai no bloco do chão, logo acima dele. */}
 
           {/* Borda e grid: por cima do terreno e da água. */}
           <Layer listening={false}>
@@ -1983,10 +1981,10 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             {grid.showGrid && <MemoGrid grid={grid} view={stageView} size={stageSize} onImage />}
           </Layer>
 
-          {/* Efeitos no mapa: acima da imagem e do grid, abaixo dos tokens (E19). */}
+          {/* Efeitos no mapa: acima da imagem e do grid, abaixo dos tokens (E19). Com o chão na placa, o desenho sai no
+              bloco dos efeitos (docs/design/efeitos.md, docs/design/saidas.md); a camada fica só com a borda. */}
+          {groundLit && <BandAnchor band="effects" />}
           <Layer listening={false}>
-            {/* com o chão na placa, o desenho sai dela (docs/design/efeitos.md); aqui fica só a borda */}
-            {groundLit && <GroundEffectsImage view={stageView} size={stageSize} />}
             {state.battle.effects.map((e) => (
               <EffectShape key={e.id} effect={e} grid={grid} scale={view.scale} outlineOnly={groundLit} />
             ))}
@@ -2162,9 +2160,12 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           </Layer>
 
           {/* Paredes e portas: acima dos desenhos. Porta abre com um clique (Mover); a ferramenta Paredes escolhe ou apaga.
-              Com o chão em WebGL, paredes, portas e janelas vêm da placa de vídeo (docs/design/relevo.md, etapa 2). */}
+              Com o chão em WebGL, paredes, portas e janelas vêm da placa de vídeo (docs/design/relevo.md, etapa 2), no bloco
+              das estruturas junto dos objetos de baixo e das tochas (docs/design/saidas.md): esta camada fica por cima
+              dele, com a seleção e os cliques. */}
+          {groundLit && <BandAnchor band="structures" />}
           <Layer listening={tool === "move" || (gm && tool === "walls")}>
-            {groundLit ? <GroundWallsImage view={stageView} size={stageSize} /> : <WallChains walls={chainWalls} grid={grid} sceneStyle={wallStyle} />}
+            {!groundLit && <WallChains walls={chainWalls} grid={grid} sceneStyle={wallStyle} />}
             {state.battle.walls.map((w) => (
               <WallShape
                 key={w.id}
@@ -2181,25 +2182,27 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             {wallDraft && wallSpan(wallDraft.from, wallDraft.to) >= 0.1 && <WallPreview from={wallDraft.from} to={wallDraft.to} opening={wallMode === "door" || wallMode === "window" ? wallMode : null} grid={grid} style={wallDrawStyle ?? wallStyle} />}
           </Layer>
 
-          {/* Objetos do cenário que ficam no chão (abaixo dos tokens): a luz das tochas e a névoa passam por cima. */}
-          {groundLit && <GroundPropsImage which="below" view={stageView} size={stageSize} />}
+          {/* Objetos do cenário que ficam no chão (abaixo dos tokens): a luz das tochas e a névoa passam por cima. Com o
+              chão na placa, saem no bloco das estruturas; aqui ficam os nós de clique. */}
           <MapPropLayer props={state.battle.props} grid={grid} scale={view.scale} layer="below" editing={gm && tool === "props"} selectedId={selectedPropId} tokens={tokens} tokenKey={tokenKey} weather={state.battle.weather} gpu={groundLit} />
 
           {/* Tochas: brilho quente em volta de quem tem tocha acesa. Abaixo da névoa: a luz só aparece
               onde se vê (não "vaza" pela parede para dentro de um cômodo coberto). */}
-          {groundLit ? (
-            <>
-              <GroundOutputLayer which="torches" view={stageView} size={stageSize} />
-              <GroundOutputLayer which="flame" view={stageView} size={stageSize} />
-            </>
-          ) : (
-            <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={state.battle.weather.light} />
-          )}
+          {/* com o chão na placa, o corpo das fontes de luz e as chamas saem no bloco das estruturas */}
+          {!groundLit && <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={state.battle.weather.light} />}
           <MapTorchLayer torches={state.battle.torches} grid={grid} editing={gm && tool === "torches" && !torchErase} fire={!groundLit} walls={state.battle.walls} />
           <MapChestLayer chests={state.battle.chests} grid={grid} editing={gm && tool === "chests"} clickable={tool === "move" && !placing && !gathering} />
 
           {/* Névoa de guerra (G): cobre mapa, efeitos, desenhos, paredes e brilho das tochas; os tokens ficam por cima. */}
-          {fogInput ? <GroundFogLayer view={stageView} size={stageSize} /> : <FogLayer fog={state.battle.fog} sight={state.battle.sight} grid={grid} gm={gm} draft={fogDraft} />}
+          {/* da placa: o véu cinza (mistura por saturação) e a fumaça, cada um num bloco */}
+          {fogInput ? (
+            <>
+              <BandAnchor band="fogTint" />
+              <BandAnchor band="fog" />
+            </>
+          ) : (
+            <FogLayer fog={state.battle.fog} sight={state.battle.sight} grid={grid} gm={gm} draft={fogDraft} />
+          )}
 
           {/* Alcance e aura: abaixo dos tokens. */}
           <Layer listening={false}>
@@ -2231,25 +2234,23 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             ))}
           </Layer>
 
-          {/* Copas e o que fica por cima dos tokens (o token passa por baixo; com alguém embaixo, fica meio transparente). */}
-          {groundLit && <GroundPropsImage which="above" view={stageView} size={stageSize} />}
+          {/* Copas e o que fica por cima dos tokens (o token passa por baixo; com alguém embaixo, fica meio transparente),
+              o que anda no ar (chuva, neve…: acima das copas, abaixo da luz, escurece à noite) e a moldura da cena (a mesa
+              cobre o que está fora; acima de tudo o que é do mapa, abaixo da luz). Com o chão na placa, os três saem no
+              bloco de cima (docs/design/saidas.md); os nós de clique dos objetos de cima ficam por cima dele. */}
+          {groundLit && <BandAnchor band="above" />}
           <MapPropLayer props={state.battle.props} grid={grid} scale={view.scale} layer="above" editing={gm && tool === "props"} selectedId={selectedPropId} tokens={tokens} tokenKey={tokenKey} weather={state.battle.weather} gpu={groundLit} />
-
-          {/* O que anda no ar (chuva, neve…): acima das copas, abaixo da luz (escurece à noite). */}
-          {weatherInput && <GroundWeatherLayer which="air" view={stageView} size={stageSize} />}
 
           {/* Luz da cena, sombras e tochas (docs/design/luz.md): multiplica tudo o que está embaixo; a interface do mapa
               (áreas, régua, pings) fica por cima, legível à noite. */}
-          {/* Moldura da cena: a mesa cobre o que está fora; acima de tudo o que é do mapa, abaixo da luz. */}
-          {frameInput && <GroundFrameLayer view={stageView} size={stageSize} />}
           {!groundLit && sceneFrame && (
             <Layer listening={false}>
               <FrameFallback frame={sceneFrame} style={sceneTable} grid={grid} view={view} size={size} />
             </Layer>
           )}
-          {groundLit && <GroundOutputLayer which="light" view={stageView} size={stageSize} />}
+          {groundLit && <BandAnchor band="light" />}
           {/* O que brilha sozinho no clima (brasas, vagalumes…) e o clarão do relâmpago: acima da luz. */}
-          {weatherInput && <GroundWeatherLayer which="glow" view={stageView} size={stageSize} />}
+          {groundLit && <BandAnchor band="glow" />}
 
           <Layer listening={false}>
             {Object.entries(areas).map(([pid, a]) => (

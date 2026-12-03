@@ -173,13 +173,14 @@ async function measureVariant(action: () => Promise<void>, tailMs = 500): Promis
   };
 }
 
-/** MB das telas 2D do mapa: as camadas do Konva e as saídas do chão (cada uma do tamanho da tela). */
+/**
+ * MB das telas do mapa que aparecem: as camadas do Konva e as telas dos blocos do chão (B-20), cada uma do tamanho da
+ * tela. As camadas escondidas (as marcas dos blocos) não entram: o navegador não guarda imagem para tela que não
+ * desenha.
+ */
 function canvasesMb(): number {
-  const canvases = new Set<HTMLCanvasElement>();
-  for (const layer of mapStage().getLayers()) canvases.add(layer.getNativeCanvasElement());
-  for (const value of Object.values(useGroundOutputs.getState())) if (value instanceof HTMLCanvasElement) canvases.add(value);
   let bytes = 0;
-  for (const canvas of canvases) bytes += canvas.width * canvas.height * 4;
+  for (const canvas of mapStage().content.querySelectorAll("canvas")) if (getComputedStyle(canvas).display !== "none") bytes += canvas.width * canvas.height * 4;
   return Math.round((bytes / 1048576) * 10) / 10;
 }
 
