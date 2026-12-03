@@ -569,6 +569,8 @@ export const GroundLayer = memo(function GroundLayer({
   // Zoom provisório: a escala do último desenho completo, o gesto em andamento e o desenho agendado para depois dele.
   const paintedScaleRef = useRef<number | null>(null);
   const zoomingRef = useRef(false);
+  // a visão do último desenho completo (os desenhos parciais seguem o tamanho e a visão dele)
+  const paintedViewRef = useRef<GroundView | null>(null);
   // arrastando a visão: o chão fica no desenho com folga até soltar (animando nele, B-09)
   const panning = useGroundOutputs((state) => state.panning);
   const panningRef = useRef(panning);
@@ -604,6 +606,7 @@ export const GroundLayer = memo(function GroundLayer({
       return;
     }
     // as imagens ficam presas ao mapa na visão deste desenho
+    paintedViewRef.current = frameView;
     setDrawnView({ x: frameView.stageX, y: frameView.stageY, scale: frameView.scale, width: frameView.width, height: frameView.height });
     present(target);
   };
@@ -707,16 +710,13 @@ export const GroundLayer = memo(function GroundLayer({
         governor.pause();
         return;
       }
-      // no meio do gesto de zoom nada é redesenhado (as imagens esticam); o desenho completo vem ao parar
-      if (zoomingRef.current) {
-        governor.pause();
-        return;
-      }
-      // Arrastando (B-09): a animação continua no desenho do gesto, com folga e na visão da última gravação (a mesma do
-      // desenho que está na tela; o palco anda dentro dela). Os desenhos parciais usam essa visão também, porque
-      // desenham no tamanho do último desenho completo.
-      const gesturing = panningRef.current;
-      const frameView = gesturing ? gestureViewRef.current(viewRef.current) : viewRef.current;
+      // Arrastando ou no zoom (B-09): a animação continua, refazendo o último desenho na mesma visão e no mesmo tamanho
+      // (o efeito do desenho, abaixo, garante que ele cobre a tela: no arraste é o desenho com folga de cada gravação;
+      // no zoom, o último completo ou o com folga, se aquele já não cobre). Desenhar na visão nova do React trocaria o
+      // tamanho do desenho a cada vez, e as texturas do tamanho dele seriam refeitas (um tranco no fim do zoom). O
+      // desenho nítido continua vindo ao soltar ou ao parar o zoom.
+      const gesturing = panningRef.current || zoomingRef.current;
+      const frameView = gesturing ? (paintedViewRef.current ?? gestureViewRef.current(viewRef.current)) : viewRef.current;
       // Anima com água, tocha tremulando ou poeira na tela, ou com a luz da cena ainda trocando.
       // os efeitos que mexem na luz pedem o desenho inteiro (a luz tremula com eles)
       const ground = renderer.visibleWater(frameView) || renderer.flickering(frameView) || renderer.swaying || renderer.busy || renderer.dusting(frameView) || (renderer.effecting && renderer.effectsLit);
@@ -729,11 +729,13 @@ export const GroundLayer = memo(function GroundLayer({
       if (now - lastDraw < FRAME_MS || !animating) return;
       lastDraw = now;
       timeRef.current = now / 1000;
-      // só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão)
+      // Só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão). Os desenhos parciais
+      // desenham no tamanho do último desenho completo, então usam a visão dele.
       if (!ground) {
-        if (renderer.effecting) renderer.renderEffects(frameView, timeRef.current);
-        if (renderer.fogging) renderer.renderFog(frameView, timeRef.current);
-        if (renderer.weathering) renderer.renderWeather(frameView);
+        const paintedView = paintedViewRef.current ?? frameView;
+        if (renderer.effecting) renderer.renderEffects(paintedView, timeRef.current);
+        if (renderer.fogging) renderer.renderFog(paintedView, timeRef.current);
+        if (renderer.weathering) renderer.renderWeather(paintedView);
         presentRef.current(renderer);
         return;
       }

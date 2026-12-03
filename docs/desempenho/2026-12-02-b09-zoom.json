@@ -1,0 +1,27 @@
+{
+  "when": "2026-12-02",
+  "item": "B-09 fase 3 (zoom animando)",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "how": "Cena pesada do teste + lago, zoom alto no rio (casas 46,6; cellPx 155), Automática, água animando à força (ignoreStall). A/B na mesma cena, alternando freezeGesture (chave temporária: a animação para no gesto, como antes) a cada rodada, 3 rodadas de cada. paints = quadros com desenho do chão durante a medida. rapido = 10 passos afastando e 10 aproximando a cada 16 ms + 500 ms; lentoAfastando / lentoAproximando = 10 passos a cada 60 ms + 300 ms.",
+  "rows": [
+    { "label": "rapido", "freeze": true, "fps": 50.7, "p95": 33.4, "worst": 50.1, "frames": 60, "paints": 19 },
+    { "label": "lentoAfastando", "freeze": true, "fps": 56.7, "p95": 17.1, "worst": 50, "frames": 53, "paints": 10 },
+    { "label": "lentoAproximando", "freeze": true, "fps": 59.8, "p95": 17, "worst": 33.5, "frames": 56, "paints": 23 },
+    { "label": "rapido", "freeze": false, "fps": 53, "p95": 33.3, "worst": 33.5, "frames": 66, "paints": 39 },
+    { "label": "lentoAfastando", "freeze": false, "fps": 57.5, "p95": 17.1, "worst": 33.2, "frames": 53, "paints": 31 },
+    { "label": "lentoAproximando", "freeze": false, "fps": 59.6, "p95": 17, "worst": 33.4, "frames": 55, "paints": 28 },
+    { "label": "rapido", "freeze": true, "fps": 53.7, "p95": 33.4, "worst": 50.1, "frames": 63, "paints": 20 },
+    { "label": "lentoAfastando", "freeze": true, "fps": 57.3, "p95": 17.3, "worst": 33.2, "frames": 53, "paints": 12 },
+    { "label": "lentoAproximando", "freeze": true, "fps": 58.7, "p95": 17, "worst": 49.6, "frames": 54, "paints": 22 },
+    { "label": "rapido", "freeze": false, "fps": 52.6, "p95": 33.2, "worst": 49.7, "frames": 62, "paints": 35 },
+    { "label": "lentoAfastando", "freeze": false, "fps": 57.6, "p95": 17.2, "worst": 33.3, "frames": 53, "paints": 31 },
+    { "label": "lentoAproximando", "freeze": false, "fps": 59, "p95": 17.1, "worst": 50.1, "frames": 54, "paints": 27 },
+    { "label": "rapido", "freeze": true, "fps": 54.6, "p95": 33.3, "worst": 33.5, "frames": 63, "paints": 19 },
+    { "label": "lentoAfastando", "freeze": true, "fps": 57.3, "p95": 17.2, "worst": 33.5, "frames": 53, "paints": 11 },
+    { "label": "lentoAproximando", "freeze": true, "fps": 58.5, "p95": 17, "worst": 50.1, "frames": 54, "paints": 22 },
+    { "label": "rapido", "freeze": false, "fps": 53.7, "p95": 33.3, "worst": 33.4, "frames": 65, "paints": 36 },
+    { "label": "lentoAfastando", "freeze": false, "fps": 56.6, "p95": 32.9, "worst": 33.2, "frames": 52, "paints": 28 },
+    { "label": "lentoAproximando", "freeze": false, "fps": 58.8, "p95": 17, "worst": 33.7, "frames": 54, "paints": 30 }
+  ]
+}
