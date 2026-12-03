@@ -84,3 +84,12 @@ No app, as telas devem cair de ~25 camadas Konva + 14 saídas 2D para ~12 camada
 - O **Electron empacotado** pode tratar `OffscreenCanvas` e `bitmaprenderer` diferente do Chromium do dev. Conferir no `npm run app` logo no começo da fase 3.
 - **Perda de contexto** do WebGL: o `OffscreenCanvas` tem os mesmos eventos. O caminho de recuperação de hoje precisa ser refeito para ele.
 - **Foto do mapa** (`rpgDev.foto`) e o teste de desempenho leem as saídas 2D (`groundOutputs`). Precisam passar a ler os blocos.
+
+## Como ficou (2026-12-02, etapas 3a–3c do B-20)
+
+- **7 blocos**, como na proposta. Sem WebGL 2 ou com o chão falhando, volta o caminho do Konva (grid, borda, névoa, paredes soltas e moldura em camadas próprias).
+- **Ordem entre as telas:** por posição no DOM, não por `z-index`. Cada bloco tem uma camada Konva vazia que marca o lugar dele (`BandAnchor`, `ground-band-<bloco>`). A tela do bloco é inserida logo depois da tela dessa camada, e um `MutationObserver` recoloca a tela quando o Konva tira e reinsere as telas dele (`Layer.setZIndex`). O palco ficou com 19 camadas Konva (eram 25).
+- **Toda saída vai para uma textura** (`copyTexSubImage2D` do canvas, ou do alvo de meia resolução para a névoa, o véu e a cobertura do clima), e o bloco é montado a partir das texturas. A luz e as saídas de meia resolução têm textura do tamanho delas. A textura de uma saída desligada é liberada. O grid não tem textura: é desenhado na hora de montar o bloco do chão.
+- **`preserveDrawingBuffer` saiu.** O `swatch` e o `propIcon` desenham num framebuffer próprio e não dependiam dele. A perda de contexto funciona: o mapa volta ao Konva e, quando o contexto volta, volta aos blocos, sem imagem velha da placa por cima.
+- **Números no notebook** (1600 × 900, mesmo zoom de partida): telas do mapa 244 → 118 MB; texturas 95 → 154 MB; total ~339 → ~272 MB; processador por desenho 2,3 → ~1,2 ms. O fps ficou igual (o notebook não fica preso nas cópias nesse teste; o ganho de fps da prova de conceito era com tudo animando a cada quadro, o caso do B-09). Teste completo: todos os cenários com p95 ≤ 33 ms; memória do `water50` estável.
+- **Electron 44.9.3** (Chromium 152): `OffscreenCanvas` com WebGL 2 e `bitmaprenderer` funcionam, e os blocos aparecem iguais aos do navegador.

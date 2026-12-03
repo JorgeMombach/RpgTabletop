@@ -213,7 +213,7 @@ export class GroundRenderer {
     smallScreen = false,
   ) {
     // placa dedicada, quando houver (B-06): sem pedir, o navegador pode desenhar na integrada do processador
-    const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true, powerPreference: GPU_PREFERENCE });
+    const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false, alpha: true, powerPreference: GPU_PREFERENCE });
     if (!gl) throw new Error("WebGL 2 indisponível");
     this.gl = gl;
     rememberGpu(gl);
@@ -832,8 +832,7 @@ export class GroundRenderer {
     // A cobertura do chão (poças, neve, molhado) é macia: meia resolução, ampliada (B-08). A chuva e o que brilha no ar
     // têm riscos e pontos finos e ficam na resolução do canvas.
     this.pass("weatherCover");
-    this.drawHalf(width, height, (halfWidth, halfHeight) => this.weather.drawCover(view, halfWidth, halfHeight, now, ground));
-    this.keep("weatherGround");
+    this.keepHalf("weatherGround", width, height, (halfWidth, halfHeight) => this.weather.drawCover(view, halfWidth, halfHeight, now, ground));
     for (const [label, draw, target] of [
       ["weatherAir", () => this.weather.drawAir(view, width, height, now), "weatherAir"],
       ["weatherGlow", () => this.weather.drawGlow(view, width, height, now), "weatherGlow"],
@@ -863,8 +862,7 @@ export class GroundRenderer {
       ["fogTint", (halfWidth: number, halfHeight: number) => this.fog.renderTint(view, halfWidth, halfHeight, time), "fogTint"],
     ] as const) {
       this.pass(label);
-      this.drawHalf(width, height, draw);
-      this.keep(target);
+      this.keepHalf(target, width, height, draw);
     }
   }
 
@@ -875,16 +873,12 @@ export class GroundRenderer {
   private half: { texture: WebGLTexture; framebuffer: WebGLFramebuffer; width: number; height: number } | null = null;
 
   /**
-   * `draw` num alvo com a metade do canvas em cada lado (o viewport e o framebuffer já ligados, limpo), depois
-   * ampliado com filtro linear para o canvas inteiro, que fica só com isso (limpo antes).
+   * `draw` num alvo com a metade do canvas em cada lado, guardado direto na saída (B-20, etapa 3c): a textura dela fica
+   * em meia resolução e o bloco a estica com filtro linear, como a ampliação para o canvas fazia antes.
    */
-  private drawHalf(width: number, height: number, draw: (halfWidth: number, halfHeight: number) => void) {
-    const { gl } = this;
+  private keepHalf(name: GroundOutput, width: number, height: number, draw: (halfWidth: number, halfHeight: number) => void) {
     this.renderHalf(width, height, draw);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.disable(gl.BLEND);
-    this.blitHalf(width, height);
+    if (this.half) this.keep(name, { width: this.half.width, height: this.half.height }, this.half.framebuffer);
   }
 
   /**
@@ -965,27 +959,30 @@ export class GroundRenderer {
   }
 
   /**
-   * Guarda o desenho que está no canvas WebGL agora na textura de uma saída (cópia dentro da placa), do tamanho `size`
-   * (o do desenho, ou menor para uma saída macia, como a luz): o canto de baixo à esquerda do canvas (no WebGL a linha
-   * 0 é a de baixo), que é o canvas inteiro fora do gesto. A textura tem o tamanho do canvas (o gesto não a refaz).
+   * Guarda o desenho que está no canvas WebGL agora (ou em `source`, o alvo de meia resolução) na textura de uma saída
+   * (cópia dentro da placa), do tamanho `size` (o do desenho, ou menor para uma saída macia, como a luz e a névoa): o
+   * canto de baixo à esquerda (no WebGL a linha 0 é a de baixo), que é o alvo inteiro fora do gesto. A textura tem o
+   * tamanho da saída e só é refeita quando não cabe ou passa do canvas (o desenho menor do gesto usa a mesma).
    */
-  private keep(name: GroundOutput, size: { width: number; height: number } = this.drawSize) {
+  private keep(name: GroundOutput, size: { width: number; height: number } = this.drawSize, source: WebGLFramebuffer | null = null) {
     const { gl, canvas } = this;
     if (groundDiagnostics.skipCopies) return;
     // teste de desempenho: a cópia conta à parte, e o passo de antes continua depois dela
     const resume = this.passLabel;
     this.pass("copies");
     let output = this.outputs.get(name);
-    if (!output || output.textureWidth !== canvas.width || output.textureHeight !== canvas.height) {
+    const fits = output !== undefined && output.textureWidth >= size.width && output.textureHeight >= size.height && output.textureWidth <= canvas.width && output.textureHeight <= canvas.height;
+    if (!output || !fits) {
       if (output) gl.deleteTexture(output.texture);
-      const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
-      output = { texture, textureWidth: canvas.width, textureHeight: canvas.height, width: 0, height: 0 };
+      const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size.width, size.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      output = { texture, textureWidth: size.width, textureHeight: size.height, width: 0, height: 0 };
       this.outputs.set(name, output);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, source);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, output.texture);
     gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, size.width, size.height);
+    if (source) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     output.width = size.width;
     output.height = size.height;
     this.freshOutputs.add(name);
@@ -1029,6 +1026,12 @@ export class GroundRenderer {
     const resume = this.passLabel;
     this.pass("bands");
     const frames: BandFrame[] = [];
+    // saída desligada (clima parou, névoa saiu, cena sem luz): a textura dela é liberada (volta no próximo desenho dela)
+    for (const [name, output] of this.outputs) {
+      if (this.outputLive(name)) continue;
+      gl.deleteTexture(output.texture);
+      this.outputs.delete(name);
+    }
     for (const band of GROUND_BANDS) {
       // o grid não tem textura: entra se estiver ligado e visível na visão do chão
       const live = GROUND_OUTPUTS.filter((name) => BAND_OF[name] === band && (name === "grid" || this.outputs.has(name)) && this.outputLive(name));
