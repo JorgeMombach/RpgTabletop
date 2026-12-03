@@ -564,10 +564,12 @@ export const GroundLayer = memo(function GroundLayer({
     ...widerView(frameView),
     pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO) * gestureResolution(mapQuality, resolution),
   });
+  const gestureViewRef = useRef(gestureView);
+  gestureViewRef.current = gestureView;
   // Zoom provisório: a escala do último desenho completo, o gesto em andamento e o desenho agendado para depois dele.
   const paintedScaleRef = useRef<number | null>(null);
   const zoomingRef = useRef(false);
-  // arrastando a visão: o chão fica no desenho com folga até soltar (sem animar)
+  // arrastando a visão: o chão fica no desenho com folga até soltar (animando nele, B-09)
   const panning = useGroundOutputs((state) => state.panning);
   const panningRef = useRef(panning);
   panningRef.current = panning;
@@ -706,30 +708,36 @@ export const GroundLayer = memo(function GroundLayer({
         return;
       }
       // no meio do gesto de zoom nada é redesenhado (as imagens esticam); o desenho completo vem ao parar
-      if (zoomingRef.current || panningRef.current) {
+      if (zoomingRef.current) {
         governor.pause();
         return;
       }
+      // Arrastando (B-09): a animação continua no desenho do gesto, com folga e na visão da última gravação (a mesma do
+      // desenho que está na tela; o palco anda dentro dela). Os desenhos parciais usam essa visão também, porque
+      // desenham no tamanho do último desenho completo.
+      const gesturing = panningRef.current;
+      const frameView = gesturing ? gestureViewRef.current(viewRef.current) : viewRef.current;
       // Anima com água, tocha tremulando ou poeira na tela, ou com a luz da cena ainda trocando.
       // os efeitos que mexem na luz pedem o desenho inteiro (a luz tremula com eles)
-      const ground = renderer.visibleWater(viewRef.current) || renderer.flickering(viewRef.current) || renderer.swaying || renderer.busy || renderer.dusting(viewRef.current) || (renderer.effecting && renderer.effectsLit);
+      const ground = renderer.visibleWater(frameView) || renderer.flickering(frameView) || renderer.swaying || renderer.busy || renderer.dusting(frameView) || (renderer.effecting && renderer.effectsLit);
       const animating = ground || renderer.fogging || renderer.effecting || renderer.weathering;
       // Resolução dinâmica (docs/design/desempenho.md): só conta com o mapa animando, sem trabalho pontual (relevo,
-      // água chegando) e com a janela em foco; quadros perdidos baixam os pixels do chão, um degrau por vez.
-      if (mapQualityRef.current !== "auto" || !animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
+      // água chegando) e com a janela em foco; quadros perdidos baixam os pixels do chão, um degrau por vez. No gesto
+      // não conta (os pixels são os do gesto, e trocar a resolução no meio refaria o desenho inteiro).
+      if (gesturing || mapQualityRef.current !== "auto" || !animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
       else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: governor.scale });
       if (now - lastDraw < FRAME_MS || !animating) return;
       lastDraw = now;
       timeRef.current = now / 1000;
       // só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão)
       if (!ground) {
-        if (renderer.effecting) renderer.renderEffects(viewRef.current, timeRef.current);
-        if (renderer.fogging) renderer.renderFog(viewRef.current, timeRef.current);
-        if (renderer.weathering) renderer.renderWeather(viewRef.current);
+        if (renderer.effecting) renderer.renderEffects(frameView, timeRef.current);
+        if (renderer.fogging) renderer.renderFog(frameView, timeRef.current);
+        if (renderer.weathering) renderer.renderWeather(frameView);
         presentRef.current(renderer);
         return;
       }
-      paintRef.current(renderer, viewRef.current, timeRef.current, waterDraftRef.current);
+      paintRef.current(renderer, frameView, timeRef.current, waterDraftRef.current, gesturing);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
