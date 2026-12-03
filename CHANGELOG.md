@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.17.0] - 2026-12-02
+
 ### Adicionado
 
 - **Qual placa de vídeo desenha o mapa:** o medidor de fps mostra o nome da placa (passe o mouse para o nome completo). Num PC com placa dedicada, se aparecer a integrada do processador, o README explica como trocar no Windows.
@@ -522,7 +524,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.17.0...HEAD
+[2.17.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...v2.17.0
 [2.16.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.15.0...v2.16.0
 [2.15.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.14.0...v2.15.0
 [2.14.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.13.0...v2.14.0

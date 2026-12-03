@@ -2,7 +2,7 @@
 
 Defeitos e acabamentos achados nas revisões de cada entrega e deixados para depois (nenhum quebra o uso). Cada um tem a área e onde mexer. Ao corrigir, apague a linha (ou marque `[x]`) no mesmo PR. Trabalho maior vai para o [backlog](backlog.md).
 
-Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.16](testes/2.16.md), [2.14 e 2.15](testes/2.14-2.15.md). Versão nova: `docs/testes/<versão>.md` e cada entrega acrescenta lá o que testar.
+Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](testes/2.17.md), [2.16](testes/2.16.md), [2.14 e 2.15](testes/2.14-2.15.md). Versão nova: `docs/testes/<versão>.md` e cada entrega acrescenta lá o que testar.
 
 ### Desempenho e estabilidade ([docs/design/desempenho.md](design/desempenho.md))
 - [ ] **Primeiro zoom depois de abrir a cena:** agora um quadro de ~130–150 ms (era 350–450), só na primeira vez. Medido com os quadros longos do navegador: cai uns 400 ms depois da última rodinha (o desenho completo na escala nova) e não tem script nenhum acima de 5 ms; é o navegador compondo as telas. Sobra para um perfil do navegador no app instalado.
