@@ -10,7 +10,7 @@ import { setDicePrefs, useApp } from "../store";
 import { dragStage, fitMap, mapStage, measure, screenPointOf, settle, stageContent, wait } from "./bench";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { gpuMemoryMb, startGpuMemory, stopGpuMemory } from "./gpuMemory";
-import { dragReliefBrush, withReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
+import { dragBrush, withReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
 
 /**
  * Diagnóstico do arraste (B-08): na cena pesada, com água na tela em zoom alto (o caso do dono: "fps = 18"), mede o
@@ -284,7 +284,7 @@ export async function diagnose(): Promise<DiagnosisReport> {
     await settle();
     const reliefDrag = await withReliefBrush(() =>
       withReliefTimers(async () => {
-        variants.reliefDrag = await measureVariant(dragReliefBrush, 0);
+        variants.reliefDrag = await measureVariant(dragBrush, 0);
       }),
     );
     await settle();

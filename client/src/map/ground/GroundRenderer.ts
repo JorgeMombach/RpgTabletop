@@ -1,4 +1,4 @@
-import { isWaterTerrain, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type MapQuality, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
+import { isWaterTerrain, TERRAIN_CHUNK_CELLS, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type MapQuality, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
 import { bindTextures, createTexture, drawToImage, imageTexture, linkProgram, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment, WET_FRAGMENT } from "./terrainShader";
 import { LightPass, type LightingInput } from "./lightPass";
@@ -39,6 +39,11 @@ export const MAX_PIXEL_RATIO = 2;
 const TORCH_MARGIN = 10;
 /** Pontos finos por pedaço (lado). */
 const CHUNK_SIDE = 32;
+/**
+ * Folga, em casas, em volta dos pedaços de terreno mudados ao refazer só um retângulo do chão (B-22): o "perto da
+ * água" alcança 4 casas e a borda dos terrenos, um pouco mais que uma.
+ */
+const TERRAIN_PATCH_MARGIN = 5;
 /** Opacidade da ponte e da escada sendo postas (aprovada na página de teste do B-12, docs/design/previas-teste.html). */
 const DRAFT_OPACITY = 0.5;
 /** A qualidade do mapa no shader do terreno (B-19): Leve tira o relevo e a sombra; Nítida soma grão e brilho. */
@@ -167,6 +172,17 @@ export class GroundRenderer {
    * relevo era o mais caro do desenho enquanto se pinta relevo).
    */
   private reliefDirty = false;
+  /**
+   * Só o piso mudou (passada do pincel, piso confirmado): refaz só a camada dos pisos, que não lê nem é lida pelo
+   * terreno, pelo relevo ou pelas pontes (B-22: o terreno inteiro a cada passo do pincel de piso).
+   */
+  private floorsDirty = false;
+  /**
+   * Pedaços de terreno que mudaram desde o último desenho (em casas, com a folga de `TERRAIN_PATCH_MARGIN`), quando foi
+   * só isso: o chão é refeito só nesse retângulo da tela (B-22: o terreno inteiro a cada passo do pincel de terreno
+   * levava ~27 ms de placa no notebook). `null` = nada mudou ou o desenho inteiro já vai ser refeito.
+   */
+  private terrainPatch: { left: number; top: number; right: number; bottom: number } | null = null;
 
   /** Resposta do `supported()` (a pergunta abre um contexto de teste: uma vez por página basta). */
   private static supportedAnswer: boolean | null = null;
@@ -376,7 +392,7 @@ export class GroundRenderer {
   setFloors(chunks: FloorChunks) {
     if (this.gl.isContextLost()) return;
     this.floor.setChunks(chunks);
-    this.terrainDirty = true;
+    this.floorsDirty = true;
   }
 
   /** Onde há dunas (do relevo) e o vento do clima, para a poeira. */
@@ -472,12 +488,14 @@ export class GroundRenderer {
     const { gl } = this;
     // Contexto perdido: nada a fazer até o navegador devolver (aí o motor é refeito e tudo sobe de novo).
     if (gl.isContextLost()) return;
-    this.terrainDirty = true;
     this.wetDirty = true;
     // Terrenos que aparecem em algum pedaço: só eles ganham passada (e programa).
     this.present = new Set(Object.values(chunks).flatMap((chunk) => TERRAINS.filter((terrain) => chunk[terrain] !== undefined)));
     const bounds = terrainBounds(chunks);
-    if (!bounds) return this.releaseWeights();
+    if (!bounds) {
+      this.terrainDirty = true;
+      return this.releaseWeights();
+    }
     const width = bounds.cols * CHUNK_SIDE + 2;
     const height = bounds.rows * CHUNK_SIDE + 2;
     const limit = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -486,6 +504,7 @@ export class GroundRenderer {
     const sameArea = current && current.cx === bounds.cx && current.cy === bounds.cy && current.cols === bounds.cols && current.rows === bounds.rows;
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     if (!sameArea || changed === "all" || !this.weights) {
+      this.terrainDirty = true;
       this.releaseWeights();
       const all = terrainWeights(chunks, bounds);
       const first = this.weightTexture(width, height);
@@ -502,6 +521,15 @@ export class GroundRenderer {
     const blockBytes = CHUNK_SIDE * CHUNK_SIDE * 4;
     changed.forEach((key, index) => {
       const [cx, cy] = key.split(",").map(Number);
+      // a mesma área de antes e só alguns pedaços: o chão é refeito só em volta deles (com a folga)
+      const patch = this.terrainPatch;
+      const left = cx * TERRAIN_CHUNK_CELLS - TERRAIN_PATCH_MARGIN;
+      const top = cy * TERRAIN_CHUNK_CELLS - TERRAIN_PATCH_MARGIN;
+      const right = (cx + 1) * TERRAIN_CHUNK_CELLS + TERRAIN_PATCH_MARGIN;
+      const bottom = (cy + 1) * TERRAIN_CHUNK_CELLS + TERRAIN_PATCH_MARGIN;
+      this.terrainPatch = patch
+        ? { left: Math.min(patch.left, left), top: Math.min(patch.top, top), right: Math.max(patch.right, right), bottom: Math.max(patch.bottom, bottom) }
+        : { left, top, right, bottom };
       const x = 1 + (cx - bounds.cx) * CHUNK_SIDE;
       const y = 1 + (cy - bounds.cy) * CHUNK_SIDE;
       for (const [texture, data] of [
@@ -599,12 +627,31 @@ export class GroundRenderer {
       this.drawBridges(view, width, height, reliefLight);
       this.terrainDirty = this.terrain.pending || this.floor.pending || this.bridges.pending || this.stairs.pending;
       this.reliefDirty = false;
-    } else if (this.reliefDirty) {
-      addCount("reliefRedraws", 1);
-      this.drawRelief(view, width, height, reliefLight);
-      this.drawBridges(view, width, height, reliefLight);
-      // Programa de ponte ou de escada ainda compilando: refaz no próximo quadro.
-      this.reliefDirty = this.bridges.pending || this.stairs.pending;
+      this.floorsDirty = false;
+      this.terrainPatch = null;
+    } else {
+      if (this.terrainPatch) {
+        // Só alguns pedaços do terreno mudaram: terreno, pisos e pontes (os dois leem a água do terreno) refeitos só no
+        // retângulo deles; o relevo não lê o terreno.
+        addCount("terrainPatches", 1);
+        this.drawTerrainPatch(this.terrainPatch, view, width, height, waterDraft, reliefLight);
+        this.terrainPatch = null;
+        // Programa de um terreno novo na cena ainda compilando: o desenho inteiro é refeito no próximo quadro.
+        this.terrainDirty = this.terrain.pending || this.floor.pending || this.bridges.pending || this.stairs.pending;
+      }
+      if (this.floorsDirty) {
+        addCount("floorRedraws", 1);
+        this.drawFloors(view, width, height, reliefLight);
+        // Programa de piso ainda compilando: refaz no próximo quadro.
+        this.floorsDirty = this.floor.pending;
+      }
+      if (this.reliefDirty) {
+        addCount("reliefRedraws", 1);
+        this.drawRelief(view, width, height, reliefLight);
+        this.drawBridges(view, width, height, reliefLight);
+        // Programa de ponte ou de escada ainda compilando: refaz no próximo quadro.
+        this.reliefDirty = this.bridges.pending || this.stairs.pending;
+      }
     }
     // Barranco e fundo da água na resolução da tela (só refaz quando a visão ou a água mudam).
     this.pass("waterBake");
@@ -1032,6 +1079,34 @@ export class GroundRenderer {
       origin: [weights.bounds.cx * CHUNK_SIDE - 1, weights.bounds.cy * CHUNK_SIDE - 1] satisfies [number, number],
       size: [weights.bounds.cols * CHUNK_SIDE + 2, weights.bounds.rows * CHUNK_SIDE + 2] satisfies [number, number],
     };
+  }
+
+  /**
+   * Terreno, pisos e pontes refeitos só no retângulo `patch` (em casas) da tela, com o recorte da placa (`scissor`):
+   * os passos desenham a tela inteira, mas a placa só pinta (e só limpa) dentro do recorte. Fora da tela, nada.
+   */
+  private drawTerrainPatch(patch: { left: number; top: number; right: number; bottom: number }, view: GroundView, width: number, height: number, waterDraft: boolean, scene: SceneLight) {
+    const { gl } = this;
+    // da casa para o pixel do desenho (o canvas cobre a tela; a linha 0 do WebGL é a de baixo)
+    const toX = (col: number) => ((view.offsetX + col * view.cellPx) * view.scale + view.stageX) * (width / view.width);
+    const toY = (row: number) => ((view.offsetY + row * view.cellPx) * view.scale + view.stageY) * (height / view.height);
+    const left = Math.max(0, Math.floor(toX(patch.left)));
+    const right = Math.min(width, Math.ceil(toX(patch.right)));
+    const top = Math.max(0, Math.floor(toY(patch.top)));
+    const bottom = Math.min(height, Math.ceil(toY(patch.bottom)));
+    if (right <= left || bottom <= top) return;
+    // o "perto da água" é desenhado inteiro (noutro tamanho, sem recorte) antes de ligar o recorte
+    const weights = this.weights;
+    if (weights) this.wetNear([weights.bounds.cols * CHUNK_SIDE + 2, weights.bounds.rows * CHUNK_SIDE + 2]);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(left, height - bottom, right - left, bottom - top);
+    try {
+      this.drawTerrain(view, width, height, waterDraft, scene);
+      this.drawFloors(view, width, height, scene);
+      this.drawBridges(view, width, height, scene);
+    } finally {
+      gl.disable(gl.SCISSOR_TEST);
+    }
   }
 
   private drawBridges(view: GroundView, width: number, height: number, scene: SceneLight) {

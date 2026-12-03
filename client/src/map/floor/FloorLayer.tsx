@@ -7,21 +7,25 @@ import {
   type MapConfig,
 } from "@rpg/shared";
 import { useMemo } from "react";
+import { useApp } from "../../store";
 import { Shape as KShape } from "react-konva";
 import { FLOOR_FLAT_COLOR } from "./floorArt";
 
 /**
  * Pisos sem WebGL 2 (docs/design/pisos.md): cada ponto fino com piso vira um quadradinho de 1/4 de casa na cor
  * chapada do material, para o mestre não perder o piso. Cada pedaço é uma imagem guardada (um pixel por ponto),
- * esticada sem suavizar.
+ * esticada sem suavizar. A prévia da passada (`floorPreview`, no estado do app) esta camada assina sozinha (B-22).
  */
 export function FloorLayer({
-  chunks,
+  committed,
   grid,
 }: {
-  chunks: FloorChunks;
+  /** O piso confirmado pelo servidor. */
+  committed: FloorChunks;
   grid: Pick<MapConfig, "cellPx" | "offsetX" | "offsetY">;
 }) {
+  const floorPreview = useApp((state) => state.floorPreview);
+  const chunks = floorPreview ?? committed;
   const images = useMemo(() => {
     const out: { canvas: HTMLCanvasElement; cx: number; cy: number }[] = [];
     for (const [key, text] of Object.entries(chunks)) {

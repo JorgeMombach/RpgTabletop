@@ -120,11 +120,43 @@ export async function withReliefBrush<Result>(work: () => Promise<Result>): Prom
   }
 }
 
+/** Como o `withReliefBrush`, com o pincel de terreno (B-22: areia, raio 3, força cheia). */
+export async function withTerrainBrush<Result>(work: () => Promise<Result>): Promise<Result> {
+  const before = useApp.getState();
+  const previousTool = before.tool;
+  const previousBrush = before.terrainBrush;
+  setTool("terrain");
+  useApp.setState({ terrainBrush: { ...previousBrush, terrain: "sand", radius: 3, strength: 1, shape: "brush" } });
+  try {
+    await wait(300);
+    return await work();
+  } finally {
+    setTool(previousTool);
+    useApp.setState({ terrainBrush: previousBrush });
+  }
+}
+
+/** Como o `withReliefBrush`, com o pincel de piso (B-22: tábuas, raio 2). */
+export async function withFloorBrush<Result>(work: () => Promise<Result>): Promise<Result> {
+  const before = useApp.getState();
+  const previousTool = before.tool;
+  const previousBrush = before.floorBrush;
+  setTool("floor");
+  useApp.setState({ floorBrush: { ...previousBrush, material: "plank", mode: "brush", radius: 2 } });
+  try {
+    await wait(300);
+    return await work();
+  } finally {
+    setTool(previousTool);
+    useApp.setState({ floorBrush: previousBrush });
+  }
+}
+
 /**
- * Arrasta o pincel de relevo em zigue-zague pela cena pesada, em ~2 s, com o mapa enquadrado (a ferramenta já
- * escolhida: `withReliefBrush`). Ao soltar, o traço vai ao servidor como o da pessoa.
+ * Arrasta o pincel em zigue-zague pela cena pesada, em ~2 s, com o mapa enquadrado (a ferramenta já escolhida:
+ * `withReliefBrush`, `withTerrainBrush` ou `withFloorBrush`). Ao soltar, o traço vai ao servidor como o da pessoa.
  */
-export async function dragReliefBrush() {
+export async function dragBrush() {
   const content = stageContent();
   // Eventos de ponteiro: o mapa escuta `onPointerDown/Move/Up`, e o Konva só os dispara para eventos de ponteiro (os
   // de mouse viram `mousedown` etc., que o pincel não escuta).

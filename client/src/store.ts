@@ -164,6 +164,11 @@ export interface AppStore extends DicePrefs {
   journalLoaded: boolean;
   /** Terreno pintado da cena (criação de mapa): chega à parte, pedaço a pedaço. */
   terrain: TerrainChunks;
+  /**
+   * Prévia da passada de terreno do mestre (pincel ou retângulo, até o servidor responder); `null` = sem passada. Fica
+   * no estado do app para o chão assinar sozinho (B-22): assinada pelo mapa, cada passo redesenhava o mapa inteiro.
+   */
+  terrainPreview: TerrainChunks | null;
   /** Relevo da cena (vem por evento próprio, como o terreno). */
   relief: ReliefChunks;
   /** Sobe quando o relevo chega inteiro (troca de cena, entrada). */
@@ -255,6 +260,7 @@ export const useApp = create<AppStore>(() => ({
   journal: [],
   journalLoaded: false,
   terrain: {},
+  terrainPreview: null,
   terrainEpoch: 0,
   relief: {},
   reliefEpoch: 0,

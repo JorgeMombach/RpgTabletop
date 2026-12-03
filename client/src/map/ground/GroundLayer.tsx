@@ -88,9 +88,7 @@ function changedChunks<Chunk>(before: Record<string, Chunk>, after: Record<strin
 }
 
 export const GroundLayer = memo(function GroundLayer({
-  chunks,
   committed,
-  draft,
   epoch,
   currents,
   props,
@@ -104,7 +102,7 @@ export const GroundLayer = memo(function GroundLayer({
   sceneStyle,
   gm,
   dust,
-  floors,
+  confirmedFloors,
   bridges,
   stairs,
   bridgeDraft,
@@ -145,8 +143,8 @@ export const GroundLayer = memo(function GroundLayer({
    * componente assina sozinho (B-10): assinada pelo mapa, cada passo do pincel redesenhava o mapa inteiro no React.
    */
   confirmedRelief: ReliefChunks;
-  /** Piso da cena (com a prévia da passada, se houver). */
-  floors: FloorChunks;
+  /** Piso confirmado pelo servidor, sem a prévia da passada (esta o componente assina sozinho, como a do relevo). */
+  confirmedFloors: FloorChunks;
   /** Vento do clima para a poeira das dunas: 0 = nada, 1 = vento, 2 = tempestade de areia; direção 1 = direita. */
   dust: { level: 0 | 1 | 2; direction: 1 | -1 };
   /** Paredes, portas e janelas (com a prévia de *Trocar desenho* já aplicada): desenhadas na placa de vídeo. */
@@ -160,11 +158,11 @@ export const GroundLayer = memo(function GroundLayer({
   reliefEpoch: number;
   /** Paredes, luzes e luz da cena (docs/design/luz.md); `null` = sem luz na placa (fica a película de antes). */
   lighting: LightingInput | null;
-  /** O terreno a desenhar (com a prévia da passada do pincel, se houver). */
-  chunks: TerrainChunks;
-  /** O terreno confirmado pelo servidor (o que a água usa). */
+  /**
+   * O terreno confirmado pelo servidor (o que a água usa). A prévia da passada (`terrainPreview`, no estado do app) o
+   * componente assina sozinho (B-22), como a do relevo.
+   */
   committed: TerrainChunks;
-  draft: boolean;
   /** Sobe a cada terreno inteiro novo (outra cena, arquivo carregado): tudo sobe de novo. */
   epoch: number;
   currents: WaterCurrent[];
@@ -182,6 +180,12 @@ export const GroundLayer = memo(function GroundLayer({
   // Relevo a desenhar: a prévia da pincelada, se houver, senão o confirmado.
   const reliefPreview = useApp((state) => state.reliefPreview);
   const relief = reliefPreview ?? confirmedRelief;
+  // Terreno e piso a desenhar: a prévia da passada, se houver (assinadas aqui, não no mapa: B-22).
+  const terrainPreview = useApp((state) => state.terrainPreview);
+  const chunks = terrainPreview ?? committed;
+  const draft = terrainPreview !== null;
+  const floorPreview = useApp((state) => state.floorPreview);
+  const floors = floorPreview ?? confirmedFloors;
   // Relevo: um pedido ao Worker por vez (o que muda durante ele vai junto no próximo), sempre com o relevo mais novo.
   const reliefQueue = useRef(new ReliefQueue());
   const reliefLatest = useRef(relief);

@@ -5,7 +5,7 @@ import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
-import { dragReliefBrush, withReliefBrush, withReliefTimers, type ReliefDragDetail } from "./reliefDrag";
+import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
 import { useApp } from "../store";
 
 /**
@@ -15,7 +15,7 @@ import { useApp } from "../store";
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
-export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "bridgeDraft" | "stairDraft" | "propGhost" | "forestWind";
+export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "terrainDrag" | "floorDrag" | "bridgeDraft" | "stairDraft" | "propGhost" | "forestWind";
 
 export interface ScenarioResult {
   frames: number;
@@ -39,6 +39,9 @@ export interface BenchReport {
   water50Before?: { heapMb: number | null; gl: GlCounts };
   /** Só com o "relevo arrastando" (B-10): cronômetros das peças do relevo e quadros longos durante o arraste. */
   reliefDrag?: ReliefDragDetail;
+  /** Só com o "terreno/piso arrastando" (B-22): os mesmos cronômetros, durante o arraste de cada pincel. */
+  terrainDrag?: ReliefDragDetail;
+  floorDrag?: ReliefDragDetail;
   /** Conexões na mesa ao começar; mais de 1 = outra aba do app redesenhando junto, e a medição não vale. */
   connections: number | null;
 }
@@ -220,7 +223,7 @@ export async function repeatReliefDrag(times: number, withPasses = false): Promi
     for (let index = 0; index < times; index++) {
       detail = await withReliefBrush(() =>
         withReliefTimers(async () => {
-          results.push(await measure(dragReliefBrush, 0));
+          results.push(await measure(dragBrush, 0));
         }, withPasses),
       );
       await settle();
@@ -294,11 +297,34 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       // só o arraste conta; o traço confirmado depois (servidor, relevo novo) assenta fora da medida e é desfeito
       reliefDrag = await withReliefBrush(() =>
         withReliefTimers(async () => {
-          scenarios.reliefDrag = await measure(dragReliefBrush, 0);
+          scenarios.reliefDrag = await measure(dragBrush, 0);
         }),
       );
       await settle();
       await undo("relief");
+      await settle();
+    }
+    // pincel de terreno e de piso arrastando (B-22), como o de relevo; o traço confirmado é desfeito fora da medida
+    let terrainDrag: ReliefDragDetail | undefined;
+    if (wanted("terrainDrag")) {
+      terrainDrag = await withTerrainBrush(() =>
+        withReliefTimers(async () => {
+          scenarios.terrainDrag = await measure(dragBrush, 0);
+        }),
+      );
+      await settle();
+      await undo("terrain");
+      await settle();
+    }
+    let floorDrag: ReliefDragDetail | undefined;
+    if (wanted("floorDrag")) {
+      floorDrag = await withFloorBrush(() =>
+        withReliefTimers(async () => {
+          scenarios.floorDrag = await measure(dragBrush, 0);
+        }),
+      );
+      await settle();
+      await undo("floor");
       await settle();
     }
     // rascunho de ponte e de escada seguindo o mouse (B-12); a ponte posta no fim é desfeita fora da medida
@@ -323,6 +349,8 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       scenarios,
       ...(water50Before && { water50Before }),
       ...(reliefDrag && { reliefDrag }),
+      ...(terrainDrag && { terrainDrag }),
+      ...(floorDrag && { floorDrag }),
       connections,
     };
   } finally {

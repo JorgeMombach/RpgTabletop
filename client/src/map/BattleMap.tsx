@@ -202,7 +202,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const stairShape = useApp((s) => s.stairBrush.shape);
   // Lidos no desenho da prévia do pincel dos objetos.
   const { propMode: propBrushMode, scatterSize: propBrushSize } = useApp(useShallow((s) => ({ propMode: s.propMode, scatterSize: s.scatterSize })));
-  const { tool, selectedId, hoverId, rulers, pings, areas, areaKind, areaFeet, calibRect, mapImage, placing, gathering, terrain, terrainEpoch, relief, reliefEpoch, floors, floorPreview, groundFailed } = useApp(useShallow((s) => ({ tool: s.tool, selectedId: s.selectedId, hoverId: s.hoverId, rulers: s.rulers, pings: s.pings, areas: s.areas, areaKind: s.areaKind, areaFeet: s.areaFeet, calibRect: s.calibRect, mapImage: s.mapImage, placing: s.placing, gathering: s.gathering, terrain: s.terrain, terrainEpoch: s.terrainEpoch, relief: s.relief, reliefEpoch: s.reliefEpoch, floors: s.floors, floorPreview: s.floorPreview, groundFailed: s.groundFailed })));
+  const { tool, selectedId, hoverId, rulers, pings, areas, areaKind, areaFeet, calibRect, mapImage, placing, gathering, terrain, terrainEpoch, relief, reliefEpoch, floors, groundFailed } = useApp(useShallow((s) => ({ tool: s.tool, selectedId: s.selectedId, hoverId: s.hoverId, rulers: s.rulers, pings: s.pings, areas: s.areas, areaKind: s.areaKind, areaFeet: s.areaFeet, calibRect: s.calibRect, mapImage: s.mapImage, placing: s.placing, gathering: s.gathering, terrain: s.terrain, terrainEpoch: s.terrainEpoch, relief: s.relief, reliefEpoch: s.reliefEpoch, floors: s.floors, groundFailed: s.groundFailed })));
   // Celular: o terreno é desenhado com menos pixels por casa (pesa menos).
   const smallScreen = useSmallScreen();
   // Pôr conjurados no mapa (E21): casa sob o mouse, para a régua até quem conjurou.
@@ -674,7 +674,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     if (brushTerrain === "current" || brushTerrain === "currentErase" || rect.from.x === rect.to.x || rect.from.y === rect.to.y) return setTerrainPreview(null);
     strokeSent("terrain", paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from: rect.from, to: rect.to } }), () => setTerrainPreview(null), () => !!terrainRef.current);
   }
-  const [terrainPreview, setTerrainPreview] = useState<TerrainChunks | null>(null);
+  // A prévia vai ao estado do app e só o chão a assina (B-22): aqui, cada passo do pincel redesenharia o mapa inteiro.
+  const setTerrainPreview = (terrainPreview: TerrainChunks | null) => useApp.setState({ terrainPreview });
   // Pinceladas que ainda não voltaram do servidor (terreno, relevo, piso): a prévia só some quando nenhuma falta e
   // nenhuma está sendo pintada (numa conexão lenta, a resposta da primeira não apaga a prévia da segunda).
   const strokesOut = useRef({ terrain: 0, relief: 0, floor: 0 });
@@ -1934,18 +1935,16 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             )}
             {/* Terreno pintado, desenhado no processador: só sem WebGL 2 (ou com o chão em WebGL falhando). */}
             {(!WEBGL_GROUND || groundFailed) && (
-              <TerrainLayer chunks={terrainPreview ?? terrain} grid={grid} pixelsPerCell={smallScreen ? 16 : 32} epoch={terrainEpoch} draft={terrainPreview !== null} />
+              <TerrainLayer committed={terrain} grid={grid} pixelsPerCell={smallScreen ? 16 : 32} epoch={terrainEpoch} />
             )}
             {/* Pisos no processador (cor chapada): só sem WebGL 2. */}
-            {(!WEBGL_GROUND || groundFailed) && <FloorLayer chunks={floorPreview ?? floors} grid={grid} />}
+            {(!WEBGL_GROUND || groundFailed) && <FloorLayer committed={floors} grid={grid} />}
           </Layer>
 
           {/* O chão (docs/design/renderizador-chao.md): terreno e água animada em WebGL, numa camada própria. */}
           {WEBGL_GROUND && (
             <GroundLayer
-              chunks={terrainPreview ?? terrain}
               committed={terrain}
-              draft={terrainPreview !== null}
               epoch={terrainEpoch}
               currents={state.battle.currents}
               props={state.battle.props}
@@ -1959,7 +1958,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
               sceneStyle={wallStyle}
               gm={gm}
               dust={dust}
-              floors={floorPreview ?? floors}
+              confirmedFloors={floors}
               bridges={state.battle.bridges}
               stairs={state.battle.stairs}
               bridgeDraft={bridgeDraft}

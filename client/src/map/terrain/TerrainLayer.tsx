@@ -26,9 +26,13 @@ function around(key: string): string[] {
  * uma vez; quando chegam pedaços novos, só eles (e os vizinhos, pela borda) são refeitos. A fila anda alguns pedaços
  * por quadro, os mais perto do centro da tela primeiro. Com `draft` (o mestre arrastando o pincel), os pedaços saem
  * com metade dos pixels, para a prévia acompanhar o mouse; ao soltar, os mesmos pedaços chegam do servidor e são
- * refeitos inteiros.
+ * refeitos inteiros. A prévia (`terrainPreview`, no estado do app) esta camada assina sozinha (B-22): assinada pelo
+ * mapa, cada passo do pincel redesenhava o mapa inteiro.
  */
-export function TerrainLayer({ chunks, grid, pixelsPerCell, epoch, draft = false }: { chunks: TerrainChunks; grid: Grid; pixelsPerCell: number; epoch: number; draft?: boolean }) {
+export function TerrainLayer({ committed, grid, pixelsPerCell, epoch }: { committed: TerrainChunks; grid: Grid; pixelsPerCell: number; epoch: number }) {
+  const terrainPreview = useApp((state) => state.terrainPreview);
+  const chunks = terrainPreview ?? committed;
+  const draft = terrainPreview !== null;
   const [images, setImages] = useState<Record<string, HTMLImageElement> | null>(null);
   const [, setDrawn] = useState(0);
   const cache = useRef(new Map<string, HTMLCanvasElement>());

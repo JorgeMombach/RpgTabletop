@@ -222,7 +222,8 @@ socket.on("terrain", ({ reset, chunks }) => {
       if (chunk) terrain[key] = chunk;
       else delete terrain[key];
     }
-    return reset ? { terrain, terrainEpoch: s.terrainEpoch + 1 } : { terrain };
+    // Terreno inteiro novo (outra cena, Limpar campo): a prévia de uma passada pela metade era do terreno anterior.
+    return reset ? { terrain, terrainEpoch: s.terrainEpoch + 1, terrainPreview: null } : { terrain };
   });
 });
 
