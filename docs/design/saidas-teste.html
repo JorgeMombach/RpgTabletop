@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saídas do mapa: cópia × apresentação direta (B-20)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; overflow: hidden; }
+  header { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; position: fixed; top: 0; left: 0; right: 0; background: #16130fe0; border-bottom: 1px solid #3a3025; z-index: 10; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  input[type=range] { width: 100px; }
+  #stats { color: #a8987c; white-space: pre; font: 12px "Segoe UI", sans-serif; }
+  /* o "palco": as telas empilhadas como as camadas do Konva, do tamanho da janela */
+  #stage { position: fixed; inset: 0; overflow: hidden; }
+  #stage > * { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; }
+  /* bloco apresentado direto: a moldura recorta, o canvas dentro estica para o desenho do gesto caber na janela */
+  .band { overflow: hidden; }
+  .band canvas { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="mode"><b>Montagem</b><button data-v="copy" class="on">Hoje (cópias)</button><button data-v="bands">Blocos (direto da placa)</button></div>
+  <div class="group" id="anim"><b>Animando</b><button data-v="1" class="on">Sim</button><button data-v="0">Não</button></div>
+  <div class="group" id="gesture"><b>Gesto (60%)</b><button data-v="0" class="on">Não</button><button data-v="1">Sim</button></div>
+  <div class="group"><b>Custo do passo</b><input id="work" type="range" min="0" max="6" step="1" value="2"><span id="workValue"></span></div>
+  <div class="group"><button id="ab">Medir A/B</button></div>
+  <div id="stats"></div>
+</header>
+<div id="stage"></div>
+<script>
+/*
+ * Prova de conceito do B-20 (docs/backlog.md). Imita as 14 saídas do chão (GroundRenderer) e as camadas do Konva entre
+ * elas, na ordem do BattleMap, e compara duas montagens com o mesmo trabalho na placa:
+ *  - Hoje: um canvas WebGL com preserveDrawingBuffer; cada saída é desenhada, copiada (drawImage) para uma tela 2D
+ *    e desenhada de novo na tela da camada (o KImage do Konva). 14 saídas = 28 cópias e 28 telas.
+ *  - Blocos: um OffscreenCanvas WebGL sem preserveDrawingBuffer; as saídas em sequência se juntam na placa (mistura) e
+ *    cada bloco vai para a tela por transferToImageBitmap + bitmaprenderer (sem cópia). 7 blocos.
+ * O gesto desenha 60% dos pixels no canto de baixo à esquerda do canvas, sem mudar o tamanho dele (como o keepCanvas).
+ */
+const OUTPUTS = [
+  // nome, bloco, mistura CSS do bloco, cor base
+  ["ground", 0, "normal", [0.25, 0.42, 0.2, 1]],
+  ["weatherGround", 0, "normal", [0.8, 0.85, 0.9, 0.15]],
+  ["effects", 0, "normal", [0.9, 0.3, 0.1, 0.2]],
+  ["walls", 1, "normal", [0.4, 0.35, 0.3, 0.3]],
+  ["propsBelow", 1, "normal", [0.3, 0.25, 0.15, 0.3]],
+  ["torches", 1, "normal", [0.9, 0.6, 0.2, 0.15]],
+  ["flame", 1, "normal", [1, 0.7, 0.3, 0.15]],
+  ["fogTint", 2, "saturation", [0.5, 0.5, 0.5, 0.3]],
+  ["fog", 3, "normal", [0.1, 0.1, 0.12, 0.35]],
+  ["propsAbove", 4, "normal", [0.15, 0.35, 0.12, 0.35]],
+  ["weatherAir", 4, "normal", [0.7, 0.75, 0.85, 0.15]],
+  ["frame", 4, "normal", [0.2, 0.15, 0.1, 0.15]],
+  ["light", 5, "multiply", [0.6, 0.6, 0.75, 1]],
+  ["weatherGlow", 6, "screen", [0.9, 0.5, 0.2, 0.1]],
+];
+const BAND_COUNT = 7;
+// camadas do Konva entre as saídas (grid, desenhos, baús, tokens…): telas 2D paradas, iguais nas duas montagens.
+// Cada uma entra antes do bloco indicado.
+const KONVA_BEFORE_BAND = { 1: ["grid", "drawings"], 2: ["chests"], 4: ["tokens", "auras"], 7: ["interface"] };
+// mistura de cada saída na montagem de hoje (a camada do Konva com mix-blend-mode)
+const blendOf = (index) => OUTPUTS[index][2];
+
+const VERTEX = `#version 300 es
+in vec2 aPos; out vec2 vUv;
+void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+// trabalho por pixel parecido com um passo de saída: algumas camadas de ruído e uma máscara macia
+const FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 outColor;
+uniform vec4 uColor; uniform float uTime; uniform float uSeed; uniform int uOctaves; uniform vec2 uCanvas;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+void main() {
+  vec2 p = vUv * uCanvas / 40.0 + vec2(uTime * 0.3, uSeed);
+  float n = noise(p), amp = 0.5, sum = 0.0;
+  for (int i = 0; i < 8; i++) { if (i >= uOctaves) break; sum += amp * noise(p * float(2 << i)); amp *= 0.5; }
+  float mask = smoothstep(0.35, 0.65, n * 0.7 + sum * 0.6);
+  float alpha = uColor.a * mask;
+  outColor = vec4(uColor.rgb * (0.7 + 0.3 * sum) * alpha, alpha);
+}`;
+
+const stage = document.getElementById("stage");
+const stats = document.getElementById("stats");
+const state = { mode: "copy", animate: true, gesture: false, octaves: 2 };
+const dpr = devicePixelRatio;
+let full = { width: Math.round(innerWidth * dpr), height: Math.round(innerHeight * dpr) };
+
+function setupGl(gl) {
+  const compile = (type, source) => { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader)); return shader; };
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const location = gl.getAttribLocation(program, "aPos");
+  gl.enableVertexAttribArray(location);
+  gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+  const uniforms = {};
+  for (const name of ["uColor", "uTime", "uSeed", "uOctaves", "uCanvas"]) uniforms[name] = gl.getUniformLocation(program, name);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  return uniforms;
+}
+
+function drawOutput(gl, uniforms, index, time, width, height) {
+  gl.viewport(0, 0, width, height);
+  gl.uniform4fv(uniforms.uColor, OUTPUTS[index][3]);
+  gl.uniform1f(uniforms.uTime, time);
+  gl.uniform1f(uniforms.uSeed, index * 7.31);
+  gl.uniform1i(uniforms.uOctaves, state.octaves);
+  gl.uniform2f(uniforms.uCanvas, width, height);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function konvaLayer(name) {
+  const canvas = document.createElement("canvas");
+  canvas.width = full.width;
+  canvas.height = full.height;
+  const ctx = canvas.getContext("2d");
+  ctx.strokeStyle = name === "grid" ? "#0004" : "#c9a36a88";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 30; i++) {
+    if (name === "grid") { ctx.beginPath(); ctx.moveTo(i * 80, 0); ctx.lineTo(i * 80, canvas.height); ctx.stroke(); continue; }
+    ctx.beginPath(); ctx.arc((i * 263 + name.length * 97) % canvas.width, (i * 151 + name.length * 41) % canvas.height, 24, 0, Math.PI * 2); ctx.stroke();
+  }
+  canvas.dataset.konva = name;
+  return canvas;
+}
+
+// ---- Hoje: canvas WebGL, cópia para tela 2D, e a tela da camada desenha a imagem de novo ----
+function buildCopy() {
+  const gl_canvas = document.createElement("canvas");
+  gl_canvas.width = full.width;
+  gl_canvas.height = full.height;
+  const gl = gl_canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true, powerPreference: "high-performance" });
+  const uniforms = setupGl(gl);
+  const outputs = OUTPUTS.map(() => {
+    const image = document.createElement("canvas");
+    const layer = document.createElement("canvas");
+    layer.width = full.width;
+    layer.height = full.height;
+    return { image, imageCtx: image.getContext("2d"), layer, layerCtx: layer.getContext("2d") };
+  });
+  outputs.forEach((output, index) => (output.layer.style.mixBlendMode = blendOf(index)));
+  const elements = [];
+  OUTPUTS.forEach((output, index) => {
+    for (const name of KONVA_BEFORE_BAND[output[1]] ?? []) if (index === OUTPUTS.findIndex((other) => other[1] === output[1])) elements.push(konvaLayer(name));
+    elements.push(outputs[index].layer);
+  });
+  for (const name of KONVA_BEFORE_BAND[BAND_COUNT]) elements.push(konvaLayer(name));
+  stage.replaceChildren(...elements);
+  return {
+    canvases: [gl_canvas, ...outputs.flatMap((output) => [output.image, output.layer]), ...elements.filter((element) => element.dataset.konva)],
+    paint(time) {
+      const width = state.gesture ? Math.round(full.width * 0.6) : full.width;
+      const height = state.gesture ? Math.round(full.height * 0.6) : full.height;
+      gl.disable(gl.SCISSOR_TEST);
+      OUTPUTS.forEach((_, index) => {
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        drawOutput(gl, uniforms, index, time, width, height);
+        const output = outputs[index];
+        // copyTo do GroundRenderer
+        if (output.image.width !== width || output.image.height !== height) { output.image.width = width; output.image.height = height; }
+        output.imageCtx.clearRect(0, 0, width, height);
+        output.imageCtx.drawImage(gl_canvas, 0, gl_canvas.height - height, width, height, 0, 0, width, height);
+        // o KImage do Konva esticando a saída para a camada
+        output.layerCtx.clearRect(0, 0, full.width, full.height);
+        output.layerCtx.drawImage(output.image, 0, 0, full.width, full.height);
+      });
+      return gl;
+    },
+  };
+}
+
+// ---- Blocos: OffscreenCanvas WebGL; cada bloco junta as saídas na placa e vai direto para a tela ----
+function buildBands() {
+  const offscreen = new OffscreenCanvas(full.width, full.height);
+  const gl = offscreen.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false, alpha: true, powerPreference: "high-performance" });
+  const uniforms = setupGl(gl);
+  const bands = [];
+  const elements = [];
+  for (let band = 0; band < BAND_COUNT; band++) {
+    for (const name of KONVA_BEFORE_BAND[band] ?? []) elements.push(konvaLayer(name));
+    const frame = document.createElement("div");
+    frame.className = "band";
+    frame.style.mixBlendMode = OUTPUTS.find((output) => output[1] === band)[2];
+    const canvas = document.createElement("canvas");
+    canvas.width = full.width;
+    canvas.height = full.height;
+    canvas.style.width = `${innerWidth}px`;
+    canvas.style.height = `${innerHeight}px`;
+    frame.append(canvas);
+    elements.push(frame);
+    bands.push({ canvas, renderer: canvas.getContext("bitmaprenderer"), outputs: OUTPUTS.map((output, index) => (output[1] === band ? index : -1)).filter((index) => index >= 0) });
+  }
+  for (const name of KONVA_BEFORE_BAND[BAND_COUNT]) elements.push(konvaLayer(name));
+  stage.replaceChildren(...elements);
+  return {
+    canvases: [...bands.map((band) => band.canvas), ...elements.filter((element) => element.dataset.konva)],
+    paint(time) {
+      const width = state.gesture ? Math.round(full.width * 0.6) : full.width;
+      const height = state.gesture ? Math.round(full.height * 0.6) : full.height;
+      for (const band of bands) {
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        for (const index of band.outputs) drawOutput(gl, uniforms, index, time, width, height);
+        band.renderer.transferFromImageBitmap(offscreen.transferToImageBitmap());
+        // no gesto, o desenho ocupa o canto de baixo à esquerda: estica o canvas para ele cobrir a janela
+        const stretch = full.width / width;
+        band.canvas.style.transform = stretch === 1 ? "" : `scale(${stretch})`;
+      }
+      return gl;
+    },
+  };
+}
+
+let montage = null;
+function rebuild() {
+  montage = state.mode === "copy" ? buildCopy() : buildBands();
+  needsPaint = true;
+}
+
+// ---- medida ----
+const pixel = new Uint8Array(4);
+let frames = [];
+let paintMs = [];
+let last = performance.now();
+let measuring = null;
+function loop(now) {
+  frames.push(now - last);
+  last = now;
+  if (state.animate || needsPaint) {
+    needsPaint = false;
+    const start = performance.now();
+    const gl = montage.paint(now / 1000);
+    paintMs.push(performance.now() - start);
+    if (waitGpu) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  }
+  if (frames.length > 400) frames.shift();
+  if (paintMs.length > 400) paintMs.shift();
+  requestAnimationFrame(loop);
+}
+let needsPaint = true;
+let waitGpu = false;
+
+function summary(list) {
+  const sorted = [...list].sort((a, b) => a - b);
+  const at = (fraction) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] ?? 0;
+  return { median: +at(0.5).toFixed(1), p95: +at(0.95).toFixed(1), worst: +(sorted.at(-1) ?? 0).toFixed(1) };
+}
+
+function canvasMb(canvases) {
+  return +(canvases.reduce((sum, canvas) => sum + canvas.width * canvas.height * 4, 0) / 1048576).toFixed(0);
+}
+
+function showStats() {
+  const frame = summary(frames);
+  const paint = summary(paintMs);
+  const fps = frames.length ? (1000 * frames.length) / frames.reduce((sum, value) => sum + value, 0) : 0;
+  stats.textContent = `${fps.toFixed(1)} fps · quadro p95 ${frame.p95} ms, pior ${frame.worst} · desenho (processador) ${paint.median} ms · telas ${montage.canvases.length}, ${canvasMb(montage.canvases)} MB · ${full.width}×${full.height}`;
+}
+setInterval(showStats, 500);
+
+/** Mede uma montagem por `seconds` segundos, depois de 1 s para assentar. */
+async function measure(mode, seconds = 6) {
+  state.mode = mode;
+  rebuild();
+  syncButtons();
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  frames = [];
+  paintMs = [];
+  await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  const fps = (1000 * frames.length) / frames.reduce((sum, value) => sum + value, 0);
+  return { mode, gesture: state.gesture, octaves: state.octaves, fps: +fps.toFixed(1), frame: summary(frames), paintCpu: summary(paintMs), canvases: montage.canvases.length, canvasMb: canvasMb(montage.canvases) };
+}
+
+/** A/B alternado (Hoje, Blocos, Hoje, Blocos…), parado e no gesto; o resultado fica em window.__saidas. */
+async function abTest(rounds = 2) {
+  const results = [];
+  for (const gesture of [false, true]) {
+    state.gesture = gesture;
+    for (let round = 0; round < rounds; round++) for (const mode of ["copy", "bands"]) results.push(await measure(mode));
+  }
+  state.gesture = false;
+  syncButtons();
+  return { gpu: gpuName(), screen: { width: innerWidth, height: innerHeight, dpr }, full, results };
+}
+
+/** Tempo de placa de um desenho de cada montagem, esperando a placa (lendo 1 pixel), sem o ritmo da tela. */
+async function gpuTimes(repeats = 30) {
+  const times = {};
+  for (const mode of ["copy", "bands"]) {
+    state.mode = mode;
+    rebuild();
+    const previous = state.animate;
+    state.animate = false;
+    const list = [];
+    for (let i = 0; i < repeats; i++) {
+      const start = performance.now();
+      const gl = montage.paint(i / 30);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      list.push(performance.now() - start);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    state.animate = previous;
+    times[mode] = summary(list.slice(3));
+  }
+  syncButtons();
+  return times;
+}
+
+function gpuName() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+}
+
+// ---- controles ----
+function syncButtons() {
+  for (const [id, value] of [["mode", state.mode], ["anim", state.animate ? "1" : "0"], ["gesture", state.gesture ? "1" : "0"]])
+    for (const button of document.querySelectorAll(`#${id} button`)) button.classList.toggle("on", button.dataset.v === value);
+  document.getElementById("workValue").textContent = `${state.octaves} oitavas`;
+}
+document.getElementById("mode").addEventListener("click", (event) => { const value = event.target.dataset?.v; if (!value) return; state.mode = value; rebuild(); syncButtons(); });
+document.getElementById("anim").addEventListener("click", (event) => { const value = event.target.dataset?.v; if (!value) return; state.animate = value === "1"; needsPaint = true; syncButtons(); });
+document.getElementById("gesture").addEventListener("click", (event) => { const value = event.target.dataset?.v; if (!value) return; state.gesture = value === "1"; needsPaint = true; syncButtons(); });
+document.getElementById("work").addEventListener("input", (event) => { state.octaves = Number(event.target.value); needsPaint = true; syncButtons(); });
+document.getElementById("ab").addEventListener("click", async () => { stats.textContent = "medindo…"; window.__saidas = await abTest(); console.log(window.__saidas); });
+window.saidas = { measure, abTest, gpuTimes, state, setWaitGpu: (value) => (waitGpu = value) };
+
+rebuild();
+syncButtons();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

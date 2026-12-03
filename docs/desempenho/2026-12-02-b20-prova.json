@@ -1,0 +1,20 @@
+{
+  "note": "B-20, prova de conceito (docs/design/saidas-teste.html): 14 saídas imitadas + 6 telas 2D paradas no lugar do Konva. copy = hoje (canvas WebGL com preserveDrawingBuffer, copyTo para tela 2D e o KImage desenhando de novo); bands = OffscreenCanvas WebGL, 7 blocos por transferToImageBitmap + bitmaprenderer. Animando a cada quadro, 2 oitavas de ruído por saída. gpuTimes = um desenho esperando a placa (lendo 1 pixel), 40 vezes.",
+  "gpuTimes": {
+    "copy": { "median": 29.7, "p95": 44.2, "worst": 61.3 },
+    "bands": { "median": 16.2, "p95": 25.5, "worst": 25.7 }
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "full": { "width": 2000, "height": 1125 },
+  "results": [
+    { "mode": "copy", "gesture": false, "octaves": 2, "fps": 35.7, "frame": { "median": 33.3, "p95": 33.5, "worst": 50.1 }, "paintCpu": { "median": 1.5, "p95": 2.2, "worst": 4.8 }, "canvases": 35, "canvasMb": 300 },
+    { "mode": "bands", "gesture": false, "octaves": 2, "fps": 60, "frame": { "median": 16.7, "p95": 16.9, "worst": 17.4 }, "paintCpu": { "median": 0.3, "p95": 0.5, "worst": 0.7 }, "canvases": 13, "canvasMb": 112 },
+    { "mode": "copy", "gesture": false, "octaves": 2, "fps": 36.2, "frame": { "median": 33.3, "p95": 33.5, "worst": 33.7 }, "paintCpu": { "median": 1.3, "p95": 1.9, "worst": 2.5 }, "canvases": 35, "canvasMb": 300 },
+    { "mode": "bands", "gesture": false, "octaves": 2, "fps": 60, "frame": { "median": 16.7, "p95": 16.8, "worst": 17.2 }, "paintCpu": { "median": 0.4, "p95": 0.6, "worst": 0.8 }, "canvases": 13, "canvasMb": 112 },
+    { "mode": "copy", "gesture": true, "octaves": 2, "fps": 58, "frame": { "median": 16.7, "p95": 17, "worst": 33.5 }, "paintCpu": { "median": 1.1, "p95": 1.7, "worst": 2.3 }, "canvases": 35, "canvasMb": 224 },
+    { "mode": "bands", "gesture": true, "octaves": 2, "fps": 60, "frame": { "median": 16.7, "p95": 16.9, "worst": 17.2 }, "paintCpu": { "median": 0.4, "p95": 0.6, "worst": 0.7 }, "canvases": 13, "canvasMb": 112 },
+    { "mode": "copy", "gesture": true, "octaves": 2, "fps": 60, "frame": { "median": 16.7, "p95": 16.8, "worst": 17.1 }, "paintCpu": { "median": 1.1, "p95": 1.7, "worst": 2.3 }, "canvases": 35, "canvasMb": 224 },
+    { "mode": "bands", "gesture": true, "octaves": 2, "fps": 60, "frame": { "median": 16.7, "p95": 16.9, "worst": 17.2 }, "paintCpu": { "median": 0.3, "p95": 0.6, "worst": 1.1 }, "canvases": 13, "canvasMb": 112 }
+  ]
+}
