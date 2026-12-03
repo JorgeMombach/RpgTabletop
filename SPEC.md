@@ -184,6 +184,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-21 — Resolução dinâmica e qualidade do mapa para computador fraco](docs/adr/ADR-21-resolucao-dinamica-e-qualidade-do-mapa.md)
 - [ADR-22 — Desenho novo aprovado em página de teste antes de entrar no app](docs/adr/ADR-22-desenho-novo-aprovado-em-pagina-de-teste.md)
 - [ADR-23 — Contexto para agentes: núcleo pequeno, passo a passo sob demanda](docs/adr/ADR-23-contexto-para-agentes.md)
+- [ADR-24 — Saídas do mapa em blocos apresentados direto da placa](docs/adr/ADR-24-saidas-do-mapa-em-blocos.md)
 
 ---
 
