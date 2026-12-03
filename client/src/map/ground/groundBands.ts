@@ -7,21 +7,22 @@ import type { DrawnView } from "./groundOutputs";
  * tela `bitmaprenderer` posta logo depois da camada Konva que marca o lugar dele (`BandAnchor`).
  */
 
-/** As saídas do chão, na ordem em que aparecem no palco (de baixo para cima). */
-export const GROUND_OUTPUTS = ["ground", "weatherGround", "effects", "walls", "propsBelow", "torches", "flame", "fogTint", "fog", "propsAbove", "weatherAir", "frame", "light", "weatherGlow"] as const;
+/**
+ * As saídas do chão, na ordem em que aparecem no palco (de baixo para cima). O grid não tem textura: é desenhado na
+ * hora de montar o bloco do chão (`GridPass`), na visão do último desenho completo.
+ */
+export const GROUND_OUTPUTS = ["ground", "weatherGround", "grid", "effects", "walls", "propsBelow", "torches", "flame", "fogTint", "fog", "propsAbove", "weatherAir", "frame", "light", "weatherGlow"] as const;
 export type GroundOutput = (typeof GROUND_OUTPUTS)[number];
 
-/**
- * Os blocos, de baixo para cima. O grid ainda é do Konva e parte o chão dos efeitos (o desenho pede o grid no shader,
- * etapa 3b).
- */
-export const GROUND_BANDS = ["ground", "effects", "structures", "fogTint", "fog", "above", "light", "glow"] as const;
+/** Os blocos, de baixo para cima (o grid no shader junta o chão e os efeitos num bloco só). */
+export const GROUND_BANDS = ["ground", "structures", "fogTint", "fog", "above", "light", "glow"] as const;
 export type GroundBand = (typeof GROUND_BANDS)[number];
 
 export const BAND_OF: Record<GroundOutput, GroundBand> = {
   ground: "ground",
   weatherGround: "ground",
-  effects: "effects",
+  grid: "ground",
+  effects: "ground",
   walls: "structures",
   propsBelow: "structures",
   torches: "structures",
@@ -36,7 +37,7 @@ export const BAND_OF: Record<GroundOutput, GroundBand> = {
 };
 
 /** Mistura de cada bloco com o que está embaixo (o véu tira a cor do explorado; a luz multiplica; o brilho soma). */
-const BAND_BLEND: Record<GroundBand, string> = { ground: "normal", effects: "normal", structures: "normal", fogTint: "saturation", fog: "normal", above: "normal", light: "multiply", glow: "screen" };
+const BAND_BLEND: Record<GroundBand, string> = { ground: "normal", structures: "normal", fogTint: "saturation", fog: "normal", above: "normal", light: "multiply", glow: "screen" };
 
 /** Nome da camada Konva vazia que marca o lugar do bloco no palco. */
 export const bandAnchorName = (band: GroundBand) => `ground-band-${band}`;

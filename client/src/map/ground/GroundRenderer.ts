@@ -18,6 +18,7 @@ import { FogPass, type FogInput } from "./fogPass";
 import { EffectPass } from "../effects/effectPass";
 import { WeatherPass, type WeatherGround, type WeatherInput } from "../weather/weatherPass";
 import { FramePass, type FrameInput } from "./framePass";
+import { GridPass, type GridInput } from "./gridPass";
 import { GPU_PREFERENCE, rememberGpu } from "./gpuName";
 import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
@@ -112,6 +113,10 @@ export class GroundRenderer {
   private readonly weather: WeatherPass;
   /** Moldura da cena (docs/design/moldura.md): a mesa de fora, a moldura e a sombra dela, na saída da moldura. */
   private readonly frame: FramePass;
+  /** Grid da cena (B-20, etapa 3b): desenhado ao montar o bloco do chão, na visão do último desenho completo. */
+  private readonly grid: GridPass;
+  /** A visão e o tamanho do último desenho completo (o grid é desenhado nela; os desenhos parciais não a mudam). */
+  private groundDrawn: { view: GroundView; width: number; height: number } | null = null;
   /** Camada das pontes, guardada como a do piso (refeita com o terreno). */
   private bridgeImage: WebGLTexture | null = null;
   /**
@@ -238,6 +243,7 @@ export class GroundRenderer {
     this.effects = new EffectPass(gl);
     this.weather = new WeatherPass(gl);
     this.frame = new FramePass(gl);
+    this.grid = new GridPass(gl);
   }
 
   /**
@@ -357,6 +363,11 @@ export class GroundRenderer {
   /** A moldura da cena (`null`: sem moldura). */
   setFrame(input: FrameInput | null) {
     this.frame.set(input);
+  }
+
+  /** O grid da cena (`null`: desligado). Mudando, o bloco do chão é montado de novo. */
+  setGrid(input: GridInput | null) {
+    if (this.grid.set(input)) this.freshOutputs.add("grid");
   }
 
   /** O clima da cena (`null`: sem clima ou desenhado pela película de hoje). */
@@ -717,6 +728,7 @@ export class GroundRenderer {
     if (this.dust.active) this.dust.draw(view, width, height, time);
     gl.disable(gl.BLEND);
     this.keep("ground");
+    this.groundDrawn = { view, width, height };
     this.pass("walls");
     this.drawWalls(view, width, height, state, lightKey, reliefLight);
     this.pass("props");
@@ -995,6 +1007,8 @@ export class GroundRenderer {
         return this.fog.active;
       case "frame":
         return this.frame.active;
+      case "grid":
+        return this.groundDrawn !== null && this.grid.visible(this.groundDrawn.view);
       case "light":
       case "flame":
       case "torches":
@@ -1016,11 +1030,12 @@ export class GroundRenderer {
     this.pass("bands");
     const frames: BandFrame[] = [];
     for (const band of GROUND_BANDS) {
-      const live = GROUND_OUTPUTS.filter((name) => BAND_OF[name] === band && this.outputs.has(name) && this.outputLive(name));
+      // o grid não tem textura: entra se estiver ligado e visível na visão do chão
+      const live = GROUND_OUTPUTS.filter((name) => BAND_OF[name] === band && (name === "grid" || this.outputs.has(name)) && this.outputLive(name));
       const shown = live.join();
       if (shown === this.bandsShown.get(band) && !live.some((name) => this.freshOutputs.has(name))) continue;
       this.bandsShown.set(band, shown);
-      const first = live[0] && this.outputs.get(live[0]);
+      const first = live.map((name) => this.outputs.get(name)).find((output) => output !== undefined);
       if (!first) {
         frames.push({ band, bitmap: null, width: 0, height: 0 });
         continue;
@@ -1033,12 +1048,16 @@ export class GroundRenderer {
       gl.viewport(0, 0, width, height);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(this.compose.program);
-      useVertices(gl, this.triangle);
-      gl.uniform2f(uniformOf(gl, this.compose, "uRegion"), width, height);
       for (const name of live) {
+        if (name === "grid") {
+          if (this.groundDrawn) this.grid.draw(this.groundDrawn.view, width, height);
+          continue;
+        }
         const output = this.outputs.get(name);
         if (!output) continue;
+        gl.useProgram(this.compose.program);
+        useVertices(gl, this.triangle);
+        gl.uniform2f(uniformOf(gl, this.compose, "uRegion"), width, height);
         // a parte desenhada da textura cobre o bloco (esticando, se a saída for menor, como a luz)
         gl.uniform2f(uniformOf(gl, this.compose, "uScale"), output.width / output.textureWidth, output.height / output.textureHeight);
         bindTextures(gl, this.compose, [["uImage", output.texture]]);
@@ -1411,6 +1430,7 @@ export class GroundRenderer {
     this.effects.dispose();
     this.weather.dispose();
     this.frame.dispose();
+    this.grid.dispose();
     this.releaseWeights();
     for (const texture of this.watercolors) gl.deleteTexture(texture);
     this.terrain.dispose();

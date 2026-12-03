@@ -1975,16 +1975,20 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
 
           {/* Clima vivendo no mapa (docs/design/clima.md): a cobertura do chão sai no bloco do chão, logo acima dele. */}
 
-          {/* Borda e grid: por cima do terreno e da água. */}
-          <Layer listening={false}>
-            {layout && !reduceFx && <MemoEdge bounds={layout.bounds} grid={grid} />}
-            {grid.showGrid && <MemoGrid grid={grid} view={stageView} size={stageSize} onImage />}
-          </Layer>
+          {/* Borda e grid: por cima do terreno e da água. Com o chão na placa, o grid sai no bloco do chão (entre o clima
+              no chão e os efeitos) e a borda sobe para a camada dos contornos dos efeitos (docs/design/saidas.md). */}
+          {!groundLit && (
+            <Layer listening={false}>
+              {layout && !reduceFx && <MemoEdge bounds={layout.bounds} grid={grid} />}
+              {grid.showGrid && <MemoGrid grid={grid} view={stageView} size={stageSize} onImage />}
+            </Layer>
+          )}
 
           {/* Efeitos no mapa: acima da imagem e do grid, abaixo dos tokens (E19). Com o chão na placa, o desenho sai no
-              bloco dos efeitos (docs/design/efeitos.md, docs/design/saidas.md); a camada fica só com a borda. */}
-          {groundLit && <BandAnchor band="effects" />}
+              bloco do chão (docs/design/efeitos.md, docs/design/saidas.md); a camada fica com a borda do mapa e o
+              contorno dos efeitos. */}
           <Layer listening={false}>
+            {groundLit && layout && !reduceFx && <MemoEdge bounds={layout.bounds} grid={grid} />}
             {state.battle.effects.map((e) => (
               <EffectShape key={e.id} effect={e} grid={grid} scale={view.scale} outlineOnly={groundLit} />
             ))}

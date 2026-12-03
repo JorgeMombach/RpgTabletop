@@ -176,7 +176,7 @@ export const GroundLayer = memo(function GroundLayer({
   epoch: number;
   currents: WaterCurrent[];
   props: MapProp[];
-  grid: Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid">;
+  grid: Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid" | "showGrid" | "gridColor">;
   view: StageView;
   size: { width: number; height: number };
 }) {
@@ -631,6 +631,13 @@ export const GroundLayer = memo(function GroundLayer({
     renderer.setEffects(effects, { feetPerCell: grid.feetPerCell, grid: grid.grid });
     setVersion((value) => value + 1);
   }, [renderer, effects, grid.feetPerCell, grid.grid]);
+
+  // Grid da cena (B-20, etapa 3b): desenhado pela placa no bloco do chão.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setGrid(grid.showGrid ? { kind: grid.grid ?? "square", color: grid.gridColor } : null);
+    setVersion((value) => value + 1);
+  }, [renderer, grid.showGrid, grid.grid, grid.gridColor]);
 
   // Moldura da cena (docs/design/moldura.md): desenhada a cada desenho completo.
   useEffect(() => {
