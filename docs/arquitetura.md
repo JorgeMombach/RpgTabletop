@@ -38,18 +38,21 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `i18n/` | `pt-BR.ts` (fonte), `en.ts`, `es.ts`, `serverText.ts` (tradução dos textos do servidor) |
 | `map/BattleMap.tsx` | Palco Konva: visão (zoom e arraste no palco, ADR-21), ferramentas, tokens, camadas de saída do chão, sobreposições |
 | `map/ground/GroundLayer.tsx` | Liga o React ao renderizador: Workers, laço de animação (~30 fps), resolução dinâmica, quando redesenhar |
-| `map/ground/GroundRenderer.ts` | Renderizador WebGL2 do chão (ADR-19): todos os passes e as imagens de saída |
-| `map/ground/groundOutputs.ts` | Store das imagens de saída (`drawnView`, `panning`, `resolution`) e avisos de desenho para as camadas |
+| `map/ground/GroundRenderer.ts` | Renderizador WebGL2 do chão (ADR-19), num `OffscreenCanvas`: todos os passes, cada saída numa textura |
+| `map/ground/groundBands.ts` | Saídas em 7 blocos montados na placa e apresentados sem cópia em telas `bitmaprenderer` entre as camadas Konva (ADR-24, `docs/design/saidas.md`) |
+| `map/ground/groundOutputs.ts` | Store do chão que o resto do mapa lê (`drawnView`, `panning`, `resolution`, ícones e amostras feitos pela placa) |
+| `map/ground/gpuName.ts` | Pede a placa forte (`powerPreference`) e guarda o nome da placa que desenha |
 | `map/props/` | Objetos: formas (`propShapes.ts`), material e luz (`propShader.ts`), atlas e desenho (`propPass.ts`) |
 | `map/weather/`, `map/effects/` | Clima e efeitos de área na placa |
-| `bench/` | Teste de desempenho (`?bench`); medições em `docs/desempenho/` |
+| `bench/`, `components/PerformanceTest.tsx` | Teste de desempenho (`?bench`, e no app do mestre em *Configurações → Este dispositivo*); medições em `docs/desempenho/` |
 
 ## Ordem do desenho do chão (`GroundRenderer.render`)
 
 1. Se mudou a visão ou algo do chão: terreno → pisos → relevo → pontes e escadas (com a máscara do tabuleiro, segunda saída) em texturas do tamanho da tela.
 2. Água: `bakeView` (barranco e fundo, só quando a visão ou a água mudam).
 3. Composição: terreno → água animada → pisos → relevo → pontes/escadas → poeira das dunas → `groundImage`.
-4. Saídas separadas (cada uma copiada para o seu canvas, mostrado numa camada Konva): paredes, objetos (de baixo e de cima, os de baixo apagados sob o tabuleiro), efeitos, clima (chão, ar, brilho), luz (sombra do sol desfocada, tochas, alturas; camada que multiplica), névoa, moldura.
+4. Saídas separadas, cada uma numa textura: paredes, objetos (de baixo e de cima, os de baixo apagados sob o tabuleiro), efeitos, clima (chão, ar, brilho), luz (sombra do sol desfocada, tochas, alturas; multiplica), névoa, moldura.
+5. Blocos (`groundBands.ts`, ADR-24): as saídas em sequência no palco se juntam em 7 blocos (chão com grid e efeitos; paredes, objetos de baixo e tochas; véu da névoa; fumaça; copas, clima no ar e moldura; luz; brilho), apresentados por `transferToImageBitmap`. Entre os blocos ficam as camadas Konva (desenhos, baús, tokens). Sem WebGL 2, o caminho antigo.
 
 Workers: `waterWorker.ts` (campo da água: distância, costa, mar aberto; `shared/src/water.ts`) e `reliefWorker.ts` (altura do relevo por pedaço, já empacotada; `shared/src/relief.ts`).
 
