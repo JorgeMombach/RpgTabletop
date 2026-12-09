@@ -26,6 +26,120 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
+**Versão em andamento: 2.18**, tudo na branch `feat/ajustes-2.18` (pedido do dono em 2026-12-09: correções e melhorias juntas numa versão só, sem pressa de lançar; item novo entra na mesma branch). Todos os achados de 2026-12-09 foram vistos no **notebook**, no app baixado.
+
+### B-23 — Amostras e ícones do painel Construir prontos antes de abrir (M) · pronto para fazer
+- **Por quê:** "ícones seguem demorando pra renderizar o correto e ainda apresentam por alguns instantes o ícone antigo" (pisos, terrenos, pontes, tochas). "Em objetos, eu clico na lista e fica um tempão a tela travada até abrir a lista" (só na primeira vez). O dono aceita o app demorar um pouco mais para abrir ou entrar, se depois não travar.
+- **Causa provável:** as amostras do B-13 (`map/GroundSwatch.tsx`) mostram o desenho antigo (`fallback`) enquanto o programa da placa compila e tentam de novo a cada 400 ms; os ícones dos objetos (`propIcon`) são desenhados todos juntos na primeira abertura da lista, no fio principal. Medir antes de mexer: quanto é compilar programa e quanto é desenhar cada ícone.
+- **Pronto quando:** abrir pela primeira vez Terreno, Piso, Ponte, Escada, Tochas e Objetos mostra o desenho certo sem passar pelo antigo e sem travar a tela (nenhum quadro > 100 ms ao abrir a lista de objetos no notebook).
+- **Caminhos a comparar (escolher medindo):** (1) compilar os programas e desenhar as amostras em segundo plano logo depois de entrar na sessão, aos poucos (um por quadro ocioso, `requestIdleCallback`), para estarem prontas quando o painel abrir; (2) compilar em paralelo (`KHR_parallel_shader_compile`) e esperar pronto sem travar; (3) guardar as amostras já desenhadas entre aberturas do app (no app do mestre, em arquivo de cache; no navegador, `IndexedDB`), chaveado pela versão do app; (4) enquanto não fica pronta, um espaço neutro (sem o desenho antigo, que engana). Provavelmente 1 + 4, e 3 se ainda pesar.
+- **Testes:** em tela, gravar a primeira abertura de cada painel (antes/depois); desempenho: quadros longos ao abrir a lista de objetos e tempo de entrar na sessão (não pode piorar muito; anotar o número).
+- **Onde mexer:** `client/src/map/GroundSwatch.tsx`, `ground/GroundRenderer.ts` (`swatch`, `propIcon`), `ground/glKit.ts` (`drawToImage`), `map/torchIcons.ts`, `components/BuildPanel.tsx`; histórico do B-13 em [historico/backlog-2.17.md](historico/backlog-2.17.md).
+- **Notas:** —
+
+### B-24 — Prévia de tocha diferente da tocha escolhida (P) · pronto para fazer
+- **Por quê:** "tu clica em uma tocha, aparece outro preview, mas a que é colocada no mapa é a que você selecionou". Não acontece em todas; o dono não lembra quais.
+- **Pronto quando:** para cada modelo de tocha, a prévia no mapa (`PlacePreview`) e o ícone do painel são o mesmo modelo que é posto.
+- **Testes:** em tela, percorrer todos os modelos (cena com mapa vazio), foto da prévia e da tocha posta lado a lado; unitário se a causa for um mapeamento (índice ou chave de modelo).
+- **Onde mexer:** `client/src/map/PlacePreview.tsx`, `map/torchModels.ts`, `map/torchIcons.ts`, `map/MapTorches.tsx`.
+- **Notas:** —
+
+### B-25 — Píer só em piso de madeira; pedra vira cais (P) · pronto para fazer
+- **Por quê:** hoje qualquer piso pintado sobre a água ganha estacas, "até tapete pode virar píer". Decisão do dono: tábuas (corrida e larga) viram píer com estacas; laje de pedra vira cais (a face de pedra já existe no `floorShader.ts`); os outros (ladrilho, mosaico, tapete) não viram píer.
+- **Pronto quando:** ladrilho, mosaico e tapete não podem ser pintados sobre a água (a pincelada não cobre as casas de água, e o painel avisa por que); tábuas e laje continuam como hoje. Arquivo de sessão antigo com esses pisos sobre a água: decidir na sessão entre manter como está ou apagar ao carregar (recomendado: manter, sem estacas).
+- **Testes:** unitário no servidor (pincelada de tapete sobre água não grava essas casas; tábua grava); em tela, foto de cada material na beira da água.
+- **Onde mexer:** `shared/src/floor.ts` (`FLOOR_MATERIALS`), `server/src/actions/floor.ts`, `client/src/map/ground/floorShader.ts` (estacas e cais), `map/floor/FloorOptions.tsx`; [design/pisos.md](design/pisos.md), [design/pontes.md](design/pontes.md).
+- **Notas:** —
+
+### B-26 — Moldura fácil de achar e rápida na primeira vez (P) · pronto para fazer
+- **Por quê:** "a opção de moldura está muito perdida, sempre demoro pra achar" (o dono vai passando as abas); e ligar a moldura pela primeira vez demora bastante no notebook. Hoje fica no painel do mapa, em *Moldura da cena* (`components/MapPanel.tsx`).
+- **Pronto quando:** o dono escolheu o lugar novo (propor 2 opções com foto: a moldura como ferramenta no painel *Construir*, junto do que desenha o mapa; ou um botão na barra do mapa), e ligar a moldura na primeira vez não trava (medir antes: suspeita de compilar o programa da moldura na hora; entra no pré-carregamento do B-23).
+- **Testes:** em tela, foto antes/depois do lugar; desempenho, o quadro mais longo ao ligar a moldura pela primeira vez.
+- **Onde mexer:** `components/MapPanel.tsx`, `components/BuildPanel.tsx`, `map/ground/framePass.ts`; [design/moldura.md](design/moldura.md). Ligado ao B-32 (menos botões): o lugar escolhido aqui deve caber no desenho de lá.
+- **Notas:** —
+
+### B-27 — Efeito no chão avisa o mestre e rola o dano (M) · pronto para fazer
+- **Por quê:** "possibilitar que efeitos no chão (fogo, gás etc.) deem dano por turno em quem estiver sobre eles, ou ao menos avise ao mestre". Decidido: **aviso + atalho**, dentro do ADR-06 (o app não decide dano nem quem foi atingido).
+- **Como fica:** o efeito ganha um campo opcional *Dano por turno* (expressão de dado digitada, ex.: `2d6`, e um tipo livre, ex.: "fogo"). No **início do turno** de um combatente cujo token está dentro da área (mesma regra de "início do turno" das condições, E15), o mestre vê um aviso: "Goblin 2 começa o turno dentro de *Muralha de fogo* (2d6)", com **Rolar e aplicar** (rola no servidor, ADR-07, vai ao log e subtrai da vida; o mestre pode mudar o valor antes, para metade ou resistência) e **Ignorar**. Sem dado no efeito, só o aviso. Fora de combate, nada.
+- **Em aberto (decidir no começo):** o jogador dono do aliado também recebe o aviso e aplica ele mesmo, ou só o mestre (recomendado: os dois veem, quem aplica é quem pode mexer na vida); vale também ao **entrar** na área no meio do turno (5e tem os dois casos; recomendado: começar só pelo início do turno).
+- **Pronto quando:** aviso aparece no turno certo, para os tokens dentro da área (de qualquer tamanho), e o atalho rola e aplica; jogador não recebe vida de mob pelo aviso (`view.ts`).
+- **Testes:** unitário no servidor (quem está dentro no início do turno, token grande pegando a borda, efeito inativo não avisa, jogador não vê vida de mob); em tela, o aviso e o log.
+- **Onde mexer:** `shared/src/events.ts` (campo no efeito, ação de aplicar), `server/src/actions/effects.ts`, `server/src/actions/initiative.ts` (início do turno), `server/src/view.ts`; skill `acao-nova` (campo novo no arquivo de sessão); [design/efeitos.md](design/efeitos.md).
+- **Notas:** —
+
+### B-28 — Objetos novos: barcos, corpos, armas caídas e restos de batalha (M) · ideia (falta o dono aprovar a lista)
+- **Por quê:** "adicionar mais objetos (barcos, corpos, espadas caídas…)". Já existem: árvore, pinheiro, palmeira, arbusto, rocha, pedras, tronco caído, toco, entulho, barril, caixote(s), tábuas, mesa, pilar, estátua, ossos, altar, tenda, carroça, poço, estante, cama, sacos, cogumelos, flores, grama alta.
+- **Lista proposta (o dono corta ou acrescenta):** *na água:* barco a remo, barco pequeno com vela, destroços boiando; *restos de batalha:* corpo caído (humanoide, com variação de roupa), corpo de fera, esqueleto inteiro, espada caída, machado caído, lança, escudo caído, flechas cravadas no chão, mancha de sangue; *acampamento e estrada:* fogueira (apagada e acesa, a acesa com luz como as tochas), carroça virada, barril quebrado, caixote quebrado, cerca de madeira, placa de caminho, saco de dormir; *masmorra:* corrente e grilhões na parede, gaiola, pilha de moedas, jarro e ânfora, tapeçaria rasgada no chão.
+- **Em aberto:** barco balança com a água (como o vento nas plantas)? Recomendado: sim, leve, e só sobre água.
+- **Pronto quando:** lista aprovada; desenho aprovado em página de teste (ADR-22, como `objetos-2-16-teste.html`); objetos no painel com tamanho padrão por tipo.
+- **Testes:** página de teste aprovada; em tela, cena com todos os novos; desempenho na cena pesada (objetos novos não podem pesar).
+- **Onde mexer:** `shared/src/types.ts` (`PROP_KINDS`, `PROP_DEFAULTS`), `client/src/map/props/` (`propShapes.ts`, `propShader.ts`); [design/objetos.md](design/objetos.md).
+- **Notas:** —
+
+### B-29 — Efeitos ao pegar, arrastar e largar o token (M) · ideia (falta desenho)
+- **Por quê:** "efeitos nos tokens ao serem movidos, colocados no chão etc." O principal para o dono: mover, arrastar, largar.
+- **Proposta para a página de teste:** ao pegar, o token sobe um pouco (sombra maior e afastada, leve aumento); ao arrastar, um rastro curto ou poeira pelo chão de acordo com o terreno (poeira na terra e areia, respingo na água, nada no piso); ao largar, pequeno impacto (sombra volta, poeira em anel, um quique leve). Os outros jogadores veem o token deslizar até a casa nova (já existe `dragFollow.ts`) com o mesmo pouso.
+- **Pronto quando:** desenho aprovado em página de teste (ADR-22) e no app, respeitando *Reduzir efeitos*; sem custo visível (medir arrastar token na cena pesada).
+- **Testes:** página de teste; em tela, gravação; desempenho, cenário de arrastar token.
+- **Onde mexer:** `client/src/map/Token.tsx`, `tokenPose.ts`, `dragFollow.ts`, `useEased.ts`; animações do campo do E24 (SPEC, seção 18).
+- **Notas:** —
+
+### B-30 — Efeitos de ataque de um token no outro (G) · ideia (falta desenho)
+- **Por quê:** "efeitos de ataques (luz, raios, sei lá)". Decidido: ao rolar o ataque, **escolher o alvo**, e sai o efeito de um token para o outro. O dono pede pensar em todos os casos: ataque em área, errar o golpe etc.
+- **Perguntas para a fase de desenho (documento `docs/design/ataques.md`):** como escolher o alvo sem atrapalhar a rolagem de hoje (clicar no token depois de *Rolar ataque*? alvo pelo menu do token?); acerto ou erro: o app não sabe a CA de forma confiável (ADR-06), então o efeito sai ao rolar e o **resultado** é marcado por quem rola ou pelo mestre ("acertou" e "errou" no log, com efeito de bloqueio/desvio), ou o efeito só mostra a trajetória sem dizer se acertou; tipos de efeito (corte, projétil, raio, fogo, gelo, cura…) escolhidos pelo tipo de dano ou por quem rola; vários alvos e área: o efeito de área já existe (E17, E19), então ataque em área sai do conjurador até o centro da área e "explode" nela; névoa de guerra: quem não vê o atacante ou o alvo não vê o efeito.
+- **Pronto quando:** documento de desenho aprovado e dividido em fases; cada fase com página de teste (ADR-22).
+- **Testes:** a definir no desenho (unitário do alvo e da visibilidade no servidor; página de teste; desempenho).
+- **Onde mexer:** `shared/src/events.ts` (`dice:roll` com alvo), `server/src/dice.ts`, `server/src/view.ts`, `client/src/map/effects/`, `map/hits.ts`; [design/efeitos.md](design/efeitos.md).
+- **Notas:** —
+
+### B-31 — Hora do dia e clima num controle só (M) · ideia (falta protótipo)
+- **Por quê:** hoje clima e iluminação são botões; o dono quer algo mais direto, como "uma roda dinâmica" (scroll do mouse ou outro jeito). Iluminação, para ele, é a **hora do dia**; o clima entra junto.
+- **Protótipos a fazer (página de teste, o dono escolhe):** (a) mostrador de relógio: girar o ponteiro (arrastar ou scroll) passa por madrugada, amanhecer, dia, entardecer e noite, com a luz do mapa mudando ao vivo; clima em anel em volta; (b) menu radial que abre no clique (como o menu do token), com hora do dia num lado e clima no outro, scroll ajusta intensidade; (c) faixa deslizante na barra do mapa com o céu desenhado (sol/lua andando) e ícones de clima. Hoje a luz é por passos (`LightId`); passar a contínua é decisão à parte (pesa no desenho? medir).
+- **Pronto quando:** protótipo escolhido; no app, mudar hora e clima com no máximo um clique e um gesto.
+- **Testes:** página de teste; em tela; desempenho se a luz virar contínua.
+- **Onde mexer:** `shared/src/events.ts` (`weather:set`), `server/src/weather.ts`, `client/src/map/ground/sceneLight.ts`, painel de clima; [design/clima.md](design/clima.md), [design/luz.md](design/luz.md). Ligado ao B-32.
+- **Notas:** —
+
+### B-32 — Menos botões, menos carga: redesenho dos fluxos (G) · ideia (falta levantamento e protótipos)
+- **Por quê:** "temos muitos botões, nosso design é muito quadrado, só botões que executam algo"; "o app como um todo já está bem saturado". Exemplo do que deu certo: clicar no token abre o atalho das ações dele (`map/TokenMenu.tsx`). Quer modernizar os fluxos e diminuir a carga cognitiva; aceita muitas sugestões.
+- **Fases:** (1) levantamento tela a tela (mestre e jogador, computador e celular): cada botão, quantas vezes se usa numa sessão real, o que é preparação (antes do jogo) e o que é jogo (durante); (2) comparação com outras mesas virtuais e jogos (menus de contexto, menu radial, paleta de comandos com busca, ferramentas por modo "Preparar" e "Jogar"); (3) protótipos clicáveis em página de teste (ADR-22) para o dono escolher; (4) passar por partes, um painel por vez. Ideias de partida: separar modo *Preparar* (construir o mapa) de modo *Jogar*; menu de contexto também no chão e nos objetos (clicar no mapa vazio = pôr tocha, efeito, ping…); busca de comandos (Ctrl+K) para achar "moldura", "clima" etc.; esconder o raro atrás de "mais".
+- **Pronto quando:** fase a fase; o critério da fase 1 é o levantamento aprovado pelo dono.
+- **Testes:** fotos de antes/depois por painel; nenhum fluxo perde função (roteiro da versão).
+- **Onde mexer:** `client/src/components/` (Shell, GmTabs, painéis), `map/BattleMap.tsx` (barra do mapa); skill `interface`; [design/guia-visual.md](design/guia-visual.md).
+- **Notas:** —
+
+### B-33 — Logo autoral (P) · ideia (sem orçamento)
+- **Por quê:** viu outra mesa virtual feita com IA com "literalmente o mesmo logo" (dado com a face do 20); o dado parece ser o padrão que os modelos sugerem. Quer algo autoral, **sem pagar ninguém** por ora. "Jamal" é apelido do dono.
+- **Caminhos sem custo:** (1) partir do apelido, não do RPG genérico: monograma "J" ou "JT" com elemento da mesa (vela, mapa dobrado, tinteiro, pena), ou um personagem/mascote "Jamal"; (2) o agente desenha 6–8 conceitos em SVG numa página de teste (ADR-22), no tema *Grimório sombrio*, e o dono escolhe e pede variações; o vencedor é refinado à mão no Inkscape (gratuito); (3) pedir a alguém da mesa que desenhe à mão um rascunho e vetorizar. Evitar: dado d20, espada cruzada, escudo com dragão (os genéricos de VTT).
+- **Pronto quando:** logo escolhido; aplicado no app (`About.tsx`, tela de entrada), ícone do executável (`desktop/`), favicon e README.
+- **Testes:** em tela; ícone do executável conferido nos três sistemas (CI).
+- **Onde mexer:** `client/src/components/About.tsx`, `client/index.html`, ícones do `desktop/` e `scripts/package.mjs`; skill `publicar-versao` (ícones do pacote).
+- **Notas:** —
+
+### B-34 — Tutorial guiado para mestre e jogador (G) · ideia (falta desenho)
+- **Por quê:** ajudar quem chega. Para os dois papéis (o do mestre é maior). Fica num botão, mas tem que ser fácil de achar como começar; pode ser uma aba como as *Configurações*.
+- **Proposta:** aba *Tutoriais* (ao lado de *Configurações*) com trilhas curtas e independentes ("Montar a primeira cena", "Conduzir um combate", "Pintar o mapa", "Salvar e continuar outro dia"; para o jogador: "Criar o personagem", "Mover e rolar"); cada trilha destaca o lugar da tela passo a passo e espera a pessoa fazer a ação; na primeira entrada, um aviso discreto oferece o tutorial uma vez. Trilhas do mestre podem montar uma cena de exemplo para mexer sem estragar a mesa (cena à parte, apagada no fim).
+- **Pronto quando:** desenho aprovado (quais trilhas, onde fica o botão); depois do B-32, para não ensinar telas que vão mudar.
+- **Testes:** em tela, cada trilha do começo ao fim; i18n nas três línguas.
+- **Onde mexer:** `client/src/components/Settings.tsx` (modelo da aba), i18n; skill `interface`.
+- **Notas:** depende do B-32 (fazer depois).
+
+### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
+- **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.
+- **Proposta:** escolhas: tipo (masmorra, caverna, floresta, campo com rio, costa), tamanho, densidade ("mais água", "mais árvores", "mais salas"), semente (para repetir ou *Variar*). Masmorra: salas e corredores com paredes, portas, piso e tochas; ao ar livre: terreno, relevo, água, árvores e pedras. Tudo com as ferramentas que já existem (terreno, relevo, piso, paredes, objetos), então depois se edita como um mapa pintado à mão; gerar é uma ação só (um desfazer).
+- **Pronto quando:** desenho aprovado; geração no servidor ou no shared (testável no Node, mesma semente = mesmo mapa).
+- **Testes:** unitário (semente repete, mapa conectado: toda sala alcançável), em tela, desempenho da cena gerada.
+- **Onde mexer:** `shared/src/` (gerador novo), `server/src/actions/` (ação de gerar), `terrain.ts`, `relief.ts`, `floor.ts`, `wall*.ts`.
+- **Notas:** —
+
+### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
+- **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
+- **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
+- **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
+- **Testes:** unitário (semente repete); em tela; desempenho num mundo grande.
+- **Onde mexer:** `shared/src/` (gerador), `water.ts`, `terrain.ts`, diário ([design/diario.md](design/diario.md)); ligado ao B-35 (mesmo jeito de gerar).
+- **Notas:** —
+
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).
 - **Pronto quando:** desenho aprovado (ADR); arraste e zoom com água animando no notebook dentro da régua de 2026-12-02 (≥ 58 fps, p95 ≤ 17 ms na *Automática*; o PC de mesa saiu da régua, ver B-19); visual parado igual.
