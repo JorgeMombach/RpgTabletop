@@ -1,12 +1,14 @@
 import type { SceneFrame, TableStyle } from "@rpg/shared";
 import { TILE_CELLS, tableTile } from "../tableArt";
-import { createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
+import { createTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView } from "./glKit";
 import { FRAME_FRAGMENT } from "./frameShader";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
 /**
  * Moldura da cena (docs/design/moldura.md): numa imagem só, a mesa fora da cena, a moldura (por pixel) e a sombra
- * dela sobre a cena. Desenhada a cada desenho completo do chão (muda com a visão); parada, não pesa nada.
+ * dela sobre a cena. Desenhada a cada desenho completo do chão (muda com a visão); parada, não pesa nada. O programa
+ * compila em paralelo (B-26: compilar esperando travava a página ~4 s ao ligar a moldura): enquanto compila, a
+ * moldura não aparece e `pending` pede mais quadros; `warm` adianta a compilação.
  */
 
 /** A moldura da cena e a mesa em volta. */
@@ -22,12 +24,23 @@ const STYLE_INDEX: Record<SceneFrame["style"], number> = { wood: 0, iron: 1, sto
 
 export class FramePass {
   private input: FrameInput | null = null;
-  private program: Program | null = null;
+  private readonly programs: ProgramCache<"frame">;
   private table: { style: TableStyle; texture: WebGLTexture } | null = null;
   private readonly triangle: WebGLBuffer;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
+    this.programs = new ProgramCache(gl, FULLSCREEN_VERTEX);
+  }
+
+  /** O programa da moldura ainda compilando (precisa de mais quadros). */
+  get pending(): boolean {
+    return this.active && this.programs.pending;
+  }
+
+  /** Começa a compilar o programa antes de a moldura ser ligada (sem a compilação em paralelo, não faz nada). */
+  warm() {
+    this.programs.warm("frame", () => FRAME_FRAGMENT);
   }
 
   /** Há moldura na cena. */
@@ -43,8 +56,10 @@ export class FramePass {
   draw(view: GroundView, width: number, height: number) {
     const { gl } = this;
     const input = this.input;
+    this.programs.beginDraw();
     if (!input) return;
-    const program = (this.program ??= linkProgram(gl, FULLSCREEN_VERTEX, FRAME_FRAGMENT, "aPos"));
+    const program = this.programs.get("frame", () => FRAME_FRAGMENT);
+    if (!program) return;
     const texture = this.tableTexture(input.tableStyle);
     // a cena (da casa 0, 0 até cols × rows) em px do canvas, com o y para baixo
     const ratio = width / view.width;
@@ -83,7 +98,7 @@ export class FramePass {
 
   dispose() {
     const { gl } = this;
-    if (this.program) gl.deleteProgram(this.program.program);
+    this.programs.dispose();
     if (this.table) gl.deleteTexture(this.table.texture);
     gl.deleteBuffer(this.triangle);
   }

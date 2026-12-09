@@ -251,15 +251,16 @@ export class GroundRenderer {
   /**
    * Começa a compilar o que a ferramenta escolhida vai desenhar: o desenho de parede (ou a porta/janela), o material
    * de piso ou o terreno do pincel (água: também a água animada). Compilar trava a placa um instante na primeira vez
-   * (Direct3D); assim isso acontece ao escolher, não no meio do traço.
+   * (Direct3D); assim isso acontece ao escolher, não no meio do traço. A moldura (B-26) compila ao abrir o mapa.
    */
-  warm(choice: { wall?: WallStyle | "opening"; floor?: FloorMaterial; terrain?: TerrainId; bridge?: BridgeKind; stair?: StairShape; props?: true }) {
+  warm(choice: { wall?: WallStyle | "opening"; floor?: FloorMaterial; terrain?: TerrainId; bridge?: BridgeKind; stair?: StairShape; props?: true; frame?: true }) {
     if (this.gl.isContextLost()) return;
     if (choice.wall) this.walls.warm(choice.wall);
     if (choice.floor) this.floor.warm(choice.floor);
     if (choice.bridge) this.bridges.warm(choice.bridge);
     if (choice.stair) this.stairs.warm(choice.stair);
     if (choice.props) this.props.warm();
+    if (choice.frame) this.frame.warm();
     const terrain = choice.terrain;
     if (terrain) {
       this.terrain.warm(terrain, () => terrainLayerFragment(terrain));
@@ -456,9 +457,9 @@ export class GroundRenderer {
     this.relief.setSun(scene);
   }
 
-  /** Ainda há relevo a calcular ou programa das paredes compilando (precisa de mais quadros). */
+  /** Ainda há relevo a calcular ou algum programa em uso compilando (precisa de mais quadros). */
   get busy(): boolean {
-    return this.relief.pending || this.walls.pending || this.terrain.pending || this.dust.pending || this.floor.pending || this.water.pending || this.bridges.pending || this.stairs.pending || this.props.pending || this.effects.pending || this.torchesPending;
+    return this.relief.pending || this.walls.pending || this.terrain.pending || this.dust.pending || this.floor.pending || this.water.pending || this.bridges.pending || this.stairs.pending || this.props.pending || this.effects.pending || this.frame.pending || this.torchesPending;
   }
 
   /** Aquarelas (na ordem de `TERRAINS`, já com o ajuste de cor) e a terra do barranco da água. */

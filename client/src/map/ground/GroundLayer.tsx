@@ -416,9 +416,10 @@ export const GroundLayer = memo(function GroundLayer({
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
 
   // Objetos (B-14): o mestre compila logo que o mapa abre, para os ícones do painel Objetos já virem no desenho da
-  // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada).
+  // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada). A moldura
+  // também (B-26): compilar na hora de ligar travava a página ~4 s no notebook.
   useEffect(() => {
-    if (renderer && gm) renderer.warm({ props: true });
+    if (renderer && gm) renderer.warm({ props: true, frame: true });
   }, [renderer, gm]);
   // B-23: as imagens do painel Construir (amostras e ícones) prontas antes de o mestre abrir o painel.
   useIconWarmup(gm);
