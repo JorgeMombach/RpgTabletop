@@ -28,7 +28,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 **Versão em andamento: 2.18**, tudo na branch `feat/ajustes-2.18` (pedido do dono em 2026-12-09: correções e melhorias juntas numa versão só, sem pressa de lançar; item novo entra na mesma branch). Todos os achados de 2026-12-09 foram vistos no **notebook**, no app baixado.
 
-### B-23 — Amostras e ícones do painel Construir prontos antes de abrir (M) · em andamento (feat/ajustes-2.18)
+### B-23 — Amostras e ícones do painel Construir prontos antes de abrir (M) · feito, na branch feat/ajustes-2.18
 - **Por quê:** "ícones seguem demorando pra renderizar o correto e ainda apresentam por alguns instantes o ícone antigo" (pisos, terrenos, pontes, tochas). "Em objetos, eu clico na lista e fica um tempão a tela travada até abrir a lista" (só na primeira vez). O dono aceita o app demorar um pouco mais para abrir ou entrar, se depois não travar.
 - **Causa provável:** as amostras do B-13 (`map/GroundSwatch.tsx`) mostram o desenho antigo (`fallback`) enquanto o programa da placa compila e tentam de novo a cada 400 ms; os ícones dos objetos (`propIcon`) são desenhados todos juntos na primeira abertura da lista, no fio principal. Medir antes de mexer: quanto é compilar programa e quanto é desenhar cada ícone.
 - **Pronto quando:** abrir pela primeira vez Terreno, Piso, Ponte, Escada, Tochas e Objetos mostra o desenho certo sem passar pelo antigo e sem travar a tela (nenhum quadro > 100 ms ao abrir a lista de objetos no notebook).
@@ -43,6 +43,27 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Ponte:** pronta aos **7,1 s**; um quadro de **6,2 s** sem tarefa longa no fio principal (a placa parada compilando: compilar em paralelo não livra o desenho do mapa no D3D).
   - **Escada:** o programa leva **mais de 8 s**: o `GroundSwatch` desiste depois de 20 tentativas (8 s) e **fica no desenho antigo para sempre** (até reabrir o painel). Pedido depois de ~30 s, sai na hora.
   - Entrar na sessão: as amostras ficam possíveis (aquarelas carregadas) ~8 s depois de criar a cena.
+
+  **Feito (2026-12-09), em cinco fases:**
+  - **Espaço neutro, sem desistir:** `GroundSwatch`, `PropIcon` e `TorchIcon` mostram um `Skeleton` enquanto a placa prepara e tentam até conseguir (o desenho antigo só sem placa ou com ela falhando). Corrigiu a escada presa no desenho antigo.
+  - **Faixa fixa** (`map/swatchStrip.ts`): cada amostra é uma faixa de 256 px (× 2) por material, e o painel mostra o meio dela. A aparência é a mesma (mesmo centro e mesma casa); a imagem deixa de depender da largura da coluna.
+  - **Guardar entre aberturas** (`map/iconCache.ts`): `IndexedDB` `rpg-icones`, chave `versão|tipo|id`. Versão nova apaga as antigas, e um banco sem a tabela é recriado. **No dev fica desligado** (a versão não muda quando o desenho muda); para testar, `localStorage.rpgIconCache = "1"`. Exceção registrada no ADR-04.
+  - **Preparo em segundo plano** (`map/iconWarmup.ts`, só o mestre, ligado no `GroundLayer`; fila em `map/idleQueue.ts`, com teste em `server/test/idle-queue.test.ts`): um trabalho por quadro ocioso; o que espera programa compilar volta para o fim da fila. Ordem: objetos, amostras, tochas na cor escolhida.
+  - **Leitura da placa sem esperar** (`startImageRead`/`finishImageRead` em `glKit.ts`: buffer de pixels + `fenceSync`), usada nas amostras (`GroundRenderer.swatch`) e nos ícones do catálogo (`PropPass.iconOf`). A prévia que segue o mouse (com `seed`) continua com `drawToImage` síncrono, senão piscaria o desenho 2D a cada variação.
+  - **Tochas num contexto só** (`torchIcons.ts`): um programa por modelo, compilado em paralelo; a cor é um uniform.
+
+  **Medição de depois (mesmo notebook):**
+  - **Build de produção, cache vazio:** nenhuma tarefa longa do preparo no fio principal. Abrir pela primeira vez: Objetos 63 ms, Terreno 52 ms, Paredes 89 ms; Tochas, Piso, Ponte e Escada sem tarefa longa. Meta (< 100 ms) cumprida.
+  - **Dev, cache vazio:** as 60 imagens (27 objetos, 23 amostras, 10 tochas) prontas ~10 s depois de o motor subir, com a maior tarefa no fio principal em 60 ms. Ainda há 2 quadros longos (1,4 s e 3,1 s) com o mapa parado: é a placa compilando os programas (no D3D, compilar em paralelo não livra o desenho do mapa). Acontece só na primeira entrada de cada versão.
+  - **Dev, com cache:** abrir cada painel 0,2–0,3 s até tudo aparecer. Trocar a cor das tochas: 66 ms (antes ~11 s).
+  - No dev, toda troca de ferramenta custa 110–380 ms (Mover e Paredes também); no build de produção cai para < 100 ms. É o React em modo dev, não este item.
+
+  **Armadilhas:**
+  - O Chrome guarda programas compilados no disco: depois da primeira medição, a compilação fica bem mais rápida e não dá para repetir o "frio" de verdade. Numa instalação nova o preparo deve levar mais (a escada passava de 8 s).
+  - Abrir o `rpg-icones` sem versão num script de teste cria o banco vazio, sem a tabela. O app agora recria, mas a medição daquele momento sai errada.
+  - Painel do navegador escondido segura os quadros a 1 por segundo e atrasa o `requestIdleCallback`: medir com ele à vista.
+
+  **Falta:** conferir no app baixado do notebook (roteiro 2.18). Nenhuma foto de antes/depois: a aparência das amostras e dos ícones não mudou; o que muda é o tempo e o espaço neutro.
 
 ### B-24 — Prévia de tocha diferente da tocha escolhida (P) · pronto para fazer
 - **Por quê:** "tu clica em uma tocha, aparece outro preview, mas a que é colocada no mapa é a que você selecionou". Não acontece em todas; o dono não lembra quais.

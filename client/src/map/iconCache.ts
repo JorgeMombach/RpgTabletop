@@ -34,7 +34,23 @@ function enabled(): boolean {
   }
 }
 
-function openDatabase(): Promise<IDBDatabase | null> {
+/**
+ * Abre o banco. Banco sem a tabela (criado por outra coisa, ou apagado no meio de uma abertura) ficaria sem cache para
+ * sempre: é apagado e criado de novo, uma vez.
+ */
+async function openDatabase(): Promise<IDBDatabase | null> {
+  const database = await openOnce();
+  if (!database || database.objectStoreNames.contains(STORE)) return database;
+  database.close();
+  await new Promise<void>((resolve) => {
+    const request = indexedDB.deleteDatabase(DATABASE);
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+  });
+  const fresh = await openOnce();
+  return fresh && fresh.objectStoreNames.contains(STORE) ? fresh : null;
+}
+
+function openOnce(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     try {
       const request = indexedDB.open(DATABASE, 1);

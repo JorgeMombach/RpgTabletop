@@ -4,6 +4,7 @@ import { useApp } from "../store";
 import type { GroundSample } from "./ground/GroundRenderer";
 import { useGroundOutputs } from "./ground/groundOutputs";
 import { loadIconCache, useIconCache } from "./iconCache";
+import { runIdleQueue, type IdleJob, type IdleScheduler } from "./idleQueue";
 import { GPU_PROP_KINDS } from "./props/propPass";
 import { propIconImage, PROP_ICON_SIZE } from "./propIcons";
 import { swatchStrip } from "./swatchStrip";
@@ -13,9 +14,6 @@ import { torchIconImage } from "./torchIcons";
 const RETRY_MS = 500;
 /** Prazo do quadro ocioso: sem nenhum (mapa animando sem folga), faz assim mesmo depois disso. */
 const IDLE_TIMEOUT_MS = 2000;
-
-/** Uma imagem a preparar: `true` = pronta (ou não dá para fazer); `false` = tentar de novo depois. */
-type WarmupJob = () => boolean;
 
 /**
  * Prepara as imagens do painel Construir em segundo plano, logo depois de entrar (B-23; só o mestre constrói): ícones
@@ -29,54 +27,36 @@ export function useIconWarmup(active: boolean) {
   const groundFailed = useApp((state) => state.groundFailed);
   const torchColor = useApp((state) => state.torchColor);
   const cacheLoaded = useIconCache((state) => state.loaded);
-  useEffect(loadIconCache, []);
+  useEffect(() => {
+    if (active) loadIconCache();
+  }, [active]);
   useEffect(() => {
     if (!active || !cacheLoaded || groundFailed || !swatch || !propIcon) return;
-    const props = PROP_KINDS.filter((kind: PropKind) => GPU_PROP_KINDS.has(kind)).map((kind): WarmupJob => () => propIconImage(propIcon, kind, PROP_ICON_SIZE * 2) !== null);
+    const props = PROP_KINDS.filter((kind: PropKind) => GPU_PROP_KINDS.has(kind)).map((kind): IdleJob => () => propIconImage(propIcon, kind, PROP_ICON_SIZE * 2) !== null);
     const samples: GroundSample[] = [
       ...TERRAINS.map((id) => ({ kind: "terrain" as const, id })),
       ...FLOOR_MATERIALS.map((id) => ({ kind: "floor" as const, id })),
       ...BRIDGE_KINDS.map((id) => ({ kind: "bridge" as const, id })),
       ...STAIR_MATERIALS.map((id) => ({ kind: "stair" as const, id })),
     ];
-    const swatches = samples.map((sample): WarmupJob => () => swatchStrip(swatch, sample) !== null);
-    const torches = MAP_TORCH_STYLES.map((style): WarmupJob => () => torchIconImage(style, torchColor) !== undefined);
+    const swatches = samples.map((sample): IdleJob => () => swatchStrip(swatch, sample) !== null);
+    const torches = MAP_TORCH_STYLES.map((style): IdleJob => () => torchIconImage(style, torchColor) !== undefined);
     return runWhenIdle([...props, ...swatches, ...torches]);
   }, [active, cacheLoaded, groundFailed, swatch, propIcon, torchColor]);
 }
 
-/** Roda a fila, um trabalho por quadro ocioso; devolve como parar. */
-function runWhenIdle(jobs: WarmupJob[]): () => void {
-  const queue = [...jobs];
-  let stopped = false;
-  let timer = 0;
-  let idle = 0;
-  // trabalhos seguidos que voltaram para a fila sem ficar prontos
-  let waiting = 0;
-  const later = (delay: number) => {
-    timer = window.setTimeout(() => {
-      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(step, { timeout: IDLE_TIMEOUT_MS });
-      else step();
+/** A fila no navegador: um trabalho por quadro ocioso (`requestIdleCallback`; sem ele, no tempo do `setTimeout`). */
+function runWhenIdle(jobs: IdleJob[]): () => void {
+  const schedule: IdleScheduler = (run, delay) => {
+    let idle = 0;
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS });
+      else run();
     }, delay);
+    return () => {
+      window.clearTimeout(timer);
+      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+    };
   };
-  const step = () => {
-    if (stopped) return;
-    const job = queue.shift();
-    if (!job) return;
-    if (job()) waiting = 0;
-    else {
-      queue.push(job);
-      waiting++;
-    }
-    // uma volta inteira sem nada pronto: os programas compilam em paralelo; espera um pouco antes de perguntar de novo
-    const roundWithoutProgress = queue.length > 0 && waiting >= queue.length;
-    if (roundWithoutProgress) waiting = 0;
-    later(roundWithoutProgress ? RETRY_MS : 0);
-  };
-  later(0);
-  return () => {
-    stopped = true;
-    window.clearTimeout(timer);
-    if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
-  };
+  return runIdleQueue(jobs, schedule, RETRY_MS);
 }
