@@ -28,14 +28,21 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 **Versão em andamento: 2.18**, tudo na branch `feat/ajustes-2.18` (pedido do dono em 2026-12-09: correções e melhorias juntas numa versão só, sem pressa de lançar; item novo entra na mesma branch). Todos os achados de 2026-12-09 foram vistos no **notebook**, no app baixado.
 
-### B-23 — Amostras e ícones do painel Construir prontos antes de abrir (M) · pronto para fazer
+### B-23 — Amostras e ícones do painel Construir prontos antes de abrir (M) · em andamento (feat/ajustes-2.18)
 - **Por quê:** "ícones seguem demorando pra renderizar o correto e ainda apresentam por alguns instantes o ícone antigo" (pisos, terrenos, pontes, tochas). "Em objetos, eu clico na lista e fica um tempão a tela travada até abrir a lista" (só na primeira vez). O dono aceita o app demorar um pouco mais para abrir ou entrar, se depois não travar.
 - **Causa provável:** as amostras do B-13 (`map/GroundSwatch.tsx`) mostram o desenho antigo (`fallback`) enquanto o programa da placa compila e tentam de novo a cada 400 ms; os ícones dos objetos (`propIcon`) são desenhados todos juntos na primeira abertura da lista, no fio principal. Medir antes de mexer: quanto é compilar programa e quanto é desenhar cada ícone.
 - **Pronto quando:** abrir pela primeira vez Terreno, Piso, Ponte, Escada, Tochas e Objetos mostra o desenho certo sem passar pelo antigo e sem travar a tela (nenhum quadro > 100 ms ao abrir a lista de objetos no notebook).
 - **Caminhos a comparar (escolher medindo):** (1) compilar os programas e desenhar as amostras em segundo plano logo depois de entrar na sessão, aos poucos (um por quadro ocioso, `requestIdleCallback`), para estarem prontas quando o painel abrir; (2) compilar em paralelo (`KHR_parallel_shader_compile`) e esperar pronto sem travar; (3) guardar as amostras já desenhadas entre aberturas do app (no app do mestre, em arquivo de cache; no navegador, `IndexedDB`), chaveado pela versão do app; (4) enquanto não fica pronta, um espaço neutro (sem o desenho antigo, que engana). Provavelmente 1 + 4, e 3 se ainda pesar.
 - **Testes:** em tela, gravar a primeira abertura de cada painel (antes/depois); desempenho: quadros longos ao abrir a lista de objetos e tempo de entrar na sessão (não pode piorar muito; anotar o número).
 - **Onde mexer:** `client/src/map/GroundSwatch.tsx`, `ground/GroundRenderer.ts` (`swatch`, `propIcon`), `ground/glKit.ts` (`drawToImage`), `map/torchIcons.ts`, `components/BuildPanel.tsx`; histórico do B-13 em [historico/backlog-2.17.md](historico/backlog-2.17.md).
-- **Notas:** —
+- **Notas:** Medição de antes (2026-12-09, notebook, AMD Radeon integrada, D3D11, dev no navegador; primeira abertura de cada ferramenta numa cena sem objetos, medidor com `PerformanceObserver` de tarefas longas, `requestAnimationFrame` e tempo de cada chamada WebGL):
+  - **Objetos:** uma tarefa de **~2,2 s** travando a tela. 27 ícones pedidos juntos; os programas já estavam prontos (nenhuma compilação): **1,8 s são o `readPixels`** do `drawToImage` esperando a placa terminar de assar as formas (a maioria 4–8 ms; quatro de 150–680 ms).
+  - **Tochas:** **~11 s de tela travada**, em tarefas de 0,6–1,8 s: cada ícone cria um contexto WebGL e compila o programa do modelo **de forma síncrona** (`getProgramParameter` somou 8,7 s). Trocar a cor refaz tudo.
+  - **Piso:** 6 amostras prontas só aos **5,6 s** (compilação em paralelo), mostrando o desenho antigo até lá; dois `readPixels` de 140–175 ms.
+  - **Terreno:** 12 amostras prontas aos **5,3 s**; `readPixels` de 60–100 ms.
+  - **Ponte:** pronta aos **7,1 s**; um quadro de **6,2 s** sem tarefa longa no fio principal (a placa parada compilando: compilar em paralelo não livra o desenho do mapa no D3D).
+  - **Escada:** o programa leva **mais de 8 s**: o `GroundSwatch` desiste depois de 20 tentativas (8 s) e **fica no desenho antigo para sempre** (até reabrir o painel). Pedido depois de ~30 s, sai na hora.
+  - Entrar na sessão: as amostras ficam possíveis (aquarelas carregadas) ~8 s depois de criar a cena.
 
 ### B-24 — Prévia de tocha diferente da tocha escolhida (P) · pronto para fazer
 - **Por quê:** "tu clica em uma tocha, aparece outro preview, mas a que é colocada no mapa é a que você selecionou". Não acontece em todas; o dono não lembra quais.

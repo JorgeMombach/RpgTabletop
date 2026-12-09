@@ -6,6 +6,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Amostras e ícones do painel *Construir* sem o desenho antigo:** em *Terreno*, *Piso*, *Ponte*, *Escada*, *Tochas* e *Objetos*, enquanto a placa de vídeo prepara o desenho, aparece um espaço vazio em vez do desenho antigo trocando pelo novo. A amostra da *Escada* (e qualquer outra que demorasse mais de 8 segundos) ficava no desenho antigo para sempre, até fechar e abrir o painel; agora espera até ficar pronta. Sem a placa de vídeo, continuam os desenhos de antes.
+
 ## [2.17.0] - 2026-12-02
 
 ### Adicionado

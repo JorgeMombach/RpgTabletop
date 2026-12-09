@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Box, Group as MGroup, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Box, Group as MGroup, Skeleton, Text, Tooltip } from "@mantine/core";
 import { IconArrowBackUp, IconEraser, IconTrash } from "@tabler/icons-react";
 import Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -188,17 +188,22 @@ export function SconcePreview({ grid, walls }: { grid: MapConfig; walls: Wall[] 
   );
 }
 
-/** O desenhinho da fonte no seletor: o do mapa, feito pela placa de vídeo na cor escolhida; sem WebGL 2, o de antes. */
+/**
+ * O desenhinho da fonte no seletor: o do mapa, feito pela placa de vídeo na cor escolhida. Até ficar pronto, um espaço
+ * neutro (B-23: nunca o desenho antigo trocando pelo novo); sem WebGL 2, o de antes.
+ */
 function TorchIcon({ style, color }: { style: MapTorchStyle; color: MapTorchColor }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [url, setUrl] = useState<string | null>(null);
+  // `undefined` = ainda fazendo; `null` = sem WebGL 2 (o desenho de antes)
+  const [url, setUrl] = useState<string | null | undefined>(undefined);
   useEffect(() => {
+    setUrl(undefined);
     // um por vez, depois de pintar o painel (cada ícone compila o programa do modelo uma vez)
     const timer = window.setTimeout(() => setUrl(torchIconUrl(style, color)), 0);
     return () => window.clearTimeout(timer);
   }, [style, color]);
   useEffect(() => {
-    if (url) return;
+    if (url !== null) return;
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
@@ -206,6 +211,7 @@ function TorchIcon({ style, color }: { style: MapTorchStyle; color: MapTorchColo
     drawMapTorch(ctx, style, 18, 34, 30, 0.42, 2.2);
   }, [style, url]);
   if (url) return <img src={url} width={36} height={36} style={{ display: "block" }} alt="" aria-hidden />;
+  if (url === undefined) return <Skeleton w={36} h={36} radius="sm" />;
   return <canvas ref={ref} width={72} height={72} style={{ width: 36, height: 36, display: "block" }} aria-hidden />;
 }
 

@@ -261,13 +261,13 @@ export function tokenSpots(tokens: CombatantView[]): string {
   return tokens.map((c) => (c.pos ? `${c.pos.col},${c.pos.row}` : "")).join("|");
 }
 
-/** Tentativas do ícone da placa enquanto o programa compila ou as aquarelas carregam (uma a cada 400 ms). */
-const ICON_TRIES = 20;
+/** Espera entre as tentativas do ícone da placa enquanto o programa compila ou as aquarelas carregam. */
+const ICON_RETRY_MS = 400;
 
 /**
  * O desenho do objeto no catálogo. Com a placa de vídeo, o quadrado fica vazio até o desenho dela ficar pronto (B-14:
- * nunca o desenho antigo trocando pelo novo); o antigo só sem placa, para tipo que ela não desenha ou se ela não
- * responde depois de todas as tentativas.
+ * nunca o desenho antigo trocando pelo novo), tentando até conseguir (B-23: desistir deixava o antigo para sempre); o
+ * antigo só sem placa, se ela falhou ou para tipo que ela não desenha.
  */
 export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -279,7 +279,6 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
     // o motor pode ainda não ter nascido (`gpuIcon` nulo logo ao abrir a página): esperado, não é falta de placa
     const gpuExpected = GPU_PROP_KINDS.has(kind) && GroundRenderer.supported() && !groundFailed;
     let timer = 0;
-    let tries = 0;
     const paint = () => {
       const icon = gpuExpected && gpuIcon ? gpuIcon(kind, size * 2) : null;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -288,8 +287,8 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
         ctx.drawImage(icon, 0, 0);
         return;
       }
-      if (gpuExpected && tries++ < ICON_TRIES) {
-        timer = window.setTimeout(paint, 400);
+      if (gpuExpected) {
+        timer = window.setTimeout(paint, ICON_RETRY_MS);
         return;
       }
       ctx.setTransform(2, 0, 0, 2, 0, 0);
