@@ -11,7 +11,8 @@ import { useApp } from "../store";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { addTorch, moveTorch, undo, useMapUndo } from "./mapHistory";
 import { drawMapTorch } from "./mapTorchArt";
-import { torchIconUrl } from "./torchIcons";
+import { loadIconCache, useIconCache, type IconImage } from "./iconCache";
+import { torchIconImage } from "./torchIcons";
 import { TORCH_RGB } from "./torchModels";
 
 /** Tipo do arrasto de um desenho de tocha do seletor para o mapa. */
@@ -194,25 +195,36 @@ export function SconcePreview({ grid, walls }: { grid: MapConfig; walls: Wall[] 
  */
 function TorchIcon({ style, color }: { style: MapTorchStyle; color: MapTorchColor }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const cacheLoaded = useIconCache((state) => state.loaded);
+  useEffect(loadIconCache, []);
   // `undefined` = ainda fazendo; `null` = sem WebGL 2 (o desenho de antes)
-  const [url, setUrl] = useState<string | null | undefined>(undefined);
+  const [icon, setIcon] = useState<IconImage | null | undefined>(undefined);
   useEffect(() => {
-    setUrl(undefined);
+    setIcon(undefined);
+    // espera o banco das imagens guardadas (B-23): fazer de novo um ícone que já está lá custa compilar o programa
+    if (!cacheLoaded) return;
     // um por vez, depois de pintar o painel (cada ícone compila o programa do modelo uma vez)
-    const timer = window.setTimeout(() => setUrl(torchIconUrl(style, color)), 0);
+    const timer = window.setTimeout(() => setIcon(torchIconImage(style, color)), 0);
     return () => window.clearTimeout(timer);
-  }, [style, color]);
+  }, [style, color, cacheLoaded]);
   useEffect(() => {
-    if (url !== null) return;
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx || icon === undefined) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, 72, 72);
+    if (icon) {
+      ctx.drawImage(icon, 0, 0);
+      return;
+    }
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     drawMapTorch(ctx, style, 18, 34, 30, 0.42, 2.2);
-  }, [style, url]);
-  if (url) return <img src={url} width={36} height={36} style={{ display: "block" }} alt="" aria-hidden />;
-  if (url === undefined) return <Skeleton w={36} h={36} radius="sm" />;
-  return <canvas ref={ref} width={72} height={72} style={{ width: 36, height: 36, display: "block" }} aria-hidden />;
+  }, [style, icon]);
+  return (
+    <>
+      {icon === undefined && <Skeleton w={36} h={36} radius="sm" />}
+      <canvas ref={ref} width={72} height={72} style={{ width: 36, height: 36, display: icon === undefined ? "none" : "block" }} aria-hidden />
+    </>
+  );
 }
 
 /** Opções da ferramenta Tochas (mestre): os modelos, a cor da luz, borracha, desfazer e apagar todas. */

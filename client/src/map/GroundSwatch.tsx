@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "../store";
 import { GroundRenderer, type GroundSample } from "./ground/GroundRenderer";
 import { useGroundOutputs } from "./ground/groundOutputs";
+import { loadIconCache, useIconCache } from "./iconCache";
 import { SWATCH_DENSITY, swatchHeightOf, swatchStrip } from "./swatchStrip";
 
 /** Espera entre as tentativas enquanto as aquarelas ou o programa não estão prontos. */
@@ -21,6 +22,8 @@ export function GroundSwatch({ sample, fallback }: { sample: GroundSample; fallb
   const swatch = useGroundOutputs((state) => state.swatch);
   const groundFailed = useApp((state) => state.groundFailed);
   const gpuExpected = GroundRenderer.supported() && !groundFailed;
+  const cacheLoaded = useIconCache((state) => state.loaded);
+  useEffect(loadIconCache, []);
   const height = swatchHeightOf(sample);
   const [width, setWidth] = useState(0);
   const [ready, setReady] = useState(false);
@@ -39,8 +42,8 @@ export function GroundSwatch({ sample, fallback }: { sample: GroundSample; fallb
 
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
-    // o motor pode ainda não ter nascido (`swatch` nulo logo ao entrar): fica o espaço neutro até ele chegar
-    if (!swatch || !gpuExpected || width === 0 || !context) {
+    // sem a guardada e com o motor ainda não nascido (`swatch` nulo logo ao entrar): fica o espaço neutro até ele chegar
+    if (!cacheLoaded || !gpuExpected || width === 0 || !context) {
       setReady(false);
       return;
     }
@@ -55,11 +58,11 @@ export function GroundSwatch({ sample, fallback }: { sample: GroundSample; fallb
         setReady(true);
         return;
       }
-      timer = window.setTimeout(paint, RETRY_MS);
+      if (swatch) timer = window.setTimeout(paint, RETRY_MS);
     };
     paint();
     return () => window.clearTimeout(timer);
-  }, [swatch, gpuExpected, width, sampleKey]);
+  }, [swatch, cacheLoaded, gpuExpected, width, sampleKey]);
 
   return (
     <Box ref={box} w="100%" h={height} pos="relative" style={{ borderRadius: "var(--mantine-radius-sm)", overflow: "hidden" }}>

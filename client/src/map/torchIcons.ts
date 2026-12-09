@@ -1,5 +1,6 @@
 import type { MapTorchColor, MapTorchStyle } from "@rpg/shared";
 import { linkProgram, uniformOf } from "./ground/glKit";
+import { cachedOrMake, type IconImage } from "./iconCache";
 import { GPU_PREFERENCE } from "./ground/gpuName";
 import { GEOMETRY_VERTEX } from "./ground/lightShader";
 import { torchFragment } from "./ground/torchShader";
@@ -16,25 +17,28 @@ const ICON_ZOOM: Record<MapTorchStyle, number> = { stick: 1.1, iron: 1.1, brazie
 /** O corpo no ícone, mais claro que no mapa (ferro escuro sobre o painel escuro sumia). */
 const ICON_BODY_LIFT = 1.8;
 /** Ícones já feitos (modelo|cor); `null` = sem WebGL 2 (o painel usa o desenho de antes). */
-const icons = new Map<string, string | null>();
+const icons = new Map<string, IconImage | null>();
 
 /**
  * Ícone do painel de uma fonte de luz (docs/design/luzes.md), desenhado uma vez pelo mesmo shader do mapa, de dia,
- * parado, e guardado como imagem. Sem WebGL 2, `null`.
+ * parado, e guardado como imagem (também entre aberturas do app, B-23). Sem WebGL 2, `null`.
  */
-export function torchIconUrl(style: MapTorchStyle, color: MapTorchColor): string | null {
+export function torchIconImage(style: MapTorchStyle, color: MapTorchColor): IconImage | null {
   const key = `${style}|${color}`;
   const known = icons.get(key);
   if (known !== undefined) return known;
+  const made = cachedOrMake(`torch|${key}`, () => drawTorchIcon(style, color));
+  icons.set(key, made);
+  return made;
+}
+
+function drawTorchIcon(style: MapTorchStyle, color: MapTorchColor): HTMLCanvasElement | null {
   const canvas = document.createElement("canvas");
   canvas.width = ICON;
   canvas.height = ICON;
   const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: GPU_PREFERENCE });
-  if (!gl) {
-    icons.set(key, null);
-    return null;
-  }
-  let url: string | null = null;
+  if (!gl) return null;
+  let image: HTMLCanvasElement | null = null;
   try {
     const program = linkProgram(gl, GEOMETRY_VERTEX, torchFragment(style), "aCell");
     const cells = TORCH_CELLS[style];
@@ -70,13 +74,17 @@ export function torchIconUrl(style: MapTorchStyle, color: MapTorchColor): string
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
     gl.uniform1f(uniformOf(gl, program, "uGlow"), 1);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    url = canvas.toDataURL();
+    // cópia numa imagem comum: o contexto WebGL é liberado logo abaixo
+    const copy = document.createElement("canvas");
+    copy.width = ICON;
+    copy.height = ICON;
+    copy.getContext("2d")?.drawImage(canvas, 0, 0);
+    image = copy;
     gl.deleteBuffer(buffer);
     gl.deleteProgram(program.program);
   } catch {
-    url = null;
+    image = null;
   }
   gl.getExtension("WEBGL_lose_context")?.loseContext();
-  icons.set(key, url);
-  return url;
+  return image;
 }

@@ -15,6 +15,7 @@ import { SCATTER_SETS, type ScatterSet } from "./scatter";
 import { GPU_PROP_KINDS } from "./props/propPass";
 import { useGroundOutputs } from "./ground/groundOutputs";
 import { GroundRenderer } from "./ground/GroundRenderer";
+import { cachedOrMake, loadIconCache, useIconCache } from "./iconCache";
 import { movePropDraft } from "./props/propDrag";
 
 export const PROP_LABEL: Record<PropKind, MessageKey> = {
@@ -273,6 +274,8 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
   const ref = useRef<HTMLCanvasElement>(null);
   const gpuIcon = useGroundOutputs((state) => state.propIcon);
   const groundFailed = useApp((state) => state.groundFailed);
+  const cacheLoaded = useIconCache((state) => state.loaded);
+  useEffect(loadIconCache, []);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
@@ -280,7 +283,8 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
     const gpuExpected = GPU_PROP_KINDS.has(kind) && GroundRenderer.supported() && !groundFailed;
     let timer = 0;
     const paint = () => {
-      const icon = gpuExpected && gpuIcon ? gpuIcon(kind, size * 2) : null;
+      // o guardado entre aberturas (B-23) ou o feito agora pela placa
+      const icon = gpuExpected && cacheLoaded ? cachedOrMake(`prop|${kind}|${size * 2}`, gpuIcon && (() => gpuIcon(kind, size * 2))) : null;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, size * 2, size * 2);
       if (icon) {
@@ -288,7 +292,8 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
         return;
       }
       if (gpuExpected) {
-        timer = window.setTimeout(paint, ICON_RETRY_MS);
+        // sem o banco lido ou sem motor, o efeito roda de novo quando eles chegam
+        if (cacheLoaded && gpuIcon) timer = window.setTimeout(paint, ICON_RETRY_MS);
         return;
       }
       ctx.setTransform(2, 0, 0, 2, 0, 0);
@@ -297,7 +302,7 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
     };
     paint();
     return () => window.clearTimeout(timer);
-  }, [kind, size, gpuIcon, groundFailed]);
+  }, [kind, size, gpuIcon, groundFailed, cacheLoaded]);
   return <canvas ref={ref} width={size * 2} height={size * 2} style={{ width: size, height: size, display: "block" }} aria-hidden />;
 }
 

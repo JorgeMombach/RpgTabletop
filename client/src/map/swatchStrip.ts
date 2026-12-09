@@ -1,5 +1,6 @@
 import type { GroundSample } from "./ground/GroundRenderer";
 import type { useGroundOutputs } from "./ground/groundOutputs";
+import { cachedOrMake, type IconImage } from "./iconCache";
 
 /** A função de amostra do motor do chão (só existe com o motor de pé). */
 type SwatchMaker = NonNullable<ReturnType<typeof useGroundOutputs.getState>["swatch"]>;
@@ -22,8 +23,12 @@ export function swatchHeightOf(sample: GroundSample): number {
   return sample.kind === "terrain" ? SWATCH_HEIGHT.terrain : SWATCH_HEIGHT.other;
 }
 
-/** A faixa de uma amostra (`null` enquanto as aquarelas ou o programa não estão prontos: quem pede tenta de novo). */
-export function swatchStrip(swatch: SwatchMaker, sample: GroundSample): HTMLCanvasElement | null {
+/**
+ * A faixa de uma amostra: a guardada (`iconCache`) ou a feita agora pelo motor (`swatch` nulo = motor ainda não
+ * nasceu). `null` enquanto as aquarelas ou o programa não estão prontos: quem pede tenta de novo.
+ */
+export function swatchStrip(swatch: SwatchMaker | null, sample: GroundSample): IconImage | null {
   const pixelHeight = swatchHeightOf(sample) * SWATCH_DENSITY;
-  return swatch(sample, SWATCH_STRIP_WIDTH * SWATCH_DENSITY, pixelHeight, pixelHeight / CELLS_TALL);
+  const make = swatch && (() => swatch(sample, SWATCH_STRIP_WIDTH * SWATCH_DENSITY, pixelHeight, pixelHeight / CELLS_TALL));
+  return cachedOrMake(`swatch|${sample.kind}|${sample.id}`, make);
 }
