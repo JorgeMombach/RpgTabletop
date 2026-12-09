@@ -10,6 +10,7 @@ import { useWindStalled, watchFrame } from "../windStall";
 import { recordGroundPaint } from "../frameStats";
 import { usePropDrag } from "../props/propDrag";
 import { useTokenDrag } from "../dragFollow";
+import { useIconWarmup } from "../iconWarmup";
 import type { TokenCaster } from "./shadowCasters";
 import { setDrawnView, useGroundOutputs, type DrawnView } from "./groundOutputs";
 import { bandAnchorName, BandScreens, type GroundBand } from "./groundBands";
@@ -419,6 +420,8 @@ export const GroundLayer = memo(function GroundLayer({
   useEffect(() => {
     if (renderer && gm) renderer.warm({ props: true });
   }, [renderer, gm]);
+  // B-23: as imagens do painel Construir (amostras e ícones) prontas antes de o mestre abrir o painel.
+  useIconWarmup(gm);
 
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {

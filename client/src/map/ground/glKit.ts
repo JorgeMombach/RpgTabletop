@@ -101,9 +101,75 @@ export function imageTexture(gl: WebGL2RenderingContext, image: TexImageSource):
  * tenta de novo). A cor sai da pré-multiplicação e as linhas, de baixo para cima (WebGL), viram de cima para baixo.
  */
 export function drawToImage(gl: WebGL2RenderingContext, width: number, height: number, draw: () => boolean): HTMLCanvasElement | null {
+  let pixels: Uint8Array | null = null;
+  const drawn = drawToTarget(gl, width, height, draw, () => {
+    pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  });
+  return drawn && pixels ? pixelsToCanvas(pixels, width, height) : null;
+}
+
+/** Imagem pedida à placa sem esperar por ela (`startImageRead`): a cópia vai para um buffer e a cerca diz quando chegou. */
+export interface PendingImage {
+  buffer: WebGLBuffer;
+  fence: WebGLSync;
+  width: number;
+  height: number;
+}
+
+/**
+ * Como `drawToImage`, sem parar a página esperando a placa (B-23): o `readPixels` direto espera a placa terminar tudo
+ * o que tem na fila (o mapa inclusive; 200 a 800 ms por ícone logo depois de entrar, na placa integrada). Aqui a cópia
+ * vai para um buffer da placa e a imagem é pega depois, com `finishImageRead`, quando a cerca passar. `null` quando
+ * algum programa ainda compila (nada foi pedido).
+ */
+export function startImageRead(gl: WebGL2RenderingContext, width: number, height: number, draw: () => boolean): PendingImage | null {
+  let pending: PendingImage | null = null;
+  drawToTarget(gl, width, height, draw, () => {
+    const buffer = gl.createBuffer();
+    if (!buffer) return;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, width * height * 4, gl.STREAM_READ);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) {
+      gl.deleteBuffer(buffer);
+      return;
+    }
+    gl.flush();
+    pending = { buffer, fence, width, height };
+  });
+  return pending;
+}
+
+/** A imagem pedida por `startImageRead`: `undefined` = a placa ainda não chegou lá; `null` = perdeu-se (pedir de novo). */
+export function finishImageRead(gl: WebGL2RenderingContext, pending: PendingImage): HTMLCanvasElement | null | undefined {
+  if (gl.isContextLost()) return null;
+  const status = gl.clientWaitSync(pending.fence, 0, 0);
+  if (status === gl.TIMEOUT_EXPIRED) return undefined;
+  let pixels: Uint8Array | null = null;
+  if (status !== gl.WAIT_FAILED) {
+    pixels = new Uint8Array(pending.width * pending.height * 4);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pending.buffer);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixels);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  }
+  forgetImageRead(gl, pending);
+  return pixels ? pixelsToCanvas(pixels, pending.width, pending.height) : null;
+}
+
+/** Desiste de uma imagem pedida (motor sendo desfeito). */
+export function forgetImageRead(gl: WebGL2RenderingContext, pending: PendingImage) {
+  gl.deleteSync(pending.fence);
+  gl.deleteBuffer(pending.buffer);
+}
+
+/** Desenha num alvo do tamanho dado e, se `draw` desenhou, chama `read` com o alvo ainda ligado. */
+function drawToTarget(gl: WebGL2RenderingContext, width: number, height: number, draw: () => boolean, read: () => void): boolean {
   const target = gl.createTexture();
   const framebuffer = gl.createFramebuffer();
-  if (!target || !framebuffer) return null;
+  if (!target || !framebuffer) return false;
   gl.bindTexture(gl.TEXTURE_2D, target);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -112,12 +178,15 @@ export function drawToImage(gl: WebGL2RenderingContext, width: number, height: n
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   const drawn = draw();
-  const pixels = drawn ? new Uint8Array(width * height * 4) : null;
-  if (pixels) gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  if (drawn) read();
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(framebuffer);
   gl.deleteTexture(target);
-  if (!pixels) return null;
+  return drawn;
+}
+
+/** Os pontos lidos da placa numa imagem comum: sem a pré-multiplicação e com as linhas de cima para baixo. */
+function pixelsToCanvas(pixels: Uint8Array, width: number, height: number): HTMLCanvasElement | null {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

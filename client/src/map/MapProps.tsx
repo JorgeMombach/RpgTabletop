@@ -15,7 +15,8 @@ import { SCATTER_SETS, type ScatterSet } from "./scatter";
 import { GPU_PROP_KINDS } from "./props/propPass";
 import { useGroundOutputs } from "./ground/groundOutputs";
 import { GroundRenderer } from "./ground/GroundRenderer";
-import { cachedOrMake, loadIconCache, useIconCache } from "./iconCache";
+import { loadIconCache, useIconCache } from "./iconCache";
+import { propIconImage, PROP_ICON_SIZE } from "./propIcons";
 import { movePropDraft } from "./props/propDrag";
 
 export const PROP_LABEL: Record<PropKind, MessageKey> = {
@@ -270,7 +271,7 @@ const ICON_RETRY_MS = 400;
  * nunca o desenho antigo trocando pelo novo), tentando até conseguir (B-23: desistir deixava o antigo para sempre); o
  * antigo só sem placa, se ela falhou ou para tipo que ela não desenha.
  */
-export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number }) {
+export function PropIcon({ kind, size = PROP_ICON_SIZE }: { kind: PropKind; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const gpuIcon = useGroundOutputs((state) => state.propIcon);
   const groundFailed = useApp((state) => state.groundFailed);
@@ -284,7 +285,7 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
     let timer = 0;
     const paint = () => {
       // o guardado entre aberturas (B-23) ou o feito agora pela placa
-      const icon = gpuExpected && cacheLoaded ? cachedOrMake(`prop|${kind}|${size * 2}`, gpuIcon && (() => gpuIcon(kind, size * 2))) : null;
+      const icon = gpuExpected && cacheLoaded ? propIconImage(gpuIcon, kind, size * 2) : null;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, size * 2, size * 2);
       if (icon) {

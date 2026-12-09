@@ -189,6 +189,9 @@ export function SconcePreview({ grid, walls }: { grid: MapConfig; walls: Wall[] 
   );
 }
 
+/** Espera entre as tentativas do ícone enquanto o programa do modelo compila. */
+const TORCH_ICON_RETRY_MS = 250;
+
 /**
  * O desenhinho da fonte no seletor: o do mapa, feito pela placa de vídeo na cor escolhida. Até ficar pronto, um espaço
  * neutro (B-23: nunca o desenho antigo trocando pelo novo); sem WebGL 2, o de antes.
@@ -203,8 +206,14 @@ function TorchIcon({ style, color }: { style: MapTorchStyle; color: MapTorchColo
     setIcon(undefined);
     // espera o banco das imagens guardadas (B-23): fazer de novo um ícone que já está lá custa compilar o programa
     if (!cacheLoaded) return;
-    // um por vez, depois de pintar o painel (cada ícone compila o programa do modelo uma vez)
-    const timer = window.setTimeout(() => setIcon(torchIconImage(style, color)), 0);
+    let timer = 0;
+    const paint = () => {
+      const made = torchIconImage(style, color);
+      // o programa do modelo ainda compila (em paralelo, sem travar): tenta de novo
+      if (made === undefined) timer = window.setTimeout(paint, TORCH_ICON_RETRY_MS);
+      else setIcon(made);
+    };
+    paint();
     return () => window.clearTimeout(timer);
   }, [style, color, cacheLoaded]);
   useEffect(() => {

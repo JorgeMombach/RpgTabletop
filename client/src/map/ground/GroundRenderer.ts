@@ -1,5 +1,5 @@
 import { isWaterTerrain, TERRAIN_CHUNK_CELLS, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type MapQuality, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
-import { bindTextures, createTexture, drawToImage, imageTexture, linkProgram, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
+import { bindTextures, createTexture, finishImageRead, forgetImageRead, imageTexture, linkProgram, ProgramCache, startImageRead, uniformOf, useVertices, vertexBuffer, type GroundView, type PendingImage, type Program } from "./glKit";
 import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment, WET_FRAGMENT } from "./terrainShader";
 import { LightPass, type LightingInput } from "./lightPass";
 import { TorchPass } from "./torchPass";
@@ -164,6 +164,8 @@ export class GroundRenderer {
   private terrainQuality = TERRAIN_QUALITY.auto;
   /** Amostras do painel Construir já desenhadas (B-13), pela chave do pedido. */
   private readonly swatches = new Map<string, HTMLCanvasElement>();
+  /** Amostras pedidas à placa e ainda a caminho (B-23: lidas sem esperar por ela). */
+  private readonly swatchReads = new Map<string, PendingImage>();
   /** Terrenos que aparecem em algum pedaço pintado. */
   private present = new Set<TerrainId>();
   /** Luz da cena do último desenho do relevo (a face muda com ela). */
@@ -467,6 +469,7 @@ export class GroundRenderer {
     this.watercolors = watercolors.map((image) => imageTexture(gl, image));
     // as amostras do painel leem as aquarelas: refeitas com as novas
     this.swatches.clear();
+    this.forgetSwatchReads();
     this.water.setDirt(dirt);
     this.terrainDirty = true;
   }
@@ -1362,7 +1365,8 @@ export class GroundRenderer {
    * Amostra para o painel Construir (B-13): um pedaço do desenho de verdade (os mesmos programas do mapa), de dia, no
    * chão plano, com `cellPx` pontos por casa; guardada depois da primeira vez. Água e mar saem da aquarela da água (a
    * da passada do pincel; a água animada depende dos campos do Worker). A ponte vai sobre água funda; a escada, sobre
-   * terra. `null` enquanto as aquarelas ou algum programa não estão prontos (quem pede tenta de novo).
+   * terra. `null` enquanto as aquarelas ou algum programa não estão prontos e enquanto a placa desenha (a imagem é lida
+   * sem esperar por ela, B-23): quem pede tenta de novo.
    */
   swatch(sample: GroundSample, width: number, height: number, cellPx: number): HTMLCanvasElement | null {
     const { gl } = this;
@@ -1370,6 +1374,15 @@ export class GroundRenderer {
     const cached = this.swatches.get(key);
     if (cached) return cached;
     if (gl.isContextLost() || this.watercolors.length !== TERRAINS.length) return null;
+    // já pedida à placa (B-23): pega se chegou; sem esperar por ela
+    const asked = this.swatchReads.get(key);
+    if (asked) {
+      const image = finishImageRead(gl, asked);
+      if (image === undefined) return null;
+      this.swatchReads.delete(key);
+      if (image) this.swatches.set(key, image);
+      return image;
+    }
     const view: GroundView = { offsetX: 0, offsetY: 0, cellPx, stageX: width / 2, stageY: height / 2, scale: 1, width, height, pixelRatio: 1 };
     const scene = SCENE_LIGHT.day;
     // o terreno cobrindo o alvo inteiro: pesos de um texel só, cheios no canal dele (sem borda pintada à vista)
@@ -1389,7 +1402,7 @@ export class GroundRenderer {
       return drawn;
     };
     const flat = { blank: this.blank, bindRelief: () => false };
-    const image = drawToImage(gl, width, height, () => {
+    const pending = startImageRead(gl, width, height, () => {
       switch (sample.kind) {
         case "terrain":
           return ground(sample.id);
@@ -1405,13 +1418,21 @@ export class GroundRenderer {
           return ground("dirt") && this.stairs.drawSample(sample.id, view, width, height, scene, flat);
       }
     });
-    if (image) this.swatches.set(key, image);
-    return image;
+    // a imagem sai num dos próximos pedidos (quem pede já tenta de novo)
+    if (pending) this.swatchReads.set(key, pending);
+    return null;
   }
 
 
+  /** Desiste das amostras a caminho (arte nova ou motor desfeito). */
+  private forgetSwatchReads() {
+    for (const pending of this.swatchReads.values()) forgetImageRead(this.gl, pending);
+    this.swatchReads.clear();
+  }
+
   dispose() {
     const { gl } = this;
+    this.forgetSwatchReads();
     if (this.half) {
       gl.deleteTexture(this.half.texture);
       gl.deleteFramebuffer(this.half.framebuffer);

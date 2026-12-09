@@ -1,5 +1,5 @@
 import { ReliefHeights, type MapProp, type PropKind, type ReliefChunks } from "@rpg/shared";
-import { bindTextures, drawToImage, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
+import { bindTextures, drawToImage, finishImageRead, forgetImageRead, ProgramCache, startImageRead, type PendingImage, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
 import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import type { ReliefWindow } from "../ground/reliefTypes";
@@ -68,6 +68,8 @@ export class PropPass {
   private readonly icons = new Map<string, HTMLCanvasElement>();
   /** A imagem do objeto que vai ser posto (B-12): uma vaga só, trocada a cada variação ou tamanho novo. */
   private ghostIcon: { key: string; canvas: HTMLCanvasElement } | null = null;
+  /** Ícones do catálogo pedidos à placa e ainda a caminho (B-23: lidos sem esperar por ela). */
+  private readonly iconReads = new Map<string, PendingImage>();
   /** Ficou forma da tela sem assar (precisa de mais quadros). */
   private waiting = false;
   /** Faixa em volta da tela (casas) de onde a sombra pode cair dentro: a última pedida pelo mapa de alturas. */
@@ -328,14 +330,25 @@ export class PropPass {
 
   /**
    * Ícone do tipo para o painel Objetos (docs/design/objetos.md): a forma de uma semente fixa, desenhada de dia num
-   * alvo pequeno e copiada para uma imagem guardada. `null` enquanto um programa compila (quem pede tenta de novo).
+   * alvo pequeno e copiada para uma imagem guardada. `null` enquanto um programa compila e, no catálogo, enquanto a placa
+   * desenha (a imagem é lida sem esperar por ela, B-23): quem pede tenta de novo.
    * Com `seed` (o objeto que vai ser posto, B-12): a forma dessa variação, numa vaga só (a próxima troca a anterior).
    */
   iconOf(kind: PropKind, side: number, art: PropArt, seed = ICON_SEED): HTMLCanvasElement | null {
     const { gl } = this;
     const iconKey = `${kind}|${side}|${seed}`;
-    const cached = seed === ICON_SEED ? this.icons.get(iconKey) : this.ghostIcon?.key === iconKey ? this.ghostIcon.canvas : undefined;
+    const catalog = seed === ICON_SEED;
+    const cached = catalog ? this.icons.get(iconKey) : this.ghostIcon?.key === iconKey ? this.ghostIcon.canvas : undefined;
     if (cached) return cached;
+    // ícone do catálogo já pedido à placa (B-23): pega se chegou, sem esperar por ela
+    const asked = catalog ? this.iconReads.get(iconKey) : undefined;
+    if (asked) {
+      const image = finishImageRead(gl, asked);
+      if (image === undefined) return null;
+      this.iconReads.delete(iconKey);
+      if (image) this.icons.set(iconKey, image);
+      return image;
+    }
     const draw = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     const bake = this.bakes.get(kind, () => propBakeFragment(kind));
     if (!draw || !bake) return null;
@@ -343,7 +356,7 @@ export class PropPass {
     const found = this.atlas.slotFor(key, slotClassOf(kind), this.frame);
     if (!found) return null;
     if (found.fresh) this.bakeOne(bake, found.slot, seed);
-    const canvas = drawToImage(gl, side, side, () => {
+    const drawIcon = () => {
       const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
       this.upload([propRow({ prop, base: 0, faded: false, drag: null }, found.slot)]);
       // o objeto inteiro no quadrado: o alcance do tipo vai de uma borda à outra
@@ -353,10 +366,16 @@ export class PropPass {
       this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art);
       this.wind = wind;
       return true;
-    });
-    if (!canvas) return null;
-    if (seed === ICON_SEED) this.icons.set(iconKey, canvas);
-    else this.ghostIcon = { key: iconKey, canvas };
+    };
+    if (catalog) {
+      // a imagem sai num dos próximos pedidos (quem pede já tenta de novo)
+      const pending = startImageRead(gl, side, side, drawIcon);
+      if (pending) this.iconReads.set(iconKey, pending);
+      return null;
+    }
+    // a prévia que segue o mouse precisa da imagem já (senão pisca o desenho 2D a cada variação)
+    const canvas = drawToImage(gl, side, side, drawIcon);
+    if (canvas) this.ghostIcon = { key: iconKey, canvas };
     return canvas;
   }
 
@@ -436,6 +455,8 @@ export class PropPass {
 
   dispose() {
     const { gl } = this;
+    for (const pending of this.iconReads.values()) forgetImageRead(gl, pending);
+    this.iconReads.clear();
     this.bakes.dispose();
     this.draws.dispose();
     this.heights.dispose();
