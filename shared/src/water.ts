@@ -101,6 +101,18 @@ function fineReader(chunks: TerrainChunks) {
   };
 }
 
+/**
+ * Se o ponto fino (i, j) é água (rasa, funda ou mar somando mais da metade, o mesmo corte do píer no desenho do piso).
+ * Decodifica cada pedaço uma vez só: para varrer muitos pontos de uma passada.
+ */
+export function fineWaterTest(chunks: TerrainChunks): (i: number, j: number) => boolean {
+  const pointAt = fineReader(chunks);
+  return (i, j) => {
+    const point = pointAt(i, j);
+    return point.shallow + point.deep + point.sea > WATER_THRESHOLD;
+  };
+}
+
 const overlaps = (a: CellRect, b: CellRect) => a.col < b.col + b.cols && b.col < a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
 
 function union(a: CellRect, b: CellRect): CellRect {

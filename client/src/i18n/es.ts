@@ -1137,6 +1137,8 @@ export const es: Partial<Messages> = {
   "floor.hintBrush": "Arrastra en el mapa para pintar el suelo, con borde recto.",
   "floor.hintErase": "Arrastra en el mapa para borrar el suelo.",
   "floor.pierHint": "Muelle: pinta las tablas sobre el agua; los pilotes y la sombra aparecen solos.",
+  "floor.quayHint": "Malecón: pinta la losa sobre el agua; la cara de piedra aparece sola.",
+  "floor.landOnlyHint": "Este suelo no va sobre el agua: la pintura salta las casillas de agua. Para un muelle, usa tablas; para un malecón, losa de piedra.",
   "relief.tool": "Relieve",
   "relief.toolTip": "Pinta mesetas, colinas y hondonadas: acantilado de roca o ladera suave entre los niveles. Solo visual; todos lo ven.",
   "relief.level": "Nivel",

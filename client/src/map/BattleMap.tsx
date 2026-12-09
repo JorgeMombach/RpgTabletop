@@ -938,7 +938,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     const { points } = draft;
     if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.1, brush.radius * 0.3)) return;
     points.push(x, y);
-    paintFloor(draft.local, floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }), [], "stone", state.battle.map.frame);
+    paintFloor(draft.local, floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }), [], "stone", state.battle.map.frame, useApp.getState().terrain);
     useApp.setState({ floorPreview: { ...draft.local } });
   }
   /** Contorno do lugar fechado sob o mouse (refeito só quando o mouse anda meia casa). */

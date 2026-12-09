@@ -5,10 +5,12 @@ import {
   encodeLayer,
   TERRAIN_CHUNK_SIDE,
   TERRAIN_FINE,
+  type TerrainChunks,
 } from "./terrain";
 import { WALL_THICKNESS, type Wall, type WallStyle } from "./types";
 import { wallRooms } from "./wallJoin";
 import { fineInsideFrame, type FrameClip } from "./frame";
+import { fineWaterTest } from "./water";
 
 /**
  * Pisos (docs/design/pisos.md; visual aprovado em docs/design/pisos-teste.html): um byte por ponto da grade fina (4 por
@@ -27,6 +29,19 @@ export const FLOOR_MATERIALS = [
   "carpet",
 ] as const;
 export type FloorMaterial = (typeof FLOOR_MATERIALS)[number];
+
+/**
+ * O que cada material vira sobre a água (B-25, docs/design/pontes.md): tábuas viram píer (estacas), a laje vira cais
+ * (face de pedra); os outros (`null`) não vão sobre a água: a passada pula os pontos de água.
+ */
+export const FLOOR_ON_WATER: Record<FloorMaterial, "pier" | "quay" | null> = {
+  plank: "pier",
+  plankWide: "pier",
+  flagstone: "quay",
+  tile: null,
+  mosaic: null,
+  carpet: null,
+};
 
 /** Pedaços com piso de uma cena, pela chave `"cx,cy"`: os 1024 bytes em base64. */
 export type FloorChunks = Record<string, string>;
@@ -278,6 +293,7 @@ function shapeCover(
 /**
  * Aplica a passada em `chunks` (muda o objeto) e devolve as chaves dos pedaços que mudaram; `null` se o cômodo pedido
  * não é um lugar fechado (nada muda). Pintar outro material troca; a borracha (`"erase"`) tira; pedaço vazio some.
+ * Com o terreno da cena, o material que não vai sobre a água (`FLOOR_ON_WATER`) pula os pontos de água.
  */
 export function paintFloor(
   chunks: FloorChunks,
@@ -285,9 +301,14 @@ export function paintFloor(
   walls: Wall[],
   sceneStyle: WallStyle,
   clip?: FrameClip,
+  terrain?: TerrainChunks,
 ): string[] | null {
   const areas = shapeCover(stroke.shape, walls, sceneStyle);
   if (!areas) return null;
+  const isWater =
+    terrain && stroke.material !== "erase" && !FLOOR_ON_WATER[stroke.material]
+      ? fineWaterTest(terrain)
+      : null;
   const value =
     stroke.material === "erase"
       ? 0
@@ -309,6 +330,8 @@ export function paintFloor(
         if (!area.covers(i / TERRAIN_FINE, j / TERRAIN_FINE)) continue;
         // moldura da cena: o pincel não pinta fora
         if (!fineInsideFrame(clip, i, j, TERRAIN_FINE)) continue;
+        // ladrilho, mosaico e tapete não vão sobre a água (B-25)
+        if (isWater?.(i, j)) continue;
         const cx = Math.floor(i / TERRAIN_CHUNK_SIDE);
         const cy = Math.floor(j / TERRAIN_CHUNK_SIDE);
         const key = chunkKey(cx, cy);

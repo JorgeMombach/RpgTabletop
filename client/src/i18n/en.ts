@@ -1137,6 +1137,8 @@ export const en: Partial<Messages> = {
   "floor.hintBrush": "Drag on the map to paint floor with a crisp edge.",
   "floor.hintErase": "Drag on the map to erase floor.",
   "floor.pierHint": "Pier: paint planks over water; posts and shadow appear on their own.",
+  "floor.quayHint": "Quay: paint flagstone over water; the stone face appears on its own.",
+  "floor.landOnlyHint": "This floor does not go over water: painting skips water cells. For a pier, use planks; for a quay, flagstone.",
   "relief.tool": "Relief",
   "relief.toolTip": "Paints plateaus, hills and hollows: a rock cliff or a gentle slope between levels. Visual only; everyone sees it.",
   "relief.level": "Level",

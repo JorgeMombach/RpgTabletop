@@ -1144,6 +1144,8 @@ export const ptBR = {
   "floor.hintBrush": "Arraste no mapa para pintar o piso, com borda reta.",
   "floor.hintErase": "Arraste no mapa para apagar o piso.",
   "floor.pierHint": "Píer: pinte as tábuas sobre a água; as estacas e a sombra aparecem sozinhas.",
+  "floor.quayHint": "Cais: pinte a laje sobre a água; a face de pedra aparece sozinha.",
+  "floor.landOnlyHint": "Este piso não vai sobre a água: a pintura pula as casas de água. Para píer, use tábuas; para cais, laje de pedra.",
   "relief.tool": "Relevo",
   "relief.toolTip": "Pinta patamares, morros e baixadas: penhasco de rocha (escarpa) ou encosta suave entre os níveis. Só visual; todos veem.",
   "relief.level": "Nível",

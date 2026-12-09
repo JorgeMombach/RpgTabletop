@@ -446,7 +446,7 @@ async function paintFloorNow(stroke: FloorStroke): Promise<ActionResult> {
   for (const slice of slices) {
     result = await act("floor:paint", slice);
     if (!result.ok) break;
-    for (const key of paintFloor(applied, slice, walls, sceneStyle, sceneFrame()) ?? []) touched.add(key);
+    for (const key of paintFloor(applied, slice, walls, sceneStyle, sceneFrame(), useApp.getState().terrain) ?? []) touched.add(key);
   }
   if (touched.size > 0) {
     const before: Record<string, string | null> = {};

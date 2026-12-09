@@ -10,6 +10,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - **Painel *Construir* abre sem travar:** as amostras de *Terreno*, *Piso*, *Ponte* e *Escada* e os ícones de *Objetos* e *Tochas* são preparados em segundo plano logo depois de o mestre entrar, e ficam guardados no navegador (no app do mestre, na pasta dele) até a próxima versão. No notebook de teste, abrir *Tochas* pela primeira vez travava a tela por ~11 segundos e *Objetos* por ~2 segundos; agora os dois abrem em menos de um décimo de segundo, já com o desenho certo. Trocar a cor das tochas também deixou de travar. Só a primeira entrada depois de instalar ou atualizar faz esse preparo (cerca de 10 segundos, em que o mapa pode parar um instante enquanto a placa de vídeo trabalha).
 
+- **Píer só de tábuas, cais só de laje:** no *Piso*, as tábuas pintadas sobre a água continuam virando píer (com estacas) e a laje de pedra vira cais (com a face de pedra). Ladrilho, mosaico e tapete não vão mais sobre a água: a pintura para na margem, e o painel avisa. Mapas salvos com esses pisos sobre a água abrem como estavam, sem a borda de cais.
+
 ### Corrigido
 
 - **Amostras e ícones do painel *Construir* sem o desenho antigo:** em *Terreno*, *Piso*, *Ponte*, *Escada*, *Tochas* e *Objetos*, enquanto a placa de vídeo prepara o desenho, aparece um espaço vazio em vez do desenho antigo trocando pelo novo. A amostra da *Escada* (e qualquer outra que demorasse mais de 8 segundos) ficava no desenho antigo para sempre, até fechar e abrir o painel; agora espera até ficar pronta. Sem a placa de vídeo, continuam os desenhos de antes.

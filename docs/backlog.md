@@ -76,12 +76,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
   **Diferenças que ficaram (aceitas):** a prévia é a imagem de 72 px do ícone, então em zoom alto fica um pouco menos nítida que a tocha posta, e o corpo sai mais claro (`ICON_BODY_LIFT`, que o ícone usa para não sumir no painel escuro). Com 50% de opacidade, não atrapalha.
 
-### B-25 — Píer só em piso de madeira; pedra vira cais (P) · pronto para fazer
+### B-25 — Píer só em piso de madeira; pedra vira cais (P) · feito, na branch feat/ajustes-2.18
 - **Por quê:** hoje qualquer piso pintado sobre a água ganha estacas, "até tapete pode virar píer". Decisão do dono: tábuas (corrida e larga) viram píer com estacas; laje de pedra vira cais (a face de pedra já existe no `floorShader.ts`); os outros (ladrilho, mosaico, tapete) não viram píer.
 - **Pronto quando:** ladrilho, mosaico e tapete não podem ser pintados sobre a água (a pincelada não cobre as casas de água, e o painel avisa por que); tábuas e laje continuam como hoje. Arquivo de sessão antigo com esses pisos sobre a água: decidir na sessão entre manter como está ou apagar ao carregar (recomendado: manter, sem estacas).
 - **Testes:** unitário no servidor (pincelada de tapete sobre água não grava essas casas; tábua grava); em tela, foto de cada material na beira da água.
 - **Onde mexer:** `shared/src/floor.ts` (`FLOOR_MATERIALS`), `server/src/actions/floor.ts`, `client/src/map/ground/floorShader.ts` (estacas e cais), `map/floor/FloorOptions.tsx`; [design/pisos.md](design/pisos.md), [design/pontes.md](design/pontes.md).
-- **Notas:** —
+- **Notas:** **Feito (2026-12-09):**
+  - `FLOOR_ON_WATER` (`shared/src/floor.ts`): tábuas → `"pier"`, laje → `"quay"`, ladrilho/mosaico/tapete → `null`. `paintFloor` ganhou o parâmetro `terrain`: com ele, material `null` pula os pontos finos de água (`fineWaterTest` em `shared/src/water.ts`: rasa + funda + mar > 127, o mesmo corte do desenho do píer). Passam o terreno: o servidor (`actions/floor.ts`), a prévia do pincel (`BattleMap.tsx`) e o desfazer (`mapHistory.ts`), então os três dão o mesmo resultado.
+  - Pincelada toda sobre a água com tapete: aceita, sem mudar nada (sem erro, para não pipocar aviso a cada pedaço da pincelada). O aviso é o texto do painel (`floor.landOnlyHint`; e `floor.quayHint` para a laje), nos três idiomas.
+  - Desenho (`floorShader.ts`): o cais agora é só da laje (`MATERIAL == 3`; antes 3 a 5).
+  - **Mapa antigo:** decidido manter (a recomendação do item): ladrilho/mosaico/tapete já sobre a água ficam, chapados, sem cais nem estacas. `floor:restore` (desfazer e arquivo) não filtra. O mesmo vale para pintar água por baixo de um tapete depois: ele fica.
+  - Teste: `server/test/floor.test.ts`, "sobre a água: tábuas (píer) e laje (cais) pintam; ladrilho, mosaico e tapete pulam a água" (falha sem o terreno na chamada do servidor). Fotos: `.dev/fotos/b25-depois.png` (os seis materiais atravessando a margem) e `b25-antigo.png` (ladrilho antigo sobre a água, chapado).
 
 ### B-26 — Moldura fácil de achar e rápida na primeira vez (P) · pronto para fazer
 - **Por quê:** "a opção de moldura está muito perdida, sempre demoro pra achar" (o dono vai passando as abas); e ligar a moldura pela primeira vez demora bastante no notebook. Hoje fica no painel do mapa, em *Moldura da cena* (`components/MapPanel.tsx`).

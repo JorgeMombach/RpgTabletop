@@ -349,8 +349,9 @@ vec4 aroundDeck(vec2 c, vec2 f) {
     alpha = alpha + top.a * (1.0 - alpha);
     return vec4(color, alpha);
   }
-  if (MATERIAL >= 3 && MATERIAL <= 5 && near > 0.0) {
-    // cais: face de pedra descendo até a água, com juntas; o lado do sol mais claro
+  if (MATERIAL == 3 && near > 0.0) {
+    // cais (só a laje, B-25): face de pedra descendo até a água, com juntas; o lado do sol mais claro. Ladrilho e
+    // mosaico não vão mais sobre a água; os de arquivo antigo ficam chapados, sem cais.
     vec2 grad = vec2(mineCover(f + vec2(0.5, 0.0)) - mineCover(f - vec2(0.5, 0.0)), mineCover(f + vec2(0.0, 0.5)) - mineCover(f - vec2(0.0, 0.5)));
     vec2 out2 = length(grad) > 0.0 ? -normalize(grad) : vec2(0.0, 1.0);
     vec2 block = vec2(dot(c, vec2(-out2.y, out2.x)) / 0.35, 0.0);
