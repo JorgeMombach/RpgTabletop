@@ -68,7 +68,7 @@ export const TerrainOptions = memo(function TerrainOptions() {
                 aria-label={t(TERRAIN_LABEL[terrain])}
                 onClick={() => setBrush(rectAllowed(terrain) ? { terrain } : { terrain, shape: "brush" })}
               >
-                <GroundSwatch sample={{ kind: "terrain", id: terrain }} height={38} fallback={<Image src={`terreno/${art.image}.webp`} h="100%" w="100%" radius="sm" style={{ filter: art.filter }} alt="" />} />
+                <GroundSwatch sample={{ kind: "terrain", id: terrain }} fallback={<Image src={`terreno/${art.image}.webp`} h="100%" w="100%" radius="sm" style={{ filter: art.filter }} alt="" />} />
               </ActionIcon>
             </Tooltip>
           );

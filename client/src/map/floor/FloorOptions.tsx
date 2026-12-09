@@ -90,7 +90,6 @@ export const FloorOptions = memo(function FloorOptions() {
               >
                 <GroundSwatch
                   sample={{ kind: "floor", id: material }}
-                  height={28}
                   fallback={
                     <ColorSwatch
                       color={FLOOR_FLAT_COLOR[material]}

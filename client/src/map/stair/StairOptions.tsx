@@ -68,7 +68,7 @@ export const StairOptions = memo(function StairOptions({ selected }: { selected:
               return (
                 <Tooltip key={option} label={t(STAIR_MATERIAL_LABEL[option])}>
                   <UnstyledButton role="radio" aria-checked={active} aria-label={t(STAIR_MATERIAL_LABEL[option])} onClick={() => pickMaterial(option)} className="floor-swatch" data-active={active || undefined}>
-                    <GroundSwatch sample={{ kind: "stair", id: option }} height={28} fallback={<ColorSwatch color={STAIR_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />} />
+                    <GroundSwatch sample={{ kind: "stair", id: option }} fallback={<ColorSwatch color={STAIR_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />} />
                   </UnstyledButton>
                 </Tooltip>
               );

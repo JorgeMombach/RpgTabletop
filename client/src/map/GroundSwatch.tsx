@@ -3,28 +3,25 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "../store";
 import { GroundRenderer, type GroundSample } from "./ground/GroundRenderer";
 import { useGroundOutputs } from "./ground/groundOutputs";
+import { SWATCH_DENSITY, swatchHeightOf, swatchStrip } from "./swatchStrip";
 
-/** Casas que cabem na altura da amostra (o mesmo para todas: a escala do desenho fica comparável entre elas). */
-const CELLS_TALL = 1.25;
-/** Pontos da imagem por ponto da tela (nítida em tela de alta densidade). */
-const DENSITY = 2;
-/** Largura arredondada para este passo: mudar a coluna aos poucos não refaz (nem guarda) uma amostra por pixel. */
-const WIDTH_STEP = 8;
 /** Espera entre as tentativas enquanto as aquarelas ou o programa não estão prontos. */
 const RETRY_MS = 400;
 
 /**
  * Amostra de terreno, piso, ponte ou escada no painel Construir (B-13): um pedaço do desenho de verdade, feito pela
- * placa de vídeo com os mesmos programas do mapa. Até ficar pronta, um espaço neutro (B-23: nunca o desenho antigo
- * trocando pelo novo), tentando até conseguir (o programa da escada leva mais de 8 s na placa integrada). `fallback`, a
- * amostra de antes, só sem placa de vídeo ou se ela falhou.
+ * placa de vídeo com os mesmos programas do mapa. Mostra o meio da faixa do material (`swatchStrip`, a mesma em
+ * qualquer largura de coluna). Até ficar pronta, um espaço neutro (B-23: nunca o desenho antigo trocando pelo novo),
+ * tentando até conseguir (o programa da escada leva mais de 8 s na placa integrada). `fallback`, a amostra de antes,
+ * só sem placa de vídeo ou se ela falhou.
  */
-export function GroundSwatch({ sample, height, fallback }: { sample: GroundSample; height: number; fallback: ReactNode }) {
+export function GroundSwatch({ sample, fallback }: { sample: GroundSample; fallback: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const swatch = useGroundOutputs((state) => state.swatch);
   const groundFailed = useApp((state) => state.groundFailed);
   const gpuExpected = GroundRenderer.supported() && !groundFailed;
+  const height = swatchHeightOf(sample);
   const [width, setWidth] = useState(0);
   const [ready, setReady] = useState(false);
   // o pedido pode vir como objeto novo a cada desenho do painel: o efeito depende só da chave dele
@@ -35,7 +32,7 @@ export function GroundSwatch({ sample, height, fallback }: { sample: GroundSampl
   useEffect(() => {
     const element = box.current;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.ceil(entry.contentRect.width / WIDTH_STEP) * WIDTH_STEP));
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.ceil(entry.contentRect.width)));
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -49,11 +46,12 @@ export function GroundSwatch({ sample, height, fallback }: { sample: GroundSampl
     }
     let timer = 0;
     const paint = () => {
-      const pixelHeight = height * DENSITY;
-      const image = swatch(latest.current, width * DENSITY, pixelHeight, pixelHeight / CELLS_TALL);
-      if (image) {
-        context.clearRect(0, 0, image.width, image.height);
-        context.drawImage(image, 0, 0);
+      const strip = swatchStrip(swatch, latest.current);
+      if (strip) {
+        const shown = Math.min(width * SWATCH_DENSITY, strip.width);
+        context.clearRect(0, 0, width * SWATCH_DENSITY, strip.height);
+        // o meio da faixa; coluna mais larga que a faixa (não acontece nos painéis de hoje): estica
+        context.drawImage(strip, (strip.width - shown) / 2, 0, shown, strip.height, 0, 0, width * SWATCH_DENSITY, strip.height);
         setReady(true);
         return;
       }
@@ -61,12 +59,12 @@ export function GroundSwatch({ sample, height, fallback }: { sample: GroundSampl
     };
     paint();
     return () => window.clearTimeout(timer);
-  }, [swatch, gpuExpected, width, height, sampleKey]);
+  }, [swatch, gpuExpected, width, sampleKey]);
 
   return (
     <Box ref={box} w="100%" h={height} pos="relative" style={{ borderRadius: "var(--mantine-radius-sm)", overflow: "hidden" }}>
       {!ready && (gpuExpected ? <Skeleton h={height} radius="sm" /> : fallback)}
-      <canvas ref={canvas} width={width * DENSITY} height={height * DENSITY} style={{ display: ready ? "block" : "none", width: "100%", height }} aria-hidden />
+      <canvas ref={canvas} width={width * SWATCH_DENSITY} height={height * SWATCH_DENSITY} style={{ display: ready ? "block" : "none", width: "100%", height }} aria-hidden />
     </Box>
   );
 }
