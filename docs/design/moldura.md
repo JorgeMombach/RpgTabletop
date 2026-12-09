@@ -23,7 +23,7 @@ O material de cada um é o da página aprovada.
 
 ### Moldura
 
-- **Opcional, por cena.** No painel *Mapa*, o mestre liga a moldura e define:
+- **Opcional, por cena.** No painel *Construir* (ladrilho *Moldura*, desde o B-26; antes ficava no painel *Mapa*), o mestre liga a moldura e define:
   - **Largura e altura, em casas** (de 4 a 200). A área começa no canto do grid, na casa 0, 0.
   - **O desenho:** madeira entalhada, bronze dourado, ferro com rebites ou pedra.
   - Com imagem de mapa, um botão **Ajustar à imagem** faz a moldura abraçar a imagem.

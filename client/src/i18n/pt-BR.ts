@@ -1271,6 +1271,8 @@ export const ptBR = {
   "build.title": "Construir",
   "build.pick": "Ferramenta de construção",
   "build.hint": "Escolha uma ferramenta para montar o cenário. Clique de novo nela (ou Esc) para voltar a Mover.",
+  "build.frame": "Moldura",
+  "build.frameTip": "Moldura em volta da cena (madeira, bronze, ferro ou pedra): nada fica fora dela. Abre as opções aqui embaixo; o mapa continua em Mover.",
   "sheetFile.menu": "Fichas em arquivo",
   "sheetFile.menuImportCharacters": "Importar ficha…",
   "sheetFile.menuImportMonsters": "Importar monstros…",

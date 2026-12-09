@@ -1264,6 +1264,8 @@ export const en: Partial<Messages> = {
   "build.title": "Build",
   "build.pick": "Build tool",
   "build.hint": "Pick a tool to build the scene. Click it again (or Esc) to go back to Move.",
+  "build.frame": "Frame",
+  "build.frameTip": "Frame around the scene (wood, bronze, iron or stone): nothing goes outside it. Opens the options below; the map stays on Move.",
   "sheetFile.menu": "Sheet files",
   "sheetFile.menuImportCharacters": "Import sheet…",
   "sheetFile.menuImportMonsters": "Import monsters…",

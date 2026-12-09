@@ -1,5 +1,6 @@
 import { Button, SimpleGrid, Text, Tooltip } from "@mantine/core";
-import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall } from "@tabler/icons-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconFrame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall } from "@tabler/icons-react";
 import { useT, type MessageKey } from "../i18n";
 import { TOOL_KEYS } from "../map/BattleMap";
 import { FloorOptions } from "../map/floor/FloorOptions";
@@ -13,6 +14,7 @@ import { ReliefOptions } from "../map/terrain/ReliefOptions";
 import { TerrainOptions } from "../map/terrain/TerrainOptions";
 import { WallOptions } from "../map/WallShape";
 import { setTool, useApp, type MapTool } from "../store";
+import { FrameOptions } from "./FrameOptions";
 import { TipTitle } from "./TipTitle";
 import { Panel } from "./Panel";
 
@@ -34,10 +36,35 @@ const TOOLS: Record<BuildTool, { text: MessageKey; tip: MessageKey; icon: typeof
   stair: { text: "stair.tool", tip: "stair.toolTip", icon: IconStairs },
 };
 
+/** Um ladrilho da grade do Construir: ícone em cima, nome embaixo; aceso quando escolhido. */
+function BuildTile({ text, tip, shortcut, icon: Icon, active, onClick }: { text: string; tip: ReactNode; shortcut?: string; icon: typeof IconWall; active: boolean; onClick: () => void }) {
+  return (
+    <Tooltip label={<TipTitle title={text} shortcut={shortcut}>{tip}</TipTitle>}>
+      <Button
+        variant={active ? "filled" : "default"}
+        h={48}
+        px={0}
+        role="radio"
+        aria-checked={active}
+        onClick={onClick}
+        styles={{ inner: { height: "100%" }, label: { flexDirection: "column", justifyContent: "center", gap: 4, height: "100%" } }}
+      >
+        <Icon size={18} />
+        <Text span size="xs" lh={1}>
+          {text}
+        </Text>
+      </Button>
+    </Tooltip>
+  );
+}
+
 /**
  * Painel Construir (mestre, aba Mapa): escolhe a ferramenta de construção e mostra as opções dela logo abaixo,
  * em vez de flutuarem por cima do mapa. Lê do estado só o que as opções usam (paredes, tochas, o objeto escolhido):
  * a aba inteira fica em `memo` com `samePanelProps`, que ignora paredes e tochas.
+ *
+ * A *Moldura* (B-26) fica na mesma grade, mas não é ferramenta do mapa: abre as opções e deixa o mapa em *Mover*
+ * (para arrastar e conferir a moldura). Escolher uma ferramenta fecha as opções dela.
  */
 export function BuildPanel() {
   const t = useT();
@@ -48,32 +75,31 @@ export function BuildPanel() {
   const selectedProp = useApp((s) => s.state?.battle.props.find((p) => p.id === s.selectedPropId) ?? null);
   const selectedBridge = useApp((s) => s.state?.battle.bridges.find((bridge) => bridge.id === s.selectedBridgeId) ?? null);
   const selectedStair = useApp((s) => s.state?.battle.stairs.find((stair) => stair.id === s.selectedStairId) ?? null);
+  const [frameOpen, setFrameOpen] = useState(false);
+  const frameShown = frameOpen && !isBuildTool(tool);
+  // Ferramenta escolhida (no painel ou pela tecla) fecha a moldura de vez: o Esc de volta a Mover não a reabre.
+  useEffect(() => {
+    if (isBuildTool(tool)) setFrameOpen(false);
+  }, [tool]);
 
   return (
     <Panel title={t("build.title")} anchor="build">
       <SimpleGrid cols={3} spacing={4} role="radiogroup" aria-label={t("build.pick")}>
         {BUILD_TOOLS.map((id) => {
-          const { text, tip, icon: Icon } = TOOLS[id];
+          const { text, tip, icon } = TOOLS[id];
           const active = tool === id;
-          return (
-            <Tooltip key={id} label={<TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>{t(tip)}</TipTitle>}>
-              <Button
-                variant={active ? "filled" : "default"}
-                h={48}
-                px={0}
-                role="radio"
-                aria-checked={active}
-                onClick={() => setTool(active ? "move" : id)}
-                styles={{ inner: { height: "100%" }, label: { flexDirection: "column", justifyContent: "center", gap: 4, height: "100%" } }}
-              >
-                <Icon size={18} />
-                <Text span size="xs" lh={1}>
-                  {t(text)}
-                </Text>
-              </Button>
-            </Tooltip>
-          );
+          return <BuildTile key={id} text={t(text)} tip={t(tip)} shortcut={TOOL_KEYS[id]} icon={icon} active={active} onClick={() => setTool(active ? "move" : id)} />;
         })}
+        <BuildTile
+          text={t("build.frame")}
+          tip={t("build.frameTip")}
+          icon={IconFrame}
+          active={frameShown}
+          onClick={() => {
+            setFrameOpen(!frameShown);
+            if (!frameShown) setTool("move");
+          }}
+        />
       </SimpleGrid>
       {tool === "walls" && walls && <WallOptions walls={walls} style={sceneStyle} />}
       {tool === "torches" && <MapTorchOptions count={torchCount} />}
@@ -85,7 +111,8 @@ export function BuildPanel() {
       {tool === "floor" && <FloorOptions />}
       {tool === "bridge" && <BridgeOptions selected={selectedBridge} />}
       {tool === "stair" && <StairOptions selected={selectedStair} />}
-      {!isBuildTool(tool) && (
+      {frameShown && <FrameOptions />}
+      {!isBuildTool(tool) && !frameShown && (
         <Text size="xs" c="dimmed">
           {t("build.hint")}
         </Text>

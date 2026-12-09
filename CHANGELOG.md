@@ -11,6 +11,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Painel *Construir* abre sem travar:** as amostras de *Terreno*, *Piso*, *Ponte* e *Escada* e os ícones de *Objetos* e *Tochas* são preparados em segundo plano logo depois de o mestre entrar, e ficam guardados no navegador (no app do mestre, na pasta dele) até a próxima versão. No notebook de teste, abrir *Tochas* pela primeira vez travava a tela por ~11 segundos e *Objetos* por ~2 segundos; agora os dois abrem em menos de um décimo de segundo, já com o desenho certo. Trocar a cor das tochas também deixou de travar. Só a primeira entrada depois de instalar ou atualizar faz esse preparo (cerca de 10 segundos, em que o mapa pode parar um instante enquanto a placa de vídeo trabalha).
 
 - **Píer só de tábuas, cais só de laje:** no *Piso*, as tábuas pintadas sobre a água continuam virando píer (com estacas) e a laje de pedra vira cais (com a face de pedra). Ladrilho, mosaico e tapete não vão mais sobre a água: a pintura para na margem, e o painel avisa. Mapas salvos com esses pisos sobre a água abrem como estavam, sem a borda de cais.
+- **Moldura no painel *Construir*:** a *Moldura da cena* saiu do painel *Mapa* e virou o ladrilho *Moldura* no *Construir*, ao lado de *Escada*. As opções abrem logo abaixo, como nas outras ferramentas, e o mapa continua em *Mover* para você arrastar e conferir a moldura.
 
 ### Corrigido
 

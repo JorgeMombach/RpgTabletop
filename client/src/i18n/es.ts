@@ -1264,6 +1264,8 @@ export const es: Partial<Messages> = {
   "build.title": "Construir",
   "build.pick": "Herramienta de construcción",
   "build.hint": "Elige una herramienta para montar el escenario. Haz clic otra vez en ella (o Esc) para volver a Mover.",
+  "build.frame": "Marco",
+  "build.frameTip": "Marco alrededor de la escena (madera, bronce, hierro o piedra): nada queda fuera de él. Abre las opciones aquí abajo; el mapa sigue en Mover.",
   "sheetFile.menu": "Fichas en archivo",
   "sheetFile.menuImportCharacters": "Importar ficha…",
   "sheetFile.menuImportMonsters": "Importar monstruos…",
