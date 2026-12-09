@@ -13,13 +13,10 @@ import { addTorch, moveTorch, undo, useMapUndo } from "./mapHistory";
 import { drawMapTorch } from "./mapTorchArt";
 import { loadIconCache, useIconCache, type IconImage } from "./iconCache";
 import { torchIconImage } from "./torchIcons";
-import { TORCH_RGB } from "./torchModels";
+import { TORCH_CELLS, TORCH_RGB } from "./torchModels";
 
 /** Tipo do arrasto de um desenho de tocha do seletor para o mapa. */
 export const TORCH_DRAG_MIME = "application/x-map-torch";
-
-/** Tamanho do desenho, em casas: as tochas, meia casa e pouco (objeto, não token); o braseiro, uma casa. A luz não muda. */
-export const TORCH_CELLS: Record<MapTorchStyle, number> = { stick: 0.7, iron: 0.7, brazier: 0.8, sconce: 0.6, campfire: 1, lantern: 0.5, candles: 0.5, candelabra: 0.8, oilLamp: 0.55, orb: 0.6 };
 
 const LABEL: Record<MapTorchStyle, MessageKey> = {
   stick: "torches.stick",

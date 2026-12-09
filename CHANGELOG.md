@@ -13,6 +13,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Corrigido
 
 - **Amostras e ícones do painel *Construir* sem o desenho antigo:** em *Terreno*, *Piso*, *Ponte*, *Escada*, *Tochas* e *Objetos*, enquanto a placa de vídeo prepara o desenho, aparece um espaço vazio em vez do desenho antigo trocando pelo novo. A amostra da *Escada* (e qualquer outra que demorasse mais de 8 segundos) ficava no desenho antigo para sempre, até fechar e abrir o painel; agora espera até ficar pronta. Sem a placa de vídeo, continuam os desenhos de antes.
+- **Prévia da tocha igual à tocha posta:** ao escolher *Fogueira*, *Lanterna*, *Velas*, *Candelabro*, *Lamparina* ou *Orbe*, a tocha meio transparente que segue o mouse mostrava outro modelo (um braseiro, uma tocha fincada ou uma de ferro), embora o clique pusesse o certo. Agora a prévia é o mesmo desenho do painel, na cor escolhida e no tamanho da tocha posta.
 
 ## [2.17.0] - 2026-12-02
 

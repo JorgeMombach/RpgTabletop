@@ -65,12 +65,16 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
   **Falta:** conferir no app baixado do notebook (roteiro 2.18). Nenhuma foto de antes/depois: a aparência das amostras e dos ícones não mudou; o que muda é o tempo e o espaço neutro.
 
-### B-24 — Prévia de tocha diferente da tocha escolhida (P) · pronto para fazer
+### B-24 — Prévia de tocha diferente da tocha escolhida (P) · feito, na branch feat/ajustes-2.18
 - **Por quê:** "tu clica em uma tocha, aparece outro preview, mas a que é colocada no mapa é a que você selecionou". Não acontece em todas; o dono não lembra quais.
 - **Pronto quando:** para cada modelo de tocha, a prévia no mapa (`PlacePreview`) e o ícone do painel são o mesmo modelo que é posto.
 - **Testes:** em tela, percorrer todos os modelos (cena com mapa vazio), foto da prévia e da tocha posta lado a lado; unitário se a causa for um mapeamento (índice ou chave de modelo).
 - **Onde mexer:** `client/src/map/PlacePreview.tsx`, `map/torchModels.ts`, `map/torchIcons.ts`, `map/MapTorches.tsx`.
-- **Notas:** —
+- **Notas:** **Causa:** a prévia (`PlacePreview`) usava `drawMapTorch`, o desenho 2D de reserva (sem WebGL 2), que só tem três desenhos e troca os outros por um parecido (`DRAW` em `mapTorchArt.ts`: fogueira→braseiro, lanterna/velas/lamparina/orbe→tocha fincada, candelabro→ferro). O ícone do painel e a tocha posta vêm da placa, por isso só 6 modelos "erravam".
+
+  **Feito (2026-12-09):** a prévia (`TorchGhost` em `PlacePreview.tsx`) usa a imagem do ícone do painel (`torchIconImage`, já preparada em segundo plano e guardada pelo B-23), na cor escolhida, posta no mapa no tamanho e no ponto da tocha. O enquadramento do ícone saiu para `map/torchIconFrame.ts` (puro: `torchIconFrame`, `torchIconOnMap`), usado pelo ícone e pela prévia; `TORCH_CELLS` foi para `torchModels.ts` (sem React, dá para testar). Teste: `server/test/torch-icon-frame.test.ts`. Enquanto a imagem não sai, nada (sem desenho antigo); sem WebGL 2, o desenho 2D de antes. Conferido em tela nos 9 modelos (posta e prévia lado a lado, `.dev/fotos/b24-depois.png`).
+
+  **Diferenças que ficaram (aceitas):** a prévia é a imagem de 72 px do ícone, então em zoom alto fica um pouco menos nítida que a tocha posta, e o corpo sai mais claro (`ICON_BODY_LIFT`, que o ícone usa para não sumir no painel escuro). Com 50% de opacidade, não atrapalha.
 
 ### B-25 — Píer só em piso de madeira; pedra vira cais (P) · pronto para fazer
 - **Por quê:** hoje qualquer piso pintado sobre a água ganha estacas, "até tapete pode virar píer". Decisão do dono: tábuas (corrida e larga) viram píer com estacas; laje de pedra vira cais (a face de pedra já existe no `floorShader.ts`); os outros (ladrilho, mosaico, tapete) não viram píer.

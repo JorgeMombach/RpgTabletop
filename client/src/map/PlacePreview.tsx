@@ -1,4 +1,4 @@
-import { PROP_DEFAULTS, type MapChest, type MapConfig } from "@rpg/shared";
+import { PROP_DEFAULTS, type MapChest, type MapConfig, type MapTorchStyle } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { Image as KImage, Shape } from "react-konva";
 import { useShallow } from "zustand/react/shallow";
@@ -6,12 +6,15 @@ import { useApp } from "../store";
 import { drawChest } from "./chestArt";
 import { cellAt, cellCenter } from "./geometry";
 import { useGroundOutputs } from "./ground/groundOutputs";
+import type { IconImage } from "./iconCache";
 import { propSpot } from "./MapProps";
-import { TORCH_CELLS } from "./MapTorches";
 import { drawMapTorch } from "./mapTorchArt";
 import { usePlaceAim } from "./placeAim";
 import { drawProp } from "./propArt";
 import { PROP_EXTENT } from "./props/propLayout";
+import { torchIconOnMap } from "./torchIconFrame";
+import { torchIconImage } from "./torchIcons";
+import { TORCH_CELLS } from "./torchModels";
 
 /** Opacidade da peça que vai ser posta (aprovada na página de teste do B-12). */
 const PREVIEW_OPACITY = 0.5;
@@ -58,11 +61,44 @@ function PropGhost({ grid, scale }: { grid: MapConfig; scale: number }) {
   return <Shape x={x} y={y} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawProp(konva._context as CanvasRenderingContext2D, kind, cellSide, seed)} />;
 }
 
+/** Espera entre as tentativas da imagem da tocha enquanto o programa do modelo compila (a do ícone do painel). */
+const TORCH_GHOST_RETRY_MS = 250;
+
+/**
+ * Fonte de luz que vai ser posta: a imagem do ícone do painel (B-24), feita pela placa de vídeo na cor escolhida, no
+ * tamanho e no ponto da tocha posta. Não acende luz. O desenho 2D de reserva troca 7 dos 10 modelos por um parecido
+ * (fogueira vira braseiro, lanterna vira tocha...): só sem WebGL 2. Enquanto a imagem não sai, nada.
+ */
+function TorchGhost({ grid, style, x, y }: { grid: MapConfig; style: MapTorchStyle; x: number; y: number }) {
+  const color = useApp((state) => state.torchColor);
+  // `undefined` = ainda fazendo; `null` = sem WebGL 2 (o desenho 2D)
+  const [image, setImage] = useState<{ key: string; icon: IconImage | null } | undefined>(undefined);
+  const key = `${style}|${color}`;
+  useEffect(() => {
+    let timer = 0;
+    const paint = () => {
+      const made = torchIconImage(style, color);
+      if (made === undefined) timer = window.setTimeout(paint, TORCH_GHOST_RETRY_MS);
+      else setImage({ key: `${style}|${color}`, icon: made });
+    };
+    paint();
+    return () => window.clearTimeout(timer);
+  }, [style, color]);
+  // a imagem de outro modelo ou outra cor não serve
+  if (!image || image.key !== key) return null;
+  if (image.icon) {
+    const placed = torchIconOnMap(style, grid.cellPx);
+    return <KImage image={image.icon} x={x} y={y} width={placed.side} height={placed.side} offsetX={placed.offsetX} offsetY={placed.offsetY} opacity={PREVIEW_OPACITY} listening={false} />;
+  }
+  const size = grid.cellPx * TORCH_CELLS[style];
+  return <Shape x={x} y={y} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawMapTorch(konva._context as CanvasRenderingContext2D, style, 0, 0, size, 0, 0)} />;
+}
+
 /**
  * Objeto, baú e tocha que vão ser postos, seguindo o mouse meio transparentes (B-12): o objeto onde o clique cai (com
- * Shift, no centro da casa), o baú na casa do clique, a tocha no ponto do clique. A arandela tem a prévia dela
- * (`SconcePreview`, grudada na parede). A tocha da prévia é o desenho 2D (o da reserva sem WebGL 2): não acende luz.
- * Só o mestre, com a ferramenta aberta. Passar o mouse redesenha só esta peça, não o mapa.
+ * Shift, no centro da casa), o baú na casa do clique, a tocha no ponto do clique (`TorchGhost`). A arandela tem a
+ * prévia dela (`SconcePreview`, grudada na parede). Só o mestre, com a ferramenta aberta. Passar o mouse redesenha só
+ * esta peça, não o mapa.
  */
 export function PlacePreview({ grid, scale, chests }: { grid: MapConfig; scale: number; chests: MapChest[] }) {
   const at = usePlaceAim((state) => state.at);
@@ -81,9 +117,6 @@ export function PlacePreview({ grid, scale, chests }: { grid: MapConfig; scale: 
     // a base do desenho um pouco abaixo do centro da casa, como o baú posto (ChestShape)
     return <Shape x={center.x} y={center.y + side * 0.42} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawChest(konva._context as CanvasRenderingContext2D, chestStyle, 0, 0, side, "closed")} />;
   }
-  if (tool === "torches" && !torchErase && torchStyle !== "sconce") {
-    const size = side * TORCH_CELLS[torchStyle];
-    return <Shape x={at.x} y={at.y} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawMapTorch(konva._context as CanvasRenderingContext2D, torchStyle, 0, 0, size, 0, 0)} />;
-  }
+  if (tool === "torches" && !torchErase && torchStyle !== "sconce") return <TorchGhost grid={grid} style={torchStyle} x={at.x} y={at.y} />;
   return null;
 }

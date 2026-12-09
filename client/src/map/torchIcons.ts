@@ -4,16 +4,9 @@ import { cachedIcon, rememberIcon, type IconImage } from "./iconCache";
 import { GPU_PREFERENCE } from "./ground/gpuName";
 import { GEOMETRY_VERTEX } from "./ground/lightShader";
 import { torchFragment } from "./ground/torchShader";
-import { TORCH_CELLS } from "./MapTorches";
-import { torchColorIndex } from "./torchModels";
+import { TORCH_ICON_PX as ICON, torchIconFrame } from "./torchIconFrame";
+import { TORCH_CELLS, torchColorIndex } from "./torchModels";
 
-/** Lado do ícone, em pixels (mostrado com metade, nítido em tela de densidade 2). */
-const ICON = 72;
-/**
- * Enquadramento de cada modelo no ícone (1 = o desenho no tamanho dele): os pequenos (lanterna, lamparina, castiçal)
- * aparecem maiores, para todos terem mais ou menos o mesmo peso no painel.
- */
-const ICON_ZOOM: Record<MapTorchStyle, number> = { stick: 1.1, iron: 1.1, brazier: 1.05, sconce: 1.5, campfire: 1, lantern: 1.7, candles: 1.45, candelabra: 1.1, oilLamp: 1.6, orb: 1.35 };
 /** O corpo no ícone, mais claro que no mapa (ferro escuro sobre o painel escuro sumia). */
 const ICON_BODY_LIFT = 1.8;
 
@@ -89,10 +82,7 @@ export function torchIconImage(style: MapTorchStyle, color: MapTorchColor): Icon
 }
 
 function drawTorchIcon({ canvas, gl, buffer }: IconContext, program: Program, style: MapTorchStyle, color: MapTorchColor): HTMLCanvasElement | null {
-  const cells = TORCH_CELLS[style];
-  // o desenho ocupa uns 80% do ícone, com a base um pouco abaixo do meio (as chamas sobem)
-  const cellPx = ((ICON * 0.8) / cells) * ICON_ZOOM[style];
-  const reach = (cells * 1.4) / ICON_ZOOM[style] + cells * 0.4;
+  const { cellPx, anchorX, anchorY, reach } = torchIconFrame(style);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-reach, -reach, reach, -reach, -reach, reach, -reach, reach, reach, -reach, reach, reach]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
@@ -102,9 +92,9 @@ function drawTorchIcon({ canvas, gl, buffer }: IconContext, program: Program, st
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(program.program);
   gl.uniform4f(uniformOf(gl, program, "uMapGrid"), 0, 0, cellPx, 0);
-  gl.uniform3f(uniformOf(gl, program, "uStage"), ICON / 2, ICON * 0.56, 1);
+  gl.uniform3f(uniformOf(gl, program, "uStage"), anchorX, anchorY, 1);
   gl.uniform2f(uniformOf(gl, program, "uScreen"), ICON, ICON);
-  gl.uniform4f(uniformOf(gl, program, "uTorch"), 0, 0, cells, style === "sconce" ? Math.PI / 2 : 0);
+  gl.uniform4f(uniformOf(gl, program, "uTorch"), 0, 0, TORCH_CELLS[style], style === "sconce" ? Math.PI / 2 : 0);
   gl.uniform1i(uniformOf(gl, program, "uColor"), torchColorIndex(color));
   gl.uniform1f(uniformOf(gl, program, "uSeed"), 2.2);
   gl.uniform1f(uniformOf(gl, program, "uTime"), 0.42);
