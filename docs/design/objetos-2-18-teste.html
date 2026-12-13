@@ -24,6 +24,7 @@
   <div class="group" id="light"><b>Luz</b><button data-v="day" class="on">Dia</button><button data-v="dusk">Entardecer</button><button data-v="moon">Luar</button></div>
   <div class="group" id="zoom"><b>Zoom</b><button data-v="0" class="on">Tudo</button><button data-v="90">Perto</button><button data-v="300">Bem de perto</button></div>
   <div class="group" id="bob"><b>Água</b><button data-v="1" class="on">Balança</button><button data-v="0">Parada</button></div>
+  <div class="group" id="finish"><b>Acabamento</b><button data-v="0">Hoje</button><button data-v="1" class="on">Novo</button></div>
   <div class="group" id="lot"><b>Lote</b><button data-v="a">A: água e batalha</button><button data-v="b">B: acampamento e masmorra</button></div>
   <button id="vary">Variar</button>
   <span id="ms"></span>
@@ -68,7 +69,6 @@ const isReference = (kind) => REFERENCE.some(([refKind]) => refKind === kind);
 
 const COMMON = `#version 300 es
 precision highp float;
-out vec4 outColor;
 uniform vec2 uOrigin;
 uniform float uPx, uDpr, uHeight;
 uniform vec3 uSun, uSunCol, uAmb;
@@ -244,6 +244,7 @@ void main() {
 }`;
 
 const GROUND_FS = `${COMMON}
+out vec4 outColor;
 uniform sampler2D uGrass, uDirt, uWaterTex;
 void main() {
   vec2 p = uOrigin + vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y) / uPx;
@@ -265,11 +266,73 @@ void main() {
   outColor = vec4(c * (uAmb + uSunCol * uSun.z), 1.0);
 }`;
 
-function objectFragment(kind) {
+// Assar (como propBakeFragment no app): a forma de um objeto com uma semente, uma vez, numa textura. Duas saídas: forma
+// (R = distância até a borda, G = altura / 4, B = distância até a borda da parte de cima × 4, A = material e tom) e
+// inclinação (RG = normal xy, B = sombra de cantos). A forma é chamada num lugar só, dentro de um laço (cada chamada a
+// mais é uma cópia inteira da forma no programa). Acabamento novo (uFinish): mais 12 pontos em dois anéis para a sombra
+// de contato e de cantos (o que está mais alto ao lado escurece o ponto) e o chanfro (perto da borda de cada parte a face
+// vira para fora: a aresta do lado do sol acende, a do outro apaga). Custa só no preparo, não a cada quadro.
+function bakeFragment(kind) {
   return `${COMMON}
+layout(location = 0) out vec4 outShape;
+layout(location = 1) out vec4 outSlope;
 ${BASE}
 ${isReference(kind) ? OBJETOS_REFERENCIA.SHAPES : LOT === "a" ? OBJETOS_2_18.SHAPES : OBJETOS_2_18.SHAPES_B}
+uniform float uSeed, uReach, uRes;
+uniform int uFinish;
+Hit shapeAt(vec2 q) { float seed = uSeed; return ${(isReference(kind) ? OBJETOS_REFERENCIA.SHAPE_CALL : OBJETOS_2_18.SHAPE_CALL)[kind]}; }
+void main() {
+  vec2 q = (gl_FragCoord.xy / uRes * 2.0 - 1.0) * uReach;
+  float e = uReach * 2.0 / uRes;
+  int count = uFinish == 1 ? 15 : 3;
+  Hit o = none();
+  float hx = 0.0, hy = 0.0, ex = 0.0, ey = 0.0, occlusion = 0.0;
+  for (int k = 0; k < 15 + uNoUnroll; k++) {
+    if (k >= count) break;
+    int ring = k - 3;
+    float ringRadius = ring < 6 ? 0.045 : 0.12;
+    float ringAngle = (float(ring % 6) + (ring < 6 ? 0.0 : 0.5)) / 6.0 * TAU;
+    vec2 at = k >= 3 ? q + vec2(cos(ringAngle), sin(ringAngle)) * ringRadius
+                     : q + (k == 1 ? vec2(e, 0.0) : k == 2 ? vec2(0.0, e) : vec2(0.0));
+    Hit part = shapeAt(at);
+    if (k == 0) {
+      o = part;
+      // longe de tudo: só a distância importa
+      if (o.sd < -0.3) break;
+    } else if (k == 1) { hx = part.h; ex = part.edge; }
+    else if (k == 2) { hy = part.h; ey = part.edge; }
+    else {
+      float rise = (part.sd > 0.0 ? part.h : 0.0) - o.h;
+      occlusion += clamp(rise / ringRadius * 0.5, 0.0, 1.0) * (ring < 6 ? 1.0 : 0.6);
+    }
+  }
+  vec2 grad = vec2(hx - o.h, hy - o.h) / e;
+  // degrau entre partes não vira parede (o contorno de dentro marca): a inclinação é limitada
+  grad *= min(1.0, 2.5 / max(length(grad), 1e-4));
+  vec2 slope = -grad;
+  float ao = 1.0;
+  if (uFinish == 1 && o.sd > 0.0) {
+    vec2 towardInside = vec2(ex - o.edge, ey - o.edge);
+    float bevel = o.edge < 0.25 && length(towardInside) > 1e-6 ? 1.0 - smoothstep(0.0, max(0.03, 2.5 * e), o.edge) : 0.0;
+    if (o.mat == M_PAINT) bevel *= paintInk(o.tone);
+    slope += -normalize(towardInside + 1e-9) * 2.0 * bevel;
+    ao = clamp(1.0 - 1.5 * clamp(occlusion / 9.6, 0.0, 1.0), 0.3, 1.0);
+  }
+  vec3 n = normalize(vec3(slope, 1.0));
+  outShape = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0),
+                  (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
+  outSlope = vec4(n.xy * 0.5 + 0.5, ao, 1.0);
+}`;
+}
+
+// Desenhar (como PROP_DRAW_FRAGMENT no app): um programa só para todos os tipos, que lê a textura assada do objeto.
+// Sombra: o ponto, a ponta da sombra e a varredura do pé até a ponta, também lidos da textura.
+const DRAW_FS = `${COMMON}
+out vec4 outColor;
+${BASE}
 ${ALBEDO}
+uniform sampler2D uShapeNear, uShapeLin, uSlopeTex;
+uniform float uReach;      // meia largura da textura assada, em casas do objeto
 uniform vec4 uPlace;       // col, row, tamanho, giro
 uniform float uSeed;
 uniform int uMode;         // 0 = objeto, 1 = sombra
@@ -278,7 +341,7 @@ uniform float uShadowDark;
 uniform int uSweep;
 uniform float uCast;
 uniform float uFloat;      // 1 = boiando (sobre água): balança
-Hit shapeAt(vec2 q) { float seed = uSeed; return ${(isReference(kind) ? OBJETOS_REFERENCIA.SHAPE_CALL : OBJETOS_2_18.SHAPE_CALL)[kind]}; }
+uniform int uFinish;       // 1 = acabamento novo (sombra de contato e de cantos, chanfro); 0 = como hoje
 vec2 local(vec2 p) {
   float c = cos(uPlace.w), s = sin(uPlace.w);
   vec2 q = mat2(c, -s, s, c) * (p - uPlace.xy) / uPlace.z;
@@ -292,70 +355,80 @@ vec2 local(vec2 p) {
   }
   return q;
 }
+vec2 bakedUv(vec2 q) { return q / uReach * 0.5 + 0.5; }
+bool insideBake(vec2 uv) { return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))); }
+// distância (G = altura) lidas com filtro linear: a borda fica lisa mesmo de perto
+vec2 sdHeightAt(vec2 q) {
+  vec2 uv = bakedUv(q);
+  if (!insideBake(uv)) return vec2(-1.0, 0.0);
+  vec4 baked = texture(uShapeLin, uv);
+  return vec2((baked.r - 0.5) / 2.0, baked.g * 4.0);
+}
 void main() {
   vec2 p = uOrigin + vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y) / uPx;
   float c = cos(uPlace.w), s = sin(uPlace.w);
   float perLocal = uPx * uPlace.z;
-  float e = 1.0 / perLocal;
   vec2 q = local(p);
-  // A forma é chamada num lugar só, dentro de um laço: o compilador copia a forma uma vez (cada chamada a mais é uma
-  // cópia inteira, e as formas grandes levavam 15 s para compilar). Objeto: o ponto e os dois vizinhos (a inclinação);
-  // sombra: o ponto, a ponta da sombra e a varredura do pé até a ponta.
-  float soft = 0.05 + length(uShift) * 0.06;
-  int count = uMode == 1 ? (uSweep == 1 ? 29 : 2) : 3;
-  Hit o = none();
-  float hx = 0.0, hy = 0.0, shadow = 0.0;
-  for (int k = 0; k < 29 + uNoUnroll; k++) {
-    if (k >= count) break;
-    vec2 at = uMode == 1 ? (k == 0 ? q : local(p - uShift * (k == 1 ? 1.0 : float(k - 1) / 28.0)))
-                         : q + (k == 1 ? vec2(e, 0.0) : k == 2 ? vec2(0.0, e) : vec2(0.0));
-    Hit part = shapeAt(at);
-    if (uMode == 1) {
-      if (k == 0) { if (part.sd > 0.0) discard; }
-      else if (k == 1) shadow = smoothstep(-soft, soft, part.sd * uPlace.z) * 0.85;
-      else {
-        float t = float(k - 1) / 28.0;
-        float tall = smoothstep(t - 0.08, t + 0.02, part.h / uCast);
-        shadow = max(shadow, smoothstep(-soft * t, soft * t, part.sd * uPlace.z) * tall * 0.85);
-      }
-    } else if (k == 0) {
-      o = part;
-      if (o.sd * perLocal < -1.0) break;
-    } else if (k == 1) hx = part.h;
-    else hy = part.h;
-  }
   if (uMode == 1) {
+    float soft = 0.05 + length(uShift) * 0.06;
+    if (sdHeightAt(q).x > 0.0) discard;
+    float shadow = smoothstep(-soft, soft, sdHeightAt(local(p - uShift)).x * uPlace.z) * 0.85;
+    if (uSweep == 1) {
+      for (int k = 1; k < 28 + uNoUnroll; k++) {
+        float t = float(k) / 28.0;
+        vec2 sh = sdHeightAt(local(p - uShift * t));
+        float tall = smoothstep(t - 0.08, t + 0.02, sh.y / uCast);
+        shadow = max(shadow, smoothstep(-soft * t, soft * t, sh.x * uPlace.z) * tall * 0.85);
+      }
+    }
     outColor = vec4(0.0, 0.0, 0.0, shadow * uShadowDark);
     return;
   }
-  float px = o.sd * perLocal;
+  vec2 uv = bakedUv(q);
+  if (!insideBake(uv)) discard;
+  vec4 smooth_ = texture(uShapeLin, uv);
+  vec4 exact = texture(uShapeNear, uv);
+  vec4 slopeAo = texture(uSlopeTex, uv);
+  float sd = (smooth_.r - 0.5) / 2.0;
+  float h = smooth_.g * 4.0;
+  float px = sd * perLocal;
   // espuma: um anel fino em volta do que boia, mexendo com a água
   if (uFloat > 0.0 && px < -1.0) {
-    float d = -o.sd;
+    float d = -sd;
     float foam = (1.0 - smoothstep(0.0, 0.07, d)) * (0.55 + 0.45 * sin(d * 90.0 - uTime * 2.5 + vnoise(q * 12.0) * 4.0));
     if (foam <= 0.01) discard;
     vec3 col = vec3(0.75, 0.82, 0.82) * (uAmb + uSunCol * uSun.z);
     outColor = vec4(col * foam * 0.35 * uFloat, foam * 0.35 * uFloat);
     return;
   }
-  if (px < -1.0) discard;
-  vec2 grad = vec2(hx - o.h, hy - o.h) / e;
-  grad *= min(1.0, 2.5 / max(length(grad), 1e-4));
-  vec3 n = normalize(vec3(mat2(c, s, -s, c) * -grad, 1.0));
-  vec3 color = albedo(o.mat, o.tone, q, p, uSeed, n, o.edge);
-  float ink = o.mat == M_PAINT ? paintInk(o.tone) : 1.0;
+  if (px < -1.0) {
+    // sombra de contato no chão: escurece em volta do pé, mais forte junto das peças altas
+    if (uFinish == 0 || uFloat > 0.0) discard;
+    float contact = (1.0 - smoothstep(0.0, 0.12, -sd)) * clamp(0.2 + h * 1.2, 0.0, 1.0) * 0.55;
+    if (contact <= 0.004) discard;
+    outColor = vec4(0.0, 0.0, 0.0, contact);
+    return;
+  }
+  float edge = exact.b / 4.0;
+  float packed = floor(exact.a * 255.0 + 0.5);
+  int mat = int(floor(packed / 16.0));
+  float tone = mod(packed, 16.0) / 15.0;
+  vec2 slope = slopeAo.rg * 2.0 - 1.0;
+  vec3 n = vec3(mat2(c, s, -s, c) * slope, sqrt(max(0.0, 1.0 - dot(slope, slope))));
+  float ao = uFinish == 1 ? slopeAo.b : 1.0;
+  vec3 color = albedo(mat, tone, q, p, uSeed, n, edge);
+  float ink = mat == M_PAINT ? paintInk(tone) : 1.0;
   float inkWidth = 1.15 * uDpr;
   float outer = 1.0 - smoothstep(inkWidth * 0.55, inkWidth * 1.25, px);
-  float inner = o.edge < 0.25 ? (1.0 - smoothstep(inkWidth * 0.4, inkWidth * 1.1, o.edge * perLocal)) * 0.55 : 0.0;
+  float inner = exact.b < 0.999 ? (1.0 - smoothstep(inkWidth * 0.4, inkWidth * 1.1, edge * perLocal)) * 0.55 : 0.0;
   color = mix(color, color * 0.18 + vec3(0.03, 0.025, 0.02), max(outer, inner) * ink);
-  vec3 lit = color * (uAmb + uSunCol * max(dot(n, uSun), 0.0));
-  // brilho: aço, ouro e sangue molhado devolvem o sol
-  float gloss = o.mat == M_PAINT ? paintGloss(o.tone) : 0.0;
+  vec3 lit = color * (uAmb * ao + uSunCol * max(dot(n, uSun), 0.0) * mix(1.0, ao, 0.5));
+  // brilho: aço, ouro, cobre e sangue molhado devolvem o sol
+  float gloss = mat == M_PAINT ? paintGloss(tone) : 0.0;
   if (gloss > 0.0) lit += uSunCol * gloss * pow(max(dot(n, normalize(uSun + vec3(0.0, 0.0, 1.0))), 0.0), 40.0) * 0.9;
   float alpha = clamp(px + 0.5, 0.0, 1.0);
   outColor = vec4(lit * alpha, alpha);
 }`;
-}
 
 const canvas = document.getElementById("view");
 const overlay = document.getElementById("overlay");
@@ -370,20 +443,41 @@ gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);
 gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const BAKE_VS = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 const groundProgram = link(QUAD_VS, GROUND_FS);
-const programs = {};
+const drawProgram = link(QUAD_VS, DRAW_FS);
+const bakePrograms = {};
 const started = performance.now();
 for (const [kind] of ALL_KINDS.filter(Boolean)) {
-  try { programs[kind] = link(QUAD_VS, objectFragment(kind)); } catch (error) { console.error(kind, error.message); }
+  try { bakePrograms[kind] = link(BAKE_VS, bakeFragment(kind)); } catch (error) { console.error(kind, error.message); }
 }
 console.log("compilado em", Math.round(performance.now() - started), "ms");
+// A mesma textura assada é lida de dois jeitos: exata (material, tom, borda de dentro) e suave (distância, altura, luz).
+const nearestSampler = gl.createSampler(), linearSampler = gl.createSampler();
+for (const [sampler, filter] of [[nearestSampler, gl.NEAREST], [linearSampler, gl.LINEAR]]) {
+  gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, filter);
+  gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, filter);
+  gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+const BAKE_POINTS_PER_UNIT = 170;  // pontos por casa do objeto na textura assada (o app usa os pontos da resolução)
+const bakeFramebuffer = gl.createFramebuffer();
+function bakeTexture(size) {
+  gl.activeTexture(gl.TEXTURE7);
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, size, size);  // (na unidade 7, longe das texturas do chão, 0 a 3)
+  return texture;
+}
 
 const LIGHTS = {
   day: { sun: [-0.5, -0.6, 0.75], color: [0.5, 0.48, 0.42], ambient: [0.55, 0.57, 0.63] },
   dusk: { sun: [-0.92, -0.25, 0.45], color: [0.58, 0.42, 0.27], ambient: [0.36, 0.3, 0.35] },
   moon: { sun: [0.4, -0.6, 0.6], color: [0.14, 0.17, 0.27], ambient: [0.06, 0.07, 0.12] },
 };
-const state = { light: "day", zoom: 0, bob: 1, focus: null };
+const state = { light: "day", zoom: 0, bob: 1, focus: null, finish: 1 };
 const PER_ROW = 3, GROUP_W = 12.4, GROUP_H = 4.6, SPACING = 3.9;
 // Lagos: os dois primeiros de cada grupo da primeira linha (barcos e destroços); o terceiro fica em terra.
 // No lote B não há água: os lagos vão para longe.
@@ -399,6 +493,33 @@ ALL_KINDS.forEach((entry, index) => {
 });
 let seeds = items.map((_, index) => 11 + index * 37);
 const WORLD = { w: PER_ROW * GROUP_W, h: Math.ceil(ALL_KINDS.length / PER_ROW) * GROUP_H };
+
+// Assa cada objeto (tipo + semente) uma vez; de novo só ao Variar ou ao trocar o acabamento.
+function bakeAll() {
+  const bakeStarted = performance.now();
+  gl.disable(gl.BLEND);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFramebuffer);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  items.forEach((item, index) => {
+    const program = bakePrograms[item.kind];
+    if (!program) return;
+    const size = Math.min(600, Math.ceil(item.extent * 2 * BAKE_POINTS_PER_UNIT));
+    if (!item.baked || item.baked.size !== size) item.baked = { size, shape: bakeTexture(size), slope: bakeTexture(size) };
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, item.baked.shape, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, item.baked.slope, 0);
+    gl.viewport(0, 0, size, size);
+    gl.useProgram(program);
+    const u = (name) => gl.getUniformLocation(program, name);
+    gl.uniform1f(u("uSeed"), (seeds[index] % 997) + 0.5);
+    gl.uniform1f(u("uReach"), item.extent);
+    gl.uniform1f(u("uRes"), size);
+    gl.uniform1i(u("uFinish"), state.finish);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  console.log("assado em", Math.round(performance.now() - bakeStarted), "ms");
+}
 
 const images = ["grass_01.webp", "dirt_01.webp", "stone_01.webp", "water_01.webp"];
 const textures = [];
@@ -475,12 +596,24 @@ function draw(now) {
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(drawProgram);
+  u = setCommon(drawProgram, px, ox, oy, light, sunDir, now);
+  gl.uniform1i(u("uShapeNear"), 5);
+  gl.uniform1i(u("uShapeLin"), 6);
+  gl.uniform1i(u("uSlopeTex"), 7);
+  gl.bindSampler(5, nearestSampler);
+  gl.bindSampler(6, linearSampler);
+  gl.bindSampler(7, linearSampler);
   for (const pass of [1, 0]) {
     items.forEach((item, index) => {
-      const program = programs[item.kind];
-      if (!program || (pass === 1 && item.cast < 0.02)) return;
-      gl.useProgram(program);
-      u = setCommon(program, px, ox, oy, light, sunDir, now);
+      if (!item.baked || (pass === 1 && item.cast < 0.02)) return;
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D, item.baked.shape);
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_2D, item.baked.shape);
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D, item.baked.slope);
+      gl.uniform1f(u("uReach"), item.extent);
       const reach = item.extent * item.size * 1.42;
       const shift = [sunDir[0] / sunDir[2] * -1 * item.cast * item.size * 0.8, sunDir[1] / sunDir[2] * -1 * item.cast * item.size * 0.8];
       const low = pass === 1 ? [Math.min(item.col, item.col + shift[0]) - reach, Math.min(item.row, item.row + shift[1]) - reach] : [item.col - reach, item.row - reach];
@@ -494,6 +627,7 @@ function draw(now) {
       gl.uniform1i(u("uSweep"), item.solid ? 1 : 0);
       gl.uniform1f(u("uCast"), Math.max(item.cast, 0.01));
       gl.uniform1f(u("uFloat"), item.float * state.bob);
+      gl.uniform1i(u("uFinish"), state.finish);
       gl.uniform1i(u("uGrain"), item.kind === "barrel" && isReference("barrel") ? 2 : isReference(item.kind) ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     });
@@ -509,7 +643,7 @@ function draw(now) {
 
 function live() { return state.bob > 0; }
 function loop(now) { draw(now); if (live()) requestAnimationFrame(loop); else last = 0; }
-function start() { resize(); requestAnimationFrame(loop); }
+function start() { resize(); bakeAll(); requestAnimationFrame(loop); }
 function redraw() { if (!live()) requestAnimationFrame(draw); }
 
 function wire(id, apply) {
@@ -523,8 +657,9 @@ function wire(id, apply) {
 wire("light", (value) => (state.light = value));
 wire("zoom", (value) => { state.zoom = Number(value); if (state.zoom === 0) state.focus = null; });
 wire("bob", (value) => (state.bob = Number(value)));
+wire("finish", (value) => { state.finish = Number(value); bakeAll(); });
 document.querySelectorAll("#lot button").forEach((button) => (button.onclick = () => { if (button.dataset.v !== LOT) location.search = "?lote=" + button.dataset.v; }));
-document.getElementById("vary").onclick =() => { seeds = items.map(() => Math.floor(Math.random() * 100000)); redraw(); };
+document.getElementById("vary").onclick = () => { seeds = items.map(() => Math.floor(Math.random() * 100000)); bakeAll(); redraw(); };
 
 let drag = null;
 wrap.addEventListener("pointerdown", (event) => { drag = [event.clientX, event.clientY]; wrap.setPointerCapture(event.pointerId); });
