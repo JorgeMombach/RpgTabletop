@@ -636,8 +636,7 @@ Hit crateBroken(vec2 q, float seed) {
   vec2 sp = p - vec2(0.36, 0.2);
   float straw = 0.22 * (1.0 + 0.5 * (fbm(normalize(sp + 1e-4) * 2.0 + seed) - 0.5)) - length(sp * vec2(0.8, 1.2));
   float strands = abs(fract(dot(p, vec2(0.6, 0.8)) * 55.0 + vnoise(p * 20.0) * 2.0) - 0.5);
-  take(o, straw, 0.02 + 0.02 * strands, M_CLOTH, 0.95);
-  if (straw > 0.0 && o.mat == M_CLOTH) o.edge = min(o.edge, strands * 0.02 + 0.002);
+  take(o, straw, 0.02 + 0.006 * strands, M_CLOTH, 0.95);
   for (int i = 0; i < 2 + uNoUnroll; i++) {
     float fi = float(i);
     vec2 c = i == 0 ? vec2(0.5, -0.3) : vec2(-0.15, 0.5);
@@ -651,7 +650,7 @@ Hit crateBroken(vec2 q, float seed) {
   vec2 hp = p - vec2(0.08, 0.06);
   float ha = atan(hp.y, hp.x);
   float hole = 0.19 + 0.05 * (vnoise(vec2(ha * 2.5, seed)) - 0.5) + 0.03 * (vnoise(vec2(ha * 9.0, seed + 3.0)) - 0.5) - length(hp * vec2(0.85, 1.1));
-  if (box.sd > 0.0 && hole > 0.025) { box.mat = M_CLOTH; box.tone = 0.9; box.h = 0.3 + 0.06 * vnoise(p * 40.0); box.edge = hole - 0.025; }
+  if (box.sd > 0.0 && hole > 0.025) { box.mat = M_CLOTH; box.tone = 0.95; box.h = 0.3 + 0.03 * vnoise(p * 12.0); box.edge = hole - 0.025; }
   else if (box.sd > 0.0 && hole > 0.0) { box.mat = M_DARK; box.tone = 0.0; box.h = 0.25; box.edge = 1.0; }
   else if (box.sd > 0.0 && hole > -0.03 && box.mat == M_WOOD) { box.tone = 0.97; box.edge = min(box.edge, -hole); }
   takeHit(o, box);
