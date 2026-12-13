@@ -83,8 +83,9 @@ function fullGame(playerId: string, gmId: string): GameState {
     casterId: "thorin",
     rounds: 3,
     concentration: true,
+    damage: { dice: "2d6", type: "fogo" },
     active: false,
-    revertTo: { name: "Graxa", preset: "grease", color: "#3b3a2a", ownerId: playerId, casterId: "lia", rounds: null, concentration: false },
+    revertTo: { name: "Graxa", preset: "grease", color: "#3b3a2a", ownerId: playerId, casterId: "lia", rounds: null, concentration: false, damage: { dice: "1d4", type: "" } },
     followId: "thorin",
     cells: [1, 1, 2, 1],
   };

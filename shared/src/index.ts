@@ -28,3 +28,4 @@ export * from "./floor";
 export * from "./wallClearance";
 export * from "./sconce";
 export * from "./frame";
+export * from "./effectArea";

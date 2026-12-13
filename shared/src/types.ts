@@ -503,6 +503,17 @@ export const EFFECT_TRANSITIONS: Partial<Record<EffectPreset, EffectPreset[]>> =
   steam: ["fog", "wet"],
 };
 
+/**
+ * Dano por turno de um efeito no chão (B-27): quem começa o turno ou entra na área recebe o aviso, com o atalho
+ * de rolar e aplicar. O app não decide quem toma (ADR-06): só lembra e rola o que está escrito.
+ */
+export interface EffectDamage {
+  /** Expressão de dado como o app escreve ("2d6+1"); o servidor rola. */
+  dice: string;
+  /** Tipo livre ("fogo"); vazio = sem tipo. */
+  type: string;
+}
+
 /** O que muda numa transformação (e o que volta com "volta a ser o anterior"). */
 export interface EffectState {
   name: string;
@@ -512,6 +523,8 @@ export interface EffectState {
   casterId: string | null;
   rounds: number | null;
   concentration: boolean;
+  /** Dano por turno (B-27); ausente = o efeito não dá dano. */
+  damage?: EffectDamage;
 }
 
 /**
@@ -531,6 +544,8 @@ export interface MapEffect {
   casterId: string | null;
   rounds: number | null;
   concentration: boolean;
+  /** Dano por turno (B-27); ausente = o efeito não dá dano. */
+  damage?: EffectDamage;
   /** Desligado = fica guardado, mas só o mestre vê. */
   active: boolean;
   /** Combatente que o efeito acompanha (aura, Espíritos Guardiões): a área anda junto quando o token anda. */

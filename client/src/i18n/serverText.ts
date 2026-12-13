@@ -137,6 +137,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Cor inválida.": ["Invalid color.", "Color no válido."],
   "Dado d{f} não existe aqui (use d{min} a d{max}).": ["There's no d{f} here (use d{min} to d{max}).", "El dado d{f} no existe aquí (usa d{min} a d{max})."],
   "Dados demais (máximo {n}).": ["Too many dice (max {n}).", "Demasiados dados (máximo {n})."],
+  "Dano inválido.": ["Invalid damage.", "Daño no válido."],
   "Dano inválido: use algo como 1d8+3.": ["Invalid damage: use something like 1d8+3.", "Daño no válido: usa algo como 1d8+3."],
   "Descanso curto ou longo?": ["Short or long rest?", "¿Descanso corto o largo?"],
   "Descanso só fora de combate.": ["Rest only outside combat.", "Descanso solo fuera de combate."],

@@ -1,8 +1,7 @@
 import { Circle, Group, Line, Text } from "react-konva";
-import { areaAnchor, type Area, type AreaKind, type MapConfig } from "@rpg/shared";
+import { areaAnchor, areaPolygonCells, type Area, type AreaKind, type MapConfig } from "@rpg/shared";
 import { t, type MessageKey } from "../i18n";
 import { toCellUnits, type Point } from "./geometry";
-import { areaPolygonCells } from "./effects/effectLayout";
 
 export const AREA_LABEL: Record<AreaKind, MessageKey> = {
   cone: "area.cone",

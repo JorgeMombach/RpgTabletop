@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { cellsInsideFrame, EFFECT_PRESETS, geometryOf, LIMITS, isColor, type Combatant, type EffectPreset, type EffectState, type GridPos, type MapEffect } from "@rpg/shared";
+import { cellsInsideFrame, EFFECT_PRESETS, geometryOf, LIMITS, isColor, type Combatant, type EffectDamage, type EffectPreset, type EffectState, type GridPos, type MapEffect } from "@rpg/shared";
 import { allCombatants, byId, removeFromOrder } from "../combat";
+import { normalizeExpression } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt, requireString, validArea } from "../validate";
 import { logSystem, whoIs } from "./dice";
@@ -55,6 +56,8 @@ function finish(store: Store, e: MapEffect, caster: string | undefined, reason: 
     return;
   }
   delete e.revertTo;
+  // O estado de antes pode não ter dano (Lago → Água eletrificada → Lago).
+  delete e.damage;
   Object.assign(e, before);
   logSystem(store, `${base}; voltou a ser {before}.`, { ...params, before: effectLabel(before) });
 }
@@ -182,6 +185,25 @@ function effectFields(store: Store, player: ServerPlayer, payload: Partial<Recor
   };
 }
 
+/**
+ * Dano por turno (B-27): ausente ou `null` = sem dano. A expressão é validada como uma rolagem e guardada como o app
+ * escreve ("2d6 + 1" vira "2d6+1"); o tipo é livre.
+ */
+export function effectDamage(raw: unknown): EffectDamage | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "object") fail("Dano inválido.");
+  const fields = raw as Record<string, unknown>;
+  const dice = normalizeExpression(typeof fields.dice === "string" ? fields.dice : "");
+  const type = typeof fields.type === "string" ? fields.type.replace(/\s+/g, " ").trim().slice(0, LIMITS.effectDamageType) : "";
+  return { dice, type };
+}
+
+/** Põe o dano no efeito, ou tira (o campo não fica com `undefined`, que o arquivo de sessão recusaria). */
+function setDamage(e: MapEffect, damage: EffectDamage | undefined) {
+  if (damage) e.damage = damage;
+  else delete e.damage;
+}
+
 function ownEffect(store: Store, player: ServerPlayer, rawId: unknown): MapEffect {
   const id = requireString(rawId, "Efeito");
   const e = store.game.battle.effects.find((x) => x.id === id) ?? fail("Efeito não encontrado.");
@@ -199,6 +221,7 @@ export const effectHandlers: HandlerMap = {
     requirePointsInFrame(store, [{ x: area.origin.col, y: area.origin.row }]);
     const { casterId, concentration } = fields;
     if (payload.follow === true && !casterId) fail("Para o efeito andar junto, escolha quem conjurou.");
+    const damage = effectDamage(payload.damage);
 
     const effect: MapEffect = {
       id: randomUUID(),
@@ -206,6 +229,7 @@ export const effectHandlers: HandlerMap = {
       area,
       ownerId: player.id,
       active: true,
+      ...(damage && { damage }),
       ...(payload.follow === true && casterId && { followId: casterId }),
     };
     battle.effects.push(effect);
@@ -272,6 +296,7 @@ export const effectHandlers: HandlerMap = {
     if (player.role !== "gm" && !e.active) fail("Efeito não encontrado.");
     requireTurnFor(store, player, "effectOnTurn", "Em combate, só dá para pôr efeitos na sua vez.");
     const fields = effectFields(store, player, payload);
+    const damage = effectDamage(payload.damage);
     const before: EffectState = {
       name: e.name,
       preset: e.preset,
@@ -280,6 +305,7 @@ export const effectHandlers: HandlerMap = {
       casterId: e.casterId,
       rounds: e.rounds,
       concentration: e.concentration,
+      ...(e.damage && { damage: e.damage }),
     };
     if (payload.revert === true) {
       if (fields.rounds === null && !fields.concentration) fail("Para voltar ao estado anterior, dê uma duração ou concentração.");
@@ -289,6 +315,7 @@ export const effectHandlers: HandlerMap = {
       delete e.revertTo;
     }
     Object.assign(e, fields, { ownerId: player.id });
+    setDamage(e, damage);
     logSystem(store, "{who} transformou {from} em {to}.", { who: whoIs(store, player), from: effectLabel(before), to: effectLabel(e) });
     const caster = fields.casterId ? byId(store, fields.casterId) : undefined;
     if (fields.concentration && caster) ensureConcentration(caster);
@@ -298,6 +325,11 @@ export const effectHandlers: HandlerMap = {
     const e = ownEffect(store, player, payload?.id);
     if (typeof payload.active !== "boolean") fail("Informe se o efeito fica ligado.");
     e.active = payload.active;
+  },
+
+  "effect:damage": (store, player, payload) => {
+    const e = ownEffect(store, player, payload?.id);
+    setDamage(e, effectDamage(payload.damage));
   },
 
   "effect:follow": (store, player, payload) => {

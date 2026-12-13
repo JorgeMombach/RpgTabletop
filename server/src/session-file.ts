@@ -53,6 +53,7 @@ import {
 } from "@rpg/shared";
 import { parseDrawing } from "./actions/drawings";
 import { parseCurrent } from "./actions/currents";
+import { effectDamage } from "./actions/effects";
 import { normalizeExpression } from "./dice";
 import { frameOf, gridColorOf, gridKindOf, tableStyleOf, wallStyleOf } from "./actions/map";
 import { markFloors, parseFloorChunks } from "./actions/floor";
@@ -439,6 +440,8 @@ function effectState(e: Obj, combatantIds: Set<string>): EffectState {
   const casterId = e.casterId === null ? null : requireString(e.casterId, "Conjurador");
   if (casterId && !combatantIds.has(casterId)) fail("Arquivo inválido: conjurador de efeito não existe.");
   const { min, max } = LIMITS.conditionRounds;
+  // Dano por turno (B-27); arquivos anteriores à 2.18 não têm.
+  const damage = effectDamage(e.damage);
   return {
     // Vazio = sem nome próprio (a tela mostra o tipo).
     name: text(e.name, "efeito", LIMITS.effectName),
@@ -448,6 +451,7 @@ function effectState(e: Obj, combatantIds: Set<string>): EffectState {
     casterId,
     rounds: nullableInt(e.rounds, "duração do efeito", min, max),
     concentration: bool(e.concentration, "concentração"),
+    ...(damage && { damage }),
   };
 }
 

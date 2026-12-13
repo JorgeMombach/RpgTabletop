@@ -2,7 +2,7 @@
 import type { FloorStroke } from "./floor";
 import type { ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainStroke } from "./terrain";
-import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag } from "./types";
+import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag } from "./types";
 import type { Bridge } from "./bridge";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
@@ -296,7 +296,11 @@ export interface ActionPayloads {
     concentration?: boolean;
     /** A área acompanha o token de quem conjurou. */
     follow?: boolean;
+    /** Dano por turno de quem começa o turno ou entra na área (B-27). */
+    damage?: EffectDamage | null;
   };
+  /** Muda ou tira (`null`) o dano por turno do efeito (B-27): quem criou ou o mestre. */
+  "effect:damage": { id: string; damage: EffectDamage | null };
   /** Prende o efeito ao token de quem conjurou (anda junto) ou solta. */
   "effect:follow": { id: string; follow: boolean };
   /**
@@ -313,6 +317,8 @@ export interface ActionPayloads {
     rounds?: number | null;
     concentration?: boolean;
     revert?: boolean;
+    /** Dano por turno do estado novo (B-27); ausente = o estado novo não dá dano. */
+    damage?: EffectDamage | null;
   };
   "effect:toggle": { id: string; active: boolean };
   /**
@@ -617,6 +623,8 @@ export const LIMITS = {
   weatherIntensity: { min: 0.2, max: 1 },
   weatherWind: { min: -60, max: 60 },
   effectName: 32,
+  /** Tipo do dano por turno de um efeito ("fogo"), em letras. */
+  effectDamageType: 24,
   /** Efeitos no mapa ao mesmo tempo. */
   effects: 40,
   /** Desenhos do mestre no mapa ao mesmo tempo, números por desenho (x e y) e espessura do traço. */
