@@ -11,6 +11,7 @@ import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
 import { TurnControls } from "./TurnControls";
+import { HazardWarnings } from "./HazardWarnings";
 
 export function InitiativePanel({ state }: { state: ClientState }) {
   const t = useT();
@@ -108,6 +109,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
         </Group>
       )}
       {combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && <TurnControls state={state} current={byId.get(currentId)!} />}
+      {combat.active && <HazardWarnings state={state} />}
       {gm && !combat.active && inField > 0 && (
         <Checkbox
           checked={grouped}

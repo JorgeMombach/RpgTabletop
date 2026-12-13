@@ -1,5 +1,5 @@
 import { Button, Checkbox, ColorInput, Group, Image, Modal, NumberInput, Select, Stack, Text, TextInput } from "@mantine/core";
-import { EFFECT_PRESETS, LIMITS, type Area, type ClientState, type EffectPreset } from "@rpg/shared";
+import { EFFECT_PRESETS, LIMITS, type Area, type ClientState, type EffectDamage, type EffectPreset } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { allCombatants } from "../format";
@@ -14,7 +14,44 @@ export function Swatch({ preset, color, size = 20 }: { preset: EffectPreset; col
   return <Image src={effectPreview(preset, color)} w={size} h={size} radius="sm" style={{ border: `1px solid ${color}`, flex: "none" }} alt="" />;
 }
 
-/** Campos de um efeito (tipo, nome, cor, conjurador, duração, concentração): fixar (E19) e transformar (E24). */
+/** Dano por turno para enviar (B-27): sem dado, o efeito não dá dano. */
+export function damageOf(dice: string, type: string): EffectDamage | null {
+  return dice.trim() ? { dice: dice.trim(), type: type.trim() } : null;
+}
+
+/** Dado e tipo do dano por turno (B-27), lado a lado: no formulário do efeito e no painel Efeitos. */
+export function EffectDamageFields(props: { dice: string; setDice: (dice: string) => void; type: string; setType: (type: string) => void; withHint?: boolean }) {
+  const t = useT();
+  return (
+    <Stack gap={4}>
+      <Group gap="xs" align="flex-end" wrap="nowrap">
+        <TextInput
+          label={t("effects.damage")}
+          placeholder="2d6"
+          maxLength={LIMITS.dice.exprLength}
+          value={props.dice}
+          onChange={(e) => props.setDice(e.currentTarget.value)}
+          style={{ flex: 1 }}
+        />
+        <TextInput
+          label={t("effects.damageType")}
+          placeholder={t("effects.damageTypePlaceholder")}
+          maxLength={LIMITS.effectDamageType}
+          value={props.type}
+          onChange={(e) => props.setType(e.currentTarget.value)}
+          w={110}
+        />
+      </Group>
+      {props.withHint && (
+        <Text size="xs" c="dimmed">
+          {t("effects.damageHint")}
+        </Text>
+      )}
+    </Stack>
+  );
+}
+
+/** Campos de um efeito (tipo, nome, cor, conjurador, duração, concentração, dano): fixar (E19) e transformar (E24). */
 export function useEffectForm(state: ClientState, initialPreset: EffectPreset) {
   const gm = state.self.role === "gm";
   // Jogador conjura com o próprio personagem; o mestre, com qualquer combatente ou "ambiente".
@@ -26,12 +63,14 @@ export function useEffectForm(state: ClientState, initialPreset: EffectPreset) {
   const [rounds, setRounds] = useState<string | number>("");
   const [concentration, setConcentration] = useState(false);
   const [follow, setFollow] = useState(false);
+  const [damageDice, setDamageDice] = useState("");
+  const [damageType, setDamageType] = useState("");
   const hasCaster = casterId !== NO_CASTER && casterId !== "";
 
   return {
     gm,
     casters,
-    fields: { preset, setPreset, name, setName, color, setColor, casterId, setCasterId, rounds, setRounds, concentration, setConcentration, follow, setFollow, hasCaster },
+    fields: { preset, setPreset, name, setName, color, setColor, casterId, setCasterId, rounds, setRounds, concentration, setConcentration, follow, setFollow, hasCaster, damageDice, setDamageDice, damageType, setDamageType },
     /** Valores para enviar ao servidor. */
     values: () => ({
       // Sem nome próprio vai vazio: cada tela mostra o tipo no idioma dela.
@@ -41,6 +80,7 @@ export function useEffectForm(state: ClientState, initialPreset: EffectPreset) {
       casterId: hasCaster ? casterId : null,
       rounds: rounds === "" ? null : Number(rounds),
       concentration: hasCaster && concentration,
+      damage: damageOf(damageDice, damageType),
     }),
     /** Jogador sem personagem não conjura. */
     blocked: !gm && casters.length === 0,
@@ -109,6 +149,7 @@ export function EffectFormFields({ form, suggested = [], withFollow = false }: {
         value={f.rounds}
         onChange={f.setRounds}
       />
+      <EffectDamageFields dice={f.damageDice} setDice={f.setDamageDice} type={f.damageType} setType={f.setDamageType} withHint />
       <Checkbox
         checked={f.concentration && f.hasCaster}
         disabled={!f.hasCaster}
