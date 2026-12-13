@@ -301,6 +301,13 @@ export interface ActionPayloads {
   };
   /** Muda ou tira (`null`) o dano por turno do efeito (B-27): quem criou ou o mestre. */
   "effect:damage": { id: string; damage: EffectDamage | null };
+  /**
+   * Aviso de efeito no chão (B-27): rola o dano no servidor e tira da vida. `half` = metade (arredonda para baixo);
+   * `value` = o valor digitado no lugar da rolagem. Mestre em qualquer um; jogador só nos próprios aliados.
+   */
+  "hazard:apply": { id: string; half?: boolean; value?: number };
+  /** Ignora o aviso (não mexe na vida). */
+  "hazard:dismiss": { id: string };
   /** Prende o efeito ao token de quem conjurou (anda junto) ou solta. */
   "effect:follow": { id: string; follow: boolean };
   /**

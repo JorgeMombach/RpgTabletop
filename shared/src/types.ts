@@ -338,6 +338,26 @@ export interface CombatState {
    * Não vai no arquivo de sessão.
    */
   delayed?: { ids: string[]; round: number };
+  /**
+   * Avisos de efeito no chão (B-27) esperando rolar ou ignorar. Somem quando a vez passa. Jogador recebe só os dos
+   * próprios aliados (`view.ts`). Não vai no arquivo de sessão.
+   */
+  hazards?: HazardWarning[];
+}
+
+/**
+ * Aviso de efeito no chão (B-27): o combatente começou o turno dentro da área (`start`) ou entrou nela (`enter`).
+ * Guarda o nome e o dano do efeito de quando apareceu, para valer mesmo se o efeito mudar ou sair.
+ */
+export interface HazardWarning {
+  id: string;
+  combatantId: string;
+  effectId: string;
+  /** Nome próprio do efeito; vazio = a tela mostra o tipo (`preset`) no idioma de quem vê. */
+  effectName: string;
+  preset: EffectPreset;
+  damage: EffectDamage;
+  reason: "start" | "enter";
 }
 
 /** Pedido do mestre para jogadores rolarem fora da vez (ex.: "Resistência DES"). Cada um rola uma vez. */

@@ -1,4 +1,4 @@
-import { cellsAroundPoint, cellsAroundPointIn, geometryOf, inRows, isRevealed, type GridKind, type ClientState, type Combatant, type CombatantView, type Drawing, type FogState, type GridPos, type HostInfo, type JournalEntry, type LogEntry, type MapConfig, type MapEffect, type MapChest, type MapProp, type MapTorch, type Wall } from "@rpg/shared";
+import { cellsAroundPoint, cellsAroundPointIn, geometryOf, inRows, isRevealed, type GridKind, type ClientState, type Combatant, type CombatantView, type CombatState, type Drawing, type FogState, type GridPos, type HostInfo, type JournalEntry, type LogEntry, type MapConfig, type MapEffect, type MapChest, type MapProp, type MapTorch, type Wall } from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { currentSight } from "./sight";
 
@@ -22,6 +22,22 @@ function allyFor(player: ServerPlayer, c: Combatant): Combatant {
   if (player.role === "gm") return c;
   const { gmNotes: _n, ...rest } = c;
   return c.ownerId === player.id ? rest : withoutSheet(rest);
+}
+
+/**
+ * Combate com os avisos de efeito no chão (B-27) de cada papel: o mestre recebe todos; o jogador, só os dos próprios
+ * aliados (aviso de mob entregaria onde ele está e quem toma dano). Aviso de quem saiu da batalha não vai.
+ */
+function combatFor(store: Store, player: ServerPlayer): CombatState {
+  const { combat } = store.game.battle;
+  if (!combat.hazards) return combat;
+  const { hazards, ...rest } = combat;
+  const owners = new Map([...store.game.allies, ...store.game.battle.mobs, ...store.game.battle.npcs].map((c) => [c.id, c]));
+  const visible = hazards.filter((h) => {
+    const c = owners.get(h.combatantId);
+    return !!c && (player.role === "gm" || (c.type === "ally" && c.ownerId === player.id));
+  });
+  return visible.length > 0 ? { ...rest, hazards: visible } : rest;
 }
 
 /** Para jogadores: sem os ocultos (E21) e sem a vida. */
@@ -137,7 +153,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       mobs: gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant)),
       // NPC já encontrado continua à vista, mesmo sem ninguém por perto.
       npcs: gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || (fog.enabled && fog.vision && fog.foundNpcs.includes(c.id)))),
-      combat: game.battle.combat,
+      combat: combatFor(store, player),
       rolls: game.battle.rolls,
       // Efeito desligado fica guardado só para o mestre (E19).
       effects: gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e)),

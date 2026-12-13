@@ -7,6 +7,7 @@ import { fail, requireImage, requireInt, requireNumber } from "../validate";
 import { defaultWeather } from "../weather";
 import { editable, requireGm } from "./combatants";
 import { moveFollowers } from "./effects";
+import { warnOnEnter } from "./hazards";
 import { requireTurnFor } from "./rules";
 import { parseMapTorch } from "./mapTorches";
 import { markFloors } from "./floor";
@@ -303,6 +304,9 @@ export const mapHandlers: HandlerMap = {
       );
     if (other) fail(geometry.drawSpan(c.size) > 1 ? "Não cabe aí: {name} está no caminho." : "Essa casa já está ocupada por {name}.", { name: other.name });
     moveFollowers(store, c, c.pos, pos);
+    const from = c.pos;
     c.pos = pos;
+    // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno.
+    warnOnEnter(store, c, from);
   },
 };

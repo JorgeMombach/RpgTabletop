@@ -73,6 +73,10 @@ import type { ServerPlayer, Store } from "./store";
 import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea } from "./validate";
 
 /** Estado atual em formato de arquivo (ADR-17). Sem tokens nem chave de mestre. */
+function withoutHazards({ hazards: _hazards, ...combat }: CombatState): CombatState {
+  return combat;
+}
+
 export function exportSession(store: Store): SessionFile {
   return {
     app: SESSION_FILE_APP,
@@ -84,7 +88,8 @@ export function exportSession(store: Store): SessionFile {
     game: {
       ...store.game,
       // Pedido de rolagem e reações valem só para o turno em que estavam.
-      battle: { ...store.game.battle, rolls: { request: null, reactions: [], outside: store.game.battle.rolls.outside } },
+      // Os avisos de efeito no chão (B-27) também: somem quando a vez passa.
+      battle: { ...store.game.battle, combat: withoutHazards(store.game.battle.combat), rolls: { request: null, reactions: [], outside: store.game.battle.rolls.outside } },
     },
   };
 }

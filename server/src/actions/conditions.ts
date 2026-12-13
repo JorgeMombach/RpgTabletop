@@ -7,6 +7,7 @@ import { fail, requireInt, requireString } from "../validate";
 import { editable } from "./combatants";
 import { logSystem } from "./dice";
 import { endConcentration, isConcentration, tickCasterEffects } from "./effects";
+import { warnStartOfTurn } from "./hazards";
 import { rechargeOnTurn } from "./sheet";
 import type { HandlerMap } from "./types";
 
@@ -32,6 +33,8 @@ function startTurnOf(store: Store, c: Combatant) {
   delete c.turnUsed;
   rechargeOnTurn(store, c);
   tickCasterEffects(store, c.id);
+  // Depois de contar a duração: efeito que acabou agora não avisa (B-27).
+  warnStartOfTurn(store, c);
   if (c.conditions.length === 0) return;
   const expired: string[] = [];
   c.conditions = c.conditions.filter((k) => {

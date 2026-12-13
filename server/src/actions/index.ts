@@ -5,6 +5,7 @@ import { diceHandlers } from "./dice";
 import { drawingHandlers } from "./drawings";
 import { currentHandlers } from "./currents";
 import { effectHandlers } from "./effects";
+import { hazardHandlers } from "./hazards";
 import { initiativeHandlers } from "./initiative";
 import { magicHandlers } from "./magic";
 import { mapHandlers } from "./map";
@@ -41,6 +42,7 @@ export const handlers: HandlerMap = {
   ...magicHandlers,
   ...conditionHandlers,
   ...effectHandlers,
+  ...hazardHandlers,
   ...drawingHandlers,
   ...currentHandlers,
   ...wallHandlers,

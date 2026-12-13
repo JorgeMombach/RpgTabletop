@@ -42,7 +42,7 @@ type EndReason = "concentration" | "duration";
  * Nome do efeito para o log: o próprio, ou o do tipo ("Fogo"). Sem nome próprio, o efeito guarda "" e cada tela
  * mostra o tipo no idioma dela; no log vai o nome em português, que o cliente traduz (`SERVER_TEXT`).
  */
-function effectLabel(e: Pick<EffectState, "name" | "preset">): string {
+export function effectLabel(e: Pick<EffectState, "name" | "preset">): string {
   return e.name || EFFECT_PRESETS[e.preset].label;
 }
 
