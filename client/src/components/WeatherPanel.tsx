@@ -57,7 +57,7 @@ export function WeatherPanel({ state }: { state: ClientState }) {
   const soundPlaying = !!sound && ambient?.kind === "gen" && ambient.id === sound;
 
   return (
-    <Panel title={t("weather.title")}>
+    <Panel title={t("weather.title")} anchor="weather">
       <Select
         label={t("weather.title")}
         data={options()}

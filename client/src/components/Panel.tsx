@@ -1,6 +1,7 @@
 import { Collapse, Group, Paper, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { create } from "zustand";
 
 interface PanelProps {
   title: string;
@@ -32,15 +33,42 @@ function writeCollapsed(titles: string[]) {
   }
 }
 
+/**
+ * Pedido para abrir um painel recolhido (busca Ctrl+K, B-32): o painel com essa âncora se abre. O `nonce` muda a cada
+ * pedido, para o mesmo painel abrir de novo depois de recolhido.
+ */
+export const usePanelReveal = create<{ anchor: string | null; nonce: number }>(() => ({ anchor: null, nonce: 0 }));
+
+export function revealPanel(anchor: string) {
+  usePanelReveal.setState((s) => ({ anchor, nonce: s.nonce + 1 }));
+}
+
+/** Abre o painel (se recolhido), leva até ele e faz ele piscar. */
+export function flashPanel(anchor: string) {
+  revealPanel(anchor);
+  const el = document.querySelector<HTMLElement>(`[data-panel="${anchor}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.classList.remove("panel-flash");
+  void el.offsetWidth;
+  el.classList.add("panel-flash");
+}
+
 export function Panel({ title, aside, className, highlighted, anchor, children }: PanelProps) {
   const [collapsed, setCollapsed] = useState(() => readCollapsed().includes(title));
 
-  function toggle() {
-    const next = !collapsed;
-    setCollapsed(next);
+  function setOpen(open: boolean) {
+    setCollapsed(!open);
     const others = readCollapsed().filter((t) => t !== title);
-    writeCollapsed(next ? [...others, title] : others);
+    writeCollapsed(open ? others : [...others, title]);
   }
+  const toggle = () => setOpen(collapsed);
+
+  const reveal = usePanelReveal((s) => (anchor && s.anchor === anchor ? s.nonce : 0));
+  useEffect(() => {
+    if (reveal) setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando chega um pedido novo
+  }, [reveal]);
 
   return (
     // Placa do guia visual (E20): cantoneiras de bronze e título em Cinzel; estilos em styles.css (.plaque).

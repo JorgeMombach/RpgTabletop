@@ -5,11 +5,12 @@ import type { WallMode } from "./map/WallShape";
 import type { ScatterSet } from "./map/scatter";
 import type { FogShape } from "./map/Fog";
 import { WALL_THICKNESS, type Area, type AreaKind, type ClientState, type Handout, type JournalEntry, type FloorChunks, type FloorMaterial, type ReliefChunks, type TerrainChunks, type TerrainId, type JoinError, type MapImagePayload, type MapPoint, type ChestStyle, type EffectPreset, type MapTorchColor, type MapTorchStyle, type PropKind, type Role, type Ruler, type WallStyle, type BridgeKind, type BridgeWidth, type StairExit, type StairMaterial, type StairShape, parseMapQuality, type MapQuality } from "@rpg/shared";
+import type { MapTool } from "./map/mapTool";
 
 /** Quanto tempo um ping fica no mapa. */
 export const PING_MS = 2600;
 
-export type MapTool = "move" | "ruler" | "area" | "calibrate" | "draw" | "walls" | "torches" | "chests" | "ping" | "fog" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "stair";
+export type { MapTool };
 
 /** Pincel do Piso (docs/design/pisos.md): material, sentido das tábuas, modo e raio (pincel e borracha), em casas. */
 export interface FloorBrush {

@@ -48,7 +48,7 @@ export function ScenesPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("scenes.title")}
+      title={t("scenes.title")} anchor="scenes"
       aside={
         <Tooltip label={t("scenes.addTip")}>
           <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} onClick={() => setAdding(true)}>

@@ -4,6 +4,7 @@ import type { ClientState, Combatant } from "@rpg/shared";
 import { memo, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { SetupCard } from "./SetupCard";
+import { flashPanel } from "./Panel";
 import { useT, type MessageKey } from "../i18n";
 import { setTool, useApp } from "../store";
 import { AlliesPanel } from "./AlliesPanel";
@@ -62,16 +63,8 @@ export function openGmTab(tab: GmTab, anchor?: string) {
   } catch {
     // sem armazenamento: vale só nesta aba
   }
-  if (!anchor) return;
   // Espera a aba nova aparecer.
-  window.setTimeout(() => {
-    const el = document.querySelector<HTMLElement>(`[data-panel="${anchor}"]`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    el.classList.remove("panel-flash");
-    void el.offsetWidth;
-    el.classList.add("panel-flash");
-  }, 60);
+  if (anchor) window.setTimeout(() => flashPanel(anchor), 60);
 }
 
 /**

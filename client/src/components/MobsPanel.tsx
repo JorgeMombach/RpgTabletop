@@ -77,7 +77,7 @@ export function MobsPanel({ mobs, templates }: { mobs: Combatant[]; templates: M
   return (
     <>
       <Panel
-        title={t("mobs.title")}
+        title={t("mobs.title")} anchor="mobs"
         aside={
           // Só o ícone: o título do painel é longo e a coluna pode estar estreita.
           <Tooltip label={t("mobs.addTip")}>
@@ -101,7 +101,7 @@ export function NpcsPanel({ npcs }: { npcs: Combatant[] }) {
 
   return (
     <Panel
-      title={t("npcs.title")}
+      title={t("npcs.title")} anchor="npcs"
       aside={
         !creating && (
           <Tooltip label={t("npcs.addTip")}>

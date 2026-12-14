@@ -1,5 +1,6 @@
 import { Button, SimpleGrid, Text, Tooltip } from "@mantine/core";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { create } from "zustand";
 import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconFrame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall } from "@tabler/icons-react";
 import { useT, type MessageKey } from "../i18n";
 import { TOOL_KEYS } from "../map/BattleMap";
@@ -66,6 +67,10 @@ function BuildTile({ text, tip, shortcut, icon: Icon, active, onClick }: { text:
  * A *Moldura* (B-26) fica na mesma grade, mas não é ferramenta do mapa: abre as opções e deixa o mapa em *Mover*
  * (para arrastar e conferir a moldura). Escolher uma ferramenta fecha as opções dela.
  */
+/** Opções da moldura abertas no Construir; fora do componente para a busca Ctrl+K abrir (B-32). */
+export const useFrameOpen = create<{ open: boolean }>(() => ({ open: false }));
+const setFrameOpen = (open: boolean) => useFrameOpen.setState({ open });
+
 export function BuildPanel() {
   const t = useT();
   const tool = useApp((s) => s.tool);
@@ -75,7 +80,7 @@ export function BuildPanel() {
   const selectedProp = useApp((s) => s.state?.battle.props.find((p) => p.id === s.selectedPropId) ?? null);
   const selectedBridge = useApp((s) => s.state?.battle.bridges.find((bridge) => bridge.id === s.selectedBridgeId) ?? null);
   const selectedStair = useApp((s) => s.state?.battle.stairs.find((stair) => stair.id === s.selectedStairId) ?? null);
-  const [frameOpen, setFrameOpen] = useState(false);
+  const frameOpen = useFrameOpen((s) => s.open);
   const frameShown = frameOpen && !isBuildTool(tool);
   // Ferramenta escolhida (no painel ou pela tecla) fecha a moldura de vez: o Esc de volta a Mover não a reabre.
   useEffect(() => {

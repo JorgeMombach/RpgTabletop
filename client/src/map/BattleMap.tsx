@@ -14,6 +14,8 @@ import { InitiativeTrack } from "./InitiativeTrack";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
+import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
+import { registerMapBridge } from "../palette/mapBridge";
 import { DarkReminder } from "./DarkReminder";
 import { FixEffectModal } from "../components/FixEffectModal";
 import { LootWindow } from "../components/LootWindow";
@@ -123,7 +125,27 @@ function imageLayout(image: HTMLImageElement, rotation: number, scale: number) {
 }
 
 /** Tecla de atalho de cada ferramenta (L8), mostrada no tooltip; a lista completa fica na ajuda (`?`). */
-export const TOOL_KEYS: Record<string, string> = { move: "V", ruler: "R", area: "Q", ping: "P", draw: "B", walls: "G", torches: "L", chests: "J", props: "O", paint: "E", terrain: "M", relief: "N", floor: "K", bridge: "U", stair: "Y", fog: "F" };
+/** Tecla de cada ferramenta, do registro de comandos (B-32); repetida aqui para quem já importava do mapa. */
+export { TOOL_KEYS };
+
+/** Ferramenta de cada tecla (minúscula), do registro: as do mestre separadas. */
+const TOOL_BY_KEY = COMMANDS.flatMap((command): { key: string; tool: MapTool; gm: boolean }[] => {
+  const hotkey = "tool" in command ? hotkeyOf(command.id) : null;
+  return hotkey && "tool" in command ? [{ key: hotkey.key, tool: command.tool, gm: "gm" in command && command.gm }] : [];
+});
+
+/** Teclas do token escolhido, do registro de comandos. */
+const TOKEN_KEYS = {
+  menu: requireHotkey("token.menu").key,
+  damage: requireHotkey("token.damage").key,
+  heal: requireHotkey("token.heal").key,
+  conditions: requireHotkey("token.conditions").key,
+  torch: requireHotkey("token.torch").key,
+  hide: requireHotkey("token.hide").key,
+  remove: requireHotkey("token.remove").key,
+  fit: requireHotkey("view.fit").key,
+  nextTurn: requireHotkey("combat.next").key,
+};
 
 /** A ferramenta aberta tem uma peça do mapa escolhida (objeto, ponte, escada): o Delete apaga a peça, não o token. */
 function mapPiecePicked(tool: MapTool): boolean {
@@ -1787,13 +1809,53 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     };
   }, [compact, setView]);
 
-  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt });
-  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt };
+  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo });
+  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo };
+
+  /** Abre o menu do token ao lado dele (sem posição no mapa, no meio da tela). Tecla Enter e busca Ctrl+K. */
+  function openTokenMenu(c: CombatantView, focus?: MenuFocus) {
+    const { state, size, view } = keyCtx.current;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const g = state.battle.map;
+    // Ao lado do token: a borda direita, na altura de cima dele.
+    const radius = (geometryOf(g.grid).drawSpan(c.size) * g.cellPx) / 2;
+    const middle = c.pos ? shapeCenterAt(c.pos, c.size, g) : null;
+    const world = middle
+      ? { x: middle.x + radius, y: middle.y - radius }
+      : { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale };
+    setMenu({ id: c.id, x: rect.left + view.x + world.x * view.scale, y: rect.top + view.y + world.y * view.scale, focus });
+  }
+  const openTokenMenuRef = useRef(openTokenMenu);
+  openTokenMenuRef.current = openTokenMenu;
+
+  // O que a busca Ctrl+K pede ao mapa (B-32): enquadrar, zoom, deslizar até um token e abrir o menu do escolhido.
+  // Vale também no celular (enquadrar e zoom pela busca); a cópia só de olhar (ver como jogador) não registra.
+  useEffect(() => {
+    if (readOnly) return;
+    registerMapBridge({
+      fit: () => keyCtx.current.fit(),
+      zoom: (factor) => {
+        const { size, zoomAt } = keyCtx.current;
+        zoomAt({ x: size.width / 2, y: size.height / 2 }, factor);
+      },
+      glideTo: (combatantId) => {
+        const target = allCombatants(keyCtx.current.state).find((combatant) => combatant.id === combatantId);
+        if (target) keyCtx.current.glideTo(target);
+      },
+      openTokenMenu: (focus) => {
+        const { selectedId, state } = keyCtx.current;
+        const target = selectedId ? allCombatants(state).find((combatant) => combatant.id === selectedId) : undefined;
+        if (target) openTokenMenuRef.current(target, focus);
+      },
+    });
+    return () => registerMapBridge(null);
+  }, [readOnly]);
   useEffect(() => {
     if (compact || readOnly) return;
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typingOrDialog(e)) return;
-      const { tool, selectedId, state, canMove, view, size, fit, zoomAt } = keyCtx.current;
+      const { tool, selectedId, state, canMove, size, fit, zoomAt } = keyCtx.current;
       const gm = state.self.role === "gm";
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const done = () => e.preventDefault();
@@ -1809,16 +1871,16 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       // Visão do mapa.
       if (key === "+" || key === "=") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1.2);
       if (key === "-" || key === "_") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1 / 1.2);
-      if (key === "0") return done(), fit();
+      if (key === TOKEN_KEYS.fit) return done(), fit();
       // Ferramenta Área: Q e E giram a forma (no lugar dos atalhos de Área e Pintar efeitos; V ou Esc saem).
       if (tool === "area" && (key === "q" || key === "e")) return done(), turnAreaRef.current(key === "q" ? -1 : 1);
       // Ferramentas (repetir a tecla volta para Mover, como no botão).
-      const tools: Record<string, MapTool> = { v: "move", r: "ruler", q: "area", p: "ping", b: "draw", ...(gm ? { g: "walls", l: "torches", j: "chests", o: "props", e: "paint", m: "terrain", n: "relief", k: "floor", u: "bridge", y: "stair", f: "fog" } : {}) };
+      const keyTool = TOOL_BY_KEY.find((entry) => entry.key === key && (gm || !entry.gm))?.tool;
       // Teclas que também são do token ou do combate: com um token escolhido, K abre as Condições (não o Piso); em
       // combate, N passa o turno (atalho geral, Shortcuts.tsx) e não troca para o Relevo.
       const tokenPicked = !!selectedId && allCombatants(state).some((combatant) => combatant.id === selectedId);
-      const taken = (key === "k" && tokenPicked) || (gm && key === "n" && state.battle.combat.active);
-      if (tools[key] && !e.repeat && !taken) return done(), setTool(tool === tools[key] && key !== "v" ? "move" : tools[key]);
+      const taken = (key === TOKEN_KEYS.conditions && tokenPicked) || (gm && key === TOKEN_KEYS.nextTurn && state.battle.combat.active);
+      if (keyTool && !e.repeat && !taken) return done(), setTool(tool === keyTool && keyTool !== "move" ? "move" : keyTool);
       if (key === "Escape") {
         // Mira do ataque (B-30): Esc sai da mira (os alvos já escolhidos ficam).
         if (useApp.getState().aiming) useApp.setState({ aiming: false });
@@ -1830,28 +1892,17 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       const c = selectedId ? allCombatants(state).find((o) => o.id === selectedId) : undefined;
       if (!c) return;
       const canEdit = gm || (c.type === "ally" && c.ownerId === state.self.id);
-      const openMenu = (focus?: MenuFocus) => {
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (!rect) return;
-        const g = state.battle.map;
-        // Ao lado do token: a borda direita, na altura de cima dele.
-        const radius = (geometryOf(g.grid).drawSpan(c.size) * g.cellPx) / 2;
-        const middle = c.pos ? shapeCenterAt(c.pos, c.size, g) : null;
-        const world = middle
-          ? { x: middle.x + radius, y: middle.y - radius }
-          : { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale };
-        setMenu({ id: c.id, x: rect.left + view.x + world.x * view.scale, y: rect.top + view.y + world.y * view.scale, focus });
-      };
-      if (key === "Enter") return done(), openMenu();
+      const openMenu = (focus?: MenuFocus) => openTokenMenu(c, focus);
+      if (key === TOKEN_KEYS.menu) return done(), openMenu();
       // O resto é de quem edita o token; segurar a tecla só repete o passo das setas.
       if (!canEdit || (e.repeat && !key.startsWith("Arrow"))) return;
-      if (key === "x") return done(), openMenu("damage");
-      if (key === "c") return done(), openMenu("heal");
-      if (key === "k") return done(), openMenu("conditions");
-      if (key === "t") return done(), void act("torch:set", { id: c.id, lit: !c.torch });
-      if (key === "h" && gm && c.type !== "ally") return done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden });
+      if (key === TOKEN_KEYS.damage) return done(), openMenu("damage");
+      if (key === TOKEN_KEYS.heal) return done(), openMenu("heal");
+      if (key === TOKEN_KEYS.conditions) return done(), openMenu("conditions");
+      if (key === TOKEN_KEYS.torch) return done(), void act("torch:set", { id: c.id, lit: !c.torch });
+      if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden });
       // Delete com uma peça escolhida na ferramenta (objeto, ponte, escada) é dela: o token fica.
-      if (key === "Delete" && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return done(), void removeCombatant(c);
+      if (key === TOKEN_KEYS.remove && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return done(), void removeCombatant(c);
       // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
       if (c.pos && (key === "PageUp" || key === "PageDown")) return done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) });
       if (c.pos && (key === "," || key === ".")) return done(), void act("token:pose", { id: c.id, facing: (c.facing ?? 0) + (key === "." ? 45 : -45) });

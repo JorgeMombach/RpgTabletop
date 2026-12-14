@@ -22,6 +22,7 @@ import { JournalButton, JournalWindow } from "./JournalWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { InitiativePanel } from "./InitiativePanel";
 import { Shortcuts, ShortcutsButton } from "./Shortcuts";
+import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { AboutLink, AboutModal } from "./About";
 import { MobileShell } from "./MobileShell";
 import { PlayersPanel } from "./PlayersPanel";
@@ -94,6 +95,7 @@ const Chrome = {
   HandoutButton: memo(HandoutButton),
   JournalButton: memo(JournalButton),
   ShortcutsButton: memo(ShortcutsButton),
+  PaletteButton: memo(PaletteButton),
   SettingsButton: memo(SettingsButton, sameSettings),
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
@@ -151,6 +153,7 @@ function DesktopShell({ state }: { state: ClientState }) {
               </Button>
             </Tooltip>
           )}
+          <Chrome.PaletteButton />
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
           <Chrome.ShortcutsButton />
@@ -231,6 +234,7 @@ function DesktopShell({ state }: { state: ClientState }) {
 
       {gm && <CloseGuard />}
       <Shortcuts state={state} />
+      <PaletteShortcut />
       {logDetached && <FloatingLog />}
       <SoundSync sound={state.sound} />
       <AboutModal opened={about} onClose={closeAbout} />

@@ -23,3 +23,15 @@ export async function removeCombatant(c: Pick<Combatant, "id" | "name" | "type">
   const ok = await confirmAction({ title: t("selected.removeTitle", { name: c.name }), message: t("selected.removeMessage"), confirmLabel: t("selected.removeConfirm"), danger: true });
   if (ok) void act("ally:remove", { id: c.id }).then((r) => r.ok && select(null));
 }
+
+/** Encerra o combate depois de confirmar (painel Iniciativa e busca Ctrl+K). */
+export async function confirmEndCombat() {
+  const ok = await confirmAction({ title: t("init.endTitle"), message: t("init.endMessage"), confirmLabel: t("init.end") });
+  if (ok) void act("combat:end", {});
+}
+
+/** Zera e rola a iniciativa de novo depois de confirmar (painel Iniciativa e busca Ctrl+K). */
+export async function confirmRerollAll(grouped: boolean) {
+  const ok = await confirmAction({ title: t("init.rerollTitle"), message: t("init.rerollMessage"), confirmLabel: t("init.rerollConfirm") });
+  if (ok) void act("init:rerollAll", { grouped });
+}

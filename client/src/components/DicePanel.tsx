@@ -283,7 +283,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   }
 
   return (
-    <Panel title={t("dice.title")}>
+    <Panel title={t("dice.title")} anchor="dice">
       {gm && side.length > 0 && (
         <Tooltip label={t("dice.asTip")}>
           <Select

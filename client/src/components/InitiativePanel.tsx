@@ -4,7 +4,7 @@ import { LIMITS, groupName, groupRange, type ClientState, type CombatantView } f
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
-import { confirmAction } from "../confirm";
+import { confirmEndCombat, confirmRerollAll } from "../commands";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
@@ -31,27 +31,12 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   const pending = all.filter((c) => c.initiative === null && !c.hidden && canEdit(c));
   const myTurn = !gm && currentId !== null && byId.get(currentId)?.ownerId === state.self.id;
 
-  async function rerollAll() {
-    const ok = await confirmAction({
-      title: t("init.rerollTitle"),
-      message: t("init.rerollMessage"),
-      confirmLabel: t("init.rerollConfirm"),
-    });
-    if (ok) void act("init:rerollAll", { grouped });
-  }
-
-  async function endCombat() {
-    const ok = await confirmAction({
-      title: t("init.endTitle"),
-      message: t("init.endMessage"),
-      confirmLabel: t("init.end"),
-    });
-    if (ok) void act("combat:end", {});
-  }
+  const rerollAll = () => void confirmRerollAll(grouped);
+  const endCombat = () => void confirmEndCombat();
 
   return (
     <Panel
-      title={t("init.title")}
+      title={t("init.title")} anchor="initiative"
       highlighted={myTurn}
       aside={
         combat.active && (

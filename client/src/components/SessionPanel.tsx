@@ -92,7 +92,7 @@ export function SessionPanel() {
   return (
     <>
     <Panel
-      title={t("session.title")}
+      title={t("session.title")} anchor="session"
       aside={
         unsaved ? (
           <Badge color="yellow" variant="light" size="sm">

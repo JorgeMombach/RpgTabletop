@@ -2717,6 +2717,26 @@ button[data-disabled] > .ability-cell {
   border-top: 1px solid rgb(169 132 79 / 0.25);
 }
 
+/* ---------- Busca de ações, Ctrl+K (B-32) ---------- */
+/* A lista rola sozinha (ScrollArea); a janela não, senão os enfeites da placa acendem as barras do navegador. */
+.palette-modal {
+  overflow: visible;
+}
+
+.palette-row {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid transparent;
+}
+
+/* A escolhida (setas ou mouse): Enter executa esta. */
+.palette-row.active {
+  background: var(--mantine-color-dark-5);
+  border-color: rgb(169 132 79 / 0.45);
+}
+
 /* ---------- Cartão Preparar a mesa (L8) ---------- */
 .setup-step {
   position: relative;

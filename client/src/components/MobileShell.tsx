@@ -15,6 +15,7 @@ import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./Shell";
 import { SoundSync } from "./SoundSync";
+import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { SettingsButton } from "./Settings";
 
 type Tab = "map" | "sheet" | "dice" | "combat";
@@ -98,6 +99,7 @@ export function MobileShell({ state }: { state: ClientState }) {
             {t("top.reconnecting")}
           </Badge>
         )}
+        <PaletteButton />
         <HandoutButton compact />
         <JournalButton />
         <SettingsButton state={state} />
@@ -171,6 +173,7 @@ export function MobileShell({ state }: { state: ClientState }) {
       <SheetImportModal gm={false} />
       <HandoutModal />
       <JournalWindow fullScreen />
+      <PaletteShortcut />
     </div>
   );
 }

@@ -273,6 +273,33 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
       - `TableItem`: rolar com a outra visibilidade e editar. O dado fica fora.
     - typecheck e os 825 testes passaram. Fotos em `.dev/fotos/b32/40-*` a `43-*`.
     - **Próximo:** parte 3, D (registro único de comandos, Ctrl+K e teste de cobertura).
+  - **Fase 4, parte 3a (2026-12-14): registro de comandos, busca Ctrl+K e atalhos lendo o registro.**
+    - **Registro** em `client/src/palette/`, separado em dois arquivos:
+      - `commandList.ts`: as fichas (id, nome, grupo, teclas, só mestre, só na ajuda, ferramenta, painel). É só dado e o teste do servidor importa.
+      - `runCommand.ts`: o que cada um faz. O tipo `Record<CommandId, Runner | null>` exige uma execução para cada ficha.
+    - **Mapa** (`mapBridge.ts`): a busca pede ao mapa enquadrar, zoom, deslizar até um token e abrir o menu do token. O `BattleMap` registra essas funções ao montar.
+    - **Busca** (`CommandPalette.tsx`): janela Mantine própria, sem pacote. Abre com Ctrl+K e com a lupa do topo, no computador e no celular.
+      - A nota do texto fica em `search.ts`: sem acento e começo do nome primeiro.
+      - Preferências mostram ligado/desligado.
+    - **Teclas lidas do registro:**
+      - a ajuda (`Shortcuts.tsx`) e os atalhos N/Shift+N/?;
+      - as teclas das ferramentas e do token no `BattleMap`;
+      - o `TOOL_KEYS`, que hoje vem do registro.
+    - **Para a busca abrir coisas por fora**, o que era estado local virou store:
+      - Configurações: `useSettingsOpen`;
+      - a Moldura do Construir: `useFrameOpen`;
+      - painel recolhido: `revealPanel`/`flashPanel` em `Panel.tsx`, e todos os painéis ganharam `anchor`.
+    - Encerrar e Iniciativa de novo foram para `commands.ts`, junto com a confirmação.
+    - O tipo `MapTool` foi para `map/mapTool.ts`. Armadilha: importar `store.ts` no registro puxa `.tsx` e quebra o typecheck do servidor.
+    - Teste: `server/test/command-palette.test.ts`.
+      - Nome nos 3 idiomas.
+      - Teclas repetidas só nos dois casos combinados (K = Condições/Piso, N = Próximo turno/Relevo).
+      - Teclas como o navegador manda.
+      - A nota da busca.
+    - typecheck e os 831 testes passaram. Fotos em `.dev/fotos/b32/50-*` a `53-*`.
+    - **Próximo:** parte 3b.
+      - Coisas do jogo na busca: combatentes (seleciona e leva a câmera), cenas, tabelas, sons, climas.
+      - Teste de cobertura: toda ação que o client chama tem comando ou exceção com motivo.
   - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):

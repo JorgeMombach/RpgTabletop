@@ -124,7 +124,7 @@ export function SoundPanel({ state }: { state: ClientState }) {
   const library = state.soundLibrary;
 
   return (
-    <Panel title={t("sound.title")}>
+    <Panel title={t("sound.title")} anchor="sound">
       <LoopChannel state={state} channel="music" label={t("sound.music")} />
       <LoopChannel state={state} channel="ambient" label={t("sound.ambient")} />
       <LoopChannel state={state} channel="ambient2" label={t("sound.ambient2")} />

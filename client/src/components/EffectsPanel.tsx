@@ -78,7 +78,7 @@ export function EffectsPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("effects.title")}
+      title={t("effects.title")} anchor="effects"
       aside={
         <Badge variant="default" size="sm">
           {effects.length}
