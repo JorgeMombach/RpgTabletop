@@ -85,6 +85,29 @@ void stainAt(inout Hit o, vec2 q, vec2 c, vec2 rad, float seed, float tone) {
   take(o, (edge - r) * min(rad.x, rad.y), 0.004 + 0.012 * vnoise(q * 22.0 + seed) * smoothstep(0.0, 0.3, edge - r), M_PAINT, tone);
 }
 void bloodPool(inout Hit o, vec2 q, vec2 c, vec2 rad, float seed) { stainAt(o, q, c, rad, seed, P_BLOOD); }
+// Inclinação dos objetos altos e finos (placa, cerca, gaiola): visto de cima só aparece a ponta, então eles são
+// desenhados um pouco de lado, como se a câmera estivesse um pouco para baixo (+y): um ponto na altura z aparece LEAN·z
+// mais para cima (-y). Ao longo do raio de visão, o mais alto é o mais perto, então a altura (h = z) já decide quem
+// fica na frente, e a luz pela inclinação já escurece as faces viradas para longe do sol.
+const float LEAN = 0.5;
+// Face em pé de uma tábua (plano vertical pela direção horizontal d, recuado em y por front): devolve (s, z), a posição
+// ao longo da tábua e a altura do ponto da face que aparece em q.
+vec2 uprightCoord(vec2 q, vec2 base, vec2 d, float front) {
+  vec2 r = q - base - vec2(0.0, front);
+  float s = r.x / d.x;
+  return vec2(s, (s * d.y - r.y) / LEAN);
+}
+// Poste em pé (seção quadrada 2w, altura H) no ponto base: face da frente e topo. Material e tom do corpo; o topo mostra
+// os anéis.
+void postAt(inout Hit o, vec2 q, vec2 base, float w, float H, int mat, float tone) {
+  vec2 r = q - base;
+  float z = (w - r.y) / LEAN;
+  float side = w - abs(r.x);
+  take(o, min(side, min(r.y + H * LEAN + w, w - r.y)), clamp(z, 0.0, H), mat, tone);
+  if (o.mat == mat && r.y < -H * LEAN + w && side > 0.0) {
+    o.mat = M_RINGS; o.tone = 0.5; o.h = H + 0.01; o.edge = min(side, min(r.y + H * LEAN + w, -H * LEAN + w - r.y));
+  }
+}
 `;
 
 OBJETOS_2_18.SHAPES = `
@@ -560,30 +583,73 @@ void wheelAt(inout Hit o, vec2 q, vec2 c, float R, float h, float seed) {
   take(o, 0.028 - r, h + 0.06, M_IRON, 0.5);
 }
 
-// Carroça virada de lado: a lateral da caixa para cima (tábuas ao comprido, moldura, o fundo grosso na beira), as duas
-// rodas de cima deitadas de frente para o céu, os varais (um no chão, um no ar) e a carga derramada pela boca.
+// Carroça tombada: perdeu a roda de um lado (+y) e a caixa assentou inclinada, com o canto no chão. Vista de cima como a
+// carroça do app (caixa aberta com guarda, roda de pé vista de lado), mas o fundo e a guarda descem de um lado para o outro
+// (a luz pega a rampa) e a carga escorregou para o lado baixo e caiu no chão. A roda solta fica deitada ao lado, com raios
+// quebrados; um varal está partido.
 Hit cartTipped(vec2 q, float seed) {
   Hit o = none();
+  // roda solta deitada no chão, do lado que caiu, com dois raios faltando e o aro rachado
+  vec2 wheelCenter = vec2(-0.25 + 0.5 * hash12(vec2(seed, 7.0)), 0.86);
+  {
+    vec2 p = q - wheelCenter;
+    float r = length(p), a = atan(p.y, p.x) + seed;
+    float R = 0.3;
+    float crack = abs(fract(a / TAU + 0.2) - 0.5) * r * TAU;
+    take(o, min(min(R - r, r - (R - 0.035)), crack - 0.012), 0.07, M_IRON, 0.5);
+    takeRound(o, min(min(R - 0.03 - r, r - (R - 0.09)), crack - 0.02), 0.02, 0.05, 0.03, M_WOOD, 0.35);
+    float spokeIndex = floor(a / TAU * 8.0 + 0.5);
+    float spoke = abs(fract(a / TAU * 8.0 + 0.5) - 0.5) * r * TAU / 8.0;
+    bool missing = mod(spokeIndex + floor(seed * 3.0), 8.0) < 2.0;
+    float spokeLength = missing ? 0.07 + 0.03 * hash12(vec2(spokeIndex, seed)) : R - 0.08;
+    takeRound(o, min(0.018 - spoke, min(spokeLength - r, r - 0.04)), 0.02, 0.03, 0.018, M_WOOD, 0.55);
+    takeRound(o, 0.06 - r, 0.03, 0.05, 0.06, M_DARK, 0.3);
+    take(o, 0.025 - r, 0.1, M_IRON, 0.5);
+  }
+  // carga derramada no chão, do lado baixo
+  for (int i = 0; i < 2 + uNoUnroll; i++) {
+    float fi = float(i);
+    vec2 c = vec2(0.35 + fi * 0.32 + (hash12(vec2(seed, fi)) - 0.5) * 0.12, 0.6 + 0.12 * hash12(vec2(fi, seed)));
+    takeHit(o, sackAt(q, c, 0.15 + 0.03 * hash12(vec2(fi, seed + 2.0)), hash12(vec2(seed, fi + 3.0)) * TAU, 0.45 + 0.4 * hash12(vec2(fi, seed + 4.0))));
+  }
+  if (hash12(vec2(seed, 5.0)) < 0.6) takeHit(o, crateBox(rotv(q - vec2(-0.7, 0.72), hash12(vec2(seed, 6.0)) * 1.5), 0.36, seed, 0.0));
+  // varais: um inteiro, apoiado no chão na ponta; o outro partido, com a ponta solta mais adiante
+  takeRound(o, sdSegment(q, vec2(0.72, -0.3), vec2(1.45, -0.18), 0.034), 0.08 + 0.25 * clamp((1.45 - q.x) / 0.73, 0.0, 1.0), 0.04, 0.034, M_WOOD, 0.6);
+  float brokenEnd = 1.05 + 0.1 * (vnoise(vec2(q.y * 60.0, seed)) - 0.5);
+  takeRound(o, min(sdSegment(q, vec2(0.72, 0.28), vec2(1.2, 0.2), 0.034), brokenEnd - q.x), 0.1, 0.04, 0.034, M_WOOD, 0.6);
+  takeRound(o, sdSegment(q, vec2(1.18, 0.34), vec2(1.5, 0.52), 0.032), 0.03, 0.03, 0.032, M_WOOD, 0.6);
+  // roda que ficou, de pé, vista de lado (como na carroça do app), do lado alto
+  {
+    vec2 w = q - vec2(-0.05, -0.5);
+    float t = clamp(w.x / 0.34, -1.0, 1.0);
+    take(o, sdBox(w, vec2(0.34, 0.055)), 0.3 + 0.5 * sqrt(1.0 - t * t), abs(w.y) < 0.022 ? M_IRON : M_DARK, 0.3);
+  }
+  // eixo quebrado aparecendo do lado baixo
+  takeRound(o, sdSegment(q, vec2(-0.05, 0.38), vec2(-0.05, 0.5), 0.028), 0.1, 0.05, 0.028, M_IRON, 0.5);
+  // caixa inclinada: alta do lado da roda (-y), com o canto no chão do outro lado
+  float slant = clamp((0.42 - q.y) / 0.84, 0.0, 1.0);
+  float floorH = 0.14 + 0.5 * slant;
+  float sb = sdBox(q, vec2(0.75, 0.42));
+  float k = floor((q.y + 0.42) / 0.12), fy = fract((q.y + 0.42) / 0.12);
+  if (sb < 0.065) {
+    // guarda: tábua grossa com o topo arredondado
+    float across = clamp(sb / 0.065, 0.0, 1.0);
+    take(o, sb, floorH + 0.12 + 0.05 * sqrt(1.0 - (2.0 * across - 1.0) * (2.0 * across - 1.0)), M_DARK, 0.2 + 0.2 * hash12(vec2(seed, 11.0)));
+    // cantoneiras de ferro nos quatro cantos
+    if (sb > 0.0 && o.mat == M_DARK && min(0.75 - abs(q.x), 0.42 - abs(q.y)) < 0.09 && max(0.75 - abs(q.x), 0.42 - abs(q.y)) < 0.13) o.mat = M_IRON;
+  } else {
+    take(o, sb, floorH, M_WOOD, hash12(vec2(seed, k)));
+    if (o.mat == M_WOOD && o.h == floorH) o.edge = min(sb - 0.065, min(fy, 1.0 - fy) * 0.12);
+  }
+  // carga que ficou dentro, escorregada para o lado baixo
   for (int i = 0; i < 3 + uNoUnroll; i++) {
     float fi = float(i);
-    vec2 c = vec2(-0.5 + fi * 0.42 + (hash12(vec2(seed, fi)) - 0.5) * 0.15, 0.42 + 0.15 * hash12(vec2(fi, seed)));
-    takeHit(o, sackAt(q, c, 0.16 + 0.04 * hash12(vec2(fi, seed + 2.0)), hash12(vec2(seed, fi + 3.0)) * TAU, 0.45 + 0.4 * hash12(vec2(fi, seed + 4.0))));
+    if (hash12(vec2(seed, fi + 20.0)) < 0.25) continue;
+    vec2 c = vec2(-0.45 + fi * 0.36 + (hash12(vec2(seed, fi + 21.0)) - 0.5) * 0.1, 0.12 + 0.12 * hash12(vec2(fi, seed + 22.0)));
+    Hit sack = sackAt(q, c, 0.17 - fi * 0.015, hash12(vec2(seed, fi + 23.0)) * TAU, hash12(vec2(seed, fi + 9.0)));
+    sack.h += 0.14 + 0.5 * clamp((0.42 - c.y) / 0.84, 0.0, 1.0);
+    takeHit(o, sack);
   }
-  if (hash12(vec2(seed, 5.0)) < 0.6) takeHit(o, crateBox(rotv(q - vec2(0.62, 0.62), hash12(vec2(seed, 6.0)) * 1.5), 0.4, seed, 0.0));
-  float box = sdBox(q, vec2(0.78, 0.24));
-  float row = (q.y + 0.24) / 0.095;
-  take(o, box, 0.78, M_WOOD, 0.3 + 0.5 * hash12(vec2(seed, floor(row))));
-  if (box > 0.0 && o.mat == M_WOOD) o.edge = min(o.edge, min(fract(row), 1.0 - fract(row)) * 0.095);
-  take(o, min(box, 0.05 - box), 0.8, M_DARK, 0.25);
-  take(o, min(box, 0.035 - abs(q.x)), 0.8, M_DARK, 0.3);
-  take(o, min(box, 0.055 - abs(q.y + 0.24)), 0.82, M_DARK, 0.15);
-  for (int i = 0; i < 2 + uNoUnroll; i++) {
-    float x = i == 0 ? -0.45 : 0.42;
-    take(o, sdSegment(q, vec2(x, -0.2), vec2(x, -0.38), 0.03), 0.86, M_DARK, 0.4);
-    wheelAt(o, q, vec2(x, -0.42), 0.33, 0.9, seed + float(i) * 0.37);
-  }
-  takeRound(o, sdSegment(q, vec2(0.76, -0.12), vec2(1.45, -0.25), 0.032), 0.03, 0.03, 0.032, M_WOOD, 0.6);
-  takeRound(o, sdSegment(q, vec2(0.76, 0.1), vec2(1.4, 0.32), 0.032), 0.75, 0.03, 0.032, M_WOOD, 0.6);
   return o;
 }
 
@@ -662,60 +728,92 @@ vec2 fencePost(int i, float seed) {
   float fi = float(i);
   return vec2(-1.0 + fi * 0.5 + (hash12(vec2(seed, fi)) - 0.5) * 0.06, (hash12(vec2(fi, seed)) - 0.5) * 0.04);
 }
-// Cerca de madeira: trecho de duas casas com cinco mourões (a ponta de cima mostra os anéis, a casca em volta) e duas
-// travessas por vão; num vão sorteado a de baixo caiu e está atravessada no chão.
+// Travessa em pé na frente dos mourões (LEAN): face da frente entre as alturas zA (no começo, s = 0) e zB (no fim, s = len),
+// meia altura hw, e o topo da tábua à vista logo acima.
+void railAt(inout Hit o, vec2 q, vec2 a, vec2 b, float front, float zA, float zB, float hw, float tone) {
+  vec2 d = normalize(b - a);
+  float len = length(b - a);
+  vec2 sz = uprightCoord(q, a, d, front);
+  float zc = mix(zA, zB, clamp(sz.x / len, 0.0, 1.0));
+  float ends = min(sz.x + 0.03, len + 0.03 - sz.x) * abs(d.x);
+  // face (de zc - hw a zc + hw) e topo (a espessura da tábua vista de cima, logo acima da face)
+  float face = min(hw - abs(sz.y - zc), ends / LEAN);
+  float top = min(min(sz.y - (zc + hw), zc + hw + 0.06 - sz.y), ends / LEAN);
+  take(o, face * LEAN, sz.y + 0.02, M_WOOD, tone);
+  take(o, top * LEAN, zc + hw + 0.03, M_WOOD, min(1.0, tone + 0.15));
+}
+// Cerca de madeira, um pouco de lado (LEAN): trecho de duas casas com cinco mourões em pé (topo com os anéis) e duas
+// travessas por vão pregadas na frente; num vão sorteado uma travessa caiu de um lado e ficou pendurada até o chão, e a
+// outra está atravessada no chão.
 Hit fence(vec2 q, float seed) {
   Hit o = none();
+  const float H = 0.72, W = 0.045;
+  // o pé fica abaixo do centro, para o conjunto (que sobe na tela) caber na casa
+  vec2 lift = vec2(0.0, 0.2);
   int broken = int(hash12(vec2(seed, 1.0)) * 6.0);
   for (int i = 0; i < 5 + uNoUnroll; i++) {
-    vec2 c = fencePost(i, seed);
+    vec2 c = fencePost(i, seed) + lift;
+    float fi = float(i);
     if (i < 4) {
-      vec2 n = fencePost(i + 1, seed);
-      float fi = float(i);
+      vec2 n = fencePost(i + 1, seed) + lift;
       if (i == broken) {
-        vec2 m = (c + n) * 0.5 + vec2(0.0, 0.12 + 0.06 * hash12(vec2(seed, fi + 3.0)));
+        vec2 m = (c + n) * 0.5 + vec2(0.0, 0.14 + 0.06 * hash12(vec2(seed, fi + 3.0)));
         vec2 d = rotv(vec2(0.25, 0.0), (hash12(vec2(fi, seed + 4.0)) - 0.5) * 0.9);
-        takeRound(o, sdSegment(q, m - d, m + d, 0.04), 0.02, 0.035, 0.04, M_WOOD, 0.4);
-      } else takeRound(o, sdSegment(q, c - vec2(0.0, 0.035), n - vec2(0.0, 0.035), 0.04), 0.48, 0.035, 0.04, M_WOOD, 0.4 + 0.2 * hash12(vec2(seed, fi + 5.0)));
-      takeRound(o, sdSegment(q, c + vec2(0.0, 0.03), n + vec2(0.0, 0.03), 0.04), 0.62, 0.035, 0.04, M_WOOD, 0.55 + 0.2 * hash12(vec2(fi, seed + 6.0)));
+        takeRound(o, sdSegment(q, m - d, m + d, 0.045), 0.02, 0.035, 0.045, M_WOOD, 0.4);
+        railAt(o, q, c, n, W + 0.012, 0.55, 0.05, 0.05, 0.5);
+      } else {
+        railAt(o, q, c, n, W + 0.012, 0.28, 0.28, 0.05, 0.4 + 0.2 * hash12(vec2(seed, fi + 5.0)));
+        railAt(o, q, c, n, W + 0.012, 0.55, 0.55, 0.05, 0.55 + 0.2 * hash12(vec2(fi, seed + 6.0)));
+      }
     }
-    float d = length(q - c);
-    take(o, 0.07 - d, 0.8 + 0.04 * hash12(vec2(seed, float(i) + 9.0)), M_RINGS, 0.5);
-    take(o, min(0.085 - d, d - 0.068), 0.79, M_BARK, 0.4);
+    postAt(o, q, c, W, H + 0.05 * hash12(vec2(seed, fi + 9.0)), M_DARK, 0.4 + 0.2 * hash12(vec2(fi, seed + 10.0)));
   }
   return o;
 }
 
-// Placa de caminho: poste com uma a três tábuas em seta, cada uma para um lado e numa altura, com letras entalhadas.
+// Placa de caminho, um pouco de lado (LEAN): poste quadrado em pé com o topo à vista, de uma a três tábuas em seta
+// pregadas na frente, apontando para a esquerda ou para a direita, com letras entalhadas na face; pedras no pé.
 Hit signpost(vec2 q, float seed) {
   Hit o = none();
+  const float H = 0.95, W = 0.045;
+  // o pé fica um pouco abaixo do centro, para o conjunto (que sobe na tela) caber na casa
+  vec2 foot = vec2(0.0, 0.2);
+  for (int i = 0; i < 3 + uNoUnroll; i++) {
+    float fi = float(i);
+    vec2 c = foot + rotv(vec2(0.1 + 0.03 * hash12(vec2(seed, fi + 30.0)), 0.0), fi * 2.2 + seed) * vec2(1.0, 0.55) + vec2(0.0, 0.03);
+    Hit stone = rockAt(q - c, 0.05 + 0.02 * hash12(vec2(fi, seed + 31.0)), seed + fi);
+    stone.h *= 0.6;
+    takeHit(o, stone);
+  }
+  postAt(o, q, foot, W, H, M_DARK, 0.45);
   int n = 1 + int(hash12(vec2(seed, 1.0)) * 3.0);
-  float a0 = hash12(vec2(seed, 2.0)) * TAU;
   for (int i = 0; i < 3 + uNoUnroll; i++) {
     if (i >= n) break;
     float fi = float(i);
-    vec2 r = rotv(q, a0 + fi * (1.6 + 1.2 * hash12(vec2(fi, seed))));
-    float len = 0.48 + 0.08 * hash12(vec2(seed, fi + 3.0));
-    float half_ = 0.065 * (1.0 - clamp((r.x - (len - 0.1)) / 0.1, 0.0, 1.0));
-    float board = min(half_ - abs(r.y), min(r.x + 0.1, len - r.x));
-    take(o, board, 1.0 - fi * 0.1, M_WOOD, 0.45 + 0.3 * hash12(vec2(fi, seed + 4.0)));
-    // letras: cada casa sorteia um traço em pé, um deitado (em cima, no meio ou embaixo) e às vezes um inclinado; uma
-    // casa vazia em cada cinco separa as palavras
-    float cell = floor(r.x / 0.034);
-    vec2 f = vec2(fract(r.x / 0.034) - 0.5, r.y / 0.042);
+    // para um lado ou para o outro, um pouco virada (a face fica de frente, nunca de quina)
+    float side = hash12(vec2(seed, fi + 2.0)) < 0.5 ? 1.0 : -1.0;
+    float turn = (hash12(vec2(fi, seed + 5.0)) - 0.5) * 0.7;
+    vec2 d = vec2(side * cos(turn), sin(turn));
+    float zc = H - 0.13 - fi * 0.2;
+    float len = 0.42 + 0.08 * hash12(vec2(seed, fi + 3.0));
+    vec2 sz = uprightCoord(q, foot, d, W + 0.012);
+    float half_ = 0.075 * (1.0 - clamp((sz.x - (len - 0.1)) / 0.1, 0.0, 1.0) * 0.999);
+    float across = abs(d.x);
+    float board = min((half_ - abs(sz.y - zc)) * LEAN, min((sz.x + 0.07) * across, (len - sz.x) * across));
+    take(o, board, sz.y + 0.03, M_WOOD, 0.45 + 0.3 * hash12(vec2(fi, seed + 4.0)));
+    if (board <= 0.0 || o.mat != M_WOOD) continue;
+    // letras: cada casa sorteia um traço em pé, um deitado (em cima, no meio ou embaixo) e às vezes um inclinado
+    float cell = floor(sz.x / 0.045);
+    vec2 f = vec2(fract(sz.x / 0.045) - 0.5, (sz.y - zc) / 0.055);
     vec3 pickL = vec3(hash12(vec2(cell + fi * 31.0, seed)), hash12(vec2(seed, cell + fi * 17.0)), hash12(vec2(cell, seed + fi)));
-    float strokeV = abs(f.x - (pickL.x - 0.5) * 0.5) < 0.1 && abs(f.y) < 0.45 ? 1.0 : 0.0;
-    float strokeH = abs(f.y - (floor(pickL.y * 3.0) - 1.0) * 0.4) < 0.08 && abs(f.x) < 0.32 ? 1.0 : 0.0;
-    float strokeD = pickL.z < 0.4 && abs(f.x - f.y * 0.6) < 0.09 && abs(f.y) < 0.45 ? 1.0 : 0.0;
-    bool letter = pickL.z > 0.2 && max(strokeV, max(strokeH, strokeD)) > 0.0;
-    if (board > 0.0 && o.mat == M_WOOD && r.x > 0.06 && r.x < len - 0.13 && letter) {
-      o.mat = M_DARK; o.tone = 0.1; o.h -= 0.004; o.edge = 0.0;
-    }
-    if (board > 0.0 && o.mat == M_WOOD && length(r - vec2(0.0, 0.03)) < 0.01) { o.mat = M_IRON; o.h += 0.003; }
+    bool strokeV = abs(f.x - (pickL.x - 0.5) * 0.5) < 0.1 && abs(f.y) < 0.45;
+    bool strokeH = abs(f.y - (floor(pickL.y * 3.0) - 1.0) * 0.4) < 0.09 && abs(f.x) < 0.32;
+    bool strokeD = pickL.z < 0.4 && abs(f.x - f.y * 0.6) < 0.1 && abs(f.y) < 0.45;
+    bool letter = pickL.z > 0.15 && (strokeV || strokeH || strokeD);
+    if (sz.x > 0.09 && sz.x < len - 0.12 && letter) { o.mat = M_DARK; o.tone = 0.05; o.edge = 0.0; }
+    // prego perto do poste
+    if (length(vec2((sz.x - 0.03) * across, (sz.y - zc) * LEAN)) < 0.009) { o.mat = M_IRON; o.tone = 0.5; }
   }
-  float d = length(q);
-  take(o, 0.055 - d, 1.15, M_RINGS, 0.5);
-  take(o, min(0.062 - d, d - 0.052), 1.14, M_BARK, 0.4);
   return o;
 }
 
@@ -806,17 +904,56 @@ Hit shackles(vec2 q, float seed) {
 
 // Gaiola: redonda, em cúpula: doze barras do aro de baixo até a argola de cima (de cima, raios que sobem para o meio),
 // um aro no meio, chão de tábuas com palha e às vezes ossos de quem ficou lá.
+// Barra em pé de A (altura zA) a B (altura zB), já na tela (LEAN): a altura vai junto ao longo da barra.
+void uprightBar(inout Hit o, vec2 q, vec2 a, vec2 b, float zA, float zB, float w, int mat, float tone) {
+  vec2 ab = b - a;
+  float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0);
+  float d = length(q - a - ab * t);
+  takeRound(o, w - d, mix(zA, zB, t), 0.015, w, mat, tone);
+}
+// Gaiola redonda, um pouco de lado (LEAN): parede de barras em pé até o aro do meio e uma cúpula até a argola de cima;
+// as barras da frente passam na frente do chão de tábuas (com palha e às vezes ossos de quem ficou lá) e das barras de
+// trás. Cadeado na portinhola da frente.
 Hit cage(vec2 q, float seed) {
   Hit o = none();
-  float R = 0.43;
-  float r = length(q), a = atan(q.y, q.x);
-  float dome = sqrt(max(1.0 - (r / R) * (r / R), 0.0));
+  const float R = 0.38, HW = 0.55, HT = 0.85;
+  // o pé fica abaixo do centro, para a gaiola (que sobe na tela) caber na casa
+  vec2 base = vec2(0.0, 0.12);
+  vec2 p = q - base;
+  // barras: em pé (do aro de baixo ao do meio), depois a cúpula em dois trechos até o topo
+  for (int i = 0; i < 14 + uNoUnroll; i++) {
+    float ang = (float(i) + 0.5) / 14.0 * TAU;
+    vec2 dir = vec2(cos(ang), sin(ang));
+    vec2 a0 = dir * R, a1 = a0 - vec2(0.0, HW * LEAN);
+    vec2 a2 = dir * R * 0.72 - vec2(0.0, (HW + (HT - HW) * 0.7) * LEAN);
+    vec2 a3 = vec2(0.0, -HT * LEAN);
+    uprightBar(o, p, a0, a1, 0.03, HW, 0.016, M_IRON, 0.5);
+    uprightBar(o, p, a1, a2, HW, HW + (HT - HW) * 0.7, 0.016, M_IRON, 0.5);
+    uprightBar(o, p, a2, a3, HW + (HT - HW) * 0.7, HT, 0.016, M_IRON, 0.5);
+  }
+  // aros: o de baixo (uma cinta), o do meio e a argola do topo; a metade da frente de cada um é a mais perto
+  for (int i = 0; i < 2 + uNoUnroll; i++) {
+    float z = i == 0 ? 0.05 : HW;
+    vec2 c = vec2(0.0, -z * LEAN);
+    float ring = (i == 0 ? 0.028 : 0.018) - abs(length(p - c) - R);
+    take(o, ring, z + 0.02 + 0.02 * clamp((p.y - c.y) / R, 0.0, 1.0), M_IRON, 0.6);
+  }
+  take(o, 0.018 - abs(length(p - vec2(0.0, -HT * LEAN)) - 0.05), HT + 0.02, M_IRON, 0.7);
+  // argola de pendurar, em pé no topo
+  take(o, 0.013 - abs(length((p - vec2(0.0, -HT * LEAN - 0.07)) / vec2(1.0, 1.3)) - 0.045), HT + 0.08, M_IRON, 0.75);
+  // cadeado da portinhola, na frente, na altura do meio
+  vec2 lockAt = vec2(0.0, R - 0.3 * LEAN);
+  take(o, sdRound(p - lockAt, vec2(0.028, 0.034), 0.008), 0.34, M_PAINT, P_COPPER);
+  take(o, 0.007 - abs(length((p - lockAt - vec2(0.0, -0.04)) / vec2(1.0, 1.2)) - 0.02), 0.33, M_PAINT, P_COPPER);
+  // chão: o disco de tábuas na altura do pé, com a palha e os ossos por cima
+  q = p + vec2(0.0, 0.02);
+  float r = length(q);
   float row = (q.y + R) / 0.09;
-  take(o, R - 0.01 - r, 0.04, M_DARK, 0.3 + 0.4 * hash12(vec2(seed, floor(row))));
-  if (r < R - 0.01 && o.mat == M_DARK) o.edge = min(o.edge, min(fract(row), 1.0 - fract(row)) * 0.09);
+  take(o, R - 0.01 - r, 0.04, M_WOOD, 0.05 + 0.3 * hash12(vec2(seed, floor(row))));
+  if (r < R - 0.01 && o.mat == M_WOOD && o.h == 0.04) o.edge = min(o.edge, min(fract(row), 1.0 - fract(row)) * 0.09);
   float straw = fbm(q * 7.0 + seed) - 0.5;
   float strands = abs(fract(dot(q, vec2(0.8, -0.6)) * 50.0 + vnoise(q * 18.0) * 2.0) - 0.5);
-  take(o, min(R - 0.03 - r, straw * 0.2), 0.05 + 0.01 * strands, M_CLOTH, 0.95);
+  take(o, min(R - 0.03 - r, straw * 0.2), 0.05 + 0.004 * strands, M_CLOTH, 0.95);
   if (hash12(vec2(seed, 1.0)) < 0.5) {
     for (int i = 0; i < 3 + uNoUnroll; i++) {
       float fi = float(i);
@@ -826,18 +963,6 @@ Hit cage(vec2 q, float seed) {
       take(o, bone, 0.07 + 0.04 * sqrt(clamp(bone / 0.025, 0.0, 1.0)), M_BONE, 0.5);
     }
   }
-  float k = floor(a / TAU * 12.0 + 0.5);
-  vec2 bd = vec2(cos(k / 12.0 * TAU), sin(k / 12.0 * TAU));
-  float bar = min(0.017 - abs(dot(q, vec2(-bd.y, bd.x))), min(dot(q, bd) - 0.05, R - dot(q, bd)));
-  takeRound(o, bar, 0.05 + 0.88 * dome, 0.02, 0.017, M_IRON, 0.5);
-  take(o, 0.02 - abs(r - R + 0.014), 0.09, M_IRON, 0.6);
-  take(o, 0.014 - abs(r - 0.3), 0.05 + 0.88 * sqrt(1.0 - (0.3 / R) * (0.3 / R)) + 0.01, M_IRON, 0.6);
-  take(o, 0.02 - abs(r - 0.06), 0.97, M_IRON, 0.7);
-  // argola de pendurar, deitada sobre o topo, e o cadeado da portinhola no aro
-  vec2 hook = rotv(q, hash12(vec2(seed, 9.0)) * 3.14159);
-  take(o, 0.014 - abs(length(hook / vec2(1.0, 0.45)) - 0.075), 1.0, M_IRON, 0.75);
-  vec2 lockC = vec2(cos(hash12(vec2(seed, 10.0)) * TAU), sin(hash12(vec2(seed, 10.0)) * TAU)) * (R + 0.02);
-  take(o, sdRound(rotv(q - lockC, atan(lockC.y, lockC.x)), vec2(0.03, 0.04), 0.01), 0.2, M_PAINT, P_COPPER);
   return o;
 }
 
@@ -846,6 +971,23 @@ void coinAt(inout Hit o, vec2 q, vec2 c, float rad, float h, float tone) {
   float d = length(q - c);
   take(o, rad - d, h, M_PAINT, tone);
   if (rad - d > 0.0 && o.h == h) o.edge = min(o.edge, abs(d - rad * 0.7) + 0.0015);
+}
+// Coluna de moedas em pé, um pouco de lado (LEAN): o topo é a moeda de cima (com o relevo), o lado mostra a borda de
+// cada moeda (uma linha a cada espessura).
+void coinStackAt(inout Hit o, vec2 q, vec2 c, float rad, float H, float tone) {
+  vec2 p = q - c;
+  float half_ = sqrt(max(rad * rad - p.x * p.x, 0.0));
+  float zFront = (half_ - p.y) / LEAN;
+  float topDist = length(vec2(p.x, p.y + H * LEAN));
+  float sd = max(rad - topDist, min(rad - abs(p.x), min(half_ - p.y, p.y + H * LEAN)));
+  float z = min(zFront, H);
+  take(o, sd, max(z, 0.0), M_PAINT, tone);
+  if (sd <= 0.0 || o.h != max(z, 0.0)) return;
+  if (zFront >= H) o.edge = min(o.edge, abs(topDist - rad * 0.7) + 0.0015);
+  else {
+    float layer = z / 0.022;
+    o.edge = min(o.edge, min(fract(layer), 1.0 - fract(layer)) * 0.022 * LEAN + 0.0008);
+  }
 }
 // Pilha de moedas: moedas soltas (ouro, cobre e prata), duas a quatro colunas um pouco desalinhadas (a de baixo
 // aparece em meia-lua) e, às vezes, uma pedra preciosa lapidada.
@@ -866,15 +1008,20 @@ Hit coins(vec2 q, float seed) {
   float heapEdge = 0.3 * (1.0 + 0.35 * (fbm(hdir * 1.5 + seed) - 0.5));
   float heap = heapEdge - hr;
   if (heap > -0.05) {
-    vec2 cc; vec3 v = voronoi(q * 15.0 + seed, cc);
-    float rise = 0.2 * clamp(1.0 - (hr / heapEdge) * (hr / heapEdge), 0.0, 1.0);
-    float coin = 0.47 - length(cc);
+    vec2 cc; vec3 v = voronoi(q * 11.0 + seed, cc);
+    float rise = 0.3 * clamp(1.0 - (hr / heapEdge) * (hr / heapEdge), 0.0, 1.0);
+    // cada moeda de cima está inclinada para um lado (vira uma elipse, e a luz e o brilho mudam de uma para outra)
+    vec2 tiltDir = normalize(hash22(vec2(v.z * 37.0, seed)) - 0.5 + 1e-4);
+    float tilt = 0.15 + 0.45 * fract(v.z * 7.3);
+    float along = dot(cc, tiltDir);
+    float coinR = length(cc + tiltDir * along * (1.0 / cos(tilt) - 1.0));
+    float coin = 0.47 - coinR;
     bool copper = fract(v.z * 13.0) < 0.15;
     // entre as moedas de cima aparecem as de baixo (mais baixas, sem contorno próprio)
     take(o, heap, 0.005 + rise * 0.92, M_PAINT, P_GOLD);
     if (coin > 0.0) {
-      take(o, min(heap, coin / 15.0), 0.012 + rise + 0.012 * v.z, M_PAINT, copper ? P_COPPER : P_GOLD);
-      if (heap > 0.0) o.edge = min(o.edge, max(abs(length(cc) - 0.33) / 15.0, 0.0008));
+      take(o, min(heap, coin / 11.0), 0.016 + rise + along / 11.0 * tan(tilt), M_PAINT, copper ? P_COPPER : P_GOLD);
+      if (heap > 0.0) o.edge = min(o.edge, max(abs(coinR - 0.33) / 11.0, 0.0008));
     }
   }
   int stacks = 2 + int(hash12(vec2(seed, 3.0)) * 3.0);
@@ -882,13 +1029,9 @@ Hit coins(vec2 q, float seed) {
     if (i >= stacks) break;
     float fi = float(i);
     float a = (fi + hash12(vec2(seed, fi + 40.0)) * 0.6) / float(stacks) * TAU;
-    vec2 c = vec2(cos(a), sin(a)) * (0.3 + 0.06 * hash12(vec2(fi, seed + 41.0)));
-    float n = 4.0 + floor(hash12(vec2(fi, seed + 5.0)) * 6.0);
-    vec2 drift = (hash22(vec2(fi, seed + 6.0)) - 0.5) * 0.04;
-    for (int k = 0; k < 3 + uNoUnroll; k++) {
-      float fk = float(k);
-      coinAt(o, q, c - drift * fk, 0.058, 0.025 * (n - fk), P_GOLD);
-    }
+    vec2 c = vec2(cos(a), sin(a)) * (0.3 + 0.06 * hash12(vec2(fi, seed + 41.0))) + vec2(0.0, 0.08);
+    float n = 4.0 + floor(hash12(vec2(fi, seed + 5.0)) * 7.0);
+    coinStackAt(o, q, c, 0.058, 0.022 * n, hash12(vec2(fi, seed + 7.0)) < 0.25 ? P_STEEL : P_GOLD);
   }
   if (hash12(vec2(seed, 7.0)) < 0.5) {
     vec2 p = q - (hash22(vec2(seed, 8.0)) - 0.5) * 0.35;
@@ -900,21 +1043,53 @@ Hit coins(vec2 q, float seed) {
   return o;
 }
 
-// Vaso de pé visto de cima: bojo redondo (a luz desenha a barriga), faixa pintada, alças, gargalo e a boca escura.
+// Raio do vaso na altura t (0 = pé, 1 = boca), em frações do bojo: pé, barriga, ombro, pescoço estreito e boca aberta.
+float vesselProfile(float t) {
+  if (t < 0.82) return 0.42 + 0.58 * sin(3.14159 * pow(t / 0.82, 0.8));
+  return 0.42 + 0.7 * (t - 0.82);
+}
+// Vaso em pé, um pouco de lado (LEAN): sólido de revolução achado descendo da boca até o pé pelo raio de visão (o
+// primeiro ponto dentro é o da frente); a faixa pintada contorna a barriga, a boca é um anel com o escuro de dentro e as
+// alças ficam dos lados.
 void vesselAt(inout Hit o, vec2 q, vec2 c, float R, float H, float tone, float handles, float ang) {
-  vec2 p = rotv(q - c, ang);
-  float r = length(p);
-  float rr = clamp(r / R, 0.0, 1.0);
-  take(o, R - r, H * (0.3 + 0.7 * sqrt(1.0 - rr * rr)), M_PAINT, tone);
-  if (R - r > 0.0 && o.tone == tone && abs(r - R * 0.72) < R * 0.06) o.tone = P_DARK;
+  vec2 p = q - c;
+  float best = -1.0, zHit = -1.0, zOut = H;
+  for (int k = 0; k < 24 + uNoUnroll; k++) {
+    float z = H * (1.0 - float(k) / 23.0);
+    float inside = R * vesselProfile(z / H) - length(vec2(p.x, p.y + z * LEAN));
+    best = max(best, inside);
+    if (inside > 0.0) { zHit = z; break; }
+    zOut = z;
+  }
+  if (zHit >= 0.0) {
+    // acerta a altura entre o último ponto fora e o primeiro dentro
+    float lo = zHit, hi = zOut;
+    for (int k = 0; k < 5 + uNoUnroll; k++) {
+      float mid = (lo + hi) * 0.5;
+      if (R * vesselProfile(mid / H) - length(vec2(p.x, p.y + mid * LEAN)) > 0.0) lo = mid; else hi = mid;
+    }
+    zHit = lo;
+  }
+  float hTop = zHit >= H - 1e-4 ? H : zHit;
+  take(o, best, max(hTop, 0.0), M_PAINT, tone);
+  if (best > 0.0 && o.h == max(hTop, 0.0)) {
+    float t = zHit / H;
+    float band = min(abs(t - 0.6), abs(t - 0.7));
+    if (t > 0.6 && t < 0.7) { o.tone = P_DARK; o.edge = min(o.edge, band * H * LEAN); }
+    else if (band * H * LEAN < 0.004) o.edge = min(o.edge, band * H * LEAN);
+    // boca: o anel da borda e o escuro de dentro
+    float mouth = length(vec2(p.x, p.y + H * LEAN));
+    if (zHit >= H - 1e-4 && mouth < R * vesselProfile(1.0) - 0.018) { o.mat = M_DARK; o.tone = 0.02; o.h = H - 0.04; o.edge = R * vesselProfile(1.0) - 0.018 - mouth; }
+  }
+  // alças: argolas em pé dos lados, na altura do ombro
   for (int k = 0; k < 2 + uNoUnroll; k++) {
     if (float(k) >= handles) break;
     float sx = k == 0 ? 1.0 : -1.0;
-    float arc = 0.016 - abs(length((p - vec2(sx * R * 0.62, 0.0)) / vec2(1.0, 0.75)) - R * 0.3);
-    take(o, min(arc, sx * p.x - R * 0.62), H * 0.95, M_PAINT, tone);
+    float zh = H * 0.72;
+    vec2 hc = vec2(sx * R * vesselProfile(0.72), -zh * LEAN);
+    float arc = 0.016 - abs(length((p - hc) / vec2(1.0, 1.4)) - 0.05);
+    take(o, min(arc, sx * (p.x - hc.x) + 0.005), zh, M_PAINT, tone);
   }
-  take(o, R * 0.42 - r, H + 0.05, M_PAINT, tone);
-  take(o, R * 0.26 - r, H - 0.1, M_DARK, 0.02);
 }
 // Ânfora deitada: corpo comprido do pé (bico, -x) ao ombro largo, gargalo e boca em +x, duas alças no ombro.
 void amphoraAt(inout Hit o, vec2 q, vec2 c, float ang, float tone) {
@@ -937,8 +1112,8 @@ Hit pottery(vec2 q, float seed) {
   Hit o = none();
   float hg = hash12(vec2(seed, 1.0));
   float main_ = hg < 0.15 ? P_BLUE : hg < 0.28 ? P_GREEN : P_CLAY;
-  vesselAt(o, q, vec2(-0.12, -0.05), 0.24, 0.55, main_, hash12(vec2(seed, 2.0)) < 0.5 ? 2.0 : 1.0, hash12(vec2(seed, 3.0)) * TAU);
-  if (hash12(vec2(seed, 4.0)) < 0.7) vesselAt(o, q, vec2(0.24, 0.2), 0.15, 0.38, P_CLAY, 1.0, hash12(vec2(seed, 5.0)) * TAU);
+  vesselAt(o, q, vec2(-0.14, 0.2), 0.22, 0.52, main_, hash12(vec2(seed, 2.0)) < 0.5 ? 2.0 : 1.0, hash12(vec2(seed, 3.0)) * TAU);
+  if (hash12(vec2(seed, 4.0)) < 0.7) vesselAt(o, q, vec2(0.24, 0.34), 0.14, 0.34, P_CLAY, 1.0, hash12(vec2(seed, 5.0)) * TAU);
   float h3 = hash12(vec2(seed, 6.0));
   if (h3 < 0.45) amphoraAt(o, q, vec2(0.12, -0.34), (hash12(vec2(seed, 7.0)) - 0.5) * 1.2, P_CLAY);
   else if (h3 < 0.8) {

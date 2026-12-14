@@ -51,9 +51,9 @@ const KINDS = LOT === "a" ? [
   ["sword", "Espada caída", 0.62, 0.06, true, false], ["axe", "Machado caído", 0.6, 0.07, true, false], ["spear", "Lança", 0.95, 0.05, true, false],
   ["shield", "Escudo caído", 0.45, 0.12, true, false],
 ] : [
-  ["campfireOut", "Fogueira apagada", 0.45, 0.12, true, false], ["cartTipped", "Carroça virada", 1.5, 0.9, true, false], ["barrelBroken", "Barril quebrado", 0.62, 0.45, true, false],
+  ["campfireOut", "Fogueira apagada", 0.45, 0.12, true, false], ["cartTipped", "Carroça tombada", 1.5, 0.8, true, false], ["barrelBroken", "Barril quebrado", 0.62, 0.45, true, false],
   ["crateBroken", "Caixote quebrado", 0.62, 0.66, true, false], ["fence", "Cerca de madeira", 1.1, 0.8, true, false], ["signpost", "Placa de caminho", 0.62, 1.15, true, false],
-  ["bedroll", "Saco de dormir", 0.6, 0.15, true, false], ["shackles", "Corrente e grilhões", 0.7, 0.08, true, false], ["cage", "Gaiola", 0.47, 0.97, true, false],
+  ["bedroll", "Saco de dormir", 0.6, 0.15, true, false], ["shackles", "Corrente e grilhões", 0.7, 0.08, true, false], ["cage", "Gaiola", 0.65, 0.85, true, false],
   ["coins", "Pilha de moedas", 0.5, 0.1, true, false], ["pottery", "Jarro e ânfora", 0.58, 0.6, true, false], ["tapestry", "Tapeçaria rasgada", 0.95, 0.03, false, false],
 ];
 // Referência: objetos que já estão no app (alcance e sombra de PROP_EXTENT e PROP_CAST), desenhados com a mesma luz,
@@ -188,10 +188,12 @@ uniform int uGrain;
 // (a média da foto). A cor continua a da paleta; a foto só dá veio, poros, ferrugem e fibras. uTex 0 = sem.
 uniform sampler2D uWoodLight, uWoodDark, uIronTex, uClayTex, uStrawTex;
 uniform int uTex;
-// veio da madeira no espaço do objeto (a foto tem o veio em x)
-vec2 grainCoord(vec2 q) {
-  float r = length(q);
-  return uGrain == 0 ? q : uGrain == 2 ? (r < 0.285 ? vec2(q.y, q.x) : vec2(r * 3.0, atan(q.y, q.x) * 2.0)) : vec2(q.y, q.x);
+// veio da madeira no espaço do objeto (a foto tem o veio em x). uGrain: 0 = em x; 1 = como o app (em y); 2 = barril
+// do app; 3 = objetos em pé (LEAN): a madeira escura (postes, barras) em pé, em y, e a clara (tábuas) deitada, em x
+bool grainSwapped(vec2 q, int mat) { return uGrain == 1 || (uGrain == 2 && length(q) < 0.285) || (uGrain == 3 && mat == M_DARK); }
+vec2 grainCoord(vec2 q, int mat) {
+  if (uGrain == 2 && length(q) >= 0.285) return vec2(length(q) * 3.0, atan(q.y, q.x) * 2.0);
+  return grainSwapped(q, mat) ? vec2(q.y, q.x) : q;
 }
 // xy = relevo no espaço do objeto (q), z = fator de claro/escuro (1 = sem mudança)
 vec3 detailAt(int mat, float tone, vec2 q, float seed) {
@@ -199,14 +201,14 @@ vec3 detailAt(int mat, float tone, vec2 q, float seed) {
   vec2 shift = vec2(hash12(vec2(seed, 41.0)), hash12(vec2(seed, 42.0)));
   vec4 t; float bump, contrast; bool swapped = false;
   if (mat == M_WOOD || mat == M_DARK) {
-    vec2 gq = grainCoord(q);
+    vec2 gq = grainCoord(q, mat);
     vec2 woodUv = gq * vec2(0.9, 1.4) + shift;
     t = mat == M_WOOD ? texture(uWoodLight, woodUv) : texture(uWoodDark, woodUv);
-    bump = uGrain == 2 && length(q) >= 0.285 ? 0.0 : 0.55; contrast = 1.1; swapped = uGrain == 1 || (uGrain == 2 && length(q) < 0.285);
+    bump = uGrain == 2 && length(q) >= 0.285 ? 0.0 : 0.55; contrast = 1.1; swapped = grainSwapped(q, mat);
   } else if (mat == M_IRON || (mat == M_PAINT && abs(tone - P_STEEL) < 0.01)) {
     t = texture(uIronTex, q * 1.6 + shift); bump = 0.5; contrast = 0.8;
   } else if (mat == M_PAINT && abs(tone - P_CLAY) < 0.01) {
-    t = texture(uClayTex, q * 2.4 + shift); bump = 0.7; contrast = 1.6;
+    t = texture(uClayTex, q * 2.4 + shift); bump = 0.4; contrast = 1.2;
   } else if (mat == M_CLOTH && tone > 0.93) {
     t = texture(uStrawTex, rotv(q, seed) * 4.0 + shift); bump = 0.5; contrast = 0.8;
   } else return vec3(0.0, 0.0, 1.0);
@@ -224,7 +226,7 @@ vec3 albedo(int mat, float tone, vec2 q, vec2 world, float seed, vec3 n, float e
   if (mat == M_WOOD || mat == M_DARK) {
     // veio ao comprido (em x): os objetos novos de madeira são todos compridos em x (tábuas, remos, cabos, hastes);
     // a referência usa o veio do app (uGrain 1; 2 = barril, tampa em y e aduelas para fora)
-    vec2 gq = grainCoord(q);
+    vec2 gq = grainCoord(q, mat);
     float grain = vnoise(vec2(gq.x * 3.0, gq.y * 70.0)) * 0.6 + vnoise(vec2(gq.x * 9.0, gq.y * 180.0)) * 0.4;
     // com a foto, o veio desenhado fica só como variação larga (a foto dá o veio fino)
     if (uTex == 1) grain = mix(0.5, grain, 0.35);
@@ -383,6 +385,7 @@ uniform int uSweep;
 uniform float uCast;
 uniform float uFloat;      // 1 = boiando (sobre água): balança
 uniform int uFinish;       // 1 = acabamento novo (sombra de contato e de cantos, chanfro); 0 = como hoje
+uniform float uLean;       // objeto em pé desenhado de lado (LEAN): a sombra sai do pé de cada ponto, não de onde ele aparece
 vec2 local(vec2 p) {
   float c = cos(uPlace.w), s = sin(uPlace.w);
   vec2 q = mat2(c, -s, s, c) * (p - uPlace.xy) / uPlace.z;
@@ -413,12 +416,17 @@ void main() {
   if (uMode == 1) {
     float soft = 0.05 + length(uShift) * 0.06;
     if (sdHeightAt(q).x > 0.0) discard;
-    float shadow = smoothstep(-soft, soft, sdHeightAt(local(p - uShift)).x * uPlace.z) * 0.85;
+    // sem varredura: a sombra é o objeto inteiro deslocado; com varredura, cada parte vai só até onde a altura alcança
+    // (a ponta também: uma peça baixa e espalhada não projeta um fantasma inteiro no fim)
+    float shadow = uSweep == 1 ? 0.0 : smoothstep(-soft, soft, sdHeightAt(local(p - uShift)).x * uPlace.z) * 0.85;
     if (uSweep == 1) {
-      for (int k = 1; k < 28 + uNoUnroll; k++) {
+      for (int k = 1; k < 29 + uNoUnroll; k++) {
         float t = float(k) / 28.0;
-        vec2 sh = sdHeightAt(local(p - uShift * t));
+        // em pé: o ponto que faz sombra aqui está na altura t·cast, desenhado LEAN·altura acima do seu pé
+        vec2 sh = sdHeightAt(local(p - uShift * t) - vec2(0.0, t * uCast * uLean));
         float tall = smoothstep(t - 0.08, t + 0.02, sh.y / uCast);
+        // em pé, o ponto achado tem que estar nessa altura (um mais alto ali é outro ponto, com o pé em outro lugar)
+        if (uLean > 0.0) tall *= 1.0 - smoothstep(t + 0.06, t + 0.14, sh.y / uCast);
         shadow = max(shadow, smoothstep(-soft * t, soft * t, sh.x * uPlace.z) * tall * 0.85);
       }
     }
@@ -445,7 +453,9 @@ void main() {
   if (px < -1.0) {
     // sombra de contato no chão: escurece em volta do pé, mais forte junto das peças altas
     if (uFinish == 0 || uFloat > 0.0) discard;
-    float contact = (1.0 - smoothstep(0.0, 0.12, -sd)) * clamp(0.2 + h * 1.2, 0.0, 1.0) * 0.55;
+    // em pé, só o que está perto do chão encosta nele (o topo aparece no ar)
+    float near = uLean > 0.0 ? clamp(1.0 - h * 2.5, 0.0, 1.0) : clamp(0.2 + h * 1.2, 0.0, 1.0);
+    float contact = (1.0 - smoothstep(0.0, 0.12, -sd)) * near * 0.55;
     if (contact <= 0.004) discard;
     outColor = vec4(0.0, 0.0, 0.0, contact);
     return;
@@ -570,6 +580,8 @@ const images = ["grass_01.webp", "dirt_01.webp", "stone_01.webp", "water_01.webp
 // nas unidades 8 a 12 (0 a 3 = chão, 5 a 7 = objeto assado).
 const DETAILS = [["madeira_gasta", "uWoodLight"], ["madeira_escura", "uWoodDark"], ["ferro", "uIronTex"], ["barro", "uClayTex"], ["palha", "uStrawTex"]];
 const DETAIL_UNIT = 8;
+// objetos desenhados um pouco de lado (LEAN, objetos-2-18-glsl.js): o veio da madeira escura fica em pé
+const UPRIGHT = new Set(["signpost", "fence", "cage", "pottery", "coins"]);
 const textures = [];
 let loaded = 0;
 const toLoad = images.length + DETAILS.length;
@@ -712,7 +724,8 @@ function draw(now) {
       gl.uniform1f(u("uCast"), Math.max(item.cast, 0.01));
       gl.uniform1f(u("uFloat"), item.float * state.bob);
       gl.uniform1i(u("uFinish"), state.finish);
-      gl.uniform1i(u("uGrain"), item.kind === "barrel" && isReference("barrel") ? 2 : isReference(item.kind) ? 1 : 0);
+      gl.uniform1f(u("uLean"), UPRIGHT.has(item.kind) ? 0.5 : 0.0);
+      gl.uniform1i(u("uGrain"), item.kind === "barrel" && isReference("barrel") ? 2 : isReference(item.kind) ? 1 : UPRIGHT.has(item.kind) ? 3 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     });
   }
