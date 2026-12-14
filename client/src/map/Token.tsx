@@ -13,6 +13,7 @@ import { drawConditionMedal, drawHpBar, drawNamePlate, drawNumberShield, drawSel
 import { useImage } from "./useImage";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { drawFacing, drawGroundShadow, drawHeightPill, edgeAt } from "./tokenPose";
+import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_TIME, landingGroundAt, tokenScale } from "./tokenMove";
 
 /** Quanto da casa o token ocupa: sobra folga para a moldura, a barra de vida e os selos caberem na própria casa. */
 const TOKEN_FILL = 0.76;
@@ -282,6 +283,14 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
   const [dragFeet, setDragFeet] = useState<number | null>(null);
   const dragStart = useRef<GridPos | null>(null);
   const groupRef = useRef<Konva.Group>(null);
+  /**
+   * Pegar e largar (B-29): quanto o token está erguido (0–1), a descida ao largar, o quique depois do toque e a
+   * inclinação para o lado do movimento. Anima (no corpo do token) só enquanto algo muda; o resto do tempo, parado.
+   */
+  const pose = useRef({ dragging: false, lift: 0, dropTime: -1, dropFrom: 0, sinceLanding: -1, tilt: 0, tiltTarget: 0, lastX: 0 });
+  const poseAnim = useRef<Konva.Animation | null>(null);
+  /** Raio do token para o pouso (o mesmo do desenho; guardado aqui porque a animação vive fora do render). */
+  const poseRadius = useRef(0);
   // Tocar e segurar (celular) abre o menu: meio segundo quase parado (até 8 px); mexer mais o dedo cancela.
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const cancelPress = () => {
@@ -289,6 +298,70 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
     press.current = null;
   };
   useEffect(() => cancelPress, []);
+  useEffect(
+    () => () => {
+      poseAnim.current?.stop();
+      poseAnim.current = null;
+    },
+    [],
+  );
+
+  /** Liga a animação de pegar/largar (se ainda não está rodando); ela se desliga sozinha quando o token assenta. */
+  function animatePose() {
+    const node = body.current;
+    const layer = groupRef.current?.getLayer();
+    if (!node || !layer || poseAnim.current) return;
+    const anim = new Konva.Animation((frame) => {
+      const state = pose.current;
+      const dt = Math.min(0.05, (frame?.timeDiff ?? 16) / 1000);
+      if (state.dropTime >= 0) {
+        state.dropTime += dt;
+        const k = Math.min(1, state.dropTime / DROP_TIME);
+        state.lift = state.dropFrom * (1 - easeInQuad(k));
+        if (k >= 1) {
+          state.dropTime = -1;
+          state.lift = 0;
+          state.sinceLanding = 0;
+          land();
+        }
+      } else if (state.dragging) {
+        state.lift = Math.min(1, state.lift + dt / LIFT_TIME);
+      } else if (state.sinceLanding >= 0) {
+        state.sinceLanding += dt;
+        if (state.sinceLanding >= BOUNCE_TIME) state.sinceLanding = -1;
+      }
+      // Mão parada: a inclinação some aos poucos.
+      state.tiltTarget *= Math.exp(-dt * 8);
+      state.tilt += (state.tiltTarget - state.tilt) * Math.min(1, dt * 14);
+      const scale = tokenScale(state.lift, state.sinceLanding);
+      node.scale({ x: scale, y: scale });
+      node.rotation((state.tilt * 180) / Math.PI);
+      const settled = !state.dragging && state.dropTime < 0 && state.sinceLanding < 0 && Math.abs(state.tilt) < 0.002;
+      if (settled) {
+        state.tilt = 0;
+        node.scale({ x: 1, y: 1 });
+        node.rotation(0);
+        anim.stop();
+        poseAnim.current = null;
+      }
+      return true;
+    }, layer);
+    poseAnim.current = anim;
+    anim.start();
+  }
+
+  /** O toque no chão: poeira (ou água) conforme o chão onde o token está agora (se o servidor recusou, já voltou). */
+  function land() {
+    const node = groupRef.current;
+    const app = useApp.getState();
+    const battle = app.state?.battle;
+    if (!node || !battle) return;
+    const at = node.position();
+    const cells = { x: (at.x - grid.offsetX) / grid.cellPx, y: (at.y - grid.offsetY) / grid.cellPx };
+    // Terreno e piso ficam no store (chegam em pedaços), fora do estado da cena.
+    const ground = landingGroundAt({ terrain: app.terrain, floors: app.floors, bridges: battle.bridges }, cells.x, cells.y);
+    emitLanding(ground, at.x, at.y, poseRadius.current);
+  }
 
   // As iniciais usam a Cinzel: quando ela termina de carregar, redesenha (a imagem do token é refeita com ela).
   useEffect(() => {
@@ -324,6 +397,7 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
   /** Referência para textos e selos: não crescem com o bicho. */
   const ref = Math.min(size, grid.cellPx * TOKEN_FILL);
   const r = size / 2;
+  poseRadius.current = r;
   const ring = ref * 0.07;
   const isMob = c.type === "mob";
   const isNpc = c.type === "npc";
@@ -397,6 +471,15 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
 
   function handleDragEnd(e: Konva.KonvaEventObject<DragEvent>) {
     const node = e.target;
+    // Largou: o token desce na casa (encaixe abaixo, na hora) e, no toque, o chão reage (B-29).
+    const state = pose.current;
+    if (state.dragging) {
+      state.dragging = false;
+      state.tiltTarget = 0;
+      state.dropFrom = state.lift;
+      state.dropTime = 0;
+      animatePose();
+    }
     const from = dragStart.current;
     dragStart.current = null;
     setDragFeet(null);
@@ -466,6 +549,11 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
         useTokenDrag.setState({ id: c.id, dx: 0, dy: 0 });
         e.target.moveToTop();
         setDragFeet(0);
+        // Pegou (B-29): o token sobe e ganha a sombra embaixo. Com *Reduzir efeitos*, fica como sempre.
+        if (!reduceFx) {
+          Object.assign(pose.current, { dragging: true, dropTime: -1, lastX: e.target.x() });
+          animatePose();
+        }
       }}
       onDragMove={(e) => {
         // Segundo dedo na tela (pinça, E23): é zoom, não arrastar o token. Volta para a casa de origem.
@@ -480,6 +568,12 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
           const p = e.target.position();
           const o = centerOf(dragStart.current);
           useTokenDrag.setState({ id: c.id, dx: p.x - o.x, dy: p.y - o.y });
+          // Inclina de leve para o lado em que a mão vai (no máximo ~4,5°).
+          const state = pose.current;
+          if (state.dragging) {
+            state.tiltTarget = Math.max(-0.08, Math.min(0.08, ((p.x - state.lastX) / r) * 0.18));
+            state.lastX = p.x;
+          }
         }
       }}
       onDragEnd={handleDragEnd}
@@ -507,6 +601,9 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
 
       {/* Voando (Passo 10): a sombra fica no chão, embaixo do token. */}
       {(c.elevation ?? 0) > 0 && <KShape listening={false} sceneFunc={(kctx) => drawGroundShadow(kctx._context, r, c.elevation!)} />}
+
+      {/* Pego na mão (B-29): sombra macia embaixo, que vai junto no arraste; some quando assenta. */}
+      {!reduceFx && <KShape listening={false} sceneFunc={(kctx) => drawLiftShadow(kctx._context, r, pose.current.lift, `${kind}${boss ? " chefe" : ""}`, () => tokenOutline(kind, boss, r))} />}
 
       <Group ref={body}>
       <KShape

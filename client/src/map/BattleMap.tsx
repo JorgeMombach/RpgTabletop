@@ -64,6 +64,7 @@ import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./a
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
 import { AuraShape } from "./AuraShape";
+import { LandingDust } from "./LandingDust";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
 import { WallChains } from "./WallChains";
@@ -2208,11 +2209,12 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             <FogLayer fog={state.battle.fog} sight={state.battle.sight} grid={grid} gm={gm} draft={fogDraft} />
           )}
 
-          {/* Alcance e aura: abaixo dos tokens. */}
+          {/* Alcance e aura: abaixo dos tokens. A poeira do pouso dos tokens (B-29) também. */}
           <Layer listening={false}>
             {tokens.map((c) => (
               <AuraShape key={c.id} c={c} grid={grid} />
             ))}
+            <LandingDust />
           </Layer>
 
           <Layer>

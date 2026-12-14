@@ -189,13 +189,27 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - **Docs:** `docs/design/objetos.md` (os 22 tipos, acabamento, giro e sombra dos em pé, sem WebGL 2) e a skill `objeto-novo` (caminhos do app e checklist para levar um tipo novo).
     - **Fora do B-28:** navio grande (B-37).
 
-### B-29 — Efeitos ao pegar, arrastar e largar o token (M) · ideia (falta desenho)
+### B-29 — Efeitos ao pegar, arrastar e largar o token (M) · em andamento (feat/ajustes-2.18)
 - **Por quê:** "efeitos nos tokens ao serem movidos, colocados no chão etc." O principal para o dono: mover, arrastar, largar.
 - **Proposta para a página de teste:** ao pegar, o token sobe um pouco (sombra maior e afastada, leve aumento); ao arrastar, um rastro curto ou poeira pelo chão de acordo com o terreno (poeira na terra e areia, respingo na água, nada no piso); ao largar, pequeno impacto (sombra volta, poeira em anel, um quique leve). Os outros jogadores veem o token deslizar até a casa nova (já existe `dragFollow.ts`) com o mesmo pouso.
 - **Pronto quando:** desenho aprovado em página de teste (ADR-22) e no app, respeitando *Reduzir efeitos*; sem custo visível (medir arrastar token na cena pesada).
 - **Testes:** página de teste; em tela, gravação; desempenho, cenário de arrastar token.
 - **Onde mexer:** `client/src/map/Token.tsx`, `tokenPose.ts`, `dragFollow.ts`, `useEased.ts`; animações do campo do E24 (SPEC, seção 18).
-- **Notas:** —
+- **Notas:** 2026-12-14, fase 1 (página de teste) aprovada pelo dono; fase 2 (no app, para quem arrasta) feita, falta a 3 e a 4.
+  - Fase 2: [tokenMove.ts](../client/src/map/tokenMove.ts) (subida, quique, sombra, partículas, chão do pouso), `Token.tsx` (animação no corpo, só enquanto erguido ou assentando; sombra num `Shape` antes do corpo; pouso no `handleDragEnd`) e [LandingDust.tsx](../client/src/map/LandingDust.tsx) (partículas de todos os tokens numa forma só, na camada da aura). *Reduzir efeitos* desliga tudo. Conferido na tela com fotos (terra, grama, areia, água; mob e NPC).
+  - Decisão da fase 2: a sombra no app tem o contorno do próprio token, desfocado uma vez e guardado, mais longe e mais forte que na página. A redonda da página ficava escondida atrás do token quadrado, da barra de vida e da placa do nome.
+  - Terreno e piso vêm do store (`terrain`, `floors`), não de `state.battle` (chegam em pedaços, à parte).
+  - Arquivos: [design/token-mover-teste.html](design/token-mover-teste.html) (`npm run paginas`); o desenho em [design/token-mover-fx.js](design/token-mover-fx.js), no formato do app; a descrição em [design/tokens-movimento.md](design/tokens-movimento.md).
+  - Decidido com o dono: o pouso (poeira, quique) ficou. Durante o arraste fica só a sombra macia embaixo do token, solta (sem encaixar no grid). Saíram o **rastro de poeira** (ruído) e a **marca na casa de destino**: o contorno claro destoava, e no canto entre quatro casas a marca pulava de uma para outra.
+  - Achado: hoje os outros jogadores **não** veem o token deslizar, ele salta. O `dragFollow.ts` só move aura e efeito fixo na tela de quem arrasta. O deslize é trabalho novo e fica só no client.
+  - Próximas fases: 2. no app, para quem arrasta; 3. deslize para os outros; 4. medição (cenário de arrastar token), CHANGELOG e roteiro da 2.18.
+  - Armadilhas:
+    - Com o painel do navegador escondido, a animação da página para (o `requestAnimationFrame` segura).
+    - Partícula que nasce embaixo do token não aparece: o anel do pouso nasce na borda (1 × o raio).
+    - Com zoom, a câmera não pode seguir o token durante o arraste: ele foge do ponteiro.
+    - Clique simples também ergue e pousa o token. Pegar de novo no meio do pouso precisa funcionar, senão o toque duplo do mousepad falha.
+    - Ao largar, a página fica ~190 ms sem quadro, com ou sem os efeitos (já existia; está em `docs/pendencias.md`). A descida usa passo de no máximo 0,05 s por quadro, para não sumir nesse buraco.
+    - Testar com `import()` do `tokenMove.ts` no console: depois de editar, o app usa a versão com `?t=…` (veja na lista de recursos da página); sem ela, é outro módulo, com outras partículas.
 
 ### B-30 — Efeitos de ataque de um token no outro (G) · ideia (falta desenho)
 - **Por quê:** "efeitos de ataques (luz, raios, sei lá)". Decidido: ao rolar o ataque, **escolher o alvo**, e sai o efeito de um token para o outro. O dono pede pensar em todos os casos: ataque em área, errar o golpe etc.

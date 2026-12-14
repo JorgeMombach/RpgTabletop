@@ -105,5 +105,9 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](t
 
 ### Diário da campanha ([docs/design/diario.md](design/diario.md))
 
+### Tokens
+- [ ] **Sombrinha da arte não desliga:** em `metalRing` (`client/src/map/tokenArt.ts`), o `shadowColor = "transparent"` de quando `groundShadow` é falso é sobrescrito na linha seguinte, então a sombra fixa sai sempre, mesmo com a sombra pela luz da cena (achado no B-29).
+- [ ] **Mapa para ~190 ms ao largar um token:** depois do `mouseup`, o primeiro quadro só vem 184–198 ms depois, igual com *Reduzir efeitos* ligado e desligado (medido no dev, cena "Teste: terreno", 2026-12-14; achado no B-29). Ver o que o largar dispara de uma vez (fim do `dragFollow`, `token:move`, a volta do estado) e medir no build e no notebook antes de mexer.
+
 ### Interface
 - [ ] **Página rola de lado no tamanho mínimo (1024 × 640):** o conteúdo ocupa 1027 px e a página ganha barras de rolagem, mesmo sem nada passando das colunas (achado no B-18; não é do painel *Som*). Procurar o elemento que soma os 3 px a mais (`styles.css`, `ColumnResizer.tsx`).
