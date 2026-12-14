@@ -259,7 +259,21 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** fotos de antes/depois por painel; nenhum fluxo perde função (roteiro da versão).
 - **Onde mexer:** `client/src/components/` (Shell, GmTabs, painéis), `map/BattleMap.tsx` (barra do mapa); skill `interface`; [design/guia-visual.md](design/guia-visual.md).
 - **Notas:**
-  - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos, esperando o commit do dono.**
+  - **Fase 4, parte 2 (2026-12-14): E (linhas limpas) feita.**
+    - CSS em `styles.css`:
+      - `.hover-row` marca a linha e `.row-actions` envolve os ícones.
+      - Os ícones têm opacidade 0. Aparecem com o mouse em cima (`:hover`), com o foco do teclado dentro da linha (`:focus-within`) ou com a linha `.selected`.
+      - Em aparelho sem mouse (`@media (hover: none)`), ficam sempre à vista.
+      - O espaço dos ícones fica reservado, então a linha não pula.
+    - Onde foi aplicado:
+      - `InitRow` (`InitiativePanel.tsx`): rolar de novo e subir/descer;
+      - `CombatantRow`: o `trailing` (ocultar e remover dos mobs e NPCs);
+      - `EffectsPanel`: transformar, prender, dano e remover. O interruptor fica fora;
+      - `SceneRow`: renomear e apagar. O *Abrir* fica fora;
+      - `TableItem`: rolar com a outra visibilidade e editar. O dado fica fora.
+    - typecheck e os 825 testes passaram. Fotos em `.dev/fotos/b32/40-*` a `43-*`.
+    - **Próximo:** parte 3, D (registro único de comandos, Ctrl+K e teste de cobertura).
+  - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):
       - *Animar rolagens* saiu do `LogHeader`. Sem o ícone de destacar o log, a linha some.

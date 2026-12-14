@@ -86,7 +86,7 @@ function TableItem({ table, onEdit }: { table: RollTable; onEdit: () => void }) 
   const pub = !!table.public;
   const roll = (asPublic: boolean) => void act("table:roll", { id: table.id, public: asPublic });
   return (
-    <Paper p={4} bg="dark.7">
+    <Paper p={4} bg="dark.7" className="hover-row">
     <Group gap={6} wrap="nowrap">
       <Tooltip label={pub ? t("tables.rollPublic") : t("tables.rollHidden")}>
         <ActionIcon color="bronze" aria-label={t("tables.roll", { name: table.name })} onClick={() => roll(pub)}>
@@ -101,16 +101,19 @@ function TableItem({ table, onEdit }: { table: RollTable; onEdit: () => void }) 
           {t(table.kind === "loot" ? "tables.kindLoot" : "tables.kindText")} · {t("tables.rows", { n: table.rows.length })}
         </Text>
       </Box>
-      <Tooltip label={pub ? t("tables.visPublic") : t("tables.visHidden")}>
-        <ActionIcon variant="subtle" color="gray" aria-label={pub ? t("tables.visPublic") : t("tables.visHidden")} onClick={() => roll(!pub)}>
-          {pub ? <IconEye size={16} /> : <IconEyeOff size={16} />}
-        </ActionIcon>
-      </Tooltip>
-      <Tooltip label={t("tables.edit")}>
-        <ActionIcon variant="subtle" color="gray" aria-label={t("tables.edit")} onClick={onEdit}>
-          <IconPencil size={16} />
-        </ActionIcon>
-      </Tooltip>
+      {/* Rolar com a outra visibilidade e editar: só com o mouse em cima (B-32). O dado fica sempre à vista. */}
+      <span className="row-actions">
+        <Tooltip label={pub ? t("tables.visPublic") : t("tables.visHidden")}>
+          <ActionIcon variant="subtle" color="gray" aria-label={pub ? t("tables.visPublic") : t("tables.visHidden")} onClick={() => roll(!pub)}>
+            {pub ? <IconEye size={16} /> : <IconEyeOff size={16} />}
+          </ActionIcon>
+        </Tooltip>
+        <Tooltip label={t("tables.edit")}>
+          <ActionIcon variant="subtle" color="gray" aria-label={t("tables.edit")} onClick={onEdit}>
+            <IconPencil size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </span>
     </Group>
     </Paper>
   );

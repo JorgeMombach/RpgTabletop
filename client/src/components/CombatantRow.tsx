@@ -17,7 +17,7 @@ interface Props {
   suffix?: string;
   /** Pode ser arrastado para o mapa. */
   draggable: boolean;
-  /** Ação à direita (ex.: remover). */
+  /** Ações à direita (ex.: ocultar, remover): só aparecem com o mouse em cima ou a linha escolhida (B-32). */
   trailing?: ReactNode;
 }
 
@@ -41,7 +41,7 @@ export function CombatantRow({ c, selected, suffix, draggable, trailing }: Props
   return (
     <Box
       component="li"
-      className={`crow ${selected ? "selected" : ""} ${down ? "down" : ""}`}
+      className={`crow hover-row ${selected ? "selected" : ""} ${down ? "down" : ""}`}
       onClick={() => select(c.id)}
       onDoubleClick={() => openSheet(c.id)}
       draggable={draggable}
@@ -97,7 +97,7 @@ export function CombatantRow({ c, selected, suffix, draggable, trailing }: Props
           </Group>
           <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} boss={c.boss} />
         </Stack>
-        {trailing}
+        {trailing && <div className="row-actions">{trailing}</div>}
       </Group>
     </Box>
   );

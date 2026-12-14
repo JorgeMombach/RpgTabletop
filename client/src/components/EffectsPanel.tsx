@@ -102,7 +102,7 @@ export function EffectsPanel({ state }: { state: ClientState }) {
               (e.damage ? ` · ${damageText(e.damage)}` : "");
             const follows = !!e.followId;
             return (
-              <Group key={e.id} gap="xs" wrap="nowrap" style={{ opacity: e.active ? 1 : 0.55 }}>
+              <Group key={e.id} gap="xs" wrap="nowrap" className="hover-row" style={{ opacity: e.active ? 1 : 0.55 }}>
                 <EffectSwatch preset={e.preset} color={e.color} size={24} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <Text size="sm" truncate title={effectLabel(e)}>
@@ -112,34 +112,44 @@ export function EffectsPanel({ state }: { state: ClientState }) {
                     {detail}
                   </Text>
                 </div>
-                {/* Qualquer um transforma um efeito que vê: é a magia dele agindo na área (E24). */}
-                {(gm || e.active) && (
-                  <Tooltip label={effectLocked ? t("rules.effectLocked") : t("effects.transformTip")}>
-                    <ActionIcon
-                      size="sm"
-                      aria-label={t("effects.transformOf", { name: effectLabel(e) })}
-                      data-disabled={effectLocked || undefined}
-                      onClick={() => !effectLocked && setTransforming(e)}
-                    >
-                      <IconTransform size={16} />
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-                {canEdit && e.casterId && (
-                  <Tooltip label={t(follows ? "effects.unfollow" : "effects.followTip", { name: caster })}>
-                    <ActionIcon
-                      size="sm"
-                      variant={follows ? "light" : "subtle"}
-                      color={follows ? "bronze" : undefined}
-                      aria-label={t(follows ? "effects.unfollow" : "effects.followTip", { name: caster })}
-                      aria-pressed={follows}
-                      onClick={() => act("effect:follow", { id: e.id, follow: !follows })}
-                    >
-                      {follows ? <IconLink size={16} /> : <IconLinkOff size={16} />}
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-                {canEdit && <DamageEditor effect={e} />}
+                {/* Transformar, prender ao token, dano por turno e remover: só com o mouse em cima (B-32). O interruptor fica à vista. */}
+                <span className="row-actions">
+                  {/* Qualquer um transforma um efeito que vê: é a magia dele agindo na área (E24). */}
+                  {(gm || e.active) && (
+                    <Tooltip label={effectLocked ? t("rules.effectLocked") : t("effects.transformTip")}>
+                      <ActionIcon
+                        size="sm"
+                        aria-label={t("effects.transformOf", { name: effectLabel(e) })}
+                        data-disabled={effectLocked || undefined}
+                        onClick={() => !effectLocked && setTransforming(e)}
+                      >
+                        <IconTransform size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                  {canEdit && e.casterId && (
+                    <Tooltip label={t(follows ? "effects.unfollow" : "effects.followTip", { name: caster })}>
+                      <ActionIcon
+                        size="sm"
+                        variant={follows ? "light" : "subtle"}
+                        color={follows ? "bronze" : undefined}
+                        aria-label={t(follows ? "effects.unfollow" : "effects.followTip", { name: caster })}
+                        aria-pressed={follows}
+                        onClick={() => act("effect:follow", { id: e.id, follow: !follows })}
+                      >
+                        {follows ? <IconLink size={16} /> : <IconLinkOff size={16} />}
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                  {canEdit && <DamageEditor effect={e} />}
+                  {canEdit && (
+                    <Tooltip label={t("effects.remove")}>
+                      <ActionIcon size="sm" aria-label={t("mobs.removeOf", { name: effectLabel(e) })} onClick={() => act("effect:remove", { id: e.id })}>
+                        <IconTrash size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                </span>
                 {canEdit && (
                   <Tooltip label={e.active ? t("effects.disableTip") : t("effects.enable")}>
                     <Switch
@@ -148,13 +158,6 @@ export function EffectsPanel({ state }: { state: ClientState }) {
                       onChange={(ev) => void act("effect:toggle", { id: e.id, active: ev.currentTarget.checked })}
                       aria-label={t(e.active ? "effects.disableOf" : "effects.enableOf", { name: effectLabel(e) })}
                     />
-                  </Tooltip>
-                )}
-                {canEdit && (
-                  <Tooltip label={t("effects.remove")}>
-                    <ActionIcon size="sm" aria-label={t("mobs.removeOf", { name: effectLabel(e) })} onClick={() => act("effect:remove", { id: e.id })}>
-                      <IconTrash size={16} />
-                    </ActionIcon>
                   </Tooltip>
                 )}
               </Group>

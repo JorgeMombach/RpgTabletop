@@ -734,6 +734,32 @@ body {
   border-color: var(--mantine-color-bronze-6);
 }
 
+/*
+ * Linhas limpas (B-32): os ícones de ação de uma linha (rolar de novo, subir/descer, ocultar, remover, renomear…)
+ * só aparecem com o mouse em cima, com a linha escolhida ou com o foco do teclado dentro dela. O espaço fica
+ * reservado (a linha não pula). Sem mouse (celular, tablet), ficam sempre à vista.
+ */
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.hover-row:hover .row-actions,
+.hover-row:focus-within .row-actions,
+.hover-row.selected .row-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .row-actions {
+    opacity: 1;
+  }
+}
+
 /* Grupo de mobs iguais aberto: cada um embaixo da linha do grupo. */
 .init-sub {
   margin-top: 4px;

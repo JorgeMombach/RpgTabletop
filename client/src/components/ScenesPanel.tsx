@@ -141,7 +141,7 @@ function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; act
 
   const detail = [s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
   return (
-    <Group gap={6} wrap="nowrap" className={`scene-row ${active ? "active" : ""}`}>
+    <Group gap={6} wrap="nowrap" className={`scene-row hover-row ${active ? "active" : ""}`}>
       <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
         <Text size="sm" fw={active ? 600 : 400} truncate title={s.name}>
           {s.name}
@@ -161,18 +161,21 @@ function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; act
           </Button>
         </Tooltip>
       )}
-      <Tooltip label={t("scenes.rename")}>
-        <ActionIcon size="sm" aria-label={t("scenes.rename")} onClick={() => setEditing(s.name)}>
-          <IconPencil size={14} />
-        </ActionIcon>
-      </Tooltip>
-      {!active && (
-        <Tooltip label={t("scenes.remove")}>
-          <ActionIcon size="sm" color="red" aria-label={t("scenes.remove")} onClick={onRemove}>
-            <IconTrash size={14} />
+      {/* Renomear e apagar: só com o mouse em cima (B-32). */}
+      <span className="row-actions">
+        <Tooltip label={t("scenes.rename")}>
+          <ActionIcon size="sm" aria-label={t("scenes.rename")} onClick={() => setEditing(s.name)}>
+            <IconPencil size={14} />
           </ActionIcon>
         </Tooltip>
-      )}
+        {!active && (
+          <Tooltip label={t("scenes.remove")}>
+            <ActionIcon size="sm" color="red" aria-label={t("scenes.remove")} onClick={onRemove}>
+              <IconTrash size={14} />
+            </ActionIcon>
+          </Tooltip>
+        )}
+      </span>
     </Group>
   );
 }
