@@ -386,6 +386,7 @@ uniform float uCast;
 uniform float uFloat;      // 1 = boiando (sobre água): balança
 uniform int uFinish;       // 1 = acabamento novo (sombra de contato e de cantos, chanfro); 0 = como hoje
 uniform float uLean;       // objeto em pé desenhado de lado (LEAN): a sombra sai do pé de cada ponto, não de onde ele aparece
+uniform float uLeanBase;   // altura de onde o "de lado" começa (0 = chão; o barco com vela, o convés)
 vec2 local(vec2 p) {
   float c = cos(uPlace.w), s = sin(uPlace.w);
   vec2 q = mat2(c, -s, s, c) * (p - uPlace.xy) / uPlace.z;
@@ -423,7 +424,7 @@ void main() {
       for (int k = 1; k < 29 + uNoUnroll; k++) {
         float t = float(k) / 28.0;
         // em pé: o ponto que faz sombra aqui está na altura t·cast, desenhado LEAN·altura acima do seu pé
-        vec2 sh = sdHeightAt(local(p - uShift * t) - vec2(0.0, t * uCast * uLean));
+        vec2 sh = sdHeightAt(local(p - uShift * t) - vec2(0.0, max(t * uCast - uLeanBase, 0.0) * uLean));
         float tall = smoothstep(t - 0.08, t + 0.02, sh.y / uCast);
         // em pé, o ponto achado tem que estar nessa altura (um mais alto ali é outro ponto, com o pé em outro lugar)
         if (uLean > 0.0) tall *= 1.0 - smoothstep(t + 0.06, t + 0.14, sh.y / uCast);
@@ -727,6 +728,7 @@ function draw(now) {
       gl.uniform1f(u("uFloat"), item.float * state.bob);
       gl.uniform1i(u("uFinish"), state.finish);
       gl.uniform1f(u("uLean"), UPRIGHT.has(item.kind) ? 0.5 : 0.0);
+      gl.uniform1f(u("uLeanBase"), item.kind === "sailboat" ? 0.4 : 0.0);
       gl.uniform1i(u("uGrain"), item.kind === "barrel" && isReference("barrel") ? 2 : isReference(item.kind) ? 1 : UPRIGHT_GRAIN.has(item.kind) ? 3 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     });

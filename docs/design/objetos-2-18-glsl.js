@@ -188,38 +188,42 @@ Hit sailboat(vec2 q, float seed) {
   float tiller = hash12(vec2(seed, 6.0)) - 0.5;
   takeRound(o, sdSegment(q, vec2(-1.36, 0.0), vec2(-1.58, 0.0), 0.03), 0.3, 0.03, 0.03, M_DARK, 0.6);
   takeRound(o, sdSegment(q, vec2(-1.36, 0.0), vec2(-1.0, tiller * 0.3), 0.018), 0.44, 0.02, 0.018, M_WOOD, 0.8);
-  // mastro, retranca e vela em pé, um pouco de lado (LEAN): a vela mostra a face e o barco parece adernar um pouco
-  const float HT = 1.5, ZB = 0.62;
+  // mastro, retranca e vela em pé, um pouco de lado (LEAN). O casco é visto de cima na altura do convés (DECK), então o
+  // mastro sobe a partir do convés: o pé fica no meio do casco e o estai desce até a roda de proa.
+  const float DECK = 0.4, HT = 1.2, ZB = 0.58;
   vec2 mast = vec2(0.45, 0.0);
+  vec2 deckBase = mast + vec2(0.0, DECK * LEAN);
   float swing = (hash12(vec2(seed, 3.0)) - 0.5) * 1.2;
   vec2 boomDir = vec2(-cos(swing), sin(swing));
-  float boomLen = 1.25;
-  // estai: do alto do mastro à proa
-  uprightBar(o, q, mast - vec2(0.0, HT * LEAN), vec2(1.4, -0.42 * LEAN), HT, 0.42, 0.007, M_DARK, 0.2);
+  float boomLen = 1.2;
+  // estai: do alto do mastro à roda de proa (a ponta do casco, no convés)
+  uprightBar(o, q, mast - vec2(0.0, (HT - DECK) * LEAN), vec2(1.3, 0.0), HT, DECK + 0.02, 0.007, M_DARK, 0.2);
   if (hash12(vec2(seed, 4.0)) < 0.33) {
     // vela enrolada em cima da retranca, amarrada
-    vec2 r = rotv(q + vec2(0.0, (ZB + 0.05) * LEAN) - mast, atan(boomDir.y, boomDir.x));
+    vec2 r = rotv(q + vec2(0.0, (ZB + 0.05 - DECK) * LEAN) - mast, atan(boomDir.y, boomDir.x));
     float roll = sdSegment(r, vec2(0.06, 0.0), vec2(boomLen - 0.05, 0.0), 0.05 - 0.015 * clamp(r.x / boomLen, 0.0, 1.0));
     takeRound(o, roll, ZB + 0.03, 0.06, 0.05, M_CLOTH, 0.88);
     if (roll > 0.0 && o.mat == M_CLOTH && abs(fract(r.x * 3.5) - 0.5) < 0.04) { o.mat = M_DARK; o.tone = 0.2; }
   } else {
     // vela: triângulo do pé do mastro ao fim da retranca e ao alto do mastro, um pouco enfunada (a luz desenha a barriga)
-    float sailLen = boomLen - 0.1;
-    vec2 sz = uprightCoord(q, mast, boomDir, 0.0);
+    float sailLen = boomLen - 0.08;
+    vec2 sz = uprightCoord(q, deckBase, boomDir, 0.0);
     float t = clamp(sz.x / sailLen, 0.0, 1.0);
-    float topZ = ZB + (HT - 0.06 - ZB) * (1.0 - t) + 0.08 * sin(3.14159 * t);
+    float topZ = ZB + (HT - 0.05 - ZB) * (1.0 - t) + 0.06 * sin(3.14159 * t);
     float up = clamp((sz.y - ZB) / max(topZ - ZB, 0.01), 0.0, 1.0);
     float sail = min(min(sz.x - 0.04, sailLen - sz.x) * abs(boomDir.x), min(sz.y - ZB, topZ - sz.y) * LEAN);
-    float belly = 0.14 * sin(3.14159 * t) * sin(3.14159 * up);
+    float belly = 0.12 * sin(3.14159 * t) * sin(3.14159 * up);
     take(o, sail, sz.y + belly, M_CLOTH, 0.72 + 0.12 * hash12(vec2(seed, 7.0)));
     if (sail > 0.0 && o.mat == M_CLOTH) {
       // panos da vela: costuras atravessadas; numa em cada duas, uma faixa pintada
       o.edge = min(o.edge, abs(fract(sz.y * 4.0) - 0.5) / 4.0 * LEAN);
-      if (hash12(vec2(seed, 8.0)) < 0.5 && abs(sz.y - (ZB + (HT - ZB) * 0.35)) < 0.09) { o.mat = M_PAINT; o.tone = hash12(vec2(seed, 9.0)) < 0.5 ? P_RED : P_BLUE; }
+      if (hash12(vec2(seed, 8.0)) < 0.5 && abs(sz.y - (ZB + (HT - ZB) * 0.35)) < 0.07) { o.mat = M_PAINT; o.tone = hash12(vec2(seed, 9.0)) < 0.5 ? P_RED : P_BLUE; }
     }
   }
-  uprightBar(o, q, mast - vec2(0.0, ZB * LEAN), mast + boomDir * boomLen - vec2(0.0, ZB * LEAN), ZB, ZB, 0.024, M_WOOD, 0.75);
-  uprightBar(o, q, mast - vec2(0.0, 0.4 * LEAN), mast - vec2(0.0, HT * LEAN), 0.4, HT, 0.038, M_WOOD, 0.5);
+  uprightBar(o, q, mast - vec2(0.0, (ZB - DECK) * LEAN), mast + boomDir * boomLen - vec2(0.0, (ZB - DECK) * LEAN), ZB, ZB, 0.024, M_WOOD, 0.75);
+  uprightBar(o, q, mast, mast - vec2(0.0, (HT - DECK) * LEAN), DECK, HT, 0.036, M_WOOD, 0.5);
+  // carlinga: o reforço de madeira onde o mastro entra no convés
+  takeRound(o, 0.06 - length(q - mast), DECK - 0.01, 0.02, 0.06, M_DARK, 0.4);
   return o;
 }
 
