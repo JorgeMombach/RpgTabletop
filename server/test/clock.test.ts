@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ActionResult } from "@rpg/shared";
-import { lightFor } from "../src/actions/clock";
+import { lightBand, type ActionResult } from "@rpg/shared";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // Passo 15: calendário e hora do jogo.
@@ -14,13 +13,16 @@ function errorOf(res: ActionResult): string {
 }
 
 describe("hora do jogo", () => {
-  it("a luz segue a hora: dia, entardecer (amanhecer e fim de tarde) e noite", () => {
-    assert.equal(lightFor(4 * 60 + 59), "night");
-    assert.equal(lightFor(5 * 60), "dusk");
-    assert.equal(lightFor(6 * 60), "day");
-    assert.equal(lightFor(17 * 60 + 59), "day");
-    assert.equal(lightFor(18 * 60), "dusk");
-    assert.equal(lightFor(20 * 60), "night");
+  it("a luz segue a hora: dia, entardecer (amanhecer e fim de tarde) e noite ou luar", () => {
+    assert.equal(lightBand(4 * 60 + 59, false), "night");
+    assert.equal(lightBand(4 * 60 + 59, true), "moon");
+    assert.equal(lightBand(5 * 60, true), "dusk");
+    assert.equal(lightBand(6 * 60 + 59, false), "dusk");
+    assert.equal(lightBand(7 * 60, true), "day");
+    assert.equal(lightBand(17 * 60 + 59, false), "day");
+    assert.equal(lightBand(18 * 60, false), "dusk");
+    assert.equal(lightBand(19 * 60 + 59, false), "dusk");
+    assert.equal(lightBand(20 * 60, false), "night");
   });
 
   it("só o mestre liga, acerta, avança e desliga; todos veem a hora", async () => {
@@ -57,8 +59,10 @@ describe("hora do jogo", () => {
     await join(g, "Mestre");
     assert.ok((await act(g, "clock:set", { clock: { day: 1, minutes: 12 * 60, lightFollows: true } })).ok);
     assert.equal(game().battle.weather.light, "day");
+    assert.equal(game().battle.weather.minutes, 12 * 60, "a hora exata vai para a cena (B-31)");
     assert.ok((await act(g, "clock:advance", { minutes: 6 * 60 + 30 })).ok);
     assert.equal(game().battle.weather.light, "dusk");
+    assert.equal(game().battle.weather.minutes, 18 * 60 + 30);
     assert.ok((await act(g, "clock:advance", { minutes: 3 * 60 })).ok);
     assert.equal(game().battle.weather.light, "night");
     assert.equal(game().clock?.lightFollows, true);

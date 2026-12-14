@@ -261,6 +261,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Limite de {n} paredes e portas no mapa.": ["Limit of {n} walls and doors on the map.", "Límite de {n} paredes y puertas en el mapa."],
   "Limite de {n} recursos.": ["Limit of {n} resources.", "Límite de {n} recursos."],
   "Luz desconhecida.": ["Unknown light.", "Luz desconocida."],
+  "Lua desconhecida.": ["Unknown moon.", "Luna desconocida."],
   "Magia não encontrada.": ["Spell not found.", "Conjuro no encontrado."],
   "Mob ou NPC não encontrado.": ["Mob or NPC not found.", "Mob o PNJ no encontrado."],
   "Modificador grande demais.": ["Modifier too big.", "Modificador demasiado grande."],

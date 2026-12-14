@@ -1579,7 +1579,7 @@ export const ptBR = {
   "clock.travelHours": "Horas",
   "clock.travel": "Viajar",
   "clock.lightFollows": "A luz do clima acompanha a hora",
-  "clock.lightFollowsHint": "Dia das 6h às 18h, entardecer no amanhecer e no fim da tarde, noite no resto.",
+  "clock.lightFollowsHint": "Dia das 7h às 18h, entardecer das 5h às 7h e das 18h às 20h, noite no resto.",
   "selected.removeConfirm": "Excluir para sempre",
   "top.round": "Rodada {round}",
   "top.turnOf": " · vez de ",

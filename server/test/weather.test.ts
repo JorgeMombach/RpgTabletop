@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ActionResult } from "@rpg/shared";
+import { LIGHT_PRESETS, type ActionResult } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
+import { defaultWeather } from "../src/weather";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // E26 — clima e luz do mapa: só o mestre muda; todos veem igual.
@@ -73,6 +74,67 @@ describe("clima (E26)", () => {
     await act(g, "battle:clear", { keepTemplates: true });
     assert.equal(weather().kind, null);
     assert.equal(weather().light, "day");
+  });
+
+  it("hora do dia (B-31): a hora e a lua dão a faixa de luz", async () => {
+    const g = await gm();
+    assert.ok((await act(g, "weather:set", { minutes: 12 * 60 })).ok);
+    assert.equal(weather().minutes, 12 * 60);
+    assert.equal(weather().light, "day");
+    await act(g, "weather:set", { minutes: 18 * 60 + 30 });
+    assert.equal(weather().light, "dusk");
+    await act(g, "weather:set", { minutes: 22 * 60, moon: false });
+    assert.equal(weather().light, "night");
+    await act(g, "weather:set", { moon: true });
+    assert.equal(weather().moon, true);
+    assert.equal(weather().light, "moon");
+    await act(g, "weather:set", { minutes: 9 * 60 });
+    assert.equal(weather().light, "day", "a lua só conta de noite");
+  });
+
+  it("hora do dia: a luz de antes vira a hora em que a luz é a mesma", async () => {
+    const g = await gm();
+    await act(g, "weather:set", { light: "dusk" });
+    assert.deepEqual([weather().minutes, weather().moon, weather().light], [LIGHT_PRESETS.dusk.minutes, false, "dusk"]);
+    await act(g, "weather:set", { light: "moon" });
+    assert.deepEqual([weather().minutes, weather().moon, weather().light], [LIGHT_PRESETS.moon.minutes, true, "moon"]);
+  });
+
+  it("hora do dia: só o mestre muda; hora e lua fora do permitido são recusadas", async () => {
+    const g = await gm();
+    const ana = await player("Ana");
+    assert.match(errorOf(await act(ana, "weather:set", { minutes: 600 })), /Sem permissão/);
+    assert.match(errorOf(await act(g, "weather:set", { minutes: 24 * 60 })), /Hora/);
+    assert.match(errorOf(await act(g, "weather:set", { kind: "rain", moon: "sim" as never })), /Lua desconhecida/);
+    assert.equal(weather().minutes, defaultWeather().minutes);
+    assert.equal(weather().kind, null, "nada mudou pela metade");
+    await act(g, "weather:set", { minutes: 600.5 });
+    assert.equal(weather().minutes, 600, "minuto quebrado vira o inteiro (como os outros números)");
+  });
+
+  it("hora do dia: com a luz acompanhando a hora do jogo, girar o relógio move a hora do jogo (mesmo dia)", async () => {
+    const g = await gm();
+    await act(g, "clock:set", { clock: { day: 3, minutes: 10 * 60, lightFollows: true } });
+    assert.equal(weather().minutes, 10 * 60);
+    await act(g, "weather:set", { minutes: 2 * 60 });
+    assert.deepEqual(ctx.server.store.game.clock, { day: 3, minutes: 2 * 60, lightFollows: true });
+    await act(g, "clock:set", { clock: { day: 3, minutes: 10 * 60, lightFollows: false } });
+    await act(g, "weather:set", { minutes: 20 * 60 });
+    assert.equal(ctx.server.store.game.clock?.minutes, 10 * 60, "sem acompanhar, a hora do jogo fica");
+  });
+
+  it("hora do dia: vai no arquivo de sessão; arquivo antigo, só com a luz, ganha a hora dela", async () => {
+    const g = await gm();
+    await act(g, "weather:set", { minutes: 5 * 60 + 45, moon: true });
+    const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
+    await act(g, "weather:set", { minutes: 12 * 60, moon: false });
+    importSession(ctx.server.store, ctx.server.store.findGm()!, file);
+    assert.deepEqual([weather().minutes, weather().moon, weather().light], [5 * 60 + 45, true, "dusk"]);
+    delete file.game.battle.weather.minutes;
+    delete file.game.battle.weather.moon;
+    file.game.battle.weather.light = "moon";
+    importSession(ctx.server.store, ctx.server.store.findGm()!, file);
+    assert.deepEqual([weather().minutes, weather().moon, weather().light], [LIGHT_PRESETS.moon.minutes, true, "moon"]);
   });
 
   it("vai no arquivo de sessão; arquivo antigo, sem clima, abre sem clima", async () => {

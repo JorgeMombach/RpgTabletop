@@ -1151,6 +1151,11 @@ export interface WeatherState {
   intensity: number;
   /** Direção do vento em graus: 0 = cai reto; negativo = para a esquerda; positivo = para a direita. */
   wind: number;
+  /** Hora do dia na cena (B-31), em minutos desde a meia-noite (0 a 1439): a luz do mapa é contínua por ela. */
+  minutes: number;
+  /** Noite de lua cheia (luar) ou sem lua (escuro). */
+  moon: boolean;
+  /** Faixa de luz, calculada pelo servidor da hora e da lua (`lightBand`): alcance da visão na névoa. */
   light: LightId;
   /** Hora do servidor em que o clima começou: semente dos relâmpagos, iguais para todos. */
   startedAt: number;

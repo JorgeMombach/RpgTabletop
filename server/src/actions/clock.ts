@@ -1,6 +1,7 @@
 // Calendário e hora do jogo (Passo 15): o mestre liga, acerta e avança ("Dia 3, 14:00"); todos veem.
-// Com "a luz acompanha a hora", a luz do clima da cena segue o relógio. Só registro: nada mais muda sozinho (ADR-06).
-import { LIMITS, type GameClock, type LightId } from "@rpg/shared";
+// Com "a luz acompanha a hora", a hora do dia da cena (e a luz) segue o relógio, e girar o relógio da cena move a hora
+// do jogo (B-31, em weather.ts). Só registro: nada mais muda sozinho (ADR-06).
+import { LIMITS, lightBand, type GameClock } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { requireGm } from "./combatants";
@@ -8,14 +9,6 @@ import { logSystem } from "./dice";
 import type { HandlerMap } from "./types";
 
 const DAY = 24 * 60;
-
-/** Luz da hora: dia das 6h às 18h, entardecer no amanhecer (5h) e no fim da tarde (18h às 20h), noite no resto. */
-export function lightFor(minutes: number): LightId {
-  const h = Math.floor(minutes / 60);
-  if (h >= 6 && h < 18) return "day";
-  if (h === 5 || (h >= 18 && h < 20)) return "dusk";
-  return "night";
-}
 
 export const clockTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
@@ -28,10 +21,13 @@ export function parseClock(raw: unknown): GameClock | null {
   return { day, minutes, ...(c.lightFollows === true && { lightFollows: true }) };
 }
 
-/** Com a luz acompanhando, põe na cena ativa a luz da hora (também ao trocar de cena). */
+/** Com a luz acompanhando, põe na cena ativa a hora do jogo (também ao trocar de cena); a lua fica a da cena. */
 export function syncLight(store: Store) {
   const clock = store.game.clock;
-  if (clock?.lightFollows) store.game.battle.weather.light = lightFor(clock.minutes);
+  if (!clock?.lightFollows) return;
+  const weather = store.game.battle.weather;
+  weather.minutes = clock.minutes;
+  weather.light = lightBand(weather.minutes, weather.moon);
 }
 
 export const clockHandlers: HandlerMap = {

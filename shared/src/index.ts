@@ -15,6 +15,7 @@ export * from "./wind";
 export * from "./resolution";
 export * from "./water";
 export * from "./light";
+export * from "./daylight";
 export * from "./wallJoin";
 export * from "./wallSnap";
 export * from "./currentLine";

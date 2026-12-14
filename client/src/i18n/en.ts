@@ -1572,7 +1572,7 @@ export const en: Partial<Messages> = {
   "clock.travelHours": "Hours",
   "clock.travel": "Travel",
   "clock.lightFollows": "Weather light follows the time",
-  "clock.lightFollowsHint": "Day from 6:00 to 18:00, dusk at dawn and early evening, night otherwise.",
+  "clock.lightFollowsHint": "Day from 7:00 to 18:00, dusk from 5:00 to 7:00 and from 18:00 to 20:00, night otherwise.",
   "selected.removeConfirm": "Delete forever",
   "top.round": "Round {round}",
   "top.turnOf": " · turn of ",

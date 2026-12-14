@@ -150,7 +150,7 @@ describe("relevo: dunas", () => {
 });
 
 describe("relevo: poeira das dunas", () => {
-  const weather = (kind: WeatherId | null): WeatherState => ({ kind, intensity: 0.6, wind: 0, light: "day", startedAt: 0 });
+  const weather = (kind: WeatherId | null): WeatherState => ({ kind, intensity: 0.6, wind: 0, minutes: 15 * 60 + 30, moon: false, light: "day", startedAt: 0 });
   it("só os climas de vento levantam poeira; a tempestade de areia, mais", () => {
     assert.equal(duneDustLevel(weather(null)), 0);
     assert.equal(duneDustLevel(weather("rain")), 0);

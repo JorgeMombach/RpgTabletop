@@ -344,8 +344,12 @@ export interface ActionPayloads {
   "sound:volume": { channel: SoundChannel | "sfx"; value: number };
   /** Mestre: relê a pasta de sons (arquivos copiados direto para lá). */
   "sound:refresh": Record<string, never>;
-  /** Mestre: clima e luz do mapa (E26); só os campos enviados mudam. `kind: null` = sem clima. */
-  "weather:set": { kind?: WeatherId | null; intensity?: number; wind?: number; light?: LightId };
+  /**
+   * Mestre: clima e hora do dia do mapa (E26, B-31); só os campos enviados mudam. `kind: null` = sem clima. `minutes`: hora
+   * do dia (0 a 1439); com a luz acompanhando a hora do jogo, ela vai junto. `light`: atalho para a hora de uma luz
+   * (`LIGHT_PRESETS`).
+   */
+  "weather:set": { kind?: WeatherId | null; intensity?: number; wind?: number; minutes?: number; moon?: boolean; light?: LightId };
   "effect:remove": { id: string };
   /**
    * Limpa o campo para a próxima batalha: tira mapa, mobs, NPCs, iniciativa e posições.

@@ -129,7 +129,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     fx: { element: "fogo", form: "feixe" },
     outcome: "miss",
   };
-  const weather: Required<WeatherState> = { kind: "storm", intensity: 0.8, wind: -20, light: "night", startedAt: 1_790_000_000_000 };
+  const weather: Required<WeatherState> = { kind: "storm", intensity: 0.8, wind: -20, minutes: 21 * 60 + 15, moon: true, light: "moon", startedAt: 1_790_000_000_000 };
   const battle: Required<GameState["battle"]> = {
     map: { image: PNG, imageVersion: 3, showGrid: false, cellPx: 70, offsetX: 5, offsetY: -5, feetPerCell: 5, rotation: 90, imageScale: 1.5, wallStyle: "wood", tableStyle: "slate", gridColor: "#d8b47a", grid: "hexCols", frame: { cols: 30, rows: 20, style: "iron" } },
     mobs: [lich, sombra],
