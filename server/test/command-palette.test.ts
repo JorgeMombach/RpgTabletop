@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
 import { ptBR } from "../../client/src/i18n/pt-BR";
-import { COMMANDS, TOOL_KEYS, hotkeyOf, type CommandId } from "../../client/src/palette/commandList";
+import { COMMANDS, GAME_ITEM_COVERS, NOT_IN_PALETTE, TOOL_KEYS, hotkeyOf, type CommandId } from "../../client/src/palette/commandList";
 import { matchScore } from "../../client/src/palette/search";
 
 // Registro único de comandos e busca Ctrl+K (B-32, docs/design/fluxos.md, direção D).
@@ -41,6 +44,61 @@ describe("busca de ações: registro de comandos", () => {
     assert.equal(hotkeyOf("token.step"), null, "setas são gesto, não uma tecla só");
     assert.equal(TOOL_KEYS.walls, "G");
     assert.equal(TOOL_KEYS.calibrate, undefined);
+  });
+});
+
+/** Arquivos .ts/.tsx do client, fora das ferramentas de medição e de desenvolvimento e da própria busca. */
+function clientSources(dir = CLIENT_SRC): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return ["bench", "dev", "palette"].includes(entry.name) ? [] : clientSources(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const CLIENT_SRC = fileURLToPath(new URL("../../client/src", import.meta.url));
+
+// "A busca tem que cobrir o sistema todo" (decisão do dono, B-32): toda ação do servidor que um botão, menu ou tecla
+// chama tem um comando que chega até ela, ou está nas exceções com o motivo.
+describe("busca de ações: cobertura do sistema", () => {
+  const called = new Map<string, string>();
+  for (const file of clientSources()) {
+    for (const match of readFileSync(file, "utf8").matchAll(/\bact\("([a-zA-Z]+:[a-zA-Z]+)"/g)) called.set(match[1], relative(CLIENT_SRC, file));
+  }
+  const covered = new Set<string>([...COMMANDS.flatMap((command) => ("covers" in command ? [...command.covers] : [])), ...GAME_ITEM_COVERS]);
+
+  it("acha as ações chamadas pelo client (a busca no código funciona)", () => {
+    assert.ok(called.size > 100, `só ${called.size} ações achadas`);
+    assert.ok(called.has("combat:next") && called.has("wall:add"));
+  });
+
+  it("toda ação chamada pelo client tem comando ou motivo para ficar fora", () => {
+    const missing = [...called].filter(([action]) => !covered.has(action) && !(action in NOT_IN_PALETTE)).map(([action, file]) => `${action} (${file})`);
+    assert.deepEqual(missing, [], "ação sem comando na busca: ponha em `covers` de um comando (commandList.ts) ou em NOT_IN_PALETTE");
+  });
+
+  it("exceção não sobra: nada coberto e fora ao mesmo tempo, nada que o client não chama mais", () => {
+    for (const action of Object.keys(NOT_IN_PALETTE)) {
+      assert.ok(!covered.has(action), `${action} tem comando e também está nas exceções`);
+      assert.ok(called.has(action), `${action} está nas exceções, mas o client não chama mais`);
+    }
+  });
+
+  it("todo painel com âncora tem comando para ir até ele", () => {
+    const anchors = new Set<string>();
+    for (const file of clientSources()) {
+      for (const match of readFileSync(file, "utf8").matchAll(/\banchor="([a-z-]+)"/g)) anchors.add(match[1]);
+    }
+    const reached = new Set<string>(COMMANDS.flatMap((command) => ("panel" in command ? [command.panel.anchor] : [])));
+    assert.deepEqual([...anchors].filter((anchor) => !reached.has(anchor)), []);
+    assert.deepEqual([...reached].filter((anchor) => !anchors.has(anchor)), [], "comando leva a um painel que não existe");
+  });
+
+  it("toda ferramenta do mapa tem comando (menos a calibração, que é um passo do painel Mapa)", () => {
+    const source = readFileSync(join(CLIENT_SRC, "map", "mapTool.ts"), "utf8");
+    const tools = [...source.matchAll(/"([a-z]+)"/g)].map((match) => match[1]).filter((tool) => tool !== "calibrate");
+    const withCommand = new Set<string>(COMMANDS.flatMap((command) => ("tool" in command ? [command.tool] : [])));
+    assert.deepEqual(tools.filter((tool) => !withCommand.has(tool)), []);
   });
 });
 

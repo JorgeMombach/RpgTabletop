@@ -2,26 +2,14 @@ import { ActionIcon, Badge, Group, Modal, ScrollArea, Stack, Text, TextInput, To
 import { IconSearch } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { create } from "zustand";
-import { useT, type MessageKey } from "../i18n";
+import { useT } from "../i18n";
 import { useApp, useVolume } from "../store";
-import type { CommandGroup } from "./commandList";
 import { KeyCaps } from "./KeyCaps";
 import { matchScore } from "./search";
-import { availableCommands, commandContext, type AvailableCommand } from "./runCommand";
+import { availableCommands, commandContext, gameItems, type PaletteItem } from "./runCommand";
 
 /** Busca de ações aberta (Ctrl+K ou a lupa do topo). */
 export const usePalette = create<{ open: boolean }>(() => ({ open: false }));
-
-const GROUP_LABEL: Record<CommandGroup, MessageKey> = {
-  token: "keys.groupToken",
-  tools: "keys.groupTools",
-  view: "keys.groupView",
-  combat: "keys.groupCombat",
-  general: "keys.groupGeneral",
-  time: "palette.groupTime",
-  prefs: "palette.groupPrefs",
-  panels: "palette.groupPanels",
-};
 
 /** Ctrl+K (Cmd+K no Mac) abre e fecha a busca, mesmo com o foco num campo. */
 export function PaletteShortcut() {
@@ -81,13 +69,16 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
 
   const results = useMemo(() => {
     if (!state) return [];
-    const commands = availableCommands(commandContext(state));
+    const ctx = commandContext(state);
+    const commands = availableCommands(ctx);
     if (!query.trim()) return commands;
-    return commands
-      .map((command, index) => ({ command, index, score: matchScore(query, t(command.def.label), t(GROUP_LABEL[command.def.group])) }))
+    // Combatentes, cenas, tabelas, sons e climas só entram com algo digitado: sem isso a lista ficaria enorme.
+    return [...commands, ...gameItems(ctx)]
+      .map((item, index) => ({ item, index, score: matchScore(query, item.label, t(item.group)) }))
       .filter((result) => result.score >= 0)
       .sort((a, b) => b.score - a.score || a.index - b.index)
-      .map((result) => result.command);
+      .slice(0, 60)
+      .map((result) => result.item);
     // `prefs` e `muted` entram só para refazer a lista quando um liga/desliga muda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, query, t, prefs, muted]);
@@ -97,7 +88,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
-  function runCommand(command: AvailableCommand) {
+  function runCommand(command: PaletteItem) {
     // Fecha antes: o comando pode abrir outra janela (confirmação, Configurações) ou pedir o foco.
     onClose();
     window.setTimeout(command.run, 0);
@@ -127,7 +118,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         leftSection={<IconSearch size={16} />}
         aria-label={t("palette.title")}
         aria-controls="palette-list"
-        aria-activedescendant={results[active] ? `palette-${results[active].def.id}` : undefined}
+        aria-activedescendant={results[active] ? `palette-${results[active].key}` : undefined}
         size="md"
       />
       <ScrollArea.Autosize mah="50vh" type="auto" scrollbars="y" viewportRef={listRef}>
@@ -139,8 +130,8 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           <Stack gap={2} id="palette-list" role="listbox" aria-label={t("palette.title")}>
             {results.map((command, index) => (
               <UnstyledButton
-                key={command.def.id}
-                id={`palette-${command.def.id}`}
+                key={command.key}
+                id={`palette-${command.key}`}
                 data-index={index}
                 role="option"
                 aria-selected={index === active}
@@ -151,7 +142,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                 <Group gap="xs" wrap="nowrap" justify="space-between">
                   <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
                     <Text size="sm" truncate>
-                      {t(command.def.label)}
+                      {command.label}
                     </Text>
                     {command.on !== undefined && (
                       <Badge size="xs" variant={command.on ? "light" : "outline"} color={command.on ? "bronze" : "gray"}>
@@ -161,9 +152,9 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                   </Group>
                   <Group gap="xs" wrap="nowrap" style={{ flex: "none" }}>
                     <Text size="xs" c="dimmed">
-                      {t(GROUP_LABEL[command.def.group])}
+                      {t(command.group)}
                     </Text>
-                    {command.def.keys && <KeyCaps parts={command.def.keys} />}
+                    {command.keys && <KeyCaps parts={command.keys} />}
                   </Group>
                 </Group>
               </UnstyledButton>

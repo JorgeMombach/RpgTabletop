@@ -297,9 +297,26 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
       - Teclas como o navegador manda.
       - A nota da busca.
     - typecheck e os 831 testes passaram. Fotos em `.dev/fotos/b32/50-*` a `53-*`.
-    - **Próximo:** parte 3b.
-      - Coisas do jogo na busca: combatentes (seleciona e leva a câmera), cenas, tabelas, sons, climas.
-      - Teste de cobertura: toda ação que o client chama tem comando ou exceção com motivo.
+  - **Fase 4, parte 3b (2026-12-14): coisas do jogo na busca e teste de cobertura.**
+    - `gameItems` em `runCommand.ts` acha pelo nome, e só com algo digitado:
+      - combatentes: escolhe e desliza a câmera pela ponte do mapa;
+      - só para o mestre: cenas (fora de combate), tabelas, efeitos sonoros, ambientes e climas.
+    - As linhas viraram `PaletteItem` (nome já traduzido e grupo).
+    - O que foi para `commands.ts`: o abrir cena (`switchScene`, com a confirmação de antes). O `fireSfx` do `SoundPanel` passou a ser exportado.
+    - **Cobertura:**
+      - cada ficha tem `covers`, com as ações do servidor que ela alcança, direto ou levando ao painel ou à ferramenta;
+      - o tipo `keyof ActionPayloads` confere os nomes;
+      - `GAME_ITEM_COVERS` cobre as coisas do jogo;
+      - `NOT_IN_PALETTE` lista as exceções com o motivo: arrastar token, chat, Acertou/Errou do log, janela do baú, Desfazer dos avisos.
+    - O teste (`command-palette.test.ts`) varre `act("…")` em `client/src`, fora de `bench/`, `dev/` e `palette/`. Ele confere:
+      - que toda ação tem comando ou exceção;
+      - que não sobra exceção;
+      - que todo painel com `anchor` tem comando;
+      - que toda ferramenta de `mapTool.ts` tem comando, menos `calibrate`.
+    - Conferido que o teste falha tirando uma exceção: ele aponta a ação e o arquivo.
+    - typecheck e os 836 testes passaram. Conferido na tela como mestre: "og" → Ogro escolhido e câmera nele, "chuva" → clima, "encontros" → tabela rolada. Fotos em `.dev/fotos/b32/54-*` a `56-*`.
+    - **Não conferido na tela:** a busca como jogador e no celular.
+    - **Próximo:** parte 4, menus do chão e dos objetos (baú, porta).
   - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):

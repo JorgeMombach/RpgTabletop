@@ -1,3 +1,4 @@
+import type { ActionPayloads } from "@rpg/shared";
 import type { MessageKey } from "../i18n/pt-BR";
 import type { MapTool } from "../map/mapTool";
 
@@ -32,43 +33,50 @@ export interface CommandDef {
   tool?: MapTool;
   /** Painel que o comando abre: a âncora do `Panel` e, para o mestre, a aba onde ele mora. */
   panel?: { anchor: string; tab?: PanelTab };
+  /**
+   * Ações do servidor que se alcançam por este comando: direto, ou levando ao painel ou à ferramenta onde ficam os
+   * controles. O teste de cobertura confere que toda ação que o client chama tem um comando (ou está em `NOT_IN_PALETTE`).
+   */
+  covers?: readonly ActionName[];
 }
+
+export type ActionName = keyof ActionPayloads;
 
 const k = (...parts: KeyPart[]) => parts;
 
 export const COMMANDS = [
   // Token selecionado.
-  { id: "token.damage", label: "keys.damage", group: "token", keys: k("X") },
-  { id: "token.heal", label: "keys.heal", group: "token", keys: k("C") },
-  { id: "token.conditions", label: "keys.conditions", group: "token", keys: k("K") },
-  { id: "token.menu", label: "keys.menu", group: "token", keys: k("Enter") },
+  { id: "token.damage", label: "keys.damage", group: "token", keys: k("X"), covers: ["hp:change"] },
+  { id: "token.heal", label: "keys.heal", group: "token", keys: k("C"), covers: ["hp:change"] },
+  { id: "token.conditions", label: "keys.conditions", group: "token", keys: k("K"), covers: ["condition:add", "condition:remove"] },
+  { id: "token.menu", label: "keys.menu", group: "token", keys: k("Enter"), covers: ["token:pose", "hp:change", "condition:add", "condition:remove"] },
   { id: "token.step", label: "keys.step", group: "token", keys: k("←", "↑", "→", "↓"), hintOnly: true },
-  { id: "token.torch", label: "keys.torch", group: "token", keys: k("T") },
+  { id: "token.torch", label: "keys.torch", group: "token", keys: k("T"), covers: ["torch:set"] },
   { id: "token.height", label: "keys.height", group: "token", keys: k("PgUp", "PgDn"), hintOnly: true },
   { id: "token.facing", label: "keys.facing", group: "token", keys: k(",", "."), hintOnly: true },
-  { id: "token.hide", label: "keys.hide", group: "token", keys: k("H"), gm: true },
-  { id: "token.remove", label: "keys.remove", group: "token", keys: k("Del") },
+  { id: "token.hide", label: "keys.hide", group: "token", keys: k("H"), gm: true, covers: ["combatant:setHidden"] },
+  { id: "token.remove", label: "keys.remove", group: "token", keys: k("Del"), covers: ["mob:remove", "ally:remove"] },
   { id: "token.sheet", label: "cmd.openSheet", group: "token" },
   { id: "token.deselect", label: "keys.deselect", group: "token", keys: k("Esc") },
 
   // Ferramentas do mapa (repetir a tecla volta para Mover).
   { id: "tool.move", label: "map.move", group: "tools", keys: k("V"), tool: "move" },
   { id: "tool.ruler", label: "map.ruler", group: "tools", keys: k("R"), tool: "ruler" },
-  { id: "tool.area", label: "map.area", group: "tools", keys: k("Q"), tool: "area" },
+  { id: "tool.area", label: "map.area", group: "tools", keys: k("Q"), tool: "area", covers: ["effect:add"] },
   { id: "tool.ping", label: "map.ping", group: "tools", keys: k("P"), tool: "ping" },
-  { id: "tool.draw", label: "draw.tool", group: "tools", keys: k("B"), tool: "draw" },
-  { id: "tool.walls", label: "walls.tool", group: "tools", keys: k("G"), gm: true, tool: "walls" },
-  { id: "tool.torches", label: "torches.tool", group: "tools", keys: k("L"), gm: true, tool: "torches" },
-  { id: "tool.chests", label: "chests.tool", group: "tools", keys: k("J"), gm: true, tool: "chests" },
-  { id: "tool.props", label: "props.tool", group: "tools", keys: k("O"), gm: true, tool: "props" },
-  { id: "tool.paint", label: "paint.tool", group: "tools", keys: k("E"), gm: true, tool: "paint" },
-  { id: "tool.terrain", label: "terrain.tool", group: "tools", keys: k("M"), gm: true, tool: "terrain" },
-  { id: "tool.relief", label: "relief.tool", group: "tools", keys: k("N"), gm: true, tool: "relief" },
-  { id: "tool.floor", label: "floor.tool", group: "tools", keys: k("K"), gm: true, tool: "floor" },
-  { id: "tool.bridge", label: "bridge.tool", group: "tools", keys: k("U"), gm: true, tool: "bridge" },
-  { id: "tool.stair", label: "stair.tool", group: "tools", keys: k("Y"), gm: true, tool: "stair" },
-  { id: "tool.fog", label: "fog.tool", group: "tools", keys: k("F"), gm: true, tool: "fog" },
-  { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true },
+  { id: "tool.draw", label: "draw.tool", group: "tools", keys: k("B"), tool: "draw", covers: ["draw:add", "draw:clear", "draw:erase", "draw:remove"] },
+  { id: "tool.walls", label: "walls.tool", group: "tools", keys: k("G"), gm: true, tool: "walls", covers: ["wall:add", "wall:remove", "wall:style", "wall:clear", "door:set", "window:set"] },
+  { id: "tool.torches", label: "torches.tool", group: "tools", keys: k("L"), gm: true, tool: "torches", covers: ["maptorch:add", "maptorch:move", "maptorch:remove", "maptorch:clear"] },
+  { id: "tool.chests", label: "chests.tool", group: "tools", keys: k("J"), gm: true, tool: "chests", covers: ["chest:add", "chest:move", "chest:remove", "chest:update", "chest:open"] },
+  { id: "tool.props", label: "props.tool", group: "tools", keys: k("O"), gm: true, tool: "props", covers: ["prop:add", "prop:addMany", "prop:update", "prop:remove"] },
+  { id: "tool.paint", label: "paint.tool", group: "tools", keys: k("E"), gm: true, tool: "paint", covers: ["effect:paint"] },
+  { id: "tool.terrain", label: "terrain.tool", group: "tools", keys: k("M"), gm: true, tool: "terrain", covers: ["terrain:paint", "terrain:restore", "terrain:clear", "current:add", "current:remove", "current:update"] },
+  { id: "tool.relief", label: "relief.tool", group: "tools", keys: k("N"), gm: true, tool: "relief", covers: ["relief:paint", "relief:restore", "relief:clear"] },
+  { id: "tool.floor", label: "floor.tool", group: "tools", keys: k("K"), gm: true, tool: "floor", covers: ["floor:paint", "floor:restore", "floor:clear"] },
+  { id: "tool.bridge", label: "bridge.tool", group: "tools", keys: k("U"), gm: true, tool: "bridge", covers: ["bridge:add", "bridge:update", "bridge:remove"] },
+  { id: "tool.stair", label: "stair.tool", group: "tools", keys: k("Y"), gm: true, tool: "stair", covers: ["stair:add", "stair:update", "stair:remove"] },
+  { id: "tool.fog", label: "fog.tool", group: "tools", keys: k("F"), gm: true, tool: "fog", covers: ["fog:set", "fog:paint", "fog:room", "fog:reset", "fog:range", "fog:vision"] },
+  { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true, covers: ["battle:grid"] },
   { id: "tool.areaTurn", label: "keys.areaTurn", group: "tools", keys: k("Q", "E"), hintOnly: true },
   { id: "tool.quickRuler", label: "keys.quickRuler", group: "tools", keys: k("Shift", { text: "keys.drag" }), hintOnly: true },
   { id: "tool.quickPing", label: "keys.quickPing", group: "tools", keys: k("Alt", { text: "keys.click" }), hintOnly: true },
@@ -80,27 +88,27 @@ export const COMMANDS = [
   { id: "view.fit", label: "keys.fit", group: "view", keys: k("0") },
 
   // Combate.
-  { id: "combat.start", label: "init.start", group: "combat", gm: true },
-  { id: "combat.next", label: "keys.next", group: "combat", keys: k("N"), gm: true },
-  { id: "combat.prev", label: "keys.prev", group: "combat", keys: k("Shift", "&", "N"), gm: true },
-  { id: "combat.end", label: "init.end", group: "combat", gm: true },
-  { id: "combat.reroll", label: "init.reroll", group: "combat", gm: true },
-  { id: "combat.rollMobs", label: "init.rollMobs", group: "combat", gm: true },
-  { id: "combat.pass", label: "turn.pass", group: "combat" },
+  { id: "combat.start", label: "init.start", group: "combat", gm: true, covers: ["combat:start"] },
+  { id: "combat.next", label: "keys.next", group: "combat", keys: k("N"), gm: true, covers: ["combat:next"] },
+  { id: "combat.prev", label: "keys.prev", group: "combat", keys: k("Shift", "&", "N"), gm: true, covers: ["combat:prev"] },
+  { id: "combat.end", label: "init.end", group: "combat", gm: true, covers: ["combat:end"] },
+  { id: "combat.reroll", label: "init.reroll", group: "combat", gm: true, covers: ["init:rerollAll"] },
+  { id: "combat.rollMobs", label: "init.rollMobs", group: "combat", gm: true, covers: ["init:rollMobs"] },
+  { id: "combat.pass", label: "turn.pass", group: "combat", covers: ["combat:pass"] },
 
   // Geral.
   { id: "general.palette", label: "palette.title", group: "general", keys: k("Ctrl", "&", "K"), hintOnly: true },
   { id: "general.help", label: "keys.help", group: "general", keys: k("?") },
   { id: "general.undo", label: "keys.undoWall", group: "general", keys: k("Ctrl", "&", "Z"), hintOnly: true },
   { id: "general.escape", label: "keys.escape", group: "general", keys: k("Esc"), hintOnly: true },
-  { id: "general.settings", label: "settings.title", group: "general" },
-  { id: "general.journal", label: "journal.title", group: "general" },
-  { id: "general.pause", label: "cmd.pause", group: "general", gm: true },
+  { id: "general.settings", label: "settings.title", group: "general", covers: ["rules:set", "roll:outside", "loot:seconds"] },
+  { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
+  { id: "general.pause", label: "cmd.pause", group: "general", gm: true, covers: ["pause:set"] },
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
 
   // Hora do jogo.
-  { id: "time.plus1h", label: "clock.plusHour", group: "time", gm: true },
-  { id: "time.plus8h", label: "clock.plus8Hours", group: "time", gm: true },
+  { id: "time.plus1h", label: "clock.plusHour", group: "time", gm: true, covers: ["clock:advance"] },
+  { id: "time.plus8h", label: "clock.plus8Hours", group: "time", gm: true, covers: ["clock:advance"] },
 
   // Preferências deste aparelho (Configurações → Este dispositivo).
   { id: "prefs.diceAnim", label: "dice.anim", group: "prefs" },
@@ -110,26 +118,26 @@ export const COMMANDS = [
   { id: "prefs.mute", label: "volume.mute", group: "prefs" },
 
   // Painéis: abre a aba, abre o painel recolhido e leva até ele.
-  { id: "panel.initiative", label: "init.title", group: "panels", panel: { anchor: "initiative", tab: "combat" } },
+  { id: "panel.initiative", label: "init.title", group: "panels", panel: { anchor: "initiative", tab: "combat" }, covers: ["init:roll", "init:set", "init:move", "turn:use", "combat:delay", "hazard:apply", "hazard:dismiss"] },
   { id: "panel.mobs", label: "mobs.title", group: "panels", gm: true, panel: { anchor: "mobs", tab: "combat" } },
-  { id: "panel.npcs", label: "npcs.title", group: "panels", gm: true, panel: { anchor: "npcs", tab: "combat" } },
-  { id: "panel.allies", label: "allies.title", group: "panels", panel: { anchor: "allies", tab: "combat" } },
-  { id: "panel.effects", label: "effects.title", group: "panels", panel: { anchor: "effects", tab: "combat" } },
-  { id: "panel.scenes", label: "scenes.title", group: "panels", gm: true, panel: { anchor: "scenes", tab: "map" } },
+  { id: "panel.npcs", label: "npcs.title", group: "panels", gm: true, panel: { anchor: "npcs", tab: "combat" }, covers: ["npc:add"] },
+  { id: "panel.allies", label: "allies.title", group: "panels", panel: { anchor: "allies", tab: "combat" }, covers: ["ally:create", "sheets:import", "rest:all"] },
+  { id: "panel.effects", label: "effects.title", group: "panels", panel: { anchor: "effects", tab: "combat" }, covers: ["effect:toggle", "effect:remove", "effect:follow", "effect:damage", "effect:transform"] },
+  { id: "panel.scenes", label: "scenes.title", group: "panels", gm: true, panel: { anchor: "scenes", tab: "map" }, covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "allies:gather"] },
   { id: "panel.build", label: "build.title", group: "panels", gm: true, panel: { anchor: "build", tab: "map" } },
-  { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map", tab: "map" } },
-  { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock", tab: "ambience" } },
-  { id: "panel.weather", label: "weather.title", group: "panels", gm: true, panel: { anchor: "weather", tab: "ambience" } },
-  { id: "panel.sound", label: "sound.title", group: "panels", gm: true, panel: { anchor: "sound", tab: "ambience" } },
-  { id: "panel.handout", label: "handout.title", group: "panels", gm: true, panel: { anchor: "handout", tab: "table" } },
-  { id: "panel.bestiary", label: "bestiary.title", group: "panels", gm: true, panel: { anchor: "bestiary", tab: "table" } },
-  { id: "panel.tables", label: "tables.title", group: "panels", gm: true, panel: { anchor: "tables", tab: "table" } },
+  { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map", tab: "map" }, covers: ["battle:setMap", "battle:grid", "map:importUvtt"] },
+  { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock", tab: "ambience" }, covers: ["clock:set", "clock:advance"] },
+  { id: "panel.weather", label: "weather.title", group: "panels", gm: true, panel: { anchor: "weather", tab: "ambience" }, covers: ["weather:set", "sound:play"] },
+  { id: "panel.sound", label: "sound.title", group: "panels", gm: true, panel: { anchor: "sound", tab: "ambience" }, covers: ["sound:play", "sound:stop", "sound:volume", "sound:refresh"] },
+  { id: "panel.handout", label: "handout.title", group: "panels", gm: true, panel: { anchor: "handout", tab: "table" }, covers: ["handout:show", "handout:close"] },
+  { id: "panel.bestiary", label: "bestiary.title", group: "panels", gm: true, panel: { anchor: "bestiary", tab: "table" }, covers: ["mob:add", "mob:addFromTemplate", "npc:addFromTemplate", "template:upsert", "template:remove", "template:restore", "catalog:add"] },
+  { id: "panel.tables", label: "tables.title", group: "panels", gm: true, panel: { anchor: "tables", tab: "table" }, covers: ["table:upsert", "table:remove", "table:roll"] },
   { id: "panel.journal", label: "cmd.journalPanel", group: "panels", gm: true, panel: { anchor: "journal", tab: "table" } },
   { id: "panel.players", label: "players.title", group: "panels", panel: { anchor: "players", tab: "table" } },
-  { id: "panel.session", label: "session.title", group: "panels", gm: true, panel: { anchor: "session", tab: "table" } },
+  { id: "panel.session", label: "session.title", group: "panels", gm: true, panel: { anchor: "session", tab: "table" }, covers: ["battle:clear"] },
   { id: "panel.invite", label: "invite.title", group: "panels", gm: true, panel: { anchor: "invite", tab: "table" } },
-  { id: "panel.selected", label: "selected.title", group: "panels", panel: { anchor: "selected" } },
-  { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" } },
+  { id: "panel.selected", label: "selected.title", group: "panels", panel: { anchor: "selected" }, covers: ["combatant:update", "hp:change", "hp:set", "hp:full", "hp:temp", "condition:add", "condition:remove", "death:set", "attack:upsert", "attack:remove", "item:upsert", "item:remove", "item:wield", "coins:set", "resource:upsert", "resource:remove", "resource:use", "savedRoll:upsert", "savedRoll:remove", "slot:set", "slots:restore", "spell:add", "spell:remove", "summon:add", "aura:set", "torch:set", "combatant:setHidden", "token:pose"] },
+  { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" }, covers: ["dice:roll", "roll:request", "roll:cancel", "reaction:use"] },
 ] as const satisfies readonly CommandDef[];
 
 export type CommandId = (typeof COMMANDS)[number]["id"];
@@ -171,3 +179,25 @@ export function requireHotkey(id: CommandId): { key: string; shift: boolean } {
   if (!hotkey) throw new Error(`Comando sem tecla: ${id}`);
   return hotkey;
 }
+
+/**
+ * Ações que a busca alcança pelas coisas do jogo (`gameItems` em runCommand.ts), além das fichas: abrir cena, rolar
+ * tabela, tocar ambiente e mudar o clima.
+ */
+export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:roll", "sound:play", "weather:set"];
+
+/**
+ * Ações que ficam fora da busca de propósito, com o motivo. Ação nova chamada pelo client entra num comando (`covers`)
+ * ou aqui; senão o teste de cobertura falha.
+ */
+export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
+  "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
+  "chat:send": "Escrever a mensagem no campo do chat.",
+  "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
+  "loot:want": "Janela do baú aberto, que aparece sozinha para todos.",
+  "loot:take": "Janela do baú aberto, que aparece sozinha para todos.",
+  "loot:give": "Janela do baú aberto, que aparece sozinha para todos.",
+  "loot:end": "Janela do baú aberto, que aparece sozinha para todos.",
+  "mob:restore": "Desfazer do aviso que aparece ao remover um mob.",
+  "sheet:undo": "Desfazer do aviso que aparece ao mudar uma ficha.",
+};

@@ -1,4 +1,4 @@
-import type { Combatant } from "@rpg/shared";
+import type { ClientState, Combatant } from "@rpg/shared";
 import { act } from "./actions";
 import { confirmAction } from "./confirm";
 import { t } from "./i18n";
@@ -34,4 +34,16 @@ export async function confirmEndCombat() {
 export async function confirmRerollAll(grouped: boolean) {
   const ok = await confirmAction({ title: t("init.rerollTitle"), message: t("init.rerollMessage"), confirmLabel: t("init.rerollConfirm") });
   if (ok) void act("init:rerollAll", { grouped });
+}
+
+/**
+ * Abre outra cena (painel Cenas e busca Ctrl+K). A iniciativa é da cena que sai: com uma ordem já rolada, pergunta
+ * antes de zerar. Devolve se abriu.
+ */
+export async function switchScene(state: ClientState, scene: { id: string; name: string }): Promise<boolean> {
+  if (state.battle.combat.order.length > 0) {
+    const ok = await confirmAction({ title: t("scenes.switchTitle", { name: scene.name }), message: t("scenes.switchMessage"), confirmLabel: t("scenes.open") });
+    if (!ok) return false;
+  }
+  return (await act("scene:switch", { id: scene.id })).ok;
 }

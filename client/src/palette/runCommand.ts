@@ -1,6 +1,6 @@
-import type { ClientState, CombatantView } from "@rpg/shared";
+import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type WeatherId } from "@rpg/shared";
 import { act } from "../actions";
-import { confirmEndCombat, confirmRerollAll, removeCombatant } from "../commands";
+import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
 import { openGmTab } from "../components/GmTabs";
 import { useFrameOpen } from "../components/BuildPanel";
@@ -8,11 +8,13 @@ import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
 import { allCombatants, currentGroup } from "../format";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
+import { soundLabel, weatherLabel } from "../labels";
+import { fireSfx } from "../components/SoundPanel";
 import { toast } from "../notify";
 import { saveSessionFile } from "../sessionFile";
 import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume } from "../store";
-import { COMMANDS, commandById, type CommandDef, type CommandId } from "./commandList";
+import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { useMapBridge } from "./mapBridge";
 
 /** O que um comando enxerga ao ser listado e executado. */
@@ -164,20 +166,76 @@ export function commandContext(state: ClientState): CommandContext {
   return { state, gm: state.self.role === "gm", selected };
 }
 
-/** Comando que a pessoa pode usar agora, com o que executar e, se for liga/desliga, o estado. */
-export interface AvailableCommand {
-  def: CommandDef;
-  run: () => void;
+/**
+ * Uma linha da busca: um comando do registro ou uma coisa do jogo (combatente, cena, tabela, som, clima). O nome já
+ * vem traduzido; o grupo é o texto pequeno à direita.
+ */
+export interface PaletteItem {
+  key: string;
+  label: string;
+  group: MessageKey;
+  keys?: readonly KeyPart[];
+  /** Liga/desliga: o estado de agora. */
   on?: boolean;
+  run: () => void;
 }
 
+const GROUP_LABEL: Record<CommandGroup, MessageKey> = {
+  token: "keys.groupToken",
+  tools: "keys.groupTools",
+  view: "keys.groupView",
+  combat: "keys.groupCombat",
+  general: "keys.groupGeneral",
+  time: "palette.groupTime",
+  prefs: "palette.groupPrefs",
+  panels: "palette.groupPanels",
+};
+
 /** Comandos da busca que valem agora para esta pessoa, na ordem do registro. */
-export function availableCommands(ctx: CommandContext): AvailableCommand[] {
-  return COMMANDS.flatMap((def): AvailableCommand[] => {
+export function availableCommands(ctx: CommandContext): PaletteItem[] {
+  return COMMANDS.flatMap((def): PaletteItem[] => {
     const runner = RUNNERS[def.id];
     if (!runner) return [];
     if ("gm" in def && def.gm && !ctx.gm) return [];
     if (runner.when && !runner.when(ctx)) return [];
-    return [{ def, run: () => runner.run(ctx), on: runner.on?.(ctx) }];
+    return [{ key: def.id, label: t(def.label), group: GROUP_LABEL[def.group], keys: "keys" in def ? def.keys : undefined, on: runner.on?.(ctx), run: () => runner.run(ctx) }];
   });
+}
+
+/**
+ * Coisas do jogo que a busca acha pelo nome (B-32): combatentes que a pessoa vê (escolhe e leva a câmera), e, para o
+ * mestre, cenas para abrir, tabelas para rolar, efeitos sonoros, ambientes e climas. Só aparecem com algo digitado.
+ */
+export function gameItems(ctx: CommandContext): PaletteItem[] {
+  const { state, gm } = ctx;
+  const items: PaletteItem[] = allCombatants(state).map((combatant) => ({
+    key: `combatant:${combatant.id}`,
+    label: combatant.name,
+    group: "palette.groupCombatants",
+    run: () => {
+      select(combatant.id);
+      if (combatant.pos) map()?.glideTo(combatant.id);
+    },
+  }));
+  if (!gm) return items;
+  if (!state.battle.combat.active) {
+    for (const scene of state.scenes ?? []) {
+      if (scene.id === state.sceneId) continue;
+      items.push({ key: `scene:${scene.id}`, label: scene.name, group: "palette.groupScenes", run: () => void switchScene(state, scene) });
+    }
+  }
+  for (const table of state.tables ?? []) {
+    items.push({ key: `table:${table.id}`, label: table.name, group: "palette.groupTables", run: () => void act("table:roll", { id: table.id, public: !!table.public }) });
+  }
+  for (const id of Object.keys(GEN_SOUNDS.sfx) as GenSfxId[]) {
+    items.push({ key: `sfx:${id}`, label: soundLabel(id), group: "palette.groupSfx", run: () => void fireSfx({ kind: "gen", id }) });
+  }
+  for (const id of Object.keys(GEN_SOUNDS.ambient) as GenAmbientId[]) {
+    items.push({ key: `ambient:${id}`, label: soundLabel(id), group: "palette.groupAmbient", run: () => void act("sound:play", { channel: "ambient", source: { kind: "gen", id } }) });
+  }
+  for (const id of Object.keys(WEATHERS) as WeatherId[]) {
+    items.push({ key: `weather:${id}`, label: weatherLabel(id), group: "palette.groupWeather", run: () => void act("weather:set", { kind: id }) });
+  }
+  items.push({ key: "weather:none", label: t("weather.none"), group: "palette.groupWeather", run: () => void act("weather:set", { kind: null }) });
+  return items;
 }

@@ -3,6 +3,7 @@ import { IconCheck, IconPencil, IconPlus, IconTrash, IconX } from "@tabler/icons
 import { LIMITS, type ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
+import { switchScene } from "../commands";
 import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
 import { useApp } from "../store";
@@ -32,13 +33,8 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   }
 
   async function open(s: SceneRow) {
-    // A iniciativa é da cena que sai: avisa antes de zerar uma ordem já rolada.
-    if (state.battle.combat.order.length > 0) {
-      const ok = await confirmAction({ title: t("scenes.switchTitle", { name: s.name }), message: t("scenes.switchMessage"), confirmLabel: t("scenes.open") });
-      if (!ok) return;
-    }
-    const res = await act("scene:switch", { id: s.id });
-    if (res.ok && bring && state.allies.length > 0) useApp.setState({ gathering: true, placing: null, tool: "move" });
+    const opened = await switchScene(state, s);
+    if (opened && bring && state.allies.length > 0) useApp.setState({ gathering: true, placing: null, tool: "move" });
   }
 
   async function remove(s: SceneRow) {
