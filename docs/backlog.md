@@ -263,7 +263,9 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - Entram A (modos Preparar e Jogar), D (Ctrl+K cobrindo o sistema todo), E (linhas limpas) e o relógio único.
     - Saem B (barra flutuante no clique do token: polui ao clicar ou arrastar) e C (barra de ação).
     - Detalhes em *Depois de ver o protótipo*, em fluxos.md.
-    - Falta o dono confirmar os menus do botão direito no chão e nos objetos.
+    - Menus do botão direito no chão e nos objetos: aprovados.
+    - Construir fica no modo Preparar e, no modo Jogar, atrás do martelo.
+    - Fase 3 encerrada; a próxima sessão começa a fase 4 pelo item 1.
     - **Fase 4, ordem atualizada (substitui a de baixo), uma parte por sessão:**
       1. Os 4 ajustes sem protótipo.
       2. E (linhas limpas).

@@ -284,7 +284,12 @@ São pequenos e de caminho claro. Podem entrar já, junto com a fase 4 ou antes:
     - o clique seleciona;
     - o arraste move;
     - as ações ficam no menu, que abre com o botão direito, o toque longo ou Enter.
-  - **Dúvida em aberto:** os menus do *chão* e dos *objetos* (baú, porta) também abrem só pelo botão direito, então não poluem. Falta o dono confirmar se ficam.
+  - Os menus do *chão* e dos *objetos* (baú, porta) entram. Eles abrem só pelo botão direito. O dono aprovou em 2026-12-14.
+- **Construir mora no modo Preparar** (confirmado pelo dono). Entram aí todas as ferramentas de construir, como paredes, terreno, relevo e moldura.
+  - No *Preparar*, a barra vertical fica sempre à vista, colada no mapa.
+  - No *Jogar*, ela fica recolhida no martelo da barra do mapa. Serve para um ajuste rápido no meio da cena sem trocar de modo.
+  - As teclas das ferramentas e a busca Ctrl+K funcionam nos dois modos.
+  - O mestre troca de modo quando quiser; para os jogadores nada muda.
 - **C: a barra de ação sai.**
   - O painel Dados e as abas da ficha no Selecionado continuam como hoje.
   - A decisão de tirar os ataques do Selecionado caiu junto.
