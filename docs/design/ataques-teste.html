@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efeitos de ataque de um token no outro</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px 4px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  button.act { background: #3a2a18; border-color: #c9a36a; }
+  canvas { display: block; margin: 6px 16px 16px; border: 1px solid #3a3025; }
+  p { margin: 4px 16px; color: #a8987c; max-width: 1240px; }
+  #ms { color: #a8987c; }
+</style>
+<script src="ataques-fx.js"></script>
+</head>
+<body>
+<header>
+  <div class="group" id="element"><b>Elemento</b></div>
+</header>
+<header>
+  <div class="group" id="form"><b>Forma</b><button data-v="auto" class="on">Padrão</button><button data-v="golpe">Golpe</button><button data-v="projetil">Projétil</button><button data-v="feixe">Feixe</button><button data-v="toque">Toque</button></div>
+  <div class="group" id="distance"><b>Alvo</b><button data-v="encostado">Encostado</button><button data-v="perto" class="on">Perto</button><button data-v="longe">Longe</button></div>
+  <div class="group" id="targets"><b>Alvos</b><button data-v="1" class="on">Um</button><button data-v="3">Três</button></div>
+  <div class="group" id="area"><b>Área</b><button data-v="nenhuma" class="on">Nenhuma</button><button data-v="circle">Esfera</button><button data-v="cone">Cone</button><button data-v="line">Linha</button></div>
+  <div class="group" id="see"><b>Quem olha vê</b><button data-v="tudo" class="on">Os dois</button><button data-v="alvo">Só o alvo</button><button data-v="atacante">Só o atacante</button></div>
+</header>
+<header>
+  <div class="group"><b>Rolar</b><button class="act" id="attack">Ataque</button><button class="act" id="crit">Ataque (20 natural)</button><button class="act" id="hit">Acertou</button><button class="act" id="miss">Errou</button><button class="act" id="damage">Dano</button><button class="act" id="critDamage">Dano crítico</button><button class="act" id="sequence">Ataque → dano</button></div>
+  <div class="group"><button id="demo">Demonstração</button><button id="stress">8 de uma vez</button><button id="slow">Câmera lenta</button><button id="pause">Pausar</button></div>
+</header>
+<header>
+  <div class="group" id="light"><b>Luz</b><button data-v="dia" class="on">Dia</button><button data-v="entardecer">Entardecer</button><button data-v="noite">Noite</button></div>
+  <div class="group" id="zoom"><b>Zoom</b><button data-v="1" class="on">Normal</button><button data-v="2">Perto</button></div>
+  <div class="group" id="reduce"><b>Reduzir efeitos</b><button data-v="0" class="on">Não</button><button data-v="1">Sim</button></div>
+  <span id="ms"></span>
+</header>
+<p>Escolha elemento, forma e alvo e clique em <i>Ataque</i>: sai o efeito do atacante (azul, à esquerda) até o alvo e termina num impacto neutro, que não diz se acertou. <i>Acertou</i> e <i>Errou</i> são a marcação no log; <i>Dano</i> é rolar o dano (rolar o dano sem marcar conta como acerto). A mira dourada nos alvos é o que só quem mira vê. <b>Padrão</b> escolhe a forma como o app vai escolher: arma encostada = golpe, arma longe = projétil, magia encostada = toque, magia longe = feixe (os elementos que não são físicos contam como magia aqui). <i>Quem olha vê</i> simula a névoa: o atacante ou o alvo coberto.</p>
+<canvas id="board"></canvas>
+<script>
+const FX = window.AttackFx;
+const CELL = 48, COLS = 26, ROWS = 14;
+const BOARD_W = CELL * COLS, BOARD_H = CELL * ROWS;
+const LIGHTS = { dia: null, entardecer: "rgb(255 190 150)", noite: "rgb(70 84 130)" };
+const METAL = {
+  ally: ["#f3d98a", "#9a7432", "#e8c46a", "#6e4f1f"],
+  mob: ["#c4c8d0", "#4a4e56", "#8d929c", "#2c2f35"],
+};
+const DISTANCES = { encostado: 1, perto: 5, longe: 12 };
+
+const state = { element: "fogo", form: "auto", distance: "perto", targets: 1, area: "nenhuma", see: "tudo", light: "dia", zoom: 1, reduce: false, demo: false, stress: false, slow: false };
+const particles = [];
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+let CSS_W = BOARD_W, CSS_H = BOARD_H, fit = 1, pixelRatio = 1;
+const viewScale = () => fit * state.zoom;
+function resize() {
+  pixelRatio = window.devicePixelRatio || 1;
+  fit = Math.min(1, (document.documentElement.clientWidth - 34) / BOARD_W);
+  CSS_W = Math.round(BOARD_W * fit);
+  CSS_H = Math.round(BOARD_H * fit);
+  canvas.style.width = CSS_W + "px";
+  canvas.style.height = CSS_H + "px";
+  canvas.width = Math.round(CSS_W * pixelRatio);
+  canvas.height = Math.round(CSS_H * pixelRatio);
+}
+window.onresize = resize;
+
+// --- Chão: terra à esquerda, grama à direita, pedra no fundo (desenhado uma vez) ---
+const GROUND_SCALE = 4;
+const groundCanvas = document.createElement("canvas");
+function loadImage(name) {
+  return new Promise((resolve) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = name; });
+}
+async function buildGround() {
+  groundCanvas.width = BOARD_W * GROUND_SCALE;
+  groundCanvas.height = BOARD_H * GROUND_SCALE;
+  const groundCtx = groundCanvas.getContext("2d");
+  groundCtx.scale(GROUND_SCALE, GROUND_SCALE);
+  const bands = [["dirt_01.webp", 0, 11, "#6e5a40"], ["grass_01.webp", 11, 26, "#4a6a34"]];
+  for (const [texture, from, to, fallback] of bands) {
+    const image = await loadImage(texture);
+    if (image) {
+      const pattern = groundCtx.createPattern(image, "repeat");
+      pattern.setTransform(new DOMMatrix().scale((CELL * 4) / image.width));
+      groundCtx.fillStyle = pattern;
+    } else groundCtx.fillStyle = fallback;
+    groundCtx.fillRect(from * CELL, 0, (to - from) * CELL, BOARD_H);
+  }
+  groundCtx.strokeStyle = "rgb(0 0 0 / 0.14)";
+  groundCtx.lineWidth = 0.6;
+  for (let col = 0; col <= COLS; col++) { groundCtx.beginPath(); groundCtx.moveTo(col * CELL, 0); groundCtx.lineTo(col * CELL, BOARD_H); groundCtx.stroke(); }
+  for (let row = 0; row <= ROWS; row++) { groundCtx.beginPath(); groundCtx.moveTo(0, row * CELL); groundCtx.lineTo(BOARD_W, row * CELL); groundCtx.stroke(); }
+}
+
+// --- Tokens (arte parecida com a do app) ---
+function framePath(kind, radius) {
+  const path = new Path2D();
+  if (kind === "mob") path.roundRect(-radius, -radius, radius * 2, radius * 2, radius * 0.36);
+  else path.arc(0, 0, radius, 0, Math.PI * 2);
+  return path;
+}
+function drawTokenArt(token, screenScale) {
+  const r = token.r;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.65)";
+  ctx.shadowBlur = r * 0.35 * screenScale;
+  ctx.shadowOffsetY = r * 0.1 * screenScale;
+  ctx.fillStyle = "#000";
+  ctx.fill(framePath(token.kind, r));
+  ctx.restore();
+  const metal = METAL[token.kind];
+  const cone = ctx.createConicGradient(-Math.PI / 3, 0, 0);
+  metal.forEach((color, i) => cone.addColorStop(i / metal.length, color));
+  cone.addColorStop(1, metal[0]);
+  ctx.fillStyle = cone;
+  ctx.fill(framePath(token.kind, r));
+  ctx.fillStyle = token.color;
+  ctx.fill(framePath(token.kind, r * 0.82));
+  const portrait = ctx.createRadialGradient(-r * 0.2, -r * 0.25, 0, 0, 0, r * 0.78);
+  portrait.addColorStop(0, "#4a4250");
+  portrait.addColorStop(1, "#1c1820");
+  ctx.fillStyle = portrait;
+  ctx.fill(framePath(token.kind, r * 0.76));
+  ctx.fillStyle = "#ece4d4";
+  ctx.font = `700 ${r * 0.62}px Georgia, serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(token.text, 0, r * 0.04);
+}
+const R = CELL * 0.76 / 2;
+const cellCenter = (col, row) => ({ x: (col + 0.5) * CELL, y: (row + 0.5) * CELL });
+function makeToken(id, kind, color, text, col, row) {
+  return { id, kind, color, text, r: R, ...cellCenter(col, row) };
+}
+
+// --- Cena: um atacante e os alvos pela distância (ou 8 contra 8) ---
+let tokens = [];
+let attacker = null;
+let targets = [];
+let areaShape = null;
+function buildScene() {
+  particles.length = 0;
+  areaShape = null;
+  if (state.stress) {
+    tokens = [];
+    for (let i = 0; i < 8; i++) tokens.push(makeToken("a" + i, "ally", "#3d7bd9", "A" + (i + 1), 3 + (i % 2), 1 + i * 1.6));
+    for (let i = 0; i < 8; i++) tokens.push(makeToken("t" + i, "mob", "#c0392b", "G" + (i + 1), 14 + (i % 3) * 2, 1 + i * 1.6));
+    attacker = null;
+    targets = [];
+    return;
+  }
+  attacker = makeToken("a", "ally", "#3d7bd9", "AR", 5, 6);
+  const col = 5 + DISTANCES[state.distance];
+  targets = [makeToken("t0", "mob", "#c0392b", "G1", col, 6)];
+  if (state.targets === 3) {
+    targets.push(makeToken("t1", "mob", "#c0392b", "G2", col + (state.distance === "encostado" ? -1 : 1), 4));
+    targets.push(makeToken("t2", "mob", "#8e44ad", "OR", col + (state.distance === "encostado" ? -1 : 1), 8));
+  }
+  if (state.area !== "nenhuma") {
+    const origin = { x: attacker.x, y: attacker.y };
+    if (state.area === "circle") {
+      areaShape = { kind: "circle", ...cellCenter(15, 6), radius: CELL * 4 };
+      targets = [makeToken("t0", "mob", "#c0392b", "G1", 14, 5), makeToken("t1", "mob", "#c0392b", "G2", 16, 7), makeToken("t2", "mob", "#8e44ad", "OR", 15, 4)];
+    } else if (state.area === "cone") {
+      areaShape = { kind: "cone", x: origin.x + R, y: origin.y, angle: 0, length: CELL * 6, half: Math.atan(0.5) };
+      targets = [makeToken("t0", "mob", "#c0392b", "G1", 8, 6), makeToken("t1", "mob", "#c0392b", "G2", 10, 5), makeToken("t2", "mob", "#8e44ad", "OR", 10, 8)];
+    } else {
+      areaShape = { kind: "line", x: origin.x + R, y: origin.y, angle: 0, length: CELL * 12, width: CELL };
+      targets = [makeToken("t0", "mob", "#c0392b", "G1", 9, 6), makeToken("t1", "mob", "#c0392b", "G2", 13, 6), makeToken("t2", "mob", "#8e44ad", "OR", 16, 6)];
+    }
+  }
+  tokens = [attacker, ...targets];
+}
+
+// --- Ações (como o app vai chamar ao chegar uma linha nova no log) ---
+const isAdjacent = (from, to) => Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y)) <= CELL * 1.01;
+function formFor(from, to) {
+  if (state.form !== "auto") return state.form;
+  return FX.autoForm(state.element, !FX.ELEMENTS[state.element].physical, isAdjacent(from, to));
+}
+const seeFlags = () => ({ from: state.see !== "alvo", to: state.see !== "atacante" });
+function rollAttack(crit = false) {
+  if (state.stress) return stressWave();
+  const see = seeFlags();
+  if (areaShape) {
+    if (state.reduce) FX.reduced(particles, { element: state.element, from: see.from ? attacker : null, area: areaShape });
+    else FX.areaAttack(particles, { element: state.element, from: attacker, area: areaShape, cell: CELL });
+    return 0.5;
+  }
+  let last = 0;
+  targets.forEach((target, index) => {
+    if (state.reduce) return FX.reduced(particles, { element: state.element, from: see.from ? attacker : null, to: target });
+    last = Math.max(last, index * 0.12 + FX.attack(particles, { form: formFor(attacker, target), element: state.element, from: attacker, to: target, crit, delay: index * 0.12, see }));
+  });
+  return last;
+}
+function markOutcome(hit) {
+  const see = seeFlags();
+  if (!see.to) return;
+  targets.forEach((target, index) => {
+    if (state.reduce) return FX.reduced(particles, { element: state.element, from: null, to: target });
+    FX.outcome(particles, { element: state.element, from: see.from ? attacker : null, to: target, hit, delay: index * 0.08 });
+  });
+}
+function rollDamage(crit = false) {
+  const see = seeFlags();
+  if (!see.to) return;
+  targets.forEach((target, index) => {
+    if (state.reduce) return FX.reduced(particles, { element: state.element, from: null, to: target });
+    FX.damage(particles, { element: state.element, from: see.from ? attacker : null, to: target, crit, delay: index * 0.08 });
+  });
+}
+const timers = [];
+const later = (seconds, run) => timers.push({ left: seconds, run });
+function sequence() {
+  const arrive = rollAttack();
+  later(arrive + 0.55, () => rollDamage());
+}
+/** 8 de uma vez: cada atacante num alvo, elemento e forma sorteados. */
+function stressWave() {
+  const names = Object.keys(FX.ELEMENTS);
+  for (let i = 0; i < 8; i++) {
+    const from = tokens[i], to = tokens[8 + ((i * 3) % 8)];
+    const element = names[Math.floor(Math.random() * names.length)];
+    const form = FX.autoForm(element, !FX.ELEMENTS[element].physical, false);
+    if (state.reduce) { FX.reduced(particles, { element, from, to }); continue; }
+    const arrive = FX.attack(particles, { form, element, from, to, delay: Math.random() * 0.1 });
+    later(arrive + 0.4, () => FX.damage(particles, { element, from, to }));
+  }
+}
+
+// --- Demonstração: passa por todos os elementos, alternando acertou e errou ---
+let demoIndex = 0, demoTimer = 0;
+function demoStep() {
+  const names = Object.keys(FX.ELEMENTS);
+  setElement(names[demoIndex % names.length]);
+  const hit = demoIndex % 3 !== 2;
+  demoIndex++;
+  const arrive = rollAttack();
+  later(arrive + 0.5, () => (hit ? rollDamage() : markOutcome(false)));
+  demoTimer = 2.4;
+}
+
+// --- Quadro ---
+let lastTime = performance.now();
+let fxCost = 0, clock = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000) * (state.slow ? 0.2 : 1) * (state.paused ? 0 : 1);
+  lastTime = now;
+  clock += dt;
+  for (let i = timers.length - 1; i >= 0; i--) {
+    if ((timers[i].left -= dt) <= 0) { const timer = timers.splice(i, 1)[0]; timer.run(); }
+  }
+  if (state.demo && (demoTimer -= dt) <= 0) demoStep();
+  if (state.stress && particles.length === 0 && timers.length === 0) stressWave();
+
+  const stepStart = performance.now();
+  FX.step(particles, dt);
+  let cost = performance.now() - stepStart;
+
+  const screenScale = viewScale() * pixelRatio;
+  // Perto: a câmera no meio entre o atacante e o primeiro alvo.
+  let cameraX = 0, cameraY = 0;
+  if (state.zoom > 1) {
+    const focus = state.focus ?? (attacker && targets[0] ? { x: (attacker.x + targets[0].x) / 2, y: (attacker.y + targets[0].y) / 2 } : { x: BOARD_W / 2, y: BOARD_H / 2 });
+    const viewW = CSS_W / viewScale(), viewH = CSS_H / viewScale();
+    cameraX = Math.max(0, Math.min(BOARD_W - viewW, focus.x - viewW / 2));
+    cameraY = Math.max(0, Math.min(BOARD_H - viewH, focus.y - viewH / 2));
+  }
+  ctx.setTransform(screenScale, 0, 0, screenScale, -cameraX * screenScale, -cameraY * screenScale);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.drawImage(groundCanvas, 0, 0, BOARD_W, BOARD_H);
+  if (areaShape) {
+    // A área de efeito que já está no mapa (no app, desenhada pelo passo dos efeitos): aqui, só o contorno.
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "rgb(240 220 180 / 0.6)";
+    ctx.fillStyle = "rgb(240 220 180 / 0.06)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (areaShape.kind === "circle") ctx.arc(areaShape.x, areaShape.y, areaShape.radius, 0, Math.PI * 2);
+    else if (areaShape.kind === "cone") { ctx.moveTo(areaShape.x, areaShape.y); ctx.arc(areaShape.x, areaShape.y, areaShape.length, -areaShape.half, areaShape.half); ctx.closePath(); }
+    else ctx.rect(areaShape.x, areaShape.y - areaShape.width / 2, areaShape.length, areaShape.width);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (LIGHTS[state.light]) {
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = LIGHTS[state.light];
+    ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+    ctx.restore();
+  }
+  for (const token of tokens) {
+    const offset = FX.poseOf(particles, token.id);
+    ctx.save();
+    ctx.translate(token.x + offset.x, token.y + offset.y);
+    drawTokenArt(token, screenScale);
+    ctx.restore();
+    // Simula a névoa: o token coberto fica escondido para quem olha.
+    const hidden = (state.see === "alvo" && token === attacker) || (state.see === "atacante" && token !== attacker && !state.stress);
+    if (hidden) {
+      ctx.fillStyle = "rgb(12 10 16 / 0.92)";
+      ctx.beginPath();
+      ctx.arc(token.x, token.y, CELL * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (!state.stress && !areaShape) for (const target of targets) {
+    if (state.see === "atacante") continue;
+    const offset = FX.poseOf(particles, target.id);
+    FX.drawReticle(ctx, target.x + offset.x, target.y + offset.y, target.r, clock);
+  }
+  const drawStart = performance.now();
+  FX.draw(ctx, particles);
+  cost += performance.now() - drawStart;
+  fxCost = fxCost * 0.92 + cost * 0.08;
+  document.getElementById("ms").textContent = `${particles.length} partículas · ${fxCost.toFixed(2)} ms por quadro nos efeitos`;
+  requestAnimationFrame(frame);
+}
+
+// --- Botões ---
+function wire(id, apply) {
+  document.querySelectorAll(`#${id} button`).forEach((button) => (button.onclick = () => {
+    apply(button.dataset.v);
+    document.querySelectorAll(`#${id} button`).forEach((other) => other.classList.toggle("on", other === button));
+  }));
+}
+const elementGroup = document.getElementById("element");
+for (const [id, element] of Object.entries(FX.ELEMENTS)) {
+  const button = document.createElement("button");
+  button.dataset.v = id;
+  button.textContent = element.label;
+  if (id === state.element) button.classList.add("on");
+  elementGroup.appendChild(button);
+}
+function setElement(id) {
+  state.element = id;
+  document.querySelectorAll("#element button").forEach((button) => button.classList.toggle("on", button.dataset.v === id));
+}
+wire("element", setElement);
+wire("form", (value) => (state.form = value));
+wire("distance", (value) => { state.distance = value; buildScene(); });
+wire("targets", (value) => { state.targets = +value; buildScene(); });
+wire("area", (value) => { state.area = value; buildScene(); });
+wire("see", (value) => (state.see = value));
+wire("light", (value) => (state.light = value));
+wire("zoom", (value) => (state.zoom = +value));
+wire("reduce", (value) => (state.reduce = value === "1"));
+document.getElementById("attack").onclick = () => rollAttack(false);
+document.getElementById("crit").onclick = () => rollAttack(true);
+document.getElementById("hit").onclick = () => markOutcome(true);
+document.getElementById("miss").onclick = () => markOutcome(false);
+document.getElementById("damage").onclick = () => rollDamage(false);
+document.getElementById("critDamage").onclick = () => rollDamage(true);
+document.getElementById("sequence").onclick = sequence;
+document.getElementById("demo").onclick = (event) => {
+  state.demo = !state.demo;
+  event.target.classList.toggle("on", state.demo);
+  demoTimer = 0;
+};
+document.getElementById("stress").onclick = (event) => {
+  state.stress = !state.stress;
+  event.target.classList.toggle("on", state.stress);
+  buildScene();
+};
+document.getElementById("slow").onclick = (event) => {
+  state.slow = !state.slow;
+  event.target.classList.toggle("on", state.slow);
+};
+
+document.getElementById("pause").onclick = (event) => {
+  state.paused = !state.paused;
+  event.target.classList.toggle("on", state.paused);
+};
+
+/** Para fotos de conferência (console): monta, roda as ações até o tempo pedido e pausa. */
+window.snap = async (opts, actions) => {
+  Object.assign(state, { paused: true, zoom: 3.2, focus: null }, opts);
+  buildScene();
+  for (const [run, seconds] of actions) { run(); for (let t = 0; t < seconds; t += 1 / 60) FX.step(particles, 1 / 60); }
+  timers.length = 0;
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  window.scrollTo(0, canvas.offsetTop - 4);
+  return particles.length;
+};
+
+resize();
+buildScene();
+buildGround().then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

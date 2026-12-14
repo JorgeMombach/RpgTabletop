@@ -215,13 +215,20 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - Ao largar, a página fica ~190 ms sem quadro, com ou sem os efeitos (já existia; está em `docs/pendencias.md`). A descida usa passo de no máximo 0,05 s por quadro, para não sumir nesse buraco.
     - Testar com `import()` do `tokenMove.ts` no console: depois de editar, o app usa a versão com `?t=…` (veja na lista de recursos da página); sem ela, é outro módulo, com outras partículas.
 
-### B-30 — Efeitos de ataque de um token no outro (G) · ideia (falta desenho)
+### B-30 — Efeitos de ataque de um token no outro (G) · em andamento (feat/ajustes-2.18)
 - **Por quê:** "efeitos de ataques (luz, raios, sei lá)". Decidido: ao rolar o ataque, **escolher o alvo**, e sai o efeito de um token para o outro. O dono pede pensar em todos os casos: ataque em área, errar o golpe etc.
 - **Perguntas para a fase de desenho (documento `docs/design/ataques.md`):** como escolher o alvo sem atrapalhar a rolagem de hoje (clicar no token depois de *Rolar ataque*? alvo pelo menu do token?); acerto ou erro: o app não sabe a CA de forma confiável (ADR-06), então o efeito sai ao rolar e o **resultado** é marcado por quem rola ou pelo mestre ("acertou" e "errou" no log, com efeito de bloqueio/desvio), ou o efeito só mostra a trajetória sem dizer se acertou; tipos de efeito (corte, projétil, raio, fogo, gelo, cura…) escolhidos pelo tipo de dano ou por quem rola; vários alvos e área: o efeito de área já existe (E17, E19), então ataque em área sai do conjurador até o centro da área e "explode" nela; névoa de guerra: quem não vê o atacante ou o alvo não vê o efeito.
 - **Pronto quando:** documento de desenho aprovado e dividido em fases; cada fase com página de teste (ADR-22).
 - **Testes:** a definir no desenho (unitário do alvo e da visibilidade no servidor; página de teste; desempenho).
-- **Onde mexer:** `shared/src/events.ts` (`dice:roll` com alvo), `server/src/dice.ts`, `server/src/view.ts`, `client/src/map/effects/`, `map/hits.ts`; [design/efeitos.md](design/efeitos.md).
-- **Notas:** —
+- **Onde mexer:** `shared/src/events.ts` (`dice:roll` com alvo), `server/src/actions/dice.ts`, `server/src/view.ts`, `client/src/components/DicePanel.tsx` e `SheetTabs.tsx` (rolagens), camada nova acima dos tokens (como `LandingDust.tsx`); [design/ataques.md](design/ataques.md), [design/efeitos.md](design/efeitos.md).
+- **Notas:** 2026-12-14, fase 1 (documento [design/ataques.md](design/ataques.md)) aprovada pelo dono, com as 5 respostas propostas. Fase 2 feita, **esperando o dono aprovar a página**: [design/ataques-teste.html](design/ataques-teste.html) com o desenho em [design/ataques-fx.js](design/ataques-fx.js) (formato do app, como o `token-mover-fx.js`). Depois da aprovação: fase 3 (contrato e servidor).
+  - O que a página tem e como cada efeito ficou: seção *Página de teste* do documento.
+  - Pedido do dono no teste (aprovado): corte, perfuração e impacto ficavam iguais (todos flecha de longe, todos arco de lâmina de perto). Agora: de longe, machadinha, flecha e pedra (girando, com sombra no chão); de perto, arco, estocada reta e pancada de cima.
+  - Custo na página: ataque sozinho ~0,2 ms por quadro; 8 ataques + 8 danos juntos, 1,2–2,5 ms na maioria dos quadros, picos isolados de ~13 ms medidos num canvas fora da tela (conferir no app, no notebook, na fase 6).
+  - Armadilhas: rastro emitido pelo tempo saía em bolinhas separadas e pesava; agora é pela distância. O estouro inteiro em cada pedaço da área passava do teto de partículas (700); a área usa `areaPiece`. Raio de linha longa saía da área: aspereza menor (`rough`) e galhos com teto de tamanho.
+  - Conferência por foto: `await snap({ element, zoom, focus }, [[() => rollAttack(), segundos]])` no console da página monta, avança o tempo e pausa.
+  - Achados do levantamento: a névoa é filtrada no servidor (`inSight` em `view.ts`): o jogador nem recebe mob coberto, então o efeito só desenha entre posições que o client conhece, e os ids de atacante e alvo precisam passar pelo mesmo filtro. Hoje a linha do log guarda só o nome de quem rolou (`as`), não o id; `dice:roll` acha o combatente por `asId` (mestre) ou `playerCharacter` (jogador).
+  - Efeito de ataque fica acima dos tokens (sprites, como o pouso do B-29), não no passo dos efeitos de área da placa, que fica embaixo deles.
 
 ### B-31 — Hora do dia e clima num controle só (M) · ideia (falta protótipo)
 - **Por quê:** hoje clima e iluminação são botões; o dono quer algo mais direto, como "uma roda dinâmica" (scroll do mouse ou outro jeito). Iluminação, para ele, é a **hora do dia**; o clima entra junto.
