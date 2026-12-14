@@ -46,7 +46,7 @@ document.getElementById("about").innerHTML = LOT === "a"
   : "Objetos novos da 2.18, lote B (acampamento e estrada, masmorra), três sementes cada; no fim, a linha <b>App:</b> com objetos que já estão no jogo, para comparar (<code>?ref=0</code> esconde). Arraste para andar, duplo clique aproxima; <b>Variar</b> sorteia outras sementes (quantidade de pedras e tições, carga derramada, vão quebrado da cerca, setas da placa, saco estendido ou enrolado, uma ou duas correntes, ossos na gaiola, pilhas de moedas e pedra preciosa, vasos, cores da tapeçaria). A fogueira acesa já existe como fonte de luz; aqui só a apagada.";
 // Tipos: nome no app, rótulo, alcance (PROP_EXTENT), altura da sombra (PROP_CAST), maciço (a sombra sai do pé) e boia.
 const KINDS = LOT === "a" ? [
-  ["rowboat", "Barco a remo", 1.25, 0.35, true, true], ["sailboat", "Barco com vela", 1.7, 1.3, true, true], ["wreckage", "Destroços", 0.85, 0.1, true, true],
+  ["rowboat", "Barco a remo", 1.25, 0.35, true, true], ["sailboat", "Barco com vela", 1.7, 1.3, true, true], ["wreckage", "Destroços", 1.0, 0.25, true, true],
   ["skeleton", "Esqueleto", 0.9, 0.08, true, false], ["blood", "Mancha de sangue", 0.65, 0.0, false, false], ["arrows", "Flechas cravadas", 0.6, 0.48, true, false],
   ["sword", "Espada caída", 0.62, 0.06, true, false], ["axe", "Machado caído", 0.6, 0.07, true, false], ["spear", "Lança", 0.95, 0.05, true, false],
   ["shield", "Escudo caído", 0.45, 0.12, true, false],
@@ -581,7 +581,9 @@ const images = ["grass_01.webp", "dirt_01.webp", "stone_01.webp", "water_01.webp
 const DETAILS = [["madeira_gasta", "uWoodLight"], ["madeira_escura", "uWoodDark"], ["ferro", "uIronTex"], ["barro", "uClayTex"], ["palha", "uStrawTex"]];
 const DETAIL_UNIT = 8;
 // objetos desenhados um pouco de lado (LEAN, objetos-2-18-glsl.js): o veio da madeira escura fica em pé
-const UPRIGHT = new Set(["signpost", "fence", "cage", "pottery", "coins"]);
+const UPRIGHT = new Set(["signpost", "fence", "cage", "pottery", "coins", "sailboat"]);
+// veio em pé na madeira escura (postes, barras); nos outros em pé a madeira escura é deitada (casco)
+const UPRIGHT_GRAIN = new Set(["signpost", "fence", "cage"]);
 const textures = [];
 let loaded = 0;
 const toLoad = images.length + DETAILS.length;
@@ -725,7 +727,7 @@ function draw(now) {
       gl.uniform1f(u("uFloat"), item.float * state.bob);
       gl.uniform1i(u("uFinish"), state.finish);
       gl.uniform1f(u("uLean"), UPRIGHT.has(item.kind) ? 0.5 : 0.0);
-      gl.uniform1i(u("uGrain"), item.kind === "barrel" && isReference("barrel") ? 2 : isReference(item.kind) ? 1 : UPRIGHT.has(item.kind) ? 3 : 0);
+      gl.uniform1i(u("uGrain"), item.kind === "barrel" && isReference("barrel") ? 2 : isReference(item.kind) ? 1 : UPRIGHT_GRAIN.has(item.kind) ? 3 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     });
   }

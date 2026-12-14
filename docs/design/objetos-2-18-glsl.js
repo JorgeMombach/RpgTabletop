@@ -97,6 +97,13 @@ vec2 uprightCoord(vec2 q, vec2 base, vec2 d, float front) {
   float s = r.x / d.x;
   return vec2(s, (s * d.y - r.y) / LEAN);
 }
+// Barra em pé de A (altura zA) a B (altura zB), já na tela (LEAN): a altura vai junto ao longo da barra.
+void uprightBar(inout Hit o, vec2 q, vec2 a, vec2 b, float zA, float zB, float w, int mat, float tone) {
+  vec2 ab = b - a;
+  float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0);
+  float d = length(q - a - ab * t);
+  takeRound(o, w - d, mix(zA, zB, t), 0.015, w, mat, tone);
+}
 // Poste em pé (seção quadrada 2w, altura H) no ponto base: face da frente e topo. Material e tom do corpo; o topo mostra
 // os anéis.
 void postAt(inout Hit o, vec2 q, vec2 base, float w, float H, int mat, float tone) {
@@ -181,63 +188,88 @@ Hit sailboat(vec2 q, float seed) {
   float tiller = hash12(vec2(seed, 6.0)) - 0.5;
   takeRound(o, sdSegment(q, vec2(-1.36, 0.0), vec2(-1.58, 0.0), 0.03), 0.3, 0.03, 0.03, M_DARK, 0.6);
   takeRound(o, sdSegment(q, vec2(-1.36, 0.0), vec2(-1.0, tiller * 0.3), 0.018), 0.44, 0.02, 0.018, M_WOOD, 0.8);
+  // mastro, retranca e vela em pé, um pouco de lado (LEAN): a vela mostra a face e o barco parece adernar um pouco
+  const float HT = 1.5, ZB = 0.62;
   vec2 mast = vec2(0.45, 0.0);
   float swing = (hash12(vec2(seed, 3.0)) - 0.5) * 1.2;
-  float side = swing >= 0.0 ? 1.0 : -1.0;
   vec2 boomDir = vec2(-cos(swing), sin(swing));
-  vec2 r = rotv(q - mast, atan(boomDir.y, boomDir.x));
   float boomLen = 1.25;
-  // estai: do alto do mastro à proa (sobe para o mastro)
-  float stayT = clamp((1.4 - q.x) / (1.4 - mast.x), 0.0, 1.0);
-  take(o, sdSegment(q, mast, vec2(1.4, 0.0), 0.007), 0.4 + 0.9 * stayT, M_DARK, 0.2);
+  // estai: do alto do mastro à proa
+  uprightBar(o, q, mast - vec2(0.0, HT * LEAN), vec2(1.4, -0.42 * LEAN), HT, 0.42, 0.007, M_DARK, 0.2);
   if (hash12(vec2(seed, 4.0)) < 0.33) {
-    float roll = sdSegment(r, vec2(0.06, 0.0), vec2(boomLen - 0.05, 0.0), 0.055 - 0.015 * clamp(r.x / boomLen, 0.0, 1.0));
-    takeRound(o, roll, 0.6, 0.05, 0.05, M_CLOTH, 0.88);
-    if (roll > 0.0 && o.mat == M_CLOTH) o.edge = min(o.edge, abs(fract(r.x * 4.0) - 0.5) / 4.0 + (roll < 0.02 ? 0.0 : 0.02));
+    // vela enrolada em cima da retranca, amarrada
+    vec2 r = rotv(q + vec2(0.0, (ZB + 0.05) * LEAN) - mast, atan(boomDir.y, boomDir.x));
+    float roll = sdSegment(r, vec2(0.06, 0.0), vec2(boomLen - 0.05, 0.0), 0.05 - 0.015 * clamp(r.x / boomLen, 0.0, 1.0));
+    takeRound(o, roll, ZB + 0.03, 0.06, 0.05, M_CLOTH, 0.88);
+    if (roll > 0.0 && o.mat == M_CLOTH && abs(fract(r.x * 3.5) - 0.5) < 0.04) { o.mat = M_DARK; o.tone = 0.2; }
   } else {
+    // vela: triângulo do pé do mastro ao fim da retranca e ao alto do mastro, um pouco enfunada (a luz desenha a barriga)
     float sailLen = boomLen - 0.1;
-    float t = clamp(r.x / sailLen, 0.0, 1.0);
-    float belly = 0.46 * sin(3.14159 * pow(t, 0.7)) * (1.0 - 0.3 * t);
-    float across = side * r.y;
-    float sail = min(min(r.x - 0.05, sailLen - r.x), min(across + 0.012, belly - across) * 0.8);
-    // a vela sobe para o mastro e enfuna no meio (a luz desenha a curva do pano)
-    float puff = across / max(belly, 0.05);
-    take(o, sail, 0.6 + 0.6 * (1.0 - t) + 0.25 * sin(3.14159 * clamp(puff, 0.0, 1.0)), M_CLOTH, 0.72 + 0.12 * hash12(vec2(seed, 7.0)));
+    vec2 sz = uprightCoord(q, mast, boomDir, 0.0);
+    float t = clamp(sz.x / sailLen, 0.0, 1.0);
+    float topZ = ZB + (HT - 0.06 - ZB) * (1.0 - t) + 0.08 * sin(3.14159 * t);
+    float up = clamp((sz.y - ZB) / max(topZ - ZB, 0.01), 0.0, 1.0);
+    float sail = min(min(sz.x - 0.04, sailLen - sz.x) * abs(boomDir.x), min(sz.y - ZB, topZ - sz.y) * LEAN);
+    float belly = 0.14 * sin(3.14159 * t) * sin(3.14159 * up);
+    take(o, sail, sz.y + belly, M_CLOTH, 0.72 + 0.12 * hash12(vec2(seed, 7.0)));
     if (sail > 0.0 && o.mat == M_CLOTH) {
-      // painéis da vela: costuras atravessadas; numa em cada duas, uma faixa pintada no meio
-      o.edge = min(o.edge, abs(fract(r.x * 4.5) - 0.5) / 4.5);
-      if (hash12(vec2(seed, 8.0)) < 0.5 && abs(r.x - sailLen * 0.45) < 0.11) { o.mat = M_PAINT; o.tone = hash12(vec2(seed, 9.0)) < 0.5 ? P_RED : P_BLUE; }
+      // panos da vela: costuras atravessadas; numa em cada duas, uma faixa pintada
+      o.edge = min(o.edge, abs(fract(sz.y * 4.0) - 0.5) / 4.0 * LEAN);
+      if (hash12(vec2(seed, 8.0)) < 0.5 && abs(sz.y - (ZB + (HT - ZB) * 0.35)) < 0.09) { o.mat = M_PAINT; o.tone = hash12(vec2(seed, 9.0)) < 0.5 ? P_RED : P_BLUE; }
     }
   }
-  takeRound(o, sdSegment(r, vec2(0.0, 0.0), vec2(boomLen, 0.0), 0.026), 0.66, 0.02, 0.024, M_WOOD, 0.75);
-  takeRound(o, 0.075 - length(q - mast), 1.45, 0.1, 0.075, M_WOOD, 0.5);
+  uprightBar(o, q, mast - vec2(0.0, ZB * LEAN), mast + boomDir * boomLen - vec2(0.0, ZB * LEAN), ZB, ZB, 0.024, M_WOOD, 0.75);
+  uprightBar(o, q, mast - vec2(0.0, 0.4 * LEAN), mast - vec2(0.0, HT * LEAN), 0.4, HT, 0.038, M_WOOD, 0.5);
   return o;
 }
 
-// Destroços boiando: tábuas soltas com uma ponta quebrada em farpas, às vezes meia barrica e um pedaço de corda.
+// Destroços boiando: um pedaço de casco partido (borda, fundo de tábuas e costelas, as duas pontas quebradas em farpas
+// claras e as costelas passando da quebra), tábuas soltas, às vezes um caixote ou um barril inteiro boiando e um pedaço
+// de corda.
 Hit wreckage(vec2 q, float seed) {
   Hit o = none();
-  int n = 4 + int(hash12(vec2(seed, 1.0)) * 3.0);
-  for (int i = 0; i < 6 + uNoUnroll; i++) {
+  {
+    vec2 hc = (hash22(vec2(seed, 20.0)) - 0.5) * 0.25;
+    vec2 hp = rotv(q - hc, hash12(vec2(seed, 21.0)) * TAU);
+    float jagA = (vnoise(vec2(hp.y * 30.0, seed)) - 0.5) * 0.16;
+    float jagB = (vnoise(vec2(hp.y * 34.0, seed + 5.0)) - 0.5) * 0.18;
+    // só a proa ficou: a quebra atravessa o casco perto do meio
+    float cut = hp.x + 0.32 + jagA + jagB * 0.5;
+    float outer = hullSd(hp + vec2(0.4, 0.0), 0.9, 0.36), inner = hullSd(hp + vec2(0.4, 0.0), 0.83, 0.29);
+    // costelas quebradas passando da quebra
+    float rib = 0.014 - abs(mod(hp.x + 2.0, 0.17) - 0.085);
+    take(o, min(min(inner + 0.05, rib), cut + 0.07), 0.12, M_DARK, 0.35);
+    take(o, min(min(outer, -inner), cut), 0.26, M_DARK, hash12(vec2(seed, 22.0)));
+    hullFloor(o, hp, min(inner, cut), 0.28, seed);
+    // farpas claras junto da quebra
+    if (cut > 0.0 && cut < 0.035 && outer > 0.0 && (o.mat == M_WOOD || o.mat == M_DARK)) { o.mat = M_WOOD; o.tone = 0.97; }
+  }
+  int n = 2 + int(hash12(vec2(seed, 1.0)) * 3.0);
+  for (int i = 0; i < 4 + uNoUnroll; i++) {
     if (i >= n) break;
     float fi = float(i);
-    vec2 c = (hash22(vec2(seed, fi + 2.0)) - 0.5) * 1.0;
+    // tábuas soltas em volta do casco
+    vec2 c = rotv(vec2(0.5 + 0.12 * hash12(vec2(seed, fi + 2.0)), 0.0), fi * 1.9 + seed * 3.0);
     float ang = hash12(vec2(fi, seed * 1.7)) * TAU;
-    float len = 0.22 + 0.3 * hash12(vec2(seed, fi * 3.1)), wid = 0.055 + 0.03 * hash12(vec2(fi * 2.3, seed));
+    float len = 0.18 + 0.2 * hash12(vec2(seed, fi * 3.1)), wid = 0.055 + 0.03 * hash12(vec2(fi * 2.3, seed));
     vec2 r = rotv(q - c, ang);
     float jag = (vnoise(vec2(r.y * 45.0, fi * 7.0 + seed)) - 0.5) * 0.1 - 0.03;
     float plank = min(wid - abs(r.y), len - abs(r.x) + (r.x > 0.0 ? jag : 0.0));
     take(o, plank, 0.05 + 0.012 * fi, M_WOOD, 0.12 + 0.3 * hash12(vec2(fi, seed + 4.0)));
     if (plank > 0.0 && o.mat == M_WOOD && abs(r.x + len * 0.75) < 0.02 && abs(r.y) < 0.02) { o.mat = M_IRON; o.h += 0.004; }
   }
-  if (hash12(vec2(seed, 9.0)) < 0.6) {
-    vec2 c = (hash22(vec2(seed, 10.0)) - 0.5) * 0.7;
-    vec2 r = rotv(q - c, hash12(vec2(seed, 11.0)) * TAU);
-    float a = atan(r.y, r.x);
-    float stave = min(0.032 - abs(length(r) - 0.19), r.y + 0.02);
-    take(o, stave, 0.1 + 0.03 * sin(a), M_WOOD, 0.25);
-    if (stave > 0.0 && o.mat == M_WOOD) o.edge = min(o.edge, abs(fract(a * 7.0 / 3.14159) - 0.5) * 0.05);
-    take(o, min(0.008 - abs(length(r) - 0.19), min(r.y + 0.02, 0.05 - abs(abs(r.x) - 0.1))), 0.14, M_IRON, 0.5);
+  // carga boiando: um caixote ou um barril de pé (a tampa de tábuas, o aro de ferro e a borda das aduelas)
+  float cargo = hash12(vec2(seed, 9.0));
+  vec2 cargoAt = rotv(vec2(0.6, 0.0), seed * 5.0 + 2.5);
+  if (cargo < 0.4) takeHit(o, crateBox(rotv(q - cargoAt, seed * 2.0), 0.3, seed, 0.0));
+  else if (cargo < 0.8) {
+    vec2 r = rotv(q - cargoAt, seed * 3.0);
+    float d = length(r);
+    float plankRow = (r.x + 0.2) / 0.07;
+    take(o, 0.15 - d, 0.24, M_WOOD, 0.3 + 0.4 * hash12(vec2(seed, floor(plankRow))));
+    if (d < 0.15 && o.mat == M_WOOD) o.edge = min(o.edge, min(fract(plankRow), 1.0 - fract(plankRow)) * 0.07);
+    take(o, min(0.18 - d, d - 0.15), 0.26, M_DARK, 0.3);
+    take(o, min(0.195 - d, d - 0.18), 0.22, M_IRON, 0.5);
   }
   if (hash12(vec2(seed, 12.0)) < 0.5) {
     vec2 r = rotv(q - (hash22(vec2(seed, 13.0)) - 0.5) * 0.5, hash12(vec2(seed, 14.0)) * TAU);
@@ -905,13 +937,6 @@ Hit shackles(vec2 q, float seed) {
 
 // Gaiola: redonda, em cúpula: doze barras do aro de baixo até a argola de cima (de cima, raios que sobem para o meio),
 // um aro no meio, chão de tábuas com palha e às vezes ossos de quem ficou lá.
-// Barra em pé de A (altura zA) a B (altura zB), já na tela (LEAN): a altura vai junto ao longo da barra.
-void uprightBar(inout Hit o, vec2 q, vec2 a, vec2 b, float zA, float zB, float w, int mat, float tone) {
-  vec2 ab = b - a;
-  float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0);
-  float d = length(q - a - ab * t);
-  takeRound(o, w - d, mix(zA, zB, t), 0.015, w, mat, tone);
-}
 // Gaiola redonda, um pouco de lado (LEAN): parede de barras em pé até o aro do meio e uma cúpula até a argola de cima;
 // as barras da frente passam na frente do chão de tábuas (com palha e às vezes ossos de quem ficou lá) e das barras de
 // trás. Cadeado na portinhola da frente.
