@@ -1,6 +1,6 @@
 # Pegar, arrastar e largar o token
 
-Desenho do B-29, começado em 2026-12-14 na branch `feat/ajustes-2.18`. Página de teste: [token-mover-teste.html](token-mover-teste.html). O desenho fica em [token-mover-fx.js](token-mover-fx.js), no formato que vai para o app. **Status: aprovado pelo dono em 2026-12-14; no app (fases 2 e 3); falta a medição (fase 4).**
+Desenho do B-29, começado em 2026-12-14 na branch `feat/ajustes-2.18`. Página de teste: [token-mover-teste.html](token-mover-teste.html). O desenho fica em [token-mover-fx.js](token-mover-fx.js), no formato que vai para o app. **Status: aprovado pelo dono em 2026-12-14; no app (fases 2 e 3) e medido (fase 4, [2026-12-14-b29.json](../desempenho/2026-12-14-b29.json)).**
 
 ## Por quê
 
@@ -24,7 +24,7 @@ Hoje o token não reage ao ser movido. Para quem arrasta, ele segue o ponteiro e
 - As partículas são sprites prontos (um gradiente por cor, feito uma vez), desenhados com `drawImage`, sem `filter: blur`.
 - Só existem no pouso: até ~40 por pouso, vivas por menos de 1 s. O teto é 160.
 - A sombra de erguido é um sprite por contorno de token (feito uma vez), desenhado só enquanto o token está erguido.
-- No app, a medida vale para o cenário de arrastar token da cena pesada (skill `desempenho`).
+- Medido no app (notebook, cena pesada, cenários novos `tokenDrag` e `tokenSlide` do `?bench`): arrastar e largar, p95 33 ms antes e depois; deslize, p95 17 ms antes e depois. Os 33 ms do arraste já existiam; a causa provável é a mesma do deslize descartado (o chão redesenha a sombra do token a cada passo do arraste), não conferida.
 
 ## Como entrou no app
 
@@ -33,4 +33,4 @@ Hoje o token não reage ao ser movido. Para quem arrasta, ele segue o ponteiro e
 - `LandingDust.tsx`: as partículas de todos os tokens numa forma só, na camada da aura (embaixo dos tokens; sem camada nova), que anima só enquanto houver alguma.
 - Diferença da página de teste: no app a sombra tem o **contorno do próprio token** (redondo, quadrado, chefe), desfocado uma vez e guardado, e fica mais longe e mais forte. Com a sombra redonda da página, o token quadrado a escondia, e embaixo dele ficam a barra de vida e a placa do nome.
 - Deslize (fase 3), no `Token.tsx`: quando `c.pos` muda, o render guarda onde o token estava desenhado (antes de o Konva pôr a posição nova); o efeito de layout o devolve para lá e anda até a casa nova (`slideAt`). Quem largou o token aqui já está na casa nova e não desliza. Vale para qualquer mudança que não seja o próprio arraste: outro jogador, setas, painel, desfazer. Nova casa no meio do deslize: parte de onde está. Troca de cena não desliza (os personagens dos jogadores passam de uma cena para outra com outra casa).
-- Quem segue o token (sombra pela luz, aura, tocha, efeito fixo) anda junto pelo mesmo caminho do arraste (`dragFollow`). Esse caminho tem um token só: se outro está sendo arrastado, os seguidores do que desliza ficam na casa nova.
+- Quem segue o token (sombra pela luz, aura, tocha, efeito fixo) fica na casa antiga durante o deslize e passa para a nova no pouso, pelo mesmo caminho do arraste (`dragFollow`). Acompanhar quadro a quadro foi medido e descartado: cada passo redesenha o chão, e na cena pesada o deslize caía para 30 quadros por segundo no notebook (p95 de 17 para 33 ms). Esse caminho tem um token só: se outro está sendo arrastado, os seguidores do que desliza ficam na casa nova.

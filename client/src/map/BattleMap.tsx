@@ -2872,7 +2872,7 @@ const MapToolbar = memo(function MapToolbar({
               <IconFocusCentered size={16} />
             </ActionIcon>
           ) : (
-            <Button variant="subtle" color="gray" onClick={onFit}>
+            <Button variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
               {t("map.fitShort")}
             </Button>
           )}

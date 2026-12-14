@@ -7,6 +7,8 @@ import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
 import { useApp } from "../store";
+import { act } from "../actions";
+import { t } from "../i18n";
 
 /**
  * Teste de desempenho repetível (docs/design/desempenho.md): monta a cena pesada, roda os cenários e devolve a tabela.
@@ -15,7 +17,23 @@ import { useApp } from "../store";
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
-export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "terrainDrag" | "floorDrag" | "bridgeDraft" | "stairDraft" | "propGhost" | "forestWind";
+export type ScenarioId =
+  | "idle"
+  | "zoom"
+  | "pan"
+  | "keyPan"
+  | "firstWater"
+  | "water50"
+  | "relief"
+  | "reliefDrag"
+  | "terrainDrag"
+  | "floorDrag"
+  | "bridgeDraft"
+  | "stairDraft"
+  | "propGhost"
+  | "tokenDrag"
+  | "tokenSlide"
+  | "forestWind";
 
 export interface ScenarioResult {
   frames: number;
@@ -164,8 +182,10 @@ export function screenPointOf(col: number, row: number) {
 
 /** Enquadra o mapa inteiro (o botão do mapa). */
 export function fitMap() {
-  const button = document.querySelector<HTMLButtonElement>('button[aria-label="Enquadrar o mapa inteiro"]');
-  button?.click();
+  // pelo texto traduzido: em inglês ou espanhol o teste também enquadra
+  const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${t("map.fit")}"]`);
+  if (!button) throw new Error("Botão de enquadrar o mapa não encontrado.");
+  button.click();
 }
 
 async function zoomScenario() {
@@ -198,6 +218,82 @@ export async function dragStage(direction: -1 | 1) {
     await wait(16);
   }
   fire(window, "mouseup", start.x + direction * 600, start.y);
+}
+
+interface Cell {
+  col: number;
+  row: number;
+}
+
+/**
+ * Casas do token de teste (B-29), em volta do centro da tela: sem imagem de fundo, o "Ajustar" não enquadra a cena
+ * pesada (volta à escala 1 no canto), e uma casa fixa podia cair fora da tela.
+ */
+function tokenCells(): { home: Cell; away: Cell; slides: Cell[] } {
+  const state = useApp.getState().state;
+  if (!state) throw new Error("Sem estado do jogo.");
+  const grid = state.battle.map;
+  const center = useApp.getState().viewCenter;
+  const col = Math.floor((center.x - grid.offsetX) / grid.cellPx);
+  const row = Math.floor((center.y - grid.offsetY) / grid.cellPx);
+  const home = { col: col - 3, row };
+  const away = { col: col + 3, row };
+  return { home, away, slides: [away, { col: col + 5, row: row + 2 }, { col: col - 1, row: row + 3 }, home] };
+}
+
+/** Um mob na cena pesada, na casa de partida do arraste. Devolve o id e as casas. */
+async function placeBenchToken(): Promise<{ tokenId: string; cells: ReturnType<typeof tokenCells> }> {
+  const cells = tokenCells();
+  const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+  const tokenId = added.ok ? added.ids?.[0] : undefined;
+  if (!tokenId) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+  const moved = await act("token:move", { id: tokenId, pos: cells.home });
+  if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+  await wait(500);
+  return { tokenId, cells };
+}
+
+/**
+ * Arrasta o token de uma casa a outra em ~1 s e larga; espera o pouso (poeira e quique). Se o token não chegar lá, o
+ * cenário para dizendo o que estava embaixo do ponteiro (senão mediria o mapa parado).
+ */
+async function dragToken(tokenId: string, from: { col: number; row: number }, to: { col: number; row: number }) {
+  const content = stageContent();
+  const start = screenPointOf(from.col, from.row);
+  const stage = mapStage();
+  const box = stage.container().getBoundingClientRect();
+  const under = stage.getIntersection({ x: start.x - box.left, y: start.y - box.top });
+  const end = screenPointOf(to.col, to.row);
+  // só eventos de mouse, como no `dragStage` (o Konva 9 arrasta pelo `mousedown` e o `mousemove` da janela)
+  const fire = (target: EventTarget, type: string, x: number, y: number) => {
+    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }));
+  };
+  fire(content, "mousedown", start.x, start.y);
+  for (let step = 1; step <= 60; step++) {
+    fire(window, "mousemove", start.x + ((end.x - start.x) * step) / 60, start.y + ((end.y - start.y) * step) / 60);
+    await wait(16);
+  }
+  fire(window, "mouseup", end.x, end.y);
+  await wait(1000);
+  const token = useApp.getState().state?.battle.mobs.find((mob) => mob.id === tokenId);
+  if (token?.pos?.col !== to.col || token.pos.row !== to.row) {
+    const what = under ? `${under.getParent()?.getClassName() ?? "?"} › ${under.getClassName()} (${under.name() || "sem nome"})` : "nada";
+    throw new Error(`O arraste do token não chegou a ${to.col},${to.row} (está em ${token?.pos ? `${token.pos.col},${token.pos.row}` : "lugar nenhum"}; embaixo do ponteiro: ${what}).`);
+  }
+}
+
+/** Arrasta o token seis casas e volta (B-29: pegar, arrastar, largar e o pouso, duas vezes). */
+async function dragTokenThereAndBack(tokenId: string, cells: ReturnType<typeof tokenCells>) {
+  await dragToken(tokenId, cells.home, cells.away);
+  await dragToken(tokenId, cells.away, cells.home);
+}
+
+/** O token muda de casa sem arraste, como chega de outro jogador: desliza e pousa (B-29). Quatro vezes. */
+async function slideToken(tokenId: string, cells: ReturnType<typeof tokenCells>) {
+  for (const pos of cells.slides) {
+    await act("token:move", { id: tokenId, pos });
+    await wait(1000);
+  }
 }
 
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
@@ -339,6 +435,26 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     if (wanted("propGhost")) {
       scenarios.propGhost = await withTool("props", () => measure(hoverPropGhost, 0));
       await settle();
+    }
+    // token pego, arrastado e largado (com o pouso) e o deslize de quem não arrastou (B-29)
+    if (wanted("tokenDrag") || wanted("tokenSlide")) {
+      // enquadra antes: as casas do token saem do centro da tela
+      fitMap();
+      await settle();
+      const { tokenId, cells } = await placeBenchToken();
+      try {
+        await settle();
+        if (wanted("tokenDrag")) {
+          scenarios.tokenDrag = await measure(() => dragTokenThereAndBack(tokenId, cells), 0);
+          await settle();
+        }
+        if (wanted("tokenSlide")) {
+          scenarios.tokenSlide = await measure(() => slideToken(tokenId, cells), 0);
+          await settle();
+        }
+      } finally {
+        await act("mob:remove", { id: tokenId });
+      }
     }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);
     return {

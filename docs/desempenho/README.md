@@ -22,6 +22,8 @@ Depois ela mede 8 situações:
 | `water50` | 50 vezes: traço de água, correnteza e desfazer os dois |
 | `relief` | um morro e uma duna, até terminar de calcular |
 | `forestWind` | 5 s parado com a floresta balançando |
+| `tokenDrag` | arrasta um token 6 casas, larga (pouso com poeira) e volta (B-29); falha se o token não chegar |
+| `tokenSlide` | o token muda de casa 4 vezes sem arraste, como chega de outro jogador (deslize e pouso, B-29) |
 
 Os números de cada cenário:
 - **tempo entre quadros:** mediana, piores 5% e o pior, em ms (16,7 = 60 quadros por segundo);

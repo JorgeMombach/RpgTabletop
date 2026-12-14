@@ -351,7 +351,6 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
         const step = slideAt(state.slideFrom, state.slideTo, state.slideTime, state.slideDuration);
         group?.position({ x: step.x, y: step.y });
         state.lift = step.lift;
-        followSlide(step.x - state.slideTo.x, step.y - state.slideTo.y);
         if (step.done) {
           state.slideTime = -1;
           endTokenDrag(c.id);
@@ -396,11 +395,12 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
   }
 
   /**
-   * Quem segue o token (sombra pela luz, aura, tocha, efeito fixo) anda junto no deslize, pelo mesmo caminho do
-   * arraste (`dragFollow`), com o deslocamento até a casa nova. Se outro token está sendo arrastado, ele é o dono do
-   * caminho: os deste ficam na casa nova, como antes.
+   * Quem segue o token (sombra pela luz, aura, tocha, efeito fixo) fica na casa antiga durante o deslize e vai para a
+   * nova no pouso, pelo mesmo caminho do arraste (`dragFollow`). Não anda quadro a quadro: cada passo redesenha o chão,
+   * e na cena pesada o deslize caía de 60 para 30 quadros por segundo no notebook. Se outro token está sendo
+   * arrastado, ele é o dono do caminho: os deste ficam na casa nova, como antes.
    */
-  function followSlide(dx: number, dy: number) {
+  function holdFollowers(dx: number, dy: number) {
     const following = useTokenDrag.getState().id;
     if (following === null || following === c.id) useTokenDrag.setState({ id: c.id, dx, dy });
   }
@@ -441,7 +441,7 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
     if (cells < 0.05) return;
     Object.assign(pose.current, { slideTime: 0, slideDuration: slideDuration(cells), slideFrom: from, slideTo: to, dropTime: -1, sinceLanding: -1 });
     node.position(from);
-    followSlide(from.x - to.x, from.y - to.y);
+    holdFollowers(from.x - to.x, from.y - to.y);
     animatePose();
   }, [posKey]);
   if (!c.pos) return null;
