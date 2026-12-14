@@ -195,14 +195,16 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** desenho aprovado em página de teste (ADR-22) e no app, respeitando *Reduzir efeitos*; sem custo visível (medir arrastar token na cena pesada).
 - **Testes:** página de teste; em tela, gravação; desempenho, cenário de arrastar token.
 - **Onde mexer:** `client/src/map/Token.tsx`, `tokenPose.ts`, `dragFollow.ts`, `useEased.ts`; animações do campo do E24 (SPEC, seção 18).
-- **Notas:** 2026-12-14, fase 1 (página de teste) aprovada pelo dono; fase 2 (no app, para quem arrasta) feita, falta a 3 e a 4.
+- **Notas:** 2026-12-14, fase 1 (página de teste) aprovada pelo dono; fases 2 (no app, para quem arrasta) e 3 (deslize para os outros) feitas; falta a 4 (medição no notebook, cenário de arrastar token na cena pesada).
+  - Fase 3, no `Token.tsx`: o render guarda onde o token estava desenhado quando `c.pos` muda; um `useLayoutEffect` devolve ele para lá e desliza até a casa nova. Quem largou aqui não desliza (já está lá). Os seguidores (sombra pela luz, aura, tocha, efeito fixo) vão junto pelo `dragFollow`, só quando nenhum outro token está sendo arrastado. Conferido no app: caminho do deslize, segunda ordem no meio, quem arrasta sem deslize, *Reduzir efeitos* saltando, quadros ≤ 22 ms durante o deslize (dev).
+  - Não conferido com dois aparelhos de verdade (o movimento "de outro" foi simulado com `rpgDev.act` no mesmo navegador; o caminho no código é o mesmo).
   - Fase 2: [tokenMove.ts](../client/src/map/tokenMove.ts) (subida, quique, sombra, partículas, chão do pouso), `Token.tsx` (animação no corpo, só enquanto erguido ou assentando; sombra num `Shape` antes do corpo; pouso no `handleDragEnd`) e [LandingDust.tsx](../client/src/map/LandingDust.tsx) (partículas de todos os tokens numa forma só, na camada da aura). *Reduzir efeitos* desliga tudo. Conferido na tela com fotos (terra, grama, areia, água; mob e NPC).
   - Decisão da fase 2: a sombra no app tem o contorno do próprio token, desfocado uma vez e guardado, mais longe e mais forte que na página. A redonda da página ficava escondida atrás do token quadrado, da barra de vida e da placa do nome.
   - Terreno e piso vêm do store (`terrain`, `floors`), não de `state.battle` (chegam em pedaços, à parte).
   - Arquivos: [design/token-mover-teste.html](design/token-mover-teste.html) (`npm run paginas`); o desenho em [design/token-mover-fx.js](design/token-mover-fx.js), no formato do app; a descrição em [design/tokens-movimento.md](design/tokens-movimento.md).
   - Decidido com o dono: o pouso (poeira, quique) ficou. Durante o arraste fica só a sombra macia embaixo do token, solta (sem encaixar no grid). Saíram o **rastro de poeira** (ruído) e a **marca na casa de destino**: o contorno claro destoava, e no canto entre quatro casas a marca pulava de uma para outra.
-  - Achado: hoje os outros jogadores **não** veem o token deslizar, ele salta. O `dragFollow.ts` só move aura e efeito fixo na tela de quem arrasta. O deslize é trabalho novo e fica só no client.
-  - Próximas fases: 2. no app, para quem arrasta; 3. deslize para os outros; 4. medição (cenário de arrastar token), CHANGELOG e roteiro da 2.18.
+  - Achado da fase 1 (resolvido na 3): os outros jogadores **não** viam o token deslizar, ele saltava. O `dragFollow.ts` só move aura e efeito fixo na tela de quem arrasta. O deslize é trabalho novo e fica só no client.
+  - Fases: 2. no app, para quem arrasta (feita); 3. deslize para os outros (feita); 4. medição (cenário de arrastar token) e fechamento.
   - Armadilhas:
     - Com o painel do navegador escondido, a animação da página para (o `requestAnimationFrame` segura).
     - Partícula que nasce embaixo do token não aparece: o anel do pouso nasce na borda (1 × o raio).

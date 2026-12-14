@@ -13,7 +13,7 @@ import { drawConditionMedal, drawHpBar, drawNamePlate, drawNumberShield, drawSel
 import { useImage } from "./useImage";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { drawFacing, drawGroundShadow, drawHeightPill, edgeAt } from "./tokenPose";
-import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_TIME, landingGroundAt, tokenScale } from "./tokenMove";
+import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_TIME, landingGroundAt, slideAt, slideDuration, tokenScale } from "./tokenMove";
 
 /** Quanto da casa o token ocupa: sobra folga para a moldura, a barra de vida e os selos caberem na própria casa. */
 const TOKEN_FILL = 0.76;
@@ -287,10 +287,39 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
    * Pegar e largar (B-29): quanto o token está erguido (0–1), a descida ao largar, o quique depois do toque e a
    * inclinação para o lado do movimento. Anima (no corpo do token) só enquanto algo muda; o resto do tempo, parado.
    */
-  const pose = useRef({ dragging: false, lift: 0, dropTime: -1, dropFrom: 0, sinceLanding: -1, tilt: 0, tiltTarget: 0, lastX: 0 });
+  const pose = useRef({
+    dragging: false,
+    lift: 0,
+    dropTime: -1,
+    dropFrom: 0,
+    sinceLanding: -1,
+    tilt: 0,
+    tiltTarget: 0,
+    lastX: 0,
+    /** Deslize até a casa nova (quem não arrastou aqui): segundos desde o começo; -1 = sem deslize. */
+    slideTime: -1,
+    slideDuration: 0,
+    slideFrom: { x: 0, y: 0 },
+    slideTo: { x: 0, y: 0 },
+  });
   const poseAnim = useRef<Konva.Animation | null>(null);
   /** Raio do token para o pouso (o mesmo do desenho; guardado aqui porque a animação vive fora do render). */
   const poseRadius = useRef(0);
+  /**
+   * Onde o token estava desenhado quando chegou uma casa nova (lido antes de o Konva pôr a posição nova): de lá sai
+   * o deslize. Se foi esta tela que o largou lá, já está na casa nova e não desliza.
+   */
+  const posKey = c.pos ? `${c.pos.col},${c.pos.row}` : null;
+  // Personagens dos jogadores passam de uma cena para outra com outra casa: trocar de cena não é andar.
+  const sceneId = useApp((s) => s.state?.sceneId);
+  const shown = useRef({ posKey, sceneId });
+  const slideFrom = useRef<{ x: number; y: number } | null>(null);
+  if (posKey !== shown.current.posKey || sceneId !== shown.current.sceneId) {
+    const node = groupRef.current;
+    const walked = sceneId === shown.current.sceneId && shown.current.posKey !== null && posKey !== null;
+    slideFrom.current = node && walked ? node.position() : null;
+    shown.current = { posKey, sceneId };
+  }
   // Tocar e segurar (celular) abre o menu: meio segundo quase parado (até 8 px); mexer mais o dedo cancela.
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const cancelPress = () => {
@@ -302,6 +331,8 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
     () => () => {
       poseAnim.current?.stop();
       poseAnim.current = null;
+      // Sumiu no meio do deslize: quem o seguia não fica deslocado.
+      if (pose.current.slideTime >= 0) endTokenDrag(c.id);
     },
     [],
   );
@@ -314,7 +345,21 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
     const anim = new Konva.Animation((frame) => {
       const state = pose.current;
       const dt = Math.min(0.05, (frame?.timeDiff ?? 16) / 1000);
-      if (state.dropTime >= 0) {
+      const group = groupRef.current;
+      if (state.slideTime >= 0) {
+        state.slideTime += dt;
+        const step = slideAt(state.slideFrom, state.slideTo, state.slideTime, state.slideDuration);
+        group?.position({ x: step.x, y: step.y });
+        state.lift = step.lift;
+        followSlide(step.x - state.slideTo.x, step.y - state.slideTo.y);
+        if (step.done) {
+          state.slideTime = -1;
+          endTokenDrag(c.id);
+          state.lift = 0;
+          state.sinceLanding = 0;
+          land();
+        }
+      } else if (state.dropTime >= 0) {
         state.dropTime += dt;
         const k = Math.min(1, state.dropTime / DROP_TIME);
         state.lift = state.dropFrom * (1 - easeInQuad(k));
@@ -336,7 +381,7 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
       const scale = tokenScale(state.lift, state.sinceLanding);
       node.scale({ x: scale, y: scale });
       node.rotation((state.tilt * 180) / Math.PI);
-      const settled = !state.dragging && state.dropTime < 0 && state.sinceLanding < 0 && Math.abs(state.tilt) < 0.002;
+      const settled = !state.dragging && state.slideTime < 0 && state.dropTime < 0 && state.sinceLanding < 0 && Math.abs(state.tilt) < 0.002;
       if (settled) {
         state.tilt = 0;
         node.scale({ x: 1, y: 1 });
@@ -348,6 +393,16 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
     }, layer);
     poseAnim.current = anim;
     anim.start();
+  }
+
+  /**
+   * Quem segue o token (sombra pela luz, aura, tocha, efeito fixo) anda junto no deslize, pelo mesmo caminho do
+   * arraste (`dragFollow`), com o deslocamento até a casa nova. Se outro token está sendo arrastado, ele é o dono do
+   * caminho: os deste ficam na casa nova, como antes.
+   */
+  function followSlide(dx: number, dy: number) {
+    const following = useTokenDrag.getState().id;
+    if (following === null || following === c.id) useTokenDrag.setState({ id: c.id, dx, dy });
   }
 
   /** O toque no chão: poeira (ou água) conforme o chão onde o token está agora (se o servidor recusou, já voltou). */
@@ -374,6 +429,21 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
 
   // Chegou o estado com o token na casa nova: quem segue (efeito, aura) já está lá, sem deslocamento.
   useLayoutEffect(() => endTokenDrag(c.id), [c.id, c.pos?.col, c.pos?.row]);
+  // Casa nova que não foi largada aqui (outro jogador, setas, painel): o token desliza da casa antiga (B-29). O Konva
+  // já pôs a posição nova; ela volta para onde estava e anda até lá.
+  useLayoutEffect(() => {
+    const from = slideFrom.current;
+    slideFrom.current = null;
+    const node = groupRef.current;
+    if (!from || !node || reduceFx || dragStart.current) return;
+    const to = node.position();
+    const cells = Math.hypot(to.x - from.x, to.y - from.y) / grid.cellPx;
+    if (cells < 0.05) return;
+    Object.assign(pose.current, { slideTime: 0, slideDuration: slideDuration(cells), slideFrom: from, slideTo: to, dropTime: -1, sinceLanding: -1 });
+    node.position(from);
+    followSlide(from.x - to.x, from.y - to.y);
+    animatePose();
+  }, [posKey]);
   if (!c.pos) return null;
   const fxConditions = conditionFxOf(c.conditions.map((x) => x.name));
   // Tamanho (E26+): no quadrado `pos` é a casa de cima à esquerda e o token cobre `span` × `span` casas; no hex
@@ -549,7 +619,9 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
         useTokenDrag.setState({ id: c.id, dx: 0, dy: 0 });
         e.target.moveToTop();
         setDragFeet(0);
-        // Pegou (B-29): o token sobe e ganha a sombra embaixo. Com *Reduzir efeitos*, fica como sempre.
+        // Pegou (B-29): o token sobe e ganha a sombra embaixo. Com *Reduzir efeitos*, fica como sempre. Pegou no
+        // meio de um deslize: o deslize para onde está.
+        pose.current.slideTime = -1;
         if (!reduceFx) {
           Object.assign(pose.current, { dragging: true, dropTime: -1, lastX: e.target.x() });
           animatePose();

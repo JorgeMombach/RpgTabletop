@@ -27,6 +27,24 @@ export function tokenScale(lift: number, sinceLanding: number): number {
 }
 
 export const easeInQuad = (k: number) => k * k;
+const easeInOutCubic = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+
+/** Quanto dura o deslize que os outros veem (s), pela distância em casas: perto é rápido, longe não demora. */
+export function slideDuration(cells: number): number {
+  return Math.min(0.52, Math.max(0.22, 0.16 + cells * 0.045));
+}
+
+/**
+ * O deslize de quem não arrastou, `t` s depois de começar: o token sobe (até 0,75), vai da casa antiga à nova e
+ * desce no fim. Posições em pixels do mapa.
+ */
+export function slideAt(from: { x: number; y: number }, to: { x: number; y: number }, t: number, duration: number) {
+  const k = Math.min(1, t / duration);
+  const moved = easeInOutCubic(k);
+  const up = Math.min(1, t / LIFT_TIME);
+  const down = 1 - easeInQuad(Math.max(0, (t - (duration - 0.11)) / 0.11));
+  return { x: from.x + (to.x - from.x) * moved, y: from.y + (to.y - from.y) * moved, lift: 0.75 * up * Math.max(0, down), done: k >= 1 };
+}
 
 interface ShadowSprite {
   canvas: HTMLCanvasElement;

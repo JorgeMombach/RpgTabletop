@@ -1,6 +1,6 @@
 # Pegar, arrastar e largar o token
 
-Desenho do B-29, começado em 2026-12-14 na branch `feat/ajustes-2.18`. Página de teste: [token-mover-teste.html](token-mover-teste.html). O desenho fica em [token-mover-fx.js](token-mover-fx.js), no formato que vai para o app. **Status: aprovado pelo dono em 2026-12-14; no app para quem arrasta (fase 2); falta o deslize para os outros (fase 3).**
+Desenho do B-29, começado em 2026-12-14 na branch `feat/ajustes-2.18`. Página de teste: [token-mover-teste.html](token-mover-teste.html). O desenho fica em [token-mover-fx.js](token-mover-fx.js), no formato que vai para o app. **Status: aprovado pelo dono em 2026-12-14; no app (fases 2 e 3); falta a medição (fase 4).**
 
 ## Por quê
 
@@ -32,4 +32,5 @@ Hoje o token não reage ao ser movido. Para quem arrasta, ele segue o ponteiro e
 - `Token.tsx`: subir, inclinar e quicar no `Group` do corpo, numa `Konva.Animation` que só roda enquanto o token está erguido ou assentando; a sombra num `Shape` antes do corpo; o pouso no `handleDragEnd`, que continua encaixando na casa na hora (a descida é só a escala).
 - `LandingDust.tsx`: as partículas de todos os tokens numa forma só, na camada da aura (embaixo dos tokens; sem camada nova), que anima só enquanto houver alguma.
 - Diferença da página de teste: no app a sombra tem o **contorno do próprio token** (redondo, quadrado, chefe), desfocado uma vez e guardado, e fica mais longe e mais forte. Com a sombra redonda da página, o token quadrado a escondia, e embaixo dele ficam a barra de vida e a placa do nome.
-- Falta (fase 3): outro jogador, quando `c.pos` muda sem ter sido arrastado aqui, ver o token deslizar da posição antiga.
+- Deslize (fase 3), no `Token.tsx`: quando `c.pos` muda, o render guarda onde o token estava desenhado (antes de o Konva pôr a posição nova); o efeito de layout o devolve para lá e anda até a casa nova (`slideAt`). Quem largou o token aqui já está na casa nova e não desliza. Vale para qualquer mudança que não seja o próprio arraste: outro jogador, setas, painel, desfazer. Nova casa no meio do deslize: parte de onde está. Troca de cena não desliza (os personagens dos jogadores passam de uma cena para outra com outra casa).
+- Quem segue o token (sombra pela luz, aura, tocha, efeito fixo) anda junto pelo mesmo caminho do arraste (`dragFollow`). Esse caminho tem um token só: se outro está sendo arrastado, os seguidores do que desliza ficam na casa nova.
