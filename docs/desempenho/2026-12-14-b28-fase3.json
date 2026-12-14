@@ -1,0 +1,32 @@
+{
+  "label": "B-28 fase 3: lote B e objetos em pé (giro assado, sombra a partir do pé)",
+  "when": "2026-12-14T02:03:07.499Z",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "connections": 1,
+  "scenarios": {
+    "zoom": { "medianMs": 16.7, "p95Ms": 17.3, "worstMs": 50, "heapMb": 177, "programs": 155 },
+    "pan": { "medianMs": 16.7, "p95Ms": 17.3, "worstMs": 50.3, "heapMb": 186.6, "programs": 157 },
+    "forestWind": { "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 203, "programs": 157 }
+  },
+  "repeatZoom5": [
+    { "p95Ms": 17, "worstMs": 33.3 },
+    { "p95Ms": 17, "worstMs": 17.6 },
+    { "p95Ms": 17, "worstMs": 17.1 },
+    { "p95Ms": 17, "worstMs": 17.3 },
+    { "p95Ms": 17, "worstMs": 17.2 }
+  ],
+  "bakePerShape": {
+    "note": "Tempo de placa de um preparo (readPixels de 1 px antes e depois), 36 objetos novos do lote B com giros 17/48/79 graus. Em pé = programa com uLeanVec (procura da altura em pé, 16 passos só dentro da silhueta).",
+    "upright192": { "n": 12, "medianMs": 2.7, "maxMs": 5.5 },
+    "upright327": { "n": 3, "medianMs": 2.5, "maxMs": 4.3 },
+    "lying192": { "n": 18, "medianMs": 2.4, "maxMs": 13.8 },
+    "lying327": { "n": 3, "medianMs": 2.9, "maxMs": 3 }
+  },
+  "compileMs": {
+    "note": "Programa de preparo compilado e ligado num contexto à parte (sem o compilar em paralelo); no app todos aquecem juntos no começo.",
+    "campfireOut": 633, "cartTipped": 752, "barrelBroken": 290, "crateBroken": 495, "fence": 382, "signpost": 516,
+    "bedroll": 297, "shackles": 309, "cage": 497, "coins": 590, "pottery": 613, "tapestry": 383, "sailboat": 564, "crate (antigo)": 172
+  },
+  "comparedTo": "2026-12-14-b28-fase2.json: zoom 17.1/33.5, pan 17.0/49.9, forestWind 17.0/17.2 (p95/pior); programas 143 -> 155 (12 preparos do lote B aquecidos no começo)"
+}

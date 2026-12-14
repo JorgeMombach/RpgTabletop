@@ -735,6 +735,19 @@ export const PROP_KINDS = [
   "shield",
   "arrows",
   "blood",
+  // 2.18 (B-28), lote B: acampamento e masmorra (docs/design/objetos.md).
+  "campfireOut",
+  "cartTipped",
+  "barrelBroken",
+  "crateBroken",
+  "fence",
+  "signpost",
+  "bedroll",
+  "shackles",
+  "cage",
+  "coins",
+  "pottery",
+  "tapestry",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -781,6 +794,18 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   shield: { above: false, blocks: false, foot: 0.3, size: 1 },
   arrows: { above: false, blocks: false, foot: 0.25, size: 1 },
   blood: { above: false, blocks: false, foot: 0.4, size: 1 },
+  campfireOut: { above: false, blocks: false, foot: 0.35, size: 1 },
+  cartTipped: { above: false, blocks: false, foot: 0.6, size: 1 },
+  barrelBroken: { above: false, blocks: false, foot: 0.35, size: 1 },
+  crateBroken: { above: false, blocks: false, foot: 0.4, size: 1 },
+  fence: { above: false, blocks: false, foot: 0.5, size: 1 },
+  signpost: { above: false, blocks: false, foot: 0.15, size: 1 },
+  bedroll: { above: false, blocks: false, foot: 0.4, size: 1 },
+  shackles: { above: false, blocks: false, foot: 0.3, size: 1 },
+  cage: { above: false, blocks: false, foot: 0.4, size: 1 },
+  coins: { above: false, blocks: false, foot: 0.3, size: 1 },
+  pottery: { above: false, blocks: false, foot: 0.35, size: 1 },
+  tapestry: { above: false, blocks: false, foot: 0.5, size: 1 },
 };
 
 /**

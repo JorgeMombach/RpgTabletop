@@ -106,6 +106,18 @@ describe("objetos no mapa", () => {
     assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
   });
 
+  it("2.18, lote B: acampamento e masmorra ficam no chão, não atrapalham a visão e giram como os outros", async () => {
+    const { g } = await setup();
+    const kinds = ["campfireOut", "cartTipped", "barrelBroken", "crateBroken", "fence", "signpost", "bedroll", "shackles", "cage", "coins", "pottery", "tapestry"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
+    assert.equal(ids.length, kinds.length);
+    assert.deepEqual(props().map((p) => p.kind), [...kinds]);
+    assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
+    // a placa em pé gira livre (o desenho assa uma forma por giro)
+    assert.ok((await act(g, "prop:update", { id: ids[5], rotation: 135 })).ok);
+    assert.equal(props()[5].rotation, 135);
+  });
+
   it("mexer: lugar, tamanho, giro, semente, camada e bloqueio; valor inválido não muda nada", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "prop:add", { kind: "crate", col: 1, row: 1 }));

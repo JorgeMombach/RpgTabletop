@@ -1,9 +1,9 @@
 import { PROP_KINDS, type PropKind } from "@rpg/shared";
 import { NO_UNROLL } from "../ground/glKit";
 import { HEIGHT_CODE } from "../ground/heightCode";
-import { PROP_EXTENT } from "./propLayout";
+import { isUpright, PROP_EXTENT, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
-import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A } from "./propShapesNew";
+import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A, PROP_SHAPES_LOT_B } from "./propShapesNew";
 
 /**
  * Objetos na placa de vídeo (docs/design/objetos.md), portados da página aprovada (`docs/design/objetos-teste.html`).
@@ -218,10 +218,44 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   shield: "shield(q, seed)",
   arrows: "arrows(q, seed)",
   blood: "blood(q, seed)",
+  // 2.18 (B-28), lote B
+  campfireOut: "campfireOut(q, seed)",
+  cartTipped: "cartTipped(q, seed)",
+  barrelBroken: "barrelBroken(q, seed)",
+  crateBroken: "crateBroken(q, seed)",
+  fence: "fence(q, seed)",
+  signpost: "signpost(q, seed)",
+  bedroll: "bedroll(q, seed)",
+  shackles: "shackles(q, seed)",
+  cage: "cage(q, seed)",
+  coins: "coins(q, seed)",
+  pottery: "pottery(q, seed)",
+  tapestry: "tapestry(q, seed)",
 };
 
-/** Tipos do lote A da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
+/** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
 const LOT_A: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat", "sailboat", "wreckage", "skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"]);
+const LOT_B: ReadonlySet<PropKind> = new Set<PropKind>(["campfireOut", "cartTipped", "barrelBroken", "crateBroken", "fence", "signpost", "bedroll", "shackles", "cage", "coins", "pottery", "tapestry"]);
+const newShapes = (kind: PropKind) =>
+  LOT_A.has(kind) ? PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A : LOT_B.has(kind) ? PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_B : "";
+
+/**
+ * Objetos em pé, desenhados um pouco de lado (LEAN, propShapesNew.ts): a altura do mais alto (casas) e a de onde o "de
+ * lado" começa (o barco com vela sobe do convés). O preparo acha, para cada ponto do chão, a altura da coluna que está
+ * em pé nele (a sombra sai do pé, não de onde a ponta aparece); o giro entra no preparo (cada giro é um lugar no atlas).
+ */
+const STANDING: Record<UprightKind, { top: number; base: number }> = {
+  sailboat: { top: 1.25, base: 0.4 },
+  signpost: { top: 1.0, base: 0 },
+  fence: { top: 0.8, base: 0 },
+  cage: { top: 0.95, base: 0 },
+  pottery: { top: 0.6, base: 0 },
+  coins: { top: 0.35, base: 0 },
+};
+/** Alturas procuradas por ponto no preparo dos tipos em pé. */
+const STANDING_STEPS = 16;
+/** Teste de tipo em pé no GLSL (`uprightKind(kind)`). */
+const UPRIGHT_GLSL = `bool uprightKind(int kind) { return ${UPRIGHT_KINDS.map((kind) => `kind == ${PROP_KINDS.indexOf(kind)}`).join(" || ")}; }`;
 
 /** Os que boiam: sobre a água balançam e fazem espuma em volta (propPass decide se estão na água). */
 export const FLOATING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat", "sailboat", "wreckage"]);
@@ -240,6 +274,11 @@ export const SHAPED_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((ki
  */
 export function propBakeFragment(kind: PropKind): string {
   const call = SHAPE_CALL[kind] ?? "Hit(-1.0, 0.0, 0, 0.0, 1.0)";
+  const standing = isUpright(kind) ? STANDING[kind] : undefined;
+  // em pé: acabado o acabamento, o laço segue para a altura em pé (sem ele, para)
+  const stop = standing ? "{ finishDone = true; continue; }" : "break;";
+  const loop = 15 + (standing ? STANDING_STEPS : 0);
+  const zOf = standing ? `${standing.top.toFixed(3)} * float(k - 15) / ${(STANDING_STEPS - 1).toFixed(1)}` : "0.0";
   return `#version 300 es
 precision highp float;
 ${NO_UNROLL}
@@ -250,28 +289,39 @@ uniform float uReach;    // meia largura do lugar, em casas do objeto
 uniform float uSeed;
 ${NOISE}
 ${SHAPES}
-${LOT_A.has(kind) ? PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A : ""}
+${newShapes(kind)}
 Hit shapeAt(vec2 q) { float seed = uSeed; return ${call}; }
 void main() {
   vec2 q = ((gl_FragCoord.xy - uSlot.xy) / uSlot.z * 2.0 - 1.0) * uReach;
   float step = uReach * 2.0 / uSlot.z;
   Hit o = none();
-  float hx = 0.0, hy = 0.0, ex = 0.0, ey = 0.0, occlusion = 0.0;
-  for (int k = 0; k < 15 + uNoUnroll; k++) {
+  float hx = 0.0, hy = 0.0, ex = 0.0, ey = 0.0, occlusion = 0.0, standing = 0.0;
+  bool finishDone = false;
+  for (int k = 0; k < ${loop} + uNoUnroll; k++) {
+    if (finishDone && k < 15) continue;
     int ring = k - 3;
     float ringRadius = ring < 6 ? 0.045 : 0.12;
     float ringAngle = (float(ring % 6) + (ring < 6 ? 0.0 : 0.5)) / 6.0 * TAU;
-    vec2 at = k >= 3 ? q + vec2(cos(ringAngle), sin(ringAngle)) * ringRadius : q + (k == 1 ? vec2(step, 0.0) : k == 2 ? vec2(0.0, step) : vec2(0.0));
+    // em pé (k >= 15): o ponto da coluna deste pé na altura z aparece subindo na tela (uLeanVec), a partir da base
+    float z = ${zOf};
+    vec2 at = k >= 15 ? q + ${standing ? `uLeanVec * max(z - ${standing.base.toFixed(3)}, 0.0)` : "vec2(0.0)"} : k >= 3 ? q + vec2(cos(ringAngle), sin(ringAngle)) * ringRadius : q + (k == 1 ? vec2(step, 0.0) : k == 2 ? vec2(0.0, step) : vec2(0.0));
     Hit part = shapeAt(at);
+    if (k >= 15) {
+      // fora da silhueta não há pé (e o laço caro não roda no vazio em volta)
+      if (o.sd <= 0.0) break;
+      // achou o ponto dessa altura (um mais alto ali é outro ponto, com o pé em outro lugar)
+      if (part.sd > 0.0 && abs(part.h - z) <= ${standing ? (0.6 * standing.top / (STANDING_STEPS - 1)).toFixed(4) : "0.0"}) standing = max(standing, part.h);
+      continue;
+    }
     if (k == 0) {
       o = part;
       // longe de tudo: só a distância importa
-      if (o.sd < -0.3) break;
+      if (o.sd < -0.3) ${stop}
     } else if (k == 1) { hx = part.h; ex = part.edge; }
     else if (k == 2) {
       hy = part.h; ey = part.edge;
       // fora da silhueta: sem acabamento (só a inclinação)
-      if (o.sd <= 0.0) break;
+      if (o.sd <= 0.0) ${stop}
     } else {
       float rise = (part.sd > 0.0 ? part.h : 0.0) - o.h;
       occlusion += clamp(rise / ringRadius * 0.5, 0.0, 1.0) * (ring < 6 ? 1.0 : 0.6);
@@ -291,7 +341,8 @@ void main() {
   }
   vec3 n = normalize(vec3(slope, 1.0));
   outShape = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0), (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
-  outSlope = vec4(n.xy * 0.5 + 0.5, ao, 1.0);
+  // A: nos em pé, a altura da coluna em pé neste ponto do chão (/ 4), para o mapa de alturas; nos outros, 1
+  outSlope = vec4(n.xy * 0.5 + 0.5, ao, ${standing ? "clamp(standing / 4.0, 0.0, 1.0)" : "1.0"});
 }
 `;
 }
@@ -371,6 +422,7 @@ uniform vec2 uWindDir;
 ${NOISE}
 ${PROP_MATERIAL_GLSL}
 const vec3 INK = vec3(0.03, 0.025, 0.02);
+${UPRIGHT_GLSL}
 
 /** Pixels do aparelho por casa do mapa. */
 float devicePerCell() { return uMapGrid.z * uStage.z * (uCanvas.x / uScreen.x); }
@@ -400,12 +452,17 @@ vec2 swayAt(vec2 pos, float seed) {
 }
 
 // Veio da madeira no espaço do objeto: 0 = em x (os tipos da 2.18), 1 = em y (as tábuas dos tipos de antes), 2 = barril
-// (tampa em y, aduelas para fora). A foto tem o veio em x; "trocado" = ler a foto com x e y trocados.
-int grainMode(int kind) { return kind == ${KIND_INDEX("barrel")} ? 2 : kind >= ${KIND_INDEX("rowboat")} ? 0 : 1; }
-bool grainSwapped(int kind, vec2 q) { int mode = grainMode(kind); return mode == 1 || (mode == 2 && length(q) < 0.285); }
+// (tampa em y, aduelas para fora), 3 = em pé (placa, cerca, gaiola: a madeira escura dos postes em y, as tábuas em x).
+// A foto tem o veio em x; "trocado" = ler a foto com x e y trocados.
+int grainMode(int kind) {
+  if (kind == ${KIND_INDEX("barrel")}) return 2;
+  if (kind == ${KIND_INDEX("signpost")} || kind == ${KIND_INDEX("fence")} || kind == ${KIND_INDEX("cage")}) return 3;
+  return kind >= ${KIND_INDEX("rowboat")} ? 0 : 1;
+}
+bool grainSwapped(int kind, vec2 q, int mat) { int mode = grainMode(kind); return mode == 1 || (mode == 2 && length(q) < 0.285) || (mode == 3 && mat == M_DARK); }
 vec2 grainCoord(int kind, vec2 q, int mat) {
   if (grainMode(kind) == 2 && length(q) >= 0.285) return vec2(length(q) * 3.0, atan(q.y, q.x) * 2.0);
-  return grainSwapped(kind, q) ? vec2(q.y, q.x) : q;
+  return grainSwapped(kind, q, mat) ? vec2(q.y, q.x) : q;
 }
 // Nível de detalhe da foto pelo tamanho do pixel (leitura sem derivada: dentro de condicional, o Direct3D lia as cinco
 // fotos em todo ponto). uvPerLocal = quanto a coordenada da foto anda por casa do objeto.
@@ -419,7 +476,7 @@ vec3 detailAt(int mat, int kind, float tone, vec2 q, float seed) {
   if (mat == M_WOOD || mat == M_DARK) {
     vec2 woodUv = grainCoord(kind, q, mat) * vec2(0.9, 1.4) + shift;
     if (mat == M_WOOD) photo = textureLod(uWoodLight, woodUv, detailLod(1.4)); else photo = textureLod(uWoodDark, woodUv, detailLod(1.4));
-    bump = grainMode(kind) == 2 && length(q) >= 0.285 ? 0.0 : 0.55; contrast = 1.1; swapped = grainSwapped(kind, q);
+    bump = grainMode(kind) == 2 && length(q) >= 0.285 ? 0.0 : 0.55; contrast = 1.1; swapped = grainSwapped(kind, q, mat);
   } else if (mat == M_IRON || (mat == M_PAINT && paintLevel(tone) == 12)) {
     photo = textureLod(uIronTex, q * 1.6 + shift, detailLod(1.6)); bump = 0.5; contrast = 0.8;
   } else if (mat == M_PAINT && paintLevel(tone) == 7) {
@@ -552,7 +609,9 @@ ${PLANT_SWAY}
     // sombra de contato no chão (B-28): escurece em volta do pé, mais forte junto das peças altas. Fora as copas
     // (por cima dos tokens) e o objeto meio transparente.
     if (uContact == 0 || faded || kind == ${KIND_INDEX("tree")} || kind == ${KIND_INDEX("pine")} || kind == ${KIND_INDEX("palm")}) discard;
-    float contact = (1.0 - smoothstep(0.0, 0.12, -sd)) * clamp(0.2 + shape.g * 4.0 * 1.2, 0.0, 1.0) * 0.55;
+    // em pé, só o que está perto do chão encosta nele (o alto aparece no ar)
+    float near = uprightKind(kind) ? clamp(1.0 - shape.g * 4.0 * 2.5, 0.0, 1.0) : clamp(0.2 + shape.g * 4.0 * 1.2, 0.0, 1.0);
+    float contact = (1.0 - smoothstep(0.0, 0.12, -sd)) * near * 0.55;
     if (contact <= 0.004) discard;
     outColor = vec4(0.0, 0.0, 0.0, contact);
     return;
@@ -600,12 +659,13 @@ flat in vec4 vPlace;
 flat in vec4 vKind;
 flat in vec4 vSlot;
 out vec4 outColor;
-uniform sampler2DArray uShape;
+uniform sampler2DArray uShape, uSlope;
 uniform float uAtlas, uPoints;
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
 uniform float uCanopyBottom;
 ${HEIGHT_CODE}
+${UPRIGHT_GLSL}
 vec3 atlasAt(vec2 q) {
   float reach = vSlot.w / (2.0 * uPoints);
   vec2 inside = clamp((q / reach * 0.5 + 0.5) * vSlot.w, vec2(0.5), vec2(vSlot.w - 0.5));
@@ -626,7 +686,8 @@ ${PLANT_SWAY}
   if (shape.r < 0.5) discard;
   // alturas absolutas: a base é o chão do relevo embaixo do objeto (vKind.z); a forma guarda a altura em quartos de casa
   float base = vKind.z;
-  float tall = shape.g * 4.0 * vPlace.z;
+  // em pé: a altura da coluna que está em pé neste ponto (assada no A da inclinação), não a da ponta que aparece aqui
+  float tall = (uprightKind(kind) ? textureLod(uSlope, atlasAt(q), 0.0).a : shape.g) * 4.0 * vPlace.z;
   bool canopy = uCanopyBottom > 0.0;
   float canopyStart = base + uCanopyBottom * max(vPlace.z, 1.0);
   outColor = vec4(encodeHeight(base + tall), canopy ? encodeHeight(canopyStart) : 0.0, 0.0, encodeHeight(canopy && length(vLocal) > 0.12 ? canopyStart : base));

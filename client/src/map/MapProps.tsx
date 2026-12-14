@@ -57,6 +57,18 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
   shield: "props.shield",
   arrows: "props.arrows",
   blood: "props.blood",
+  campfireOut: "props.campfireOut",
+  cartTipped: "props.cartTipped",
+  barrelBroken: "props.barrelBroken",
+  crateBroken: "props.crateBroken",
+  fence: "props.fence",
+  signpost: "props.signpost",
+  bedroll: "props.bedroll",
+  shackles: "props.shackles",
+  cage: "props.cage",
+  coins: "props.coins",
+  pottery: "props.pottery",
+  tapestry: "props.tapestry",
 };
 
 /** Centro do objeto em pixels do mapa. */

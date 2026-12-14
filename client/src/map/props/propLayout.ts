@@ -46,6 +46,18 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   shield: 0.45,
   arrows: 0.6,
   blood: 0.65,
+  campfireOut: 0.45,
+  cartTipped: 1.5,
+  barrelBroken: 0.62,
+  crateBroken: 0.62,
+  fence: 1.1,
+  signpost: 0.62,
+  bedroll: 0.6,
+  shackles: 0.7,
+  cage: 0.65,
+  coins: 0.5,
+  pottery: 0.58,
+  tapestry: 0.95,
 };
 
 /**
@@ -92,6 +104,18 @@ export const PROP_CAST: Record<PropKind, number> = {
   shield: 0.12,
   arrows: 0.48,
   blood: 0.01,
+  campfireOut: 0.12,
+  cartTipped: 0.8,
+  barrelBroken: 0.45,
+  crateBroken: 0.66,
+  fence: 0.8,
+  signpost: 1.15,
+  bedroll: 0.15,
+  shackles: 0.08,
+  cage: 0.85,
+  coins: 0.1,
+  pottery: 0.6,
+  tapestry: 0.03,
 };
 
 /**
@@ -221,6 +245,38 @@ export class PropAtlas {
       this.free[slotClass] = list;
     }
   }
+}
+
+/**
+ * Objetos em pé, desenhados um pouco de lado (B-28): a subida na tela não gira com o objeto, então cada giro é uma forma
+ * assada à parte (o giro entra na chave do atlas e no preparo).
+ */
+export const UPRIGHT_KINDS = ["sailboat", "signpost", "fence", "cage", "pottery", "coins"] as const satisfies readonly PropKind[];
+export type UprightKind = (typeof UPRIGHT_KINDS)[number];
+const UPRIGHT_SET: ReadonlySet<PropKind> = new Set<PropKind>(UPRIGHT_KINDS);
+export function isUpright(kind: PropKind): kind is UprightKind {
+  return UPRIGHT_SET.has(kind);
+}
+/** Quanto um ponto em pé sobe na tela por casa de altura (o LEAN das formas). */
+export const LEAN = 0.5;
+
+/** Giro em graus inteiros, de 0 a 359 (o que o atlas separa). */
+function wholeDegrees(rotation: number): number {
+  return ((Math.round(rotation) % 360) + 360) % 360;
+}
+
+/** Chave da forma no atlas: tipo, semente e tamanho; nos em pé, também o giro. */
+export function propSlotKey(kind: PropKind, seed: number, tier: number, rotation: number): string {
+  return isUpright(kind) ? `${kind}|${seed}|${tier}|${wholeDegrees(rotation)}` : `${kind}|${seed}|${tier}`;
+}
+
+/**
+ * Subida na tela, no espaço do objeto, por casa de altura: o desenho leva o objeto para o mapa girando por `rotation`
+ * (propShader, `mat2(c, s, -s, c)`), então a subida da tela (0, -1) volta girada ao contrário. Parado: (0, -LEAN).
+ */
+export function leanVector(rotation: number): [number, number] {
+  const angle = (wholeDegrees(rotation) * Math.PI) / 180;
+  return [-Math.sin(angle) * LEAN, -Math.cos(angle) * LEAN];
 }
 
 /** Objeto sendo arrastado ou mexido pelas alças: o desenho acompanha antes de ir ao servidor. */

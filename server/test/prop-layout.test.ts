@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PROP_KINDS, type MapProp } from "@rpg/shared";
-import { PROP_CAST, PROP_EXTENT, PropAtlas, propBounds, propRow } from "../../client/src/map/props/propLayout";
+import { leanVector, PROP_CAST, PROP_EXTENT, PropAtlas, propBounds, propRow, propSlotKey } from "../../client/src/map/props/propLayout";
 
 /** Objetos na placa de vídeo (docs/design/objetos.md): a conta pura do atlas e das linhas. */
 
@@ -114,5 +114,22 @@ describe("linha de dados de cada objeto", () => {
     for (const kind of PROP_KINDS) assert.ok(PROP_CAST[kind] > 0, kind);
     assert.equal(PROP_CAST.tree, 1.25);
     assert.equal(PROP_CAST.cart, 0.55);
+  });
+});
+
+describe("objetos em pé giram com o objeto (B-28)", () => {
+  it("cada giro de um objeto em pé é uma forma à parte; os deitados não dependem do giro", () => {
+    assert.notEqual(propSlotKey("signpost", 3, 0, 0), propSlotKey("signpost", 3, 0, 90));
+    assert.equal(propSlotKey("signpost", 3, 0, 360), propSlotKey("signpost", 3, 0, 0));
+    assert.equal(propSlotKey("signpost", 3, 0, -90), propSlotKey("signpost", 3, 0, 270));
+    assert.equal(propSlotKey("crate", 3, 0, 0), propSlotKey("crate", 3, 0, 90));
+  });
+
+  it("a subida da tela volta girada ao contrário do objeto", () => {
+    const close = ([x, y]: [number, number], [ex, ey]: [number, number]) => assert.ok(Math.abs(x - ex) < 1e-9 && Math.abs(y - ey) < 1e-9, `${x}, ${y}`);
+    close(leanVector(0), [0, -0.5]);
+    // o desenho gira o objeto por mat2(c, s, -s, c): com 90°, o x do objeto vai para o +y do mapa; a tela sobe em -x
+    close(leanVector(90), [-0.5, 0]);
+    close(leanVector(180), [0, 0.5]);
   });
 });

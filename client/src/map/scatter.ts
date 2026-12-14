@@ -93,6 +93,18 @@ const ROOM: Record<PropKind, number> = {
   shield: 0.3,
   arrows: 0.3,
   blood: 0.4,
+  campfireOut: 0.4,
+  cartTipped: 0.75,
+  barrelBroken: 0.4,
+  crateBroken: 0.4,
+  fence: 0.6,
+  signpost: 0.3,
+  bedroll: 0.4,
+  shackles: 0.35,
+  cage: 0.45,
+  coins: 0.3,
+  pottery: 0.35,
+  tapestry: 0.55,
 };
 
 /** Aleatório com semente (a mesma pincelada sai igual no protótipo). */

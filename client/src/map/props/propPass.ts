@@ -4,7 +4,7 @@ import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import type { ReliefWindow } from "../ground/reliefTypes";
 import { CANOPY_BOTTOM } from "../ground/shadowCasters";
-import { PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
+import { leanVector, PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, propSlotKey, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
 import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
 import { FLOATING_KINDS, PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
 import { waterProbe } from "../terrain/drownedPlants";
@@ -272,21 +272,22 @@ export class PropPass {
     const nearby = this.onScreen(view, this.shadowMargin).filter((placed) => !shown.has(placed));
     for (const placed of [...visible, ...nearby]) {
       const { prop } = placed;
-      const found = this.atlas.slotFor(`${prop.kind}|${prop.seed}|${tier}`, slotClassOf(prop.kind), this.frame);
+      const key = propSlotKey(prop.kind, prop.seed, tier, prop.rotation);
+      const found = this.atlas.slotFor(key, slotClassOf(prop.kind), this.frame);
       if (!found || !found.fresh) continue;
       if (baked >= BAKE_PER_FRAME || (baked > 0 && bakedPoints + found.slot.side * found.slot.side > BAKE_POINTS_PER_FRAME)) {
         // sem vez neste quadro: devolve o lugar (vai ser pedido de novo, ainda fresco)
-        this.atlas.forget(`${prop.kind}|${prop.seed}|${tier}`);
+        this.atlas.forget(key);
         this.waiting = true;
         continue;
       }
       const program = this.bakes.get(prop.kind, () => propBakeFragment(prop.kind));
       if (!program) {
-        this.atlas.forget(`${prop.kind}|${prop.seed}|${tier}`);
+        this.atlas.forget(key);
         // programa compilando: `pending` já pede quadros pelo cache de programas
         continue;
       }
-      this.bakeOne(program, found.slot, prop.seed);
+      this.bakeOne(program, found.slot, prop.seed, prop.rotation);
       baked++;
       bakedPoints += found.slot.side * found.slot.side;
     }
@@ -295,7 +296,7 @@ export class PropPass {
     return baked > 0;
   }
 
-  private bakeOne(program: Program, slot: PropSlot, seed: number) {
+  private bakeOne(program: Program, slot: PropSlot, seed: number, rotation: number) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.shapeTexture, 0, slot.layer);
@@ -308,6 +309,8 @@ export class PropPass {
     gl.uniform3f(uniformOf(gl, program, "uSlot"), slot.x, slot.y, slot.side);
     gl.uniform1f(uniformOf(gl, program, "uReach"), reach);
     gl.uniform1f(uniformOf(gl, program, "uSeed"), (seed % 997) + 0.5);
+    // em pé: a subida da tela no espaço do objeto (só os programas dos tipos em pé usam)
+    gl.uniform2f(uniformOf(gl, program, "uLeanVec"), ...leanVector(rotation));
     // o triângulo da tela inteira, no lugar (o vertex padrão lê o atributo 0)
     gl.bindVertexArray(null);
     useVertices(gl, this.triangle);
@@ -402,10 +405,10 @@ export class PropPass {
     const draw = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     const bake = this.bakes.get(kind, () => propBakeFragment(kind));
     if (!draw || !bake) return null;
-    const key = `${kind}|${seed}|${this.atlas.currentTier}`;
+    const key = propSlotKey(kind, seed, this.atlas.currentTier, 0);
     const found = this.atlas.slotFor(key, slotClassOf(kind), this.frame);
     if (!found) return null;
-    if (found.fresh) this.bakeOne(bake, found.slot, seed);
+    if (found.fresh) this.bakeOne(bake, found.slot, seed, 0);
     const drawIcon = () => {
       const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
       this.upload([propRow({ prop, base: 0, faded: false, floating: false, drag: null }, found.slot)]);
@@ -437,7 +440,7 @@ export class PropPass {
     const tier = this.atlas.currentTier;
     const rows: Float32Array[] = [];
     for (const { prop, base, floating } of list) {
-      const key = `${prop.kind}|${prop.seed}|${tier}`;
+      const key = propSlotKey(prop.kind, prop.seed, tier, prop.rotation);
       const found = this.atlas.slotFor(key, slotClassOf(prop.kind), this.frame);
       if (!found) continue;
       if (found.fresh) {
@@ -487,6 +490,11 @@ export class PropPass {
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shapeTexture);
     gl.uniform1i(uniformOf(gl, program, "uShape"), 3);
+    // os em pé leem a altura da coluna em pé no A da inclinação
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.slopeTexture);
+    gl.uniform1i(uniformOf(gl, program, "uSlope"), 4);
+    gl.activeTexture(gl.TEXTURE0);
     // topo pela maior (R) e começo pela menor (A): as copas num desenho à parte, com o começo acima das tochas baixas
     gl.enable(gl.BLEND);
     gl.blendEquationSeparate(gl.MAX, gl.MIN);

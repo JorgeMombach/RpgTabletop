@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -80,6 +80,16 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     const battle = ["skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"] as const;
     for (const [index, kind] of battle.entries()) await must("prop:add", { kind, col: 1.5 + index * 2.5, row: 7.5, seed: 31 + index });
     for (const [kind, col, row] of [["barrel", 3, 10], ["cart", 7, 10], ["crates", 11, 10]] as const) await must("prop:add", { kind, col, row, seed: 5 });
+  },
+  // lote B da 2.18 (B-28): os 12 de acampamento e masmorra; embaixo, os em pé girados (0°, 45°, 90°, 180°) no entardecer
+  "lote-b": async () => {
+    await rect("grass", [0, 0], [24, 13]);
+    const kinds = ["campfireOut", "cartTipped", "barrelBroken", "crateBroken", "fence", "signpost", "bedroll", "shackles", "cage", "coins", "pottery", "tapestry"] as const;
+    for (const [index, kind] of kinds.entries()) await must("prop:add", { kind, col: 2 + (index % 6) * 4, row: 2 + Math.floor(index / 6) * 3.5, seed: 41 + index });
+    for (const [index, rotation] of [0, 45, 90, 180].entries()) {
+      for (const [line, kind] of (["signpost", "cage", "fence"] as const).entries()) await must("prop:add", { kind, col: 3 + index * 5 + line * 1.6, row: 10.5, seed: 51 + line, rotation });
+    }
+    await must("weather:set", { light: "dusk" });
   },
   // neve em cima, mar embaixo e nada dos lados (a costa só junto à neve)
   mar: async () => {

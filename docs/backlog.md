@@ -173,6 +173,15 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - **Dev:** cena pronta `rpgDev.cena("lote-a")`.
     - **Medido** em [desempenho/2026-12-14-b28-fase2.json](desempenho/2026-12-14-b28-fase2.json): o bench ficou igual (p95 17,0–17,1); barcos balançando com 136 objetos a 60 fps; preparo novo compila em 0,1–1,0 s cada (esqueleto 1 s), em paralelo, fora da página.
     - **Fica para a fase 3:** a vela e o mastro em pé (LEAN) já saem da forma, mas a sombra ainda sai como a de objeto deitado e o "de lado" gira com o barco. Também falta conferir a sombra fantasma.
+  - *Integração, fase 3 (2026-12-14), lote B e objetos em pé:*
+    - **Contrato:** 12 tipos no fim de `PROP_KINDS` (`campfireOut` … `tapestry`), todos no chão e sem tapar a visão. Teste em `props.test.ts` (inclui girar a placa). Tabelas do client como no lote A.
+    - **Formas:** `propShapesNew.ts` ganhou `PROP_SHAPES_LOT_B`. É gerado da página e depois transformado por um script (scratchpad da sessão, `gerar-lote-a.cjs` + `lean-girado.cjs`; refazer à mão se a página mudar): a subida fixa em -y (`LEAN`) virou o vetor `uLeanVec` (a subida da tela no espaço do objeto), com `leanFrame`/`fromLeanFrame`/`leanDown`/`acrossLean` nos ajudantes; `uprightCoord` resolve o sistema 2×2. A placa deixa as tábuas sempre de frente (giradas 90° ficavam de quina e sumiam); o giro escolhe o lado da seta.
+    - **Giro assado:** os em pé (`UPRIGHT_KINDS` em `propLayout.ts`: barco com vela, placa, cerca, gaiola, jarros, moedas) têm o giro (grau inteiro) na chave do atlas (`propSlotKey`) e o preparo recebe `leanVector(rotation)`. Durante o giro pela alça a forma antiga acompanha; ao soltar, assa a nova. Teste em `prop-layout.test.ts`.
+    - **Sombra a partir do pé:** o preparo dos em pé segue o laço da única chamada de forma por mais 16 passos (só dentro da silhueta) procurando a altura da coluna em pé naquele ponto do chão, e grava no A da textura de inclinação (estava livre). O mapa de alturas (`PROP_HEIGHT_FRAGMENT`) lê esse valor para os em pé, então a sombra do sol e das tochas sai do pé e não de onde a ponta aparece (era a "sombra fantasma"). Sombra de contato dos em pé só perto do chão.
+    - **Veio:** `grainMode` 3 (placa, cerca, gaiola): a madeira escura dos postes corre em y.
+    - **Dev:** `rpgDev.cena("lote-b")` (os 12 e os em pé girados 0/45/90/180, ao entardecer).
+    - **Medido** em [desempenho/2026-12-14-b28-fase3.json](desempenho/2026-12-14-b28-fase3.json): bench igual à fase 2 (p95 17,0–17,3; zoom repetido 5× com p95 17); preparo de um em pé 2,7 ms (mediana, 192 px) contra 2,4 ms de um deitado; compila em 0,3–0,75 s cada.
+    - **Fica para a fase 4:** cena com todos os objetos e medição na cena pesada, `docs/design/objetos.md` e a skill `objeto-novo` com os caminhos do app (e o *pendente no app* do LEAN, agora resolvido).
 
 ### B-29 — Efeitos ao pegar, arrastar e largar o token (M) · ideia (falta desenho)
 - **Por quê:** "efeitos nos tokens ao serem movidos, colocados no chão etc." O principal para o dono: mover, arrastar, largar.

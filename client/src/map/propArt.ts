@@ -794,6 +794,18 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   shield: marker("#7a3b2a"),
   arrows: WOOD_MARK,
   blood: marker("#5e0f0c"),
+  campfireOut: marker("#3a3330"),
+  cartTipped: WOOD_MARK,
+  barrelBroken: WOOD_MARK,
+  crateBroken: WOOD_MARK,
+  fence: WOOD_MARK,
+  signpost: WOOD_MARK,
+  bedroll: marker("#6b5a3e"),
+  shackles: METAL_MARK,
+  cage: METAL_MARK,
+  coins: marker("#c9a23a"),
+  pottery: marker("#a0583a"),
+  tapestry: marker("#7a2e3a"),
 };
 
 /** Desenha o objeto em volta de (0, 0); `c` = lado da casa já com o tamanho do objeto. */
