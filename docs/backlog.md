@@ -252,13 +252,26 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** o SVG do relógio é refeito a cada mudança, então a captura do ponteiro e os ouvintes do arraste ficam no contêiner (`dialRef`), não no elemento clicado. A hora local (`draft`) só sai quando o arraste acabou e não há envio pendente (`settle`), senão a resposta atrasada do servidor faz o ponteiro voltar. Medir o `?bench` com o servidor de outro dev: o React de desenvolvimento domina o número; para decidir, medir no build (arquivo de sessão da cena pesada importado em `node dist/server.cjs --port …`).
   - Conferido na tela (dev, notebook): arraste, rolar, clima no anel, lua, Esc; mapa na largura mínima (480 px) com e sem combate (medalhão embaixo) e mapa largo com 10 combatentes na trilha (medalhão em cima). Falta só o roteiro do dono (`docs/testes/2.18.md`, B-31 fases 2 e 3). O medalhão não aparece na tela de celular do jogador (`MobileShell`, `compact`): ficou assim de propósito, não conferido em aparelho.
 
-### B-32 — Menos botões, menos carga: redesenho dos fluxos (G) · ideia (falta levantamento e protótipos)
+### B-32 — Menos botões, menos carga: redesenho dos fluxos (G) · em andamento (feat/ajustes-2.18), fase 1
 - **Por quê:** "temos muitos botões, nosso design é muito quadrado, só botões que executam algo"; "o app como um todo já está bem saturado". Exemplo do que deu certo: clicar no token abre o atalho das ações dele (`map/TokenMenu.tsx`). Quer modernizar os fluxos e diminuir a carga cognitiva; aceita muitas sugestões.
 - **Fases:** (1) levantamento tela a tela (mestre e jogador, computador e celular): cada botão, quantas vezes se usa numa sessão real, o que é preparação (antes do jogo) e o que é jogo (durante); (2) comparação com outras mesas virtuais e jogos (menus de contexto, menu radial, paleta de comandos com busca, ferramentas por modo "Preparar" e "Jogar"); (3) protótipos clicáveis em página de teste (ADR-22) para o dono escolher; (4) passar por partes, um painel por vez. Ideias de partida: separar modo *Preparar* (construir o mapa) de modo *Jogar*; menu de contexto também no chão e nos objetos (clicar no mapa vazio = pôr tocha, efeito, ping…); busca de comandos (Ctrl+K) para achar "moldura", "clima" etc.; esconder o raro atrás de "mais".
 - **Pronto quando:** fase a fase; o critério da fase 1 é o levantamento aprovado pelo dono.
 - **Testes:** fotos de antes/depois por painel; nenhum fluxo perde função (roteiro da versão).
 - **Onde mexer:** `client/src/components/` (Shell, GmTabs, painéis), `map/BattleMap.tsx` (barra do mapa); skill `interface`; [design/guia-visual.md](design/guia-visual.md).
-- **Notas:** —
+- **Notas:** 2026-12-14, fase 1 escrita e **esperando a aprovação do dono**.
+  - O levantamento está em [design/fluxos.md](design/fluxos.md). Para cada tela e painel, ele traz:
+    - o que tem;
+    - se é *Preparar* ou *Jogar*;
+    - o uso numa sessão (palpite: muito, às vezes, raro);
+    - quantos cliques leva até a ação.
+  - O documento também lista as ações repetidas em vários lugares e nove pontos de carga.
+  - Nenhum código mudou.
+  - Fotos de antes (10 telas) em `.dev/fotos/b32/`, fora do git. São capturas do navegador interno (~800 px), só para referência. Para comparar antes e depois de verdade na fase 4, tirar fotos em tamanho real.
+  - O inventário completo de controles, arquivo a arquivo, saiu de uma varredura e não foi guardado. Refazer é ler `client/src/components/*` e `map/TokenMenu.tsx`.
+  - **Falta:**
+    - o dono corrigir as colunas *Uso* e *Momento* e aprovar;
+    - depois, a fase 2 (comparação com outras mesas).
+  - A conferir: na foto do jogador no celular, o mapa abriu sem enquadrar (ver o fim da seção *Jogador* em fluxos.md).
 
 ### B-33 — Logo autoral (P) · ideia (sem orçamento)
 - **Por quê:** viu outra mesa virtual feita com IA com "literalmente o mesmo logo" (dado com a face do 20); o dado parece ser o padrão que os modelos sugerem. Quer algo autoral, **sem pagar ninguém** por ora. "Jamal" é apelido do dono.
