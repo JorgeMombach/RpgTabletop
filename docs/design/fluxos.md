@@ -273,7 +273,9 @@ São pequenos e de caminho claro. Podem entrar já, junto com a fase 4 ou antes:
   - O relógio do céu passa a ser o jeito visual de mexer nela.
   - A caixa "A luz do clima acompanha a hora" deixa de existir.
   - Isso mexe no contrato e no servidor (`clock` e `weather.minutes`), então entra na fase 4 como parte própria, com teste.
-- **Os quatro ajustes sem protótipo estão aprovados.**
+- **Ajustes sem protótipo:**
+  - aprovados: 1, 2 e 4;
+  - o 3 (bestiário) foi desfeito no mesmo dia. Com os modos, a janela pelo + do painel Mobs serve para pôr mob no meio do combate sem trocar de modo, então ficam a janela e o painel.
 
 ### Depois de ver o protótipo (2026-12-14)
 

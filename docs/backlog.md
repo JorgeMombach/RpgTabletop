@@ -271,7 +271,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
       - saíram as dicas sem uso.
     - Feitos também: CHANGELOG, README e roteiro 2.18.
     - typecheck e os 825 testes passaram. Conferido na tela; fotos em `.dev/fotos/b32/30-*` e `31-*`.
-    - **Ajuste 3 não feito, de propósito.** Era o "+ do painel Mobs abre o Bestiário da aba Mesa em vez da janela". Com os modos (A), o Bestiário vai para o *Preparar*. Durante o combate, a janela evita trocar de modo para pôr um mob, e o painel e a janela usam o mesmo componente. Ficam os dois.
+    - **Ajuste 3 não feito, de propósito.** Era o "+ do painel Mobs abre o Bestiário da aba Mesa em vez da janela". Com os modos (A), o Bestiário vai para o *Preparar*. Durante o combate, a janela evita trocar de modo para pôr um mob, e o painel e a janela usam o mesmo componente. Ficam os dois, e o dono concordou em 2026-12-14.
     - **Próximo:** parte 2, E (linhas limpas).
   - **Fase 3 (2026-12-14): o dono viu o protótipo.**
     - Entram A (modos Preparar e Jogar), D (Ctrl+K cobrindo o sistema todo), E (linhas limpas) e o relógio único.
