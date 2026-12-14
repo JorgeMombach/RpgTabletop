@@ -1,11 +1,12 @@
-import { Button, SegmentedControl, Select, Slider, Stack, Text } from "@mantine/core";
+import { Button, Select, Slider, Stack, Text } from "@mantine/core";
 import { IconVolume } from "@tabler/icons-react";
-import { LIGHTS, LIMITS, WEATHERS, type ClientState, type LightId, type WeatherId } from "@rpg/shared";
+import { LIMITS, WEATHERS, type ClientState, type WeatherId } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
 import { inTheDark } from "../format";
 import { t as tr, useT } from "../i18n";
 import { lightLabel, soundLabel, weatherGroupLabel, weatherLabel } from "../labels";
+import { clockTime } from "./ClockPanel";
 import { Panel } from "./Panel";
 
 const NONE = "__nenhum";
@@ -42,7 +43,7 @@ function LiveSlider(props: { value: number; min: number; max: number; label: (v:
 }
 
 /**
- * Clima e luz do mapa (E26), só para o mestre: todos veem igual, por cima do mapa.
+ * Clima do mapa (E26), só para o mestre: todos veem igual, por cima do mapa. A hora do dia fica no relógio do mapa (B-31).
  * Sugere o ambiente sonoro que combina (E25), sem ligar sozinho.
  */
 export function WeatherPanel({ state }: { state: ClientState }) {
@@ -106,17 +107,11 @@ export function WeatherPanel({ state }: { state: ClientState }) {
           )}
         </>
       )}
+      {/* A hora do dia e a lua mudam no relógio do canto do mapa (B-31). */}
       <Stack gap={2}>
         <Text size="xs" c="dimmed">
-          {t("weather.light")}
+          {t("weather.lightHint", { time: clockTime(w.minutes), light: lightLabel(w.light) })}
         </Text>
-        <SegmentedControl
-          fullWidth
-          data={(Object.keys(LIGHTS) as LightId[]).map((value) => ({ value, label: lightLabel(value) }))}
-          value={w.light}
-          onChange={(v) => act("weather:set", { light: v as LightId })}
-          aria-label={t("weather.lightLabel")}
-        />
         {dark.length > 0 && (
           <Text size="xs" c="bronze.4" mt={4}>
             {t("dark.gmList", { names: dark.map((a) => a.name).join(", ") })}

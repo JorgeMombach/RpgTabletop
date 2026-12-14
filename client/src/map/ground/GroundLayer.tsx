@@ -1,7 +1,7 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Layer } from "react-konva";
-import { duneMask, gestureResolution, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import { duneMask, gestureResolution, LIGHT_PRESETS, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
@@ -22,7 +22,7 @@ import type { FogInput } from "./fogPass";
 import type { LightingInput } from "./lightPass";
 import type { ReliefJob, ReliefResult } from "./reliefTypes";
 import { addTime, groundDiagnostics, timed } from "./groundDiagnostics";
-import { SCENE_LIGHT } from "./sceneLight";
+import { sceneLightAt } from "./sceneLight";
 import type { WaterJob, WaterResult, WaterRock } from "./waterTypes";
 
 /**
@@ -53,6 +53,8 @@ export const ZOOM_SETTLE_MS = 150;
 const NO_RELIEF: ReliefChunks = {};
 /** Espera depois do último traço de relevo antes de refazer a costa do mar (pintar relevo não refaz a água a cada traço). */
 const SEA_RELIEF_SETTLE_MS = 600;
+/** Passo da hora (minutos) em que a sombra do relevo acompanha o sol (B-31). */
+const RELIEF_SUN_STEP = 30;
 /** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
 const ZOOM_OUT_MARGIN = 1.4;
 
@@ -698,13 +700,15 @@ export const GroundLayer = memo(function GroundLayer({
     setVersion((value) => value + 1);
   }, [renderer, mapQuality]);
 
-  // Sombra do relevo: segue a luz da cena (sem luz na placa, fica a de dia).
-  const sceneId = lighting?.scene ?? "day";
+  // Sombra do relevo: segue a luz da cena (sem luz na placa, fica a de dia). Recalcular a sombra do relevo pesa: ela
+  // anda em passos de meia hora do jogo (girar o relógio não refaz a cada minuto), a luz geral acompanha minuto a minuto.
+  const reliefMinutes = Math.round((lighting?.minutes ?? LIGHT_PRESETS.day.minutes) / RELIEF_SUN_STEP) * RELIEF_SUN_STEP;
+  const reliefMoon = lighting?.moon ?? false;
   useEffect(() => {
     if (!renderer) return;
-    renderer.setReliefSun(SCENE_LIGHT[sceneId]);
+    renderer.setReliefSun(sceneLightAt(reliefMinutes, reliefMoon));
     setVersion((value) => value + 1);
-  }, [renderer, sceneId]);
+  }, [renderer, reliefMinutes, reliefMoon]);
 
   // Relógio da água: no máximo 30 quadros por segundo, só com água na tela. Cada quadro passa pelo detector (o mesmo
   // do vento): aparelho que não aguenta para a água e as plantas. Aba oculta: o navegador já pausa.

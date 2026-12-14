@@ -1,4 +1,4 @@
-import { APP_VERSION, type AttackElement, type AttackForm } from "@rpg/shared";
+import { APP_VERSION, DAY_MINUTES, type AttackElement, type AttackForm } from "@rpg/shared";
 import Konva from "konva";
 import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
@@ -34,6 +34,7 @@ export type ScenarioId =
   | "tokenDrag"
   | "tokenSlide"
   | "attacks"
+  | "dayCycle"
   | "forestWind";
 
 export interface ScenarioResult {
@@ -322,6 +323,19 @@ async function attacksScenario(attackerId: string, targetIds: string[]) {
   await wait(1600);
 }
 
+/**
+ * Girar a hora do dia (B-31): um dia inteiro em passos de 15 minutos, um envio a cada 120 ms (o ritmo do arraste no
+ * relógio do mapa). A luz, as sombras das paredes e o sol do relevo andam juntos; no fim volta para a noite da cena.
+ */
+async function dayCycleScenario() {
+  for (let minutes = 0; minutes < DAY_MINUTES; minutes += 15) {
+    void act("weather:set", { minutes });
+    await wait(120);
+  }
+  await act("weather:set", { light: "night" });
+  await settle();
+}
+
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
 async function keyPanScenario() {
   const press = (type: "keydown" | "keyup") => document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
@@ -507,6 +521,11 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
         useApp.setState({ diceAnim });
         for (const id of placed) await act("mob:remove", { id });
       }
+    }
+    if (wanted("dayCycle")) {
+      fitMap();
+      await settle();
+      scenarios.dayCycle = await measure(dayCycleScenario, 0);
     }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);
     return {

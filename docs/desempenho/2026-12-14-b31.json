@@ -1,0 +1,30 @@
+{
+  "when": "2026-12-14T17:46:53.734Z",
+  "version": "2.17.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "dayCycle": {
+      "frames": 394,
+      "medianMs": 16.8,
+      "p95Ms": 166.7,
+      "worstMs": 216.5,
+      "heapMb": 196.9,
+      "gl": {
+        "textures": 91,
+        "buffers": 87,
+        "programs": 152,
+        "framebuffers": 27
+      }
+    }
+  },
+  "connections": 1,
+  "notas": [
+    "Medido no dev (React de desenvolvimento): cada envio do estado custa ~150 ms na cena pesada, qualquer que seja a ação (chat:send dá o mesmo); sem o medalhão e sem o sol do relevo (A/B) o número não muda.",
+    "Mesma cena no build de produção (node dist/server.cjs, arquivo de sessão da cena pesada): ~30-50 ms por envio; o dia inteiro em passos de 15 min a cada 120 ms deu mediana 16,7 / p95 33,5 / pior 67 ms; a cada 240 ms, 16,7 / 33,1 / 50 ms."
+  ]
+}

@@ -1,11 +1,11 @@
 import type { TorchFlicker } from "../torchModels";
 import type { TorchDraw } from "./torchPass";
-import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, type LightId, type Segment, type FrameClip } from "@rpg/shared";
+import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, lightBand, type Segment, type FrameClip } from "@rpg/shared";
 import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_BLUR_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
 import type { HeightMap } from "./heightPass";
-import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, type SceneLight } from "./sceneLight";
+import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, sceneLightAt, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
 /**
@@ -37,7 +37,9 @@ export interface LightSource {
 export interface LightingInput {
   blockers: Segment[];
   sources: LightSource[];
-  scene: LightId;
+  /** Hora do dia da cena (minutos desde a meia-noite) e a lua (B-31): a luz é contínua por elas. */
+  minutes: number;
+  moon: boolean;
   /** Brilho mínimo (mestre); `null` = escuridão de verdade. */
   floor: [number, number, number] | null;
   /** Cômodos fechados (`wallRooms`): o telhado invisível (docs/design/paredes.md). */
@@ -154,6 +156,8 @@ export class LightPass {
   private current: SceneLight = SCENE_LIGHT.day;
   /** Troca da luz da cena: de onde partiu e quando (ms); termina meio segundo depois. */
   private fadeFrom: SceneLight = SCENE_LIGHT.day;
+  /** Luz da hora pedida (para onde a troca suave vai). */
+  private goal: SceneLight = SCENE_LIGHT.day;
   private fadeStart = -Infinity;
   /**
    * Teste de desempenho (B-08): marca o começo de cada parte do mapa de luz (o `GroundRenderer` liga no passo medido
@@ -186,11 +190,13 @@ export class LightPass {
     this.input = input;
     // paredes novas: os leques das luzes de área são refeitos
     if (previous?.blockers !== input.blockers) this.releaseAreaFans();
-    let changed = previous === null || previous.scene !== input.scene || previous.floor?.join() !== input.floor?.join();
+    const sceneChanged = previous === null || previous.minutes !== input.minutes || previous.moon !== input.moon;
+    let changed = sceneChanged || previous?.floor?.join() !== input.floor?.join();
+    if (sceneChanged) this.goal = sceneLightAt(input.minutes, input.moon);
     if (previous === null) {
-      this.current = SCENE_LIGHT[input.scene];
+      this.current = this.goal;
       this.fadeStart = -Infinity;
-    } else if (previous.scene !== input.scene) {
+    } else if (sceneChanged) {
       // Parte de onde a luz está agora (mesmo no meio de outra troca).
       this.fadeFrom = this.current;
       this.fadeStart = animate ? performance.now() : -Infinity;
@@ -463,7 +469,7 @@ export class LightPass {
     if (!input) return null;
     // Troca suave da luz da cena, contada desde a mudança (pelo relógio real).
     const k = Math.min(1, (performance.now() - this.fadeStart) / 1000 / SCENE_BLEND_SECONDS);
-    this.current = blendSceneLight(this.fadeFrom, SCENE_LIGHT[input.scene], k);
+    this.current = blendSceneLight(this.fadeFrom, this.goal, k);
     const scene = this.current;
     // A luz é suave: calculada em meia resolução e esticada com filtro na saída.
     const lightWidth = Math.max(1, Math.ceil(width / 2));
@@ -641,7 +647,7 @@ export class LightPass {
 
   /** Luz de dia na cena: a luz da tocha quase não aparece, e a chama pode ficar parada. */
   get daylight(): boolean {
-    return this.input?.scene === "day";
+    return !!this.input && lightBand(this.input.minutes, this.input.moon) === "day";
   }
 
   /** Alguma tocha (a chama ou a luz até o alcance) aparece na tela: só então a tremulação pede quadros. */

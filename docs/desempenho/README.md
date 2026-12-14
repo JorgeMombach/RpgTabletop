@@ -25,6 +25,7 @@ Depois ela mede 8 situações:
 | `tokenDrag` | arrasta um token 6 casas, larga (pouso com poeira) e volta (B-29); falha se o token não chegar |
 | `tokenSlide` | o token muda de casa 4 vezes sem arraste, como chega de outro jogador (deslize e pouso, B-29) |
 | `attacks` | 8 ataques com 2 alvos cada, de uma vez, e depois os 8 danos (efeitos de ataque, B-30; dados 3D desligados no cenário). O p95 é das 16 rolagens chegando, não do efeito: sem alvo dá o mesmo (2026-12-14) |
+| `dayCycle` | o dia inteiro em passos de 15 min, um envio a cada 120 ms, o ritmo do arraste no relógio do mapa (B-31). No dev o p95 é o custo de cada envio do estado no React de desenvolvimento (~150 ms na cena pesada, o chat dá o mesmo); no build de produção deu p95 33 ms (2026-12-14) |
 
 Os números de cada cenário:
 - **tempo entre quadros:** mediana, piores 5% e o pior, em ms (16,7 = 60 quadros por segundo);
