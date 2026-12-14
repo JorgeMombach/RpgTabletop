@@ -252,13 +252,56 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** o SVG do relógio é refeito a cada mudança, então a captura do ponteiro e os ouvintes do arraste ficam no contêiner (`dialRef`), não no elemento clicado. A hora local (`draft`) só sai quando o arraste acabou e não há envio pendente (`settle`), senão a resposta atrasada do servidor faz o ponteiro voltar. Medir o `?bench` com o servidor de outro dev: o React de desenvolvimento domina o número; para decidir, medir no build (arquivo de sessão da cena pesada importado em `node dist/server.cjs --port …`).
   - Conferido na tela (dev, notebook): arraste, rolar, clima no anel, lua, Esc; mapa na largura mínima (480 px) com e sem combate (medalhão embaixo) e mapa largo com 10 combatentes na trilha (medalhão em cima). Falta só o roteiro do dono (`docs/testes/2.18.md`, B-31 fases 2 e 3). O medalhão não aparece na tela de celular do jogador (`MobileShell`, `compact`): ficou assim de propósito, não conferido em aparelho.
 
-### B-32 — Menos botões, menos carga: redesenho dos fluxos (G) · em andamento (feat/ajustes-2.18), fase 1
+### B-32 — Menos botões, menos carga: redesenho dos fluxos (G) · em andamento (feat/ajustes-2.18), fase 3
 - **Por quê:** "temos muitos botões, nosso design é muito quadrado, só botões que executam algo"; "o app como um todo já está bem saturado". Exemplo do que deu certo: clicar no token abre o atalho das ações dele (`map/TokenMenu.tsx`). Quer modernizar os fluxos e diminuir a carga cognitiva; aceita muitas sugestões.
 - **Fases:** (1) levantamento tela a tela (mestre e jogador, computador e celular): cada botão, quantas vezes se usa numa sessão real, o que é preparação (antes do jogo) e o que é jogo (durante); (2) comparação com outras mesas virtuais e jogos (menus de contexto, menu radial, paleta de comandos com busca, ferramentas por modo "Preparar" e "Jogar"); (3) protótipos clicáveis em página de teste (ADR-22) para o dono escolher; (4) passar por partes, um painel por vez. Ideias de partida: separar modo *Preparar* (construir o mapa) de modo *Jogar*; menu de contexto também no chão e nos objetos (clicar no mapa vazio = pôr tocha, efeito, ping…); busca de comandos (Ctrl+K) para achar "moldura", "clima" etc.; esconder o raro atrás de "mais".
 - **Pronto quando:** fase a fase; o critério da fase 1 é o levantamento aprovado pelo dono.
 - **Testes:** fotos de antes/depois por painel; nenhum fluxo perde função (roteiro da versão).
 - **Onde mexer:** `client/src/components/` (Shell, GmTabs, painéis), `map/BattleMap.tsx` (barra do mapa); skill `interface`; [design/guia-visual.md](design/guia-visual.md).
-- **Notas:** 2026-12-14, fase 1 escrita e **esperando a aprovação do dono**.
+- **Notas:**
+  - **Fase 3 (2026-12-14): o dono viu o protótipo.**
+    - Entram A (modos Preparar e Jogar), D (Ctrl+K cobrindo o sistema todo), E (linhas limpas) e o relógio único.
+    - Saem B (barra flutuante no clique do token: polui ao clicar ou arrastar) e C (barra de ação).
+    - Detalhes em *Depois de ver o protótipo*, em fluxos.md.
+    - Falta o dono confirmar os menus do botão direito no chão e nos objetos.
+    - **Fase 4, ordem atualizada (substitui a de baixo), uma parte por sessão:**
+      1. Os 4 ajustes sem protótipo.
+      2. E (linhas limpas).
+      3. D (registro único de comandos e paleta Ctrl+K, com um teste de cobertura).
+      4. Menus do chão e dos objetos, se o dono confirmar.
+      5. A (modos).
+      6. Um relógio só (contrato e servidor, com teste; skill `acao-nova`).
+  - **Primeira versão do protótipo e da ordem (antes da avaliação acima):**
+    - Página [design/fluxos-teste.html](design/fluxos-teste.html), aberta com `npm run paginas`. Tem as direções A a E clicáveis e a troca entre a tela do mestre e a da jogadora.
+    - O dono já decidiu (ver *Decisões do dono* em fluxos.md):
+      - A a E entram todas;
+      - no modo Jogar, construir fica atrás de um botão (martelo);
+      - os dois relógios viram um;
+      - ataques, magias e recursos saem do painel Selecionado e ficam na barra de ação.
+    - Fotos do protótipo em `.dev/fotos/b32/20-*` e `21-*`.
+    - **Fase 4, ordem sugerida, uma parte por sessão:**
+      1. Os 4 ajustes sem protótipo.
+      2. E (linhas limpas).
+      3. D (Ctrl+K).
+      4. B (barra do token e menus no chão e nos objetos).
+      5. C (barra de ação e Dados enxuto).
+      6. A (modos).
+      7. Um relógio só. Mexe em `clock`, `weather.minutes`, contrato e servidor, com teste. Carregar a skill `acao-nova`.
+    - Em todas as partes, carregar a skill `interface` e fotografar antes e depois.
+  - **Fase 2 (2026-12-14), aprovada.** As 4 perguntas foram respondidas.
+    - Em [design/fluxos.md](design/fluxos.md), seções *Fase 2* e *Direções para os protótipos*.
+    - A comparação cobre Foundry, Roll20, Owlbear Rodeo, Fantasy Grounds, TaleSpire e padrões de jogos e programas. Foi escrita de memória, sem conferir versão a versão.
+    - Seis direções:
+      - A: modos Preparar e Jogar;
+      - B: barra flutuante no clique do token e menu no chão;
+      - C: barra de ação do personagem no lugar de metade do painel Dados;
+      - D: paleta Ctrl+K;
+      - E: ícones das linhas só ao passar o mouse;
+      - F: radial no celular, como alternativa.
+    - Quatro ajustes que não precisam de protótipo, também listados lá.
+    - Quatro perguntas abertas ao dono: quais direções prototipar, construir no modo Jogar, juntar os dois relógios, e a barra de ação versus os ataques da ficha.
+    - Sugestão para a fase 3: uma página de teste (ADR-22) com a tela do mestre clicável juntando A, B e C, mais D e E como detalhes.
+  - **Fase 1 (2026-12-14), aprovada pelo dono sem correções.**
   - O levantamento está em [design/fluxos.md](design/fluxos.md). Para cada tela e painel, ele traz:
     - o que tem;
     - se é *Preparar* ou *Jogar*;

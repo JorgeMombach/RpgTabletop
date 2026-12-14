@@ -1,6 +1,6 @@
 # Fluxos e carga da interface (B-32)
 
-Levantamento da fase 1 do [B-32](../backlog.md), feito em 2026-12-14 na branch `feat/ajustes-2.18`, para o dono aprovar antes da comparação com outras mesas (fase 2) e dos protótipos (fase 3). Nada mudou no app nesta fase.
+Levantamento (fase 1) e comparação com outras mesas e jogos (fase 2) do [B-32](../backlog.md), feitos em 2026-12-14 na branch `feat/ajustes-2.18`. As direções do fim viram protótipos na fase 3, para o dono escolher. Nada mudou no app nessas duas fases.
 
 ## Por quê
 
@@ -159,7 +159,139 @@ Isto não é proposta, só onde a carga aparece. As ideias de saída vêm na fas
 8. **Gestos sem sinal na tela:** duplo clique numa linha abre a ficha, a roda do mouse no relógio muda a hora e o clique direito no token abre o menu.
 9. **A tela do jogador já é enxuta.** O ganho maior está no mestre. No jogador, sobram o painel Dados e o *Na sessão*, que quase não se usa.
 
-## Pendente nesta fase
+O dono aprovou o levantamento em 2026-12-14, sem correções.
 
-- O dono corrige *Uso* e *Momento* (e o que mais estranhar).
-- Com o levantamento aprovado, a fase 2 compara com outras mesas virtuais e jogos: menu de contexto no chão e nos objetos, menu radial, busca de comandos (Ctrl+K), modos *Preparar* e *Jogar*, o raro atrás de "mais".
+## Fase 2: como outras mesas e jogos resolvem
+
+As descrições abaixo são de memória, do jeito que cada ferramenta costuma funcionar, sem conferir versão a versão. O que interessa é o padrão, não o detalhe de cada produto.
+
+### Mesas virtuais
+
+| Ferramenta | O que faz bem | O que pesa |
+|---|---|---|
+| **Foundry VTT** | Barra vertical de ferramentas por *camada*, colada no mapa: tokens, medidas, desenho, paredes, luz, som, notas. A ferramenta escolhida mostra as opções dela numa segunda coluna ao lado. O botão direito no token abre o *HUD* em volta dele: vida, condições e esconder, sem ir a painel nenhum. A barra lateral direita é um trilho de abas (chat, combate, atores, cenas…), uma aberta por vez | Muitas camadas e janelas soltas. Quem começa se perde |
+| **Roll20** | Token selecionado ganha barrinhas de vida editáveis e marcadores em cima dele. *Token actions* aparecem numa faixa no alto da tela, só com o token selecionado | Menu do botão direito comprido; as camadas (mapa, tokens, GM) confundem |
+| **Owlbear Rodeo** | Interface mínima, com o mapa ocupando quase tudo. Ferramentas em poucos ícones e menu de contexto curto no item clicado. O resto vem por extensões | Faz pouco sozinho, e o nosso app faz muito mais |
+| **Fantasy Grounds** | **Menu radial** no botão direito: as ações em círculo em volta do cursor, com submenus | Visual antigo; o radial com muitas fatias vira labirinto |
+| **TaleSpire** | Modo de construir e modo de jogar bem separados; menus radiais em volta da peça | É 3D, então só o conceito serve |
+
+### Jogos e programas de criação
+
+| Fonte | Padrão | Por que interessa |
+|---|---|---|
+| **Baldur's Gate 3, Divinity, MMOs** | **Barra de ação** na base da tela, com os ataques, magias e recursos *do personagem escolhido*. A ficha completa abre à parte | É o que o painel Dados tenta ser: o jogador quer "atacar com a espada", não montar d20 + bônus |
+| **XCOM, Into the Breach** | Selecionou a unidade, a tela mostra só as ações dela, perto dela | Menos opções na tela de cada vez |
+| **The Sims, Cities: Skylines** | **Modo construir** separado do **modo viver**, com ferramentas diferentes em cada um | É o *Preparar* × *Jogar* |
+| **Blender** | **Menu de pizza** (radial) numa tecla, com até 8 itens, sempre na mesma posição. A mão decora o gesto | Radial funciona com poucos itens fixos |
+| **Figma, Photoshop, Google Docs** | **Barra flutuante contextual** perto da seleção, com as 3 a 5 ações mais comuns e um "⋯" para o resto | O menu do token aparecendo com o clique comum |
+| **VS Code, Figma, Linear, Notion** | **Paleta de comandos** (Ctrl+K): digita o que quer ("moldura", "chuva", "salvar") e executa | Acha o raro sem decorar onde ele mora |
+| **Gmail, Linear, Notion** | Ações da linha só aparecem **ao passar o mouse** ou num "⋯" | É o caso dos ícones repetidos em cada linha |
+
+## Direções para os protótipos
+
+Cada direção ataca um ou mais dos nove pontos de carga (número entre parênteses). Elas combinam entre si: não é para escolher uma só.
+
+### A. Modos *Preparar* e *Jogar* (pontos 1 e 5)
+
+- Um seletor no topo, só para o mestre: **Preparar** | **Jogar**.
+- **Jogar** (padrão ao abrir uma sessão com combate ou jogadores conectados):
+  - a coluna esquerda fica com o que se usa durante o jogo: Iniciativa e combate, Mobs, NPCs, Aliados e Efeitos;
+  - numa aba *Cena* ficam Mostrar para a mesa, Tabelas (rolar), efeitos de som, clima e hora;
+  - as ferramentas de construir somem.
+- **Preparar:**
+  - Cenas, Construir, Mapa, Bestiário, Tabelas (editar), Diário, Sessão e Convidar;
+  - as ferramentas de construir vão para uma barra vertical colada no mapa, como no Foundry. A opção da ferramenta aparece ao lado dela, não no fim da coluna.
+- Trocar de modo não muda nada para os jogadores. Os atalhos de teclado continuam valendo nos dois modos.
+
+### B. Menu do token com o clique comum, e menu também no chão (ponto 3)
+
+- O clique no token seleciona **e** mostra uma barra flutuante curta em cima dele:
+  - vida (campo com Dano e Cura);
+  - Condição;
+  - tocha;
+  - "⋯" para o resto (altura, esconder, tirar do mapa, remover).
+- O botão direito continua abrindo o menu inteiro, como hoje.
+- **Clique direito no chão vazio**, só o mestre:
+  - Ping aqui;
+  - Pôr tocha;
+  - Efeito aqui;
+  - Pôr mob aqui (abre o bestiário já com a casa escolhida);
+  - Levar o grupo para cá.
+- **Clique direito num objeto, porta ou baú:** as ações daquela peça (abrir, trancar, girar, apagar).
+- No celular, o toque longo faz o mesmo que o clique direito.
+
+### C. Barra de ação do personagem (ponto 2)
+
+- Com um personagem selecionado (o próprio, para o jogador), uma faixa na base do mapa mostra:
+  - os ataques e as magias dele como botões ("Espada +5 · 1d8+3");
+  - os recursos com o contador;
+  - os slots de magia.
+- Um clique rola o ataque, e o dano fica pronto ao lado, com a mira.
+- O painel Dados encolhe para os dados livres e o log:
+  - os 7 dados ficam numa linha;
+  - Qtd., Modificador, expressão e fórmulas ficam atrás de "Mais dados";
+  - *Rolar como*, *Pedir rolagem* e a regra fora de combate vão para o mestre num menu só.
+
+### D. Paleta de comandos, Ctrl+K (pontos 1 e 8)
+
+- Uma caixa de busca no meio da tela, que abre com Ctrl+K ou com uma lupa na barra do topo.
+- Acha ações ("moldura", "chuva", "tocar trovão", "salvar sessão", "próximo turno"), combatentes ("Goblin 2" seleciona e leva a câmera até ele), cenas e tabelas.
+- Cada resultado mostra o atalho de teclado, quando tem. Assim a pessoa aprende o atalho usando a paleta.
+- É a direção mais barata: não muda tela nenhuma, só acrescenta um caminho.
+
+### E. Linhas limpas (ponto 4)
+
+- Nas listas de Iniciativa, Mobs, NPCs, Efeitos e Cenas, os ícones só aparecem ao passar o mouse ou com a linha selecionada.
+- Fica sempre visível só o que muda o jogo de relance: o olho de oculto (como estado, não como botão) e o interruptor do efeito.
+- No celular, que não tem mouse, os ícones vão para um "⋯" na linha.
+
+### F. Menu radial (só se B não bastar)
+
+- Para o toque longo no celular, um radial de até 8 fatias fixas em volta do token: Dano, Cura, Condição, Tocha, Mover, Mirar, Ficha, ⋯.
+- Fica como alternativa a B: com 8 itens fixos é rápido, mas com mais que isso vira labirinto, como no Fantasy Grounds.
+
+## Ajustes que não precisam de protótipo
+
+São pequenos e de caminho claro. Podem entrar já, junto com a fase 4 ou antes:
+
+1. **Preferências só em Configurações.**
+   - *Reduzir efeitos* e *Câmera segue a vez* saem da barra do mapa.
+   - *Animar rolagens* sai do painel Dados.
+   - A regra de rolagem fora de combate fica só em Configurações → Mesa, e o painel Dados mostra só o estado dela, como etiqueta.
+2. **Nomes do relógio:** "Descanso curto (1 h)" e "Descanso longo (8 h)" viram "Passar 1 h" e "Passar 8 h". Ou então aplicam o descanso de verdade, mas isso é decisão de produto, ver a pergunta 3.
+3. **O + do painel Mobs** abre o mesmo painel Bestiário (na aba dele), em vez de uma segunda janela com o mesmo conteúdo.
+4. **Sair** vai para o menu do nome, na barra do topo, junto com *Sobre*, como no celular.
+
+## Decisões do dono (2026-12-14)
+
+- **Direções A a E entram todas**, juntas numa página de teste: [fluxos-teste.html](fluxos-teste.html). F (radial) fica de fora.
+- **Construir no modo Jogar: é possível que sim.**
+  - No *Jogar*, a barra vertical de construir fica recolhida num botão só (martelo) na barra do mapa.
+  - Um clique abre a barra inteira, sem trocar de modo. As teclas das ferramentas continuam valendo.
+- **Os dois relógios viram um.**
+  - A hora da aventura (dia e hora) manda sempre na luz do mapa.
+  - O relógio do céu passa a ser o jeito visual de mexer nela.
+  - A caixa "A luz do clima acompanha a hora" deixa de existir.
+  - Isso mexe no contrato e no servidor (`clock` e `weather.minutes`), então entra na fase 4 como parte própria, com teste.
+- **Os quatro ajustes sem protótipo estão aprovados.**
+
+### Depois de ver o protótipo (2026-12-14)
+
+- **Entram A, D e E, e o relógio único.**
+- **B: a barra flutuante no clique do token sai.**
+  - Motivo do dono: o clique comum (e o arraste) abriria opções toda vez e poluiria a tela.
+  - O token continua como hoje:
+    - o clique seleciona;
+    - o arraste move;
+    - as ações ficam no menu, que abre com o botão direito, o toque longo ou Enter.
+  - **Dúvida em aberto:** os menus do *chão* e dos *objetos* (baú, porta) também abrem só pelo botão direito, então não poluem. Falta o dono confirmar se ficam.
+- **C: a barra de ação sai.**
+  - O painel Dados e as abas da ficha no Selecionado continuam como hoje.
+  - A decisão de tirar os ataques do Selecionado caiu junto.
+  - Os ajustes de preferências do painel Dados (ajuste 1) continuam valendo.
+- **D: a busca tem que cobrir o sistema todo.**
+  - Toda ação que existe em botão, menu ou atalho entra na paleta: dos painéis, do mapa, do token, das configurações.
+  - Se faltar algo, a busca perde a confiança e ninguém usa.
+  - Na fase 4, as ações ficam num **registro único de comandos**, e a paleta e os atalhos leem esse registro.
+  - Um teste confere que toda ação do inventário (levantamento da fase 1) está registrada.
+
