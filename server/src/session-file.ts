@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {
   emptyFog,
+  isAttackElement,
+  isAttackForm,
   ABILITIES,
   APP_VERSION,
   COINS,
@@ -189,6 +191,8 @@ function spell(raw: unknown): Spell {
   if (s.bonus !== undefined) out.bonus = int(s.bonus, "acerto da magia", -20, 40);
   const damage = optText(s.damage, "dano da magia", LIMITS.dice.exprLength);
   if (damage) out.damage = damage;
+  // Efeito no mapa (B-30); arquivos antigos não têm, e valor desconhecido é ignorado.
+  if (isAttackElement(s.element)) out.element = s.element;
   return out;
 }
 
@@ -198,6 +202,7 @@ function savedAttack(raw: unknown): SavedAttack {
   if (a.bonus !== undefined) out.bonus = int(a.bonus, "ataque", -20, 40);
   const damage = optText(a.damage, "ataque", LIMITS.dice.exprLength);
   if (damage) out.damage = damage;
+  if (isAttackElement(a.element)) out.element = a.element;
   return out;
 }
 
@@ -295,6 +300,7 @@ function sheet(out: Combatant, c: Obj) {
       if (i.bonus !== undefined) out.bonus = int(i.bonus, "item", -20, 40);
       const damage = optText(i.damage, "item", LIMITS.dice.exprLength);
       if (damage) out.damage = damage;
+      if (isAttackElement(i.element)) out.element = i.element;
       if ((out.bonus !== undefined || out.damage) && i.wielded !== undefined && bool(i.wielded, "item")) out.wielded = true;
       return out;
     });
@@ -538,6 +544,18 @@ function logEntry(raw: unknown): LogEntry {
     const t = obj(e.table, "log");
     out.table = { id: requireString(t.id, "Log"), name: text(t.name, "log", LIMITS.tableName), die: text(t.die, "log", 12), value: int(t.value, "log", 0, 1e6) };
   }
+  // Ataque com alvo (B-30); arquivos antigos não têm.
+  if (typeof e.byId === "string" && e.byId.length <= 64) out.byId = e.byId;
+  if (e.targetIds !== undefined) {
+    const targetIds = list(e.targetIds, "log", LIMITS.attackTargets).map((id) => requireString(id, "Log"));
+    if (targetIds.length > 0) out.targetIds = targetIds;
+  }
+  if (typeof e.targetEffectId === "string" && e.targetEffectId.length <= 64) out.targetEffectId = e.targetEffectId;
+  if (e.fx !== undefined) {
+    const fx = obj(e.fx, "log");
+    if (isAttackElement(fx.element) && isAttackForm(fx.form)) out.fx = { element: fx.element, form: fx.form };
+  }
+  if (e.outcome === "hit" || e.outcome === "miss") out.outcome = e.outcome;
   return out;
 }
 

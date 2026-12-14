@@ -1,6 +1,6 @@
 # Efeitos de ataque de um token no outro
 
-Desenho do B-30, começado em 2026-12-14 na branch `feat/ajustes-2.18`. **Status: aprovado pelo dono em 2026-12-14, com as 5 respostas propostas no fim; fase 2 (página de teste) pronta, esperando aprovação.** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
+Desenho do B-30, começado em 2026-12-14 na branch `feat/ajustes-2.18`. **Status: aprovado pelo dono em 2026-12-14, com as 5 respostas propostas no fim; página de teste aprovada em 2026-12-14 (com corte, perfuração e impacto diferentes); fase 3 (contrato e servidor) pronta.** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
 
 ## Por quê
 
@@ -75,7 +75,8 @@ O dono quer "efeitos de ataques (luz, raios, sei lá)". Hoje um ataque é só um
   - `dice:roll` ganha `targetIds?: string[]` (combatentes) e `targetEffectId?: string` (área). O limite de alvos vai para `LIMITS`.
   - A linha do log guarda `byId` (o atacante), `targetIds`, `targetEffectId`, o efeito (`fx: { form, element }`) e `outcome?: "hit" | "miss"`.
   - Ação nova `roll:outcome` (`{ logId, outcome }`): só quem rolou ou o mestre, só em linha de ataque.
-  - `SavedAttack`, `Spell` e `InventoryItem` ganham o campo opcional do efeito.
+  - `SavedAttack`, `Spell` e `InventoryItem` ganham o campo opcional do efeito (`element`; vazio = adivinhar pelo nome).
+  - Como ficou (fase 3): o `fx` só é guardado quando há alvo; alvo só em ataque ou dano; `roll:outcome` com `null` tira a marcação. O dano marca o ataque **mais recente** de quem rolou (se for no mesmo alvo e no mesmo turno; um ataque mais novo em outro alvo encerra a busca). No filtro do jogador, sem atacante e sem nenhum alvo que ele recebe, o `fx` também some.
 - **Servidor:**
   - Valida: alvos que existem na cena atual, sem repetir, até o limite; área que existe.
   - O dano sem marcação marca o ataque mais recente do mesmo atacante no mesmo alvo, dentro do mesmo turno.

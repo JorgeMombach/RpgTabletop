@@ -33,6 +33,8 @@ export interface Spell {
   bonus?: number;
   /** Dano rolável (2d6+3), com botão na ficha; o resto continua no campo aberto `note`. */
   damage?: string;
+  /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
+  element?: AttackElement;
 }
 
 export const SPELL_LEVELS: SpellLevel[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -116,6 +118,8 @@ export interface SavedAttack {
   name: string;
   bonus?: number;
   damage?: string;
+  /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
+  element?: AttackElement;
 }
 
 /** Rolagem salva na ficha (Passo 8): um nome e uma fórmula ("Furtividade", "1d20+7"). */
@@ -133,6 +137,8 @@ export interface InventoryItem {
   /** Arma (com bônus e/ou dano, como um ataque salvo): empunhada, aparece nos ataques do personagem. */
   bonus?: number;
   damage?: string;
+  /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
+  element?: AttackElement;
   wielded?: true;
 }
 
@@ -391,6 +397,23 @@ export interface RollsState {
 /** Bloco de rolagem usado no combate (E16). */
 export type RollKind = "attack" | "damage";
 
+/**
+ * Efeito de ataque no mapa (B-30, docs/design/ataques.md): só desenho, o app não aplica nada (ADR-06).
+ * Elemento: os 13 tipos de dano do 5e mais cura. Forma: como o efeito vai do atacante ao alvo.
+ */
+export const ATTACK_ELEMENTS = ["corte", "perfuracao", "impacto", "fogo", "frio", "relampago", "acido", "veneno", "necrotico", "radiante", "forca", "trovao", "psiquico", "cura"] as const;
+export type AttackElement = (typeof ATTACK_ELEMENTS)[number];
+export const ATTACK_FORMS = ["golpe", "projetil", "feixe", "toque"] as const;
+export type AttackForm = (typeof ATTACK_FORMS)[number];
+export interface AttackFx {
+  element: AttackElement;
+  form: AttackForm;
+}
+export const isAttackElement = (value: unknown): value is AttackElement => ATTACK_ELEMENTS.some((element) => element === value);
+export const isAttackForm = (value: unknown): value is AttackForm => ATTACK_FORMS.some((form) => form === value);
+/** Resultado do ataque, marcado por quem rolou ou pelo mestre (o app não compara com a CA). */
+export type AttackOutcome = "hit" | "miss";
+
 export type RollMode = "normal" | "adv" | "dis";
 
 export type RollTerm =
@@ -471,6 +494,16 @@ export interface LogEntry {
    * num dado) e o valor sorteado. O texto da linha sorteada, já com os dados resolvidos, vai em `text`.
    */
   table?: { id: string; name: string; die: string; value: number };
+  /** Ataque ou dano com alvo (B-30): o combatente que rolou, de onde o efeito sai. */
+  byId?: string;
+  /** Combatentes mirados (até `LIMITS.attackTargets`). O jogador só recebe os ids de quem ele vê (view.ts). */
+  targetIds?: string[];
+  /** Área de efeito mirada (ataque em área): o efeito sai do atacante até ela. */
+  targetEffectId?: string;
+  /** Como o efeito é desenhado no mapa. */
+  fx?: AttackFx;
+  /** Acertou ou errou, marcado depois (só em ataque); rolar o dano no mesmo alvo marca acertou. */
+  outcome?: AttackOutcome;
 }
 
 /** Pedaço de texto do log: modelo em português e valores. */

@@ -6,6 +6,15 @@
  * em português. O teste `server/test/server-text.test.ts` falha se um texto novo do servidor ficar sem tradução.
  */
 export const SERVER_TEXT: Record<string, [string, string]> = {
+  // Ataque com alvo (B-30).
+  "Alvo só em ataque ou dano.": ["Targets only on attack or damage rolls.","Objetivo solo en ataque o daño."],
+  "No máximo {n} alvos.": ["At most {n} targets.","Como máximo {n} objetivos."],
+  "Alvo repetido.": ["Repeated target.","Objetivo repetido."],
+  "Efeito do ataque inválido.": ["Invalid attack effect.","Efecto de ataque no válido."],
+  "Resultado inválido.": ["Invalid result.","Resultado no válido."],
+  "Rolagem não encontrada.": ["Roll not found.","Tirada no encontrada."],
+  "Só dá para marcar acerto ou erro num ataque.": ["Hit or miss can only be marked on an attack.","Solo se puede marcar acierto o fallo en un ataque."],
+  "Só quem rolou ou o mestre marca o resultado.": ["Only whoever rolled or the GM can mark the result.","Solo quien tiró o el máster marca el resultado."],
   "Dê um título à entrada.": ["Give the entry a title.","Ponle un título a la entrada."],
   "Título: até {n} letras.": ["Title: up to {n} characters.","Título: hasta {n} letras."],
   "Etiqueta inválida.": ["Invalid tag.","Etiqueta no válida."],

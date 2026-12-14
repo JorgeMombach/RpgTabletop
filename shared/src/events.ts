@@ -2,7 +2,7 @@
 import type { FloorStroke } from "./floor";
 import type { ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainStroke } from "./terrain";
-import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag } from "./types";
+import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, AttackElement, AttackFx, AttackOutcome, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag } from "./types";
 import type { Bridge } from "./bridge";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
@@ -33,6 +33,8 @@ export interface AttackInput {
   name: string;
   bonus?: number | null;
   damage?: string;
+  /** B-30: efeito no mapa; `null` ou ausente = adivinhar pelo nome. */
+  element?: AttackElement | null;
 }
 
 export interface CombatantInput {
@@ -203,7 +205,9 @@ export interface ActionPayloads {
    * Com combate ativo, jogador só rola na própria vez, num pedido do mestre ou na reação (E16).
    */
   /** `name`: o que rolou (arma, magia, habilidade), na frente do rótulo no log: "Bola de fogo · Dano". */
-  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string };
+  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string; /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque ou dano. */ targetIds?: string[]; targetEffectId?: string; fx?: AttackFx };
+  /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */
+  "roll:outcome": { logId: string; outcome: AttackOutcome | null };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */
@@ -255,7 +259,7 @@ export interface ActionPayloads {
   "slots:restore": { id: string };
   /** Vida cheia + slots recuperados (o jogador decide quando). */
   "ally:restoreAll": { id: string };
-  "spell:add": { id: string; name: string; level: number; note?: string; bonus?: number | null; damage?: string };
+  "spell:add": { id: string; name: string; level: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
   "spell:remove": { id: string; spellId: string };
   /** Recurso com usos: sem `resourceId` cria; com, edita. */
   "resource:upsert": { id: string; resourceId?: string; name: string; max: number; recharge: Recharge; rechargeOn?: number; damage?: string };
@@ -273,7 +277,7 @@ export interface ActionPayloads {
   "savedRoll:upsert": { id: string; rollId?: string; name: string; expr: string };
   "savedRoll:remove": { id: string; rollId: string };
   /** Com `bonus` e/ou `damage`, o item é uma arma (pode ser empunhada); sem eles, item comum. */
-  "item:upsert": { id: string; itemId?: string; name: string; qty: number; note?: string; bonus?: number | null; damage?: string };
+  "item:upsert": { id: string; itemId?: string; name: string; qty: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };
@@ -730,6 +734,8 @@ export const LIMITS = {
   chatLength: 500,
   /** Entradas mantidas no log compartilhado. */
   logSize: 200,
+  /** Alvos de um ataque (B-30). */
+  attackTargets: 8,
   /** Tamanho máximo do dataURL (caracteres). */
   mapImageChars: 8_000_000,
   avatarChars: 300_000,

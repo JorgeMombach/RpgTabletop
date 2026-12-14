@@ -15,7 +15,7 @@ const { ctx } = useServer();
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 function fullGame(playerId: string, gmId: string): GameState {
-  const spell: Required<Spell> = { id: "s1", name: "Raio ardente", level: 2, note: "3 raios", bonus: 7, damage: "2d6" };
+  const spell: Required<Spell> = { id: "s1", name: "Raio ardente", level: 2, note: "3 raios", bonus: 7, damage: "2d6", element: "fogo" };
   // Aliado não pode ser oculto (só mobs e NPCs): `hidden` é conferido no mob abaixo.
   const thorin: Required<Omit<Combatant, "hidden">> = {
     id: "thorin",
@@ -48,7 +48,7 @@ function fullGame(playerId: string, gmId: string): GameState {
       { id: "r2", name: "Sopro de fogo", max: 1, used: 1, recharge: "dice", rechargeOn: 5, damage: "6d6" } satisfies Required<Resource>,
     ],
     attacks: [{ id: "a1", name: "Machado grande", bonus: 5, damage: "1d12+3" }],
-    inventory: [{ id: "i1", name: "Corda (15 m)", qty: 1, note: "de seda" }, { id: "i2", name: "Adaga", qty: 2, note: "de prata", bonus: 4, damage: "1d4+2", wielded: true } satisfies Required<InventoryItem>],
+    inventory: [{ id: "i1", name: "Corda (15 m)", qty: 1, note: "de seda" }, { id: "i2", name: "Adaga", qty: 2, note: "de prata", bonus: 4, damage: "1d4+2", element: "perfuracao", wielded: true } satisfies Required<InventoryItem>],
     coins: { pp: 1, gp: 25, ep: 0, sp: 7, cp: 30 },
     rolls: [{ id: "r1", name: "Furtividade", expr: "2d20kh1+7" }],
     conditions: [
@@ -72,7 +72,7 @@ function fullGame(playerId: string, gmId: string): GameState {
   const lich: Combatant = { id: "lich", name: "Lich", type: "mob", templateId: "t1", hp: 90, hpMax: 135, dexMod: 3, color: "#7a5ba3", pos: { col: 8, row: 8 }, initiative: 20, initRoll: 17, conditions: [] };
   const sombra: Required<Combatant> = { ...thorin, id: "sombra", name: "Sombra", type: "mob", ownerId: gmId, hidden: true, summonerId: "lich", size: "huge", pos: { col: 10, row: 8 }, initiative: null, initRoll: null };
   const guarda: Combatant = { id: "guarda", name: "Guarda", type: "npc", hp: 11, hpMax: 11, dexMod: 0, color: "#4fae8c", pos: { col: 1, row: 1 }, initiative: 5, initRoll: 5, conditions: [], hidden: true };
-  const template: Required<MobTemplate> = { id: "t1", name: "Lich", hpMax: 135, dexMod: 3, ac: 17, abilities: { int: 20, wis: 14 }, size: "large", color: "#7a5ba3", avatar: PNG, description: "Mago morto-vivo de manto puído.", notes: "Filactéria escondida", animal: true, boss: true, phases: [{ hpMax: 80, name: "Lich desesperado", ac: 15 } satisfies Required<BossPhase>], attacks: [{ id: "ta1", name: "Toque gélido", bonus: 12, damage: "3d6" } satisfies Required<SavedAttack>], source: "srd:lich" };
+  const template: Required<MobTemplate> = { id: "t1", name: "Lich", hpMax: 135, dexMod: 3, ac: 17, abilities: { int: 20, wis: 14 }, size: "large", color: "#7a5ba3", avatar: PNG, description: "Mago morto-vivo de manto puído.", notes: "Filactéria escondida", animal: true, boss: true, phases: [{ hpMax: 80, name: "Lich desesperado", ac: 15 } satisfies Required<BossPhase>], attacks: [{ id: "ta1", name: "Toque gélido", bonus: 12, damage: "3d6", element: "frio" } satisfies Required<SavedAttack>], source: "srd:lich" };
   const effect: Required<MapEffect> = {
     id: "e1",
     name: "Graxa em chamas",
@@ -123,6 +123,11 @@ function fullGame(playerId: string, gmId: string): GameState {
     whisper: { to: playerId, toName: "Ana" },
     secret: true,
     table: { id: "tab-encontro", name: "Encontro", die: "d8", value: 5 },
+    byId: "thorin",
+    targetIds: ["lia"],
+    targetEffectId: "ef1",
+    fx: { element: "fogo", form: "feixe" },
+    outcome: "miss",
   };
   const weather: Required<WeatherState> = { kind: "storm", intensity: 0.8, wind: -20, light: "night", startedAt: 1_790_000_000_000 };
   const battle: Required<GameState["battle"]> = {

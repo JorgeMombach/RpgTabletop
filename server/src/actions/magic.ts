@@ -3,7 +3,7 @@ import { LIMITS, SPELL_LEVELS, type Combatant, type SpellLevel, type SpellSlot }
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { editable } from "./combatants";
-import { damageOf } from "./sheet";
+import { damageOf, elementOf } from "./sheet";
 import type { HandlerMap } from "./types";
 
 /** Slots e magias são só de aliados; o jogador gerencia livremente (ADR-06). */
@@ -55,7 +55,7 @@ export const magicHandlers: HandlerMap = {
     const note = typeof payload.note === "string" ? payload.note.trim().slice(0, LIMITS.spellNote) : "";
     const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Acerto", -20, 40);
     const damage = damageOf(payload.damage);
-    const spell = { id: randomUUID(), name, level: requireInt(payload.level, "Nível", 0, 9), ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }) };
+    const spell = { id: randomUUID(), name, level: requireInt(payload.level, "Nível", 0, 9), ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }), ...elementOf(payload.element) };
     spells.push(spell);
     spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, "pt-BR"));
     return [spell.id];
