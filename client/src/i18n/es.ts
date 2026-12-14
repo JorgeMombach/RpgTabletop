@@ -273,7 +273,7 @@ export const es: Partial<Messages> = {
   "common.close": "Cerrar",
   "aim.button": "Apuntar",
   "aim.offTip": "Apuntar: haz clic en los tokens del mapa para elegir los objetivos del ataque (el efecto sale del atacante hacia ellos).",
-  "aim.onTip": "Apuntando: haz clic en un token para añadirlo o quitarlo. Esc o hacer clic fuera del token termina.",
+  "aim.onTip": "Apuntando: haz clic en una ficha o en un área del mapa para ponerla o quitarla. Esc o clic fuera termina.",
   "aim.targets": "{n} objetivos",
   "aim.clear": "Quitar objetivos",
   "log.hit": "Acertó",

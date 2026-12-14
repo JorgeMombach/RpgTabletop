@@ -94,6 +94,8 @@ export interface AppStore extends DicePrefs {
    * e se o próximo clique num token mira em vez de selecionar.
    */
   aimIds: string[];
+  /** Área do mapa na mira (B-30, ataque em área): o clarão cobre a forma dela. */
+  aimEffectId: string | null;
   aiming: boolean;
   /** Nome usado antes de "Sair", para preencher a tela de entrada. */
   lastName: string;
@@ -227,6 +229,7 @@ export const useApp = create<AppStore>(() => ({
   fogBrush: 3,
   selectedId: null,
   aimIds: [],
+  aimEffectId: null,
   aiming: false,
   lastName: "",
   tool: "move",

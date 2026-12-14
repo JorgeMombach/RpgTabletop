@@ -280,7 +280,7 @@ export const ptBR = {
   "common.close": "Fechar",
   "aim.button": "Mirar",
   "aim.offTip": "Mirar: clique nos tokens do mapa para escolher os alvos do ataque (o efeito sai do atacante até eles).",
-  "aim.onTip": "Mirando: clique num token para pôr ou tirar da mira. Esc ou clicar fora do token encerra.",
+  "aim.onTip": "Mirando: clique num token ou numa área do mapa para pôr ou tirar da mira. Esc ou clicar fora encerra.",
   "aim.targets": "{n} alvos",
   "aim.clear": "Limpar a mira",
   "log.hit": "Acertou",

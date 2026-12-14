@@ -3,10 +3,11 @@ import { IconCrosshair, IconX } from "@tabler/icons-react";
 import { clearAim, toggleAiming } from "../aim";
 import { allCombatants } from "../format";
 import { useT } from "../i18n";
+import { effectLabel } from "../labels";
 import { useApp } from "../store";
 
 /**
- * Mira do ataque (B-30): liga a mira (o próximo clique num token marca ou desmarca o alvo) e mostra quem está na mira,
+ * Mira do ataque (B-30): liga a mira (o próximo clique num token ou numa área do mapa marca ou desmarca) e mostra o que está na mira,
  * com o × para limpar. Os alvos valem para as rolagens seguintes de ataque e dano, até o turno passar.
  */
 export function AimButton() {
@@ -15,7 +16,8 @@ export function AimButton() {
   // Nomes de quem está na mira (em texto, para só renderizar de novo quando mudam).
   const namesKey = useApp((s) => {
     const present = s.state ? allCombatants(s.state) : [];
-    return s.aimIds.map((id) => present.find((c) => c.id === id)?.name ?? "").filter(Boolean).join("\n");
+    const area = s.aimEffectId ? s.state?.battle.effects.find((effect) => effect.id === s.aimEffectId) : undefined;
+    return [...s.aimIds.map((id) => present.find((c) => c.id === id)?.name ?? ""), area ? effectLabel(area) : ""].filter(Boolean).join("\n");
   });
   const names = namesKey ? namesKey.split("\n") : [];
   const label = names.length === 0 ? null : names.length === 1 ? names[0] : t("aim.targets", { n: names.length });

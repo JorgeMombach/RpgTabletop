@@ -273,7 +273,7 @@ export const en: Partial<Messages> = {
   "common.close": "Close",
   "aim.button": "Aim",
   "aim.offTip": "Aim: click tokens on the map to choose the attack's targets (the effect goes from the attacker to them).",
-  "aim.onTip": "Aiming: click a token to add or remove it. Esc or clicking off a token stops aiming.",
+  "aim.onTip": "Aiming: click a token or a map area to add or remove it. Esc or clicking elsewhere stops aiming.",
   "aim.targets": "{n} targets",
   "aim.clear": "Clear targets",
   "log.hit": "Hit",

@@ -5,7 +5,8 @@ import type { AttackOutcome, CombatantView, LogEntry, MapConfig } from "@rpg/sha
 import { clearAim } from "../aim";
 import { naturalD20 } from "../components/RollLog";
 import { useApp } from "../store";
-import { attack, damage, draw, drawReticle, outcome, poseOf, posedIds, reduced, step, type FxBody, type Particle } from "./attackFx";
+import { areaAttack, attack, damage, draw, drawAreaMark, drawReticle, outcome, poseOf, posedIds, reduced, step, type FxArea, type FxBody, type Particle } from "./attackFx";
+import { effectFxArea } from "./effectFxArea";
 import { tokenBody } from "./fxBody";
 import { poseBody } from "./poseBodies";
 
@@ -37,10 +38,15 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
   const reduceFx = useApp((s) => s.reduceFx);
   const diceAnim = useApp((s) => s.diceAnim);
   const aimIds = useApp((s) => s.aimIds);
+  const aimEffectId = useApp((s) => s.aimEffectId);
+  const effects = useApp((s) => s.state?.battle.effects);
   const turn = useApp((s) => s.state?.battle.combat.turn);
+  // Área na mira (ataque em área), já na forma do clarão; some se a área sair do mapa ou for desligada.
+  const aimEffect = aimEffectId ? effects?.find((effect) => effect.id === aimEffectId && effect.active) : undefined;
+  const aimArea = aimEffect ? effectFxArea(aimEffect, grid) : null;
   // O que a animação lê fora do React.
-  const live = useRef({ tokens, grid, aimIds, reduceFx });
-  live.current = { tokens, grid, aimIds, reduceFx };
+  const live = useRef({ tokens, grid, aimIds, aimArea, reduceFx, effects });
+  live.current = { tokens, grid, aimIds, aimArea, reduceFx, effects };
 
   /** Liga a animação (se não está rodando); ela para sozinha quando não sobra efeito, pose nem mira. */
   function run() {
@@ -63,8 +69,8 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
         body.getLayer()?.batchDraw();
       }
       posed = nowPosed;
-      const { aimIds: targets, reduceFx: still } = live.current;
-      const spinning = targets.length > 0 && !still;
+      const { aimIds: targets, aimArea: area, reduceFx: still } = live.current;
+      const spinning = (targets.length > 0 || area !== null) && !still;
       if (list.length === 0 && posed.size === 0 && !spinning) {
         running.stop();
         anim.current = null;
@@ -88,10 +94,11 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
   );
 
   // A mira gira enquanto há alvo; ao mudar a lista, redesenha.
+  const aimKey = aimArea ? `${aimArea.kind}:${aimArea.x}:${aimArea.y}` : "";
   useEffect(() => {
-    if (aimIds.length > 0 && !reduceFx) run();
+    if ((aimIds.length > 0 || aimKey) && !reduceFx) run();
     else ref.current?.getLayer()?.batchDraw();
-  }, [aimIds, reduceFx]);
+  }, [aimIds, aimKey, reduceFx]);
 
   // A mira limpa sozinha quando o turno passa.
   const lastTurn = useRef(turn);
@@ -139,6 +146,13 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     if (played) run();
   }, [log, rolling, diceAnim]);
 
+  /** Forma do clarão da área atacada (ataque em área), se ela ainda está no mapa. */
+  function areaOf(id: string | undefined): FxArea | null {
+    if (!id) return null;
+    const effect = live.current.effects?.find((candidate) => candidate.id === id);
+    return effect ? effectFxArea(effect, live.current.grid) : null;
+  }
+
   function bodyOf(id: string | undefined): FxBody | null {
     if (!id) return null;
     const c = live.current.tokens.find((token) => token.id === id);
@@ -152,6 +166,8 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     const list = particles.current;
     const from = bodyOf(entry.byId);
     const targets = (entry.targetIds ?? []).map(bodyOf).filter((body): body is FxBody => body !== null);
+    const area = areaOf(entry.targetEffectId);
+    if (area) return playArea(entry, area, from, targets);
     if (!from && targets.length === 0) return false;
     if (live.current.reduceFx) {
       for (const to of targets) reduced(list, { element: fx.element, from, to });
@@ -168,6 +184,26 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
       return targets.length > 0;
     }
     return false;
+  }
+
+  /**
+   * Ataque em área (ataque ou dano com uma área na mira): do conjurador até a área e o clarão na forma dela; no dano, os
+   * tokens na mira ainda levam o impacto do elemento quando o clarão chega. Sem ver o conjurador (névoa), a área estoura
+   * sozinha, sem a viagem.
+   */
+  function playArea(entry: LogEntry, area: FxArea, from: FxBody | null, targets: FxBody[]): boolean {
+    const fx = entry.fx;
+    if (!fx) return false;
+    const list = particles.current;
+    const cell = live.current.grid.cellPx;
+    if (live.current.reduceFx) {
+      reduced(list, { element: fx.element, from, area });
+      return true;
+    }
+    const origin = from ?? { x: area.x, y: area.y, r: cell * 0.4 };
+    const start = areaAttack(list, { element: fx.element, from: origin, area, cell });
+    if (entry.kind === "damage") targets.forEach((to, index) => damage(list, { element: fx.element, from: null, to, crit: entry.crit === true, delay: start + 0.1 + index * STAGGER * 0.5 }));
+    return true;
   }
 
   /** Acertou ou errou marcado no log. */
@@ -187,7 +223,8 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
       sceneFunc={(kctx) => {
         const ctx = kctx._context;
         draw(ctx, particles.current);
-        const { aimIds: targets, tokens: present, grid: mapGrid } = live.current;
+        const { aimIds: targets, aimArea: area, tokens: present, grid: mapGrid } = live.current;
+        if (area) drawAreaMark(ctx, area, mapGrid.cellPx * 0.45, reticleTime.current);
         for (const id of targets) {
           const c = present.find((token) => token.id === id);
           const body = c ? tokenBody(c, mapGrid) : null;

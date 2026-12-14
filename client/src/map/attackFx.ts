@@ -12,6 +12,7 @@
 // Partículas: sprites prontos (gradiente desenhado uma vez por cor), sem `filter: blur`; no máximo MAX_PARTICLES vivas.
 // Nada roda quando a lista está vazia.
 import type { AttackElement, AttackForm } from "@rpg/shared";
+import type { FxArea } from "./effectFxArea";
 
 export const MAX_PARTICLES = 700;
 
@@ -72,11 +73,8 @@ interface Point {
 interface Direction extends Point {
   length: number;
 }
-/** Área de efeito em pixels do mapa (o cone e a linha saem do ponto `x`, `y`). */
-export type FxArea =
-  | { kind: "circle"; x: number; y: number; radius: number }
-  | { kind: "cone"; x: number; y: number; angle: number; length: number; half: number }
-  | { kind: "line"; x: number; y: number; angle: number; length: number; width: number };
+/** Área de efeito em pixels do mapa (o cone e a linha saem do ponto `x`, `y`); o tipo fica em `effectFxArea.ts`, sem DOM. */
+export type { FxArea };
 
 interface Timing {
   age: number;
@@ -638,7 +636,7 @@ export function areaAttack(list: Particle[], { element: elementId, from, area, c
   } else {
     soft(list, from, element.glow, from.r * 0.4, from.r * 1.4, 0.3, { delay, alpha: 0.8 });
   }
-  if (area.kind === "line" && !element.physical) {
+  if (area.kind === "line" && !area.solid && !element.physical) {
     // Linha: o raio (ou o feixe) corre a área inteira.
     const end = { x: area.x + Math.cos(area.angle) * area.length, y: area.y + Math.sin(area.angle) * area.length };
     if (element.beam === "bolt") push(list, { type: "bolt", ax: area.x, ay: area.y, bx: end.x, by: end.y, width: from.r * 0.11, color: element.core, glow: element.glow, life: 0.42, alpha: 1, seed: Math.random() * 1000, branches: 3, rough: 0.035, delay });
@@ -778,6 +776,24 @@ export function drawReticle(ctx: CanvasRenderingContext2D, x: number, y: number,
     ctx.lineTo(Math.cos(angle) * radius * 1.16, Math.sin(angle) * radius * 1.16);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+/**
+ * Mira numa área do mapa (B-30): o contorno da área em dourado tracejado, andando devagar (como o anel da mira no token).
+ * `unit` é a espessura base (a casa do mapa), para o traço ficar do mesmo tamanho que o do anel.
+ */
+export function drawAreaMark(ctx: CanvasRenderingContext2D, area: FxArea, unit: number, time: number) {
+  ctx.save();
+  areaPath(ctx, area);
+  ctx.lineWidth = unit * 0.06;
+  ctx.strokeStyle = "rgb(20 12 4 / 0.55)";
+  ctx.stroke();
+  ctx.setLineDash([unit * 0.3, unit * 0.18]);
+  ctx.lineDashOffset = -time * unit * 0.4;
+  ctx.lineWidth = unit * 0.035;
+  ctx.strokeStyle = "rgb(240 206 120 / 0.95)";
+  ctx.stroke();
   ctx.restore();
 }
 

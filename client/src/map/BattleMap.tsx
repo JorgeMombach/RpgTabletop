@@ -66,7 +66,7 @@ import { PlacePreview } from "./PlacePreview";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
 import { AttackFxLayer } from "./AttackFxLayer";
-import { toggleAimTarget } from "../aim";
+import { toggleAimEffect, toggleAimTarget } from "../aim";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
 import { WallChains } from "./WallChains";
@@ -82,7 +82,7 @@ import { tableTile, TILE_CELLS } from "./tableArt";
 import { brushRect, FogLayer, FogOptions, rectBetween, sendFog, type FogDraft } from "./Fog";
 import { PingShape } from "./PingShape";
 import { EffectShape } from "./EffectShape";
-import { EffectTipLayer, hideEffectTip, showEffectTip } from "./EffectTip";
+import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./EffectTip";
 import { Token } from "./Token";
 import { useImage } from "./useImage";
 import { LastSeenOverlay } from "./LastSeen";
@@ -459,6 +459,21 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       pendingZoom.current = null;
       if (settled) setViewState(settled);
     }, ZOOM_GESTURE_MS);
+  }
+
+  /**
+   * Clique no chão com a mira ligada (B-30): dentro de uma área do mapa (a de cima, ligada e com forma; pintura não
+   * conta), ela entra ou sai da mira; fora de qualquer área, a mira desliga.
+   */
+  function aimAt(p: Point | null) {
+    const effects = state.battle.effects;
+    let hit: string | undefined;
+    for (let i = effects.length - 1; i >= 0 && p && !hit; i--) {
+      const effect = effects[i];
+      if (effect.active && !effect.cells && effectContains(effect, grid, p)) hit = effect.id;
+    }
+    if (hit) toggleAimEffect(hit);
+    else useApp.setState({ aiming: false });
   }
 
   function worldPointer(): Point | null {
@@ -1927,15 +1942,15 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           }}
           onClick={(e) => {
             if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
-              // Com a mira ligada, clicar fora sai da mira; senão, desmarca o token.
-              if (useApp.getState().aiming) useApp.setState({ aiming: false });
+              // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
+              if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
             }
           }}
           onTap={(e) => {
             if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
-              // Com a mira ligada, clicar fora sai da mira; senão, desmarca o token.
-              if (useApp.getState().aiming) useApp.setState({ aiming: false });
+              // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
+              if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
             }
           }}
