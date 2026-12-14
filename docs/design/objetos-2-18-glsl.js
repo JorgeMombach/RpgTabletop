@@ -669,7 +669,8 @@ Hit barrelBroken(vec2 q, float seed) {
   float R = 0.22 + 0.05 * (1.0 - (p.x / L) * (p.x / L));
   float body = min(R - abs(p.y), L - abs(p.x));
   float ay = clamp(p.y / R, -1.0, 1.0);
-  float hb = 0.04 + 0.42 * sqrt(1.0 - ay * ay);
+  // cada aduela levemente abaulada: a luz muda de uma para a outra
+  float hb = 0.04 + 0.42 * sqrt(1.0 - ay * ay) + 0.03 * sin(fract((asin(ay) + 1.5708) / 0.33) * 3.14159);
   float st = (asin(ay) + 1.5708) / 0.33;
   float k = floor(st);
   float k0 = 4.0 + floor(hash12(vec2(seed, 7.0)) * 2.0);
@@ -679,7 +680,7 @@ Hit barrelBroken(vec2 q, float seed) {
     // por dentro: as aduelas do outro lado, côncavas e escuras, com a borra do vinho no fundo
     // a sombra de dentro: junto da borda quebrada fica quase preto
     bool deep = 0.27 - jag < 0.05 || st - k0 < 0.45 || k0 + 3.0 - st < 0.45;
-    take(o, body, 0.06 + 0.05 * (1.0 - sqrt(1.0 - ay * ay)), deep ? M_PAINT : M_DARK, deep ? P_CHAR : 0.12 * hash12(vec2(seed, k + 20.0)));
+    take(o, body, 0.06 + 0.05 * (1.0 - sqrt(1.0 - ay * ay)), deep ? M_PAINT : M_DARK, deep ? P_CHAR : 0.1 + 0.3 * sqrt(1.0 - ay * ay) * hash12(vec2(seed, k + 20.0)));
     if (body > 0.0) o.edge = min(o.edge, min(min(fract(st), 1.0 - fract(st)) * 0.07, 0.27 - jag));
   } else {
     take(o, body, hb, M_WOOD, hash12(vec2(seed, k)));
@@ -1137,7 +1138,10 @@ Hit tapestry(vec2 q, float seed) {
   float torn = 0.12 * fbm(vec2(p.y * 5.0, seed)) + 0.035 * vnoise(vec2(p.y * 45.0, seed));
   float sd = min(H - abs(p.y), min(W + p.x, W - 0.05 - torn - p.x));
   sd = min(sd, (0.71 - fbm(p * 4.5 + seed * 3.0)) * 0.9);
-  float folds = 0.02 + 0.012 * sin(p.x * 11.0 + 2.0 * vnoise(p * 3.0 + seed)) + 0.006 * sin(p.y * 17.0 + p.x * 4.0);
+  // pano amarrotado: ondas largas e dois ou três vincos marcados numa direção sorteada
+  vec2 creaseDir = vec2(cos(seed * 2.3), sin(seed * 2.3));
+  float crease = pow(1.0 - abs(sin(dot(p, creaseDir) * 4.5 + 2.0 * fbm(p * 2.0 + seed))), 4.0);
+  float folds = 0.03 + 0.016 * sin(p.x * 9.0 + 2.0 * vnoise(p * 3.0 + seed)) + 0.008 * sin(p.y * 15.0 + p.x * 4.0) + 0.09 * crease;
   float inEdge = min(H - abs(p.y), min(W + p.x, W - p.x));
   bool border = inEdge < 0.09;
   bool borderLine = abs(inEdge - 0.09) < 0.012;
