@@ -1,10 +1,12 @@
 import { ActionIcon, Button, Divider, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { LIMITS, SPELL_LEVELS, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
+import { LIMITS, SPELL_LEVELS, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { t as tr, useT } from "../i18n";
+import { AimButton } from "./AimButton";
 import { DamageRollButton } from "./DamageRollButton";
+import { ElementSelect } from "./ElementSelect";
 import { RestButton } from "./RestButton";
 import { Abbr } from "./Abbr";
 import { fmtMod } from "../format";
@@ -133,14 +135,16 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
   const [note, setNote] = useState("");
   const [damage, setDamage] = useState("");
   const [bonus, setBonus] = useState<string | number>("");
+  const [element, setElement] = useState<AttackElement | null>(null);
   const [adding, setAdding] = useState(false);
   const spells = c.spells ?? [];
 
   async function add(e: FormEvent) {
     e.preventDefault();
-    const res = await act("spell:add", { id: c.id, name, level: Number(level ?? 0), note: note || undefined, bonus: bonus === "" ? undefined : Number(bonus), damage: damage.trim() || undefined });
+    const res = await act("spell:add", { id: c.id, name, level: Number(level ?? 0), note: note || undefined, bonus: bonus === "" ? undefined : Number(bonus), damage: damage.trim() || undefined, element });
     if (res.ok) {
       setName("");
+      setElement(null);
       setNote("");
       setDamage("");
       setBonus("");
@@ -152,11 +156,16 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
       <Divider />
       <SectionTitle
         aside={
-          editable &&
-          !adding && (
-            <Button variant="default" onClick={() => setAdding(true)}>
-              {t("magic.add")}
-            </Button>
+          editable && (
+            // Mira (B-30) quando há magia com dano para rolar: o efeito sai do conjurador até os alvos.
+            <Group gap={4} wrap="nowrap">
+              {spells.some((s) => s.damage) && <AimButton />}
+              {!adding && (
+                <Button variant="default" onClick={() => setAdding(true)}>
+                  {t("magic.add")}
+                </Button>
+              )}
+            </Group>
           )
         }
       >
@@ -213,6 +222,7 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
                 aria-label={t("magic.damageLabel")}
               />
             </Group>
+            <ElementSelect value={element} onChange={setElement} name={name} spell label={false} />
             <Group justify="flex-end" gap="xs">
               <Button variant="default" onClick={() => setAdding(false)}>
                 {t("common.close")}

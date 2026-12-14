@@ -15,16 +15,17 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconBackpack, IconFlask, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
-import { COINS, LIMITS, type ActionPayloads, type Coin, type Combatant, type InventoryItem, type Recharge, type SavedRoll } from "@rpg/shared";
+import { COINS, LIMITS, type ActionPayloads, type Coin, type AttackElement, type Combatant, type InventoryItem, type Recharge, type SavedRoll } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { fmtMod } from "../format";
 import { useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
-import { attacksOf } from "../weapons";
+import { attacksOf, itemWithQty } from "../weapons";
 import { doubleDice } from "./DicePanel";
 import { DamageRollButton } from "./DamageRollButton";
 import { AimButton } from "./AimButton";
+import { ElementSelect } from "./ElementSelect";
 import { aimFields, type AimSource } from "../aim";
 import { useApp } from "../store";
 import { RestButton } from "./RestButton";
@@ -480,6 +481,7 @@ function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
   const [name, setName] = useState("");
   const [bonus, setBonus] = useState<string | number>("");
   const [damage, setDamage] = useState("");
+  const [element, setElement] = useState<AttackElement | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -488,6 +490,7 @@ function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
       name,
       bonus: bonus === "" ? null : Number(bonus),
       damage: damage || undefined,
+      element,
     });
     if (res.ok) onDone();
   }
@@ -522,6 +525,7 @@ function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
             onChange={(e) => setDamage(e.currentTarget.value)}
           />
         </Group>
+        <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
@@ -536,7 +540,6 @@ function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
 /* ---------- inventário e moedas ---------- */
 
 /** O item como ele é, para mudar só a quantidade sem perder nota nem a arma. */
-const itemPayload = (c: Combatant, i: InventoryItem, qty: number) => ({ id: c.id, itemId: i.id, name: i.name, note: i.note, bonus: i.bonus, damage: i.damage, qty });
 
 function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
   const t = useT();
@@ -570,7 +573,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
               {editable && (
                 <ActionIcon
                   variant="default"
-                  onClick={() => act("item:upsert", itemPayload(c, i, i.qty - 1))}
+                  onClick={() => act("item:upsert", itemWithQty(c, i, i.qty - 1))}
                   disabled={i.qty === 0}
                   aria-label={t("sheet.items.less")}
                 >
@@ -584,7 +587,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                 <>
                   <ActionIcon
                     variant="default"
-                    onClick={() => act("item:upsert", itemPayload(c, i, i.qty + 1))}
+                    onClick={() => act("item:upsert", itemWithQty(c, i, i.qty + 1))}
                     aria-label={t("sheet.items.more")}
                   >
                     <IconPlus size={14} />
@@ -678,6 +681,7 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [note, setNote] = useState(item?.note ?? "");
   const [bonus, setBonus] = useState<string | number>(item?.bonus ?? "");
   const [damage, setDamage] = useState(item?.damage ?? "");
+  const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -691,6 +695,7 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
           note: note || undefined,
           bonus: bonus === "" ? null : Number(bonus),
           damage: damage.trim() || undefined,
+          element,
         })
       ).ok
     )
@@ -732,6 +737,7 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
           <NumberInput label={t("sheet.items.bonus")} min={-20} max={40} allowDecimal={false} value={bonus} onChange={setBonus} />
           <TextInput label={t("sheet.items.damage")} placeholder="1d8+3" maxLength={LIMITS.dice.exprLength} value={damage} onChange={(e) => setDamage(e.currentTarget.value)} />
         </Group>
+        <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Text size="xs" c="dimmed">
           {t("sheet.items.weaponHint")}
         </Text>

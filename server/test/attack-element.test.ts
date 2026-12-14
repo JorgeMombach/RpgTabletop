@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { elementFor } from "../../client/src/attackElement";
+import type { InventoryItem } from "@rpg/shared";
+import { itemWithQty } from "../../client/src/weapons";
 
 // B-30: o efeito de ataque sem elemento escolhido na ficha sai pelo nome da arma ou magia.
 describe("palpite do efeito pelo nome", () => {
@@ -43,5 +45,14 @@ describe("palpite do efeito pelo nome", () => {
     assert.equal(elementFor({ name: "Coisa estranha", spell: false }), "corte");
     assert.equal(elementFor({ name: "Coisa estranha", spell: true }), "forca");
     assert.equal(elementFor({ spell: true }), "forca");
+  });
+});
+
+// B-30: os botões + e − do inventário regravam o item inteiro; sem o efeito no pacote, o servidor apagava o escolhido.
+describe("quantidade do item na ficha", () => {
+  it("mudar a quantidade reenvia o efeito escolhido", () => {
+    const item = { id: "i1", name: "Espada flamejante", qty: 1, bonus: 5, damage: "1d8+3", element: "fogo", wielded: true } satisfies InventoryItem;
+    const payload = itemWithQty({ id: "c1" }, item, 2);
+    assert.deepEqual(payload, { id: "c1", itemId: "i1", name: "Espada flamejante", note: undefined, bonus: 5, damage: "1d8+3", element: "fogo", qty: 2 });
   });
 });
