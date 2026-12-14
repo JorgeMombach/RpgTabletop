@@ -27,8 +27,8 @@ describe("atlas das formas dos objetos", () => {
   });
 
   it("cheio: sai a usada há mais tempo; se todas são deste quadro, não há lugar", () => {
-    // lado grande na resolução 0 = 164 px: um atlas de 328 px tem 2 × 2 lugares
-    const atlas = new PropAtlas(328, { small: 0, large: 1 });
+    // lado grande na resolução 0 = 327 px: um atlas de 654 px tem 2 × 2 lugares
+    const atlas = new PropAtlas(654, { small: 0, large: 1 });
     const keys = ["tree|1|0", "tree|2|0", "tree|3|0", "tree|4|0"];
     keys.forEach((key, index) => assert.ok(atlas.slotFor(key, "large", index + 1)));
     const reused = atlas.slotFor(keys[0], "large", 5);
@@ -39,7 +39,7 @@ describe("atlas das formas dos objetos", () => {
     assert.equal(newcomer.fresh, true);
     assert.equal(atlas.slotFor(keys[1], "large", 10)?.fresh, true, "a 2 saiu e volta assando de novo");
     // todos os lugares usados no quadro 11: não cabe mais
-    const full = new PropAtlas(328, { small: 0, large: 1 });
+    const full = new PropAtlas(654, { small: 0, large: 1 });
     keys.forEach((key) => full.slotFor(key, "large", 11));
     assert.equal(full.slotFor("tree|9|0", "large", 11), null);
   });
@@ -57,10 +57,20 @@ describe("atlas das formas dos objetos", () => {
   it("a resolução cai quando não cabe e volta com folga de 1/4", () => {
     const atlas = new PropAtlas(2048, { small: 1, large: 2 });
     assert.equal(atlas.tierFor({ small: 10, large: 10 }), 0);
-    // 2 camadas de 12 × 12 lugares grandes na resolução 0 = 288
-    assert.equal(atlas.tierFor({ small: 10, large: 300 }), 1);
-    assert.equal(atlas.tierFor({ small: 10, large: 250 }), 1, "sem folga ainda");
-    assert.equal(atlas.tierFor({ small: 10, large: 200 }), 0);
+    // 2 camadas de 6 × 6 lugares grandes na resolução 0 = 72; de 12 × 12 na 1 = 288
+    assert.equal(atlas.tierFor({ small: 10, large: 100 }), 1);
+    assert.equal(atlas.tierFor({ small: 10, large: 300 }), 2);
+    assert.equal(atlas.tierFor({ small: 10, large: 250 }), 2, "sem folga ainda");
+    assert.equal(atlas.tierFor({ small: 10, large: 200 }), 1);
+    assert.equal(atlas.tierFor({ small: 10, large: 60 }), 1, "sem folga para a 0 ainda");
+    assert.equal(atlas.tierFor({ small: 10, large: 40 }), 0);
+  });
+
+  it("com poucos objetos na tela, a forma é guardada a 96 pontos por casa (B-28: letras, barras e quinas nítidas)", () => {
+    const atlas = new PropAtlas(2048, { small: 1, large: 2 });
+    assert.equal(atlas.tierFor({ small: 5, large: 5 }), 0);
+    assert.equal(atlas.sideOf("large"), Math.ceil(1.7 * 2 * 96));
+    assert.equal(atlas.sideOf("small"), Math.ceil(1.0 * 2 * 96));
   });
 });
 

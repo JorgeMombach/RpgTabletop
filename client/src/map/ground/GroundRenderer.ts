@@ -22,6 +22,7 @@ import { GridPass, type GridInput } from "./gridPass";
 import { GPU_PREFERENCE, rememberGpu } from "./gpuName";
 import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
+import type { PropDetailImage } from "../props/propDetails";
 import type { PropDrag } from "../props/propLayout";
 import type { WaterGpuField } from "./waterTypes";
 import { addCount, groundDiagnostics } from "./groundDiagnostics";
@@ -460,6 +461,12 @@ export class GroundRenderer {
   /** Ainda há relevo a calcular ou algum programa em uso compilando (precisa de mais quadros). */
   get busy(): boolean {
     return this.relief.pending || this.walls.pending || this.terrain.pending || this.dust.pending || this.floor.pending || this.water.pending || this.bridges.pending || this.stairs.pending || this.props.pending || this.effects.pending || this.frame.pending || this.torchesPending;
+  }
+
+  /** Fotos de detalhe dos objetos (B-28, propDetails.ts). */
+  setPropDetails(images: PropDetailImage[]) {
+    if (this.gl.isContextLost()) return;
+    this.props.setDetails(images);
   }
 
   /** Aquarelas (na ordem de `TERRAINS`, já com o ajuste de cor) e a terra do barranco da água. */

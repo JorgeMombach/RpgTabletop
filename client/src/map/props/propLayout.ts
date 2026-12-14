@@ -72,8 +72,12 @@ export const PROP_CAST: Record<PropKind, number> = {
   tallGrass: 0.4,
 };
 
-/** Pontos por casa da forma guardada, da melhor resolução à menor (o detalhe fino é calculado na hora). */
-export const PROP_TIERS: readonly number[] = [48, 24];
+/**
+ * Pontos por casa da forma guardada, da melhor resolução à menor (o detalhe fino é calculado na hora). A 96 só cabem
+ * poucos objetos na tela (72 grandes e 100 pequenos), mas é ela que deixa nítidas as quinas, as letras e as barras
+ * (B-28); com mais objetos a resolução cai para 48 e 24, como antes. A memória não muda (o mesmo atlas).
+ */
+export const PROP_TIERS: readonly number[] = [96, 48, 24];
 
 /** Lugares do atlas por tamanho: pequeno para desenhos até 1 casa do centro, grande para o resto (até 1,7). */
 export type PropSlotClass = "small" | "large";

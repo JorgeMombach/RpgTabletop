@@ -5,6 +5,7 @@ import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import type { ReliefWindow } from "../ground/reliefTypes";
 import { CANOPY_BOTTOM } from "../ground/shadowCasters";
 import { PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
+import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
 import { PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
 
 /** Tipos que saem da placa de vídeo (todos; o desenho do Konva fica só sem WebGL 2). */
@@ -16,8 +17,17 @@ const SWAYING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["tree", "pine", 
 /** Lado do atlas e camadas: 1 de lugares pequenos e 2 de grandes (2 × 4 bytes por ponto ≈ 96 MB na placa). */
 const ATLAS = 2048;
 const ATLAS_LAYERS = { small: 1, large: 2 };
-/** Formas assadas por quadro: uma floresta inteira aparece em poucos quadros, sem travar. */
+/**
+ * Pontos assados por quadro (lado²): uma floresta inteira aparece em poucos quadros, sem travar. Com o acabamento da
+ * 2.18 (B-28) uma forma grande a 96 pontos por casa leva ~1,6 ms na integrada do notebook: o orçamento são duas dessas
+ * (~3 ms); a 48 cabem 8, e o teto continua 6 por quadro. Sempre sai ao menos uma.
+ */
+const BAKE_POINTS_PER_FRAME = 2 * 327 * 327;
 const BAKE_PER_FRAME = 6;
+/** Unidade da primeira foto de detalhe (as aquarelas ficam nas 0 a 2 e o atlas nas 3 e 4). */
+const DETAIL_UNIT = 5;
+/** Nomes dos samplers das fotos, na ordem de `PROP_DETAIL_NAMES`. */
+const DETAIL_UNIFORMS = ["uWoodLight", "uWoodDark", "uIronTex", "uClayTex", "uStrawTex"] as const;
 /** Semente dos ícones do painel (a mesma de sempre: o ícone não muda). */
 const ICON_SEED = 17;
 /** Um nível do relevo tem 1,4 casa de altura (a mesma conta do relevo). */
@@ -53,6 +63,8 @@ export class PropPass {
   /** Triângulo da tela inteira, para assar (com o viewport no lugar). */
   private readonly triangle: WebGLBuffer;
   private readonly vertexArray: WebGLVertexArrayObject | null;
+  /** Fotos de detalhe (B-28), na ordem de `PROP_DETAIL_NAMES`; vazio até chegarem (os objetos saem sem a foto). */
+  private details: WebGLTexture[] = [];
   private placed: Placed[] = [];
   private faded: ReadonlySet<string> = new Set();
   private drag: { id: string; drag: PropDrag } | null = null;
@@ -132,6 +144,26 @@ export class PropPass {
     this.draws.warm("draw", () => PROP_DRAW_FRAGMENT);
     this.heights.warm("height", () => PROP_HEIGHT_FRAGMENT);
     for (const kind of GPU_PROP_KINDS) this.bakes.warm(kind, () => propBakeFragment(kind));
+  }
+
+  /** Fotos de detalhe juntadas (propDetails.ts): viram texturas que repetem, com mipmap. */
+  setDetails(images: PropDetailImage[]) {
+    const { gl } = this;
+    for (const texture of this.details) gl.deleteTexture(texture);
+    this.details = images.map(({ size, pixels }) => {
+      const texture = gl.createTexture();
+      if (!texture) throw new Error("textura");
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      return texture;
+    });
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    this.version++;
   }
 
   /** Objetos da cena (só os tipos da placa) e o relevo (a base de cada um). */
@@ -217,7 +249,7 @@ export class PropPass {
     });
   }
 
-  /** Assa até `BAKE_PER_FRAME` formas da tela; devolve se assou alguma (o desenho precisa ser refeito). */
+  /** Assa formas da tela até o orçamento do quadro (`BAKE_POINTS_PER_FRAME`, `BAKE_PER_FRAME`); devolve se assou alguma (o desenho precisa ser refeito). */
   bake(view: GroundView): boolean {
     const { gl } = this;
     this.frame++;
@@ -228,6 +260,7 @@ export class PropPass {
       large: visible.filter(({ prop }) => slotClassOf(prop.kind) === "large").length,
     });
     let baked = 0;
+    let bakedPoints = 0;
     this.waiting = false;
     // Os da tela primeiro; depois os de fora cuja sombra cai na tela (só esses não deixam o passo "esperando").
     const shown = new Set(visible);
@@ -236,7 +269,7 @@ export class PropPass {
       const { prop } = placed;
       const found = this.atlas.slotFor(`${prop.kind}|${prop.seed}|${tier}`, slotClassOf(prop.kind), this.frame);
       if (!found || !found.fresh) continue;
-      if (baked >= BAKE_PER_FRAME) {
+      if (baked >= BAKE_PER_FRAME || (baked > 0 && bakedPoints + found.slot.side * found.slot.side > BAKE_POINTS_PER_FRAME)) {
         // sem vez neste quadro: devolve o lugar (vai ser pedido de novo, ainda fresco)
         this.atlas.forget(`${prop.kind}|${prop.seed}|${tier}`);
         this.waiting = true;
@@ -250,6 +283,7 @@ export class PropPass {
       }
       this.bakeOne(program, found.slot, prop.seed);
       baked++;
+      bakedPoints += found.slot.side * found.slot.side;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (baked > 0) this.version++;
@@ -288,11 +322,11 @@ export class PropPass {
     const program = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     if (!program) return;
     this.upload(rows);
-    this.drawRows(program, rows.length, view, width, height, scene, time, art);
+    this.drawRows(program, rows.length, view, width, height, scene, time, art, layer === "below");
   }
 
   /** Desenha as linhas já enviadas no alvo ligado (tela inteira ou o ícone). */
-  private drawRows(program: Program, count: number, view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt) {
+  private drawRows(program: Program, count: number, view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt, contact: boolean) {
     const { gl } = this;
     const tier = this.atlas.currentTier;
     gl.useProgram(program.program);
@@ -320,6 +354,17 @@ export class PropPass {
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.slopeTexture);
     gl.uniform1i(uniformOf(gl, program, "uSlope"), 4);
+    // fotos de detalhe nas 5 a 9 (todas ou nenhuma: sem elas o desenho não lê as unidades)
+    const detailsReady = this.details.length === PROP_DETAIL_NAMES.length;
+    gl.uniform1i(uniformOf(gl, program, "uDetailOn"), detailsReady ? 1 : 0);
+    DETAIL_UNIFORMS.forEach((name, index) => {
+      gl.activeTexture(gl.TEXTURE0 + DETAIL_UNIT + index);
+      gl.bindTexture(gl.TEXTURE_2D, detailsReady ? this.details[index] : null);
+      gl.uniform1i(uniformOf(gl, program, name), DETAIL_UNIT + index);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    // sombra de contato só na camada de baixo dos tokens (nunca nos ícones nem por cima dos tokens)
+    gl.uniform1i(uniformOf(gl, program, "uContact"), contact ? 1 : 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vertexArray);
@@ -363,7 +408,7 @@ export class PropPass {
       const view: GroundView = { offsetX: 0, offsetY: 0, cellPx: side / (2 * PROP_EXTENT[kind]), stageX: side / 2, stageY: side / 2, scale: 1, width: side, height: side, pixelRatio: 1 };
       const wind = this.wind;
       this.wind = null;
-      this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art);
+      this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art, false);
       this.wind = wind;
       return true;
     };
@@ -462,6 +507,7 @@ export class PropPass {
     this.heights.dispose();
     gl.deleteTexture(this.shapeTexture);
     gl.deleteTexture(this.slopeTexture);
+    for (const texture of this.details) gl.deleteTexture(texture);
     gl.deleteFramebuffer(this.framebuffer);
     gl.deleteBuffer(this.corners);
     gl.deleteBuffer(this.instances);

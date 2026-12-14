@@ -8,6 +8,7 @@ import type { GroundView } from "./glKit";
 import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRenderer";
 import { useWindStalled, watchFrame } from "../windStall";
 import { recordGroundPaint } from "../frameStats";
+import { loadPropDetails } from "../props/propDetails";
 import { usePropDrag } from "../props/propDrag";
 import { useTokenDrag } from "../dragFollow";
 import { useIconWarmup } from "../iconWarmup";
@@ -324,6 +325,14 @@ export const GroundLayer = memo(function GroundLayer({
           else useApp.setState({ groundFailed: true });
         });
     load();
+    // fotos de detalhe dos objetos (B-28): sem elas os objetos saem como antes, então falhar só deixa sem a foto
+    loadPropDetails()
+      .then((images) => {
+        if (!alive) return;
+        renderer.setPropDetails(images);
+        setVersion((value) => value + 1);
+      })
+      .catch(() => undefined);
     return () => {
       alive = false;
       window.clearTimeout(retry);

@@ -211,7 +211,15 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
 /** Tipos que a placa já sabe desenhar. */
 export const SHAPED_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((kind) => SHAPE_CALL[kind] !== undefined));
 
-/** Programa que assa a forma de um tipo num lugar do atlas (triângulo da tela inteira, com o viewport no lugar). */
+/**
+ * Programa que assa a forma de um tipo num lugar do atlas (triângulo da tela inteira, com o viewport no lugar).
+ *
+ * A forma é chamada num lugar só, dentro de um laço (B-28): cada chamada a mais copiava a forma inteira no programa e a
+ * primeira abertura demorava. O laço lê o ponto, dois vizinhos (a inclinação) e, dentro da silhueta, 12 pontos em dois
+ * anéis para o acabamento (B-28, `docs/design/objetos.md`, *Padrão de desenho*): a sombra de cantos (o que está mais
+ * alto ao lado escurece o ponto; vai no canal B da inclinação) e o chanfro (perto da borda de cada parte a face vira
+ * para fora, então a aresta do lado do sol acende). Custa só aqui, uma vez por objeto, nunca a cada quadro.
+ */
 export function propBakeFragment(kind: PropKind): string {
   const call = SHAPE_CALL[kind] ?? "Hit(-1.0, 0.0, 0, 0.0, 1.0)";
   return `#version 300 es
@@ -227,16 +235,44 @@ ${SHAPES}
 Hit shapeAt(vec2 q) { float seed = uSeed; return ${call}; }
 void main() {
   vec2 q = ((gl_FragCoord.xy - uSlot.xy) / uSlot.z * 2.0 - 1.0) * uReach;
-  Hit o = shapeAt(q);
   float step = uReach * 2.0 / uSlot.z;
-  float hx = shapeAt(q + vec2(step, 0.0)).h;
-  float hy = shapeAt(q + vec2(0.0, step)).h;
+  Hit o = none();
+  float hx = 0.0, hy = 0.0, ex = 0.0, ey = 0.0, occlusion = 0.0;
+  for (int k = 0; k < 15 + uNoUnroll; k++) {
+    int ring = k - 3;
+    float ringRadius = ring < 6 ? 0.045 : 0.12;
+    float ringAngle = (float(ring % 6) + (ring < 6 ? 0.0 : 0.5)) / 6.0 * TAU;
+    vec2 at = k >= 3 ? q + vec2(cos(ringAngle), sin(ringAngle)) * ringRadius : q + (k == 1 ? vec2(step, 0.0) : k == 2 ? vec2(0.0, step) : vec2(0.0));
+    Hit part = shapeAt(at);
+    if (k == 0) {
+      o = part;
+      // longe de tudo: só a distância importa
+      if (o.sd < -0.3) break;
+    } else if (k == 1) { hx = part.h; ex = part.edge; }
+    else if (k == 2) {
+      hy = part.h; ey = part.edge;
+      // fora da silhueta: sem acabamento (só a inclinação)
+      if (o.sd <= 0.0) break;
+    } else {
+      float rise = (part.sd > 0.0 ? part.h : 0.0) - o.h;
+      occlusion += clamp(rise / ringRadius * 0.5, 0.0, 1.0) * (ring < 6 ? 1.0 : 0.6);
+    }
+  }
   // degrau entre partes não vira parede (o contorno de dentro marca): a inclinação é limitada
   vec2 grad = vec2(hx - o.h, hy - o.h) / step;
   grad *= min(1.0, 2.5 / max(length(grad), 1e-4));
-  vec3 n = normalize(vec3(-grad, 1.0));
+  vec2 slope = -grad;
+  float ao = 1.0;
+  if (o.sd > 0.0) {
+    vec2 towardInside = vec2(ex - o.edge, ey - o.edge);
+    float bevel = o.edge < 0.25 && length(towardInside) > 1e-6 ? 1.0 - smoothstep(0.0, max(0.03, 2.5 * step), o.edge) : 0.0;
+    if (o.mat == M_PAINT) bevel *= paintInk(o.tone);
+    slope += -normalize(towardInside + 1e-9) * 2.0 * bevel;
+    ao = clamp(1.0 - 1.5 * clamp(occlusion / 9.6, 0.0, 1.0), 0.3, 1.0);
+  }
+  vec3 n = normalize(vec3(slope, 1.0));
   outShape = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0), (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
-  outSlope = vec4(n.xy * 0.5 + 0.5, 0.0, 1.0);
+  outSlope = vec4(n.xy * 0.5 + 0.5, ao, 1.0);
 }
 `;
 }
@@ -305,6 +341,10 @@ uniform sampler2DArray uShape, uSlope;
 uniform float uAtlas;      // lado do atlas (px)
 uniform float uPoints;     // pontos por casa da resolução atual
 uniform sampler2D uLeaves, uStone, uDirt;
+// detalhe de foto (propDetails.ts): RG = relevo, B = claro/escuro em volta de 0,5, A = ferrugem; uDetailOn 0 = ainda sem
+uniform sampler2D uWoodLight, uWoodDark, uIronTex, uClayTex, uStrawTex;
+uniform int uDetailOn;
+uniform int uContact;       // 1 = desenha a sombra de contato (camada de baixo dos tokens)
 uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
 uniform float uTime, uWind;
@@ -340,6 +380,40 @@ vec2 swayAt(vec2 pos, float seed) {
   return uWindDir * uWind * (0.45 + 0.55 * g);
 }
 
+// Veio da madeira no espaço do objeto: 1 = em y (as tábuas dos tipos de antes), 2 = barril (tampa em y, aduelas para
+// fora). A foto tem o veio em x; "trocado" = ler a foto com x e y trocados.
+int grainMode(int kind) { return kind == ${KIND_INDEX("barrel")} ? 2 : 1; }
+bool grainSwapped(int kind, vec2 q) { int mode = grainMode(kind); return mode == 1 || (mode == 2 && length(q) < 0.285); }
+vec2 grainCoord(int kind, vec2 q, int mat) {
+  if (grainMode(kind) == 2 && length(q) >= 0.285) return vec2(length(q) * 3.0, atan(q.y, q.x) * 2.0);
+  return grainSwapped(kind, q) ? vec2(q.y, q.x) : q;
+}
+// Nível de detalhe da foto pelo tamanho do pixel (leitura sem derivada: dentro de condicional, o Direct3D lia as cinco
+// fotos em todo ponto). uvPerLocal = quanto a coordenada da foto anda por casa do objeto.
+float detailLod(float uvPerLocal) { return max(0.0, log2(max(float(textureSize(uWoodLight, 0).x) * uvPerLocal / (devicePerCell() * vPlace.z), 1e-6))); }
+vec2 detailShift(float seed) { return vec2(hash12(vec2(seed, 41.0)), hash12(vec2(seed, 42.0))); }
+// Detalhe de foto: xy = relevo no espaço do objeto, z = fator de claro/escuro (1 = sem mudança).
+vec3 detailAt(int mat, int kind, float tone, vec2 q, float seed) {
+  if (uDetailOn == 0) return vec3(0.0, 0.0, 1.0);
+  vec2 shift = detailShift(seed);
+  vec4 photo; float bump, contrast; bool swapped = false;
+  if (mat == M_WOOD || mat == M_DARK) {
+    vec2 woodUv = grainCoord(kind, q, mat) * vec2(0.9, 1.4) + shift;
+    if (mat == M_WOOD) photo = textureLod(uWoodLight, woodUv, detailLod(1.4)); else photo = textureLod(uWoodDark, woodUv, detailLod(1.4));
+    bump = grainMode(kind) == 2 && length(q) >= 0.285 ? 0.0 : 0.55; contrast = 1.1; swapped = grainSwapped(kind, q);
+  } else if (mat == M_IRON || (mat == M_PAINT && paintLevel(tone) == 12)) {
+    photo = textureLod(uIronTex, q * 1.6 + shift, detailLod(1.6)); bump = 0.5; contrast = 0.8;
+  } else if (mat == M_PAINT && paintLevel(tone) == 7) {
+    photo = textureLod(uClayTex, q * 2.4 + shift, detailLod(2.4)); bump = 0.4; contrast = 1.2;
+  } else if (mat == M_CLOTH && tone > 0.93) {
+    float c = cos(seed), s = sin(seed);
+    photo = textureLod(uStrawTex, vec2(c * q.x + s * q.y, -s * q.x + c * q.y) * 4.0 + shift, detailLod(4.0)); bump = 0.5; contrast = 0.8;
+  } else return vec3(0.0, 0.0, 1.0);
+  vec2 relief = (photo.rg * 2.0 - 1.0) * bump;
+  if (swapped) relief = relief.yx;
+  return vec3(relief, max(0.2, 1.0 + (photo.b * 2.0 - 1.0) * contrast));
+}
+
 vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 n, float edge) {
   if (mat == ${PROP_MATERIALS.leaves}) {
     vec3 w = art(uLeaves, world * 0.22, 0.22);
@@ -368,18 +442,24 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
     return mix(c, art(uLeaves, world * 0.5, 0.5) * vec3(0.75, 0.9, 0.55), moss * 0.85);
   }
   if (mat == ${PROP_MATERIALS.wood} || mat == ${PROP_MATERIALS.darkWood}) {
-    // o veio corre ao longo da tábua: barril (tampa em y, aduelas para fora) e carroça (em x)
-    float r = length(q);
-    // a ponte tem as tábuas atravessadas (o veio em y)
-    vec2 grainUv = kind == ${KIND_INDEX("barrel")} ? (r < 0.285 ? vec2(q.y, q.x) : vec2(r * 3.0, atan(q.y, q.x) * 2.0)) : vec2(q.y, q.x);
+    // o veio corre ao longo da tábua (grainCoord); com a foto, o veio desenhado fica só como variação larga
+    vec2 grainUv = grainCoord(kind, q, mat);
     float grain = vnoise(vec2(grainUv.x * 3.0, grainUv.y * 70.0)) * 0.6 + vnoise(vec2(grainUv.x * 9.0, grainUv.y * 180.0)) * 0.4;
+    if (uDetailOn == 1) grain = mix(0.5, grain, 0.35);
     vec3 base = mat == ${PROP_MATERIALS.wood} ? vec3(0.52, 0.36, 0.21) : vec3(0.36, 0.25, 0.15);
     vec3 w = art(uDirt, world * 0.6, 0.6);
     return base * (0.75 + 0.35 * tone) * (0.78 + 0.32 * grain) * (0.7 + 0.5 * w);
   }
-  if (mat == M_IRON) return vec3(0.24, 0.24, 0.26) * (0.85 + 0.3 * vnoise(q * 40.0));
+  if (mat == M_IRON) {
+    vec3 iron = vec3(0.24, 0.24, 0.26) * (0.85 + 0.3 * vnoise(q * 40.0));
+    if (uDetailOn == 0) return iron;
+    // ferrugem onde a foto é alaranjada (A = quanto o vermelho passa do azul)
+    float rust = smoothstep(0.55, 0.8, textureLod(uIronTex, q * 1.6 + detailShift(seed), detailLod(1.6)).a);
+    return mix(iron, vec3(0.42, 0.22, 0.11), rust * 0.75);
+  }
   if (mat == M_CLOTH) {
-    float weave = abs(sin(q.x * 240.0)) * 0.5 + abs(sin(q.y * 240.0)) * 0.5;
+    // palha (tom alto) com foto: sem a trama de tecido, a foto dá as fibras
+    float weave = uDetailOn == 1 && tone > 0.93 ? 0.6 : abs(sin(q.x * 240.0)) * 0.5 + abs(sin(q.y * 240.0)) * 0.5;
     return mix(vec3(0.3, 0.24, 0.16), vec3(0.74, 0.64, 0.46), tone) * (0.85 + 0.15 * weave);
   }
   if (mat == M_GRASS) {
@@ -415,7 +495,7 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
     return vec3(0.04, 0.07, 0.09) + vec3(0.03, 0.06, 0.07) * (1.0 - length(q) * 2.0) + vec3(0.35, 0.45, 0.5) * glint * 0.35;
   }
   if (mat == M_FLAME) return vec3(1.0, 0.78, 0.35);
-  return paintColor(tone) * (0.9 + 0.12 * vnoise(q * 80.0 + seed));
+  return paintColor(tone, q, seed, edge);
 }
 
 void main() {
@@ -431,20 +511,38 @@ ${PLANT_SWAY}
   float perLocal = devicePerCell() * vPlace.z;
   float sd = (shape.r - 0.5) / 2.0;
   float px = sd * perLocal;
-  if (px < -1.0) discard;
+  if (px < -1.0) {
+    // sombra de contato no chão (B-28): escurece em volta do pé, mais forte junto das peças altas. Fora as copas
+    // (por cima dos tokens) e o objeto meio transparente.
+    if (uContact == 0 || vKind.w > 0.5 || kind == ${KIND_INDEX("tree")} || kind == ${KIND_INDEX("pine")} || kind == ${KIND_INDEX("palm")}) discard;
+    float contact = (1.0 - smoothstep(0.0, 0.12, -sd)) * clamp(0.2 + shape.g * 4.0 * 1.2, 0.0, 1.0) * 0.55;
+    if (contact <= 0.004) discard;
+    outColor = vec4(0.0, 0.0, 0.0, contact);
+    return;
+  }
+  // material e tom sem filtro (o filtro misturaria dois materiais na divisa); distância, altura e borda com filtro
+  vec4 exact = texelFetch(uShape, ivec3(at.xy * uAtlas, int(at.z + 0.5)), 0);
   float edge = shape.b / 4.0;
-  float packed = floor(shape.a * 255.0 + 0.5);
+  float packed = floor(exact.a * 255.0 + 0.5);
   int mat = int(floor(packed / 16.0));
   float tone = mod(packed, 16.0) / 15.0;
-  vec2 slope = textureLod(uSlope, at, 0.0).rg * 2.0 - 1.0;
-  vec3 n = vec3(mat2(c, s, -s, c) * slope, sqrt(max(0.0, 1.0 - dot(slope, slope))));
-  vec3 color = albedo(mat, kind, tone, q, vWorld, seed, n, edge);
-  // contorno: borda de fora e a da parte de cima, com largura fixa em pixels do aparelho
+  vec4 slopeAo = textureLod(uSlope, at, 0.0);
+  vec2 slope = slopeAo.rg * 2.0 - 1.0;
+  vec3 detail = detailAt(mat, kind, tone, q, seed);
+  // relevo da foto somado à inclinação assada (subida por casa, antes de girar o objeto)
+  vec2 rise = slope / max(0.2, sqrt(max(0.0, 1.0 - dot(slope, slope)))) + detail.xy;
+  vec3 n = normalize(vec3(mat2(c, s, -s, c) * rise, 1.0));
+  vec3 color = albedo(mat, kind, tone, q, vWorld, seed, n, edge) * detail.z;
+  // contorno: borda de fora e a da parte de cima, com largura fixa em pixels do aparelho (o sangue quase sem traço)
   float inkWidth = 1.15 * (uCanvas.x / uScreen.x);
   float outer = 1.0 - smoothstep(inkWidth * 0.55, inkWidth * 1.25, px);
   float inner = shape.b < 0.999 ? (1.0 - smoothstep(inkWidth * 0.4, inkWidth * 1.1, edge * perLocal)) * 0.55 : 0.0;
-  color = mix(color, color * 0.18 + INK, max(outer, inner));
-  color *= relativeShade(n);
+  color = mix(color, color * 0.18 + INK, max(outer, inner) * (mat == M_PAINT ? paintInk(tone) : 1.0));
+  // sombra de cantos assada (canal B da inclinação)
+  color *= relativeShade(n) * mix(1.0, slopeAo.b, 0.75);
+  // brilho: aço, ouro, cobre e sangue molhado devolvem o sol
+  float gloss = mat == M_PAINT ? paintGloss(tone) : 0.0;
+  if (gloss > 0.0) color += vec3(gloss * 0.9 * uSunLum * max(uLightAmount, 0.5)) * pow(max(dot(n, normalize(uLightDir + vec3(0.0, 0.0, 1.0))), 0.0), 40.0);
   float alpha = clamp(px + 0.5, 0.0, 1.0) * (vKind.w > 0.5 ? 0.45 : 1.0);
   outColor = vec4(color * alpha, alpha);
 }
