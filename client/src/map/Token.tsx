@@ -13,10 +13,11 @@ import { drawConditionMedal, drawHpBar, drawNamePlate, drawNumberShield, drawSel
 import { useImage } from "./useImage";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { drawFacing, drawGroundShadow, drawHeightPill, edgeAt } from "./tokenPose";
+import { registerPoseBody } from "./poseBodies";
 import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_TIME, landingGroundAt, slideAt, slideDuration, tokenScale } from "./tokenMove";
 
 /** Quanto da casa o token ocupa: sobra folga para a moldura, a barra de vida e os selos caberem na própria casa. */
-const TOKEN_FILL = 0.76;
+export const TOKEN_FILL = 0.76;
 
 
 /** Varinha do Tabler (IconWand, MIT), 24 × 24: selo de conjurado, o mesmo das listas (E21). */
@@ -327,6 +328,11 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
     press.current = null;
   };
   useEffect(() => cancelPress, []);
+  // Efeito de ataque (B-30): avançar, tremer e desviar mexem no corpo do token.
+  useEffect(() => {
+    const node = body.current;
+    return node ? registerPoseBody(c.id, node) : undefined;
+  }, [c.id]);
   useEffect(
     () => () => {
       poseAnim.current?.stop();

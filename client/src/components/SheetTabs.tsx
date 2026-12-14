@@ -24,6 +24,9 @@ import { useRollLock } from "../rollLock";
 import { attacksOf } from "../weapons";
 import { doubleDice } from "./DicePanel";
 import { DamageRollButton } from "./DamageRollButton";
+import { AimButton } from "./AimButton";
+import { aimFields, type AimSource } from "../aim";
+import { useApp } from "../store";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
 import { MagicSection } from "./MagicSection";
@@ -281,12 +284,17 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
   // Mesma trava do painel Dados: fora da vez ou com o mestre travando, o botão fica apagado e a dica diz o porquê.
   const lock = useRollLock();
   const tip = (label: string) => (lock.reason ? t(lock.reason) : label);
-  const roll = (payload: ActionPayloads["dice:roll"]) => () => {
-    if (!lock.blocked) void act("dice:roll", { ...payload, ...as });
+  // Ataque e dano levam os alvos da mira (B-30), com o efeito da arma.
+  const roll = (payload: ActionPayloads["dice:roll"], source?: AimSource) => () => {
+    if (lock.blocked) return;
+    const state = useApp.getState().state;
+    const aim = state && source ? aimFields(state, c, source) : {};
+    void act("dice:roll", { ...payload, ...aim, ...as });
   };
 
   return (
     <Stack gap="xs">
+      {editable && attacks.length > 0 && <AimButton />}
       {attacks.length === 0 && !adding && (
         <EmptyState icon={IconSword} text={t("sheet.attacks.empty")} compact />
       )}
@@ -320,7 +328,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
           <Group gap={6} wrap="nowrap">
             {a.bonus !== undefined && (
               <Tooltip label={tip(t("sheet.attacks.rollAttack", { expr: d20(a.bonus) }))}>
-                <Button size="compact-sm" disabled={!editable} data-disabled={lock.blocked || undefined} onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name })}>
+                <Button size="compact-sm" disabled={!editable} data-disabled={lock.blocked || undefined} onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name }, { name: a.name, element: a.element, spell: false })}>
                   {fmtMod(a.bonus)}
                 </Button>
               </Tooltip>
@@ -333,7 +341,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
                     variant="default"
                     disabled={!editable}
                     data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: a.damage, kind: "damage", name: a.name })}
+                    onClick={roll({ expr: a.damage, kind: "damage", name: a.name }, { name: a.name, element: a.element, spell: false })}
                   >
                     {a.damage}
                   </Button>
@@ -345,7 +353,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
                     color="red"
                     disabled={!editable}
                     data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: doubleDice(a.damage), kind: "damage", crit: true, name: a.name })}
+                    onClick={roll({ expr: doubleDice(a.damage), kind: "damage", crit: true, name: a.name }, { name: a.name, element: a.element, spell: false })}
                   >
                     {t("sheet.attacks.crit")}
                   </Button>

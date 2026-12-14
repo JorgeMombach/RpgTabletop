@@ -1,6 +1,6 @@
 # Efeitos de ataque de um token no outro
 
-Desenho do B-30, começado em 2026-12-14 na branch `feat/ajustes-2.18`. **Status: aprovado pelo dono em 2026-12-14, com as 5 respostas propostas no fim; página de teste aprovada em 2026-12-14 (com corte, perfuração e impacto diferentes); fase 3 (contrato e servidor) pronta.** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
+Desenho do B-30, começado em 2026-12-14 na branch `feat/ajustes-2.18`. **Status: aprovado pelo dono em 2026-12-14, com as 5 respostas propostas no fim; página de teste aprovada em 2026-12-14 (com corte, perfuração e impacto diferentes); fase 3 (contrato e servidor) e fase 4 (no app, sem o campo *Efeito* nos formulários) prontas.** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
 
 ## Por quê
 
@@ -88,6 +88,7 @@ O dono quer "efeitos de ataques (luz, raios, sei lá)". Hoje um ataque é só um
   - Desenho: uma forma só, numa camada acima dos tokens, que anima só enquanto houver efeito (como `LandingDust`). Sprites por elemento, feitos uma vez, com mistura aditiva para o brilho.
   - Posições pelo centro do token na geometria do grid (quadrado e hex), e o impacto na borda do token, do lado de onde veio.
   - Log: "Ataque · Espada longa → Goblin" com os botões de acertou e errou para quem pode marcar.
+  - Como ficou (fase 4): com a mira ligada, todo clique num token põe ou tira da mira (sem Shift: funciona igual no celular), e rolar desliga a mira; os alvos ficam até o turno passar ou o ×. O palpite pelo nome casa pelo começo de cada palavra (e pelo fim só nas armas compostas do inglês, como *longsword*). O efeito espera os dados 3D pararem.
 
 ## Página de teste
 

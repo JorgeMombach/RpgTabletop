@@ -1,9 +1,9 @@
-import { ActionIcon, Badge, Code, Group, Loader, Paper, Stack, Text, Tooltip } from "@mantine/core";
-import type { LogEntry, RollTerm } from "@rpg/shared";
-import { rollerName } from "../format";
+import { ActionIcon, Badge, Button, Code, Group, Loader, Paper, Stack, Text, Tooltip } from "@mantine/core";
+import type { AttackOutcome, LogEntry, RollTerm } from "@rpg/shared";
+import { allCombatants, rollerName } from "../format";
 import { logLabel, logText, t as tr, useLang, useT } from "../i18n";
 import { EmptyState } from "./EmptyState";
-import { IconDice5, IconEyeOff, IconLock, IconRefresh } from "@tabler/icons-react";
+import { IconCrosshair, IconDice5, IconEyeOff, IconLock, IconRefresh } from "@tabler/icons-react";
 import { act } from "../actions";
 import { useApp } from "../store";
 import { memo } from "react";
@@ -129,7 +129,10 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
           </Text>
         </Group>
       ) : e.roll ? (
-        <RollBody entry={e} />
+        <>
+          <RollBody entry={e} />
+          {e.targetIds && <AttackTargets e={e} mine={e.authorId === selfId} />}
+        </>
       ) : e.table ? (
         <TableBody e={e} mine={e.authorId === selfId} />
       ) : (
@@ -138,6 +141,51 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
     </Paper>
   );
 });
+
+/**
+ * Alvos de um ataque ou dano (B-30): "→ Goblin 2, Lia" e, no ataque, acertou e errou. Quem rolou e o mestre marcam
+ * (clicar de novo desmarca); os outros só veem o que foi marcado. O app não compara com a CA (ADR-06).
+ */
+function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
+  const t = useT();
+  const gm = useApp((s) => s.state?.self.role === "gm");
+  // Nomes em texto, para só renderizar de novo quando mudam (quem saiu da mesa fica de fora).
+  const names = useApp((s) => {
+    const present = s.state ? allCombatants(s.state) : [];
+    return (e.targetIds ?? []).map((id) => present.find((c) => c.id === id)?.name ?? "").filter(Boolean).join(", ");
+  });
+  const canMark = e.kind === "attack" && (gm || mine);
+  const mark = (result: AttackOutcome) => void act("roll:outcome", { logId: e.id, outcome: e.outcome === result ? null : result });
+  if (!names && !(e.kind === "attack" && e.outcome)) return null;
+  return (
+    <Group gap={6} wrap="nowrap" mt={4}>
+      {names && (
+        <Text size="xs" c="dimmed" truncate title={names} style={{ flex: 1, minWidth: 0 }}>
+          <IconCrosshair size={12} style={{ verticalAlign: "-2px" }} /> {names}
+        </Text>
+      )}
+      {canMark ? (
+        <Tooltip label={t("log.markTip")}>
+          <Group gap={4} wrap="nowrap" ml="auto" style={{ flex: "none" }}>
+            <Button size="compact-xs" color="copper" variant={e.outcome === "hit" ? "filled" : "default"} aria-pressed={e.outcome === "hit"} onClick={() => mark("hit")}>
+              {t("log.hit")}
+            </Button>
+            <Button size="compact-xs" color="red" variant={e.outcome === "miss" ? "filled" : "default"} aria-pressed={e.outcome === "miss"} onClick={() => mark("miss")}>
+              {t("log.miss")}
+            </Button>
+          </Group>
+        </Tooltip>
+      ) : (
+        e.kind === "attack" &&
+        e.outcome && (
+          <Badge size="xs" variant="light" color={e.outcome === "hit" ? "copper" : "red"} ml="auto" style={{ flex: "none" }}>
+            {t(e.outcome === "hit" ? "log.hit" : "log.miss")}
+          </Badge>
+        )
+      )}
+    </Group>
+  );
+}
 
 /** Rolagem numa tabela aleatória (Passo 13): "Tabela · Encontro", "d8: 5 → 6 goblins (2d4)"; o mestre rola de novo dali. */
 function TableBody({ e, mine }: { e: LogEntry; mine: boolean }) {

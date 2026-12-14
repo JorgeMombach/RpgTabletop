@@ -7,6 +7,6 @@ export type SheetAttack = SavedAttack & { fromItem?: true };
 export function attacksOf(c: Pick<Combatant, "attacks" | "inventory">): SheetAttack[] {
   const wielded = (c.inventory ?? [])
     .filter((i) => i.wielded && (i.bonus !== undefined || i.damage))
-    .map((i): SheetAttack => ({ id: i.id, name: i.name, bonus: i.bonus, damage: i.damage, fromItem: true }));
+    .map((i): SheetAttack => ({ id: i.id, name: i.name, bonus: i.bonus, damage: i.damage, ...(i.element && { element: i.element }), fromItem: true }));
   return [...(c.attacks ?? []), ...wielded];
 }

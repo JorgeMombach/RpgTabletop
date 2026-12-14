@@ -19,7 +19,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconDice5, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
-import { DICE, LIMITS, type ActionPayloads, type ClientState, type CombatantView, type OutsideRolls, type RollMode, type SavedAttack } from "@rpg/shared";
+import { DICE, LIMITS, type ActionPayloads, type AttackElement, type ClientState, type CombatantView, type OutsideRolls, type RollMode, type SavedAttack } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
@@ -32,6 +32,8 @@ import { rollLock } from "../rollLock";
 import { attacksOf } from "../weapons";
 import { naturalD20, RollLog } from "./RollLog";
 import { ChatBar } from "./ChatBar";
+import { AimButton } from "./AimButton";
+import { aimFields } from "../aim";
 
 const MODES: { value: RollMode; label: MessageKey }[] = [
   { value: "normal", label: "dice.normal" },
@@ -76,7 +78,7 @@ function gmSide(state: ClientState): CombatantView[] {
 }
 
 /** Ataque salvo ou magia: o que o painel Dados sabe rolar. */
-type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage">;
+type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element">;
 
 /**
  * Escolher na lista (com busca) um ataque ou uma magia de quem rola. Funciona como botão: a escolha rola (ou
@@ -184,8 +186,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   const [secret, setSecret] = useState(false);
   const selectedId = useApp((s) => s.selectedId);
   const rolling = useApp((s) => s.rolling);
-  // Ataque salvo escolhido: o dano dele sai com o nome no log, enquanto o campo de dano não mudar.
-  const [quickName, setQuickName] = useState<{ name: string; damage: string } | null>(null);
+  // Ataque salvo escolhido: o dano dele sai com o nome no log, enquanto o campo de dano não mudar. O efeito no mapa
+  // (B-30) vem dele também: o elemento escolhido na ficha e se é magia.
+  const [quickName, setQuickName] = useState<{ name: string; damage: string; element?: AttackElement; spell: boolean } | null>(null);
   // Escolha manual do "rolar como" vale até a seleção ou o turno mudar.
   const asKey = `${combat.turn}:${selectedId ?? ""}`;
   const [asChoice, setAsChoice] = useState<{ key: string; id: string } | null>(null);
@@ -222,14 +225,14 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   }
 
   /** Ataque ou magia escolhidos: preenche bônus e dano; com bônus, já rola o d20 (o dano fica pronto embaixo). */
-  async function quickAttack(a: QuickItem) {
+  async function quickAttack(a: QuickItem, spell: boolean) {
     setAttackMod(a.bonus ?? 0);
     setDamage(a.damage ?? "");
     setCrit(false);
-    setQuickName({ name: a.name, damage: a.damage ?? "" });
+    setQuickName({ name: a.name, damage: a.damage ?? "", element: a.element, spell });
     if (a.bonus === undefined) return;
     saveAttack({ mod: a.bonus, damage: a.damage ?? "" });
-    const res = await roll({ expr: buildExpr(1, 20, a.bonus), mode, kind: "attack", name: a.name });
+    const res = await roll({ expr: buildExpr(1, 20, a.bonus), mode, kind: "attack", name: a.name, ...aimFields(state, who, { name: a.name, element: a.element, spell }) });
     if (!res.ok) return;
     const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
     setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
@@ -258,7 +261,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     e.preventDefault();
     const m = Math.trunc(Number(attackMod)) || 0;
     saveAttack({ mod: m, damage });
-    const res = await roll({ expr: buildExpr(1, 20, m), mode, kind: "attack" });
+    const res = await roll({ expr: buildExpr(1, 20, m), mode, kind: "attack", ...aimFields(state, who, { spell: false }) });
     if (!res.ok) return;
     // O estado novo chega antes do ack: dá para ver se foi 20 natural e já marcar o crítico.
     const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
@@ -269,8 +272,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     e.preventDefault();
     if (!damage.trim()) return;
     saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage });
-    const name = quickName && quickName.damage === damage ? quickName.name : undefined;
-    const res = await roll({ expr: crit ? doubleDice(damage) : damage, kind: "damage", crit, name });
+    const source = quickName && quickName.damage === damage ? quickName : undefined;
+    const name = source?.name;
+    const res = await roll({ expr: crit ? doubleDice(damage) : damage, kind: "damage", crit, name, ...aimFields(state, who, source ?? { spell: false }) });
     if (!res.ok) return;
     // Dano rolado: o campo volta vazio (com o exemplo) para o próximo ataque não herdar este.
     setCrit(false);
@@ -311,7 +315,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           icon={<IconSword size={14} />}
           items={quick}
           blocked={blocked}
-          onPick={(a) => void quickAttack(a)}
+          onPick={(a) => void quickAttack(a, false)}
         />
       )}
       {who && spells.length > 0 && (
@@ -321,7 +325,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           icon={<IconSparkles size={14} />}
           items={spells}
           blocked={blocked}
-          onPick={(s) => void quickAttack(s)}
+          onPick={(s) => void quickAttack(s, true)}
         />
       )}
 
@@ -337,7 +341,10 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         />
       )}
 
-      <SectionTitle>{t("dice.attack")}</SectionTitle>
+      <Group justify="space-between" gap="xs" wrap="nowrap">
+        <SectionTitle>{t("dice.attack")}</SectionTitle>
+        <AimButton />
+      </Group>
       <Group component="form" gap="xs" wrap="nowrap" align="flex-end" onSubmit={rollAttack}>
         <Tooltip label={t("dice.attackBonusTip")}>
           <NumberInput

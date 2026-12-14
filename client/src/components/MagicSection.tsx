@@ -278,7 +278,7 @@ function SpellRow({ c, s, editable, showLevel = false }: { c: Combatant; s: Spel
           <Abbr title={t("magic.bonusLabel")}>{fmtMod(s.bonus)}</Abbr>
         </Text>
       )}
-      {s.damage && <DamageRollButton c={c} name={s.name} expr={s.damage} disabled={!editable} />}
+      {s.damage && <DamageRollButton c={c} name={s.name} expr={s.damage} disabled={!editable} element={s.element} spell />}
       {editable && (
         <ActionIcon size="sm" aria-label={t("mobs.removeOf", { name: s.name })} onClick={() => act("spell:remove", { id: c.id, spellId: s.id })}>
           <IconX size={14} />

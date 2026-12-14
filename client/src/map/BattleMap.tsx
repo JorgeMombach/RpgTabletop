@@ -65,6 +65,8 @@ import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
+import { AttackFxLayer } from "./AttackFxLayer";
+import { toggleAimTarget } from "../aim";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
 import { WallChains } from "./WallChains";
@@ -1801,7 +1803,9 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       const taken = (key === "k" && tokenPicked) || (gm && key === "n" && state.battle.combat.active);
       if (tools[key] && !e.repeat && !taken) return done(), setTool(tool === tools[key] && key !== "v" ? "move" : tools[key]);
       if (key === "Escape") {
-        if (tool !== "move") setTool("move");
+        // Mira do ataque (B-30): Esc sai da mira (os alvos já escolhidos ficam).
+        if (useApp.getState().aiming) useApp.setState({ aiming: false });
+        else if (tool !== "move") setTool("move");
         else select(null);
         return;
       }
@@ -1922,10 +1926,18 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             }
           }}
           onClick={(e) => {
-            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) select(null);
+            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
+              // Com a mira ligada, clicar fora sai da mira; senão, desmarca o token.
+              if (useApp.getState().aiming) useApp.setState({ aiming: false });
+              else select(null);
+            }
           }}
           onTap={(e) => {
-            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) select(null);
+            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
+              // Com a mira ligada, clicar fora sai da mira; senão, desmarca o token.
+              if (useApp.getState().aiming) useApp.setState({ aiming: false });
+              else select(null);
+            }
           }}
         >
           <Layer listening={false}>
@@ -2229,7 +2241,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
                 groundShadow={tokenGroundShadow(groundLit, lighting !== null)}
                 turnKey={state.battle.combat.turn}
                 draggable={canMove(c) && tool === "move" && !shiftHeld && !placing && !(state.pause && !gm) && !readOnly}
-                onSelect={() => select(c.id)}
+                onSelect={() => (useApp.getState().aiming ? toggleAimTarget(c.id, LIMITS.attackTargets) : select(c.id))}
                 onOpen={() => openSheet(c.id)}
                 onMenu={readOnly ? undefined : (x, y) => {
                   select(c.id);
@@ -2257,6 +2269,11 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           {groundLit && <BandAnchor band="light" />}
           {/* O que brilha sozinho no clima (brasas, vagalumes…) e o clarão do relâmpago: acima da luz. */}
           {groundLit && <BandAnchor band="glow" />}
+
+          {/* Efeitos de ataque (B-30): acima dos tokens e da luz (o fogo brilha à noite), abaixo das réguas e áreas. */}
+          <Layer listening={false}>
+            <AttackFxLayer tokens={tokens} grid={grid} />
+          </Layer>
 
           <Layer listening={false}>
             {Object.entries(areas).map(([pid, a]) => (

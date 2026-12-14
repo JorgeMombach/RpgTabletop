@@ -89,6 +89,12 @@ export interface AppStore extends DicePrefs {
   fogBrush: number;
   /** Combatente aberto no painel "Selecionado" (local, não sincroniza). */
   selectedId: string | null;
+  /**
+   * Mira do ataque (B-30), só neste navegador: os alvos escolhidos (valem para as rolagens seguintes de ataque e dano)
+   * e se o próximo clique num token mira em vez de selecionar.
+   */
+  aimIds: string[];
+  aiming: boolean;
   /** Nome usado antes de "Sair", para preencher a tela de entrada. */
   lastName: string;
   tool: MapTool;
@@ -220,6 +226,8 @@ export const useApp = create<AppStore>(() => ({
   fogShape: "brush",
   fogBrush: 3,
   selectedId: null,
+  aimIds: [],
+  aiming: false,
   lastName: "",
   tool: "move",
   calibRect: null,
