@@ -108,6 +108,43 @@ Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conve
 
 [objetos-2-16-teste.html](objetos-2-16-teste.html) (ajustes da 2.16): flores, grama alta, cogumelos, ossos e tronco caído redesenhados, com *Hoje* e *Novo*. Aprovado em 2026-12-01. Flores: tufos de folhas e flores de cinco pétalas com miolo. Grama alta: touceiras tombando para um lado, com espigas. Cogumelos: chapéus maiores de borda ondulada (vermelho com pintas, pardo ou amarelo afunilado) e botõezinhos. Ossos: seção redonda pela altura, crânio com órbitas fundas, costela às vezes, e material de osso com poros, manchas e rachaduras. Tronco caído: madeira morta (a casca acinzenta com tom acima de 0,9, só nele), sulcos em relevo, nós, tocos, ponta cortada e ponta quebrada em farpas.
 
+## Padrão de desenho (a régua)
+
+Escrito em 2026-12-13, depois do B-28. No primeiro lote dos objetos da 2.18, o dono reprovou 9 de 12 peças: estavam "totalmente 2D", pareciam "feitas no Paint" e não dava para entender o que eram sem o nome embaixo. Cada peça, olhada sozinha, parecia razoável. O problema é que ninguém a comparou com o que o jogo já tinha. A régua existe para isso não se repetir. O jogo é um produto para vender, e todo objeto novo tem que ficar no nível dos melhores que já existem.
+
+### A régua
+
+A régua é uma linha com objetos do próprio app desenhada na página de teste, embaixo dos objetos novos e com o mesmo acabamento: barril, caixotes, carroça, poço, tenda, estátua, tronco caído, toco e pedregulho. As formas vêm direto do código do app, por um script que as copia. Assim a comparação é sempre com o que o jogador vê de verdade.
+
+Um objeto novo só vai para o dono depois de comparado lado a lado com essa linha, de longe e de perto, nas três luzes (dia, entardecer e luar). Ele precisa passar em todos os pontos:
+
+- **Volume em toda peça.** Nada tem altura fixa. Tábua tem curvatura, aro tem quina, saco tem barriga, pano tem dobra. Uma parte chapada é o que faz o objeto parecer recortado em papel.
+- **Brilho nas quinas.** As arestas pegam luz, como uma peça de madeira de verdade.
+- **Sombra onde as peças se encostam.** Escurece nos cantos e embaixo do que toca o chão. Sem isso, o objeto parece flutuar.
+- **Textura de verdade.** Madeira, ferro, barro e palha usam fotos de material (CC0), não só cor lisa com ruído. A madeira segue o veio da peça.
+- **Forma que se entende sem o nome.** Tape o rótulo: dá para saber o que é? Se não dá, o desenho está errado, não o rótulo. Vista de cima, muita coisa vira mancha. O que resolve é mostrar o detalhe que identifica o objeto (a proa partida nos destroços, as letras na placa, as barras na gaiola).
+- **Mesmo nível dos vizinhos.** Ao lado do barril e da carroça, não pode parecer de outro jogo, nem mais simples nem mais brilhante.
+
+Se a peça não passa, ela é refeita antes de ser mostrada. Mostrar e esperar a reprovação custa mais caro do que refazer.
+
+### Objetos em pé, um pouco de lado
+
+O mapa é visto de cima, e de cima uma placa, uma cerca ou um mastro viram um risco. Para essas peças, o desenho mostra o objeto um pouco de lado: quanto mais alto o ponto, mais para cima ele aparece na tela. Assim se vê a face da placa, as tábuas da cerca, as barras da gaiola e a vela do barco. A sombra continua saindo do pé do objeto, então ele parece plantado no chão.
+
+Vale para o que é alto e fino: placa, cerca, gaiola, vasos, pilhas de moedas e o mastro e a vela do barco. Não vale para o que é baixo e chato no chão (armas caídas, sangue, tapeçaria, saco de dormir), nem para o casco dos barcos, que continua visto de cima. Quando uma peça fica em cima de outra (o mastro sobre o convés), o "de lado" começa na altura de onde ela sai, não no chão. Senão o pé fica fora do lugar.
+
+Um cuidado que ainda falta resolver no app: o "de lado" gira junto com o objeto. Ou os objetos em pé são pré-desenhados para cada giro, ou o giro deles fica limitado.
+
+### O fluxo
+
+1. **Página de teste primeiro**, com os botões *Hoje* e *Novo*, as três luzes, o zoom, *Variar* (três sementes de cada tipo) e a linha do app embaixo.
+2. **Desenhar e comparar com a régua** antes de mostrar. Olhar de perto e de longe, e com *Variar*, porque a forma precisa funcionar em todas as sementes.
+3. **Mostrar ao dono** só o que passou, por lote pequeno.
+4. **Levar para o app** sem reescrever: o desenho fica num arquivo próprio, igual ao que entra no jogo.
+5. **Medir o desempenho** na placa alvo (notebook com placa integrada). O acabamento caro (sombra de cantos, textura) é calculado uma vez quando o objeto é criado, não a cada quadro.
+
+A página da 2.18 ([objetos-2-18-teste.html](objetos-2-18-teste.html)) é o modelo a copiar para o próximo lote.
+
 ## Fica para o construtor
 
 - Formato exato do atlas (tamanho das páginas, canais, quantos pontos por casa) e o teto de memória, medidos num mapa com 500–800 objetos.
