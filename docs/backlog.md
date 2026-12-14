@@ -162,6 +162,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - **Medições** em [desempenho/2026-12-14-b28-fase1.json](desempenho/2026-12-14-b28-fase1.json): bench `forestWind`, `zoom` e `pan` igual antes e depois, dentro do ruído. Preparo a 96: ~1,2 ms o pequeno e ~1,6 ms o grande.
     - **Fotos** em `.dev/fotos/b28-fase1-{antes,depois}{,-perto}.png`.
     - **Teste:** `prop-layout.test.ts` cobre a resolução 96 e o lado dos lugares.
+  - *Integração, fase 2 (2026-12-14), lote A no app:*
+    - **Contrato:** 10 tipos no fim de `PROP_KINDS` (`rowboat`, `sailboat`, `wreckage`, `skeleton`, `sword`, `axe`, `spear`, `shield`, `arrows`, `blood`), todos no chão e sem tapar a visão (`PROP_DEFAULTS`). Teste em `props.test.ts`.
+    - **Tabelas do client:** `PROP_EXTENT` e `PROP_CAST` (os da página; sangue 0,01, porque o teste pede sombra > 0), `ROOM` do espalhar, `PROP_LABEL` e os nomes em pt-BR, en e es.
+    - **Formas:** `propShapesNew.ts`, gerado do `objetos-2-18-glsl.js` sem reescrever (ajudantes + `SHAPES`; as crases dos comentários viraram aspas). Só os programas de preparo dos tipos novos levam esse GLSL (`LOT_A` em `propShader.ts`); os de antes compilam igual. O lote B entra do mesmo jeito na fase 3.
+    - **Veio:** `grainMode` 0 (madeira ao comprido em x) para os tipos a partir de `rowboat`.
+    - **Na água:** `FLOATING_KINDS` (barcos e destroços). `propPass.setProps` recebe o terreno gravado (`GroundLayer` passa o `committed`) e marca quem tem o centro na água (`waterProbe` em `drownedPlants.ts`, a mesma conta das plantas afogadas, com o mar da borda aberta). Vai na linha como `vKind.w = 2` (1 continua sendo a copa transparente). No desenho: balanço da página e anel de espuma no lugar da sombra de contato. A espuma ficou mais forte que na página (alfa 0,65, largura 0,1), porque o anel fino sumia nos reflexos da água do app.
+    - **Quadros:** com algum objeto boiando, `swaying` fica ligado e os objetos são redesenhados a cada quadro, como com vento.
+    - **Sem WebGL 2:** marca redonda na cor do material (`marker` em `propArt.ts`).
+    - **Dev:** cena pronta `rpgDev.cena("lote-a")`.
+    - **Medido** em [desempenho/2026-12-14-b28-fase2.json](desempenho/2026-12-14-b28-fase2.json): o bench ficou igual (p95 17,0–17,1); barcos balançando com 136 objetos a 60 fps; preparo novo compila em 0,1–1,0 s cada (esqueleto 1 s), em paralelo, fora da página.
+    - **Fica para a fase 3:** a vela e o mastro em pé (LEAN) já saem da forma, mas a sombra ainda sai como a de objeto deitado e o "de lado" gira com o barco. Também falta conferir a sombra fantasma.
 
 ### B-29 — Efeitos ao pegar, arrastar e largar o token (M) · ideia (falta desenho)
 - **Por quê:** "efeitos nos tokens ao serem movidos, colocados no chão etc." O principal para o dono: mover, arrastar, largar.

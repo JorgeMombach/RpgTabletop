@@ -724,6 +724,17 @@ export const PROP_KINDS = [
   "pine",
   "palm",
   "tallGrass",
+  // 2.18 (B-28), lote A: na água e restos de batalha (docs/design/objetos.md).
+  "rowboat",
+  "sailboat",
+  "wreckage",
+  "skeleton",
+  "sword",
+  "axe",
+  "spear",
+  "shield",
+  "arrows",
+  "blood",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -760,6 +771,16 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   pine: { above: true, blocks: true, foot: 0.25, size: 1 },
   palm: { above: true, blocks: false, foot: 0.15, size: 1 },
   tallGrass: { above: false, blocks: false, foot: 0.3, size: 0.8 },
+  rowboat: { above: false, blocks: false, foot: 0.6, size: 1 },
+  sailboat: { above: false, blocks: false, foot: 0.7, size: 1 },
+  wreckage: { above: false, blocks: false, foot: 0.5, size: 1 },
+  skeleton: { above: false, blocks: false, foot: 0.4, size: 1 },
+  sword: { above: false, blocks: false, foot: 0.3, size: 1 },
+  axe: { above: false, blocks: false, foot: 0.3, size: 1 },
+  spear: { above: false, blocks: false, foot: 0.4, size: 1 },
+  shield: { above: false, blocks: false, foot: 0.3, size: 1 },
+  arrows: { above: false, blocks: false, foot: 0.25, size: 1 },
+  blood: { above: false, blocks: false, foot: 0.4, size: 1 },
 };
 
 /**

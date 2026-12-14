@@ -3,6 +3,7 @@ import { NO_UNROLL } from "../ground/glKit";
 import { HEIGHT_CODE } from "../ground/heightCode";
 import { PROP_EXTENT } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
+import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A } from "./propShapesNew";
 
 /**
  * Objetos na placa de vídeo (docs/design/objetos.md), portados da página aprovada (`docs/design/objetos-teste.html`).
@@ -206,7 +207,24 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   tent: "tent(q, seed)",
   sacks: "sacks(q, seed)",
   bones: "bones(q, seed)",
+  // 2.18 (B-28), lote A (propShapesNew.ts)
+  rowboat: "rowboat(q, seed)",
+  sailboat: "sailboat(q, seed)",
+  wreckage: "wreckage(q, seed)",
+  skeleton: "skeleton(q, seed)",
+  sword: "sword(q, seed)",
+  axe: "axe(q, seed)",
+  spear: "spear(q, seed)",
+  shield: "shield(q, seed)",
+  arrows: "arrows(q, seed)",
+  blood: "blood(q, seed)",
 };
+
+/** Tipos do lote A da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
+const LOT_A: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat", "sailboat", "wreckage", "skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"]);
+
+/** Os que boiam: sobre a água balançam e fazem espuma em volta (propPass decide se estão na água). */
+export const FLOATING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat", "sailboat", "wreckage"]);
 
 /** Tipos que a placa já sabe desenhar. */
 export const SHAPED_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((kind) => SHAPE_CALL[kind] !== undefined));
@@ -232,6 +250,7 @@ uniform float uReach;    // meia largura do lugar, em casas do objeto
 uniform float uSeed;
 ${NOISE}
 ${SHAPES}
+${LOT_A.has(kind) ? PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A : ""}
 Hit shapeAt(vec2 q) { float seed = uSeed; return ${call}; }
 void main() {
   vec2 q = ((gl_FragCoord.xy - uSlot.xy) / uSlot.z * 2.0 - 1.0) * uReach;
@@ -282,7 +301,7 @@ export const PROP_DRAW_VERTEX = `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 aCorner;
 layout(location = 1) in vec4 aPlace;   // col, row, tamanho, giro (rad)
-layout(location = 2) in vec4 aKind;    // tipo, semente, base, transparente
+layout(location = 2) in vec4 aKind;    // tipo, semente, base, 1 = transparente / 2 = boiando
 layout(location = 3) in vec4 aSlot;    // camada, x, y, lado
 uniform vec4 uMapGrid;
 uniform vec3 uStage;
@@ -380,9 +399,9 @@ vec2 swayAt(vec2 pos, float seed) {
   return uWindDir * uWind * (0.45 + 0.55 * g);
 }
 
-// Veio da madeira no espaço do objeto: 1 = em y (as tábuas dos tipos de antes), 2 = barril (tampa em y, aduelas para
-// fora). A foto tem o veio em x; "trocado" = ler a foto com x e y trocados.
-int grainMode(int kind) { return kind == ${KIND_INDEX("barrel")} ? 2 : 1; }
+// Veio da madeira no espaço do objeto: 0 = em x (os tipos da 2.18), 1 = em y (as tábuas dos tipos de antes), 2 = barril
+// (tampa em y, aduelas para fora). A foto tem o veio em x; "trocado" = ler a foto com x e y trocados.
+int grainMode(int kind) { return kind == ${KIND_INDEX("barrel")} ? 2 : kind >= ${KIND_INDEX("rowboat")} ? 0 : 1; }
 bool grainSwapped(int kind, vec2 q) { int mode = grainMode(kind); return mode == 1 || (mode == 2 && length(q) < 0.285); }
 vec2 grainCoord(int kind, vec2 q, int mat) {
   if (grainMode(kind) == 2 && length(q) >= 0.285) return vec2(length(q) * 3.0, atan(q.y, q.x) * 2.0);
@@ -501,20 +520,38 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
 void main() {
   int kind = int(vKind.x + 0.5);
   float seed = mod(vKind.y, 997.0) + 0.5;
+  bool faded = abs(vKind.w - 1.0) < 0.5;
+  bool floating = vKind.w > 1.5;
   vec2 q = vLocal;
   // vento só nas plantas: a copa inclina inteira; no pinheiro, o meio (a ponta) anda mais que as pontas dos galhos
   float c = cos(vPlace.w), s = sin(vPlace.w);
-  vec2 sway = vKind.w > 0.5 ? vec2(0.0) : mat2(c, -s, s, c) * swayAt(vPlace.xy, seed) / vPlace.z;
+  vec2 sway = faded ? vec2(0.0) : mat2(c, -s, s, c) * swayAt(vPlace.xy, seed) / vPlace.z;
 ${PLANT_SWAY}
+  // na água (B-28): gira um pouco e sobe e desce de lado, cada barco no seu ritmo (a conta da página de teste)
+  if (floating) {
+    float phase = seed * 0.7;
+    float roll = sin(uTime * 0.9 + phase) * 0.03 + sin(uTime * 1.7 + phase * 1.3) * 0.012;
+    q = mat2(cos(roll), -sin(roll), sin(roll), cos(roll)) * q;
+    q += vec2(sin(uTime * 0.6 + phase) * 0.01, sin(uTime * 1.2 + phase) * 0.012);
+  }
   vec3 at = atlasAt(q);
   vec4 shape = textureLod(uShape, at, 0.0);
   float perLocal = devicePerCell() * vPlace.z;
   float sd = (shape.r - 0.5) / 2.0;
   float px = sd * perLocal;
   if (px < -1.0) {
+    if (floating) {
+      // espuma: um anel em volta do que boia, mexendo com a água (mais forte que na página: a água do app tem
+      // reflexos brancos e o anel fino sumia neles)
+      float away = -sd;
+      float foam = (1.0 - smoothstep(0.0, 0.1, away)) * (0.55 + 0.45 * sin(away * 90.0 - uTime * 2.5 + vnoise(q * 12.0) * 4.0));
+      if (uContact == 0 || foam <= 0.01) discard;
+      outColor = vec4(vec3(0.85, 0.9, 0.9) * foam * 0.65, foam * 0.65);
+      return;
+    }
     // sombra de contato no chão (B-28): escurece em volta do pé, mais forte junto das peças altas. Fora as copas
     // (por cima dos tokens) e o objeto meio transparente.
-    if (uContact == 0 || vKind.w > 0.5 || kind == ${KIND_INDEX("tree")} || kind == ${KIND_INDEX("pine")} || kind == ${KIND_INDEX("palm")}) discard;
+    if (uContact == 0 || faded || kind == ${KIND_INDEX("tree")} || kind == ${KIND_INDEX("pine")} || kind == ${KIND_INDEX("palm")}) discard;
     float contact = (1.0 - smoothstep(0.0, 0.12, -sd)) * clamp(0.2 + shape.g * 4.0 * 1.2, 0.0, 1.0) * 0.55;
     if (contact <= 0.004) discard;
     outColor = vec4(0.0, 0.0, 0.0, contact);
@@ -543,7 +580,7 @@ ${PLANT_SWAY}
   // brilho: aço, ouro, cobre e sangue molhado devolvem o sol
   float gloss = mat == M_PAINT ? paintGloss(tone) : 0.0;
   if (gloss > 0.0) color += vec3(gloss * 0.9 * uSunLum * max(uLightAmount, 0.5)) * pow(max(dot(n, normalize(uLightDir + vec3(0.0, 0.0, 1.0))), 0.0), 40.0);
-  float alpha = clamp(px + 0.5, 0.0, 1.0) * (vKind.w > 0.5 ? 0.45 : 1.0);
+  float alpha = clamp(px + 0.5, 0.0, 1.0) * (faded ? 0.45 : 1.0);
   outColor = vec4(color * alpha, alpha);
 }
 `;
@@ -583,7 +620,7 @@ void main() {
   int kind = int(vKind.x + 0.5);
   vec2 q = vLocal;
   float c = cos(vPlace.w), s = sin(vPlace.w);
-  vec2 sway = vKind.w > 0.5 ? vec2(0.0) : mat2(c, -s, s, c) * swayAt(vPlace.xy, mod(vKind.y, 997.0) + 0.5) / vPlace.z;
+  vec2 sway = abs(vKind.w - 1.0) < 0.5 ? vec2(0.0) : mat2(c, -s, s, c) * swayAt(vPlace.xy, mod(vKind.y, 997.0) + 0.5) / vPlace.z;
 ${PLANT_SWAY}
   vec4 shape = textureLod(uShape, atlasAt(q), 0.0);
   if (shape.r < 0.5) discard;

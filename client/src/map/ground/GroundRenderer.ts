@@ -294,10 +294,13 @@ export class GroundRenderer {
     this.stairs.setDraft(stair, relief);
   }
 
-  /** Objetos da cena e o relevo (a base de cada um): as imagens dos objetos são refeitas no próximo desenho. */
-  setProps(props: MapProp[], relief: ReliefChunks) {
+  /**
+   * Objetos da cena, o relevo (a base de cada um) e o terreno (barco na água boia): as imagens dos objetos são refeitas
+   * no próximo desenho.
+   */
+  setProps(props: MapProp[], relief: ReliefChunks, terrain: TerrainChunks) {
     if (this.gl.isContextLost()) return;
-    this.props.setProps(props, relief);
+    this.props.setProps(props, relief, terrain);
   }
 
   /** Copas com token embaixo (meio transparentes e paradas). */

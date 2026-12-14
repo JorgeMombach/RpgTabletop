@@ -78,7 +78,7 @@ describe("linha de dados de cada objeto", () => {
   const slot = { layer: 1, x: 164, y: 328, side: 164 };
 
   it("leva posição, tamanho, giro em radianos, tipo, semente, base e o lugar no atlas", () => {
-    const row = propRow({ prop: tree, base: 2.8, faded: false, drag: null }, slot);
+    const row = propRow({ prop: tree, base: 2.8, faded: false, floating: false, drag: null }, slot);
     assert.equal(row.length, 12);
     assert.deepEqual([...row.slice(0, 3)], [5, 4, 2]);
     assert.ok(Math.abs(row[3] - Math.PI / 4) < 1e-6);
@@ -90,10 +90,15 @@ describe("linha de dados de cada objeto", () => {
   });
 
   it("arrastado usa a posição do arrasto; transparente vai como 1", () => {
-    const row = propRow({ prop: tree, base: 0, faded: true, drag: { col: 9, row: 1.5, size: 1, rotation: 90 } }, slot);
+    const row = propRow({ prop: tree, base: 0, faded: true, floating: false, drag: { col: 9, row: 1.5, size: 1, rotation: 90 } }, slot);
     assert.deepEqual([...row.slice(0, 3)], [9, 1.5, 1]);
     assert.ok(Math.abs(row[3] - Math.PI / 2) < 1e-6);
     assert.equal(row[7], 1);
+  });
+
+  it("boiando na água vai como 2 (transparente, só a copa, vale mais)", () => {
+    assert.equal(propRow({ prop: tree, base: 0, faded: false, floating: true, drag: null }, slot)[7], 2);
+    assert.equal(propRow({ prop: tree, base: 0, faded: true, floating: true, drag: null }, slot)[7], 1);
   });
 
   it("a caixa cobre o desenho inteiro girado", () => {

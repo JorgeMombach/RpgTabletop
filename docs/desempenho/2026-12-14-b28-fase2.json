@@ -1,0 +1,22 @@
+{
+  "item": "B-28",
+  "rotulo": "b28-fase2",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "mudanca": "lote A no app (10 tipos novos: barcos, destroços, esqueleto, armas, escudo, flechas, sangue); barco e destroços balançam e fazem espuma só na água (os objetos são redesenhados a cada quadro com um deles na água, como com vento)",
+  "bench": {
+    "como": "dev no navegador do app Claude, ?bench, run(['forestWind','zoom','pan']), connections 1",
+    "colunas": "medianMs, p95Ms, worstMs",
+    "fase1": { "zoom": [16.7, 17.0, 83.4], "pan": [16.7, 33.3, 50.1], "forestWind": [16.7, 16.9, 17.2] },
+    "fase2": { "zoom": [16.7, 17.1, 33.5], "pan": [16.7, 17.0, 49.9], "forestWind": [16.7, 17.0, 17.2], "programas": 143, "programasAntes": 133 }
+  },
+  "barcosBalancando": {
+    "como": "rpgDev.cena('lote-a') + 120 objetos (136 no total, 3 na água), ajustar, intervalo entre requestAnimationFrame por 6 s, sem vento",
+    "quadros": 361, "medianaMs": 16.7, "p95Ms": 17.0, "piorMs": 17.3
+  },
+  "compilarPreparo": {
+    "como": "propBakeFragment(tipo) compilado e ligado num contexto WebGL à parte, esperando o resultado (getProgramParameter); no app a compilação vai em paralelo (KHR_parallel_shader_compile), fora da página",
+    "novosMs": { "rowboat": 326, "sailboat": 441, "wreckage": 650, "skeleton": 1038, "sword": 193, "axe": 136, "spear": 241, "shield": 261, "arrows": 436, "blood": 335 },
+    "antigosMs": "98 a 476 (27 tipos, ~5,6 s somados)"
+  }
+}

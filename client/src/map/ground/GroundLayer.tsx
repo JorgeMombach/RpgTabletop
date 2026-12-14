@@ -454,12 +454,13 @@ export const GroundLayer = memo(function GroundLayer({
     setVersion((value) => value + 1);
   }, [renderer, bridgeDraft, stairDraft, confirmedRelief]);
 
-  // Objetos (docs/design/objetos.md): com o relevo confirmado (a base de cada um); as imagens são refeitas no desenho.
+  // Objetos (docs/design/objetos.md): com o relevo confirmado (a base de cada um) e o terreno gravado (barco na água
+  // boia); as imagens são refeitas no desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setProps(props, confirmedRelief);
+    renderer.setProps(props, confirmedRelief, committed);
     setVersion((value) => value + 1);
-  }, [renderer, props, confirmedRelief]);
+  }, [renderer, props, confirmedRelief, committed]);
 
   // Objeto arrastado ou mexido pelas alças: o desenho acompanha (só o que muda; o resto do chão fica).
   const propDrag = usePropDrag();

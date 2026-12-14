@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -68,6 +68,18 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
   objetos: async () => {
     await rect("grass", [0, 0], [24, 3 * Math.ceil(PROP_KINDS.length / 8) + 1]);
     for (const [index, kind] of PROP_KINDS.entries()) await must("prop:add", { kind, col: 1.5 + (index % 8) * 3, row: 1.5 + Math.floor(index / 8) * 3, seed: 11 + index });
+  },
+  // B-28, lote A: barcos e destroços na água (balançam) e um de cada em terra; armas, escudo, flechas, esqueleto e sangue
+  "lote-a": async () => {
+    await rect("grass", [0, 0], [20, 12]);
+    await rect("water", [0, 0], [11, 5]);
+    for (const [index, kind] of (["rowboat", "sailboat", "wreckage"] as const).entries()) {
+      await must("prop:add", { kind, col: 2 + index * 3.5, row: 2.5, seed: 11 + index });
+      await must("prop:add", { kind, col: 13 + index * 2.5, row: 2.5, seed: 21 + index, rotation: 30 });
+    }
+    const battle = ["skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"] as const;
+    for (const [index, kind] of battle.entries()) await must("prop:add", { kind, col: 1.5 + index * 2.5, row: 7.5, seed: 31 + index });
+    for (const [kind, col, row] of [["barrel", 3, 10], ["cart", 7, 10], ["crates", 11, 10]] as const) await must("prop:add", { kind, col, row, seed: 5 });
   },
   // neve em cima, mar embaixo e nada dos lados (a costa só junto à neve)
   mar: async () => {

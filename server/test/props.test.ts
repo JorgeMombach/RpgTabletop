@@ -97,6 +97,15 @@ describe("objetos no mapa", () => {
     assert.equal(props().filter((p) => p.above).length, 0);
   });
 
+  it("2.18, lote A: barcos, destroços, armas, escudo, flechas, esqueleto e sangue ficam no chão e não atrapalham a visão", async () => {
+    const { g } = await setup();
+    const kinds = ["rowboat", "sailboat", "wreckage", "skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
+    assert.equal(ids.length, kinds.length);
+    assert.deepEqual(props().map((p) => p.kind), [...kinds]);
+    assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
+  });
+
   it("mexer: lugar, tamanho, giro, semente, camada e bloqueio; valor inválido não muda nada", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "prop:add", { kind: "crate", col: 1, row: 1 }));

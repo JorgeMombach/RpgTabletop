@@ -1,4 +1,4 @@
-import { ReliefHeights, type MapProp, type PropKind, type ReliefChunks } from "@rpg/shared";
+import { ReliefHeights, type MapProp, type PropKind, type ReliefChunks, type TerrainChunks } from "@rpg/shared";
 import { bindTextures, drawToImage, finishImageRead, forgetImageRead, ProgramCache, startImageRead, type PendingImage, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
 import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
@@ -6,7 +6,8 @@ import type { ReliefWindow } from "../ground/reliefTypes";
 import { CANOPY_BOTTOM } from "../ground/shadowCasters";
 import { PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
 import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
-import { PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
+import { FLOATING_KINDS, PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
+import { waterProbe } from "../terrain/drownedPlants";
 
 /** Tipos que saem da placa de vídeo (todos; o desenho do Konva fica só sem WebGL 2). */
 export const GPU_PROP_KINDS: ReadonlySet<PropKind> = SHAPED_KINDS;
@@ -43,6 +44,8 @@ export interface PropArt {
 interface Placed {
   prop: MapProp;
   base: number;
+  /** Barco ou destroços com o centro na água: balança (B-28). */
+  floating: boolean;
 }
 
 /**
@@ -74,7 +77,7 @@ export class PropPass {
   /** Alturas do relevo guardadas entre traços: só os pedaços perto do que mudou são refeitos (docs/design/desempenho.md). */
   private readonly reliefHeights = new ReliefHeights();
   /** Os últimos objetos e relevo recebidos (para reassentar quando as alturas do Worker chegam). */
-  private lastSet: { props: MapProp[]; relief: ReliefChunks } | null = null;
+  private lastSet: { props: MapProp[]; relief: ReliefChunks; terrain: TerrainChunks } | null = null;
   private frame = 0;
   /** Ícones do painel já desenhados (tipo|lado). */
   private readonly icons = new Map<string, HTMLCanvasElement>();
@@ -166,16 +169,17 @@ export class PropPass {
     this.version++;
   }
 
-  /** Objetos da cena (só os tipos da placa) e o relevo (a base de cada um). */
-  setProps(props: MapProp[], relief: ReliefChunks) {
-    this.lastSet = { props, relief };
+  /** Objetos da cena (só os tipos da placa), o relevo (a base de cada um) e o terreno (o que boia está na água?). */
+  setProps(props: MapProp[], relief: ReliefChunks, terrain: TerrainChunks) {
+    this.lastSet = { props, relief, terrain };
+    const onWater = props.some((prop) => FLOATING_KINDS.has(prop.kind)) ? waterProbe(terrain) : null;
     if (this.ground?.relief !== relief) this.ground = { relief, groundAt: this.reliefHeights.sampler(relief) };
     const { groundAt } = this.ground;
     this.placed = props
       .filter((prop) => GPU_PROP_KINDS.has(prop.kind))
       .map((prop) => {
         const level = groundAt(prop.col, prop.row);
-        return { prop, base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0 };
+        return { prop, base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0, floating: onWater !== null && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row) };
       });
     this.version++;
   }
@@ -193,7 +197,7 @@ export class PropPass {
   acceptReliefHeights(windows: ReliefWindow[]) {
     for (const window of windows) this.reliefHeights.accept(window.key, window.heights);
     this.ground = null;
-    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief);
+    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief, this.lastSet.terrain);
   }
 
   /** Relevo inteiro novo (troca de cena, relevo apagado): as alturas guardadas não valem mais. */
@@ -220,8 +224,9 @@ export class PropPass {
     this.version++;
   }
 
-  /** Há planta balançando (o chão precisa de quadros). */
+  /** Há planta balançando ou barco boiando (o chão precisa de quadros e os objetos são redesenhados a cada um). */
   get swaying(): boolean {
+    if (this.placed.some(({ floating }) => floating)) return true;
     return this.wind !== null && this.wind.strength > 0 && this.placed.some(({ prop }) => SWAYING_KINDS.has(prop.kind));
   }
 
@@ -403,7 +408,7 @@ export class PropPass {
     if (found.fresh) this.bakeOne(bake, found.slot, seed);
     const drawIcon = () => {
       const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
-      this.upload([propRow({ prop, base: 0, faded: false, drag: null }, found.slot)]);
+      this.upload([propRow({ prop, base: 0, faded: false, floating: false, drag: null }, found.slot)]);
       // o objeto inteiro no quadrado: o alcance do tipo vai de uma borda à outra
       const view: GroundView = { offsetX: 0, offsetY: 0, cellPx: side / (2 * PROP_EXTENT[kind]), stageX: side / 2, stageY: side / 2, scale: 1, width: side, height: side, pixelRatio: 1 };
       const wind = this.wind;
@@ -431,7 +436,7 @@ export class PropPass {
   private readyRows(list: Placed[], wait = true): Float32Array[] {
     const tier = this.atlas.currentTier;
     const rows: Float32Array[] = [];
-    for (const { prop, base } of list) {
+    for (const { prop, base, floating } of list) {
       const key = `${prop.kind}|${prop.seed}|${tier}`;
       const found = this.atlas.slotFor(key, slotClassOf(prop.kind), this.frame);
       if (!found) continue;
@@ -442,7 +447,7 @@ export class PropPass {
         continue;
       }
       const drag = this.drag?.id === prop.id ? this.drag.drag : null;
-      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), drag }, found.slot));
+      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), floating, drag }, found.slot));
     }
     return rows;
   }

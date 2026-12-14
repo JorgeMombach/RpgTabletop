@@ -35,6 +35,17 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   pine: 1.5,
   palm: 1.4,
   tallGrass: 0.8,
+  // 2.18 (B-28), lote A
+  rowboat: 1.25,
+  sailboat: 1.7,
+  wreckage: 1,
+  skeleton: 0.9,
+  sword: 0.62,
+  axe: 0.6,
+  spear: 0.95,
+  shield: 0.45,
+  arrows: 0.6,
+  blood: 0.65,
 };
 
 /**
@@ -70,6 +81,17 @@ export const PROP_CAST: Record<PropKind, number> = {
   flowers: 0.15,
   palm: 1.6,
   tallGrass: 0.4,
+  // 2.18 (B-28), lote A (docs/design/objetos-2-18-teste.html); o sangue quase não sobe do chão
+  rowboat: 0.35,
+  sailboat: 1.3,
+  wreckage: 0.25,
+  skeleton: 0.08,
+  sword: 0.06,
+  axe: 0.07,
+  spear: 0.05,
+  shield: 0.12,
+  arrows: 0.48,
+  blood: 0.01,
 };
 
 /**
@@ -216,6 +238,8 @@ export interface PropRowInput {
   base: number;
   /** Copa com token embaixo: meio transparente e parada. */
   faded: boolean;
+  /** Barco ou destroços na água: balança e faz espuma (B-28). */
+  floating: boolean;
   drag: PropDrag | null;
 }
 
@@ -228,7 +252,7 @@ export function propRow(input: PropRowInput, slot: PropSlot): Float32Array {
   const place = drag ?? prop;
   const row = new Float32Array(PROP_ROW_FLOATS);
   row.set([place.col, place.row, place.size, (place.rotation * Math.PI) / 180], 0);
-  row.set([PROP_KINDS.indexOf(prop.kind), prop.seed, input.base, input.faded ? 1 : 0], 4);
+  row.set([PROP_KINDS.indexOf(prop.kind), prop.seed, input.base, input.faded ? 1 : input.floating ? 2 : 0], 4);
   row.set([slot.layer, slot.x, slot.y, slot.side], 8);
   return row;
 }
