@@ -24,6 +24,7 @@ Depois ela mede 8 situações:
 | `forestWind` | 5 s parado com a floresta balançando |
 | `tokenDrag` | arrasta um token 6 casas, larga (pouso com poeira) e volta (B-29); falha se o token não chegar |
 | `tokenSlide` | o token muda de casa 4 vezes sem arraste, como chega de outro jogador (deslize e pouso, B-29) |
+| `attacks` | 8 ataques com 2 alvos cada, de uma vez, e depois os 8 danos (efeitos de ataque, B-30; dados 3D desligados no cenário). O p95 é das 16 rolagens chegando, não do efeito: sem alvo dá o mesmo (2026-12-14) |
 
 Os números de cada cenário:
 - **tempo entre quadros:** mediana, piores 5% e o pior, em ms (16,7 = 60 quadros por segundo);

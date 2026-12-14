@@ -1,6 +1,6 @@
 # Efeitos de ataque de um token no outro
 
-Desenho do B-30, começado em 2026-12-14 na branch `feat/ajustes-2.18`. **Status: aprovado pelo dono em 2026-12-14, com as 5 respostas propostas no fim; página de teste aprovada em 2026-12-14 (com corte, perfuração e impacto diferentes); fase 3 (contrato e servidor) e fase 4 (no app, com o campo *Efeito* nos formulários) e fase 5 (ataque em área) prontas.** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
+Desenho do B-30, começado em 2026-12-14 na branch `feat/ajustes-2.18`. **Status: aprovado pelo dono em 2026-12-14, com as 5 respostas propostas no fim; página de teste aprovada em 2026-12-14 (com corte, perfuração e impacto diferentes); fase 3 (contrato e servidor) e fase 4 (no app, com o campo *Efeito* nos formulários), fase 5 (ataque em área) e fase 6 (medição e README) prontas: item fechado.** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
 
 ## Por quê
 

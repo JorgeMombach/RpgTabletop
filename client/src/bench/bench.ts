@@ -1,4 +1,4 @@
-import { APP_VERSION } from "@rpg/shared";
+import { APP_VERSION, type AttackElement, type AttackForm } from "@rpg/shared";
 import Konva from "konva";
 import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
@@ -33,6 +33,7 @@ export type ScenarioId =
   | "propGhost"
   | "tokenDrag"
   | "tokenSlide"
+  | "attacks"
   | "forestWind";
 
 export interface ScenarioResult {
@@ -296,6 +297,31 @@ async function slideToken(tokenId: string, cells: ReturnType<typeof tokenCells>)
   }
 }
 
+/** Os 8 ataques do cenário `attacks` (B-30): elementos e formas diferentes, para passar pelos sprites e peças de cada um. */
+const BENCH_ATTACKS: readonly (readonly [AttackElement, AttackForm])[] = [
+  ["fogo", "feixe"],
+  ["relampago", "feixe"],
+  ["frio", "projetil"],
+  ["perfuracao", "projetil"],
+  ["corte", "golpe"],
+  ["necrotico", "toque"],
+  ["acido", "projetil"],
+  ["trovao", "feixe"],
+];
+
+/**
+ * Oito ataques com dois alvos cada, todos de uma vez (o pior caso do desenho, docs/design/ataques.md), e depois os oito
+ * danos: é o efeito no mapa que se mede, com os dados 3D desligados durante o cenário.
+ */
+async function attacksScenario(attackerId: string, targetIds: string[]) {
+  const rolls = (kind: "attack" | "damage") =>
+    BENCH_ATTACKS.map(([element, form]) => act("dice:roll", { expr: kind === "attack" ? "1d20+5" : "2d6", kind, asId: attackerId, targetIds, fx: { element, form } }));
+  await Promise.all(rolls("attack"));
+  await wait(1600);
+  await Promise.all(rolls("damage"));
+  await wait(1600);
+}
+
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
 async function keyPanScenario() {
   const press = (type: "keydown" | "keyup") => document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
@@ -454,6 +480,32 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
         }
       } finally {
         await act("mob:remove", { id: tokenId });
+      }
+    }
+    // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos
+    if (wanted("attacks")) {
+      fitMap();
+      await settle();
+      const cells = tokenCells();
+      const placed: string[] = [];
+      const diceAnim = useApp.getState().diceAnim;
+      useApp.setState({ diceAnim: false });
+      try {
+        for (const pos of [cells.home, cells.away, { col: cells.away.col + 1, row: cells.away.row + 2 }]) {
+          const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+          const id = added.ok ? added.ids?.[0] : undefined;
+          if (!id) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+          placed.push(id);
+          const moved = await act("token:move", { id, pos });
+          if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+        }
+        await settle();
+        const [attackerId, ...targetIds] = placed;
+        scenarios.attacks = await measure(() => attacksScenario(attackerId, targetIds), 0);
+        await settle();
+      } finally {
+        useApp.setState({ diceAnim });
+        for (const id of placed) await act("mob:remove", { id });
       }
     }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);

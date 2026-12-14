@@ -1,0 +1,39 @@
+{
+  "when": "2026-12-14T16:26:23.546Z",
+  "version": "2.17.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "attacks": {
+      "frames": 208,
+      "medianMs": 16.7,
+      "p95Ms": 283.4,
+      "worstMs": 366.7,
+      "heapMb": 143.7,
+      "gl": {
+        "textures": 94,
+        "buffers": 87,
+        "programs": 152,
+        "framebuffers": 27
+      }
+    },
+    "forestWind": {
+      "frames": 300,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 33.3,
+      "heapMb": 129.1,
+      "gl": {
+        "textures": 94,
+        "buffers": 87,
+        "programs": 152,
+        "framebuffers": 27
+      }
+    }
+  },
+  "connections": 1
+}
