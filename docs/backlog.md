@@ -259,6 +259,20 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** fotos de antes/depois por painel; nenhum fluxo perde função (roteiro da versão).
 - **Onde mexer:** `client/src/components/` (Shell, GmTabs, painéis), `map/BattleMap.tsx` (barra do mapa); skill `interface`; [design/guia-visual.md](design/guia-visual.md).
 - **Notas:**
+  - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos, esperando o commit do dono.**
+    - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
+    - **Painel Dados** (`components/DicePanel.tsx`):
+      - *Animar rolagens* saiu do `LogHeader`. Sem o ícone de destacar o log, a linha some.
+      - A regra fora de combate virou uma linha de estado (`OutsideControl`). Só aparece quando a regra não é *Livres*, e a dica aponta Configurações → *Mesa*.
+    - **Relógio** (`components/ClockPanel.tsx`): ficou com *Passar 1 h* e *Passar 8 h*. O *Descanso curto (1 h)* repetia o *1 h* e saiu.
+    - **Topo** (`components/Shell.tsx`): o *Sair* foi para o menu que abre ao clicar no nome, junto com *Sobre*.
+    - Textos nos 3 idiomas:
+      - entraram `dice.outsideNow`, `dice.outsideWhere` e `clock.plus8Hours`;
+      - saíram as dicas sem uso.
+    - Feitos também: CHANGELOG, README e roteiro 2.18.
+    - typecheck e os 825 testes passaram. Conferido na tela; fotos em `.dev/fotos/b32/30-*` e `31-*`.
+    - **Ajuste 3 não feito, de propósito.** Era o "+ do painel Mobs abre o Bestiário da aba Mesa em vez da janela". Com os modos (A), o Bestiário vai para o *Preparar*. Durante o combate, a janela evita trocar de modo para pôr um mob, e o painel e a janela usam o mesmo componente. Ficam os dois.
+    - **Próximo:** parte 2, E (linhas limpas).
   - **Fase 3 (2026-12-14): o dono viu o protótipo.**
     - Entram A (modos Preparar e Jogar), D (Ctrl+K cobrindo o sistema todo), E (linhas limpas) e o relógio único.
     - Saem B (barra flutuante no clique do token: polui ao clicar ou arrastar) e C (barra de ação).

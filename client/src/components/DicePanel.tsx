@@ -13,7 +13,6 @@ import {
   Select,
   SimpleGrid,
   Stack,
-  Switch,
   Text,
   TextInput,
   Tooltip,
@@ -25,7 +24,7 @@ import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { bringLogBack, CAN_POP_OUT, popOutLog } from "../logWindow";
 import { allCombatants, fmtMod } from "../format";
-import { setDicePrefs, useApp } from "../store";
+import { useApp } from "../store";
 import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
 import { rollLock } from "../rollLock";
@@ -456,23 +455,18 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   );
 }
 
-/** Cabeçalho do log (E22): animação dos dados no centro e destacar o log numa janela. Valem só para este navegador. */
+/** Cabeçalho do log (E22): destacar o log numa janela. Animar rolagens fica em Configurações → Este dispositivo (B-32). */
 function LogHeader({ canDetach }: { canDetach: boolean }) {
   const t = useT();
-  const diceAnim = useApp((s) => s.diceAnim);
   const logDetached = useApp((s) => s.logDetached || s.logOut) || !canDetach;
+  if (logDetached) return null;
   return (
-    <Group justify="space-between" wrap="nowrap" gap="xs">
-      <Tooltip label={t("dice.animTip")}>
-        <Switch size="xs" label={t("dice.anim")} checked={diceAnim} onChange={(e) => setDicePrefs({ diceAnim: e.currentTarget.checked })} />
+    <Group justify="flex-end" wrap="nowrap" gap="xs">
+      <Tooltip label={t(CAN_POP_OUT ? "logWindow.detachTip" : "logWindow.floatTip")}>
+        <ActionIcon size="sm" aria-label={t(CAN_POP_OUT ? "logWindow.open" : "logWindow.float")} onClick={() => popOutLog()}>
+          <IconWindowMaximize size={16} />
+        </ActionIcon>
       </Tooltip>
-      {!logDetached && (
-        <Tooltip label={t(CAN_POP_OUT ? "logWindow.detachTip" : "logWindow.floatTip")}>
-          <ActionIcon size="sm" aria-label={t(CAN_POP_OUT ? "logWindow.open" : "logWindow.float")} onClick={() => popOutLog()}>
-            <IconWindowMaximize size={16} />
-          </ActionIcon>
-        </Tooltip>
-      )}
     </Group>
   );
 }
@@ -514,24 +508,20 @@ const OUTSIDE: { value: OutsideRolls; label: MessageKey }[] = [
   { value: "locked", label: "dice.outsideLocked" },
 ];
 
-/** Mestre, fora de combate (E26): os jogadores rolam livres, só quando ele pedir, ou nada. */
+/**
+ * Mestre, fora de combate (E26): só avisa quando as rolagens dos jogadores estão limitadas. Mudar a regra é em
+ * Configurações → Mesa (B-32: a regra não ocupa o painel de dados o tempo todo).
+ */
 function OutsideControl({ mode }: { mode: OutsideRolls }) {
   const t = useT();
+  if (mode === "free") return null;
+  const label = OUTSIDE.find((o) => o.value === mode)?.label ?? "dice.outsideFree";
   return (
-    <Stack gap={4}>
-      <Text size="xs" c="dimmed">
-        {t("dice.outside")}
+    <Tooltip label={t("dice.outsideWhere")}>
+      <Text size="xs" c="dimmed" w="fit-content">
+        {t("dice.outsideNow", { mode: t(label) })}
       </Text>
-      <Tooltip label={t("dice.outsideTip")}>
-        <SegmentedControl
-          fullWidth
-          data={OUTSIDE.map((o) => ({ value: o.value, label: t(o.label) }))}
-          value={mode}
-          onChange={(v) => act("roll:outside", { mode: v as OutsideRolls })}
-          aria-label={t("dice.outside")}
-        />
-      </Tooltip>
-    </Stack>
+    </Tooltip>
   );
 }
 

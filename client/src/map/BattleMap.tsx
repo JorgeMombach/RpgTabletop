@@ -1,14 +1,14 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 // Group/Text do Mantine renomeados: os nomes colidem com os do react-konva.
 import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip } from "@mantine/core";
-import { IconArrowUpRight, IconCloudFog, IconCloudOff, IconCurrentLocation, IconFocusCentered, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
+import { IconArrowUpRight, IconCloudFog, IconFocusCentered, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
 import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
 import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
-import { AREA_DEFAULT_FEET, openSheet, select, setDicePrefs, setPlacing, setTool, useApp, type MapTool } from "../store";
+import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool } from "../store";
 import { allCombatants, currentGroup, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
@@ -2776,38 +2776,7 @@ const MapToolbar = memo(function MapToolbar({
   onFit: () => void;
 }) {
   const t = useT();
-  const reduceFx = useApp((s) => s.reduceFx);
-  const followTurn = useApp((s) => s.followTurn);
-  const followButton = (
-    <Tooltip label={t("map.followTurnTip")}>
-      <ActionIcon
-        size={compact ? "lg" : undefined}
-        variant={followTurn ? "filled" : "subtle"}
-        color={followTurn ? undefined : "gray"}
-        onClick={() => setDicePrefs({ followTurn: !followTurn })}
-        aria-label={t("map.followTurn")}
-        aria-pressed={followTurn}
-      >
-        <IconCurrentLocation size={compact ? 18 : 16} />
-      </ActionIcon>
-    </Tooltip>
-  );
-  // Reduzir efeitos vale para o clima e para as animações do mapa (L6): fica sempre na barra.
-  const reduceButton = (
-    <Tooltip label={reduceFx ? t("map.fullFx") : t("map.reduceFxTip")}>
-      <ActionIcon
-        size={compact ? "lg" : undefined}
-        variant={reduceFx ? "filled" : "subtle"}
-        color={reduceFx ? undefined : "gray"}
-        onClick={() => setDicePrefs({ reduceFx: !reduceFx })}
-        aria-label={t("map.reduceFx")}
-        aria-pressed={reduceFx}
-      >
-        <IconCloudOff size={compact ? 18 : 16} />
-      </ActionIcon>
-    </Tooltip>
-  );
-
+  // Reduzir efeitos e Câmera segue a vez ficam só em Configurações → Este dispositivo (B-32).
   if (compact) {
     // Celular (E23): só ícones, alvos de toque maiores; zoom é com pinça.
     const tools = [
@@ -2840,8 +2809,6 @@ const MapToolbar = memo(function MapToolbar({
               <IconFocusCentered size={18} />
             </ActionIcon>
           </Tooltip>
-          {followButton}
-          {reduceButton}
         </MGroup>
       </Paper>
     );
@@ -2913,8 +2880,6 @@ const MapToolbar = memo(function MapToolbar({
             </Button>
           )}
         </Tooltip>
-        {followButton}
-        {reduceButton}
         {gm && <PauseButton paused={paused} size="lg" />}
       </MGroup>
     </Paper>

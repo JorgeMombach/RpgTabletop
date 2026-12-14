@@ -357,6 +357,17 @@ body {
   min-width: 0;
 }
 
+/* Nome e papel no topo: abrem o menu com Sobre e Sair (B-32). */
+.top-name {
+  padding: 4px 8px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-dark-1);
+}
+
+.top-name:hover {
+  background: var(--mantine-color-dark-6);
+}
+
 .turn-status {
   flex: 1;
   min-width: 0;

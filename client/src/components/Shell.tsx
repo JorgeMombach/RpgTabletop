@@ -1,5 +1,5 @@
-import { Badge, Button, Group, Text, Tooltip } from "@mantine/core";
-import { IconDeviceMobile, IconLogout } from "@tabler/icons-react";
+import { Badge, Button, Group, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconLogout } from "@tabler/icons-react";
 import { groupName, samePanelProps, type ClientState } from "@rpg/shared";
 import { memo, useCallback, useState } from "react";
 import { BattleMap } from "../map/BattleMap";
@@ -155,19 +155,33 @@ function DesktopShell({ state }: { state: ClientState }) {
           <Chrome.JournalButton />
           <Chrome.ShortcutsButton />
           <Chrome.SettingsButton state={state} />
-          <Group gap={6} wrap="nowrap">
-            <Text size="sm" truncate maw={180}>
-              {state.self.name}
-            </Text>
-            <Badge color={gm ? "bronze" : "player"} variant="light" size="sm">
-              {gm ? t("common.gm") : t("common.player")}
-            </Badge>
-          </Group>
-          <Tooltip label={t("top.leaveTip")}>
-            <Button variant="default" leftSection={<IconLogout size={14} />} onClick={leave}>
-              {t("top.leave")}
-            </Button>
-          </Tooltip>
+          {/* Nome e papel abrem o menu com Sobre e Sair (B-32: sair é raro e não precisa de botão próprio). */}
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <UnstyledButton aria-label={t("mobile.menu")} className="top-name">
+                <Group gap={6} wrap="nowrap">
+                  <Text size="sm" truncate maw={180}>
+                    {state.self.name}
+                  </Text>
+                  <Badge color={gm ? "bronze" : "player"} variant="light" size="sm">
+                    {gm ? t("common.gm") : t("common.player")}
+                  </Badge>
+                  <IconChevronDown size={14} />
+                </Group>
+              </UnstyledButton>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item leftSection={<IconInfoCircle size={14} />} onClick={openAbout}>
+                {t("about.title")}
+              </Menu.Item>
+              <Menu.Divider />
+              <Tooltip label={t("top.leaveTip")} position="left">
+                <Menu.Item leftSection={<IconLogout size={14} />} onClick={leave}>
+                  {t("top.leave")}
+                </Menu.Item>
+              </Tooltip>
+            </Menu.Dropdown>
+          </Menu>
         </Group>
       </Group>
 

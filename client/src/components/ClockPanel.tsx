@@ -83,11 +83,9 @@ function ClockControls({ clock, set, advance }: { clock: GameClock; set: (c: { d
         <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} onClick={() => advance(60)}>
           {t("clock.plusHour")}
         </Button>
-        <Button size="compact-sm" variant="default" onClick={() => advance(60)}>
-          {t("clock.shortRest")}
-        </Button>
+        {/* Só passa a hora: o descanso das fichas fica nos aliados e na ficha (B-32). */}
         <Button size="compact-sm" variant="default" leftSection={<IconMoon size={14} />} onClick={() => advance(8 * 60)}>
-          {t("clock.longRest")}
+          {t("clock.plus8Hours")}
         </Button>
       </Group>
       <Group gap="xs" align="flex-end" wrap="nowrap">
