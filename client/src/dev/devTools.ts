@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -89,6 +89,25 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     for (const [index, rotation] of [0, 45, 90, 180].entries()) {
       for (const [line, kind] of (["signpost", "cage", "fence"] as const).entries()) await must("prop:add", { kind, col: 3 + index * 5 + line * 1.6, row: 10.5, seed: 51 + line, rotation });
     }
+    await must("weather:set", { light: "dusk" });
+  },
+  // B-28, fechamento: todos os objetos de antes uma vez e os 22 da 2.18 oito vezes cada (barcos e destroços na água, o
+  // resto em terra), em giros sorteados (cada giro de um em pé é uma forma assada à parte), ao entardecer. Para medir.
+  "objetos-2-18": async () => {
+    await rect("grass", [0, 0], [40, 24]);
+    await rect("water", [0, 0], [14, 10]);
+    const newKinds = PROP_KINDS.slice(PROP_KINDS.indexOf("rowboat"));
+    const floating = new Set<string>(["rowboat", "sailboat", "wreckage"]);
+    let state = 7;
+    const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+    const items: ActionPayloads["prop:addMany"]["items"] = PROP_KINDS.slice(0, PROP_KINDS.indexOf("rowboat")).map((kind, index) => ({ kind, col: 16 + (index % 12) * 2, row: 1.5 + Math.floor(index / 12) * 2.5, seed: 100 + index }));
+    for (let copy = 0; copy < 8; copy++) {
+      for (const kind of newKinds) {
+        const onWater = floating.has(kind);
+        items.push({ kind, col: onWater ? 1.5 + random() * 11 : 1 + random() * 38, row: onWater ? 1.5 + random() * 7 : 10.5 + random() * 13, seed: 200 + items.length, rotation: Math.floor(random() * 360) });
+      }
+    }
+    await must("prop:addMany", { items });
     await must("weather:set", { light: "dusk" });
   },
   // neve em cima, mar embaixo e nada dos lados (a costa só junto à neve)

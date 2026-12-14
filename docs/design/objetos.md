@@ -98,6 +98,19 @@ O desenho de cada tipo segue o que ele é hoje (as mesmas partes, a mesma escala
 
 Fica o desenho de hoje (`propArt.ts` e companhia, no canvas 2D, com o vento de `PlantWind.tsx`), como já acontece com chão, paredes e pisos. Também com o chão em WebGL falhando (`groundFailed`).
 
+Os 22 objetos da 2.18 não têm desenho 2D: sem WebGL 2 aparecem como uma marca redonda na cor do material *(chamada minha: refazer 22 desenhos no canvas para um caso raro não compensa)*.
+
+### Os objetos da 2.18 (B-28, 2026-12-14)
+
+Entraram 22 tipos, em dois lotes aprovados na [página de teste](objetos-2-18-teste.html):
+
+- **Na água e restos de batalha:** barco a remo, barco com vela, destroços, esqueleto, espada, machado, lança, escudo, flechas cravadas e mancha de sangue.
+- **Acampamento e masmorra:** fogueira apagada, carroça tombada, barril quebrado, caixote quebrado, cerca, placa de caminho, saco de dormir, correntes, gaiola, pilha de moedas, jarros e tapeçaria rasgada.
+
+O desenho veio da página sem ser reescrito. A única adaptação foi para o giro dos objetos em pé (seção abaixo). Barcos e destroços com o centro na água balançam devagar e fazem espuma em volta, no lugar da sombra de contato; em terra ficam parados. Enquanto algum objeto balança, os objetos são redesenhados a cada quadro, como acontece com o vento.
+
+Junto entrou o acabamento novo para todos os objetos, os de antes também: sombra nos cantos e encaixes, arestas chanfradas que pegam luz, sombra de contato com o chão e fotos de textura (madeira, ferro, barro, palha, pedra) aplicadas de perto. Tudo isso é calculado uma vez, quando a forma é pré-desenhada; a cada quadro só se lê o resultado. Medido no notebook de placa integrada, um mapa com 224 objetos (os 22 novos oito vezes cada, em giros sorteados, e barcos balançando) continuou a 60 quadros por segundo parado, no zoom e no arraste.
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.
@@ -133,7 +146,9 @@ O mapa é visto de cima, e de cima uma placa, uma cerca ou um mastro viram um ri
 
 Vale para o que é alto e fino: placa, cerca, gaiola, vasos, pilhas de moedas e o mastro e a vela do barco. Não vale para o que é baixo e chato no chão (armas caídas, sangue, tapeçaria, saco de dormir), nem para o casco dos barcos, que continua visto de cima. Quando uma peça fica em cima de outra (o mastro sobre o convés), o "de lado" começa na altura de onde ela sai, não no chão. Senão o pé fica fora do lugar.
 
-Um cuidado que ainda falta resolver no app: o "de lado" gira junto com o objeto. Ou os objetos em pé são pré-desenhados para cada giro, ou o giro deles fica limitado.
+O "de lado" não gira com o objeto: a câmera é a mesma, então quem gira uma placa vê a placa apontar para outro lado, mas ainda em pé, subindo na tela. No app, cada giro de um objeto em pé é pré-desenhado à parte (uma forma guardada por grau inteiro). Enquanto a pessoa gira pela alça, o desenho do giro antigo acompanha o mouse; ao soltar, o novo é feito em um quadro. As tábuas da placa ficam sempre de frente para quem olha, porque de quina elas sumiam; o giro escolhe para que lado a seta aponta.
+
+A sombra precisa sair do pé, não de onde a ponta aparece na tela, senão surge uma mancha solta perto do topo (a "sombra fantasma"). Por isso, ao pré-desenhar a forma, o app também guarda, para cada ponto do chão, a altura da coluna que está em pé naquele ponto. É dessa altura que saem a sombra do sol e a das tochas. A sombra de contato (o escurecido onde o objeto encosta no chão) só aparece na parte de baixo.
 
 ### O fluxo
 
