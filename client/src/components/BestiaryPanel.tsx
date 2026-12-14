@@ -1,8 +1,9 @@
 import { ActionIcon, Badge, Button, Checkbox, Group, Modal, NumberInput, Paper, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
 import { IconBook2, IconPaw, IconPencil, IconRestore, IconTrash } from "@tabler/icons-react";
-import { LIMITS, MOB_COLORS, type MobTemplate } from "@rpg/shared";
+import { LIMITS, MOB_COLORS, type GridPos, type MobTemplate } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
+import { placeNewAt } from "../commands";
 import { confirmAction } from "../confirm";
 import { fmtMod } from "../format";
 import { useLang, useT } from "../i18n";
@@ -50,14 +51,21 @@ function TabSwitch({ tab, setTab, count }: { tab: BestiaryTab; setTab: (t: Besti
   );
 }
 
-/** Bestiário numa janela, aberto do painel *Mobs* (o painel fica na aba Mesa, longe do combate). */
-export function BestiaryModal({ templates, opened, onClose }: { templates: MobTemplate[]; opened: boolean; onClose: () => void }) {
+/**
+ * Bestiário numa janela, aberto do painel *Mobs* (o painel fica na aba Mesa, longe do combate) ou do *Pôr mob aqui*
+ * do menu do chão: com `dropAt`, quem entra já vai para essa casa e em volta dela.
+ */
+export function BestiaryModal({ templates, opened, onClose, dropAt }: { templates: MobTemplate[]; opened: boolean; onClose: () => void; dropAt?: GridPos | null }) {
   const t = useT();
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [tab, setTab] = useState<BestiaryTab>(templates.length === 0 ? "catalog" : "mine");
   const close = () => {
     setMode({ kind: "none" });
     onClose();
+  };
+  const added = (ids: string[]) => {
+    if (dropAt && ids.length > 0) placeNewAt(ids, dropAt);
+    close();
   };
   return (
     <Modal opened={opened} onClose={close} title={t("bestiary.title")} size="md">
@@ -68,7 +76,7 @@ export function BestiaryModal({ templates, opened, onClose }: { templates: MobTe
             <BestiaryActions setMode={setMode} templates={templates} />
           </Group>
         )}
-        {tab === "mine" ? <BestiaryBody templates={templates} mode={mode} setMode={setMode} onAdded={close} /> : <CatalogTab templates={templates} onAdded={close} />}
+        {tab === "mine" ? <BestiaryBody templates={templates} mode={mode} setMode={setMode} onAdded={added} /> : <CatalogTab templates={templates} onAdded={added} />}
       </Stack>
     </Modal>
   );
@@ -100,7 +108,7 @@ function BestiaryActions({ setMode, templates }: { setMode: (m: Mode) => void; t
  * Formulários e templates do bestiário. `onAdded`: chamado quando mobs ou NPCs entram na batalha
  * (a janela fecha para o mestre ver os novos na lista e arrastá-los ao mapa).
  */
-function BestiaryBody({ templates, mode, setMode, onAdded }: { templates: MobTemplate[]; mode: Mode; setMode: (m: Mode) => void; onAdded?: () => void }) {
+function BestiaryBody({ templates, mode, setMode, onAdded }: { templates: MobTemplate[]; mode: Mode; setMode: (m: Mode) => void; onAdded?: (ids: string[]) => void }) {
   const t = useT();
   const close = () => setMode({ kind: "none" });
 
@@ -132,12 +140,12 @@ function BestiaryBody({ templates, mode, setMode, onAdded }: { templates: MobTem
           withAttacks
           onCancel={close}
           onSubmit={async (v) => {
-            const ok = (await act("mob:add", v)).ok;
-            if (ok) {
+            const res = await act("mob:add", v);
+            if (res.ok) {
               close();
-              onAdded?.();
+              onAdded?.(res.ids ?? []);
             }
-            return ok;
+            return res.ok;
           }}
         />
       )}
@@ -171,7 +179,7 @@ function BestiaryBody({ templates, mode, setMode, onAdded }: { templates: MobTem
   );
 }
 
-function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () => void; onAdded?: () => void }) {
+function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () => void; onAdded?: (ids: string[]) => void }) {
   const t = useT();
   const [qty, setQty] = useState<string | number>(1);
   const [hidden, setHidden] = useState(false);
@@ -245,7 +253,7 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
           wrap="wrap"
           onSubmit={(e) => {
             e.preventDefault();
-            void act("mob:addFromTemplate", { templateId: tpl.id, qty: Number(qty) || 1, hidden }).then((res) => res.ok && onAdded?.());
+            void act("mob:addFromTemplate", { templateId: tpl.id, qty: Number(qty) || 1, hidden }).then((res) => res.ok && onAdded?.(res.ids ?? []));
           }}
         >
           <Tooltip label={t("summon.qty")}>
@@ -267,7 +275,7 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
             </Button>
           </Tooltip>
           <Tooltip label={t("bestiary.addNpcTip")}>
-            <Button variant="default" style={{ flex: "1 1 auto" }} onClick={() => void act("npc:addFromTemplate", { templateId: tpl.id, hidden }).then((res) => res.ok && onAdded?.())}>
+            <Button variant="default" style={{ flex: "1 1 auto" }} onClick={() => void act("npc:addFromTemplate", { templateId: tpl.id, hidden }).then((res) => res.ok && onAdded?.(res.ids ?? []))}>
               {t("npcs.add")}
             </Button>
           </Tooltip>

@@ -23,7 +23,7 @@ export function chestState(c: MapChest): ChestState {
 
 /** Um baú no mapa, na base da casa. Com a ferramenta Baús, o mestre arrasta para outra casa ou clica para editar. */
 /** Abrir o baú (clique fora da ferramenta Baús): na primeira vez abre para todos; depois só mostra a janela. */
-async function openChest(c: MapChest) {
+export async function openChest(c: MapChest) {
   if (!c.opened) {
     const res = await act("chest:open", { id: c.id });
     if (!res.ok) return;
@@ -62,7 +62,8 @@ function ChestShape({ c, grid, editing, clickable }: { c: MapChest; grid: MapCon
         const stage = e.target.getStage();
         if (stage) stage.container().style.cursor = "";
       }}
-      onClick={edit}
+      // Só o botão esquerdo: o direito abre o menu do mapa (o Konva manda "click" para qualquer botão).
+      onClick={(e) => e.evt.button === 0 && edit()}
       onTap={edit}
       onDragStart={() => {
         dragged.current = true;

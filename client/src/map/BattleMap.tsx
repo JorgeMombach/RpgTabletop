@@ -12,6 +12,9 @@ import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type
 import { allCombatants, currentGroup, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
+import { MapMenu } from "./MapMenu";
+import { pickMapThing, type MapThing } from "./mapPick";
+import { BestiaryModal } from "../components/BestiaryPanel";
 import { typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
 import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
@@ -104,6 +107,9 @@ export const DRAG_MIME = "application/x-combatant";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 6;
+/** Tocar e segurar no chão abre o menu do mapa (como no token): quanto segurar e quanto o dedo pode escorregar. */
+const LONG_PRESS_MS = 500;
+const PRESS_SLOP = 8;
 
 interface View {
   x: number;
@@ -193,6 +199,11 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const stageSize = useMemo(() => ({ width: size.width + mapLeft, height: size.height }), [size.width, mapLeft, size.height]);
   // Visão atual para efeitos que não devem rodar a cada mudança dela (câmera seguindo a vez).
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
+  // Menu do botão direito no chão e nos objetos (B-32): o que foi achado, onde (em casas e em pixels do mapa) e a tela.
+  const [mapMenu, setMapMenu] = useState<{ thing: MapThing; point: Point; world: Point; x: number; y: number } | null>(null);
+  // *Pôr mob aqui*: o Bestiário aberto, com a casa onde os mobs entram.
+  const [mobDropAt, setMobDropAt] = useState<GridPos | null>(null);
+  const floorPress = useRef<{ x: number; y: number; timer: number } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
   // O palco andou para (x, y) da tela, no arraste ou no W A S D (B-07): o que fica fora do palco (os "?" de visto por
@@ -1736,6 +1747,23 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
 
   // Menu de contexto do token (L8): botão direito ou tocar e segurar.
   const closeMenu = useCallback(() => setMenu(null), []);
+  const closeMapMenu = useCallback(() => setMapMenu(null), []);
+
+  /** Menu do mapa no ponto da tela: acha o que está embaixo (porta, baú, tocha, objeto ou chão). */
+  function openMapMenu(clientX: number, clientY: number) {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const box = stage.container().getBoundingClientRect();
+    const world = stage.getAbsoluteTransform().copy().invert().point({ x: clientX - box.left, y: clientY - box.top });
+    const point = toCellUnits(world, grid);
+    setMenu(null);
+    setMapMenu({ thing: pickMapThing(state.battle, point, grid.grid, gm), point, world, x: clientX, y: clientY });
+  }
+  function cancelFloorPress() {
+    if (!floorPress.current) return;
+    window.clearTimeout(floorPress.current.timer);
+    floorPress.current = null;
+  }
 
   // Atalhos do mapa e do token selecionado (L8; lista na ajuda, `?`). As letras não valem com o foco num campo
   // de texto nem com uma janela ou o menu do token abertos. O servidor confere as permissões de novo.
@@ -1824,6 +1852,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     const world = middle
       ? { x: middle.x + radius, y: middle.y - radius }
       : { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale };
+    setMapMenu(null);
     setMenu({ id: c.id, x: rect.left + view.x + world.x * view.scale, y: rect.top + view.y + world.y * view.scale, focus });
   }
   const openTokenMenuRef = useRef(openTokenMenu);
@@ -1977,6 +2006,32 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             if (pointer) zoomAt({ x: pointer.x - mapLeft, y: pointer.y }, e.evt.deltaY < 0 ? 1.12 : 1 / 1.12);
           }}
           onPointerDown={readOnly ? undefined : onMouseDown}
+          onContextMenu={(e) => {
+            e.evt.preventDefault();
+            if (!readOnly) openMapMenu(e.evt.clientX, e.evt.clientY);
+          }}
+          // No celular, tocar e segurar no chão (ou numa porta, num baú) abre o mesmo menu; o token tem o dele.
+          onTouchStart={(e) => {
+            cancelFloorPress();
+            const touch = e.evt.touches[0];
+            if (readOnly || !touch || e.evt.touches.length > 1 || e.target.findAncestor(".token", true)) return;
+            const { clientX, clientY } = touch;
+            floorPress.current = {
+              x: clientX,
+              y: clientY,
+              timer: window.setTimeout(() => {
+                floorPress.current = null;
+                stageRef.current?.stopDrag();
+                openMapMenu(clientX, clientY);
+              }, LONG_PRESS_MS),
+            };
+          }}
+          onTouchMove={(e) => {
+            const touch = e.evt.touches[0];
+            const press = floorPress.current;
+            if (press && (!touch || e.evt.touches.length > 1 || Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > PRESS_SLOP)) cancelFloorPress();
+          }}
+          onTouchEnd={cancelFloorPress}
           onPointerMove={onMouseMove}
           onPointerUp={onMouseUp}
           // Duplo clique (mouse, toque ou caneta) termina a linha de correnteza aberta.
@@ -1994,6 +2049,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             }
           }}
           onClick={(e) => {
+            // O botão direito abre o menu do mapa: não tira a seleção.
+            if (e.evt.button !== 0) return;
             if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
               // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
               if (useApp.getState().aiming) aimAt(worldPointer());
@@ -2313,6 +2370,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
                 onOpen={() => openSheet(c.id)}
                 onMenu={readOnly ? undefined : (x, y) => {
                   select(c.id);
+                  setMapMenu(null);
                   setMenu({ id: c.id, x, y });
                 }}
                 onMove={async (pos) => (await act("token:move", { id: c.id, pos })).ok}
@@ -2415,6 +2473,20 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}
 
       {menu && <TokenMenu key={`${menu.id}-${menu.focus ?? ""}-${menu.x}`} state={state} id={menu.id} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />}
+      {mapMenu && (
+        <MapMenu
+          key={`${mapMenu.x},${mapMenu.y}`}
+          state={state}
+          thing={mapMenu.thing}
+          point={mapMenu.point}
+          x={mapMenu.x}
+          y={mapMenu.y}
+          onPing={() => sendPing(mapMenu.world)}
+          onAddMob={() => setMobDropAt(cellAt(mapMenu.world, grid))}
+          onClose={closeMapMenu}
+        />
+      )}
+      {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
       {trackShown && <InitiativeTrack state={state} width={size.width} onFocus={glideTo} />}
       {readOnly && <ViewAsBanner onFit={fit} />}
       {!readOnly && <MapToolbar

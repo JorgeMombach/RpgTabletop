@@ -1,6 +1,8 @@
-import type { ClientState, Combatant } from "@rpg/shared";
+import type { ClientState, Combatant, GridPos } from "@rpg/shared";
 import { act } from "./actions";
 import { confirmAction } from "./confirm";
+import { allCombatants } from "./format";
+import { placeFor } from "./map/geometry";
 import { t } from "./i18n";
 import { toast } from "./notify";
 import { select, useApp } from "./store";
@@ -46,4 +48,37 @@ export async function switchScene(state: ClientState, scene: { id: string; name:
     if (!ok) return false;
   }
   return (await act("scene:switch", { id: scene.id })).ok;
+}
+
+/** Quanto esperar o estado com os recém-chegados antes de desistir de pô-los no mapa. */
+const PLACE_WAIT_MS = 3000;
+
+/**
+ * Põe no mapa, na casa `cell` e em volta dela, quem acabou de entrar (o *Pôr mob aqui* do menu do chão). A resposta da
+ * ação chega antes do estado novo: espera os ids aparecerem no estado e então move um por um, sem empilhar.
+ */
+export function placeNewAt(ids: string[], cell: GridPos) {
+  const arrived = (state: ClientState) => {
+    const present = new Set(allCombatants(state).map((c) => c.id));
+    return ids.every((id) => present.has(id));
+  };
+  const place = (state: ClientState) => {
+    let all = allCombatants(state);
+    for (const id of ids) {
+      const combatant = all.find((c) => c.id === id);
+      if (!combatant) continue;
+      const pos = placeFor(combatant, cell, all, state.battle.map.grid);
+      all = all.map((c) => (c.id === id ? { ...c, pos } : c));
+      void act("token:move", { id, pos });
+    }
+  };
+  const current = useApp.getState().state;
+  if (current && arrived(current)) return place(current);
+  const stop = useApp.subscribe((store) => {
+    if (!store.state || !arrived(store.state)) return;
+    stop();
+    window.clearTimeout(timer);
+    place(store.state);
+  });
+  const timer = window.setTimeout(stop, PLACE_WAIT_MS);
 }

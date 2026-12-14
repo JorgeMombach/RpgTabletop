@@ -577,6 +577,7 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
   return (
     <Group
       ref={groupRef}
+      name="token"
       x={center.x}
       y={center.y}
       draggable={draggable}
@@ -599,6 +600,8 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
       onDblClick={onOpen}
       onContextMenu={(e) => {
         e.evt.preventDefault();
+        // O menu do mapa (chão, objetos) é do palco: o do token vale aqui.
+        e.cancelBubble = true;
         if (onMenu) onMenu(e.evt.clientX, e.evt.clientY);
       }}
       onTouchStart={(e) => {

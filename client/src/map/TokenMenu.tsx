@@ -23,7 +23,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { CONDITIONS, LIMITS, type ClientState, type CombatantView } from "@rpg/shared";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { removeCombatant } from "../commands";
 import { CombatantAvatar } from "../components/CombatantAvatar";
@@ -49,41 +49,13 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
   const ref = useRef<HTMLDivElement>(null);
   const condRef = useRef<HTMLButtonElement>(null);
   const poseRef = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState({ left: x, top: y });
+  const { pos, attach } = useMenuFrame(ref, x, y, onClose);
   // Submenu aberto ao lado: condições ou altura e direção (Passo 10). Passar por outro item fecha.
   const [sub, setSub] = useState<"conditions" | "pose" | null>(focus === "conditions" ? "conditions" : null);
   const condOpen = sub === "conditions";
   const setCondOpen = (open: boolean) => setSub(open ? "conditions" : null);
   const [amount, setAmount] = useState<string | number>("");
   const c = allCombatants(state).find((o) => o.id === id);
-
-  // Encaixa na janela: se não couber à direita ou embaixo do ponteiro, abre para o outro lado.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
-    setPos({
-      left: x + width + EDGE > window.innerWidth ? Math.max(EDGE, x - width) : x,
-      top: y + height + EDGE > window.innerHeight ? Math.max(EDGE, window.innerHeight - height - EDGE) : y,
-    });
-  }, [x, y]);
-
-  // Fecha com Esc, clique fora ou a roda do mouse (zoom do mapa).
-  useEffect(() => {
-    const outside = (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest(".token-menu")) onClose();
-    };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("pointerdown", outside, true);
-    window.addEventListener("wheel", outside, true);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("wheel", outside, true);
-      window.removeEventListener("keydown", key);
-    };
-  }, [onClose]);
 
   // Saiu do jogo (removido por alguém): o menu some.
   useEffect(() => {
@@ -110,7 +82,7 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
 
   return (
     <Portal>
-      <div ref={ref} className="token-menu" role="menu" aria-label={t("menu.label", { name: c.name })} style={pos} onContextMenu={(e) => e.preventDefault()}>
+      <div ref={attach} className="token-menu" role="menu" aria-label={t("menu.label", { name: c.name })} style={pos} onContextMenu={(e) => e.preventDefault()}>
         <Group gap={8} wrap="nowrap" className="token-menu-head">
           <CombatantAvatar c={c} size={28} />
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -249,7 +221,52 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
   );
 }
 
-function MenuItem({
+/**
+ * Posição do menu flutuante no ponteiro, encaixada na janela (se não couber à direita ou embaixo, abre para o outro
+ * lado), e fechamento com Esc, clique fora ou a roda do mouse (zoom do mapa). Serve ao menu do token e ao do mapa.
+ * `attach` vai no `ref` do menu: o Portal do Mantine monta o conteúdo depois do primeiro desenho, então a medida
+ * espera o elemento existir (antes, o menu perto da borda de baixo saía da tela).
+ */
+export function useMenuFrame(ref: React.RefObject<HTMLDivElement | null>, x: number, y: number, onClose: () => void) {
+  const [pos, setPos] = useState({ left: x, top: y });
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const attach = useCallback(
+    (el: HTMLDivElement | null) => {
+      ref.current = el;
+      setNode(el);
+    },
+    [ref],
+  );
+  // O tamanho sem a animação de abrir (offset*, não getBoundingClientRect).
+  useLayoutEffect(() => {
+    if (!node) return;
+    const width = node.offsetWidth;
+    const height = node.offsetHeight;
+    setPos({
+      left: x + width + EDGE > window.innerWidth ? Math.max(EDGE, x - width) : x,
+      top: y + height + EDGE > window.innerHeight ? Math.max(EDGE, window.innerHeight - height - EDGE) : y,
+    });
+  }, [node, x, y]);
+
+  useEffect(() => {
+    const outside = (e: Event) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest(".token-menu")) onClose();
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("wheel", outside, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("wheel", outside, true);
+      window.removeEventListener("keydown", key);
+    };
+  }, [onClose]);
+  return { pos, attach };
+}
+
+export function MenuItem({
   icon,
   children,
   right,

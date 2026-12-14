@@ -316,7 +316,42 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - Conferido que o teste falha tirando uma exceção: ele aponta a ação e o arquivo.
     - typecheck e os 836 testes passaram. Conferido na tela como mestre: "og" → Ogro escolhido e câmera nele, "chuva" → clima, "encontros" → tabela rolada. Fotos em `.dev/fotos/b32/54-*` a `56-*`.
     - **Não conferido na tela:** a busca como jogador e no celular.
-    - **Próximo:** parte 4, menus do chão e dos objetos (baú, porta).
+  - **Fase 4, parte 4 (2026-12-14): menus do botão direito no chão e nos objetos.**
+    - Duas mudanças no que foi aprovado, com o dono de acordo:
+      - "Efeito aqui" saiu: um efeito pede forma e tamanho;
+      - o jogador ganhou *Ping aqui* no chão.
+    - **Como acha o que está embaixo:**
+      - `map/mapPick.ts` (`pickMapThing`) faz a conta pura, em casas;
+      - ordem: porta ou janela (pela linha, com folga), baú, tocha, objeto (o pé, mínimo 0,4 casa) e chão;
+      - os objetos não passam a escutar o mouse, então o desenho não pesa mais;
+      - o jogador só acha porta e baú visível;
+      - `liveMapThing` relê a peça no estado novo (e fecha o menu se ela sumir);
+      - teste em `server/test/map-pick.test.ts`.
+    - **O menu:**
+      - `map/MapMenu.tsx`, com a cara do menu do token: o `MenuItem` e o novo `useMenuFrame` (encaixe na tela e fechamento) saem de `TokenMenu.tsx`;
+      - o `BattleMap` abre pelo `onContextMenu` do palco;
+      - o token corta a propagação (`cancelBubble`) para o menu dele valer;
+      - no celular, toque longo no palco (500 ms, cancela se mexer 8 px ou pinçar), fora de tokens (o grupo do token ganhou `name="token"`).
+    - **Pôr mob aqui:**
+      - o `BestiaryModal` ganhou `dropAt`;
+      - o `onAdded` do Bestiário e do Catálogo passou a receber os ids (no catálogo, sem o do modelo);
+      - `placeNewAt` (`commands.ts`) espera os ids chegarem no estado, porque a resposta vem antes dele, e põe cada um com `placeFor`.
+    - **Dois defeitos achados e corrigidos:**
+      - o Konva manda `click` para qualquer botão, e o botão direito abria a porta, abria o baú para todos e tirava a seleção; porta, baú e palco agora só aceitam o botão esquerdo;
+      - o menu do token perto da borda de baixo saía da tela, porque o Portal do Mantine monta depois da medida; agora mede pelo callback ref (`attach`).
+    - typecheck e os 840 testes passaram.
+    - Conferido na tela como mestre:
+      - os menus de chão, porta, baú, tocha e árvore;
+      - Fechar porta e Apagar tocha;
+      - *Pôr mob aqui* pelo catálogo: o Abutre entrou na casa clicada;
+      - o encaixe na borda.
+    - Fotos em `.dev/fotos/b32/60-*` a `64-*`.
+    - **Não conferido na tela:**
+      - a visão do jogador;
+      - o toque longo no celular;
+      - pôr vários mobs de uma vez.
+    - **Ponto conhecido:** no celular, segurar num baú abre o menu, e soltar pode também mandar o toque do Konva, que abre o baú. Não testado.
+    - **Próximo:** parte 5, A (modos Preparar e Jogar).
   - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):
