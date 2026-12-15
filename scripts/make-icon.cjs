@@ -1,88 +1,54 @@
 // Gera os ícones do app do mestre: assets/icon.ico (Windows), assets/icon.png 512 px (macOS/Linux) e
 // assets/splash.bmp (aparece enquanto o .exe portátil do Windows extrai o app).
-// Desenho aprovado depois da 2.11 ("placa de couro"): quadrado de couro com cantoneiras de bronze e o d20 de
-// bronze da tela de entrada, nas cores do guia visual (docs/design/guia-visual.md). Nos tamanhos de 32 px para
-// baixo o desenho é simplificado (sem o 20, sem filete e cantoneiras, linhas mais grossas), senão vira borrão.
-// Desenhado por código no canvas do Electron, que tem a fonte Cinzel de verdade. Rodar: npm run icon
+// Desenho aprovado no B-33 (docs/design/logo-teste.html, bateria 5, D1): quadrado escuro liso com o escudo em
+// contorno que vira a cabeça do dragão e o J em MedievalSharp. Os caminhos vêm de assets/logo.svg e, de 32 px para
+// baixo, de assets/logo-pequeno.svg (traço mais grosso, sem o olho), os dois gerados por scripts/make-logo.mjs.
+// Desenhado no canvas do Electron. Rodar: npm run icon (depois de node scripts/make-logo.mjs, se o logo mudou).
 const { app, BrowserWindow } = require("electron");
 const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const SIZES = [16, 24, 32, 48, 64, 128, 256];
-const font = readFileSync(require.resolve("@fontsource/cinzel/files/cinzel-latin-700-normal.woff2", { paths: [path.join(root, "client")] }));
+
+/** Os `<path>` de um SVG do logo, com o preenchimento e o traço de cada um (o SVG é gerado: atributos fixos). */
+function logoShapes(file) {
+  const svg = readFileSync(path.join(root, "assets", file), "utf8");
+  return [...svg.matchAll(/<path ([^>]*?)\/>/g)].map(([, attributes]) => {
+    const attribute = (name) => attributes.match(new RegExp(`(?:^| )${name}="([^"]*)"`))?.[1];
+    return {
+      d: attribute("d"),
+      fill: attribute("fill"),
+      stroke: attribute("stroke"),
+      strokeWidth: Number(attribute("stroke-width") ?? 0),
+    };
+  });
+}
 
 /** Roda na página: desenha o ícone em `n` px num canvas. Coordenadas do desenho em 256 × 256. */
-function pageCode() {
-  const P = { top: [0, -1], ur: [0.868, -0.5], lr: [0.868, 0.5], bot: [0, 1], ll: [-0.868, 0.5], ul: [-0.868, -0.5], t1: [0, -0.42], t2: [0.52, 0.46], t3: [-0.52, 0.46] };
-  // Faces do icosaedro visto de frente, com luz de cima à esquerda (o índice é o tom).
-  const FACES = [
-    ["t1", "t2", "t3", 0], ["top", "ul", "t1", 1], ["top", "t1", "ur", 2], ["ul", "t3", "t1", 3], ["ur", "t1", "t2", 4],
-    ["ul", "ll", "t3", 5], ["ur", "t2", "lr", 6], ["ll", "bot", "t3", 7], ["lr", "t2", "bot", 8], ["t3", "bot", "t2", 7],
-  ];
-  const SHADES = ["#f0dcb2", "#e3c48e", "#c9a26a", "#d4b07a", "#a9844f", "#b48d58", "#8a6a3e", "#8a6a3e", "#6e5331"];
-  const EDGE = "#3b2a0d";
-
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-  }
-
-  function d20(ctx, cx, cy, r, number, sw) {
-    const pt = (k) => [cx + P[k][0] * r, cy + P[k][1] * r];
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = EDGE;
-    for (const [a, b, c, i] of FACES) {
-      ctx.beginPath();
-      for (const k of [a, b, c]) ctx.lineTo(...pt(k));
-      ctx.closePath();
-      ctx.fillStyle = SHADES[i];
-      ctx.fill();
-      ctx.lineWidth = sw;
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    for (const k of ["top", "ur", "lr", "bot", "ll", "ul"]) ctx.lineTo(...pt(k));
-    ctx.closePath();
-    ctx.lineWidth = sw * 1.4;
-    ctx.stroke();
-    if (number) {
-      ctx.fillStyle = EDGE;
-      ctx.font = `700 ${r * 0.38}px Cinzel`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText("20", cx, cy + r * 0.32);
-    }
-  }
-
+function pageCode(shapes) {
   /** O ícone em `n` px, desenhado a partir de (x, y) num contexto já existente. */
   function icon(ctx, n, x = 0, y = 0) {
-    const small = n <= 32;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(n / 256, n / 256);
-    const g = ctx.createRadialGradient(10 + 236 * 0.35, 10 + 236 * 0.25, 0, 10 + 236 * 0.35, 10 + 236 * 0.25, 236 * 0.9);
-    g.addColorStop(0, "#43384d");
-    g.addColorStop(1, "#1a1520");
-    roundRect(ctx, 10, 10, 236, 236, small ? 40 : 36);
-    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(4, 4, 248, 248, 52);
+    ctx.fillStyle = "#1b161f";
     ctx.fill();
-    ctx.lineWidth = small ? 10 : 6;
-    ctx.strokeStyle = "#a9844f";
-    ctx.stroke();
-    if (!small) {
-      // Filete por dentro e as cantoneiras (superior esquerda e inferior direita), como as placas dos painéis.
-      roundRect(ctx, 22, 22, 212, 212, 26);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "rgba(216, 180, 122, 0.35)";
-      ctx.stroke();
-      ctx.strokeStyle = "#d8b47a";
-      ctx.lineWidth = 10;
-      ctx.lineCap = "round";
-      ctx.stroke(new Path2D("M14 70 V40 a26 26 0 0 1 26 -26 H70"));
-      ctx.stroke(new Path2D("M242 186 V216 a26 26 0 0 1 -26 26 H186"));
+    ctx.lineJoin = "round";
+    for (const shape of n <= 32 ? shapes.small : shapes.full) {
+      const outline = new Path2D(shape.d);
+      if (shape.fill && shape.fill !== "none") {
+        ctx.fillStyle = shape.fill;
+        ctx.fill(outline);
+      }
+      if (shape.stroke && shape.strokeWidth > 0) {
+        ctx.strokeStyle = shape.stroke;
+        ctx.lineWidth = shape.strokeWidth;
+        ctx.stroke(outline);
+      }
     }
-    d20(ctx, 128, 130, small ? 96 : 86, !small, small ? 7 : 3);
     ctx.restore();
   }
 
@@ -95,7 +61,7 @@ function pageCode() {
   };
 
   // Tela de abertura do .exe portátil: o ícone no fundo tinta, com o brilho de bronze da tela de entrada.
-  window.splashPixels = (w, h, die) => {
+  window.splashPixels = (w, h, size) => {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -107,7 +73,7 @@ function pageCode() {
     glow.addColorStop(1, "rgba(169, 132, 79, 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
-    icon(ctx, die, Math.round((w - die) / 2), Math.round((h - die) / 2));
+    icon(ctx, size, Math.round((w - size) / 2), Math.round((h - size) / 2));
     return Array.from(ctx.getImageData(0, 0, w, h).data);
   };
 }
@@ -181,9 +147,9 @@ function bmp(width, height, px) {
 
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, webPreferences: { offscreen: true } });
-  const css = `@font-face { font-family: Cinzel; font-weight: 700; src: url(data:font/woff2;base64,${font.toString("base64")}) format("woff2"); }`;
-  await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><style>${css}</style><body>`)}`);
-  await win.webContents.executeJavaScript(`(${pageCode.toString()})(); document.fonts.load("700 32px Cinzel").then(() => true)`);
+  await win.loadURL("data:text/html;charset=utf-8,<!doctype html><body>");
+  const shapes = { full: logoShapes("logo.svg"), small: logoShapes("logo-pequeno.svg") };
+  await win.webContents.executeJavaScript(`(${pageCode.toString()})(${JSON.stringify(shapes)}); true`);
   const pixels = (expr) => win.webContents.executeJavaScript(expr);
 
   const dir = path.join(root, "assets");
