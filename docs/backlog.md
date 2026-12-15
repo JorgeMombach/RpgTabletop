@@ -764,13 +764,15 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - **Conferido na tela como jogador (pelo IP da rede), em 1280 × 800 e 375 × 812:** J1 e J2 inteiras com cliques, toques e arrastes de verdade; J1 com personagem já criado começando no passo 2; J3 fora e dentro de combate, na vez do jogador. Servidor limpo no fim.
     - **Não conferido:** inglês e espanhol na tela (só o teste dos textos); arrastar o personagem da lista para o mapa no computador (usado o *Colocar no mapa*).
 
-### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
+### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · em andamento (feat/ajustes-2.18)
 - **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.
 - **Proposta:** escolhas: tipo (masmorra, caverna, floresta, campo com rio, costa), tamanho, densidade ("mais água", "mais árvores", "mais salas"), semente (para repetir ou *Variar*). Masmorra: salas e corredores com paredes, portas, piso e tochas; ao ar livre: terreno, relevo, água, árvores e pedras. Tudo com as ferramentas que já existem (terreno, relevo, piso, paredes, objetos), então depois se edita como um mapa pintado à mão; gerar é uma ação só (um desfazer).
 - **Pronto quando:** desenho aprovado; geração no servidor ou no shared (testável no Node, mesma semente = mesmo mapa).
 - **Testes:** unitário (semente repete, mapa conectado: toda sala alcançável), em tela, desempenho da cena gerada.
 - **Onde mexer:** `shared/src/` (gerador novo), `server/src/actions/` (ação de gerar), `terrain.ts`, `relief.ts`, `floor.ts`, `wall*.ts`.
-- **Notas:** —
+- **Notas:**
+  - **2026-12-15, desenho aprovado:** [design/gerador.md](design/gerador.md). Mudou em relação à proposta acima: sempre **cena nova** (botão *Gerar cena* no Construir, prévia, *Variar*, *Criar cena*), sem desfazer novo (apagar a cena desfaz); 9 tipos (masmorra, caverna, floresta, clareira, campo, campo com rio, costa, mar, taverna); tamanhos 30 × 20, 45 × 30, 60 × 40; densidade em 3 níveis; semente escondida; mar = ilha principal + barcos; taverna com "lugares de mobília" (`TAVERN_FURNITURE`) para trocar quando banco, balcão e lareira existirem (item que o dono vai abrir).
+  - **Fases:** 1 base + masmorra · 2 caverna e taverna · 3 floresta, clareira, campo · 4 rio, costa, mar · 5 medição e fechamento. Plano da fase 1: [superpowers/plans/2026-12-15-b35-fase1-gerador-masmorra.md](superpowers/plans/2026-12-15-b35-fase1-gerador-masmorra.md).
 
 ### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
