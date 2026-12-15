@@ -49,6 +49,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
   - **No Jogar:** fica recolhida no botão *Construir* (martelo) da barra do mapa. A tecla de uma ferramenta e a busca Ctrl+K a abrem sem trocar de modo; o martelo recolhe e volta a Mover.
 - **Listas mais limpas:** na iniciativa e nos painéis *Mobs*, *NPCs*, *Efeitos no mapa*, *Cenas* e *Tabelas*, os ícones de cada linha (rolar de novo, ordem, ocultar, remover, renomear…) só aparecem com o mouse em cima, com a linha escolhida ou pelo teclado. No celular e no tablet continuam sempre à vista.
 - **Moldura no painel *Construir*:** a *Moldura da cena* saiu do painel *Mapa* e virou o ladrilho *Moldura* no *Construir*, ao lado de *Escada*. As opções abrem logo abaixo, como nas outras ferramentas, e o mapa continua em *Mover* para você arrastar e conferir a moldura.
+- **Moldura sem caixa de marcar:** a caixa *Usar moldura* saiu. Escolher um desenho na lista liga a moldura (ajustada à imagem, se houver); *Sem moldura*, o primeiro da lista, desliga.
+- **Terrenos de água juntos e só no pincel:** no *Terreno*, água, água funda e mar ficam juntos no fim da lista. O mar agora também é só no pincel, como as outras águas (antes tinha retângulo).
 
 ### Corrigido
 

@@ -627,14 +627,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Tela:** `SpellForm` (`MagicSection.tsx`) cria e edita, e abre no lugar da linha; todos os campos com rótulo. `AttackForm` (`SheetTabs.tsx`) recebe `attack` e edita no lugar; arma empunhada sem lápis (edita pela aba Itens). `ElementSelect` perdeu a opção `label`: o rótulo *Efeito* é sempre visível. Bestiário já editava (formulário do template), sem mudança.
   - **Falta:** conferir na tela. Não deu nesta sessão: a porta 3999 estava com o dev de outra sessão na mesma pasta. O fluxo está no roteiro `docs/testes/2.18.md` (B-42); olhar em especial o formulário de editar na ficha completa (meia largura, por círculo).
 
-### B-43 — Construir: moldura sem caixa e águas só no pincel (P) · pronto para fazer
+### B-43 — Construir: moldura sem caixa e águas só no pincel (P) · feito, na branch feat/ajustes-2.18
 - **Por quê:**
   - **Moldura:** clicar em *Moldura* já abre as opções, então a caixa "Moldura ligada" (`FrameOptions.tsx`) sobra. Proposta: escolher um estilo liga; um botão *Sem moldura* (ou o primeiro item da lista) desliga.
   - **Terrenos:** águas (água, água escura) e mar juntos no fim da lista; o mar também só no pincel livre, como as outras águas (hoje só ele tem retângulo, `rectAllowed`).
 - **Pronto quando:** conferido no app; arquivo de sessão antigo abre igual (a ordem muda só na tela, não no `TERRAINS` se ele for índice salvo: conferir antes).
 - **Testes:** em tela (foto antes/depois do painel); unitário se mexer no `TERRAINS` de `shared/src/terrain.ts`.
 - **Onde mexer:** `client/src/components/FrameOptions.tsx`, `client/src/map/terrain/TerrainOptions.tsx`; skill `interface`.
-- **Notas:** —
+- **Notas:** feito em 2026-12-15.
+  - **Moldura** (`FrameOptions.tsx`): a `Checkbox` saiu; o `Select` de desenho subiu para o topo, com `NO_FRAME` ("none", *Sem moldura*) como primeiro item. Escolher um desenho sem moldura chama `fitted(style)` (ajusta à imagem, ou 30×20); com moldura, só troca o `style`. Textos: `mapPanel.frameOn` virou `mapPanel.frameNone` e `mapPanel.frameStyle` saiu (pt-BR, en, es).
+  - **Terrenos** (`TerrainOptions.tsx`): `TERRAINS` **não** mudou, porque a posição é o canal dos pesos e a ordem de desenho na placa de vídeo (`terrainShader.ts`, `GroundRenderer.ts`); os dados salvos usam o nome, não a posição. A ordem nova é só da tela (`PICKER_ORDER`: não-águas e depois águas, pela `isWaterTerrain`). `rectAllowed` agora é `!isWaterTerrain`, então o mar perdeu o retângulo (também em `BattleMap.tsx` e `toolCursor.ts`, que usam a mesma função). O pincel não é guardado entre aberturas e clicar num terreno de água já força `shape: "brush"`, então não sobra mar com retângulo.
+  - **Conferido** no dev pelo DOM (lista da moldura; ordem dos terrenos; com Mar some *Pincel/Retângulo*, com Grama volta). Fotos de antes/depois ficaram de fora: o painel do navegador estava coberto e a captura travava. Typecheck e `npm test` (859) passando; sem teste unitário novo, porque `TERRAINS` não mudou.
 
 ### B-44 — Sombras granuladas e serrilhadas (M) · pronto para fazer
 - **Por quê:** dúvida do dono: "faz sentido ser assim?". Em parte é escolha de desempenho: a altura que gera as sombras é desenhada em **meia resolução** (`this.heights.draw(view, ceil(width / 2) / view.width, …)` em `GroundRenderer.ts`), e o serrilhado vem dessa ampliação. Dá para melhorar sem dobrar o custo: filtrar ao ler (amostras suavizadas na borda da sombra, como PCF) ou um borrão leve só na máscara da sombra.

@@ -1,6 +1,6 @@
 import { ActionIcon, Box, Button, Group, Image, SegmentedControl, SimpleGrid, Slider, Text, Tooltip } from "@mantine/core";
 import { IconArrowBackUp, IconArrowWaveRightUp, IconEraser, IconTrash } from "@tabler/icons-react";
-import { LIMITS, TERRAINS, type TerrainId } from "@rpg/shared";
+import { isWaterTerrain, LIMITS, TERRAINS, type TerrainId } from "@rpg/shared";
 import { memo } from "react";
 import { act } from "../../actions";
 import { confirmAction } from "../../confirm";
@@ -29,10 +29,16 @@ const TERRAIN_LABEL: Record<TerrainId, MessageKey> = {
  * Opções da ferramenta Terreno (mestre, criação de mapa): a amostra de cada terreno (o desenho da placa de vídeo;
  * sem ela, a aquarela com o mesmo ajuste de cor do mapa), borracha, tamanho e força do pincel, desfazer e apagar tudo. Em `memo`, como as outras opções.
  */
-/** Retângulo de água não faz sentido: com água ou água profunda, só o pincel. */
+/** Retângulo de água não faz sentido: com água, água escura ou mar, só o pincel (B-43). */
 export function rectAllowed(terrain: TerrainId | "erase" | "current" | "currentErase"): boolean {
-  return terrain !== "water" && terrain !== "waterDark";
+  return !isWaterTerrain(terrain);
 }
+
+/**
+ * Ordem dos botões: as águas juntas no fim (B-43). Só na tela: `TERRAINS` não muda, porque a posição nele é o canal
+ * dos pesos e a ordem de desenho na placa de vídeo.
+ */
+const PICKER_ORDER: readonly TerrainId[] = [...TERRAINS.filter((terrain) => !isWaterTerrain(terrain)), ...TERRAINS.filter(isWaterTerrain)];
 
 export const TerrainOptions = memo(function TerrainOptions() {
   const t = useT();
@@ -53,7 +59,7 @@ export const TerrainOptions = memo(function TerrainOptions() {
   return (
     <Box>
       <SimpleGrid cols={4} spacing={4} role="radiogroup" aria-label={t("terrain.pick")}>
-        {TERRAINS.map((terrain) => {
+        {PICKER_ORDER.map((terrain) => {
           const active = brush.terrain === terrain;
           const art = TERRAIN_ART[terrain];
           return (

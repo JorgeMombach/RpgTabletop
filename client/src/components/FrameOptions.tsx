@@ -1,10 +1,12 @@
-import { Button, Checkbox, Group, Input, NumberInput, Select } from "@mantine/core";
+import { Button, Group, Input, NumberInput, Select } from "@mantine/core";
 import { FRAME_STYLES, frameSizeForImage, LIMITS, type FrameStyle, type MapConfig, type SceneFrame } from "@rpg/shared";
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 
 const FRAME_LABEL: Record<FrameStyle, MessageKey> = { wood: "mapPanel.frameWood", bronze: "mapPanel.frameBronze", iron: "mapPanel.frameIron", stone: "mapPanel.frameStone" };
+/** Valor do primeiro item da lista de desenhos: desliga a moldura. */
+const NO_FRAME = "none";
 
 /** Tamanho da imagem do mapa (para a moldura abraçar a imagem). */
 function imageSize(src: string): Promise<{ width: number; height: number }> {
@@ -19,7 +21,8 @@ function imageSize(src: string): Promise<{ width: number; height: number }> {
 /**
  * Moldura da cena (docs/design/moldura.md), no painel Construir (B-26): opcional; a cena acontece dentro dela e nada é
  * posto fora. Largura e altura em casas (mudam ao sair do campo, não a cada tecla: um número pela metade seria
- * recusado), o desenho e, com imagem, ajustar à imagem.
+ * recusado), o desenho e, com imagem, ajustar à imagem. O desenho também liga e desliga (B-43: "Sem moldura" é o
+ * primeiro da lista, no lugar da antiga caixa de marcar).
  */
 export function FrameOptions() {
   const map = useApp((s) => s.state?.battle.map);
@@ -40,9 +43,23 @@ function FrameFields({ map }: { map: MapConfig }) {
     const value = Number(raw);
     if (Number.isInteger(value) && value !== frame[key]) send({ ...frame, [key]: value });
   };
+  // Escolher um desenho liga a moldura (ajustada à imagem, se houver); "Sem moldura" desliga.
+  const pickStyle = (value: string | null) => {
+    const style = FRAME_STYLES.find((candidate) => candidate === value);
+    if (!style) return send(null);
+    if (frame) send({ ...frame, style });
+    else void fitted(style).then(send);
+  };
   return (
     <Input.Wrapper label={t("mapPanel.frame")}>
-      <Checkbox mt={4} label={t("mapPanel.frameOn")} checked={!!frame} onChange={(event) => (event.currentTarget.checked ? void fitted("wood").then(send) : send(null))} />
+      <Select
+        mt={4}
+        aria-label={t("mapPanel.frame")}
+        data={[{ value: NO_FRAME, label: t("mapPanel.frameNone") }, ...FRAME_STYLES.map((style) => ({ value: style, label: t(FRAME_LABEL[style]) }))]}
+        value={frame?.style ?? NO_FRAME}
+        allowDeselect={false}
+        onChange={pickStyle}
+      />
       {frame && (
         <>
           <Group grow gap="xs" mt={8}>
@@ -67,17 +84,6 @@ function FrameFields({ map }: { map: MapConfig }) {
               onKeyDown={(event) => event.key === "Enter" && commitSize("rows", event.currentTarget.value)}
             />
           </Group>
-          <Select
-            mt={8}
-            label={t("mapPanel.frameStyle")}
-            data={FRAME_STYLES.map((style) => ({ value: style, label: t(FRAME_LABEL[style]) }))}
-            value={frame.style}
-            allowDeselect={false}
-            onChange={(value) => {
-              const style = FRAME_STYLES.find((candidate) => candidate === value);
-              if (style) send({ ...frame, style });
-            }}
-          />
           {imageSrc && (
             <Button variant="default" mt={8} fullWidth onClick={() => void fitted(frame.style).then(send)}>
               {t("mapPanel.frameFit")}
