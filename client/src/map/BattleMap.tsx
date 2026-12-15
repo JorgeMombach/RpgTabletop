@@ -9,7 +9,7 @@ import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
 import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool } from "../store";
-import { allCombatants, currentGroup, turnLocked } from "../format";
+import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { MapMenu } from "./MapMenu";
@@ -2543,7 +2543,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
       {gm && !readOnly && !compact && <BuildDock />}
       {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
-      {!compact && <SkyClock weather={state.battle.weather} gm={gm && !readOnly} />}
+      {!compact && (
+        <SkyClock
+          weather={state.battle.weather}
+          gm={gm && !readOnly}
+          playingAmbient={state.sound.ambient?.source.kind === "gen" ? state.sound.ambient.source.id : null}
+          darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []}
+        />
+      )}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
       {gm && tool === "ping" && <PingOptions />}

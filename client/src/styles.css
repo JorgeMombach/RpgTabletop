@@ -957,6 +957,11 @@ abbr.abbr {
   bottom: 12px;
 }
 
+/* Aberto, o relógio fica por cima da dica do mapa e do fps (o arco do vento desce até a borda; B-41); a pausa cobre. */
+.sky-clock.open {
+  z-index: 7;
+}
+
 .sky-clock.low .sky-dial {
   transform-origin: bottom right;
 }
@@ -1034,9 +1039,24 @@ abbr.abbr {
   cursor: grabbing;
 }
 
-.sky-moon,
-.sky-hub {
+.sky-pill,
+.sky-hub,
+.sky-beads {
   cursor: pointer;
+}
+
+.sky-pill:hover rect {
+  filter: brightness(1.18);
+}
+
+/* Arco do vento (B-41): arrastar a gota; sem clima fica apagado e não responde. */
+.sky-wind {
+  cursor: ew-resize;
+}
+
+.sky-wind.off {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 /* Opções da ferramenta Área, logo abaixo da barra do mapa. */
