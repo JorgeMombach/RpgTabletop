@@ -33,6 +33,7 @@ import { LiveRollLog, naturalD20 } from "./RollLog";
 import { ChatBar } from "./ChatBar";
 import { AimButton } from "./AimButton";
 import { aimFields } from "../aim";
+import { buildExpr, quickRollOf } from "../quickRoll";
 
 const MODES: { value: RollMode; label: MessageKey }[] = [
   { value: "normal", label: "dice.normal" },
@@ -42,11 +43,6 @@ const MODES: { value: RollMode; label: MessageKey }[] = [
 
 const ATTACK_KEY = "rpg.attack";
 const AS_MASTER = "__mestre";
-
-function buildExpr(count: number, faces: number, mod: number) {
-  const m = mod === 0 ? "" : mod > 0 ? `+${mod}` : `${mod}`;
-  return `${count}d${faces}${m}`;
-}
 
 /** Crítico: dobra só a quantidade de dados ("2d6+3" → "4d6+3"). O modificador não muda. */
 export function doubleDice(expr: string): string {
@@ -81,7 +77,7 @@ type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element
 
 /**
  * Escolher na lista (com busca) um ataque ou uma magia de quem rola. Funciona como botão: a escolha rola (ou
- * prepara o dano) e o campo volta vazio. Com as rolagens travadas, o que tem d20 fica apagado na lista.
+ * prepara o dano) e o campo volta vazio. Com as rolagens travadas, o que rola de cara fica apagado na lista.
  */
 function QuickPick({ label, placeholder, icon, items, blocked, onPick, allRoll = false }: { label: string; placeholder: string; icon: ReactNode; items: QuickItem[]; blocked: boolean; onPick: (item: QuickItem) => void; /** Tudo na lista rola (rolagens salvas): travado, tudo fica apagado. */ allRoll?: boolean }) {
   const t = useT();
@@ -99,7 +95,7 @@ function QuickPick({ label, placeholder, icon, items, blocked, onPick, allRoll =
       searchValue={search}
       onSearchChange={setSearch}
       nothingFoundMessage={t("dice.pickNone")}
-      data={items.map((i) => ({ value: i.id, label: i.name, disabled: blocked && (allRoll || i.bonus !== undefined) }))}
+      data={items.map((i) => ({ value: i.id, label: i.name, disabled: blocked && (allRoll || quickRollOf(i) !== null) }))}
       renderOption={({ option }) => {
         const item = items.find((i) => i.id === option.value)!;
         return (
@@ -225,15 +221,25 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     void roll({ expr, mode: plainD20 ? mode : "normal", name: r.name });
   }
 
-  /** Ataque ou magia escolhidos: preenche bônus e dano; com bônus, já rola o d20 (o dano fica pronto embaixo). */
+  /**
+   * Ataque ou magia escolhidos. Com acerto: preenche bônus e dano e já rola o d20 (o dano fica pronto embaixo).
+   * Sem acerto (B-42: magia de salvaguarda, truque só com dano): rola o dano direto, com o efeito na mira, e não
+   * mexe nos campos de ataque.
+   */
   async function quickAttack(a: QuickItem, spell: boolean) {
+    const quickRoll = quickRollOf(a);
+    const source = { name: a.name, element: a.element, spell };
+    setCrit(false);
+    if (quickRoll?.kind === "damage") {
+      await roll({ expr: quickRoll.expr, kind: "damage", name: a.name, ...aimFields(state, who, source) });
+      return;
+    }
     setAttackMod(a.bonus ?? 0);
     setDamage(a.damage ?? "");
-    setCrit(false);
     setQuickName({ name: a.name, damage: a.damage ?? "", element: a.element, spell });
-    if (a.bonus === undefined) return;
-    saveAttack({ mod: a.bonus, damage: a.damage ?? "" });
-    const res = await roll({ expr: buildExpr(1, 20, a.bonus), mode, kind: "attack", name: a.name, ...aimFields(state, who, { name: a.name, element: a.element, spell }) });
+    if (!quickRoll) return;
+    saveAttack({ mod: a.bonus ?? 0, damage: a.damage ?? "" });
+    const res = await roll({ expr: quickRoll.expr, mode, kind: "attack", name: a.name, ...aimFields(state, who, source) });
     if (!res.ok) return;
     const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
     setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
