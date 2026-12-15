@@ -67,7 +67,7 @@ import { parseBridge } from "./actions/bridges";
 import { parseStair } from "./actions/stairs";
 import { parseWall } from "./actions/walls";
 import { parseTable } from "./tables";
-import { parseClock } from "./actions/clock";
+import { parseClock, syncLight } from "./actions/clock";
 import { parseJournalEntry } from "./actions/journal";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
@@ -669,8 +669,9 @@ export function parseSession(raw: unknown): ParsedSession {
     lootSeconds: g.lootSeconds === undefined ? 20 : int(g.lootSeconds, "tempo do loot", LIMITS.lootSeconds.min, LIMITS.lootSeconds.max),
     // Arquivos anteriores às tabelas aleatórias (Passo 13): nenhuma.
     tables: rollTables(g.tables ?? []),
-    // Hora do jogo (Passo 15); arquivos antigos: desligada.
-    clock: parseClock(g.clock),
+    // Hora do jogo (Passo 15). Arquivo sem ela (antigo, ou de quando era desligável): dia 1, na hora da cena ativa, sem
+    // aparecer no topo. Com ela, a hora do jogo manda na luz (relógio único, B-32), mesmo que a cena guarde outra.
+    clock: parseClock(g.clock) ?? { day: 1, minutes: active.weather.minutes, shown: false },
     // Diário da campanha (Passo 14); arquivos antigos: vazio.
     journal: journalEntries(g.journal ?? []),
   };
@@ -848,6 +849,7 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   // A versão nova faz o servidor reenviar a imagem do mapa a todos.
   game.battle.map.imageVersion = store.game.battle.map.imageVersion + 1;
   store.game = game;
+  syncLight(store);
   // O diário (Passo 14) também vai à parte: a versão nova faz cada um receber o do arquivo.
   store.journalVersion++;
   markTerrain(store, "all");

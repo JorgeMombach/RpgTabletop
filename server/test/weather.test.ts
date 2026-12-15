@@ -68,12 +68,13 @@ describe("clima (E26)", () => {
     assert.equal(weather().kind, null, "nada mudou pela metade");
   });
 
-  it("limpar o campo volta para sem clima, de dia", async () => {
+  it("limpar o campo volta para sem clima e sem lua, na hora do jogo (relógio único)", async () => {
     const g = await gm();
     await act(g, "weather:set", { kind: "fog", light: "moon" });
     await act(g, "battle:clear", { keepTemplates: true });
     assert.equal(weather().kind, null);
-    assert.equal(weather().light, "day");
+    assert.equal(weather().minutes, LIGHT_PRESETS.moon.minutes, "a hora do jogo não volta");
+    assert.equal(weather().light, "night", "lua é da cena: volta a sem lua");
   });
 
   it("hora do dia (B-31): a hora e a lua dão a faixa de luz", async () => {
@@ -112,15 +113,43 @@ describe("clima (E26)", () => {
     assert.equal(weather().minutes, 600, "minuto quebrado vira o inteiro (como os outros números)");
   });
 
-  it("hora do dia: com a luz acompanhando a hora do jogo, girar o relógio move a hora do jogo (mesmo dia)", async () => {
+  it("relógio único: girar o relógio do céu move a hora do jogo (mesmo dia)", async () => {
     const g = await gm();
-    await act(g, "clock:set", { clock: { day: 3, minutes: 10 * 60, lightFollows: true } });
+    await act(g, "clock:set", { clock: { day: 3, minutes: 10 * 60, shown: false } });
     assert.equal(weather().minutes, 10 * 60);
     await act(g, "weather:set", { minutes: 2 * 60 });
-    assert.deepEqual(ctx.server.store.game.clock, { day: 3, minutes: 2 * 60, lightFollows: true });
-    await act(g, "clock:set", { clock: { day: 3, minutes: 10 * 60, lightFollows: false } });
-    await act(g, "weather:set", { minutes: 20 * 60 });
-    assert.equal(ctx.server.store.game.clock?.minutes, 10 * 60, "sem acompanhar, a hora do jogo fica");
+    assert.deepEqual(ctx.server.store.game.clock, { day: 3, minutes: 2 * 60, shown: false });
+    await act(g, "weather:set", { light: "dusk" });
+    assert.equal(ctx.server.store.game.clock.minutes, LIGHT_PRESETS.dusk.minutes, "o atalho de luz também move a hora");
+    await act(g, "weather:set", { kind: "rain" });
+    assert.equal(ctx.server.store.game.clock.minutes, LIGHT_PRESETS.dusk.minutes, "mudar só o clima não mexe na hora");
+  });
+
+  it("cena fechada: a hora anda, mas a luz é a da noite sem lua; abrir volta à luz da hora", async () => {
+    const g = await gm();
+    const ana = await player("Ana");
+    assert.match(errorOf(await act(ana, "weather:set", { indoor: true })), /Sem permissão/);
+    assert.match(errorOf(await act(g, "weather:set", { indoor: "sim" as never })), /Cena fechada/);
+    await act(g, "clock:set", { clock: { day: 1, minutes: 12 * 60, shown: false } });
+    await act(g, "weather:set", { indoor: true, moon: true });
+    assert.deepEqual([weather().indoor, weather().light, weather().minutes], [true, "night", 12 * 60]);
+    await act(g, "clock:advance", { minutes: 60 });
+    assert.deepEqual([weather().light, weather().minutes], ["night", 13 * 60], "avançar a hora não acende a cena fechada");
+    await act(g, "weather:set", { indoor: false });
+    assert.equal(weather().indoor, undefined, "aberta não guarda o campo");
+    assert.equal(weather().light, "day");
+  });
+
+  it("cena fechada: vai no arquivo de sessão; arquivo antigo abre aberta", async () => {
+    const g = await gm();
+    await act(g, "weather:set", { indoor: true });
+    const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
+    await act(g, "weather:set", { indoor: false });
+    importSession(ctx.server.store, ctx.server.store.findGm()!, file);
+    assert.deepEqual([weather().indoor, weather().light], [true, "night"]);
+    delete file.game.battle.weather.indoor;
+    importSession(ctx.server.store, ctx.server.store.findGm()!, file);
+    assert.equal(weather().indoor, undefined);
   });
 
   it("hora do dia: vai no arquivo de sessão; arquivo antigo, só com a luz, ganha a hora dela", async () => {
@@ -130,6 +159,8 @@ describe("clima (E26)", () => {
     await act(g, "weather:set", { minutes: 12 * 60, moon: false });
     importSession(ctx.server.store, ctx.server.store.findGm()!, file);
     assert.deepEqual([weather().minutes, weather().moon, weather().light], [5 * 60 + 45, true, "dusk"]);
+    // Arquivo de antes do relógio único, sem hora do jogo: ela começa na hora da cena.
+    delete file.game.clock;
     delete file.game.battle.weather.minutes;
     delete file.game.battle.weather.moon;
     file.game.battle.weather.light = "moon";

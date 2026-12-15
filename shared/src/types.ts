@@ -1009,8 +1009,8 @@ export interface GameState {
   lootSeconds: number;
   /** Tabelas aleatórias do mestre (Passo 13): da campanha, não da cena. */
   tables: RollTable[];
-  /** Calendário e hora do jogo (Passo 15); `null` = desligado. */
-  clock: GameClock | null;
+  /** Calendário e hora do jogo (Passo 15): sempre existe e manda na luz de todas as cenas (B-32, relógio único). */
+  clock: GameClock;
   /** Diário da campanha (Passo 14): não vai no `state:full`, segue em evento próprio (`journal`), filtrado por jogador. */
   journal: JournalEntry[];
 }
@@ -1040,12 +1040,16 @@ export interface JournalEntry {
   updatedAt: number;
 }
 
-/** Hora do jogo (Passo 15): "Dia 3, 14:00". Com `lightFollows`, a luz do clima segue a hora (dia, entardecer, noite). */
+/**
+ * Hora do jogo (Passo 15): "Dia 3, 14:00". Relógio único (B-32): é a hora da aventura e a da luz do mapa; o relógio do
+ * céu só a mostra e a gira. A hora de cada cena (`WeatherState.minutes`) é cópia desta, posta pelo servidor.
+ */
 export interface GameClock {
   day: number;
   /** Minutos desde a meia-noite (0 a 1439). */
   minutes: number;
-  lightFollows?: true;
+  /** Dia e hora aparecem no topo da mesa (antes do relógio único, era "ligar a hora do jogo"). */
+  shown: boolean;
 }
 
 export interface HostInfo {
@@ -1151,11 +1155,16 @@ export interface WeatherState {
   intensity: number;
   /** Direção do vento em graus: 0 = cai reto; negativo = para a esquerda; positivo = para a direita. */
   wind: number;
-  /** Hora do dia na cena (B-31), em minutos desde a meia-noite (0 a 1439): a luz do mapa é contínua por ela. */
+  /**
+   * Hora do dia na cena (B-31), em minutos desde a meia-noite (0 a 1439): a luz do mapa é contínua por ela. Desde o
+   * relógio único (B-32) é cópia de `GameClock.minutes`, posta pelo servidor ao mudar a hora e ao abrir a cena.
+   */
   minutes: number;
   /** Noite de lua cheia (luar) ou sem lua (escuro). */
   moon: boolean;
-  /** Faixa de luz, calculada pelo servidor da hora e da lua (`lightBand`): alcance da visão na névoa. */
+  /** Cena fechada (caverna, masmorra; B-32): a hora anda, mas a luz é a da noite sem lua. Ausente = aberta. */
+  indoor?: true;
+  /** Faixa de luz, calculada pelo servidor da hora, da lua e da cena fechada (`lightBand`): alcance da visão na névoa. */
   light: LightId;
   /** Hora do servidor em que o clima começou: semente dos relâmpagos, iguais para todos. */
   startedAt: number;
@@ -1202,8 +1211,8 @@ export interface ClientState {
   lootSeconds: number;
   /** Tabelas aleatórias (Passo 13): só o mestre recebe; jogador recebe lista vazia. */
   tables: RollTable[];
-  /** Hora do jogo (Passo 15): todos veem. */
-  clock: GameClock | null;
+  /** Hora do jogo (Passo 15): todos recebem (a luz do mapa já a mostra); o topo só exibe com `shown`. */
+  clock: GameClock;
   /** Som da mesa (E25): o mesmo para todos. */
   sound: SoundState;
   /** Jogo pausado pelo mestre (Passo 7): aviso na tela de todos e tokens dos jogadores parados. Não vai no arquivo de sessão. */

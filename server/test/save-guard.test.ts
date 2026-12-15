@@ -129,7 +129,8 @@ function fullGame(playerId: string, gmId: string): GameState {
     fx: { element: "fogo", form: "feixe" },
     outcome: "miss",
   };
-  const weather: Required<WeatherState> = { kind: "storm", intensity: 0.8, wind: -20, minutes: 21 * 60 + 15, moon: true, light: "moon", startedAt: 1_790_000_000_000 };
+  // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar); cena fechada: luz de noite, mesmo com lua.
+  const weather: Required<WeatherState> = { kind: "storm", intensity: 0.8, wind: -20, minutes: 21 * 60 + 15, moon: true, indoor: true, light: "night", startedAt: 1_790_000_000_000 };
   const battle: Required<GameState["battle"]> = {
     map: { image: PNG, imageVersion: 3, showGrid: false, cellPx: 70, offsetX: 5, offsetY: -5, feetPerCell: 5, rotation: 90, imageScale: 1.5, wallStyle: "wood", tableStyle: "slate", gridColor: "#d8b47a", grid: "hexCols", frame: { cols: 30, rows: 20, style: "iron" } },
     mobs: [lich, sombra],
@@ -216,7 +217,7 @@ function fullGame(playerId: string, gmId: string): GameState {
         ],
       },
     ],
-    clock: { day: 12, minutes: 14 * 60 + 30, lightFollows: true } satisfies Required<GameClock>,
+    clock: { day: 12, minutes: 21 * 60 + 15, shown: true } satisfies Required<GameClock>,
     journal: [
       { id: "dia-1", title: "Amuleto do barão", tag: "quest", text: "O barão paga 200 po.\n\nPista: capas verdes.", note: "O cocheiro é espião.", shared: true, done: true, day: 3, updatedAt: 1730000000000 } satisfies Required<JournalEntry>,
       { id: "dia-2", title: "Torre de Kesh", tag: "place", text: "", updatedAt: 1730000000001 },

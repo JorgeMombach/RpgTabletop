@@ -2,7 +2,7 @@
 import type { FloorStroke } from "./floor";
 import type { ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainStroke } from "./terrain";
-import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, AttackElement, AttackFx, AttackOutcome, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag } from "./types";
+import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, AttackElement, AttackFx, AttackOutcome, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag, GameClock } from "./types";
 import type { Bridge } from "./bridge";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
@@ -346,10 +346,10 @@ export interface ActionPayloads {
   "sound:refresh": Record<string, never>;
   /**
    * Mestre: clima e hora do dia do mapa (E26, B-31); só os campos enviados mudam. `kind: null` = sem clima. `minutes`: hora
-   * do dia (0 a 1439); com a luz acompanhando a hora do jogo, ela vai junto. `light`: atalho para a hora de uma luz
-   * (`LIGHT_PRESETS`).
+   * do dia (0 a 1439), que é a hora do jogo (relógio único, B-32: muda a hora no mesmo dia). `light`: atalho para a hora
+   * de uma luz (`LIGHT_PRESETS`). `indoor`: cena fechada (sempre escura).
    */
-  "weather:set": { kind?: WeatherId | null; intensity?: number; wind?: number; minutes?: number; moon?: boolean; light?: LightId };
+  "weather:set": { kind?: WeatherId | null; intensity?: number; wind?: number; minutes?: number; moon?: boolean; light?: LightId; indoor?: boolean };
   "effect:remove": { id: string };
   /**
    * Limpa o campo para a próxima batalha: tira mapa, mobs, NPCs, iniciativa e posições.
@@ -437,8 +437,8 @@ export interface ActionPayloads {
   "floor:restore": { chunks: Record<string, string | null> };
   /** Mestre: apaga todo o piso da cena. */
   "floor:clear": Record<string, never>;
-  /** Mestre: liga, acerta ou desliga (`null`) a hora do jogo (Passo 15). */
-  "clock:set": { clock: { day: number; minutes: number; lightFollows: boolean } | null };
+  /** Mestre: acerta a hora do jogo (Passo 15) e se ela aparece no topo da mesa; a luz de todas as cenas segue (B-32). */
+  "clock:set": { clock: GameClock };
   /** Mestre: avança a hora do jogo (descanso, viagem). */
   "clock:advance": { minutes: number };
   /** Mestre: traça parede, porta ou janela; porta e janela por cima de paredes alinhadas cortam essas paredes (docs/design/paredes.md). */

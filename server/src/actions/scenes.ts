@@ -110,7 +110,7 @@ export const sceneHandlers: HandlerMap = {
     for (const a of game.allies) a.pos = allyPos[a.id] ?? null;
     // O "Desfazer" de remoção é da cena que saiu.
     store.removedMobs.clear();
-    // Hora do jogo com a luz acompanhando (Passo 15): a cena que abre fica com a luz da hora.
+    // Relógio único (B-32): a cena que abre fica com a hora do jogo.
     syncLight(store);
   },
 };

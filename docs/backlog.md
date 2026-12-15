@@ -398,7 +398,34 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - Fotos `.dev/fotos/b32/72-*` a `74-*`.
     - **Desempenho:** não medido. A barra é HTML por cima do mapa, sem mudar o desenho; as amostras de Objetos já vinham do cache.
     - **Não conferido:** jogador (não deve ver nada: o `BuildDock` só monta para o mestre).
-    - **Próximo:** parte 6 (relógio único), com a skill `acao-nova`.
+  - **Fase 4, parte 6a (2026-12-14): um relógio só, contrato e servidor.**
+    - **Decisões do dono:**
+      - a hora sempre existe; *Ligar/Desligar* virou *Mostrar dia e hora para a mesa* (`GameClock.shown`);
+      - cada cena pode ser **fechada** (`WeatherState.indoor`): a hora anda, mas a luz é a da noite sem lua.
+    - **Contrato:**
+      - `GameState.clock` e `ClientState.clock` não são mais `null`; `GameClock` = `{ day, minutes, shown }` (saiu `lightFollows`);
+      - `clock:set` recebe um `GameClock`; `weather:set` ganhou `indoor`;
+      - `lightBand(minutes, moon, indoor)` devolve `night` com a cena fechada.
+    - **Servidor:**
+      - `defaultClock()` em `actions/clock.ts`;
+      - `syncLight` sempre copia a hora do jogo para `battle.weather.minutes` e recalcula `light`. Roda em `clock:set`, `clock:advance`, troca de cena, `importSession` e *Limpar campo* (`map.ts`; antes voltava a 15h30);
+      - `weather:set` sempre move `clock.minutes` (mesmo dia), inclusive pelo atalho `light`;
+      - `weatherFromFile` lê `indoor`.
+    - **Arquivo antigo:**
+      - `clock: null` → dia 1, na hora da cena ativa, `shown: false`;
+      - hora ligada sem `shown` → `shown: true`, e a hora do jogo vence a da cena.
+      - As cenas guardadas continuam gravando `weather.minutes`, que é sobrescrito ao abrir.
+    - **Client (o mínimo para compilar):**
+      - `ClockPanel` sem *Ligar/Desligar* e sem a caixa, com o interruptor *Mostrar*; ao abrir *Acertar*, os campos partem da hora atual;
+      - topo (`Shell`, `MobileShell`) só com `clock.shown`;
+      - comandos *Passar 1 h/8 h* da busca sempre disponíveis.
+      - Textos `clock.shown`/`clock.shownHint` entraram; saíram `clock.off`, `turnOn`, `turnOff`, `lightFollows*`. `serverText`: entram "Hora do jogo inválida." e "Cena fechada inválida.", sai "Ligue a hora…".
+    - **Testes:** `clock.test.ts` reescrito (hora padrão, recusas, sem desligar, cena que abre fica na hora, cena fechada, *Limpar campo*, arquivo antigo dos dois jeitos); `weather.test.ts` com relógio único, cena fechada e o arquivo. 848 passaram.
+    - **Não feito (6b):**
+      - o mapa ainda desenha a cena fechada pela hora; só a faixa de luz do servidor, que dá o alcance da visão na névoa, já fica escura;
+      - falta o interruptor *Cena fechada* no painel *Clima* e o sinal no relógio do céu;
+      - nada conferido na tela.
+    - **Próximo:** parte 6b. Client da cena fechada: `sceneLightAt`/`lightPass` com `indoor`, interruptor no `WeatherPanel`, sinal no `SkyClock`, busca. Depois, fotos e conferência na tela.
   - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):

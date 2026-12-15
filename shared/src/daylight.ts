@@ -8,8 +8,12 @@ import type { LightId } from "./types";
 /** Minutos de um dia. */
 export const DAY_MINUTES = 24 * 60;
 
-/** Faixa de luz da hora: dia das 7h às 18h; entardecer das 5h às 7h e das 18h às 20h; no resto, luar ou noite pela lua. */
-export function lightBand(minutes: number, moon: boolean): LightId {
+/**
+ * Faixa de luz da hora: dia das 7h às 18h; entardecer das 5h às 7h e das 18h às 20h; no resto, luar ou noite pela lua.
+ * Cena fechada (B-32): sempre noite, a qualquer hora.
+ */
+export function lightBand(minutes: number, moon: boolean, indoor = false): LightId {
+  if (indoor) return "night";
   const hour = minutes / 60;
   if (hour >= 7 && hour < 18) return "day";
   if ((hour >= 5 && hour < 7) || (hour >= 18 && hour < 20)) return "dusk";

@@ -37,9 +37,9 @@ import { clockTime } from "./ClockPanel";
 export function TurnStatus({ state }: { state: ClientState }) {
   const t = useT();
   const { combat } = state.battle;
-  // Fora de combate, a hora do jogo (Passo 15), se o mestre ligou.
+  // Fora de combate, a hora do jogo (Passo 15), se o mestre deixou à mostra.
   if (!combat.active)
-    return state.clock ? (
+    return state.clock.shown ? (
       <Text size="sm" c="dimmed" className="turn-status" truncate>
         {t("clock.now", { day: state.clock.day, time: clockTime(state.clock.minutes) })}
       </Text>

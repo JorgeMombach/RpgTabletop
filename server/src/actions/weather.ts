@@ -15,6 +15,7 @@ function lightOf(raw: unknown): LightId {
 
 const minutesOf = (raw: unknown) => requireInt(raw, "Hora", 0, DAY_MINUTES - 1);
 const moonOf = (raw: unknown) => (typeof raw === "boolean" ? raw : fail("Lua desconhecida."));
+const indoorOf = (raw: unknown) => (typeof raw === "boolean" ? raw : fail("Cena fechada inválida."));
 
 /** Clima vindo de arquivo de sessão (E18); arquivo antigo, sem clima, começa sem nenhum; sem hora (antes do B-31), a da luz. */
 export function weatherFromFile(raw: unknown): WeatherState {
@@ -23,13 +24,15 @@ export function weatherFromFile(raw: unknown): WeatherState {
   const preset = w.minutes === undefined ? LIGHT_PRESETS[lightOf(w.light)] : null;
   const minutes = preset ? preset.minutes : minutesOf(w.minutes);
   const moon = preset ? preset.moon : moonOf(w.moon);
+  const indoor = w.indoor === undefined ? false : indoorOf(w.indoor);
   return {
     kind: weatherKind(w.kind),
     intensity: requireNumber(w.intensity, "Intensidade do clima", LIMITS.weatherIntensity.min, LIMITS.weatherIntensity.max),
     wind: requireNumber(w.wind, "Vento", LIMITS.weatherWind.min, LIMITS.weatherWind.max),
     minutes,
     moon,
-    light: lightBand(minutes, moon),
+    ...(indoor && { indoor: true as const }),
+    light: lightBand(minutes, moon, indoor),
     startedAt: typeof w.startedAt === "number" && Number.isFinite(w.startedAt) ? w.startedAt : 0,
   };
 }
@@ -48,12 +51,15 @@ export const weatherHandlers: HandlerMap = {
     if (payload?.light !== undefined) Object.assign(next, LIGHT_PRESETS[lightOf(payload.light)]);
     if (payload?.minutes !== undefined) next.minutes = minutesOf(payload.minutes);
     if (payload?.moon !== undefined) next.moon = moonOf(payload.moon);
-    next.light = lightBand(next.minutes, next.moon);
+    if (payload?.indoor === true) next.indoor = true;
+    else if (payload?.indoor !== undefined && !indoorOf(payload.indoor)) delete next.indoor;
+    next.light = lightBand(next.minutes, next.moon, next.indoor);
     // Clima novo: relâmpagos com semente nova (a mesma para todos).
     if (next.kind !== w.kind) next.startedAt = Date.now();
-    // Com a luz acompanhando a hora do jogo, girar o relógio move a hora do jogo junto (no mesmo dia).
-    const clock = store.game.clock;
-    if (clock?.lightFollows && next.minutes !== w.minutes) clock.minutes = next.minutes;
+    // Relógio único (B-32): girar o relógio do céu move a hora do jogo (no mesmo dia).
+    store.game.clock.minutes = next.minutes;
+    // `next` sem `indoor` (cena aberta de novo) não apagaria o de `w` no Object.assign.
+    if (!next.indoor) delete w.indoor;
     Object.assign(w, next);
   },
 };

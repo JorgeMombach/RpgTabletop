@@ -132,8 +132,8 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.modePrepare": { when: () => currentGmMode() !== "prepare", run: () => setGmMode("prepare") },
   "general.modePlay": { when: () => currentGmMode() !== "play", run: () => setGmMode("play") },
 
-  "time.plus1h": { when: ({ state }) => !!state.clock, run: () => void act("clock:advance", { minutes: 60 }) },
-  "time.plus8h": { when: ({ state }) => !!state.clock, run: () => void act("clock:advance", { minutes: 8 * 60 }) },
+  "time.plus1h": { run: () => void act("clock:advance", { minutes: 60 }) },
+  "time.plus8h": { run: () => void act("clock:advance", { minutes: 8 * 60 }) },
 
   "prefs.diceAnim": toggleDevicePref("diceAnim"),
   "prefs.reduceFx": toggleDevicePref("reduceFx"),

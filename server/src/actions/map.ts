@@ -5,6 +5,7 @@ import type { Store } from "../store";
 import { currentSight, forgetSight } from "../sight";
 import { fail, requireImage, requireInt, requireNumber } from "../validate";
 import { defaultWeather } from "../weather";
+import { syncLight } from "./clock";
 import { editable, requireGm } from "./combatants";
 import { moveFollowers } from "./effects";
 import { warnOnEnter } from "./hazards";
@@ -212,8 +213,9 @@ export const mapHandlers: HandlerMap = {
     // A disputa de loot era da batalha que acabou.
     store.lootCount = null;
     store.lootResults = null;
-    // Cena nova: sem clima, de dia (E26), e sem névoa.
+    // Cena nova: sem clima (E26), na hora do jogo (relógio único, B-32), e sem névoa.
     battle.weather = defaultWeather();
+    syncLight(store);
     battle.fog = emptyFog();
     resetCombat(store);
     // Conjurados são da batalha: até os dos jogadores somem (E21).

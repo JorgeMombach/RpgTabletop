@@ -37,6 +37,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
   - **Ir a um painel:** a busca Ctrl+K e o cartão *Preparar a mesa* trocam o modo sozinhos, e a tecla de uma ferramenta de construir vai para o *Preparar*. A busca também tem *Ir para o modo Preparar* e *Ir para o modo Jogar*.
   - **Vez nova:** com o mestre no Preparar, um ponto no *Jogar* avisa.
   - **Para lembrar:** este navegador guarda o modo e a aba aberta de cada um. Para os jogadores nada muda.
+- **Um relógio só (mestre):** a hora do jogo sempre existe e é a mesma do relógio do céu e da luz de todas as cenas. Girar o relógio do céu, *Passar 1 h*, *Passar 8 h* e viagem mudam a mesma hora; trocar de cena mantém a hora.
+  - Saíram *Ligar/Desligar* e a caixa *A luz do clima acompanha a hora*. Entrou *Mostrar dia e hora para a mesa*, que decide se a hora aparece no topo.
+  - *Limpar campo* tira o clima e a lua, mas a cena fica na hora do jogo.
+  - **Arquivo de sessão antigo:** sem hora do jogo, ela começa no dia 1, na hora da cena ativa, sem aparecer no topo; com a hora ligada, ela vale para a luz e continua no topo.
 - **Construir virou uma barra no mapa (mestre):** os ícones das 10 ferramentas e da Moldura ficam numa barra vertical colada na borda esquerda do mapa, e as opções da ferramenta escolhida numa placa ao lado, perto de onde se constrói. O painel *Construir* saiu da coluna.
   - **No Preparar:** a barra fica sempre à vista.
   - **No Jogar:** fica recolhida no botão *Construir* (martelo) da barra do mapa. A tecla de uma ferramenta e a busca Ctrl+K a abrem sem trocar de modo; o martelo recolhe e volta a Mover.
