@@ -552,12 +552,26 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Não medido aqui:** fase 4 (envio por diferença) parece desnecessária: chat ~5 ms, rolagem ~8 ms, vento ~14 ms e giro a 60 fps. O dono confere na placa dele.
   - **Fase 4 descartada (dono, 2026-12-15):** com as fases 2 e 3 o custo por envio ficou baixo; o envio por diferença não entra. Falta só o teste do dono (roteiro em `docs/testes/2.18.md`).
 
-### B-39 — Arrastar o mapa com chuva à noite derruba o fps (M) · pronto para fazer
+### B-39 — Arrastar o mapa com chuva à noite derruba o fps (M) · em andamento (feat/ajustes-2.18)
 - **Por quê:** cena simples do dono: mar, areia, 3 tokens, algumas palmeiras, um barquinho, destroços e 3 tochas, com chuva e de noite. Arrastar o mapa cai abaixo de 30 fps. Aqui é desenho na placa (não envio do estado): suspeitos são chuva + luz de tochas + água animada + sombras juntos no arraste.
 - **Pronto quando:** essa cena arrastada fica na régua da placa alvo.
 - **Testes:** desempenho: cena nova no `?bench` igual à do dono (arrasto com chuva à noite) e A/B ligando e desligando cada camada para achar quem pesa.
 - **Onde mexer:** `client/src/map/ground/GroundRenderer.ts` (passes de clima, luz, água), `GroundLayer.tsx` (`panning`, `gestureResolution`); skill `desempenho`. Ver também o B-21 (camadas paradas em textura, medido e desfeito).
-- **Notas:** —
+- **Notas:**
+  - **Plano (aprovado 2026-12-15):** (1) cena da praia no `?bench` e medição; (2) A/B por camada (chuva, luz das tochas, água, sombras, objetos), parar para o dono escolher a correção; (3) correção com antes/depois; (4) CHANGELOG, roteiro e Notas.
+  - **Fase 1 (2026-12-15), cena no teste.** `fillBeachScene` em `client/src/bench/benchScene.ts` (30 × 20 casas, areia e mar, 6 palmeiras, barquinho, 2 destroços, tábuas, 3 tochas, 3 tokens, chuva à noite; `buildBenchScene` agora recebe o conteúdo). `rpgBench.beach(qualidade = "auto")` em `client/src/bench/beach.ts`: parado e arraste vai-e-volta, enquadrado e de perto (6 passos de zoom em cima das tochas), mais o tempo de cada passo do chão; usa o `measureVariant` do diagnóstico (fps de verdade, resolução, desenhos do chão).
+  - **Primeira rodada, não vale (4 conexões na mesa, qualidade *Leve*, notebook, dev):** parado 60 fps nos dois zooms; arraste enquadrado **41,6 fps, p95 50, pior 717 ms**; arraste de perto 49 fps, p95 33,5, pior 100. Ou seja, reproduz até no notebook. Nos passos do chão, os maiores: `copies` 14,9 e `lightTorchMap` 10,7 ms (esperando a placa: só comparam entre si).
+  - **Vaivém rápido (dono, 2026-12-15):** arrastar devagar quase não derruba; o que derruba é segurar e balançar rápido de um lado para o outro no touchpad. Entrou o `shakeStage` (idas de 500 px em ~0,1 s, por 4 s, um movimento a cada 8 ms) como `shakeFit` e `shakeClose`.
+  - **Medição da fase 1 (notebook, dev, *Automática*, 1 conexão; `docs/desempenho/2026-12-15-b39-praia.json`):**
+
+    | Medida | fps | p95 | pior |
+    |---|---|---|---|
+    | parado, enquadrado / de perto | 58 / 60 | 17 / 17 | 33 / 17 |
+    | arraste devagar, enquadrado / de perto | 47,5 / 45,8 | 33,5 / 33,6 | 167 / 284 |
+    | vaivém rápido, enquadrado / de perto | 47,4 / **43,3** | **50** / **50** | 83 / 83 |
+
+    Parado fica em 60; qualquer arraste sai da régua até no notebook, e o vaivém rápido dá p95 50 (20 fps nos quadros ruins). O chão desenha em ~30 de cada 60 quadros no gesto, com ~1 ms de processador: o peso é na placa. Nos passos do chão (esperando a placa, só para comparar entre si), os maiores: `lightTorchMap` 24,9 ms, `copies` 18,9, `bands` 8,3, `weatherAir` 6,6.
+  - **Próximo:** fase 2, A/B por camada no vaivém rápido.
 
 ### B-40 — Relógio do céu: acabamento (P) · pronto para fazer
 - **Por quê:** quatro coisas no uso:

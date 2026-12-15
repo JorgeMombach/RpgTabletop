@@ -3,6 +3,7 @@ import Konva from "konva";
 import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
+import { beach } from "./beach";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
@@ -76,9 +77,12 @@ export interface BenchReport {
 declare global {
   interface Window {
     /** O teste de desempenho (só em desenvolvimento, com `?bench`). */
-    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag };
+    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag; beach: typeof beach };
   }
 }
+
+/** A praia com chuva à noite (B-39), exposta junto com o resto do teste. */
+export { beach };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -95,7 +99,7 @@ function heapMb(): number | null {
  * app aberta (o `npm run dev` abre uma sozinho) segue a cena de teste e redesenha a cena pesada junto: o `water50` foi
  * de 50 para 66–83 ms só por isso (B-01). `null` = não deu para perguntar.
  */
-async function checkConnections(): Promise<number | null> {
+export async function checkConnections(): Promise<number | null> {
   try {
     const response = await fetch("/__dev/conexoes");
     if (!response.ok) return null;

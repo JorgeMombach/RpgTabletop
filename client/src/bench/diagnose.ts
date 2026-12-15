@@ -81,7 +81,7 @@ export interface DiagnosisReport {
 }
 
 /** Zoom com a rodinha em cima de um ponto da tela (`steps` passos de aproximar). */
-async function zoomInAt(point: { x: number; y: number }, steps: number) {
+export async function zoomInAt(point: { x: number; y: number }, steps: number) {
   const content = stageContent();
   for (let step = 0; step < steps; step++) {
     content.dispatchEvent(new WheelEvent("wheel", { clientX: point.x, clientY: point.y, deltaY: -100, bubbles: true, cancelable: true }));
@@ -90,7 +90,7 @@ async function zoomInAt(point: { x: number; y: number }, steps: number) {
 }
 
 /** Arrasta para a esquerda e volta (o mapa termina onde começou, com a água na tela). */
-async function dragThereAndBack() {
+export async function dragThereAndBack() {
   await dragStage(-1);
   await dragStage(1);
 }
@@ -139,7 +139,7 @@ async function setQuality(quality: MapQuality, resolution: number) {
 }
 
 /** Mede `action` e junta o tempo do desenho do chão no mesmo intervalo. */
-async function measureVariant(action: () => Promise<void>, tailMs = 500): Promise<VariantResult> {
+export async function measureVariant(action: () => Promise<void>, tailMs = 500): Promise<VariantResult> {
   const resolution = useGroundOutputs.getState().resolution;
   takeGroundPaint();
   let paints = 0;
@@ -185,7 +185,7 @@ function canvasesMb(): number {
 }
 
 /** Tempo médio de cada passo do desenho do chão (ms por desenho), 2 s parado com a água animando. */
-async function measurePasses(): Promise<Record<string, number>> {
+export async function measurePasses(): Promise<Record<string, number>> {
   const times: Record<string, number> = {};
   groundDiagnostics.passTimes = times;
   try {
