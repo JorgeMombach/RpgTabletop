@@ -15,6 +15,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](t
 
 ### Sombras de tochas, tokens e objetos ([docs/design/sombras.md](design/sombras.md))
 - [ ] Token voando faz sombra como se estivesse no chão (o mapa de alturas guarda só o topo).
+- [ ] A luz dos efeitos de área (fogo, eletricidade) ainda faz a sombra de objetos e tokens sem desfoque: borda serrilhada e pontilhada como era a das tochas antes do B-44. Ela marcha dentro do leque (`AREA_LIGHT_FRAGMENT`, `heightShade`); passar para o mesmo caminho das tochas (sombra num quadrado, desfocada, lida pelo pixel) resolve (achado no B-44).
 - [ ] Relevo no mapa de alturas (feito): objeto ou token em cima do patamar faz sombra a partir do alto dele (de dia, a sombra da árvore na borda desce o penhasco); no mesmo patamar, a sombra continua do mesmo tamanho. Tochas e efeitos sobem do chão onde estão. Conferir dia, entardecer e noite com tocha embaixo e em cima do patamar, e encostas suaves (sem manchas).
 - [ ] Bem de perto, a faixa do mapa de alturas é cortada em 3/4 da tela por lado: a sombra de algo muito longe da tela não entra (`heightPass.ts`).
 - [ ] Moldura de chefe mantém a sombra própria das peças de ouro (só a do anel comum saiu; `tokenArt.ts`).
@@ -76,6 +77,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](t
 - [ ] Trocar a luz de novo no meio da mistura da sombra pula para a anterior; pedaço pintado durante a troca mostra a sombra antiga até todos ficarem prontos (`reliefPass.ts`).
 - [ ] A sombra do relevo é cara de calcular (256² × 80 passos); numa troca de luz grande em placa integrada, os quadros lentos podem ligar o detector de aparelho lento e parar água e plantas.
 - [ ] Memória das alturas no processador: ~109 KB por pedaço (até ~50 MB no limite de pedaços).
+- [ ] De perto (zoom ~3×), o salpicado da pedra do penhasco vira quadradinhos de ~4 px, com cara de grão serrilhado (`reliefShader.ts`, `step(0.95, hashCell(floor(c * 52.0)))` e o de 37: pontos sem borda macia). Não é sombra (achado no B-44).
 
 ### Luz ([docs/design/luz.md](design/luz.md))
 - [ ] O corpo da tocha fixa é desenhado por cima da chama nova (a camada das chamas fica embaixo de `MapTorchLayer`): conferir de olho, principalmente a bacia do braseiro (`BattleMap.tsx`).

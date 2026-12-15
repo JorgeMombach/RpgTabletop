@@ -54,6 +54,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- **Sombra das tochas lisa:** a sombra que árvores, objetos e tokens fazem na luz de uma tocha saía com a borda em dente de serra e pontilhada (de perto, até o topo do objeto ficava salpicado). Agora a borda sai macia, como a sombra do sol. No notebook de teste, o fps não mudou.
 - **Menu do token perto da borda de baixo:** com o botão direito num token perto do pé da tela, o menu saía da tela; agora ele abre para cima.
 - **Botão direito não age mais como clique:** em porta, baú e chão vazio, o botão direito abria a porta, abria o baú para a mesa toda ou tirava a seleção do token. Agora ele só abre o menu.
 - **Amostras e ícones do painel *Construir* sem o desenho antigo:** em *Terreno*, *Piso*, *Ponte*, *Escada*, *Tochas* e *Objetos*, enquanto a placa de vídeo prepara o desenho, aparece um espaço vazio em vez do desenho antigo trocando pelo novo. A amostra da *Escada* (e qualquer outra que demorasse mais de 8 segundos) ficava no desenho antigo para sempre, até fechar e abrir o painel; agora espera até ficar pronta. Sem a placa de vídeo, continuam os desenhos de antes.
