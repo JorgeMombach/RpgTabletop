@@ -5,6 +5,7 @@ import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, 
 import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_BLUR_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
 import type { HeightMap } from "./heightPass";
+import { groundDiagnostics } from "./groundDiagnostics"; // TEMP B-39
 import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, sceneLightAt, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
@@ -558,7 +559,8 @@ export class LightPass {
     for (const mesh of this.torches) {
       // B-08: a marcha (16 leituras por pixel, por origem macia) só onde algo ao alcance pode fazer sombra; sem nada,
       // ela não acharia sombra nenhuma, e era ~80% do custo do mapa das tochas
-      const shadowed = heights !== null && shadowsNear(mesh.source.x, mesh.source.y, lightReachWithSlack(mesh.source.reach));
+      const shadowed = !groundDiagnostics.skipPasses.has("torchShadow") && heights !== null && shadowsNear( // TEMP B-39
+        mesh.source.x, mesh.source.y, lightReachWithSlack(mesh.source.reach));
       gl.uniform1i(uniformOf(gl, this.torch, "uUseHeights"), shadowed ? 1 : 0);
       gl.uniform2f(uniformOf(gl, this.torch, "uCenter"), mesh.source.x, mesh.source.y);
       // a altura da chama conta do chão do relevo onde a luz está

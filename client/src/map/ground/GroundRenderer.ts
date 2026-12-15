@@ -701,7 +701,7 @@ export class GroundRenderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.pass("water");
-    if (!waterDraft) this.water.render(view, time, width, height);
+    if (!waterDraft && !groundDiagnostics.skipPasses.has("water")) this.water.render(view, time, width, height); // TEMP B-39
     this.pass("groundBlits");
     // Pisos por cima da água e por baixo do relevo (a luz da encosta pega o piso; a face do penhasco o cobre).
     if (!this.floor.empty && this.floorImage) {
@@ -746,17 +746,17 @@ export class GroundRenderer {
     this.pass("walls");
     this.drawWalls(view, width, height, state, lightKey, reliefLight);
     this.pass("props");
-    this.drawProps(view, width, height, state, lightKey, reliefLight, time);
+    if (!groundDiagnostics.skipPasses.has("props")) this.drawProps(view, width, height, state, lightKey, reliefLight, time); // TEMP B-39
     this.pass("effects");
     this.drawEffects(view, width, height, time);
     this.pass("weather");
-    this.drawWeather(view, width, height);
+    if (!groundDiagnostics.skipPasses.has("weather")) this.drawWeather(view, width, height); // TEMP B-39
     this.pass("light");
-    if (this.light.active) this.drawLight(view, width, height, time);
+    if (this.light.active && !groundDiagnostics.skipPasses.has("light")) this.drawLight(view, width, height, time); // TEMP B-39
     this.pass("fog");
     this.drawFog(view, width, height, time);
     this.pass("frame");
-    this.drawFrame(view, width, height);
+    if (!groundDiagnostics.skipPasses.has("frame")) this.drawFrame(view, width, height); // TEMP B-39
     this.pass(null);
   }
 

@@ -115,3 +115,78 @@ export async function beach(quality: MapQuality = "auto"): Promise<BeachReport> 
     await removeBenchScene(scene);
   }
 }
+
+// TEMP B-39: A/B por camada no vaivém rápido de perto (fase 2); sai do código depois da medição.
+export async function beachAB(configs: string[]): Promise<Record<string, VariantResult & { scriptMs: number; longFrames: number }>> {
+  const prefs = useApp.getState();
+  const previous = { showFps: prefs.showFps, reduceFx: prefs.reduceFx, mapQuality: prefs.mapQuality };
+  setDicePrefs({ showFps: false, reduceFx: false, mapQuality: "auto" });
+  groundDiagnostics.ignoreStall = true;
+  resumeStalledAnimation();
+  const scene = await buildBenchScene(fillBeachScene);
+  const results: Record<string, VariantResult & { scriptMs: number; longFrames: number }> = {};
+  try {
+    fitMap();
+    await settle(8000);
+    await zoomInAt(screenPointOf(14, 10), 6);
+    await settle();
+    for (const [index, config] of configs.entries()) {
+      const keys = config === "base" ? [] : config.split("+");
+      for (const key of keys) {
+        if (key === "copies") groundDiagnostics.skipCopies = true;
+        else if (key === "anim") setDicePrefs({ reduceFx: true });
+        else if (key === "konva") for (const layer of mapStage().getLayers().slice(2)) layer.visible(false);
+        else groundDiagnostics.skipPasses.add(key);
+      }
+      await settle();
+      let scriptMs = 0;
+      let longFrames = 0;
+      const observer = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          longFrames++;
+          const scripts: unknown = Reflect.get(entry, "scripts");
+          if (Array.isArray(scripts)) for (const script of scripts) scriptMs += Number(Reflect.get(script, "duration")) || 0;
+        }
+      });
+      observer.observe({ type: "long-animation-frame", buffered: false });
+      const passTimes: Record<string, number> = {};
+      if (keys.includes("passes")) groundDiagnostics.passTimes = passTimes;
+      const result = await measureVariant(keys.includes("css") ? cssShake : shakeStage);
+      groundDiagnostics.passTimes = null;
+      if (keys.includes("passes")) console.log("[B-39 passes]", JSON.stringify(passTimes));
+      observer.disconnect();
+      results[`${index}:${config}`] = { ...result, scriptMs: Math.round(scriptMs), longFrames };
+      groundDiagnostics.skipCopies = false;
+      groundDiagnostics.skipPasses.clear();
+      setDicePrefs({ reduceFx: false });
+      for (const layer of mapStage().getLayers()) layer.visible(true);
+    }
+    return results;
+  } finally {
+    groundDiagnostics.ignoreStall = false;
+    groundDiagnostics.skipCopies = false;
+    groundDiagnostics.skipPasses.clear();
+    useGroundOutputs.setState({ panning: false });
+    setDicePrefs(previous);
+    await removeBenchScene(scene);
+  }
+}
+
+// TEMP B-39: o mesmo vaivém só pelo CSS do palco (sem Konva, React nem chão desenhando): o melhor possível.
+export async function cssShake() {
+  const container = mapStage().container();
+  const before = container.style.translate;
+  let offset = 0;
+  let direction = -1;
+  const began = performance.now();
+  try {
+    while (performance.now() - began < SHAKE_MS) {
+      offset += direction * SHAKE_STEP_PX;
+      if (Math.abs(offset) >= SHAKE_SWING_PX / 2) direction = -direction;
+      container.style.translate = `${offset}px 0px`;
+      await wait(SHAKE_EVENT_MS);
+    }
+  } finally {
+    container.style.translate = before;
+  }
+}
