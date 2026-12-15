@@ -517,7 +517,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 **Ajustes do teste do dono (2026-12-14), B-38 a B-44.** Achados do dono testando o que saiu do B-23 ao B-32. Entram na mesma branch e vêm antes do B-33. Quando o dono fala em **queda de fps**, é sair de 60 para menos de 30 fps. Os números B-38 a B-44 vêm depois do B-37 porque os números antigos não mudam (outros documentos citam B-37).
 
-### B-38 — Cada mudança no jogo derruba o fps (M) · em andamento (feat/ajustes-2.18)
+### B-38 — Cada mudança no jogo derruba o fps (M) · feito, na branch feat/ajustes-2.18
 - **Por quê:** o dono viu queda de fps em ações que nada têm a ver com o desenho do mapa: rolar dados, marcar ou desmarcar um slot de magia, mudar a direção da chuva (vento) e girar a hora no relógio do céu. No relógio, "diminui todo o gráfico e dá umas leves engasgadinhas". O gráfico que diminui é o `ResolutionGovernor` (`GroundLayer.tsx`): ele baixa a resolução quando os quadros ficam lentos, então é sintoma, não escolha de desempenho. A causa comum já está em `docs/pendencias.md` ("Cada rolagem trava ~250 ms"): **cada envio do estado** custa 30–50 ms no build (~150 ms no dev) na cena pesada, qualquer que seja a ação. Girar a hora manda um `weather:set` a cada 120 ms, então engasga o tempo todo.
 - **Pronto quando:** rolar dado, gastar slot, mexer no vento e girar a hora não tiram o mapa de 60 fps na placa alvo (régua: ≥ 58 fps, p95 ≤ 17 ms); a resolução não cai durante o giro da hora; a transição da luz ao girar fica suave.
 - **Testes:** desempenho, medido **no build** (o dev exagera), cenários `attacks` e `dayCycle` e um novo para slot/vento (vários envios seguidos); unitário se o formato do envio mudar (servidor manda só o que mudou, por exemplo).
@@ -550,7 +550,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Medição (build, notebook; `docs/desempenho/2026-12-15-b38-fase3.json`):** `dayCycle` p95 66,7 → **17,1** (pior 50), resolução fica em 1; `dayCycleWatch` p95 34 (jogador: a troca suave a cada envio segura uns quadros de 33 ms; antes ficava em 67).
   - **Armadilha:** na página recém-aberta, o primeiro nascer do sol tem um quadro de 300–400 ms sem script (rodada fria: p95 ~50). Já existia antes (A/B com o comportamento antigo deu 416 ms); foi para `docs/pendencias.md`. Para medir o giro, compare a segunda rodada na mesma página.
   - **Não medido aqui:** fase 4 (envio por diferença) parece desnecessária: chat ~5 ms, rolagem ~8 ms, vento ~14 ms e giro a 60 fps. O dono confere na placa dele.
-  - **Falta:** teste do dono (roteiro em `docs/testes/2.18.md`) e decidir se a fase 4 entra.
+  - **Fase 4 descartada (dono, 2026-12-15):** com as fases 2 e 3 o custo por envio ficou baixo; o envio por diferença não entra. Falta só o teste do dono (roteiro em `docs/testes/2.18.md`).
 
 ### B-39 — Arrastar o mapa com chuva à noite derruba o fps (M) · pronto para fazer
 - **Por quê:** cena simples do dono: mar, areia, 3 tokens, algumas palmeiras, um barquinho, destroços e 3 tochas, com chuva e de noite. Arrastar o mapa cai abaixo de 30 fps. Aqui é desenho na placa (não envio do estado): suspeitos são chuva + luz de tochas + água animada + sombras juntos no arraste.
