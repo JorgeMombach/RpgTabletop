@@ -604,7 +604,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Sem clima:** o anel tem só os 17 climas (folga entre grupos centrada embaixo). Clicar no escolhido manda `kind: null`. Dica: sob o mouse, o escolhido troca o ícone pela nuvem riscada e o centro diz *Parar o clima*; tem também `<title>` e `aria-label` com "clique de novo para parar".
   - **Conferido:** no dev pelo navegador do app (mouse): os quatro pontos ok, foto antes/depois do miolo. **Falta:** conferir no touchpad do notebook (roteiro 2.18). Possível arestinha: no celular, segurar no chão para abrir o menu pode disparar o `tap` e fechar o relógio (o comportamento antigo também fechava).
 
-### B-41 — Clima todo no relógio: intensidade, vento e som (M) · pronto para fazer
+### B-41 — Clima todo no relógio: intensidade, vento e som (M) · em andamento (feat/ajustes-2.18)
 - **Por quê:** com a roda de hora e clima, a aba de clima (`WeatherPanel`) sobra. O dono quer tudo no relógio: intensidade, vento e a sugestão de som do clima.
 - **Proposta (desenhar na página de teste antes, ADR-22):** a intensidade já muda pelo scroll no anel e aparece nas 5 contas; ganha também arrastar as contas. O vento entra como uma seta em volta do centro (arrastar gira a direção; o tamanho é a força) ou um semicírculo embaixo. O som aparece no centro quando o clima tem som e ele não está tocando: um botão pequeno "tocar chuva" (o mesmo `sound:play` de hoje). Com isso a aba sai; o que restar dela (texto da hora/luz) vai para a dica do medalhão.
 - **Pronto quando:** página de teste aprovada; no app, a aba de clima sai sem perder função (intensidade, vento, som); jogador continua só olhando.

@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clima todo no relógio (B-41)</title>
+<style>
+  :root { color-scheme: dark; --bronze: #c9a36a; --ink: #16130f; --line: #5a4a33; --parch: #e8dcc4; --muted: #a8987c; }
+  body { margin: 0; background: var(--ink); color: var(--parch); font: 14px "Alegreya Sans", "Segoe UI", sans-serif; }
+  header { padding: 10px 16px 4px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  h1 { font: 600 18px Cinzel, Georgia, serif; margin: 0 8px 0 0; color: var(--bronze); }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: var(--bronze); }
+  button { background: #2a241c; color: var(--parch); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: var(--bronze); color: #fff; }
+  p { margin: 4px 16px; color: var(--muted); max-width: 1180px; }
+  #readout { margin: 4px 16px 6px; color: var(--parch); }
+  #readout span { color: var(--bronze); }
+  .stage { position: relative; margin: 0 16px 16px; width: max-content; border: 1px solid #3a3025; user-select: none; }
+  .stage canvas { display: block; }
+  /* Relógio (as mesmas cores do app: couro #1F1B25, costura #3D3446, bronze #A9844F, bronze claro #D8B47A, pergaminho #ECE4D4). */
+  .medal { position: absolute; right: 12px; top: 10px; width: 52px; height: 52px; cursor: pointer; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)); }
+  .medal svg { width: 100%; height: 100%; display: block; }
+  .dial { position: absolute; right: 12px; top: 10px; width: 320px; display: none; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55)); }
+  .dial.open { display: block; }
+  .dial svg { width: 100%; display: block; overflow: visible; }
+  .slot { fill: #241f2b; cursor: pointer; transition: fill .12s; }
+  .slot:hover { fill: #3a3244; }
+  .face { cursor: grab; }
+  .face:active { cursor: grabbing; }
+  .hub, .pill, .beads, .wind { cursor: pointer; }
+  .wind.drag, .beads.drag { cursor: grabbing; }
+  .pill:hover rect { filter: brightness(1.18); }
+  .tip { position: absolute; right: 72px; top: 18px; max-width: 280px; pointer-events: none; padding: 4px 9px; background: #e8dcc4; color: #2a1f14; border-radius: 4px; font-size: 12px; display: none; }
+  .tip.show { display: block; }
+  .old-panel { position: absolute; left: 12px; top: 10px; width: 250px; padding: 10px 12px; background: rgba(31, 27, 37, .95); border: 1px solid #3D3446; border-radius: 6px; font-size: 13px; }
+  .old-panel b { font: 600 13px Cinzel, Georgia, serif; color: var(--bronze); display: block; margin-bottom: 6px; }
+  .old-panel div { margin: 5px 0; color: var(--muted); }
+  .old-panel em { color: var(--parch); font-style: normal; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Clima todo no relógio</h1>
+  <div class="group" id="visual"><b>Visual</b><button data-v="new" class="on">Novo</button><button data-v="before">Hoje</button></div>
+  <div class="group" id="windLook"><b>Vento</b><button data-v="arc" class="on">(A) Arco embaixo</button><button data-v="pendulum">(B) Pêndulo no mostrador</button></div>
+  <div class="group" id="hourPreset"><b>Hora</b><button data-v="600">Dia</button><button data-v="1320" class="on">Noite</button></div>
+  <div class="group" id="playing"><b>Som tocando</b><button data-v="none" class="on">Nenhum</button><button data-v="match">O do clima</button></div>
+</header>
+<p id="help"></p>
+<div id="readout"></div>
+<div class="stage" id="stage">
+  <canvas id="view" width="1100" height="600"></canvas>
+  <div class="old-panel" id="oldPanel"></div>
+  <div class="medal" id="medal" role="button" aria-label="Hora do dia e clima"></div>
+  <div class="tip" id="tip"></div>
+  <div class="dial" id="dial"></div>
+</div>
+<p>O mapa de fundo é só para ver o efeito: riscos de chuva com a inclinação do vento e a quantidade pela intensidade. O relógio usa os números do <code>client/src/map/SkyClock.tsx</code> (desenho em 360 × 360 mostrado com 320 px).</p>
+<script>
+// ---------------------------------------------------------------------------------------------------------------------
+// Ícones Tabler (contorno), só os caminhos.
+const ICONS = {
+  cloudRain: '<path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7"/><path d="M11 13v2m0 3v2m4 -5v2m0 3v2"/>',
+  cloudStorm: '<path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M13 14l-2 4l3 0l-2 4"/>',
+  snowflake: '<path d="M10 4l2 1l2 -1"/><path d="M12 2v6.5l3 1.72"/><path d="M17.928 6.268l.134 2.232l1.866 1.232"/><path d="M20.66 7l-5.629 3.25l.01 3.458"/><path d="M19.928 14.268l-1.866 1.232l-.134 2.232"/><path d="M20.66 17l-5.629 -3.25l-2.99 1.738"/><path d="M14 20l-2 -1l-2 1"/><path d="M12 22v-6.5l-3 -1.72"/><path d="M6.072 17.732l-.134 -2.232l-1.866 -1.232"/><path d="M3.34 17l5.629 -3.25l-.01 -3.458"/><path d="M4.072 9.732l1.866 -1.232l.134 -2.232"/><path d="M3.34 7l5.629 3.25l2.99 -1.738"/>',
+  mist: '<path d="M5 5h3m4 0h9"/><path d="M3 10h11m4 0h1"/><path d="M5 15h5m4 0h7"/><path d="M3 20h9m4 0h3"/>',
+  wind: '<path d="M5 8h8.5a2.5 2.5 0 1 0 -2.34 -3.24"/><path d="M3 12h15.5a2.5 2.5 0 1 1 -2.34 3.24"/><path d="M4 16h5.5a2.5 2.5 0 1 1 -2.34 3.24"/>',
+  leaf: '<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0"/>',
+  flame: '<path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/>',
+  sparkles: '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6"/>',
+  droplet: '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546"/>',
+  cloudOff: '<path d="M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62"/><path d="M3 3l18 18"/>',
+  temperature: '<path d="M10 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 0 0 -4 0v8.5"/><path d="M10 9l4 0"/>',
+  bug: '<path d="M9 9v-1a3 3 0 0 1 6 0v1"/><path d="M8 9h8a6 6 0 0 1 1 3v3a5 5 0 0 1 -10 0v-3a6 6 0 0 1 1 -3"/><path d="M3 13l4 0"/><path d="M17 13l4 0"/><path d="M12 20l0 -6"/><path d="M4 19l3.35 -2"/><path d="M20 19l-3.35 -2"/><path d="M4 7l3.75 2.4"/><path d="M20 7l-3.75 2.4"/>',
+  flower: '<path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M12 2a3 3 0 0 1 3 3c0 .562 -.259 1.442 -.776 2.64l-.724 1.36l1.76 -1.893c.499 -.6 .922 -1 1.27 -1.205a2.968 2.968 0 0 1 4.07 1.099a3.011 3.011 0 0 1 -1.09 4.098c-.374 .217 -.99 .396 -1.846 .535l-2.664 .366l2.4 .326c1 .145 1.698 .337 2.11 .576a3.011 3.011 0 0 1 1.09 4.098a2.968 2.968 0 0 1 -4.07 1.098c-.348 -.202 -.771 -.604 -1.27 -1.205l-1.76 -1.893l.724 1.36c.516 1.199 .776 2.079 .776 2.64a3 3 0 0 1 -6 0c0 -.562 .259 -1.442 .776 -2.64l.724 -1.36l-1.76 1.893c-.499 .601 -.922 1 -1.27 1.205a2.968 2.968 0 0 1 -4.07 -1.098a3.011 3.011 0 0 1 1.09 -4.098c.374 -.218 .99 -.396 1.846 -.536l2.664 -.366l-2.4 -.325c-1 -.145 -1.698 -.337 -2.11 -.576a3.011 3.011 0 0 1 -1.09 -4.099a2.968 2.968 0 0 1 4.07 -1.099c.348 .203 .771 .604 1.27 1.205l1.76 1.894c-1 -2.292 -1.5 -3.625 -1.5 -4a3 3 0 0 1 3 -3"/>',
+  grain: '<path d="M3.5 9.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M8.5 4.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M8.5 14.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3.5 19.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M13.5 9.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M18.5 4.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M13.5 19.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M18.5 14.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>',
+  door: '<path d="M14 12v.01"/><path d="M3 21h18"/><path d="M6 21v-16a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v16"/>',
+  volume: '<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>',
+};
+function iconAt(name, cx, cy, size, color) {
+  const scale = size / 24;
+  return `<g transform="translate(${cx - size / 2} ${cy - size / 2}) scale(${scale})" fill="none" stroke="${color}" stroke-width="${2 / Math.max(scale, 0.6)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${ICONS[name]}</g>`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Climas (shared/src/types.ts: WEATHERS, com o som sugerido) e os nomes dos sons gerados.
+const WEATHERS = {
+  rain: ["Chuva", "Água e frio", "rain", "cloudRain"], heavyRain: ["Chuva forte", "Água e frio", "rain", "droplet"], storm: ["Tempestade", "Água e frio", "rain", "cloudStorm"],
+  hail: ["Granizo", "Água e frio", "rain", "grain"], snow: ["Neve", "Água e frio", "wind", "snowflake"], blizzard: ["Nevasca", "Água e frio", "wind", "wind"],
+  fog: ["Névoa", "Ar", null, "mist"], leaves: ["Folhas", "Ar", "wind", "leaf"], sand: ["Areia", "Ar", "wind", "wind"],
+  ash: ["Cinzas caindo", "Fogo e terra", "campfire", "grain"], embers: ["Brasas subindo", "Fogo e terra", "campfire", "flame"], heat: ["Calor", "Fogo e terra", null, "temperature"],
+  fireflies: ["Vagalumes", "Mágico e sombrio", "night", "bug"], magic: ["Luzes mágicas", "Mágico e sombrio", null, "sparkles"], spores: ["Esporos", "Mágico e sombrio", "cave", "grain"],
+  petals: ["Pétalas", "Mágico e sombrio", "wind", "flower"], bloodRain: ["Chuva de sangue", "Mágico e sombrio", "rain", "droplet"],
+};
+const SOUND_LABEL = { rain: "Chuva", wind: "Vento", campfire: "Fogueira", night: "Noite", cave: "Caverna" };
+const GROUP_COLOR = { "Água e frio": "#6f93b8", Ar: "#9aa79a", "Fogo e terra": "#c27a45", "Mágico e sombrio": "#a07ac0" };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Estado de mentira (o que o servidor guardaria).
+const sky = { minutes: 22 * 60, kind: "rain", intensity: 0.6, wind: 20, moon: true, indoor: false, playing: null };
+const look = { visual: "new", wind: "arc" };
+let hover = null;
+let hoverWind = false;
+const DARK = ["Lyra", "Bram"];
+
+// Números do SkyClock.tsx.
+const CX = 180, CY = 180, RIM = 176, RING_OUT = 170, RING_IN = 128, FACE = 120, GROUP_GAP = 0.07;
+// Vento (A): arco por fora, embaixo; ±60° do vento ocupam ±WIND_SPAN do arco.
+const WIND_IN = RIM + 5, WIND_OUT = RIM + 29, WIND_SPAN = 0.62;
+// Vento (B): pêndulo pendurado embaixo do miolo; o ângulo do pêndulo é a inclinação da chuva.
+const PEND_Y = CY + 44, PEND_LEN = 50;
+const WIND_MAX = 60;
+
+const SKY = [[0, "#0d1326"], [4.5, "#141a33"], [5.6, "#4a3456"], [6.3, "#b0607a"], [7.2, "#e2a86a"], [8.5, "#7fb0d8"], [12.5, "#9cc8ea"], [16.5, "#7fb0d8"], [18.2, "#e08a4a"], [19.2, "#8a4a6a"], [20.3, "#141a33"], [24, "#0d1326"]];
+const PERIODS = [[4.5, "Madrugada"], [7, "Amanhecer"], [11, "Manhã"], [14, "Meio-dia"], [17.5, "Tarde"], [19.5, "Entardecer"], [24, "Noite"]];
+const hourToAngle = (hour) => Math.PI / 2 + (hour / 24) * Math.PI * 2;
+const wrap = (minutes) => ((Math.round(minutes) % 1440) + 1440) % 1440;
+const polar = (radius, angle, cx = CX, cy = CY) => [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
+const clock = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const isNight = (hour) => hour < 5.5 || hour >= 19.5;
+const period = (hour) => PERIODS.find(([until]) => hour < until)[1];
+const darkHour = () => sky.minutes >= 20 * 60 || sky.minutes < 5 * 60;
+const windText = (wind) => (wind === 0 ? "sem vento" : `${Math.abs(wind)}° para a ${wind < 0 ? "esquerda" : "direita"}`);
+const soundOf = () => (sky.kind ? WEATHERS[sky.kind][2] : null);
+
+function wedge(inner, outer, from, to) {
+  const large = to - from > Math.PI ? 1 : 0;
+  const [ax, ay] = polar(outer, from), [bx, by] = polar(outer, to), [qx, qy] = polar(inner, to), [rx, ry] = polar(inner, from);
+  return `M${ax} ${ay}A${outer} ${outer} 0 ${large} 1 ${bx} ${by}L${qx} ${qy}A${inner} ${inner} 0 ${large} 0 ${rx} ${ry}Z`;
+}
+function skyColorAt(hour) {
+  for (let index = 1; index < SKY.length; index++) {
+    const [toHour, toColor] = SKY[index];
+    if (hour > toHour) continue;
+    const [fromHour, fromColor] = SKY[index - 1];
+    const k = (hour - fromHour) / (toHour - fromHour);
+    const from = [1, 3, 5].map((offset) => parseInt(fromColor.slice(offset, offset + 2), 16));
+    const to = [1, 3, 5].map((offset) => parseInt(toColor.slice(offset, offset + 2), 16));
+    return `rgb(${from.map((value, channel) => Math.round(value + (to[channel] - value) * k)).join(",")})`;
+  }
+  return SKY[0][1];
+}
+const STARS = Array.from({ length: 46 }, (_, index) => {
+  const angle = Math.PI * (0.08 + 0.84 * ((index * 0.618) % 1));
+  const radius = 26 + ((index * 37) % 88);
+  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, size: index % 7 === 0 ? 1.3 : 0.7, opacity: 0.35 + ((index * 1.7) % 3) * 0.18 };
+});
+const RING = (() => {
+  const groups = [...new Set(Object.values(WEATHERS).map((weather) => weather[1]))];
+  const runs = groups.map((group) => Object.keys(WEATHERS).filter((id) => WEATHERS[id][1] === group));
+  const slot = (Math.PI * 2 - runs.length * GROUP_GAP) / Object.keys(WEATHERS).length;
+  const slots = [], arcs = [];
+  let angle = Math.PI / 2 + GROUP_GAP / 2;
+  for (const run of runs) {
+    const runFrom = angle;
+    for (const kind of run) { slots.push({ kind, from: angle, to: angle + slot }); angle += slot; }
+    arcs.push({ group: WEATHERS[run[0]][1], from: runFrom, to: angle });
+    angle += GROUP_GAP;
+  }
+  return { slots, arcs };
+})();
+
+const DEFS = `<defs>
+  <radialGradient id="sunGlow"><stop offset="0" stop-color="rgba(255,220,130,.75)"/><stop offset="1" stop-color="rgba(255,200,100,0)"/></radialGradient>
+  <radialGradient id="moonGlow"><stop offset="0" stop-color="rgba(190,205,255,.45)"/><stop offset="1" stop-color="rgba(190,205,255,0)"/></radialGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2C08A"/><stop offset=".5" stop-color="#A9844F"/><stop offset="1" stop-color="#6e5330"/></linearGradient>
+  <mask id="crescent" maskContentUnits="userSpaceOnUse"><circle r="10" fill="#fff"/><circle cx="4.5" cy="-3" r="8.5" fill="#000"/></mask>
+  <clipPath id="faceClip"><circle cx="${CX}" cy="${CY}" r="${FACE}"/></clipPath>
+  <radialGradient id="slotOn" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#C79A5C"/><stop offset="1" stop-color="#7d5c32"/></radialGradient>
+  <radialGradient id="shade" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,.5)"/></radialGradient>
+  <radialGradient id="leather" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#2a2431"/><stop offset="1" stop-color="#18151d"/></radialGradient>
+</defs>`;
+
+function celestial(x, y, night, scale = 1) {
+  if (!night) {
+    const rays = scale === 1 ? Array.from({ length: 8 }, (_, index) => {
+      const angle = (index / 8) * Math.PI * 2;
+      const [ax, ay] = polar(12, angle, x, y), [bx, by] = polar(16, angle, x, y);
+      return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#F3CF6A" stroke-width="1.6" stroke-linecap="round"/>`;
+    }).join("") : "";
+    return `<circle cx="${x}" cy="${y}" r="${30 * scale}" fill="url(#sunGlow)"/>${rays}<circle cx="${x}" cy="${y}" r="${9 * scale}" fill="#F7DA86" stroke="#D8A040" stroke-width="${1.2 * scale}"/>`;
+  }
+  if (!sky.moon) return `<circle cx="${x}" cy="${y}" r="${9 * scale}" fill="rgba(20,22,40,.6)" stroke="rgba(200,210,240,.55)" stroke-width="${1.2 * scale}" stroke-dasharray="${2 * scale} ${2 * scale}"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${24 * scale}" fill="url(#moonGlow)"/><g transform="translate(${x} ${y}) scale(${scale})"><circle r="9.5" fill="#E9ECF7" mask="url(#crescent)"/></g>`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pedaços novos do relógio.
+
+/** Contas da intensidade: no Novo são maiores e dá para clicar ou arrastar (a faixa toda é o alvo). */
+function beads() {
+  if (!sky.kind) return "";
+  const fresh = look.visual === "new";
+  const gap = fresh ? 12 : 10, radius = fresh ? 3.6 : 3;
+  const dots = Array.from({ length: 5 }, (_, bead) => {
+    const on = sky.intensity >= 0.2 + bead * 0.2 - 0.01;
+    return `<circle cx="${CX - gap * 2 + bead * gap}" cy="${CY + 24}" r="${radius}" fill="${on ? "#D8B47A" : "#3D3446"}" stroke="${on ? "#F3CF6A" : "#4a4054"}" stroke-width=".8" pointer-events="none"/>`;
+  }).join("");
+  const hit = fresh ? `<rect class="beads" id="beads" x="${CX - gap * 2.5}" y="${CY + 15}" width="${gap * 5}" height="18" fill="transparent"><title>Intensidade: clique ou arraste nas contas</title></rect>` : "";
+  return dots + hit;
+}
+
+/** Botões embaixo do mostrador: lua (só de noite e fora da cena fechada), porta (cena fechada) e som do clima. */
+function pills(centerX, y, vertical, only = null) {
+  const items = [];
+  if (look.visual === "before") {
+    if (sky.indoor) items.push({ id: "indoor", width: 88, on: true, text: "Cena fechada", title: "Abrir a cena (luz pela hora)" });
+    else if (darkHour()) items.push({ id: "moon", width: 60, on: sky.moon, text: sky.moon ? "Lua cheia" : "Sem lua", title: "Lua cheia ou sem lua" });
+  } else {
+    if (!sky.indoor && darkHour()) items.push({ id: "moon", width: 60, on: sky.moon, text: sky.moon ? "Lua cheia" : "Sem lua", title: "Lua cheia ou sem lua" });
+    items.push({ id: "indoor", width: 22, on: sky.indoor, icon: "door", title: sky.indoor ? "Cena fechada: clique para abrir (luz pela hora)" : "Cena fechada (caverna, masmorra): o mapa fica escuro como de noite sem lua" });
+    const sound = soundOf();
+    if (sound && sky.playing !== sound) items.push({ id: "sound", width: 66, on: false, icon: "volume", text: SOUND_LABEL[sound], title: `Tocar ambiente: ${SOUND_LABEL[sound]}` });
+  }
+  if (only) items.splice(0, items.length, ...items.filter((item) => only.includes(item.id)));
+  const gap = 5;
+  const total = vertical ? 0 : items.reduce((sum, item) => sum + item.width, 0) + gap * (items.length - 1);
+  let x = centerX - total / 2;
+  let rowY = y;
+  return items.map((item) => {
+    const left = vertical ? centerX - item.width / 2 : x;
+    const top = rowY;
+    if (vertical) rowY += 22; else x += item.width + gap;
+    const fill = item.on ? "#A9844F" : "#2B2433", ink = item.on ? "#1F1B25" : "#ECE4D4";
+    const iconX = item.text ? left + 11 : left + item.width / 2;
+    const text = item.text ? `<text x="${item.icon ? left + item.width / 2 + 6 : left + item.width / 2}" y="${top + 12.5}" text-anchor="middle" font-size="11" font-weight="700" fill="${ink}" pointer-events="none">${item.text}</text>` : "";
+    return `<g class="pill" data-pill="${item.id}"><title>${item.title}</title><rect x="${left}" y="${top}" width="${item.width}" height="17" rx="8.5" fill="${fill}" stroke="#D8B47A" stroke-width=".8"/>${item.icon ? iconAt(item.icon, iconX, top + 8.5, 11, ink) : ""}${text}</g>`;
+  }).join("");
+}
+
+/** (A) Arco do vento, por fora e embaixo do relógio. O traço do centro até a marca é a inclinação da chuva. */
+function windArc() {
+  const active = !!sky.kind;
+  const from = Math.PI / 2 - WIND_SPAN, to = Math.PI / 2 + WIND_SPAN;
+  const ticks = [-60, -30, 0, 30, 60].map((wind) => {
+    const angle = Math.PI / 2 - (wind / WIND_MAX) * WIND_SPAN;
+    const [ax, ay] = polar(WIND_IN + 3, angle), [bx, by] = polar(WIND_IN + (wind === 0 ? 10 : 6), angle);
+    return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${wind === 0 ? "#D8B47A" : "#6a5a48"}" stroke-width="${wind === 0 ? 1.6 : 1}" stroke-linecap="round"/>`;
+  }).join("");
+  const angle = Math.PI / 2 - (sky.wind / WIND_MAX) * WIND_SPAN;
+  const [hx, hy] = polar((WIND_IN + WIND_OUT) / 2 + 2, angle);
+  // A marca: uma gota inclinada como a chuva cai (a ponta para o lado de onde o vento vem).
+  const tilt = (sky.wind / WIND_MAX) * 60;
+  const fill = Math.min(angle, Math.PI / 2), fillTo = Math.max(angle, Math.PI / 2);
+  return `<g class="wind${hoverWind ? " hot" : ""}" id="wind" opacity="${active ? 1 : 0.4}">
+    <title>Vento: arraste a gota (rolar o mouse também muda; duplo clique zera)</title>
+    <path d="${wedge(WIND_IN, WIND_OUT, from, to)}" fill="url(#leather)" stroke="url(#rim)" stroke-width="2"/>
+    <path d="${wedge(WIND_IN + 4, WIND_OUT - 4, from + 0.02, to - 0.02)}" fill="none" stroke="#3D3446"/>
+    ${sky.wind !== 0 ? `<path d="${wedge(WIND_IN + 4, WIND_IN + 7, fill, fillTo)}" fill="#6f93b8" opacity=".8" pointer-events="none"/>` : ""}
+    ${ticks}
+    ${iconAt("wind", ...polar((WIND_IN + WIND_OUT) / 2, from + 0.13), 13, "#8a7c6a")}
+    ${iconAt("wind", ...polar((WIND_IN + WIND_OUT) / 2, to - 0.13), 13, "#8a7c6a")}
+    <g transform="translate(${hx} ${hy}) rotate(${-tilt})" pointer-events="none">
+      <path d="M0 -10 C 4 -3 6.5 1 6.5 4 A 6.5 6.5 0 0 1 -6.5 4 C -6.5 1 -4 -3 0 -10 Z" fill="#A9844F" stroke="#F3CF6A" stroke-width="1"/>
+    </g>
+  </g>`;
+}
+
+/** (B) Pêndulo pendurado no miolo, por cima do mostrador: o ângulo dele é a inclinação da chuva. */
+function windPendulum() {
+  if (!sky.kind) return "";
+  const theta = (sky.wind / WIND_MAX) * (Math.PI / 3);
+  const tipX = CX + Math.sin(theta) * PEND_LEN, tipY = PEND_Y + Math.cos(theta) * PEND_LEN;
+  const [ax, ay] = [CX + Math.sin(-Math.PI / 3) * PEND_LEN, PEND_Y + Math.cos(-Math.PI / 3) * PEND_LEN];
+  const [bx, by] = [CX + Math.sin(Math.PI / 3) * PEND_LEN, PEND_Y + Math.cos(Math.PI / 3) * PEND_LEN];
+  const reach = PEND_LEN + 12;
+  const [hitAx, hitAy] = [CX + Math.sin(-Math.PI / 3 - 0.15) * reach, PEND_Y + Math.cos(-Math.PI / 3 - 0.15) * reach];
+  const [hitBx, hitBy] = [CX + Math.sin(Math.PI / 3 + 0.15) * reach, PEND_Y + Math.cos(Math.PI / 3 + 0.15) * reach];
+  return `<g class="wind" id="wind">
+    <title>Vento: arraste o pêndulo (rolar o mouse também muda; duplo clique zera)</title>
+    <path d="M${CX} ${PEND_Y + 6} L${hitAx} ${hitAy} A${reach} ${reach} 0 0 0 ${hitBx} ${hitBy} Z" fill="transparent"/>
+    <path d="M${ax} ${ay} A${PEND_LEN} ${PEND_LEN} 0 0 0 ${bx} ${by}" fill="none" stroke="rgba(216,180,122,.35)" stroke-dasharray="2 3" pointer-events="none"/>
+    <line x1="${CX}" y1="${PEND_Y}" x2="${tipX}" y2="${tipY}" stroke="#D8B47A" stroke-width="2" stroke-linecap="round" pointer-events="none"/>
+    <g transform="translate(${tipX} ${tipY}) rotate(${(-theta * 180) / Math.PI})" pointer-events="none">
+      <path d="M0 -9 C 4 -3 6 1 6 4 A 6 6 0 0 1 -6 4 C -6 1 -4 -3 0 -9 Z" fill="#A9844F" stroke="#F3CF6A" stroke-width="1"/>
+    </g>
+  </g>`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Relógio inteiro.
+const dialEl = document.getElementById("dial");
+const medalEl = document.getElementById("medal");
+const tipEl = document.getElementById("tip");
+let open = true;
+
+function renderDial() {
+  const hour = sky.minutes / 60;
+  const night = isNight(hour);
+  const fresh = look.visual === "new";
+  const arc = fresh && look.wind === "arc";
+  const height = arc ? CY + WIND_OUT + 4 : 360;
+  const ring = RING.arcs.map((arcItem) => `<path d="${wedge(RING_OUT + 1, RING_OUT + 3.5, arcItem.from + 0.02, arcItem.to - 0.02)}" fill="${GROUP_COLOR[arcItem.group]}" opacity=".9" pointer-events="none"/>`).join("")
+    + RING.slots.map((slot) => {
+      const selected = slot.kind === sky.kind;
+      const [ix, iy] = polar((RING_IN + RING_OUT) / 2, (slot.from + slot.to) / 2);
+      const iconName = selected && hover === slot.kind ? "cloudOff" : WEATHERS[slot.kind][3];
+      return `<path class="slot" data-kind="${slot.kind}" d="${wedge(RING_IN, RING_OUT, slot.from + 0.012, slot.to - 0.012)}" ${selected ? 'style="fill:url(#slotOn)"' : ""} stroke="${selected ? "#F3CF6A" : "#3D3446"}" stroke-width="${selected ? 1.4 : 0.8}"/>${iconAt(iconName, ix, iy, 17, selected ? "#1F1B25" : "#ECE4D4")}`;
+    }).join("");
+  const conic = SKY.map(([at, color]) => `${color} ${(at / 24) * 360}deg`).join(",");
+  const angle = hourToAngle(hour);
+  const [tipX, tipY] = polar(FACE - 40, angle), [baseX, baseY] = polar(46, angle), [dx, dy] = polar(62, angle);
+  const [fx, fy] = polar(7, angle, dx, dy), [bx, by] = polar(-7, angle, dx, dy), [lx, ly] = polar(4, angle + Math.PI / 2, dx, dy), [rx, ry] = polar(-4, angle + Math.PI / 2, dx, dy);
+  const marks = Array.from({ length: 24 }, (_, mark) => {
+    const major = mark % 6 === 0;
+    const [ax, ay] = polar(FACE - (major ? 11 : mark % 3 === 0 ? 7 : 4), hourToAngle(mark)), [mx, my] = polar(FACE - 1, hourToAngle(mark));
+    return `<line x1="${ax}" y1="${ay}" x2="${mx}" y2="${my}" stroke="${major ? "#D8B47A" : "rgba(236,228,212,.55)"}" stroke-width="${major ? 2 : 1}" stroke-linecap="round"/>`;
+  }).join("") + [0, 6, 12, 18].map((mark) => {
+    const [lx2, ly2] = polar(FACE - 22, hourToAngle(mark));
+    return `<text x="${lx2}" y="${ly2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#ECE4D4" stroke="rgba(20,18,24,.7)" stroke-width="3" style="paint-order:stroke">${mark}h</text>`;
+  }).join("");
+  const stopping = hover !== null && hover === sky.kind;
+  let info = stopping ? "Parar o clima" : hover ? WEATHERS[hover][0] : sky.kind ? WEATHERS[sky.kind][0] : period(hour);
+  // O miolo cabe ~76 px: o vento vai curto ("Vento 20° →"); o texto inteiro fica na dica e no aria-label.
+  if (hoverWind) info = sky.wind === 0 ? "Sem vento" : `Vento ${Math.abs(sky.wind)}° ${sky.wind < 0 ? "←" : "→"}`;
+  const hot = hover !== null || hoverWind;
+  // No (B) o pêndulo mora embaixo do miolo; os botões vão para os lados.
+  const pendulum = fresh && look.wind === "pendulum";
+  const pillRow = pendulum ? pills(CX - 72, CY + 40, true, ["moon"]) : pills(CX, CY + 60, false);
+  const pendulumSide = pendulum ? pills(CX + 72, CY + 40, true, ["indoor", "sound"]) : "";
+
+  dialEl.innerHTML = `<svg viewBox="0 0 360 ${height}">${DEFS}
+    ${arc ? windArc() : ""}
+    <circle cx="${CX}" cy="${CY}" r="${RIM}" fill="url(#leather)" stroke="url(#rim)" stroke-width="2.5"/>
+    <circle cx="${CX}" cy="${CY}" r="${RIM - 4}" fill="none" stroke="#3D3446"/>
+    <g id="ring">${ring}</g>
+    <circle cx="${CX}" cy="${CY}" r="${RING_IN - 2}" fill="#141218" stroke="url(#rim)" stroke-width="2"/>
+    <g clip-path="url(#faceClip)" pointer-events="none">
+      <foreignObject x="${CX - FACE}" y="${CY - FACE}" width="${FACE * 2}" height="${FACE * 2}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:conic-gradient(from 180deg, ${conic})"></div></foreignObject>
+      ${STARS.map((star) => `<circle cx="${CX + star.x}" cy="${CY + star.y}" r="${star.size}" fill="#fff" opacity="${star.opacity}"/>`).join("")}
+      <line x1="${CX - FACE}" y1="${CY + 4}" x2="${CX + FACE}" y2="${CY + 4}" stroke="rgba(216,180,122,.35)"/>
+      <circle cx="${CX}" cy="${CY}" r="${FACE}" fill="url(#shade)"/>
+    </g>
+    <g pointer-events="none">${marks}
+      <circle cx="${CX}" cy="${CY}" r="${FACE}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="2"/>
+      <line x1="${baseX}" y1="${baseY}" x2="${tipX}" y2="${tipY}" stroke="#D8B47A" stroke-width="2" stroke-linecap="round"/>
+      <path d="M${fx} ${fy}L${lx} ${ly}L${bx} ${by}L${rx} ${ry}Z" fill="#A9844F" stroke="#E2C08A" stroke-width=".8"/>
+      ${celestial(tipX, tipY, night)}
+    </g>
+    <circle class="face" id="face" cx="${CX}" cy="${CY}" r="${FACE}" fill="transparent"/>
+    ${pendulum ? windPendulum() : ""}
+    <g pointer-events="none">
+      <circle cx="${CX}" cy="${CY}" r="44" fill="rgba(20,18,24,.9)" stroke="url(#rim)" stroke-width="1.6"/>
+      <circle cx="${CX}" cy="${CY}" r="40" fill="none" stroke="#3D3446"/>
+      <text x="${CX}" y="${CY - 6}" text-anchor="middle" font-size="22" font-weight="700" fill="#ECE4D4" style="font-variant-numeric:tabular-nums">${clock(sky.minutes)}</text>
+      <text x="${CX}" y="${CY + 10}" text-anchor="middle" font-size="12" fill="${hot ? "#D8B47A" : "#B9AE9C"}">${info}</text>
+    </g>
+    <circle class="hub" id="hub" cx="${CX}" cy="${CY}" r="44" fill="transparent"><title>Fechar</title></circle>
+    ${beads()}
+    ${pillRow}${pendulumSide}
+  </svg>`;
+  bindDial();
+}
+
+function renderMedal() {
+  const hour = sky.minutes / 60;
+  const [mx, my] = polar(15, hourToAngle(hour), 28, 30);
+  const kindIcon = sky.kind ? `<circle cx="46" cy="10" r="9.5" fill="#1F1B25" stroke="#A9844F" stroke-width="1.2"/>${iconAt(WEATHERS[sky.kind][3], 46, 10, 12, "#ECE4D4")}` : "";
+  const door = sky.indoor ? `<circle cx="10" cy="10" r="9.5" fill="#1F1B25" stroke="#A9844F" stroke-width="1.2"/>${iconAt("door", 10, 10, 12, "#ECE4D4")}` : "";
+  medalEl.innerHTML = `<svg viewBox="0 0 56 56">${DEFS}<defs><clipPath id="medalClip"><circle cx="28" cy="28" r="23"/></clipPath></defs>
+    <circle cx="28" cy="28" r="27" fill="#1F1B25" stroke="url(#rim)" stroke-width="2"/>
+    <g clip-path="url(#medalClip)"><rect width="56" height="56" fill="${skyColorAt(hour)}"/>${celestial(mx, my, isNight(hour), 0.5)}
+    <path d="M4 33 L12 30 L18 32 L26 28 L33 31 L40 29 L48 32 L54 31 L54 56 L4 56 Z" fill="#141218" opacity=".92"/></g>
+    <text x="28" y="45" text-anchor="middle" font-size="10" font-weight="700" fill="#ECE4D4">${clock(sky.minutes)}</text>${door}${kindIcon}</svg>`
+    // Ids próprios: o medalhão fica escondido com o relógio aberto, e id repetido num elemento escondido apaga o gradiente do outro.
+    .replace(/id="/g, 'id="m-').replace(/url\(#/g, "url(#m-");
+  // Dica do medalhão: o resumo de hoje; no Novo ganha o vento e (de noite) quem está sem visão no escuro.
+  const base = `${clock(sky.minutes)} · ${period(hour)} · ${sky.kind ? `${WEATHERS[sky.kind][0]} ${Math.round(sky.intensity * 100)}%` : "Sem clima"}${sky.indoor ? " · Cena fechada" : ""}`;
+  const extra = look.visual === "new" ? `${sky.kind && sky.wind !== 0 ? ` · vento ${windText(sky.wind)}` : ""}${darkHour() || sky.indoor ? `<br>Sem visão no escuro: ${DARK.join(", ")}.` : ""}` : "";
+  tipEl.innerHTML = base + extra;
+}
+
+/** O painel de clima de hoje (só no "Hoje"), para comparar o que sai. */
+function renderOldPanel() {
+  const panel = document.getElementById("oldPanel");
+  panel.style.display = look.visual === "before" ? "block" : "none";
+  const sound = soundOf();
+  panel.innerHTML = `<b>Clima</b>
+    <div>Clima: <em>${sky.kind ? WEATHERS[sky.kind][0] : "Sem clima"}</em></div>
+    ${sky.kind ? `<div>Intensidade: <em>${Math.round(sky.intensity * 100)}%</em> (controle deslizante)</div><div>Vento: <em>${windText(sky.wind)}</em> (controle deslizante)</div>` : ""}
+    ${sound && sky.playing !== sound ? `<div><em>[Tocar ambiente: ${SOUND_LABEL[sound]}]</em></div>` : ""}
+    <div>[${sky.indoor ? "x" : " "}] <em>Cena fechada (sempre escura)</em></div>
+    <div>${clock(sky.minutes)} · luz ${darkHour() ? (sky.moon ? "luar" : "noite") : "dia"}</div>
+    ${darkHour() || sky.indoor ? `<div style="color:#c9a36a">Sem visão no escuro: ${DARK.join(", ")}.</div>` : ""}`;
+}
+
+function render() {
+  dialEl.classList.toggle("open", open);
+  medalEl.style.display = open ? "none" : "block";
+  renderDial();
+  renderMedal();
+  renderOldPanel();
+  document.getElementById("readout").innerHTML = `Agora: <span>${clock(sky.minutes)}</span> · clima <span>${sky.kind ? WEATHERS[sky.kind][0] : "nenhum"}</span> · intensidade <span>${Math.round(sky.intensity * 100)}%</span> · vento <span>${windText(sky.wind)}</span> · cena fechada <span>${sky.indoor ? "sim" : "não"}</span> · tocando <span>${sky.playing ? SOUND_LABEL[sky.playing] : "nada"}</span>`;
+  document.getElementById("help").textContent = look.visual === "before"
+    ? "Hoje: o relógio muda hora, clima e (rolando no anel) a intensidade; vento, som e cena fechada ficam no painel de clima à esquerda."
+    : look.wind === "arc"
+      ? "Novo (A): arraste a gota no arco de baixo para o vento (o traço do centro até ela é a inclinação da chuva); clique ou arraste nas contas para a intensidade; porta = cena fechada; botão com alto-falante toca o som do clima. O painel de clima sai."
+      : "Novo (B): arraste o pêndulo embaixo do miolo para o vento (ele fica inclinado como a chuva); contas, porta e som como no (A). O painel de clima sai.";
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Mexer no relógio.
+function toBox(event) {
+  const svg = dialEl.querySelector("svg");
+  const point = svg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(svg.getScreenCTM().inverse());
+}
+const clampWind = (wind) => {
+  const stepped = Math.round(Math.max(-WIND_MAX, Math.min(WIND_MAX, wind)) / 5) * 5;
+  return Math.abs(stepped) <= 3 ? 0 : stepped;
+};
+
+function bindDial() {
+  const svg = dialEl.querySelector("svg");
+  // Os arrastes redesenham o SVG inteiro; o elemento capturado é trocado, então guardamos o valor e redesenhamos só no fim.
+  const face = svg.querySelector("#face");
+  face.addEventListener("pointerdown", (event) => {
+    const step = (point) => {
+      const angle = Math.atan2(point.y - CY, point.x - CX);
+      sky.minutes = wrap(((angle - Math.PI / 2) / (Math.PI * 2)) * 1440);
+    };
+    holdDrag(event, step);
+  });
+  svg.querySelector("#hub").addEventListener("click", () => { open = false; render(); });
+  for (const slot of svg.querySelectorAll(".slot")) {
+    slot.addEventListener("click", () => { sky.kind = sky.kind === slot.dataset.kind ? null : slot.dataset.kind; render(); });
+    slot.addEventListener("pointerenter", () => { hover = slot.dataset.kind; render(); });
+    slot.addEventListener("pointerleave", () => { hover = null; render(); });
+  }
+  const beadsEl = svg.querySelector("#beads");
+  if (beadsEl) beadsEl.addEventListener("pointerdown", (event) => holdDrag(event, (point) => {
+    const bead = Math.round((point.x - (CX - 24)) / 12);
+    sky.intensity = Math.max(0.2, Math.min(1, 0.2 + Math.max(0, Math.min(4, bead)) * 0.2));
+  }));
+  const windEl = svg.querySelector("#wind");
+  if (windEl) {
+    windEl.addEventListener("pointerdown", (event) => {
+      if (!sky.kind) return;
+      holdDrag(event, (point) => {
+        if (look.wind === "arc") {
+          const angle = Math.atan2(point.y - CY, point.x - CX);
+          sky.wind = clampWind(((Math.PI / 2 - angle) / WIND_SPAN) * WIND_MAX);
+        } else {
+          const theta = Math.atan2(point.x - CX, point.y - PEND_Y);
+          sky.wind = clampWind((theta / (Math.PI / 3)) * WIND_MAX);
+        }
+      });
+    });
+    windEl.addEventListener("dblclick", () => { sky.wind = 0; render(); });
+    windEl.addEventListener("pointerenter", () => { if (sky.kind && !hoverWind) { hoverWind = true; render(); } });
+    windEl.addEventListener("pointerleave", () => { if (hoverWind && !holding) { hoverWind = false; render(); } });
+  }
+  for (const pill of svg.querySelectorAll(".pill")) {
+    pill.addEventListener("click", () => {
+      if (pill.dataset.pill === "moon") sky.moon = !sky.moon;
+      if (pill.dataset.pill === "indoor") sky.indoor = !sky.indoor;
+      if (pill.dataset.pill === "sound") sky.playing = soundOf();
+      render();
+    });
+  }
+}
+
+/** Arraste que segue o ponteiro no documento (o SVG é refeito a cada passo). */
+let holding = false;
+function holdDrag(event, step) {
+  event.preventDefault();
+  event.stopPropagation();
+  holding = true;
+  step(toBox(event));
+  render();
+  const move = (moveEvent) => { step(toBox(moveEvent)); render(); };
+  const up = (upEvent) => {
+    holding = false;
+    // O SVG foi refeito durante o arraste: o "saiu de cima" do vento não chega, então confere onde o ponteiro ficou.
+    hoverWind = !!document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest("#wind");
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", up);
+    render();
+  };
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", up);
+}
+
+dialEl.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const target = event.target;
+  const down = event.deltaY > 0;
+  if (target.closest("#ring") && sky.kind) sky.intensity = Math.round(Math.max(0.2, Math.min(1, sky.intensity + (down ? -0.05 : 0.05))) * 100) / 100;
+  else if (target.closest("#wind") && sky.kind) sky.wind = clampWind(sky.wind + (down ? -5 : 5));
+  else sky.minutes = wrap(sky.minutes + (down ? 15 : -15) * (event.shiftKey ? 4 : 1));
+  render();
+}, { passive: false });
+medalEl.addEventListener("click", () => { open = true; tipEl.classList.remove("show"); render(); });
+medalEl.addEventListener("pointerenter", () => tipEl.classList.add("show"));
+medalEl.addEventListener("pointerleave", () => tipEl.classList.remove("show"));
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") { open = false; render(); } });
+
+for (const group of ["visual", "windLook", "hourPreset", "playing"]) {
+  const box = document.getElementById(group);
+  box.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    for (const other of box.querySelectorAll("button")) other.classList.toggle("on", other === button);
+    const value = button.dataset.v;
+    hoverWind = false;
+    hover = null;
+    if (group === "visual") look.visual = value;
+    if (group === "windLook") look.wind = value;
+    if (group === "hourPreset") sky.minutes = Number(value);
+    if (group === "playing") sky.playing = value === "match" ? soundOf() : null;
+    render();
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Mapa de fundo: chão, grade e riscos de chuva com o vento.
+const canvas = document.getElementById("view");
+// O mapa cabe na janela (a página também é aberta no painel estreito do navegador do app).
+canvas.width = Math.max(560, Math.min(1100, window.innerWidth - 36));
+const context = canvas.getContext("2d");
+const drops = Array.from({ length: 600 }, () => ({ x: Math.random() * 1300 - 100, y: Math.random() * 600, speed: 0.8 + Math.random() * 0.5 }));
+function frame() {
+  const hour = sky.minutes / 60;
+  const dim = sky.indoor ? 0.25 : isNight(hour) ? (sky.moon ? 0.45 : 0.3) : 1;
+  context.fillStyle = `rgb(${Math.round(58 * dim)},${Math.round(74 * dim)},${Math.round(44 * dim)})`;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = `rgba(0,0,0,${0.18})`;
+  for (let x = 0; x < canvas.width; x += 48) { context.beginPath(); context.moveTo(x, 0); context.lineTo(x, canvas.height); context.stroke(); }
+  for (let y = 0; y < canvas.height; y += 48) { context.beginPath(); context.moveTo(0, y); context.lineTo(canvas.width, y); context.stroke(); }
+  if (sky.kind) {
+    const slant = Math.tan((sky.wind * Math.PI) / 180);
+    const count = Math.round(drops.length * sky.intensity);
+    const color = sky.kind === "bloodRain" ? "rgba(170,40,40,.7)" : "rgba(190,205,230,.55)";
+    context.strokeStyle = color;
+    context.lineWidth = 1.2;
+    context.beginPath();
+    for (let index = 0; index < count; index++) {
+      const drop = drops[index];
+      drop.y += 9 * drop.speed;
+      drop.x += 9 * drop.speed * slant;
+      if (drop.y > canvas.height) { drop.y -= canvas.height + 20; drop.x = Math.random() * 1300 - 100 - slant * 300; }
+      context.moveTo(drop.x, drop.y);
+      context.lineTo(drop.x - slant * 14, drop.y - 14);
+    }
+    context.stroke();
+  }
+  requestAnimationFrame(frame);
+}
+render();
+frame();
+</script>
+</body>
+</html>
