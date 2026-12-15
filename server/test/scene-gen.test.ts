@@ -8,8 +8,12 @@ import {
   largestOpenSquare,
   outlineWalls,
   parseSceneGenOptions,
+  PROP_DEFAULTS,
+  propClearance,
   reachableFrom,
   SCENE_SIZE_IDS,
+  sconceHasWall,
+  touchesWall,
   TERRAIN_FINE,
   terrainAt,
   type GeneratedScene,
@@ -17,6 +21,9 @@ import {
   type SceneSize,
   type Wall,
 } from "@rpg/shared";
+import { parseMapTorch } from "../src/actions/mapTorches";
+import { parseProp } from "../src/actions/props";
+import { parseWall } from "../src/actions/walls";
 
 // Gerador de cena (B-35, docs/design/gerador.md): mesma semente, mesmo mapa; tudo alcançável; dentro dos limites.
 
@@ -209,6 +216,66 @@ describe("gerador de cena: masmorra", () => {
       const doorsAt = (level: Level) =>
         SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [level, 1], seed }).walls.filter((wall) => wall.door).length, 0);
       assert.ok(doorsAt(2) > doorsAt(0), `nível de salas sem efeito em ${size}`);
+    }
+  });
+});
+
+describe("gerador de cena: luz e enfeites da masmorra", () => {
+  const cases = dungeonCases();
+
+  it("paredes, tochas e objetos saem como o servidor guardaria (passam na validação sem mudar)", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      for (const wall of scene.walls) assert.deepEqual(parseWall(wall), wall, `parede em ${label}`);
+      for (const torch of scene.torches) assert.deepEqual(parseMapTorch(torch), torch, `tocha em ${label}`);
+      for (const prop of scene.props) assert.deepEqual(parseProp(prop), prop, `objeto em ${label}`);
+    }
+  });
+
+  it("arandelas presas na parede, até 40, e nenhum canto do chão longe da luz", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.torches.length >= 1 && scene.torches.length <= 40, `${scene.torches.length} tochas em ${label}`);
+      const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
+      for (const torch of scene.torches) {
+        assert.equal(torch.style, "sconce", `tocha solta em ${label}`);
+        assert.ok(sconceHasWall({ x: torch.col, y: torch.row }, walls), `arandela sem parede em ${label}`);
+      }
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          if (!scene.walkable.get(col, row)) continue;
+          const nearest = Math.min(...scene.torches.map((torch) => Math.hypot(torch.col - col - 0.5, torch.row - row - 0.5)));
+          assert.ok(nearest <= 9, `casa ${col},${row} no escuro em ${label}`);
+        }
+    }
+  });
+
+  it("objetos no chão, longe das paredes e uns dos outros; nada tapa a visão na área de luta", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.props.length <= 560, `objetos demais em ${label}`);
+      const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
+      for (const prop of scene.props) {
+        assert.ok(scene.walkable.get(Math.floor(prop.col), Math.floor(prop.row)), `${prop.kind} fora do chão em ${label}`);
+        assert.ok(!touchesWall({ x: prop.col, y: prop.row }, propClearance(prop.kind, prop.size), walls), `${prop.kind} na parede em ${label}`);
+        const { arena } = scene;
+        const inArena = prop.col >= arena.col && prop.col <= arena.col + arena.side && prop.row >= arena.row && prop.row <= arena.row + arena.side;
+        assert.ok(!(prop.blocks && inArena), `${prop.kind} tapa a área de luta em ${label}`);
+      }
+      for (let first = 0; first < scene.props.length; first++)
+        for (let second = first + 1; second < scene.props.length; second++) {
+          const one = scene.props[first];
+          const other = scene.props[second];
+          const room = PROP_DEFAULTS[one.kind].foot * one.size + PROP_DEFAULTS[other.kind].foot * other.size;
+          assert.ok(Math.hypot(one.col - other.col, one.row - other.row) >= room, `${one.kind} encavalado com ${other.kind} em ${label}`);
+        }
+    }
+  });
+
+  it("mais enfeites no nível alto", () => {
+    for (const size of SCENE_SIZE_IDS) {
+      const propsAt = (level: Level) => SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [1, level], seed }).props.length, 0);
+      assert.ok(propsAt(2) > propsAt(0), `nível de enfeites sem efeito em ${size}`);
     }
   });
 });

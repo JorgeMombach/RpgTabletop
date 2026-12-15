@@ -1,6 +1,8 @@
 import { paintFloor, type FloorChunks } from "../floor";
+import { snapSconce } from "../sconce";
 import { paintTerrain, type TerrainChunks } from "../terrain";
-import type { GridPos, Wall } from "../types";
+import { PROP_DEFAULTS, type GridPos, type MapProp, type MapTorch, type PropKind, type Wall } from "../types";
+import { propClearance, touchesWall } from "../wallClearance";
 import { CellGrid } from "./grid";
 import { GEN_CAPS, type Level } from "./options";
 import { createRandom, type Random } from "./random";
@@ -70,21 +72,162 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   const hall = rooms[0];
   const side = Math.min(hall.width, hall.height);
   const arena = { col: hall.col + Math.floor((hall.width - side) / 2), row: hall.row + Math.floor((hall.height - side) / 2), side };
+  const walls = buildWalls(regionAt, cols, rows);
+  const terrain = paintRock(random, cols, rows);
+  const floors = paintFlagstone(walkable);
+  const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
+  const torches = lightDungeon(rooms, regionAt, placed, cols, rows);
+  const props = decorateDungeon(random, rooms, regionAt, placed, walkable, arena, levels.clutter);
 
-  return {
-    cols,
-    rows,
-    frameStyle: "stone",
-    wallStyle: "stone",
-    indoor: true,
-    terrain: paintRock(random, cols, rows),
-    floors: paintFlagstone(walkable),
-    walls: buildWalls(regionAt, cols, rows),
-    torches: [],
-    props: [],
-    walkable,
-    arena,
+  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain, floors, walls, torches, props, walkable, arena };
+}
+
+/** Centésimos de casa, como o servidor guarda. */
+const cent = (value: number) => Math.round(value * 100) / 100 + 0;
+
+/** Arandelas acesas por sala ainda sem luz perto da parede e depois nos corredores, no máximo `GEN_CAPS.torches`. */
+const CORRIDOR_LIGHT_GAP = 7;
+
+/**
+ * Luz (docs/design/gerador.md): arandelas nas paredes, 1 nas salas pequenas (área < 40), 2 até 80, 3 acima; depois
+ * os corredores, onde nenhuma luz chega a menos de `CORRIDOR_LIGHT_GAP` casas.
+ */
+function lightDungeon(rooms: Room[], regionAt: (col: number, row: number) => number, walls: Wall[], cols: number, rows: number): Omit<MapTorch, "id">[] {
+  const torches: Omit<MapTorch, "id">[] = [];
+  const tryAt = (pointer: { x: number; y: number }, minGap: number): boolean => {
+    if (torches.length >= GEN_CAPS.torches) return false;
+    const spot = snapSconce(pointer, walls);
+    if (!spot || torches.some((torch) => Math.hypot(torch.col - spot.col, torch.row - spot.row) < minGap)) return false;
+    torches.push({ col: spot.col, row: spot.row, style: "sconce", facing: spot.facing });
+    return true;
   };
+  for (const room of rooms) {
+    const area = room.width * room.height;
+    const wanted = area < 40 ? 1 : area <= 80 ? 2 : 3;
+    // Meio de cada lado, 0,4 casa para dentro: em cima, embaixo, à esquerda, à direita.
+    const middles = [
+      { x: room.col + room.width / 2, y: room.row + 0.4 },
+      { x: room.col + room.width / 2, y: room.row + room.height - 0.4 },
+      { x: room.col + 0.4, y: room.row + room.height / 2 },
+      { x: room.col + room.width - 0.4, y: room.row + room.height / 2 },
+    ];
+    let lit = 0;
+    for (const middle of middles) if (lit < wanted && tryAt(middle, 2)) lit++;
+  }
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) {
+      if (regionAt(col, row) !== CORRIDOR) continue;
+      const center = { x: col + 0.5, y: row + 0.5 };
+      if (torches.some((torch) => Math.hypot(torch.col - center.x, torch.row - center.y) < CORRIDOR_LIGHT_GAP)) continue;
+      const toRock = [
+        { x: center.x, y: row + 0.1, rock: regionAt(col, row - 1) === ROCK },
+        { x: center.x, y: row + 0.9, rock: regionAt(col, row + 1) === ROCK },
+        { x: col + 0.1, y: center.y, rock: regionAt(col - 1, row) === ROCK },
+        { x: col + 0.9, y: center.y, rock: regionAt(col + 1, row) === ROCK },
+      ].find((side) => side.rock);
+      if (toRock) tryAt(toRock, 2);
+    }
+  return torches;
+}
+
+/** Enfeites soltos pelo chão das salas e corredores. */
+const LOOSE_CLUTTER: readonly PropKind[] = ["bones", "rubble", "skeleton", "pottery", "coins", "barrelBroken", "crateBroken", "blood"];
+/** Enfeites encostados na parede. */
+const WALL_CLUTTER: readonly PropKind[] = ["shackles", "tapestry"];
+/** Enfeites a cada 10 casas de chão, por nível de *Enfeites*. */
+const CLUTTER_PER_TEN: readonly number[] = [0.5, 1, 2];
+/** Variações de desenho de cada objeto (as mesmas do servidor e do client). */
+const PROP_SEED_COUNT = 2 ** 16;
+/** Folga (casas) entre um objeto e a linha de uma porta. */
+const DOOR_CLEARANCE = 0.8;
+
+/**
+ * Pilares em pares nas salas grandes, um altar ou estátua numa sala, uma jaula noutra e enfeites pelo nível. Nada
+ * fora do chão, em cima de parede ou porta, encavalado, nem tapando a visão na área de luta.
+ */
+function decorateDungeon(
+  random: Random,
+  rooms: Room[],
+  regionAt: (col: number, row: number) => number,
+  walls: Wall[],
+  walkable: CellGrid,
+  arena: { col: number; row: number; side: number },
+  clutter: Level,
+): Omit<MapProp, "id">[] {
+  const props: Omit<MapProp, "id">[] = [];
+  const doors = walls.filter((wall) => wall.door);
+  const fits = (kind: PropKind, col: number, row: number, size: number): boolean => {
+    if (props.length >= GEN_CAPS.props) return false;
+    if (!walkable.get(Math.floor(col), Math.floor(row))) return false;
+    if (touchesWall({ x: col, y: row }, propClearance(kind, size), walls)) return false;
+    // `touchesWall` pula as portas; aqui a porta conta, então ela entra como parede comum.
+    if (doors.some((door) => touchesWall({ x: col, y: row }, DOOR_CLEARANCE, [{ id: door.id, from: door.from, to: door.to }]))) return false;
+    const inArena = col >= arena.col && col <= arena.col + arena.side && row >= arena.row && row <= arena.row + arena.side;
+    if (PROP_DEFAULTS[kind].blocks && inArena) return false;
+    const foot = PROP_DEFAULTS[kind].foot * size;
+    return props.every((other) => Math.hypot(other.col - col, other.row - row) >= foot + PROP_DEFAULTS[other.kind].foot * other.size);
+  };
+  const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359)): boolean => {
+    const size = cent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * (0.85 + random.next() * 0.3))));
+    const at = { col: cent(col), row: cent(row) };
+    if (!fits(kind, at.col, at.row, size)) return false;
+    const { above, blocks } = PROP_DEFAULTS[kind];
+    props.push({ kind, col: at.col, row: at.row, size, rotation, seed: random.int(0, PROP_SEED_COUNT - 1), above, blocks });
+    return true;
+  };
+  const randomSpot = (room: Room) => ({ col: room.col + 0.5 + random.next() * (room.width - 1), row: room.row + 0.5 + random.next() * (room.height - 1) });
+
+  // Pilares nas salas grandes (fora o salão), em pares simétricos a 2 casas das paredes.
+  for (const room of rooms.slice(1)) {
+    if (room.width < 8 || room.height < 8) continue;
+    const left = room.col + 2.5;
+    const right = room.col + room.width - 2.5;
+    for (const row of [room.row + 2.5, room.row + room.height - 2.5]) {
+      place("pillar", left, row, 0);
+      place("pillar", right, row, 0);
+    }
+  }
+  // Uma sala especial com altar ou estátua no meio, outra com uma jaula.
+  const others = rooms.slice(1);
+  if (others.length > 0) {
+    const shrine = random.pick(others);
+    place(random.chance(0.5) ? "altar" : "statue", shrine.col + shrine.width / 2, shrine.row + shrine.height / 2, 0);
+    const prison = random.pick(others);
+    const spot = randomSpot(prison);
+    place("cage", spot.col, spot.row);
+  }
+  // Enfeites soltos e encostados, pela área de cada sala.
+  for (const room of rooms) {
+    const wanted = Math.round(((room.width * room.height) / 10) * CLUTTER_PER_TEN[clutter]);
+    for (let attempt = 0, done = 0; done < wanted && attempt < wanted * 6; attempt++) {
+      if (random.chance(0.2)) {
+        // Encostado: no meio de um lado, longe da parede só a folga do objeto.
+        const kind = random.pick(WALL_CLUTTER);
+        const inset = propClearance(kind, PROP_DEFAULTS[kind].size * 1.15) + 0.05;
+        const along = random.next();
+        const sides = [
+          { col: room.col + 0.5 + along * (room.width - 1), row: room.row + inset, rotation: 0 },
+          { col: room.col + room.width - inset, row: room.row + 0.5 + along * (room.height - 1), rotation: 90 },
+          { col: room.col + 0.5 + along * (room.width - 1), row: room.row + room.height - inset, rotation: 180 },
+          { col: room.col + inset, row: room.row + 0.5 + along * (room.height - 1), rotation: 270 },
+        ];
+        const side = random.pick(sides);
+        if (place(kind, side.col, side.row, side.rotation)) done++;
+      } else {
+        const spot = randomSpot(room);
+        if (place(random.pick(LOOSE_CLUTTER), spot.col, spot.row)) done++;
+      }
+    }
+  }
+  // Alguns pelos corredores.
+  const corridorCells: GridPos[] = [];
+  for (let row = 0; row < walkable.rows; row++) for (let col = 0; col < walkable.cols; col++) if (regionAt(col, row) === CORRIDOR) corridorCells.push({ col, row });
+  const corridorWanted = Math.round((corridorCells.length / 20) * CLUTTER_PER_TEN[clutter]);
+  for (let attempt = 0, done = 0; corridorCells.length > 0 && done < corridorWanted && attempt < corridorWanted * 6; attempt++) {
+    const cell = random.pick(corridorCells);
+    if (place(random.pick(LOOSE_CLUTTER), cell.col + 0.2 + random.next() * 0.6, cell.row + 0.2 + random.next() * 0.6)) done++;
+  }
+  return props;
 }
 
 /** O salão principal primeiro (é a área de luta), depois as salas, sem encostar umas nas outras. */
