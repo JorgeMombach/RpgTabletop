@@ -681,13 +681,24 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Etapa 4 feita:** `npm run build` e `npm test` (859) passando; `npm run logo` no `package.json`; MedievalSharp nos créditos do *Sobre* (`about.use.logo`); CHANGELOG (*Alterado*), roteiro em `docs/testes/2.18.md`, README (selo no topo e os comandos `logo`/`icon`) e a linha *Marca* do `guia-visual.md`.
   - **Falta:** o teste do dono na máquina dele no fim da versão (inclui o ícone nos três sistemas, que só o CI e o pacote mostram).
 
-### B-34 — Tutorial guiado para mestre e jogador (G) · ideia (falta desenho)
+### B-34 — Tutorial guiado para mestre e jogador (G) · em andamento (feat/ajustes-2.18)
 - **Por quê:** ajudar quem chega. Para os dois papéis (o do mestre é maior). Fica num botão, mas tem que ser fácil de achar como começar; pode ser uma aba como as *Configurações*.
 - **Proposta:** aba *Tutoriais* (ao lado de *Configurações*) com trilhas curtas e independentes ("Montar a primeira cena", "Conduzir um combate", "Pintar o mapa", "Salvar e continuar outro dia"; para o jogador: "Criar o personagem", "Mover e rolar"); cada trilha destaca o lugar da tela passo a passo e espera a pessoa fazer a ação; na primeira entrada, um aviso discreto oferece o tutorial uma vez. Trilhas do mestre podem montar uma cena de exemplo para mexer sem estragar a mesa (cena à parte, apagada no fim).
 - **Pronto quando:** desenho aprovado (quais trilhas, onde fica o botão); depois do B-32, para não ensinar telas que vão mudar.
 - **Testes:** em tela, cada trilha do começo ao fim; i18n nas três línguas.
 - **Onde mexer:** `client/src/components/Settings.tsx` (modelo da aba), i18n; skill `interface`.
-- **Notas:** depende do B-32 (fazer depois).
+- **Notas:** depende do B-32 (feito, na mesma branch).
+  - **Decisões do dono (2026-12-15):**
+    - **Entrada:** ícone ao lado da engrenagem no topo (`Shell` e `MobileShell`), que abre a janela *Tutoriais* com a lista de trilhas. Também pela busca (Ctrl+K "tutorial") e, na primeira entrada, um aviso discreto que oferece uma vez só (guardado no `localStorage`).
+    - **Avanço:** cada passo destaca o lugar da tela e avança sozinho quando a pessoa faz a ação. Sempre há *Pular passo* e *Sair*.
+    - **Cena de exemplo:** as trilhas do mestre criam a cena "Tutorial" com as ações que já existem (`scene:add`/`scene:switch`/`scene:remove`), sem ação nova no servidor. No fim, ela é apagada e a cena de antes volta. Em combate, a trilha só explica, sem mexer. Os jogadores conectados veem a troca de cena.
+    - **Branch:** segue na `feat/ajustes-2.18`, que já tem as telas do B-32.
+  - **Fase 1 (2026-12-15): trilhas escritas em [design/tutoriais.md](design/tutoriais.md)**, esperando a aprovação do dono.
+    - 6 trilhas do mestre (M1 Montar a primeira cena, M2 Conduzir um combate, M3 Construir o mapa, M4 Achar qualquer coisa, M5 Chamar os jogadores, M6 Salvar) e 3 do jogador (J1 Criar o personagem, J2 Mover, medir e rolar, J3 Na sua vez).
+    - Cada passo tem o lugar destacado, o texto e a condição que faz avançar.
+    - **Achado:** o conteúdo da cena (`battle`) sai com `scene:remove`, mas templates e aliados são da sessão. A trilha tem que apagar os que criou. O log também é da sessão e fica.
+    - **Aprovada pelo dono (2026-12-15)**, com as respostas registradas no desenho: trilhas como estão (outras entram depois); a cena de exemplo é sempre apagada no fim e no *Sair*, sem pergunta; o cartão *Preparar a mesa* ganha o link "Fazer o tutorial" (abre a M1); a J3 fica só de leitura.
+  - **Próximo:** fase 2, a página de teste (ADR-22) do destaque e da caixa do passo, para o dono aprovar o visual. Carregar as skills `interface` e `teste-visual`.
 
 ### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
 - **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.
