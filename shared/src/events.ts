@@ -8,6 +8,7 @@ import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
 import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
+import type { SceneGenOptions } from "./sceneGen/options";
 
 export interface JoinPayload {
   name: string;
@@ -471,6 +472,8 @@ export interface ActionPayloads {
   "handout:close": Record<string, never>;
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. */
   "scene:add": { name: string };
+  /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
+  "scene:generate": SceneGenOptions & { name: string };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };

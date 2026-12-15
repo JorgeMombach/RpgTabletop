@@ -6,6 +6,7 @@ import {
   floorAt,
   generateScene,
   largestOpenSquare,
+  LIMITS,
   outlineWalls,
   parseSceneGenOptions,
   PROP_DEFAULTS,
@@ -18,12 +19,14 @@ import {
   terrainAt,
   type GeneratedScene,
   type Level,
+  type SceneGenOptions,
   type SceneSize,
   type Wall,
 } from "@rpg/shared";
 import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
 import { parseWall } from "../src/actions/walls";
+import { act, join, useServer } from "./helpers";
 
 // Gerador de cena (B-35, docs/design/gerador.md): mesma semente, mesmo mapa; tudo alcançável; dentro dos limites.
 
@@ -277,5 +280,84 @@ describe("gerador de cena: luz e enfeites da masmorra", () => {
       const propsAt = (level: Level) => SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [1, level], seed }).props.length, 0);
       assert.ok(propsAt(2) > propsAt(0), `nível de enfeites sem efeito em ${size}`);
     }
+  });
+});
+
+describe("gerar cena (ação)", () => {
+  const { ctx, client } = useServer();
+  const game = () => ctx.server.store.game;
+  const options: SceneGenOptions = { kind: "dungeon", size: "medium", levels: [1, 1], seed: 99 };
+  /** Sem os ids que o servidor dá. */
+  const withoutIds = <T extends { id: string }>(items: T[]) => items.map(({ id: _id, ...rest }) => rest);
+
+  async function setup() {
+    const gm = await client();
+    await join(gm, "Mestre");
+    return gm;
+  }
+
+  it("o mestre cria uma cena nova igual à prévia, sem trocar para ela", async () => {
+    const gm = await setup();
+    const current = game().sceneId;
+    const result = await act(gm, "scene:generate", { ...options, name: "Cripta" });
+    assert.ok(result.ok, result.ok ? "" : result.error);
+    const [sceneId] = result.ids ?? [];
+    assert.equal(game().sceneId, current, "não troca");
+    const scene = game().scenes.find((item) => item.id === sceneId);
+    assert.equal(scene?.name, "Cripta");
+    const stored = scene?.stored;
+    assert.ok(stored);
+    const preview = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1], seed: 99 });
+    assert.deepEqual(withoutIds(stored.walls), preview.walls);
+    assert.deepEqual(withoutIds(stored.torches), preview.torches);
+    assert.deepEqual(withoutIds(stored.props), preview.props);
+    assert.deepEqual(stored.terrain, preview.terrain);
+    assert.deepEqual(stored.floors, preview.floors);
+    assert.deepEqual(stored.map.frame, { cols: 45, rows: 30, style: "stone" });
+    assert.equal(stored.map.wallStyle, "stone");
+    assert.equal(stored.map.image, null);
+    assert.equal(stored.map.grid, undefined, "grid quadrado");
+    assert.equal(stored.weather.indoor, true);
+    assert.equal(new Set([...stored.walls, ...stored.torches, ...stored.props].map((item) => item.id)).size, stored.walls.length + stored.torches.length + stored.props.length, "ids únicos");
+
+    assert.ok((await act(gm, "scene:switch", { id: sceneId })).ok);
+    assert.equal(game().battle.walls.length, preview.walls.length);
+    assert.equal(game().battle.weather.indoor, true);
+  });
+
+  it("jogador não gera", async () => {
+    await setup();
+    const ana = await client("10.41.0.1");
+    await join(ana, "Ana");
+    const before = game().scenes.length;
+    assert.equal((await act(ana, "scene:generate", { ...options, name: "X" })).ok, false);
+    assert.equal(game().scenes.length, before);
+  });
+
+  it("opções inválidas e falta de nome são recusadas sem criar cena", async () => {
+    const gm = await setup();
+    const before = game().scenes.length;
+    const refusals: [Record<string, unknown>, RegExp][] = [
+      [{ ...options, seed: 2 ** 31, name: "X" }, /Semente inválida/],
+      [{ ...options, levels: [3, 0], name: "X" }, /Densidade inválida/],
+      [{ ...options, kind: "x", name: "X" }, /Tipo de cena inválido/],
+      [{ ...options, size: "huge", name: "X" }, /Tamanho de cena inválido/],
+      [{ ...options, name: "  " }, /nome/],
+    ];
+    for (const [payload, message] of refusals) {
+      const result = await act(gm, "scene:generate", payload as never);
+      assert.equal(result.ok, false);
+      assert.match(result.ok ? "" : result.error, message);
+    }
+    assert.equal(game().scenes.length, before);
+  });
+
+  it("sementes nos limites funcionam; o limite de cenas vale", async () => {
+    const gm = await setup();
+    assert.ok((await act(gm, "scene:generate", { ...options, seed: 0, name: "A" })).ok);
+    assert.ok((await act(gm, "scene:generate", { ...options, seed: 2 ** 31 - 1, name: "B" })).ok);
+    while (game().scenes.length < LIMITS.scenes) await act(gm, "scene:add", { name: "Mais" });
+    const result = await act(gm, "scene:generate", { ...options, name: "Demais" });
+    assert.match(result.ok ? "" : result.error, /Limite de 20 cenas/);
   });
 });
