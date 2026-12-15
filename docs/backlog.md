@@ -639,12 +639,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Terrenos** (`TerrainOptions.tsx`): `TERRAINS` **não** mudou, porque a posição é o canal dos pesos e a ordem de desenho na placa de vídeo (`terrainShader.ts`, `GroundRenderer.ts`); os dados salvos usam o nome, não a posição. A ordem nova é só da tela (`PICKER_ORDER`: não-águas e depois águas, pela `isWaterTerrain`). `rectAllowed` agora é `!isWaterTerrain`, então o mar perdeu o retângulo (também em `BattleMap.tsx` e `toolCursor.ts`, que usam a mesma função). O pincel não é guardado entre aberturas e clicar num terreno de água já força `shape: "brush"`, então não sobra mar com retângulo.
   - **Conferido** no dev pelo DOM (lista da moldura; ordem dos terrenos; com Mar some *Pincel/Retângulo*, com Grama volta). Fotos de antes/depois ficaram de fora: o painel do navegador estava coberto e a captura travava. Typecheck e `npm test` (859) passando; sem teste unitário novo, porque `TERRAINS` não mudou.
 
-### B-44 — Sombras granuladas e serrilhadas (M) · pronto para fazer
+### B-44 — Sombras granuladas e serrilhadas (M) · em andamento (feat/ajustes-2.18)
 - **Por quê:** dúvida do dono: "faz sentido ser assim?". Em parte é escolha de desempenho: a altura que gera as sombras é desenhada em **meia resolução** (`this.heights.draw(view, ceil(width / 2) / view.width, …)` em `GroundRenderer.ts`), e o serrilhado vem dessa ampliação. Dá para melhorar sem dobrar o custo: filtrar ao ler (amostras suavizadas na borda da sombra, como PCF) ou um borrão leve só na máscara da sombra.
 - **Pronto quando:** sombras de árvores, objetos e paredes com borda lisa de perto e de longe; custo medido e dentro da régua da placa alvo.
 - **Testes:** foto antes/depois de perto (zoom alto) e de longe; desempenho nos cenários com sombra (`forestWind` e o da cena do B-39).
 - **Onde mexer:** `client/src/map/ground/GroundRenderer.ts` (passe de alturas e de sombra), shaders do chão; [design/luz.md](design/luz.md); skill `desempenho`.
 - **Notas:** depois do B-38 e do B-39 (medir a cena já sem os outros engasgos).
+  - **Fase 1 (2026-12-15), diagnóstico e medição de antes.** Cena `rpgDev.cena("sombras")` (entardecer), depois `weather:set { light: "night" }` e três `maptorch:add` (pau em 4.5,1.5 e 14.5,5.5; braseiro em 3,7.5). Fotos em `.dev/fotos/b44-*-antes.png` (fora do git). Achados:
+    - **Sombra do sol (objetos e árvores): lisa** de perto (zoom ~3,9) e de longe. O mapa de alturas já é lido com filtro linear (`heightPass.ts`) e a máscara passa pelo desfoque (`softenShadow`, `lightPass.ts`). Não é o problema.
+    - **Sombra das tochas e das luzes de área: é o defeito.** `heightShade` (`lightShader.ts`) marcha 16 passos com início diferente em cada pixel (`stepJitter`) e **não passa por desfoque nenhum**: borda em dente de serra e pontilhado ("meio-tom") no topo do pilar e na sombra da árvore.
+    - **Pontinhos quadrados no penhasco do relevo:** não são sombra; é o salpicado da arte da pedra (`reliefShader.ts`, `step(0.95, hashCell(floor(c * 52.0)))` e o de 37), que de perto vira quadrados de ~4 px. Fora do escopo do B-44 (vai para `pendencias.md` se o dono quiser).
+    - **Medição de antes** (`docs/desempenho/2026-12-15-b44-antes.json`, notebook, dev, 1 conexão): `forestWind` p95 16,9; praia do B-39 igual à de fechamento do B-39 (parado e arraste p95 ~17, vaivém p95 33,3); `lightTorchShade` 6,6 e `lightTorchMap` 6,2 ms por desenho.
 
 ### B-33 — Logo autoral (P) · ideia (sem orçamento)
 - **Por quê:** viu outra mesa virtual feita com IA com "literalmente o mesmo logo" (dado com a face do 20); o dado parece ser o padrão que os modelos sugerem. Quer algo autoral, **sem pagar ninguém** por ora. "Jamal" é apelido do dono.
