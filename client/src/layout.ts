@@ -43,6 +43,13 @@ export function useSmallScreen(): boolean {
   return small;
 }
 
+/** O mesmo que `useMobileLayout`, lido na hora, fora de componente (o tutorial, ao trocar a aba do passo). */
+export function isMobileLayoutNow(gm: boolean): boolean {
+  if (gm) return false;
+  const { choice } = useLayoutChoice.getState();
+  return choice === "mobile" || (choice === "auto" && window.matchMedia(QUERY).matches);
+}
+
 /** true = layout de celular (abas). */
 export function useMobileLayout(gm: boolean): boolean {
   const choice = useLayoutChoice((s) => s.choice);

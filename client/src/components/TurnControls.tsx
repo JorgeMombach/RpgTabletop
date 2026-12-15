@@ -32,7 +32,7 @@ export function TurnControls({ state, current }: { state: ClientState; current: 
       <Text size="xs" c="dimmed">
         {t("turn.of", { name })}
       </Text>
-      <Group gap={4}>
+      <Group gap={4} data-tour="turn-actions">
         {TURN_ACTIONS.map((a) => (
           <Chip
             key={a}
@@ -51,7 +51,7 @@ export function TurnControls({ state, current }: { state: ClientState; current: 
       <Group gap="xs" wrap="wrap">
         {!gm && (
           <Tooltip label={t("turn.passTip")}>
-            <Button style={{ flex: "1 1 auto" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:pass", {})}>
+            <Button data-tour="turn-pass" style={{ flex: "1 1 auto" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:pass", {})}>
               {t("turn.pass")}
             </Button>
           </Tooltip>

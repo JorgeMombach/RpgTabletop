@@ -2,6 +2,7 @@ import { ActionIcon, Badge, Button, CloseButton, Group, Modal, Paper, Portal, Pr
 import { IconCheck, IconChevronRight, IconSchool } from "@tabler/icons-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useGmMode } from "../components/gmMode";
+import { useMobileLayout } from "../layout";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../i18n";
 import { usePalette } from "../palette/CommandPalette";
@@ -81,14 +82,17 @@ function anchorRect(target: TourTarget, hole: Rect | null): Rect | null {
  * Mede o lugar destacado (`hole`) e onde a caixa se encosta (`anchor`) enquanto a trilha está aberta: eles andam quando
  * um painel abre, a coluna muda ou a tela rola.
  */
-function useTargetRect(target: TourTarget | undefined): { hole: Rect | null; anchor: Rect | null } {
+function useTargetRect(target: TourTarget | undefined, fallback?: TourTarget): { hole: Rect | null; anchor: Rect | null } {
   const [rect, setRect] = useState<{ hole: Rect | null; anchor: Rect | null }>({ hole: null, anchor: null });
   useEffect(() => {
     if (target === undefined) return;
     const measure = () => {
-      const element = targetElement(target);
+      // Lugar fora da tela (o celular trocou de aba sozinho): vale a reserva.
+      const primary = targetElement(target);
+      const shown = primary || fallback === undefined ? target : fallback;
+      const element = primary ?? (fallback === undefined ? null : targetElement(fallback));
       const hole = element ? visibleRect(element) : null;
-      const anchor = anchorRect(target, hole);
+      const anchor = anchorRect(shown, hole);
       setRect((prev) => (sameRect(prev.hole, hole) && sameRect(prev.anchor, anchor) ? prev : { hole, anchor }));
     };
     measure();
@@ -99,7 +103,7 @@ function useTargetRect(target: TourTarget | undefined): { hole: Rect | null; anc
       window.clearInterval(timer);
       window.removeEventListener("resize", measure);
     };
-  }, [target]);
+  }, [target, fallback]);
   return target === undefined ? { hole: null, anchor: null } : rect;
 }
 
@@ -149,16 +153,19 @@ export function TourLayer() {
   const search = usePalette(useShallow((palette) => ({ open: palette.open, query: palette.query })));
   const signals = useTour((tour) => tour.signals);
   const scene = useTour((tour) => tour.scene);
-  const markTurn = useTour((tour) => tour.markTurn);
+  const mark = useTour((tour) => tour.mark);
   // O store muda o tempo todo durante o jogo: só conta os pedaços com uma trilha aberta.
   const terrainChunks = useApp((app) => (trailId ? Object.keys(app.terrain).length : 0));
+  const mobile = useMobileLayout(state?.self.role === "gm");
   const current = trailId ? currentStep() : null;
-  const { hole: rect, anchor } = useTargetRect(current?.step.target);
+  // No celular, o passo pode apontar para outro lugar (com o normal de reserva) e falar de toque em vez de mouse.
+  const mobileTarget = mobile ? current?.step.mobileTarget : undefined;
+  const { hole: rect, anchor } = useTargetRect(mobileTarget === undefined ? current?.step.target : mobileTarget, mobileTarget === undefined ? undefined : current?.step.target);
   const boxRef = useRef<HTMLDivElement>(null);
   const [boxHeight, setBoxHeight] = useState(160);
 
   // Passo com condição: avança sozinho quando ela vira verdadeira.
-  const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode, search, terrainChunks, signals, scene, markTurn });
+  const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode, search, terrainChunks, signals, scene, mark });
   useEffect(() => {
     if (waitMet) nextStep();
   }, [waitMet, trailId, stepIndex]);
@@ -194,7 +201,7 @@ export function TourLayer() {
         </Group>
         <Progress value={((index + 1) / total) * 100} size={3} color="bronze" mt={4} />
         <Text size="sm" mt={8} mb={10} lh={1.4}>
-          {richText(t(step.text))}
+          {richText(t(mobile && step.mobileText ? step.mobileText : step.text))}
         </Text>
         <Group gap={6} wrap="nowrap">
           {step.wait ? (

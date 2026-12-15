@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
 import { ptBR, type MessageKey } from "../../client/src/i18n/pt-BR";
-import { TRAILS } from "../../client/src/tour/trailList";
+import { TRAILS, type TourStep } from "../../client/src/tour/trailList";
 
 // Tutorial guiado (B-34, docs/design/tutoriais.md): as trilhas são dado, e cada passo aponta para um lugar da tela.
 // Um lugar que some numa refatoração deixaria o passo sem destaque, então o teste procura cada um no código do client.
@@ -50,8 +50,9 @@ describe("tutorial guiado: trilhas", () => {
 
   it("todo lugar destacado existe no client", () => {
     for (const trail of TRAILS) {
-      trail.steps.forEach((step, index) => {
+      trail.steps.forEach((step: TourStep, index) => {
         if (step.target) assert.ok(targetExists(step.target), `${trail.id}, passo ${index + 1}: lugar "${step.target}" não existe no client`);
+        if (step.mobileTarget) assert.ok(targetExists(step.mobileTarget), `${trail.id}, passo ${index + 1}: lugar no celular "${step.mobileTarget}" não existe no client`);
       });
     }
   });
@@ -61,6 +62,7 @@ describe("tutorial guiado: trilhas", () => {
     assert.equal(targetExists("nao-existe"), false);
     assert.equal(targetExists("build-walls"), true);
     assert.equal(targetExists("invite-copy"), true);
+    assert.equal(targetExists("tool-ruler"), true);
   });
 
   it("todo texto do tutorial tem as três línguas", () => {
@@ -68,7 +70,10 @@ describe("tutorial guiado: trilhas", () => {
     for (const trail of TRAILS) {
       keys.add(trail.name);
       keys.add(trail.done);
-      for (const step of trail.steps) keys.add(step.text);
+      for (const step of trail.steps as readonly TourStep[]) {
+        keys.add(step.text);
+        if (step.mobileText) keys.add(step.mobileText);
+      }
     }
     for (const key of Object.keys(ptBR)) if (key.startsWith("tour.") && isMessageKey(key)) keys.add(key);
     for (const key of keys) {

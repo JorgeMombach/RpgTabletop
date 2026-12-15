@@ -1,3 +1,4 @@
+import type { MobileTab } from "../components/mobileTab";
 import type { MessageKey } from "../i18n/pt-BR";
 
 /**
@@ -34,13 +35,19 @@ export type TourWait =
   | "hasDoor"
   | "hasProp"
   | "hasTorch"
-  | "groundMenu";
+  | "groundMenu"
+  | "hasCharacter"
+  | "characterOnMap"
+  | "characterMoved"
+  | "rulerUsed"
+  | "pingSent"
+  | "playerRolled";
 
 /**
  * Coisa que aconteceu na tela e não fica no estado (copiar um link, salvar um arquivo, abrir um menu): o lugar avisa
  * com `tourSignal()`, e a condição confere se veio desde o começo do passo.
  */
-export type TourSignal = "linkCopied" | "sessionSaved" | "tokenMenu" | "groundMenu";
+export type TourSignal = "linkCopied" | "sessionSaved" | "tokenMenu" | "groundMenu" | "ruler" | "ping";
 
 /** O que o passo faz ao começar: leva até o lugar (troca de modo, de aba, de ferramenta). */
 export type TourGo =
@@ -54,13 +61,20 @@ export type TourGo =
   | "openSearch"
   | "modePrepare"
   | "modePlay"
-  | "toolMove";
+  | "toolMove"
+  | "selectOwnCharacter";
 
 export interface TourStep {
   target: TourTarget;
   text: MessageKey;
   wait?: TourWait;
   go?: TourGo;
+  /** Trilha do jogador no celular: a aba de baixo onde o lugar mora (o passo leva até ela). */
+  tab?: MobileTab;
+  /** Lugar no celular, quando é outro (o personagem entra no mapa pelo *Mais* da ficha, e não pelo arraste). */
+  mobileTarget?: TourTarget;
+  /** Texto no celular, quando o do computador fala de mouse ou de tecla. */
+  mobileText?: MessageKey;
 }
 
 export interface TrailDef {
@@ -165,6 +179,46 @@ export const TRAILS = [
     steps: [
       { target: "panel:session", text: "tour.m6.s1", go: "panelSession", wait: "sessionSaved" },
       { target: "session-load", text: "tour.m6.s2" },
+    ],
+  },
+  // Jogador (docs/design/tutoriais.md): nada mexe na mesa além do que ele mesmo faria. Passo com a condição já
+  // cumprida avança na hora (quem já tem personagem começa a J1 no passo 2).
+  {
+    id: "j1",
+    role: "player",
+    name: "tour.j1.name",
+    minutes: 2,
+    done: "tour.j1.done",
+    steps: [
+      { target: "panel:allies", text: "tour.j1.s1", tab: "sheet", wait: "hasCharacter" },
+      { target: "panel:selected", text: "tour.j1.s2", tab: "sheet", go: "selectOwnCharacter" },
+      { target: "map", text: "tour.j1.s3", mobileTarget: "selected-more", mobileText: "tour.j1.s3Mobile", tab: "sheet", wait: "characterOnMap" },
+    ],
+  },
+  {
+    id: "j2",
+    role: "player",
+    name: "tour.j2.name",
+    minutes: 2,
+    done: "tour.j2.done",
+    steps: [
+      { target: "map", text: "tour.j2.s1", tab: "map", wait: "characterMoved" },
+      { target: "tool-ruler", text: "tour.j2.s2", mobileText: "tour.j2.s2Mobile", tab: "map", wait: "rulerUsed" },
+      { target: "tool-ping", text: "tour.j2.s3", tab: "map", wait: "pingSent" },
+      { target: "panel:dice", text: "tour.j2.s4", tab: "dice", wait: "playerRolled" },
+    ],
+  },
+  {
+    id: "j3",
+    role: "player",
+    name: "tour.j3.name",
+    minutes: 1,
+    done: "tour.j3.done",
+    steps: [
+      { target: "panel:initiative", text: "tour.j3.s1", tab: "combat" },
+      // Só aparecem em combate, na sua vez: fora dele, a caixa fica no meio da tela.
+      { target: "turn-actions", text: "tour.j3.s2", tab: "combat" },
+      { target: "turn-pass", text: "tour.j3.s3", tab: "combat" },
     ],
   },
 ] as const satisfies readonly TrailDef[];

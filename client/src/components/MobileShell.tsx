@@ -17,9 +17,10 @@ import { Memo } from "./Shell";
 import { SoundSync } from "./SoundSync";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { SettingsButton } from "./Settings";
-import { TourButton } from "../tour/TourLayer";
+import { TourButton, TourOffer } from "../tour/TourLayer";
+import { showMobileTab, useMobileTab, type MobileTab } from "./mobileTab";
 
-type Tab = "map" | "sheet" | "dice" | "combat";
+type Tab = MobileTab;
 
 const TABS: { id: Tab; label: MessageKey; icon: typeof IconMap }[] = [
   { id: "map", label: "mobile.tab.map", icon: IconMap },
@@ -27,17 +28,6 @@ const TABS: { id: Tab; label: MessageKey; icon: typeof IconMap }[] = [
   { id: "dice", label: "mobile.tab.dice", icon: IconDice5 },
   { id: "combat", label: "mobile.tab.combat", icon: IconSwords },
 ];
-
-const TAB_KEY = "rpg.mobileTab";
-
-function readTab(): Tab {
-  try {
-    const t = sessionStorage.getItem(TAB_KEY);
-    return TABS.some((x) => x.id === t) ? (t as Tab) : "map";
-  } catch {
-    return "map";
-  }
-}
 
 /**
  * Tela de celular e tablet do jogador (E23): topo compacto, uma aba por vez e a barra de abas embaixo,
@@ -48,7 +38,7 @@ export function MobileShell({ state }: { state: ClientState }) {
   const t = useT();
   const connected = useApp((s) => s.connected);
   const selectedId = useApp((s) => s.selectedId);
-  const [tab, setTab] = useState<Tab>(readTab);
+  const tab = useMobileTab((mobileTab) => mobileTab.tab);
   const [about, setAbout] = useState(false);
   const me = state.self.id;
   const { combat, rolls } = state.battle;
@@ -58,14 +48,7 @@ export function MobileShell({ state }: { state: ClientState }) {
   const requested = !!rolls.request && rolls.request.playerIds.includes(me) && !rolls.request.done.includes(me);
   const mine = state.allies.find((a) => a.ownerId === me && !a.summonerId);
 
-  function open(next: Tab) {
-    setTab(next);
-    try {
-      sessionStorage.setItem(TAB_KEY, next);
-    } catch {
-      // ignora
-    }
-  }
+  const open = showMobileTab;
 
   // Algo esperando um toque no mapa (personagem ou conjurado): vai para a aba Mapa.
   const placing = useApp((s) => s.placing);
@@ -130,8 +113,9 @@ export function MobileShell({ state }: { state: ClientState }) {
       </Group>
 
       <main className="mobile-content">
-        <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`}>
+        <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`} data-tour="map">
           <BattleMap state={state} compact />
+          <TourOffer gm={false} />
         </div>
         {tab === "sheet" && (
           <Pane>

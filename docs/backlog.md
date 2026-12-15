@@ -681,7 +681,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Etapa 4 feita:** `npm run build` e `npm test` (859) passando; `npm run logo` no `package.json`; MedievalSharp nos créditos do *Sobre* (`about.use.logo`); CHANGELOG (*Alterado*), roteiro em `docs/testes/2.18.md`, README (selo no topo e os comandos `logo`/`icon`) e a linha *Marca* do `guia-visual.md`.
   - **Falta:** o teste do dono na máquina dele no fim da versão (inclui o ícone nos três sistemas, que só o CI e o pacote mostram).
 
-### B-34 — Tutorial guiado para mestre e jogador (G) · em andamento (feat/ajustes-2.18)
+### B-34 — Tutorial guiado para mestre e jogador (G) · feito, na branch feat/ajustes-2.18
 - **Por quê:** ajudar quem chega. Para os dois papéis (o do mestre é maior). Fica num botão, mas tem que ser fácil de achar como começar; pode ser uma aba como as *Configurações*.
 - **Proposta:** aba *Tutoriais* (ao lado de *Configurações*) com trilhas curtas e independentes ("Montar a primeira cena", "Conduzir um combate", "Pintar o mapa", "Salvar e continuar outro dia"; para o jogador: "Criar o personagem", "Mover e rolar"); cada trilha destaca o lugar da tela passo a passo e espera a pessoa fazer a ação; na primeira entrada, um aviso discreto oferece o tutorial uma vez. Trilhas do mestre podem montar uma cena de exemplo para mexer sem estragar a mesa (cena à parte, apagada no fim).
 - **Pronto quando:** desenho aprovado (quais trilhas, onde fica o botão); depois do B-32, para não ensinar telas que vão mudar.
@@ -752,7 +752,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
       - M3 inteira, com arrastes e cliques de verdade (terreno, porta, barril, tocha, menu do chão).
       - Tudo limpo no fim.
     - **Armadilhas:** o `.click()` por código não fecha o menu do token (ele fecha no `pointerdown` de fora), então o menu ficou por cima da confirmação do *Encerrar*; com clique de verdade isso não acontece. Depois de editar o `TourLayer.tsx` com trilha aberta, o recarregamento a quente manteve o estado antigo do medidor: recarregar a página.
-  - **Próximo:** fase 4c, J1 a J3 do jogador e o celular (botão e aviso para o jogador, aba de baixo certa antes do lugar, J1 começando no passo 2 se já há personagem, conferência em 375 px).
+  - **Fase 4c (2026-12-15): J1, J2 e J3 do jogador e o celular.** Com ela, todas as trilhas do desenho estão no app.
+    - **Aba do celular:** a aba de baixo saiu do `useState` do `MobileShell` para o store `useMobileTab` (`components/mobileTab.ts`, ainda no `sessionStorage`). O passo pode ter `tab`, e o motor troca a aba ao entrar nele, **só com o layout de celular na tela** (`isMobileLayoutNow` em `layout.ts`); senão a aba gravada por uma trilha feita no computador aparecia depois no celular.
+    - **Lugar e texto de celular:** `mobileTarget` e `mobileText` no passo. Se o `mobileTarget` sumiu da tela (o app trocou de aba sozinho, como no *Colocar no mapa*), vale o lugar normal (`useTargetRect` com reserva). O teste confere esses lugares e textos também.
+    - **Estado no começo do passo:** `markTurn` virou `mark` (o estado inteiro), para as condições "andou" (posição do próprio personagem) e "rolou" (entrada nova com `roll` do jogador no log), além da vez.
+    - **Condições novas:** tem personagem, personagem no mapa, andou, régua (sinal em `updateRuler`, só com começo e fim em casas diferentes), ping (sinal em `sendPing`), rolou. **`go` novo:** `selectOwnCharacter` (a ficha mostra quem está escolhido).
+    - **Âncoras novas:** `tool-<ferramenta>` nos botões da barra do mapa (os três desenhos), `selected-more` (*Mais* da ficha), `turn-actions` e `turn-pass` (`TurnControls`).
+    - **Entradas:** botão e aviso aparecem para o jogador (o botão já sumia só sem trilha); no celular, o aviso fica dentro do mapa.
+    - **Achado na tela, corrigido:** no celular, o `TourLayer` estava montado duas vezes (o `Shell` já o põe nos dois layouts), e um passo cumprido avançava dois.
+    - typecheck e os 864 testes passaram.
+    - **Conferido na tela como jogador (pelo IP da rede), em 1280 × 800 e 375 × 812:** J1 e J2 inteiras com cliques, toques e arrastes de verdade; J1 com personagem já criado começando no passo 2; J3 fora e dentro de combate, na vez do jogador. Servidor limpo no fim.
+    - **Não conferido:** inglês e espanhol na tela (só o teste dos textos); arrastar o personagem da lista para o mapa no computador (usado o *Colocar no mapa*).
 
 ### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
 - **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.

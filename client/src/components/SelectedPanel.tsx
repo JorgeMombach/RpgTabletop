@@ -104,7 +104,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
         <Menu position="top-start" shadow="md" withinPortal>
           <Menu.Target>
             <Tooltip label={t("selected.moreTip")}>
-              <Button variant="default" leftSection={<IconDots size={14} />} rightSection={<IconChevronUp size={12} />}>
+              <Button data-tour="selected-more" variant="default" leftSection={<IconDots size={14} />} rightSection={<IconChevronUp size={12} />}>
                 {t("selected.more")}
               </Button>
             </Tooltip>

@@ -2,13 +2,15 @@ import type { ClientState } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../actions";
 import { openGmPanel, setGmMode } from "../components/gmMode";
+import { showMobileTab } from "../components/mobileTab";
 import type { GmMode } from "../components/gmLayout";
 import { t } from "../i18n";
+import { isMobileLayoutNow } from "../layout";
 import { cellAt } from "../map/geometry";
 import type { MapTool } from "../map/mapTool";
 import { toast } from "../notify";
 import { usePalette } from "../palette/CommandPalette";
-import { setTool, useApp } from "../store";
+import { select, setTool, useApp } from "../store";
 import { TRAILS, trailById, type TourGo, type TourSignal, type TourStep, type TourWait, type TrailDef } from "./trailList";
 
 /*
@@ -44,8 +46,11 @@ interface TourState {
   offered: Role[];
   /** Sinais vindos da tela desde o começo do passo aberto. */
   signals: TourSignal[];
-  /** Vez do combate (`combat.turn`) quando o passo começou: "a vez mudou" compara com ela. */
-  markTurn: number;
+  /**
+   * O estado da mesa quando o passo começou: "a vez mudou", "o personagem andou" e "rolou um dado" comparam com ele.
+   * O store troca o estado inteiro a cada mudança, então guardar a referência basta.
+   */
+  mark: ClientState | null;
 }
 
 const DONE_KEY = "rpg.tourDone";
@@ -79,7 +84,7 @@ export const useTour = create<TourState>(() => ({
   done: readList(DONE_KEY),
   offered: readList(OFFERED_KEY).filter(isRole),
   signals: [],
-  markTurn: 0,
+  mark: null,
 }));
 
 export const trailsFor = (role: Role): TrailDef[] => TRAILS.filter((trail) => trail.role === role);
@@ -105,7 +110,8 @@ export function tourSignal(signal: TourSignal) {
 
 /**
  * O que a condição de um passo lê: o estado da mesa, a ferramenta, o modo do mestre, a busca, os pedaços de terreno
- * pintados (ficam fora do estado), os sinais da tela e o que a trilha marcou (cena de exemplo, vez no começo do passo).
+ * pintados (ficam fora do estado), os sinais da tela e o que a trilha marcou (cena de exemplo, estado no começo do
+ * passo).
  */
 export interface TourContext {
   state: ClientState;
@@ -115,11 +121,14 @@ export interface TourContext {
   terrainChunks: number;
   signals: readonly TourSignal[];
   scene: TourScene | null;
-  markTurn: number;
+  mark: ClientState | null;
 }
 
 /** Mobs no mapa e à vista: os que rolam iniciativa com *Rolar mobs em campo*. */
 const mobsInField = (state: ClientState) => state.battle.mobs.filter((mob) => mob.pos !== null && !mob.hidden);
+
+/** O personagem do jogador (conjurados não contam, como no painel *Aliados*). */
+const ownCharacter = (state: ClientState) => state.allies.find((ally) => ally.ownerId === state.self.id && !ally.summonerId);
 
 const WAITS: Record<TourWait, (ctx: TourContext) => boolean> = {
   modePrepare: ({ mode }) => mode === "prepare",
@@ -141,13 +150,24 @@ const WAITS: Record<TourWait, (ctx: TourContext) => boolean> = {
   tokenMenu: ({ signals }) => signals.includes("tokenMenu"),
   // Os mobs da cena de exemplo começam com a vida cheia. A vida de mob só chega ao mestre (view.ts), e a trilha é dele.
   mobHurt: ({ state }) => state.battle.mobs.some((mob) => mob.hp !== undefined && mob.hpMax !== undefined && mob.hp < mob.hpMax),
-  turnChanged: ({ state, markTurn }) => state.battle.combat.active && state.battle.combat.turn !== markTurn,
+  turnChanged: ({ state, mark }) => state.battle.combat.active && state.battle.combat.turn !== mark?.battle.combat.turn,
   combatEnded: ({ state }) => !state.battle.combat.active,
   hasTerrain: ({ terrainChunks }) => terrainChunks > 0,
   hasDoor: ({ state }) => state.battle.walls.some((wall) => !!wall.door),
   hasProp: ({ state }) => state.battle.props.length > 0,
   hasTorch: ({ state }) => state.battle.torches.length > 0,
   groundMenu: ({ signals }) => signals.includes("groundMenu"),
+  hasCharacter: ({ state }) => !!ownCharacter(state),
+  characterOnMap: ({ state }) => !!ownCharacter(state)?.pos,
+  characterMoved: ({ state, mark }) => {
+    const pos = ownCharacter(state)?.pos;
+    const before = mark ? ownCharacter(mark)?.pos : null;
+    return !!pos && !!before && (pos.col !== before.col || pos.row !== before.row);
+  },
+  rulerUsed: ({ signals }) => signals.includes("ruler"),
+  pingSent: ({ signals }) => signals.includes("ping"),
+  // Rolagem nova no log, feita por este jogador (dado avulso, ataque, perícia: tudo que tem `roll`).
+  playerRolled: ({ state, mark }) => state.log.some((entry) => entry.authorId === state.self.id && !!entry.roll && !mark?.log.some((old) => old.id === entry.id)),
 };
 
 const GOES: Record<TourGo, () => void> = {
@@ -174,6 +194,12 @@ const GOES: Record<TourGo, () => void> = {
   },
   // Com uma ferramenta de construir, o botão direito no chão faria parte dela (borracha, fim do traço).
   toolMove: () => setTool("move"),
+  // A ficha mostra quem está escolhido: sem ninguém, ela fica vazia.
+  selectOwnCharacter: () => {
+    const state = useApp.getState().state;
+    const own = state ? ownCharacter(state) : undefined;
+    if (own) select(own.id);
+  },
 };
 
 export function currentStep(): { trail: TrailDef; step: TourStep; index: number } | null {
@@ -188,7 +214,10 @@ export function stepDone(step: TourStep, ctx: TourContext): boolean {
 }
 
 function enterStep(step: TourStep) {
-  useTour.setState({ signals: [], markTurn: useApp.getState().state?.battle.combat.turn ?? 0 });
+  const state = useApp.getState().state;
+  useTour.setState({ signals: [], mark: state });
+  // Só no layout de celular: no computador, a aba gravada apareceria depois ao trocar de layout.
+  if (step.tab && state && isMobileLayoutNow(state.self.role === "gm")) showMobileTab(step.tab);
   if (step.go) GOES[step.go]();
 }
 

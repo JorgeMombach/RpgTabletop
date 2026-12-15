@@ -11,6 +11,7 @@ import { socket } from "../socket";
 import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool } from "../store";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
+import { tourSignal } from "../tour/runTrail";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
@@ -557,6 +558,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const pinged = useRef(false);
   function sendPing(p: Point, look = false) {
     pinged.current = true;
+    tourSignal("ping");
     socket.emit("map:ping", { col: (p.x - grid.offsetX) / grid.cellPx, row: (p.y - grid.offsetY) / grid.cellPx, ...(look && { look }) });
   }
   // Desenho do mestre: o traço fica só aqui enquanto o botão está apertado; ao soltar vai para todos.
@@ -1260,6 +1262,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     rulerRef.current = next;
     setMyRuler(next);
     socket.emit("ruler:update", next);
+    // Tutorial (B-34): medir de uma casa a outra conta como "usou a régua".
+    if (next && !sameCell(next.from, next.to)) tourSignal("ruler");
   }
 
   // Área de magia: fica no mapa depois de soltar o mouse, até trocar de ferramenta ou apertar Esc.
@@ -2999,6 +3003,7 @@ const MapToolbar = memo(function MapToolbar({
                 variant={tool === id ? "filled" : "subtle"}
                 color={tool === id ? undefined : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+                data-tour={`tool-${id}`}
                 aria-label={label}
                 aria-pressed={tool === id}
               >
@@ -3043,6 +3048,7 @@ const MapToolbar = memo(function MapToolbar({
                 variant={tool === id ? "filled" : "subtle"}
                 color={tool === id ? undefined : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+                data-tour={`tool-${id}`}
                 aria-label={text}
                 aria-pressed={tool === id}
               >
@@ -3050,6 +3056,7 @@ const MapToolbar = memo(function MapToolbar({
               </ActionIcon>
             ) : (
               <Button
+                data-tour={`tool-${id}`}
                 variant={tool === id ? "filled" : "subtle"}
                 color={tool === id ? undefined : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
