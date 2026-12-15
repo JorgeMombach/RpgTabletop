@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CellGrid, createRandom, largestOpenSquare, outlineWalls, parseSceneGenOptions, reachableFrom } from "@rpg/shared";
+import {
+  CellGrid,
+  createRandom,
+  floorAt,
+  generateScene,
+  largestOpenSquare,
+  outlineWalls,
+  parseSceneGenOptions,
+  reachableFrom,
+  SCENE_SIZE_IDS,
+  TERRAIN_FINE,
+  terrainAt,
+  type GeneratedScene,
+  type Level,
+  type SceneSize,
+  type Wall,
+} from "@rpg/shared";
 
 // Gerador de cena (B-35, docs/design/gerador.md): mesma semente, mesmo mapa; tudo alcançável; dentro dos limites.
 
@@ -65,5 +81,134 @@ describe("gerador de cena: base", () => {
     assert.equal(largestOpenSquare(grid, blocked), 8);
     blocked.set(4, 4, true);
     assert.ok(largestOpenSquare(grid, blocked) < 8);
+  });
+});
+
+/** Os casos que todo tipo testa: cada tamanho, três densidades e cinco sementes. */
+const LEVEL_SETS: Level[][] = [
+  [0, 0],
+  [1, 1],
+  [2, 2],
+];
+const SEEDS = [1, 2, 3, 4, 5];
+
+function dungeonCases(): { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] {
+  const cases: { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] = [];
+  for (const size of SCENE_SIZE_IDS)
+    for (const levels of LEVEL_SETS) for (const seed of SEEDS) cases.push({ size, levels, seed, scene: generateScene({ kind: "dungeon", size, levels, seed }) });
+  return cases;
+}
+
+/** As casas dos dois lados de cada trecho de uma casa da parede (paredes do gerador: retas, nos cantos do grid). */
+function sidesOf(wall: Pick<Wall, "from" | "to">): [{ col: number; row: number }, { col: number; row: number }][] {
+  const pairs: [{ col: number; row: number }, { col: number; row: number }][] = [];
+  if (wall.from.row === wall.to.row) {
+    const row = wall.from.row;
+    for (let col = Math.min(wall.from.col, wall.to.col); col < Math.max(wall.from.col, wall.to.col); col++)
+      pairs.push([
+        { col, row: row - 1 },
+        { col, row },
+      ]);
+  } else {
+    const col = wall.from.col;
+    for (let row = Math.min(wall.from.row, wall.to.row); row < Math.max(wall.from.row, wall.to.row); row++)
+      pairs.push([
+        { col: col - 1, row },
+        { col, row },
+      ]);
+  }
+  return pairs;
+}
+
+/** Casas de chão alcançáveis a partir de `start`, sem atravessar parede (porta passa). */
+function walkFrom(scene: GeneratedScene, start: { col: number; row: number }): CellGrid {
+  const blockedEdges = new Set<string>();
+  for (const wall of scene.walls) {
+    if (wall.door) continue;
+    for (const [first, second] of sidesOf(wall)) blockedEdges.add(`${first.col},${first.row}|${second.col},${second.row}`);
+  }
+  const reached = new CellGrid(scene.cols, scene.rows);
+  reached.set(start.col, start.row, true);
+  const queue = [start];
+  for (let cell = queue.pop(); cell; cell = queue.pop()) {
+    const neighbors = [
+      { col: cell.col + 1, row: cell.row, edge: `${cell.col},${cell.row}|${cell.col + 1},${cell.row}` },
+      { col: cell.col - 1, row: cell.row, edge: `${cell.col - 1},${cell.row}|${cell.col},${cell.row}` },
+      { col: cell.col, row: cell.row + 1, edge: `${cell.col},${cell.row}|${cell.col},${cell.row + 1}` },
+      { col: cell.col, row: cell.row - 1, edge: `${cell.col},${cell.row - 1}|${cell.col},${cell.row}` },
+    ];
+    for (const next of neighbors) {
+      if (!scene.walkable.get(next.col, next.row) || reached.get(next.col, next.row) || blockedEdges.has(next.edge)) continue;
+      reached.set(next.col, next.row, true);
+      queue.push({ col: next.col, row: next.row });
+    }
+  }
+  return reached;
+}
+
+describe("gerador de cena: masmorra", () => {
+  const cases = dungeonCases();
+
+  it("mesma semente, mesmo mapa; outra semente, outras paredes", () => {
+    const again = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1], seed: 3 });
+    const same = cases.find((item) => item.size === "medium" && item.levels[0] === 1 && item.seed === 3);
+    assert.equal(JSON.stringify(again), JSON.stringify(same?.scene));
+    const other = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1], seed: 4 });
+    assert.notDeepEqual(other.walls, again.walls);
+  });
+
+  it("tudo se alcança a partir da área de luta, que é grande o bastante", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const reached = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row });
+      assert.equal(reached.count(), scene.walkable.count(), `casa sem caminho em ${label}`);
+      assert.ok(scene.arena.side >= (size === "small" ? 6 : 8), `arena pequena em ${label}`);
+      for (let row = scene.arena.row; row < scene.arena.row + scene.arena.side; row++)
+        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++) assert.ok(scene.walkable.get(col, row), `arena fora do chão em ${label}`);
+    }
+  });
+
+  it("portas entre duas casas de chão; chão fechado por parede; nenhuma parede enterrada na rocha", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.walls.some((wall) => wall.door), `sem porta em ${label}`);
+      const walled = new Set<string>();
+      for (const wall of scene.walls) {
+        for (const [first, second] of sidesOf(wall)) {
+          walled.add(`${first.col},${first.row}|${second.col},${second.row}`);
+          const open = [scene.walkable.get(first.col, first.row), scene.walkable.get(second.col, second.row)];
+          if (wall.door) assert.deepEqual(open, [true, true], `porta mal posta em ${label}`);
+          else assert.ok(open[0] || open[1], `parede enterrada em ${label}`);
+        }
+      }
+      // Toda borda entre chão e rocha tem parede: a masmorra é fechada.
+      for (const wall of outlineWalls(scene.walkable))
+        for (const [first, second] of sidesOf(wall)) assert.ok(walled.has(`${first.col},${first.row}|${second.col},${second.row}`), `buraco na parede em ${label}`);
+    }
+  });
+
+  it("dentro dos tetos e da moldura; terreno em tudo e piso no chão", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.walls.length <= 420, `paredes demais em ${label}`);
+      assert.ok(Object.keys(scene.terrain).length <= 280, `terreno demais em ${label}`);
+      for (const wall of scene.walls)
+        for (const point of [wall.from, wall.to]) assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          const weights = Object.values(terrainAt(scene.terrain, col + 0.5, row + 0.5)).reduce((total, value) => total + value, 0);
+          assert.ok(weights > 0, `casa sem terreno em ${label}`);
+          if (scene.walkable.get(col, row))
+            assert.equal(floorAt(scene.floors, col * TERRAIN_FINE + TERRAIN_FINE / 2, row * TERRAIN_FINE + TERRAIN_FINE / 2).material, "flagstone", `chão sem piso em ${label}`);
+        }
+    }
+  });
+
+  it("mais salas no nível alto", () => {
+    for (const size of SCENE_SIZE_IDS) {
+      const doorsAt = (level: Level) =>
+        SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [level, 1], seed }).walls.filter((wall) => wall.door).length, 0);
+      assert.ok(doorsAt(2) > doorsAt(0), `nível de salas sem efeito em ${size}`);
+    }
   });
 });
