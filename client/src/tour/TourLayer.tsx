@@ -2,7 +2,9 @@ import { ActionIcon, Badge, Button, CloseButton, Group, Modal, Paper, Portal, Pr
 import { IconCheck, IconChevronRight, IconSchool } from "@tabler/icons-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useGmMode } from "../components/gmMode";
+import { useShallow } from "zustand/react/shallow";
 import { useT } from "../i18n";
+import { usePalette } from "../palette/CommandPalette";
 import { useApp } from "../store";
 import { currentStep, dismissOffer, finishTrail, nextStep, openTourList, startTrail, stepDone, trailsFor, useTour } from "./runTrail";
 import type { TourTarget } from "./trailList";
@@ -123,13 +125,15 @@ export function TourLayer() {
   const state = useApp((app) => app.state);
   const tool = useApp((app) => app.tool);
   const mode = useGmMode();
+  const search = usePalette(useShallow((palette) => ({ open: palette.open, query: palette.query })));
+  const signals = useTour((tour) => tour.signals);
   const current = trailId ? currentStep() : null;
   const rect = useTargetRect(current?.step.target);
   const boxRef = useRef<HTMLDivElement>(null);
   const [boxHeight, setBoxHeight] = useState(160);
 
   // Passo com condição: avança sozinho quando ela vira verdadeira.
-  const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode });
+  const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode, search, signals });
   useEffect(() => {
     if (waitMet) nextStep();
   }, [waitMet, trailId, stepIndex]);

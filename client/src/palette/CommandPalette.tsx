@@ -8,8 +8,10 @@ import { KeyCaps } from "./KeyCaps";
 import { matchScore } from "./search";
 import { availableCommands, commandContext, gameItems, type PaletteItem } from "./runCommand";
 
-/** Busca de ações aberta (Ctrl+K ou a lupa do topo). */
-export const usePalette = create<{ open: boolean }>(() => ({ open: false }));
+/** Busca de ações aberta (Ctrl+K ou a lupa do topo) e o texto dela, que o tutorial lê (B-34). Abre sempre vazia. */
+export const usePalette = create<{ open: boolean; query: string }>(() => ({ open: false, query: "" }));
+
+const setQuery = (query: string) => usePalette.setState({ query });
 
 /** Ctrl+K (Cmd+K no Mac) abre e fecha a busca, mesmo com o foco num campo. */
 export function PaletteShortcut() {
@@ -17,7 +19,7 @@ export function PaletteShortcut() {
     const down = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
       e.preventDefault();
-      usePalette.setState((s) => ({ open: !s.open }));
+      usePalette.setState((s) => ({ open: !s.open, query: "" }));
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
@@ -30,7 +32,7 @@ export function PaletteButton({ size = "lg" }: { size?: "md" | "lg" }) {
   const t = useT();
   return (
     <Tooltip label={t("palette.button")}>
-      <ActionIcon variant="subtle" color="gray" size={size} aria-label={t("palette.title")} onClick={() => usePalette.setState({ open: true })}>
+      <ActionIcon data-tour="search" variant="subtle" color="gray" size={size} aria-label={t("palette.title")} onClick={() => usePalette.setState({ open: true, query: "" })}>
         <IconSearch size={18} />
       </ActionIcon>
     </Tooltip>
@@ -40,7 +42,7 @@ export function PaletteButton({ size = "lg" }: { size?: "md" | "lg" }) {
 function CommandPalette() {
   const t = useT();
   const open = usePalette((s) => s.open);
-  const close = () => usePalette.setState({ open: false });
+  const close = () => usePalette.setState({ open: false, query: "" });
   return (
     <Modal
       opened={open}
@@ -63,7 +65,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   // Liga/desliga das preferências: a lista se refaz quando elas mudam.
   const prefs = useApp((s) => [s.diceAnim, s.reduceFx, s.followTurn, s.showFps, s.selectedId].join());
   const muted = useVolume((s) => s.muted);
-  const [query, setQuery] = useState("");
+  const query = usePalette((palette) => palette.query);
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -111,6 +113,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     <Stack gap="xs">
       <TextInput
         data-autofocus
+        data-tour="search-input"
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
         onKeyDown={keyDown}

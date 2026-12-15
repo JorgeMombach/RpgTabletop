@@ -26,10 +26,15 @@ const source = clientSources()
   .map((path) => readFileSync(path, "utf8"))
   .join("\n");
 
-/** O lugar existe no client: `Panel` com a âncora, `data-tour` fixo, ou `data-tour` montado a partir de um prefixo. */
+/**
+ * O lugar existe no client: `Panel` com a âncora, `data-tour` fixo, `data-tour` só em parte dos elementos
+ * (`data-tour={forPlayers ? "invite-copy" : undefined}`), ou `data-tour` montado a partir de um prefixo.
+ */
 function targetExists(target: string): boolean {
   if (target.startsWith("panel:")) return source.includes(`anchor="${target.slice(6)}"`);
   if (source.includes(`data-tour="${target}"`)) return true;
+  const conditional = [...source.matchAll(/data-tour=\{[^}]*\}/g)].some((match) => match[0].includes(`"${target}"`));
+  if (conditional) return true;
   const prefixes = [...source.matchAll(/data-tour=\{`([\w-]+)\$\{/g)].map((match) => match[1] ?? "");
   return prefixes.some((prefix) => prefix && target.startsWith(prefix));
 }
@@ -55,6 +60,7 @@ describe("tutorial guiado: trilhas", () => {
     assert.equal(targetExists("panel:nao-existe"), false);
     assert.equal(targetExists("nao-existe"), false);
     assert.equal(targetExists("build-walls"), true);
+    assert.equal(targetExists("invite-copy"), true);
   });
 
   it("todo texto do tutorial tem as três línguas", () => {

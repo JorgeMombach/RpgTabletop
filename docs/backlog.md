@@ -726,7 +726,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - Fotos em `.dev/fotos/b34/10-*` a `12-*`.
     - **Não conferido:** celular (o jogador não tem trilha ainda, então o botão não aparece), inglês e espanhol na tela (só o teste dos textos) e o desempenho. O recorte é HTML por cima do mapa e mede o lugar a cada 200 ms, só com trilha aberta.
     - **Pendência anotada:** a tecla G não pega logo depois de clicar no seletor de modo (foco no rádio).
-  - **Próximo:** fase 4, as outras trilhas (M2 a M6 do mestre e J1 a J3 do jogador, com o celular). Cada condição nova entra em `TourWait`/`WAITS`, e cada lugar novo ganha `data-tour`.
+  - **Fase 4 dividida (2026-12-15), com o ok do dono:** 4a M4, M5 e M6 (sem cena); 4b M2 e M3 (com a cena de exemplo); 4c J1 a J3 e o celular. **Decisão do dono:** a M2 pode encerrar o próprio combate no *Sair* (e no fim) antes de apagar a cena, já que o combate é dela.
+  - **Fase 4a (2026-12-15): M4, M5 e M6 no app.**
+    - **Sinais da tela:** o que não fica no estado (copiar o link, salvar o arquivo) avisa o motor com `tourSignal()` (`runTrail.ts`); a condição confere se o sinal veio desde o começo do passo (`signals`, zerado a cada passo). Tipo `TourSignal` em `trailList.ts`.
+    - **Busca:** o texto da busca saiu do `useState` do `PaletteBody` para o store `usePalette` (`{ open, query }`, abre sempre vazia), para a condição `searchTyped` ler. A palavra esperada é a chave `tour.m4.term` ("chuv", "rain", "lluv").
+    - **`go: "openSearch"`:** o passo de digitar abre a busca se ela estiver fechada (quem pulou o passo da lupa). O passo 3 da M4 fica ao lado do campo, e não no meio, que cobria a lista.
+    - **Âncoras novas:** `search` (lupa), `search-input` (campo), `invite-copy` (só o *Copiar* dos links de jogador: o do mestre não conta), `session-load`. O teste aceita `data-tour={cond ? "x" : undefined}`.
+    - `trailsFor` devolve `TrailDef[]` (com trilhas sem `scene`, a união das constantes não tinha o campo).
+    - typecheck e os 864 testes passaram.
+    - **Conferido na tela (1280 × 800 e 1440 × 900):** M4 inteira com clique e digitação de verdade (clima da mesa não mudou), *Pular* do passo 1 abrindo a busca; M5 com o *Copiar* de verdade; M6 até o fim com o sinal de salvar mandado pelo módulo (o *Salvar* de verdade baixaria um arquivo: não clicado).
+    - **Armadilha:** com o painel do navegador escondido, a página não desenha (`requestAnimationFrame` parado), e as janelas Mantine (a busca) não abrem. Exibir o painel antes de testar.
+  - **Próximo:** fase 4b, M2 e M3 na cena de exemplo (semear 2 mobs e o "Herói", guardar os aliados criados para `ally:remove`, encerrar o combate da M2 no fim e no *Sair*). Cada condição nova entra em `TourWait`/`WAITS`, e cada lugar novo ganha `data-tour`.
 
 ### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
 - **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.

@@ -6,8 +6,9 @@ import type { GmMode } from "../components/gmLayout";
 import { t } from "../i18n";
 import type { MapTool } from "../map/mapTool";
 import { toast } from "../notify";
+import { usePalette } from "../palette/CommandPalette";
 import { setTool, useApp } from "../store";
-import { TRAILS, trailById, type TourGo, type TourStep, type TourWait, type TrailDef } from "./trailList";
+import { TRAILS, trailById, type TourGo, type TourSignal, type TourStep, type TourWait, type TrailDef } from "./trailList";
 
 /*
  * Motor do tutorial guiado (B-34, docs/design/tutoriais.md): qual trilha está aberta, em que passo, e a cena de
@@ -35,6 +36,8 @@ interface TourState {
   done: string[];
   /** Papéis que já viram o aviso da primeira vez neste navegador. */
   offered: Role[];
+  /** Sinais vindos da tela desde o começo do passo aberto. */
+  signals: TourSignal[];
 }
 
 const DONE_KEY = "rpg.tourDone";
@@ -67,9 +70,10 @@ export const useTour = create<TourState>(() => ({
   scene: null,
   done: readList(DONE_KEY),
   offered: readList(OFFERED_KEY).filter(isRole),
+  signals: [],
 }));
 
-export const trailsFor = (role: Role) => TRAILS.filter((trail) => trail.role === role);
+export const trailsFor = (role: Role): TrailDef[] => TRAILS.filter((trail) => trail.role === role);
 
 export function openTourList(open = true) {
   useTour.setState({ listOpen: open });
@@ -84,11 +88,19 @@ export function dismissOffer(role: Role) {
   writeList(OFFERED_KEY, next);
 }
 
-/** O que a condição de um passo lê: o estado da mesa, a ferramenta e o modo do mestre. */
+/** Avisa que algo aconteceu na tela (copiou o link, salvou o arquivo). Sem trilha aberta, não faz nada. */
+export function tourSignal(signal: TourSignal) {
+  const { trailId, signals } = useTour.getState();
+  if (trailId && !signals.includes(signal)) useTour.setState({ signals: [...signals, signal] });
+}
+
+/** O que a condição de um passo lê: o estado da mesa, a ferramenta, o modo do mestre, a busca e os sinais da tela. */
 export interface TourContext {
   state: ClientState;
   tool: MapTool;
   mode: GmMode;
+  search: { open: boolean; query: string };
+  signals: readonly TourSignal[];
 }
 
 const WAITS: Record<TourWait, (ctx: TourContext) => boolean> = {
@@ -97,6 +109,11 @@ const WAITS: Record<TourWait, (ctx: TourContext) => boolean> = {
   toolWalls: ({ tool }) => tool === "walls",
   hasWall: ({ state }) => state.battle.walls.length > 0,
   mobOnMap: ({ state }) => state.battle.mobs.some((mob) => mob.pos !== null),
+  searchOpen: ({ search }) => search.open,
+  // A palavra muda com a língua ("chuv", "rain", "lluv"): o começo dela basta.
+  searchTyped: ({ search }) => search.open && search.query.toLocaleLowerCase().includes(t("tour.m4.term").toLocaleLowerCase()),
+  linkCopied: ({ signals }) => signals.includes("linkCopied"),
+  sessionSaved: ({ signals }) => signals.includes("sessionSaved"),
 };
 
 const GOES: Record<TourGo, () => void> = {
@@ -106,6 +123,13 @@ const GOES: Record<TourGo, () => void> = {
   panelBestiary: () => {
     setTool("move");
     openGmPanel("bestiary");
+  },
+  panelInvite: () => openGmPanel("invite"),
+  panelPlayers: () => openGmPanel("players"),
+  panelSession: () => openGmPanel("session"),
+  // Quem pulou o passo da lupa, ou fechou a busca, cai no passo de digitar com ela aberta.
+  openSearch: () => {
+    if (!usePalette.getState().open) usePalette.setState({ open: true, query: "" });
   },
 };
 
@@ -160,7 +184,7 @@ export async function startTrail(id: string) {
   if (trail.steps[0]?.wait === "modePrepare") setGmMode("play");
   setTool("move");
   dismissOffer(trail.role);
-  useTour.setState({ trailId: trail.id, step: 0, listOpen: false, busy: false, scene });
+  useTour.setState({ trailId: trail.id, step: 0, listOpen: false, busy: false, scene, signals: [] });
   const first = trail.steps[0];
   if (first) enterStep(first);
 }
@@ -173,7 +197,7 @@ export function nextStep() {
     void finishTrail(true);
     return;
   }
-  useTour.setState({ step: current.index + 1 });
+  useTour.setState({ step: current.index + 1, signals: [] });
   enterStep(next);
 }
 
@@ -184,7 +208,7 @@ export async function finishTrail(completed: boolean) {
   if (!trail) return;
   const nextDone = completed && !done.includes(trail.id) ? [...done, trail.id] : done;
   if (nextDone !== done) writeList(DONE_KEY, nextDone);
-  useTour.setState({ trailId: null, step: 0, scene: null, done: nextDone, busy: !!scene });
+  useTour.setState({ trailId: null, step: 0, scene: null, done: nextDone, busy: !!scene, signals: [] });
 
   const kept = scene ? !(await removeScene(scene)) : false;
   useTour.setState({ busy: false });

@@ -13,10 +13,25 @@ import type { MessageKey } from "../i18n/pt-BR";
 export type TourTarget = string | null;
 
 /** Condição que faz o passo avançar sozinho. Sem ela, o passo tem o botão *Entendi*. */
-export type TourWait = "modePrepare" | "modePlay" | "toolWalls" | "hasWall" | "mobOnMap";
+export type TourWait =
+  | "modePrepare"
+  | "modePlay"
+  | "toolWalls"
+  | "hasWall"
+  | "mobOnMap"
+  | "searchOpen"
+  | "searchTyped"
+  | "linkCopied"
+  | "sessionSaved";
+
+/**
+ * Coisa que aconteceu na tela e não fica no estado (copiar um link, salvar um arquivo): o lugar avisa com
+ * `tourSignal()`, e a condição confere se veio desde o começo do passo.
+ */
+export type TourSignal = "linkCopied" | "sessionSaved";
 
 /** O que o passo faz ao começar: leva até o lugar (troca de modo, de aba, de ferramenta). */
-export type TourGo = "panelScenes" | "panelMap" | "panelBestiary";
+export type TourGo = "panelScenes" | "panelMap" | "panelBestiary" | "panelInvite" | "panelPlayers" | "panelSession" | "openSearch";
 
 export interface TourStep {
   target: TourTarget;
@@ -55,6 +70,42 @@ export const TRAILS = [
       { target: "panel:bestiary", text: "tour.m1.s6", go: "panelBestiary" },
       { target: "map", text: "tour.m1.s7", wait: "mobOnMap" },
       { target: "gm-mode", text: "tour.m1.s8", wait: "modePlay" },
+    ],
+  },
+  {
+    id: "m4",
+    role: "gm",
+    name: "tour.m4.name",
+    minutes: 1,
+    done: "tour.m4.done",
+    steps: [
+      { target: "search", text: "tour.m4.s1", wait: "searchOpen" },
+      { target: "search-input", text: "tour.m4.s2", go: "openSearch", wait: "searchTyped" },
+      // Ao lado da busca, e não no meio da tela, onde cobriria a lista.
+      { target: "search-input", text: "tour.m4.s3" },
+    ],
+  },
+  {
+    id: "m5",
+    role: "gm",
+    name: "tour.m5.name",
+    minutes: 1,
+    done: "tour.m5.done",
+    steps: [
+      { target: "panel:invite", text: "tour.m5.s1", go: "panelInvite" },
+      { target: "invite-copy", text: "tour.m5.s2", wait: "linkCopied" },
+      { target: "panel:players", text: "tour.m5.s3", go: "panelPlayers" },
+    ],
+  },
+  {
+    id: "m6",
+    role: "gm",
+    name: "tour.m6.name",
+    minutes: 1,
+    done: "tour.m6.done",
+    steps: [
+      { target: "panel:session", text: "tour.m6.s1", go: "panelSession", wait: "sessionSaved" },
+      { target: "session-load", text: "tour.m6.s2" },
     ],
   },
 ] as const satisfies readonly TrailDef[];

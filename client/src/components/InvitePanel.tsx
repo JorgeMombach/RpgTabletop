@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Panel } from "./Panel";
 import { useT } from "../i18n";
+import { tourSignal } from "../tour/runTrail";
 
 /** QR code do endereço, para o jogador apontar a câmera do celular (E12). Gerado aqui mesmo, sem internet. */
 function QrImage({ value }: { value: string }) {
@@ -21,7 +22,8 @@ function QrImage({ value }: { value: string }) {
   return src ? <Image src={src} w={180} h={180} radius="sm" mx="auto" alt={t("invite.qrOf", { value })} /> : null;
 }
 
-function CopyRow({ value, label }: { value: string; label?: string }) {
+/** `forPlayers`: link de jogador, o que o tutorial destaca e espera copiar (B-34); o do mestre não conta. */
+function CopyRow({ value, label, forPlayers = false }: { value: string; label?: string; forPlayers?: boolean }) {
   const t = useT();
   const [showQr, setShowQr] = useState(false);
   return (
@@ -52,7 +54,15 @@ function CopyRow({ value, label }: { value: string; label?: string }) {
           </Tooltip>
           <CopyButton value={value} timeout={1500}>
             {({ copied, copy }) => (
-              <Button variant={copied ? "light" : "default"} color={copied ? "copper" : undefined} onClick={copy}>
+              <Button
+                data-tour={forPlayers ? "invite-copy" : undefined}
+                variant={copied ? "light" : "default"}
+                color={copied ? "copper" : undefined}
+                onClick={() => {
+                  copy();
+                  if (forPlayers) tourSignal("linkCopied");
+                }}
+              >
                 {copied ? t("invite.copied") : t("invite.copy")}
               </Button>
             )}
@@ -78,7 +88,7 @@ export function InvitePanel({ host }: { host: HostInfo }) {
       ) : (
         <Stack gap="xs">
           {host.addresses.map((a) => (
-            <CopyRow key={a.url} value={a.url} label={a.label} />
+            <CopyRow key={a.url} value={a.url} label={a.label} forPlayers />
           ))}
         </Stack>
       )}
