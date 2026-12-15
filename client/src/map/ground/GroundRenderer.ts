@@ -606,6 +606,7 @@ export class GroundRenderer {
     const width = Math.max(1, Math.round(view.width * ratio));
     const height = Math.max(1, Math.round(view.height * ratio));
     const fits = options.keepCanvas === true && canvas.width >= width && canvas.height >= height;
+    this.gestureDraw = options.keepCanvas === true;
     if (!fits && (canvas.width !== width || canvas.height !== height)) {
       canvas.width = width;
       canvas.height = height;
@@ -701,7 +702,7 @@ export class GroundRenderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.pass("water");
-    if (!waterDraft && !groundDiagnostics.skipPasses.has("water")) this.water.render(view, time, width, height); // TEMP B-39
+    if (!waterDraft) this.water.render(view, time, width, height);
     this.pass("groundBlits");
     // Pisos por cima da água e por baixo do relevo (a luz da encosta pega o piso; a face do penhasco o cobre).
     if (!this.floor.empty && this.floorImage) {
@@ -746,19 +747,25 @@ export class GroundRenderer {
     this.pass("walls");
     this.drawWalls(view, width, height, state, lightKey, reliefLight);
     this.pass("props");
-    if (!groundDiagnostics.skipPasses.has("props")) this.drawProps(view, width, height, state, lightKey, reliefLight, time); // TEMP B-39
+    this.drawProps(view, width, height, state, lightKey, reliefLight, time);
     this.pass("effects");
     this.drawEffects(view, width, height, time);
     this.pass("weather");
-    if (!groundDiagnostics.skipPasses.has("weather")) this.drawWeather(view, width, height); // TEMP B-39
+    this.drawWeather(view, width, height);
     this.pass("light");
-    if (this.light.active && !groundDiagnostics.skipPasses.has("light")) this.drawLight(view, width, height, time); // TEMP B-39
+    if (this.light.active) this.drawLight(view, width, height, time);
     this.pass("fog");
     this.drawFog(view, width, height, time);
     this.pass("frame");
-    if (!groundDiagnostics.skipPasses.has("frame")) this.drawFrame(view, width, height); // TEMP B-39
+    this.drawFrame(view, width, height);
     this.pass(null);
   }
+
+  /**
+   * O último desenho completo foi do meio de um arraste ou zoom (`keepCanvas`): a chuva no ar sai em meia resolução,
+   * nele e nos desenhos só do clima que vêm depois dele no mesmo tamanho (B-39).
+   */
+  private gestureDraw = false;
 
   /** Teste de desempenho (B-08): o passo que está sendo medido e quando começou. */
   private passLabel: string | null = null;
@@ -844,14 +851,20 @@ export class GroundRenderer {
     const skipGlow = !glowNow && this.weatherGlowBlank;
     this.weatherGlowBlank = !glowNow;
     // A cobertura do chão (poças, neve, molhado) é macia: meia resolução, ampliada (B-08). A chuva e o que brilha no ar
-    // têm riscos e pontos finos e ficam na resolução do canvas.
+    // têm riscos e pontos finos e ficam na resolução do canvas; no arraste e no zoom, a chuva também vai em meia (B-39:
+    // era o passo que mais pesava no gesto, e com o mapa andando os riscos finos não fazem falta; volta nítida ao soltar).
     this.pass("weatherCover");
     this.keepHalf("weatherGround", width, height, (halfWidth, halfHeight) => this.weather.drawCover(view, halfWidth, halfHeight, now, ground));
+    if (this.gestureDraw) {
+      this.pass("weatherAir");
+      this.keepHalf("weatherAir", width, height, (halfWidth, halfHeight) => this.weather.drawAir(view, halfWidth, halfHeight, now));
+    }
     for (const [label, draw, target] of [
       ["weatherAir", () => this.weather.drawAir(view, width, height, now), "weatherAir"],
       ["weatherGlow", () => this.weather.drawGlow(view, width, height, now), "weatherGlow"],
     ] as const) {
       if (skipGlow && target === "weatherGlow") continue;
+      if (this.gestureDraw && target === "weatherAir") continue;
       this.pass(label);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);

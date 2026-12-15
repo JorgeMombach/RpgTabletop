@@ -142,6 +142,24 @@ float heightShade() {
 }
 `;
 
+/**
+ * Só a sombra de objetos e tokens de uma tocha (B-39), no quadrado em volta dela: o mapa de luz da tocha a lê depois em
+ * cada leque. A marcha usa o meio da tocha (não a origem macia), então era a mesma nos 4 leques e saía 4 vezes.
+ */
+export const TORCH_SHADE_FRAGMENT = `#version 300 es
+precision highp float;
+${NO_UNROLL}
+in vec2 vCell;
+out vec4 outColor;
+uniform vec2 uCenter;
+uniform float uTorchHeight, uTorchSkip;
+uniform int uUseHeights;
+${HEIGHT_SAMPLE}
+${HEIGHT_SHADE}
+void main() {
+  outColor = vec4(heightShade(), 0.0, 0.0, 1.0);
+}`;
+
 export const TORCH_FRAGMENT = `#version 300 es
 precision highp float;
 ${NO_UNROLL}
@@ -149,14 +167,16 @@ in vec2 vCell;
 out vec4 outColor;
 uniform vec2 uCenter;
 uniform float uReach, uSeed, uStrength, uWeight, uTime;
-uniform float uTorchHeight, uTorchSkip;
-uniform int uUseHeights;
 uniform float uTinted;   // 1 = luz colorida (docs/design/luzes.md), com a cor uColor; 0 = a chama de sempre
 uniform vec3 uColor;
 uniform int uFlicker;    // 0 chama, 1 pouco (lanterna), 2 pulso (orbe)
+// sombra de objetos e tokens já calculada (TORCH_SHADE_FRAGMENT), no mesmo pixel do mapa de luz; 0 = sem sombra
+uniform sampler2D uShade;
+uniform int uShaded;
 ${NOISE}
-${HEIGHT_SAMPLE}
-${HEIGHT_SHADE}
+float heightShade() {
+  return uShaded == 0 ? 0.0 : texelFetch(uShade, ivec2(gl_FragCoord.xy), 0).r;
+}
 void main() {
   float d = distance(vCell, uCenter);
   float wobble = 1.0 + 0.04 * (noise(vec2(uTime * 3.0, uSeed * 7.0)) - 0.5);

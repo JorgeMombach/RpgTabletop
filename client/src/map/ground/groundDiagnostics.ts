@@ -5,8 +5,6 @@
 export const groundDiagnostics = {
   /** Não copiar as imagens da placa para as telas 2D (`copyTo`): as camadas mostram a imagem antiga. */
   skipCopies: false,
-  // TEMP B-39: passos do chão desligados no A/B da praia
-  skipPasses: new Set<string>(),
   /** O vigia de aparelho lento não para a animação (para medir quanto ela pesa na placa). */
   ignoreStall: false,
   /**

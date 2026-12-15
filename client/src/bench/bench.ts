@@ -3,7 +3,7 @@ import Konva from "konva";
 import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
-import { beach, beachAB } from "./beach";
+import { beach } from "./beach";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
@@ -77,12 +77,12 @@ export interface BenchReport {
 declare global {
   interface Window {
     /** O teste de desempenho (só em desenvolvimento, com `?bench`). */
-    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag; beach: typeof beach; beachAB: typeof beachAB };
+    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag; beach: typeof beach };
   }
 }
 
 /** A praia com chuva à noite (B-39), exposta junto com o resto do teste. */
-export { beach, beachAB };
+export { beach };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
