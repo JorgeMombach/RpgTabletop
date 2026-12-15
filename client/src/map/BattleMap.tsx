@@ -41,7 +41,7 @@ import { fogLit, fogViewers, type FogRows, type FogScene } from "./ground/fogGeo
 import type { FogInput } from "./ground/fogPass";
 import { useTokenDrag } from "./dragFollow";
 import { lightSources, type Dragging } from "./ground/lightSources";
-import { GM_FLOOR, sceneLightAt } from "./ground/sceneLight";
+import { GM_FLOOR, litClock, sceneLightAt } from "./ground/sceneLight";
 import type { LightingInput } from "./ground/lightPass";
 import { CurrentLines } from "./water/CurrentLines";
 import { BridgeLayer } from "./bridge/BridgeLayer";
@@ -1649,6 +1649,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const frameCols = state.battle.map.frame?.cols;
   const frameRows = state.battle.map.frame?.rows;
   const lightFrame = useMemo(() => (frameCols !== undefined && frameRows !== undefined ? { cols: frameCols, rows: frameRows } : null), [frameCols, frameRows]);
+  // Cena fechada (B-32): o mapa acende como noite sem lua, qualquer que seja a hora do jogo.
+  const { minutes: litMinutes, moon: litMoon } = litClock(state.battle.weather);
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit
@@ -1656,15 +1658,15 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             blockers,
             sources: lightSources(tokens, state.battle.torches, grid, dragging, blockers),
             ...roofs,
-            minutes: state.battle.weather.minutes,
-            moon: state.battle.weather.moon,
+            minutes: litMinutes,
+            moon: litMoon,
             // O mestre nunca fica no breu (dá para trabalhar); quem vê como jogador (outra visão) vê o breu deles.
             floor: gm ? GM_FLOOR : null,
             frame: lightFrame,
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofs, state.battle.torches, torchKey, state.battle.weather.minutes, state.battle.weather.moon, gm, dragging, grid, lightFrame],
+    [groundLit, blockers, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
@@ -1723,7 +1725,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     [groundLit, weatherState.kind, weatherState.intensity, weatherState.wind, weatherState.startedAt, reduceFx, roofs.rooms],
   );
   // Chuva, neve e afins escurecem com a luz da cena (sem sombra de parede); o que brilha sozinho não muda.
-  const sceneLight = sceneLightAt(state.battle.weather.minutes, state.battle.weather.moon);
+  const sceneLight = sceneLightAt(litMinutes, litMoon);
   // Poeira das dunas (docs/design/relevo.md, etapa 3): com clima de vento, para o lado do vento do clima.
   const dustLevel = duneDustLevel(state.battle.weather);
   const dustDirection: 1 | -1 = state.battle.weather.wind < 0 ? -1 : 1;

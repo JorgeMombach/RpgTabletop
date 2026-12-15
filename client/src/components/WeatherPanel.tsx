@@ -1,4 +1,4 @@
-import { Button, Select, Slider, Stack, Text } from "@mantine/core";
+import { Button, Select, Slider, Stack, Switch, Text } from "@mantine/core";
 import { IconVolume } from "@tabler/icons-react";
 import { LIMITS, WEATHERS, type ClientState, type WeatherId } from "@rpg/shared";
 import { useState } from "react";
@@ -107,6 +107,8 @@ export function WeatherPanel({ state }: { state: ClientState }) {
           )}
         </>
       )}
+      {/* Cena fechada (B-32): a hora do jogo anda, mas o mapa fica no escuro (noite sem lua). */}
+      <Switch label={t("weather.indoor")} description={t("weather.indoorHint")} checked={!!w.indoor} onChange={(e) => act("weather:set", { indoor: e.currentTarget.checked })} />
       {/* A hora do dia e a lua mudam no relógio do canto do mapa (B-31). */}
       <Stack gap={2}>
         <Text size="xs" c="dimmed">

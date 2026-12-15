@@ -240,5 +240,8 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
     items.push({ key: `weather:${id}`, label: weatherLabel(id), group: "palette.groupWeather", run: () => void act("weather:set", { kind: id }) });
   }
   items.push({ key: "weather:none", label: t("weather.none"), group: "palette.groupWeather", run: () => void act("weather:set", { kind: null }) });
+  // Cena fechada (B-32): um item que liga ou desliga, com o nome do que vai fazer.
+  const indoor = !!state.battle.weather.indoor;
+  items.push({ key: "weather:indoor", label: t(indoor ? "sky.indoorOpen" : "weather.indoor"), group: "palette.groupWeather", run: () => void act("weather:set", { indoor: !indoor }) });
   return items;
 }

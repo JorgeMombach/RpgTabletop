@@ -1,4 +1,4 @@
-import type { LightId } from "@rpg/shared";
+import { LIGHT_PRESETS, type LightId, type WeatherState } from "@rpg/shared";
 
 /**
  * Luz da cena (docs/design/luz.md), com os números do teste aprovado (`docs/design/luz-teste.html`): cor ambiente, sol
@@ -66,6 +66,14 @@ export function sceneLightAt(minutes: number, moon: boolean): SceneLight {
     return blendSceneLight(start, end, k * k * (3 - 2 * k));
   }
   return pick("night");
+}
+
+/**
+ * Hora e lua que acendem o mapa. Cena fechada (B-32, caverna, masmorra): a hora do jogo anda, mas a luz é a da noite sem
+ * lua, a qualquer hora (como a faixa `lightBand` do servidor).
+ */
+export function litClock(weather: Pick<WeatherState, "minutes" | "moon" | "indoor">): { minutes: number; moon: boolean } {
+  return weather.indoor ? LIGHT_PRESETS.night : { minutes: weather.minutes, moon: weather.moon };
 }
 
 /** Luz de dentro dos cômodos fechados (docs/design/paredes.md): a parte do sol que entra ("bem de leve"). */

@@ -425,7 +425,23 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
       - o mapa ainda desenha a cena fechada pela hora; só a faixa de luz do servidor, que dá o alcance da visão na névoa, já fica escura;
       - falta o interruptor *Cena fechada* no painel *Clima* e o sinal no relógio do céu;
       - nada conferido na tela.
-    - **Próximo:** parte 6b. Client da cena fechada: `sceneLightAt`/`lightPass` com `indoor`, interruptor no `WeatherPanel`, sinal no `SkyClock`, busca. Depois, fotos e conferência na tela.
+  - **Fase 4, parte 6b (2026-12-14): cena fechada na tela.**
+    - **Luz:** `litClock(weather)` em `map/ground/sceneLight.ts` devolve a hora e a lua que acendem o mapa; cena fechada = `LIGHT_PRESETS.night` (22h, sem lua). `BattleMap` passa isso ao `LightingInput` (luz, sombras, sol do relevo) e ao `sceneLight` do clima. A hora do jogo não muda. Teste em `scene-light.test.ts`.
+    - **Painel e relógio:**
+      - `WeatherPanel` ganhou o `Switch` *Cena fechada (sempre escura)*;
+      - no `SkyClock`, o medalhão mostra uma porta (`IconDoor`) e o relógio aberto troca o botão da lua por *Cena fechada*, que reabre a cena;
+      - o resumo do medalhão ganha "· Cena fechada".
+    - **Busca:** o item *Cena fechada* / *Abrir a cena* fica no grupo Clima (`runCommand.ts`, coisas do jogo).
+    - Textos `weather.indoor*` e `sky.indoor*` nos 3 idiomas.
+    - typecheck e 849 testes passaram.
+    - **Conferido na tela como mestre:**
+      - interruptor ao meio-dia (mapa escuro);
+      - porta no medalhão e botão no relógio, que reabre a cena;
+      - Ctrl+K "fechada".
+    - Fotos `.dev/fotos/b32/80-*` a `83-*`.
+    - **Desempenho:** não medido; só muda a entrada da luz (a mesma das 22h), sem passe novo.
+    - **Não conferido:** a visão do jogador numa cena fechada. Ele recebe o mesmo `weather.indoor`, e a luz sai da mesma função.
+    - **Fase 4 do B-32 concluída** (partes 1 a 6). **Próximo:** o dono testa a 2.18 inteira pelo roteiro `docs/testes/2.18.md` (B e C saíram por decisão do dono).
   - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):

@@ -4,6 +4,7 @@ import {
   IconCloudOff,
   IconCloudRain,
   IconCloudStorm,
+  IconDoor,
   IconDroplet,
   IconFlame,
   IconFlower,
@@ -247,7 +248,7 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
   // A lua só conta na faixa da noite (a mesma do servidor): só então o mestre troca lua cheia / sem lua.
   const darkHour = ["night", "moon"].includes(lightBand(minutes, weather.moon));
   const kindName = weather.kind ? weatherLabel(weather.kind) : t("weather.none");
-  const summary = `${clockTime(minutes)} · ${t(periodKey(hour))} · ${weather.kind ? `${kindName} ${Math.round(weather.intensity * 100)}%` : kindName}`;
+  const summary = `${clockTime(minutes)} · ${t(periodKey(hour))} · ${weather.kind ? `${kindName} ${Math.round(weather.intensity * 100)}%` : kindName}${weather.indoor ? ` · ${t("sky.indoor")}` : ""}`;
 
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -406,6 +407,13 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
       <text x={28} y={45} textAnchor="middle" fontSize={10} fontWeight={700} fill="#ECE4D4" style={{ fontVariantNumeric: "tabular-nums" }}>
         {clockTime(minutes)}
       </text>
+      {/* Cena fechada (B-32): o céu mostra a hora do jogo, mas o mapa fica escuro; a porta avisa. */}
+      {weather.indoor && (
+        <g>
+          <circle cx={10} cy={10} r={9.5} fill="#1F1B25" stroke="#A9844F" strokeWidth={1.2} />
+          <IconDoor x={4} y={4} size={12} stroke={2} color="#ECE4D4" />
+        </g>
+      )}
       {weather.kind &&
         (() => {
           const KindIcon = WEATHER_ICON[weather.kind];
@@ -546,7 +554,16 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
                   return <circle key={bead} cx={CX - 20 + bead * 10} cy={CY + 24} r={3} fill={on ? "#D8B47A" : "#3D3446"} stroke={on ? "#F3CF6A" : "#4a4054"} strokeWidth={0.8} />;
                 })}
             </g>
-            {darkHour && (
+            {weather.indoor ? (
+              // Na cena fechada a lua não conta: no lugar dela, o aviso, que reabre a cena com um clique.
+              <g className="sky-moon" role="button" aria-label={t("sky.indoorOpen")} onClick={() => void act("weather:set", { indoor: false })}>
+                <title>{t("sky.indoorOpen")}</title>
+                <rect x={CX - 44} y={CY + 60} width={88} height={17} rx={8.5} fill="#A9844F" stroke="#D8B47A" strokeWidth={0.8} />
+                <text x={CX} y={CY + 72.5} textAnchor="middle" fontSize={11} fontWeight={700} fill="#1F1B25" pointerEvents="none">
+                  {t("sky.indoor")}
+                </text>
+              </g>
+            ) : darkHour && (
               <g className="sky-moon" role="button" aria-pressed={weather.moon} aria-label={t("sky.moonToggle")} onClick={() => void act("weather:set", { moon: !weather.moon })}>
                 <rect x={CX - 30} y={CY + 60} width={60} height={17} rx={8.5} fill={weather.moon ? "#A9844F" : "#2B2433"} stroke="#D8B47A" strokeWidth={0.8} />
                 <text x={CX} y={CY + 72.5} textAnchor="middle" fontSize={11} fontWeight={700} fill={weather.moon ? "#1F1B25" : "#ECE4D4"} pointerEvents="none">

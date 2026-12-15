@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DAY_MINUTES, LIGHT_PRESETS, type LightId } from "@rpg/shared";
-import { SCENE_LIGHT, sceneLightAt } from "../../client/src/map/ground/sceneLight";
+import { SCENE_LIGHT, litClock, sceneLightAt } from "../../client/src/map/ground/sceneLight";
 
 // B-31: a luz do mapa é contínua pela hora do dia; nas horas das luzes de antes ela é exatamente a luz de antes.
 describe("luz da cena pela hora do dia", () => {
@@ -28,5 +28,11 @@ describe("luz da cena pela hora do dia", () => {
       assert.ok(jump < 0.02, `salto às ${minutes} min: ${jump}`);
       previous = light;
     }
+  });
+
+  it("cena fechada (B-32): acende como a noite sem lua a qualquer hora; aberta, pela hora e pela lua", () => {
+    const closed = litClock({ minutes: 12 * 60, moon: true, indoor: true });
+    assert.deepEqual(sceneLightAt(closed.minutes, closed.moon), SCENE_LIGHT.night);
+    assert.deepEqual(litClock({ minutes: 12 * 60, moon: true }), { minutes: 12 * 60, moon: true });
   });
 });
