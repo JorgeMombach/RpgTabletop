@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useT } from "../i18n";
 import { returnToTable } from "../logWindow";
 import { useApp } from "../store";
-import { D20Emblem } from "./D20Emblem";
+import { Logo } from "./Logo";
 import { RollLog } from "./RollLog";
 import { ChatBar } from "./ChatBar";
 
@@ -31,7 +31,7 @@ export function LogWindow() {
   return (
     <div className="log-window">
       <Group gap="xs" wrap="nowrap" className="log-window-head">
-        <D20Emblem size={20} />
+        <Logo size={20} />
         <Title order={4} style={{ flex: 1, minWidth: 0 }}>
           {t("logWindow.heading")}
         </Title>

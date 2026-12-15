@@ -7,7 +7,7 @@ import { useT, type MessageKey } from "../i18n";
 import { setLayoutChoice } from "../layout";
 import { leave } from "../session";
 import { select, useApp } from "../store";
-import { D20Emblem } from "./D20Emblem";
+import { Logo } from "./Logo";
 import { DiceOverlay } from "./DiceOverlay";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
@@ -82,7 +82,7 @@ export function MobileShell({ state }: { state: ClientState }) {
   return (
     <div className="mobile-shell">
       <Group component="header" className="mobile-top" justify="space-between" wrap="nowrap" gap="xs" px="sm">
-        <D20Emblem size={22} />
+        <Logo size={22} />
         {myTurn ? (
           <Text size="sm" fw={700} c="bronze.4" className="turn-status">
             {t("top.yourTurn")}

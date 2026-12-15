@@ -5,7 +5,7 @@ import { tableTile } from "../map/tableArt";
 import { useT, type MessageKey } from "../i18n";
 import { join, savedName } from "../session";
 import { useApp } from "../store";
-import { D20Emblem } from "./D20Emblem";
+import { LogoSeal } from "./Logo";
 import { LanguageMenu } from "./LanguageMenu";
 import { useShallow } from "zustand/react/shallow";
 
@@ -90,7 +90,7 @@ export function JoinScreen() {
         <Stack gap="lg" align="stretch">
           <Center>
             <div className="join-emblem">
-              <D20Emblem />
+              <LogoSeal size={132} />
             </div>
           </Center>
           <Stack gap={4} align="center">

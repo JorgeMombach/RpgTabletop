@@ -10,7 +10,7 @@ import { useT } from "../i18n";
 import { useApp } from "../store";
 import { AlliesPanel } from "./AlliesPanel";
 import { CloseGuard } from "./CloseGuard";
-import { D20Emblem } from "./D20Emblem";
+import { Logo } from "./Logo";
 import { ColumnResizer, LAYOUT, useColumnWidths } from "./ColumnResizer";
 import { DiceOverlay } from "./DiceOverlay";
 import { DicePanel } from "./DicePanel";
@@ -96,7 +96,7 @@ function sameSettings(before: { state: ClientState; size?: "md" | "lg" }, after:
  * redesenhar a cada mensagem (medido no dev: ~25 ms por envio só com eles).
  */
 const Chrome = {
-  D20Emblem: memo(D20Emblem),
+  Logo: memo(Logo),
   HandoutButton: memo(HandoutButton),
   JournalButton: memo(JournalButton),
   ShortcutsButton: memo(ShortcutsButton),
@@ -138,7 +138,7 @@ function DesktopShell({ state }: { state: ClientState }) {
     >
       <Group component="header" className="topbar" justify="space-between" wrap="nowrap" gap="md" px="md">
         <Group gap={6} wrap="nowrap">
-          <Chrome.D20Emblem size={24} />
+          <Chrome.Logo size={24} />
           <Text fw={700} ff="heading" c="bronze.4" fz={18}>
             Jamal's Tabletop
           </Text>
