@@ -64,4 +64,5 @@ Rode como o teste inteiro (a promessa numa chamada, a espera em outra). Para ach
 
 - `medianMs` / `p95Ms` / `worstMs`: tempo entre quadros (16,7 = 60 fps; 33 = 30 fps). O `p95` é o que se sente como engasgo.
 - `heapMb`: memória do JS no fim do cenário. Varia com o coletor de lixo; só uma subida grande e repetida indica vazamento.
+- `resolutionMin`: menor resolução do chão no cenário (1 = pixels da tela). Abaixo de 1, o regulador baixou por quadros perdidos (B-38).
 - `gl`: texturas, buffers, programas e framebuffers vivos na placa de vídeo. Deve ficar estável entre o começo e o fim do `water50`.

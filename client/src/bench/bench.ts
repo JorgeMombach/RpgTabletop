@@ -7,6 +7,8 @@ import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
 import { useApp } from "../store";
+import { setSkyDraft } from "../map/skyDraft";
+import { useGroundOutputs } from "../map/ground/groundOutputs";
 import { act } from "../actions";
 import { t } from "../i18n";
 
@@ -35,6 +37,7 @@ export type ScenarioId =
   | "tokenSlide"
   | "attacks"
   | "dayCycle"
+  | "dayCycleWatch"
   | "wind"
   | "chat"
   | "forestWind";
@@ -47,6 +50,8 @@ export interface ScenarioResult {
   /** Memória do JS no fim (MB); `null` fora do Chromium. */
   heapMb: number | null;
   gl: GlCounts;
+  /** Menor resolução do chão durante o cenário (B-38; 1 = os pixels da tela): o regulador baixa com quadros perdidos. */
+  resolutionMin: number;
 }
 
 export interface BenchReport {
@@ -109,9 +114,11 @@ export async function measure(action: () => Promise<void>, tailMs = 500): Promis
   const intervals: number[] = [];
   let running = true;
   let previous = performance.now();
+  let resolutionMin = useGroundOutputs.getState().resolution;
   const tick = (now: number) => {
     intervals.push(now - previous);
     previous = now;
+    resolutionMin = Math.min(resolutionMin, useGroundOutputs.getState().resolution);
     if (running) requestAnimationFrame(tick);
   };
   requestAnimationFrame((now) => {
@@ -125,7 +132,7 @@ export async function measure(action: () => Promise<void>, tailMs = 500): Promis
   const sorted = [...intervals].sort((a, b) => a - b);
   const at = (fraction: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] : 0);
   const round = (value: number) => Math.round(value * 10) / 10;
-  return { frames: intervals.length, medianMs: round(at(0.5)), p95Ms: round(at(0.95)), worstMs: round(sorted[sorted.length - 1] ?? 0), heapMb: heapMb(), gl: glCounts() };
+  return { frames: intervals.length, medianMs: round(at(0.5)), p95Ms: round(at(0.95)), worstMs: round(sorted[sorted.length - 1] ?? 0), heapMb: heapMb(), gl: glCounts(), resolutionMin: Math.round(resolutionMin * 100) / 100 };
 }
 
 /** O palco do mapa (o maior conteúdo do Konva na tela). */
@@ -326,13 +333,38 @@ async function attacksScenario(attackerId: string, targetIds: string[]) {
 }
 
 /**
- * Girar a hora do dia (B-31): um dia inteiro em passos de 15 minutos, um envio a cada 120 ms (o ritmo do arraste no
- * relógio do mapa). A luz, as sombras das paredes e o sol do relevo andam juntos; no fim volta para a noite da cena.
+ * Girar a hora do dia (B-31), como o relógio do mapa faz desde o B-38: um dia inteiro em ~11,5 s, a hora local
+ * (`setSkyDraft`) mudando a cada quadro e um envio ao servidor a cada 500 ms. A luz, as sombras das paredes e o sol do
+ * relevo andam juntos; no fim solta e volta para a noite da cena. (Até o B-38: um envio a cada 120 ms, sem hora local.)
  */
 async function dayCycleScenario() {
-  for (let minutes = 0; minutes < DAY_MINUTES; minutes += 15) {
-    void act("weather:set", { minutes });
-    await wait(120);
+  const durationMs = 11_500;
+  // Parte da hora da cena, como a mão do relógio (um salto grande no começo seria a troca suave, não o giro).
+  const startMinutes = useApp.getState().state?.battle.weather.minutes ?? 0;
+  const started = performance.now();
+  let lastSend = -Infinity;
+  for (let elapsed = 0; elapsed < durationMs; elapsed = performance.now() - started) {
+    const minutes = Math.round(startMinutes + (elapsed / durationMs) * DAY_MINUTES) % DAY_MINUTES;
+    setSkyDraft(minutes);
+    if (elapsed - lastSend >= 500) {
+      lastSend = elapsed;
+      void act("weather:set", { minutes });
+    }
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  setSkyDraft(null);
+  await act("weather:set", { light: "night" });
+  await settle();
+}
+
+/**
+ * O mesmo giro visto por quem só recebe (B-38: os jogadores): sem hora local, um envio a cada 500 ms, cada um ~1 h
+ * depois do anterior (saltos grandes: a luz troca suave).
+ */
+async function dayCycleWatchScenario() {
+  for (let step = 0; step < 23; step++) {
+    void act("weather:set", { minutes: Math.round((step / 23) * DAY_MINUTES) });
+    await wait(500);
   }
   await act("weather:set", { light: "night" });
   await settle();
@@ -555,6 +587,11 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       fitMap();
       await settle();
       scenarios.dayCycle = await measure(dayCycleScenario, 0);
+    }
+    if (wanted("dayCycleWatch")) {
+      fitMap();
+      await settle();
+      scenarios.dayCycleWatch = await measure(dayCycleWatchScenario, 0);
     }
     // vento girando e chat (B-38): envios do estado que mexem no mapa e que não mexem
     if (wanted("wind")) {

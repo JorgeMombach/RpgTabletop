@@ -20,6 +20,19 @@ export function lightBand(minutes: number, moon: boolean, indoor = false): Light
   return moon ? "moon" : "night";
 }
 
+/** Até quantos minutos de diferença a luz do mapa troca na hora, sem a troca suave (B-38). */
+export const SMALL_CLOCK_STEP_MINUTES = 45;
+
+/**
+ * Passo pequeno do relógio (girar o relógio do céu, rolar o mouse nele): a luz troca na hora. A troca suave redesenha
+ * o chão inteiro por meio segundo, e passos seguidos a mantinham ligada o tempo todo (30 fps no giro). Salto grande
+ * (*Passar 8 h*, outra cena) continua suave. Conta a volta da meia-noite (23h50 → 0h10 são 20 min).
+ */
+export function smallClockStep(fromMinutes: number, toMinutes: number): boolean {
+  const difference = Math.abs(toMinutes - fromMinutes) % DAY_MINUTES;
+  return Math.min(difference, DAY_MINUTES - difference) <= SMALL_CLOCK_STEP_MINUTES;
+}
+
 /**
  * Hora e lua de cada luz de antes (arquivo de sessão antigo e `weather:set` com `light`): a hora em que a luz contínua é
  * igual à luz daquele nome.

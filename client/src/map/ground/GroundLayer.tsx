@@ -11,6 +11,7 @@ import { recordGroundPaint } from "../frameStats";
 import { loadPropDetails } from "../props/propDetails";
 import { usePropDrag } from "../props/propDrag";
 import { useTokenDrag } from "../dragFollow";
+import { useSkyDraft } from "../skyDraft";
 import { useIconWarmup } from "../iconWarmup";
 import type { TokenCaster } from "./shadowCasters";
 import { setDrawnView, useGroundOutputs, type DrawnView } from "./groundOutputs";
@@ -54,8 +55,7 @@ const NO_RELIEF: ReliefChunks = {};
 /** Espera depois do último traço de relevo antes de refazer a costa do mar (pintar relevo não refaz a água a cada traço). */
 const SEA_RELIEF_SETTLE_MS = 600;
 /** Passo da hora (minutos) em que a sombra do relevo acompanha o sol (B-31). */
-const RELIEF_SUN_STEP = 30;
-/** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
+const RELIEF_SUN_STEP = 30;/** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
 const ZOOM_OUT_MARGIN = 1.4;
 
 /** As imagens desenhadas na visão `drawn` cobrem a tela inteira na visão atual. */
@@ -688,10 +688,13 @@ export const GroundLayer = memo(function GroundLayer({
   }, [renderer, fog]);
 
   // Luz: paredes, tochas e luz da cena (a geometria só é refeita, e o chão redesenhado, quando algo muda de fato).
+  // Girando o relógio do céu (B-38), vale a hora local de quem gira; cena fechada fica escura a qualquer hora.
+  const skyDraft = useSkyDraft((draft) => draft.minutes);
+  const litLighting = useMemo(() => (lighting && skyDraft !== null && !weather.indoor ? { ...lighting, minutes: skyDraft } : lighting), [lighting, skyDraft, weather.indoor]);
   useEffect(() => {
-    if (!renderer || !lighting) return;
-    if (renderer.setLighting(lighting, animate)) setVersion((value) => value + 1);
-  }, [renderer, lighting, animate]);
+    if (!renderer || !litLighting) return;
+    if (renderer.setLighting(litLighting, animate)) setVersion((value) => value + 1);
+  }, [renderer, litLighting, animate]);
 
   // Qualidade do mapa no desenho do terreno (B-19): Leve sem relevo nem sombra, Nítida com grão e brilho.
   useEffect(() => {
@@ -702,13 +705,17 @@ export const GroundLayer = memo(function GroundLayer({
 
   // Sombra do relevo: segue a luz da cena (sem luz na placa, fica a de dia). Recalcular a sombra do relevo pesa: ela
   // anda em passos de meia hora do jogo (girar o relógio não refaz a cada minuto), a luz geral acompanha minuto a minuto.
-  const reliefMinutes = Math.round((lighting?.minutes ?? LIGHT_PRESETS.day.minutes) / RELIEF_SUN_STEP) * RELIEF_SUN_STEP;
-  const reliefMoon = lighting?.moon ?? false;
+  // Girando o relógio (hora local), a sombra do relevo espera soltar (B-38): refeita a cada meia hora no meio do giro,
+  // ela somava ao desenho da luz e derrubava o mapa para 15–30 fps. Uma espera por tempo não serve: um quadro lento no
+  // meio do giro a deixava passar, e a sombra refeita puxava mais quadros lentos.
+  const reliefMinutes = Math.round((litLighting?.minutes ?? LIGHT_PRESETS.day.minutes) / RELIEF_SUN_STEP) * RELIEF_SUN_STEP;
+  const reliefMoon = litLighting?.moon ?? false;
+  const spinning = skyDraft !== null;
   useEffect(() => {
-    if (!renderer) return;
+    if (!renderer || spinning) return;
     renderer.setReliefSun(sceneLightAt(reliefMinutes, reliefMoon));
     setVersion((value) => value + 1);
-  }, [renderer, reliefMinutes, reliefMoon]);
+  }, [renderer, reliefMinutes, reliefMoon, spinning]);
 
   // Relógio da água: no máximo 30 quadros por segundo, só com água na tela. Cada quadro passa pelo detector (o mesmo
   // do vento): aparelho que não aguenta para a água e as plantas. Aba oculta: o navegador já pausa.

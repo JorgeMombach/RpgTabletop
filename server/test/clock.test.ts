@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LIGHT_PRESETS, lightBand, type ActionResult } from "@rpg/shared";
+import { LIGHT_PRESETS, lightBand, smallClockStep, type ActionResult } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
@@ -12,6 +12,17 @@ function errorOf(res: ActionResult): string {
   assert.equal(res.ok, false, "deveria recusar");
   return res.ok ? "" : res.error;
 }
+
+describe("troca suave da luz (B-38)", () => {
+  it("passo pequeno do relógio troca na hora; salto grande, suave; conta a volta da meia-noite", () => {
+    assert.equal(smallClockStep(15 * 60, 15 * 60 + 15), true, "15 min");
+    assert.equal(smallClockStep(15 * 60, 15 * 60 + 45), true, "45 min");
+    assert.equal(smallClockStep(15 * 60, 16 * 60), false, "1 h");
+    assert.equal(smallClockStep(15 * 60, 23 * 60), false, "Passar 8 h");
+    assert.equal(smallClockStep(23 * 60 + 50, 10), true, "23h50 → 0h10");
+    assert.equal(smallClockStep(10, 23 * 60 + 50), true, "0h10 → 23h50");
+  });
+});
 
 describe("hora do jogo", () => {
   it("a luz segue a hora: dia, entardecer (amanhecer e fim de tarde) e noite ou luar; cena fechada é sempre noite", () => {

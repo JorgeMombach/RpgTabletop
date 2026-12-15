@@ -23,6 +23,7 @@ import { act } from "../actions";
 import { clockTime } from "../components/ClockPanel";
 import { useT, type MessageKey } from "../i18n";
 import { weatherLabel } from "../labels";
+import { setSkyDraft } from "./skyDraft";
 
 /**
  * Hora do dia e clima num controle só (B-31, docs/design/hora-clima-teste.html, *Visual: Novo*): um medalhão no canto do
@@ -96,8 +97,11 @@ const MEDAL_TOP = 10;
 const MEDAL_RIGHT = 12;
 const MEDAL_GAP = 6;
 const GROUP_GAP = 0.07;
-/** Intervalo entre os envios da hora ao arrastar (o último sempre vai). */
-const SEND_MS = 120;
+/**
+ * Intervalo entre os envios da hora ao arrastar (o último sempre vai). O mapa de quem gira segue a hora local
+ * (`setSkyDraft`, no máximo a cada 120 ms); cada envio redesenha a tela de todos, então vai devagar (B-38).
+ */
+const SEND_MS = 500;
 const STEP_MINUTES = 15;
 
 const wrapMinutes = (minutes: number) => ((Math.round(minutes) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
@@ -252,6 +256,7 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
 
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
+    setSkyDraft(null);
   }, []);
 
   function flush() {
@@ -262,25 +267,44 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
 
   /** Soltou e tudo foi enviado: a hora local sai e vale a do servidor (que já recebeu a última). */
   function settle() {
-    if (!dragging.current && pending.current === null && timer.current === null) setDraft(null);
+    if (dragging.current || pending.current !== null || timer.current !== null) return;
+    setDraft(null);
+    setSkyDraft(null);
+  }
+
+  /** Um envio por `SEND_MS`; sem nada pendente, a corrente para e a hora local sai (se já soltou). */
+  function tick() {
+    if (pending.current === null) {
+      timer.current = null;
+      settle();
+      return;
+    }
+    flush();
+    timer.current = window.setTimeout(tick, SEND_MS);
   }
 
   function queueMinutes(value: number) {
     const next = wrapMinutes(value);
     setDraft(next);
+    setSkyDraft(next);
     pending.current = next;
     if (timer.current !== null) return;
     flush();
-    const tick = () => {
-      if (pending.current === null) {
-        timer.current = null;
-        settle();
-        return;
-      }
+    timer.current = window.setTimeout(tick, SEND_MS);
+  }
+
+  /**
+   * Soltou o ponteiro: a última hora vai na hora (sem esperar o próximo envio). A hora local fica mais um intervalo,
+   * até a resposta do servidor chegar (sair antes faria a mão voltar para a hora velha).
+   */
+  function release() {
+    dragging.current = false;
+    if (pending.current !== null && timer.current !== null) {
+      window.clearTimeout(timer.current);
       flush();
       timer.current = window.setTimeout(tick, SEND_MS);
-    };
-    timer.current = window.setTimeout(tick, SEND_MS);
+    }
+    settle();
   }
 
   function setIntensity(delta: number) {
@@ -377,8 +401,7 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
     queueMinutes(minutesFromPointer(event));
     const onMove = (moveEvent: PointerEvent) => queueMinutes(minutesFromPointer(moveEvent));
     const onUp = () => {
-      dragging.current = false;
-      settle();
+      release();
       dial.removeEventListener("pointermove", onMove);
       dial.removeEventListener("pointerup", onUp);
       dial.removeEventListener("pointercancel", onUp);

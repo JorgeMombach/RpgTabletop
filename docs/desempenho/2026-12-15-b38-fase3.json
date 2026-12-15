@@ -1,0 +1,59 @@
+{
+  "nota": "B-38 fase 3, build de produção (VITE_BENCH=1), 1600x900. dayCycle 1: página recém-aberta (primeiro dia da sessão); dayCycle 2: mesma página; dayCycleWatch: o giro visto por quem só recebe.",
+  "rodadas": [
+    {
+      "when": "2026-12-15T12:41:03.969Z",
+      "version": "2.17.0",
+      "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "scenarios": {
+        "dayCycle": {
+          "frames": 550,
+          "medianMs": 16.7,
+          "p95Ms": 49.7,
+          "worstMs": 366.6,
+          "heapMb": 153.5,
+          "gl": { "textures": 91, "buffers": 74, "programs": 92, "framebuffers": 12 },
+          "resolutionMin": 1
+        }
+      },
+      "connections": null
+    },
+    {
+      "when": "2026-12-15T12:41:21.054Z",
+      "version": "2.17.0",
+      "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "scenarios": {
+        "dayCycle": {
+          "frames": 736,
+          "medianMs": 16.7,
+          "p95Ms": 17.1,
+          "worstMs": 50.3,
+          "heapMb": 236.8,
+          "gl": { "textures": 91, "buffers": 74, "programs": 92, "framebuffers": 12 },
+          "resolutionMin": 1
+        }
+      },
+      "connections": null
+    },
+    {
+      "when": "2026-12-15T12:41:38.419Z",
+      "version": "2.17.0",
+      "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "scenarios": {
+        "dayCycleWatch": {
+          "frames": 563,
+          "medianMs": 16.8,
+          "p95Ms": 33.7,
+          "worstMs": 83.2,
+          "heapMb": 148.7,
+          "gl": { "textures": 91, "buffers": 74, "programs": 92, "framebuffers": 12 },
+          "resolutionMin": 1
+        }
+      },
+      "connections": null
+    }
+  ]
+}

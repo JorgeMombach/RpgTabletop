@@ -1,6 +1,6 @@
 import type { TorchFlicker } from "../torchModels";
 import type { TorchDraw } from "./torchPass";
-import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, lightBand, type Segment, type FrameClip } from "@rpg/shared";
+import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, lightBand, smallClockStep, type Segment, type FrameClip } from "@rpg/shared";
 import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_BLUR_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
@@ -197,9 +197,10 @@ export class LightPass {
       this.current = this.goal;
       this.fadeStart = -Infinity;
     } else if (sceneChanged) {
-      // Parte de onde a luz está agora (mesmo no meio de outra troca).
+      // Parte de onde a luz está agora (mesmo no meio de outra troca). Passo pequeno do relógio troca na hora (B-38).
+      const small = previous.moon === input.moon && smallClockStep(previous.minutes, input.minutes);
       this.fadeFrom = this.current;
-      this.fadeStart = animate ? performance.now() : -Infinity;
+      this.fadeStart = animate && !small ? performance.now() : -Infinity;
     }
     if (input.blockers !== previous?.blockers) {
       const blockersJson = JSON.stringify(input.blockers);
