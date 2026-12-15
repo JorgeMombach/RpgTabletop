@@ -571,7 +571,11 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     | vaivém rápido, enquadrado / de perto | 47,4 / **43,3** | **50** / **50** | 83 / 83 |
 
     Parado fica em 60; qualquer arraste sai da régua até no notebook, e o vaivém rápido dá p95 50 (20 fps nos quadros ruins). O chão desenha em ~30 de cada 60 quadros no gesto, com ~1 ms de processador: o peso é na placa. Nos passos do chão (esperando a placa, só para comparar entre si), os maiores: `lightTorchMap` 24,9 ms, `copies` 18,9, `bands` 8,3, `weatherAir` 6,6.
-  - **Próximo:** fase 2, A/B por camada no vaivém rápido.
+  - **Fase 2 (2026-12-15), A/B por camada** (`docs/desempenho/2026-12-15-b39-ab.json`; vaivém rápido de perto, notebook). Chaves temporárias marcadas `// TEMP B-39`: `groundDiagnostics.skipPasses` (`GroundRenderer.render`: água, objetos, clima, luz, moldura; `lightPass.ts`: sombra das tochas) e `rpgBench.beachAB([...])` em `client/src/bench/beach.ts` (com `cssShake` e os passos do chão durante o gesto). Saem do código na fase 3.
+    - **Dev engana aqui:** no dev o vaivém dá 44 fps (p95 50), com 200–370 ms de script em quadros longos; no build o script some e fica 53–56 fps (p95 33). Medir o B-39 sempre no build.
+    - **Build:** só pelo CSS (o teto) 58,7 / p95 17; tudo desligado 57,8 / p95 17. Nenhuma camada sozinha devolve os 60 no fps do notebook (cada uma ganha 1–3 fps, dentro do ruído de ±2): é soma na placa.
+    - **Quem pesa, por desenho do chão no gesto (ms de placa):** o **mapa de luz das tochas, 11,8 ms** com só 3 tochas, contra 3,4 ms sem a sombra delas. A marcha da sombra (16 leituras do mapa de alturas por pixel × 4 origens macias, `HEIGHT_SHADE` em `lightShader.ts`) liga porque palmeiras e tokens estão no alcance; de perto (casa de 99 px) a área da luz na tela é grande, e o custo cresce com o zoom ao quadrado. Na cena pesada as tochas ficam nos cômodos, enquadradas, e isso não aparecia. Depois vêm blocos (6,2), água (5,7) e chuva no ar (4,5).
+    - No gesto o chão desenha ~30 vezes por segundo (a animação continua, B-09) na visão com folga e a cada sincronia do palco (~7 por segundo no vaivém; `PAN_SYNC` 0,15 da tela): cada desenho paga a marcha inteira, mesmo com a visão parada entre sincronias.
 
 ### B-40 — Relógio do céu: acabamento (P) · pronto para fazer
 - **Por quê:** quatro coisas no uso:

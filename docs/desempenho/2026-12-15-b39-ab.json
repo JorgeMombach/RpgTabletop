@@ -1,0 +1,37 @@
+{
+  "what": "B-39 fase 2: A/B por camada no vaivém rápido de perto (shakeClose, casa de 99 px), praia com chuva à noite, qualidade Automática, 1 conexão",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "legend": "fps / p95Ms / worstMs; chave = o que foi desligado (base = nada; css = o palco andando só pelo CSS, sem Konva, React nem chão; anim = Reduzir efeitos; konva = camadas do Konva acima do chão escondidas; copies = sem cópia para as telas)",
+  "dev": {
+    "base": [43.9, 50, 83.4],
+    "base (fim)": [44.6, 50, 83.4],
+    "css": [58.6, 17, 66.7],
+    "tudo desligado (água, objetos, clima, luz, moldura, cópias, konva, anim)": [52.9, 33.3, 66.8],
+    "water": [48.7, 33.6, 83.4],
+    "props": [46.5, 50, 99.9],
+    "weather": [47, 49.7, 83.4],
+    "light": [48.5, 33.5, 83.3],
+    "torchShadow": [47.8, 49.8, 83.1],
+    "frame": [46.2, 49.7, 83.4],
+    "copies": [48.7, 33.4, 83.5],
+    "konva": [51.4, 33.3, 83.7],
+    "anim": [51.3, 33.4, 83.3]
+  },
+  "build": {
+    "base": [[52.7, 33.5, 66.9], [54.6, 33.4, 50], [54.2, 33.3, 50.3], [56.3, 33.2, 33.6]],
+    "css": [58.7, 17.1, 66.6],
+    "tudo desligado (água, objetos, clima, luz, moldura, cópias, konva, anim)": [57.8, 17.1, 49.7],
+    "anim": [51.2, 33.4, 100.1],
+    "konva": [55.6, 33.3, 50.1],
+    "light": [53.6, 33.3, 50.1],
+    "water": [51, 33.4, 66.9],
+    "copies": [54, 33.4, 50.1],
+    "torchShadow": [[52.9, 33.4, 50.1], [59.1, 17.1, 33.7]]
+  },
+  "passesDuringShake": {
+    "note": "build, ms por desenho do chão durante o vaivém (43 desenhos), esperando a placa a cada passo: cada passo carrega ~1 ms da espera; só compara entre si",
+    "comSombraDasTochas": { "lightTorchMap": 11.8, "copies": 13.3, "bands": 6.2, "water": 5.7, "weatherAir": 4.5, "propsBelow": 2.9, "propsAbove": 2.9, "weatherCover": 3.1, "groundBlits": 3.3, "lightOut": 2.9, "frame": 2.7 },
+    "semSombraDasTochas": { "lightTorchMap": 3.4, "copies": 14.3, "bands": 6.3, "water": 6, "weatherAir": 4.4 }
+  }
+}
