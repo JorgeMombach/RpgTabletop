@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 // Group/Text do Mantine renomeados: os nomes colidem com os do react-konva.
 import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip } from "@mantine/core";
-import { IconArrowUpRight, IconCloudFog, IconFocusCentered, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
+import { IconArrowUpRight, IconCloudFog, IconFocusCentered, IconHammer, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
 import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
 import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
@@ -15,6 +15,8 @@ import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
 import { BestiaryModal } from "../components/BestiaryPanel";
+import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
+import { useGmMode } from "../components/gmMode";
 import { typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
 import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
@@ -2498,6 +2500,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
         onFit={fit}
         paused={!!state.pause}
       />}
+      {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
+      {gm && !readOnly && !compact && <BuildDock />}
       {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
       {!compact && <SkyClock weather={state.battle.weather} gm={gm && !readOnly} />}
       <PauseOverlay pause={state.pause} gm={gm} />
@@ -2879,6 +2883,35 @@ function RulerShape({
 }
 
 /** Em `memo`: a barra não muda com o envio do servidor (zoom e enquadrar chegam estáveis). */
+/**
+ * Martelo da barra do mapa, só no modo *Jogar* (B-32): abre a barra de construir sem trocar de modo, para um ajuste
+ * rápido no meio da cena; aceso enquanto ela está à vista. No *Preparar* a barra já fica sempre aberta.
+ */
+function BuildHammer({ narrow }: { narrow: boolean }) {
+  const t = useT();
+  const mode = useGmMode();
+  const shown = useBuildDockShown();
+  // Voltando ao *Jogar*, a barra recolhe e o mapa volta a Mover (no *Preparar* ela ficava aberta por ser o modo).
+  useEffect(() => {
+    if (mode === "play") closeBuildDock();
+  }, [mode]);
+  if (mode !== "play") return null;
+  const toggle = () => (shown ? closeBuildDock() : openBuildDock());
+  return (
+    <Tooltip label={<TipTitle title={t("build.title")}>{t("build.hammerTip")}</TipTitle>}>
+      {narrow ? (
+        <ActionIcon size="lg" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} aria-label={t("build.title")} aria-pressed={shown}>
+          <IconHammer size={16} />
+        </ActionIcon>
+      ) : (
+        <Button variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} leftSection={<IconHammer size={14} />} aria-pressed={shown}>
+          {t("build.title")}
+        </Button>
+      )}
+    </Tooltip>
+  );
+}
+
 const MapToolbar = memo(function MapToolbar({
   tool,
   gm,
@@ -2981,6 +3014,7 @@ const MapToolbar = memo(function MapToolbar({
           </Tooltip>
         ))}
         {gm && tool === "calibrate" && <Button onClick={() => setTool("move")}>{t("map.cancelCalibration")}</Button>}
+        {gm && <BuildHammer narrow={narrow} />}
         <Divider orientation="vertical" mx={2} />
         <Tooltip label={t("map.zoomOut")}>
           <ActionIcon onClick={() => onZoom(1 / 1.25)} aria-label={t("map.zoomOut")}>

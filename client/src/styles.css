@@ -833,6 +833,49 @@ abbr.abbr {
   border-color: var(--mantine-color-dark-4) !important;
 }
 
+/*
+ * Construir (B-32): barra vertical colada na borda esquerda do mapa e as opções da ferramenta numa placa ao lado.
+ * Começa abaixo da barra do mapa e da faixa de iniciativa (as duas ficam no meio e podem ir até a borda).
+ */
+.build-dock {
+  position: absolute;
+  top: calc(56px + var(--track-h, 0px));
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.build-rail,
+.build-options {
+  pointer-events: auto;
+}
+
+.build-rail {
+  max-height: 100%;
+  overflow-y: auto;
+  background: rgb(31 27 37 / 0.94) !important;
+  border-color: var(--mantine-color-dark-4) !important;
+}
+
+/* A placa tem enfeites que passam da borda: ela não rola (sem barras à toa), quem rola é o corpo. */
+.build-options {
+  width: 320px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.build-options-body {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .map-hint {
   position: absolute;
   left: 50%;

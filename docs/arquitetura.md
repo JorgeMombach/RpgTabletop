@@ -33,7 +33,8 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | Onde | Papel |
 |---|---|
 | `main.tsx`, `App.tsx` | Entrada; `?bench` liga `window.rpgBench`; em dev, `window.rpgDev` (`dev/devTools.ts`) |
-| `components/Shell.tsx`, `MobileShell.tsx`, `GmTabs.tsx`, `gmLayout.ts` | Layout do mestre (colunas, modos Preparar e Jogar, abas) e do jogador no celular; `gmLayout.ts` diz o modo e a aba de cada painel (`openGmPanel` leva até ele) |
+| `components/Shell.tsx`, `MobileShell.tsx`, `GmTabs.tsx`, `gmLayout.ts`, `gmMode.ts` | Layout do mestre (colunas, modos Preparar e Jogar, abas) e do jogador no celular; `gmLayout.ts` diz o modo e a aba de cada painel; `gmMode.ts` guarda o modo e leva até um painel (`openGmPanel`) |
+| `components/BuildPanel.tsx` | Barra *Construir* na borda esquerda do mapa (`BuildDock`) e a placa de opções; o martelo do *Jogar* fica em `BattleMap` (`BuildHammer`) |
 | `components/*Panel.tsx`, `Settings.tsx` | Painéis laterais (sempre `Panel`) e configurações (`DeviceSettings` = preferências do aparelho em `store.ts`) |
 | `i18n/` | `pt-BR.ts` (fonte), `en.ts`, `es.ts`, `serverText.ts` (tradução dos textos do servidor) |
 | `map/BattleMap.tsx` | Palco Konva: visão (zoom e arraste no palco, ADR-21), ferramentas, tokens, camadas de saída do chão, sobreposições |
@@ -41,7 +42,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `map/ground/GroundRenderer.ts` | Renderizador WebGL2 do chão (ADR-19), num `OffscreenCanvas`: todos os passes, cada saída numa textura |
 | `map/ground/groundBands.ts` | Saídas em 7 blocos montados na placa e apresentados sem cópia em telas `bitmaprenderer` entre as camadas Konva (ADR-24, `docs/design/saidas.md`) |
 | `map/ground/groundOutputs.ts` | Store do chão que o resto do mapa lê (`drawnView`, `panning`, `resolution`, ícones e amostras feitos pela placa) |
-| `map/iconWarmup.ts`, `map/iconCache.ts` | Imagens do painel Construir (amostras e ícones de objetos e tochas): preparadas em segundo plano ao entrar (`idleQueue.ts`) e guardadas no `IndexedDB` por versão do app (B-23) |
+| `map/iconWarmup.ts`, `map/iconCache.ts` | Imagens da barra Construir (amostras e ícones de objetos e tochas): preparadas em segundo plano ao entrar (`idleQueue.ts`) e guardadas no `IndexedDB` por versão do app (B-23) |
 | `map/ground/gpuName.ts` | Pede a placa forte (`powerPreference`) e guarda o nome da placa que desenha |
 | `map/props/` | Objetos: formas (`propShapes.ts`), material e luz (`propShader.ts`), atlas e desenho (`propPass.ts`) |
 | `map/weather/`, `map/effects/` | Clima e efeitos de área na placa |

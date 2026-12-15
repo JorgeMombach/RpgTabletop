@@ -74,6 +74,8 @@ export const COMMANDS = [
   { id: "tool.stair", label: "stair.tool", group: "tools", keys: k("Y"), gm: true, tool: "stair", covers: ["stair:add", "stair:update", "stair:remove"] },
   { id: "tool.fog", label: "fog.tool", group: "tools", keys: k("F"), gm: true, tool: "fog", covers: ["fog:set", "fog:paint", "fog:room", "fog:reset", "fog:range", "fog:vision"] },
   { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true, covers: ["battle:grid"] },
+  // Construir não é painel (B-32): abre a barra de ferramentas na borda do mapa.
+  { id: "tool.buildBar", label: "build.title", group: "tools", gm: true },
   { id: "tool.areaTurn", label: "keys.areaTurn", group: "tools", keys: k("Q", "E"), hintOnly: true },
   { id: "tool.quickRuler", label: "keys.quickRuler", group: "tools", keys: k("Shift", { text: "keys.drag" }), hintOnly: true },
   { id: "tool.quickPing", label: "keys.quickPing", group: "tools", keys: k("Alt", { text: "keys.click" }), hintOnly: true },
@@ -123,7 +125,6 @@ export const COMMANDS = [
   { id: "panel.allies", label: "allies.title", group: "panels", panel: { anchor: "allies" }, covers: ["ally:create", "sheets:import", "rest:all"] },
   { id: "panel.effects", label: "effects.title", group: "panels", panel: { anchor: "effects" }, covers: ["effect:toggle", "effect:remove", "effect:follow", "effect:damage", "effect:transform"] },
   { id: "panel.scenes", label: "scenes.title", group: "panels", gm: true, panel: { anchor: "scenes" }, covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "allies:gather"] },
-  { id: "panel.build", label: "build.title", group: "panels", gm: true, panel: { anchor: "build" } },
   { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map" }, covers: ["battle:setMap", "battle:grid", "map:importUvtt"] },
   { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock" }, covers: ["clock:set", "clock:advance"] },
   { id: "panel.weather", label: "weather.title", group: "panels", gm: true, panel: { anchor: "weather" }, covers: ["weather:set", "sound:play"] },

@@ -2,13 +2,9 @@ import { Indicator, SegmentedControl, Stack, Tabs, Text, Tooltip } from "@mantin
 import { IconCloud, IconMap2, IconSkull, IconSwords, IconUsers } from "@tabler/icons-react";
 import type { ClientState, Combatant } from "@rpg/shared";
 import { memo, useEffect, useRef } from "react";
-import { create } from "zustand";
 import { SetupCard } from "./SetupCard";
-import { flashPanel } from "./Panel";
 import { useT, type MessageKey } from "../i18n";
-import { setTool, useApp } from "../store";
 import { AlliesPanel } from "./AlliesPanel";
-import { BuildPanel, isBuildTool } from "./BuildPanel";
 import { BestiaryPanel } from "./BestiaryPanel";
 import { EffectsPanel } from "./EffectsPanel";
 import { HandoutPanel } from "./Handout";
@@ -24,7 +20,8 @@ import { TablesPanel } from "./TablesPanel";
 import { JournalPanel } from "./JournalPanel";
 import { ClockPanel } from "./ClockPanel";
 import { WeatherPanel } from "./WeatherPanel";
-import { GM_MODES, GM_TABS, MODE_TABS, panelHome, type GmMode, type GmTab } from "./gmLayout";
+import { GM_TABS, MODE_TABS, type GmTab } from "./gmLayout";
+import { setGmMode, showGm, useGmMode, useGmView } from "./gmMode";
 
 const TAB_INFO: Record<GmTab, { label: MessageKey; icon: typeof IconSwords }> = {
   combat: { label: "gmTabs.combat", icon: IconSwords },
@@ -33,77 +30,6 @@ const TAB_INFO: Record<GmTab, { label: MessageKey; icon: typeof IconSwords }> = 
   bestiary: { label: "bestiary.title", icon: IconSkull },
   table: { label: "gmTabs.table", icon: IconUsers },
 };
-
-const MODE_KEY = "rpg.gmMode";
-const TABS_KEY = "rpg.gmTabs";
-
-interface GmView {
-  mode: GmMode;
-  /** Aba aberta em cada modo: voltar a um modo volta à aba de antes. */
-  tabs: Record<GmMode, GmTab>;
-  /** A vez mudou com o mestre fora da aba Combate: um ponto avisa (na aba, ou no *Jogar* do seletor). */
-  turnDot: boolean;
-}
-
-function readView(): GmView {
-  const tabs: Record<GmMode, GmTab> = { play: MODE_TABS.play[0] ?? "combat", prepare: MODE_TABS.prepare[0] ?? "maps" };
-  let mode: GmMode = "play";
-  try {
-    const storedMode = localStorage.getItem(MODE_KEY);
-    mode = GM_MODES.find((m) => m === storedMode) ?? "play";
-    const storedTabs: unknown = JSON.parse(localStorage.getItem(TABS_KEY) ?? "{}");
-    if (storedTabs && typeof storedTabs === "object") {
-      for (const m of GM_MODES) {
-        const value: unknown = Reflect.get(storedTabs, m);
-        const tab = GM_TABS.find((candidate) => candidate === value);
-        if (tab && MODE_TABS[m].includes(tab)) tabs[m] = tab;
-      }
-    }
-  } catch {
-    // sem armazenamento ou valor quebrado: o padrão
-  }
-  return { mode, tabs, turnDot: false };
-}
-
-/**
- * Modo e aba do mestre (B-32): *Jogar* (Combate, Cena) e *Preparar* (Cenas e mapa, Bestiário, Mesa). Fora do componente:
- * o seletor do topo, a busca Ctrl+K e o cartão *Preparar a mesa* mudam daqui. Guardado neste navegador; para os
- * jogadores nada muda.
- */
-const useGmView = create<GmView>(() => readView());
-
-function saveView({ mode, tabs }: GmView) {
-  try {
-    localStorage.setItem(MODE_KEY, mode);
-    localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
-  } catch {
-    // sem armazenamento: vale só nesta aba
-  }
-}
-
-/** Troca o modo e/ou a aba. Construir mora no *Preparar*: saindo de *Cenas e mapa*, a ferramenta volta a Mover. */
-function showGm(mode: GmMode, tab: GmTab = useGmView.getState().tabs[mode]) {
-  const view = useGmView.getState();
-  const next: GmView = { mode, tabs: { ...view.tabs, [mode]: tab }, turnDot: view.turnDot && !(mode === "play" && tab === "combat") };
-  useGmView.setState(next);
-  saveView(next);
-  if (!(mode === "prepare" && tab === "maps") && isBuildTool(useApp.getState().tool)) setTool("move");
-}
-
-export function setGmMode(mode: GmMode) {
-  showGm(mode);
-}
-
-export const useGmMode = () => useGmView((view) => view.mode);
-export const currentGmMode = () => useGmView.getState().mode;
-
-/** Leva ao painel (`anchor` do Panel): troca o modo e a aba onde ele mora, e faz ele piscar. */
-export function openGmPanel(anchor: string) {
-  const home = panelHome(anchor, useGmView.getState().mode);
-  if (home) showGm(home.mode, home.tab);
-  // Espera a aba nova aparecer.
-  window.setTimeout(() => flashPanel(anchor), home ? 60 : 0);
-}
 
 /** Seletor *Preparar* | *Jogar* da barra do topo (só o mestre). */
 export function GmModeSwitch() {
@@ -151,7 +77,6 @@ function readsOnly(pick: (s: ClientState) => unknown[]) {
  */
 const Panels = {
   MapPanel: memo(MapPanel),
-  BuildPanel: memo(BuildPanel),
   ClockPanel: memo(ClockPanel),
   WeatherPanel: memo(WeatherPanel, readsOnly((s) => [s.battle.weather, s.sound.ambient, s.rules, s.allies])),
   SoundPanel: memo(SoundPanel, readsOnly((s) => [s.sound, s.soundLibrary])),
@@ -171,13 +96,6 @@ export function GmTabs({ state }: { state: ClientState }) {
   const tab = useGmView((view) => view.tabs[view.mode]);
   const turnDot = useGmView((view) => view.turnDot);
   const { combat } = state.battle;
-
-  // Ferramenta de construção escolhida (atalho, busca) fora de *Cenas e mapa*: vai para lá, onde estão as opções dela.
-  const tool = useApp((s) => s.tool);
-  useEffect(() => {
-    const view = useGmView.getState();
-    if (isBuildTool(tool) && !(view.mode === "prepare" && view.tabs.prepare === "maps")) openGmPanel("build");
-  }, [tool]);
 
   // Vez nova com o mestre fora da aba Combate: avisa com o ponto (some ao abrir Combate).
   const lastTurn = useRef(combat.turn);
@@ -240,7 +158,6 @@ export function GmTabs({ state }: { state: ClientState }) {
         <>
           <Tabs.Panel value="maps" className="gm-tabs-panel">
             <Panels.ScenesPanel state={state} />
-            <Panels.BuildPanel />
             <Panels.MapPanel map={state.battle.map} />
           </Tabs.Panel>
           <Tabs.Panel value="bestiary" className="gm-tabs-panel">

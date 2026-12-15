@@ -3,7 +3,7 @@ import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { useT, type MessageKey } from "../i18n";
-import { openGmPanel } from "./GmTabs";
+import { openGmPanel } from "./gmMode";
 import { Panel } from "./Panel";
 
 /** Escolhas do cartão nesta aba do navegador (sessionStorage): "só o grid" e "pular". Sessão nova, cartão de novo. */

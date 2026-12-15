@@ -378,7 +378,27 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
       - o ponto de vez nova no *Jogar*.
     - Fotos em `.dev/fotos/b32/70-*` e `71-*`; o "antes" são as fotos 01 a 04 da fase 1.
     - **Não conferido:** a coluna na largura mínima (260 px) com "Cenas e mapa".
-    - **Próximo:** parte 5b. Construir vira uma barra vertical de ícones na borda esquerda do mapa, com as opções numa placa ao lado. No *Preparar*, sempre à vista; no *Jogar*, recolhida no martelo da barra do mapa. O painel *Construir* sai da coluna. Ao fazer, tirar de `GmTabs` o "volta a Mover ao sair da aba" e o pulo para o *Preparar* ao escolher uma ferramenta.
+  - **Fase 4, parte 5b (2026-12-14): Construir virou barra no mapa.**
+    - **`components/BuildPanel.tsx`** (mesmo nome, outro papel):
+      - `BuildDock` é a barra vertical de ícones (10 ferramentas + Moldura) em `.build-dock`, colada na borda esquerda do mapa, abaixo da barra de ferramentas e da faixa de iniciativa (`--track-h`);
+      - as opções da ferramenta ficam numa placa (`.build-options`, 320 px) ao lado, com título e X; quem rola é `.build-options-body`, porque a placa tem enfeites que passam da borda e geravam barras de rolagem à toa;
+      - `useBuildDockShown()`: à vista no *Preparar*, com o martelo aberto, com ferramenta de construir escolhida ou com a moldura aberta;
+      - `openBuildDock`/`closeBuildDock` (recolher volta a Mover e fecha a moldura); escolher ferramenta marca a barra como aberta, para ela não sumir ao voltar a Mover.
+    - **`BattleMap.tsx`:** monta o `BuildDock` (mestre, não celular, não "ver como jogador") e o `BuildHammer` na barra do mapa, só no *Jogar* (só ícone com o mapa estreito). Voltar ao *Jogar* recolhe a barra.
+    - **`gmMode.ts`** (novo): o estado do modo saiu de `GmTabs.tsx` para o mapa ler sem puxar a coluna. `GmTabs` não tem mais Construir nem mexe na ferramenta ao trocar de aba.
+    - **Busca:** `panel.build` virou `tool.buildBar` (grupo ferramentas, abre a barra); `tool.frame` abre a barra com a moldura. `build` saiu de `PANEL_HOMES`. O texto `build.hint` saiu; entrou `build.hammerTip`.
+    - typecheck e 843 testes passaram.
+    - **Conferido na tela como mestre:**
+      - *Preparar* com Paredes;
+      - *Jogar* recolhido, martelo abrindo e recolhendo;
+      - tecla de ferramenta e Ctrl+K "construir" no *Jogar*;
+      - Moldura e o X da placa;
+      - trocar de modo com ferramenta escolhida;
+      - 1024 × 640 com a placa de Objetos.
+    - Fotos `.dev/fotos/b32/72-*` a `74-*`.
+    - **Desempenho:** não medido. A barra é HTML por cima do mapa, sem mudar o desenho; as amostras de Objetos já vinham do cache.
+    - **Não conferido:** jogador (não deve ver nada: o `BuildDock` só monta para o mestre).
+    - **Próximo:** parte 6 (relógio único), com a skill `acao-nova`.
   - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):

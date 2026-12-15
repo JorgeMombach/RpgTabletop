@@ -2,8 +2,8 @@ import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmb
 import { act } from "../actions";
 import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
-import { currentGmMode, openGmPanel, setGmMode } from "../components/GmTabs";
-import { useFrameOpen } from "../components/BuildPanel";
+import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
+import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
 import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
@@ -91,9 +91,11 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     run: () => {
       setTool("move");
       useFrameOpen.setState({ open: true });
-      openGmPanel("build");
+      openBuildDock();
     },
   },
+  // Construir não é mais painel (B-32): é a barra na borda do mapa.
+  "tool.buildBar": { run: () => openBuildDock() },
   "tool.areaTurn": null,
   "tool.quickRuler": null,
   "tool.quickPing": null,
@@ -145,7 +147,6 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "panel.allies": { run: ({ gm }) => goToPanel(commandById("panel.allies"), gm) },
   "panel.effects": { run: ({ gm }) => goToPanel(commandById("panel.effects"), gm) },
   "panel.scenes": { run: ({ gm }) => goToPanel(commandById("panel.scenes"), gm) },
-  "panel.build": { run: ({ gm }) => goToPanel(commandById("panel.build"), gm) },
   "panel.map": { run: ({ gm }) => goToPanel(commandById("panel.map"), gm) },
   "panel.clock": { run: ({ gm }) => goToPanel(commandById("panel.clock"), gm) },
   "panel.weather": { run: ({ gm }) => goToPanel(commandById("panel.weather"), gm) },
