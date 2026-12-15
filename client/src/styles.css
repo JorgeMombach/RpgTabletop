@@ -946,6 +946,9 @@ abbr.abbr {
   top: 10px;
   right: 12px;
   z-index: 4;
+  /* Duplo clique (no touchpad, principalmente) não seleciona "Noite", "12h"… (B-40). */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Sem lugar no canto de cima (mapa estreito, trilha de iniciativa larga): canto de baixo, relógio abrindo para cima. */
@@ -1031,7 +1034,8 @@ abbr.abbr {
   cursor: grabbing;
 }
 
-.sky-moon {
+.sky-moon,
+.sky-hub {
   cursor: pointer;
 }
 

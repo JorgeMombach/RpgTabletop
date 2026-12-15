@@ -588,7 +588,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Fechado (dono, 2026-12-15):** parar aqui; o dono testa na máquina dele no fim da versão (roteiro em `docs/testes/2.18.md`). As chaves `TEMP B-39` e o A/B (`beachAB`, `cssShake`, `groundDiagnostics.skipPasses`) saíram do código; ficou o `rpgBench.beach()` (praia, parado, arraste devagar e vaivém rápido, enquadrado e de perto). CHANGELOG (*Corrigido*) e nota em `docs/design/sombras.md` (*Desempenho, revisto*).
   - **Se o teste do dono ainda ficar abaixo da régua:** o que sobra no gesto está espalhado (água, luz, blocos, cópias; 1–3 fps cada no notebook). A alavanca maior é animar o chão a ~20 quadros por segundo durante o arraste em vez de 30 (`FRAME_MS` no `GroundLayer.tsx`), que corta ~⅓ de todas as camadas de uma vez; virar item novo com a medida do `beach()`. Perguntar também se a queda foi vista no `npm run dev` (lá o React de desenvolvimento soma 200–370 ms de script no vaivém) ou no executável.
 
-### B-40 — Relógio do céu: acabamento (P) · pronto para fazer
+### B-40 — Relógio do céu: acabamento (P) · feito, na branch feat/ajustes-2.18
 - **Por quê:** quatro coisas no uso:
   - **Duplo clique seleciona o texto** do relógio ("Noite", "12h"…), principalmente no touchpad.
   - **Fecha sozinho** ao arrastar o mapa ou abrir submenus. Hoje qualquer clique fora fecha (`pointerdown` no documento, `SkyClock.tsx`). Proposta: fechar só com Esc, clicando no medalhão de novo ou com um clique simples no chão vazio; arrastar o mapa, painéis e menus não fecham.
@@ -597,7 +597,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** os quatro conferidos no app, no touchpad do notebook.
 - **Testes:** em tela (foto antes/depois do anel e do rótulo); sem teste de servidor (`weather:set` com `kind: null` já existe).
 - **Onde mexer:** `client/src/map/SkyClock.tsx`, `.sky-clock` em `styles.css` (`user-select: none`), textos `sky.*`/`weather.*` nos 3 idiomas.
-- **Notas:** —
+- **Notas:** feito em `SkyClock.tsx`, `BattleMap.tsx`, `styles.css` e textos `sky.close`, `sky.stop`, `sky.stopHint`, `sky.short*` nos 3 idiomas.
+  - **Seleção:** `user-select: none` em `.sky-clock`.
+  - **Fechar:** saiu o `pointerdown` no documento. Fecha com Esc, com clique no miolo (círculo `.sky-hub`, r = 44, por cima do mostrador: o medalhão some quando o relógio abre, então o miolo faz o papel dele; no centro o ângulo não diz hora, então não se perde arraste útil) e com clique simples no chão vazio: `closeSkyClock()` exportado pelo `SkyClock` e chamado no `onClick`/`onTap` do palco em `BattleMap` (mesma condição que desmarca o token: ferramenta *Mover*, sem colocar peça, sem ping). O Konva não dispara o clique depois de arrastar o palco, então arrastar o mapa não fecha.
+  - **Rótulos:** medido com a fonte do app (12 px): o miolo cabe ~76 px. Estouravam *Tempestade (relâmpagos)* (122), *Tempestade de areia* (96), *Vento com folhas* (80) e, em es/en, *Calor (espejismo)* (81), *Storm (lightning)* (81), *Wind with leaves* (80). Esses quatro climas usam nome curto só no miolo (`SHORT_LABEL`); `aria-label` e dica do medalhão seguem com o nome inteiro. *Chuva de sangue* (78) cabe, conferido na tela.
+  - **Sem clima:** o anel tem só os 17 climas (folga entre grupos centrada embaixo). Clicar no escolhido manda `kind: null`. Dica: sob o mouse, o escolhido troca o ícone pela nuvem riscada e o centro diz *Parar o clima*; tem também `<title>` e `aria-label` com "clique de novo para parar".
+  - **Conferido:** no dev pelo navegador do app (mouse): os quatro pontos ok, foto antes/depois do miolo. **Falta:** conferir no touchpad do notebook (roteiro 2.18). Possível arestinha: no celular, segurar no chão para abrir o menu pode disparar o `tap` e fechar o relógio (o comportamento antigo também fechava).
 
 ### B-41 — Clima todo no relógio: intensidade, vento e som (M) · pronto para fazer
 - **Por quê:** com a roda de hora e clima, a aba de clima (`WeatherPanel`) sobra. O dono quer tudo no relógio: intensidade, vento e a sugestão de som do clima.

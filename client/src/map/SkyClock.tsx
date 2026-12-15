@@ -151,32 +151,45 @@ const HILLS = (() => {
 })();
 
 interface RingSlot {
-  kind: WeatherId | null;
+  kind: WeatherId;
   from: number;
   to: number;
 }
 
-/** Lugares do anel: "sem clima" centrado embaixo e os grupos em sequência, com folga entre eles. */
+/**
+ * Lugares do anel: os grupos em sequência, com folga entre eles (uma folga centrada embaixo). Não há lugar para
+ * "sem clima": clicar de novo no clima escolhido para o clima (B-40).
+ */
 const RING = (() => {
   const groups = [...new Set(Object.values(WEATHERS).map((weather) => weather.group))];
-  const runs: (WeatherId | null)[][] = [[null], ...groups.map((group) => (Object.keys(WEATHERS) as WeatherId[]).filter((id) => WEATHERS[id].group === group))];
+  const runs = groups.map((group) => (Object.keys(WEATHERS) as WeatherId[]).filter((id) => WEATHERS[id].group === group));
   const total = runs.reduce((sum, run) => sum + run.length, 0);
   const slot = (Math.PI * 2 - runs.length * GROUP_GAP) / total;
   const slots: RingSlot[] = [];
   const arcs: { group: string; from: number; to: number }[] = [];
-  let angle = Math.PI / 2 - slot / 2;
+  let angle = Math.PI / 2 + GROUP_GAP / 2;
   for (const run of runs) {
     const runFrom = angle;
     for (const kind of run) {
       slots.push({ kind, from: angle, to: angle + slot });
       angle += slot;
     }
-    const first = run[0];
-    if (first) arcs.push({ group: WEATHERS[first].group, from: runFrom, to: angle });
+    arcs.push({ group: WEATHERS[run[0]].group, from: runFrom, to: angle });
     angle += GROUP_GAP;
   }
   return { slots, arcs };
 })();
+
+/**
+ * Nome curto no miolo do relógio para os climas cujo nome inteiro não cabe nos 76 px do miolo (medido com a fonte do
+ * app: "Tempestade de areia" tem 96 px). O nome inteiro continua no `aria-label` e na dica do medalhão.
+ */
+const SHORT_LABEL: Partial<Record<WeatherId, MessageKey>> = {
+  storm: "sky.shortStorm",
+  sand: "sky.shortSand",
+  leaves: "sky.shortLeaves",
+  heat: "sky.shortHeat",
+};
 
 /** Sol com brilho e raios, lua crescente ou (sem lua) só o contorno. */
 function Celestial({ x, y, night, moon, ids, scale = 1 }: { x: number; y: number; night: boolean; moon: boolean; ids: { sunGlow: string; moonGlow: string; crescent: string }; scale?: number }) {
@@ -231,6 +244,14 @@ function SkyDefs({ ids }: { ids: Record<string, string> }) {
   );
 }
 
+/** Relógios abertos (podem existir dois: o mapa e o "ver como"). */
+const closeListeners = new Set<() => void>();
+
+/** Fecha o relógio aberto: o mapa chama num clique simples no chão vazio (arrastar não conta). */
+export function closeSkyClock() {
+  for (const close of closeListeners) close();
+}
+
 export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -239,7 +260,7 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
   const ids = { sunGlow: `${uid}sun`, moonGlow: `${uid}moon`, crescent: `${uid}cres`, rim: `${uid}rim`, face: `${uid}face`, slotOn: `${uid}on`, shade: `${uid}shade`, leather: `${uid}leather`, clip: `${uid}clip` };
   const [open, setOpen] = useState(false);
   const [dialTop, setDialTop] = useState(0);
-  const [hover, setHover] = useState<WeatherId | null | undefined>(undefined);
+  const [hover, setHover] = useState<WeatherId | null>(null);
   // Hora local enquanto arrasta ou rola (a tela responde na hora; o servidor recebe com intervalo).
   const [draft, setDraft] = useState<number | null>(null);
   const dragging = useRef(false);
@@ -333,19 +354,18 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
     return () => root.removeEventListener("wheel", onWheel);
   }, []);
 
-  // Fecha ao clicar fora ou com Esc.
+  // Fecha com Esc, com um clique no miolo ou com um clique simples no chão vazio (`closeSkyClock`, B-40). Clicar fora
+  // não fecha: arrastar o mapa, mexer nos painéis e abrir menus deixam o relógio aberto.
   useEffect(() => {
     if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
+    const close = () => setOpen(false);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") close();
     };
-    document.addEventListener("pointerdown", onPointer, true);
+    closeListeners.add(close);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("pointerdown", onPointer, true);
+      closeListeners.delete(close);
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -459,7 +479,13 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
   const [leftX, leftY] = polar(4, angle + Math.PI / 2, diamondX, diamondY);
   const [rightX, rightY] = polar(-4, angle + Math.PI / 2, diamondX, diamondY);
   const conic = SKY.map(([at, color]) => `${color} ${(at / 24) * 360}deg`).join(",");
-  const info = hover !== undefined ? (hover ? weatherLabel(hover) : t("weather.none")) : weather.kind ? kindName : t(periodKey(hour));
+  const ringLabel = (kind: WeatherId) => {
+    const short = SHORT_LABEL[kind];
+    return short ? t(short) : weatherLabel(kind);
+  };
+  // Sob o mouse, o clima escolhido avisa que o clique para (não há mais "sem clima" no anel, B-40).
+  const stopping = hover !== null && hover === weather.kind;
+  const info = stopping ? t("sky.stop") : hover ? ringLabel(hover) : weather.kind ? ringLabel(weather.kind) : t(periodKey(hour));
 
   return (
     <div ref={rootRef} className={low ? "sky-clock low" : "sky-clock"}>
@@ -506,11 +532,12 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
               ))}
               {RING.slots.map((slot) => {
                 const selected = slot.kind === weather.kind;
-                const SlotIcon = slot.kind ? WEATHER_ICON[slot.kind] : IconCloudOff;
+                // O escolhido sob o mouse mostra a nuvem riscada: o clique para o clima.
+                const SlotIcon = selected && hover === slot.kind ? IconCloudOff : WEATHER_ICON[slot.kind];
                 const [ix, iy] = polar((RING_IN + RING_OUT) / 2, (slot.from + slot.to) / 2);
-                const label = slot.kind ? weatherLabel(slot.kind) : t("weather.none");
+                const label = weatherLabel(slot.kind);
                 return (
-                  <g key={slot.kind ?? "none"}>
+                  <g key={slot.kind}>
                     <path
                       className={`sky-slot${selected ? " on" : ""}`}
                       d={wedge(RING_IN, RING_OUT, slot.from + 0.012, slot.to - 0.012)}
@@ -518,12 +545,14 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
                       stroke={selected ? "#F3CF6A" : "#3D3446"}
                       strokeWidth={selected ? 1.4 : 0.8}
                       role="button"
-                      aria-label={label}
+                      aria-label={selected ? `${label}: ${t("sky.stopHint")}` : label}
                       aria-pressed={selected}
-                      onClick={() => void act("weather:set", { kind: slot.kind })}
+                      onClick={() => void act("weather:set", { kind: selected ? null : slot.kind })}
                       onPointerEnter={() => setHover(slot.kind)}
-                      onPointerLeave={() => setHover(undefined)}
-                    />
+                      onPointerLeave={() => setHover(null)}
+                    >
+                      {selected && <title>{t("sky.stopHint")}</title>}
+                    </path>
                     <SlotIcon x={ix - 8.5} y={iy - 8.5} size={17} stroke={1.75} color={selected ? "#1F1B25" : "#ECE4D4"} pointerEvents="none" />
                   </g>
                 );
@@ -568,7 +597,7 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
               <text x={CX} y={CY - 6} textAnchor="middle" fontSize={22} fontWeight={700} fill="#ECE4D4" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {clockTime(minutes)}
               </text>
-              <text x={CX} y={CY + 10} textAnchor="middle" fontSize={12} fill={hover !== undefined ? "#D8B47A" : "#B9AE9C"}>
+              <text x={CX} y={CY + 10} textAnchor="middle" fontSize={12} fill={hover !== null ? "#D8B47A" : "#B9AE9C"}>
                 {info}
               </text>
               {weather.kind &&
@@ -577,6 +606,10 @@ export function SkyClock({ weather, gm }: { weather: WeatherState; gm: boolean }
                   return <circle key={bead} cx={CX - 20 + bead * 10} cy={CY + 24} r={3} fill={on ? "#D8B47A" : "#3D3446"} stroke={on ? "#F3CF6A" : "#4a4054"} strokeWidth={0.8} />;
                 })}
             </g>
+            {/* O miolo faz o papel do medalhão: um clique fecha o relógio (B-40). No centro o ângulo não diz hora nenhuma. */}
+            <circle className="sky-hub" cx={CX} cy={CY} r={44} fill="transparent" role="button" aria-label={t("sky.close")} onClick={() => setOpen(false)}>
+              <title>{t("sky.close")}</title>
+            </circle>
             {weather.indoor ? (
               // Na cena fechada a lua não conta: no lugar dela, o aviso, que reabre a cena com um clique.
               <g className="sky-moon" role="button" aria-label={t("sky.indoorOpen")} onClick={() => void act("weather:set", { indoor: false })}>

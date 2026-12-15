@@ -99,7 +99,7 @@ import { MapTorchLayer, placeTorch, SconcePreview, TORCH_DRAG_MIME } from "./Map
 import { ChestEditor, MapChestLayer } from "./MapChests";
 import { PauseButton, PauseOverlay, PingOptions } from "./PauseOverlay";
 import { ViewAsBanner } from "./ViewAsBanner";
-import { SkyClock } from "./SkyClock";
+import { SkyClock, closeSkyClock } from "./SkyClock";
 import { WeatherOverlay } from "./WeatherOverlay";
 import { FpsMeter } from "./FpsMeter";
 import { useShallow } from "zustand/react/shallow";
@@ -2091,6 +2091,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             // O botão direito abre o menu do mapa: não tira a seleção.
             if (e.evt.button !== 0) return;
             if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
+              // Clique simples no chão vazio (arrastar o mapa não dispara o clique) também fecha o relógio do céu.
+              closeSkyClock();
               // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
               if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
@@ -2098,6 +2100,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           }}
           onTap={(e) => {
             if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
+              closeSkyClock();
               // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
               if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
