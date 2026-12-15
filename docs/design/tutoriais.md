@@ -170,3 +170,5 @@ Os passos são lidos fora de combate também.
   - o destaque do mapa usa a área visível do mapa, não a mesa inteira (que passa por baixo das colunas);
   - a M1 trocou o "arraste da lista" por *Pôr mob aqui*: no modo *Preparar* a lista de mobs não está à vista, e o menu do chão já ensina o botão direito.
 - Fotos em `.dev/fotos/b34/01-*` a `05-*`.
+- **No app (fase 3), mais duas regras:** o recorte corta no pedaço visível do lugar (painel comprido dentro da coluna que rola); lugar grande demais para a caixa caber ao lado (o mapa) recebe a caixa dentro dele, no canto de baixo à direita.
+- **Escolha do dono (2026-12-15): destaque A, *Recorte*.** A caixa fica **ao lado do lugar**, com a setinha, que é o padrão da página; o dono não pediu o canto fixo.

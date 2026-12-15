@@ -34,6 +34,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 |---|---|
 | `main.tsx`, `App.tsx` | Entrada; `?bench` liga `window.rpgBench`; em dev, `window.rpgDev` (`dev/devTools.ts`) |
 | `components/Shell.tsx`, `MobileShell.tsx`, `GmTabs.tsx`, `gmLayout.ts`, `gmMode.ts` | Layout do mestre (colunas, modos Preparar e Jogar, abas) e do jogador no celular; `gmLayout.ts` diz o modo e a aba de cada painel; `gmMode.ts` guarda o modo e leva até um painel (`openGmPanel`) |
+| `tour/` | Tutorial guiado (B-34): `trailList.ts` (trilhas como dado: lugar, texto, condição; o teste `tour.test.ts` importa), `runTrail.ts` (store, condições, cena de exemplo e limpeza), `TourLayer.tsx` (recorte, caixa do passo, botão do topo, janela e aviso da primeira vez). Lugar destacado = `data-panel` do `Panel` ou `data-tour` no elemento |
 | `components/BuildPanel.tsx` | Barra *Construir* na borda esquerda do mapa (`BuildDock`) e a placa de opções; o martelo do *Jogar* fica em `BattleMap` (`BuildHammer`) |
 | `components/*Panel.tsx`, `Settings.tsx` | Painéis laterais (sempre `Panel`) e configurações (`DeviceSettings` = preferências do aparelho em `store.ts`) |
 | `i18n/` | `pt-BR.ts` (fonte), `en.ts`, `es.ts`, `serverText.ts` (tradução dos textos do servidor) |

@@ -4,6 +4,7 @@ import type { ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { useT, type MessageKey } from "../i18n";
 import { openGmPanel } from "./gmMode";
+import { startTrail } from "../tour/runTrail";
 import { Panel } from "./Panel";
 
 /** Escolhas do cartão nesta aba do navegador (sessionStorage): "só o grid" e "pular". Sessão nova, cartão de novo. */
@@ -111,6 +112,13 @@ export function SetupCard({ state }: { state: ClientState }) {
           </UnstyledButton>
         ))}
       </Stack>
+      {/* B-34: o tutorial ensina o mesmo caminho, numa cena de exemplo. */}
+      <Text size="xs" c="dimmed">
+        {t("tour.setupFirst")}{" "}
+        <Anchor component="button" type="button" size="xs" c="bronze.4" onClick={() => void startTrail("m1")}>
+          {t("tour.setupLink")}
+        </Anchor>
+      </Text>
       <Group justify="space-between" gap="xs" className="setup-foot">
         <Text size="xs" c="dimmed">
           {t("setup.footer")}

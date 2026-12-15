@@ -42,6 +42,7 @@ export function GmModeSwitch() {
         value={mode}
         onChange={(value) => setGmMode(value === "prepare" ? "prepare" : "play")}
         aria-label={t("gmMode.label")}
+        data-tour="gm-mode"
         data={[
           { value: "prepare", label: t("gmMode.prepare") },
           {

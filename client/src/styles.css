@@ -2862,6 +2862,126 @@ button[data-disabled] > .ability-cell {
   border-top: 1px dashed rgb(169 132 79 / 0.25);
 }
 
+/*
+ * Tutorial guiado (B-34). O recorte escurece tudo menos o lugar do passo e não pega cliques. Fica abaixo das janelas
+ * (Mantine: 200), dos menus (token, chão, Mantine: 300) e dos avisos (400), que a pessoa abre durante o passo; a
+ * caixa do passo fica acima de tudo.
+ */
+.tour-hole,
+.tour-dim {
+  position: fixed;
+  z-index: 190;
+  pointer-events: none;
+}
+
+.tour-hole {
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 9999px rgb(10 8 12 / 0.8),
+    0 0 0 2px var(--mantine-color-bronze-3),
+    0 0 18px 4px rgb(216 180 122 / 0.4);
+  transition:
+    left 0.25s,
+    top 0.25s,
+    width 0.25s,
+    height 0.25s;
+}
+
+.tour-dim {
+  inset: 0;
+  background: rgb(10 8 12 / 0.8);
+}
+
+.tour-box {
+  position: fixed;
+  z-index: 450;
+  overflow: visible;
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--mantine-color-dark-6);
+  border: 1px solid #4a3f52;
+  transform: rotate(45deg);
+}
+
+.tour-arrow.left {
+  left: -7px;
+  border-top: 0;
+  border-right: 0;
+}
+
+.tour-arrow.right {
+  right: -7px;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.tour-arrow.top {
+  top: -7px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.tour-arrow.bottom {
+  bottom: -7px;
+  border-top: 0;
+  border-left: 0;
+}
+
+/* "Esperando você": um ponto que pisca, para a pessoa saber que o passo espera a ação dela. */
+.tour-wait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-wait::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mantine-color-bronze-3);
+  content: "";
+  animation: tour-blink 1.2s infinite;
+}
+
+@keyframes tour-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.tour-trail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.tour-trail:hover:not(:disabled) {
+  border-color: rgb(169 132 79 / 0.5);
+  background: var(--mantine-color-dark-5);
+}
+
+.tour-trail:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Aviso da primeira vez: no canto de baixo à esquerda do mapa. */
+.tour-offer {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 8;
+  width: 290px;
+}
+
 /* Painel que o cartão abriu: pisca em bronze. */
 .panel-flash {
   animation: panel-flash 1.2s ease-out;

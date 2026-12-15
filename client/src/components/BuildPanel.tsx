@@ -98,7 +98,7 @@ export const BuildDock = memo(function BuildDock() {
             const active = tool === id;
             return (
               <Tooltip key={id} position="right" label={<TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>{t(tip)}</TipTitle>}>
-                <ActionIcon size="lg" variant={active ? "filled" : "subtle"} color={active ? undefined : "gray"} role="radio" aria-checked={active} aria-label={t(text)} onClick={() => setTool(active ? "move" : id)}>
+                <ActionIcon size="lg" variant={active ? "filled" : "subtle"} color={active ? undefined : "gray"} role="radio" aria-checked={active} aria-label={t(text)} data-tour={`build-${id}`} onClick={() => setTool(active ? "move" : id)}>
                   <Icon size={18} />
                 </ActionIcon>
               </Tooltip>

@@ -703,7 +703,30 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - M1, M2, M4 e J2 rodam do começo ao fim. Conferido: avanço sozinho, *Entendi*, *Pular passo*, *Sair*, cena "Tutorial" criada e apagada, bloqueio em combate, ✓ de trilha feita.
     - **Regras para o app**, achadas no protótipo: menus, a busca e os avisos ficam acima do escurecido; o destaque do mapa é a área visível dele; a M1 usa *Pôr mob aqui* no lugar do arraste da lista (ver o desenho).
     - Fotos em `.dev/fotos/b34/01-*` a `05-*`.
-  - **Próximo:** escolha do dono e depois a fase 3 (motor, teste de cobertura das âncoras, i18n e a trilha M1 no app).
+  - **Escolha do dono (2026-12-15):** destaque A, *Recorte*; caixa ao lado do lugar (padrão da página).
+  - **Fase 3 (2026-12-15): motor, entradas e a trilha M1 no app.**
+    - **Código** em `client/src/tour/`:
+      - `trailList.ts`: trilhas como dado (lugar, texto, condição `wait`, ação `go`). O lugar é `panel:<âncora>` (o `data-panel` do `Panel`) ou um `data-tour` no elemento;
+      - `runTrail.ts`: store `useTour` (trilha, passo, janela, feitas em `rpg.tourDone`, aviso visto em `rpg.tourOffered`), condições e `go` em `Record` (o tipo exige uma função para cada id), `startTrail`/`nextStep`/`finishTrail`;
+      - `TourLayer.tsx`: recorte, caixa do passo, `TourButton` (topo, com a janela) e `TourOffer` (aviso da primeira vez).
+    - **Cena de exemplo:** `scene:add` + `scene:switch`; no fim (ou no *Sair*), volta à cena de antes, `scene:remove` e `template:remove` dos templates criados durante a trilha. Com combate aberto na cena de exemplo, ela fica e um aviso explica. Recarregar a página no meio deixa a cena "Tutorial" como cena comum.
+    - **Âncoras novas:** `data-tour="gm-mode"` (`GmTabs.tsx`), `data-tour="build-<ferramenta>"` (`BuildPanel.tsx`), `data-tour="map"` (`.map-area` no `Shell`).
+    - **Entradas:** botão no `Shell` e no `MobileShell` (some se o papel não tem trilha: hoje, o jogador), aviso no canto do mapa (só no computador), link no `SetupCard`, comando `general.tutorials` na busca.
+    - **Camadas (styles.css):** recorte em 190, abaixo das janelas Mantine (200), dos menus (300) e dos avisos (400); caixa em 450.
+    - **Achados na tela, corrigidos:**
+      - o recorte agora corta no pedaço visível (o Bestiário com o catálogo tem 16 mil px de altura);
+      - num lugar grande demais (o mapa), a caixa vai para dentro dele, no canto de baixo à direita, e não cobre a barra do mapa.
+    - **Teste:** `server/test/tour.test.ts`. Confere que todo lugar das trilhas existe no client (conferido que falha sem `data-tour="gm-mode"`), os textos `tour.*` nas 3 línguas e os `**` em par.
+    - typecheck e os 864 testes passaram.
+    - **Conferido na tela como mestre (1440 × 900):**
+      - aviso e *Começar*, e o botão com a janela;
+      - a M1 inteira, com cliques e arraste de verdade, passo a passo;
+      - a limpeza: cena, template e a cena de antes de volta;
+      - *Sair* no meio, o bloqueio em combate e Ctrl+K "tutor".
+    - Fotos em `.dev/fotos/b34/10-*` a `12-*`.
+    - **Não conferido:** celular (o jogador não tem trilha ainda, então o botão não aparece), inglês e espanhol na tela (só o teste dos textos) e o desempenho. O recorte é HTML por cima do mapa e mede o lugar a cada 200 ms, só com trilha aberta.
+    - **Pendência anotada:** a tecla G não pega logo depois de clicar no seletor de modo (foco no rádio).
+  - **Próximo:** fase 4, as outras trilhas (M2 a M6 do mestre e J1 a J3 do jogador, com o celular). Cada condição nova entra em `TourWait`/`WAITS`, e cada lugar novo ganha `data-tour`.
 
 ### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
 - **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.

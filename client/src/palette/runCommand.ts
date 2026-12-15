@@ -17,6 +17,7 @@ import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume 
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { useMapBridge } from "./mapBridge";
 import { openSkyClock } from "../map/SkyClock";
+import { openTourList, trailsFor } from "../tour/runTrail";
 
 /** O que um comando enxerga ao ser listado e executado. */
 export interface CommandContext {
@@ -132,6 +133,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   },
   "general.modePrepare": { when: () => currentGmMode() !== "prepare", run: () => setGmMode("prepare") },
   "general.modePlay": { when: () => currentGmMode() !== "play", run: () => setGmMode("play") },
+  "general.tutorials": { when: ({ gm }) => trailsFor(gm ? "gm" : "player").length > 0, run: () => openTourList() },
 
   "time.plus1h": { run: () => void act("clock:advance", { minutes: 60 }) },
   "time.plus8h": { run: () => void act("clock:advance", { minutes: 8 * 60 }) },

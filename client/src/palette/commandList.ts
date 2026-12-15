@@ -106,6 +106,7 @@ export const COMMANDS = [
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
   { id: "general.modePrepare", label: "cmd.modePrepare", group: "general", gm: true },
   { id: "general.modePlay", label: "cmd.modePlay", group: "general", gm: true },
+  { id: "general.tutorials", label: "tour.title", group: "general" },
 
   // Hora do jogo.
   { id: "time.plus1h", label: "clock.plusHour", group: "time", gm: true, covers: ["clock:advance"] },

@@ -1,0 +1,273 @@
+import { ActionIcon, Badge, Button, CloseButton, Group, Modal, Paper, Portal, Progress, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { IconCheck, IconChevronRight, IconSchool } from "@tabler/icons-react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useGmMode } from "../components/gmMode";
+import { useT } from "../i18n";
+import { useApp } from "../store";
+import { currentStep, dismissOffer, finishTrail, nextStep, openTourList, startTrail, stepDone, trailsFor, useTour } from "./runTrail";
+import type { TourTarget } from "./trailList";
+
+/*
+ * Tela do tutorial guiado (B-34, docs/design/tutoriais.md): o destaque (recorte escuro em volta do lugar, escolha do
+ * dono na página de teste), a caixa do passo ao lado dele, o botão do topo com a janela das trilhas e o aviso da
+ * primeira vez. O recorte não bloqueia cliques; menus, janelas e avisos do app ficam acima dele (styles.css).
+ */
+
+const BOX_WIDTH = 300;
+const GAP = 14;
+/** Folga do recorte em volta do lugar. */
+const PAD = 6;
+
+function targetElement(target: TourTarget): HTMLElement | null {
+  if (!target) return null;
+  const selector = target.startsWith("panel:") ? `[data-panel="${target.slice(6)}"]` : `[data-tour="${target}"]`;
+  return [...document.querySelectorAll<HTMLElement>(selector)].find((element) => element.getClientRects().length > 0) ?? null;
+}
+
+/** Texto do passo com **negrito**. */
+function richText(text: string): ReactNode {
+  return text.split("**").map((part, index) => (index % 2 ? <b key={index}>{part}</b> : <Fragment key={index}>{part}</Fragment>));
+}
+
+interface Rect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Pedaço visível do elemento: cortado pela tela e por quem rola em volta (a coluna). Um painel comprido, como o
+ * Bestiário com o catálogo, passa muito da tela.
+ */
+function visibleRect(element: HTMLElement): Rect | null {
+  const box = element.getBoundingClientRect();
+  let left = Math.max(box.left, 0);
+  let top = Math.max(box.top, 0);
+  let right = Math.min(box.right, window.innerWidth);
+  let bottom = Math.min(box.bottom, window.innerHeight);
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(parent);
+    if (!/(auto|scroll|hidden)/.test(`${overflowX} ${overflowY}`)) continue;
+    const clip = parent.getBoundingClientRect();
+    left = Math.max(left, clip.left);
+    top = Math.max(top, clip.top);
+    right = Math.min(right, clip.right);
+    bottom = Math.min(bottom, clip.bottom);
+  }
+  return right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
+}
+
+const sameRect = (a: Rect | null, b: Rect | null) => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
+
+/** Mede o lugar destacado enquanto a trilha está aberta: ele anda quando um painel abre, a coluna muda ou a tela rola. */
+function useTargetRect(target: TourTarget | undefined): Rect | null {
+  const [rect, setRect] = useState<Rect | null>(null);
+  useEffect(() => {
+    if (target === undefined) return;
+    const measure = () => {
+      const element = targetElement(target);
+      const next = element ? visibleRect(element) : null;
+      setRect((prev) => (sameRect(prev, next) ? prev : next));
+    };
+    measure();
+    // Só durante o tutorial, e leve: uma medida a cada 200 ms.
+    const timer = window.setInterval(measure, 200);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("resize", measure);
+    };
+  }, [target]);
+  return target === undefined ? null : rect;
+}
+
+/**
+ * Onde a caixa fica: à direita, à esquerda, embaixo ou em cima do lugar (o primeiro que couber). Lugar grande demais
+ * (o mapa): dentro dele, no canto de baixo à direita. Sem lugar: no meio.
+ */
+function boxPlace(rect: Rect | null, height: number): { left: number; top: number; arrow?: { side: "left" | "right" | "top" | "bottom"; at: number } } {
+  const width = window.innerWidth;
+  const screenHeight = window.innerHeight;
+  if (!rect) return { left: width / 2 - BOX_WIDTH / 2, top: screenHeight * 0.4 - height / 2 };
+  const clampTop = (top: number) => Math.max(8, Math.min(screenHeight - height - 8, top));
+  const clampLeft = (left: number) => Math.max(8, Math.min(width - BOX_WIDTH - 8, left));
+  const midY = rect.top + rect.height / 2;
+  const midX = rect.left + rect.width / 2;
+  const right = rect.left + rect.width;
+  const bottom = rect.top + rect.height;
+  if (right + GAP + BOX_WIDTH < width - 8) {
+    const top = clampTop(midY - height / 2);
+    return { left: right + GAP, top, arrow: { side: "left", at: Math.max(14, Math.min(height - 20, midY - top - 6)) } };
+  }
+  if (rect.left - GAP - BOX_WIDTH > 8) {
+    const top = clampTop(midY - height / 2);
+    return { left: rect.left - GAP - BOX_WIDTH, top, arrow: { side: "right", at: Math.max(14, Math.min(height - 20, midY - top - 6)) } };
+  }
+  if (bottom + GAP + height < screenHeight) {
+    const left = clampLeft(midX - BOX_WIDTH / 2);
+    return { left, top: bottom + GAP, arrow: { side: "top", at: Math.max(14, Math.min(BOX_WIDTH - 20, midX - left - 6)) } };
+  }
+  if (rect.top - GAP - height > 8) {
+    const left = clampLeft(midX - BOX_WIDTH / 2);
+    return { left, top: rect.top - GAP - height, arrow: { side: "bottom", at: Math.max(14, Math.min(BOX_WIDTH - 20, midX - left - 6)) } };
+  }
+  return { left: clampLeft(right - BOX_WIDTH - 16), top: clampTop(bottom - height - 16) };
+}
+
+/** Destaque e caixa do passo aberto. Montado uma vez no `Shell`; sem trilha aberta, não desenha nada. */
+export function TourLayer() {
+  const t = useT();
+  const trailId = useTour((tour) => tour.trailId);
+  const stepIndex = useTour((tour) => tour.step);
+  const state = useApp((app) => app.state);
+  const tool = useApp((app) => app.tool);
+  const mode = useGmMode();
+  const current = trailId ? currentStep() : null;
+  const rect = useTargetRect(current?.step.target);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxHeight, setBoxHeight] = useState(160);
+
+  // Passo com condição: avança sozinho quando ela vira verdadeira.
+  const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode });
+  useEffect(() => {
+    if (waitMet) nextStep();
+  }, [waitMet, trailId, stepIndex]);
+
+  useLayoutEffect(() => {
+    const height = boxRef.current?.offsetHeight;
+    if (height && height !== boxHeight) setBoxHeight(height);
+  });
+
+  if (!current) return null;
+  const { trail, step, index } = current;
+  const total = trail.steps.length;
+  const place = boxPlace(rect, boxHeight);
+  const last = index + 1 === total;
+
+  return (
+    <Portal>
+      {rect ? (
+        <div className="tour-hole" style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }} />
+      ) : (
+        <div className="tour-dim" />
+      )}
+      <Paper ref={boxRef} className="tour-box plaque" p="sm" shadow="lg" style={{ left: place.left, top: place.top, width: BOX_WIDTH }} role="dialog" aria-label={t(trail.name)}>
+        {place.arrow && <span className={`tour-arrow ${place.arrow.side}`} style={place.arrow.side === "left" || place.arrow.side === "right" ? { top: place.arrow.at } : { left: place.arrow.at }} />}
+        <Group gap={6} wrap="nowrap">
+          <Text ff="heading" fw={700} size="xs" c="bronze.4" tt="uppercase" truncate style={{ flex: 1, letterSpacing: "0.08em" }}>
+            {t(trail.name)}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t("tour.stepOf", { n: index + 1, total })}
+          </Text>
+          <CloseButton size="sm" aria-label={t("tour.exit")} title={t("tour.exit")} onClick={() => void finishTrail(false)} />
+        </Group>
+        <Progress value={((index + 1) / total) * 100} size={3} color="bronze" mt={4} />
+        <Text size="sm" mt={8} mb={10} lh={1.4}>
+          {richText(t(step.text))}
+        </Text>
+        <Group gap={6} wrap="nowrap">
+          {step.wait ? (
+            <>
+              <Text size="xs" c="dimmed" className="tour-wait" style={{ flex: 1 }}>
+                {t("tour.waiting")}
+              </Text>
+              <Button size="compact-xs" variant="subtle" color="gray" onClick={nextStep}>
+                {t("tour.skip")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <span style={{ flex: 1 }} />
+              <Button size="compact-sm" onClick={nextStep}>
+                {t(last ? "tour.finish" : "tour.ok")}
+              </Button>
+            </>
+          )}
+        </Group>
+      </Paper>
+    </Portal>
+  );
+}
+
+/** Botão do topo (ao lado da engrenagem) e a janela com as trilhas do papel. Some se o papel não tem trilha. */
+export function TourButton({ gm, size = "lg" }: { gm: boolean; size?: "md" | "lg" }) {
+  const t = useT();
+  const open = useTour((tour) => tour.listOpen);
+  const active = useTour((tour) => tour.trailId !== null);
+  const done = useTour((tour) => tour.done);
+  const busy = useTour((tour) => tour.busy);
+  const inCombat = useApp((app) => !!app.state?.battle.combat.active);
+  const trails = trailsFor(gm ? "gm" : "player");
+  if (trails.length === 0) return null;
+  return (
+    <>
+      <Tooltip label={t("tour.tip")}>
+        <ActionIcon variant={active ? "light" : "default"} size={size} aria-label={t("tour.title")} onClick={() => openTourList()}>
+          <IconSchool size={18} />
+        </ActionIcon>
+      </Tooltip>
+      <Modal opened={open} onClose={() => openTourList(false)} title={t("tour.title")} size="md">
+        <Text size="sm" c="dimmed" mb="sm">
+          {t("tour.intro")}
+        </Text>
+        <Stack gap={4}>
+          {trails.map((trail, index) => {
+            const blocked = !!trail.scene && inCombat;
+            const finished = done.includes(trail.id);
+            return (
+              <UnstyledButton key={trail.id} className="tour-trail" disabled={blocked || busy} onClick={() => void startTrail(trail.id)}>
+                <span className="setup-num" aria-hidden>
+                  {finished ? <IconCheck size={15} stroke={3} /> : index + 1}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <Text size="sm" fw={700}>
+                    {t(trail.name)}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {blocked ? t("tour.inCombat") : `${t("tour.minutes", { n: trail.minutes })}${trail.scene ? ` · ${t("tour.sceneHint")}` : ""}`}
+                  </Text>
+                </span>
+                {finished ? (
+                  <Badge color="copper" variant="light" size="sm">
+                    {t("tour.doneBadge")}
+                  </Badge>
+                ) : (
+                  <IconChevronRight size={14} aria-hidden />
+                )}
+              </UnstyledButton>
+            );
+          })}
+        </Stack>
+      </Modal>
+    </>
+  );
+}
+
+/** Aviso da primeira vez, no canto do mapa: oferece a primeira trilha do papel uma vez só (neste navegador). */
+export function TourOffer({ gm }: { gm: boolean }) {
+  const t = useT();
+  const role = gm ? "gm" : "player";
+  const offered = useTour((tour) => tour.offered.includes(role) || tour.trailId !== null || tour.listOpen);
+  const first = trailsFor(role)[0];
+  if (offered || !first) return null;
+  return (
+    <Paper className="tour-offer plaque" p="sm" shadow="md">
+      <Text ff="heading" fw={700} size="sm" c="bronze.4" mb={4}>
+        {t("tour.offerTitle")}
+      </Text>
+      <Text size="sm" mb="sm">
+        {t("tour.offerText", { n: first.minutes })}
+      </Text>
+      <Group justify="flex-end" gap="xs">
+        <Button size="compact-sm" variant="subtle" color="gray" onClick={() => dismissOffer(role)}>
+          {t("tour.offerLater")}
+        </Button>
+        <Button size="compact-sm" onClick={() => void startTrail(first.id)}>
+          {t("tour.offerStart")}
+        </Button>
+      </Group>
+    </Paper>
+  );
+}

@@ -28,6 +28,7 @@ import { MobileShell } from "./MobileShell";
 import { PlayersPanel } from "./PlayersPanel";
 import { SoundSync } from "./SoundSync";
 import { SettingsButton } from "./Settings";
+import { TourButton, TourLayer, TourOffer } from "../tour/TourLayer";
 import { JoinFightBanner } from "./JoinFightBanner";
 import { SelectedPanel } from "./SelectedPanel";
 import { SheetModal } from "./SheetModal";
@@ -108,7 +109,12 @@ const Chrome = {
 
 export function Shell({ state }: { state: ClientState }) {
   const mobile = useMobileLayout(state.self.role === "gm");
-  return mobile ? <MobileShell state={state} /> : <DesktopShell state={state} />;
+  return (
+    <>
+      {mobile ? <MobileShell state={state} /> : <DesktopShell state={state} />}
+      <TourLayer />
+    </>
+  );
 }
 
 function DesktopShell({ state }: { state: ClientState }) {
@@ -164,6 +170,7 @@ function DesktopShell({ state }: { state: ClientState }) {
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
           <Chrome.ShortcutsButton />
+          <TourButton gm={gm} />
           <Chrome.SettingsButton state={state} />
           {/* Nome e papel abrem o menu com Sobre e Sair (B-32: sair é raro e não precisa de botão próprio). */}
           <Menu position="bottom-end" withinPortal>
@@ -218,9 +225,10 @@ function DesktopShell({ state }: { state: ClientState }) {
         onToggle={() => toggle("left")}
       />
 
-      <main className="map-area">
+      <main className="map-area" data-tour="map">
         <BattleMap state={preview ?? state} readOnly={!!preview} />
         <DiceOverlay />
+        <TourOffer gm={gm} />
       </main>
 
       <ColumnResizer

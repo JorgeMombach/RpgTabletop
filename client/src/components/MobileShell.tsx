@@ -17,6 +17,7 @@ import { Memo } from "./Shell";
 import { SoundSync } from "./SoundSync";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { SettingsButton } from "./Settings";
+import { TourButton } from "../tour/TourLayer";
 
 type Tab = "map" | "sheet" | "dice" | "combat";
 
@@ -102,6 +103,7 @@ export function MobileShell({ state }: { state: ClientState }) {
         <PaletteButton />
         <HandoutButton compact />
         <JournalButton />
+        <TourButton gm={state.self.role === "gm"} />
         <SettingsButton state={state} />
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
