@@ -19,7 +19,6 @@ import { SoundPanel } from "./SoundPanel";
 import { TablesPanel } from "./TablesPanel";
 import { JournalPanel } from "./JournalPanel";
 import { ClockPanel } from "./ClockPanel";
-import { WeatherPanel } from "./WeatherPanel";
 import { GM_TABS, MODE_TABS, type GmTab } from "./gmLayout";
 import { setGmMode, showGm, useGmMode, useGmView } from "./gmMode";
 
@@ -78,7 +77,6 @@ function readsOnly(pick: (s: ClientState) => unknown[]) {
 const Panels = {
   MapPanel: memo(MapPanel),
   ClockPanel: memo(ClockPanel),
-  WeatherPanel: memo(WeatherPanel, readsOnly((s) => [s.battle.weather, s.sound.ambient, s.rules, s.allies])),
   SoundPanel: memo(SoundPanel, readsOnly((s) => [s.sound, s.soundLibrary])),
   ScenesPanel: memo(ScenesPanel, readsOnly((s) => [s.scenes, s.sceneId, s.allies.length, s.battle.combat.active, s.battle.combat.order.length])),
   HandoutPanel: memo(HandoutPanel),
@@ -147,7 +145,6 @@ export function GmTabs({ state }: { state: ClientState }) {
           </Tabs.Panel>
           <Tabs.Panel value="scene" className="gm-tabs-panel">
             <Panels.ClockPanel clock={state.clock} />
-            <Panels.WeatherPanel state={state} />
             <Panels.SoundPanel state={state} />
             <Panels.HandoutPanel />
             <Panels.TablesPanel tables={state.tables} />

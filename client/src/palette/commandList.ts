@@ -110,6 +110,8 @@ export const COMMANDS = [
   // Hora do jogo.
   { id: "time.plus1h", label: "clock.plusHour", group: "time", gm: true, covers: ["clock:advance"] },
   { id: "time.plus8h", label: "clock.plus8Hours", group: "time", gm: true, covers: ["clock:advance"] },
+  // O clima não é mais painel (B-41): abre o relógio do céu no canto do mapa, onde ficam hora, clima, vento e som.
+  { id: "time.skyClock", label: "sky.label", group: "time", gm: true, covers: ["weather:set", "sound:play"] },
 
   // Preferências deste aparelho (Configurações → Este dispositivo).
   { id: "prefs.diceAnim", label: "dice.anim", group: "prefs" },
@@ -127,7 +129,6 @@ export const COMMANDS = [
   { id: "panel.scenes", label: "scenes.title", group: "panels", gm: true, panel: { anchor: "scenes" }, covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "allies:gather"] },
   { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map" }, covers: ["battle:setMap", "battle:grid", "map:importUvtt"] },
   { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock" }, covers: ["clock:set", "clock:advance"] },
-  { id: "panel.weather", label: "weather.title", group: "panels", gm: true, panel: { anchor: "weather" }, covers: ["weather:set", "sound:play"] },
   { id: "panel.sound", label: "sound.title", group: "panels", gm: true, panel: { anchor: "sound" }, covers: ["sound:play", "sound:stop", "sound:volume", "sound:refresh"] },
   { id: "panel.handout", label: "handout.title", group: "panels", gm: true, panel: { anchor: "handout" }, covers: ["handout:show", "handout:close"] },
   { id: "panel.bestiary", label: "bestiary.title", group: "panels", gm: true, panel: { anchor: "bestiary" }, covers: ["mob:add", "mob:addFromTemplate", "npc:addFromTemplate", "template:upsert", "template:remove", "template:restore", "catalog:add"] },

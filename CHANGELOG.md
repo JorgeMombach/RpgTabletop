@@ -24,7 +24,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Alterado
 
-- **Hora do jogo e a luz:** com *A luz do clima acompanha a hora* ligada, o dia agora começa às 7h (antes, 6h); o amanhecer vai das 5h às 7h. Cada cena guarda a hora do dia e se a noite tem lua (luar) ou não; arquivos de sessão antigos abrem com a hora da luz que tinham (dia: 15h30; entardecer: 18h30; noite e luar: 22h). A escolha de luz (dia, entardecer, noite, luar) saiu do painel *Clima*: ele mostra a hora e a luz e indica o relógio do mapa.
+- **Hora do jogo e a luz:** com *A luz do clima acompanha a hora* ligada, o dia agora começa às 7h (antes, 6h); o amanhecer vai das 5h às 7h. Cada cena guarda a hora do dia e se a noite tem lua (luar) ou não; arquivos de sessão antigos abrem com a hora da luz que tinham (dia: 15h30; entardecer: 18h30; noite e luar: 22h). A escolha de luz (dia, entardecer, noite, luar) virou a hora do relógio do céu.
+- **O painel *Clima* saiu:** tudo o que ele fazia está no relógio do céu, no canto do mapa (clima, intensidade, vento, cena fechada e o botão que toca o som do clima); o lembrete de quem está sem visão no escuro foi para a dica do medalhão. Na busca (Ctrl+K), *Hora do dia e clima* abre o relógio.
 
 - **Painel *Construir* abre sem travar:** as amostras de *Terreno*, *Piso*, *Ponte* e *Escada* e os ícones de *Objetos* e *Tochas* são preparados em segundo plano logo depois de o mestre entrar, e ficam guardados no navegador (no app do mestre, na pasta dele) até a próxima versão. No notebook de teste, abrir *Tochas* pela primeira vez travava a tela por ~11 segundos e *Objetos* por ~2 segundos; agora os dois abrem em menos de um décimo de segundo, já com o desenho certo. Trocar a cor das tochas também deixou de travar. Só a primeira entrada depois de instalar ou atualizar faz esse preparo (cerca de 10 segundos, em que o mapa pode parar um instante enquanto a placa de vídeo trabalha).
 
@@ -40,7 +41,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Um relógio só (mestre):** a hora do jogo sempre existe e é a mesma do relógio do céu e da luz de todas as cenas. Girar o relógio do céu, *Passar 1 h*, *Passar 8 h* e viagem mudam a mesma hora; trocar de cena mantém a hora.
   - Saíram *Ligar/Desligar* e a caixa *A luz do clima acompanha a hora*. Entrou *Mostrar dia e hora para a mesa*, que decide se a hora aparece no topo.
   - *Limpar campo* tira o clima e a lua, mas a cena fica na hora do jogo.
-  - **Cena fechada:** caverna, masmorra. Um interruptor no painel *Clima* (ou *Cena fechada* na busca Ctrl+K) deixa a cena escura como de noite sem lua, a qualquer hora, enquanto a hora do jogo segue andando. O relógio do céu mostra uma porta no medalhão e, aberto, o botão *Cena fechada*, que reabre a cena.
+  - **Cena fechada:** caverna, masmorra. O botão da porta no relógio do céu (ou *Cena fechada* na busca Ctrl+K) deixa a cena escura como de noite sem lua, a qualquer hora, enquanto a hora do jogo segue andando. O medalhão mostra uma porta; clicar na porta do relógio de novo reabre a cena.
   - **Arquivo de sessão antigo:** sem hora do jogo, ela começa no dia 1, na hora da cena ativa, sem aparecer no topo; com a hora ligada, ela vale para a luz e continua no topo.
 - **Construir virou uma barra no mapa (mestre):** os ícones das 10 ferramentas e da Moldura ficam numa barra vertical colada na borda esquerda do mapa, e as opções da ferramenta escolhida numa placa ao lado, perto de onde se constrói. O painel *Construir* saiu da coluna.
   - **No Preparar:** a barra fica sempre à vista.

@@ -274,6 +274,14 @@ export function closeSkyClock() {
   for (const close of closeListeners) close();
 }
 
+/** Relógios do mestre que podem abrir (o do mapa; o "ver como" é só de olhar). */
+const openListeners = new Set<() => void>();
+
+/** Abre o relógio do mestre: a busca (Ctrl+K) chama no lugar do antigo painel de clima (B-41). */
+export function openSkyClock() {
+  for (const open of openListeners) open();
+}
+
 /** Um botão da fileira embaixo do mostrador (lua, cena fechada, som do clima). */
 interface DialPill {
   id: string;
@@ -419,6 +427,15 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
     root.addEventListener("wheel", onWheel, { passive: false });
     return () => root.removeEventListener("wheel", onWheel);
   }, []);
+
+  useEffect(() => {
+    if (!gm) return;
+    const openClock = () => setOpen(true);
+    openListeners.add(openClock);
+    return () => {
+      openListeners.delete(openClock);
+    };
+  }, [gm]);
 
   // Fecha com Esc, com um clique no miolo ou com um clique simples no chão vazio (`closeSkyClock`, B-40). Clicar fora
   // não fecha: arrastar o mapa, mexer nos painéis e abrir menus deixam o relógio aberto.

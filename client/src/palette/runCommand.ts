@@ -16,6 +16,7 @@ import { saveSessionFile } from "../sessionFile";
 import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume } from "../store";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { useMapBridge } from "./mapBridge";
+import { openSkyClock } from "../map/SkyClock";
 
 /** O que um comando enxerga ao ser listado e executado. */
 export interface CommandContext {
@@ -134,6 +135,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
 
   "time.plus1h": { run: () => void act("clock:advance", { minutes: 60 }) },
   "time.plus8h": { run: () => void act("clock:advance", { minutes: 8 * 60 }) },
+  "time.skyClock": { run: () => openSkyClock() },
 
   "prefs.diceAnim": toggleDevicePref("diceAnim"),
   "prefs.reduceFx": toggleDevicePref("reduceFx"),
@@ -149,7 +151,6 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "panel.scenes": { run: ({ gm }) => goToPanel(commandById("panel.scenes"), gm) },
   "panel.map": { run: ({ gm }) => goToPanel(commandById("panel.map"), gm) },
   "panel.clock": { run: ({ gm }) => goToPanel(commandById("panel.clock"), gm) },
-  "panel.weather": { run: ({ gm }) => goToPanel(commandById("panel.weather"), gm) },
   "panel.sound": { run: ({ gm }) => goToPanel(commandById("panel.sound"), gm) },
   "panel.handout": { run: ({ gm }) => goToPanel(commandById("panel.handout"), gm) },
   "panel.bestiary": { run: ({ gm }) => goToPanel(commandById("panel.bestiary"), gm) },

@@ -31,7 +31,6 @@ export const PANEL_HOMES: Record<string, readonly PanelHome[]> = {
   allies: [{ mode: "play", tab: "combat" }],
   effects: [{ mode: "play", tab: "combat" }],
   clock: [{ mode: "play", tab: "scene" }],
-  weather: [{ mode: "play", tab: "scene" }],
   sound: [{ mode: "play", tab: "scene" }],
   handout: [{ mode: "play", tab: "scene" }],
   tables: [
