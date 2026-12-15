@@ -15,7 +15,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconBackpack, IconFlask, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
-import { COINS, LIMITS, type ActionPayloads, type Coin, type AttackElement, type Combatant, type InventoryItem, type Recharge, type SavedRoll } from "@rpg/shared";
+import { COINS, LIMITS, type ActionPayloads, type Coin, type AttackElement, type Combatant, type InventoryItem, type Recharge, type SavedAttack, type SavedRoll } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { fmtMod } from "../format";
@@ -279,6 +279,8 @@ function d20(bonus: number) {
 function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; gm: boolean }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
+  // Ataque em edição (B-42): o formulário aparece no lugar da linha dele.
+  const [editing, setEditing] = useState<string | null>(null);
   const attacks = attacksOf(c);
   // Mestre rola por mob/NPC: assina com ele e oculta (como no painel Dados).
   const as = gm ? { asId: c.id, hidden: c.type !== "ally" } : {};
@@ -299,7 +301,9 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
       {attacks.length === 0 && !adding && (
         <EmptyState icon={IconSword} text={t("sheet.attacks.empty")} compact />
       )}
-      {attacks.map((a) => (
+      {attacks.map((a) => editing === a.id && !a.fromItem ? (
+        <AttackForm key={a.id} c={c} attack={a} onDone={() => setEditing(null)} />
+      ) : (
         // Nome numa linha e os botões de rolar embaixo: cabe na coluna estreita sem cortar o nome.
         <Stack key={a.id} gap={4}>
           <Group gap={6} wrap="nowrap">
@@ -311,6 +315,13 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
               <Badge variant="default" size="xs" style={{ flex: "none" }}>
                 {t("sheet.items.wieldedTag")}
               </Badge>
+            )}
+            {editable && !a.fromItem && (
+              <Tooltip label={t("selected.edit")}>
+                <ActionIcon variant="subtle" size="sm" onClick={() => setEditing(a.id)} aria-label={t("sheet.attacks.editOf", { name: a.name })}>
+                  <IconPencil size={14} />
+                </ActionIcon>
+              </Tooltip>
             )}
             {editable && !a.fromItem && (
               <Tooltip label={t("common.remove")}>
@@ -476,17 +487,19 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
   );
 }
 
-function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
+/** Criar ou editar ataque (B-42): com `attack`, o formulário vem preenchido e salva no mesmo ataque. */
+function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack; onDone: () => void }) {
   const t = useT();
-  const [name, setName] = useState("");
-  const [bonus, setBonus] = useState<string | number>("");
-  const [damage, setDamage] = useState("");
-  const [element, setElement] = useState<AttackElement | null>(null);
+  const [name, setName] = useState(attack?.name ?? "");
+  const [bonus, setBonus] = useState<string | number>(attack?.bonus ?? "");
+  const [damage, setDamage] = useState(attack?.damage ?? "");
+  const [element, setElement] = useState<AttackElement | null>(attack?.element ?? null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const res = await act("attack:upsert", {
       id: c.id,
+      ...(attack && { attackId: attack.id }),
       name,
       bonus: bonus === "" ? null : Number(bonus),
       damage: damage || undefined,
@@ -530,7 +543,7 @@ function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t("common.add")}</Button>
+          <Button type="submit">{t(attack ? "common.save" : "common.add")}</Button>
         </Group>
       </Stack>
     </Paper>

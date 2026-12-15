@@ -1,5 +1,5 @@
-import { ActionIcon, Button, Divider, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
-import { IconX } from "@tabler/icons-react";
+import { ActionIcon, Button, Divider, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { IconPencil, IconX } from "@tabler/icons-react";
 import { LIMITS, SPELL_LEVELS, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
@@ -130,26 +130,16 @@ export function MagicSection({ c, editable, wide = false }: { c: Combatant; edit
 
 function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wide: boolean }) {
   const t = useT();
-  const [name, setName] = useState("");
-  const [level, setLevel] = useState<string | null>("1");
-  const [note, setNote] = useState("");
-  const [damage, setDamage] = useState("");
-  const [bonus, setBonus] = useState<string | number>("");
-  const [element, setElement] = useState<AttackElement | null>(null);
   const [adding, setAdding] = useState(false);
+  // Magia em edição (B-42): o formulário aparece no lugar da linha dela.
+  const [editing, setEditing] = useState<string | null>(null);
   const spells = c.spells ?? [];
-
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    const res = await act("spell:add", { id: c.id, name, level: Number(level ?? 0), note: note || undefined, bonus: bonus === "" ? undefined : Number(bonus), damage: damage.trim() || undefined, element });
-    if (res.ok) {
-      setName("");
-      setElement(null);
-      setNote("");
-      setDamage("");
-      setBonus("");
-    }
-  }
+  const row = (s: Spell, showLevel: boolean) =>
+    editing === s.id ? (
+      <SpellForm key={s.id} c={c} spell={s} onClose={() => setEditing(null)} />
+    ) : (
+      <SpellRow key={s.id} c={c} s={s} editable={editable} showLevel={showLevel} onEdit={() => setEditing(s.id)} />
+    );
 
   return (
     <Stack gap="sm">
@@ -172,66 +162,7 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
         {t("magic.spells")}
       </SectionTitle>
 
-      {adding && (
-        <Paper component="form" onSubmit={add} p="sm" bg="dark.7">
-          <Stack gap="xs">
-            <Group gap="xs" wrap="nowrap" align="flex-end">
-              <TextInput
-                style={{ flex: 1 }}
-                autoFocus
-                required
-                placeholder={t("magic.name")}
-                maxLength={LIMITS.spellName}
-                value={name}
-                onChange={(e) => setName(e.currentTarget.value)}
-                aria-label={t("magic.name")}
-              />
-              <Select
-                w={92}
-                data={Array.from({ length: 10 }, (_, l) => ({ value: String(l), label: ordinal(l) }))}
-                value={level}
-                onChange={setLevel}
-                aria-label={t("magic.levelLabel")}
-              />
-            </Group>
-            <Group gap="xs" wrap="nowrap">
-              <TextInput
-                style={{ flex: 1 }}
-                placeholder={t("magic.note")}
-                maxLength={LIMITS.spellNote}
-                value={note}
-                onChange={(e) => setNote(e.currentTarget.value)}
-                aria-label={t("magic.noteLabel")}
-              />
-              <NumberInput
-                w={72}
-                placeholder={t("magic.bonus")}
-                allowDecimal={false}
-                min={-20}
-                max={40}
-                value={bonus}
-                onChange={setBonus}
-                aria-label={t("magic.bonusLabel")}
-              />
-              <TextInput
-                w={92}
-                placeholder={t("magic.damage")}
-                maxLength={LIMITS.dice.exprLength}
-                value={damage}
-                onChange={(e) => setDamage(e.currentTarget.value)}
-                aria-label={t("magic.damageLabel")}
-              />
-            </Group>
-            <ElementSelect value={element} onChange={setElement} name={name} spell label={false} />
-            <Group justify="flex-end" gap="xs">
-              <Button variant="default" onClick={() => setAdding(false)}>
-                {t("common.close")}
-              </Button>
-              <Button type="submit">{t("common.add")}</Button>
-            </Group>
-          </Stack>
-        </Paper>
-      )}
+      {adding && <SpellForm c={c} onClose={() => setAdding(false)} />}
 
       {spells.length === 0
         ? !adding && (
@@ -249,20 +180,109 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
                     <Text size="xs" fw={700} c="bronze.4">
                       {l === 0 ? t("magic.cantrips") : t("magic.circle", { n: l })}
                     </Text>
-                    {spells
-                      .filter((s) => s.level === l)
-                      .map((s) => (
-                        <SpellRow key={s.id} c={c} s={s} editable={editable} />
-                      ))}
+                    {spells.filter((s) => s.level === l).map((s) => row(s, false))}
                   </Stack>
                 ))}
             </SimpleGrid>
-          : spells.map((s) => <SpellRow key={s.id} c={c} s={s} editable={editable} showLevel />)}
+          : spells.map((s) => row(s, true))}
     </Stack>
   );
 }
 
-function SpellRow({ c, s, editable, showLevel = false }: { c: Combatant; s: Spell; editable: boolean; showLevel?: boolean }) {
+/**
+ * Criar ou editar magia (B-42). Acerto é opcional: magia de salvaguarda só tem dano. O *Efeito* tem rótulo
+ * visível para ser achado (é ele que aparece no mapa com a mira). Criando, o formulário fica aberto e limpa para
+ * a próxima; editando, fecha ao salvar.
+ */
+function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose: () => void }) {
+  const t = useT();
+  const [name, setName] = useState(spell?.name ?? "");
+  const [level, setLevel] = useState<string | null>(String(spell?.level ?? 1));
+  const [note, setNote] = useState(spell?.note ?? "");
+  const [damage, setDamage] = useState(spell?.damage ?? "");
+  const [bonus, setBonus] = useState<string | number>(spell?.bonus ?? "");
+  const [element, setElement] = useState<AttackElement | null>(spell?.element ?? null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const res = await act("spell:add", {
+      id: c.id,
+      ...(spell && { spellId: spell.id }),
+      name,
+      level: Number(level ?? 0),
+      note: note || undefined,
+      bonus: bonus === "" ? undefined : Number(bonus),
+      damage: damage.trim() || undefined,
+      element,
+    });
+    if (!res.ok) return;
+    if (spell) {
+      onClose();
+      return;
+    }
+    setName("");
+    setElement(null);
+    setNote("");
+    setDamage("");
+    setBonus("");
+  }
+
+  return (
+    <Paper component="form" onSubmit={submit} p="sm" bg="dark.7">
+      <Stack gap="xs">
+        <Group gap="xs" wrap="nowrap" align="flex-end">
+          <TextInput
+            style={{ flex: 1 }}
+            label={t("magic.nameLabel")}
+            autoFocus
+            required
+            placeholder={t("magic.name")}
+            maxLength={LIMITS.spellName}
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+          <Select
+            w={92}
+            label={t("magic.levelLabel")}
+            data={Array.from({ length: 10 }, (_, l) => ({ value: String(l), label: ordinal(l) }))}
+            value={level}
+            onChange={setLevel}
+            allowDeselect={false}
+          />
+        </Group>
+        <Group gap="xs" grow wrap="nowrap" align="flex-start">
+          <Tooltip label={t("magic.bonusLabel")}>
+            <NumberInput label={t("magic.bonus")} placeholder="+5" allowDecimal={false} min={-20} max={40} value={bonus} onChange={setBonus} />
+          </Tooltip>
+          <TextInput
+            label={t("magic.damage")}
+            placeholder="8d6"
+            maxLength={LIMITS.dice.exprLength}
+            value={damage}
+            onChange={(e) => setDamage(e.currentTarget.value)}
+            aria-label={t("magic.damageLabel")}
+          />
+        </Group>
+        <TextInput
+          label={t("magic.noteLabel")}
+          placeholder={t("magic.note")}
+          maxLength={LIMITS.spellNote}
+          value={note}
+          onChange={(e) => setNote(e.currentTarget.value)}
+        />
+        <ElementSelect value={element} onChange={setElement} name={name} spell />
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={onClose}>
+            {t(spell ? "common.cancel" : "common.close")}
+          </Button>
+          <Button type="submit">{t(spell ? "common.save" : "common.add")}</Button>
+        </Group>
+      </Stack>
+    </Paper>
+  );
+}
+
+function SpellRow({ c, s, editable, showLevel, onEdit }: { c: Combatant; s: Spell; editable: boolean; showLevel: boolean; onEdit: () => void }) {
   const t = useT();
   return (
     <Group gap="sm" wrap="nowrap" align="flex-start">
@@ -290,9 +310,18 @@ function SpellRow({ c, s, editable, showLevel = false }: { c: Combatant; s: Spel
       )}
       {s.damage && <DamageRollButton c={c} name={s.name} expr={s.damage} disabled={!editable} element={s.element} spell />}
       {editable && (
-        <ActionIcon size="sm" aria-label={t("mobs.removeOf", { name: s.name })} onClick={() => act("spell:remove", { id: c.id, spellId: s.id })}>
-          <IconX size={14} />
-        </ActionIcon>
+        <>
+          <Tooltip label={t("selected.edit")}>
+            <ActionIcon size="sm" variant="subtle" aria-label={t("magic.editOf", { name: s.name })} onClick={onEdit}>
+              <IconPencil size={14} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={t("common.remove")}>
+            <ActionIcon size="sm" aria-label={t("mobs.removeOf", { name: s.name })} onClick={() => act("spell:remove", { id: c.id, spellId: s.id })}>
+              <IconX size={14} />
+            </ActionIcon>
+          </Tooltip>
+        </>
       )}
     </Group>
   );

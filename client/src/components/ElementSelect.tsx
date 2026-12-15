@@ -12,22 +12,19 @@ export function ElementSelect({
   onChange,
   name,
   spell,
-  label = true,
 }: {
   value: AttackElement | null;
   onChange: (element: AttackElement | null) => void;
   /** Nome digitado, para o palpite. */
   name: string;
   spell: boolean;
-  /** Sem rótulo visível (formulário compacto da magia), fica só no `aria-label`. */
-  label?: boolean;
 }) {
   const t = useT();
   const guess = elementFor({ name, spell });
+  // Rótulo sempre visível (B-42): o dono não achava onde escolher o efeito na magia.
   return (
     <Select
-      label={label ? t("element.field") : undefined}
-      aria-label={t("element.field")}
+      label={t("element.field")}
       placeholder={t("element.auto", { element: t(`element.${guess}`) })}
       data={ATTACK_ELEMENTS.map((element) => ({ value: element, label: t(`element.${element}`) }))}
       value={value}
