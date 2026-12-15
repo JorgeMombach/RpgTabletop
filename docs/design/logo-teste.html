@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo autoral (B-33)</title>
+<!-- Só para escolher a letra: no final o J e o nome viram contorno dentro do SVG (fontes OFL, sem depender de rede). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@700&family=Cinzel+Decorative:wght@700&family=Metamorphous&family=Almendra:wght@700&family=Almendra+SC&family=Uncial+Antiqua&family=Grenze:wght@600&family=IM+Fell+English+SC&family=Pirata+One&display=block">
+<style>
+  :root { --ink: #e8dcc4; --dim: #a8987c; --panel: #1d1712; --edge: #5a4630; --accent: #c8a05a; --jfont: "MedievalSharp"; --namefont: "MedievalSharp"; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #120e0a; color: var(--ink); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 22px 0 8px; color: var(--accent); }
+  p { margin: 0 0 10px; color: var(--dim); max-width: 1100px; }
+  .controls { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: 10px 0; padding: 10px 12px; background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; position: sticky; top: 0; z-index: 2; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; padding: 12px; }
+  .card h3 { margin: 0 0 2px; font-size: 15px; color: var(--accent); }
+  .card p { font-size: 13px; margin: 0 0 10px; }
+  .row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .row svg { display: block; }
+  .light { display: flex; align-items: flex-end; gap: 14px; padding: 8px 10px; background: #f3efe6; border-radius: 4px; }
+  .label { font-size: 11px; color: var(--dim); text-align: center; margin-top: 3px; }
+  .light .label { color: #7a6a52; }
+  .lockups { display: flex; flex-direction: column; gap: 12px; }
+  .lockup { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 6px; }
+  .lockup.dark { background: #1b161f; }
+  .lockup.paper { background: #f3efe6; }
+  .lockup .name { font-family: var(--namefont), serif; font-size: 44px; line-height: 1; color: #c9a467; letter-spacing: 1px; }
+  .lockup.paper .name { color: #2a2118; }
+  .lockup .name small { display: block; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; letter-spacing: 3px; color: var(--dim); margin-top: 6px; text-transform: uppercase; }
+  .lockup.stacked { flex-direction: column; text-align: center; gap: 10px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; background: #202124; padding: 6px 6px 0; border-radius: 6px 6px 0 0; }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #35363a; color: #e8eaed; font-size: 12px; border-radius: 8px 8px 0 0; min-width: 150px; }
+  .tabs.light-tabs { background: #dee1e6; }
+  .tabs.light-tabs .tab { background: #fff; color: #202124; }
+  .jLetter { font-family: var(--jfont), serif; }
+  .ringText { font-family: var(--namefont), serif; }
+  /* As definições ficam fora da tela, não em display:none (gradiente some no Chrome). */
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<h1>Logo autoral (teste, B-33) · bateria 5</h1>
+<p>Na bateria 4 o dono gostou da <b>MedievalSharp</b> para o J, do <b>selo com o M4</b> (o escudo em contorno que vira dragão) e de como o dragão se encaixa no escudo; o escudo simples já está bom. Aqui: três jeitos de o dragão se compor no contorno, o selo com a fonte do nome à escolha, e o logo com o nome ao lado (cabeçalho, README) e embaixo (tela de entrada).</p>
+
+<div class="controls">
+  <label>Fonte do J <select id="jFontPick"></select></label>
+  <label>Fonte do nome <select id="nameFontPick"></select></label>
+</div>
+
+<svg class="defs" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Fundo do ícone: quadrado escuro liso. -->
+    <symbol id="plate" viewBox="0 0 256 256">
+      <rect x="4" y="4" width="248" height="248" rx="52" fill="#1b161f"/>
+    </symbol>
+
+    <!-- O J de todas as variações (MedievalSharp por padrão; troca pelo seletor). -->
+    <symbol id="jInside" viewBox="0 0 256 256">
+      <text class="jLetter" x="128" y="128" text-anchor="middle" dominant-baseline="central" font-size="128" fill="#c9a467" stroke="#c9a467" stroke-width="5" stroke-linejoin="round">J</text>
+    </symbol>
+
+    <!-- D1. O da bateria 4: o traço sobe pela direita e vira a cabeça, olhando para fora. -->
+    <symbol id="d1" viewBox="0 0 256 256">
+      <path d="M164 60 L 66 60 L 66 120 C 66 168 94 198 128 218 C 162 198 190 168 190 120 L 190 76" fill="none" stroke="#c9a467" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M183 80 L 183 50 L 200 40 L 232 46 L 214 55 L 228 62 L 204 62 L 197 80 Z" fill="#c9a467"/>
+      <path d="M188 46 L 166 26 L 198 40 Z" fill="#c9a467"/>
+      <path d="M200 46 L 210 46 L 204 50 Z" fill="#1b161f"/>
+      <use href="#jInside"/>
+    </symbol>
+
+    <!-- D2. O escudo é o corpo inteiro: cabeça em cima à direita, cauda com ponta de lança no topo, apontando para a cabeça. -->
+    <symbol id="d2" viewBox="0 0 256 256">
+      <path d="M144 60 L 66 60 L 66 120 C 66 168 94 198 128 218 C 162 198 190 168 190 120 L 190 76" fill="none" stroke="#c9a467" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M140 48 L 164 60 L 140 72 L 147 60 Z" fill="#c9a467"/>
+      <path d="M183 80 L 183 50 L 200 40 L 232 46 L 214 55 L 228 62 L 204 62 L 197 80 Z" fill="#c9a467"/>
+      <path d="M188 46 L 166 26 L 198 40 Z" fill="#c9a467"/>
+      <path d="M200 46 L 210 46 L 204 50 Z" fill="#1b161f"/>
+      <use href="#jInside"/>
+    </symbol>
+
+    <!-- D3. A cabeça vira para dentro e olha por cima do escudo, para o J; chifre para trás. -->
+    <symbol id="d3" viewBox="0 0 256 256">
+      <path d="M150 60 L 66 60 L 66 120 C 66 168 94 198 128 218 C 162 198 190 168 190 120 L 190 70" fill="none" stroke="#c9a467" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M197 76 L 197 44 L 184 30 L 150 28 L 144 40 L 160 45 L 148 54 L 178 56 L 183 76 Z" fill="#c9a467"/>
+      <path d="M192 40 L 218 22 L 198 48 Z" fill="#c9a467"/>
+      <path d="M176 40 L 166 40 L 172 44 Z" fill="#1b161f"/>
+      <use href="#jInside"/>
+    </symbol>
+
+    <!-- Selo escuro com o nome; o desenho do centro vem de fora. -->
+    <path id="ringTop" d="M 34 128 A 94 94 0 0 1 222 128" fill="none"/>
+    <path id="ringBottom" d="M 22 128 A 106 106 0 0 0 234 128" fill="none"/>
+    <g id="ring">
+      <circle cx="128" cy="128" r="122" fill="#1b161f"/>
+      <circle cx="128" cy="128" r="116" fill="none" stroke="#c9a467" stroke-width="5"/>
+      <circle cx="128" cy="128" r="84" fill="none" stroke="#c9a467" stroke-width="3"/>
+      <text class="ringText" font-size="23" letter-spacing="4" fill="#c9a467"><textPath href="#ringTop" startOffset="50%" text-anchor="middle">JAMAL'S</textPath></text>
+      <text class="ringText" font-size="23" letter-spacing="4" fill="#c9a467"><textPath href="#ringBottom" startOffset="50%" text-anchor="middle">TABLETOP</textPath></text>
+      <path d="M22 128 L28 122 L34 128 L28 134 Z M222 128 L228 122 L234 128 L228 134 Z" fill="#c9a467"/>
+    </g>
+    <symbol id="badgeD1" viewBox="0 0 256 256"><use href="#ring"/><use href="#d1" x="50" y="50" width="156" height="156"/></symbol>
+    <symbol id="badgeD2" viewBox="0 0 256 256"><use href="#ring"/><use href="#d2" x="50" y="50" width="156" height="156"/></symbol>
+    <symbol id="badgeD3" viewBox="0 0 256 256"><use href="#ring"/><use href="#d3" x="50" y="54" width="156" height="156"/></symbol>
+  </defs>
+</svg>
+
+<h2>O dragão no contorno do escudo (o ícone)</h2>
+<div class="grid" id="marks"></div>
+
+<h2>Selo escuro com o nome</h2>
+<div class="grid" id="badges"></div>
+
+<h2>O logo com o nome</h2>
+<p>Ao lado: cabeçalho do app, README, materiais largos. Embaixo: tela de entrada. Usa o desenho escolhido abaixo.</p>
+<div class="controls" style="position:static">
+  <label>Desenho <select id="lockupPick"><option value="d1">D1</option><option value="d2">D2</option><option value="d3">D3</option></select></label>
+</div>
+<div class="lockups" id="lockups"></div>
+
+<h2>Na aba do navegador (16 px)</h2>
+<div class="tabs" id="tabsDark"></div>
+<div class="tabs light-tabs" id="tabsLight" style="margin-top:8px"></div>
+
+<script>
+const FONTS = ["MedievalSharp", "Cinzel", "Cinzel Decorative", "Metamorphous", "Almendra", "Almendra SC", "Uncial Antiqua", "Grenze", "IM Fell English SC", "Pirata One"];
+
+const MARKS = [
+  { id: "d1", name: "D1. Cabeça para fora", text: "O da bateria 4, com o J em MedievalSharp: o traço do escudo sobe pela direita e vira a cabeça, olhando para fora." },
+  { id: "d2", name: "D2. O escudo é o corpo inteiro", text: "Igual ao D1, mas a outra ponta do traço é a cauda, com ponta de lança, no topo do escudo, quase tocando a cabeça. O dragão inteiro dá a volta no J." },
+  { id: "d3", name: "D3. Cabeça para dentro", text: "A cabeça vira e olha por cima do escudo, para o J; chifre para trás. Mais \"guardião\" do que \"saindo\"." },
+];
+const BADGES = [
+  { id: "badgeD1", name: "Selo com D1" },
+  { id: "badgeD2", name: "Selo com D2" },
+  { id: "badgeD3", name: "Selo com D3" },
+];
+
+/** O desenho num quadrado de `size` px; `plate` põe o fundo do ícone. */
+function mark(id, size, plate) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 256 256">${plate ? '<use href="#plate"/>' : ""}<use href="#${id}"/></svg>`;
+}
+
+/** Redesenha tudo (o <use> nem sempre acompanha a troca de fonte). */
+function render() {
+  document.getElementById("marks").innerHTML = MARKS.map((concept) => `
+    <div class="card">
+      <h3>${concept.name}</h3>
+      <p>${concept.text}</p>
+      <div class="row">
+        ${[160, 64, 32, 16].map((size) => `<div>${mark(concept.id, size, true)}<div class="label">${size}</div></div>`).join("")}
+        <div class="light">${[110, 40].map((size) => `<div>${mark(concept.id, size, false)}<div class="label">sem fundo</div></div>`).join("")}</div>
+      </div>
+    </div>`).join("");
+  document.getElementById("badges").innerHTML = BADGES.map((concept) => `
+    <div class="card">
+      <h3>${concept.name}</h3>
+      <div class="row">${[240, 110, 56].map((size) => `<div>${mark(concept.id, size, false)}<div class="label">${size}</div></div>`).join("")}</div>
+    </div>`).join("");
+  const lockupId = document.getElementById("lockupPick").value;
+  document.getElementById("lockups").innerHTML = `
+    <div class="lockup dark">${mark(lockupId, 72, false)}<div class="name">Jamal's Tabletop<small>Mesa de RPG para o mestre e os jogadores</small></div></div>
+    <div class="lockup paper">${mark(lockupId, 72, false)}<div class="name">Jamal's Tabletop</div></div>
+    <div class="lockup dark stacked">${mark("badge" + lockupId.toUpperCase(), 200, false)}<div class="name">Jamal's Tabletop</div></div>`;
+  const tabs = MARKS.map((concept) => `<div class="tab">${mark(concept.id, 16, true)}Jamal's Tabletop</div>`).join("");
+  document.getElementById("tabsDark").innerHTML = tabs;
+  document.getElementById("tabsLight").innerHTML = tabs;
+}
+
+for (const [selectId, variable] of [["jFontPick", "--jfont"], ["nameFontPick", "--namefont"]]) {
+  const select = document.getElementById(selectId);
+  select.innerHTML = FONTS.map((font) => `<option>${font}</option>`).join("");
+  select.addEventListener("change", () => {
+    document.documentElement.style.setProperty(variable, `"${select.value}"`);
+    render();
+  });
+}
+document.getElementById("lockupPick").addEventListener("change", render);
+document.fonts.ready.then(render);
+</script>
+</body>
+</html>
