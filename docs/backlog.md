@@ -698,7 +698,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - Cada passo tem o lugar destacado, o texto e a condição que faz avançar.
     - **Achado:** o conteúdo da cena (`battle`) sai com `scene:remove`, mas templates e aliados são da sessão. A trilha tem que apagar os que criou. O log também é da sessão e fica.
     - **Aprovada pelo dono (2026-12-15)**, com as respostas registradas no desenho: trilhas como estão (outras entram depois); a cena de exemplo é sempre apagada no fim e no *Sair*, sem pergunta; o cartão *Preparar a mesa* ganha o link "Fazer o tutorial" (abre a M1); a J3 fica só de leitura.
-  - **Próximo:** fase 2, a página de teste (ADR-22) do destaque e da caixa do passo, para o dono aprovar o visual. Carregar as skills `interface` e `teste-visual`.
+  - **Fase 2 (2026-12-15): página de teste [design/tutoriais-teste.html](design/tutoriais-teste.html)**, esperando o dono escolher o destaque (A *Recorte*, B *Farol*, C *Só contorno*) e a posição da caixa (ao lado ou canto fixo).
+    - Feita sobre a cópia do protótipo do B-32 (`fluxos-teste.html`), sem a barra do token e a barra de ação recusadas.
+    - M1, M2, M4 e J2 rodam do começo ao fim. Conferido: avanço sozinho, *Entendi*, *Pular passo*, *Sair*, cena "Tutorial" criada e apagada, bloqueio em combate, ✓ de trilha feita.
+    - **Regras para o app**, achadas no protótipo: menus, a busca e os avisos ficam acima do escurecido; o destaque do mapa é a área visível dele; a M1 usa *Pôr mob aqui* no lugar do arraste da lista (ver o desenho).
+    - Fotos em `.dev/fotos/b34/01-*` a `05-*`.
+  - **Próximo:** escolha do dono e depois a fase 3 (motor, teste de cobertura das âncoras, i18n e a trilha M1 no app).
 
 ### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
 - **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.

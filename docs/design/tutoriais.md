@@ -37,8 +37,8 @@ Abre a cena "Tutorial" em branco e volta para a cena de antes no fim.
 | 3 | Painel *Mapa* | Aqui você sobe a imagem do mapa (ou usa só o grid). No tutorial, vamos desenhar no lugar dele. | *Entendi* |
 | 4 | Barra de construir, ferramenta *Paredes* | A barra colada no mapa desenha o mapa. Escolha *Paredes*. | ferramenta = Paredes |
 | 5 | Mapa | Clique e arraste para fazer uma parede. | a cena tem 1 parede ou mais |
-| 6 | Aba *Bestiário* | O bestiário guarda os monstros prontos. Adicione 2 mobs de qualquer um. | a cena tem 1 mob ou mais |
-| 7 | Mapa | Arraste um mob da lista para o mapa. Ou clique com o botão direito no chão e use *Pôr mob aqui*. | 1 mob com posição no mapa |
+| 6 | Painel *Bestiário* | O bestiário guarda os monstros prontos: o *+ Mobs* põe vários de uma vez, fora do mapa. | *Entendi* |
+| 7 | Mapa | O jeito rápido: clique com o botão direito no chão e use *Pôr mob aqui*. | 1 mob com posição no mapa |
 | 8 | Seletor de modo | Pronto para jogar: clique em *Jogar*. | modo = Jogar |
 
 Fim: "Cena montada. A cena Tutorial foi apagada e a sua voltou."
@@ -155,3 +155,18 @@ Os passos são lidos fora de combate também.
 2. **A cena de exemplo é sempre apagada** no fim, com volta à cena de antes, sem pergunta. Isso vale para o *Sair* no meio da trilha também. O "Fim" da M1 e da M2 passa a ser só uma mensagem: "Cena montada. A cena Tutorial foi apagada e a sua voltou."
 3. **O cartão *Preparar a mesa* ganha um link "Fazer o tutorial"**, que abre a M1.
 4. **A J3 fica só de leitura.**
+
+## Página de teste (fase 2, 2026-12-15)
+
+[tutoriais-teste.html](tutoriais-teste.html) (`npm run paginas`) é o protótipo do B-32 com a camada do tutorial por cima. Saíram dele a barra do token e a barra de ação, que o dono recusou no B-32.
+
+- **O que tem:** o ícone de capelo ao lado da engrenagem, a janela *Tutoriais*, o aviso *Primeira vez?* no canto do mapa e o link *Fazer o tutorial* no cartão *Preparar a mesa*.
+- **Trilhas que rodam de verdade:** M1, M2, M4 e J2. As outras mostram os passos com *Entendi*. M1 a M3 abrem e apagam a cena "Tutorial", e ficam bloqueadas com *Em combate* ligado.
+- **Para o dono escolher, na faixa de cima:**
+  - **destaque:** A *Recorte* (escurece tudo menos o lugar), B *Farol* (escurece menos e pulsa) ou C *Só contorno* (sem escurecer, pulsa);
+  - **caixa:** ao lado do lugar, com setinha, ou num canto fixo.
+- **Regras achadas no protótipo,** que valem para o app:
+  - menus, a busca e os avisos abertos pela pessoa ficam **acima** do escurecido, e a caixa do passo acima de tudo;
+  - o destaque do mapa usa a área visível do mapa, não a mesa inteira (que passa por baixo das colunas);
+  - a M1 trocou o "arraste da lista" por *Pôr mob aqui*: no modo *Preparar* a lista de mobs não está à vista, e o menu do chão já ensina o botão direito.
+- Fotos em `.dev/fotos/b34/01-*` a `05-*`.
