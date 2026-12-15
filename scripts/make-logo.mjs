@@ -2,9 +2,10 @@
 // e o selo escuro com "JAMAL'S TABLETOP" em volta. Desenho aprovado em docs/design/logo-teste.html (bateria 5, D1).
 // As letras são da fonte MedievalSharp (OFL, @fontsource/medievalsharp) convertidas em contorno aqui, para o logo
 // não depender de fonte instalada nem de rede. Saídas:
-//   client/src/components/logoPaths.ts  (caminhos usados por Logo.tsx e LogoSeal.tsx)
+//   client/src/components/logoPaths.ts  (caminhos usados por Logo.tsx: Logo e LogoSeal)
+//   o favicon embutido em client/index.html
 //   assets/logo.svg, assets/logo-pequeno.svg, assets/logo-selo.svg  (README, npm run icon)
-// Rodar: node scripts/make-logo.mjs (depois, npm run icon para os ícones do executável).
+// Rodar: npm run logo (depois, npm run icon para os ícones do executável).
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,6 +103,15 @@ const sealBody = [
   `<g transform="translate(50 50) scale(${156 / 256})">${markShapes(false)}</g>`,
 ].join("");
 
+// Favicon: a versão grossa num quadrado escuro (na aba clara, o bronze sozinho some). Vai embutido no index.html,
+// como antes, para não depender do caminho em que o app é servido.
+const favicon = svg(`<rect x="4" y="4" width="248" height="248" rx="52" fill="${DARK}"/>${markShapes(true)}`).trim();
+const indexFile = path.join(root, "client/index.html");
+const indexHtml = readFileSync(indexFile, "utf8");
+const iconLink = /<link rel="icon" type="image\/svg\+xml" href="[^"]*" \/>/;
+if (!iconLink.test(indexHtml)) throw new Error("client/index.html: não achei o <link rel=\"icon\">");
+writeFileSync(indexFile, indexHtml.replace(iconLink, `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(favicon)}" />`));
+
 writeFileSync(path.join(root, "assets/logo.svg"), svg(markShapes(false)));
 writeFileSync(path.join(root, "assets/logo-pequeno.svg"), svg(markShapes(true)));
 writeFileSync(path.join(root, "assets/logo-selo.svg"), svg(sealBody));
@@ -118,4 +128,4 @@ export const LOGO_J = "${J}";
 export const LOGO_NAME = "${NAME_TOP}${NAME_BOTTOM}";
 `;
 writeFileSync(path.join(root, "client/src/components/logoPaths.ts"), module);
-console.log("✓ client/src/components/logoPaths.ts, assets/logo.svg, assets/logo-pequeno.svg, assets/logo-selo.svg");
+console.log("✓ client/src/components/logoPaths.ts, favicon em client/index.html, assets/logo.svg, assets/logo-pequeno.svg, assets/logo-selo.svg");

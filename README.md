@@ -1,5 +1,7 @@
 # Jamal's Tabletop
 
+<p align="center"><img src="assets/logo-selo.svg" width="160" alt="Logo do Jamal's Tabletop"></p>
+
 Simulador de combates de RPG de mesa (base D&D 5e). Quem hospeda é o **mestre**: abre o app (uma janela própria, com o servidor da sessão dentro) e os jogadores entram pelo navegador, sem instalar nada. O app é um registro compartilhado (vida, iniciativa, slots de magia, mapa e tokens): todo cálculo de dano, movimento e alcance fica com a mesa e as fichas. Nada é salvo: fechou a sessão, tudo some.
 
 **⬇️ Baixar:** [última versão](https://github.com/JorgeMombach/RpgTabletop/releases/latest) (Windows, Linux e macOS) · [Changelog](CHANGELOG.md) · [Especificação e decisões](SPEC.md)
@@ -152,7 +154,8 @@ npm install
 | `npm start` | Roda `node dist/server.cjs` (precisa do `build` antes). A pasta `dist/` roda em qualquer máquina com Node, sem `npm install` |
 | `npm run app` | Compila e abre o app do mestre (Electron) sem empacotar — para testar a janela, o aviso ao fechar etc. |
 | `npm run package` | Gera o app do **sistema atual** em `release/` (electron-builder, ADR-18): `.exe` portátil, `.dmg` ou `.AppImage` |
-| `npm run icon` | Regera `assets/icon.ico`, `assets/icon.png` e `assets/splash.bmp` (desenha no Electron, com a fonte Cinzel) |
+| `npm run logo` | Regera o logo a partir das letras da MedievalSharp: `client/src/components/logoPaths.ts`, o favicon no `client/index.html` e `assets/logo*.svg` |
+| `npm run icon` | Regera `assets/icon.ico`, `assets/icon.png` e `assets/splash.bmp` a partir de `assets/logo.svg` (rodar depois do `npm run logo` se o logo mudou) |
 | `npm run paginas` | Serve as páginas de teste visual de `docs/design/` (com as texturas do chão) em `http://127.0.0.1:5197/` |
 
 Regras do projeto (fluxo, testes, changelog e definição de pronto) estão no [CLAUDE.md](CLAUDE.md); os passo a passos de cada assunto (ação nova, **padrões de interface**, teste em tela, desempenho, publicar versão) estão em [.claude/skills/](.claude/skills/). Como o trabalho é tocado (sessões, backlog, decisões e onde está cada coisa): [docs/como-trabalhar.md](docs/como-trabalhar.md).

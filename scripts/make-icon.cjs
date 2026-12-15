@@ -3,7 +3,7 @@
 // Desenho aprovado no B-33 (docs/design/logo-teste.html, bateria 5, D1): quadrado escuro liso com o escudo em
 // contorno que vira a cabeça do dragão e o J em MedievalSharp. Os caminhos vêm de assets/logo.svg e, de 32 px para
 // baixo, de assets/logo-pequeno.svg (traço mais grosso, sem o olho), os dois gerados por scripts/make-logo.mjs.
-// Desenhado no canvas do Electron. Rodar: npm run icon (depois de node scripts/make-logo.mjs, se o logo mudou).
+// Desenhado no canvas do Electron. Rodar: npm run icon (depois de npm run logo, se o logo mudou).
 const { app, BrowserWindow } = require("electron");
 const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
 const path = require("node:path");

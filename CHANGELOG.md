@@ -25,6 +25,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Alterado
 
+- **Logo novo:** sai o d20 e entra um escudo em contorno que sobe e vira a cabeça de um dragão, com um J dentro. Aparece no cabeçalho, no celular, na janela do log, no *Sobre*, na aba do navegador e no ícone do app do mestre (e na tela de abertura do `.exe`). Na tela de entrada, o escudo vem num selo com "Jamal's Tabletop" em volta.
 - **Hora do jogo e a luz:** com *A luz do clima acompanha a hora* ligada, o dia agora começa às 7h (antes, 6h); o amanhecer vai das 5h às 7h. Cada cena guarda a hora do dia e se a noite tem lua (luar) ou não; arquivos de sessão antigos abrem com a hora da luz que tinham (dia: 15h30; entardecer: 18h30; noite e luar: 22h). A escolha de luz (dia, entardecer, noite, luar) virou a hora do relógio do céu.
 - **O painel *Clima* saiu:** tudo o que ele fazia está no relógio do céu, no canto do mapa (clima, intensidade, vento, cena fechada e o botão que toca o som do clima); o lembrete de quem está sem visão no escuro foi para a dica do medalhão. Na busca (Ctrl+K), *Hora do dia e clima* abre o relógio.
 

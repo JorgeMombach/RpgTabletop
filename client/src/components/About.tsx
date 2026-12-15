@@ -2,7 +2,7 @@ import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title, UnstyledButto
 import { memo } from "react";
 import { APP_VERSION } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
-import { D20Emblem } from "./D20Emblem";
+import { Logo } from "./Logo";
 
 /** Peças de terceiros usadas no app, com a licença de cada uma (o uso de cada uma vem do catálogo). */
 const CREDITS: { name: string; url: string; license: string; use: MessageKey }[] = [
@@ -23,6 +23,7 @@ const CREDITS: { name: string; url: string; license: string; use: MessageKey }[]
   { name: "node-qrcode", url: "https://github.com/soldair/node-qrcode", license: "MIT", use: "about.use.qr" },
   { name: "Alegreya Sans", url: "https://fonts.google.com/specimen/Alegreya+Sans", license: "SIL OFL 1.1", use: "about.use.font" },
   { name: "Cinzel", url: "https://fonts.google.com/specimen/Cinzel", license: "SIL OFL 1.1", use: "about.use.titles" },
+  { name: "MedievalSharp (Wojciech Kalinowski)", url: "https://fonts.google.com/specimen/MedievalSharp", license: "SIL OFL 1.1", use: "about.use.logo" },
 ];
 
 /** Janela "Sobre": versão, autor, o que o app é, créditos e licenças de terceiros. */
@@ -33,7 +34,7 @@ export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened
     <Modal opened={opened} onClose={onClose} size="lg" centered title={t("about.title")}>
       <Stack gap="md">
         <Group gap="sm" wrap="nowrap">
-          <D20Emblem size={40} />
+          <Logo size={40} />
           <div>
             <Title order={3} c="bronze.4">
               Jamal's Tabletop
