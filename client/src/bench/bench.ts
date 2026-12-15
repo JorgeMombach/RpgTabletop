@@ -35,6 +35,8 @@ export type ScenarioId =
   | "tokenSlide"
   | "attacks"
   | "dayCycle"
+  | "wind"
+  | "chat"
   | "forestWind";
 
 export interface ScenarioResult {
@@ -336,6 +338,33 @@ async function dayCycleScenario() {
   await settle();
 }
 
+/**
+ * Vento girando (B-38): de 0° a 60°, até -60° e de volta a 0°, um envio a cada 120 ms, como quem arrasta o controle do
+ * vento. Mexe no mapa (a direção da chuva da cena pesada); no fim volta ao vento que estava.
+ */
+async function windScenario() {
+  const before = useApp.getState().state?.battle.weather.wind ?? 0;
+  for (let step = 0; step <= 40; step++) {
+    const wind = step <= 10 ? step * 6 : step <= 30 ? 60 - (step - 10) * 6 : -60 + (step - 30) * 6;
+    void act("weather:set", { wind });
+    await wait(120);
+  }
+  await act("weather:set", { wind: before });
+  await settle();
+}
+
+/**
+ * Doze mensagens no chat, uma a cada 300 ms (B-38): envio do estado que não muda nada do mapa, só o log. Separa o custo
+ * de receber o estado do custo de redesenhar o mapa.
+ */
+async function chatScenario() {
+  for (let index = 0; index < 12; index++) {
+    void act("chat:send", { text: `Teste de desempenho ${index + 1}` });
+    await wait(300);
+  }
+  await settle();
+}
+
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
 async function keyPanScenario() {
   const press = (type: "keydown" | "keyup") => document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
@@ -526,6 +555,15 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       fitMap();
       await settle();
       scenarios.dayCycle = await measure(dayCycleScenario, 0);
+    }
+    // vento girando e chat (B-38): envios do estado que mexem no mapa e que não mexem
+    if (wanted("wind")) {
+      await settle();
+      scenarios.wind = await measure(windScenario, 0);
+    }
+    if (wanted("chat")) {
+      await settle();
+      scenarios.chat = await measure(chatScenario, 0);
     }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);
     return {

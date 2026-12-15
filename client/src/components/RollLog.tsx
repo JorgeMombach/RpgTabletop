@@ -34,6 +34,17 @@ function groupByTurn(log: LogEntry[]): TurnGroup[] {
   return groups;
 }
 
+const NO_LOG: LogEntry[] = [];
+
+/**
+ * O log do estado, assinado aqui (B-38): o painel que o mostra não precisa redesenhar a cada chat ou rolagem, só
+ * este pedaço.
+ */
+export function LiveRollLog({ selfId }: { selfId: string }) {
+  const log = useApp((s) => s.state?.log) ?? NO_LOG;
+  return <RollLog log={log} selfId={selfId} />;
+}
+
 export function RollLog({ log, selfId }: { log: LogEntry[]; selfId: string }) {
   useT();
   const rolling = useApp((s) => s.rolling);

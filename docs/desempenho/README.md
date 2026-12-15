@@ -26,6 +26,10 @@ Depois ela mede 8 situações:
 | `tokenSlide` | o token muda de casa 4 vezes sem arraste, como chega de outro jogador (deslize e pouso, B-29) |
 | `attacks` | 8 ataques com 2 alvos cada, de uma vez, e depois os 8 danos (efeitos de ataque, B-30; dados 3D desligados no cenário). O p95 é das 16 rolagens chegando, não do efeito: sem alvo dá o mesmo (2026-12-14) |
 | `dayCycle` | o dia inteiro em passos de 15 min, um envio a cada 120 ms, o ritmo do arraste no relógio do mapa (B-31). No dev o p95 é o custo de cada envio do estado no React de desenvolvimento (~150 ms na cena pesada, o chat dá o mesmo); no build de produção deu p95 33 ms (2026-12-14) |
+| `wind` | o vento de 0° a 60°, a -60° e de volta, um envio a cada 120 ms, como quem arrasta o controle do vento (B-38) |
+| `chat` | 12 mensagens no chat, uma a cada 300 ms: envio do estado que não muda nada do mapa (B-38) |
+
+**Medir no build:** o React de desenvolvimento exagera o custo de cada envio do estado (~150 ms no dev contra ~30 ms no build). Para o que pesa na interface, gere o build com o teste dentro e rode o servidor dele: `VITE_BENCH=1 npm run build` (no Git Bash) e `node dist/server.cjs --port 3998 --no-open`, depois abra `http://localhost:3998/?bench`. Sem o `--dev` não há a rota que conta as conexões (`connections` sai `null`): confira à mão que só essa aba está na mesa. Não publique esse build.
 
 Os números de cada cenário:
 - **tempo entre quadros:** mediana, piores 5% e o pior, em ms (16,7 = 60 quadros por segundo);

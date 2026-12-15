@@ -1,6 +1,6 @@
 import { Badge, Button, Group, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconLogout } from "@tabler/icons-react";
-import { groupName, samePanelProps, type ClientState } from "@rpg/shared";
+import { groupName, panelPropsIgnoring, type ClientState } from "@rpg/shared";
 import { memo, useCallback, useState } from "react";
 import { BattleMap } from "../map/BattleMap";
 import { currentGroup } from "../format";
@@ -65,18 +65,23 @@ export function TurnStatus({ state }: { state: ClientState }) {
 /**
  * Painéis poupados quando só o mapa muda (porta, parede, desenho, névoa): redesenhar a coluna inteira a cada
  * envio engasgava a tela nos aparelhos mais fracos. Seleção e idioma continuam atualizando (hooks próprios).
+ * Também não redesenham quando só muda o que não mostram (B-38): o log (cada chat e cada rolagem; o do painel Dados
+ * assina o próprio) e, na coluna da direita e na ficha, a hora e o clima (girar o relógio, o vento).
  */
+const IGNORING_LOG = panelPropsIgnoring({ state: ["log"] });
+const IGNORING_LOG_AND_SKY = panelPropsIgnoring({ state: ["log", "clock"], battle: ["weather"] });
+
 export const Memo = {
-  GmTabs: memo(GmTabs, samePanelProps),
-  InitiativePanel: memo(InitiativePanel, samePanelProps),
-  AlliesPanel: memo(AlliesPanel, samePanelProps),
-  EffectsPanel: memo(EffectsPanel, samePanelProps),
-  PlayersPanel: memo(PlayersPanel, samePanelProps),
-  SelectedPanel: memo(SelectedPanel, samePanelProps),
-  SheetModal: memo(SheetModal, samePanelProps),
-  DicePanel: memo(DicePanel, samePanelProps),
-  JoinFightBanner: memo(JoinFightBanner, samePanelProps),
-  TurnStatus: memo(TurnStatus, samePanelProps),
+  GmTabs: memo(GmTabs, IGNORING_LOG),
+  InitiativePanel: memo(InitiativePanel, IGNORING_LOG),
+  AlliesPanel: memo(AlliesPanel, IGNORING_LOG),
+  EffectsPanel: memo(EffectsPanel, IGNORING_LOG),
+  PlayersPanel: memo(PlayersPanel, IGNORING_LOG),
+  SelectedPanel: memo(SelectedPanel, IGNORING_LOG_AND_SKY),
+  SheetModal: memo(SheetModal, IGNORING_LOG_AND_SKY),
+  DicePanel: memo(DicePanel, IGNORING_LOG_AND_SKY),
+  JoinFightBanner: memo(JoinFightBanner, IGNORING_LOG_AND_SKY),
+  TurnStatus: memo(TurnStatus, IGNORING_LOG),
 };
 
 /** Configurações: só redesenham quando muda o que a janela mostra (papel, regras da mesa, rolagens, tempo do loot). */

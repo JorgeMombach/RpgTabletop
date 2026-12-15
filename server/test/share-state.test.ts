@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { samePanelProps, shareEqual, type ClientState } from "@rpg/shared";
+import { panelPropsIgnoring, samePanelProps, shareEqual, type ClientState } from "@rpg/shared";
 
 // Estado que chega novo a cada envio: o cliente reaproveita o que não mudou para não redesenhar à toa.
 const base = () =>
@@ -8,7 +8,7 @@ const base = () =>
     self: { id: "a", name: "Ana" },
     allies: [{ id: "x", hp: 5 }],
     log: [],
-    battle: { walls: [{ id: "p", door: { open: false } }], fog: { enabled: false }, sight: {}, drawings: [], props: [{ id: "o", col: 1 }], bridges: [{ id: "b", width: 2 }], stairs: [{ id: "e", width: 1 }], currents: [], mobs: [{ id: "m" }], combat: { round: 1 } },
+    battle: { walls: [{ id: "p", door: { open: false } }], fog: { enabled: false }, weather: { wind: 0 }, sight: {}, drawings: [], props: [{ id: "o", col: 1 }], bridges: [{ id: "b", width: 2 }], stairs: [{ id: "e", width: 1 }], currents: [], mobs: [{ id: "m" }], combat: { round: 1 } },
   }) as unknown as ClientState;
 
 describe("reaproveitar o estado", () => {
@@ -56,5 +56,23 @@ describe("reaproveitar o estado", () => {
     assert.equal(change((s) => ((s.allies[0] as { hp: number }).hp = 1)), false);
     assert.equal(change((s) => (s.battle.combat.round = 2)), false);
     assert.equal(samePanelProps({ state: prev, inline: true }, { state: prev, inline: false }), false, "outro prop mudou");
+  });
+
+  it("painel que ignora log e clima (B-38): chat, rolagem, vento e hora não redesenham; o resto, como o de sempre", () => {
+    const prev = base();
+    const ignoring = panelPropsIgnoring({ state: ["log"], battle: ["weather"] });
+    const change = (edit: (s: ClientState) => void) => {
+      const next = base();
+      edit(next);
+      const shared = shareEqual(prev, next);
+      return { ignoring: ignoring({ state: prev }, { state: shared }), usual: samePanelProps({ state: prev }, { state: shared }) };
+    };
+    const chat = change((s) => (s.log = [{ id: "l1", text: "oi" } as unknown as ClientState["log"][number]]));
+    assert.deepEqual(chat, { ignoring: true, usual: false }, "linha nova no log: só o que ignora o log fica");
+    assert.deepEqual(change((s) => ((s.battle.weather as { wind: number }).wind = 30)), { ignoring: true, usual: false }, "vento");
+    assert.deepEqual(change((s) => ((s.battle.walls[0].door as { open: boolean }).open = true)), { ignoring: true, usual: true });
+    assert.deepEqual(change((s) => ((s.allies[0] as { hp: number }).hp = 1)), { ignoring: false, usual: false });
+    assert.deepEqual(change((s) => (s.battle.combat.round = 2)), { ignoring: false, usual: false });
+    assert.equal(ignoring({ state: prev, inline: true }, { state: prev, inline: false }), false, "outro prop mudou");
   });
 });

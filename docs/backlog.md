@@ -515,6 +515,83 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - depois, a fase 2 (comparação com outras mesas).
   - A conferir: na foto do jogador no celular, o mapa abriu sem enquadrar (ver o fim da seção *Jogador* em fluxos.md).
 
+**Ajustes do teste do dono (2026-12-14), B-38 a B-44.** Achados do dono testando o que saiu do B-23 ao B-32. Entram na mesma branch e vêm antes do B-33. Quando o dono fala em **queda de fps**, é sair de 60 para menos de 30 fps. Os números B-38 a B-44 vêm depois do B-37 porque os números antigos não mudam (outros documentos citam B-37).
+
+### B-38 — Cada mudança no jogo derruba o fps (M) · em andamento (feat/ajustes-2.18)
+- **Por quê:** o dono viu queda de fps em ações que nada têm a ver com o desenho do mapa: rolar dados, marcar ou desmarcar um slot de magia, mudar a direção da chuva (vento) e girar a hora no relógio do céu. No relógio, "diminui todo o gráfico e dá umas leves engasgadinhas". O gráfico que diminui é o `ResolutionGovernor` (`GroundLayer.tsx`): ele baixa a resolução quando os quadros ficam lentos, então é sintoma, não escolha de desempenho. A causa comum já está em `docs/pendencias.md` ("Cada rolagem trava ~250 ms"): **cada envio do estado** custa 30–50 ms no build (~150 ms no dev) na cena pesada, qualquer que seja a ação. Girar a hora manda um `weather:set` a cada 120 ms, então engasga o tempo todo.
+- **Pronto quando:** rolar dado, gastar slot, mexer no vento e girar a hora não tiram o mapa de 60 fps na placa alvo (régua: ≥ 58 fps, p95 ≤ 17 ms); a resolução não cai durante o giro da hora; a transição da luz ao girar fica suave.
+- **Testes:** desempenho, medido **no build** (o dev exagera), cenários `attacks` e `dayCycle` e um novo para slot/vento (vários envios seguidos); unitário se o formato do envio mudar (servidor manda só o que mudou, por exemplo).
+- **Onde mexer:** primeiro descobrir o que cada envio redesenha (profiler do React: log inteiro? painéis? o `GroundLayer`?). Caminhos prováveis: seletores mais finos no Zustand, `memo` nos painéis, separar a parte do estado que o mapa lê; se não bastar, envio por diferença (`server/src/view.ts`, `client/src/store.ts`). No relógio, a hora local já gira a luz na tela; dá para mandar ao servidor só no soltar e a cada ~500 ms. Skill `desempenho`.
+- **Notas:**
+  - **Plano (aprovado 2026-12-14):** (1) medir no build; (2) o mapa para de redesenhar em envio que não o toca; (3) relógio manda a hora ao servidor a cada ~500 ms e ao soltar, sem a resolução cair; (4) envio por diferença só se 2 e 3 não bastarem.
+  - **Fase 1 (2026-12-14), medição.** Feito:
+    - O `?bench` agora entra no build com `VITE_BENCH=1` (`client/src/main.tsx`, tipo em `client/src/env.d.ts`); como medir no build está em `docs/desempenho/README.md` e na skill `desempenho`.
+    - Cenários novos `wind` (vento girando, um envio a cada 120 ms) e `chat` (12 mensagens, envio que não mexe no mapa) em `client/src/bench/bench.ts`.
+    - Resultado em `docs/desempenho/2026-12-14-b38-fase1.json` (notebook, build): p95 `chat` 17,3, `wind` 17,0, `attacks` 17,3 (pior 167), `dayCycle` **66,7** (pior 300).
+  - **O que custa cada envio (build, cena pesada, mediana):** 27–40 ms de script. `shareEqual` ~1 ms; o estado tem 54–64 KB. **O `BattleMap` redesenha inteiro a cada envio, até no chat: 17–25 ms**, uns dois terços do custo. O resto é a casca (`DesktopShell` também redesenha a cada envio). Motivo: `App.tsx` assina `s.state` inteiro e passa `state` por prop ao `Shell` e ao `BattleMap`, sem `memo` no mapa; o `shareEqual` só ajuda quem compara pedaços.
+  - **No giro da hora** pesa mais: cada passo dá quadros de 53–67 ms (~30 ms de script e o resto desenho do chão inteiro, porque a luz muda tudo). O `setLighting` em si custa 0,1 ms.
+  - **Armadilha:** no notebook, chat e vento quase não aparecem no p95 (o envio de ~27 ms cai entre quadros), mas aparecem nos quadros longos. A cena do dono e a placa do dono podem pesar mais; medir sempre o custo por envio, não só o p95.
+  - Os cronômetros usados (contadores de render por componente e tempo por envio, marcados `// TEMP B-38`) foram tirados do código; o patch ficou fora do git, no scratchpad da sessão (refazer é rápido: contar renders em `BattleMap`, `DesktopShell`, `GroundLayer` e cronometrar o `state:full` em `client/src/session.ts`).
+  - **Fase 2 (2026-12-14), o mapa e os painéis só redesenham o que muda.** Feito:
+    - `BattleMap` em `memo` com `sameMapProps` (`client/src/map/BattleMap.tsx`): redesenha só quando muda um campo que ele ou os filhos que recebem `state` leem. Duas listas (lidos e ignorados), conferidas pelo TypeScript contra o `ClientState` inteiro: campo novo no estado não compila até ser posto numa das listas. Ignorados: `log`, `scenes`, `tables`, `clock`, `sound`, `unsaved`, `soundLibrary` e `battle.rolls`.
+    - Painéis: `samePanelProps` ganhou a fábrica `panelPropsIgnoring` (`shared/src/shareState.ts`). Coluna esquerda e topo ignoram o `log`; painéis da direita e a ficha ignoram `log`, `clock` e `battle.weather` (`client/src/components/Shell.tsx`).
+    - O log do painel Dados assina o próprio pedaço (`LiveRollLog` em `RollLog.tsx`), e o antispam (`rollWaiting`, `client/src/rollLock.ts`) vira um seletor no `DicePanel`: o painel não depende mais do log.
+    - Teste: `server/test/share-state.test.ts` (painel que ignora log e clima).
+    - Conferido no dev: chat e rolagem aparecem no log (a rolagem sai de "rolando…" para o resultado), a vida do mob escolhido atualiza no painel, hora e chuva com vento atualizam o painel *Clima* e o mapa.
+  - **Medição (build, notebook; `docs/desempenho/2026-12-14-b38-fase2.json`), custo por envio (mediana):** chat 28,8 → 4,7 ms; rolagem 40,2 → 7,6 ms; vento 26,6 → 14,2 ms; passo da hora 32,6 → 19,8 ms. Pior quadro do `attacks`: 167 → 67 ms. O p95 do `dayCycle` continua 66,7: é o desenho do chão inteiro a cada passo da hora (fase 3).
+  - **Achado no caminho:** o cronômetro `battleMapRender` (B-10) mede do começo do render do mapa até o efeito de layout, ou seja, o commit da árvore inteira, não só o mapa. Para separar regiões, o certo foi `<Profiler>` do React num build de profiling (alias `react-dom/client` → `react-dom/profiling` no `vite.config.ts`, temporário). O profiler de amostragem do navegador (`new Profiler`, com o cabeçalho `Document-Policy: js-profiling`) pega poucas amostras no Windows (~1 a cada 10–16 ms) e não serve para isso.
+  - **O que sobra por envio:** no vento, a coluna esquerda (~6 ms; o painel *Clima* mostra o vento, então é legítimo) e o efeito do chão. No chat, o próprio `DesktopShell` (~1–2 ms de topo e divisórias).
+  - **Falta:** fase 3 (relógio do céu: mandar a hora a cada ~500 ms e ao soltar; resolução não cair no giro; medir `dayCycle`).
+
+### B-39 — Arrastar o mapa com chuva à noite derruba o fps (M) · pronto para fazer
+- **Por quê:** cena simples do dono: mar, areia, 3 tokens, algumas palmeiras, um barquinho, destroços e 3 tochas, com chuva e de noite. Arrastar o mapa cai abaixo de 30 fps. Aqui é desenho na placa (não envio do estado): suspeitos são chuva + luz de tochas + água animada + sombras juntos no arraste.
+- **Pronto quando:** essa cena arrastada fica na régua da placa alvo.
+- **Testes:** desempenho: cena nova no `?bench` igual à do dono (arrasto com chuva à noite) e A/B ligando e desligando cada camada para achar quem pesa.
+- **Onde mexer:** `client/src/map/ground/GroundRenderer.ts` (passes de clima, luz, água), `GroundLayer.tsx` (`panning`, `gestureResolution`); skill `desempenho`. Ver também o B-21 (camadas paradas em textura, medido e desfeito).
+- **Notas:** —
+
+### B-40 — Relógio do céu: acabamento (P) · pronto para fazer
+- **Por quê:** quatro coisas no uso:
+  - **Duplo clique seleciona o texto** do relógio ("Noite", "12h"…), principalmente no touchpad.
+  - **Fecha sozinho** ao arrastar o mapa ou abrir submenus. Hoje qualquer clique fora fecha (`pointerdown` no documento, `SkyClock.tsx`). Proposta: fechar só com Esc, clicando no medalhão de novo ou com um clique simples no chão vazio; arrastar o mapa, painéis e menus não fecham.
+  - **"Tempestade (relâmpagos)" e "Tempestade de areia" saem do círculo** (nome sob o mouse no centro). Encurtar o rótulo no relógio ("Tempestade", "Areia") ou quebrar em duas linhas.
+  - **Tirar o "Sem clima" do anel:** clicar no clima escolhido de novo para o clima. Faz sentido (é como os botões de alternar do app) e libera um lugar no anel. Precisa de uma dica ("clique de novo para parar") porque não é óbvio.
+- **Pronto quando:** os quatro conferidos no app, no touchpad do notebook.
+- **Testes:** em tela (foto antes/depois do anel e do rótulo); sem teste de servidor (`weather:set` com `kind: null` já existe).
+- **Onde mexer:** `client/src/map/SkyClock.tsx`, `.sky-clock` em `styles.css` (`user-select: none`), textos `sky.*`/`weather.*` nos 3 idiomas.
+- **Notas:** —
+
+### B-41 — Clima todo no relógio: intensidade, vento e som (M) · pronto para fazer
+- **Por quê:** com a roda de hora e clima, a aba de clima (`WeatherPanel`) sobra. O dono quer tudo no relógio: intensidade, vento e a sugestão de som do clima.
+- **Proposta (desenhar na página de teste antes, ADR-22):** a intensidade já muda pelo scroll no anel e aparece nas 5 contas; ganha também arrastar as contas. O vento entra como uma seta em volta do centro (arrastar gira a direção; o tamanho é a força) ou um semicírculo embaixo. O som aparece no centro quando o clima tem som e ele não está tocando: um botão pequeno "tocar chuva" (o mesmo `sound:play` de hoje). Com isso a aba sai; o que restar dela (texto da hora/luz) vai para a dica do medalhão.
+- **Pronto quando:** página de teste aprovada; no app, a aba de clima sai sem perder função (intensidade, vento, som); jogador continua só olhando.
+- **Testes:** página de teste; em tela; roteiro da versão (nenhuma função perdida). Vento: medir depois do B-38 (hoje mexer nele já derruba o fps).
+- **Onde mexer:** `client/src/map/SkyClock.tsx`, `client/src/components/WeatherPanel.tsx` (sai), `GmTabs`/registro de comandos (`client/src/palette/commandList.ts`: o comando que abre o painel de clima passa a abrir o relógio); skill `interface`; [design/clima.md](design/clima.md).
+- **Notas:** depois do B-40 (mesmo arquivo).
+
+### B-42 — Magias e ataques salvos: editar, rolar sem acerto e achar o efeito (M) · pronto para fazer
+- **Por quê:** o dono criou o truque "Raio de fogo" com dano 1d10 e sem acerto. Em *Magias* no painel Dados, escolher não fez nada visível. Motivo no código: sem acerto, a escolha só preenche o campo de dano embaixo e não rola (`quickAttack` em `DicePanel.tsx`). Ele achou que o acerto era obrigatório. Não deve ser: magia de salvaguarda (Bola de Fogo) não tem acerto, só dano. Então o certo é **rolar o dano direto** quando não há acerto, e não obrigar o acerto ao salvar. Também pediu **editar** magias e ataques salvos (hoje só criar e apagar). E não achou onde **escolher o efeito do golpe** (B-30): é o campo *Efeito* ao criar o ataque ou a magia (vazio = palpite pelo nome), e o efeito só sai com a mira ligada. Sem editar, não dá para trocar depois.
+- **Pronto quando:** escolher magia ou ataque sem acerto rola o dano (com o efeito na mira, se houver); com acerto, como hoje; magias, ataques da ficha e do bestiário editáveis (nome, círculo, acerto, dano, efeito, nota); o campo *Efeito* fácil de achar na edição.
+- **Testes:** unitário no servidor (ação de editar magia e ataque: permissão do dono do personagem, limites, `element`); em tela (o fluxo do dono: criar "Raio de fogo" só com dano e usar pelo painel Dados; editar e trocar o efeito).
+- **Onde mexer:** `client/src/components/DicePanel.tsx` (`quickAttack`), `MagicSection.tsx`, `SheetTabs.tsx`, `AttacksField.tsx`, `ElementSelect.tsx`; contrato `shared/src/events.ts` (ação de editar magia: `spell:edit`, ou `spell:add` com id) e `server/src/actions/magic.ts`/`sheet.ts`; skill `acao-nova`.
+- **Notas:** —
+
+### B-43 — Construir: moldura sem caixa e águas só no pincel (P) · pronto para fazer
+- **Por quê:**
+  - **Moldura:** clicar em *Moldura* já abre as opções, então a caixa "Moldura ligada" (`FrameOptions.tsx`) sobra. Proposta: escolher um estilo liga; um botão *Sem moldura* (ou o primeiro item da lista) desliga.
+  - **Terrenos:** águas (água, água escura) e mar juntos no fim da lista; o mar também só no pincel livre, como as outras águas (hoje só ele tem retângulo, `rectAllowed`).
+- **Pronto quando:** conferido no app; arquivo de sessão antigo abre igual (a ordem muda só na tela, não no `TERRAINS` se ele for índice salvo: conferir antes).
+- **Testes:** em tela (foto antes/depois do painel); unitário se mexer no `TERRAINS` de `shared/src/terrain.ts`.
+- **Onde mexer:** `client/src/components/FrameOptions.tsx`, `client/src/map/terrain/TerrainOptions.tsx`; skill `interface`.
+- **Notas:** —
+
+### B-44 — Sombras granuladas e serrilhadas (M) · pronto para fazer
+- **Por quê:** dúvida do dono: "faz sentido ser assim?". Em parte é escolha de desempenho: a altura que gera as sombras é desenhada em **meia resolução** (`this.heights.draw(view, ceil(width / 2) / view.width, …)` em `GroundRenderer.ts`), e o serrilhado vem dessa ampliação. Dá para melhorar sem dobrar o custo: filtrar ao ler (amostras suavizadas na borda da sombra, como PCF) ou um borrão leve só na máscara da sombra.
+- **Pronto quando:** sombras de árvores, objetos e paredes com borda lisa de perto e de longe; custo medido e dentro da régua da placa alvo.
+- **Testes:** foto antes/depois de perto (zoom alto) e de longe; desempenho nos cenários com sombra (`forestWind` e o da cena do B-39).
+- **Onde mexer:** `client/src/map/ground/GroundRenderer.ts` (passe de alturas e de sombra), shaders do chão; [design/luz.md](design/luz.md); skill `desempenho`.
+- **Notas:** depois do B-38 e do B-39 (medir a cena já sem os outros engasgos).
+
 ### B-33 — Logo autoral (P) · ideia (sem orçamento)
 - **Por quê:** viu outra mesa virtual feita com IA com "literalmente o mesmo logo" (dado com a face do 20); o dado parece ser o padrão que os modelos sugerem. Quer algo autoral, **sem pagar ninguém** por ora. "Jamal" é apelido do dono.
 - **Caminhos sem custo:** (1) partir do apelido, não do RPG genérico: monograma "J" ou "JT" com elemento da mesa (vela, mapa dobrado, tinteiro, pena), ou um personagem/mascote "Jamal"; (2) o agente desenha 6–8 conceitos em SVG numa página de teste (ADR-22), no tema *Grimório sombrio*, e o dono escolhe e pede variações; o vencedor é refinado à mão no Inkscape (gratuito); (3) pedir a alguém da mesa que desenhe à mão um rascunho e vetorizar. Evitar: dado d20, espada cruzada, escudo com dragão (os genéricos de VTT).

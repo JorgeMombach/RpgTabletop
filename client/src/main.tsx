@@ -24,8 +24,9 @@ function Modals({ children }: { children: ReactNode }) {
 }
 
 // Teste de desempenho (docs/design/desempenho.md): só em desenvolvimento, com `?bench` no endereço. Os contadores da
-// placa entram antes de o app criar o primeiro contexto WebGL.
-if (import.meta.env.DEV && new URLSearchParams(location.search).has("bench")) {
+// placa entram antes de o app criar o primeiro contexto WebGL. Build com `VITE_BENCH=1` também traz o teste (B-38): o
+// React de desenvolvimento exagera o custo de cada envio do estado, então o que pesa na interface se mede no build.
+if ((import.meta.env.DEV || import.meta.env.VITE_BENCH === "1") && new URLSearchParams(location.search).has("bench")) {
   installGlCounters();
   void import("./bench/bench").then((bench) => {
     window.rpgBench = bench;

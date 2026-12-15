@@ -168,8 +168,43 @@ const PAN_SPEED = 700;
 /** Raio da borracha das paredes, em casas. */
 const WALL_ERASER = 0.25;
 
+/**
+ * O que o mapa lê do estado (B-38). Cada envio do estado traz um objeto novo e o mapa inteiro redesenhava a cada um
+ * (17–25 ms na cena pesada, até num chat). Agora redesenha só quando muda um campo que ele (ou um filho que recebe o
+ * estado por prop) lê. Os ignorados são lidos por quem assina o estado sozinho (log, relógio, som, tabelas...).
+ * As duas listas juntas têm que cobrir o tipo inteiro (conferido abaixo): campo novo no estado obriga a escolher.
+ */
+const MAP_STATE_KEYS = ["self", "players", "maxPlayers", "templates", "allies", "battle", "sceneId", "rules", "lootSeconds", "pause", "host"] as const satisfies readonly (keyof ClientState)[];
+const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary"] as const satisfies readonly (keyof ClientState)[];
+const MAP_BATTLE_KEYS = ["map", "mobs", "npcs", "combat", "effects", "drawings", "walls", "torches", "chests", "props", "bridges", "stairs", "currents", "lootCount", "lootResults", "weather", "fog", "sight"] as const satisfies readonly (keyof ClientState["battle"])[];
+/** As rolagens (pedido, reações, trava) só valem para os painéis de dados. */
+const MAP_BATTLE_IGNORED = ["rolls"] as const satisfies readonly (keyof ClientState["battle"])[];
+type Uncovered<T, Listed> = [Exclude<keyof T, Listed>] extends [never] ? true : Exclude<keyof T, Listed>;
+const STATE_COVERED: Uncovered<ClientState, (typeof MAP_STATE_KEYS)[number] | (typeof MAP_STATE_IGNORED)[number]> = true;
+const BATTLE_COVERED: Uncovered<ClientState["battle"], (typeof MAP_BATTLE_KEYS)[number] | (typeof MAP_BATTLE_IGNORED)[number]> = true;
+void STATE_COVERED;
+void BATTLE_COVERED;
+
+interface BattleMapProps {
+  state: ClientState;
+  compact?: boolean;
+  readOnly?: boolean;
+}
+
+/** Mesmo mapa se nada que ele lê mudou (o `shareEqual` mantém o mesmo objeto no que não mudou). */
+function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
+  if (before.compact !== after.compact || before.readOnly !== after.readOnly) return false;
+  if (before.state === after.state) return true;
+  if (MAP_STATE_KEYS.some((key) => key !== "battle" && before.state[key] !== after.state[key])) return false;
+  const battleBefore = before.state.battle;
+  const battleAfter = after.state.battle;
+  return battleBefore === battleAfter || MAP_BATTLE_KEYS.every((key) => battleBefore[key] === battleAfter[key]);
+}
+
+export const BattleMap = memo(BattleMapView, sameMapProps);
+
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
-export function BattleMap({ state, compact = false, readOnly = false }: { state: ClientState; compact?: boolean; readOnly?: boolean }) {
+function BattleMapView({ state, compact = false, readOnly = false }: BattleMapProps) {
   // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));

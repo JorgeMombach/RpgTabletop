@@ -22,7 +22,17 @@ export interface RollLock {
   reason?: MessageKey;
 }
 
-export function rollLock(state: ClientState, rolling: string[]): RollLock {
+/** Antispam: os dados desta pessoa ainda estão caindo na tela (o mestre nunca espera). */
+export function rollWaiting(state: ClientState, rolling: string[]): boolean {
+  const me = state.self.id;
+  return state.self.role !== "gm" && rolling.length > 0 && state.log.some((e) => e.authorId === me && rolling.includes(e.id));
+}
+
+/**
+ * `waiting` já calculado: quem guarda o resultado de `rollWaiting` num seletor próprio (o painel Dados, B-38) não
+ * precisa redesenhar a cada linha nova do log.
+ */
+export function rollLock(state: ClientState, rolling: string[], waiting = rollWaiting(state, rolling)): RollLock {
   const gm = state.self.role === "gm";
   const { combat, rolls } = state.battle;
   const me = state.self.id;
@@ -33,7 +43,6 @@ export function rollLock(state: ClientState, rolling: string[]): RollLock {
   const reactionOpen = rolls.reactions.some((r) => r.playerId === me && r.turn === combat.turn);
   const reactionUsed = rolls.reactions.some((r) => r.playerId === me && r.round === combat.round);
   const locked = !gm && (combat.active ? !myTurn && !requested && !reactionOpen : rolls.outside !== "free" && !requested);
-  const waiting = !gm && state.log.some((e) => e.authorId === me && rolling.includes(e.id));
   const reason: MessageKey | undefined = locked
     ? combat.active
       ? "dice.offTurn"

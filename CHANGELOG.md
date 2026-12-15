@@ -55,6 +55,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Amostras e ícones do painel *Construir* sem o desenho antigo:** em *Terreno*, *Piso*, *Ponte*, *Escada*, *Tochas* e *Objetos*, enquanto a placa de vídeo prepara o desenho, aparece um espaço vazio em vez do desenho antigo trocando pelo novo. A amostra da *Escada* (e qualquer outra que demorasse mais de 8 segundos) ficava no desenho antigo para sempre, até fechar e abrir o painel; agora espera até ficar pronta. Sem a placa de vídeo, continuam os desenhos de antes.
 - **Prévia da tocha igual à tocha posta:** ao escolher *Fogueira*, *Lanterna*, *Velas*, *Candelabro*, *Lamparina* ou *Orbe*, a tocha meio transparente que segue o mouse mostrava outro modelo (um braseiro, uma tocha fincada ou uma de ferro), embora o clique pusesse o certo. Agora a prévia é o mesmo desenho do painel, na cor escolhida e no tamanho da tocha posta.
 - **Ligar a moldura da cena não trava mais:** na primeira vez, a tela parava uns 4 s no notebook enquanto a placa de vídeo preparava o desenho da moldura. Agora ele é preparado logo que o mestre abre o mapa, e ligar a moldura é imediato.
+- **Rolar dados, falar no chat e mexer no vento travavam o mapa:** cada mudança no jogo redesenhava o mapa e os painéis inteiros, mesmo quando não mudava nada neles. Agora só redesenha o que mudou. Numa cena pesada, no notebook de teste, cada mensagem no chat passou de ~29 ms para ~5 ms, cada rolagem de ~40 ms para ~8 ms e cada passo do vento de ~27 ms para ~14 ms.
 
 ## [2.17.0] - 2026-12-02
 

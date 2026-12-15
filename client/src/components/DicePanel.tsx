@@ -27,9 +27,9 @@ import { allCombatants, fmtMod } from "../format";
 import { useApp } from "../store";
 import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
-import { rollLock } from "../rollLock";
+import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
-import { naturalD20, RollLog } from "./RollLog";
+import { LiveRollLog, naturalD20 } from "./RollLog";
 import { ChatBar } from "./ChatBar";
 import { AimButton } from "./AimButton";
 import { aimFields } from "../aim";
@@ -200,7 +200,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
 
   // Trava por turno: o servidor também recusa; aqui só desabilita e explica.
   const me = state.self.id;
-  const { myTurn, requested, reactionOpen, reactionUsed, waiting, blocked } = rollLock(state, rolling);
+  // O painel não redesenha quando só o log muda (B-38): o antispam, que lê o log, assina o próprio pedaço.
+  const rollingMine = useApp((s) => (s.state ? rollWaiting(s.state, s.rolling) : false));
+  const { myTurn, requested, reactionOpen, reactionUsed, waiting, blocked } = rollLock(state, rolling, rollingMine);
   const outside = rolls.outside;
 
   // Ataques salvos como botões rápidos (L8): de quem rola. Mestre: o "Rolar como"; jogador: o personagem dele
@@ -448,7 +450,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
       ) : (
         <>
           <ChatBar />
-          <RollLog log={state.log} selfId={state.self.id} />
+          <LiveRollLog selfId={state.self.id} />
         </>
       )}
     </Panel>
