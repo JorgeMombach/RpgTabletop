@@ -3,7 +3,7 @@ import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { useT, type MessageKey } from "../i18n";
-import { openGmTab, type GmTab } from "./GmTabs";
+import { openGmPanel } from "./GmTabs";
 import { Panel } from "./Panel";
 
 /** Escolhas do cartão nesta aba do navegador (sessionStorage): "só o grid" e "pular". Sessão nova, cartão de novo. */
@@ -30,7 +30,6 @@ interface Step {
   title: MessageKey;
   hint: MessageKey;
   done: boolean;
-  tab: GmTab;
   anchor: string;
 }
 
@@ -49,16 +48,15 @@ export function SetupCard({ state }: { state: ClientState }) {
   };
 
   const steps: Step[] = [
-    { id: "map", title: "setup.map", hint: "setup.mapHint", done: state.battle.map.hasImage || !!flags.gridOnly, tab: "map", anchor: "map" },
+    { id: "map", title: "setup.map", hint: "setup.mapHint", done: state.battle.map.hasImage || !!flags.gridOnly, anchor: "map" },
     {
       id: "mobs",
       title: "setup.mobs",
       hint: "setup.mobsHint",
       done: state.battle.mobs.length > 0 || state.templates.length > 0,
-      tab: "table",
       anchor: "bestiary",
     },
-    { id: "players", title: "setup.players", hint: "setup.playersHint", done: state.players.some((p) => p.role === "player") || state.allies.length > 0, tab: "table", anchor: "invite" },
+    { id: "players", title: "setup.players", hint: "setup.playersHint", done: state.players.some((p) => p.role === "player") || state.allies.length > 0, anchor: "invite" },
   ];
   const doneCount = steps.filter((s) => s.done).length;
   if (flags.skipped || doneCount === steps.length || state.self.role !== "gm") return null;
@@ -80,7 +78,7 @@ export function SetupCard({ state }: { state: ClientState }) {
           <UnstyledButton
             key={s.id}
             className={`setup-step${s.done ? " done" : ""}${s.id === next ? " next" : ""}`}
-            onClick={() => openGmTab(s.tab, s.anchor)}
+            onClick={() => openGmPanel(s.anchor)}
           >
             <span className="setup-num" aria-hidden>
               {s.done ? <IconCheck size={15} stroke={3} /> : i + 1}

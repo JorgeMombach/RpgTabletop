@@ -1,7 +1,7 @@
-import { Indicator, Stack, Tabs, Text } from "@mantine/core";
-import { IconCloud, IconMap2, IconSwords, IconUsers } from "@tabler/icons-react";
+import { Indicator, SegmentedControl, Stack, Tabs, Text, Tooltip } from "@mantine/core";
+import { IconCloud, IconMap2, IconSkull, IconSwords, IconUsers } from "@tabler/icons-react";
 import type { ClientState, Combatant } from "@rpg/shared";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef } from "react";
 import { create } from "zustand";
 import { SetupCard } from "./SetupCard";
 import { flashPanel } from "./Panel";
@@ -24,47 +24,113 @@ import { TablesPanel } from "./TablesPanel";
 import { JournalPanel } from "./JournalPanel";
 import { ClockPanel } from "./ClockPanel";
 import { WeatherPanel } from "./WeatherPanel";
+import { GM_MODES, GM_TABS, MODE_TABS, panelHome, type GmMode, type GmTab } from "./gmLayout";
 
-export type GmTab = "combat" | "map" | "ambience" | "table";
-type Tab = GmTab;
+const TAB_INFO: Record<GmTab, { label: MessageKey; icon: typeof IconSwords }> = {
+  combat: { label: "gmTabs.combat", icon: IconSwords },
+  scene: { label: "gmTabs.scene", icon: IconCloud },
+  maps: { label: "gmTabs.maps", icon: IconMap2 },
+  bestiary: { label: "bestiary.title", icon: IconSkull },
+  table: { label: "gmTabs.table", icon: IconUsers },
+};
 
-const TABS: { id: Tab; label: MessageKey; icon: typeof IconSwords }[] = [
-  { id: "combat", label: "gmTabs.combat", icon: IconSwords },
-  { id: "map", label: "gmTabs.map", icon: IconMap2 },
-  { id: "ambience", label: "gmTabs.ambience", icon: IconCloud },
-  { id: "table", label: "gmTabs.table", icon: IconUsers },
-];
+const MODE_KEY = "rpg.gmMode";
+const TABS_KEY = "rpg.gmTabs";
 
-const KEY = "rpg.gmTab";
+interface GmView {
+  mode: GmMode;
+  /** Aba aberta em cada modo: voltar a um modo volta à aba de antes. */
+  tabs: Record<GmMode, GmTab>;
+  /** A vez mudou com o mestre fora da aba Combate: um ponto avisa (na aba, ou no *Jogar* do seletor). */
+  turnDot: boolean;
+}
 
-function readTab(): Tab {
+function readView(): GmView {
+  const tabs: Record<GmMode, GmTab> = { play: MODE_TABS.play[0] ?? "combat", prepare: MODE_TABS.prepare[0] ?? "maps" };
+  let mode: GmMode = "play";
   try {
-    const v = localStorage.getItem(KEY);
-    return TABS.some((t) => t.id === v) ? (v as Tab) : "combat";
+    const storedMode = localStorage.getItem(MODE_KEY);
+    mode = GM_MODES.find((m) => m === storedMode) ?? "play";
+    const storedTabs: unknown = JSON.parse(localStorage.getItem(TABS_KEY) ?? "{}");
+    if (storedTabs && typeof storedTabs === "object") {
+      for (const m of GM_MODES) {
+        const value: unknown = Reflect.get(storedTabs, m);
+        const tab = GM_TABS.find((candidate) => candidate === value);
+        if (tab && MODE_TABS[m].includes(tab)) tabs[m] = tab;
+      }
+    }
   } catch {
-    return "combat";
+    // sem armazenamento ou valor quebrado: o padrão
   }
+  return { mode, tabs, turnDot: false };
 }
 
 /**
- * Coluna da esquerda do mestre em abas (a lista de painéis tinha ficado comprida demais):
- * Combate, Mapa (cenas, construir e mapa), Ambiente (clima e som) e Mesa (mostrar para a mesa, regras da mesa, bestiário, jogadores, sessão, convite).
- * A aba não troca sozinha: quando a vez muda com outra aba aberta, a de Combate ganha um ponto.
- * A aba escolhida fica guardada neste navegador.
+ * Modo e aba do mestre (B-32): *Jogar* (Combate, Cena) e *Preparar* (Cenas e mapa, Bestiário, Mesa). Fora do componente:
+ * o seletor do topo, a busca Ctrl+K e o cartão *Preparar a mesa* mudam daqui. Guardado neste navegador; para os
+ * jogadores nada muda.
  */
-/** Aba aberta, guardada fora do componente: o cartão Preparar a mesa troca a aba (L8). */
-const useGmTab = create<{ tab: Tab }>(() => ({ tab: readTab() }));
+const useGmView = create<GmView>(() => readView());
 
-/** Abre a aba e, se der, leva até o painel (`anchor` do Panel) e faz ele piscar. */
-export function openGmTab(tab: GmTab, anchor?: string) {
-  useGmTab.setState({ tab });
+function saveView({ mode, tabs }: GmView) {
   try {
-    localStorage.setItem(KEY, tab);
+    localStorage.setItem(MODE_KEY, mode);
+    localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
   } catch {
     // sem armazenamento: vale só nesta aba
   }
+}
+
+/** Troca o modo e/ou a aba. Construir mora no *Preparar*: saindo de *Cenas e mapa*, a ferramenta volta a Mover. */
+function showGm(mode: GmMode, tab: GmTab = useGmView.getState().tabs[mode]) {
+  const view = useGmView.getState();
+  const next: GmView = { mode, tabs: { ...view.tabs, [mode]: tab }, turnDot: view.turnDot && !(mode === "play" && tab === "combat") };
+  useGmView.setState(next);
+  saveView(next);
+  if (!(mode === "prepare" && tab === "maps") && isBuildTool(useApp.getState().tool)) setTool("move");
+}
+
+export function setGmMode(mode: GmMode) {
+  showGm(mode);
+}
+
+export const useGmMode = () => useGmView((view) => view.mode);
+export const currentGmMode = () => useGmView.getState().mode;
+
+/** Leva ao painel (`anchor` do Panel): troca o modo e a aba onde ele mora, e faz ele piscar. */
+export function openGmPanel(anchor: string) {
+  const home = panelHome(anchor, useGmView.getState().mode);
+  if (home) showGm(home.mode, home.tab);
   // Espera a aba nova aparecer.
-  if (anchor) window.setTimeout(() => flashPanel(anchor), 60);
+  window.setTimeout(() => flashPanel(anchor), home ? 60 : 0);
+}
+
+/** Seletor *Preparar* | *Jogar* da barra do topo (só o mestre). */
+export function GmModeSwitch() {
+  const t = useT();
+  const mode = useGmMode();
+  const turnDot = useGmView((view) => view.turnDot);
+  return (
+    <Tooltip label={t("gmMode.tip")}>
+      <SegmentedControl
+        size="xs"
+        value={mode}
+        onChange={(value) => setGmMode(value === "prepare" ? "prepare" : "play")}
+        aria-label={t("gmMode.label")}
+        data={[
+          { value: "prepare", label: t("gmMode.prepare") },
+          {
+            value: "play",
+            label: (
+              <Indicator disabled={!turnDot || mode === "play"} size={7} offset={-4} color="bronze" processing>
+                {t("gmMode.play")}
+              </Indicator>
+            ),
+          },
+        ]}
+      />
+    </Tooltip>
+  );
 }
 
 /**
@@ -101,82 +167,93 @@ const Panels = {
 
 export function GmTabs({ state }: { state: ClientState }) {
   const t = useT();
-  const tab = useGmTab((s) => s.tab);
-  const setTab = (next: Tab) => useGmTab.setState({ tab: next });
-  const [turnDot, setTurnDot] = useState(false);
+  const mode = useGmMode();
+  const tab = useGmView((view) => view.tabs[view.mode]);
+  const turnDot = useGmView((view) => view.turnDot);
   const { combat } = state.battle;
 
-  // Ferramenta de construção escolhida (atalho) com outra aba aberta: a coluna vai para Mapa, onde estão as opções dela.
+  // Ferramenta de construção escolhida (atalho, busca) fora de *Cenas e mapa*: vai para lá, onde estão as opções dela.
   const tool = useApp((s) => s.tool);
   useEffect(() => {
-    if (isBuildTool(tool) && useGmTab.getState().tab !== "map") openGmTab("map", "build");
+    const view = useGmView.getState();
+    if (isBuildTool(tool) && !(view.mode === "prepare" && view.tabs.prepare === "maps")) openGmPanel("build");
   }, [tool]);
 
-  // Vez nova com o mestre em outra aba: avisa com o ponto (some ao abrir Combate).
+  // Vez nova com o mestre fora da aba Combate: avisa com o ponto (some ao abrir Combate).
   const lastTurn = useRef(combat.turn);
   useEffect(() => {
     if (combat.turn === lastTurn.current) return;
     lastTurn.current = combat.turn;
-    if (combat.active && tab !== "combat") setTurnDot(true);
-  }, [combat.turn, combat.active, tab]);
-
-  function open(next: Tab) {
-    setTab(next);
-    // Saindo da aba Mapa, a construção para (as opções ficariam escondidas).
-    if (next !== "map" && isBuildTool(useApp.getState().tool)) setTool("move");
-    if (next === "combat") setTurnDot(false);
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      // sem armazenamento: vale só nesta aba
-    }
-  }
+    const view = useGmView.getState();
+    if (combat.active && !(view.mode === "play" && view.tabs.play === "combat")) useGmView.setState({ turnDot: true });
+  }, [combat.turn, combat.active]);
 
   return (
-    <Tabs value={tab} onChange={(v) => v && open(v as Tab)} className="gm-tabs">
+    <Tabs
+      key={mode}
+      value={tab}
+      onChange={(value) => {
+        const next = GM_TABS.find((candidate) => candidate === value);
+        if (next) showGm(mode, next);
+      }}
+      className="gm-tabs"
+    >
       <Tabs.List grow className="gm-tabs-list" style={{ flexWrap: "nowrap" }}>
-        {TABS.map(({ id, label, icon: Icon }) => (
-          // Ícone em cima do nome: as quatro abas cabem numa linha mesmo com a coluna na largura mínima.
-          <Tabs.Tab key={id} value={id} px={2} py={6}>
-            <Indicator disabled={!(id === "combat" && turnDot)} size={7} offset={2} color="bronze" processing>
-              <Stack gap={2} align="center">
-                <Icon size={16} />
-                <Text size="xs" lh={1}>
-                  {t(label)}
-                </Text>
-              </Stack>
-            </Indicator>
-          </Tabs.Tab>
-        ))}
+        {MODE_TABS[mode].map((id) => {
+          const { label, icon: Icon } = TAB_INFO[id];
+          return (
+            // Ícone em cima do nome: as abas cabem numa linha mesmo com a coluna na largura mínima.
+            <Tabs.Tab key={id} value={id} px={2} py={6}>
+              <Indicator disabled={!(id === "combat" && turnDot)} size={7} offset={2} color="bronze" processing>
+                <Stack gap={2} align="center">
+                  <Icon size={16} />
+                  <Text size="xs" lh={1}>
+                    {t(label)}
+                  </Text>
+                </Stack>
+              </Indicator>
+            </Tabs.Tab>
+          );
+        })}
       </Tabs.List>
 
-      <Tabs.Panel value="combat" className="gm-tabs-panel">
-        <SetupCard state={state} />
-        <InitiativePanel state={state} />
-        <MobsPanel mobs={state.battle.mobs as Combatant[]} templates={state.templates} />
-        <NpcsPanel npcs={state.battle.npcs as Combatant[]} />
-        <AlliesPanel state={state} />
-        <EffectsPanel state={state} />
-      </Tabs.Panel>
-      <Tabs.Panel value="map" className="gm-tabs-panel">
-        <Panels.ScenesPanel state={state} />
-        <Panels.BuildPanel />
-        <Panels.MapPanel map={state.battle.map} />
-      </Tabs.Panel>
-      <Tabs.Panel value="ambience" className="gm-tabs-panel">
-        <Panels.ClockPanel clock={state.clock} />
-        <Panels.WeatherPanel state={state} />
-        <Panels.SoundPanel state={state} />
-      </Tabs.Panel>
-      <Tabs.Panel value="table" className="gm-tabs-panel">
-        <Panels.HandoutPanel />
-        <Panels.BestiaryPanel templates={state.templates} />
-        <Panels.TablesPanel tables={state.tables} />
-        <Panels.JournalPanel />
-        <Panels.PlayersPanel state={state} />
-        <Panels.SessionPanel />
-        {state.host && <Panels.InvitePanel host={state.host} />}
-      </Tabs.Panel>
+      {mode === "play" ? (
+        <>
+          <Tabs.Panel value="combat" className="gm-tabs-panel">
+            <SetupCard state={state} />
+            <InitiativePanel state={state} />
+            <MobsPanel mobs={state.battle.mobs as Combatant[]} templates={state.templates} />
+            <NpcsPanel npcs={state.battle.npcs as Combatant[]} />
+            <AlliesPanel state={state} />
+            <EffectsPanel state={state} />
+          </Tabs.Panel>
+          <Tabs.Panel value="scene" className="gm-tabs-panel">
+            <Panels.ClockPanel clock={state.clock} />
+            <Panels.WeatherPanel state={state} />
+            <Panels.SoundPanel state={state} />
+            <Panels.HandoutPanel />
+            <Panels.TablesPanel tables={state.tables} />
+            <Panels.PlayersPanel state={state} />
+          </Tabs.Panel>
+        </>
+      ) : (
+        <>
+          <Tabs.Panel value="maps" className="gm-tabs-panel">
+            <Panels.ScenesPanel state={state} />
+            <Panels.BuildPanel />
+            <Panels.MapPanel map={state.battle.map} />
+          </Tabs.Panel>
+          <Tabs.Panel value="bestiary" className="gm-tabs-panel">
+            <Panels.BestiaryPanel templates={state.templates} />
+          </Tabs.Panel>
+          <Tabs.Panel value="table" className="gm-tabs-panel">
+            <Panels.TablesPanel tables={state.tables} />
+            <Panels.JournalPanel />
+            <Panels.SessionPanel />
+            {state.host && <Panels.InvitePanel host={state.host} />}
+          </Tabs.Panel>
+        </>
+      )}
     </Tabs>
   );
 }

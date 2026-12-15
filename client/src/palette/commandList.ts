@@ -16,9 +16,6 @@ export type CommandGroup = "token" | "tools" | "view" | "combat" | "general" | "
 /** Parte de uma tecla na ajuda: "Ctrl", "&" (vira o "+" entre teclas) ou um texto solto ("arrastar"). */
 export type KeyPart = string | { text: MessageKey };
 
-/** Aba do mestre de um painel (igual a `GmTab`, em GmTabs.tsx). */
-export type PanelTab = "combat" | "map" | "ambience" | "table";
-
 export interface CommandDef {
   id: string;
   label: MessageKey;
@@ -31,8 +28,8 @@ export interface CommandDef {
   hintOnly?: boolean;
   /** Ferramenta do mapa que o comando escolhe. */
   tool?: MapTool;
-  /** Painel que o comando abre: a âncora do `Panel` e, para o mestre, a aba onde ele mora. */
-  panel?: { anchor: string; tab?: PanelTab };
+  /** Painel que o comando abre: a âncora do `Panel` (o modo e a aba do mestre vêm de `gmLayout.ts`). */
+  panel?: { anchor: string };
   /**
    * Ações do servidor que se alcançam por este comando: direto, ou levando ao painel ou à ferramenta onde ficam os
    * controles. O teste de cobertura confere que toda ação que o client chama tem um comando (ou está em `NOT_IN_PALETTE`).
@@ -105,6 +102,8 @@ export const COMMANDS = [
   { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
   { id: "general.pause", label: "cmd.pause", group: "general", gm: true, covers: ["pause:set"] },
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
+  { id: "general.modePrepare", label: "cmd.modePrepare", group: "general", gm: true },
+  { id: "general.modePlay", label: "cmd.modePlay", group: "general", gm: true },
 
   // Hora do jogo.
   { id: "time.plus1h", label: "clock.plusHour", group: "time", gm: true, covers: ["clock:advance"] },
@@ -118,24 +117,24 @@ export const COMMANDS = [
   { id: "prefs.mute", label: "volume.mute", group: "prefs" },
 
   // Painéis: abre a aba, abre o painel recolhido e leva até ele.
-  { id: "panel.initiative", label: "init.title", group: "panels", panel: { anchor: "initiative", tab: "combat" }, covers: ["init:roll", "init:set", "init:move", "turn:use", "combat:delay", "hazard:apply", "hazard:dismiss"] },
-  { id: "panel.mobs", label: "mobs.title", group: "panels", gm: true, panel: { anchor: "mobs", tab: "combat" } },
-  { id: "panel.npcs", label: "npcs.title", group: "panels", gm: true, panel: { anchor: "npcs", tab: "combat" }, covers: ["npc:add"] },
-  { id: "panel.allies", label: "allies.title", group: "panels", panel: { anchor: "allies", tab: "combat" }, covers: ["ally:create", "sheets:import", "rest:all"] },
-  { id: "panel.effects", label: "effects.title", group: "panels", panel: { anchor: "effects", tab: "combat" }, covers: ["effect:toggle", "effect:remove", "effect:follow", "effect:damage", "effect:transform"] },
-  { id: "panel.scenes", label: "scenes.title", group: "panels", gm: true, panel: { anchor: "scenes", tab: "map" }, covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "allies:gather"] },
-  { id: "panel.build", label: "build.title", group: "panels", gm: true, panel: { anchor: "build", tab: "map" } },
-  { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map", tab: "map" }, covers: ["battle:setMap", "battle:grid", "map:importUvtt"] },
-  { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock", tab: "ambience" }, covers: ["clock:set", "clock:advance"] },
-  { id: "panel.weather", label: "weather.title", group: "panels", gm: true, panel: { anchor: "weather", tab: "ambience" }, covers: ["weather:set", "sound:play"] },
-  { id: "panel.sound", label: "sound.title", group: "panels", gm: true, panel: { anchor: "sound", tab: "ambience" }, covers: ["sound:play", "sound:stop", "sound:volume", "sound:refresh"] },
-  { id: "panel.handout", label: "handout.title", group: "panels", gm: true, panel: { anchor: "handout", tab: "table" }, covers: ["handout:show", "handout:close"] },
-  { id: "panel.bestiary", label: "bestiary.title", group: "panels", gm: true, panel: { anchor: "bestiary", tab: "table" }, covers: ["mob:add", "mob:addFromTemplate", "npc:addFromTemplate", "template:upsert", "template:remove", "template:restore", "catalog:add"] },
-  { id: "panel.tables", label: "tables.title", group: "panels", gm: true, panel: { anchor: "tables", tab: "table" }, covers: ["table:upsert", "table:remove", "table:roll"] },
-  { id: "panel.journal", label: "cmd.journalPanel", group: "panels", gm: true, panel: { anchor: "journal", tab: "table" } },
-  { id: "panel.players", label: "players.title", group: "panels", panel: { anchor: "players", tab: "table" } },
-  { id: "panel.session", label: "session.title", group: "panels", gm: true, panel: { anchor: "session", tab: "table" }, covers: ["battle:clear"] },
-  { id: "panel.invite", label: "invite.title", group: "panels", gm: true, panel: { anchor: "invite", tab: "table" } },
+  { id: "panel.initiative", label: "init.title", group: "panels", panel: { anchor: "initiative" }, covers: ["init:roll", "init:set", "init:move", "turn:use", "combat:delay", "hazard:apply", "hazard:dismiss"] },
+  { id: "panel.mobs", label: "mobs.title", group: "panels", gm: true, panel: { anchor: "mobs" } },
+  { id: "panel.npcs", label: "npcs.title", group: "panels", gm: true, panel: { anchor: "npcs" }, covers: ["npc:add"] },
+  { id: "panel.allies", label: "allies.title", group: "panels", panel: { anchor: "allies" }, covers: ["ally:create", "sheets:import", "rest:all"] },
+  { id: "panel.effects", label: "effects.title", group: "panels", panel: { anchor: "effects" }, covers: ["effect:toggle", "effect:remove", "effect:follow", "effect:damage", "effect:transform"] },
+  { id: "panel.scenes", label: "scenes.title", group: "panels", gm: true, panel: { anchor: "scenes" }, covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "allies:gather"] },
+  { id: "panel.build", label: "build.title", group: "panels", gm: true, panel: { anchor: "build" } },
+  { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map" }, covers: ["battle:setMap", "battle:grid", "map:importUvtt"] },
+  { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock" }, covers: ["clock:set", "clock:advance"] },
+  { id: "panel.weather", label: "weather.title", group: "panels", gm: true, panel: { anchor: "weather" }, covers: ["weather:set", "sound:play"] },
+  { id: "panel.sound", label: "sound.title", group: "panels", gm: true, panel: { anchor: "sound" }, covers: ["sound:play", "sound:stop", "sound:volume", "sound:refresh"] },
+  { id: "panel.handout", label: "handout.title", group: "panels", gm: true, panel: { anchor: "handout" }, covers: ["handout:show", "handout:close"] },
+  { id: "panel.bestiary", label: "bestiary.title", group: "panels", gm: true, panel: { anchor: "bestiary" }, covers: ["mob:add", "mob:addFromTemplate", "npc:addFromTemplate", "template:upsert", "template:remove", "template:restore", "catalog:add"] },
+  { id: "panel.tables", label: "tables.title", group: "panels", gm: true, panel: { anchor: "tables" }, covers: ["table:upsert", "table:remove", "table:roll"] },
+  { id: "panel.journal", label: "cmd.journalPanel", group: "panels", gm: true, panel: { anchor: "journal" } },
+  { id: "panel.players", label: "players.title", group: "panels", panel: { anchor: "players" } },
+  { id: "panel.session", label: "session.title", group: "panels", gm: true, panel: { anchor: "session" }, covers: ["battle:clear"] },
+  { id: "panel.invite", label: "invite.title", group: "panels", gm: true, panel: { anchor: "invite" } },
   { id: "panel.selected", label: "selected.title", group: "panels", panel: { anchor: "selected" }, covers: ["combatant:update", "hp:change", "hp:set", "hp:full", "hp:temp", "condition:add", "condition:remove", "death:set", "attack:upsert", "attack:remove", "item:upsert", "item:remove", "item:wield", "coins:set", "resource:upsert", "resource:remove", "resource:use", "savedRoll:upsert", "savedRoll:remove", "slot:set", "slots:restore", "spell:add", "spell:remove", "summon:add", "aura:set", "torch:set", "combatant:setHidden", "token:pose"] },
   { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" }, covers: ["dice:roll", "roll:request", "roll:cancel", "reaction:use"] },
 ] as const satisfies readonly CommandDef[];

@@ -165,7 +165,7 @@ Servidor → cliente:
 │ Mobs (mestre)│                             │              │
 │ Aliados      │                             │              │
 └──────────────┴─────────────────────────────┴──────────────┘
-[Encerrar combate] (Iniciativa) · [Limpar campo] (aba Mesa → Sessão, desde a 2.10)
+[Encerrar combate] (Iniciativa) · [Limpar campo] (modo Preparar → aba Mesa → Sessão; desde a 2.10)
 ```
 
 ---

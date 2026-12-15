@@ -351,7 +351,34 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
       - o toque longo no celular;
       - pôr vários mobs de uma vez.
     - **Ponto conhecido:** no celular, segurar num baú abre o menu, e soltar pode também mandar o toque do Konva, que abre o baú. Não testado.
-    - **Próximo:** parte 5, A (modos Preparar e Jogar).
+  - **Fase 4, parte 5a (2026-12-14): modos Preparar e Jogar na coluna do mestre.**
+    - A parte 5 foi dividida: 5a (seletor e coluna de cada modo) e 5b (Construir vira barra vertical colada no mapa, com o martelo no *Jogar*).
+    - O dono aprovou *Na sessão* no *Jogar* (aba *Cena*). Cenas ficam só no *Preparar*; no jogo, troca-se de cena pelo Ctrl+K.
+    - **Onde mora cada painel:** `components/gmLayout.ts`, dado puro:
+      - `GM_MODES`, `GM_TABS`, `MODE_TABS`;
+      - `PANEL_HOMES` (âncora → modo e aba; *Tabelas* mora nos dois);
+      - `panelHome`, que prefere o modo aberto.
+    - **`GmTabs.tsx`:**
+      - store `useGmView` com o modo, a aba de cada modo e o ponto de vez nova, guardado em `rpg.gmMode` e `rpg.gmTabs` (a chave antiga `rpg.gmTab` é ignorada);
+      - `openGmPanel(anchor)` substituiu `openGmTab(tab, anchor)`;
+      - `setGmMode`, `currentGmMode` e `GmModeSwitch` (o seletor, na barra do topo do `Shell`, ao lado do nome do app);
+      - só as abas do modo aberto ficam montadas, então trocar de modo remonta os painéis do outro.
+    - **Ferramenta de construir:** fora de *Preparar › Cenas e mapa*, ela leva até lá. Saindo dessa aba, a ferramenta volta a Mover; na 5b isso muda com o martelo.
+    - **Busca:**
+      - os comandos de painel perderam o `tab` (o `PanelTab` saiu de `commandList.ts`); `goToPanel` usa `openGmPanel`;
+      - entraram `general.modePrepare` e `general.modePlay`, que só aparecem para o modo que não está aberto.
+    - **Cartão Preparar a mesa:** os passos levam pela âncora.
+    - **Teste:** em `command-palette.test.ts`, todo painel do mestre tem casa, toda casa é aba do modo dela, não sobra casa sem comando, e *Tabelas* fica no modo aberto.
+    - typecheck e os 843 testes passaram.
+    - **Conferido na tela como mestre:**
+      - as abas e os painéis dos dois modos;
+      - o cartão levando ao Bestiário;
+      - a tecla G no *Jogar*;
+      - Ctrl+K com "bestiário" e "modo";
+      - o ponto de vez nova no *Jogar*.
+    - Fotos em `.dev/fotos/b32/70-*` e `71-*`; o "antes" são as fotos 01 a 04 da fase 1.
+    - **Não conferido:** a coluna na largura mínima (260 px) com "Cenas e mapa".
+    - **Próximo:** parte 5b. Construir vira uma barra vertical de ícones na borda esquerda do mapa, com as opções numa placa ao lado. No *Preparar*, sempre à vista; no *Jogar*, recolhida no martelo da barra do mapa. O painel *Construir* sai da coluna. Ao fazer, tirar de `GmTabs` o "volta a Mover ao sair da aba" e o pulo para o *Preparar* ao escolher uma ferramenta.
   - **Fase 4, parte 1 (2026-12-14): ajustes simples feitos.**
     - **Barra do mapa** (`map/BattleMap.tsx`, `MapToolbar`): saíram *Câmera segue a vez* e *Reduzir efeitos*. Os dois continuam em Configurações → *Este dispositivo*.
     - **Painel Dados** (`components/DicePanel.tsx`):

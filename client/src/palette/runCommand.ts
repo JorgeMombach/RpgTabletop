@@ -2,7 +2,7 @@ import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmb
 import { act } from "../actions";
 import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
-import { openGmTab } from "../components/GmTabs";
+import { currentGmMode, openGmPanel, setGmMode } from "../components/GmTabs";
 import { useFrameOpen } from "../components/BuildPanel";
 import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
@@ -45,7 +45,7 @@ function toggleDevicePref(pref: "diceAnim" | "reduceFx" | "followTurn" | "showFp
 
 function goToPanel(def: CommandDef, gm: boolean) {
   if (!def.panel) return;
-  if (gm && def.panel.tab) openGmTab(def.panel.tab, def.panel.anchor);
+  if (gm) openGmPanel(def.panel.anchor);
   else flashPanel(def.panel.anchor);
 }
 
@@ -91,7 +91,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     run: () => {
       setTool("move");
       useFrameOpen.setState({ open: true });
-      openGmTab("map", "build");
+      openGmPanel("build");
     },
   },
   "tool.areaTurn": null,
@@ -127,6 +127,8 @@ const RUNNERS: Record<CommandId, Runner | null> = {
         .then((saved) => saved && toast({ kind: "success", text: t("session.saved") }))
         .catch((err: Error) => toast({ kind: "error", text: err.message })),
   },
+  "general.modePrepare": { when: () => currentGmMode() !== "prepare", run: () => setGmMode("prepare") },
+  "general.modePlay": { when: () => currentGmMode() !== "play", run: () => setGmMode("play") },
 
   "time.plus1h": { when: ({ state }) => !!state.clock, run: () => void act("clock:advance", { minutes: 60 }) },
   "time.plus8h": { when: ({ state }) => !!state.clock, run: () => void act("clock:advance", { minutes: 8 * 60 }) },

@@ -33,7 +33,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | Onde | Papel |
 |---|---|
 | `main.tsx`, `App.tsx` | Entrada; `?bench` liga `window.rpgBench`; em dev, `window.rpgDev` (`dev/devTools.ts`) |
-| `components/Shell.tsx`, `MobileShell.tsx`, `GmTabs.tsx` | Layout do mestre (colunas e abas) e do jogador no celular |
+| `components/Shell.tsx`, `MobileShell.tsx`, `GmTabs.tsx`, `gmLayout.ts` | Layout do mestre (colunas, modos Preparar e Jogar, abas) e do jogador no celular; `gmLayout.ts` diz o modo e a aba de cada painel (`openGmPanel` leva até ele) |
 | `components/*Panel.tsx`, `Settings.tsx` | Painéis laterais (sempre `Panel`) e configurações (`DeviceSettings` = preferências do aparelho em `store.ts`) |
 | `i18n/` | `pt-BR.ts` (fonte), `en.ts`, `es.ts`, `serverText.ts` (tradução dos textos do servidor) |
 | `map/BattleMap.tsx` | Palco Konva: visão (zoom e arraste no palco, ADR-21), ferramentas, tokens, camadas de saída do chão, sobreposições |

@@ -8,6 +8,7 @@ import { es } from "../../client/src/i18n/es";
 import { ptBR } from "../../client/src/i18n/pt-BR";
 import { COMMANDS, GAME_ITEM_COVERS, NOT_IN_PALETTE, TOOL_KEYS, hotkeyOf, type CommandId } from "../../client/src/palette/commandList";
 import { matchScore } from "../../client/src/palette/search";
+import { MODE_TABS, PANEL_HOMES, panelHome } from "../../client/src/components/gmLayout";
 
 // Registro único de comandos e busca Ctrl+K (B-32, docs/design/fluxos.md, direção D).
 describe("busca de ações: registro de comandos", () => {
@@ -99,6 +100,30 @@ describe("busca de ações: cobertura do sistema", () => {
     const tools = [...source.matchAll(/"([a-z]+)"/g)].map((match) => match[1]).filter((tool) => tool !== "calibrate");
     const withCommand = new Set<string>(COMMANDS.flatMap((command) => ("tool" in command ? [command.tool] : [])));
     assert.deepEqual(tools.filter((tool) => !withCommand.has(tool)), []);
+  });
+});
+
+// Modos Preparar e Jogar (B-32): quem leva a um painel do mestre lê a casa dele em gmLayout.ts.
+describe("modos do mestre: onde mora cada painel", () => {
+  const gmPanels = COMMANDS.flatMap((command) => ("panel" in command && "gm" in command && command.gm ? [command.panel.anchor] : []));
+
+  it("todo painel do mestre tem casa, e toda casa é uma aba do modo dela", () => {
+    assert.deepEqual(gmPanels.filter((anchor) => !PANEL_HOMES[anchor]), []);
+    for (const [anchor, homes] of Object.entries(PANEL_HOMES)) {
+      for (const home of homes) assert.ok(MODE_TABS[home.mode].includes(home.tab), `${anchor}: aba ${home.tab} não é do modo ${home.mode}`);
+    }
+  });
+
+  it("casa sem comando não existe (âncora antiga, painel removido)", () => {
+    const panels = new Set<string>(COMMANDS.flatMap((command) => ("panel" in command ? [command.panel.anchor] : [])));
+    assert.deepEqual(Object.keys(PANEL_HOMES).filter((anchor) => !panels.has(anchor)), []);
+  });
+
+  it("Tabelas fica no modo aberto; o resto vai para a casa dele", () => {
+    assert.deepEqual(panelHome("tables", "prepare"), { mode: "prepare", tab: "table" });
+    assert.deepEqual(panelHome("tables", "play"), { mode: "play", tab: "scene" });
+    assert.deepEqual(panelHome("bestiary", "play"), { mode: "prepare", tab: "bestiary" });
+    assert.equal(panelHome("dice", "play"), null);
   });
 });
 

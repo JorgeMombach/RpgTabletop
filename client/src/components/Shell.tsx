@@ -16,7 +16,7 @@ import { DiceOverlay } from "./DiceOverlay";
 import { DicePanel } from "./DicePanel";
 import { FloatingLog } from "./FloatingLog";
 import { EffectsPanel } from "./EffectsPanel";
-import { GmTabs } from "./GmTabs";
+import { GmModeSwitch, GmTabs } from "./GmTabs";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
 import { SheetImportModal } from "./SheetImportModal";
@@ -138,6 +138,8 @@ function DesktopShell({ state }: { state: ClientState }) {
             Jamal's Tabletop
           </Text>
           <AboutLink onOpen={openAbout} />
+          {/* Os modos mudam a coluna da esquerda: o seletor fica em cima dela. */}
+          {gm && <GmModeSwitch />}
         </Group>
         <Memo.TurnStatus state={state} />
         <Group gap="sm" wrap="nowrap">
