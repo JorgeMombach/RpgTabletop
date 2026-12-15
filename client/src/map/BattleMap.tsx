@@ -2947,11 +2947,11 @@ function BuildHammer({ narrow }: { narrow: boolean }) {
   return (
     <Tooltip label={<TipTitle title={t("build.title")}>{t("build.hammerTip")}</TipTitle>}>
       {narrow ? (
-        <ActionIcon size="lg" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} aria-label={t("build.title")} aria-pressed={shown}>
+        <ActionIcon data-tour="build-hammer" size="lg" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} aria-label={t("build.title")} aria-pressed={shown}>
           <IconHammer size={16} />
         </ActionIcon>
       ) : (
-        <Button variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} leftSection={<IconHammer size={14} />} aria-pressed={shown}>
+        <Button data-tour="build-hammer" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} leftSection={<IconHammer size={14} />} aria-pressed={shown}>
           {t("build.title")}
         </Button>
       )}

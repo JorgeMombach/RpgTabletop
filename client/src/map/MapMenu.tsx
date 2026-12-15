@@ -30,6 +30,7 @@ import { PROP_LABEL } from "./MapProps";
 import { placeTorch } from "./MapTorches";
 import { addChest, recordTorchErase, removeChest, removeProps, removeWall, updateProp } from "./mapHistory";
 import { liveMapThing, type MapThing } from "./mapPick";
+import { tourSignal } from "../tour/runTrail";
 import { MenuItem, useMenuFrame } from "./TokenMenu";
 
 /** Quanto girar um objeto por clique, em graus. */
@@ -69,6 +70,10 @@ export function MapMenu({
   useEffect(() => {
     if (!thing) onClose();
   }, [thing, onClose]);
+  // Tutorial (B-34): o passo "abra o menu do chão" avança só com o do chão (não o de porta, baú, tocha ou objeto).
+  useEffect(() => {
+    if (picked.kind === "floor") tourSignal("groundMenu");
+  }, [picked.kind]);
   if (!thing) return null;
 
   const run = (fn: () => unknown) => () => {

@@ -22,16 +22,39 @@ export type TourWait =
   | "searchOpen"
   | "searchTyped"
   | "linkCopied"
-  | "sessionSaved";
+  | "sessionSaved"
+  | "mobsHaveInit"
+  | "heroHasInit"
+  | "combatActive"
+  | "tokenMenu"
+  | "mobHurt"
+  | "turnChanged"
+  | "combatEnded"
+  | "hasTerrain"
+  | "hasDoor"
+  | "hasProp"
+  | "hasTorch"
+  | "groundMenu";
 
 /**
- * Coisa que aconteceu na tela e não fica no estado (copiar um link, salvar um arquivo): o lugar avisa com
- * `tourSignal()`, e a condição confere se veio desde o começo do passo.
+ * Coisa que aconteceu na tela e não fica no estado (copiar um link, salvar um arquivo, abrir um menu): o lugar avisa
+ * com `tourSignal()`, e a condição confere se veio desde o começo do passo.
  */
-export type TourSignal = "linkCopied" | "sessionSaved";
+export type TourSignal = "linkCopied" | "sessionSaved" | "tokenMenu" | "groundMenu";
 
 /** O que o passo faz ao começar: leva até o lugar (troca de modo, de aba, de ferramenta). */
-export type TourGo = "panelScenes" | "panelMap" | "panelBestiary" | "panelInvite" | "panelPlayers" | "panelSession" | "openSearch";
+export type TourGo =
+  | "panelScenes"
+  | "panelMap"
+  | "panelBestiary"
+  | "panelInvite"
+  | "panelPlayers"
+  | "panelSession"
+  | "panelInitiative"
+  | "openSearch"
+  | "modePrepare"
+  | "modePlay"
+  | "toolMove";
 
 export interface TourStep {
   target: TourTarget;
@@ -48,6 +71,8 @@ export interface TrailDef {
   minutes: number;
   /** Trabalha numa cena de exemplo à parte ("Tutorial"), apagada no fim: não começa em combate. */
   scene?: boolean;
+  /** O que já vem na cena de exemplo: `combat` são 2 mobs e o aliado "Herói" no mapa (M2). */
+  setup?: "combat";
   steps: readonly TourStep[];
   /** Mensagem do fim. */
   done: MessageKey;
@@ -70,6 +95,40 @@ export const TRAILS = [
       { target: "panel:bestiary", text: "tour.m1.s6", go: "panelBestiary" },
       { target: "map", text: "tour.m1.s7", wait: "mobOnMap" },
       { target: "gm-mode", text: "tour.m1.s8", wait: "modePlay" },
+    ],
+  },
+  {
+    id: "m2",
+    role: "gm",
+    name: "tour.m2.name",
+    minutes: 4,
+    scene: true,
+    setup: "combat",
+    done: "tour.m2.done",
+    steps: [
+      { target: "panel:initiative", text: "tour.m2.s1", go: "panelInitiative", wait: "mobsHaveInit" },
+      { target: "panel:initiative", text: "tour.m2.s2", wait: "heroHasInit" },
+      { target: "combat-start", text: "tour.m2.s3", wait: "combatActive" },
+      { target: "map", text: "tour.m2.s4", wait: "tokenMenu" },
+      { target: "token-menu", text: "tour.m2.s5", wait: "mobHurt" },
+      { target: "combat-next", text: "tour.m2.s6", wait: "turnChanged" },
+      { target: "combat-end", text: "tour.m2.s7", wait: "combatEnded" },
+    ],
+  },
+  {
+    id: "m3",
+    role: "gm",
+    name: "tour.m3.name",
+    minutes: 4,
+    scene: true,
+    done: "tour.m3.done",
+    steps: [
+      { target: "build-terrain", text: "tour.m3.s1", go: "modePrepare", wait: "hasTerrain" },
+      { target: "build-walls", text: "tour.m3.s2", wait: "hasDoor" },
+      { target: "build-props", text: "tour.m3.s3", wait: "hasProp" },
+      { target: "build-torches", text: "tour.m3.s4", wait: "hasTorch" },
+      { target: "map", text: "tour.m3.s5", go: "toolMove", wait: "groundMenu" },
+      { target: "build-hammer", text: "tour.m3.s6", go: "modePlay" },
     ],
   },
   {

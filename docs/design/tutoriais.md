@@ -45,7 +45,7 @@ Fim: "Cena montada. A cena Tutorial foi apagada e a sua voltou."
 
 ### M2. Conduzir um combate (≈ 4 min)
 
-A cena "Tutorial" já começa com 2 mobs no mapa e, se não houver nenhum personagem, um aliado de exemplo, "Herói".
+A cena "Tutorial" já começa com 2 mobs no mapa e um aliado de exemplo, "Herói". Na fase 4b ele passou a ser criado sempre (antes: só sem nenhum personagem), para a trilha não mexer num personagem de verdade; ele sai no fim, e um combate aberto na cena de exemplo é encerrado no fim e no *Sair*.
 
 | # | Destaque | Texto (resumo) | Avança quando |
 |---|---|---|---|

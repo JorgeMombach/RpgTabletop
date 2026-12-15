@@ -61,10 +61,10 @@ export function InitiativePanel({ state }: { state: ClientState }) {
                   <IconPlayerTrackPrev size={14} />
                 </Button>
               </Tooltip>
-              <Button style={{ flex: "1 1 120px" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:next", {})}>
+              <Button data-tour="combat-next" style={{ flex: "1 1 120px" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:next", {})}>
                 {t("init.next")}
               </Button>
-              <Button variant="default" onClick={() => void endCombat()}>
+              <Button data-tour="combat-end" variant="default" onClick={() => void endCombat()}>
                 {t("init.end")}
               </Button>
               <Tooltip label={t("init.rerollTip")}>
@@ -86,7 +86,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
                   {t("init.rollMobs")}
                 </Button>
               </Tooltip>
-              <Button style={{ flex: "1 1 120px" }} disabled={order.length === 0} onClick={() => act("combat:start", {})}>
+              <Button data-tour="combat-start" style={{ flex: "1 1 120px" }} disabled={order.length === 0} onClick={() => act("combat:start", {})}>
                 {combat.round > 0 ? t("init.resume", { round: combat.round }) : t("init.start")}
               </Button>
             </>

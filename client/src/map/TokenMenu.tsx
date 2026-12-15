@@ -31,6 +31,7 @@ import { HpBar } from "../components/HpBar";
 import { allCombatants, conditionLabel, conditionName, turnLocked } from "../format";
 import { useT } from "../i18n";
 import { select } from "../store";
+import { tourSignal } from "../tour/runTrail";
 import { CONDITION_ICONS, CONDITION_OTHER } from "./gameIcons";
 
 /** Atalho que abriu o menu (L8): D = dano, C = cura (o Enter aplica esse), K = já com as condições. */
@@ -61,6 +62,8 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
   useEffect(() => {
     if (!c) onClose();
   }, [c, onClose]);
+  // Tutorial (B-34): o passo "abra o menu do token" avança.
+  useEffect(() => tourSignal("tokenMenu"), []);
   if (!c) return null;
 
   const gm = state.self.role === "gm";
@@ -82,7 +85,7 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
 
   return (
     <Portal>
-      <div ref={attach} className="token-menu" role="menu" aria-label={t("menu.label", { name: c.name })} style={pos} onContextMenu={(e) => e.preventDefault()}>
+      <div ref={attach} className="token-menu" data-tour="token-menu" role="menu" aria-label={t("menu.label", { name: c.name })} style={pos} onContextMenu={(e) => e.preventDefault()}>
         <Group gap={8} wrap="nowrap" className="token-menu-head">
           <CombatantAvatar c={c} size={28} />
           <div style={{ minWidth: 0, flex: 1 }}>

@@ -62,15 +62,34 @@ function visibleRect(element: HTMLElement): Rect | null {
 
 const sameRect = (a: Rect | null, b: Rect | null) => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
 
-/** Mede o lugar destacado enquanto a trilha está aberta: ele anda quando um painel abre, a coluna muda ou a tela rola. */
-function useTargetRect(target: TourTarget | undefined): Rect | null {
-  const [rect, setRect] = useState<Rect | null>(null);
+/**
+ * Onde a caixa se encosta. Ferramenta da barra de construir: na barra inteira (ícones e a placa de opções), para a
+ * caixa não cobrir as opções que o passo pede (a *Porta* de *Paredes*). O recorte continua só no ícone.
+ */
+function anchorRect(target: TourTarget, hole: Rect | null): Rect | null {
+  if (!hole || !target?.startsWith("build-")) return hole;
+  const parts = [...document.querySelectorAll<HTMLElement>(".build-rail, .build-options")].map(visibleRect).filter((part): part is Rect => part !== null);
+  if (parts.length === 0) return hole;
+  const left = Math.min(hole.left, ...parts.map((part) => part.left));
+  const top = Math.min(hole.top, ...parts.map((part) => part.top));
+  const right = Math.max(hole.left + hole.width, ...parts.map((part) => part.left + part.width));
+  const bottom = Math.max(hole.top + hole.height, ...parts.map((part) => part.top + part.height));
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+/**
+ * Mede o lugar destacado (`hole`) e onde a caixa se encosta (`anchor`) enquanto a trilha está aberta: eles andam quando
+ * um painel abre, a coluna muda ou a tela rola.
+ */
+function useTargetRect(target: TourTarget | undefined): { hole: Rect | null; anchor: Rect | null } {
+  const [rect, setRect] = useState<{ hole: Rect | null; anchor: Rect | null }>({ hole: null, anchor: null });
   useEffect(() => {
     if (target === undefined) return;
     const measure = () => {
       const element = targetElement(target);
-      const next = element ? visibleRect(element) : null;
-      setRect((prev) => (sameRect(prev, next) ? prev : next));
+      const hole = element ? visibleRect(element) : null;
+      const anchor = anchorRect(target, hole);
+      setRect((prev) => (sameRect(prev.hole, hole) && sameRect(prev.anchor, anchor) ? prev : { hole, anchor }));
     };
     measure();
     // Só durante o tutorial, e leve: uma medida a cada 200 ms.
@@ -81,21 +100,23 @@ function useTargetRect(target: TourTarget | undefined): Rect | null {
       window.removeEventListener("resize", measure);
     };
   }, [target]);
-  return target === undefined ? null : rect;
+  return target === undefined ? { hole: null, anchor: null } : rect;
 }
 
 /**
  * Onde a caixa fica: à direita, à esquerda, embaixo ou em cima do lugar (o primeiro que couber). Lugar grande demais
- * (o mapa): dentro dele, no canto de baixo à direita. Sem lugar: no meio.
+ * (o mapa): dentro dele, no canto de baixo à direita. Sem lugar: no meio. A caixa e a seta miram no meio de `focus`
+ * (o lugar destacado), mesmo quando ela se encosta num retângulo maior (a barra de construir).
  */
-function boxPlace(rect: Rect | null, height: number): { left: number; top: number; arrow?: { side: "left" | "right" | "top" | "bottom"; at: number } } {
+function boxPlace(rect: Rect | null, height: number, focus: Rect | null = rect): { left: number; top: number; arrow?: { side: "left" | "right" | "top" | "bottom"; at: number } } {
   const width = window.innerWidth;
   const screenHeight = window.innerHeight;
   if (!rect) return { left: width / 2 - BOX_WIDTH / 2, top: screenHeight * 0.4 - height / 2 };
   const clampTop = (top: number) => Math.max(8, Math.min(screenHeight - height - 8, top));
   const clampLeft = (left: number) => Math.max(8, Math.min(width - BOX_WIDTH - 8, left));
-  const midY = rect.top + rect.height / 2;
-  const midX = rect.left + rect.width / 2;
+  const aim = focus ?? rect;
+  const midY = aim.top + aim.height / 2;
+  const midX = aim.left + aim.width / 2;
   const right = rect.left + rect.width;
   const bottom = rect.top + rect.height;
   if (right + GAP + BOX_WIDTH < width - 8) {
@@ -127,13 +148,17 @@ export function TourLayer() {
   const mode = useGmMode();
   const search = usePalette(useShallow((palette) => ({ open: palette.open, query: palette.query })));
   const signals = useTour((tour) => tour.signals);
+  const scene = useTour((tour) => tour.scene);
+  const markTurn = useTour((tour) => tour.markTurn);
+  // O store muda o tempo todo durante o jogo: só conta os pedaços com uma trilha aberta.
+  const terrainChunks = useApp((app) => (trailId ? Object.keys(app.terrain).length : 0));
   const current = trailId ? currentStep() : null;
-  const rect = useTargetRect(current?.step.target);
+  const { hole: rect, anchor } = useTargetRect(current?.step.target);
   const boxRef = useRef<HTMLDivElement>(null);
   const [boxHeight, setBoxHeight] = useState(160);
 
   // Passo com condição: avança sozinho quando ela vira verdadeira.
-  const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode, search, signals });
+  const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode, search, terrainChunks, signals, scene, markTurn });
   useEffect(() => {
     if (waitMet) nextStep();
   }, [waitMet, trailId, stepIndex]);
@@ -146,7 +171,7 @@ export function TourLayer() {
   if (!current) return null;
   const { trail, step, index } = current;
   const total = trail.steps.length;
-  const place = boxPlace(rect, boxHeight);
+  const place = boxPlace(anchor, boxHeight, rect);
   const last = index + 1 === total;
 
   return (

@@ -736,7 +736,23 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - typecheck e os 864 testes passaram.
     - **Conferido na tela (1280 × 800 e 1440 × 900):** M4 inteira com clique e digitação de verdade (clima da mesa não mudou), *Pular* do passo 1 abrindo a busca; M5 com o *Copiar* de verdade; M6 até o fim com o sinal de salvar mandado pelo módulo (o *Salvar* de verdade baixaria um arquivo: não clicado).
     - **Armadilha:** com o painel do navegador escondido, a página não desenha (`requestAnimationFrame` parado), e as janelas Mantine (a busca) não abrem. Exibir o painel antes de testar.
-  - **Próximo:** fase 4b, M2 e M3 na cena de exemplo (semear 2 mobs e o "Herói", guardar os aliados criados para `ally:remove`, encerrar o combate da M2 no fim e no *Sair*). Cada condição nova entra em `TourWait`/`WAITS`, e cada lugar novo ganha `data-tour`.
+  - **Fase 4b (2026-12-15): M2 e M3 no app.**
+    - **Cena de exemplo da M2** (`setup: "combat"` na trilha, `seedCombat` em `runTrail.ts`): 2 goblins (`mob:add` + `token:move`) e o aliado "Herói" (`ally:create`) em volta do centro da visão (`viewCenter`, como o *Colocar no mapa*; o mapa não tem tamanho fixo).
+    - **Mudança no desenho:** o "Herói" é criado **sempre**, e não só quando não há personagem. Assim a trilha não mexe na iniciativa nem na posição de um personagem de verdade. A trilha guarda o id dele (`TourScene.allyIds`) e só apaga esse aliado no fim; um personagem criado por um jogador no meio fica.
+    - **Fim e *Sair*:** combate aberto na cena de exemplo é encerrado (`combat:end`) antes de voltar à cena de antes. Atenção: `combat:end` zera a iniciativa de todos os combatentes da sessão, como no botão *Encerrar*.
+    - **Condições novas:** iniciativa dos mobs em campo, do Herói, combate aberto ou fechado, mob ferido, a vez mudou (`markTurn`, a vez guardada no começo do passo), terreno (os pedaços ficam no store do client, fora do estado: o `TourLayer` só os conta com trilha aberta), porta, objeto, tocha. Menu do token e menu do chão (só o de `kind: "floor"`) avisam por `tourSignal`.
+    - **`go` novos:** `panelInitiative`, `modePrepare`, `modePlay` (volta a Mover), `toolMove` (o botão direito com ferramenta de construir faria parte dela).
+    - **Âncoras novas:** `combat-start`, `combat-next`, `combat-end` (`InitiativePanel`), `token-menu` (`TokenMenu`), `build-hammer` (os dois desenhos do martelo em `BattleMap`).
+    - **Achado na tela, corrigido:** nos passos da barra de construir, a caixa ficava ao lado do ícone e cobria a placa de opções (a escolha *Porta*). Agora ela se encosta na barra inteira (`.build-rail` + `.build-options`, `anchorRect` em `TourLayer.tsx`), e o recorte e a seta continuam no ícone.
+    - Textos ajustados ao que a tela tem: o Herói recebe a iniciativa no campo *Valor* (Enter), e os objetos pedem escolher no catálogo antes de clicar no mapa.
+    - typecheck e os 864 testes passaram.
+    - **Conferido na tela (1280 × 800):**
+      - M2 inteira: cliques de verdade no campo *Valor*, no botão direito do goblin e no *Dano* do menu; botões do painel por código;
+      - *Sair* da M2 com o combate rodando;
+      - M3 inteira, com arrastes e cliques de verdade (terreno, porta, barril, tocha, menu do chão).
+      - Tudo limpo no fim.
+    - **Armadilhas:** o `.click()` por código não fecha o menu do token (ele fecha no `pointerdown` de fora), então o menu ficou por cima da confirmação do *Encerrar*; com clique de verdade isso não acontece. Depois de editar o `TourLayer.tsx` com trilha aberta, o recarregamento a quente manteve o estado antigo do medidor: recarregar a página.
+  - **Próximo:** fase 4c, J1 a J3 do jogador e o celular (botão e aviso para o jogador, aba de baixo certa antes do lugar, J1 começando no passo 2 se já há personagem, conferência em 375 px).
 
 ### B-35 — Gerador de mapa de cena: masmorra e ao ar livre (G) · ideia (falta desenho)
 - **Por quê:** gerar um mapa pronto a partir de poucas escolhas, que vira um mapa normal editável depois.
