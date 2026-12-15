@@ -21,6 +21,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - **Objetos novos, na água e restos de batalha:** no painel *Objetos* entraram barco a remo, barco com vela, destroços, esqueleto, espada caída, machado caído, lança caída, escudo caído, flechas cravadas e mancha de sangue. Barcos e destroços postos na água balançam devagar e fazem espuma em volta; em terra ficam parados. Cada um varia pela semente (pose do esqueleto, cor do escudo, vela aberta ou enrolada, quantas flechas). Sem a placa de vídeo (WebGL 2), aparecem como uma marca simples.
 - **Objetos novos, de acampamento e masmorra:** fogueira apagada, carroça tombada, barril quebrado, caixote quebrado, cerca de madeira, placa de caminho, saco de dormir, correntes, gaiola, pilha de moedas, jarros e tapeçaria rasgada. Os altos (placa, cerca, gaiola, jarros, moedas e o mastro do barco com vela) aparecem um pouco de lado, em pé, em qualquer giro, e a sombra deles sai do pé.
+- **Editar magias e ataques da ficha:** o lápis ao lado de cada magia e de cada ataque abre o formulário já preenchido para trocar nome, círculo, acerto, dano, nota e *Efeito*. Antes só dava para criar e apagar. A arma empunhada continua sendo editada pela aba *Itens*. O campo *Efeito* (o que aparece no mapa com a mira) agora tem o nome à vista também na magia.
 
 ### Alterado
 
@@ -59,6 +60,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Rolar dados, falar no chat e mexer no vento travavam o mapa:** cada mudança no jogo redesenhava o mapa e os painéis inteiros, mesmo quando não mudava nada neles. Agora só redesenha o que mudou. Numa cena pesada, no notebook de teste, cada mensagem no chat passou de ~29 ms para ~5 ms, cada rolagem de ~40 ms para ~8 ms e cada passo do vento de ~27 ms para ~14 ms.
 - **Arrastar o mapa de perto, à noite com chuva e tochas, derrubava o fps:** a sombra que objetos e tokens fazem na luz das tochas era calculada quatro vezes por pixel, e a chuva era redesenhada em resolução cheia a cada quadro do arraste. Agora a sombra de cada tocha é calculada uma vez, e durante o arraste e o zoom a chuva sai em meia resolução (volta nítida ao soltar). O desenho parado é o mesmo.
 - **Girar a hora no relógio do céu engasgava e baixava a resolução do mapa:** a hora ia para o servidor a cada 120 ms e cada passo redesenhava o chão inteiro, com a troca suave da luz sempre ligada e a sombra do relevo refeita no meio do giro. Agora o mapa de quem gira segue a hora na própria tela, o servidor recebe a hora a cada meio segundo e ao soltar, passos pequenos trocam a luz na hora e a sombra do relevo espera soltar. Numa cena pesada, no notebook de teste, o giro foi de ~30 para 60 fps, sem a resolução cair.
+- **Magia ou ataque sem acerto não rolava no painel *Dados*:** escolher em *Magias* (ou *Ataques*) um truque só com dano, como *Raio de fogo* 1d10, só preenchia o campo de dano embaixo, sem rolar nada. Agora rola o dano direto, com o nome no log e o efeito na mira; com acerto, continua rolando o d20 primeiro. O acerto nunca foi obrigatório: magia de salvaguarda, como *Bola de Fogo*, tem só dano.
 
 ## [2.17.0] - 2026-12-02
 
