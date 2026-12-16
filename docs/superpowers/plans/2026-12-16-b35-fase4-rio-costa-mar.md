@@ -104,9 +104,9 @@
 
 ### Tarefa 5: Tela, medição e docs
 
-- [ ] Os três tipos nos 3 tamanhos, níveis 0/1/2, semente 1234, no mapa (Full HD) e na prévia, com *Variar*; dia e noite (o brilho da lua no mar).
-- [ ] Medição do grande no máximo de cada um (parado, zoom com 16 ms entre passos, arraste, `firstWater`), no notebook. Passou da régua: baixar o orçamento ou a água e anotar.
-- [ ] CHANGELOG (a linha do gerador com os nove tipos), roteiro `docs/testes/2.18.md`, *Notas* do B-35 com números; `docs/design/gerador.md` com o que mudou (pontes e correntezas na cena gerada, `sea` no retrato).
+- [x] Os três tipos nos 3 tamanhos, níveis 0/1/2, semente 1234, no mapa (Full HD) e na prévia, com *Variar*; dia e noite (o brilho da lua no mar).
+- [x] Medição do grande no máximo de cada um (parado, zoom com 16 ms entre passos, arraste, `firstWater`), no notebook. Passou da régua: baixar o orçamento ou a água e anotar.
+- [x] CHANGELOG (a linha do gerador com os nove tipos), roteiro `docs/testes/2.18.md`, *Notas* do B-35 com números; `docs/design/gerador.md` com o que mudou (pontes e correntezas na cena gerada, `sea` no retrato).
 
 ## Fora desta fase
 
