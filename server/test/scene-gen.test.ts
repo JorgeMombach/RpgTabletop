@@ -7,6 +7,17 @@ import {
   validReliefByte,
   contourWalls,
   createNoise,
+  createOutdoorNoises,
+  createPropPlacer,
+  drawOutdoorGround,
+  FOREST_GROVE,
+  nearestOpenSquare,
+  paintOutdoorGround,
+  patchWeights,
+  plantGroves,
+  raiseHills,
+  trailLine,
+  type Trail,
   createRandom,
   floorAt,
   fractalNoise,
@@ -166,6 +177,140 @@ describe("gerador de cena: ruído", () => {
       assert.ok(value >= 0 && value <= 1, `fractal fora de [0, 1]: ${value}`);
       assert.equal(fractalNoise(again, point.x, point.y, { octaves: 4, scale: 0.15 }), value);
     }
+  });
+});
+
+describe("gerador de cena: peças do ar livre", () => {
+  const cols = 45;
+  const rows = 30;
+  const mix = { dry: 0.55, dirt: 0.62 };
+  const planOf = (seed: number) => {
+    const noises = createOutdoorNoises(seed);
+    const road: Trail = { points: trailLine(noises.trail, { x: -1, y: rows * 0.3 }, { x: cols + 1, y: rows * 0.7 }, 5), halfWidth: 1.5, kind: "packedEarth" };
+    return { cols, rows, noises, mix, trails: [road] };
+  };
+
+  it("manchas e trilha repetem pela semente; as manchas somam 1 e trazem os três chãos", () => {
+    const first = drawOutdoorGround(planOf(7));
+    const again = drawOutdoorGround(planOf(7));
+    const other = drawOutdoorGround(planOf(8));
+    let differs = false;
+    const seen = new Set<string>();
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        assert.equal(again.ground.get(col, row), first.ground.get(col, row));
+        if (other.ground.get(col, row) !== first.ground.get(col, row)) differs = true;
+        seen.add(first.ground.get(col, row));
+        const weights = patchWeights(createOutdoorNoises(7), mix, col + 0.5, row + 0.5);
+        assert.ok(Math.abs(weights.grass + weights.grassDry + weights.dirt - 1) < 1e-9);
+      }
+    assert.ok(differs, "outra semente deu o mesmo chão");
+    for (const kind of ["grass", "grassDry", "dirt", "packedEarth"]) assert.ok(seen.has(kind), `sem ${kind}`);
+  });
+
+  it("a trilha liga as duas bordas, sem buraco (4 vizinhos), e desvia da reta", () => {
+    for (const seed of SEEDS) {
+      const { trailCells } = drawOutdoorGround(planOf(seed));
+      const startRow = Array.from({ length: rows }, (_, row) => row).find((row) => trailCells.get(0, row));
+      assert.ok(startRow !== undefined, `trilha não chega na esquerda (semente ${seed})`);
+      const reached = reachableFrom(trailCells, { col: 0, row: startRow });
+      assert.equal(reached.count(), trailCells.count(), `trilha em pedaços (semente ${seed})`);
+      assert.ok(Array.from({ length: rows }, (_, row) => row).some((row) => reached.get(cols - 1, row)), `trilha não chega na direita (semente ${seed})`);
+    }
+    const noises = createOutdoorNoises(1);
+    const line = trailLine(noises.trail, { x: 0, y: 10 }, { x: 40, y: 10 }, 5);
+    assert.deepEqual(line[0], { x: 0, y: 10 });
+    assert.deepEqual(line[line.length - 1], { x: 40, y: 10 });
+    assert.ok(line.some((point) => Math.abs(point.y - 10) > 1), "trilha reta demais");
+    for (let index = 1; index < line.length; index++) assert.ok(line[index].x > line[index - 1].x, "trilha voltou para trás");
+  });
+
+  it("a pintura enche a moldura e o meio de cada casa é o chão do retrato", () => {
+    const plan = planOf(3);
+    const { ground } = drawOutdoorGround(plan);
+    const terrain = paintOutdoorGround(plan);
+    const FINE = TERRAIN_FINE;
+    let blended = 0;
+    for (let fineRow = 0; fineRow <= rows * FINE; fineRow++)
+      for (let fineCol = 0; fineCol <= cols * FINE; fineCol++) {
+        const weights = terrainAt(terrain, fineCol / FINE, fineRow / FINE);
+        const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
+        assert.ok(total >= 250, `ponto ${fineCol},${fineRow} sem terreno (${total})`);
+        if (Object.values(weights).filter((value) => value >= 32).length >= 2) blended++;
+      }
+    assert.ok(blended > 0, "nenhuma divisa misturada");
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        const weights = terrainAt(terrain, col + 0.5, row + 0.5);
+        const kind = ground.get(col, row);
+        assert.equal((weights.packedEarth ?? 0) >= 128, kind === "packedEarth", `estrada ${weights.packedEarth ?? 0} na casa ${col},${row} (${kind})`);
+        if (kind === "grass" || kind === "grassDry" || kind === "dirt") {
+          const winner = (["grass", "grassDry", "dirt"] as const).reduce((best, id) => ((weights[id] ?? 0) > (weights[best] ?? 0) ? id : best));
+          assert.equal(winner, kind, `casa ${col},${row}`);
+        }
+      }
+  });
+
+  it("outeiros suaves, nunca na zona plana nem a uma casa dela", () => {
+    const flat = new CellGrid(cols, rows);
+    flat.fillRect(10, 8, 12, 10);
+    const relief = raiseHills(createOutdoorNoises(5).hills, flat, 0.5);
+    let raised = 0;
+    for (const [key, text] of Object.entries(relief)) {
+      const bytes = decodeLayer(text);
+      assert.ok(bytes && bytes.every(validReliefByte), `pedaço ${key} inválido`);
+    }
+    for (let fineRow = 0; fineRow <= rows * TERRAIN_FINE; fineRow++)
+      for (let fineCol = 0; fineCol <= cols * TERRAIN_FINE; fineCol++) {
+        const point = reliefAt(relief, fineCol, fineRow);
+        const x = fineCol / TERRAIN_FINE;
+        const y = fineRow / TERRAIN_FINE;
+        if (x >= 9 && x <= 23 && y >= 7 && y <= 19) assert.equal(point.level, 0, `outeiro na zona plana em ${x},${y}`);
+        if (point.level !== 0) {
+          raised++;
+          assert.deepEqual(point, { level: 1, soft: true, dune: 0 });
+        }
+      }
+    assert.ok(raised > 0, "nenhum outeiro");
+  });
+
+  it("o quadrado livre mais perto do alvo; nenhum quando não cabe", () => {
+    const free = new CellGrid(20, 12);
+    free.fillRect(0, 0, 20, 12);
+    assert.deepEqual(nearestOpenSquare(free, 6, { x: 17, y: 9 }), { col: 14, row: 6, side: 6 });
+    assert.deepEqual(nearestOpenSquare(free, 6, { x: 0, y: 0 }), { col: 0, row: 0, side: 6 });
+    assert.equal(nearestOpenSquare(free, 13, { x: 5, y: 5 }), null);
+  });
+
+  it("bosques: só onde há mata, copas sem invadir, dentro do orçamento, repetem pela semente", () => {
+    const grow = (seed: number, budget: number) => {
+      const walkable = new CellGrid(cols, rows);
+      walkable.fillRect(0, 0, cols, rows);
+      const arena = { col: 18, row: 10, side: 8 };
+      const random = createRandom(seed);
+      const placer = createPropPlacer(random, [], walkable, arena);
+      const count = plantGroves(random, placer, { cols, rows, density: (x) => (x < cols / 2 ? 0.9 : 0), entries: FOREST_GROVE, budget, attemptsPerCell: 3 });
+      return { count, props: placer.props, arena };
+    };
+    const { count, props, arena } = grow(11, 400);
+    assert.equal(count, props.length);
+    assert.ok(count > 40, `poucas plantas: ${count}`);
+    assert.equal(JSON.stringify(grow(11, 400).props), JSON.stringify(props));
+    const roomOf = (kind: string) => FOREST_GROVE.find((entry) => entry.kind === kind)?.room ?? 0;
+    for (const [index, prop] of props.entries()) {
+      assert.ok(prop.col < cols / 2, `planta fora da mata em ${prop.col}`);
+      assert.ok(["tree", "pine", "bush"].includes(prop.kind));
+      const inArena = prop.col >= arena.col && prop.col <= arena.col + arena.side && prop.row >= arena.row && prop.row <= arena.row + arena.side;
+      assert.ok(!(prop.blocks && inArena), "árvore na arena");
+      for (const other of props.slice(index + 1)) {
+        const reach = (roomOf(prop.kind) * prop.size) / PROP_DEFAULTS[prop.kind].size + (roomOf(other.kind) * other.size) / PROP_DEFAULTS[other.kind].size;
+        const alongCol = other.col - prop.col;
+        const alongRow = other.row - prop.row;
+        // Folga de 15%: a copa é conferida pelo tamanho sorteado antes do ±15% do `place`.
+        assert.ok(alongCol * alongCol + alongRow * alongRow >= reach * reach * 0.7, `copas encavaladas em ${prop.col},${prop.row}`);
+      }
+    }
+    assert.equal(grow(11, 10).count, 10);
   });
 });
 

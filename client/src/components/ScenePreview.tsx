@@ -3,6 +3,7 @@ import {
   groundRuns,
   type GeneratedScene,
   type GroundKind,
+  type PropKind,
 } from "@rpg/shared";
 import { useT } from "../i18n";
 
@@ -22,6 +23,16 @@ const COLORS = {
   prop: "#8A8073",
   blocking: "#B9AE9C",
 } as const;
+
+/**
+ * Plantas desenhadas como copa (raio em casas no tamanho 1), em verdes mais
+ * escuros que a grama: a mata aparece como mata, não como pontos.
+ */
+const CANOPIES: Partial<Record<PropKind, { radius: number; color: string }>> = {
+  tree: { radius: 0.8, color: "#2C4426" },
+  pine: { radius: 0.62, color: "#213A2A" },
+  bush: { radius: 0.4, color: "#3A5530" },
+};
 
 /**
  * Uma cor chapada por tipo de chão do retrato: rocha em tinta, pedra e laje em cinzas quentes, madeira e tapete
@@ -274,9 +285,19 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
       context.stroke();
     }
     for (const prop of scene.props) {
+      if (CANOPIES[prop.kind]) continue;
       context.fillStyle = prop.blocks ? COLORS.blocking : COLORS.prop;
       context.beginPath();
       context.arc(prop.col, prop.row, prop.blocks ? 0.35 : 0.2, 0, Math.PI * 2);
+      context.fill();
+    }
+    // Árvores e arbustos por cima, como copa (no mapa a copa cobre os tokens).
+    for (const prop of scene.props) {
+      const canopy = CANOPIES[prop.kind];
+      if (!canopy) continue;
+      context.fillStyle = canopy.color;
+      context.beginPath();
+      context.arc(prop.col, prop.row, canopy.radius * prop.size, 0, Math.PI * 2);
       context.fill();
     }
     // A entrada por cima: o caracol como um círculo de degraus em leque; a
