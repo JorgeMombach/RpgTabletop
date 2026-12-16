@@ -53,12 +53,18 @@ export function reachableFrom(grid: CellGrid, start: GridPos): CellGrid {
   return reached;
 }
 
-/** Passos (4 vizinhos, pelas casas marcadas) de `start` até cada casa; -1 onde não chega. Índice `row * cols + col`. */
-export function stepDistances(grid: CellGrid, start: GridPos): Int32Array {
+/**
+ * Passos (4 vizinhos, pelas casas marcadas) da origem mais perto (`start`, uma casa ou várias) até cada casa; -1 onde
+ * não chega. Índice `row * cols + col`. Origem fora das casas marcadas não conta.
+ */
+export function stepDistances(grid: CellGrid, start: GridPos | readonly GridPos[]): Int32Array {
   const distances = new Int32Array(grid.cols * grid.rows).fill(-1);
-  if (!grid.get(start.col, start.row)) return distances;
-  distances[start.row * grid.cols + start.col] = 0;
-  const queue: GridPos[] = [start];
+  const queue: GridPos[] = [];
+  for (const origin of "col" in start ? [start] : start) {
+    if (!grid.get(origin.col, origin.row) || distances[origin.row * grid.cols + origin.col] === 0) continue;
+    distances[origin.row * grid.cols + origin.col] = 0;
+    queue.push(origin);
+  }
   for (let head = 0; head < queue.length; head++) {
     const cell = queue[head];
     const distance = distances[cell.row * grid.cols + cell.col];

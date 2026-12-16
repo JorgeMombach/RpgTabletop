@@ -23,6 +23,7 @@ import {
   SCENE_SIZE_IDS,
   sconceHasWall,
   touchesWall,
+  WALL_CLEARANCE,
   TERRAIN_FINE,
   terrainAt,
   type GeneratedScene,
@@ -708,6 +709,47 @@ describe("gerador de cena: caverna", () => {
     const preview = generateScene({ kind: "cave", size: "medium", levels: caveLevels({}), seed: 1 }, "preview");
     assert.deepEqual(preview.relief, {});
     assert.deepEqual(generateScene({ kind: "dungeon", size: "medium", levels: [1, 1, 1], seed: 1 }).relief, {});
+  });
+
+  it("luz: fogueira na área de luta, tochas fincadas no chão seco, até 40, nenhuma casa a mais de 9 passos de luz", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.torches.length >= 1 && scene.torches.length <= 40, `${scene.torches.length} tochas em ${label}`);
+      const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
+      const { arena } = scene;
+      assert.ok(
+        scene.torches.some((torch) => torch.style === "campfire" && torch.col >= arena.col && torch.col <= arena.col + arena.side && torch.row >= arena.row && torch.row <= arena.row + arena.side),
+        `sem fogueira na área de luta em ${label}`,
+      );
+      if (levels[0] >= 1) assert.ok(scene.torches.filter((torch) => torch.style === "campfire").length >= 2, `sem a segunda fogueira em ${label}`);
+      for (const torch of scene.torches) {
+        assert.deepEqual(parseMapTorch(torch), torch, `tocha em ${label}`);
+        assert.ok(torch.style === "campfire" || torch.style === "stick", `${torch.style} em ${label}`);
+        const col = Math.floor(torch.col);
+        const row = Math.floor(torch.row);
+        assert.ok(scene.walkable.get(col, row) && scene.ground.get(col, row) !== "waterShallow", `tocha fora do chão seco em ${label}`);
+        assert.ok(!touchesWall({ x: torch.col, y: torch.row }, WALL_CLEARANCE.torch, walls), `tocha na parede em ${label}`);
+      }
+      // Passos (4 vizinhos, pelo chão) de cada casa até a luz mais perto.
+      const distances = new Int32Array(scene.cols * scene.rows).fill(-1);
+      const queue = scene.torches.map((torch) => ({ col: Math.floor(torch.col), row: Math.floor(torch.row) }));
+      for (const cell of queue) distances[cell.row * scene.cols + cell.col] = 0;
+      for (let head = 0; head < queue.length; head++) {
+        const cell = queue[head];
+        for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const next = { col: cell.col + stepCol, row: cell.row + stepRow };
+          if (!scene.walkable.get(next.col, next.row) || distances[next.row * scene.cols + next.col] >= 0) continue;
+          distances[next.row * scene.cols + next.col] = distances[cell.row * scene.cols + cell.col] + 1;
+          queue.push(next);
+        }
+      }
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          if (!scene.walkable.get(col, row)) continue;
+          const steps = distances[row * scene.cols + col];
+          assert.ok(steps >= 0 && steps <= 9, `casa ${col},${row} a ${steps} passos da luz em ${label}`);
+        }
+    }
   });
 
   it("mais água no nível alto de Água; mais chão no nível alto de Salões", () => {

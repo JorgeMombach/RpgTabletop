@@ -1,6 +1,8 @@
 import { distanceField, encodeReliefPoint, RELIEF_GROUND, type ReliefChunks } from "../relief";
 import { chunkKey, encodeLayer, paintTerrain, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, type TerrainChunks, type TerrainId } from "../terrain";
 import type { Stair } from "../stair";
+import type { GridPos, MapTorch, Wall } from "../types";
+import { touchesWall, WALL_CLEARANCE } from "../wallClearance";
 import { contourWalls } from "./contour";
 import { CellGrid, largestOpenSquareAt, reachableFrom, stepDistances } from "./grid";
 import { GROUND_WALKABLE, GroundGrid, groundRuns, type GroundKind } from "./ground";
@@ -136,7 +138,102 @@ function planCave(seed: number, size: SizeId, cols: number, rows: number, levels
     const ladder = ladderUp(walkable, ground, arena);
     if (ladder) stairs.push(ladder);
   }
-  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches: [], props: [], stairs, walkable, ground, arena };
+  const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
+  const torches = lightCave(random, halls, walkable, ground, arena, placed, stairs, levels.halls);
+  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props: [], stairs, walkable, ground, arena };
+}
+
+/** Passos (pelo chão) que a luz alcança: casa mais longe que isto ganha uma tocha fincada. */
+const LIGHT_REACH = 9;
+/** Folga (casas) entre uma luz e os pontos da escada de mão. */
+const LADDER_LIGHT_GAP = 1;
+
+/**
+ * Luz (docs/design/gerador.md): uma fogueira na área de luta e outra num salão sorteado (*Salões* ≥ 1); depois tochas
+ * fincadas, cada uma na casa de chão mais longe de qualquer luz (em passos, que respeitam as paredes), até nenhuma
+ * casa ficar a mais de `LIGHT_REACH` passos ou chegar a `GEN_CAPS.torches`. Toda luz no centro de uma casa de chão
+ * seco, longe da parede e da escada.
+ */
+function lightCave(
+  random: Random,
+  halls: Hall[],
+  walkable: CellGrid,
+  ground: GroundGrid,
+  arena: GeneratedScene["arena"],
+  walls: Wall[],
+  stairs: readonly Omit<Stair, "id">[],
+  hallsLevel: Level,
+): Omit<MapTorch, "id">[] {
+  const { cols, rows } = walkable;
+  const torches: Omit<MapTorch, "id">[] = [];
+  const fitsLight = (col: number, row: number): boolean => {
+    if (!walkable.get(col, row) || ground.get(col, row) === "waterShallow") return false;
+    const center = { x: col + 0.5, y: row + 0.5 };
+    if (touchesWall(center, WALL_CLEARANCE.torch, walls)) return false;
+    const clearOfLadder = stairs.every((stair) =>
+      stair.points.every((point) => (point.x - center.x) * (point.x - center.x) + (point.y - center.y) * (point.y - center.y) >= LADDER_LIGHT_GAP * LADDER_LIGHT_GAP),
+    );
+    return clearOfLadder && torches.every((torch) => Math.floor(torch.col) !== col || Math.floor(torch.row) !== row);
+  };
+  /** A casa que serve mais perto de (x, y), entre as que `allowed` aceita, por distância ao quadrado; empate, a primeira lendo. */
+  const nearestFitting = (x: number, y: number, allowed: (col: number, row: number) => boolean): GridPos | null => {
+    let best: { col: number; row: number; distance: number } | null = null;
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        const distance = (col + 0.5 - x) * (col + 0.5 - x) + (row + 0.5 - y) * (row + 0.5 - y);
+        if ((best && distance >= best.distance) || !allowed(col, row) || !fitsLight(col, row)) continue;
+        best = { col, row, distance };
+      }
+    return best && { col: best.col, row: best.row };
+  };
+  const light = (cell: GridPos, style: "campfire" | "stick") => torches.push({ col: cell.col + 0.5, row: cell.row + 0.5, style });
+  const inArena = (col: number, row: number) => col >= arena.col && col < arena.col + arena.side && row >= arena.row && row < arena.row + arena.side;
+
+  const arenaFire = nearestFitting(arena.col + arena.side / 2, arena.row + arena.side / 2, inArena);
+  if (arenaFire) light(arenaFire, "campfire");
+  if (hallsLevel >= 1 && halls.length > 1) {
+    // Um salão sorteado (fora o principal); se o meio dele não serve, o seguinte.
+    const first = random.int(1, halls.length - 1);
+    for (let turn = 0; turn < halls.length - 1; turn++) {
+      const hall = halls[1 + ((first - 1 + turn) % (halls.length - 1))];
+      const radius = hall.radius;
+      const withinHall = (col: number, row: number) => {
+        const offsetX = col + 0.5 - hall.x;
+        const offsetY = row + 0.5 - hall.y;
+        return offsetX * offsetX + offsetY * offsetY <= radius * radius && !inArena(col, row);
+      };
+      const spot = nearestFitting(hall.x, hall.y, withinHall);
+      if (spot) {
+        light(spot, "campfire");
+        break;
+      }
+    }
+  }
+
+  while (torches.length < GEN_CAPS.torches) {
+    const distances = stepDistances(walkable, torches.map((torch) => ({ col: Math.floor(torch.col), row: Math.floor(torch.row) })));
+    let farthest: { col: number; row: number; distance: number } | null = null;
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        if (!walkable.get(col, row)) continue;
+        // Sem luz ainda (nenhuma coube), a casa conta como infinitamente longe.
+        const distance = torches.length === 0 ? Infinity : distances[row * cols + col];
+        if (distance > LIGHT_REACH && (!farthest || distance > farthest.distance)) farthest = { col, row, distance };
+      }
+    if (!farthest) break;
+    // A casa mais longe, ou a que serve mais perto dela (em passos) se ali não cabe tocha.
+    const fromFarthest = stepDistances(walkable, { col: farthest.col, row: farthest.row });
+    let spot: { col: number; row: number; distance: number } | null = null;
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        const distance = fromFarthest[row * cols + col];
+        if (distance < 0 || (spot && distance >= spot.distance) || !fitsLight(col, row)) continue;
+        spot = { col, row, distance };
+      }
+    if (!spot) break;
+    light(spot, "stick");
+  }
+  return torches;
 }
 
 /** O salão principal primeiro (a área de luta), depois os outros, sem encostar uns nos outros. */
