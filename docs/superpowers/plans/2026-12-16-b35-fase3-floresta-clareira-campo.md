@@ -96,9 +96,9 @@
 
 ### Tarefa 5: Tela, medição e docs
 
-- [ ] Os três tipos nos 3 tamanhos, níveis 0/1/2, semente 1234, no mapa (Full HD) e na prévia, com *Variar*.
-- [ ] Medição do grande no máximo de cada um (parado, zoom, arraste; vento padrão), no notebook. Passou da régua: baixar o orçamento de objetos do grande e anotar.
-- [ ] CHANGELOG (atualizar a linha do gerador: "Os outros tipos … vêm nas próximas etapas"), roteiro `docs/testes/2.18.md`, *Notas* do B-35 com números (objetos por tamanho, tempo da prévia e da completa).
+- [x] Os três tipos nos 3 tamanhos, níveis 0/1/2, semente 1234, no mapa (Full HD) e na prévia, com *Variar*.
+- [x] Medição do grande no máximo de cada um (parado, zoom, arraste; vento padrão), no notebook. Passou da régua: baixar o orçamento de objetos do grande e anotar.
+- [x] CHANGELOG (atualizar a linha do gerador: "Os outros tipos … vêm nas próximas etapas"), roteiro `docs/testes/2.18.md`, *Notas* do B-35 com números (objetos por tamanho, tempo da prévia e da completa).
 
 ## Fora desta fase
 

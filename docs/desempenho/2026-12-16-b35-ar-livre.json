@@ -1,0 +1,58 @@
+{
+  "what": "B-35 fase 3: floresta, clareira e campo gerados, grandes (60 × 40), todos os níveis no máximo, semente 1234. Modo Preparar. Cena aberta, 16 s para os objetos carregarem, enquadrada e assentada; parado 4 s, zoom (roda no meio, 20 passos aproximando e 20 afastando, 16 ms entre passos) 4 vezes, arraste de 600 px para a esquerda e de volta (dragStage) 3 vezes, painel 1600 × 900.",
+  "when": "2026-12-16",
+  "version": "2.17.0",
+  "screen": { "width": 1600, "height": 900 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11) — notebook",
+  "connections": 1,
+  "onde": "dev (Vite na 5174, servidor de dev na 3999), notebook, painel do navegador do app Claude",
+  "forest": {
+    "scene": { "walls": 0, "torches": 0, "props": 450 },
+    "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 154.5, "resolutionMin": 1 },
+    "zoom": [
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 160.1, "resolutionMin": 1 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.5, "heapMb": 164.2, "resolutionMin": 1 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.4, "heapMb": 166.6, "resolutionMin": 1 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "heapMb": 172.6, "resolutionMin": 1 }
+    ],
+    "pan": [
+      { "frames": 258, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.5, "heapMb": 181.3, "resolutionMin": 1 },
+      { "frames": 262, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50.2, "heapMb": 122.9, "resolutionMin": 1 },
+      { "frames": 255, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.3, "heapMb": 134.8, "resolutionMin": 1 }
+    ],
+    "gl": { "textures": 59, "buffers": 39, "programs": 141, "framebuffers": 27 }
+  },
+  "clearing": {
+    "scene": { "walls": 0, "torches": 1, "props": 450 },
+    "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 176.7, "resolutionMin": 1 },
+    "zoom": [
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.4, "heapMb": 181.4, "resolutionMin": 1 },
+      { "frames": 107, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.2, "heapMb": 186.6, "resolutionMin": 1 },
+      { "frames": 107, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.2, "heapMb": 192.5, "resolutionMin": 1 },
+      { "frames": 107, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.4, "heapMb": 199, "resolutionMin": 1 }
+    ],
+    "pan": [
+      { "frames": 262, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.4, "heapMb": 189.1, "resolutionMin": 1 },
+      { "frames": 262, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.5, "heapMb": 134.5, "resolutionMin": 1 },
+      { "frames": 261, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.3, "heapMb": 153.8, "resolutionMin": 1 }
+    ],
+    "gl": { "textures": 59, "buffers": 42, "programs": 142, "framebuffers": 27 }
+  },
+  "field": {
+    "scene": { "walls": 6, "torches": 0, "props": 450 },
+    "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 164.4, "resolutionMin": 1 },
+    "zoom": [
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 170.2, "resolutionMin": 1 },
+      { "frames": 107, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 178.5, "resolutionMin": 1 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 186.9, "resolutionMin": 1 },
+      { "frames": 107, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.4, "heapMb": 194.1, "resolutionMin": 1 }
+    ],
+    "pan": [
+      { "frames": 257, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 50, "heapMb": 188, "resolutionMin": 1 },
+      { "frames": 261, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 209.3, "resolutionMin": 1 },
+      { "frames": 254, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 203.9, "resolutionMin": 1 }
+    ],
+    "gl": { "textures": 62, "buffers": 39, "programs": 143, "framebuffers": 27 }
+  },
+  "leitura": "Os três dentro da régua do notebook: parado, zoom e arraste com p95 16,9–17,1 ms, resolução 1 o tempo todo, pior quadro do arraste 33–50 ms (melhor que a caverna, 83–100, e a taverna, 50–67), gl igual do começo ao fim de cada um. Com 450 objetos (o teto do ar livre) não foi preciso baixar o orçamento. O zoom deu p95 17 aqui e 33 na taverna porque este laço espera 16 ms entre passos (não um passo por quadro): não compare os dois zooms. A memória sobe durante o zoom e cai no arraste (o coletor passou), sem subida repetida."
+}
