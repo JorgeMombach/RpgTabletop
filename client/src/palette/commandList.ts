@@ -74,6 +74,7 @@ export const COMMANDS = [
   { id: "tool.stair", label: "stair.tool", group: "tools", keys: k("Y"), gm: true, tool: "stair", covers: ["stair:add", "stair:update", "stair:remove"] },
   { id: "tool.fog", label: "fog.tool", group: "tools", keys: k("F"), gm: true, tool: "fog", covers: ["fog:set", "fog:paint", "fog:room", "fog:reset", "fog:range", "fog:vision"] },
   { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true, covers: ["battle:grid"] },
+  { id: "tool.generateScene", label: "sceneGen.title", group: "tools", gm: true, covers: ["scene:generate"] },
   // Construir não é painel (B-32): abre a barra de ferramentas na borda do mapa.
   { id: "tool.buildBar", label: "build.title", group: "tools", gm: true },
   { id: "tool.areaTurn", label: "keys.areaTurn", group: "tools", keys: k("Q", "E"), hintOnly: true },

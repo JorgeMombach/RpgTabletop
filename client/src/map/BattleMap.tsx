@@ -71,6 +71,7 @@ import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
 import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./areaAim";
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
+import { fitView, frameContent } from "./fitView";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
 import { AttackFxLayer } from "./AttackFxLayer";
@@ -435,20 +436,21 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     });
   }, [view, size]);
 
+  const fitFrame = grid.frame && (grid.grid ?? "square") === "square" ? grid.frame : null;
   const fit = useCallback(() => {
     if (!size.width) return;
-    if (!image) {
-      setView({ x: 40, y: 40, scale: 1 });
+    if (image) {
+      const { width, height } = imageLayout(image, grid.rotation, grid.imageScale).bounds;
+      setView(fitView({ x: 0, y: 0, width, height }, size));
       return;
     }
-    const { width, height } = imageLayout(image, grid.rotation, grid.imageScale).bounds;
-    const scale = Math.min(size.width / width, size.height / height) * 0.95;
-    setView({
-      scale,
-      x: (size.width - width * scale) / 2,
-      y: (size.height - height * scale) / 2,
-    });
-  }, [image, size.width, size.height, grid.rotation, grid.imageScale]);
+    // Sem imagem e com moldura (cena gerada, B-35): a moldura inteira.
+    if (fitFrame) {
+      setView(fitView(frameContent(fitFrame, grid), size));
+      return;
+    }
+    setView({ x: 40, y: 40, scale: 1 });
+  }, [image, size, grid, fitFrame]);
 
   // Câmera segue a vez (L6, opção de cada um): a cada troca de turno, o mapa desliza até quem joga agora.
   const followTurn = useApp((s) => s.followTurn);

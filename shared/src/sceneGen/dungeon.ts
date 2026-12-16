@@ -85,12 +85,12 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
 /** Centésimos de casa, como o servidor guarda. */
 const cent = (value: number) => Math.round(value * 100) / 100 + 0;
 
-/** Arandelas acesas por sala ainda sem luz perto da parede e depois nos corredores, no máximo `GEN_CAPS.torches`. */
-const CORRIDOR_LIGHT_GAP = 7;
+/** Distância (casas) entre as arandelas de um corredor. */
+const CORRIDOR_LIGHT_GAP = 5;
 
 /**
  * Luz (docs/design/gerador.md): arandelas nas paredes, 1 nas salas pequenas (área < 40), 2 até 80, 3 acima; depois
- * os corredores, onde nenhuma luz chega a menos de `CORRIDOR_LIGHT_GAP` casas.
+ * os corredores, onde nenhuma luz de corredor chega a menos de `CORRIDOR_LIGHT_GAP` casas. No máximo `GEN_CAPS.torches`.
  */
 function lightDungeon(rooms: Room[], regionAt: (col: number, row: number) => number, walls: Wall[], cols: number, rows: number): Omit<MapTorch, "id">[] {
   const torches: Omit<MapTorch, "id">[] = [];
@@ -114,20 +114,43 @@ function lightDungeon(rooms: Room[], regionAt: (col: number, row: number) => num
     let lit = 0;
     for (const middle of middles) if (lit < wanted && tryAt(middle, 2)) lit++;
   }
+  // A luz das salas não passa as paredes: no corredor só conta a luz do próprio corredor. Se não couber no teto, as
+  // arandelas do corredor se espaçam mais, até caberem todas (senão o último corredor ficaria no escuro).
+  const roomTorches = torches.length;
+  for (const gap of CORRIDOR_LIGHT_GAPS) {
+    torches.length = roomTorches;
+    if (lightCorridors(regionAt, cols, rows, gap, tryAt, () => torches.slice(roomTorches), () => torches.length >= GEN_CAPS.torches)) break;
+  }
+  return torches;
+}
+
+/** Espaçamentos (casas) tentados entre as arandelas de um corredor, do mais junto ao mais solto. */
+const CORRIDOR_LIGHT_GAPS: readonly number[] = [CORRIDOR_LIGHT_GAP, 6, 7, 8, 10, 12];
+
+/** Põe as arandelas dos corredores com o espaçamento dado; falso se o teto acabou antes. */
+function lightCorridors(
+  regionAt: (col: number, row: number) => number,
+  cols: number,
+  rows: number,
+  gap: number,
+  tryAt: (pointer: { x: number; y: number }, minGap: number) => boolean,
+  corridorTorches: () => Omit<MapTorch, "id">[],
+  full: () => boolean,
+): boolean {
   for (let row = 0; row < rows; row++)
     for (let col = 0; col < cols; col++) {
       if (regionAt(col, row) !== CORRIDOR) continue;
       const center = { x: col + 0.5, y: row + 0.5 };
-      if (torches.some((torch) => Math.hypot(torch.col - center.x, torch.row - center.y) < CORRIDOR_LIGHT_GAP)) continue;
+      if (corridorTorches().some((torch) => Math.hypot(torch.col - center.x, torch.row - center.y) < gap)) continue;
       const toRock = [
         { x: center.x, y: row + 0.1, rock: regionAt(col, row - 1) === ROCK },
         { x: center.x, y: row + 0.9, rock: regionAt(col, row + 1) === ROCK },
         { x: col + 0.1, y: center.y, rock: regionAt(col - 1, row) === ROCK },
         { x: col + 0.9, y: center.y, rock: regionAt(col + 1, row) === ROCK },
       ].find((side) => side.rock);
-      if (toRock) tryAt(toRock, 2);
+      if (toRock && !tryAt(toRock, 2) && full()) return false;
     }
-  return torches;
+  return true;
 }
 
 /** Enfeites soltos pelo chão das salas e corredores. */

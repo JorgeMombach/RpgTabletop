@@ -1,7 +1,7 @@
 import { ActionIcon, CloseButton, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { memo, useEffect } from "react";
 import { create } from "zustand";
-import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconFrame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall } from "@tabler/icons-react";
+import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconFrame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall, IconWand } from "@tabler/icons-react";
 import { useT, type MessageKey } from "../i18n";
 import { TOOL_KEYS } from "../palette/commandList";
 import { FloorOptions } from "../map/floor/FloorOptions";
@@ -16,6 +16,7 @@ import { TerrainOptions } from "../map/terrain/TerrainOptions";
 import { WallOptions } from "../map/WallShape";
 import { setTool, useApp, type MapTool } from "../store";
 import { FrameOptions } from "./FrameOptions";
+import { openSceneGen, SceneGenDialog } from "./SceneGenDialog";
 import { TipTitle } from "./TipTitle";
 import { useGmMode } from "./gmMode";
 
@@ -86,7 +87,8 @@ export const BuildDock = memo(function BuildDock() {
     setFrameOpen(false);
     openBuildDock();
   }, [tool]);
-  if (!shown) return null;
+  // A janela *Gerar cena* fica montada mesmo com a barra recolhida: a busca Ctrl+K também a abre.
+  if (!shown) return <SceneGenDialog />;
 
   const title = isBuildTool(tool) ? t(TOOLS[tool].text) : frameShown ? t("build.frame") : null;
   return (
@@ -120,8 +122,14 @@ export const BuildDock = memo(function BuildDock() {
               <IconFrame size={18} />
             </ActionIcon>
           </Tooltip>
+          <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
+            <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
+              <IconWand size={18} />
+            </ActionIcon>
+          </Tooltip>
         </Stack>
       </Paper>
+      <SceneGenDialog />
       {title && (
         <Paper className="build-options plaque" p="sm" shadow="md" radius="md">
           <Group justify="space-between" wrap="nowrap" mb={6}>
