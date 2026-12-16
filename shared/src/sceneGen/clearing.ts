@@ -205,6 +205,8 @@ export function generateClearing(seed: number, size: SizeId, cols: number, rows:
     torches,
     props: placer.props,
     stairs: [],
+    bridges: [],
+    currents: [],
     walkable,
     ground,
     arena,

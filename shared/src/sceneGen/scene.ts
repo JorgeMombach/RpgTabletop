@@ -1,8 +1,9 @@
+import type { Bridge } from "../bridge";
 import type { FloorChunks } from "../floor";
 import type { ReliefChunks } from "../relief";
 import type { Stair } from "../stair";
 import type { TerrainChunks } from "../terrain";
-import type { FrameStyle, MapProp, MapTorch, Wall, WallStyle } from "../types";
+import type { FrameStyle, MapProp, MapTorch, Wall, WallStyle, WaterCurrent } from "../types";
 import type { TavernPlace } from "./furniture";
 import type { CellGrid } from "./grid";
 import type { GroundGrid } from "./ground";
@@ -30,6 +31,10 @@ export interface GeneratedScene {
   props: Omit<MapProp, "id">[];
   /** A entrada por cima, se houver (escada que sobe). */
   stairs: Omit<Stair, "id">[];
+  /** Pontes (a do rio); vazio onde o tipo não usa. Saem também no `"preview"` (a prévia desenha a ponte). */
+  bridges: Omit<Bridge, "id">[];
+  /** Linhas de correnteza (a do rio), dentro da moldura; vazio onde o tipo não usa. */
+  currents: Omit<WaterCurrent, "id">[];
   /** Casas onde se anda (para os testes e a colocação de objetos). */
   walkable: CellGrid;
   /** O que cada casa é (rocha, laje, água…): a prévia pinta isto; vem também no `"preview"`. */

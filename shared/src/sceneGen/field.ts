@@ -213,6 +213,8 @@ export function generateField(seed: number, size: SizeId, cols: number, rows: nu
     torches: [],
     props: placer.props,
     stairs: [],
+    bridges: [],
+    currents: [],
     walkable,
     ground,
     arena,

@@ -144,6 +144,8 @@ export function generateForest(seed: number, size: SizeId, cols: number, rows: n
     torches: [],
     props: placer.props,
     stairs: [],
+    bridges: [],
+    currents: [],
     walkable,
     ground,
     arena,

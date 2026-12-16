@@ -17,10 +17,12 @@ export const GROUND_KINDS = [
   "grass",
   "grassDry",
   "dirt",
+  // Fase 4: o mar (no fim, para os índices dos outros não mudarem).
+  "sea",
 ] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
 
-/** Chão onde se anda (docs/design/gerador.md, *Chão andável*): tudo, menos a rocha e a água funda. */
+/** Chão onde se anda (docs/design/gerador.md, *Chão andável*): tudo, menos a rocha, a água funda e o mar. */
 export const GROUND_WALKABLE: Record<GroundKind, boolean> = {
   rock: false,
   stone: true,
@@ -35,6 +37,7 @@ export const GROUND_WALKABLE: Record<GroundKind, boolean> = {
   grass: true,
   grassDry: true,
   dirt: true,
+  sea: false,
 };
 
 /** Um tipo de chão por casa, numa área de `cols` × `rows`; começa tudo rocha, e fora da área é rocha. */

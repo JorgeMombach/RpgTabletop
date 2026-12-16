@@ -19,6 +19,7 @@ export * from "./contour";
 export * from "./scene";
 export * from "./furniture";
 export * from "./outdoor";
+export * from "./waterGen";
 export { furnishTavern, generateTavern, planTavern, TAVERN_LIGHT_REACH, type TavernLevels } from "./tavern";
 
 /**

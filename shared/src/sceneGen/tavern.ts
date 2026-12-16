@@ -167,7 +167,7 @@ export function planTavern(random: Random, size: TavernSize, cols: number, rows:
   const { side } = local.arena;
   const arena = { col: mirror ? cols - local.arena.col - side : local.arena.col, row: flip ? rows - local.arena.row - side : local.arena.row, side };
   const walls = buildTavernWalls(regions, doorKeys, cols, rows);
-  return { cols, rows, frameStyle: "wood", wallStyle: "wood", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches: [], props: [], stairs: [], walkable, ground, arena, places };
+  return { cols, rows, frameStyle: "wood", wallStyle: "wood", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches: [], props: [], stairs: [], bridges: [], currents: [], walkable, ground, arena, places };
 }
 
 /** Chave de uma borda entre duas casas vizinhas, `first` antes de `second` na leitura da grade. */

@@ -31,6 +31,11 @@ export interface PropPlacer {
    * tamanho padrão (o assento da taverna é um barril pela metade).
    */
   place(kind: PropKind, col: number, row: number, rotation?: number, scale?: number): boolean;
+  /**
+   * O mesmo colocador (mesma lista de objetos, mesmo sorteio), mas pondo só nas casas de `ground` em vez das andáveis:
+   * barcos e pedras na água. As outras regras (parede, porta, arena, obstáculos, pé dos outros) continuam.
+   */
+  on(ground: CellGrid): PropPlacer;
 }
 
 /**
@@ -41,39 +46,42 @@ export interface PropPlacer {
 export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGrid, arena: GeneratedScene["arena"], obstacles: readonly Obstacle[] = []): PropPlacer {
   const props: Omit<MapProp, "id">[] = [];
   const doors = walls.filter((wall) => wall.door);
-  const fits = (kind: PropKind, col: number, row: number, size: number): boolean => {
-    if (props.length >= GEN_CAPS.props) return false;
-    if (!walkable.get(Math.floor(col), Math.floor(row))) return false;
-    if (touchesWall({ x: col, y: row }, propClearance(kind, size), walls)) return false;
-    // `touchesWall` pula as portas; aqui a porta conta, então ela entra como parede comum.
-    if (doors.some((door) => touchesWall({ x: col, y: row }, DOOR_CLEARANCE, [{ id: door.id, from: door.from, to: door.to }]))) return false;
-    const inArena = col >= arena.col && col <= arena.col + arena.side && row >= arena.row && row <= arena.row + arena.side;
-    if (PROP_DEFAULTS[kind].blocks && inArena) return false;
-    const foot = PROP_DEFAULTS[kind].foot * size;
-    // Distâncias ao quadrado, só com produto: as mesmas contas em qualquer motor (sem `Math.hypot` nem `**`).
-    const clearOf = (obstacle: Obstacle) => {
-      const room = foot + obstacle.radius;
-      const alongCol = obstacle.x - col;
-      const alongRow = obstacle.y - row;
-      return alongCol * alongCol + alongRow * alongRow >= room * room;
+  const placerOn = (allowed: CellGrid): PropPlacer => {
+    const fits = (kind: PropKind, col: number, row: number, size: number): boolean => {
+      if (props.length >= GEN_CAPS.props) return false;
+      if (!allowed.get(Math.floor(col), Math.floor(row))) return false;
+      if (touchesWall({ x: col, y: row }, propClearance(kind, size), walls)) return false;
+      // `touchesWall` pula as portas; aqui a porta conta, então ela entra como parede comum.
+      if (doors.some((door) => touchesWall({ x: col, y: row }, DOOR_CLEARANCE, [{ id: door.id, from: door.from, to: door.to }]))) return false;
+      const inArena = col >= arena.col && col <= arena.col + arena.side && row >= arena.row && row <= arena.row + arena.side;
+      if (PROP_DEFAULTS[kind].blocks && inArena) return false;
+      const foot = PROP_DEFAULTS[kind].foot * size;
+      // Distâncias ao quadrado, só com produto: as mesmas contas em qualquer motor (sem `Math.hypot` nem `**`).
+      const clearOf = (obstacle: Obstacle) => {
+        const room = foot + obstacle.radius;
+        const alongCol = obstacle.x - col;
+        const alongRow = obstacle.y - row;
+        return alongCol * alongCol + alongRow * alongRow >= room * room;
+      };
+      if (!obstacles.every(clearOf)) return false;
+      return props.every((other) => {
+        const room = foot + PROP_DEFAULTS[other.kind].foot * other.size;
+        const alongCol = other.col - col;
+        const alongRow = other.row - row;
+        return alongCol * alongCol + alongRow * alongRow >= room * room;
+      });
     };
-    if (!obstacles.every(clearOf)) return false;
-    return props.every((other) => {
-      const room = foot + PROP_DEFAULTS[other.kind].foot * other.size;
-      const alongCol = other.col - col;
-      const alongRow = other.row - row;
-      return alongCol * alongCol + alongRow * alongRow >= room * room;
-    });
+    const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359), scale = 1): boolean => {
+      const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * scale * (0.85 + random.next() * 0.3))));
+      const at = { col: roundToCent(col), row: roundToCent(row) };
+      if (!fits(kind, at.col, at.row, size)) return false;
+      const { above, blocks } = PROP_DEFAULTS[kind];
+      props.push({ kind, col: at.col, row: at.row, size, rotation, seed: random.int(0, PROP_SEED_COUNT - 1), above, blocks });
+      return true;
+    };
+    return { props, fits, place, on: placerOn };
   };
-  const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359), scale = 1): boolean => {
-    const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * scale * (0.85 + random.next() * 0.3))));
-    const at = { col: roundToCent(col), row: roundToCent(row) };
-    if (!fits(kind, at.col, at.row, size)) return false;
-    const { above, blocks } = PROP_DEFAULTS[kind];
-    props.push({ kind, col: at.col, row: at.row, size, rotation, seed: random.int(0, PROP_SEED_COUNT - 1), above, blocks });
-    return true;
-  };
-  return { props, fits, place };
+  return placerOn(walkable);
 }
 
 /**

@@ -159,7 +159,7 @@ function planCave(seed: number, size: SizeId, cols: number, rows: number, levels
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
   const torches = lightCave(random, halls, walkable, ground, arena, placed, stairs, levels.halls);
   const props = decorateCave(random, walkable, ground, arena, placed, torches, stairs, levels.clutter);
-  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props, stairs, walkable, ground, arena };
+  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props, stairs, bridges: [], currents: [], walkable, ground, arena };
 }
 
 /** Grupos de enfeites a cada 100 casas de chão, por nível de *Enfeites*. */

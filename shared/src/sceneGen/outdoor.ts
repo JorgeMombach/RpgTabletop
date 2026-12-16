@@ -5,8 +5,10 @@ import { CellGrid } from "./grid";
 import { GroundGrid } from "./ground";
 import { createNoise, fractalNoise, type Noise } from "./noise";
 import { placeCluster, roundToCent, type PropPlacer } from "./placement";
+import { blendAcross, squaredDistanceToSegment, type PlanePoint } from "./planeMath";
 import type { Random } from "./random";
 import type { GeneratedScene } from "./scene";
+import { waterGroundKind, waterWeights, type WaterPlan, type WaterWeights } from "./waterGen";
 
 /**
  * Peças do ar livre do gerador de cena (floresta, clareira, campo; a fase 4 reaproveita): manchas de grama, grama
@@ -15,10 +17,7 @@ import type { GeneratedScene } from "./scene";
  * a prévia e a pintura leem as mesmas funções no mesmo ponto: a divisa da cena criada bate com a do retrato.
  */
 
-export interface PlanePoint {
-  x: number;
-  y: number;
-}
+export type { PlanePoint };
 
 /** Os ruídos de uma cena ao ar livre, cada um com a sua semente (as manchas não andam junto com a trilha). */
 export interface OutdoorNoises {
@@ -63,11 +62,6 @@ export interface PatchMix {
 const PATCH_SHAPE = { octaves: 3, scale: 0.12 };
 /** Meia largura da faixa de mistura nas divisas das manchas, em valor de ruído (uns 0,3 a 0,6 casa). */
 const PATCH_BLEND = 0.04;
-
-/** 0 abaixo da faixa, 1 acima, reta no meio: metade exatamente no corte. */
-function blendAcross(value: number, threshold: number, halfWidth: number): number {
-  return Math.min(1, Math.max(0, 0.5 + (value - threshold) / (2 * halfWidth)));
-}
 
 /** Peso (0 a 1) de cada mancha no ponto (x, y), em casas. Somam 1. */
 export function patchWeights(noises: OutdoorNoises, mix: PatchMix, x: number, y: number): { grass: number; grassDry: number; dirt: number } {
@@ -115,17 +109,6 @@ export function trailLine(noise: Noise, from: PlanePoint, to: PlanePoint, wobble
   return points;
 }
 
-/** Distância ao quadrado do ponto ao segmento `start`–`end`. */
-function squaredDistanceToSegment(x: number, y: number, start: PlanePoint, end: PlanePoint): number {
-  const alongX = end.x - start.x;
-  const alongY = end.y - start.y;
-  const lengthSquared = alongX * alongX + alongY * alongY;
-  const fraction = lengthSquared > 0 ? Math.min(1, Math.max(0, ((x - start.x) * alongX + (y - start.y) * alongY) / lengthSquared)) : 0;
-  const nearX = start.x + alongX * fraction - x;
-  const nearY = start.y + alongY * fraction - y;
-  return nearX * nearX + nearY * nearY;
-}
-
 /** Quanto (0 a 1) o ponto está na trilha: 1 no miolo, 0 fora, mistura numa faixa curta na borda torta. */
 export function trailCover(trail: Trail, noise: Noise, x: number, y: number): number {
   const reach = trail.halfWidth + TRAIL_EDGE_WOBBLE + TRAIL_BLEND;
@@ -141,13 +124,14 @@ export function trailCover(trail: Trail, noise: Noise, x: number, y: number): nu
   return blendAcross(edge - Math.sqrt(nearest), 0, TRAIL_BLEND);
 }
 
-/** O chão de uma cena ao ar livre: as manchas e as trilhas por cima. */
+/** O chão de uma cena ao ar livre: as manchas e as trilhas por cima; com `water`, a água (e a areia) vence as duas. */
 export interface OutdoorGroundPlan {
   cols: number;
   rows: number;
   noises: OutdoorNoises;
   mix: PatchMix;
   trails: readonly Trail[];
+  water?: WaterPlan;
 }
 
 /** A trilha que mais cobre o ponto, e quanto. */
@@ -161,8 +145,9 @@ function strongestTrail(plan: OutdoorGroundPlan, x: number, y: number): { trail:
 }
 
 /**
- * O retrato do chão (barato, sai também na prévia): cada casa pelo que vale no centro dela. Trilha a partir da
- * metade; fora dela, a mancha mais forte. Devolve também as casas de trilha, que bosques e enfeites evitam.
+ * O retrato do chão (barato, sai também na prévia): cada casa pelo que vale no centro dela. A água (e a faixa de
+ * areia ou pedra) primeiro; depois a trilha a partir da metade; fora dela, a mancha mais forte. Devolve também as
+ * casas de trilha, que bosques e enfeites evitam.
  */
 export function drawOutdoorGround(plan: OutdoorGroundPlan): { ground: GroundGrid; trailCells: CellGrid } {
   const ground = new GroundGrid(plan.cols, plan.rows);
@@ -171,6 +156,11 @@ export function drawOutdoorGround(plan: OutdoorGroundPlan): { ground: GroundGrid
     for (let col = 0; col < plan.cols; col++) {
       const x = col + 0.5;
       const y = row + 0.5;
+      const wet = plan.water ? waterGroundKind(waterWeights(plan.water, x, y)) : null;
+      if (wet) {
+        ground.set(col, row, wet);
+        continue;
+      }
       const { trail, cover } = strongestTrail(plan, x, y);
       if (trail && cover >= 0.5) {
         ground.set(col, row, trail.kind);
@@ -202,10 +192,30 @@ function writeTerrainByte(chunks: Map<string, Map<TerrainId, Uint8Array>>, fineC
   bytes[(fineRow - chunkRow * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineCol - chunkCol * TERRAIN_CHUNK_SIDE)] = value;
 }
 
+/** Escreve a água, a areia e a pedra da beira no ponto fino (nessa ordem, cada uma no que sobra) e devolve a soma. */
+function paintWater(chunks: Map<string, Map<TerrainId, Uint8Array>>, fineCol: number, fineRow: number, weights: WaterWeights): number {
+  let used = 0;
+  const layers: [TerrainId, number][] = [
+    ["sea", weights.sea],
+    ["waterDark", weights.deep],
+    ["water", weights.shallow],
+    ["sand", weights.sand],
+    ["stone", weights.stone],
+  ];
+  for (const [terrain, weight] of layers) {
+    const value = Math.min(255 - used, Math.round(255 * weight));
+    writeTerrainByte(chunks, fineCol, fineRow, terrain, value);
+    used += Math.max(0, value);
+  }
+  return used;
+}
+
 /**
  * Pintura do chão (só no `"full"`), direto nos bytes, ponto fino a ponto fino (o pincel ponto a ponto é caro): as
  * manchas pelos mesmos ruídos do retrato, misturadas numa faixa estreita, e as trilhas por cima com a borda torta.
- * Cada ponto soma 255: a moldura fica cheia, nunca o couro da mesa.
+ * Com água no plano, ela (e a areia ou a pedra da beira) fica com a sua parte do ponto e a terra divide o resto; sem
+ * água, a terra fica com os 255 inteiros e a conta é a de antes. Cada ponto soma 255: a moldura fica cheia, nunca o
+ * couro da mesa.
  */
 export function paintOutdoorGround(plan: OutdoorGroundPlan): TerrainChunks {
   const chunks = new Map<string, Map<TerrainId, Uint8Array>>();
@@ -213,16 +223,17 @@ export function paintOutdoorGround(plan: OutdoorGroundPlan): TerrainChunks {
     for (let fineCol = 0; fineCol <= plan.cols * TERRAIN_FINE; fineCol++) {
       const x = fineCol / TERRAIN_FINE;
       const y = fineRow / TERRAIN_FINE;
+      const land = plan.water ? 255 - paintWater(chunks, fineCol, fineRow, waterWeights(plan.water, x, y)) : 255;
       const { trail, cover } = strongestTrail(plan, x, y);
-      const onTrail = trail ? Math.round(255 * cover) : 0;
+      const onTrail = trail ? Math.round(land * cover) : 0;
       const weights = patchWeights(plan.noises, plan.mix, x, y);
-      const dirt = Math.round((255 - onTrail) * weights.dirt);
-      const grassDry = Math.round((255 - onTrail) * weights.grassDry);
+      const dirt = Math.round((land - onTrail) * weights.dirt);
+      const grassDry = Math.round((land - onTrail) * weights.grassDry);
       // A trilha de terra soma na mancha de terra (uma camada só).
       if (trail && trail.kind !== "dirt") writeTerrainByte(chunks, fineCol, fineRow, trail.kind, onTrail);
       writeTerrainByte(chunks, fineCol, fineRow, "dirt", dirt + (trail?.kind === "dirt" ? onTrail : 0));
       writeTerrainByte(chunks, fineCol, fineRow, "grassDry", grassDry);
-      writeTerrainByte(chunks, fineCol, fineRow, "grass", 255 - onTrail - dirt - grassDry);
+      writeTerrainByte(chunks, fineCol, fineRow, "grass", land - onTrail - dirt - grassDry);
     }
   const terrain: TerrainChunks = {};
   for (const [key, layers] of chunks) {
@@ -450,6 +461,8 @@ export function scatterClutter(random: Random, placer: PropPlacer, area: Clutter
       if (!area.arenaFriendly.has(kind) && inArena(atCol, atRow)) return false;
       return placer.place(kind, col, row, rotation, scale);
     },
+    // Só para cumprir o tipo: os grupos não trocam de grade (sem os filtros acima).
+    on: (ground) => placer.on(ground),
   };
   for (let group = 0; group < groups && placer.props.length < OUTDOOR_PROP_BUDGET; group++) {
     const entry = pickWeighted(random, table);

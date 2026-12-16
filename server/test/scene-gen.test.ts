@@ -19,6 +19,15 @@ import {
   raiseHills,
   trailLine,
   type Trail,
+  bridgeAcross,
+  bridgeCells,
+  createWaterNoise,
+  riverCurrent,
+  waterAt,
+  type Coast,
+  type Island,
+  type River,
+  type WaterPlan,
   createRandom,
   floorAt,
   fractalNoise,
@@ -51,6 +60,8 @@ import {
   type SceneSize,
   type Wall,
 } from "@rpg/shared";
+import { parseBridge } from "../src/actions/bridges";
+import { parseCurrent } from "../src/actions/currents";
 import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
 import { parseStair } from "../src/actions/stairs";
@@ -312,6 +323,162 @@ describe("gerador de cena: peças do ar livre", () => {
       }
     }
     assert.equal(grow(11, 10).count, 10);
+  });
+});
+
+describe("gerador de cena: peças da água", () => {
+  const cols = 45;
+  const rows = 30;
+  const mix = { dry: 0.58, dirt: 1 };
+  const landPlan = (seed: number, water: WaterPlan) => ({ cols, rows, noises: createOutdoorNoises(seed), mix, trails: [], water });
+  const riverOf = (seed: number, deepHalfWidth: number): { river: River; water: WaterPlan } => {
+    const noise = createWaterNoise(seed);
+    const river: River = { points: trailLine(createOutdoorNoises(seed).trail, { x: cols * 0.45, y: -1 }, { x: cols * 0.55, y: rows + 1 }, 4), halfWidth: 2.5, deepHalfWidth };
+    return { river, water: { cols, rows, base: "land", rivers: [river], coast: null, islands: [], noise } };
+  };
+  const isWet = (kind: string) => kind === "waterShallow" || kind === "waterDeep" || kind === "sea";
+
+  it("o rio atravessa de borda a borda sem buraco, fundo só no meio, e repete pela semente", () => {
+    for (const seed of SEEDS) {
+      const { water } = riverOf(seed, 1.2);
+      const { ground } = drawOutdoorGround(landPlan(seed, water));
+      const again = drawOutdoorGround(landPlan(seed, riverOf(seed, 1.2).water)).ground;
+      const wet = new CellGrid(cols, rows);
+      let deep = 0;
+      for (let row = 0; row < rows; row++)
+        for (let col = 0; col < cols; col++) {
+          const kind = ground.get(col, row);
+          assert.equal(again.get(col, row), kind, `semente ${seed} não repete`);
+          if (isWet(kind)) wet.set(col, row, true);
+          if (kind !== "waterDeep") continue;
+          deep++;
+          // O fundo é cercado de água: nunca encosta na margem.
+          for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+            assert.ok(isWet(ground.get(col + stepCol, row + stepRow)) || row + stepRow < 0 || row + stepRow >= rows, `fundo na margem em ${col},${row} (semente ${seed})`);
+        }
+      assert.ok(deep > 0, `rio sem fundo (semente ${seed})`);
+      const top = Array.from({ length: cols }, (_, col) => col).find((col) => wet.get(col, 0));
+      assert.ok(top !== undefined, "rio não chega em cima");
+      const reached = reachableFrom(wet, { col: top, row: 0 });
+      assert.ok(Array.from({ length: cols }, (_, col) => col).some((col) => reached.get(col, rows - 1)), `rio cortado (semente ${seed})`);
+    }
+    const shallow = drawOutdoorGround(landPlan(1, riverOf(1, 0).water)).ground;
+    assert.equal(shallow.count("waterDeep"), 0, "rio raso com fundo");
+    assert.ok(shallow.count("waterShallow") > 0);
+  });
+
+  it("a costa: mar encostado na moldura do lado dela, nunca no oposto, e areia entre o mar e a grama", () => {
+    for (const seed of SEEDS) {
+      const coast: Coast = { side: "bottom", depth: 8, wobble: 2, beach: 3, rockCut: 1 };
+      const water: WaterPlan = { cols, rows, base: "land", rivers: [], coast, islands: [], noise: createWaterNoise(seed) };
+      const { ground } = drawOutdoorGround(landPlan(seed, water));
+      for (let col = 0; col < cols; col++) {
+        assert.equal(ground.get(col, rows - 1), "sea", `sem mar embaixo na coluna ${col}`);
+        assert.notEqual(ground.get(col, 0), "sea", `mar em cima na coluna ${col}`);
+        let row = rows - 1;
+        while (row >= 0 && ground.get(col, row) === "sea") row--;
+        assert.equal(ground.get(col, row), "sand", `sem areia na coluna ${col} (semente ${seed})`);
+      }
+    }
+    const rocky: WaterPlan = { cols, rows, base: "land", rivers: [], coast: { side: "left", depth: 8, wobble: 2, beach: 3, rockCut: 0.45 }, islands: [], noise: createWaterNoise(3) };
+    const rockyGround = drawOutdoorGround(landPlan(3, rocky)).ground;
+    assert.ok(rockyGround.count("stone") > 0, "costa sem pedra");
+    for (let row = 0; row < rows; row++) assert.equal(rockyGround.get(0, row), "sea", "mar fora do lado esquerdo");
+  });
+
+  it("a ilha tem o centro em terra, areia na beira e mar em volta", () => {
+    for (const seed of SEEDS) {
+      const island: Island = { x: cols / 2, y: rows / 2, radius: 8, beach: 1.5 };
+      const water: WaterPlan = { cols, rows, base: "sea", rivers: [], coast: null, islands: [island], noise: createWaterNoise(seed) };
+      const { ground } = drawOutdoorGround(landPlan(seed, water));
+      assert.ok(!isWet(ground.get(cols / 2, rows / 2)), "centro na água");
+      assert.ok(ground.count("sand") > 0, "ilha sem areia");
+      for (let row = 0; row < rows; row++)
+        for (let col = 0; col < cols; col++) {
+          if (isWet(ground.get(col, row))) continue;
+          const alongCol = col + 0.5 - island.x;
+          const alongRow = row + 0.5 - island.y;
+          assert.ok(alongCol * alongCol + alongRow * alongRow <= (island.radius * 1.25 + 1) ** 2, `terra longe da ilha em ${col},${row}`);
+        }
+      assert.equal(ground.get(0, 0), "sea");
+    }
+  });
+
+  it("a pintura com água enche a moldura e põe a água onde o retrato diz", () => {
+    const island: Island = { x: 15, y: 15, radius: 7, beach: 1.5 };
+    const { water } = riverOf(4, 1.2);
+    const plans = [
+      landPlan(4, water),
+      landPlan(5, { cols, rows, base: "land", rivers: [], coast: { side: "top", depth: 7, wobble: 2, beach: 3, rockCut: 0.5 }, islands: [], noise: createWaterNoise(5) }),
+      landPlan(6, { cols, rows, base: "sea", rivers: [], coast: null, islands: [island], noise: createWaterNoise(6) }),
+    ];
+    const layerOf: Record<string, string> = { sea: "sea", waterShallow: "water", waterDeep: "waterDark", sand: "sand", stone: "stone" };
+    for (const plan of plans) {
+      const terrain = paintOutdoorGround(plan);
+      const { ground } = drawOutdoorGround(plan);
+      for (let fineRow = 0; fineRow <= rows * TERRAIN_FINE; fineRow++)
+        for (let fineCol = 0; fineCol <= cols * TERRAIN_FINE; fineCol++) {
+          const weights = terrainAt(terrain, fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE);
+          const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
+          assert.ok(total >= 250, `ponto ${fineCol},${fineRow} sem terreno (${total})`);
+        }
+      for (let row = 0; row < rows; row++)
+        for (let col = 0; col < cols; col++) {
+          const layer = layerOf[ground.get(col, row)];
+          if (!layer) continue;
+          const weights: Record<string, number | undefined> = terrainAt(terrain, col + 0.5, row + 0.5);
+          if (isWet(ground.get(col, row))) {
+            const wet = (weights.sea ?? 0) + (weights.water ?? 0) + (weights.waterDark ?? 0);
+            assert.ok(wet >= 127, `casa ${col},${row} de água com ${wet}`);
+          }
+          assert.ok((weights[layer] ?? 0) > 0, `casa ${col},${row} sem ${layer}`);
+        }
+    }
+  });
+
+  it("a correnteza do rio fica na moldura, de borda a borda, e o servidor aceita", () => {
+    for (const seed of SEEDS) {
+      const { river } = riverOf(seed, 1.2);
+      const current = riverCurrent(river, cols, rows);
+      assert.deepEqual(parseCurrent(current), current);
+      const { points } = current;
+      assert.ok(points.length >= 4 && points.length <= LIMITS.currentNumbers);
+      for (let index = 0; index < points.length; index += 2) {
+        assert.ok(points[index] >= 0 && points[index] <= cols && points[index + 1] >= 0 && points[index + 1] <= rows, "ponto fora da moldura");
+        if (index >= 2) assert.ok(points[index + 1] >= points[index - 1], "correnteza voltou");
+      }
+      assert.equal(points[1], 0, "não começa na borda de cima");
+      assert.equal(points[points.length - 1], rows, "não chega na borda de baixo");
+    }
+  });
+
+  it("a ponte cruza de terra seca a terra seca, com o meio na água, e o servidor aceita", () => {
+    for (const seed of SEEDS) {
+      const { river, water } = riverOf(seed, 1.2);
+      const bridge = bridgeAcross(water, river, Math.floor(river.points.length / 2), "plank", 2);
+      assert.ok(bridge, `sem ponte (semente ${seed})`);
+      assert.deepEqual(parseBridge(bridge), bridge);
+      assert.ok(waterAt(water, bridge.from.x, bridge.from.y) < 0.01 && waterAt(water, bridge.to.x, bridge.to.y) < 0.01, "ponta na água");
+      assert.ok(waterAt(water, (bridge.from.x + bridge.to.x) / 2, (bridge.from.y + bridge.to.y) / 2) > 0.5, "meio fora da água");
+      const cells = bridgeCells(bridge, cols, rows);
+      assert.ok(cells.get(Math.floor((bridge.from.x + bridge.to.x) / 2), Math.floor((bridge.from.y + bridge.to.y) / 2)), "casa do meio fora da ponte");
+      assert.ok(cells.count() >= 2 * 5, `ponte com ${cells.count()} casas`);
+    }
+  });
+
+  it("o colocador põe na água pela grade dela, com a mesma lista e o mesmo pé", () => {
+    const walkable = new CellGrid(10, 10);
+    walkable.fillRect(0, 0, 5, 10);
+    const wet = new CellGrid(10, 10);
+    wet.fillRect(5, 0, 5, 10);
+    const placer = createPropPlacer(createRandom(1), [], walkable, { col: 0, row: 0, side: 0 });
+    const onWater = placer.on(wet);
+    assert.equal(onWater.place("rowboat", 2.5, 2.5), false, "barco na terra");
+    assert.equal(onWater.place("rowboat", 7.5, 2.5), true);
+    assert.equal(placer.place("barrel", 7.5, 6.5), false, "barril na água");
+    assert.equal(placer.place("barrel", 2.5, 6.5), true);
+    assert.equal(placer.props.length, 2);
+    assert.equal(onWater.place("sailboat", 7.6, 2.6), false, "barcos encavalados");
   });
 });
 

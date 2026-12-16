@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import {
   groundRuns,
+  type BridgeKind,
   type GeneratedScene,
   type GroundKind,
   type PropKind,
@@ -52,7 +53,26 @@ const GROUND_COLORS: Record<GroundKind, string> = {
   grass: "#4C6B3A",
   grassDry: "#7D7A45",
   dirt: "#5E4B37",
+  sea: "#1E4A66",
 };
+
+/** Tabuleiro da ponte na prévia, pelo tipo. */
+const BRIDGE_COLORS: Record<BridgeKind, string> = {
+  plank: "#8A6A44",
+  stone: "#8A847A",
+  rope: "#9C8457",
+};
+
+/**
+ * Barcos e destroços como casco (meio comprimento e meia largura em casas, no
+ * tamanho 1), girados como no mapa: na água, um ponto se perde.
+ */
+const HULLS: Partial<Record<PropKind, { length: number; beam: number }>> = {
+  rowboat: { length: 0.75, beam: 0.3 },
+  sailboat: { length: 1.1, beam: 0.4 },
+  wreckage: { length: 0.6, beam: 0.35 },
+};
+const HULL_COLOR = "#5A3E26";
 
 /**
  * Rocha em volta da caverna, do pé do paredão para cima: um tom por patamar do
@@ -275,6 +295,17 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
     });
     if (scene.wallStyle === "rock") paintRockAround(context, scene);
 
+    // Pontes: o tabuleiro como uma faixa da largura dela, de ponta a ponta.
+    context.lineCap = "butt";
+    for (const bridge of scene.bridges) {
+      context.strokeStyle = BRIDGE_COLORS[bridge.kind];
+      context.lineWidth = bridge.width;
+      context.beginPath();
+      context.moveTo(bridge.from.x, bridge.from.y);
+      context.lineTo(bridge.to.x, bridge.to.y);
+      context.stroke();
+    }
+
     context.lineCap = "square";
     for (const wall of scene.walls) {
       context.strokeStyle = wall.door ? COLORS.door : COLORS.wall;
@@ -286,6 +317,22 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
     }
     for (const prop of scene.props) {
       if (CANOPIES[prop.kind]) continue;
+      const hull = HULLS[prop.kind];
+      if (hull) {
+        context.fillStyle = HULL_COLOR;
+        context.beginPath();
+        context.ellipse(
+          prop.col,
+          prop.row,
+          hull.length * prop.size,
+          hull.beam * prop.size,
+          (prop.rotation * Math.PI) / 180,
+          0,
+          Math.PI * 2,
+        );
+        context.fill();
+        continue;
+      }
       context.fillStyle = prop.blocks ? COLORS.blocking : COLORS.prop;
       context.beginPath();
       context.arc(prop.col, prop.row, prop.blocks ? 0.35 : 0.2, 0, Math.PI * 2);
