@@ -4,6 +4,7 @@ import { KIND_LEVELS, SCENE_SIZES, type Level, type LevelKey, type SceneGenOptio
 import type { GeneratedScene, SceneDetail } from "./scene";
 
 export * from "./random";
+export * from "./noise";
 export * from "./options";
 export * from "./grid";
 export * from "./scene";

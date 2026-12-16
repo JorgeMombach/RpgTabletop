@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   CellGrid,
+  createNoise,
   createRandom,
   floorAt,
+  fractalNoise,
   generateScene,
   largestOpenSquare,
   LIMITS,
@@ -91,6 +93,51 @@ describe("gerador de cena: base", () => {
     assert.equal(largestOpenSquare(grid, blocked), 8);
     blocked.set(4, 4, true);
     assert.ok(largestOpenSquare(grid, blocked) < 8);
+  });
+});
+
+describe("gerador de cena: ruído", () => {
+  /** Pontos fracionados espalhados, inclusive negativos e longe da origem. */
+  const samplePoints = Array.from({ length: 500 }, (_, index) => ({ x: (index % 25) * 0.73 - 4.1, y: Math.floor(index / 25) * 1.37 + 900.25 }));
+
+  it("mesma semente, mesmos valores; semente diferente, outros; sempre em [0, 1)", () => {
+    const firstNoise = createNoise(7);
+    const secondNoise = createNoise(7);
+    const otherNoise = createNoise(8);
+    const firstValues = samplePoints.map((point) => firstNoise(point.x, point.y));
+    assert.deepEqual(
+      samplePoints.map((point) => secondNoise(point.x, point.y)),
+      firstValues,
+    );
+    assert.notDeepEqual(
+      samplePoints.map((point) => otherNoise(point.x, point.y)),
+      firstValues,
+    );
+    for (const value of firstValues) assert.ok(value >= 0 && value < 1, `fora de [0, 1): ${value}`);
+  });
+
+  it("é contínuo (pontos vizinhos dão valores próximos) e varia de verdade", () => {
+    const noise = createNoise(11);
+    let lowest = 1;
+    let highest = 0;
+    for (const point of samplePoints) {
+      const value = noise(point.x, point.y);
+      assert.ok(Math.abs(noise(point.x + 0.001, point.y) - value) < 0.01, `salto em (${point.x}, ${point.y})`);
+      assert.ok(Math.abs(noise(point.x, point.y + 0.001) - value) < 0.01, `salto em (${point.x}, ${point.y})`);
+      lowest = Math.min(lowest, value);
+      highest = Math.max(highest, value);
+    }
+    assert.ok(highest - lowest > 0.5, "ruído quase constante");
+  });
+
+  it("o fractal fica em [0, 1] e repete pela semente", () => {
+    const noise = createNoise(3);
+    const again = createNoise(3);
+    for (const point of samplePoints) {
+      const value = fractalNoise(noise, point.x, point.y, { octaves: 4, scale: 0.15 });
+      assert.ok(value >= 0 && value <= 1, `fractal fora de [0, 1]: ${value}`);
+      assert.equal(fractalNoise(again, point.x, point.y, { octaves: 4, scale: 0.15 }), value);
+    }
   });
 });
 
