@@ -612,6 +612,8 @@ export class LightPass {
       this.setView(this.torchShade, view);
       gl.uniform1i(uniformOf(gl, this.torchShade, "uUseHeights"), 1);
       gl.uniform4f(uniformOf(gl, this.torchShade, "uHeightArea"), heights.area.x, heights.area.y, heights.area.cols, heights.area.rows);
+      // de volta à tocha: a primeira sem sombra por perto não passa pelo `shadowed` e desenharia com o programa errado
+      gl.useProgram(this.torch.program);
     }
     for (const mesh of this.torches) {
       // B-08: a marcha (16 leituras por pixel) só onde algo ao alcance pode fazer sombra; sem nada, ela não acharia
