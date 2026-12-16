@@ -87,70 +87,73 @@ export const BuildDock = memo(function BuildDock() {
     setFrameOpen(false);
     openBuildDock();
   }, [tool]);
-  // A janela *Gerar cena* fica montada mesmo com a barra recolhida: a busca Ctrl+K também a abre.
-  if (!shown) return <SceneGenDialog />;
-
   const title = isBuildTool(tool) ? t(TOOLS[tool].text) : frameShown ? t("build.frame") : null;
+  // A janela *Gerar cena* fica montada num lugar só, com a barra aberta ou recolhida: a busca Ctrl+K também a abre, e
+  // recolher a barra com ela aberta não pode apagar as escolhas.
   return (
-    <div className="build-dock">
-      <Paper className="build-rail" p={4} shadow="md" radius="md" role="radiogroup" aria-label={t("build.pick")}>
-        <Stack gap={2}>
-          {BUILD_TOOLS.map((id) => {
-            const { text, tip, icon: Icon } = TOOLS[id];
-            const active = tool === id;
-            return (
-              <Tooltip key={id} position="right" label={<TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>{t(tip)}</TipTitle>}>
-                <ActionIcon size="lg" variant={active ? "filled" : "subtle"} color={active ? undefined : "gray"} role="radio" aria-checked={active} aria-label={t(text)} data-tour={`build-${id}`} onClick={() => setTool(active ? "move" : id)}>
-                  <Icon size={18} />
+    <>
+      <SceneGenDialog />
+      {shown && (
+        <div className="build-dock">
+          <Paper className="build-rail" p={4} shadow="md" radius="md" role="radiogroup" aria-label={t("build.pick")}>
+            <Stack gap={2}>
+              {BUILD_TOOLS.map((id) => {
+                const { text, tip, icon: Icon } = TOOLS[id];
+                const active = tool === id;
+                return (
+                  <Tooltip key={id} position="right" label={<TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>{t(tip)}</TipTitle>}>
+                    <ActionIcon size="lg" variant={active ? "filled" : "subtle"} color={active ? undefined : "gray"} role="radio" aria-checked={active} aria-label={t(text)} data-tour={`build-${id}`} onClick={() => setTool(active ? "move" : id)}>
+                      <Icon size={18} />
+                    </ActionIcon>
+                  </Tooltip>
+                );
+              })}
+              <Tooltip position="right" label={<TipTitle title={t("build.frame")}>{t("build.frameTip")}</TipTitle>}>
+                <ActionIcon
+                  size="lg"
+                  variant={frameShown ? "filled" : "subtle"}
+                  color={frameShown ? undefined : "gray"}
+                  role="radio"
+                  aria-checked={frameShown}
+                  aria-label={t("build.frame")}
+                  onClick={() => {
+                    setFrameOpen(!frameShown);
+                    if (!frameShown) setTool("move");
+                  }}
+                >
+                  <IconFrame size={18} />
                 </ActionIcon>
               </Tooltip>
-            );
-          })}
-          <Tooltip position="right" label={<TipTitle title={t("build.frame")}>{t("build.frameTip")}</TipTitle>}>
-            <ActionIcon
-              size="lg"
-              variant={frameShown ? "filled" : "subtle"}
-              color={frameShown ? undefined : "gray"}
-              role="radio"
-              aria-checked={frameShown}
-              aria-label={t("build.frame")}
-              onClick={() => {
-                setFrameOpen(!frameShown);
-                if (!frameShown) setTool("move");
-              }}
-            >
-              <IconFrame size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
-            <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
-              <IconWand size={18} />
-            </ActionIcon>
-          </Tooltip>
-        </Stack>
-      </Paper>
-      <SceneGenDialog />
-      {title && (
-        <Paper className="build-options plaque" p="sm" shadow="md" radius="md">
-          <Group justify="space-between" wrap="nowrap" mb={6}>
-            <Text ff="heading" fw={700} size="sm" c="bronze.4" truncate>
-              {title}
-            </Text>
-            <CloseButton
-              size="sm"
-              aria-label={t("common.close")}
-              onClick={() => {
-                setFrameOpen(false);
-                setTool("move");
-              }}
-            />
-          </Group>
-          <div className="build-options-body">
-            <BuildOptions tool={tool} frameShown={frameShown} />
-          </div>
-        </Paper>
+              <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
+                <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
+                  <IconWand size={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Stack>
+          </Paper>
+          {title && (
+            <Paper className="build-options plaque" p="sm" shadow="md" radius="md">
+              <Group justify="space-between" wrap="nowrap" mb={6}>
+                <Text ff="heading" fw={700} size="sm" c="bronze.4" truncate>
+                  {title}
+                </Text>
+                <CloseButton
+                  size="sm"
+                  aria-label={t("common.close")}
+                  onClick={() => {
+                    setFrameOpen(false);
+                    setTool("move");
+                  }}
+                />
+              </Group>
+              <div className="build-options-body">
+                <BuildOptions tool={tool} frameShown={frameShown} />
+              </div>
+            </Paper>
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
 });
 
