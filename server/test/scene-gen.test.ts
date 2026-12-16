@@ -14,6 +14,7 @@ import {
   generateTavern,
   KIND_LEVELS,
   SCENE_SIZES,
+  TAVERN_LIGHT_REACH,
   TAVERN_ROLES,
   type FurniturePiece,
   type TavernFurniture,
@@ -951,6 +952,133 @@ describe("gerador de cena: taverna", () => {
       }
   });
 
+  it("a prévia é a cena criada sem a pintura do chão", () => {
+    for (const item of cases.filter((_, index) => index % 3 === 0)) {
+      const preview = generateScene({ kind: "tavern", size: item.size, levels: item.levels, seed: item.seed }, "preview");
+      assert.deepEqual(preview.terrain, {});
+      assert.deepEqual(preview.floors, {});
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
+  it("terreno em toda a moldura; tábua e tapete no prédio, terra batida no quintal", () => {
+    for (const { size, levels, seed, scene } of cases.filter((_, index) => index % 2 === 0)) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(Object.keys(scene.terrain).length <= 280, `terreno demais em ${label}`);
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          const weights = terrainAt(scene.terrain, col + 0.5, row + 0.5);
+          assert.ok(Object.values(weights).reduce((total, value) => total + value, 0) > 0, `casa sem terreno em ${label}`);
+          const kind = scene.ground.get(col, row);
+          const floor = floorAt(scene.floors, col * TERRAIN_FINE + TERRAIN_FINE / 2, row * TERRAIN_FINE + TERRAIN_FINE / 2);
+          if (kind === "plank" || kind === "carpet") assert.equal(floor.material, kind, `piso errado em ${col},${row} em ${label}`);
+          else assert.equal(floor.material, null, `piso fora do prédio em ${col},${row} em ${label}`);
+          if (kind === "packedEarth") assert.ok((weights.packedEarth ?? 0) > 0.5, `quintal sem terra batida em ${label}`);
+        }
+    }
+  });
+
+  it("luz: braseiro na lareira, até 40, no chão, arandela presa e o resto fora da parede; nenhuma casa fora do alcance (sem passar parede nem porta)", () => {
+    const TAVERN_LIGHTS = new Set(["brazier", "candles", "candelabra", "oilLamp", "lantern", "sconce"]);
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.torches.length >= 1 && scene.torches.length <= 40, `${scene.torches.length} luzes em ${label}`);
+      const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
+      const fireplaces = placesOf(scene).filter((place) => place.role === "fireplace");
+      for (const fireplace of fireplaces)
+        assert.ok(
+          scene.torches.some((torch) => torch.style === "brazier" && (torch.col - fireplace.col) ** 2 + (torch.row - fireplace.row) ** 2 < 1),
+          `lareira sem braseiro em ${label}`,
+        );
+      for (const torch of scene.torches) {
+        assert.ok(TAVERN_LIGHTS.has(torch.style), `${torch.style} na taverna em ${label}`);
+        assert.ok(scene.walkable.get(Math.floor(torch.col), Math.floor(torch.row)), `luz fora do chão em ${label}`);
+        if (torch.style === "sconce") assert.ok(sconceHasWall({ x: torch.col, y: torch.row }, walls), `arandela sem parede em ${label}`);
+        else assert.ok(!touchesWall({ x: torch.col, y: torch.row }, WALL_CLEARANCE.torch, walls), `luz na parede em ${label}`);
+      }
+      // Pedaços fechados (salão, cada cômodo, quintal): parede e porta fechada barram a luz.
+      const { blocked, doors } = wallSteps(scene);
+      for (const door of doors) blocked.add(stepKey(door));
+      const areas = new Int32Array(scene.cols * scene.rows).fill(-1);
+      let area = 0;
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          if (!scene.walkable.get(col, row) || areas[row * scene.cols + col] >= 0) continue;
+          areas[row * scene.cols + col] = area;
+          const queue = [{ col, row }];
+          for (let head = 0; head < queue.length; head++) {
+            const cell = queue[head];
+            const neighbors: Step[] = [
+              { first: cell, second: { col: cell.col + 1, row: cell.row } },
+              { first: { col: cell.col - 1, row: cell.row }, second: cell },
+              { first: cell, second: { col: cell.col, row: cell.row + 1 } },
+              { first: { col: cell.col, row: cell.row - 1 }, second: cell },
+            ];
+            for (const step of neighbors) {
+              const next = step.first === cell ? step.second : step.first;
+              if (!scene.walkable.get(next.col, next.row) || areas[next.row * scene.cols + next.col] >= 0 || blocked.has(stepKey(step))) continue;
+              areas[next.row * scene.cols + next.col] = area;
+              queue.push(next);
+            }
+          }
+          area++;
+        }
+      // Toda casa dentro do alcance (em linha reta) de uma luz do mesmo pedaço.
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          if (!scene.walkable.get(col, row)) continue;
+          const sameArea = scene.torches.filter((torch) => areas[Math.floor(torch.row) * scene.cols + Math.floor(torch.col)] === areas[row * scene.cols + col]);
+          const lit = sameArea.some((torch) => Math.hypot(torch.col - col - 0.5, torch.row - row - 0.5) <= (TAVERN_LIGHT_REACH[torch.style] ?? 0) + 1e-9);
+          assert.ok(lit, `casa ${col},${row} no escuro em ${label}`);
+        }
+    }
+  });
+
+  it("objetos: no chão, fora de parede e porta, sem encavalar nem tapar a área de luta; luz só em cima da mesa", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
+      const doors = walls.filter((wall) => wall.door).map(({ door: _door, ...wall }) => wall);
+      for (const prop of scene.props) {
+        assert.ok(scene.walkable.get(Math.floor(prop.col), Math.floor(prop.row)), `${prop.kind} fora do chão em ${label}`);
+        assert.ok(!touchesWall({ x: prop.col, y: prop.row }, propClearance(prop.kind, prop.size), walls), `${prop.kind} na parede em ${label}`);
+        assert.ok(!touchesWall({ x: prop.col, y: prop.row }, 0.8, doors), `${prop.kind} na porta em ${label}`);
+        const foot = PROP_DEFAULTS[prop.kind].foot * prop.size;
+        for (const torch of scene.torches) {
+          if (torch.style === "candles" && prop.kind === "table") continue;
+          assert.ok(Math.hypot(torch.col - prop.col, torch.row - prop.row) >= foot + 0.3, `${prop.kind} em cima da luz ${torch.style} em ${label}`);
+        }
+      }
+      for (const torch of scene.torches.filter((item) => item.style === "candles"))
+        assert.ok(
+          scene.props.some((prop) => prop.kind === "table" && Math.hypot(prop.col - torch.col, prop.row - torch.row) < 0.3),
+          `velas sem mesa em ${label}`,
+        );
+      for (let first = 0; first < scene.props.length; first++)
+        for (let second = first + 1; second < scene.props.length; second++) {
+          const one = scene.props[first];
+          const other = scene.props[second];
+          const room = PROP_DEFAULTS[one.kind].foot * one.size + PROP_DEFAULTS[other.kind].foot * other.size;
+          assert.ok(Math.hypot(one.col - other.col, one.row - other.row) >= room, `${one.kind} encavalado com ${other.kind} em ${label}`);
+        }
+    }
+  });
+
+  it("mais bagunça e mais mobília dão mais objetos; bagunça alta tem restos de briga", () => {
+    const BRAWL = new Set(["barrelBroken", "crateBroken", "blood", "sword", "axe"]);
+    for (const size of SCENE_SIZE_IDS) {
+      const scenesAt = (overrides: Partial<Record<"chambers" | "furniture" | "mess", Level>>) =>
+        SEEDS.map((seed) => generateScene({ kind: "tavern", size, levels: tavernLevels(overrides), seed }, "preview"));
+      const propsOf = (scenes: GeneratedScene[]) => scenes.reduce((total, scene) => total + scene.props.length, 0);
+      assert.ok(propsOf(scenesAt({ mess: 2 })) > propsOf(scenesAt({ mess: 0 })), `bagunça sem efeito em ${size}`);
+      assert.ok(propsOf(scenesAt({ furniture: 2 })) > propsOf(scenesAt({ furniture: 0 })), `mobília sem efeito em ${size}`);
+      for (const scene of scenesAt({ mess: 2 })) assert.ok(scene.props.filter((prop) => BRAWL.has(prop.kind)).length >= 3, `pouca briga em ${size}`);
+      for (const scene of scenesAt({ mess: 0 })) assert.ok(scene.props.filter((prop) => BRAWL.has(prop.kind)).length <= 1, `briga sem bagunça em ${size}`);
+    }
+  });
+
   it("trocar a tabela de mobília não mexe na planta nem nos lugares", () => {
     const crate: readonly FurniturePiece[] = [{ prop: "crate" }];
     const allCrates: TavernFurniture = { table: crate, seat: crate, counter: crate, fireplace: crate, shelf: crate, bed: crate, barrel: crate, storage: crate, stove: crate };
@@ -958,7 +1086,7 @@ describe("gerador de cena: taverna", () => {
     for (const size of SCENE_SIZE_IDS)
       for (const seed of SEEDS) {
         const { cols, rows } = SCENE_SIZES[size];
-        const levels = { chambers: 1, furniture: 2, mess: 1 } as const;
+        const levels = { chambers: 1, furniture: 2, mess: 0 } as const;
         const today = generateTavern(seed, size, cols, rows, levels, "full");
         const fake = generateTavern(seed, size, cols, rows, levels, "full", allCrates);
         assert.deepEqual(fake.walls, today.walls);

@@ -1,12 +1,13 @@
 import { paintFloor, type FloorChunks } from "../floor";
+import { snapSconce } from "../sconce";
 import { paintTerrain, type TerrainChunks } from "../terrain";
-import type { GridPos, MapTorch, Wall } from "../types";
+import { PROP_DEFAULTS, type GridPos, type MapTorch, type MapTorchStyle, type PropKind, type Wall } from "../types";
 import { touchesWall, WALL_CLEARANCE } from "../wallClearance";
 import { TAVERN_FURNITURE, type TavernFurniture, type TavernPlace } from "./furniture";
 import { CellGrid } from "./grid";
 import { GroundGrid, groundRuns } from "./ground";
 import { GEN_CAPS, type Level } from "./options";
-import { createPropPlacer, roundToCent, type Obstacle } from "./placement";
+import { createPropPlacer, roundToCent, type Obstacle, type PropPlacer } from "./placement";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
 
@@ -120,7 +121,7 @@ export function generateTavern(
 ): GeneratedScene {
   let plan = planTavern(createRandom(seed), size, cols, rows, levels);
   for (let attempt = 1; attempt < PLAN_ATTEMPTS && plan.walls.length > GEN_CAPS.walls; attempt++) plan = planTavern(createRandom(seed + attempt), size, cols, rows, levels);
-  const { props, torches } = furnishTavern(createRandom((seed ^ FURNISH_SEED_MIX) >>> 0), plan.places ?? [], furniture, plan.walls, plan.walkable, plan.arena);
+  const { props, torches } = furnishTavern(createRandom((seed ^ FURNISH_SEED_MIX) >>> 0), plan, furniture, size, levels.mess);
   const scene = { ...plan, props, torches };
   if (detail === "preview") return scene;
   const paint = paintTavern(createRandom((seed ^ PAINT_SEED_MIX) >>> 0), scene.ground);
@@ -528,21 +529,21 @@ function quarterTurn(rotation: number, along: number, across: number): { col: nu
 
 /**
  * O que cada lugar vira, pela tabela: objetos pelo `createPropPlacer` (sem encavalar, fora de parede e porta) e luzes
- * no chão, fora da parede. Sorteio próprio: a planta já está decidida.
+ * no chão, fora da parede; depois a bagunça pelo nível e a luz que falta. Sorteio próprio: a planta já está decidida.
  */
 export function furnishTavern(
   random: Random,
-  places: readonly TavernPlace[],
+  plan: GeneratedScene,
   furniture: TavernFurniture,
-  walls: Omit<Wall, "id">[],
-  walkable: CellGrid,
-  arena: GeneratedScene["arena"],
+  size: TavernSize,
+  mess: Level,
 ): { props: GeneratedScene["props"]; torches: Omit<MapTorch, "id">[] } {
-  const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
+  const { walkable, arena } = plan;
+  const placed = plan.walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
   const obstacles: Obstacle[] = [];
   const placer = createPropPlacer(random, placed, walkable, arena, obstacles);
   const torches: Omit<MapTorch, "id">[] = [];
-  for (const place of places)
+  for (const place of plan.places ?? [])
     for (const piece of furniture[place.role]) {
       if ("torch" in piece) {
         const offset = quarterTurn(place.rotation, piece.along ?? 0, piece.across ?? 0);
@@ -560,7 +561,280 @@ export function furnishTavern(
         placer.place(piece.prop, place.col + offset.col, place.row + offset.row, (place.rotation + (piece.turn ?? 0)) % 360, piece.scale ?? 1);
       }
     }
+  const light = new LightGrid(plan.walls, plan.cols, plan.rows, walkable);
+  makeMess(random, placer, light, plan, size, mess);
+  lightTavern(random, light, plan, placed, placer.props, torches, size);
   return { props: placer.props, torches };
+}
+
+/** Bagunça leve (nível 1 e 2), pelo salão inteiro: louça, moedas e um barril quebrado. */
+const MESS_LOOSE: Record<TavernSize, number> = { small: 3, medium: 5, large: 7 };
+const LOOSE_KINDS: readonly PropKind[] = ["pottery", "coins"];
+/** Restos de briga (nível 2), perto da área de luta. */
+const MESS_BRAWL: Record<TavernSize, number> = { small: 6, medium: 9, large: 12 };
+const BRAWL_KINDS: readonly PropKind[] = ["barrelBroken", "crateBroken", "blood", "blood", "sword", "axe"];
+/** Até onde (casas) os restos de briga se espalham além da área de luta. */
+const BRAWL_REACH = 2.5;
+
+/**
+ * Bagunça pelo nível (docs/design/gerador.md): 0 = nada; 1 = louça e moedas pelo salão e um barril quebrado;
+ * 2 = isso e restos de briga (barris e caixotes quebrados, sangue, espada e machado caídos) em volta da área de luta.
+ */
+function makeMess(random: Random, placer: PropPlacer, light: LightGrid, plan: GeneratedScene, size: TavernSize, mess: Level) {
+  if (mess === 0) return;
+  const hall = light.areaAt(plan.arena.col, plan.arena.row);
+  const hallCells: GridPos[] = [];
+  for (let row = 0; row < plan.rows; row++) for (let col = 0; col < plan.cols; col++) if (light.areaAt(col, row) === hall) hallCells.push({ col, row });
+  const scatter = (kind: PropKind, cells: readonly GridPos[]) => {
+    for (let attempt = 0; attempt < 8 && cells.length > 0; attempt++) {
+      const cell = random.pick(cells);
+      if (placer.place(kind, cell.col + 0.2 + random.next() * 0.6, cell.row + 0.2 + random.next() * 0.6)) return;
+    }
+  };
+  for (let index = 0; index < MESS_LOOSE[size]; index++) scatter(random.pick(LOOSE_KINDS), hallCells);
+  scatter("barrelBroken", hallCells);
+  if (mess < 2) return;
+  const { arena } = plan;
+  const nearArena = hallCells.filter(
+    (cell) => cell.col + 1 > arena.col - BRAWL_REACH && cell.col < arena.col + arena.side + BRAWL_REACH && cell.row + 1 > arena.row - BRAWL_REACH && cell.row < arena.row + arena.side + BRAWL_REACH,
+  );
+  for (let index = 0; index < MESS_BRAWL[size]; index++) scatter(random.pick(BRAWL_KINDS), nearArena);
+}
+
+/** Velas em parte das mesas. */
+const CANDLE_CHANCE = 0.5;
+/** Folgas (casas) de uma luz: até a linha de uma porta e até outra luz. */
+const LIGHT_DOOR_GAP = 0.6;
+const LIGHT_GAP = 0.8;
+
+/**
+ * As casas pelos olhos da luz: quais passos uma parede ou porta fechada barra (as paredes da taverna são todas de
+ * eixo, nas linhas da grade), os pedaços fechados (salão, cada cômodo, quintal) e a distância em passos até a luz.
+ */
+class LightGrid {
+  readonly cols: number;
+  readonly rows: number;
+  private readonly walkable: CellGrid;
+  /** Passo da casa para a da direita barrado. */
+  private readonly blockRight: Uint8Array;
+  /** Passo da casa para a de baixo barrado. */
+  private readonly blockDown: Uint8Array;
+  private readonly areas: Int32Array;
+
+  constructor(walls: readonly Omit<Wall, "id">[], cols: number, rows: number, walkable: CellGrid) {
+    this.cols = cols;
+    this.rows = rows;
+    this.walkable = walkable;
+    this.blockRight = new Uint8Array(cols * rows);
+    this.blockDown = new Uint8Array(cols * rows);
+    for (const wall of walls) {
+      if (wall.from.row === wall.to.row) {
+        const row = wall.from.row;
+        if (row < 1 || row >= rows) continue;
+        for (let col = Math.min(wall.from.col, wall.to.col); col < Math.max(wall.from.col, wall.to.col); col++) this.blockDown[(row - 1) * cols + col] = 1;
+      } else {
+        const col = wall.from.col;
+        if (col < 1 || col >= cols) continue;
+        for (let row = Math.min(wall.from.row, wall.to.row); row < Math.max(wall.from.row, wall.to.row); row++) this.blockRight[row * cols + col - 1] = 1;
+      }
+    }
+    this.areas = new Int32Array(cols * rows).fill(-1);
+    let area = 0;
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        if (!walkable.get(col, row) || this.areas[row * cols + col] >= 0) continue;
+        const distances = this.distances([{ col, row }]);
+        for (let index = 0; index < distances.length; index++) if (distances[index] >= 0) this.areas[index] = area;
+        area++;
+      }
+  }
+
+  /** O pedaço fechado da casa; -1 fora do chão. */
+  areaAt(col: number, row: number): number {
+    if (col < 0 || row < 0 || col >= this.cols || row >= this.rows) return -1;
+    return this.areas[row * this.cols + col];
+  }
+
+  /** Os vizinhos de uma casa por onde a luz passa. */
+  private neighbors(col: number, row: number): GridPos[] {
+    const index = row * this.cols + col;
+    const steps: GridPos[] = [];
+    if (col + 1 < this.cols && !this.blockRight[index]) steps.push({ col: col + 1, row });
+    if (col > 0 && !this.blockRight[index - 1]) steps.push({ col: col - 1, row });
+    if (row + 1 < this.rows && !this.blockDown[index]) steps.push({ col, row: row + 1 });
+    if (row > 0 && !this.blockDown[index - this.cols]) steps.push({ col, row: row - 1 });
+    return steps.filter((step) => this.walkable.get(step.col, step.row));
+  }
+
+  /** Passos de cada casa até a origem mais perto; -1 onde não chega. Índice `row * cols + col`. */
+  distances(sources: readonly GridPos[]): Int32Array {
+    const distances = new Int32Array(this.cols * this.rows).fill(-1);
+    const queue: GridPos[] = [];
+    for (const source of sources) {
+      if (!this.walkable.get(source.col, source.row) || distances[source.row * this.cols + source.col] >= 0) continue;
+      distances[source.row * this.cols + source.col] = 0;
+      queue.push(source);
+    }
+    for (let head = 0; head < queue.length; head++) {
+      const cell = queue[head];
+      const distance = distances[cell.row * this.cols + cell.col];
+      for (const next of this.neighbors(cell.col, cell.row)) {
+        if (distances[next.row * this.cols + next.col] >= 0) continue;
+        distances[next.row * this.cols + next.col] = distance + 1;
+        queue.push(next);
+      }
+    }
+    return distances;
+  }
+
+  /** A casa mais perto de `start` (em passos, no mesmo pedaço) que serve; nenhuma se não há. */
+  nearestFitting(start: GridPos, fits: (cell: GridPos) => boolean): GridPos | undefined {
+    const seen = new Uint8Array(this.cols * this.rows);
+    const queue: GridPos[] = [start];
+    seen[start.row * this.cols + start.col] = 1;
+    for (let head = 0; head < queue.length; head++) {
+      const cell = queue[head];
+      if (fits(cell)) return cell;
+      for (const next of this.neighbors(cell.col, cell.row)) {
+        if (seen[next.row * this.cols + next.col]) continue;
+        seen[next.row * this.cols + next.col] = 1;
+        queue.push(next);
+      }
+    }
+    return undefined;
+  }
+}
+
+/**
+ * Alcance (casas) de cada luz da taverna: o `feet` de `TORCH_MODELS` (client/src/map/torchModels.ts) ÷ 5. Mudou lá?
+ * Mude aqui: é a régua de "nenhuma casa no escuro".
+ */
+export const TAVERN_LIGHT_REACH: Partial<Record<MapTorchStyle, number>> = { brazier: 10, sconce: 8, lantern: 8, candelabra: 6, oilLamp: 5, candles: 4 };
+
+/**
+ * Luz do meio do salão: candelabro; no grande, braseiro de pé (o salão tem ~1.800 casas e, com o alcance de 6 do
+ * candelabro, nem 40 luzes cobrem).
+ */
+const HALL_LIGHT: Record<TavernSize, MapTorchStyle> = { small: "candelabra", medium: "candelabra", large: "brazier" };
+
+/** Uma luz possível: a tocha e até onde ela alcança (casas). */
+interface LightSpot {
+  torch: Omit<MapTorch, "id">;
+  reach: number;
+}
+
+/**
+ * Luz da taverna (docs/design/gerador.md): a lareira e o fogão já vêm da mobília; velas em parte das mesas; depois,
+ * enquanto alguma casa ficar fora do alcance de toda luz do mesmo pedaço (a luz não passa parede nem porta fechada),
+ * uma luz perto da casa mais escura, onde ela ilumina mais casas escuras: no salão, arandela se a casa encosta numa
+ * parede e `HALL_LIGHT` no meio; lanterna no quintal; lamparina nos cômodos. No máximo `GEN_CAPS.torches`.
+ */
+function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, walls: Wall[], props: GeneratedScene["props"], torches: Omit<MapTorch, "id">[], size: TavernSize) {
+  for (const table of props.filter((prop) => prop.kind === "table"))
+    if (torches.length < GEN_CAPS.torches && random.chance(CANDLE_CHANCE)) torches.push({ col: table.col, row: table.row, style: "candles" });
+
+  const { cols, rows } = plan;
+  const hall = light.areaAt(plan.arena.col, plan.arena.row);
+  const doors = walls.filter((wall) => wall.door).map(({ door: _door, ...wall }): Wall => wall);
+  const woodWalls = walls.filter((wall) => wall.style !== "fence");
+  const clearAt = (point: { x: number; y: number }) => {
+    if (touchesWall(point, LIGHT_DOOR_GAP, doors)) return false;
+    const clearOfProps = props.every((prop) => {
+      const room = PROP_DEFAULTS[prop.kind].foot * prop.size + 0.3;
+      return (prop.col - point.x) * (prop.col - point.x) + (prop.row - point.y) * (prop.row - point.y) >= room * room;
+    });
+    return clearOfProps && torches.every((torch) => (torch.col - point.x) * (torch.col - point.x) + (torch.row - point.y) * (torch.row - point.y) >= LIGHT_GAP * LIGHT_GAP);
+  };
+  /** A luz que caberia nesta casa, ou nenhuma. */
+  const spotAt = (cell: GridPos): LightSpot | undefined => {
+    const center = { x: cell.col + 0.5, y: cell.row + 0.5 };
+    const area = light.areaAt(cell.col, cell.row);
+    if (area === hall) {
+      const sconce = snapSconce(center, woodWalls);
+      if (sconce && light.areaAt(Math.floor(sconce.col), Math.floor(sconce.row)) === area && clearAt({ x: sconce.col, y: sconce.row }))
+        return { torch: { col: sconce.col, row: sconce.row, style: "sconce", facing: sconce.facing }, reach: TAVERN_LIGHT_REACH.sconce ?? 0 };
+    }
+    if (touchesWall(center, WALL_CLEARANCE.torch, walls) || !clearAt(center)) return undefined;
+    const style: MapTorchStyle = plan.ground.get(cell.col, cell.row) === "packedEarth" ? "lantern" : area === hall ? HALL_LIGHT[size] : "oilLamp";
+    return { torch: { col: center.x, row: center.y, style }, reach: TAVERN_LIGHT_REACH[style] ?? 0 };
+  };
+
+  /**
+   * Quanto cada casa está fora do alcance da luz mais generosa do mesmo pedaço: o menor (distância² − alcance²);
+   * ≤ 0 é iluminada; infinito sem luz no pedaço. Atualizado a cada luz nova, só no pedaço dela.
+   */
+  const gap = new Float64Array(cols * rows).fill(Number.POSITIVE_INFINITY);
+  const shine = (torch: Omit<MapTorch, "id">) => {
+    const area = light.areaAt(Math.floor(torch.col), Math.floor(torch.row));
+    const reach = TAVERN_LIGHT_REACH[torch.style] ?? 0;
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        if (light.areaAt(col, row) !== area) continue;
+        const alongCol = torch.col - col - 0.5;
+        const alongRow = torch.row - row - 0.5;
+        const index = row * cols + col;
+        gap[index] = Math.min(gap[index], alongCol * alongCol + alongRow * alongRow - reach * reach);
+      }
+  };
+  for (const torch of torches) shine(torch);
+  const maxReach = Math.max(...Object.values(TAVERN_LIGHT_REACH).map((reach) => reach ?? 0));
+  /** Casas que não servem para luz (para não tentar de novo a mesma casa escura). */
+  const hopeless = new Uint8Array(cols * rows);
+  while (torches.length < GEN_CAPS.torches) {
+    // A casa escura da vez: primeiro um pedaço ainda sem luz nenhuma; depois a primeira casa escura na leitura (varrer
+    // em ordem empacota as luzes melhor que começar pela mais escura, que as empurra para os cantos).
+    let darkest: GridPos | undefined;
+    let unlitArea = false;
+    for (let row = 0; row < rows && !unlitArea; row++)
+      for (let col = 0; col < cols; col++) {
+        const index = row * cols + col;
+        if (!plan.walkable.get(col, row) || hopeless[index] || gap[index] <= 0) continue;
+        if (gap[index] === Number.POSITIVE_INFINITY) {
+          darkest = { col, row };
+          unlitArea = true;
+          break;
+        }
+        darkest ??= { col, row };
+      }
+    if (!darkest) return;
+    // Entre as luzes que cabem perto e alcançam a casa escura (casas de duas em duas, para ser leve), a que ilumina
+    // mais casas escuras. Empate: a primeira na leitura.
+    const area = light.areaAt(darkest.col, darkest.row);
+    const darkCenter = { x: darkest.col + 0.5, y: darkest.row + 0.5 };
+    let best: LightSpot | undefined;
+    let bestLit = 0;
+    for (let row = Math.max(0, darkest.row - maxReach); row <= Math.min(rows - 1, darkest.row + maxReach); row++)
+      for (let col = Math.max(0, darkest.col - maxReach); col <= Math.min(cols - 1, darkest.col + maxReach); col++) {
+        if ((row + col) % 2 !== (darkest.row + darkest.col) % 2 || light.areaAt(col, row) !== area) continue;
+        const candidate = spotAt({ col, row });
+        if (!candidate) continue;
+        const { torch, reach } = candidate;
+        const reachSquared = reach * reach;
+        if ((torch.col - darkCenter.x) * (torch.col - darkCenter.x) + (torch.row - darkCenter.y) * (torch.row - darkCenter.y) > reachSquared) continue;
+        let lit = 0;
+        for (let litRow = Math.max(0, Math.floor(torch.row - reach)); litRow <= Math.min(rows - 1, Math.floor(torch.row + reach)); litRow++)
+          for (let litCol = Math.max(0, Math.floor(torch.col - reach)); litCol <= Math.min(cols - 1, Math.floor(torch.col + reach)); litCol++) {
+            if (gap[litRow * cols + litCol] <= 0 || light.areaAt(litCol, litRow) !== area) continue;
+            const alongCol = torch.col - litCol - 0.5;
+            const alongRow = torch.row - litRow - 0.5;
+            if (alongCol * alongCol + alongRow * alongRow <= reachSquared) lit++;
+          }
+        if (lit > bestLit) {
+          best = candidate;
+          bestLit = lit;
+        }
+      }
+    if (!best) {
+      const fallback = light.nearestFitting(darkest, (cell) => spotAt(cell) !== undefined);
+      best = fallback ? spotAt(fallback) : undefined;
+    }
+    if (!best) {
+      hopeless[darkest.row * cols + darkest.col] = 1;
+      continue;
+    }
+    torches.push(best.torch);
+    shine(best.torch);
+  }
 }
 
 /** Terra escura na moldura inteira, terra batida no quintal; tábuas e tapetes pelo retrato. */

@@ -1,0 +1,30 @@
+{
+  "what": "B-35 fase 2: taverna gerada, grande (60 × 40), cômodos, mobília e bagunça no máximo, semente 1234 (31 paredes, 34 luzes, 91 objetos). Modo Jogar. Parado 4 s, zoom (roda do mouse no meio, 20 passos aproximando e 20 afastando, um por quadro) 4 vezes, arraste de ida e volta (dragThereAndBack) 3 vezes, painel 1600 × 900. Para comparar, o mesmo zoom na caverna grande no máximo (semente 1234, entrada por cima), na mesma sessão.",
+  "when": "2026-12-16",
+  "version": "2.17.0",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "AMD Radeon(TM) Graphics (0x0000164C), a mesma da medição da caverna (notebook)",
+  "connections": 1,
+  "onde": "dev (Vite), notebook, painel do navegador do app Claude",
+  "scene": { "walls": 31, "torches": 34, "props": 91 },
+  "idle": { "frames": 271, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 120.7, "resolutionMin": 1 },
+  "zoom": [
+    { "frames": 70, "medianMs": 16.7, "p95Ms": 33.2, "worstMs": 33.3, "heapMb": 121.7, "resolutionMin": 1 },
+    { "frames": 69, "medianMs": 16.7, "p95Ms": 33.2, "worstMs": 33.3, "heapMb": 122.8, "resolutionMin": 1 },
+    { "frames": 70, "medianMs": 16.7, "p95Ms": 33.1, "worstMs": 33.4, "heapMb": 123.8, "resolutionMin": 1 },
+    { "frames": 70, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 33.4, "heapMb": 125.2, "resolutionMin": 1 }
+  ],
+  "pan": [
+    { "frames": 261, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 66.7, "heapMb": 136.6, "resolutionMin": 1 },
+    { "frames": 257, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 50.1, "heapMb": 139.6, "resolutionMin": 1 },
+    { "frames": 260, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 50, "heapMb": 143.2, "resolutionMin": 1 }
+  ],
+  "caveZoomSameSession": [
+    { "frames": 69, "p95Ms": 33.3, "worstMs": 50 },
+    { "frames": 68, "p95Ms": 33.3, "worstMs": 50 },
+    { "frames": 68, "p95Ms": 33.2, "worstMs": 66.6 },
+    { "frames": 68, "p95Ms": 33.3, "worstMs": 66.7 }
+  ],
+  "gl": "Não lido: fora do ?bench o contador de objetos da placa fica em zero.",
+  "leitura": "Parado (p95 17,0) e arraste (p95 17,1–17,2, pior 50–67 ms) dentro da régua do notebook, resolução 1 o tempo todo, e o arraste melhor que o da caverna em 2026-12-16-b35-caverna (pior 83–100). O zoom deu p95 33 com este laço (um passo por quadro, ~70 quadros), mas a caverna, já aprovada, dá o mesmo p95 33 e pior quadro maior (50–67 ms) com o mesmo laço na mesma sessão: o p95 33 vem do jeito de medir (poucos quadros, cada passo de zoom refaz a janela do chão), não da taverna. A medição registrada da caverna (zoom p95 17 em ~105 quadros) usou outro ritmo e não dá para comparar direto. Medir de novo no build, com o mesmo laço nos dois, se o dono quiser o número limpo."
+}
