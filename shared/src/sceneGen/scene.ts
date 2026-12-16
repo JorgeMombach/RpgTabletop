@@ -3,6 +3,7 @@ import type { ReliefChunks } from "../relief";
 import type { Stair } from "../stair";
 import type { TerrainChunks } from "../terrain";
 import type { FrameStyle, MapProp, MapTorch, Wall, WallStyle } from "../types";
+import type { TavernPlace } from "./furniture";
 import type { CellGrid } from "./grid";
 import type { GroundGrid } from "./ground";
 
@@ -35,4 +36,6 @@ export interface GeneratedScene {
   ground: GroundGrid;
   /** A área aberta para lutar: um quadrado de casas andáveis, sem nada que tape a visão. */
   arena: { col: number; row: number; side: number };
+  /** Os lugares de mobília da taverna (só na geração: o servidor não guarda, nada muda no arquivo de sessão). */
+  places?: TavernPlace[];
 }

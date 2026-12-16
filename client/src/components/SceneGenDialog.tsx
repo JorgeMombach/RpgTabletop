@@ -42,6 +42,7 @@ const closeSceneGen = () => useSceneGenOpen.setState({ open: false });
 const KIND_LABEL: Record<SceneKind, MessageKey> = {
   dungeon: "sceneGen.kindDungeon",
   cave: "sceneGen.kindCave",
+  tavern: "sceneGen.kindTavern",
 };
 const SIZE_LABEL: Record<SceneSize, MessageKey> = {
   small: "sceneGen.sizeSmall",
@@ -67,6 +68,18 @@ const LEVEL_TEXT: Record<
   },
   water: {
     label: "sceneGen.water",
+    levels: ["sceneGen.fewFemOne", "sceneGen.normal", "sceneGen.manyFemOne"],
+  },
+  chambers: {
+    label: "sceneGen.chambers",
+    levels: ["sceneGen.fewMasc", "sceneGen.normal", "sceneGen.manyMasc"],
+  },
+  furniture: {
+    label: "sceneGen.furniture",
+    levels: ["sceneGen.fewFemOne", "sceneGen.normal", "sceneGen.manyFemOne"],
+  },
+  mess: {
+    label: "sceneGen.mess",
     levels: ["sceneGen.fewFemOne", "sceneGen.normal", "sceneGen.manyFemOne"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.

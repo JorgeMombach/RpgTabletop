@@ -27,9 +27,10 @@ export interface PropPlacer {
   fits(kind: PropKind, col: number, row: number, size: number): boolean;
   /**
    * Sorteia tamanho (padrão × 0,85 a 1,15), rotação (se não vier) e variação, e põe o objeto se couber. Falso se
-   * não coube (o sorteio de tamanho e rotação já andou: a sequência continua determinística).
+   * não coube (o sorteio de tamanho e rotação já andou: a sequência continua determinística). `scale` multiplica o
+   * tamanho padrão (o assento da taverna é um barril pela metade).
    */
-  place(kind: PropKind, col: number, row: number, rotation?: number): boolean;
+  place(kind: PropKind, col: number, row: number, rotation?: number, scale?: number): boolean;
 }
 
 /**
@@ -64,8 +65,8 @@ export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGr
       return alongCol * alongCol + alongRow * alongRow >= room * room;
     });
   };
-  const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359)): boolean => {
-    const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * (0.85 + random.next() * 0.3))));
+  const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359), scale = 1): boolean => {
+    const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * scale * (0.85 + random.next() * 0.3))));
     const at = { col: roundToCent(col), row: roundToCent(row) };
     if (!fits(kind, at.col, at.row, size)) return false;
     const { above, blocks } = PROP_DEFAULTS[kind];

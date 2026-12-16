@@ -1,6 +1,7 @@
 // Gerador de cena (B-35, docs/design/gerador.md).
 import { generateCave } from "./cave";
 import { generateDungeon } from "./dungeon";
+import { generateTavern } from "./tavern";
 import { KIND_LEVELS, SCENE_SIZES, type Level, type LevelKey, type SceneGenOptions } from "./options";
 import type { GeneratedScene, SceneDetail } from "./scene";
 
@@ -13,6 +14,8 @@ export * from "./placement";
 export * from "./entrance";
 export * from "./contour";
 export * from "./scene";
+export * from "./furniture";
+export { furnishTavern, generateTavern, planTavern, type TavernLevels } from "./tavern";
 
 /**
  * Gera a cena das opções (já validadas por `parseSceneGenOptions`). Mesmas opções, mesma cena. A prévia da janela
@@ -26,5 +29,7 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
       return generateDungeon(options.seed, options.size, cols, rows, { rooms: level("rooms"), clutter: level("clutter"), entrance: level("entrance") }, detail);
     case "cave":
       return generateCave(options.seed, options.size, cols, rows, { halls: level("halls"), water: level("water"), clutter: level("clutter"), entrance: level("entrance") }, detail);
+    case "tavern":
+      return generateTavern(options.seed, options.size, cols, rows, { chambers: level("chambers"), furniture: level("furniture"), mess: level("mess") }, detail);
   }
 }
