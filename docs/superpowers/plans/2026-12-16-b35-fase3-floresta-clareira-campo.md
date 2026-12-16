@@ -69,13 +69,13 @@
 
 ### Tarefa 2: Floresta (`forest.ts`)
 
-- [ ] Níveis *Árvores* e *Enfeites* (`KIND_LEVELS.forest = ["trees", "clutter"]`).
-- [ ] Planta: manchas (muita grama, grama seca e terra em pedaços), 1 trilha (2 no grande) de borda a borda, uma clareira irregular na trilha que contém a arena, bosques no resto (densidade 0/1/2 por *Árvores*), relevo suave.
-- [ ] Enfeites em grupos (`placeCluster`), por *Enfeites*: troncos e tocos perto das árvores, cogumelos junto dos troncos, capim alto e flores nas bordas da mata, pedras soltas.
-- [ ] `frameStyle: "wood"`, `indoor: false`, sem paredes nem luz.
-- [ ] Janela: tipo *Floresta* e rótulos nas 3 línguas.
-- [ ] Testes: semente repete; arena livre de objeto que `blocks`; árvores fora da trilha e da arena, sem encavalar; *Árvores* 2 > 0 em árvores; dentro dos tetos nos 3 tamanhos; prévia = cena sem pintura.
-- [ ] Tela: média e grande, níveis 0 e 2, semente 1234; foto para o dono.
+- [x] Níveis *Árvores* e *Enfeites* (`KIND_LEVELS.forest = ["trees", "clutter"]`).
+- [x] Planta: manchas (muita grama, grama seca e terra em pedaços), 1 trilha (2 no grande) de borda a borda, uma clareira irregular na trilha que contém a arena, bosques no resto (densidade 0/1/2 por *Árvores*), relevo suave.
+- [x] Enfeites em grupos (`placeCluster`), por *Enfeites*: troncos e tocos perto das árvores, cogumelos junto dos troncos, capim alto e flores nas bordas da mata, pedras soltas.
+- [x] `frameStyle: "wood"`, `indoor: false`, sem paredes nem luz.
+- [x] Janela: tipo *Floresta* e rótulos nas 3 línguas.
+- [x] Testes: semente repete; arena livre de objeto que `blocks`; árvores fora da trilha e da arena, sem encavalar; *Árvores* 2 > 0 em árvores; dentro dos tetos nos 3 tamanhos; prévia = cena sem pintura.
+- [x] Tela: média e grande, níveis 0 e 2, semente 1234; foto para o dono.
 
 ### Tarefa 3: Clareira (`clearing.ts`)
 

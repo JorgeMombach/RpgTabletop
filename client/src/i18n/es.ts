@@ -1460,6 +1460,8 @@ export const es: Partial<Messages> = {
   "sceneGen.kindDungeon": "Mazmorra",
   "sceneGen.kindCave": "Caverna",
   "sceneGen.kindTavern": "Taberna",
+  "sceneGen.kindForest": "Bosque",
+  "sceneGen.trees": "Arboleda",
   "sceneGen.chambers": "Cuartos",
   "sceneGen.furniture": "Mobiliario",
   "sceneGen.mess": "Desorden",

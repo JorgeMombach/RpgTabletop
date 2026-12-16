@@ -1467,6 +1467,8 @@ export const ptBR = {
   "sceneGen.kindDungeon": "Masmorra",
   "sceneGen.kindCave": "Caverna",
   "sceneGen.kindTavern": "Taverna",
+  "sceneGen.kindForest": "Floresta",
+  "sceneGen.trees": "Árvores",
   "sceneGen.chambers": "Cômodos",
   "sceneGen.furniture": "Mobília",
   "sceneGen.mess": "Bagunça",

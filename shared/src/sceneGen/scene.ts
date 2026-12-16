@@ -36,6 +36,8 @@ export interface GeneratedScene {
   ground: GroundGrid;
   /** A área aberta para lutar: um quadrado de casas andáveis, sem nada que tape a visão. */
   arena: { col: number; row: number; side: number };
+  /** Casas de trilha ou estrada (ar livre): ficam livres de objetos. Só na geração, como os lugares da taverna. */
+  paths?: CellGrid;
   /** Os lugares de mobília da taverna (só na geração: o servidor não guarda, nada muda no arquivo de sessão). */
   places?: TavernPlace[];
 }

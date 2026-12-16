@@ -298,6 +298,12 @@ export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number): Relie
   return relief;
 }
 
+/**
+ * Teto de objetos de uma cena ao ar livre (bosques e enfeites juntos), abaixo do `GEN_CAPS.props`: a cena pesada do
+ * teste de desempenho tem 300 objetos de floresta com vento e fica na régua; ajustado pela medição (B-35, fase 3).
+ */
+export const OUTDOOR_PROP_BUDGET = 450;
+
 /** Um tipo de planta do bosque: peso no sorteio, quanto a copa ocupa (raio em casas, no tamanho 1) e tamanho. */
 export interface GroveEntry {
   kind: PropKind;

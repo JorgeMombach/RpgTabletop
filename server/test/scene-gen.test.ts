@@ -12,6 +12,7 @@ import {
   drawOutdoorGround,
   FOREST_GROVE,
   nearestOpenSquare,
+  OUTDOOR_PROP_BUDGET,
   paintOutdoorGround,
   patchWeights,
   plantGroves,
@@ -1239,6 +1240,104 @@ describe("gerador de cena: taverna", () => {
         assert.deepEqual(fake.places, today.places);
         assert.ok(fake.props.length > 0 && fake.props.every((prop) => prop.kind === "crate"), `${size} ${seed}`);
         assert.notDeepEqual(fake.props, today.props);
+      }
+  });
+});
+
+/** O que todo tipo ao ar livre cumpre (docs/design/gerador.md, *Régua de qualidade*). */
+function assertOutdoorBasics(scene: GeneratedScene, size: SceneSize, label: string) {
+  assert.equal(scene.indoor, false, `fechada em ${label}`);
+  assert.equal(scene.walkable.count(), scene.cols * scene.rows, `casa sem chão em ${label}`);
+  // A área de luta: 8 × 8 (6 × 6 no pequeno), dentro da moldura, sem nada que tape a visão.
+  const { arena } = scene;
+  assert.ok(arena.side >= (size === "small" ? 6 : 8), `arena de ${arena.side} em ${label}`);
+  assert.ok(arena.col >= 0 && arena.row >= 0 && arena.col + arena.side <= scene.cols && arena.row + arena.side <= scene.rows, `arena fora em ${label}`);
+  const paths = scene.paths;
+  assert.ok(paths && paths.count() > 0, `sem trilha em ${label}`);
+  assert.ok(scene.props.length <= OUTDOOR_PROP_BUDGET, `${scene.props.length} objetos em ${label}`);
+  for (const [index, prop] of scene.props.entries()) {
+    assert.deepEqual(parseProp(prop), prop, `objeto em ${label}`);
+    assert.ok(prop.col >= 0 && prop.row >= 0 && prop.col <= scene.cols && prop.row <= scene.rows, `objeto fora em ${label}`);
+    const inArena = prop.col >= arena.col && prop.col <= arena.col + arena.side && prop.row >= arena.row && prop.row <= arena.row + arena.side;
+    assert.ok(!(prop.blocks && inArena), `${prop.kind} tapa a arena em ${label}`);
+    assert.ok(!paths.get(Math.floor(prop.col), Math.floor(prop.row)), `${prop.kind} na trilha em ${prop.col},${prop.row} em ${label}`);
+    for (const other of scene.props.slice(index + 1)) {
+      const room = PROP_DEFAULTS[prop.kind].foot * prop.size + PROP_DEFAULTS[other.kind].foot * other.size;
+      const alongCol = other.col - prop.col;
+      const alongRow = other.row - prop.row;
+      assert.ok(alongCol * alongCol + alongRow * alongRow >= room * room - 1e-9, `${prop.kind} e ${other.kind} encavalados em ${label}`);
+    }
+  }
+  for (const torch of scene.torches) assert.deepEqual(parseMapTorch(torch), torch, `tocha em ${label}`);
+}
+
+/** Terreno em toda a moldura e relevo só de outeiro suave, nunca na arena. */
+function assertOutdoorPaint(scene: GeneratedScene, label: string) {
+  for (let fineRow = 0; fineRow <= scene.rows * TERRAIN_FINE; fineRow++)
+    for (let fineCol = 0; fineCol <= scene.cols * TERRAIN_FINE; fineCol++) {
+      const weights = terrainAt(scene.terrain, fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE);
+      const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
+      assert.ok(total >= 250, `ponto ${fineCol},${fineRow} sem terreno (${total}) em ${label}`);
+      const point = reliefAt(scene.relief, fineCol, fineRow);
+      if (point.level !== 0) assert.deepEqual(point, { level: 1, soft: true, dune: 0 }, `relevo em ${label}`);
+    }
+  for (let row = scene.arena.row; row < scene.arena.row + scene.arena.side; row++)
+    for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++)
+      assert.equal(reliefAt(scene.relief, col * TERRAIN_FINE + 2, row * TERRAIN_FINE + 2).level, 0, `outeiro na arena em ${label}`);
+  assert.ok(Object.keys(scene.terrain).length <= 280, `pedaços de terreno em ${label}`);
+}
+
+describe("gerador de cena: floresta", () => {
+  const cases = casesOf("forest");
+  const TREES: ReadonlySet<string> = new Set(["tree", "pine"]);
+
+  it("mesma semente, mesma floresta; outra semente, outra", () => {
+    const options: SceneGenOptions = { kind: "forest", size: "medium", levels: [1, 1], seed: 42 };
+    assert.equal(JSON.stringify(generateScene(options)), JSON.stringify(generateScene(options)));
+    assert.notEqual(JSON.stringify(generateScene(options).props), JSON.stringify(generateScene({ ...options, seed: 43 }).props));
+  });
+
+  it("a prévia é a cena criada sem a pintura do chão", () => {
+    for (const item of cases.filter((_, index) => index % 3 === 0)) {
+      const preview = generateScene({ kind: "forest", size: item.size, levels: item.levels, seed: item.seed }, "preview");
+      assert.deepEqual(preview.terrain, {});
+      assert.deepEqual(preview.relief, {});
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
+  it("ao ar livre: arena livre, nada na trilha nem encavalado, dentro do orçamento; a trilha atravessa", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assertOutdoorBasics(scene, size, label);
+      assert.equal(scene.walls.length, 0);
+      assert.equal(scene.torches.length, 0);
+      // A trilha principal chega em dois lados opostos da moldura.
+      const paths = scene.paths ?? new CellGrid(0, 0);
+      const touches = (cells: { col: number; row: number }[]) => cells.some(({ col, row }) => paths.get(col, row));
+      const column = (col: number) => Array.from({ length: scene.rows }, (_, row) => ({ col, row }));
+      const line = (row: number) => Array.from({ length: scene.cols }, (_, col) => ({ col, row }));
+      const across = (touches(column(0)) && touches(column(scene.cols - 1))) || (touches(line(0)) && touches(line(scene.rows - 1)));
+      assert.ok(across, `trilha não atravessa em ${label}`);
+    }
+  });
+
+  it("terreno em toda a moldura, outeiros só suaves e fora da arena", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.seed === SEEDS[0])) assertOutdoorPaint(scene, `${size} ${levels} ${seed}`);
+  });
+
+  it("mais árvores no nível alto de Árvores; mais enfeites no alto de Enfeites; mata de verdade no normal", () => {
+    for (const size of SCENE_SIZE_IDS)
+      for (const seed of SEEDS) {
+        const count = (levels: Level[], wanted: (kind: string) => boolean) => generateScene({ kind: "forest", size, levels, seed }).props.filter((prop) => wanted(prop.kind)).length;
+        const isTree = (kind: string) => TREES.has(kind);
+        const isClutter = (kind: string) => !TREES.has(kind) && kind !== "bush";
+        assert.ok(count([2, 1], isTree) > count([0, 1], isTree), `árvores em ${size} ${seed}`);
+        assert.ok(count([1, 2], isClutter) > count([1, 0], isClutter), `enfeites em ${size} ${seed}`);
+        const cells = SCENE_SIZES[size].cols * SCENE_SIZES[size].rows;
+        assert.ok(count([1, 1], isTree) >= cells / 25, `só ${count([1, 1], isTree)} árvores em ${size} ${seed}`);
       }
   });
 });
