@@ -1,0 +1,308 @@
+import { paintTerrain, type TerrainChunks, type TerrainId } from "../terrain";
+import type { Stair } from "../stair";
+import { contourWalls } from "./contour";
+import { CellGrid, largestOpenSquareAt, reachableFrom, stepDistances } from "./grid";
+import { GroundGrid, groundRuns, type GroundKind } from "./ground";
+import { createNoise, fractalNoise, type Noise } from "./noise";
+import { ENTRANCE_ABOVE, ENTRANCE_SIDE, GEN_CAPS, type Level } from "./options";
+import { roundToCent } from "./placement";
+import { createRandom, type Random } from "./random";
+import type { GeneratedScene, SceneDetail } from "./scene";
+
+/**
+ * Caverna (docs/design/gerador.md): salões de contorno torto ligados por passagens que serpenteiam, chão de pedra e
+ * pedra clara em manchas, poças pelo nível *Água*, paredes de rocha sem escada (`contourWalls`) e entrada por cima
+ * (escada de mão num buraco do teto) ou pelo lado (a boca, até a moldura).
+ */
+
+type SizeId = "small" | "medium" | "large";
+
+export interface CaveLevels {
+  halls: Level;
+  water: Level;
+  clutter: Level;
+  /** `ENTRANCE_NONE`, `ENTRANCE_ABOVE` ou `ENTRANCE_SIDE`. */
+  entrance: Level;
+}
+
+/** Um salão: centro e raio, em casas. */
+interface Hall {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/** Salões além do principal, por tamanho e nível de *Salões*. */
+const HALL_COUNTS: Record<SizeId, readonly [number, number, number]> = {
+  small: [2, 3, 4],
+  medium: [3, 5, 7],
+  large: [5, 7, 10],
+};
+/** Raio do salão principal (a área de luta cabe nele mesmo com o contorno torto). */
+const MAIN_RADIUS: Record<SizeId, number> = { small: 5.5, medium: 8, large: 8 };
+/** Raio dos outros salões (menor e maior). */
+const HALL_RADII: Record<SizeId, readonly [number, number]> = {
+  small: [3, 4],
+  medium: [3, 6],
+  large: [4, 7],
+};
+/** Lado mínimo da área de luta: 6 no pequeno, 8 nos outros. */
+const ARENA_MIN: Record<SizeId, number> = { small: 6, medium: 8, large: 8 };
+/** Distância mínima entre dois centros, em somas de raios. */
+const HALL_SPACING = 0.9;
+/** Casas de rocha junto da moldura (só a boca passa). */
+const FRAME_GAP = 2;
+/** Quanto o ruído entorta o contorno dos salões. */
+const SHAPE_WOBBLE = 0.6;
+/** Raio das passagens entre salões (2 a 3 casas de largura) e da boca (3 a 4). */
+const PASSAGE_RADII: readonly number[] = [1.1, 1.5];
+const MOUTH_RADIUS = 1.8;
+/** Acima disto, a casa vira poça, por nível de *Água*. */
+const WATER_THRESHOLDS: readonly number[] = [0.8, 0.7, 0.62];
+const PLACE_ATTEMPTS = 200;
+const PLAN_ATTEMPTS = 10;
+/** Misturas da semente: cada ruído e a pintura têm o seu. */
+const SHAPE_SEED_MIX = 0x2545f491;
+const TONE_SEED_MIX = 0x68e31da4;
+const WATER_SEED_MIX = 0x1b873593;
+const PATH_SEED_MIX = 0x7feb352d;
+
+export function generateCave(seed: number, size: SizeId, cols: number, rows: number, levels: CaveLevels, detail: SceneDetail): GeneratedScene {
+  const fits = (plan: GeneratedScene) => plan.walls.length <= GEN_CAPS.walls && plan.arena.side >= ARENA_MIN[size];
+  let plan = planCave(seed, size, cols, rows, levels);
+  for (let attempt = 1; attempt < PLAN_ATTEMPTS && !fits(plan); attempt++) plan = planCave(seed + attempt, size, cols, rows, levels);
+  if (detail === "preview") return plan;
+  return { ...plan, terrain: paintCaveGround(plan.ground) };
+}
+
+function planCave(seed: number, size: SizeId, cols: number, rows: number, levels: CaveLevels): GeneratedScene {
+  const random = createRandom(seed);
+  const shapeNoise = createNoise((seed ^ SHAPE_SEED_MIX) >>> 0);
+  const toneNoise = createNoise((seed ^ TONE_SEED_MIX) >>> 0);
+  const waterNoise = createNoise((seed ^ WATER_SEED_MIX) >>> 0);
+  const pathNoise = createNoise((seed ^ PATH_SEED_MIX) >>> 0);
+
+  const halls = placeHalls(random, size, cols, rows, levels.halls);
+  const floor = new CellGrid(cols, rows);
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) {
+      const centerX = col + 0.5;
+      const centerY = row + 0.5;
+      let nearest = -Infinity;
+      for (const hall of halls) {
+        const offsetX = centerX - hall.x;
+        const offsetY = centerY - hall.y;
+        nearest = Math.max(nearest, 1 - (offsetX * offsetX + offsetY * offsetY) / (hall.radius * hall.radius));
+      }
+      if (nearest + (fractalNoise(shapeNoise, col, row, { octaves: 3, scale: 0.15 }) - 0.5) * SHAPE_WOBBLE > 0) floor.set(col, row, true);
+    }
+  connections(random, halls).forEach(([from, to], index) => carvePassage(floor, halls[from], halls[to], random.pick(PASSAGE_RADII), pathNoise, index));
+
+  // Rocha junto da moldura; a boca (entrada pelo lado) é cavada depois e passa.
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) if (col < FRAME_GAP || row < FRAME_GAP || col >= cols - FRAME_GAP || row >= rows - FRAME_GAP) floor.set(col, row, false);
+  if (levels.entrance === ENTRANCE_SIDE) {
+    const mouth = mouthTarget(halls, cols, rows);
+    carvePassage(floor, mouth.hall, mouth.outside, MOUTH_RADIUS, pathNoise, halls.length + 1);
+  }
+  smooth(floor);
+
+  // Fica só o pedaço ligado à área de luta (o maior quadrado aberto).
+  const open = largestOpenSquareAt(floor, new CellGrid(cols, rows));
+  const walkable = reachableFrom(floor, { col: open.col, row: open.row });
+  const arena = largestOpenSquareAt(walkable, new CellGrid(cols, rows));
+
+  const ground = new GroundGrid(cols, rows);
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) {
+      if (!walkable.get(col, row)) continue;
+      const wet = fractalNoise(waterNoise, col, row, { octaves: 2, scale: 0.14 }) > WATER_THRESHOLDS[levels.water];
+      const light = fractalNoise(toneNoise, col, row, { octaves: 3, scale: 0.12 }) > 0.5;
+      ground.set(col, row, wet ? "waterShallow" : light ? "stoneLight" : "stone");
+    }
+
+  const walls = contourWalls(walkable);
+  const stairs: Omit<Stair, "id">[] = [];
+  if (levels.entrance === ENTRANCE_ABOVE) {
+    const ladder = ladderUp(walkable, ground, arena);
+    if (ladder) stairs.push(ladder);
+  }
+  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, walls, torches: [], props: [], stairs, walkable, ground, arena };
+}
+
+/** O salão principal primeiro (a área de luta), depois os outros, sem encostar uns nos outros. */
+function placeHalls(random: Random, size: SizeId, cols: number, rows: number, hallsLevel: Level): Hall[] {
+  const inside = (radius: number, span: number) => ({ low: radius + FRAME_GAP + 1, high: span - radius - FRAME_GAP - 1 });
+  const mainRadius = MAIN_RADIUS[size];
+  const mainCols = inside(mainRadius, cols);
+  const mainRows = inside(mainRadius, rows);
+  const halls: Hall[] = [{ x: random.int(mainCols.low, mainCols.high) + 0.5, y: random.int(mainRows.low, mainRows.high) + 0.5, radius: mainRadius }];
+  const wanted = HALL_COUNTS[size][hallsLevel];
+  const [smallest, largest] = HALL_RADII[size];
+  for (let attempt = 0; attempt < PLACE_ATTEMPTS && halls.length < wanted + 1; attempt++) {
+    const radius = random.int(smallest, largest);
+    const spanCols = inside(radius, cols);
+    const spanRows = inside(radius, rows);
+    if (spanCols.high < spanCols.low || spanRows.high < spanRows.low) continue;
+    const hall = { x: random.int(spanCols.low, spanCols.high) + 0.5, y: random.int(spanRows.low, spanRows.high) + 0.5, radius };
+    const crowded = halls.some((other) => {
+      // Quase encostam: os contornos se juntam às vezes, como salões que se abrem um no outro.
+      const room = (hall.radius + other.radius) * HALL_SPACING;
+      return (hall.x - other.x) * (hall.x - other.x) + (hall.y - other.y) * (hall.y - other.y) < room * room;
+    });
+    if (!crowded) halls.push(hall);
+  }
+  return halls;
+}
+
+/** Árvore mínima (Prim, distância ao quadrado) entre os centros e mais um laço a cada 4 salões. */
+function connections(random: Random, halls: Hall[]): [number, number][] {
+  const distance = (first: number, second: number) => {
+    const offsetX = halls[first].x - halls[second].x;
+    const offsetY = halls[first].y - halls[second].y;
+    return offsetX * offsetX + offsetY * offsetY;
+  };
+  const linked = new Set<number>([0]);
+  const pairs: [number, number][] = [];
+  while (linked.size < halls.length) {
+    let best: [number, number] | null = null;
+    for (const inside of linked)
+      for (let outside = 0; outside < halls.length; outside++) {
+        if (linked.has(outside)) continue;
+        if (!best || distance(inside, outside) < distance(best[0], best[1])) best = [inside, outside];
+      }
+    if (!best) break;
+    pairs.push(best);
+    linked.add(best[1]);
+  }
+  for (let loop = 0; loop < Math.floor(halls.length / 4); loop++) {
+    const from = random.int(0, halls.length - 1);
+    const nearest = halls
+      .map((_, index) => index)
+      .filter((index) => index !== from && !pairs.some(([first, second]) => (first === from && second === index) || (first === index && second === from)))
+      .sort((first, second) => distance(from, first) - distance(from, second));
+    if (nearest.length > 0) pairs.push([from, nearest[Math.min(1, nearest.length - 1)]]);
+  }
+  return pairs;
+}
+
+/**
+ * Cava uma passagem de `from` a `to`: a linha reta desviada de lado pelo ruído (mais no meio, nada nas pontas),
+ * marcando as casas cujo centro fica a até `radius` da linha.
+ */
+function carvePassage(floor: CellGrid, from: { x: number; y: number }, to: { x: number; y: number }, radius: number, noise: Noise, salt: number) {
+  const alongX = to.x - from.x;
+  const alongY = to.y - from.y;
+  const length = Math.sqrt(alongX * alongX + alongY * alongY);
+  if (length === 0) return;
+  const normal = { x: -alongY / length, y: alongX / length };
+  const amplitude = Math.min(4, length * 0.15);
+  const steps = Math.ceil(length * 2);
+  for (let step = 0; step <= steps; step++) {
+    const fraction = step / steps;
+    const sway = (fractalNoise(noise, fraction * length * 0.25 + salt * 31.7, salt * 17.3, { octaves: 2, scale: 1 }) - 0.5) * 2 * amplitude * 4 * fraction * (1 - fraction);
+    const pointX = from.x + alongX * fraction + normal.x * sway;
+    const pointY = from.y + alongY * fraction + normal.y * sway;
+    for (let row = Math.floor(pointY - radius); row <= Math.ceil(pointY + radius); row++)
+      for (let col = Math.floor(pointX - radius); col <= Math.ceil(pointX + radius); col++) {
+        const offsetX = col + 0.5 - pointX;
+        const offsetY = row + 0.5 - pointY;
+        if (offsetX * offsetX + offsetY * offsetY <= radius * radius) floor.set(col, row, true);
+      }
+  }
+}
+
+/** O salão mais perto de um lado da moldura e um ponto fora dela, desse lado, para a boca. */
+function mouthTarget(halls: Hall[], cols: number, rows: number): { hall: Hall; outside: { x: number; y: number } } {
+  let best: { gap: number; hall: Hall; outside: { x: number; y: number } } | null = null;
+  for (const hall of halls) {
+    const sides = [
+      { gap: hall.y, outside: { x: hall.x, y: -3 } },
+      { gap: rows - hall.y, outside: { x: hall.x, y: rows + 3 } },
+      { gap: hall.x, outside: { x: -3, y: hall.y } },
+      { gap: cols - hall.x, outside: { x: cols + 3, y: hall.y } },
+    ];
+    for (const side of sides) if (!best || side.gap - hall.radius < best.gap) best = { gap: side.gap - hall.radius, hall, outside: side.outside };
+  }
+  // Sempre há o salão principal.
+  return best ?? { hall: halls[0], outside: { x: -3, y: halls[0].y } };
+}
+
+/**
+ * Limpa o chão: xadrez 2 × 2 vira chão (sem passagem só pela quina), buraco de rocha cercado vira chão, casa de chão
+ * quase sozinha vira rocha. Duas passadas.
+ */
+function smooth(floor: CellGrid) {
+  const { cols, rows } = floor;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let row = 0; row + 1 < rows; row++)
+      for (let col = 0; col + 1 < cols; col++) {
+        const topLeft = floor.get(col, row);
+        const topRight = floor.get(col + 1, row);
+        const bottomLeft = floor.get(col, row + 1);
+        const bottomRight = floor.get(col + 1, row + 1);
+        if (topLeft === bottomRight && topRight === bottomLeft && topLeft !== topRight) {
+          floor.set(col, row, true);
+          floor.set(col + 1, row, true);
+          floor.set(col, row + 1, true);
+          floor.set(col + 1, row + 1, true);
+        }
+      }
+    const next = new CellGrid(cols, rows);
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) {
+        let neighbors = 0;
+        for (let stepRow = -1; stepRow <= 1; stepRow++) for (let stepCol = -1; stepCol <= 1; stepCol++) if ((stepCol !== 0 || stepRow !== 0) && floor.get(col + stepCol, row + stepRow)) neighbors++;
+        const open = floor.get(col, row);
+        next.set(col, row, open ? neighbors > 2 : neighbors >= 5);
+      }
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) floor.set(col, row, next.get(col, row));
+  }
+}
+
+/** Largura da folga (casas) em volta da escada de mão: chão seco nesse quadrado inteiro. */
+const LADDER_CLEARANCE = 2;
+
+/**
+ * Escada de mão subindo para um buraco no teto: na casa de chão seco mais longe da área de luta (em passos) que tem
+ * chão seco em volta, em pé (do pé, embaixo, ao topo, em cima). Sem lugar assim, `null`.
+ */
+function ladderUp(walkable: CellGrid, ground: GroundGrid, arena: { col: number; row: number; side: number }): Omit<Stair, "id"> | null {
+  const distances = stepDistances(walkable, { col: arena.col, row: arena.row });
+  const dry = (col: number, row: number) => walkable.get(col, row) && ground.get(col, row) !== "waterShallow";
+  let best: { col: number; row: number; distance: number } | null = null;
+  for (let row = 0; row < walkable.rows; row++)
+    for (let col = 0; col < walkable.cols; col++) {
+      const distance = distances[row * walkable.cols + col];
+      if (distance < 0 || (best && distance <= best.distance)) continue;
+      const nearArena = col >= arena.col - LADDER_CLEARANCE && col < arena.col + arena.side + LADDER_CLEARANCE && row >= arena.row - LADDER_CLEARANCE && row < arena.row + arena.side + LADDER_CLEARANCE;
+      if (nearArena) continue;
+      let clear = true;
+      for (let stepRow = -LADDER_CLEARANCE; stepRow <= LADDER_CLEARANCE && clear; stepRow++)
+        for (let stepCol = -LADDER_CLEARANCE; stepCol <= LADDER_CLEARANCE && clear; stepCol++) clear = dry(col + stepCol, row + stepRow);
+      if (clear) best = { col, row, distance };
+    }
+  if (!best) return null;
+  const x = roundToCent(best.col + 0.5);
+  return { shape: "ladder", points: [{ x, y: roundToCent(best.row + 1.4) }, { x, y: roundToCent(best.row - 0.4) }], width: 1, material: "wood", exit: "up" };
+}
+
+/** O que cada chão do retrato vira no terreno. */
+const CAVE_TERRAIN: Partial<Record<GroundKind, TerrainId>> = { stone: "stone", stoneLight: "stoneLight", waterShallow: "water" };
+
+/**
+ * Pintura do chão (só no `"full"`): terra escura na moldura toda (fora do chão, nunca o couro da mesa) e o retrato
+ * por cima, uma passada retangular por trecho.
+ */
+function paintCaveGround(ground: GroundGrid): TerrainChunks {
+  const terrain: TerrainChunks = {};
+  const clip = { cols: ground.cols, rows: ground.rows };
+  paintTerrain(terrain, { terrain: "dirtDark", radius: 1, strength: 1, points: [], rect: { from: { x: 0, y: 0 }, to: { x: ground.cols, y: ground.rows } } }, new Map(), clip);
+  groundRuns(ground, (kind, row, fromCol, toCol) => {
+    const paint = CAVE_TERRAIN[kind];
+    if (!paint) return;
+    paintTerrain(terrain, { terrain: paint, radius: 1, strength: 1, points: [], rect: { from: { x: fromCol, y: row }, to: { x: toCol, y: row + 1 } } }, new Map(), clip);
+  });
+  return terrain;
+}
+

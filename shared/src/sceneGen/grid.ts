@@ -53,6 +53,26 @@ export function reachableFrom(grid: CellGrid, start: GridPos): CellGrid {
   return reached;
 }
 
+/** Passos (4 vizinhos, pelas casas marcadas) de `start` até cada casa; -1 onde não chega. Índice `row * cols + col`. */
+export function stepDistances(grid: CellGrid, start: GridPos): Int32Array {
+  const distances = new Int32Array(grid.cols * grid.rows).fill(-1);
+  if (!grid.get(start.col, start.row)) return distances;
+  distances[start.row * grid.cols + start.col] = 0;
+  const queue: GridPos[] = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const cell = queue[head];
+    const distance = distances[cell.row * grid.cols + cell.col];
+    for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const col = cell.col + stepCol;
+      const row = cell.row + stepRow;
+      if (!grid.get(col, row) || distances[row * grid.cols + col] >= 0) continue;
+      distances[row * grid.cols + col] = distance + 1;
+      queue.push({ col, row });
+    }
+  }
+  return distances;
+}
+
 /** Lado do maior quadrado de casas marcadas em `grid` sem nenhuma marcada em `blocked`. */
 export function largestOpenSquare(grid: CellGrid, blocked: CellGrid): number {
   return largestOpenSquareAt(grid, blocked).side;

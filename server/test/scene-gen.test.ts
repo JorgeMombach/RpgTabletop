@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   CellGrid,
+  contourWalls,
   createNoise,
   createRandom,
   floorAt,
@@ -523,6 +524,136 @@ describe("gerador de cena: entrada da masmorra", () => {
       assert.equal(scene.stairs.length, 0, `escada em ${label}`);
       assert.ok(touchesFrame(scene), `sem saída na moldura em ${label}`);
     }
+  });
+});
+
+describe("gerador de cena: contorno sem escada", () => {
+  const isDiagonal = (wall: Pick<Wall, "from" | "to">) => wall.from.col !== wall.to.col && wall.from.row !== wall.to.row;
+
+  it("um retângulo vira 4 lados retos e 4 cantos chanfrados, fechado", () => {
+    const grid = new CellGrid(10, 10);
+    grid.fillRect(2, 2, 4, 3);
+    const walls = contourWalls(grid);
+    assert.equal(walls.length, 8);
+    assert.equal(walls.filter(isDiagonal).length, 4);
+    const scene = { ...generateScene({ kind: "dungeon", size: "small", levels: [0, 0, 0], seed: 1 }), cols: 10, rows: 10, walkable: grid, walls };
+    assertClosed(scene, "retângulo");
+  });
+
+  it("nada de parede na linha da moldura: o chão que encosta nela fica aberto", () => {
+    const grid = new CellGrid(10, 10);
+    grid.fillRect(0, 3, 4, 3);
+    const walls = contourWalls(grid);
+    for (const wall of walls) {
+      for (const point of [wall.from, wall.to]) assert.ok(point.col >= 0 && point.row >= 0 && point.col <= 10 && point.row <= 10, "ponta fora da moldura");
+      assert.ok(!(wall.from.col === 0 && wall.to.col === 0), "parede na moldura");
+    }
+    for (const wall of walls) assert.deepEqual(parseWall(wall), wall);
+  });
+
+  it("um degrau de escada vira uma diagonal só", () => {
+    // Escada de 6 degraus: cada linha uma casa mais para a direita.
+    const grid = new CellGrid(20, 20);
+    for (let row = 2; row < 14; row++) grid.fillRect(2, row, 2 + row, 1);
+    const longDiagonals = contourWalls(grid).filter((wall) => isDiagonal(wall) && (wall.to.col - wall.from.col) ** 2 + (wall.to.row - wall.from.row) ** 2 > 25);
+    assert.ok(longDiagonals.length >= 1, "o degrau ficou em escada");
+  });
+});
+
+describe("gerador de cena: caverna", () => {
+  const cases = casesOf("cave");
+  const caveLevels = (overrides: Partial<Record<"halls" | "water" | "clutter" | "entrance", Level>>): Level[] =>
+    KIND_LEVELS.cave.map((key) => overrides[key as "halls" | "water" | "clutter" | "entrance"] ?? 1);
+
+  it("mesma semente, mesma caverna; outra semente, outras paredes", () => {
+    const options: SceneGenOptions = { kind: "cave", size: "medium", levels: caveLevels({}), seed: 3 };
+    assert.equal(JSON.stringify(generateScene(options)), JSON.stringify(generateScene(options)));
+    assert.notDeepEqual(generateScene({ ...options, seed: 4 }).walls, generateScene(options).walls);
+  });
+
+  it("a prévia é a cena criada sem a pintura do chão", () => {
+    for (const item of cases.filter((_, index) => index % 3 === 0)) {
+      const preview = generateScene({ kind: "cave", size: item.size, levels: item.levels, seed: item.seed }, "preview");
+      const { terrain: _terrain, floors: _floors, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
+  it("tudo se alcança da área de luta, que é grande o bastante; fechada por paredes de rocha", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.wallStyle, "rock");
+      assert.equal(scene.indoor, true);
+      const reached = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row });
+      assert.equal(reached.count(), scene.walkable.count(), `casa sem caminho em ${label}`);
+      assert.ok(scene.arena.side >= (size === "small" ? 6 : 8), `arena de ${scene.arena.side} em ${label}`);
+      for (let row = scene.arena.row; row < scene.arena.row + scene.arena.side; row++)
+        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++) assert.ok(scene.walkable.get(col, row), `arena fora do chão em ${label}`);
+      assertClosed(scene, label);
+    }
+  });
+
+  it("sem escada: paredes diagonais, nenhuma curta demais, todas válidas e dentro dos tetos", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.walls.some((wall) => wall.from.col !== wall.to.col && wall.from.row !== wall.to.row), `sem diagonal em ${label}`);
+      assert.ok(scene.walls.length <= 420, `${scene.walls.length} paredes em ${label}`);
+      assert.ok(Object.keys(scene.terrain).length <= 280, `terreno demais em ${label}`);
+      for (const wall of scene.walls) {
+        assert.deepEqual(parseWall(wall), wall, `parede em ${label}`);
+        for (const point of [wall.from, wall.to]) assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
+      }
+    }
+  });
+
+  it("o retrato do chão: pedra, pedra clara e poças no chão; rocha fora", () => {
+    for (const { size, levels, seed, scene } of cases)
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          const kind = scene.ground.get(col, row);
+          if (scene.walkable.get(col, row)) assert.ok(kind === "stone" || kind === "stoneLight" || kind === "waterShallow", `${kind} no chão em ${size} ${levels} ${seed}`);
+          else assert.equal(kind, "rock", `${size} ${levels} ${seed} em ${col},${row}`);
+        }
+  });
+
+  it("mais água no nível alto de Água; mais chão no nível alto de Salões", () => {
+    for (const size of SCENE_SIZE_IDS) {
+      const sum = (levels: Level[], measure: (scene: GeneratedScene) => number) => SEEDS.reduce((total, seed) => total + measure(generateScene({ kind: "cave", size, levels, seed })), 0);
+      const water = (scene: GeneratedScene) => scene.ground.count("waterShallow");
+      assert.ok(sum(caveLevels({ water: 2 }), water) > sum(caveLevels({ water: 0 }), water), `água sem efeito em ${size}`);
+      const floor = (scene: GeneratedScene) => scene.walkable.count();
+      assert.ok(sum(caveLevels({ halls: 2 }), floor) > sum(caveLevels({ halls: 0 }), floor), `salões sem efeito em ${size}`);
+    }
+  });
+
+  it("entrada: escada de mão por cima, boca na moldura pelo lado, nada com Nenhuma", () => {
+    const touchesFrame = (scene: GeneratedScene) => {
+      for (let col = 0; col < scene.cols; col++) if (scene.walkable.get(col, 0) || scene.walkable.get(col, scene.rows - 1)) return true;
+      for (let row = 0; row < scene.rows; row++) if (scene.walkable.get(0, row) || scene.walkable.get(scene.cols - 1, row)) return true;
+      return false;
+    };
+    for (const size of SCENE_SIZE_IDS)
+      for (const seed of SEEDS) {
+        const label = `${size} ${seed}`;
+        const none = generateScene({ kind: "cave", size, levels: caveLevels({ entrance: 0 }), seed });
+        assert.equal(none.stairs.length, 0, `escada sem entrada em ${label}`);
+        assert.ok(!touchesFrame(none), `chão na moldura sem entrada em ${label}`);
+        const above = generateScene({ kind: "cave", size, levels: caveLevels({ entrance: 1 }), seed });
+        assert.equal(above.stairs.length, 1, `sem escada em ${label}`);
+        const [ladder] = above.stairs;
+        assert.deepEqual(parseStair(ladder), ladder, `escada inválida em ${label}`);
+        assert.equal(ladder.shape, "ladder");
+        assert.equal(ladder.exit, "up");
+        for (const point of ladder.points) assert.ok(above.walkable.get(Math.floor(point.x), Math.floor(point.y)), `escada fora do chão em ${label}`);
+        const walls = above.walls.map((wall, index) => ({ ...wall, id: String(index) }));
+        const [foot, top] = ladder.points;
+        assert.ok(!walls.some((wall) => segmentsMeet(foot, top, { x: wall.from.col, y: wall.from.row }, { x: wall.to.col, y: wall.to.row })), `escada cruza parede em ${label}`);
+        assert.ok(!touchesFrame(above), `chão na moldura por cima em ${label}`);
+        const side = generateScene({ kind: "cave", size, levels: caveLevels({ entrance: 2 }), seed });
+        assert.equal(side.stairs.length, 0, `escada pelo lado em ${label}`);
+        assert.ok(touchesFrame(side), `sem boca em ${label}`);
+      }
   });
 });
 
