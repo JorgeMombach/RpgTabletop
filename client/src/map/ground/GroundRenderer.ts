@@ -577,6 +577,11 @@ export class GroundRenderer {
     this.water.setFields(fields);
   }
 
+  /** Cena fechada: lago e rio bem mais escuros (B-35). */
+  setIndoorWater(indoor: boolean) {
+    this.water.setIndoor(indoor);
+  }
+
   /** Alguma água aparece na tela agora (para não animar à toa). */
   visibleWater(view: GroundView): boolean {
     return this.water.visible(view);

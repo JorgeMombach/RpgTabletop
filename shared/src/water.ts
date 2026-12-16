@@ -31,6 +31,11 @@ export interface WaterField {
   sea: Float32Array;
   /** Tipo de costa nos pixels de terra junto ao mar (`SHORE_*`); 0 no resto. */
   shore: Uint8Array<ArrayBuffer>;
+  /**
+   * Margem de pedra de lago e rio (0 a 1, macia): 1 na terra de pedra (ou com relevo mais alto) e na água até ~1 casa
+   * dela, onde fica o barranco; 0 junto ao mar (lá vale a costa). B-35, caverna: a poça cercada de pedra.
+   */
+  rock: Float32Array;
 }
 
 /** Tipos de costa do mar: nada, praia (areia, terra batida), pedra (pedra ou relevo mais alto), margem (o resto). */
@@ -46,6 +51,10 @@ const ROCK_TERRAINS: ReadonlySet<TerrainId> = new Set<TerrainId>(["stone", "ston
 const SEA_OPEN_CELLS = 2;
 /** Até onde o campo da água preenche o vazio junto ao mar: a folga inteira do campo (a beira some pelo desenho). */
 const SEA_FILL_CELLS = SEA_OPEN_CELLS + 2;
+
+/** Até onde (casas) a margem de pedra entra na água (o barranco tem até ~0,6 casa, e a terra de pedra para um pouco antes da beira) e o quanto ela se espalha macia. */
+const ROCK_BANK_REACH_CELLS = 1.5;
+const ROCK_BANK_BLUR_CELLS = 0.5;
 
 /** Ponto fino conta como água com mais da metade de água (rasa + funda). */
 const WATER_THRESHOLD = 127;
@@ -343,6 +352,8 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
   const deep = new Float32Array(width * height);
   const sea = new Float32Array(width * height);
   const shore = new Uint8Array(width * height);
+  // terra de pedra junto de lago ou rio (não do mar)
+  const rockLand = new Float32Array(width * height);
   for (let py = 0; py < height; py++) {
     const fy = ((py + 0.5) / perCell) * TERRAIN_FINE;
     const j0 = Math.floor(fy);
@@ -364,6 +375,7 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
       if (inside[index] === 0) {
         const nearest = Math.min(fineRows - 1, Math.round(fy)) * fineCols + Math.min(fineCols - 1, Math.round(fx));
         if (nearSea[nearest] > 0) shore[index] = landKind[nearest];
+        else if (landKind[nearest] === SHORE_ROCK) rockLand[index] = 1;
       }
     }
   }
@@ -382,7 +394,33 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
     if (inside[index] === 0 || sea[index] <= 0.5) continue;
     shore[index] = rockNear[index] > 0 ? SHORE_ROCK : beachNear[index] > 0 ? SHORE_BEACH : bankNear[index] > 0 ? SHORE_BANK : SHORE_NONE;
   }
-  return { rect, perCell, width, height, sdf: signedDistance(inside, width, height), deep, sea, shore };
+  // Margem de pedra: a terra de pedra avança uma casa sobre a água (o barranco) e a passagem fica macia.
+  const rock = boxBlur(waterHalfWidth(rockLand, width, height, ROCK_BANK_REACH_CELLS * perCell), width, height, Math.round(ROCK_BANK_BLUR_CELLS * perCell));
+  for (let index = 0; index < rock.length; index++) if (sea[index] > 0.5 || shore[index] !== SHORE_NONE) rock[index] = 0;
+  return { rect, perCell, width, height, sdf: signedDistance(inside, width, height), deep, sea, shore, rock };
+}
+
+/** Média num quadrado de lado `2·radius + 1` (fora do campo conta como a borda), separável, em tempo linear. */
+function boxBlur(values: Float32Array, width: number, height: number, radius: number): Float32Array {
+  if (radius <= 0) return values;
+  const pass = (source: Float32Array, count: number, lines: number, at: (line: number, index: number) => number) => {
+    const out = new Float32Array(source.length);
+    const span = 2 * radius + 1;
+    for (let line = 0; line < lines; line++) {
+      const read = (index: number) => source[at(line, Math.min(count - 1, Math.max(0, index)))];
+      let sum = 0;
+      for (let index = -radius; index <= radius; index++) sum += read(index);
+      for (let index = 0; index < count; index++) {
+        out[at(line, index)] = sum / span;
+        sum += read(index + radius + 1) - read(index - radius);
+      }
+    }
+    return out;
+  };
+  const rows = pass(values, width, height, (row, col) => row * width + col);
+  const blurred = pass(rows, height, width, (col, row) => row * width + col);
+  for (let index = 0; index < blurred.length; index++) blurred[index] = Math.min(1, Math.max(0, blurred[index]));
+  return blurred;
 }
 
 interface Segment {

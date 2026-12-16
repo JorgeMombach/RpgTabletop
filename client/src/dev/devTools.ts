@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18", "agua-caverna"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -141,6 +141,20 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await must("stair:add", { shape: "path", points: [{ x: 2, y: 9 }, { x: 5, y: 11.5 }, { x: 10, y: 12 }, { x: 14, y: 10.5 }, { x: 16, y: 7 }], width: 2, material: "wood", exit: "up" });
     await must("bridge:add", { from: { x: 6.5, y: 6 }, to: { x: 13.5, y: 6 }, width: 2, kind: "plank" });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-35, água de caverna: lago cercado de pedra (margem de pedra) e lago cercado de grama (margem de terra, como
+  // antes), com uma fogueira entre eles e tochas de vara; para a cena fechada, `weather:set` com `indoor: true`
+  "agua-caverna": async () => {
+    await must("battle:grid", { frame: { cols: 26, rows: 12, style: "stone" } });
+    await rect("grass", [0, 0], [26, 12]);
+    await rect("stone", [0, 0], [13, 12]);
+    await rect("stoneLight", [3, 8], [9, 12]);
+    await must("terrain:paint", { terrain: "water", radius: 2.6, strength: 1, points: [5, 5, 7.5, 6, 8.5, 4] });
+    await must("terrain:paint", { terrain: "water", radius: 2.6, strength: 1, points: [17.5, 5, 20, 6, 21, 4] });
+    for (const [style, col, row] of [["campfire", 10.5, 6], ["stick", 3, 2.5], ["stick", 10.5, 9], ["stick", 23, 9]] as const) await must("maptorch:add", { col, row, style });
+    // a parte de pedra fechada por paredes de rocha, como a caverna (a luz das tochas conta com as paredes)
+    await must("battle:grid", { wallStyle: "rock" });
+    for (const [from, to] of [[[0.5, 0.5], [12.5, 0.5]], [[12.5, 0.5], [12.5, 11.5]], [[12.5, 11.5], [0.5, 11.5]], [[0.5, 11.5], [0.5, 0.5]]] as const) await must("wall:add", { from: { col: from[0], row: from[1] }, to: { col: to[0], row: to[1] } });
   },
   // vários terrenos com bordas entre eles e um mar, sem clima (o chão guardado em blocos, B-21: antes e depois iguais)
   terreno: async () => {

@@ -24,6 +24,8 @@ self.onmessage = (event: MessageEvent<WaterJob>) => {
     const perCell = fieldScale(rect, preferred, MAX_FIELD_SIDE);
     const field = waterField(chunks, rect, perCell, relief, frame ?? undefined);
     const river = riverField(field, currents);
+    // 4º canal do rio (era sempre 0): a margem de pedra de lago e rio
+    for (let index = 0; index < field.rock.length; index++) river[index * 4 + 3] = field.rock[index];
     // distância, parte funda e meia largura da água em volta (em casas: o barranco do rio fino fica proporcional)
     const halfWidth = waterHalfWidth(field.sdf, field.width, field.height, HALF_WIDTH_REACH * perCell);
     const sdfDeep = new Uint16Array(field.width * field.height * 4);

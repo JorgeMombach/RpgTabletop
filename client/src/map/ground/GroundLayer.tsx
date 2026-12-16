@@ -52,8 +52,8 @@ const FRAME_MS = 33;
 export const ZOOM_SETTLE_MS = 150;
 /** Relevo vazio (a água sem mar não depende do relevo). */
 const NO_RELIEF: ReliefChunks = {};
-/** Espera depois do último traço de relevo antes de refazer a costa do mar (pintar relevo não refaz a água a cada traço). */
-const SEA_RELIEF_SETTLE_MS = 600;
+/** Espera depois do último traço de relevo antes de refazer as margens da água (pintar relevo não refaz a água a cada traço). */
+const RELIEF_SETTLE_MS = 600;
 /** Passo da hora (minutos) em que a sombra do relevo acompanha o sol (B-31). */
 const RELIEF_SUN_STEP = 30;/** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
 const ZOOM_OUT_MARGIN = 1.4;
@@ -517,15 +517,16 @@ export const GroundLayer = memo(function GroundLayer({
     setVersion((value) => value + 1);
   }, [renderer, dunes, dust.level, dust.direction, reduceDust]);
 
-  // O relevo só vai para a água com mar na cena (a costa junto a relevo mais alto vira penhasco); sem mar, pintar
-  // relevo não refaz as contas da água. Com mar, a costa acompanha o relevo só quando o pincel para.
-  const hasSea = useMemo(() => Object.values(committed).some((chunk) => chunk.sea !== undefined), [committed]);
-  const [seaRelief, setSeaRelief] = useState<ReliefChunks>(() => (hasSea ? relief : NO_RELIEF));
+  // O relevo só vai para a água com água na cena (a costa do mar e a margem de lago e rio junto a relevo mais alto
+  // viram pedra); sem água, pintar relevo não refaz as contas dela. Com água, a margem acompanha o relevo só quando o
+  // pincel para.
+  const hasWater = useMemo(() => Object.values(committed).some((chunk) => chunk.sea !== undefined || chunk.water !== undefined || chunk.waterDark !== undefined), [committed]);
+  const [waterRelief, setWaterRelief] = useState<ReliefChunks>(() => (hasWater ? relief : NO_RELIEF));
   useEffect(() => {
-    if (!hasSea) return void setSeaRelief(NO_RELIEF);
-    const timer = setTimeout(() => setSeaRelief(relief), SEA_RELIEF_SETTLE_MS);
+    if (!hasWater) return void setWaterRelief(NO_RELIEF);
+    const timer = setTimeout(() => setWaterRelief(relief), RELIEF_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [hasSea, relief]);
+  }, [hasWater, relief]);
 
   // A moldura entra nas contas da água (fora dela, sem pintura): só o tamanho, para não refazer à toa.
   const frameCols = frameInput?.frame.cols;
@@ -543,11 +544,11 @@ export const GroundLayer = memo(function GroundLayer({
     }
     const timer = window.setTimeout(() => {
       jobId.current += 1;
-      const job: WaterJob = { id: jobId.current, chunks: committed, currents, rocks, perCell: PER_CELL, relief: seaRelief, frame: waterFrame };
+      const job: WaterJob = { id: jobId.current, chunks: committed, currents, rocks, perCell: PER_CELL, relief: waterRelief, frame: waterFrame };
       worker.postMessage(job);
     }, SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [worker, committed, currents, rocks, seaRelief, waterFrame]);
+  }, [worker, committed, currents, rocks, waterRelief, waterFrame]);
 
   // Resolução dinâmica (docs/design/desempenho.md): o regulador vive com o mapa; a fração atual fica nas saídas do chão
   // (o medidor de fps mostra).
@@ -673,6 +674,13 @@ export const GroundLayer = memo(function GroundLayer({
     renderer.setWeather(weatherInput);
     setVersion((value) => value + 1);
   }, [renderer, weatherInput]);
+
+  // Cena fechada: a água escurece (B-35, caverna).
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setIndoorWater(weather.indoor === true);
+    setVersion((value) => value + 1);
+  }, [renderer, weather.indoor]);
 
   // Efeito que acompanha um token: anda junto no arrasto (em casas).
   useEffect(() => {

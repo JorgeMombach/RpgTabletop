@@ -140,6 +140,15 @@ Receita (o que os testes não determinam):
 - [ ] **Passo 2:** falha. **Passo 3:** implementar. **Passo 4:** passa.
 - [ ] **Passo 5:** `git commit -m "B-35: planta da caverna (salões, passagens, poças e contorno sem escada)"`
 
+### Tarefa 5a: Água de caverna (pedido do dono, 2026-12-16)
+
+A água de hoje (rio e lago, `water` e `waterDark`) é clara demais para caverna e sempre tem barranco de terra. **Sem terreno novo** (opção 2, escolhida pelo dono): os 12 terrenos enchem as 3 texturas RGBA de pesos, e um 13º pediria uma 4ª textura em todo o chão. Em vez disso:
+
+- **Margem pelo chão em volta**, como já faz o mar: lago e rio cercados de pedra, pedra clara ou relevo alto ganham margem de pedra (curta, baixa, cinza); na grama, terra e areia a margem de terra fica como era. Campo `rock` em `waterField` (`shared/src/water.ts`: terra de pedra até 1,5 casa da beira, borrada em 0,5 casa; zero no mar), levado no 4º canal da textura `river` pelo Worker e lido por `rockBankAt` no assado da margem (largura, altura e cor).
+- **Água escura em cena fechada** (`weather.indoor`): só a superfície do lago e do rio (absorção forte, tom quase preto, cáustica e brilho de sol cortados); o mar não muda. `WaterPass.setIndoor`, `GroundRenderer.setIndoorWater`, efeito no `GroundLayer`.
+- Mapas antigos mudam só onde lago encosta em pedra ou há água em cena fechada.
+- Conferência: `rpgDev.cena("agua-caverna")` (lago em pedra com paredes e lago na grama, fogueira e tochas de vara), fotos de dia e cena fechada antes e depois. **Aprovado pelo dono (2026-12-16).** As poças da caverna (`water`) já ficam escuras e com margem de pedra sem mudar o gerador.
+
 ### Tarefa 5: Caverna, chão, luz, enfeites e janela
 
 **Files:** Modify `cave.ts`, `scene.ts` (`relief`), `server/src/actions/scenes.ts`, `ScenePreview.tsx`, `SceneGenDialog.tsx`, `i18n/{pt-BR,en,es}.ts`; Test `scene-gen.test.ts`; Docs CHANGELOG, `docs/testes/2.18.md`, *Notas* do B-35

@@ -33,6 +33,8 @@ export class WaterPass {
   private bakedFor = "";
   /** Sobe a cada troca de grupos ou da terra. */
   private version = 0;
+  /** Cena fechada: lago e rio bem mais escuros. */
+  private indoor = false;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.programs = new ProgramCache(gl, WATER_VERTEX, "aCorner");
@@ -109,6 +111,11 @@ export class WaterPass {
     if (this.dirt) this.gl.deleteTexture(this.dirt);
     this.dirt = imageTexture(this.gl, image);
     this.version++;
+  }
+
+  /** Cena fechada (masmorra, caverna): a água fica escura (B-35). Só a superfície muda: nada a assar de novo. */
+  setIndoor(indoor: boolean) {
+    this.indoor = indoor;
   }
 
   /** Troca os grupos de água (o que o Worker calculou) e assa o terreno de cada um. */
@@ -233,6 +240,7 @@ export class WaterPass {
     gl.uniform1f(uniformOf(gl, program, "uTime"), time);
     gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
     gl.uniform1f(uniformOf(gl, program, "uCellDevice"), view.cellPx * view.scale * (width / view.width));
+    gl.uniform1f(uniformOf(gl, program, "uIndoor"), this.indoor ? 1 : 0);
     for (const group of this.groups) {
       const { field } = group;
       if (!this.onScreen(field, view)) continue;
