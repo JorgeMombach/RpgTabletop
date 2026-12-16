@@ -85,13 +85,13 @@
 
 ### Tarefa 3: Costa (`coast.ts`)
 
-- [ ] Níveis *Mar*, *Rochas*, *Enfeites* (`KIND_LEVELS.coast = ["seaShare", "rocks", "clutter"]`).
-- [ ] Planta: linha de costa num lado comprido; areia, depois grama com manchas; trilha de terra batida descendo da borda de terra até a praia; arena na areia ou na grama junto dela; trechos de costa de pedra com um degrau de relevo (penhasco baixo) por *Rochas*; bosques só na terra, longe da areia.
-- [ ] Píer de tábuas saindo da praia (fora da costa de pedra e da arena), com barco a remo ao lado; barco a vela no mar (médio e grande).
-- [ ] Enfeites: destroços e caixotes na areia, pedregulhos no mar e na areia por *Rochas*, capim alto na divisa areia/grama, barco a remo virado na areia.
-- [ ] Janela e rótulos (*Costa*, *Mar* com *Pouco/Normal/Muito*, *Rochas*).
-- [ ] Testes: semente; prévia; mar encosta na moldura do lado sorteado; areia entre mar e grama em todo trecho sem pedra; píer encosta na areia e termina no mar; barcos na água (o a remo do píer, a ≤ 1 casa dela); árvore nunca na areia nem na água; tudo andável se alcança da arena; níveis.
-- [ ] Tela e foto.
+- [x] Níveis *Mar*, *Rochas*, *Enfeites* (`KIND_LEVELS.coast = ["seaShare", "rocks", "clutter"]`).
+- [x] Planta: linha de costa num lado comprido; areia, depois grama com manchas; trilha de terra batida descendo da borda de terra até a praia; arena na areia ou na grama junto dela; trechos de costa de pedra com um degrau de relevo (penhasco baixo) por *Rochas*; bosques só na terra, longe da areia.
+- [x] Píer de tábuas saindo da praia (fora da costa de pedra e da arena), com barco a remo ao lado; barco a vela no mar (médio e grande).
+- [x] Enfeites: destroços e caixotes na areia, pedregulhos no mar e na areia por *Rochas*, capim alto na divisa areia/grama, barco a remo virado na areia.
+- [x] Janela e rótulos (*Costa*, *Mar* com *Pouco/Normal/Muito*, *Rochas*).
+- [x] Testes: semente; prévia; mar encosta na moldura do lado sorteado; areia entre mar e grama em todo trecho sem pedra; píer encosta na areia e termina no mar; barcos na água (o a remo do píer, a ≤ 1 casa dela); árvore nunca na areia nem na água; tudo andável se alcança da arena; níveis.
+- [x] Tela e foto.
 
 ### Tarefa 4: Mar (`sea.ts`)
 

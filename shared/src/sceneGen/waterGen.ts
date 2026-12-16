@@ -104,7 +104,7 @@ function riverCover(river: River, noise: Noise, x: number, y: number): { water: 
 }
 
 /** Do lado da costa: quanto se entra na cena a partir dela (`inland`) e a posição ao longo dela (`along`). */
-function coastAxes(coast: Coast, cols: number, rows: number, x: number, y: number): { inland: number; along: number } {
+export function coastAxes(coast: Coast, cols: number, rows: number, x: number, y: number): { inland: number; along: number } {
   switch (coast.side) {
     case "top":
       return { inland: y, along: x };
@@ -117,16 +117,36 @@ function coastAxes(coast: Coast, cols: number, rows: number, x: number, y: numbe
   }
 }
 
+/** O ponto (x, y) da cena a `inland` casas da moldura do lado da costa, na posição `along` ao longo dela. */
+export function coastPoint(coast: Coast, cols: number, rows: number, along: number, inland: number): { x: number; y: number } {
+  switch (coast.side) {
+    case "top":
+      return { x: along, y: inland };
+    case "bottom":
+      return { x: along, y: rows - inland };
+    case "left":
+      return { x: inland, y: along };
+    case "right":
+      return { x: cols - inland, y: along };
+  }
+}
+
+/** A costa na posição `along`: onde fica a beira (casas da moldura), a largura da praia e quanto é de pedra (0 a 1). */
+export function coastProfile(coast: Coast, noise: Noise, along: number): { shore: number; beach: number; rocky: number } {
+  // Ruídos só ao longo da costa (uma linha), para a beira não fazer ilhas soltas.
+  const shore = coast.depth + (fractalNoise(noise, along, 31.7, { octaves: 3, scale: 0.08 }) - 0.5) * 2 * coast.wobble;
+  const beach = coast.beach + (fractalNoise(noise, along, 77.1, { octaves: 2, scale: 0.15 }) - 0.5) * 2 * BEACH_WOBBLE;
+  const rocky = coast.rockCut >= 1 ? 0 : blendAcross(fractalNoise(noise, along, 140.3, { octaves: 2, scale: 0.06 }), coast.rockCut, ROCK_BLEND);
+  return { shore, beach, rocky };
+}
+
 /** Mar, areia e pedra de uma costa no ponto. */
 function coastCover(coast: Coast, plan: WaterPlan, x: number, y: number): { sea: number; sand: number; stone: number } {
   const { inland, along } = coastAxes(coast, plan.cols, plan.rows, x, y);
-  // Ruídos só ao longo da costa (uma linha), para a beira não fazer ilhas soltas.
-  const shore = coast.depth + (fractalNoise(plan.noise, along, 31.7, { octaves: 3, scale: 0.08 }) - 0.5) * 2 * coast.wobble;
+  const { shore, beach, rocky } = coastProfile(coast, plan.noise, along);
   const fromShore = inland - shore;
   const sea = blendAcross(-fromShore, 0, SHORE_BLEND);
-  const beach = coast.beach + (fractalNoise(plan.noise, along, 77.1, { octaves: 2, scale: 0.15 }) - 0.5) * 2 * BEACH_WOBBLE;
   const strip = (1 - sea) * blendAcross(beach - fromShore, 0, BEACH_BLEND);
-  const rocky = coast.rockCut >= 1 ? 0 : blendAcross(fractalNoise(plan.noise, along, 140.3, { octaves: 2, scale: 0.06 }), coast.rockCut, ROCK_BLEND);
   return { sea, sand: strip * (1 - rocky), stone: strip * rocky };
 }
 

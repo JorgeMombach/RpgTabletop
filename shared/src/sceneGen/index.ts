@@ -1,5 +1,6 @@
 // Gerador de cena (B-35, docs/design/gerador.md).
 import { generateCave } from "./cave";
+import { generateCoast } from "./coast";
 import { generateDungeon } from "./dungeon";
 import { generateClearing } from "./clearing";
 import { generateField } from "./field";
@@ -45,5 +46,7 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
       return generateField(options.seed, options.size, cols, rows, { trees: level("trees"), stones: level("stones"), clutter: level("clutter") }, detail);
     case "river":
       return generateRiver(options.seed, options.size, cols, rows, { riverWidth: level("riverWidth"), trees: level("trees"), clutter: level("clutter") }, detail);
+    case "coast":
+      return generateCoast(options.seed, options.size, cols, rows, { seaShare: level("seaShare"), rocks: level("rocks"), clutter: level("clutter") }, detail);
   }
 }

@@ -1838,6 +1838,147 @@ describe("gerador de cena: campo com rio", () => {
   });
 });
 
+describe("gerador de cena: costa", () => {
+  const cases = casesOf("coast");
+  /** O que pode ficar no mar (o barco a remo também vai na areia). */
+  const IN_SEA: ReadonlySet<string> = new Set(["rowboat", "sailboat", "boulder"]);
+  const ON_SHORE: ReadonlySet<string> = new Set(["rowboat", "wreckage", "crate", "barrel", "planks", "stones", "boulder"]);
+  const TREES: ReadonlySet<string> = new Set(["tree", "pine"]);
+  const groundAt = (scene: GeneratedScene, x: number, y: number) => scene.ground.get(Math.floor(x), Math.floor(y));
+  /** As casas da borda de cada lado da moldura. */
+  const edgeCells = (scene: GeneratedScene, side: "top" | "bottom" | "left" | "right") =>
+    side === "top" || side === "bottom"
+      ? Array.from({ length: scene.cols }, (_, col) => scene.ground.get(col, side === "top" ? 0 : scene.rows - 1))
+      : Array.from({ length: scene.rows }, (_, row) => scene.ground.get(side === "left" ? 0 : scene.cols - 1, row));
+
+  it("mesma semente, mesma costa; outra semente, outra", () => {
+    const options: SceneGenOptions = { kind: "coast", size: "medium", levels: [1, 1, 1], seed: 42 };
+    assert.equal(JSON.stringify(generateScene(options)), JSON.stringify(generateScene(options)));
+    assert.notEqual(JSON.stringify(generateScene(options).props), JSON.stringify(generateScene({ ...options, seed: 43 }).props));
+  });
+
+  it("a prévia é a cena criada sem a pintura do chão nem o piso do píer", () => {
+    for (const item of cases.filter((_, index) => index % 3 === 0)) {
+      const preview = generateScene({ kind: "coast", size: item.size, levels: item.levels, seed: item.seed }, "preview");
+      assert.deepEqual(preview.terrain, {});
+      assert.deepEqual(preview.floors, {});
+      assert.deepEqual(preview.relief, {});
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
+  it("o mar encosta numa borda comprida inteira e nunca na oposta; areia ou pedra entre o mar e a terra", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const sides = scene.cols >= scene.rows ? (["top", "bottom"] as const) : (["left", "right"] as const);
+      const seaSide = sides.find((side) => edgeCells(scene, side).every((kind) => kind === "sea"));
+      assert.ok(seaSide, `sem mar numa borda comprida em ${label}`);
+      const opposite = sides.find((side) => side !== seaSide) ?? sides[0];
+      assert.ok(edgeCells(scene, opposite).every((kind) => kind !== "sea"), `mar na borda oposta em ${label}`);
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          if (scene.ground.get(col, row) !== "sea") continue;
+          for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const next = scene.ground.get(col + stepCol, row + stepRow);
+            assert.ok(!["grass", "grassDry", "dirt", "packedEarth"].includes(next) || col + stepCol < 0 || row + stepRow < 0 || col + stepCol >= scene.cols || row + stepRow >= scene.rows, `mar encostado na grama em ${col},${row} em ${label}`);
+          }
+        }
+    }
+  });
+
+  it("arena em terra firme e livre; tudo se alcança dela; objetos no lugar deles e sem encavalar", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.indoor, false);
+      assert.equal(scene.torches.length, 0);
+      const { arena } = scene;
+      assert.ok(arena.side >= (size === "small" ? 6 : 8), `arena de ${arena.side} em ${label}`);
+      for (let row = arena.row; row < arena.row + arena.side; row++)
+        for (let col = arena.col; col < arena.col + arena.side; col++) assert.ok(!["sea", "plank"].includes(scene.ground.get(col, row)), `arena no mar ou no píer em ${label}`);
+      assert.equal(walkFrom(scene, { col: arena.col, row: arena.row }).count(), scene.walkable.count(), `chão sem caminho em ${label}`);
+      const paths = scene.paths ?? new CellGrid(0, 0);
+      assert.ok(scene.props.length <= OUTDOOR_PROP_BUDGET, `${scene.props.length} objetos em ${label}`);
+      for (const [index, prop] of scene.props.entries()) {
+        assert.deepEqual(parseProp(prop), prop, `objeto em ${label}`);
+        const kind = groundAt(scene, prop.col, prop.row);
+        if (kind === "sea") assert.ok(IN_SEA.has(prop.kind), `${prop.kind} no mar em ${label}`);
+        if (kind === "sand" || kind === "stone") assert.ok(ON_SHORE.has(prop.kind), `${prop.kind} na praia em ${label}`);
+        if (prop.kind === "sailboat") assert.equal(kind, "sea", `barco a vela fora do mar em ${label}`);
+        if (TREES.has(prop.kind)) assert.ok(["grass", "grassDry", "dirt"].includes(kind), `${prop.kind} fora da terra em ${label}`);
+        assert.ok(!paths.get(Math.floor(prop.col), Math.floor(prop.row)), `${prop.kind} na trilha ou no píer em ${label}`);
+        const inArena = prop.col >= arena.col && prop.col <= arena.col + arena.side && prop.row >= arena.row && prop.row <= arena.row + arena.side;
+        assert.ok(!(prop.blocks && inArena), `${prop.kind} tapa a arena em ${label}`);
+        for (const other of scene.props.slice(index + 1)) {
+          const room = PROP_DEFAULTS[prop.kind].foot * prop.size + PROP_DEFAULTS[other.kind].foot * other.size;
+          const alongCol = other.col - prop.col;
+          const alongRow = other.row - prop.row;
+          assert.ok(alongCol * alongCol + alongRow * alongRow >= room * room - 1e-9, `${prop.kind} e ${other.kind} encavalados em ${label}`);
+        }
+      }
+    }
+  });
+
+  it("píer de tábuas da areia até o mar, com um barco a remo ao lado; barco a vela no médio e no grande", () => {
+    let piers = 0;
+    let sailCases = 0;
+    let sails = 0;
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      if (size !== "small") {
+        sailCases++;
+        sails += scene.props.filter((prop) => prop.kind === "sailboat").length;
+      }
+      const planks: { col: number; row: number }[] = [];
+      for (let row = 0; row < scene.rows; row++) for (let col = 0; col < scene.cols; col++) if (scene.ground.get(col, row) === "plank") planks.push({ col, row });
+      if (planks.length === 0) continue;
+      piers++;
+      const neighbors = new Set<string>();
+      for (const { col, row } of planks) {
+        for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) neighbors.add(scene.ground.get(col + stepCol, row + stepRow));
+        assert.equal(floorAt(scene.floors, col * TERRAIN_FINE + 2, row * TERRAIN_FINE + 2).material, "plank", `píer sem piso em ${label}`);
+      }
+      assert.ok(neighbors.has("sand") && neighbors.has("sea"), `píer não liga areia e mar em ${label}`);
+      const boatBeside = scene.props.some((prop) => prop.kind === "rowboat" && groundAt(scene, prop.col, prop.row) === "sea" && planks.some(({ col, row }) => (col + 0.5 - prop.col) ** 2 + (row + 0.5 - prop.row) ** 2 <= 2.5 * 2.5));
+      assert.ok(boatBeside, `sem barco ao lado do píer em ${label}`);
+    }
+    assert.ok(piers >= cases.length * 0.75, `só ${piers} de ${cases.length} com píer`);
+    assert.ok(sails >= sailCases * 0.8, `só ${sails} barcos a vela em ${sailCases} cenas`);
+  });
+
+  it("terreno em toda a moldura; relevo só na costa de pedra, um degrau, fora da arena", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.seed === SEEDS[0])) {
+      const label = `${size} ${levels} ${seed}`;
+      for (let fineRow = 0; fineRow <= scene.rows * TERRAIN_FINE; fineRow++)
+        for (let fineCol = 0; fineCol <= scene.cols * TERRAIN_FINE; fineCol++) {
+          const weights = terrainAt(scene.terrain, fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE);
+          const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
+          assert.ok(total >= 250, `ponto ${fineCol},${fineRow} sem terreno (${total}) em ${label}`);
+          const point = reliefAt(scene.relief, fineCol, fineRow);
+          if (point.level === 0) continue;
+          assert.deepEqual(point, { level: 1, soft: false, dune: 0 }, `relevo em ${label}`);
+          assert.ok((weights.stone ?? 0) >= 127, `degrau fora da pedra em ${fineCol},${fineRow} em ${label}`);
+        }
+      for (let row = scene.arena.row; row < scene.arena.row + scene.arena.side; row++)
+        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++)
+          assert.equal(reliefAt(scene.relief, col * TERRAIN_FINE + 2, row * TERRAIN_FINE + 2).level, 0, `degrau na arena em ${label}`);
+    }
+  });
+
+  it("os níveis mudam o que devem: mar, rochas e enfeites", () => {
+    for (const size of SCENE_SIZE_IDS)
+      for (const seed of SEEDS) {
+        const scene = (levels: Level[]) => generateScene({ kind: "coast", size, levels, seed }, "preview");
+        assert.ok(scene([2, 1, 1]).ground.count("sea") > scene([0, 1, 1]).ground.count("sea"), `mar em ${size} ${seed}`);
+        const rocky = (levels: Level[]) => scene(levels).ground.count("stone") + scene(levels).props.filter((prop) => prop.kind === "boulder").length;
+        assert.ok(rocky([1, 2, 1]) > rocky([1, 0, 1]), `rochas em ${size} ${seed}`);
+        const count = (levels: Level[]) => scene(levels).props.filter((prop) => !TREES.has(prop.kind) && prop.kind !== "boulder").length;
+        assert.ok(count([1, 1, 2]) > count([1, 1, 0]), `enfeites em ${size} ${seed}`);
+      }
+  });
+});
+
 describe("gerar cena (ação)", () => {
   const { ctx, client } = useServer();
   const game = () => ctx.server.store.game;
