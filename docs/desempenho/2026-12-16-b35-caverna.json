@@ -1,0 +1,24 @@
+{
+  "what": "B-35 fase 2: caverna gerada, grande (60 × 40), salões, água e enfeites no máximo, entrada por cima, semente 1234 (129 paredes, 24 luzes, 158 objetos, 48 pedaços de terreno). Modo Jogar. Parado 4 s, zoom (roda do mouse no meio, 20 passos aproximando e 20 afastando) 4 vezes, arraste de ida e volta (dragThereAndBack, com 6 passos de zoom) 3 vezes, painel 1600 × 900.",
+  "when": "2026-12-16",
+  "version": "2.17.0",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 1,
+  "onde": "dev (Vite), notebook, painel do navegador do app Claude",
+  "scene": { "walls": 129, "torches": 24, "props": 158 },
+  "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 134.4, "gl": { "textures": 82, "buffers": 111, "programs": 146, "framebuffers": 27 }, "resolutionMin": 1 },
+  "zoom": [
+    { "frames": 108, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 49.8, "heapMb": 133.3, "resolutionMin": 1 },
+    { "frames": 105, "medianMs": 16.7, "p95Ms": 17, "worstMs": 66.4, "heapMb": 135.3, "resolutionMin": 1 },
+    { "frames": 104, "medianMs": 16.7, "p95Ms": 17, "worstMs": 66.6, "heapMb": 135.3, "resolutionMin": 1 },
+    { "frames": 106, "medianMs": 16.7, "p95Ms": 17, "worstMs": 66.6, "heapMb": 136.9, "resolutionMin": 1 }
+  ],
+  "pan": [
+    { "frames": 253, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 83.3, "heapMb": 139.5, "resolutionMin": 1 },
+    { "frames": 256, "medianMs": 16.7, "p95Ms": 17.3, "worstMs": 100, "heapMb": 140.4, "resolutionMin": 1 },
+    { "frames": 257, "medianMs": 16.7, "p95Ms": 17, "worstMs": 100, "heapMb": 149.1, "resolutionMin": 1 }
+  ],
+  "gl": "82 texturas, 111 buffers, 146 programas, 27 framebuffers do começo ao fim (sem vazamento).",
+  "leitura": "Dentro da régua do notebook: parado e zoom com p95 de 16,9–17,0 ms, arraste 17,0–17,3 ms (como o pan da cena pesada em 2026-12-16-b35-agua-caverna, 17,1–17,4), resolução 1 o tempo todo. Pior quadro do arraste 83–100 ms, como na masmorra da fase 1 (2026-12-15-b35-masmorra). A masmorra não foi medida de novo: o código dela não mudou nesta tarefa."
+}

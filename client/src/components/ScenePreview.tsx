@@ -55,6 +55,12 @@ const ROCK_TONE_STEPS = [4, 7] as const;
  * quina da casa que a parede diagonal corta (até ~0,6 casa).
  */
 const ROCK_COVER = 0.65;
+/**
+ * Do lado do chão, a quina de rocha que a parede diagonal corta (as paredes
+ * ligam meios de lado de casa: a quina tem ~0,35 casa de altura). Passa da
+ * ponta da quina para tapar o serrilhado onde quatro casas se encontram.
+ */
+const FLOOR_COVER = 0.5;
 
 /** Tom da rocha pela distância (em casas, 8 vizinhos) até o chão. */
 function rockTones(scene: GeneratedScene): Uint8Array {
@@ -103,11 +109,25 @@ function paintRockAround(
   const tones = rockTones(scene);
   const toneAt = (col: number, row: number) =>
     ROCK_TONES[tones[row * scene.cols + col]];
+  // Passa da casa (contra o risco do fundo) só para o lado que também é
+  // rocha: no chão vizinho, a sobra virava um ponto escuro.
+  const overlapToward = (col: number, row: number) =>
+    scene.walkable.get(col, row) ? 0 : SEAM_OVERLAP;
   for (let row = 0; row < scene.rows; row++)
     for (let col = 0; col < scene.cols; col++) {
       if (scene.walkable.get(col, row)) continue;
+      const toRight = overlapToward(col + 1, row);
+      const toBelow = overlapToward(col, row + 1);
       context.fillStyle = toneAt(col, row);
-      context.fillRect(col, row, 1 + SEAM_OVERLAP, 1 + SEAM_OVERLAP);
+      context.fillRect(col, row, 1 + toRight, 1);
+      context.fillRect(col, row, 1, 1 + toBelow);
+      if (toRight && toBelow)
+        context.fillRect(
+          col,
+          row,
+          1 + toRight,
+          1 + overlapToward(col + 1, row + 1),
+        );
     }
   const rockAt = (x: number, y: number) => {
     const col = Math.floor(x);
@@ -116,6 +136,10 @@ function paintRockAround(
       col >= 0 && row >= 0 && col < scene.cols && row < scene.rows;
     return inside && !scene.walkable.get(col, row) ? { col, row } : null;
   };
+  const diagonals: {
+    wall: GeneratedScene["walls"][number];
+    towardFloor: { x: number; y: number };
+  }[] = [];
   for (const wall of scene.walls) {
     if (wall.door) continue;
     const alongX = wall.to.col - wall.from.col;
@@ -145,6 +169,65 @@ function paintRockAround(
     context.lineTo(wall.to.col, wall.to.row);
     context.lineTo(wall.to.col + offsetX, wall.to.row + offsetY);
     context.lineTo(wall.from.col + offsetX, wall.from.row + offsetY);
+    context.closePath();
+    context.fill();
+    if (alongX !== 0 && alongY !== 0)
+      diagonals.push({ wall, towardFloor: { x: -offsetX, y: -offsetY } });
+  }
+  // Depois de todas as faixas de rocha: a da parede vizinha pintaria por cima.
+  for (const { wall, towardFloor } of diagonals)
+    coverRockCorners(context, scene, wall, towardFloor);
+}
+
+/**
+ * Parede diagonal: cada meio passo dela corta a quina de uma casa. Quando a
+ * casa é de rocha, a quina que sobra do lado do chão ganha a cor do chão
+ * vizinho (sem isso, um dente escuro no chão).
+ */
+function coverRockCorners(
+  context: CanvasRenderingContext2D,
+  scene: GeneratedScene,
+  wall: GeneratedScene["walls"][number],
+  towardFloor: { x: number; y: number },
+) {
+  const alongX = wall.to.col - wall.from.col;
+  const alongY = wall.to.row - wall.from.row;
+  const pieces = Math.round(Math.abs(alongX) * 2);
+  const reach = Math.hypot(towardFloor.x, towardFloor.y);
+  if (pieces === 0 || reach === 0) return;
+  const cover = {
+    x: (towardFloor.x / reach) * FLOOR_COVER,
+    y: (towardFloor.y / reach) * FLOOR_COVER,
+  };
+  const sample = {
+    x: (towardFloor.x / reach) * 0.6,
+    y: (towardFloor.y / reach) * 0.6,
+  };
+  // Cada remendo passa um pouco das pontas (sem isso, um ponto escuro do
+  // serrilhado na quina). Em fração do pedaço, que anda meia casa: 0,1 casa.
+  const stretch = 0.2;
+  for (let piece = 0; piece < pieces; piece++) {
+    const start = {
+      x: wall.from.col + (alongX * (piece - stretch)) / pieces,
+      y: wall.from.row + (alongY * (piece - stretch)) / pieces,
+    };
+    const end = {
+      x: wall.from.col + (alongX * (piece + 1 + stretch)) / pieces,
+      y: wall.from.row + (alongY * (piece + 1 + stretch)) / pieces,
+    };
+    const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+    // A casa cortada é a do meio do pedaço; a do chão fica do lado do chão.
+    if (scene.walkable.get(Math.floor(middle.x), Math.floor(middle.y)))
+      continue;
+    const floorCol = Math.floor(middle.x + sample.x);
+    const floorRow = Math.floor(middle.y + sample.y);
+    if (!scene.walkable.get(floorCol, floorRow)) continue;
+    context.fillStyle = GROUND_COLORS[scene.ground.get(floorCol, floorRow)];
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    context.lineTo(end.x, end.y);
+    context.lineTo(end.x + cover.x, end.y + cover.y);
+    context.lineTo(start.x + cover.x, start.y + cover.y);
     context.closePath();
     context.fill();
   }
