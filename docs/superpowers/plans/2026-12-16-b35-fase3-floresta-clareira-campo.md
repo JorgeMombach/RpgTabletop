@@ -87,12 +87,12 @@
 
 ### Tarefa 4: Campo (`field.ts`)
 
-- [ ] Níveis *Árvores*, *Pedras*, *Enfeites*.
-- [ ] Planta: grama aberta com manchas secas (pouca terra); estrada de terra batida (largura 3) de borda a borda; poucos grupos de árvores (2–4 / 4–7 / 6–10 bosquetes de 3–8 árvores, longe da estrada e da arena); pedregulhos e pedras em grupos por *Pedras*; relevo suave.
-- [ ] Cerca: paredes `fence` (6–14 casas em linha ou L, com uma abertura de 2) à beira da estrada; `wallStyle: "fence"`; nada encosta nela.
-- [ ] Enfeites: carroça (ou carroça tombada) na beira da estrada, placa num cruzamento ou na beira, capim alto e flores em manchas, arbustos.
-- [ ] Testes: cerca aceita por `parseWall`, nunca cruza a estrada nem a arena; carroça e placa a ≤ 2 casas da estrada; os mesmos do ar livre.
-- [ ] Tela e foto.
+- [x] Níveis *Árvores*, *Pedras*, *Enfeites*.
+- [x] Planta: grama aberta com manchas secas (pouca terra); estrada de terra batida (largura 3) de borda a borda; poucos grupos de árvores (2–4 / 4–7 / 6–10 bosquetes de 3–8 árvores, longe da estrada e da arena); pedregulhos e pedras em grupos por *Pedras*; relevo suave.
+- [x] Cerca: paredes `fence` (6–14 casas em linha ou L, com uma abertura de 2) à beira da estrada; `wallStyle: "fence"`; nada encosta nela.
+- [x] Enfeites: carroça (ou carroça tombada) na beira da estrada, placa num cruzamento ou na beira, capim alto e flores em manchas, arbustos.
+- [x] Testes: cerca aceita por `parseWall`, nunca cruza a estrada nem a arena; carroça e placa a ≤ 2 casas da estrada; os mesmos do ar livre.
+- [x] Tela e foto.
 
 ### Tarefa 5: Tela, medição e docs
 

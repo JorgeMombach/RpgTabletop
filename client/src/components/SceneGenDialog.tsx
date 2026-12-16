@@ -45,6 +45,7 @@ const KIND_LABEL: Record<SceneKind, MessageKey> = {
   tavern: "sceneGen.kindTavern",
   forest: "sceneGen.kindForest",
   clearing: "sceneGen.kindClearing",
+  field: "sceneGen.kindField",
 };
 const SIZE_LABEL: Record<SceneSize, MessageKey> = {
   small: "sceneGen.sizeSmall",
@@ -91,6 +92,10 @@ const LEVEL_TEXT: Record<
   glade: {
     label: "sceneGen.glade",
     levels: ["sceneGen.gladeSmall", "sceneGen.normal", "sceneGen.gladeLarge"],
+  },
+  stones: {
+    label: "sceneGen.stones",
+    levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {

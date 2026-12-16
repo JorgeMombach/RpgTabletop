@@ -463,3 +463,37 @@ export function scatterClutter(random: Random, placer: PropPlacer, area: Clutter
     if (center) placeCluster(random, keepOut, entry.kind, center.x, center.y, count, entry.spread);
   }
 }
+
+/** 16 direções (de 22,5 em 22,5 graus, 0 = direita, 90 = baixo) com cosseno e seno escritos: sem `Math.atan2`. */
+const COMPASS: readonly { degrees: number; cos: number; sin: number }[] = [
+  { degrees: 0, cos: 1, sin: 0 },
+  { degrees: 22.5, cos: 0.9239, sin: 0.3827 },
+  { degrees: 45, cos: 0.7071, sin: 0.7071 },
+  { degrees: 67.5, cos: 0.3827, sin: 0.9239 },
+  { degrees: 90, cos: 0, sin: 1 },
+  { degrees: 112.5, cos: -0.3827, sin: 0.9239 },
+  { degrees: 135, cos: -0.7071, sin: 0.7071 },
+  { degrees: 157.5, cos: -0.9239, sin: 0.3827 },
+  { degrees: 180, cos: -1, sin: 0 },
+  { degrees: 202.5, cos: -0.9239, sin: -0.3827 },
+  { degrees: 225, cos: -0.7071, sin: -0.7071 },
+  { degrees: 247.5, cos: -0.3827, sin: -0.9239 },
+  { degrees: 270, cos: 0, sin: -1 },
+  { degrees: 292.5, cos: 0.3827, sin: -0.9239 },
+  { degrees: 315, cos: 0.7071, sin: -0.7071 },
+  { degrees: 337.5, cos: 0.9239, sin: -0.3827 },
+];
+
+/** A direção da bússola (graus) mais perto do vetor (x, y), pelo maior produto escalar: só produto e soma. */
+export function compassDegrees(x: number, y: number): number {
+  let best = COMPASS[0];
+  let bestDot = -Infinity;
+  for (const direction of COMPASS) {
+    const dot = direction.cos * x + direction.sin * y;
+    if (dot > bestDot) {
+      bestDot = dot;
+      best = direction;
+    }
+  }
+  return best.degrees;
+}

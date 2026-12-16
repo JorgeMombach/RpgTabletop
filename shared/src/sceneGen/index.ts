@@ -2,6 +2,7 @@
 import { generateCave } from "./cave";
 import { generateDungeon } from "./dungeon";
 import { generateClearing } from "./clearing";
+import { generateField } from "./field";
 import { generateForest } from "./forest";
 import { generateTavern } from "./tavern";
 import { KIND_LEVELS, SCENE_SIZES, type Level, type LevelKey, type SceneGenOptions } from "./options";
@@ -38,5 +39,7 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
       return generateForest(options.seed, options.size, cols, rows, { trees: level("trees"), clutter: level("clutter") }, detail);
     case "clearing":
       return generateClearing(options.seed, options.size, cols, rows, { glade: level("glade"), trees: level("trees"), clutter: level("clutter") }, detail);
+    case "field":
+      return generateField(options.seed, options.size, cols, rows, { trees: level("trees"), stones: level("stones"), clutter: level("clutter") }, detail);
   }
 }

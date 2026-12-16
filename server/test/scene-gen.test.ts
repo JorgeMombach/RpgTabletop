@@ -1446,6 +1446,99 @@ describe("gerador de cena: clareira", () => {
   });
 });
 
+describe("gerador de cena: campo", () => {
+  const cases = casesOf("field");
+  const TREES: ReadonlySet<string> = new Set(["tree", "pine"]);
+  /** Distância ao quadrado do ponto até a casa de estrada ou caminho mais perto (pelo centro dela). */
+  const squaredToPath = (scene: GeneratedScene, x: number, y: number) => {
+    let best = Infinity;
+    const paths = scene.paths ?? new CellGrid(0, 0);
+    for (let row = 0; row < scene.rows; row++)
+      for (let col = 0; col < scene.cols; col++) if (paths.get(col, row)) best = Math.min(best, (col + 0.5 - x) ** 2 + (row + 0.5 - y) ** 2);
+    return best;
+  };
+
+  it("mesma semente, mesmo campo; outra semente, outro", () => {
+    const options: SceneGenOptions = { kind: "field", size: "medium", levels: [1, 1, 1], seed: 42 };
+    assert.equal(JSON.stringify(generateScene(options)), JSON.stringify(generateScene(options)));
+    assert.notEqual(JSON.stringify(generateScene(options).props), JSON.stringify(generateScene({ ...options, seed: 43 }).props));
+  });
+
+  it("a prévia é a cena criada sem a pintura do chão", () => {
+    for (const item of cases.filter((_, index) => index % 3 === 0)) {
+      const preview = generateScene({ kind: "field", size: item.size, levels: item.levels, seed: item.seed }, "preview");
+      assert.deepEqual(preview.terrain, {});
+      assert.deepEqual(preview.relief, {});
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
+  it("ao ar livre: arena livre, nada na estrada nem encavalado, dentro do orçamento", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assertOutdoorBasics(scene, size, label);
+      assert.equal(scene.torches.length, 0);
+      assert.equal(scene.wallStyle, "fence");
+    }
+  });
+
+  it("cerca: válida, fora da estrada e da arena, nunca fecha um cercado; quase sempre existe", () => {
+    let withFence = 0;
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      if (scene.walls.length > 0) withFence++;
+      const paths = scene.paths ?? new CellGrid(0, 0);
+      const { arena } = scene;
+      for (const wall of scene.walls) {
+        assert.deepEqual(parseWall(wall), wall, `cerca em ${label}`);
+        assert.equal(wall.door, undefined);
+        for (let step = 0; step <= 8; step++) {
+          const x = wall.from.col + ((wall.to.col - wall.from.col) * step) / 8;
+          const y = wall.from.row + ((wall.to.row - wall.from.row) * step) / 8;
+          assert.ok(x > 0 && y > 0 && x < scene.cols && y < scene.rows, `cerca fora em ${label}`);
+          assert.ok(!paths.get(Math.floor(x), Math.floor(y)), `cerca na estrada em ${x},${y} em ${label}`);
+          const inArena = x >= arena.col && x <= arena.col + arena.side && y >= arena.row && y <= arena.row + arena.side;
+          assert.ok(!inArena, `cerca na arena em ${label}`);
+        }
+      }
+      // Andando com a cerca barrando, tudo se alcança a partir da arena.
+      const reached = walkFrom(scene, { col: arena.col, row: arena.row });
+      assert.equal(reached.count(), scene.cols * scene.rows, `cercado fechado em ${label}`);
+    }
+    assert.ok(withFence >= cases.length * 0.8, `só ${withFence} de ${cases.length} com cerca`);
+  });
+
+  it("carroça e placa na beira da estrada", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const carts = scene.props.filter((prop) => prop.kind === "cart" || prop.kind === "cartTipped");
+      const signs = scene.props.filter((prop) => prop.kind === "signpost");
+      assert.equal(carts.length, 1, `${carts.length} carroças em ${label}`);
+      assert.equal(signs.length, 1, `${signs.length} placas em ${label}`);
+      for (const prop of [...carts, ...signs]) assert.ok(squaredToPath(scene, prop.col, prop.row) <= 3 * 3, `${prop.kind} longe da estrada em ${label}`);
+    }
+  });
+
+  it("terreno em toda a moldura, outeiros só suaves e fora da arena", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.seed === SEEDS[0])) assertOutdoorPaint(scene, `${size} ${levels} ${seed}`);
+  });
+
+  it("árvores longe da estrada; mais árvores, mais pedras e mais enfeites nos níveis altos", () => {
+    for (const { size, levels, seed, scene } of cases)
+      for (const prop of scene.props.filter((item) => TREES.has(item.kind)))
+        assert.ok(squaredToPath(scene, prop.col, prop.row) >= 1.5 * 1.5, `${prop.kind} colada na estrada em ${size} ${levels} ${seed}`);
+    for (const size of SCENE_SIZE_IDS)
+      for (const seed of SEEDS) {
+        const count = (levels: Level[], kinds: readonly string[]) => generateScene({ kind: "field", size, levels, seed }).props.filter((prop) => kinds.includes(prop.kind)).length;
+        assert.ok(count([2, 1, 1], ["tree", "pine"]) > count([0, 1, 1], ["tree", "pine"]), `árvores em ${size} ${seed}`);
+        assert.ok(count([1, 2, 1], ["boulder", "stones"]) > count([1, 0, 1], ["boulder", "stones"]), `pedras em ${size} ${seed}`);
+        assert.ok(count([1, 1, 2], ["tallGrass", "flowers"]) > count([1, 1, 0], ["tallGrass", "flowers"]), `enfeites em ${size} ${seed}`);
+      }
+  });
+});
+
 describe("gerar cena (ação)", () => {
   const { ctx, client } = useServer();
   const game = () => ctx.server.store.game;

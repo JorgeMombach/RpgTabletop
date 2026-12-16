@@ -1466,6 +1466,8 @@ export const en: Partial<Messages> = {
   "sceneGen.glade": "Clearing",
   "sceneGen.gladeSmall": "Small",
   "sceneGen.gladeLarge": "Large",
+  "sceneGen.kindField": "Field",
+  "sceneGen.stones": "Stones",
   "sceneGen.chambers": "Rooms",
   "sceneGen.furniture": "Furniture",
   "sceneGen.mess": "Mess",

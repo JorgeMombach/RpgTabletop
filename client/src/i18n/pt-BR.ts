@@ -1473,6 +1473,8 @@ export const ptBR = {
   "sceneGen.glade": "Clareira",
   "sceneGen.gladeSmall": "Pequena",
   "sceneGen.gladeLarge": "Grande",
+  "sceneGen.kindField": "Campo",
+  "sceneGen.stones": "Pedras",
   "sceneGen.chambers": "Cômodos",
   "sceneGen.furniture": "Mobília",
   "sceneGen.mess": "Bagunça",
