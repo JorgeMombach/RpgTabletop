@@ -1,0 +1,46 @@
+{
+  "what": "B-35 fase 1: masmorra gerada, grande (60 × 40), salas e enfeites no máximo. Parado 4 s, zoom (roda do mouse, 40 passos) 4 vezes, arraste de 600 px 3 vezes, painel 1600 × 900. Dev: semente 1234 (173 paredes, 40 arandelas, 133 objetos). Build (VITE_BENCH=1, porta 3998): masmorra criada pela janela, semente sorteada, mesmas escolhas. Referência: a cena pesada do teste (zoom e pan) na mesma sessão do dev.",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 1,
+  "resolution": "0.6 em toda a sessão do dev, também na cena pesada de referência (o regulador já estava assim ao abrir); no build não lido",
+  "dev": {
+    "scene": { "walls": 173, "torches": 40, "props": 133 },
+    "idle": { "frames": 240, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 84.6, "gl": { "textures": 66, "buffers": 179, "programs": 144, "framebuffers": 32 }, "resolutionMin": 0.6 },
+    "zoom": [
+      { "frames": 105, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 83.3, "heapMb": 83 },
+      { "frames": 106, "medianMs": 16.7, "p95Ms": 17, "worstMs": 83.4, "heapMb": 91.8 },
+      { "frames": 105, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 100, "heapMb": 91.7 },
+      { "frames": 106, "medianMs": 16.7, "p95Ms": 17, "worstMs": 83.6, "heapMb": 96.9 }
+    ],
+    "pan": [
+      { "frames": 146, "medianMs": 16.7, "p95Ms": 17, "worstMs": 116.6, "heapMb": 113.2 },
+      { "frames": 148, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 150, "heapMb": 81.3 },
+      { "frames": 147, "medianMs": 16.7, "p95Ms": 17, "worstMs": 116.6, "heapMb": 86 }
+    ],
+    "panMovedPx": -600,
+    "longFrames": "um quadro de ~100 ms por gesto, quase todo script do React (performWorkUntilDeadline) e um setTimeout; desenho 1–2 ms. Some no build."
+  },
+  "build": {
+    "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.4, "heapMb": 45.7 },
+    "zoom": [
+      { "frames": 110, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 31.7 },
+      { "frames": 110, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.2, "heapMb": 37.9 },
+      { "frames": 110, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 17.4, "heapMb": 43.2 },
+      { "frames": 110, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.5, "heapMb": 47.8 }
+    ],
+    "pan": [
+      { "frames": 151, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.3, "heapMb": 35.3 },
+      { "frames": 148, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.3, "heapMb": 39.7 },
+      { "frames": 148, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.1, "heapMb": 45.6 }
+    ],
+    "panMovedPx": -600,
+    "longFrames": "nenhum acima de 50 ms",
+    "previewVary": { "clickToPaintMs": [93, 94, 95, 97, 102, 103, 103, 107], "longFramesMs": [110, 113, 100, 102, 99, 93, 104, 102], "note": "Variar na janela, grande com tudo no máximo: o gerador roda na thread principal (~80 ms) a cada troca" }
+  },
+  "reference": {
+    "where": "dev, cena pesada do teste (rpgBench.run(['zoom', 'pan'])), mesma sessão",
+    "zoom": { "frames": 109, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.3, "heapMb": 129.2, "gl": { "textures": 97, "buffers": 127, "programs": 159, "framebuffers": 33 }, "resolutionMin": 0.6 },
+    "pan": { "frames": 147, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50, "heapMb": 127.4, "gl": { "textures": 97, "buffers": 127, "programs": 159, "framebuffers": 33 }, "resolutionMin": 0.6 }
+  },
+  "leitura": "No mapa a masmorra grande no máximo não pesa no notebook: no build, p95 17 ms parado, no zoom e no arraste, pior quadro 33 ms, sem quadro longo; as 40 arandelas cabem. No dev aparece um quadro de ~100 ms por gesto, de React em modo desenvolvimento (a cena pesada de referência dá 33–50 ms no pior); no build some. O que pesa é a prévia da janela: ~100 ms por troca de opção no build, um engasgo curto na janela (não no mapa). A placa de referência (PC de mesa do dono) não foi medida."
+}
