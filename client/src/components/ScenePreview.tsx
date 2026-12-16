@@ -1,21 +1,45 @@
 import { useEffect, useRef } from "react";
-import type { GeneratedScene } from "@rpg/shared";
+import {
+  groundRuns,
+  type GeneratedScene,
+  type GroundKind,
+} from "@rpg/shared";
 import { useT } from "../i18n";
 
 /** Tamanho máximo da prévia, em pixels de tela. */
 export const PREVIEW_WIDTH = 480;
 const PREVIEW_HEIGHT = 320;
+/** Quanto cada trecho de chão passa do fim, em casas, para não sobrar emenda. */
+const SEAM_OVERLAP = 0.1;
 
-/** Cores da prévia (guia visual): rocha em tinta, chão em pedra, paredes em pergaminho, portas em bronze, luz em ouro. */
+/** Cores da prévia (guia visual): paredes em pergaminho, portas em bronze, luz em ouro. */
 const COLORS = {
-  rock: "#141218",
-  floor: "#5B5650",
   wall: "#ECE4D4",
   door: "#A9844F",
   torch: "#F3CF6A",
   prop: "#8A8073",
   blocking: "#B9AE9C",
 } as const;
+
+/**
+ * Uma cor chapada por tipo de chão do retrato: rocha em tinta, pedra e laje em cinzas quentes, madeira e tapete
+ * nos tons do bronze e do sangue, águas em dois azuis, grama em verde musgo.
+ */
+const GROUND_COLORS: Record<GroundKind, string> = {
+  rock: "#141218",
+  stone: "#4E4A47",
+  stoneLight: "#6B655E",
+  flagstone: "#5B5650",
+  plank: "#6E5236",
+  carpet: "#6B2A30",
+  packedEarth: "#6A5A44",
+  waterShallow: "#3E6E86",
+  waterDeep: "#24465E",
+  sand: "#B39B6E",
+  grass: "#4C6B3A",
+  grassDry: "#7D7A45",
+  dirt: "#5E4B37",
+};
 
 /**
  * Prévia da cena gerada (docs/design/gerador.md), vista de cima em cores chapadas. É só para escolher: o mapa de
@@ -39,12 +63,13 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio * cellPx, 0, 0, pixelRatio * cellPx, 0, 0);
 
-    context.fillStyle = COLORS.rock;
-    context.fillRect(0, 0, scene.cols, scene.rows);
-    context.fillStyle = COLORS.floor;
-    for (let row = 0; row < scene.rows; row++)
-      for (let col = 0; col < scene.cols; col++)
-        if (scene.walkable.get(col, row)) context.fillRect(col, row, 1, 1);
+    // Um retângulo por trecho seguido do mesmo chão (a mesma leitura da pintura da cena criada). Cada um passa um
+    // pouco do fim (o próximo pinta por cima): com escala de tela fracionada (125%), a borda borrada de dois
+    // retângulos encostados deixava um risco do fundo entre as linhas.
+    groundRuns(scene.ground, (kind, row, fromCol, toCol) => {
+      context.fillStyle = GROUND_COLORS[kind];
+      context.fillRect(fromCol, row, toCol - fromCol + SEAM_OVERLAP, 1 + SEAM_OVERLAP);
+    });
 
     context.lineCap = "square";
     for (const wall of scene.walls) {

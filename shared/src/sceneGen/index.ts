@@ -7,6 +7,8 @@ export * from "./random";
 export * from "./noise";
 export * from "./options";
 export * from "./grid";
+export * from "./ground";
+export * from "./placement";
 export * from "./scene";
 
 /**

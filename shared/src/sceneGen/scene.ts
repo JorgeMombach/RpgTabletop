@@ -2,6 +2,7 @@ import type { FloorChunks } from "../floor";
 import type { TerrainChunks } from "../terrain";
 import type { FrameStyle, MapProp, MapTorch, Wall, WallStyle } from "../types";
 import type { CellGrid } from "./grid";
+import type { GroundGrid } from "./ground";
 
 /**
  * Quanto gerar: `"full"` é a cena inteira (o servidor); `"preview"` pula a pintura do chão (`terrain` e `floors`
@@ -22,8 +23,10 @@ export interface GeneratedScene {
   walls: Omit<Wall, "id">[];
   torches: Omit<MapTorch, "id">[];
   props: Omit<MapProp, "id">[];
-  /** Casas onde se anda (para os testes e a prévia). */
+  /** Casas onde se anda (para os testes e a colocação de objetos). */
   walkable: CellGrid;
+  /** O que cada casa é (rocha, laje, água…): a prévia pinta isto; vem também no `"preview"`. */
+  ground: GroundGrid;
   /** A área aberta para lutar: um quadrado de casas andáveis, sem nada que tape a visão. */
   arena: { col: number; row: number; side: number };
 }

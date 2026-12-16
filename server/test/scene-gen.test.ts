@@ -8,6 +8,7 @@ import {
   fractalNoise,
   generateScene,
   largestOpenSquare,
+  largestOpenSquareAt,
   LIMITS,
   outlineWalls,
   parseSceneGenOptions,
@@ -22,6 +23,7 @@ import {
   type GeneratedScene,
   type Level,
   type SceneGenOptions,
+  type SceneKind,
   type SceneSize,
   type Wall,
 } from "@rpg/shared";
@@ -94,6 +96,18 @@ describe("gerador de cena: base", () => {
     blocked.set(4, 4, true);
     assert.ok(largestOpenSquare(grid, blocked) < 8);
   });
+
+  it("a maior área aberta diz onde fica", () => {
+    const grid = new CellGrid(12, 10);
+    grid.fillRect(3, 2, 6, 5);
+    const blocked = new CellGrid(12, 10);
+    assert.deepEqual(largestOpenSquareAt(grid, blocked), { col: 3, row: 2, side: 5 });
+    blocked.set(3, 2, true);
+    const moved = largestOpenSquareAt(grid, blocked);
+    assert.equal(moved.side, 5);
+    assert.deepEqual({ col: moved.col, row: moved.row }, { col: 4, row: 2 });
+    assert.deepEqual(largestOpenSquareAt(new CellGrid(4, 4), blocked).side, 0);
+  });
 });
 
 describe("gerador de cena: ruído", () => {
@@ -149,62 +163,190 @@ const LEVEL_SETS: Level[][] = [
 ];
 const SEEDS = [1, 2, 3, 4, 5];
 
-function dungeonCases(): { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] {
+function casesOf(kind: SceneKind, levelSets: Level[][] = LEVEL_SETS): { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] {
   const cases: { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] = [];
-  for (const size of SCENE_SIZE_IDS)
-    for (const levels of LEVEL_SETS) for (const seed of SEEDS) cases.push({ size, levels, seed, scene: generateScene({ kind: "dungeon", size, levels, seed }) });
+  for (const size of SCENE_SIZE_IDS) for (const levels of levelSets) for (const seed of SEEDS) cases.push({ size, levels, seed, scene: generateScene({ kind, size, levels, seed }) });
   return cases;
 }
 
-/** As casas dos dois lados de cada trecho de uma casa da parede (paredes do gerador: retas, nos cantos do grid). */
-function sidesOf(wall: Pick<Wall, "from" | "to">): [{ col: number; row: number }, { col: number; row: number }][] {
-  const pairs: [{ col: number; row: number }, { col: number; row: number }][] = [];
-  if (wall.from.row === wall.to.row) {
-    const row = wall.from.row;
-    for (let col = Math.min(wall.from.col, wall.to.col); col < Math.max(wall.from.col, wall.to.col); col++)
-      pairs.push([
-        { col, row: row - 1 },
-        { col, row },
-      ]);
-  } else {
-    const col = wall.from.col;
-    for (let row = Math.min(wall.from.row, wall.to.row); row < Math.max(wall.from.row, wall.to.row); row++)
-      pairs.push([
-        { col: col - 1, row },
-        { col, row },
-      ]);
-  }
-  return pairs;
+/** Um passo entre duas casas vizinhas (do centro de uma ao centro da outra); `first` vem antes, lendo a grade. */
+interface Step {
+  first: { col: number; row: number };
+  second: { col: number; row: number };
+}
+const stepKey = ({ first, second }: Step) => `${first.col},${first.row}|${second.col},${second.row}`;
+
+/** Os dois segmentos se tocam ou se cruzam? (orientação pelo produto vetorial; encostar conta) */
+function segmentsMeet(start: Point, end: Point, otherStart: Point, otherEnd: Point): boolean {
+  const side = (from: Point, to: Point, point: Point) => Math.sign((to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x));
+  const within = (from: Point, to: Point, point: Point) =>
+    Math.min(from.x, to.x) <= point.x && point.x <= Math.max(from.x, to.x) && Math.min(from.y, to.y) <= point.y && point.y <= Math.max(from.y, to.y);
+  const first = side(start, end, otherStart);
+  const second = side(start, end, otherEnd);
+  const third = side(otherStart, otherEnd, start);
+  const fourth = side(otherStart, otherEnd, end);
+  if (first !== second && third !== fourth) return true;
+  return (
+    (first === 0 && within(start, end, otherStart)) ||
+    (second === 0 && within(start, end, otherEnd)) ||
+    (third === 0 && within(otherStart, otherEnd, start)) ||
+    (fourth === 0 && within(otherStart, otherEnd, end))
+  );
+}
+interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Os passos entre casas que a parede corta (qualquer parede: de eixo, diagonal, com pontas fracionadas). Só olha as
+ * casas em volta da caixa da parede.
+ */
+function stepsCutBy(wall: Pick<Wall, "from" | "to">, cols: number, rows: number): Step[] {
+  const steps: Step[] = [];
+  const fromPoint = { x: wall.from.col, y: wall.from.row };
+  const toPoint = { x: wall.to.col, y: wall.to.row };
+  const lowCol = Math.max(-1, Math.floor(Math.min(fromPoint.x, toPoint.x)) - 1);
+  const highCol = Math.min(cols, Math.ceil(Math.max(fromPoint.x, toPoint.x)) + 1);
+  const lowRow = Math.max(-1, Math.floor(Math.min(fromPoint.y, toPoint.y)) - 1);
+  const highRow = Math.min(rows, Math.ceil(Math.max(fromPoint.y, toPoint.y)) + 1);
+  for (let row = lowRow; row <= highRow; row++)
+    for (let col = lowCol; col <= highCol; col++)
+      for (const [nextCol, nextRow] of [
+        [col + 1, row],
+        [col, row + 1],
+      ]) {
+        const center = { x: col + 0.5, y: row + 0.5 };
+        if (segmentsMeet(center, { x: nextCol + 0.5, y: nextRow + 0.5 }, fromPoint, toPoint)) steps.push({ first: { col, row }, second: { col: nextCol, row: nextRow } });
+      }
+  return steps;
+}
+
+/** Passos barrados por parede (porta passa) e passos com porta, da cena inteira. */
+function wallSteps(scene: GeneratedScene): { blocked: Set<string>; doors: Step[]; perWall: Step[][] } {
+  const blocked = new Set<string>();
+  const doors: Step[] = [];
+  const perWall = scene.walls.map((wall) => stepsCutBy(wall, scene.cols, scene.rows));
+  scene.walls.forEach((wall, index) => {
+    for (const step of perWall[index]) {
+      if (wall.door) doors.push(step);
+      else blocked.add(stepKey(step));
+    }
+  });
+  return { blocked, doors, perWall };
 }
 
 /** Casas de chão alcançáveis a partir de `start`, sem atravessar parede (porta passa). */
 function walkFrom(scene: GeneratedScene, start: { col: number; row: number }): CellGrid {
-  const blockedEdges = new Set<string>();
-  for (const wall of scene.walls) {
-    if (wall.door) continue;
-    for (const [first, second] of sidesOf(wall)) blockedEdges.add(`${first.col},${first.row}|${second.col},${second.row}`);
-  }
+  const { blocked } = wallSteps(scene);
   const reached = new CellGrid(scene.cols, scene.rows);
   reached.set(start.col, start.row, true);
   const queue = [start];
   for (let cell = queue.pop(); cell; cell = queue.pop()) {
-    const neighbors = [
-      { col: cell.col + 1, row: cell.row, edge: `${cell.col},${cell.row}|${cell.col + 1},${cell.row}` },
-      { col: cell.col - 1, row: cell.row, edge: `${cell.col - 1},${cell.row}|${cell.col},${cell.row}` },
-      { col: cell.col, row: cell.row + 1, edge: `${cell.col},${cell.row}|${cell.col},${cell.row + 1}` },
-      { col: cell.col, row: cell.row - 1, edge: `${cell.col},${cell.row - 1}|${cell.col},${cell.row}` },
+    const neighbors: Step[] = [
+      { first: cell, second: { col: cell.col + 1, row: cell.row } },
+      { first: { col: cell.col - 1, row: cell.row }, second: cell },
+      { first: cell, second: { col: cell.col, row: cell.row + 1 } },
+      { first: { col: cell.col, row: cell.row - 1 }, second: cell },
     ];
-    for (const next of neighbors) {
-      if (!scene.walkable.get(next.col, next.row) || reached.get(next.col, next.row) || blockedEdges.has(next.edge)) continue;
+    for (const step of neighbors) {
+      const next = step.first === cell ? step.second : step.first;
+      if (!scene.walkable.get(next.col, next.row) || reached.get(next.col, next.row) || blocked.has(stepKey(step))) continue;
       reached.set(next.col, next.row, true);
-      queue.push({ col: next.col, row: next.row });
+      queue.push(next);
     }
   }
   return reached;
 }
 
+/**
+ * Cena fechada: toda porta entre duas casas de chão; nenhuma parede enterrada (toda parede corta ao menos um passo
+ * que encosta no chão); todo passo do chão para fora do chão, dentro da moldura, cortado por parede. As bordas na
+ * própria moldura ficam de fora: a entrada pelo lado e o quintal da taverna chegam nela.
+ */
+function assertClosed(scene: GeneratedScene, label: string) {
+  const { blocked, doors, perWall } = wallSteps(scene);
+  const open = (cell: { col: number; row: number }) => scene.walkable.get(cell.col, cell.row);
+  for (const door of doors) assert.ok(open(door.first) && open(door.second), `porta mal posta em ${label}`);
+  perWall.forEach((steps, index) => assert.ok(steps.some((step) => open(step.first) || open(step.second)), `parede ${index} enterrada em ${label}`));
+  const inside = (cell: { col: number; row: number }) => cell.col >= 0 && cell.row >= 0 && cell.col < scene.cols && cell.row < scene.rows;
+  for (let row = 0; row < scene.rows; row++)
+    for (let col = 0; col < scene.cols; col++)
+      for (const second of [
+        { col: col + 1, row },
+        { col, row: row + 1 },
+      ]) {
+        const step = { first: { col, row }, second };
+        if (!inside(second) || open(step.first) === open(second)) continue;
+        assert.ok(blocked.has(stepKey(step)), `buraco na parede entre ${col},${row} e ${second.col},${second.row} em ${label}`);
+      }
+}
+
+/** Impressão digital curta de um texto (FNV-1a de 32 bits). */
+function fingerprint(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;
+  return hash.toString(16).padStart(8, "0");
+}
+
+/**
+ * A masmorra antes da fase 2 (gravada em 2026-12-16): as peças comuns tiradas dela não podem mudar paredes, luzes,
+ * objetos, terreno, piso nem arena. Mudou a receita de propósito? Grave de novo e diga no CHANGELOG.
+ */
+const DUNGEON_FINGERPRINTS: Record<string, string> = {
+  "small 0,0 1": "0ac7f2c8",
+  "small 0,0 2": "222ba89a",
+  "small 0,0 3": "27e60682",
+  "small 2,2 1": "d6eb3d13",
+  "small 2,2 2": "79c1767d",
+  "small 2,2 3": "ef4bc4aa",
+  "medium 0,0 1": "f7f89970",
+  "medium 0,0 2": "a42c57ac",
+  "medium 0,0 3": "9c611566",
+  "medium 2,2 1": "c7c8a3ce",
+  "medium 2,2 2": "09bb9e08",
+  "medium 2,2 3": "09c3dd3c",
+  "large 0,0 1": "274f0066",
+  "large 0,0 2": "4ee5282a",
+  "large 0,0 3": "2e6ef472",
+  "large 2,2 1": "d5356c86",
+  "large 2,2 2": "30cec525",
+  "large 2,2 3": "49db2d65",
+};
+
 describe("gerador de cena: masmorra", () => {
-  const cases = dungeonCases();
+  const cases = casesOf("dungeon");
+
+  it("continua a mesma masmorra de antes das peças comuns", () => {
+    for (const [key, expected] of Object.entries(DUNGEON_FINGERPRINTS)) {
+      const [size, levelText, seedText] = key.split(" ");
+      const options = parseSceneGenOptions({ kind: "dungeon", size, levels: levelText.split(",").map(Number), seed: Number(seedText) });
+      assert.notEqual(typeof options, "string", key);
+      if (typeof options === "string") continue;
+      const scene = generateScene(options);
+      const text = JSON.stringify({ walls: scene.walls, torches: scene.torches, props: scene.props, terrain: scene.terrain, floors: scene.floors, arena: scene.arena });
+      assert.equal(fingerprint(text), expected, `masmorra mudou em ${key}`);
+    }
+  });
+
+  it("os ajudantes do teste acham buraco na parede e respeitam parede diagonal", () => {
+    const scene = generateScene({ kind: "dungeon", size: "small", levels: [1, 1], seed: 1 });
+    const solidIndex = scene.walls.findIndex((wall) => !wall.door);
+    assert.throws(() => assertClosed({ ...scene, walls: scene.walls.filter((_, index) => index !== solidIndex) }, "sem uma parede"), /buraco/);
+    // Um quadrado de 4 × 4 casas cortado na diagonal por uma parede de canto a canto: metade não se alcança.
+    const walkable = new CellGrid(scene.cols, scene.rows);
+    walkable.fillRect(0, 0, 4, 4);
+    const cut = { ...scene, walkable, walls: [{ from: { col: 0, row: 4 }, to: { col: 4, row: 0 } }] };
+    const reached = walkFrom(cut, { col: 0, row: 0 });
+    assert.ok(reached.get(1, 1) && !reached.get(3, 3), "a diagonal não barrou o caminho");
+  });
+
+  it("o retrato do chão é laje onde se anda e rocha no resto", () => {
+    for (const { size, levels, seed, scene } of cases)
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++)
+          assert.equal(scene.ground.get(col, row), scene.walkable.get(col, row) ? "flagstone" : "rock", `${size} ${levels} ${seed} em ${col},${row}`);
+  });
 
   it("mesma semente, mesmo mapa; outra semente, outras paredes", () => {
     const again = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1], seed: 3 });
@@ -241,18 +383,7 @@ describe("gerador de cena: masmorra", () => {
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
       assert.ok(scene.walls.some((wall) => wall.door), `sem porta em ${label}`);
-      const walled = new Set<string>();
-      for (const wall of scene.walls) {
-        for (const [first, second] of sidesOf(wall)) {
-          walled.add(`${first.col},${first.row}|${second.col},${second.row}`);
-          const open = [scene.walkable.get(first.col, first.row), scene.walkable.get(second.col, second.row)];
-          if (wall.door) assert.deepEqual(open, [true, true], `porta mal posta em ${label}`);
-          else assert.ok(open[0] || open[1], `parede enterrada em ${label}`);
-        }
-      }
-      // Toda borda entre chão e rocha tem parede: a masmorra é fechada.
-      for (const wall of outlineWalls(scene.walkable))
-        for (const [first, second] of sidesOf(wall)) assert.ok(walled.has(`${first.col},${first.row}|${second.col},${second.row}`), `buraco na parede em ${label}`);
+      assertClosed(scene, label);
     }
   });
 
@@ -283,7 +414,7 @@ describe("gerador de cena: masmorra", () => {
 });
 
 describe("gerador de cena: luz e enfeites da masmorra", () => {
-  const cases = dungeonCases();
+  const cases = casesOf("dungeon");
 
   it("paredes, tochas e objetos saem como o servidor guardaria (passam na validação sem mudar)", () => {
     for (const { size, levels, seed, scene } of cases) {

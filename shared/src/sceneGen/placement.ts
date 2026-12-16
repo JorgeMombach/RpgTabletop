@@ -1,0 +1,62 @@
+import { PROP_DEFAULTS, type MapProp, type PropKind, type Wall } from "../types";
+import { propClearance, touchesWall } from "../wallClearance";
+import type { CellGrid } from "./grid";
+import { GEN_CAPS } from "./options";
+import type { Random } from "./random";
+import type { GeneratedScene } from "./scene";
+
+/** Centésimos de casa, como o servidor guarda. */
+export const roundToCent = (value: number) => Math.round(value * 100) / 100 + 0;
+
+/** Variações de desenho de cada objeto (as mesmas do servidor e do client). */
+const PROP_SEED_COUNT = 2 ** 16;
+/** Folga (casas) entre um objeto e a linha de uma porta. */
+const DOOR_CLEARANCE = 0.8;
+
+export interface PropPlacer {
+  /** Os objetos postos até agora, na ordem. */
+  readonly props: Omit<MapProp, "id">[];
+  /** Cabe um objeto deste tipo e tamanho aqui? (no chão, longe de parede e porta, sem encavalar, fora da arena se tapa a visão) */
+  fits(kind: PropKind, col: number, row: number, size: number): boolean;
+  /**
+   * Sorteia tamanho (padrão × 0,85 a 1,15), rotação (se não vier) e variação, e põe o objeto se couber. Falso se
+   * não coube (o sorteio de tamanho e rotação já andou: a sequência continua determinística).
+   */
+  place(kind: PropKind, col: number, row: number, rotation?: number): boolean;
+}
+
+/**
+ * Colocação de objetos sem encavalar (docs/design/gerador.md, *Régua de qualidade* 2 e 3), comum a todos os tipos:
+ * nada fora do chão, em cima de parede ou porta, a menos do pé de outro objeto, nem tapando a visão na arena; e no
+ * máximo `GEN_CAPS.props`.
+ */
+export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGrid, arena: GeneratedScene["arena"]): PropPlacer {
+  const props: Omit<MapProp, "id">[] = [];
+  const doors = walls.filter((wall) => wall.door);
+  const fits = (kind: PropKind, col: number, row: number, size: number): boolean => {
+    if (props.length >= GEN_CAPS.props) return false;
+    if (!walkable.get(Math.floor(col), Math.floor(row))) return false;
+    if (touchesWall({ x: col, y: row }, propClearance(kind, size), walls)) return false;
+    // `touchesWall` pula as portas; aqui a porta conta, então ela entra como parede comum.
+    if (doors.some((door) => touchesWall({ x: col, y: row }, DOOR_CLEARANCE, [{ id: door.id, from: door.from, to: door.to }]))) return false;
+    const inArena = col >= arena.col && col <= arena.col + arena.side && row >= arena.row && row <= arena.row + arena.side;
+    if (PROP_DEFAULTS[kind].blocks && inArena) return false;
+    const foot = PROP_DEFAULTS[kind].foot * size;
+    // Distâncias ao quadrado, só com produto: as mesmas contas em qualquer motor (sem `Math.hypot` nem `**`).
+    return props.every((other) => {
+      const room = foot + PROP_DEFAULTS[other.kind].foot * other.size;
+      const alongCol = other.col - col;
+      const alongRow = other.row - row;
+      return alongCol * alongCol + alongRow * alongRow >= room * room;
+    });
+  };
+  const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359)): boolean => {
+    const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * (0.85 + random.next() * 0.3))));
+    const at = { col: roundToCent(col), row: roundToCent(row) };
+    if (!fits(kind, at.col, at.row, size)) return false;
+    const { above, blocks } = PROP_DEFAULTS[kind];
+    props.push({ kind, col: at.col, row: at.row, size, rotation, seed: random.int(0, PROP_SEED_COUNT - 1), above, blocks });
+    return true;
+  };
+  return { props, fits, place };
+}

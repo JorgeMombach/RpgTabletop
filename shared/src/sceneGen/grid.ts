@@ -55,9 +55,17 @@ export function reachableFrom(grid: CellGrid, start: GridPos): CellGrid {
 
 /** Lado do maior quadrado de casas marcadas em `grid` sem nenhuma marcada em `blocked`. */
 export function largestOpenSquare(grid: CellGrid, blocked: CellGrid): number {
+  return largestOpenSquareAt(grid, blocked).side;
+}
+
+/**
+ * O maior quadrado de casas marcadas em `grid` sem nenhuma marcada em `blocked`: canto de cima à esquerda e lado
+ * (o primeiro achado, lendo de cima para baixo e da esquerda para a direita). Lado 0 se não há casa livre.
+ */
+export function largestOpenSquareAt(grid: CellGrid, blocked: CellGrid): { col: number; row: number; side: number } {
   // Programação dinâmica clássica: o lado do quadrado que termina em cada casa.
   const sides = new Uint16Array(grid.cols * grid.rows);
-  let best = 0;
+  let best = { col: 0, row: 0, side: 0 };
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
       if (!grid.get(col, row) || blocked.get(col, row)) continue;
@@ -66,7 +74,7 @@ export function largestOpenSquare(grid: CellGrid, blocked: CellGrid): number {
       const diagonal = row > 0 && col > 0 ? sides[(row - 1) * grid.cols + col - 1] : 0;
       const side = 1 + Math.min(up, left, diagonal);
       sides[row * grid.cols + col] = side;
-      if (side > best) best = side;
+      if (side > best.side) best = { col: col - side + 1, row: row - side + 1, side };
     }
   }
   return best;

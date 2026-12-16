@@ -20,7 +20,7 @@
 - **Pintura do chão só no `"full"`, com sorteio próprio** (`createRandom((seed ^ MIX) >>> 0)`), e lendo o `ground` da planta; a prévia nunca paga a pintura.
 - Tetos da cena gerada (`GEN_CAPS`): paredes 420, objetos 560, pedaços de terreno 280, tochas 40.
 - Quebras de linha LF. `SceneGenDialog.tsx`/`ScenePreview.tsx` estão em 80 colunas: manter só nos trechos tocados.
-- Pronto de cada tarefa: `npm run typecheck` e `npm test` passando; ao fim de cada tipo (Tarefas 4 e 6): linha do CHANGELOG, roteiro em `docs/testes/2.18.md`, *Notas* do B-35, fotos na tela (skill `teste-visual`) e medição do grande no máximo (skill `desempenho`, só o cenário do tipo).
+- Pronto de cada tarefa: `npm run typecheck` e `npm test` passando; ao fim de cada tipo (Tarefas 5 e 7): linha do CHANGELOG, roteiro em `docs/testes/2.18.md`, *Notas* do B-35, fotos na tela (skill `teste-visual`) e medição do grande no máximo (skill `desempenho`, só o cenário do tipo).
 
 ## Review Focus
 
@@ -28,13 +28,13 @@
 2. **Paredes fracionadas da caverna** (pontas em centésimos, diagonais): fechadas (nenhum passo de casa andável para rocha sem cruzar parede), sem cortar casa andável ao meio, todas aceitas por `parseWall`, e dentro de 420 depois da simplificação.
 3. **Conectividade com paredes diagonais:** o teste de alcance da fase 1 só entende parede de eixo; troca-se por cruzamento de segmentos, valendo para os três tipos.
 4. **Lugares da taverna:** a planta sempre tem `counter`, `fireplace` e `seat`, e a troca de `TAVERN_FURNITURE` não mexe na planta nem nas sementes (teste com uma tabela falsa).
-5. **Taverna e a porta da frente** (ver *Decisão pedida ao dono*): o teste de "sem buraco na parede" não pode reclamar da borda da moldura quando há quintal.
+5. **Entradas e a borda da moldura:** a entrada pelo lado (masmorra, caverna) e o quintal da taverna chegam na moldura; o teste de "sem buraco na parede" ignora só as bordas na própria moldura, nunca uma borda interna. Escada da entrada sempre aceita por `parseStair` e fora da arena.
 
 ## Decisão do dono (2026-12-16): **(a), com quintal**
 
-A masmorra não tem saída para fora; a taverna sem porta da frente fica estranha. Duas saídas:
+A taverna sem porta da frente fica estranha. Duas saídas eram possíveis; o dono escolheu a (a):
 
-- **(a) Recomendada:** uma faixa de 2 casas de terra batida (`packedEarth`, andável) na frente da taverna, até a moldura, com a porta da frente dando para ela; o resto em volta é terra escura (não andável). Os testes de "parede sem buraco" passam a ignorar as bordas da própria moldura (vale para todos os tipos; a masmorra nunca chega nelas).
+- **(a) Escolhida:** uma faixa de 2 casas de terra batida (`packedEarth`, andável) na frente da taverna, até a moldura, com a porta da frente dando para ela; o resto em volta é terra escura (não andável). Os testes de "parede sem buraco" passam a ignorar as bordas da própria moldura (vale para todos os tipos; a masmorra nunca chega nelas).
 - **(b)** Sem porta para fora, como a masmorra: tudo cercado de terra escura.
 
 ---
@@ -47,10 +47,11 @@ A masmorra não tem saída para fora; a taverna sem porta da frente fica estranh
 | `shared/src/sceneGen/ground.ts` (novo) | retrato do chão por casa (`GroundKind`, `GroundGrid`) e pintura dele em terreno e piso |
 | `shared/src/sceneGen/placement.ts` (novo) | colocação de objetos e luzes sem encavalar (tirada de `dungeon.ts`) |
 | `shared/src/sceneGen/contour.ts` (novo) | contorno sem escada (marching squares + simplificação) |
+| `shared/src/sceneGen/entrance.ts` (novo) | entrada por cima (escada) ou pelo lado (corredor até a moldura) |
 | `shared/src/sceneGen/cave.ts` (novo) | receita da caverna |
 | `shared/src/sceneGen/tavern.ts` (novo) | planta e lugares da taverna |
 | `shared/src/sceneGen/furniture.ts` (novo) | `TAVERN_FURNITURE`: o que cada lugar vira hoje |
-| `shared/src/sceneGen/{options,scene,index,grid,dungeon}.ts` | tipos, níveis, `ground` e `places` na cena, despacho, maior quadrado com posição |
+| `shared/src/sceneGen/{options,scene,index,grid,dungeon}.ts`, `server/src/actions/scenes.ts` | tipos, níveis, `ground`, `stairs` e `places` na cena (o servidor dá ids às escadas), despacho, maior quadrado com posição |
 | `server/test/scene-gen.test.ts` | testes (os da masmorra viram genéricos por tipo) |
 | `client/src/components/ScenePreview.tsx`, `SceneGenDialog.tsx` | prévia pelo `ground`; tipos e linhas novas |
 | `client/src/i18n/{pt-BR,en,es}.ts` | rótulos dos tipos e das linhas |
@@ -80,7 +81,7 @@ Refatoração sem mudar a masmorra: mesma semente, mesmas paredes, luzes e objet
 - `GROUND_KINDS = ["void", "rock", "stone", "stoneLight", "flagstone", "plank", "carpet", "packedEarth", "waterShallow", "waterDeep", "sand", "grass", "grassDry", "dirt"] as const` e `class GroundGrid` (um `Uint8Array` por casa, `get/set/fillRect/count(kind)`). As fases 3 e 4 usam areia, grama, terra e água funda.
 - `GeneratedScene.ground: GroundGrid` (sempre preenchido, também no `"preview"`; custa uma passada barata na planta). `walkable` continua (andável = `ground` andável e não bloqueado por parede).
 - `paintGroundTerrain(ground, random, cols, rows, recipe)` e `paintGroundFloors(ground, …)`: a pintura cara do `"full"` sai do retrato (trechos seguidos de uma linha viram uma passada retangular; manchas por pincel só onde a receita pede borda macia, como as poças).
-- `placement.ts`: `createPropPlacer({ random, walls, walkable, arena, props })` com `fits(kind, col, row, size)` e `place(kind, col, row, rotation?)` (o que hoje é o `fits`/`place` de `decorateDungeon`, com distâncias ao quadrado); `placeCluster(placer, kinds, center, radius, count)` para objetos em grupo (régua: nada em fila nem grade); `lightCoverage(walkable, walls, lights, reach = 9)` que diz as casas sem luz a até 9 passos.
+- `placement.ts`: `createPropPlacer(random, walls, walkable, arena)` com `fits(kind, col, row, size)` e `place(kind, col, row, rotation?)` (o que era o `fits`/`place` de `decorateDungeon`, com distâncias ao quadrado só por produto) e `roundToCent`. **Feito assim (2026-12-16):** `placeCluster` (objetos em grupo) e `lightCoverage` (casas sem luz a até 9 passos) entram na Tarefa 5, junto com o primeiro tipo que os usa.
 - `largestOpenSquareAt(grid, blocked): { col, row, side }` em `grid.ts` (a caverna e a taverna acham a arena depois de pôr os objetos; o `largestOpenSquare` atual passa a chamá-lo).
 - Masmorra: `ground` = `flagstone` no chão andável, `rock` no resto; `paintFlagstone` e `paintRock` passam a ler o retrato. Sorteio da pintura igual ao de hoje (as manchas de pedra não mudam de lugar).
 - Prévia: pinta `ground` com uma cor por tipo de chão (`GROUND_COLORS`, cores do guia visual; água rasa e funda em dois azuis, grama em verde musgo), no lugar de "rocha × chão andável".
@@ -90,12 +91,34 @@ Refatoração sem mudar a masmorra: mesma semente, mesmas paredes, luzes e objet
 - [ ] **Passo 5:** conferir a prévia da masmorra na tela (igual à de antes, agora pelo `ground`).
 - [ ] **Passo 6:** `git add shared/src/sceneGen server/test/scene-gen.test.ts client/src/components/ScenePreview.tsx` · `git commit -m "B-35: retrato do chão e colocação de objetos comuns aos tipos"`
 
-### Tarefa 3: Caverna, planta e paredes
+### Tarefa 3: Entrada (masmorra, e a peça que a caverna e a taverna usam)
+
+Pedido do dono (2026-12-16): toda cena fechada tem por onde entrar; na masmorra, a entrada é escolha, e pode ser por cima (escada), não só pelo lado.
+
+**Files:** Create `shared/src/sceneGen/entrance.ts`; Modify `options.ts`, `scene.ts`, `dungeon.ts`, `server/src/actions/scenes.ts`, `SceneGenDialog.tsx`, `ScenePreview.tsx`, `i18n/{pt-BR,en,es}.ts`; Test `scene-gen.test.ts`
+
+**Interfaces (produz):**
+- `LevelKey` ganha `"entrance"`; `KIND_LEVELS.dungeon = ["rooms", "clutter", "entrance"]`. A linha *Entrada* usa os três valores como escolha, não como densidade: **0 = Nenhuma**, **1 = Por cima** (o padrão da janela, que começa todas as linhas no 1), **2 = Pelo lado**. Sementes antigas continuam dando a mesma planta com *Por cima* acrescentado (a garantia é só dentro da versão, ADR-25).
+- `GeneratedScene.stairs: Omit<Stair, "id">[]` (vazio nos tipos sem escada); o `scene:generate` dá ids como nas paredes; a prévia desenha a escada como um quadrado com degraus.
+- `entrance.ts`: `carveSideEntrance(regions…, frameSide)` (um corredor de 2 casas da sala mais perto de um lado da moldura até a borda, que fica aberta: o mapa "continua para fora") e `placeStairsUp(room, walls, props)` (escada **caracol** de pedra, `exit: "up"`, `width: 2`, num canto de uma sala que não é a arena, longe das portas; em sala sem lugar, a próxima). A caverna usa as duas com outro desenho (Tarefa 5).
+- Testes: a regra de "parede sem buraco" passa a ignorar as bordas na própria moldura (a entrada pelo lado e o quintal da taverna chegam nela); `walkFrom` continua exigindo que tudo se alcance da arena.
+
+Receita:
+- **Por cima:** a escada sai do canto da sala escolhida, com folga das paredes (`parseStair` aceita) e sem objeto em cima (os enfeites respeitam o pé da escada como respeitam portas).
+- **Pelo lado:** o corredor sai da sala mais perto da borda mais próxima, sem cortar outra sala; termina aberto na moldura, sem porta (ou com porta na boca da sala, como os outros corredores). Arandela no corredor como nos outros.
+- **Nenhuma:** como hoje.
+
+- [ ] **Passo 1: testes que falham:** *Por cima* tem uma escada `spiral`, `exit: "up"`, que passa em `parseStair`, fora da arena, sem objeto a menos do pé; *Pelo lado* tem ao menos uma casa andável na borda da moldura, alcançável da arena, e nenhuma escada; *Nenhuma* sem escada e sem chão na borda; mesma semente, mesma cena nos três; o `scene:generate` guarda a escada.
+- [ ] **Passo 2:** falha. **Passo 3:** implementar (linha *Entrada* na janela; chaves `sceneGen.entrance`, `sceneGen.entranceNone`, `sceneGen.entranceAbove`, `sceneGen.entranceSide`). **Passo 4:** `npm run typecheck` e `npm test` passam.
+- [ ] **Passo 5: na tela:** masmorra com as três entradas; foto da escada no mapa e da boca do corredor na moldura; medição rápida da masmorra grande no máximo com a escada (o passo da escada é novo na cena gerada).
+- [ ] **Passo 6:** CHANGELOG (a linha cita a entrada por cima ou pelo lado), roteiro em `docs/testes/2.18.md`, *Notas*. `git add shared/src/sceneGen server client/src CHANGELOG.md docs` · `git commit -m "B-35: entrada da masmorra (escada por cima ou corredor pelo lado)"`
+
+### Tarefa 4: Caverna, planta e paredes
 
 **Files:** Create `contour.ts`, `cave.ts`; Modify `options.ts`, `index.ts`; Test `scene-gen.test.ts`
 
 **Interfaces (produz):**
-- `SCENE_KINDS = ["dungeon", "cave"]`; `LevelKey` ganha `"halls" | "water"`; `KIND_LEVELS.cave = ["halls", "water", "clutter"]`.
+- `SCENE_KINDS = ["dungeon", "cave"]`; `LevelKey` ganha `"halls" | "water"`; `KIND_LEVELS.cave = ["halls", "water", "clutter", "entrance"]`. Entrada da caverna: *Por cima* = escada de mão (`ladder`, `exit: "up"`) num salão que não é a arena, como um buraco no teto; *Pelo lado* = a boca da caverna, uma passagem larga (3 a 4 casas) que sai na moldura; *Nenhuma*.
 - `contourWalls(walkable: CellGrid, tolerance = 0.25): { from: GridPos; to: GridPos }[]`: contorno pelos centros das casas (marching squares sobre 0/1, o caso de sela resolvido sempre ligando o chão), juntando segmentos colineares e simplificando cada laço (Douglas–Peucker com tolerância 0,25 casa: menor que a distância de 0,35 do chanfro ao centro da casa, então nenhuma casa andável fica do lado errado). Pontas em centésimos. Resultado: diagonais e retas longas, sem escada.
 - `generateCave(seed, size, cols, rows, levels, detail): GeneratedScene`.
 
@@ -112,11 +135,12 @@ Receita (o que os testes não determinam):
   - **fechada:** todo passo de casa andável para não andável (dentro da moldura) cruza uma parede; nenhum passo entre duas andáveis cruza parede;
   - **sem escada:** há paredes diagonais e nenhuma parede tem comprimento < 0,1; todas passam em `parseWall`;
   - paredes ≤ 420, pedaços de terreno ≤ 280, pontas dentro da moldura;
-  - nível *Água* 2 tem mais casas `waterShallow` que o 0 (mesma semente e tamanho); nível *Salões* 2 tem mais chão que o 0.
+  - nível *Água* 2 tem mais casas `waterShallow` que o 0 (mesma semente e tamanho); nível *Salões* 2 tem mais chão que o 0;
+  - entrada: *Por cima* com uma `ladder` em `parseStair`; *Pelo lado* com chão andável na borda, alcançável; *Nenhuma* sem os dois.
 - [ ] **Passo 2:** falha. **Passo 3:** implementar. **Passo 4:** passa.
 - [ ] **Passo 5:** `git commit -m "B-35: planta da caverna (salões, passagens, poças e contorno sem escada)"`
 
-### Tarefa 4: Caverna, chão, luz, enfeites e janela
+### Tarefa 5: Caverna, chão, luz, enfeites e janela
 
 **Files:** Modify `cave.ts`, `SceneGenDialog.tsx`, `i18n/{pt-BR,en,es}.ts`; Test `scene-gen.test.ts`; Docs CHANGELOG, `docs/testes/2.18.md`, *Notas* do B-35
 
@@ -124,7 +148,7 @@ Receita:
 - **Pintura do chão (`"full"`):** moldura toda em `dirtDark`; `stone`/`stoneLight` do retrato por passadas retangulares por linha, com algumas manchas por pincel nas divisas para a borda não ficar em degrau; poças com `water` por pincel (borda macia). Sorteio próprio.
 - **Luz:** uma fogueira (`campfire`) na arena e outra num salão sorteado (nível *Salões* ≥ 1); depois tochas fincadas (`stick`) postas sempre na casa andável mais longe de qualquer luz (distância em passos, que respeita as paredes), até `lightCoverage` não achar casa a mais de 9 passos ou chegar a 40.
 - **Enfeites** em grupos (`placeCluster`), pelo nível *Enfeites*: pedregulhos (`boulder`, fora da arena), `stones`, `mushrooms` (grupos de 3 a 6, perto da água e das paredes), `bones`, `skeleton`, `rubble`, `campfireOut`; tamanho, rotação e semente variando.
-- Janela: *Caverna* no `Select`, linhas *Salões* (Poucos/Normal/Muitos), *Água* (Pouca/Normal/Muita), *Enfeites*. Chaves novas: `sceneGen.kindCave`, `sceneGen.halls`, `sceneGen.water`, `sceneGen.fewMasc`, `sceneGen.manyMasc`, `sceneGen.fewFemOne`, `sceneGen.manyFemOne` (en/es com as concordâncias de cada língua).
+- Janela: *Caverna* no `Select`, linhas *Salões* (Poucos/Normal/Muitos), *Água* (Pouca/Normal/Muita), *Enfeites*, *Entrada* (a mesma linha da masmorra). Chaves novas: `sceneGen.kindCave`, `sceneGen.halls`, `sceneGen.water`, `sceneGen.fewMasc`, `sceneGen.manyMasc`, `sceneGen.fewFemOne`, `sceneGen.manyFemOne` (en/es com as concordâncias de cada língua).
 
 - [ ] **Passo 1: testes que falham:** tochas, objetos e paredes passam em `parseMapTorch`/`parseProp`/`parseWall`; 1 a 40 tochas, ao menos uma `campfire`; toda casa andável a ≤ 9 casas de uma luz; objetos sem encavalar, fora de parede e sem bloqueio na arena; ≤ 560 objetos; *Enfeites* 2 > 0; toda casa da moldura tem terreno; a prévia é a cena criada sem a pintura do chão (agora para masmorra e caverna).
 - [ ] **Passo 2:** falha. **Passo 3:** implementar. **Passo 4:** `npm run typecheck` e `npm test` passam.
@@ -133,7 +157,7 @@ Receita:
 - [ ] **Passo 7: documentação:** a linha *Gerar cena* do CHANGELOG cita a caverna e tira ela de "vêm nas próximas etapas"; item *Gerar cena: caverna* em `docs/testes/2.18.md`; *Notas* do B-35.
 - [ ] **Passo 8:** `git add shared/src/sceneGen server/test/scene-gen.test.ts client/src CHANGELOG.md docs` · `git commit -m "B-35: caverna (chão, luz, enfeites e janela)"`
 
-### Tarefa 5: Taverna, planta e lugares de mobília
+### Tarefa 6: Taverna, planta e lugares de mobília
 
 **Files:** Create `tavern.ts`, `furniture.ts`; Modify `options.ts`, `scene.ts`, `index.ts`; Test `scene-gen.test.ts`
 
@@ -144,19 +168,19 @@ Receita:
 - `planTavern(random, size, cols, rows, levels): { plan; places }` e `furnishTavern(places, furniture, …)`, com `generateTavern(seed, size, cols, rows, levels, detail, furniture = TAVERN_FURNITURE)`: a tabela entra por parâmetro para o teste provar que trocá-la não mexe na planta.
 
 Receita da planta:
-- **Prédio** retangular com folga da moldura (ver *Decisão pedida ao dono*). **Salão** ocupando de 55% a 70% do prédio, sempre com o quadrado da arena (8 × 8, ou 6 × 6 no pequeno) livre de mesa; os **cômodos** numa faixa de um ou dois lados do salão, cortados em retângulos (nível *Cômodos*: 0 = cozinha; 1 = cozinha, depósito e 1 a 2 quartos; 2 = cozinha, depósito e 3 a 5 quartos, conforme o tamanho). Paredes de madeira (`wood`), portas de 1 casa entre cômodos e salão; cozinha com porta para o salão atrás do balcão.
+- **Prédio** retangular com folga da moldura e o **quintal** de 2 casas de terra batida (`packedEarth`, andável) na frente, até a moldura; a **porta da frente** (2 casas) liga o salão ao quintal. **Salão** ocupando de 55% a 70% do prédio, sempre com o quadrado da arena (8 × 8, ou 6 × 6 no pequeno) livre de mesa; os **cômodos** numa faixa de um ou dois lados do salão, cortados em retângulos (nível *Cômodos*: 0 = cozinha; 1 = cozinha, depósito e 1 a 2 quartos; 2 = cozinha, depósito e 3 a 5 quartos, conforme o tamanho). Paredes de madeira (`wood`), portas de 1 casa entre cômodos e salão; cozinha com porta para o salão atrás do balcão.
 - **Lugares:** `counter` (faixa de 3 a 6 casas paralela a uma parede do salão, com `shelf` atrás), `fireplace` (no meio de uma parede do salão sem porta, longe do balcão), `table` em grupos soltos fora da arena (quantidade pelo nível *Mobília*, nunca em grade: posição com desvio e rotação sorteados), `seat` de 2 a 4 em volta de cada mesa, `bed` nos quartos, `storage`/`barrel` no depósito, `stove` e `table` na cozinha.
-- **Retrato do chão:** `plank` no prédio, `carpet` em alguns retângulos (quartos e um ou dois no salão, nunca na arena), terra escura fora; `walkable` = prédio (+ quintal, se a decisão for a (a)).
+- **Retrato do chão:** `plank` no prédio, `carpet` em alguns retângulos (quartos e um ou dois no salão, nunca na arena), terra escura fora; `walkable` = prédio + quintal.
 
 - [ ] **Passo 1: testes que falham** (`describe("gerador de cena: taverna")`, mesmo laço):
   - mesma semente, mesma cena; conectada pelas portas (`walkFrom`); arena ≥ 8 (≥ 6 no pequeno) sem objeto que bloqueia;
   - sempre ao menos um `counter`, um `fireplace` e quatro `seat`; todo `seat` a menos de 1,5 casa de uma `table`; nível *Cômodos* 2 tem mais portas que o 0;
-  - paredes fechadas (bordas da moldura à parte, se houver quintal), ≤ 420, em `parseWall`; toda porta com chão andável dos dois lados;
+  - paredes fechadas (bordas na moldura à parte), ≤ 420, em `parseWall`; há uma porta entre o salão e o quintal, e o quintal toca a moldura; toda porta com chão andável dos dois lados;
   - **trocar a tabela não mexe na planta:** `generateTavern` com uma `TAVERN_FURNITURE` falsa (tudo vira `crate`) dá as mesmas paredes, o mesmo `ground` e os mesmos `places`.
 - [ ] **Passo 2:** falha. **Passo 3:** implementar. **Passo 4:** passa.
 - [ ] **Passo 5:** `git commit -m "B-35: planta da taverna com lugares de mobília"`
 
-### Tarefa 6: Taverna, mobília de hoje, luz, bagunça e janela
+### Tarefa 7: Taverna, mobília de hoje, luz, bagunça e janela
 
 **Files:** Modify `furniture.ts`, `tavern.ts`, `SceneGenDialog.tsx`, `i18n/{pt-BR,en,es}.ts`; Test `scene-gen.test.ts`; Docs CHANGELOG, `docs/testes/2.18.md`, *Notas* do B-35, `docs/design/gerador.md`
 

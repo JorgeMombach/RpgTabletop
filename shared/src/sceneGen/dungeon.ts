@@ -2,9 +2,11 @@ import { paintFloor, type FloorChunks } from "../floor";
 import { snapSconce } from "../sconce";
 import { paintTerrain, type TerrainChunks } from "../terrain";
 import { PROP_DEFAULTS, type GridPos, type MapProp, type MapTorch, type PropKind, type Wall } from "../types";
-import { propClearance, touchesWall } from "../wallClearance";
+import { propClearance } from "../wallClearance";
 import { CellGrid } from "./grid";
+import { GroundGrid, groundRuns } from "./ground";
 import { GEN_CAPS, type Level } from "./options";
+import { createPropPlacer } from "./placement";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
 
@@ -61,7 +63,7 @@ export function generateDungeon(seed: number, size: "small" | "medium" | "large"
   if (detail === "preview") return plan;
   // A pintura tem sorteio próprio: a prévia pula a parte mais cara (o pincel de terreno ponto a ponto, ~80 ms no
   // grande) e continua igual à cena criada em paredes, luzes e enfeites.
-  return { ...plan, terrain: paintRock(createRandom((seed ^ PAINT_SEED_MIX) >>> 0), cols, rows), floors: paintFlagstone(plan.walkable) };
+  return { ...plan, terrain: paintRock(createRandom((seed ^ PAINT_SEED_MIX) >>> 0), cols, rows), floors: paintFlagstone(plan.ground) };
 }
 
 function planDungeon(random: Random, size: "small" | "medium" | "large", cols: number, rows: number, levels: DungeonLevels): GeneratedScene {
@@ -74,7 +76,13 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   for (const [from, to] of connections(random, rooms)) carveCorridor(random, regions, cols, centerOf(rooms[from]), centerOf(rooms[to]));
 
   const walkable = new CellGrid(cols, rows);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) walkable.set(col, row, regionAt(col, row) !== ROCK);
+  const ground = new GroundGrid(cols, rows);
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) {
+      const open = regionAt(col, row) !== ROCK;
+      walkable.set(col, row, open);
+      if (open) ground.set(col, row, "flagstone");
+    }
   const hall = rooms[0];
   const side = Math.min(hall.width, hall.height);
   const arena = { col: hall.col + Math.floor((hall.width - side) / 2), row: hall.row + Math.floor((hall.height - side) / 2), side };
@@ -83,11 +91,8 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   const torches = lightDungeon(rooms, regionAt, placed, cols, rows);
   const props = decorateDungeon(random, rooms, regionAt, placed, walkable, arena, levels.clutter);
 
-  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, walls, torches, props, walkable, arena };
+  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, walls, torches, props, walkable, ground, arena };
 }
-
-/** Centésimos de casa, como o servidor guarda. */
-const cent = (value: number) => Math.round(value * 100) / 100 + 0;
 
 /** Distância (casas) entre as arandelas de um corredor. */
 const CORRIDOR_LIGHT_GAP = 5;
@@ -163,10 +168,6 @@ const LOOSE_CLUTTER: readonly PropKind[] = ["bones", "rubble", "skeleton", "pott
 const WALL_CLUTTER: readonly PropKind[] = ["shackles", "tapestry"];
 /** Enfeites a cada 10 casas de chão, por nível de *Enfeites*. */
 const CLUTTER_PER_TEN: readonly number[] = [0.5, 1, 2];
-/** Variações de desenho de cada objeto (as mesmas do servidor e do client). */
-const PROP_SEED_COUNT = 2 ** 16;
-/** Folga (casas) entre um objeto e a linha de uma porta. */
-const DOOR_CLEARANCE = 0.8;
 
 /**
  * Pilares em pares nas salas grandes, um altar ou estátua numa sala, uma jaula noutra e enfeites pelo nível. Nada
@@ -181,27 +182,7 @@ function decorateDungeon(
   arena: { col: number; row: number; side: number },
   clutter: Level,
 ): Omit<MapProp, "id">[] {
-  const props: Omit<MapProp, "id">[] = [];
-  const doors = walls.filter((wall) => wall.door);
-  const fits = (kind: PropKind, col: number, row: number, size: number): boolean => {
-    if (props.length >= GEN_CAPS.props) return false;
-    if (!walkable.get(Math.floor(col), Math.floor(row))) return false;
-    if (touchesWall({ x: col, y: row }, propClearance(kind, size), walls)) return false;
-    // `touchesWall` pula as portas; aqui a porta conta, então ela entra como parede comum.
-    if (doors.some((door) => touchesWall({ x: col, y: row }, DOOR_CLEARANCE, [{ id: door.id, from: door.from, to: door.to }]))) return false;
-    const inArena = col >= arena.col && col <= arena.col + arena.side && row >= arena.row && row <= arena.row + arena.side;
-    if (PROP_DEFAULTS[kind].blocks && inArena) return false;
-    const foot = PROP_DEFAULTS[kind].foot * size;
-    return props.every((other) => Math.hypot(other.col - col, other.row - row) >= foot + PROP_DEFAULTS[other.kind].foot * other.size);
-  };
-  const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359)): boolean => {
-    const size = cent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * (0.85 + random.next() * 0.3))));
-    const at = { col: cent(col), row: cent(row) };
-    if (!fits(kind, at.col, at.row, size)) return false;
-    const { above, blocks } = PROP_DEFAULTS[kind];
-    props.push({ kind, col: at.col, row: at.row, size, rotation, seed: random.int(0, PROP_SEED_COUNT - 1), above, blocks });
-    return true;
-  };
+  const { props, place } = createPropPlacer(random, walls, walkable, arena);
   const randomSpot = (room: Room) => ({ col: room.col + 0.5 + random.next() * (room.width - 1), row: room.row + 0.5 + random.next() * (room.height - 1) });
 
   // Pilares nas salas grandes (fora o salão), em pares simétricos a 2 casas das paredes.
@@ -410,20 +391,13 @@ function paintRock(random: Random, cols: number, rows: number): TerrainChunks {
   return terrain;
 }
 
-/** Laje em todo o chão: uma passada retangular por trecho seguido de chão em cada linha. */
-function paintFlagstone(walkable: CellGrid): FloorChunks {
+/** Laje no chão do retrato: uma passada retangular por trecho seguido de laje em cada linha. */
+function paintFlagstone(ground: GroundGrid): FloorChunks {
   const floors: FloorChunks = {};
-  const clip = { cols: walkable.cols, rows: walkable.rows };
-  for (let row = 0; row < walkable.rows; row++) {
-    let start: number | null = null;
-    for (let col = 0; col <= walkable.cols; col++) {
-      const open = walkable.get(col, row);
-      if (open && start === null) start = col;
-      if (!open && start !== null) {
-        paintFloor(floors, { material: "flagstone", vertical: false, shape: { kind: "rect", from: { x: start, y: row }, to: { x: col, y: row + 1 } } }, [], "stone", clip);
-        start = null;
-      }
-    }
-  }
+  const clip = { cols: ground.cols, rows: ground.rows };
+  groundRuns(ground, (kind, row, fromCol, toCol) => {
+    if (kind !== "flagstone") return;
+    paintFloor(floors, { material: "flagstone", vertical: false, shape: { kind: "rect", from: { x: fromCol, y: row }, to: { x: toCol, y: row + 1 } } }, [], "stone", clip);
+  });
   return floors;
 }
