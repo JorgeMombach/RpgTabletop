@@ -1706,6 +1706,138 @@ describe("gerador de cena: campo", () => {
   });
 });
 
+describe("gerador de cena: campo com rio", () => {
+  const cases = casesOf("river");
+  const WATER: ReadonlySet<string> = new Set(["waterShallow", "waterDeep"]);
+  /** O que pode ficar na água rasa (o resto só no seco). */
+  const IN_WATER: ReadonlySet<string> = new Set(["rowboat", "stones", "boulder"]);
+  const groundAt = (scene: GeneratedScene, x: number, y: number) => scene.ground.get(Math.floor(x), Math.floor(y));
+
+  it("mesma semente, mesmo rio; outra semente, outro", () => {
+    const options: SceneGenOptions = { kind: "river", size: "medium", levels: [1, 1, 1], seed: 42 };
+    assert.equal(JSON.stringify(generateScene(options)), JSON.stringify(generateScene(options)));
+    assert.notEqual(JSON.stringify(generateScene(options).props), JSON.stringify(generateScene({ ...options, seed: 43 }).props));
+  });
+
+  it("a prévia é a cena criada sem a pintura do chão (com a ponte e a correnteza)", () => {
+    for (const item of cases.filter((_, index) => index % 3 === 0)) {
+      const preview = generateScene({ kind: "river", size: item.size, levels: item.levels, seed: item.seed }, "preview");
+      assert.deepEqual(preview.terrain, {});
+      assert.deepEqual(preview.relief, {});
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
+  it("arena no seco e livre; nada na estrada nem na ponte; na água só pedras e barco; nada encavalado", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.indoor, false);
+      assert.equal(scene.torches.length, 0);
+      const { arena } = scene;
+      assert.ok(arena.side >= (size === "small" ? 6 : 8), `arena de ${arena.side} em ${label}`);
+      for (let row = arena.row; row < arena.row + arena.side; row++)
+        for (let col = arena.col; col < arena.col + arena.side; col++) assert.ok(!WATER.has(scene.ground.get(col, row)), `arena na água em ${label}`);
+      const paths = scene.paths ?? new CellGrid(0, 0);
+      assert.ok(scene.props.length <= OUTDOOR_PROP_BUDGET, `${scene.props.length} objetos em ${label}`);
+      for (const [index, prop] of scene.props.entries()) {
+        assert.deepEqual(parseProp(prop), prop, `objeto em ${label}`);
+        const kind = groundAt(scene, prop.col, prop.row);
+        assert.notEqual(kind, "waterDeep", `${prop.kind} na água funda em ${label}`);
+        if (kind === "waterShallow") assert.ok(IN_WATER.has(prop.kind), `${prop.kind} na água em ${label}`);
+        if (prop.kind === "rowboat") assert.equal(kind, "waterShallow", `barco fora da água em ${label}`);
+        assert.ok(!paths.get(Math.floor(prop.col), Math.floor(prop.row)), `${prop.kind} na estrada ou na ponte em ${label}`);
+        const inArena = prop.col >= arena.col && prop.col <= arena.col + arena.side && prop.row >= arena.row && prop.row <= arena.row + arena.side;
+        assert.ok(!(prop.blocks && inArena), `${prop.kind} tapa a arena em ${label}`);
+        for (const other of scene.props.slice(index + 1)) {
+          const room = PROP_DEFAULTS[prop.kind].foot * prop.size + PROP_DEFAULTS[other.kind].foot * other.size;
+          const alongCol = other.col - prop.col;
+          const alongRow = other.row - prop.row;
+          assert.ok(alongCol * alongCol + alongRow * alongRow >= room * room - 1e-9, `${prop.kind} e ${other.kind} encavalados em ${label}`);
+        }
+      }
+    }
+  });
+
+  it("ponte de terra seca a terra seca (de pedra no rio largo) e uma correnteza; o servidor aceita as duas", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.bridges.length, 1, `sem ponte em ${label}`);
+      const [bridge] = scene.bridges;
+      assert.deepEqual(parseBridge(bridge), bridge, `ponte em ${label}`);
+      assert.equal(bridge.kind, levels[0] === 2 ? "stone" : "plank");
+      for (const end of [bridge.from, bridge.to]) assert.ok(!WATER.has(groundAt(scene, end.x, end.y)), `ponta da ponte na água em ${label}`);
+      assert.ok(WATER.has(groundAt(scene, (bridge.from.x + bridge.to.x) / 2, (bridge.from.y + bridge.to.y) / 2)), `ponte fora do rio em ${label}`);
+      assert.equal(scene.currents.length, 1);
+      assert.deepEqual(parseCurrent(scene.currents[0]), scene.currents[0], `correnteza em ${label}`);
+    }
+  });
+
+  it("tudo se alcança da arena pela ponte; no rio normal e no largo, sem ela não se cruza", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const start = { col: scene.arena.col, row: scene.arena.row };
+      assert.equal(walkFrom(scene, start).count(), scene.walkable.count(), `chão sem caminho em ${label}`);
+      if (levels[0] === 0) continue;
+      const withoutBridge = new CellGrid(scene.cols, scene.rows);
+      const onBridge = bridgeCells(scene.bridges[0], scene.cols, scene.rows);
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) withoutBridge.set(col, row, scene.walkable.get(col, row) && !onBridge.get(col, row));
+      const reached = walkFrom({ ...scene, walkable: withoutBridge }, start);
+      assert.ok(reached.count() < withoutBridge.count() * 0.9, `o fundo não barra em ${label}`);
+    }
+  });
+
+  it("árvores no seco; barco a remo encostado na margem no médio e no grande", () => {
+    let boats = 0;
+    let boatCases = 0;
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      for (const prop of scene.props.filter((item) => item.kind === "tree" || item.kind === "pine"))
+        assert.ok(!WATER.has(groundAt(scene, prop.col, prop.row)), `${prop.kind} na água em ${label}`);
+      const rowboats = scene.props.filter((prop) => prop.kind === "rowboat");
+      if (size === "small") {
+        assert.equal(rowboats.length, 0, `barco no pequeno em ${label}`);
+        continue;
+      }
+      boatCases++;
+      boats += rowboats.length;
+      for (const boat of rowboats) {
+        const col = Math.floor(boat.col);
+        const row = Math.floor(boat.row);
+        const besideBank = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([stepCol, stepRow]) => !WATER.has(scene.ground.get(col + stepCol, row + stepRow)));
+        assert.ok(besideBank, `barco longe da margem em ${label}`);
+      }
+    }
+    assert.ok(boats >= boatCases * 0.8, `só ${boats} barcos em ${boatCases} cenas`);
+  });
+
+  it("terreno em toda a moldura, outeiros só suaves, fora da arena e longe da água", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.seed === SEEDS[0])) {
+      const label = `${size} ${levels} ${seed}`;
+      assertOutdoorPaint(scene, label);
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++)
+          if (WATER.has(scene.ground.get(col, row))) assert.equal(reliefAt(scene.relief, col * TERRAIN_FINE + 2, row * TERRAIN_FINE + 2).level, 0, `outeiro na água em ${label}`);
+    }
+  });
+
+  it("os níveis mudam o que devem: largura e fundo do rio, árvores e enfeites", () => {
+    for (const size of SCENE_SIZE_IDS)
+      for (const seed of SEEDS) {
+        const scene = (levels: Level[]) => generateScene({ kind: "river", size, levels, seed }, "preview");
+        const water = (levels: Level[]) => scene(levels).ground.count("waterShallow") + scene(levels).ground.count("waterDeep");
+        assert.equal(scene([0, 1, 1]).ground.count("waterDeep"), 0, `rio estreito com fundo em ${size} ${seed}`);
+        assert.ok(scene([1, 1, 1]).ground.count("waterDeep") > 0, `rio normal sem fundo em ${size} ${seed}`);
+        assert.ok(water([2, 1, 1]) > water([1, 1, 1]) && water([1, 1, 1]) > water([0, 1, 1]), `largura em ${size} ${seed}`);
+        const count = (levels: Level[], kinds: readonly string[]) => scene(levels).props.filter((prop) => kinds.includes(prop.kind)).length;
+        assert.ok(count([1, 2, 1], ["tree", "pine"]) > count([1, 0, 1], ["tree", "pine"]), `árvores em ${size} ${seed}`);
+        assert.ok(count([1, 1, 2], ["tallGrass", "flowers", "log"]) > count([1, 1, 0], ["tallGrass", "flowers", "log"]), `enfeites em ${size} ${seed}`);
+      }
+  });
+});
+
 describe("gerar cena (ação)", () => {
   const { ctx, client } = useServer();
   const game = () => ctx.server.store.game;
@@ -1749,6 +1881,21 @@ describe("gerar cena (ação)", () => {
     assert.ok((await act(gm, "scene:switch", { id: sceneId })).ok);
     assert.equal(game().battle.walls.length, preview.walls.length);
     assert.equal(game().battle.weather.indoor, true);
+  });
+
+  it("o rio sai com a ponte e a correnteza da prévia, com ids novos", async () => {
+    const gm = await setup();
+    const riverOptions: SceneGenOptions = { kind: "river", size: "medium", levels: [1, 1, 1], seed: 7 };
+    const result = await act(gm, "scene:generate", { ...riverOptions, name: "Vau" });
+    assert.ok(result.ok, result.ok ? "" : result.error);
+    const stored = game().scenes.find((item) => item.id === result.ids?.[0])?.stored;
+    assert.ok(stored);
+    const preview = generateScene(riverOptions, "preview");
+    assert.equal(preview.bridges.length, 1);
+    assert.deepEqual(withoutIds(stored.bridges), preview.bridges);
+    assert.deepEqual(withoutIds(stored.currents), preview.currents);
+    assert.ok([...stored.bridges, ...stored.currents].every((item) => item.id.length > 0), "sem id");
+    assert.notEqual(stored.weather.indoor, true, "ao ar livre");
   });
 
   it("jogador não gera", async () => {

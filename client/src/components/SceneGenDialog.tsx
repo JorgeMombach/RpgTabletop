@@ -46,6 +46,7 @@ const KIND_LABEL: Record<SceneKind, MessageKey> = {
   forest: "sceneGen.kindForest",
   clearing: "sceneGen.kindClearing",
   field: "sceneGen.kindField",
+  river: "sceneGen.kindRiver",
 };
 const SIZE_LABEL: Record<SceneSize, MessageKey> = {
   small: "sceneGen.sizeSmall",
@@ -96,6 +97,10 @@ const LEVEL_TEXT: Record<
   stones: {
     label: "sceneGen.stones",
     levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
+  },
+  riverWidth: {
+    label: "sceneGen.riverWidth",
+    levels: ["sceneGen.riverNarrow", "sceneGen.normal", "sceneGen.riverWide"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {

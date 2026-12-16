@@ -75,13 +75,13 @@
 
 ### Tarefa 2: Campo com rio (`river.ts`)
 
-- [ ] Níveis *Largura do rio*, *Árvores*, *Enfeites* (`KIND_LEVELS.river = ["riverWidth", "trees", "clutter"]`).
-- [ ] Planta: manchas do campo (`FIELD_MIX`); rio pelo lado curto com correnteza; estrada de terra batida pelo lado comprido cruzando o rio pela ponte (a estrada para na margem e recomeça do outro lado); arena na margem maior, perto da estrada, em chão seco; bosques **ao longo das margens** (mais densos perto da água) e alguns soltos; outeiros fora da água, da estrada e de 2 casas da margem.
-- [ ] Enfeites em grupos: capim alto e flores na margem, pedras e pedregulhos na água rasa (fazem a esteira da correnteza), tronco caído na margem, barco a remo encostado (médio e grande), carroça na estrada.
-- [ ] Janela: tipo *Campo com rio*, linha *Largura do rio* (*Estreito/Normal/Largo*) nas 3 línguas.
-- [ ] Teste da ação (vindo da Tarefa 1, que ainda não tinha tipo com água): `scene:generate` do rio guarda ponte e correnteza iguais à prévia, com ids novos.
-- [ ] Testes: semente repete; prévia = cena sem pintura; tudo andável se alcança da arena (com a ponte); no médio e no largo, sem a ponte não se cruza (prova de que o fundo barra); árvore nunca na água; nada na ponte; uma correnteza, dentro dos limites; os três níveis mudam o que devem; dentro dos tetos.
-- [ ] Tela: média e grande, níveis 0 e 2, semente 1234; foto para o dono.
+- [x] Níveis *Largura do rio*, *Árvores*, *Enfeites* (`KIND_LEVELS.river = ["riverWidth", "trees", "clutter"]`).
+- [x] Planta: manchas do campo (`FIELD_MIX`); rio pelo lado curto com correnteza; estrada de terra batida pelo lado comprido cruzando o rio pela ponte (a estrada para na margem e recomeça do outro lado); arena na margem maior, perto da estrada, em chão seco; bosques **ao longo das margens** (mais densos perto da água) e alguns soltos; outeiros fora da água, da estrada e de 2 casas da margem.
+- [x] Enfeites em grupos: capim alto e flores na margem, pedras e pedregulhos na água rasa (fazem a esteira da correnteza), tronco caído na margem, barco a remo encostado (médio e grande), carroça na estrada.
+- [x] Janela: tipo *Campo com rio*, linha *Largura do rio* (*Estreito/Normal/Largo*) nas 3 línguas.
+- [x] Teste da ação (vindo da Tarefa 1, que ainda não tinha tipo com água): `scene:generate` do rio guarda ponte e correnteza iguais à prévia, com ids novos.
+- [x] Testes: semente repete; prévia = cena sem pintura; tudo andável se alcança da arena (com a ponte); no médio e no largo, sem a ponte não se cruza (prova de que o fundo barra); árvore nunca na água; nada na ponte; uma correnteza, dentro dos limites; os três níveis mudam o que devem; dentro dos tetos.
+- [x] Tela: média e grande, níveis 0 e 2, semente 1234; foto para o dono.
 
 ### Tarefa 3: Costa (`coast.ts`)
 
