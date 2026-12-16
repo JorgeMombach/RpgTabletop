@@ -10,13 +10,11 @@ import {
 } from "@mantine/core";
 import { IconArrowsShuffle } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
-import { create } from "zustand";
 import {
   generateScene,
   KIND_LEVELS,
   LIMITS,
   SCENE_KINDS,
-  SCENE_SEED_MAX,
   SCENE_SIZE_IDS,
   SCENE_SIZES,
   type Level,
@@ -31,13 +29,11 @@ import { toast } from "../notify";
 import { useMapBridge } from "../palette/mapBridge";
 import { useApp } from "../store";
 import { PREVIEW_WIDTH, ScenePreview } from "./ScenePreview";
-
-/** Janela *Gerar cena* aberta (barra do Construir e busca Ctrl+K). */
-export const useSceneGenOpen = create<{ open: boolean }>(() => ({
-  open: false,
-}));
-export const openSceneGen = () => useSceneGenOpen.setState({ open: true });
-const closeSceneGen = () => useSceneGenOpen.setState({ open: false });
+import {
+  closeSceneGen,
+  rerollSceneSeed,
+  useSceneGenOpen,
+} from "./sceneGenStore";
 
 const KIND_LABEL: Record<SceneKind, MessageKey> = {
   dungeon: "sceneGen.kindDungeon",
@@ -134,8 +130,6 @@ const LEVELS: readonly Level[] = [0, 1, 2];
 /** Largura da coluna das escolhas, em pixels. */
 const OPTIONS_WIDTH = 260;
 
-const randomSeed = () => Math.floor(Math.random() * (SCENE_SEED_MAX + 1));
-
 /** Quanto esperar a cena nova chegar antes de desistir de enquadrar. */
 const FIT_WAIT_MS = 5000;
 
@@ -171,15 +165,13 @@ export function SceneGenDialog() {
   const [levels, setLevels] = useState<Level[]>(() =>
     KIND_LEVELS.dungeon.map(() => 1),
   );
-  const [seed, setSeed] = useState(randomSeed);
+  const seed = useSceneGenOpen((s) => s.seed);
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Cada vez que abre, um mapa novo e o nome padrão de novo.
+  // Cada vez que abre, o nome padrão de novo (a semente nova já chega com a abertura: `openSceneGen`).
   useEffect(() => {
-    if (!open) return;
-    setSeed(randomSeed());
-    setName(null);
+    if (open) setName(null);
   }, [open]);
 
   const scene = useMemo(
@@ -305,7 +297,7 @@ export function SceneGenDialog() {
         <Button
           variant="default"
           leftSection={<IconArrowsShuffle size={16} />}
-          onClick={() => setSeed(randomSeed())}
+          onClick={rerollSceneSeed}
         >
           {t("sceneGen.vary")}
         </Button>

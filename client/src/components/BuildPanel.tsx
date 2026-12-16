@@ -16,7 +16,8 @@ import { TerrainOptions } from "../map/terrain/TerrainOptions";
 import { WallOptions } from "../map/WallShape";
 import { setTool, useApp, type MapTool } from "../store";
 import { FrameOptions } from "./FrameOptions";
-import { openSceneGen, SceneGenDialog } from "./SceneGenDialog";
+import { SceneGenDialog } from "./SceneGenDialog";
+import { openSceneGen } from "./sceneGenStore";
 import { TipTitle } from "./TipTitle";
 import { useGmMode } from "./gmMode";
 

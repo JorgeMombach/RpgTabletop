@@ -4,7 +4,7 @@ import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
-import { openSceneGen } from "../components/SceneGenDialog";
+import { openSceneGen } from "../components/sceneGenStore";
 import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
