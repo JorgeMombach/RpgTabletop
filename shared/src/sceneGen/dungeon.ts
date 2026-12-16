@@ -108,6 +108,9 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props, stairs, bridges: [], currents: [], walkable, ground, arena };
 }
 
+/** O deslocamento (dx, dy) é mais curto que `limit`? Ao quadrado, só com produto: as mesmas contas em qualquer motor. */
+const isCloserThan = (dx: number, dy: number, limit: number) => dx * dx + dy * dy < limit * limit;
+
 /** Distância (casas) entre as arandelas de um corredor. */
 const CORRIDOR_LIGHT_GAP = 5;
 
@@ -120,7 +123,7 @@ function lightDungeon(rooms: Room[], regionAt: (col: number, row: number) => num
   const tryAt = (pointer: { x: number; y: number }, minGap: number): boolean => {
     if (torches.length >= GEN_CAPS.torches) return false;
     const spot = snapSconce(pointer, walls);
-    if (!spot || torches.some((torch) => Math.hypot(torch.col - spot.col, torch.row - spot.row) < minGap)) return false;
+    if (!spot || torches.some((torch) => isCloserThan(torch.col - spot.col, torch.row - spot.row, minGap))) return false;
     torches.push({ col: spot.col, row: spot.row, style: "sconce", facing: spot.facing });
     return true;
   };
@@ -164,7 +167,7 @@ function lightCorridors(
     for (let col = 0; col < cols; col++) {
       if (regionAt(col, row) !== CORRIDOR) continue;
       const center = { x: col + 0.5, y: row + 0.5 };
-      if (corridorTorches().some((torch) => Math.hypot(torch.col - center.x, torch.row - center.y) < gap)) continue;
+      if (corridorTorches().some((torch) => isCloserThan(torch.col - center.x, torch.row - center.y, gap))) continue;
       const toRock = [
         { x: center.x, y: row + 0.1, rock: regionAt(col, row - 1) === ROCK },
         { x: center.x, y: row + 0.9, rock: regionAt(col, row + 1) === ROCK },
