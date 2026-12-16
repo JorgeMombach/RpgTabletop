@@ -167,6 +167,18 @@ describe("gerador de cena: masmorra", () => {
     assert.notDeepEqual(other.walls, again.walls);
   });
 
+  it("a prévia é a cena criada sem a pintura do chão (leve para a janela)", () => {
+    for (const item of cases) {
+      const options = { kind: "dungeon" as const, size: item.size, levels: item.levels, seed: item.seed };
+      const preview = generateScene(options, "preview");
+      assert.deepEqual(preview.terrain, {});
+      assert.deepEqual(preview.floors, {});
+      const { terrain: _terrain, floors: _floors, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
   it("tudo se alcança a partir da área de luta, que é grande o bastante", () => {
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;

@@ -3,6 +3,12 @@ import type { TerrainChunks } from "../terrain";
 import type { FrameStyle, MapProp, MapTorch, Wall, WallStyle } from "../types";
 import type { CellGrid } from "./grid";
 
+/**
+ * Quanto gerar: `"full"` é a cena inteira (o servidor); `"preview"` pula a pintura do chão (`terrain` e `floors`
+ * vazios), que a prévia não desenha, e deixa o resto igual.
+ */
+export type SceneDetail = "full" | "preview";
+
 /** O que o gerador devolve: as partes da cena que ele preenche, ainda sem ids (o servidor dá os ids). */
 export interface GeneratedScene {
   cols: number;

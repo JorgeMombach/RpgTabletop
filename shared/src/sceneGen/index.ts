@@ -1,19 +1,22 @@
 // Gerador de cena (B-35, docs/design/gerador.md).
 import { generateDungeon } from "./dungeon";
 import { KIND_LEVELS, SCENE_SIZES, type Level, type LevelKey, type SceneGenOptions } from "./options";
-import type { GeneratedScene } from "./scene";
+import type { GeneratedScene, SceneDetail } from "./scene";
 
 export * from "./random";
 export * from "./options";
 export * from "./grid";
 export * from "./scene";
 
-/** Gera a cena das opções (já validadas por `parseSceneGenOptions`). Mesmas opções, mesma cena. */
-export function generateScene(options: SceneGenOptions): GeneratedScene {
+/**
+ * Gera a cena das opções (já validadas por `parseSceneGenOptions`). Mesmas opções, mesma cena. A prévia da janela
+ * pede `"preview"`: sem a pintura do chão, o resto igual ao que o servidor cria.
+ */
+export function generateScene(options: SceneGenOptions, detail: SceneDetail = "full"): GeneratedScene {
   const { cols, rows } = SCENE_SIZES[options.size];
   const level = (key: LevelKey): Level => options.levels[KIND_LEVELS[options.kind].indexOf(key)] ?? 1;
   switch (options.kind) {
     case "dungeon":
-      return generateDungeon(options.seed, options.size, cols, rows, { rooms: level("rooms"), clutter: level("clutter") });
+      return generateDungeon(options.seed, options.size, cols, rows, { rooms: level("rooms"), clutter: level("clutter") }, detail);
   }
 }

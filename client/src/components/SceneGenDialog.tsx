@@ -114,7 +114,7 @@ export function SceneGenDialog() {
   }, [open]);
 
   const scene = useMemo(
-    () => (open ? generateScene({ kind, size, levels, seed }) : null),
+    () => (open ? generateScene({ kind, size, levels, seed }, "preview") : null),
     [open, kind, size, levels, seed],
   );
   const defaultName = t("sceneGen.defaultName", {

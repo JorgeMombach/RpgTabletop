@@ -6,7 +6,7 @@ import { propClearance, touchesWall } from "../wallClearance";
 import { CellGrid } from "./grid";
 import { GEN_CAPS, type Level } from "./options";
 import { createRandom, type Random } from "./random";
-import type { GeneratedScene } from "./scene";
+import type { GeneratedScene, SceneDetail } from "./scene";
 
 /**
  * Masmorra (docs/design/gerador.md): salão principal (a área de luta), salas sem encostar umas nas outras, corredores
@@ -52,10 +52,16 @@ export interface DungeonLevels {
   clutter: Level;
 }
 
-export function generateDungeon(seed: number, size: "small" | "medium" | "large", cols: number, rows: number, levels: DungeonLevels): GeneratedScene {
+/** Mistura da semente para o sorteio da pintura do chão, separado do da planta. */
+const PAINT_SEED_MIX = 0x5bd1e995;
+
+export function generateDungeon(seed: number, size: "small" | "medium" | "large", cols: number, rows: number, levels: DungeonLevels, detail: SceneDetail): GeneratedScene {
   let plan = planDungeon(createRandom(seed), size, cols, rows, levels);
   for (let attempt = 1; attempt < PLAN_ATTEMPTS && plan.walls.length > GEN_CAPS.walls; attempt++) plan = planDungeon(createRandom(seed + attempt), size, cols, rows, levels);
-  return plan;
+  if (detail === "preview") return plan;
+  // A pintura tem sorteio próprio: a prévia pula a parte mais cara (o pincel de terreno ponto a ponto, ~80 ms no
+  // grande) e continua igual à cena criada em paredes, luzes e enfeites.
+  return { ...plan, terrain: paintRock(createRandom((seed ^ PAINT_SEED_MIX) >>> 0), cols, rows), floors: paintFlagstone(plan.walkable) };
 }
 
 function planDungeon(random: Random, size: "small" | "medium" | "large", cols: number, rows: number, levels: DungeonLevels): GeneratedScene {
@@ -73,13 +79,11 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   const side = Math.min(hall.width, hall.height);
   const arena = { col: hall.col + Math.floor((hall.width - side) / 2), row: hall.row + Math.floor((hall.height - side) / 2), side };
   const walls = buildWalls(regionAt, cols, rows);
-  const terrain = paintRock(random, cols, rows);
-  const floors = paintFlagstone(walkable);
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
   const torches = lightDungeon(rooms, regionAt, placed, cols, rows);
   const props = decorateDungeon(random, rooms, regionAt, placed, walkable, arena, levels.clutter);
 
-  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain, floors, walls, torches, props, walkable, arena };
+  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, walls, torches, props, walkable, arena };
 }
 
 /** Centésimos de casa, como o servidor guarda. */

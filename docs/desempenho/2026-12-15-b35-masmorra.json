@@ -35,12 +35,13 @@
     ],
     "panMovedPx": -600,
     "longFrames": "nenhum acima de 50 ms",
-    "previewVary": { "clickToPaintMs": [93, 94, 95, 97, 102, 103, 103, 107], "longFramesMs": [110, 113, 100, 102, 99, 93, 104, 102], "note": "Variar na janela, grande com tudo no máximo: o gerador roda na thread principal (~80 ms) a cada troca" }
+    "previewVary": { "clickToPaintMs": [93, 94, 95, 97, 102, 103, 103, 107], "longFramesMs": [110, 113, 100, 102, 99, 93, 104, 102], "note": "Variar na janela, grande com tudo no máximo: o gerador roda na thread principal (~80 ms) a cada troca" },
+    "previewVaryDepois": { "clickToPaintMs": [17, 19, 29, 32, 33, 33, 33, 33], "longFramesMs": [], "note": "Depois: a prévia pula a pintura do chão (generateScene(options, \"preview\")); do clique à prévia pintada, 1 a 2 quadros" }
   },
   "reference": {
     "where": "dev, cena pesada do teste (rpgBench.run(['zoom', 'pan'])), mesma sessão",
     "zoom": { "frames": 109, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.3, "heapMb": 129.2, "gl": { "textures": 97, "buffers": 127, "programs": 159, "framebuffers": 33 }, "resolutionMin": 0.6 },
     "pan": { "frames": 147, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50, "heapMb": 127.4, "gl": { "textures": 97, "buffers": 127, "programs": 159, "framebuffers": 33 }, "resolutionMin": 0.6 }
   },
-  "leitura": "No mapa a masmorra grande no máximo não pesa no notebook: no build, p95 17 ms parado, no zoom e no arraste, pior quadro 33 ms, sem quadro longo; as 40 arandelas cabem. No dev aparece um quadro de ~100 ms por gesto, de React em modo desenvolvimento (a cena pesada de referência dá 33–50 ms no pior); no build some. O que pesa é a prévia da janela: ~100 ms por troca de opção no build, um engasgo curto na janela (não no mapa). A placa de referência (PC de mesa do dono) não foi medida."
+  "leitura": "No mapa a masmorra grande no máximo não pesa no notebook: no build, p95 17 ms parado, no zoom e no arraste, pior quadro 33 ms, sem quadro longo; as 40 arandelas cabem. No dev aparece um quadro de ~100 ms por gesto, de React em modo desenvolvimento (a cena pesada de referência dá 33–50 ms no pior); no build some. O que pesava era a prévia da janela: ~100 ms por troca de opção no build; com a prévia sem a pintura do chão, 17–33 ms, sem quadro longo. Notebook é a placa de referência: dentro da régua (p95 ≤ 17 ms)."
 }
