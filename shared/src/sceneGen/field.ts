@@ -87,6 +87,12 @@ const FENCE_OFFSET = ROAD_HALF_WIDTH + 1.6;
 const FENCE_ARM: readonly [number, number] = [3, 6];
 const FENCE_STEP = 2;
 const FENCE_TRIES = 40;
+/**
+ * Reserva, quando as tentativas sorteadas não cabem (estrada muito curva no grande: na parte de dentro da curva, a
+ * `FENCE_OFFSET` a cerca encosta na estrada): mais longe dela, sem braço, no comprimento mínimo do tamanho, varrendo
+ * os pontos da estrada e os dois lados. Sem sorteio, então as cenas que já tinham cerca não mudam.
+ */
+const FENCE_RESERVE_OFFSETS: readonly number[] = [FENCE_OFFSET + 1, FENCE_OFFSET + 2, FENCE_OFFSET + 3];
 /** Outeiros onde o ruído passa disto (o campo ondula mais que a floresta). */
 const HILL_CUT = 0.58;
 /** Grupos de pedras e de enfeites a cada 100 casas, por nível. */
@@ -232,7 +238,8 @@ export function generateField(seed: number, size: SizeId, cols: number, rows: nu
 /**
  * Um trecho de cerca acompanhando a estrada, a `FENCE_OFFSET` do meio dela, de um lado, em pedaços de 2 casas, com
  * uma abertura de um pedaço no meio; às vezes um braço saindo da estrada na ponta (um "L"). Nunca fecha um cercado,
- * nunca passa na estrada, no caminho, na arena (com uma casa de folga) nem fora da moldura. Sem lugar: sem cerca.
+ * nunca passa na estrada, no caminho, na arena (com uma casa de folga) nem fora da moldura. Sem lugar sorteado, a
+ * reserva (`FENCE_RESERVE_OFFSETS`); sem lugar nenhum (não visto nas sementes conferidas), sem cerca.
  */
 function buildFence(random: Random, road: Trail, lengths: readonly [number, number], area: { cols: number; rows: number; paths: CellGrid; arenaCells: CellGrid }): Omit<Wall, "id">[] {
   const { cols, rows, paths, arenaCells } = area;
@@ -245,6 +252,7 @@ function buildFence(random: Random, road: Trail, lengths: readonly [number, numb
     }
     return true;
   };
+  const allFit = (walls: Omit<Wall, "id">[]) => walls.every((wall) => fits({ x: wall.from.col, y: wall.from.row }, { x: wall.to.col, y: wall.to.row }));
   for (let tries = 0; tries < FENCE_TRIES; tries++) {
     // Metade das tentativas no comprimento sorteado; depois cada uma encurta a cerca (a estrada curva, o caminho do
     // lado e a arena tiram lugar no grande).
@@ -255,29 +263,45 @@ function buildFence(random: Random, road: Trail, lengths: readonly [number, numb
     const withArm = random.chance(0.5);
     const armLength = random.int(FENCE_ARM[0], FENCE_ARM[1]);
     const last = Math.min(road.points.length - 1, start + length);
-    // Os pontos da cerca: os da estrada empurrados para o lado.
-    const posts: PlanePoint[] = [];
-    for (let index = start; index <= last; index += FENCE_STEP) {
-      const tangent = tangentAt(road.points, index);
-      const point = road.points[index];
-      posts.push({ x: roundToCent(point.x - tangent.y * sideSign * FENCE_OFFSET), y: roundToCent(point.y + tangent.x * sideSign * FENCE_OFFSET) });
-    }
-    if (posts.length < 3) continue;
-    const gap = Math.floor(posts.length / 2) - 1;
-    const walls: Omit<Wall, "id">[] = [];
-    for (let index = 1; index < posts.length; index++) {
-      if (index - 1 === gap) continue;
-      walls.push({ from: { col: posts[index - 1].x, row: posts[index - 1].y }, to: { col: posts[index].x, row: posts[index].y } });
-    }
-    if (withArm) {
-      const end = posts[posts.length - 1];
-      const tangent = tangentAt(road.points, last);
-      const away = { x: roundToCent(end.x - tangent.y * sideSign * armLength), y: roundToCent(end.y + tangent.x * sideSign * armLength) };
-      walls.push({ from: { col: end.x, row: end.y }, to: { col: away.x, row: away.y } });
-    }
-    if (walls.every((wall) => fits({ x: wall.from.col, y: wall.from.row }, { x: wall.to.col, y: wall.to.row }))) return walls;
+    const walls = fenceAlong(road, start, last, sideSign, FENCE_OFFSET, withArm ? armLength : 0);
+    if (walls.length > 0 && allFit(walls)) return walls;
   }
+  const reserveLength = lengths[0];
+  for (const offset of FENCE_RESERVE_OFFSETS)
+    for (let start = 0; start + reserveLength < road.points.length; start++)
+      for (const sideSign of [1, -1]) {
+        const walls = fenceAlong(road, start, start + reserveLength, sideSign, offset, 0);
+        if (walls.length > 0 && allFit(walls)) return walls;
+      }
   return [];
+}
+
+/**
+ * Os pedaços de uma cerca: os pontos da estrada de `start` a `last` (de `FENCE_STEP` em `FENCE_STEP`) empurrados
+ * `offset` casas para o lado `sideSign`, com uma abertura de um pedaço no meio e, se `armLength` > 0, o braço do "L"
+ * na ponta. Postes de menos (menos de 3): nenhum pedaço.
+ */
+function fenceAlong(road: Trail, start: number, last: number, sideSign: number, offset: number, armLength: number): Omit<Wall, "id">[] {
+  const posts: PlanePoint[] = [];
+  for (let index = start; index <= last; index += FENCE_STEP) {
+    const tangent = tangentAt(road.points, index);
+    const point = road.points[index];
+    posts.push({ x: roundToCent(point.x - tangent.y * sideSign * offset), y: roundToCent(point.y + tangent.x * sideSign * offset) });
+  }
+  if (posts.length < 3) return [];
+  const gap = Math.floor(posts.length / 2) - 1;
+  const walls: Omit<Wall, "id">[] = [];
+  for (let index = 1; index < posts.length; index++) {
+    if (index - 1 === gap) continue;
+    walls.push({ from: { col: posts[index - 1].x, row: posts[index - 1].y }, to: { col: posts[index].x, row: posts[index].y } });
+  }
+  if (armLength > 0) {
+    const end = posts[posts.length - 1];
+    const tangent = tangentAt(road.points, last);
+    const away = { x: roundToCent(end.x - tangent.y * sideSign * armLength), y: roundToCent(end.y + tangent.x * sideSign * armLength) };
+    walls.push({ from: { col: end.x, row: end.y }, to: { col: away.x, row: away.y } });
+  }
+  return walls;
 }
 
 /**

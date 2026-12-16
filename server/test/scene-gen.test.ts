@@ -1651,11 +1651,10 @@ describe("gerador de cena: campo", () => {
     }
   });
 
-  it("cerca: válida, fora da estrada e da arena, nunca fecha um cercado; quase sempre existe", () => {
-    let withFence = 0;
+  it("cerca: válida, fora da estrada e da arena, nunca fecha um cercado; sempre existe", () => {
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
-      if (scene.walls.length > 0) withFence++;
+      assert.ok(scene.walls.length > 0, `sem cerca em ${label}`);
       const paths = scene.paths ?? new CellGrid(0, 0);
       const { arena } = scene;
       for (const wall of scene.walls) {
@@ -1674,7 +1673,16 @@ describe("gerador de cena: campo", () => {
       const reached = walkFrom(scene, { col: arena.col, row: arena.row });
       assert.equal(reached.count(), scene.cols * scene.rows, `cercado fechado em ${label}`);
     }
-    assert.ok(withFence >= cases.length * 0.8, `só ${withFence} de ${cases.length} com cerca`);
+  });
+
+  it("o campo grande tem cerca mesmo com a estrada muito curva (a reserva mais longe dela)", () => {
+    // Sementes 6, 9, 13, 21, 31 e 32 ficavam sem cerca: na parte de dentro da curva, a cerca encostava na estrada.
+    for (let seed = 1; seed <= 40; seed++) {
+      const scene = generateScene({ kind: "field", size: "large", levels: [1, 1, 1], seed }, "preview");
+      assert.ok(scene.walls.length > 0, `sem cerca na semente ${seed}`);
+      const reached = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row });
+      assert.equal(reached.count(), scene.cols * scene.rows, `cercado fechado na semente ${seed}`);
+    }
   });
 
   it("carroça e placa na beira da estrada", () => {
