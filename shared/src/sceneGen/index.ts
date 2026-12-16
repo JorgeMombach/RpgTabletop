@@ -6,6 +6,7 @@ import { generateClearing } from "./clearing";
 import { generateField } from "./field";
 import { generateForest } from "./forest";
 import { generateRiver } from "./river";
+import { generateSea } from "./sea";
 import { generateTavern } from "./tavern";
 import { KIND_LEVELS, SCENE_SIZES, type Level, type LevelKey, type SceneGenOptions } from "./options";
 import type { GeneratedScene, SceneDetail } from "./scene";
@@ -48,5 +49,7 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
       return generateRiver(options.seed, options.size, cols, rows, { riverWidth: level("riverWidth"), trees: level("trees"), clutter: level("clutter") }, detail);
     case "coast":
       return generateCoast(options.seed, options.size, cols, rows, { seaShare: level("seaShare"), rocks: level("rocks"), clutter: level("clutter") }, detail);
+    case "sea":
+      return generateSea(options.seed, options.size, cols, rows, { islands: level("islands"), rocks: level("rocks"), boats: level("boats") }, detail);
   }
 }

@@ -510,3 +510,25 @@ export function compassDegrees(x: number, y: number): number {
   }
   return best.degrees;
 }
+
+/** As casas de `cells` fora de `without`. */
+export function withoutCells(cells: CellGrid, without: CellGrid): CellGrid {
+  const result = new CellGrid(cells.cols, cells.rows);
+  for (let row = 0; row < cells.rows; row++) for (let col = 0; col < cells.cols; col++) result.set(col, row, cells.get(col, row) && !without.get(col, row));
+  return result;
+}
+
+/** `groups` grupos, cada um num ponto sorteado de `cells`, de `count` objetos do tipo que `pick` der (até o orçamento). */
+export function scatterOn(random: Random, placer: PropPlacer, cells: CellGrid, pick: () => PropKind, count: readonly [number, number], spread: number, groups: number) {
+  for (let group = 0; group < groups && placer.props.length < OUTDOOR_PROP_BUDGET; group++) {
+    const kind = pick();
+    const amount = random.int(count[0], count[1]);
+    for (let tries = 0; tries < 20; tries++) {
+      const col = random.int(0, cells.cols - 1);
+      const row = random.int(0, cells.rows - 1);
+      if (!cells.get(col, row)) continue;
+      placeCluster(random, placer, kind, col + 0.5, row + 0.5, amount, spread);
+      break;
+    }
+  }
+}

@@ -95,12 +95,12 @@
 
 ### Tarefa 4: Mar (`sea.ts`)
 
-- [ ] Níveis *Ilhas*, *Rochas*, *Barcos e destroços* (`KIND_LEVELS.sea = ["islands", "rocks", "boats"]`).
-- [ ] Planta: tudo mar; ilha principal perto do meio, grande o bastante para a arena com folga (raio pelo tamanho); areia em volta, grama no miolo com palmeiras e arbustos; outeiro suave fora da arena; ilhotas pelo nível, sem encostar na principal; recifes em grupos no mar.
-- [ ] Barcos a remo encostados na ilha principal, barcos a vela ao largo, destroços na água e na areia, pelo nível.
-- [ ] Janela e rótulos (*Mar*, *Ilhas*, *Barcos e destroços*).
-- [ ] Testes: semente; prévia; arena na ilha principal e toda a ilha se alcança dela; ilhotas fora da principal; nada de terra encostando na moldura (é mar até a borda); barcos na água; palmeira só na grama; níveis.
-- [ ] Tela e foto.
+- [x] Níveis *Ilhas*, *Rochas*, *Barcos e destroços* (`KIND_LEVELS.sea = ["islands", "rocks", "boats"]`).
+- [x] Planta: tudo mar; ilha principal perto do meio, grande o bastante para a arena com folga (raio pelo tamanho); areia em volta, grama no miolo com palmeiras e arbustos; outeiro suave fora da arena; ilhotas pelo nível, sem encostar na principal; recifes em grupos no mar.
+- [x] Barcos a remo encostados na ilha principal, barcos a vela ao largo, destroços na água e na areia, pelo nível.
+- [x] Janela e rótulos (*Mar*, *Ilhas*, *Barcos e destroços*).
+- [x] Testes: semente; prévia; arena na ilha principal e toda a ilha se alcança dela; ilhotas fora da principal; nada de terra encostando na moldura (é mar até a borda); barcos na água; palmeira só na grama; níveis.
+- [x] Tela e foto.
 
 ### Tarefa 5: Tela, medição e docs
 
