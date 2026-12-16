@@ -22,7 +22,7 @@ O desenho e as metas estão em `docs/design/desempenho.md`.
 1. **Dev rodando:** `preview_start` com o nome `dev` (servidor :3999 + Vite :5173). Abra pelo `localhost`, que entra como mestre. Se o dono já tem o dev desta pasta rodando (portas ocupadas), use o dele em vez de subir outro.
    - **Custo de interface (envio do estado, React):** meça no build, não no dev (o dev dá ~5× mais). `VITE_BENCH=1 npm run build` no Git Bash, `node dist/server.cjs --port 3998 --no-open` em segundo plano, e `preview_start` com `url` `http://localhost:3998/?bench` (entra pelo nome, como mestre). Sem a rota de conexões: confira à mão que só essa aba está na mesa. Detalhes em `docs/desempenho/README.md`.
 2. **Só esta aba na mesa:** outra aba ou janela do app aberta (o `npm run dev` abre uma sozinho no navegador padrão; o app do mestre também conta se estiver ligado ao mesmo servidor) segue a cena de teste e redesenha a cena pesada junto. Isso levou o `water50` de 50 para 66–83 ms sem mudança de código (B-01). O teste avisa no console e grava `connections` no relatório: tem que ser `1`. Se não for, peça ao dono para fechar as outras abas antes de medir.
-3. **Mesma placa:** o relatório traz `gpu`, a placa que desenhou. O painel do navegador do app Claude roda no **notebook** de desenvolvimento, na integrada dele (*AMD Radeon(TM) Graphics (0x0000164C)*, ~6–7 núcleos): só compare medições com o mesmo `gpu` e anote a placa junto dos números. **A placa de referência é outra:** a integrada fraca do Ryzen 5 9600X no PC de mesa do dono (2 núcleos). Número do notebook não vale como meta; para medir lá, o dono roda *Configurações → Este dispositivo → Teste de desempenho* no executável e cola o relatório (B-08).
+3. **Mesma placa:** o relatório traz `gpu`, a placa que desenhou. O painel do navegador do app Claude roda no **notebook** de desenvolvimento, na integrada dele (*AMD Radeon(TM) Graphics (0x0000164C)*, ~6–7 núcleos): só compare medições com o mesmo `gpu` e anote a placa junto dos números. **O notebook é a placa de referência** (desde 2026-12-02, B-19): o PC de mesa do dono ganhou placa dedicada e saiu da régua; não peça medição lá. Como a integrada do notebook é mais forte que a antiga do PC de mesa, a régua nele é mais dura: arrastar e dar zoom a **≥ 58 fps**, **p95 ≤ 17 ms**, e desenho completo do chão ≤ 33 ms.
 4. **Janela à vista:** `tabs_context` tem que dizer que o painel do navegador está **exibido**. Com ele escondido, o navegador segura os quadros e os números não valem.
 5. **Tamanho fixo:** `resize_window` 1600 × 900, para comparar medições. Volte para `desktop` no fim.
 6. **Abrir** `http://localhost:5173/?bench` (`navigate`), esperar 3 s e conferir que `window.rpgBench` existe.
@@ -56,9 +56,9 @@ Rode como o teste inteiro (a promessa numa chamada, a espera em outra). Para ach
 
 | Cenário | Meta |
 |---|---|
-| `zoom` | `p95Ms` ≤ 25 |
+| `zoom`, `pan`, `keyPan` | `p95Ms` ≤ 17 (≥ 58 fps arrastando e dando zoom com água animando) |
 | `water50` | memória e `gl` no fim = `water50Before` ±10% |
-| `relief`, `firstWater`, `forestWind`, `pan`, `keyPan` | `p95Ms` ≤ 33 (o ritmo das animações) |
+| `relief`, `firstWater`, `forestWind` | `p95Ms` ≤ 33 (o ritmo das animações; o desenho completo do chão também tem que caber em 33 ms) |
 
 ## O que cada número quer dizer
 
