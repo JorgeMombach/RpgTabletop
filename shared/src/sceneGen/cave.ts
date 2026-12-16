@@ -1,4 +1,5 @@
-import { paintTerrain, TERRAIN_FINE, type TerrainChunks, type TerrainId } from "../terrain";
+import { distanceField, encodeReliefPoint, RELIEF_GROUND, type ReliefChunks } from "../relief";
+import { chunkKey, encodeLayer, paintTerrain, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, type TerrainChunks, type TerrainId } from "../terrain";
 import type { Stair } from "../stair";
 import { contourWalls } from "./contour";
 import { CellGrid, largestOpenSquareAt, reachableFrom, stepDistances } from "./grid";
@@ -66,13 +67,21 @@ const SHAPE_SEED_MIX = 0x2545f491;
 const TONE_SEED_MIX = 0x68e31da4;
 const WATER_SEED_MIX = 0x1b873593;
 const PATH_SEED_MIX = 0x7feb352d;
+const RELIEF_SEED_MIX = 0x4cf5ad43;
+/**
+ * Relevo em volta (pedido do dono, 2026-12-16): a caverna é cavada na montanha. Distância (em casas) do chão até a
+ * borda de cada patamar de escarpa; o ruído soma até `RELIEF_WOBBLE`. A face da escarpa (1,15 casa, `RELIEF_FACE`)
+ * fica do lado de baixo da borda, então a borda do +1 fica atrás da parede: a face sobe do pé dela, fora da caverna.
+ */
+const RELIEF_STEPS: readonly number[] = [0.7, 3.4, 6.8];
+const RELIEF_WOBBLE = 1.6;
 
 export function generateCave(seed: number, size: SizeId, cols: number, rows: number, levels: CaveLevels, detail: SceneDetail): GeneratedScene {
   const fits = (plan: GeneratedScene) => plan.walls.length <= GEN_CAPS.walls && plan.arena.side >= ARENA_MIN[size];
   let plan = planCave(seed, size, cols, rows, levels);
   for (let attempt = 1; attempt < PLAN_ATTEMPTS && !fits(plan); attempt++) plan = planCave(seed + attempt, size, cols, rows, levels);
   if (detail === "preview") return plan;
-  return { ...plan, terrain: paintCaveGround(plan.ground, plan.walls) };
+  return { ...plan, terrain: paintCaveGround(plan.ground, plan.walls), relief: raiseRock(createNoise((seed ^ RELIEF_SEED_MIX) >>> 0), plan.walkable) };
 }
 
 function planCave(seed: number, size: SizeId, cols: number, rows: number, levels: CaveLevels): GeneratedScene {
@@ -127,7 +136,7 @@ function planCave(seed: number, size: SizeId, cols: number, rows: number, levels
     const ladder = ladderUp(walkable, ground, arena);
     if (ladder) stairs.push(ladder);
   }
-  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, walls, torches: [], props: [], stairs, walkable, ground, arena };
+  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches: [], props: [], stairs, walkable, ground, arena };
 }
 
 /** O salão principal primeiro (a área de luta), depois os outros, sem encostar uns nos outros. */
@@ -285,6 +294,53 @@ function ladderUp(walkable: CellGrid, ground: GroundGrid, arena: { col: number; 
   if (!best) return null;
   const x = roundToCent(best.col + 0.5);
   return { shape: "ladder", points: [{ x, y: roundToCent(best.row + 1.4) }, { x, y: roundToCent(best.row - 0.4) }], width: 1, material: "wood", exit: "up" };
+}
+
+/**
+ * A rocha em volta sobe em patamares de escarpa (+1, +2, +3) pela distância ao chão da caverna, nos pontos da grade
+ * fina do relevo. Escrito direto nos bytes, no formato do pincel (`encodeReliefPoint`, pedaço todo chão não entra).
+ */
+function raiseRock(noise: Noise, walkable: CellGrid): ReliefChunks {
+  const { cols, rows } = walkable;
+  const width = cols * TERRAIN_FINE + 1;
+  const height = rows * TERRAIN_FINE + 1;
+  // Chão: os pontos dentro (com a borda) das casas andáveis.
+  const floor = new Uint8Array(width * height);
+  for (let fineRow = 0; fineRow < height; fineRow++)
+    for (let fineCol = 0; fineCol < width; fineCol++) {
+      const col = Math.floor(fineCol / TERRAIN_FINE);
+      const row = Math.floor(fineRow / TERRAIN_FINE);
+      const onEdgeCol = fineCol % TERRAIN_FINE === 0;
+      const onEdgeRow = fineRow % TERRAIN_FINE === 0;
+      if (walkable.get(col, row) || (onEdgeCol && walkable.get(col - 1, row)) || (onEdgeRow && walkable.get(col, row - 1)) || (onEdgeCol && onEdgeRow && walkable.get(col - 1, row - 1)))
+        floor[fineRow * width + fineCol] = 1;
+    }
+  const distances = distanceField(floor, width, height);
+  const chunks = new Map<string, Uint8Array>();
+  for (let fineRow = 0; fineRow < height; fineRow++)
+    for (let fineCol = 0; fineCol < width; fineCol++) {
+      const distance = distances[fineRow * width + fineCol] / TERRAIN_FINE;
+      if (distance < RELIEF_STEPS[0]) continue;
+      // Cada patamar com o seu ruído: as bordas não andam juntas (senão viram curvas de nível paralelas).
+      let level = 0;
+      RELIEF_STEPS.forEach((step, index) => {
+        const wobble = fractalNoise(noise, fineCol / TERRAIN_FINE + index * 41.3, fineRow / TERRAIN_FINE, { octaves: 2, scale: 0.18 }) * RELIEF_WOBBLE * (index === 0 ? 0.5 : 1);
+        if (distance >= step + wobble) level++;
+      });
+      if (level === 0) continue;
+      const chunkCol = Math.floor(fineCol / TERRAIN_CHUNK_SIDE);
+      const chunkRow = Math.floor(fineRow / TERRAIN_CHUNK_SIDE);
+      const key = chunkKey(chunkCol, chunkRow);
+      let bytes = chunks.get(key);
+      if (!bytes) {
+        bytes = new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE).fill(RELIEF_GROUND);
+        chunks.set(key, bytes);
+      }
+      bytes[(fineRow - chunkRow * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineCol - chunkCol * TERRAIN_CHUNK_SIDE)] = encodeReliefPoint({ level, soft: false, dune: 0 });
+    }
+  const relief: ReliefChunks = {};
+  for (const [key, bytes] of chunks) relief[key] = encodeLayer(bytes);
+  return relief;
 }
 
 /** O que cada chão do retrato vira no terreno. */

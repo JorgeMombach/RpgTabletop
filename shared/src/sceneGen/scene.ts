@@ -1,4 +1,5 @@
 import type { FloorChunks } from "../floor";
+import type { ReliefChunks } from "../relief";
 import type { Stair } from "../stair";
 import type { TerrainChunks } from "../terrain";
 import type { FrameStyle, MapProp, MapTorch, Wall, WallStyle } from "../types";
@@ -6,8 +7,8 @@ import type { CellGrid } from "./grid";
 import type { GroundGrid } from "./ground";
 
 /**
- * Quanto gerar: `"full"` é a cena inteira (o servidor); `"preview"` pula a pintura do chão (`terrain` e `floors`
- * vazios), que a prévia não desenha, e deixa o resto igual.
+ * Quanto gerar: `"full"` é a cena inteira (o servidor); `"preview"` pula a pintura do chão (`terrain`, `floors` e
+ * `relief` vazios), que a prévia não desenha, e deixa o resto igual.
  */
 export type SceneDetail = "full" | "preview";
 
@@ -21,6 +22,8 @@ export interface GeneratedScene {
   indoor: boolean;
   terrain: TerrainChunks;
   floors: FloorChunks;
+  /** Relevo (a rocha em volta da caverna); vazio onde o tipo não usa. */
+  relief: ReliefChunks;
   walls: Omit<Wall, "id">[];
   torches: Omit<MapTorch, "id">[];
   props: Omit<MapProp, "id">[];

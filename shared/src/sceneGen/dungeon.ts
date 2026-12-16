@@ -105,7 +105,7 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   const obstacles = stairs.map((item) => ({ x: item.points[0].x, y: item.points[0].y, radius: item.width / 2 }));
   const props = decorateDungeon(random, rooms, regionAt, placed, walkable, arena, levels.clutter, obstacles);
 
-  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, walls, torches, props, stairs, walkable, ground, arena };
+  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props, stairs, walkable, ground, arena };
 }
 
 /** Distância (casas) entre as arandelas de um corredor. */

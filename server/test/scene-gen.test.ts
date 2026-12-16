@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   CellGrid,
+  decodeLayer,
+  reliefAt,
+  validReliefByte,
   contourWalls,
   createNoise,
   createRandom,
@@ -364,8 +367,8 @@ describe("gerador de cena: masmorra", () => {
       const preview = generateScene(options, "preview");
       assert.deepEqual(preview.terrain, {});
       assert.deepEqual(preview.floors, {});
-      const { terrain: _terrain, floors: _floors, ...layout } = item.scene;
-      const { terrain: _noTerrain, floors: _noFloors, ...previewLayout } = preview;
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
       assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
     }
   });
@@ -574,8 +577,8 @@ describe("gerador de cena: caverna", () => {
   it("a prévia é a cena criada sem a pintura do chão", () => {
     for (const item of cases.filter((_, index) => index % 3 === 0)) {
       const preview = generateScene({ kind: "cave", size: item.size, levels: item.levels, seed: item.seed }, "preview");
-      const { terrain: _terrain, floors: _floors, ...layout } = item.scene;
-      const { terrain: _noTerrain, floors: _noFloors, ...previewLayout } = preview;
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
       assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
     }
   });
@@ -672,6 +675,39 @@ describe("gerador de cena: caverna", () => {
       assert.equal(wrongFloor, 0, `${wrongFloor} pontos de chão fora das paredes em ${label}`);
       assert.equal(wrongRock, 0, `${wrongRock} pontos de terra dentro das paredes em ${label}`);
     }
+  });
+
+  it("relevo em volta: a rocha sobe atrás das paredes, o chão da caverna fica plano", () => {
+    const FINE = 4;
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.seed === SEEDS[0])) {
+      const label = `${size} ${levels} ${seed}`;
+      for (const [key, text] of Object.entries(scene.relief)) {
+        const bytes = decodeLayer(text);
+        assert.ok(bytes && bytes.every(validReliefByte), `pedaço ${key} inválido em ${label}`);
+      }
+      let raised = 0;
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          // Miolo da casa (sem as bordas): o ponto do meio e os 8 em volta, a 1/4 de casa.
+          for (let stepRow = 1; stepRow <= 3; stepRow++)
+            for (let stepCol = 1; stepCol <= 3; stepCol++) {
+              const point = reliefAt(scene.relief, col * FINE + stepCol, row * FINE + stepRow);
+              assert.equal(point.soft, false, `relevo suave em ${label}`);
+              if (scene.walkable.get(col, row)) assert.equal(point.level, 0, `chão da caverna fora do nível em ${col},${row} em ${label}`);
+            }
+          let nearFloor = false;
+          for (let aroundRow = row - 2; aroundRow <= row + 2 && !nearFloor; aroundRow++)
+            for (let aroundCol = col - 2; aroundCol <= col + 2 && !nearFloor; aroundCol++) nearFloor = scene.walkable.get(aroundCol, aroundRow);
+          if (nearFloor) continue;
+          const level = reliefAt(scene.relief, col * FINE + 2, row * FINE + 2).level;
+          assert.ok(level >= 1, `rocha a ${col},${row} sem relevo em ${label}`);
+          if (level >= 2) raised++;
+        }
+      if (size !== "small") assert.ok(raised > 0, `nenhum patamar acima de 1 em ${label}`);
+    }
+    const preview = generateScene({ kind: "cave", size: "medium", levels: caveLevels({}), seed: 1 }, "preview");
+    assert.deepEqual(preview.relief, {});
+    assert.deepEqual(generateScene({ kind: "dungeon", size: "medium", levels: [1, 1, 1], seed: 1 }).relief, {});
   });
 
   it("mais água no nível alto de Água; mais chão no nível alto de Salões", () => {

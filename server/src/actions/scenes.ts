@@ -75,6 +75,7 @@ export const sceneHandlers: HandlerMap = {
     stored.map = { ...map, frame: { cols: generated.cols, rows: generated.rows, style: generated.frameStyle }, wallStyle: generated.wallStyle };
     stored.terrain = generated.terrain;
     stored.floors = generated.floors;
+    if (Object.keys(generated.relief).length > 0) stored.relief = generated.relief;
     stored.walls = generated.walls.map((wall): Wall => ({ ...wall, id: randomUUID() }));
     stored.torches = generated.torches.map((torch): MapTorch => ({ ...torch, id: randomUUID() }));
     stored.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
