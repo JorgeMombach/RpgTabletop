@@ -1,4 +1,5 @@
 import type { FloorChunks } from "../floor";
+import type { Stair } from "../stair";
 import type { TerrainChunks } from "../terrain";
 import type { FrameStyle, MapProp, MapTorch, Wall, WallStyle } from "../types";
 import type { CellGrid } from "./grid";
@@ -23,6 +24,8 @@ export interface GeneratedScene {
   walls: Omit<Wall, "id">[];
   torches: Omit<MapTorch, "id">[];
   props: Omit<MapProp, "id">[];
+  /** A entrada por cima, se houver (escada que sobe). */
+  stairs: Omit<Stair, "id">[];
   /** Casas onde se anda (para os testes e a colocação de objetos). */
   walkable: CellGrid;
   /** O que cada casa é (rocha, laje, água…): a prévia pinta isto; vem também no `"preview"`. */

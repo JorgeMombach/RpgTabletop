@@ -9,6 +9,8 @@ import { useT } from "../i18n";
 /** Tamanho máximo da prévia, em pixels de tela. */
 export const PREVIEW_WIDTH = 480;
 const PREVIEW_HEIGHT = 320;
+/** Degraus desenhados no caracol da prévia. */
+const STAIR_PREVIEW_STEPS = 8;
 /** Quanto cada trecho de chão passa do fim, em casas, para não sobrar emenda. */
 const SEAM_OVERLAP = 0.1;
 
@@ -85,6 +87,44 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
       context.beginPath();
       context.arc(prop.col, prop.row, prop.blocks ? 0.35 : 0.2, 0, Math.PI * 2);
       context.fill();
+    }
+    // A entrada por cima: o caracol como um círculo de degraus em leque; a
+    // escada de mão (e o caminho) como uma linha com travessas.
+    context.strokeStyle = COLORS.wall;
+    context.lineWidth = 0.12;
+    for (const stair of scene.stairs) {
+      const [first, second] = stair.points;
+      context.beginPath();
+      if (stair.shape === "spiral") {
+        const radius = stair.width / 2;
+        context.arc(first.x, first.y, radius, 0, Math.PI * 2);
+        for (let step = 0; step < STAIR_PREVIEW_STEPS; step++) {
+          const angle = (step / STAIR_PREVIEW_STEPS) * Math.PI * 2;
+          context.moveTo(first.x, first.y);
+          context.lineTo(
+            first.x + Math.cos(angle) * radius,
+            first.y + Math.sin(angle) * radius,
+          );
+        }
+      } else {
+        for (const point of stair.points) context.lineTo(point.x, point.y);
+        const length = Math.hypot(second.x - first.x, second.y - first.y);
+        const rungs = Math.max(2, Math.round(length * 3));
+        // Meia travessa, de lado ao traço (0,3 casa para cada lado).
+        const half = {
+          x: ((first.y - second.y) / (length || 1)) * 0.3,
+          y: ((second.x - first.x) / (length || 1)) * 0.3,
+        };
+        for (let rung = 0; rung <= rungs; rung++) {
+          const along = {
+            x: first.x + ((second.x - first.x) * rung) / rungs,
+            y: first.y + ((second.y - first.y) * rung) / rungs,
+          };
+          context.moveTo(along.x - half.x, along.y - half.y);
+          context.lineTo(along.x + half.x, along.y + half.y);
+        }
+      }
+      context.stroke();
     }
     context.fillStyle = COLORS.torch;
     for (const torch of scene.torches) {

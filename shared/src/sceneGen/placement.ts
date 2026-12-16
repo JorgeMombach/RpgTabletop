@@ -13,6 +13,13 @@ const PROP_SEED_COUNT = 2 ** 16;
 /** Folga (casas) entre um objeto e a linha de uma porta. */
 const DOOR_CLEARANCE = 0.8;
 
+/** Um círculo onde não entra objeto (o pé de uma escada, por exemplo), em casas. */
+export interface Obstacle {
+  x: number;
+  y: number;
+  radius: number;
+}
+
 export interface PropPlacer {
   /** Os objetos postos até agora, na ordem. */
   readonly props: Omit<MapProp, "id">[];
@@ -30,7 +37,7 @@ export interface PropPlacer {
  * nada fora do chão, em cima de parede ou porta, a menos do pé de outro objeto, nem tapando a visão na arena; e no
  * máximo `GEN_CAPS.props`.
  */
-export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGrid, arena: GeneratedScene["arena"]): PropPlacer {
+export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGrid, arena: GeneratedScene["arena"], obstacles: readonly Obstacle[] = []): PropPlacer {
   const props: Omit<MapProp, "id">[] = [];
   const doors = walls.filter((wall) => wall.door);
   const fits = (kind: PropKind, col: number, row: number, size: number): boolean => {
@@ -43,6 +50,13 @@ export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGr
     if (PROP_DEFAULTS[kind].blocks && inArena) return false;
     const foot = PROP_DEFAULTS[kind].foot * size;
     // Distâncias ao quadrado, só com produto: as mesmas contas em qualquer motor (sem `Math.hypot` nem `**`).
+    const clearOf = (obstacle: Obstacle) => {
+      const room = foot + obstacle.radius;
+      const alongCol = obstacle.x - col;
+      const alongRow = obstacle.y - row;
+      return alongCol * alongCol + alongRow * alongRow >= room * room;
+    };
+    if (!obstacles.every(clearOf)) return false;
     return props.every((other) => {
       const room = foot + PROP_DEFAULTS[other.kind].foot * other.size;
       const alongCol = other.col - col;

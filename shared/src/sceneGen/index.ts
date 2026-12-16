@@ -9,6 +9,7 @@ export * from "./options";
 export * from "./grid";
 export * from "./ground";
 export * from "./placement";
+export * from "./entrance";
 export * from "./scene";
 
 /**
@@ -20,6 +21,6 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
   const level = (key: LevelKey): Level => options.levels[KIND_LEVELS[options.kind].indexOf(key)] ?? 1;
   switch (options.kind) {
     case "dungeon":
-      return generateDungeon(options.seed, options.size, cols, rows, { rooms: level("rooms"), clutter: level("clutter") }, detail);
+      return generateDungeon(options.seed, options.size, cols, rows, { rooms: level("rooms"), clutter: level("clutter"), entrance: level("entrance") }, detail);
   }
 }

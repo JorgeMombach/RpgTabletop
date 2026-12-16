@@ -5,8 +5,9 @@ import { PROP_DEFAULTS, type GridPos, type MapProp, type MapTorch, type PropKind
 import { propClearance } from "../wallClearance";
 import { CellGrid } from "./grid";
 import { GroundGrid, groundRuns } from "./ground";
-import { GEN_CAPS, type Level } from "./options";
-import { createPropPlacer } from "./placement";
+import { ENTRANCE_ABOVE, ENTRANCE_SIDE, GEN_CAPS, type Level } from "./options";
+import { sideEntranceCells, stairsUpInCorner } from "./entrance";
+import { createPropPlacer, type Obstacle } from "./placement";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
 
@@ -52,7 +53,12 @@ const DOOR_MAX = 3;
 export interface DungeonLevels {
   rooms: Level;
   clutter: Level;
+  /** `ENTRANCE_NONE`, `ENTRANCE_ABOVE` ou `ENTRANCE_SIDE`. */
+  entrance: Level;
 }
+
+/** Largura do corredor de entrada (a mesma dos outros corredores). */
+const ENTRANCE_WIDTH = 2;
 
 /** Mistura da semente para o sorteio da pintura do chão, separado do da planta. */
 const PAINT_SEED_MIX = 0x5bd1e995;
@@ -74,6 +80,11 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
     for (let row = room.row; row < room.row + room.height; row++) for (let col = room.col; col < room.col + room.width; col++) regions[row * cols + col] = index + 1;
   });
   for (const [from, to] of connections(random, rooms)) carveCorridor(random, regions, cols, centerOf(rooms[from]), centerOf(rooms[to]));
+  if (levels.entrance === ENTRANCE_SIDE) {
+    // Corredor reto até a moldura, saindo da sala mais perto de uma borda (não sorteia: o resto da planta não muda).
+    const cells = sideEntranceCells(rooms, (col, row) => regionAt(col, row) <= ROCK, cols, rows, ENTRANCE_WIDTH);
+    for (const cell of cells ?? []) regions[cell.row * cols + cell.col] = CORRIDOR;
+  }
 
   const walkable = new CellGrid(cols, rows);
   const ground = new GroundGrid(cols, rows);
@@ -89,9 +100,12 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   const walls = buildWalls(regionAt, cols, rows);
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
   const torches = lightDungeon(rooms, regionAt, placed, cols, rows);
-  const props = decorateDungeon(random, rooms, regionAt, placed, walkable, arena, levels.clutter);
+  const stair = levels.entrance === ENTRANCE_ABOVE ? stairsUpInCorner(rooms.slice(1), { col: arena.col + arena.side / 2, row: arena.row + arena.side / 2 }, placed, torches) : null;
+  const stairs = stair ? [stair] : [];
+  const obstacles = stairs.map((item) => ({ x: item.points[0].x, y: item.points[0].y, radius: item.width / 2 }));
+  const props = decorateDungeon(random, rooms, regionAt, placed, walkable, arena, levels.clutter, obstacles);
 
-  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, walls, torches, props, walkable, ground, arena };
+  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, walls, torches, props, stairs, walkable, ground, arena };
 }
 
 /** Distância (casas) entre as arandelas de um corredor. */
@@ -181,8 +195,9 @@ function decorateDungeon(
   walkable: CellGrid,
   arena: { col: number; row: number; side: number },
   clutter: Level,
+  obstacles: readonly Obstacle[],
 ): Omit<MapProp, "id">[] {
-  const { props, place } = createPropPlacer(random, walls, walkable, arena);
+  const { props, place } = createPropPlacer(random, walls, walkable, arena, obstacles);
   const randomSpot = (room: Room) => ({ col: room.col + 0.5 + random.next() * (room.width - 1), row: room.row + 0.5 + random.next() * (room.height - 1) });
 
   // Pilares nas salas grandes (fora o salão), em pares simétricos a 2 casas das paredes.
@@ -330,7 +345,8 @@ function carveCorridor(random: Random, regions: Int16Array, cols: number, from: 
 
 /**
  * Paredes nas bordas entre regiões: chão com rocha vira parede; sala com corredor vira porta (ou, num encontro longo,
- * parede com uma porta de 2 casas no meio). Bordas iguais seguidas na mesma linha viram um segmento só.
+ * parede com uma porta de 2 casas no meio). Bordas iguais seguidas na mesma linha viram um segmento só. Na linha da
+ * moldura não há parede: o corredor de entrada pelo lado sai por ela.
  */
 function buildWalls(regionAt: (col: number, row: number) => number, cols: number, rows: number): Omit<Wall, "id">[] {
   const walls: Omit<Wall, "id">[] = [];
@@ -368,13 +384,13 @@ function buildWalls(regionAt: (col: number, row: number) => number, cols: number
   for (let row = 0; row <= rows; row++)
     scanLine(
       cols,
-      (col) => edgeKind(regionAt(col, row - 1), regionAt(col, row)),
+      (col) => row === 0 || row === rows ? null : edgeKind(regionAt(col, row - 1), regionAt(col, row)),
       (col) => ({ col, row }),
     );
   for (let col = 0; col <= cols; col++)
     scanLine(
       rows,
-      (row) => edgeKind(regionAt(col - 1, row), regionAt(col, row)),
+      (row) => col === 0 || col === cols ? null : edgeKind(regionAt(col - 1, row), regionAt(col, row)),
       (row) => ({ col, row }),
     );
   return walls;

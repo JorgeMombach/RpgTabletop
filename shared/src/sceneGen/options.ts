@@ -16,12 +16,20 @@ export const SCENE_SIZE_IDS: readonly SceneSize[] = ["small", "medium", "large"]
 
 /** Densidade em três níveis: pouco, normal, muito. */
 export type Level = 0 | 1 | 2;
-/** O que cada linha de densidade controla. */
-export type LevelKey = "rooms" | "clutter";
+/**
+ * O que cada linha controla. Quase todas são densidade (pouco, normal, muito); a *Entrada* usa os três valores como
+ * escolha: `ENTRANCE_NONE`, `ENTRANCE_ABOVE` (escada) e `ENTRANCE_SIDE` (corredor até a moldura).
+ */
+export type LevelKey = "rooms" | "clutter" | "entrance";
 /** As linhas de densidade de cada tipo, na ordem de `SceneGenOptions.levels`. */
 export const KIND_LEVELS: Record<SceneKind, readonly LevelKey[]> = {
-  dungeon: ["rooms", "clutter"],
+  dungeon: ["rooms", "clutter", "entrance"],
 };
+
+/** Valores da linha *Entrada*: sem entrada, por cima (uma escada que sobe) ou pelo lado (até a moldura). */
+export const ENTRANCE_NONE: Level = 0;
+export const ENTRANCE_ABOVE: Level = 1;
+export const ENTRANCE_SIDE: Level = 2;
 
 export interface SceneGenOptions {
   kind: SceneKind;

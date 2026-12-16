@@ -60,6 +60,15 @@ const LEVEL_TEXT: Record<
     label: "sceneGen.clutter",
     levels: ["sceneGen.few", "sceneGen.normal", "sceneGen.many"],
   },
+  // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
+  entrance: {
+    label: "sceneGen.entrance",
+    levels: [
+      "sceneGen.entranceNone",
+      "sceneGen.entranceAbove",
+      "sceneGen.entranceSide",
+    ],
+  },
 };
 const LEVELS: readonly Level[] = [0, 1, 2];
 /** Largura da coluna das escolhas, em pixels. */

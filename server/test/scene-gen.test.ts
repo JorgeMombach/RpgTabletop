@@ -7,6 +7,7 @@ import {
   floorAt,
   fractalNoise,
   generateScene,
+  KIND_LEVELS,
   largestOpenSquare,
   largestOpenSquareAt,
   LIMITS,
@@ -29,6 +30,7 @@ import {
 } from "@rpg/shared";
 import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
+import { parseStair } from "../src/actions/stairs";
 import { parseWall } from "../src/actions/walls";
 import { act, join, useServer } from "./helpers";
 
@@ -55,15 +57,16 @@ describe("gerador de cena: base", () => {
   });
 
   it("aceita opções válidas e recusa as inválidas com mensagem", () => {
-    assert.deepEqual(parseSceneGenOptions({ kind: "dungeon", size: "small", levels: [1, 1], seed: 7 }), { kind: "dungeon", size: "small", levels: [1, 1], seed: 7 });
+    assert.deepEqual(parseSceneGenOptions({ kind: "dungeon", size: "small", levels: [1, 1, 1], seed: 7 }), { kind: "dungeon", size: "small", levels: [1, 1, 1], seed: 7 });
     const invalid: unknown[] = [
       { kind: "taverna", size: "small", levels: [1, 1], seed: 7 },
       { kind: "dungeon", size: "huge", levels: [1, 1], seed: 7 },
-      { kind: "dungeon", size: "small", levels: [3, 1], seed: 7 },
+      { kind: "dungeon", size: "small", levels: [3, 1, 1], seed: 7 },
       { kind: "dungeon", size: "small", levels: [1], seed: 7 },
-      { kind: "dungeon", size: "small", levels: [1, 1], seed: -1 },
-      { kind: "dungeon", size: "small", levels: [1, 1], seed: 2 ** 31 },
-      { kind: "dungeon", size: "small", levels: [1, 1], seed: 1.5 },
+      { kind: "dungeon", size: "small", levels: [1, 1], seed: 7 },
+      { kind: "dungeon", size: "small", levels: [1, 1, 1], seed: -1 },
+      { kind: "dungeon", size: "small", levels: [1, 1, 1], seed: 2 ** 31 },
+      { kind: "dungeon", size: "small", levels: [1, 1, 1], seed: 1.5 },
       null,
     ];
     for (const raw of invalid) assert.equal(typeof parseSceneGenOptions(raw), "string", JSON.stringify(raw));
@@ -155,15 +158,12 @@ describe("gerador de cena: ruído", () => {
   });
 });
 
-/** Os casos que todo tipo testa: cada tamanho, três densidades e cinco sementes. */
-const LEVEL_SETS: Level[][] = [
-  [0, 0],
-  [1, 1],
-  [2, 2],
-];
+/** Os casos que todo tipo testa: cada tamanho, todas as linhas no 0, no 1 e no 2, e cinco sementes. */
+const LEVEL_VALUES: readonly Level[] = [0, 1, 2];
 const SEEDS = [1, 2, 3, 4, 5];
 
-function casesOf(kind: SceneKind, levelSets: Level[][] = LEVEL_SETS): { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] {
+function casesOf(kind: SceneKind): { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] {
+  const levelSets = LEVEL_VALUES.map((value) => KIND_LEVELS[kind].map(() => value));
   const cases: { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] = [];
   for (const size of SCENE_SIZE_IDS) for (const levels of levelSets) for (const seed of SEEDS) cases.push({ size, levels, seed, scene: generateScene({ kind, size, levels, seed }) });
   return cases;
@@ -320,7 +320,8 @@ describe("gerador de cena: masmorra", () => {
   it("continua a mesma masmorra de antes das peças comuns", () => {
     for (const [key, expected] of Object.entries(DUNGEON_FINGERPRINTS)) {
       const [size, levelText, seedText] = key.split(" ");
-      const options = parseSceneGenOptions({ kind: "dungeon", size, levels: levelText.split(",").map(Number), seed: Number(seedText) });
+      // A entrada veio depois: *Nenhuma* (0) é a masmorra de antes.
+      const options = parseSceneGenOptions({ kind: "dungeon", size, levels: [...levelText.split(",").map(Number), 0], seed: Number(seedText) });
       assert.notEqual(typeof options, "string", key);
       if (typeof options === "string") continue;
       const scene = generateScene(options);
@@ -330,7 +331,7 @@ describe("gerador de cena: masmorra", () => {
   });
 
   it("os ajudantes do teste acham buraco na parede e respeitam parede diagonal", () => {
-    const scene = generateScene({ kind: "dungeon", size: "small", levels: [1, 1], seed: 1 });
+    const scene = generateScene({ kind: "dungeon", size: "small", levels: [1, 1, 0], seed: 1 });
     const solidIndex = scene.walls.findIndex((wall) => !wall.door);
     assert.throws(() => assertClosed({ ...scene, walls: scene.walls.filter((_, index) => index !== solidIndex) }, "sem uma parede"), /buraco/);
     // Um quadrado de 4 × 4 casas cortado na diagonal por uma parede de canto a canto: metade não se alcança.
@@ -349,10 +350,10 @@ describe("gerador de cena: masmorra", () => {
   });
 
   it("mesma semente, mesmo mapa; outra semente, outras paredes", () => {
-    const again = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1], seed: 3 });
+    const again = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1, 1], seed: 3 });
     const same = cases.find((item) => item.size === "medium" && item.levels[0] === 1 && item.seed === 3);
     assert.equal(JSON.stringify(again), JSON.stringify(same?.scene));
-    const other = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1], seed: 4 });
+    const other = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1, 1], seed: 4 });
     assert.notDeepEqual(other.walls, again.walls);
   });
 
@@ -407,7 +408,7 @@ describe("gerador de cena: masmorra", () => {
   it("mais salas no nível alto", () => {
     for (const size of SCENE_SIZE_IDS) {
       const doorsAt = (level: Level) =>
-        SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [level, 1], seed }).walls.filter((wall) => wall.door).length, 0);
+        SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [level, 1, 0], seed }).walls.filter((wall) => wall.door).length, 0);
       assert.ok(doorsAt(2) > doorsAt(0), `nível de salas sem efeito em ${size}`);
     }
   });
@@ -467,8 +468,60 @@ describe("gerador de cena: luz e enfeites da masmorra", () => {
 
   it("mais enfeites no nível alto", () => {
     for (const size of SCENE_SIZE_IDS) {
-      const propsAt = (level: Level) => SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [1, level], seed }).props.length, 0);
+      const propsAt = (level: Level) => SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [1, level, 0], seed }).props.length, 0);
       assert.ok(propsAt(2) > propsAt(0), `nível de enfeites sem efeito em ${size}`);
+    }
+  });
+});
+
+describe("gerador de cena: entrada da masmorra", () => {
+  const cases = casesOf("dungeon");
+  /** Alguma casa de chão encostada na moldura? */
+  const touchesFrame = (scene: GeneratedScene) => {
+    for (let col = 0; col < scene.cols; col++) if (scene.walkable.get(col, 0) || scene.walkable.get(col, scene.rows - 1)) return true;
+    for (let row = 0; row < scene.rows; row++) if (scene.walkable.get(0, row) || scene.walkable.get(scene.cols - 1, row)) return true;
+    return false;
+  };
+  const entranceOf = (levels: Level[]) => levels[KIND_LEVELS.dungeon.indexOf("entrance")];
+
+  it("nenhuma: sem escada e sem chão na moldura", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => entranceOf(item.levels) === 0)) {
+      assert.equal(scene.stairs.length, 0, `${size} ${levels} ${seed}`);
+      assert.ok(!touchesFrame(scene), `chão na moldura em ${size} ${levels} ${seed}`);
+    }
+  });
+
+  it("por cima: uma escada caracol de pedra subindo, no chão, longe de parede, porta, objetos e da área de luta", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => entranceOf(item.levels) === 1)) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.stairs.length, 1, `sem escada em ${label}`);
+      const [stair] = scene.stairs;
+      assert.deepEqual(parseStair(stair), stair, `escada inválida em ${label}`);
+      assert.equal(stair.shape, "spiral");
+      assert.equal(stair.exit, "up");
+      assert.equal(stair.material, "stone");
+      assert.ok(!touchesFrame(scene), `chão na moldura em ${label}`);
+      const [center] = stair.points;
+      const radius = stair.width / 2;
+      assert.ok(scene.walkable.get(Math.floor(center.x), Math.floor(center.y)), `escada fora do chão em ${label}`);
+      const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index), door: undefined }));
+      assert.ok(!touchesWall(center, radius, walls), `escada na parede ou porta em ${label}`);
+      const { arena } = scene;
+      const nearArena = center.x > arena.col - radius && center.x < arena.col + arena.side + radius && center.y > arena.row - radius && center.y < arena.row + arena.side + radius;
+      assert.ok(!nearArena, `escada na área de luta em ${label}`);
+      for (const prop of scene.props) {
+        const room = radius + PROP_DEFAULTS[prop.kind].foot * prop.size;
+        assert.ok((prop.col - center.x) ** 2 + (prop.row - center.y) ** 2 >= room * room, `${prop.kind} em cima da escada em ${label}`);
+      }
+      for (const torch of scene.torches) assert.ok((torch.col - center.x) ** 2 + (torch.row - center.y) ** 2 >= radius * radius, `arandela em cima da escada em ${label}`);
+    }
+  });
+
+  it("pelo lado: um corredor que chega na moldura, sem escada", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => entranceOf(item.levels) === 2)) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.stairs.length, 0, `escada em ${label}`);
+      assert.ok(touchesFrame(scene), `sem saída na moldura em ${label}`);
     }
   });
 });
@@ -476,7 +529,7 @@ describe("gerador de cena: luz e enfeites da masmorra", () => {
 describe("gerar cena (ação)", () => {
   const { ctx, client } = useServer();
   const game = () => ctx.server.store.game;
-  const options: SceneGenOptions = { kind: "dungeon", size: "medium", levels: [1, 1], seed: 99 };
+  const options: SceneGenOptions = { kind: "dungeon", size: "medium", levels: [1, 1, 1], seed: 99 };
   /** Sem os ids que o servidor dá. */
   const withoutIds = <T extends { id: string }>(items: T[]) => items.map(({ id: _id, ...rest }) => rest);
 
@@ -497,10 +550,13 @@ describe("gerar cena (ação)", () => {
     assert.equal(scene?.name, "Cripta");
     const stored = scene?.stored;
     assert.ok(stored);
-    const preview = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1], seed: 99 });
+    const preview = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1, 1], seed: 99 });
     assert.deepEqual(withoutIds(stored.walls), preview.walls);
     assert.deepEqual(withoutIds(stored.torches), preview.torches);
     assert.deepEqual(withoutIds(stored.props), preview.props);
+    assert.equal(preview.stairs.length, 1, "entrada por cima");
+    assert.deepEqual(withoutIds(stored.stairs), preview.stairs);
+    assert.ok(stored.stairs.every((stair) => stair.id.length > 0), "escada com id");
     assert.deepEqual(stored.terrain, preview.terrain);
     assert.deepEqual(stored.floors, preview.floors);
     assert.deepEqual(stored.map.frame, { cols: 45, rows: 30, style: "stone" });
@@ -529,7 +585,7 @@ describe("gerar cena (ação)", () => {
     const before = game().scenes.length;
     const refusals: [Record<string, unknown>, RegExp][] = [
       [{ ...options, seed: 2 ** 31, name: "X" }, /Semente inválida/],
-      [{ ...options, levels: [3, 0], name: "X" }, /Densidade inválida/],
+      [{ ...options, levels: [3, 0, 0], name: "X" }, /Densidade inválida/],
       [{ ...options, kind: "x", name: "X" }, /Tipo de cena inválido/],
       [{ ...options, size: "huge", name: "X" }, /Tamanho de cena inválido/],
       [{ ...options, name: "  " }, /nome/],

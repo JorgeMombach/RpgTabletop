@@ -99,7 +99,7 @@ Pedido do dono (2026-12-16): toda cena fechada tem por onde entrar; na masmorra,
 
 **Interfaces (produz):**
 - `LevelKey` ganha `"entrance"`; `KIND_LEVELS.dungeon = ["rooms", "clutter", "entrance"]`. A linha *Entrada* usa os três valores como escolha, não como densidade: **0 = Nenhuma**, **1 = Por cima** (o padrão da janela, que começa todas as linhas no 1), **2 = Pelo lado**. Sementes antigas continuam dando a mesma planta com *Por cima* acrescentado (a garantia é só dentro da versão, ADR-25).
-- `GeneratedScene.stairs: Omit<Stair, "id">[]` (vazio nos tipos sem escada); o `scene:generate` dá ids como nas paredes; a prévia desenha a escada como um quadrado com degraus.
+- `GeneratedScene.stairs: Omit<Stair, "id">[]` (vazio nos tipos sem escada); o `scene:generate` dá ids como nas paredes; a prévia desenha o caracol como um círculo com degraus em leque (e a escada de mão como linha com travessas).
 - `entrance.ts`: `carveSideEntrance(regions…, frameSide)` (um corredor de 2 casas da sala mais perto de um lado da moldura até a borda, que fica aberta: o mapa "continua para fora") e `placeStairsUp(room, walls, props)` (escada **caracol** de pedra, `exit: "up"`, `width: 2`, num canto de uma sala que não é a arena, longe das portas; em sala sem lugar, a próxima). A caverna usa as duas com outro desenho (Tarefa 5).
 - Testes: a regra de "parede sem buraco" passa a ignorar as bordas na própria moldura (a entrada pelo lado e o quintal da taverna chegam nela); `walkFrom` continua exigindo que tudo se alcance da arena.
 

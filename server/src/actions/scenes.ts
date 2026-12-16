@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { emptyFog, generateScene, LIMITS, parseSceneGenOptions, type GridPos, type MapProp, type MapTorch, type Scene, type StoredScene, type Wall } from "@rpg/shared";
+import { emptyFog, generateScene, LIMITS, parseSceneGenOptions, type GridPos, type MapProp, type MapTorch, type Scene, type Stair, type StoredScene, type Wall } from "@rpg/shared";
 import { allCombatants, resetCombat } from "../combat";
 import type { Store } from "../store";
 import { fail } from "../validate";
@@ -78,6 +78,7 @@ export const sceneHandlers: HandlerMap = {
     stored.walls = generated.walls.map((wall): Wall => ({ ...wall, id: randomUUID() }));
     stored.torches = generated.torches.map((torch): MapTorch => ({ ...torch, id: randomUUID() }));
     stored.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
+    stored.stairs = generated.stairs.map((stair): Stair => ({ ...stair, id: randomUUID() }));
     if (generated.indoor) stored.weather = { ...stored.weather, indoor: true };
     const scene: Scene = { id: randomUUID(), name, stored };
     scenes.push(scene);
