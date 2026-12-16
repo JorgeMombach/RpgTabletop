@@ -617,6 +617,63 @@ describe("gerador de cena: caverna", () => {
         }
   });
 
+  it("a pintura do chão para nas paredes: nada de pedra ou água do lado de fora das diagonais", () => {
+    const FINE = 4;
+    const floorTerrains = ["stone", "stoneLight", "water"] as const;
+    // Amostra: média e grande, cada uma com dois níveis (o teste passa por cada ponto fino perto de parede).
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.size !== "small" && item.seed === SEEDS[0] && item.levels[0] !== 1)) {
+      const label = `${size} ${levels} ${seed}`;
+      // Paredes de cada casa (pela caixa, com folga), para não testar todas em cada ponto.
+      const nearWalls = Array.from({ length: scene.cols * scene.rows }, (): Wall[] => []);
+      scene.walls.forEach((wall, index) => {
+        for (let row = Math.floor(Math.min(wall.from.row, wall.to.row)) - 2; row <= Math.max(wall.from.row, wall.to.row) + 1; row++)
+          for (let col = Math.floor(Math.min(wall.from.col, wall.to.col)) - 2; col <= Math.max(wall.from.col, wall.to.col) + 1; col++)
+            if (col >= 0 && row >= 0 && col < scene.cols && row < scene.rows) nearWalls[row * scene.cols + col].push({ ...wall, id: String(index) });
+      });
+      // De quais centros de casa (chão ou rocha, até uma casa de distância) o ponto se alcança em linha reta sem tocar parede.
+      const reachedFrom = (x: number, y: number) => {
+        const col = Math.min(scene.cols - 1, Math.floor(x));
+        const row = Math.min(scene.rows - 1, Math.floor(y));
+        const walls = nearWalls[row * scene.cols + col];
+        let floor = false;
+        let rock = false;
+        for (let centerRow = row - 1; centerRow <= row + 1; centerRow++)
+          for (let centerCol = col - 1; centerCol <= col + 1; centerCol++) {
+            if (centerCol < 0 || centerRow < 0 || centerCol >= scene.cols || centerRow >= scene.rows) continue;
+            const center = { x: centerCol + 0.5, y: centerRow + 0.5 };
+            if (walls.some((wall) => segmentsMeet(center, { x, y }, { x: wall.from.col, y: wall.from.row }, { x: wall.to.col, y: wall.to.row }))) continue;
+            if (scene.walkable.get(centerCol, centerRow)) floor = true;
+            else rock = true;
+          }
+        return { floor, rock };
+      };
+      let wrongFloor = 0;
+      let wrongRock = 0;
+      for (let fineRow = 0; fineRow <= scene.rows * FINE; fineRow++)
+        for (let fineCol = 0; fineCol <= scene.cols * FINE; fineCol++) {
+          const x = fineCol / FINE;
+          const y = fineRow / FINE;
+          // Longe de parede (a casa e as 8 vizinhas do mesmo tipo), a pintura por casa já está certa.
+          const col = Math.min(scene.cols - 1, Math.floor(x));
+          const row = Math.min(scene.rows - 1, Math.floor(y));
+          let mixed = false;
+          for (let around = 0; around < 9 && !mixed; around++) {
+            const aroundCol = Math.min(scene.cols - 1, Math.max(0, col - 1 + (around % 3)));
+            const aroundRow = Math.min(scene.rows - 1, Math.max(0, row - 1 + Math.floor(around / 3)));
+            mixed = scene.walkable.get(aroundCol, aroundRow) !== scene.walkable.get(col, row);
+          }
+          if (!mixed) continue;
+          const weights = terrainAt(scene.terrain, x, y);
+          const floorWeight = floorTerrains.reduce((total, id) => total + (weights[id] ?? 0), 0);
+          const { floor, rock } = reachedFrom(x, y);
+          if (floorWeight >= 128 && !floor && rock) wrongFloor++;
+          if ((weights.dirtDark ?? 0) >= 128 && floor && !rock) wrongRock++;
+        }
+      assert.equal(wrongFloor, 0, `${wrongFloor} pontos de chão fora das paredes em ${label}`);
+      assert.equal(wrongRock, 0, `${wrongRock} pontos de terra dentro das paredes em ${label}`);
+    }
+  });
+
   it("mais água no nível alto de Água; mais chão no nível alto de Salões", () => {
     for (const size of SCENE_SIZE_IDS) {
       const sum = (levels: Level[], measure: (scene: GeneratedScene) => number) => SEEDS.reduce((total, seed) => total + measure(generateScene({ kind: "cave", size, levels, seed })), 0);

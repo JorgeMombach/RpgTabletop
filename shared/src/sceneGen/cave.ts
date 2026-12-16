@@ -1,8 +1,8 @@
-import { paintTerrain, type TerrainChunks, type TerrainId } from "../terrain";
+import { paintTerrain, TERRAIN_FINE, type TerrainChunks, type TerrainId } from "../terrain";
 import type { Stair } from "../stair";
 import { contourWalls } from "./contour";
 import { CellGrid, largestOpenSquareAt, reachableFrom, stepDistances } from "./grid";
-import { GroundGrid, groundRuns, type GroundKind } from "./ground";
+import { GROUND_WALKABLE, GroundGrid, groundRuns, type GroundKind } from "./ground";
 import { createNoise, fractalNoise, type Noise } from "./noise";
 import { ENTRANCE_ABOVE, ENTRANCE_SIDE, GEN_CAPS, type Level } from "./options";
 import { roundToCent } from "./placement";
@@ -72,7 +72,7 @@ export function generateCave(seed: number, size: SizeId, cols: number, rows: num
   let plan = planCave(seed, size, cols, rows, levels);
   for (let attempt = 1; attempt < PLAN_ATTEMPTS && !fits(plan); attempt++) plan = planCave(seed + attempt, size, cols, rows, levels);
   if (detail === "preview") return plan;
-  return { ...plan, terrain: paintCaveGround(plan.ground) };
+  return { ...plan, terrain: paintCaveGround(plan.ground, plan.walls) };
 }
 
 function planCave(seed: number, size: SizeId, cols: number, rows: number, levels: CaveLevels): GeneratedScene {
@@ -292,9 +292,10 @@ const CAVE_TERRAIN: Partial<Record<GroundKind, TerrainId>> = { stone: "stone", s
 
 /**
  * Pintura do chão (só no `"full"`): terra escura na moldura toda (fora do chão, nunca o couro da mesa) e o retrato
- * por cima, uma passada retangular por trecho.
+ * por cima, uma passada retangular por trecho. Depois acerta a beira pelas paredes (`fitToWalls`): a casa é quadrada,
+ * mas a parede corta a quina em diagonal.
  */
-function paintCaveGround(ground: GroundGrid): TerrainChunks {
+function paintCaveGround(ground: GroundGrid, walls: readonly WallLine[]): TerrainChunks {
   const terrain: TerrainChunks = {};
   const clip = { cols: ground.cols, rows: ground.rows };
   paintTerrain(terrain, { terrain: "dirtDark", radius: 1, strength: 1, points: [], rect: { from: { x: 0, y: 0 }, to: { x: ground.cols, y: ground.rows } } }, new Map(), clip);
@@ -303,6 +304,91 @@ function paintCaveGround(ground: GroundGrid): TerrainChunks {
     if (!paint) return;
     paintTerrain(terrain, { terrain: paint, radius: 1, strength: 1, points: [], rect: { from: { x: fromCol, y: row }, to: { x: toCol, y: row + 1 } } }, new Map(), clip);
   });
+  fitToWalls(terrain, ground, walls);
   return terrain;
+}
+
+type WallLine = GeneratedScene["walls"][number];
+
+/** De que lado da reta `from`–`to` fica o ponto: 1, -1 ou 0 (em cima). Só produtos. */
+function sideOf(fromX: number, fromY: number, toX: number, toY: number, pointX: number, pointY: number): number {
+  const cross = (toX - fromX) * (pointY - fromY) - (toY - fromY) * (pointX - fromX);
+  return cross > 0 ? 1 : cross < 0 ? -1 : 0;
+}
+
+/** O ponto (já na reta) cai dentro da caixa do segmento? */
+function insideBox(pointX: number, pointY: number, fromX: number, fromY: number, toX: number, toY: number): boolean {
+  return pointX >= Math.min(fromX, toX) && pointX <= Math.max(fromX, toX) && pointY >= Math.min(fromY, toY) && pointY <= Math.max(fromY, toY);
+}
+
+/** O segmento toca a parede (cruzar ou encostar conta)? Só produtos e comparações. */
+function segmentTouchesWall(startX: number, startY: number, endX: number, endY: number, wall: WallLine): boolean {
+  const { from, to } = wall;
+  const first = sideOf(startX, startY, endX, endY, from.col, from.row);
+  const second = sideOf(startX, startY, endX, endY, to.col, to.row);
+  const third = sideOf(from.col, from.row, to.col, to.row, startX, startY);
+  const fourth = sideOf(from.col, from.row, to.col, to.row, endX, endY);
+  if (first !== second && third !== fourth) return true;
+  return (
+    (first === 0 && insideBox(from.col, from.row, startX, startY, endX, endY)) ||
+    (second === 0 && insideBox(to.col, to.row, startX, startY, endX, endY)) ||
+    (third === 0 && insideBox(startX, startY, from.col, from.row, to.col, to.row)) ||
+    (fourth === 0 && insideBox(endX, endY, from.col, from.row, to.col, to.row))
+  );
+}
+
+/** O centro da casa alcança o ponto sem tocar nenhuma das paredes? */
+function centerReaches(col: number, row: number, x: number, y: number, walls: readonly WallLine[]): boolean {
+  for (const wall of walls) if (segmentTouchesWall(col + 0.5, row + 0.5, x, y, wall)) return false;
+  return true;
+}
+
+/**
+ * Acerta a pintura junto das paredes. Cada ponto fino perto de parede é do lado do chão se algum centro de casa de
+ * chão (a até uma casa) o alcança em linha reta sem tocar parede, e do lado da rocha se só centros de rocha o
+ * alcançam. Ponto pintado do lado errado é repintado: terra escura na quina cortada fora da parede, o chão da casa
+ * vizinha onde a simplificação do contorno deixou a parede um pouco para fora. Ponto em cima da parede fica como está
+ * (a parede cobre).
+ */
+function fitToWalls(terrain: TerrainChunks, ground: GroundGrid, walls: readonly WallLine[]) {
+  const { cols, rows } = ground;
+  const clip = { cols, rows };
+  // Paredes que passam pelo bloco 3 × 3 em volta de cada casa (o segmento centro–ponto não sai dele).
+  const nearWalls = Array.from({ length: cols * rows }, (): WallLine[] => []);
+  for (const wall of walls) {
+    const lastRow = Math.min(rows - 1, Math.floor(Math.max(wall.from.row, wall.to.row)) + 1);
+    const lastCol = Math.min(cols - 1, Math.floor(Math.max(wall.from.col, wall.to.col)) + 1);
+    for (let row = Math.max(0, Math.floor(Math.min(wall.from.row, wall.to.row)) - 2); row <= lastRow; row++)
+      for (let col = Math.max(0, Math.floor(Math.min(wall.from.col, wall.to.col)) - 2); col <= lastCol; col++) nearWalls[row * cols + col].push(wall);
+  }
+  const floorAt = (col: number, row: number) => col >= 0 && row >= 0 && col < cols && row < rows && GROUND_WALKABLE[ground.get(col, row)];
+  const paintPoint = (x: number, y: number, paint: TerrainId) =>
+    paintTerrain(terrain, { terrain: paint, radius: 1, strength: 1, points: [], rect: { from: { x, y }, to: { x, y } } }, new Map(), clip);
+
+  for (let fineRow = 0; fineRow <= rows * TERRAIN_FINE; fineRow++)
+    for (let fineCol = 0; fineCol <= cols * TERRAIN_FINE; fineCol++) {
+      const x = fineCol / TERRAIN_FINE;
+      const y = fineRow / TERRAIN_FINE;
+      const col = Math.min(cols - 1, Math.floor(x));
+      const row = Math.min(rows - 1, Math.floor(y));
+      const near = nearWalls[row * cols + col];
+      if (near.length === 0) continue;
+      // Como a pintura por casa deixou o ponto: chão se cai (com a borda) em alguma casa de chão.
+      const onEdgeCol = fineCol % TERRAIN_FINE === 0 && fineCol > 0;
+      const onEdgeRow = fineRow % TERRAIN_FINE === 0 && fineRow > 0;
+      const paintedFloor = floorAt(col, row) || (onEdgeCol && floorAt(col - 1, row)) || (onEdgeRow && floorAt(col, row - 1)) || (onEdgeCol && onEdgeRow && floorAt(col - 1, row - 1));
+      // Atalho (quase todos os pontos): a própria casa alcança o ponto e a pintura já é a dela.
+      if (centerReaches(col, row, x, y, near) && (floorAt(col, row) || !paintedFloor)) continue;
+      let floorKind: GroundKind | null = null;
+      let rockReached = false;
+      for (let centerRow = row - 1; centerRow <= row + 1; centerRow++)
+        for (let centerCol = col - 1; centerCol <= col + 1; centerCol++) {
+          if (centerCol < 0 || centerRow < 0 || centerCol >= cols || centerRow >= rows || !centerReaches(centerCol, centerRow, x, y, near)) continue;
+          if (floorAt(centerCol, centerRow)) floorKind ??= ground.get(centerCol, centerRow);
+          else rockReached = true;
+        }
+      if (floorKind === null && rockReached && paintedFloor) paintPoint(x, y, "dirtDark");
+      else if (floorKind !== null && !rockReached && !paintedFloor) paintPoint(x, y, CAVE_TERRAIN[floorKind] ?? "stone");
+    }
 }
 
