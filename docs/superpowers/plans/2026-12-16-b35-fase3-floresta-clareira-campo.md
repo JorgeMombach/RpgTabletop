@@ -79,11 +79,11 @@
 
 ### Tarefa 3: Clareira (`clearing.ts`)
 
-- [ ] Níveis *Tamanho da clareira*, *Árvores*, *Enfeites*.
-- [ ] Planta: centro redondo de borda por ruído (raio ~5 / 7 / 9 casas pelo nível, limitado pelo tamanho do mapa; sempre cabe a arena); mata fechada fora (máscara de bosque quase cheia, raleando perto da borda da clareira); 1–2 trilhas chegando de bordas diferentes até o centro; manchas de grama com terra batida em volta da fogueira.
-- [ ] Fogueira: tocha `campfire` no centro da clareira, fora da arena (a arena encosta nela), com pedras em volta; *Enfeites*: troncos para sentar, sacos de dormir, pedras, flores e capim no centro e na borda.
-- [ ] Testes: fogueira dentro da clareira e fora da arena; nenhuma árvore dentro do raio da clareira; trilhas ligam a borda ao centro; os mesmos do ar livre.
-- [ ] Tela e foto.
+- [x] Níveis *Tamanho da clareira*, *Árvores*, *Enfeites*.
+- [x] Planta: centro redondo de borda por ruído (raio ~5 / 7 / 9 casas pelo nível, limitado pelo tamanho do mapa; sempre cabe a arena); mata fechada fora (máscara de bosque quase cheia, raleando perto da borda da clareira); 1–2 trilhas chegando de bordas diferentes até o centro; manchas de grama com terra batida em volta da fogueira.
+- [x] Fogueira: tocha `campfire` no centro da clareira, fora da arena (a arena encosta nela), com pedras em volta; *Enfeites*: troncos para sentar, sacos de dormir, pedras, flores e capim no centro e na borda.
+- [x] Testes: fogueira dentro da clareira e fora da arena; nenhuma árvore dentro do raio da clareira; trilhas ligam a borda ao centro; os mesmos do ar livre.
+- [x] Tela e foto.
 
 ### Tarefa 4: Campo (`field.ts`)
 

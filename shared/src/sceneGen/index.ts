@@ -1,6 +1,7 @@
 // Gerador de cena (B-35, docs/design/gerador.md).
 import { generateCave } from "./cave";
 import { generateDungeon } from "./dungeon";
+import { generateClearing } from "./clearing";
 import { generateForest } from "./forest";
 import { generateTavern } from "./tavern";
 import { KIND_LEVELS, SCENE_SIZES, type Level, type LevelKey, type SceneGenOptions } from "./options";
@@ -35,5 +36,7 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
       return generateTavern(options.seed, options.size, cols, rows, { chambers: level("chambers"), furniture: level("furniture"), mess: level("mess") }, detail);
     case "forest":
       return generateForest(options.seed, options.size, cols, rows, { trees: level("trees"), clutter: level("clutter") }, detail);
+    case "clearing":
+      return generateClearing(options.seed, options.size, cols, rows, { glade: level("glade"), trees: level("trees"), clutter: level("clutter") }, detail);
   }
 }

@@ -6,17 +6,19 @@ import {
   createOutdoorNoises,
   drawOutdoorGround,
   FOREST_GROVE,
+  grownCells,
   nearestOpenSquare,
-  OUTDOOR_PROP_BUDGET,
   paintOutdoorGround,
   plantGroves,
   raiseHills,
+  scatterClutter,
   trailLine,
+  type ClutterEntry,
   type OutdoorGroundPlan,
   type PlanePoint,
   type Trail,
 } from "./outdoor";
-import { createPropPlacer, placeCluster, roundToCent, type PropPlacer } from "./placement";
+import { createPropPlacer } from "./placement";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
 
@@ -65,19 +67,6 @@ const CLEARING_RAMP = 1.5;
 const HILL_CUT = 0.62;
 /** Grupos de enfeites a cada 100 casas, por nível de *Enfeites*. */
 const CLUTTER_GROUPS_PER_100: readonly number[] = [1, 2, 3.2];
-const CLUTTER_CENTER_TRIES = 20;
-
-/** Onde cada grupo de enfeite nasce: dentro da mata, na beira dela (ou na clareira) ou em qualquer lugar fora da trilha. */
-type ClutterSpot = "woods" | "edge" | "anywhere";
-
-interface ClutterEntry {
-  kind: PropKind;
-  weight: number;
-  count: [number, number];
-  /** Até quantas casas do centro do grupo. */
-  spread: number;
-  spot: ClutterSpot;
-}
 
 /** Os enfeites da floresta e onde nascem. */
 const FOREST_CLUTTER: readonly ClutterEntry[] = [
@@ -91,27 +80,6 @@ const FOREST_CLUTTER: readonly ClutterEntry[] = [
 ];
 /** Enfeites que podem ficar na clareira da arena (baixos e que não atrapalham). */
 const ARENA_FRIENDLY: ReadonlySet<PropKind> = new Set(["tallGrass", "flowers", "stones"]);
-
-function pickWeighted<Entry extends { weight: number }>(random: Random, entries: readonly Entry[]): Entry {
-  const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
-  let roll = random.next() * total;
-  for (const entry of entries) {
-    roll -= entry.weight;
-    if (roll < 0) return entry;
-  }
-  return entries[entries.length - 1];
-}
-
-/** As casas marcadas e as vizinhas delas (8 em volta). */
-function grown(cells: CellGrid): CellGrid {
-  const result = new CellGrid(cells.cols, cells.rows);
-  for (let row = 0; row < cells.rows; row++)
-    for (let col = 0; col < cells.cols; col++) {
-      if (!cells.get(col, row)) continue;
-      for (let aroundRow = row - 1; aroundRow <= row + 1; aroundRow++) for (let aroundCol = col - 1; aroundCol <= col + 1; aroundCol++) result.set(aroundCol, aroundRow, true);
-    }
-  return result;
-}
 
 /** Uma trilha de borda a borda: de um lado ao oposto, entrando e saindo entre 25% e 75% do lado. */
 function crossingTrail(random: Random, noise: OutdoorGroundPlan["noises"]["trail"], cols: number, rows: number, horizontal: boolean): Trail {
@@ -141,7 +109,7 @@ export function generateForest(seed: number, size: SizeId, cols: number, rows: n
   const arenaX = arena.col + side / 2;
   const arenaY = arena.row + side / 2;
 
-  const nearTrail = grown(trailCells);
+  const nearTrail = grownCells(trailCells);
   const groveCut = GROVE_CUTS[levels.trees];
   /** Chance de mata em (x, y): nada na trilha e na clareira; no resto, pelo ruído, crescendo depois do corte. */
   const woods = (x: number, y: number): number => {
@@ -160,7 +128,8 @@ export function generateForest(seed: number, size: SizeId, cols: number, rows: n
 
   const placer = createPropPlacer(random, [], walkable, arena);
   plantGroves(random, placer, { cols, rows, density: woods, entries: FOREST_GROVE, budget: GROVE_BUDGETS[size][levels.trees], attemptsPerCell: GROVE_ATTEMPTS_PER_CELL });
-  decorateForest(random, placer, { cols, rows, woods, trailCells, arena }, levels.clutter);
+  const groups = Math.round((cols * rows * CLUTTER_GROUPS_PER_100[levels.clutter]) / 100);
+  scatterClutter(random, placer, { cols, rows, woods, paths: trailCells, arena, arenaFriendly: ARENA_FRIENDLY }, FOREST_CLUTTER, groups);
 
   const scene: GeneratedScene = {
     cols,
@@ -190,50 +159,3 @@ export function generateForest(seed: number, size: SizeId, cols: number, rows: n
   return scene;
 }
 
-/**
- * Enfeites em grupos, pela tabela `FOREST_CLUTTER`: cada grupo sorteia o tipo e procura um centro no lugar dele
- * (dentro da mata, na beira ou em qualquer lugar). Nada na trilha; na área de luta só o que é baixo.
- */
-function decorateForest(
-  random: Random,
-  placer: PropPlacer,
-  area: { cols: number; rows: number; woods: (x: number, y: number) => number; trailCells: CellGrid; arena: GeneratedScene["arena"] },
-  clutter: Level,
-) {
-  const { cols, rows, woods, trailCells, arena } = area;
-  const inArena = (x: number, y: number) => x >= arena.col && x <= arena.col + arena.side && y >= arena.row && y <= arena.row + arena.side;
-  const spotFits = (spot: ClutterSpot, x: number, y: number): boolean => {
-    if (trailCells.get(Math.floor(x), Math.floor(y))) return false;
-    const density = woods(x, y);
-    if (spot === "woods") return density >= 0.4;
-    if (spot === "edge") return density < 0.5;
-    return true;
-  };
-  const groups = Math.round((cols * rows * CLUTTER_GROUPS_PER_100[clutter]) / 100);
-  for (let group = 0; group < groups && placer.props.length < OUTDOOR_PROP_BUDGET; group++) {
-    const entry = pickWeighted(random, FOREST_CLUTTER);
-    const count = random.int(entry.count[0], entry.count[1]);
-    let center: PlanePoint | null = null;
-    for (let tries = 0; tries < CLUTTER_CENTER_TRIES && !center; tries++) {
-      const x = random.next() * cols;
-      const y = random.next() * rows;
-      if (spotFits(entry.spot, x, y)) center = { x, y };
-    }
-    if (!center) continue;
-    // O grupo se espalha em volta do centro; cada objeto ainda evita a trilha e, se não é baixo, a área de luta.
-    const keepOut: PropPlacer = {
-      props: placer.props,
-      fits: placer.fits,
-      place: (kind, col, row, rotation, scale) => {
-        // Já em centésimos, como o `place` guarda (10,996 vira 11, a casa de baixo).
-        const atCol = roundToCent(col);
-        const atRow = roundToCent(row);
-        if (placer.props.length >= OUTDOOR_PROP_BUDGET) return false;
-        if (trailCells.get(Math.floor(atCol), Math.floor(atRow))) return false;
-        if (!ARENA_FRIENDLY.has(kind) && inArena(atCol, atRow)) return false;
-        return placer.place(kind, col, row, rotation, scale);
-      },
-    };
-    placeCluster(random, keepOut, entry.kind, center.x, center.y, count, entry.spread);
-  }
-}

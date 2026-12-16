@@ -4,8 +4,9 @@ import { PROP_DEFAULTS, type PropKind } from "../types";
 import { CellGrid } from "./grid";
 import { GroundGrid } from "./ground";
 import { createNoise, fractalNoise, type Noise } from "./noise";
-import type { PropPlacer } from "./placement";
+import { placeCluster, roundToCent, type PropPlacer } from "./placement";
 import type { Random } from "./random";
+import type { GeneratedScene } from "./scene";
 
 /**
  * Peças do ar livre do gerador de cena (floresta, clareira, campo; a fase 4 reaproveita): manchas de grama, grama
@@ -80,6 +81,11 @@ export interface Trail {
   points: PlanePoint[];
   halfWidth: number;
   kind: "dirt" | "packedEarth";
+  /**
+   * Falso para uma mancha que não é caminho (a terra batida em volta da fogueira, uma trilha de um ponto só): pinta,
+   * mas não entra nas casas de trilha, onde nada se põe.
+   */
+  marksPath?: boolean;
 }
 
 /** Quanto a borda da trilha vai e vem (casas, para cada lado), e a faixa de mistura dela. */
@@ -168,7 +174,7 @@ export function drawOutdoorGround(plan: OutdoorGroundPlan): { ground: GroundGrid
       const { trail, cover } = strongestTrail(plan, x, y);
       if (trail && cover >= 0.5) {
         ground.set(col, row, trail.kind);
-        trailCells.set(col, row, true);
+        if (trail.marksPath !== false) trailCells.set(col, row, true);
         continue;
       }
       const weights = patchWeights(plan.noises, plan.mix, x, y);
@@ -363,4 +369,97 @@ export function plantGroves(random: Random, placer: PropPlacer, options: GroveOp
     planted.push({ x: prop.col, y: prop.row, room: (entry.room * prop.size) / PROP_DEFAULTS[entry.kind].size });
   }
   return planted.length;
+}
+
+/** As casas marcadas e as vizinhas delas (8 em volta). */
+export function grownCells(cells: CellGrid): CellGrid {
+  const result = new CellGrid(cells.cols, cells.rows);
+  for (let row = 0; row < cells.rows; row++)
+    for (let col = 0; col < cells.cols; col++) {
+      if (!cells.get(col, row)) continue;
+      for (let aroundRow = row - 1; aroundRow <= row + 1; aroundRow++) for (let aroundCol = col - 1; aroundCol <= col + 1; aroundCol++) result.set(aroundCol, aroundRow, true);
+    }
+  return result;
+}
+
+export function pickWeighted<Entry extends { weight: number }>(random: Random, entries: readonly Entry[]): Entry {
+  const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
+  let roll = random.next() * total;
+  for (const entry of entries) {
+    roll -= entry.weight;
+    if (roll < 0) return entry;
+  }
+  return entries[entries.length - 1];
+}
+
+/**
+ * Onde cada grupo de enfeite nasce, pela chance de mata no centro dele: dentro da mata (≥ 0,4), na beira dela ou no
+ * aberto (< 0,5), só no aberto (sem mata nenhuma) ou em qualquer lugar. Nunca na trilha.
+ */
+export type ClutterSpot = "woods" | "edge" | "open" | "anywhere";
+
+export interface ClutterEntry {
+  kind: PropKind;
+  weight: number;
+  count: [number, number];
+  /** Até quantas casas do centro do grupo. */
+  spread: number;
+  spot: ClutterSpot;
+}
+
+export interface ClutterArea {
+  cols: number;
+  rows: number;
+  /** Chance de mata em (x, y), a mesma dos bosques. */
+  woods: (x: number, y: number) => number;
+  /** Casas de trilha ou estrada: nada entra. */
+  paths: CellGrid;
+  arena: GeneratedScene["arena"];
+  /** Enfeites que podem ficar na área de luta (baixos e que não atrapalham). */
+  arenaFriendly: ReadonlySet<PropKind>;
+}
+
+const CLUTTER_CENTER_TRIES = 20;
+
+/**
+ * Enfeites em grupos: `groups` vezes, sorteia um tipo da tabela e procura um centro no lugar dele; o grupo se espalha
+ * em volta (`placeCluster`). Nada na trilha; na área de luta só o que está em `arenaFriendly`; para no
+ * `OUTDOOR_PROP_BUDGET`.
+ */
+export function scatterClutter(random: Random, placer: PropPlacer, area: ClutterArea, table: readonly ClutterEntry[], groups: number): void {
+  const { cols, rows, woods, paths, arena } = area;
+  const inArena = (x: number, y: number) => x >= arena.col && x <= arena.col + arena.side && y >= arena.row && y <= arena.row + arena.side;
+  const spotFits = (spot: ClutterSpot, x: number, y: number): boolean => {
+    if (paths.get(Math.floor(x), Math.floor(y))) return false;
+    const density = woods(x, y);
+    if (spot === "woods") return density >= 0.4;
+    if (spot === "edge") return density < 0.5;
+    if (spot === "open") return density === 0;
+    return true;
+  };
+  // Cada objeto do grupo ainda evita a trilha e, se não é baixo, a área de luta.
+  const keepOut: PropPlacer = {
+    props: placer.props,
+    fits: placer.fits,
+    place: (kind, col, row, rotation, scale) => {
+      // Já em centésimos, como o `place` guarda (10,996 vira 11, a casa de baixo).
+      const atCol = roundToCent(col);
+      const atRow = roundToCent(row);
+      if (placer.props.length >= OUTDOOR_PROP_BUDGET) return false;
+      if (paths.get(Math.floor(atCol), Math.floor(atRow))) return false;
+      if (!area.arenaFriendly.has(kind) && inArena(atCol, atRow)) return false;
+      return placer.place(kind, col, row, rotation, scale);
+    },
+  };
+  for (let group = 0; group < groups && placer.props.length < OUTDOOR_PROP_BUDGET; group++) {
+    const entry = pickWeighted(random, table);
+    const count = random.int(entry.count[0], entry.count[1]);
+    let center: PlanePoint | null = null;
+    for (let tries = 0; tries < CLUTTER_CENTER_TRIES && !center; tries++) {
+      const x = random.next() * cols;
+      const y = random.next() * rows;
+      if (spotFits(entry.spot, x, y)) center = { x, y };
+    }
+    if (center) placeCluster(random, keepOut, entry.kind, center.x, center.y, count, entry.spread);
+  }
 }

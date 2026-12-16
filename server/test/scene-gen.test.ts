@@ -1342,6 +1342,110 @@ describe("gerador de cena: floresta", () => {
   });
 });
 
+describe("gerador de cena: clareira", () => {
+  const cases = casesOf("clearing");
+  const TREES: ReadonlySet<string> = new Set(["tree", "pine"]);
+  const fireOf = (scene: GeneratedScene) => {
+    const fires = scene.torches.filter((torch) => torch.style === "campfire");
+    assert.equal(fires.length, 1, "uma fogueira");
+    return fires[0];
+  };
+
+  it("mesma semente, mesma clareira; outra semente, outra", () => {
+    const options: SceneGenOptions = { kind: "clearing", size: "medium", levels: [1, 1, 1], seed: 42 };
+    assert.equal(JSON.stringify(generateScene(options)), JSON.stringify(generateScene(options)));
+    assert.notEqual(JSON.stringify(generateScene(options).props), JSON.stringify(generateScene({ ...options, seed: 43 }).props));
+  });
+
+  it("a prévia é a cena criada sem a pintura do chão", () => {
+    for (const item of cases.filter((_, index) => index % 3 === 0)) {
+      const preview = generateScene({ kind: "clearing", size: item.size, levels: item.levels, seed: item.seed }, "preview");
+      assert.deepEqual(preview.terrain, {});
+      assert.deepEqual(preview.relief, {});
+      const { terrain: _terrain, floors: _floors, relief: _relief, ...layout } = item.scene;
+      const { terrain: _noTerrain, floors: _noFloors, relief: _noRelief, ...previewLayout } = preview;
+      assert.equal(JSON.stringify(previewLayout), JSON.stringify(layout), `${item.size} ${item.levels} ${item.seed}`);
+    }
+  });
+
+  it("ao ar livre: arena livre, nada na trilha nem encavalado, dentro do orçamento", () => {
+    for (const { size, levels, seed, scene } of cases) assertOutdoorBasics(scene, size, `${size} ${levels} ${seed}`);
+  });
+
+  it("fogueira fora da arena e encostada nela, com terra batida em volta e nada em cima; sem árvore perto", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const fire = fireOf(scene);
+      const { arena } = scene;
+      const inArena = fire.col >= arena.col && fire.col <= arena.col + arena.side && fire.row >= arena.row && fire.row <= arena.row + arena.side;
+      assert.ok(!inArena, `fogueira na arena em ${label}`);
+      // Distância da fogueira até a arena (o ponto da arena mais perto).
+      const nearX = Math.min(Math.max(fire.col, arena.col), arena.col + arena.side) - fire.col;
+      const nearY = Math.min(Math.max(fire.row, arena.row), arena.row + arena.side) - fire.row;
+      assert.ok(nearX * nearX + nearY * nearY <= 4 * 4, `arena longe da fogueira em ${label}`);
+      assert.equal(scene.ground.get(Math.floor(fire.col), Math.floor(fire.row)), "packedEarth", `fogueira fora da terra batida em ${label}`);
+      for (const prop of scene.props) {
+        const alongX = prop.col - fire.col;
+        const alongY = prop.row - fire.row;
+        const squared = alongX * alongX + alongY * alongY;
+        assert.ok(squared >= 0.7 * 0.7, `${prop.kind} em cima da fogueira em ${label}`);
+        if (TREES.has(prop.kind)) assert.ok(squared >= 3.5 * 3.5, `${prop.kind} a ${Math.sqrt(squared).toFixed(1)} da fogueira em ${label}`);
+      }
+    }
+  });
+
+  it("as trilhas ligam a borda do mapa à fogueira", () => {
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const paths = scene.paths ?? new CellGrid(0, 0);
+      const fire = fireOf(scene);
+      // A casa de trilha mais perto da fogueira: dela se chega na borda.
+      let start = { col: -1, row: -1 };
+      let best = Infinity;
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          if (!paths.get(col, row)) continue;
+          const distance = (col + 0.5 - fire.col) ** 2 + (row + 0.5 - fire.row) ** 2;
+          if (distance < best) {
+            best = distance;
+            start = { col, row };
+          }
+        }
+      assert.ok(best <= 2.5 * 2.5, `trilha não chega na fogueira em ${label}`);
+      const reached = reachableFrom(paths, start);
+      let onFrame = false;
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) if (reached.get(col, row) && (col === 0 || row === 0 || col === scene.cols - 1 || row === scene.rows - 1)) onFrame = true;
+      assert.ok(onFrame, `trilha não chega na borda em ${label}`);
+    }
+  });
+
+  it("terreno em toda a moldura, outeiros só suaves e fora da arena", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.seed === SEEDS[0])) assertOutdoorPaint(scene, `${size} ${levels} ${seed}`);
+  });
+
+  it("clareira grande abre mais chão sem árvore; mais árvores e mais enfeites nos níveis altos", () => {
+    for (const size of SCENE_SIZE_IDS)
+      for (const seed of SEEDS) {
+        const scene = (levels: Level[]) => generateScene({ kind: "clearing", size, levels, seed });
+        const trees = (levels: Level[]) => scene(levels).props.filter((prop) => TREES.has(prop.kind)).length;
+        const clutter = (levels: Level[]) => scene(levels).props.filter((prop) => !TREES.has(prop.kind) && prop.kind !== "bush").length;
+        // Casas sem árvore a menos de 1,5 casa: o aberto da clareira.
+        const openCells = (levels: Level[]) => {
+          const props = scene(levels).props.filter((prop) => TREES.has(prop.kind));
+          let open = 0;
+          for (let row = 0; row < SCENE_SIZES[size].rows; row++)
+            for (let col = 0; col < SCENE_SIZES[size].cols; col++)
+              if (props.every((prop) => (prop.col - col - 0.5) ** 2 + (prop.row - row - 0.5) ** 2 >= 1.5 * 1.5)) open++;
+          return open;
+        };
+        assert.ok(openCells([2, 1, 1]) > openCells([0, 1, 1]), `clareira em ${size} ${seed}`);
+        assert.ok(trees([1, 2, 1]) > trees([1, 0, 1]), `árvores em ${size} ${seed}`);
+        assert.ok(clutter([1, 1, 2]) > clutter([1, 1, 0]), `enfeites em ${size} ${seed}`);
+      }
+  });
+});
+
 describe("gerar cena (ação)", () => {
   const { ctx, client } = useServer();
   const game = () => ctx.server.store.game;
