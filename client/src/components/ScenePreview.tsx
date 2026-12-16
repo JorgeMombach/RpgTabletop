@@ -44,6 +44,113 @@ const GROUND_COLORS: Record<GroundKind, string> = {
 };
 
 /**
+ * Rocha em volta da caverna, do pé do paredão para cima: um tom por patamar do
+ * relevo (a prévia não tem o relevo, que é da pintura cara).
+ */
+const ROCK_TONES = ["#1B1820", "#23202A", "#2C2833"] as const;
+/** Casas (até o chão mais perto) onde começa o 2º e o 3º tom. */
+const ROCK_TONE_STEPS = [4, 7] as const;
+/**
+ * Quanto a faixa de rocha passa para fora de cada parede, em casas: cobre a
+ * quina da casa que a parede diagonal corta (até ~0,6 casa).
+ */
+const ROCK_COVER = 0.65;
+
+/** Tom da rocha pela distância (em casas, 8 vizinhos) até o chão. */
+function rockTones(scene: GeneratedScene): Uint8Array {
+  const { cols, rows } = scene;
+  const steps = new Int32Array(cols * rows).fill(-1);
+  const queue: number[] = [];
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++)
+      if (scene.walkable.get(col, row)) {
+        steps[row * cols + col] = 0;
+        queue.push(row * cols + col);
+      }
+  for (let head = 0; head < queue.length; head++) {
+    const index = queue[head];
+    const col = index % cols;
+    const row = (index - col) / cols;
+    for (let stepRow = -1; stepRow <= 1; stepRow++)
+      for (let stepCol = -1; stepCol <= 1; stepCol++) {
+        const nextCol = col + stepCol;
+        const nextRow = row + stepRow;
+        if (nextCol < 0 || nextRow < 0 || nextCol >= cols || nextRow >= rows)
+          continue;
+        const next = nextRow * cols + nextCol;
+        if (steps[next] >= 0) continue;
+        steps[next] = steps[index] + 1;
+        queue.push(next);
+      }
+  }
+  // Sem chão nenhum, tudo no primeiro tom.
+  return Uint8Array.from(steps, (distance) =>
+    distance < 0
+      ? 0
+      : ROCK_TONE_STEPS.filter((start) => distance >= start).length,
+  );
+}
+
+/**
+ * Caverna: pinta a rocha nos tons do relevo e tapa, do lado da rocha de cada
+ * parede, a quina da casa de chão que a parede corta (a prévia pinta por casa;
+ * a cena criada corta a pintura pelas paredes).
+ */
+function paintRockAround(
+  context: CanvasRenderingContext2D,
+  scene: GeneratedScene,
+) {
+  const tones = rockTones(scene);
+  const toneAt = (col: number, row: number) =>
+    ROCK_TONES[tones[row * scene.cols + col]];
+  for (let row = 0; row < scene.rows; row++)
+    for (let col = 0; col < scene.cols; col++) {
+      if (scene.walkable.get(col, row)) continue;
+      context.fillStyle = toneAt(col, row);
+      context.fillRect(col, row, 1 + SEAM_OVERLAP, 1 + SEAM_OVERLAP);
+    }
+  const rockAt = (x: number, y: number) => {
+    const col = Math.floor(x);
+    const row = Math.floor(y);
+    const inside =
+      col >= 0 && row >= 0 && col < scene.cols && row < scene.rows;
+    return inside && !scene.walkable.get(col, row) ? { col, row } : null;
+  };
+  for (const wall of scene.walls) {
+    if (wall.door) continue;
+    const alongX = wall.to.col - wall.from.col;
+    const alongY = wall.to.row - wall.from.row;
+    const length = Math.hypot(alongX, alongY);
+    if (length === 0) continue;
+    const normal = { x: -alongY / length, y: alongX / length };
+    const middle = {
+      x: (wall.from.col + wall.to.col) / 2,
+      y: (wall.from.row + wall.to.row) / 2,
+    };
+    // A rocha fica do lado em que a casa logo atrás da parede não é chão.
+    const ahead = rockAt(middle.x + normal.x * 0.6, middle.y + normal.y * 0.6);
+    const behind = rockAt(
+      middle.x - normal.x * 0.6,
+      middle.y - normal.y * 0.6,
+    );
+    if (!ahead === !behind) continue;
+    const side = ahead ? 1 : -1;
+    const rockCell = ahead ?? behind;
+    if (!rockCell) continue;
+    const offsetX = normal.x * side * ROCK_COVER;
+    const offsetY = normal.y * side * ROCK_COVER;
+    context.fillStyle = toneAt(rockCell.col, rockCell.row);
+    context.beginPath();
+    context.moveTo(wall.from.col, wall.from.row);
+    context.lineTo(wall.to.col, wall.to.row);
+    context.lineTo(wall.to.col + offsetX, wall.to.row + offsetY);
+    context.lineTo(wall.from.col + offsetX, wall.from.row + offsetY);
+    context.closePath();
+    context.fill();
+  }
+}
+
+/**
  * Prévia da cena gerada (docs/design/gerador.md), vista de cima em cores chapadas. É só para escolher: o mapa de
  * verdade é o do motor do chão, depois de *Criar cena*.
  */
@@ -72,6 +179,7 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
       context.fillStyle = GROUND_COLORS[kind];
       context.fillRect(fromCol, row, toCol - fromCol + SEAM_OVERLAP, 1 + SEAM_OVERLAP);
     });
+    if (scene.wallStyle === "rock") paintRockAround(context, scene);
 
     context.lineCap = "square";
     for (const wall of scene.walls) {

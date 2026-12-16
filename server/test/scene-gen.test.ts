@@ -678,6 +678,34 @@ describe("gerador de cena: caverna", () => {
     }
   });
 
+  it("pintura macia: o meio de cada casa é o chão do retrato, as divisas se misturam, a moldura fica cheia", () => {
+    const FINE = 4;
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.seed <= SEEDS[1])) {
+      const label = `${size} ${levels} ${seed}`;
+      let blended = 0;
+      for (let fineRow = 0; fineRow <= scene.rows * FINE; fineRow++)
+        for (let fineCol = 0; fineCol <= scene.cols * FINE; fineCol++) {
+          const weights = terrainAt(scene.terrain, fineCol / FINE, fineRow / FINE);
+          const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
+          assert.ok(total >= 250, `ponto ${fineCol},${fineRow} sem terreno (${total}) em ${label}`);
+          const floorKinds = (["stone", "stoneLight", "water"] as const).filter((id) => (weights[id] ?? 0) >= 32);
+          if (floorKinds.length >= 2) blended++;
+        }
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          if (!scene.walkable.get(col, row)) continue;
+          // Água a partir da metade (é onde o motor desenha a superfície); no seco, a pedra do retrato vence a outra.
+          const weights = terrainAt(scene.terrain, col + 0.5, row + 0.5);
+          const kind = scene.ground.get(col, row);
+          const at = `casa ${col},${row} (${kind}) em ${label}`;
+          assert.equal((weights.water ?? 0) >= 128, kind === "waterShallow", `água ${weights.water ?? 0} na ${at}`);
+          if (kind === "stone") assert.ok((weights.stone ?? 0) > (weights.stoneLight ?? 0), `pedra clara vence na ${at}`);
+          if (kind === "stoneLight") assert.ok((weights.stoneLight ?? 0) > (weights.stone ?? 0), `pedra vence na ${at}`);
+        }
+      assert.ok(blended > 0, `nenhuma divisa misturada em ${label}`);
+    }
+  });
+
   it("relevo em volta: a rocha sobe atrás das paredes, o chão da caverna fica plano", () => {
     const FINE = 4;
     for (const { size, levels, seed, scene } of cases.filter((item) => item.seed === SEEDS[0])) {

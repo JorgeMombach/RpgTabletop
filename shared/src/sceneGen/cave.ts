@@ -5,7 +5,7 @@ import type { GridPos, MapProp, MapTorch, PropKind, Wall } from "../types";
 import { touchesWall, WALL_CLEARANCE } from "../wallClearance";
 import { contourWalls } from "./contour";
 import { CellGrid, largestOpenSquareAt, reachableFrom, stepDistances } from "./grid";
-import { GROUND_WALKABLE, GroundGrid, groundRuns, type GroundKind } from "./ground";
+import { GROUND_WALKABLE, GroundGrid, type GroundKind } from "./ground";
 import { createNoise, fractalNoise, type Noise } from "./noise";
 import { ENTRANCE_ABOVE, ENTRANCE_SIDE, GEN_CAPS, type Level } from "./options";
 import { createPropPlacer, placeCluster, roundToCent, type Obstacle } from "./placement";
@@ -80,18 +80,36 @@ const RELIEF_WOBBLE = 1.6;
 
 export function generateCave(seed: number, size: SizeId, cols: number, rows: number, levels: CaveLevels, detail: SceneDetail): GeneratedScene {
   const fits = (plan: GeneratedScene) => plan.walls.length <= GEN_CAPS.walls && plan.arena.side >= ARENA_MIN[size];
-  let plan = planCave(seed, size, cols, rows, levels);
-  for (let attempt = 1; attempt < PLAN_ATTEMPTS && !fits(plan); attempt++) plan = planCave(seed + attempt, size, cols, rows, levels);
+  let planSeed = seed;
+  let plan = planCave(planSeed, size, cols, rows, levels);
+  for (let attempt = 1; attempt < PLAN_ATTEMPTS && !fits(plan); attempt++) {
+    planSeed = seed + attempt;
+    plan = planCave(planSeed, size, cols, rows, levels);
+  }
   if (detail === "preview") return plan;
-  return { ...plan, terrain: paintCaveGround(plan.ground, plan.walls), relief: raiseRock(createNoise((seed ^ RELIEF_SEED_MIX) >>> 0), plan.walkable) };
+  // A pintura lê os mesmos ruídos da planta (a semente da tentativa que serviu), para as divisas baterem com o retrato.
+  const terrain = paintCaveGround(plan.ground, plan.walls, planNoises(planSeed), WATER_THRESHOLDS[levels.water]);
+  return { ...plan, terrain, relief: raiseRock(createNoise((seed ^ RELIEF_SEED_MIX) >>> 0), plan.walkable) };
 }
+
+/** Os ruídos que decidem a planta, pela semente dela. */
+function planNoises(seed: number): { shape: Noise; tone: Noise; water: Noise; path: Noise } {
+  return {
+    shape: createNoise((seed ^ SHAPE_SEED_MIX) >>> 0),
+    tone: createNoise((seed ^ TONE_SEED_MIX) >>> 0),
+    water: createNoise((seed ^ WATER_SEED_MIX) >>> 0),
+    path: createNoise((seed ^ PATH_SEED_MIX) >>> 0),
+  };
+}
+/** Ruído das poças e dos tons de pedra (o retrato e a pintura usam os mesmos). */
+const waterValue = (noise: Noise, x: number, y: number) => fractalNoise(noise, x, y, { octaves: 2, scale: 0.14 });
+const toneValue = (noise: Noise, x: number, y: number) => fractalNoise(noise, x, y, { octaves: 3, scale: 0.12 });
+/** Corte da pedra clara no ruído de tom. */
+const TONE_THRESHOLD = 0.5;
 
 function planCave(seed: number, size: SizeId, cols: number, rows: number, levels: CaveLevels): GeneratedScene {
   const random = createRandom(seed);
-  const shapeNoise = createNoise((seed ^ SHAPE_SEED_MIX) >>> 0);
-  const toneNoise = createNoise((seed ^ TONE_SEED_MIX) >>> 0);
-  const waterNoise = createNoise((seed ^ WATER_SEED_MIX) >>> 0);
-  const pathNoise = createNoise((seed ^ PATH_SEED_MIX) >>> 0);
+  const { shape: shapeNoise, tone: toneNoise, water: waterNoise, path: pathNoise } = planNoises(seed);
 
   const halls = placeHalls(random, size, cols, rows, levels.halls);
   const floor = new CellGrid(cols, rows);
@@ -127,8 +145,8 @@ function planCave(seed: number, size: SizeId, cols: number, rows: number, levels
   for (let row = 0; row < rows; row++)
     for (let col = 0; col < cols; col++) {
       if (!walkable.get(col, row)) continue;
-      const wet = fractalNoise(waterNoise, col, row, { octaves: 2, scale: 0.14 }) > WATER_THRESHOLDS[levels.water];
-      const light = fractalNoise(toneNoise, col, row, { octaves: 3, scale: 0.12 }) > 0.5;
+      const wet = waterValue(waterNoise, col, row) > WATER_THRESHOLDS[levels.water];
+      const light = toneValue(toneNoise, col, row) > TONE_THRESHOLD;
       ground.set(col, row, wet ? "waterShallow" : light ? "stoneLight" : "stone");
     }
 
@@ -559,19 +577,72 @@ function raiseRock(noise: Noise, walkable: CellGrid): ReliefChunks {
 const CAVE_TERRAIN: Partial<Record<GroundKind, TerrainId>> = { stone: "stone", stoneLight: "stoneLight", waterShallow: "water" };
 
 /**
- * Pintura do chão (só no `"full"`): terra escura na moldura toda (fora do chão, nunca o couro da mesa) e o retrato
- * por cima, uma passada retangular por trecho. Depois acerta a beira pelas paredes (`fitToWalls`): a casa é quadrada,
- * mas a parede corta a quina em diagonal.
+ * Meia largura da faixa de mistura nas divisas, em valor de ruído: a água (borda da poça, mais macia) e a pedra clara.
+ * Com a escala do ruído, dá uma mistura de uns 0,3 a 0,6 casa.
  */
-function paintCaveGround(ground: GroundGrid, walls: readonly WallLine[]): TerrainChunks {
+const WATER_BLEND = 0.05;
+const TONE_BLEND = 0.04;
+
+/** 0 abaixo da faixa, 1 acima, reta no meio: metade exatamente no corte. */
+function blendAcross(value: number, threshold: number, halfWidth: number): number {
+  return Math.min(1, Math.max(0, 0.5 + (value - threshold) / (2 * halfWidth)));
+}
+
+/**
+ * Pintura do chão (só no `"full"`), escrita direto nos bytes ponto fino a ponto fino (o pincel ponto a ponto é caro):
+ * terra escura fora do chão (nunca o couro da mesa); no chão, pedra, pedra clara e água pelos mesmos ruídos que
+ * decidiram o retrato, lidos no ponto, então as divisas saem curvas e misturadas numa faixa estreita, e no meio de
+ * cada casa vence o chão do retrato (água a partir da metade, onde o motor desenha a superfície). Depois acerta a
+ * beira pelas paredes (`fitToWalls`): a casa é quadrada, mas a parede corta a quina em diagonal.
+ */
+function paintCaveGround(ground: GroundGrid, walls: readonly WallLine[], noises: { tone: Noise; water: Noise }, waterThreshold: number): TerrainChunks {
+  const { cols, rows } = ground;
+  const floorAt = (col: number, row: number) => col >= 0 && row >= 0 && col < cols && row < rows && GROUND_WALKABLE[ground.get(col, row)];
+  const chunks = new Map<string, Map<TerrainId, Uint8Array>>();
+  const write = (fineCol: number, fineRow: number, terrain: TerrainId, value: number) => {
+    if (value <= 0) return;
+    const chunkCol = Math.floor(fineCol / TERRAIN_CHUNK_SIDE);
+    const chunkRow = Math.floor(fineRow / TERRAIN_CHUNK_SIDE);
+    const key = chunkKey(chunkCol, chunkRow);
+    let layers = chunks.get(key);
+    if (!layers) {
+      layers = new Map();
+      chunks.set(key, layers);
+    }
+    let bytes = layers.get(terrain);
+    if (!bytes) {
+      bytes = new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE);
+      layers.set(terrain, bytes);
+    }
+    bytes[(fineRow - chunkRow * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineCol - chunkCol * TERRAIN_CHUNK_SIDE)] = value;
+  };
+  for (let fineRow = 0; fineRow <= rows * TERRAIN_FINE; fineRow++)
+    for (let fineCol = 0; fineCol <= cols * TERRAIN_FINE; fineCol++) {
+      // Chão se o ponto cai (com a borda) numa casa de chão, como a pintura por casa deixava.
+      const col = Math.floor(fineCol / TERRAIN_FINE);
+      const row = Math.floor(fineRow / TERRAIN_FINE);
+      const onEdgeCol = fineCol % TERRAIN_FINE === 0;
+      const onEdgeRow = fineRow % TERRAIN_FINE === 0;
+      const onFloor = floorAt(col, row) || (onEdgeCol && floorAt(col - 1, row)) || (onEdgeRow && floorAt(col, row - 1)) || (onEdgeCol && onEdgeRow && floorAt(col - 1, row - 1));
+      if (!onFloor) {
+        write(fineCol, fineRow, "dirtDark", 255);
+        continue;
+      }
+      // Na escala do retrato: o centro da casa (col, row) cai em (col, row) do ruído.
+      const noiseX = fineCol / TERRAIN_FINE - 0.5;
+      const noiseY = fineRow / TERRAIN_FINE - 0.5;
+      const water = Math.round(255 * blendAcross(waterValue(noises.water, noiseX, noiseY), waterThreshold, WATER_BLEND));
+      const light = Math.round((255 - water) * blendAcross(toneValue(noises.tone, noiseX, noiseY), TONE_THRESHOLD, TONE_BLEND));
+      write(fineCol, fineRow, "water", water);
+      write(fineCol, fineRow, "stoneLight", light);
+      write(fineCol, fineRow, "stone", 255 - water - light);
+    }
   const terrain: TerrainChunks = {};
-  const clip = { cols: ground.cols, rows: ground.rows };
-  paintTerrain(terrain, { terrain: "dirtDark", radius: 1, strength: 1, points: [], rect: { from: { x: 0, y: 0 }, to: { x: ground.cols, y: ground.rows } } }, new Map(), clip);
-  groundRuns(ground, (kind, row, fromCol, toCol) => {
-    const paint = CAVE_TERRAIN[kind];
-    if (!paint) return;
-    paintTerrain(terrain, { terrain: paint, radius: 1, strength: 1, points: [], rect: { from: { x: fromCol, y: row }, to: { x: toCol, y: row + 1 } } }, new Map(), clip);
-  });
+  for (const [key, layers] of chunks) {
+    const chunk: TerrainChunks[string] = {};
+    for (const [id, bytes] of layers) chunk[id] = encodeLayer(bytes);
+    terrain[key] = chunk;
+  }
   fitToWalls(terrain, ground, walls);
   return terrain;
 }
