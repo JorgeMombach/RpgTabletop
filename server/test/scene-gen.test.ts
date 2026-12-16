@@ -752,6 +752,41 @@ describe("gerador de cena: caverna", () => {
     }
   });
 
+  it("enfeites: no chão seco, longe das paredes, da luz, da escada e uns dos outros; nada tapa a área de luta", () => {
+    const CAVE_CLUTTER = new Set(["boulder", "stones", "mushrooms", "bones", "skeleton", "rubble", "campfireOut"]);
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.ok(scene.props.length <= 560, `objetos demais em ${label}`);
+      const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
+      const { arena } = scene;
+      for (const prop of scene.props) {
+        assert.deepEqual(parseProp(prop), prop, `objeto em ${label}`);
+        assert.ok(CAVE_CLUTTER.has(prop.kind), `${prop.kind} na caverna em ${label}`);
+        const col = Math.floor(prop.col);
+        const row = Math.floor(prop.row);
+        assert.ok(scene.walkable.get(col, row) && scene.ground.get(col, row) !== "waterShallow", `${prop.kind} fora do chão seco em ${label}`);
+        assert.ok(!touchesWall({ x: prop.col, y: prop.row }, propClearance(prop.kind, prop.size), walls), `${prop.kind} na parede em ${label}`);
+        const inArena = prop.col >= arena.col && prop.col <= arena.col + arena.side && prop.row >= arena.row && prop.row <= arena.row + arena.side;
+        assert.ok(!(prop.blocks && inArena), `${prop.kind} tapa a área de luta em ${label}`);
+        const foot = PROP_DEFAULTS[prop.kind].foot * prop.size;
+        for (const torch of scene.torches) assert.ok(Math.hypot(torch.col - prop.col, torch.row - prop.row) >= foot + 0.3, `${prop.kind} em cima da luz em ${label}`);
+        for (const stair of scene.stairs)
+          for (const point of stair.points) assert.ok(Math.hypot(point.x - prop.col, point.y - prop.row) >= foot + stair.width / 2, `${prop.kind} na escada em ${label}`);
+      }
+      for (let first = 0; first < scene.props.length; first++)
+        for (let second = first + 1; second < scene.props.length; second++) {
+          const one = scene.props[first];
+          const other = scene.props[second];
+          const room = PROP_DEFAULTS[one.kind].foot * one.size + PROP_DEFAULTS[other.kind].foot * other.size;
+          assert.ok(Math.hypot(one.col - other.col, one.row - other.row) >= room, `${one.kind} encavalado com ${other.kind} em ${label}`);
+        }
+    }
+    for (const size of SCENE_SIZE_IDS) {
+      const propsAt = (level: Level) => SEEDS.reduce((total, seed) => total + generateScene({ kind: "cave", size, levels: caveLevels({ clutter: level }), seed }).props.length, 0);
+      assert.ok(propsAt(2) > propsAt(0) && propsAt(0) > 0, `nível de enfeites sem efeito em ${size}`);
+    }
+  });
+
   it("mais água no nível alto de Água; mais chão no nível alto de Salões", () => {
     for (const size of SCENE_SIZE_IDS) {
       const sum = (levels: Level[], measure: (scene: GeneratedScene) => number) => SEEDS.reduce((total, seed) => total + measure(generateScene({ kind: "cave", size, levels, seed })), 0);

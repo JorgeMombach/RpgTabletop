@@ -74,3 +74,17 @@ export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGr
   };
   return { props, fits, place };
 }
+
+/**
+ * Um grupo de `count` objetos do mesmo tipo em volta de (`col`, `row`), cada um a até `spread` casas do centro (num
+ * quadrado), com tamanho, rotação e variação sorteados pelo `place`. Tenta 3 vezes por objeto; devolve quantos couberam.
+ */
+export function placeCluster(random: Random, placer: PropPlacer, kind: PropKind, col: number, row: number, count: number, spread: number): number {
+  let placed = 0;
+  for (let attempt = 0; attempt < count * 3 && placed < count; attempt++) {
+    const atCol = col + (random.next() * 2 - 1) * spread;
+    const atRow = row + (random.next() * 2 - 1) * spread;
+    if (placer.place(kind, atCol, atRow)) placed++;
+  }
+  return placed;
+}

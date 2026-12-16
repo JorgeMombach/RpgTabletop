@@ -1,14 +1,14 @@
 import { distanceField, encodeReliefPoint, RELIEF_GROUND, type ReliefChunks } from "../relief";
 import { chunkKey, encodeLayer, paintTerrain, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, type TerrainChunks, type TerrainId } from "../terrain";
 import type { Stair } from "../stair";
-import type { GridPos, MapTorch, Wall } from "../types";
+import type { GridPos, MapProp, MapTorch, PropKind, Wall } from "../types";
 import { touchesWall, WALL_CLEARANCE } from "../wallClearance";
 import { contourWalls } from "./contour";
 import { CellGrid, largestOpenSquareAt, reachableFrom, stepDistances } from "./grid";
 import { GROUND_WALKABLE, GroundGrid, groundRuns, type GroundKind } from "./ground";
 import { createNoise, fractalNoise, type Noise } from "./noise";
 import { ENTRANCE_ABOVE, ENTRANCE_SIDE, GEN_CAPS, type Level } from "./options";
-import { roundToCent } from "./placement";
+import { createPropPlacer, placeCluster, roundToCent, type Obstacle } from "./placement";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
 
@@ -140,7 +140,79 @@ function planCave(seed: number, size: SizeId, cols: number, rows: number, levels
   }
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
   const torches = lightCave(random, halls, walkable, ground, arena, placed, stairs, levels.halls);
-  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props: [], stairs, walkable, ground, arena };
+  const props = decorateCave(random, walkable, ground, arena, placed, torches, stairs, levels.clutter);
+  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props, stairs, walkable, ground, arena };
+}
+
+/** Grupos de enfeites a cada 100 casas de chão, por nível de *Enfeites*. */
+const CLUSTERS_PER_HUNDRED: readonly number[] = [2, 4, 7];
+/** Onde o grupo nasce: em qualquer chão seco, junto da rocha, ou junto da água (se houver; senão, junto da rocha). */
+type ClusterSpot = "anywhere" | "wall" | "water";
+/** Cada enfeite da caverna: peso no sorteio, tamanho do grupo (menor e maior), espalhamento (casas) e onde nasce. */
+const CAVE_CLUTTER: readonly { kind: PropKind; weight: number; count: readonly [number, number]; spread: number; spot: ClusterSpot }[] = [
+  { kind: "mushrooms", weight: 3, count: [3, 6], spread: 0.7, spot: "water" },
+  { kind: "stones", weight: 3, count: [2, 4], spread: 0.8, spot: "anywhere" },
+  { kind: "boulder", weight: 2, count: [1, 3], spread: 1, spot: "wall" },
+  { kind: "rubble", weight: 2, count: [1, 2], spread: 0.6, spot: "wall" },
+  { kind: "bones", weight: 2, count: [1, 3], spread: 0.6, spot: "anywhere" },
+  { kind: "skeleton", weight: 1, count: [1, 1], spread: 0, spot: "anywhere" },
+  { kind: "campfireOut", weight: 1, count: [1, 1], spread: 0, spot: "anywhere" },
+];
+/** Raio (casas) em volta de cada luz onde não entra enfeite: a fogueira é larga, a tocha de vara é fina. */
+const LIGHT_OBSTACLE: Record<"campfire" | "stick", number> = { campfire: 0.6, stick: 0.3 };
+
+/**
+ * Enfeites em grupos (`placeCluster`), pelo nível *Enfeites*: cogumelos junto da água e da rocha, pedregulhos e
+ * entulho junto da rocha, pedras, ossos, esqueletos e fogueiras apagadas pelo chão. Só em chão seco, longe das luzes
+ * e da escada, sem encavalar e sem tapar a visão na área de luta (`createPropPlacer`).
+ */
+function decorateCave(
+  random: Random,
+  walkable: CellGrid,
+  ground: GroundGrid,
+  arena: GeneratedScene["arena"],
+  walls: Wall[],
+  torches: readonly Omit<MapTorch, "id">[],
+  stairs: readonly Omit<Stair, "id">[],
+  clutter: Level,
+): Omit<MapProp, "id">[] {
+  const { cols, rows } = walkable;
+  const dry = new CellGrid(cols, rows);
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) dry.set(col, row, walkable.get(col, row) && ground.get(col, row) !== "waterShallow");
+  const obstacles: Obstacle[] = [
+    ...torches.map((torch) => ({ x: torch.col, y: torch.row, radius: torch.style === "campfire" ? LIGHT_OBSTACLE.campfire : LIGHT_OBSTACLE.stick })),
+    ...stairs.flatMap((stair) => stair.points.map((point) => ({ x: point.x, y: point.y, radius: stair.width / 2 }))),
+  ];
+  const placer = createPropPlacer(random, walls, dry, arena, obstacles);
+
+  // Casas de chão seco por lugar, lendo a grade (a ordem é parte da semente).
+  const spots: Record<ClusterSpot, GridPos[]> = { anywhere: [], wall: [], water: [] };
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) {
+      if (!dry.get(col, row)) continue;
+      spots.anywhere.push({ col, row });
+      let byRock = false;
+      let byWater = false;
+      for (let stepRow = -1; stepRow <= 1; stepRow++)
+        for (let stepCol = -1; stepCol <= 1; stepCol++) {
+          if (!walkable.get(col + stepCol, row + stepRow)) byRock = true;
+          else if (ground.get(col + stepCol, row + stepRow) === "waterShallow") byWater = true;
+        }
+      if (byRock) spots.wall.push({ col, row });
+      if (byWater) spots.water.push({ col, row });
+    }
+  if (spots.anywhere.length === 0) return placer.props;
+
+  const weighted = CAVE_CLUTTER.flatMap((item) => Array.from({ length: item.weight }, () => item));
+  const wanted = Math.max(1, Math.round((walkable.count() / 100) * CLUSTERS_PER_HUNDRED[clutter]));
+  for (let group = 0; group < wanted; group++) {
+    const item = random.pick(weighted);
+    const from = item.spot === "water" && spots.water.length === 0 ? "wall" : item.spot;
+    const pool = spots[from].length > 0 ? spots[from] : spots.anywhere;
+    const center = random.pick(pool);
+    placeCluster(random, placer, item.kind, center.col + 0.5, center.row + 0.5, random.int(item.count[0], item.count[1]), item.spread);
+  }
+  return placer.props;
 }
 
 /** Passos (pelo chão) que a luz alcança: casa mais longe que isto ganha uma tocha fincada. */
@@ -210,31 +282,74 @@ function lightCave(
     }
   }
 
+  // Passos de cada casa até a luz mais perto (-1: nenhuma luz chega), atualizados a cada luz nova só a partir dela.
+  const lightSteps = new Int32Array(cols * rows).fill(-1);
+  const queue = new Int32Array(cols * rows);
+  const spreadLight = (origin: GridPos) => {
+    const start = origin.row * cols + origin.col;
+    lightSteps[start] = 0;
+    queue[0] = start;
+    for (let head = 0, tail = 1; head < tail; head++) {
+      const index = queue[head];
+      const col = index % cols;
+      const row = (index - col) / cols;
+      for (const [stepCol, stepRow] of NEIGHBORS) {
+        const next = (row + stepRow) * cols + col + stepCol;
+        if (!walkable.get(col + stepCol, row + stepRow) || (lightSteps[next] >= 0 && lightSteps[next] <= lightSteps[index] + 1)) continue;
+        lightSteps[next] = lightSteps[index] + 1;
+        queue[tail++] = next;
+      }
+    }
+  };
+  /** A casa que serve mais perto de `origin` em passos (busca em largura, vizinhos em ordem fixa); `null` se nenhuma. */
+  const nearestFittingStep = (origin: GridPos): GridPos | null => {
+    const seen = new Uint8Array(cols * rows);
+    const start = origin.row * cols + origin.col;
+    seen[start] = 1;
+    queue[0] = start;
+    for (let head = 0, tail = 1; head < tail; head++) {
+      const index = queue[head];
+      const col = index % cols;
+      const row = (index - col) / cols;
+      if (fitsLight(col, row)) return { col, row };
+      for (const [stepCol, stepRow] of NEIGHBORS) {
+        const next = (row + stepRow) * cols + col + stepCol;
+        if (!walkable.get(col + stepCol, row + stepRow) || seen[next]) continue;
+        seen[next] = 1;
+        queue[tail++] = next;
+      }
+    }
+    return null;
+  };
+  for (const torch of torches) spreadLight({ col: Math.floor(torch.col), row: Math.floor(torch.row) });
+
   while (torches.length < GEN_CAPS.torches) {
-    const distances = stepDistances(walkable, torches.map((torch) => ({ col: Math.floor(torch.col), row: Math.floor(torch.row) })));
     let farthest: { col: number; row: number; distance: number } | null = null;
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < cols; col++) {
         if (!walkable.get(col, row)) continue;
-        // Sem luz ainda (nenhuma coube), a casa conta como infinitamente longe.
-        const distance = torches.length === 0 ? Infinity : distances[row * cols + col];
+        // Casa aonde nenhuma luz chega conta como infinitamente longe.
+        const steps = lightSteps[row * cols + col];
+        const distance = steps < 0 ? Infinity : steps;
         if (distance > LIGHT_REACH && (!farthest || distance > farthest.distance)) farthest = { col, row, distance };
       }
     if (!farthest) break;
     // A casa mais longe, ou a que serve mais perto dela (em passos) se ali não cabe tocha.
-    const fromFarthest = stepDistances(walkable, { col: farthest.col, row: farthest.row });
-    let spot: { col: number; row: number; distance: number } | null = null;
-    for (let row = 0; row < rows; row++)
-      for (let col = 0; col < cols; col++) {
-        const distance = fromFarthest[row * cols + col];
-        if (distance < 0 || (spot && distance >= spot.distance) || !fitsLight(col, row)) continue;
-        spot = { col, row, distance };
-      }
+    const spot = nearestFittingStep(farthest);
     if (!spot) break;
     light(spot, "stick");
+    spreadLight(spot);
   }
   return torches;
 }
+
+/** Os 4 vizinhos de uma casa, sempre nesta ordem (a ordem é parte da semente). */
+const NEIGHBORS: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
 
 /** O salão principal primeiro (a área de luta), depois os outros, sem encostar uns nos outros. */
 function placeHalls(random: Random, size: SizeId, cols: number, rows: number, hallsLevel: Level): Hall[] {
