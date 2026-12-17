@@ -133,6 +133,8 @@ Decisão de estrutura (gerador determinístico no `shared/`, servidor refaz pela
 4. **Com água:** campo com rio, costa, mar.
 5. **Fechamento:** medição de todos os tipos no tamanho grande na placa alvo, ajuste dos orçamentos, fotos e roteiro.
 
+**Fechado em 2026-12-16.** Os nove tipos, no grande com tudo no máximo, ficaram na régua do notebook: parado, arraste e zoom com p95 de 16,9 a 17,1 ms ([medição](../desempenho/2026-12-16-b35-todos.json)), então os orçamentos não mudaram. Na fase 5 também: a janela sorteia a semente uma vez por abertura (a prévia não pisca); o gerador não usa mais `Math.hypot` (ver o ADR-25); o campo sempre tem cerca (com a estrada muito curva, uma reserva sem sorteio a afasta um pouco mais da estrada); e os níveis de cada linha concordam com o nome dela nos três idiomas (as linhas cujo gênero muda de idioma para idioma têm chaves próprias). Ficou de fora o tranco da primeira água e da primeira ponte de pedra numa página recém-aberta, que já existia antes do gerador: item B-45.
+
 Cada fase termina com typecheck, testes, CHANGELOG, roteiro em `docs/testes/2.18.md` e as *Notas* do B-35.
 
 ## Testes

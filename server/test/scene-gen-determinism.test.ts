@@ -5,8 +5,9 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const SCENE_GEN_DIR = fileURLToPath(new URL("../../shared/src/sceneGen/", import.meta.url));
-/** O gerador fora da pasta dele: a arandela presa na parede (masmorra e taverna). */
-const SHARED_HELPERS = [fileURLToPath(new URL("../../shared/src/sconce.ts", import.meta.url))];
+/** O gerador fora da pasta dele: a arandela presa na parede (masmorra e taverna) e a distância às paredes. */
+const SCONCE_FILE = fileURLToPath(new URL("../../shared/src/sconce.ts", import.meta.url));
+const SHARED_HELPERS = [SCONCE_FILE, fileURLToPath(new URL("../../shared/src/wallClearance.ts", import.meta.url))];
 
 /**
  * Funções que podem diferir no último bit entre motores (o ECMAScript só pede aproximação): no gerador, a prévia do
@@ -15,7 +16,7 @@ const SHARED_HELPERS = [fileURLToPath(new URL("../../shared/src/sconce.ts", impo
  * parede diagonal com o ângulo exatamente entre dois graus (ressalva no ADR-25).
  */
 const INEXACT = /Math\.(random|hypot|sin|cos|tan|asin|acos|atan|atan2|exp|expm1|log|log2|log10|log1p|pow|cbrt|sinh|cosh|tanh)\b/g;
-const ALLOWED_IN_HELPERS = new Set(["Math.atan2"]);
+const ALLOWED_IN_SCONCE = new Set(["Math.atan2"]);
 
 /** O texto do código sem os comentários (que falam dessas funções para dizer que não são usadas). */
 function codeOnly(source: string): string {
@@ -38,7 +39,7 @@ describe("gerador de cena: mesmas contas em qualquer motor", () => {
     const found: string[] = [];
     for (const file of files) {
       const code = codeOnly(readFileSync(file, "utf8"));
-      const allowed = SHARED_HELPERS.includes(file) ? ALLOWED_IN_HELPERS : new Set<string>();
+      const allowed = file === SCONCE_FILE ? ALLOWED_IN_SCONCE : new Set<string>();
       for (const call of code.match(INEXACT) ?? []) if (!allowed.has(call)) found.push(`${file}: ${call}`);
       for (const power of inexactPowers(code)) found.push(`${file}: ${power}`);
     }

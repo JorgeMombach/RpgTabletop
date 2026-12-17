@@ -24,5 +24,8 @@ function distanceToSegment(point: { x: number; y: number }, wall: Wall): number 
   const dy = wall.to.row - wall.from.row;
   const lengthSquared = dx * dx + dy * dy;
   const along = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((point.x - wall.from.col) * dx + (point.y - wall.from.row) * dy) / lengthSquared));
-  return Math.hypot(point.x - (wall.from.col + along * dx), point.y - (wall.from.row + along * dy));
+  // Raiz da soma dos quadrados, não `Math.hypot`: o gerador usa esta conta e ela tem de dar o mesmo número no navegador e no Node (ADR-25).
+  const offsetX = point.x - (wall.from.col + along * dx);
+  const offsetY = point.y - (wall.from.row + along * dy);
+  return Math.sqrt(offsetX * offsetX + offsetY * offsetY);
 }
