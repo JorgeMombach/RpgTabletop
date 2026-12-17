@@ -1,0 +1,40 @@
+{
+  "what": "B-44 antes: sombras como estão (sombra do sol com desfoque, sombra das tochas sem desfoque). forestWind (cena pesada) e praia do B-39 (rpgBench.beach), dev, 1600x900, 1 conexão",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "forestWind": {
+    "when": "2026-12-15T17:20:08.015Z",
+    "frames": 300,
+    "medianMs": 16.7,
+    "p95Ms": 16.9,
+    "worstMs": 17.1,
+    "heapMb": 143.4,
+    "gl": { "textures": 95, "buffers": 107, "programs": 153, "framebuffers": 28 },
+    "resolutionMin": 0.6
+  },
+  "beach": {
+    "when": "2026-12-15T17:20:40.636Z",
+    "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+    "mapQuality": "auto",
+    "cellPx": { "fit": 50, "close": 99 },
+    "passes": {
+      "paints": 28,
+      "lightHeights": 1.3,
+      "lightSunShadow": 0.8,
+      "lightReliefShadow": 0.9,
+      "lightHeightShadow": 0.8,
+      "lightShadowBlur": 0.7,
+      "lightTorchMap": 6.2,
+      "lightTorchShade": 6.6,
+      "lightAreas": 1,
+      "lightOut": 1.8
+    },
+    "variants": {
+      "stillFit": { "fps": 59.9, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.3 },
+      "dragFit": { "fps": 57.1, "medianMs": 16.7, "p95Ms": 17, "worstMs": 66.7 },
+      "shakeFit": { "fps": 53.5, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 66.7 },
+      "stillClose": { "fps": 60, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3 },
+      "dragClose": { "fps": 57.3, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 49.9 },
+      "shakeClose": { "fps": 54.6, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 33.5 }
+    }
+  }
+}

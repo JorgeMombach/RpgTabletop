@@ -1,4 +1,4 @@
-import type { LightId } from "@rpg/shared";
+import { LIGHT_PRESETS, type LightId, type WeatherState } from "@rpg/shared";
 
 /**
  * Luz da cena (docs/design/luz.md), com os números do teste aprovado (`docs/design/luz-teste.html`): cor ambiente, sol
@@ -25,6 +25,56 @@ export const SCENE_LIGHT: Record<LightId, SceneLight> = {
   night: { ambient: [0.08, 0.1, 0.19], sun: [0, 0, 0], sunDirection: [0.6, 0.8], shadowCells: 0, torch: 1 },
   moon: { ambient: [0.16, 0.2, 0.33], sun: [0.17, 0.21, 0.33], sunDirection: [0.45, 0.89], shadowCells: 60 / 48, torch: 1 },
 };
+
+/**
+ * Luzes da hora do dia que não têm nome (B-31, docs/design/hora-clima-teste.html): o amanhecer (sol do outro lado, sombra
+ * longa), a manhã e o meio-dia (sombra curta, quase para baixo).
+ */
+const DAWN: SceneLight = { ambient: [0.33, 0.3, 0.38], sun: [0.8, 0.55, 0.4], sunDirection: [-0.97, 0.25], shadowCells: 100 / 48, torch: 0.55 };
+const MORNING: SceneLight = { ambient: [0.6, 0.6, 0.6], sun: [0.52, 0.5, 0.45], sunDirection: [-0.6, 0.8], shadowCells: 50 / 48, torch: 0.12 };
+const NOON: SceneLight = { ambient: [0.64, 0.64, 0.62], sun: [0.52, 0.5, 0.46], sunDirection: [0.05, 1], shadowCells: 16 / 48, torch: 0.1 };
+
+/**
+ * Roda do dia (hora → luz). As horas de `LIGHT_PRESETS` (15h30, 18h30, 22h) caem exatamente nas luzes de antes; das 20h
+ * às 4h30 é a noite (luar ou escuro, pela lua).
+ */
+const DAY_KEYS: [number, SceneLight | "night"][] = [
+  [0, "night"],
+  [4.5, "night"],
+  [6, DAWN],
+  [8, MORNING],
+  [12.5, NOON],
+  [15.5, SCENE_LIGHT.day],
+  [18.5, SCENE_LIGHT.dusk],
+  [20, "night"],
+  [24, "night"],
+];
+
+/** Luz da cena pela hora do dia (minutos desde a meia-noite) e pela lua: mistura suave entre os pontos da roda. */
+export function sceneLightAt(minutes: number, moon: boolean): SceneLight {
+  const hour = Math.min(24, Math.max(0, minutes / 60));
+  const pick = (key: SceneLight | "night") => (key === "night" ? SCENE_LIGHT[moon ? "moon" : "night"] : key);
+  for (let index = 1; index < DAY_KEYS.length; index++) {
+    const [toHour, to] = DAY_KEYS[index];
+    if (hour > toHour) continue;
+    const [fromHour, from] = DAY_KEYS[index - 1];
+    const k = (hour - fromHour) / (toHour - fromHour);
+    const [start, end] = [pick(from), pick(to)];
+    // Entre dois pontos iguais (a noite) a luz é ela mesma (a mistura renormalizaria a direção do luar).
+    if (k <= 0 || start === end) return start;
+    if (k >= 1) return end;
+    return blendSceneLight(start, end, k * k * (3 - 2 * k));
+  }
+  return pick("night");
+}
+
+/**
+ * Hora e lua que acendem o mapa. Cena fechada (B-32, caverna, masmorra): a hora do jogo anda, mas a luz é a da noite sem
+ * lua, a qualquer hora (como a faixa `lightBand` do servidor).
+ */
+export function litClock(weather: Pick<WeatherState, "minutes" | "moon" | "indoor">): { minutes: number; moon: boolean } {
+  return weather.indoor ? LIGHT_PRESETS.night : { minutes: weather.minutes, moon: weather.moon };
+}
 
 /** Luz de dentro dos cômodos fechados (docs/design/paredes.md): a parte do sol que entra ("bem de leve"). */
 export const INDOOR_SUN = 0.45;

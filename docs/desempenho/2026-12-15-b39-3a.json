@@ -1,0 +1,23 @@
+{
+  "what": "B-39 fase 3a: sombra de objetos e tokens calculada uma vez por tocha (era 4, uma por leque). Vaivém rápido de perto (shakeClose), praia com chuva à noite, build, qualidade Automática, 1 conexão",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "legend": "fps / p95Ms / worstMs; chave = o que foi desligado (base = nada)",
+  "1600x900": {
+    "base": [[54.7, 33.3, 49.9], [55.4, 33.3, 50], [54.6, 33.4, 50.1]],
+    "torchShadow": [[58.4, 17.1, 33.5], [55.4, 33.3, 50]],
+    "passesDuringShake": {
+      "note": "ms por desenho (38), esperando a placa a cada marca (~1 ms cada; 3 tochas = 3 marcas em cada passo abaixo)",
+      "lightTorchShade": 8.4,
+      "lightTorchMap": 8.2,
+      "antesDa3a_lightTorchMap": 11.8
+    }
+  },
+  "1920x1080": {
+    "base": [[48.1, 33.6, 66.5], [47.4, 50, 83.3], [50.7, 33.5, 50.2]],
+    "torchShadow": [[50.7, 33.4, 83.3], [48.5, 33.6, 50.4]],
+    "light": [51.8, 33.6, 66.7],
+    "water": [52.9, 33.4, 50.2],
+    "weather": [54.2, 33.3, 49.8],
+    "tudo desligado (água, objetos, clima, luz, moldura, cópias, konva, anim)": [58.4, 17.1, 33.8]
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-16",
+  "label": "B-35 fase 5: os nove tipos do gerador, grande no máximo, no build",
+  "build": "VITE_BENCH=1 npm run build; node dist/server.cjs --port 3998 --no-open; página http://localhost:3998/?bench",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "connections": "1 (só esta aba; o cliente Node que cria e troca as cenas entra, manda e sai antes de cada medição)",
+  "scenes": "semente 1234, tamanho grande, todos os níveis em 2; masmorra e caverna com Entrada = Por cima (1). Criadas pelo scene:generate e trocadas pelo scene:switch de um cliente socket.io no Node (o build não tem rpgDev).",
+  "method": {
+    "opening": "a página começa a medir antes da troca; settleMs = do primeiro quadro > 100 ms (a cena chegando) até 1 s sem quadro > 25 ms; worstMs = pior quadro nisso",
+    "idle": "3 s parado depois de fitMap e assentar",
+    "zoom": "40 passos da roda (20 para dentro, 20 para fora), 16 ms entre passos: o laço do zoomScenario",
+    "pan": "dragStage(-1): 600 px em ~1 s"
+  },
+  "order": "masmorra, caverna, taverna, floresta, clareira, campo, rio, costa, mar, na mesma página",
+  "notes": [
+    "Masmorra: primeira cena da página (2,5 s no pior quadro da abertura: os programas do mapa compilando pela primeira vez).",
+    "Caverna: a primeira água da página (poças): 3,9 s na abertura. Rio: a primeira ponte de pedra da página: 3,7 s. Os dois são o B-45 (primeiro desenho dos shaders grandes no ANGLE/Direct3D).",
+    "Costa e mar: um quadro de 33 ms no zoom (pior quadro), p95 17."
+  ],
+  "results": {
+    "dungeon": {
+      "opening": { "worstMs": 2466.5, "settleMs": 7204 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 82.2, "resolutionMin": 1 },
+      "zoom": { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 80.7, "resolutionMin": 1 },
+      "pan": { "frames": 148, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.3, "heapMb": 77.8, "resolutionMin": 1 },
+      "gl": { "textures": 61, "buffers": 146, "programs": 83, "framebuffers": 12 }
+    },
+    "cave": {
+      "opening": { "worstMs": 3883.4, "settleMs": 7638 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 17.5, "heapMb": 150.2, "resolutionMin": 1 },
+      "zoom": { "frames": 110, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "heapMb": 156.2, "resolutionMin": 1 },
+      "pan": { "frames": 150, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 142.1, "resolutionMin": 1 },
+      "gl": { "textures": 82, "buffers": 98, "programs": 91, "framebuffers": 12 }
+    },
+    "tavern": {
+      "opening": { "worstMs": 450, "settleMs": 3786 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 17.3, "heapMb": 81.3, "resolutionMin": 1 },
+      "zoom": { "frames": 110, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.4, "heapMb": 85.8, "resolutionMin": 1 },
+      "pan": { "frames": 148, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.3, "heapMb": 90.2, "resolutionMin": 1 },
+      "gl": { "textures": 62, "buffers": 128, "programs": 100, "framebuffers": 12 }
+    },
+    "forest": {
+      "opening": { "worstMs": 733.4, "settleMs": 3040 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 142.2, "resolutionMin": 1 },
+      "zoom": { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 149.9, "resolutionMin": 1 },
+      "pan": { "frames": 148, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "heapMb": 161.7, "resolutionMin": 1 },
+      "gl": { "textures": 59, "buffers": 26, "programs": 102, "framebuffers": 12 }
+    },
+    "clearing": {
+      "opening": { "worstMs": 749.8, "settleMs": 2304 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.5, "heapMb": 139.6, "resolutionMin": 1 },
+      "zoom": { "frames": 110, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17, "heapMb": 147.8, "resolutionMin": 1 },
+      "pan": { "frames": 149, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "heapMb": 160.1, "resolutionMin": 1 },
+      "gl": { "textures": 59, "buffers": 29, "programs": 102, "framebuffers": 12 }
+    },
+    "field": {
+      "opening": { "worstMs": 849.9, "settleMs": 2954 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 157.6, "resolutionMin": 1 },
+      "zoom": { "frames": 106, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "heapMb": 164.5, "resolutionMin": 1 },
+      "pan": { "frames": 148, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 152.9, "resolutionMin": 1 },
+      "gl": { "textures": 62, "buffers": 26, "programs": 102, "framebuffers": 12 }
+    },
+    "river": {
+      "opening": { "worstMs": 3666.7, "settleMs": 6639 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 165.6, "resolutionMin": 1 },
+      "zoom": { "frames": 108, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.1, "heapMb": 170.4, "resolutionMin": 1 },
+      "pan": { "frames": 148, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 141.5, "resolutionMin": 1 },
+      "gl": { "textures": 64, "buffers": 26, "programs": 105, "framebuffers": 12 }
+    },
+    "coast": {
+      "opening": { "worstMs": 699.9, "settleMs": 3570 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 144.3, "resolutionMin": 1 },
+      "zoom": { "frames": 96, "medianMs": 16.6, "p95Ms": 17, "worstMs": 33.1, "heapMb": 133.1, "resolutionMin": 1 },
+      "pan": { "frames": 146, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 137.4, "resolutionMin": 1 },
+      "gl": { "textures": 65, "buffers": 26, "programs": 107, "framebuffers": 12 }
+    },
+    "sea": {
+      "opening": { "worstMs": 266.7, "settleMs": 2386 },
+      "idle": { "frames": 210, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 143.7, "resolutionMin": 1 },
+      "zoom": { "frames": 105, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33, "heapMb": 129.4, "resolutionMin": 1 },
+      "pan": { "frames": 147, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 149.4, "resolutionMin": 1 },
+      "gl": { "textures": 64, "buffers": 26, "programs": 107, "framebuffers": 12 }
+    }
+  }
+}

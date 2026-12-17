@@ -33,14 +33,19 @@ export function resetCombat(store: Store) {
   const { battle } = store.game;
   Object.assign(battle.combat, { active: false, round: 0, turnIndex: 0, order: [] });
   delete battle.combat.delayed;
+  delete battle.combat.hazards;
   battle.rolls = { request: null, reactions: [], outside: battle.rolls.outside };
 }
 
-/** Troca de turno: o pedido de rolagem do mestre acaba e as reações abertas fecham (SPEC E16). */
+/**
+ * Troca de turno: o pedido de rolagem do mestre acaba e as reações abertas fecham (SPEC E16). Os avisos de efeito no
+ * chão (B-27) que ninguém aplicou somem.
+ */
 export function newTurn(store: Store) {
   const { battle } = store.game;
   battle.combat.turn++;
   battle.rolls.request = null;
+  delete battle.combat.hazards;
 }
 
 /** Ordem de iniciativa: total maior primeiro; empate → maior mod. DES (SPEC F5). */

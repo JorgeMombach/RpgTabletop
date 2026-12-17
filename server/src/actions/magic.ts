@@ -3,7 +3,7 @@ import { LIMITS, SPELL_LEVELS, type Combatant, type SpellLevel, type SpellSlot }
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { editable } from "./combatants";
-import { damageOf } from "./sheet";
+import { damageOf, elementOf } from "./sheet";
 import type { HandlerMap } from "./types";
 
 /** Slots e magias são só de aliados; o jogador gerencia livremente (ADR-06). */
@@ -46,17 +46,23 @@ export const magicHandlers: HandlerMap = {
     restoreSlots(c);
   },
 
+  // Com `spellId`, edita (B-42): troca tudo, e o que veio vazio (acerto, dano, nota, efeito) some. Valida antes de mexer.
   "spell:add": (store, player, payload) => {
     const c = editableAlly(store, player, payload?.id);
     const spells = (c.spells ??= []);
-    if (spells.length >= LIMITS.spells) fail("Limite de {n} magias.", { n: LIMITS.spells });
+    const editing = payload.spellId !== undefined ? spells.findIndex((s) => s.id === payload.spellId) : -1;
+    if (payload.spellId !== undefined && editing < 0) fail("Magia não encontrada.");
+    if (editing < 0 && spells.length >= LIMITS.spells) fail("Limite de {n} magias.", { n: LIMITS.spells });
     const name = typeof payload.name === "string" ? payload.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : "";
     if (!name) fail("Informe o nome da magia.");
     const note = typeof payload.note === "string" ? payload.note.trim().slice(0, LIMITS.spellNote) : "";
     const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Acerto", -20, 40);
     const damage = damageOf(payload.damage);
-    const spell = { id: randomUUID(), name, level: requireInt(payload.level, "Nível", 0, 9), ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }) };
-    spells.push(spell);
+    const level = requireInt(payload.level, "Nível", 0, 9);
+    const element = elementOf(payload.element);
+    const spell = { id: editing >= 0 ? spells[editing].id : randomUUID(), name, level, ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }), ...element };
+    if (editing >= 0) spells[editing] = spell;
+    else spells.push(spell);
     spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, "pt-BR"));
     return [spell.id];
   },

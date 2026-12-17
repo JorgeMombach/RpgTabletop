@@ -41,7 +41,7 @@ function loadCatalog(): Promise<CatalogCollection[]> {
  * Aba Catálogo do Bestiário (Passo 12): monstros prontos (SRD 5.1), com busca e filtros. Adicionar copia para o
  * bestiário do mestre (editável); Pôr no mapa também cria os mobs. Já no bestiário, Pôr no mapa usa o modelo dele.
  */
-export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; onAdded?: () => void }) {
+export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; onAdded?: (ids: string[]) => void }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const [collections, setCollections] = useState<CatalogCollection[] | null>(null);
@@ -100,7 +100,7 @@ export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; o
   );
 }
 
-function CatalogRow({ e, open, onToggle, owned, onAdded }: { e: CatalogEntry; open: boolean; onToggle: () => void; owned?: MobTemplate; onAdded?: () => void }) {
+function CatalogRow({ e, open, onToggle, owned, onAdded }: { e: CatalogEntry; open: boolean; onToggle: () => void; owned?: MobTemplate; onAdded?: (ids: string[]) => void }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const [qty, setQty] = useState<string | number>(1);
@@ -122,7 +122,8 @@ function CatalogRow({ e, open, onToggle, owned, onAdded }: { e: CatalogEntry; op
     const res = await act("catalog:add", { entryId: e.id, lang, place: Number(qty) || 1 });
     if (res.ok) {
       toast({ kind: "success", text: t(owned ? "catalog.placedOwned" : "catalog.placed", { n: Number(qty) || 1, name: owned?.name ?? name }) });
-      onAdded?.();
+      // O primeiro id é o do modelo; os outros, os mobs que entraram.
+      onAdded?.((res.ids ?? []).slice(1));
     }
   }
 

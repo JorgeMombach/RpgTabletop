@@ -1,0 +1,114 @@
+import { randomUUID } from "node:crypto";
+import { combatantInEffect, LIMITS, type Combatant, type CombatState, type GridPos, type HazardWarning, type LogPart, type MapEffect } from "@rpg/shared";
+import { roll } from "../dice";
+import type { Store } from "../store";
+import { fail, requireInt, requireString } from "../validate";
+import { changeHp, editable } from "./combatants";
+import { logRoll, logSystem } from "./dice";
+import { effectLabel } from "./effects";
+import type { HandlerMap } from "./types";
+
+/**
+ * Efeito no chão avisa e rola o dano (B-27). O app não decide quem toma dano (ADR-06): avisa quem começa o turno dentro
+ * de um efeito com dano ou entra nele (5e: uma vez por turno por efeito), e oferece o atalho de rolar e aplicar.
+ */
+
+/**
+ * Quem já recebeu aviso de qual efeito neste turno (`combatente:efeito`), mesmo depois de aplicar ou ignorar. Fica preso
+ * ao objeto do combate: mesa nova ou arquivo carregado começam do zero. `turn` = o `combat.turn` da lista.
+ */
+const seenThisTurn = new WeakMap<CombatState, { turn: number; keys: Set<string> }>();
+
+function seenKeys(combat: CombatState): Set<string> {
+  let seen = seenThisTurn.get(combat);
+  if (!seen || seen.turn !== combat.turn) {
+    seen = { turn: combat.turn, keys: new Set() };
+    seenThisTurn.set(combat, seen);
+  }
+  return seen.keys;
+}
+
+/** Efeitos que dão aviso: ligados e com dano. */
+function harmful(store: Store): (MapEffect & Required<Pick<MapEffect, "damage">>)[] {
+  return store.game.battle.effects.filter((e): e is MapEffect & Required<Pick<MapEffect, "damage">> => e.active && !!e.damage);
+}
+
+function warn(store: Store, c: Combatant, e: MapEffect & Required<Pick<MapEffect, "damage">>, reason: HazardWarning["reason"]) {
+  const { combat } = store.game.battle;
+  const keys = seenKeys(combat);
+  const key = `${c.id}:${e.id}`;
+  if (keys.has(key)) return;
+  keys.add(key);
+  const warning: HazardWarning = { id: randomUUID(), combatantId: c.id, effectId: e.id, effectName: e.name, preset: e.preset, damage: { ...e.damage }, reason };
+  combat.hazards = [...(combat.hazards ?? []), warning];
+}
+
+/** Começo do turno de `c` (fora do "voltou a vez de quem atrasou"): um aviso por efeito com dano em que ele está. */
+export function warnStartOfTurn(store: Store, c: Combatant) {
+  const { battle } = store.game;
+  if (!battle.combat.active) return;
+  for (const e of harmful(store)) if (combatantInEffect(e, c, battle.map)) warn(store, c, e, "start");
+}
+
+/**
+ * O token de `c` andou de `from` para a posição atual: aviso de cada efeito com dano em que ele entrou. Em qualquer
+ * turno (empurrado também); andar dentro da área, ou chegar de fora do mapa, não conta como entrar.
+ */
+export function warnOnEnter(store: Store, c: Combatant, from: GridPos | null) {
+  const { battle } = store.game;
+  if (!battle.combat.active || !from || !c.pos) return;
+  const before = { pos: from, size: c.size };
+  for (const e of harmful(store)) {
+    if (!combatantInEffect(e, before, battle.map) && combatantInEffect(e, c, battle.map)) warn(store, c, e, "enter");
+  }
+}
+
+/** Aviso pendente pelo id. */
+function warningOf(store: Store, rawId: unknown): HazardWarning {
+  const id = requireString(rawId, "Aviso");
+  return store.game.battle.combat.hazards?.find((h) => h.id === id) ?? fail("Esse aviso não está mais valendo.");
+}
+
+function drop(store: Store, warning: HazardWarning) {
+  const { combat } = store.game.battle;
+  const rest = (combat.hazards ?? []).filter((h) => h !== warning);
+  if (rest.length > 0) combat.hazards = rest;
+  else delete combat.hazards;
+}
+
+export const hazardHandlers: HandlerMap = {
+  // Mestre em qualquer um; jogador só nos próprios aliados (a mesma permissão de mexer na vida).
+  "hazard:apply": (store, player, payload) => {
+    const warning = warningOf(store, payload?.id);
+    const c = editable(store, player, warning.combatantId);
+    const typed = payload.value === undefined || payload.value === null ? undefined : requireInt(payload.value, "Dano", 0, LIMITS.hpMax.max * 10);
+    const half = payload.half === true;
+    const effect = effectLabel({ name: warning.effectName, preset: warning.preset });
+    // Mob e NPC: só o mestre vê o dano (como a vida deles).
+    const hidden = c.type !== "ally";
+    let damage: number;
+    if (typed === undefined) {
+      const result = roll(warning.damage.dice);
+      const label: LogPart[] = [
+        warning.damage.type ? { key: "Dano de {effect} ({type})", params: { effect, type: warning.damage.type } } : { key: "Dano de {effect}", params: { effect } },
+        ...(half ? [{ key: "metade" }] : []),
+      ];
+      logRoll(store, player, result, { label, as: c.name, hidden, color: c.color, subjectId: c.id });
+      damage = half ? Math.floor(result.total / 2) : result.total;
+      if (half) logSystem(store, "{name} tomou {n} de dano de {effect}.", { name: c.name, n: damage, effect }, hidden);
+    } else {
+      damage = typed;
+      logSystem(store, "{name} tomou {n} de dano de {effect}.", { name: c.name, n: damage, effect }, hidden);
+    }
+    drop(store, warning);
+    changeHp(store, c, -Math.max(0, damage));
+    return [warning.id];
+  },
+
+  "hazard:dismiss": (store, player, payload) => {
+    const warning = warningOf(store, payload?.id);
+    editable(store, player, warning.combatantId);
+    drop(store, warning);
+    return [warning.id];
+  },
+};

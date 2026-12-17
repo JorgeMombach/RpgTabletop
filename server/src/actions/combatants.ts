@@ -181,6 +181,28 @@ export function canEdit(player: ServerPlayer, c: Combatant): boolean {
   return player.role === "gm" || (c.type === "ally" && c.ownerId === player.id);
 }
 
+/**
+ * Soma à vida (negativo = dano), como o "-/+" da ficha: o dano tira primeiro da vida temporária, lembra o teste de
+ * Concentração e passa a fase do chefe. Também usado pelo dano de efeito no chão (B-27).
+ */
+export function changeHp(store: Store, c: Combatant, delta: number) {
+  let rest = delta;
+  // Quem concentra e toma dano: lembrete do teste de Concentração (CD = metade do dano, mínimo 10).
+  // Só lembra; quem joga rola e decide. Mob/NPC: só o mestre vê o aviso.
+  if (delta < 0 && c.conditions.some((k) => isConcentration(k.name))) {
+    const dc = Math.max(10, Math.floor(-delta / 2));
+    logSystem(store, "Teste de Concentração para {name}: CD {dc} (resistência de CON).", { name: c.name, dc }, c.type !== "ally");
+  }
+  // Dano tira primeiro da vida temporária; a cura não mexe nela.
+  if (delta < 0 && c.tempHp) {
+    const absorbed = Math.min(c.tempHp, -delta);
+    setTempHp(c, c.tempHp - absorbed);
+    rest = delta + absorbed;
+  }
+  setHp(c, c.hp + rest);
+  if (c.hp === 0) nextPhase(store, c);
+}
+
 export function editable(store: Store, player: ServerPlayer, rawId: unknown): Combatant {
   const c = findCombatant(store, rawId);
   if (!canEdit(player, c)) fail(NO_PERMISSION);
@@ -542,22 +564,7 @@ export const combatantHandlers: HandlerMap = {
 
   "hp:change": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    const delta = requireInt(payload.delta, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10);
-    let rest = delta;
-    // Quem concentra e toma dano: lembrete do teste de Concentração (CD = metade do dano, mínimo 10).
-    // Só lembra; quem joga rola e decide. Mob/NPC: só o mestre vê o aviso.
-    if (delta < 0 && c.conditions.some((k) => isConcentration(k.name))) {
-      const dc = Math.max(10, Math.floor(-delta / 2));
-      logSystem(store, "Teste de Concentração para {name}: CD {dc} (resistência de CON).", { name: c.name, dc }, c.type !== "ally");
-    }
-    // Dano tira primeiro da vida temporária; a cura não mexe nela.
-    if (delta < 0 && c.tempHp) {
-      const absorbed = Math.min(c.tempHp, -delta);
-      setTempHp(c, c.tempHp - absorbed);
-      rest = delta + absorbed;
-    }
-    setHp(c, c.hp + rest);
-    if (c.hp === 0) nextPhase(store, c);
+    changeHp(store, c, requireInt(payload.delta, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10));
   },
 
   "hp:set": (store, player, payload) => {

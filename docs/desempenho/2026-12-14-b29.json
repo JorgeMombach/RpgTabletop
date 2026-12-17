@@ -1,0 +1,21 @@
+{
+  "label": "B-29 fase 4: pegar, arrastar e largar o token e o deslize para quem não arrastou",
+  "when": "2026-12-14",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "scene": "Cena pesada do teste (?bench), com um mob no centro da tela. tokenDrag: arrasta o token 6 casas em ~1 s, larga, espera 1 s e volta. tokenSlide: o token muda de casa 4 vezes sem arraste (como chega de outro jogador), 1 s entre uma e outra.",
+  "note": "Antes e depois no mesmo código, na mesma sessão: o 'antes' com os efeitos do B-29 desligados por uma constante temporária (?semB29), já retirada. Duas rodadas de cada; aqui a primeira (a segunda deu os mesmos p95). O pior quadro (~180-270 ms) é o travamento ao largar e ao chegar o estado novo, que já existia (docs/pendencias.md). connections = 1 nas medições.",
+  "before": {
+    "tokenDrag": { "frames": 200, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 249.9, "heapMb": 146.1, "gl": { "textures": 91, "buffers": 87, "programs": 152, "framebuffers": 27 } },
+    "tokenSlide": { "frames": 249, "medianMs": 16.7, "p95Ms": 17, "worstMs": 183.4, "heapMb": 153.4, "gl": { "textures": 91, "buffers": 87, "programs": 152, "framebuffers": 27 } }
+  },
+  "followEveryFrame": {
+    "note": "Primeira versão da fase 3: sombra pela luz, aura e tocha acompanhando o deslize quadro a quadro (dragFollow). Descartada: o chão redesenha a cada passo.",
+    "tokenSlide": { "frames": 237, "medianMs": 16.7, "p95Ms": 33.4, "worstMs": 183.4, "heapMb": 155.8, "gl": { "textures": 91, "buffers": 87, "programs": 152, "framebuffers": 27 } }
+  },
+  "after": {
+    "note": "Versão final: os seguidores ficam na casa antiga no deslize e vão para a nova no pouso.",
+    "tokenDrag": { "frames": 200, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 266.6, "heapMb": 149.6, "gl": { "textures": 91, "buffers": 87, "programs": 152, "framebuffers": 27 } },
+    "tokenSlide": { "frames": 248, "medianMs": 16.7, "p95Ms": 17, "worstMs": 200, "heapMb": 158.5, "gl": { "textures": 91, "buffers": 87, "programs": 152, "framebuffers": 27 } }
+  }
+}

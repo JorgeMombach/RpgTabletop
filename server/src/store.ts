@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { emptyFog, LIMITS, type Combatant, type GameState, type Handout, type PublicPlayer, type Role, type SoundState, type LootResults, type CharacterSheet } from "@rpg/shared";
 import { defaultWeather } from "./weather";
+import { defaultClock } from "./actions/clock";
 
 /** Mob ou NPC removido recentemente, guardado para o "Desfazer". */
 export interface RemovedMob {
@@ -67,7 +68,7 @@ export function createGame(): GameState {
     lootSeconds: 20,
     tables: [],
     journal: [],
-    clock: null,
+    clock: defaultClock(),
     rules: { moveOnTurn: false, summonOnTurn: false, effectOnTurn: false, hideFoeHits: false, darkReminder: false },
   };
 }

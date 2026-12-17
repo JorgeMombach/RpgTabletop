@@ -33,6 +33,8 @@ export interface Spell {
   bonus?: number;
   /** Dano rolável (2d6+3), com botão na ficha; o resto continua no campo aberto `note`. */
   damage?: string;
+  /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
+  element?: AttackElement;
 }
 
 export const SPELL_LEVELS: SpellLevel[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -116,6 +118,8 @@ export interface SavedAttack {
   name: string;
   bonus?: number;
   damage?: string;
+  /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
+  element?: AttackElement;
 }
 
 /** Rolagem salva na ficha (Passo 8): um nome e uma fórmula ("Furtividade", "1d20+7"). */
@@ -133,6 +137,8 @@ export interface InventoryItem {
   /** Arma (com bônus e/ou dano, como um ataque salvo): empunhada, aparece nos ataques do personagem. */
   bonus?: number;
   damage?: string;
+  /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
+  element?: AttackElement;
   wielded?: true;
 }
 
@@ -338,6 +344,26 @@ export interface CombatState {
    * Não vai no arquivo de sessão.
    */
   delayed?: { ids: string[]; round: number };
+  /**
+   * Avisos de efeito no chão (B-27) esperando rolar ou ignorar. Somem quando a vez passa. Jogador recebe só os dos
+   * próprios aliados (`view.ts`). Não vai no arquivo de sessão.
+   */
+  hazards?: HazardWarning[];
+}
+
+/**
+ * Aviso de efeito no chão (B-27): o combatente começou o turno dentro da área (`start`) ou entrou nela (`enter`).
+ * Guarda o nome e o dano do efeito de quando apareceu, para valer mesmo se o efeito mudar ou sair.
+ */
+export interface HazardWarning {
+  id: string;
+  combatantId: string;
+  effectId: string;
+  /** Nome próprio do efeito; vazio = a tela mostra o tipo (`preset`) no idioma de quem vê. */
+  effectName: string;
+  preset: EffectPreset;
+  damage: EffectDamage;
+  reason: "start" | "enter";
 }
 
 /** Pedido do mestre para jogadores rolarem fora da vez (ex.: "Resistência DES"). Cada um rola uma vez. */
@@ -370,6 +396,23 @@ export interface RollsState {
 
 /** Bloco de rolagem usado no combate (E16). */
 export type RollKind = "attack" | "damage";
+
+/**
+ * Efeito de ataque no mapa (B-30, docs/design/ataques.md): só desenho, o app não aplica nada (ADR-06).
+ * Elemento: os 13 tipos de dano do 5e mais cura. Forma: como o efeito vai do atacante ao alvo.
+ */
+export const ATTACK_ELEMENTS = ["corte", "perfuracao", "impacto", "fogo", "frio", "relampago", "acido", "veneno", "necrotico", "radiante", "forca", "trovao", "psiquico", "cura"] as const;
+export type AttackElement = (typeof ATTACK_ELEMENTS)[number];
+export const ATTACK_FORMS = ["golpe", "projetil", "feixe", "toque"] as const;
+export type AttackForm = (typeof ATTACK_FORMS)[number];
+export interface AttackFx {
+  element: AttackElement;
+  form: AttackForm;
+}
+export const isAttackElement = (value: unknown): value is AttackElement => ATTACK_ELEMENTS.some((element) => element === value);
+export const isAttackForm = (value: unknown): value is AttackForm => ATTACK_FORMS.some((form) => form === value);
+/** Resultado do ataque, marcado por quem rolou ou pelo mestre (o app não compara com a CA). */
+export type AttackOutcome = "hit" | "miss";
 
 export type RollMode = "normal" | "adv" | "dis";
 
@@ -451,6 +494,16 @@ export interface LogEntry {
    * num dado) e o valor sorteado. O texto da linha sorteada, já com os dados resolvidos, vai em `text`.
    */
   table?: { id: string; name: string; die: string; value: number };
+  /** Ataque ou dano com alvo (B-30): o combatente que rolou, de onde o efeito sai. */
+  byId?: string;
+  /** Combatentes mirados (até `LIMITS.attackTargets`). O jogador só recebe os ids de quem ele vê (view.ts). */
+  targetIds?: string[];
+  /** Área de efeito mirada (ataque em área): o efeito sai do atacante até ela. */
+  targetEffectId?: string;
+  /** Como o efeito é desenhado no mapa. */
+  fx?: AttackFx;
+  /** Acertou ou errou, marcado depois (só em ataque); rolar o dano no mesmo alvo marca acertou. */
+  outcome?: AttackOutcome;
 }
 
 /** Pedaço de texto do log: modelo em português e valores. */
@@ -503,6 +556,17 @@ export const EFFECT_TRANSITIONS: Partial<Record<EffectPreset, EffectPreset[]>> =
   steam: ["fog", "wet"],
 };
 
+/**
+ * Dano por turno de um efeito no chão (B-27): quem começa o turno ou entra na área recebe o aviso, com o atalho
+ * de rolar e aplicar. O app não decide quem toma (ADR-06): só lembra e rola o que está escrito.
+ */
+export interface EffectDamage {
+  /** Expressão de dado como o app escreve ("2d6+1"); o servidor rola. */
+  dice: string;
+  /** Tipo livre ("fogo"); vazio = sem tipo. */
+  type: string;
+}
+
 /** O que muda numa transformação (e o que volta com "volta a ser o anterior"). */
 export interface EffectState {
   name: string;
@@ -512,6 +576,8 @@ export interface EffectState {
   casterId: string | null;
   rounds: number | null;
   concentration: boolean;
+  /** Dano por turno (B-27); ausente = o efeito não dá dano. */
+  damage?: EffectDamage;
 }
 
 /**
@@ -531,6 +597,8 @@ export interface MapEffect {
   casterId: string | null;
   rounds: number | null;
   concentration: boolean;
+  /** Dano por turno (B-27); ausente = o efeito não dá dano. */
+  damage?: EffectDamage;
   /** Desligado = fica guardado, mas só o mestre vê. */
   active: boolean;
   /** Combatente que o efeito acompanha (aura, Espíritos Guardiões): a área anda junto quando o token anda. */
@@ -689,6 +757,30 @@ export const PROP_KINDS = [
   "pine",
   "palm",
   "tallGrass",
+  // 2.18 (B-28), lote A: na água e restos de batalha (docs/design/objetos.md).
+  "rowboat",
+  "sailboat",
+  "wreckage",
+  "skeleton",
+  "sword",
+  "axe",
+  "spear",
+  "shield",
+  "arrows",
+  "blood",
+  // 2.18 (B-28), lote B: acampamento e masmorra (docs/design/objetos.md).
+  "campfireOut",
+  "cartTipped",
+  "barrelBroken",
+  "crateBroken",
+  "fence",
+  "signpost",
+  "bedroll",
+  "shackles",
+  "cage",
+  "coins",
+  "pottery",
+  "tapestry",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -725,6 +817,28 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   pine: { above: true, blocks: true, foot: 0.25, size: 1 },
   palm: { above: true, blocks: false, foot: 0.15, size: 1 },
   tallGrass: { above: false, blocks: false, foot: 0.3, size: 0.8 },
+  rowboat: { above: false, blocks: false, foot: 0.6, size: 1 },
+  sailboat: { above: false, blocks: false, foot: 0.7, size: 1 },
+  wreckage: { above: false, blocks: false, foot: 0.5, size: 1 },
+  skeleton: { above: false, blocks: false, foot: 0.4, size: 1 },
+  sword: { above: false, blocks: false, foot: 0.3, size: 1 },
+  axe: { above: false, blocks: false, foot: 0.3, size: 1 },
+  spear: { above: false, blocks: false, foot: 0.4, size: 1 },
+  shield: { above: false, blocks: false, foot: 0.3, size: 1 },
+  arrows: { above: false, blocks: false, foot: 0.25, size: 1 },
+  blood: { above: false, blocks: false, foot: 0.4, size: 1 },
+  campfireOut: { above: false, blocks: false, foot: 0.35, size: 1 },
+  cartTipped: { above: false, blocks: false, foot: 0.6, size: 1 },
+  barrelBroken: { above: false, blocks: false, foot: 0.35, size: 1 },
+  crateBroken: { above: false, blocks: false, foot: 0.4, size: 1 },
+  fence: { above: false, blocks: false, foot: 0.5, size: 1 },
+  signpost: { above: false, blocks: false, foot: 0.15, size: 1 },
+  bedroll: { above: false, blocks: false, foot: 0.4, size: 1 },
+  shackles: { above: false, blocks: false, foot: 0.3, size: 1 },
+  cage: { above: false, blocks: false, foot: 0.4, size: 1 },
+  coins: { above: false, blocks: false, foot: 0.3, size: 1 },
+  pottery: { above: false, blocks: false, foot: 0.35, size: 1 },
+  tapestry: { above: false, blocks: false, foot: 0.5, size: 1 },
 };
 
 /**
@@ -895,8 +1009,8 @@ export interface GameState {
   lootSeconds: number;
   /** Tabelas aleatórias do mestre (Passo 13): da campanha, não da cena. */
   tables: RollTable[];
-  /** Calendário e hora do jogo (Passo 15); `null` = desligado. */
-  clock: GameClock | null;
+  /** Calendário e hora do jogo (Passo 15): sempre existe e manda na luz de todas as cenas (B-32, relógio único). */
+  clock: GameClock;
   /** Diário da campanha (Passo 14): não vai no `state:full`, segue em evento próprio (`journal`), filtrado por jogador. */
   journal: JournalEntry[];
 }
@@ -926,12 +1040,16 @@ export interface JournalEntry {
   updatedAt: number;
 }
 
-/** Hora do jogo (Passo 15): "Dia 3, 14:00". Com `lightFollows`, a luz do clima segue a hora (dia, entardecer, noite). */
+/**
+ * Hora do jogo (Passo 15): "Dia 3, 14:00". Relógio único (B-32): é a hora da aventura e a da luz do mapa; o relógio do
+ * céu só a mostra e a gira. A hora de cada cena (`WeatherState.minutes`) é cópia desta, posta pelo servidor.
+ */
 export interface GameClock {
   day: number;
   /** Minutos desde a meia-noite (0 a 1439). */
   minutes: number;
-  lightFollows?: true;
+  /** Dia e hora aparecem no topo da mesa (antes do relógio único, era "ligar a hora do jogo"). */
+  shown: boolean;
 }
 
 export interface HostInfo {
@@ -1037,6 +1155,16 @@ export interface WeatherState {
   intensity: number;
   /** Direção do vento em graus: 0 = cai reto; negativo = para a esquerda; positivo = para a direita. */
   wind: number;
+  /**
+   * Hora do dia na cena (B-31), em minutos desde a meia-noite (0 a 1439): a luz do mapa é contínua por ela. Desde o
+   * relógio único (B-32) é cópia de `GameClock.minutes`, posta pelo servidor ao mudar a hora e ao abrir a cena.
+   */
+  minutes: number;
+  /** Noite de lua cheia (luar) ou sem lua (escuro). */
+  moon: boolean;
+  /** Cena fechada (caverna, masmorra; B-32): a hora anda, mas a luz é a da noite sem lua. Ausente = aberta. */
+  indoor?: true;
+  /** Faixa de luz, calculada pelo servidor da hora, da lua e da cena fechada (`lightBand`): alcance da visão na névoa. */
   light: LightId;
   /** Hora do servidor em que o clima começou: semente dos relâmpagos, iguais para todos. */
   startedAt: number;
@@ -1083,8 +1211,8 @@ export interface ClientState {
   lootSeconds: number;
   /** Tabelas aleatórias (Passo 13): só o mestre recebe; jogador recebe lista vazia. */
   tables: RollTable[];
-  /** Hora do jogo (Passo 15): todos veem. */
-  clock: GameClock | null;
+  /** Hora do jogo (Passo 15): todos recebem (a luz do mapa já a mostra); o topo só exibe com `shown`. */
+  clock: GameClock;
   /** Som da mesa (E25): o mesmo para todos. */
   sound: SoundState;
   /** Jogo pausado pelo mestre (Passo 7): aviso na tela de todos e tokens dos jogadores parados. Não vai no arquivo de sessão. */

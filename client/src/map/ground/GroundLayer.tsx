@@ -1,15 +1,18 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Layer } from "react-konva";
-import { duneMask, gestureResolution, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import { duneMask, gestureResolution, LIGHT_PRESETS, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
 import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRenderer";
 import { useWindStalled, watchFrame } from "../windStall";
 import { recordGroundPaint } from "../frameStats";
+import { loadPropDetails } from "../props/propDetails";
 import { usePropDrag } from "../props/propDrag";
 import { useTokenDrag } from "../dragFollow";
+import { useSkyDraft } from "../skyDraft";
+import { useIconWarmup } from "../iconWarmup";
 import type { TokenCaster } from "./shadowCasters";
 import { setDrawnView, useGroundOutputs, type DrawnView } from "./groundOutputs";
 import { bandAnchorName, BandScreens, type GroundBand } from "./groundBands";
@@ -20,7 +23,7 @@ import type { FogInput } from "./fogPass";
 import type { LightingInput } from "./lightPass";
 import type { ReliefJob, ReliefResult } from "./reliefTypes";
 import { addTime, groundDiagnostics, timed } from "./groundDiagnostics";
-import { SCENE_LIGHT } from "./sceneLight";
+import { sceneLightAt } from "./sceneLight";
 import type { WaterJob, WaterResult, WaterRock } from "./waterTypes";
 
 /**
@@ -49,9 +52,10 @@ const FRAME_MS = 33;
 export const ZOOM_SETTLE_MS = 150;
 /** Relevo vazio (a água sem mar não depende do relevo). */
 const NO_RELIEF: ReliefChunks = {};
-/** Espera depois do último traço de relevo antes de refazer a costa do mar (pintar relevo não refaz a água a cada traço). */
-const SEA_RELIEF_SETTLE_MS = 600;
-/** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
+/** Espera depois do último traço de relevo antes de refazer as margens da água (pintar relevo não refaz a água a cada traço). */
+const RELIEF_SETTLE_MS = 600;
+/** Passo da hora (minutos) em que a sombra do relevo acompanha o sol (B-31). */
+const RELIEF_SUN_STEP = 30;/** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
 const ZOOM_OUT_MARGIN = 1.4;
 
 /** As imagens desenhadas na visão `drawn` cobrem a tela inteira na visão atual. */
@@ -323,6 +327,14 @@ export const GroundLayer = memo(function GroundLayer({
           else useApp.setState({ groundFailed: true });
         });
     load();
+    // fotos de detalhe dos objetos (B-28): sem elas os objetos saem como antes, então falhar só deixa sem a foto
+    loadPropDetails()
+      .then((images) => {
+        if (!alive) return;
+        renderer.setPropDetails(images);
+        setVersion((value) => value + 1);
+      })
+      .catch(() => undefined);
     return () => {
       alive = false;
       window.clearTimeout(retry);
@@ -415,10 +427,13 @@ export const GroundLayer = memo(function GroundLayer({
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
 
   // Objetos (B-14): o mestre compila logo que o mapa abre, para os ícones do painel Objetos já virem no desenho da
-  // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada).
+  // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada). A moldura
+  // também (B-26): compilar na hora de ligar travava a página ~4 s no notebook.
   useEffect(() => {
-    if (renderer && gm) renderer.warm({ props: true });
+    if (renderer && gm) renderer.warm({ props: true, frame: true });
   }, [renderer, gm]);
+  // B-23: as imagens do painel Construir (amostras e ícones) prontas antes de o mestre abrir o painel.
+  useIconWarmup(gm);
 
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {
@@ -441,12 +456,13 @@ export const GroundLayer = memo(function GroundLayer({
     setVersion((value) => value + 1);
   }, [renderer, bridgeDraft, stairDraft, confirmedRelief]);
 
-  // Objetos (docs/design/objetos.md): com o relevo confirmado (a base de cada um); as imagens são refeitas no desenho.
+  // Objetos (docs/design/objetos.md): com o relevo confirmado (a base de cada um) e o terreno gravado (barco na água
+  // boia); as imagens são refeitas no desenho.
   useEffect(() => {
     if (!renderer) return;
-    renderer.setProps(props, confirmedRelief);
+    renderer.setProps(props, confirmedRelief, committed);
     setVersion((value) => value + 1);
-  }, [renderer, props, confirmedRelief]);
+  }, [renderer, props, confirmedRelief, committed]);
 
   // Objeto arrastado ou mexido pelas alças: o desenho acompanha (só o que muda; o resto do chão fica).
   const propDrag = usePropDrag();
@@ -501,15 +517,16 @@ export const GroundLayer = memo(function GroundLayer({
     setVersion((value) => value + 1);
   }, [renderer, dunes, dust.level, dust.direction, reduceDust]);
 
-  // O relevo só vai para a água com mar na cena (a costa junto a relevo mais alto vira penhasco); sem mar, pintar
-  // relevo não refaz as contas da água. Com mar, a costa acompanha o relevo só quando o pincel para.
-  const hasSea = useMemo(() => Object.values(committed).some((chunk) => chunk.sea !== undefined), [committed]);
-  const [seaRelief, setSeaRelief] = useState<ReliefChunks>(() => (hasSea ? relief : NO_RELIEF));
+  // O relevo só vai para a água com água na cena (a costa do mar e a margem de lago e rio junto a relevo mais alto
+  // viram pedra); sem água, pintar relevo não refaz as contas dela. Com água, a margem acompanha o relevo só quando o
+  // pincel para.
+  const hasWater = useMemo(() => Object.values(committed).some((chunk) => chunk.sea !== undefined || chunk.water !== undefined || chunk.waterDark !== undefined), [committed]);
+  const [waterRelief, setWaterRelief] = useState<ReliefChunks>(() => (hasWater ? relief : NO_RELIEF));
   useEffect(() => {
-    if (!hasSea) return void setSeaRelief(NO_RELIEF);
-    const timer = setTimeout(() => setSeaRelief(relief), SEA_RELIEF_SETTLE_MS);
+    if (!hasWater) return void setWaterRelief(NO_RELIEF);
+    const timer = setTimeout(() => setWaterRelief(relief), RELIEF_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [hasSea, relief]);
+  }, [hasWater, relief]);
 
   // A moldura entra nas contas da água (fora dela, sem pintura): só o tamanho, para não refazer à toa.
   const frameCols = frameInput?.frame.cols;
@@ -527,11 +544,11 @@ export const GroundLayer = memo(function GroundLayer({
     }
     const timer = window.setTimeout(() => {
       jobId.current += 1;
-      const job: WaterJob = { id: jobId.current, chunks: committed, currents, rocks, perCell: PER_CELL, relief: seaRelief, frame: waterFrame };
+      const job: WaterJob = { id: jobId.current, chunks: committed, currents, rocks, perCell: PER_CELL, relief: waterRelief, frame: waterFrame };
       worker.postMessage(job);
     }, SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [worker, committed, currents, rocks, seaRelief, waterFrame]);
+  }, [worker, committed, currents, rocks, waterRelief, waterFrame]);
 
   // Resolução dinâmica (docs/design/desempenho.md): o regulador vive com o mapa; a fração atual fica nas saídas do chão
   // (o medidor de fps mostra).
@@ -658,6 +675,13 @@ export const GroundLayer = memo(function GroundLayer({
     setVersion((value) => value + 1);
   }, [renderer, weatherInput]);
 
+  // Cena fechada: a água escurece (B-35, caverna).
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setIndoorWater(weather.indoor === true);
+    setVersion((value) => value + 1);
+  }, [renderer, weather.indoor]);
+
   // Efeito que acompanha um token: anda junto no arrasto (em casas).
   useEffect(() => {
     if (!renderer) return;
@@ -672,10 +696,13 @@ export const GroundLayer = memo(function GroundLayer({
   }, [renderer, fog]);
 
   // Luz: paredes, tochas e luz da cena (a geometria só é refeita, e o chão redesenhado, quando algo muda de fato).
+  // Girando o relógio do céu (B-38), vale a hora local de quem gira; cena fechada fica escura a qualquer hora.
+  const skyDraft = useSkyDraft((draft) => draft.minutes);
+  const litLighting = useMemo(() => (lighting && skyDraft !== null && !weather.indoor ? { ...lighting, minutes: skyDraft } : lighting), [lighting, skyDraft, weather.indoor]);
   useEffect(() => {
-    if (!renderer || !lighting) return;
-    if (renderer.setLighting(lighting, animate)) setVersion((value) => value + 1);
-  }, [renderer, lighting, animate]);
+    if (!renderer || !litLighting) return;
+    if (renderer.setLighting(litLighting, animate)) setVersion((value) => value + 1);
+  }, [renderer, litLighting, animate]);
 
   // Qualidade do mapa no desenho do terreno (B-19): Leve sem relevo nem sombra, Nítida com grão e brilho.
   useEffect(() => {
@@ -684,13 +711,19 @@ export const GroundLayer = memo(function GroundLayer({
     setVersion((value) => value + 1);
   }, [renderer, mapQuality]);
 
-  // Sombra do relevo: segue a luz da cena (sem luz na placa, fica a de dia).
-  const sceneId = lighting?.scene ?? "day";
+  // Sombra do relevo: segue a luz da cena (sem luz na placa, fica a de dia). Recalcular a sombra do relevo pesa: ela
+  // anda em passos de meia hora do jogo (girar o relógio não refaz a cada minuto), a luz geral acompanha minuto a minuto.
+  // Girando o relógio (hora local), a sombra do relevo espera soltar (B-38): refeita a cada meia hora no meio do giro,
+  // ela somava ao desenho da luz e derrubava o mapa para 15–30 fps. Uma espera por tempo não serve: um quadro lento no
+  // meio do giro a deixava passar, e a sombra refeita puxava mais quadros lentos.
+  const reliefMinutes = Math.round((litLighting?.minutes ?? LIGHT_PRESETS.day.minutes) / RELIEF_SUN_STEP) * RELIEF_SUN_STEP;
+  const reliefMoon = litLighting?.moon ?? false;
+  const spinning = skyDraft !== null;
   useEffect(() => {
-    if (!renderer) return;
-    renderer.setReliefSun(SCENE_LIGHT[sceneId]);
+    if (!renderer || spinning) return;
+    renderer.setReliefSun(sceneLightAt(reliefMinutes, reliefMoon));
     setVersion((value) => value + 1);
-  }, [renderer, sceneId]);
+  }, [renderer, reliefMinutes, reliefMoon, spinning]);
 
   // Relógio da água: no máximo 30 quadros por segundo, só com água na tela. Cada quadro passa pelo detector (o mesmo
   // do vento): aparelho que não aguenta para a água e as plantas. Aba oculta: o navegador já pausa.

@@ -5,8 +5,10 @@ import type { Store } from "../store";
 import { currentSight, forgetSight } from "../sight";
 import { fail, requireImage, requireInt, requireNumber } from "../validate";
 import { defaultWeather } from "../weather";
+import { syncLight } from "./clock";
 import { editable, requireGm } from "./combatants";
 import { moveFollowers } from "./effects";
+import { warnOnEnter } from "./hazards";
 import { requireTurnFor } from "./rules";
 import { parseMapTorch } from "./mapTorches";
 import { markFloors } from "./floor";
@@ -211,8 +213,9 @@ export const mapHandlers: HandlerMap = {
     // A disputa de loot era da batalha que acabou.
     store.lootCount = null;
     store.lootResults = null;
-    // Cena nova: sem clima, de dia (E26), e sem névoa.
+    // Cena nova: sem clima (E26), na hora do jogo (relógio único, B-32), e sem névoa.
     battle.weather = defaultWeather();
+    syncLight(store);
     battle.fog = emptyFog();
     resetCombat(store);
     // Conjurados são da batalha: até os dos jogadores somem (E21).
@@ -303,6 +306,9 @@ export const mapHandlers: HandlerMap = {
       );
     if (other) fail(geometry.drawSpan(c.size) > 1 ? "Não cabe aí: {name} está no caminho." : "Essa casa já está ocupada por {name}.", { name: other.name });
     moveFollowers(store, c, c.pos, pos);
+    const from = c.pos;
     c.pos = pos;
+    // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno.
+    warnOnEnter(store, c, from);
   },
 };

@@ -2,12 +2,13 @@
 import type { FloorStroke } from "./floor";
 import type { ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainStroke } from "./terrain";
-import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag } from "./types";
+import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, AttackElement, AttackFx, AttackOutcome, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag, GameClock } from "./types";
 import type { Bridge } from "./bridge";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
 import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
+import type { SceneGenOptions } from "./sceneGen/options";
 
 export interface JoinPayload {
   name: string;
@@ -33,6 +34,8 @@ export interface AttackInput {
   name: string;
   bonus?: number | null;
   damage?: string;
+  /** B-30: efeito no mapa; `null` ou ausente = adivinhar pelo nome. */
+  element?: AttackElement | null;
 }
 
 export interface CombatantInput {
@@ -203,7 +206,9 @@ export interface ActionPayloads {
    * Com combate ativo, jogador só rola na própria vez, num pedido do mestre ou na reação (E16).
    */
   /** `name`: o que rolou (arma, magia, habilidade), na frente do rótulo no log: "Bola de fogo · Dano". */
-  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string };
+  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string; /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque ou dano. */ targetIds?: string[]; targetEffectId?: string; fx?: AttackFx };
+  /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */
+  "roll:outcome": { logId: string; outcome: AttackOutcome | null };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */
@@ -255,7 +260,8 @@ export interface ActionPayloads {
   "slots:restore": { id: string };
   /** Vida cheia + slots recuperados (o jogador decide quando). */
   "ally:restoreAll": { id: string };
-  "spell:add": { id: string; name: string; level: number; note?: string; bonus?: number | null; damage?: string };
+  /** Com `spellId`, edita a magia (B-42); sem, cria. */
+  "spell:add": { id: string; spellId?: string; name: string; level: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
   "spell:remove": { id: string; spellId: string };
   /** Recurso com usos: sem `resourceId` cria; com, edita. */
   "resource:upsert": { id: string; resourceId?: string; name: string; max: number; recharge: Recharge; rechargeOn?: number; damage?: string };
@@ -273,7 +279,7 @@ export interface ActionPayloads {
   "savedRoll:upsert": { id: string; rollId?: string; name: string; expr: string };
   "savedRoll:remove": { id: string; rollId: string };
   /** Com `bonus` e/ou `damage`, o item é uma arma (pode ser empunhada); sem eles, item comum. */
-  "item:upsert": { id: string; itemId?: string; name: string; qty: number; note?: string; bonus?: number | null; damage?: string };
+  "item:upsert": { id: string; itemId?: string; name: string; qty: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };
@@ -296,7 +302,18 @@ export interface ActionPayloads {
     concentration?: boolean;
     /** A área acompanha o token de quem conjurou. */
     follow?: boolean;
+    /** Dano por turno de quem começa o turno ou entra na área (B-27). */
+    damage?: EffectDamage | null;
   };
+  /** Muda ou tira (`null`) o dano por turno do efeito (B-27): quem criou ou o mestre. */
+  "effect:damage": { id: string; damage: EffectDamage | null };
+  /**
+   * Aviso de efeito no chão (B-27): rola o dano no servidor e tira da vida. `half` = metade (arredonda para baixo);
+   * `value` = o valor digitado no lugar da rolagem. Mestre em qualquer um; jogador só nos próprios aliados.
+   */
+  "hazard:apply": { id: string; half?: boolean; value?: number };
+  /** Ignora o aviso (não mexe na vida). */
+  "hazard:dismiss": { id: string };
   /** Prende o efeito ao token de quem conjurou (anda junto) ou solta. */
   "effect:follow": { id: string; follow: boolean };
   /**
@@ -313,6 +330,8 @@ export interface ActionPayloads {
     rounds?: number | null;
     concentration?: boolean;
     revert?: boolean;
+    /** Dano por turno do estado novo (B-27); ausente = o estado novo não dá dano. */
+    damage?: EffectDamage | null;
   };
   "effect:toggle": { id: string; active: boolean };
   /**
@@ -327,8 +346,12 @@ export interface ActionPayloads {
   "sound:volume": { channel: SoundChannel | "sfx"; value: number };
   /** Mestre: relê a pasta de sons (arquivos copiados direto para lá). */
   "sound:refresh": Record<string, never>;
-  /** Mestre: clima e luz do mapa (E26); só os campos enviados mudam. `kind: null` = sem clima. */
-  "weather:set": { kind?: WeatherId | null; intensity?: number; wind?: number; light?: LightId };
+  /**
+   * Mestre: clima e hora do dia do mapa (E26, B-31); só os campos enviados mudam. `kind: null` = sem clima. `minutes`: hora
+   * do dia (0 a 1439), que é a hora do jogo (relógio único, B-32: muda a hora no mesmo dia). `light`: atalho para a hora
+   * de uma luz (`LIGHT_PRESETS`). `indoor`: cena fechada (sempre escura).
+   */
+  "weather:set": { kind?: WeatherId | null; intensity?: number; wind?: number; minutes?: number; moon?: boolean; light?: LightId; indoor?: boolean };
   "effect:remove": { id: string };
   /**
    * Limpa o campo para a próxima batalha: tira mapa, mobs, NPCs, iniciativa e posições.
@@ -416,8 +439,8 @@ export interface ActionPayloads {
   "floor:restore": { chunks: Record<string, string | null> };
   /** Mestre: apaga todo o piso da cena. */
   "floor:clear": Record<string, never>;
-  /** Mestre: liga, acerta ou desliga (`null`) a hora do jogo (Passo 15). */
-  "clock:set": { clock: { day: number; minutes: number; lightFollows: boolean } | null };
+  /** Mestre: acerta a hora do jogo (Passo 15) e se ela aparece no topo da mesa; a luz de todas as cenas segue (B-32). */
+  "clock:set": { clock: GameClock };
   /** Mestre: avança a hora do jogo (descanso, viagem). */
   "clock:advance": { minutes: number };
   /** Mestre: traça parede, porta ou janela; porta e janela por cima de paredes alinhadas cortam essas paredes (docs/design/paredes.md). */
@@ -449,6 +472,8 @@ export interface ActionPayloads {
   "handout:close": Record<string, never>;
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. */
   "scene:add": { name: string };
+  /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
+  "scene:generate": SceneGenOptions & { name: string };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -617,6 +642,8 @@ export const LIMITS = {
   weatherIntensity: { min: 0.2, max: 1 },
   weatherWind: { min: -60, max: 60 },
   effectName: 32,
+  /** Tipo do dano por turno de um efeito ("fogo"), em letras. */
+  effectDamageType: 24,
   /** Efeitos no mapa ao mesmo tempo. */
   effects: 40,
   /** Desenhos do mestre no mapa ao mesmo tempo, números por desenho (x e y) e espessura do traço. */
@@ -715,6 +742,8 @@ export const LIMITS = {
   chatLength: 500,
   /** Entradas mantidas no log compartilhado. */
   logSize: 200,
+  /** Alvos de um ataque (B-30). */
+  attackTargets: 8,
   /** Tamanho máximo do dataURL (caracteres). */
   mapImageChars: 8_000_000,
   avatarChars: 300_000,

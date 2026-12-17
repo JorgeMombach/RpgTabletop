@@ -1,4 +1,4 @@
-import { EFFECT_PRESETS, type EffectPreset, type GenAmbientId, type GenSfxId, type LightId, type WeatherId } from "@rpg/shared";
+import { EFFECT_PRESETS, type EffectPreset, type GenAmbientId, type GenSfxId, type WeatherId } from "@rpg/shared";
 import { t, type MessageKey } from "./i18n";
 
 /**
@@ -16,13 +16,5 @@ export function effectLabel(e: { name: string; preset: EffectPreset; cells?: num
   return e.cells ? t("paint.name", { effect: presetLabel(e.preset) }) : presetLabel(e.preset);
 }
 export const weatherLabel = (w: WeatherId) => t(`weather.${w}` as MessageKey);
-export const lightLabel = (l: LightId) => t(`light.${l}` as MessageKey);
 export const soundLabel = (id: GenAmbientId | GenSfxId) => t(`sound.${id}` as MessageKey);
 
-const GROUPS: Record<string, MessageKey> = {
-  "Água e frio": "weatherGroup.water",
-  Ar: "weatherGroup.air",
-  "Fogo e terra": "weatherGroup.fire",
-  "Mágico e sombrio": "weatherGroup.magic",
-};
-export const weatherGroupLabel = (g: string) => (GROUPS[g] ? t(GROUPS[g]) : g);

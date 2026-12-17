@@ -1,17 +1,19 @@
 import { ActionIcon, Button, Group, NumberInput, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconPlus, IconX } from "@tabler/icons-react";
-import { LIMITS, type AttackInput, type SavedAttack } from "@rpg/shared";
+import { LIMITS, type AttackElement, type AttackInput, type SavedAttack } from "@rpg/shared";
 import { useT } from "../i18n";
+import { ElementSelect } from "./ElementSelect";
 
 /** Ataque no formulário: campos como digitados (vazio = não preenchido). */
 export interface AttackRow {
   name: string;
   bonus: string | number;
   damage: string;
+  element: AttackElement | null;
 }
 
 export const toAttackRows = (attacks: SavedAttack[] | undefined): AttackRow[] =>
-  (attacks ?? []).map((a) => ({ name: a.name, bonus: a.bonus ?? "", damage: a.damage ?? "" }));
+  (attacks ?? []).map((a) => ({ name: a.name, bonus: a.bonus ?? "", damage: a.damage ?? "", element: a.element ?? null }));
 
 /** O que vai para o servidor (ele valida: sem bônus nem dano é recusado com aviso). */
 export const fromAttackRows = (rows: AttackRow[]): AttackInput[] =>
@@ -19,6 +21,7 @@ export const fromAttackRows = (rows: AttackRow[]): AttackInput[] =>
     name: a.name.trim(),
     ...(a.bonus !== "" && { bonus: Number(a.bonus) }),
     ...(a.damage.trim() && { damage: a.damage.trim() }),
+    ...(a.element && { element: a.element }),
   }));
 
 /**
@@ -40,7 +43,7 @@ export function AttacksField({ rows, onChange }: { rows: AttackRow[]; onChange: 
           variant="default"
           leftSection={<IconPlus size={14} />}
           disabled={rows.length >= LIMITS.attacks}
-          onClick={() => onChange([...rows, { name: "", bonus: "", damage: "" }])}
+          onClick={() => onChange([...rows, { name: "", bonus: "", damage: "", element: null }])}
         >
           {t("attacksField.add")}
         </Button>
@@ -79,6 +82,7 @@ export function AttacksField({ rows, onChange }: { rows: AttackRow[]; onChange: 
                 onChange={(e) => set(i, { damage: e.currentTarget.value })}
               />
             </Group>
+            <ElementSelect value={a.element} onChange={(element) => set(i, { element })} name={a.name} spell={false} />
           </Stack>
         ))
       )}

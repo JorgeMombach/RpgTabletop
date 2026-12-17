@@ -401,6 +401,35 @@ describe("piso: servidor", () => {
     assert.equal(floorAt(battle().floors ?? {}, 8, 6).material, "tile");
   });
 
+  it("sobre a água: tábuas (píer) e laje (cais) pintam; ladrilho, mosaico e tapete pulam a água (B-25)", async () => {
+    const g = await gm();
+    await act(g, "floor:clear", {});
+    await act(g, "terrain:clear", {});
+    // lago das casas 10 a 14
+    assert.ok((await act(g, "terrain:paint", { terrain: "water", radius: 1, strength: 1, points: [], rect: { from: { x: 10, y: 0 }, to: { x: 14, y: 4 } } })).ok);
+    // ponto fino (4 por casa): em terra (casa 8) e no meio do lago (casa 12)
+    const land = { i: 8 * 4, j: 2 * 4 };
+    const lake = { i: 12 * 4, j: 2 * 4 };
+    for (const material of ["plank", "plankWide", "flagstone", "tile", "mosaic", "carpet"] as const) {
+      await act(g, "floor:clear", {});
+      assert.ok((await act(g, "floor:paint", rect(material, 6, 0, 16, 4))).ok, material);
+      const floors = battle().floors ?? {};
+      assert.equal(floorAt(floors, land.i, land.j).material, material, `${material} em terra`);
+      const overWater = material === "plank" || material === "plankWide" || material === "flagstone";
+      assert.equal(floorAt(floors, lake.i, lake.j).material, overWater ? material : null, `${material} sobre a água`);
+    }
+    // pincelada só sobre a água, de tapete: aceita, sem mudar nada
+    await act(g, "floor:clear", {});
+    assert.ok((await act(g, "floor:paint", brush("carpet", 12, 2))).ok);
+    assert.equal(battle().floors, undefined);
+    // arquivo antigo (desfazer, sessão) com tapete sobre a água: fica como está
+    const old: FloorChunks = {};
+    paintFloor(old, rect("carpet", 10, 0, 14, 4), [], "stone");
+    assert.ok((await act(g, "floor:restore", { chunks: old })).ok);
+    assert.equal(floorAt(battle().floors ?? {}, lake.i, lake.j).material, "carpet");
+    await act(g, "terrain:clear", {});
+  });
+
   it("restaurar volta vários pedaços de uma vez", async () => {
     const g = await gm();
     await act(g, "floor:clear", {});

@@ -88,7 +88,7 @@ export function HandoutPanel() {
   }
 
   return (
-    <Panel title={t("handout.title")}>
+    <Panel title={t("handout.title")} anchor="handout">
       {showing && (
         <Group gap="xs" wrap="nowrap" justify="space-between">
           <Text size="xs" c="bronze.4" truncate title={showing.title}>

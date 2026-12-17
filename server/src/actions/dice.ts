@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ABILITIES, LIMITS, groupName, type Ability, type Combatant, type LogEntry, type RollKind, type RollMode, type RollResult, type LogPart } from "@rpg/shared";
+import { ABILITIES, LIMITS, groupName, isAttackElement, isAttackForm, type ActionPayloads, type Ability, type AttackFx, type Combatant, type LogEntry, type RollKind, type RollMode, type RollResult, type LogPart } from "@rpg/shared";
 import { byId, currentGroup } from "../combat";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
@@ -36,7 +36,7 @@ export function logRoll(
   store: Store,
   player: ServerPlayer,
   result: RollResult,
-  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret"> & { label?: LogPart[] } = {},
+  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx"> & { label?: LogPart[] } = {},
 ): string {
   const parts = opts.label?.length ? opts.label : undefined;
   const label = parts?.map((p) => fillMessage(p.key, p.params)).join(" · ");
@@ -56,6 +56,10 @@ export function logRoll(
     roll: result,
     ...(opts.subjectId && { subjectId: opts.subjectId }),
     ...(opts.secret && { secret: true }),
+    ...(opts.byId && { byId: opts.byId }),
+    ...(opts.targetIds && { targetIds: opts.targetIds }),
+    ...(opts.targetEffectId && { targetEffectId: opts.targetEffectId }),
+    ...(opts.fx && { fx: opts.fx }),
   });
 }
 
@@ -144,7 +148,71 @@ function outOfTurn(store: Store, player: ServerPlayer): LogPart | undefined {
   fail("Não é a sua vez. Fora da vez, só com pedido do mestre (resistência) ou usando a Reação.");
 }
 
+/**
+ * Alvos de um ataque ou dano (B-30), conferidos antes de rolar: combatentes da cena, sem repetir, até o limite;
+ * a área precisa existir. Sem alvo, a rolagem fica como sempre (sem efeito no mapa, e o `fx` é ignorado).
+ */
+function attackTargets(store: Store, payload: ActionPayloads["dice:roll"], kind: RollKind | undefined): Pick<LogEntry, "targetIds" | "targetEffectId" | "fx"> {
+  const rawIds = payload?.targetIds;
+  const rawEffect = payload?.targetEffectId;
+  const hasIds = rawIds !== undefined && rawIds !== null && !(Array.isArray(rawIds) && rawIds.length === 0);
+  const hasEffect = rawEffect !== undefined && rawEffect !== null;
+  if (!hasIds && !hasEffect) return {};
+  if (!kind) fail("Alvo só em ataque ou dano.");
+  let targetIds: string[] | undefined;
+  if (hasIds) {
+    if (!Array.isArray(rawIds)) fail("{label} inválido.", { label: "Combatente" });
+    if (rawIds.length > LIMITS.attackTargets) fail("No máximo {n} alvos.", { n: LIMITS.attackTargets });
+    targetIds = rawIds.map((id) => requireString(id, "Combatente"));
+    if (new Set(targetIds).size !== targetIds.length) fail("Alvo repetido.");
+    for (const id of targetIds) if (!byId(store, id)) fail("Combatente não encontrado.");
+  }
+  let targetEffectId: string | undefined;
+  if (hasEffect) {
+    targetEffectId = requireString(rawEffect, "Efeito");
+    const effectId = targetEffectId;
+    if (!store.game.battle.effects.some((e) => e.id === effectId)) fail("Efeito não encontrado.");
+  }
+  let fx: AttackFx | undefined;
+  if (payload.fx !== undefined && payload.fx !== null) {
+    const raw: unknown = payload.fx;
+    const element = typeof raw === "object" && raw !== null && "element" in raw ? raw.element : undefined;
+    const form = typeof raw === "object" && raw !== null && "form" in raw ? raw.form : undefined;
+    if (!isAttackElement(element) || !isAttackForm(form)) fail("Efeito do ataque inválido.");
+    fx = { element, form };
+  }
+  return { ...(targetIds && { targetIds }), ...(targetEffectId && { targetEffectId }), ...(fx && { fx }) };
+}
+
+/**
+ * Dano rolado no mesmo alvo do ataque (B-30): marca "acertou" no ataque mais recente de quem rolou, se ninguém
+ * marcou ainda e se for do mesmo turno (fora de combate, também fora de combate). Só o ataque mais recente conta.
+ */
+function markHitByDamage(store: Store, attackerId: string, targetIds: string[]) {
+  const seq = currentGroup(store).length > 0 ? store.game.battle.combat.turn : undefined;
+  const { log } = store.game;
+  for (let i = log.length - 1; i >= 0; i--) {
+    const entry = log[i];
+    if (entry.kind !== "attack" || entry.byId !== attackerId) continue;
+    if (entry.turn?.seq !== seq || entry.outcome !== undefined) return;
+    if (entry.targetIds?.some((id) => targetIds.includes(id))) entry.outcome = "hit";
+    return;
+  }
+}
+
 export const diceHandlers: HandlerMap = {
+  // B-30: acertou ou errou num ataque do log. Quem rolou ou o mestre; o app não compara com a CA (ADR-06).
+  "roll:outcome": (store, player, payload) => {
+    const logId = requireString(payload?.logId, "Log");
+    const outcome = payload?.outcome;
+    if (outcome !== null && outcome !== "hit" && outcome !== "miss") fail("Resultado inválido.");
+    const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
+    if (entry.kind !== "attack") fail("Só dá para marcar acerto ou erro num ataque.");
+    if (player.role !== "gm" && entry.authorId !== player.id) fail("Só quem rolou ou o mestre marca o resultado.");
+    if (outcome === null) delete entry.outcome;
+    else entry.outcome = outcome;
+  },
+
   // Rolagem no servidor: um resultado único para todos (ADR-07).
   "dice:roll": (store, player, payload) => {
     const gm = player.role === "gm";
@@ -168,6 +236,8 @@ export const diceHandlers: HandlerMap = {
       fail("Calma: espere os dados pararem antes de rolar de novo.");
     }
     const result = roll(payload?.expr, mode);
+    // Alvos (B-30): conferidos junto com a expressão, antes de mexer em qualquer coisa.
+    const targets = attackTargets(store, payload, kind);
     // Só depois de validar a expressão: rolagem inválida não gasta o pedido do mestre.
     const context = outOfTurn(store, player);
     const kindLabel = kind === "attack" ? "Ataque" : kind === "damage" ? (crit ? "Dano (crítico)" : "Dano") : undefined;
@@ -185,7 +255,8 @@ export const diceHandlers: HandlerMap = {
     if (!gm) player.lastRollAt = now;
     // Jogador rolando às cegas (Passo 6): só o mestre vê o resultado (view.ts tira os dados de quem rolou).
     const blind = !gm && payload.secret === true;
-    return [logRoll(store, player, result, { hidden: gm && payload.hidden === true, secret: blind || undefined, label, as, kind, crit, color })];
+    if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
+    return [logRoll(store, player, result, { hidden: gm && payload.hidden === true, secret: blind || undefined, label, as, kind, crit, color, ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }), ...targets })];
   },
 
   // Mensagem no log (Passo 6). Sussurro só entre mestre e jogador: o jogador manda para "gm"; o mestre, para um jogador.

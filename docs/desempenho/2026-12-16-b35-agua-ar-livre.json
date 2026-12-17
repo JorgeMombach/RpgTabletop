@@ -1,0 +1,72 @@
+{
+  "what": "B-35 fase 4: campo com rio, costa e mar gerados, grandes (60 × 40), todos os níveis no máximo, semente 1234. Modo Preparar. Cena aberta (medida: troca de cena até assentar), 16 s para os objetos carregarem, enquadrada e assentada; parado 4 s, zoom (roda no meio, 20 passos aproximando e 20 afastando, 16 ms entre passos) 4 vezes, arraste de 600 px para a esquerda e de volta (dragStage) 3 vezes, painel 1600 × 900. Depois, em página recém-aberta: abrir floresta, rio, floresta, rio; e, noutra página recém-aberta, abrir floresta e pintar água à mão duas vezes.",
+  "when": "2026-12-16",
+  "version": "2.17.0",
+  "screen": { "width": 1600, "height": 900 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11) — notebook",
+  "connections": 1,
+  "onde": "dev (Vite na 5173, servidor de dev na 3999), notebook, painel do navegador do app Claude",
+  "river": {
+    "scene": { "props": 400, "bridges": 1, "currents": 1 },
+    "open": { "frames": 4, "medianMs": 49.9, "p95Ms": 8050.1, "worstMs": 8050.1, "heapMb": 126, "resolutionMin": 1, "nota": "primeira água da página" },
+    "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.3, "heapMb": 137.2, "resolutionMin": 1 },
+    "zoom": [
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 128.2, "resolutionMin": 1 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 134, "resolutionMin": 1 },
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.1, "heapMb": 140, "resolutionMin": 1 },
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 129.5, "resolutionMin": 1 }
+    ],
+    "pan": [
+      { "frames": 259, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.4, "heapMb": 131.2, "resolutionMin": 1 },
+      { "frames": 262, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.2, "heapMb": 143.3, "resolutionMin": 1 },
+      { "frames": 254, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50, "heapMb": 143.7, "resolutionMin": 1 }
+    ],
+    "gl": { "textures": 64, "buffers": 39, "programs": 144, "framebuffers": 27 }
+  },
+  "coast": {
+    "scene": { "props": 198 },
+    "open": { "frames": 67, "medianMs": 16.7, "p95Ms": 16.8, "worstMs": 500.1, "heapMb": 129.9, "resolutionMin": 1 },
+    "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 170.3, "resolutionMin": 1 },
+    "zoom": [
+      { "frames": 103, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.3, "heapMb": 162.5, "resolutionMin": 1 },
+      { "frames": 100, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.5, "heapMb": 172.6, "resolutionMin": 1 },
+      { "frames": 106, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.4, "heapMb": 158.8, "resolutionMin": 1 },
+      { "frames": 105, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "heapMb": 169.9, "resolutionMin": 1 }
+    ],
+    "pan": [
+      { "frames": 254, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 50, "heapMb": 166.5, "resolutionMin": 1 },
+      { "frames": 254, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.5, "heapMb": 178.8, "resolutionMin": 1 },
+      { "frames": 258, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.3, "heapMb": 190.8, "resolutionMin": 1 }
+    ],
+    "gl": { "textures": 65, "buffers": 39, "programs": 144, "framebuffers": 27 }
+  },
+  "sea": {
+    "scene": { "props": 126 },
+    "open": { "frames": 65, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 516.6, "heapMb": 108.8, "resolutionMin": 1 },
+    "idle": { "frames": 270, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.4, "heapMb": 171.3, "resolutionMin": 1 },
+    "zoom": [
+      { "frames": 101, "medianMs": 16.6, "p95Ms": 17.1, "worstMs": 50.1, "heapMb": 183.9, "resolutionMin": 1 },
+      { "frames": 102, "medianMs": 16.7, "p95Ms": 17, "worstMs": 66.7, "heapMb": 186.1, "resolutionMin": 1 },
+      { "frames": 104, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 66.6, "heapMb": 189, "resolutionMin": 1 },
+      { "frames": 103, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50.1, "heapMb": 191.5, "resolutionMin": 1 }
+    ],
+    "pan": [
+      { "frames": 255, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50, "heapMb": 196.6, "resolutionMin": 1 },
+      { "frames": 257, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 195.9, "resolutionMin": 1 },
+      { "frames": 255, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50.1, "heapMb": 194.8, "resolutionMin": 1 }
+    ],
+    "gl": { "textures": 64, "buffers": 39, "programs": 144, "framebuffers": 27 }
+  },
+  "abrirPaginaNova": {
+    "1-forest": { "frames": 57, "medianMs": 233.5, "p95Ms": 949.9, "worstMs": 1366.7, "heapMb": 120.7, "resolutionMin": 1 },
+    "2-river": { "frames": 74, "medianMs": 16.7, "p95Ms": 150.1, "worstMs": 4483.3, "heapMb": 137.2, "resolutionMin": 1 },
+    "3-forest": { "frames": 76, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 983.4, "heapMb": 203, "resolutionMin": 1 },
+    "4-river": { "frames": 116, "medianMs": 16.7, "p95Ms": 17.3, "worstMs": 899.9, "heapMb": 159.1, "resolutionMin": 1 }
+  },
+  "aguaAMaoPaginaNova": {
+    "openForest": { "frames": 56, "medianMs": 233.4, "p95Ms": 900.1, "worstMs": 1499.9, "heapMb": 117.9, "resolutionMin": 1 },
+    "firstWater": { "frames": 83, "medianMs": 16.7, "p95Ms": 33.3, "worstMs": 3566.6, "heapMb": 124.4, "resolutionMin": 1 },
+    "secondWater": { "frames": 66, "medianMs": 16.7, "p95Ms": 17, "worstMs": 66.9, "heapMb": 128.9, "resolutionMin": 1 }
+  },
+  "leitura": "Os três dentro da régua do notebook com a cena aberta: parado, zoom e arraste com p95 16,9–17,1 ms, resolução 1 o tempo todo, pior quadro do arraste 33–50 ms (como o ar livre da fase 3), gl igual do começo ao fim (64–65 texturas, 144 programas). O mar anima a tela toda e não pesou mais que a floresta. Orçamento de 450 objetos mantido. Fora da régua: a primeira água da página trava um quadro de 3,5–8 s (rio aberto primeiro: 8 s; numa página nova depois de uma floresta: 4,5 s); a segunda água abre como a floresta (pior quadro ~0,9 s, o carregamento normal de cena). Não é do gerador: pintar água à mão pela primeira vez numa floresta também trava 3,6 s. Anotado em docs/pendencias.md (aquecer os programas da água ao abrir). Os objetos por cena são da contagem no Node (o estado do cliente não expôs a lista)."
+}

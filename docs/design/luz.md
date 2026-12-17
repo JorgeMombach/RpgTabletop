@@ -64,6 +64,8 @@ Imersão e beleza: agora que o mapa tem a placa de vídeo, a luz pode ficar no n
 - **Paredes vazadas e o sol**: as vazadas não seguram a luz das tochas e fazem sombra de sol curta (um terço da sombra de uma parede cheia). *(Chamada minha.)*
 - **Porta secreta para o jogador**: o jogador não recebe a porta secreta, então a luz da tocha dele passa por ela. Com a névoa ligada, o outro lado está coberto e nada aparece; sem névoa, a luz atravessa (como hoje a luz atravessa toda parede). *(Chamada minha: mandar a forma das paredes secretas sem a porta seria mudar o contrato e a regra da névoa; fica registrado como limite.)*
 
+**Luz contínua pela hora (B-31, 2026-12-14):** a luz da cena deixou de ser só quatro estados. Cada cena guarda a hora do dia (`minutes`) e se a noite tem lua (`moon`); a luz sai de `sceneLightAt` (`client/src/map/ground/sceneLight.ts`), que mistura pontos do dia (madrugada, amanhecer, manhã, meio-dia, tarde, entardecer, noite) com o sol andando de leste a oeste. Os quatro estados de antes continuam como faixa (`lightBand`, `shared/src/daylight.ts`: dia das 7h às 18h, entardecer das 5h às 7h e das 18h às 20h) para a névoa, a visão e o aviso de escuro, e as horas 15h30, 18h30 e 22h dão exatamente a luz de antes. O sol do relevo só é refeito a cada 30 minutos de jogo (custa caro).
+
 ## Fica com quem implementa
 
 - Como guardar as sombras (recorte de cada tocha como polígono desenhado numa textura, ou mapa de sombra por luz) e a resolução delas.

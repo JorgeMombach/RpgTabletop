@@ -1,0 +1,12 @@
+Texturas dos objetos do mapa (detalhe de madeira, ferro, barro e palha)
+
+Origem: ambientCG (https://ambientcg.com), por Lennart Demes.
+Licença: Creative Commons CC0 1.0 Universal (domínio público): pode copiar, modificar e distribuir, inclusive
+comercialmente, sem pedir permissão e sem atribuição obrigatória. https://docs.ambientcg.com/license/
+
+Arquivos (reduzidos para 512 px, só a cor e o relevo em normal GL), baixados em 2026-12-13:
+- madeira_escura_cor.jpg, madeira_escura_relevo.jpg: Wood060
+- madeira_gasta_cor.jpg, madeira_gasta_relevo.jpg: Wood059
+- ferro_cor.jpg, ferro_relevo.jpg: Metal041B
+- barro_cor.jpg, barro_relevo.jpg: Clay009
+- palha_cor.jpg, palha_relevo.jpg: ThatchedRoof001A

@@ -1,6 +1,5 @@
 import { stopAtWall, TORCH_FEET, type CombatantView, type MapConfig, type MapTorch, type Segment } from "@rpg/shared";
-import { TORCH_CELLS } from "../MapTorches";
-import { TORCH_MODELS, TORCH_RGB, torchColorIndex, torchFacing, torchOffset } from "../torchModels";
+import { TORCH_CELLS, TORCH_MODELS, TORCH_RGB, torchColorIndex, torchFacing, torchOffset } from "../torchModels";
 import { tokenCenter } from "../Torch";
 import type { LightSource } from "./lightPass";
 import { HELD_TORCH_ABOVE, TOKEN_HEIGHT, TORCH_HEIGHT } from "./shadowCasters";

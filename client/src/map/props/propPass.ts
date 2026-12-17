@@ -1,11 +1,13 @@
-import { ReliefHeights, type MapProp, type PropKind, type ReliefChunks } from "@rpg/shared";
-import { bindTextures, drawToImage, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
+import { ReliefHeights, type MapProp, type PropKind, type ReliefChunks, type TerrainChunks } from "@rpg/shared";
+import { bindTextures, drawToImage, finishImageRead, forgetImageRead, ProgramCache, startImageRead, type PendingImage, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
 import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import type { ReliefWindow } from "../ground/reliefTypes";
 import { CANOPY_BOTTOM } from "../ground/shadowCasters";
-import { PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
-import { PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
+import { leanVector, PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, propSlotKey, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
+import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
+import { FLOATING_KINDS, PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
+import { waterProbe } from "../terrain/drownedPlants";
 
 /** Tipos que saem da placa de vídeo (todos; o desenho do Konva fica só sem WebGL 2). */
 export const GPU_PROP_KINDS: ReadonlySet<PropKind> = SHAPED_KINDS;
@@ -16,8 +18,17 @@ const SWAYING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["tree", "pine", 
 /** Lado do atlas e camadas: 1 de lugares pequenos e 2 de grandes (2 × 4 bytes por ponto ≈ 96 MB na placa). */
 const ATLAS = 2048;
 const ATLAS_LAYERS = { small: 1, large: 2 };
-/** Formas assadas por quadro: uma floresta inteira aparece em poucos quadros, sem travar. */
+/**
+ * Pontos assados por quadro (lado²): uma floresta inteira aparece em poucos quadros, sem travar. Com o acabamento da
+ * 2.18 (B-28) uma forma grande a 96 pontos por casa leva ~1,6 ms na integrada do notebook: o orçamento são duas dessas
+ * (~3 ms); a 48 cabem 8, e o teto continua 6 por quadro. Sempre sai ao menos uma.
+ */
+const BAKE_POINTS_PER_FRAME = 2 * 327 * 327;
 const BAKE_PER_FRAME = 6;
+/** Unidade da primeira foto de detalhe (as aquarelas ficam nas 0 a 2 e o atlas nas 3 e 4). */
+const DETAIL_UNIT = 5;
+/** Nomes dos samplers das fotos, na ordem de `PROP_DETAIL_NAMES`. */
+const DETAIL_UNIFORMS = ["uWoodLight", "uWoodDark", "uIronTex", "uClayTex", "uStrawTex"] as const;
 /** Semente dos ícones do painel (a mesma de sempre: o ícone não muda). */
 const ICON_SEED = 17;
 /** Um nível do relevo tem 1,4 casa de altura (a mesma conta do relevo). */
@@ -33,6 +44,8 @@ export interface PropArt {
 interface Placed {
   prop: MapProp;
   base: number;
+  /** Barco ou destroços com o centro na água: balança (B-28). */
+  floating: boolean;
 }
 
 /**
@@ -53,6 +66,8 @@ export class PropPass {
   /** Triângulo da tela inteira, para assar (com o viewport no lugar). */
   private readonly triangle: WebGLBuffer;
   private readonly vertexArray: WebGLVertexArrayObject | null;
+  /** Fotos de detalhe (B-28), na ordem de `PROP_DETAIL_NAMES`; vazio até chegarem (os objetos saem sem a foto). */
+  private details: WebGLTexture[] = [];
   private placed: Placed[] = [];
   private faded: ReadonlySet<string> = new Set();
   private drag: { id: string; drag: PropDrag } | null = null;
@@ -62,12 +77,14 @@ export class PropPass {
   /** Alturas do relevo guardadas entre traços: só os pedaços perto do que mudou são refeitos (docs/design/desempenho.md). */
   private readonly reliefHeights = new ReliefHeights();
   /** Os últimos objetos e relevo recebidos (para reassentar quando as alturas do Worker chegam). */
-  private lastSet: { props: MapProp[]; relief: ReliefChunks } | null = null;
+  private lastSet: { props: MapProp[]; relief: ReliefChunks; terrain: TerrainChunks } | null = null;
   private frame = 0;
   /** Ícones do painel já desenhados (tipo|lado). */
   private readonly icons = new Map<string, HTMLCanvasElement>();
   /** A imagem do objeto que vai ser posto (B-12): uma vaga só, trocada a cada variação ou tamanho novo. */
   private ghostIcon: { key: string; canvas: HTMLCanvasElement } | null = null;
+  /** Ícones do catálogo pedidos à placa e ainda a caminho (B-23: lidos sem esperar por ela). */
+  private readonly iconReads = new Map<string, PendingImage>();
   /** Ficou forma da tela sem assar (precisa de mais quadros). */
   private waiting = false;
   /** Faixa em volta da tela (casas) de onde a sombra pode cair dentro: a última pedida pelo mapa de alturas. */
@@ -132,16 +149,37 @@ export class PropPass {
     for (const kind of GPU_PROP_KINDS) this.bakes.warm(kind, () => propBakeFragment(kind));
   }
 
-  /** Objetos da cena (só os tipos da placa) e o relevo (a base de cada um). */
-  setProps(props: MapProp[], relief: ReliefChunks) {
-    this.lastSet = { props, relief };
+  /** Fotos de detalhe juntadas (propDetails.ts): viram texturas que repetem, com mipmap. */
+  setDetails(images: PropDetailImage[]) {
+    const { gl } = this;
+    for (const texture of this.details) gl.deleteTexture(texture);
+    this.details = images.map(({ size, pixels }) => {
+      const texture = gl.createTexture();
+      if (!texture) throw new Error("textura");
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      return texture;
+    });
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    this.version++;
+  }
+
+  /** Objetos da cena (só os tipos da placa), o relevo (a base de cada um) e o terreno (o que boia está na água?). */
+  setProps(props: MapProp[], relief: ReliefChunks, terrain: TerrainChunks) {
+    this.lastSet = { props, relief, terrain };
+    const onWater = props.some((prop) => FLOATING_KINDS.has(prop.kind)) ? waterProbe(terrain) : null;
     if (this.ground?.relief !== relief) this.ground = { relief, groundAt: this.reliefHeights.sampler(relief) };
     const { groundAt } = this.ground;
     this.placed = props
       .filter((prop) => GPU_PROP_KINDS.has(prop.kind))
       .map((prop) => {
         const level = groundAt(prop.col, prop.row);
-        return { prop, base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0 };
+        return { prop, base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0, floating: onWater !== null && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row) };
       });
     this.version++;
   }
@@ -159,7 +197,7 @@ export class PropPass {
   acceptReliefHeights(windows: ReliefWindow[]) {
     for (const window of windows) this.reliefHeights.accept(window.key, window.heights);
     this.ground = null;
-    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief);
+    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief, this.lastSet.terrain);
   }
 
   /** Relevo inteiro novo (troca de cena, relevo apagado): as alturas guardadas não valem mais. */
@@ -186,8 +224,9 @@ export class PropPass {
     this.version++;
   }
 
-  /** Há planta balançando (o chão precisa de quadros). */
+  /** Há planta balançando ou barco boiando (o chão precisa de quadros e os objetos são redesenhados a cada um). */
   get swaying(): boolean {
+    if (this.placed.some(({ floating }) => floating)) return true;
     return this.wind !== null && this.wind.strength > 0 && this.placed.some(({ prop }) => SWAYING_KINDS.has(prop.kind));
   }
 
@@ -215,7 +254,7 @@ export class PropPass {
     });
   }
 
-  /** Assa até `BAKE_PER_FRAME` formas da tela; devolve se assou alguma (o desenho precisa ser refeito). */
+  /** Assa formas da tela até o orçamento do quadro (`BAKE_POINTS_PER_FRAME`, `BAKE_PER_FRAME`); devolve se assou alguma (o desenho precisa ser refeito). */
   bake(view: GroundView): boolean {
     const { gl } = this;
     this.frame++;
@@ -226,35 +265,38 @@ export class PropPass {
       large: visible.filter(({ prop }) => slotClassOf(prop.kind) === "large").length,
     });
     let baked = 0;
+    let bakedPoints = 0;
     this.waiting = false;
     // Os da tela primeiro; depois os de fora cuja sombra cai na tela (só esses não deixam o passo "esperando").
     const shown = new Set(visible);
     const nearby = this.onScreen(view, this.shadowMargin).filter((placed) => !shown.has(placed));
     for (const placed of [...visible, ...nearby]) {
       const { prop } = placed;
-      const found = this.atlas.slotFor(`${prop.kind}|${prop.seed}|${tier}`, slotClassOf(prop.kind), this.frame);
+      const key = propSlotKey(prop.kind, prop.seed, tier, prop.rotation);
+      const found = this.atlas.slotFor(key, slotClassOf(prop.kind), this.frame);
       if (!found || !found.fresh) continue;
-      if (baked >= BAKE_PER_FRAME) {
+      if (baked >= BAKE_PER_FRAME || (baked > 0 && bakedPoints + found.slot.side * found.slot.side > BAKE_POINTS_PER_FRAME)) {
         // sem vez neste quadro: devolve o lugar (vai ser pedido de novo, ainda fresco)
-        this.atlas.forget(`${prop.kind}|${prop.seed}|${tier}`);
+        this.atlas.forget(key);
         this.waiting = true;
         continue;
       }
       const program = this.bakes.get(prop.kind, () => propBakeFragment(prop.kind));
       if (!program) {
-        this.atlas.forget(`${prop.kind}|${prop.seed}|${tier}`);
+        this.atlas.forget(key);
         // programa compilando: `pending` já pede quadros pelo cache de programas
         continue;
       }
-      this.bakeOne(program, found.slot, prop.seed);
+      this.bakeOne(program, found.slot, prop.seed, prop.rotation);
       baked++;
+      bakedPoints += found.slot.side * found.slot.side;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (baked > 0) this.version++;
     return baked > 0;
   }
 
-  private bakeOne(program: Program, slot: PropSlot, seed: number) {
+  private bakeOne(program: Program, slot: PropSlot, seed: number, rotation: number) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.shapeTexture, 0, slot.layer);
@@ -267,6 +309,8 @@ export class PropPass {
     gl.uniform3f(uniformOf(gl, program, "uSlot"), slot.x, slot.y, slot.side);
     gl.uniform1f(uniformOf(gl, program, "uReach"), reach);
     gl.uniform1f(uniformOf(gl, program, "uSeed"), (seed % 997) + 0.5);
+    // em pé: a subida da tela no espaço do objeto (só os programas dos tipos em pé usam)
+    gl.uniform2f(uniformOf(gl, program, "uLeanVec"), ...leanVector(rotation));
     // o triângulo da tela inteira, no lugar (o vertex padrão lê o atributo 0)
     gl.bindVertexArray(null);
     useVertices(gl, this.triangle);
@@ -286,11 +330,11 @@ export class PropPass {
     const program = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     if (!program) return;
     this.upload(rows);
-    this.drawRows(program, rows.length, view, width, height, scene, time, art);
+    this.drawRows(program, rows.length, view, width, height, scene, time, art, layer === "below");
   }
 
   /** Desenha as linhas já enviadas no alvo ligado (tela inteira ou o ícone). */
-  private drawRows(program: Program, count: number, view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt) {
+  private drawRows(program: Program, count: number, view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt, contact: boolean) {
     const { gl } = this;
     const tier = this.atlas.currentTier;
     gl.useProgram(program.program);
@@ -318,6 +362,17 @@ export class PropPass {
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.slopeTexture);
     gl.uniform1i(uniformOf(gl, program, "uSlope"), 4);
+    // fotos de detalhe nas 5 a 9 (todas ou nenhuma: sem elas o desenho não lê as unidades)
+    const detailsReady = this.details.length === PROP_DETAIL_NAMES.length;
+    gl.uniform1i(uniformOf(gl, program, "uDetailOn"), detailsReady ? 1 : 0);
+    DETAIL_UNIFORMS.forEach((name, index) => {
+      gl.activeTexture(gl.TEXTURE0 + DETAIL_UNIT + index);
+      gl.bindTexture(gl.TEXTURE_2D, detailsReady ? this.details[index] : null);
+      gl.uniform1i(uniformOf(gl, program, name), DETAIL_UNIT + index);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    // sombra de contato só na camada de baixo dos tokens (nunca nos ícones nem por cima dos tokens)
+    gl.uniform1i(uniformOf(gl, program, "uContact"), contact ? 1 : 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vertexArray);
@@ -328,35 +383,52 @@ export class PropPass {
 
   /**
    * Ícone do tipo para o painel Objetos (docs/design/objetos.md): a forma de uma semente fixa, desenhada de dia num
-   * alvo pequeno e copiada para uma imagem guardada. `null` enquanto um programa compila (quem pede tenta de novo).
+   * alvo pequeno e copiada para uma imagem guardada. `null` enquanto um programa compila e, no catálogo, enquanto a placa
+   * desenha (a imagem é lida sem esperar por ela, B-23): quem pede tenta de novo.
    * Com `seed` (o objeto que vai ser posto, B-12): a forma dessa variação, numa vaga só (a próxima troca a anterior).
    */
   iconOf(kind: PropKind, side: number, art: PropArt, seed = ICON_SEED): HTMLCanvasElement | null {
     const { gl } = this;
     const iconKey = `${kind}|${side}|${seed}`;
-    const cached = seed === ICON_SEED ? this.icons.get(iconKey) : this.ghostIcon?.key === iconKey ? this.ghostIcon.canvas : undefined;
+    const catalog = seed === ICON_SEED;
+    const cached = catalog ? this.icons.get(iconKey) : this.ghostIcon?.key === iconKey ? this.ghostIcon.canvas : undefined;
     if (cached) return cached;
+    // ícone do catálogo já pedido à placa (B-23): pega se chegou, sem esperar por ela
+    const asked = catalog ? this.iconReads.get(iconKey) : undefined;
+    if (asked) {
+      const image = finishImageRead(gl, asked);
+      if (image === undefined) return null;
+      this.iconReads.delete(iconKey);
+      if (image) this.icons.set(iconKey, image);
+      return image;
+    }
     const draw = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     const bake = this.bakes.get(kind, () => propBakeFragment(kind));
     if (!draw || !bake) return null;
-    const key = `${kind}|${seed}|${this.atlas.currentTier}`;
+    const key = propSlotKey(kind, seed, this.atlas.currentTier, 0);
     const found = this.atlas.slotFor(key, slotClassOf(kind), this.frame);
     if (!found) return null;
-    if (found.fresh) this.bakeOne(bake, found.slot, seed);
-    const canvas = drawToImage(gl, side, side, () => {
+    if (found.fresh) this.bakeOne(bake, found.slot, seed, 0);
+    const drawIcon = () => {
       const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
-      this.upload([propRow({ prop, base: 0, faded: false, drag: null }, found.slot)]);
+      this.upload([propRow({ prop, base: 0, faded: false, floating: false, drag: null }, found.slot)]);
       // o objeto inteiro no quadrado: o alcance do tipo vai de uma borda à outra
       const view: GroundView = { offsetX: 0, offsetY: 0, cellPx: side / (2 * PROP_EXTENT[kind]), stageX: side / 2, stageY: side / 2, scale: 1, width: side, height: side, pixelRatio: 1 };
       const wind = this.wind;
       this.wind = null;
-      this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art);
+      this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art, false);
       this.wind = wind;
       return true;
-    });
-    if (!canvas) return null;
-    if (seed === ICON_SEED) this.icons.set(iconKey, canvas);
-    else this.ghostIcon = { key: iconKey, canvas };
+    };
+    if (catalog) {
+      // a imagem sai num dos próximos pedidos (quem pede já tenta de novo)
+      const pending = startImageRead(gl, side, side, drawIcon);
+      if (pending) this.iconReads.set(iconKey, pending);
+      return null;
+    }
+    // a prévia que segue o mouse precisa da imagem já (senão pisca o desenho 2D a cada variação)
+    const canvas = drawToImage(gl, side, side, drawIcon);
+    if (canvas) this.ghostIcon = { key: iconKey, canvas };
     return canvas;
   }
 
@@ -367,8 +439,8 @@ export class PropPass {
   private readyRows(list: Placed[], wait = true): Float32Array[] {
     const tier = this.atlas.currentTier;
     const rows: Float32Array[] = [];
-    for (const { prop, base } of list) {
-      const key = `${prop.kind}|${prop.seed}|${tier}`;
+    for (const { prop, base, floating } of list) {
+      const key = propSlotKey(prop.kind, prop.seed, tier, prop.rotation);
       const found = this.atlas.slotFor(key, slotClassOf(prop.kind), this.frame);
       if (!found) continue;
       if (found.fresh) {
@@ -378,7 +450,7 @@ export class PropPass {
         continue;
       }
       const drag = this.drag?.id === prop.id ? this.drag.drag : null;
-      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), drag }, found.slot));
+      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), floating, drag }, found.slot));
     }
     return rows;
   }
@@ -418,6 +490,11 @@ export class PropPass {
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shapeTexture);
     gl.uniform1i(uniformOf(gl, program, "uShape"), 3);
+    // os em pé leem a altura da coluna em pé no A da inclinação
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.slopeTexture);
+    gl.uniform1i(uniformOf(gl, program, "uSlope"), 4);
+    gl.activeTexture(gl.TEXTURE0);
     // topo pela maior (R) e começo pela menor (A): as copas num desenho à parte, com o começo acima das tochas baixas
     gl.enable(gl.BLEND);
     gl.blendEquationSeparate(gl.MAX, gl.MIN);
@@ -436,11 +513,14 @@ export class PropPass {
 
   dispose() {
     const { gl } = this;
+    for (const pending of this.iconReads.values()) forgetImageRead(gl, pending);
+    this.iconReads.clear();
     this.bakes.dispose();
     this.draws.dispose();
     this.heights.dispose();
     gl.deleteTexture(this.shapeTexture);
     gl.deleteTexture(this.slopeTexture);
+    for (const texture of this.details) gl.deleteTexture(texture);
     gl.deleteFramebuffer(this.framebuffer);
     gl.deleteBuffer(this.corners);
     gl.deleteBuffer(this.instances);

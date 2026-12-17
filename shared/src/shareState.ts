@@ -34,6 +34,23 @@ const MAP_ONLY = new Set<string>(["walls", "torches", "drawings", "fog", "sight"
  * `sight`, `props`, `bridges`, `stairs` ou `currents` pelo `state` não pode usar esta comparação.
  */
 export function samePanelProps<P extends { state: ClientState }>(a: Readonly<P>, b: Readonly<P>): boolean {
+  return samePanel(a, b, NOTHING, MAP_ONLY);
+}
+
+const NOTHING = new Set<string>();
+
+/**
+ * Como `samePanelProps`, ignorando também os campos dados (B-38): cada chat e cada rolagem é uma linha nova no log, e
+ * girar a hora ou o vento muda o clima; os painéis que não mostram isso redesenhavam a cada envio. Só passe aqui
+ * campos que o painel (e tudo o que ele desenha com o `state` recebido) não lê.
+ */
+export function panelPropsIgnoring(ignored: { state?: readonly (keyof ClientState)[]; battle?: readonly (keyof ClientState["battle"])[] }) {
+  const top = new Set<string>(ignored.state ?? []);
+  const battle = new Set<string>([...MAP_ONLY, ...(ignored.battle ?? [])]);
+  return <P extends { state: ClientState }>(a: Readonly<P>, b: Readonly<P>): boolean => samePanel(a, b, top, battle);
+}
+
+function samePanel<P extends { state: ClientState }>(a: Readonly<P>, b: Readonly<P>, ignoredTop: ReadonlySet<string>, ignoredBattle: ReadonlySet<string>): boolean {
   const keys = Object.keys(b) as (keyof P)[];
   if (keys.length !== Object.keys(a).length) return false;
   if (keys.some((k) => k !== "state" && a[k] !== b[k])) return false;
@@ -41,7 +58,7 @@ export function samePanelProps<P extends { state: ClientState }>(a: Readonly<P>,
   const n = b.state;
   if (s === n) return true;
   const top = Object.keys(n) as (keyof ClientState)[];
-  if (top.length !== Object.keys(s).length || top.some((k) => k !== "battle" && s[k] !== n[k])) return false;
+  if (top.length !== Object.keys(s).length || top.some((k) => k !== "battle" && !ignoredTop.has(k) && s[k] !== n[k])) return false;
   const battle = Object.keys(n.battle) as (keyof ClientState["battle"])[];
-  return battle.length === Object.keys(s.battle).length && battle.every((k) => MAP_ONLY.has(k) || s.battle[k] === n.battle[k]);
+  return battle.length === Object.keys(s.battle).length && battle.every((k) => ignoredBattle.has(k) || s.battle[k] === n.battle[k]);
 }

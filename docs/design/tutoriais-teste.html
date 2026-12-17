@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutoriais guiados: protótipo (B-34)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #141218; --leather: #1f1b25; --leather2: #2b2433; --seam: #3d3446; --sunk: #15121a;
+    --bronze: #a9844f; --bronze2: #d8b47a; --copper: #2f7d65; --copper2: #4fae8c; --blood: #a8323a;
+    --parch: #ece4d4; --parch2: #b9ae9c; --candle: #8a8073; --ally: #3f6fb0; --mob: #a8453a; --npc: #7d7466;
+    --cell: 48px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ink); color: var(--parch); font: 14px "Alegreya Sans", "Segoe UI", sans-serif; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, select { font: inherit; color: var(--parch); background: var(--sunk); border: 1px solid var(--seam); border-radius: 4px; padding: 4px 8px; }
+  input:focus { outline: 1px solid var(--bronze); }
+  svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  kbd { font: 11px "Segoe UI", sans-serif; border: 1px solid var(--seam); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: var(--parch2); background: var(--leather2); }
+
+  /* Faixa do protótipo (não faz parte do app). */
+  #proto { height: 34px; display: flex; align-items: center; gap: 14px; padding: 0 12px; background: #0c0a0e; border-bottom: 1px dashed #5a4a33; font-size: 13px; color: var(--candle); }
+  #proto b { color: var(--bronze2); font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid var(--seam); border-radius: 6px; overflow: hidden; background: var(--sunk); }
+  .seg button { border: 0; background: none; padding: 3px 10px; color: var(--parch2); }
+  .seg button.on { background: var(--bronze); color: #1a140c; font-weight: 700; }
+
+  .app { height: calc(100vh - 34px); display: grid; grid-template-rows: 48px 1fr; grid-template-columns: 320px 1fr 320px; }
+  .top { grid-column: 1 / 4; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: #1a171f; border-bottom: 1px solid #3a2f24; }
+  .brand { font: 700 18px Cinzel, Georgia, serif; color: var(--bronze2); display: flex; align-items: center; gap: 8px; }
+  .turn { flex: 1; text-align: center; color: var(--parch2); font-size: 14px; }
+  .turn strong { color: var(--bronze2); }
+  .btn { white-space: nowrap; border: 1px solid var(--seam); background: var(--leather2); border-radius: 5px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--bronze); }
+  .btn.main { background: var(--bronze); color: #1a140c; border-color: var(--bronze2); font-weight: 700; }
+  .btn.danger { background: none; border-color: var(--blood); color: #e39a9f; }
+  .btn.quiet { background: none; border-color: transparent; color: var(--parch2); }
+  .btn.sm { padding: 2px 8px; font-size: 13px; }
+  .icon { border: 1px solid transparent; background: none; border-radius: 5px; width: 30px; height: 30px; display: inline-grid; place-items: center; color: var(--parch2); }
+  .icon:hover { background: var(--leather2); color: var(--parch); }
+  .icon.on { background: var(--bronze); color: #1a140c; }
+  .search { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--seam); background: var(--sunk); border-radius: 6px; padding: 4px 10px; color: var(--candle); width: 230px; }
+  .search:hover { border-color: var(--bronze); color: var(--parch2); }
+  .search span { flex: 1; text-align: left; }
+
+  .col { overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--ink); }
+  .col.left { border-right: 1px solid #2a2430; }
+  .col.right { border-left: 1px solid #2a2430; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--seam); }
+  .tabs button { flex: 1; border: 0; background: none; padding: 8px 4px 6px; color: var(--parch2); border-bottom: 2px solid transparent; }
+  .tabs button.on { color: var(--bronze2); border-bottom-color: var(--bronze); }
+
+  .plate { position: relative; background: var(--leather); border: 1px solid var(--seam); border-radius: 6px; padding: 8px 10px 10px; box-shadow: inset 0 1px 0 #ffffff0a, 0 2px 6px #0006; }
+  .plate::before, .plate::after { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid var(--bronze); }
+  .plate::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+  .plate::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+  .ph { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: 26px; }
+  .ph h3 { margin: 0; font: 700 12px Cinzel, Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: var(--bronze2); display: flex; align-items: center; gap: 6px; }
+  .ph h3::before { content: ""; width: 7px; height: 7px; background: var(--bronze); transform: rotate(45deg); }
+  .ph .fill { flex: 1; height: 1px; background: linear-gradient(90deg, var(--bronze) 0, transparent); opacity: .5; }
+  .hint { color: var(--candle); font-size: 12px; }
+
+  /* Linhas limpas (E): os ícones só aparecem ao passar o mouse ou com a linha escolhida. */
+  .row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; border: 1px solid transparent; cursor: pointer; min-height: 34px; }
+  .row:hover { background: var(--leather2); }
+  .row.sel { border-color: var(--bronze); background: var(--leather2); }
+  .row.turn-row { border-color: var(--bronze); background: #2b2433; }
+  .row .name { flex: 1; min-width: 0; }
+  .row .name small { color: var(--candle); }
+  .row .hov { display: flex; gap: 2px; opacity: 0; transition: opacity .12s; }
+  .row:hover .hov, .row.sel .hov { opacity: 1; }
+  .row .state { color: var(--candle); display: flex; gap: 4px; }
+  .ini { width: 26px; text-align: right; color: var(--bronze2); font-weight: 700; }
+  .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; flex: none; border: 2px solid #0008; }
+  .hpbar { height: 6px; background: var(--sunk); border: 1px solid var(--seam); border-radius: 3px; overflow: hidden; margin-top: 2px; }
+  .hpbar i { display: block; height: 100%; background: var(--copper2); }
+  .switch { width: 30px; height: 16px; border-radius: 8px; background: var(--seam); position: relative; border: 0; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--parch2); transition: left .15s; }
+  .switch.on { background: var(--bronze); }
+  .switch.on::after { left: 16px; background: #1a140c; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { border: 1px solid var(--copper); color: #bfe8d8; background: #2f7d6526; border-radius: 10px; padding: 1px 8px; font-size: 12px; }
+  .chip.bad { border-color: var(--blood); color: #f0b4b8; background: #a8323a26; }
+  .chip.add { border-style: dashed; color: var(--parch2); background: none; border-color: var(--seam); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; }
+  .grid2 .btn { justify-content: center; padding: 4px; font-size: 13px; }
+
+  /* Mapa */
+  .map { position: relative; overflow: hidden; background: #2c3a22 url(grass_01.webp); background-size: 280px; }
+  .board { position: absolute; left: 50%; top: 50%; width: calc(var(--cell) * 18); height: calc(var(--cell) * 12); transform: translate(-50%, -46%); background-image: linear-gradient(#0005 1px, transparent 1px), linear-gradient(90deg, #0005 1px, transparent 1px); background-size: var(--cell) var(--cell); box-shadow: 0 0 0 9999px #00000040; }
+  .tok { position: absolute; width: calc(var(--cell) - 8px); height: calc(var(--cell) - 8px); margin: 4px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; border: 3px solid #120e0a; box-shadow: 0 4px 8px #000a; cursor: pointer; user-select: none; }
+  .tok.sel { outline: 2px solid var(--bronze2); outline-offset: 3px; }
+  .tok.cur { box-shadow: 0 0 0 3px #d8b47a88, 0 4px 8px #000a; }
+  .tok.hidden { opacity: .45; }
+  .tok .pl { position: absolute; bottom: -16px; font-size: 11px; background: #000a; padding: 0 5px; border-radius: 3px; white-space: nowrap; font-weight: 500; }
+  .obj { position: absolute; width: calc(var(--cell) - 14px); height: calc(var(--cell) - 18px); margin: 9px 7px; border-radius: 4px; background: linear-gradient(#7a5530, #4a3018); border: 2px solid #2a1a0c; cursor: context-menu; }
+  .obj.door { width: 10px; height: var(--cell); margin: 0 calc(var(--cell) / 2 - 5px); background: #6b4423; }
+  .wall { position: absolute; background: #6f675c; border: 1px solid #2c2822; }
+
+  .maptools { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; align-items: center; padding: 4px; background: #1f1b25ee; border: 1px solid var(--seam); border-radius: 8px; box-shadow: 0 4px 12px #0008; z-index: 5; }
+  .maptools .btn { border-color: transparent; background: none; color: var(--parch2); padding: 4px 8px; }
+  .maptools .btn.on { background: var(--bronze); color: #1a140c; }
+  .sep { width: 1px; align-self: stretch; background: var(--seam); margin: 2px 4px; }
+  /* Construir (A): barra vertical colada no mapa. */
+  .buildbar { position: absolute; left: 10px; top: 60px; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: #1f1b25ee; border: 1px solid var(--seam); border-radius: 8px; z-index: 5; }
+  .buildbar .icon { width: 36px; height: 34px; position: relative; }
+  .buildbar .icon .k { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: var(--candle); }
+  .buildbar .icon.on .k { color: #1a140c; }
+  .buildopts { position: absolute; left: 62px; top: 60px; width: 230px; z-index: 5; }
+  .sky { position: absolute; top: 10px; right: 12px; width: 62px; height: 62px; border-radius: 50%; border: 2px solid var(--bronze); background: radial-gradient(circle at 50% 75%, #f3cf6a 0 8px, transparent 9px), linear-gradient(#7fb2d9, #e9b47a); display: grid; place-items: end center; padding-bottom: 4px; font: 700 12px Cinzel, Georgia, serif; color: #1a140c; cursor: pointer; z-index: 5; box-shadow: 0 4px 12px #0008; }
+  .skypop { position: absolute; top: 80px; right: 12px; width: 250px; z-index: 6; }
+
+  /* Barra flutuante do token (B) */
+  .floatbar { position: absolute; z-index: 8; display: flex; align-items: center; gap: 4px; padding: 4px; background: #1f1b25f5; border: 1px solid var(--bronze); border-radius: 8px; box-shadow: 0 6px 16px #000b; transform: translate(-50%, -100%); white-space: nowrap; }
+  .floatbar input { width: 54px; padding: 3px 6px; }
+  .floatbar .btn { padding: 3px 8px; font-size: 13px; }
+  .floatbar .dmg { border-color: var(--blood); color: #f0b4b8; background: none; }
+  .floatbar .heal { border-color: var(--copper); color: #bfe8d8; background: none; }
+  .menu { position: fixed; z-index: 55; min-width: 220px; background: #1f1b25; border: 1px solid var(--seam); border-radius: 8px; box-shadow: 0 8px 24px #000c; padding: 4px; }
+  .menu .lbl { padding: 4px 8px; font-size: 12px; color: var(--candle); }
+  .menu button { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px; border-radius: 5px; text-align: left; }
+  .menu button:hover { background: var(--leather2); }
+  .menu button span { flex: 1; }
+  .menu button.red { color: #e39a9f; }
+  .menu hr { border: 0; border-top: 1px solid var(--seam); margin: 4px 0; }
+
+  /* Barra de ação (C) */
+  .actionbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; display: flex; gap: 10px; align-items: stretch; padding: 8px 10px; background: #1f1b25f2; border: 1px solid var(--seam); border-radius: 10px; box-shadow: 0 6px 18px #000b; max-width: calc(100% - 40px); }
+  .actionbar .who { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-right: 10px; border-right: 1px solid var(--seam); font-size: 12px; color: var(--parch2); }
+  .ag { display: flex; flex-direction: column; gap: 4px; }
+  .ag .t { font: 700 10px Cinzel, Georgia, serif; letter-spacing: .12em; color: var(--bronze2); text-transform: uppercase; }
+  .ag .bs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .act { border: 1px solid var(--seam); background: var(--leather2); border-radius: 6px; padding: 4px 9px; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; min-width: 96px; }
+  .act:hover { border-color: var(--bronze); }
+  .act b { font-weight: 600; font-size: 13px; }
+  .act small { color: var(--parch2); font-size: 12px; }
+  .act.ready { border-color: var(--blood); background: #a8323a22; }
+  .pips { display: flex; gap: 3px; align-items: center; font-size: 11px; color: var(--candle); }
+  .pip { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--bronze); background: var(--bronze); cursor: pointer; }
+  .pip.off { background: none; }
+  .res { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+
+  /* Dados (C) */
+  .dice { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .dice button { border: 1px solid var(--seam); background: var(--leather2); border-radius: 5px; padding: 5px 0; font-weight: 700; font-size: 13px; }
+  .dice button:hover { border-color: var(--bronze); }
+  .log { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; background: var(--sunk); border: 1px solid var(--seam); border-radius: 6px; padding: 6px; font-size: 13px; }
+  .log div b { color: var(--bronze2); }
+  .tag { font-size: 11px; color: var(--parch2); border: 1px solid var(--seam); border-radius: 10px; padding: 0 7px; }
+
+  /* Paleta de comandos (D) */
+  .pal-back { position: fixed; inset: 0; background: #0008; z-index: 55; display: flex; justify-content: center; padding-top: 12vh; }
+  .pal { width: 560px; max-height: 60vh; display: flex; flex-direction: column; background: #1f1b25; border: 1px solid var(--bronze); border-radius: 10px; box-shadow: 0 16px 40px #000; overflow: hidden; }
+  .pal input { border: 0; border-bottom: 1px solid var(--seam); border-radius: 0; padding: 12px 14px; font-size: 16px; background: none; outline: none; }
+  .pal .list { overflow-y: auto; padding: 4px; }
+  .pal .grp { padding: 6px 10px 2px; font: 700 10px Cinzel, Georgia, serif; letter-spacing: .12em; color: var(--candle); text-transform: uppercase; }
+  .pal .it { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+  .pal .it.on { background: var(--leather2); outline: 1px solid var(--bronze); }
+  .pal .it span { flex: 1; }
+  .pal .it em { font-style: normal; color: var(--candle); font-size: 12px; }
+
+  .toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 58; pointer-events: none; }
+  .toast { background: #1f1b25; border: 1px solid var(--bronze); border-radius: 8px; padding: 8px 14px; box-shadow: 0 6px 18px #000b; }
+
+  /* ===== Tutorial (B-34) ===== */
+  /* Destaque: o recorte não bloqueia cliques (pointer-events: none). */
+  .tour-hole { position: fixed; z-index: 50; pointer-events: none; border-radius: 8px; transition: left .25s, top .25s, width .25s, height .25s; }
+  .tour-hole.recorte { box-shadow: 0 0 0 9999px #0a080ccc, 0 0 0 2px var(--bronze2), 0 0 18px 4px #d8b47a66; }
+  .tour-hole.contorno { box-shadow: 0 0 0 2px var(--bronze2), 0 0 22px 6px #d8b47a88; animation: tour-pulse 1.6s ease-in-out infinite; }
+  .tour-hole.farol { box-shadow: 0 0 0 9999px #0a080c80, 0 0 0 2px var(--bronze2), 0 0 26px 8px #d8b47a77; animation: tour-pulse 1.6s ease-in-out infinite; }
+  @keyframes tour-pulse { 50% { outline: 2px solid #d8b47a55; outline-offset: 6px; } }
+  .tour-box { position: fixed; z-index: 60; width: 300px; padding: 10px 12px 10px; }
+  .tour-box .count { font: 700 10px Cinzel, Georgia, serif; letter-spacing: .12em; color: var(--candle); text-transform: uppercase; }
+  .tour-box p { margin: 6px 0 10px; line-height: 1.4; }
+  .tour-box .bar { height: 3px; background: var(--sunk); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  .tour-box .bar i { display: block; height: 100%; background: var(--bronze); }
+  .tour-box .foot { display: flex; align-items: center; gap: 6px; }
+  .tour-box .wait { color: var(--candle); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .tour-box .wait::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--bronze2); animation: tour-blink 1.2s infinite; }
+  @keyframes tour-blink { 50% { opacity: .2; } }
+  .tour-box.done { border-color: var(--copper2); }
+  .tour-arrow { position: absolute; width: 12px; height: 12px; background: var(--leather); border: 1px solid var(--seam); transform: rotate(45deg); }
+  /* Janela Tutoriais */
+  .modal-back { position: fixed; inset: 0; background: #0009; z-index: 45; display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh; }
+  .modal { width: 460px; }
+  .trail { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }
+  .trail:hover { background: var(--leather2); border-color: var(--seam); }
+  .trail.off { opacity: .5; cursor: default; }
+  .trail .tn { flex: 1; }
+  .trail .tn small { display: block; color: var(--candle); }
+  .trail .ok { color: var(--copper2); }
+  /* Aviso da primeira vez */
+  .first { position: absolute; left: 14px; bottom: 14px; width: 290px; z-index: 7; }
+  /* Cartão Preparar a mesa (já existe no app; aqui só com o link novo) */
+  .setup-step { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .setup-num { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--bronze); display: grid; place-items: center; font-size: 12px; color: var(--bronze2); }
+  .link { background: none; border: 0; padding: 0; color: var(--bronze2); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* Notas para o dono */
+  .notes { position: fixed; right: 12px; top: 44px; width: 340px; z-index: 35; max-height: 80vh; overflow-y: auto; }
+  .notes li { margin-bottom: 6px; }
+  .notes b { color: var(--bronze2); }
+</style>
+</head>
+<body>
+<div id="proto"></div>
+<div class="app" id="app"></div>
+<div class="toasts" id="toasts"></div>
+<div id="tour"></div>
+
+<script>
+// Protótipo clicável do B-32 (docs/design/fluxos.md): A modos Preparar/Jogar, B barra do token e menus no mapa,
+// C barra de ação e Dados enxuto, D paleta Ctrl+K, E linhas limpas. Dados de mentira; nada vai para servidor.
+
+const P = {
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+  search: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  school: '<path d="M22 9L12 5 2 9l10 4 10-4v6"/><path d="M6 10.6V16a6 3 0 0 0 12 0v-5.4"/>',
+  check: '<path d="M5 12l5 5L20 7"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
+  hammer: '<path d="M14 6l4 4-2 2-4-4z"/><path d="M12 8l-8 8 2 2 8-8"/><path d="M14 6l2-2 4 4-2 2"/>',
+  hand: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-3 8-7 8s-6-3-7-6l-1-3a1.5 1.5 0 0 1 3-1l1 2"/>',
+  ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  sparkles: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+  pointer: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/>',
+  pencil: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+  fog: '<path d="M4 9h12M6 13h14M4 17h12"/>',
+  focus: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18"/><path d="M10.5 6.2A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5-1.4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
+  dots: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 3 2 0-2 0-3 0-5z"/>',
+  sword: '<path d="M14 4h6v6L9 21l-6-6z"/><path d="M6 12l6 6"/>',
+  heart: '<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z"/>',
+  wall: '<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>',
+  torch: '<path d="M10 21h4l1-10H9z"/><path d="M12 3c1 2 3 3 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5z"/>',
+  chest: '<rect x="3" y="8" width="18" height="12" rx="1"/><path d="M3 12h18M5 8a7 4 0 0 1 14 0M11 12v3h2v-3"/>',
+  box: '<path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
+  brush: '<path d="M14 4l6 6-7 7-6-6z"/><path d="M7 11l-3 6 3 3 6-3"/>',
+  mountain: '<path d="M3 20l6-10 4 6 3-4 5 8z"/>',
+  layers: '<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>',
+  floor: '<rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/>',
+  bridge: '<path d="M3 16h18M5 16v-4a7 4 0 0 1 14 0v4"/>',
+  stairs: '<path d="M4 20h4v-4h4v-4h4V8h4"/>',
+  frame: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  table: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/>',
+  scroll: '<path d="M6 4h11a3 3 0 0 1 0 6H8M6 4a3 3 0 0 0 0 6v10h11"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  door: '<rect x="6" y="3" width="12" height="18"/><circle cx="15" cy="12" r="1"/>',
+  ping: '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+  users: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 6"/>',
+  skull: '<path d="M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14z"/><circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/>',
+};
+const CELL = 48;
+const ico = (name) => `<svg class="i" viewBox="0 0 24 24">${P[name] ?? ""}</svg>`;
+
+let C = [
+  { id: "lyra", name: "Lyra", type: "ally", owner: "Bia", color: "#3f6fb0", hp: 14, max: 18, ac: 13, pos: [7, 6], ini: 18, cond: ["Concentração"],
+    attacks: [{ n: "Adaga", b: 5, d: "1d4+3" }],
+    spells: [{ n: "Raio de fogo", lv: 0, b: 5, d: "2d10" }, { n: "Mísseis mágicos", lv: 1, d: "3d4+3" }, { n: "Bola de fogo", lv: 3, d: "8d6", area: true }],
+    slots: { 1: [4, 3], 2: [3, 3], 3: [2, 1] }, res: [] },
+  { id: "thorin", name: "Thorin", type: "ally", owner: "Ana", color: "#2f5e9a", hp: 24, max: 30, ac: 18, pos: [8, 7], ini: 12, cond: [],
+    attacks: [{ n: "Machado de batalha", b: 6, d: "1d8+4" }, { n: "Besta leve", b: 3, d: "1d8+1" }],
+    spells: [], slots: {}, res: [{ n: "Retomar o fôlego", u: 1, m: 1 }, { n: "Surto de ação", u: 1, m: 1 }] },
+  { id: "g1", name: "Goblin 1", type: "mob", color: "#a8453a", hp: 7, max: 7, ac: 15, pos: [12, 4], ini: 15, cond: [], group: "Goblins",
+    attacks: [{ n: "Cimitarra", b: 4, d: "1d6+2" }, { n: "Arco curto", b: 4, d: "1d6+2" }], spells: [], slots: {}, res: [] },
+  { id: "g2", name: "Goblin 2", type: "mob", color: "#a8453a", hp: 3, max: 7, ac: 15, pos: [13, 6], ini: 15, cond: ["Caído"], group: "Goblins",
+    attacks: [{ n: "Cimitarra", b: 4, d: "1d6+2" }, { n: "Arco curto", b: 4, d: "1d6+2" }], spells: [], slots: {}, res: [] },
+  { id: "ogro", name: "Ogro", type: "mob", color: "#8a3a2a", hp: 59, max: 59, ac: 11, pos: [15, 3], ini: 8, cond: [], hidden: true,
+    attacks: [{ n: "Clava grande", b: 6, d: "2d8+4" }], spells: [], slots: {}, res: [] },
+  { id: "tav", name: "Taverneiro", type: "npc", color: "#7d7466", hp: 10, max: 10, ac: 10, pos: [3, 9], ini: null, cond: [], attacks: [], spells: [], slots: {}, res: [] },
+];
+let OBJ = [
+  { id: "bau", kind: "chest", name: "Baú", pos: [10, 9] },
+  { id: "porta", kind: "door", name: "Porta", pos: [5, 3] },
+];
+const EFFECTS = [
+  { id: "e1", name: "Névoa obscurecente", by: "Lyra", on: true, rounds: 8 },
+  { id: "e2", name: "Fogo no chão", by: "Mestre", on: true, rounds: null, dmg: "1d6 fogo" },
+];
+const SCENES = ["Taverna do Javali", "Estrada da floresta", "Covil dos goblins"];
+const TABLES = ["Encontros na estrada", "Loot de goblin", "Nomes de taverna"];
+const SOUNDS = ["Trovão", "Explosão", "Espada", "Sino", "Gongo", "Tambores", "Flecha", "Magia", "Raio", "Moedas"];
+const WEATHERS = ["Sem clima", "Chuva", "Tempestade", "Neve", "Neblina", "Vento", "Calor"];
+const BUILD = [
+  { id: "walls", n: "Paredes", k: "G", i: "wall" }, { id: "torches", n: "Tochas", k: "L", i: "torch" }, { id: "chests", n: "Baús", k: "J", i: "chest" },
+  { id: "props", n: "Objetos", k: "O", i: "box" }, { id: "paint", n: "Pintar efeitos", k: "E", i: "brush" }, { id: "terrain", n: "Terreno", k: "M", i: "layers" },
+  { id: "relief", n: "Relevo", k: "N", i: "mountain" }, { id: "floor", n: "Piso", k: "K", i: "floor" }, { id: "bridge", n: "Ponte", k: "U", i: "bridge" },
+  { id: "stair", n: "Escada", k: "Y", i: "stairs" }, { id: "frame", n: "Moldura", k: "", i: "frame" },
+];
+const CONDITIONS = ["Caído", "Envenenado", "Atordoado", "Agarrado", "Cego", "Amedrontado", "Invisível", "Paralisado", "Contido", "Concentração"];
+
+const S = {
+  role: "gm", mode: "jogar", leftTab: "combate", combat: false, turn: 0, selected: null,
+  // Tutorial (B-34)
+  tour: null, tourList: false, firstVisit: { gm: true, player: true }, doneTrails: [], tourStyle: "recorte", boxPos: "lado",
+  tut: null, saved: false, setupLink: true,
+  buildOpen: false, tool: "move", buildTool: null, float: null, menu: null, palette: null,
+  clock: { day: 3, min: 14 * 60 + 30 }, weather: "Sem clima", intensity: 60, skyOpen: false,
+  diceMore: false, hidden: true, ready: null, aim: false, log: [], notes: true,
+};
+const me = () => (S.role === "gm" ? "Mestre" : "Ana");
+const gm = () => S.role === "gm";
+const byId = (id) => C.find((c) => c.id === id);
+const canEdit = (c) => gm() || (c.type === "ally" && c.owner === "Ana");
+const order = () => C.filter((c) => c.ini !== null).sort((a, b) => b.ini - a.ini);
+const current = () => order()[S.turn % order().length];
+const fmtTime = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+function roll(expr) {
+  const m = /^(\d*)d(\d+)([+-]\d+)?$/.exec(expr.replace(/\s/g, ""));
+  if (!m) return { total: 0, text: expr };
+  const n = Number(m[1] || 1), f = Number(m[2]), mod = Number(m[3] || 0);
+  const dice = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * f));
+  const total = dice.reduce((a, b) => a + b, 0) + mod;
+  return { total, text: `${expr}: [${dice.join(", ")}]${mod ? (mod > 0 ? " + " + mod : " − " + -mod) : ""} = ${total}` };
+}
+function log(html) { S.log.unshift(html); if (S.log.length > 30) S.log.pop(); }
+function toast(text) {
+  const el = document.createElement("div");
+  el.className = "toast"; el.innerHTML = text;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+// ---------- Faixa do protótipo ----------
+function renderProto() {
+  document.getElementById("proto").innerHTML = `
+    <b>Protótipo B-34</b>
+    <span>Papel</span>
+    <span class="seg"><button data-a="role:gm" class="${gm() ? "on" : ""}">Mestre</button><button data-a="role:player" class="${gm() ? "" : "on"}">Jogador (Ana)</button></span>
+    <label><input type="checkbox" data-a="combat" ${S.combat ? "checked" : ""}> Em combate</label>
+    <span>Destaque</span>
+    <span class="seg">${[["recorte", "A · Recorte"], ["farol", "B · Farol"], ["contorno", "C · Só contorno"]].map(([id, n]) => `<button data-a="tourstyle:${id}" class="${S.tourStyle === id ? "on" : ""}">${n}</button>`).join("")}</span>
+    <span>Caixa</span>
+    <span class="seg"><button data-a="boxpos:lado" class="${S.boxPos === "lado" ? "on" : ""}">Ao lado</button><button data-a="boxpos:canto" class="${S.boxPos === "canto" ? "on" : ""}">Canto fixo</button></span>
+    <span style="flex:1"></span>
+    <button class="btn sm" data-a="firstagain">Aviso de novo</button>
+    <button class="btn sm" data-a="notes">O que olhar</button>`;
+}
+
+// ---------- Barra do topo ----------
+function renderTop() {
+  const cur = current();
+  const turn = S.combat ? `Round 2 · vez de <strong>${cur.group ?? cur.name}</strong>` : `Dia ${S.clock.day} · ${fmtTime(S.clock.min)}`;
+  return `<header class="top">
+    <div class="brand">${ico("dice")} Jamal's Tabletop</div>
+    ${gm() ? `<span class="seg" data-tour="mode" title="Preparar a cena ou jogar: os jogadores não veem diferença"><button data-a="mode:preparar" class="${S.mode === "preparar" ? "on" : ""}">Preparar</button><button data-a="mode:jogar" class="${S.mode === "jogar" ? "on" : ""}">Jogar</button></span>` : ""}
+    <div class="turn">${turn}</div>
+    <button class="search" data-a="palette" data-tour="search">${ico("search")}<span>Buscar ou fazer…</span><kbd>Ctrl K</kbd></button>
+    <button class="icon" title="Diário da campanha">${ico("book")}</button>
+    <button class="icon ${S.tourList || S.tour ? "on" : ""}" title="Tutoriais" aria-label="Tutoriais" data-a="tourlist" data-tour="tour-btn">${ico("school")}</button>
+    <button class="icon" title="Configurações (mesa e este dispositivo)">${ico("gear")}</button>
+    <button class="btn" data-a="namemenu">${ico("user")} ${me()} <span class="tag">${gm() ? "Mestre" : "Jogador"}</span></button>
+  </header>`;
+}
+
+// ---------- Coluna esquerda ----------
+function rowCombatant(c, opts = {}) {
+  const sel = S.selected === c.id ? "sel" : "";
+  const turn = opts.turn ? "turn-row" : "";
+  const st = [c.hidden ? ico("eyeOff") : "", c.cond.includes("Caído") ? ico("skull") : ""].join("");
+  const hp = gm() || c.type === "ally" ? `<div class="hpbar"><i style="width:${(100 * c.hp) / c.max}%"></i></div>` : "";
+  const hov = opts.icons ?? "";
+  return `<div class="row ${sel} ${turn}" data-a="select:${c.id}" data-ctx="tok:${c.id}">
+    ${opts.ini !== undefined ? `<span class="ini">${opts.ini}</span>` : ""}
+    <span class="av" style="background:${c.color}">${c.name.slice(0, 2).toUpperCase()}</span>
+    <div class="name">${c.name} ${c.owner ? `<small>· ${c.owner}</small>` : ""}${hp}</div>
+    <span class="state">${st}</span>
+    <span class="hov">${hov}</span>
+  </div>`;
+}
+
+function panelInitiative() {
+  const list = order().filter((c) => gm() || !c.hidden);
+  const cur = current();
+  const rows = list.map((c) =>
+    rowCombatant(c, { ini: c.ini, turn: S.combat && c === cur, icons: gm() ? `<button class="icon" title="Rolar de novo">${ico("dice")}</button><button class="icon" title="Mais (subir, descer, editar número)" data-a="rowmenu:${c.id}">${ico("dots")}</button>` : "" })
+  ).join("");
+  const mine = S.combat && !gm() && cur.owner === "Ana";
+  const head = gm()
+    ? (S.combat
+      ? `<button class="btn main sm" data-a="next">Próximo turno <kbd>N</kbd></button><button class="icon" title="Turno anterior, encerrar, iniciativa de novo" data-a="combatmenu">${ico("dots")}</button>`
+      : `<button class="btn main sm" data-a="start">Iniciar combate</button>`)
+    : "";
+  const prep = C.filter((c) => c.pos && c.type !== "npc").map((c) => `<div class="row"><span class="ini">${c.ini ?? "—"}</span><span class="av" style="background:${c.color}">${c.name.slice(0, 2).toUpperCase()}</span><div class="name">${c.name}</div>${c.type === "ally" && c.ini === null && gm() ? `<button class="btn sm" data-a="setini:${c.id}" data-tour="ini-${c.id}">Digitar 14</button>` : ""}</div>`).join("");
+  return `<section class="plate" data-tour="initiative"><div class="ph"><h3>Iniciativa</h3><span class="fill"></span>${head}</div>
+    ${S.combat ? rows : `${gm() ? `<button class="btn sm" data-a="rollmobs" data-tour="rollmobs" style="margin-bottom:6px">${ico("dice")} Rolar mobs em campo</button>` : ""}${prep}`}
+    ${S.combat && (gm() || mine) ? `<div class="chips" style="margin-top:8px"><span class="chip">Ação</span><span class="chip add">Ação bônus</span><span class="chip">Movimento</span><span class="chip add">Reação</span>${mine ? `<button class="btn sm main" style="margin-left:auto" data-a="next">Passar a vez</button>` : ""}</div>` : ""}
+  </section>`;
+}
+function panelList(title, type, addLabel) {
+  const rows = C.filter((c) => c.type === type).map((c) =>
+    rowCombatant(c, { icons: `<button class="icon" title="${c.hidden ? "Revelar" : "Ocultar"} (H)" data-a="hide:${c.id}">${ico(c.hidden ? "eye" : "eyeOff")}</button><button class="icon" title="Remover (Del)" data-a="remove:${c.id}">${ico("trash")}</button>` })
+  ).join("");
+  return `<section class="plate"><div class="ph"><h3>${title}</h3><span class="fill"></span>${addLabel ? `<button class="btn sm" data-a="toast:${addLabel}">${ico("plus")} ${addLabel}</button>` : ""}</div>${rows || `<div class="hint">Ninguém.</div>`}</section>`;
+}
+function panelAllies() {
+  const rows = C.filter((c) => c.type === "ally").map((c) => rowCombatant(c, { icons: canEdit(c) ? `<button class="icon" title="Ficha" data-a="toast:Ficha de ${c.name}">${ico("scroll")}</button>` : "" })).join("");
+  return `<section class="plate" data-tour="allies"><div class="ph"><h3>Aliados</h3><span class="fill"></span>${gm() ? `<button class="icon" title="Descanso para todos, fichas em arquivo, + Aliado" data-a="toast:Menu dos aliados">${ico("dots")}</button>` : ""}</div>${rows}</section>`;
+}
+function panelEffects() {
+  const rows = (S.tut ? [] : EFFECTS).map((e) => `<div class="row"><div class="name">${e.name} <small>· ${e.by}${e.rounds ? ` · ${e.rounds} rodadas` : ""}${e.dmg ? ` · ${e.dmg}/turno` : ""}</small></div>
+    <span class="hov"><button class="icon" title="Transformar">${ico("sparkles")}</button><button class="icon" title="Dano por turno">${ico("flame")}</button><button class="icon" title="Remover">${ico("trash")}</button></span>
+    <button class="switch ${e.on ? "on" : ""}" data-a="effect:${e.id}" title="Ligar / desligar"></button></div>`).join("");
+  return `<section class="plate"><div class="ph"><h3>Efeitos no mapa</h3><span class="fill"></span></div>${rows}</section>`;
+}
+function panelClock() {
+  const night = S.clock.min < 6 * 60 || S.clock.min >= 19 * 60;
+  return `<section class="plate"><div class="ph"><h3>Hora e clima</h3><span class="fill"></span></div>
+    <div style="display:flex;align-items:baseline;gap:8px"><span style="font:700 22px Cinzel,Georgia,serif;color:var(--bronze2)">${fmtTime(S.clock.min)}</span><span class="hint">Dia ${S.clock.day} · ${night ? "noite" : "dia"} · a luz do mapa segue esta hora</span></div>
+    <div style="display:flex;gap:4px;margin:8px 0;flex-wrap:wrap"><button class="btn sm" data-a="time:60">Passar 1 h</button><button class="btn sm" data-a="time:480">Passar 8 h</button><button class="btn sm" data-a="toast:Viajar: quantas horas?">Viajar…</button><button class="btn sm quiet" data-a="toast:Acertar dia e hora">Acertar</button></div>
+    <div style="display:flex;gap:6px;align-items:center"><select data-a="weather">${WEATHERS.map((w) => `<option ${w === S.weather ? "selected" : ""}>${w}</option>`).join("")}</select>
+    ${S.weather !== "Sem clima" ? `<input type="range" min="0" max="100" value="${S.intensity}" data-a="intensity" style="flex:1" title="Intensidade">` : ""}</div>
+  </section>`;
+}
+function panelSounds() {
+  return `<section class="plate"><div class="ph"><h3>Sons</h3><span class="fill"></span><button class="btn sm quiet" data-a="toast:Música e ambiente: três canais, volume">${ico("music")} Música e ambiente</button></div>
+    <div class="grid2">${SOUNDS.map((s) => `<button class="btn" data-a="sound:${s}">${s}</button>`).join("")}</div></section>`;
+}
+function panelShow() {
+  return `<section class="plate"><div class="ph"><h3>Mostrar para a mesa</h3><span class="fill"></span></div>
+    <input placeholder="Título" style="width:100%;margin-bottom:4px"><input placeholder="Texto ou imagem…" style="width:100%">
+    <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn sm main" data-a="toast:Mostrando para todos">Mostrar para todos</button></div></section>`;
+}
+function panelTables(edit) {
+  const rows = TABLES.map((t) => `<div class="row" data-a="${edit ? "toast:Editar " + t : "table:" + t}"><span class="name">${t}</span><span class="hov">${edit ? `<button class="icon" title="Apagar">${ico("trash")}</button>` : `<button class="icon" title="Rolar só para mim">${ico("eyeOff")}</button><button class="icon" title="Editar">${ico("pencil")}</button>`}</span>${edit ? "" : `<span class="state">${ico("dice")}</span>`}</div>`).join("");
+  return `<section class="plate"><div class="ph"><h3>Tabelas</h3><span class="fill"></span>${edit ? `<button class="btn sm">${ico("plus")} Nova</button>` : ""}</div>${rows}</section>`;
+}
+function panelScenes() {
+  const list = S.tut ? [...SCENES, "Tutorial"] : SCENES;
+  const cur = S.tut ? list.length - 1 : 2;
+  const rows = list.map((s, i) => `<div class="row ${i === cur ? "sel" : ""}"><span class="name">${s}${i === cur ? ` <small>· atual</small>` : ""}</span><span class="hov"><button class="icon" title="Renomear">${ico("pencil")}</button>${i === cur ? "" : `<button class="icon" title="Apagar">${ico("trash")}</button>`}</span>${i === cur ? "" : `<button class="btn sm" data-a="toast:Abrindo ${s}">Abrir</button>`}</div>`).join("");
+  return `<section class="plate" data-tour="scenes"><div class="ph"><h3>Cenas</h3><span class="fill"></span><button class="btn sm">${ico("plus")} Cena</button></div>${rows}</section>`;
+}
+function panelMap() {
+  return `<section class="plate" data-tour="map"><div class="ph"><h3>Mapa</h3><span class="fill"></span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm main">Enviar imagem</button><button class="btn sm">Importar do Dungeondraft</button></div>
+    <div class="hint" style="margin:8px 0 4px">Mesa em volta</div><span class="seg"><button>Madeira</button><button class="on">Couro</button><button>Ardósia</button></span>
+    <div class="hint" style="margin:8px 0 4px">Grid</div><span class="seg"><button class="on">Quadrado</button><button>Hex ↕</button><button>Hex ↔</button></span>
+    <div style="margin-top:6px"><button class="btn sm quiet" data-a="toast:Tamanho, cor, deslocamento, calibrar">Ajustes do grid…</button></div></section>`;
+}
+function panelSetup() {
+  if (!S.setupLink || S.tut) return "";
+  const steps = [["Mapa", "Suba a imagem ou use só o grid."], ["Monstros", "Escolha no bestiário."], ["Convidar jogadores", "Link ou QR para o celular."]];
+  return `<section class="plate" data-tour="setup" style="border-color:var(--bronze)"><div class="ph"><h3>Preparar a mesa</h3><span class="fill"></span><span class="tag">0 de 3</span></div>
+    ${steps.map(([n, h], i) => `<div class="setup-step"><span class="setup-num">${i + 1}</span><span style="flex:1"><b>${n}</b><br><small class="hint">${h}</small></span>${ico("chevron")}</div>`).join("")}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px">
+      <span class="hint">Primeira vez? <button class="link" data-a="tourstart:m1">Fazer o tutorial</button></span>
+      <button class="link hint" data-a="setupskip" style="color:var(--candle)">Pular</button></div></section>`;
+}
+function panelSimple(title, body) {
+  return `<section class="plate" data-tour="${title}"><div class="ph"><h3>${title}</h3><span class="fill"></span></div>${body}</section>`;
+}
+
+function renderLeft() {
+  if (!gm()) return `<aside class="col left">${panelInitiative()}${panelAllies()}${panelEffects()}</aside>`;
+  let tabs, body;
+  if (S.mode === "jogar") {
+    tabs = [["combate", "Combate"], ["cena", "Cena"]];
+    body = S.leftTab === "cena"
+      ? panelClock() + panelShow() + panelSounds() + panelTables(false)
+      : panelSetup() + panelInitiative() + panelList("Mobs", "mob", "Mob") + panelList("NPCs", "npc", "NPC") + panelAllies() + panelEffects();
+  } else {
+    tabs = [["cenas", "Cenas e mapa"], ["bestiario", "Bestiário"], ["mesa", "Mesa"]];
+    body = S.leftTab === "bestiario"
+      ? panelSimple("Bestiário", `<input placeholder="Buscar monstro" style="width:100%;margin-bottom:6px">${["Goblin", "Ogro", "Lobo", "Esqueleto"].map((m) => `<div class="row"><span class="name">${m}</span><span class="hov"><button class="btn sm" data-a="toast:2 ${m}s entraram fora do mapa">+ Mobs</button><button class="btn sm">+ NPC</button></span></div>`).join("")}`)
+      : S.leftTab === "mesa"
+        ? panelTables(true) + panelSimple("Diário", `<div class="hint">3 entradas · 1 liberada</div>`) + panelSimple("Sessão", `<div style="display:flex;gap:6px"><button class="btn sm main" data-a="save" data-tour="save">Salvar</button><button class="btn sm" data-tour="load">Carregar</button><button class="btn sm danger">Limpar campo</button></div>`) + panelSimple("Convidar", `<div class="hint" style="margin-bottom:6px">http://192.168.0.99:3000 · QR</div><button class="btn sm" data-a="toast:Link copiado" data-tour="copy">Copiar</button>`)
+        : panelScenes() + panelMap();
+  }
+  if (!tabs.some(([id]) => id === S.leftTab)) S.leftTab = tabs[0][0];
+  return `<aside class="col left"><div class="tabs">${tabs.map(([id, n]) => `<button data-a="tab:${id}" data-tour="tab-${id}" class="${S.leftTab === id ? "on" : ""}">${n}</button>`).join("")}</div>${body}</aside>`;
+}
+
+// ---------- Mapa ----------
+function renderMap() {
+  const cell = CELL;
+  const toks = C.filter((c) => c.pos && (gm() || !c.hidden)).map((c) => {
+    const cls = [S.selected === c.id ? "sel" : "", S.combat && current() === c ? "cur" : "", c.hidden ? "hidden" : ""].join(" ");
+    return `<div class="tok ${cls}" style="left:${c.pos[0] * cell}px;top:${c.pos[1] * cell}px;background:${c.color}" data-a="select:${c.id}" data-ctx="tok:${c.id}" data-tour="tok-${c.id}">${c.name.slice(0, 2).toUpperCase()}<span class="pl">${c.name}</span></div>`;
+  }).join("");
+  const objs = OBJ.map((o) => `<div class="obj ${o.kind === "door" ? "door" : ""}" style="left:${o.pos[0] * cell}px;top:${o.pos[1] * cell}px" data-ctx="obj:${o.id}" title="${o.name}: botão direito"></div>`).join("");
+  const walls = S.tut
+    ? S.tut.walls.map((w) => w.h
+      ? `<div class="wall" style="left:${w.c * cell}px;top:${w.r * cell}px;width:${w.len * cell}px;height:10px"></div>`
+      : `<div class="wall" style="left:${w.c * cell}px;top:${w.r * cell}px;width:10px;height:${w.len * cell}px"></div>`).join("")
+    : `<div class="wall" style="left:${5 * cell}px;top:${2 * cell}px;width:${6 * cell}px;height:10px"></div><div class="wall" style="left:${5 * cell}px;top:${4 * cell}px;width:10px;height:${5 * cell}px"></div>`;
+
+  const tools = [["move", "Mover", "hand", "V"], ["ruler", "Régua", "ruler", "R"], ["area", "Área", "sparkles", "Q"], ["ping", "Ping", "pointer", "P"], ["draw", gm() ? "Desenho" : "Setas", "pencil", "B"]];
+  if (gm()) tools.push(["fog", "Névoa", "fog", "F"]);
+  const showBuild = gm() && (S.mode === "preparar" || S.buildOpen);
+  const bar = `<div class="maptools">
+    ${tools.map(([id, n, i, k]) => `<button class="btn ${S.tool === id ? "on" : ""}" data-a="tool:${id}" data-tour="tool-${id}" title="${n} (${k})">${ico(i)} ${n}</button>`).join("")}
+    ${gm() && S.mode === "jogar" ? `<span class="sep"></span><button class="btn ${S.buildOpen ? "on" : ""}" data-a="buildopen" data-tour="hammer" title="Construir sem sair do modo Jogar">${ico("hammer")} Construir</button>` : ""}
+    <span class="sep"></span><button class="icon" title="Afastar">−</button><button class="icon" title="Aproximar">+</button><button class="icon" title="Enquadrar">${ico("focus")}</button>
+    ${gm() ? `<button class="icon" title="Pausar">${ico("pause")}</button>` : ""}
+  </div>`;
+  const build = showBuild ? `<div class="buildbar" data-tour="buildbar">${BUILD.map((b) => `<button class="icon ${S.buildTool === b.id ? "on" : ""}" data-a="build:${b.id}" data-tour="build-${b.id}" title="${b.n}${b.k ? ` (${b.k})` : ""}">${ico(b.i)}<span class="k">${b.k}</span></button>`).join("")}</div>
+    ${S.buildTool ? `<div class="buildopts plate"><div class="ph"><h3>${BUILD.find((b) => b.id === S.buildTool).n}</h3><span class="fill"></span><button class="icon" data-a="build:${S.buildTool}">${ico("x")}</button></div><div class="hint">As opções da ferramenta ficam aqui, ao lado dela (material, pincel, tamanho…). Esc volta a Mover.</div></div>` : ""}` : "";
+  const sky = `<div class="sky" data-a="${gm() ? "sky" : ""}" title="${fmtTime(S.clock.min)} · ${S.weather}">${fmtTime(S.clock.min)}</div>
+    ${S.skyOpen && gm() ? `<div class="skypop plate"><div class="ph"><h3>Relógio</h3><span class="fill"></span></div>
+      <input type="range" min="0" max="1439" step="15" value="${S.clock.min}" data-a="clockslider" style="width:100%">
+      <div class="hint" style="margin:4px 0 6px">O mesmo relógio do painel Hora e clima: muda a hora da aventura e a luz.</div>
+      <div class="chips">${WEATHERS.map((w) => `<button class="chip ${w === S.weather ? "" : "add"}" data-a="weatherset:${w}">${w}</button>`).join("")}</div></div>` : ""}`;
+
+  const first = S.firstVisit[S.role] && !S.tour && !S.tourList
+    ? `<div class="first plate"><div class="ph"><h3>Primeira vez?</h3><span class="fill"></span></div>
+      <div style="margin-bottom:8px">Tem um tutorial curto (${gm() ? "4" : "2"} min) que mostra onde fica cada coisa. Dá para abrir de novo no ${ico("school")} do topo.</div>
+      <div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn sm quiet" data-a="firstno">Agora não</button><button class="btn sm main" data-a="tourstart:${gm() ? "m1" : "j1"}">Começar</button></div></div>`
+    : "";
+  return `<main class="map" data-ctx="floor" data-tour="mapa">
+    <div class="board" id="board" data-tour="board">${walls}${objs}${toks}</div>${first}
+    ${bar}${build}${sky}${renderFloat()}${renderActionBar()}
+  </main>`;
+}
+
+function tokenScreenPos(c) {
+  const board = document.getElementById("board");
+  if (!board) return null;
+  const r = board.getBoundingClientRect();
+  const map = board.parentElement.getBoundingClientRect();
+  return { x: r.left - map.left + c.pos[0] * CELL + CELL / 2, y: r.top - map.top + c.pos[1] * CELL - 6 };
+}
+function renderFloat() {
+  return ""; // recusada no B-32
+  const c = S.selected && byId(S.selected);
+  if (!c || !c.pos || !canEdit(c) || !S.floatPos) return "";
+  return `<div class="floatbar" style="left:${S.floatPos.x}px;top:${S.floatPos.y}px">
+    <input id="fv" placeholder="Qtd." inputmode="numeric" title="Enter = dano · Shift+Enter = cura">
+    <button class="btn dmg" data-a="dmg:${c.id}">− Dano</button><button class="btn heal" data-a="heal:${c.id}">+ Cura</button>
+    <span class="sep"></span>
+    <button class="btn" data-a="condmenu:${c.id}" title="Condições (K)">Condição</button>
+    <button class="icon" data-a="torch:${c.id}" title="Tocha (T)">${ico("torch")}</button>
+    <button class="icon" data-a="tokmenu:${c.id}" title="Mais: altura, esconder, tirar do mapa, ficha, remover">${ico("dots")}</button>
+  </div>`;
+}
+
+// ---------- Barra de ação (C) ----------
+function renderActionBar() {
+  return ""; // recusada no B-32
+  const c = S.selected && byId(S.selected);
+  if (!c || !canEdit(c) || (!c.attacks.length && !c.spells.length)) return "";
+  const atk = c.attacks.map((a, i) => {
+    const ready = S.ready && S.ready.id === c.id && S.ready.kind === "a" && S.ready.i === i;
+    return ready
+      ? `<button class="act ready" data-a="dmgroll:${c.id}:a:${i}"><b>Rolar dano</b><small>${a.d} · ${a.n}</small></button>`
+      : `<button class="act" data-a="atk:${c.id}:${i}"><b>${a.n}</b><small>+${a.b} · ${a.d}</small></button>`;
+  }).join("");
+  const sp = c.spells.map((s, i) => `<button class="act" data-a="spell:${c.id}:${i}"><b>${s.n}</b><small>${s.lv ? s.lv + "º" : "truque"}${s.b ? ` · +${s.b}` : ""} · ${s.d}${s.area ? " · área" : ""}</small></button>`).join("");
+  const slots = Object.entries(c.slots).map(([lv, [max, left]]) => `<span class="pips">${lv}º ${Array.from({ length: max }, (_, k) => `<span class="pip ${k < left ? "" : "off"}" data-a="slot:${c.id}:${lv}:${k}"></span>`).join("")}</span>`).join("");
+  const res = c.res.map((r, i) => `<span class="res">${r.n} <button class="icon" data-a="res:${c.id}:${i}:-1">−</button><b>${r.u}/${r.m}</b><button class="icon" data-a="res:${c.id}:${i}:1">+</button></span>`).join("");
+  return `<div class="actionbar">
+    <div class="who"><span class="av" style="background:${c.color}">${c.name.slice(0, 2).toUpperCase()}</span>${c.name}
+      <button class="icon ${S.aim ? "on" : ""}" data-a="aim" title="Mirar: clique nos alvos">${ico("target")}</button></div>
+    ${atk ? `<div class="ag"><span class="t">Ataques</span><div class="bs">${atk}</div></div>` : ""}
+    ${sp ? `<div class="ag"><span class="t">Magias</span><div class="bs">${sp}</div>${slots ? `<div style="display:flex;gap:10px">${slots}</div>` : ""}</div>` : ""}
+    ${res ? `<div class="ag"><span class="t">Recursos</span>${res}</div>` : ""}
+  </div>`;
+}
+
+// ---------- Coluna direita ----------
+function panelSelected() {
+  const c = S.selected && byId(S.selected);
+  if (!c) return panelSimple("Selecionado", `<div class="hint" style="text-align:center;padding:12px">Clique num token ou numa linha.</div>`);
+  const showHp = gm() || c.type === "ally";
+  const edit = canEdit(c);
+  return `<section class="plate" data-tour="selected"><div class="ph"><span class="av" style="background:${c.color}">${c.name.slice(0, 2).toUpperCase()}</span><h3 style="text-transform:none;letter-spacing:0;font-size:15px">${c.name}</h3><span class="fill"></span>
+    ${edit ? `<button class="btn sm" data-a="toast:Ficha completa de ${c.name}">Ficha</button>` : ""}<button class="icon" data-a="select:">${ico("x")}</button></div>
+    ${showHp ? `<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:26px;font-weight:700">${c.hp}</span><span class="hint">/ ${c.max}</span><span style="margin-left:auto" class="tag">CA ${c.ac}</span></div><div class="hpbar" style="height:8px"><i style="width:${(100 * c.hp) / c.max}%"></i></div>` : ""}
+    ${edit ? `<div style="display:flex;gap:4px;margin-top:8px"><input id="sv" placeholder="Valor" style="width:70px"><button class="btn sm danger" data-a="dmg2:${c.id}">− Dano</button><button class="btn sm" data-a="heal2:${c.id}">+ Cura</button><button class="btn sm quiet" title="Vida temporária, vida cheia">${ico("dots")}</button></div>` : ""}
+    <div class="hint" style="margin:10px 0 4px">Condições</div>
+    <div class="chips">${c.cond.map((k) => `<span class="chip ${k === "Caído" || k === "Envenenado" ? "bad" : ""}">${k}</span>`).join("")}${edit ? `<button class="chip add" data-a="condmenu:${c.id}">+ Condição</button>` : ""}</div>
+    ${edit ? `<div class="hint" style="margin:10px 0 4px">Atributos (clique rola)</div><div class="dice">${["FOR", "DES", "CON", "INT", "SAB", "CAR"].map((a, i) => `<button data-a="stat:${a}" title="Teste de ${a}">${a}<br><small style="color:var(--parch2)">${["+3", "+1", "+2", "−1", "+0", "+1"][i]}</small></button>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px"><button class="btn sm" data-a="tokmenu:${c.id}">Mais ▾</button></div>` : ""}
+  </section>`;
+}
+function panelDice() {
+  const head = gm()
+    ? `<span class="tag" title="Mudar em Configurações → Mesa">Fora de combate: livres</span><button class="icon" title="Rolar como…, Pedir rolagem" data-a="toast:Rolar como / Pedir rolagem">${ico("dots")}</button>`
+    : "";
+  return `<section class="plate" data-tour="dice" style="flex:1;display:flex;flex-direction:column"><div class="ph"><h3>Dados</h3><span class="fill"></span>${head}</div>
+    <div class="dice">${["d4", "d6", "d8", "d10", "d12", "d20", "d100"].map((d) => `<button data-a="die:${d}">${d}</button>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0">
+      <button class="btn sm quiet" data-a="dicemore">${S.diceMore ? "Menos" : "Mais dados"} ▾</button>
+      <label class="hint"><input type="checkbox" data-a="hiddenroll" ${S.hidden ? "checked" : ""}> ${gm() ? "Oculta (só você vê)" : "Secreta (só o mestre vê)"}</label></div>
+    ${S.diceMore ? `<div style="display:flex;gap:4px;margin-bottom:6px"><input placeholder="Qtd." style="width:52px"><input placeholder="Mod." style="width:52px"><input placeholder="2d6+1d4+3" style="flex:1"><button class="btn sm">Rolar</button></div><div class="hint" style="margin-bottom:6px">Vantagem e crítico ficam aqui; as fórmulas prontas, no ? do campo.</div>` : ""}
+    <div class="log" style="flex:1">${S.log.map((l) => `<div>${l}</div>`).join("") || `<span class="hint">Nenhuma rolagem ainda.</span>`}</div>
+    <div style="display:flex;gap:4px;margin-top:6px"><select style="width:90px"><option>Todos</option><option>${gm() ? "Ana" : "Mestre"}</option></select><input placeholder="Mensagem para a mesa" style="flex:1"></div>
+  </section>`;
+}
+function renderRight() { return `<aside class="col right">${panelSelected()}${panelDice()}</aside>`; }
+
+// ---------- Menus ----------
+function renderMenu() {
+  if (!S.menu) return "";
+  const { kind, id, x, y } = S.menu;
+  let items = "";
+  if (kind === "tok") {
+    const c = byId(id);
+    items = `<div class="lbl">${c.name}${gm() || c.type === "ally" ? ` · ${c.hp}/${c.max}` : ""}</div>
+      ${canEdit(c) ? `<div style="display:flex;gap:4px;padding:4px 8px 6px" data-stop-menu><input id="mv" value="5" style="width:54px"><button class="btn sm danger" data-a="mdmg:${id}" data-tour="mdmg" style="flex:1">− Dano</button><button class="btn sm" data-a="mheal:${id}" style="flex:1">+ Cura</button></div><hr>` : ""}
+      ${canEdit(c) ? `<button data-a="condmenu:${id}">${ico("heart")}<span>Condições</span><kbd>K</kbd></button>
+      <button data-a="toast:Altura e direção">${ico("mountain")}<span>Altura e direção</span>${ico("chevron")}</button>
+      <button data-a="torch:${id}">${ico("torch")}<span>Acender tocha</span><kbd>T</kbd></button>` : ""}
+      <button data-a="toast:Ficha completa de ${c.name}">${ico("scroll")}<span>Abrir ficha</span><kbd>Enter</kbd></button>
+      ${gm() && c.type !== "ally" ? `<button data-a="hide:${id}">${ico(c.hidden ? "eye" : "eyeOff")}<span>${c.hidden ? "Revelar" : "Esconder dos jogadores"}</span><kbd>H</kbd></button>` : ""}
+      ${canEdit(c) ? `<button data-a="toast:${c.name} saiu do mapa">${ico("x")}<span>Tirar do mapa</span></button><hr><button class="red" data-a="remove:${id}">${ico("trash")}<span>Remover</span><kbd>Del</kbd></button>` : ""}`;
+  } else if (kind === "place") {
+    items = `<div class="lbl">Pôr mob na casa ${S.menu.cell}</div>${["Goblin", "Lobo", "Esqueleto"].map((m) => `<button data-a="placemob:${m}:${S.menu.cell}" data-tour="place-${m}">${ico("skull")}<span>${m}</span></button>`).join("")}`;
+  } else if (kind === "cond") {
+    const c = byId(id);
+    items = `<div class="lbl">Condições de ${c.name}</div><div class="chips" style="padding:4px 8px 8px">${CONDITIONS.map((k) => `<button class="chip ${c.cond.includes(k) ? "" : "add"}" data-a="cond:${id}:${k}">${k}</button>`).join("")}</div>`;
+  } else if (kind === "floor") {
+    items = gm()
+      ? `<div class="lbl">Aqui (casa ${S.menu.cell})</div>
+        <button data-a="toast:Ping na casa ${S.menu.cell}">${ico("ping")}<span>Ping aqui</span><kbd>P</kbd></button>
+        <button data-a="toast:Tocha posta na casa ${S.menu.cell}">${ico("torch")}<span>Pôr tocha</span></button>
+        <button data-a="toast:Escolher efeito para a casa ${S.menu.cell}">${ico("sparkles")}<span>Efeito aqui</span>${ico("chevron")}</button>
+        <button data-a="placemenu:${S.menu.cell}" data-tour="placemob">${ico("skull")}<span>Pôr mob aqui…</span></button>
+        <button data-a="toast:Grupo levado para a casa ${S.menu.cell}">${ico("users")}<span>Levar o grupo para cá</span></button>
+        <hr><button data-a="toast:Medindo da casa ${S.menu.cell}">${ico("ruler")}<span>Medir daqui</span><kbd>R</kbd></button>`
+      : `<div class="lbl">Aqui (casa ${S.menu.cell})</div>
+        <button data-a="toast:Ping na casa ${S.menu.cell}">${ico("ping")}<span>Ping aqui</span><kbd>P</kbd></button>
+        <button data-a="toast:Medindo da casa ${S.menu.cell}">${ico("ruler")}<span>Medir daqui</span><kbd>R</kbd></button>`;
+  } else if (kind === "obj") {
+    const o = OBJ.find((b) => b.id === id);
+    items = o.kind === "chest"
+      ? `<div class="lbl">Baú</div><button data-a="toast:Baú aberto para a mesa">${ico("chest")}<span>Abrir para a mesa</span></button>${gm() ? `<button data-a="toast:Conteúdo do baú">${ico("pencil")}<span>Editar conteúdo</span></button><button data-a="toast:Loot rolado na tabela">${ico("dice")}<span>Rolar loot</span></button><hr><button class="red">${ico("trash")}<span>Apagar</span></button>` : ""}`
+      : `<div class="lbl">Porta</div><button data-a="toast:Porta aberta">${ico("door")}<span>Abrir</span></button>${gm() ? `<button data-a="toast:Porta trancada">${ico("x")}<span>Trancar</span></button><hr><button class="red">${ico("trash")}<span>Apagar</span></button>` : ""}`;
+  } else if (kind === "name") {
+    items = `<div class="lbl">${me()} · ${gm() ? "Mestre" : "Jogador"}</div>
+      <button data-a="toast:Quem está na mesa: Mestre, Ana, Bia">${ico("users")}<span>Quem está na mesa</span></button>
+      <button data-a="toast:Atalhos de teclado">${ico("dice")}<span>Atalhos de teclado</span><kbd>?</kbd></button>
+      <button data-a="toast:Sobre o Jamal's Tabletop">${ico("book")}<span>Sobre</span></button><hr>
+      <button class="red" data-a="toast:Saiu da mesa">${ico("x")}<span>Sair</span></button>`;
+  } else if (kind === "combat") {
+    items = `<button data-a="prev">${ico("chevron")}<span>Turno anterior</span><kbd>Shift N</kbd></button><button data-a="toast:Iniciativa de novo">${ico("dice")}<span>Iniciativa de novo</span></button><hr><button class="red" data-a="end">${ico("x")}<span>Encerrar combate</span></button>`;
+  } else if (kind === "row") {
+    items = `<button>${ico("chevron")}<span>Subir na ordem</span></button><button>${ico("chevron")}<span>Descer na ordem</span></button><button>${ico("pencil")}<span>Editar número</span></button>`;
+  }
+  const left = Math.min(x, innerWidth - 260), top = Math.min(y, innerHeight - 320);
+  return `<div class="menu" style="left:${left}px;top:${top}px">${items}</div>`;
+}
+
+// ---------- Paleta (D) ----------
+function commands() {
+  const list = [];
+  const add = (grp, n, run, k = "", hint = "") => list.push({ grp, n, run, k, hint });
+  if (gm()) {
+    add("Combate", "Próximo turno", () => act("next"), "N");
+    add("Combate", "Turno anterior", () => act("prev"), "Shift N");
+    add("Combate", S.combat ? "Encerrar combate" : "Iniciar combate", () => act(S.combat ? "end" : "start"));
+    add("Modo", "Ir para Preparar", () => act("mode:preparar"));
+    add("Modo", "Ir para Jogar", () => act("mode:jogar"));
+    BUILD.forEach((b) => add("Construir", `Ferramenta: ${b.n}`, () => act(`build:${b.id}`), b.k, b.id === "frame" ? "moldura da cena" : ""));
+    WEATHERS.forEach((w) => add("Clima", `Clima: ${w}`, () => act(`weatherset:${w}`)));
+    add("Hora", "Passar 1 hora", () => act("time:60"));
+    add("Hora", "Passar 8 horas (descanso longo)", () => act("time:480"));
+    SOUNDS.forEach((s) => add("Som", `Tocar ${s}`, () => act(`sound:${s}`)));
+    TABLES.forEach((t) => add("Tabelas", `Rolar: ${t}`, () => act(`table:${t}`)));
+    SCENES.forEach((s) => add("Cenas", `Abrir cena: ${s}`, () => toast(`Abrindo ${s}`)));
+    add("Sessão", "Salvar sessão", () => toast("Sessão salva em arquivo"));
+    add("Sessão", "Convidar jogadores (QR)", () => toast("Convite: endereços e QR"));
+    add("Mesa", "Mostrar para a mesa", () => { S.leftTab = "cena"; S.mode = "jogar"; render(); });
+  }
+  C.filter((c) => gm() || !c.hidden).forEach((c) => add("Combatentes", `${c.name}`, () => { act(`select:${c.id}`); }, "", c.type === "ally" ? "aliado" : c.type === "mob" ? "mob" : "NPC"));
+  ["d4", "d6", "d8", "d10", "d12", "d20", "d100"].forEach((d) => add("Dados", `Rolar ${d}`, () => act(`die:${d}`)));
+  add("Ferramentas", "Régua", () => act("tool:ruler"), "R");
+  add("Ferramentas", "Área", () => act("tool:area"), "Q");
+  add("Ferramentas", "Ping", () => act("tool:ping"), "P");
+  return list;
+}
+const norm = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function paletteItems() {
+  const q = norm(S.palette.q.trim());
+  const all = commands();
+  if (!q) return all.filter((c) => ["Combate", "Combatentes", "Clima", "Som"].includes(c.grp)).slice(0, 14);
+  return all.filter((c) => q.split(/\s+/).every((w) => norm(`${c.grp} ${c.n} ${c.hint}`).includes(w))).slice(0, 30);
+}
+function renderPalette() {
+  if (!S.palette) return "";
+  const items = paletteItems();
+  S.palette.i = Math.min(S.palette.i, Math.max(0, items.length - 1));
+  let grp = "";
+  const rows = items.map((c, i) => {
+    const g = c.grp !== grp ? `<div class="grp">${(grp = c.grp)}</div>` : "";
+    return `${g}<div class="it ${i === S.palette.i ? "on" : ""}" data-pal="${i}"><span>${c.n}</span>${c.hint ? `<em>${c.hint}</em>` : ""}${c.k ? `<kbd>${c.k}</kbd>` : ""}</div>`;
+  }).join("");
+  return `<div class="pal-back" data-a="palclose"><div class="pal" data-stop><input id="palq" value="${S.palette.q.replace(/"/g, "&quot;")}" placeholder="Buscar ou fazer: moldura, chuva, trovão, Goblin 2, salvar…" autocomplete="off">
+    <div class="list">${rows || `<div class="hint" style="padding:12px">Nada com esse nome.</div>`}</div></div></div>`;
+}
+
+function renderNotes() {
+  if (!S.notes) return "";
+  return `<div class="notes plate" style="top:auto;bottom:12px;left:12px;right:auto;width:320px"><div class="ph"><h3>O que olhar</h3><span class="fill"></span><button class="icon" data-a="notes">${ico("x")}</button></div>
+  <ol style="padding-left:18px;margin:0">
+    <li><b>Entrada</b>: o capelo no topo, ao lado da engrenagem, abre a janela <b>Tutoriais</b>. O aviso <b>Primeira vez?</b> fica no canto do mapa (botão <b>Aviso de novo</b> na faixa).</li>
+    <li><b>Cartão Preparar a mesa</b>: ganhou o link <b>Fazer o tutorial</b>.</li>
+    <li><b>Destaque</b>: compare A, B e C na faixa de cima. Nenhum bloqueia cliques.</li>
+    <li><b>Caixa</b>: ao lado do lugar (com a setinha) ou num canto fixo.</li>
+    <li>Rodam de verdade: <b>M1</b>, <b>M2</b> e <b>M4</b> (mestre) e <b>J2</b> (troque para Jogador). As outras mostram os passos com <b>Entendi</b>.</li>
+    <li>M1 a M3 abrem a cena <b>Tutorial</b> (veja em Cenas) e apagam no fim ou no X. Com <b>Em combate</b> ligado, elas ficam bloqueadas.</li>
+  </ol></div>`;
+}
+
+// ---------- Desenho ----------
+function render() {
+  renderProto();
+  document.getElementById("app").innerHTML = renderTop() + renderLeft() + renderMap() + renderRight() + renderMenu() + renderPalette() + renderNotes() + renderTourList();
+  renderTour();
+  if (S.selected && byId(S.selected)?.pos) {
+    const pos = tokenScreenPos(byId(S.selected));
+    const prev = S.floatPos;
+    S.floatPos = pos;
+    if (pos && (!prev || prev.x !== pos.x || prev.y !== pos.y)) return render();
+  } else S.floatPos = null;
+  if (S.palette) { const q = document.getElementById("palq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+// ---------- Ações ----------
+function act(a, ev) {
+  const [k, ...rest] = a.split(":");
+  const v = rest.join(":");
+  const keepMenu = ["condmenu", "tokmenu", "rowmenu", "combatmenu", "namemenu", "cond"].includes(k);
+  if (!keepMenu) S.menu = null;
+  const at = ev ? { x: ev.clientX, y: ev.clientY } : { x: innerWidth / 2, y: 160 };
+  switch (k) {
+    case "role": S.role = v; S.selected = null; S.menu = null; S.ready = null; break;
+    case "combat": S.combat = !S.combat; break;
+    case "notes": S.notes = !S.notes; break;
+    case "mode": S.mode = v; S.buildTool = null; S.buildOpen = false; break;
+    case "tab": S.leftTab = v; break;
+    case "palette": S.palette = { q: "", i: 0 }; break;
+    case "palclose": S.palette = null; break;
+    case "namemenu": S.menu = { kind: "name", x: at.x - 200, y: at.y + 14 }; break;
+    case "combatmenu": S.menu = { kind: "combat", ...at }; break;
+    case "rowmenu": S.menu = { kind: "row", id: v, ...at }; break;
+    case "select": S.selected = v || null; S.ready = null; break;
+    case "next": S.turn++; toast(`Vez de ${current().group ?? current().name}`); break;
+    case "prev": S.turn = (S.turn + order().length - 1) % order().length; break;
+    case "start": S.combat = true; S.turn = 0; break;
+    case "end": S.combat = false; toast("Combate encerrado"); break;
+    case "tool": S.tool = S.tool === v && v !== "move" ? "move" : v; S.buildTool = null; break;
+    case "buildopen": S.buildOpen = !S.buildOpen; if (!S.buildOpen) S.buildTool = null; break;
+    case "build": S.buildTool = S.buildTool === v ? null : v; if (S.mode === "jogar") S.buildOpen = true; S.tool = "move"; break;
+    case "sky": S.skyOpen = !S.skyOpen; break;
+    case "weatherset": S.weather = v; toast(`Clima: ${v}`); break;
+    case "time": S.clock.min += Number(v); if (S.clock.min >= 1440) { S.clock.day += Math.floor(S.clock.min / 1440); S.clock.min %= 1440; } toast(`Agora: Dia ${S.clock.day}, ${fmtTime(S.clock.min)}`); break;
+    case "sound": toast(`Tocando ${v} para a mesa`); break;
+    case "table": { const r = roll("1d20"); log(`<b>${v}</b>: resultado ${r.total}`); toast(`${v}: ${r.total}`); break; }
+    case "hide": { const c = byId(v); c.hidden = !c.hidden; toast(`${c.name} ${c.hidden ? "escondido" : "revelado"}`); break; }
+    case "remove": toast(`${byId(v).name} removido · <u>Desfazer</u>`); break;
+    case "effect": { const e = EFFECTS.find((x) => x.id === v); e.on = !e.on; break; }
+    case "torch": toast(`Tocha de ${byId(v).name} acesa`); break;
+    case "condmenu": S.menu = { kind: "cond", id: v, ...at }; break;
+    case "tokmenu": S.menu = { kind: "tok", id: v, ...at }; break;
+    case "cond": { const [id, cond] = [rest[0], rest.slice(1).join(":")]; const c = byId(id); c.cond = c.cond.includes(cond) ? c.cond.filter((x) => x !== cond) : [...c.cond, cond]; S.menu = { ...S.menu }; break; }
+    case "dmg": case "heal": case "dmg2": case "heal2": {
+      const input = document.getElementById(k.endsWith("2") ? "sv" : "fv");
+      const n = Number(input?.value);
+      if (!n) { toast("Digite um valor"); break; }
+      const c = byId(v);
+      c.hp = Math.max(0, Math.min(c.max, c.hp + (k.startsWith("dmg") ? -n : n)));
+      log(`<b>${c.name}</b> ${k.startsWith("dmg") ? "sofreu " + n + " de dano" : "curou " + n}`);
+      break;
+    }
+    case "atk": { const [id, i] = rest; const c = byId(id); const a2 = c.attacks[i]; const r = roll(`1d20+${a2.b}`); log(`<b>${c.name}</b> · ${a2.n}: <b>${r.total}</b> para acertar`); S.ready = { id, kind: "a", i: Number(i) }; break; }
+    case "dmgroll": { const [id, , i] = rest; const c = byId(id); const a2 = c.attacks[i]; const r = roll(a2.d); log(`<b>${c.name}</b> · ${a2.n}: <b>${r.total}</b> de dano (${r.text})`); S.ready = null; break; }
+    case "spell": { const [id, i] = rest; const c = byId(id); const s = c.spells[i]; if (s.lv) { const sl = c.slots[s.lv]; if (sl && sl[1] > 0) sl[1]--; } const r = roll(s.d); log(`<b>${c.name}</b> · ${s.n}: <b>${r.total}</b>${s.area ? " (mira na área do mapa)" : ""}`); break; }
+    case "slot": { const [id, lv, kk] = rest; const sl = byId(id).slots[lv]; sl[1] = Number(kk) < sl[1] ? Number(kk) : Number(kk) + 1; break; }
+    case "res": { const [id, i, d] = rest; const r = byId(id).res[i]; r.u = Math.max(0, Math.min(r.m, r.u + Number(d))); break; }
+    case "aim": S.aim = !S.aim; if (S.aim) toast("Mirar: clique nos alvos (Esc sai)"); break;
+    case "die": { const r = roll(`1${v}`); log(`<b>${me()}</b> rolou ${v}: <b>${r.total}</b>${S.hidden && gm() ? " · oculta" : ""}`); break; }
+    case "stat": { const r = roll("1d20+2"); log(`<b>${byId(S.selected)?.name}</b> · teste de ${v}: <b>${r.total}</b>`); break; }
+    case "dicemore": S.diceMore = !S.diceMore; break;
+    case "hiddenroll": S.hidden = !S.hidden; break;
+    case "toast": toast(v); break;
+    // ----- Tutorial -----
+    case "tourstyle": S.tourStyle = v; break;
+    case "boxpos": S.boxPos = v; break;
+    case "firstagain": if (S.tour) endTrail(false); S.firstVisit = { gm: true, player: true }; break;
+    case "firstno": S.firstVisit[S.role] = false; break;
+    case "tourlist": S.tourList = !S.tourList; break;
+    case "tourclose": S.tourList = false; break;
+    case "tourstart": startTrail(v); break;
+    case "tourskip": nextStep(); break;
+    case "tourok": nextStep(); break;
+    case "tourexit": endTrail(false); break;
+    case "setupskip": S.setupLink = false; break;
+    case "placemenu": S.menu = { kind: "place", cell: v, x: S.menu?.x ?? at.x, y: S.menu?.y ?? at.y }; break;
+    case "placemob": { const [name, cell] = [rest[0], rest.slice(1).join(":")]; const [col, row] = cell.split(", ").map(Number); const n = C.filter((c) => c.name.startsWith(name)).length + 1; C.push({ id: `t${Date.now()}`, name: `${name} ${n}`, type: "mob", color: "#a8453a", hp: 7, max: 7, ac: 13, pos: [col, row], ini: null, cond: [], attacks: [], spells: [], slots: {}, res: [] }); toast(`${name} ${n} na casa ${cell}`); break; }
+    case "rollmobs": C.filter((c) => c.type === "mob" && c.pos).forEach((c) => { c.ini = roll("1d20+2").total; }); log("<b>Mestre</b> rolou a iniciativa dos mobs em campo"); break;
+    case "setini": byId(v).ini = 14; break;
+    case "mdmg": case "mheal": { const n = Number(document.getElementById("mv")?.value) || 0; const c = byId(v); c.hp = Math.max(0, Math.min(c.max, c.hp + (k === "mdmg" ? -n : n))); log(`<b>${c.name}</b> ${k === "mdmg" ? "sofreu " + n + " de dano" : "curou " + n}`); break; }
+    case "save": S.saved = true; toast("Sessão salva. Guarde o arquivo para continuar na próxima vez."); break;
+  }
+  render();
+}
+
+// ===================== Tutorial (B-34) =====================
+// Cada passo: lugar destacado (data-tour), texto, e a condição que faz avançar (sem condição: botão Entendi).
+// go() leva até o lugar (como openGmPanel/revealPanel no app). Dados de mentira; nada vai para servidor.
+const goPanel = (mode, tab) => () => { S.mode = mode; S.leftTab = tab; };
+const tutorialCount = () => C.filter((c) => c.type === "mob").length;
+const TRAILS = {
+  m1: { role: "gm", name: "Montar a primeira cena", min: 4, scene: "vazia", steps: [
+    { t: "mode", x: "O mestre tem dois modos. <b>Preparar</b> é para montar a mesa antes do jogo; <b>Jogar</b>, para conduzir. Os jogadores não veem a diferença. Clique em <b>Preparar</b>.", done: () => S.mode === "preparar" },
+    { t: "scenes", x: "Cada cena é um mapa com os seus monstros. Criamos a cena <b>Tutorial</b> para você mexer à vontade; ela some no fim.", go: goPanel("preparar", "cenas") },
+    { t: "map", x: "Aqui você sobe a imagem do mapa, ou usa só o grid. No tutorial, vamos desenhar no lugar dela.", go: goPanel("preparar", "cenas") },
+    { t: "build-walls", x: "A barra colada no mapa desenha o mapa. Escolha <b>Paredes</b> (tecla G).", done: () => S.buildTool === "walls" },
+    { t: "mapa", x: "Clique e arraste no mapa para fazer uma parede.", done: () => S.tut && S.tut.walls.length > 0 },
+    { t: "Bestiário", x: "O <b>Bestiário</b> guarda os monstros prontos: o <b>+ Mobs</b> põe vários de uma vez, fora do mapa.", go: goPanel("preparar", "bestiario") },
+    { t: "mapa", x: "O jeito rápido: clique com o <b>botão direito</b> no chão e use <b>Pôr mob aqui</b>.", done: () => C.some((c) => c.type === "mob" && c.pos) },
+    { t: "mode", x: "Cena pronta para jogar. Clique em <b>Jogar</b>.", done: () => S.mode === "jogar" },
+  ], end: "Cena montada. A cena Tutorial foi apagada e a sua voltou." },
+  m2: { role: "gm", name: "Conduzir um combate", min: 4, scene: "combate", steps: [
+    { t: "rollmobs", x: "Tudo do combate fica na aba <b>Combate</b>. Role a iniciativa dos mobs em campo.", go: goPanel("jogar", "combate"), done: () => C.filter((c) => c.type === "mob").every((c) => c.ini !== null) },
+    { t: "ini-heroi", x: "Os jogadores rolam a deles. Aqui, digite um valor para o <b>Herói</b>.", done: () => byId("heroi").ini !== null },
+    { t: "initiative", x: "Agora comece o combate: <b>Iniciar combate</b>.", done: () => S.combat },
+    { t: "tok-tg1", x: "Clique com o <b>botão direito</b> no Goblin: é o menu dele, com dano, cura e condições.", done: () => S.menu?.kind === "tok" || C.some((c) => c.type === "mob" && c.hp < c.max) },
+    { t: "mdmg", x: "Dê <b>5 de dano</b>. O app só registra: quem decide o dano é você.", done: () => C.some((c) => c.type === "mob" && c.hp < c.max) },
+    { t: "initiative", x: "Passe a vez com <b>Próximo turno</b> (tecla N). Ela anda pela ordem da iniciativa.", done: () => S.turn > 0 },
+    { t: "initiative", x: "No fim da luta, abra o <b>⋯</b> e use <b>Encerrar combate</b>. Os combatentes ficam no mapa.", done: () => !S.combat },
+  ], end: "Combate feito. A cena Tutorial foi apagada e a sua voltou." },
+  m3: { role: "gm", name: "Construir o mapa", min: 4, scene: "vazia", steps: [
+    { t: "build-terrain", x: "Pinte o chão com <b>Terreno</b>: grama, terra, areia, água.", go: goPanel("preparar", "cenas"), done: () => S.buildTool === "terrain" },
+    { t: "build-walls", x: "Em <b>Paredes</b>, o tipo <b>Porta</b> faz uma parede que abre e fecha.", done: () => S.buildTool === "walls" },
+    { t: "build-props", x: "Em <b>Objetos</b>: árvore, mesa, barril…", done: () => S.buildTool === "props" },
+    { t: "build-torches", x: "Uma <b>Tocha</b>. A luz anda com a hora do dia.", done: () => S.buildTool === "torches" },
+    { t: "mapa", x: "O chão também tem menu: clique com o <b>botão direito</b> nele.", done: () => S.menu?.kind === "floor" },
+    { t: "mode", x: "No <b>Jogar</b>, a barra fica recolhida no martelo, para ajustes rápidos no meio da cena.", go: () => { S.mode = "jogar"; S.buildTool = null; S.menu = null; }, target2: "hammer" },
+  ], end: "Pronto. A cena Tutorial foi apagada e a sua voltou." },
+  m4: { role: "gm", name: "Achar qualquer coisa", min: 1, steps: [
+    { t: "search", x: "<b>Ctrl+K</b> (ou a lupa) acha qualquer comando, painel ou coisa da mesa pelo nome. Abra.", done: () => !!S.palette },
+    { t: "#palq", x: "Digite <b>chuva</b>.", done: () => !!S.palette && norm(S.palette.q).includes("chuv") },
+    { t: null, x: "<b>Enter</b> faz. O <b>botão direito</b> no token, no chão, nas portas e nos baús também abre menus. A tecla <kbd>?</kbd> mostra os atalhos." },
+  ] },
+  m5: { role: "gm", name: "Chamar os jogadores", min: 1, steps: [
+    { t: "Convidar", x: "Os jogadores entram pelo navegador, com este link ou o QR. Nada de instalar.", go: goPanel("preparar", "mesa") },
+    { t: "copy", x: "Copie e mande no grupo da mesa." },
+    { t: "tab-cena", x: "Quem entrou aparece no painel <b>Na sessão</b>, na aba <b>Cena</b> do modo Jogar.", go: goPanel("jogar", "cena") },
+  ] },
+  m6: { role: "gm", name: "Salvar e continuar outro dia", min: 1, steps: [
+    { t: "save", x: "O app não guarda nada sozinho. Salve a sessão num arquivo no fim do jogo.", go: goPanel("preparar", "mesa"), done: () => S.saved },
+    { t: "load", x: "Na próxima vez, carregue o arquivo. Os jogadores reencontram os personagens entrando com o mesmo nome." },
+  ] },
+  j1: { role: "player", name: "Criar o personagem", min: 2, steps: [
+    { t: "allies", x: "Seu personagem fica em <b>Aliados</b>. Sem nenhum, aqui aparece <b>+ Criar personagem</b> (ou abrir uma ficha em arquivo). (No app, quem já tem personagem começa no passo 2.)" },
+    { t: "selected", x: "Esta é a sua ficha: vida, atributos, ataques e magias.", go: () => { S.selected = "thorin"; } },
+    { t: "tok-thorin", x: "Este é você no mapa. Arraste o token para andar." },
+  ] },
+  j2: { role: "player", name: "Mover, medir e rolar", min: 2, steps: [
+    { t: "tok-thorin", x: "Arraste seu token para andar. O movimento é livre: quem conta os pés é a mesa." },
+    { t: "tool-ruler", x: "Meça uma distância com a <b>Régua</b> (ou Shift + arrastar).", done: () => S.tool === "ruler" },
+    { t: "tool-ping", x: "O <b>Ping</b> mostra um ponto para todos.", done: () => S.tool === "ping" },
+    { t: "dice", x: "Role um <b>d20</b> no painel Dados.", done: () => S.log.some((l) => l.includes("Ana</b> rolou")) },
+  ] },
+  j3: { role: "player", name: "Na sua vez", min: 1, steps: [
+    { t: "initiative", x: "Quando o mestre pedir, role a sua iniciativa aqui." },
+    { t: "initiative", x: "Na sua vez, marque Ação, Bônus, Movimento e Reação para não se perder." },
+    { t: "initiative", x: "Terminou? <b>Passar a vez</b>." },
+  ] },
+};
+
+function startTrail(id) {
+  const trail = TRAILS[id];
+  if (trail.scene && S.combat) { toast("Termine o combate para fazer esta trilha"); return; }
+  S.tourList = false; S.firstVisit[S.role] = false; S.menu = null; S.palette = null; S.selected = null;
+  if (trail.scene) {
+    S.tut = { walls: [], savedC: C, savedObj: OBJ };
+    OBJ = [];
+    C = trail.scene === "combate"
+      ? [
+        { id: "heroi", name: "Herói", type: "ally", owner: "Mestre", color: "#3f6fb0", hp: 20, max: 20, ac: 15, pos: [6, 6], ini: null, cond: [], attacks: [], spells: [], slots: {}, res: [] },
+        { id: "tg1", name: "Goblin 1", type: "mob", color: "#a8453a", hp: 7, max: 7, ac: 15, pos: [11, 5], ini: null, cond: [], attacks: [], spells: [], slots: {}, res: [] },
+        { id: "tg2", name: "Goblin 2", type: "mob", color: "#a8453a", hp: 7, max: 7, ac: 15, pos: [12, 7], ini: null, cond: [], attacks: [], spells: [], slots: {}, res: [] },
+      ]
+      : [];
+    S.turn = 0;
+    toast("Cena <b>Tutorial</b> aberta. Os jogadores conectados também a veem.");
+  }
+  S.tour = { id, i: 0 };
+  enterStep();
+}
+function enterStep() {
+  const step = TRAILS[S.tour.id].steps[S.tour.i];
+  step.go?.();
+}
+function nextStep() {
+  const trail = TRAILS[S.tour.id];
+  if (S.tour.i + 1 >= trail.steps.length) return endTrail(true);
+  S.tour.i++;
+  enterStep();
+}
+function endTrail(finished) {
+  const trail = TRAILS[S.tour.id];
+  if (finished && !S.doneTrails.includes(S.tour.id)) S.doneTrails.push(S.tour.id);
+  if (S.tut) {
+    C = S.tut.savedC; OBJ = S.tut.savedObj; S.tut = null;
+    S.combat = false; S.turn = 0; S.buildTool = null; S.selected = null; S.menu = null;
+  }
+  toast(finished ? trail.end ?? `Trilha <b>${trail.name}</b> feita.` : trail.scene ? "Tutorial encerrado. A cena Tutorial foi apagada e a sua voltou." : "Tutorial encerrado.");
+  S.tour = null;
+}
+
+// Desenho do destaque e da caixa. Roda depois de cada render, porque mede o lugar na tela.
+function tourTarget(step) {
+  if (!step.t) return null;
+  const sel = step.t.startsWith("#") ? step.t : `[data-tour="${step.t}"]`;
+  const el = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length);
+  return el ?? null;
+}
+function renderTour() {
+  const root = document.getElementById("tour");
+  if (!S.tour) { root.innerHTML = ""; return; }
+  const trail = TRAILS[S.tour.id];
+  let step = trail.steps[S.tour.i];
+  // Passos com condição: avançam sozinhos quando ela vira verdadeira.
+  let guard = 0;
+  while (step.done && step.done() && guard++ < 10) {
+    if (S.tour.i + 1 >= trail.steps.length) { endTrail(true); return render(); }
+    S.tour.i++; enterStep(); step = trail.steps[S.tour.i];
+    return render();
+  }
+  const el = tourTarget(step.target2 && document.querySelector(`[data-tour="${step.target2}"]`) ? { t: step.target2 } : step);
+  const pad = 6;
+  const r = el?.getBoundingClientRect();
+  const hole = r
+    ? `<div class="tour-hole ${S.tourStyle}" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>`
+    : (S.tourStyle !== "contorno" ? `<div class="tour-hole ${S.tourStyle}" style="left:50%;top:40%;width:0;height:0;box-shadow:0 0 0 9999px #0a080ccc"></div>` : "");
+  // Caixa: ao lado do lugar (direita, esquerda, embaixo, em cima: o primeiro que couber) ou num canto fixo.
+  const W = 300, H = 170, gap = 14;
+  let x, y, arrow = "";
+  if (!r) { x = innerWidth / 2 - W / 2; y = innerHeight * 0.4 - H / 2; }
+  else if (S.boxPos === "canto") { x = innerWidth - W - 16; y = innerHeight - H - 16; }
+  else if (r.right + gap + W < innerWidth - 8) { x = r.right + gap; y = Math.max(44, Math.min(innerHeight - H - 8, r.top + r.height / 2 - H / 2)); arrow = `left:-7px;top:${Math.max(14, Math.min(H - 20, r.top + r.height / 2 - y - 6))}px;border-right:0;border-top:0`; }
+  else if (r.left - gap - W > 8) { x = r.left - gap - W; y = Math.max(44, Math.min(innerHeight - H - 8, r.top + r.height / 2 - H / 2)); arrow = `right:-7px;top:${Math.max(14, Math.min(H - 20, r.top + r.height / 2 - y - 6))}px;border-left:0;border-bottom:0`; }
+  else if (r.bottom + gap + H < innerHeight) { x = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)); y = r.bottom + gap; arrow = `top:-7px;left:${Math.max(14, Math.min(W - 20, r.left + r.width / 2 - x - 6))}px;border-right:0;border-bottom:0`; }
+  else { x = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)); y = Math.max(44, r.top - gap - H); arrow = `bottom:-7px;left:${Math.max(14, Math.min(W - 20, r.left + r.width / 2 - x - 6))}px;border-left:0;border-top:0`; }
+  const n = trail.steps.length, i = S.tour.i;
+  const action = step.done
+    ? `<span class="wait">Esperando você</span><span style="flex:1"></span><button class="btn sm quiet" data-a="tourskip">Pular passo</button>`
+    : `<span style="flex:1"></span><button class="btn sm main" data-a="tourok">${i + 1 === n ? "Concluir" : "Entendi"}</button>`;
+  root.innerHTML = `${hole}<div class="tour-box plate" style="left:${x}px;top:${y}px">${arrow ? `<span class="tour-arrow" style="${arrow}"></span>` : ""}
+    <div style="display:flex;align-items:center;gap:6px"><span class="count" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${trail.name}</span><span class="hint">${i + 1} de ${n}</span><button class="icon" data-a="tourexit" title="Sair do tutorial" aria-label="Sair do tutorial" style="width:24px;height:24px">${ico("x")}</button></div>
+    <div class="bar"><i style="width:${((i + 1) / n) * 100}%"></i></div>
+    <p>${step.x}</p>
+    <div class="foot">${action}</div></div>`;
+}
+
+function renderTourList() {
+  if (!S.tourList) return "";
+  const mine = Object.entries(TRAILS).filter(([, t]) => t.role === S.role);
+  const rows = mine.map(([id, t]) => {
+    const blocked = t.scene && S.combat;
+    const ok = S.doneTrails.includes(id);
+    return `<div class="trail ${blocked ? "off" : ""}" ${blocked ? "" : `data-a="tourstart:${id}"`}>
+      <span class="setup-num">${ok ? ico("check") : id.slice(1)}</span>
+      <span class="tn"><b>${t.name}</b><small>${blocked ? "Termine o combate para fazer esta trilha" : `≈ ${t.min} min${t.scene ? " · numa cena de exemplo, apagada no fim" : ""}`}</small></span>
+      ${ok ? `<span class="ok">feita</span>` : ico("chevron")}</div>`;
+  }).join("");
+  return `<div class="modal-back" data-a="tourclose"><div class="modal plate" data-stop>
+    <div class="ph"><h3>Tutoriais</h3><span class="fill"></span><button class="icon" data-a="tourclose" aria-label="Fechar">${ico("x")}</button></div>
+    <div class="hint" style="margin-bottom:8px">Trilhas curtas, cada uma por si. O passo destacado espera você fazer; dá para pular ou sair quando quiser.</div>
+    ${rows}</div></div>`;
+}
+
+// Desenhar parede no protótipo: arrastar no mapa com a ferramenta Paredes.
+let wallStart = null;
+document.addEventListener("pointerdown", (e) => {
+  if (S.buildTool !== "walls" || !S.tut || e.button !== 0 || !e.target.closest("#board")) return;
+  const b = document.getElementById("board").getBoundingClientRect();
+  wallStart = [Math.round((e.clientX - b.left) / CELL), Math.round((e.clientY - b.top) / CELL)];
+});
+document.addEventListener("pointerup", (e) => {
+  if (!wallStart) return;
+  const b = document.getElementById("board").getBoundingClientRect();
+  const end = [Math.round((e.clientX - b.left) / CELL), Math.round((e.clientY - b.top) / CELL)];
+  const dx = end[0] - wallStart[0], dy = end[1] - wallStart[1];
+  const h = Math.abs(dx) >= Math.abs(dy);
+  const len = Math.max(1, Math.abs(h ? dx : dy));
+  S.tut.walls.push({ h, c: h ? Math.min(wallStart[0], end[0]) : wallStart[0], r: h ? wallStart[1] : Math.min(wallStart[1], end[1]), len });
+  wallStart = null;
+  render();
+});
+
+document.addEventListener("click", (e) => {
+  const pal = e.target.closest("[data-pal]");
+  if (pal) { const item = paletteItems()[Number(pal.dataset.pal)]; S.palette = null; item.run(); return; }
+  const el = e.target.closest("[data-a]");
+  // Clique dentro da paleta: só vale o que tem ação dentro dela (o fundo escuro fecha).
+  const stop = e.target.closest("[data-stop]");
+  if (stop && (!el || !stop.contains(el))) return;
+  if (el && el.tagName === "SELECT") return;
+  if (el && el.type === "range") return;
+  if (el && el.dataset.a) {
+    act(el.dataset.a, e);
+    return;
+  }
+  if (e.target.closest(".tour-box")) return;
+  if (S.menu && !e.target.closest(".menu")) { S.menu = null; render(); }
+  if (S.skyOpen && !e.target.closest(".skypop")) { S.skyOpen = false; render(); }
+});
+document.addEventListener("change", (e) => {
+  const a = e.target.dataset?.a;
+  if (a === "weather") act(`weatherset:${e.target.value}`);
+  if (a === "intensity") { S.intensity = Number(e.target.value); }
+  if (a === "clockslider") { S.clock.min = Number(e.target.value); render(); }
+});
+document.addEventListener("contextmenu", (e) => {
+  const el = e.target.closest("[data-ctx]");
+  if (!el) return;
+  e.preventDefault();
+  const [kind, id] = el.dataset.ctx.split(":");
+  if (kind === "floor") {
+    const board = document.getElementById("board").getBoundingClientRect();
+    const col = Math.floor((e.clientX - board.left) / CELL), row = Math.floor((e.clientY - board.top) / CELL);
+    S.menu = { kind: "floor", cell: `${col}, ${row}`, x: e.clientX, y: e.clientY };
+  } else {
+    if (kind === "tok") S.selected = id;
+    S.menu = { kind, id, x: e.clientX, y: e.clientY };
+  }
+  render();
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "palq") { S.palette.q = e.target.value; S.palette.i = 0; render(); }
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); act(S.palette ? "palclose" : "palette"); return; }
+  if (S.palette) {
+    const items = paletteItems();
+    if (e.key === "Escape") act("palclose");
+    else if (e.key === "ArrowDown") { S.palette.i = (S.palette.i + 1) % Math.max(1, items.length); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { S.palette.i = (S.palette.i - 1 + items.length) % Math.max(1, items.length); render(); e.preventDefault(); }
+    else if (e.key === "Enter" && items[S.palette.i]) { const it = items[S.palette.i]; S.palette = null; it.run(); }
+    return;
+  }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if (e.key === "Escape" && S.tourList) { act("tourclose"); return; }
+  if (e.key === "Escape") { S.menu = null; S.buildTool = null; S.skyOpen = false; S.aim = false; render(); return; }
+  if (typing) {
+    if (e.key === "Enter" && (e.target.id === "fv" || e.target.id === "sv") && S.selected) act(`${e.shiftKey ? "heal" : "dmg"}${e.target.id === "sv" ? "2" : ""}:${S.selected}`);
+    return;
+  }
+  if (e.key.toLowerCase() === "n" && gm() && S.combat) act(e.shiftKey ? "prev" : "next");
+  const b = BUILD.find((x) => x.k && x.k.toLowerCase() === e.key.toLowerCase());
+  if (b && gm()) act(`build:${b.id}`);
+});
+addEventListener("resize", () => render());
+
+log("<b>Lyra</b> · Raio de fogo: <b>14</b>");
+render();
+</script>
+</body>
+</html>

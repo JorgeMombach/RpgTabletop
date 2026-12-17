@@ -1,19 +1,27 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 // Group/Text do Mantine renomeados: os nomes colidem com os do react-konva.
 import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip } from "@mantine/core";
-import { IconArrowUpRight, IconCloudFog, IconCloudOff, IconCurrentLocation, IconFocusCentered, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
+import { IconArrowUpRight, IconCloudFog, IconFocusCentered, IconHammer, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
 import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
 import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
-import { AREA_DEFAULT_FEET, openSheet, select, setDicePrefs, setPlacing, setTool, useApp, type MapTool } from "../store";
-import { allCombatants, currentGroup, turnLocked } from "../format";
+import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool } from "../store";
+import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
+import { tourSignal } from "../tour/runTrail";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
+import { MapMenu } from "./MapMenu";
+import { pickMapThing, type MapThing } from "./mapPick";
+import { BestiaryModal } from "../components/BestiaryPanel";
+import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
+import { useGmMode } from "../components/gmMode";
 import { typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
+import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
+import { registerMapBridge } from "../palette/mapBridge";
 import { DarkReminder } from "./DarkReminder";
 import { FixEffectModal } from "../components/FixEffectModal";
 import { LootWindow } from "../components/LootWindow";
@@ -34,7 +42,7 @@ import { fogLit, fogViewers, type FogRows, type FogScene } from "./ground/fogGeo
 import type { FogInput } from "./ground/fogPass";
 import { useTokenDrag } from "./dragFollow";
 import { lightSources, type Dragging } from "./ground/lightSources";
-import { GM_FLOOR, SCENE_LIGHT } from "./ground/sceneLight";
+import { GM_FLOOR, litClock, sceneLightAt } from "./ground/sceneLight";
 import type { LightingInput } from "./ground/lightPass";
 import { CurrentLines } from "./water/CurrentLines";
 import { BridgeLayer } from "./bridge/BridgeLayer";
@@ -63,7 +71,11 @@ import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
 import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./areaAim";
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
+import { fitView, frameContent } from "./fitView";
 import { AuraShape } from "./AuraShape";
+import { LandingDust } from "./LandingDust";
+import { AttackFxLayer } from "./AttackFxLayer";
+import { toggleAimEffect, toggleAimTarget } from "../aim";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
 import { WallChains } from "./WallChains";
@@ -79,7 +91,7 @@ import { tableTile, TILE_CELLS } from "./tableArt";
 import { brushRect, FogLayer, FogOptions, rectBetween, sendFog, type FogDraft } from "./Fog";
 import { PingShape } from "./PingShape";
 import { EffectShape } from "./EffectShape";
-import { EffectTipLayer, hideEffectTip, showEffectTip } from "./EffectTip";
+import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./EffectTip";
 import { Token } from "./Token";
 import { useImage } from "./useImage";
 import { LastSeenOverlay } from "./LastSeen";
@@ -89,6 +101,7 @@ import { MapTorchLayer, placeTorch, SconcePreview, TORCH_DRAG_MIME } from "./Map
 import { ChestEditor, MapChestLayer } from "./MapChests";
 import { PauseButton, PauseOverlay, PingOptions } from "./PauseOverlay";
 import { ViewAsBanner } from "./ViewAsBanner";
+import { SkyClock, closeSkyClock } from "./SkyClock";
 import { WeatherOverlay } from "./WeatherOverlay";
 import { FpsMeter } from "./FpsMeter";
 import { useShallow } from "zustand/react/shallow";
@@ -98,6 +111,9 @@ export const DRAG_MIME = "application/x-combatant";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 6;
+/** Tocar e segurar no chão abre o menu do mapa (como no token): quanto segurar e quanto o dedo pode escorregar. */
+const LONG_PRESS_MS = 500;
+const PRESS_SLOP = 8;
 
 interface View {
   x: number;
@@ -119,7 +135,27 @@ function imageLayout(image: HTMLImageElement, rotation: number, scale: number) {
 }
 
 /** Tecla de atalho de cada ferramenta (L8), mostrada no tooltip; a lista completa fica na ajuda (`?`). */
-export const TOOL_KEYS: Record<string, string> = { move: "V", ruler: "R", area: "Q", ping: "P", draw: "B", walls: "G", torches: "L", chests: "J", props: "O", paint: "E", terrain: "M", relief: "N", floor: "K", bridge: "U", stair: "Y", fog: "F" };
+/** Tecla de cada ferramenta, do registro de comandos (B-32); repetida aqui para quem já importava do mapa. */
+export { TOOL_KEYS };
+
+/** Ferramenta de cada tecla (minúscula), do registro: as do mestre separadas. */
+const TOOL_BY_KEY = COMMANDS.flatMap((command): { key: string; tool: MapTool; gm: boolean }[] => {
+  const hotkey = "tool" in command ? hotkeyOf(command.id) : null;
+  return hotkey && "tool" in command ? [{ key: hotkey.key, tool: command.tool, gm: "gm" in command && command.gm }] : [];
+});
+
+/** Teclas do token escolhido, do registro de comandos. */
+const TOKEN_KEYS = {
+  menu: requireHotkey("token.menu").key,
+  damage: requireHotkey("token.damage").key,
+  heal: requireHotkey("token.heal").key,
+  conditions: requireHotkey("token.conditions").key,
+  torch: requireHotkey("token.torch").key,
+  hide: requireHotkey("token.hide").key,
+  remove: requireHotkey("token.remove").key,
+  fit: requireHotkey("view.fit").key,
+  nextTurn: requireHotkey("combat.next").key,
+};
 
 /** A ferramenta aberta tem uma peça do mapa escolhida (objeto, ponte, escada): o Delete apaga a peça, não o token. */
 function mapPiecePicked(tool: MapTool): boolean {
@@ -134,8 +170,43 @@ const PAN_SPEED = 700;
 /** Raio da borracha das paredes, em casas. */
 const WALL_ERASER = 0.25;
 
+/**
+ * O que o mapa lê do estado (B-38). Cada envio do estado traz um objeto novo e o mapa inteiro redesenhava a cada um
+ * (17–25 ms na cena pesada, até num chat). Agora redesenha só quando muda um campo que ele (ou um filho que recebe o
+ * estado por prop) lê. Os ignorados são lidos por quem assina o estado sozinho (log, relógio, som, tabelas...).
+ * As duas listas juntas têm que cobrir o tipo inteiro (conferido abaixo): campo novo no estado obriga a escolher.
+ */
+const MAP_STATE_KEYS = ["self", "players", "maxPlayers", "templates", "allies", "battle", "sceneId", "rules", "lootSeconds", "pause", "host"] as const satisfies readonly (keyof ClientState)[];
+const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary"] as const satisfies readonly (keyof ClientState)[];
+const MAP_BATTLE_KEYS = ["map", "mobs", "npcs", "combat", "effects", "drawings", "walls", "torches", "chests", "props", "bridges", "stairs", "currents", "lootCount", "lootResults", "weather", "fog", "sight"] as const satisfies readonly (keyof ClientState["battle"])[];
+/** As rolagens (pedido, reações, trava) só valem para os painéis de dados. */
+const MAP_BATTLE_IGNORED = ["rolls"] as const satisfies readonly (keyof ClientState["battle"])[];
+type Uncovered<T, Listed> = [Exclude<keyof T, Listed>] extends [never] ? true : Exclude<keyof T, Listed>;
+const STATE_COVERED: Uncovered<ClientState, (typeof MAP_STATE_KEYS)[number] | (typeof MAP_STATE_IGNORED)[number]> = true;
+const BATTLE_COVERED: Uncovered<ClientState["battle"], (typeof MAP_BATTLE_KEYS)[number] | (typeof MAP_BATTLE_IGNORED)[number]> = true;
+void STATE_COVERED;
+void BATTLE_COVERED;
+
+interface BattleMapProps {
+  state: ClientState;
+  compact?: boolean;
+  readOnly?: boolean;
+}
+
+/** Mesmo mapa se nada que ele lê mudou (o `shareEqual` mantém o mesmo objeto no que não mudou). */
+function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
+  if (before.compact !== after.compact || before.readOnly !== after.readOnly) return false;
+  if (before.state === after.state) return true;
+  if (MAP_STATE_KEYS.some((key) => key !== "battle" && before.state[key] !== after.state[key])) return false;
+  const battleBefore = before.state.battle;
+  const battleAfter = after.state.battle;
+  return battleBefore === battleAfter || MAP_BATTLE_KEYS.every((key) => battleBefore[key] === battleAfter[key]);
+}
+
+export const BattleMap = memo(BattleMapView, sameMapProps);
+
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
-export function BattleMap({ state, compact = false, readOnly = false }: { state: ClientState; compact?: boolean; readOnly?: boolean }) {
+function BattleMapView({ state, compact = false, readOnly = false }: BattleMapProps) {
   // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
@@ -167,6 +238,11 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const stageSize = useMemo(() => ({ width: size.width + mapLeft, height: size.height }), [size.width, mapLeft, size.height]);
   // Visão atual para efeitos que não devem rodar a cada mudança dela (câmera seguindo a vez).
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
+  // Menu do botão direito no chão e nos objetos (B-32): o que foi achado, onde (em casas e em pixels do mapa) e a tela.
+  const [mapMenu, setMapMenu] = useState<{ thing: MapThing; point: Point; world: Point; x: number; y: number } | null>(null);
+  // *Pôr mob aqui*: o Bestiário aberto, com a casa onde os mobs entram.
+  const [mobDropAt, setMobDropAt] = useState<GridPos | null>(null);
+  const floorPress = useRef<{ x: number; y: number; timer: number } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
   // O palco andou para (x, y) da tela, no arraste ou no W A S D (B-07): o que fica fora do palco (os "?" de visto por
@@ -360,20 +436,21 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     });
   }, [view, size]);
 
+  const fitFrame = grid.frame && (grid.grid ?? "square") === "square" ? grid.frame : null;
   const fit = useCallback(() => {
     if (!size.width) return;
-    if (!image) {
-      setView({ x: 40, y: 40, scale: 1 });
+    if (image) {
+      const { width, height } = imageLayout(image, grid.rotation, grid.imageScale).bounds;
+      setView(fitView({ x: 0, y: 0, width, height }, size));
       return;
     }
-    const { width, height } = imageLayout(image, grid.rotation, grid.imageScale).bounds;
-    const scale = Math.min(size.width / width, size.height / height) * 0.95;
-    setView({
-      scale,
-      x: (size.width - width * scale) / 2,
-      y: (size.height - height * scale) / 2,
-    });
-  }, [image, size.width, size.height, grid.rotation, grid.imageScale]);
+    // Sem imagem e com moldura (cena gerada, B-35): a moldura inteira.
+    if (fitFrame) {
+      setView(fitView(frameContent(fitFrame, grid), size));
+      return;
+    }
+    setView({ x: 40, y: 40, scale: 1 });
+  }, [image, size, grid, fitFrame]);
 
   // Câmera segue a vez (L6, opção de cada um): a cada troca de turno, o mapa desliza até quem joga agora.
   const followTurn = useApp((s) => s.followTurn);
@@ -458,6 +535,21 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     }, ZOOM_GESTURE_MS);
   }
 
+  /**
+   * Clique no chão com a mira ligada (B-30): dentro de uma área do mapa (a de cima, ligada e com forma; pintura não
+   * conta), ela entra ou sai da mira; fora de qualquer área, a mira desliga.
+   */
+  function aimAt(p: Point | null) {
+    const effects = state.battle.effects;
+    let hit: string | undefined;
+    for (let i = effects.length - 1; i >= 0 && p && !hit; i--) {
+      const effect = effects[i];
+      if (effect.active && !effect.cells && effectContains(effect, grid, p)) hit = effect.id;
+    }
+    if (hit) toggleAimEffect(hit);
+    else useApp.setState({ aiming: false });
+  }
+
   function worldPointer(): Point | null {
     return stageRef.current?.getRelativePointerPosition() ?? null;
   }
@@ -468,6 +560,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const pinged = useRef(false);
   function sendPing(p: Point, look = false) {
     pinged.current = true;
+    tourSignal("ping");
     socket.emit("map:ping", { col: (p.x - grid.offsetX) / grid.cellPx, row: (p.y - grid.offsetY) / grid.cellPx, ...(look && { look }) });
   }
   // Desenho do mestre: o traço fica só aqui enquanto o botão está apertado; ao soltar vai para todos.
@@ -938,7 +1031,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     const { points } = draft;
     if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.1, brush.radius * 0.3)) return;
     points.push(x, y);
-    paintFloor(draft.local, floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }), [], "stone", state.battle.map.frame);
+    paintFloor(draft.local, floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }), [], "stone", state.battle.map.frame, useApp.getState().terrain);
     useApp.setState({ floorPreview: { ...draft.local } });
   }
   /** Contorno do lugar fechado sob o mouse (refeito só quando o mouse anda meia casa). */
@@ -1171,6 +1264,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     rulerRef.current = next;
     setMyRuler(next);
     socket.emit("ruler:update", next);
+    // Tutorial (B-34): medir de uma casa a outra conta como "usou a régua".
+    if (next && !sameCell(next.from, next.to)) tourSignal("ruler");
   }
 
   // Área de magia: fica no mapa depois de soltar o mouse, até trocar de ferramenta ou apertar Esc.
@@ -1595,6 +1690,8 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
   const frameCols = state.battle.map.frame?.cols;
   const frameRows = state.battle.map.frame?.rows;
   const lightFrame = useMemo(() => (frameCols !== undefined && frameRows !== undefined ? { cols: frameCols, rows: frameRows } : null), [frameCols, frameRows]);
+  // Cena fechada (B-32): o mapa acende como noite sem lua, qualquer que seja a hora do jogo.
+  const { minutes: litMinutes, moon: litMoon } = litClock(state.battle.weather);
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit
@@ -1602,14 +1699,15 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             blockers,
             sources: lightSources(tokens, state.battle.torches, grid, dragging, blockers),
             ...roofs,
-            scene: state.battle.weather.light,
+            minutes: litMinutes,
+            moon: litMoon,
             // O mestre nunca fica no breu (dá para trabalhar); quem vê como jogador (outra visão) vê o breu deles.
             floor: gm ? GM_FLOOR : null,
             frame: lightFrame,
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofs, state.battle.torches, torchKey, state.battle.weather.light, gm, dragging, grid, lightFrame],
+    [groundLit, blockers, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
@@ -1668,7 +1766,7 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     [groundLit, weatherState.kind, weatherState.intensity, weatherState.wind, weatherState.startedAt, reduceFx, roofs.rooms],
   );
   // Chuva, neve e afins escurecem com a luz da cena (sem sombra de parede); o que brilha sozinho não muda.
-  const sceneLight = SCENE_LIGHT[state.battle.weather.light];
+  const sceneLight = sceneLightAt(litMinutes, litMoon);
   // Poeira das dunas (docs/design/relevo.md, etapa 3): com clima de vento, para o lado do vento do clima.
   const dustLevel = duneDustLevel(state.battle.weather);
   const dustDirection: 1 | -1 = state.battle.weather.wind < 0 ? -1 : 1;
@@ -1694,6 +1792,23 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
 
   // Menu de contexto do token (L8): botão direito ou tocar e segurar.
   const closeMenu = useCallback(() => setMenu(null), []);
+  const closeMapMenu = useCallback(() => setMapMenu(null), []);
+
+  /** Menu do mapa no ponto da tela: acha o que está embaixo (porta, baú, tocha, objeto ou chão). */
+  function openMapMenu(clientX: number, clientY: number) {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const box = stage.container().getBoundingClientRect();
+    const world = stage.getAbsoluteTransform().copy().invert().point({ x: clientX - box.left, y: clientY - box.top });
+    const point = toCellUnits(world, grid);
+    setMenu(null);
+    setMapMenu({ thing: pickMapThing(state.battle, point, grid.grid, gm), point, world, x: clientX, y: clientY });
+  }
+  function cancelFloorPress() {
+    if (!floorPress.current) return;
+    window.clearTimeout(floorPress.current.timer);
+    floorPress.current = null;
+  }
 
   // Atalhos do mapa e do token selecionado (L8; lista na ajuda, `?`). As letras não valem com o foco num campo
   // de texto nem com uma janela ou o menu do token abertos. O servidor confere as permissões de novo.
@@ -1767,13 +1882,54 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
     };
   }, [compact, setView]);
 
-  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt });
-  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt };
+  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo });
+  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo };
+
+  /** Abre o menu do token ao lado dele (sem posição no mapa, no meio da tela). Tecla Enter e busca Ctrl+K. */
+  function openTokenMenu(c: CombatantView, focus?: MenuFocus) {
+    const { state, size, view } = keyCtx.current;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const g = state.battle.map;
+    // Ao lado do token: a borda direita, na altura de cima dele.
+    const radius = (geometryOf(g.grid).drawSpan(c.size) * g.cellPx) / 2;
+    const middle = c.pos ? shapeCenterAt(c.pos, c.size, g) : null;
+    const world = middle
+      ? { x: middle.x + radius, y: middle.y - radius }
+      : { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale };
+    setMapMenu(null);
+    setMenu({ id: c.id, x: rect.left + view.x + world.x * view.scale, y: rect.top + view.y + world.y * view.scale, focus });
+  }
+  const openTokenMenuRef = useRef(openTokenMenu);
+  openTokenMenuRef.current = openTokenMenu;
+
+  // O que a busca Ctrl+K pede ao mapa (B-32): enquadrar, zoom, deslizar até um token e abrir o menu do escolhido.
+  // Vale também no celular (enquadrar e zoom pela busca); a cópia só de olhar (ver como jogador) não registra.
+  useEffect(() => {
+    if (readOnly) return;
+    registerMapBridge({
+      fit: () => keyCtx.current.fit(),
+      zoom: (factor) => {
+        const { size, zoomAt } = keyCtx.current;
+        zoomAt({ x: size.width / 2, y: size.height / 2 }, factor);
+      },
+      glideTo: (combatantId) => {
+        const target = allCombatants(keyCtx.current.state).find((combatant) => combatant.id === combatantId);
+        if (target) keyCtx.current.glideTo(target);
+      },
+      openTokenMenu: (focus) => {
+        const { selectedId, state } = keyCtx.current;
+        const target = selectedId ? allCombatants(state).find((combatant) => combatant.id === selectedId) : undefined;
+        if (target) openTokenMenuRef.current(target, focus);
+      },
+    });
+    return () => registerMapBridge(null);
+  }, [readOnly]);
   useEffect(() => {
     if (compact || readOnly) return;
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typingOrDialog(e)) return;
-      const { tool, selectedId, state, canMove, view, size, fit, zoomAt } = keyCtx.current;
+      const { tool, selectedId, state, canMove, size, fit, zoomAt } = keyCtx.current;
       const gm = state.self.role === "gm";
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const done = () => e.preventDefault();
@@ -1789,18 +1945,20 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       // Visão do mapa.
       if (key === "+" || key === "=") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1.2);
       if (key === "-" || key === "_") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1 / 1.2);
-      if (key === "0") return done(), fit();
+      if (key === TOKEN_KEYS.fit) return done(), fit();
       // Ferramenta Área: Q e E giram a forma (no lugar dos atalhos de Área e Pintar efeitos; V ou Esc saem).
       if (tool === "area" && (key === "q" || key === "e")) return done(), turnAreaRef.current(key === "q" ? -1 : 1);
       // Ferramentas (repetir a tecla volta para Mover, como no botão).
-      const tools: Record<string, MapTool> = { v: "move", r: "ruler", q: "area", p: "ping", b: "draw", ...(gm ? { g: "walls", l: "torches", j: "chests", o: "props", e: "paint", m: "terrain", n: "relief", k: "floor", u: "bridge", y: "stair", f: "fog" } : {}) };
+      const keyTool = TOOL_BY_KEY.find((entry) => entry.key === key && (gm || !entry.gm))?.tool;
       // Teclas que também são do token ou do combate: com um token escolhido, K abre as Condições (não o Piso); em
       // combate, N passa o turno (atalho geral, Shortcuts.tsx) e não troca para o Relevo.
       const tokenPicked = !!selectedId && allCombatants(state).some((combatant) => combatant.id === selectedId);
-      const taken = (key === "k" && tokenPicked) || (gm && key === "n" && state.battle.combat.active);
-      if (tools[key] && !e.repeat && !taken) return done(), setTool(tool === tools[key] && key !== "v" ? "move" : tools[key]);
+      const taken = (key === TOKEN_KEYS.conditions && tokenPicked) || (gm && key === TOKEN_KEYS.nextTurn && state.battle.combat.active);
+      if (keyTool && !e.repeat && !taken) return done(), setTool(tool === keyTool && keyTool !== "move" ? "move" : keyTool);
       if (key === "Escape") {
-        if (tool !== "move") setTool("move");
+        // Mira do ataque (B-30): Esc sai da mira (os alvos já escolhidos ficam).
+        if (useApp.getState().aiming) useApp.setState({ aiming: false });
+        else if (tool !== "move") setTool("move");
         else select(null);
         return;
       }
@@ -1808,28 +1966,17 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       const c = selectedId ? allCombatants(state).find((o) => o.id === selectedId) : undefined;
       if (!c) return;
       const canEdit = gm || (c.type === "ally" && c.ownerId === state.self.id);
-      const openMenu = (focus?: MenuFocus) => {
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (!rect) return;
-        const g = state.battle.map;
-        // Ao lado do token: a borda direita, na altura de cima dele.
-        const radius = (geometryOf(g.grid).drawSpan(c.size) * g.cellPx) / 2;
-        const middle = c.pos ? shapeCenterAt(c.pos, c.size, g) : null;
-        const world = middle
-          ? { x: middle.x + radius, y: middle.y - radius }
-          : { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale };
-        setMenu({ id: c.id, x: rect.left + view.x + world.x * view.scale, y: rect.top + view.y + world.y * view.scale, focus });
-      };
-      if (key === "Enter") return done(), openMenu();
+      const openMenu = (focus?: MenuFocus) => openTokenMenu(c, focus);
+      if (key === TOKEN_KEYS.menu) return done(), openMenu();
       // O resto é de quem edita o token; segurar a tecla só repete o passo das setas.
       if (!canEdit || (e.repeat && !key.startsWith("Arrow"))) return;
-      if (key === "x") return done(), openMenu("damage");
-      if (key === "c") return done(), openMenu("heal");
-      if (key === "k") return done(), openMenu("conditions");
-      if (key === "t") return done(), void act("torch:set", { id: c.id, lit: !c.torch });
-      if (key === "h" && gm && c.type !== "ally") return done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden });
+      if (key === TOKEN_KEYS.damage) return done(), openMenu("damage");
+      if (key === TOKEN_KEYS.heal) return done(), openMenu("heal");
+      if (key === TOKEN_KEYS.conditions) return done(), openMenu("conditions");
+      if (key === TOKEN_KEYS.torch) return done(), void act("torch:set", { id: c.id, lit: !c.torch });
+      if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden });
       // Delete com uma peça escolhida na ferramenta (objeto, ponte, escada) é dela: o token fica.
-      if (key === "Delete" && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return done(), void removeCombatant(c);
+      if (key === TOKEN_KEYS.remove && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return done(), void removeCombatant(c);
       // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
       if (c.pos && (key === "PageUp" || key === "PageDown")) return done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) });
       if (c.pos && (key === "," || key === ".")) return done(), void act("token:pose", { id: c.id, facing: (c.facing ?? 0) + (key === "." ? 45 : -45) });
@@ -1904,6 +2051,32 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             if (pointer) zoomAt({ x: pointer.x - mapLeft, y: pointer.y }, e.evt.deltaY < 0 ? 1.12 : 1 / 1.12);
           }}
           onPointerDown={readOnly ? undefined : onMouseDown}
+          onContextMenu={(e) => {
+            e.evt.preventDefault();
+            if (!readOnly) openMapMenu(e.evt.clientX, e.evt.clientY);
+          }}
+          // No celular, tocar e segurar no chão (ou numa porta, num baú) abre o mesmo menu; o token tem o dele.
+          onTouchStart={(e) => {
+            cancelFloorPress();
+            const touch = e.evt.touches[0];
+            if (readOnly || !touch || e.evt.touches.length > 1 || e.target.findAncestor(".token", true)) return;
+            const { clientX, clientY } = touch;
+            floorPress.current = {
+              x: clientX,
+              y: clientY,
+              timer: window.setTimeout(() => {
+                floorPress.current = null;
+                stageRef.current?.stopDrag();
+                openMapMenu(clientX, clientY);
+              }, LONG_PRESS_MS),
+            };
+          }}
+          onTouchMove={(e) => {
+            const touch = e.evt.touches[0];
+            const press = floorPress.current;
+            if (press && (!touch || e.evt.touches.length > 1 || Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > PRESS_SLOP)) cancelFloorPress();
+          }}
+          onTouchEnd={cancelFloorPress}
           onPointerMove={onMouseMove}
           onPointerUp={onMouseUp}
           // Duplo clique (mouse, toque ou caneta) termina a linha de correnteza aberta.
@@ -1921,10 +2094,23 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             }
           }}
           onClick={(e) => {
-            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) select(null);
+            // O botão direito abre o menu do mapa: não tira a seleção.
+            if (e.evt.button !== 0) return;
+            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
+              // Clique simples no chão vazio (arrastar o mapa não dispara o clique) também fecha o relógio do céu.
+              closeSkyClock();
+              // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
+              if (useApp.getState().aiming) aimAt(worldPointer());
+              else select(null);
+            }
           }}
           onTap={(e) => {
-            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) select(null);
+            if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
+              closeSkyClock();
+              // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
+              if (useApp.getState().aiming) aimAt(worldPointer());
+              else select(null);
+            }
           }}
         >
           <Layer listening={false}>
@@ -2208,11 +2394,12 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
             <FogLayer fog={state.battle.fog} sight={state.battle.sight} grid={grid} gm={gm} draft={fogDraft} />
           )}
 
-          {/* Alcance e aura: abaixo dos tokens. */}
+          {/* Alcance e aura: abaixo dos tokens. A poeira do pouso dos tokens (B-29) também. */}
           <Layer listening={false}>
             {tokens.map((c) => (
               <AuraShape key={c.id} c={c} grid={grid} />
             ))}
+            <LandingDust />
           </Layer>
 
           <Layer>
@@ -2227,10 +2414,11 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
                 groundShadow={tokenGroundShadow(groundLit, lighting !== null)}
                 turnKey={state.battle.combat.turn}
                 draggable={canMove(c) && tool === "move" && !shiftHeld && !placing && !(state.pause && !gm) && !readOnly}
-                onSelect={() => select(c.id)}
+                onSelect={() => (useApp.getState().aiming ? toggleAimTarget(c.id, LIMITS.attackTargets) : select(c.id))}
                 onOpen={() => openSheet(c.id)}
                 onMenu={readOnly ? undefined : (x, y) => {
                   select(c.id);
+                  setMapMenu(null);
                   setMenu({ id: c.id, x, y });
                 }}
                 onMove={async (pos) => (await act("token:move", { id: c.id, pos })).ok}
@@ -2255,6 +2443,11 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
           {groundLit && <BandAnchor band="light" />}
           {/* O que brilha sozinho no clima (brasas, vagalumes…) e o clarão do relâmpago: acima da luz. */}
           {groundLit && <BandAnchor band="glow" />}
+
+          {/* Efeitos de ataque (B-30): acima dos tokens e da luz (o fogo brilha à noite), abaixo das réguas e áreas. */}
+          <Layer listening={false}>
+            <AttackFxLayer tokens={tokens} grid={grid} />
+          </Layer>
 
           <Layer listening={false}>
             {Object.entries(areas).map(([pid, a]) => (
@@ -2328,6 +2521,20 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}
 
       {menu && <TokenMenu key={`${menu.id}-${menu.focus ?? ""}-${menu.x}`} state={state} id={menu.id} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />}
+      {mapMenu && (
+        <MapMenu
+          key={`${mapMenu.x},${mapMenu.y}`}
+          state={state}
+          thing={mapMenu.thing}
+          point={mapMenu.point}
+          x={mapMenu.x}
+          y={mapMenu.y}
+          onPing={() => sendPing(mapMenu.world)}
+          onAddMob={() => setMobDropAt(cellAt(mapMenu.world, grid))}
+          onClose={closeMapMenu}
+        />
+      )}
+      {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
       {trackShown && <InitiativeTrack state={state} width={size.width} onFocus={glideTo} />}
       {readOnly && <ViewAsBanner onFit={fit} />}
       {!readOnly && <MapToolbar
@@ -2339,6 +2546,17 @@ export function BattleMap({ state, compact = false, readOnly = false }: { state:
         onFit={fit}
         paused={!!state.pause}
       />}
+      {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
+      {gm && !readOnly && !compact && <BuildDock />}
+      {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
+      {!compact && (
+        <SkyClock
+          weather={state.battle.weather}
+          gm={gm && !readOnly}
+          playingAmbient={state.sound.ambient?.source.kind === "gen" ? state.sound.ambient.source.id : null}
+          darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []}
+        />
+      )}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
       {gm && tool === "ping" && <PingOptions />}
@@ -2718,6 +2936,35 @@ function RulerShape({
 }
 
 /** Em `memo`: a barra não muda com o envio do servidor (zoom e enquadrar chegam estáveis). */
+/**
+ * Martelo da barra do mapa, só no modo *Jogar* (B-32): abre a barra de construir sem trocar de modo, para um ajuste
+ * rápido no meio da cena; aceso enquanto ela está à vista. No *Preparar* a barra já fica sempre aberta.
+ */
+function BuildHammer({ narrow }: { narrow: boolean }) {
+  const t = useT();
+  const mode = useGmMode();
+  const shown = useBuildDockShown();
+  // Voltando ao *Jogar*, a barra recolhe e o mapa volta a Mover (no *Preparar* ela ficava aberta por ser o modo).
+  useEffect(() => {
+    if (mode === "play") closeBuildDock();
+  }, [mode]);
+  if (mode !== "play") return null;
+  const toggle = () => (shown ? closeBuildDock() : openBuildDock());
+  return (
+    <Tooltip label={<TipTitle title={t("build.title")}>{t("build.hammerTip")}</TipTitle>}>
+      {narrow ? (
+        <ActionIcon data-tour="build-hammer" size="lg" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} aria-label={t("build.title")} aria-pressed={shown}>
+          <IconHammer size={16} />
+        </ActionIcon>
+      ) : (
+        <Button data-tour="build-hammer" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} leftSection={<IconHammer size={14} />} aria-pressed={shown}>
+          {t("build.title")}
+        </Button>
+      )}
+    </Tooltip>
+  );
+}
+
 const MapToolbar = memo(function MapToolbar({
   tool,
   gm,
@@ -2738,38 +2985,7 @@ const MapToolbar = memo(function MapToolbar({
   onFit: () => void;
 }) {
   const t = useT();
-  const reduceFx = useApp((s) => s.reduceFx);
-  const followTurn = useApp((s) => s.followTurn);
-  const followButton = (
-    <Tooltip label={t("map.followTurnTip")}>
-      <ActionIcon
-        size={compact ? "lg" : undefined}
-        variant={followTurn ? "filled" : "subtle"}
-        color={followTurn ? undefined : "gray"}
-        onClick={() => setDicePrefs({ followTurn: !followTurn })}
-        aria-label={t("map.followTurn")}
-        aria-pressed={followTurn}
-      >
-        <IconCurrentLocation size={compact ? 18 : 16} />
-      </ActionIcon>
-    </Tooltip>
-  );
-  // Reduzir efeitos vale para o clima e para as animações do mapa (L6): fica sempre na barra.
-  const reduceButton = (
-    <Tooltip label={reduceFx ? t("map.fullFx") : t("map.reduceFxTip")}>
-      <ActionIcon
-        size={compact ? "lg" : undefined}
-        variant={reduceFx ? "filled" : "subtle"}
-        color={reduceFx ? undefined : "gray"}
-        onClick={() => setDicePrefs({ reduceFx: !reduceFx })}
-        aria-label={t("map.reduceFx")}
-        aria-pressed={reduceFx}
-      >
-        <IconCloudOff size={compact ? 18 : 16} />
-      </ActionIcon>
-    </Tooltip>
-  );
-
+  // Reduzir efeitos e Câmera segue a vez ficam só em Configurações → Este dispositivo (B-32).
   if (compact) {
     // Celular (E23): só ícones, alvos de toque maiores; zoom é com pinça.
     const tools = [
@@ -2789,6 +3005,7 @@ const MapToolbar = memo(function MapToolbar({
                 variant={tool === id ? "filled" : "subtle"}
                 color={tool === id ? undefined : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+                data-tour={`tool-${id}`}
                 aria-label={label}
                 aria-pressed={tool === id}
               >
@@ -2802,8 +3019,6 @@ const MapToolbar = memo(function MapToolbar({
               <IconFocusCentered size={18} />
             </ActionIcon>
           </Tooltip>
-          {followButton}
-          {reduceButton}
         </MGroup>
       </Paper>
     );
@@ -2835,6 +3050,7 @@ const MapToolbar = memo(function MapToolbar({
                 variant={tool === id ? "filled" : "subtle"}
                 color={tool === id ? undefined : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+                data-tour={`tool-${id}`}
                 aria-label={text}
                 aria-pressed={tool === id}
               >
@@ -2842,6 +3058,7 @@ const MapToolbar = memo(function MapToolbar({
               </ActionIcon>
             ) : (
               <Button
+                data-tour={`tool-${id}`}
                 variant={tool === id ? "filled" : "subtle"}
                 color={tool === id ? undefined : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
@@ -2853,6 +3070,7 @@ const MapToolbar = memo(function MapToolbar({
           </Tooltip>
         ))}
         {gm && tool === "calibrate" && <Button onClick={() => setTool("move")}>{t("map.cancelCalibration")}</Button>}
+        {gm && <BuildHammer narrow={narrow} />}
         <Divider orientation="vertical" mx={2} />
         <Tooltip label={t("map.zoomOut")}>
           <ActionIcon onClick={() => onZoom(1 / 1.25)} aria-label={t("map.zoomOut")}>
@@ -2870,13 +3088,11 @@ const MapToolbar = memo(function MapToolbar({
               <IconFocusCentered size={16} />
             </ActionIcon>
           ) : (
-            <Button variant="subtle" color="gray" onClick={onFit}>
+            <Button variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
               {t("map.fitShort")}
             </Button>
           )}
         </Tooltip>
-        {followButton}
-        {reduceButton}
         {gm && <PauseButton paused={paused} size="lg" />}
       </MGroup>
     </Paper>

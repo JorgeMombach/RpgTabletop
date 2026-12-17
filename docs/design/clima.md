@@ -101,6 +101,10 @@ Chuva forte, granizo, nevasca, chuva de sangue, cinzas, calor, vagalumes, luzes 
 
 Aprovada em 2026-11-24, depois do ajuste do ruído repetindo, da areia forte demais e do brilho das brasas.
 
+**Hora do dia e clima num controle só (B-31, 2026-12-14):** a página [hora-clima-teste.html](hora-clima-teste.html) comparou três formas (relógio, menu radial e faixa do céu). O dono escolheu o **relógio**, em medalhão no canto do mapa, no tamanho médio (320 px aberto). O mostrador é o céu do dia (dia em cima, noite embaixo): arrastar o sol ou a lua muda a hora; o anel em volta escolhe o clima, e rolar o mouse nele muda a intensidade. O jogador vê o medalhão, só para olhar. No app: `client/src/map/SkyClock.tsx`; a escolha de luz saiu do painel *Clima*.
+
+**Clima todo no relógio (B-41, 2026-12-15):** a página [clima-relogio-teste.html](clima-relogio-teste.html) comparou duas formas para o vento: (A) um arco por fora, embaixo do relógio, com uma gota que se arrasta de −60° a +60°, e (B) um pêndulo pendurado embaixo do miolo. O dono achou o pêndulo mais bonito, mas escolheu o **arco**: o miolo já tem muita informação, e o arco deixa claro o que fazer (o pêndulo também dividia espaço com o mostrador da hora, e no teste um arraste pegou a hora). Junto: as contas da intensidade aceitam clique e arraste; embaixo do mostrador ficam lua, porta (cena fechada) e o botão do som do clima; o lembrete de quem está no escuro foi para a dica do medalhão. Com isso o painel *Clima* sai.
+
 ## Fica para o construtor
 
 - Onde a textura do telhado é feita: no passo do clima, a partir dos cômodos da luz.

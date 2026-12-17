@@ -11,7 +11,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
-import { FLOOR_MATERIALS, LIMITS, type FloorStroke } from "@rpg/shared";
+import { FLOOR_MATERIALS, FLOOR_ON_WATER, LIMITS, type FloorStroke } from "@rpg/shared";
 import { memo } from "react";
 import { act } from "../../actions";
 import { confirmAction } from "../../confirm";
@@ -26,6 +26,13 @@ const MODE_HINT: Record<FloorBrush["mode"], MessageKey> = {
   rect: "floor.hintRect",
   brush: "floor.hintBrush",
   erase: "floor.hintErase",
+};
+
+/** O que o material faz sobre a água (B-25): píer, cais, ou não vai (a pintura pula a água). */
+const WATER_HINT: Record<"pier" | "quay" | "landOnly", MessageKey> = {
+  pier: "floor.pierHint",
+  quay: "floor.quayHint",
+  landOnly: "floor.landOnlyHint",
 };
 
 /** A passada de piso com a forma dada (o material e o sentido vêm do pincel; a borracha apaga). */
@@ -90,7 +97,6 @@ export const FloorOptions = memo(function FloorOptions() {
               >
                 <GroundSwatch
                   sample={{ kind: "floor", id: material }}
-                  height={28}
                   fallback={
                     <ColorSwatch
                       color={FLOOR_FLAT_COLOR[material]}
@@ -184,9 +190,9 @@ export const FloorOptions = memo(function FloorOptions() {
       <Text size="xs" c="dimmed" mt={6}>
         {t(MODE_HINT[brush.mode])}
       </Text>
-      {PLANK_MATERIALS.includes(brush.material) && brush.mode !== "erase" && (
+      {brush.mode !== "erase" && (
         <Text size="xs" c="dimmed" mt={4}>
-          {t("floor.pierHint")}
+          {t(WATER_HINT[FLOOR_ON_WATER[brush.material] ?? "landOnly"])}
         </Text>
       )}
     </Box>

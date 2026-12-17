@@ -1,0 +1,24 @@
+{
+  "when": "2026-12-16T13:55:00.000Z",
+  "version": "2.17.0",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 1,
+  "onde": "dev (Vite), notebook, painel do navegador do app Claude",
+  "scenarios": {
+    "pan": [
+      { "frames": 147, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 50, "heapMb": 186.4, "gl": { "textures": 92, "buffers": 111, "programs": 160, "framebuffers": 28 }, "resolutionMin": 1 },
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 83.2, "heapMb": 170.9, "gl": { "textures": 92, "buffers": 162, "programs": 159, "framebuffers": 28 }, "resolutionMin": 1 },
+      { "frames": 147, "medianMs": 16.7, "p95Ms": 17.4, "worstMs": 49.9, "heapMb": 191.1, "gl": { "textures": 92, "buffers": 107, "programs": 159, "framebuffers": 28 }, "resolutionMin": 1 }
+    ],
+    "firstWater": { "frames": 64, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.3, "heapMb": 207, "gl": { "textures": 95, "buffers": 107, "programs": 160, "framebuffers": 28 }, "resolutionMin": 1 }
+  },
+  "semAMudanca": {
+    "pan": [
+      { "frames": 96, "medianMs": 16.7, "p95Ms": 33.4, "worstMs": 216.5, "heapMb": 166, "resolutionMin": 1 },
+      { "frames": 146, "medianMs": 16.7, "p95Ms": 33.2, "worstMs": 50, "heapMb": 181.4, "resolutionMin": 1 }
+    ],
+    "firstWater": { "frames": 99, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 186.3, "resolutionMin": 1 }
+  },
+  "leitura": "Margem de pedra de lago e rio (uma leitura de textura a mais no assado da margem, refeito a cada arraste) e água escura em cena fechada (só a superfície): sem piora. Com a mudança, pan p95 17,1–17,4 ms em três rodadas e firstWater 17,1 ms; desligada por constante temporária na mesma sessão, pan deu 33,2–33,4 ms (oscilação da placa, não ganho da mudança) e firstWater 17 ms. Dentro do histórico do dev (2026-12-15: pan p95 17 ms, pior 50–117 ms). Notebook, dentro da régua (p95 ≤ 17 ms com folga de ruído)."
+}

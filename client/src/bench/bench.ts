@@ -1,12 +1,17 @@
-import { APP_VERSION } from "@rpg/shared";
+import { APP_VERSION, DAY_MINUTES, type AttackElement, type AttackForm } from "@rpg/shared";
 import Konva from "konva";
 import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
+import { beach } from "./beach";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
 import { useApp } from "../store";
+import { setSkyDraft } from "../map/skyDraft";
+import { useGroundOutputs } from "../map/ground/groundOutputs";
+import { act } from "../actions";
+import { t } from "../i18n";
 
 /**
  * Teste de desempenho repetível (docs/design/desempenho.md): monta a cena pesada, roda os cenários e devolve a tabela.
@@ -15,7 +20,28 @@ import { useApp } from "../store";
  * `.claude/skills/desempenho/SKILL.md`.
  */
 
-export type ScenarioId = "idle" | "zoom" | "pan" | "keyPan" | "firstWater" | "water50" | "relief" | "reliefDrag" | "terrainDrag" | "floorDrag" | "bridgeDraft" | "stairDraft" | "propGhost" | "forestWind";
+export type ScenarioId =
+  | "idle"
+  | "zoom"
+  | "pan"
+  | "keyPan"
+  | "firstWater"
+  | "water50"
+  | "relief"
+  | "reliefDrag"
+  | "terrainDrag"
+  | "floorDrag"
+  | "bridgeDraft"
+  | "stairDraft"
+  | "propGhost"
+  | "tokenDrag"
+  | "tokenSlide"
+  | "attacks"
+  | "dayCycle"
+  | "dayCycleWatch"
+  | "wind"
+  | "chat"
+  | "forestWind";
 
 export interface ScenarioResult {
   frames: number;
@@ -25,6 +51,8 @@ export interface ScenarioResult {
   /** Memória do JS no fim (MB); `null` fora do Chromium. */
   heapMb: number | null;
   gl: GlCounts;
+  /** Menor resolução do chão durante o cenário (B-38; 1 = os pixels da tela): o regulador baixa com quadros perdidos. */
+  resolutionMin: number;
 }
 
 export interface BenchReport {
@@ -49,9 +77,12 @@ export interface BenchReport {
 declare global {
   interface Window {
     /** O teste de desempenho (só em desenvolvimento, com `?bench`). */
-    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag };
+    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag; beach: typeof beach };
   }
 }
+
+/** A praia com chuva à noite (B-39), exposta junto com o resto do teste. */
+export { beach };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -68,7 +99,7 @@ function heapMb(): number | null {
  * app aberta (o `npm run dev` abre uma sozinho) segue a cena de teste e redesenha a cena pesada junto: o `water50` foi
  * de 50 para 66–83 ms só por isso (B-01). `null` = não deu para perguntar.
  */
-async function checkConnections(): Promise<number | null> {
+export async function checkConnections(): Promise<number | null> {
   try {
     const response = await fetch("/__dev/conexoes");
     if (!response.ok) return null;
@@ -87,9 +118,11 @@ export async function measure(action: () => Promise<void>, tailMs = 500): Promis
   const intervals: number[] = [];
   let running = true;
   let previous = performance.now();
+  let resolutionMin = useGroundOutputs.getState().resolution;
   const tick = (now: number) => {
     intervals.push(now - previous);
     previous = now;
+    resolutionMin = Math.min(resolutionMin, useGroundOutputs.getState().resolution);
     if (running) requestAnimationFrame(tick);
   };
   requestAnimationFrame((now) => {
@@ -103,7 +136,7 @@ export async function measure(action: () => Promise<void>, tailMs = 500): Promis
   const sorted = [...intervals].sort((a, b) => a - b);
   const at = (fraction: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] : 0);
   const round = (value: number) => Math.round(value * 10) / 10;
-  return { frames: intervals.length, medianMs: round(at(0.5)), p95Ms: round(at(0.95)), worstMs: round(sorted[sorted.length - 1] ?? 0), heapMb: heapMb(), gl: glCounts() };
+  return { frames: intervals.length, medianMs: round(at(0.5)), p95Ms: round(at(0.95)), worstMs: round(sorted[sorted.length - 1] ?? 0), heapMb: heapMb(), gl: glCounts(), resolutionMin: Math.round(resolutionMin * 100) / 100 };
 }
 
 /** O palco do mapa (o maior conteúdo do Konva na tela). */
@@ -164,8 +197,10 @@ export function screenPointOf(col: number, row: number) {
 
 /** Enquadra o mapa inteiro (o botão do mapa). */
 export function fitMap() {
-  const button = document.querySelector<HTMLButtonElement>('button[aria-label="Enquadrar o mapa inteiro"]');
-  button?.click();
+  // pelo texto traduzido: em inglês ou espanhol o teste também enquadra
+  const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${t("map.fit")}"]`);
+  if (!button) throw new Error("Botão de enquadrar o mapa não encontrado.");
+  button.click();
 }
 
 async function zoomScenario() {
@@ -198,6 +233,172 @@ export async function dragStage(direction: -1 | 1) {
     await wait(16);
   }
   fire(window, "mouseup", start.x + direction * 600, start.y);
+}
+
+interface Cell {
+  col: number;
+  row: number;
+}
+
+/**
+ * Casas do token de teste (B-29), em volta do centro da tela: sem imagem de fundo, o "Ajustar" não enquadra a cena
+ * pesada (volta à escala 1 no canto), e uma casa fixa podia cair fora da tela.
+ */
+function tokenCells(): { home: Cell; away: Cell; slides: Cell[] } {
+  const state = useApp.getState().state;
+  if (!state) throw new Error("Sem estado do jogo.");
+  const grid = state.battle.map;
+  const center = useApp.getState().viewCenter;
+  const col = Math.floor((center.x - grid.offsetX) / grid.cellPx);
+  const row = Math.floor((center.y - grid.offsetY) / grid.cellPx);
+  const home = { col: col - 3, row };
+  const away = { col: col + 3, row };
+  return { home, away, slides: [away, { col: col + 5, row: row + 2 }, { col: col - 1, row: row + 3 }, home] };
+}
+
+/** Um mob na cena pesada, na casa de partida do arraste. Devolve o id e as casas. */
+async function placeBenchToken(): Promise<{ tokenId: string; cells: ReturnType<typeof tokenCells> }> {
+  const cells = tokenCells();
+  const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+  const tokenId = added.ok ? added.ids?.[0] : undefined;
+  if (!tokenId) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+  const moved = await act("token:move", { id: tokenId, pos: cells.home });
+  if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+  await wait(500);
+  return { tokenId, cells };
+}
+
+/**
+ * Arrasta o token de uma casa a outra em ~1 s e larga; espera o pouso (poeira e quique). Se o token não chegar lá, o
+ * cenário para dizendo o que estava embaixo do ponteiro (senão mediria o mapa parado).
+ */
+async function dragToken(tokenId: string, from: { col: number; row: number }, to: { col: number; row: number }) {
+  const content = stageContent();
+  const start = screenPointOf(from.col, from.row);
+  const stage = mapStage();
+  const box = stage.container().getBoundingClientRect();
+  const under = stage.getIntersection({ x: start.x - box.left, y: start.y - box.top });
+  const end = screenPointOf(to.col, to.row);
+  // só eventos de mouse, como no `dragStage` (o Konva 9 arrasta pelo `mousedown` e o `mousemove` da janela)
+  const fire = (target: EventTarget, type: string, x: number, y: number) => {
+    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }));
+  };
+  fire(content, "mousedown", start.x, start.y);
+  for (let step = 1; step <= 60; step++) {
+    fire(window, "mousemove", start.x + ((end.x - start.x) * step) / 60, start.y + ((end.y - start.y) * step) / 60);
+    await wait(16);
+  }
+  fire(window, "mouseup", end.x, end.y);
+  await wait(1000);
+  const token = useApp.getState().state?.battle.mobs.find((mob) => mob.id === tokenId);
+  if (token?.pos?.col !== to.col || token.pos.row !== to.row) {
+    const what = under ? `${under.getParent()?.getClassName() ?? "?"} › ${under.getClassName()} (${under.name() || "sem nome"})` : "nada";
+    throw new Error(`O arraste do token não chegou a ${to.col},${to.row} (está em ${token?.pos ? `${token.pos.col},${token.pos.row}` : "lugar nenhum"}; embaixo do ponteiro: ${what}).`);
+  }
+}
+
+/** Arrasta o token seis casas e volta (B-29: pegar, arrastar, largar e o pouso, duas vezes). */
+async function dragTokenThereAndBack(tokenId: string, cells: ReturnType<typeof tokenCells>) {
+  await dragToken(tokenId, cells.home, cells.away);
+  await dragToken(tokenId, cells.away, cells.home);
+}
+
+/** O token muda de casa sem arraste, como chega de outro jogador: desliza e pousa (B-29). Quatro vezes. */
+async function slideToken(tokenId: string, cells: ReturnType<typeof tokenCells>) {
+  for (const pos of cells.slides) {
+    await act("token:move", { id: tokenId, pos });
+    await wait(1000);
+  }
+}
+
+/** Os 8 ataques do cenário `attacks` (B-30): elementos e formas diferentes, para passar pelos sprites e peças de cada um. */
+const BENCH_ATTACKS: readonly (readonly [AttackElement, AttackForm])[] = [
+  ["fogo", "feixe"],
+  ["relampago", "feixe"],
+  ["frio", "projetil"],
+  ["perfuracao", "projetil"],
+  ["corte", "golpe"],
+  ["necrotico", "toque"],
+  ["acido", "projetil"],
+  ["trovao", "feixe"],
+];
+
+/**
+ * Oito ataques com dois alvos cada, todos de uma vez (o pior caso do desenho, docs/design/ataques.md), e depois os oito
+ * danos: é o efeito no mapa que se mede, com os dados 3D desligados durante o cenário.
+ */
+async function attacksScenario(attackerId: string, targetIds: string[]) {
+  const rolls = (kind: "attack" | "damage") =>
+    BENCH_ATTACKS.map(([element, form]) => act("dice:roll", { expr: kind === "attack" ? "1d20+5" : "2d6", kind, asId: attackerId, targetIds, fx: { element, form } }));
+  await Promise.all(rolls("attack"));
+  await wait(1600);
+  await Promise.all(rolls("damage"));
+  await wait(1600);
+}
+
+/**
+ * Girar a hora do dia (B-31), como o relógio do mapa faz desde o B-38: um dia inteiro em ~11,5 s, a hora local
+ * (`setSkyDraft`) mudando a cada quadro e um envio ao servidor a cada 500 ms. A luz, as sombras das paredes e o sol do
+ * relevo andam juntos; no fim solta e volta para a noite da cena. (Até o B-38: um envio a cada 120 ms, sem hora local.)
+ */
+async function dayCycleScenario() {
+  const durationMs = 11_500;
+  // Parte da hora da cena, como a mão do relógio (um salto grande no começo seria a troca suave, não o giro).
+  const startMinutes = useApp.getState().state?.battle.weather.minutes ?? 0;
+  const started = performance.now();
+  let lastSend = -Infinity;
+  for (let elapsed = 0; elapsed < durationMs; elapsed = performance.now() - started) {
+    const minutes = Math.round(startMinutes + (elapsed / durationMs) * DAY_MINUTES) % DAY_MINUTES;
+    setSkyDraft(minutes);
+    if (elapsed - lastSend >= 500) {
+      lastSend = elapsed;
+      void act("weather:set", { minutes });
+    }
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  setSkyDraft(null);
+  await act("weather:set", { light: "night" });
+  await settle();
+}
+
+/**
+ * O mesmo giro visto por quem só recebe (B-38: os jogadores): sem hora local, um envio a cada 500 ms, cada um ~1 h
+ * depois do anterior (saltos grandes: a luz troca suave).
+ */
+async function dayCycleWatchScenario() {
+  for (let step = 0; step < 23; step++) {
+    void act("weather:set", { minutes: Math.round((step / 23) * DAY_MINUTES) });
+    await wait(500);
+  }
+  await act("weather:set", { light: "night" });
+  await settle();
+}
+
+/**
+ * Vento girando (B-38): de 0° a 60°, até -60° e de volta a 0°, um envio a cada 120 ms, como quem arrasta o controle do
+ * vento. Mexe no mapa (a direção da chuva da cena pesada); no fim volta ao vento que estava.
+ */
+async function windScenario() {
+  const before = useApp.getState().state?.battle.weather.wind ?? 0;
+  for (let step = 0; step <= 40; step++) {
+    const wind = step <= 10 ? step * 6 : step <= 30 ? 60 - (step - 10) * 6 : -60 + (step - 30) * 6;
+    void act("weather:set", { wind });
+    await wait(120);
+  }
+  await act("weather:set", { wind: before });
+  await settle();
+}
+
+/**
+ * Doze mensagens no chat, uma a cada 300 ms (B-38): envio do estado que não muda nada do mapa, só o log. Separa o custo
+ * de receber o estado do custo de redesenhar o mapa.
+ */
+async function chatScenario() {
+  for (let index = 0; index < 12; index++) {
+    void act("chat:send", { text: `Teste de desempenho ${index + 1}` });
+    await wait(300);
+  }
+  await settle();
 }
 
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
@@ -339,6 +540,71 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     if (wanted("propGhost")) {
       scenarios.propGhost = await withTool("props", () => measure(hoverPropGhost, 0));
       await settle();
+    }
+    // token pego, arrastado e largado (com o pouso) e o deslize de quem não arrastou (B-29)
+    if (wanted("tokenDrag") || wanted("tokenSlide")) {
+      // enquadra antes: as casas do token saem do centro da tela
+      fitMap();
+      await settle();
+      const { tokenId, cells } = await placeBenchToken();
+      try {
+        await settle();
+        if (wanted("tokenDrag")) {
+          scenarios.tokenDrag = await measure(() => dragTokenThereAndBack(tokenId, cells), 0);
+          await settle();
+        }
+        if (wanted("tokenSlide")) {
+          scenarios.tokenSlide = await measure(() => slideToken(tokenId, cells), 0);
+          await settle();
+        }
+      } finally {
+        await act("mob:remove", { id: tokenId });
+      }
+    }
+    // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos
+    if (wanted("attacks")) {
+      fitMap();
+      await settle();
+      const cells = tokenCells();
+      const placed: string[] = [];
+      const diceAnim = useApp.getState().diceAnim;
+      useApp.setState({ diceAnim: false });
+      try {
+        for (const pos of [cells.home, cells.away, { col: cells.away.col + 1, row: cells.away.row + 2 }]) {
+          const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+          const id = added.ok ? added.ids?.[0] : undefined;
+          if (!id) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+          placed.push(id);
+          const moved = await act("token:move", { id, pos });
+          if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+        }
+        await settle();
+        const [attackerId, ...targetIds] = placed;
+        scenarios.attacks = await measure(() => attacksScenario(attackerId, targetIds), 0);
+        await settle();
+      } finally {
+        useApp.setState({ diceAnim });
+        for (const id of placed) await act("mob:remove", { id });
+      }
+    }
+    if (wanted("dayCycle")) {
+      fitMap();
+      await settle();
+      scenarios.dayCycle = await measure(dayCycleScenario, 0);
+    }
+    if (wanted("dayCycleWatch")) {
+      fitMap();
+      await settle();
+      scenarios.dayCycleWatch = await measure(dayCycleWatchScenario, 0);
+    }
+    // vento girando e chat (B-38): envios do estado que mexem no mapa e que não mexem
+    if (wanted("wind")) {
+      await settle();
+      scenarios.wind = await measure(windScenario, 0);
+    }
+    if (wanted("chat")) {
+      await settle();
+      scenarios.chat = await measure(chatScenario, 0);
     }
     if (wanted("forestWind")) scenarios.forestWind = await measure(() => wait(5000), 0);
     return {

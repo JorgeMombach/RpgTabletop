@@ -1,7 +1,9 @@
-import { Button, SimpleGrid, Text, Tooltip } from "@mantine/core";
-import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall } from "@tabler/icons-react";
+import { ActionIcon, CloseButton, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
+import { memo, useEffect } from "react";
+import { create } from "zustand";
+import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconFrame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall, IconWand } from "@tabler/icons-react";
 import { useT, type MessageKey } from "../i18n";
-import { TOOL_KEYS } from "../map/BattleMap";
+import { TOOL_KEYS } from "../palette/commandList";
 import { FloorOptions } from "../map/floor/FloorOptions";
 import { BridgeOptions } from "../map/bridge/BridgeOptions";
 import { StairOptions } from "../map/stair/StairOptions";
@@ -13,10 +15,14 @@ import { ReliefOptions } from "../map/terrain/ReliefOptions";
 import { TerrainOptions } from "../map/terrain/TerrainOptions";
 import { WallOptions } from "../map/WallShape";
 import { setTool, useApp, type MapTool } from "../store";
+import { FrameOptions } from "./FrameOptions";
+import { SceneGenDialog } from "./SceneGenDialog";
+import { sceneGenUnlocked } from "./sceneGenLock";
+import { openSceneGen } from "./sceneGenStore";
 import { TipTitle } from "./TipTitle";
-import { Panel } from "./Panel";
+import { useGmMode } from "./gmMode";
 
-/** Ferramentas de construção do mapa (passo 4 do cenário): saíram da barra do mapa e ficam neste painel. */
+/** Ferramentas de construção do mapa: ficam na barra vertical colada no mapa (B-32), não na barra de cima. */
 export const BUILD_TOOLS = ["walls", "torches", "chests", "props", "paint", "terrain", "relief", "floor", "bridge", "stair"] as const satisfies readonly MapTool[];
 export type BuildTool = (typeof BUILD_TOOLS)[number];
 export const isBuildTool = (tool: MapTool): tool is BuildTool => (BUILD_TOOLS as readonly MapTool[]).includes(tool);
@@ -35,46 +41,136 @@ const TOOLS: Record<BuildTool, { text: MessageKey; tip: MessageKey; icon: typeof
 };
 
 /**
- * Painel Construir (mestre, aba Mapa): escolhe a ferramenta de construção e mostra as opções dela logo abaixo,
- * em vez de flutuarem por cima do mapa. Lê do estado só o que as opções usam (paredes, tochas, o objeto escolhido):
- * a aba inteira fica em `memo` com `samePanelProps`, que ignora paredes e tochas.
+ * Opções da moldura abertas (B-26). A *Moldura* fica na mesma barra, mas não é ferramenta do mapa: abre as opções e
+ * deixa o mapa em *Mover* (para arrastar e conferir a moldura). Escolher uma ferramenta fecha as opções dela.
  */
-export function BuildPanel() {
-  const t = useT();
+export const useFrameOpen = create<{ open: boolean }>(() => ({ open: false }));
+const setFrameOpen = (open: boolean) => useFrameOpen.setState({ open });
+
+/** Barra de construir aberta pelo martelo no modo *Jogar* (no *Preparar* ela fica sempre à vista). */
+const useBuildDock = create<{ open: boolean }>(() => ({ open: false }));
+
+/** Mostra a barra (martelo, busca Ctrl+K). */
+export function openBuildDock() {
+  useBuildDock.setState({ open: true });
+}
+
+/** Recolhe a barra no *Jogar*: a ferramenta volta a *Mover* e a moldura fecha. */
+export function closeBuildDock() {
+  useBuildDock.setState({ open: false });
+  setFrameOpen(false);
+  if (isBuildTool(useApp.getState().tool)) setTool("move");
+}
+
+/** A barra está à vista: no *Preparar*, com o martelo aberto ou com uma ferramenta de construir escolhida. */
+export function useBuildDockShown(): boolean {
+  const prepare = useGmMode() === "prepare";
+  const open = useBuildDock((s) => s.open);
   const tool = useApp((s) => s.tool);
+  const frameOpen = useFrameOpen((s) => s.open);
+  return prepare || open || isBuildTool(tool) || frameOpen;
+}
+
+/**
+ * Construir (B-32, mestre): uma barra vertical de ícones colada na borda esquerda do mapa, como a de camadas de outras
+ * mesas, e as opções da ferramenta escolhida numa placa ao lado dela, perto de onde se constrói. No *Preparar* fica
+ * sempre à vista; no *Jogar*, recolhida no martelo da barra do mapa, e a tecla de uma ferramenta abre sozinha.
+ */
+export const BuildDock = memo(function BuildDock() {
+  const t = useT();
+  const shown = useBuildDockShown();
+  const tool = useApp((s) => s.tool);
+  const frameOpen = useFrameOpen((s) => s.open);
+  const frameShown = frameOpen && !isBuildTool(tool);
+  // Ferramenta escolhida (na barra ou pela tecla) fecha a moldura de vez: o Esc de volta a Mover não a reabre.
+  // No *Jogar*, a barra aberta pela tecla fica aberta até o martelo, como se tivesse sido aberta por ele.
+  useEffect(() => {
+    if (!isBuildTool(tool)) return;
+    setFrameOpen(false);
+    openBuildDock();
+  }, [tool]);
+  const title = isBuildTool(tool) ? t(TOOLS[tool].text) : frameShown ? t("build.frame") : null;
+  // A janela *Gerar cena* fica montada num lugar só, com a barra aberta ou recolhida: a busca Ctrl+K também a abre, e
+  // recolher a barra com ela aberta não pode apagar as escolhas.
+  return (
+    <>
+      <SceneGenDialog />
+      {shown && (
+        <div className="build-dock">
+          <Paper className="build-rail" p={4} shadow="md" radius="md" role="radiogroup" aria-label={t("build.pick")}>
+            <Stack gap={2}>
+              {BUILD_TOOLS.map((id) => {
+                const { text, tip, icon: Icon } = TOOLS[id];
+                const active = tool === id;
+                return (
+                  <Tooltip key={id} position="right" label={<TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>{t(tip)}</TipTitle>}>
+                    <ActionIcon size="lg" variant={active ? "filled" : "subtle"} color={active ? undefined : "gray"} role="radio" aria-checked={active} aria-label={t(text)} data-tour={`build-${id}`} onClick={() => setTool(active ? "move" : id)}>
+                      <Icon size={18} />
+                    </ActionIcon>
+                  </Tooltip>
+                );
+              })}
+              <Tooltip position="right" label={<TipTitle title={t("build.frame")}>{t("build.frameTip")}</TipTitle>}>
+                <ActionIcon
+                  size="lg"
+                  variant={frameShown ? "filled" : "subtle"}
+                  color={frameShown ? undefined : "gray"}
+                  role="radio"
+                  aria-checked={frameShown}
+                  aria-label={t("build.frame")}
+                  onClick={() => {
+                    setFrameOpen(!frameShown);
+                    if (!frameShown) setTool("move");
+                  }}
+                >
+                  <IconFrame size={18} />
+                </ActionIcon>
+              </Tooltip>
+              {sceneGenUnlocked && (
+                <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
+                  <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
+                    <IconWand size={18} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </Stack>
+          </Paper>
+          {title && (
+            <Paper className="build-options plaque" p="sm" shadow="md" radius="md">
+              <Group justify="space-between" wrap="nowrap" mb={6}>
+                <Text ff="heading" fw={700} size="sm" c="bronze.4" truncate>
+                  {title}
+                </Text>
+                <CloseButton
+                  size="sm"
+                  aria-label={t("common.close")}
+                  onClick={() => {
+                    setFrameOpen(false);
+                    setTool("move");
+                  }}
+                />
+              </Group>
+              <div className="build-options-body">
+                <BuildOptions tool={tool} frameShown={frameShown} />
+              </div>
+            </Paper>
+          )}
+        </div>
+      )}
+    </>
+  );
+});
+
+/** Opções da ferramenta: leem do estado só o que usam (paredes, tochas, o objeto escolhido), aqui e não no mapa. */
+function BuildOptions({ tool, frameShown }: { tool: MapTool; frameShown: boolean }) {
   const walls = useApp((s) => s.state?.battle.walls);
   const sceneStyle = useApp((s) => s.state?.battle.map.wallStyle ?? "stone");
   const torchCount = useApp((s) => s.state?.battle.torches.length ?? 0);
   const selectedProp = useApp((s) => s.state?.battle.props.find((p) => p.id === s.selectedPropId) ?? null);
   const selectedBridge = useApp((s) => s.state?.battle.bridges.find((bridge) => bridge.id === s.selectedBridgeId) ?? null);
   const selectedStair = useApp((s) => s.state?.battle.stairs.find((stair) => stair.id === s.selectedStairId) ?? null);
-
   return (
-    <Panel title={t("build.title")} anchor="build">
-      <SimpleGrid cols={3} spacing={4} role="radiogroup" aria-label={t("build.pick")}>
-        {BUILD_TOOLS.map((id) => {
-          const { text, tip, icon: Icon } = TOOLS[id];
-          const active = tool === id;
-          return (
-            <Tooltip key={id} label={<TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>{t(tip)}</TipTitle>}>
-              <Button
-                variant={active ? "filled" : "default"}
-                h={48}
-                px={0}
-                role="radio"
-                aria-checked={active}
-                onClick={() => setTool(active ? "move" : id)}
-                styles={{ inner: { height: "100%" }, label: { flexDirection: "column", justifyContent: "center", gap: 4, height: "100%" } }}
-              >
-                <Icon size={18} />
-                <Text span size="xs" lh={1}>
-                  {t(text)}
-                </Text>
-              </Button>
-            </Tooltip>
-          );
-        })}
-      </SimpleGrid>
+    <>
       {tool === "walls" && walls && <WallOptions walls={walls} style={sceneStyle} />}
       {tool === "torches" && <MapTorchOptions count={torchCount} />}
       {tool === "chests" && <MapChestOptions />}
@@ -85,11 +181,7 @@ export function BuildPanel() {
       {tool === "floor" && <FloorOptions />}
       {tool === "bridge" && <BridgeOptions selected={selectedBridge} />}
       {tool === "stair" && <StairOptions selected={selectedStair} />}
-      {!isBuildTool(tool) && (
-        <Text size="xs" c="dimmed">
-          {t("build.hint")}
-        </Text>
-      )}
-    </Panel>
+      {frameShown && <FrameOptions />}
+    </>
   );
 }

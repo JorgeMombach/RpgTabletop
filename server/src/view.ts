@@ -1,4 +1,4 @@
-import { cellsAroundPoint, cellsAroundPointIn, geometryOf, inRows, isRevealed, type GridKind, type ClientState, type Combatant, type CombatantView, type Drawing, type FogState, type GridPos, type HostInfo, type JournalEntry, type LogEntry, type MapConfig, type MapEffect, type MapChest, type MapProp, type MapTorch, type Wall } from "@rpg/shared";
+import { cellsAroundPoint, cellsAroundPointIn, geometryOf, inRows, isRevealed, type GridKind, type ClientState, type Combatant, type CombatantView, type CombatState, type Drawing, type FogState, type GridPos, type HostInfo, type JournalEntry, type LogEntry, type MapConfig, type MapEffect, type MapChest, type MapProp, type MapTorch, type Wall } from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { currentSight } from "./sight";
 
@@ -22,6 +22,22 @@ function allyFor(player: ServerPlayer, c: Combatant): Combatant {
   if (player.role === "gm") return c;
   const { gmNotes: _n, ...rest } = c;
   return c.ownerId === player.id ? rest : withoutSheet(rest);
+}
+
+/**
+ * Combate com os avisos de efeito no chão (B-27) de cada papel: o mestre recebe todos; o jogador, só os dos próprios
+ * aliados (aviso de mob entregaria onde ele está e quem toma dano). Aviso de quem saiu da batalha não vai.
+ */
+function combatFor(store: Store, player: ServerPlayer): CombatState {
+  const { combat } = store.game.battle;
+  if (!combat.hazards) return combat;
+  const { hazards, ...rest } = combat;
+  const owners = new Map([...store.game.allies, ...store.game.battle.mobs, ...store.game.battle.npcs].map((c) => [c.id, c]));
+  const visible = hazards.filter((h) => {
+    const c = owners.get(h.combatantId);
+    return !!c && (player.role === "gm" || (c.type === "ally" && c.ownerId === player.id));
+  });
+  return visible.length > 0 ? { ...rest, hazards: visible } : rest;
 }
 
 /** Para jogadores: sem os ocultos (E21) e sem a vida. */
@@ -122,6 +138,15 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
   const chests = chestsFor(store, gm);
   const seesChest = (id: string) => chests.some((c) => c.id === id);
 
+  const mobs = gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant));
+  // NPC já encontrado continua à vista, mesmo sem ninguém por perto.
+  const npcs = gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || (fog.enabled && fog.vision && fog.foundNpcs.includes(c.id))));
+  // Efeito desligado fica guardado só para o mestre (E19).
+  const effects = gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e));
+  // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
+  const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
+  const seenEffects = new Set(effects.map((e) => e.id));
+
   const players = [...store.players.values()]
     .map(toPublic)
     .sort((a, b) => Number(b.role === "gm") - Number(a.role === "gm") || a.name.localeCompare(b.name));
@@ -134,13 +159,11 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     allies: game.allies.map((a) => allyFor(player, a)),
     battle: {
       map: { ...map, hasImage: image !== null },
-      mobs: gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant)),
-      // NPC já encontrado continua à vista, mesmo sem ninguém por perto.
-      npcs: gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || (fog.enabled && fog.vision && fog.foundNpcs.includes(c.id)))),
-      combat: game.battle.combat,
+      mobs,
+      npcs,
+      combat: combatFor(store, player),
       rolls: game.battle.rolls,
-      // Efeito desligado fica guardado só para o mestre (E19).
-      effects: gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e)),
+      effects,
       // Anotação só do mestre não vai para os jogadores.
       drawings: gm ? game.battle.drawings : game.battle.drawings.filter((d) => !d.hidden && sight.drawing(d, map)),
       // Porta secreta: o jogador nem recebe (parece parede nenhuma) até o mestre revelar.
@@ -165,7 +188,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       fog,
       sight: visible,
     },
-    log: gm ? game.log : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => (e.secret && e.roll ? blindEntry(e) : e)),
+    log: gm ? game.log : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => seenTargets(e.secret && e.roll ? blindEntry(e) : e, seen, seenEffects)),
     sceneId: game.sceneId,
     rules: game.rules,
     lootSeconds: game.lootSeconds,
@@ -196,6 +219,26 @@ function visibleEntry(e: LogEntry, playerId: string): boolean {
   if (e.whisper) return e.authorId === playerId || e.whisper.to === playerId;
   if (e.hidden || e.secret) return e.authorId === playerId;
   return true;
+}
+
+/**
+ * Ataque com alvo (B-30) para um jogador: tira o atacante, os alvos e a área que ele não recebe (névoa, mob
+ * escondido). Sem nenhum dos dois lados, o efeito some junto. A linha do log em si continua.
+ */
+function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): LogEntry {
+  if (!e.byId && !e.targetIds && !e.targetEffectId) return e;
+  const { byId, targetIds, targetEffectId, fx, ...rest } = e;
+  const keptIds = targetIds?.filter((id) => seen.has(id));
+  const keptBy = byId && seen.has(byId) ? byId : undefined;
+  const keptEffect = targetEffectId && seenEffects.has(targetEffectId) ? targetEffectId : undefined;
+  const anyTarget = (keptIds?.length ?? 0) > 0 || keptEffect !== undefined;
+  return {
+    ...rest,
+    ...(keptBy && { byId: keptBy }),
+    ...(keptIds?.length && { targetIds: keptIds }),
+    ...(keptEffect && { targetEffectId: keptEffect }),
+    ...(fx && (keptBy || anyTarget) && { fx }),
+  };
 }
 
 /** Rolagem secreta na tela de quem rolou: às cegas, sem os dados nem o total (nem no texto). */

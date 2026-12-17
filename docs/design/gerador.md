@@ -1,0 +1,151 @@
+# Gerador de cena (B-35)
+
+Combinado em 2026-12-15 com o dono do projeto, na branch `feat/ajustes-2.18`. O gerador de mundo (B-36) vem depois e reaproveita o jeito de gerar daqui.
+
+## Por quê
+
+O dono quer "tirar do mapa rapidinho uma cena para batalhar alguma coisa". Não pode ser "qualquer coisa": tem que sair "jogável e bonita", "no mínimo bonitinho", para ser rápido de verdade. Se o mestre quiser polir, ele continua com as ferramentas de sempre: a cena gerada é um mapa comum, como um pintado à mão.
+
+**Dá certo quando:** em uns 10 segundos (escolher, olhar a prévia, *Variar* uma ou duas vezes, *Criar cena*) o mestre tem uma cena em que dá para pôr os tokens e começar o combate sem mexer em nada.
+
+**Não é:**
+- gerar por cima da cena aberta (sempre cena nova; ver *Caminhos*);
+- névoa de guerra, mobs, baús com loot ou encontros (o mestre põe);
+- grid hexagonal (a cena gerada é sempre de quadrados: salas, paredes e mobília são de quadrado);
+- um gerador de mundo (B-36).
+
+**Falhou mesmo funcionando, se:** a cena parece feita por máquina (linhas de régua, objetos em grade, terreno de uma cor só, couro da mesa aparecendo dentro da moldura); não sobra lugar para lutar (tudo entupido de árvore ou móvel); sala sem saída ou trecho que não se alcança; pesa no notebook alvo.
+
+## O que o mestre vê
+
+No painel **Construir**, um botão **Gerar cena** abre uma janela:
+
+```
+┌ Gerar cena ───────────────────────────────────────┐
+│ Tipo     [Masmorra ▾]                             │
+│ Tamanho  ( Pequeno | Médio | Grande )             │
+│ Salas    ( Poucas  | Normal | Muitas )            │  ← 2 ou 3 linhas, conforme o tipo
+│ Decorações ( Poucas | Normal | Muitas )        │
+│ ┌──────────────── prévia ────────────────┐        │
+│ │   (o mapa visto de cima, em cores)     │        │
+│ └────────────────────────────────────────┘        │
+│ Nome  [Masmorra 3        ]                        │
+│              [ Variar ]        [ Criar cena ]     │
+└───────────────────────────────────────────────────┘
+```
+
+- A prévia muda na hora a cada escolha. **Variar** sorteia outra semente com as mesmas escolhas.
+- **Criar cena** cria a cena nova com esse mapa e troca para ela. Em combate, a cena é criada, mas não troca (como hoje: "Encerre o combate antes de trocar de cena"), e um aviso diz isso.
+- Não gostou? Apaga a cena, como qualquer outra. Não há desfazer novo.
+- Só o mestre vê o botão, e o servidor recusa a ação vinda de jogador.
+
+### Tamanhos
+
+| | Casas | 
+|---|---|
+| Pequeno | 30 × 20 |
+| Médio | 45 × 30 |
+| Grande | 60 × 40 |
+
+O dono pediu maiores que o 20 × 15 da primeira proposta; os números são escolha da sessão. O grande é medido na placa alvo; se não couber na régua, diminui.
+
+### Densidade (escolha da sessão)
+
+Cada tipo tem 2 ou 3 linhas de três níveis (*pouco*, *normal*, *muito*). Três níveis em vez de régua contínua: mais fácil no celular e no teste, e chega para "mais água", "mais árvores".
+
+| Tipo | Linhas |
+|---|---|
+| Masmorra | Salas · Decorações |
+| Caverna | Salões · Água · Decorações |
+| Floresta | Árvores · Decorações |
+| Clareira | Tamanho da clareira · Árvores · Decorações |
+| Campo | Árvores · Pedras · Decorações |
+| Campo com rio | Largura do rio · Árvores · Decorações |
+| Costa | Mar · Rochas · Decorações |
+| Mar | Ilhas · Rochas · Barcos e destroços |
+| Taverna | Cômodos · Mobília · Bagunça |
+
+## Os tipos
+
+Tudo com o que o app já tem: terrenos (`TERRAINS`), relevo, pisos (`FLOOR_MATERIALS`), paredes e portas (`WALL_STYLES`), tochas (`MAP_TORCH_STYLES`), objetos (`PROP_KINDS`), pontes, correntezas e moldura.
+
+| Tipo | Receita | Moldura / paredes | Cena fechada |
+|---|---|---|---|
+| **Masmorra** | Salas retangulares ligadas por corredores de 2 casas; piso de laje; paredes de pedra lavrada; portas nas entradas das salas; arandelas nas paredes; pilares nas salas grandes; enfeites (ossos, correntes, entulho, estátua, altar, jaula) | pedra / `stone` | sim |
+| **Caverna** | Salões de contorno orgânico ligados por passagens; chão de pedra e pedra clara misturados; paredes de rocha com pontas fracionadas (contorno sem escada); poças (água rasa) no nível *Água*; pedregulhos, pedras, cogumelos, ossos; uma ou duas fogueiras | pedra / `rock` | sim |
+| **Floresta** | Grama, grama seca e terra em manchas; grupos de árvores e pinheiros; trilhas de terra que atravessam; arbustos, troncos, tocos, cogumelos, capim alto; relevo suave | madeira | não |
+| **Clareira** | Floresta fechada nas bordas e um centro aberto e redondo; fogueira (tocha `campfire`), pedras, flores e capim no centro | madeira | não |
+| **Campo** | Grama aberta com manchas secas; poucas árvores em grupos; cerca (parede `fence`) num trecho; estrada de terra batida; pedras, carroça, placa | madeira | não |
+| **Campo com rio** | O campo cortado por um rio que serpenteia de uma borda curta à outra (água rasa nas margens, funda no meio no rio normal e no largo) com correnteza; uma ponte de tábuas (de pedra no largo) por onde a estrada cruza; árvores mais cerradas na margem; pedras na água rasa; barco a remo encostado | madeira | não |
+| **Costa** | Terra com grama, faixa de areia e mar num lado comprido até a moldura; trechos de costa de pedra um degrau acima (relevo duro) por *Rochas*; pedregulhos no mar e na areia; píer de tábuas (piso sobre a água vira píer, B-25) com barco a remo ao lado e a trilha chegando nele; barco a vela ao largo e outro na areia; destroços. Sem palmeiras (costa temperada) | madeira | não |
+| **Mar** | Uma ilha principal de areia e grama, grande o bastante para a área de luta (decisão do dono), com barcos a remo e a vela encostados ou perto; ilhotas menores e recifes (rochas) em volta; destroços. As ilhotas não precisam se alcançar. A ilha é alongada por um "ombro" encostado, para a mata (palmeiras, só aqui) caber fora da área de luta; ilhota pequena é só areia. O navio entra quando o B-37 existir | madeira | não |
+| **Taverna** | Salão grande com mesas, balcão e lareira; cômodos (cozinha, depósito, quartos) no nível *Cômodos*; piso de tábuas e tapetes; paredes de madeira; portas; velas e candelabros; enfeites e, no nível *Bagunça*, restos de briga (barris e caixotes quebrados, sangue) | madeira / `wood` | sim |
+
+### Taverna: a mobília que falta
+
+Faltam objetos para uma taverna convincente: **banco ou cadeira**, **balcão** e **lareira**. O dono vai criar esses objetos num item próprio, logo depois deste. Até lá a taverna sai com o que existe, e o gerador já pensa nela por **lugares de mobília**, não por objeto:
+
+- O gerador decide a planta e marca lugares com um papel: `seat` (em volta das mesas), `counter` (a faixa do balcão), `fireplace` (numa parede do salão), `table`, `shelf`, `bed`, `barrel`…
+- Uma tabela no `shared/` (`TAVERN_FURNITURE`) diz o que cada papel vira hoje. Por exemplo: `seat` → barril pequeno, `counter` → fileira de caixotes com prateleira atrás, `fireplace` → tocha `brazier` encostada na parede com pedras em volta.
+- Os lugares existem só durante a geração, não ficam guardados na cena (escolha da sessão): nada muda no arquivo de sessão. Tavernas já criadas continuam com a mobília de antes; só as geradas depois ganham a nova.
+- Quando os objetos novos chegarem, troca-se só a tabela (`seat` → banco, `counter` → balcão, `fireplace` → lareira). A planta, as sementes e os testes continuam valendo.
+
+## Régua de qualidade ("bonitinho")
+
+O gerador só termina um tipo quando a cena dele cumpre isto, conferido em foto no app:
+
+1. **Sem cara de máquina no ar livre:** bordas de terreno por ruído, nunca retas; dois ou três terrenos misturados em manchas; objetos em grupos e nunca em fila ou grade; tamanho, rotação e semente variando.
+2. **Nada encavalado:** objetos respeitam a distância do pé (`PROP_DEFAULTS.foot` × tamanho); nada em cima de parede, porta, ponte ou píer; árvore não nasce na água.
+3. **Lugar para lutar:** pelo menos uma área aberta de uns 8 × 8 casas (no pequeno, 6 × 6) sem objeto que bloqueie; tudo o que é chão andável se alcança a partir dela (portas contam como passagem).
+4. **Interior fechado e iluminado:** paredes sem buraco; toda entrada de sala tem porta ou passagem; luz por sala (uma nas pequenas, duas ou três nas grandes, encostadas na parede) e algumas nos corredores longos, para a cena fechada não ficar no escuro. O limite de tochas é 60 e cada luz pesa na placa, então a cena gerada usa no máximo 40 (escolha da sessão).
+5. **A moldura cheia:** no ar livre o terreno cobre tudo até a moldura; no interior, fora das paredes fica rocha ou terra escura, nunca o couro da mesa.
+6. **Dentro dos limites, com folga para polir:** usa no máximo 70% de cada `LIMITS` (paredes 600, objetos 800, tochas 60, pedaços de terreno 400), para o mestre ainda poder acrescentar coisas; e o orçamento de cada tamanho medido no notebook alvo (o menor dos dois vale). Escolha da sessão.
+
+**Chão andável** (para a conectividade e a área de luta): terreno seco, areia, água rasa, piso, ponte e píer. Água funda e mar não contam (escolha da sessão).
+
+## Como funciona por dentro
+
+- **Gerador no `shared/`** (`shared/src/sceneGen/`): `generateScene(options) → GeneratedScene`, função pura. `options` = `{ kind, size, levels, seed }`. `GeneratedScene` = as partes de `SceneContent` que ele preenche (terreno, relevo, pisos, paredes, tochas, objetos, pontes, correntezas, moldura, estilo de parede, cena fechada) mais os lugares da taverna, se houver.
+- **A semente não aparece na janela** (escolha da sessão): *Variar* sorteia outra. A garantia "mesma semente, mesmo mapa" vale dentro da mesma versão do app (a prévia é a cena criada); as receitas podem mudar entre versões sem guardar compatibilidade.
+- **Mesma semente, mesmo mapa**, no Node e no navegador: sorteio próprio (um gerador de números de 32 bits com semente, tipo mulberry32) e ruído próprio feito com contas inteiras ou funções que dão o mesmo resultado nos dois lados; nada de `Math.random`.
+- **Escreve pelas funções de sempre:** terreno por `paintTerrain`, relevo por `paintRelief`, piso por `paintFloor`, para a cena gerada ficar no mesmo formato da pintada à mão.
+- **Ação nova `scene:generate`** (`server/src/actions/scenes.ts`): `{ kind, size, levels, seed, name }`. O servidor confere quem é o mestre, o limite de cenas e as opções; **refaz a geração** com a semente (o cliente não manda o mapa) e guarda como cena nova. Devolve o id; o cliente chama `scene:switch` em seguida.
+- **Prévia no cliente:** a mesma `generateScene` desenha uma miniatura em Canvas 2D, em cores chapadas (terreno, piso, paredes, pontos para objetos). É só uma prévia; o mapa de verdade é o do motor do chão.
+- **Retrato do chão** (`ground`, fase 2): a planta de cada tipo decide o que cada casa é (rocha, laje, tábua, tapete, terra batida, água rasa…), barato. A prévia pinta esse retrato; a pintura cara do terreno e do piso (só na cena criada, com sorteio próprio) parte dele. Assim a prévia não paga a pintura e continua igual à cena criada.
+- **Taverna por lugares** (fase 2): a planta põe lugares (`table`, `seat`, `counter`, `fireplace`…) e a tabela `TAVERN_FURNITURE` diz o que cada um vira hoje; a mobília tem sorteio próprio, então trocar a tabela não mexe na planta. A luz cobre cada casa pelo alcance real de cada modelo (velas 4 casas, lamparina 5, candelabro 6, arandela e lanterna 8, braseiro 10), sem passar parede nem porta fechada; no salão grande o meio leva braseiros de pé, porque com candelabros nem 40 luzes cobriam.
+- **Água** (fase 4, `waterGen.ts`): um plano de água (`WaterPlan`: terra ou mar por baixo, rios, costa e ilhas) dá o peso de cada água, areia e pedra em qualquer ponto; o retrato do chão ganhou `sea` (não andável, como a água funda) e a pintura soma as águas antes da terra. A cena gerada traz pontes (`{ from, to, width, kind }`) e correntezas (pontos dentro da moldura), que o servidor guarda com ids novos; a prévia desenha as duas. O píer é piso de tábuas sobre a água (`paintPier`). Recifes, destroços e barcos a vela ficam a 2 casas ou mais da moldura, para não sair cortados. Medido no notebook (rio, costa e mar grandes no máximo dentro da régua); a primeira água da página trava a tela alguns segundos, mas já era assim antes do gerador (pendência).
+- **Clima:** interior com `indoor: true`; ar livre aberto. A hora segue o relógio da mesa, como em qualquer cena.
+- **Textos** em pt-BR, en e es (skill `acao-nova`), e a janela pelos padrões da skill `interface`.
+
+## Caminhos que pensamos
+
+1. **Cena nova, gerador no `shared/`, servidor refaz pela semente** (escolhido). Sem desfazer novo (apagar a cena desfaz); prévia e servidor dão o mesmo mapa; testável no Node; a mensagem é pequena.
+2. **Gerar por cima da cena aberta.** Exigiria um desfazer novo que restaura todas as camadas de uma vez, e uma confirmação, porque apaga o que existe. O dono preferiu cena nova.
+3. **O cliente gera e manda a cena pronta** (como importar arquivo). Mensagem grande e validação de cena inteira; a semente e o teste no Node ficariam de lado.
+
+Decisão de estrutura (gerador determinístico no `shared/`, servidor refaz pela semente) vira ADR na fase 1.
+
+## Fases
+
+1. **Base e masmorra:** sorteio e ruído, `generateScene`, `scene:generate`, a janela com prévia e o primeiro tipo, masmorra, de ponta a ponta. Fotos para o dono.
+2. **Interiores:** caverna e taverna (com a tabela de lugares de mobília).
+3. **Ar livre seco:** floresta, clareira, campo.
+4. **Com água:** campo com rio, costa, mar.
+5. **Fechamento:** medição de todos os tipos no tamanho grande na placa alvo, ajuste dos orçamentos, fotos e roteiro.
+
+**Fechado em 2026-12-16.** Os nove tipos, no grande com tudo no máximo, ficaram na régua do notebook: parado, arraste e zoom com p95 de 16,9 a 17,1 ms ([medição](../desempenho/2026-12-16-b35-todos.json)), então os orçamentos não mudaram. Na fase 5 também: a janela sorteia a semente uma vez por abertura (a prévia não pisca); o gerador não usa mais `Math.hypot` (ver o ADR-25); o campo sempre tem cerca (com a estrada muito curva, uma reserva sem sorteio a afasta um pouco mais da estrada); e os níveis de cada linha concordam com o nome dela nos três idiomas (as linhas cujo gênero muda de idioma para idioma têm chaves próprias). Ficou de fora o tranco da primeira água e da primeira ponte de pedra numa página recém-aberta, que já existia antes do gerador: item B-45.
+
+Cada fase termina com typecheck, testes, CHANGELOG, roteiro em `docs/testes/2.18.md` e as *Notas* do B-35.
+
+## Testes
+
+- **Unitário** (`server/test/sceneGen.test.ts`): mesma semente, mesmo mapa; semente diferente, mapa diferente; tudo dentro da moldura e dos `LIMITS`, para todo tipo e tamanho; masmorra, caverna e taverna conectadas (andar pelo chão e pelas portas alcança tudo); área aberta para lutar presente; objetos sem sobreposição; taverna com os lugares `counter`, `fireplace` e `seat`.
+- **Ação:** só o mestre; limite de cenas; opções inválidas recusadas; a cena criada é igual à `generateScene` com as mesmas opções.
+- **Em tela:** foto de cada tipo nos três tamanhos (skill `teste-visual`), comparada com a régua acima.
+- **Desempenho:** cada tipo no tamanho grande, no teste do app (skill `desempenho`), dentro da régua do notebook.
+
+## Fica para quem constrói
+
+- As contas de cada receita (algoritmo de salas, ruído, distribuição de grupos), desde que cumpram a régua de qualidade.
+- Os orçamentos de objetos por tamanho, a partir da medição.
+- O desenho exato da prévia.

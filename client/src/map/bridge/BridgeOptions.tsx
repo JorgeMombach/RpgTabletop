@@ -50,7 +50,7 @@ export const BridgeOptions = memo(function BridgeOptions({ selected }: { selecte
           return (
             <Tooltip key={option} label={t(BRIDGE_LABEL[option])}>
               <UnstyledButton role="radio" aria-checked={active} aria-label={t(BRIDGE_LABEL[option])} onClick={() => pickKind(option)} className="floor-swatch" data-active={active || undefined}>
-                <GroundSwatch sample={{ kind: "bridge", id: option }} height={28} fallback={<ColorSwatch color={BRIDGE_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />} />
+                <GroundSwatch sample={{ kind: "bridge", id: option }} fallback={<ColorSwatch color={BRIDGE_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />} />
               </UnstyledButton>
             </Tooltip>
           );

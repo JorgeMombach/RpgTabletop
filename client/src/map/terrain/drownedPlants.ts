@@ -16,6 +16,15 @@ function waterShare(chunks: TerrainChunks, col: number, row: number, hasSea: boo
   return ((values.water ?? 0) + (values.waterDark ?? 0) + (values.sea ?? 0)) / total;
 }
 
+/**
+ * Ponto na água (pelo menos metade de água, ou no mar da borda aberta): o barco e os destroços boiam (B-28). O mar é
+ * procurado uma vez por terreno, não por ponto.
+ */
+export function waterProbe(chunks: TerrainChunks): (col: number, row: number) => boolean {
+  const hasSea = Object.values(chunks).some((chunk) => chunk.sea !== undefined);
+  return (col, row) => waterShare(chunks, col, row, hasSea) >= 0.5;
+}
+
 /** O pedaço em que cai o ponto (a mesma conta de `terrainAt`). */
 function chunkOf(col: number, row: number): string {
   return chunkKey(Math.floor(Math.round(col * TERRAIN_FINE) / TERRAIN_CHUNK_SIDE), Math.floor(Math.round(row * TERRAIN_FINE) / TERRAIN_CHUNK_SIDE));

@@ -43,6 +43,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 | `acao-nova` | Ação nova, campo novo no jogo/arquivo de sessão, dado sensível, texto novo (i18n), rota HTTP, opção de configuração. |
 | `interface` | Qualquer tela, painel, botão ou campo (Mantine, tema, ícones, tamanho mínimo, celular). |
 | `teste-visual` | Conferir na tela, cenas prontas (`rpgDev`), foto de antes/depois, páginas de teste. |
+| `objeto-novo` | Desenhar, refazer ou polir objeto do mapa: régua com os objetos do app e checklist antes de mostrar ao dono. |
 | `desempenho` | Medir fps, zoom, memória ou engasgo; antes e depois de mudança de desempenho. |
 | `publicar-versao` | Subir versão, tag, CHANGELOG da versão e armadilhas de empacotamento. |
 | `proximo-item` | Começar, continuar ou encerrar um item do backlog (e registrar as *Notas* ao parar). |

@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hora do dia e clima num controle só (B-31)</title>
+<style>
+  :root { color-scheme: dark; --bronze: #c9a36a; --ink: #16130f; --leather: #241e17; --line: #5a4a33; --parch: #e8dcc4; --muted: #a8987c; }
+  body { margin: 0; background: var(--ink); color: var(--parch); font: 14px "Alegreya Sans", "Segoe UI", sans-serif; }
+  header { padding: 10px 16px 4px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  h1 { font: 600 18px Cinzel, Georgia, serif; margin: 0 8px 0 0; color: var(--bronze); }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: var(--bronze); }
+  button { background: #2a241c; color: var(--parch); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: var(--bronze); color: #fff; }
+  p { margin: 4px 16px; color: var(--muted); max-width: 1180px; }
+  #readout { margin: 4px 16px 6px; color: var(--parch); }
+  #readout span { color: var(--bronze); }
+
+  .stage { position: relative; margin: 0 16px 16px; width: max-content; border: 1px solid #3a3025; user-select: none; }
+  .stage canvas { display: block; }
+  .svg-icon { width: 18px; height: 18px; display: block; }
+
+  /* Barra do mapa (de mentira: só para mostrar onde o controle mora). */
+  .toolbar { position: absolute; left: 10px; top: 10px; display: flex; gap: 4px; align-items: center; padding: 4px; background: rgba(28, 23, 17, .92); border: 1px solid var(--line); border-radius: 6px; }
+  .tool { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 4px; color: var(--muted); }
+  .tool.fake { opacity: .45; cursor: default; }
+  .tool.sky { color: var(--parch); border-color: var(--bronze); }
+  .sep { width: 1px; height: 24px; background: var(--line); margin: 0 2px; }
+
+  /* (a) Relógio */
+  .dial-pop { position: absolute; left: 10px; top: 56px; width: 340px; height: 340px; display: none; }
+  .dial-pop.open { display: block; }
+  .dial-pop svg { width: 100%; height: 100%; overflow: visible; }
+  .dial-pop.new { filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55)); transform-origin: var(--origin, top right); }
+  .dial-pop.new.opening { animation: dialOpen .16s ease-out; }
+  @keyframes dialOpen { from { transform: scale(.25); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .toolbar.center { left: 50%; transform: translateX(-50%); }
+  /* Relógio novo (Grimório: couro #1F1B25, costura #3D3446, bronze #A9844F, bronze claro #D8B47A, pergaminho #ECE4D4). */
+  .dial-slot { fill: #241f2b; cursor: pointer; transition: fill .12s; }
+  .dial-slot:hover { fill: #3a3244; }
+  .dial-slot.on { fill: url(#slotOn); }
+  .dial-face { cursor: grab; }
+  .dial-face:active { cursor: grabbing; }
+  .medal { position: absolute; right: 12px; top: 12px; width: 56px; height: 56px; cursor: pointer; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)); }
+  .medal svg { width: 100%; height: 100%; display: block; }
+  .medal:hover { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)) drop-shadow(0 0 6px rgba(216, 180, 122, .35)); }
+
+  /* (b) Menu radial */
+  .radial { position: absolute; width: 360px; height: 360px; display: none; }
+  .radial.open { display: block; }
+  .radial svg { width: 360px; height: 360px; overflow: visible; }
+
+  /* (c) Faixa do céu */
+  .strip { position: relative; width: 300px; height: 32px; border-radius: 4px; border: 1px solid var(--line); cursor: ew-resize; overflow: hidden; }
+  .strip svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .chip { height: 32px; display: flex; gap: 6px; align-items: center; padding: 0 8px; border-radius: 4px; color: var(--parch); }
+  .chip small { color: var(--muted); }
+  .bars { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+  .bars i { width: 3px; background: var(--line); border-radius: 1px; }
+  .bars i.on { background: var(--bronze); }
+  .weather-pop { position: absolute; top: 52px; display: none; gap: 10px; padding: 10px; background: rgba(28, 23, 17, .96); border: 1px solid var(--line); border-radius: 6px; }
+  .weather-pop.open { display: flex; }
+  .weather-pop .col { display: flex; flex-direction: column; gap: 3px; min-width: 128px; }
+  .weather-pop .col b { font: 600 12px Cinzel, Georgia, serif; color: var(--bronze); margin-bottom: 2px; }
+  .weather-pop button { display: flex; gap: 6px; align-items: center; text-align: left; padding: 3px 8px; }
+  .weather-pop .foot { position: absolute; left: 10px; bottom: -22px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .tip { position: absolute; pointer-events: none; padding: 3px 8px; background: #e8dcc4; color: #2a1f14; border-radius: 4px; font-size: 12px; white-space: nowrap; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hora do dia e clima</h1>
+  <div class="group" id="proto"><b>Protótipo</b><button data-v="clock" class="on">(a) Relógio</button><button data-v="radial">(b) Menu radial</button><button data-v="strip">(c) Faixa do céu</button></div>
+  <div class="group" id="visual"><b>Visual</b><button data-v="new" class="on">Novo</button><button data-v="before">Antes</button></div>
+  <div class="group" id="size"><b>Tamanho</b><button data-v="280">Compacto</button><button data-v="320" class="on">Médio</button><button data-v="360">Grande</button></div>
+  <div class="group" id="place"><b>Lugar</b><button data-v="corner" class="on">Medalhão no canto</button><button data-v="bar">Na barra do mapa</button></div>
+  <div class="group" id="speed"><b>Tempo passando</b><button data-v="0" class="on">Parado</button><button data-v="1">1 h a cada 3 s</button></div>
+</header>
+<p id="help"></p>
+<div id="readout"></div>
+<div class="stage" id="stage">
+  <canvas id="view" width="1152" height="624"></canvas>
+  <div class="toolbar" id="toolbar"></div>
+  <div class="medal" id="medal" role="button" aria-label="Hora do dia e clima"></div>
+  <div class="dial-pop" id="dialPop"></div>
+  <div class="radial" id="radial"></div>
+  <div class="weather-pop" id="weatherPop"></div>
+  <div class="tip" id="tip"></div>
+</div>
+<p>A luz é uma aproximação em 2D da do app (ambiente + sol, sombra das paredes e árvores pela direção do sol, tochas). Os números das luzes de hoje vêm de <code>client/src/map/ground/sceneLight.ts</code>; entre elas a página mistura como o <code>blendSceneLight</code>. Amanhecer, manhã e meio-dia são luzes novas (o sol nasce do outro lado e a sombra encurta ao meio-dia). O vento continua no painel de clima completo.</p>
+<script>
+// ---------------------------------------------------------------------------------------------------------------------
+// Ícones Tabler (contorno), só os caminhos.
+const ICONS = {
+  cloudRain: '<path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7"/><path d="M11 13v2m0 3v2m4 -5v2m0 3v2"/>',
+  cloudStorm: '<path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M13 14l-2 4l3 0l-2 4"/>',
+  snowflake: '<path d="M10 4l2 1l2 -1"/><path d="M12 2v6.5l3 1.72"/><path d="M17.928 6.268l.134 2.232l1.866 1.232"/><path d="M20.66 7l-5.629 3.25l.01 3.458"/><path d="M19.928 14.268l-1.866 1.232l-.134 2.232"/><path d="M20.66 17l-5.629 -3.25l-2.99 1.738"/><path d="M14 20l-2 -1l-2 1"/><path d="M12 22v-6.5l-3 -1.72"/><path d="M6.072 17.732l-.134 -2.232l-1.866 -1.232"/><path d="M3.34 17l5.629 -3.25l-.01 -3.458"/><path d="M4.072 9.732l1.866 -1.232l.134 -2.232"/><path d="M3.34 7l5.629 3.25l2.99 -1.738"/>',
+  mist: '<path d="M5 5h3m4 0h9"/><path d="M3 10h11m4 0h1"/><path d="M5 15h5m4 0h7"/><path d="M3 20h9m4 0h3"/>',
+  wind: '<path d="M5 8h8.5a2.5 2.5 0 1 0 -2.34 -3.24"/><path d="M3 12h15.5a2.5 2.5 0 1 1 -2.34 3.24"/><path d="M4 16h5.5a2.5 2.5 0 1 1 -2.34 3.24"/>',
+  leaf: '<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0"/>',
+  flame: '<path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/>',
+  sun: '<path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/>',
+  moon: '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/>',
+  moonStars: '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/><path d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/><path d="M19 11h2m-1 -1v2"/>',
+  sparkles: '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6"/>',
+  droplet: '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546"/>',
+  cloudOff: '<path d="M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62"/><path d="M3 3l18 18"/>',
+  sunrise: '<path d="M3 17h1m16 0h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7m-9.7 5.7a4 4 0 0 1 8 0"/><path d="M3 21l18 0"/><path d="M12 9v-6l3 3m-6 0l3 -3"/>',
+  sunset: '<path d="M3 17h1m16 0h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7m-9.7 5.7a4 4 0 0 1 8 0"/><path d="M3 21l18 0"/><path d="M12 3v6l3 -3m-6 0l3 3"/>',
+  temperature: '<path d="M10 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 0 0 -4 0v8.5"/><path d="M10 9l4 0"/>',
+  campfire: '<path d="M4 21l16 -4"/><path d="M20 21l-16 -4"/><path d="M12 15a4 4 0 0 0 4 -4c0 -3 -2 -3 -2 -8c-4 2 -6 5 -6 8a4 4 0 0 0 4 4"/>',
+  bug: '<path d="M9 9v-1a3 3 0 0 1 6 0v1"/><path d="M8 9h8a6 6 0 0 1 1 3v3a5 5 0 0 1 -10 0v-3a6 6 0 0 1 1 -3"/><path d="M3 13l4 0"/><path d="M17 13l4 0"/><path d="M12 20l0 -6"/><path d="M4 19l3.35 -2"/><path d="M20 19l-3.35 -2"/><path d="M4 7l3.75 2.4"/><path d="M20 7l-3.75 2.4"/>',
+  flower: '<path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M12 2a3 3 0 0 1 3 3c0 .562 -.259 1.442 -.776 2.64l-.724 1.36l1.76 -1.893c.499 -.6 .922 -1 1.27 -1.205a2.968 2.968 0 0 1 4.07 1.099a3.011 3.011 0 0 1 -1.09 4.098c-.374 .217 -.99 .396 -1.846 .535l-2.664 .366l2.4 .326c1 .145 1.698 .337 2.11 .576a3.011 3.011 0 0 1 1.09 4.098a2.968 2.968 0 0 1 -4.07 1.098c-.348 -.202 -.771 -.604 -1.27 -1.205l-1.76 -1.893l.724 1.36c.516 1.199 .776 2.079 .776 2.64a3 3 0 0 1 -6 0c0 -.562 .259 -1.442 .776 -2.64l.724 -1.36l-1.76 1.893c-.499 .601 -.922 1 -1.27 1.205a2.968 2.968 0 0 1 -4.07 -1.098a3.011 3.011 0 0 1 1.09 -4.098c.374 -.218 .99 -.396 1.846 -.536l2.664 -.366l-2.4 -.325c-1 -.145 -1.698 -.337 -2.11 -.576a3.011 3.011 0 0 1 -1.09 -4.099a2.968 2.968 0 0 1 4.07 -1.099c.348 .203 .771 .604 1.27 1.205l1.76 1.894c-1 -2.292 -1.5 -3.625 -1.5 -4a3 3 0 0 1 3 -3"/>',
+  grain: '<path d="M3.5 9.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M8.5 4.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M8.5 14.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3.5 19.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M13.5 9.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M18.5 4.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M13.5 19.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M18.5 14.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>',
+  clock: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/>',
+  pointer: '<path d="M7.904 17.563a1.2 1.2 0 0 0 2.228 .308l2.09 -3.093l4.907 4.907a1.067 1.067 0 0 0 1.509 0l1.047 -1.047a1.067 1.067 0 0 0 0 -1.509l-4.907 -4.907l3.113 -2.09a1.2 1.2 0 0 0 -.309 -2.228l-13.582 -3.904l3.904 13.563"/>',
+  ruler: '<path d="M5 4h14a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-7a1 1 0 0 0 -1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1"/><path d="M4 8l2 0"/><path d="M4 12l3 0"/><path d="M4 16l2 0"/><path d="M8 4l0 2"/><path d="M12 4l0 3"/><path d="M16 4l0 2"/>',
+  wall: '<path d="M4 4h16v16h-16z"/><path d="M4 8h16"/><path d="M20 12h-16"/><path d="M4 16h16"/><path d="M9 4v4"/><path d="M14 8v4"/><path d="M8 12v4"/><path d="M16 12v4"/><path d="M11 16v4"/>',
+};
+function icon(name, size = 18) {
+  return `<svg class="svg-icon" style="width:${size}px;height:${size}px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+}
+/** O mesmo ícone dentro de um SVG maior (menu radial, relógio). */
+function iconAt(name, cx, cy, size, color) {
+  const scale = size / 24;
+  return `<g transform="translate(${cx - size / 2} ${cy - size / 2}) scale(${scale})" fill="none" stroke="${color}" stroke-width="${2 / Math.max(scale, 0.6)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${ICONS[name]}</g>`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Climas (os mesmos de shared/src/types.ts, nos 4 grupos).
+const GROUPS = [
+  { id: "water", label: "Água e frio", icon: "cloudRain", color: "#6f93b8", kinds: [
+    ["rain", "Chuva", "cloudRain"], ["heavyRain", "Chuva forte", "droplet"], ["storm", "Tempestade", "cloudStorm"], ["hail", "Granizo", "grain"], ["snow", "Neve", "snowflake"], ["blizzard", "Nevasca", "wind"]] },
+  { id: "air", label: "Ar", icon: "mist", color: "#9aa79a", kinds: [
+    ["fog", "Névoa", "mist"], ["leaves", "Vento com folhas", "leaf"], ["sand", "Tempestade de areia", "wind"]] },
+  { id: "fire", label: "Fogo e terra", icon: "flame", color: "#c27a45", kinds: [
+    ["ash", "Cinzas caindo", "grain"], ["embers", "Brasas subindo", "flame"], ["heat", "Calor (miragem)", "temperature"]] },
+  { id: "magic", label: "Mágico e sombrio", icon: "sparkles", color: "#a07ac0", kinds: [
+    ["fireflies", "Vagalumes", "bug"], ["magic", "Luzes mágicas", "sparkles"], ["spores", "Esporos", "grain"], ["petals", "Pétalas", "flower"], ["bloodRain", "Chuva de sangue", "droplet"]] },
+];
+const KINDS = {};
+for (const group of GROUPS) for (const [id, label, iconName] of group.kinds) KINDS[id] = { id, label, icon: iconName, group };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Luz pela hora. Os pontos com nome de hoje vêm de sceneLight.ts; amanhecer, manhã e meio-dia são novos.
+const LIGHT = {
+  day: { ambient: [0.62, 0.62, 0.6], sun: [0.5, 0.48, 0.44], sunDirection: [0.55, 0.83], shadowCells: 34 / 48, torch: 0.12 },
+  dusk: { ambient: [0.36, 0.27, 0.32], sun: [0.78, 0.46, 0.24], sunDirection: [0.97, 0.25], shadowCells: 100 / 48, torch: 0.55 },
+  night: { ambient: [0.08, 0.1, 0.19], sun: [0, 0, 0], sunDirection: [0.6, 0.8], shadowCells: 0, torch: 1 },
+  moon: { ambient: [0.16, 0.2, 0.33], sun: [0.17, 0.21, 0.33], sunDirection: [0.45, 0.89], shadowCells: 60 / 48, torch: 1 },
+  dawn: { ambient: [0.33, 0.3, 0.38], sun: [0.8, 0.55, 0.4], sunDirection: [-0.97, 0.25], shadowCells: 100 / 48, torch: 0.55 },
+  morning: { ambient: [0.6, 0.6, 0.6], sun: [0.52, 0.5, 0.45], sunDirection: [-0.6, 0.8], shadowCells: 50 / 48, torch: 0.12 },
+  noon: { ambient: [0.64, 0.64, 0.62], sun: [0.52, 0.5, 0.46], sunDirection: [0.05, 1], shadowCells: 16 / 48, torch: 0.1 },
+};
+/** Pontos da roda do dia (hora → luz). A noite usa o luar ou o escuro, conforme a lua. */
+const KEYS = [[0, "night"], [4.5, "night"], [6, "dawn"], [8, "morning"], [12.5, "noon"], [15.5, "day"], [18.5, "dusk"], [20, "night"], [24, "night"]];
+const mix = (from, to, k) => from + (to - from) * k;
+function blend(from, to, k) {
+  const direction = [mix(from.sunDirection[0], to.sunDirection[0], k), mix(from.sunDirection[1], to.sunDirection[1], k)];
+  const length = Math.hypot(direction[0], direction[1]) || 1;
+  return {
+    ambient: from.ambient.map((value, index) => mix(value, to.ambient[index], k)),
+    sun: from.sun.map((value, index) => mix(value, to.sun[index], k)),
+    sunDirection: [direction[0] / length, direction[1] / length],
+    shadowCells: mix(from.shadowCells, to.shadowCells, k),
+    torch: mix(from.torch, to.torch, k),
+  };
+}
+function lightAt(hour, moon) {
+  const pick = (name) => (name === "night" ? LIGHT[moon ? "moon" : "night"] : LIGHT[name]);
+  for (let index = 1; index < KEYS.length; index++) {
+    const [toHour, toName] = KEYS[index];
+    const [fromHour, fromName] = KEYS[index - 1];
+    if (hour <= toHour) {
+      const k = (hour - fromHour) / (toHour - fromHour);
+      const smooth = k * k * (3 - 2 * k);
+      return blend(pick(fromName), pick(toName), smooth);
+    }
+  }
+  return pick("night");
+}
+/** Faixa de luz (o LightId de hoje): é o que o servidor usa para o alcance da visão na névoa. */
+function bandAt(hour, moon) {
+  if (hour >= 7 && hour < 17.5) return "day";
+  if ((hour >= 5.5 && hour < 7) || (hour >= 17.5 && hour < 19.5)) return "dusk";
+  return moon ? "moon" : "night";
+}
+const BAND_LABEL = { day: "Dia", dusk: "Entardecer", moon: "Luar", night: "Noite" };
+const VISION_FEET = { day: 120, dusk: 60, moon: 30, night: 20 };
+function periodName(hour) {
+  if (hour < 4.5) return "Madrugada";
+  if (hour < 7) return "Amanhecer";
+  if (hour < 11) return "Manhã";
+  if (hour < 14) return "Meio-dia";
+  if (hour < 17.5) return "Tarde";
+  if (hour < 19.5) return "Entardecer";
+  return "Noite";
+}
+const PRESETS = [["Madrugada", 3, "moonStars"], ["Amanhecer", 6, "sunrise"], ["Manhã", 9, "sun"], ["Meio-dia", 12.5, "sun"], ["Tarde", 15.5, "sun"], ["Entardecer", 18.5, "sunset"], ["Noite", 22, "moon"]];
+/** Cores do céu pela hora (relógio e faixa). */
+const SKY = [[0, "#0d1326"], [4.5, "#141a33"], [5.6, "#4a3456"], [6.3, "#b0607a"], [7.2, "#e2a86a"], [8.5, "#7fb0d8"], [12.5, "#9cc8ea"], [16.5, "#7fb0d8"], [18.2, "#e08a4a"], [19.2, "#8a4a6a"], [20.3, "#141a33"], [24, "#0d1326"]];
+const fmtHour = (hour) => { const minutes = Math.round(((hour % 24) + 24) % 24 * 60) % 1440; return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`; };
+const wrap = (hour) => ((hour % 24) + 24) % 24;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Estado (o que viajaria no weather:set) e a hora mostrada, que corre até a escolhida em meio segundo nos saltos.
+const sky = { hour: 15, moon: true, kind: null, intensity: 0.6 };
+let shownHour = sky.hour;
+let proto = "clock";
+let timeSpeed = 0;
+function setHour(hour, instant) {
+  sky.hour = wrap(hour);
+  if (instant) shownHour = sky.hour;
+  refresh();
+}
+function setKind(kind) { sky.kind = kind; refresh(); }
+function setIntensity(value) { sky.intensity = Math.min(1, Math.max(0.2, Math.round(value * 20) / 20)); refresh(); }
+function toggleMoon() { sky.moon = !sky.moon; refresh(); }
+const isNight = (hour) => hour < 5.5 || hour >= 19.5;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Cena (2D): grama, caminho, casa de pedra com porta, lago, árvores, tokens, tocha e fogueira.
+const CELL = 48;
+// O mapa ocupa a largura da janela (como no app), até 1152 px.
+const W = Math.max(480, Math.min(1152, document.documentElement.clientWidth - 34)), H = 624;
+document.getElementById("view").width = W;
+const px = (cells) => cells * CELL;
+const WALLS = [[3, 3, 11, 3], [11, 3, 11, 6], [11, 7.5, 11, 10], [11, 10, 3, 10], [3, 10, 3, 3], [7, 3, 7, 6.5]];
+const TREES = [[14, 2.2, 1.1], [16.2, 3.4, 0.9], [20.5, 9.5, 1.2], [1.4, 11.6, 1], [13.6, 11.2, 0.8], [22.4, 2.6, 0.9]];
+const TOKENS = [[13, 7, "#3a5a8a", "#8fb4e8"], [14.5, 8.2, "#3a5a8a", "#8fb4e8"], [18, 6, "#7a2a22", "#e07a6a"], [5, 5, "#5a4a2a", "#d8b47a"]];
+const TORCHES = [[4.2, 3.6, 4.2], [17.6, 10.4, 5.5]];
+const view = document.getElementById("view");
+const ctx = view.getContext("2d");
+const base = document.createElement("canvas");
+base.width = W; base.height = H;
+const lightMap = document.createElement("canvas");
+lightMap.width = W; lightMap.height = H;
+const lightCtx = lightMap.getContext("2d");
+
+function load(src) { return new Promise((resolve) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = src; }); }
+
+async function buildBase() {
+  const [grass, dirt, stone, water] = await Promise.all(["grass_01.webp", "dirt_01.webp", "stone_01.webp", "water_01.webp"].map(load));
+  const bctx = base.getContext("2d");
+  bctx.fillStyle = grass ? bctx.createPattern(grass, "repeat") : "#4a6a32";
+  bctx.fillRect(0, 0, W, H);
+  // Caminho de terra.
+  bctx.save();
+  bctx.strokeStyle = dirt ? bctx.createPattern(dirt, "repeat") : "#7a6040";
+  bctx.lineWidth = CELL * 1.6; bctx.lineCap = "round";
+  bctx.beginPath(); bctx.moveTo(px(11), px(6.8)); bctx.bezierCurveTo(px(15), px(6.8), px(16), px(12), px(24), px(12.5)); bctx.stroke();
+  bctx.restore();
+  // Lago.
+  bctx.save();
+  bctx.beginPath(); bctx.ellipse(px(19.5), px(3.6), px(2.6), px(1.5), 0.2, 0, Math.PI * 2); bctx.clip();
+  bctx.fillStyle = water ? bctx.createPattern(water, "repeat") : "#2a4a6a";
+  bctx.fillRect(px(16), px(1), px(8), px(6));
+  bctx.restore();
+  // Piso de pedra.
+  bctx.save();
+  bctx.beginPath(); bctx.rect(px(3), px(3), px(8), px(7)); bctx.clip();
+  bctx.filter = "brightness(1.6) saturate(0.4)";
+  bctx.fillStyle = stone ? bctx.createPattern(stone, "repeat") : "#777";
+  bctx.fillRect(px(3), px(3), px(8), px(7));
+  bctx.filter = "none";
+  bctx.strokeStyle = "rgba(20,15,10,.3)"; bctx.lineWidth = 1;
+  for (let x = 3; x <= 11; x++) { bctx.beginPath(); bctx.moveTo(px(x), px(3)); bctx.lineTo(px(x), px(10)); bctx.stroke(); }
+  for (let y = 3; y <= 10; y++) { bctx.beginPath(); bctx.moveTo(px(3), px(y)); bctx.lineTo(px(11), px(y)); bctx.stroke(); }
+  bctx.restore();
+  // Paredes.
+  bctx.lineCap = "square";
+  for (const [x1, y1, x2, y2] of WALLS) {
+    bctx.strokeStyle = "#2b2622"; bctx.lineWidth = 10;
+    bctx.beginPath(); bctx.moveTo(px(x1), px(y1)); bctx.lineTo(px(x2), px(y2)); bctx.stroke();
+    bctx.strokeStyle = "#7a6f62"; bctx.lineWidth = 4;
+    bctx.beginPath(); bctx.moveTo(px(x1), px(y1)); bctx.lineTo(px(x2), px(y2)); bctx.stroke();
+  }
+  // Fogueira e tocha (a base; o brilho é da luz).
+  for (const [x, y] of TORCHES) {
+    bctx.fillStyle = "#3a2a1c"; bctx.beginPath(); bctx.arc(px(x), px(y), 9, 0, Math.PI * 2); bctx.fill();
+    bctx.fillStyle = "#f0a040"; bctx.beginPath(); bctx.arc(px(x), px(y) - 2, 5, 0, Math.PI * 2); bctx.fill();
+  }
+  // Tokens.
+  for (const [x, y, fill, ring] of TOKENS) {
+    bctx.beginPath(); bctx.arc(px(x), px(y), CELL * 0.4, 0, Math.PI * 2);
+    bctx.fillStyle = fill; bctx.fill(); bctx.lineWidth = 4; bctx.strokeStyle = ring; bctx.stroke();
+  }
+  // Árvores (copa em camadas).
+  for (const [x, y, size] of TREES) {
+    const radius = CELL * size;
+    for (const [offset, scale, color] of [[0, 1, "#26401c"], [-0.12, 0.8, "#33552a"], [-0.24, 0.55, "#4a7234"], [-0.32, 0.28, "#66904a"]]) {
+      bctx.fillStyle = color; bctx.beginPath(); bctx.arc(px(x) + radius * offset, px(y) + radius * offset, radius * scale, 0, Math.PI * 2); bctx.fill();
+    }
+  }
+}
+
+// --- partículas do clima (aproximação, só para a escolha aparecer)
+const LOOK = {
+  rain: { shape: "streak", color: "rgba(190,210,235,.55)", speed: 900, count: 420, length: 18 },
+  heavyRain: { shape: "streak", color: "rgba(190,210,235,.6)", speed: 1200, count: 800, length: 24, tint: "rgba(30,40,60,.18)" },
+  storm: { shape: "streak", color: "rgba(200,215,240,.6)", speed: 1300, count: 750, length: 26, tint: "rgba(20,25,45,.28)", flash: true },
+  hail: { shape: "dot", color: "rgba(235,240,250,.85)", speed: 950, count: 260, size: 2.4 },
+  snow: { shape: "dot", color: "rgba(250,250,255,.9)", speed: 90, count: 520, size: 2.2, sway: 30 },
+  blizzard: { shape: "dot", color: "rgba(250,250,255,.9)", speed: 260, count: 1100, size: 2, sway: 10, windBoost: 3, tint: "rgba(220,225,235,.22)" },
+  fog: { shape: "fog", count: 14, tint: "rgba(200,205,210,.12)" },
+  leaves: { shape: "leaf", color: "#b0702a", speed: 120, count: 90, size: 4, sway: 60, windBoost: 3 },
+  sand: { shape: "dot", color: "rgba(210,170,110,.55)", speed: 180, count: 900, size: 1.6, windBoost: 6, tint: "rgba(190,140,80,.22)" },
+  ash: { shape: "dot", color: "rgba(120,115,110,.8)", speed: 50, count: 400, size: 1.8, sway: 20, tint: "rgba(60,55,50,.15)" },
+  embers: { shape: "glow", color: "255,150,60", speed: -70, count: 160, size: 2.2, sway: 25 },
+  heat: { shape: "none", count: 0, tint: "rgba(255,190,120,.10)" },
+  fireflies: { shape: "glow", color: "220,255,120", speed: 0, count: 70, size: 2, sway: 40 },
+  magic: { shape: "glow", color: "170,140,255", speed: -25, count: 110, size: 2.4, sway: 35 },
+  spores: { shape: "glow", color: "190,230,160", speed: 15, count: 220, size: 1.6, sway: 30 },
+  petals: { shape: "leaf", color: "#e8a0b8", speed: 90, count: 110, size: 3.5, sway: 50 },
+  bloodRain: { shape: "streak", color: "rgba(170,30,30,.6)", speed: 900, count: 480, length: 18, tint: "rgba(80,0,0,.14)" },
+};
+const particles = Array.from({ length: 1200 }, () => ({ x: Math.random() * W, y: Math.random() * H, seed: Math.random() * 1000 }));
+const WIND_DEGREES = 20;
+let flash = 0, nextFlash = 2;
+
+function drawWeather(dt, time) {
+  if (!sky.kind) return;
+  const look = LOOK[sky.kind];
+  if (look.tint) { ctx.fillStyle = look.tint; ctx.globalAlpha = 0.5 + sky.intensity * 0.5; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  const windX = Math.sin((WIND_DEGREES * Math.PI) / 180) * (look.windBoost ?? 1);
+  if (look.shape === "fog") {
+    for (let index = 0; index < look.count; index++) {
+      const x = ((index * 173 + time * 14) % (W + 400)) - 200, y = (index * 97) % H;
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, 260);
+      gradient.addColorStop(0, `rgba(215,220,225,${0.32 * sky.intensity})`); gradient.addColorStop(1, "rgba(215,220,225,0)");
+      ctx.fillStyle = gradient; ctx.fillRect(x - 260, y - 260, 520, 520);
+    }
+    return;
+  }
+  const count = Math.round(look.count * (0.3 + sky.intensity * 0.7));
+  for (let index = 0; index < count; index++) {
+    const particle = particles[index];
+    const fall = look.speed;
+    particle.y += fall * dt;
+    particle.x += (windX * Math.abs(fall) * 0.4 + Math.sin(time * 1.3 + particle.seed) * (look.sway ?? 0)) * dt;
+    if (particle.y > H + 30) { particle.y = -20; particle.x = Math.random() * W; }
+    if (particle.y < -30) { particle.y = H + 20; particle.x = Math.random() * W; }
+    if (particle.x > W + 30) particle.x = -20;
+    if (particle.x < -30) particle.x = W + 20;
+    if (look.shape === "streak") {
+      ctx.strokeStyle = look.color; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(particle.x, particle.y); ctx.lineTo(particle.x - windX * look.length * 0.4, particle.y - look.length); ctx.stroke();
+    } else if (look.shape === "dot") {
+      ctx.fillStyle = look.color; ctx.fillRect(particle.x, particle.y, look.size, look.size);
+    } else if (look.shape === "leaf") {
+      ctx.save(); ctx.translate(particle.x, particle.y); ctx.rotate(time * 2 + particle.seed);
+      ctx.fillStyle = look.color; ctx.beginPath(); ctx.ellipse(0, 0, look.size, look.size * 0.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    } else if (look.shape === "glow") {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 3 + particle.seed);
+      ctx.fillStyle = `rgba(${look.color},${0.35 + 0.6 * pulse})`;
+      ctx.beginPath(); ctx.arc(particle.x, particle.y, look.size * (0.8 + pulse * 0.6), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (look.flash) {
+    nextFlash -= dt;
+    if (nextFlash < 0) { flash = 1; nextFlash = 3 + Math.random() * 5; }
+  }
+}
+
+function drawFrame(dt, time) {
+  const scene = lightAt(shownHour, sky.moon);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(base, 0, 0);
+  // Mapa de luz: ambiente + sol; sombra = só o ambiente; tochas somam.
+  const sunK = 0.75;
+  const toRgb = (rgb) => `rgb(${rgb.map((value) => Math.round(Math.min(1, value) * 255)).join(",")})`;
+  lightCtx.globalCompositeOperation = "source-over";
+  lightCtx.fillStyle = toRgb(scene.ambient.map((value, index) => value + scene.sun[index] * sunK));
+  lightCtx.fillRect(0, 0, W, H);
+  if (scene.shadowCells > 0.01) {
+    const [dx, dy] = scene.sunDirection;
+    const ox = dx * scene.shadowCells * CELL, oy = dy * scene.shadowCells * CELL;
+    lightCtx.save();
+    lightCtx.filter = "blur(3px)";
+    lightCtx.fillStyle = toRgb(scene.ambient);
+    for (const [x1, y1, x2, y2] of WALLS) {
+      lightCtx.beginPath();
+      lightCtx.moveTo(px(x1), px(y1)); lightCtx.lineTo(px(x2), px(y2)); lightCtx.lineTo(px(x2) + ox, px(y2) + oy); lightCtx.lineTo(px(x1) + ox, px(y1) + oy);
+      lightCtx.closePath(); lightCtx.fill();
+    }
+    for (const [x, y, size] of TREES) {
+      for (let step = 0.3; step <= 1.6; step += 0.32) {
+        lightCtx.beginPath(); lightCtx.arc(px(x) + ox * step, px(y) + oy * step, CELL * size * 0.85, 0, Math.PI * 2); lightCtx.fill();
+      }
+    }
+    for (const [x, y] of TOKENS) {
+      lightCtx.beginPath(); lightCtx.ellipse(px(x) + ox * 0.5, px(y) + oy * 0.5, CELL * 0.35, CELL * 0.35, 0, 0, Math.PI * 2); lightCtx.fill();
+    }
+    lightCtx.restore();
+  }
+  lightCtx.globalCompositeOperation = "lighter";
+  for (const [x, y, reach] of TORCHES) {
+    const flicker = 0.92 + 0.08 * Math.sin(time * 11 + x);
+    const radius = CELL * reach * flicker;
+    const gradient = lightCtx.createRadialGradient(px(x), px(y), 0, px(x), px(y), radius);
+    gradient.addColorStop(0, `rgba(255,190,110,${0.95 * scene.torch})`);
+    gradient.addColorStop(0.45, `rgba(240,140,60,${0.45 * scene.torch})`);
+    gradient.addColorStop(1, "rgba(0,0,0,0)");
+    lightCtx.fillStyle = gradient; lightCtx.fillRect(px(x) - radius, px(y) - radius, radius * 2, radius * 2);
+  }
+  if (flash > 0) { lightCtx.fillStyle = `rgba(200,210,255,${flash * 0.6})`; lightCtx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 3); }
+  ctx.globalCompositeOperation = "multiply";
+  ctx.drawImage(lightMap, 0, 0);
+  // Brilho quente por cima (a multiplicação não clareia o chão escuro).
+  ctx.globalCompositeOperation = "lighter";
+  for (const [x, y, reach] of TORCHES) {
+    const radius = CELL * reach * 0.8;
+    const gradient = ctx.createRadialGradient(px(x), px(y), 0, px(x), px(y), radius);
+    gradient.addColorStop(0, `rgba(255,150,60,${0.32 * scene.torch})`);
+    gradient.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = gradient; ctx.fillRect(px(x) - radius, px(y) - radius, radius * 2, radius * 2);
+  }
+  ctx.globalCompositeOperation = "source-over";
+  drawWeather(dt, time);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Controles
+const stage = document.getElementById("stage");
+const toolbar = document.getElementById("toolbar");
+const dialPop = document.getElementById("dialPop");
+const radial = document.getElementById("radial");
+const weatherPop = document.getElementById("weatherPop");
+const tip = document.getElementById("tip");
+const NS = "http://www.w3.org/2000/svg";
+const polar = (cx, cy, radius, angle) => [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
+function wedge(cx, cy, inner, outer, from, to) {
+  const large = to - from > Math.PI ? 1 : 0;
+  const [ax, ay] = polar(cx, cy, outer, from), [bx, by] = polar(cx, cy, outer, to), [qx, qy] = polar(cx, cy, inner, to), [rx, ry] = polar(cx, cy, inner, from);
+  return `M${ax} ${ay}A${outer} ${outer} 0 ${large} 1 ${bx} ${by}L${qx} ${qy}A${inner} ${inner} 0 ${large} 0 ${rx} ${ry}Z`;
+}
+function showTip(text, x, y) { tip.textContent = text; tip.style.left = `${x}px`; tip.style.top = `${y}px`; tip.style.display = "block"; }
+function hideTip() { tip.style.display = "none"; }
+function stageXY(event) { const rect = stage.getBoundingClientRect(); return [event.clientX - rect.left, event.clientY - rect.top]; }
+const skyIcon = () => (isNight(sky.hour) ? (sky.moon ? "moonStars" : "moon") : sky.hour < 7.5 ? "sunrise" : sky.hour >= 17.5 ? "sunset" : "sun");
+const kindLabel = () => (sky.kind ? `${KINDS[sky.kind].label} ${Math.round(sky.intensity * 100)}%` : "Sem clima");
+
+function buildToolbar() {
+  const fake = ["pointer", "ruler", "wall"].map((name) => `<button class="tool fake" tabindex="-1" aria-hidden="true">${icon(name)}</button>`).join("");
+  let control = "";
+  if (proto === "clock" && clockLook.place === "bar") control = `<button class="tool sky" id="skyButton" aria-label="Hora do dia e clima">${icon(skyIcon())}</button>`;
+  if (proto === "radial") control = `<button class="tool sky" id="skyButton" aria-label="Hora do dia e clima">${icon(skyIcon())}</button>`;
+  if (proto === "strip") {
+    control = `<div class="strip" id="strip" aria-label="Hora do dia" role="slider"></div>
+      <button class="tool" id="moonButton" aria-label="Lua">${icon(sky.moon ? "moonStars" : "moon")}</button>
+      <button class="chip" id="weatherChip" aria-label="Clima">${icon(sky.kind ? KINDS[sky.kind].icon : "cloudOff")}<span>${sky.kind ? KINDS[sky.kind].label : "Sem clima"}</span>${sky.kind ? `<span class="bars">${[0.2, 0.4, 0.6, 0.8, 1].map((step, index) => `<i class="${sky.intensity >= step - 0.01 ? "on" : ""}" style="height:${4 + index * 2.5}px"></i>`).join("")}</span>` : ""}</button>`;
+  }
+  toolbar.innerHTML = `${fake}<span class="sep"></span>${control}`;
+  toolbar.classList.toggle("center", proto === "clock");
+  medal.style.display = proto === "clock" && clockLook.place === "corner" && !dialPop.classList.contains("open") ? "block" : "none";
+  const skyButton = document.getElementById("skyButton");
+  if (skyButton) {
+    skyButton.onclick = (event) => {
+      event.stopPropagation();
+      if (proto === "clock") toggleDial();
+      if (proto === "radial") toggleRadial(skyButton);
+    };
+    skyButton.onmouseenter = () => { const [x, y] = [skyButton.offsetLeft + 10, 52]; showTip(`${fmtHour(sky.hour)} · ${kindLabel()}`, x, y); };
+    skyButton.onmouseleave = hideTip;
+    skyButton.onwheel = (event) => { event.preventDefault(); setHour(sky.hour + (event.deltaY > 0 ? 0.25 : -0.25), true); showTip(`${fmtHour(sky.hour)} · ${kindLabel()}`, skyButton.offsetLeft + 10, 52); };
+  }
+  if (proto === "strip") buildStrip();
+}
+
+// --- (a) Relógio: mostrador de 24 h (meio-dia em cima, meia-noite embaixo) e o anel dos climas em volta.
+const DIAL = { cx: 170, cy: 170, face: 104, ringIn: 122, ringOut: 166 };
+const hourToAngle = (hour) => Math.PI / 2 + (hour / 24) * Math.PI * 2;
+const angleToHour = (angle) => wrap(((angle - Math.PI / 2) / (Math.PI * 2)) * 24);
+/** Os 18 lugares do anel: "sem clima" embaixo e os grupos em sequência. */
+const RING = [{ kind: null, label: "Sem clima", icon: "cloudOff", color: "#6a5e4c" }, ...GROUPS.flatMap((group) => group.kinds.map(([id, label, iconName]) => ({ kind: id, label, icon: iconName, color: group.color, group })))];
+function buildDialBefore() {
+  const { cx, cy, face, ringIn, ringOut } = DIAL;
+  const slot = (Math.PI * 2) / RING.length;
+  const start = Math.PI / 2 - slot / 2; // "sem clima" centrado embaixo
+  let svg = `<svg viewBox="0 0 340 340" xmlns="${NS}">`;
+  svg += `<defs><clipPath id="faceClip"><circle cx="${cx}" cy="${cy}" r="${face}"/></clipPath></defs>`;
+  // Anel dos climas.
+  svg += `<circle cx="${cx}" cy="${cy}" r="${ringOut + 2}" fill="rgba(28,23,17,.94)" stroke="#5a4a33"/>`;
+  RING.forEach((entry, index) => {
+    const from = start + index * slot, to = from + slot;
+    const selected = entry.kind === sky.kind;
+    svg += `<path class="ring-slot" data-index="${index}" d="${wedge(cx, cy, ringIn, ringOut, from + 0.01, to - 0.01)}" fill="${selected ? "#8a6a3a" : "#2a241c"}" stroke="${selected ? "#c9a36a" : "transparent"}"/>`;
+    svg += `<path d="${wedge(cx, cy, ringOut - 4, ringOut, from + 0.01, to - 0.01)}" fill="${entry.color}" opacity=".85" pointer-events="none"/>`;
+    const [ix, iy] = polar(cx, cy, (ringIn + ringOut) / 2 - 1, (from + to) / 2);
+    svg += iconAt(entry.icon, ix, iy, 17, selected ? "#fff" : "#e8dcc4");
+  });
+  // Intensidade: arco de bronze por dentro do anel.
+  if (sky.kind) {
+    svg += `<path d="${wedge(cx, cy, ringIn - 7, ringIn - 3, -Math.PI / 2 - Math.PI * 0.75, -Math.PI / 2 + Math.PI * 0.75)}" fill="#3a3025" pointer-events="none"/>`;
+    svg += `<path d="${wedge(cx, cy, ringIn - 7, ringIn - 3, -Math.PI / 2 - Math.PI * 0.75, -Math.PI / 2 - Math.PI * 0.75 + Math.PI * 1.5 * sky.intensity)}" fill="#c9a36a" pointer-events="none"/>`;
+  }
+  // Mostrador: céu pela hora.
+  const stops = SKY.map(([hour, color]) => `${color} ${(hour / 24) * 360}deg`).join(",");
+  svg += `<foreignObject x="${cx - face}" y="${cy - face}" width="${face * 2}" height="${face * 2}" clip-path="url(#faceClip)"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;border-radius:50%;background:conic-gradient(from 180deg, ${stops})"></div></foreignObject>`;
+  svg += `<circle id="dialFace" cx="${cx}" cy="${cy}" r="${face}" fill="rgba(0,0,0,0)" stroke="#c9a36a" stroke-width="2" style="cursor:grab"/>`;
+  // Horizonte (linha das 6 às 18) e marcas.
+  svg += `<line x1="${cx - face}" y1="${cy}" x2="${cx + face}" y2="${cy}" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 4" pointer-events="none"/>`;
+  for (let hour = 0; hour < 24; hour++) {
+    const angle = hourToAngle(hour);
+    const [ax, ay] = polar(cx, cy, face - (hour % 6 === 0 ? 12 : 6), angle), [bx, by] = polar(cx, cy, face - 1, angle);
+    svg += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="rgba(255,255,255,.6)" stroke-width="${hour % 6 === 0 ? 2 : 1}" pointer-events="none"/>`;
+  }
+  for (const [hour, label] of [[0, "0h"], [6, "6h"], [12, "12h"], [18, "18h"]]) {
+    const [lx, ly] = polar(cx, cy, face - 24, hourToAngle(hour));
+    svg += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.8)" pointer-events="none">${label}</text>`;
+  }
+  // Ponteiro com o sol ou a lua na ponta.
+  const angle = hourToAngle(sky.hour);
+  const [hx, hy] = polar(cx, cy, face - 30, angle);
+  svg += `<line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#c9a36a" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
+  svg += `<circle cx="${hx}" cy="${hy}" r="14" fill="#1c1711" stroke="#c9a36a" stroke-width="2" pointer-events="none"/>`;
+  svg += iconAt(isNight(sky.hour) ? "moon" : "sun", hx, hy, 16, isNight(sky.hour) ? "#cfd8ff" : "#ffd27a");
+  // Centro: hora, período e (de noite) a lua.
+  svg += `<circle cx="${cx}" cy="${cy}" r="40" fill="rgba(22,19,15,.88)" stroke="#5a4a33" pointer-events="none"/>`;
+  svg += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="20" font-family="Cinzel, Georgia, serif" fill="#e8dcc4" pointer-events="none">${fmtHour(sky.hour)}</text>`;
+  svg += `<text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="12" fill="#a8987c" pointer-events="none">${periodName(sky.hour)}</text>`;
+  if (isNight(sky.hour)) {
+    svg += `<g id="dialMoon" style="cursor:pointer"><rect x="${cx - 30}" y="${cy + 20}" width="60" height="16" rx="8" fill="${sky.moon ? "#8a6a3a" : "#2a241c"}" stroke="#c9a36a"/><text x="${cx}" y="${cy + 32}" text-anchor="middle" font-size="11" fill="#e8dcc4" pointer-events="none">${sky.moon ? "Lua cheia" : "Sem lua"}</text></g>`;
+  }
+  svg += `</svg>`;
+  dialPop.innerHTML = svg;
+
+  const face_ = dialPop.querySelector("#dialFace");
+  const hourFromEvent = (event) => {
+    const rect = dialPop.getBoundingClientRect();
+    return angleToHour(Math.atan2(event.clientY - rect.top - cy, event.clientX - rect.left - cx));
+  };
+  // O arraste fica no contêiner: o SVG é refeito a cada mudança e o mostrador vira outro elemento.
+  face_.onpointerdown = (event) => {
+    dialPop.setPointerCapture(event.pointerId);
+    setHour(hourFromEvent(event), false);
+    dialPop.onpointermove = (moveEvent) => setHour(hourFromEvent(moveEvent), true);
+    dialPop.onpointerup = () => { dialPop.onpointermove = null; };
+  };
+  face_.onwheel = (event) => { event.preventDefault(); setHour(sky.hour + (event.deltaY > 0 ? 0.25 : -0.25) * (event.shiftKey ? 4 : 1), true); };
+  const moonToggle = dialPop.querySelector("#dialMoon");
+  if (moonToggle) moonToggle.onclick = toggleMoon;
+  dialPop.querySelectorAll(".ring-slot").forEach((slotPath) => {
+    const entry = RING[Number(slotPath.dataset.index)];
+    slotPath.style.cursor = "pointer";
+    slotPath.onclick = () => setKind(entry.kind);
+    slotPath.onmouseenter = (event) => { const [x, y] = stageXY(event); showTip(entry.group ? `${entry.label} · ${entry.group.label}` : entry.label, x + 12, y + 12); };
+    slotPath.onmouseleave = hideTip;
+    slotPath.onwheel = (event) => { event.preventDefault(); if (!sky.kind) return; setIntensity(sky.intensity + (event.deltaY > 0 ? -0.05 : 0.05)); };
+  });
+}
+
+// --- (a) Relógio, acabamento novo: medalhão no canto (fechado) e astrolábio (aberto).
+const clockLook = { visual: "new", size: 320, place: "corner" };
+const medal = document.getElementById("medal");
+const NEW_DIAL = { box: 360, cx: 180, cy: 180, rim: 176, ringOut: 170, ringIn: 128, face: 120 };
+const GROUP_GAP = 0.07;
+/** Estrelas fixas do mostrador (metade de baixo, a noite), sorteadas uma vez. */
+const STARS = Array.from({ length: 46 }, (_, index) => {
+  const angle = Math.PI * (0.08 + 0.84 * ((index * 0.618) % 1));
+  const radius = 26 + ((index * 37) % 88);
+  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, size: index % 7 === 0 ? 1.3 : 0.7, twinkle: (index * 1.7) % 3 };
+});
+function hexToRgb(hex) { const value = parseInt(hex.slice(1), 16); return [value >> 16, (value >> 8) & 255, value & 255]; }
+function skyColorAt(hour) {
+  for (let index = 1; index < SKY.length; index++) {
+    if (hour <= SKY[index][0]) {
+      const [fromHour, fromColor] = SKY[index - 1], [toHour, toColor] = SKY[index];
+      const k = (hour - fromHour) / (toHour - fromHour);
+      const from = hexToRgb(fromColor), to = hexToRgb(toColor);
+      return `rgb(${from.map((value, channel) => Math.round(value + (to[channel] - value) * k)).join(",")})`;
+    }
+  }
+  return SKY[0][1];
+}
+/** Lugares do anel com folga entre os grupos: "sem clima" centrado embaixo. */
+function ringSlots() {
+  const runs = [[RING[0]], ...GROUPS.map((group) => RING.filter((entry) => entry.group === group))];
+  const slot = (Math.PI * 2 - runs.length * GROUP_GAP) / RING.length;
+  const slots = [];
+  let angle = Math.PI / 2 - slot / 2;
+  for (const run of runs) {
+    const runFrom = angle;
+    for (const entry of run) { slots.push({ entry, from: angle, to: angle + slot }); angle += slot; }
+    if (run[0].group) slots.push({ groupArc: run[0].group, from: runFrom, to: angle });
+    angle += GROUP_GAP;
+  }
+  return slots;
+}
+/** Sol com brilho e raios, ou a lua (crescente; sem lua, só o contorno). */
+function celestial(x, y, night) {
+  if (!night) {
+    let rays = "";
+    for (let index = 0; index < 8; index++) {
+      const angle = (index / 8) * Math.PI * 2;
+      const [ax, ay] = polar(x, y, 12, angle), [bx, by] = polar(x, y, 16, angle);
+      rays += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#F3CF6A" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+    return `<circle cx="${x}" cy="${y}" r="30" fill="url(#sunGlow)"/>${rays}<circle cx="${x}" cy="${y}" r="9" fill="#F7DA86" stroke="#D8A040" stroke-width="1.2"/>`;
+  }
+  if (!sky.moon) return `<circle cx="${x}" cy="${y}" r="9" fill="rgba(20,22,40,.6)" stroke="rgba(200,210,240,.55)" stroke-width="1.2" stroke-dasharray="2 2"/>`;
+  return `<circle cx="${x}" cy="${y}" r="24" fill="url(#moonGlow)"/><g transform="translate(${x} ${y})"><circle r="9.5" fill="#E9ECF7" mask="url(#crescent)"/></g>`;
+}
+function intensityBeads(x, y) {
+  let beads = "";
+  for (let index = 0; index < 5; index++) {
+    const on = sky.intensity >= 0.2 + index * 0.2 - 0.01;
+    beads += `<circle cx="${x - 20 + index * 10}" cy="${y}" r="3" fill="${on ? "#D8B47A" : "#3D3446"}" stroke="${on ? "#F3CF6A" : "#4a4054"}" stroke-width=".8"/>`;
+  }
+  return beads;
+}
+function buildDialNew() {
+  const { box, cx, cy, rim, ringOut, ringIn, face } = NEW_DIAL;
+  const night = isNight(sky.hour);
+  let svg = `<svg viewBox="0 0 ${box} ${box}" xmlns="${NS}"><defs>
+    <clipPath id="newFaceClip"><circle cx="${cx}" cy="${cy}" r="${face}"/></clipPath>
+    <radialGradient id="slotOn" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#C79A5C"/><stop offset="1" stop-color="#7d5c32"/></radialGradient>
+    <radialGradient id="faceShade" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,.5)"/></radialGradient>
+    <radialGradient id="sunGlow"><stop offset="0" stop-color="rgba(255,220,130,.75)"/><stop offset="1" stop-color="rgba(255,200,100,0)"/></radialGradient>
+    <radialGradient id="moonGlow"><stop offset="0" stop-color="rgba(190,205,255,.45)"/><stop offset="1" stop-color="rgba(190,205,255,0)"/></radialGradient>
+    <linearGradient id="rimShine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2C08A"/><stop offset=".5" stop-color="#A9844F"/><stop offset="1" stop-color="#6e5330"/></linearGradient>
+    <radialGradient id="leather" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#2a2431"/><stop offset="1" stop-color="#18151d"/></radialGradient>
+    <mask id="crescent" maskContentUnits="userSpaceOnUse"><circle r="10" fill="#fff"/><circle cx="4.5" cy="-3" r="8.5" fill="#000"/></mask>
+  </defs>`;
+  // Aro de bronze e o couro do anel.
+  svg += `<circle cx="${cx}" cy="${cy}" r="${rim}" fill="url(#leather)" stroke="url(#rimShine)" stroke-width="2.5"/>`;
+  svg += `<circle cx="${cx}" cy="${cy}" r="${rim - 4}" fill="none" stroke="#3D3446"/>`;
+  // Anel dos climas: lugares separados por grupo, com o fio da cor do grupo por fora.
+  for (const slot of ringSlots()) {
+    if (slot.groupArc) {
+      svg += `<path d="${wedge(cx, cy, ringOut + 1, ringOut + 3.5, slot.from + 0.02, slot.to - 0.02)}" fill="${slot.groupArc.color}" opacity=".9" pointer-events="none"/>`;
+      continue;
+    }
+    const { entry, from, to } = slot;
+    const selected = entry.kind === sky.kind;
+    const index = RING.indexOf(entry);
+    svg += `<path class="dial-slot${selected ? " on" : ""}" data-index="${index}" d="${wedge(cx, cy, ringIn, ringOut, from + 0.012, to - 0.012)}" stroke="${selected ? "#F3CF6A" : "#3D3446"}" stroke-width="${selected ? 1.4 : 0.8}"/>`;
+    const [ix, iy] = polar(cx, cy, (ringIn + ringOut) / 2, (from + to) / 2);
+    svg += iconAt(entry.icon, ix, iy, 17, selected ? "#1F1B25" : "#ECE4D4");
+  }
+  // Aro interno de bronze (separa o anel do céu).
+  svg += `<circle cx="${cx}" cy="${cy}" r="${ringIn - 2}" fill="#141218" stroke="url(#rimShine)" stroke-width="2"/>`;
+  // Céu pela hora (cone de cores), estrelas na metade da noite e sombra na borda.
+  const stops = SKY.map(([hour, color]) => `${color} ${(hour / 24) * 360}deg`).join(",");
+  svg += `<g clip-path="url(#newFaceClip)">`;
+  svg += `<foreignObject x="${cx - face}" y="${cy - face}" width="${face * 2}" height="${face * 2}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:conic-gradient(from 180deg, ${stops})"></div></foreignObject>`;
+  for (const star of STARS) svg += `<circle cx="${cx + star.x}" cy="${cy + star.y}" r="${star.size}" fill="#fff" opacity="${0.35 + star.twinkle * 0.18}"/>`;
+  // Horizonte: morros baixos na linha das 6 h às 18 h.
+  let hills = `M${cx - face} ${cy + 2}`;
+  for (let step = 0; step <= 24; step++) {
+    const x = cx - face + (step / 24) * face * 2;
+    hills += ` L${x} ${cy - 3 - Math.abs(Math.sin(step * 1.3)) * 6 - (step % 5 === 2 ? 4 : 0)}`;
+  }
+  hills += ` L${cx + face} ${cy + 6} L${cx - face} ${cy + 6} Z`;
+  svg += `<path d="${hills}" fill="rgba(20,18,24,.78)"/><line x1="${cx - face}" y1="${cy + 4}" x2="${cx + face}" y2="${cy + 4}" stroke="rgba(216,180,122,.35)"/>`;
+  svg += `<circle cx="${cx}" cy="${cy}" r="${face}" fill="url(#faceShade)"/></g>`;
+  // Marcas gravadas: 24 horas, maiores a cada 6.
+  for (let hour = 0; hour < 24; hour++) {
+    const angle = hourToAngle(hour);
+    const major = hour % 6 === 0, half = hour % 3 === 0;
+    const [ax, ay] = polar(cx, cy, face - (major ? 11 : half ? 7 : 4), angle), [bx, by] = polar(cx, cy, face - 1, angle);
+    svg += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${major ? "#D8B47A" : "rgba(236,228,212,.55)"}" stroke-width="${major ? 2 : 1}" stroke-linecap="round" pointer-events="none"/>`;
+  }
+  for (const hour of [0, 6, 12, 18]) {
+    const [lx, ly] = polar(cx, cy, face - 22, hourToAngle(hour));
+    svg += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#ECE4D4" style="paint-order:stroke" stroke="rgba(20,18,24,.7)" stroke-width="3" pointer-events="none">${hour}h</text>`;
+  }
+  svg += `<circle cx="${cx}" cy="${cy}" r="${face}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="2"/>`;
+  // Ponteiro: haste de bronze com losango; o astro na ponta.
+  const angle = hourToAngle(sky.hour);
+  const [tipX, tipY] = polar(cx, cy, face - 40, angle);
+  const [baseX, baseY] = polar(cx, cy, 46, angle);
+  const [diamondX, diamondY] = polar(cx, cy, 62, angle);
+  const side = (radius) => polar(diamondX, diamondY, radius, angle + Math.PI / 2);
+  const [leftX, leftY] = side(4), [rightX, rightY] = side(-4);
+  const [frontX, frontY] = polar(diamondX, diamondY, 7, angle), [backX, backY] = polar(diamondX, diamondY, -7, angle);
+  svg += `<line x1="${baseX}" y1="${baseY}" x2="${tipX}" y2="${tipY}" stroke="#D8B47A" stroke-width="2" stroke-linecap="round" pointer-events="none"/>`;
+  svg += `<path d="M${frontX} ${frontY}L${leftX} ${leftY}L${backX} ${backY}L${rightX} ${rightY}Z" fill="#A9844F" stroke="#E2C08A" stroke-width=".8" pointer-events="none"/>`;
+  svg += `<g pointer-events="none">${celestial(tipX, tipY, night)}</g>`;
+  // Face que recebe o arraste (por cima do céu, transparente).
+  svg += `<circle class="dial-face" id="dialFace" cx="${cx}" cy="${cy}" r="${face}" fill="rgba(0,0,0,0)"/>`;
+  // Placa do centro: hora, período (ou o clima sob o mouse), lua e intensidade.
+  svg += `<circle cx="${cx}" cy="${cy}" r="44" fill="rgba(20,18,24,.9)" stroke="url(#rimShine)" stroke-width="1.6" pointer-events="none"/>`;
+  svg += `<circle cx="${cx}" cy="${cy}" r="40" fill="none" stroke="#3D3446" pointer-events="none"/>`;
+  svg += `<text x="${cx}" y="${cy - 6}" text-anchor="middle" font-size="22" font-weight="700" fill="#ECE4D4" style="font-variant-numeric:tabular-nums" pointer-events="none">${fmtHour(sky.hour)}</text>`;
+  svg += `<text id="dialInfo" x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="12" fill="#B9AE9C" pointer-events="none">${sky.kind ? KINDS[sky.kind].label : periodName(sky.hour)}</text>`;
+  if (sky.kind) svg += `<g pointer-events="none">${intensityBeads(cx, cy + 24)}</g>`;
+  else if (night) svg += `<g id="dialMoon" style="cursor:pointer"><rect x="${cx - 28}" y="${cy + 17}" width="56" height="16" rx="8" fill="${sky.moon ? "#A9844F" : "#2B2433"}" stroke="#D8B47A" stroke-width=".8"/><text x="${cx}" y="${cy + 29}" text-anchor="middle" font-size="11" font-weight="700" fill="${sky.moon ? "#1F1B25" : "#ECE4D4"}" pointer-events="none">${sky.moon ? "Lua cheia" : "Sem lua"}</text></g>`;
+  svg += `</svg>`;
+  dialPop.innerHTML = svg;
+
+  const scale = clockLook.size / box;
+  const faceElement = dialPop.querySelector("#dialFace");
+  const hourFromEvent = (event) => {
+    const rect = dialPop.getBoundingClientRect();
+    return angleToHour(Math.atan2(event.clientY - rect.top - cy * scale, event.clientX - rect.left - cx * scale));
+  };
+  // O arraste fica no contêiner: o SVG é refeito a cada mudança.
+  faceElement.onpointerdown = (event) => {
+    dialPop.setPointerCapture(event.pointerId);
+    setHour(hourFromEvent(event), false);
+    dialPop.onpointermove = (moveEvent) => setHour(hourFromEvent(moveEvent), true);
+    dialPop.onpointerup = () => { dialPop.onpointermove = null; };
+  };
+  faceElement.onwheel = (event) => { event.preventDefault(); setHour(sky.hour + (event.deltaY > 0 ? 0.25 : -0.25) * (event.shiftKey ? 4 : 1), true); };
+  const moonToggle = dialPop.querySelector("#dialMoon");
+  if (moonToggle) moonToggle.onclick = toggleMoon;
+  const info = dialPop.querySelector("#dialInfo");
+  dialPop.querySelectorAll(".dial-slot").forEach((slotPath) => {
+    const entry = RING[Number(slotPath.dataset.index)];
+    slotPath.onclick = () => setKind(entry.kind);
+    slotPath.onmouseenter = () => { info.textContent = entry.label; info.setAttribute("fill", "#D8B47A"); };
+    slotPath.onmouseleave = () => { info.textContent = sky.kind ? KINDS[sky.kind].label : periodName(sky.hour); info.setAttribute("fill", "#B9AE9C"); };
+    slotPath.onwheel = (event) => { event.preventDefault(); if (sky.kind) setIntensity(sky.intensity + (event.deltaY > 0 ? -0.05 : 0.05)); };
+  });
+}
+/** Medalhão fechado: o céu de agora, o astro na altura dele e o clima num selo. */
+function buildMedal() {
+  if (proto !== "clock" || clockLook.place !== "corner" || clockLook.visual !== "new") { medal.style.display = "none"; return; }
+  medal.style.display = dialPop.classList.contains("open") ? "none" : "block";
+  const night = isNight(sky.hour);
+  const angle = hourToAngle(sky.hour);
+  const [x, y] = polar(28, 30, 15, angle);
+  let stars = "";
+  if (night) for (const star of STARS.slice(0, 10)) stars += `<circle cx="${28 + star.x * 0.2}" cy="${30 - Math.abs(star.y) * 0.18}" r=".7" fill="#fff" opacity=".7"/>`;
+  const sunOrMoon = night
+    ? (sky.moon ? `<circle cx="${x}" cy="${y}" r="9" fill="url(#mMoonGlow)"/><g transform="translate(${x} ${y})"><circle r="5" fill="#E9ECF7" mask="url(#mCrescent)"/></g>` : `<circle cx="${x}" cy="${y}" r="4.5" fill="none" stroke="rgba(200,210,240,.6)" stroke-dasharray="1.5 1.5"/>`)
+    : `<circle cx="${x}" cy="${y}" r="11" fill="url(#mSunGlow)"/><circle cx="${x}" cy="${y}" r="4.5" fill="#F7DA86" stroke="#D8A040" stroke-width=".8"/>`;
+  const badge = sky.kind ? `<circle cx="46" cy="10" r="9.5" fill="#1F1B25" stroke="#A9844F" stroke-width="1.2"/>${iconAt(KINDS[sky.kind].icon, 46, 10, 12, "#ECE4D4")}` : "";
+  medal.innerHTML = `<svg viewBox="0 0 56 56" xmlns="${NS}"><defs>
+      <clipPath id="mClip"><circle cx="28" cy="28" r="23"/></clipPath>
+      <radialGradient id="mSunGlow"><stop offset="0" stop-color="rgba(255,220,130,.8)"/><stop offset="1" stop-color="rgba(255,200,100,0)"/></radialGradient>
+      <radialGradient id="mMoonGlow"><stop offset="0" stop-color="rgba(190,205,255,.5)"/><stop offset="1" stop-color="rgba(190,205,255,0)"/></radialGradient>
+      <linearGradient id="mRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2C08A"/><stop offset=".5" stop-color="#A9844F"/><stop offset="1" stop-color="#6e5330"/></linearGradient>
+      <mask id="mCrescent" maskContentUnits="userSpaceOnUse"><circle r="6" fill="#fff"/><circle cx="2.5" cy="-1.6" r="4.8" fill="#000"/></mask>
+    </defs>
+    <circle cx="28" cy="28" r="27" fill="#1F1B25" stroke="url(#mRim)" stroke-width="2"/>
+    <g clip-path="url(#mClip)"><rect width="56" height="56" fill="${skyColorAt(sky.hour)}"/>${stars}${sunOrMoon}
+      <path d="M4 33 L12 30 L18 32 L26 28 L33 31 L40 29 L48 32 L54 31 L54 56 L4 56 Z" fill="#141218" opacity=".92"/></g>
+    <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>
+    <text x="28" y="45" text-anchor="middle" font-size="10" font-weight="700" fill="#ECE4D4" style="font-variant-numeric:tabular-nums">${fmtHour(sky.hour)}</text>${badge}</svg>`;
+}
+medal.onclick = (event) => { event.stopPropagation(); hideTip(); openDial(true); };
+medal.onwheel = (event) => { event.preventDefault(); setHour(sky.hour + (event.deltaY > 0 ? 0.25 : -0.25) * (event.shiftKey ? 4 : 1), true); medalTip(); };
+medal.onmouseenter = () => medalTip();
+medal.onmouseleave = hideTip;
+function medalTip() { showTip(`${fmtHour(sky.hour)} · ${periodName(sky.hour)} · ${kindLabel()}`, W - 250, 74); tip.style.left = `${W - 12 - tip.offsetWidth}px`; }
+
+function buildDial() { if (clockLook.visual === "new") buildDialNew(); else buildDialBefore(); }
+function placeDial() {
+  dialPop.classList.toggle("new", clockLook.visual === "new");
+  const size = clockLook.visual === "new" ? clockLook.size : 340;
+  dialPop.style.width = `${size}px`; dialPop.style.height = `${size}px`;
+  if (clockLook.visual !== "new") { dialPop.style.left = "10px"; dialPop.style.top = "56px"; return; }
+  if (clockLook.place === "corner") {
+    // Mapa estreito: se encostaria na barra do mapa (no meio, em cima), abre abaixo dela.
+    const toolbarRight = toolbar.offsetLeft + toolbar.offsetWidth / 2;
+    const clear = W - 12 - size > toolbarRight + 8;
+    dialPop.style.left = `${W - 12 - size}px`; dialPop.style.top = clear ? "12px" : "58px"; dialPop.style.setProperty("--origin", "top right");
+  } else {
+    dialPop.style.left = `${W / 2 - size / 2}px`; dialPop.style.top = "58px"; dialPop.style.setProperty("--origin", "top center");
+  }
+}
+function openDial(animate) {
+  placeDial();
+  dialPop.classList.add("open");
+  dialPop.classList.remove("opening");
+  if (animate) { void dialPop.offsetWidth; dialPop.classList.add("opening"); }
+  buildDial();
+  buildMedal();
+}
+function closeDial() { dialPop.classList.remove("open"); buildMedal(); }
+function toggleDial() { if (dialPop.classList.contains("open")) closeDial(); else openDial(true); }
+
+// --- (b) Menu radial: abre em volta do botão; hora do dia à esquerda, clima à direita (o grupo abre no passar do mouse).
+const RAD = { cx: 180, cy: 180, hub: 44, inner: 50, outer: 132, kidIn: 138, kidOut: 180 };
+let radialGroup = null;
+function toggleRadial(anchor) {
+  if (radial.classList.contains("open")) { radial.classList.remove("open"); return; }
+  // Centro da roda logo abaixo do botão, sem sair do mapa.
+  const centerX = Math.min(W - RAD.kidOut - 8, Math.max(RAD.kidOut + 8, anchor.offsetLeft + toolbar.offsetLeft + 16));
+  radial.style.left = `${centerX - RAD.cx}px`;
+  radial.style.top = `${72 + RAD.kidOut - RAD.cy}px`;
+  radialGroup = sky.kind ? KINDS[sky.kind].group.id : null;
+  radial.classList.add("open");
+  buildRadial();
+}
+function buildRadial() {
+  if (!radial.classList.contains("open")) return;
+  const { cx, cy, hub, inner, outer, kidIn, kidOut } = RAD;
+  let svg = `<svg viewBox="0 0 360 360" xmlns="${NS}">`;
+  // Esquerda: os períodos de cima (madrugada) para baixo (noite), como o dia correndo.
+  const leftFrom = Math.PI / 2 + 0.04, leftTo = Math.PI * 1.5 - 0.04;
+  const timeSlot = (leftTo - leftFrom) / PRESETS.length;
+  PRESETS.forEach(([label, hour, iconName], index) => {
+    const from = leftTo - (index + 1) * timeSlot, to = from + timeSlot; // de cima (madrugada) para baixo (noite)
+    const active = periodName(sky.hour) === label;
+    svg += `<path class="time-slot" data-index="${index}" d="${wedge(cx, cy, inner, outer, from + 0.012, to - 0.012)}" fill="${active ? "#8a6a3a" : "rgba(42,36,28,.96)"}" stroke="${active ? "#c9a36a" : "#5a4a33"}"/>`;
+    const [ix, iy] = polar(cx, cy, (inner + outer) / 2 + 6, (from + to) / 2);
+    svg += iconAt(iconName, ix, iy - 6, 18, "#e8dcc4");
+    svg += `<text x="${ix}" y="${iy + 14}" text-anchor="middle" font-size="9.5" fill="#e8dcc4" pointer-events="none">${label}</text>`;
+  });
+  // Direita: sem clima e os 4 grupos.
+  const rightFrom = -Math.PI / 2 + 0.04, rightTo = Math.PI / 2 - 0.04;
+  const options = [{ id: null, label: "Sem clima", icon: "cloudOff", color: "#6a5e4c" }, ...GROUPS];
+  const weatherSlot = (rightTo - rightFrom) / options.length;
+  options.forEach((option, index) => {
+    const from = rightFrom + index * weatherSlot, to = from + weatherSlot;
+    const active = option.id === null ? sky.kind === null : sky.kind && KINDS[sky.kind].group.id === option.id;
+    const open = option.id && radialGroup === option.id;
+    svg += `<path class="group-slot" data-index="${index}" d="${wedge(cx, cy, inner, outer, from + 0.012, to - 0.012)}" fill="${active ? "#8a6a3a" : open ? "#3a3025" : "rgba(42,36,28,.96)"}" stroke="${active || open ? "#c9a36a" : "#5a4a33"}"/>`;
+    svg += `<path d="${wedge(cx, cy, outer - 4, outer, from + 0.012, to - 0.012)}" fill="${option.color}" pointer-events="none"/>`;
+    const [ix, iy] = polar(cx, cy, (inner + outer) / 2 + 6, (from + to) / 2);
+    svg += iconAt(option.icon, ix, iy - 6, 18, "#e8dcc4");
+    svg += `<text x="${ix}" y="${iy + 14}" text-anchor="middle" font-size="10" fill="#e8dcc4" pointer-events="none">${option.id ? option.label.split(" ")[0] : "Nenhum"}</text>`;
+    // Climas do grupo aberto, num arco de fora centrado no grupo.
+    if (open) {
+      const kidSlot = 0.36;
+      const center = (from + to) / 2;
+      const kidStart = center - (option.kinds.length * kidSlot) / 2;
+      option.kinds.forEach(([id, label, iconName], kidIndex) => {
+        const kidFrom = kidStart + kidIndex * kidSlot, kidTo = kidFrom + kidSlot;
+        const selected = sky.kind === id;
+        svg += `<path class="kind-slot" data-kind="${id}" d="${wedge(cx, cy, kidIn, kidOut, kidFrom + 0.012, kidTo - 0.012)}" fill="${selected ? "#8a6a3a" : "rgba(42,36,28,.97)"}" stroke="${selected ? "#c9a36a" : option.color}"/>`;
+        const [kx, ky] = polar(cx, cy, (kidIn + kidOut) / 2, (kidFrom + kidTo) / 2);
+        svg += iconAt(iconName, kx, ky, 18, "#e8dcc4");
+      });
+    }
+  });
+  // Centro: hora, período, lua (de noite) e intensidade.
+  svg += `<circle cx="${cx}" cy="${cy}" r="${hub}" fill="rgba(22,19,15,.95)" stroke="#c9a36a"/>`;
+  svg += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="17" font-family="Cinzel, Georgia, serif" fill="#e8dcc4" pointer-events="none">${fmtHour(sky.hour)}</text>`;
+  svg += `<text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="11" fill="#a8987c" pointer-events="none">${sky.kind ? `${Math.round(sky.intensity * 100)}%` : periodName(sky.hour)}</text>`;
+  if (isNight(sky.hour)) svg += `<g id="radialMoon" style="cursor:pointer"><rect x="${cx - 26}" y="${cy + 16}" width="52" height="15" rx="7" fill="${sky.moon ? "#8a6a3a" : "#2a241c"}" stroke="#c9a36a"/><text x="${cx}" y="${cy + 27}" text-anchor="middle" font-size="10" fill="#e8dcc4" pointer-events="none">${sky.moon ? "Lua cheia" : "Sem lua"}</text></g>`;
+  svg += `</svg>`;
+  radial.innerHTML = svg;
+
+  radial.querySelectorAll(".time-slot").forEach((slotPath) => {
+    const [label, hour] = PRESETS[Number(slotPath.dataset.index)];
+    slotPath.style.cursor = "pointer";
+    slotPath.onclick = () => setHour(hour, false);
+    slotPath.onmouseenter = (event) => { const [x, y] = stageXY(event); showTip(`${label} (${fmtHour(hour)}) · role o mouse para ajustar a hora`, x + 12, y + 12); };
+    slotPath.onmouseleave = hideTip;
+    slotPath.onwheel = (event) => { event.preventDefault(); setHour(sky.hour + (event.deltaY > 0 ? 0.25 : -0.25), true); };
+  });
+  radial.querySelectorAll(".group-slot").forEach((slotPath) => {
+    const option = options[Number(slotPath.dataset.index)];
+    slotPath.style.cursor = "pointer";
+    slotPath.onmouseenter = () => { if (option.id && radialGroup !== option.id) { radialGroup = option.id; buildRadial(); } };
+    slotPath.onclick = () => { if (!option.id) setKind(null); };
+    slotPath.onwheel = (event) => { event.preventDefault(); if (sky.kind) setIntensity(sky.intensity + (event.deltaY > 0 ? -0.05 : 0.05)); };
+  });
+  radial.querySelectorAll(".kind-slot").forEach((slotPath) => {
+    const kind = KINDS[slotPath.dataset.kind];
+    slotPath.style.cursor = "pointer";
+    slotPath.onclick = () => setKind(kind.id);
+    slotPath.onmouseenter = (event) => { const [x, y] = stageXY(event); showTip(`${kind.label} · role o mouse para a intensidade`, x + 12, y + 12); };
+    slotPath.onmouseleave = hideTip;
+    slotPath.onwheel = (event) => { event.preventDefault(); if (sky.kind === kind.id) setIntensity(sky.intensity + (event.deltaY > 0 ? -0.05 : 0.05)); else setKind(kind.id); };
+  });
+  const moonToggle = radial.querySelector("#radialMoon");
+  if (moonToggle) moonToggle.onclick = toggleMoon;
+}
+
+// --- (c) Faixa do céu: 0h à esquerda, 24h à direita; o sol (ou a lua) anda num arco; clima num botão ao lado.
+function buildStrip() {
+  const strip = document.getElementById("strip");
+  const width = 300, height = 32;
+  const stops = SKY.map(([hour, color]) => `<stop offset="${hour / 24}" stop-color="${color}"/>`).join("");
+  const x = (sky.hour / 24) * width;
+  const night = isNight(sky.hour);
+  // Altura do sol: em cima ao meio-dia, no horizonte às 6 e às 18; a lua faz o mesmo à noite.
+  const elevation = night ? Math.sin(((wrap(sky.hour + 12) - 6) / 12) * Math.PI) : Math.sin(((sky.hour - 6) / 12) * Math.PI);
+  const y = height - 9 - Math.max(0, elevation) * 14;
+  let ticks = "";
+  for (const hour of [6, 12, 18]) ticks += `<line x1="${(hour / 24) * width}" y1="${height - 6}" x2="${(hour / 24) * width}" y2="${height}" stroke="rgba(255,255,255,.5)"/>`;
+  strip.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" xmlns="${NS}"><defs><linearGradient id="skyStrip">${stops}</linearGradient></defs>
+    <rect width="${width}" height="${height}" fill="url(#skyStrip)"/>${ticks}
+    <line x1="0" y1="${height - 6}" x2="${width}" y2="${height - 6}" stroke="rgba(0,0,0,.35)"/>
+    <line x1="${x}" y1="0" x2="${x}" y2="${height}" stroke="rgba(255,255,255,.55)"/>
+    <circle cx="${x}" cy="${y}" r="7" fill="${night ? "#cfd8ff" : "#ffd27a"}" stroke="#1c1711"/>
+    <text x="${x + (x > width - 50 ? -12 : 12)}" y="13" text-anchor="${x > width - 50 ? "end" : "start"}" font-size="11" fill="#fff" style="paint-order:stroke" stroke="rgba(0,0,0,.6)" stroke-width="3">${fmtHour(sky.hour)} · ${periodName(sky.hour)}</text></svg>`;
+  const hourFromEvent = (event) => { const rect = strip.getBoundingClientRect(); return Math.min(23.99, Math.max(0, ((event.clientX - rect.left) / rect.width) * 24)); };
+  strip.onpointerdown = (event) => {
+    strip.setPointerCapture(event.pointerId);
+    setHour(hourFromEvent(event), false);
+    strip.onpointermove = (moveEvent) => setHour(hourFromEvent(moveEvent), true);
+    strip.onpointerup = () => { strip.onpointermove = null; };
+  };
+  strip.onwheel = (event) => { event.preventDefault(); setHour(sky.hour + (event.deltaY > 0 ? 0.25 : -0.25) * (event.shiftKey ? 4 : 1), true); };
+  document.getElementById("moonButton").onclick = toggleMoon;
+  const chip = document.getElementById("weatherChip");
+  chip.onclick = (event) => { event.stopPropagation(); weatherPop.style.left = `${chip.offsetLeft + toolbar.offsetLeft}px`; weatherPop.classList.toggle("open"); buildWeatherPop(); };
+  chip.onwheel = (event) => { event.preventDefault(); if (sky.kind) setIntensity(sky.intensity + (event.deltaY > 0 ? -0.05 : 0.05)); };
+}
+function buildWeatherPop() {
+  if (!weatherPop.classList.contains("open")) return;
+  const columns = GROUPS.map((group) => `<div class="col"><b>${group.label}</b>${group.kinds.map(([id, label, iconName]) => `<button data-kind="${id}" class="${sky.kind === id ? "on" : ""}">${icon(iconName, 16)}${label}</button>`).join("")}</div>`).join("");
+  weatherPop.innerHTML = `<div class="col"><b>Nenhum</b><button data-kind="" class="${sky.kind ? "" : "on"}">${icon("cloudOff", 16)}Sem clima</button></div>${columns}<div class="foot">Role o mouse no botão do clima para a intensidade.</div>`;
+  weatherPop.querySelectorAll("button").forEach((button) => { button.onclick = () => { setKind(button.dataset.kind || null); weatherPop.classList.remove("open"); }; });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+const HELP = {
+  clock: "<b>(a) Relógio.</b> <b>Medalhão no canto</b>: o céu de agora fica sempre no canto do mapa (role o mouse nele para mudar a hora sem abrir nada); um clique abre o relógio ali mesmo, clicar no mapa ou Esc fecha. <b>Na barra do mapa</b>: um botão na barra abre o relógio embaixo dela. Arraste no mostrador (meio-dia em cima, meia-noite embaixo) ou role o mouse (15 min; com Shift, 1 h). O anel em volta tem os 17 climas e “sem clima” (um clique); role o mouse no anel para a intensidade. De noite, o centro troca lua cheia / sem lua. Role o mouse no próprio botão para mudar a hora sem abrir nada.",
+  radial: "<b>(b) Menu radial.</b> Clique no botão do céu: abre uma roda como o menu do token. À esquerda, os períodos do dia (um clique; role o mouse num deles para ajustar a hora fina); à direita, “sem clima” e os 4 grupos: passe o mouse num grupo e os climas dele abrem por fora (um clique). Role o mouse num clima para a intensidade.",
+  strip: "<b>(c) Faixa do céu.</b> Fica sempre na barra do mapa: arraste ou role o mouse na faixa (0 h à esquerda, 24 h à direita; o sol e a lua andam num arco). O botão da lua troca lua cheia / sem lua. O botão do clima abre a lista dos 17 em 4 colunas (um clique); role o mouse nele para a intensidade.",
+};
+function refresh() {
+  const band = bandAt(sky.hour, sky.moon);
+  document.getElementById("readout").innerHTML = `Hora <span>${fmtHour(sky.hour)}</span> (${periodName(sky.hour)}) · faixa de luz no servidor <span>${BAND_LABEL[band]}</span> (visão ${VISION_FEET[band]} ft) · clima <span>${kindLabel()}</span>`;
+  if (proto === "clock" && dialPop.classList.contains("open")) buildDial();
+  if (proto === "clock") buildMedal();
+  if (proto === "radial") buildRadial();
+  if (proto === "strip") buildWeatherPop();
+  const skyButton = document.getElementById("skyButton");
+  if (skyButton) skyButton.innerHTML = icon(skyIcon());
+  if (proto === "strip") { buildStrip(); refreshChip(); }
+}
+function refreshChip() {
+  const chip = document.getElementById("weatherChip");
+  if (!chip) return;
+  chip.innerHTML = `${icon(sky.kind ? KINDS[sky.kind].icon : "cloudOff")}<span>${sky.kind ? KINDS[sky.kind].label : "Sem clima"}</span>${sky.kind ? `<span class="bars">${[0.2, 0.4, 0.6, 0.8, 1].map((step, index) => `<i class="${sky.intensity >= step - 0.01 ? "on" : ""}" style="height:${4 + index * 2.5}px"></i>`).join("")}</span>` : ""}`;
+  document.getElementById("moonButton").innerHTML = icon(sky.moon ? "moonStars" : "moon");
+}
+function selectProto(name) {
+  proto = name;
+  dialPop.classList.remove("open"); radial.classList.remove("open"); weatherPop.classList.remove("open");
+  document.getElementById("help").innerHTML = HELP[name];
+  buildToolbar();
+  if (name === "clock") openDial(false);
+  refresh();
+}
+for (const button of document.querySelectorAll("#proto button")) {
+  button.onclick = () => { document.querySelectorAll("#proto button").forEach((other) => other.classList.toggle("on", other === button)); selectProto(button.dataset.v); };
+}
+for (const button of document.querySelectorAll("#speed button")) {
+  button.onclick = () => { document.querySelectorAll("#speed button").forEach((other) => other.classList.toggle("on", other === button)); timeSpeed = Number(button.dataset.v); };
+}
+// Clique fora fecha o menu radial e a lista de climas (o relógio fica aberto até clicar no botão de novo).
+view.addEventListener("pointerdown", () => { radial.classList.remove("open"); weatherPop.classList.remove("open"); hideTip(); if (clockLook.visual === "new") closeDial(); });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") { radial.classList.remove("open"); weatherPop.classList.remove("open"); closeDial(); } });
+function pickGroup(id, apply) {
+  for (const button of document.querySelectorAll(`#${id} button`)) {
+    button.onclick = () => { document.querySelectorAll(`#${id} button`).forEach((other) => other.classList.toggle("on", other === button)); apply(button.dataset.v); if (proto === "clock") { buildToolbar(); openDial(false); } };
+  }
+}
+pickGroup("visual", (value) => { clockLook.visual = value; });
+pickGroup("size", (value) => { clockLook.size = Number(value); });
+pickGroup("place", (value) => { clockLook.place = value; });
+
+let last = performance.now();
+let timeAcc = 0;
+let lastUi = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (timeSpeed) {
+    sky.hour = wrap(sky.hour + dt / 3);
+    shownHour = sky.hour;
+    if (now - lastUi > 200) { lastUi = now; refresh(); }
+  }
+  // A hora mostrada corre até a escolhida pelo caminho mais curto (meio segundo, como a troca de luz de hoje).
+  let gap = sky.hour - shownHour;
+  if (gap > 12) gap -= 24;
+  if (gap < -12) gap += 24;
+  shownHour = Math.abs(gap) < 0.01 ? sky.hour : wrap(shownHour + gap * Math.min(1, dt * 8));
+  timeAcc += dt;
+  drawFrame(dt, timeAcc);
+  requestAnimationFrame(frame);
+}
+buildBase().then(() => { selectProto("clock"); requestAnimationFrame(frame); });
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { emptyFog, LIMITS, type GridPos, type Scene, type StoredScene } from "@rpg/shared";
+import { emptyFog, generateScene, LIMITS, parseSceneGenOptions, type Bridge, type GridPos, type MapProp, type MapTorch, type Scene, type Stair, type StoredScene, type Wall, type WaterCurrent } from "@rpg/shared";
 import { allCombatants, resetCombat } from "../combat";
 import type { Store } from "../store";
 import { fail } from "../validate";
@@ -61,6 +61,33 @@ export const sceneHandlers: HandlerMap = {
     return [scene.id];
   },
 
+  "scene:generate": (store, player, payload) => {
+    requireGm(player);
+    const { scenes } = store.game;
+    if (scenes.length >= LIMITS.scenes) fail("Limite de {n} cenas.", { n: LIMITS.scenes });
+    // Tudo validado antes de mexer no estado; o servidor refaz a geração pela semente (o cliente não manda o mapa).
+    const options = parseSceneGenOptions(payload);
+    if (typeof options === "string") fail(options);
+    const name = sceneName(payload?.name);
+    const generated = generateScene(options);
+    const stored = emptyScene(store);
+    const { grid: _grid, ...map } = stored.map;
+    stored.map = { ...map, frame: { cols: generated.cols, rows: generated.rows, style: generated.frameStyle }, wallStyle: generated.wallStyle };
+    stored.terrain = generated.terrain;
+    stored.floors = generated.floors;
+    if (Object.keys(generated.relief).length > 0) stored.relief = generated.relief;
+    stored.walls = generated.walls.map((wall): Wall => ({ ...wall, id: randomUUID() }));
+    stored.torches = generated.torches.map((torch): MapTorch => ({ ...torch, id: randomUUID() }));
+    stored.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
+    stored.stairs = generated.stairs.map((stair): Stair => ({ ...stair, id: randomUUID() }));
+    stored.bridges = generated.bridges.map((bridge): Bridge => ({ ...bridge, id: randomUUID() }));
+    stored.currents = generated.currents.map((current): WaterCurrent => ({ ...current, id: randomUUID() }));
+    if (generated.indoor) stored.weather = { ...stored.weather, indoor: true };
+    const scene: Scene = { id: randomUUID(), name, stored };
+    scenes.push(scene);
+    return [scene.id];
+  },
+
   "scene:rename": (store, player, payload) => {
     requireGm(player);
     const scene = findScene(store, payload?.id);
@@ -110,7 +137,7 @@ export const sceneHandlers: HandlerMap = {
     for (const a of game.allies) a.pos = allyPos[a.id] ?? null;
     // O "Desfazer" de remoção é da cena que saiu.
     store.removedMobs.clear();
-    // Hora do jogo com a luz acompanhando (Passo 15): a cena que abre fica com a luz da hora.
+    // Relógio único (B-32): a cena que abre fica com a hora do jogo.
     syncLight(store);
   },
 };

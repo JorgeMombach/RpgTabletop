@@ -1,0 +1,22 @@
+{
+  "item": "B-28",
+  "rotulo": "b28-fase1",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "como": "dev no navegador do app Claude, ?bench, run(['forestWind','zoom','pan']), connections 1. 'antes' = mesmo código com as mudanças da fase 1 guardadas (git stash), na mesma sessão. Tempo na placa: readPixels de 1 ponto antes e depois de cada chamada (gl.finish não espera no Chrome), cena de 147 objetos, 6 voltas de Aproximar/Afastar.",
+  "mudanca": "acabamento novo no pré-desenho (12 pontos de sombra de cantos, chanfro), fotos de detalhe (5 texturas 512 px), paleta nova da tinta, sombra de contato, resolução 96 no atlas, orçamento de pré-desenho por quadro",
+  "bench": {
+    "antes": { "zoom": [16.7, 49.9, 99.8], "pan": [16.7, 33.2, 50.1], "forestWind": [16.7, 17.0, 17.8], "texturas": 86 },
+    "depois1": { "zoom": [16.7, 49.8, 99.8], "pan": [16.7, 33.4, 83.4], "forestWind": [16.7, 16.9, 49.7], "texturas": 91 },
+    "depois2": { "zoom": [16.7, 17.0, 83.4], "pan": [16.7, 33.3, 50.1], "forestWind": [16.7, 16.9, 17.2], "texturas": 91 },
+    "colunas": "medianMs, p95Ms, worstMs"
+  },
+  "placa": {
+    "desenhoDosObjetos": {
+      "antes": { "medianaMs": 1.8, "p90Ms": 3.1, "maxMs": 6.3 },
+      "depoisComTexture": { "medianaMs": 1.8, "p90Ms": 10.0, "maxMs": 16.1, "nota": "fotos lidas com texture() dentro de if: o Direct3D lia as cinco em todo ponto" },
+      "depoisComTextureLod": { "medianaMs": 2.0, "p90Ms": 3.2, "maxMs": 6.9 }
+    },
+    "preDesenhoPorObjeto96": { "pequeno192pxMs": 1.24, "grande327pxMs": 1.61, "maxMs": 1.9, "nota": "inclui a espera da leitura; orçamento de 2 grandes por quadro (~3 ms)" }
+  }
+}

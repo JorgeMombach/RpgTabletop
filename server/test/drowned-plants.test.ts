@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { paintTerrain, type MapProp, type PropKind, type TerrainChunks } from "@rpg/shared";
-import { drownedPlants } from "../../client/src/map/terrain/drownedPlants";
+import { drownedPlants, waterProbe } from "../../client/src/map/terrain/drownedPlants";
 
 // A água apaga as plantas (docs/design/ajustes-rapidos.md): só as com o pé na água, só as que a passada afogou.
 const prop = (kind: PropKind, col: number, row: number): MapProp => ({ id: `${kind}-${col}-${row}`, kind, col, row, size: 1, rotation: 0, seed: 0, above: false, blocks: false });
@@ -31,6 +31,15 @@ describe("a água apaga as plantas", () => {
     const before = watered(grass());
     const after = watered(before);
     assert.deepEqual(drownedPlants([prop("tree", 5, 5)], before, after), []);
+  });
+});
+
+describe("o que boia sabe se está na água (B-28)", () => {
+  it("no meio da água sim, na grama não, sem terreno não", () => {
+    const onWater = waterProbe(watered(grass()));
+    assert.equal(onWater(5, 5), true);
+    assert.equal(onWater(9, 9), false);
+    assert.equal(waterProbe({})(5, 5), false);
   });
 });
 

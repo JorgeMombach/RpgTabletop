@@ -1,0 +1,41 @@
+{
+  "what": "B-44 depois: sombra de objetos e tokens de cada tocha desfocada no quadrado dela (duas passadas de 9 amostras, 0,18 casa, teto de 10 px). forestWind (cena pesada) e praia do B-39 (rpgBench.beach) duas vezes, dev, 1600x900, 1 conexão. Comparar com 2026-12-15-b44-antes.json",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "forestWind": {
+    "when": "2026-12-15T17:25:51.657Z",
+    "frames": 300,
+    "medianMs": 16.7,
+    "p95Ms": 17,
+    "worstMs": 17.2,
+    "heapMb": 204.7,
+    "gl": { "textures": 95, "buffers": 107, "programs": 154, "framebuffers": 28 },
+    "resolutionMin": 0.6
+  },
+  "beach": {
+    "legend": "variantes: fps / p95Ms / worstMs; passos em ms por desenho (esperando a placa a cada marca, ~1 ms cada)",
+    "rodada1": {
+      "when": "2026-12-15T17:26:22.572Z",
+      "passes": { "lightTorchMap": 6.6, "lightTorchShade": 8.9 },
+      "variants": {
+        "stillFit": [59.9, 17, 17.1],
+        "dragFit": [56.9, 17.1, 83.2],
+        "shakeFit": [53.5, 33.3, 50.1],
+        "stillClose": [59.9, 17, 17.3],
+        "dragClose": [57.1, 17.1, 99.8],
+        "shakeClose": [53.6, 33.3, 50.3]
+      }
+    },
+    "rodada2": {
+      "passes": { "lightTorchMap": 6.5, "lightTorchShade": 8 },
+      "variants": {
+        "stillFit": [60, 17, 17.2],
+        "dragFit": [57, 17, 66.6],
+        "shakeFit": [54.1, 33.2, 66.7],
+        "stillClose": [59.9, 17, 17.3],
+        "dragClose": [56.9, 17.1, 66.5],
+        "shakeClose": [52.4, 33.4, 66.7]
+      }
+    }
+  },
+  "leitura": "p95 igual ao de antes em todos os cenários (forestWind 16,9 -> 17; praia parada e arraste ~17; vaivém 33,3 como antes). A sombra das tochas custa ~1,4-2,3 ms a mais por desenho com 3 tochas (6,6 -> 8,0-8,9), cabe no quadro. O pior quadro do arraste variou de uma rodada para outra (83 e 99 na primeira, 66 na segunda, 66 antes): ruído."
+}

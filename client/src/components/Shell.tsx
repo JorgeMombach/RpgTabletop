@@ -1,6 +1,6 @@
-import { Badge, Button, Group, Text, Tooltip } from "@mantine/core";
-import { IconDeviceMobile, IconLogout } from "@tabler/icons-react";
-import { groupName, samePanelProps, type ClientState } from "@rpg/shared";
+import { Badge, Button, Group, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconLogout } from "@tabler/icons-react";
+import { groupName, panelPropsIgnoring, type ClientState } from "@rpg/shared";
 import { memo, useCallback, useState } from "react";
 import { BattleMap } from "../map/BattleMap";
 import { currentGroup } from "../format";
@@ -10,23 +10,25 @@ import { useT } from "../i18n";
 import { useApp } from "../store";
 import { AlliesPanel } from "./AlliesPanel";
 import { CloseGuard } from "./CloseGuard";
-import { D20Emblem } from "./D20Emblem";
+import { Logo } from "./Logo";
 import { ColumnResizer, LAYOUT, useColumnWidths } from "./ColumnResizer";
 import { DiceOverlay } from "./DiceOverlay";
 import { DicePanel } from "./DicePanel";
 import { FloatingLog } from "./FloatingLog";
 import { EffectsPanel } from "./EffectsPanel";
-import { GmTabs } from "./GmTabs";
+import { GmModeSwitch, GmTabs } from "./GmTabs";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { InitiativePanel } from "./InitiativePanel";
 import { Shortcuts, ShortcutsButton } from "./Shortcuts";
+import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { AboutLink, AboutModal } from "./About";
 import { MobileShell } from "./MobileShell";
 import { PlayersPanel } from "./PlayersPanel";
 import { SoundSync } from "./SoundSync";
 import { SettingsButton } from "./Settings";
+import { TourButton, TourLayer, TourOffer } from "../tour/TourLayer";
 import { JoinFightBanner } from "./JoinFightBanner";
 import { SelectedPanel } from "./SelectedPanel";
 import { SheetModal } from "./SheetModal";
@@ -36,9 +38,9 @@ import { clockTime } from "./ClockPanel";
 export function TurnStatus({ state }: { state: ClientState }) {
   const t = useT();
   const { combat } = state.battle;
-  // Fora de combate, a hora do jogo (Passo 15), se o mestre ligou.
+  // Fora de combate, a hora do jogo (Passo 15), se o mestre deixou à mostra.
   if (!combat.active)
-    return state.clock ? (
+    return state.clock.shown ? (
       <Text size="sm" c="dimmed" className="turn-status" truncate>
         {t("clock.now", { day: state.clock.day, time: clockTime(state.clock.minutes) })}
       </Text>
@@ -64,18 +66,23 @@ export function TurnStatus({ state }: { state: ClientState }) {
 /**
  * Painéis poupados quando só o mapa muda (porta, parede, desenho, névoa): redesenhar a coluna inteira a cada
  * envio engasgava a tela nos aparelhos mais fracos. Seleção e idioma continuam atualizando (hooks próprios).
+ * Também não redesenham quando só muda o que não mostram (B-38): o log (cada chat e cada rolagem; o do painel Dados
+ * assina o próprio) e, na coluna da direita e na ficha, a hora e o clima (girar o relógio, o vento).
  */
+const IGNORING_LOG = panelPropsIgnoring({ state: ["log"] });
+const IGNORING_LOG_AND_SKY = panelPropsIgnoring({ state: ["log", "clock"], battle: ["weather"] });
+
 export const Memo = {
-  GmTabs: memo(GmTabs, samePanelProps),
-  InitiativePanel: memo(InitiativePanel, samePanelProps),
-  AlliesPanel: memo(AlliesPanel, samePanelProps),
-  EffectsPanel: memo(EffectsPanel, samePanelProps),
-  PlayersPanel: memo(PlayersPanel, samePanelProps),
-  SelectedPanel: memo(SelectedPanel, samePanelProps),
-  SheetModal: memo(SheetModal, samePanelProps),
-  DicePanel: memo(DicePanel, samePanelProps),
-  JoinFightBanner: memo(JoinFightBanner, samePanelProps),
-  TurnStatus: memo(TurnStatus, samePanelProps),
+  GmTabs: memo(GmTabs, IGNORING_LOG),
+  InitiativePanel: memo(InitiativePanel, IGNORING_LOG),
+  AlliesPanel: memo(AlliesPanel, IGNORING_LOG),
+  EffectsPanel: memo(EffectsPanel, IGNORING_LOG),
+  PlayersPanel: memo(PlayersPanel, IGNORING_LOG),
+  SelectedPanel: memo(SelectedPanel, IGNORING_LOG_AND_SKY),
+  SheetModal: memo(SheetModal, IGNORING_LOG_AND_SKY),
+  DicePanel: memo(DicePanel, IGNORING_LOG_AND_SKY),
+  JoinFightBanner: memo(JoinFightBanner, IGNORING_LOG_AND_SKY),
+  TurnStatus: memo(TurnStatus, IGNORING_LOG),
 };
 
 /** Configurações: só redesenham quando muda o que a janela mostra (papel, regras da mesa, rolagens, tempo do loot). */
@@ -90,10 +97,11 @@ function sameSettings(before: { state: ClientState; size?: "md" | "lg" }, after:
  * redesenhar a cada mensagem (medido no dev: ~25 ms por envio só com eles).
  */
 const Chrome = {
-  D20Emblem: memo(D20Emblem),
+  Logo: memo(Logo),
   HandoutButton: memo(HandoutButton),
   JournalButton: memo(JournalButton),
   ShortcutsButton: memo(ShortcutsButton),
+  PaletteButton: memo(PaletteButton),
   SettingsButton: memo(SettingsButton, sameSettings),
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
@@ -101,7 +109,12 @@ const Chrome = {
 
 export function Shell({ state }: { state: ClientState }) {
   const mobile = useMobileLayout(state.self.role === "gm");
-  return mobile ? <MobileShell state={state} /> : <DesktopShell state={state} />;
+  return (
+    <>
+      {mobile ? <MobileShell state={state} /> : <DesktopShell state={state} />}
+      <TourLayer />
+    </>
+  );
 }
 
 function DesktopShell({ state }: { state: ClientState }) {
@@ -131,11 +144,13 @@ function DesktopShell({ state }: { state: ClientState }) {
     >
       <Group component="header" className="topbar" justify="space-between" wrap="nowrap" gap="md" px="md">
         <Group gap={6} wrap="nowrap">
-          <Chrome.D20Emblem size={24} />
+          <Chrome.Logo size={24} />
           <Text fw={700} ff="heading" c="bronze.4" fz={18}>
             Jamal's Tabletop
           </Text>
           <AboutLink onOpen={openAbout} />
+          {/* Os modos mudam a coluna da esquerda: o seletor fica em cima dela. */}
+          {gm && <GmModeSwitch />}
         </Group>
         <Memo.TurnStatus state={state} />
         <Group gap="sm" wrap="nowrap">
@@ -151,23 +166,39 @@ function DesktopShell({ state }: { state: ClientState }) {
               </Button>
             </Tooltip>
           )}
+          <Chrome.PaletteButton />
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
           <Chrome.ShortcutsButton />
+          <TourButton gm={gm} />
           <Chrome.SettingsButton state={state} />
-          <Group gap={6} wrap="nowrap">
-            <Text size="sm" truncate maw={180}>
-              {state.self.name}
-            </Text>
-            <Badge color={gm ? "bronze" : "player"} variant="light" size="sm">
-              {gm ? t("common.gm") : t("common.player")}
-            </Badge>
-          </Group>
-          <Tooltip label={t("top.leaveTip")}>
-            <Button variant="default" leftSection={<IconLogout size={14} />} onClick={leave}>
-              {t("top.leave")}
-            </Button>
-          </Tooltip>
+          {/* Nome e papel abrem o menu com Sobre e Sair (B-32: sair é raro e não precisa de botão próprio). */}
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <UnstyledButton aria-label={t("mobile.menu")} className="top-name">
+                <Group gap={6} wrap="nowrap">
+                  <Text size="sm" truncate maw={180}>
+                    {state.self.name}
+                  </Text>
+                  <Badge color={gm ? "bronze" : "player"} variant="light" size="sm">
+                    {gm ? t("common.gm") : t("common.player")}
+                  </Badge>
+                  <IconChevronDown size={14} />
+                </Group>
+              </UnstyledButton>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item leftSection={<IconInfoCircle size={14} />} onClick={openAbout}>
+                {t("about.title")}
+              </Menu.Item>
+              <Menu.Divider />
+              <Tooltip label={t("top.leaveTip")} position="left">
+                <Menu.Item leftSection={<IconLogout size={14} />} onClick={leave}>
+                  {t("top.leave")}
+                </Menu.Item>
+              </Tooltip>
+            </Menu.Dropdown>
+          </Menu>
         </Group>
       </Group>
 
@@ -194,9 +225,10 @@ function DesktopShell({ state }: { state: ClientState }) {
         onToggle={() => toggle("left")}
       />
 
-      <main className="map-area">
+      <main className="map-area" data-tour="map">
         <BattleMap state={preview ?? state} readOnly={!!preview} />
         <DiceOverlay />
+        <TourOffer gm={gm} />
       </main>
 
       <ColumnResizer
@@ -217,6 +249,7 @@ function DesktopShell({ state }: { state: ClientState }) {
 
       {gm && <CloseGuard />}
       <Shortcuts state={state} />
+      <PaletteShortcut />
       {logDetached && <FloatingLog />}
       <SoundSync sound={state.sound} />
       <AboutModal opened={about} onClose={closeAbout} />

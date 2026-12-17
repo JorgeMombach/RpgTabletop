@@ -15,15 +15,19 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconBackpack, IconFlask, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
-import { COINS, LIMITS, type ActionPayloads, type Coin, type Combatant, type InventoryItem, type Recharge, type SavedRoll } from "@rpg/shared";
+import { COINS, LIMITS, type ActionPayloads, type Coin, type AttackElement, type Combatant, type InventoryItem, type Recharge, type SavedAttack, type SavedRoll } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { fmtMod } from "../format";
 import { useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
-import { attacksOf } from "../weapons";
+import { attacksOf, itemWithQty } from "../weapons";
 import { doubleDice } from "./DicePanel";
 import { DamageRollButton } from "./DamageRollButton";
+import { AimButton } from "./AimButton";
+import { ElementSelect } from "./ElementSelect";
+import { aimFields, type AimSource } from "../aim";
+import { useApp } from "../store";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
 import { MagicSection } from "./MagicSection";
@@ -275,22 +279,31 @@ function d20(bonus: number) {
 function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; gm: boolean }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
+  // Ataque em edição (B-42): o formulário aparece no lugar da linha dele.
+  const [editing, setEditing] = useState<string | null>(null);
   const attacks = attacksOf(c);
   // Mestre rola por mob/NPC: assina com ele e oculta (como no painel Dados).
   const as = gm ? { asId: c.id, hidden: c.type !== "ally" } : {};
   // Mesma trava do painel Dados: fora da vez ou com o mestre travando, o botão fica apagado e a dica diz o porquê.
   const lock = useRollLock();
   const tip = (label: string) => (lock.reason ? t(lock.reason) : label);
-  const roll = (payload: ActionPayloads["dice:roll"]) => () => {
-    if (!lock.blocked) void act("dice:roll", { ...payload, ...as });
+  // Ataque e dano levam os alvos da mira (B-30), com o efeito da arma.
+  const roll = (payload: ActionPayloads["dice:roll"], source?: AimSource) => () => {
+    if (lock.blocked) return;
+    const state = useApp.getState().state;
+    const aim = state && source ? aimFields(state, c, source) : {};
+    void act("dice:roll", { ...payload, ...aim, ...as });
   };
 
   return (
     <Stack gap="xs">
+      {editable && attacks.length > 0 && <AimButton />}
       {attacks.length === 0 && !adding && (
         <EmptyState icon={IconSword} text={t("sheet.attacks.empty")} compact />
       )}
-      {attacks.map((a) => (
+      {attacks.map((a) => editing === a.id && !a.fromItem ? (
+        <AttackForm key={a.id} c={c} attack={a} onDone={() => setEditing(null)} />
+      ) : (
         // Nome numa linha e os botões de rolar embaixo: cabe na coluna estreita sem cortar o nome.
         <Stack key={a.id} gap={4}>
           <Group gap={6} wrap="nowrap">
@@ -302,6 +315,13 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
               <Badge variant="default" size="xs" style={{ flex: "none" }}>
                 {t("sheet.items.wieldedTag")}
               </Badge>
+            )}
+            {editable && !a.fromItem && (
+              <Tooltip label={t("selected.edit")}>
+                <ActionIcon variant="subtle" size="sm" onClick={() => setEditing(a.id)} aria-label={t("sheet.attacks.editOf", { name: a.name })}>
+                  <IconPencil size={14} />
+                </ActionIcon>
+              </Tooltip>
             )}
             {editable && !a.fromItem && (
               <Tooltip label={t("common.remove")}>
@@ -320,7 +340,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
           <Group gap={6} wrap="nowrap">
             {a.bonus !== undefined && (
               <Tooltip label={tip(t("sheet.attacks.rollAttack", { expr: d20(a.bonus) }))}>
-                <Button size="compact-sm" disabled={!editable} data-disabled={lock.blocked || undefined} onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name })}>
+                <Button size="compact-sm" disabled={!editable} data-disabled={lock.blocked || undefined} onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name }, { name: a.name, element: a.element, spell: false })}>
                   {fmtMod(a.bonus)}
                 </Button>
               </Tooltip>
@@ -333,7 +353,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
                     variant="default"
                     disabled={!editable}
                     data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: a.damage, kind: "damage", name: a.name })}
+                    onClick={roll({ expr: a.damage, kind: "damage", name: a.name }, { name: a.name, element: a.element, spell: false })}
                   >
                     {a.damage}
                   </Button>
@@ -345,7 +365,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
                     color="red"
                     disabled={!editable}
                     data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: doubleDice(a.damage), kind: "damage", crit: true, name: a.name })}
+                    onClick={roll({ expr: doubleDice(a.damage), kind: "damage", crit: true, name: a.name }, { name: a.name, element: a.element, spell: false })}
                   >
                     {t("sheet.attacks.crit")}
                   </Button>
@@ -467,19 +487,23 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
   );
 }
 
-function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
+/** Criar ou editar ataque (B-42): com `attack`, o formulário vem preenchido e salva no mesmo ataque. */
+function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack; onDone: () => void }) {
   const t = useT();
-  const [name, setName] = useState("");
-  const [bonus, setBonus] = useState<string | number>("");
-  const [damage, setDamage] = useState("");
+  const [name, setName] = useState(attack?.name ?? "");
+  const [bonus, setBonus] = useState<string | number>(attack?.bonus ?? "");
+  const [damage, setDamage] = useState(attack?.damage ?? "");
+  const [element, setElement] = useState<AttackElement | null>(attack?.element ?? null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const res = await act("attack:upsert", {
       id: c.id,
+      ...(attack && { attackId: attack.id }),
       name,
       bonus: bonus === "" ? null : Number(bonus),
       damage: damage || undefined,
+      element,
     });
     if (res.ok) onDone();
   }
@@ -514,11 +538,12 @@ function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
             onChange={(e) => setDamage(e.currentTarget.value)}
           />
         </Group>
+        <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t("common.add")}</Button>
+          <Button type="submit">{t(attack ? "common.save" : "common.add")}</Button>
         </Group>
       </Stack>
     </Paper>
@@ -528,7 +553,6 @@ function AttackForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
 /* ---------- inventário e moedas ---------- */
 
 /** O item como ele é, para mudar só a quantidade sem perder nota nem a arma. */
-const itemPayload = (c: Combatant, i: InventoryItem, qty: number) => ({ id: c.id, itemId: i.id, name: i.name, note: i.note, bonus: i.bonus, damage: i.damage, qty });
 
 function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
   const t = useT();
@@ -562,7 +586,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
               {editable && (
                 <ActionIcon
                   variant="default"
-                  onClick={() => act("item:upsert", itemPayload(c, i, i.qty - 1))}
+                  onClick={() => act("item:upsert", itemWithQty(c, i, i.qty - 1))}
                   disabled={i.qty === 0}
                   aria-label={t("sheet.items.less")}
                 >
@@ -576,7 +600,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                 <>
                   <ActionIcon
                     variant="default"
-                    onClick={() => act("item:upsert", itemPayload(c, i, i.qty + 1))}
+                    onClick={() => act("item:upsert", itemWithQty(c, i, i.qty + 1))}
                     aria-label={t("sheet.items.more")}
                   >
                     <IconPlus size={14} />
@@ -670,6 +694,7 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [note, setNote] = useState(item?.note ?? "");
   const [bonus, setBonus] = useState<string | number>(item?.bonus ?? "");
   const [damage, setDamage] = useState(item?.damage ?? "");
+  const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -683,6 +708,7 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
           note: note || undefined,
           bonus: bonus === "" ? null : Number(bonus),
           damage: damage.trim() || undefined,
+          element,
         })
       ).ok
     )
@@ -724,6 +750,7 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
           <NumberInput label={t("sheet.items.bonus")} min={-20} max={40} allowDecimal={false} value={bonus} onChange={setBonus} />
           <TextInput label={t("sheet.items.damage")} placeholder="1d8+3" maxLength={LIMITS.dice.exprLength} value={damage} onChange={(e) => setDamage(e.currentTarget.value)} />
         </Group>
+        <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Text size="xs" c="dimmed">
           {t("sheet.items.weaponHint")}
         </Text>

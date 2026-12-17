@@ -8,6 +8,7 @@ import { toast } from "../notify";
 import { desktop, isUnsaved, markSaved, saveSessionFile } from "../sessionFile";
 import { socket } from "../socket";
 import { useApp } from "../store";
+import { tourSignal } from "../tour/runTrail";
 import { ClearBattleDialog } from "./ClearBattleDialog";
 import { Panel } from "./Panel";
 import { useShallow } from "zustand/react/shallow";
@@ -53,7 +54,10 @@ export function SessionPanel() {
   async function save() {
     setBusy(true);
     try {
-      if (await saveSessionFile()) toast({ kind: "success", text: t("session.saved") });
+      if (await saveSessionFile()) {
+        toast({ kind: "success", text: t("session.saved") });
+        tourSignal("sessionSaved");
+      }
     } catch (err) {
       toast({ kind: "error", text: (err as Error).message });
     } finally {
@@ -92,7 +96,7 @@ export function SessionPanel() {
   return (
     <>
     <Panel
-      title={t("session.title")}
+      title={t("session.title")} anchor="session"
       aside={
         unsaved ? (
           <Badge color="yellow" variant="light" size="sm">
@@ -114,7 +118,7 @@ export function SessionPanel() {
         </Button>
         <FileButton onChange={(f) => void load(f)} accept="application/json,.json">
           {(props) => (
-            <Button {...props} variant="default" loading={busy} leftSection={<IconFolderOpen size={14} />}>
+            <Button {...props} data-tour="session-load" variant="default" loading={busy} leftSection={<IconFolderOpen size={14} />}>
               {t("session.load")}
             </Button>
           )}

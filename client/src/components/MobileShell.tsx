@@ -7,7 +7,7 @@ import { useT, type MessageKey } from "../i18n";
 import { setLayoutChoice } from "../layout";
 import { leave } from "../session";
 import { select, useApp } from "../store";
-import { D20Emblem } from "./D20Emblem";
+import { Logo } from "./Logo";
 import { DiceOverlay } from "./DiceOverlay";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
@@ -15,9 +15,12 @@ import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./Shell";
 import { SoundSync } from "./SoundSync";
+import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { SettingsButton } from "./Settings";
+import { TourButton, TourOffer } from "../tour/TourLayer";
+import { showMobileTab, useMobileTab, type MobileTab } from "./mobileTab";
 
-type Tab = "map" | "sheet" | "dice" | "combat";
+type Tab = MobileTab;
 
 const TABS: { id: Tab; label: MessageKey; icon: typeof IconMap }[] = [
   { id: "map", label: "mobile.tab.map", icon: IconMap },
@@ -25,17 +28,6 @@ const TABS: { id: Tab; label: MessageKey; icon: typeof IconMap }[] = [
   { id: "dice", label: "mobile.tab.dice", icon: IconDice5 },
   { id: "combat", label: "mobile.tab.combat", icon: IconSwords },
 ];
-
-const TAB_KEY = "rpg.mobileTab";
-
-function readTab(): Tab {
-  try {
-    const t = sessionStorage.getItem(TAB_KEY);
-    return TABS.some((x) => x.id === t) ? (t as Tab) : "map";
-  } catch {
-    return "map";
-  }
-}
 
 /**
  * Tela de celular e tablet do jogador (E23): topo compacto, uma aba por vez e a barra de abas embaixo,
@@ -46,7 +38,7 @@ export function MobileShell({ state }: { state: ClientState }) {
   const t = useT();
   const connected = useApp((s) => s.connected);
   const selectedId = useApp((s) => s.selectedId);
-  const [tab, setTab] = useState<Tab>(readTab);
+  const tab = useMobileTab((mobileTab) => mobileTab.tab);
   const [about, setAbout] = useState(false);
   const me = state.self.id;
   const { combat, rolls } = state.battle;
@@ -56,14 +48,7 @@ export function MobileShell({ state }: { state: ClientState }) {
   const requested = !!rolls.request && rolls.request.playerIds.includes(me) && !rolls.request.done.includes(me);
   const mine = state.allies.find((a) => a.ownerId === me && !a.summonerId);
 
-  function open(next: Tab) {
-    setTab(next);
-    try {
-      sessionStorage.setItem(TAB_KEY, next);
-    } catch {
-      // ignora
-    }
-  }
+  const open = showMobileTab;
 
   // Algo esperando um toque no mapa (personagem ou conjurado): vai para a aba Mapa.
   const placing = useApp((s) => s.placing);
@@ -81,12 +66,12 @@ export function MobileShell({ state }: { state: ClientState }) {
   return (
     <div className="mobile-shell">
       <Group component="header" className="mobile-top" justify="space-between" wrap="nowrap" gap="xs" px="sm">
-        <D20Emblem size={22} />
+        <Logo size={22} />
         {myTurn ? (
           <Text size="sm" fw={700} c="bronze.4" className="turn-status">
             {t("top.yourTurn")}
           </Text>
-        ) : combat.active || state.clock ? (
+        ) : combat.active || state.clock.shown ? (
           <Memo.TurnStatus state={state} />
         ) : (
           <Text fw={700} ff="heading" c="bronze.4" fz={15} truncate className="turn-status">
@@ -98,8 +83,10 @@ export function MobileShell({ state }: { state: ClientState }) {
             {t("top.reconnecting")}
           </Badge>
         )}
+        <PaletteButton />
         <HandoutButton compact />
         <JournalButton />
+        <TourButton gm={state.self.role === "gm"} />
         <SettingsButton state={state} />
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
@@ -126,8 +113,9 @@ export function MobileShell({ state }: { state: ClientState }) {
       </Group>
 
       <main className="mobile-content">
-        <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`}>
+        <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`} data-tour="map">
           <BattleMap state={state} compact />
+          <TourOffer gm={false} />
         </div>
         {tab === "sheet" && (
           <Pane>
@@ -171,6 +159,7 @@ export function MobileShell({ state }: { state: ClientState }) {
       <SheetImportModal gm={false} />
       <HandoutModal />
       <JournalWindow fullScreen />
+      <PaletteShortcut />
     </div>
   );
 }

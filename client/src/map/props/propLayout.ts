@@ -35,6 +35,29 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   pine: 1.5,
   palm: 1.4,
   tallGrass: 0.8,
+  // 2.18 (B-28), lote A
+  rowboat: 1.25,
+  sailboat: 1.7,
+  wreckage: 1,
+  skeleton: 0.9,
+  sword: 0.62,
+  axe: 0.6,
+  spear: 0.95,
+  shield: 0.45,
+  arrows: 0.6,
+  blood: 0.65,
+  campfireOut: 0.45,
+  cartTipped: 1.5,
+  barrelBroken: 0.62,
+  crateBroken: 0.62,
+  fence: 1.1,
+  signpost: 0.62,
+  bedroll: 0.6,
+  shackles: 0.7,
+  cage: 0.65,
+  coins: 0.5,
+  pottery: 0.58,
+  tapestry: 0.95,
 };
 
 /**
@@ -70,10 +93,37 @@ export const PROP_CAST: Record<PropKind, number> = {
   flowers: 0.15,
   palm: 1.6,
   tallGrass: 0.4,
+  // 2.18 (B-28), lote A (docs/design/objetos-2-18-teste.html); o sangue quase não sobe do chão
+  rowboat: 0.35,
+  sailboat: 1.3,
+  wreckage: 0.25,
+  skeleton: 0.08,
+  sword: 0.06,
+  axe: 0.07,
+  spear: 0.05,
+  shield: 0.12,
+  arrows: 0.48,
+  blood: 0.01,
+  campfireOut: 0.12,
+  cartTipped: 0.8,
+  barrelBroken: 0.45,
+  crateBroken: 0.66,
+  fence: 0.8,
+  signpost: 1.15,
+  bedroll: 0.15,
+  shackles: 0.08,
+  cage: 0.85,
+  coins: 0.1,
+  pottery: 0.6,
+  tapestry: 0.03,
 };
 
-/** Pontos por casa da forma guardada, da melhor resolução à menor (o detalhe fino é calculado na hora). */
-export const PROP_TIERS: readonly number[] = [48, 24];
+/**
+ * Pontos por casa da forma guardada, da melhor resolução à menor (o detalhe fino é calculado na hora). A 96 só cabem
+ * poucos objetos na tela (72 grandes e 100 pequenos), mas é ela que deixa nítidas as quinas, as letras e as barras
+ * (B-28); com mais objetos a resolução cai para 48 e 24, como antes. A memória não muda (o mesmo atlas).
+ */
+export const PROP_TIERS: readonly number[] = [96, 48, 24];
 
 /** Lugares do atlas por tamanho: pequeno para desenhos até 1 casa do centro, grande para o resto (até 1,7). */
 export type PropSlotClass = "small" | "large";
@@ -197,6 +247,38 @@ export class PropAtlas {
   }
 }
 
+/**
+ * Objetos em pé, desenhados um pouco de lado (B-28): a subida na tela não gira com o objeto, então cada giro é uma forma
+ * assada à parte (o giro entra na chave do atlas e no preparo).
+ */
+export const UPRIGHT_KINDS = ["sailboat", "signpost", "fence", "cage", "pottery", "coins"] as const satisfies readonly PropKind[];
+export type UprightKind = (typeof UPRIGHT_KINDS)[number];
+const UPRIGHT_SET: ReadonlySet<PropKind> = new Set<PropKind>(UPRIGHT_KINDS);
+export function isUpright(kind: PropKind): kind is UprightKind {
+  return UPRIGHT_SET.has(kind);
+}
+/** Quanto um ponto em pé sobe na tela por casa de altura (o LEAN das formas). */
+export const LEAN = 0.5;
+
+/** Giro em graus inteiros, de 0 a 359 (o que o atlas separa). */
+function wholeDegrees(rotation: number): number {
+  return ((Math.round(rotation) % 360) + 360) % 360;
+}
+
+/** Chave da forma no atlas: tipo, semente e tamanho; nos em pé, também o giro. */
+export function propSlotKey(kind: PropKind, seed: number, tier: number, rotation: number): string {
+  return isUpright(kind) ? `${kind}|${seed}|${tier}|${wholeDegrees(rotation)}` : `${kind}|${seed}|${tier}`;
+}
+
+/**
+ * Subida na tela, no espaço do objeto, por casa de altura: o desenho leva o objeto para o mapa girando por `rotation`
+ * (propShader, `mat2(c, s, -s, c)`), então a subida da tela (0, -1) volta girada ao contrário. Parado: (0, -LEAN).
+ */
+export function leanVector(rotation: number): [number, number] {
+  const angle = (wholeDegrees(rotation) * Math.PI) / 180;
+  return [-Math.sin(angle) * LEAN, -Math.cos(angle) * LEAN];
+}
+
 /** Objeto sendo arrastado ou mexido pelas alças: o desenho acompanha antes de ir ao servidor. */
 export interface PropDrag {
   col: number;
@@ -212,6 +294,8 @@ export interface PropRowInput {
   base: number;
   /** Copa com token embaixo: meio transparente e parada. */
   faded: boolean;
+  /** Barco ou destroços na água: balança e faz espuma (B-28). */
+  floating: boolean;
   drag: PropDrag | null;
 }
 
@@ -224,7 +308,7 @@ export function propRow(input: PropRowInput, slot: PropSlot): Float32Array {
   const place = drag ?? prop;
   const row = new Float32Array(PROP_ROW_FLOATS);
   row.set([place.col, place.row, place.size, (place.rotation * Math.PI) / 180], 0);
-  row.set([PROP_KINDS.indexOf(prop.kind), prop.seed, input.base, input.faded ? 1 : 0], 4);
+  row.set([PROP_KINDS.indexOf(prop.kind), prop.seed, input.base, input.faded ? 1 : input.floating ? 2 : 0], 4);
   row.set([slot.layer, slot.x, slot.y, slot.side], 8);
   return row;
 }

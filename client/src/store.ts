@@ -5,11 +5,12 @@ import type { WallMode } from "./map/WallShape";
 import type { ScatterSet } from "./map/scatter";
 import type { FogShape } from "./map/Fog";
 import { WALL_THICKNESS, type Area, type AreaKind, type ClientState, type Handout, type JournalEntry, type FloorChunks, type FloorMaterial, type ReliefChunks, type TerrainChunks, type TerrainId, type JoinError, type MapImagePayload, type MapPoint, type ChestStyle, type EffectPreset, type MapTorchColor, type MapTorchStyle, type PropKind, type Role, type Ruler, type WallStyle, type BridgeKind, type BridgeWidth, type StairExit, type StairMaterial, type StairShape, parseMapQuality, type MapQuality } from "@rpg/shared";
+import type { MapTool } from "./map/mapTool";
 
 /** Quanto tempo um ping fica no mapa. */
 export const PING_MS = 2600;
 
-export type MapTool = "move" | "ruler" | "area" | "calibrate" | "draw" | "walls" | "torches" | "chests" | "ping" | "fog" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "stair";
+export type { MapTool };
 
 /** Pincel do Piso (docs/design/pisos.md): material, sentido das tábuas, modo e raio (pincel e borracha), em casas. */
 export interface FloorBrush {
@@ -89,6 +90,14 @@ export interface AppStore extends DicePrefs {
   fogBrush: number;
   /** Combatente aberto no painel "Selecionado" (local, não sincroniza). */
   selectedId: string | null;
+  /**
+   * Mira do ataque (B-30), só neste navegador: os alvos escolhidos (valem para as rolagens seguintes de ataque e dano)
+   * e se o próximo clique num token mira em vez de selecionar.
+   */
+  aimIds: string[];
+  /** Área do mapa na mira (B-30, ataque em área): o clarão cobre a forma dela. */
+  aimEffectId: string | null;
+  aiming: boolean;
   /** Nome usado antes de "Sair", para preencher a tela de entrada. */
   lastName: string;
   tool: MapTool;
@@ -220,6 +229,9 @@ export const useApp = create<AppStore>(() => ({
   fogShape: "brush",
   fogBrush: 3,
   selectedId: null,
+  aimIds: [],
+  aimEffectId: null,
+  aiming: false,
   lastName: "",
   tool: "move",
   calibRect: null,

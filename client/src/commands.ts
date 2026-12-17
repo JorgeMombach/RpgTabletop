@@ -1,6 +1,8 @@
-import type { Combatant } from "@rpg/shared";
+import type { ClientState, Combatant, GridPos } from "@rpg/shared";
 import { act } from "./actions";
 import { confirmAction } from "./confirm";
+import { allCombatants } from "./format";
+import { placeFor } from "./map/geometry";
 import { t } from "./i18n";
 import { toast } from "./notify";
 import { select, useApp } from "./store";
@@ -22,4 +24,61 @@ export async function removeCombatant(c: Pick<Combatant, "id" | "name" | "type">
   if (c.type !== "ally") return void removeMob(c);
   const ok = await confirmAction({ title: t("selected.removeTitle", { name: c.name }), message: t("selected.removeMessage"), confirmLabel: t("selected.removeConfirm"), danger: true });
   if (ok) void act("ally:remove", { id: c.id }).then((r) => r.ok && select(null));
+}
+
+/** Encerra o combate depois de confirmar (painel Iniciativa e busca Ctrl+K). */
+export async function confirmEndCombat() {
+  const ok = await confirmAction({ title: t("init.endTitle"), message: t("init.endMessage"), confirmLabel: t("init.end") });
+  if (ok) void act("combat:end", {});
+}
+
+/** Zera e rola a iniciativa de novo depois de confirmar (painel Iniciativa e busca Ctrl+K). */
+export async function confirmRerollAll(grouped: boolean) {
+  const ok = await confirmAction({ title: t("init.rerollTitle"), message: t("init.rerollMessage"), confirmLabel: t("init.rerollConfirm") });
+  if (ok) void act("init:rerollAll", { grouped });
+}
+
+/**
+ * Abre outra cena (painel Cenas e busca Ctrl+K). A iniciativa é da cena que sai: com uma ordem já rolada, pergunta
+ * antes de zerar. Devolve se abriu.
+ */
+export async function switchScene(state: ClientState, scene: { id: string; name: string }): Promise<boolean> {
+  if (state.battle.combat.order.length > 0) {
+    const ok = await confirmAction({ title: t("scenes.switchTitle", { name: scene.name }), message: t("scenes.switchMessage"), confirmLabel: t("scenes.open") });
+    if (!ok) return false;
+  }
+  return (await act("scene:switch", { id: scene.id })).ok;
+}
+
+/** Quanto esperar o estado com os recém-chegados antes de desistir de pô-los no mapa. */
+const PLACE_WAIT_MS = 3000;
+
+/**
+ * Põe no mapa, na casa `cell` e em volta dela, quem acabou de entrar (o *Pôr mob aqui* do menu do chão). A resposta da
+ * ação chega antes do estado novo: espera os ids aparecerem no estado e então move um por um, sem empilhar.
+ */
+export function placeNewAt(ids: string[], cell: GridPos) {
+  const arrived = (state: ClientState) => {
+    const present = new Set(allCombatants(state).map((c) => c.id));
+    return ids.every((id) => present.has(id));
+  };
+  const place = (state: ClientState) => {
+    let all = allCombatants(state);
+    for (const id of ids) {
+      const combatant = all.find((c) => c.id === id);
+      if (!combatant) continue;
+      const pos = placeFor(combatant, cell, all, state.battle.map.grid);
+      all = all.map((c) => (c.id === id ? { ...c, pos } : c));
+      void act("token:move", { id, pos });
+    }
+  };
+  const current = useApp.getState().state;
+  if (current && arrived(current)) return place(current);
+  const stop = useApp.subscribe((store) => {
+    if (!store.state || !arrived(store.state)) return;
+    stop();
+    window.clearTimeout(timer);
+    place(store.state);
+  });
+  const timer = window.setTimeout(stop, PLACE_WAIT_MS);
 }

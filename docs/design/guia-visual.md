@@ -62,7 +62,8 @@ Biblioteca **Tabler** (`@tabler/icons-react`), traço 1,6–1,8 px, sempre na co
 
 | Uso | Ícone Tabler |
 |---|---|
-| Marca, dados, rolar | `IconDice` / d20 desenhado no emblema |
+| Marca | o logo (escudo com dragão e J, `components/Logo.tsx`, B-33) |
+| Dados, rolar | `IconDice` |
 | Ataque | `IconSword` |
 | Aliado / defesa | `IconShield` |
 | Mob abatido | `IconSkull` |

@@ -3,9 +3,9 @@
 ## 1. Objetivo
 Ferramenta para conduzir **combates** de RPG de mesa (base D&D 5e) entre o mestre e os jogadores, cada um na sua máquina. O sistema é um **registro compartilhado**, não um motor de regras: ele guarda vida, iniciativa, slots de magia, mapa e posição dos tokens. **Todo cálculo (dano, cura, movimento, alcance) é feito pelas pessoas**, conforme as fichas manuais.
 
-Sem persistência: tudo é inserido durante a sessão e some quando o servidor é desligado.
+Sem persistência automática: o estado vive na memória do servidor e some quando ele é desligado; para continuar outro dia, o mestre salva e carrega um arquivo de sessão (ADR-17).
 
-**Fora de escopo:** ficha completa, CA, cálculo de ataque/dano, validação de movimento, fog of war, login/senha, persistência em disco, hospedagem dedicada.
+**Fora de escopo:** cálculo de ataque/dano, validação de movimento, login/senha, persistência automática em disco, hospedagem dedicada (por ora; ver B-04 no backlog). *(Na Fase 1 também ficavam de fora ficha, CA e névoa de guerra; vieram depois, sempre como registro: a mesa decide, o app guarda.)*
 
 ## 2. Conceitos
 - **Sessão:** o servidor rodando na máquina do mestre. Jogadores entram e ficam conectados enquanto ele estiver de pé — atravessa várias batalhas.
@@ -15,7 +15,7 @@ Sem persistência: tudo é inserido durante a sessão e some quando o servidor �
 - **Template:** "modelo" de mob (bestiário da sessão) usado para gerar N mobs iguais.
 
 ## 3. Papéis e permissões
-- **Mestre = quem hospeda.** É a pessoa que roda o servidor. O papel é atribuído automaticamente a quem acessa pela **própria máquina do servidor** (`localhost` / `127.0.0.1` / `::1`). Não existe escolha de papel na tela de entrada.
+- **Mestre = quem hospeda.** É a pessoa que roda o servidor. O papel é atribuído automaticamente a quem acessa pela **própria máquina do servidor** (`localhost` / `127.0.0.1` / `::1`) **ou a quem entra com a chave de mestre** (`?gm=`, ADR-12; no Docker só a chave vale). Não existe escolha de papel na tela de entrada.
 - **Jogadores = todos que se conectam de outra máquina.** Informam apenas o **nome**.
 - **Capacidade:** 1 mestre + **até 6 jogadores** (o uso esperado é de 4 a 5; o limite é configurável por `MAX_PLAYERS`, padrão 6). Quem passar do limite recebe "sala cheia".
 
@@ -34,6 +34,9 @@ Sem persistência: tudo é inserido durante a sessão e some quando o servidor �
 Permissões são **validadas no servidor**; o estado enviado a cada cliente é **filtrado pelo papel**.
 
 ## 4. Modelo de dados (em memória, no servidor)
+
+> Retrato da Fase 1 (com acréscimos até o E19), guardado para o porquê das regras. O modelo atual, bem maior (cenas, terreno, relevo, piso, paredes, objetos, névoa, clima, diário, fichas…), está em `shared/src/types.ts` (`GameState`, `ClientState`).
+
 ```ts
 type State = {
   players: { id; name; role: "gm" | "player"; connected: boolean }[];
@@ -69,7 +72,7 @@ type Combatant = {
 ## 5. Funcionalidades
 
 ### F1 — Sessão e conexão
-- Mestre roda o servidor (`npm start`). O servidor **abre o navegador do mestre em `http://localhost:3000`** e mostra no console os endereços para os jogadores (IPs da LAN e da VPN, ex.: `http://100.x.x.x:3000`).
+- Mestre abre o **app do mestre** (ADR-18), que sobe o servidor e mostra a mesa numa janela própria em `localhost`; os endereços para os jogadores (IPs da LAN e da VPN, ex.: `http://100.x.x.x:3000`) aparecem no painel. Pelo código (`npm start`) ou no Docker, o mestre usa o navegador (no Docker, com a chave de mestre).
 - Jogadores acessam pelo endereço do mestre (LAN ou VPN).
 - O papel vem da origem da conexão: loopback → mestre; qualquer outra → jogador. Entrada pede só o nome.
 - Lista de conectados visível (mestre destacado, jogadores com status online/offline).
@@ -130,6 +133,9 @@ O jogador é **dono e único gestor** do estado do próprio personagem. O sistem
 - Após limpar, o mestre já pode subir novo mapa e novos mobs; aliados reaparecem no mapa quando posicionados de novo.
 
 ## 6. Eventos Socket.IO
+
+> Retrato até o E19. A lista atual das ações (`ActionPayloads`, `LIMITS`) e dos eventos servidor → cliente (`ServerToClientEvents`: também `journal`, `terrain`, `relief`, `floors`, `handout`, `ping`, `sound:sfx`, `fx:hp`, `view:preview`) está em `shared/src/events.ts`.
+
 Cliente → servidor:
 `session:join {name, sessionToken?}` (papel definido pelo servidor),
 `session:export` e `session:import {arquivo}` (mestre, E18),
@@ -159,7 +165,7 @@ Servidor → cliente:
 │ Mobs (mestre)│                             │              │
 │ Aliados      │                             │              │
 └──────────────┴─────────────────────────────┴──────────────┘
-[Encerrar combate] (Iniciativa) · [Limpar campo] (aba Mesa → Sessão, desde a 2.10)
+[Encerrar combate] (Iniciativa) · [Limpar campo] (modo Preparar → aba Mesa → Sessão; desde a 2.10)
 ```
 
 ---
@@ -185,6 +191,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-22 — Desenho novo aprovado em página de teste antes de entrar no app](docs/adr/ADR-22-desenho-novo-aprovado-em-pagina-de-teste.md)
 - [ADR-23 — Contexto para agentes: núcleo pequeno, passo a passo sob demanda](docs/adr/ADR-23-contexto-para-agentes.md)
 - [ADR-24 — Saídas do mapa em blocos apresentados direto da placa](docs/adr/ADR-24-saidas-do-mapa-em-blocos.md)
+- [ADR-25 — Gerador de cena determinístico, no shared, sempre em cena nova](docs/adr/ADR-25-gerador-de-cena-deterministico.md)
 
 ---
 
@@ -267,7 +274,7 @@ Encerrar combate, limpar campo de batalha (com opção de manter bestiário), co
 ## 10. Em aberto
 - ~~Iniciativa em grupo por template~~ — decidido no E5: opção no painel, desligada por padrão.
 - Jogadores veem algum indicador vago do estado do mob ("ferido") ou nada? — **hoje: nada** (só o ✕ é do mestre). Fácil de adicionar se a mesa quiser.
-- Tokens maiores que 1 quadrado (Grande 2×2) — **ficou para depois**.
+- ~~Tokens maiores que 1 quadrado (Grande 2×2)~~ — feito depois: tamanho por combatente (`size`, de miúdo a imenso).
 - ~~Limpar campo também limpa o log de dados?~~ — decidido no E7: **não**, o log continua.
 
 ---
@@ -507,8 +514,8 @@ Objetivo: depois de jogar com a 2.0, ir somando melhorias pequenas, **uma versã
 ## 17. Versões da Fase 4
 
 - **Correção** sobe o PATCH (2.0.1, 2.0.2…). **Entregável novo** sobe o MINOR (2.1.0, 2.2.0…; depois da 2.9.0 vem a 2.10.0). MAJOR (3.0.0) só se quebrar compatibilidade (ex.: arquivo de sessão antigo que deixa de abrir).
-- O PR que fecha o entregável já leva a versão no `package.json` e a seção datada no CHANGELOG: depois do merge, é só criar a tag (checklist no CLAUDE.md).
-- **Depois da 2.7.0:** as melhorias passam a entrar aos poucos numa branch contínua (`feat/melhorias-da-mesa`), com a lista viva em [docs/backlog.md](docs/backlog.md), e saem em versões que juntam vários itens quando o pacote fica bom (2.8.0 = blocos A–D do backlog; 2.9.0 = E–K; 2.10.0 = L–M; 2.11.0 = N; 2.12.0 = fases 0, 2, 3, 5 e 6 do plano de depois da 2.11).
+- O PR que fecha o entregável já leva a versão no `package.json` e a seção datada no CHANGELOG: depois do merge, é só criar a tag (passo a passo na skill `publicar-versao`).
+- **Depois da 2.7.0:** as melhorias passam a entrar aos poucos numa branch contínua (`feat/melhorias-da-mesa`), com a lista viva em [docs/backlog.md](docs/backlog.md), e saem em versões que juntam vários itens quando o pacote fica bom (2.8.0 = blocos A–D do backlog; 2.9.0 = E–K; 2.10.0 = L–M; 2.11.0 = N; 2.12.0 = fases 0, 2, 3, 5 e 6 do plano de depois da 2.11). Desde a 2.16, uma branch por versão (`feat/ajustes-2.16`, `feat/ajustes-2.17`…), com os itens numerados `B-NN` no backlog; os feitos vão para `docs/historico/` no fechamento.
 
 ## 18. Entregáveis da Fase 4
 
@@ -709,3 +716,12 @@ Pedido do dono em 2026-12-01, do teste da 2.16 ("difícil de publicar do jeito q
 - **Terreno redesenhado** (teste aprovado na página do B-19): borda entre terrenos por disputa (tufos de grama e pedra sobre areia e terra, areia nas juntas), sombra curta do mais alto no mais baixo, manchas grandes de cor contra a repetição, areia e terra molhadas perto da água; a qualidade muda o terreno (*Leve* sem relevo nem sombra, *Nítida* com grão e brilhos).
 - **Construção:** ponteiro por ferramenta; prévia de verdade, meio transparente, de ponte, escada, área (mirada antes de pôr, girada por Q/E), objeto, baú e tocha; amostras do painel *Construir* desenhadas pela placa; tamanho padrão por tipo de objeto; botão *Píer* no painel *Ponte*; sombra do relevo calculada na altura de pontes e escadas, e degraus em grupos na encosta suave.
 - **Teste de desempenho no app:** em *Configurações → Este dispositivo* (só mestre, roda no executável), com relatório copiável.
+
+### 2.18.0 — Fluxos mais simples, tutoriais e gerador de cenas travado (branch `feat/ajustes-2.18`)
+Pedido do dono em 2026-12-09 (achados no notebook, no app baixado): correções e melhorias juntas numa versão só; itens B-23 a B-35 e B-38 a B-44 do backlog (histórico em [docs/historico/backlog-2.18.md](docs/historico/backlog-2.18.md)):
+- **Menos botões, menos carga** ([docs/design/fluxos.md](docs/design/fluxos.md)): modos *Preparar* e *Jogar* do mestre, *Construir* como barra na borda do mapa, busca de ações (Ctrl+K) e menu do botão direito no chão e nos objetos; tutoriais guiados para mestre e jogador.
+- **Hora e clima num controle só:** relógio do céu no canto do mapa com intensidade, vento e som do clima.
+- **Efeitos:** ataque de um token no outro, efeito no chão que avisa o mestre e rola o dano (o app continua só registrando, ADR-06), peso ao pegar e largar o token.
+- **Desempenho:** mudanças no jogo, chuva à noite e o relógio do céu não derrubam mais o fps; sombras das tochas lisas.
+- **Gerador de cenas** ([ADR-25](docs/adr/ADR-25-gerador-de-cena-deterministico.md), [docs/design/gerador.md](docs/design/gerador.md)): nove tipos, prévia no cliente com a mesma função e semente que o servidor roda. **Sai travado** (não foi testado pelo dono antes da versão): a entrada só aparece com `--gerador` no app do mestre ou `?gerador=liberar` no navegador, guardado no aparelho; o servidor aceita `scene:generate` do mestre como antes. O B-50 tira a trava.
+- **Tamanho GG no backlog:** item muito maior que um G comum (mais de quatro fases), como o B-35.

@@ -7,6 +7,7 @@ import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i1
 import { setDicePrefs, setVolume, useApp, useVolume } from "../store";
 import { runPerformanceTest } from "./PerformanceTest";
 import { useShallow } from "zustand/react/shallow";
+import { create } from "zustand";
 
 /** Regras da mesa, cada uma com nome e explicação. */
 const RULE: Record<keyof TableRules, [MessageKey, MessageKey]> = {
@@ -30,9 +31,13 @@ const OUTSIDE: { value: OutsideRolls; label: MessageKey }[] = [
  * mestre) vale para todos e vai no arquivo de sessão; "Este dispositivo" vale só para quem mexe, neste navegador.
  * Os atalhos de sempre (idioma e volume no topo, efeitos na barra do mapa, animação no log) continuam onde estão.
  */
+/** Janela de Configurações aberta, fora do componente para a busca Ctrl+K abrir (B-32). */
+export const useSettingsOpen = create<{ open: boolean }>(() => ({ open: false }));
+const setOpen = (open: boolean) => useSettingsOpen.setState({ open });
+
 export function SettingsButton({ state, size = "lg" }: { state: ClientState; size?: "md" | "lg" }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const open = useSettingsOpen((s) => s.open);
   return (
     <>
       <Tooltip label={t("settings.tip")}>

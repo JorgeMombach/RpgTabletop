@@ -4,13 +4,14 @@ import { LIMITS, groupName, groupRange, type ClientState, type CombatantView } f
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
-import { confirmAction } from "../confirm";
+import { confirmEndCombat, confirmRerollAll } from "../commands";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
 import { TurnControls } from "./TurnControls";
+import { HazardWarnings } from "./HazardWarnings";
 
 export function InitiativePanel({ state }: { state: ClientState }) {
   const t = useT();
@@ -30,27 +31,12 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   const pending = all.filter((c) => c.initiative === null && !c.hidden && canEdit(c));
   const myTurn = !gm && currentId !== null && byId.get(currentId)?.ownerId === state.self.id;
 
-  async function rerollAll() {
-    const ok = await confirmAction({
-      title: t("init.rerollTitle"),
-      message: t("init.rerollMessage"),
-      confirmLabel: t("init.rerollConfirm"),
-    });
-    if (ok) void act("init:rerollAll", { grouped });
-  }
-
-  async function endCombat() {
-    const ok = await confirmAction({
-      title: t("init.endTitle"),
-      message: t("init.endMessage"),
-      confirmLabel: t("init.end"),
-    });
-    if (ok) void act("combat:end", {});
-  }
+  const rerollAll = () => void confirmRerollAll(grouped);
+  const endCombat = () => void confirmEndCombat();
 
   return (
     <Panel
-      title={t("init.title")}
+      title={t("init.title")} anchor="initiative"
       highlighted={myTurn}
       aside={
         combat.active && (
@@ -75,10 +61,10 @@ export function InitiativePanel({ state }: { state: ClientState }) {
                   <IconPlayerTrackPrev size={14} />
                 </Button>
               </Tooltip>
-              <Button style={{ flex: "1 1 120px" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:next", {})}>
+              <Button data-tour="combat-next" style={{ flex: "1 1 120px" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:next", {})}>
                 {t("init.next")}
               </Button>
-              <Button variant="default" onClick={() => void endCombat()}>
+              <Button data-tour="combat-end" variant="default" onClick={() => void endCombat()}>
                 {t("init.end")}
               </Button>
               <Tooltip label={t("init.rerollTip")}>
@@ -100,7 +86,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
                   {t("init.rollMobs")}
                 </Button>
               </Tooltip>
-              <Button style={{ flex: "1 1 120px" }} disabled={order.length === 0} onClick={() => act("combat:start", {})}>
+              <Button data-tour="combat-start" style={{ flex: "1 1 120px" }} disabled={order.length === 0} onClick={() => act("combat:start", {})}>
                 {combat.round > 0 ? t("init.resume", { round: combat.round }) : t("init.start")}
               </Button>
             </>
@@ -108,6 +94,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
         </Group>
       )}
       {combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && <TurnControls state={state} current={byId.get(currentId)!} />}
+      {combat.active && <HazardWarnings state={state} />}
       {gm && !combat.active && inField > 0 && (
         <Checkbox
           checked={grouped}
@@ -250,7 +237,7 @@ function InitRow(props: {
   };
 
   return (
-    <li className={`init-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`} onClick={stop(() => select(c.id))} onDoubleClick={stop(() => openSheet(c.id))}>
+    <li className={`init-row hover-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`} onClick={stop(() => select(c.id))} onDoubleClick={stop(() => openSheet(c.id))}>
       <Group gap={4} wrap="nowrap">
         <Text component="span" c="bronze.4" w={12} style={{ display: "flex", flex: "none" }} aria-label={current ? t("init.onTurn") : undefined}>
           {current && <IconCaretRightFilled size={12} />}
@@ -303,28 +290,31 @@ function InitRow(props: {
           </Tooltip>
         )}
 
-        {editable && (
-          <Tooltip label={t("init.rollAgainTip")}>
-            <ActionIcon size="sm" aria-label={t("init.rollAgainOf", { name: c.name })} onClick={stop(() => void act("init:roll", { id: c.id }))}>
-              <IconDice5 size={16} />
-            </ActionIcon>
-          </Tooltip>
-        )}
-        {gm && (
-          // Empilhados para sobrar largura para o nome em colunas estreitas.
-          <Stack gap={0}>
-            <Tooltip label={t("init.upTip")}>
-              <ActionIcon size={16} disabled={index === 0} aria-label={t("init.up")} onClick={stop(() => void act("init:move", { id: c.id, toIndex: index - 1 }))}>
-                <IconChevronUp size={12} stroke={2.5} />
+        {/* Rolar de novo e mudar a ordem: só com o mouse em cima ou a linha escolhida (B-32). */}
+        <span className="row-actions">
+          {editable && (
+            <Tooltip label={t("init.rollAgainTip")}>
+              <ActionIcon size="sm" aria-label={t("init.rollAgainOf", { name: c.name })} onClick={stop(() => void act("init:roll", { id: c.id }))}>
+                <IconDice5 size={16} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={t("init.downTip")}>
-              <ActionIcon size={16} disabled={last} aria-label={t("init.down")} onClick={stop(() => void act("init:move", { id: c.id, toIndex: index + 1 }))}>
-                <IconChevronDown size={12} stroke={2.5} />
-              </ActionIcon>
-            </Tooltip>
-          </Stack>
-        )}
+          )}
+          {gm && (
+            // Empilhados para sobrar largura para o nome em colunas estreitas.
+            <Stack gap={0}>
+              <Tooltip label={t("init.upTip")}>
+                <ActionIcon size={16} disabled={index === 0} aria-label={t("init.up")} onClick={stop(() => void act("init:move", { id: c.id, toIndex: index - 1 }))}>
+                  <IconChevronUp size={12} stroke={2.5} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label={t("init.downTip")}>
+                <ActionIcon size={16} disabled={last} aria-label={t("init.down")} onClick={stop(() => void act("init:move", { id: c.id, toIndex: index + 1 }))}>
+                  <IconChevronDown size={12} stroke={2.5} />
+                </ActionIcon>
+              </Tooltip>
+            </Stack>
+          )}
+        </span>
       </Group>
       {c.conditions.length > 0 && (
         <Text size="xs" c="bronze.4" truncate pl={26} title={c.conditions.map(fmtCondition).join(", ")}>

@@ -357,6 +357,17 @@ body {
   min-width: 0;
 }
 
+/* Nome e papel no topo: abrem o menu com Sobre e Sair (B-32). */
+.top-name {
+  padding: 4px 8px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-dark-1);
+}
+
+.top-name:hover {
+  background: var(--mantine-color-dark-6);
+}
+
 .turn-status {
   flex: 1;
   min-width: 0;
@@ -723,6 +734,32 @@ body {
   border-color: var(--mantine-color-bronze-6);
 }
 
+/*
+ * Linhas limpas (B-32): os ícones de ação de uma linha (rolar de novo, subir/descer, ocultar, remover, renomear…)
+ * só aparecem com o mouse em cima, com a linha escolhida ou com o foco do teclado dentro dela. O espaço fica
+ * reservado (a linha não pula). Sem mouse (celular, tablet), ficam sempre à vista.
+ */
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.hover-row:hover .row-actions,
+.hover-row:focus-within .row-actions,
+.hover-row.selected .row-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .row-actions {
+    opacity: 1;
+  }
+}
+
 /* Grupo de mobs iguais aberto: cada um embaixo da linha do grupo. */
 .init-sub {
   margin-top: 4px;
@@ -796,6 +833,49 @@ abbr.abbr {
   border-color: var(--mantine-color-dark-4) !important;
 }
 
+/*
+ * Construir (B-32): barra vertical colada na borda esquerda do mapa e as opções da ferramenta numa placa ao lado.
+ * Começa abaixo da barra do mapa e da faixa de iniciativa (as duas ficam no meio e podem ir até a borda).
+ */
+.build-dock {
+  position: absolute;
+  top: calc(56px + var(--track-h, 0px));
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.build-rail,
+.build-options {
+  pointer-events: auto;
+}
+
+.build-rail {
+  max-height: 100%;
+  overflow-y: auto;
+  background: rgb(31 27 37 / 0.94) !important;
+  border-color: var(--mantine-color-dark-4) !important;
+}
+
+/* A placa tem enfeites que passam da borda: ela não rola (sem barras à toa), quem rola é o corpo. */
+.build-options {
+  width: 320px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.build-options-body {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .map-hint {
   position: absolute;
   left: 50%;
@@ -858,6 +938,125 @@ abbr.abbr {
   z-index: 6;
   background: rgb(31 27 37 / 0.94) !important;
   font-variant-numeric: tabular-nums;
+}
+
+/* Hora do dia e clima (B-31): medalhão no canto de cima à direita do mapa; o relógio abre ali mesmo. */
+.sky-clock {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 4;
+  /* Duplo clique (no touchpad, principalmente) não seleciona "Noite", "12h"… (B-40). */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Sem lugar no canto de cima (mapa estreito, trilha de iniciativa larga): canto de baixo, relógio abrindo para cima. */
+.sky-clock.low {
+  top: auto;
+  bottom: 12px;
+}
+
+/* Aberto, o relógio fica por cima da dica do mapa e do fps (o arco do vento desce até a borda; B-41); a pausa cobre. */
+.sky-clock.open {
+  z-index: 7;
+}
+
+.sky-clock.low .sky-dial {
+  transform-origin: bottom right;
+}
+
+.sky-medal {
+  display: block;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.5));
+}
+
+.sky-medal.readonly {
+  cursor: default;
+}
+
+.sky-medal:not(.readonly):hover,
+.sky-medal:focus-visible {
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.5)) drop-shadow(0 0 6px rgb(216 180 122 / 0.45));
+  outline: none;
+}
+
+.sky-medal-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sky-dial {
+  position: absolute;
+  right: 0;
+  filter: drop-shadow(0 8px 18px rgb(0 0 0 / 0.55));
+  transform-origin: top right;
+  animation: sky-open 0.16s ease-out;
+}
+
+.sky-dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes sky-open {
+  from {
+    transform: scale(0.25);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-dial {
+    animation: none;
+  }
+}
+
+.sky-slot {
+  fill: #241f2b;
+  cursor: pointer;
+  transition: fill 0.12s;
+}
+
+.sky-slot:hover {
+  fill: #3a3244;
+}
+
+.sky-face {
+  cursor: grab;
+}
+
+.sky-face:active {
+  cursor: grabbing;
+}
+
+.sky-pill,
+.sky-hub,
+.sky-beads {
+  cursor: pointer;
+}
+
+.sky-pill:hover rect {
+  filter: brightness(1.18);
+}
+
+/* Arco do vento (B-41): arrastar a gota; sem clima fica apagado e não responde. */
+.sky-wind {
+  cursor: ew-resize;
+}
+
+.sky-wind.off {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 /* Opções da ferramenta Área, logo abaixo da barra do mapa. */
@@ -2585,6 +2784,26 @@ button[data-disabled] > .ability-cell {
   border-top: 1px solid rgb(169 132 79 / 0.25);
 }
 
+/* ---------- Busca de ações, Ctrl+K (B-32) ---------- */
+/* A lista rola sozinha (ScrollArea); a janela não, senão os enfeites da placa acendem as barras do navegador. */
+.palette-modal {
+  overflow: visible;
+}
+
+.palette-row {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid transparent;
+}
+
+/* A escolhida (setas ou mouse): Enter executa esta. */
+.palette-row.active {
+  background: var(--mantine-color-dark-5);
+  border-color: rgb(169 132 79 / 0.45);
+}
+
 /* ---------- Cartão Preparar a mesa (L8) ---------- */
 .setup-step {
   position: relative;
@@ -2641,6 +2860,126 @@ button[data-disabled] > .ability-cell {
 .setup-foot {
   padding-top: 8px;
   border-top: 1px dashed rgb(169 132 79 / 0.25);
+}
+
+/*
+ * Tutorial guiado (B-34). O recorte escurece tudo menos o lugar do passo e não pega cliques. Fica abaixo das janelas
+ * (Mantine: 200), dos menus (token, chão, Mantine: 300) e dos avisos (400), que a pessoa abre durante o passo; a
+ * caixa do passo fica acima de tudo.
+ */
+.tour-hole,
+.tour-dim {
+  position: fixed;
+  z-index: 190;
+  pointer-events: none;
+}
+
+.tour-hole {
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 9999px rgb(10 8 12 / 0.8),
+    0 0 0 2px var(--mantine-color-bronze-3),
+    0 0 18px 4px rgb(216 180 122 / 0.4);
+  transition:
+    left 0.25s,
+    top 0.25s,
+    width 0.25s,
+    height 0.25s;
+}
+
+.tour-dim {
+  inset: 0;
+  background: rgb(10 8 12 / 0.8);
+}
+
+.tour-box {
+  position: fixed;
+  z-index: 450;
+  overflow: visible;
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--mantine-color-dark-6);
+  border: 1px solid #4a3f52;
+  transform: rotate(45deg);
+}
+
+.tour-arrow.left {
+  left: -7px;
+  border-top: 0;
+  border-right: 0;
+}
+
+.tour-arrow.right {
+  right: -7px;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.tour-arrow.top {
+  top: -7px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.tour-arrow.bottom {
+  bottom: -7px;
+  border-top: 0;
+  border-left: 0;
+}
+
+/* "Esperando você": um ponto que pisca, para a pessoa saber que o passo espera a ação dela. */
+.tour-wait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-wait::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mantine-color-bronze-3);
+  content: "";
+  animation: tour-blink 1.2s infinite;
+}
+
+@keyframes tour-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.tour-trail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.tour-trail:hover:not(:disabled) {
+  border-color: rgb(169 132 79 / 0.5);
+  background: var(--mantine-color-dark-5);
+}
+
+.tour-trail:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Aviso da primeira vez: no canto de baixo à esquerda do mapa. */
+.tour-offer {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 8;
+  width: 290px;
 }
 
 /* Painel que o cartão abriu: pisca em bronze. */

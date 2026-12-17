@@ -1,11 +1,11 @@
 import type { TorchFlicker } from "../torchModels";
 import type { TorchDraw } from "./torchPass";
-import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, type LightId, type Segment, type FrameClip } from "@rpg/shared";
+import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, lightBand, smallClockStep, type Segment, type FrameClip } from "@rpg/shared";
 import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
-import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_BLUR_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT } from "./lightShader";
+import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_BLUR_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT, TORCH_SHADE_FRAGMENT } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
 import type { HeightMap } from "./heightPass";
-import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, type SceneLight } from "./sceneLight";
+import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, sceneLightAt, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
 /**
@@ -37,7 +37,9 @@ export interface LightSource {
 export interface LightingInput {
   blockers: Segment[];
   sources: LightSource[];
-  scene: LightId;
+  /** Hora do dia da cena (minutos desde a meia-noite) e a lua (B-31): a luz é contínua por elas. */
+  minutes: number;
+  moon: boolean;
   /** Brilho mínimo (mestre); `null` = escuridão de verdade. */
   floor: [number, number, number] | null;
   /** Cômodos fechados (`wallRooms`): o telhado invisível (docs/design/paredes.md). */
@@ -77,6 +79,11 @@ const SUN_SAMPLES = 5;
  */
 const SHADOW_SOFT_CELLS = 0.18;
 const SHADOW_SOFT_MAX_PX = 10;
+/**
+ * Maciez da sombra de objetos e tokens das tochas (B-44), em casas: a marcha começa um pouco diferente em cada pixel, e
+ * sem desfoque a borda saía serrilhada e pontilhada. Mesmo teto em pixels da do sol.
+ */
+const TORCH_SHADE_SOFT_CELLS = 0.18;
 /** Raio do quadrado em volta da chama (casas): chama, brilho e faíscas cabem. */
 const FLAME_BOX = 1.1;
 /** Tremor da luz no shader: chama, pouco, pulso. */
@@ -89,6 +96,8 @@ interface TorchMesh {
   /** Vértices de cada leque (um por origem), em sequência no buffer. */
   fans: { first: number; count: number }[];
   flameBox: WebGLBuffer;
+  /** Quadrado em volta da tocha, do alcance com folga: onde a sombra dela é calculada (B-39). */
+  shadeBox: WebGLBuffer;
 }
 
 /** Semente estável pela identidade da luz (cada tocha tremula do seu jeito). */
@@ -113,11 +122,15 @@ export class LightPass {
   private readonly ambient: Program;
   private readonly shadow: Program;
   private readonly torch: Program;
+  /** Só a sombra de objetos e tokens de uma tocha (B-39), lida depois pelos leques dela. */
+  private readonly torchShade: Program;
   private readonly lightOut: Program;
   private readonly flame: Program;
   /** Sombra do sol e da lua de objetos e tokens, pelo mapa de alturas (docs/design/sombras.md). */
   private readonly heightSun: Program;
   private readonly shadowBlur: Program;
+  /** O mesmo desfoque, só no quadrado da sombra de uma tocha (B-44). */
+  private readonly torchShadeBlur: Program;
   /** Luz e escuridão dos efeitos de área (docs/design/efeitos.md). */
   private readonly areaLight: Program;
   private readonly areaDark: Program;
@@ -129,6 +142,9 @@ export class LightPass {
   private readonly triangle: WebGLBuffer;
   private readonly framebuffer: WebGLFramebuffer | null;
   private lightTexture: WebGLTexture | null = null;
+  /** Sombra de objetos e tokens da tocha da vez (B-39), no tamanho do mapa de luz; com alvo próprio. */
+  private shadeTexture: WebGLTexture | null = null;
+  private readonly shadeFramebuffer: WebGLFramebuffer | null;
   private shadowTexture: WebGLTexture | null = null;
   /** Meio do desfoque da sombra (a passada de lado; a de cima volta para `shadowTexture`). */
   private shadowBlurTexture: WebGLTexture | null = null;
@@ -154,6 +170,8 @@ export class LightPass {
   private current: SceneLight = SCENE_LIGHT.day;
   /** Troca da luz da cena: de onde partiu e quando (ms); termina meio segundo depois. */
   private fadeFrom: SceneLight = SCENE_LIGHT.day;
+  /** Luz da hora pedida (para onde a troca suave vai). */
+  private goal: SceneLight = SCENE_LIGHT.day;
   private fadeStart = -Infinity;
   /**
    * Teste de desempenho (B-08): marca o começo de cada parte do mapa de luz (o `GroundRenderer` liga no passo medido
@@ -166,15 +184,18 @@ export class LightPass {
     this.lightOut = linkProgram(gl, FULLSCREEN_VERTEX, LIGHT_OUT_FRAGMENT, "aPos");
     this.shadow = linkProgram(gl, GEOMETRY_VERTEX, SHADOW_FRAGMENT, "aCell");
     this.torch = linkProgram(gl, GEOMETRY_VERTEX, TORCH_FRAGMENT, "aCell");
+    this.torchShade = linkProgram(gl, GEOMETRY_VERTEX, TORCH_SHADE_FRAGMENT, "aCell");
     this.flame = linkProgram(gl, GEOMETRY_VERTEX, FLAME_FRAGMENT, "aCell");
     this.heightSun = linkProgram(gl, FULLSCREEN_VERTEX, HEIGHT_SUN_FRAGMENT, "aPos");
     this.shadowBlur = linkProgram(gl, FULLSCREEN_VERTEX, SHADOW_BLUR_FRAGMENT, "aPos");
+    this.torchShadeBlur = linkProgram(gl, GEOMETRY_VERTEX, SHADOW_BLUR_FRAGMENT, "aCell");
     this.areaLight = linkProgram(gl, GEOMETRY_VERTEX, AREA_LIGHT_FRAGMENT, "aCell");
     this.areaDark = linkProgram(gl, GEOMETRY_VERTEX, AREA_DARK_FRAGMENT, "aCell");
     this.boxBuffer = vertexBuffer(gl, [0, 0, 0, 0, 0, 0]);
     this.blank = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), gl.NEAREST, gl.CLAMP_TO_EDGE);
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.framebuffer = gl.createFramebuffer();
+    this.shadeFramebuffer = gl.createFramebuffer();
   }
 
   /**
@@ -186,14 +207,17 @@ export class LightPass {
     this.input = input;
     // paredes novas: os leques das luzes de área são refeitos
     if (previous?.blockers !== input.blockers) this.releaseAreaFans();
-    let changed = previous === null || previous.scene !== input.scene || previous.floor?.join() !== input.floor?.join();
+    const sceneChanged = previous === null || previous.minutes !== input.minutes || previous.moon !== input.moon;
+    let changed = sceneChanged || previous?.floor?.join() !== input.floor?.join();
+    if (sceneChanged) this.goal = sceneLightAt(input.minutes, input.moon);
     if (previous === null) {
-      this.current = SCENE_LIGHT[input.scene];
+      this.current = this.goal;
       this.fadeStart = -Infinity;
-    } else if (previous.scene !== input.scene) {
-      // Parte de onde a luz está agora (mesmo no meio de outra troca).
+    } else if (sceneChanged) {
+      // Parte de onde a luz está agora (mesmo no meio de outra troca). Passo pequeno do relógio troca na hora (B-38).
+      const small = previous.moon === input.moon && smallClockStep(previous.minutes, input.minutes);
       this.fadeFrom = this.current;
-      this.fadeStart = animate ? performance.now() : -Infinity;
+      this.fadeStart = animate && !small ? performance.now() : -Infinity;
     }
     if (input.blockers !== previous?.blockers) {
       const blockersJson = JSON.stringify(input.blockers);
@@ -227,6 +251,7 @@ export class LightPass {
   private releaseMesh(mesh: TorchMesh) {
     this.gl.deleteBuffer(mesh.buffer);
     this.gl.deleteBuffer(mesh.flameBox);
+    this.gl.deleteBuffer(mesh.shadeBox);
   }
 
   private releaseTorches() {
@@ -281,7 +306,10 @@ export class LightPass {
     const base = source.flame ?? { x: source.x, y: source.y };
     const box = [base.x - FLAME_BOX, base.y - FLAME_BOX, base.x + FLAME_BOX, base.y - FLAME_BOX, base.x - FLAME_BOX, base.y + FLAME_BOX];
     const boxRest = [base.x - FLAME_BOX, base.y + FLAME_BOX, base.x + FLAME_BOX, base.y - FLAME_BOX, base.x + FLAME_BOX, base.y + FLAME_BOX];
-    return { source, seed: seedOf(source.id), buffer: vertexBuffer(this.gl, vertices), fans, flameBox: vertexBuffer(this.gl, [...box, ...boxRest]) };
+    const reach = lightReachWithSlack(source.reach);
+    const [left, top, right, bottom] = [source.x - reach, source.y - reach, source.x + reach, source.y + reach];
+    const shadeBox = vertexBuffer(this.gl, [left, top, right, top, left, bottom, left, bottom, right, top, right, bottom]);
+    return { source, seed: seedOf(source.id), buffer: vertexBuffer(this.gl, vertices), fans, flameBox: vertexBuffer(this.gl, [...box, ...boxRest]), shadeBox };
   }
 
   /** Sombras do sol (5 versões um pouco diferentes), refeitas quando as paredes ou a direção/comprimento mudam. */
@@ -315,8 +343,8 @@ export class LightPass {
 
   private target(width: number, height: number) {
     const { gl } = this;
-    if (this.size.width === width && this.size.height === height && this.lightTexture && this.shadowTexture && this.shadowBlurTexture && this.roofTexture) return;
-    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture]) if (texture) gl.deleteTexture(texture);
+    if (this.size.width === width && this.size.height === height && this.lightTexture && this.shadowTexture && this.shadowBlurTexture && this.roofTexture && this.shadeTexture) return;
+    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.shadeTexture]) if (texture) gl.deleteTexture(texture);
     const make = () => createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
     // Mapa de luz em meia precisão quando o aparelho deixa desenhar nela (sem anéis na queda da luz); senão, 8 bits.
     const precise = gl.getExtension("EXT_color_buffer_float") !== null;
@@ -326,6 +354,10 @@ export class LightPass {
     this.shadowTexture = make();
     this.shadowBlurTexture = make();
     this.roofTexture = make();
+    // a sombra da tocha é lida pixel a pixel (`texelFetch`): 8 bits bastam (a borda sai macia pelo desfoque, B-44)
+    this.shadeTexture = make();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadeFramebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.shadeTexture, 0);
     this.size = { width, height };
   }
 
@@ -359,6 +391,36 @@ export class LightPass {
       gl.uniform2f(uniformOf(gl, this.shadowBlur, "uStep"), direction[0], direction[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
+  }
+
+  /**
+   * Desfoca a sombra de objetos e tokens de uma tocha (B-44), só no quadrado dela: de lado para o meio do desfoque do
+   * sol (já livre: a sombra do sol foi desfocada antes), de cima de volta para a textura da sombra da tocha. Na borda do
+   * quadrado a luz da tocha já é zero, então o que sobrou de fora não aparece.
+   */
+  private softenTorchShade(view: GroundView, box: WebGLBuffer, width: number, height: number) {
+    const { gl } = this;
+    if (!this.shadeTexture || !this.shadowBlurTexture) return;
+    const cellPx = view.cellPx * view.scale * (width / view.width);
+    const radius = Math.min(SHADOW_SOFT_MAX_PX, TORCH_SHADE_SOFT_CELLS * cellPx);
+    if (radius < 0.75) return;
+    const step = radius / 4;
+    const program = this.torchShadeBlur;
+    gl.useProgram(program.program);
+    this.setView(program, view);
+    useVertices(gl, box);
+    gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
+    // de lado: sombra da tocha -> meio do desfoque
+    this.drawInto(this.shadowBlurTexture, width, height);
+    bindTextures(gl, program, [["uImage", this.shadeTexture]]);
+    gl.uniform2f(uniformOf(gl, program, "uStep"), step / width, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    // de cima: de volta para a sombra da tocha
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadeFramebuffer);
+    gl.viewport(0, 0, width, height);
+    bindTextures(gl, program, [["uImage", this.shadowBlurTexture]]);
+    gl.uniform2f(uniformOf(gl, program, "uStep"), 0, step / height);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
   private drawInto(texture: WebGLTexture | null, width: number, height: number) {
@@ -463,7 +525,7 @@ export class LightPass {
     if (!input) return null;
     // Troca suave da luz da cena, contada desde a mudança (pelo relógio real).
     const k = Math.min(1, (performance.now() - this.fadeStart) / 1000 / SCENE_BLEND_SECONDS);
-    this.current = blendSceneLight(this.fadeFrom, SCENE_LIGHT[input.scene], k);
+    this.current = blendSceneLight(this.fadeFrom, this.goal, k);
     const scene = this.current;
     // A luz é suave: calculada em meia resolução e esticada com filtro na saída.
     const lightWidth = Math.max(1, Math.ceil(width / 2));
@@ -543,20 +605,41 @@ export class LightPass {
     this.setView(this.torch, view);
     gl.uniform1f(uniformOf(gl, this.torch, "uTime"), time);
     gl.uniform1f(uniformOf(gl, this.torch, "uWeight"), 1 / SOFT_ORIGINS.length);
-    // Sombra de objetos e tokens pelo mapa de alturas (docs/design/sombras.md); sem ele, a luz de antes.
+    // Sombra de objetos e tokens pelo mapa de alturas (docs/design/sombras.md): calculada uma vez por tocha, no quadrado
+    // em volta dela, e lida pelos 4 leques (B-39); sem o mapa de alturas, a luz de antes.
     if (heights) {
-      gl.uniform4f(uniformOf(gl, this.torch, "uHeightArea"), heights.area.x, heights.area.y, heights.area.cols, heights.area.rows);
-      bindTextures(gl, this.torch, [["uHeights", heights.texture]]);
-    } else bindTextures(gl, this.torch, [["uHeights", this.blank]]);
+      gl.useProgram(this.torchShade.program);
+      this.setView(this.torchShade, view);
+      gl.uniform1i(uniformOf(gl, this.torchShade, "uUseHeights"), 1);
+      gl.uniform4f(uniformOf(gl, this.torchShade, "uHeightArea"), heights.area.x, heights.area.y, heights.area.cols, heights.area.rows);
+      // de volta à tocha: a primeira sem sombra por perto não passa pelo `shadowed` e desenharia com o programa errado
+      gl.useProgram(this.torch.program);
+    }
     for (const mesh of this.torches) {
-      // B-08: a marcha (16 leituras por pixel, por origem macia) só onde algo ao alcance pode fazer sombra; sem nada,
-      // ela não acharia sombra nenhuma, e era ~80% do custo do mapa das tochas
+      // B-08: a marcha (16 leituras por pixel) só onde algo ao alcance pode fazer sombra; sem nada, ela não acharia
+      // sombra nenhuma, e era ~80% do custo do mapa das tochas
       const shadowed = heights !== null && shadowsNear(mesh.source.x, mesh.source.y, lightReachWithSlack(mesh.source.reach));
-      gl.uniform1i(uniformOf(gl, this.torch, "uUseHeights"), shadowed ? 1 : 0);
+      if (shadowed && heights) {
+        this.mark("lightTorchShade");
+        gl.disable(gl.BLEND);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadeFramebuffer);
+        gl.useProgram(this.torchShade.program);
+        gl.uniform2f(uniformOf(gl, this.torchShade, "uCenter"), mesh.source.x, mesh.source.y);
+        // a altura da chama conta do chão do relevo onde a luz está
+        gl.uniform1f(uniformOf(gl, this.torchShade, "uTorchHeight"), mesh.source.height + this.groundHeight(mesh.source.x, mesh.source.y));
+        gl.uniform1f(uniformOf(gl, this.torchShade, "uTorchSkip"), mesh.source.skip);
+        bindTextures(gl, this.torchShade, [["uHeights", heights.texture]]);
+        useVertices(gl, mesh.shadeBox);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        this.softenTorchShade(view, mesh.shadeBox, lightWidth, lightHeight);
+        this.mark("lightTorchMap");
+        this.drawInto(this.lightTexture, lightWidth, lightHeight);
+        gl.enable(gl.BLEND);
+        gl.useProgram(this.torch.program);
+      }
+      gl.uniform1i(uniformOf(gl, this.torch, "uShaded"), shadowed ? 1 : 0);
+      bindTextures(gl, this.torch, [["uShade", shadowed && this.shadeTexture ? this.shadeTexture : this.blank]]);
       gl.uniform2f(uniformOf(gl, this.torch, "uCenter"), mesh.source.x, mesh.source.y);
-      // a altura da chama conta do chão do relevo onde a luz está
-      gl.uniform1f(uniformOf(gl, this.torch, "uTorchHeight"), mesh.source.height + this.groundHeight(mesh.source.x, mesh.source.y));
-      gl.uniform1f(uniformOf(gl, this.torch, "uTorchSkip"), mesh.source.skip);
       gl.uniform1f(uniformOf(gl, this.torch, "uReach"), mesh.source.reach);
       gl.uniform1f(uniformOf(gl, this.torch, "uSeed"), mesh.seed);
       gl.uniform1f(uniformOf(gl, this.torch, "uStrength"), scene.torch);
@@ -641,7 +724,7 @@ export class LightPass {
 
   /** Luz de dia na cena: a luz da tocha quase não aparece, e a chama pode ficar parada. */
   get daylight(): boolean {
-    return this.input?.scene === "day";
+    return !!this.input && lightBand(this.input.minutes, this.input.moon) === "day";
   }
 
   /** Alguma tocha (a chama ou a luz até o alcance) aparece na tela: só então a tremulação pede quadros. */
@@ -661,8 +744,11 @@ export class LightPass {
     this.gl.deleteProgram(this.areaLight.program);
     this.gl.deleteProgram(this.areaDark.program);
     this.gl.deleteProgram(this.shadowBlur.program);
+    this.gl.deleteProgram(this.torchShadeBlur.program);
+    this.gl.deleteProgram(this.torchShade.program);
+    this.gl.deleteFramebuffer(this.shadeFramebuffer);
     if (this.shadows) this.gl.deleteBuffer(this.shadows.buffer);
     for (const roof of [this.roofs.rooms, this.roofs.patches]) if (roof) this.gl.deleteBuffer(roof.buffer);
-    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.blank]) if (texture) this.gl.deleteTexture(texture);
+    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.shadeTexture, this.blank]) if (texture) this.gl.deleteTexture(texture);
   }
 }

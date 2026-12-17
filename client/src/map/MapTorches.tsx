@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Box, Group as MGroup, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Box, Group as MGroup, Skeleton, Text, Tooltip } from "@mantine/core";
 import { IconArrowBackUp, IconEraser, IconTrash } from "@tabler/icons-react";
 import Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -11,14 +11,12 @@ import { useApp } from "../store";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { addTorch, moveTorch, undo, useMapUndo } from "./mapHistory";
 import { drawMapTorch } from "./mapTorchArt";
-import { torchIconUrl } from "./torchIcons";
-import { TORCH_RGB } from "./torchModels";
+import { loadIconCache, useIconCache, type IconImage } from "./iconCache";
+import { torchIconImage } from "./torchIcons";
+import { TORCH_CELLS, TORCH_RGB } from "./torchModels";
 
 /** Tipo do arrasto de um desenho de tocha do seletor para o mapa. */
 export const TORCH_DRAG_MIME = "application/x-map-torch";
-
-/** Tamanho do desenho, em casas: as tochas, meia casa e pouco (objeto, não token); o braseiro, uma casa. A luz não muda. */
-export const TORCH_CELLS: Record<MapTorchStyle, number> = { stick: 0.7, iron: 0.7, brazier: 0.8, sconce: 0.6, campfire: 1, lantern: 0.5, candles: 0.5, candelabra: 0.8, oilLamp: 0.55, orb: 0.6 };
 
 const LABEL: Record<MapTorchStyle, MessageKey> = {
   stick: "torches.stick",
@@ -188,25 +186,51 @@ export function SconcePreview({ grid, walls }: { grid: MapConfig; walls: Wall[] 
   );
 }
 
-/** O desenhinho da fonte no seletor: o do mapa, feito pela placa de vídeo na cor escolhida; sem WebGL 2, o de antes. */
+/** Espera entre as tentativas do ícone enquanto o programa do modelo compila. */
+const TORCH_ICON_RETRY_MS = 250;
+
+/**
+ * O desenhinho da fonte no seletor: o do mapa, feito pela placa de vídeo na cor escolhida. Até ficar pronto, um espaço
+ * neutro (B-23: nunca o desenho antigo trocando pelo novo); sem WebGL 2, o de antes.
+ */
 function TorchIcon({ style, color }: { style: MapTorchStyle; color: MapTorchColor }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [url, setUrl] = useState<string | null>(null);
+  const cacheLoaded = useIconCache((state) => state.loaded);
+  useEffect(loadIconCache, []);
+  // `undefined` = ainda fazendo; `null` = sem WebGL 2 (o desenho de antes)
+  const [icon, setIcon] = useState<IconImage | null | undefined>(undefined);
   useEffect(() => {
-    // um por vez, depois de pintar o painel (cada ícone compila o programa do modelo uma vez)
-    const timer = window.setTimeout(() => setUrl(torchIconUrl(style, color)), 0);
+    setIcon(undefined);
+    // espera o banco das imagens guardadas (B-23): fazer de novo um ícone que já está lá custa compilar o programa
+    if (!cacheLoaded) return;
+    let timer = 0;
+    const paint = () => {
+      const made = torchIconImage(style, color);
+      // o programa do modelo ainda compila (em paralelo, sem travar): tenta de novo
+      if (made === undefined) timer = window.setTimeout(paint, TORCH_ICON_RETRY_MS);
+      else setIcon(made);
+    };
+    paint();
     return () => window.clearTimeout(timer);
-  }, [style, color]);
+  }, [style, color, cacheLoaded]);
   useEffect(() => {
-    if (url) return;
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx || icon === undefined) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, 72, 72);
+    if (icon) {
+      ctx.drawImage(icon, 0, 0);
+      return;
+    }
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     drawMapTorch(ctx, style, 18, 34, 30, 0.42, 2.2);
-  }, [style, url]);
-  if (url) return <img src={url} width={36} height={36} style={{ display: "block" }} alt="" aria-hidden />;
-  return <canvas ref={ref} width={72} height={72} style={{ width: 36, height: 36, display: "block" }} aria-hidden />;
+  }, [style, icon]);
+  return (
+    <>
+      {icon === undefined && <Skeleton w={36} h={36} radius="sm" />}
+      <canvas ref={ref} width={72} height={72} style={{ width: 36, height: 36, display: icon === undefined ? "none" : "block" }} aria-hidden />
+    </>
+  );
 }
 
 /** Opções da ferramenta Tochas (mestre): os modelos, a cor da luz, borracha, desfazer e apagar todas. */

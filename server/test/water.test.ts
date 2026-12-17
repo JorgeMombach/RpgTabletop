@@ -267,6 +267,34 @@ describe("mar: campo da água", () => {
     assert.ok(field.sea[pixel(rect, field.width, 6, 10)] < 0.5, "o lago não é mar");
   });
 
+  it("lago e rio: margem de pedra onde a terra em volta é pedra, pedra clara ou relevo mais alto; de terra no resto", () => {
+    const chunks: TerrainChunks = {};
+    paint(chunks, "water", (col, row) => col >= 6 && col < 14 && row >= 4 && row < 20, 20, 24);
+    paint(chunks, "stone", (col, row) => col < 6 && row < 12, 20, 24);
+    paint(chunks, "stoneLight", (col, row) => col >= 14 && row < 12, 20, 24);
+    paint(chunks, "grass", (col, row) => (col < 6 || col >= 14) && row >= 12, 20, 24);
+    const relief: ReliefChunks = {};
+    paintRelief(relief, { level: 1, soft: false, radius: 2.2, points: [4, 18] });
+    const { rect, field } = fieldOf(chunks, relief);
+    const rockAt = (col: number, row: number) => field.rock[pixel(rect, field.width, col, row)];
+    // na água junto da margem (onde fica o barranco) e na terra ao lado
+    assert.ok(rockAt(6, 7) > 0.9, "lago junto à pedra");
+    assert.ok(rockAt(13, 7) > 0.9, "lago junto à pedra clara");
+    assert.ok(rockAt(13, 16) < 0.1, "lago junto à grama plana");
+    assert.ok(rockAt(6, 18) > 0.9, "lago junto à grama com relevo");
+    assert.ok(rockAt(5, 7) > 0.9, "a própria pedra");
+    // longe de toda margem, nada a decidir: o valor não importa, mas a conta não pode estourar
+    assert.ok(Array.from(field.rock).every((value) => value >= 0 && value <= 1));
+  });
+
+  it("margem de pedra não vale para o mar (lá quem decide é a costa)", () => {
+    const chunks: TerrainChunks = {};
+    paint(chunks, "sea", (col) => col >= 10, 20, 24);
+    paint(chunks, "stone", (col) => col < 10, 20, 24);
+    const { field } = fieldOf(chunks);
+    assert.ok(field.rock.every((value) => value === 0));
+  });
+
   it("lago sozinho: sem mar e sem costa (igual a antes)", () => {
     const chunks = paint({}, "water", (col, row) => col >= 4 && col < 12 && row >= 4 && row < 12, 20, 20);
     const { field } = fieldOf(chunks);

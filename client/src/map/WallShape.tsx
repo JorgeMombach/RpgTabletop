@@ -89,7 +89,8 @@ export function WallShape({
   const a = cornerPx(w.from, grid);
   const b = cornerPx(w.to, grid);
   const thick = grid.cellPx * (w.thickness ?? WALL_THICKNESS.default);
-  const handlers = onClick ? { onClick, onTap: onClick } : {};
+  // Só o botão esquerdo: o direito abre o menu do mapa (o Konva manda "click" para qualquer botão).
+  const handlers = onClick ? { onClick: (e: Konva.KonvaEventObject<MouseEvent>) => e.evt.button === 0 && onClick(), onTap: onClick } : {};
   const seed = wallSeed(w.from.col, w.from.row, w.to.col, w.to.row);
   // Área de clique: a linha da parede (ou o vão da porta), bem mais grossa que o desenho.
   const hit = (k: Konva.Context, shape: Konva.Shape) => {

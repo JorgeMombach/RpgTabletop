@@ -5,22 +5,72 @@
  * compilador do Direct3D desenrolava tudo e levava segundos).
  */
 
-/** Materiais (os 4 bits de cima do canal A) e a cor da tinta pelo tom (de 0 a 7). */
+/**
+ * Materiais (os 4 bits de cima do canal A) e a tinta (`M_PAINT`). O atlas guarda o tom em 16 níveis (tom × 15): as 8
+ * cores de antes (tom = i / 7) caem nos níveis 0, 2, 4, 6, 9, 11, 13 e 15 e não mudam; as da 2.18 (B-28) ocupam os
+ * vagos. Precisa de NOISE antes (o detalhe fino da tinta usa ruído).
+ */
 export const PROP_MATERIAL_GLSL = `
 const int M_LEAF = 0, M_NEEDLE = 1, M_GRASS = 2, M_STONE = 3, M_WOOD = 4, M_DARK = 5, M_IRON = 6, M_CLOTH = 7;
 const int M_CUT = 8, M_BONE = 9, M_BRICK = 10, M_WATER = 11, M_PAINT = 12, M_BARK = 13, M_RINGS = 14, M_FLAME = 15;
-// tinta (M_PAINT): o tom escolhe a cor, de 0 a 7: branco, vermelho, amarelo, roxo, azul, verde, sangue, pardo
-vec3 paintColor(float tone) {
-  int i = int(floor(tone * 7.0 + 0.5));
+const float P_WHITE = 0.0, P_COPPER = 1.0 / 15.0, P_RED = 2.0 / 15.0, P_CHAR = 3.0 / 15.0, P_YELLOW = 4.0 / 15.0;
+const float P_ASH = 5.0 / 15.0, P_PURPLE = 6.0 / 15.0, P_CLAY = 7.0 / 15.0, P_GOLD = 8.0 / 15.0, P_BLUE = 9.0 / 15.0;
+const float P_LEATHER = 10.0 / 15.0, P_GREEN = 11.0 / 15.0, P_STEEL = 12.0 / 15.0, P_BLOOD = 13.0 / 15.0, P_DARK = 14.0 / 15.0;
+const float P_BROWN = 1.0;
+int paintLevel(float tone) { return int(floor(clamp(tone, 0.0, 1.0) * 15.0 + 0.5)); }
+vec3 paintBase(int i) {
   if (i == 0) return vec3(0.9, 0.87, 0.8);
-  if (i == 1) return vec3(0.68, 0.15, 0.12);
-  if (i == 2) return vec3(0.92, 0.76, 0.25);
-  if (i == 3) return vec3(0.5, 0.3, 0.6);
-  if (i == 4) return vec3(0.25, 0.38, 0.62);
-  if (i == 5) return vec3(0.3, 0.5, 0.25);
-  if (i == 6) return vec3(0.36, 0.05, 0.04);
+  if (i == 1) return vec3(0.72, 0.42, 0.22);
+  if (i == 2) return vec3(0.68, 0.15, 0.12);
+  if (i == 3) return vec3(0.085, 0.075, 0.07);
+  if (i == 4) return vec3(0.92, 0.76, 0.25);
+  if (i == 5) return vec3(0.4, 0.385, 0.36);
+  if (i == 6) return vec3(0.5, 0.3, 0.6);
+  if (i == 7) return vec3(0.66, 0.36, 0.22);
+  if (i == 8) return vec3(0.86, 0.66, 0.26);
+  if (i == 9) return vec3(0.25, 0.38, 0.62);
+  if (i == 10) return vec3(0.36, 0.23, 0.13);
+  if (i == 11) return vec3(0.3, 0.5, 0.25);
+  if (i == 12) return vec3(0.64, 0.67, 0.71);
+  if (i == 13) return vec3(0.27, 0.03, 0.025);
+  if (i == 14) return vec3(0.22, 0.21, 0.2);
   return vec3(0.55, 0.38, 0.22);
 }
+// cor da tinta com o detalhe fino de cada nível; edge = distância até a borda da parte
+vec3 paintColor(float tone, vec2 q, float seed, float edge) {
+  int i = paintLevel(tone);
+  vec3 c = paintBase(i);
+  if (i == 3) {
+    // carvão: rachado em quadradinhos (as gretas claras de cinza)
+    vec2 cell; vec3 v = voronoi(q * 38.0 + seed, cell);
+    return mix(c * (0.8 + 0.6 * v.z), vec3(0.32, 0.31, 0.3), (1.0 - smoothstep(0.0, 0.06, v.y)) * 0.55);
+  }
+  // cinza: pó fino, com manchas de fuligem e de cinza branca
+  if (i == 5) return c * (0.75 + 0.35 * vnoise(q * 160.0 + seed)) * (0.8 + 0.4 * fbm(q * 9.0 + seed));
+  // terracota: barro cozido, manchado de leve
+  if (i == 7) return c * (0.86 + 0.18 * vnoise(q * 60.0 + seed)) * (0.92 + 0.12 * vnoise(q * 9.0 + seed));
+  if (i == 12) {
+    // aço: escovado ao comprido, com manchas de uso
+    float brushed = vnoise(vec2(q.x * 6.0, q.y * 380.0) + seed);
+    return c * (0.86 + 0.2 * brushed) * (0.9 + 0.12 * vnoise(q * 30.0 + seed));
+  }
+  if (i == 8 || i == 1) return c * (0.85 + 0.25 * vnoise(q * 70.0 + seed));
+  if (i == 10) return c * (0.8 + 0.28 * vnoise(q * 130.0 + seed)) * (0.9 + 0.15 * vnoise(q * 18.0));
+  if (i == 13) {
+    // sangue: a borda secando mais escura e parda, o miolo ainda molhado
+    float dry = 1.0 - smoothstep(0.0, 0.045, edge);
+    vec3 wet = c * (0.85 + 0.3 * vnoise(q * 40.0 + seed));
+    return mix(wet, vec3(0.2, 0.05, 0.03), dry * 0.7);
+  }
+  return c * (0.9 + 0.12 * vnoise(q * 80.0 + seed));
+}
+// brilho (reflexo do sol) por nível: aço, ouro, cobre e sangue molhado
+float paintGloss(float tone) {
+  int i = paintLevel(tone);
+  return i == 12 ? 0.75 : i == 8 ? 0.55 : i == 1 ? 0.45 : i == 13 ? 0.3 : 0.0;
+}
+// contorno por nível: a mancha de sangue quase sem traço (é líquido no chão, não um objeto)
+float paintInk(float tone) { return paintLevel(tone) == 13 ? 0.25 : 1.0; }
 `;
 
 /** Formas dos 22 tipos do catálogo e as peças comuns (Hit, take, rockAt…). Precisa de NOISE e PROP_MATERIAL_GLSL antes. */
@@ -503,7 +553,8 @@ Hit tent(vec2 q, float seed) {
     take(o, 0.03 - length(q - stake), 0.08, M_WOOD, 0.5);
   }
   float body = sdBox(q, vec2(L, W));
-  take(o, body, 0.95 - abs(q.y) / W * 0.75, M_CLOTH, 0.85 + 0.1 * hash12(vec2(seed, 1.0)));
+  // lona até 0,92: acima de 0,93 o tecido é palha (foto de detalhe)
+  take(o, body, 0.95 - abs(q.y) / W * 0.75, M_CLOTH, 0.85 + 0.07 * hash12(vec2(seed, 1.0)));
   if (o.mat == M_CLOTH && body > 0.0) {
     o.edge = min(body, abs(q.y));
     float into = q.x - (L - 0.3);

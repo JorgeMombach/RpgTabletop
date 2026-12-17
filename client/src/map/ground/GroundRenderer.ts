@@ -1,5 +1,5 @@
 import { isWaterTerrain, TERRAIN_CHUNK_CELLS, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type MapQuality, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
-import { bindTextures, createTexture, drawToImage, imageTexture, linkProgram, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
+import { bindTextures, createTexture, finishImageRead, forgetImageRead, imageTexture, linkProgram, ProgramCache, startImageRead, uniformOf, useVertices, vertexBuffer, type GroundView, type PendingImage, type Program } from "./glKit";
 import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment, WET_FRAGMENT } from "./terrainShader";
 import { LightPass, type LightingInput } from "./lightPass";
 import { TorchPass } from "./torchPass";
@@ -22,6 +22,7 @@ import { GridPass, type GridInput } from "./gridPass";
 import { GPU_PREFERENCE, rememberGpu } from "./gpuName";
 import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
+import type { PropDetailImage } from "../props/propDetails";
 import type { PropDrag } from "../props/propLayout";
 import type { WaterGpuField } from "./waterTypes";
 import { addCount, groundDiagnostics } from "./groundDiagnostics";
@@ -164,6 +165,8 @@ export class GroundRenderer {
   private terrainQuality = TERRAIN_QUALITY.auto;
   /** Amostras do painel Construir já desenhadas (B-13), pela chave do pedido. */
   private readonly swatches = new Map<string, HTMLCanvasElement>();
+  /** Amostras pedidas à placa e ainda a caminho (B-23: lidas sem esperar por ela). */
+  private readonly swatchReads = new Map<string, PendingImage>();
   /** Terrenos que aparecem em algum pedaço pintado. */
   private present = new Set<TerrainId>();
   /** Luz da cena do último desenho do relevo (a face muda com ela). */
@@ -249,15 +252,16 @@ export class GroundRenderer {
   /**
    * Começa a compilar o que a ferramenta escolhida vai desenhar: o desenho de parede (ou a porta/janela), o material
    * de piso ou o terreno do pincel (água: também a água animada). Compilar trava a placa um instante na primeira vez
-   * (Direct3D); assim isso acontece ao escolher, não no meio do traço.
+   * (Direct3D); assim isso acontece ao escolher, não no meio do traço. A moldura (B-26) compila ao abrir o mapa.
    */
-  warm(choice: { wall?: WallStyle | "opening"; floor?: FloorMaterial; terrain?: TerrainId; bridge?: BridgeKind; stair?: StairShape; props?: true }) {
+  warm(choice: { wall?: WallStyle | "opening"; floor?: FloorMaterial; terrain?: TerrainId; bridge?: BridgeKind; stair?: StairShape; props?: true; frame?: true }) {
     if (this.gl.isContextLost()) return;
     if (choice.wall) this.walls.warm(choice.wall);
     if (choice.floor) this.floor.warm(choice.floor);
     if (choice.bridge) this.bridges.warm(choice.bridge);
     if (choice.stair) this.stairs.warm(choice.stair);
     if (choice.props) this.props.warm();
+    if (choice.frame) this.frame.warm();
     const terrain = choice.terrain;
     if (terrain) {
       this.terrain.warm(terrain, () => terrainLayerFragment(terrain));
@@ -290,10 +294,13 @@ export class GroundRenderer {
     this.stairs.setDraft(stair, relief);
   }
 
-  /** Objetos da cena e o relevo (a base de cada um): as imagens dos objetos são refeitas no próximo desenho. */
-  setProps(props: MapProp[], relief: ReliefChunks) {
+  /**
+   * Objetos da cena, o relevo (a base de cada um) e o terreno (barco na água boia): as imagens dos objetos são refeitas
+   * no próximo desenho.
+   */
+  setProps(props: MapProp[], relief: ReliefChunks, terrain: TerrainChunks) {
     if (this.gl.isContextLost()) return;
-    this.props.setProps(props, relief);
+    this.props.setProps(props, relief, terrain);
   }
 
   /** Copas com token embaixo (meio transparentes e paradas). */
@@ -454,9 +461,15 @@ export class GroundRenderer {
     this.relief.setSun(scene);
   }
 
-  /** Ainda há relevo a calcular ou programa das paredes compilando (precisa de mais quadros). */
+  /** Ainda há relevo a calcular ou algum programa em uso compilando (precisa de mais quadros). */
   get busy(): boolean {
-    return this.relief.pending || this.walls.pending || this.terrain.pending || this.dust.pending || this.floor.pending || this.water.pending || this.bridges.pending || this.stairs.pending || this.props.pending || this.effects.pending || this.torchesPending;
+    return this.relief.pending || this.walls.pending || this.terrain.pending || this.dust.pending || this.floor.pending || this.water.pending || this.bridges.pending || this.stairs.pending || this.props.pending || this.effects.pending || this.frame.pending || this.torchesPending;
+  }
+
+  /** Fotos de detalhe dos objetos (B-28, propDetails.ts). */
+  setPropDetails(images: PropDetailImage[]) {
+    if (this.gl.isContextLost()) return;
+    this.props.setDetails(images);
   }
 
   /** Aquarelas (na ordem de `TERRAINS`, já com o ajuste de cor) e a terra do barranco da água. */
@@ -467,6 +480,7 @@ export class GroundRenderer {
     this.watercolors = watercolors.map((image) => imageTexture(gl, image));
     // as amostras do painel leem as aquarelas: refeitas com as novas
     this.swatches.clear();
+    this.forgetSwatchReads();
     this.water.setDirt(dirt);
     this.terrainDirty = true;
   }
@@ -563,6 +577,11 @@ export class GroundRenderer {
     this.water.setFields(fields);
   }
 
+  /** Cena fechada: lago e rio bem mais escuros (B-35). */
+  setIndoorWater(indoor: boolean) {
+    this.water.setIndoor(indoor);
+  }
+
   /** Alguma água aparece na tela agora (para não animar à toa). */
   visibleWater(view: GroundView): boolean {
     return this.water.visible(view);
@@ -592,6 +611,7 @@ export class GroundRenderer {
     const width = Math.max(1, Math.round(view.width * ratio));
     const height = Math.max(1, Math.round(view.height * ratio));
     const fits = options.keepCanvas === true && canvas.width >= width && canvas.height >= height;
+    this.gestureDraw = options.keepCanvas === true;
     if (!fits && (canvas.width !== width || canvas.height !== height)) {
       canvas.width = width;
       canvas.height = height;
@@ -746,6 +766,12 @@ export class GroundRenderer {
     this.pass(null);
   }
 
+  /**
+   * O último desenho completo foi do meio de um arraste ou zoom (`keepCanvas`): a chuva no ar sai em meia resolução,
+   * nele e nos desenhos só do clima que vêm depois dele no mesmo tamanho (B-39).
+   */
+  private gestureDraw = false;
+
   /** Teste de desempenho (B-08): o passo que está sendo medido e quando começou. */
   private passLabel: string | null = null;
   private passStarted = 0;
@@ -830,14 +856,20 @@ export class GroundRenderer {
     const skipGlow = !glowNow && this.weatherGlowBlank;
     this.weatherGlowBlank = !glowNow;
     // A cobertura do chão (poças, neve, molhado) é macia: meia resolução, ampliada (B-08). A chuva e o que brilha no ar
-    // têm riscos e pontos finos e ficam na resolução do canvas.
+    // têm riscos e pontos finos e ficam na resolução do canvas; no arraste e no zoom, a chuva também vai em meia (B-39:
+    // era o passo que mais pesava no gesto, e com o mapa andando os riscos finos não fazem falta; volta nítida ao soltar).
     this.pass("weatherCover");
     this.keepHalf("weatherGround", width, height, (halfWidth, halfHeight) => this.weather.drawCover(view, halfWidth, halfHeight, now, ground));
+    if (this.gestureDraw) {
+      this.pass("weatherAir");
+      this.keepHalf("weatherAir", width, height, (halfWidth, halfHeight) => this.weather.drawAir(view, halfWidth, halfHeight, now));
+    }
     for (const [label, draw, target] of [
       ["weatherAir", () => this.weather.drawAir(view, width, height, now), "weatherAir"],
       ["weatherGlow", () => this.weather.drawGlow(view, width, height, now), "weatherGlow"],
     ] as const) {
       if (skipGlow && target === "weatherGlow") continue;
+      if (this.gestureDraw && target === "weatherAir") continue;
       this.pass(label);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);
@@ -1362,7 +1394,8 @@ export class GroundRenderer {
    * Amostra para o painel Construir (B-13): um pedaço do desenho de verdade (os mesmos programas do mapa), de dia, no
    * chão plano, com `cellPx` pontos por casa; guardada depois da primeira vez. Água e mar saem da aquarela da água (a
    * da passada do pincel; a água animada depende dos campos do Worker). A ponte vai sobre água funda; a escada, sobre
-   * terra. `null` enquanto as aquarelas ou algum programa não estão prontos (quem pede tenta de novo).
+   * terra. `null` enquanto as aquarelas ou algum programa não estão prontos e enquanto a placa desenha (a imagem é lida
+   * sem esperar por ela, B-23): quem pede tenta de novo.
    */
   swatch(sample: GroundSample, width: number, height: number, cellPx: number): HTMLCanvasElement | null {
     const { gl } = this;
@@ -1370,6 +1403,15 @@ export class GroundRenderer {
     const cached = this.swatches.get(key);
     if (cached) return cached;
     if (gl.isContextLost() || this.watercolors.length !== TERRAINS.length) return null;
+    // já pedida à placa (B-23): pega se chegou; sem esperar por ela
+    const asked = this.swatchReads.get(key);
+    if (asked) {
+      const image = finishImageRead(gl, asked);
+      if (image === undefined) return null;
+      this.swatchReads.delete(key);
+      if (image) this.swatches.set(key, image);
+      return image;
+    }
     const view: GroundView = { offsetX: 0, offsetY: 0, cellPx, stageX: width / 2, stageY: height / 2, scale: 1, width, height, pixelRatio: 1 };
     const scene = SCENE_LIGHT.day;
     // o terreno cobrindo o alvo inteiro: pesos de um texel só, cheios no canal dele (sem borda pintada à vista)
@@ -1389,7 +1431,7 @@ export class GroundRenderer {
       return drawn;
     };
     const flat = { blank: this.blank, bindRelief: () => false };
-    const image = drawToImage(gl, width, height, () => {
+    const pending = startImageRead(gl, width, height, () => {
       switch (sample.kind) {
         case "terrain":
           return ground(sample.id);
@@ -1405,13 +1447,21 @@ export class GroundRenderer {
           return ground("dirt") && this.stairs.drawSample(sample.id, view, width, height, scene, flat);
       }
     });
-    if (image) this.swatches.set(key, image);
-    return image;
+    // a imagem sai num dos próximos pedidos (quem pede já tenta de novo)
+    if (pending) this.swatchReads.set(key, pending);
+    return null;
   }
 
 
+  /** Desiste das amostras a caminho (arte nova ou motor desfeito). */
+  private forgetSwatchReads() {
+    for (const pending of this.swatchReads.values()) forgetImageRead(this.gl, pending);
+    this.swatchReads.clear();
+  }
+
   dispose() {
     const { gl } = this;
+    this.forgetSwatchReads();
     if (this.half) {
       gl.deleteTexture(this.half.texture);
       gl.deleteFramebuffer(this.half.framebuffer);

@@ -15,6 +15,8 @@ import { SCATTER_SETS, type ScatterSet } from "./scatter";
 import { GPU_PROP_KINDS } from "./props/propPass";
 import { useGroundOutputs } from "./ground/groundOutputs";
 import { GroundRenderer } from "./ground/GroundRenderer";
+import { loadIconCache, useIconCache } from "./iconCache";
+import { propIconImage, PROP_ICON_SIZE } from "./propIcons";
 import { movePropDraft } from "./props/propDrag";
 
 export const PROP_LABEL: Record<PropKind, MessageKey> = {
@@ -45,6 +47,28 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
   pine: "props.pine",
   palm: "props.palm",
   tallGrass: "props.tallGrass",
+  rowboat: "props.rowboat",
+  sailboat: "props.sailboat",
+  wreckage: "props.wreckage",
+  skeleton: "props.skeleton",
+  sword: "props.sword",
+  axe: "props.axe",
+  spear: "props.spear",
+  shield: "props.shield",
+  arrows: "props.arrows",
+  blood: "props.blood",
+  campfireOut: "props.campfireOut",
+  cartTipped: "props.cartTipped",
+  barrelBroken: "props.barrelBroken",
+  crateBroken: "props.crateBroken",
+  fence: "props.fence",
+  signpost: "props.signpost",
+  bedroll: "props.bedroll",
+  shackles: "props.shackles",
+  cage: "props.cage",
+  coins: "props.coins",
+  pottery: "props.pottery",
+  tapestry: "props.tapestry",
 };
 
 /** Centro do objeto em pixels do mapa. */
@@ -261,35 +285,38 @@ export function tokenSpots(tokens: CombatantView[]): string {
   return tokens.map((c) => (c.pos ? `${c.pos.col},${c.pos.row}` : "")).join("|");
 }
 
-/** Tentativas do ícone da placa enquanto o programa compila ou as aquarelas carregam (uma a cada 400 ms). */
-const ICON_TRIES = 20;
+/** Espera entre as tentativas do ícone da placa enquanto o programa compila ou as aquarelas carregam. */
+const ICON_RETRY_MS = 400;
 
 /**
  * O desenho do objeto no catálogo. Com a placa de vídeo, o quadrado fica vazio até o desenho dela ficar pronto (B-14:
- * nunca o desenho antigo trocando pelo novo); o antigo só sem placa, para tipo que ela não desenha ou se ela não
- * responde depois de todas as tentativas.
+ * nunca o desenho antigo trocando pelo novo), tentando até conseguir (B-23: desistir deixava o antigo para sempre); o
+ * antigo só sem placa, se ela falhou ou para tipo que ela não desenha.
  */
-export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number }) {
+export function PropIcon({ kind, size = PROP_ICON_SIZE }: { kind: PropKind; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const gpuIcon = useGroundOutputs((state) => state.propIcon);
   const groundFailed = useApp((state) => state.groundFailed);
+  const cacheLoaded = useIconCache((state) => state.loaded);
+  useEffect(loadIconCache, []);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
     // o motor pode ainda não ter nascido (`gpuIcon` nulo logo ao abrir a página): esperado, não é falta de placa
     const gpuExpected = GPU_PROP_KINDS.has(kind) && GroundRenderer.supported() && !groundFailed;
     let timer = 0;
-    let tries = 0;
     const paint = () => {
-      const icon = gpuExpected && gpuIcon ? gpuIcon(kind, size * 2) : null;
+      // o guardado entre aberturas (B-23) ou o feito agora pela placa
+      const icon = gpuExpected && cacheLoaded ? propIconImage(gpuIcon, kind, size * 2) : null;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, size * 2, size * 2);
       if (icon) {
         ctx.drawImage(icon, 0, 0);
         return;
       }
-      if (gpuExpected && tries++ < ICON_TRIES) {
-        timer = window.setTimeout(paint, 400);
+      if (gpuExpected) {
+        // sem o banco lido ou sem motor, o efeito roda de novo quando eles chegam
+        if (cacheLoaded && gpuIcon) timer = window.setTimeout(paint, ICON_RETRY_MS);
         return;
       }
       ctx.setTransform(2, 0, 0, 2, 0, 0);
@@ -298,7 +325,7 @@ export function PropIcon({ kind, size = 34 }: { kind: PropKind; size?: number })
     };
     paint();
     return () => window.clearTimeout(timer);
-  }, [kind, size, gpuIcon, groundFailed]);
+  }, [kind, size, gpuIcon, groundFailed, cacheLoaded]);
   return <canvas ref={ref} width={size * 2} height={size * 2} style={{ width: size, height: size, display: "block" }} aria-hidden />;
 }
 

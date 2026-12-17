@@ -94,7 +94,8 @@ function LoopChannel({ state, channel, label }: { state: ClientState; channel: S
   );
 }
 
-async function fireSfx(source: SoundSource) {
+/** Toca um efeito sonoro para a mesa (painel Som e busca Ctrl+K). */
+export async function fireSfx(source: SoundSource) {
   const res = await socket.timeout(5000).emitWithAck("sound:sfx", source).catch(() => ({ ok: false as const, error: tr("common.noServer") }));
   if (!res.ok) toast({ kind: "error", text: localizeError(res) });
 }
@@ -124,7 +125,7 @@ export function SoundPanel({ state }: { state: ClientState }) {
   const library = state.soundLibrary;
 
   return (
-    <Panel title={t("sound.title")}>
+    <Panel title={t("sound.title")} anchor="sound">
       <LoopChannel state={state} channel="music" label={t("sound.music")} />
       <LoopChannel state={state} channel="ambient" label={t("sound.ambient")} />
       <LoopChannel state={state} channel="ambient2" label={t("sound.ambient2")} />

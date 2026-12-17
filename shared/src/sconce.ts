@@ -20,7 +20,9 @@ const SCONCE_INSET = 0.12;
  * Longe de qualquer parede, `null`.
  */
 export function snapSconce(pointer: { x: number; y: number }, walls: Wall[]): { col: number; row: number; facing: number } | null {
-  let best: { distance: number; x: number; y: number; nx: number; ny: number } | null = null;
+  // Distâncias ao quadrado, só com produto: o gerador de cena usa esta função e precisa das mesmas contas no navegador
+  // e no servidor (ADR-25); `Math.hypot` pode diferir no último bit entre motores.
+  let best: { distanceSquared: number; x: number; y: number; nx: number; ny: number } | null = null;
   for (const wall of walls) {
     if (wall.door || wall.window) continue;
     const dx = wall.to.col - wall.from.col;
@@ -30,8 +32,8 @@ export function snapSconce(pointer: { x: number; y: number }, walls: Wall[]): { 
     const along = Math.max(0, Math.min(1, ((pointer.x - wall.from.col) * dx + (pointer.y - wall.from.row) * dy) / lengthSquared));
     const x = wall.from.col + along * dx;
     const y = wall.from.row + along * dy;
-    const distance = Math.hypot(pointer.x - x, pointer.y - y);
-    if (distance > SCONCE_SNAP || (best && distance >= best.distance)) continue;
+    const distanceSquared = (pointer.x - x) * (pointer.x - x) + (pointer.y - y) * (pointer.y - y);
+    if (distanceSquared > SCONCE_SNAP * SCONCE_SNAP || (best && distanceSquared >= best.distanceSquared)) continue;
     // a normal da parede, para o lado do ponteiro
     const length = Math.sqrt(lengthSquared);
     let nx = -dy / length;
@@ -40,7 +42,7 @@ export function snapSconce(pointer: { x: number; y: number }, walls: Wall[]): { 
       nx = -nx;
       ny = -ny;
     }
-    best = { distance, x, y, nx, ny };
+    best = { distanceSquared, x, y, nx, ny };
   }
   if (!best) return null;
   const cent = (value: number) => Math.round(value * 100) / 100 + 0;

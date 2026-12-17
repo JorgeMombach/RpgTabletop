@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { COINS, LIMITS, type Coins, type Combatant, type Recharge, type SavedAttack } from "@rpg/shared";
+import { COINS, LIMITS, isAttackElement, type AttackElement, type Coins, type Combatant, type Recharge, type SavedAttack } from "@rpg/shared";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt, requireString } from "../validate";
@@ -48,6 +48,13 @@ export function damageOf(raw: unknown): string | undefined {
   return s;
 }
 
+/** Efeito do ataque no mapa (B-30): vazio = o app adivinha pelo nome. Fica fora de `attackFields` (arma do baú não tem). */
+export function elementOf(raw: unknown): { element: AttackElement } | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined;
+  if (!isAttackElement(raw)) fail("Efeito do ataque inválido.");
+  return { element: raw };
+}
+
 /** Nome, bônus e dano de um ataque (ficha e template): precisa de um dos dois números. */
 export function attackFields(raw: unknown) {
   const a = (raw ?? {}) as Record<string, unknown>;
@@ -63,7 +70,7 @@ export function attacksOf(raw: unknown): SavedAttack[] | undefined {
   if (raw === undefined) return undefined;
   if (!Array.isArray(raw)) fail("Ataques inválidos.");
   if (raw.length > LIMITS.attacks) fail("Limite de {n} ataques.", { n: LIMITS.attacks });
-  return raw.map((a) => ({ id: randomUUID(), ...attackFields(a) }));
+  return raw.map((attack: unknown) => ({ id: randomUUID(), ...attackFields(attack), ...elementOf(typeof attack === "object" && attack !== null && "element" in attack ? attack.element : undefined) }));
 }
 
 function restKind(raw: unknown): "short" | "long" {
@@ -165,11 +172,12 @@ export const sheetHandlers: HandlerMap = {
 
   "attack:upsert": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    const fields = attackFields(payload);
+    const fields = { ...attackFields(payload), ...elementOf(payload.element) };
     if (payload.attackId !== undefined) {
       const a = findIn(c.attacks, payload.attackId, "Ataque");
       delete a.bonus;
       delete a.damage;
+      delete a.element;
       Object.assign(a, fields);
       return [a.id];
     }
@@ -212,11 +220,11 @@ export const sheetHandlers: HandlerMap = {
     const note = optLine(payload.note, LIMITS.spellNote);
     const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Bônus de ataque", -20, 40);
     const damage = damageOf(payload.damage);
-    const fields = { name, qty, ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }) };
+    const fields = { name, qty, ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }), ...elementOf(payload.element) };
     if (payload.itemId !== undefined) {
       const item = findIn(c.inventory, payload.itemId, "Item");
       const wielded = item.wielded && (bonus !== undefined || damage);
-      for (const k of ["note", "bonus", "damage", "wielded"] as const) delete item[k];
+      for (const k of ["note", "bonus", "damage", "element", "wielded"] as const) delete item[k];
       Object.assign(item, fields, wielded && { wielded: true });
       return [item.id];
     }

@@ -1,6 +1,6 @@
 {
   "name": "rpg-tabletop",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -16,13 +16,16 @@
     "typecheck": "tsc -p shared && tsc -p server && tsc -p client && tsc -p desktop",
     "test": "npm test -w server",
     "package": "node scripts/package.mjs",
+    "logo": "node scripts/make-logo.mjs",
     "icon": "electron scripts/make-icon.cjs",
     "app": "node scripts/package.mjs --run",
     "paginas": "node scripts/paginas.mjs"
   },
   "devDependencies": {
+    "@fontsource/medievalsharp": "^5.3.1",
     "concurrently": "^9.1.2",
     "esbuild": "^0.28.2",
+    "opentype.js": "^2.0.2",
     "typescript": "^5.8.3"
   }
 }

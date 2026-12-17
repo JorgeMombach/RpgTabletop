@@ -145,6 +145,8 @@ export const floorHandlers: HandlerMap = {
       battle.walls,
       battle.map.wallStyle ?? "stone",
       battle.map.frame,
+      // ladrilho, mosaico e tapete pulam a água (B-25)
+      battle.terrain,
     );
     if (!changed) fail("Clique dentro de um lugar fechado por paredes.");
     commit(store, next, changed);

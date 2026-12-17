@@ -219,3 +219,36 @@ describe("transformar efeito (E24)", () => {
     assert.equal(fx(teia), undefined);
   });
 });
+
+describe("dano por turno do efeito (B-27)", () => {
+  it("o efeito guarda a expressão (como o app escreve) e o tipo; expressão inválida é recusada", async () => {
+    const { g } = await setup();
+    const [fogo] = idsOf(await act(g, "effect:add", { name: "Muralha de fogo", preset: "fire", area: AREA, damage: { dice: "2d6 + 1", type: "  fogo " } }));
+    assert.deepEqual(fx(fogo).damage, { dice: "2d6+1", type: "fogo" });
+    assert.match(errorOf(await act(g, "effect:add", { name: "X", preset: "fire", area: AREA, damage: { dice: "muito", type: "" } })), /Não entendi/);
+    const [teia] = idsOf(await act(g, "effect:add", { name: "Teia", preset: "web", area: AREA }));
+    assert.equal(fx(teia).damage, undefined, "sem dano, o campo não existe");
+  });
+
+  it("quem pode mexer no efeito muda ou tira o dano; outro jogador não", async () => {
+    const { g, ana, bia, thorin } = await setup();
+    const [id] = idsOf(await act(ana, "effect:add", effect({ casterId: thorin })));
+    assert.ok((await act(ana, "effect:damage", { id, damage: { dice: "1d4", type: "ácido" } })).ok);
+    assert.deepEqual(fx(id).damage, { dice: "1d4", type: "ácido" });
+    assert.match(errorOf(await act(bia, "effect:damage", { id, damage: null })), /Só quem criou/);
+    assert.ok((await act(g, "effect:damage", { id, damage: null })).ok);
+    assert.equal(fx(id).damage, undefined);
+  });
+
+  it("transformar troca o dano; ao voltar ao anterior, volta o dano de antes", async () => {
+    const { g, bia, lia, thorin } = await setup();
+    const [lago] = idsOf(await act(g, "effect:add", { name: "Lago", preset: "water", area: AREA }));
+    await act(bia, "effect:transform", { id: lago, preset: "electric", casterId: lia, rounds: 1, revert: true, damage: { dice: "3d6", type: "elétrico" } });
+    assert.deepEqual(fx(lago).damage, { dice: "3d6", type: "elétrico" });
+    await act(g, "init:set", { id: lia, value: 20 });
+    await act(g, "init:set", { id: thorin, value: 10 });
+    await act(g, "combat:start", {}); // turno da Lia: a duração acaba e volta a ser Lago
+    assert.equal(fx(lago).preset, "water");
+    assert.equal(fx(lago).damage, undefined, "o Lago não dava dano");
+  });
+});

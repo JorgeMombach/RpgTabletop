@@ -104,7 +104,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
         <Menu position="top-start" shadow="md" withinPortal>
           <Menu.Target>
             <Tooltip label={t("selected.moreTip")}>
-              <Button variant="default" leftSection={<IconDots size={14} />} rightSection={<IconChevronUp size={12} />}>
+              <Button data-tour="selected-more" variant="default" leftSection={<IconDots size={14} />} rightSection={<IconChevronUp size={12} />}>
                 {t("selected.more")}
               </Button>
             </Tooltip>
@@ -193,7 +193,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
 
   if (!c && mobView) {
     return (
-      <Panel title={t("selected.title")} aside={close}>
+      <Panel title={t("selected.title")} anchor="selected" aside={close}>
         <Group gap="sm" wrap="nowrap">
           <CombatantAvatar c={mobView} />
           <div style={{ minWidth: 0 }}>
@@ -214,7 +214,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
 
   if (!c) {
     return (
-      <Panel title={t("selected.title")}>
+      <Panel title={t("selected.title")} anchor="selected">
         <EmptyState icon={IconPointer} title={t("empty.selected")} text={t(gm ? "selected.emptyGm" : "selected.empty")} />
       </Panel>
     );
@@ -231,7 +231,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
   const slots = Object.values(c.spellSlots ?? {}).some((x) => x && x.max > 0);
 
   return (
-    <Panel title={t("selected.title")} aside={close}>
+    <Panel title={t("selected.title")} anchor="selected" aside={close}>
       <Group gap="sm" wrap="nowrap">
         <CombatantAvatar c={c} />
         <div style={{ minWidth: 0, flex: 1 }}>

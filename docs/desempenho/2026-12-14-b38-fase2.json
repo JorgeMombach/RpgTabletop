@@ -1,0 +1,27 @@
+{
+  "when": "2026-12-15T03:10:00.000Z",
+  "version": "2.17.0",
+  "build": "produção (VITE_BENCH=1, node dist/server.cjs --port 3998); connections não medido (rota só no --dev), uma aba só conferida à mão",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 1,
+  "scenarios": {
+    "chat": { "frames": 279, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.6, "heapMb": 167.7, "gl": { "textures": 91, "buffers": 74, "programs": 93, "framebuffers": 12 } },
+    "wind": { "frames": 364, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.2, "heapMb": 131.9, "gl": { "textures": 91, "buffers": 74, "programs": 93, "framebuffers": 12 } },
+    "attacks": { "frames": 197, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 66.7, "heapMb": 221.5, "gl": { "textures": 91, "buffers": 74, "programs": 93, "framebuffers": 12 } },
+    "dayCycle": { "frames": 443, "medianMs": 16.8, "p95Ms": 66.7, "worstMs": 283.2, "heapMb": 157.5, "gl": { "textures": 91, "buffers": 74, "programs": 93, "framebuffers": 12 } }
+  },
+  "porEnvio": {
+    "_leia": "mediana por envio do estado (state:full), com os mesmos cronômetros temporários da fase 1; compare com 2026-12-14-b38-fase1.json",
+    "chat": { "acao": "chat:send", "n": 12, "renderMs": 4.7, "shareMs": 0.5, "bytes": 30765, "DesktopShell": 1, "BattleMap": 0, "maxRenderMs": 7 },
+    "wind": { "acao": "weather:set", "n": 43, "renderMs": 14.2, "shareMs": 0.5, "bytes": 31698, "DesktopShell": 1, "BattleMap": 1, "GroundLayer": 2, "BattleMapMs": 5.7, "maxRenderMs": 20 },
+    "attacks": { "acao": "dice:roll", "n": 16, "renderMs": 7.6, "shareMs": 0.5, "bytes": 37698, "DesktopShell": 1, "BattleMap": 0, "maxRenderMs": 12 },
+    "dayCycle": { "acao": "weather:set", "n": 98, "renderMs": 19.8, "shareMs": 0.7, "bytes": 40999, "DesktopShell": 1, "BattleMap": 1, "GroundLayer": 2, "BattleMapMs": 11.1, "setLightingMs": 0.1, "maxRenderMs": 148 }
+  },
+  "regioesBuildDeProfiling": {
+    "_leia": "tempo de render do React por região da casca (<Profiler>, build de profiling sem minificar: um pouco mais lento), antes → depois das mudanças nos painéis",
+    "chat": { "painelDados": "13 → 3,2", "casca": "15,6 → 5,5" },
+    "rolagem": { "painelDados": "17 → 5,4", "casca": "19,2 → 7,6" },
+    "vento": { "painelDados": "10,2 → 0", "colunaEsquerda": "6 → 5,8 (o painel de clima mostra o vento)", "mapa": "1,4" }
+  }
+}

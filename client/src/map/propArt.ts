@@ -736,6 +736,26 @@ const still =
   (ctx: CanvasRenderingContext2D, c: number, seed: number): void =>
     painter(sameTarget(ctx), c, seed);
 
+/**
+ * Tipos da 2.18 (B-28) sem desenho próprio no canvas 2D: só a placa de vídeo os desenha. Sem WebGL 2 (ou com o chão
+ * falhando), uma marca simples na cor do material, para o objeto não sumir do mapa nem do painel.
+ */
+function marker(color: string) {
+  return (ctx: CanvasRenderingContext2D, c: number): void => {
+    shadowed(ctx, c * 0.08, 1, () => {
+      ctx.beginPath();
+      ctx.arc(0, 0, c * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    });
+    ctx.lineWidth = c * 0.03;
+    ctx.strokeStyle = "rgba(0,0,0,.6)";
+    ctx.stroke();
+  };
+}
+const WOOD_MARK = marker(WOODS[0]);
+const METAL_MARK = marker("#8c9096");
+
 const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: number) => void> = {
   tree: still(tree),
   bush: still(bush),
@@ -764,6 +784,28 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   pine: still(pine),
   palm: still(palm),
   tallGrass: still(tallGrass),
+  rowboat: WOOD_MARK,
+  sailboat: WOOD_MARK,
+  wreckage: WOOD_MARK,
+  skeleton: marker("#d8d0b8"),
+  sword: METAL_MARK,
+  axe: METAL_MARK,
+  spear: WOOD_MARK,
+  shield: marker("#7a3b2a"),
+  arrows: WOOD_MARK,
+  blood: marker("#5e0f0c"),
+  campfireOut: marker("#3a3330"),
+  cartTipped: WOOD_MARK,
+  barrelBroken: WOOD_MARK,
+  crateBroken: WOOD_MARK,
+  fence: WOOD_MARK,
+  signpost: WOOD_MARK,
+  bedroll: marker("#6b5a3e"),
+  shackles: METAL_MARK,
+  cage: METAL_MARK,
+  coins: marker("#c9a23a"),
+  pottery: marker("#a0583a"),
+  tapestry: marker("#7a2e3a"),
 };
 
 /** Desenha o objeto em volta de (0, 0); `c` = lado da casa já com o tamanho do objeto. */

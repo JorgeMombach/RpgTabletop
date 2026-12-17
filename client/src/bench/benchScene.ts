@@ -49,7 +49,8 @@ function seeded(seed: number): () => number {
   };
 }
 
-export async function buildBenchScene(): Promise<BenchScene> {
+/** Monta uma cena de teste (por padrão a pesada; `fill` troca o conteúdo, como a praia do B-39). */
+export async function buildBenchScene(fill: () => Promise<void> = fillBenchScene): Promise<BenchScene> {
   const previousSceneId = currentState().sceneId;
   const [sceneId] = await must(act("scene:add", { name: SCENE_NAME }), "Criar a cena");
   if (!sceneId) throw new Error("A cena de teste não veio com id.");
@@ -57,7 +58,7 @@ export async function buildBenchScene(): Promise<BenchScene> {
   await until(() => currentState().sceneId === sceneId);
   const scene = { previousSceneId, sceneId };
   try {
-    await fillBenchScene();
+    await fill();
   } catch (error) {
     // montagem pela metade: a cena de teste não fica para trás
     await removeBenchScene(scene);
@@ -119,6 +120,51 @@ async function fillBenchScene() {
   await must(act("fog:set", { enabled: true }), "Névoa");
   await must(act("weather:set", { kind: "rain", intensity: 0.6, wind: 20, light: "night" }), "Chuva à noite");
   await until(() => currentState().battle.props.length > 0 && currentState().battle.torches.length === 20);
+}
+
+/**
+ * A cena simples do dono (B-39): 30 × 20 casas, areia à esquerda e mar à direita, 3 tokens na areia, 6 palmeiras, um
+ * barquinho na água, destroços na beira e 3 tochas, com chuva à noite. Sem névoa, sem relevo e sem paredes: arrastar
+ * essa cena caía abaixo de 30 fps.
+ */
+export async function fillBeachScene() {
+  await must(act("battle:grid", { frame: { cols: 30, rows: 20, style: "bronze" } }), "Moldura");
+  await must(paintTerrainStroke({ terrain: "sand", radius: 1, strength: 1, points: [], rect: { from: { x: 0, y: 0 }, to: { x: 30, y: 20 } } }), "Areia");
+  await must(paintTerrainStroke({ terrain: "sea", radius: 1, strength: 1, points: [], rect: { from: { x: 17, y: 0 }, to: { x: 30, y: 20 } } }), "Mar");
+  const palms = [
+    [3, 3],
+    [6, 14],
+    [9, 6],
+    [11, 17],
+    [13, 2],
+    [4, 9],
+  ];
+  const props = [
+    ...palms.map(([col, row], index) => ({ kind: "palm" as const, col, row, seed: index + 1 })),
+    { kind: "rowboat" as const, col: 20, row: 9, rotation: 30, seed: 3 },
+    { kind: "wreckage" as const, col: 16, row: 12, seed: 5 },
+    { kind: "wreckage" as const, col: 15, row: 5, rotation: 120, seed: 9 },
+    { kind: "planks" as const, col: 14, row: 15, seed: 4 },
+  ];
+  await must(act("prop:addMany", { items: props }), "Objetos da praia");
+  for (const [col, row] of [
+    [7.5, 10.5],
+    [12.5, 8.5],
+    [10.5, 13.5],
+  ]) {
+    await must(act("maptorch:add", { col, row, style: "stick" }), "Tocha");
+  }
+  for (const [index, pos] of [
+    { col: 9, row: 9 },
+    { col: 11, row: 10 },
+    { col: 10, row: 11 },
+  ].entries()) {
+    const [mobId] = await must(act("mob:add", { name: `Praia ${index + 1}`, hpMax: 10, dexMod: 0 }), "Token");
+    if (!mobId) throw new Error("O token de teste não veio com id.");
+    await must(act("token:move", { id: mobId, pos }), "Token no mapa");
+  }
+  await must(act("weather:set", { kind: "rain", intensity: 0.6, wind: 20, light: "night" }), "Chuva à noite");
+  await until(() => currentState().battle.props.length === props.length && currentState().battle.torches.length === 3);
 }
 
 export async function removeBenchScene(scene: BenchScene) {

@@ -3,6 +3,7 @@ import { IconCheck, IconPencil, IconPlus, IconTrash, IconX } from "@tabler/icons
 import { LIMITS, type ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
+import { switchScene } from "../commands";
 import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
 import { useApp } from "../store";
@@ -32,13 +33,8 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   }
 
   async function open(s: SceneRow) {
-    // A iniciativa é da cena que sai: avisa antes de zerar uma ordem já rolada.
-    if (state.battle.combat.order.length > 0) {
-      const ok = await confirmAction({ title: t("scenes.switchTitle", { name: s.name }), message: t("scenes.switchMessage"), confirmLabel: t("scenes.open") });
-      if (!ok) return;
-    }
-    const res = await act("scene:switch", { id: s.id });
-    if (res.ok && bring && state.allies.length > 0) useApp.setState({ gathering: true, placing: null, tool: "move" });
+    const opened = await switchScene(state, s);
+    if (opened && bring && state.allies.length > 0) useApp.setState({ gathering: true, placing: null, tool: "move" });
   }
 
   async function remove(s: SceneRow) {
@@ -48,7 +44,7 @@ export function ScenesPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("scenes.title")}
+      title={t("scenes.title")} anchor="scenes"
       aside={
         <Tooltip label={t("scenes.addTip")}>
           <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} onClick={() => setAdding(true)}>
@@ -141,7 +137,7 @@ function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; act
 
   const detail = [s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
   return (
-    <Group gap={6} wrap="nowrap" className={`scene-row ${active ? "active" : ""}`}>
+    <Group gap={6} wrap="nowrap" className={`scene-row hover-row ${active ? "active" : ""}`}>
       <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
         <Text size="sm" fw={active ? 600 : 400} truncate title={s.name}>
           {s.name}
@@ -161,18 +157,21 @@ function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; act
           </Button>
         </Tooltip>
       )}
-      <Tooltip label={t("scenes.rename")}>
-        <ActionIcon size="sm" aria-label={t("scenes.rename")} onClick={() => setEditing(s.name)}>
-          <IconPencil size={14} />
-        </ActionIcon>
-      </Tooltip>
-      {!active && (
-        <Tooltip label={t("scenes.remove")}>
-          <ActionIcon size="sm" color="red" aria-label={t("scenes.remove")} onClick={onRemove}>
-            <IconTrash size={14} />
+      {/* Renomear e apagar: só com o mouse em cima (B-32). */}
+      <span className="row-actions">
+        <Tooltip label={t("scenes.rename")}>
+          <ActionIcon size="sm" aria-label={t("scenes.rename")} onClick={() => setEditing(s.name)}>
+            <IconPencil size={14} />
           </ActionIcon>
         </Tooltip>
-      )}
+        {!active && (
+          <Tooltip label={t("scenes.remove")}>
+            <ActionIcon size="sm" color="red" aria-label={t("scenes.remove")} onClick={onRemove}>
+              <IconTrash size={14} />
+            </ActionIcon>
+          </Tooltip>
+        )}
+      </span>
     </Group>
   );
 }

@@ -1,0 +1,112 @@
+{
+  "when": "2026-12-15T13:08:42.219Z",
+  "version": "2.17.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "connections": 1,
+  "mapQuality": "auto",
+  "cellPx": {
+    "fit": 50,
+    "close": 99
+  },
+  "passes": {
+    "paints": 17,
+    "reliefBake": 6.2,
+    "terrainBake": 1.3,
+    "waterBake": 1.2,
+    "groundBlits": 3.6,
+    "water": 4.2,
+    "dust": 2.7,
+    "copies": 18.9,
+    "walls": 1.3,
+    "props": 1.4,
+    "propsBelow": 3.5,
+    "propsAbove": 3.6,
+    "effects": 1.1,
+    "weather": 1.3,
+    "weatherCover": 4.2,
+    "weatherAir": 6.6,
+    "light": 1.2,
+    "lightHeights": 2.4,
+    "lightMap": 1.3,
+    "lightSunShadow": 1.3,
+    "lightReliefShadow": 1.2,
+    "lightHeightShadow": 1.2,
+    "lightShadowBlur": 1.2,
+    "lightRoofAmbient": 1.9,
+    "lightTorchMap": 24.9,
+    "lightAreas": 2.8,
+    "lightOut": 3.8,
+    "lightFlames": 3.6,
+    "lightTorches": 3.4,
+    "fog": 1.3,
+    "frame": 3.5,
+    "bands": 8.3
+  },
+  "variants": {
+    "stillFit": {
+      "frames": 117,
+      "fps": 58.4,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 33.4,
+      "resolution": 1,
+      "groundMs": 1.1,
+      "groundPaints": 60
+    },
+    "dragFit": {
+      "frames": 228,
+      "fps": 47.5,
+      "medianMs": 16.7,
+      "p95Ms": 33.5,
+      "worstMs": 167.2,
+      "resolution": 1,
+      "groundMs": 0.9,
+      "groundPaints": 131
+    },
+    "shakeFit": {
+      "frames": 216,
+      "fps": 47.4,
+      "medianMs": 16.8,
+      "p95Ms": 49.8,
+      "worstMs": 83.4,
+      "resolution": 1,
+      "groundMs": 0.8,
+      "groundPaints": 128
+    },
+    "stillClose": {
+      "frames": 120,
+      "fps": 59.9,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 17.2,
+      "resolution": 1,
+      "groundMs": 1,
+      "groundPaints": 61
+    },
+    "dragClose": {
+      "frames": 212,
+      "fps": 45.8,
+      "medianMs": 16.7,
+      "p95Ms": 33.6,
+      "worstMs": 283.6,
+      "resolution": 1,
+      "groundMs": 0.8,
+      "groundPaints": 120
+    },
+    "shakeClose": {
+      "frames": 197,
+      "fps": 43.3,
+      "medianMs": 16.8,
+      "p95Ms": 50,
+      "worstMs": 83.4,
+      "resolution": 1,
+      "groundMs": 0.7,
+      "groundPaints": 124
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "item": "B-26",
+  "rotulo": "moldura-antes",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "como": "dev no navegador do app Claude, 1600x900; cena rpgDev.cena('ponte'), 25 s parada (preparo do B-23 terminado); battle:grid { frame: { cols: 30, rows: 20, style: 'wood' } } com a página recém-aberta; quadros por requestAnimationFrame, long-animation-frame e cronômetro nas chamadas WebGL > 2 ms",
+  "quadroMaisLongoMs": 4760,
+  "scriptDoQuadro": "mensagem do socket.io (o estado chega e o chão desenha no mesmo quadro) 4491 ms",
+  "chamadasWebGL": [["getProgramParameter", 4193]],
+  "conclusao": "FramePass.draw compila o programa da moldura com linkProgram, esperando (getProgramParameter) no primeiro desenho: 4,2 s de página travada. O ladrilho da mesa (texImage2D/generateMipmap) não apareceu acima de 2 ms."
+}

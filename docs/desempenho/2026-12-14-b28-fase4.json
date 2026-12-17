@@ -1,0 +1,28 @@
+{
+  "label": "B-28 fase 4: cena com todos os objetos (rpgDev.cena(\"objetos-2-18\"))",
+  "when": "2026-12-14",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "scene": "40 x 24 casas, lago 14 x 10; os 48 tipos de antes uma vez e os 22 da 2.18 oito vezes cada (224 objetos), giros sorteados (os em pé assam uma forma por giro), barcos e destroços boiando (redesenho a cada quadro), entardecer (sombra do sol).",
+  "note": "Medido com bench.measure (intervalo entre quadros, ms: mediana, p95, pior; heap em MB). Mapa enquadrado e depois afastado 4 passos (a maior parte dos objetos na tela).",
+  "enquadrado": {
+    "parado (barcos balançando), 3 s": [16.7, 17, 17.2, 151.2],
+    "zoom 20 passos in e 20 out": [16.6, 17.1, 17.4, 147.9],
+    "arraste para a esquerda": [16.7, 17, 17.1, 158.2],
+    "arraste de volta": [16.7, 17, 17.3, 152.7]
+  },
+  "afastado": {
+    "parado, 3 s": [16.7, 17.1, 17.3, 158.7],
+    "arraste para a esquerda": [16.7, 17, 17.1, 158.7],
+    "arraste de volta": [16.7, 17, 17.1, 154.7]
+  },
+  "montagem": {
+    "note": "Montar a cena numa página recém-aberta (programas já aquecidos) leva ~6,6 s e tem um quadro de ~3,5 s sem script. Não é dos objetos: a cena \"mar\" (neve e mar, nenhum objeto) dá o mesmo quadro de ~3 s na primeira água da página (já conhecido, cenário firstWater do bench). Os 139 preparos de objetos da tela somaram 372 ms de placa (o primeiro uso de cada programa 1 a 11 ms; os outros mediana 2 ms, pior 8 ms), espalhados pelo orçamento por quadro. Montar de novo na mesma página: 2 s, pior quadro 100 ms (o estado chegando pelo socket).",
+    "freshPageSeconds": 6.6,
+    "freshPageWorstMs": 3566.7,
+    "terrainOnlySceneWorstMs": 3049.8,
+    "bakeGpuMsTotal": 372,
+    "samePageSeconds": 2,
+    "samePageWorstMs": 100.1
+  }
+}

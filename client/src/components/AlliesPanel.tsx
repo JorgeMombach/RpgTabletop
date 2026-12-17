@@ -29,7 +29,7 @@ export function AlliesPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("allies.title")}
+      title={t("allies.title")} anchor="allies"
       aside={
         <Group gap={4} wrap="nowrap">
           {gm && state.allies.length > 0 && <RestAllMenu />}

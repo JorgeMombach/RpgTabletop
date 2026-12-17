@@ -81,6 +81,12 @@ vec4 riverSample(vec2 uv) {
   vec4 d = texelFetch(uRiver, clamp(i + ivec2(1, 1), ivec2(0), top), 0);
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
+// Margem de pedra de lago e rio (4º canal do rio; B-35, caverna): 1 junto à terra de pedra ou relevo mais alto. Já vem
+// macia do Worker, então basta uma leitura (o assado consulta a margem muitas vezes por pixel).
+float rockBankAt(vec2 px) {
+  ivec2 size = textureSize(uRiver, 0);
+  return texelFetch(uRiver, clamp(ivec2(fieldUv(px) * vec2(size)), ivec2(0), size - 1), 0).a;
+}
 `;
 
 /** Retângulo do grupo: na tela (passo da água) ou ocupando a textura inteira (passo de assar). */
@@ -130,11 +136,12 @@ float halfWidthAt(vec2 px) { return texture(uSdfDeep, fieldUv(px)).b; }
 float bankW(vec2 px) {
   // mar: praia larga e rasa (a areia molhada onde a onda sobe), costa de pedra curta e funda, margem rasa; aberto, nada
   if (seaCoast(px)) return dot(shoreMix(px), vec3(UNIT, UNIT * 0.15, UNIT * 0.4));
-  return min(bankWidth(px), halfWidthAt(px) * UNIT * 0.4);
+  // margem de pedra: a face curta e funda da costa de pedra do mar
+  return mix(min(bankWidth(px), halfWidthAt(px) * UNIT * 0.4), UNIT * 0.15, rockBankAt(px));
 }
 float bankH(vec2 px) {
   if (seaCoast(px)) return dot(shoreMix(px), vec3(BANK * 0.25, BANK * 0.9, BANK * 0.4));
-  return BANK * clamp(halfWidthAt(px) / 1.5, 0.4, 1.0) * 0.65;
+  return mix(BANK * clamp(halfWidthAt(px) / 1.5, 0.4, 1.0) * 0.65, BANK * 0.9, rockBankAt(px));
 }
 // Altura: 0 fora e na crista (borda pintada), barranco descendo até a água, fundo descendo até o meio.
 float heightAt(vec2 px) {
@@ -195,9 +202,11 @@ vec3 earthMaterial(vec2 px, float h, float s, float bw) {
   float wet = smoothstep(bw - 7.0, bw, s) * step(s, bw + 1.0);
   earth = mix(earth, earth * vec3(0.62, 0.6, 0.58), wet);
   // praia do mar: a faixa é de areia, mais escura e lisa conforme chega na água (molhada)
-  vec3 kinds = seaCoast(px) ? shoreMix(px) : vec3(0.0);
-  // costa de pedra: a face é rocha cinza, com veios, não barranco de terra
-  if (kinds.y > 0.0) earth = mix(earth, vec3(0.4, 0.39, 0.37) * (0.8 + 0.35 * fbm(px / vec2(14.0, 4.0))) * (0.92 + 0.16 * mix(0.5, noise(px / 1.5), detailPx(1.5))), kinds.y);
+  bool coast = seaCoast(px);
+  vec3 kinds = coast ? shoreMix(px) : vec3(0.0);
+  // costa de pedra (e margem de pedra de lago e rio): a face é rocha cinza, com veios, não barranco de terra
+  float rocky = coast ? kinds.y : rockBankAt(px);
+  if (rocky > 0.0) earth = mix(earth, vec3(0.4, 0.39, 0.37) * (0.8 + 0.35 * fbm(px / vec2(14.0, 4.0))) * (0.92 + 0.16 * mix(0.5, noise(px / 1.5), detailPx(1.5))), rocky);
   float beach = kinds.x;
   if (beach > 0.0) {
     vec3 sandColor = mix(vec3(0.78, 0.68, 0.5), vec3(0.88, 0.79, 0.6), fbm(px / 60.0)) * (0.95 + 0.08 * mix(0.5, noise(px), detailPx(1.0)));
@@ -241,6 +250,7 @@ uniform vec2 uCanvas;       // canvas (px do aparelho)
 uniform float uCellDevice;  // px do aparelho por casa
 uniform vec3 uRocks[${MAX_ROCKS}];
 uniform int uRockCount;
+uniform float uIndoor;      // cena fechada (masmorra, caverna): lago e rio bem mais escuros (B-35)
 ${COMMON}
 
 // Rio: duas camadas (lenta nas margens, rápida no meio) andando ao longo da linha, com redemoinhos; lago: deriva.
@@ -385,20 +395,23 @@ void main() {
     // Fundo visto pela água (o terreno assado, torto pela ondulação): escurece e esverdeia com a profundidade.
     vec2 refr = wn.xy * 6.0 * smoothstep(0.0, 6.0, depth);
     vec3 bottom = texture(uBakedTerrain, screenUv + vec2(refr.x, -refr.y) / UNIT * uCellDevice / uCanvas).rgb;
-    vec3 absorb = exp(-depth * vec3(0.13, 0.04, 0.035));
-    vec3 col = bottom * absorb + vec3(0.04, 0.3, 0.36) * (1.0 - absorb);
+    // cena fechada: a água engole a luz bem mais depressa e o fundo some num quase preto esverdeado
+    vec3 absorb = exp(-depth * mix(vec3(0.13, 0.04, 0.035), vec3(0.32, 0.2, 0.17), uIndoor));
+    vec3 col = bottom * absorb + mix(vec3(0.04, 0.3, 0.36), vec3(0.008, 0.03, 0.035), uIndoor) * (1.0 - absorb);
     // Base nunca negativa (potência de número negativo dá conta inválida: manchas pretas).
     float caustic = pow(max(0.0, 1.0 - abs(fbm4(px / 14.0 + uTime * 0.25) - fbm4(px / 19.0 - uTime * 0.2)) * 2.0), 10.0);
-    col += caustic * exp(-depth / 8.0) * 0.26;
+    col += caustic * exp(-depth / 8.0) * 0.26 * (1.0 - 0.85 * uIndoor);
     float fres = 0.08 + 0.25 * (1.0 - wn.z) * 8.0;
-    col = mix(col, vec3(0.5, 0.85, 0.86), clamp(fres, 0.0, 0.35) * smoothstep(0.0, 5.0, depth));
+    // o reflexo do céu: na cena fechada não há céu, só um brilho frio e fraco
+    col = mix(col, mix(vec3(0.5, 0.85, 0.86), vec3(0.1, 0.14, 0.15), uIndoor), clamp(fres, 0.0, 0.35) * smoothstep(0.0, 5.0, depth));
     col *= 0.92 + (w0 - 0.5) * 0.3;
-    col = mix(col, vec3(0.5, 0.82, 0.8), dome * 0.3);
+    col = mix(col, mix(vec3(0.5, 0.82, 0.8), vec3(0.14, 0.18, 0.18), uIndoor), dome * 0.3);
     col *= 1.0 + 0.28 * domeLight;
+    // Reflexo e brilhos miúdos do sol nas cristas das ondinhas: na cena fechada não há sol (só as tochas).
     float spec = dot(wn, normalize(LIGHT + vec3(0, 0, 1)));
-    col += smoothstep(0.975, 0.995, spec) * 0.3;
-    // Brilhos miúdos do sol nas cristas das ondinhas.
-    col += smoothstep(0.996, 0.9995, spec) * 0.45 * smoothstep(0.0, 4.0, depth);
+    float sun = 1.0 - uIndoor;
+    col += smoothstep(0.975, 0.995, spec) * 0.3 * sun;
+    col += smoothstep(0.996, 0.9995, spec) * 0.45 * smoothstep(0.0, 4.0, depth) * sun;
     col *= mix(0.55, 1.0, sh);
 
     // Espuma do rio: riscos que correm com a água, mais perto das margens.

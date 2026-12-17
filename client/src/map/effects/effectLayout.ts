@@ -1,12 +1,10 @@
-import { EFFECT_PRESETS, geometryOf, isHex, type Area, type EffectPreset, type MapConfig, type MapEffect } from "@rpg/shared";
+import { areaPolygonCells, EFFECT_PRESETS, geometryOf, isHex, type EffectPreset, type MapConfig, type MapEffect } from "@rpg/shared";
 
 /**
  * Efeitos de área na placa de vídeo (docs/design/efeitos.md): a conta sem DOM (testada no servidor). O que cada tipo
- * faz com a luz, a forma da área em triângulos (em casas) e a cor do efeito.
+ * faz com a luz, a forma da área em triângulos (em casas) e a cor do efeito. O contorno do 5e fica no shared
+ * (`areaPolygonCells`), porque o servidor também precisa saber quem está dentro (B-27).
  */
-
-/** Largura da linha do 5e (pés). */
-export const LINE_WIDTH_FT = 5;
 
 /** A luz que o efeito acende (cor, força, alcance em volta e tremido) e se ele apaga a luz. */
 export interface EffectLook {
@@ -31,30 +29,6 @@ export function effectLook(effect: Pick<MapEffect, "preset" | "active">): Effect
 
 /** Número de cada tipo no shader (a ordem de `EFFECT_PRESETS`). */
 export const EFFECT_KIND_INDEX = Object.fromEntries(Object.keys(EFFECT_PRESETS).map((preset, index) => [preset, index])) as Record<EffectPreset, number>;
-
-/**
- * Contorno do cone, da linha e do cubo do 5e em casas (cone com a largura igual à distância; linha de 5 ft; cubo com a
- * origem no meio de uma face). Esfera e cilindro não têm contorno (são círculo): lista vazia.
- */
-export function areaPolygonCells(area: Area, feetPerCell: number): number[] {
-  const { x: ox, y: oy } = { x: area.origin.col, y: area.origin.row };
-  const length = area.feet / feetPerCell;
-  const d = { x: Math.cos(area.angle), y: Math.sin(area.angle) };
-  const n = { x: -d.y, y: d.x };
-  const at = (along: number, side: number) => [ox + d.x * along + n.x * side, oy + d.y * along + n.y * side];
-  switch (area.kind) {
-    case "cone":
-      return [ox, oy, ...at(length, length / 2), ...at(length, -length / 2)];
-    case "line": {
-      const half = LINE_WIDTH_FT / feetPerCell / 2;
-      return [...at(0, half), ...at(length, half), ...at(length, -half), ...at(0, -half)];
-    }
-    case "cube":
-      return [...at(0, length / 2), ...at(length, length / 2), ...at(length, -length / 2), ...at(0, -length / 2)];
-    default:
-      return [];
-  }
-}
 
 /** Triângulos (pares x, y em casas) da área do efeito: círculo, polígono do 5e ou as casas pintadas. */
 export function effectTriangles(effect: Pick<MapEffect, "area" | "cells">, map: Pick<MapConfig, "feetPerCell" | "grid">): Float32Array {
