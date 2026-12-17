@@ -25,7 +25,7 @@ No painel **Construir**, um botão **Gerar cena** abre uma janela:
 │ Tipo     [Masmorra ▾]                             │
 │ Tamanho  ( Pequeno | Médio | Grande )             │
 │ Salas    ( Poucas  | Normal | Muitas )            │  ← 2 ou 3 linhas, conforme o tipo
-│ Enfeites ( Pouco   | Normal | Muito  )            │
+│ Decorações ( Poucas | Normal | Muitas )        │
 │ ┌──────────────── prévia ────────────────┐        │
 │ │   (o mapa visto de cima, em cores)     │        │
 │ └────────────────────────────────────────┘        │
@@ -55,13 +55,13 @@ Cada tipo tem 2 ou 3 linhas de três níveis (*pouco*, *normal*, *muito*). Três
 
 | Tipo | Linhas |
 |---|---|
-| Masmorra | Salas · Enfeites |
-| Caverna | Salões · Água · Enfeites |
-| Floresta | Árvores · Enfeites |
-| Clareira | Tamanho da clareira · Árvores · Enfeites |
-| Campo | Árvores · Pedras · Enfeites |
-| Campo com rio | Largura do rio · Árvores · Enfeites |
-| Costa | Mar · Rochas · Enfeites |
+| Masmorra | Salas · Decorações |
+| Caverna | Salões · Água · Decorações |
+| Floresta | Árvores · Decorações |
+| Clareira | Tamanho da clareira · Árvores · Decorações |
+| Campo | Árvores · Pedras · Decorações |
+| Campo com rio | Largura do rio · Árvores · Decorações |
+| Costa | Mar · Rochas · Decorações |
 | Mar | Ilhas · Rochas · Barcos e destroços |
 | Taverna | Cômodos · Mobília · Bagunça |
 

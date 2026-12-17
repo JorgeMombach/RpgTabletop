@@ -716,3 +716,12 @@ Pedido do dono em 2026-12-01, do teste da 2.16 ("difícil de publicar do jeito q
 - **Terreno redesenhado** (teste aprovado na página do B-19): borda entre terrenos por disputa (tufos de grama e pedra sobre areia e terra, areia nas juntas), sombra curta do mais alto no mais baixo, manchas grandes de cor contra a repetição, areia e terra molhadas perto da água; a qualidade muda o terreno (*Leve* sem relevo nem sombra, *Nítida* com grão e brilhos).
 - **Construção:** ponteiro por ferramenta; prévia de verdade, meio transparente, de ponte, escada, área (mirada antes de pôr, girada por Q/E), objeto, baú e tocha; amostras do painel *Construir* desenhadas pela placa; tamanho padrão por tipo de objeto; botão *Píer* no painel *Ponte*; sombra do relevo calculada na altura de pontes e escadas, e degraus em grupos na encosta suave.
 - **Teste de desempenho no app:** em *Configurações → Este dispositivo* (só mestre, roda no executável), com relatório copiável.
+
+### 2.18.0 — Fluxos mais simples, tutoriais e gerador de cenas travado (branch `feat/ajustes-2.18`)
+Pedido do dono em 2026-12-09 (achados no notebook, no app baixado): correções e melhorias juntas numa versão só; itens B-23 a B-35 e B-38 a B-44 do backlog (histórico em [docs/historico/backlog-2.18.md](docs/historico/backlog-2.18.md)):
+- **Menos botões, menos carga** ([docs/design/fluxos.md](docs/design/fluxos.md)): modos *Preparar* e *Jogar* do mestre, *Construir* como barra na borda do mapa, busca de ações (Ctrl+K) e menu do botão direito no chão e nos objetos; tutoriais guiados para mestre e jogador.
+- **Hora e clima num controle só:** relógio do céu no canto do mapa com intensidade, vento e som do clima.
+- **Efeitos:** ataque de um token no outro, efeito no chão que avisa o mestre e rola o dano (o app continua só registrando, ADR-06), peso ao pegar e largar o token.
+- **Desempenho:** mudanças no jogo, chuva à noite e o relógio do céu não derrubam mais o fps; sombras das tochas lisas.
+- **Gerador de cenas** ([ADR-25](docs/adr/ADR-25-gerador-de-cena-deterministico.md), [docs/design/gerador.md](docs/design/gerador.md)): nove tipos, prévia no cliente com a mesma função e semente que o servidor roda. **Sai travado** (não foi testado pelo dono antes da versão): a entrada só aparece com `--gerador` no app do mestre ou `?gerador=liberar` no navegador, guardado no aparelho; o servidor aceita `scene:generate` do mestre como antes. O B-50 tira a trava.
+- **Tamanho GG no backlog:** item muito maior que um G comum (mais de quatro fases), como o B-35.

@@ -4,6 +4,7 @@ import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
+import { sceneGenUnlocked } from "../components/sceneGenLock";
 import { openSceneGen } from "../components/sceneGenStore";
 import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
@@ -97,7 +98,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
       openBuildDock();
     },
   },
-  "tool.generateScene": { run: () => openSceneGen() },
+  "tool.generateScene": { when: () => sceneGenUnlocked, run: () => openSceneGen() },
   // Construir não é mais painel (B-32): é a barra na borda do mapa.
   "tool.buildBar": { run: () => openBuildDock() },
   "tool.areaTurn": null,

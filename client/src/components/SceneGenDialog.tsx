@@ -51,7 +51,7 @@ const SIZE_LABEL: Record<SceneSize, MessageKey> = {
   medium: "sceneGen.sizeMedium",
   large: "sceneGen.sizeLarge",
 };
-/** Nome de cada linha de densidade e dos três níveis dela (o gênero muda: *Poucas salas*, *Pouco enfeite*). */
+/** Nome de cada linha de densidade e dos três níveis dela (o gênero muda: *Poucas salas*, *Poucas decorações*). */
 const LEVEL_TEXT: Record<
   LevelKey,
   { label: MessageKey; levels: readonly [MessageKey, MessageKey, MessageKey] }
@@ -62,7 +62,7 @@ const LEVEL_TEXT: Record<
   },
   clutter: {
     label: "sceneGen.clutter",
-    levels: ["sceneGen.few", "sceneGen.normal", "sceneGen.many"],
+    levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
   },
   halls: {
     label: "sceneGen.halls",
