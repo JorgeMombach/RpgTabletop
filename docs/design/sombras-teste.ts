@@ -42,8 +42,9 @@ uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
-uniform float uAtlas, uPoints;
+uniform float uAtlas;
 const vec4 vSlot = vec4(0.0);
+const float vReach = 1.0;
 ${helpers}
 uniform vec4 uPlace;
 uniform int uMode;   // 0 = cor, 1 = altura

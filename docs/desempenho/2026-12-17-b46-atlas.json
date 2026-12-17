@@ -1,0 +1,55 @@
+{
+  "when": "2026-12-17T03:27:22.657Z",
+  "version": "2.18.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "zoom": {
+      "frames": 109,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 33.3,
+      "heapMb": 174.2,
+      "gl": {
+        "textures": 92,
+        "buffers": 112,
+        "programs": 159,
+        "framebuffers": 28
+      },
+      "resolutionMin": 1
+    },
+    "pan": {
+      "frames": 148,
+      "medianMs": 16.7,
+      "p95Ms": 17.1,
+      "worstMs": 83.3,
+      "heapMb": 172.1,
+      "gl": {
+        "textures": 92,
+        "buffers": 107,
+        "programs": 159,
+        "framebuffers": 28
+      },
+      "resolutionMin": 1
+    },
+    "forestWind": {
+      "frames": 299,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 33.2,
+      "heapMb": 203.6,
+      "gl": {
+        "textures": 95,
+        "buffers": 107,
+        "programs": 159,
+        "framebuffers": 28
+      },
+      "resolutionMin": 1
+    }
+  },
+  "connections": 1
+}
