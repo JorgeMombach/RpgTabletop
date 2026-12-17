@@ -78,15 +78,15 @@ const LEVEL_TEXT: Record<
   },
   furniture: {
     label: "sceneGen.furniture",
-    levels: ["sceneGen.fewFemOne", "sceneGen.normal", "sceneGen.manyFemOne"],
+    levels: ["sceneGen.furnitureFew", "sceneGen.normal", "sceneGen.furnitureMany"],
   },
   mess: {
     label: "sceneGen.mess",
-    levels: ["sceneGen.fewFemOne", "sceneGen.normal", "sceneGen.manyFemOne"],
+    levels: ["sceneGen.messFew", "sceneGen.normal", "sceneGen.messMany"],
   },
   trees: {
     label: "sceneGen.trees",
-    levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
+    levels: ["sceneGen.treesFew", "sceneGen.normal", "sceneGen.treesMany"],
   },
   glade: {
     label: "sceneGen.glade",
@@ -102,7 +102,7 @@ const LEVEL_TEXT: Record<
   },
   seaShare: {
     label: "sceneGen.seaShare",
-    levels: ["sceneGen.few", "sceneGen.normal", "sceneGen.many"],
+    levels: ["sceneGen.seaFew", "sceneGen.normal", "sceneGen.seaMany"],
   },
   rocks: {
     label: "sceneGen.rocks",
@@ -114,7 +114,7 @@ const LEVEL_TEXT: Record<
   },
   boats: {
     label: "sceneGen.boats",
-    levels: ["sceneGen.fewMasc", "sceneGen.normal", "sceneGen.manyMasc"],
+    levels: ["sceneGen.boatsFew", "sceneGen.normal", "sceneGen.boatsMany"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {
