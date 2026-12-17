@@ -111,6 +111,12 @@ O desenho veio da página sem ser reescrito. A única adaptação foi para o gir
 
 Junto entrou o acabamento novo para todos os objetos, os de antes também: sombra nos cantos e encaixes, arestas chanfradas que pegam luz, sombra de contato com o chão e fotos de textura (madeira, ferro, barro, palha, pedra) aplicadas de perto. Tudo isso é calculado uma vez, quando a forma é pré-desenhada; a cada quadro só se lê o resultado. Medido no notebook de placa integrada, um mapa com 224 objetos (os 22 novos oito vezes cada, em giros sorteados, e barcos balançando) continuou a 60 quadros por segundo parado, no zoom e no arraste.
 
+### Troca de nitidez sem piscar (B-46, 2026-12-17)
+
+A forma pré-desenhada tem três nitidezes (96, 48 e 24 pontos por casa) e o atlas guarda a mais nítida que cabe para os objetos na tela: até 72 grandes a 96, até 288 a 48. Numa floresta, dar zoom ou arrastar fazia essa quantidade passar do limite; o atlas então se esvaziava e as formas voltavam algumas por quadro, e as árvores (com as sombras) sumiam e voltavam.
+
+Desde a 2.18.1 o atlas não se esvazia: as formas da nitidez anterior ficam onde estão e continuam sendo desenhadas até a nova de cada objeto ficar pronta. Para isso o lugar de cada nitidez é exatamente um quarto do da anterior (dá para saber quais formas antigas um lugar novo apagaria), e o lugar novo é escolhido para não apagar a forma antiga de outro objeto que está na tela. Na ida para menos nitidez, cada objeto começa pelo próprio canto; na volta, sempre sobra um lugar livre, porque a volta só acontece com folga de um quarto. A sombra da faixa em volta da tela também usa as formas antigas, mas não as protege (contando essas, não sobraria lugar). Medido numa floresta grande, com seis trocas de nitidez seguidas: nenhum objeto que estava na tela sumiu (antes, 114 vezes) e o zoom e o arraste continuaram a 60 quadros por segundo.
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.

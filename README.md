@@ -245,3 +245,4 @@ A versão do app é o campo `version` do `package.json` raiz: aparece na interfa
 | Desempenho em computador fraco (medidor de fps, arraste leve, resolução automática e qualidade do mapa), ponte por cima dos objetos, sombras suaves, objetos redesenhados e correções do mar, do clima e do aviso de não salvo | ✅ v2.16.0 |
 | Mapa mais leve (placa de vídeo dedicada, partes do mapa juntas na placa, animações sem parar ao arrastar e dar zoom, pincéis sem derrubar o fps), terreno redesenhado, prévias de ponte, escada, área e objetos, ponteiro por ferramenta e teste de desempenho no app | ✅ v2.17.0 |
 | Tutoriais guiados, busca de ações (Ctrl+K), menu do botão direito, relógio do céu, modos Preparar e Jogar, efeitos de ataque e de token, objetos novos, logo novo, sombra das tochas lisa e mapa sem engasgos com chuva, chat e dados | ✅ v2.18.0 |
+| Correção: árvores e objetos não piscam mais ao dar zoom ou arrastar o mapa | ✅ v2.18.1 |

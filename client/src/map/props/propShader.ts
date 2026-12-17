@@ -1,7 +1,7 @@
 import { PROP_KINDS, type PropKind } from "@rpg/shared";
 import { NO_UNROLL } from "../ground/glKit";
 import { HEIGHT_CODE } from "../ground/heightCode";
-import { isUpright, PROP_EXTENT, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
+import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
 import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A, PROP_SHAPES_LOT_B } from "./propShapesNew";
 
@@ -347,6 +347,12 @@ void main() {
 `;
 }
 
+/**
+ * Meia largura do lugar de cada tipo (na ordem de `PROP_KINDS`): na troca de resolução a forma velha e a nova saem no
+ * mesmo desenho (B-46), então o alcance vem do tipo, não da resolução atual.
+ */
+const SLOT_REACH_GLSL = `const float SLOT_REACHES[${PROP_KINDS.length}] = float[${PROP_KINDS.length}](${PROP_KINDS.map((kind) => SLOT_REACH[slotClassOf(kind)].toFixed(7)).join(", ")});`;
+
 /** Retângulo por objeto, instanciado: canto (atributo 0) e as 3 vec4 da `propRow` (atributos 1 a 3). */
 export const PROP_DRAW_VERTEX = `#version 300 es
 precision highp float;
@@ -363,6 +369,8 @@ out vec2 vWorld;
 flat out vec4 vPlace;
 flat out vec4 vKind;
 flat out vec4 vSlot;
+flat out float vReach;
+${SLOT_REACH_GLSL}
 void main() {
   float reach = uExtents[int(aKind.x + 0.5)];
   vec2 local = aCorner * reach;
@@ -375,6 +383,7 @@ void main() {
   vPlace = aPlace;
   vKind = aKind;
   vSlot = aSlot;
+  vReach = SLOT_REACHES[int(aKind.x + 0.5)];
 }
 `;
 
@@ -402,6 +411,7 @@ in vec2 vWorld;
 flat in vec4 vPlace;
 flat in vec4 vKind;
 flat in vec4 vSlot;
+flat in float vReach;   // meia largura do lugar no atlas (casas do objeto), igual em toda resolução
 out vec4 outColor;
 uniform vec4 uMapGrid;
 uniform vec3 uStage;
@@ -409,7 +419,6 @@ uniform vec2 uScreen;
 uniform vec2 uCanvas;
 uniform sampler2DArray uShape, uSlope;
 uniform float uAtlas;      // lado do atlas (px)
-uniform float uPoints;     // pontos por casa da resolução atual
 uniform sampler2D uLeaves, uStone, uDirt;
 // detalhe de foto (propDetails.ts): RG = relevo, B = claro/escuro em volta de 0,5, A = ferrugem; uDetailOn 0 = ainda sem
 uniform sampler2D uWoodLight, uWoodDark, uIronTex, uClayTex, uStrawTex;
@@ -440,7 +449,7 @@ float relativeShade(vec3 n) {
 }
 /** Ponto do atlas para a coordenada do objeto (dentro do lugar, com meio ponto de folga). */
 vec3 atlasAt(vec2 q) {
-  float reach = vSlot.w / (2.0 * uPoints);
+  float reach = vReach;
   vec2 inside = clamp((q / reach * 0.5 + 0.5) * vSlot.w, vec2(0.5), vec2(vSlot.w - 0.5));
   return vec3((vSlot.yz + inside) / uAtlas, vSlot.x);
 }
@@ -658,16 +667,17 @@ in vec2 vLocal;
 flat in vec4 vPlace;
 flat in vec4 vKind;
 flat in vec4 vSlot;
+flat in float vReach;   // meia largura do lugar no atlas (casas do objeto), igual em toda resolução
 out vec4 outColor;
 uniform sampler2DArray uShape, uSlope;
-uniform float uAtlas, uPoints;
+uniform float uAtlas;
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
 uniform float uCanopyBottom;
 ${HEIGHT_CODE}
 ${UPRIGHT_GLSL}
 vec3 atlasAt(vec2 q) {
-  float reach = vSlot.w / (2.0 * uPoints);
+  float reach = vReach;
   vec2 inside = clamp((q / reach * 0.5 + 0.5) * vSlot.w, vec2(0.5), vec2(vSlot.w - 0.5));
   return vec3((vSlot.yz + inside) / uAtlas, vSlot.x);
 }

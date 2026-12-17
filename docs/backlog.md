@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.19**, numa branch nova (`feat/ajustes-2.19`). A 2.18.0 saiu em 2026-12-16 (itens em [historico/backlog-2.18.md](historico/backlog-2.18.md)); o gerador de cenas subiu travado e B-46 a B-50 vêm primeiro.
+**Próxima versão: 2.19**, numa branch nova (`feat/ajustes-2.19`). A 2.18.0 saiu em 2026-12-16 e a 2.18.1 (B-46) em 2026-12-17 (itens em [historico/backlog-2.18.md](historico/backlog-2.18.md)); o gerador de cenas subiu travado e B-47 a B-50 vêm primeiro.
 
 ### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
@@ -58,13 +58,6 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Notas:** —
 
 > **Depois do B-35 (pedido do dono em 2026-12-16):** os itens B-46 a B-50 vêm logo depois que o dono testar o gerador no build da 2.18 (ele sobe travado; liberar com `?gerador=liberar`, ver `client/src/components/sceneGenLock.ts`). Ao fim deles, tirar a trava. O B-51 pode ir em paralelo, numa branch só dele.
-
-### B-46 — Gerador: árvores somem e voltam ao dar zoom ou mover a cena (M) · pronto para fazer
-- **Por quê:** nas cenas criadas pelo gerador, ao dar zoom in/out ou arrastar a cena, as árvores parecem recarregar: somem um instante e voltam, aparentemente ao acaso.
-- **Pronto quando:** cena de floresta e campo geradas, zoom e arraste em vários níveis: nenhuma árvore pisca nem some.
-- **Testes:** em tela (floresta grande, zoom e arraste, antes e depois); desempenho (`zoom`, `pan`) se a correção mexer no desenho.
-- **Onde mexer:** desenho dos objetos no mapa (`client/src/map/ground/GroundRenderer.ts`, passe dos objetos e recorte pela tela); começar reproduzindo e vendo se acontece também com árvores postas à mão.
-- **Notas:** —
 
 ### B-47 — Taverna: janelas e luz de fora pela hora do dia (M) · pronto para fazer
 - **Por quê:** a taverna gerada fica sempre escura por dentro, mesmo de dia. O lado de fora pode ter claridade (respeitando o horário) e a taverna deve ter janelas, já que o app tem suporte a elas.

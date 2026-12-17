@@ -2,7 +2,7 @@ import { PROP_KINDS, type MapProp, type PropKind } from "@rpg/shared";
 
 /**
  * Objetos na placa de vídeo (docs/design/objetos.md): a conta pura, sem DOM nem WebGL (testada no servidor). A forma
- * de cada objeto é assada uma vez por tipo, semente e resolução num atlas (`PropAtlas`); cada objeto na tela vira uma
+ * de cada objeto é assada uma vez por tipo e semente, na resolução do momento, num atlas (`PropAtlas`); cada objeto na tela vira uma
  * linha de dados (`propRow`) que o desenho lê.
  */
 
@@ -131,8 +131,42 @@ const CLASS_EXTENT: Record<PropSlotClass, number> = { small: 1.0, large: 1.7 };
 
 export const slotClassOf = (kind: PropKind): PropSlotClass => (PROP_EXTENT[kind] <= CLASS_EXTENT.small ? "small" : "large");
 
+/** Quantas vezes o lugar da melhor resolução é maior (de lado) que o da menor. */
+const TIER_SPAN = PROP_TIERS[0] / PROP_TIERS[PROP_TIERS.length - 1];
+/**
+ * Lado do lugar na melhor resolução, múltiplo de `TIER_SPAN` (B-46): o lugar de uma resolução é exatamente 1/4 do da
+ * anterior (328, 164 e 82 px nos grandes), então uma forma antiga ocupa casas inteiras da grade fina e dá para saber
+ * quais lugares novos a apagariam.
+ */
+const BASE_SIDE: Record<PropSlotClass, number> = {
+  small: Math.ceil((CLASS_EXTENT.small * 2 * PROP_TIERS[0]) / TIER_SPAN) * TIER_SPAN,
+  large: Math.ceil((CLASS_EXTENT.large * 2 * PROP_TIERS[0]) / TIER_SPAN) * TIER_SPAN,
+};
+
+/** Lado de um lugar na resolução `tier`, em px. */
+export function propSlotSide(slotClass: PropSlotClass, tier: number): number {
+  return BASE_SIDE[slotClass] / 2 ** tier;
+}
+
+/** Meia largura do lugar, em casas do objeto: a mesma em toda resolução (forma antiga e nova desenham juntas). */
+export const SLOT_REACH: Record<PropSlotClass, number> = {
+  small: BASE_SIDE.small / (2 * PROP_TIERS[0]),
+  large: BASE_SIDE.large / (2 * PROP_TIERS[0]),
+};
+
 /** Folga para voltar à resolução melhor: só volta quando cabe com 1/4 sobrando (não fica trocando para lá e para cá). */
 const TIER_UP_ROOM = 0.75;
+
+/**
+ * Quadros que a troca de resolução espera por lugar que não apague forma antiga ainda na tela; passou disso, assa
+ * mesmo assim (nunca fica sem desenhar).
+ */
+const STALE_PATIENCE = 30;
+/** Custo de apagar uma forma velha ainda na tela, e de uma que só a sombra usa (contra 1 das que ninguém usa). */
+const LIVE_COST = 1000;
+const SHADOW_COST = 10;
+/** Casas finas por lado de camada, com folga (só numera as casas; 2048 / 48 = 43). */
+const CELL_ROWS = 256;
 
 export interface PropSlot {
   /** Camada do atlas (`TEXTURE_2D_ARRAY`). */
@@ -147,17 +181,26 @@ interface SlotEntry {
   slot: PropSlot;
   slotClass: PropSlotClass;
   usedAt: number;
+  /** Nas velhas: último quadro em que a sombra (a faixa em volta da tela) a usou. */
+  shadowAt?: number;
 }
 
 /**
  * Atlas das formas: camadas de lugares pequenos e camadas de lugares grandes, do tamanho da resolução atual. A forma
  * de um objeto fica no lugar dela enquanto é usada; com o atlas cheio, sai a usada há mais quadros (nunca uma deste
- * quadro). Muitos objetos na tela: a resolução cai (e tudo é assado de novo); poucos, volta.
+ * quadro). Muitos objetos na tela: a resolução cai; poucos, volta. Na troca as formas da resolução anterior ficam
+ * como "velhas" e seguem desenhadas até a nova ficar pronta (B-46: antes o atlas esvaziava e as árvores piscavam).
  */
 export class PropAtlas {
   private tier = 0;
   private readonly entries = new Map<string, SlotEntry>();
   private free: Record<PropSlotClass, PropSlot[]> = { small: [], large: [] };
+  /** Formas de resolução anterior ainda inteiras no atlas. */
+  private readonly stale = new Map<string, SlotEntry>();
+  /** Casa da grade fina (`cellOf`) → chave da forma velha que a ocupa. */
+  private readonly staleCells = new Map<number, string>();
+  private staleSince = 0;
+  private staleUsedAt = 0;
 
   constructor(
     private readonly size: number,
@@ -173,7 +216,7 @@ export class PropAtlas {
 
   /** Lado de um lugar, em px. */
   sideOf(slotClass: PropSlotClass, tier = this.tier): number {
-    return Math.ceil(CLASS_EXTENT[slotClass] * 2 * PROP_TIERS[tier]);
+    return propSlotSide(slotClass, tier);
   }
 
   private capacity(slotClass: PropSlotClass, tier: number): number {
@@ -185,26 +228,64 @@ export class PropAtlas {
     return onScreen.small <= this.capacity("small", tier) * room && onScreen.large <= this.capacity("large", tier) * room;
   }
 
-  /** Resolução para `onScreen` objetos de cada tamanho; mudando, o atlas esvazia (tudo é assado de novo). */
-  tierFor(onScreen: { small: number; large: number }): number {
+  /**
+   * Resolução para `onScreen` objetos de cada tamanho, no quadro `frame`. Mudando, as formas atuais viram velhas (o
+   * lugar novo é escolhido para não apagá-las enquanto aparecem). Velhas que ninguém pediu no quadro anterior saem.
+   */
+  tierFor(onScreen: { small: number; large: number }, frame: number): number {
+    if (this.stale.size > 0 && this.staleUsedAt < frame - 1) this.dropStale();
     let tier = this.tier;
     while (tier < PROP_TIERS.length - 1 && !this.fits(onScreen, tier, 1)) tier++;
     while (tier > 0 && this.fits(onScreen, tier - 1, TIER_UP_ROOM)) tier--;
     if (tier !== this.tier) {
+      for (const [key, entry] of this.entries) this.addStale(key, entry);
       this.tier = tier;
-      this.reset();
+      this.entries.clear();
+      this.refill();
+      this.staleSince = frame;
+      this.staleUsedAt = frame;
     }
     return tier;
   }
 
-  /** Lugar da forma (chave = tipo|semente|resolução); `fresh` = precisa assar. Sem lugar: null. */
+  /** Forma já assada na resolução atual: marca o uso no quadro e diz se existe. */
+  touch(key: string, frame: number): boolean {
+    const known = this.entries.get(key);
+    if (known) known.usedAt = frame;
+    return known !== undefined;
+  }
+
+  /**
+   * Lugar para desenhar a forma: o da resolução atual ou, enquanto ela não fica pronta, o da anterior. `onScreen` =
+   * pedida pelo desenho da tela, e só essa protege a velha: a sombra pede também a faixa em volta, e contando essas
+   * não sobraria lugar novo que não apagasse alguma (o assar parava; a conta da folga é dos objetos da tela).
+   */
+  drawable(key: string, frame: number, onScreen = true): PropSlot | null {
+    const known = this.entries.get(key);
+    if (known) {
+      known.usedAt = frame;
+      return known.slot;
+    }
+    const old = this.stale.get(key);
+    if (!old) return null;
+    if (onScreen) old.usedAt = frame;
+    else old.shadowAt = frame;
+    this.staleUsedAt = frame;
+    return old.slot;
+  }
+
+  /**
+   * Lugar da forma (chave = `propSlotKey`); `fresh` = precisa assar (quem pede assa já e avisa com `baked`). Sem
+   * lugar (cheio de formas deste quadro, ou só lugares que apagariam forma velha ainda na tela): null.
+   */
   slotFor(key: string, slotClass: PropSlotClass, frame: number): { slot: PropSlot; fresh: boolean } | null {
     const known = this.entries.get(key);
     if (known) {
       known.usedAt = frame;
       return { slot: known.slot, fresh: false };
     }
-    let slot = this.free[slotClass].shift();
+    let slot = this.takeFree(key, slotClass, frame);
+    if (slot === undefined) return null;
     if (!slot) {
       let oldestKey: string | null = null;
       let oldestAt = frame;
@@ -223,17 +304,107 @@ export class PropAtlas {
     return { slot, fresh: true };
   }
 
-  /** Devolve o lugar de uma chave (pedido mas não assado neste quadro): o próximo pedido começa fresco. */
-  forget(key: string): void {
+  /** A forma de `key` foi assada no lugar dela: as velhas que estavam ali (e a dela mesma) deixam de valer. */
+  baked(key: string): void {
     const entry = this.entries.get(key);
     if (!entry) return;
-    this.entries.delete(key);
-    this.free[entry.slotClass].unshift(entry.slot);
+    this.removeStale(key);
+    for (const cell of this.cellsOf(entry.slot)) {
+      const owner = this.staleCells.get(cell);
+      if (owner !== undefined) this.removeStale(owner);
+    }
   }
 
-  /** Esquece tudo (troca de resolução, contexto perdido). */
+  /** Esquece tudo (contexto perdido). */
   reset(): void {
     this.entries.clear();
+    this.dropStale();
+    this.refill();
+  }
+
+  /** A chave tem forma velha (da resolução anterior) ainda inteira no atlas. */
+  hasStale(key: string): boolean {
+    return this.stale.has(key);
+  }
+
+  /** Há formas velhas no atlas (a troca de resolução ainda está acontecendo). */
+  get settling(): boolean {
+    return this.stale.size > 0;
+  }
+
+  /**
+   * Primeiro lugar livre. Com formas velhas: o que não apaga nenhuma usada no último quadro (fora a da própria chave),
+   * apagando o mínimo das outras; nenhum assim, `undefined` (espera). Sem lugar livre: null.
+   */
+  private takeFree(key: string, slotClass: PropSlotClass, frame: number): PropSlot | null | undefined {
+    const list = this.free[slotClass];
+    if (list.length === 0) return null;
+    if (this.stale.size === 0) return list.shift() ?? null;
+    const patient = frame - this.staleSince <= STALE_PATIENCE;
+    let best = -1;
+    let bestCost = Infinity;
+    for (let index = 0; index < list.length && bestCost > 0; index++) {
+      const cost = this.eraseCost(list[index], key, frame);
+      if (cost < bestCost) {
+        best = index;
+        bestCost = cost;
+      }
+    }
+    if (best < 0 || (patient && bestCost >= LIVE_COST)) return undefined;
+    return list.splice(best, 1)[0] ?? null;
+  }
+
+  /** Quanto custa assar em `slot`: muito por forma velha de outra chave na tela no último quadro, menos pelas da sombra, pouco pelas outras. */
+  private eraseCost(slot: PropSlot, key: string, frame: number): number {
+    let cost = 0;
+    const seen = new Set<string>();
+    for (const cell of this.cellsOf(slot)) {
+      const owner = this.staleCells.get(cell);
+      if (owner === undefined || owner === key || seen.has(owner)) continue;
+      seen.add(owner);
+      const old = this.stale.get(owner);
+      if (old && old.usedAt >= frame - 1) cost += LIVE_COST;
+      else if (old?.shadowAt !== undefined && old.shadowAt >= frame - 1) cost += SHADOW_COST;
+      else cost += 1;
+    }
+    return cost;
+  }
+
+  /** Casas da grade fina (lado do lugar da menor resolução) cobertas pelo lugar, como números. */
+  private cellsOf(slot: PropSlot): number[] {
+    const fine = this.fineSide(slot.layer);
+    const cells: number[] = [];
+    const span = slot.side / fine;
+    const left = slot.x / fine;
+    const top = slot.y / fine;
+    for (let row = 0; row < span; row++) for (let col = 0; col < span; col++) cells.push((slot.layer * CELL_ROWS + top + row) * CELL_ROWS + left + col);
+    return cells;
+  }
+
+  /** Lado da casa fina na camada (as camadas pequenas vêm antes das grandes). */
+  private fineSide(layer: number): number {
+    return this.sideOf(layer < this.layers.small ? "small" : "large", PROP_TIERS.length - 1);
+  }
+
+  private addStale(key: string, entry: SlotEntry) {
+    this.stale.set(key, entry);
+    for (const cell of this.cellsOf(entry.slot)) this.staleCells.set(cell, key);
+  }
+
+  private removeStale(key: string) {
+    const entry = this.stale.get(key);
+    if (!entry) return;
+    this.stale.delete(key);
+    for (const cell of this.cellsOf(entry.slot)) if (this.staleCells.get(cell) === key) this.staleCells.delete(cell);
+  }
+
+  private dropStale() {
+    this.stale.clear();
+    this.staleCells.clear();
+  }
+
+  /** Todos os lugares da resolução atual, livres. */
+  private refill() {
     let layer = 0;
     for (const slotClass of ["small", "large"] as const) {
       const side = this.sideOf(slotClass);
@@ -265,9 +436,9 @@ function wholeDegrees(rotation: number): number {
   return ((Math.round(rotation) % 360) + 360) % 360;
 }
 
-/** Chave da forma no atlas: tipo, semente e tamanho; nos em pé, também o giro. */
-export function propSlotKey(kind: PropKind, seed: number, tier: number, rotation: number): string {
-  return isUpright(kind) ? `${kind}|${seed}|${tier}|${wholeDegrees(rotation)}` : `${kind}|${seed}|${tier}`;
+/** Chave da forma no atlas: tipo e semente; nos em pé, também o giro (a resolução é a do atlas). */
+export function propSlotKey(kind: PropKind, seed: number, rotation: number): string {
+  return isUpright(kind) ? `${kind}|${seed}|${wholeDegrees(rotation)}` : `${kind}|${seed}`;
 }
 
 /**

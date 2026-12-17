@@ -6,6 +6,12 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.18.1] - 2026-12-17
+
+### Corrigido
+
+- **Árvores e objetos piscando ao dar zoom ou arrastar o mapa:** em mapas com muitos objetos (floresta, campo, clareira, campo com rio), ao dar zoom ou arrastar, as árvores e os outros objetos sumiam um instante e voltavam aos poucos, junto com as sombras deles. Acontecia quando a quantidade de objetos na tela passava de um certo ponto e o app trocava a nitidez guardada das formas. Agora o objeto continua desenhado com a forma de antes até a nova ficar pronta, e nada pisca.
+
 ## [2.18.0] - 2026-12-16
 
 ### Adicionado
@@ -590,7 +596,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...HEAD
+[2.18.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.0...v2.18.1
 [2.18.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.17.0...v2.18.0
 [2.17.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...v2.17.0
 [2.16.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.15.0...v2.16.0

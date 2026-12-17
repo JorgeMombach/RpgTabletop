@@ -4,7 +4,7 @@ import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import type { ReliefWindow } from "../ground/reliefTypes";
 import { CANOPY_BOTTOM } from "../ground/shadowCasters";
-import { leanVector, PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, propSlotKey, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
+import { leanVector, PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, propSlotKey, propSlotSide, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
 import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
 import { FLOATING_KINDS, PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
 import { waterProbe } from "../terrain/drownedPlants";
@@ -23,8 +23,10 @@ const ATLAS_LAYERS = { small: 1, large: 2 };
  * 2.18 (B-28) uma forma grande a 96 pontos por casa leva ~1,6 ms na integrada do notebook: o orçamento são duas dessas
  * (~3 ms); a 48 cabem 8, e o teto continua 6 por quadro. Sempre sai ao menos uma.
  */
-const BAKE_POINTS_PER_FRAME = 2 * 327 * 327;
+const BAKE_POINTS_PER_FRAME = 2 * propSlotSide("large", 0) ** 2;
 const BAKE_PER_FRAME = 6;
+/** Na troca de resolução, pedidos de lugar por quadro (cada um procura entre os livres um que não apague forma velha). */
+const SLOT_TRIES_PER_FRAME = 2 * BAKE_PER_FRAME;
 /** Unidade da primeira foto de detalhe (as aquarelas ficam nas 0 a 2 e o atlas nas 3 e 4). */
 const DETAIL_UNIT = 5;
 /** Nomes dos samplers das fotos, na ordem de `PROP_DETAIL_NAMES`. */
@@ -260,40 +262,58 @@ export class PropPass {
     this.frame++;
     this.bakes.beginDraw();
     const visible = this.onScreen(view);
-    const tier = this.atlas.tierFor({
-      small: visible.filter(({ prop }) => slotClassOf(prop.kind) === "small").length,
-      large: visible.filter(({ prop }) => slotClassOf(prop.kind) === "large").length,
-    });
+    this.atlas.tierFor(
+      {
+        small: visible.filter(({ prop }) => slotClassOf(prop.kind) === "small").length,
+        large: visible.filter(({ prop }) => slotClassOf(prop.kind) === "large").length,
+      },
+      this.frame,
+    );
     let baked = 0;
     let bakedPoints = 0;
+    let tries = 0;
     this.waiting = false;
     // Os da tela primeiro; depois os de fora cuja sombra cai na tela (só esses não deixam o passo "esperando").
     const shown = new Set(visible);
     const nearby = this.onScreen(view, this.shadowMargin).filter((placed) => !shown.has(placed));
-    for (const placed of [...visible, ...nearby]) {
-      const { prop } = placed;
-      const key = propSlotKey(prop.kind, prop.seed, tier, prop.rotation);
-      const found = this.atlas.slotFor(key, slotClassOf(prop.kind), this.frame);
-      if (!found || !found.fresh) continue;
-      if (baked >= BAKE_PER_FRAME || (baked > 0 && bakedPoints + found.slot.side * found.slot.side > BAKE_POINTS_PER_FRAME)) {
-        // sem vez neste quadro: devolve o lugar (vai ser pedido de novo, ainda fresco)
-        this.atlas.forget(key);
-        this.waiting = true;
-        continue;
-      }
-      const program = this.bakes.get(prop.kind, () => propBakeFragment(prop.kind));
-      if (!program) {
-        this.atlas.forget(key);
+    // em cada grupo, marca antes as formas prontas como usadas neste quadro: o atlas cheio não tira uma da tela para
+    // assar outra da tela; as de fora só são marcadas depois (com o atlas cheio, cedem o lugar às da tela)
+    for (const group of [visible, nearby]) {
+      const missing = group.filter(({ prop }) => !this.atlas.touch(propSlotKey(prop.kind, prop.seed, prop.rotation), this.frame));
+      // na troca, quem tem forma velha primeiro: acha lugar na própria região e, assado, libera a dela para os outros
+      if (this.atlas.settling) missing.sort((first, second) => Number(this.hasStale(second)) - Number(this.hasStale(first)));
+      for (const { prop } of missing) {
+        const slotClass = slotClassOf(prop.kind);
+        const side = this.atlas.sideOf(slotClass);
+        if (baked >= BAKE_PER_FRAME || tries >= SLOT_TRIES_PER_FRAME || (baked > 0 && bakedPoints + side * side > BAKE_POINTS_PER_FRAME)) {
+          // sem vez neste quadro: assa num dos próximos
+          this.waiting = true;
+          continue;
+        }
         // programa compilando: `pending` já pede quadros pelo cache de programas
-        continue;
+        const program = this.bakes.get(prop.kind, () => propBakeFragment(prop.kind));
+        if (!program) continue;
+        const key = propSlotKey(prop.kind, prop.seed, prop.rotation);
+        if (this.atlas.settling) tries++;
+        const found = this.atlas.slotFor(key, slotClass, this.frame);
+        if (!found) {
+          // na troca de resolução, esperando lugar que não apague forma velha da tela
+          if (this.atlas.settling) this.waiting = true;
+          continue;
+        }
+        this.bakeOne(program, found.slot, prop.seed, prop.rotation);
+        this.atlas.baked(key);
+        baked++;
+        bakedPoints += side * side;
       }
-      this.bakeOne(program, found.slot, prop.seed, prop.rotation);
-      baked++;
-      bakedPoints += found.slot.side * found.slot.side;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (baked > 0) this.version++;
     return baked > 0;
+  }
+
+  private hasStale({ prop }: Placed): boolean {
+    return this.atlas.hasStale(propSlotKey(prop.kind, prop.seed, prop.rotation));
   }
 
   private bakeOne(program: Program, slot: PropSlot, seed: number, rotation: number) {
@@ -336,7 +356,6 @@ export class PropPass {
   /** Desenha as linhas já enviadas no alvo ligado (tela inteira ou o ícone). */
   private drawRows(program: Program, count: number, view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt, contact: boolean) {
     const { gl } = this;
-    const tier = this.atlas.currentTier;
     gl.useProgram(program.program);
     gl.viewport(0, 0, width, height);
     gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
@@ -345,7 +364,6 @@ export class PropPass {
     gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
     gl.uniform1fv(uniformOf(gl, program, "uExtents"), PROP_EXTENTS);
     gl.uniform1f(uniformOf(gl, program, "uAtlas"), ATLAS);
-    gl.uniform1f(uniformOf(gl, program, "uPoints"), PROP_TIERS[tier]);
     const light = faceLight(scene);
     gl.uniform3f(uniformOf(gl, program, "uLightDir"), ...light.direction);
     gl.uniform1f(uniformOf(gl, program, "uLightAmount"), light.amount);
@@ -405,10 +423,13 @@ export class PropPass {
     const draw = this.draws.get("draw", () => PROP_DRAW_FRAGMENT);
     const bake = this.bakes.get(kind, () => propBakeFragment(kind));
     if (!draw || !bake) return null;
-    const key = propSlotKey(kind, seed, this.atlas.currentTier, 0);
+    const key = propSlotKey(kind, seed, 0);
     const found = this.atlas.slotFor(key, slotClassOf(kind), this.frame);
     if (!found) return null;
-    if (found.fresh) this.bakeOne(bake, found.slot, seed, 0);
+    if (found.fresh) {
+      this.bakeOne(bake, found.slot, seed, 0);
+      this.atlas.baked(key);
+    }
     const drawIcon = () => {
       const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
       this.upload([propRow({ prop, base: 0, faded: false, floating: false, drag: null }, found.slot)]);
@@ -433,24 +454,16 @@ export class PropPass {
   }
 
   /**
-   * Linhas dos objetos que já têm forma no atlas; os que ainda não têm esperam o próximo quadro. `wait` = ficar sem
-   * forma pede mais quadros (os da tela); a sombra de quem está fora não pede (a forma vem no `bake` seguinte).
+   * Linhas dos objetos que já têm forma no atlas (na troca de resolução, a velha até a nova ficar pronta: B-46); os
+   * que ainda não têm esperam o próximo quadro (quem pede os quadros é o `bake`, que sabe o que falta assar).
    */
-  private readyRows(list: Placed[], wait = true): Float32Array[] {
-    const tier = this.atlas.currentTier;
+  private readyRows(list: Placed[], onScreen = true): Float32Array[] {
     const rows: Float32Array[] = [];
     for (const { prop, base, floating } of list) {
-      const key = propSlotKey(prop.kind, prop.seed, tier, prop.rotation);
-      const found = this.atlas.slotFor(key, slotClassOf(prop.kind), this.frame);
-      if (!found) continue;
-      if (found.fresh) {
-        // ainda não assada: devolve o lugar e espera o próximo quadro
-        this.atlas.forget(key);
-        if (wait) this.waiting = true;
-        continue;
-      }
+      const slot = this.atlas.drawable(propSlotKey(prop.kind, prop.seed, prop.rotation), this.frame, onScreen);
+      if (!slot) continue;
       const drag = this.drag?.id === prop.id ? this.drag.drag : null;
-      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), floating, drag }, found.slot));
+      rows.push(propRow({ prop, base, faded: this.faded.has(prop.id), floating, drag }, slot));
     }
     return rows;
   }
@@ -483,7 +496,6 @@ export class PropPass {
     gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
     gl.uniform1fv(uniformOf(gl, program, "uExtents"), PROP_EXTENTS);
     gl.uniform1f(uniformOf(gl, program, "uAtlas"), ATLAS);
-    gl.uniform1f(uniformOf(gl, program, "uPoints"), PROP_TIERS[this.atlas.currentTier]);
     gl.uniform1f(uniformOf(gl, program, "uTime"), time);
     gl.uniform1f(uniformOf(gl, program, "uWind"), this.wind?.strength ?? 0);
     gl.uniform2f(uniformOf(gl, program, "uWindDir"), ...(this.wind?.direction ?? [1, 0]));
