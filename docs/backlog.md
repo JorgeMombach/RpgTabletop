@@ -26,27 +26,95 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.19**, numa branch nova (`feat/ajustes-2.19`). A 2.18.0 saiu em 2026-12-16 e a 2.18.1 (B-46) em 2026-12-17 (itens em [historico/backlog-2.18.md](historico/backlog-2.18.md)); o gerador de cenas subiu travado e B-47 a B-50 vêm primeiro.
+**Próxima versão: 2.19**, numa branch nova (`feat/ajustes-2.19`). A 2.18.0 saiu em 2026-12-16 e a 2.18.1 (B-46) em 2026-12-17 (itens em [historico/backlog-2.18.md](historico/backlog-2.18.md)); o gerador de cenas subiu travado. **Ordem desde 2026-12-19:** primeiro as correções da sessão de jogo (B-52 a B-61), depois as duas investigações de desempenho (B-62, B-63), depois B-45 e B-47 a B-50; as melhorias novas (B-64 a B-68), as ideias B-36 e B-37 e o B-69 ficam no fim da fila. **A ordem no arquivo é a prioridade**, não o número.
 
-### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
-- **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
-- **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
-- **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
-- **Testes:** unitário (semente repete); em tela; desempenho num mundo grande.
-- **Onde mexer:** `shared/src/` (gerador), `water.ts`, `terrain.ts`, diário ([design/diario.md](design/diario.md)); ligado ao B-35 (mesmo jeito de gerar).
+> **Correções da sessão de jogo de 2026-12-19 (prioridade, pedido do dono):** apareceram jogando com o pessoal na 2.18.1. Entram na próxima versão. Vários vieram em uma linha só: a primeira coisa de cada item é reproduzir e, se o defeito não for o que está escrito, perguntar ao dono antes de corrigir.
+
+### B-52 — Relógio do jogo travou na noite (P) · pronto para fazer
+- **Por quê:** na sessão, o relógio do jogo "bugou e ficou de noite para sempre".
+- **Pronto quando:** reproduzido (qual caminho leva a isso: avançar a hora, pausar, trocar de cena, carregar arquivo de sessão, virar o dia) e corrigido; a hora avança e a luz do mapa acompanha de novo, também depois de carregar um arquivo salvo nesse estado.
+- **Testes:** unitário do servidor no caminho achado (falha antes, passa depois); em tela (relógio passando pela noite e voltando ao dia).
+- **Onde mexer:** `server/src/actions/clock.ts`, `client/src/components/ClockPanel.tsx`, `client/src/map/SkyClock.tsx`, luz do dia no `GroundRenderer.ts`; [design/clima.md](design/clima.md).
 - **Notas:** —
 
-### B-37 — Navio: escuna primeiro, galeão depois (G) · ideia (sem prioridade, falta desenho)
-- **Por quê:** o dono quer um navio de verdade (escuna, galeão) além dos barcos do B-28. Num navio o convés costuma ser o palco do combate (abordagem), então ele não é só um objeto grande.
-- **O que pesa no desenho (levantado em 2026-12-13):**
-  - **Tamanho:** escuna 6 a 8 casas, galeão 10 a 14. O objeto assado de hoje (até 600 px) fica borrado nesse tamanho, e assar maior pesa na placa integrada. Caminhos: navio em pedaços (proa, meio e popa, cada um assado) ou um assado maior só para ele. Medir.
-  - **Velas:** de pé e de lado, como no barco com vela, cobririam metade do convés e esconderiam os tokens. Padrão para a mesa: velas recolhidas nas vergas (faixas finas), mastros como círculos, convés livre. Velas abertas como opção, para o navio que é só cenário.
-  - **Objeto ou chão?** Um convés onde os tokens andam lembra mais o piso sobre a água (tábuas viram píer, B-25) do que um objeto. Decidir antes de codar, provavelmente com ADR.
-- **Proposta:** escuna primeiro (dois mastros, convés corrido). O galeão vem depois, reaproveitando o que a escuna provar (castelos de proa e popa elevados, escadas, mais mastros e canhões). Página de teste antes, como no B-28.
-- **Pronto quando:** desenho aprovado na página de teste; no app, com o desempenho medido na placa alvo.
-- **Testes:** em tela (de perto e de longe, com tokens no convés), desempenho com o navio na cena, servidor se virar ação ou material novo.
-- **Onde mexer:** página nova em `docs/design/`, `client/src/map/props/` ou `shared/src/floor.ts` (conforme a decisão objeto ou chão), `GroundRenderer.ts`.
-- **Notas:** depois do B-28 (reaproveita o acabamento novo, as texturas de foto e o "de lado" do mastro).
+### B-53 — Som do clima: desligar pelo próprio relógio (P) · pronto para fazer
+- **Por quê:** no painel do relógio o mestre escolhe o clima (ex.: chuva) e pode ligar o som junto (som de chuva). Mas para tirar o som tem que ir no painel *Jogar*, na cena. O dono quer que o que entra pelo relógio também saia pelo relógio (explicado em 2026-12-19).
+- **Pronto quando:** no relógio, o som ligado pelo clima pode ser desligado ali mesmo (botão ou o mesmo controle que liga, mostrando que está tocando); trocar ou tirar o clima pelo relógio também resolve o som que ele ligou (decidir com o dono se troca/desliga junto ou só oferece); o painel *Jogar* continua mostrando o som e podendo tirá-lo, os dois sempre em acordo.
+- **Testes:** unitário do servidor se a ação de clima ou som mudar (ligar e desligar o som do clima pelo relógio); em tela (chuva com som → desligar pelo relógio → painel *Jogar* sem o som).
+- **Onde mexer:** `client/src/components/ClockPanel.tsx`, `server/src/actions/weather.ts`, `server/src/actions/sound.ts`, painel *Jogar* (onde hoje se tira o som); [design/clima.md](design/clima.md).
+- **Notas:** —
+
+### B-54 — Salvar e carregar: revisão, e importar sem as rolagens antigas (M) · pronto para fazer
+- **Por quê:** carregar o arquivo de sessão deu problema na sessão ("revisitar essa parte"), e importar o save trouxe todos os dados já rolados para o log.
+- **Pronto quando:** carregar um arquivo salvo na 2.18 devolve a sessão sem defeito (levantar com o dono o que deu errado); o log de rolagens não volta ao importar (decidir com o dono: começa vazio, ou guarda só as últimas N); arquivos antigos continuam abrindo.
+- **Testes:** unitário em `server/test/` (salvar, importar, conferir campos e log vazio; arquivo da versão anterior abre).
+- **Onde mexer:** `server/src/session-file.ts`, `server/src/actions/dice.ts` (log), [design/salvar-importar.md](design/salvar-importar.md), [adr/](adr/README.md) ADR-17.
+- **Notas:** —
+
+### B-55 — Log de dados em janela separada quebrado (P) · pronto para fazer
+- **Por quê:** abrir o log de dados numa janela extra não funciona direito.
+- **Pronto quando:** reproduzido no navegador e no app do mestre (Electron) e corrigido; a janela abre, mostra as rolagens e acompanha as novas.
+- **Testes:** em tela nos dois (navegador e `npm run app`).
+- **Onde mexer:** `client/src/logWindow.ts`, `client/src/components/FloatingLog.tsx`, `Shell.tsx`; no Electron, abertura de janela em `desktop/`.
+- **Notas:** —
+
+### B-56 — Zoom pisca ao aproximar e afastar (M) · pronto para fazer
+- **Por quê:** o zoom "fica flicando" ao aproximar e afastar.
+- **Pronto quando:** reproduzido (qual cena, quais objetos, qual nitidez) e sem piscar no zoom; conferir se é parente do B-46 (objetos piscando na troca de nitidez do atlas, 2.18.1) ou outro passo do chão.
+- **Testes:** em tela (gravar ou fotografar o zoom antes e depois); desempenho no cenário `zoom`.
+- **Onde mexer:** `client/src/map/BattleMap.tsx`, `client/src/map/ground/GroundRenderer.ts` e o atlas dos objetos (ver Notas do B-46 em [historico/backlog-2.18.md](historico/backlog-2.18.md) se já estiver lá, ou o commit `716fcf4`); skill `desempenho`.
+- **Notas:** —
+
+### B-57 — Revelar baú direto (P) · pronto para fazer
+- **Por quê:** revelar o baú está estranho: hoje tem que editar o baú e só então revelar.
+- **Pronto quando:** o mestre revela o baú numa ação só (do menu do baú no mapa), sem abrir a edição; o jogador vê o baú e o conteúdo como antes.
+- **Testes:** unitário se mudar a ação (`chest:*`); em tela (mestre revela, jogador vê).
+- **Onde mexer:** `server/src/actions/chests.ts`, menu do baú no mapa (`client/src/map/MapMenu.tsx`), [design/baus.md](design/baus.md).
+- **Notas:** —
+
+### B-58 — Ficha de outro jogador abre com listas vazias (P) · pronto para fazer
+- **Por quê:** o jogador consegue clicar em magias, recursos, ataques e itens do personagem de outro jogador, mas só aparece "lista vazia" (mesmo não estando).
+- **Causa provável:** o servidor já tira essas listas para quem não é dono (`withoutSheet` em `server/src/view.ts`, regra de produto: jogador não recebe magias de outro jogador); a interface é que continua mostrando os botões.
+- **Pronto quando:** o jogador não vê esses botões (ou vê um aviso de "ficha de outro jogador") no personagem alheio; mestre e dono continuam vendo tudo. O filtro do servidor fica como está.
+- **Testes:** em tela (jogador olhando o próprio personagem e o de outro).
+- **Onde mexer:** painel da ficha no client (buscar quem abre magias/recursos/ataques/itens); `server/src/view.ts` só para leitura.
+- **Notas:** —
+
+### B-59 — Aviso mais claro de token dentro de efeito de área (P) · pronto para fazer
+- **Por quê:** está difícil perceber que o token deve tomar dano no lugar onde ele está aparecendo (o aviso do efeito de área sobre o token passa despercebido).
+- **Pronto quando:** token dentro de efeito de área tem marca bem visível (a combinar com o dono: contorno pulsando, ícone do efeito, cor), visível de longe e no celular, sem pesar.
+- **Testes:** em tela (antes e depois, dia e noite); desempenho com vários tokens em área.
+- **Onde mexer:** desenho dos tokens no mapa, efeitos (`server/src/actions/effects.ts` só para leitura), [design/efeitos.md](design/efeitos.md); skill `interface`.
+- **Notas:** ligado ao B-60 (mesmos efeitos).
+
+### B-60 — Efeito de área livre, sem prender no quadrado (M) · pronto para fazer
+- **Por quê:** os efeitos de área ficam presos às casas do grid; o dono quer poder colocá-los livres no mapa.
+- **Pronto quando:** o efeito pode ser posto e movido em posição livre (com a opção de prender na casa, como hoje, se o dono quiser manter); o aviso de "token dentro" (B-59) continua certo com a posição livre; arquivos salvos antigos abrem iguais.
+- **Testes:** unitário (posição livre aceita e validada no servidor; quem está dentro); em tela.
+- **Onde mexer:** `shared/src/events.ts` e `types.ts` (posição do efeito), `server/src/actions/effects.ts`, desenho no mapa; skill `acao-nova`.
+- **Notas:** —
+
+### B-61 — Ping na cor do personagem (P) · pronto para fazer
+- **Por quê:** o ping no mapa deve sair na cor do avatar do personagem de quem pingou.
+- **Pronto quando:** ping do jogador sai na cor do avatar dele (mestre com a cor que já tem); legível em qualquer chão.
+- **Testes:** em tela (dois jogadores pingando).
+- **Onde mexer:** `client/src/map/PingShape.tsx`, `BattleMap.tsx`.
+- **Notas:** —
+
+### B-62 — Investigar: desempenho no celular (M) · pronto para fazer
+- **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
+- **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).
+- **Testes:** desempenho (`?bench` no celular ou na emulação, antes e depois).
+- **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
+- **Notas:** —
+
+### B-63 — Investigar: fps cai ao arrastar e mexer o mouse no PC dos jogadores (M) · pronto para fazer
+- **Por quê:** no PC do pessoal, arrastar a tela rápido acaba com o fps, e só mexer o mouse já derruba. O dono não reproduz (fps estável hospedando e jogando). Pista: o console avisou de muitas camadas; o Konva sugere 3 a 5 e usar `Konva.Group`.
+- **O que já se sabe:** o `BattleMap.tsx` tem 17 `<Layer>` (cada uma é um canvas próprio). Mexer o mouse pode estar redesenhando camadas por causa de hover.
+- **Pronto quando:** causa achada (pedir ao pessoal a placa, navegador e o aviso exato do console); camadas juntadas onde não precisam ser separadas e hover sem redesenhar o palco inteiro; medido antes e depois.
+- **Testes:** desempenho (`pan`, `zoom` e um cenário novo de mouse parado se mexendo, se precisar).
+- **Onde mexer:** `client/src/map/BattleMap.tsx` e camadas filhas; skill `desempenho`.
+- **Notas:** —
 
 ### B-45 — Primeira água e ponte de pedra sem travar a tela (M) · pronto para fazer
 - **Por quê:** com a página recém-aberta, a primeira água que aparece (abrir uma cena com rio ou mar, gerada ou não, ou pintar água) para a tela por 3,5–8 s; a ponte de pedra, mais ~3–4 s. Com o gerador (B-35), "gerar um rio logo ao abrir o app" vira caminho comum. Escolha do dono (2026-12-16): item próprio, não dentro do B-35.
@@ -92,6 +160,76 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** configuração do Prettier na raiz (respeitando LF), script `npm run format` e `format:check` (no CI, se o dono quiser), e o projeto todo formatado num commit só, separado de qualquer outra mudança.
 - **Testes:** `npm run typecheck`, `npm test` e `npm run build` iguais antes e depois.
 - **Onde mexer:** `package.json`, `.prettierrc`, `.prettierignore`, `.github/workflows/`. Fazer numa branch própria e sem outros itens abertos, para não dar conflito com tudo.
+- **Notas:** —
+
+> **Melhorias novas de 2026-12-19:** depois das correções e dos itens do gerador.
+
+### B-64 — Passar personagem de um jogador para outro (P) · pronto para fazer
+- **Por quê:** na segunda sessão um amigo entrou com um nome diferente do da primeira e foi preciso um contorno. O mestre deve poder passar um personagem vinculado para outro jogador (outro nome).
+- **Pronto quando:** o mestre escolhe o personagem e o novo dono (jogador conectado); o personagem passa com ficha, magias e itens; só o mestre pode; o jogador novo vê a ficha completa e o antigo deixa de ver.
+- **Testes:** unitário em `server/test/` (só mestre; ficha chega ao novo dono pelo filtro de `view.ts` e some do antigo).
+- **Onde mexer:** `ownerId` do combatente (`shared/src/types.ts`), ação nova em `server/src/actions/combatants.ts`, `shared/src/events.ts`; skill `acao-nova`.
+- **Notas:** —
+
+### B-65 — Mover token com as setas (P) · pronto para fazer
+- **Por quê:** cada seta do teclado move o token selecionado uma casa.
+- **Pronto quando:** com um token selecionado, as setas movem uma casa (no hexágono, decidir com o dono as direções); respeita a permissão (jogador só os próprios); não rouba as setas de campos de texto.
+- **Testes:** em tela (mestre e jogador; grid quadrado e hex); servidor já valida o movimento.
+- **Onde mexer:** `client/src/components/Shortcuts.tsx`, ação de mover token; [design/tokens-movimento.md](design/tokens-movimento.md).
+- **Notas:** —
+
+### B-66 — Sussurro entre jogadores (P) · pronto para fazer
+- **Por quê:** hoje só mestre → jogador e jogador → mestre. Os jogadores querem mandar mensagem secreta uns aos outros.
+- **Pronto quando:** jogador escolhe outro jogador no sussurro; só remetente e destinatário recebem (decidir com o dono se o mestre vê também); validado no servidor.
+- **Testes:** unitário (`chat:send` de jogador para jogador chega só a quem deve).
+- **Onde mexer:** `server/src/actions/dice.ts` (`chat:send`, hoje recusa com "Sussurro é só com o mestre."), filtro do log em `server/src/view.ts`, `client/src/components/ChatBar.tsx`.
+- **Notas:** —
+
+### B-67 — Cura e uso de itens no mapa (M) · ideia (falta desenho)
+- **Por quê:** "como ficam os efeitos em uso de itens (poções, itens de cura) e magias de cura? Hoje temos só dano."
+- **Para o desenho:** respeitando o ADR-06 (o app registra, não calcula), cura é somar a vida que a pessoa digita; falta o caminho na interface (rolar cura num alvo como se rola dano, B-30) e o efeito visual (brilho de cura no token, gasto do item no inventário).
+- **Pronto quando:** desenho aprovado; rolar cura de magia ou item num alvo soma a vida e mostra o efeito; usar poção tira uma do inventário.
+- **Testes:** unitário (cura soma, sem passar do máximo se for a regra combinada; item gasto); em tela (página de teste do efeito antes, ADR-22).
+- **Onde mexer:** `server/src/actions/dice.ts`, `sheet.ts`, efeitos de ataque ([design/ataques.md](design/ataques.md)).
+- **Notas:** —
+
+### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · ideia (falta desenho)
+- **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
+- **Pronto quando:** cada cenário desenhado com o dono e no gerador, testável no Node pela semente; um cenário por fase.
+- **Testes:** unitário do gerador (semente repete; caminhos alcançáveis); em tela; desempenho em cada cenário (cidade pode ter muitos objetos).
+- **Onde mexer:** gerador do B-35, [design/gerador.md](design/gerador.md); objetos novos com a skill `objeto-novo` (casas, muralha, portão, cerca, plantação, dunas já existem em parte).
+- **Notas:** depois do B-50 (trava tirada). Deserto deve ser o mais barato (terreno e dunas existem).
+
+### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
+- **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
+- **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
+- **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
+- **Testes:** unitário (semente repete); em tela; desempenho num mundo grande.
+- **Onde mexer:** `shared/src/` (gerador), `water.ts`, `terrain.ts`, diário ([design/diario.md](design/diario.md)); ligado ao B-35 (mesmo jeito de gerar).
+- **Notas:** —
+
+### B-37 — Navio: escuna primeiro, galeão depois (G) · ideia (sem prioridade, falta desenho)
+- **Por quê:** o dono quer um navio de verdade (escuna, galeão) além dos barcos do B-28. Num navio o convés costuma ser o palco do combate (abordagem), então ele não é só um objeto grande.
+- **O que pesa no desenho (levantado em 2026-12-13):**
+  - **Tamanho:** escuna 6 a 8 casas, galeão 10 a 14. O objeto assado de hoje (até 600 px) fica borrado nesse tamanho, e assar maior pesa na placa integrada. Caminhos: navio em pedaços (proa, meio e popa, cada um assado) ou um assado maior só para ele. Medir.
+  - **Velas:** de pé e de lado, como no barco com vela, cobririam metade do convés e esconderiam os tokens. Padrão para a mesa: velas recolhidas nas vergas (faixas finas), mastros como círculos, convés livre. Velas abertas como opção, para o navio que é só cenário.
+  - **Objeto ou chão?** Um convés onde os tokens andam lembra mais o piso sobre a água (tábuas viram píer, B-25) do que um objeto. Decidir antes de codar, provavelmente com ADR.
+- **Proposta:** escuna primeiro (dois mastros, convés corrido). O galeão vem depois, reaproveitando o que a escuna provar (castelos de proa e popa elevados, escadas, mais mastros e canhões). Página de teste antes, como no B-28.
+- **Pronto quando:** desenho aprovado na página de teste; no app, com o desempenho medido na placa alvo.
+- **Testes:** em tela (de perto e de longe, com tokens no convés), desempenho com o navio na cena, servidor se virar ação ou material novo.
+- **Onde mexer:** página nova em `docs/design/`, `client/src/map/props/` ou `shared/src/floor.ts` (conforme a decisão objeto ou chão), `GroundRenderer.ts`.
+- **Notas:** depois do B-28 (reaproveita o acabamento novo, as texturas de foto e o "de lado" do mastro).
+
+### B-69 — MCP e plugins: criar cenas conversando com a IA (GG) · ideia (bem para o fim, falta desenho)
+- **Por quê (dono, 2026-12-19):** quem tem uma IA à disposição (Claude, Codex ou outro) cria a cena do jeito que quer conversando em linguagem natural ("quero um mapa grande com uma cachoeira, duas casinhas e floresta"), pagando o próprio uso (tokens). A IA, guiada pelo nosso MCP e pelos plugins, faz as perguntas certas (tamanho da moldura, quantidade de objetos, clima, hora...) e monta a cena. O gerador procedural continua sendo o caminho instantâneo para quem não tem IA; o MCP é o caminho sob medida para quem tem.
+- **Ideia de forma:**
+  - **Servidor MCP** (aberto a qualquer cliente MCP, não só Claude) com ferramentas para montar cena: criar cena e moldura, pintar terreno, água e relevo, pôr paredes, pisos, portas e janelas, espalhar objetos, luz, clima e hora; e para **ver** o resultado (resumo do que tem na cena e, se der, uma foto do mapa) para a IA conferir e corrigir.
+  - **Plugins** (skills/instruções) com o roteiro de perguntas e o catálogo do que existe (objetos, terrenos, tipos de cena do gerador), para a IA não inventar o que o app não tem.
+  - Reaproveitar o gerador (B-35, B-68) como ponto de partida: a IA escolhe o tipo e a semente e depois ajusta à mão.
+- **Perguntas para o desenho:** onde o MCP roda (junto do servidor do mestre ou à parte, falando com ele pela chave de mestre, ADR-12); o que ele pode mexer (só montar cenas, ou também a sessão em jogo); como a cena chega ao app (direto na sessão aberta ou como arquivo de cena); permissões validadas no servidor como qualquer ação.
+- **Pronto quando:** desenho aprovado (ADR); primeira fase com um conjunto pequeno de ferramentas (cena, terreno, objetos, ver o resultado) montando uma cena simples a partir de uma conversa.
+- **Testes:** unitário das ferramentas (cada uma vira ações validadas no servidor); de ponta a ponta com um cliente MCP montando uma cena.
+- **Onde mexer:** ações em `server/src/actions/*.ts` e contrato em `shared/src/events.ts` (o MCP deve passar pelas mesmas ações, não por um caminho paralelo); gerador do B-35; `server/src/start.ts` se rodar junto do servidor.
 - **Notas:** —
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
