@@ -45,8 +45,8 @@ describe("chat e sussurro", () => {
     }
   });
 
-  it("sussurro do jogador vai só para o mestre; jogador não sussurra para outro jogador", async () => {
-    const { g, ana, bruno, brunoId } = await setup();
+  it("sussurro do jogador para o mestre vai só para o mestre", async () => {
+    const { g, ana, bruno } = await setup();
     assert.ok((await act(ana, "chat:send", { text: "Leio a mente dele?", to: "gm" })).ok);
     const [sg, sa, sb] = await sync(g, g, ana, bruno);
     const e = sg.log.find((x) => x.text === "Leio a mente dele?");
@@ -54,7 +54,28 @@ describe("chat e sussurro", () => {
     assert.equal(e.whisper?.to, "gm");
     assert.ok(sa.log.some((x) => x.text === "Leio a mente dele?"), "quem escreveu vê");
     assert.ok(!sb.log.some((x) => x.text === "Leio a mente dele?"), "o outro jogador não vê");
-    assert.match(errorOf(await act(ana, "chat:send", { text: "psiu", to: brunoId })), /só com o mestre/);
+  });
+
+  it("sussurro entre jogadores (B-66): chega a quem escreveu, a quem recebe e ao mestre; o terceiro não", async () => {
+    const { g, ana, bruno, brunoId, n } = await setup();
+    const caio: Client = await client(`10.76.0.${ipSeq++}`);
+    await join(caio, `Caio-${n}`);
+    assert.ok((await act(ana, "chat:send", { text: "Distrai o guarda?", to: brunoId })).ok);
+    const [sg, sa, sb, sc] = await sync(g, g, ana, bruno, caio);
+    const forBruno = sb.log.find((x) => x.text === "Distrai o guarda?");
+    assert.ok(forBruno, "quem recebe vê");
+    assert.deepEqual(forBruno.whisper, { to: brunoId, toName: `Bruno-${n}` });
+    assert.ok(sa.log.some((x) => x.text === "Distrai o guarda?"), "quem escreveu vê");
+    const forGm = sg.log.find((x) => x.text === "Distrai o guarda?");
+    assert.equal(forGm?.whisper?.to, brunoId, "o mestre vê, como sussurro de Ana para Bruno");
+    assert.equal(forGm?.author, `Ana-${n}`);
+    assert.ok(!sc.log.some((x) => x.text === "Distrai o guarda?"), "o terceiro jogador não vê");
+  });
+
+  it("jogador não sussurra para si mesmo nem para quem não existe", async () => {
+    const { ana, anaId } = await setup();
+    assert.match(errorOf(await act(ana, "chat:send", { text: "psiu", to: anaId })), /outro jogador/);
+    assert.match(errorOf(await act(ana, "chat:send", { text: "psiu", to: "ninguem" })), /Jogador não encontrado/);
   });
 
   it("sussurro do mestre vai só para o jogador escolhido", async () => {
