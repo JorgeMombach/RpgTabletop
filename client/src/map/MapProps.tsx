@@ -69,6 +69,17 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
   coins: "props.coins",
   pottery: "props.pottery",
   tapestry: "props.tapestry",
+  counter: "props.counter",
+  bench: "props.bench",
+  stool: "props.stool",
+  longTable: "props.longTable",
+  roundTable: "props.roundTable",
+  bottleShelf: "props.bottleShelf",
+  aleCask: "props.aleCask",
+  fireplace: "props.fireplace",
+  kitchenStove: "props.kitchenStove",
+  kitchenTable: "props.kitchenTable",
+  tableware: "props.tableware",
 };
 
 /** Centro do objeto em pixels do mapa. */

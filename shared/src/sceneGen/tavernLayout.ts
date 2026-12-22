@@ -107,6 +107,25 @@ const TABLE_GROUP_REACH = 4.5;
 const HALL_CARPETS: Record<TavernSize, number> = { small: 1, medium: 2, large: 2 };
 /** Distância (casas) do assento ao meio da mesa. */
 const SEAT_OFFSET = 0.95;
+/**
+ * Mesa comprida (B-49): parte das mesas vira mesa comprida com um banco de cada lado, se as outras mesas estão longe o
+ * bastante para ela caber (é mais comprida que a redonda). Distância do banco ao meio da mesa, de través.
+ */
+const LONG_TABLE_CHANCE = 0.35;
+const LONG_TABLE_GAP = 3.6;
+const BENCH_OFFSET = 0.72;
+/** Folga (casas) da lareira até o meio de uma porta, e as casas tentadas a partir do meio da parede. */
+const FIREPLACE_DOOR_GAP = 2.2;
+const FIREPLACE_SHIFTS: readonly number[] = [0, 1, -1, 2, -2, 3, -3, 4, -4];
+/**
+ * Barris de chope (B-49): atrás do balcão, mais longe da porta da cozinha que a prateleira (as distâncias tentadas, dos
+ * dois lados), e a folga até o meio de uma porta.
+ */
+const TAP_FROM_DOOR: readonly number[] = Array.from({ length: 10 }, (_, step) => 3.9 + step * 0.6);
+const TAP_DOOR_GAP = 1.6;
+/** Fogão e bancada na parede de fora da cozinha: um de cada lado do meio. */
+const STOVE_FROM_MIDDLE = 1;
+const WORKTABLE_FROM_MIDDLE = 1.1;
 /** Folgas (casas) das mesas: entre mesas (mais juntas com *Mobília* no máximo), até a área de luta, até uma porta, até a lareira. */
 const TABLE_GAPS: readonly [number, number, number] = [3, 3, 2.6];
 const TABLE_ARENA_GAP = 1.7;
@@ -365,10 +384,22 @@ export function planLocal(random: Random, size: TavernSize, cols: number, rows: 
   const shelfSide = counterCol >= doorCol + 0.5 ? 1 : -1;
   places.push({ role: "shelf", col: doorCol + 0.5 + shelfSide * 2, row: hall.row + 0.4, rotation: 0 });
 
+  // Barris de chope na parede de trás: do lado da prateleira ou do outro, o primeiro longe das portas e dentro do salão.
+  const tapCol = TAP_FROM_DOOR.flatMap((distance) => [shelfSide * distance, -shelfSide * distance])
+    .map((offset) => doorCol + 0.5 + offset)
+    .find((col) => col > hall.col + 1.2 && col < hall.col + hall.width - 1.2 && doorCenters.every((door) => (door.x - col) * (door.x - col) + (door.y - hall.row - 0.45) * (door.y - hall.row - 0.45) >= TAP_DOOR_GAP * TAP_DOOR_GAP));
+  if (tapCol !== undefined) places.push({ role: "tap", col: roundToCent(tapCol), row: hall.row + 0.45, rotation: 0 });
+
   // Lareira no meio de uma parede do lado do salão: a sem ala; sem ou com as duas, a mais longe do balcão.
   const counterNearLeft = counterCol - hall.col < hall.col + hall.width - counterCol;
   const fireplaceLeft = wings.has("left") !== wings.has("right") ? wings.has("right") : !counterNearLeft;
-  const fireplace = { col: fireplaceLeft ? hall.col + 0.5 : hall.col + hall.width - 0.5, row: hall.row + Math.floor(hall.height / 2) + 0.5 };
+  // No meio da parede ou, se uma porta do lado cair ali, na casa mais perto do meio longe das portas (a lareira é um
+  // objeto de verdade desde o B-49, e objeto não fica na porta).
+  const fireplaceCol = fireplaceLeft ? hall.col + 0.5 : hall.col + hall.width - 0.5;
+  const middleRow = hall.row + Math.floor(hall.height / 2) + 0.5;
+  const clearOfDoors = (row: number) => doorCenters.every((door) => (door.x - fireplaceCol) * (door.x - fireplaceCol) + (door.y - row) * (door.y - row) >= FIREPLACE_DOOR_GAP * FIREPLACE_DOOR_GAP);
+  const fireplaceRow = FIREPLACE_SHIFTS.map((shift) => middleRow + shift).find((row) => row > hall.row + 1 && row < hall.row + hall.height - 1 && clearOfDoors(row)) ?? middleRow;
+  const fireplace = { col: fireplaceCol, row: fireplaceRow };
   places.push({ role: "fireplace", col: fireplace.col, row: fireplace.row, rotation: fireplaceLeft ? 270 : 90 });
 
   // Área de luta no salão, longe do balcão e da lareira.
@@ -478,7 +509,21 @@ function placeTables(
   };
   let seats = 0;
   for (const table of tables) {
-    places.push({ role: "table", col: table.col, row: table.row, rotation: (table.quarter * 90 + table.tilt.degrees + 360) % 360 });
+    const rotation = (table.quarter * 90 + table.tilt.degrees + 360) % 360;
+    const long = random.chance(LONG_TABLE_CHANCE) && tables.every((other) => other === table || farFrom(table.col, table.row, other.col, other.row, LONG_TABLE_GAP));
+    if (long) {
+      // um banco de cada lado, de través do comprimento (girado com a mesa, sem trigonometria)
+      places.push({ role: "longTable", col: table.col, row: table.row, rotation });
+      for (const side of [-1, 1]) {
+        const [along, across] = table.quarter === 0 ? [0, side * BENCH_OFFSET] : [-side * BENCH_OFFSET, 0];
+        const { cos, sin } = table.tilt;
+        places.push({ role: "bench", col: roundToCent(table.col + along * cos - across * sin), row: roundToCent(table.row + along * sin + across * cos), rotation });
+      }
+      table.free = [];
+      seats += 4;
+      continue;
+    }
+    places.push({ role: "table", col: table.col, row: table.row, rotation });
     const count = random.int(2, 4);
     for (let index = 0; index < count; index++) seatAt(table);
     seats += count;
@@ -500,7 +545,8 @@ function placeRoomFurniture(random: Random, places: TavernPlace[], room: Room, d
   const middleCol = room.col + room.width / 2;
   if (room.kind === "corridor") return;
   if (room.kind === "kitchen") {
-    places.push({ role: "stove", col: roundToCent(middleCol), row: room.row + 0.5, rotation: 0 });
+    places.push({ role: "stove", col: roundToCent(middleCol - STOVE_FROM_MIDDLE), row: room.row + 0.5, rotation: 0 });
+    places.push({ role: "worktable", col: roundToCent(middleCol + WORKTABLE_FROM_MIDDLE), row: room.row + 0.5, rotation: 0 });
     places.push({ role: "table", col: roundToCent(middleCol), row: roundToCent(room.row + room.height / 2 + 0.3), rotation: 0 });
     return;
   }

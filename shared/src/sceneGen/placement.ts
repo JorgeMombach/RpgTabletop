@@ -1,4 +1,4 @@
-import { PROP_DEFAULTS, type MapProp, type PropKind, type Wall } from "../types";
+import { PROP_DEFAULTS, PROP_VARIANTS, type MapProp, type PropKind, type Wall } from "../types";
 import { propClearance, touchesWall } from "../wallClearance";
 import type { CellGrid } from "./grid";
 import { GEN_CAPS } from "./options";
@@ -9,7 +9,21 @@ import type { GeneratedScene } from "./scene";
 export const roundToCent = (value: number) => Math.round(value * 100) / 100 + 0;
 
 /** Variações de desenho de cada objeto (as mesmas do servidor e do client). */
-const PROP_SEED_COUNT = 2 ** 16;
+export const PROP_SEED_COUNT = 2 ** 16;
+/**
+ * Semente da variação `pick` de um tipo com `count` desenhos (`PROP_VARIANTS`): o desenho lê `semente % 997 % count`,
+ * então a semente fica abaixo de 997 (990, múltiplo de 2 e 3) e o resto da divisão por `count` é a variação.
+ */
+export function variantSeed(raw: number, count: number, pick: number): number {
+  return Math.floor((raw % 990) / count) * count + pick;
+}
+
+/** Como pôr uma peça: `exactSize` = sem sortear o tamanho (os pedaços do balcão se encostam); `variant` = o desenho (`PROP_VARIANTS`). */
+export interface PlaceStyle {
+  exactSize?: boolean;
+  variant?: number;
+}
+
 /** Folga (casas) entre um objeto e a linha de uma porta. */
 const DOOR_CLEARANCE = 0.8;
 
@@ -28,9 +42,9 @@ export interface PropPlacer {
   /**
    * Sorteia tamanho (padrão × 0,85 a 1,15), rotação (se não vier) e variação, e põe o objeto se couber. Falso se
    * não coube (o sorteio de tamanho e rotação já andou: a sequência continua determinística). `scale` multiplica o
-   * tamanho padrão (o assento da taverna é um barril pela metade).
+   * tamanho padrão (o assento da taverna é um barril pela metade); `style` fixa o tamanho ou escolhe o desenho.
    */
-  place(kind: PropKind, col: number, row: number, rotation?: number, scale?: number): boolean;
+  place(kind: PropKind, col: number, row: number, rotation?: number, scale?: number, style?: PlaceStyle): boolean;
   /**
    * O mesmo colocador (mesma lista de objetos, mesmo sorteio), mas pondo só nas casas de `ground` em vez das andáveis:
    * barcos e pedras na água. As outras regras (parede, porta, arena, obstáculos, pé dos outros) continuam.
@@ -71,12 +85,16 @@ export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGr
         return alongCol * alongCol + alongRow * alongRow >= room * room;
       });
     };
-    const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359), scale = 1): boolean => {
-      const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * scale * (0.85 + random.next() * 0.3))));
+    const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359), scale = 1, style: PlaceStyle = {}): boolean => {
+      const jitter = style.exactSize ? 1 : 0.85 + random.next() * 0.3;
+      const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * scale * jitter)));
       const at = { col: roundToCent(col), row: roundToCent(row) };
       if (!fits(kind, at.col, at.row, size)) return false;
       const { above, blocks } = PROP_DEFAULTS[kind];
-      props.push({ kind, col: at.col, row: at.row, size, rotation, seed: random.int(0, PROP_SEED_COUNT - 1), above, blocks });
+      const raw = random.int(0, PROP_SEED_COUNT - 1);
+      const variants = PROP_VARIANTS[kind];
+      const seed = variants !== undefined && style.variant !== undefined ? variantSeed(raw, variants, style.variant) : raw;
+      props.push({ kind, col: at.col, row: at.row, size, rotation, seed, above, blocks });
       return true;
     };
     return { props, fits, place, on: placerOn };

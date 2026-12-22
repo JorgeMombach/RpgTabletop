@@ -781,6 +781,19 @@ export const PROP_KINDS = [
   "coins",
   "pottery",
   "tapestry",
+  // 2.19 (B-49): mobília de taverna, salão (docs/design/objetos.md).
+  "counter",
+  "bench",
+  "stool",
+  "longTable",
+  "roundTable",
+  // 2.19 (B-49): paredes e cozinha da taverna.
+  "bottleShelf",
+  "aleCask",
+  "fireplace",
+  "kitchenStove",
+  "kitchenTable",
+  "tableware",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -839,7 +852,27 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   coins: { above: false, blocks: false, foot: 0.3, size: 1 },
   pottery: { above: false, blocks: false, foot: 0.35, size: 1 },
   tapestry: { above: false, blocks: false, foot: 0.5, size: 1 },
+  // O balcão é um pedaço de uma casa (os pedaços se encostam); a mesa comprida e o banco têm o pé curto para os bancos
+  // caberem dos lados (o pé é um círculo).
+  counter: { above: false, blocks: false, foot: 0.45, size: 1 },
+  bench: { above: false, blocks: false, foot: 0.25, size: 1 },
+  stool: { above: false, blocks: false, foot: 0.25, size: 1 },
+  longTable: { above: false, blocks: false, foot: 0.45, size: 1 },
+  roundTable: { above: false, blocks: false, foot: 0.5, size: 1 },
+  bottleShelf: { above: false, blocks: true, foot: 0.55, size: 1 },
+  aleCask: { above: false, blocks: false, foot: 0.55, size: 1 },
+  fireplace: { above: false, blocks: true, foot: 0.6, size: 1 },
+  kitchenStove: { above: false, blocks: false, foot: 0.5, size: 1 },
+  kitchenTable: { above: false, blocks: false, foot: 0.55, size: 1 },
+  tableware: { above: false, blocks: false, foot: 0.2, size: 1 },
 };
+
+/**
+ * Tipos com desenhos de jeito diferente escolhidos pela semente (o desenho lê `semente % 997 % variações`): o balcão é
+ * um pedaço de uma casa (0 = meio, 1 = ponta esquerda, 2 = ponta direita), a banqueta é alta (0) ou baixa (1) e a louça
+ * vai na mesa redonda (0), na comprida (1) ou no balcão (2), na altura do tampo de cada um.
+ */
+export const PROP_VARIANTS: Partial<Record<PropKind, number>> = { counter: 3, stool: 2, tableware: 3 };
 
 /**
  * Objeto no mapa (mestre): centro em casas (centésimos), tamanho (escala do desenho), giro em graus (0–359) e a

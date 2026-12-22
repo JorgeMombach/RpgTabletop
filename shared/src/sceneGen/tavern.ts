@@ -1,9 +1,9 @@
 import { paintFloor, type FloorChunks } from "../floor";
 import { snapSconce } from "../sconce";
 import type { TerrainChunks } from "../terrain";
-import { PROP_DEFAULTS, type GridPos, type MapTorch, type MapTorchStyle, type PropKind, type Wall } from "../types";
+import { PROP_DEFAULTS, PROP_VARIANTS, type GridPos, type MapProp, type MapTorch, type MapTorchStyle, type PropKind, type Wall } from "../types";
 import { touchesWall, WALL_CLEARANCE } from "../wallClearance";
-import { TAVERN_FURNITURE, type TavernFurniture, type TavernPlace } from "./furniture";
+import { TABLE_KINDS, TAVERN_FURNITURE, type TavernFurniture, type TavernPlace } from "./furniture";
 import { CellGrid } from "./grid";
 import { GroundGrid, groundRuns } from "./ground";
 import { createNoise, fractalNoise } from "./noise";
@@ -21,7 +21,7 @@ import {
   type OutdoorGroundPlan,
   type Trail,
 } from "./outdoor";
-import { createPropPlacer, placeCluster, roundToCent, type Obstacle, type PropPlacer } from "./placement";
+import { createPropPlacer, placeCluster, PROP_SEED_COUNT, roundToCent, variantSeed, type Obstacle, type PropPlacer } from "./placement";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
 import { OUTSIDE, planLocal, PORCH, type DoorEdge, type TavernLevels, type TavernSize } from "./tavernLayout";
@@ -328,6 +328,7 @@ export function furnishTavern(
   const patio = decoratePatio(patioRandom, plan, placed, lanterns, size);
   const obstacles: Obstacle[] = patio.map((prop) => ({ x: prop.col, y: prop.row, radius: PROP_DEFAULTS[prop.kind].foot * prop.size }));
   const placer = createPropPlacer(random, placed, walkable, arena, obstacles);
+  const woodWalls = placed.filter((wall) => wall.style !== "fence");
   const torches: Omit<MapTorch, "id">[] = [];
   for (const place of plan.places ?? [])
     for (const piece of furniture[place.role]) {
@@ -335,6 +336,14 @@ export function furnishTavern(
         const offset = quarterTurn(place.rotation, piece.along ?? 0, piece.across ?? 0);
         const spot = { col: roundToCent(place.col + offset.col), row: roundToCent(place.row + offset.row) };
         if (torches.length >= GEN_CAPS.torches || !walkable.get(Math.floor(spot.col), Math.floor(spot.row))) continue;
+        if (piece.torch === "sconce") {
+          // presa na parede mais perto (a dos lados da lareira), virada para dentro
+          const sconce = snapSconce({ x: spot.col, y: spot.row }, woodWalls);
+          if (!sconce || !walkable.get(Math.floor(sconce.col), Math.floor(sconce.row))) continue;
+          torches.push({ col: sconce.col, row: sconce.row, style: "sconce", facing: sconce.facing });
+          obstacles.push({ x: sconce.col, y: sconce.row, radius: 0.3 });
+          continue;
+        }
         if (touchesWall({ x: spot.col, y: spot.row }, WALL_CLEARANCE.torch, placed)) continue;
         torches.push({ col: spot.col, row: spot.row, style: piece.torch });
         obstacles.push({ x: spot.col, y: spot.row, radius: 0.5 });
@@ -342,11 +351,15 @@ export function furnishTavern(
       }
       const repeats = piece.perCell && place.length ? place.length : 1;
       for (let index = 0; index < repeats; index++) {
+        if (piece.chance !== undefined && !random.chance(piece.chance)) continue;
         const along = (piece.along ?? 0) + (repeats > 1 ? index + 0.5 - repeats / 2 : 0);
         const offset = quarterTurn(place.rotation, along, piece.across ?? 0);
-        placer.place(piece.prop, place.col + offset.col, place.row + offset.row, (place.rotation + (piece.turn ?? 0)) % 360, piece.scale ?? 1);
+        // pontas da fileira: a primeira casa é a ponta esquerda (1), a última a direita (2), as do meio o meio (0)
+        const variant = piece.ends ? (repeats > 1 && index === 0 ? 1 : repeats > 1 && index === repeats - 1 ? 2 : 0) : piece.variant;
+        placer.place(piece.prop, place.col + offset.col, place.row + offset.row, (place.rotation + (piece.turn ?? 0)) % 360, piece.scale ?? 1, { exactSize: piece.exactSize, variant });
       }
     }
+  setTables(random, placer.props);
   const light = new LightGrid(plan.walls, plan.cols, plan.rows, walkable);
   makeMess(random, placer, light, plan, size, mess);
   const props = [...patio, ...placer.props];
@@ -749,9 +762,29 @@ function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, wal
     shine(best.torch);
   }
   // Velas em parte das mesas, com a sobra do teto: a régua de luz vem antes do enfeite.
-  for (const table of props.filter((prop) => prop.kind === "table")) {
+  for (const table of props.filter((prop) => TABLE_KINDS.has(prop.kind))) {
     const clearOfLights = torches.every((torch) => (torch.col - table.col) * (torch.col - table.col) + (torch.row - table.row) * (torch.row - table.row) >= LIGHT_GAP * LIGHT_GAP);
     if (torches.length < GEN_CAPS.torches && clearOfLights && random.chance(CANDLE_CHANCE)) torches.push({ col: table.col, row: table.row, style: "candles" });
+  }
+}
+
+/** Chance de louça em cima de cada mesa e de cada pedaço do balcão. */
+const TABLEWARE_CHANCE: Partial<Record<PropKind, number>> = { roundTable: 0.85, longTable: 0.9, counter: 0.45 };
+/** O arranjo da louça (`PROP_VARIANTS`) em cima de cada móvel: na altura do tampo dele. */
+const TABLEWARE_ON: Partial<Record<PropKind, number>> = { roundTable: 0, longTable: 1, counter: 2 };
+
+/**
+ * Louça em cima das mesas e do balcão (B-49): um objeto à parte no mesmo lugar, giro e tamanho do móvel, logo depois
+ * dele na lista (desenhado depois, fica por cima). Não passa pelo colocador: fica de propósito em cima de outro objeto.
+ */
+function setTables(random: Random, props: Omit<MapProp, "id">[]) {
+  for (const furniture of [...props]) {
+    const chance = TABLEWARE_CHANCE[furniture.kind];
+    const variant = TABLEWARE_ON[furniture.kind];
+    if (chance === undefined || variant === undefined || props.length >= GEN_CAPS.props || !random.chance(chance)) continue;
+    const seed = variantSeed(random.int(0, PROP_SEED_COUNT - 1), PROP_VARIANTS.tableware ?? 1, variant);
+    const { above, blocks } = PROP_DEFAULTS.tableware;
+    props.splice(props.indexOf(furniture) + 1, 0, { kind: "tableware", col: furniture.col, row: furniture.row, size: furniture.size, rotation: furniture.rotation, seed, above, blocks });
   }
 }
 

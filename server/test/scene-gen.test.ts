@@ -38,6 +38,8 @@ import {
   TAVERN_LIGHT_COVER,
   TAVERN_LIGHT_REACH,
   TAVERN_ROLES,
+  TABLE_KINDS,
+  PROP_VARIANTS,
   type FurniturePiece,
   type TavernFurniture,
   largestOpenSquare,
@@ -1224,7 +1226,8 @@ describe("gerador de cena: taverna", () => {
       const count = (role: string) => places.filter((place) => place.role === role).length;
       assert.ok(count("counter") >= 1, `sem balcão em ${label}`);
       assert.ok(count("fireplace") >= 1, `sem lareira em ${label}`);
-      assert.ok(count("seat") >= 4, `${count("seat")} assentos em ${label}`);
+      // cada banco da mesa comprida conta como dois lugares
+      assert.ok(count("seat") + 2 * count("bench") >= 4, `${count("seat")} assentos e ${count("bench")} bancos em ${label}`);
       const tables = places.filter((place) => place.role === "table");
       for (const seat of places.filter((place) => place.role === "seat"))
         assert.ok(
@@ -1283,7 +1286,8 @@ describe("gerador de cena: taverna", () => {
       for (const seed of SEEDS) {
         const doors = (chambers: Level) => generateScene({ kind: "tavern", size, levels: tavernLevels({ chambers }), seed }).walls.filter((wall) => wall.door).length;
         assert.ok(doors(2) > doors(0), `portas em ${size} ${seed}`);
-        const tables = (furniture: Level) => placesOf(generateScene({ kind: "tavern", size, levels: tavernLevels({ furniture }), seed })).filter((place) => place.role === "table").length;
+        const tables = (furniture: Level) =>
+          placesOf(generateScene({ kind: "tavern", size, levels: tavernLevels({ furniture }), seed })).filter((place) => place.role === "table" || place.role === "longTable").length;
         assert.ok(tables(2) > tables(0), `mesas em ${size} ${seed}`);
       }
   });
@@ -1434,18 +1438,20 @@ describe("gerador de cena: taverna", () => {
     }
   });
 
-  it("luz: braseiro na lareira, até 40, no chão, arandela presa e o resto fora da parede; nenhuma casa de dentro longe do miolo de uma luz (sem passar parede nem porta)", () => {
+  it("luz: lareira de pedra com arandela do lado, até 40, no chão, arandela presa e o resto fora da parede; nenhuma casa de dentro longe do miolo de uma luz (sem passar parede nem porta)", () => {
     const TAVERN_LIGHTS = new Set(["brazier", "candles", "candelabra", "oilLamp", "lantern", "sconce"]);
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
       assert.ok(scene.torches.length >= 1 && scene.torches.length <= 40, `${scene.torches.length} luzes em ${label}`);
       const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
       const fireplaces = placesOf(scene).filter((place) => place.role === "fireplace");
-      for (const fireplace of fireplaces)
+      for (const fireplace of fireplaces) {
+        assert.ok(scene.props.some((prop) => prop.kind === "fireplace" && Math.hypot(prop.col - fireplace.col, prop.row - fireplace.row) < 0.05), `lugar da lareira sem lareira em ${label}`);
         assert.ok(
-          scene.torches.some((torch) => torch.style === "brazier" && (torch.col - fireplace.col) ** 2 + (torch.row - fireplace.row) ** 2 < 1),
-          `lareira sem braseiro em ${label}`,
+          scene.torches.some((torch) => torch.style === "sconce" && Math.hypot(torch.col - fireplace.col, torch.row - fireplace.row) < 1.6),
+          `lareira sem arandela do lado em ${label}`,
         );
+      }
       for (const torch of scene.torches) {
         assert.ok(TAVERN_LIGHTS.has(torch.style), `${torch.style} na taverna em ${label}`);
         assert.ok(scene.walkable.get(Math.floor(torch.col), Math.floor(torch.row)), `luz fora do chão em ${label}`);
@@ -1503,19 +1509,21 @@ describe("gerador de cena: taverna", () => {
         assert.ok(!touchesWall({ x: prop.col, y: prop.row }, 0.8, doors), `${prop.kind} na porta em ${label}`);
         const foot = PROP_DEFAULTS[prop.kind].foot * prop.size;
         for (const torch of scene.torches) {
-          if (torch.style === "candles" && prop.kind === "table") continue;
+          if (torch.style === "candles" && (TABLE_KINDS.has(prop.kind) || prop.kind === "tableware")) continue;
           assert.ok(Math.hypot(torch.col - prop.col, torch.row - prop.row) >= foot + 0.3, `${prop.kind} em cima da luz ${torch.style} em ${label}`);
         }
       }
       for (const torch of scene.torches.filter((item) => item.style === "candles"))
         assert.ok(
-          scene.props.some((prop) => prop.kind === "table" && Math.hypot(prop.col - torch.col, prop.row - torch.row) < 0.3),
+          scene.props.some((prop) => TABLE_KINDS.has(prop.kind) && Math.hypot(prop.col - torch.col, prop.row - torch.row) < 0.3),
           `velas sem mesa em ${label}`,
         );
       for (let first = 0; first < scene.props.length; first++)
         for (let second = first + 1; second < scene.props.length; second++) {
           const one = scene.props[first];
           const other = scene.props[second];
+          // a louça fica de propósito em cima do móvel
+          if (one.kind === "tableware" || other.kind === "tableware") continue;
           const room = PROP_DEFAULTS[one.kind].foot * one.size + PROP_DEFAULTS[other.kind].foot * other.size;
           assert.ok(Math.hypot(one.col - other.col, one.row - other.row) >= room, `${one.kind} encavalado com ${other.kind} em ${label}`);
         }
@@ -1535,9 +1543,80 @@ describe("gerador de cena: taverna", () => {
     }
   });
 
+  it("mobília de taverna (B-49): balcão de pedaços com as pontas, banquetas, mesas redondas e compridas com bancos, lareira, prateleira, chope, fogão e bancada", () => {
+    let longTables = 0;
+    let taps = 0;
+    let tablewares = 0;
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const places = placesOf(scene);
+      const near = (place: { col: number; row: number }, prop: { col: number; row: number }, reach: number) => Math.hypot(prop.col - place.col, prop.row - place.row) < reach;
+      const variantOf = (prop: { kind: keyof typeof PROP_VARIANTS; seed: number }) => (prop.seed % 997) % (PROP_VARIANTS[prop.kind] ?? 1);
+      // o balcão: um pedaço por casa, encostados (tamanho 1), ponta esquerda e direita nos extremos e meio no resto
+      const counter = places.find((place) => place.role === "counter");
+      assert.ok(counter?.length, `taverna sem balcão em ${label}`);
+      // em ordem ao longo do balcão, da esquerda para a direita de quem está na frente dele (o giro diz para onde)
+      const quarter = Math.round(counter.rotation / 90) % 4;
+      const alongOf = (prop: { col: number; row: number }) => [prop.col, prop.row, -prop.col, -prop.row][quarter];
+      const pieces = scene.props.filter((prop) => prop.kind === "counter").sort((one, other) => alongOf(one) - alongOf(other));
+      assert.equal(pieces.length, counter.length, `balcão com pedaço faltando em ${label}`);
+      for (const piece of pieces) assert.equal(piece.size, 1, `pedaço do balcão de outro tamanho em ${label}`);
+      const ends = pieces.map((piece) => variantOf({ kind: "counter", seed: piece.seed }));
+      assert.deepEqual(ends, pieces.map((_, index) => (index === 0 ? 1 : index === pieces.length - 1 ? 2 : 0)), `pontas do balcão em ${label}`);
+      // banquetas: altas na frente do balcão, baixas em volta das mesas redondas
+      for (const stool of scene.props.filter((prop) => prop.kind === "stool")) {
+        const byCounter = pieces.some((piece) => near(piece, stool, 1.05));
+        assert.equal(variantOf({ kind: "stool", seed: stool.seed }), byCounter ? 0 : 1, `banqueta de altura errada em ${label}`);
+      }
+      // nada da mobília de antes no lugar da nova
+      assert.ok(!scene.props.some((prop) => prop.kind === "table" || prop.kind === "shelf"), `mesa ou estante de antes em ${label}`);
+      // mesa comprida com dois bancos, um de cada lado; sem banquetas
+      for (const table of places.filter((place) => place.role === "longTable")) {
+        longTables++;
+        assert.ok(scene.props.some((prop) => prop.kind === "longTable" && near(table, prop, 0.05)), `lugar da mesa comprida vazio em ${label}`);
+        const benches = places.filter((place) => place.role === "bench" && near(table, place, 0.8));
+        assert.equal(benches.length, 2, `mesa comprida sem os dois bancos em ${label}`);
+      }
+      for (const [role, kind] of [["fireplace", "fireplace"], ["shelf", "bottleShelf"], ["stove", "kitchenStove"], ["tap", "aleCask"]] as const)
+        for (const place of places.filter((item) => item.role === role))
+          assert.ok(scene.props.some((prop) => prop.kind === kind && near(place, prop, 0.05)), `${role} sem ${kind} em ${label}`);
+      if (places.some((place) => place.role === "tap")) taps++;
+      // louça: logo depois do móvel em que está, no mesmo lugar, giro e tamanho, com o arranjo dele
+      const arrangement: Partial<Record<string, number>> = { roundTable: 0, longTable: 1, counter: 2 };
+      scene.props.forEach((prop, index) => {
+        if (prop.kind !== "tableware") return;
+        tablewares++;
+        const under = scene.props[index - 1];
+        assert.ok(under && arrangement[under.kind] !== undefined, `louça sem móvel embaixo em ${label}`);
+        assert.deepEqual([prop.col, prop.row, prop.size, prop.rotation], [under.col, under.row, under.size, under.rotation], `louça fora do móvel em ${label}`);
+        assert.equal(variantOf({ kind: "tableware", seed: prop.seed }), arrangement[under.kind], `louça com o arranjo de outro móvel em ${label}`);
+      });
+      if (places.some((place) => place.role === "stove")) assert.ok(places.some((place) => place.role === "worktable"), `cozinha sem bancada em ${label}`);
+    }
+    assert.ok(longTables > 0, "nenhuma mesa comprida em todos os casos");
+    assert.ok(tablewares > 0, "nenhuma louça em todos os casos");
+    // os barris de chope ficam de fora só quando a parede de trás não tem lugar longe das portas
+    assert.ok(taps >= cases.length * 0.85, `barris de chope em só ${taps} de ${cases.length}`);
+  });
+
   it("trocar a tabela de mobília não mexe na planta nem nos lugares", () => {
     const crate: readonly FurniturePiece[] = [{ prop: "crate" }];
-    const allCrates: TavernFurniture = { table: crate, seat: crate, counter: crate, fireplace: crate, shelf: crate, bed: crate, barrel: crate, storage: crate, stove: crate, lantern: crate };
+    const allCrates: TavernFurniture = {
+      table: crate,
+      seat: crate,
+      counter: crate,
+      fireplace: crate,
+      shelf: crate,
+      bed: crate,
+      barrel: crate,
+      storage: crate,
+      stove: crate,
+      lantern: crate,
+      longTable: crate,
+      bench: crate,
+      tap: crate,
+      worktable: crate,
+    };
     assert.deepEqual(Object.keys(allCrates).sort(), [...TAVERN_ROLES].sort());
     for (const size of SCENE_SIZE_IDS)
       for (const seed of SEEDS) {
@@ -1549,7 +1628,7 @@ describe("gerador de cena: taverna", () => {
         assert.equal(JSON.stringify(fake.ground), JSON.stringify(today.ground));
         assert.deepEqual(fake.places, today.places);
         // A mobília vira caixote; o pátio (árvores, poço, carroça) não sai da tabela e fica como estava.
-        const furnitureKinds = new Set(["table", "bed", "shelf", "pottery"]);
+        const furnitureKinds = new Set(["roundTable", "longTable", "bench", "stool", "counter", "fireplace", "bottleShelf", "aleCask", "kitchenStove", "kitchenTable", "bed"]);
         assert.ok(fake.props.some((prop) => prop.kind === "crate"), `${size} ${seed}`);
         assert.ok(!fake.props.some((prop) => furnitureKinds.has(prop.kind)), `mobília de hoje na tabela trocada em ${size} ${seed}`);
         const patioOf = (scene: GeneratedScene) => scene.props.filter((prop) => ["tree", "pine", "well", "cart"].includes(prop.kind));
