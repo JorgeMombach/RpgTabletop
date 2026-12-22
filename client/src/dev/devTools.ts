@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18", "agua-caverna"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18", "agua-caverna", "rio-pedra"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -109,6 +109,16 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     }
     await must("prop:addMany", { items });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-45: rio largo com ponte de pedra e pedras na correnteza, chegando num mar com praia (areia) e costa de pedra
+  "rio-pedra": async () => {
+    await rect("grass", [0, 0], [32, 22]);
+    await rect("water", [13, 0], [19, 16]);
+    await rect("sand", [0, 14], [13, 17]);
+    await rect("stone", [19, 14], [32, 17]);
+    await rect("sea", [0, 16], [32, 22]);
+    await must("bridge:add", { from: { x: 11, y: 6 }, to: { x: 21, y: 6 }, width: 2, kind: "stone" });
+    for (const [kind, col, row] of [["boulder", 15.2, 10.5], ["stones", 17.4, 3.2], ["boulder", 9, 19.5]] as const) await must("prop:add", { kind, col, row, seed: 7 });
   },
   // neve em cima, mar embaixo e nada dos lados (a costa só junto à neve)
   mar: async () => {

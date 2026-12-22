@@ -11,6 +11,10 @@ import { RELIEF_SAMPLE, SCREEN } from "./reliefShader";
  * - o tabuleiro, com as cabeceiras e a beirada (face clara do lado do sol, escura do outro).
  * A altura é a da regra de bridgeDeckHeight (shared/src/bridge.ts): rampa entre os níveis das pontas menos o chão,
  * nunca negativa, mais a folga sobre a água. Cor pré-multiplicada; a luz absoluta vem do mapa de luz por cima.
+ *
+ * A máscara do tabuleiro sai de um segundo programa por tipo, com o mesmo código (B-45): com as duas saídas num
+ * programa só, o ANGLE (Direct3D) montava o shader para uma saída ao compilar e o montava de novo no primeiro desenho,
+ * na linha principal da placa (a ponte de pedra parava a tela por 3,5 a 4 s).
  */
 
 /** Pontes que o shader conhece (o limite da cena). */
@@ -21,9 +25,9 @@ const lift = (kind: BridgeKind) => BRIDGE_WATER_LIFT[kind].toFixed(3);
 const COMMON = `#version 300 es
 precision highp float;
 ${NO_UNROLL}
-layout(location = 0) out vec4 outColor;
-// máscara do tabuleiro e das cabeceiras (sem sombra nem caminho): os objetos de baixo somem embaixo dela
-layout(location = 1) out vec4 outDeck;
+// a cor da ponte ou, no programa da máscara, a máscara do tabuleiro e das cabeceiras (sem sombra nem caminho): os
+// objetos de baixo somem embaixo dela
+out vec4 outColor;
 const int KIND = KIND_INDEX;  // o tipo deste programa (as funções abaixo só desenham as pontes dele)
 uniform vec4 uBridgeEnds[${MAX_BRIDGES}];  // ponta de saída (xy) e de chegada (zw), em casas
 uniform vec4 uBridgeInfo[${MAX_BRIDGES}];  // largura, nível na saída, nível na chegada, tipo
@@ -271,10 +275,37 @@ void main() {
 }`;
 }
 
-/** Programa das pontes de um tipo. */
-export function bridgeFragment(kind: BridgeKind): string {
+/** O que o programa desenha: a ponte (cor) ou a máscara do tabuleiro. */
+export type BridgeOutput = "color" | "deck";
+
+/** Programa das pontes de um tipo: a cor ou a máscara do tabuleiro. */
+export function bridgeFragment(kind: BridgeKind, output: BridgeOutput = "color"): string {
   const index = BRIDGE_KINDS.indexOf(kind);
   return `${COMMON.replace("KIND_INDEX", String(index))}
+${output === "color" ? COLOR_MAIN : DECK_MAIN}`;
+}
+
+/** Máscara do tabuleiro e das cabeceiras: a mesma cobertura que o programa da cor calcula (`cover`). */
+const DECK_MAIN = `
+void main() {
+  vec2 c = screenCell();
+  float cover = 0.0;
+  for (int k = 0; k < ${MAX_BRIDGES} + uNoUnroll; k++) {
+    if (k >= uBridgeCount) break;
+    if (int(uBridgeInfo[k].w) != KIND) continue;
+    vec3 l = bridgeLocal(k, c);
+    if (onDeck(k, l)) {
+      if (deck(k, l, c).a > 0.0) cover = 1.0;
+    } else {
+      float end = ends(k, l, c).a;
+      if (end > 0.0) cover = cover + end * (1.0 - cover);
+    }
+  }
+  if (cover <= 0.0) discard;
+  outColor = vec4(cover);
+}`;
+
+const COLOR_MAIN = `
 void main() {
   vec2 c = screenCell();
   vec3 color = vec3(0.0);
@@ -321,8 +352,7 @@ void main() {
   float dark = clamp(0.45 * shade + 0.38 * contact * (1.0 - shade), 0.0, 0.8);
   color *= 1.0 - dark;
   alpha = alpha + dark * (1.0 - alpha);
-  // cabeceiras e tabuleiro (o de cima, o último da lista)
-  float cover = 0.0;
+  // cabeceiras e tabuleiro (o de cima, o último da lista; a máscara deles sai do programa da máscara)
   for (int k = 0; k < ${MAX_BRIDGES} + uNoUnroll; k++) {
     if (k >= uBridgeCount) break;
     if (int(uBridgeInfo[k].w) != KIND) continue;
@@ -338,19 +368,15 @@ void main() {
         float lit = relativeShade(vec3(side * 1.6, 0.6));
         color = top.rgb * mix(1.0, clamp(lit, 0.45, 1.35), rim * mix(0.35, 1.0, gap));
         alpha = 1.0;
-        cover = 1.0;
       }
     } else {
       vec4 end = ends(k, l, c);
       if (end.a > 0.0) {
         color = color * (1.0 - end.a) + end.rgb;
         alpha = alpha + end.a * (1.0 - alpha);
-        cover = cover + end.a * (1.0 - cover);
       }
     }
   }
   if (alpha <= 0.001) discard;
   outColor = vec4(color, alpha) * uOpacity;
-  outDeck = vec4(cover);
 }`;
-}

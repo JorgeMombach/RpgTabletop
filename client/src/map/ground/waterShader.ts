@@ -107,17 +107,23 @@ void main() {
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
 }`;
 
+/** As duas texturas do assado; cada uma tem o seu programa. */
+export type BakeOutput = "data" | "terrain";
+
 /**
- * Passo de assar: cor do terreno já iluminada (barranco e fundo) e a borda (alpha) em uma textura; profundidade,
- * sombra e distância da água na outra.
+ * Passo de assar, em dois programas de uma saída só (B-45): primeiro os dados (profundidade, sombra e distância da
+ * água), depois a cor do terreno já iluminada (barranco e fundo) e a borda (alpha), lendo a sombra dos dados. Com as
+ * duas saídas num programa só, o ANGLE (Direct3D) montava o shader para uma saída ao compilar e o montava de novo no
+ * primeiro desenho, na linha principal da placa: 3,5 a 4 s de tela parada na primeira água da página.
  */
-export const BAKE_FRAGMENT = `#version 300 es
+export function bakeFragment(output: BakeOutput): string {
+  return `#version 300 es
 precision highp float;
 ${NO_UNROLL}
 in vec2 vCell;
-layout(location = 0) out vec4 outTerrain;
-layout(location = 1) out vec4 outData;
+out vec4 outColor;
 uniform sampler2D uDirt;
+uniform sampler2D uBakedData;   // os dados já assados (só no programa do terreno)
 uniform float uPxUnits;     // px do teste (48 por casa) por pixel do aparelho
 ${COMMON}
 /** Quanto de um detalhe com período period (px do teste) ainda aparece: some (vira a média) abaixo de ~2 pixels. */
@@ -216,6 +222,23 @@ vec3 earthMaterial(vec2 px, float h, float s, float bw) {
   return earth;
 }
 
+${output === "data" ? BAKE_DATA_MAIN : BAKE_TERRAIN_MAIN}`;
+}
+
+/** Profundidade, sombra e distância da água. */
+const BAKE_DATA_MAIN = `
+void main() {
+  vec2 px = vCell * UNIT;
+  float s = sdfAt(px);
+  float bw = bankW(px);
+  float h = heightAt(px);
+  float w = s - bw;
+  float sh = shadowAt(px, w > 0.0 ? -bankH(px) : h);
+  outColor = vec4(clamp(max(-bankH(px) - h, 0.0) / ${DEPTH_RANGE}, 0.0, 1.0), sh, clamp((w + ${WATER_OFFSET}) / ${WATER_RANGE}, 0.0, 1.0), 1.0);
+}`;
+
+/** Cor do terreno e borda; a sombra vem dos dados (o mesmo pixel do assado). */
+const BAKE_TERRAIN_MAIN = `
 void main() {
   vec2 px = vCell * UNIT;
   float s = sdfAt(px);
@@ -228,14 +251,12 @@ void main() {
   if (seaAt(px) > 0.5) alpha *= smoothstep(0.0, UNIT * 1.5, fieldEdge(px));
   float bw = bankW(px);
   float h = heightAt(px);
-  float w = s - bw;
-  float sh = shadowAt(px, w > 0.0 ? -bankH(px) : h);
+  float sh = texelFetch(uBakedData, ivec2(gl_FragCoord.xy), 0).g;
   float crest = 1.0 - smoothstep(0.0, 3.5, abs(s - 2.5));
   float foot = smoothstep(bw - 6.0, bw, s) * (1.0 - smoothstep(bw, bw + 6.0, s));
   // margem suave: menos contraste na luz do barranco, na base escura e na crista
   vec3 terrain = earthMaterial(px, h, s, bw) * (0.55 + 0.45 * lambert(terrainNormal(px)) * mix(0.7, 1.0, sh)) * (1.0 - 0.08 * foot) * (1.0 - 0.1 * crest);
-  outTerrain = vec4(terrain, alpha);
-  outData = vec4(clamp(max(-bankH(px) - h, 0.0) / ${DEPTH_RANGE}, 0.0, 1.0), sh, clamp((w + ${WATER_OFFSET}) / ${WATER_RANGE}, 0.0, 1.0), 1.0);
+  outColor = vec4(terrain, alpha);
 }`;
 
 /** Passo da água, a cada quadro: superfície, cor pela profundidade, espuma, pedras, ondinhas do lago. */

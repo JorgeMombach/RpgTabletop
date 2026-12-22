@@ -42,6 +42,11 @@ export const VERTEX_ATTRIBUTE = 0;
  */
 export const NO_UNROLL = "uniform int uNoUnroll;";
 
+// Programa grande do chão escreve numa saída só (B-45). Com duas (`layout(location = 1) out`, desenhado com
+// `drawBuffers` de dois alvos), o ANGLE (Direct3D) monta o shader para a primeira saída ao compilar, em paralelo, e o
+// monta de novo no primeiro desenho, na linha principal da placa: a tela para pelo tempo de uma compilação inteira
+// (assado da água ~4 s, ponte de pedra ~4 a 8 s na integrada). Duas texturas: dois programas, um desenho para cada.
+
 export function linkProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string, attribute: string): Program {
   const compile = (type: number, source: string) => {
     const shader = gl.createShader(type);
