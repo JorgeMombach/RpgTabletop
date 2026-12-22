@@ -314,6 +314,11 @@ export interface ActionPayloads {
   "hazard:apply": { id: string; half?: boolean; value?: number };
   /** Ignora o aviso (não mexe na vida). */
   "hazard:dismiss": { id: string };
+  /**
+   * Leva o efeito para outra origem (B-60), em casas, livre (centésimos). Quem criou ou o mestre; na vez, se a regra
+   * pedir. Pintura, névoa e efeito que anda com o token não se movem (`effectMovable`).
+   */
+  "effect:move": { id: string; origin: { col: number; row: number } };
   /** Prende o efeito ao token de quem conjurou (anda junto) ou solta. */
   "effect:follow": { id: string; follow: boolean };
   /**

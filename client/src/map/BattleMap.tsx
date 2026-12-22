@@ -4,7 +4,7 @@ import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, Segme
 import { IconArrowUpRight, IconCloudFog, IconFocusCentered, IconHammer, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
 import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
-import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
+import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapEffect, type MapProp, type MapTorch, harmfulEffectOn, wallRooms } from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
@@ -92,6 +92,7 @@ import { brushRect, FogLayer, FogOptions, rectBetween, sendFog, type FogDraft } 
 import { PingShape } from "./PingShape";
 import { EffectShape } from "./EffectShape";
 import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./EffectTip";
+import { EffectHandle } from "./EffectHandle";
 import { Token } from "./Token";
 import { useImage } from "./useImage";
 import { LastSeenOverlay } from "./LastSeen";
@@ -1335,6 +1336,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // No celular não tem "passar o mouse": tocar no efeito mostra o nome por um instante.
     if (p && e.evt.pointerType === "touch") showEffectTip(state.battle.effects, grid, p, true);
     if (!p) return;
+    // A alça do efeito (B-60) arrasta sozinha; com Shift (prender na casa) a régua não começa junto.
+    if (e.target.findAncestor(".effect-handle", true)) return;
     if (gathering) {
       void act("allies:gather", { at: cellAt(p, grid) }).then((r) => r.ok && useApp.setState({ gathering: false }));
       return;
@@ -1469,7 +1472,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     } else if (tool === "area") {
       areaDragging.current = true;
       // põe o que a prévia mostrava: do token escolhido para o mouse, ou no mouse com o ângulo do Q/E
-      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid));
+      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid, e.evt.shiftKey));
     } else if (rulerMode) {
       const cell = cellAt(p, grid);
       updateRuler({ from: cell, to: cell });
@@ -1562,7 +1565,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       const a = areaRef.current;
       // Esfera e cilindro: arrastar move o centro; as outras formas giram em volta da origem.
       const round = a.kind === "sphere" || a.kind === "cylinder";
-      const next = round ? { ...a, origin: areaOrigin(p, grid) } : { ...a, angle: angleTo(a, p) };
+      const next = round ? { ...a, origin: areaOrigin(p, grid, e?.evt.shiftKey ?? shiftHeld) } : { ...a, angle: angleTo(a, p) };
       updateArea(next);
       // a próxima prévia começa no ângulo em que esta ficou
       if (!round) useAreaAim.setState({ angle: next.angle });
@@ -1662,6 +1665,16 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenKey resume onde os tokens estão
     [tokenKey, tokens.map((c) => c.size).join("|"), grid],
   );
+  // Token dentro de efeito com dano (B-59): a marca no token. Só refaz quando um token anda ou os efeitos mudam.
+  const hazardByToken = useMemo(() => {
+    const marks = new Map<string, MapEffect>();
+    for (const c of tokens) {
+      const effect = harmfulEffectOn(c, state.battle.effects, grid);
+      if (effect) marks.set(c.id, effect);
+    }
+    return marks;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenKey resume onde os tokens estão
+  }, [tokenKey, tokens.map((c) => `${c.id}:${c.size ?? ""}`).join("|"), state.battle.effects, grid]);
   // Copas com token embaixo (meio transparentes e paradas): só refaz quando um token anda ou os objetos mudam.
   const fadedProps = useMemo(
     () => new Set(state.battle.props.filter((p) => p.above && propUnderToken(p, tokens, grid)).map((p) => p.id)),
@@ -2403,6 +2416,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           </Layer>
 
           <Layer>
+            {/* Alça do efeito sob o mouse (B-60): na camada dos tokens, por baixo deles (sem canvas a mais). */}
+            {tool === "move" && !placing && !readOnly && !(state.pause && !gm) && (
+              <EffectHandle effects={state.battle.effects} grid={grid} scale={view.scale} canEdit={(effect) => gm || effect.ownerId === state.self.id} snap={shiftHeld} />
+            )}
             {tokens.map((c) => (
               <Token
                 key={c.id}
@@ -2413,6 +2430,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                 plateNumber={plateNumbers.get(c.id)}
                 groundShadow={tokenGroundShadow(groundLit, lighting !== null)}
                 turnKey={state.battle.combat.turn}
+                hazard={hazardByToken.get(c.id)}
                 draggable={canMove(c) && tool === "move" && !shiftHeld && !placing && !(state.pause && !gm) && !readOnly}
                 onSelect={() => (useApp.getState().aiming ? toggleAimTarget(c.id, LIMITS.attackTargets) : select(c.id))}
                 onOpen={() => openSheet(c.id)}
@@ -2455,7 +2473,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             ))}
             {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
             {/* a mira antes do clique (B-12): some quando a área é posta */}
-            {tool === "area" && !myArea && !readOnly && <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} />}
+            {tool === "area" && !myArea && !readOnly && <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} snap={shiftHeld} />}
           </Layer>
 
           <Layer listening={false}>

@@ -291,6 +291,8 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Não cabe aí: {name} está no caminho.": ["Doesn't fit there: {name} is in the way.", "No cabe ahí: {name} está en el camino."],
   "Em combate, cada um move na sua vez.": ["In combat, everyone moves on their own turn.", "En combate, cada uno se mueve en su turno."],
   "Em combate, só dá para pôr efeitos na sua vez.": ["In combat, you can only place effects on your turn.", "En combate, solo se pueden poner efectos en tu turno."],
+  "Em combate, só dá para mexer em efeitos na sua vez.": ["In combat, you can only move effects on your turn.", "En combate, solo se pueden mover efectos en tu turno."],
+  "Esse efeito não se move pelo mapa.": ["This effect can't be moved around the map.", "Este efecto no se mueve por el mapa."],
   "Em combate, só dá para invocar na sua vez.": ["In combat, you can only summon on your turn.", "En combate, solo se puede invocar en tu turno."],
   "Para o efeito andar junto, ele precisa de quem conjurou.": ["For the effect to move along, it needs a caster.", "Para que el efecto se mueva con alguien, necesita a quien lo lanzó."],
   "Para o efeito andar junto, escolha quem conjurou.": ["For the effect to move along, pick the caster.", "Para que el efecto se mueva con alguien, elige quién lo lanzó."],

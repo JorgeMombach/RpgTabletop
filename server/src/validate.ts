@@ -1,4 +1,4 @@
-import { LIMITS, NAME_MAX_LENGTH, type Area, type AreaKind, type GridKind } from "@rpg/shared";
+import { LIMITS, NAME_MAX_LENGTH, type Area, type AreaKind } from "@rpg/shared";
 
 export type ErrorParams = Record<string, string | number>;
 
@@ -73,18 +73,16 @@ export function requireString(raw: unknown, label: string): string {
 const AREA_KINDS: AreaKind[] = ["cone", "sphere", "cylinder", "line", "cube"];
 
 /**
- * Área de magia vinda do cliente: só repassa se cada campo for válido (E17). No quadrado a origem fica na meia
- * casa; no hex (Passo 16) ela encaixa no centro ou num vértice do hex, que não caem na meia casa: qualquer número
- * dentro do mapa, guardado em centésimos.
+ * Área de magia vinda do cliente: só repassa se cada campo for válido (E17). A origem é livre (B-60): qualquer ponto
+ * dentro do mapa, guardado em centésimos de casa. Quem prende na meia casa (quadrado) ou no centro e vértice do hex é
+ * o cliente, com Shift. As áreas de antes (meia casa no quadrado, centésimos no hex) ficam iguais.
  */
-export function validArea(raw: unknown, grid?: GridKind): Area | null {
+export function validArea(raw: unknown): Area | null {
   const a = raw as Area | null;
   if (!a || typeof a !== "object" || !AREA_KINDS.includes(a.kind)) return null;
   const inMap = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= LIMITS.gridCoord;
-  const hex = grid === "hexRows" || grid === "hexCols";
-  const valid = (n: unknown) => inMap(n) && (hex || Number.isInteger(n * 2));
-  if (!a.origin || !valid(a.origin.col) || !valid(a.origin.row)) return null;
-  const at = (n: number) => (hex ? Math.round(n * 100) / 100 : n);
+  if (!a.origin || !inMap(a.origin.col) || !inMap(a.origin.row)) return null;
+  const at = (n: number) => Math.round(n * 100) / 100;
   if (typeof a.angle !== "number" || !Number.isFinite(a.angle)) return null;
   const { min, max } = LIMITS.areaFeet;
   if (!Number.isInteger(a.feet) || a.feet < min || a.feet > max) return null;

@@ -351,6 +351,11 @@ export class GroundRenderer {
     this.effects.setFollow(id, dx, dy);
   }
 
+  /** Arrasto do efeito `id` pela alça (casas, B-60): anda junto até o servidor mandar a origem nova. */
+  setEffectDrag(id: string | null, dx: number, dy: number) {
+    this.effects.setDragged(id, dx, dy);
+  }
+
   /** Efeitos animando: só a imagem deles é refeita (os que mexem na luz pedem o desenho inteiro: `effectsLit`). */
   get effecting(): boolean {
     return this.effects.animating || this.effects.pending;
