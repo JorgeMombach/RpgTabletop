@@ -17,6 +17,7 @@ Depois ela mede 8 situações:
 | `idle` | 3 s parado |
 | `zoom` | 40 passos da rodinha, 20 para dentro e 20 para fora |
 | `pan` | arrasta o mapa 600 px (até 2026-12-01 os eventos não arrastavam o palco: os `pan` antigos mediram o mapa parado) |
+| `fastPan` | arrasta o mapa indo e voltando a ~2400 px/s por 3 s (B-63: arrastar rápido) |
 | `keyPan` | segura o D por 1 s (o mapa anda pelo teclado) |
 | `firstWater` | o primeiro lago da cena |
 | `water50` | 50 vezes: traço de água, correnteza e desfazer os dois |

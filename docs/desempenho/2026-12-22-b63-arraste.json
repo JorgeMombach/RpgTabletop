@@ -1,0 +1,41 @@
+{
+  "item": "B-63: fps cai ao arrastar o mapa (PC dos jogadores, tela grande)",
+  "when": "2026-12-22",
+  "version": "2.18.1 + B-63 (dev)",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 2,
+  "note": "Antes = drawHit original do Konva (limpa o canvas de clique de toda camada a cada desenho); depois = client/src/map/konvaHit.ts (camada com listening=false pula o drawHit). A/B na mesma sessão trocando o método pelo console. connections 2: a aba que o npm run dev abre sozinha no navegador padrão estava ligada (não deu para fechar); os dois lados com ela. Tela 2560x1440 emulada no painel (DPR 1,25: canvas 2817x1800).",
+  "manual": {
+    "note": "Medido à mão no jogador (pelo IP da rede), fora do ?bench: arraste indo e voltando por 3 s, eventos de mouse como no pan. fps / p95 ms.",
+    "semCenaNevoaGrid": {
+      "1600x900": { "parado": "60 / 17", "mouse": "60 / 17", "arraste600": "55,5 / 33", "arraste2400": "48 / 33" },
+      "2560x1440 antes": { "parado": "60 / 17", "mouse": "60 / 17", "arraste600": "22,4 / 50", "arraste2400": "22 / 67" },
+      "2560x1440 depois": { "parado": "59 / 17", "mouse": "60 / 17", "arraste600": "58,5 / 17", "arraste2400": "57,5 / 17–33" }
+    },
+    "semCenaSemNevoa2560": { "antes": { "arraste600": "27,7 / 50", "arraste2400": "27,7 / 50" }, "depois": { "arraste600": "59,8 / 17", "arraste2400": "59,7 / 17" } },
+    "cenaObjetos2560": { "antes": { "arraste600": "26,1 / 50", "arraste2400": "25,6 / 50" }, "depois": { "arraste600": "59,6 / 17", "arraste2400": "59,7 / 17" } },
+    "cenaObjetos1600": { "antes": { "arraste600": "56,2 / 33", "arraste2400": "49,1 / 33" }, "depois": { "arraste600": "59,5 / 17", "arraste2400": "59,4 / 17" } }
+  },
+  "bench1600": {
+    "antes": {
+      "zoom": { "frames": 109, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 152.8, "resolutionMin": 1 },
+      "pan": { "frames": 147, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 50.1, "heapMb": 147.7, "resolutionMin": 1 },
+      "fastPan": { "frames": 210, "medianMs": 16.9, "p95Ms": 66.7, "worstMs": 116.6, "heapMb": 154.1, "resolutionMin": 1 }
+    },
+    "depois": {
+      "zoom": { "frames": 74, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.3, "heapMb": 150.3, "resolutionMin": 1 },
+      "pan": { "frames": 98, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 50.1, "heapMb": 133.6, "resolutionMin": 1 },
+      "fastPan": { "frames": 210, "medianMs": 16.7, "p95Ms": 50, "worstMs": 100, "heapMb": 149.1, "resolutionMin": 1 }
+    }
+  },
+  "bench2560": {
+    "antes": {
+      "pan": { "frames": 87, "medianMs": 33.3, "p95Ms": 99.8, "worstMs": 183.4, "heapMb": 139.2, "resolutionMin": 1 },
+      "fastPan": { "frames": 187, "medianMs": 50, "p95Ms": 99.9, "worstMs": 216.5, "heapMb": 141.5, "resolutionMin": 1 }
+    },
+    "depois": {
+      "pan": { "frames": 63, "medianMs": 33.2, "p95Ms": 83.4, "worstMs": 216.7, "heapMb": 152.2, "resolutionMin": 1 },
+      "fastPan": { "frames": 187, "medianMs": 33.4, "p95Ms": 83.2, "worstMs": 200.1, "heapMb": 146.7, "resolutionMin": 1 }
+    }
+  }
+}

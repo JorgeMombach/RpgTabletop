@@ -1,0 +1,28 @@
+{
+  "item": "B-63 fase 2: arraste rápido na cena pesada, no build, e custo do hover",
+  "when": "2026-12-22",
+  "version": "2.18.1 + B-63 (build com VITE_BENCH=1, servidor na 3998, uma aba só)",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 1,
+  "note": "repeatFastPan(n) na cena pesada; antes = drawHit original do Konva trocado pelo console, depois = client/src/map/konvaHit.ts. Cada linha: [medianMs, p95Ms, worstMs, frames, resolutionMin]. A primeira vez de cada série carrega o tranco do primeiro arraste da cena.",
+  "fastPan1600": {
+    "depois": [[16.7, 17.2, 733, 210, 1], [16.7, 17, 17.3, 210, 1], [16.7, 17, 17.2, 210, 1], [16.7, 17, 17.2, 210, 1]],
+    "antes": [[16.8, 33.4, 49.8, 210, 1], [16.8, 33.4, 49.9, 211, 1], [16.8, 33.4, 33.9, 210, 1], [16.8, 33.4, 33.6, 210, 1]]
+  },
+  "fastPan2560": {
+    "depois": [[16.7, 50, 149.9, 204, 0.7], [16.7, 50, 100.1, 204, 0.7], [16.7, 50, 100.1, 203, 0.7]],
+    "antes": [[49.9, 50.1, 116.9, 203, 0.7], [49.9, 50.2, 100, 206, 0.7], [49.9, 50.2, 100, 206, 0.7]],
+    "note": "Com a correção, 77 de 359 quadros acima de 25 ms (33–50), sem script longo: é a placa refazendo o chão inteiro (terreno, relevo, pisos) a cada vez que a visão chega ao React, ~12 vezes por segundo nesse arraste."
+  },
+  "cenaPesada2560": { "idle": [16.7, 17, 17.5, 180, 0.7], "pan": [16.7, 33.4, 50.1, 100, 0.7] },
+  "dev1600": {
+    "note": "Antes do build, no dev: fastPan p95 33–50 com 5 quadros longos, todos do React (performWorkUntilDeadline 43–59 ms por sincronização da visão). O React de dev exagera: no build some.",
+    "fastPan": [[16.7, 50, 66.7, 211], [16.7, 33.4, 66.7, 211], [16.7, 33.4, 66.7, 210]]
+  },
+  "hover": {
+    "note": "Dev, cena objetos com 6 mobs, 1600x900: trocar o hoverId (o que o mouse entrando e saindo de um token faz) e medir 120 quadros.",
+    "parado": "60 fps / p95 17",
+    "trocaACada10Quadros": "60 fps / p95 17 (com e sem a correção)",
+    "trocaACadaQuadro": "40 fps / p95 34 (não acontece de verdade: seriam 60 tokens por segundo)"
+  }
+}

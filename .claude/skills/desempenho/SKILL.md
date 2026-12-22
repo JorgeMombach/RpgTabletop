@@ -39,6 +39,7 @@ Se der erro, a mensagem diz qual ação foi recusada. A cena de teste se apaga s
 O p95 de um cenário curto sai de poucos quadros e varia muito de uma rodada para outra (o `zoom` e o `relief` já deram 33 numa e 50 na outra). Para separar ruído de piora, ou para comparar duas versões do código na mesma sessão, repita só o cenário na mesma cena pesada:
 
 - `window.rpgBench.repeatZoom(6)`: o zoom 6 vezes (devolve uma lista, uma medida por vez). A primeira vez carrega o tranco do primeiro zoom da cena; compare as outras.
+- `window.rpgBench.repeatFastPan(4)`: o arraste rápido (`fastPan`) 4 vezes, uma medida por vez. Meça no build: no dev, o React do mapa a cada vez que a visão chega a ele (40–60 ms) domina o resultado.
 - `window.rpgBench.repeatWater(10)`: os traços do `water50` 10 vezes (uma medida só).
 
 Rode como o teste inteiro (a promessa numa chamada, a espera em outra). Para achar de onde vem um quadro lento, observe os quadros longos do navegador antes de rodar: `new PerformanceObserver((list) => …).observe({ type: "long-animation-frame" })` mostra que scripts (arquivo e função) ocuparam cada quadro; quadro longo sem script é desenho do navegador.
@@ -47,6 +48,7 @@ Rode como o teste inteiro (a promessa numa chamada, a espera em outra). Para ach
 
 - **Tempo das peças:** antes de rodar, envolva com cronômetro o método suspeito pelo protótipo (`const { GroundRenderer } = await import(<url do módulo>)`; guarde `performance.now()` antes e depois numa lista) e leia a lista no fim. Assim se separa o que custa (ex.: `ReliefPass.setWindows` levava 70–155 ms).
 - **Quadro lento sem script longo** (o observador não mostra nada acima de 50 ms, mas o p95 dá 33–66): é desenho. Compare a mesma mudança feita de lugares diferentes (dentro de um `requestAnimationFrame` × de um `setTimeout`); foi assim que o B-07 achou que mexer no palco do Konva de dentro do `requestAnimationFrame`, com o desenho automático, cortava o fps à metade.
+- **Só no PC dos outros (monitor grande):** `resize_window` 2560 × 1440 na aba e meça de novo. Custo que cresce com os pixels da tela (canvas inteiros limpos ou compostos por quadro) some no 1600 × 900; foi assim que o B-63 achou o canvas de clique do Konva limpo em toda camada a cada passo do arraste. Para separar Konva de chão e de navegador, mude só `stage.x()` a cada quadro, sem desenhar nada, e desligue uma peça por vez pelo protótipo.
 - **O cenário mexe mesmo no mapa?** Confira antes que a posição do palco (`Konva.stages[0].x()`) mudou: o `pan` passou meses medindo o mapa parado porque o Konva 9 só começa o arraste com `mousedown`.
 - **O cenário está medindo o que deve?** O `settle` espera 1 s sem quadro acima de 25 ms; trabalho que termina depois disso cai no cenário seguinte (já aconteceu com o relevo dentro do `forestWind`).
 - **Teste A/B:** desligue a mudança suspeita por uma constante marcada `// TEMP`, meça, volte e confira por busca que não sobrou.
@@ -56,7 +58,7 @@ Rode como o teste inteiro (a promessa numa chamada, a espera em outra). Para ach
 
 | Cenário | Meta |
 |---|---|
-| `zoom`, `pan`, `keyPan` | `p95Ms` ≤ 17 (≥ 58 fps arrastando e dando zoom com água animando) |
+| `zoom`, `pan`, `fastPan`, `keyPan` | `p95Ms` ≤ 17 (≥ 58 fps arrastando e dando zoom com água animando) |
 | `water50` | memória e `gl` no fim = `water50Before` ±10% |
 | `relief`, `firstWater`, `forestWind` | `p95Ms` ≤ 33 (o ritmo das animações; o desenho completo do chão também tem que caber em 33 ms) |
 
