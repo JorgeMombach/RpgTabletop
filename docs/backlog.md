@@ -80,12 +80,16 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** painel da ficha no client (buscar quem abre magias/recursos/ataques/itens); `server/src/view.ts` só para leitura.
 - **Notas:** —
 
-### B-59 — Aviso mais claro de token dentro de efeito de área (P) · pronto para fazer
+### B-59 — Aviso mais claro de token dentro de efeito de área (P) · feito, na branch `claude/b60-b59-efeitos-area-1672fd` (a juntar na `feat/ajustes-2.19`)
 - **Por quê:** está difícil perceber que o token deve tomar dano no lugar onde ele está aparecendo (o aviso do efeito de área sobre o token passa despercebido).
 - **Pronto quando:** token dentro de efeito de área tem marca bem visível (a combinar com o dono: contorno pulsando, ícone do efeito, cor), visível de longe e no celular, sem pesar.
 - **Testes:** em tela (antes e depois, dia e noite); desempenho com vários tokens em área.
 - **Onde mexer:** desenho dos tokens no mapa, efeitos (`server/src/actions/effects.ts` só para leitura), [design/efeitos.md](design/efeitos.md); skill `interface`.
-- **Notas:** ligado ao B-60 (mesmos efeitos).
+- **Notas (2026-12-22):**
+  - **Decisão do dono:** opção 2 de 3 (fixa; fixa com pulso curto; pulsando sempre). Marca só nos tokens dentro de efeito **ligado e com dano por turno** (os mesmos que geram aviso no servidor), para todos verem.
+  - **Como ficou:** `harmfulEffectOn` (`shared/src/effectArea.ts`, o de cima quando há vários) calculado em `BattleMap.tsx` (`hazardByToken`, só quando um token anda ou os efeitos mudam) e passado ao `Token` (`hazard`). Desenho em `client/src/map/hazardMark.tsx`: anel grosso na cor do efeito com traço escuro por baixo (cores escuras clareiam para o pergaminho, `markTint`) e selo com ícone do Tabler por tipo na borda esquerda (cantos e lado direito já são de outros selos). Pulsa 3 s (3 ondas) ao aparecer, ao trocar de efeito e quando a vez do token começa; parada não anima. *Reduzir efeitos*: sem pulso.
+  - **Testes:** `server/test/effect-move.test.ts` ("marca do token (B-59)": ligado, com dano, o de cima, pintura, fora do mapa).
+  - **Falta (dev não podia rodar em paralelo):** foto de antes e depois, dia e noite, celular; medir com vários tokens em área (pulso de todos juntos ao abrir a cena ou começar o combate). Roteiro em `docs/testes/2.19.md`. Ao abrir uma cena, todos os tokens já dentro pulsam uma vez: ver se incomoda.
 
 ### B-60 — Efeito de área livre, sem prender no quadrado (M) · feito, na branch `claude/b60-b59-efeitos-area-1672fd` (a juntar na `feat/ajustes-2.19`)
 - **Por quê:** os efeitos de área ficam presos às casas do grid; o dono quer poder colocá-los livres no mapa.

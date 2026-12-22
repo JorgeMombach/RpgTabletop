@@ -91,3 +91,20 @@ export function combatantInEffect(
   }
   return cells.some((cell) => pointInArea(geometry.center(cell), effect.area, map.feetPerCell));
 }
+
+/**
+ * Efeito com dano em que o token está (B-59), para a marca no token: os mesmos que dão aviso no servidor (ligados e com
+ * dano por turno). Com vários, o de cima (o último da lista, como o desenho). Só mostra: o app não aplica o dano (ADR-06).
+ */
+export function harmfulEffectOn<E extends Pick<MapEffect, "area" | "cells" | "active" | "damage">>(
+  combatant: { pos: GridPos | null; size?: Size },
+  effects: readonly E[],
+  map: Pick<MapConfig, "feetPerCell" | "grid">,
+): E | undefined {
+  if (!combatant.pos) return undefined;
+  for (let index = effects.length - 1; index >= 0; index--) {
+    const effect = effects[index];
+    if (effect.active && effect.damage && combatantInEffect(effect, combatant, map)) return effect;
+  }
+  return undefined;
+}

@@ -13,6 +13,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Adicionado
 
 - **Mover um efeito pelo mapa:** com *Mover*, passe o mouse num efeito seu (no celular, toque nele) e arraste a alça redonda que aparece no meio; com **Shift**, ele prende na casa. Quem criou e o mestre movem; em combate, com *Efeitos só na sua vez*, só na vez do jogador. Névoa, efeito pintado e efeito que anda junto com o token não se movem assim. Levar um efeito com dano por turno para cima de um token gera o aviso de quem entrou na área, uma vez por turno, como se o token tivesse entrado.
+- **Marca no token dentro de efeito com dano:** token dentro de um efeito ligado com *Dano por turno* ganha um anel grosso na cor do efeito e um selo com o ícone do tipo (chama, gota, raio, caveira, floco…), que todos veem, de longe e no celular. A marca pulsa por 3 segundos quando o token entra (ou o efeito chega até ele) e quando a vez dele começa lá dentro; depois fica parada. Com *Reduzir efeitos*, não pulsa. É só aviso: quem decide o dano é a mesa.
 
 ## [2.18.1] - 2026-12-17
 

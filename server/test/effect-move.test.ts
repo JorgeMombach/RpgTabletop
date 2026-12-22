@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { combatantInEffect, type ActionResult, type Area } from "@rpg/shared";
+import { combatantInEffect, harmfulEffectOn, type ActionResult, type Area, type MapEffect } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, useServer, type Client } from "./helpers";
 
@@ -102,6 +102,24 @@ describe("efeito de área livre (B-60)", () => {
     // Andar com o fogo por cima dele de novo, no mesmo turno, não repete.
     idsOf(await act(g, "effect:move", { id: fogo, origin: { col: 10.5, row: 10.5 } }));
     assert.equal(battle().combat.hazards!.length, startWarnings + 1);
+  });
+
+  it("marca do token (B-59): só efeito ligado e com dano; com vários, o de cima; fora do mapa, nenhum", () => {
+    const map = { feetPerCell: 5, grid: undefined };
+    const effect = (id: string, area: Area, extra: Partial<MapEffect> = {}): Pick<MapEffect, "id" | "area" | "cells" | "active" | "damage"> => ({ id, area, active: true, ...extra });
+    const fire = { dice: "2d6", type: "fogo" };
+    const effects = [
+      effect("teia", sphere(2.5, 2.5, 10)),
+      effect("fogo", sphere(2.5, 2.5, 10), { damage: fire }),
+      effect("acido", sphere(3.5, 2.5), { damage: { dice: "1d4", type: "ácido" } }),
+      effect("apagado", sphere(8.5, 8.5), { damage: fire, active: false }),
+      effect("poça", sphere(0, 0), { damage: fire, cells: [6, 6] }),
+    ];
+    assert.equal(harmfulEffectOn({ pos: { col: 3, row: 2 } }, effects, map)?.id, "acido", "o de cima");
+    assert.equal(harmfulEffectOn({ pos: { col: 1, row: 2 } }, effects, map)?.id, "fogo", "a teia não dá dano");
+    assert.equal(harmfulEffectOn({ pos: { col: 8, row: 8 } }, effects, map), undefined, "desligado não marca");
+    assert.equal(harmfulEffectOn({ pos: { col: 6, row: 6 } }, effects, map)?.id, "poça", "pintura por casa");
+    assert.equal(harmfulEffectOn({ pos: null }, effects, map), undefined);
   });
 
   it("arquivo de sessão: a posição livre vai e volta; a meia casa de antes abre igual", async () => {
