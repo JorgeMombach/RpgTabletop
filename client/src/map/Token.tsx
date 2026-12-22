@@ -8,6 +8,7 @@ import { t } from "../i18n";
 import { useApp } from "../store";
 import { TorchBadge } from "./Torch";
 import { conditionFxOf, drawConditionFx } from "./conditionFx";
+import { drawHealGlow } from "./healGlow";
 import { dropHit, useHits, type FloatHit } from "./hits";
 import { drawConditionMedal, drawHpBar, drawNamePlate, drawNumberShield, drawSelection, drawTurnHalo, drawTurnRing, tokenArt, tokenOutline, type FrameKind, type HpBarState, type PlateStyle } from "./tokenArt";
 import { useImage } from "./useImage";
@@ -147,7 +148,7 @@ function TokenHpBar({ hp, max, temp, boss, y, w, h }: { hp: number; max: number;
  * Golpe ou cura (L6): o número sobe do token e some ("−12" em sangue, "+8" em verde). No dano, o corpo do
  * token treme e pisca vermelho por um instante. Cada golpe é um destes; tira-se da fila ao acabar.
  */
-function FloatNumber({ id, hit, kind, boss, r, body }: { id: string; hit: FloatHit; kind: FrameKind; boss: boolean; r: number; body: React.RefObject<Konva.Group | null> }) {
+function FloatNumber({ id, hit, kind, boss, r, body, reduce }: { id: string; hit: FloatHit; kind: FrameKind; boss: boolean; r: number; body: React.RefObject<Konva.Group | null>; reduce: boolean }) {
   const ref = useRef<Konva.Shape>(null);
   const p = useRef(0);
   useEffect(() => {
@@ -186,6 +187,8 @@ function FloatNumber({ id, hit, kind, boss, r, body }: { id: string; hit: FloatH
           ctx.fill(tokenOutline(kind, boss, r));
           ctx.restore();
         }
+        // Cura (B-67): o brilho verde-dourado subindo pelo token, junto do número.
+        if (!damage) drawHealGlow(ctx, (radius) => tokenOutline(kind, boss, radius), r, t, reduce);
         // Sobe rápido e desacelera; aparece com um "pulo" e some no fim.
         const rise = 1 - (1 - t) * (1 - t);
         const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.5 : t < 0.25 ? 1.1 - ((t - 0.15) / 0.1) * 0.1 : 1;
@@ -802,7 +805,7 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
       {fxConditions.length > 0 && !reduceFx && <ConditionFx names={fxConditions} r={r} seed={c.id} />}
       {active && !reduceFx && <TurnWave key={turnKey} kind={fxKind} boss={boss} r={r} />}
       {hits?.map((h) => (
-        <FloatNumber key={h.key} id={c.id} hit={h} kind={fxKind} boss={boss} r={r} body={body} />
+        <FloatNumber key={h.key} id={c.id} hit={h} kind={fxKind} boss={boss} r={r} body={body} reduce={reduceFx} />
       ))}
 
       {(hover || selected || dragFeet !== null) && labelLines.length > 0 && (

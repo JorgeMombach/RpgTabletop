@@ -1,5 +1,4 @@
-import type { ActionPayloads, ClientState, CombatantView } from "@rpg/shared";
-import { elementFor, type AimSource } from "./attackElement";
+import { elementFor, type ActionPayloads, type AimSource, type ClientState, type CombatantView } from "@rpg/shared";
 import { allCombatants } from "./format";
 import { autoForm } from "./map/attackFx";
 import { adjacent, tokenBody } from "./map/fxBody";
@@ -59,4 +58,14 @@ export function aimFields(
     ...(area && { targetEffectId: area.id }),
     fx: { element, form: autoForm(element, source.spell, close) },
   };
+}
+
+/**
+ * Alvos de uma cura (B-67): os da mira, como no ataque; sem nenhum combatente na mira, quem cura cura a si mesmo
+ * (poção bebida, magia em si). A linha do log precisa de alvo para ter o *Aplicar*.
+ */
+export function healAimFields(state: ClientState, healer: CombatantView, source: AimSource): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "fx"> {
+  const aim = aimFields(state, healer, { ...source, element: "cura" });
+  if (aim.targetIds?.length) return aim;
+  return { ...aim, targetIds: [healer.id], fx: { element: "cura", form: "toque" } };
 }

@@ -14,11 +14,11 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconBackpack, IconFlask, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
-import { COINS, LIMITS, type ActionPayloads, type Coin, type AttackElement, type Combatant, type InventoryItem, type Recharge, type SavedAttack, type SavedRoll } from "@rpg/shared";
+import { IconBackpack, IconFlask, IconHeartPlus, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
+import { COINS, LIMITS, elementFor, isHealingItem, type ActionPayloads, type Coin, type AttackElement, type Combatant, type InventoryItem, type Recharge, type SavedAttack, type SavedRoll } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
-import { fmtMod } from "../format";
+import { allCombatants, fmtMod } from "../format";
 import { useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
 import { attacksOf, itemWithQty } from "../weapons";
@@ -26,7 +26,8 @@ import { doubleDice } from "./DicePanel";
 import { DamageRollButton } from "./DamageRollButton";
 import { AimButton } from "./AimButton";
 import { ElementSelect } from "./ElementSelect";
-import { aimFields, type AimSource } from "../aim";
+import { aimFields, healAimFields, type AimSource } from "../aim";
+import { toast } from "../notify";
 import { useApp } from "../store";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
@@ -552,23 +553,51 @@ function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack;
 
 /* ---------- inventário e moedas ---------- */
 
-/** O item como ele é, para mudar só a quantidade sem perder nota nem a arma. */
+/**
+ * Usar item de cura (B-67): rola a cura nos alvos da mira (sem mira, em quem tem o item) e tira 1 na mesma ação.
+ * O aviso traz *Desfazer*, que devolve o 1 (a linha do log fica; a vida só sobe pelo *Aplicar*).
+ */
+async function drinkHealingItem(c: Combatant, item: InventoryItem, t: ReturnType<typeof useT>) {
+  const state = useApp.getState().state;
+  const aim = state ? healAimFields(state, c, { name: item.name, element: item.element, spell: false }) : {};
+  const result = await act("item:use", { id: c.id, itemId: item.id, ...(aim.targetIds && { targetIds: aim.targetIds }), ...(aim.fx && { fx: aim.fx }) });
+  if (!result.ok) return;
+  toast({
+    kind: "success",
+    text: t("sheet.items.usedToast", { name: item.name, n: item.qty - 1 }),
+    action: {
+      label: t("common.undo"),
+      run: () => {
+        // A quantidade de agora (pode ter mudado desde o uso), mais um.
+        const fresh = useApp.getState().state;
+        const owner = fresh ? allCombatants(fresh).find((combatant) => combatant.id === c.id) : undefined;
+        const current = owner?.inventory?.find((entry) => entry.id === item.id);
+        if (current) void act("item:upsert", itemWithQty(c, current, current.qty + 1));
+      },
+    },
+  });
+}
 
 function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
   const t = useT();
+  const lock = useRollLock();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const items = c.inventory ?? [];
+  const anyHealing = items.some(isHealingItem);
 
   return (
     <Stack gap="xs">
       <Coins c={c} editable={editable} />
+      {/* Mira para dar a poção a outro (B-67): sem ninguém na mira, quem tem o item bebe. */}
+      {editable && anyHealing && <AimButton />}
       {items.length === 0 && !adding && (
         <EmptyState icon={IconBackpack} text={t("sheet.items.empty")} compact />
       )}
       {items.map((i) => {
         if (editing === i.id) return <ItemForm key={i.id} c={c} item={i} onDone={() => setEditing(null)} />;
-        const weapon = i.bonus !== undefined || !!i.damage;
+        const healing = isHealingItem(i);
+        const weapon = !healing && (i.bonus !== undefined || !!i.damage);
         const stats = [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage].filter(Boolean).join(" · ");
         return (
           <Stack key={i.id} gap={4}>
@@ -577,7 +606,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                 <Text size="sm" fw={600} truncate title={i.name}>
                   {i.name}
                 </Text>
-                {(weapon || i.note) && (
+                {(weapon || healing || i.note) && (
                   <Text size="xs" c="dimmed" truncate title={[stats, i.note].filter(Boolean).join(" · ")}>
                     {[stats, i.note].filter(Boolean).join(" · ")}
                   </Text>
@@ -623,6 +652,23 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                 </>
               )}
             </Group>
+            {healing && editable && (
+              <Tooltip label={lock.reason ? t(lock.reason) : t("sheet.items.useTip", { expr: i.damage ?? "" })}>
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  leftSection={<IconHeartPlus size={12} />}
+                  disabled={i.qty === 0}
+                  data-disabled={lock.blocked || undefined}
+                  onClick={() => {
+                    if (!lock.blocked) void drinkHealingItem(c, i, t);
+                  }}
+                  style={{ alignSelf: "flex-start" }}
+                >
+                  {t("sheet.items.use")}
+                </Button>
+              </Tooltip>
+            )}
             {/* Arma: empunhada, entra nos ataques (aba Ataques e painel Dados). */}
             {weapon && editable && (
               <Tooltip label={t(i.wielded ? "sheet.items.sheatheTip" : "sheet.items.wieldTip")}>
@@ -695,6 +741,8 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [bonus, setBonus] = useState<string | number>(item?.bonus ?? "");
   const [damage, setDamage] = useState(item?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
+  // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o item ganha *Usar* em vez de *Empunhar*.
+  const healing = elementFor({ name, element: element ?? undefined, spell: false }) === "cura";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -748,11 +796,11 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
         {/* Arma: com bônus e/ou dano, o item pode ser empunhado. */}
         <Group grow gap="xs" align="flex-start">
           <NumberInput label={t("sheet.items.bonus")} min={-20} max={40} allowDecimal={false} value={bonus} onChange={setBonus} />
-          <TextInput label={t("sheet.items.damage")} placeholder="1d8+3" maxLength={LIMITS.dice.exprLength} value={damage} onChange={(e) => setDamage(e.currentTarget.value)} />
+          <TextInput label={t(healing ? "sheet.items.heal" : "sheet.items.damage")} placeholder={healing ? "2d4+2" : "1d8+3"} maxLength={LIMITS.dice.exprLength} value={damage} onChange={(e) => setDamage(e.currentTarget.value)} />
         </Group>
         <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Text size="xs" c="dimmed">
-          {t("sheet.items.weaponHint")}
+          {t(healing ? "sheet.items.healHint" : "sheet.items.weaponHint")}
         </Text>
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onDone}>

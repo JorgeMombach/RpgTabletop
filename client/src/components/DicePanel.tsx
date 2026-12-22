@@ -17,8 +17,8 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconDice5, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
-import { DICE, LIMITS, type ActionPayloads, type AttackElement, type ClientState, type CombatantView, type OutsideRolls, type RollMode, type SavedAttack } from "@rpg/shared";
+import { IconDice5, IconHeartPlus, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
+import { DICE, LIMITS, elementFor, type ActionPayloads, type AimSource, type AttackElement, type ClientState, type CombatantView, type OutsideRolls, type RollMode, type SavedAttack } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
@@ -32,7 +32,7 @@ import { attacksOf } from "../weapons";
 import { LiveRollLog, naturalD20 } from "./RollLog";
 import { ChatBar } from "./ChatBar";
 import { AimButton } from "./AimButton";
-import { aimFields } from "../aim";
+import { aimFields, healAimFields } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
 
 const MODES: { value: RollMode; label: MessageKey }[] = [
@@ -231,7 +231,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     const source = { name: a.name, element: a.element, spell };
     setCrit(false);
     if (quickRoll?.kind === "damage") {
-      await roll({ expr: quickRoll.expr, kind: "damage", name: a.name, ...aimFields(state, who, source) });
+      // Magia ou habilidade de cura (B-67): rola cura, nos alvos da mira ou em quem rola.
+      if (elementFor(source) === "cura") await roll({ expr: quickRoll.expr, kind: "heal", name: a.name, ...healTargets(source) });
+      else await roll({ expr: quickRoll.expr, kind: "damage", name: a.name, ...aimFields(state, who, source) });
       return;
     }
     setAttackMod(a.bonus ?? 0);
@@ -243,6 +245,23 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     if (!res.ok) return;
     const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
     setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
+  }
+
+  /** Alvos de uma cura (B-67): os da mira; sem mira, quem rola (o mestre como Mestre, sem ninguém, fica sem alvo). */
+  function healTargets(source: AimSource) {
+    return who ? healAimFields(state, who, source) : aimFields(state, who, { ...source, element: "cura" });
+  }
+
+  /** O campo de dano rolado como cura (B-67): sem crítico; o nome do ataque escolhido, se o campo não mudou. */
+  async function rollHealing() {
+    if (!damage.trim()) return;
+    const source = quickName && quickName.damage === damage ? quickName : undefined;
+    const res = await roll({ expr: damage, kind: "heal", name: source?.name, ...healTargets(source ?? { spell: true }) });
+    if (!res.ok) return;
+    setCrit(false);
+    setDamage("");
+    setQuickName(null);
+    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "" });
   }
 
   async function roll(payload: ActionPayloads["dice:roll"]) {
@@ -280,6 +299,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     if (!damage.trim()) return;
     saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage });
     const source = quickName && quickName.damage === damage ? quickName : undefined;
+    // Ataque ou magia de cura escolhidos (B-67): o mesmo botão rola cura.
+    if (source && elementFor(source) === "cura") return rollHealing();
     const name = source?.name;
     const res = await roll({ expr: crit ? doubleDice(damage) : damage, kind: "damage", crit, name, ...aimFields(state, who, source ?? { spell: false }) });
     if (!res.ok) return;
@@ -385,6 +406,11 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         <Button type="submit" disabled={blocked || !damage.trim()}>
           {t("dice.rollDamage")}
         </Button>
+        <Tooltip label={t("dice.rollHealTip")}>
+          <ActionIcon variant="default" size="input-sm" disabled={blocked || !damage.trim()} onClick={() => void rollHealing()} aria-label={t("dice.rollHeal")}>
+            <IconHeartPlus size={18} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
       <Tooltip label={t("dice.critTip")}>
         <Checkbox checked={crit} onChange={(e) => setCrit(e.currentTarget.checked)} label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")} />

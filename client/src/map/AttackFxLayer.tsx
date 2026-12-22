@@ -159,7 +159,7 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     return c ? tokenBody(c, live.current.grid) : null;
   }
 
-  /** Ataque ou dano chegando. Devolve se algo foi posto para tocar. */
+  /** Ataque, dano ou cura chegando. Devolve se algo foi posto para tocar. */
   function play(entry: LogEntry): boolean {
     const fx = entry.fx;
     if (!fx) return false;
@@ -170,7 +170,11 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     if (area) return playArea(entry, area, from, targets);
     if (!from && targets.length === 0) return false;
     if (live.current.reduceFx) {
-      for (const to of targets) reduced(list, { element: fx.element, from, to });
+      // Cura em si mesmo (B-67): só o anel no token, sem a linha.
+      (entry.targetIds ?? []).forEach((id) => {
+        const to = bodyOf(id);
+        if (to) reduced(list, { element: fx.element, from: entry.kind === "heal" && id === entry.byId ? null : from, to });
+      });
       return targets.length > 0;
     }
     if (entry.kind === "attack") {
@@ -183,7 +187,32 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
       targets.forEach((to, index) => damage(list, { element: fx.element, from, to, crit: entry.crit === true, delay: index * STAGGER }));
       return targets.length > 0;
     }
+    if (entry.kind === "heal") return playHeal(entry, from);
     return false;
+  }
+
+  /**
+   * Cura rolada (B-67): a bola de cura vai de quem cura até cada alvo e solta as estrelinhas nele; em si mesmo (poção
+   * bebida), ou sem ver quem cura, só as estrelinhas no alvo. A vida só sobe pelo *Aplicar* (o brilho vem com o "+N").
+   */
+  function playHeal(entry: LogEntry, from: FxBody | null): boolean {
+    const fx = entry.fx;
+    if (!fx) return false;
+    const list = particles.current;
+    let any = false;
+    (entry.targetIds ?? []).forEach((id, index) => {
+      const to = bodyOf(id);
+      if (!to) return;
+      any = true;
+      const delay = index * STAGGER;
+      if (!from || id === entry.byId) {
+        damage(list, { element: fx.element, from: null, to, delay });
+        return;
+      }
+      const arrive = attack(list, { form: fx.form, element: fx.element, from, to, delay, see: { from: true, to: true } });
+      damage(list, { element: fx.element, from, to, delay: delay + arrive });
+    });
+    return any;
   }
 
   /**

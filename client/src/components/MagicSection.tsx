@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Divider, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconPencil, IconX } from "@tabler/icons-react";
-import { LIMITS, SPELL_LEVELS, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
+import { LIMITS, SPELL_LEVELS, elementFor, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { t as tr, useT } from "../i18n";
@@ -202,6 +202,8 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
   const [damage, setDamage] = useState(spell?.damage ?? "");
   const [bonus, setBonus] = useState<string | number>(spell?.bonus ?? "");
   const [element, setElement] = useState<AttackElement | null>(spell?.element ?? null);
+  // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o botão da ficha rola cura.
+  const healing = elementFor({ name, element: element ?? undefined, spell: true }) === "cura";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -255,12 +257,12 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
             <NumberInput label={t("magic.bonus")} placeholder="+5" allowDecimal={false} min={-20} max={40} value={bonus} onChange={setBonus} />
           </Tooltip>
           <TextInput
-            label={t("magic.damage")}
-            placeholder="8d6"
+            label={t(healing ? "magic.heal" : "magic.damage")}
+            placeholder={healing ? "1d8+3" : "8d6"}
             maxLength={LIMITS.dice.exprLength}
             value={damage}
             onChange={(e) => setDamage(e.currentTarget.value)}
-            aria-label={t("magic.damageLabel")}
+            aria-label={t(healing ? "magic.healLabel" : "magic.damageLabel")}
           />
         </Group>
         <TextInput
