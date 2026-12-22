@@ -889,6 +889,8 @@ export const es: Partial<Messages> = {
   "mapMenu.chest": "Cofre",
   "mapMenu.openChest": "Abrir",
   "mapMenu.lookChest": "Ver lo que hay",
+  "mapMenu.revealChest": "Revelar a los jugadores",
+  "mapMenu.hideChest": "Ocultar a los jugadores",
   "mapMenu.edit": "Editar…",
   "mapMenu.torch": "Antorcha",
   "mapMenu.rotate": "Girar 90°",

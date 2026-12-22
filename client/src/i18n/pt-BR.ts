@@ -896,6 +896,8 @@ export const ptBR = {
   "mapMenu.chest": "Baú",
   "mapMenu.openChest": "Abrir",
   "mapMenu.lookChest": "Ver o que tem",
+  "mapMenu.revealChest": "Revelar aos jogadores",
+  "mapMenu.hideChest": "Esconder dos jogadores",
   "mapMenu.edit": "Editar…",
   "mapMenu.torch": "Tocha",
   "mapMenu.rotate": "Girar 90°",

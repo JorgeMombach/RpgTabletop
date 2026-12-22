@@ -14,7 +14,7 @@ Objeto novo da cena, como as tochas fixas: `battle.chests`, uma lista por cena, 
 
 - Ocupa **uma casa** e tem **nome** ("Baú do capitão"). Desenho por protótipo aprovado antes (fechado, aberto e vazio; cadeado pequeno quando trancado).
 - **Névoa:** baú coberto não vai para os jogadores (como tochas e efeitos).
-- **Invisível:** só o mestre vê (desenhado meio transparente e tracejado, como a porta secreta). O mestre revela quando quiser.
+- **Invisível:** só o mestre vê (desenhado meio transparente e tracejado, como a porta secreta). O mestre revela quando quiser. Revelar/esconder e trancar/destrancar também vão direto pelo menu do botão direito do baú, sem abrir a edição (`chest:set`, B-57).
 - **Trancado:** o jogador que clica recebe "Está trancado."; só o mestre destranca.
 - **Abrir:** clicar num baú visível e destrancado abre para todos (seção 3). A contagem só acontece na primeira abertura; depois, quem reabre vê o que sobrou e pega direto.
 - **Vazio:** continua no mapa, aberto. O mestre pode pôr mais loot ou apagar o baú.

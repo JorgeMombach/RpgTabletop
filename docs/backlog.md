@@ -65,12 +65,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/BattleMap.tsx`, `client/src/map/ground/GroundRenderer.ts` e o atlas dos objetos (ver Notas do B-46 em [historico/backlog-2.18.md](historico/backlog-2.18.md) se já estiver lá, ou o commit `716fcf4`); skill `desempenho`.
 - **Notas:** —
 
-### B-57 — Revelar baú direto (P) · pronto para fazer
+### B-57 — Revelar baú direto (P) · feito, na branch `claude/b57-b58-b61-pequenos-b596ad` (falta conferir na tela)
 - **Por quê:** revelar o baú está estranho: hoje tem que editar o baú e só então revelar.
 - **Pronto quando:** o mestre revela o baú numa ação só (do menu do baú no mapa), sem abrir a edição; o jogador vê o baú e o conteúdo como antes.
 - **Testes:** unitário se mudar a ação (`chest:*`); em tela (mestre revela, jogador vê).
 - **Onde mexer:** `server/src/actions/chests.ts`, menu do baú no mapa (`client/src/map/MapMenu.tsx`), [design/baus.md](design/baus.md).
-- **Notas:** —
+- **Notas:** ação nova `chest:set { id, hidden?, locked? }` (só mestre; valida os dois campos antes de mudar; não mexe em nome, desenho nem loot, então os ids do loot e uma contagem em andamento ficam), no molde do `door:set`. Antes, o único caminho era o `chest:update`, que exige o baú inteiro e recria os ids do loot. No menu do botão direito do baú (`MapMenu.tsx`), o mestre ganhou *Revelar aos jogadores*/*Esconder dos jogadores* e *Trancar*/*Destrancar*; o baú invisível não mostra mais *Abrir* (o servidor recusava com "Revele o baú antes de abrir."). `chest:set` entrou no `covers` da ferramenta Baús na busca (`commandList.ts`). Teste: `server/test/chests.test.ts` ("B-57: …"). Falta conferir na tela, com mestre e jogador: roteiro em `docs/testes/2.19.md`, seção *Revelar baú direto (B-57)*.
 
 ### B-58 — Ficha de outro jogador abre com listas vazias (P) · pronto para fazer
 - **Por quê:** o jogador consegue clicar em magias, recursos, ataques e itens do personagem de outro jogador, mas só aparece "lista vazia" (mesmo não estando).

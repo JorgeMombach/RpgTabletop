@@ -402,6 +402,8 @@ export interface ActionPayloads {
   "chest:add": { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
   "chest:update": { id: string; name: string; style: ChestStyle; locked: boolean; hidden: boolean; loot: LootInput[] };
+  /** Mestre (B-57): revela/esconde ou tranca/destranca o baú direto (do menu no mapa), sem mexer no resto. */
+  "chest:set": { id: string; hidden?: boolean; locked?: boolean };
   "chest:move": { id: string; col: number; row: number };
   "chest:remove": { id: string };
   /** Abrir o baú (qualquer um; trancado, só o mestre): abre para todos e, na primeira vez, começa a contagem. */
