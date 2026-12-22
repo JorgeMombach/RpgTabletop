@@ -179,11 +179,21 @@ export function MapMenu({
       icon = <IconBox size={16} />;
       items = (
         <>
-          <MenuItem icon={<IconBox size={16} />} onClick={run(() => openChest(chest))}>
-            {chest.opened ? t("mapMenu.lookChest") : t("mapMenu.openChest")}
-          </MenuItem>
+          {/* Invisível não abre (o servidor recusa): primeiro revela. */}
+          {!chest.hidden && (
+            <MenuItem icon={<IconBox size={16} />} onClick={run(() => openChest(chest))}>
+              {chest.opened ? t("mapMenu.lookChest") : t("mapMenu.openChest")}
+            </MenuItem>
+          )}
           {gm && (
             <>
+              {/* B-57: revelar e trancar direto, sem abrir a edição. */}
+              <MenuItem icon={chest.hidden ? <IconEye size={16} /> : <IconEyeOff size={16} />} onClick={run(() => act("chest:set", { id: chest.id, hidden: !chest.hidden }))}>
+                {chest.hidden ? t("mapMenu.revealChest") : t("mapMenu.hideChest")}
+              </MenuItem>
+              <MenuItem icon={chest.locked ? <IconLockOpen size={16} /> : <IconLock size={16} />} onClick={run(() => act("chest:set", { id: chest.id, locked: !chest.locked }))}>
+                {chest.locked ? t("mapMenu.unlock") : t("mapMenu.lock")}
+              </MenuItem>
               <MenuItem icon={<IconPencil size={16} />} onClick={run(() => useApp.setState({ editingChestId: chest.id }))}>
                 {t("mapMenu.edit")}
               </MenuItem>

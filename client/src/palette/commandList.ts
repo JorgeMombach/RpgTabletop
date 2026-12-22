@@ -64,7 +64,7 @@ export const COMMANDS = [
   { id: "tool.draw", label: "draw.tool", group: "tools", keys: k("B"), tool: "draw", covers: ["draw:add", "draw:clear", "draw:erase", "draw:remove"] },
   { id: "tool.walls", label: "walls.tool", group: "tools", keys: k("G"), gm: true, tool: "walls", covers: ["wall:add", "wall:remove", "wall:style", "wall:clear", "door:set", "window:set"] },
   { id: "tool.torches", label: "torches.tool", group: "tools", keys: k("L"), gm: true, tool: "torches", covers: ["maptorch:add", "maptorch:move", "maptorch:remove", "maptorch:clear"] },
-  { id: "tool.chests", label: "chests.tool", group: "tools", keys: k("J"), gm: true, tool: "chests", covers: ["chest:add", "chest:move", "chest:remove", "chest:update", "chest:open"] },
+  { id: "tool.chests", label: "chests.tool", group: "tools", keys: k("J"), gm: true, tool: "chests", covers: ["chest:add", "chest:move", "chest:remove", "chest:update", "chest:set", "chest:open"] },
   { id: "tool.props", label: "props.tool", group: "tools", keys: k("O"), gm: true, tool: "props", covers: ["prop:add", "prop:addMany", "prop:update", "prop:remove"] },
   { id: "tool.paint", label: "paint.tool", group: "tools", keys: k("E"), gm: true, tool: "paint", covers: ["effect:paint"] },
   { id: "tool.terrain", label: "terrain.tool", group: "tools", keys: k("M"), gm: true, tool: "terrain", covers: ["terrain:paint", "terrain:restore", "terrain:clear", "current:add", "current:remove", "current:update"] },

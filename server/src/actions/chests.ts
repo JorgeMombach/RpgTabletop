@@ -115,6 +115,18 @@ export const chestHandlers: HandlerMap = {
     else delete chest.hidden;
   },
 
+  "chest:set": (store, player, payload) => {
+    requireGm(player);
+    const chest = findChest(store, payload?.id);
+    const flags = ["hidden", "locked"] as const;
+    for (const k of flags) if (payload[k] !== undefined && typeof payload[k] !== "boolean") fail("Valor inválido.");
+    for (const k of flags) {
+      if (payload[k] === undefined) continue;
+      if (payload[k]) chest[k] = true;
+      else delete chest[k];
+    }
+  },
+
   "chest:move": (store, player, payload) => {
     requireGm(player);
     const chest = findChest(store, payload?.id);

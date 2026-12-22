@@ -78,20 +78,20 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Desempenho** (notebook, `docs/desempenho/2026-12-22-b56-zoom.json`, `repeatZoom(6)`, 1600 × 900): p95 17,0–17,2 ms antes, 16,9–17,1 depois; pior quadro ~33 ms nos dois. Sem mudança (a correção não mexe no desenho).
   - **Ficou como suposição:** não deu para usar touchpad nem mouse de verdade (só eventos sintéticos); a corrida explica o relato, mas a confirmação final é o roteiro em `docs/testes/2.19.md` no notebook e no PC do mestre.
 
-### B-57 — Revelar baú direto (P) · pronto para fazer
+### B-57 — Revelar baú direto (P) · feito, na branch `claude/b57-b58-b61-pequenos-b596ad` (falta conferir na tela)
 - **Por quê:** revelar o baú está estranho: hoje tem que editar o baú e só então revelar.
 - **Pronto quando:** o mestre revela o baú numa ação só (do menu do baú no mapa), sem abrir a edição; o jogador vê o baú e o conteúdo como antes.
 - **Testes:** unitário se mudar a ação (`chest:*`); em tela (mestre revela, jogador vê).
 - **Onde mexer:** `server/src/actions/chests.ts`, menu do baú no mapa (`client/src/map/MapMenu.tsx`), [design/baus.md](design/baus.md).
-- **Notas:** —
+- **Notas:** ação nova `chest:set { id, hidden?, locked? }` (só mestre; valida os dois campos antes de mudar; não mexe em nome, desenho nem loot, então os ids do loot e uma contagem em andamento ficam), no molde do `door:set`. Antes, o único caminho era o `chest:update`, que exige o baú inteiro e recria os ids do loot. No menu do botão direito do baú (`MapMenu.tsx`), o mestre ganhou *Revelar aos jogadores*/*Esconder dos jogadores* e *Trancar*/*Destrancar*; o baú invisível não mostra mais *Abrir* (o servidor recusava com "Revele o baú antes de abrir."). `chest:set` entrou no `covers` da ferramenta Baús na busca (`commandList.ts`). Teste: `server/test/chests.test.ts` ("B-57: …"). Falta conferir na tela, com mestre e jogador: roteiro em `docs/testes/2.19.md`, seção *Revelar baú direto (B-57)*.
 
-### B-58 — Ficha de outro jogador abre com listas vazias (P) · pronto para fazer
+### B-58 — Ficha de outro jogador abre com listas vazias (P) · feito, na branch `claude/b57-b58-b61-pequenos-b596ad` (falta conferir na tela)
 - **Por quê:** o jogador consegue clicar em magias, recursos, ataques e itens do personagem de outro jogador, mas só aparece "lista vazia" (mesmo não estando).
 - **Causa provável:** o servidor já tira essas listas para quem não é dono (`withoutSheet` em `server/src/view.ts`, regra de produto: jogador não recebe magias de outro jogador); a interface é que continua mostrando os botões.
 - **Pronto quando:** o jogador não vê esses botões (ou vê um aviso de "ficha de outro jogador") no personagem alheio; mestre e dono continuam vendo tudo. O filtro do servidor fica como está.
 - **Testes:** em tela (jogador olhando o próprio personagem e o de outro).
 - **Onde mexer:** painel da ficha no client (buscar quem abre magias/recursos/ataques/itens); `server/src/view.ts` só para leitura.
-- **Notas:** —
+- **Notas:** causa confirmada: `SelectedPanel.tsx` mostrava o `SheetTabs` para qualquer aliado (`c.type === "ally" || gm`), sem olhar o dono; o servidor manda o aliado alheio sem magias, recursos, ataques, itens, moedas e rolagens salvas (`allyFor` → `withoutSheet` em `server/src/view.ts`, que ficou como está), e cada aba caía no texto de lista vazia. A ficha em janela (`SheetModal`) já estava certa (`canOpenSheet`: só dono ou mestre), e os ataques rápidos do painel Dados já usam só o personagem do próprio jogador. Decisão do dono (2026-12-22): aviso em vez de esconder. Agora as abas só aparecem com `canEdit` (mestre ou dono); no aliado alheio vai um `EmptyState compact` com cadeado e o texto `selected.otherSheet` (pt-BR, en, es). Só client, sem teste de servidor (o filtro não mudou). Falta conferir na tela com dois jogadores (e celular): roteiro em `docs/testes/2.19.md`, seção *Ficha de outro jogador (B-58)*.
 
 ### B-59 — Aviso mais claro de token dentro de efeito de área (P) · feito, na `feat/ajustes-2.19` (falta conferir na tela)
 - **Por quê:** está difícil perceber que o token deve tomar dano no lugar onde ele está aparecendo (o aviso do efeito de área sobre o token passa despercebido).
@@ -119,12 +119,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Falta (não podia rodar o dev em paralelo):** conferir na tela e medir o arrasto numa cena pesada; roteiro em `docs/testes/2.19.md`. Pontos a olhar: a alça some se o `act` responder antes do estado novo chegar (pisca de volta um quadro?) e o cursor `grab` ao passar na alça.
   - **Conferência na tela (2026-12-22, dev, só mestre):** posição livre gravada (fogo em 6,37 × 6,21; cubo de lama em 10,4 × 9,3). A alça aparece ao passar o mouse, com o nome do efeito; arrastar em passos leva o efeito e a origem só vai ao servidor ao soltar. O arraste de um movimento só da ferramenta do navegador não pega (o Konva precisa de vários movimentos; com a mão não acontece). Centro do efeito embaixo de um token: o token fica por cima da alça, como decidido. Em combate, levar o fogo para cima de três goblins gerou "entrou no Fogo" para os três, e levar de novo no mesmo turno não repetiu. **Falta:** Shift prendendo, hex, jogador e celular, mira ligada, luz do fogo de noite no arrasto, e medir o arrasto numa cena pesada no notebook.
 
-### B-61 — Ping na cor do personagem (P) · pronto para fazer
+### B-61 — Ping na cor do personagem (P) · feito, na branch `claude/b57-b58-b61-pequenos-b596ad` (falta conferir na tela)
 - **Por quê:** o ping no mapa deve sair na cor do avatar do personagem de quem pingou.
 - **Pronto quando:** ping do jogador sai na cor do avatar dele (mestre com a cor que já tem); legível em qualquer chão.
 - **Testes:** em tela (dois jogadores pingando).
 - **Onde mexer:** `client/src/map/PingShape.tsx`, `BattleMap.tsx`.
-- **Notas:** —
+- **Notas:** o servidor manda `color` no `PingBroadcast` (`server/src/app.ts`, evento `map:ping`): a cor do token do personagem que `playerCharacter` (`server/src/actions/dice.ts`, agora exportado) escolhe, o mesmo que dá o nome do ping e a cor dos dados (E22). Com vários personagens, vale a regra que já existia: em combate, o combatente dele que está na vez (pode ser um invocado); fora disso, o personagem principal. Por isso não precisou perguntar ao dono. Mestre e jogador sem personagem vão sem `color`, e o client usa as cores de antes (dourado para os seus, azul para os dos outros). No client, `color` entra no `pings` do store (`session.ts`, `store.ts`); `BattleMap.tsx` mudou só na linha do `PingShape` (por causa do zoom do B-56, na outra sessão). Legibilidade em `PingShape.tsx`: a cor passa pelo `markTint` do B-59 (cor escura clareia; dourado e azul não mudam) e cada onda tem um contorno de tinta por baixo (3 círculos a mais por ping, no máximo 12 pings). Esse contorno também vale para o ping do mestre. Teste: `server/test/ping.test.ts` ("B-61: …"). Falta conferir na tela, com dois jogadores e o mestre, em chão claro e à noite: roteiro em `docs/testes/2.19.md`, seção *Ping na cor do personagem (B-61)*.
 
 ### B-62 — Investigar: desempenho no celular (M) · pronto para fazer
 - **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.

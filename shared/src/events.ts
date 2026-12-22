@@ -88,6 +88,8 @@ export interface PingBroadcast {
   at: MapPoint;
   /** "Olhem aqui" (Passo 7, só o mestre): o mapa de cada um desliza até o ping. */
   look?: boolean;
+  /** Cor do token do personagem de quem pingou (B-61); ausente = mestre ou jogador sem personagem. */
+  color?: string;
 }
 
 export interface RulerBroadcast {
@@ -402,6 +404,8 @@ export interface ActionPayloads {
   "chest:add": { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
   "chest:update": { id: string; name: string; style: ChestStyle; locked: boolean; hidden: boolean; loot: LootInput[] };
+  /** Mestre (B-57): revela/esconde ou tranca/destranca o baú direto (do menu no mapa), sem mexer no resto. */
+  "chest:set": { id: string; hidden?: boolean; locked?: boolean };
   "chest:move": { id: string; col: number; row: number };
   "chest:remove": { id: string };
   /** Abrir o baú (qualquer um; trancado, só o mestre): abre para todos e, na primeira vez, começa a contagem. */
