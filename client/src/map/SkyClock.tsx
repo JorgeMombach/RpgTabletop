@@ -24,6 +24,7 @@ import { act } from "../actions";
 import { clockTime } from "../components/ClockPanel";
 import { useT, type MessageKey } from "../i18n";
 import { soundLabel, weatherLabel } from "../labels";
+import { DRAG_END_EVENTS, HourDraft, startsDrag } from "./hourDraft";
 import { setSkyDraft } from "./skyDraft";
 
 /**
@@ -314,9 +315,21 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
   const [windDraft, setWindDraft] = useState<number | null>(null);
   const [intensityDraft, setIntensityDraft] = useState<number | null>(null);
   const [hoverWind, setHoverWind] = useState(false);
-  const dragging = useRef(false);
-  const pending = useRef<number | null>(null);
-  const timer = useRef<number | null>(null);
+  const [hourDraft] = useState(
+    () =>
+      new HourDraft(
+        (value) => void act("weather:set", { minutes: value }),
+        (value) => {
+          setDraft(value);
+          setSkyDraft(value);
+        },
+        (run, delay) => {
+          const timerId = window.setTimeout(run, delay);
+          return () => window.clearTimeout(timerId);
+        },
+        SEND_MS,
+      ),
+  );
 
   const minutes = draft ?? weather.minutes;
   const hour = minutes / 60;
@@ -342,58 +355,13 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
   );
   const sound = weather.kind ? WEATHERS[weather.kind].sound : null;
 
-  useEffect(() => () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    setSkyDraft(null);
-  }, []);
+  // O relógio fechou (Esc, miolo, clique no chão) ou saiu da tela no meio do giro: a hora local sai (B-52).
+  useEffect(() => {
+    if (!open) hourDraft.abandon();
+  }, [open, hourDraft]);
+  useEffect(() => () => hourDraft.abandon(), [hourDraft]);
 
-  function flush() {
-    const value = pending.current;
-    pending.current = null;
-    if (value !== null) void act("weather:set", { minutes: value });
-  }
-
-  /** Soltou e tudo foi enviado: a hora local sai e vale a do servidor (que já recebeu a última). */
-  function settle() {
-    if (dragging.current || pending.current !== null || timer.current !== null) return;
-    setDraft(null);
-    setSkyDraft(null);
-  }
-
-  /** Um envio por `SEND_MS`; sem nada pendente, a corrente para e a hora local sai (se já soltou). */
-  function tick() {
-    if (pending.current === null) {
-      timer.current = null;
-      settle();
-      return;
-    }
-    flush();
-    timer.current = window.setTimeout(tick, SEND_MS);
-  }
-
-  function queueMinutes(value: number) {
-    const next = wrapMinutes(value);
-    setDraft(next);
-    setSkyDraft(next);
-    pending.current = next;
-    if (timer.current !== null) return;
-    flush();
-    timer.current = window.setTimeout(tick, SEND_MS);
-  }
-
-  /**
-   * Soltou o ponteiro: a última hora vai na hora (sem esperar o próximo envio). A hora local fica mais um intervalo,
-   * até a resposta do servidor chegar (sair antes faria a mão voltar para a hora velha).
-   */
-  function release() {
-    dragging.current = false;
-    if (pending.current !== null && timer.current !== null) {
-      window.clearTimeout(timer.current);
-      flush();
-      timer.current = window.setTimeout(tick, SEND_MS);
-    }
-    settle();
-  }
+  const queueMinutes = (value: number) => hourDraft.queue(wrapMinutes(value));
 
   function setIntensity(delta: number) {
     if (!weather.kind) return;
@@ -502,28 +470,36 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
     return Math.atan2(point.y - CY, point.x - CX);
   }
 
-  /** Arraste com o ponteiro preso no relógio: `onPoint` a cada passo (o primeiro já no aperto) e `onEnd` ao soltar. */
-  function hold(event: ReactPointerEvent<SVGElement>, onPoint: (event: ReactPointerEvent | PointerEvent) => void, onEnd: (cancelled: boolean) => void) {
+  /**
+   * Arraste com o ponteiro preso no relógio: `onStart` ao prender, `onPoint` a cada passo (o primeiro já no aperto) e
+   * `onEnd` ao soltar. Só o botão principal arrasta, e o navegador tirar o ponteiro também termina (B-52: o arraste
+   * que nunca terminava deixava a hora local presa). Sem soltar de verdade, conta como cancelado.
+   */
+  function hold(event: ReactPointerEvent<SVGElement>, onPoint: (event: ReactPointerEvent | PointerEvent) => void, onEnd: (cancelled: boolean) => void, onStart?: () => void) {
     const dial = dialRef.current;
     if (!dial) return;
     event.stopPropagation();
+    if (!startsDrag(event.button)) return;
     dial.setPointerCapture(event.pointerId);
+    onStart?.();
     onPoint(event);
     const onMove = (moveEvent: PointerEvent) => onPoint(moveEvent);
     const finish = (endEvent: PointerEvent) => {
-      onEnd(endEvent.type === "pointercancel");
       dial.removeEventListener("pointermove", onMove);
-      dial.removeEventListener("pointerup", finish);
-      dial.removeEventListener("pointercancel", finish);
+      for (const type of DRAG_END_EVENTS) dial.removeEventListener(type, finish);
+      onEnd(endEvent.type !== "pointerup");
     };
     dial.addEventListener("pointermove", onMove);
-    dial.addEventListener("pointerup", finish);
-    dial.addEventListener("pointercancel", finish);
+    for (const type of DRAG_END_EVENTS) dial.addEventListener(type, finish);
   }
 
   function startDrag(event: ReactPointerEvent<SVGCircleElement>) {
-    dragging.current = true;
-    hold(event, (moveEvent) => queueMinutes(angleToMinutes(pointerAngle(moveEvent))), release);
+    hold(
+      event,
+      (moveEvent) => queueMinutes(angleToMinutes(pointerAngle(moveEvent))),
+      () => hourDraft.release(),
+      () => hourDraft.grab(),
+    );
   }
 
   /** Vento (B-41): arrastar a gota no arco de baixo; vai ao servidor ao soltar. */
