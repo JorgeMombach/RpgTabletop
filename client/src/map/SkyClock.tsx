@@ -296,7 +296,7 @@ interface DialPill {
 }
 
 /**
- * `playingAmbient`: o som gerado que toca no canal de ambiente (o botão do som do clima some quando já é ele).
+ * `playingAmbient`: o som gerado que toca no canal de ambiente (o botão do som do clima fica aceso quando é ele, B-53).
  * `darkNames`: aliados sem visão no escuro (lembrete do mestre na dica do medalhão; vazio para o jogador).
  */
 export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: WeatherState; gm: boolean; playingAmbient: GenAmbientId | GenSfxId | null; darkNames: readonly string[] }) {
@@ -606,7 +606,7 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
   const windTo = Math.PI / 2 + WIND_SPAN;
 
   // Fileira embaixo do mostrador (B-41): lua (só na faixa da noite, fora da cena fechada), cena fechada e o som do clima
-  // (quando ele tem som e não é o que já toca).
+  // (quando ele tem som; aceso enquanto toca).
   const pills: DialPill[] = [];
   if (!weather.indoor && darkHour) {
     pills.push({ id: "moon", width: 60, on: weather.moon, text: t(weather.moon ? "sky.moonFull" : "sky.moonNone"), title: t("sky.moonToggle"), pressed: weather.moon, onClick: () => void act("weather:set", { moon: !weather.moon }) });
@@ -620,9 +620,20 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
     pressed: !!weather.indoor,
     onClick: () => void act("weather:set", { indoor: !weather.indoor }),
   });
-  if (sound && playingAmbient !== sound) {
+  if (sound) {
+    // Aceso enquanto o som do clima toca no ambiente (o mesmo que o painel Jogar mostra): o clique desliga (B-53).
     const name = soundLabel(sound);
-    pills.push({ id: "sound", width: Math.max(56, 30 + name.length * 6.4), on: false, text: name, icon: IconVolume, title: t("weather.playAmbient", { name }), onClick: () => void act("sound:play", { channel: "ambient", source: { kind: "gen", id: sound } }) });
+    const playing = playingAmbient === sound;
+    pills.push({
+      id: "sound",
+      width: Math.max(56, 30 + name.length * 6.4),
+      on: playing,
+      text: name,
+      icon: IconVolume,
+      title: t(playing ? "weather.stopAmbient" : "weather.playAmbient", { name }),
+      pressed: playing,
+      onClick: () => void (playing ? act("sound:stop", { channel: "ambient" }) : act("sound:play", { channel: "ambient", source: { kind: "gen", id: sound } })),
+    });
   }
   const PILL_GAP = 5;
   let pillX = CX - (pills.reduce((sum, pill) => sum + pill.width, 0) + PILL_GAP * (pills.length - 1)) / 2;

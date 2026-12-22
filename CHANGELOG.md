@@ -6,6 +6,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Alterado
+
+- **Som do clima pelo relógio do céu:** o botão do som embaixo do relógio (por exemplo, *Chuva*) não some mais quando o som começa: fica aceso enquanto toca, e um clique desliga. Trocar o clima troca o som junto (chuva para neve passa ao som do vento; chuva para chuva forte continua sem recomeçar), e tirar o clima ou escolher um sem som (névoa, calor) desliga. Só mexe no som do clima: música, segundo ambiente ou outro ambiente escolhido no painel *Jogar* continuam tocando. O relógio e o painel *Jogar* mostram sempre o mesmo som.
+
 ### Corrigido
 
 - **Relógio do jogo preso na noite:** na tela do mestre, o mapa podia ficar parado na hora em que se girava o relógio do céu (por exemplo, de noite para sempre), mesmo com a hora do jogo andando no painel *Relógio*. Acontecia quando o giro não terminava direito: começar com o botão direito do mouse, fechar o relógio com Esc no meio do giro ou trocar de janela segurando o botão. Agora só o botão esquerdo gira, e fechar o relógio ou perder o ponteiro termina o giro: o mapa volta a seguir a hora do jogo.

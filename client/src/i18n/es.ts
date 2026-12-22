@@ -720,6 +720,7 @@ export const es: Partial<Messages> = {
   "weather.windRight": "{deg}° a la derecha",
   "weather.windLabel": "Dirección del viento",
   "weather.playAmbient": "Reproducir ambiente: {name}",
+  "weather.stopAmbient": "Detener ambiente: {name}",
   "weather.indoor": "Escena cerrada (siempre oscura)",
   "sound.title": "Sonido",
   "sound.music": "Música",

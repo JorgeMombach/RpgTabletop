@@ -727,6 +727,7 @@ export const ptBR = {
   "weather.windRight": "{deg}° para a direita",
   "weather.windLabel": "Direção do vento",
   "weather.playAmbient": "Tocar ambiente: {name}",
+  "weather.stopAmbient": "Parar ambiente: {name}",
   "weather.indoor": "Cena fechada (sempre escura)",
   "sound.title": "Som",
   "sound.music": "Música",
