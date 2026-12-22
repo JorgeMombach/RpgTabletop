@@ -223,7 +223,8 @@ Hit tent(vec2 q, float seed) {
     take(o, 0.03 - length(q - stake), 0.08, M_WOOD, 0.5);
   }
   float body = sdBox(q, vec2(L, W));
-  take(o, body, 0.95 - abs(q.y) / W * 0.75, M_CLOTH, 0.85 + 0.1 * hash12(vec2(seed, 1.0)));
+  // lona até 0,92: acima de 0,93 o tecido é palha (foto de detalhe)
+  take(o, body, 0.95 - abs(q.y) / W * 0.75, M_CLOTH, 0.85 + 0.07 * hash12(vec2(seed, 1.0)));
   if (o.mat == M_CLOTH && body > 0.0) {
     o.edge = min(body, abs(q.y));
     float into = q.x - (L - 0.3);
@@ -231,8 +232,48 @@ Hit tent(vec2 q, float seed) {
   }
   return o;
 }
+
+Hit tableShape(vec2 q, float seed) {
+  Hit o = none();
+  float w = 1.2 + hash12(vec2(seed, 1.0)) * 0.3, d = 0.72 + hash12(vec2(seed, 2.0)) * 0.12;
+  float top = sdRound(q, vec2(w, d) * 0.5, 0.05);
+  float row = floor((q.y + d * 0.5) / (d / 4.0)), fy = fract((q.y + d * 0.5) / (d / 4.0));
+  take(o, top, 0.75, M_WOOD, hash12(vec2(seed, row + 3.0)));
+  if (top > 0.0) o.edge = min(top, min(fy, 1.0 - fy) * d / 4.0);
+  int items = int(hash12(vec2(seed, 4.0)) * 3.0);
+  for (int i = 0; i < 2 + uNoUnroll; i++) {
+    if (i >= items) break;
+    float fi = float(i);
+    vec2 c = vec2((hash12(vec2(seed, fi + 5.0)) - 0.5) * w * 0.6, (hash12(vec2(fi, seed + 5.0)) - 0.5) * d * 0.5);
+    float pick = hash12(vec2(seed, fi + 9.0)), dist = length(q - c);
+    if (pick < 0.4) { take(o, 0.14 - dist, 0.77, M_PAINT, 0.0); if (dist < 0.095 && o.h == 0.77) o.edge = min(o.edge, 0.095 - dist); }
+    else if (pick < 0.75) { take(o, 0.08 - dist, 0.85, M_DARK, 0.6); if (dist < 0.055 && o.h == 0.85) { o.h = 0.8; o.tone = 0.0; o.edge = 0.055 - dist; } }
+    else { take(o, 0.045 - dist, 0.88, M_PAINT, 0.0); take(o, 0.018 - dist, 0.9, M_FLAME, 0.5); }
+  }
+  return o;
+}
+
+Hit shelf(vec2 q, float seed) {
+  Hit o = none();
+  float L = 0.85, W = 0.22;
+  float frame = sdBox(q, vec2(L, W));
+  take(o, frame, 1.6, M_DARK, 0.4);
+  if (frame > 0.04) {
+    float cells = 4.0, u = (q.x + L) / (2.0 * L) * cells, fu = fract(u);
+    float divider = min(fu, 1.0 - fu) * 2.0 * L / cells;
+    if (divider < 0.02) o.edge = min(o.edge, divider);
+    else {
+      float bw = 0.055 + 0.03 * hash12(vec2(floor(u), seed));
+      float bu = (q.x + L) / bw, bk = floor(bu), bf = fract(bu);
+      if (hash12(vec2(bk, seed * 1.7)) > 0.15) { o.mat = M_PAINT; o.tone = floor(hash12(vec2(bk, seed)) * 6.0) / 7.0; o.h = 1.55; o.edge = min(min(bf, 1.0 - bf) * bw, min(frame - 0.04, divider - 0.02)); }
+      else { o.h = 1.4; o.mat = M_DARK; o.tone = 0.0; o.edge = min(frame - 0.04, divider - 0.02); }
+    }
+  }
+  return o;
+}
 `;
 OBJETOS_REFERENCIA.SHAPE_CALL = {
   boulder: "boulder(q, seed)", barrel: "barrel(q, seed)", cart: "cart(q, seed)", crates: "crates(q, seed)",
   log: "logShape(q, seed)", stump: "stump(q, seed)", well: "well(q, seed)", statue: "statue(q, seed)", tent: "tent(q, seed)",
+  table: "tableShape(q, seed)", shelf: "shelf(q, seed)",
 };

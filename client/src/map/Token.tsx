@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Konva from "konva";
 import { Circle, Group, Path, Rect, RegularPolygon, Shape as KShape, Text } from "react-konva";
-import { geometryOf, type CombatantView, type GridPos, type MapConfig } from "@rpg/shared";
+import { geometryOf, type CombatantView, type GridPos, type MapConfig, type MapEffect } from "@rpg/shared";
 import { cellAt, cellCenter, initials, sameCell, shapeOffset, toWorld } from "./geometry";
 import { isDown } from "../format";
 import { t } from "../i18n";
@@ -9,6 +9,7 @@ import { useApp } from "../store";
 import { TorchBadge } from "./Torch";
 import { conditionFxOf, drawConditionFx } from "./conditionFx";
 import { drawHealGlow } from "./healGlow";
+import { HazardMark } from "./hazardMark";
 import { dropHit, useHits, type FloatHit } from "./hits";
 import { drawConditionMedal, drawHpBar, drawNamePlate, drawNumberShield, drawSelection, drawTurnHalo, drawTurnRing, tokenArt, tokenOutline, type FrameKind, type HpBarState, type PlateStyle } from "./tokenArt";
 import { useImage } from "./useImage";
@@ -44,6 +45,8 @@ interface Props {
   groundShadow?: boolean;
   /** Conta as trocas de turno: muda = a vez começou agora (onda dourada no token da vez). */
   turnKey?: number;
+  /** Efeito com dano em que o token está (B-59): anel e selo na cor dele. */
+  hazard?: Pick<MapEffect, "id" | "preset" | "color">;
   draggable: boolean;
   onSelect: () => void;
   /** Duplo clique: abre a ficha completa (quem pode, decide `openSheet`). */
@@ -278,7 +281,7 @@ function ConditionFx({ names, r, seed }: { names: string[]; r: number; seed: str
 }
 
 /** Aliados são círculos; mobs, quadrados arredondados (SPEC F4); NPCs, hexágonos (E15). Moldura do kit visual (L3). */
-export function Token({ c, grid, selected, active, plateNumber, turnKey, draggable, onSelect, onOpen, onMenu, onMove, groundShadow = true }: Props) {
+export function Token({ c, grid, selected, active, plateNumber, turnKey, hazard, draggable, onSelect, onOpen, onMenu, onMove, groundShadow = true }: Props) {
   const reduceFx = useApp((s) => s.reduceFx);
   const hits = useHits((s) => s.byId[c.id]);
   const body = useRef<Konva.Group>(null);
@@ -706,6 +709,11 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
       </Group>
 
       {(active || selected) && <TokenFx kind={fxKind} boss={boss} r={r} active={!!active} selected={selected} over />}
+
+      {/* Dentro de efeito com dano (B-59): anel e selo; outro efeito remonta e pulsa de novo. */}
+      {hazard && (
+        <HazardMark key={hazard.id} kind={fxKind} boss={boss} r={r} badgeR={badgeR} preset={hazard.preset} color={hazard.color} turnKey={active ? turnKey : undefined} />
+      )}
 
       {/* Direção e altura (Passo 10): setinha na borda e plaquinha em cima. */}
       {c.facing !== undefined && (

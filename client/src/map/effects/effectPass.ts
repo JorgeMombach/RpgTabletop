@@ -31,7 +31,7 @@ export interface AreaLight {
   radius: number;
   look: EffectLook;
   seed: number;
-  /** Arrasto do token que o efeito acompanha (casas). */
+  /** Arrasto do token que o efeito acompanha, ou da alça do efeito (casas). */
   offset: { x: number; y: number };
 }
 
@@ -60,6 +60,8 @@ export class EffectPass {
   private noise: WebGLTexture | null = null;
   private entries = new Map<string, Entry>();
   private follow: { id: string | null; x: number; y: number } = { id: null, x: 0, y: 0 };
+  /** Efeito arrastado pela alça (B-60): o id dele e quanto andou (casas). */
+  private dragged: { id: string | null; x: number; y: number } = { id: null, x: 0, y: 0 };
   private changes = 0;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
@@ -121,6 +123,12 @@ export class EffectPass {
   /** Arrasto do token `id` (casas): os efeitos que o acompanham andam junto, sem refazer a máscara. */
   setFollow(id: string | null, dx: number, dy: number) {
     this.follow = { id, x: dx, y: dy };
+    this.changes++;
+  }
+
+  /** Arrasto do efeito `id` pela alça (casas, B-60): a caixa e a máscara andam juntas, sem refazer a máscara. */
+  setDragged(id: string | null, dx: number, dy: number) {
+    this.dragged = { id, x: dx, y: dy };
     this.changes++;
   }
 
@@ -200,6 +208,7 @@ export class EffectPass {
   }
 
   private offsetOf(entry: Entry): { x: number; y: number } {
+    if (entry.effect.id === this.dragged.id) return { x: this.dragged.x, y: this.dragged.y };
     return entry.effect.followId && entry.effect.followId === this.follow.id ? { x: this.follow.x, y: this.follow.y } : { x: 0, y: 0 };
   }
 

@@ -64,7 +64,7 @@ export const COMMANDS = [
   { id: "tool.draw", label: "draw.tool", group: "tools", keys: k("B"), tool: "draw", covers: ["draw:add", "draw:clear", "draw:erase", "draw:remove"] },
   { id: "tool.walls", label: "walls.tool", group: "tools", keys: k("G"), gm: true, tool: "walls", covers: ["wall:add", "wall:remove", "wall:style", "wall:clear", "door:set", "window:set"] },
   { id: "tool.torches", label: "torches.tool", group: "tools", keys: k("L"), gm: true, tool: "torches", covers: ["maptorch:add", "maptorch:move", "maptorch:remove", "maptorch:clear"] },
-  { id: "tool.chests", label: "chests.tool", group: "tools", keys: k("J"), gm: true, tool: "chests", covers: ["chest:add", "chest:move", "chest:remove", "chest:update", "chest:open"] },
+  { id: "tool.chests", label: "chests.tool", group: "tools", keys: k("J"), gm: true, tool: "chests", covers: ["chest:add", "chest:move", "chest:remove", "chest:update", "chest:set", "chest:open"] },
   { id: "tool.props", label: "props.tool", group: "tools", keys: k("O"), gm: true, tool: "props", covers: ["prop:add", "prop:addMany", "prop:update", "prop:remove"] },
   { id: "tool.paint", label: "paint.tool", group: "tools", keys: k("E"), gm: true, tool: "paint", covers: ["effect:paint"] },
   { id: "tool.terrain", label: "terrain.tool", group: "tools", keys: k("M"), gm: true, tool: "terrain", covers: ["terrain:paint", "terrain:restore", "terrain:clear", "current:add", "current:remove", "current:update"] },
@@ -139,7 +139,7 @@ export const COMMANDS = [
   { id: "panel.players", label: "players.title", group: "panels", panel: { anchor: "players" } },
   { id: "panel.session", label: "session.title", group: "panels", gm: true, panel: { anchor: "session" }, covers: ["battle:clear"] },
   { id: "panel.invite", label: "invite.title", group: "panels", gm: true, panel: { anchor: "invite" } },
-  { id: "panel.selected", label: "selected.title", group: "panels", panel: { anchor: "selected" }, covers: ["combatant:update", "hp:change", "hp:set", "hp:full", "hp:temp", "condition:add", "condition:remove", "death:set", "attack:upsert", "attack:remove", "item:upsert", "item:remove", "item:wield", "item:use", "coins:set", "resource:upsert", "resource:remove", "resource:use", "savedRoll:upsert", "savedRoll:remove", "slot:set", "slots:restore", "spell:add", "spell:remove", "summon:add", "aura:set", "torch:set", "combatant:setHidden", "token:pose"] },
+  { id: "panel.selected", label: "selected.title", group: "panels", panel: { anchor: "selected" }, covers: ["combatant:update", "hp:change", "hp:set", "hp:full", "hp:temp", "condition:add", "condition:remove", "death:set", "attack:upsert", "attack:remove", "item:upsert", "item:remove", "item:wield", "item:use", "coins:set", "resource:upsert", "resource:remove", "resource:use", "savedRoll:upsert", "savedRoll:remove", "slot:set", "slots:restore", "spell:add", "spell:remove", "summon:add", "aura:set", "torch:set", "combatant:setHidden", "token:pose", "ally:transfer"] },
   { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" }, covers: ["dice:roll", "roll:request", "roll:cancel", "reaction:use"] },
 ] as const satisfies readonly CommandDef[];
 
@@ -195,6 +195,7 @@ export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:r
  */
 export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
+  "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
   "chat:send": "Escrever a mensagem no campo do chat.",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
   "roll:apply": "Aplicar na linha do log, da cura que acabou de sair (B-67).",

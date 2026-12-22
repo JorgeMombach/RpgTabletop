@@ -14,7 +14,7 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18", "agua-caverna"] as const;
+export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18", "agua-caverna", "rio-pedra", "taverna-moveis"] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -91,6 +91,20 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     }
     await must("weather:set", { light: "dusk" });
   },
+  // B-49: a mobília de taverna em piso de tábua. Em cima, um balcão de 5 pedaços (ponta esquerda, 3 meios, ponta direita:
+  // a semente diz qual) com banquetas altas; depois cada tipo parado, girado 90° e 180°, ao entardecer.
+  "taverna-moveis": async () => {
+    await rect("dirt", [0, 0], [26, 16]);
+    await must("floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 0, y: 0 }, to: { x: 26, y: 16 } } });
+    const counterVariant = [1, 0, 0, 0, 2];
+    for (const [index, variant] of counterVariant.entries()) await must("prop:add", { kind: "counter", col: 3.5 + index, row: 2.5, seed: 300 + variant });
+    for (let index = 0; index < 4; index++) await must("prop:add", { kind: "stool", col: 4 + index, row: 3.6, seed: 400 + index * 2 });
+    const kinds = ["bench", "stool", "longTable", "roundTable", "bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable"] as const;
+    for (const [index, kind] of kinds.entries())
+      for (const [turn, rotation] of [0, 90, 180].entries())
+        await must("prop:add", { kind, col: 11 + (index % 3) * 5 + turn * 1.6 - 1.6, row: 2.5 + Math.floor(index / 3) * 4.5 + (turn === 1 ? 0.4 : 0), seed: 61 + index * 3 + turn, rotation });
+    await must("weather:set", { light: "dusk" });
+  },
   // B-28, fechamento: todos os objetos de antes uma vez e os 22 da 2.18 oito vezes cada (barcos e destroços na água, o
   // resto em terra), em giros sorteados (cada giro de um em pé é uma forma assada à parte), ao entardecer. Para medir.
   "objetos-2-18": async () => {
@@ -109,6 +123,16 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     }
     await must("prop:addMany", { items });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-45: rio largo com ponte de pedra e pedras na correnteza, chegando num mar com praia (areia) e costa de pedra
+  "rio-pedra": async () => {
+    await rect("grass", [0, 0], [32, 22]);
+    await rect("water", [13, 0], [19, 16]);
+    await rect("sand", [0, 14], [13, 17]);
+    await rect("stone", [19, 14], [32, 17]);
+    await rect("sea", [0, 16], [32, 22]);
+    await must("bridge:add", { from: { x: 11, y: 6 }, to: { x: 21, y: 6 }, width: 2, kind: "stone" });
+    for (const [kind, col, row] of [["boulder", 15.2, 10.5], ["stones", 17.4, 3.2], ["boulder", 9, 19.5]] as const) await must("prop:add", { kind, col, row, seed: 7 });
   },
   // neve em cima, mar embaixo e nada dos lados (a costa só junto à neve)
   mar: async () => {

@@ -119,6 +119,31 @@ describe("geometria do grid", () => {
         for (const a of parityPositions) for (const b of parityPositions) assert.equal(geo.distance(a, b), geo.distance(b, a));
       });
 
+      // B-65: cada seta soma 1 na coluna ou na linha (BattleMap.tsx). No hex isso dá uma direção reta (← → nas pontas
+      // para cima, ↑ ↓ no lado em cima) e, na outra, o zigue-zague entre as duas diagonais, aprovado pelo dono.
+      it("hex: as setas andam uma casa; uma direção reta e a outra em zigue-zague", () => {
+        for (const pos of parityPositions) {
+          const start = geo.center(pos);
+          // Na mesma fileira: anda 1 inteiro, sem sair da fileira.
+          for (const sign of [-1, 1]) {
+            const side = flip ? { col: pos.col, row: pos.row + sign } : { col: pos.col + sign, row: pos.row };
+            assert.equal(geo.distance(pos, side), 1);
+            close(along(geo.center(side)) - along(start), sign);
+            close(across(geo.center(side)) - across(start), 0);
+          }
+          // Trocando de fileira: cada passo é uma diagonal (meio hex para um lado) e dois passos voltam ao mesmo eixo.
+          for (const sign of [-1, 1]) {
+            const once = flip ? { col: pos.col + sign, row: pos.row } : { col: pos.col, row: pos.row + sign };
+            const twice = flip ? { col: pos.col + 2 * sign, row: pos.row } : { col: pos.col, row: pos.row + 2 * sign };
+            assert.equal(geo.distance(pos, once), 1);
+            assert.equal(geo.distance(once, twice), 1);
+            close(Math.abs(along(geo.center(once)) - along(start)), 0.5);
+            close(along(geo.center(twice)), along(start));
+            close(across(geo.center(twice)) - across(start), sign * ROOT3);
+          }
+        }
+      });
+
       it("hex: formas dos tamanhos", () => {
         for (const pos of parityPositions) {
           for (const size of [undefined, "tiny", "small", "medium"] as const) assert.deepEqual(geo.footprint(pos, size), [pos]);

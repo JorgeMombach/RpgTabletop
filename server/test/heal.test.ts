@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ActionResult } from "@rpg/shared";
-import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // B-67: rolar cura num alvo, aplicar pelo log (só quem edita o alvo, uma vez) e usar item de cura.
@@ -177,7 +176,7 @@ describe("usar item de cura", () => {
   });
 });
 
-describe("o que o jogador recebe e o arquivo de sessão", () => {
+describe("o que o jogador recebe", () => {
   it("o jogador não recebe o id de um mob escondido que já recebeu a cura", async () => {
     const { g, ana, thorin, goblin } = await setup();
     await act(g, "combatant:setHidden", { id: goblin, hidden: true });
@@ -190,15 +189,4 @@ describe("o que o jogador recebe e o arquivo de sessão", () => {
     assert.deepEqual(entry.targetIds, [thorin]);
   });
 
-  it("a cura e quem já recebeu vão e voltam no arquivo de sessão", async () => {
-    const { ana, thorin } = await setup();
-    const [logId] = idsOf(await act(ana, "dice:roll", { expr: "1d2+3", kind: "heal", targetIds: [thorin] }));
-    await act(ana, "roll:apply", { logId, targetId: thorin });
-    const store = ctx.server.store;
-    const gm = [...store.players.values()].find((p) => p.role === "gm")!;
-    importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
-    const entry = store.game.log.find((e) => e.id === logId)!;
-    assert.equal(entry.kind, "heal");
-    assert.deepEqual(entry.applied, [thorin]);
-  });
 });

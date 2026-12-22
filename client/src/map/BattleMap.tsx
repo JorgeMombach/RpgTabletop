@@ -4,7 +4,7 @@ import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, Segme
 import { IconArrowUpRight, IconCloudFog, IconFocusCentered, IconHammer, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
 import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
-import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
+import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapEffect, type MapProp, type MapTorch, harmfulEffectOn, wallRooms } from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
@@ -15,6 +15,7 @@ import { tourSignal } from "../tour/runTrail";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
+import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
 import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
@@ -92,6 +93,7 @@ import { brushRect, FogLayer, FogOptions, rectBetween, sendFog, type FogDraft } 
 import { PingShape } from "./PingShape";
 import { EffectShape } from "./EffectShape";
 import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./EffectTip";
+import { EffectHandle } from "./EffectHandle";
 import { Token } from "./Token";
 import { useImage } from "./useImage";
 import { LastSeenOverlay } from "./LastSeen";
@@ -120,6 +122,8 @@ interface View {
   y: number;
   scale: number;
 }
+/** Visão antes do primeiro enquadramento. */
+const INITIAL_VIEW: View = { x: 40, y: 40, scale: 1 };
 
 /**
  * Posição da imagem girada (sentido horário) e escalada para ocupar [0, largura] × [0, altura]
@@ -214,27 +218,27 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [view, setViewState] = useState<View>({ x: 40, y: 40, scale: 1 });
+  const [view, setViewState] = useState<View>(INITIAL_VIEW);
   const [mapLeft, setMapLeft] = useState(0);
   // Zoom no gesto (docs/design/desempenho.md): cada passo da rodinha mexe só no palco do Konva (sem redesenhar o
   // mapa no React); a visão vai para o React quando a rodinha para. Qualquer outra mudança de visão aplica antes o
-  // zoom pendente (nada pula).
-  const pendingZoom = useRef<View | null>(null);
+  // zoom pendente (nada pula). Toda mudança parte da visão mais nova, mesmo a que o React ainda não desenhou (B-56).
+  const [views] = useState(() => new ViewTracker(INITIAL_VIEW));
   const zoomTimer = useRef<number | null>(null);
   const setView = useCallback((update: View | ((current: View) => View)) => {
-    const pending = pendingZoom.current;
     if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
     zoomTimer.current = null;
-    pendingZoom.current = null;
-    if (!pending) return setViewState(update);
-    setViewState(typeof update === "function" ? update(pending) : update);
-  }, []);
+    setViewState(views.request(update));
+  }, [views]);
   useEffect(() => () => {
     if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
   }, []);
   // O que o canvas enxerga: a área visível mais o pedaço embaixo da coluna da esquerda.
   const stageX = view.x + mapLeft;
   const stageView = useMemo(() => ({ x: stageX, y: view.y, scale: view.scale }), [stageX, view.y, view.scale]);
+  // Onde o palco fica: a visão mais nova. Redesenhando no meio de um gesto (a rodinha deu mais passos depois da visão
+  // que o React recebeu), o palco não volta para a visão recebida (B-56); o resto do mapa segue a do React.
+  const stagePlace = views.latest();
   const stageSize = useMemo(() => ({ width: size.width + mapLeft, height: size.height }), [size.width, mapLeft, size.height]);
   // Visão atual para efeitos que não devem rodar a cada mudança dela (câmera seguindo a vez).
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
@@ -465,7 +469,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   /** Desliza a câmera até um ponto do mapa (em pixels do mundo), no zoom de agora. */
   function glideToPoint(target: Point) {
     cancelAnimationFrame(glide.current);
-    const from = { ...viewRef.current };
+    const from = { ...views.latest() };
     const to = { x: size.width / 2 - target.x * from.scale, y: size.height / 2 - target.y * from.scale };
     if (useApp.getState().reduceFx) return void setView({ ...from, ...to });
     const start = performance.now();
@@ -512,10 +516,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   function zoomAt(point: Point, factor: number) {
     // trabalho pontual: os quadros lentos do zoom não contam como aparelho lento
     markMapBusy();
-    const v = pendingZoom.current ?? viewRef.current;
-    const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, v.scale * factor));
-    const world = { x: (point.x - v.x) / v.scale, y: (point.y - v.y) / v.scale };
-    const next = { scale, x: point.x - world.x * scale, y: point.y - world.y * scale };
+    // o passo parte do gesto ou da última visão mandada ao React (a desenhada pode estar uns passos atrás)
+    const next = zoomAround(views.latest(), point, factor, MIN_SCALE, MAX_SCALE);
     const stage = stageRef.current;
     if (!stage) return setView(next);
     // só o palco agora (as imagens do chão esticam junto, como no zoom provisório); o React, quando a rodinha parar
@@ -525,12 +527,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // Afastando, o que entra pelas bordas ainda não foi desenhado: a visão vai para o React quando a tela passa da
     // folga que o chão pinta ao afastar (1,4×). Aproximando, nada falta (só amplia) e fica tudo no palco.
     if (next.scale < viewRef.current.scale / ZOOM_OUT_SYNC) return setView(next);
-    pendingZoom.current = next;
+    views.hold(next);
     if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
     zoomTimer.current = window.setTimeout(() => {
       zoomTimer.current = null;
-      const settled = pendingZoom.current;
-      pendingZoom.current = null;
+      const settled = views.settle();
       if (settled) setViewState(settled);
     }, ZOOM_GESTURE_MS);
   }
@@ -1335,6 +1336,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // No celular não tem "passar o mouse": tocar no efeito mostra o nome por um instante.
     if (p && e.evt.pointerType === "touch") showEffectTip(state.battle.effects, grid, p, true);
     if (!p) return;
+    // A alça do efeito (B-60) arrasta sozinha; com Shift (prender na casa) a régua não começa junto.
+    if (e.target.findAncestor(".effect-handle", true)) return;
     if (gathering) {
       void act("allies:gather", { at: cellAt(p, grid) }).then((r) => r.ok && useApp.setState({ gathering: false }));
       return;
@@ -1469,7 +1472,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     } else if (tool === "area") {
       areaDragging.current = true;
       // põe o que a prévia mostrava: do token escolhido para o mouse, ou no mouse com o ângulo do Q/E
-      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid));
+      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid, e.evt.shiftKey));
     } else if (rulerMode) {
       const cell = cellAt(p, grid);
       updateRuler({ from: cell, to: cell });
@@ -1562,7 +1565,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       const a = areaRef.current;
       // Esfera e cilindro: arrastar move o centro; as outras formas giram em volta da origem.
       const round = a.kind === "sphere" || a.kind === "cylinder";
-      const next = round ? { ...a, origin: areaOrigin(p, grid) } : { ...a, angle: angleTo(a, p) };
+      const next = round ? { ...a, origin: areaOrigin(p, grid, e?.evt.shiftKey ?? shiftHeld) } : { ...a, angle: angleTo(a, p) };
       updateArea(next);
       // a próxima prévia começa no ângulo em que esta ficou
       if (!round) useAreaAim.setState({ angle: next.angle });
@@ -1662,6 +1665,16 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenKey resume onde os tokens estão
     [tokenKey, tokens.map((c) => c.size).join("|"), grid],
   );
+  // Token dentro de efeito com dano (B-59): a marca no token. Só refaz quando um token anda ou os efeitos mudam.
+  const hazardByToken = useMemo(() => {
+    const marks = new Map<string, MapEffect>();
+    for (const c of tokens) {
+      const effect = harmfulEffectOn(c, state.battle.effects, grid);
+      if (effect) marks.set(c.id, effect);
+    }
+    return marks;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenKey resume onde os tokens estão
+  }, [tokenKey, tokens.map((c) => `${c.id}:${c.size ?? ""}`).join("|"), state.battle.effects, grid]);
   // Copas com token embaixo (meio transparentes e paradas): só refaz quando um token anda ou os objetos mudam.
   const fadedProps = useMemo(
     () => new Set(state.battle.props.filter((p) => p.above && propUnderToken(p, tokens, grid)).map((p) => p.id)),
@@ -2020,10 +2033,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           style={{ position: "absolute", top: 0, left: "calc(var(--map-left, 0px) * -1)" }}
           width={stageSize.width}
           height={stageSize.height}
-          x={stageX}
-          y={view.y}
-          scaleX={view.scale}
-          scaleY={view.scale}
+          x={stagePlace.x + mapLeft}
+          y={stagePlace.y}
+          scaleX={stagePlace.scale}
+          scaleY={stagePlace.scale}
           draggable={tool === "move" && !shiftHeld && !placing}
           onDragStart={(e) => {
             if (e.target !== e.target.getStage()) return;
@@ -2403,6 +2416,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           </Layer>
 
           <Layer>
+            {/* Alça do efeito sob o mouse (B-60): na camada dos tokens, por baixo deles (sem canvas a mais). */}
+            {tool === "move" && !placing && !readOnly && !(state.pause && !gm) && (
+              <EffectHandle effects={state.battle.effects} grid={grid} scale={view.scale} canEdit={(effect) => gm || effect.ownerId === state.self.id} snap={shiftHeld} />
+            )}
             {tokens.map((c) => (
               <Token
                 key={c.id}
@@ -2413,6 +2430,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                 plateNumber={plateNumbers.get(c.id)}
                 groundShadow={tokenGroundShadow(groundLit, lighting !== null)}
                 turnKey={state.battle.combat.turn}
+                hazard={hazardByToken.get(c.id)}
                 draggable={canMove(c) && tool === "move" && !shiftHeld && !placing && !(state.pause && !gm) && !readOnly}
                 onSelect={() => (useApp.getState().aiming ? toggleAimTarget(c.id, LIMITS.attackTargets) : select(c.id))}
                 onOpen={() => openSheet(c.id)}
@@ -2455,12 +2473,12 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             ))}
             {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
             {/* a mira antes do clique (B-12): some quando a área é posta */}
-            {tool === "area" && !myArea && !readOnly && <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} />}
+            {tool === "area" && !myArea && !readOnly && <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} snap={shiftHeld} />}
           </Layer>
 
           <Layer listening={false}>
             {pings.map((p) => (
-              <PingShape key={p.id} at={p.at} name={p.name} color={p.playerId === state.self.id ? "#d8b47a" : "#5ba3e6"} grid={grid} scale={view.scale} />
+              <PingShape key={p.id} at={p.at} name={p.name} color={p.color ?? (p.playerId === state.self.id ? "#d8b47a" : "#5ba3e6")} grid={grid} scale={view.scale} />
             ))}
           </Layer>
 
@@ -2553,7 +2571,6 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
         <SkyClock
           weather={state.battle.weather}
           gm={gm && !readOnly}
-          playingAmbient={state.sound.ambient?.source.kind === "gen" ? state.sound.ambient.source.id : null}
           darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []}
         />
       )}

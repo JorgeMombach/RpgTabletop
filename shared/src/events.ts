@@ -88,6 +88,8 @@ export interface PingBroadcast {
   at: MapPoint;
   /** "Olhem aqui" (Passo 7, só o mestre): o mapa de cada um desliza até o ping. */
   look?: boolean;
+  /** Cor do token do personagem de quem pingou (B-61); ausente = mestre ou jogador sem personagem. */
+  color?: string;
 }
 
 export interface RulerBroadcast {
@@ -189,6 +191,8 @@ export interface ActionPayloads {
   "combatant:setHidden": { id: string; hidden: boolean };
   "ally:create": CombatantInput;
   "ally:remove": { id: string };
+  /** Mestre: passa o personagem (com ficha, conjurados e efeitos dele) para outro jogador conectado (B-64). */
+  "ally:transfer": { id: string; playerId: string };
   "combatant:update": { id: string } & Partial<CombatantInput>;
   "hp:change": { id: string; delta: number };
   "hp:set": { id: string; value: number };
@@ -318,6 +322,11 @@ export interface ActionPayloads {
   "hazard:apply": { id: string; half?: boolean; value?: number };
   /** Ignora o aviso (não mexe na vida). */
   "hazard:dismiss": { id: string };
+  /**
+   * Leva o efeito para outra origem (B-60), em casas, livre (centésimos). Quem criou ou o mestre; na vez, se a regra
+   * pedir. Pintura, névoa e efeito que anda com o token não se movem (`effectMovable`).
+   */
+  "effect:move": { id: string; origin: { col: number; row: number } };
   /** Prende o efeito ao token de quem conjurou (anda junto) ou solta. */
   "effect:follow": { id: string; follow: boolean };
   /**
@@ -401,6 +410,8 @@ export interface ActionPayloads {
   "chest:add": { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
   "chest:update": { id: string; name: string; style: ChestStyle; locked: boolean; hidden: boolean; loot: LootInput[] };
+  /** Mestre (B-57): revela/esconde ou tranca/destranca o baú direto (do menu no mapa), sem mexer no resto. */
+  "chest:set": { id: string; hidden?: boolean; locked?: boolean };
   "chest:move": { id: string; col: number; row: number };
   "chest:remove": { id: string };
   /** Abrir o baú (qualquer um; trancado, só o mestre): abre para todos e, na primeira vez, começa a contagem. */

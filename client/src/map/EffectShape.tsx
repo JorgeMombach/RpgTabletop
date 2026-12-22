@@ -6,7 +6,7 @@ import { areaPolygon } from "./AreaShape";
 import { cellAt, cellCenter } from "./geometry";
 import { drawFx, newFxState, type FxArea } from "./effectFx";
 import { effectTexture, TILE } from "./effectTextures";
-import { useDragOffset } from "./dragFollow";
+import { useEffectOffset } from "./dragFollow";
 
 type Grid = Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid">;
 
@@ -46,8 +46,8 @@ export function EffectShape({ effect, grid, scale, outlineOnly = false }: { effe
   const layers = useRef<Layers | null>(null);
   const { area } = effect;
   const animated = effect.active;
-  // Efeito fixo num token: anda junto enquanto ele é arrastado.
-  const drag = useDragOffset(effect.followId);
+  // Efeito fixo num token, ou pela alça (B-60): anda junto enquanto é arrastado.
+  const drag = useEffectOffset(effect.id, effect.followId);
 
   const origin = { x: grid.offsetX + area.origin.col * grid.cellPx, y: grid.offsetY + area.origin.row * grid.cellPx };
   // Pintura do pincel: o formato são as casas pintadas (sem círculo nem polígono).

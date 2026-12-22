@@ -1,4 +1,4 @@
-import { GEN_SOUNDS, SOUND_CHANNELS, type SoundChannel, type SoundSource } from "@rpg/shared";
+import { GEN_SOUNDS, SOUND_CHANNELS, WEATHERS, type SoundChannel, type SoundSource, type WeatherId } from "@rpg/shared";
 import { listSounds } from "../sounds";
 import type { Store } from "../store";
 import { fail, requireNumber } from "../validate";
@@ -37,6 +37,20 @@ export function refreshLibrary(store: Store) {
     const t = store.sound[ch];
     if (t?.source.kind === "file" && !store.soundLibrary?.includes(t.source.name)) store.sound[ch] = null;
   }
+}
+
+/**
+ * O clima trocou (B-53): o som do clima que estava no ambiente acompanha. Trocar por um clima de outro som troca; por
+ * um sem som, ou tirar o clima, para; mesmo som continua sem recomeçar. Só mexe quando o ambiente toca exatamente o som
+ * do clima de antes (o que o botão do relógio liga): música, segundo ambiente ou outro som escolhido no *Jogar* ficam.
+ */
+export function followWeatherSound(store: Store, from: WeatherId | null, to: WeatherId | null) {
+  const before = from ? WEATHERS[from].sound : null;
+  const playing = store.sound.ambient?.source;
+  if (!before || playing?.kind !== "gen" || playing.id !== before) return;
+  const after = to ? WEATHERS[to].sound : null;
+  if (after === before) return;
+  store.sound.ambient = after ? { source: { kind: "gen", id: after }, startedAt: Date.now() } : null;
 }
 
 /** Som da mesa (E25): só o mestre escolhe o que toca e o volume de cada canal para todos. */

@@ -351,6 +351,11 @@ export class GroundRenderer {
     this.effects.setFollow(id, dx, dy);
   }
 
+  /** Arrasto do efeito `id` pela alça (casas, B-60): anda junto até o servidor mandar a origem nova. */
+  setEffectDrag(id: string | null, dx: number, dy: number) {
+    this.effects.setDragged(id, dx, dy);
+  }
+
   /** Efeitos animando: só a imagem deles é refeita (os que mexem na luz pedem o desenho inteiro: `effectsLit`). */
   get effecting(): boolean {
     return this.effects.animating || this.effects.pending;
@@ -1247,20 +1252,19 @@ export class GroundRenderer {
     const { gl } = this;
     if (!this.bridgeImage || !this.deckMask || !this.terrainFramebuffer) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.terrainFramebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bridgeImage, 0);
-    // segunda saída: a máscara do tabuleiro (limpa junto, desenhada só pelas pontes)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.deckMask, 0);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     this.bridgesDrawn++;
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
     const water = this.waterWeights();
     const bindRelief = (program: Program, extra: [string, WebGLTexture][]) => this.relief.bindSample(program, view, width, height, extra);
-    this.bridges.draw(view, width, height, scene, { blank: this.blank, water, bindRelief });
-    // a máscara é só das pontes: as escadas (e quem usar o quadro depois) desenham numa saída só
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, null, 0);
+    // A máscara do tabuleiro e a cor em dois desenhos de uma saída só (B-45: o desenho em duas saídas fazia o ANGLE
+    // montar o shader da ponte de novo no primeiro desenho, com a tela parada); a máscara é só das pontes.
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.deckMask, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.bridges.draw("deck", view, width, height, scene, { blank: this.blank, water, bindRelief });
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bridgeImage, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.bridges.draw("color", view, width, height, scene, { blank: this.blank, water, bindRelief });
     // Escadas na mesma imagem, por cima das pontes.
     this.stairs.draw(view, width, height, scene, { blank: this.blank, bindRelief });
   }

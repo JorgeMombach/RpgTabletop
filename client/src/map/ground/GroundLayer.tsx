@@ -10,7 +10,7 @@ import { useWindStalled, watchFrame } from "../windStall";
 import { recordGroundPaint } from "../frameStats";
 import { loadPropDetails } from "../props/propDetails";
 import { usePropDrag } from "../props/propDrag";
-import { useTokenDrag } from "../dragFollow";
+import { useEffectDrag, useTokenDrag } from "../dragFollow";
 import { useSkyDraft } from "../skyDraft";
 import { useIconWarmup } from "../iconWarmup";
 import type { TokenCaster } from "./shadowCasters";
@@ -687,6 +687,13 @@ export const GroundLayer = memo(function GroundLayer({
     if (!renderer) return;
     renderer.setEffectFollow(tokenDrag.id, tokenDrag.dx / grid.cellPx, tokenDrag.dy / grid.cellPx);
   }, [renderer, tokenDrag, grid.cellPx]);
+
+  // Efeito arrastado pela alça (B-60): o mesmo caminho, sem refazer a máscara.
+  const effectDrag = useEffectDrag();
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setEffectDrag(effectDrag.id, effectDrag.dx / grid.cellPx, effectDrag.dy / grid.cellPx);
+  }, [renderer, effectDrag, grid.cellPx]);
 
   // Névoa (docs/design/nevoa.md): as máscaras são refeitas no próximo desenho.
   useEffect(() => {

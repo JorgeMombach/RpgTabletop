@@ -93,9 +93,9 @@ export function logSystem(store: Store, template: string, params?: ErrorParams, 
 
 /**
  * Personagem que o jogador está usando: o combatente dele que está na vez (pode ser um conjurado);
- * fora disso, o personagem dele. Dá o nome do log (E26) e a cor dos dados (E22).
+ * fora disso, o personagem dele. Dá o nome do log (E26), a cor dos dados (E22) e a do ping (B-61).
  */
-function playerCharacter(store: Store, player: ServerPlayer): Combatant | undefined {
+export function playerCharacter(store: Store, player: ServerPlayer): Combatant | undefined {
   const { combat } = store.game.battle;
   const current = combat.active ? byId(store, combat.order[combat.turnIndex]) : undefined;
   if (current?.ownerId === player.id) return current;
@@ -291,12 +291,14 @@ const chatHandlers: HandlerMap = {
     const gm = player.role === "gm";
     let whisper: LogEntry["whisper"];
     if (payload.to !== undefined && payload.to !== null && payload.to !== "") {
-      if (!gm) {
-        if (payload.to !== "gm") fail("Sussurro é só com o mestre.");
+      if (!gm && payload.to === "gm") {
         whisper = { to: "gm", toName: "Mestre" };
       } else {
+        // Mestre → jogador e jogador → jogador (B-66). O mestre recebe todo sussurro (decisão do dono): o filtro de
+        // `view.ts` só corta os jogadores que não escreveram nem recebem.
         const target = typeof payload.to === "string" ? store.players.get(payload.to) : undefined;
         if (!target || target.role !== "player") fail("Jogador não encontrado.");
+        if (target.id === player.id) fail("Sussurre para outro jogador ou para o mestre.");
         whisper = { to: target.id, toName: target.name };
       }
     }

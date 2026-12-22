@@ -806,6 +806,17 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   coins: marker("#c9a23a"),
   pottery: marker("#a0583a"),
   tapestry: marker("#7a2e3a"),
+  counter: WOOD_MARK,
+  bench: WOOD_MARK,
+  stool: WOOD_MARK,
+  longTable: WOOD_MARK,
+  roundTable: WOOD_MARK,
+  bottleShelf: WOOD_MARK,
+  aleCask: WOOD_MARK,
+  fireplace: marker("#6e6a64"),
+  kitchenStove: marker("#8a4a32"),
+  kitchenTable: WOOD_MARK,
+  tableware: marker("#b9a27a"),
 };
 
 /** Desenha o objeto em volta de (0, 0); `c` = lado da casa já com o tamanho do objeto. */

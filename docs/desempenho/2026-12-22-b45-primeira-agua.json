@@ -1,0 +1,27 @@
+{
+  "item": "B-45: primeira água e ponte de pedra sem travar a tela (assado e ponte em programas de uma saída)",
+  "when": "2026-12-22",
+  "version": "2.18.1 + feat/ajustes-2.19 + B-45 (build com VITE_BENCH=1, porta 3990)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": "1 (conferido à mão: só a aba do teste na mesa; o build não tem a rota de conexões)",
+  "note": "run([\"firstWater\", \"zoom\", \"pan\"]) e repeatZoom(4), painel do navegador exibido. O build de antes é o mesmo código sem o B-45. A troca de cena (página recém-aberta numa floresta, mesa trocada para rio largo com ponte de pedra por um cliente socket.io) foi medida por uma sonda: Worker com WebGL próprio fazendo readPixels de 1 px a cada 20 ms, que mostra quanto a placa ficou presa (sceneSwitchGpuStallsMs, só as esperas acima de 100 ms).",
+  "before": {
+    "scenarios": {
+      "zoom": { "frames": 75, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.3, "heapMb": 105.7, "gl": { "textures": 92, "buffers": 94, "programs": 100, "framebuffers": 13 }, "resolutionMin": 1 },
+      "pan": { "frames": 96, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 104.1, "gl": { "textures": 92, "buffers": 94, "programs": 100, "framebuffers": 13 }, "resolutionMin": 1 },
+      "firstWater": { "frames": 99, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.3, "heapMb": 121.3, "gl": { "textures": 95, "buffers": 94, "programs": 101, "framebuffers": 13 }, "resolutionMin": 1 }
+    },
+    "repeatZoomP95Ms": [16.9, 16.9, 17, 16.9],
+    "sceneSwitchGpuStallsMs": [613, 4406, 4299]
+  },
+  "after": {
+    "scenarios": {
+      "zoom": { "frames": 75, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 17.2, "heapMb": 87, "gl": { "textures": 92, "buffers": 94, "programs": 101, "framebuffers": 13 }, "resolutionMin": 1 },
+      "pan": { "frames": 97, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.1, "heapMb": 91.9, "gl": { "textures": 92, "buffers": 94, "programs": 101, "framebuffers": 13 }, "resolutionMin": 1 },
+      "firstWater": { "frames": 99, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.6, "heapMb": 91.9, "gl": { "textures": 95, "buffers": 94, "programs": 102, "framebuffers": 13 }, "resolutionMin": 1 }
+    },
+    "repeatZoomP95Ms": [17, 16.9, 17, 17.1],
+    "sceneSwitchGpuStallsMs": [[562, 106], [562, 144]]
+  }
+}

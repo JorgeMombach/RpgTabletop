@@ -1,6 +1,6 @@
 # Cura e uso de itens no mapa
 
-Desenho do B-67, feito com o dono em 2026-12-22 para a versão 2.19 (branch `feat/ajustes-2.19`). **Status: documento e página de teste aprovados pelo dono em 2026-12-22; próximo passo é a fase 2 (contrato e servidor).** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
+Desenho do B-67, feito com o dono em 2026-12-22 para a versão 2.19 (branch `feat/ajustes-2.19`). **Status: documento e página de teste aprovados pelo dono em 2026-12-22; feito no app em 2026-12-22 (B-67, fases 2 a 4).** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
 
 ## Por quê
 
@@ -73,7 +73,7 @@ O dono perguntou: "como ficam os efeitos em uso de itens (poções, itens de cur
 - **Servidor:**
   - `dice:roll` com `kind: "heal"`: rótulo "Cura", sem crítico, e não chama `markHitByDamage`.
   - Filtro em `view.ts`: `applied` segue o mesmo filtro de `targetIds` (o jogador só recebe ids de quem ele recebe). Nada de vida de mob passa pela linha: ela só traz o valor rolado, que o jogador já vê.
-  - Arquivo de sessão (ADR-17): `kind: "heal"` e `applied` validados ao carregar.
+  - Arquivo de sessão (ADR-17): ~~`kind: "heal"` e `applied` validados ao carregar~~. Desde o B-54 (2.19) o log não vai no arquivo de sessão, então a cura também não.
 - **Client:**
   - Ficha: *Rolar cura* nas magias e *Usar* nos itens com cura; o rótulo *Cura* no formulário quando o *Efeito* é cura. Painel Dados com a opção *Cura*.
   - Log: "Cura 9 → Thorin" com *Aplicar 9* (ou *Aplicado*) em cada alvo que a pessoa pode editar.

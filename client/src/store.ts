@@ -58,8 +58,11 @@ export interface AppStore extends DicePrefs {
   mapImage: MapImagePayload;
   /** Réguas que outras pessoas estão medindo agora. */
   rulers: Record<string, { name: string; ruler: Ruler }>;
-  /** Pings no mapa dos últimos segundos (de todos, inclusive os meus). */
-  pings: { id: number; playerId: string; name: string; at: MapPoint }[];
+  /**
+   * Pings no mapa dos últimos segundos (de todos, inclusive os meus). `color`: a do personagem de quem pingou
+   * (B-61); sem ela (mestre, jogador sem personagem), a cor de sempre.
+   */
+  pings: { id: number; playerId: string; name: string; at: MapPoint; color?: string }[];
   /** Mestre vendo como um jogador (Passo 11): o jogador escolhido e o estado que ele recebe. */
   viewAsId: string | null;
   preview: ClientState | null;

@@ -18,12 +18,14 @@ import {
   IconWind,
   type Icon,
 } from "@tabler/icons-react";
-import { DAY_MINUTES, LIMITS, WEATHERS, lightBand, type GenAmbientId, type GenSfxId, type WeatherId, type WeatherState } from "@rpg/shared";
+import { DAY_MINUTES, LIMITS, WEATHERS, lightBand, type WeatherId, type WeatherState } from "@rpg/shared";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { act } from "../actions";
 import { clockTime } from "../components/ClockPanel";
 import { useT, type MessageKey } from "../i18n";
 import { soundLabel, weatherLabel } from "../labels";
+import { useApp } from "../store";
+import { DRAG_END_EVENTS, HourDraft, startsDrag } from "./hourDraft";
 import { setSkyDraft } from "./skyDraft";
 
 /**
@@ -294,12 +296,15 @@ interface DialPill {
   onClick: () => void;
 }
 
-/**
- * `playingAmbient`: o som gerado que toca no canal de ambiente (o botão do som do clima some quando já é ele).
- * `darkNames`: aliados sem visão no escuro (lembrete do mestre na dica do medalhão; vazio para o jogador).
- */
-export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: WeatherState; gm: boolean; playingAmbient: GenAmbientId | GenSfxId | null; darkNames: readonly string[] }) {
+/** `darkNames`: aliados sem visão no escuro (lembrete do mestre na dica do medalhão; vazio para o jogador). */
+export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm: boolean; darkNames: readonly string[] }) {
   const t = useT();
+  // O som gerado que toca no canal de ambiente (o botão do som do clima fica aceso quando é ele, B-53). Lido do store
+  // aqui, não pela prop do mapa: o BattleMap não redesenha quando só o som muda (`sound` fica de fora em MAP_STATE_KEYS).
+  const playingAmbient = useApp((store) => {
+    const ambient = store.state?.sound.ambient;
+    return ambient?.source.kind === "gen" ? ambient.source.id : null;
+  });
   const rootRef = useRef<HTMLDivElement>(null);
   const dialRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/:/g, "");
@@ -314,9 +319,21 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
   const [windDraft, setWindDraft] = useState<number | null>(null);
   const [intensityDraft, setIntensityDraft] = useState<number | null>(null);
   const [hoverWind, setHoverWind] = useState(false);
-  const dragging = useRef(false);
-  const pending = useRef<number | null>(null);
-  const timer = useRef<number | null>(null);
+  const [hourDraft] = useState(
+    () =>
+      new HourDraft(
+        (value) => void act("weather:set", { minutes: value }),
+        (value) => {
+          setDraft(value);
+          setSkyDraft(value);
+        },
+        (run, delay) => {
+          const timerId = window.setTimeout(run, delay);
+          return () => window.clearTimeout(timerId);
+        },
+        SEND_MS,
+      ),
+  );
 
   const minutes = draft ?? weather.minutes;
   const hour = minutes / 60;
@@ -342,58 +359,13 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
   );
   const sound = weather.kind ? WEATHERS[weather.kind].sound : null;
 
-  useEffect(() => () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    setSkyDraft(null);
-  }, []);
+  // O relógio fechou (Esc, miolo, clique no chão) ou saiu da tela no meio do giro: a hora local sai (B-52).
+  useEffect(() => {
+    if (!open) hourDraft.abandon();
+  }, [open, hourDraft]);
+  useEffect(() => () => hourDraft.abandon(), [hourDraft]);
 
-  function flush() {
-    const value = pending.current;
-    pending.current = null;
-    if (value !== null) void act("weather:set", { minutes: value });
-  }
-
-  /** Soltou e tudo foi enviado: a hora local sai e vale a do servidor (que já recebeu a última). */
-  function settle() {
-    if (dragging.current || pending.current !== null || timer.current !== null) return;
-    setDraft(null);
-    setSkyDraft(null);
-  }
-
-  /** Um envio por `SEND_MS`; sem nada pendente, a corrente para e a hora local sai (se já soltou). */
-  function tick() {
-    if (pending.current === null) {
-      timer.current = null;
-      settle();
-      return;
-    }
-    flush();
-    timer.current = window.setTimeout(tick, SEND_MS);
-  }
-
-  function queueMinutes(value: number) {
-    const next = wrapMinutes(value);
-    setDraft(next);
-    setSkyDraft(next);
-    pending.current = next;
-    if (timer.current !== null) return;
-    flush();
-    timer.current = window.setTimeout(tick, SEND_MS);
-  }
-
-  /**
-   * Soltou o ponteiro: a última hora vai na hora (sem esperar o próximo envio). A hora local fica mais um intervalo,
-   * até a resposta do servidor chegar (sair antes faria a mão voltar para a hora velha).
-   */
-  function release() {
-    dragging.current = false;
-    if (pending.current !== null && timer.current !== null) {
-      window.clearTimeout(timer.current);
-      flush();
-      timer.current = window.setTimeout(tick, SEND_MS);
-    }
-    settle();
-  }
+  const queueMinutes = (value: number) => hourDraft.queue(wrapMinutes(value));
 
   function setIntensity(delta: number) {
     if (!weather.kind) return;
@@ -502,28 +474,36 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
     return Math.atan2(point.y - CY, point.x - CX);
   }
 
-  /** Arraste com o ponteiro preso no relógio: `onPoint` a cada passo (o primeiro já no aperto) e `onEnd` ao soltar. */
-  function hold(event: ReactPointerEvent<SVGElement>, onPoint: (event: ReactPointerEvent | PointerEvent) => void, onEnd: (cancelled: boolean) => void) {
+  /**
+   * Arraste com o ponteiro preso no relógio: `onStart` ao prender, `onPoint` a cada passo (o primeiro já no aperto) e
+   * `onEnd` ao soltar. Só o botão principal arrasta, e o navegador tirar o ponteiro também termina (B-52: o arraste
+   * que nunca terminava deixava a hora local presa). Sem soltar de verdade, conta como cancelado.
+   */
+  function hold(event: ReactPointerEvent<SVGElement>, onPoint: (event: ReactPointerEvent | PointerEvent) => void, onEnd: (cancelled: boolean) => void, onStart?: () => void) {
     const dial = dialRef.current;
     if (!dial) return;
     event.stopPropagation();
+    if (!startsDrag(event.button)) return;
     dial.setPointerCapture(event.pointerId);
+    onStart?.();
     onPoint(event);
     const onMove = (moveEvent: PointerEvent) => onPoint(moveEvent);
     const finish = (endEvent: PointerEvent) => {
-      onEnd(endEvent.type === "pointercancel");
       dial.removeEventListener("pointermove", onMove);
-      dial.removeEventListener("pointerup", finish);
-      dial.removeEventListener("pointercancel", finish);
+      for (const type of DRAG_END_EVENTS) dial.removeEventListener(type, finish);
+      onEnd(endEvent.type !== "pointerup");
     };
     dial.addEventListener("pointermove", onMove);
-    dial.addEventListener("pointerup", finish);
-    dial.addEventListener("pointercancel", finish);
+    for (const type of DRAG_END_EVENTS) dial.addEventListener(type, finish);
   }
 
   function startDrag(event: ReactPointerEvent<SVGCircleElement>) {
-    dragging.current = true;
-    hold(event, (moveEvent) => queueMinutes(angleToMinutes(pointerAngle(moveEvent))), release);
+    hold(
+      event,
+      (moveEvent) => queueMinutes(angleToMinutes(pointerAngle(moveEvent))),
+      () => hourDraft.release(),
+      () => hourDraft.grab(),
+    );
   }
 
   /** Vento (B-41): arrastar a gota no arco de baixo; vai ao servidor ao soltar. */
@@ -630,7 +610,7 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
   const windTo = Math.PI / 2 + WIND_SPAN;
 
   // Fileira embaixo do mostrador (B-41): lua (só na faixa da noite, fora da cena fechada), cena fechada e o som do clima
-  // (quando ele tem som e não é o que já toca).
+  // (quando ele tem som; aceso enquanto toca).
   const pills: DialPill[] = [];
   if (!weather.indoor && darkHour) {
     pills.push({ id: "moon", width: 60, on: weather.moon, text: t(weather.moon ? "sky.moonFull" : "sky.moonNone"), title: t("sky.moonToggle"), pressed: weather.moon, onClick: () => void act("weather:set", { moon: !weather.moon }) });
@@ -644,9 +624,20 @@ export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: 
     pressed: !!weather.indoor,
     onClick: () => void act("weather:set", { indoor: !weather.indoor }),
   });
-  if (sound && playingAmbient !== sound) {
+  if (sound) {
+    // Aceso enquanto o som do clima toca no ambiente (o mesmo que o painel Jogar mostra): o clique desliga (B-53).
     const name = soundLabel(sound);
-    pills.push({ id: "sound", width: Math.max(56, 30 + name.length * 6.4), on: false, text: name, icon: IconVolume, title: t("weather.playAmbient", { name }), onClick: () => void act("sound:play", { channel: "ambient", source: { kind: "gen", id: sound } }) });
+    const playing = playingAmbient === sound;
+    pills.push({
+      id: "sound",
+      width: Math.max(56, 30 + name.length * 6.4),
+      on: playing,
+      text: name,
+      icon: IconVolume,
+      title: t(playing ? "weather.stopAmbient" : "weather.playAmbient", { name }),
+      pressed: playing,
+      onClick: () => void (playing ? act("sound:stop", { channel: "ambient" }) : act("sound:play", { channel: "ambient", source: { kind: "gen", id: sound } })),
+    });
   }
   const PILL_GAP = 5;
   let pillX = CX - (pills.reduce((sum, pill) => sum + pill.width, 0) + PILL_GAP * (pills.length - 1)) / 2;

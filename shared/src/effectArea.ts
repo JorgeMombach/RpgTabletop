@@ -65,6 +65,14 @@ export function pointInArea(point: CellPoint, area: Area, feetPerCell: number): 
 }
 
 /**
+ * O efeito pode ser arrastado pelo mapa (B-60)? Pintura não tem forma para mover; névoa é da cena (grande, posta pelo
+ * mestre: decisão do dono); o que anda com o token se move com ele.
+ */
+export function effectMovable(effect: Pick<MapEffect, "cells" | "preset" | "followId">): boolean {
+  return !effect.cells && effect.preset !== "fog" && !effect.followId;
+}
+
+/**
  * O token está dentro do efeito (B-27)? Conta se o centro de alguma casa dele cai na área (token grande pegando só a
  * borda também conta). Pintura: alguma casa dele é uma das pintadas. Token fora do mapa nunca está dentro.
  */
@@ -82,4 +90,21 @@ export function combatantInEffect(
     return cells.some((cell) => painted.has(`${cell.col},${cell.row}`));
   }
   return cells.some((cell) => pointInArea(geometry.center(cell), effect.area, map.feetPerCell));
+}
+
+/**
+ * Efeito com dano em que o token está (B-59), para a marca no token: os mesmos que dão aviso no servidor (ligados e com
+ * dano por turno). Com vários, o de cima (o último da lista, como o desenho). Só mostra: o app não aplica o dano (ADR-06).
+ */
+export function harmfulEffectOn<E extends Pick<MapEffect, "area" | "cells" | "active" | "damage">>(
+  combatant: { pos: GridPos | null; size?: Size },
+  effects: readonly E[],
+  map: Pick<MapConfig, "feetPerCell" | "grid">,
+): E | undefined {
+  if (!combatant.pos) return undefined;
+  for (let index = effects.length - 1; index >= 0; index--) {
+    const effect = effects[index];
+    if (effect.active && effect.damage && combatantInEffect(effect, combatant, map)) return effect;
+  }
+  return undefined;
 }

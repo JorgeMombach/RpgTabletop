@@ -139,9 +139,11 @@ socket.on("state:full", (incoming) => {
   const gm = state.self.role === "gm";
   for (const e of state.log) {
     if (seen.has(e.id)) continue;
-    // Sussurro que chegou (Passo 6): avisa, o log pode estar fechado.
-    if (e.whisper && e.authorId !== state.self.id) {
-      toast({ kind: "info", text: t("chat.whisperToast", { name: rollerName(e), text: e.text }) }, 10_000);
+    // Sussurro que chegou (Passo 6): avisa, o log pode estar fechado. O entre jogadores que o mestre só acompanha
+    // (B-66) fica no log, sem aviso: não é para ele.
+    if (e.whisper) {
+      const forMe = e.whisper.to === state.self.id || (gm && e.whisper.to === "gm");
+      if (forMe && e.authorId !== state.self.id) toast({ kind: "info", text: t("chat.whisperToast", { name: rollerName(e), text: e.text }) }, 10_000);
       continue;
     }
     if (!e.system) continue;
@@ -227,11 +229,11 @@ socket.on("terrain", ({ reset, chunks }) => {
   });
 });
 
-socket.on("ping", ({ playerId, name, at, look }) => {
+socket.on("ping", ({ playerId, name, at, look, color }) => {
   const id = ++pingSeq;
   // "Olhem aqui" do mestre: o mapa de cada um desliza até o ping (o do mestre já está lá).
   if (look && playerId !== useApp.getState().state?.self.id) useApp.setState({ lookAt: { at, seq: id } });
-  useApp.setState((s) => ({ pings: [...s.pings, { id, playerId, name, at }].slice(-12) }));
+  useApp.setState((s) => ({ pings: [...s.pings, { id, playerId, name, at, ...(color && { color }) }].slice(-12) }));
   setTimeout(() => useApp.setState((s) => ({ pings: s.pings.filter((p) => p.id !== id) })), PING_MS);
 });
 
