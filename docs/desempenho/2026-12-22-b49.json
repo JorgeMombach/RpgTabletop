@@ -1,0 +1,28 @@
+{
+  "item": "B-49: mobília de taverna (11 tipos novos) e aquecimento dos programas um por vez",
+  "when": "2026-12-22",
+  "version": "2.18.1 + B-47/B-48 + B-49 (dev, painel do navegador do app Claude, 1600x900)",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 1,
+  "compileSeconds": {
+    "note": "Compilação do programa de preparo de cada tipo numa página do Vite que não abre o app (http://localhost:5173/src/map/props/propLayout.ts + import de propShader.ts), com comentário sorteado no fonte para não pegar o cache de programas. 'antes' = louça dentro das mesas e do balcão; 'depois' = louça como objeto próprio (tableware).",
+    "antes": { "longTable": 9.3, "roundTable": 6.2, "counter": 4.8, "fireplace": 3.6, "kitchenTable": 3.0 },
+    "depois": { "longTable": 1.18, "roundTable": 0.63, "counter": 1.02, "fireplace": 1.41, "kitchenTable": 2.82, "tableware": 2.02, "bottleShelf": 1.45, "aleCask": 1.06, "kitchenStove": 0.84, "bench": 0.72, "stool": 0.44 },
+    "somaDosTiposDaTaverna": { "antes": 24, "depois": 13.6 },
+    "regua": { "crate": 0.175, "cage": 0.45, "cartTipped": 0.76 }
+  },
+  "aberturaDoMapa": {
+    "note": "Mestre abrindo uma cena vazia (recarregar a página), intervalos entre quadros (requestAnimationFrame) acima de 50 ms nos primeiros 60-75 s. 'cacheDeIcones' = imagens do painel Construir já guardadas (o normal do app depois da primeira abertura; no dev, localStorage.rpgIconCache = '1').",
+    "semOsTiposDaTaverna": { "maiorTravamentoMs": 11000 },
+    "todosDeUmaVez": {
+      "louçaDentroDasMesas": { "maiorTravamentoMs": 37000, "somaMs": 45000 },
+      "louçaSeparada": { "maiorTravamentoMs": 30000 },
+      "cacheDeIcones": { "maiorTravamentoMs": 1417, "somaMs": 1534 }
+    },
+    "umPorVez": {
+      "semCache": { "maiorTravamentoMs": 5667, "somaMs": 33935, "travamentosAcimaDe300Ms": 31, "note": "o tempo parado é o mesmo (soma das compilações), mas em pedaços de ~0,3-1,5 s com quadros entre eles; o maior é o programa mais pesado sozinho" },
+      "cacheDeIcones": { "maiorTravamentoMs": 67, "somaMs": 134 }
+    }
+  },
+  "zoomTavernaGerada": { "note": "zoom e arraste numa taverna gerada (antes da louça separada)", "p95Ms": 17, "primeiroZoomMs": [533, 716] }
+}

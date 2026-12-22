@@ -117,6 +117,14 @@ A forma pré-desenhada tem três nitidezes (96, 48 e 24 pontos por casa) e o atl
 
 Desde a 2.18.1 o atlas não se esvazia: as formas da nitidez anterior ficam onde estão e continuam sendo desenhadas até a nova de cada objeto ficar pronta. Para isso o lugar de cada nitidez é exatamente um quarto do da anterior (dá para saber quais formas antigas um lugar novo apagaria), e o lugar novo é escolhido para não apagar a forma antiga de outro objeto que está na tela. Na ida para menos nitidez, cada objeto começa pelo próprio canto; na volta, sempre sobra um lugar livre, porque a volta só acontece com folga de um quarto. A sombra da faixa em volta da tela também usa as formas antigas, mas não as protege (contando essas, não sobraria lugar). Medido numa floresta grande, com seis trocas de nitidez seguidas: nenhum objeto que estava na tela sumiu (antes, 114 vezes) e o zoom e o arraste continuaram a 60 quadros por segundo.
 
+### Mobília de taverna (B-49, 2026-12-22)
+
+Entraram 11 tipos para a taverna, escolhidos com o dono e aprovados na [página de teste](objetos-taverna-teste.html): balcão, banco, banqueta, mesa comprida, mesa redonda, prateleira de garrafas, barril de chope, lareira de pedra, fogão, bancada de cozinha e louça. O balcão sai em peças de uma casa que se emendam (o gerador fecha as pontas); balcão, banqueta e louça têm arranjos diferentes pela semente.
+
+A louça começou desenhada dentro das mesas e do balcão, e isso fez a compilação da mesa comprida passar de 9 segundos no notebook de placa integrada: o programa de cada tipo leva a forma inteira, e a placa compila forma grande muito mais devagar que a soma das partes. Ela virou um objeto à parte, com três arranjos (mesa redonda, mesa comprida, balcão) na altura do tampo de cada um; o gerador põe a louça logo depois do móvel na lista, no mesmo lugar, giro e tamanho, e por ser desenhada depois fica por cima. Com isso os tipos da taverna somam ~13,6 s de compilação (antes ~24 s), nenhum acima de 3 s.
+
+Junto mudou o aquecimento dos desenhos ao abrir o mapa: antes, o mestre pedia todos os programas de uma vez e, mesmo com a compilação em paralelo, a placa do notebook parava de desenhar até terminar todos (o mapa ficava parado ~30 s na primeira abertura). Agora a fila compila um programa por vez em cada contexto, e os quadros saem entre um e outro. As medições estão em `docs/desempenho/2026-12-22-b49.json`.
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.
