@@ -24,6 +24,7 @@ export type ScenarioId =
   | "idle"
   | "zoom"
   | "pan"
+  | "fastPan"
   | "keyPan"
   | "firstWater"
   | "water50"
@@ -233,6 +234,29 @@ export async function dragStage(direction: -1 | 1) {
     await wait(16);
   }
   fire(window, "mouseup", start.x + direction * 600, start.y);
+}
+
+/**
+ * Arraste rápido (B-63): o palco vai e volta 40 px por quadro (~2400 px/s) por 3 s, como quem sacode o mapa. Mais rápido
+ * que a folga do chão, refaz o desenho com folga várias vezes; e cada passo redesenha todas as camadas do Konva.
+ */
+async function fastPanScenario() {
+  const content = stageContent();
+  const start = centerOf(content);
+  const reach = Math.min(450, content.clientWidth / 2 - 20);
+  const fire = (target: EventTarget, type: string, x: number) => {
+    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: start.y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }));
+  };
+  let x = start.x;
+  let direction = 1;
+  fire(content, "mousedown", x);
+  for (let step = 0; step < 180; step++) {
+    x += direction * 40;
+    if (Math.abs(x - start.x) > reach) direction = -direction;
+    fire(window, "mousemove", x);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  fire(window, "mouseup", x);
 }
 
 interface Cell {
@@ -457,6 +481,11 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     }
     if (wanted("pan")) {
       scenarios.pan = await measure(panScenario);
+      fitMap();
+      await settle();
+    }
+    if (wanted("fastPan")) {
+      scenarios.fastPan = await measure(fastPanScenario);
       fitMap();
       await settle();
     }
