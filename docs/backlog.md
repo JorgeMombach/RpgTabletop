@@ -160,12 +160,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 > **Depois do B-35 (pedido do dono em 2026-12-16):** os itens B-46 a B-50 vêm logo depois que o dono testar o gerador no build da 2.18 (ele sobe travado; liberar com `?gerador=liberar`, ver `client/src/components/sceneGenLock.ts`). Ao fim deles, tirar a trava. O B-51 pode ir em paralelo, numa branch só dele.
 
-### B-47 — Taverna: janelas e luz de fora pela hora do dia (M) · pronto para fazer
+### B-47 — Taverna: janelas e luz de fora pela hora do dia (M) · feito, na branch claude/taverna-b47-b50-871c28
 - **Por quê:** a taverna gerada fica sempre escura por dentro, mesmo de dia. O lado de fora pode ter claridade (respeitando o horário) e a taverna deve ter janelas, já que o app tem suporte a elas.
 - **Pronto quando:** taverna gerada tem janelas nas paredes de fora (salão e cômodos); de dia entra luz por elas e o quintal fica claro; à noite fica como hoje (luz das lareiras, velas e lamparinas).
 - **Testes:** unitário do gerador (janelas só em parede externa, sem cair em porta nem em canto); em tela (taverna de dia, entardecer e noite).
 - **Onde mexer:** gerador da taverna (`shared/src/…` do B-35, ver `docs/design/gerador.md`), janelas e luz do dia no mapa.
-- **Notas:** —
+- **Notas:** feito em 2026-12-22 (`shared/src/sceneGen/tavern.ts`: `pickWindows` e `indoor: false`). Achado: o conceito de área coberta já existia, o telhado invisível de `docs/design/paredes.md` (`wallRooms` em `shared/src/wallJoin.ts`, máscara em `client/src/map/ground/lightPass.ts`): os cômodos fechados ficam cobertos e o pátio não, sem mudar nada no mapa nem precisar de ADR. Janelas: só na parede de fora (borda prédio × pátio; nunca com a varanda), no meio de trecho reto, sem encostar em porta, longe de balcão, prateleira, lareira, fogão e cama; uma a cada 3–5 casas (75%), pelo menos uma por cômodo com vaga; sorteio próprio (`WINDOW_SEED_MIX` sobre a semente do chão), então a planta e a mobília do B-48 não mudam. A régua de luz de dentro segue tratando janela como parede (a noite fica igual). Teste novo em `server/test/scene-gen.test.ts` (cena aberta, janela de uma casa entre tábua e pátio, pontas retas sem porta, telhado sobre a área de luta e não no pátio); falha antes (a cena era fechada). Medição no notebook (integrada AMD, dev, 1600 × 900, taverna grande 1 com tudo no máximo, arrastando o palco 4 s): mediana 16,7 ms e p95 33 ms de dia, no entardecer e de noite (a noite é o desenho de antes): a luz do dia não pesa. Não é o teste `?bench` (ele monta a cena pesada dele), então não há JSON em `docs/desempenho/`. Paredes: a taverna grande chega a ~125 (cada janela parte a parede em três), longe do teto de 420.
 
 ### B-48 — Taverna: planta com mais forma (M) · feito, na branch claude/taverna-b47-b50-871c28
 - **Por quê:** a taverna é um simples quadrado; poderia ter mais forma (prédio em L, alas, varanda, recortes).

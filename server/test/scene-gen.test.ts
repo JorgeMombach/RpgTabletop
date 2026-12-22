@@ -52,6 +52,7 @@ import {
   sconceHasWall,
   touchesWall,
   WALL_CLEARANCE,
+  wallRooms,
   TERRAIN_FINE,
   terrainAt,
   type GeneratedScene,
@@ -1204,7 +1205,6 @@ describe("gerador de cena: taverna", () => {
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
       assert.equal(scene.wallStyle, "wood");
-      assert.equal(scene.indoor, true);
       const reached = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row });
       assert.equal(reached.count(), scene.walkable.count(), `casa sem caminho em ${label}`);
       assert.ok(scene.arena.side >= (size === "small" ? 6 : 8), `arena de ${scene.arena.side} em ${label}`);
@@ -1332,6 +1332,55 @@ describe("gerador de cena: taverna", () => {
       assert.ok(outlines.size >= ofSize.length * 0.6, `${outlines.size} contornos em ${size}`);
     }
     assert.ok(porches >= 4, `${porches} varandas`);
+  });
+
+  it("janelas e luz de fora (B-47): cena aberta; janelas só na parede do prédio com o pátio, no meio de trecho reto e longe de porta; o telhado cobre o prédio e não o pátio", () => {
+    const insidePolygon = (x: number, y: number, polygon: number[]) => {
+      let inside = false;
+      for (let index = 0, previous = polygon.length - 2; index < polygon.length; previous = index, index += 2) {
+        const [x1, y1, x2, y2] = [polygon[index], polygon[index + 1], polygon[previous], polygon[previous + 1]];
+        if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) inside = !inside;
+      }
+      return inside;
+    };
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.indoor, false, `cena fechada em ${label}`);
+      const isIndoors = (col: number, row: number) => {
+        if (col < 0 || row < 0 || col >= scene.cols || row >= scene.rows) return false;
+        const kind = scene.ground.get(col, row);
+        return kind === "plank" || kind === "carpet";
+      };
+      const windows = scene.walls.filter((wall) => wall.window);
+      assert.ok(windows.length >= (size === "small" ? 2 : 4), `${windows.length} janelas em ${label}`);
+      for (const window of windows) {
+        const horizontal = window.from.row === window.to.row;
+        assert.equal(Math.abs(window.to.col - window.from.col) + Math.abs(window.to.row - window.from.row), 1, `janela de mais de uma casa em ${label}`);
+        const low = { col: Math.min(window.from.col, window.to.col), row: Math.min(window.from.row, window.to.row) };
+        const [before, after] = horizontal
+          ? [{ col: low.col, row: low.row - 1 }, { col: low.col, row: low.row }]
+          : [{ col: low.col - 1, row: low.row }, { col: low.col, row: low.row }];
+        // Um lado no prédio, o outro no pátio (não na varanda, que também é de tábua).
+        assert.notEqual(isIndoors(before.col, before.row), isIndoors(after.col, after.row), `janela fora da parede de fora em ${label} (${low.col},${low.row})`);
+        // Nas duas pontas, a parede segue reta e lisa: nem canto, nem parede de dentro encontrando, nem porta.
+        for (const end of [window.from, window.to]) {
+          const touching = scene.walls.filter((wall) => wall !== window && [wall.from, wall.to].some((point) => point.col === end.col && point.row === end.row));
+          assert.ok(touching.length > 0, `janela solta em ${label}`);
+          for (const wall of touching) {
+            assert.equal(wall.from.row === wall.to.row, horizontal, `janela no canto em ${label} (${end.col},${end.row})`);
+            assert.ok(!wall.door && !wall.window, `janela encostada em porta ou janela em ${label}`);
+          }
+        }
+      }
+      // O telhado invisível (cômodos fechados) cobre a área de luta e deixa o pátio de fora.
+      const rooms = wallRooms(scene.walls.map((wall, index): Wall => ({ ...wall, id: `w${index}` })), scene.wallStyle);
+      const covered = (x: number, y: number) => rooms.some((room) => insidePolygon(x, y, room));
+      const arenaMiddle = scene.arena.side / 2;
+      assert.ok(covered(scene.arena.col + arenaMiddle, scene.arena.row + arenaMiddle), `salão sem telhado em ${label}`);
+      for (let row = 0; row < scene.rows; row += 3)
+        for (let col = 0; col < scene.cols; col += 3)
+          if (scene.ground.get(col, row) === "packedEarth") assert.ok(!covered(col + 0.5, row + 0.5), `pátio com telhado em ${label} (${col},${row})`);
+    }
   });
 
   it("com muitos cômodos, os quartos ficam dos dois lados do salão ou atrás e do lado, não num canto só (B-48)", () => {

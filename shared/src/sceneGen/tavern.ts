@@ -42,6 +42,8 @@ const PLAN_ATTEMPTS = 12;
 
 /** Mistura da semente para o sorteio da mobília e o da pintura do chão, separados do da planta. */
 const FURNISH_SEED_MIX = 0x2c1b3c6d;
+/** Mistura da semente do chão para o sorteio das janelas: elas não mexem na planta nem mudam com a mobília. */
+const WINDOW_SEED_MIX = 0x1f3a9e57;
 const PAINT_SEED_MIX = 0x5bd1e995;
 
 /** Manchas de grama seca e terra no pátio (como no campo, com menos terra). */
@@ -138,13 +140,16 @@ export function planTavern(random: Random, size: TavernSize, cols: number, rows:
   const places = local.places.map((place): TavernPlace => ({ ...place, col: pointCol(place.col), row: pointRow(place.row), rotation: turn(place.rotation) }));
   const { side } = local.arena;
   const arena = { col: mirror ? cols - local.arena.col - side : local.arena.col, row: flip ? rows - local.arena.row - side : local.arena.row, side };
-  const walls = buildTavernWalls(regions, doorKeys, openKeys, cols, rows);
+  const windowKeys = pickWindows(createRandom((noiseSeed ^ WINDOW_SEED_MIX) >>> 0), regions, doorKeys, places, cols, rows);
+  const walls = buildTavernWalls(regions, doorKeys, openKeys, windowKeys, cols, rows);
+  // Cena aberta (B-47): a luz segue a hora. Dentro do prédio, o telhado invisível (docs/design/paredes.md) tira a
+  // sombra do sol e baixa a luz do dia; o sol entra pelas janelas. De noite, só as luzes de dentro.
   const scene: GeneratedScene = {
     cols,
     rows,
     frameStyle: "wood",
     wallStyle: "wood",
-    indoor: true,
+    indoor: false,
     terrain: {},
     floors: {},
     relief: {},
@@ -171,29 +176,31 @@ function edgeKey(first: GridPos, second: GridPos): string {
 /**
  * Paredes nas bordas entre regiões: prédio com o pátio, com a varanda e entre cômodos vira parede de madeira; varanda
  * com o pátio, cerca (o parapeito), menos no vão; as bordas marcadas como porta, porta. Bordas iguais seguidas viram
- * um segmento só. Na linha da moldura não há parede (o pátio chega nela).
+ * um segmento só; as bordas sorteadas por `pickWindows`, janela. Na linha da moldura não há parede (o pátio chega nela).
  */
-function buildTavernWalls(regions: Int16Array, doorKeys: Set<string>, openKeys: Set<string>, cols: number, rows: number): Omit<Wall, "id">[] {
+function buildTavernWalls(regions: Int16Array, doorKeys: Set<string>, openKeys: Set<string>, windowKeys: Set<string>, cols: number, rows: number): Omit<Wall, "id">[] {
   const regionAt = (col: number, row: number) => (col < 0 || row < 0 || col >= cols || row >= rows ? OUTSIDE : regions[row * cols + col]);
-  const edgeKind = (first: GridPos, second: GridPos): "wall" | "fence" | "door" | null => {
+  const edgeKind = (first: GridPos, second: GridPos): EdgeKind | null => {
     const a = regionAt(first.col, first.row);
     const b = regionAt(second.col, second.row);
     if (a === b) return null;
     const key = edgeKey(first, second);
     if (doorKeys.has(key)) return "door";
+    if (windowKeys.has(key)) return "window";
     // Entre o pátio e a varanda: cerca (o parapeito), menos no vão dela.
     const outdoors = (region: number) => region === OUTSIDE || region === PORCH;
     if (outdoors(a) && outdoors(b)) return openKeys.has(key) ? null : "fence";
     return "wall";
   };
   const walls: Omit<Wall, "id">[] = [];
-  const emit = (kind: "wall" | "fence" | "door", from: GridPos, to: GridPos) => {
+  const emit = (kind: EdgeKind, from: GridPos, to: GridPos) => {
     if (kind === "door") walls.push({ from, to, door: { open: false } });
+    else if (kind === "window") walls.push({ from, to, window: {} });
     else if (kind === "fence") walls.push({ from, to, style: "fence" });
     else walls.push({ from, to });
   };
-  const scanLine = (count: number, kindAt: (offset: number) => "wall" | "fence" | "door" | null, along: (offset: number) => GridPos) => {
-    let runKind: "wall" | "fence" | "door" | null = null;
+  const scanLine = (count: number, kindAt: (offset: number) => EdgeKind | null, along: (offset: number) => GridPos) => {
+    let runKind: EdgeKind | null = null;
     let runStart = 0;
     for (let offset = 0; offset <= count; offset++) {
       const kind = offset < count ? kindAt(offset) : null;
@@ -216,6 +223,76 @@ function buildTavernWalls(regions: Int16Array, doorKeys: Set<string>, openKeys: 
       (row) => ({ col, row }),
     );
   return walls;
+}
+
+type EdgeKind = "wall" | "fence" | "door" | "window";
+
+/** Distância mínima e máxima (casas, ao longo da parede) entre duas janelas, e a chance de cada vaga virar janela. */
+const WINDOW_GAP: readonly [number, number] = [3, 5];
+const WINDOW_CHANCE = 0.75;
+/** Móveis de costas para a parede: janela nenhuma atrás deles (até esta distância do centro, mais meio balcão). */
+const WALL_BACKED: ReadonlySet<TavernPlace["role"]> = new Set(["counter", "shelf", "fireplace", "stove", "bed"]);
+const WINDOW_CLEARANCE = 1.6;
+
+/**
+ * Janelas (B-47) nas paredes do prédio com o pátio: só no meio de um trecho reto (as duas bordas vizinhas também
+ * são parede de fora do mesmo cômodo, então nem canto nem encontro com parede de dentro), longe de porta e de móvel
+ * de costas para a parede. Uma a cada 3 a 5 casas, com folga; todo cômodo que tem vaga ganha pelo menos uma.
+ */
+function pickWindows(random: Random, regions: Int16Array, doorKeys: Set<string>, places: readonly TavernPlace[], cols: number, rows: number): Set<string> {
+  const regionAt = (col: number, row: number) => (col < 0 || row < 0 || col >= cols || row >= rows ? OUTSIDE : regions[row * cols + col]);
+  const building = (region: number) => region !== OUTSIDE && region !== PORCH;
+  interface EdgeSlot {
+    key: string;
+    /** O cômodo de dentro, com o lado (+ dentro depois da linha, - antes); 0 se a borda não é parede de fora. */
+    inside: number;
+    door: boolean;
+    middle: { x: number; y: number };
+  }
+  const slotOf = (first: GridPos, second: GridPos, middle: { x: number; y: number }): EdgeSlot => {
+    const a = regionAt(first.col, first.row);
+    const b = regionAt(second.col, second.row);
+    const key = edgeKey(first, second);
+    const inside = building(a) && b === OUTSIDE ? -a : building(b) && a === OUTSIDE ? b : 0;
+    return { key, inside, door: doorKeys.has(key), middle };
+  };
+  const lines: EdgeSlot[][] = [];
+  for (let row = 1; row < rows; row++) lines.push(Array.from({ length: cols }, (_, col) => slotOf({ col, row: row - 1 }, { col, row }, { x: col + 0.5, y: row })));
+  for (let col = 1; col < cols; col++) lines.push(Array.from({ length: rows }, (_, row) => slotOf({ col: col - 1, row }, { col, row }, { x: col, y: row + 0.5 })));
+  const behindFurniture = (middle: { x: number; y: number }) =>
+    places.some((place) => {
+      if (!WALL_BACKED.has(place.role)) return false;
+      const reach = WINDOW_CLEARANCE + (place.length ?? 0) / 2;
+      return (place.col - middle.x) * (place.col - middle.x) + (place.row - middle.y) * (place.row - middle.y) < reach * reach;
+    });
+  const chosen = new Set<string>();
+  /** Vagas que sobraram, por cômodo, para quem ficou sem janela. */
+  const spare = new Map<number, { line: EdgeSlot[]; offset: number }[]>();
+  const windowed = new Set<number>();
+  for (const line of lines) {
+    let lastWindow = -Infinity;
+    let gap = random.int(WINDOW_GAP[0], WINDOW_GAP[1]);
+    for (let offset = 1; offset < line.length - 1; offset++) {
+      const [before, slot, after] = [line[offset - 1], line[offset], line[offset + 1]];
+      if (slot.inside === 0 || before.inside !== slot.inside || after.inside !== slot.inside) continue;
+      if (before.door || slot.door || after.door || behindFurniture(slot.middle)) continue;
+      const room = Math.abs(slot.inside);
+      if (offset - lastWindow >= gap && random.chance(WINDOW_CHANCE)) {
+        chosen.add(slot.key);
+        windowed.add(room);
+        lastWindow = offset;
+        gap = random.int(WINDOW_GAP[0], WINDOW_GAP[1]);
+      } else if (offset - lastWindow >= 2) spare.set(room, [...(spare.get(room) ?? []), { line, offset }]);
+    }
+  }
+  for (const [room, slots] of spare) {
+    if (windowed.has(room)) continue;
+    const free = slots.filter(({ line, offset }) => !chosen.has(line[offset - 1].key) && !chosen.has(line[offset + 1].key));
+    if (free.length === 0) continue;
+    const { line, offset } = free[random.int(0, free.length - 1)];
+    chosen.add(line[offset].key);
+  }
+  return chosen;
 }
 
 /** Quarto de volta do lugar: (ao longo, para a frente) → (coluna, linha), sem trigonometria. */
