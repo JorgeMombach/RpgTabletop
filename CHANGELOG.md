@@ -6,6 +6,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Alterado
+
+- **Carregar uma sessão começa com o log vazio:** o arquivo de sessão não guarda mais as rolagens e mensagens do log. Ao carregar, a mesa volta inteira (personagens, vida, fichas, mobs, cenas, mapa), mas o log fica limpo e cada noite de jogo tem as próprias rolagens. Os dados 3D e os avisos também não repetem as rolagens da sessão anterior ao carregar. Arquivos salvos em versões anteriores continuam abrindo, e o log que eles trazem fica de fora.
+
 ## [2.18.1] - 2026-12-17
 
 ### Corrigido

@@ -89,6 +89,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     followId: "thorin",
     cells: [1, 1, 2, 1],
   };
+  // A mesa em memória tem rolagens (com todos os campos); o arquivo não as leva (B-54).
   const roll: Required<LogEntry> = {
     id: "l1",
     ts: 1_790_000_000_000,
@@ -242,7 +243,9 @@ describe("proteção do arquivo de sessão", () => {
     // A versão da imagem sobe de propósito (o servidor reenvia o mapa a todos).
     assert.equal(store.game.battle.map.imageVersion, before.battle.map.imageVersion + 1);
     store.game.battle.map.imageVersion = before.battle.map.imageVersion;
-    assert.deepEqual(store.game, before);
+    // O log não vai no arquivo (B-54): a mesa carregada começa sem as rolagens da sessão anterior.
+    assert.deepEqual(store.game, { ...before, log: [] });
+    assert.deepEqual(file.game.log, []);
     assert.equal(store.mobCounters.get("t1"), 7);
   });
 
@@ -288,7 +291,7 @@ describe("proteção do arquivo de sessão", () => {
         importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
         // a versão da imagem sobe de propósito ao carregar
         store.game.battle.map.imageVersion = before.battle.map.imageVersion;
-        assert.deepEqual(store.game, before, `clima ${kind}, moldura ${frameStyle}`);
+        assert.deepEqual(store.game, { ...before, log: [] }, `clima ${kind}, moldura ${frameStyle}`);
       }
     }
   });

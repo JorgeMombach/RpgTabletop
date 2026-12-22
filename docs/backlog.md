@@ -44,12 +44,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/ClockPanel.tsx`, `server/src/actions/weather.ts`, `server/src/actions/sound.ts`, painel *Jogar* (onde hoje se tira o som); [design/clima.md](design/clima.md).
 - **Notas:** —
 
-### B-54 — Salvar e carregar: revisão, e importar sem as rolagens antigas (M) · pronto para fazer
+### B-54 — Salvar e carregar: revisão, e importar sem as rolagens antigas (M) · feito, na branch `claude/b54-salvar-carregar-6fd28c`
 - **Por quê:** carregar o arquivo de sessão deu problema na sessão ("revisitar essa parte"), e importar o save trouxe todos os dados já rolados para o log.
 - **Pronto quando:** carregar um arquivo salvo na 2.18 devolve a sessão sem defeito (levantar com o dono o que deu errado); o log de rolagens não volta ao importar (decidir com o dono: começa vazio, ou guarda só as últimas N); arquivos antigos continuam abrindo.
 - **Testes:** unitário em `server/test/` (salvar, importar, conferir campos e log vazio; arquivo da versão anterior abre).
 - **Onde mexer:** `server/src/session-file.ts`, `server/src/actions/dice.ts` (log), [design/salvar-importar.md](design/salvar-importar.md), [adr/](adr/README.md) ADR-17.
-- **Notas:** —
+- **Notas:** (2026-12-22) Feito. **Combinado com o dono:** carregar não teve defeito na sessão de jogo; o incômodo era só o log. Decisão: o arquivo não guarda o log; carregar começa com o log vazio (cada noite de jogo tem as próprias rolagens; o que importa guardar é a mesa: personagens, vida, fichas, mobs, cenas). **Feito:** `exportSession` grava `log: []` (o campo fica, vazio, porque as versões anteriores exigem a lista para abrir o arquivo); `parseSession` não lê o log do arquivo (arquivo antigo com log abre e o log fica de fora, sem ser conferido: um log estranho não impede de abrir a mesa); saíram de `server/src/session-file.ts` a validação do log (`logEntry`, `rollResult`, `rollTerm`, `logParams`) e a religação dos autores do log no `importSession`. Efeito colateral bom: antes, carregar fazia o dado 3D (`DiceOverlay`) e os avisos (`client/src/session.ts`) repetirem as linhas do arquivo que a tela ainda não tinha visto. Formato do arquivo continua 2. **Testes:** `server/test/session-file.test.ts` (o arquivo sai sem log; carregar por cima de mesa com log limpa o log, também na tela do jogador; arquivo "da 2.18" com rolagens, sussurro e campo desconhecido abre com o log vazio) e `server/test/save-guard.test.ts` (o jogo volta igual, menos o log, que volta vazio; a linha de log com todos os campos ficou como a mesa em memória). SPEC (E18) atualizada. **Falta:** conferir na tela (roteiro `docs/testes/2.19.md`, seção B-54), com um arquivo salvo na 2.18.1.
 
 ### B-55 — Log de dados em janela separada quebrado (P) · pronto para fazer
 - **Por quê:** abrir o log de dados numa janela extra não funciona direito.
