@@ -139,7 +139,7 @@ export const COMMANDS = [
   { id: "panel.players", label: "players.title", group: "panels", panel: { anchor: "players" } },
   { id: "panel.session", label: "session.title", group: "panels", gm: true, panel: { anchor: "session" }, covers: ["battle:clear"] },
   { id: "panel.invite", label: "invite.title", group: "panels", gm: true, panel: { anchor: "invite" } },
-  { id: "panel.selected", label: "selected.title", group: "panels", panel: { anchor: "selected" }, covers: ["combatant:update", "hp:change", "hp:set", "hp:full", "hp:temp", "condition:add", "condition:remove", "death:set", "attack:upsert", "attack:remove", "item:upsert", "item:remove", "item:wield", "coins:set", "resource:upsert", "resource:remove", "resource:use", "savedRoll:upsert", "savedRoll:remove", "slot:set", "slots:restore", "spell:add", "spell:remove", "summon:add", "aura:set", "torch:set", "combatant:setHidden", "token:pose"] },
+  { id: "panel.selected", label: "selected.title", group: "panels", panel: { anchor: "selected" }, covers: ["combatant:update", "hp:change", "hp:set", "hp:full", "hp:temp", "condition:add", "condition:remove", "death:set", "attack:upsert", "attack:remove", "item:upsert", "item:remove", "item:wield", "coins:set", "resource:upsert", "resource:remove", "resource:use", "savedRoll:upsert", "savedRoll:remove", "slot:set", "slots:restore", "spell:add", "spell:remove", "summon:add", "aura:set", "torch:set", "combatant:setHidden", "token:pose", "ally:transfer"] },
   { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" }, covers: ["dice:roll", "roll:request", "roll:cancel", "reaction:use"] },
 ] as const satisfies readonly CommandDef[];
 
