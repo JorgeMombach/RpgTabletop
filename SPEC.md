@@ -723,7 +723,7 @@ Pedido do dono em 2026-12-09 (achados no notebook, no app baixado): correções 
 - **Hora e clima num controle só:** relógio do céu no canto do mapa com intensidade, vento e som do clima.
 - **Efeitos:** ataque de um token no outro, efeito no chão que avisa o mestre e rola o dano (o app continua só registrando, ADR-06), peso ao pegar e largar o token.
 - **Desempenho:** mudanças no jogo, chuva à noite e o relógio do céu não derrubam mais o fps; sombras das tochas lisas.
-- **Gerador de cenas** ([ADR-25](docs/adr/ADR-25-gerador-de-cena-deterministico.md), [docs/design/gerador.md](docs/design/gerador.md)): nove tipos, prévia no cliente com a mesma função e semente que o servidor roda. **Sai travado** (não foi testado pelo dono antes da versão): a entrada só aparece com `--gerador` no app do mestre ou `?gerador=liberar` no navegador, guardado no aparelho; o servidor aceita `scene:generate` do mestre como antes. O B-50 tira a trava.
+- **Gerador de cenas** ([ADR-25](docs/adr/ADR-25-gerador-de-cena-deterministico.md), [docs/design/gerador.md](docs/design/gerador.md)): nove tipos, prévia no cliente com a mesma função e semente que o servidor roda. Saiu travado na 2.18 (a entrada só aparecia com `--gerador` no app do mestre ou `?gerador=liberar` no navegador); desde a 2.19 (B-50) aparece para todo mestre.
 - **Tamanho GG no backlog:** item muito maior que um G comum (mais de quatro fases), como o B-35.
 
 ### 2.18.1 — Objetos sem piscar no zoom (branch `fix/b46-arvores-piscando`)
