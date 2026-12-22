@@ -88,6 +88,8 @@ export interface PingBroadcast {
   at: MapPoint;
   /** "Olhem aqui" (Passo 7, só o mestre): o mapa de cada um desliza até o ping. */
   look?: boolean;
+  /** Cor do token do personagem de quem pingou (B-61); ausente = mestre ou jogador sem personagem. */
+  color?: string;
 }
 
 export interface RulerBroadcast {

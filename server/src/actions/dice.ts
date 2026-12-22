@@ -93,9 +93,9 @@ export function logSystem(store: Store, template: string, params?: ErrorParams, 
 
 /**
  * Personagem que o jogador está usando: o combatente dele que está na vez (pode ser um conjurado);
- * fora disso, o personagem dele. Dá o nome do log (E26) e a cor dos dados (E22).
+ * fora disso, o personagem dele. Dá o nome do log (E26), a cor dos dados (E22) e a do ping (B-61).
  */
-function playerCharacter(store: Store, player: ServerPlayer): Combatant | undefined {
+export function playerCharacter(store: Store, player: ServerPlayer): Combatant | undefined {
   const { combat } = store.game.battle;
   const current = combat.active ? byId(store, combat.order[combat.turnIndex]) : undefined;
   if (current?.ownerId === player.id) return current;

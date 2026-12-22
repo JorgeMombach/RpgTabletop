@@ -39,7 +39,7 @@ function failure(err: ActionError): ActionFailure {
 }
 import { serveClient } from "./static";
 import { refreshLibrary, soundSource } from "./actions/sound";
-import { whoIs } from "./actions/dice";
+import { playerCharacter, whoIs } from "./actions/dice";
 import { audioType, saveSound, soundPath } from "./sounds";
 import { journalFor, viewFor } from "./view";
 import { trackLastSeen, updateSight } from "./sight";
@@ -378,7 +378,9 @@ export function createApp(opts: AppOptions) {
       socket.data.lastPing = now;
       // "Olhem aqui": só o mestre leva a visão de todos.
       const look = player.role === "gm" && (raw as { look?: unknown } | null)?.look === true;
-      io.to(SESSION_ROOM).emit("ping", { playerId: player.id, name: whoIs(store, player), at, ...(look && { look }) });
+      // Jogador com personagem: o ping sai na cor do token dele (B-61), o mesmo personagem do nome; o mestre não manda cor.
+      const color = player.role === "gm" ? undefined : playerCharacter(store, player)?.color;
+      io.to(SESSION_ROOM).emit("ping", { playerId: player.id, name: whoIs(store, player), at, ...(look && { look }), ...(color && { color }) });
     });
 
     socket.on("area:update", (area) => {

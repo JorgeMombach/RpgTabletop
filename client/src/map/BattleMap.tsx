@@ -2478,7 +2478,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
 
           <Layer listening={false}>
             {pings.map((p) => (
-              <PingShape key={p.id} at={p.at} name={p.name} color={p.playerId === state.self.id ? "#d8b47a" : "#5ba3e6"} grid={grid} scale={view.scale} />
+              <PingShape key={p.id} at={p.at} name={p.name} color={p.color ?? (p.playerId === state.self.id ? "#d8b47a" : "#5ba3e6")} grid={grid} scale={view.scale} />
             ))}
           </Layer>
 
