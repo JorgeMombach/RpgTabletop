@@ -560,9 +560,10 @@ function wallSteps(scene: GeneratedScene): { blocked: Set<string>; doors: Step[]
   return { blocked, doors, perWall };
 }
 
-/** Casas de chão alcançáveis a partir de `start`, sem atravessar parede (porta passa). */
-function walkFrom(scene: GeneratedScene, start: { col: number; row: number }): CellGrid {
-  const { blocked } = wallSteps(scene);
+/** Casas de chão alcançáveis a partir de `start`, sem atravessar parede (porta passa, se `doorsBlock` não pedir o contrário). */
+function walkFrom(scene: GeneratedScene, start: { col: number; row: number }, { doorsBlock = false } = {}): CellGrid {
+  const { blocked, doors } = wallSteps(scene);
+  if (doorsBlock) for (const door of doors) blocked.add(stepKey(door));
   const reached = new CellGrid(scene.cols, scene.rows);
   reached.set(start.col, start.row, true);
   const queue = [start];
@@ -580,6 +581,18 @@ function walkFrom(scene: GeneratedScene, start: { col: number; row: number }): C
       queue.push(next);
     }
   }
+  return reached;
+}
+
+/** O lado de fora da taverna: o quintal e o que se alcança dele sem passar porta (a varanda, B-48). */
+function yardReach(scene: GeneratedScene): CellGrid {
+  const reached = new CellGrid(scene.cols, scene.rows);
+  for (let row = 0; row < scene.rows; row++)
+    for (let col = 0; col < scene.cols; col++) {
+      if (scene.ground.get(col, row) !== "packedEarth" || reached.get(col, row)) continue;
+      const part = walkFrom(scene, { col, row }, { doorsBlock: true });
+      for (let partRow = 0; partRow < scene.rows; partRow++) for (let partCol = 0; partCol < scene.cols; partCol++) if (part.get(partCol, partRow)) reached.set(partCol, partRow, true);
+    }
   return reached;
 }
 
@@ -1238,9 +1251,18 @@ describe("gerador de cena: taverna", () => {
       }
       for (const prop of scene.props) assert.deepEqual(parseProp(prop), prop, `objeto em ${label}`);
       for (const torch of scene.torches) assert.deepEqual(parseMapTorch(torch), torch, `tocha em ${label}`);
+      // A porta da frente: de um lado o salão (sem passar outra porta até a área de luta), do outro o quintal ou a
+      // varanda que dá nele (B-48).
       const { perWall } = wallSteps(scene);
-      const kinds = (step: Step) => [scene.ground.get(step.first.col, step.first.row), scene.ground.get(step.second.col, step.second.row)];
-      const frontDoor = scene.walls.some((wall, index) => wall.door && perWall[index].some((step) => kinds(step).includes("packedEarth") && kinds(step).some((kind) => kind === "plank" || kind === "carpet")));
+      const hall = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row }, { doorsBlock: true });
+      const outside = yardReach(scene);
+      const frontDoor = scene.walls.some(
+        (wall, index) =>
+          wall.door &&
+          perWall[index].some(
+            (step) => (hall.get(step.first.col, step.first.row) && outside.get(step.second.col, step.second.row)) || (hall.get(step.second.col, step.second.row) && outside.get(step.first.col, step.first.row)),
+          ),
+      );
       assert.ok(frontDoor, `sem porta da frente em ${label}`);
       let yardOnFrame = false;
       for (let row = 0; row < scene.rows; row++)
@@ -1263,6 +1285,42 @@ describe("gerador de cena: taverna", () => {
         const tables = (furniture: Level) => placesOf(generateScene({ kind: "tavern", size, levels: tavernLevels({ furniture }), seed })).filter((place) => place.role === "table").length;
         assert.ok(tables(2) > tables(0), `mesas em ${size} ${seed}`);
       }
+  });
+
+  it("o contorno do prédio varia com a semente (ala, recorte, varanda), não só o retângulo (B-48)", () => {
+    let porches = 0;
+    for (const size of SCENE_SIZE_IDS) {
+      const ofSize = cases.filter((item) => item.size === size);
+      const outlines = new Set<string>();
+      let shaped = 0;
+      let porchesOfSize = 0;
+      for (const { scene } of ofSize) {
+        // O prédio: tábua e tapete que não se alcançam do quintal sem passar porta (a varanda fica de fora).
+        const outside = yardReach(scene);
+        const cells: string[] = [];
+        let [left, top, right, bottom] = [scene.cols, scene.rows, -1, -1];
+        let porch = false;
+        for (let row = 0; row < scene.rows; row++)
+          for (let col = 0; col < scene.cols; col++) {
+            const kind = scene.ground.get(col, row);
+            if (kind !== "plank" && kind !== "carpet") continue;
+            if (outside.get(col, row)) {
+              porch = true;
+              continue;
+            }
+            cells.push(`${col},${row}`);
+            [left, top, right, bottom] = [Math.min(left, col), Math.min(top, row), Math.max(right, col), Math.max(bottom, row)];
+          }
+        if (cells.length < (right - left + 1) * (bottom - top + 1) || porch) shaped++;
+        if (porch) porchesOfSize++;
+        outlines.add(fingerprint(cells.join(";")));
+      }
+      assert.ok(shaped >= ofSize.length / 2, `${shaped} de ${ofSize.length} com forma em ${size}`);
+      assert.ok(outlines.size >= ofSize.length * 0.6, `${outlines.size} contornos em ${size}`);
+      if (size !== "small") assert.ok(porchesOfSize >= 1, `nenhuma varanda em ${size}`);
+      porches += porchesOfSize;
+    }
+    assert.ok(porches >= 4, `${porches} varandas`);
   });
 
   it("a prévia é a cena criada sem a pintura do chão", () => {

@@ -167,12 +167,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** gerador da taverna (`shared/src/…` do B-35, ver `docs/design/gerador.md`), janelas e luz do dia no mapa.
 - **Notas:** —
 
-### B-48 — Taverna: planta com mais forma (M) · pronto para fazer
+### B-48 — Taverna: planta com mais forma (M) · feito, na branch claude/taverna-b47-b50-871c28
 - **Por quê:** a taverna é um simples quadrado; poderia ter mais forma (prédio em L, alas, varanda, recortes).
 - **Pronto quando:** a taverna sai com contornos variados conforme a semente, sem perder salão livre para a briga, cômodos alcançáveis e porta da frente dando para o quintal.
 - **Testes:** unitário do gerador (todo cômodo alcançável, porta na parede de fora); em tela (várias sementes nos três tamanhos).
 - **Onde mexer:** gerador da taverna e `docs/design/gerador.md`.
-- **Notas:** —
+- **Notas:** feito em 2026-12-22 (`shared/src/sceneGen/tavern.ts`, `planLocal`). Três traços sorteados por semente, combináveis: **ala** (o salão perde um canto da frente, 30–45% da largura × 3–6 de fundo, e o quintal entra nele; com a faixa do lado, sempre o canto da esquerda local), **recorte do fundo** (um canto da faixa dos cômodos, 4–7 de largura, fica de fora; a faixa encolhe) e **varanda** (região `PORCH`, tábua, 2 de fundo, com parapeito de cerca e vão de 2 casas na frente da porta; barris no canto). Com a ala, metade das vezes a porta da frente vai para o canto de dentro do L, e a varanda cabe ali; na frente comprida, a varanda só entra se o quintal puder ganhar 2 casas (o salão ainda cabe a área de luta). A área de luta é escolhida entre todos os quadrados inteiros no salão; mesas e tapetes conferem que caem no salão. Planta que não fecha (sem área de luta, cômodo sem porta) tenta outra semente derivada; a última tentativa é o retângulo de antes, que sempre fecha. A luz de lanterna vale para o quintal e a varanda (o pedaço de fora). Teste novo em `server/test/scene-gen.test.ts` (contorno varia, há varandas) e o da porta da frente passou a aceitar a varanda. As sementes da 2.18 dão outra taverna (receita mudou).
 
 ### B-49 — Taverna: mobília de taverna (M) · pronto para fazer
 - **Por quê:** a taverna precisa de mobília própria de taverna (hoje são mesas soltas, barris e balcão de caixotes).

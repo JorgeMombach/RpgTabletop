@@ -81,6 +81,10 @@ Tudo com o que o app já tem: terrenos (`TERRAINS`), relevo, pisos (`FLOOR_MATER
 | **Mar** | Uma ilha principal de areia e grama, grande o bastante para a área de luta (decisão do dono), com barcos a remo e a vela encostados ou perto; ilhotas menores e recifes (rochas) em volta; destroços. As ilhotas não precisam se alcançar. A ilha é alongada por um "ombro" encostado, para a mata (palmeiras, só aqui) caber fora da área de luta; ilhota pequena é só areia. O navio entra quando o B-37 existir | madeira | não |
 | **Taverna** | Salão grande com mesas, balcão e lareira; cômodos (cozinha, depósito, quartos) no nível *Cômodos*; piso de tábuas e tapetes; paredes de madeira; portas; velas e candelabros; enfeites e, no nível *Bagunça*, restos de briga (barris e caixotes quebrados, sangue) | madeira / `wood` | sim |
 
+### Taverna: contorno (B-48, 2026-12-22)
+
+O prédio deixou de ser sempre um retângulo. Três traços, cada um sorteado pela semente e combináveis: a **ala** (o salão perde um canto da frente e o quintal entra nele, formando um L; às vezes a porta da frente fica no canto de dentro), o **recorte do fundo** (um canto da faixa dos cômodos fica de fora) e a **varanda** (tábua na frente da porta, com parapeito e um vão para o quintal). A área de luta, a porta de todo cômodo e a porta da frente para o quintal continuam garantidas; planta que não fecha tenta outra semente derivada e, no fim, sai o retângulo.
+
 ### Taverna: a mobília que falta
 
 Faltam objetos para uma taverna convincente: **banco ou cadeira**, **balcão** e **lareira**. O dono vai criar esses objetos num item próprio, logo depois deste. Até lá a taverna sai com o que existe, e o gerador já pensa nela por **lugares de mobília**, não por objeto:

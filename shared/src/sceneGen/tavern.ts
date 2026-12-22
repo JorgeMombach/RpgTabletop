@@ -14,7 +14,8 @@ import type { GeneratedScene, SceneDetail } from "./scene";
 /**
  * Taverna (docs/design/gerador.md): prédio de madeira com o salão (a área de luta, mesas soltas, balcão e lareira) e
  * os cômodos numa faixa no fundo e, no nível alto, noutra ao lado; um quintal de terra batida na frente, até a
- * moldura, com a porta da frente dando para ele. A planta decide os **lugares** de mobília; o que cada lugar vira
+ * moldura, com a porta da frente dando para ele. O contorno (B-48) varia com a semente: a ala para a frente (o salão
+ * perde um canto da frente e o quintal entra nele: o L), o recorte de um canto do fundo e a varanda na porta. A planta decide os **lugares** de mobília; o que cada lugar vira
  * sai da tabela `TAVERN_FURNITURE` (furniture.ts), com sorteio próprio: trocar a tabela não mexe na planta.
  *
  * A planta é feita com a frente embaixo e a faixa do lado à direita; no fim ela é espelhada (direita ↔ esquerda) e
@@ -36,6 +37,16 @@ const OUTSIDE = 0;
 const YARD = -1;
 const HALL = 1;
 const FIRST_ROOM = 2;
+/** A varanda (B-48): tábua do lado de fora da porta da frente, com parapeito e um vão para o quintal. */
+const PORCH = -2;
+/** Fundo da varanda (casas). */
+const PORCH_DEPTH = 2;
+/** Chances de cada traço do contorno (B-48): a ala para a frente (o L), o recorte num canto do fundo e a varanda. */
+const FRONT_CUT_CHANCE = 0.6;
+const BACK_NOTCH_CHANCE = 0.5;
+const PORCH_CHANCE = 0.5;
+/** Com a ala, chance de a porta da frente ficar no canto de dentro do L (e não na frente comprida). */
+const CORNER_DOOR_CHANCE = 0.5;
 /** Cômodo menor que isto (casas), na sobra de uma faixa, é engolido pelo vizinho. */
 const MIN_ROOM = 4;
 /** Lado da área de luta. */
@@ -101,11 +112,13 @@ interface DoorEdge {
   second: GridPos;
 }
 
-/** A planta antes de espelhar: regiões, chão, portas, lugares e área de luta, com a frente embaixo. */
+/** A planta antes de espelhar: regiões, chão, portas, vãos do parapeito, lugares e área de luta, com a frente embaixo. */
 interface LocalPlan {
   regions: Int16Array;
   carpet: Uint8Array;
   doors: DoorEdge[];
+  /** Bordas entre a varanda e o quintal sem parapeito (a passagem). */
+  openings: DoorEdge[];
   places: TavernPlace[];
   arena: { col: number; row: number; side: number };
 }
@@ -119,8 +132,12 @@ export function generateTavern(
   detail: SceneDetail,
   furniture: TavernFurniture = TAVERN_FURNITURE,
 ): GeneratedScene {
-  let plan = planTavern(createRandom(seed), size, cols, rows, levels);
-  for (let attempt = 1; attempt < PLAN_ATTEMPTS && plan.walls.length > GEN_CAPS.walls; attempt++) plan = planTavern(createRandom(seed + attempt), size, cols, rows, levels);
+  // Planta que não fecha (o contorno não deixou lugar para a área de luta) ou passa do teto de paredes: outra semente
+  // derivada; a última tentativa é o retângulo simples, que sempre fecha.
+  let plan: GeneratedScene | undefined;
+  for (let attempt = 0; attempt < PLAN_ATTEMPTS && (!plan || plan.walls.length > GEN_CAPS.walls); attempt++)
+    plan = planTavern(createRandom(seed + attempt), size, cols, rows, levels, attempt < PLAN_ATTEMPTS - 1) ?? plan;
+  if (!plan) throw new Error("A taverna não saiu nem com o retângulo simples.");
   const { props, torches } = furnishTavern(createRandom((seed ^ FURNISH_SEED_MIX) >>> 0), plan, furniture, size, levels.mess);
   const scene = { ...plan, props, torches };
   if (detail === "preview") return scene;
@@ -128,9 +145,13 @@ export function generateTavern(
   return { ...scene, terrain: paint.terrain, floors: paint.floors };
 }
 
-/** A planta e os lugares de mobília (sem objetos nem luz: isso é da `furnishTavern`). */
-export function planTavern(random: Random, size: TavernSize, cols: number, rows: number, levels: TavernLevels): GeneratedScene {
-  const local = planLocal(random, size, cols, rows, levels);
+/**
+ * A planta e os lugares de mobília (sem objetos nem luz: isso é da `furnishTavern`). `shaped` sorteia o contorno
+ * (B-48); sem ele, o retângulo simples. Nenhuma, se o contorno sorteado não deixou lugar para a área de luta.
+ */
+export function planTavern(random: Random, size: TavernSize, cols: number, rows: number, levels: TavernLevels, shaped = true): GeneratedScene | undefined {
+  const local = planLocal(random, size, cols, rows, levels, shaped);
+  if (!local) return undefined;
   const mirror = random.chance(0.5);
   const flip = random.chance(0.5);
   const cellCol = (col: number) => (mirror ? cols - 1 - col : col);
@@ -155,18 +176,21 @@ export function planTavern(random: Random, size: TavernSize, cols: number, rows:
       walkable.set(cellCol(col), cellRow(row), true);
       ground.set(cellCol(col), cellRow(row), region === YARD ? "packedEarth" : local.carpet[index] ? "carpet" : "plank");
     }
-  const doorKeys = new Set(
-    local.doors.map((door) => {
-      const [first, second] = [door.first, door.second]
-        .map((cell) => ({ col: cellCol(cell.col), row: cellRow(cell.row) }))
-        .sort((left, right) => left.row - right.row || left.col - right.col);
-      return edgeKey(first, second);
-    }),
-  );
+  const keysOf = (edges: readonly DoorEdge[]) =>
+    new Set(
+      edges.map((edge) => {
+        const [first, second] = [edge.first, edge.second]
+          .map((cell) => ({ col: cellCol(cell.col), row: cellRow(cell.row) }))
+          .sort((left, right) => left.row - right.row || left.col - right.col);
+        return edgeKey(first, second);
+      }),
+    );
+  const doorKeys = keysOf(local.doors);
+  const openKeys = keysOf(local.openings);
   const places = local.places.map((place): TavernPlace => ({ ...place, col: pointCol(place.col), row: pointRow(place.row), rotation: turn(place.rotation) }));
   const { side } = local.arena;
   const arena = { col: mirror ? cols - local.arena.col - side : local.arena.col, row: flip ? rows - local.arena.row - side : local.arena.row, side };
-  const walls = buildTavernWalls(regions, doorKeys, cols, rows);
+  const walls = buildTavernWalls(regions, doorKeys, openKeys, cols, rows);
   return { cols, rows, frameStyle: "wood", wallStyle: "wood", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches: [], props: [], stairs: [], bridges: [], currents: [], walkable, ground, arena, places };
 }
 
@@ -175,33 +199,95 @@ function edgeKey(first: GridPos, second: GridPos): string {
   return `${first.col},${first.row}|${second.col},${second.row}`;
 }
 
-function planLocal(random: Random, size: TavernSize, cols: number, rows: number, levels: TavernLevels): LocalPlan {
+function planLocal(random: Random, size: TavernSize, cols: number, rows: number, levels: TavernLevels, shaped: boolean): LocalPlan | undefined {
+  const side = ARENA_SIDE[size];
+  const hasSide = levels.chambers === 2;
+  // Contorno (B-48), sorteado antes das medidas: a varanda na frente comprida pede um quintal mais fundo.
+  const wantsCut = shaped && random.chance(FRONT_CUT_CHANCE);
+  const wantsNotch = shaped && random.chance(BACK_NOTCH_CHANCE);
+  const wantsPorch = shaped && random.chance(PORCH_CHANCE);
+  const wantsCornerDoor = wantsCut && random.chance(CORNER_DOOR_CHANCE);
+
   // Prédio: folga da moldura dos lados e no fundo; na frente, o quintal até a moldura.
   const building: Rect = { col: random.int(2, 3), row: random.int(2, 3), width: 0, height: 0 };
   building.width = cols - random.int(2, 3) - building.col;
-  building.height = rows - YARD_DEPTH - building.row;
+  const backDepthOf = (height: number) => Math.min(8, Math.max(5, Math.round(height * 0.3)));
+  let yardDepth = YARD_DEPTH;
+  if (wantsPorch && !wantsCornerDoor) {
+    const height = rows - YARD_DEPTH - PORCH_DEPTH - building.row;
+    if (height - backDepthOf(height) >= side + 5) yardDepth += PORCH_DEPTH;
+  }
+  building.height = rows - yardDepth - building.row;
   const front = building.row + building.height;
-  const backDepth = Math.min(8, Math.max(5, Math.round(building.height * 0.3)));
-  const hasSide = levels.chambers === 2;
+  const backDepth = backDepthOf(building.height);
   const sideWidth = hasSide ? Math.min(8, Math.max(5, Math.round(building.width * 0.2))) : 0;
   /** O miolo do salão: abaixo da faixa do fundo e à esquerda da faixa do lado. */
   const core: Rect = { col: building.col, row: building.row + backDepth, width: building.width - sideWidth, height: building.height - backDepth };
+
+  // A ala (o L): o salão perde um canto da frente e o quintal entra nele. Com a faixa do lado, o canto é o da esquerda
+  // (a faixa vira a ala que avança). Sobram ao menos 5 linhas de salão em cima e a área de luta folgada ao lado.
+  let cut: Rect | undefined;
+  let cutLeft = true;
+  const cutDepthMax = Math.min(6, core.height - 5);
+  const cutWidthRange = [Math.max(5, Math.round(core.width * 0.3)), Math.min(Math.round(core.width * 0.45), core.width - side - 3)] as const;
+  if (wantsCut && cutDepthMax >= 3 && cutWidthRange[1] >= cutWidthRange[0]) {
+    cutLeft = hasSide || random.chance(0.5);
+    const width = random.int(...cutWidthRange);
+    const depth = random.int(3, cutDepthMax);
+    cut = { col: cutLeft ? core.col : core.col + core.width - width, row: front - depth, width, height: depth };
+  }
+  // O recorte do fundo: um canto da faixa dos cômodos fica de fora (a faixa encolhe; os cômodos cabem no resto).
+  let notch: Rect | undefined;
+  if (wantsNotch) {
+    const width = random.int(4, 7);
+    notch = { col: random.chance(0.5) ? building.col : building.col + building.width - width, row: building.row, width, height: backDepth };
+  }
+  const band = { from: building.col, to: building.col + building.width };
+  if (notch && notch.col === building.col) band.from += notch.width;
+  else if (notch) band.to -= notch.width;
 
   const regions = new Int16Array(cols * rows);
   const fill = (rect: Rect, region: number) => {
     for (let row = rect.row; row < rect.row + rect.height; row++) for (let col = rect.col; col < rect.col + rect.width; col++) regions[row * cols + col] = region;
   };
   fill(building, HALL);
+  if (notch) fill(notch, OUTSIDE);
+  if (cut) fill(cut, YARD);
   fill({ col: building.col, row: front, width: building.width, height: rows - front }, YARD);
   const regionAt = (col: number, row: number) => (col < 0 || row < 0 || col >= cols || row >= rows ? OUTSIDE : regions[row * cols + col]);
+  const isHall = (col: number, row: number) => regionAt(Math.floor(col), Math.floor(row)) === HALL;
 
-  const rooms = layRooms(random, size, levels.chambers, building, core, backDepth, sideWidth);
+  const rooms = layRooms(random, size, levels.chambers, building, core, backDepth, sideWidth, band);
   for (const room of rooms) fill(room, room.region);
 
-  // Portas: a da frente (2 casas, do salão para o quintal) e uma por cômodo.
+  // Portas: a da frente (2 casas, do salão para o quintal) e uma por cômodo. A da frente fica no trecho reto da frente
+  // que sobrou da ala ou, às vezes, no canto de dentro do L (a parede recuada).
   const doors: DoorEdge[] = [];
-  const frontCol = Math.min(core.col + core.width - 3, Math.max(core.col + 2, core.col + Math.floor(core.width / 2) - 1 + random.int(-3, 3)));
-  for (const col of [frontCol, frontCol + 1]) doors.push({ first: { col, row: front - 1 }, second: { col, row: front } });
+  const cornerDoor = cut !== undefined && wantsCornerDoor;
+  const doorRow = cut && cornerDoor ? cut.row - 1 : front - 1;
+  const segment = cut
+    ? cornerDoor
+      ? { from: cut.col, to: cut.col + cut.width - 1 }
+      : cutLeft
+        ? { from: cut.col + cut.width, to: core.col + core.width - 1 }
+        : { from: core.col, to: cut.col - 1 }
+    : { from: core.col, to: core.col + core.width - 1 };
+  const frontCol = Math.min(segment.to - 3, Math.max(segment.from + 2, Math.floor((segment.from + segment.to) / 2) + random.int(-3, 3)));
+  for (const col of [frontCol, frontCol + 1]) doors.push({ first: { col, row: doorRow }, second: { col, row: doorRow + 1 } });
+
+  // A varanda: na frente da porta, de tábua, com parapeito e um vão de 2 casas na frente da porta. Na frente comprida
+  // só se o quintal ganhou a fundura dela; no canto do L, cabe sempre (a ala tem 3 casas ou mais de fundo).
+  const openings: DoorEdge[] = [];
+  const places: TavernPlace[] = [];
+  if (wantsPorch && (cornerDoor || yardDepth > YARD_DEPTH)) {
+    const width = Math.min(segment.to - segment.from + 1, random.int(6, 9));
+    const from = Math.min(segment.to - width + 1, Math.max(segment.from, frontCol + 1 - Math.floor(width / 2)));
+    fill({ col: from, row: doorRow + 1, width, height: PORCH_DEPTH }, PORCH);
+    for (const col of [frontCol, frontCol + 1]) openings.push({ first: { col, row: doorRow + PORCH_DEPTH }, second: { col, row: doorRow + PORCH_DEPTH + 1 } });
+    // Barris no canto da varanda mais longe do vão.
+    const leftCorner = frontCol - from > from + width - 1 - (frontCol + 1);
+    places.push({ role: "barrel", col: leftCorner ? from + 0.9 : from + width - 1.7, row: doorRow + 1.9, rotation: 0 });
+  }
   const kitchen = rooms.find((room) => room.kind === "kitchen");
   const roomDoors = new Map<number, DoorEdge>();
   if (kitchen) {
@@ -226,10 +312,10 @@ function planLocal(random: Random, size: TavernSize, cols: number, rows: number,
         }
       }
     }
+  if (rooms.some((room) => !roomDoors.has(room.region))) return undefined;
   doors.push(...roomDoors.values());
 
   const doorCenters = doors.map((door) => ({ x: (door.first.col + door.second.col) / 2 + 0.5, y: (door.first.row + door.second.row) / 2 + 0.5 }));
-  const places: TavernPlace[] = [];
 
   // Balcão na frente da porta da cozinha, com uma casa atrás para quem serve; a prateleira encostada na parede.
   const kitchenDoor = kitchen ? roomDoors.get(kitchen.region) : undefined;
@@ -243,25 +329,31 @@ function planLocal(random: Random, size: TavernSize, cols: number, rows: number,
   // Lareira no meio de uma parede de fora do salão (a sem cômodos, a mais longe do balcão).
   const counterNearLeft = counterCol - core.col < core.col + core.width - counterCol;
   const fireplaceLeft = hasSide || !counterNearLeft;
-  const fireplace = { col: fireplaceLeft ? core.col + 0.5 : core.col + core.width - 0.5, row: core.row + Math.floor(core.height / 2) + 0.5 };
+  // Com a ala do mesmo lado, a parede da lareira é só o trecho acima dela.
+  const fireplaceWallBottom = cut && cutLeft === fireplaceLeft ? cut.row : core.row + core.height;
+  const fireplace = { col: fireplaceLeft ? core.col + 0.5 : core.col + core.width - 0.5, row: core.row + Math.floor((fireplaceWallBottom - core.row) / 2) + 0.5 };
   places.push({ role: "fireplace", col: fireplace.col, row: fireplace.row, rotation: fireplaceLeft ? 270 : 90 });
 
-  // Área de luta no miolo, longe do balcão e da lareira.
-  const side = ARENA_SIDE[size];
+  // Área de luta no miolo, longe do balcão e da lareira, inteira no salão (fora da ala).
   const arenaCols = [core.col + (fireplaceLeft ? 2 : 1), core.col + core.width - side - (fireplaceLeft ? 1 : 2)] as const;
   const arenaRows = [core.row + 3, core.row + core.height - side] as const;
-  const arena = {
-    col: arenaCols[1] >= arenaCols[0] ? random.int(...arenaCols) : arenaCols[0],
-    row: arenaRows[1] >= arenaRows[0] ? random.int(...arenaRows) : arenaRows[0],
-    side,
-  };
+  const arenaSpots: GridPos[] = [];
+  for (let row = arenaRows[0]; row <= arenaRows[1]; row++)
+    for (let col = arenaCols[0]; col <= arenaCols[1]; col++) {
+      let inside = true;
+      for (let cellRow = row; cellRow < row + side && inside; cellRow++) for (let cellCol = col; cellCol < col + side && inside; cellCol++) inside = isHall(cellCol, cellRow);
+      if (inside) arenaSpots.push({ col, row });
+    }
+  if (arenaSpots.length === 0 && shaped) return undefined;
+  const arenaSpot = arenaSpots.length > 0 ? random.pick(arenaSpots) : { col: arenaCols[0], row: arenaRows[0] };
+  const arena = { ...arenaSpot, side };
 
-  placeTables(random, places, core, arena, doorCenters, fireplace, TABLE_COUNTS[size][levels.furniture]);
+  placeTables(random, places, core, arena, doorCenters, fireplace, TABLE_COUNTS[size][levels.furniture], isHall);
   for (const room of rooms) placeRoomFurniture(random, places, room, roomDoors.get(room.region), building);
 
   const carpet = new Uint8Array(cols * rows);
-  layCarpets(random, carpet, cols, rooms, core, arena, HALL_CARPETS[size]);
-  return { regions, carpet, doors, places, arena };
+  layCarpets(random, carpet, cols, rooms, core, arena, HALL_CARPETS[size], isHall);
+  return { regions, carpet, doors, openings, places, arena };
 }
 
 /**
@@ -269,7 +361,7 @@ function planLocal(random: Random, size: TavernSize, cols: number, rows: number,
  * vão primeiro na faixa do lado (direita, de cima para baixo) e o resto na do fundo, posta da direita para a
  * esquerda; a sobra da faixa do fundo, à esquerda, fica salão (um recanto ligado ao miolo).
  */
-function layRooms(random: Random, size: TavernSize, chambers: Level, building: Rect, core: Rect, backDepth: number, sideWidth: number): Room[] {
+function layRooms(random: Random, size: TavernSize, chambers: Level, building: Rect, core: Rect, backDepth: number, sideWidth: number, band: { from: number; to: number }): Room[] {
   const rooms: Room[] = [];
   let region = FIRST_ROOM;
   let bedrooms = BEDROOM_COUNTS[size][chambers];
@@ -299,24 +391,24 @@ function layRooms(random: Random, size: TavernSize, chambers: Level, building: R
   if (sideWidth > 0 && backKinds[0] === "kitchen" && backKinds.length > 1) [backKinds[0], backKinds[1]] = [backKinds[1], backKinds[0]];
   const widthOf = (kind: RoomKind) => (kind === "kitchen" ? random.int(6, 8) : kind === "storage" ? random.int(4, 6) : random.int(4, 5));
   const backRooms: Room[] = [];
-  let right = building.col + building.width;
+  let right = band.to;
   for (const kind of backKinds) {
     const width = widthOf(kind);
-    if (right - width < building.col) {
+    if (right - width < band.from) {
       if (kind === "kitchen" && backRooms.length > 0) {
         // Sem espaço para a cozinha: ela toma o lugar do último quarto posto.
         const dropped = backRooms.pop();
         if (dropped) right = dropped.col + dropped.width;
       } else continue;
-      if (right - width < building.col) continue;
+      if (right - width < band.from) continue;
     }
     backRooms.push({ kind, band: "back", region: region++, col: right - width, row: building.row, width, height: backDepth });
     right -= width;
   }
   const leftmost = backRooms[backRooms.length - 1];
-  if (leftmost && leftmost.col - building.col < MIN_ROOM) {
-    leftmost.width += leftmost.col - building.col;
-    leftmost.col = building.col;
+  if (leftmost && leftmost.col - band.from < MIN_ROOM) {
+    leftmost.width += leftmost.col - band.from;
+    leftmost.col = band.from;
   }
   return [...rooms, ...backRooms];
 }
@@ -363,6 +455,7 @@ function placeTables(
   doorCenters: readonly { x: number; y: number }[],
   fireplace: { col: number; row: number },
   wanted: number,
+  isHall: (col: number, row: number) => boolean,
 ) {
   const farFrom = (col: number, row: number, x: number, y: number, gap: number) => (col - x) * (col - x) + (row - y) * (row - y) >= gap * gap;
   const tables: { col: number; row: number; tilt: (typeof TABLE_TILTS)[number]; quarter: number; free: number[] }[] = [];
@@ -376,6 +469,8 @@ function placeTables(
     const nearArena =
       col > arena.col - TABLE_ARENA_GAP && col < arena.col + arena.side + TABLE_ARENA_GAP && row > arena.row - TABLE_ARENA_GAP && row < arena.row + arena.side + TABLE_ARENA_GAP;
     if (nearArena) continue;
+    // Inteira no salão, com folga das paredes da ala (B-48): os quatro cantos da folga caem no salão.
+    if (![-1.4, 1.4].every((alongCol) => [-1.4, 1.4].every((alongRow) => isHall(col + alongCol, row + alongRow)))) continue;
     if (!farFrom(col, row, fireplace.col, fireplace.row, TABLE_FIREPLACE_GAP)) continue;
     if (!doorCenters.every((door) => farFrom(col, row, door.x, door.y, TABLE_DOOR_GAP))) continue;
     if (!tables.every((table) => farFrom(col, row, table.col, table.row, TABLE_GAP))) continue;
@@ -448,7 +543,16 @@ function placeRoomFurniture(random: Random, places: TavernPlace[], room: Room, d
 }
 
 /** Tapetes: em parte dos quartos (com uma casa de folga das paredes) e um ou dois no salão, fora da área de luta. */
-function layCarpets(random: Random, carpet: Uint8Array, cols: number, rooms: Room[], core: Rect, arena: { col: number; row: number; side: number }, hallCarpets: number) {
+function layCarpets(
+  random: Random,
+  carpet: Uint8Array,
+  cols: number,
+  rooms: Room[],
+  core: Rect,
+  arena: { col: number; row: number; side: number },
+  hallCarpets: number,
+  isHall: (col: number, row: number) => boolean,
+) {
   const fill = (rect: Rect) => {
     for (let row = rect.row; row < rect.row + rect.height; row++) for (let col = rect.col; col < rect.col + rect.width; col++) carpet[row * cols + col] = 1;
   };
@@ -461,24 +565,28 @@ function layCarpets(random: Random, carpet: Uint8Array, cols: number, rooms: Roo
     const row = random.int(core.row + 3, Math.max(core.row + 3, core.row + core.height - 1 - height));
     const touchesArena = col < arena.col + arena.side && arena.col < col + width && row < arena.row + arena.side && arena.row < row + height;
     if (touchesArena || col + width > core.col + core.width || row + height > core.row + core.height) continue;
+    if (!isHall(col, row) || !isHall(col + width - 1, row) || !isHall(col, row + height - 1) || !isHall(col + width - 1, row + height - 1)) continue;
     fill({ col, row, width, height });
     laid++;
   }
 }
 
 /**
- * Paredes nas bordas entre regiões: prédio com fora, com o quintal e entre cômodos vira parede de madeira; quintal
- * com fora, cerca; as bordas marcadas como porta, porta. Bordas iguais seguidas viram um segmento só. Na linha da
+ * Paredes nas bordas entre regiões: prédio com fora, com o quintal, com a varanda e entre cômodos vira parede de
+ * madeira; entre fora, quintal e varanda, cerca (menos no vão da varanda); as bordas marcadas como porta, porta. Bordas iguais seguidas viram um segmento só. Na linha da
  * moldura não há parede (o quintal chega nela).
  */
-function buildTavernWalls(regions: Int16Array, doorKeys: Set<string>, cols: number, rows: number): Omit<Wall, "id">[] {
+function buildTavernWalls(regions: Int16Array, doorKeys: Set<string>, openKeys: Set<string>, cols: number, rows: number): Omit<Wall, "id">[] {
   const regionAt = (col: number, row: number) => (col < 0 || row < 0 || col >= cols || row >= rows ? OUTSIDE : regions[row * cols + col]);
   const edgeKind = (first: GridPos, second: GridPos): "wall" | "fence" | "door" | null => {
     const a = regionAt(first.col, first.row);
     const b = regionAt(second.col, second.row);
     if (a === b) return null;
-    if (doorKeys.has(edgeKey(first, second))) return "door";
-    if ((a === OUTSIDE && b === YARD) || (a === YARD && b === OUTSIDE)) return "fence";
+    const key = edgeKey(first, second);
+    if (doorKeys.has(key)) return "door";
+    // Entre fora, quintal e varanda: cerca (o parapeito da varanda), menos no vão dela.
+    const outdoors = (region: number) => region === OUTSIDE || region === YARD || region === PORCH;
+    if (outdoors(a) && outdoors(b)) return openKeys.has(key) ? null : "fence";
     return "wall";
   };
   const walls: Omit<Wall, "id">[] = [];
@@ -737,6 +845,9 @@ function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, wal
   const hall = light.areaAt(plan.arena.col, plan.arena.row);
   const doors = walls.filter((wall) => wall.door).map(({ door: _door, ...wall }): Wall => wall);
   const woodWalls = walls.filter((wall) => wall.style !== "fence");
+  /** Os pedaços de fora (o quintal e a varanda ligada a ele): luz de lanterna. */
+  const outdoorAreas = new Set<number>();
+  for (let row = 0; row < plan.rows; row++) for (let col = 0; col < plan.cols; col++) if (plan.ground.get(col, row) === "packedEarth") outdoorAreas.add(light.areaAt(col, row));
   const clearAt = (point: { x: number; y: number }) => {
     if (touchesWall(point, LIGHT_DOOR_GAP, doors)) return false;
     const clearOfProps = props.every((prop) => {
@@ -755,7 +866,7 @@ function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, wal
         return { torch: { col: sconce.col, row: sconce.row, style: "sconce", facing: sconce.facing }, reach: TAVERN_LIGHT_REACH.sconce ?? 0 };
     }
     if (touchesWall(center, WALL_CLEARANCE.torch, walls) || !clearAt(center)) return undefined;
-    const style: MapTorchStyle = plan.ground.get(cell.col, cell.row) === "packedEarth" ? "lantern" : area === hall ? HALL_LIGHT[size] : "oilLamp";
+    const style: MapTorchStyle = outdoorAreas.has(area) ? "lantern" : area === hall ? HALL_LIGHT[size] : "oilLamp";
     return { torch: { col: center.x, row: center.y, style }, reach: TAVERN_LIGHT_REACH[style] ?? 0 };
   };
 
