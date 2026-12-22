@@ -31,6 +31,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](t
 - [ ] A sombra da luz de um efeito sai do meio da área (objeto ou token dentro da própria área não faz sombra dela).
 - [ ] Fogo e luz sagrada não têm camada à parte acima da luz: à noite, é a luz que eles mesmos acendem que clareia a área.
 - [ ] Efeito aceso pede o desenho inteiro do chão a cada quadro (a luz tremula com ele), como as tochas.
+- [ ] **Ligar um efeito grande dá um quadro de ~170–215 ms** (achado na conferência do B-59, 2026-12-22, dev, PC de casa): cubo de fogo de 25 pés com 8 tokens dentro, `effect:toggle` desligado → ligado. Igual com e sem *Dano por turno*, então não é a marca do B-59; o resto do tempo fica em p95 17 ms. Não sei se já era assim antes do B-60. Medir no notebook e ver o que o efeito refaz ao ligar (`EffectShape.tsx`, `effects/effectPass.ts`).
 
 ### Clima vivendo no mapa ([docs/design/clima.md](design/clima.md))
 - [ ] A cobertura do chão não é guardada: trocar de clima (ou recarregar depois de muito tempo) recomeça do zero do início do clima.
