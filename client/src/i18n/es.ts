@@ -374,6 +374,7 @@ export const es: Partial<Messages> = {
   "selected.init": "Inic.",
   "selected.initTip": "Bonificador de iniciativa (d20 + este valor)",
   "selected.edit": "Editar",
+  "selected.otherSheet": "La ficha (conjuros, recursos, ataques y objetos) solo la ven el dueño y el máster.",
   "selected.editTip": "Cambiar nombre, vida, CA, iniciativa, características, color y avatar",
   "selected.offMap": "Quitar del mapa",
   "selected.onMap": "Poner en el mapa",

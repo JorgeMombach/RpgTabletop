@@ -381,6 +381,7 @@ export const ptBR = {
   "selected.init": "Inic.",
   "selected.initTip": "Bônus de iniciativa (d20 + este valor)",
   "selected.edit": "Editar",
+  "selected.otherSheet": "A ficha (magias, recursos, ataques e itens) só o dono e o mestre veem.",
   "selected.editTip": "Mudar nome, vida, CA, iniciativa, atributos, cor e avatar",
   "selected.offMap": "Tirar do mapa",
   "selected.onMap": "Colocar no mapa",

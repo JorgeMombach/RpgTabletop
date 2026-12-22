@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Divider, Group, Menu, Stack, Text, Tooltip } from "@mantine/core";
-import { IconArrowBarToDown, IconBook2, IconCheck, IconChevronUp, IconCircleDashed, IconDots, IconEye, IconEyeOff, IconFlame, IconMapPin, IconPencil, IconPointer, IconTrash, IconWand, IconX } from "@tabler/icons-react";
+import { IconArrowBarToDown, IconBook2, IconCheck, IconChevronUp, IconCircleDashed, IconDots, IconEye, IconEyeOff, IconFlame, IconLock, IconMapPin, IconPencil, IconPointer, IconTrash, IconWand, IconX } from "@tabler/icons-react";
 import { ALLY_COLORS, MOB_COLORS, NPC_COLORS, type ClientState, type Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";
@@ -276,7 +276,10 @@ export function SelectedPanel({ state }: { state: ClientState }) {
 
       {!quiet && <ConditionsSection c={c} editable={canEdit} />}
 
-      {!quiet && !sheet && (c.type === "ally" || gm) && <SheetTabs c={c} editable={canEdit} gm={gm} />}
+      {!quiet && !sheet && canEdit && (c.type === "ally" || gm) && <SheetTabs c={c} editable={canEdit} gm={gm} />}
+
+      {/* B-58: aliado de outro jogador chega sem a ficha (`withoutSheet` em server/src/view.ts); abas vazias pareciam defeito. */}
+      {!quiet && !canEdit && c.type === "ally" && <EmptyState compact icon={IconLock} text={t("selected.otherSheet")} />}
 
       {!quiet && sheet && slots && (
         <Stack gap={6}>

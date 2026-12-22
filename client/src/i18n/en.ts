@@ -374,6 +374,7 @@ export const en: Partial<Messages> = {
   "selected.init": "Init.",
   "selected.initTip": "Initiative bonus (d20 + this value)",
   "selected.edit": "Edit",
+  "selected.otherSheet": "Only the owner and the GM can see the sheet (spells, resources, attacks and items).",
   "selected.editTip": "Change name, HP, AC, initiative, abilities, color and avatar",
   "selected.offMap": "Remove from map",
   "selected.onMap": "Place on map",
