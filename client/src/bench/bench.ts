@@ -673,6 +673,23 @@ export async function repeatZoom(times: number): Promise<ScenarioResult[]> {
   }
 }
 
+/** O arraste rápido (`fastPan`, B-63) `times` vezes na cena pesada, uma medida por vez (para comparar sem ruído). */
+export async function repeatFastPan(times: number): Promise<ScenarioResult[]> {
+  await checkConnections();
+  const scene = await buildBenchScene();
+  try {
+    const results: ScenarioResult[] = [];
+    for (let index = 0; index < times; index++) {
+      fitMap();
+      await settle();
+      results.push(await measure(fastPanScenario));
+    }
+    return results;
+  } finally {
+    await removeBenchScene(scene);
+  }
+}
+
 /** Só os traços de água do "água 50×", `times` vezes, na cena pesada (para achar de onde vêm os quadros lentos). */
 export async function repeatWater(times: number): Promise<ScenarioResult> {
   await checkConnections();
