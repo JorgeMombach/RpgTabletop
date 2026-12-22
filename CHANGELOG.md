@@ -9,6 +9,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Alterado
 
 - **Som do clima pelo relógio do céu:** o botão do som embaixo do relógio (por exemplo, *Chuva*) não some mais quando o som começa: fica aceso enquanto toca, e um clique desliga. Trocar o clima troca o som junto (chuva para neve passa ao som do vento; chuva para chuva forte continua sem recomeçar), e tirar o clima ou escolher um sem som (névoa, calor) desliga. Só mexe no som do clima: música, segundo ambiente ou outro ambiente escolhido no painel *Jogar* continuam tocando. O relógio e o painel *Jogar* mostram sempre o mesmo som.
+- **Carregar uma sessão começa com o log vazio:** o arquivo de sessão não guarda mais as rolagens e mensagens do log. Ao carregar, a mesa volta inteira (personagens, vida, fichas, mobs, cenas, mapa), mas o log fica limpo e cada noite de jogo tem as próprias rolagens. Os dados 3D e os avisos também não repetem as rolagens da sessão anterior ao carregar. Arquivos salvos em versões anteriores continuam abrindo, e o log que eles trazem fica de fora.
 
 ### Corrigido
 

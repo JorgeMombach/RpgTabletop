@@ -79,16 +79,18 @@ describe("salvar e carregar sessão", () => {
 
     const after = ctx.server.store.game;
     const gmId = [...ctx.server.store.players.values()].find((p) => p.role === "gm")!.id;
-    // Dono do personagem e autores do log mudam de id (jogadores novos); o resto é igual.
+    // Dono do personagem muda de id (jogadores novos); o log não vai no arquivo (B-54); o resto é igual.
     const strip = (game: typeof before) => {
       const copy: typeof before = JSON.parse(JSON.stringify(game));
       copy.allies.forEach((a) => delete a.ownerId);
       copy.battle.effects.forEach((e) => (e.ownerId = ""));
-      copy.log.forEach((e) => (e.authorId = ""));
+      copy.log = [];
       copy.battle.map.imageVersion = 0;
       return copy;
     };
     assert.deepEqual(strip(after), strip(before));
+    assert.ok(before.log.length > 0, "a sessão salva tinha rolagens");
+    assert.deepEqual(after.log, [], "a sessão carregada começa com o log vazio");
     assert.equal(after.battle.map.image, PNG);
     assert.equal(after.allies.find((a) => a.id === thorin)?.hp, 22);
     assert.equal(after.battle.combat.active, true);
@@ -132,6 +134,37 @@ describe("salvar e carregar sessão", () => {
     const json = JSON.stringify(await exportFile(g));
     for (const p of ctx.server.store.players.values()) assert.ok(!json.includes(p.token), "token de " + p.name);
     assert.ok(!json.includes(ctx.server.host.gmKey));
+  });
+
+  // B-54: cada sessão de jogo tem as próprias rolagens; o arquivo guarda a mesa, não o que foi rolado.
+  it("o arquivo não leva o log, e carregar por cima de uma mesa em andamento limpa o log dela", async () => {
+    const { g, ana } = await busySession();
+    const file = await exportFile(g);
+    assert.deepEqual(file.game.log, [], "log vazio no arquivo (o campo fica, para versões antigas abrirem)");
+
+    await act(ana, "dice:roll", { expr: "1d6", kind: "damage" });
+    assert.ok(ctx.server.store.game.log.length > 0);
+    const seen = stateWhere(ana, (s) => s.log.length === 0);
+    assert.ok((await importFile(g, file)).ok);
+    assert.deepEqual(ctx.server.store.game.log, []);
+    await seen;
+  });
+
+  it("arquivo salvo antes do B-54, com o log dentro, abre e o log fica de fora", async () => {
+    const { g } = await busySession();
+    const old = await exportFile(g);
+    // Como a 2.18 salvava: as rolagens da noite, um sussurro e até uma linha que a versão atual nem conhece.
+    old.game.log = [
+      { id: "l1", ts: 1_790_000_000_000, authorId: old.players[0].id, author: "Ana", text: "1d20+5 = 22", roll: { expr: "1d20+5", mode: "normal", terms: [{ kind: "dice", sign: 1, count: 1, faces: 20, rolls: [17] }, { kind: "const", sign: 1, value: 5 }], total: 22 } },
+      { id: "l2", ts: 1_790_000_000_001, authorId: old.players[0].id, author: "Mestre", text: "psiu", chat: true, whisper: { to: "gm", toName: "Mestre" } },
+      { id: "l3", ts: 1_790_000_000_002, authorId: old.players[0].id, author: "Mestre", text: "algo futuro", ...{ campoNovo: { x: 1 } } },
+    ];
+    await restart();
+    const g2 = await gm();
+    const res = await importFile(g2, JSON.parse(JSON.stringify(old)));
+    assert.ok(res.ok, res.ok ? "" : res.error);
+    assert.deepEqual(ctx.server.store.game.log, []);
+    assert.equal(ctx.server.store.game.allies.length, 1, "o resto da mesa volta");
   });
 
   it("arquivo inválido ou de formato futuro é recusado com mensagem clara, sem mexer no estado", async () => {
