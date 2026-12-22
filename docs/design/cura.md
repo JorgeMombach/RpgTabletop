@@ -1,6 +1,6 @@
 # Cura e uso de itens no mapa
 
-Desenho do B-67, feito com o dono em 2026-12-22 para a versão 2.19 (branch `feat/ajustes-2.19`). **Status: decisões tomadas na conversa; documento e página de teste esperando o dono aprovar.** As decisões marcadas *(chamada minha)* foram propostas por mim e ainda não foram aprovadas uma a uma.
+Desenho do B-67, feito com o dono em 2026-12-22 para a versão 2.19 (branch `feat/ajustes-2.19`). **Status: documento e página de teste aprovados pelo dono em 2026-12-22; próximo passo é a fase 2 (contrato e servidor).** As decisões marcadas *(chamada minha)* foram propostas por mim e aprovadas junto com o documento.
 
 ## Por quê
 
@@ -83,7 +83,7 @@ O dono perguntou: "como ficam os efeitos em uso de itens (poções, itens de cur
 
 ## Página de teste
 
-[cura-teste.html](cura-teste.html) (`npm run paginas`). **Status: pronta em 2026-12-22, esperando o dono aprovar.**
+[cura-teste.html](cura-teste.html) (`npm run paginas`). **Status: aprovada em 2026-12-22, com o padrão *Só o anel*.**
 
 - **Cena:** um personagem e um aliado num chão escuro, nos três formatos de token (aliado, mob, NPC).
 - **Controles:** *Aplicar +9* (o brilho com o número, como vai ficar no app); *Dano −7* (o que já existe, para comparar); *Poção em si mesmo* (estrelinhas sem viagem e, logo depois, o brilho); *Cura no aliado* (a bola de cura indo até ele e, ao aplicar, o brilho); *Reduzir efeitos*; câmera lenta.
