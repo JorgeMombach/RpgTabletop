@@ -16,10 +16,17 @@ const PREV_KEY = requireHotkey("combat.prev");
 /** A janela de ajuda dos atalhos (`?` ou o botão da barra do topo). */
 export const useShortcutsHelp = create<{ open: boolean }>(() => ({ open: false }));
 
-/** Foco num campo de texto (ou janela aberta): os atalhos de uma letra não valem. */
+/** Peças que andam com as setas quando têm o foco (abas, controle deslizante, divisor das colunas, listas, menus). */
+const ARROW_WIDGET = "[role=tab], [role=slider], [role=separator], [role=radio], [role=option], [role=menuitem], [role=listbox], [role=menu]";
+
+/**
+ * Foco num campo de texto (ou janela aberta): os atalhos de uma letra não valem. As setas também ficam com a peça
+ * focada que já as usa (B-65): sem isso, mexer na largura da coluna pelo teclado também andava o token escolhido.
+ */
 export function typingOrDialog(e: KeyboardEvent): boolean {
-  const el = e.target as HTMLElement | null;
+  const el = e.target instanceof HTMLElement ? e.target : null;
   if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return true;
+  if (e.key.startsWith("Arrow") && (e.defaultPrevented || el?.closest(ARROW_WIDGET))) return true;
   return !!document.querySelector(".mantine-Modal-content, .token-menu");
 }
 

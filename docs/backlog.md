@@ -195,12 +195,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `ownerId` do combatente (`shared/src/types.ts`), ação nova em `server/src/actions/combatants.ts`, `shared/src/events.ts`; skill `acao-nova`.
 - **Notas:** —
 
-### B-65 — Mover token com as setas (P) · pronto para fazer
+### B-65 — Mover token com as setas (P) · feito, na branch `feat/ajustes-2.19`
 - **Por quê:** cada seta do teclado move o token selecionado uma casa.
 - **Pronto quando:** com um token selecionado, as setas movem uma casa (no hexágono, decidir com o dono as direções); respeita a permissão (jogador só os próprios); não rouba as setas de campos de texto.
 - **Testes:** em tela (mestre e jogador; grid quadrado e hex); servidor já valida o movimento.
 - **Onde mexer:** `client/src/components/Shortcuts.tsx`, ação de mover token; [design/tokens-movimento.md](design/tokens-movimento.md).
-- **Notas:** —
+- **Notas:** (2026-12-22) As setas já existiam desde os atalhos de teclado (`BattleMap.tsx`, atalho do token: soma 1 na coluna ou linha e manda `token:move`; `canMove` no cliente, permissão no servidor) e funcionavam no quadrado e no hex. Conferido no app com mestre e jogador (o jogador move o próprio aliado, não o mob), nos três grids. **Hex decidido com o dono:** fica o zigue-zague (uma direção reta, a outra alternando as duas diagonais), registrado em [design/tokens-movimento.md](design/tokens-movimento.md). **Corrigido:** com o foco na borda entre a coluna e o mapa (ou numa aba ou num controle deslizante), a seta mexia na peça e andava o token junto. Agora `typingOrDialog` (`client/src/components/Shortcuts.tsx`) devolve verdadeiro para seta com `defaultPrevented` ou com foco numa peça de papel aba, slider, separador, rádio, opção, menu ou lista. O `BattleMap.tsx` não foi mexido. A ajuda (`?`) já tinha *Andar uma casa* e o README já citava as setas. Teste novo em `server/test/grid-geometry.test.ts` (o passo das setas cai numa casa vizinha e o zigue-zague volta ao eixo). A parte do foco não tem teste unitário (os testes rodam sem DOM): foi conferida na tela. A tela de celular (`MobileShell`) não tem atalhos de teclado, de propósito.
 
 ### B-66 — Sussurro entre jogadores (P) · pronto para fazer
 - **Por quê:** hoje só mestre → jogador e jogador → mestre. Os jogadores querem mandar mensagem secreta uns aos outros.
