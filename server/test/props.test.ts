@@ -118,6 +118,22 @@ describe("objetos no mapa", () => {
     assert.equal(props()[5].rotation, 135);
   });
 
+  it("2.19, mobília de taverna: entra no chão, só a prateleira de garrafas e a lareira atrapalham a visão, e gira", async () => {
+    const { g } = await setup();
+    const kinds = ["counter", "bench", "stool", "longTable", "roundTable", "bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable", "tableware"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
+    assert.equal(ids.length, kinds.length);
+    assert.deepEqual(props().map((p) => p.kind), [...kinds]);
+    assert.equal(props().filter((p) => p.above).length, 0);
+    assert.deepEqual(
+      props().filter((p) => p.blocks).map((p) => p.kind),
+      ["bottleShelf", "fireplace"],
+    );
+    // em pé, cada giro é uma forma à parte no desenho: o giro livre vale
+    assert.ok((await act(g, "prop:update", { id: ids[0], rotation: 90 })).ok);
+    assert.equal(props()[0].rotation, 90);
+  });
+
   it("mexer: lugar, tamanho, giro, semente, camada e bloqueio; valor inválido não muda nada", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "prop:add", { kind: "crate", col: 1, row: 1 }));

@@ -17,7 +17,6 @@ import { WallOptions } from "../map/WallShape";
 import { setTool, useApp, type MapTool } from "../store";
 import { FrameOptions } from "./FrameOptions";
 import { SceneGenDialog } from "./SceneGenDialog";
-import { sceneGenUnlocked } from "./sceneGenLock";
 import { openSceneGen } from "./sceneGenStore";
 import { TipTitle } from "./TipTitle";
 import { useGmMode } from "./gmMode";
@@ -126,13 +125,11 @@ export const BuildDock = memo(function BuildDock() {
                   <IconFrame size={18} />
                 </ActionIcon>
               </Tooltip>
-              {sceneGenUnlocked && (
-                <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
-                  <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
-                    <IconWand size={18} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
+              <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
+                <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
+                  <IconWand size={18} />
+                </ActionIcon>
+              </Tooltip>
             </Stack>
           </Paper>
           {title && (

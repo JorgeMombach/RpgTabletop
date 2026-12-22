@@ -81,10 +81,7 @@ async function openTable() {
   splash();
   try {
     const running = await bootServer();
-    // Trava do gerador na 2.18 (B-50 tira): `--gerador` libera a janela neste computador (`client/src/components/sceneGenLock.ts`).
-    const tableUrl = new URL(running.local);
-    if (args.includes("--gerador")) tableUrl.searchParams.set("gerador", "liberar");
-    await win?.loadURL(tableUrl.toString());
+    await win?.loadURL(running.local);
   } catch (err) {
     splash(err instanceof ConfigError ? `${err.message}\n${HELP}` : (err as Error).message);
   }

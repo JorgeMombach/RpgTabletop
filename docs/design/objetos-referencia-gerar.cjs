@@ -31,6 +31,8 @@ const parts = [
   extract(shapesSource, "Hit well("),
   extract(shapesSource, "Hit statue("),
   extract(shapesSource, "Hit tent("),
+  extract(shapesSource, "Hit tableShape("),
+  extract(shapesSource, "Hit shelf("),
 ];
 let glsl = parts.join("\n\n").replace(/\$\{PROP_MATERIALS\.(\w+)\}/g, (_, name) => {
   if (!MATERIALS[name]) throw new Error("material " + name);
@@ -49,6 +51,7 @@ ${glsl}
 OBJETOS_REFERENCIA.SHAPE_CALL = {
   boulder: "boulder(q, seed)", barrel: "barrel(q, seed)", cart: "cart(q, seed)", crates: "crates(q, seed)",
   log: "logShape(q, seed)", stump: "stump(q, seed)", well: "well(q, seed)", statue: "statue(q, seed)", tent: "tent(q, seed)",
+  table: "tableShape(q, seed)", shelf: "shelf(q, seed)",
 };
 `;
 fs.writeFileSync(path.join(root, "docs/design/objetos-referencia-glsl.js"), out);

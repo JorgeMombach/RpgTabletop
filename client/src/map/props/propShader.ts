@@ -4,6 +4,7 @@ import { HEIGHT_CODE } from "../ground/heightCode";
 import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
 import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A, PROP_SHAPES_LOT_B } from "./propShapesNew";
+import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_KITCHEN } from "./propShapesTavern";
 
 /**
  * Objetos na placa de vídeo (docs/design/objetos.md), portados da página aprovada (`docs/design/objetos-teste.html`).
@@ -231,13 +232,33 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   coins: "coins(q, seed)",
   pottery: "pottery(q, seed)",
   tapestry: "tapestry(q, seed)",
+  // 2.19 (B-49), mobília de taverna (propShapesTavern.ts)
+  counter: "counter(q, seed)",
+  bench: "bench(q, seed)",
+  stool: "stool(q, seed)",
+  longTable: "longTable(q, seed)",
+  roundTable: "roundTable(q, seed)",
+  bottleShelf: "bottleShelf(q, seed)",
+  aleCask: "aleCask(q, seed)",
+  fireplace: "fireplace(q, seed)",
+  kitchenStove: "kitchenStove(q, seed)",
+  kitchenTable: "kitchenTable(q, seed)",
+  tableware: "tableware(q, seed)",
 };
 
 /** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
 const LOT_A: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat", "sailboat", "wreckage", "skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"]);
 const LOT_B: ReadonlySet<PropKind> = new Set<PropKind>(["campfireOut", "cartTipped", "barrelBroken", "crateBroken", "fence", "signpost", "bedroll", "shackles", "cage", "coins", "pottery", "tapestry"]);
-const newShapes = (kind: PropKind) =>
-  LOT_A.has(kind) ? PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A : LOT_B.has(kind) ? PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_B : "";
+/** Mobília de taverna (B-49): o salão e as paredes e cozinha (cada lote só nos programas dele). */
+const LOT_HALL: ReadonlySet<PropKind> = new Set<PropKind>(["counter", "bench", "stool", "longTable", "roundTable", "tableware"]);
+const LOT_KITCHEN: ReadonlySet<PropKind> = new Set<PropKind>(["bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable"]);
+function newShapes(kind: PropKind): string {
+  if (LOT_A.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A;
+  if (LOT_B.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_B;
+  if (LOT_HALL.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_TAVERN_HALL;
+  if (LOT_KITCHEN.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_TAVERN_KITCHEN;
+  return "";
+}
 
 /**
  * Objetos em pé, desenhados um pouco de lado (LEAN, propShapesNew.ts): a altura do mais alto (casas) e a de onde o "de
@@ -251,6 +272,19 @@ const STANDING: Record<UprightKind, { top: number; base: number }> = {
   cage: { top: 0.95, base: 0 },
   pottery: { top: 0.6, base: 0 },
   coins: { top: 0.35, base: 0 },
+  // 2.19 (B-49): o mais alto conta a louça, as garrafas e a chaminé
+  counter: { top: 1.25, base: 0 },
+  bench: { top: 0.47, base: 0 },
+  stool: { top: 0.74, base: 0 },
+  longTable: { top: 0.98, base: 0 },
+  roundTable: { top: 0.96, base: 0 },
+  bottleShelf: { top: 1.72, base: 0 },
+  aleCask: { top: 0.75, base: 0 },
+  fireplace: { top: 1.85, base: 0 },
+  kitchenStove: { top: 1.85, base: 0 },
+  kitchenTable: { top: 1.55, base: 0 },
+  // em cima do tampo (o do balcão é o mais alto); a subida é contada do chão, como nos móveis
+  tableware: { top: 1.3, base: 0 },
 };
 /** Alturas procuradas por ponto no preparo dos tipos em pé. */
 const STANDING_STEPS = 16;
