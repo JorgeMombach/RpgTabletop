@@ -19,6 +19,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- **Log de rolagens em outra janela no app do mestre:** no app do mestre, o botão de abrir o log numa janela própria abria uma janela vazia, e o log continuava no painel *Dados*. Agora a janela mostra o log, acompanha as rolagens novas e dá para arrastá-la para outro monitor, como no navegador.
 - **Relógio do jogo preso na noite:** na tela do mestre, o mapa podia ficar parado na hora em que se girava o relógio do céu (por exemplo, de noite para sempre), mesmo com a hora do jogo andando no painel *Relógio*. Acontecia quando o giro não terminava direito: começar com o botão direito do mouse, fechar o relógio com Esc no meio do giro ou trocar de janela segurando o botão. Agora só o botão esquerdo gira, e fechar o relógio ou perder o ponteiro termina o giro: o mapa volta a seguir a hora do jogo.
 
 ## [2.18.1] - 2026-12-17
