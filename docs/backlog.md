@@ -197,12 +197,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 > **Melhorias novas de 2026-12-19:** depois das correções e dos itens do gerador.
 
-### B-64 — Passar personagem de um jogador para outro (P) · pronto para fazer
+### B-64 — Passar personagem de um jogador para outro (P) · feito, na branch claude/musing-hofstadter-1a9052 (para juntar na feat/ajustes-2.19)
 - **Por quê:** na segunda sessão um amigo entrou com um nome diferente do da primeira e foi preciso um contorno. O mestre deve poder passar um personagem vinculado para outro jogador (outro nome).
 - **Pronto quando:** o mestre escolhe o personagem e o novo dono (jogador conectado); o personagem passa com ficha, magias e itens; só o mestre pode; o jogador novo vê a ficha completa e o antigo deixa de ver.
 - **Testes:** unitário em `server/test/` (só mestre; ficha chega ao novo dono pelo filtro de `view.ts` e some do antigo).
 - **Onde mexer:** `ownerId` do combatente (`shared/src/types.ts`), ação nova em `server/src/actions/combatants.ts`, `shared/src/events.ts`; skill `acao-nova`.
-- **Notas:** —
+- **Notas:** ação nova `ally:transfer { id, playerId }` (`server/src/actions/combatants.ts`): só mestre; recusa mob/NPC, conjurado (vai junto com quem conjurou), jogador desconectado, mestre, o próprio dono e **quem já tem personagem** (um por jogador, como no `ally:create`: o resto do app procura "o" personagem de cada um). Troca o `ownerId` do personagem, dos conjurados dele e dos efeitos que ele conjurou (se eram do dono antigo) e escreve no log "{name} agora é de {player}.". O filtro de `view.ts` não mudou: ele já decide pela `ownerId`, então a ficha passa a ir ao novo dono e some do antigo. Interface: *Mais* > *Passar para outro jogador…* no painel Selecionado (mestre, só personagem), janela `client/src/components/TransferAllyModal.tsx`. Teste: `server/test/ally-transfer.test.ts`. Arquivo de sessão: nada novo (o `ownerId` já ia).
 
 ### B-65 — Mover token com as setas (P) · feito, na branch `feat/ajustes-2.19`
 - **Por quê:** cada seta do teclado move o token selecionado uma casa.
@@ -211,12 +211,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/Shortcuts.tsx`, ação de mover token; [design/tokens-movimento.md](design/tokens-movimento.md).
 - **Notas:** (2026-12-22) As setas já existiam desde os atalhos de teclado (`BattleMap.tsx`, atalho do token: soma 1 na coluna ou linha e manda `token:move`; `canMove` no cliente, permissão no servidor) e funcionavam no quadrado e no hex. Conferido no app com mestre e jogador (o jogador move o próprio aliado, não o mob), nos três grids. **Hex decidido com o dono:** fica o zigue-zague (uma direção reta, a outra alternando as duas diagonais), registrado em [design/tokens-movimento.md](design/tokens-movimento.md). **Corrigido:** com o foco na borda entre a coluna e o mapa (ou numa aba ou num controle deslizante), a seta mexia na peça e andava o token junto. Agora `typingOrDialog` (`client/src/components/Shortcuts.tsx`) devolve verdadeiro para seta com `defaultPrevented` ou com foco numa peça de papel aba, slider, separador, rádio, opção, menu ou lista. O `BattleMap.tsx` não foi mexido. A ajuda (`?`) já tinha *Andar uma casa* e o README já citava as setas. Teste novo em `server/test/grid-geometry.test.ts` (o passo das setas cai numa casa vizinha e o zigue-zague volta ao eixo). A parte do foco não tem teste unitário (os testes rodam sem DOM): foi conferida na tela. A tela de celular (`MobileShell`) não tem atalhos de teclado, de propósito.
 
-### B-66 — Sussurro entre jogadores (P) · pronto para fazer
+### B-66 — Sussurro entre jogadores (P) · feito, na branch claude/musing-hofstadter-1a9052 (para juntar na feat/ajustes-2.19)
 - **Por quê:** hoje só mestre → jogador e jogador → mestre. Os jogadores querem mandar mensagem secreta uns aos outros.
 - **Pronto quando:** jogador escolhe outro jogador no sussurro; só remetente e destinatário recebem (decidir com o dono se o mestre vê também); validado no servidor.
 - **Testes:** unitário (`chat:send` de jogador para jogador chega só a quem deve).
 - **Onde mexer:** `server/src/actions/dice.ts` (`chat:send`, hoje recusa com "Sussurro é só com o mestre."), filtro do log em `server/src/view.ts`, `client/src/components/ChatBar.tsx`.
-- **Notas:** —
+- **Notas:** **decisão do dono (2026-12-22): o mestre também vê** o sussurro entre jogadores, como "sussurro de A para B"; os outros jogadores não recebem. `chat:send` aceita `to` = id de outro jogador (recusa o próprio id e quem não existe: "Sussurre para outro jogador ou para o mestre."). O filtro de `view.ts` não mudou: o jogador já só recebia sussurro que escreveu ou que era para ele, e o mestre recebe o log inteiro. Client: `ChatBar.tsx` lista os outros jogadores também para o jogador (a mesma barra serve à janela do log de fora); `whisperLabel` em `RollLog.tsx` mostra "sussurro para você" a quem recebe de jogador e "sussurro para Bruno" ao mestre (o autor já aparece na linha); `session.ts` só avisa (toast) quem recebe, não o mestre que só acompanha. Teste: `server/test/chat.test.ts` (chega a quem escreveu, a quem recebe e ao mestre; o terceiro não).
 
 ### B-62 — Investigar: desempenho no celular (M) · adiado (ninguém joga pelo celular por enquanto, 2026-12-22)
 - **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.

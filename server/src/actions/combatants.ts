@@ -527,6 +527,28 @@ export const combatantHandlers: HandlerMap = {
     return [ally.id];
   },
 
+  "ally:transfer": (store, player, payload) => {
+    requireGm(player);
+    const ally = findCombatant(store, payload?.id);
+    if (ally.type !== "ally") fail("Só personagens dos jogadores passam de dono.");
+    if (ally.summonerId) fail("Conjurado acompanha quem conjurou: passe o personagem dele.");
+    const target = store.players.get(requireString(payload.playerId, "Jogador"));
+    if (!target || target.role !== "player" || target.sockets.size === 0) fail("Escolha um jogador conectado.");
+    if (ally.ownerId === target.id) fail("{name} já é de {player}.", { name: ally.name, player: target.name });
+    // Um personagem por jogador (como em "ally:create"): o resto do app procura "o" personagem de cada um.
+    if (store.game.allies.some((a) => a.ownerId === target.id && !a.summonerId)) {
+      fail("{player} já tem um personagem.", { player: target.name });
+    }
+    const from = ally.ownerId;
+    // Vão junto os conjurados dele e os efeitos que ele conjurou (o novo dono passa a mexer neles).
+    const moved = new Set([ally.id, ...store.game.allies.filter((a) => a.summonerId === ally.id).map((a) => a.id)]);
+    for (const a of store.game.allies) if (moved.has(a.id)) a.ownerId = target.id;
+    for (const e of store.game.battle.effects) {
+      if (e.casterId && moved.has(e.casterId) && e.ownerId === from) e.ownerId = target.id;
+    }
+    logSystem(store, "{name} agora é de {player}.", { name: ally.name, player: target.name });
+  },
+
   "ally:remove": (store, player, { id }) => {
     const ally = editable(store, player, id);
     if (ally.type !== "ally") fail("Use a remoção de mob.");

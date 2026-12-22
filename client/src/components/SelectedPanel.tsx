@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Divider, Group, Menu, Stack, Text, Tooltip } from "@mantine/core";
-import { IconArrowBarToDown, IconBook2, IconCheck, IconChevronUp, IconCircleDashed, IconDots, IconEye, IconEyeOff, IconFlame, IconLock, IconMapPin, IconPencil, IconPointer, IconTrash, IconWand, IconX } from "@tabler/icons-react";
+import { IconArrowBarToDown, IconBook2, IconCheck, IconChevronUp, IconCircleDashed, IconDots, IconEye, IconEyeOff, IconFlame, IconLock, IconMapPin, IconPencil, IconPointer, IconTrash, IconUserShare, IconWand, IconX } from "@tabler/icons-react";
 import { ALLY_COLORS, MOB_COLORS, NPC_COLORS, type ClientState, type Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";
@@ -24,6 +24,7 @@ import { ResourceCounters, SheetTabs } from "./SheetTabs";
 import { SlotPips } from "./MagicSection";
 import { EmptyState } from "./EmptyState";
 import { Panel } from "./Panel";
+import { TransferAllyModal } from "./TransferAllyModal";
 
 /** Coloca o token no quadrado livre mais perto do centro da visão do mapa. */
 export function placeOnMap(state: ClientState, id: string) {
@@ -94,6 +95,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
   const gm = state.self.role === "gm";
   const mobile = useMobileLayout(gm);
   const [auraOpen, setAuraOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   // Regras da mesa: em combate, fora da vez, o jogador não mexe no mapa nem invoca. `data-disabled`
   // (e não `disabled`) para o tooltip explicar o porquê.
   const moveLocked = turnLocked(state, "moveOnTurn");
@@ -151,6 +153,11 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
             <Menu.Item leftSection={<IconCircleDashed size={14} />} title={t("aura.tip")} onClick={() => setAuraOpen(true)}>
               {c.aura ? t("aura.labelOn", { feet: c.aura }) : t("aura.label")}…
             </Menu.Item>
+            {gm && c.type === "ally" && !c.summonerId && (
+              <Menu.Item leftSection={<IconUserShare size={14} />} title={t("transfer.tip")} onClick={() => setTransferOpen(true)}>
+                {t("transfer.menu")}…
+              </Menu.Item>
+            )}
             {gm && c.type !== "ally" && (
               <Menu.Item
                 leftSection={c.hidden ? <IconEye size={14} /> : <IconEyeOff size={14} />}
@@ -163,6 +170,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
           </Menu.Dropdown>
         </Menu>
         <AuraControl c={c} opened={auraOpen} onOpenChange={setAuraOpen} />
+        {gm && c.type === "ally" && <TransferAllyModal state={state} c={c} opened={transferOpen} onClose={() => setTransferOpen(false)} />}
       </Group>
       <Button variant="subtle" color="red" leftSection={<IconTrash size={14} />} onClick={() => void removeCombatant(c)}>
         {t("common.remove")}

@@ -9,8 +9,8 @@ import { useApp } from "../store";
 const ALL = "all";
 
 /**
- * Mensagem no log (Passo 6): para todos ou um sussurro. O jogador sussurra só para o mestre; o mestre, para
- * cada jogador (o servidor confere). Fica em cima do log, no painel Dados, no log flutuante e na janela do log.
+ * Mensagem no log (Passo 6): para todos ou um sussurro. O jogador sussurra para o mestre ou para outro jogador
+ * (B-66; o mestre também vê esse); o mestre, para cada jogador (o servidor confere). Fica em cima do log, no painel Dados, no log flutuante e na janela do log.
  */
 export function ChatBar() {
   const t = useT();
@@ -23,17 +23,14 @@ export function ChatBar() {
   if (!self || !players) return null;
   const gm = self.role === "gm";
 
-  const data = [
-    { value: ALL, label: t("chat.all") },
-    ...(gm
-      ? players
-          .filter((p) => p.role === "player")
-          .map((p) => {
-            const char = allies?.find((a) => a.ownerId === p.id && !a.summonerId);
-            return { value: p.id, label: char && char.name !== p.name ? `${p.name} (${char.name})` : p.name };
-          })
-      : [{ value: "gm", label: t("chat.toGm") }]),
-  ];
+  // Os outros jogadores, com o personagem ao lado do nome ("Ana (Thalia)").
+  const others = players
+    .filter((player) => player.role === "player" && player.id !== self.id)
+    .map((player) => {
+      const char = allies?.find((ally) => ally.ownerId === player.id && !ally.summonerId);
+      return { value: player.id, label: char && char.name !== player.name ? `${player.name} (${char.name})` : player.name };
+    });
+  const data = [{ value: ALL, label: t("chat.all") }, ...(gm ? [] : [{ value: "gm", label: t("chat.toGm") }]), ...others];
   // O jogador escolhido saiu da sessão: volta para todos.
   const target = data.some((d) => d.value === to) ? to : ALL;
 

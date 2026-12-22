@@ -239,11 +239,16 @@ export function naturalD20(terms: RollTerm[]): number | null {
   return d.rolls.find((_, j) => !d.dropped?.includes(j)) ?? null;
 }
 
-/** Etiqueta do sussurro, do ponto de vista de quem lê ("sussurro para Ana", "sussurro do mestre"…). */
+/**
+ * Etiqueta do sussurro, do ponto de vista de quem lê ("sussurro para Ana", "sussurro do mestre"…). O mestre vê
+ * também o sussurro entre jogadores (B-66): com o autor na linha, fica "Bruno · sussurro para Ana".
+ */
 function whisperLabel(e: LogEntry, selfId: string): string {
   const w = e.whisper!;
   if (e.authorId === selfId) return w.to === "gm" ? tr("log.whisperToGm") : tr("log.whisperTo", { name: w.toName });
-  return w.to === "gm" ? tr("log.whisperToYou") : tr("log.whisperFromGm");
+  if (w.to === selfId) return e.gm ? tr("log.whisperFromGm") : tr("log.whisperToYou");
+  if (w.to === "gm") return tr("log.whisperToYou");
+  return tr("log.whisperTo", { name: w.toName });
 }
 
 /** Como o dado aparece no log: Fate vira +, − ou espaço em branco (0). */

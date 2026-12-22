@@ -213,7 +213,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
 
 /**
  * Entrada do log que um jogador recebe: rolagem oculta do mestre e rolagem secreta só para quem rolou;
- * sussurro (Passo 6) só para quem escreveu e quem recebe (o mestre recebe tudo, nem passa por aqui).
+ * sussurro (Passo 6; entre jogadores, B-66) só para quem escreveu e quem recebe (o mestre recebe tudo, inclusive o
+ * sussurro entre jogadores, e nem passa por aqui).
  */
 function visibleEntry(e: LogEntry, playerId: string): boolean {
   if (e.whisper) return e.authorId === playerId || e.whisper.to === playerId;

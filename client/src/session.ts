@@ -139,9 +139,11 @@ socket.on("state:full", (incoming) => {
   const gm = state.self.role === "gm";
   for (const e of state.log) {
     if (seen.has(e.id)) continue;
-    // Sussurro que chegou (Passo 6): avisa, o log pode estar fechado.
-    if (e.whisper && e.authorId !== state.self.id) {
-      toast({ kind: "info", text: t("chat.whisperToast", { name: rollerName(e), text: e.text }) }, 10_000);
+    // Sussurro que chegou (Passo 6): avisa, o log pode estar fechado. O entre jogadores que o mestre só acompanha
+    // (B-66) fica no log, sem aviso: não é para ele.
+    if (e.whisper) {
+      const forMe = e.whisper.to === state.self.id || (gm && e.whisper.to === "gm");
+      if (forMe && e.authorId !== state.self.id) toast({ kind: "info", text: t("chat.whisperToast", { name: rollerName(e), text: e.text }) }, 10_000);
       continue;
     }
     if (!e.system) continue;
