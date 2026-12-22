@@ -206,9 +206,11 @@ export interface ActionPayloads {
    * Com combate ativo, jogador só rola na própria vez, num pedido do mestre ou na reação (E16).
    */
   /** `name`: o que rolou (arma, magia, habilidade), na frente do rótulo no log: "Bola de fogo · Dano". */
-  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string; /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque ou dano. */ targetIds?: string[]; targetEffectId?: string; fx?: AttackFx };
+  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string; /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque, dano ou cura. */ targetIds?: string[]; targetEffectId?: string; fx?: AttackFx };
   /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */
   "roll:outcome": { logId: string; outcome: AttackOutcome | null };
+  /** B-67: soma o total de uma cura do log na vida de um dos alvos; só quem edita o alvo, uma vez por alvo. */
+  "roll:apply": { logId: string; targetId: string };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */
@@ -283,6 +285,8 @@ export interface ActionPayloads {
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };
+  /** B-67: usar item de cura (dano + efeito cura): rola a cura nos alvos (sem alvo, no dono) e tira 1 da quantidade. */
+  "item:use": { id: string; itemId: string; targetIds?: string[]; fx?: AttackFx };
   /** Moedas: substitui as quantidades (vazio = 0). */
   "coins:set": { id: string; coins: Coins };
   /** `rounds` ausente ou `null` = sem duração (fica até alguém tirar). */

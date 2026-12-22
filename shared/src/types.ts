@@ -394,8 +394,8 @@ export interface RollsState {
   outside: OutsideRolls;
 }
 
-/** Bloco de rolagem usado no combate (E16). */
-export type RollKind = "attack" | "damage";
+/** Bloco de rolagem usado no combate (E16); cura (B-67) é aplicada pelo log, não sozinha. */
+export type RollKind = "attack" | "damage" | "heal";
 
 /**
  * Efeito de ataque no mapa (B-30, docs/design/ataques.md): só desenho, o app não aplica nada (ADR-06).
@@ -504,6 +504,8 @@ export interface LogEntry {
   fx?: AttackFx;
   /** Acertou ou errou, marcado depois (só em ataque); rolar o dano no mesmo alvo marca acertou. */
   outcome?: AttackOutcome;
+  /** Cura (B-67): os alvos que já receberam o total (`roll:apply`), cada um uma vez. Filtrado como `targetIds`. */
+  applied?: string[];
 }
 
 /** Pedaço de texto do log: modelo em português e valores. */

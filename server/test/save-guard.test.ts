@@ -128,6 +128,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     targetEffectId: "ef1",
     fx: { element: "fogo", form: "feixe" },
     outcome: "miss",
+    applied: ["lia"],
   };
   // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar); cena fechada: luz de noite, mesmo com lua.
   const weather: Required<WeatherState> = { kind: "storm", intensity: 0.8, wind: -20, minutes: 21 * 60 + 15, moon: true, indoor: true, light: "night", startedAt: 1_790_000_000_000 };

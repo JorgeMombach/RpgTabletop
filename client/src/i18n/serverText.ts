@@ -7,7 +7,7 @@
  */
 export const SERVER_TEXT: Record<string, [string, string]> = {
   // Ataque com alvo (B-30).
-  "Alvo só em ataque ou dano.": ["Targets only on attack or damage rolls.","Objetivo solo en ataque o daño."],
+  "Alvo só em ataque, dano ou cura.": ["Targets only on attack, damage or healing rolls.","Objetivo solo en ataque, daño o curación."],
   "No máximo {n} alvos.": ["At most {n} targets.","Como máximo {n} objetivos."],
   "Alvo repetido.": ["Repeated target.","Objetivo repetido."],
   "Efeito do ataque inválido.": ["Invalid attack effect.","Efecto de ataque no válido."],
@@ -15,6 +15,14 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Rolagem não encontrada.": ["Roll not found.","Tirada no encontrada."],
   "Só dá para marcar acerto ou erro num ataque.": ["Hit or miss can only be marked on an attack.","Solo se puede marcar acierto o fallo en un ataque."],
   "Só quem rolou ou o mestre marca o resultado.": ["Only whoever rolled or the GM can mark the result.","Solo quien tiró o el máster marca el resultado."],
+  // Cura e uso de itens (B-67).
+  "Só dá para aplicar uma cura.": ["Only healing can be applied.", "Solo se puede aplicar una curación."],
+  "Rolagem secreta: só o mestre aplica.": ["Secret roll: only the GM applies it.", "Tirada secreta: solo el máster la aplica."],
+  "Esse combatente não foi alvo dessa cura.": ["That combatant was not a target of this healing.", "Ese combatiente no fue objetivo de esta curación."],
+  "{name} já recebeu essa cura.": ["{name} already received this healing.", "{name} ya recibió esta curación."],
+  "Esse item não cura: dê a ele um dado de cura e o efeito Cura.": ["That item does not heal: give it a healing roll and the Healing effect.", "Ese objeto no cura: dale un dado de curación y el efecto Curación."],
+  "Acabou: {name} está com 0.": ["None left: {name} is at 0.", "Se acabó: {name} está en 0."],
+  "Item de cura não se empunha: use o botão Usar.": ["Healing items are not wielded: use the Use button.", "Los objetos de curación no se empuñan: usa el botón Usar."],
   "Dê um título à entrada.": ["Give the entry a title.","Ponle un título a la entrada."],
   "Título: até {n} letras.": ["Title: up to {n} characters.","Título: hasta {n} letras."],
   "Etiqueta inválida.": ["Invalid tag.","Etiqueta no válida."],
@@ -597,6 +605,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "{name} de {caster} sumiu (duração acabou).": ["{caster}'s {name} vanished (duration ended).", "{name} de {caster} desapareció (duración terminada)."],
   Reação: ["Reaction", "Reacción"],
   Dano: ["Damage", "Daño"],
+  Cura: ["Healing", "Curación"],
   "Dano (crítico)": ["Damage (critical)", "Daño (crítico)"],
   "Dano de {effect}": ["{effect} damage", "Daño de {effect}"],
   "Dano de {effect} ({type})": ["{effect} damage ({type})", "Daño de {effect} ({type})"],

@@ -515,7 +515,7 @@ function logEntry(raw: unknown): LogEntry {
   const as = optText(e.as, "log", 64);
   if (as) out.as = as;
   if (isColor(e.color)) out.color = e.color;
-  if (e.kind === "attack" || e.kind === "damage") out.kind = e.kind;
+  if (e.kind === "attack" || e.kind === "damage" || e.kind === "heal") out.kind = e.kind;
   if (e.roll !== undefined) out.roll = rollResult(e.roll);
   if (e.turn !== undefined) {
     const t = obj(e.turn, "log");
@@ -556,6 +556,11 @@ function logEntry(raw: unknown): LogEntry {
     if (isAttackElement(fx.element) && isAttackForm(fx.form)) out.fx = { element: fx.element, form: fx.form };
   }
   if (e.outcome === "hit" || e.outcome === "miss") out.outcome = e.outcome;
+  // Cura já aplicada (B-67); arquivos antigos não têm.
+  if (e.applied !== undefined) {
+    const applied = list(e.applied, "log", LIMITS.attackTargets).map((id) => requireString(id, "Log"));
+    if (applied.length > 0) out.applied = applied;
+  }
   return out;
 }
 

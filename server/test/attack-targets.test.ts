@@ -78,7 +78,7 @@ describe("rolar com alvo", () => {
     // Payload fora do contrato, como um cliente adulterado mandaria.
     const badFx = JSON.parse('{ "element": "lava", "form": "golpe" }');
     assert.match(errorOf(await act(ana, "dice:roll", { expr: "1d20", kind: "attack", targetIds: [goblin], fx: badFx })), /Efeito do ataque inválido/);
-    assert.match(errorOf(await act(ana, "dice:roll", { expr: "1d20", targetIds: [goblin] })), /Alvo só em ataque ou dano/);
+    assert.match(errorOf(await act(ana, "dice:roll", { expr: "1d20", targetIds: [goblin] })), /Alvo só em ataque, dano ou cura/);
     assert.match(errorOf(await act(ana, "dice:roll", { expr: "1d20", kind: "damage", targetEffectId: "nao-existe" })), /Efeito não encontrado/);
     assert.equal(game().log.length, before, "recusa não deixa linha no log");
   });

@@ -37,6 +37,7 @@ export type ScenarioId =
   | "tokenDrag"
   | "tokenSlide"
   | "attacks"
+  | "heals"
   | "dayCycle"
   | "dayCycleWatch"
   | "wind"
@@ -337,6 +338,20 @@ async function attacksScenario(attackerId: string, targetIds: string[]) {
 }
 
 /**
+ * Curas (B-67): oito curas com dois alvos cada, todas de uma vez (a bola de cura e as estrelinhas), e depois as 16
+ * aplicadas juntas: o brilho subindo e o "+N" nos dois tokens, o pior caso do brilho. Os alvos levam dano antes, para a
+ * vida ter para onde subir.
+ */
+async function healsScenario(healerId: string, targetIds: string[]) {
+  for (const id of targetIds) await act("hp:change", { id, delta: -9 });
+  const rolled = await Promise.all(Array.from({ length: 8 }, () => act("dice:roll", { expr: "1d4", kind: "heal", asId: healerId, targetIds, fx: { element: "cura", form: "feixe" } })));
+  await wait(1600);
+  const logIds = rolled.flatMap((result) => (result.ok ? (result.ids ?? []) : []));
+  await Promise.all(logIds.flatMap((logId) => targetIds.map((targetId) => act("roll:apply", { logId, targetId }))));
+  await wait(1600);
+}
+
+/**
  * Girar a hora do dia (B-31), como o relógio do mapa faz desde o B-38: um dia inteiro em ~11,5 s, a hora local
  * (`setSkyDraft`) mudando a cada quadro e um envio ao servidor a cada 500 ms. A luz, as sombras das paredes e o sol do
  * relevo andam juntos; no fim solta e volta para a noite da cena. (Até o B-38: um envio a cada 120 ms, sem hora local.)
@@ -561,8 +576,8 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
         await act("mob:remove", { id: tokenId });
       }
     }
-    // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos
-    if (wanted("attacks")) {
+    // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos; e as curas (B-67)
+    if (wanted("attacks") || wanted("heals")) {
       fitMap();
       await settle();
       const cells = tokenCells();
@@ -580,8 +595,14 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
         }
         await settle();
         const [attackerId, ...targetIds] = placed;
-        scenarios.attacks = await measure(() => attacksScenario(attackerId, targetIds), 0);
-        await settle();
+        if (wanted("attacks")) {
+          scenarios.attacks = await measure(() => attacksScenario(attackerId, targetIds), 0);
+          await settle();
+        }
+        if (wanted("heals")) {
+          scenarios.heals = await measure(() => healsScenario(attackerId, targetIds), 0);
+          await settle();
+        }
       } finally {
         useApp.setState({ diceAnim });
         for (const id of placed) await act("mob:remove", { id });

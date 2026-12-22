@@ -223,12 +223,14 @@ function visibleEntry(e: LogEntry, playerId: string): boolean {
 
 /**
  * Ataque com alvo (B-30) para um jogador: tira o atacante, os alvos e a área que ele não recebe (névoa, mob
- * escondido). Sem nenhum dos dois lados, o efeito some junto. A linha do log em si continua.
+ * escondido). Sem nenhum dos dois lados, o efeito some junto. A linha do log em si continua. Na cura (B-67), quem já
+ * recebeu (`applied`) passa pelo mesmo filtro dos alvos.
  */
 function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): LogEntry {
   if (!e.byId && !e.targetIds && !e.targetEffectId) return e;
-  const { byId, targetIds, targetEffectId, fx, ...rest } = e;
+  const { byId, targetIds, targetEffectId, fx, applied, ...rest } = e;
   const keptIds = targetIds?.filter((id) => seen.has(id));
+  const keptApplied = applied?.filter((id) => seen.has(id));
   const keptBy = byId && seen.has(byId) ? byId : undefined;
   const keptEffect = targetEffectId && seenEffects.has(targetEffectId) ? targetEffectId : undefined;
   const anyTarget = (keptIds?.length ?? 0) > 0 || keptEffect !== undefined;
@@ -236,6 +238,7 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
     ...rest,
     ...(keptBy && { byId: keptBy }),
     ...(keptIds?.length && { targetIds: keptIds }),
+    ...(keptApplied?.length && { applied: keptApplied }),
     ...(keptEffect && { targetEffectId: keptEffect }),
     ...(fx && (keptBy || anyTarget) && { fx }),
   };
