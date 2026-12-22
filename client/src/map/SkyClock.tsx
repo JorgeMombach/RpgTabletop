@@ -18,12 +18,13 @@ import {
   IconWind,
   type Icon,
 } from "@tabler/icons-react";
-import { DAY_MINUTES, LIMITS, WEATHERS, lightBand, type GenAmbientId, type GenSfxId, type WeatherId, type WeatherState } from "@rpg/shared";
+import { DAY_MINUTES, LIMITS, WEATHERS, lightBand, type WeatherId, type WeatherState } from "@rpg/shared";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { act } from "../actions";
 import { clockTime } from "../components/ClockPanel";
 import { useT, type MessageKey } from "../i18n";
 import { soundLabel, weatherLabel } from "../labels";
+import { useApp } from "../store";
 import { DRAG_END_EVENTS, HourDraft, startsDrag } from "./hourDraft";
 import { setSkyDraft } from "./skyDraft";
 
@@ -295,12 +296,15 @@ interface DialPill {
   onClick: () => void;
 }
 
-/**
- * `playingAmbient`: o som gerado que toca no canal de ambiente (o botão do som do clima fica aceso quando é ele, B-53).
- * `darkNames`: aliados sem visão no escuro (lembrete do mestre na dica do medalhão; vazio para o jogador).
- */
-export function SkyClock({ weather, gm, playingAmbient, darkNames }: { weather: WeatherState; gm: boolean; playingAmbient: GenAmbientId | GenSfxId | null; darkNames: readonly string[] }) {
+/** `darkNames`: aliados sem visão no escuro (lembrete do mestre na dica do medalhão; vazio para o jogador). */
+export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm: boolean; darkNames: readonly string[] }) {
   const t = useT();
+  // O som gerado que toca no canal de ambiente (o botão do som do clima fica aceso quando é ele, B-53). Lido do store
+  // aqui, não pela prop do mapa: o BattleMap não redesenha quando só o som muda (`sound` fica de fora em MAP_STATE_KEYS).
+  const playingAmbient = useApp((store) => {
+    const ambient = store.state?.sound.ambient;
+    return ambient?.source.kind === "gen" ? ambient.source.id : null;
+  });
   const rootRef = useRef<HTMLDivElement>(null);
   const dialRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/:/g, "");

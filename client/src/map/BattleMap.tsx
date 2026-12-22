@@ -2571,7 +2571,6 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
         <SkyClock
           weather={state.battle.weather}
           gm={gm && !readOnly}
-          playingAmbient={state.sound.ambient?.source.kind === "gen" ? state.sound.ambient.source.id : null}
           darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []}
         />
       )}
