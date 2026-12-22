@@ -1,0 +1,39 @@
+{
+  "when": "2026-12-22T23:52:54.195Z",
+  "version": "2.18.1",
+  "branch": "claude/b70-custo-acao (B-70: envios juntos na rajada + painéis em memo)",
+  "build": "VITE_BENCH=1 npm run build; node dist/server.cjs --port 3998",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": "1 (conferido à mão: só a aba do painel na mesa)",
+  "notes": "Três rodadas seguidas de run([\"attacks\", \"heals\", \"zoom\", \"pan\"]) na mesma página; compare com 2026-12-22-b70-antes.json. onmessageMs: duração de cada script DOMWebSocket.onmessage nos quadros longos (long-animation-frame), em ms, da rodada inteira (montagem da cena incluída). Na primeira rodada da página, a montagem da cena pesada (agora um envio só, 1575 ms; antes três de 666 a 965) terminou dentro do zoom: o zoom dela não vale.",
+  "runs": [
+    {
+      "scenarios": {
+        "zoom": { "frames": 12, "medianMs": 33.4, "p95Ms": 383.4, "worstMs": 383.4, "heapMb": 87, "gl": { "textures": 92, "buffers": 94, "programs": 47, "framebuffers": 13 }, "resolutionMin": 1 },
+        "pan": { "frames": 98, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.4, "heapMb": 89, "gl": { "textures": 92, "buffers": 94, "programs": 105, "framebuffers": 13 }, "resolutionMin": 1 },
+        "attacks": { "frames": 195, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50, "heapMb": 98.1, "gl": { "textures": 92, "buffers": 94, "programs": 110, "framebuffers": 13 }, "resolutionMin": 1 },
+        "heals": { "frames": 156, "medianMs": 16.7, "p95Ms": 33.4, "worstMs": 83.3, "heapMb": 110.7, "gl": { "textures": 92, "buffers": 94, "programs": 110, "framebuffers": 13 }, "resolutionMin": 1 }
+      },
+      "onmessageMs": [5, 17, 18, 34, 36, 41, 42, 46, 49, 1575]
+    },
+    {
+      "scenarios": {
+        "zoom": { "frames": 87, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 17.3, "heapMb": 94, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 },
+        "pan": { "frames": 147, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.3, "heapMb": 98, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 },
+        "attacks": { "frames": 194, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 50, "heapMb": 106.7, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 },
+        "heals": { "frames": 150, "medianMs": 16.7, "p95Ms": 33.5, "worstMs": 99.9, "heapMb": 113.4, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 }
+      },
+      "onmessageMs": [6, 7, 7, 8, 8, 9, 9, 9, 9, 11, 11, 11, 12, 12, 12, 15, 20, 26, 28, 32, 58, 192]
+    },
+    {
+      "scenarios": {
+        "zoom": { "frames": 110, "medianMs": 16.7, "p95Ms": 17, "worstMs": 17.1, "heapMb": 143.7, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 },
+        "pan": { "frames": 150, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.2, "heapMb": 97.8, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 },
+        "attacks": { "frames": 194, "medianMs": 16.7, "p95Ms": 17, "worstMs": 50, "heapMb": 101.6, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 },
+        "heals": { "frames": 152, "medianMs": 16.8, "p95Ms": 33.4, "worstMs": 83.3, "heapMb": 112.1, "gl": { "textures": 92, "buffers": 94, "programs": 112, "framebuffers": 13 }, "resolutionMin": 1 }
+      },
+      "onmessageMs": [6, 8, 8, 8, 9, 10, 11, 12, 13, 14, 32, 33, 35, 36, 36, 43, 50, 52, 233]
+    }
+  ]
+}

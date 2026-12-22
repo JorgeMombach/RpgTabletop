@@ -44,6 +44,7 @@ import { audioType, saveSound, soundPath } from "./sounds";
 import { journalFor, viewFor } from "./view";
 import { trackLastSeen, updateSight } from "./sight";
 import { collectHits, type HpMemory } from "./hits";
+import { createBroadcastQueue } from "./broadcastQueue";
 
 interface SocketData {
   playerId?: string;
@@ -220,7 +221,13 @@ export function createApp(opts: AppOptions) {
     return { reset: false, chunks: Object.fromEntries([...store.reliefDirty].map((key) => [key, relief[key] ?? null])) };
   }
 
+  // As ações juntam os envios de uma rajada num só (B-70); o resto (entrar, carregar, sair...) envia na hora.
+  const broadcastQueue = createBroadcastQueue(sendState);
   function broadcast() {
+    broadcastQueue.now();
+  }
+
+  function sendState() {
     // Visão dos personagens (névoa): recalcula se alguém andou ou uma porta mexeu, e guarda o explorado.
     updateSight(store);
     trackLastSeen(store);
@@ -313,7 +320,7 @@ export function createApp(opts: AppOptions) {
     return { ok: true, self: toPublic(player), sessionToken: player.token };
   }
 
-  /** Executa uma ação de quem está na sessão; sucesso → broadcast do novo estado. */
+  /** Executa uma ação de quem está na sessão; quem chama pede o envio do novo estado (junto com a rajada, B-70). */
   function runAction(socket: AppSocket, name: ActionName, payload: unknown): ActionResult {
     const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
     if (!player) return { ok: false, error: "Entre na sessão primeiro." };
@@ -327,7 +334,6 @@ export function createApp(opts: AppOptions) {
       if (!UNSAVED_ACTIONS.has(name)) store.revision++;
       // paredes mudaram na mesma cena: a arandela que ficou solta sai (docs/design/luzes.md)
       if (store.game.battle === battleBefore && battleBefore.walls !== wallsBefore) dropLooseSconces(battleBefore);
-      broadcast();
       return ids ? { ok: true, ids } : { ok: true };
     } catch (err) {
       if (err instanceof ActionError) return failure(err);
@@ -357,8 +363,10 @@ export function createApp(opts: AppOptions) {
       // O tipo do evento varia por ação; o handler valida o payload.
       (socket.on as (ev: string, fn: (payload: unknown, ack?: unknown) => void) => void)(name, (payload, ack) => {
         const result = runAction(socket, name, payload);
-        if (typeof ack === "function") ack(result);
-        else if (!result.ok) socket.emit("toast", { kind: "error", text: result.error });
+        // A resposta sai depois do estado que a ação mudou, como antes de juntar os envios.
+        const answer = typeof ack === "function" ? () => ack(result) : undefined;
+        if (result.ok) broadcastQueue.soon(answer);
+        else broadcastQueue.reply(answer ?? (() => socket.emit("toast", { kind: "error", text: result.error })));
       });
     }
 

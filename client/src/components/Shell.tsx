@@ -1,7 +1,7 @@
 import { Badge, Button, Group, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconLogout } from "@tabler/icons-react";
 import { groupName, panelPropsIgnoring, type ClientState } from "@rpg/shared";
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { BattleMap } from "../map/BattleMap";
 import { currentGroup } from "../format";
 import { setLayoutChoice, useMobileLayout, useSmallScreen } from "../layout";
@@ -105,6 +105,15 @@ const Chrome = {
   SettingsButton: memo(SettingsButton, sameSettings),
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
+  // B-70: estes também redesenhavam a cada envio sem precisar (~5–8 ms por mensagem no build, numa cena pesada).
+  GmModeSwitch: memo(GmModeSwitch),
+  TourButton: memo(TourButton),
+  TourOffer: memo(TourOffer),
+  ColumnResizer: memo(ColumnResizer),
+  DiceOverlay: memo(DiceOverlay),
+  CloseGuard: memo(CloseGuard),
+  PaletteShortcut: memo(PaletteShortcut),
+  SheetImportModal: memo(SheetImportModal),
 };
 
 export function Shell({ state }: { state: ClientState }) {
@@ -129,6 +138,15 @@ function DesktopShell({ state }: { state: ClientState }) {
   const openAbout = useCallback(() => setAbout(true), []);
   const closeAbout = useCallback(() => setAbout(false), []);
   const { widths, max, collapsed, resize, collapse, toggle, reset } = useColumnWidths();
+  // As mesmas funções a cada envio: o divisor das colunas (em `memo`) só redesenha quando a coluna muda.
+  const leftColumn = useMemo(
+    () => ({ onResize: (width: number) => resize("left", width), onCollapse: () => collapse("left"), onReset: () => reset("left"), onToggle: () => toggle("left") }),
+    [resize, collapse, reset, toggle],
+  );
+  const rightColumn = useMemo(
+    () => ({ onResize: (width: number) => resize("right", width), onCollapse: () => collapse("right"), onReset: () => reset("right"), onToggle: () => toggle("right") }),
+    [resize, collapse, reset, toggle],
+  );
   const gm = state.self.role === "gm";
 
   return (
@@ -150,7 +168,7 @@ function DesktopShell({ state }: { state: ClientState }) {
           </Text>
           <AboutLink onOpen={openAbout} />
           {/* Os modos mudam a coluna da esquerda: o seletor fica em cima dela. */}
-          {gm && <GmModeSwitch />}
+          {gm && <Chrome.GmModeSwitch />}
         </Group>
         <Memo.TurnStatus state={state} />
         <Group gap="sm" wrap="nowrap">
@@ -170,7 +188,7 @@ function DesktopShell({ state }: { state: ClientState }) {
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
           <Chrome.ShortcutsButton />
-          <TourButton gm={gm} />
+          <Chrome.TourButton gm={gm} />
           <Chrome.SettingsButton state={state} />
           {/* Nome e papel abrem o menu com Sobre e Sair (B-32: sair é raro e não precisa de botão próprio). */}
           <Menu position="bottom-end" withinPortal>
@@ -214,49 +232,31 @@ function DesktopShell({ state }: { state: ClientState }) {
           </>
         )}
       </aside>
-      <ColumnResizer
-        side="left"
-        width={widths.left}
-        max={max.left}
-        collapsed={collapsed.left}
-        onResize={(w) => resize("left", w)}
-        onCollapse={() => collapse("left")}
-        onReset={() => reset("left")}
-        onToggle={() => toggle("left")}
-      />
+      <Chrome.ColumnResizer side="left" width={widths.left} max={max.left} collapsed={collapsed.left} {...leftColumn} />
 
       <main className="map-area" data-tour="map">
         <BattleMap state={preview ?? state} readOnly={!!preview} />
-        <DiceOverlay />
-        <TourOffer gm={gm} />
+        <Chrome.DiceOverlay />
+        <Chrome.TourOffer gm={gm} />
       </main>
 
-      <ColumnResizer
-        side="right"
-        width={widths.right}
-        max={max.right}
-        collapsed={collapsed.right}
-        onResize={(w) => resize("right", w)}
-        onCollapse={() => collapse("right")}
-        onReset={() => reset("right")}
-        onToggle={() => toggle("right")}
-      />
+      <Chrome.ColumnResizer side="right" width={widths.right} max={max.right} collapsed={collapsed.right} {...rightColumn} />
       <aside className={`col right ${collapsed.right ? "collapsed" : ""}`}>
         <Memo.JoinFightBanner state={state} />
         <Memo.SelectedPanel state={state} />
         <Memo.DicePanel state={state} />
       </aside>
 
-      {gm && <CloseGuard />}
+      {gm && <Chrome.CloseGuard />}
       <Shortcuts state={state} />
-      <PaletteShortcut />
+      <Chrome.PaletteShortcut />
       {logDetached && <FloatingLog />}
       <SoundSync sound={state.sound} />
       <AboutModal opened={about} onClose={closeAbout} />
       <Chrome.HandoutModal />
       <Chrome.JournalWindow />
       <Memo.SheetModal state={state} />
-      <SheetImportModal gm={state.self.role === "gm"} />
+      <Chrome.SheetImportModal gm={gm} />
     </div>
   );
 }
