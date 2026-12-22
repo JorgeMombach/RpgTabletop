@@ -35,6 +35,7 @@ import {
   generateTavern,
   KIND_LEVELS,
   SCENE_SIZES,
+  TAVERN_LIGHT_COVER,
   TAVERN_LIGHT_REACH,
   TAVERN_ROLES,
   type FurniturePiece,
@@ -1271,7 +1272,7 @@ describe("gerador de cena: taverna", () => {
           if (onFrame && scene.ground.get(col, row) === "packedEarth") yardOnFrame = true;
           const kind = scene.ground.get(col, row);
           assert.equal(scene.walkable.get(col, row), kind !== "rock", `andável errado em ${col},${row} em ${label}`);
-          assert.ok(["plank", "carpet", "packedEarth", "rock"].includes(kind), `${kind} na taverna em ${label}`);
+          assert.ok(["plank", "carpet", "packedEarth", "grass", "grassDry", "dirt"].includes(kind), `${kind} na taverna em ${label}`);
         }
       assert.ok(yardOnFrame, `quintal sem chegar na moldura em ${label}`);
     }
@@ -1287,23 +1288,29 @@ describe("gerador de cena: taverna", () => {
       }
   });
 
-  it("o contorno do prédio varia com a semente (ala, recorte, varanda), não só o retângulo (B-48)", () => {
+  it("prédio por blocos num pátio (B-48): do tamanho do mapa, salão com teto, contorno variado, varandas", () => {
+    /** Casas do salão, no máximo, por tamanho (o salão não cresce com o mapa: sobra para cômodos e pátio). */
+    const HALL_MAX: Record<SceneSize, number> = { small: 210, medium: 330, large: 420 };
     let porches = 0;
     for (const size of SCENE_SIZE_IDS) {
       const ofSize = cases.filter((item) => item.size === size);
       const outlines = new Set<string>();
       let shaped = 0;
-      let porchesOfSize = 0;
-      for (const { scene } of ofSize) {
-        // O prédio: tábua e tapete que não se alcançam do quintal sem passar porta (a varanda fica de fora).
+      for (const { levels, seed, scene } of ofSize) {
+        const label = `${size} ${levels} ${seed}`;
+        // O prédio: tábua e tapete que não se alcançam do pátio sem passar porta (a varanda fica de fora).
         const outside = yardReach(scene);
         const cells: string[] = [];
         let [left, top, right, bottom] = [scene.cols, scene.rows, -1, -1];
         let porch = false;
+        let patio = 0;
         for (let row = 0; row < scene.rows; row++)
           for (let col = 0; col < scene.cols; col++) {
             const kind = scene.ground.get(col, row);
-            if (kind !== "plank" && kind !== "carpet") continue;
+            if (kind !== "plank" && kind !== "carpet") {
+              patio++;
+              continue;
+            }
             if (outside.get(col, row)) {
               porch = true;
               continue;
@@ -1311,16 +1318,43 @@ describe("gerador de cena: taverna", () => {
             cells.push(`${col},${row}`);
             [left, top, right, bottom] = [Math.min(left, col), Math.min(top, row), Math.max(right, col), Math.max(bottom, row)];
           }
-        if (cells.length < (right - left + 1) * (bottom - top + 1) || porch) shaped++;
-        if (porch) porchesOfSize++;
+        const box = (right - left + 1) * (bottom - top + 1);
+        const map = scene.cols * scene.rows;
+        assert.ok(box >= map * 0.22 && box <= map * 0.8, `prédio de ${box} casas num mapa de ${map} em ${label}`);
+        assert.ok(patio >= map * 0.25, `pátio de ${patio} casas em ${label}`);
+        const hall = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row }, { doorsBlock: true });
+        assert.ok(hall.count() <= HALL_MAX[size], `salão de ${hall.count()} casas em ${label}`);
+        if (cells.length < box) shaped++;
+        if (porch) porches++;
         outlines.add(fingerprint(cells.join(";")));
       }
       assert.ok(shaped >= ofSize.length / 2, `${shaped} de ${ofSize.length} com forma em ${size}`);
       assert.ok(outlines.size >= ofSize.length * 0.6, `${outlines.size} contornos em ${size}`);
-      if (size !== "small") assert.ok(porchesOfSize >= 1, `nenhuma varanda em ${size}`);
-      porches += porchesOfSize;
     }
     assert.ok(porches >= 4, `${porches} varandas`);
+  });
+
+  it("com muitos cômodos, os quartos ficam dos dois lados do salão ou atrás e do lado, não num canto só (B-48)", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.levels[0] === 2 && item.size !== "small")) {
+      const label = `${size} ${levels} ${seed}`;
+      const hall = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row }, { doorsBlock: true });
+      const outside = yardReach(scene);
+      let [hallLeft, hallTop, hallRight, hallBottom] = [scene.cols, scene.rows, -1, -1];
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++)
+          if (hall.get(col, row)) [hallLeft, hallTop, hallRight, hallBottom] = [Math.min(hallLeft, col), Math.min(hallTop, row), Math.max(hallRight, col), Math.max(hallBottom, row)];
+      const sides = new Set<string>();
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          const kind = scene.ground.get(col, row);
+          if ((kind !== "plank" && kind !== "carpet") || hall.get(col, row) || outside.get(col, row)) continue;
+          if (col < hallLeft) sides.add("left");
+          else if (col > hallRight) sides.add("right");
+          else if (row < hallTop) sides.add("back");
+          else if (row > hallBottom) sides.add("front");
+        }
+      assert.ok(sides.size >= 2, `cômodos só em ${[...sides]} em ${label}`);
+    }
   });
 
   it("a prévia é a cena criada sem a pintura do chão", () => {
@@ -1351,7 +1385,7 @@ describe("gerador de cena: taverna", () => {
     }
   });
 
-  it("luz: braseiro na lareira, até 40, no chão, arandela presa e o resto fora da parede; nenhuma casa fora do alcance (sem passar parede nem porta)", () => {
+  it("luz: braseiro na lareira, até 40, no chão, arandela presa e o resto fora da parede; nenhuma casa de dentro longe do miolo de uma luz (sem passar parede nem porta)", () => {
     const TAVERN_LIGHTS = new Set(["brazier", "candles", "candelabra", "oilLamp", "lantern", "sconce"]);
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
@@ -1396,12 +1430,14 @@ describe("gerador de cena: taverna", () => {
           }
           area++;
         }
-      // Toda casa dentro do alcance (em linha reta) de uma luz do mesmo pedaço.
+      // Toda casa de tábua ou tapete (o prédio e a varanda) perto do miolo (em linha reta) de uma luz do mesmo pedaço
+      // (B-48): no fim do alcance a luz já é quase escuro. O pátio segue o relógio (B-47).
       for (let row = 0; row < scene.rows; row++)
         for (let col = 0; col < scene.cols; col++) {
-          if (!scene.walkable.get(col, row)) continue;
+          const kind = scene.ground.get(col, row);
+          if (kind !== "plank" && kind !== "carpet") continue;
           const sameArea = scene.torches.filter((torch) => areas[Math.floor(torch.row) * scene.cols + Math.floor(torch.col)] === areas[row * scene.cols + col]);
-          const lit = sameArea.some((torch) => Math.hypot(torch.col - col - 0.5, torch.row - row - 0.5) <= (TAVERN_LIGHT_REACH[torch.style] ?? 0) + 1e-9);
+          const lit = sameArea.some((torch) => Math.hypot(torch.col - col - 0.5, torch.row - row - 0.5) <= (TAVERN_LIGHT_REACH[torch.style] ?? 0) * TAVERN_LIGHT_COVER + 1e-9);
           assert.ok(lit, `casa ${col},${row} no escuro em ${label}`);
         }
     }
@@ -1452,7 +1488,7 @@ describe("gerador de cena: taverna", () => {
 
   it("trocar a tabela de mobília não mexe na planta nem nos lugares", () => {
     const crate: readonly FurniturePiece[] = [{ prop: "crate" }];
-    const allCrates: TavernFurniture = { table: crate, seat: crate, counter: crate, fireplace: crate, shelf: crate, bed: crate, barrel: crate, storage: crate, stove: crate };
+    const allCrates: TavernFurniture = { table: crate, seat: crate, counter: crate, fireplace: crate, shelf: crate, bed: crate, barrel: crate, storage: crate, stove: crate, lantern: crate };
     assert.deepEqual(Object.keys(allCrates).sort(), [...TAVERN_ROLES].sort());
     for (const size of SCENE_SIZE_IDS)
       for (const seed of SEEDS) {
@@ -1463,7 +1499,12 @@ describe("gerador de cena: taverna", () => {
         assert.deepEqual(fake.walls, today.walls);
         assert.equal(JSON.stringify(fake.ground), JSON.stringify(today.ground));
         assert.deepEqual(fake.places, today.places);
-        assert.ok(fake.props.length > 0 && fake.props.every((prop) => prop.kind === "crate"), `${size} ${seed}`);
+        // A mobília vira caixote; o pátio (árvores, poço, carroça) não sai da tabela e fica como estava.
+        const furnitureKinds = new Set(["table", "bed", "shelf", "pottery"]);
+        assert.ok(fake.props.some((prop) => prop.kind === "crate"), `${size} ${seed}`);
+        assert.ok(!fake.props.some((prop) => furnitureKinds.has(prop.kind)), `mobília de hoje na tabela trocada em ${size} ${seed}`);
+        const patioOf = (scene: GeneratedScene) => scene.props.filter((prop) => ["tree", "pine", "well", "cart"].includes(prop.kind));
+        assert.deepEqual(patioOf(fake), patioOf(today), `pátio mudou com a tabela em ${size} ${seed}`);
         assert.notDeepEqual(fake.props, today.props);
       }
   });

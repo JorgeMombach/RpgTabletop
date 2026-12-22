@@ -23,7 +23,7 @@ export * from "./scene";
 export * from "./furniture";
 export * from "./outdoor";
 export * from "./waterGen";
-export { furnishTavern, generateTavern, planTavern, TAVERN_LIGHT_REACH, type TavernLevels } from "./tavern";
+export { furnishTavern, generateTavern, planTavern, TAVERN_LIGHT_COVER, TAVERN_LIGHT_REACH, type TavernLevels } from "./tavern";
 
 /**
  * Gera a cena das opções (já validadas por `parseSceneGenOptions`). Mesmas opções, mesma cena. A prévia da janela

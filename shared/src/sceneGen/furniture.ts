@@ -5,7 +5,7 @@ import type { MapTorchStyle, PropKind } from "../types";
  * vai cada papel; a tabela `TAVERN_FURNITURE` diz **o que** cada papel vira hoje. Quando o item dos móveis novos
  * (banco, balcão, lareira) chegar, troca-se só a tabela: a planta e as sementes não mudam.
  */
-export const TAVERN_ROLES = ["table", "seat", "counter", "fireplace", "shelf", "bed", "barrel", "storage", "stove"] as const;
+export const TAVERN_ROLES = ["table", "seat", "counter", "fireplace", "shelf", "bed", "barrel", "storage", "stove", "lantern"] as const;
 export type TavernRole = (typeof TAVERN_ROLES)[number];
 
 /**
@@ -48,4 +48,6 @@ export const TAVERN_FURNITURE: TavernFurniture = {
   barrel: [{ prop: "barrel" }, { prop: "barrel", along: 0.8, scale: 0.9 }],
   storage: [{ prop: "crates" }, { prop: "sacks", along: 1.1, across: 0.2 }],
   stove: [{ torch: "brazier" }, { prop: "pottery", along: 1, across: 0.1 }],
+  // A luz de fora (B-48): dos lados da porta e na frente das alas.
+  lantern: [{ torch: "lantern" }],
 };
