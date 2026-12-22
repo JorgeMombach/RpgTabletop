@@ -87,12 +87,18 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** desenho dos tokens no mapa, efeitos (`server/src/actions/effects.ts` só para leitura), [design/efeitos.md](design/efeitos.md); skill `interface`.
 - **Notas:** ligado ao B-60 (mesmos efeitos).
 
-### B-60 — Efeito de área livre, sem prender no quadrado (M) · pronto para fazer
+### B-60 — Efeito de área livre, sem prender no quadrado (M) · feito, na branch `claude/b60-b59-efeitos-area-1672fd` (a juntar na `feat/ajustes-2.19`)
 - **Por quê:** os efeitos de área ficam presos às casas do grid; o dono quer poder colocá-los livres no mapa.
 - **Pronto quando:** o efeito pode ser posto e movido em posição livre (com a opção de prender na casa, como hoje, se o dono quiser manter); o aviso de "token dentro" (B-59) continua certo com a posição livre; arquivos salvos antigos abrem iguais.
 - **Testes:** unitário (posição livre aceita e validada no servidor; quem está dentro); em tela.
 - **Onde mexer:** `shared/src/events.ts` e `types.ts` (posição do efeito), `server/src/actions/effects.ts`, desenho no mapa; skill `acao-nova`.
-- **Notas:** —
+- **Notas (2026-12-22):**
+  - **Decisões do dono:** livre por padrão, **Shift prende** na meia casa (hex: centro ou vértice), como nos objetos; mover **arrastando uma alça redonda no meio** do efeito (aparece ao passar o mouse com *Mover*; no celular, ao tocar), porque arrastar a área inteira brigava com mover a visão; **névoa fica de fora** do mover (é da cena, grande); levar um efeito com dano para cima de um token **avisa como "entrou"**.
+  - **Formato:** nenhum campo novo. `validArea` (`server/src/validate.ts`) aceita qualquer origem dentro do mapa, em centésimos, e não recebe mais o grid; arquivo antigo (meia casa ou centésimos no hex) abre igual.
+  - **Ação nova `effect:move`** (`events.ts`, `server/src/actions/effects.ts`): quem criou ou o mestre, regra *Efeitos só na sua vez*, `effectMovable` (`shared/src/effectArea.ts`: sem pintura, sem névoa, sem `followId`). Aviso de quem passou a ficar dentro: `warnOnEffectMove` (`server/src/actions/hazards.ts`). Fora da busca de ações (`NOT_IN_PALETTE`): é gesto no mapa.
+  - **Client:** `areaOrigin(p, grid, snap)` (`AreaShape.tsx`), `aimedArea(..., snap)` e `AreaAimPreview snap` (`areaAim.tsx`); alça em `client/src/map/EffectHandle.tsx`, dentro da camada dos tokens e por baixo deles (sem canvas novo), some com a mira ligada. No arrasto, `useEffectDrag` (`dragFollow.ts`) desloca o desenho do Konva (`useEffectOffset` no `EffectShape`) e o da placa (`EffectPass.setDragged`, o mesmo caminho do efeito que segue o token: sem refazer a máscara). A origem só vai ao servidor ao soltar.
+  - **Testes:** `server/test/effect-move.test.ts` (posição livre, quem está dentro, permissões e tipos que não se movem, aviso ao mover, ida e volta no arquivo); `map.test.ts` atualizado (0,3 deixou de ser recusado).
+  - **Falta (não podia rodar o dev em paralelo):** conferir na tela e medir o arrasto numa cena pesada; roteiro em `docs/testes/2.19.md`. Pontos a olhar: a alça some se o `act` responder antes do estado novo chegar (pisca de volta um quadro?) e o cursor `grab` ao passar na alça.
 
 ### B-61 — Ping na cor do personagem (P) · pronto para fazer
 - **Por quê:** o ping no mapa deve sair na cor do avatar do personagem de quem pingou.

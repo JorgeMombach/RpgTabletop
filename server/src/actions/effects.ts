@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { cellsInsideFrame, EFFECT_PRESETS, geometryOf, LIMITS, isColor, type Combatant, type EffectDamage, type EffectPreset, type EffectState, type GridPos, type MapEffect } from "@rpg/shared";
+import { cellsInsideFrame, EFFECT_PRESETS, effectMovable, geometryOf, LIMITS, isColor, type Combatant, type EffectDamage, type EffectPreset, type EffectState, type GridPos, type MapEffect } from "@rpg/shared";
 import { allCombatants, byId, removeFromOrder } from "../combat";
 import { normalizeExpression } from "../dice";
 import type { ServerPlayer, Store } from "../store";
@@ -8,6 +8,7 @@ import { logSystem, whoIs } from "./dice";
 import { requireTurnFor } from "./rules";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame } from "./frameRule";
+import { warnOnEffectMove } from "./hazards";
 
 export const CONCENTRATION = "Concentração";
 
@@ -217,7 +218,7 @@ export const effectHandlers: HandlerMap = {
     const { battle } = store.game;
     if (battle.effects.length >= LIMITS.effects) fail("Limite de {n} efeitos no mapa.", { n: LIMITS.effects });
     const fields = effectFields(store, player, payload);
-    const area = validArea(payload.area, store.game.battle.map.grid) ?? fail("Área inválida.");
+    const area = validArea(payload.area) ?? fail("Área inválida.");
     requirePointsInFrame(store, [{ x: area.origin.col, y: area.origin.row }]);
     const { casterId, concentration } = fields;
     if (payload.follow === true && !casterId) fail("Para o efeito andar junto, escolha quem conjurou.");
@@ -330,6 +331,18 @@ export const effectHandlers: HandlerMap = {
   "effect:damage": (store, player, payload) => {
     const e = ownEffect(store, player, payload?.id);
     setDamage(e, effectDamage(payload.damage));
+  },
+
+  // B-60: arrastar o efeito pelo mapa. Mesmo dono e mesma regra da vez de pôr; o formato e o tamanho não mudam.
+  "effect:move": (store, player, payload) => {
+    const e = ownEffect(store, player, payload?.id);
+    if (!effectMovable(e)) fail("Esse efeito não se move pelo mapa.");
+    requireTurnFor(store, player, "effectOnTurn", "Em combate, só dá para mexer em efeitos na sua vez.");
+    const area = validArea({ ...e.area, origin: payload.origin }) ?? fail("Área inválida.");
+    requirePointsInFrame(store, [{ x: area.origin.col, y: area.origin.row }]);
+    const before = e.area;
+    e.area = area;
+    warnOnEffectMove(store, e, before);
   },
 
   "effect:follow": (store, player, payload) => {

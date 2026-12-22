@@ -29,8 +29,11 @@ export function aimCaster(selectedId: string | null, combatants: CombatantView[]
   return chosen?.pos ? chosen : null;
 }
 
-/** A área que a prévia mostra (e que o clique põe) com o mouse em `at`, em pixels do mapa. */
-export function aimedArea(kind: AreaKind, feet: number, at: Point, angle: number, caster: CombatantView | null, grid: MapConfig): Area {
+/**
+ * A área que a prévia mostra (e que o clique põe) com o mouse em `at`, em pixels do mapa. A origem é livre; `snap`
+ * (Shift) prende na casa (B-60).
+ */
+export function aimedArea(kind: AreaKind, feet: number, at: Point, angle: number, caster: CombatantView | null, grid: MapConfig, snap: boolean): Area {
   if (caster && AIMED.has(kind)) {
     const center = tokenCenter(caster, grid);
     const toward = Math.atan2(at.y - center.y, at.x - center.x);
@@ -38,15 +41,15 @@ export function aimedArea(kind: AreaKind, feet: number, at: Point, angle: number
     const edge = { x: center.x + Math.cos(toward) * radius, y: center.y + Math.sin(toward) * radius };
     // em passos de 1°, como o arraste (angleTo)
     const step = Math.PI / 180;
-    return { kind, feet, origin: areaOrigin(edge, grid), angle: Math.round(toward / step) * step };
+    return { kind, feet, origin: areaOrigin(edge, grid, snap), angle: Math.round(toward / step) * step };
   }
-  return { kind, feet, origin: areaOrigin(at, grid), angle };
+  return { kind, feet, origin: areaOrigin(at, grid, snap), angle };
 }
 
-/** A prévia clara e tracejada seguindo o mouse (só com a ferramenta Área e nenhuma área posta). */
-export function AreaAimPreview({ grid, scale, caster }: { grid: MapConfig; scale: number; caster: CombatantView | null }) {
+/** A prévia clara e tracejada seguindo o mouse (só com a ferramenta Área e nenhuma área posta). `snap`: Shift segurado. */
+export function AreaAimPreview({ grid, scale, caster, snap }: { grid: MapConfig; scale: number; caster: CombatantView | null; snap: boolean }) {
   const { at, angle } = useAreaAim(useShallow((state) => ({ at: state.at, angle: state.angle })));
   const { areaKind, areaFeet } = useApp(useShallow((state) => ({ areaKind: state.areaKind, areaFeet: state.areaFeet })));
   if (!at) return null;
-  return <AreaShape area={aimedArea(areaKind, areaFeet, at, angle, caster, grid)} grid={grid} scale={scale} color="#d8b47a" preview opacity={PREVIEW_OPACITY} />;
+  return <AreaShape area={aimedArea(areaKind, areaFeet, at, angle, caster, grid, snap)} grid={grid} scale={scale} color="#d8b47a" preview opacity={PREVIEW_OPACITY} />;
 }

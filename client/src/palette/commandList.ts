@@ -195,6 +195,7 @@ export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:r
  */
 export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
+  "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
   "chat:send": "Escrever a mensagem no campo do chat.",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
   "loot:want": "Janela do baú aberto, que aparece sozinha para todos.",

@@ -65,6 +65,14 @@ export function pointInArea(point: CellPoint, area: Area, feetPerCell: number): 
 }
 
 /**
+ * O efeito pode ser arrastado pelo mapa (B-60)? Pintura não tem forma para mover; névoa é da cena (grande, posta pelo
+ * mestre: decisão do dono); o que anda com o token se move com ele.
+ */
+export function effectMovable(effect: Pick<MapEffect, "cells" | "preset" | "followId">): boolean {
+  return !effect.cells && effect.preset !== "fog" && !effect.followId;
+}
+
+/**
  * O token está dentro do efeito (B-27)? Conta se o centro de alguma casa dele cai na área (token grande pegando só a
  * borda também conta). Pintura: alguma casa dele é uma das pintadas. Token fora do mapa nunca está dentro.
  */

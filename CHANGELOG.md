@@ -6,6 +6,14 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Alterado
+
+- **Área de magia e efeito em posição livre:** a área (e o efeito fixado a partir dela) fica exatamente onde o mouse está, sem pular para a meia casa. Segurando **Shift**, ela prende na casa como antes (no hex, no centro ou num vértice). Efeitos salvos antes abrem no mesmo lugar.
+
+### Adicionado
+
+- **Mover um efeito pelo mapa:** com *Mover*, passe o mouse num efeito seu (no celular, toque nele) e arraste a alça redonda que aparece no meio; com **Shift**, ele prende na casa. Quem criou e o mestre movem; em combate, com *Efeitos só na sua vez*, só na vez do jogador. Névoa, efeito pintado e efeito que anda junto com o token não se movem assim. Levar um efeito com dano por turno para cima de um token gera o aviso de quem entrou na área, uma vez por turno, como se o token tivesse entrado.
+
 ## [2.18.1] - 2026-12-17
 
 ### Corrigido
