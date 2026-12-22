@@ -63,7 +63,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Falta conferir no app empacotado** (`docs/testes/2.19.md`, seção B-55): a janela abre com o log e acompanha as rolagens, o painel fica só com *Trazer de volta*, arrastar para o segundo monitor, soltar o log flutuante fora da mesa, chat pela janela de fora, as três formas de trazer de volta, fechar a mesa com a janela aberta, link externo indo para o navegador.
   - **Achado no caminho, em `docs/pendencias.md` (Interface):** a conferência de 3 s dá pouca folga para a janela nova responder; fechar a janela do log apaga a régua e a área do mestre na tela dos outros.
 
-### B-56 — Zoom pisca ao aproximar e afastar (M) · feito, na `feat/ajustes-2.19` (falta conferir com mouse e touchpad de verdade)
+### B-56 — Zoom pisca ao aproximar e afastar (M) · feito, na `feat/ajustes-2.19` (conferido pelo dono com mouse e touchpad)
 - **Por quê:** o zoom "fica flicando" ao aproximar e afastar.
 - **Pronto quando:** reproduzido (qual cena, quais objetos, qual nitidez) e sem piscar no zoom; conferir se é parente do B-46 (objetos piscando na troca de nitidez do atlas, 2.18.1) ou outro passo do chão.
 - **Testes:** em tela (gravar ou fotografar o zoom antes e depois); desempenho no cenário `zoom`.
@@ -78,6 +78,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Desempenho** (notebook, `docs/desempenho/2026-12-22-b56-zoom.json`, `repeatZoom(6)`, 1600 × 900): p95 17,0–17,2 ms antes, 16,9–17,1 depois; pior quadro ~33 ms nos dois. Sem mudança (a correção não mexe no desenho).
   - **Ficou como suposição:** não deu para usar touchpad nem mouse de verdade (só eventos sintéticos); a corrida explica o relato, mas a confirmação final é o roteiro em `docs/testes/2.19.md`
   - **Conferência na tela (2026-12-22, dev, navegador do app, cena `objetos` com 49 objetos, 1366 × 850):** rodinha pelo navegador (eventos de verdade do Chromium, não `dispatchEvent`), com a escala do palco gravada a cada quadro. Devagar (passo, 150 ms, passo): 1 → 1,12 → 1,25 → 1,40 → 1,57 e de volta a 1, sem voltar nenhuma vez. Rajada de 6 passos para cada lado: 1 → 1,97 → 1, só uma mudança de sentido (a do gesto) e o ponto embaixo do mouse no mesmo lugar do mapa no fim. Botões **+** e **−** (3 de cada): até 1,95 e de volta a 1, meio da tela parado. *Enquadrar* no meio de uma rajada: vai para o enquadramento e fica, sem pular para o zoom de antes. no notebook e no PC do mestre.
+  - **Dono (2026-12-22):** conferiu com o mouse e o touchpad dele e o zoom não volta mais; a suposição acima ficou confirmada.
 
 ### B-57 — Revelar baú direto (P) · feito, na `feat/ajustes-2.19` (conferido no dev; falta o menu do jogador e salvar e carregar)
 - **Por quê:** revelar o baú está estranho: hoje tem que editar o baú e só então revelar.
