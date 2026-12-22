@@ -1,0 +1,32 @@
+{
+  "item": "B-56: zoom indo e voltando (visão mais nova no gesto)",
+  "when": "2026-12-22",
+  "version": "2.18.1 + B-56 (dev)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": 1,
+  "note": "repeatZoom(6) na cena pesada. Antes: run([\"zoom\"]) carregou o tranco do primeiro zoom da cena (5 quadros, 650 ms) e depois repeatZoom(6). Depois: a primeira das 6 é o tranco (2 quadros, 683 ms), fora da comparação.",
+  "before": {
+    "firstZoom": { "frames": 5, "medianMs": 33.3, "p95Ms": 650.1, "worstMs": 650.1, "heapMb": 114.2 },
+    "repeatZoom": [
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.2, "heapMb": 161.8 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.3, "heapMb": 151 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.7, "heapMb": 165.7 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17.2, "worstMs": 33.5, "heapMb": 156.2 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.4, "heapMb": 170.3 },
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.4, "heapMb": 160.5 }
+    ],
+    "gl": { "textures": 92, "buffers": 107, "programs": 160, "framebuffers": 28 }
+  },
+  "after": {
+    "firstZoom": { "frames": 2, "medianMs": 683.5, "p95Ms": 683.5, "worstMs": 683.5, "heapMb": 127.5 },
+    "repeatZoom": [
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 16.9, "worstMs": 33.2, "heapMb": 134.5 },
+      { "frames": 109, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.3, "heapMb": 139.3 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 140.1 },
+      { "frames": 110, "medianMs": 16.7, "p95Ms": 17, "worstMs": 33.4, "heapMb": 131.7 },
+      { "frames": 108, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 33.2, "heapMb": 134.1 }
+    ],
+    "gl": { "textures": 92, "buffers": 107, "programs": 160, "framebuffers": 28 }
+  }
+}

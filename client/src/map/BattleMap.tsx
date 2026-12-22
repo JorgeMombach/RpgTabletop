@@ -15,6 +15,7 @@ import { tourSignal } from "../tour/runTrail";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
+import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
 import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
@@ -121,6 +122,8 @@ interface View {
   y: number;
   scale: number;
 }
+/** Visão antes do primeiro enquadramento. */
+const INITIAL_VIEW: View = { x: 40, y: 40, scale: 1 };
 
 /**
  * Posição da imagem girada (sentido horário) e escalada para ocupar [0, largura] × [0, altura]
@@ -215,27 +218,27 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [view, setViewState] = useState<View>({ x: 40, y: 40, scale: 1 });
+  const [view, setViewState] = useState<View>(INITIAL_VIEW);
   const [mapLeft, setMapLeft] = useState(0);
   // Zoom no gesto (docs/design/desempenho.md): cada passo da rodinha mexe só no palco do Konva (sem redesenhar o
   // mapa no React); a visão vai para o React quando a rodinha para. Qualquer outra mudança de visão aplica antes o
-  // zoom pendente (nada pula).
-  const pendingZoom = useRef<View | null>(null);
+  // zoom pendente (nada pula). Toda mudança parte da visão mais nova, mesmo a que o React ainda não desenhou (B-56).
+  const [views] = useState(() => new ViewTracker(INITIAL_VIEW));
   const zoomTimer = useRef<number | null>(null);
   const setView = useCallback((update: View | ((current: View) => View)) => {
-    const pending = pendingZoom.current;
     if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
     zoomTimer.current = null;
-    pendingZoom.current = null;
-    if (!pending) return setViewState(update);
-    setViewState(typeof update === "function" ? update(pending) : update);
-  }, []);
+    setViewState(views.request(update));
+  }, [views]);
   useEffect(() => () => {
     if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
   }, []);
   // O que o canvas enxerga: a área visível mais o pedaço embaixo da coluna da esquerda.
   const stageX = view.x + mapLeft;
   const stageView = useMemo(() => ({ x: stageX, y: view.y, scale: view.scale }), [stageX, view.y, view.scale]);
+  // Onde o palco fica: a visão mais nova. Redesenhando no meio de um gesto (a rodinha deu mais passos depois da visão
+  // que o React recebeu), o palco não volta para a visão recebida (B-56); o resto do mapa segue a do React.
+  const stagePlace = views.latest();
   const stageSize = useMemo(() => ({ width: size.width + mapLeft, height: size.height }), [size.width, mapLeft, size.height]);
   // Visão atual para efeitos que não devem rodar a cada mudança dela (câmera seguindo a vez).
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
@@ -466,7 +469,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   /** Desliza a câmera até um ponto do mapa (em pixels do mundo), no zoom de agora. */
   function glideToPoint(target: Point) {
     cancelAnimationFrame(glide.current);
-    const from = { ...viewRef.current };
+    const from = { ...views.latest() };
     const to = { x: size.width / 2 - target.x * from.scale, y: size.height / 2 - target.y * from.scale };
     if (useApp.getState().reduceFx) return void setView({ ...from, ...to });
     const start = performance.now();
@@ -513,10 +516,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   function zoomAt(point: Point, factor: number) {
     // trabalho pontual: os quadros lentos do zoom não contam como aparelho lento
     markMapBusy();
-    const v = pendingZoom.current ?? viewRef.current;
-    const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, v.scale * factor));
-    const world = { x: (point.x - v.x) / v.scale, y: (point.y - v.y) / v.scale };
-    const next = { scale, x: point.x - world.x * scale, y: point.y - world.y * scale };
+    // o passo parte do gesto ou da última visão mandada ao React (a desenhada pode estar uns passos atrás)
+    const next = zoomAround(views.latest(), point, factor, MIN_SCALE, MAX_SCALE);
     const stage = stageRef.current;
     if (!stage) return setView(next);
     // só o palco agora (as imagens do chão esticam junto, como no zoom provisório); o React, quando a rodinha parar
@@ -526,12 +527,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // Afastando, o que entra pelas bordas ainda não foi desenhado: a visão vai para o React quando a tela passa da
     // folga que o chão pinta ao afastar (1,4×). Aproximando, nada falta (só amplia) e fica tudo no palco.
     if (next.scale < viewRef.current.scale / ZOOM_OUT_SYNC) return setView(next);
-    pendingZoom.current = next;
+    views.hold(next);
     if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
     zoomTimer.current = window.setTimeout(() => {
       zoomTimer.current = null;
-      const settled = pendingZoom.current;
-      pendingZoom.current = null;
+      const settled = views.settle();
       if (settled) setViewState(settled);
     }, ZOOM_GESTURE_MS);
   }
@@ -2033,10 +2033,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           style={{ position: "absolute", top: 0, left: "calc(var(--map-left, 0px) * -1)" }}
           width={stageSize.width}
           height={stageSize.height}
-          x={stageX}
-          y={view.y}
-          scaleX={view.scale}
-          scaleY={view.scale}
+          x={stagePlace.x + mapLeft}
+          y={stagePlace.y}
+          scaleX={stagePlace.scale}
+          scaleY={stagePlace.scale}
           draggable={tool === "move" && !shiftHeld && !placing}
           onDragStart={(e) => {
             if (e.target !== e.target.getStage()) return;

@@ -58,12 +58,20 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/logWindow.ts`, `client/src/components/FloatingLog.tsx`, `Shell.tsx`; no Electron, abertura de janela em `desktop/`.
 - **Notas:** —
 
-### B-56 — Zoom pisca ao aproximar e afastar (M) · pronto para fazer
+### B-56 — Zoom pisca ao aproximar e afastar (M) · feito, na branch `claude/b56-zoom-pisca-5a4c3e`
 - **Por quê:** o zoom "fica flicando" ao aproximar e afastar.
 - **Pronto quando:** reproduzido (qual cena, quais objetos, qual nitidez) e sem piscar no zoom; conferir se é parente do B-46 (objetos piscando na troca de nitidez do atlas, 2.18.1) ou outro passo do chão.
 - **Testes:** em tela (gravar ou fotografar o zoom antes e depois); desempenho no cenário `zoom`.
 - **Onde mexer:** `client/src/map/BattleMap.tsx`, `client/src/map/ground/GroundRenderer.ts` e o atlas dos objetos (ver Notas do B-46 em [historico/backlog-2.18.md](historico/backlog-2.18.md) se já estiver lá, ou o commit `716fcf4`); skill `desempenho`.
-- **Notas:** —
+- **Notas:**
+  - **2026-12-22, relato do dono:** não são os objetos piscando (não é o B-46): o mapa inteiro "vai e volta" aos pouquinhos ao aproximar e ao afastar, com a rodinha e com o touchpad, em qualquer cena, na *Nítida*; certo no app do mestre e no notebook, não visto no PC de mesa (mais rápido).
+  - **Causa:** corrida no zoom do gesto (`BattleMap.tsx`). Cada passo da rodinha mexe só no palco e guarda o passo como pendente; a visão vai para o React no fim do gesto (120 ms sem rodinha) ou quando o afastamento passa da folga do chão (1,25×), e aí o pendente era apagado. O passo seguinte partia de `pendingZoom ?? viewRef.current`, mas o `viewRef` só muda quando o React redesenha: um passo que chegasse entre mandar e redesenhar partia da visão **antiga** e o palco voltava uns passos; no redesenho, o React punha no palco a visão recebida (para a frente de novo) e, no fim, o zoom podia terminar atrás de onde estava. Máquina lenta, janela maior; touchpad e rodinha devagar (pausas > 120 ms no meio do gesto) caem nela mais.
+  - **Reproduzido** forçando a ordem na tela (um passo logo depois do fim do gesto, antes do redesenho): ampliando 1 → 1,12 → 1,25 → 1,40, o 4.º passo levou o palco a **1,12**, o React pôs 1,40 e o mapa terminou em 1,12.
+  - **Correção:** `client/src/map/viewTracker.ts` (`ViewTracker`: visão mandada ao React + passo pendente; `latest()`, `hold`, `request`, `settle`; e `zoomAround`). `setView` passa sempre pelo rastreador (as funções de atualização partem da visão mais nova, não da fila do React), o `zoomAt` parte de `latest()` e o palco do Konva recebe `latest()` nas props (`stagePlace`), para o redesenho no meio de um gesto não voltar o palco. O resto do mapa (chão, grid, mesa) continua na visão do React. O deslize da câmera (`glideToPoint`) também parte de `latest()`.
+  - **Depois, na tela:** a mesma corrida vai 1,40 → 1,57 sem voltar (fim 1,5735 = 1,12⁴); afastando com três passos no mesmo instante, 0,89 → 0,80 → 0,71 sem voltar. Zoom com pausas de 130 ms no meio (16 para fora, 24 para dentro, 8 para fora): só as 2 trocas de sentido pedidas, fim exatamente em 1,0, chão e palco alinhados em todos os quadros. Foto `.dev/fotos/b56-depois.png` (cena *objetos*, 1,57×). Não há foto de "antes" que mostre o defeito: ele é de movimento; a prova é a sequência de escalas acima.
+  - **Teste:** `server/test/view-tracker.test.ts` (corrida aproximando, corrida afastando, mudança de visão no meio do gesto, ponto parado no zoom). Com `request`/`settle` sem guardar a visão mandada (como era antes), dois falham (escala 1,12 em vez de 1,57).
+  - **Desempenho** (notebook, `docs/desempenho/2026-12-22-b56-zoom.json`, `repeatZoom(6)`, 1600 × 900): p95 17,0–17,2 ms antes, 16,9–17,1 depois; pior quadro ~33 ms nos dois. Sem mudança (a correção não mexe no desenho).
+  - **Ficou como suposição:** não deu para usar touchpad nem mouse de verdade (só eventos sintéticos); a corrida explica o relato, mas a confirmação final é o roteiro em `docs/testes/2.19.md` no notebook e no PC do mestre.
 
 ### B-57 — Revelar baú direto (P) · pronto para fazer
 - **Por quê:** revelar o baú está estranho: hoje tem que editar o baú e só então revelar.
