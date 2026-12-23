@@ -42,6 +42,10 @@ export interface WorldLabel {
   size: WorldLabelSize;
   /** Linha que o nome acompanha (a serra): pares x, y. */
   path?: number[];
+  /** Inclinação, em graus (o mestre inclina à mão). */
+  turn?: number;
+  /** O mestre mexeu: aparece sempre, mesmo por cima de outro. */
+  fixed?: true;
   /** Só o mestre vê. */
   hidden?: true;
 }
@@ -60,6 +64,57 @@ export interface WorldPlace {
   y: number;
   /** Variação do desenho: duas vilas não saem iguais. */
   seed: number;
+  /** O mestre mexeu: o nome aparece sempre. */
+  fixed?: true;
+  /** Só o mestre vê. */
+  hidden?: true;
+}
+
+/** Ícones de marcador. `party` = *O grupo está aqui*: no máximo um por mundo. */
+export const WORLD_PIN_ICONS = [
+  "battle",
+  "dungeon",
+  "cave",
+  "tavern",
+  "ship",
+  "camp",
+  "death",
+  "grave",
+  "ghost",
+  "monster",
+  "spider",
+  "treasure",
+  "key",
+  "throne",
+  "temple",
+  "castle",
+  "bridge",
+  "magic",
+  "danger",
+  "mystery",
+  "flag",
+  "star",
+  "party",
+] as const;
+export type WorldPinIcon = (typeof WORLD_PIN_ICONS)[number];
+
+/** Inclinação máxima de um nome, para cada lado, em graus. */
+export const WORLD_MAX_TURN = 60;
+
+/** Marcador: o que aconteceu ou fica em (x, y), com a ponta no lugar. */
+export interface WorldPin {
+  id: string;
+  icon: WorldPinIcon;
+  /** Imagem do mestre no lugar do ícone (dataURL já reduzido no cliente). */
+  image?: string;
+  /** Vazio = só o ícone. */
+  text: string;
+  x: number;
+  y: number;
+  /** Cena a que leva: só o mestre recebe. */
+  sceneId?: string;
+  /** Entrada do diário: o jogador só recebe se ela estiver liberada. */
+  journalId?: string;
   /** Só o mestre vê. */
   hidden?: true;
 }
@@ -70,7 +125,19 @@ export interface WorldMap {
   ground: WorldGround;
   labels: WorldLabel[];
   places: WorldPlace[];
+  pins: WorldPin[];
 }
+
+/** O que o mestre põe no mundo. */
+export interface WorldItems {
+  labels: WorldLabel;
+  places: WorldPlace;
+  pins: WorldPin;
+}
+export type WorldList = keyof WorldItems;
+
+/** Um item para criar ou mudar: vai inteiro. Sem `id`, é novo; `id` que não está no mundo volta com ele (*Desfazer*). */
+export type WorldPut = { [List in WorldList]: { list: List; item: Omit<WorldItems[List], "id"> & { id?: string } } }[WorldList];
 
 /** O que vai no estado: sem a terra e, para o jogador, sem o que é só do mestre. */
 export type WorldView = Omit<WorldMap, "ground">;

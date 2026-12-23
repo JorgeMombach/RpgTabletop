@@ -24,6 +24,7 @@ import {
   type WorldEntry,
   type WorldLabel,
   type WorldMap,
+  type WorldPin,
   type WorldPlace,
   type WorldView,
   WORLD_COLS,
@@ -226,7 +227,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       weather: game.battle.weather,
       fog,
       sight: visible,
-      ...(game.battle.world && { world: worldFor(game.battle.world, gm ? null : sight.worldItem) }),
+      ...(game.battle.world && { world: worldFor(store, game.battle.world, gm ? null : sight.worldItem) }),
     },
     log: gm ? game.log : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => seenTargets(e.secret && e.roll ? blindEntry(e) : e, seen, seenEffects)),
     sceneId: game.sceneId,
@@ -292,13 +293,24 @@ function blindEntry(e: LogEntry): LogEntry {
 }
 
 /**
- * Mundo para quem vai receber, sem a terra (vai por evento próprio). O jogador não recebe nome nem lugar só do mestre
- * ou na parte coberta pela névoa (`uncovered`; `null` = mestre, recebe tudo).
+ * Mundo para quem vai receber, sem a terra (vai por evento próprio). O jogador não recebe nome, lugar nem marcador só do
+ * mestre ou na parte coberta pela névoa (`uncovered`; `null` = mestre, recebe tudo). Do marcador, também não recebe a cena
+ * a que leva (as cenas preparadas são segredo) nem entrada do diário que não foi liberada.
  */
-function worldFor({ style, labels, places }: WorldMap, uncovered: ((item: WorldLabel | WorldPlace) => boolean) | null): WorldView {
-  if (!uncovered) return { style, labels, places };
-  const forPlayer = (item: WorldLabel | WorldPlace) => !item.hidden && uncovered(item);
-  return { style, labels: labels.filter(forPlayer), places: places.filter(forPlayer) };
+function worldFor(
+  store: Store,
+  { style, labels, places, pins }: WorldMap,
+  uncovered: ((item: WorldLabel | WorldPlace | WorldPin) => boolean) | null,
+): WorldView {
+  if (!uncovered) return { style, labels, places, pins };
+  const forPlayer = (item: WorldLabel | WorldPlace | WorldPin) => !item.hidden && uncovered(item);
+  const released = (id: string | undefined) => id !== undefined && store.game.journal.some((entry) => entry.id === id && entry.shared);
+  return {
+    style,
+    labels: labels.filter(forPlayer),
+    places: places.filter(forPlayer),
+    pins: pins.filter(forPlayer).map(({ sceneId: _sceneId, journalId, ...pin }) => (released(journalId) ? { ...pin, journalId } : pin)),
+  };
 }
 
 /** As casas de um mundo que o jogador já pode ver, por linha: pares `[de, até)`, como na névoa. */
@@ -324,9 +336,9 @@ function worldsFor(store: Store, gm: boolean): WorldEntry[] {
     const { world, fog, map } = scene.stored ?? game.battle;
     const shared = scene.id === game.worldSceneId;
     if (!world || (!gm && !shared)) return [];
-    if (gm) return [{ sceneId: scene.id, shared, ...worldFor(world, null) }];
+    if (gm) return [{ sceneId: scene.id, shared, ...worldFor(store, world, null) }];
     const sight = inSight(fog, scene.stored ? {} : currentSight(store), map.grid);
-    return [{ sceneId: scene.id, shared, ...worldFor(world, sight.worldItem), ...(fog.enabled && { uncovered: uncoveredRows(sight.cell) }) }];
+    return [{ sceneId: scene.id, shared, ...worldFor(store, world, sight.worldItem), ...(fog.enabled && { uncovered: uncoveredRows(sight.cell) }) }];
   });
 }
 

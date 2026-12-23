@@ -7,6 +7,8 @@ import {
   WORLD_COLS,
   WORLD_LABEL_KINDS,
   WORLD_LABEL_SIZES,
+  WORLD_MAX_TURN,
+  WORLD_PIN_ICONS,
   WORLD_POINTS_PER_CELL,
   WORLD_ROWS,
   WORLD_STYLES,
@@ -14,15 +16,18 @@ import {
   type WorldGround,
   type WorldLabel,
   type WorldMap,
+  type WorldPin,
   type WorldPlace,
   type WorldRiver,
   type WorldStyle,
 } from "@rpg/shared";
-import { fail, isRecord } from "../validate";
+import { fail, isRecord, requireImage } from "../validate";
 import type { Store } from "../store";
 import { requireGm } from "./combatants";
 import { addScene, emptyScene, requireSceneRoom, sceneName } from "./scenes";
 import type { HandlerMap } from "./types";
+
+const WORLD_LISTS = ["labels", "places", "pins"] as const;
 
 /** A cena do mundo tem o tamanho dele, em casas (`WORLD_POINTS_PER_CELL` pontos cada). */
 const WORLD_FRAME = { cols: WORLD_COLS / WORLD_POINTS_PER_CELL, rows: WORLD_ROWS / WORLD_POINTS_PER_CELL, style: "wood" } as const;
@@ -52,7 +57,7 @@ function worldText(raw: unknown): string {
 }
 
 function worldId(raw: unknown): string {
-  return typeof raw === "string" && raw ? raw : fail("Mundo inválido.");
+  return typeof raw === "string" && raw && raw.length <= 64 ? raw : fail("Mundo inválido.");
 }
 
 const parseStyle = (raw: unknown): WorldStyle => oneOf(raw, WORLD_STYLES);
@@ -87,6 +92,8 @@ function parseLabel(raw: unknown): WorldLabel {
     y: numberIn(label.y, 0, WORLD_ROWS),
     size: oneOf(label.size, WORLD_LABEL_SIZES),
     ...(path && { path: path.map((value, index) => numberIn(value, 0, index % 2 === 0 ? WORLD_COLS : WORLD_ROWS)) }),
+    ...(label.turn !== undefined && label.turn !== 0 && { turn: wholeIn(label.turn, -WORLD_MAX_TURN, WORLD_MAX_TURN) }),
+    ...(label.fixed === true && { fixed: true }),
     ...(label.hidden === true && { hidden: true }),
   };
 }
@@ -100,17 +107,38 @@ function parsePlace(raw: unknown): WorldPlace {
     x: numberIn(place.x, 0, WORLD_COLS),
     y: numberIn(place.y, 0, WORLD_ROWS),
     seed: wholeIn(place.seed, 0, 2 ** 31 - 1),
+    ...(place.fixed === true && { fixed: true }),
     ...(place.hidden === true && { hidden: true }),
   };
 }
+
+function parsePin(raw: unknown): WorldPin {
+  const pin = record(raw);
+  return {
+    id: worldId(pin.id),
+    icon: oneOf(pin.icon, WORLD_PIN_ICONS),
+    ...(pin.image !== undefined && { image: requireImage(pin.image, "Imagem do marcador", LIMITS.worldPinChars) }),
+    text: worldText(pin.text),
+    x: numberIn(pin.x, 0, WORLD_COLS),
+    y: numberIn(pin.y, 0, WORLD_ROWS),
+    ...(pin.sceneId !== undefined && { sceneId: worldId(pin.sceneId) }),
+    ...(pin.journalId !== undefined && { journalId: worldId(pin.journalId) }),
+    ...(pin.hidden === true && { hidden: true }),
+  };
+}
+
+const onlyOneParty = (pins: readonly WorldPin[]) => pins.filter(({ icon }) => icon === "party").length <= 1;
 
 /** Mundo de uma cena, vindo do arquivo de sessão: tudo conferido e copiado. */
 export function parseWorld(raw: unknown): WorldMap {
   const world = record(raw);
   const labels = listOf(world.labels, LIMITS.worldLabels).map(parseLabel);
   const places = listOf(world.places, LIMITS.worldPlaces).map(parsePlace);
-  if (new Set([...labels, ...places].map((item) => item.id)).size !== labels.length + places.length) fail("Mundo inválido.");
-  return { style: parseStyle(world.style), ground: parseGround(world.ground), labels, places };
+  // mundo salvo antes dos marcadores
+  const pins = listOf(world.pins ?? [], LIMITS.worldPins).map(parsePin);
+  const items = [...labels, ...places, ...pins];
+  if (new Set(items.map((item) => item.id)).size !== items.length || !onlyOneParty(pins)) fail("Mundo inválido.");
+  return { style: parseStyle(world.style), ground: parseGround(world.ground), labels, places, pins };
 }
 
 /** O mundo de uma cena, ativa ou guardada. */
@@ -119,7 +147,51 @@ export function worldOf(store: Store, sceneId: unknown): WorldMap | undefined {
   return scene && (scene.stored ?? store.game.battle).world;
 }
 
+/** Troca o item de mesmo `id` ou põe no fim da lista; `max` só vale para item novo. */
+function putItem<Item extends { id: string }>(list: Item[], item: Item, max: number, full: () => never) {
+  const at = list.findIndex((candidate) => candidate.id === item.id);
+  if (at >= 0) list[at] = item;
+  else if (list.length >= max) full();
+  else list.push(item);
+}
+
 export const worldHandlers: HandlerMap = {
+  "world:put": (store, player, payload) => {
+    requireGm(player);
+    const world = worldOf(store, payload?.id) ?? fail("Esta cena não tem mundo.");
+    const list = oneOf(payload.list, WORLD_LISTS);
+    const draft = record(payload.item);
+    const raw = { ...draft, id: draft.id ?? randomUUID() };
+    // o mesmo `id` não pode estar em outra lista
+    if (WORLD_LISTS.some((other) => other !== list && world[other].some((item) => item.id === raw.id))) fail("Mundo inválido.");
+    if (list === "labels") {
+      const label = parseLabel(raw);
+      putItem(world.labels, label, LIMITS.worldLabels, () => fail("O mundo já tem {max} nomes, o máximo.", { max: LIMITS.worldLabels }));
+      return [label.id];
+    }
+    if (list === "places") {
+      const place = parsePlace(raw);
+      putItem(world.places, place, LIMITS.worldPlaces, () => fail("O mundo já tem {max} lugares, o máximo.", { max: LIMITS.worldPlaces }));
+      return [place.id];
+    }
+    const pin = parsePin(raw);
+    // cena ou entrada apagada nesse meio-tempo (*Desfazer*): o marcador volta sem a ligação
+    if (!store.game.scenes.some((scene) => scene.id === pin.sceneId)) delete pin.sceneId;
+    if (!store.game.journal.some((entry) => entry.id === pin.journalId)) delete pin.journalId;
+    if (pin.icon === "party" && world.pins.some((other) => other.icon === "party" && other.id !== pin.id))
+      fail("O grupo já está neste mundo: arraste o marcador dele.");
+    putItem(world.pins, pin, LIMITS.worldPins, () => fail("O mundo já tem {max} marcadores, o máximo.", { max: LIMITS.worldPins }));
+    return [pin.id];
+  },
+
+  "world:remove": (store, player, payload) => {
+    requireGm(player);
+    const world = worldOf(store, payload?.id) ?? fail("Esta cena não tem mundo.");
+    const list = WORLD_LISTS.find((candidate) => world[candidate].some((item) => item.id === payload.itemId)) ?? fail("Isto já não está no mapa.");
+    const at = world[list].findIndex((item) => item.id === payload.itemId);
+    world[list].splice(at, 1);
+  },
+
   "world:share": (store, player, payload) => {
     requireGm(player);
     const id = payload?.id ?? null;
@@ -150,6 +222,7 @@ export const worldHandlers: HandlerMap = {
       ground,
       labels: labels.map((label): WorldLabel => ({ ...label, id: randomUUID() })),
       places: places.map((place): WorldPlace => ({ ...place, id: randomUUID() })),
+      pins: [],
     };
     return [addScene(store, name, stored)];
   },

@@ -50,7 +50,7 @@ import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
 import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
-import type { WorldGround, WorldStyle } from "./world";
+import type { WorldGround, WorldPut, WorldStyle } from "./world";
 import type { WorldGenOptions } from "./worldGen/options";
 
 export interface JoinPayload {
@@ -582,6 +582,10 @@ export interface ActionPayloads {
   "world:share": { id: string | null };
   /** Mestre: troca o desenho do mundo de uma cena, sem mexer nele. */
   "world:style": { id: string; style: WorldStyle };
+  /** Mestre: cria ou muda um nome, lugar ou marcador do mundo da cena `id`. */
+  "world:put": { id: string } & WorldPut;
+  /** Mestre: apaga um nome, lugar ou marcador. */
+  "world:remove": { id: string; itemId: string };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -795,6 +799,10 @@ export const LIMITS = {
   /** Mundo (docs/design/mundo.md): nomes, lugares e rios; letras de cada nome; números de um rio (x, y, água) e da linha de um nome. */
   worldLabels: 80,
   worldPlaces: 60,
+  worldPins: 60,
+  /** Imagem de marcador: vai no estado, então é pequena. */
+  worldPinSide: 80,
+  worldPinChars: 24_000,
   worldText: 60,
   worldRivers: 400,
   worldRiverNumbers: 900,

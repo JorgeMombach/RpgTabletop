@@ -17,6 +17,7 @@ import {
   WEATHERS,
   WORLD_LABEL_KINDS,
   WORLD_LABEL_SIZES,
+  WORLD_PIN_ICONS,
   WORLD_SYMBOLS,
   type TableStyle,
   type WeatherId,
@@ -54,6 +55,7 @@ import type {
   WaterCurrent,
   WorldLabel,
   WorldMap,
+  WorldPin,
   WorldPlace,
   WorldRiver,
 } from "@rpg/shared";
@@ -403,10 +405,25 @@ function fullGame(playerId: string, gmId: string): GameState {
           y: 80,
           size: "large",
           path: [90, 80, 110.5, 82],
+          turn: -15,
+          fixed: true,
           hidden: true,
         } satisfies Required<WorldLabel>,
       ],
-      places: [{ id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, hidden: true } satisfies Required<WorldPlace>],
+      places: [{ id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+      pins: [
+        {
+          id: "m1-marcador",
+          icon: "battle",
+          image: "data:image/png;base64,iVBORw0KGgoA",
+          text: "Ponte velha",
+          x: 60,
+          y: 70.5,
+          sceneId: "cena-cripta",
+          journalId: "d1",
+          hidden: true,
+        } satisfies Required<WorldPin>,
+      ],
     } satisfies Required<WorldMap>,
   };
   // Cena guardada: tudo o que muda de um mapa para outro, mais onde os aliados estavam nela.
@@ -455,10 +472,25 @@ function fullGame(playerId: string, gmId: string): GameState {
           y: 80,
           size: "large",
           path: [90, 80, 110.5, 82],
+          turn: -15,
+          fixed: true,
           hidden: true,
         } satisfies Required<WorldLabel>,
       ],
-      places: [{ id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, hidden: true } satisfies Required<WorldPlace>],
+      places: [{ id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+      pins: [
+        {
+          id: "m1-marcador",
+          icon: "battle",
+          image: "data:image/png;base64,iVBORw0KGgoA",
+          text: "Ponte velha",
+          x: 60,
+          y: 70.5,
+          sceneId: "cena-cripta",
+          journalId: "d1",
+          hidden: true,
+        } satisfies Required<WorldPin>,
+      ],
     } satisfies Required<WorldMap>,
     allyPos: { thorin: { col: 3, row: 3 } },
   };
@@ -616,7 +648,7 @@ describe("proteção do arquivo de sessão", () => {
     }
   });
 
-  it("todos os tipos de nome e de lugar do mundo voltam iguais", () => {
+  it("todos os tipos de nome, lugar e marcador do mundo voltam iguais", () => {
     const store = ctx.server.store;
     const gm = store.createPlayer("Mestre", "gm");
     store.game = fullGame(gm.id, gm.id);
@@ -626,6 +658,7 @@ describe("proteção do arquivo de sessão", () => {
       ground: { ...WORLD_LAYERS, rivers: [] },
       labels: WORLD_LABEL_KINDS.flatMap((kind) => WORLD_LABEL_SIZES.map((size) => ({ id: `n-${kind}-${size}`, kind, size, text: "Nome", x: 5, y: 5 }))),
       places: WORLD_SYMBOLS.map((symbol, index) => ({ id: `l-${symbol}`, symbol, text: "", x: 5, y: 5, seed: index })),
+      pins: WORLD_PIN_ICONS.map((icon) => ({ id: `m-${icon}`, icon, text: "", x: 5, y: 5 })),
     };
     const before = structuredClone(battle.world);
     importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));

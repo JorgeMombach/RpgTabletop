@@ -1,4 +1,4 @@
-import { APP_VERSION, type WorldStyle } from "@rpg/shared";
+import { APP_VERSION, LIMITS, WORLD_COLS, WORLD_PIN_ICONS, WORLD_ROWS, type WorldStyle } from "@rpg/shared";
 import { act } from "../actions";
 import { gpuName } from "../map/ground/gpuName";
 import { useApp } from "../store";
@@ -20,7 +20,7 @@ import { zoomInAt } from "./diagnose";
 
 /**
  * O mapa do mundo (B-36, docs/design/mundo.md): parado, zoom, arraste e arraste rápido, com o mundo inteiro na tela e de
- * perto. `rpgBench.world()` no `?bench`, uns 30 s por estilo. O mundo é sempre o mesmo (semente fixa).
+ * perto, com 60 marcadores. `rpgBench.world()` no `?bench`, uns 30 s por estilo. O mundo é sempre o mesmo (semente fixa).
  */
 
 const WORLD_VARIANTS = ["stillFit", "zoomFit", "dragFit", "stillClose", "dragClose", "fastPanClose"] as const;
@@ -35,7 +35,7 @@ export interface WorldReport {
   variants: Record<(typeof WORLD_VARIANTS)[number], ScenarioResult>;
 }
 
-export async function world(style: WorldStyle = "illustrated"): Promise<WorldReport> {
+export async function world(style: WorldStyle = "illustrated", pins: number = LIMITS.worldPins): Promise<WorldReport> {
   const connections = await checkConnections();
   const previousSceneId = useApp.getState().state?.sceneId;
   if (!previousSceneId) throw new Error("Sem estado do jogo.");
@@ -52,6 +52,12 @@ export async function world(style: WorldStyle = "illustrated"): Promise<WorldRep
   const sceneId = created.ok ? created.ids?.[0] : undefined;
   if (!sceneId) throw new Error("O mundo de teste não foi criado.");
   try {
+    // espalhados; o padrão é o máximo
+    const icons = WORLD_PIN_ICONS.filter((icon) => icon !== "party");
+    for (let index = 0; index < pins; index++) {
+      const [x, y] = [((index * 0.618) % 1) * WORLD_COLS, ((index + 0.5) / pins) * WORLD_ROWS];
+      await act("world:put", { id: sceneId, list: "pins", item: { icon: icons[index % icons.length], text: "", x, y } });
+    }
     await act("scene:switch", { id: sceneId });
     // a terra chega, é preparada no Worker e as duas folhas são desenhadas
     await wait(2500);

@@ -205,7 +205,7 @@ describe("cena do mundo", () => {
     const covered = stateWhere(ana, (state) => state.battle.fog.enabled);
     const master = stateWhere(gm, (state) => state.battle.fog.enabled);
     assert.ok((await act(gm, "fog:set", { enabled: true })).ok);
-    assert.deepEqual((await covered).battle.world, { style: "parchment", labels: [], places: [] });
+    assert.deepEqual((await covered).battle.world, { style: "parchment", labels: [], places: [], pins: [] });
     assert.equal((await master).battle.world?.labels.length, world.labels.length, "o mestre recebe tudo");
   });
 
@@ -235,6 +235,7 @@ describe("cena do mundo", () => {
     const [river] = before.ground.rivers;
     const [label] = before.labels;
     const [place] = before.places;
+    const pin = { id: "m1", icon: "party", text: "", x: 5, y: 5 };
     const broken: Record<string, unknown>[] = [
       { ...before, style: "relevo" },
       { ...before, ground: { ...before.ground, elevation: before.ground.elevation.slice(4) } },
@@ -245,6 +246,10 @@ describe("cena do mundo", () => {
       { ...before, labels: [{ ...label, text: " " }] },
       { ...before, labels: [{ ...label, x: -5 }] },
       { ...before, places: [{ ...place, symbol: "x" }] },
+      { ...before, labels: [{ ...label, turn: 90 }] },
+      { ...before, pins: [{ ...pin, icon: "x" }] },
+      { ...before, pins: [{ ...pin, id: place.id }] },
+      { ...before, pins: [pin, { ...pin, id: "m2" }] },
       { ...before, places: Array.from({ length: LIMITS.worldPlaces + 1 }, (_, index) => ({ ...place, id: `p${index}` })) },
     ];
     for (const world of broken) {
@@ -252,6 +257,10 @@ describe("cena do mundo", () => {
       file.game.battle.world = world;
       assert.throws(() => importSession(store, master, file), /Mundo inválido/);
     }
+    const beforePins = JSON.parse(text);
+    for (const scene of beforePins.game.scenes) delete scene.stored?.world?.pins;
+    importSession(store, master, beforePins);
+    assert.deepEqual(game().scenes.find((scene) => scene.id === worldId)?.stored?.world?.pins, [], "mundo salvo antes dos marcadores abre");
     const old = JSON.parse(text);
     for (const scene of old.game.scenes) delete scene.stored?.world;
     importSession(store, master, old);
@@ -360,8 +369,98 @@ describe("mapa do mundo para os jogadores", () => {
   });
 });
 
+describe("edição do mundo", () => {
+  async function editing() {
+    const gm = await setup();
+    const created = await act(gm, "world:generate", request);
+    const id = created.ok ? created.ids?.[0] : undefined;
+    assert.ok(id);
+    const world = game().scenes.find((scene) => scene.id === id)?.stored?.world;
+    assert.ok(world);
+    return { gm, id, world };
+  }
+  const pin = { icon: "battle", text: "Emboscada", x: 100, y: 90 } as const;
+
+  it("cria, muda, apaga e traz de volta com o mesmo id", async () => {
+    const { gm, id, world } = await editing();
+    const { labels, places } = world;
+    const [first] = labels;
+    const moved = { ...first, text: "  Terra   Nova ", x: 12.5, y: 30, path: undefined, turn: -20, fixed: true } as const;
+    assert.ok((await act(gm, "world:put", { id, list: "labels", item: moved })).ok);
+    assert.deepEqual(labels[0], { id: first.id, kind: first.kind, size: first.size, text: "Terra Nova", x: 12.5, y: 30, turn: -20, fixed: true });
+
+    const count = places.length;
+    const added = await act(gm, "world:put", { id, list: "places", item: { symbol: "mine", text: "", x: 5, y: 6, seed: 3 } });
+    assert.ok(added.ok && added.ids?.[0]);
+    const place = structuredClone(places[count]);
+    assert.equal(place.id, added.ids[0]);
+    assert.ok((await act(gm, "world:remove", { id, itemId: place.id })).ok);
+    assert.equal(places.length, count);
+    assert.match(await refusal(gm, "world:remove", { id, itemId: place.id }), /já não está/);
+    assert.ok((await act(gm, "world:put", { id, list: "places", item: place })).ok);
+    assert.deepEqual(places[count], place, "o Desfazer traz de volta");
+  });
+
+  it("recusa inteira: jogador, item estragado, id de outra lista, limite e segundo grupo", async () => {
+    const { gm, id, world } = await editing();
+    const before = structuredClone(world);
+    const ana = await client("10.36.0.11");
+    await join(ana, "Ana");
+    assert.equal((await act(ana, "world:put", { id, list: "pins", item: pin })).ok, false);
+    assert.equal((await act(ana, "world:remove", { id, itemId: world.places[0].id })).ok, false);
+    const bad: unknown[] = [
+      { id, list: "ground", item: pin },
+      { id, list: "pins", item: { ...pin, icon: "relevo" } },
+      { id, list: "pins", item: { ...pin, x: 641 } },
+      { id, list: "pins", item: { ...pin, id: world.places[0].id } },
+      { id, list: "labels", item: { ...world.labels[0], text: " " } },
+      { id, list: "labels", item: { ...world.labels[0], turn: 61 } },
+    ];
+    for (const payload of bad) assert.match(await refusal(gm, "world:put", payload), /Mundo inválido/);
+    assert.match(await refusal(gm, "world:put", { id, list: "pins", item: { ...pin, image: "http://x/y.png" } }), /use uma imagem/);
+    const heavy = `data:image/png;base64,${"A".repeat(LIMITS.worldPinChars)}`;
+    assert.match(await refusal(gm, "world:put", { id, list: "pins", item: { ...pin, image: heavy } }), /grande demais/);
+    assert.match(await refusal(gm, "world:put", { id: game().sceneId, list: "pins", item: pin }), /não tem mundo/);
+    assert.deepEqual(world, before);
+
+    const party = await act(gm, "world:put", { id, list: "pins", item: { ...pin, icon: "party" } });
+    assert.ok(party.ok);
+    assert.match(await refusal(gm, "world:put", { id, list: "pins", item: { ...pin, icon: "party" } }), /grupo já está/);
+    assert.ok((await act(gm, "world:put", { id, list: "pins", item: { ...pin, id: party.ids?.[0], icon: "party", x: 7 } })).ok, "mover o grupo vale");
+    while (world.pins.length < LIMITS.worldPins) world.pins.push({ ...pin, id: `m${world.pins.length}` });
+    assert.match(await refusal(gm, "world:put", { id, list: "pins", item: pin }), /60 marcadores/);
+    assert.ok((await act(gm, "world:put", { id, list: "pins", item: { ...pin, id: world.pins[3].id } })).ok, "cheio, ainda muda os que tem");
+  });
+
+  it("o jogador não recebe marcador secreto, a cena a que ele leva nem entrada fechada do diário", async () => {
+    const { gm, id } = await editing();
+    const ana = await client("10.36.0.12");
+    await join(ana, "Ana");
+    const entry = await act(gm, "journal:upsert", { title: "A queda da ponte", tag: "session", text: "x" });
+    const journalId = entry.ok ? entry.ids?.[0] : undefined;
+    assert.ok(journalId);
+    await act(gm, "world:put", { id, list: "pins", item: { ...pin, sceneId: game().sceneId, journalId } });
+    await act(gm, "world:put", { id, list: "pins", item: { ...pin, text: "Covil do dragão", hidden: true } });
+    const closed = stateWhere(ana, (state) => state.worlds.length === 1);
+    await act(gm, "world:share", { id });
+    const [seen] = (await closed).worlds;
+    assert.equal(seen.pins.length, 1);
+    assert.deepEqual(Object.keys(seen.pins[0]).sort(), ["icon", "id", "text", "x", "y"]);
+    assert.ok(!JSON.stringify(seen).includes("Covil"));
+    const opened = stateWhere(ana, (state) => state.worlds[0]?.pins[0]?.journalId === journalId);
+    await act(gm, "journal:share", { id: journalId, shared: true });
+    assert.equal((await opened).worlds[0].pins[0].sceneId, undefined);
+  });
+
+  it("cena ou entrada que não existe mais: o marcador entra sem a ligação", async () => {
+    const { gm, id, world } = await editing();
+    assert.ok((await act(gm, "world:put", { id, list: "pins", item: { ...pin, sceneId: "x", journalId: "y" } })).ok);
+    assert.deepEqual(Object.keys(world.pins[0]).sort(), ["icon", "id", "text", "x", "y"]);
+  });
+});
+
 /** A mensagem de recusa de uma ação (vazia se passou). */
-async function refusal(socket: Client, name: "world:share" | "world:style", payload: unknown): Promise<string> {
+async function refusal(socket: Client, name: "world:share" | "world:style" | "world:put" | "world:remove", payload: unknown): Promise<string> {
   const result = await act(socket, name, payload as never);
   return result.ok ? "" : result.error;
 }

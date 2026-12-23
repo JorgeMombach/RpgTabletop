@@ -1071,7 +1071,7 @@ const PLACES: Record<WorldSymbol, (kit: Engraver) => void> = {
 const engraved = new Map<string, HTMLCanvasElement | OffscreenCanvas>();
 /** Lugar pequeno sai um pouco maior, para não sumir com o mapa inteiro na tela. */
 const GROW: Partial<Record<WorldSymbol, number>> = { village: 1.25, tower: 1.1, ruins: 1.12, camp: 1.2, mine: 1.08 };
-const REACH = { left: 3.2, right: 3.2, top: 3.9, bottom: 1.2 };
+export const REACH = { left: 3.2, right: 3.2, top: 3.9, bottom: 1.2 };
 
 /** Desenha um lugar com o pé em (x, y); `unit` = tamanho de uma casa, na medida do contexto. */
 export function drawPlace(context: Pencil, place: Pick<WorldPlace, "symbol" | "seed" | "x" | "y">, palette: WorldPalette, unit: number) {

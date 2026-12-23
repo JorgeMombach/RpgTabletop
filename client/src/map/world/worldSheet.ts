@@ -4,11 +4,12 @@ import { requestInk } from "./worldClient";
 import { paintGround, stripHeight } from "./worldGround";
 import { drawInk } from "./worldInk";
 import type { InkBand, PreparedWorld } from "./worldJobs";
-import { crowding, drawNames } from "./worldLabels";
+import { crowding, drawNames, type NameBox } from "./worldLabels";
 import { drawRivers } from "./worldTerrain";
 
-export type WorldName = Omit<WorldLabel, "id">;
-export type WorldSpot = Omit<WorldPlace, "id">;
+// na prévia, que ainda não é uma cena, nada tem `id`
+export type WorldName = Omit<WorldLabel, "id"> & { id?: string };
+export type WorldSpot = Omit<WorldPlace, "id"> & { id?: string };
 
 /** O pedaço do mundo que uma folha mostra. */
 export interface SheetView {
@@ -32,7 +33,7 @@ export interface SheetContent {
 }
 
 /** Lugar tem tamanho de símbolo: uma casa de 8 a 18 pixels de tela, quase sem seguir o zoom. Em pontos do mundo. */
-const placeUnit = (view: SheetView) => {
+export const placeUnit = (view: Pick<SheetView, "scale" | "pixelRatio">) => {
   const { scale, pixelRatio } = view;
   return (Math.max(8.5 * crowding(view), Math.min(18, (scale / pixelRatio) * 2.7)) * pixelRatio) / scale;
 };
@@ -45,13 +46,13 @@ type SheetStep = "gpu" | "cpu" | "wait";
 
 /**
  * Desenha uma folha em passos curtos: refazer o mundo inteiro leva dezenas de milissegundos no notebook, e de uma vez só
- * travaria o quadro. Montanhas, mata e lugares vêm do Worker, em faixas prontas.
+ * travaria o quadro. Montanhas, mata e lugares vêm do Worker, em faixas prontas. No fim, devolve onde ficou cada nome.
  */
-export function* paintSheet(canvas: HTMLCanvasElement, { world, style, names }: SheetContent, view: SheetView): Generator<SheetStep> {
+export function* paintSheet(canvas: HTMLCanvasElement, { world, style, names }: SheetContent, view: SheetView): Generator<SheetStep, NameBox[]> {
   if (canvas.width !== view.width) canvas.width = view.width;
   if (canvas.height !== view.height) canvas.height = view.height;
   const context = canvas.getContext("2d");
-  if (!context) return;
+  if (!context) return [];
   const palette = WORLD_PALETTES[style];
   context.setTransform(1, 0, 0, 1, 0, 0);
   yield* paintGround(context, world, style, view);
@@ -92,7 +93,7 @@ export function* paintSheet(canvas: HTMLCanvasElement, { world, style, names }: 
     });
   }
   yield* paintInk(context, bands);
-  if (names) drawNames(context, names, world.coast, view, palette);
+  return names ? drawNames(context, names, world.coast, view, palette) : [];
 }
 
 /** Cola as faixas do Worker, uma por quadro, pedindo sempre a seguinte enquanto cola esta. */
@@ -132,18 +133,18 @@ function* paintInk(context: CanvasRenderingContext2D, bands: InkBand[]): Generat
 const STEP_BUDGET_MS = 5;
 
 /** Roda o desenho um pouco por quadro; devolve como cancelar. */
-export function runSheet(steps: Generator<SheetStep>, onDone: () => void): () => void {
+export function runSheet(steps: Generator<SheetStep, NameBox[]>, onDone: (names: NameBox[]) => void): () => void {
   let frame = requestAnimationFrame(function advance() {
     const started = performance.now();
     while (performance.now() - started < STEP_BUDGET_MS) {
       const step = steps.next();
-      if (step.done) return onDone();
+      if (step.done) return onDone(step.value);
       if (step.value !== "cpu") break;
     }
     frame = requestAnimationFrame(advance);
   });
   return () => {
     cancelAnimationFrame(frame);
-    steps.return(undefined);
+    steps.return([]);
   };
 }

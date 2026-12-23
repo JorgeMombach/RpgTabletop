@@ -44,7 +44,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `map/ground/groundBands.ts` | Saídas em 7 blocos montados na placa e apresentados sem cópia em telas `bitmaprenderer` entre as camadas Konva (ADR-24, `docs/design/saidas.md`) |
 | `map/ground/groundOutputs.ts` | Store do chão que o resto do mapa lê (`drawnView`, `panning`, `resolution`, ícones e amostras feitos pela placa) |
 | `map/iconWarmup.ts`, `map/iconCache.ts` | Imagens da barra Construir (amostras e ícones de objetos e tochas): preparadas em segundo plano ao entrar (`idleQueue.ts`) e guardadas no `IndexedDB` por versão do app (B-23) |
-| `map/world/` | Mapa do mundo (B-36, ADR-27): `WorldImages.tsx` (as duas imagens no Konva), `worldSheet.ts` (desenha uma folha em passos curtos), `worldGround.ts` (terra em WebGL2), `worldInk.ts` (montanhas, mata e lugares, no `worldWorker.ts`), `worldLabels.ts` (nomes) |
+| `map/world/` | Mapa do mundo (B-36, ADR-27): `WorldImages.tsx` (as duas imagens no Konva), `worldSheet.ts` (desenha uma folha em passos curtos), `worldGround.ts` (terra em WebGL2), `worldInk.ts` (montanhas, mata e lugares, no `worldWorker.ts`), `worldLabels.ts` (nomes); edição: `useWorldEdit.ts` (mudanças, envio e *Desfazer*), `worldItems.ts` (regras sem tela), `itemPicture.ts` (o que está sendo arrastado), `WorldPins.tsx` (marcadores). A tela fica em `components/WorldEditor.tsx` e `WorldItemCard.tsx` |
 | `map/ground/gpuName.ts` | Pede a placa forte (`powerPreference`) e guarda o nome da placa que desenha |
 | `map/props/` | Objetos: formas (`propShapes.ts`), material e luz (`propShader.ts`), atlas e desenho (`propPass.ts`) |
 | `map/weather/`, `map/effects/` | Clima e efeitos de área na placa |

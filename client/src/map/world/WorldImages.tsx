@@ -19,6 +19,20 @@ interface Sheet {
   view: SheetView;
 }
 
+/** Uma folha com nomes ficou pronta: o que ela mostra e a caixa de cada nome, em pontos do mundo. */
+export interface PaintedNames {
+  labels: WorldImagesProps["labels"];
+  places: WorldImagesProps["places"];
+  boxes: Map<string, WorldBox>;
+}
+
+export interface WorldBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 interface WorldImagesProps {
   world: PreparedWorld;
   style: SheetContent["style"];
@@ -30,6 +44,7 @@ interface WorldImagesProps {
   /** Onde fica o canto do mundo no palco, e quantos pixels do palco tem um ponto. */
   origin: { x: number; y: number };
   pointPx: number;
+  onPainted?: (painted: PaintedNames) => void;
 }
 
 /** Trecho [de, até) da tela que a folha cobre num eixo, em pixels, sem sair do mundo. */
@@ -71,7 +86,9 @@ function stillCovers(sheet: SheetView, wanted: SheetView, size: { width: number;
  * frente, o que a tela mostra, em resolução cheia. Andar e aproximar só movem as imagens; a da frente é refeita, um
  * pouco por quadro, quando o gesto termina ou a folga dela acaba. Parado, não custa nada.
  */
-export function WorldImages({ world, style, labels, places, view, size, origin, pointPx }: WorldImagesProps) {
+export function WorldImages({ world, style, labels, places, view, size, origin, pointPx, onPainted }: WorldImagesProps) {
+  const painted = useRef(onPainted);
+  painted.current = onPainted;
   const [back, setBack] = useState<Sheet | null>(null);
   const [front, setFront] = useState<Sheet | null>(null);
   /** O canvas que saiu da tela, para a próxima folha. */
@@ -111,12 +128,18 @@ export function WorldImages({ world, style, labels, places, view, size, origin, 
     const start = () => {
       const canvas = spare.current ?? document.createElement("canvas");
       spare.current = null;
-      const stop = runSheet(paintSheet(canvas, { world, style, names: { labels, places } }, wanted), () => {
+      const stop = runSheet(paintSheet(canvas, { world, style, names: { labels, places } }, wanted), (names) => {
         const sheet = { canvas, view: wanted };
         spare.current = shown.current?.sheet.canvas ?? null;
         shown.current = { sheet, content };
         job.current = null;
         setFront(sheet);
+        const boxes = new Map<string, WorldBox>();
+        for (const { id, box } of names) {
+          const [left, top, right, bottom] = box.map((pixels, side) => (side % 2 ? wanted.y : wanted.x) + pixels / wanted.scale);
+          if (id) boxes.set(id, { left, top, right, bottom });
+        }
+        painted.current?.({ labels, places, boxes });
       });
       job.current = {
         view: wanted,

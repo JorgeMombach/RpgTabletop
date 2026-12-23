@@ -195,6 +195,8 @@ import { SkyClock, closeSkyClock } from "./SkyClock";
 import { WeatherOverlay } from "./WeatherOverlay";
 import { usePreparedWorld } from "./world/worldClient";
 import { WorldImages } from "./world/WorldImages";
+import { WorldPins } from "./world/WorldPins";
+import { openWorldPin } from "../components/worldMapStore";
 import { FpsMeter } from "./FpsMeter";
 import { useShallow } from "zustand/react/shallow";
 
@@ -508,6 +510,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const inWorld = world !== undefined;
   const worldGround = useApp((s) => s.world);
   const preparedWorld = usePreparedWorld(inWorld ? worldGround : null);
+  // o jogador só abre a janela do mundo que o mestre liberou
+  const pinsOpen = tool === "move" && !placing && !gathering && state.worlds.some(({ sceneId }) => sceneId === state.sceneId);
   useEffect(() => {
     if (inWorld && !worksInWorld(tool)) setTool("move");
   }, [inWorld, tool]);
@@ -2843,6 +2847,16 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                 scale={view.scale}
                 canEdit={(effect) => gm || effect.ownerId === state.self.id}
                 snap={shiftHeld}
+              />
+            )}
+            {/* Marcadores do mundo: clicar abre o cartão, na janela Mapa do mundo. Por baixo dos tokens. */}
+            {world && (
+              <WorldPins
+                pins={world.pins}
+                scale={view.scale}
+                origin={{ x: grid.offsetX, y: grid.offsetY }}
+                pointPx={grid.cellPx / WORLD_POINTS_PER_CELL}
+                onPick={pinsOpen ? (pin) => openWorldPin(state.sceneId, pin.id) : undefined}
               />
             )}
             {tokens.map((c) => (

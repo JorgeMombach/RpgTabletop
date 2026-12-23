@@ -1,13 +1,14 @@
 import { ActionIcon, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { IconFocusCentered, IconMinus, IconPlus } from "@tabler/icons-react";
 import { WORLD_COLS, WORLD_POINTS_PER_CELL, WORLD_ROWS, type WorldEntry, type WorldStyle } from "@rpg/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type Konva from "konva";
 import { Layer, Shape, Stage } from "react-konva";
 import { useT } from "../i18n";
 import { zoomAround, type MapView } from "../map/viewTracker";
 import type { PreparedWorld } from "../map/world/worldJobs";
 import type { WorldName, WorldSpot } from "../map/world/worldSheet";
-import { WorldImages } from "../map/world/WorldImages";
+import { WorldImages, type PaintedNames } from "../map/world/WorldImages";
 
 /** Quantas vezes dá para aproximar além do mundo inteiro na tela. */
 const CLOSEST = 12;
@@ -27,6 +28,13 @@ interface WorldViewerProps {
   label: string;
   /** Legenda embaixo do mapa; com ela, os botões ficam ao lado e não cobrem a prévia. */
   hint?: string;
+  /** O que fica por cima da folha, no palco (marcadores e a edição), em pontos do mundo. */
+  overlay?: (view: MapView) => ReactNode;
+  onPainted?: (painted: PaintedNames) => void;
+  /** Clique ou toque no mapa, fora do que o `overlay` pega. */
+  onSpot?: (spot: { x: number; y: number }) => void;
+  /** O próximo clique põe algo: a mira no lugar da seta. */
+  aiming?: boolean;
 }
 
 const fitScale = (width: number, height: number) => Math.min(width / WORLD_COLS, height / WORLD_ROWS);
@@ -42,7 +50,7 @@ function keepInside(view: MapView, width: number, height: number): MapView {
 }
 
 /** O mapa do mundo numa janela (prévia e *Mapa do mundo*): arrasta, aproxima com a roda, os botões ou dois dedos. */
-export function WorldViewer({ world, style, labels, places, uncovered, width, height, label, hint }: WorldViewerProps) {
+export function WorldViewer({ world, style, labels, places, uncovered, width, height, label, hint, overlay, onPainted, onSpot, aiming }: WorldViewerProps) {
   const t = useT();
   const frame = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<MapView>(() => wholeWorld(width, height));
@@ -88,6 +96,11 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
     };
   }, []);
 
+  const press = (event: Konva.KonvaEventObject<Event>) => {
+    const spot = event.currentTarget.getStage()?.getRelativePointerPosition();
+    if (spot) onSpot?.(spot);
+  };
+
   const middle = { x: width / 2, y: height / 2 };
   const buttons = [
     { text: t("map.zoomIn"), icon: IconPlus, run: () => zoomAt(middle, ZOOM_STEP) },
@@ -95,14 +108,19 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
     { text: t("map.fit"), icon: IconFocusCentered, run: () => setView(wholeWorld(width, height)) },
   ];
   const controls = buttons.map(({ text, icon: Icon, run }) => (
-    <Tooltip key={text} label={text} position={hint ? "top" : "left"}>
+    <Tooltip key={text} label={text} position={hint ? "top" : "right"}>
       <ActionIcon variant="subtle" color="gray" size="lg" aria-label={text} onClick={run}>
         <Icon size={16} />
       </ActionIcon>
     </Tooltip>
   ));
   const map = (
-    <div ref={frame} role="img" aria-label={label} style={{ position: "relative", width, height, overflow: "hidden", borderRadius: 4, touchAction: "none" }}>
+    <div
+      ref={frame}
+      role="img"
+      aria-label={label}
+      style={{ position: "relative", width, height, overflow: "hidden", borderRadius: 4, touchAction: "none", cursor: aiming ? "crosshair" : undefined }}
+    >
       <Stage
         width={width}
         height={height}
@@ -115,7 +133,11 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
           const { x, y } = keepInside({ ...position, scale: view.scale }, width, height);
           return { x, y };
         }}
+        onClick={press}
+        onTap={press}
         onDragMove={(event) => {
+          // um marcador ou nome arrastado também avisa o palco
+          if (event.target !== event.currentTarget) return;
           const { x, y } = event.currentTarget.position();
           setView((current) => ({ ...current, x, y }));
         }}
@@ -126,7 +148,17 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
         }}
       >
         <Layer listening={false}>
-          <WorldImages world={world} style={style} labels={labels} places={places} view={view} size={{ width, height }} origin={CORNER} pointPx={1} />
+          <WorldImages
+            world={world}
+            style={style}
+            labels={labels}
+            places={places}
+            view={view}
+            size={{ width, height }}
+            origin={CORNER}
+            pointPx={1}
+            onPainted={onPainted}
+          />
           {uncovered && (
             <Shape
               listening={false}
@@ -148,9 +180,10 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
             />
           )}
         </Layer>
+        {overlay?.(view)}
       </Stage>
       {!hint && (
-        <Paper p={2} shadow="md" radius="md" style={{ position: "absolute", right: 8, bottom: 8 }}>
+        <Paper p={2} shadow="md" radius="md" style={{ position: "absolute", left: 8, bottom: 8 }}>
           <Stack gap={2}>{controls}</Stack>
         </Paper>
       )}

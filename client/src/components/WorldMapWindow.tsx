@@ -8,12 +8,16 @@ import { useT } from "../i18n";
 import { usePreparedWorld } from "../map/world/worldClient";
 import { useApp } from "../store";
 import { useWorldLand } from "../worldLands";
+import { useJournalWindow } from "./JournalWindow";
 import { fitWhenOpened } from "./openCreatedScene";
+import { useSceneGenOpen } from "./sceneGenStore";
 import { STYLE_LABEL } from "./WorldGenDialog";
 import { closeWorldMap, openWorldMap, pickWorldMap, useWorldMapOpen } from "./worldMapStore";
-import { WorldViewer } from "./WorldViewer";
+import { WorldEditor } from "./WorldEditor";
 
 const NO_WORLDS: WorldEntry[] = [];
+/** Logo abaixo das outras janelas (200 no Mantine). */
+const UNDER_DIALOGS = 199;
 
 /** Botão do topo: some enquanto a pessoa não tem mundo para abrir (para o jogador, até o mestre liberar um). */
 export function WorldMapButton() {
@@ -35,7 +39,12 @@ export function WorldMapButton() {
  */
 export function WorldMapWindow({ fullScreen = false }: { fullScreen?: boolean }) {
   const t = useT();
-  const { open, sceneId } = useWorldMapOpen();
+  const open = useWorldMapOpen((s) => s.open);
+  const sceneId = useWorldMapOpen((s) => s.sceneId);
+  // Esc larga primeiro o que está na mão; e com outra janela por cima, fecha só ela
+  const busy = useWorldMapOpen((s) => s.tool !== null || s.pickedId !== null);
+  const covered = useSceneGenOpen((s) => s.open);
+  const reading = useJournalWindow((s) => s.open);
   const worlds = useApp((s) => s.state?.worlds ?? NO_WORLDS);
   const gm = useApp((s) => s.state?.self.role === "gm");
   const currentSceneId = useApp((s) => s.state?.sceneId);
@@ -51,6 +60,9 @@ export function WorldMapWindow({ fullScreen = false }: { fullScreen?: boolean })
     <Modal
       opened={opened}
       onClose={closeWorldMap}
+      // Gerar cena e o diário abrem por cima dela
+      zIndex={UNDER_DIALOGS}
+      closeOnEscape={!busy && !covered && !reading}
       title={t("worldMap.title")}
       fullScreen={fullScreen}
       size="min(1500px, 94vw)"
@@ -60,7 +72,7 @@ export function WorldMapWindow({ fullScreen = false }: { fullScreen?: boolean })
       {entry && (
         <>
           {gm && <WorldControls entry={entry} worlds={worlds} />}
-          <WorldPicture entry={entry} fullScreen={fullScreen} />
+          <WorldPicture entry={entry} fullScreen={fullScreen} gm={gm} />
         </>
       )}
     </Modal>
@@ -122,7 +134,7 @@ function WorldControls({ entry, worlds }: { entry: WorldEntry; worlds: WorldEntr
   );
 }
 
-function WorldPicture({ entry, fullScreen }: { entry: WorldEntry; fullScreen: boolean }) {
+function WorldPicture({ entry, fullScreen, gm }: { entry: WorldEntry; fullScreen: boolean; gm: boolean }) {
   const t = useT();
   const { ref, width, height } = useElementSize<HTMLDivElement>();
   const land = useWorldLand(entry.sceneId);
@@ -131,17 +143,7 @@ function WorldPicture({ entry, fullScreen }: { entry: WorldEntry; fullScreen: bo
     <div ref={ref} style={{ position: "relative", ...(fullScreen ? { flex: 1, minHeight: 0 } : { height: "min(74vh, 900px)" }) }}>
       {world && width > 0 && height > 0 ? (
         <div style={{ position: "absolute", inset: 0 }}>
-          <WorldViewer
-            key={entry.sceneId}
-            world={world}
-            style={entry.style}
-            labels={entry.labels}
-            places={entry.places}
-            uncovered={entry.uncovered}
-            width={Math.floor(width)}
-            height={Math.floor(height)}
-            label={t("worldMap.title")}
-          />
+          <WorldEditor key={entry.sceneId} world={world} entry={entry} width={Math.floor(width)} height={Math.floor(height)} compact={fullScreen} gm={gm} />
         </div>
       ) : (
         <Center h="100%">{land === null ? <Text c="dimmed">{t("worldMap.failed")}</Text> : <Loader aria-label={t("worldMap.loading")} />}</Center>

@@ -66,7 +66,7 @@ const GROUP_LABEL: Record<JournalTag, MessageKey> = {
  * Janela aberta e qual entrada está escolhida (`"new"` = entrada nova do mestre). `seq` sobe a cada escolha:
  * o editor é refeito só aí (salvar uma entrada nova troca o id sem refazer o rascunho). `dirty`: há rascunho não salvo.
  */
-const useJournalWindow = create<{ open: boolean; entryId: string | null; seq: number; dirty: boolean }>(() => ({
+export const useJournalWindow = create<{ open: boolean; entryId: string | null; seq: number; dirty: boolean }>(() => ({
   open: false,
   entryId: null,
   seq: 0,

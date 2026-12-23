@@ -19,6 +19,7 @@ import { useApp } from "../store";
 import { openCreatedScene } from "./openCreatedScene";
 import { PREVIEW_WIDTH, ScenePreview } from "./ScenePreview";
 import { closeSceneGen, rerollSceneSeed, useSceneGenOpen } from "./sceneGenStore";
+import { closeWorldMap } from "./worldMapStore";
 
 const KIND_LABEL: Record<SceneKind, MessageKey> = {
   dungeon: "sceneGen.kindDungeon",
@@ -130,13 +131,17 @@ export function SceneGenDialog() {
   const [size, setSize] = useState<SceneSize>("medium");
   const [levels, setLevels] = useState<Level[]>(() => KIND_LEVELS.dungeon.map(() => 1));
   const seed = useSceneGenOpen((s) => s.seed);
+  const from = useSceneGenOpen((s) => s.from);
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Cada vez que abre, o nome padrão de novo (a semente nova já chega com a abertura: `openSceneGen`).
+  // Vinda do mapa do mundo, já com o tipo que combina com o lugar.
   useEffect(() => {
-    if (open) setName(null);
-  }, [open]);
+    if (!open) return;
+    setName(null);
+    if (from) chooseKind(from.kind);
+  }, [open, from]);
 
   const scene = useMemo(() => (open ? generateScene({ kind, size, levels, seed }, "preview") : null), [open, kind, size, levels, seed]);
   const defaultName = t("sceneGen.defaultName", {
@@ -165,7 +170,12 @@ export function SceneGenDialog() {
     if (!result.ok) return;
     closeSceneGen();
     const [sceneId] = result.ids ?? [];
-    if (sceneId) await openCreatedScene(state, { id: sceneId, name: finalName });
+    if (!sceneId) return;
+    if (from) {
+      await from.created({ id: sceneId, name: finalName, kind });
+      if (!state.battle.combat.active) closeWorldMap();
+    }
+    await openCreatedScene(state, { id: sceneId, name: finalName });
   }
 
   const { cols, rows } = SCENE_SIZES[size];
