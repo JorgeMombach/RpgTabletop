@@ -69,6 +69,7 @@ export function createGame(): GameState {
       props: [],
       bridges: [],
       ships: [],
+      houses: [],
       stairs: [],
       currents: [],
       weather: defaultWeather(),

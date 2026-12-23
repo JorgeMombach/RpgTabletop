@@ -297,13 +297,15 @@ Montado à mão no app antes de escrever isto: muralha com passarela, torres, po
 Depois de testar, o dono achou a parte de dentro pobre e pouco parecida com uma cidade. O que muda:
 
 - **Escada da muralha:** termina num patamar encostado na porta da passarela, sem o vão que havia (sentido *Encosta*, em [escadas.md](escadas.md)). *Feito.*
-- **Calçamento de pedra:** material novo de piso, também para pintar à mão. A rua e o largo ficam calçados; becos, quintais e a estrada de fora continuam de terra. A beira da rua é a das próprias pedras: cada uma entra inteira ou não entra.
-- **Casas só de telhado:** casas que não se entra, vistas de cima, com seis formatos (casebre, casa, casa estreita, sobrado, casa em L e estalagem) e quatro coberturas (telha de barro, palha, ardósia e tabuinha), chaminé, lucarna e sombra. O mestre também põe à mão. A casa da guarda continua aberta, e mais uma no médio e no grande; as outras viram telhado, e cabem mais casas.
+- **Calçamento de pedra:** material novo de piso, também para pintar à mão. A rua e o largo ficam calçados; becos, quintais e a estrada de fora continuam de terra. A beira da rua é a das próprias pedras: cada uma entra inteira ou não entra. *No app:* o dono gostou de dois desenhos, e entraram os dois, paralelepípedo e pedra redonda (a irregular ficou de fora).
+- **Casas só de telhado:** casas que não se entra, vistas de cima, com seis formatos (casebre, casa, casa estreita, sobrado, casa em L e estalagem) e quatro coberturas (telha de barro, palha, ardósia e tabuinha), chaminé, lucarna e sombra. O mestre também põe à mão. A casa da guarda continua aberta, e mais uma no médio e no grande; as outras viram telhado, e cabem mais casas. *No app, ainda não na cidade:* ferramenta *Casa* em *Construir* (tecla Z).
 - **Cantinhos com assunto**, no lugar de objetos soltos: feira com as barracas juntas, carga chegando (carroça, sacos e caixotes), posto da guarda, poço com bancos, lenha e horta atrás das casas.
 - **Cidade rural ou de comércio:** a semente sorteia, sem linha nova na janela. Na rural, só o trecho perto do portão é calçado.
 - **Fazendinha do lado de fora:** casa, celeiro, cerca e campos, com as peças da *Fazenda*; no pequeno, só o que couber.
 
 O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `telhados-glsl.js`), ao lado de objetos e pisos que já estão no app. Os telhados e o calçamento servem depois para o cenário *Cidade*. O custo só se sabe medindo: o desenho de uma casa é grande, e a ideia é prepará-lo uma vez numa textura, como o navio.
+
+**Como a casa entra no app** ([ADR-27](../adr/ADR-27-casa-de-telhado-como-peca-do-mapa.md)). O telhado é preparado uma vez, aos poucos, e as casas iguais usam o mesmo desenho; cada uma ganha um tom próprio, sem custo. Um clique põe a casa, encaixada no grid (com Shift, livre), e a seguinte já vem um pouco diferente, para fazer uma rua em poucos cliques. Clicar numa casa escolhe: dá para arrastar, girar pela alça, trocar o formato ou o telhado e apagar. A casa faz sombra e a neve pousa nela; a chuva não faz poça no telhado. Ela é só desenho: não tapa a visão nem o caminho. Para isso, o mestre põe paredes em volta. A ardósia ficou um pouco mais cinza que na página, porque no luar saía azul demais.
 
 Etapas: página de teste para o dono aprovar; telhados e calçamento no app; cidade refeita; medição, por último, porque a cena muda até lá.
 

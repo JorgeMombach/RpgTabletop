@@ -201,6 +201,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       bridges: game.battle.bridges,
       // Navio também vai para todos: o convés é chão (ADR-26).
       ships: game.battle.ships,
+      houses: game.battle.houses,
       // Escada também vai para todos, como as pontes.
       stairs: game.battle.stairs,
       // Correnteza vai para todos, como o terreno (que não passa pela névoa): a água corre igual em cada tela.

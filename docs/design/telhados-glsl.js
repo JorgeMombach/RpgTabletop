@@ -143,7 +143,7 @@ vec3 coverColor(float u, float v, vec2 q) {
   } else {
     bool slate = uCover == 2;
     vec4 piece = slate ? course(u, v, 0.26, 0.19, 0.25) : course(u, v, 0.2, 0.3, 0.9);
-    vec3 dark = slate ? vec3(0.25, 0.29, 0.35) : vec3(0.35, 0.27, 0.19), pale = slate ? vec3(0.44, 0.48, 0.53) : vec3(0.58, 0.47, 0.34);
+    vec3 dark = slate ? vec3(0.285, 0.305, 0.335) : vec3(0.35, 0.27, 0.19), pale = slate ? vec3(0.46, 0.48, 0.51) : vec3(0.58, 0.47, 0.34);
     col = mix(dark, pale, piece.z);
     if (slate) col = mix(col, vec3(0.42, 0.36, 0.42), step(0.86, piece.z) * 0.6);
     col *= mix(0.5, 1.0, smoothstep(0.0, 0.03, min(piece.x, 1.0 - piece.x) * 0.22)) * mix(0.55, 1.0, smoothstep(0.0, 0.18, piece.y));

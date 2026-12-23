@@ -49,6 +49,7 @@ function emptyScene(store: Store): StoredScene {
     props: [],
     bridges: [],
     ships: [],
+    houses: [],
     stairs: [],
     currents: [],
     weather: defaultWeather(),
@@ -62,7 +63,8 @@ function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
-  const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, ships, stairs, currents, weather, fog, terrain, relief, floors } = battle;
+  const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, ships, houses, stairs, currents, weather, fog, terrain, relief, floors } =
+    battle;
   return {
     map,
     mobs,
@@ -75,6 +77,7 @@ function storeActive(store: Store): StoredScene {
     props,
     bridges,
     ships,
+    houses,
     stairs,
     currents,
     weather,

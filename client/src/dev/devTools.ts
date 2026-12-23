@@ -1,5 +1,16 @@
 import Konva from "konva";
-import { PROP_KINDS, type ActionName, type ActionPayloads, type ActionResult, type ClientState } from "@rpg/shared";
+import {
+  HOUSE_COVERS,
+  HOUSE_MODELS,
+  HOUSE_SIZE,
+  PROP_KINDS,
+  type ActionName,
+  type ActionPayloads,
+  type ActionResult,
+  type ClientState,
+  type FloorMaterial,
+  type House,
+} from "@rpg/shared";
 import { act } from "../actions";
 import { t } from "../i18n";
 import { useGroundOutputs } from "../map/ground/groundOutputs";
@@ -32,6 +43,7 @@ export const DEV_SCENES = [
   "deserto-objetos",
   "fazenda-objetos",
   "portoes-objetos",
+  "casas",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
@@ -280,6 +292,37 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
       ["sailboat", 14, 18, 1],
     ] as const)
       await must("prop:add", { kind, col, row, size, seed: 48 });
+  },
+  // B-68: rua de paralelepípedo e largo de pedra redonda, com os seis formatos de casa nos quatro telhados e uma girada
+  casas: async () => {
+    await rect("grass", [0, 0], [40, 26]);
+    const street = (material: FloorMaterial, x1: number, y1: number, x2: number, y2: number) =>
+      must("floor:paint", { material, vertical: false, shape: { kind: "rect", from: { x: x1, y: y1 }, to: { x: x2, y: y2 } } });
+    await street("sett", 0, 10, 40, 14);
+    await street("cobble", 16, 14, 26, 22);
+    const houses: Omit<House, "id">[] = [];
+    let left = 1;
+    for (const [index, model] of HOUSE_MODELS.entries()) {
+      const { cols, rows } = HOUSE_SIZE[model];
+      houses.push({ model, cover: HOUSE_COVERS[index % 4]!, col: left + cols / 2, row: 9.5 - rows / 2, rotation: 0, seed: 40 + index * 7 });
+      left += cols + 0.5;
+    }
+    for (const [index, cover] of HOUSE_COVERS.entries()) {
+      const { cols, rows } = HOUSE_SIZE.house;
+      const col = [0.5, 6.5, 27, 33.5][index]! + cols / 2;
+      houses.push({ model: "house", cover, col, row: 14.5 + rows / 2, rotation: index === 3 ? 20 : 0, seed: 90 + index * 5 });
+    }
+    houses.push(
+      { model: "hut", cover: "thatch", col: 4, row: 23, rotation: 180, seed: 3 },
+      { model: "inn", cover: "slate", col: 33, row: 22.5, rotation: 180, seed: 8 },
+    );
+    for (const house of houses) await must("house:add", house);
+    for (const [kind, col, row] of [
+      ["cart", 21, 17],
+      ["barrel", 18, 15.5],
+      ["crates", 24, 20],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 48 });
   },
   // B-45: rio largo com ponte de pedra e pedras na correnteza, chegando num mar com praia (areia) e costa de pedra
   "rio-pedra": async () => {

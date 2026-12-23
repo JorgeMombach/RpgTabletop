@@ -30,6 +30,8 @@ import {
   type BridgeKind,
   type BridgeWidth,
   type StairExit,
+  type HouseCover,
+  type HouseModel,
   type ShipSize,
   type StairMaterial,
   type StairShape,
@@ -202,6 +204,10 @@ export interface AppStore extends DicePrefs {
   shipBrush: { size: ShipSize; rigging: boolean; seed: number };
   /** Navio escolhido com a ferramenta Navio (alça de giro na proa; o painel muda o tamanho, os mastros e a variação). */
   selectedShipId: string | null;
+  /** Ferramenta Casa (docs/design/gerador.md): formato, telhado, giro e variação da próxima (a prévia mostra essa). */
+  houseBrush: { model: HouseModel; cover: HouseCover; rotation: number; seed: number };
+  /** Casa escolhida com a ferramenta Casa (alça de giro; o painel muda as opções dela). */
+  selectedHouseId: string | null;
   /** Ferramenta Escada (docs/design/escadas.md): formato, material, largura (ou diâmetro) e sentido da próxima escada. */
   stairBrush: { shape: StairShape; material: StairMaterial; width: BridgeWidth; exit: StairExit };
   /** Escada escolhida com a ferramenta Escada (alças nos pontos; o painel muda as opções dela). */
@@ -314,6 +320,8 @@ export const useApp = create<AppStore>(() => ({
   selectedBridgeId: null,
   shipBrush: { size: "large", rigging: true, seed: Math.floor(Math.random() * 2 ** 16) },
   selectedShipId: null,
+  houseBrush: { model: "house", cover: "clay", rotation: 0, seed: Math.floor(Math.random() * 2 ** 16) },
+  selectedHouseId: null,
   stairBrush: { shape: "path", material: "stone", width: 1, exit: "up" },
   selectedStairId: null,
   propKind: "tree",
@@ -407,6 +415,7 @@ export function setTool(tool: MapTool) {
     selectedPropId: null,
     selectedBridgeId: null,
     selectedShipId: null,
+    selectedHouseId: null,
     selectedStairId: null,
   });
 }

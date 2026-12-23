@@ -46,6 +46,7 @@ export function toolCursorKind(input: ToolCursorInput): ToolCursorKind {
       return input.gm && input.propMode === "place" ? "place" : "crosshair";
     case "chests":
     case "ship":
+    case "house":
       return input.gm ? "place" : "crosshair";
     case "torches":
       return input.gm && !input.torchErase ? "place" : "crosshair";

@@ -4,6 +4,7 @@ import { act, join, nextState, useServer, type Client } from "./helpers";
 import {
   decodeFloorPoint,
   encodeFloorPoint,
+  FLOOR_MATERIALS,
   floorAt,
   floorCarpetBoxes,
   paintFloor,
@@ -50,7 +51,8 @@ describe("piso: contas", () => {
     });
     assert.ok(validFloorByte(0));
     assert.ok(validFloorByte(22));
-    assert.equal(validFloorByte(7), false, "material 7 não existe");
+    assert.ok(validFloorByte(FLOOR_MATERIALS.length));
+    assert.equal(validFloorByte(FLOOR_MATERIALS.length + 1), false, "material depois do último não existe");
     assert.equal(validFloorByte(32), false, "bit reservado");
   });
 
@@ -343,7 +345,7 @@ describe("piso: servidor", () => {
     assert.equal(floorAt(battle().floors ?? {}, 8, 6).material, "tile");
   });
 
-  it("sobre a água: tábuas (píer) e laje (cais) pintam; ladrilho, mosaico e tapete pulam a água (B-25)", async () => {
+  it("sobre a água: tábuas (píer) e laje (cais) pintam; ladrilho, mosaico, tapete e calçamento pulam a água (B-25)", async () => {
     const g = await gm();
     await act(g, "floor:clear", {});
     await act(g, "terrain:clear", {});
@@ -354,7 +356,7 @@ describe("piso: servidor", () => {
     // ponto fino (4 por casa): em terra (casa 8) e no meio do lago (casa 12)
     const land = { i: 8 * 4, j: 2 * 4 };
     const lake = { i: 12 * 4, j: 2 * 4 };
-    for (const material of ["plank", "plankWide", "flagstone", "tile", "mosaic", "carpet"] as const) {
+    for (const material of ["plank", "plankWide", "flagstone", "tile", "mosaic", "carpet", "sett", "cobble"] as const) {
       await act(g, "floor:clear", {});
       assert.ok((await act(g, "floor:paint", rect(material, 6, 0, 16, 4))).ok, material);
       const floors = battle().floors ?? {};

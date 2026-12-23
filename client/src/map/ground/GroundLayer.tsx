@@ -8,6 +8,7 @@ import {
   qualityResolution,
   ResolutionGovernor,
   type Bridge,
+  type House,
   type Ship,
   type Stair,
   type FloorChunks,
@@ -141,6 +142,7 @@ export const GroundLayer = memo(function GroundLayer({
   confirmedFloors,
   bridges,
   ships,
+  houses,
   stairs,
   bridgeDraft,
   stairDraft,
@@ -171,6 +173,7 @@ export const GroundLayer = memo(function GroundLayer({
   bridges: Bridge[];
   /** Navios da cena (docs/design/navio.md). */
   ships: Ship[];
+  houses: House[];
   /** Escadas da cena (docs/design/escadas.md). */
   stairs: Stair[];
   /** Ponte e escada sendo postas (B-12): meio transparentes por cima; `null` = nenhuma. */
@@ -317,6 +320,7 @@ export const GroundLayer = memo(function GroundLayer({
     useGroundOutputs.setState({
       propIcon: (kind, side, seed) => created.propIcon(kind, side, seed),
       shipPicture: (ship) => created.shipPicture(ship),
+      housePicture: (house) => created.housePicture(house),
       swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx),
     });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
@@ -329,7 +333,7 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, swatch: null });
+      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, housePicture: null, swatch: null });
       screensRef.current?.clear();
       setEngine(null);
     };
@@ -453,6 +457,7 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "terrain" && brushTerrain) renderer.warm({ terrain: brushTerrain });
     if (tool === "bridge") renderer.warm({ bridge: bridgeKind });
     if (tool === "ship") renderer.warm({ ship: true });
+    if (tool === "house") renderer.warm({ house: true });
     if (tool === "stair") renderer.warm({ stair: stairShape });
     if (tool === "props") renderer.warm({ props: true });
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
@@ -479,6 +484,13 @@ export const GroundLayer = memo(function GroundLayer({
     renderer.setShips(ships);
     setVersion((value) => value + 1);
   }, [renderer, ships]);
+
+  // Casas de telhado: na camada das pontes, com a sombra no mapa de luz.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setHouses(houses);
+    setVersion((value) => value + 1);
+  }, [renderer, houses]);
 
   // Escadas: com o relevo confirmado (o perfil segue o chão); a camada é refeita no próximo desenho.
   useEffect(() => {

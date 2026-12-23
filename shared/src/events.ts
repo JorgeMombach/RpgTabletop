@@ -44,6 +44,7 @@ import type {
   GameClock,
 } from "./types";
 import type { Bridge } from "./bridge";
+import type { House } from "./house";
 import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
@@ -475,6 +476,10 @@ export interface ActionPayloads {
   "ship:add": Pick<Ship, "kind" | "col" | "row"> & Partial<Omit<Ship, "id">>;
   "ship:update": { id: string } & Partial<Omit<Ship, "id">>;
   "ship:remove": { ids: string[] };
+  /** Mestre: casas só de telhado (docs/design/gerador.md). Sem `cover`, telha de barro; sem `rotation`, reta; sem `seed`, sorteada. */
+  "house:add": Pick<House, "model" | "col" | "row"> & Partial<Omit<House, "id">>;
+  "house:update": { id: string } & Partial<Omit<House, "id">>;
+  "house:remove": { ids: string[] };
   "stair:add": Omit<Stair, "id">;
   "stair:update": { id: string } & Partial<Omit<Stair, "id">>;
   "stair:remove": { ids: string[] };
@@ -780,6 +785,8 @@ export const LIMITS = {
   bridgeLength: { min: 1, max: 40 },
   /** Navios por cena: cada um tem textura própria na placa (até 19,4 MB). */
   ships: 4,
+  /** Casas só de telhado por cena: as de mesmo formato, cobertura e variação dividem a textura. */
+  houses: 80,
   /** Escadas por cena (docs/design/escadas.md): comprimento do caminho e pontos dele; comprimento da escada de mão (casas). */
   stairs: 64,
   stairLength: { min: 1, max: 40 },

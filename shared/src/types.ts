@@ -2,6 +2,7 @@
 import type { Area } from "./events";
 import type { FogState } from "./fog";
 import type { Bridge } from "./bridge";
+import type { House } from "./house";
 import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FloorChunks } from "./floor";
@@ -996,6 +997,8 @@ export interface SceneContent {
   bridges: Bridge[];
   /** Navios (docs/design/navio.md). */
   ships: Ship[];
+  /** Casas só de telhado (docs/design/gerador.md). */
+  houses: House[];
   /** Escadas (docs/design/escadas.md). */
   stairs: Stair[];
   /** Linhas de correnteza da água (água animada). */
@@ -1078,6 +1081,8 @@ export interface GameState {
     bridges: Bridge[];
     /** Navios (docs/design/navio.md). */
     ships: Ship[];
+    /** Casas só de telhado (docs/design/gerador.md). */
+    houses: House[];
     /** Escadas (docs/design/escadas.md). */
     stairs: Stair[];
     currents: WaterCurrent[];
@@ -1284,6 +1289,8 @@ export interface ClientState {
     bridges: Bridge[];
     /** Navios (docs/design/navio.md). */
     ships: Ship[];
+    /** Casas só de telhado (docs/design/gerador.md). */
+    houses: House[];
     /** Escadas (docs/design/escadas.md). */
     stairs: Stair[];
     /** Linhas de correnteza: todos recebem (a água corre na tela de cada um; a linha só aparece para o mestre). */
