@@ -28,6 +28,36 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 **Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; possível: B-62 (celular). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
+### B-77 — Telhado que tapa a visão e a luz, como volume (M) · ideia (falta desenho)
+- **Por quê (dono, 2026-12-23):** na *Cidade* e nos *Portões*, quem está numa rua vê a outra por cima das casas, e isso vai incomodar no jogo. Na aprovação da cidade ficou para depois, só para fechar o desenho dela.
+- **Decisão do dono:** a casa vira um **volume** que barra visão, névoa e luz, como um objeto que trava a visão. Não é parede escondida embaixo do telhado: seria gambiarra e pesaria.
+- **Como está hoje:** objeto com *Atrapalha a visão* (árvore, pilar, estante) já entra na conta da visão, virando 8 segmentos em volta do pé (`propOccluders`, `shared/src/fog.ts`), usados no servidor (`sight.ts`) e na névoa do client (`BattleMap.tsx`). A casa de telhado não entra. A luz das tochas é cortada só pelas paredes (`lightBlockers`).
+- **Medido num protótipo (2026-12-23, Node, cidade grande com tudo no *Muitas*, 6 personagens de dia, marcos nenhum / canal / muralha):** só a conta da visão, uma vez.
+
+  | | Nenhum | Canal | Muralha |
+  |---|---|---|---|
+  | Hoje, telhado não tapa | 108 ms | 124 ms | 69 ms |
+  | Telhado como 4 paredes | 129 ms | 147 ms | 81 ms |
+  | Telhado como volume | 72 ms | 107 ms | 77 ms |
+  | Telhado como volume e objetos como círculo | 29 ms | 42 ms | 44 ms |
+
+  O protótipo não faz a parte das casas vistas pela metade: no código de verdade, hoje dá 120 a 148 ms e, com 4 paredes, 165 a 280 ms. A visão é refeita a cada passo de um personagem.
+- **Proposta:** um tipo próprio de bloqueio por volume (retângulo girado para a casa, dois na casa em L; círculo para os objetos), testado antes das paredes. Ligado por padrão, com *Atrapalha a visão* em cada casa, como nos objetos.
+- **Perguntas para o desenho:** o telhado aparece inteiro quando se vê um lado dele (senão a névoa cobre a própria casa); o que vê um token parado em cima de um telhado; se a luz da tocha para na casa sem apagar o telhado; o que acontece com casas de sessões já salvas.
+- **Pronto quando:** com *Visão dos personagens*, quem está numa rua não vê a outra por cima das casas, nem os mobs de lá (o servidor não manda); a lanterna não clareia a rua de trás; a conta da visão na cidade grande não fica mais lenta que hoje; arraste e zoom na régua.
+- **Testes:** servidor (mob atrás da casa não chega ao jogador; casa torta e em L; casa com a opção desligada; sessão antiga); a mesma resposta que hoje para objetos, dentro de uma folga na beira; em tela, de dia e de noite; desempenho na cidade grande com e sem névoa.
+- **Onde mexer:** `shared/src/fog.ts`, `light.ts` e `house.ts`, `server/src/sight.ts` (a chave do que muda a visão) e `actions/houses.ts`, `client/src/map/BattleMap.tsx`, `map/house/` e `ground/lightPass.ts`; ADR-28 (hoje diz que a casa não bloqueia); skills `acao-nova` e `desempenho`.
+- **Notas:** —
+
+### B-76 — Objetos por categoria (M) · ideia (falta desenho; o dono quer junto do B-77)
+- **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 77 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.
+- **Proposta (a validar com o dono):** separar por assunto, por exemplo *Natureza*, *Fazenda*, *Taverna e casa*, *Cidade e guarda*, *Masmorra e ruína*, *Barcos e água*, com um campo de busca no alto do painel.
+- **Perguntas para o desenho:** abas, filtro ou seções que abrem e fecham; um objeto pode estar em mais de uma categoria (o barril serve na taverna e no barco); vale ter *Usados há pouco*; a categoria aparece também na busca Ctrl+K.
+- **Pronto quando:** categorias e desenho do painel aprovados pelo dono; todo objeto tem categoria, e objeto novo sem categoria não compila; nomes nos três idiomas; o painel cabe na tela mínima.
+- **Testes:** todo tipo de `PROP_KINDS` aparece em alguma categoria; em tela (tamanho mínimo e celular); teclado e leitor de tela na escolha.
+- **Onde mexer:** a grade de escolha em `client/src/map/MapProps.tsx`, `client/src/map/props/propLabels.ts`, textos em `client/src/i18n/`; `client/src/palette/gameNames.ts` se entrar na busca; skill `interface`.
+- **Notas:** é o mesmo tipo de problema do B-71 (menus mais simples); dá para fazer sozinho ou junto. Só muda a escolha na tela: objetos já postos e arquivos de sessão ficam iguais.
+
 ### B-62 — Investigar: desempenho no celular (M) · possível na 2.20 (a confirmar com o dono)
 - **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
 - **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).
@@ -149,15 +179,6 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** em tela (mestre, jogador, celular e tamanho mínimo, antes e depois); `server/test/command-palette.test.ts` se mudar comando; tutoriais (B-34) conferidos, porque apontam para botões da tela.
 - **Onde mexer:** `client/src/components/` (`GmTabs.tsx`, `gmLayout.ts`, `BuildPanel.tsx`, `SelectedPanel.tsx`, `DicePanel.tsx`, `Settings.tsx`), menus do mapa em `client/src/map/`; skill `interface`.
 - **Notas:** —
-
-### B-76 — Objetos por categoria (M) · ideia (prioridade a definir com o dono)
-- **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 77 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.
-- **Proposta (a validar com o dono):** separar por assunto, por exemplo *Natureza*, *Fazenda*, *Taverna e casa*, *Cidade e guarda*, *Masmorra e ruína*, *Barcos e água*, com um campo de busca no alto do painel.
-- **Perguntas para o desenho:** abas, filtro ou seções que abrem e fecham; um objeto pode estar em mais de uma categoria (o barril serve na taverna e no barco); vale ter *Usados há pouco*; a categoria aparece também na busca Ctrl+K.
-- **Pronto quando:** categorias e desenho do painel aprovados pelo dono; todo objeto tem categoria, e objeto novo sem categoria não compila; nomes nos três idiomas; o painel cabe na tela mínima.
-- **Testes:** todo tipo de `PROP_KINDS` aparece em alguma categoria; em tela (tamanho mínimo e celular); teclado e leitor de tela na escolha.
-- **Onde mexer:** a grade de escolha em `client/src/map/MapProps.tsx`, `client/src/map/props/propLabels.ts`, textos em `client/src/i18n/`; `client/src/palette/gameNames.ts` se entrar na busca; skill `interface`.
-- **Notas:** é o mesmo tipo de problema do B-71 (menus mais simples); dá para fazer sozinho ou junto. Só muda a escolha na tela: objetos já postos e arquivos de sessão ficam iguais.
 
 ### B-72 — Busca (Ctrl+K): achar também objetos, efeitos e itens pelo nome (M) · feito, na branch `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-22):** a busca deve achar também o nome de itens, objetos, efeitos etc., não só os painéis de uso.
