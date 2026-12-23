@@ -11,16 +11,21 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Mapa do mundo.** *Gerar mundo*, em *Construir* e na busca (Ctrl+K), cria um mapa de continentes com serras, rios, matas, cidades e nomes inventados, nos estilos *Ilustrado* ou *Pergaminho*; *Variar* sorteia outro. Com *Usar meu mapa*, a sua imagem (PNG, JPG ou WebP) vira o mundo. O mundo é uma cena: tokens e névoa funcionam nele, e você pode ter mais de um.
 - **Editar o mundo:** na janela *Mapa do mundo*, crie, arraste, renomeie e apague nomes, lugares e marcadores, com desfazer. Cada marcador tem ícone ou imagem sua, pode ser só do mestre ou de todos, leva a uma cena e a uma entrada do diário. *Gerar cena* num ponto abre o gerador com o tipo que combina com o lugar, *Marcar no mundo* (na lista de cenas) põe uma cena no mapa e um marcador mostra onde está o grupo.
 - **Mapa do mundo para os jogadores:** quando o mestre libera, eles abrem o mundo a qualquer hora pelo botão no topo, também no celular, sem ver o que é só do mestre nem o que a névoa cobre.
-- **Navio: escuna.** A ferramenta *Navio* (I), em *Construir*, põe uma escuna de 14 casas com três fileiras de convés, ou uma pequena, de 8. Clique para pôr, arraste para mover e puxe a alça da proa para girar; *Variar* sorteia outra. Os tokens andam no convés, por cima dos mastros e das velas recolhidas, que podem ser escondidos. O navio faz sombra, recebe a luz das tochas e tem espuma em volta do casco. Até 4 por cena.
+- **Navio: escuna e galeão.** A ferramenta *Navio* (I), em *Construir*, põe uma escuna de 14 casas com três fileiras de convés, uma pequena, de 8, ou um galeão de 24 casas por cinco fileiras, com castelos, escadas e canhões; nele, tokens, objetos e luzes seguem a altura de cada andar. Clique para pôr, arraste para mover e puxe a alça da proa para girar; *Variar* sorteia outra. Os tokens andam no convés, por cima dos mastros e das velas recolhidas, que podem ser escondidos. O navio faz sombra, recebe a luz das tochas e tem espuma em volta do casco. Até 4 por cena.
 - **Gerar cena: Deserto.** Dunas, trilha de caravana, oásis com palmeiras, mesas de rocha e um marco sorteado: caravana atacada, ruína meio enterrada ou acampamento abandonado. Você escolhe *Dunas*, *Oásis*, *Rochas* e *Decorações*.
 - **Gerar cena: Fazenda.** Um sítio à beira da estrada, com casa, celeiro e barracão em volta de um terreiro (a área de luta), campos de trigo e milho, horta e curral cercados. Você escolhe *Plantações*, *Construções* (casa, casa e celeiro ou sítio completo), *Árvores* e *Decorações*.
-- **Dez objetos novos:** cacto, arbusto seco e ossada grande (deserto); trigo, milho, horta, monte de feno, fardos de feno, cocho e espantalho (fazenda).
+- **Gerar cena: Portões da cidade.** A muralha atravessa o mapa, com o portão entre duas torres: de um lado a cidade, com rua calçada, casas, feira e posto da guarda; do outro a estrada, com uma fazendinha. A semente sorteia uma cidade de comércio ou rural. Você escolhe *Muralha* (simples, com passarela ou fortificada), *Fosso* (nenhum, seco ou com água), *Casas* e *Decorações*.
+- **Casas só de telhado:** a ferramenta *Casa* (Z), em *Construir*, põe casas vistas de cima para encher uma rua sem construir por dentro, em seis formatos e quatro telhados. Clique para pôr, arraste para mover e puxe a alça para girar. A casa faz sombra e recebe luz e neve, mas é só desenho: não tapa a visão nem o caminho. Até 80 por cena.
+- **Dois calçamentos no *Piso*:** paralelepípedo e pedra redonda.
+- **Ameias** nos desenhos de parede (deixam ver através) e o sentido *Encosta* na *Escada*, que termina num patamar junto da parede ou da porta.
+- **Quinze objetos novos:** cacto, arbusto seco e ossada grande (deserto); trigo, milho, horta, monte de feno, fardos de feno, cocho e espantalho (fazenda); barraca de feira, estandarte, cavalete de armas, balista e tronco (portões).
 - **Busca (Ctrl+K) acha os nomes do jogo:** efeitos da cena (leva a câmera até eles), itens e magias das fichas (abre a ficha de quem tem, na aba certa) e entradas do diário; para o mestre, também objetos, terrenos e pisos (a ferramenta já vem com ele escolhido) e criaturas do bestiário. O jogador só acha o que já pode ver.
 
 ### Corrigido
 
 - **Diário:** abrir outra entrada pela busca, com a janela do diário aberta, pergunta antes de descartar o que não foi salvo.
 - **Abertura da mesa:** abrir o app já numa cena com muitos tipos de objeto (fazenda, taverna) trava bem menos a tela.
+- **Arrastar o mapa de perto:** a travadinha ao soltar o mouse ou passar da borda já desenhada, mais forte em cenas com água, quase sumiu em todos os mapas.
 
 ## [2.19.0] - 2026-12-22
 

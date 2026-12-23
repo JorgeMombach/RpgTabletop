@@ -194,6 +194,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-25 — Gerador de cena determinístico, no shared, sempre em cena nova](docs/adr/ADR-25-gerador-de-cena-deterministico.md)
 - [ADR-26 — Navio como peça do mapa, com o convés no chão](docs/adr/ADR-26-navio-como-peca-do-mapa.md)
 - [ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio](docs/adr/ADR-27-mundo-como-fundo-de-cena.md)
+- [ADR-28 — Casa de telhado como peça do mapa](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 
 ---
 
@@ -747,7 +748,9 @@ Itens no histórico em [docs/historico/backlog-2.19.md](docs/historico/backlog-2
 ### 2.20.0 — Mapa do mundo, cenários novos, navio e busca (branch `feat/ajustes-2.20`, em andamento)
 Escopo e andamento em [docs/backlog.md](docs/backlog.md); roteiro de teste em [docs/testes/2.20.md](docs/testes/2.20.md).
 - **Busca pelos nomes do jogo (B-72):** Ctrl+K acha também objetos, terrenos, pisos, efeitos da cena, bestiário, diário, itens e magias. Lê só o estado que o servidor já filtrou por papel.
-- **Gerador: deserto e fazenda (B-68, [docs/design/gerador.md](docs/design/gerador.md)):** o gerador passa a onze tipos de cena, com dez objetos novos. Os prédios da fazenda e da taverna usam as mesmas peças (`building.ts`), que servem para o que falta: portões da cidade e cidade.
+- **Gerador: deserto, fazenda e portões da cidade (B-68, [docs/design/gerador.md](docs/design/gerador.md)):** o gerador passa a doze tipos de cena, com quinze objetos novos, dois calçamentos e a parede de ameias. Muralha, ruas e fazendinha ficam em módulos à parte (`cityWall.ts`, `town.ts`, `farmstead.ts`), para o que falta: a cidade.
+- **Casas só de telhado (B-68, [ADR-28](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)):** peça do mapa com lista própria por cena (até 80), posta pelo mestre com a ferramenta *Casa* ou pelo gerador; só visual.
+- **Redesenho do chão em faixas (B-68, [docs/design/desempenho.md](docs/design/desempenho.md)):** ao arrastar, o próximo desenho do chão é preparado aos poucos, com o anterior na tela. Vale para todos os mapas.
 - **Preparo dos objetos numa saída só (B-68):** a regra do B-45 vale também para o atlas dos objetos; abrir a página numa cena com muitos tipos deles trava bem menos.
 - **Mapa do mundo (B-36, [ADR-27](docs/adr/ADR-27-mundo-como-fundo-de-cena.md), [docs/design/mundo.md](docs/design/mundo.md)):** continentes gerados pela semente ou a imagem do mestre, como fundo de uma cena; nomes, lugares e marcadores editáveis, ligados às cenas e ao diário. O jogador abre o mundo liberado a qualquer hora, filtrado no servidor. Trocar a imagem (B-74) e o pincel do mundo (B-75) ficam no backlog.
-- **Navio (B-37, [ADR-26](docs/adr/ADR-26-navio-como-peca-do-mapa.md), [docs/design/navio.md](docs/design/navio.md)):** escuna de 14 ou 8 casas, peça do mapa com lista própria por cena (até 4), posta pelo mestre com a ferramenta *Navio*; o convés funciona como chão. O galeão vem depois.
+- **Navio (B-37, [ADR-26](docs/adr/ADR-26-navio-como-peca-do-mapa.md), [docs/design/navio.md](docs/design/navio.md)):** escuna de 14 ou 8 casas e galeão de 24, peça do mapa com lista própria por cena (até 4), posta pelo mestre com a ferramenta *Navio*; o convés funciona como chão, com a altura de cada andar do galeão.
