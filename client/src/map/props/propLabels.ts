@@ -73,4 +73,9 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
   hayBales: "props.hayBales",
   trough: "props.trough",
   scarecrow: "props.scarecrow",
+  marketStall: "props.marketStall",
+  banner: "props.banner",
+  weaponRack: "props.weaponRack",
+  ballista: "props.ballista",
+  pillory: "props.pillory",
 };

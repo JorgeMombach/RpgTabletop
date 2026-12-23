@@ -82,8 +82,8 @@ describe("desenho por parede", () => {
     assert.match(errorOf(await act(g, "battle:grid", { wallStyle: "fence" })), /Estilo de parede inválido/);
   });
 
-  it("cerca, grade, arame, sebe e muro baixo deixam ver (aberta ou fechada); os outros bloqueiam", () => {
-    for (const s of ["fence", "iron", "barbed", "hedge", "lowstone"] as const) {
+  it("cerca, grade, arame, sebe, muro baixo e ameias deixam ver (aberta ou fechada); os outros bloqueiam", () => {
+    for (const s of ["fence", "iron", "barbed", "hedge", "lowstone", "battlement"] as const) {
       assert.equal(blocks(line(s)), false, s);
       assert.equal(blocks(line(s, { open: false })), false, `${s} com portão fechado`);
     }

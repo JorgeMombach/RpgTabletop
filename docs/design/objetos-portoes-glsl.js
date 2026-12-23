@@ -25,7 +25,7 @@ float puff(float f) { return sqrt(max(1.0 - (2.0 * f - 1.0) * (2.0 * f - 1.0), 0
 // listrado, caído para a frente, com a barra recortada. A semente escolhe a cor e o que está à venda.
 Hit marketStall(vec2 q, float seed) {
   Hit o = none();
-  const float W = 0.9, BACK = -0.46, FRONT = 0.02, Z_BACK = 1.4, Z_FRONT = 1.14, STRIPE = 0.2;
+  const float W = 0.88, BACK = -0.46, FRONT = 0.02, Z_BACK = 1.4, Z_FRONT = 1.14, STRIPE = 0.19;
   vec2 L = uLeanVec, g;
   float cloth = pick4(roll(seed, 1.0), P_RED, P_BLUE, P_GREEN, P_GOLD);
   // o painel do fundo e os quatro esteios
@@ -71,8 +71,8 @@ Hit marketStall(vec2 q, float seed) {
   // o toldo: um plano inclinado (z = a + b·y no chão), em tiras de duas cores com barriga
   float y0 = BACK - 0.07, y1 = FRONT + 0.12, b = (Z_FRONT - Z_BACK) / (FRONT - BACK), a = Z_BACK - b * BACK;
   float gy = (q.y - L.y * a) / (1.0 + L.y * b), z = a + b * gy, gx = q.x - L.x * z;
-  float u = (gx + W + 0.1) / STRIPE, f = fract(u);
-  float roof = min(W + 0.1 - abs(gx), min(gy - y0, y1 - gy));
+  float u = (gx + W + 0.07) / STRIPE, f = fract(u);
+  float roof = min(W + 0.07 - abs(gx), min(gy - y0, y1 - gy));
   // cai um pouco entre os esteios
   float sag = 0.05 * (1.0 - gx * gx / (W * W));
   float hRoof = z + 0.05 - sag + 0.03 * puff(f) + 0.012 * vnoise(vec2(gx * 9.0, gy * 14.0) + seed);
@@ -80,8 +80,8 @@ Hit marketStall(vec2 q, float seed) {
   if (roof > 0.0 && o.h == hRoof) o.edge = min(roof, min(f, 1.0 - f) * STRIPE + 0.007);
   // a barra recortada, pendurada na beira da frente
   float zEdge = a + b * y1;
-  vec4 hem = leanBox(q, vec2(0.0, y1), vec2(W + 0.1, 0.012), zEdge - 0.2, zEdge + 0.02, g);
-  float hu = (g.x + W + 0.1) / STRIPE, hf = fract(hu);
+  vec4 hem = leanBox(q, vec2(0.0, y1), vec2(W + 0.07, 0.012), zEdge - 0.2, zEdge + 0.02, g);
+  float hu = (g.x + W + 0.07) / STRIPE, hf = fract(hu);
   float cut = min(hem.x, (hem.y - (zEdge - 0.09 - 0.1 * puff(hf))) * 0.5);
   float hHem = hem.y + 0.03 + 0.02 * puff(hf);
   take(o, cut, hHem, M_PAINT, mod(floor(hu), 2.0) < 0.5 ? cloth : P_WHITE);

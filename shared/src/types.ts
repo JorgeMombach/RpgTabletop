@@ -322,11 +322,11 @@ export const WALL_THICKNESS = { default: 0.18, min: 0.1, max: 1 };
  * Desenhos de parede. Os três primeiros são os de sempre; os outros vieram com o cenário (docs/design/cenario.md).
  * Cada parede pode ter o seu; sem ele, vale o da cena (`MapConfig.wallStyle`, só os que bloqueiam a visão).
  */
-export const WALL_STYLES = ["stone", "rock", "wood", "brick", "palisade", "rampart", "fence", "iron", "barbed", "hedge", "lowstone"] as const;
+export const WALL_STYLES = ["stone", "rock", "wood", "brick", "palisade", "rampart", "fence", "iron", "barbed", "hedge", "lowstone", "battlement"] as const;
 export type WallStyle = (typeof WALL_STYLES)[number];
 
-/** Desenhos que só marcam o limite e deixam ver através (cerca, grade, arame, sebe, muro baixo), mesmo com o portão fechado. */
-export const SEE_THROUGH_WALLS: readonly WallStyle[] = ["fence", "iron", "barbed", "hedge", "lowstone"];
+/** Desenhos que só marcam o limite e deixam ver através (cerca, grade, arame, sebe, muro baixo, ameias), mesmo com o portão fechado. */
+export const SEE_THROUGH_WALLS: readonly WallStyle[] = ["fence", "iron", "barbed", "hedge", "lowstone", "battlement"];
 
 export function seeThrough(style: WallStyle | undefined): boolean {
   return !!style && SEE_THROUGH_WALLS.includes(style);
@@ -824,6 +824,12 @@ export const PROP_KINDS = [
   "hayBales",
   "trough",
   "scarecrow",
+  // 2.20 (B-68): portões da cidade.
+  "marketStall",
+  "banner",
+  "weaponRack",
+  "ballista",
+  "pillory",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -907,6 +913,11 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   hayBales: { above: false, blocks: false, foot: 0.7, size: 1 },
   trough: { above: false, blocks: false, foot: 0.55, size: 1 },
   scarecrow: { above: false, blocks: false, foot: 0.25, size: 1 },
+  marketStall: { above: false, blocks: false, foot: 0.9, size: 1 },
+  banner: { above: false, blocks: false, foot: 0.3, size: 1 },
+  weaponRack: { above: false, blocks: false, foot: 0.65, size: 1 },
+  ballista: { above: false, blocks: false, foot: 0.75, size: 1 },
+  pillory: { above: false, blocks: false, foot: 0.75, size: 1 },
 };
 
 /**

@@ -31,6 +31,7 @@ export const DEV_SCENES = [
   "navio",
   "deserto-objetos",
   "fazenda-objetos",
+  "portoes-objetos",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
@@ -199,6 +200,36 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
       ["well", 22],
     ] as const)
       await must("prop:add", { kind, col, row: 14, seed: 5 });
+  },
+  // B-68: os objetos dos portões da cidade e as ameias (quina, T, diagonal e portão), ao lado da muralha
+  "portoes-objetos": async () => {
+    await rect("grass", [0, 0], [24, 16]);
+    await rect("packedEarth", [0, 0], [24, 10]);
+    for (let copy = 0; copy < 4; copy++) {
+      const rotation = [0, 0, 90, 180][copy];
+      await must("prop:add", { kind: "marketStall", col: 2 + copy * 3, row: 2, seed: 11 + copy * 3, rotation });
+      await must("prop:add", { kind: "banner", col: 14 + copy * 2.4, row: 2.4, seed: 21 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "ballista", col: 2 + copy * 3, row: 5.4, seed: 31 + copy * 3, rotation });
+      await must("prop:add", { kind: "weaponRack", col: 14 + copy * 2.4, row: 5.4, seed: 41 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "pillory", col: 2 + copy * 3, row: 8.6, seed: 51 + copy * 3, rotation: 0 });
+    }
+    for (const [kind, col] of [
+      ["barrel", 14],
+      ["cart", 17],
+      ["crates", 20.5],
+    ] as const)
+      await must("prop:add", { kind, col, row: 8.4, seed: 5 });
+    for (const [style, left] of [
+      ["battlement", 1],
+      ["rampart", 13],
+    ] as const) {
+      const wall = (from: [number, number], to: [number, number]) =>
+        must("wall:add", { from: { col: left + from[0], row: from[1] }, to: { col: left + to[0], row: to[1] }, style, thickness: 0.35 });
+      await wall([0, 11], [6, 11]);
+      await wall([6, 11], [6, 15]);
+      await wall([3, 11], [3, 14]);
+      await wall([7.5, 11], [10, 14.5]);
+    }
   },
   // B-28, fechamento: todos os objetos de antes uma vez e os 22 da 2.18 oito vezes cada (barcos e destroços na água, o
   // resto em terra), em giros sorteados (cada giro de um em pé é uma forma assada à parte), ao entardecer. Para medir.

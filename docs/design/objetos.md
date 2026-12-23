@@ -135,6 +135,10 @@ Entraram sete tipos junto com a fazenda do gerador, desenhados na [página de te
 
 O traço escuro do trigo e do milho entra aos poucos ao aproximar: de longe as hastes têm 1 a 2 pixels, e o traço, de largura fixa na tela, pintava o campo inteiro de preto.
 
+### Portões da cidade: barraca, estandarte, cavalete, balista e tronco (B-68, 2026-12-23)
+
+Entraram cinco tipos junto com os portões da cidade do gerador, desenhados na [página de teste](objetos-portoes-teste.html) ao lado dos objetos do app: **barraca de feira** (o toldo e as mercadorias variam), **estandarte** (cor e brasão variam), **cavalete de armas**, **balista** e **tronco da praça**. Nenhum tapa a visão: o mestre liga isso no objeto, se quiser. No app as formas ficam em `propShapesGates.ts`, gerado por `node docs/design/objetos-portoes-gerar.cjs` (não editar à mão).
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.
