@@ -35,14 +35,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
 - **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes. No mesmo dia, ao fechar o escopo da 2.20, voltou como *possível*: confirmar com o dono antes de começar.
 
-### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto feito na branch, falta medir o fps)
+### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto feito na branch; faltam fazenda, portões e cidade)
 - **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
 - **Pronto quando:** cada cenário desenhado com o dono e no gerador, testável no Node pela semente; um cenário por fase.
 - **Testes:** unitário do gerador (semente repete; caminhos alcançáveis); em tela; desempenho em cada cenário (cidade pode ter muitos objetos).
 - **Onde mexer:** gerador do B-35, [design/gerador.md](design/gerador.md); objetos novos com a skill `objeto-novo` (casas, muralha, portão, cerca, plantação, dunas já existem em parte).
 - **Notas:** depois do B-50 (trava tirada). Deserto deve ser o mais barato (terreno e dunas existem).
   - **Deserto (2026-12-22):** feito na branch `claude/b68-deserto-ca37b3`. Gerador em `shared/src/sceneGen/desert.ts`; cacto, arbusto seco e ossada grande entraram junto (decisão do dono), em `propShapesDesert.ts` (gerado por `docs/design/objetos-deserto-gerar.cjs`); janela, prévia e textos nos três idiomas; testes em `scene-gen-desert.test.ts`. Receita, decisões e o que mudou nas fotos em [design/gerador.md](design/gerador.md). `outdoor.ts` agora aceita manchas próprias do tipo (`land`); os outros nove tipos saíram idênticos (comparados por hash, 8 sementes em cada tamanho e nível).
-  - **Falta no deserto:** medir o fps do grande com tudo no *Muitas*, sem clima e com tempestade de areia, com o painel do navegador visível (escondido, ele segura os quadros em ~10 por segundo). Régua: 58 fps e p95 de até 17 ms.
+  - **Medido e aprovado (2026-12-22):** fotos aprovadas pelo dono; o grande com tudo no *Muitas* fica de 59 a 60 fps, p95 de até 17 ms, com e sem tempestade de areia (`docs/desempenho/2026-12-22-b68-deserto.json`). Medir só com o painel do navegador visível: escondido, ele segura os quadros em ~10 por segundo.
   - **Armadilhas:** a crista das dunas (`duneWave`) depende da posição, não da semente; depois de recarregar a página, os objetos novos demoram alguns segundos na fila de compilação (foto cedo demais sai sem eles).
   - Fazenda, portões e cidade continuam sem desenho.
 

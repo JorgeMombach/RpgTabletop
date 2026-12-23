@@ -109,7 +109,7 @@ Desenho aprovado pelo dono, com uma mudança: os três objetos que faltavam (cac
 
 **Limite conhecido:** a crista das dunas (`duneWave`) depende da posição no mapa, não da semente: duas cenas com duna no mesmo lugar têm a crista na mesma linha.
 
-**Desempenho:** o grande com tudo no *Muitas* tem de 260 a 290 objetos (o teto do ar livre é 450). Gerar leva uns 0,4 s com a pintura e 0,06 s na prévia. **Falta medir o fps** no notebook, sem clima e com tempestade de areia.
+**Desempenho:** o grande com tudo no *Muitas* tem de 260 a 290 objetos (o teto do ar livre é 450). Gerar leva uns 0,4 s com a pintura e 0,06 s na prévia. No notebook, sem clima e com tempestade de areia, parado, arrastando e no zoom: de 59 a 60 fps, p95 de até 17 ms, igual à floresta grande (`docs/desempenho/2026-12-22-b68-deserto.json`).
 
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 
