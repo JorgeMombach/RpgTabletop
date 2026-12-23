@@ -191,6 +191,8 @@ Sem objetos novos, os campos seriam manchas de terra com capim, e a cena leria c
 
 ### Portões da cidade (B-68, desenho aprovado e feito em 2026-12-23)
 
+> **As casas, os enfeites e o chão da cidade foram refeitos depois**, em [*uma cidade mais viva*](#portões-da-cidade-uma-cidade-mais-viva-b-68-pedido-do-dono-em-2026-12-23): nessas partes vale aquela seção. A muralha, o portão, o fosso, a estrada e a área de luta continuam como aqui.
+>
 > **Feito como o desenho abaixo, com estas mudanças (vistas nas fotos do app e nos testes):**
 > - **Casas que cabem.** *Poucas* e *Normal* saem sempre como na tabela. No *Muitas*, o médio perde uma casa em cerca de uma cena em dez. No grande saem as cinco em uma cena em três; nas outras, quatro ou, às vezes, três. No pequeno com passarela só cabe uma, porque a escada toma o lugar da segunda. Quando não cabe a casinha, entra uma casa estreita ou um casebre.
 > - **Muralha simples:** as ameias correm encostadas nela, por fora. Em cima não apareciam: onde duas paredes se cobrem, só a mais grossa é desenhada.
@@ -298,7 +300,7 @@ Depois de testar, o dono achou a parte de dentro pobre e pouco parecida com uma 
 
 - **Escada da muralha:** termina num patamar encostado na porta da passarela, sem o vão que havia (sentido *Encosta*, em [escadas.md](escadas.md)). *Feito.*
 - **Calçamento de pedra:** material novo de piso, também para pintar à mão. A rua e o largo ficam calçados; becos, quintais e a estrada de fora continuam de terra. A beira da rua é a das próprias pedras: cada uma entra inteira ou não entra. *No app:* o dono gostou de dois desenhos, e entraram os dois, paralelepípedo e pedra redonda (a irregular ficou de fora).
-- **Casas só de telhado:** casas que não se entra, vistas de cima, com seis formatos (casebre, casa, casa estreita, sobrado, casa em L e estalagem) e quatro coberturas (telha de barro, palha, ardósia e tabuinha), chaminé, lucarna e sombra. O mestre também põe à mão. A casa da guarda continua aberta, e mais uma no médio e no grande; as outras viram telhado, e cabem mais casas. *No app, ainda não na cidade:* ferramenta *Casa* em *Construir* (tecla Z).
+- **Casas só de telhado:** casas que não se entra, vistas de cima, com seis formatos (casebre, casa, casa estreita, sobrado, casa em L e estalagem) e quatro coberturas (telha de barro, palha, ardósia e tabuinha), chaminé, lucarna e sombra. O mestre também põe à mão. A casa da guarda continua aberta, e mais uma no médio e no grande; as outras viram telhado, e cabem mais casas. *No app e na cidade:* ferramenta *Casa* em *Construir* (tecla Z).
 - **Cantinhos com assunto**, no lugar de objetos soltos: feira com as barracas juntas, carga chegando (carroça, sacos e caixotes), posto da guarda, poço com bancos, lenha e horta atrás das casas.
 - **Cidade rural ou de comércio:** a semente sorteia, sem linha nova na janela. Na rural, só o trecho perto do portão é calçado.
 - **Fazendinha do lado de fora:** casa, celeiro, cerca e campos, com as peças da *Fazenda*; no pequeno, só o que couber.
@@ -307,7 +309,26 @@ O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `tel
 
 **Como a casa entra no app** ([ADR-27](../adr/ADR-27-casa-de-telhado-como-peca-do-mapa.md)). O telhado é preparado uma vez, aos poucos, e as casas iguais usam o mesmo desenho; cada uma ganha um tom próprio, sem custo. Um clique põe a casa, encaixada no grid (com Shift, livre), e a seguinte já vem um pouco diferente, para fazer uma rua em poucos cliques. Clicar numa casa escolhe: dá para arrastar, girar pela alça, trocar o formato ou o telhado e apagar. A casa faz sombra e a neve pousa nela; a chuva não faz poça no telhado. Ela é só desenho: não tapa a visão nem o caminho. Para isso, o mestre põe paredes em volta. A ardósia ficou um pouco mais cinza que na página, porque no luar saía azul demais.
 
-Etapas: página de teste para o dono aprovar; telhados e calçamento no app; cidade refeita; medição, por último, porque a cena muda até lá.
+**Como a cidade ficou** (2026-12-23):
+
+- **Quantas casas.** Abertas, só a da guarda no pequeno e mais uma nos outros. De telhado, dentro da muralha:
+
+  | Casas | Pequeno | Médio | Grande |
+  |---|---|---|---|
+  | Poucas | 1 | 3 | 6 |
+  | Normal | 2 | 5 | 11 |
+  | Muitas | até 3 | até 9 | até 18 |
+
+  A cidade rural tem cerca de um terço a menos, menos no pequeno. No *Muitas* entram as que couberem: com as decorações também no *Muitas*, o médio fica entre 3 e 8 e o grande quase sempre entre 8 e 16. No pequeno com passarela cabem duas, porque as escadas tomam o lugar da terceira.
+- **Comércio ou rural.** Quatro em cada dez cidades são rurais: telhados de palha e tabuinha, hortas, feno e cocho, e pedra só no largo e no começo da rua. A de comércio tem telhas, ardósia, sobrados e uma estalagem, e a rua é calçada até a borda do mapa, junto com a feira.
+- **Ordem dos lugares.** A feira, o tronco e o poço primeiro, na beira do largo; depois as casas, de frente para a rua; por fim a lenha e as hortas atrás delas. Na cidade rural, a horta e o feno se reservam antes das casas, senão não cabem.
+- **Fazendinha.** No médio e no grande: a casa, só de telhado, sempre; do *Normal* para cima, um celeiro aberto com o portão para a estrada e um curral cercado; no *Muitas*, também uma horta. Os campos são de um a três; no *Poucas*, só no grande. No pequeno, do *Normal* para cima, uma casinha e um campo.
+- **Noite.** A feira tem uma lanterna, o posto da guarda uma fogueira, e algumas casas da rua uma lanterna na porta. Os quintais ficam no escuro.
+- **Quantidades** (máximo em 20 sementes, tudo no *Muitas*, com muralha fortificada e fosso de água): 88 objetos no pequeno, cerca de 215 no médio e 393 no grande; 34, 86 e 104 paredes; 10, 19 e 23 luzes. No grande eram 145 paredes e 39 luzes: as casas de telhado não têm parede nem luz por dentro. Cada cena usa no máximo 10 desenhos diferentes de telhado; o resto da variação é o tom.
+
+**Código:** `town.ts` (telhados na rua, cantinhos, lanternas) e `farmstead.ts` (a fazendinha) são módulos à parte, para a *Cidade* usar.
+
+Falta medir o desempenho, a última etapa.
 
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 

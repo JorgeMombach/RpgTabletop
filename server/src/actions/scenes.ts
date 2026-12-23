@@ -5,6 +5,7 @@ import {
   LIMITS,
   parseSceneGenOptions,
   type Bridge,
+  type House,
   type GridPos,
   type MapProp,
   type MapTorch,
@@ -119,6 +120,7 @@ export const sceneHandlers: HandlerMap = {
     stored.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
     stored.stairs = generated.stairs.map((stair): Stair => ({ ...stair, id: randomUUID() }));
     stored.bridges = generated.bridges.map((bridge): Bridge => ({ ...bridge, id: randomUUID() }));
+    stored.houses = (generated.houses ?? []).map((house): House => ({ ...house, id: randomUUID() }));
     stored.currents = generated.currents.map((current): WaterCurrent => ({ ...current, id: randomUUID() }));
     if (generated.indoor) stored.weather = { ...stored.weather, indoor: true };
     const scene: Scene = { id: randomUUID(), name, stored };

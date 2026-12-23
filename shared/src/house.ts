@@ -2,7 +2,7 @@ import type { LightPoint } from "./light";
 import { snapShipTurn } from "./ship";
 
 /**
- * Casas só de telhado (docs/design/gerador.md, ADR-26): a casa vista de cima, sem dentro, para encher uma rua sem
+ * Casas só de telhado (docs/design/gerador.md, ADR-27): a casa vista de cima, sem dentro, para encher uma rua sem
  * paredes, piso e móveis. Peças do mapa com lista própria, como os navios. Só visuais (ADR-06): não seguram o token nem a
  * visão.
  */

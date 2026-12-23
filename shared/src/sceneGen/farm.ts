@@ -4,8 +4,11 @@ import { COTTAGE_FURNITURE, planBarn, planCottage, planShed, turnPlan, type Buil
 import { CellGrid } from "./grid";
 import {
   clampTo,
+  fenceAround,
+  fenceLine,
   findSpot,
   frontDoor,
+  furnishPen,
   grownRect,
   hangLanterns,
   inRect,
@@ -18,6 +21,7 @@ import {
   paintHouseFloor,
   pickGroves,
   plantFields,
+  plantGarden,
   rectFits,
   soilCover,
   squaredDistance,
@@ -47,7 +51,7 @@ import {
   type PlanePoint,
   type Trail,
 } from "./outdoor";
-import { createPropPlacer, placeCluster, roundToCent, type Obstacle, type PropPlacer } from "./placement";
+import { createPropPlacer, placeCluster, type Obstacle, type PropPlacer } from "./placement";
 import { blendAcross } from "./planeMath";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
@@ -219,47 +223,6 @@ function placeBuildings(random: Random, size: SizeId, level: Level, arena: Rect,
     markRect(taken, grownRect(placed.rect, size === "small" ? 1 : 2));
   }
   return buildings;
-}
-
-/** Uma cerca em volta do retângulo com uma abertura de `gap` casas (ou porteira) no lado mais perto de `toward`. */
-function fenceAround(rect: Rect, toward: PlanePoint, gap: number, gate: boolean): Omit<Wall, "id">[] {
-  const [left, top] = [rect.col, rect.row];
-  const [right, bottom] = [rect.col + rect.width, rect.row + rect.height];
-  const corners: [PlanePoint, PlanePoint][] = [
-    [
-      { x: left, y: top },
-      { x: right, y: top },
-    ],
-    [
-      { x: right, y: top },
-      { x: right, y: bottom },
-    ],
-    [
-      { x: right, y: bottom },
-      { x: left, y: bottom },
-    ],
-    [
-      { x: left, y: bottom },
-      { x: left, y: top },
-    ],
-  ];
-  const middles = corners.map(([from, to]) => ({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }));
-  const open = middles.reduce((best, middle, index) => (squaredDistance(middle, toward) < squaredDistance(middles[best], toward) ? index : best), 0);
-  return corners.flatMap(([from, to], index) => (index === open ? fenceLine(from, to, gap, gate) : fenceLine(from, to, 0, false)));
-}
-
-/** Um trecho reto de cerca, com uma abertura no meio (`gap` casas; 0 = inteiro) ou uma porteira no lugar dela. */
-function fenceLine(from: PlanePoint, to: PlanePoint, gap: number, gate: boolean): Omit<Wall, "id">[] {
-  const at = (point: PlanePoint) => ({ col: roundToCent(point.x), row: roundToCent(point.y) });
-  if (gap === 0) return [{ from: at(from), to: at(to), style: "fence" }];
-  const length = Math.sqrt(squaredDistance(from, to));
-  const along = (distance: number) => at({ x: from.x + ((to.x - from.x) * distance) / length, y: from.y + ((to.y - from.y) * distance) / length });
-  const [start, end] = [(length - gap) / 2, (length + gap) / 2];
-  return [
-    { from: at(from), to: along(start), style: "fence" },
-    ...(gate ? [{ from: along(start), to: along(end), style: "fence" as const, door: { open: false } }] : []),
-    { from: along(end), to: at(to), style: "fence" },
-  ];
 }
 
 /**
@@ -594,27 +557,6 @@ function farmPatches(noises: OutdoorNoises, soil: readonly Rect[], packed: reado
       { kind: "grass", weight: meadow * (1 - grassDry) },
     ];
   };
-}
-
-/** A horta: linhas de repolho e de abóbora, em faixas deitadas, com uma ou outra falha. */
-function plantGarden(random: Random, placer: PropPlacer, garden: Rect) {
-  const cabbagesFirst = random.int(0, 1);
-  // Duas sementes de cada desenho (o repolho é a par, a abóbora a ímpar).
-  const seeds = [0, 1].map((variant) => [0, 1].map(() => random.int(0, 497) * 2 + variant));
-  for (let line = 0; line < garden.height; line++)
-    for (let strip = 0; strip < Math.floor(garden.width / 2); strip++) {
-      if (random.chance(0.08)) continue;
-      const variant = (cabbagesFirst + line) % 2;
-      placer.place("vegetables", garden.col + strip * 2 + 1, garden.row + line + 0.5, 0, 1, { exactSize: true, seed: random.pick(seeds[variant]) });
-    }
-}
-
-/** O curral: cochos encostados na cerca de trás e feno num canto; o meio fica livre para os animais do mestre. */
-function furnishPen(random: Random, placer: PropPlacer, pen: Rect) {
-  placer.place("trough", pen.col + pen.width / 2 - (pen.width >= 5 ? 1 : 0), pen.row + 0.8, 0);
-  if (pen.width >= 5) placer.place("trough", pen.col + pen.width / 2 + 1, pen.row + 0.8, 0);
-  const left = random.chance(0.5);
-  placer.place(random.chance(0.5) ? "haystack" : "hayBales", left ? pen.col + 1.1 : pen.col + pen.width - 1.1, pen.row + pen.height - 1.1);
 }
 
 /**

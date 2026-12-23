@@ -3,8 +3,11 @@ import { describe, it } from "node:test";
 import {
   bridgeLength,
   CellGrid,
+  floorAt,
   GEN_CAPS,
   generateScene,
+  houseAt,
+  houseCorners,
   KIND_LEVELS,
   LIMITS,
   OUTDOOR_PROP_BUDGET,
@@ -20,11 +23,13 @@ import {
   WALL_CLEARANCE,
   wallRooms,
   type GeneratedScene,
+  type House,
   type Level,
   type PropKind,
   type SceneSize,
   type Wall,
 } from "@rpg/shared";
+import { parseHouse } from "../src/actions/houses";
 import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
 import { parseWall } from "../src/actions/walls";
@@ -111,6 +116,9 @@ function walkFrom(scene: GeneratedScene, start: { col: number; row: number }, ba
   }
   return reached;
 }
+const roofHouses = (scene: GeneratedScene): House[] => (scene.houses ?? []).map((house, index) => ({ ...house, id: `h${index}` }));
+/** Os telhados da cidade, sem a casa da fazendinha. */
+const townRoofs = (scene: GeneratedScene) => roofHouses(scene).filter((roof) => (roof.col - gateLeaves(scene, "wood")[0].from.col) * outwardOf(scene) < 0);
 const arenaCorner = ({ arena }: GeneratedScene) => ({ col: arena.col, row: arena.row });
 /** As folhas do portão: madeira aberta por fora, grade fechada por dentro. */
 const gateLeaves = (scene: GeneratedScene, style: "wood" | "iron") =>
@@ -305,27 +313,107 @@ describe("gerador de cena: portões da cidade", () => {
       }
   });
 
-  it("Casas: a da guarda e as do nível (no muitas, as que couberem), com telhado, porta para a rua e lanterna; passarela, torres e passagem a céu aberto", () => {
+  it("Casas: a da guarda e mais uma aberta no médio e no grande, com telhado de verdade, cama e lanterna; passarela, torres e passagem a céu aberto", () => {
     for (const size of SCENE_SIZE_IDS)
       for (const level of LEVEL_VALUES)
         for (const seed of SEEDS) {
           const scene = gatesPreview(size, withLevel(HOUSES, level), seed);
           const label = `${size} casas ${level} ${seed}`;
-          const lanterns = scene.torches.filter((torch) => torch.style === "lantern").length;
-          const expected = { small: [2, 2, 3], medium: [2, 3, 4], large: [3, 4, 6] }[size][level];
-          // No *Muitas* nem sempre há lugar para todas (no pequeno com passarela, as escadas tomam o da segunda).
-          const least = level < 2 ? expected : { small: 2, medium: 3, large: 4 }[size];
-          assert.ok(lanterns >= least && lanterns <= expected, `${lanterns} casas em ${label}`);
           const roofed = roofedCells(scene);
           for (let row = 0; row < scene.rows; row++)
             for (let col = 0; col < scene.cols; col++)
-              assert.equal(roofed.get(col, row), scene.ground.get(col, row) === "plank", `telhado em ${col},${row} ${label}`);
-          assert.ok(countKinds(scene, ["bed"]) >= lanterns, `casa sem cama em ${label}`);
+              if (scene.ground.get(col, row) === "plank") assert.ok(roofed.get(col, row), `tábua a céu aberto em ${col},${row} ${label}`);
+          const barn = size !== "small" ? 42 : 0;
+          assert.ok(roofed.count() - scene.ground.count("plank") <= barn, `só o celeiro tem chão de terra em ${label}`);
+          const openHouses = size === "small" ? 1 : 2;
+          assert.ok(countKinds(scene, ["bed"]) >= openHouses, `casa sem cama em ${label}`);
+          assert.ok(scene.torches.filter((torch) => torch.style === "lantern").length >= openHouses, `porta sem lanterna em ${label}`);
           assert.ok(countKinds(scene, ["weaponRack"]) >= 1, `guarda sem armas em ${label}`);
         }
   });
 
-  it("Decorações: mais a cada nível; tronco do normal para cima, campos plantados fora no médio e no grande", () => {
+  it("Casas só de telhado: mais a cada nível, válidas, sem encavalar, e nada debaixo delas nem na rua, na escada e na área de luta", () => {
+    const least = { small: [1, 1, 1], medium: [2, 3, 4], large: [4, 7, 6] };
+    for (const size of SCENE_SIZE_IDS) {
+      const averages = LEVEL_VALUES.map((level) => {
+        const counts = SEEDS.map((seed) => {
+          const roofs = townRoofs(gatesPreview(size, withLevel(HOUSES, level), seed)).length;
+          assert.ok(roofs >= least[size][level], `${roofs} telhados em ${size} casas ${level} ${seed}`);
+          return roofs;
+        });
+        return counts.reduce((sum, count) => sum + count, 0) / counts.length;
+      });
+      // No pequeno com passarela, as escadas tomam o lugar da terceira.
+      assert.ok(averages[0] < averages[1] && (size === "small" ? averages[1] <= averages[2] : averages[1] < averages[2]), `telhados em ${size}: ${averages}`);
+    }
+    for (const { scene, label } of cases) {
+      const roofs = roofHouses(scene);
+      const covered = new CellGrid(scene.cols, scene.rows);
+      for (const roof of roofs) {
+        const { id: _id, ...house } = roof;
+        assert.deepEqual(parseHouse(house), house, label);
+        const corners = houseCorners(roof);
+        assert.ok(
+          corners.every(({ x, y }) => x >= 1 && y >= 1 && x <= scene.cols - 1 && y <= scene.rows - 1),
+          `telhado fora em ${label}`,
+        );
+        const [left, top] = [Math.min(...corners.map(({ x }) => x)), Math.min(...corners.map(({ y }) => y))];
+        const [right, bottom] = [Math.max(...corners.map(({ x }) => x)), Math.max(...corners.map(({ y }) => y))];
+        for (let row = top; row < bottom; row++)
+          for (let col = left; col < right; col++) {
+            assert.ok(Number.isInteger(row) && Number.isInteger(col), `telhado fora do grid em ${label}`);
+            assert.ok(!covered.get(col, row), `telhados encavalados em ${label}`);
+            covered.set(col, row, true);
+            assert.ok(!scene.paths?.get(col, row), `telhado na passagem em ${label}`);
+            assert.ok(
+              !["cobble", "flagstone", "plank", "waterShallow", "waterDeep"].includes(scene.ground.get(col, row)),
+              `telhado na ${scene.ground.get(col, row)} em ${label}`,
+            );
+            const inArena =
+              col >= scene.arena.col && col < scene.arena.col + scene.arena.side && row >= scene.arena.row && row < scene.arena.row + scene.arena.side;
+            assert.ok(!inArena, `telhado na área de luta em ${label}`);
+          }
+      }
+      for (const thing of [...scene.props, ...scene.torches])
+        assert.equal(houseAt(roofs, { x: thing.col, y: thing.row }), null, `algo debaixo do telhado em ${label}`);
+      for (const wall of scene.walls)
+        assert.equal(houseAt(roofs, { x: (wall.from.col + wall.to.col) / 2, y: (wall.from.row + wall.to.row) / 2 }), null, `parede no telhado em ${label}`);
+      const drawings = new Set(roofs.map((roof) => `${roof.model} ${roof.cover} ${roof.seed % 3}`));
+      assert.ok(drawings.size <= 14, `${drawings.size} desenhos de telhado em ${label}`);
+    }
+  });
+
+  it("calçamento: na cidade de comércio até a borda, na rural só perto do portão; nunca do lado de fora; a pintura segue a prévia", () => {
+    const moods = new Set<string>();
+    for (const { size, scene, label } of cases) {
+      const outward = outwardOf(scene);
+      const gateX = gateLeaves(scene, "iron")[0].from.col;
+      const edge = outward === 1 ? 0 : scene.cols - 1;
+      const paved = (col: number) => Array.from({ length: scene.rows }, (_, row) => scene.ground.get(col, row)).filter((kind) => kind === "cobble").length;
+      assert.ok(paved(gateX + (outward === 1 ? -1 : 0)) >= 2, `sem pedra no portão em ${label}`);
+      for (let col = 0; col < scene.cols; col++) if ((col + 0.5 - gateX) * outward > 0) assert.equal(paved(col), 0, `calçado fora em ${label}`);
+      moods.add(`${size} ${paved(edge) > 0}`);
+      // Um trecho só em cada coluna: entre a feira, o largo e a rua não sobra buraco de terra.
+      for (let col = 0; col < scene.cols; col++) {
+        const stones = Array.from({ length: scene.rows }, (_, row) => row).filter((row) => scene.ground.get(col, row) === "cobble");
+        if (stones.length > 0) assert.equal(stones[stones.length - 1] - stones[0] + 1, stones.length, `buraco no calçado, coluna ${col}, em ${label}`);
+      }
+      const covers = new Set(townRoofs(scene).map((roof) => roof.cover));
+      if (paved(edge) > 0) assert.ok(!covers.has("thatch"), `palha na cidade de comércio em ${label}`);
+      else assert.ok(!covers.has("clay") && !covers.has("slate"), `telha na cidade rural em ${label}`);
+    }
+    assert.equal(moods.size, 6, "as duas cidades nos três tamanhos");
+    for (const size of SCENE_SIZE_IDS) {
+      const scene = generateScene({ kind: "gates", size, levels: NORMAL, seed: 2 });
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          const material = floorAt(scene.floors, (col + 0.5) * TERRAIN_FINE, (row + 0.5) * TERRAIN_FINE).material;
+          assert.equal(material === "sett" || material === "cobble", scene.ground.get(col, row) === "cobble", `pedra em ${col},${row} ${size}`);
+        }
+    }
+  });
+
+  it("Decorações: mais a cada nível; tronco do normal para cima, e a fazendinha do lado de fora, com celeiro e curral no médio e no grande", () => {
     for (const size of SCENE_SIZE_IDS) {
       const average = (level: Level, kinds: readonly PropKind[]) =>
         SEEDS.reduce((sum, seed) => sum + countKinds(gatesPreview(size, withLevel(CLUTTER, level), seed), kinds), 0) / SEEDS.length;
@@ -337,10 +425,17 @@ describe("gerador de cena: portões da cidade", () => {
       assert.ok(stalls[0] >= 1 && stalls[2] > stalls[0], `barracas em ${size}: ${stalls}`);
       for (const seed of SEEDS) {
         const scene = gatesPreview(size, withLevel(CLUTTER, 2), seed);
-        const crops = scene.props.filter((prop) => prop.kind === "wheat" || prop.kind === "corn");
-        assert.equal(crops.length > 0, size !== "small", `campos em ${size} ${seed}`);
         const gateX = gateLeaves(scene, "wood")[0].from.col;
-        for (const crop of crops) assert.ok((crop.col - gateX) * outwardOf(scene) > 0, `campo dentro da cidade em ${size} ${seed}`);
+        const isOutside = (col: number) => (col - gateX) * outwardOf(scene) > 0;
+        const crops = scene.props.filter((prop) => prop.kind === "wheat" || prop.kind === "corn");
+        assert.ok(crops.length > 0 && crops.every((crop) => isOutside(crop.col)), `campos em ${size} ${seed}`);
+        assert.equal(roofHouses(scene).filter((roof) => isOutside(roof.col)).length, 1, `casa da fazenda em ${size} ${seed}`);
+        const fences = scene.walls.filter((wall) => wall.style === "fence");
+        assert.equal(fences.length > 0, size !== "small", `curral em ${size} ${seed}`);
+        assert.ok(
+          fences.every((fence) => isOutside(fence.from.col)),
+          `curral na cidade em ${size} ${seed}`,
+        );
       }
     }
   });
@@ -375,6 +470,11 @@ describe("gerador de cena: portões da cidade no servidor", () => {
       stored.props.map(({ id: _id, ...prop }) => prop),
       expected.props,
     );
+    assert.deepEqual(
+      stored.houses.map(({ id: _id, ...house }) => house),
+      expected.houses,
+    );
+    assert.ok((expected.houses ?? []).length >= 2);
     assert.deepEqual([stored.walls.length, stored.stairs.length, stored.bridges.length], [expected.walls.length, 2, 1]);
     assert.deepEqual(stored.terrain, expected.terrain);
     assert.deepEqual(stored.floors, expected.floors);

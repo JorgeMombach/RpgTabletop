@@ -1,7 +1,9 @@
+import { paintFloor, type FloorChunks, type FloorMaterial } from "../floor";
 import { PROP_DEFAULTS, type MapTorch, type PropKind, type Wall } from "../types";
 import { buildRoomWalls, furnishPlaces, LightGrid, lightRooms, OUTSIDE, pickWindows } from "./building";
 import { buildCityWall, MOAT_DRY, MOAT_NONE, paveCityWall, RAMPARTS_FORTIFIED, WALL_DEPTH, type CityWall } from "./cityWall";
-import { COTTAGE_FURNITURE, planCottage, planHut, planTownhouse, turnPlan, type BuildingPlan, type QuarterTurns } from "./cottage";
+import { COTTAGE_FURNITURE, planCottage, planHut, planTownhouse, turnPlan, type QuarterTurns } from "./cottage";
+import { farmFences, farmSoil, farmYards, furnishFarmstead, planFarmstead } from "./farmstead";
 import { CellGrid } from "./grid";
 import { GROUND_WALKABLE } from "./ground";
 import {
@@ -10,7 +12,7 @@ import {
   grownRect,
   hangLanterns,
   inRect,
-  insideFrame,
+  insideBy,
   mapBuildings,
   markRect,
   middleOf,
@@ -18,10 +20,8 @@ import {
   paintHouseFloor,
   pickGroves,
   plantFields,
-  rectFits,
   soilCover,
   squaredDistance,
-  type Field,
   type PlacedBuilding,
   type Rect,
 } from "./homestead";
@@ -45,16 +45,39 @@ import {
   type Trail,
 } from "./outdoor";
 import { createPropPlacer, placeCluster, PROP_SEED_COUNT, type Obstacle, type PropPlacer } from "./placement";
-import { blendAcross } from "./planeMath";
+import { blendAcross, squaredDistanceToSegment } from "./planeMath";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
+import {
+  fillWithRoofs,
+  furnishCorner,
+  hangRoofLanterns,
+  lightCorners,
+  placeOnStreet,
+  planCargo,
+  planGarden,
+  planGuardPost,
+  planHayCorner,
+  planMarket,
+  planWell,
+  planWoodpile,
+  settleCorner,
+  streetDistances,
+  type Corner,
+  type CornerPlan,
+  type RoofLot,
+  type StreetBuilding,
+  type StreetSpace,
+  type TownMood,
+} from "./town";
 import { bridgeCells, createWaterNoise, type WaterPlan } from "./waterGen";
 
 /**
  * Portões da cidade (B-68, docs/design/gerador.md): a muralha corta o mapa em dois, com a beirada da cidade de um lado
- * (casas, barracas e um largo de terra batida) e o campo do outro. A estrada vai de uma borda curta à outra e passa pelo
- * portão e pela ponte do fosso; a área de luta fica do lado de fora, em cima dela. A muralha é de `cityWall.ts`. Cena
- * aberta: a luz segue a hora, e de noite o portão é o ponto claro.
+ * (a rua calçada, telhados, a feira e o posto da guarda) e o campo do outro, com uma fazendinha. A estrada vai de uma
+ * borda curta à outra e passa pelo portão e pela ponte do fosso; a área de luta fica do lado de fora, em cima dela. A
+ * semente sorteia uma cidade de comércio ou uma rural. A muralha é de `cityWall.ts`, as peças da cidade de `town.ts` e a
+ * fazendinha de `farmstead.ts`. Cena aberta: a luz segue a hora, e de noite o portão é o ponto claro.
  */
 
 type SizeId = "small" | "medium" | "large";
@@ -86,8 +109,21 @@ const CITY_WOBBLE: Record<SizeId, number> = { small: 0.3, medium: 0.9, large: 1.
 const FIELD_WOBBLE: Record<SizeId, number> = { small: 0.5, medium: 1.6, large: 2.6 };
 const ALLEY_HALF_WIDTH = 0.8;
 
-/** Casas por nível, fora a da guarda. */
-const HOUSE_COUNTS: Record<SizeId, readonly number[]> = { small: [1, 1, 2], medium: [1, 2, 3], large: [2, 3, 5] };
+/** Casas em que se entra, fora a da guarda; as outras são só telhado, tantas por nível de *Casas* (as que couberem). */
+const OPEN_HOUSES: Record<SizeId, number> = { small: 0, medium: 1, large: 1 };
+const ROOF_COUNTS: Record<SizeId, readonly number[]> = { small: [1, 2, 3], medium: [3, 5, 9], large: [6, 11, 18] };
+/** Telhados com lanterna na porta. */
+const ROOF_LANTERNS: Record<SizeId, number> = { small: 1, medium: 3, large: 6 };
+const RURAL_CHANCE = 0.4;
+/** Parte dos telhados que a cidade rural tem (no pequeno, todos: já são poucos). */
+const RURAL_ROOFS = 0.65;
+/** Na rural, casas calçadas a partir do portão ou do largo; na de comércio, a rua inteira. */
+const RURAL_PAVING = 4;
+/** O pincel do calçamento, um pouco mais estreito que a terra batida: ela aparece na beira, entre as pedras. */
+const PAVING_HALF_WIDTH = 1.45;
+const BRUSH_STEP = 0.5;
+/** Linhas de terra entre a feira e a rua que o calçamento da feira ainda cobre. */
+const MARKET_REACH = 3;
 const STONE_HOUSE_CHANCE = 0.3;
 
 const TOWN_MIX = { dry: 0.6, dirt: 1 };
@@ -95,17 +131,21 @@ const TOWN_MIX = { dry: 0.6, dirt: 1 };
 const TRODDEN_CUT = 0.5;
 const SOIL_DARKNESS = 0.6;
 
-/** Enfeites da cidade por nível de *Decorações*: barracas, estandartes no largo, cavaletes, carroças e montes de barris. */
-const STALLS: Record<SizeId, readonly number[]> = { small: [1, 1, 2], medium: [1, 3, 4], large: [2, 4, 7] };
+/** Barracas da feira por nível de *Decorações*, e os outros cantinhos com assunto. */
+const STALLS: Record<SizeId, readonly number[]> = { small: [1, 1, 2], medium: [1, 3, 4], large: [2, 4, 6] };
+const CARGOES: Record<SizeId, readonly number[]> = { small: [0, 1, 1], medium: [1, 1, 1], large: [1, 2, 3] };
+const GUARD_POSTS: Record<SizeId, readonly number[]> = { small: [0, 0, 1], medium: [0, 1, 1], large: [0, 1, 1] };
+const WELLS: Record<SizeId, readonly number[]> = { small: [0, 0, 0], medium: [0, 1, 1], large: [0, 1, 1] };
+const WOODPILES: Record<SizeId, readonly number[]> = { small: [0, 1, 2], medium: [1, 2, 4], large: [1, 3, 6] };
+const GARDENS: Record<SizeId, readonly number[]> = { small: [0, 1, 1], medium: [0, 1, 2], large: [1, 2, 4] };
+/** Feno e cocho, só na cidade rural. */
+const HAY_CORNERS: Record<SizeId, readonly number[]> = { small: [0, 0, 1], medium: [0, 1, 2], large: [0, 2, 3] };
 const STREET_BANNERS: Record<SizeId, readonly number[]> = { small: [0, 1, 2], medium: [0, 2, 4], large: [1, 3, 6] };
-const RACKS: readonly number[] = [1, 1, 2];
-const CARTS: Record<SizeId, readonly number[]> = { small: [0, 1, 1], medium: [1, 1, 2], large: [1, 2, 3] };
-const HEAPS: Record<SizeId, readonly number[]> = { small: [1, 2, 4], medium: [2, 5, 8], large: [4, 8, 13] };
+/** Montes soltos de barris e caixotes, encostados nas casas. */
+const HEAPS: Record<SizeId, readonly number[]> = { small: [0, 1, 2], medium: [1, 2, 4], large: [1, 3, 6] };
 const HEAP_KINDS: readonly PropKind[] = ["barrel", "barrel", "crate", "sacks", "crates"];
 /** Poucas sementes por objeto novo: cada desenho é preparado uma vez só. */
 const STALL_SEEDS = 4;
-/** Campos plantados fora, por nível (nunca no pequeno). */
-const FIELD_COUNTS: Record<SizeId, readonly number[]> = { small: [0, 0, 0], medium: [0, 1, 2], large: [0, 2, 3] };
 
 const GROVE_COUNTS: Record<SizeId, readonly (readonly [number, number])[]> = {
   small: [
@@ -139,101 +179,110 @@ const GATES_CLUTTER: readonly ClutterEntry[] = [
   { kind: "stump", weight: 0.4, count: [1, 1], spread: 0.6, spot: "edge" },
 ];
 const HILL_CUT = 0.62;
+/** Casas livres entre a muralha e a fazendinha. */
+const FARM_FROM_WALL = 5;
 
 const FURNISH_SEED_MIX = 0x2f6b13d5;
 const WINDOW_SEED_MIX = 0x71c94e07;
 
-interface House extends PlacedBuilding {
+interface OpenHouse extends StreetBuilding {
   guard: boolean;
-  /** As casas da porta até a rua. */
-  alley: Rect;
 }
 
-/** Onde os prédios da cidade podem ficar: as casas tomadas, as da rua (onde a porta chega) e o ponto que atrai. */
-interface TownPlan {
-  taken: CellGrid;
-  street: CellGrid;
-  cityWall: CityWall;
-}
-
-/**
- * Um prédio com a porta virada para a rua: acima dela a frente fica embaixo, abaixo dela em cima. Da porta sai uma
- * passagem reta até a rua, por onde nada mais passa. O lugar de menor `score` que serve; nenhum, `null`.
- */
-function placeOnStreet(
-  random: Random,
-  town: TownPlan,
-  plan: BuildingPlan,
-  score: (rect: Rect, alleyLength: number) => number,
-): Omit<House, "guard" | "firstRegion"> | null {
-  const { taken, street } = town;
-  const down = plan.facing.y > 0;
-  let best: { rect: Rect; alley: Rect } | null = null;
-  let bestScore = Infinity;
-  for (let row = 1; row + plan.height <= taken.rows - 1; row++)
-    for (let col = 1; col + plan.width <= taken.cols - 1; col++) {
-      const rect: Rect = { col, row, width: plan.width, height: plan.height };
-      if (!rectFits(taken, rect) || !insideFrame(rect, taken)) continue;
-      const doorCol = Math.floor(col + plan.front.x);
-      const step = down ? 1 : -1;
-      const firstRow = down ? row + plan.height : row - 1;
-      let length = 0;
-      while (length < taken.rows && !street.get(doorCol, firstRow + step * length)) {
-        const at = firstRow + step * length;
-        if (at < 0 || at >= taken.rows || taken.get(doorCol, at)) break;
-        length++;
-      }
-      if (!street.get(doorCol, firstRow + step * length)) continue;
-      const alley: Rect = { col: doorCol, row: down ? firstRow : firstRow - length + 1, width: 1, height: length };
-      const value = score(rect, length) + random.next() * 2;
-      if (value < bestScore) {
-        bestScore = value;
-        best = { rect, alley };
-      }
-    }
-  return best ? { ...best, plan } : null;
-}
-
-/** A casa da guarda ao lado do portão, e as casas, metade de cada lado da rua, as maiores que couberem. */
-function buildTown(random: Random, size: SizeId, level: Level, town: TownPlan): House[] {
-  const { taken, cityWall } = town;
-  const houses: House[] = [];
+/** A casa da guarda ao lado do portão e, no médio e no grande, uma casa aberta do outro lado da rua. */
+function openHouses(random: Random, size: SizeId, space: StreetSpace, cityWall: CityWall): OpenHouse[] {
+  const { taken } = space;
+  const houses: OpenHouse[] = [];
   let region = 1;
-  const settle = (placed: Omit<House, "guard" | "firstRegion"> | null, guard: boolean): boolean => {
+  const settle = (placed: Omit<StreetBuilding, "firstRegion"> | null, guard: boolean): boolean => {
     if (!placed) return false;
     houses.push({ ...placed, guard, firstRegion: region });
     region += placed.plan.rooms;
     markRect(taken, grownRect(placed.rect, 1));
-    markRect(taken, grownRect(placed.alley, 0));
+    markRect(taken, placed.alley);
     return true;
   };
   const gate: PlanePoint = { x: middleOf(cityWall.passage).x, y: cityWall.gateMiddle };
   const guardSides: readonly QuarterTurns[] = random.chance(0.5) ? [0, 2] : [2, 0];
   const guardTurns = guardSides.find((turns) =>
     settle(
-      placeOnStreet(random, town, turnPlan(planHut(random, turns), turns), (rect, length) => Math.sqrt(squaredDistance(middleOf(rect), gate)) + length),
+      placeOnStreet(random, space, turnPlan(planHut(random, turns), turns), (rect, length) => Math.sqrt(squaredDistance(middleOf(rect), gate)) + length),
       true,
     ),
   );
-  // A primeira casa do outro lado da rua; as outras alternam.
-  let turns: QuarterTurns = guardTurns === 0 ? 2 : 0;
-  for (let index = 0; index < HOUSE_COUNTS[size][level]; index++) {
-    // Perto da rua, para a passagem ser curta, e enchendo a partir da borda do mapa (a guarda fica junto do portão).
-    const packing = size === "large" ? random.next() * 0.5 : 0.6;
-    const score = (rect: Rect, length: number) => length * 1.5 - Math.abs(middleOf(rect).x - gate.x) * packing;
-    const tryOn = (side: QuarterTurns): boolean => {
-      const rooms = size === "large" && random.chance(0.5) ? 3 : 2;
-      // A casinha só onde não aperta: no grande, ou sozinha na metade sem a guarda. Depois a casa estreita e o casebre.
-      const roomy = size === "large" || (size === "medium" && level < 2 && side !== guardTurns);
-      const plans = roomy ? [planCottage(random, rooms, false, side)] : [];
+  const across: QuarterTurns = guardTurns === 0 ? 2 : 0;
+  for (let index = 0; index < OPEN_HOUSES[size]; index++) {
+    // Perto da rua, para a passagem ser curta, e longe do portão, onde ficam a guarda e as escadas.
+    const score = (rect: Rect, length: number) => length * 1.5 - Math.abs(middleOf(rect).x - gate.x) * 0.4;
+    for (const side of [across, guardTurns ?? 2]) {
+      const plans = size === "large" ? [planCottage(random, random.chance(0.5) ? 3 : 2, false, side)] : [];
       plans.push(planTownhouse(random, size !== "large", side), planHut(random, side));
-      return plans.some((plan) => settle(placeOnStreet(random, town, turnPlan(plan, side), score), false));
-    };
-    const other: QuarterTurns = turns === 0 ? 2 : 0;
-    if (!tryOn(turns)) tryOn(other);
-    turns = other;
+      if (plans.some((plan) => settle(placeOnStreet(random, space, turnPlan(plan, side), score), false))) break;
+    }
   }
   return houses;
+}
+
+const away = (rect: Rect, from: PlanePoint) => Math.sqrt(squaredDistance(middleOf(rect), from));
+/** A distância da rua até o lado do cantinho mais perto dela. */
+const cornerReach = (fromStreet: (col: number, row: number) => number, rect: Rect) =>
+  Math.min(fromStreet(middleOf(rect).x, rect.row - 1), fromStreet(middleOf(rect).x, rect.row + rect.height));
+
+const PILLORY: CornerPlan = { width: 2, height: 2, pieces: [{ kind: "pillory", x: 1, y: 1, rotation: 0 }] };
+
+/** Os cantinhos do largo, antes dos telhados: a feira, o tronco e o poço. */
+function planPlazaCorners(random: Random, size: SizeId, clutter: Level, mood: TownMood, space: StreetSpace, heart: PlanePoint): Corner[] {
+  const { taken: busy, street } = space;
+  const corners: Corner[] = [];
+  const fromStreet = streetDistances(street);
+  const reach = (rect: Rect) => cornerReach(fromStreet, rect);
+  const settle = (plan: CornerPlan, score: (rect: Rect) => number): boolean => {
+    const corner = settleCorner(random, busy, plan, score);
+    if (corner) corners.push(corner);
+    return corner !== null;
+  };
+  const stallSeeds = Array.from({ length: STALL_SEEDS }, () => random.int(0, PROP_SEED_COUNT - 1));
+  const stalls = mood === "rural" ? Math.max(1, STALLS[size][clutter] - 1) : STALLS[size][clutter];
+  // A feira inteira na beira da rua; sem lugar, uma menor; a última barraca, onde der.
+  for (let count = stalls; count > 0; count--) {
+    const farthest = count > 1 ? MARKET_REACH : Infinity;
+    if (settle(planMarket(random, count, stallSeeds), (rect) => (reach(rect) > farthest ? Infinity : reach(rect) * 2 + away(rect, heart) * 0.8))) break;
+  }
+  // No pequeno o tronco vem depois dos telhados, que têm pouco lugar.
+  if (clutter > 0 && size !== "small") settle(PILLORY, (rect) => reach(rect) * 2 + away(rect, heart) * 0.5);
+  for (let index = 0; index < WELLS[size][clutter]; index++) settle(planWell(), (rect) => reach(rect) * 1.5 + away(rect, heart) * 0.3);
+  return corners;
+}
+
+/** O posto da guarda, junto do portão. */
+function planGuardPosts(random: Random, count: number, { taken: busy, street }: StreetSpace, gate: PlanePoint): Corner[] {
+  const fromStreet = streetDistances(street);
+  const score = (rect: Rect) => cornerReach(fromStreet, rect) * 0.8 + away(rect, gate);
+  return Array.from({ length: count }, () => settleCorner(random, busy, planGuardPost(random), score)).filter((corner) => corner !== null);
+}
+
+/** As cargas chegando: a primeira perto do portão, as outras rua adentro. */
+function planCargoes(random: Random, count: number, { taken: busy, street }: StreetSpace, gate: PlanePoint): Corner[] {
+  const fromStreet = streetDistances(street);
+  return Array.from({ length: count }, (_, index) =>
+    settleCorner(random, busy, planCargo(random), (rect) => cornerReach(fromStreet, rect) * 2 + away(rect, gate) * (index === 0 ? 0.2 : -0.1)),
+  ).filter((corner) => corner !== null);
+}
+
+/** Os cantinhos de quintal atrás das casas (lenha, horta, feno), longe da rua e uns dos outros. */
+function settleYards(random: Random, plans: readonly CornerPlan[], { taken: busy, street }: StreetSpace, roofs: readonly RoofLot[]): Corner[] {
+  const fromStreet = streetDistances(street);
+  const corners: Corner[] = [];
+  for (const plan of plans) {
+    const corner = settleCorner(random, busy, plan, (rect) => {
+      const middle = middleOf(rect);
+      const nearest = roofs.reduce((least, { lot }) => Math.min(least, Math.max(0, -insideBy(lot, middle.x, middle.y))), 12);
+      const crowd = corners.reduce((most, other) => Math.max(most, 6 - Math.sqrt(squaredDistance(middleOf(other.rect), middle))), 0);
+      return nearest * 1.5 - Math.min(8, fromStreet(middle.x, middle.y)) * (roofs.length > 0 ? 0.6 : 1.5) + crowd;
+    });
+    if (corner) corners.push(corner);
+  }
+  return corners;
 }
 
 /** Um quadrado de terra batida com os cantos redondos (não conta como estrada). */
@@ -297,6 +346,7 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
   const plazaGround = plaza ? [roundedGround(plaza)] : [];
 
   // O que já está tomado, e as passagens onde nada se põe.
+  const mood: TownMood = random.chance(RURAL_CHANCE) ? "rural" : "trade";
   const taken = new CellGrid(cols, rows);
   const paths = new CellGrid(cols, rows);
   const street = new CellGrid(cols, rows);
@@ -322,23 +372,77 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
   markRect(inTown, rectAt(0, back - 1, 0, rows));
   const townTaken = new CellGrid(cols, rows);
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) townTaken.set(col, row, taken.get(col, row) || !inTown.get(col, row));
-  const houses = buildTown(random, size, levels.houses, { taken: townTaken, street, cityWall });
+  const townSpace: StreetSpace = { taken: townTaken, street };
+  // Os telhados e os cantinhos não encostam no lado da escada, que desce até a rua.
+  for (const rect of cityWall.stairRects) markRect(townTaken, { ...rect, row: rect.row - 1, height: rect.height + 2 });
+  const openTown = openHouses(random, size, townSpace, cityWall);
+  const gate: PlanePoint = { x: middleOf(cityWall.passage).x, y: gateMiddle };
+  const streetCorners = planPlazaCorners(random, size, levels.clutter, mood, townSpace, plaza ? middleOf(plaza) : gate);
+  // No grande sobra lugar. Nos outros, a guarda vem depois dos telhados, senão toma o lugar deles; no pequeno, a carga também.
+  const [posts, cargoes] = [GUARD_POSTS[size][levels.clutter], CARGOES[size][levels.clutter]];
+  if (size === "large") streetCorners.push(...planGuardPosts(random, posts, townSpace, gate));
+  if (size !== "small") streetCorners.push(...planCargoes(random, cargoes, townSpace, gate));
+  // A cidade rural reserva a horta e o feno antes das casas, senão eles não cabem e ela fica igual à outra; no pequeno, as
+  // casas primeiro.
+  const rustic =
+    mood === "rural" && levels.clutter > 0
+      ? [planGarden(random), ...Array.from({ length: HAY_CORNERS[size][levels.clutter] }, () => planHayCorner(random))]
+      : [];
+  const farmCorners = size === "small" ? [] : settleYards(random, rustic, townSpace, []);
+  const roofCount = Math.round(ROOF_COUNTS[size][levels.houses] * (mood === "rural" && size !== "small" ? RURAL_ROOFS : 1));
+  const townRoofs = fillWithRoofs(random, townSpace, roofCount, mood, size === "small");
+  if (size !== "large") streetCorners.push(...planGuardPosts(random, posts, townSpace, gate));
+  if (size === "small") {
+    const fromStreet = streetDistances(street);
+    const pillory = levels.clutter > 0 ? settleCorner(random, townTaken, PILLORY, (rect) => cornerReach(fromStreet, rect) * 2 + away(rect, gate) * 0.5) : null;
+    streetCorners.push(...(pillory ? [pillory] : []), ...planCargoes(random, cargoes, townSpace, gate));
+  }
+  const yards = [
+    ...(size === "small" ? rustic : []),
+    ...Array.from({ length: GARDENS[size][levels.clutter] }, () => planGarden(random)),
+    ...Array.from({ length: WOODPILES[size][levels.clutter] }, () => planWoodpile(random)),
+  ];
+  const yardCorners = [...farmCorners, ...settleYards(random, yards, townSpace, townRoofs)];
+  const corners = [...streetCorners, ...yardCorners];
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (inTown.get(col, row) && townTaken.get(col, row)) taken.set(col, row, true);
-  for (const house of houses) markRect(paths, house.alley);
-  const alleys = houses.map(({ alley, plan }): Trail => {
-    const x = alley.col + 0.5;
-    const [top, bottom] = [alley.row + 0.4, alley.row + alley.height + 0.4];
-    return { points: plan.facing.y > 0 ? [{ x, y: top }, { x, y: bottom }] : [{ x, y: alley.row - 0.4 }, { x, y: bottom - 0.8 }], halfWidth: ALLEY_HALF_WIDTH, kind: "packedEarth" }; // prettier-ignore
-  });
 
+  // A fazendinha do lado de fora, longe da muralha: o celeiro não pode encostar nela.
   const vertical = random.chance(0.35);
-  const fields = layOutskirts(random, taken, inTown, FIELD_COUNTS[size][levels.clutter], vertical);
+  const fieldStreet = new CellGrid(cols, rows);
+  coverCells(fieldRoad, [fieldStreet], 0.5);
+  const fieldTaken = new CellGrid(cols, rows);
+  const wallShadow = rectAt(0, base + WALL_DEPTH + FARM_FROM_WALL, 0, rows);
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) fieldTaken.set(col, row, taken.get(col, row) || inRect(wallShadow, col + 0.5, row + 0.5));
+  const farm = planFarmstead(random, size, levels.clutter, { taken: fieldTaken, street: fieldStreet }, vertical);
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) if (fieldTaken.get(col, row) && !inRect(wallShadow, col + 0.5, row + 0.5)) taken.set(col, row, true);
+  const roofs = farm.roof ? [...townRoofs, farm.roof] : townRoofs;
+  const barn: OpenHouse[] = farm.barn ? [{ ...farm.barn, guard: false, firstRegion: openTown.reduce((next, { plan }) => next + plan.rooms, 1) }] : [];
+  const buildings = [...openTown, ...barn];
+  for (const building of buildings) markRect(paths, building.alley);
+  const alleys = buildings.map(({ alley, plan }): Trail => {
+    const x = alley.col + alley.width / 2;
+    const [top, bottom] = [alley.row + 0.4, alley.row + alley.height + 0.4];
+    return { points: plan.facing.y > 0 ? [{ x, y: top }, { x, y: bottom }] : [{ x, y: alley.row - 0.4 }, { x, y: bottom - 0.8 }], halfWidth: ALLEY_HALF_WIDTH + (alley.width - 1) / 2, kind: "packedEarth" }; // prettier-ignore
+  });
+  const market = streetCorners.find(({ plan: { pieces } }) => pieces.some((piece) => piece.kind === "marketStall"));
+  // O calçamento: a rua inteira na cidade de comércio, com a feira; na rural, só o largo e o começo dela.
+  const pavedFrom = mood === "trade" ? -1 : straightTo - RURAL_PAVING;
+  const paving: Paving = {
+    material: mood === "rural" || random.chance(0.35) ? "cobble" : "sett",
+    street: cityRoad.points.filter((point) => outwardOf(point.x) >= pavedFrom),
+    plaza: plaza ? roundedGround(plaza).points : null,
+    market: market && mood === "trade" ? towardStreet(market.rect, street) : null,
+  };
 
   // O chão: a terra pisada da cidade, a grama do campo, a terra das plantações e o fosso.
   const water: WaterPlan | undefined = cityWall.river
     ? { cols, rows, base: "land", rivers: [cityWall.river], coast: null, islands: [], noise: createWaterNoise(seed) }
     : undefined;
   const dryMoat = levels.moat === MOAT_DRY ? cityWall.moat : null;
+  const soils = [...farmSoil(farm), ...yardCorners.filter((corner) => corner.plan.garden).map((corner) => corner.rect)];
+  const packedYards = farmYards(farm);
   const plan: OutdoorGroundPlan = {
     cols,
     rows,
@@ -347,13 +451,14 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
     trails: [cityRoad, fieldRoad, ...plazaGround, ...alleys],
     water,
     land: (x, y) => {
-      const soil = Math.max(soilCover(noises.dirt, fields, x, y), dryMoat ? blendAcross(insideMoat(dryMoat, x), 0, 0.2) : 0);
+      const soil = Math.max(soilCover(noises.dirt, soils, x, y), dryMoat ? blendAcross(insideMoat(dryMoat, x), 0, 0.2) : 0);
       // Pisado em manchas na cidade, e sempre ao pé da muralha.
       const u = outwardOf(x);
       const inCity = blendAcross(base + WALL_DEPTH - u, 0, 0.3);
       const nearWall = blendAcross(u - back + 0.9 + (fractalNoise(noises.dirt, x, y, { octaves: 2, scale: 0.35 }) - 0.5) * 3.5, 0, 0.3);
       const patches = blendAcross(fractalNoise(noises.dirt, x + 13.7, y, { octaves: 3, scale: 0.14 }), TRODDEN_CUT, 0.05);
-      const trodden = (1 - soil) * inCity * Math.max(nearWall, patches);
+      const inYard = packedYards.reduce((most, yard) => Math.max(most, blendAcross(insideBy(yard, x, y), 0, 0.35)), 0);
+      const trodden = (1 - soil) * Math.max(inYard, inCity * Math.max(nearWall, patches));
       const meadow = 1 - soil - trodden;
       const { grassDry } = patchWeights(noises, TOWN_MIX, x, y);
       return [
@@ -368,18 +473,21 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
   const walkable = new CellGrid(cols, rows);
   for (let row = 0; row < rows; row++)
     for (let col = 0; col < cols; col++) walkable.set(col, row, GROUND_WALKABLE[ground.get(col, row)] || !!bridgeDeck?.get(col, row));
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (onPaving(paving, col + 0.5, row + 0.5)) ground.set(col, row, "cobble");
   for (const rect of cityWall.paved) ground.fillRect(rect.col, rect.row, rect.width, rect.height, "flagstone");
 
   // As casas no mapa e as paredes, com a muralha.
-  const { regions, isIndoors, doorKeys, places } = mapBuildings(houses, cols, rows);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (isIndoors.get(col, row)) ground.set(col, row, "plank");
+  const { regions, isIndoors, doorKeys, places, rails } = mapBuildings(buildings, cols, rows);
+  const inBarn = (col: number, row: number) => barn.some(({ rect }) => inRect(rect, col + 0.5, row + 0.5));
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) if (isIndoors.get(col, row)) ground.set(col, row, inBarn(col, row) ? "packedEarth" : "plank");
   const windowKeys = pickWindows(createRandom((seed ^ WINDOW_SEED_MIX) >>> 0), regions, doorKeys, places, cols, rows);
   const houseWalls = buildRoomWalls(regions, doorKeys, new Set(), windowKeys, cols, rows);
-  for (const house of houses) {
+  for (const house of openTown) {
     const stone = random.chance(STONE_HOUSE_CHANCE);
     if (house.guard || stone) for (const wall of houseWalls) if (onRect(house.rect, wall)) wall.style = "stone";
   }
-  const walls: Omit<Wall, "id">[] = [...cityWall.walls, ...houseWalls];
+  const walls: Omit<Wall, "id">[] = [...cityWall.walls, ...houseWalls, ...rails, ...farmFences(farm)];
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
 
   // As luzes: o portão, as torres, as portas e, dentro das casas, a régua de sempre.
@@ -389,17 +497,24 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
   const placer = createPropPlacer(furnishRandom, placed, walkable, arena, obstacles);
   const cityColors = random.int(0, PROP_SEED_COUNT - 1);
   armTowers(placer, cityWall, levels, cityColors, torches, obstacles);
-  hangLanterns(houses, placed, torches, obstacles);
+  hangLanterns(buildings, placed, torches, obstacles);
+  hangRoofLanterns(townRoofs, { street, corners }, ROOF_LANTERNS[size], torches, obstacles);
+  lightCorners(corners, torches, obstacles);
   furnishPlaces(furnishRandom, placer, places, COTTAGE_FURNITURE, { walkable, walls: placed, torches, obstacles });
+  furnishFarmstead(furnishRandom, placer, farm);
+  const light = new LightGrid(houseWalls, cols, rows, walkable);
+  const barnAreas = new Set(barn.map(({ rect }) => light.areaAt(rect.col + 1, rect.row + 1)));
   const lit = torches.length;
-  lightRooms(new LightGrid(houseWalls, cols, rows, walkable), placed, placer.props, torches, {
+  lightRooms(light, placed, placer.props, torches, {
     inside: (col, row) => regions[row * cols + col] !== OUTSIDE,
-    floorLight: (_area, cells) => (cells >= 30 ? "candelabra" : "oilLamp"),
+    // Nada de fogo aberto perto do feno.
+    floorLight: (area, cells) => (barnAreas.has(area) ? "lantern" : cells >= 30 ? "candelabra" : "oilLamp"),
+    sconces: (area) => !barnAreas.has(area),
   });
   for (const torch of torches.slice(lit)) obstacles.push({ x: torch.col, y: torch.row, radius: 0.4 });
 
   // Fora das casas: o movimento da rua, os campos, as árvores e as miudezas no que sobrou.
-  const guardhouse = houses.find((house) => house.guard);
+  const guardhouse = openTown.find((house) => house.guard);
   if (guardhouse) armGuardhouse(placer, guardhouse);
   const outside = new CellGrid(cols, rows);
   for (let row = 0; row < rows; row++)
@@ -413,9 +528,12 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
           !inRect(arenaRect, col + 0.5, row + 0.5) &&
           !(plaza && inRect(plaza, col + 0.5, row + 0.5)),
       );
+  for (const { lot } of roofs)
+    for (let row = lot.row; row < lot.row + lot.height; row++) for (let col = lot.col; col < lot.col + lot.width; col++) outside.set(col, row, false);
   const outdoors = placer.on(outside);
+  for (const corner of corners) furnishCorner(random, outdoors, corner);
   dressStreet(random, outdoors, { size, clutter: levels.clutter, taken, inTown, street, cityWall, cityColors });
-  plantFields(random, outdoors, fields, vertical, levels.clutter === 2);
+  plantFields(random, outdoors, farm.fields, vertical, levels.clutter === 2);
   const groves = pickGroves(random, taken, random.int(...GROVE_COUNTS[size][levels.clutter]));
   const woods = (x: number, y: number): number => {
     if (taken.get(Math.floor(x), Math.floor(y))) return 0;
@@ -444,6 +562,7 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
     stairs: cityWall.stairs,
     bridges: cityWall.bridge ? [cityWall.bridge] : [],
     currents: [],
+    houses: roofs.map(({ house }) => house),
     walkable,
     ground,
     arena,
@@ -452,13 +571,66 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
   };
   if (detail === "full") {
     scene.terrain = paintOutdoorGround(plan);
+    paveStreet(scene.floors, paving, cols, rows);
     paveCityWall(scene.floors, cityWall, cols, rows);
-    for (const house of houses) paintHouseFloor(scene.floors, house, cols, rows);
+    for (const house of openTown) paintHouseFloor(scene.floors, house, cols, rows);
     // As beiras ficam no nível do chão: a escarpa nasce dentro do fosso.
     const carved = dryMoat ? (x: number) => insideMoat(dryMoat, x) > 0 : undefined;
     scene.relief = raiseHills(noises.hills, grownCells(taken), HILL_CUT, carved);
   }
   return scene;
+}
+
+/** O calçamento da cidade: a linha da rua, o contorno do largo e o retângulo da feira. */
+interface Paving {
+  material: FloorMaterial;
+  street: PlanePoint[];
+  plaza: PlanePoint[] | null;
+  market: Rect | null;
+}
+
+/** O retângulo esticado até entrar na rua, se ela passar perto; ela faz curva, então vale a coluna mais longe dela. */
+function towardStreet(rect: Rect, street: CellGrid): Rect {
+  const firstCol = Math.floor(rect.col);
+  const cols = Array.from({ length: Math.ceil(rect.col + rect.width) - firstCol }, (_, index) => firstCol + index);
+  const top = Math.floor(rect.row);
+  const bottom = Math.ceil(rect.row + rect.height);
+  const gapTo = (rowAt: (gap: number) => number) => {
+    const gaps = cols.map((col) => Array.from({ length: MARKET_REACH + 2 }, (_, gap) => gap).find((gap) => street.get(col, rowAt(gap))));
+    const found = gaps.filter((gap) => gap !== undefined);
+    return found.length > 0 ? Math.max(...found) + 1 : 0;
+  };
+  const below = gapTo((gap) => bottom + gap);
+  if (below > 0) return { ...rect, height: rect.height + below };
+  const above = gapTo((gap) => top - 1 - gap);
+  return { ...rect, row: rect.row - above, height: rect.height + above };
+}
+
+/** O ponto está no calçado? (para o retrato; a pintura usa as mesmas medidas) */
+function onPaving({ street, plaza, market }: Paving, x: number, y: number): boolean {
+  const near = (points: readonly PlanePoint[], reach: number) =>
+    points.some((point, index) => index > 0 && squaredDistanceToSegment(x, y, points[index - 1], point) <= reach * reach);
+  return near(street, PAVING_HALF_WIDTH) || (plaza !== null && near(plaza, PLAZA_CORNER)) || (market !== null && inRect(market, x, y));
+}
+
+/** As pedras da rua: cada uma entra inteira ou não entra, então a beira é a delas. */
+function paveStreet(floors: FloorChunks, { material, street, plaza, market }: Paving, cols: number, rows: number) {
+  // O pincel do piso pinta em volta de cada ponto, sem ligar um ao outro: os trechos longos ganham pontos no meio.
+  const brush = (line: readonly PlanePoint[], radius: number) => ({
+    kind: "brush" as const,
+    radius,
+    points: line.flatMap((point, index) => {
+      const next = line[Math.min(index + 1, line.length - 1)];
+      const steps = Math.max(1, Math.ceil(Math.sqrt(squaredDistance(point, next)) / BRUSH_STEP));
+      return Array.from({ length: steps }, (_, step) => [point.x + ((next.x - point.x) * step) / steps, point.y + ((next.y - point.y) * step) / steps]).flat();
+    }),
+  });
+  const shapes = [
+    brush(street, PAVING_HALF_WIDTH),
+    ...(plaza ? [brush(plaza, PLAZA_CORNER)] : []),
+    ...(market ? [{ kind: "rect" as const, from: { x: market.col, y: market.row }, to: { x: market.col + market.width, y: market.row + market.height } }] : []),
+  ];
+  for (const shape of shapes) paintFloor(floors, { material, vertical: false, shape }, [], "wood", { cols, rows });
 }
 
 /** Quanto a coluna está para dentro do fosso (negativo fora); ele vai de borda a borda. */
@@ -481,28 +653,6 @@ function armGuardhouse(placer: PropPlacer, { rect, plan }: PlacedBuilding) {
     }
   spots.sort((first, second) => first.cost - second.cost);
   for (const spot of spots) if (placer.place("weaponRack", spot.col, spot.row, 0, 0.9, { exactSize: true })) return;
-}
-
-/** Os campos plantados do lado de fora, nos cantos do que sobrou. */
-function layOutskirts(random: Random, taken: CellGrid, inTown: CellGrid, count: number, vertical: boolean): Field[] {
-  const fields: Field[] = [];
-  const firstCrop = random.int(0, 1);
-  const busy = new CellGrid(taken.cols, taken.rows);
-  for (let row = 0; row < taken.rows; row++) for (let col = 0; col < taken.cols; col++) busy.set(col, row, taken.get(col, row) || inTown.get(col, row));
-  for (let index = 0; index < count; index++) {
-    for (const long of [random.int(4, 5) * 2, 8, 6]) {
-      const deep = random.int(4, 5);
-      const spot = findSpot(random, busy, vertical ? deep : long, vertical ? long : deep, 4, (rect) => {
-        const middle = middleOf(rect);
-        return Math.min(middle.x, taken.cols - middle.x) + Math.min(middle.y, taken.rows - middle.y);
-      });
-      if (!spot) continue;
-      fields.push({ ...spot, crop: (firstCrop + index) % 2 === 0 ? "wheat" : "corn", harvested: 0 });
-      for (const grid of [taken, busy]) markRect(grid, grownRect(spot, 1));
-      break;
-    }
-  }
-  return fields;
 }
 
 /** As torres: braseiro no canto da cidade, balista no meio apontada para fora (na *Fortificada*) e o estandarte na frente. */
@@ -535,46 +685,32 @@ interface StreetPlan {
   cityColors: number;
 }
 
-/** O movimento da cidade na beira da rua e do largo: barracas, tronco, poço, carroças, cavaletes, estandartes e barris. */
+/** O que sobra da beira da rua: os estandartes e, encostados nas casas, montes de barris e caixotes. */
 function dressStreet(random: Random, placer: PropPlacer, plan: StreetPlan) {
   const { size, clutter, taken, inTown, street, cityWall } = plan;
   const { cols, rows } = taken;
   const gate: PlanePoint = { x: middleOf(cityWall.passage).x, y: cityWall.gateMiddle };
   const busy = new CellGrid(cols, rows);
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) busy.set(col, row, taken.get(col, row) || !inTown.get(col, row));
-  const streetCells: PlanePoint[] = [];
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (street.get(col, row)) streetCells.push({ x: col + 0.5, y: row + 0.5 });
-  const fromStreet = (point: PlanePoint) => Math.sqrt(streetCells.reduce((nearest, cell) => Math.min(nearest, squaredDistance(cell, point)), Infinity));
+  const fromStreet = streetDistances(street);
   // Os estandartes ficam longe um do outro: a menos de quatro casas, só se não houver outro lugar.
   const banners: PlanePoint[] = [];
   const crowded = (point: PlanePoint) => banners.some((banner) => squaredDistance(banner, point) < 16);
-  /** Um lugar de `width` × `height` na beira da rua, puxado para o portão (`pull`), e o objeto no meio dele. */
-  const settle = (kind: PropKind, width: number, height: number, pull: number, rotation: number, seed?: number): Rect | null => {
-    const spot = findSpot(random, busy, width, height, 1.5, (rect) => {
-      const middle = middleOf(rect);
-      const penalty = kind === "banner" && crowded(middle) ? 100 : 0;
-      return fromStreet(middle) * 1.5 + Math.sqrt(squaredDistance(middle, gate)) * pull + penalty;
-    });
-    if (!spot) return null;
-    // O estandarte sobe mais de uma casa na tela: o lugar é alto e o pé fica embaixo, para o pano não cobrir ninguém.
-    const middle = kind === "banner" ? { x: spot.col + 0.5, y: spot.row + spot.height - 0.5 } : middleOf(spot);
-    markRect(busy, spot);
-    if (!placer.place(kind, middle.x, middle.y, rotation, 1, { exactSize: true, seed })) return null;
-    markRect(taken, spot);
-    return spot;
-  };
-  if (clutter > 0) settle("pillory", 2, 2, 0.15, 0);
-  const stallSeeds = Array.from({ length: STALL_SEEDS }, () => random.int(0, PROP_SEED_COUNT - 1));
-  for (let index = 0; index < STALLS[size][clutter]; index++) settle("marketStall", 3, 2, 0.12, 0, stallSeeds[index % STALL_SEEDS]);
-  if (clutter > 0 && size !== "small") settle("well", 2, 2, 0.05, 0);
-  for (let index = 1; index < RACKS[clutter]; index++) settle("weaponRack", 2, 2, 0.5, 0);
-  for (let index = 0; index < CARTS[size][clutter]; index++) settle("cart", 3, 2, 0, (random.int(-15, 15) + 360) % 360);
   for (let index = 0; index < STREET_BANNERS[size][clutter]; index++) {
-    const spot = settle("banner", 1, 2, index < 2 ? 0.6 : 0.05, 0, plan.cityColors);
-    if (spot) banners.push(middleOf(spot));
+    const pull = index < 2 ? 0.6 : 0.05;
+    const spot = findSpot(random, busy, 1, 2, 1.5, (rect) => {
+      const middle = middleOf(rect);
+      return fromStreet(middle.x, middle.y) * 1.5 + Math.sqrt(squaredDistance(middle, gate)) * pull + (crowded(middle) ? 100 : 0);
+    });
+    if (!spot) break;
+    markRect(busy, spot);
+    // O estandarte sobe mais de uma casa na tela: o lugar é alto e o pé fica embaixo, para o pano não cobrir ninguém.
+    if (!placer.place("banner", spot.col + 0.5, spot.row + 1.5, 0, 1, { exactSize: true, seed: plan.cityColors })) continue;
+    markRect(taken, spot);
+    banners.push(middleOf(spot));
   }
   for (let index = 0; index < HEAPS[size][clutter]; index++) {
-    const spot = findSpot(random, busy, 2, 2, 12, (rect) => fromStreet(middleOf(rect)));
+    const spot = findSpot(random, busy, 2, 2, 12, (rect) => fromStreet(rect.col + 1, rect.row + 1));
     if (!spot) break;
     markRect(busy, spot);
     markRect(taken, spot);

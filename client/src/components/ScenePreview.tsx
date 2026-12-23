@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
-import { groundRuns, type BridgeKind, type GeneratedScene, type GroundKind, type PropKind } from "@rpg/shared";
+import { groundRuns, type BridgeKind, type GeneratedScene, type GroundKind, type HouseCover, type PropKind } from "@rpg/shared";
 import { useT } from "../i18n";
+import { HOUSE_PARTS } from "../map/house/houseShapes";
 
 /** Tamanho máximo da prévia, em pixels de tela. */
 export const PREVIEW_WIDTH = 480;
@@ -51,6 +52,7 @@ const GROUND_COLORS: Record<GroundKind, string> = {
   dirt: "#5E4B37",
   sea: "#1E4A66",
   dirtDark: "#46301F",
+  cobble: "#8B8375",
 };
 
 /** Cristas das dunas na prévia (o relevo é da pintura cara): sombra e luz, mais fortes quanto mais alta a duna. */
@@ -73,6 +75,37 @@ const BRIDGE_COLORS: Record<BridgeKind, string> = {
   stone: "#8A847A",
   rope: "#9C8457",
 };
+
+/** Telhados na prévia: a água clara, a escura (do outro lado da cumeeira) e a chaminé. */
+const ROOF_COLORS: Record<HouseCover, { light: string; dark: string }> = {
+  clay: { light: "#A9583A", dark: "#7E3F2B" },
+  thatch: { light: "#B39A5C", dark: "#85703F" },
+  slate: { light: "#6C7480", dark: "#4C535E" },
+  shingle: { light: "#80644A", dark: "#5C4632" },
+};
+const CHIMNEY_COLOR = "#2A2422";
+const CHIMNEY_SIDE = 0.5;
+
+/** As casas só de telhado, ala por ala, com a cumeeira no meio de cada uma. */
+function paintRoofs(context: CanvasRenderingContext2D, scene: GeneratedScene) {
+  for (const house of scene.houses ?? []) {
+    const { light, dark } = ROOF_COLORS[house.cover];
+    const { wings, chimneys } = HOUSE_PARTS[house.model];
+    context.save();
+    context.translate(house.col, house.row);
+    context.rotate((house.rotation * Math.PI) / 180);
+    for (const [x, y, halfWidth, halfHeight, ridgeAlongY] of wings) {
+      context.fillStyle = light;
+      context.fillRect(x - halfWidth, y - halfHeight, halfWidth * 2, halfHeight * 2);
+      context.fillStyle = dark;
+      if (ridgeAlongY) context.fillRect(x, y - halfHeight, halfWidth, halfHeight * 2);
+      else context.fillRect(x - halfWidth, y, halfWidth * 2, halfHeight);
+    }
+    context.fillStyle = CHIMNEY_COLOR;
+    for (const [x, y] of chimneys) context.fillRect(x - CHIMNEY_SIDE / 2, y - CHIMNEY_SIDE / 2, CHIMNEY_SIDE, CHIMNEY_SIDE);
+    context.restore();
+  }
+}
 
 /** Plantações como faixas de 2 × 1 casas (com uma fresta entre elas), giradas como no mapa: o campo lê como campo. */
 const CROP_COLORS: Partial<Record<PropKind, string>> = { wheat: "#C49A3C", corn: "#6E8F35", vegetables: "#7FA05A" };
@@ -374,6 +407,7 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
       context.arc(prop.col, prop.row, prop.blocks ? 0.35 : 0.2, 0, Math.PI * 2);
       context.fill();
     }
+    paintRoofs(context, scene);
     // Árvores e arbustos por cima, como copa (no mapa a copa cobre os tokens).
     for (const prop of scene.props) {
       const canopy = CANOPIES[prop.kind];

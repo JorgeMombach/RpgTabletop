@@ -1,5 +1,6 @@
 import type { Bridge } from "../bridge";
 import type { FloorChunks } from "../floor";
+import type { House } from "../house";
 import type { ReliefChunks } from "../relief";
 import type { Stair } from "../stair";
 import type { TerrainChunks } from "../terrain";
@@ -35,6 +36,8 @@ export interface GeneratedScene {
   bridges: Omit<Bridge, "id">[];
   /** Linhas de correnteza (a do rio), dentro da moldura; vazio onde o tipo não usa. */
   currents: Omit<WaterCurrent, "id">[];
+  /** Casas só de telhado (a cidade); ausente onde o tipo não usa. Saem também no `"preview"`. */
+  houses?: Omit<House, "id">[];
   /** Casas onde se anda (para os testes e a colocação de objetos). */
   walkable: CellGrid;
   /** O que cada casa é (rocha, laje, água…): a prévia pinta isto; vem também no `"preview"`. */
