@@ -292,6 +292,21 @@ Montado à mão no app antes de escrever isto: muralha com passarela, torres, po
 6. Portão arrombado ou cerco, como sorteio? *Não agora: a cena sai em paz, que serve a mais histórias.*
 7. Paliçada de madeira como nível da *Muralha*? *Não agora: seria outra cena (vila ou forte), e a Simples já cobre a cidade pobre.*
 
+### Portões da cidade: uma cidade mais viva (B-68, pedido do dono em 2026-12-23)
+
+Depois de testar, o dono achou a parte de dentro pobre e pouco parecida com uma cidade. O que muda:
+
+- **Escada da muralha:** termina num patamar encostado na porta da passarela, sem o vão que havia (sentido *Encosta*, em [escadas.md](escadas.md)). *Feito.*
+- **Calçamento de pedra:** material novo de piso, também para pintar à mão. A rua e o largo ficam calçados; becos, quintais e a estrada de fora continuam de terra. A beira da rua é a das próprias pedras: cada uma entra inteira ou não entra.
+- **Casas só de telhado:** casas que não se entra, vistas de cima, com seis formatos (casebre, casa, casa estreita, sobrado, casa em L e estalagem) e quatro coberturas (telha de barro, palha, ardósia e tabuinha), chaminé, lucarna e sombra. O mestre também põe à mão. A casa da guarda continua aberta, e mais uma no médio e no grande; as outras viram telhado, e cabem mais casas.
+- **Cantinhos com assunto**, no lugar de objetos soltos: feira com as barracas juntas, carga chegando (carroça, sacos e caixotes), posto da guarda, poço com bancos, lenha e horta atrás das casas.
+- **Cidade rural ou de comércio:** a semente sorteia, sem linha nova na janela. Na rural, só o trecho perto do portão é calçado.
+- **Fazendinha do lado de fora:** casa, celeiro, cerca e campos, com as peças da *Fazenda*; no pequeno, só o que couber.
+
+O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `telhados-glsl.js`), ao lado de objetos e pisos que já estão no app. Os telhados e o calçamento servem depois para o cenário *Cidade*. O custo só se sabe medindo: o desenho de uma casa é grande, e a ideia é prepará-lo uma vez numa textura, como o navio.
+
+Etapas: página de teste para o dono aprovar; telhados e calçamento no app; cidade refeita; medição, por último, porque a cena muda até lá.
+
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 
 Pedido do dono: a taverna ocupava o mapa inteiro como uma caixa, com um salão enorme e os quartos num canto, e o lado de fora era uma faixa de 2 casas. Agora o prédio fica na parte de trás do mapa, com tamanho que acompanha o mapa (de uns 25% a 80% da área), e na frente vem um **pátio** até a moldura: o chão do ar livre (grama, grama seca e terra em manchas), um terreiro e um caminho de terra batida da porta até a borda, árvores e arbustos nas beiradas, capim, flores e pedras, às vezes poço, carroça e placa, pilhas encostadas na parede de fora e lanternas na porta e na frente das alas.
