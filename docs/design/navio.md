@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) a ferramenta *Navio* (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [navio-teste.html](navio-teste.html). O galeão tem o desenho aprovado [no fim deste documento](#o-galeão-desenho-aprovado-em-2026-12-23), faltando só fechar o comprimento.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) a ferramenta *Navio* (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [navio-teste.html](navio-teste.html). O galeão, de 24 casas, tem o desenho aprovado e a fase 1 feita, [no fim deste documento](#o-galeão-desenho-aprovado-em-2026-12-23).
 
 ## Por quê
 
@@ -138,17 +138,17 @@ Aprovadas em 2026-12-22, todas como recomendado.
 
 # O galeão (desenho aprovado em 2026-12-23)
 
-Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23; falta fechar o comprimento, 22 ou 24 casas (os números abaixo são os de 22). Nada no código do app ainda. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
+Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato e o servidor (fase 1) estão feitos; o app ainda não desenha nem oferece o galeão. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
 
 ## O que é
 
-Um navio de guerra de **22 casas de casco por 5 fileiras** (perto de 27 com o gurupés e a bandeira), visto de cima, com a mesma ideia da escuna: o casco é chão, a mastreação é outra peça e pode ser escondida. Da popa à proa:
+Um navio de guerra de **24 casas de casco por 5 fileiras** (pouco mais de 28 com o gurupés e a bandeira), visto de cima, com a mesma ideia da escuna: o casco é chão, a mastreação é outra peça e pode ser escondida. Da popa à proa:
 
 | Trecho | Casas | Altura acima da água | O que tem |
 |---|---|---|---|
 | Tombadilho | 4 | 1,65 | claraboia no meio; atrás, a galeria envidraçada, as lanternas e a bandeira |
 | Castelo de popa | 4 | 1,15 | roda do leme, mastro da mezena, duas escadas para o tombadilho |
-| Convés do meio | 8 | 0,60 | o palco do combate: mastro grande, cabrestante, escotilha, três canhões de cada lado, quatro escadas |
+| Convés do meio | 10 | 0,60 | o palco do combate: mastro grande, cabrestante, escotilha, quatro canhões de cada lado, quatro escadas |
 | Castelo de proa | 4 | 1,15 | mastro do traquete, âncoras |
 | Beque | 2 | 0,40 | ponta de grade com a figura dourada; é enfeite, não convés |
 
@@ -156,11 +156,11 @@ Um navio de guerra de **22 casas de casco por 5 fileiras** (perto de 27 com o gu
 - **Tudo na grade:** as quinas dos castelos caem em linha do grid, e mastros e canhões, no meio de uma casa.
 - **Velas recolhidas nas vergas:** o galeão tem velas redondas, presas a vergas atravessadas. Recolhidas, viram duas faixas de um terço de casa, uma no mastro grande e outra no traquete. A mezena leva uma vela latina, enviesada, que não cobre a roda do leme.
 
-### Por que 22 casas
+### Por que 24 casas
 
-Com 20, os castelos comem o convés do meio: sobram 6 casas, 4 depois das escadas. Com 24, ele chega a 10 casas e quatro canhões por lado, mas o navio com o gurupés passa de 28 casas e não cabe em muita moldura. Com 22 sobra espaço para uma abordagem, e a proporção (3,7) fica perto da escuna que o dono aprovou (3,9). A página mostra os três; as pontas são iguais e só o convés do meio estica.
+A primeira recomendação foi 22. Com 20, os castelos comem o convés do meio: sobram 6 casas, 4 depois das escadas. Com 24, ele chega a 10 casas e quatro canhões por lado, mas o navio com o gurupés passa de 28 casas e não cabe em muita moldura. Com 22 sobra espaço para uma abordagem, e a proporção (3,7) fica perto da escuna que o dono aprovou (3,9). A página mostra os três; as pontas são iguais e só o convés do meio estica.
 
-**Revisto em 2026-12-23:** o dono gostou mais do de 24, e a recomendação passa a ser **24**. O galeão é o maior navio previsto, então não precisa guardar espaço para outro acima dele. A moldura pesa menos do que está dito acima: só o casco precisa caber nela (o gurupés pode passar), e os mapas gerados têm 30, 45 ou 60 casas de largura. No de 30 × 20 ele só cabe deitado, como o de 22. Pela conta das texturas, são 38,8 MB por galeão em vez de 35,9; dois nítidos dão 77,6 MB e quatro com a nitidez reduzida, 79,6, ainda no teto de ~80.
+**Decidido em 2026-12-23: 24.** Foi do que o dono mais gostou. O galeão é o maior navio previsto, então não precisa guardar espaço para outro acima dele. A moldura pesa menos do que está dito acima: só o casco precisa caber nela (o gurupés pode passar), e os mapas gerados têm 30, 45 ou 60 casas de largura. No de 30 × 20 ele só cabe deitado, como o de 22. Pela conta das texturas, são 38,8 MB por galeão em vez de 35,9; dois nítidos dão 77,6 MB e quatro com a nitidez reduzida, 79,6, ainda no teto de ~80.
 
 **Versão menor: não recomendo.** Abaixo de 20 casas não cabem dois castelos, escadas e um convés para lutar. Para um navio menor já existe a escuna de 14. Uma caravela ou nau de 16 seria outra forma, não um galeão encolhido.
 
@@ -181,7 +181,7 @@ O custo: o mestre não tira nem vira um canhão. Um canhão solto, para forte ou
 
 ## Nitidez, memória e preparo
 
-Medido na página, no notebook com placa integrada, com outras sessões ocupando a máquina: **serve só para comparar com a escuna, medida junto.**
+Medido na página com o de 22 casas (o de 24 dá 38,8 MB, pela conta das texturas), no notebook com placa integrada, com outras sessões ocupando a máquina: **serve só para comparar com a escuna, medida junto.**
 
 | | Galeão de 22 | Escuna de 14, na mesma hora |
 |---|---|---|
@@ -212,9 +212,7 @@ Medido na página, no notebook com placa integrada, com outras sessões ocupando
 - **Ferramenta:** o seletor de tamanho vira *Navio*: Escuna pequena, Escuna, Galeão. Trocar o tipo de um navio posto mantém o lugar e o giro.
 - **Armadilha:** o mapa de alturas trata o convés como chão que não bloqueia. Nos castelos ele precisa bloquear a partir do convés do meio, senão não fazem sombra nele. E o teste `sd > 0.235` ("dentro da amurada") não serve: o costado do galeão é mais largo que isso. Usar o contorno calculado (`gSd`).
 
-**ADR:** basta completar o ADR-26. O caminho é o mesmo (peça do mapa, casco no chão, mastreação à parte); mudam a altura por trecho e a nitidez por peça. Texto proposto, para entrar depois da aprovação:
-
-> **Complemento (galeão):** o convés pode ter mais de uma altura. A altura do piso é uma função do lugar no casco (`shipDeckHeight`), usada por tokens, objetos, tochas e mapa de alturas; é só luz e sombra, sem regra de movimento. Escadas e canhões fazem parte da forma assada, porque mover o navio não leva o que está em cima. Os navios da cena dividem um teto de textura de ~80 MB: com mais de dois galeões, a nitidez de perto diminui, e o limite de 4 por cena fica.
+**ADR:** o [ADR-26](../adr/ADR-26-navio-como-peca-do-mapa.md) ganhou um complemento. O caminho é o mesmo (peça do mapa, casco no chão, mastreação à parte); mudam a altura por trecho e a nitidez por peça.
 
 ## Conferido na página
 
@@ -225,17 +223,17 @@ Medido na página, no notebook com placa integrada, com outras sessões ocupando
 
 ## Escolhas do dono (galeão)
 
-Respondidas em 2026-12-23, menos o tamanho.
+Respondidas em 2026-12-23.
 
 1. **Desenho:** aprovado.
-2. **Tamanho:** 22 ou 24 casas? **Em aberto**; o dono gostou mais do de 24. *Recomendado: 24.*
+2. **Tamanho:** 24 casas.
 3. **Só um tamanho**, sem galeão pequeno: aprovado.
 4. **Escadas e canhões** fixos, como parte do navio: aprovado.
 5. **Com três ou quatro galeões na cena**, nitidez de perto um pouco menor em vez de limite menor: aprovado.
 
 ## Fases do galeão, depois da aprovação
 
-1. **Contrato e servidor:** tipo `galleon`, `SHIP_HULLS` por tipo, `shipDeckHeight` com castelos e escadas, contorno; testes de arquivo antigo com escuna e do galeão pequeno recusado; complemento do ADR-26.
+1. **Feita (2026-12-23):** contrato e servidor. Tipo `galleon`, `SHIP_HULLS` por tipo, `shipHull` e `shipSizes`, `shipDeckHeight` com castelos, escadas e beque, contorno; testes de arquivo só com escunas, do galeão pequeno recusado e da moldura ao trocar de navio; complemento do ADR-26. O beque conta como casco (a 0,4): quem pousa ali não respinga.
 2. **Desenho no mapa:** gerar as formas (`navio-gerar.cjs`), casco em duas metades, caixa e nitidez por peça, alturas dos castelos na luz, token, objeto e tocha em cada andar; teto de memória. Fotos para o dono.
 3. **Ferramenta:** seletor *Navio* com o galeão, prévia, encaixe com 5 fileiras, textos nos três idiomas.
 4. **Medição** na placa alvo, com a máquina livre: `rpgBench.ships()` com quatro galeões e com frota mista.

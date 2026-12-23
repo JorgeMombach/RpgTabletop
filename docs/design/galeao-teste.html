@@ -43,7 +43,7 @@
 <script>
 // Estado pela URL, para foto repetível: ?luz=dia&zoom=120&x=0&y=0&tamanho=22&foto=1 (foto=1 esconde os botões).
 const query = new URLSearchParams(location.search);
-const state = { luz: "dia", zoom: "0", tamanho: "22", escuna: "1", mastreacao: "baixo", giro: "0", tokens: "1", grid: "1", nitidez: "128" };
+const state = { luz: "dia", zoom: "0", tamanho: "24", escuna: "1", mastreacao: "baixo", giro: "0", tokens: "1", grid: "1", nitidez: "128" };
 for (const name of Object.keys(state)) if (query.has(name)) state[name] = query.get(name);
 let shipSeed = Number(query.get("semente") ?? 11);
 let focus = query.has("x") ? [Number(query.get("x")), Number(query.get("y"))] : null;
