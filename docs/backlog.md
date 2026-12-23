@@ -35,7 +35,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
 - **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes. No mesmo dia, ao fechar o escopo da 2.20, voltou como *possível*: confirmar com o dono antes de começar.
 
-### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto e fazenda feitos, na `feat/ajustes-2.20`; faltam portões e cidade)
+### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto e fazenda feitos, na `feat/ajustes-2.20`; portões em desenho; falta a cidade)
 - **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
 - **Pronto quando:** cada cenário desenhado com o dono e no gerador, testável no Node pela semente; um cenário por fase.
 - **Testes:** unitário do gerador (semente repete; caminhos alcançáveis); em tela; desempenho em cada cenário (cidade pode ter muitos objetos).
@@ -53,7 +53,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Fazenda, armadilhas:** objeto em pé encostado na parede do alto da tela a cobre (`TOP_WALL_INSET` em `cottage.ts`); cerca com abertura precisa de uma casa livre na frente dela (o teste de alcance pega).
   - Portões e cidade continuam sem desenho.
 
-### B-36 — Gerador de mundo: mapa de continentes (G) · feito, na branch `claude/b36-continentes-4f26be` (falta juntar na `feat/ajustes-2.20`)
+### B-36 — Gerador de mundo: mapa de continentes (G) · feito, na `feat/ajustes-2.20`
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
 - **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
 - **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
@@ -71,7 +71,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Fase 2 feita (2026-12-23):** desenho em `client/src/map/world/` (chão na placa, traço no Worker, duas imagens no Konva), janela *Gerar mundo* (`WorldGenDialog.tsx`) na barra de construir e na busca, janela *Mapa do mundo* (`WorldMapWindow.tsx`) para mestre, jogador e celular, ações `world:share` e `world:style`, pedido `world:ground`. Medido no notebook com `rpgBench.world()`: p95 de 17 ms parado, no zoom e no arraste, nos dois estilos (`docs/desempenho/2026-12-23-b36-mundo-*.json`, detalhes em `mundo.md`).
   - **Fase 3 feita (2026-12-23):** edição na janela *Mapa do mundo* (`WorldEditor.tsx`, `WorldItemCard.tsx`, `useWorldEdit.ts`): criar, arrastar, renomear, liberar, apagar e *Desfazer*; marcadores com ícone, imagem, cena e diário; *O grupo*; *Gerar cena* pelo ponto; *Marcar no mundo* na lista de cenas. Ações `world:put` e `world:remove`; filtro do jogador em `view.ts`. Testes em `world.test.ts` e `world-items.test.ts`.
   - **Fase 4 feita (2026-12-23):** *Usar meu mapa* na janela *Gerar mundo* (`WorldGenDialog.tsx`), ação `world:import`, mundo no formato da imagem (`pictureWorldSize`, em `shared/src/world.ts`). Medição: `rpgBench.world(estilo, marcadores, true)`.
-  - **Aprovado pelo dono em 2026-12-23** (fases 3 e 4). **Falta:** juntar na `feat/ajustes-2.20`. O pincel do mundo (fase 5) é o B-75; trocar a imagem do mapa do mestre, o B-74. Vários mundos por sessão: pode ter mais de um, e o mestre escolhe qual os jogadores abrem (explicado ao dono, sem objeção).
+  - **Aprovado pelo dono em 2026-12-23** (fases 3 e 4) e juntado na `feat/ajustes-2.20`. O pincel do mundo (fase 5) é o B-75; trocar a imagem do mapa do mestre, o B-74. Vários mundos por sessão: pode ter mais de um, e o mestre escolhe qual os jogadores abrem (explicado ao dono, sem objeção).
   - **Conferir com aparelho de verdade:** toque de jogador só foi testado no Chrome simulando celular. CHANGELOG, roteiro da 2.20 e SPEC ficam para a junção.
   - **Cuidado:** `world.test.ts` tem a soma de um mundo de referência; mudar a receita de propósito pede trocar o valor. As sementes da página não dão o mesmo mundo no app (contas refeitas para ficarem rápidas).
   - **Armadilhas da fase 2:** muitas formas pequenas em Canvas 2D custam na placa, não no JavaScript: o cronômetro não mostra, só os quadros perdidos. Terreno pintado por ação numa cena de mundo é guardado, mas não apareceu no Chrome com WebGL 2 (sem ele, aparece); a barra já não oferece, e a causa não foi investigada.
@@ -136,7 +136,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** o `Collapse` do Mantine usa `Activity`: painel recolhido não atualiza o conteúdo até abrir, e o tempo de abrir muda com a altura; por isso `flashRow` (`Panel.tsx`) espera a linha caber no painel. O typecheck do servidor não tem DOM: o que `gameNames.ts` importa tem que ser só dado (`propLabels.ts`, `terrainLabels.ts`, `i18n/pt-BR`, nunca `i18n`).
   - **Ficou de fora:** tochas, baús, pontes, escadas e estilos de parede (outras ferramentas, não pedidas no item) e o catálogo SRD (vem do servidor à parte; a busca só acha o que está no bestiário do mestre).
 
-### B-74 — Mapa do mundo: trocar a imagem sem perder os marcadores (P) · pronto para fazer (depois de juntar o B-36)
+### B-74 — Mapa do mundo: trocar a imagem sem perder os marcadores (P) · pronto para fazer
 - **Por quê (dono, 2026-12-23):** quem usa o próprio mapa como mundo (*Usar meu mapa*, B-36) e atualiza o desenho hoje precisa criar outro mundo e refazer nomes, lugares e marcadores.
 - **Proposta:** botão *Trocar imagem* na janela *Mapa do mundo*, só para o mestre e só em mundo feito de imagem. Fica a mesma cena, com nomes, lugares, marcadores, ligações, estilo e o que os jogadores podem abrir.
 - **A decidir no começo:** imagem de outro formato muda o tamanho do mundo. Sugestão: cada item fica na mesma posição proporcional (o que estava no meio continua no meio), com aviso antes; decidir também o que acontece com névoa e tokens da cena.
