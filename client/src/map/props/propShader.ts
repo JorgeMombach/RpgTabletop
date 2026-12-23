@@ -482,16 +482,22 @@ export const PROP_EXTENTS = new Float32Array(PROP_KINDS.map((kind) => PROP_EXTEN
 const KIND_INDEX = (kind: PropKind) => PROP_KINDS.indexOf(kind);
 
 /** Vento nas plantas: quanto a leitura da forma anda (a copa inteira; no pinheiro e na palmeira, mais na ponta). */
-const PLANT_SWAY = [
-  `  if (kind == ${KIND_INDEX("tree")}) q -= sway * 0.07;`,
-  `  else if (kind == ${KIND_INDEX("bush")}) q -= sway * 0.04;`,
-  `  else if (kind == ${KIND_INDEX("pine")}) q -= sway * 0.1 * clamp(1.0 - length(q) / 1.2, 0.0, 1.0);`,
-  `  else if (kind == ${KIND_INDEX("palm")}) q -= sway * 0.08 * clamp(length(q) / 1.2, 0.0, 1.0);`,
-  `  else if (kind == ${KIND_INDEX("tallGrass")}) q -= sway * 0.12 * clamp(length(q) / 0.8, 0.0, 1.0);`,
-  `  else if (kind == ${KIND_INDEX("flowers")}) q -= sway * 0.03;`,
+const SWAY_AMOUNT: Partial<Record<PropKind, string>> = {
+  tree: "0.07",
+  bush: "0.04",
+  pine: "0.1 * clamp(1.0 - length(q) / 1.2, 0.0, 1.0)",
+  palm: "0.08 * clamp(length(q) / 1.2, 0.0, 1.0)",
+  tallGrass: "0.12 * clamp(length(q) / 0.8, 0.0, 1.0)",
+  flowers: "0.03",
   // a faixa inteira, pouco: as vizinhas se encostam e a emenda não pode abrir
-  `  else if (kind == ${KIND_INDEX("wheat")} || kind == ${KIND_INDEX("corn")}) q -= sway * 0.035;`,
-].join("\n");
+  wheat: "0.035",
+  corn: "0.035",
+};
+
+/** Plantas que balançam com o vento (o chão pede quadros com elas na cena). */
+export const SWAYING_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((kind) => SWAY_AMOUNT[kind] !== undefined));
+
+const PLANT_SWAY = [...SWAYING_KINDS].map((kind) => `  if (kind == ${KIND_INDEX(kind)}) q -= sway * ${SWAY_AMOUNT[kind]};`).join("\n");
 
 export const PROP_DRAW_FRAGMENT = `#version 300 es
 precision highp float;

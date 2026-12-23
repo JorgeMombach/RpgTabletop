@@ -42,14 +42,12 @@ import {
   PROP_HEIGHT_FRAGMENT,
   propBakeFragment,
   SHAPED_KINDS,
+  SWAYING_KINDS,
 } from "./propShader";
 import { waterProbe } from "../terrain/drownedPlants";
 
 /** Tipos que saem da placa de vídeo (todos; o desenho do Konva fica só sem WebGL 2). */
 export const GPU_PROP_KINDS: ReadonlySet<PropKind> = SHAPED_KINDS;
-
-/** Plantas que balançam com o vento (o chão pede quadros com elas na cena). */
-const SWAYING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["tree", "pine", "bush", "palm", "tallGrass", "flowers"]);
 
 /** Lado do atlas e camadas: 1 de lugares pequenos e 2 de grandes (2 × 4 bytes por ponto ≈ 96 MB na placa). */
 const ATLAS = 2048;
