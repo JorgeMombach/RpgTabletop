@@ -213,7 +213,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** o `Collapse` do Mantine usa `Activity`: painel recolhido não atualiza o conteúdo até abrir, e o tempo de abrir muda com a altura; por isso `flashRow` (`Panel.tsx`) espera a linha caber no painel. O typecheck do servidor não tem DOM: o que `gameNames.ts` importa tem que ser só dado (`propLabels.ts`, `terrainLabels.ts`, `i18n/pt-BR`, nunca `i18n`).
   - **Ficou de fora:** tochas, baús, pontes, escadas e estilos de parede (outras ferramentas, não pedidas no item) e o catálogo SRD (vem do servidor à parte; a busca só acha o que está no bestiário do mestre).
 
-### B-74 — Mapa do mundo: trocar a imagem sem perder os marcadores (P) · feito, na branch `claude/b74-imagem-mundo-06e5f3` (falta o dono aprovar)
+### B-74 — Mapa do mundo: trocar a imagem sem perder os marcadores (P) · feito, na `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-23):** quem usa o próprio mapa como mundo (*Usar meu mapa*, B-36) e atualiza o desenho hoje precisa criar outro mundo e refazer nomes, lugares e marcadores.
 - **Proposta:** botão *Trocar imagem* na janela *Mapa do mundo*, só para o mestre e só em mundo feito de imagem. Fica a mesma cena, com nomes, lugares, marcadores, ligações, estilo e o que os jogadores podem abrir.
 - **A decidir no começo:** imagem de outro formato muda o tamanho do mundo. Sugestão: cada item fica na mesma posição proporcional (o que estava no meio continua no meio), com aviso antes; decidir também o que acontece com névoa e tokens da cena.
@@ -222,7 +222,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `server/src/actions/world.ts` (junto do `world:import`), `shared/src/events.ts`, `client/src/components/WorldMapWindow.tsx`, `client/src/worldLands.ts` (guarda a terra de cada cena: precisa buscar de novo), a leitura da imagem em `WorldGenDialog.tsx`; skills `acao-nova` e `interface`.
 - **Notas (2026-12-23):** feito depois do B-78, que tirou o mundo das cenas (névoa e tokens deixaram de ser pergunta). Ação `world:image`; `moveToSize` em `shared/src/world.ts` move os itens, igual no servidor e na prévia (`components/WorldImageDialog.tsx`). Outro formato: mesma posição proporcional. *Desfazer* de 20 s no aviso; a imagem antiga fica só nele. A terra tem que ser **trocada por outro objeto**, nunca alterada por dentro: é por ele que `view.ts` cria a marca `land`, e é ela que faz a janela pedir a imagem de novo.
 
-### B-78 — Mapa do mundo fora das cenas (M) · feito, na branch `claude/b74-imagem-mundo-06e5f3` (falta o dono aprovar)
+### B-78 — Mapa do mundo fora das cenas (M) · feito, na `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-23):** o mundo como cena (B-36) ficou "zoado": ocupava o grid e aceitava parede. A ideia era um recurso à parte: um botão abre o mapa, e clicar num ponto com cena põe a cena na mesa.
 - **Pronto quando:** o mapa do mundo existe só na janela; criar, renomear, apagar e escolher entre vários é ali; trocar de cena e limpar o campo não mexem nele; o marcador leva à cena.
 - **Testes:** `server/test/world.test.ts` e `save-guard.test.ts`; em tela, mestre, jogador e celular.
