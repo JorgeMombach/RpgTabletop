@@ -1,4 +1,4 @@
-import { shipAt, shipDeckHeight, shipHull, type MapQuality, type Ship, type ShipPlace } from "@rpg/shared";
+import { shipAt, shipDeckHeight, shipHull, type MapQuality, type Ship, type ShipKind, type ShipPlace } from "@rpg/shared";
 import {
   bindTextures,
   createTexture,
@@ -16,21 +16,35 @@ import {
 import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import {
+  GALLEON_HULL_SPLIT,
   SHIP_FAR_POINTS,
   SHIP_PIECES,
+  shipBakeBudget,
+  shipBakeParts,
   shipBakeRows,
   shipBakeSize,
   shipBounds,
   shipBox,
-  shipDrawn,
   shipLookKey,
   shipNear,
   shipPointsFor,
+  shipsCrowded,
   shipShapeKey,
   type ShipLook,
   type ShipPiece,
+  type ShipView,
 } from "./shipLayout";
-import { SHIP_DRAW_FRAGMENT, SHIP_FOAM_FRAGMENT, SHIP_HEIGHT_FRAGMENT, SHIP_MASK_FRAGMENT, SHIP_VERTEX, shipBakeFragment } from "./shipShader";
+import {
+  GALLEON_RIG_SHADOW_FRAGMENT,
+  GALLEON_RIG_TOP,
+  RIG_SHADOW_VERTEX,
+  SHIP_FOAM_FRAGMENT,
+  SHIP_VERTEX,
+  shipBakeFragment,
+  shipDrawFragment,
+  shipHeightFragment,
+  shipMaskFragment,
+} from "./shipShader";
 
 /** Casas em volta da tela em que o navio ainda conta (a sombra dele pode cair dentro). */
 const SHADOW_MARGIN = 6;
@@ -70,14 +84,18 @@ interface ReadyPiece {
 }
 
 /** Os programas de desenho, na ordem em que compilam (a cor primeiro: o casco aparece). */
-const DRAW_KEYS = ["color", "foam", "height", "mask"] as const;
-type DrawKey = (typeof DRAW_KEYS)[number];
-const DRAW_FRAGMENTS: Record<DrawKey, string> = {
-  color: SHIP_DRAW_FRAGMENT,
-  mask: SHIP_MASK_FRAGMENT,
-  foam: SHIP_FOAM_FRAGMENT,
-  height: SHIP_HEIGHT_FRAGMENT,
+const DRAW_STEPS = ["color", "foam", "height", "mask"] as const;
+type DrawStep = (typeof DRAW_STEPS)[number];
+const DRAW_FRAGMENTS: Record<DrawStep, (kind: ShipKind) => string> = {
+  color: shipDrawFragment,
+  mask: shipMaskFragment,
+  foam: () => SHIP_FOAM_FRAGMENT,
+  height: shipHeightFragment,
 };
+type DrawKey = `${ShipKind}|${DrawStep}` | "foam";
+/** A espuma é a mesma em todos. */
+const drawKey = (kind: ShipKind, step: DrawStep): DrawKey => (step === "foam" ? "foam" : `${kind}|${step}`);
+type BakeKey = `${ShipKind}|${ShipPiece}|${number}`;
 
 /**
  * Passo dos navios do renderizador do chão (docs/design/navio.md, ADR-26). Cada peça (casco e mastreação) é assada numa
@@ -86,12 +104,15 @@ const DRAW_FRAGMENTS: Record<DrawKey, string> = {
  * de baixo, a espuma a cada quadro e as alturas no mapa da luz.
  */
 export class ShipPass {
-  private readonly bakes: ProgramCache<ShipPiece>;
+  private readonly bakes: ProgramCache<BakeKey>;
   private readonly draws: ProgramCache<DrawKey>;
+  private readonly shadows: ProgramCache<"rig">;
   private readonly triangle: WebGLBuffer;
   private readonly quad: WebGLBuffer;
   private readonly framebuffer: WebGLFramebuffer | null;
   private ships: Ship[] = [];
+  /** Os navios da cena passam do teto de memória: os galeões ficam na nitidez reduzida. */
+  private crowded = false;
   private readonly shapes = new Map<string, BakedShape>();
   /** A forma que cada peça de cada navio mostra (fica até a nova ficar pronta: *Variar* não pisca). */
   private readonly shown = new Map<string, string>();
@@ -107,6 +128,7 @@ export class ShipPass {
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.bakes = new ProgramCache(gl, FULLSCREEN_VERTEX);
     this.draws = new ProgramCache(gl, SHIP_VERTEX, "aCorner");
+    this.shadows = new ProgramCache(gl, RIG_SHADOW_VERTEX, "aCorner");
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.quad = vertexBuffer(gl, [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
     this.framebuffer = gl.createFramebuffer();
@@ -121,15 +143,22 @@ export class ShipPass {
     return !this.empty && this.waiting;
   }
 
-  /** Começa a compilar tudo o que o navio usa (ao abrir a ferramenta, antes do primeiro navio). */
-  warm() {
-    for (const piece of SHIP_PIECES) this.bakes.warm(piece, () => shipBakeFragment(piece));
-    for (const key of DRAW_KEYS) this.draws.warm(key, () => DRAW_FRAGMENTS[key]);
+  /** Começa a compilar tudo o que um navio usa (ao abrir a ferramenta, antes do primeiro navio). */
+  warm(kind: ShipKind = "schooner") {
+    for (const piece of SHIP_PIECES)
+      for (const part of shipBakeParts(kind, piece)) this.bakes.warm(`${kind}|${piece}|${part}`, () => shipBakeFragment(kind, piece, part));
+    for (const step of DRAW_STEPS) this.draws.warm(drawKey(kind, step), () => DRAW_FRAGMENTS[step](kind));
+    if (kind === "galleon") this.shadows.warm("rig", () => GALLEON_RIG_SHADOW_FRAGMENT);
+  }
+
+  private drawProgram(kind: ShipKind, step: DrawStep): Program | null {
+    return this.draws.get(drawKey(kind, step), () => DRAW_FRAGMENTS[step](kind));
   }
 
   /** Navios da cena. As formas que ninguém mais usa saem da memória da placa. */
   setShips(ships: Ship[]) {
-    this.ships = ships.filter(shipDrawn);
+    this.ships = ships;
+    this.crowded = shipsCrowded(ships);
     this.version++;
     this.release(null);
   }
@@ -156,8 +185,8 @@ export class ShipPass {
     });
   }
 
-  /** Apaga as formas sem uso; com `points`, também as de uma nitidez que esta visão não pede mais (qualidade trocada). */
-  private release(points: number[] | null) {
+  /** Apaga as formas sem uso; com `quality`, também as de uma nitidez que ela (ou o teto de memória) não pede mais. */
+  private release(quality: MapQuality | null) {
     const { gl } = this;
     const pieces = this.ships.flatMap((ship) => SHIP_PIECES.filter((piece) => piece === "hull" || ship.rigging).map((piece) => ({ ship, piece })));
     const slots = new Set(pieces.map(({ ship, piece }) => `${ship.id}|${piece}`));
@@ -166,12 +195,35 @@ export class ShipPass {
     const looks: { ship: ShipLook; piece: ShipPiece }[] = [...pieces];
     if (this.picture) for (const piece of SHIP_PIECES) looks.push({ ship: this.picture.look, piece });
     const prefixes = looks.map(({ ship, piece }) => shipShapeKey(ship, piece, 0).slice(0, -1));
+    if (quality) for (const { ship, piece } of looks) for (const value of this.allPoints(ship, piece, quality)) wanted.add(shipShapeKey(ship, piece, value));
     for (const [key, baked] of this.shapes) {
-      const pointsKept = points === null || points.some((value) => key.endsWith(`|${value}`));
-      if (wanted.has(key) || (pointsKept && prefixes.some((prefix) => key.startsWith(prefix)))) continue;
+      if (wanted.has(key) || (!quality && prefixes.some((prefix) => key.startsWith(prefix)))) continue;
       gl.deleteTexture(baked.shape);
       gl.deleteTexture(baked.slope);
       this.shapes.delete(key);
+    }
+  }
+
+  /** As nitidezes que uma peça pode mostrar nesta qualidade, em qualquer zoom. */
+  private allPoints(ship: ShipLook, piece: ShipPiece, quality: MapQuality): number[] {
+    return shipPointsFor(ship.kind, piece, { pixelsPerCell: Infinity, quality, crowded: this.crowded });
+  }
+
+  /**
+   * Com o teto de memória passado, os navios fora da tela que ainda guardam a forma cheia voltam para a de longe: a
+   * reduzida só é assada quando eles aparecem.
+   */
+  private trimHidden(onScreen: Ship[], quality: MapQuality) {
+    if (!this.crowded) return;
+    for (const ship of this.ships) {
+      if (onScreen.includes(ship)) continue;
+      for (const piece of SHIP_PIECES) {
+        const slot = `${ship.id}|${piece}`;
+        const shown = this.shown.get(slot);
+        if (!shown || this.allPoints(ship, piece, quality).some((value) => shown === shipShapeKey(ship, piece, value))) continue;
+        const far = shipShapeKey(ship, piece, SHIP_FAR_POINTS);
+        if (this.complete(far)) this.shown.set(slot, far);
+      }
     }
   }
 
@@ -186,25 +238,38 @@ export class ShipPass {
     if (ships.length === 0) return false;
     this.bakes.beginDraw();
     this.draws.beginDraw();
-    const points = shipPointsFor(view.cellPx * view.scale * (width / view.width), quality);
-    const target = this.nextBake(ships, points);
+    this.shadows.beginDraw();
+    const sharpness: ShipView = { pixelsPerCell: view.cellPx * view.scale * (width / view.width), quality, crowded: this.crowded };
+    const target = this.nextBake(ships, sharpness);
     if (target) {
       this.waiting = true;
       this.bakeRows(target);
     }
-    const ready = DRAW_KEYS.filter((key) => this.draws.get(key, () => DRAW_FRAGMENTS[key]) !== null);
-    if (ready.length < DRAW_KEYS.length) this.waiting = true;
+    const kinds = [...new Set(ships.map((ship) => ship.kind))];
+    const ready: string[] = [];
+    for (const kind of kinds) {
+      for (const step of DRAW_STEPS) {
+        if (this.drawProgram(kind, step)) ready.push(`${kind}|${step}`);
+        else this.waiting = true;
+      }
+      if (kind !== "galleon") continue;
+      if (this.shadows.get("rig", () => GALLEON_RIG_SHADOW_FRAGMENT)) ready.push("shadow");
+      else this.waiting = true;
+    }
     for (const ship of ships) {
       for (const piece of SHIP_PIECES) {
-        const best = [...points].reverse().find((value) => this.complete(shipShapeKey(ship, piece, value)));
+        const best = shipPointsFor(ship.kind, piece, sharpness)
+          .reverse()
+          .find((value) => this.complete(shipShapeKey(ship, piece, value)));
         if (best !== undefined) this.shown.set(`${ship.id}|${piece}`, shipShapeKey(ship, piece, best));
       }
     }
+    this.trimHidden(ships, quality);
     const readyKey = [...ready, ...[...this.shown].map((entry) => entry.join())].join(";");
     if (readyKey === this.readyKey) return false;
     this.readyKey = readyKey;
     this.version++;
-    if (!target) this.release(shipPointsFor(Infinity, quality));
+    this.release(quality);
     return true;
   }
 
@@ -214,17 +279,18 @@ export class ShipPass {
   }
 
   /** A próxima forma a assar: em todos os navios a de longe antes da de perto, e o casco antes da mastreação. */
-  private nextBake(ships: ShipLook[], points: number[]): BakedShape | null {
+  private nextBake(ships: ShipLook[], sharpness: ShipView): BakedShape | null {
     const { gl } = this;
-    for (const value of points) {
+    for (const level of [0, 1]) {
       for (const piece of SHIP_PIECES) {
         for (const ship of ships) {
-          if (piece === "rig" && !ship.rigging) continue;
+          const value = shipPointsFor(ship.kind, piece, sharpness)[level];
+          if (value === undefined || (piece === "rig" && !ship.rigging)) continue;
           const key = shipShapeKey(ship, piece, value);
           if (this.complete(key)) continue;
           const started = this.shapes.get(key);
           if (started) return started;
-          const { width, height } = shipBakeSize(ship, value);
+          const { width, height } = shipBakeSize(ship, piece, value);
           const texture = () => createTexture(gl, () => gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height), gl.LINEAR, gl.CLAMP_TO_EDGE);
           const baked: BakedShape = {
             shape: texture(),
@@ -249,7 +315,6 @@ export class ShipPass {
    * leitura da imagem; `null` enquanto não fica pronta: quem pede tenta de novo.
    */
   pictureOf(look: ShipLook, art: ShipArt, blank: WebGLTexture): HTMLCanvasElement | null {
-    if (!shipDrawn(look)) return null;
     const { gl } = this;
     const key = shipLookKey(look);
     if (this.picture?.key !== key) {
@@ -268,10 +333,10 @@ export class ShipPass {
     }
     this.bakes.beginDraw();
     this.draws.beginDraw();
-    const target = this.nextBake([look], [SHIP_FAR_POINTS]);
+    const target = this.nextBake([look], { pixelsPerCell: 0, quality: "auto", crowded: false });
     if (target) this.bakeRows(target);
-    if (target || !this.draws.get("color", () => DRAW_FRAGMENTS.color)) return null;
-    const { width, height } = shipBakeSize(look, SHIP_FAR_POINTS);
+    if (target || !this.drawProgram(look.kind, "color")) return null;
+    const { width, height } = shipBakeSize(look, "rig", SHIP_FAR_POINTS);
     const { centerX, reachX, reachY } = shipBox(look);
     const view: GroundView = {
       offsetX: 0,
@@ -295,28 +360,36 @@ export class ShipPass {
     return null;
   }
 
-  /** Assa a próxima faixa de uma forma (nada enquanto o programa dela compila). */
+  /** Assa a próxima faixa de uma forma (nada enquanto algum programa dela compila), um pedaço da peça por programa. */
   private bakeRows(baked: BakedShape) {
     const { gl } = this;
-    const program = this.bakes.get(baked.piece, () => shipBakeFragment(baked.piece));
-    if (!program) return;
-    const rows = shipBakeRows(baked.width, baked.height, baked.rows);
-    const { centerX, reachX, reachY } = shipBox(baked.ship);
+    const { piece } = baked;
+    const { kind } = baked.ship;
+    const programs = shipBakeParts(kind, piece).map((part) => this.bakes.get(`${kind}|${piece}|${part}`, () => shipBakeFragment(kind, piece, part)));
+    const rows = shipBakeRows(baked.width, baked.height, baked.rows, shipBakeBudget(kind, piece));
+    const { centerX, reachX, reachY } = shipBox(baked.ship, piece);
+    if (programs.some((program) => program === null)) return;
+    // coluna da textura em que um pedaço acaba e o outro começa
+    const split = programs.length > 1 ? Math.round(((GALLEON_HULL_SPLIT - centerX + reachX) / (reachX * 2)) * baked.width) : baked.width;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.viewport(0, 0, baked.width, baked.height);
     gl.disable(gl.BLEND);
     gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(0, baked.rows, baked.width, rows);
-    gl.useProgram(program.program);
     useVertices(gl, this.triangle);
-    this.setShape(program, baked.ship);
-    gl.uniform1f(uniformOf(gl, program, "uCenterX"), centerX);
-    gl.uniform2f(uniformOf(gl, program, "uReach"), reachX, reachY);
-    gl.uniform2f(uniformOf(gl, program, "uResolution"), baked.width, baked.height);
-    [baked.shape, baked.slope].forEach((texture, output) => {
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-      gl.uniform1i(uniformOf(gl, program, "uOutput"), output);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    programs.forEach((program, index) => {
+      if (!program) return;
+      if (index === 0) gl.scissor(0, baked.rows, split, rows);
+      else gl.scissor(split, baked.rows, baked.width - split, rows);
+      gl.useProgram(program.program);
+      this.setShape(program, baked.ship);
+      gl.uniform1f(uniformOf(gl, program, "uCenterX"), centerX);
+      gl.uniform2f(uniformOf(gl, program, "uReach"), reachX, reachY);
+      gl.uniform2f(uniformOf(gl, program, "uResolution"), baked.width, baked.height);
+      [baked.shape, baked.slope].forEach((texture, output) => {
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        gl.uniform1i(uniformOf(gl, program, "uOutput"), output);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
     });
     gl.disable(gl.SCISSOR_TEST);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
@@ -344,10 +417,11 @@ export class ShipPass {
 
   /**
    * Desenha uma peça de cada navio de `list` no alvo ligado (`width` × `height`), na ordem da lista, com o programa dado;
-   * `setup` põe os uniforms e as texturas do programa (a unidade 0 fica para a forma) e `each`, os de cada navio.
+   * `setup` põe os uniforms e as texturas do programa (a unidade 0 fica para a forma) e `each`, os de cada navio. Cada
+   * tipo de navio tem o seu programa: a troca acontece quando o tipo muda na lista.
    */
   private drawPieces(
-    key: DrawKey,
+    step: DrawStep,
     piece: ShipPiece,
     list: ReadyPiece[],
     view: GroundView,
@@ -358,20 +432,27 @@ export class ShipPass {
   ) {
     const { gl } = this;
     if (list.length === 0) return;
-    const program = this.draws.get(key, () => DRAW_FRAGMENTS[key]);
-    if (!program) return;
-    gl.useProgram(program.program);
     gl.viewport(0, 0, width, height);
     useVertices(gl, this.quad);
-    setup(program);
-    gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
-    gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
-    gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
-    gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
-    gl.uniform1i(uniformOf(gl, program, "uHull"), piece === "hull" ? 1 : 0);
-    gl.uniform1i(uniformOf(gl, program, "uShape"), 0);
+    let current: ShipKind | null = null;
+    let program: Program | null = null;
     for (const { ship, baked } of list) {
-      const { centerX, reachX, reachY } = shipBox(ship);
+      if (ship.kind !== current) {
+        current = ship.kind;
+        program = this.drawProgram(ship.kind, step);
+        if (program) {
+          gl.useProgram(program.program);
+          setup(program);
+          gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+          gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
+          gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
+          gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
+          gl.uniform1i(uniformOf(gl, program, "uHull"), piece === "hull" ? 1 : 0);
+          gl.uniform1i(uniformOf(gl, program, "uShape"), 0);
+        }
+      }
+      if (!program) continue;
+      const { centerX, reachX, reachY } = shipBox(ship, piece);
       gl.uniform3f(uniformOf(gl, program, "uPlace"), ship.col, ship.row, (ship.rotation * Math.PI) / 180);
       gl.uniform1f(uniformOf(gl, program, "uCenterX"), centerX);
       gl.uniform2f(uniformOf(gl, program, "uReach"), reachX, reachY);
@@ -475,12 +556,65 @@ export class ShipPass {
       );
   }
 
+  /**
+   * Sombra da mastreação dos galeões na máscara do sol (alvo ligado, pela maior): ela está no ar, e o mapa de alturas
+   * (`heights`, já com os cascos, os objetos e os tokens) só diz em que altura a sombra cai.
+   */
+  drawRigShadows(
+    view: GroundView,
+    width: number,
+    height: number,
+    scene: SceneLight,
+    heights: { texture: WebGLTexture; area: { x: number; y: number; cols: number; rows: number } } | null,
+    groundAt: (x: number, y: number) => number,
+  ) {
+    const { gl } = this;
+    if (!heights || scene.shadowCells <= 0.01) return;
+    const grow = GALLEON_RIG_TOP * scene.shadowCells;
+    const list = this.onScreen(view, grow).flatMap((ship) => {
+      const baked = ship.kind === "galleon" && ship.rigging ? this.shapes.get(this.shown.get(`${ship.id}|rig`) ?? "") : undefined;
+      return baked && baked.ship.kind === "galleon" ? [{ ship, baked }] : [];
+    });
+    const program = list.length > 0 ? this.shadows.get("rig", () => GALLEON_RIG_SHADOW_FRAGMENT) : null;
+    if (!program) return;
+    gl.useProgram(program.program);
+    gl.viewport(0, 0, width, height);
+    useVertices(gl, this.quad);
+    bindTextures(gl, program, [
+      ["uShape", heights.texture],
+      ["uHeights", heights.texture],
+    ]);
+    gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+    gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
+    gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
+    gl.uniform4f(uniformOf(gl, program, "uHeightArea"), heights.area.x, heights.area.y, heights.area.cols, heights.area.rows);
+    gl.uniform2f(uniformOf(gl, program, "uSunDir"), ...scene.sunDirection);
+    gl.uniform1f(uniformOf(gl, program, "uShadowCells"), scene.shadowCells);
+    gl.uniform1f(uniformOf(gl, program, "uGrow"), grow);
+    gl.enable(gl.BLEND);
+    gl.blendEquation(gl.MAX);
+    for (const { ship, baked } of list) {
+      const { centerX, reachX, reachY } = shipBox(ship, "rig");
+      gl.uniform3f(uniformOf(gl, program, "uPlace"), ship.col, ship.row, (ship.rotation * Math.PI) / 180);
+      gl.uniform1f(uniformOf(gl, program, "uCenterX"), centerX);
+      gl.uniform2f(uniformOf(gl, program, "uReach"), reachX, reachY);
+      gl.uniform1f(uniformOf(gl, program, "uBase"), groundAt(ship.col, ship.row));
+      this.setShape(program, baked.ship);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, baked.shape);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.disable(gl.BLEND);
+  }
+
   dispose() {
     const { gl } = this;
     if (this.picture?.asked) forgetImageRead(gl, this.picture.asked);
     this.picture = null;
     this.bakes.dispose();
     this.draws.dispose();
+    this.shadows.dispose();
     for (const baked of this.shapes.values()) {
       gl.deleteTexture(baked.shape);
       gl.deleteTexture(baked.slope);

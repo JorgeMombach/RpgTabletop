@@ -138,7 +138,7 @@ Aprovadas em 2026-12-22, todas como recomendado.
 
 # O galeão (desenho aprovado em 2026-12-23)
 
-Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato e o servidor (fase 1) estão feitos; o app ainda não desenha nem oferece o galeão. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
+Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato, o servidor (fase 1) e o desenho no mapa (fase 2) estão feitos; a ferramenta ainda não oferece o galeão. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
 
 ## O que é
 
@@ -169,7 +169,7 @@ A primeira recomendação foi 22. Com 20, os castelos comem o convés do meio: s
 O convés da escuna tem uma altura só (0,42). O galeão tem três, mais as escadas, e a conta sai de uma função só, `gLevel(x, y)`: o piso de cada trecho, com rampa nas escadas.
 
 - **Tokens, objetos e tochas** sobem para o piso do lugar onde estão, como já sobem no convés da escuna. É só para luz e sombra: o tamanho do token não muda, e subir ou descer é livre, com ou sem escada (ADR-06).
-- **Luz:** o castelo faz sombra no convés do meio, na água e no que estiver ali. Quem está em cima não fica na sombra dele. A luz de uma tocha sai do piso onde ela está: no convés do meio, a parede do castelo a segura; no castelo, ela passa por cima da borda.
+- **Luz:** o castelo faz sombra no convés do meio, na água e no que estiver ali. Quem está em cima não fica na sombra dele. A luz de uma tocha sai do piso onde ela está. A chama fica cerca de uma casa acima dele, então a do convés do meio também passa por cima da borda dos castelos e os ilumina.
 - **De olho:** quanto mais alto o convés, mais clara a madeira, e o piso escurece ao pé de cada castelo. Assim o desnível se lê também à noite, quando não há sombra do sol. A balaustrada clara e a parede com porta e janelas marcam a quina.
 - **As alturas são menores que as de um navio de verdade** (0,55 e 0,5 casa por andar, e não mais de 1). Com a altura real, a sombra do entardecer cobriria um terço do convés do meio.
 
@@ -193,8 +193,15 @@ Medido na página com o de 22 casas (o de 24 dá 38,8 MB, pela conta das textura
 
 - **Casco a 128, mastreação a 96.** O convés é onde se olha de perto; pano e cabo não perdem nada visível a 96, e a caixa da mastreação é a maior das duas, porque as vergas passam da borda.
 - **Preparo em faixas**, como hoje. Cada ponto do casco custa cerca de 1,5 vez o da escuna: a faixa cai de 90 mil para 60 mil pontos por quadro, e a forma nítida fica pronta em pouco mais de um segundo. A de longe sai antes, em uns dez quadros.
-- **Compilação:** num programa só, o casco levava 5,3 s (o combinado é até 3). Em duas metades, popa e proa, cada uma leva só as peças dela. A da proa ainda passa um pouco do combinado nesta medição; com a máquina livre, a escuna mede 1,4 s em vez de 2, então deve caber. Confirmar na fase 2.
-- **O limite de 4 navios fica.** Quatro galeões nítidos dariam 144 MB, contra os 78 MB medidos com quatro escunas. Em vez de mudar o limite, a nitidez cede: até dois galeões, 128 e 96 pontos (72 MB); com mais, 96 no casco e 64 na mastreação (~74 MB). A regra é um teto de ~80 MB para os navios da cena, e o mestre não precisa saber dela.
+- **Compilação:** num programa só, o casco levava 5,3 s (o combinado é até 3). Em duas metades, popa e proa, cada uma leva só as peças dela. A da proa ainda passa um pouco do combinado nesta medição; com a máquina livre, a escuna mede 1,4 s em vez de 2, então deve caber. No app a diferença se manteve (cerca de 1,9 vez a escuna, medidas juntas).
+- **O limite de 4 navios fica.** Quatro galeões nítidos dariam 144 MB, contra os 78 MB medidos com quatro escunas. Em vez de mudar o limite, a nitidez cede: até dois galeões, 128 e 96 pontos (72 MB); com mais, 96 no casco e 64 na mastreação (~74 MB). A regra é um teto de ~80 MB para os navios da cena, e o mestre não precisa saber dela. Uma escuna junto com dois galeões já passa do teto; só os galeões cedem.
+
+## No app (fase 2)
+
+- **Um conjunto de programas por navio:** quem só usa a escuna não compila nada do galeão, e o desenho dela não mudou (fotos comparadas ponto a ponto, de dia e ao entardecer).
+- **Castelos na luz:** cada andar é chão na sua altura, e uma faixa na quina de cada castelo bloqueia a luz a partir do convés de baixo.
+- **Sombra das vergas à parte:** o mapa de alturas guarda uma altura por ponto, e uma verga alta viraria parede até o convés. Só os mastros entram nele; vergas, velas e cabos fazem sombra por planos de altura, como na página aprovada (`drawRigShadows`). A luz das tochas ignora vergas e velas.
+- **Correção na forma:** a espuma saía cortada em linha reta em volta dos canhões, também na página. A folga em volta do casco passou de 0,32 para 0,6 casa.
 
 ## O que muda no contrato
 

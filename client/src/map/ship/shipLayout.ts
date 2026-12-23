@@ -1,4 +1,4 @@
-import { SHIP_HULLS, shipHull, type MapQuality, type Ship, type ShipKind, type ShipPlace } from "@rpg/shared";
+import { SHIP_HULLS, shipHull, type MapQuality, type Ship, type ShipKind, type ShipPlace, type ShipSize } from "@rpg/shared";
 
 /**
  * Medidas do desenho do navio (docs/design/navio.md), sem DOM nem WebGL (testado no servidor): a caixa assada de cada
@@ -18,48 +18,86 @@ interface ShipBox {
   reachY: number;
 }
 
-/**
- * Caixa assada (centro e meia medida, em casas do navio, proa em +x), a mesma nas duas peças. No galeão, a da mastreação,
- * que contém a do casco: as vergas passam da borda; a bandeira e o gurupés, das pontas.
- */
-const SHIP_BOXES: Record<ShipKind, { large: ShipBox; small?: ShipBox }> = {
-  schooner: {
-    large: { centerX: 0.85, reachX: 8.75, reachY: SHIP_HULLS.schooner.large.beam + MARGIN },
-    small: { centerX: 0.35, reachX: 5.35, reachY: 1.3 + MARGIN },
-  },
-  galleon: { large: { centerX: 1.15, reachX: 14.75, reachY: 3.95 } },
+const SCHOONER_BOXES: Record<ShipSize, ShipBox> = {
+  large: { centerX: 0.85, reachX: 8.75, reachY: SHIP_HULLS.schooner.large.beam + MARGIN },
+  small: { centerX: 0.35, reachX: 5.35, reachY: 1.3 + MARGIN },
+};
+/** No galeão cada peça tem a sua: as vergas passam da borda; a bandeira e o gurupés, das pontas. */
+const GALLEON_BOXES: Record<ShipPiece, ShipBox> = {
+  hull: { centerX: -0.1, reachX: 12.8, reachY: 3.5 },
+  rig: { centerX: 1.15, reachX: 14.75, reachY: 3.95 },
 };
 
-export const shipBox = ({ kind, size }: Pick<Ship, "kind" | "size">): ShipBox => SHIP_BOXES[kind][size] ?? SHIP_BOXES[kind].large;
+/** Caixa assada de uma peça (centro e meia medida, em casas do navio, proa em +x). A da mastreação contém a do casco. */
+export const shipBox = ({ kind, size }: Pick<Ship, "kind" | "size">, piece: ShipPiece = "rig"): ShipBox =>
+  kind === "galleon" ? GALLEON_BOXES[piece] : SCHOONER_BOXES[size];
 
-/** O galeão ainda não tem desenho na placa (fase 2 do galeão): até lá só a escuna é desenhada. */
-export const shipDrawn = (ship: Pick<Ship, "kind">) => ship.kind === "schooner";
+/**
+ * Partes em que o preparo de uma peça se divide, cada uma com o seu programa, e onde (x, em casas) uma acaba e a outra
+ * começa. Só o casco do galeão: num programa só, ele passava de 5 s para compilar.
+ */
+export const shipBakeParts = (kind: ShipKind, piece: ShipPiece): number[] => (kind === "galleon" && piece === "hull" ? [1, 2] : [0]);
+export const GALLEON_HULL_SPLIT = -4.4;
 
 /**
  * Pontos assados por casa: de longe (sai primeiro, em poucos quadros, e não cintila com o mapa afastado) e de perto (a
- * nitidez aprovada; menos na qualidade Leve).
+ * nitidez aprovada; menos na qualidade Leve). A mastreação do galeão leva menos: a caixa dela é a maior de todas, e pano
+ * e cabo não perdem nada visível.
  */
 export const SHIP_FAR_POINTS = 48;
-const SHIP_NEAR_POINTS: Record<MapQuality, number> = { light: 96, auto: 128, sharp: 128 };
+const NEAR_POINTS: Record<ShipKind, Record<ShipPiece, { full: number; reduced: number }>> = {
+  schooner: { hull: { full: 128, reduced: 96 }, rig: { full: 128, reduced: 96 } },
+  galleon: { hull: { full: 128, reduced: 96 }, rig: { full: 96, reduced: 64 } },
+};
+/** Teto da memória das formas de perto dos navios de uma cena, em MB: quatro escunas, medidas na placa alvo (~78). */
+export const SHIP_MEMORY_LIMIT = 80;
 /** Pixels do aparelho por casa a partir dos quais a forma de longe borraria. */
 const NEAR_FROM_PIXELS = 58;
 
-/** As nitidezes pedidas nesta visão, na ordem em que são assadas (a última é a que se quer ver). */
-export function shipPointsFor(pixelsPerCell: number, quality: MapQuality): number[] {
-  return pixelsPerCell > NEAR_FROM_PIXELS ? [SHIP_FAR_POINTS, SHIP_NEAR_POINTS[quality]] : [SHIP_FAR_POINTS];
+/** O que decide a nitidez: o zoom, a qualidade do mapa e se os navios da cena passam do teto de memória. */
+export interface ShipView {
+  pixelsPerCell: number;
+  quality: MapQuality;
+  crowded: boolean;
+}
+
+/** As nitidezes de uma peça nesta visão, na ordem em que são assadas (a última é a que se quer ver). */
+export function shipPointsFor(kind: ShipKind, piece: ShipPiece, { pixelsPerCell, quality, crowded }: ShipView): number[] {
+  if (pixelsPerCell <= NEAR_FROM_PIXELS) return [SHIP_FAR_POINTS];
+  const { full, reduced } = NEAR_POINTS[kind][piece];
+  // é o galeão que cede: a escuna pesa a metade
+  return [SHIP_FAR_POINTS, quality === "light" || (crowded && kind === "galleon") ? reduced : full];
 }
 
 /** Tamanho da textura assada (px). */
-export function shipBakeSize(ship: Pick<Ship, "kind" | "size">, points: number): { width: number; height: number } {
-  const { reachX, reachY } = shipBox(ship);
+export function shipBakeSize(ship: Pick<Ship, "kind" | "size">, piece: ShipPiece, points: number): { width: number; height: number } {
+  const { reachX, reachY } = shipBox(ship, piece);
   return { width: Math.ceil(reachX * 2 * points), height: Math.ceil(reachY * 2 * points) };
 }
+
+/** Memória das formas de perto dos navios (MB): duas texturas de 4 bytes por ponto em cada peça, escondida ou não. */
+export function shipMemory(ships: Pick<Ship, "kind" | "size">[], crowded: boolean): number {
+  let bytes = 0;
+  for (const ship of ships) {
+    for (const piece of SHIP_PIECES) {
+      const points = shipPointsFor(ship.kind, piece, { pixelsPerCell: Infinity, quality: "auto", crowded });
+      const { width, height } = shipBakeSize(ship, piece, points[points.length - 1]);
+      bytes += width * height * 8;
+    }
+  }
+  return bytes / 2 ** 20;
+}
+
+/** Os navios da cena não cabem no teto na nitidez cheia: os galeões passam para a reduzida. */
+export const shipsCrowded = (ships: Pick<Ship, "kind" | "size">[]) => shipMemory(ships, false) > SHIP_MEMORY_LIMIT;
 
 /**
  * Pontos assados por quadro: a escuna grande de perto (~1,3 milhão de pontos por peça) leva ~68 ms na integrada do
  * notebook; em faixas deste tamanho cada quadro gasta ~3 ms.
  */
 const BAKE_POINTS_PER_FRAME = 90_000;
+/** Cada ponto do casco do galeão custa ~1,5 vez o da escuna. */
+export const shipBakeBudget = (kind: ShipKind, piece: ShipPiece) => (kind === "galleon" && piece === "hull" ? 60_000 : BAKE_POINTS_PER_FRAME);
 
 /** Linhas da próxima faixa de uma textura com `width` × `height` e `done` linhas prontas, com `budget` pontos no quadro. */
 export function shipBakeRows(width: number, height: number, done: number, budget = BAKE_POINTS_PER_FRAME): number {

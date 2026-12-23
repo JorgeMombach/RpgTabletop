@@ -1134,7 +1134,10 @@ export class GroundRenderer {
       time,
       width,
       height,
-      (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT),
+      (lightWidth, lightHeight) => {
+        this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT);
+        this.ships.drawRigShadows(view, lightWidth, lightHeight, this.light.scene, this.heights.output, (x, y) => this.props.reliefHeight(x, y));
+      },
       this.heights.output,
       this.effects.lights(),
       this.effects.darkness(),

@@ -198,7 +198,7 @@ Hit galleonHull(vec2 q, float seed) {
   }
 #endif
   // longe do casco: só a âncora e o turco, na proa, saem mais de 0,3
-  if (outer < (q.x > 5.5 + s ? -0.75 : -0.32)) { o.sd = max(o.sd, outer); return o; }
+  if (outer < (q.x > 5.5 + s ? -0.75 : -0.6)) { o.sd = max(o.sd, outer); return o; }
 
   // --- costado: do convés à água, com duas cintas grossas, portinholas e a boca dos canhões de baixo ---
   float deck = gDeck(q.x), rail = deck + G_RAIL, castle = deck > G_WAIST + 0.1 ? 1.0 : 0.0;
