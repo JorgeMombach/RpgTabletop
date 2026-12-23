@@ -111,6 +111,68 @@ Desenho aprovado pelo dono, com uma mudança: os três objetos que faltavam (cac
 
 **Desempenho:** o grande com tudo no *Muitas* tem de 260 a 290 objetos (o teto do ar livre é 450). Gerar leva uns 0,4 s com a pintura e 0,06 s na prévia. No notebook, sem clima e com tempestade de areia, parado, arrastando e no zoom: de 59 a 60 fps, p95 de até 17 ms, igual à floresta grande (`docs/desempenho/2026-12-22-b68-deserto.json`).
 
+### Fazenda (B-68, 2026-12-22, desenho; espera a aprovação do dono)
+
+**A cena.** Um sítio à beira da estrada: a casa e o celeiro em volta de um terreiro de terra batida, onde a luta acontece, com os campos plantados atrás e dos lados, a horta e o curral cercados, montes de feno, poço e carroça. É diferente do *Campo* (natureza, com um trecho de cerca): aqui quase tudo foi feito por gente. Exemplo de planta no médio (o gerador varia, espelha e vira):
+
+![Planta de exemplo da fazenda](fazenda-planta.svg)
+
+| Linha | Níveis | O que muda |
+|---|---|---|
+| Plantações | Poucas · Normal · Muitas | quanto do mapa é plantado (por volta de 8%, 13% e 17% no grande; 15%, 25% e 35% no pequeno) e em quantos campos: 1 a 2, 2 a 3, 3 a 4, mais a horta |
+| Construções | Casa · Casa e celeiro · Sítio completo | escolha, como a *Entrada*: só a casa (2 cômodos); casa e celeiro; casa maior (3 a 4 cômodos), celeiro com baias e um barracão. No pequeno, o terceiro nível não tem o barracão |
+| Árvores | Poucas · Normal · Muitas | bosquetes nos cantos e uma linha de árvores na divisa |
+| Decorações | Poucas · Normal · Muitas | feno, carroça, barris, sacos, lenha, flores e capim; do *Normal* para cima, espantalho e curral com cocho |
+
+**Receita, na ordem em que é decidida:**
+
+1. **Estrada e terreiro.** A estrada (3 casas, terra batida) acompanha um lado comprido, serpenteando pouco. Uma entrada de 2 casas sai dela até o terreiro, com a placa no encontro. O terreiro é uma mancha arredondada de terra batida, um pouco maior que a área de luta.
+2. **Casa e celeiro**, um de cada lado do terreiro (ou em L), com a porta virada para ele. São prédios por blocos, como a taverna: paredes de madeira (a casa, às vezes, de pedra), portas, janelas e piso de tábuas; o celeiro tem chão de terra batida, portão de 2 casas e baias de cerca por dentro.
+3. **Campos**, em retângulos de 6 × 4 a 14 × 8 casas onde sobra lugar, longe da estrada e do terreiro. Cada campo tem uma cultura só (trigo ou milho), com as fileiras deitadas ou em pé. A horta (de 4 × 2 a 8 × 3) fica perto da casa.
+4. **Cercas** (parede `fence`): em volta da horta e do curral, com abertura ou porteira, e em um ou dois lados dos campos. Nenhuma fecha uma área sem passagem.
+5. **Enfeites e árvores** no que sobra, pelas peças do ar livre (`plantGroves`, `scatterClutter`).
+
+**Exceção à régua de qualidade.** A regra 1 (nada de linha reta nem de fileira no ar livre) não vale para o campo plantado: fileira é o que faz ler como plantação. Para não parecer feito por máquina, a borda da terra é irregular, as sementes variam, faltam faixas aqui e ali (na beira e em falhas) e um campo pode estar meio colhido, só com a terra e feno em cima. O resto da cena segue a régua inteira.
+
+**Chão andável e área de luta.** Tudo se anda, inclusive as plantações (o app não calcula movimento, ADR-06). A área de luta é o terreiro: 8 × 8 (6 × 6 no pequeno), sem planta nem nada que tape a visão. Casa, celeiro, curral e horta se alcançam a partir dela.
+
+**Luz.** Cena aberta (`indoor: false`), como a taverna: a luz segue a hora. O telhado invisível cobre a casa e o celeiro, então dentro não há sombra de sol e ele entra pelas janelas; curral e horta, cercados, ficam ao ar livre. Dentro, a mesma régua da taverna (toda casa a até 3/4 do alcance de uma luz): lareira e velas na casa, lanternas no celeiro. Fora, uma lanterna em cada porta e nada nos campos: de noite, a plantação escura é parte da graça. O sítio completo do grande deve usar umas 15 das 40 luzes.
+
+**Moldura** de madeira, clima com o mestre.
+
+**Animais: a recomendação é não pôr.** Um bicho parado, desenhado no mapa, parece um token e o jogador tenta falar com ele ou atacá-lo; no fim do combate ele continua no mesmo lugar. O curral com cocho e feno já conta que há animais, e o mestre põe os que quiser como mobs.
+
+#### O que sai com o que já existe, e o que falta
+
+Já existe: paredes, portas, portão, janelas, cerca, pisos e telhado; poço, carroça, barris, caixotes, sacos, tábuas, tronco e toco (lenha), cerca solta, placa, árvores, flores e capim; e a mobília de dentro (cama, mesa, bancos, fogão, lareira, prateleira).
+
+Sem objetos novos, os campos seriam manchas de terra com capim, e a cena leria como o *Campo* com duas casas. Faltam sete, desenhados na [página de teste](objetos-fazenda-teste.html) (GLSL em `objetos-fazenda-glsl.js`), ao lado dos objetos do app:
+
+| Objeto | Tipo | Para quê | Serve depois para |
+|---|---|---|---|
+| Trigo | `wheat` | campo; faixa de 2 × 1 casas | arredores dos portões |
+| Milho | `corn` | campo alto; faixa de 2 × 1 | arredores dos portões |
+| Horta | `vegetables` | repolhos ou abóboras; faixa de 2 × 1 | quintais da cidade |
+| Monte de feno | `haystack` | terreiro, campo colhido | estábulo |
+| Fardos de feno | `hayBales` | celeiro, cobertura baixa | estábulo, mercado |
+| Cocho | `trough` | curral; água ou ração | portões e estalagem da cidade |
+| Espantalho | `scarecrow` | no meio do campo | — |
+
+**Plantação por faixas.** Um objeto por casa estouraria o teto do ar livre (450): só os campos do grande no *Muitas* são umas 400 casas. Em faixas de 2 × 1 que se encostam são uns 200 objetos, e sobram 250 para o resto. As faixas não têm chão próprio: a terra é do terreno (*terra escura* ou *terra*, a escolher em foto). Elas entram de cima para baixo na tela, para a da frente cobrir a de trás.
+
+**Prédios reaproveitáveis.** Paredes, portas e janelas a partir de regiões hoje moram em `tavern.ts`. Na fase 2 passam para um módulo comum (`building.ts`), sem mudar o resultado da taverna, e a planta da casinha (1 a 4 cômodos, com a mobília por lugares) nasce separada da fazenda. Os portões e a cidade usam as duas.
+
+**Desempenho, o que vigiar.** O preparo de uma forma, na página (acabamento cheio, até 560 px), no notebook de placa integrada: trigo e milho 17 ms, horta 9, fardos 8, feno 5, espantalho 4, cocho 3 (carroça do app 1,4). No app a imagem é menor (328 px), então deve cair para uns 6 a 9 ms no trigo e no milho: ainda acima dos ~3 ms por quadro que o app reserva. Por isso o gerador usa poucas sementes por cultura (4 a 6, repetidas no campo): cada desenho é preparado uma vez só. Na fase 2 mede-se isso no app e, se preciso, as formas são aliviadas. A régua é a de sempre: o grande com tudo no *Muitas* a pelo menos 58 fps, p95 de até 17 ms.
+
+**Vento.** Trigo e milho entram nas plantas que balançam (`PLANT_SWAY`), se a emenda entre as faixas não abrir.
+
+**Escolhas do dono, com a recomendação:**
+
+1. Os sete objetos entram junto com o gerador? *Sim, como no deserto.*
+2. Animais? *Não; ficam com o mestre, como mobs.*
+3. O milho tapa a visão? *Não: seriam dezenas de bloqueios pesando na névoa e na luz. O mestre liga em um ou outro objeto, se quiser emboscada.*
+4. Fazenda atacada (cerca quebrada, sangue, carroça tombada) como sorteio, à maneira do marco do deserto? *Não agora: a cena sai em paz, que serve a mais histórias.*
+
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 
 Pedido do dono: a taverna ocupava o mapa inteiro como uma caixa, com um salão enorme e os quartos num canto, e o lado de fora era uma faixa de 2 casas. Agora o prédio fica na parte de trás do mapa, com tamanho que acompanha o mapa (de uns 25% a 80% da área), e na frente vem um **pátio** até a moldura: o chão do ar livre (grama, grama seca e terra em manchas), um terreiro e um caminho de terra batida da porta até a borda, árvores e arbustos nas beiradas, capim, flores e pedras, às vezes poço, carroça e placa, pilhas encostadas na parede de fora e lanternas na porta e na frente das alas.
