@@ -50,7 +50,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/` (gerador), `water.ts`, `terrain.ts`, diário ([design/diario.md](design/diario.md)); ligado ao B-35 (mesmo jeito de gerar).
 - **Notas:** —
 
-### B-37 — Navio: escuna primeiro, galeão depois (G) · em andamento (desenho da escuna aprovado; falta passar para o app)
+### B-37 — Navio: escuna primeiro, galeão depois (G) · em andamento (fase 1 de 4 feita: servidor; próxima: desenho no mapa)
 - **Por quê:** o dono quer um navio de verdade (escuna, galeão) além dos barcos do B-28. Num navio o convés costuma ser o palco do combate (abordagem), então ele não é só um objeto grande.
 - **O que pesa no desenho (levantado em 2026-12-13):**
   - **Tamanho:** escuna 6 a 8 casas, galeão 10 a 14. O objeto assado de hoje (até 600 px) fica borrado nesse tamanho, e assar maior pesa na placa integrada. Caminhos: navio em pedaços (proa, meio e popa, cada um assado) ou um assado maior só para ele. Medir.
@@ -65,7 +65,8 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Recomendação:** nem objeto nem piso, e sim peça do mapa com lista própria (`ships`), como as pontes: o casco no chão, embaixo do grid, e a mastreação à parte. Cada peça numa textura retangular de 128 pontos por casa (19,4 MB na escuna de 14 casas, 9,2 na de 8).
   - **Tamanho (dono, 2026-12-22):** gostou do desenho, mas 8 casas ficou pequeno ("um caiaque tunado") e a de 3 fileiras, gorda. Refeita com **14 casas por 3 fileiras**; a de 8 por 2 ficou como versão pequena, na mesma forma (`uHalf`, `bySize`). Proposta: o galeão passa a 20 a 24 casas (o "10 a 14" acima ficou velho).
   - **Aprovado (dono, 2026-12-22):** a escuna de 14 casas e as escolhas de `navio.md`, todas como recomendado (a pequena entra junto; mastreação embaixo dos tokens, com opção de esconder; mover o navio não leva os tokens).
-  - **Falta:** as 4 fases de `navio.md`; a primeira é contrato, ações, arquivo de sessão e filtro, com testes, e o ADR com número. Baixar a compilação do programa de desenho (5,5 s na página; as formas estão em 1,4 e 1,0 s). Preparar o navio em faixas (~68 ms na placa integrada). O desempenho no app ainda não foi medido.
+  - **Fase 1 feita (2026-12-22):** `shared/src/ship.ts` (`Ship`, `SHIP_HULLS`, `shipEnds`), `server/src/actions/ships.ts` (`ship:add/update/remove`), arquivo de sessão, envio para todos como as pontes, traduções e [ADR-26](adr/ADR-26-navio-como-peca-do-mapa.md). Com moldura, proa e popa ficam dentro; navio que já ficou fora ainda esconde as velas e varia. Nada aparece na tela ainda, e não há como pôr navio pela interface. Desfazer (`mapHistory.ts`) entra com a ferramenta, na fase 3.
+  - **Falta:** as fases 2 a 4 de `navio.md`. Na fase 2, o token que pousa no convés não pode respingar água: `landingGroundAt` (`client/src/map/tokenMove.ts`) já trata a ponte e precisa tratar o navio. Na junção: índice da SPEC (ADR-26), CHANGELOG e roteiro da 2.20 (só quando houver o que ver). Baixar a compilação do programa de desenho (5,5 s na página; as formas estão em 1,4 e 1,0 s). Preparar o navio em faixas (~68 ms na placa integrada). O desempenho no app ainda não foi medido.
   - **Armadilhas:** a distância guardada tem que ser a do casco inteiro, não a de cada faixa (senão a cinta aparece também no convés); calcular a cor completa duas vezes por ponto, para suavizar emendas, levou a compilação de 4 para 11 s; sombra de peça suspensa por varredura de altura saiu listrada, e por planos ficou limpa e mais barata.
 
 ### B-69 — MCP e plugins: criar cenas conversando com a IA (GG) · ideia (bem para o fim, falta desenho)

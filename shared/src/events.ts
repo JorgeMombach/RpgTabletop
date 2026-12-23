@@ -44,6 +44,7 @@ import type {
   GameClock,
 } from "./types";
 import type { Bridge } from "./bridge";
+import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
@@ -467,6 +468,13 @@ export interface ActionPayloads {
   "bridge:add": Omit<Bridge, "id">;
   "bridge:update": { id: string } & Partial<Omit<Bridge, "id">>;
   "bridge:remove": { ids: string[] };
+  /**
+   * Mestre: navios (docs/design/navio.md): pôr, mudar e apagar. Sem `size`, a escuna grande; sem `rotation`, proa para a
+   * direita; sem `seed`, sorteada; sem `rigging`, com mastros e velas.
+   */
+  "ship:add": Pick<Ship, "kind" | "col" | "row"> & Partial<Omit<Ship, "id">>;
+  "ship:update": { id: string } & Partial<Omit<Ship, "id">>;
+  "ship:remove": { ids: string[] };
   "stair:add": Omit<Stair, "id">;
   "stair:update": { id: string } & Partial<Omit<Stair, "id">>;
   "stair:remove": { ids: string[] };
@@ -770,6 +778,8 @@ export const LIMITS = {
   /** Pontes por cena e comprimento de uma ponte (casas). */
   bridges: 64,
   bridgeLength: { min: 1, max: 40 },
+  /** Navios por cena: cada um tem textura própria na placa (até 19,4 MB). */
+  ships: 4,
   /** Escadas por cena (docs/design/escadas.md): comprimento do caminho e pontos dele; comprimento da escada de mão (casas). */
   stairs: 64,
   stairLength: { min: 1, max: 40 },

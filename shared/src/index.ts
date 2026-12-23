@@ -20,6 +20,7 @@ export * from "./wallJoin";
 export * from "./wallSnap";
 export * from "./currentLine";
 export * from "./bridge";
+export * from "./ship";
 export * from "./stair";
 export * from "./wallCut";
 export * from "./relief";

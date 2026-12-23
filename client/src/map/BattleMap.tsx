@@ -292,6 +292,7 @@ const MAP_BATTLE_KEYS = [
   "chests",
   "props",
   "bridges",
+  "ships",
   "stairs",
   "currents",
   "lootCount",

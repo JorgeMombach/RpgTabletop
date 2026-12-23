@@ -22,6 +22,7 @@ import { mapTorchHandlers } from "./mapTorches";
 import { chestHandlers } from "./chests";
 import { propHandlers } from "./props";
 import { bridgeHandlers } from "./bridges";
+import { shipHandlers } from "./ships";
 import { stairHandlers } from "./stairs";
 import { weatherHandlers } from "./weather";
 import { tableHandlers } from "./tables";
@@ -53,6 +54,7 @@ export const handlers: HandlerMap = {
   ...chestHandlers,
   ...propHandlers,
   ...bridgeHandlers,
+  ...shipHandlers,
   ...stairHandlers,
   ...ruleHandlers,
   ...soundHandlers,

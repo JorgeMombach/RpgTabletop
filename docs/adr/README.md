@@ -29,3 +29,4 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-23 — Contexto para agentes: núcleo pequeno, passo a passo sob demanda](ADR-23-contexto-para-agentes.md)
 - [ADR-24 — Saídas do mapa em blocos apresentados direto da placa](ADR-24-saidas-do-mapa-em-blocos.md)
 - [ADR-25 — Gerador de cena determinístico, no shared, sempre em cena nova](ADR-25-gerador-de-cena-deterministico.md)
+- [ADR-26 — Navio como peça do mapa, com o convés no chão](ADR-26-navio-como-peca-do-mapa.md)

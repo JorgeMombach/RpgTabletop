@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); nada disto está no app ainda. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor já tem os navios (fase 1), o desenho ainda não está no app. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
 
 ## Por quê
 
@@ -47,7 +47,7 @@ O limite de nitidez que preocupava no backlog vinha de guardar o desenho num qua
 1. **Casco e convés**, desenhados no chão, depois das pontes. O grid, as paredes, os objetos e os tokens ficam por cima.
 2. **Mastreação** (mastros, retrancas, velas recolhidas, enxárcias, gurupés e flâmula), desenhada depois dos objetos de baixo e, no padrão recomendado, antes dos tokens. Por ser separada, pode ser escondida ou trocada (velas abertas, no futuro) sem refazer o casco. A sombra dela cai solta no convés e na água, pela altura de cada parte.
 
-### Dados e ações (proposta)
+### Dados e ações (no app desde a fase 1)
 
 - `ships: Ship[]` por cena: `{ id, kind: "schooner", col, row, rotation, seed, size: "large" | "small", rigging: boolean }`.
 - `ship:add`, `ship:update` e `ship:remove`, só do mestre, validadas no servidor.
@@ -108,17 +108,11 @@ Aprovadas em 2026-12-22, todas como recomendado.
 
 ## Fases depois da aprovação
 
-1. Contrato, ações, arquivo de sessão e filtro, com testes no servidor.
+1. **Feita (2026-12-22):** contrato (`shared/src/ship.ts`), ações (`server/src/actions/ships.ts`), arquivo de sessão e filtro, com testes (`server/test/ships.test.ts`).
 2. Passe do navio no renderizador (casco no chão, mastreação depois dos objetos, alturas para a luz) e a compilação do desenho mais leve.
 3. Ferramenta, prévia, textos nos três idiomas.
 4. Medição na placa alvo com navio na cena e fechamento.
 
-## Rascunho de ADR (decisão aprovada, falta o número)
+## Decisão
 
-> **ADR-NN — Navio como peça do mapa, com o convés no chão**
->
-> - **Estado:** aceita pelo dono em 2026-12-22. Entra em `docs/adr/`, com número e linha no índice, na fase 1.
-> - **Contexto:** o navio é grande (14 casas; 8 na versão pequena) e o convés é palco de combate: precisa do grid, de tokens e de objetos por cima, e de ser movido e girado inteiro. Os objetos ficam por cima do grid e dividem um atlas feito para até 3,4 casas; o piso não gira, não se move e tem borda de 1/4 de casa.
-> - **Decisão:** o navio é uma peça do mapa com lista própria por cena (`ships`), como as pontes. A forma é assada em duas peças, casco e mastreação, cada uma numa textura retangular só dela, fora do atlas dos objetos. O casco é desenhado na saída do chão, embaixo do grid; a mastreação, depois dos objetos de baixo.
-> - **Alternativas:** objeto em pedaços; objeto assado maior no atlas; convés como material do piso (comparação em `docs/design/navio.md`).
-> - **Consequências:** o convés funciona como qualquer chão, sem regra nova para tokens, paredes ou objetos. Custa ações, ferramenta e passe novos, e até 19,4 MB de textura por navio na tela. O galeão reaproveita o mesmo caminho com outra forma. O navio não balança e, na primeira versão, não carrega o que está em cima.
+[ADR-26](../adr/ADR-26-navio-como-peca-do-mapa.md).

@@ -227,6 +227,7 @@ export const mapHandlers: HandlerMap = {
     battle.chests = [];
     battle.props = [];
     battle.bridges = [];
+    battle.ships = [];
     battle.stairs = [];
     battle.currents = [];
     // O terreno pintado também é do campo que se limpa.
