@@ -28,7 +28,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 **Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; possível: B-62 (celular). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
-### B-77 — Telhado que tapa a visão e a luz, como volume (M) · ideia (falta desenho)
+### B-77 — Telhado que tapa a visão e a luz, como volume (M) · em andamento (desenho)
 - **Por quê (dono, 2026-12-23):** na *Cidade* e nos *Portões*, quem está numa rua vê a outra por cima das casas, e isso vai incomodar no jogo. Na aprovação da cidade ficou para depois, só para fechar o desenho dela.
 - **Decisão do dono:** a casa vira um **volume** que barra visão, névoa e luz, como um objeto que trava a visão. Não é parede escondida embaixo do telhado: seria gambiarra e pesaria.
 - **Como está hoje:** objeto com *Atrapalha a visão* (árvore, pilar, estante) já entra na conta da visão, virando 8 segmentos em volta do pé (`propOccluders`, `shared/src/fog.ts`), usados no servidor (`sight.ts`) e na névoa do client (`BattleMap.tsx`). A casa de telhado não entra. A luz das tochas é cortada só pelas paredes (`lightBlockers`).
@@ -47,9 +47,10 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** com *Visão dos personagens*, quem está numa rua não vê a outra por cima das casas, nem os mobs de lá (o servidor não manda); a lanterna não clareia a rua de trás; a conta da visão na cidade grande não fica mais lenta que hoje; arraste e zoom na régua.
 - **Testes:** servidor (mob atrás da casa não chega ao jogador; casa torta e em L; casa com a opção desligada; sessão antiga); a mesma resposta que hoje para objetos, dentro de uma folga na beira; em tela, de dia e de noite; desempenho na cidade grande com e sem névoa.
 - **Onde mexer:** `shared/src/fog.ts`, `light.ts` e `house.ts`, `server/src/sight.ts` (a chave do que muda a visão) e `actions/houses.ts`, `client/src/map/BattleMap.tsx`, `map/house/` e `ground/lightPass.ts`; ADR-28 (hoje diz que a casa não bloqueia); skills `acao-nova` e `desempenho`.
-- **Notas:** —
+- **Notas:** o dono aprovou o caminho em 2026-12-23 e quer a casa com o mesmo comportamento da muralha: ela se vê, mas não se vê através dela.
+  - **Muralha conferida (2026-12-23, `sightCells` nas cenas *Portões* médias, 3 níveis de muralha):** já tapa a visão. Longe do portão, quem está fora não vê a cidade. Em frente ao portão, com as folhas de madeira abertas, vê só o cone que passa por ele, porque a grade de ferro deixa ver mesmo fechada; com as folhas fechadas, não vê nada da cidade. As ameias deixam ver de propósito (as torres e a passarela). Não mudar isso; vale um teste que garanta.
 
-### B-76 — Objetos por categoria (M) · ideia (falta desenho; o dono quer junto do B-77)
+### B-76 — Objetos por categoria (M) · em andamento (desenho)
 - **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 77 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.
 - **Proposta (a validar com o dono):** separar por assunto, por exemplo *Natureza*, *Fazenda*, *Taverna e casa*, *Cidade e guarda*, *Masmorra e ruína*, *Barcos e água*, com um campo de busca no alto do painel.
 - **Perguntas para o desenho:** abas, filtro ou seções que abrem e fecham; um objeto pode estar em mais de uma categoria (o barril serve na taverna e no barco); vale ter *Usados há pouco*; a categoria aparece também na busca Ctrl+K.
