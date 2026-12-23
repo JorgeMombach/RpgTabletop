@@ -334,6 +334,9 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Tamanho de cena inválido.": ["Invalid scene size.", "Tamaño de escena no válido."],
   "Densidade inválida.": ["Invalid density.", "Densidad no válida."],
   "Semente inválida.": ["Invalid seed.", "Semilla no válida."],
+  // Mundo (docs/design/mundo.md).
+  "Opção de mundo inválida.": ["Invalid world option.", "Opción de mundo no válida."],
+  "Mundo inválido.": ["Invalid world.", "Mundo no válido."],
   "Limite de {n} condições por combatente.": ["Limit of {n} conditions per combatant.", "Límite de {n} condiciones por combatiente."],
   "Limite de {n} desenhos no mapa: apague alguns.": ["Limit of {n} drawings on the map: erase some.", "Límite de {n} dibujos en el mapa: borra algunos."],
   "Limite de {n} efeitos no mapa.": ["Limit of {n} effects on the map.", "Límite de {n} efectos en el mapa."],

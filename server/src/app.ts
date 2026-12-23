@@ -19,6 +19,7 @@ import {
   type ReliefBroadcast,
   type TerrainBroadcast,
   type ServerToClientEvents,
+  type WorldGround,
   APP_VERSION,
 } from "@rpg/shared";
 import { handlers } from "./actions";
@@ -229,6 +230,11 @@ export function createApp(opts: AppOptions) {
     return { reset: false, chunks: Object.fromEntries([...store.reliefDirty].map((key) => [key, relief[key] ?? null])) };
   }
 
+  /** A terra do mundo da cena (`null` = cena comum). Vai inteira: não muda depois de criada. */
+  function worldGround(): WorldGround | null {
+    return store.game.battle.world?.ground ?? null;
+  }
+
   // As ações juntam os envios de uma rajada num só (B-70); o resto (entrar, carregar, sair...) envia na hora.
   const broadcastQueue = createBroadcastQueue(sendState);
   function broadcast() {
@@ -261,6 +267,10 @@ export function createApp(opts: AppOptions) {
     if (store.floorsDirty === "all" || store.floorsDirty.size > 0) {
       io.to(SESSION_ROOM).emit("floors", floorsPayload(false));
       store.floorsDirty = new Set();
+    }
+    if (store.worldDirty) {
+      io.to(SESSION_ROOM).emit("world", worldGround());
+      store.worldDirty = false;
     }
     // Diário da campanha (Passo 14): fora do estado, só quando muda; cada um recebe o que pode ler.
     const journalChanged = store.journalVersion !== sentJournalVersion;
@@ -325,6 +335,7 @@ export function createApp(opts: AppOptions) {
     socket.emit("terrain", terrainPayload(true));
     socket.emit("relief", reliefPayload(true));
     socket.emit("floors", floorsPayload(true));
+    socket.emit("world", worldGround());
     return { ok: true, self: toPublic(player), sessionToken: player.token };
   }
 

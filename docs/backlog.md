@@ -46,7 +46,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** a crista das dunas (`duneWave`) depende da posição, não da semente; depois de recarregar a página, os objetos novos demoram alguns segundos na fila de compilação (foto cedo demais sai sem eles).
   - Fazenda, portões e cidade continuam sem desenho.
 
-### B-36 — Gerador de mundo: mapa de continentes (G) · em andamento (caminho e edição aprovados; desenho dos lugares esperando o dono ver)
+### B-36 — Gerador de mundo: mapa de continentes (G) · em andamento (fase 1 de 4 feita: servidor; próxima: desenho no mapa, janela e botão do jogador)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
 - **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
 - **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
@@ -58,8 +58,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Decidido (dono, 2026-12-23):** mundo em dados com desenho próprio; estilos *Ilustrado* e *Pergaminho*; nomes inventados, mas tudo editável (arrastar, renomear e criar cidades, nomes e marcadores); o mestre escolhe se o marcador é secreto; pincel de terra e serra em item separado.
   - **Segunda rodada da página (2026-12-23):** montanhas, cidades e vilas refeitas (`docs/design/mundo-simbolos.js`), dez lugares, 22 ícones de marcador (`docs/design/mundo-icones.js`) ou imagem do mestre, e a edição com *Desfazer* (aprovada).
   - **Terceira rodada (2026-12-23):** os dez lugares refeitos como gravura de mapa antigo, porque ainda pareciam desenho animado. Cada um é desenhado uma vez e guardado em imagem por semente, estilo e tamanho.
-  - **Falta:** o dono aprovar o desenho novo e responder às seis perguntas de *Falta decidir*, em `mundo.md`. Depois, fases 1 a 3 (o ADR-27 vira arquivo na fase 1).
-  - **Armadilhas:** o desenho do mundo leva de 26 a 75 ms, então no app tem que ficar guardado em imagem durante o arraste. Gerar leva de 0,9 a 1,5 s e precisa baixar antes de rodar no servidor. Guardar só a semente não serve: as receitas mudam entre versões (ADR-25). Página que confere o gerador precisa de `<meta charset="utf-8">`, senão os acentos dos nomes parecem diferença entre Node e navegador.
+  - **Aprovado (dono, 2026-12-23):** o desenho em gravura; botão *Mapa do mundo* do jogador; gerar a batalha a partir do ponto; marcador *O grupo está aqui*; importar o mapa do mestre logo depois da edição. O estilo *Relevo* sai.
+  - **Fase 1 feita (2026-12-23):** gerador em `shared/src/worldGen/` (portado de `mundo-gerar.js`, com nomes em pt-BR, en e es), tipos em `shared/src/world.ts`, ação `world:generate` e leitura do arquivo em `server/src/actions/world.ts`, evento `world` com a terra, filtro do jogador em `view.ts`. ADR-27. Testes em `server/test/world.test.ts`. Ainda não há tela: nenhum botão cria um mundo.
+  - **Medido (pacote do esbuild, notebook):** gerar, uns 0,43 s (era de 0,8 a 1,5); 0,6 MB por mundo no arquivo e no envio. 60 mundos variados: todos passam na leitura do arquivo, nenhuma cidade na água, no máximo 30 nomes, 13 cidades e 88 rios.
+  - **Falta:** fases 2 a 4 de `mundo.md` e o dono dizer se quer mais de um mundo por sessão (só pesa quando entrar o botão do jogador). O desenho parte de `readGround` e `readRiver`, que refazem costa, biomas e curvas dos rios.
+  - **Cuidado:** `world.test.ts` tem a soma de um mundo de referência; mudar a receita de propósito pede trocar o valor. As sementes da página não dão o mesmo mundo no app (contas refeitas para ficarem rápidas).
+  - **Armadilhas:** o desenho do mundo leva de 26 a 75 ms, então no app tem que ficar guardado em imagem durante o arraste. Guardar só a semente não serve: as receitas mudam entre versões (ADR-25). Página que confere o gerador precisa de `<meta charset="utf-8">`, senão os acentos dos nomes parecem diferença entre Node e navegador.
 
 ### B-37 — Navio: escuna primeiro, galeão depois (G) · em andamento (fase 1 de 4 feita: servidor; próxima: desenho no mapa)
 - **Por quê:** o dono quer um navio de verdade (escuna, galeão) além dos barcos do B-28. Num navio o convés costuma ser o palco do combate (abordagem), então ele não é só um objeto grande.

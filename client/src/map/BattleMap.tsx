@@ -301,6 +301,7 @@ const MAP_BATTLE_KEYS = [
   "weather",
   "fog",
   "sight",
+  "world",
 ] as const satisfies readonly (keyof ClientState["battle"])[];
 /** As rolagens (pedido, reações, trava) só valem para os painéis de dados. */
 const MAP_BATTLE_IGNORED = ["rolls"] as const satisfies readonly (keyof ClientState["battle"])[];

@@ -113,6 +113,8 @@ export class Store {
   reliefDirty: Set<string> | "all" = new Set();
   /** Piso a mandar no próximo envio (como o relevo). */
   floorsDirty: Set<string> | "all" = new Set();
+  /** A terra do mundo mudou (troca de cena, arquivo aberto): vai inteira no próximo envio. */
+  worldDirty = false;
   /** Arquivos de áudio da pasta (lista lida no começo e quando o mestre atualiza). */
   soundLibrary: string[] | null = null;
   /** Antispam dos jogadores (E26); os testes zeram para rolar em sequência. */

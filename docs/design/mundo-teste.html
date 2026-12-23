@@ -40,7 +40,7 @@
 <body>
 <header>
   <button id="variar">Variar</button>
-  <div class="group" id="estilo"><b>Estilo</b><button data-v="relevo">Relevo</button><button data-v="ilustrado">Ilustrado</button><button data-v="pergaminho">Pergaminho</button></div>
+  <div class="group" id="estilo"><b>Estilo</b><button data-v="ilustrado">Ilustrado</button><button data-v="pergaminho">Pergaminho</button></div>
   <div class="group" id="forma"><b>Terras</b><button data-v="continents">Continentes</button><button data-v="single">Continente único</button><button data-v="archipelago">Arquipélago</button><button data-v="inland">Mar interior</button></div>
   <div class="group" id="mar"><b>Mar</b><button data-v="low">Pouco</button><button data-v="normal">Normal</button><button data-v="high">Muito</button></div>
   <div class="group" id="montanhas"><b>Montanhas</b><button data-v="low">Poucas</button><button data-v="normal">Normal</button><button data-v="high">Muitas</button></div>
@@ -60,7 +60,7 @@
 <script src="mundo-icones.js"></script>
 <script src="mundo-desenho.js"></script>
 <script>
-// Estado pela URL, para foto repetível: ?semente=7&estilo=relevo&forma=continents&x=320&y=200&zoom=2&foto=1 (foto=1 esconde os
+// Estado pela URL, para foto repetível: ?semente=7&estilo=ilustrado&forma=continents&x=320&y=200&zoom=2&foto=1 (foto=1 esconde os
 // botões; x, y = meio da visão em pontos do mundo; zoom = quantas vezes o mapa inteiro).
 const query = new URLSearchParams(location.search);
 const state = { estilo: "ilustrado", forma: "continents", mar: "normal", montanhas: "normal", clima: "temperate", nomes: "1", marcadores: "1", quem: "mestre" };

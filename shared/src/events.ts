@@ -50,6 +50,8 @@ import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
 import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
+import type { WorldGround, WorldStyle } from "./world";
+import type { WorldGenOptions } from "./worldGen/options";
 
 export interface JoinPayload {
   name: string;
@@ -574,6 +576,8 @@ export interface ActionPayloads {
   "scene:add": { name: string };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
   "scene:generate": SceneGenOptions & { name: string };
+  /** Mestre: cena nova com um mundo gerado (docs/design/mundo.md), o mesmo da prévia; não troca para ela. */
+  "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -688,6 +692,8 @@ export interface ServerToClientEvents {
   relief: (payload: ReliefBroadcast) => void;
   /** Piso: como o relevo, por evento próprio. */
   floors: (payload: FloorBroadcast) => void;
+  /** A terra do mundo da cena (`null` = cena comum): ao entrar e quando muda. */
+  world: (ground: WorldGround | null) => void;
   toast: (toast: Toast) => void;
   /** Efeito sonoro de uma vez, para todos (E25). */
   "sound:sfx": (source: SoundSource) => void;
@@ -780,6 +786,13 @@ export const LIMITS = {
   bridgeLength: { min: 1, max: 40 },
   /** Navios por cena: cada um tem textura própria na placa (até 19,4 MB). */
   ships: 4,
+  /** Mundo (docs/design/mundo.md): nomes, lugares e rios; letras de cada nome; números de um rio (x, y, água) e da linha de um nome. */
+  worldLabels: 80,
+  worldPlaces: 60,
+  worldText: 60,
+  worldRivers: 400,
+  worldRiverNumbers: 900,
+  worldPathNumbers: 80,
   /** Escadas por cena (docs/design/escadas.md): comprimento do caminho e pontos dele; comprimento da escada de mão (casas). */
   stairs: 64,
   stairLength: { min: 1, max: 40 },

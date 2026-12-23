@@ -1,0 +1,136 @@
+import { randomUUID } from "node:crypto";
+import {
+  generateWorld,
+  LIMITS,
+  parseWorldGenOptions,
+  validGroundLayers,
+  WORLD_COLS,
+  WORLD_LABEL_KINDS,
+  WORLD_LABEL_SIZES,
+  WORLD_POINTS_PER_CELL,
+  WORLD_ROWS,
+  WORLD_STYLES,
+  WORLD_SYMBOLS,
+  type WorldGround,
+  type WorldLabel,
+  type WorldMap,
+  type WorldPlace,
+  type WorldRiver,
+  type WorldStyle,
+} from "@rpg/shared";
+import { fail, isRecord } from "../validate";
+import { requireGm } from "./combatants";
+import { addScene, emptyScene, requireSceneRoom, sceneName } from "./scenes";
+import type { HandlerMap } from "./types";
+
+/** A cena do mundo tem o tamanho dele, em casas (`WORLD_POINTS_PER_CELL` pontos cada). */
+const WORLD_FRAME = { cols: WORLD_COLS / WORLD_POINTS_PER_CELL, rows: WORLD_ROWS / WORLD_POINTS_PER_CELL, style: "wood" } as const;
+
+function oneOf<Choice extends string>(raw: unknown, choices: readonly Choice[]): Choice {
+  return choices.find((choice) => choice === raw) ?? fail("Mundo inválido.");
+}
+
+function numberIn(raw: unknown, min: number, max: number): number {
+  return typeof raw === "number" && raw >= min && raw <= max ? raw : fail("Mundo inválido.");
+}
+
+function wholeIn(raw: unknown, min: number, max: number): number {
+  return Number.isInteger(raw) ? numberIn(raw, min, max) : fail("Mundo inválido.");
+}
+
+function listOf(raw: unknown, max: number): unknown[] {
+  return Array.isArray(raw) && raw.length <= max ? raw : fail("Mundo inválido.");
+}
+
+function record(raw: unknown): Record<string, unknown> {
+  return isRecord(raw) ? raw : fail("Mundo inválido.");
+}
+
+function worldText(raw: unknown): string {
+  return typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.worldText) : fail("Mundo inválido.");
+}
+
+function worldId(raw: unknown): string {
+  return typeof raw === "string" && raw ? raw : fail("Mundo inválido.");
+}
+
+const parseStyle = (raw: unknown): WorldStyle => oneOf(raw, WORLD_STYLES);
+
+function parseRiver(raw: unknown): WorldRiver {
+  const river = record(raw);
+  if (typeof river.mouth !== "boolean") fail("Mundo inválido.");
+  const points = listOf(river.points, LIMITS.worldRiverNumbers);
+  if (points.length < 6 || points.length % 3 !== 0) fail("Mundo inválido.");
+  // x, y e água de cada ponto
+  const largest = [WORLD_COLS, WORLD_ROWS, WORLD_COLS * WORLD_ROWS * 4];
+  return { mouth: river.mouth, points: points.map((value, index) => numberIn(value, 0, largest[index % 3])) };
+}
+
+function parseGround(raw: unknown): WorldGround {
+  const { elevation, moisture, temperature, mountain, rivers } = record(raw);
+  if (typeof elevation !== "string" || typeof moisture !== "string" || typeof temperature !== "string" || typeof mountain !== "string") fail("Mundo inválido.");
+  const layers = { elevation, moisture, temperature, mountain };
+  if (!validGroundLayers(layers)) fail("Mundo inválido.");
+  return { ...layers, rivers: listOf(rivers, LIMITS.worldRivers).map(parseRiver) };
+}
+
+function parseLabel(raw: unknown): WorldLabel {
+  const label = record(raw);
+  const path = label.path === undefined ? undefined : listOf(label.path, LIMITS.worldPathNumbers);
+  if (path && (path.length < 4 || path.length % 2 !== 0)) fail("Mundo inválido.");
+  return {
+    id: worldId(label.id),
+    kind: oneOf(label.kind, WORLD_LABEL_KINDS),
+    text: worldText(label.text) || fail("Mundo inválido."),
+    x: numberIn(label.x, 0, WORLD_COLS),
+    y: numberIn(label.y, 0, WORLD_ROWS),
+    size: oneOf(label.size, WORLD_LABEL_SIZES),
+    ...(path && { path: path.map((value, index) => numberIn(value, 0, index % 2 === 0 ? WORLD_COLS : WORLD_ROWS)) }),
+    ...(label.hidden === true && { hidden: true }),
+  };
+}
+
+function parsePlace(raw: unknown): WorldPlace {
+  const place = record(raw);
+  return {
+    id: worldId(place.id),
+    symbol: oneOf(place.symbol, WORLD_SYMBOLS),
+    text: worldText(place.text),
+    x: numberIn(place.x, 0, WORLD_COLS),
+    y: numberIn(place.y, 0, WORLD_ROWS),
+    seed: wholeIn(place.seed, 0, 2 ** 31 - 1),
+    ...(place.hidden === true && { hidden: true }),
+  };
+}
+
+/** Mundo de uma cena, vindo do arquivo de sessão: tudo conferido e copiado. */
+export function parseWorld(raw: unknown): WorldMap {
+  const world = record(raw);
+  const labels = listOf(world.labels, LIMITS.worldLabels).map(parseLabel);
+  const places = listOf(world.places, LIMITS.worldPlaces).map(parsePlace);
+  if (new Set([...labels, ...places].map((item) => item.id)).size !== labels.length + places.length) fail("Mundo inválido.");
+  return { style: parseStyle(world.style), ground: parseGround(world.ground), labels, places };
+}
+
+export const worldHandlers: HandlerMap = {
+  "world:generate": (store, player, payload) => {
+    requireGm(player);
+    requireSceneRoom(store);
+    // Tudo validado antes de mexer no estado; o servidor refaz o mundo pela semente (o cliente não manda o mapa).
+    const options = parseWorldGenOptions(payload);
+    if (typeof options === "string") fail(options);
+    const name = sceneName(payload?.name);
+    const style = parseStyle(payload?.style);
+    const { ground, labels, places } = generateWorld(options);
+    const stored = emptyScene(store);
+    const { grid: _grid, ...map } = stored.map;
+    stored.map = { ...map, showGrid: false, frame: { ...WORLD_FRAME } };
+    stored.world = {
+      style,
+      ground,
+      labels: labels.map((label): WorldLabel => ({ ...label, id: randomUUID() })),
+      places: places.map((place): WorldPlace => ({ ...place, id: randomUUID() })),
+    };
+    return [addScene(store, name, stored)];
+  },
+};

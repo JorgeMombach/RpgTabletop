@@ -5,6 +5,8 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const SCENE_GEN_DIR = fileURLToPath(new URL("../../shared/src/sceneGen/", import.meta.url));
+/** O gerador de mundo (B-36) segue a mesma regra. */
+const WORLD_GEN_DIR = fileURLToPath(new URL("../../shared/src/worldGen/", import.meta.url));
 /** O gerador fora da pasta dele: a arandela presa na parede (masmorra e taverna) e a distância às paredes. */
 const SCONCE_FILE = fileURLToPath(new URL("../../shared/src/sconce.ts", import.meta.url));
 const SHARED_HELPERS = [SCONCE_FILE, fileURLToPath(new URL("../../shared/src/wallClearance.ts", import.meta.url))];
@@ -28,12 +30,14 @@ function inexactPowers(code: string): string[] {
   return [...code.matchAll(/[\w.)\]]+\s*\*\*\s*[\w.(]+/g)].map((match) => match[0]).filter((power) => !/^\d+\s*\*\*\s*\d+$/.test(power));
 }
 
-describe("gerador de cena: mesmas contas em qualquer motor", () => {
+describe("geradores de cena e de mundo: mesmas contas em qualquer motor", () => {
   it("nada de Math.random, hypot, seno, cosseno, atan2 nem potência fracionária", () => {
     const files = [
-      ...readdirSync(SCENE_GEN_DIR)
-        .filter((file) => file.endsWith(".ts"))
-        .map((file) => join(SCENE_GEN_DIR, file)),
+      ...[SCENE_GEN_DIR, WORLD_GEN_DIR].flatMap((dir) =>
+        readdirSync(dir)
+          .filter((file) => file.endsWith(".ts"))
+          .map((file) => join(dir, file)),
+      ),
       ...SHARED_HELPERS,
     ];
     const found: string[] = [];

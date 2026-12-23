@@ -21,6 +21,11 @@ import {
   type MapProp,
   type MapTorch,
   type Wall,
+  type WorldLabel,
+  type WorldMap,
+  type WorldPlace,
+  type WorldView,
+  WORLD_POINTS_PER_CELL,
 } from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { currentSight } from "./sight";
@@ -106,6 +111,8 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
       return anyEver(pts);
     },
     torch: (t: MapTorch) => anyEver([geometry.cellAt({ x: t.col, y: t.row })]),
+    /** Nome ou lugar do mundo, pelo ponto em que está. */
+    worldItem: ({ x, y }: { x: number; y: number }) => anyEver([geometry.cellAt({ x: x / WORLD_POINTS_PER_CELL, y: y / WORLD_POINTS_PER_CELL })]),
     chest: (c: MapChest) => anyEver([{ col: c.col, row: c.row }]),
     prop: (p: MapProp) => anyEver(cellsAroundPointIn({ x: p.col, y: p.row }, kind)),
     // Parede: aparece se alguma casa encostada nela (em qualquer canto do caminho) estiver revelada.
@@ -215,6 +222,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       weather: game.battle.weather,
       fog,
       sight: visible,
+      ...(game.battle.world && { world: worldFor(game.battle.world, gm ? null : sight.worldItem) }),
     },
     log: gm ? game.log : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => seenTargets(e.secret && e.roll ? blindEntry(e) : e, seen, seenEffects)),
     sceneId: game.sceneId,
@@ -276,6 +284,16 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
 /** Rolagem secreta na tela de quem rolou: às cegas, sem os dados nem o total (nem no texto). */
 function blindEntry(e: LogEntry): LogEntry {
   return { ...e, text: e.label ?? "", roll: { expr: e.roll!.expr, mode: e.roll!.mode, terms: [], total: 0 } };
+}
+
+/**
+ * Mundo para quem vai receber, sem a terra (vai por evento próprio). O jogador não recebe nome nem lugar só do mestre
+ * ou na parte coberta pela névoa (`uncovered`; `null` = mestre, recebe tudo).
+ */
+function worldFor({ style, labels, places }: WorldMap, uncovered: ((item: WorldLabel | WorldPlace) => boolean) | null): WorldView {
+  if (!uncovered) return { style, labels, places };
+  const forPlayer = (item: WorldLabel | WorldPlace) => !item.hidden && uncovered(item);
+  return { style, labels: labels.filter(forPlayer), places: places.filter(forPlayer) };
 }
 
 /**

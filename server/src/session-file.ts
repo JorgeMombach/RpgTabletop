@@ -62,6 +62,7 @@ import { parseBridge } from "./actions/bridges";
 import { parseShip } from "./actions/ships";
 import { parseStair } from "./actions/stairs";
 import { parseWall } from "./actions/walls";
+import { parseWorld } from "./actions/world";
 import { parseTable } from "./tables";
 import { parseClock, syncLight } from "./actions/clock";
 import { parseJournalEntry } from "./actions/journal";
@@ -662,6 +663,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     ...(b.relief !== undefined && { relief: parseReliefChunks(b.relief) }),
     // Arquivos anteriores aos pisos não têm.
     ...(b.floors !== undefined && { floors: parseFloorChunks(b.floors) }),
+    // Arquivos anteriores ao mundo não têm.
+    ...(b.world !== undefined && { world: parseWorld(b.world) }),
   };
 }
 
@@ -760,6 +763,7 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   markTerrain(store, "all");
   markRelief(store, "all");
   markFloors(store, "all");
+  store.worldDirty = true;
   // Disputa de loot não vai no arquivo: o baú volta aberto, no modo Pegar.
   store.lootCount = null;
   store.lootResults = null;

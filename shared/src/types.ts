@@ -7,6 +7,7 @@ import type { Stair } from "./stair";
 import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
+import type { WorldMap, WorldView } from "./world";
 
 export type Role = "gm" | "player";
 
@@ -981,6 +982,8 @@ export interface SceneContent {
   relief?: ReliefChunks;
   /** Piso da cena (docs/design/pisos.md). Ausente = sem piso. */
   floors?: FloorChunks;
+  /** Mapa de continentes (docs/design/mundo.md). Ausente = cena comum. */
+  world?: WorldMap;
 }
 
 /** Cena guardada (não ativa): o conteúdo dela e onde cada aliado estava nela. */
@@ -1061,6 +1064,8 @@ export interface GameState {
     relief?: ReliefChunks;
     /** Piso da cena. Ausente = sem piso. Vai por evento próprio, fora do estado. */
     floors?: FloorChunks;
+    /** Mapa de continentes. Ausente = cena comum. A terra vai por evento próprio (`world`); o resto, no estado. */
+    world?: WorldMap;
   };
   log: LogEntry[];
   /** Cenas da sessão, na ordem do painel; a ativa é `sceneId` (o conteúdo dela está em `battle`). */
@@ -1266,6 +1271,8 @@ export interface ClientState {
     fog: FogState;
     /** Casas que os aliados veem agora (visão dos personagens); vazio sem ela. Calculado, não guardado. */
     sight: Record<string, number[]>;
+    /** Mapa de continentes: estilo, nomes e lugares que a pessoa pode ver. A terra vai no evento `world`. */
+    world?: WorldView;
   };
   log: LogEntry[];
   /** Cena ativa (todos) e a lista de cenas (só o mestre: nome, se tem imagem e quantos mobs). */

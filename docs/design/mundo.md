@@ -1,6 +1,6 @@
 # Gerador de mundo: mapa de continentes (B-36)
 
-**Situação (2026-12-23):** caminho C aprovado pelo dono. Edição na página aprovada. Desenho dos lugares refeito como gravura, esperando o dono ver. Nada no código do app. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
+**Situação (2026-12-23):** caminho C aprovado pelo dono. Página aprovada (edição e desenho). Fase 1 feita (servidor); a próxima é a 2, desenho no mapa e janela. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
 
 ## Por quê
 
@@ -61,7 +61,7 @@ No painel **Construir**, ao lado de *Gerar cena*:
 │ Mar        ( Pouco  | Normal    | Muito  )        │
 │ Montanhas  ( Poucas | Normal    | Muitas )        │
 │ Clima      ( Frio   | Temperado | Quente )        │
-│ Estilo     ( Relevo | Ilustrado | Pergaminho )    │
+│ Estilo     ( Ilustrado | Pergaminho )             │
 │ [x] Sugerir nomes                                 │
 │ ┌──────────────── prévia ────────────────┐        │
 │ │        (o próprio mapa, pequeno)       │        │
@@ -77,7 +77,7 @@ No painel **Construir**, ao lado de *Gerar cena*:
 | Mar | Pouco · Normal · Muito | Parcela de terra (nos continentes: 46%, 37% e 27%), igual em toda semente |
 | Montanhas | Poucas · Normal · Muitas | Quantidade de serras |
 | Clima | Frio · Temperado · Quente | Quanto do mapa é gelo ou deserto; o norte é sempre mais frio |
-| Estilo | os três da página | Só o desenho; troca depois sem mexer no mundo |
+| Estilo | Ilustrado · Pergaminho | Só o desenho; troca depois sem mexer no mundo |
 | Sugerir nomes | sim · não | Com nomes inventados ou em branco |
 
 A semente não aparece, como em *Gerar cena*. Tamanho único: o mundo tem sempre 640 × 400 pontos.
@@ -101,23 +101,24 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 - O filtro é no servidor (`view.ts`): nome ou marcador secreto não sai de lá, com teste.
 - **Limite conhecido:** a forma das terras vai inteira para o jogador mesmo com névoa, como acontece hoje com a imagem do mapa. A névoa cobre na tela.
 
-## Como funciona por dentro (proposta)
+## Como funciona por dentro
 
 - **Gerador** em `shared/src/worldGen/`, função pura, no jeito do ADR-25: sorteio com semente e nenhuma função que varie entre motores.
 - **Receita:** contorno das terras → serras como linhas que fogem da costa → altura → rios → umidade (o vento vem do oeste e seca atrás da serra) → temperatura → biomas → nomes. O nível do mar sai do próprio mundo. Os rios seguem uma inundação que começa no mar e sobe, então todo rio desce até o mar ou até outro rio.
-- **O que a cena guarda** (`world`, opcional): estilo, altura (640 × 400, um byte por ponto; 0 é mar), umidade, temperatura e serra (320 × 200, um byte cada), rios como linhas, nomes e marcadores. Costa e biomas são recalculados.
+- **O que a cena guarda** (`world`, opcional): estilo, altura (640 × 400, um byte por ponto; 0 é mar), umidade, temperatura e serra (320 × 200, um byte cada), rios como linhas, nomes e lugares; os marcadores entram na fase 3. Costa e biomas são recalculados.
 - **Escala na cena:** 64 × 40 casas, cada uma com 10 pontos do mundo, para token e névoa funcionarem sem mudança.
 - **Ações, só do mestre:** `world:generate` (opções, semente e nome; o servidor refaz e guarda como cena nova), `world:style`, `world:label`, `world:place` e `world:pin` (criar, mudar, apagar).
-- **Envio:** canal próprio com versão, como o terreno. O estado completo leva só os nomes e marcadores, já filtrados.
+- **Envio:** a terra vai num evento próprio (`world`), ao entrar e ao trocar de cena. O estado completo leva só o estilo, os nomes e os lugares, já filtrados: sem os secretos e sem os que a névoa cobre.
 - **Limites:** 80 nomes, 60 lugares e 60 marcadores, com até 60 letras cada. O mundo conta como uma das 20 cenas.
 - **Sem WebGL 2:** o mundo aparece em cores chapadas, com nomes e marcadores.
 
 ## Fases
 
-1. **Gerador no `shared/` e no servidor:** `world:generate`, arquivo de sessão, envio, tempo dentro da meta. Testes no Node.
-2. **Desenho no mapa e janela** com prévia, no estilo escolhido. Medição na placa alvo e fotos. Já dá para usar, com os nomes sugeridos.
-3. **Edição:** nomes, lugares e marcadores (criar, arrastar, renomear, liberar, apagar, desfazer), ícone por imagem, ligação com a cena e o diário, *Marcar no mundo*, visão do jogador no celular.
-4. **Pincel do mundo** (depois, em item separado): levantar terra, abrir mar, erguer serra, mudar o clima; os rios se refazem.
+1. **Gerador no `shared/` e no servidor (feita, 2026-12-23):** `world:generate`, arquivo de sessão, envio, nomes em três idiomas. Gerar baixou de 0,8 a 1,5 s para uns 0,43 s no pacote do servidor (meta: 0,4).
+2. **Desenho no mapa e janela** com prévia, no estilo escolhido, e o botão *Mapa do mundo* do jogador. Medição na placa alvo e fotos. Já dá para usar, com os nomes sugeridos.
+3. **Edição:** nomes, lugares e marcadores (criar, arrastar, renomear, liberar, apagar, desfazer), ícone por imagem, ligação com a cena e o diário, *Marcar no mundo*, gerar a cena a partir do ponto, *O grupo está aqui*, visão do jogador no celular.
+4. **Mapa do mestre:** importar uma imagem no lugar do mundo gerado, com os mesmos nomes, lugares, marcadores e cenas por cima.
+5. **Pincel do mundo** (depois, em item separado): levantar terra, abrir mar, erguer serra, mudar o clima; os rios se refazem.
 
 ## Testes
 
@@ -147,23 +148,18 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 6. **Pincel de terra, mar e serra:** depois, em item separado.
 7. **Desenho:** gostou das costas e das ilhas; cidades, vilas e montanhas estavam com "cara de Canva". Refeitas em `mundo-simbolos.js`, cada uma diferente da vizinha.
 8. **Edição:** arrastar, criar e renomear aprovados como estão na página.
-9. **Lugares, terceira rodada:** ainda "cartunescos" perto de um mapa que parece físico. Os dez, de cidade a mina, viraram gravura: traço de pena que engrossa e afina, luz da esquerda como nas montanhas, sombra em riscos e cor de aguada sobre o papel. Esperando o dono ver.
+9. **Lugares, terceira rodada:** ainda "cartunescos" perto de um mapa que parece físico. Os dez, de cidade a mina, viraram gravura: traço de pena que engrossa e afina, luz da esquerda como nas montanhas, sombra em riscos e cor de aguada sobre o papel.
+10. **Lugares como gravura:** aprovados.
+11. **Jogador:** vê o mundo a qualquer hora, num botão *Mapa do mundo*, depois que o mestre liberar.
+12. **Cena a partir do ponto:** clicar no mapa gera ali a batalha, já com o tipo sugerido pelo lugar (floresta, costa, deserto…), pelo *Gerar cena* que já existe.
+13. **O grupo está aqui:** marcador especial que o mestre arrasta.
+14. **Mapa do mestre:** importar uma imagem e pôr cidades, nomes, marcadores e cenas por cima, logo depois da edição.
+15. **Estilo *Relevo*:** sai.
 
 ## Falta decidir
 
-1. **Quando o jogador vê o mundo:** só com a cena aberta pelo mestre, ou também num botão *Mapa do mundo*, a qualquer hora? *Sugestão:* o botão, depois que o mestre liberar o mundo.
-2. **Criar a cena a partir do ponto:** clicar no mapa e gerar ali a batalha, já sugerindo floresta, costa ou deserto pelo lugar? *Sugestão:* sim, ligando ao *Gerar cena* que já existe.
-3. **Onde está o grupo:** um marcador especial "o grupo está aqui", que o mestre arrasta? *Sugestão:* sim; o rastro do caminho percorrido fica para depois.
-4. **Mapa que o mestre já tem:** usar uma imagem dele como mundo, com os mesmos nomes e marcadores por cima? *Sugestão:* sim, logo depois da fase 3.
-5. **Quantos mundos por sessão:** um só ou vários? *Sugestão:* vários, com um deles como principal.
-6. **Estilo *Relevo*:** sai do app? *Sugestão:* sai; menos um desenho para manter.
+- **Quantos mundos por sessão.** O mundo é uma cena, então nada impede ter mais de um (outro continente, outro plano, uma região em detalhe). Falta o dono dizer se quer isso e, com mais de um, qual deles o botão do jogador abre. Só pesa na fase 3.
 
-## Rascunho de ADR (proposta, não aceita)
+## Decisão registrada
 
-> **ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio**
->
-> - **Situação:** proposta (2026-12-23). Vira arquivo em `docs/adr/` se o dono aprovar.
-> - **Contexto:** o B-36 pede um mapa de continentes para situar as cenas, com nomes e marcadores. O motor do chão desenha na escala da casa de 1,5 m: num continente, as texturas, o barranco e a espuma denunciam a escala, e cada mudança de visão custou 244 ms na placa de referência. Uma imagem pronta seria leve, mas não se edita nem troca de estilo, e borra ao aproximar.
-> - **Decisão:** o mundo é uma cena comum com um campo opcional `world`, que faz o papel da imagem de fundo. O gerador é uma função pura no `shared/`, e o servidor refaz a geração pela semente (ADR-25). A cena guarda o mundo pronto (altura, umidade, temperatura, serras e rios), não a semente. O cliente desenha com um passo próprio, guardado em imagem e refeito só quando a visão para. Nomes e marcadores são listas da cena, filtradas por papel no servidor.
-> - **Alternativas:** cena com o motor do chão em escala grande (aparência e custo); imagem gerada como fundo (sem edição, sem trocar de estilo); guardar só a semente (o mundo mudaria ao atualizar o app); tela de mundo fora das cenas (perderia névoa, tokens, desenhos e ping, e criaria um segundo lugar para navegar).
-> - **Consequências:** o arquivo de sessão cresce uns 0,65 MB por mundo. Entram um passo de desenho e um canal de envio novos. O pincel de terreno não vale no mundo; um pincel próprio é trabalho à parte. A forma das terras chega inteira ao jogador, como a imagem do mapa hoje.
+[ADR-27](../adr/ADR-27-mundo-como-fundo-de-cena.md).
