@@ -212,6 +212,22 @@ describe("cena do mundo", () => {
     assert.equal((await master).battle.world?.labels.length, world.labels.length, "o mestre recebe tudo");
   });
 
+  it("cena criada com o mundo aberto nasce com grid e sem a moldura do mundo", async () => {
+    const gm = await setup();
+    assert.ok((await act(gm, "world:generate", request)).ok);
+    const world = game().scenes.at(-1);
+    assert.ok(world);
+    assert.ok((await act(gm, "scene:switch", { id: world.id })).ok);
+    assert.ok((await act(gm, "scene:add", { name: "Emboscada" })).ok);
+    const emptyMap = game().scenes.at(-1)?.stored?.map;
+    assert.equal(emptyMap?.showGrid, true);
+    assert.equal(emptyMap?.frame, undefined);
+    assert.ok((await act(gm, "scene:generate", { kind: "field", size: "small", levels: [1, 1, 1], seed: 7, name: "Campo" })).ok);
+    const battleMap = game().scenes.at(-1)?.stored?.map;
+    assert.equal(battleMap?.showGrid, true);
+    assert.equal(battleMap?.frame?.cols, 30);
+  });
+
   it("limpar o campo tira o mundo da cena", async () => {
     const gm = await setup();
     const created = await act(gm, "world:generate", request);

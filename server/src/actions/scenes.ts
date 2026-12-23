@@ -46,9 +46,14 @@ function findScene(store: Store, id: unknown): Scene {
   return store.game.scenes.find((s) => s.id === id) ?? fail("Cena não encontrada.");
 }
 
-/** Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). */
+/**
+ * Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). A do mundo esconde o grid e
+ * tem a moldura do tamanho dele: isso não passa para a cena nova.
+ */
 export function emptyScene(store: Store): StoredScene {
-  const { map } = store.game.battle;
+  const { map: activeMap, world } = store.game.battle;
+  const { frame: _frame, ...unframed } = activeMap;
+  const map = world ? { ...unframed, showGrid: true } : activeMap;
   return {
     map: { ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 },
     mobs: [],
