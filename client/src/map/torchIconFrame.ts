@@ -8,7 +8,18 @@ export const TORCH_ICON_PX = 72;
  * Enquadramento de cada modelo no ícone (1 = o desenho no tamanho dele): os pequenos (lanterna, lamparina, castiçal)
  * aparecem maiores, para todos terem mais ou menos o mesmo peso no painel.
  */
-const ICON_ZOOM: Record<MapTorchStyle, number> = { stick: 1.1, iron: 1.1, brazier: 1.05, sconce: 1.5, campfire: 1, lantern: 1.7, candles: 1.45, candelabra: 1.1, oilLamp: 1.6, orb: 1.35 };
+const ICON_ZOOM: Record<MapTorchStyle, number> = {
+  stick: 1.1,
+  iron: 1.1,
+  brazier: 1.05,
+  sconce: 1.5,
+  campfire: 1,
+  lantern: 1.7,
+  candles: 1.45,
+  candelabra: 1.1,
+  oilLamp: 1.6,
+  orb: 1.35,
+};
 
 /** Onde o modelo cai no ícone: pixels por casa, o ponto da fonte (a base) e até onde o desenho vai, em casas. */
 export interface TorchIconFrame {
@@ -22,7 +33,12 @@ export function torchIconFrame(style: MapTorchStyle): TorchIconFrame {
   const cells = TORCH_CELLS[style];
   const zoom = ICON_ZOOM[style];
   // o desenho ocupa uns 80% do ícone, com a base um pouco abaixo do meio (as chamas sobem)
-  return { cellPx: ((TORCH_ICON_PX * 0.8) / cells) * zoom, anchorX: TORCH_ICON_PX / 2, anchorY: TORCH_ICON_PX * 0.56, reach: (cells * 1.4) / zoom + cells * 0.4 };
+  return {
+    cellPx: ((TORCH_ICON_PX * 0.8) / cells) * zoom,
+    anchorX: TORCH_ICON_PX / 2,
+    anchorY: TORCH_ICON_PX * 0.56,
+    reach: (cells * 1.4) / zoom + cells * 0.4,
+  };
 }
 
 /**

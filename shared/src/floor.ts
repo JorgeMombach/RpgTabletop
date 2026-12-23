@@ -1,12 +1,5 @@
 import type { LightPoint } from "./light";
-import {
-  chunkKey,
-  decodeLayer,
-  encodeLayer,
-  TERRAIN_CHUNK_SIDE,
-  TERRAIN_FINE,
-  type TerrainChunks,
-} from "./terrain";
+import { chunkKey, decodeLayer, encodeLayer, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, type TerrainChunks } from "./terrain";
 import { WALL_THICKNESS, type Wall, type WallStyle } from "./types";
 import { wallRooms } from "./wallJoin";
 import { fineInsideFrame, type FrameClip } from "./frame";
@@ -20,14 +13,7 @@ import { fineWaterTest } from "./water";
  */
 
 /** Materiais, na ordem do byte (1 a 6); ids estáveis (vão no arquivo de sessão). */
-export const FLOOR_MATERIALS = [
-  "plank",
-  "plankWide",
-  "flagstone",
-  "tile",
-  "mosaic",
-  "carpet",
-] as const;
+export const FLOOR_MATERIALS = ["plank", "plankWide", "flagstone", "tile", "mosaic", "carpet"] as const;
 export type FloorMaterial = (typeof FLOOR_MATERIALS)[number];
 
 /**
@@ -72,50 +58,30 @@ const VERTICAL_BIT = 16;
 
 export function encodeFloorPoint(point: FloorPoint): number {
   if (!point.material) return 0;
-  return (
-    (FLOOR_MATERIALS.indexOf(point.material) + 1) |
-    (point.vertical ? VERTICAL_BIT : 0)
-  );
+  return (FLOOR_MATERIALS.indexOf(point.material) + 1) | (point.vertical ? VERTICAL_BIT : 0);
 }
 
 export function decodeFloorPoint(value: number): FloorPoint {
   const index = (value & MATERIAL_MASK) - 1;
   return {
-    material:
-      index >= 0 && index < FLOOR_MATERIALS.length
-        ? FLOOR_MATERIALS[index]
-        : null,
+    material: index >= 0 && index < FLOOR_MATERIALS.length ? FLOOR_MATERIALS[index] : null,
     vertical: (value & VERTICAL_BIT) !== 0,
   };
 }
 
 /** Byte válido: material de 0 a 6, o bit do sentido, e nada mais (os bits de 32, 64 e 128 são reservados). */
 export function validFloorByte(value: number): boolean {
-  return (
-    Number.isInteger(value) &&
-    value >= 0 &&
-    (value & ~(MATERIAL_MASK | VERTICAL_BIT)) === 0 &&
-    (value & MATERIAL_MASK) <= FLOOR_MATERIALS.length
-  );
+  return Number.isInteger(value) && value >= 0 && (value & ~(MATERIAL_MASK | VERTICAL_BIT)) === 0 && (value & MATERIAL_MASK) <= FLOOR_MATERIALS.length;
 }
 
 /** Material e sentido no ponto da grade fina `fineX, fineY` (4 por casa). */
-export function floorAt(
-  chunks: FloorChunks,
-  fineX: number,
-  fineY: number,
-): FloorPoint {
+export function floorAt(chunks: FloorChunks, fineX: number, fineY: number): FloorPoint {
   const cx = Math.floor(fineX / TERRAIN_CHUNK_SIDE);
   const cy = Math.floor(fineY / TERRAIN_CHUNK_SIDE);
   const text = chunks[chunkKey(cx, cy)];
   const bytes = text ? decodeLayer(text) : null;
   if (!bytes) return { material: null, vertical: false };
-  return decodeFloorPoint(
-    bytes[
-      (fineY - cy * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE +
-        (fineX - cx * TERRAIN_CHUNK_SIDE)
-    ],
-  );
+  return decodeFloorPoint(bytes[(fineY - cy * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineX - cx * TERRAIN_CHUNK_SIDE)]);
 }
 
 /** Tolerância (casas) para um ponto contar como "sobre" o contorno. */
@@ -127,8 +93,7 @@ function polygonArea(polygon: number[]): number {
   let area = 0;
   for (let index = 0; index < polygon.length; index += 2) {
     const next = (index + 2) % polygon.length;
-    area +=
-      polygon[index] * polygon[next + 1] - polygon[next] * polygon[index + 1];
+    area += polygon[index] * polygon[next + 1] - polygon[next] * polygon[index + 1];
   }
   return Math.abs(area / 2);
 }
@@ -143,20 +108,8 @@ function edgeDistance(polygon: number[], point: LightPoint): number {
     const dx = polygon[next] - ax;
     const dy = polygon[next + 1] - ay;
     const lengthSquared = dx * dx + dy * dy;
-    const k =
-      lengthSquared > 0
-        ? Math.min(
-            1,
-            Math.max(
-              0,
-              ((point.x - ax) * dx + (point.y - ay) * dy) / lengthSquared,
-            ),
-          )
-        : 0;
-    best = Math.min(
-      best,
-      Math.hypot(point.x - ax - dx * k, point.y - ay - dy * k),
-    );
+    const k = lengthSquared > 0 ? Math.min(1, Math.max(0, ((point.x - ax) * dx + (point.y - ay) * dy) / lengthSquared)) : 0;
+    best = Math.min(best, Math.hypot(point.x - ax - dx * k, point.y - ay - dy * k));
   }
   return best;
 }
@@ -164,51 +117,33 @@ function edgeDistance(polygon: number[], point: LightPoint): number {
 /** Dentro do polígono (regra par-ímpar; os vai-e-vem de uma parede em T se cancelam), sem contar o contorno. */
 function strictlyInside(polygon: number[], point: LightPoint): boolean {
   let inside = false;
-  for (
-    let index = 0, previous = polygon.length - 2;
-    index < polygon.length;
-    previous = index, index += 2
-  ) {
+  for (let index = 0, previous = polygon.length - 2; index < polygon.length; previous = index, index += 2) {
     const xi = polygon[index];
     const yi = polygon[index + 1];
     const xj = polygon[previous];
     const yj = polygon[previous + 1];
-    if (
-      yi > point.y !== yj > point.y &&
-      point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi
-    )
-      inside = !inside;
+    if (yi > point.y !== yj > point.y && point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
 }
 
 /** Dentro ou sobre o contorno. */
 function insideOrOn(polygon: number[], point: LightPoint): boolean {
-  return (
-    edgeDistance(polygon, point) < ON_EDGE || strictlyInside(polygon, point)
-  );
+  return edgeDistance(polygon, point) < ON_EDGE || strictlyInside(polygon, point);
 }
 
 /**
  * O lugar fechado que contém `at` (a menor face das paredes, portas e janelas de qualquer desenho que o contém) e os
  * lugares fechados inteiros dentro dele (buracos: são outro lugar); `null` fora de lugar fechado.
  */
-export function floorRoomAt(
-  walls: Wall[],
-  at: { x: number; y: number },
-  sceneStyle: WallStyle,
-): { outer: number[]; holes: number[][] } | null {
+export function floorRoomAt(walls: Wall[], at: { x: number; y: number }, sceneStyle: WallStyle): { outer: number[]; holes: number[][] } | null {
   const faces = wallRooms(walls, sceneStyle, { allStyles: true });
-  const containing = faces
-    .filter((face) => insideOrOn(face, at))
-    .sort((one, other) => polygonArea(one) - polygonArea(other));
+  const containing = faces.filter((face) => insideOrOn(face, at)).sort((one, other) => polygonArea(one) - polygonArea(other));
   const outer = containing[0];
   if (!outer) return null;
   const holes = faces.filter((face) => {
     if (face === outer || insideOrOn(face, at)) return false;
-    for (let index = 0; index < face.length; index += 2)
-      if (!insideOrOn(outer, { x: face[index], y: face[index + 1] }))
-        return false;
+    for (let index = 0; index < face.length; index += 2) if (!insideOrOn(outer, { x: face[index], y: face[index + 1] })) return false;
     return true;
   });
   return { outer, holes };
@@ -224,11 +159,7 @@ interface CoverArea {
  * Áreas que a forma cobre. O pincel vira uma área por ponto (a caixinha do raio), para a conta crescer com o
  * caminho e não com a caixa da passada inteira; ponto coberto por duas áreas recebe o mesmo valor duas vezes.
  */
-function shapeCover(
-  shape: FloorShape,
-  walls: Wall[],
-  sceneStyle: WallStyle,
-): CoverArea[] | null {
+function shapeCover(shape: FloorShape, walls: Wall[], sceneStyle: WallStyle): CoverArea[] | null {
   if (shape.kind === "brush") {
     const { radius, points } = shape;
     const areas: CoverArea[] = [];
@@ -251,8 +182,7 @@ function shapeCover(
     return [
       {
         box: [x0, y0, x1, y1],
-        covers: (x, y) =>
-          near(x, x0) && near(x1, x) && near(y, y0) && near(y1, y),
+        covers: (x, y) => near(x, x0) && near(x1, x) && near(y, y0) && near(y1, y),
       },
     ];
   }
@@ -263,28 +193,14 @@ function shapeCover(
   return [
     {
       // A caixa vai até embaixo das paredes em volta.
-      box: [
-        Math.min(...xs) - UNDER_WALL,
-        Math.min(...ys) - UNDER_WALL,
-        Math.max(...xs) + UNDER_WALL,
-        Math.max(...ys) + UNDER_WALL,
-      ],
+      box: [Math.min(...xs) - UNDER_WALL, Math.min(...ys) - UNDER_WALL, Math.max(...xs) + UNDER_WALL, Math.max(...ys) + UNDER_WALL],
       covers: (x, y) => {
         const point = { x, y };
         // Até embaixo da parede (meia espessura padrão): numa parede inclinada a grade fina não cai na linha, e sem
         // isso sobra um dentinho de chão entre o piso e a parede. Os pontos ali ficam escondidos pela parede.
-        const inOuter =
-          insideOrOn(room.outer, point) ||
-          edgeDistance(room.outer, point) < UNDER_WALL;
+        const inOuter = insideOrOn(room.outer, point) || edgeDistance(room.outer, point) < UNDER_WALL;
         // Os pontos sobre o contorno de um buraco (e embaixo da parede dele) ficam com o salão.
-        return (
-          inOuter &&
-          !room.holes.some(
-            (hole) =>
-              strictlyInside(hole, point) &&
-              edgeDistance(hole, point) >= UNDER_WALL,
-          )
-        );
+        return inOuter && !room.holes.some((hole) => strictlyInside(hole, point) && edgeDistance(hole, point) >= UNDER_WALL);
       },
     },
   ];
@@ -305,10 +221,7 @@ export function paintFloor(
 ): string[] | null {
   const areas = shapeCover(stroke.shape, walls, sceneStyle);
   if (!areas) return null;
-  const isWater =
-    terrain && stroke.material !== "erase" && !FLOOR_ON_WATER[stroke.material]
-      ? fineWaterTest(terrain)
-      : null;
+  const isWater = terrain && stroke.material !== "erase" && !FLOOR_ON_WATER[stroke.material] ? fineWaterTest(terrain) : null;
   const value =
     stroke.material === "erase"
       ? 0
@@ -318,13 +231,7 @@ export function paintFloor(
         });
   const working = new Map<string, Uint8Array>();
   /** Os pontos da caixa `[i0..i1] × [j0..j1]` (grade fina) cobertos pela área. */
-  const paintBox = (
-    area: (typeof areas)[number],
-    i0: number,
-    i1: number,
-    j0: number,
-    j1: number,
-  ) => {
+  const paintBox = (area: (typeof areas)[number], i0: number, i1: number, j0: number, j1: number) => {
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
         if (!area.covers(i / TERRAIN_FINE, j / TERRAIN_FINE)) continue;
@@ -339,15 +246,10 @@ export function paintFloor(
         if (!bytes) {
           // Apagar onde nem há piso: nada a mudar (e não cria pedaço).
           if (value === 0 && !chunks[key]) continue;
-          bytes =
-            (chunks[key] ? decodeLayer(chunks[key]) : null) ??
-            new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE);
+          bytes = (chunks[key] ? decodeLayer(chunks[key]) : null) ?? new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE);
           working.set(key, bytes);
         }
-        bytes[
-          (j - cy * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE +
-            (i - cx * TERRAIN_CHUNK_SIDE)
-        ] = value;
+        bytes[(j - cy * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (i - cx * TERRAIN_CHUNK_SIDE)] = value;
       }
     }
   };
@@ -401,9 +303,7 @@ export function floorCarpetBoxes(chunks: FloorChunks): CarpetBox[] {
     const [cx, cy] = key.split(",").map(Number);
     for (let index = 0; index < bytes.length; index++) {
       if ((bytes[index] & MATERIAL_MASK) !== carpet) continue;
-      points.add(
-        `${cx * TERRAIN_CHUNK_SIDE + (index % TERRAIN_CHUNK_SIDE)},${cy * TERRAIN_CHUNK_SIDE + Math.floor(index / TERRAIN_CHUNK_SIDE)}`,
-      );
+      points.add(`${cx * TERRAIN_CHUNK_SIDE + (index % TERRAIN_CHUNK_SIDE)},${cy * TERRAIN_CHUNK_SIDE + Math.floor(index / TERRAIN_CHUNK_SIDE)}`);
     }
   }
   const boxes: CarpetBox[] = [];

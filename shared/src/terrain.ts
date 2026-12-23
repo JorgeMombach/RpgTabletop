@@ -149,7 +149,8 @@ export function paintTerrain(chunks: TerrainChunks, stroke: TerrainStroke, memor
     const { from, to } = stroke.rect;
     const amount = Math.round(strength * 255);
     for (let j = Math.ceil(Math.min(from.y, to.y) * TERRAIN_FINE - EDGE); j <= Math.floor(Math.max(from.y, to.y) * TERRAIN_FINE + EDGE); j++) {
-      for (let i = Math.ceil(Math.min(from.x, to.x) * TERRAIN_FINE - EDGE); i <= Math.floor(Math.max(from.x, to.x) * TERRAIN_FINE + EDGE); i++) touch(i, j, amount);
+      for (let i = Math.ceil(Math.min(from.x, to.x) * TERRAIN_FINE - EDGE); i <= Math.floor(Math.max(from.x, to.x) * TERRAIN_FINE + EDGE); i++)
+        touch(i, j, amount);
     }
   }
   for (let p = 0; !stroke.rect && p + 1 < stroke.points.length; p += 2) {

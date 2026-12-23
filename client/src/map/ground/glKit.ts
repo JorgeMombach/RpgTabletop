@@ -42,6 +42,11 @@ export const VERTEX_ATTRIBUTE = 0;
  */
 export const NO_UNROLL = "uniform int uNoUnroll;";
 
+// Programa grande do chão escreve numa saída só (B-45). Com duas (`layout(location = 1) out`, desenhado com
+// `drawBuffers` de dois alvos), o ANGLE (Direct3D) monta o shader para a primeira saída ao compilar, em paralelo, e o
+// monta de novo no primeiro desenho, na linha principal da placa: a tela para pelo tempo de uma compilação inteira
+// (assado da água ~4 s, ponte de pedra ~4 a 8 s na integrada). Duas texturas: dois programas, um desenho para cada.
+
 export function linkProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string, attribute: string): Program {
   const compile = (type: number, source: string) => {
     const shader = gl.createShader(type);
@@ -282,14 +287,62 @@ export function finishProgram(gl: WebGL2RenderingContext, pending: PendingProgra
   return { program: pending.program, uniforms: new Map() };
 }
 
+/** Um aquecimento na fila do contexto: começa a compilar quando a vaga fica livre (`owner` = o cache que pediu). */
+interface WarmJob {
+  owner: object;
+  start: () => void;
+}
+
+/**
+ * Uma compilação por vez em cada contexto (B-49): mesmo "em paralelo", a placa do notebook (Direct3D) para de desenhar
+ * quadros enquanto compila, e pedir todos os programas de uma vez (o mestre aquece os objetos ao abrir o mapa) travava
+ * a página pela soma das compilações (~30 s). Um por vez, os quadros saem entre um e outro. `busy` = o programa que está
+ * compilando; `queue` = os aquecimentos esperando a vaga, na ordem do pedido.
+ */
+interface CompileSlot {
+  busy: WebGLProgram | null;
+  queue: WarmJob[];
+  timer: ReturnType<typeof setTimeout> | null;
+}
+const COMPILE_SLOTS = new WeakMap<WebGL2RenderingContext, CompileSlot>();
+/** De quanto em quanto tempo a fila de aquecimento olha se a vaga ficou livre. */
+const WARM_TICK_MS = 100;
+
+function compileSlotOf(gl: WebGL2RenderingContext): CompileSlot {
+  const known = COMPILE_SLOTS.get(gl);
+  if (known) return known;
+  const slot: CompileSlot = { busy: null, queue: [], timer: null };
+  COMPILE_SLOTS.set(gl, slot);
+  return slot;
+}
+
+/** A vaga está livre (o programa que compilava terminou, sem esperar por ele)? */
+function slotFree(gl: WebGL2RenderingContext, parallel: KHR_parallel_shader_compile, slot: CompileSlot): boolean {
+  if (slot.busy && gl.getProgramParameter(slot.busy, parallel.COMPLETION_STATUS_KHR)) slot.busy = null;
+  return slot.busy === null;
+}
+
+/** Começa o próximo aquecimento quando a vaga fica livre; volta a olhar enquanto a fila tiver trabalho. */
+function pumpWarmQueue(gl: WebGL2RenderingContext, parallel: KHR_parallel_shader_compile, slot: CompileSlot) {
+  slot.timer = null;
+  // o trabalho que não precisa mais (o desenho já pediu o programa) sai sem ocupar a vaga, e o laço segue
+  while (slot.queue.length > 0 && slotFree(gl, parallel, slot)) slot.queue.shift()?.start();
+  if (slot.queue.length > 0) slot.timer = setTimeout(() => pumpWarmQueue(gl, parallel, slot), WARM_TICK_MS);
+}
+
 /**
  * Programas por chave, compilados em paralelo (docs/design/relevo.md): `get` devolve o pronto ou `null` enquanto
  * compila (começa na primeira vez). Sem a extensão, compila esperando, mas no máximo um programa por desenho
  * (`beginDraw` a cada desenho); `pending` diz que algum programa pedido ainda não ficou pronto (precisa de mais quadros).
+ * Com a extensão, um programa por vez no contexto inteiro (`CompileSlot`): o pedido com a vaga ocupada espera o
+ * próximo desenho.
  */
 export class ProgramCache<Key> {
   private readonly entries = new Map<Key, { ready: Program } | { pending: PendingProgram }>();
+  /** Chaves na fila de aquecimento (ainda sem compilar). */
+  private readonly queued = new Set<Key>();
   private readonly parallel: KHR_parallel_shader_compile | null;
+  private readonly slot: CompileSlot;
   private compiledThisDraw = false;
   /** Algum programa pedido neste desenho ainda compilando. */
   pending = false;
@@ -301,6 +354,7 @@ export class ProgramCache<Key> {
     private readonly attribute = "aPos",
   ) {
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
+    this.slot = compileSlotOf(gl);
   }
 
   beginDraw() {
@@ -315,7 +369,11 @@ export class ProgramCache<Key> {
       this.pending = true;
       return null;
     }
-    const pending = known?.pending ?? startProgram(this.gl, this.vertexSource, fragmentSource(), this.attribute);
+    if (!known && this.parallel && !slotFree(this.gl, this.parallel, this.slot)) {
+      this.pending = true;
+      return null;
+    }
+    const pending = known?.pending ?? this.begin(fragmentSource());
     if (!this.parallel) this.compiledThisDraw = true;
     const ready = finishProgram(this.gl, pending, this.parallel);
     this.entries.set(key, ready ? { ready } : { pending });
@@ -324,16 +382,40 @@ export class ProgramCache<Key> {
   }
 
   /**
-   * Começa a compilar um programa que vai ser usado logo (escolheu um desenho na ferramenta): quando ele for
-   * desenhado, já está pronto ou quase. Só com a compilação em paralelo; sem ela, compilar aqui travaria a página.
+   * Põe na fila um programa que vai ser usado logo (escolheu um desenho na ferramenta; o mestre abriu o mapa): compila
+   * quando a vaga ficar livre, e quando for desenhado já está pronto ou quase. Só com a compilação em paralelo; sem ela,
+   * compilar aqui travaria a página.
    */
   warm(key: Key, fragmentSource: () => string) {
-    if (!this.parallel || this.entries.has(key)) return;
-    this.entries.set(key, { pending: startProgram(this.gl, this.vertexSource, fragmentSource(), this.attribute) });
+    const parallel = this.parallel;
+    if (!parallel || this.entries.has(key) || this.queued.has(key)) return;
+    this.queued.add(key);
+    this.slot.queue.push({
+      owner: this,
+      start: () => {
+        this.queued.delete(key);
+        if (!this.entries.has(key)) this.entries.set(key, { pending: this.begin(fragmentSource()) });
+      },
+    });
+    if (this.slot.timer === null) pumpWarmQueue(this.gl, parallel, this.slot);
+  }
+
+  /** Começa a compilar e, com a extensão, ocupa a vaga do contexto até terminar. */
+  private begin(fragmentSource: string): PendingProgram {
+    const pending = startProgram(this.gl, this.vertexSource, fragmentSource, this.attribute);
+    if (this.parallel) this.slot.busy = pending.program;
+    return pending;
   }
 
   dispose() {
-    for (const entry of this.entries.values()) this.gl.deleteProgram("ready" in entry ? entry.ready.program : entry.pending.program);
+    this.slot.queue = this.slot.queue.filter((job) => job.owner !== this);
+    this.queued.clear();
+    for (const entry of this.entries.values()) {
+      const program = "ready" in entry ? entry.ready.program : entry.pending.program;
+      // programa apagado não termina de compilar: a vaga não pode ficar presa nele
+      if (this.slot.busy === program) this.slot.busy = null;
+      this.gl.deleteProgram(program);
+    }
     this.entries.clear();
   }
 }

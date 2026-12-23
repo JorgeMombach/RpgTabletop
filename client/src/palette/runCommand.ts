@@ -4,7 +4,6 @@ import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
-import { sceneGenUnlocked } from "../components/sceneGenLock";
 import { openSceneGen } from "../components/sceneGenStore";
 import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
@@ -63,7 +62,11 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "token.conditions": { when: editsSelected, run: () => map()?.openTokenMenu("conditions") },
   "token.menu": { when: ({ selected }) => !!selected, run: () => map()?.openTokenMenu() },
   "token.step": null,
-  "token.torch": { when: editsSelected, run: ({ selected }) => selected && void act("torch:set", { id: selected.id, lit: !selected.torch }), on: ({ selected }) => !!selected?.torch },
+  "token.torch": {
+    when: editsSelected,
+    run: ({ selected }) => selected && void act("torch:set", { id: selected.id, lit: !selected.torch }),
+    on: ({ selected }) => !!selected?.torch,
+  },
   "token.height": null,
   "token.facing": null,
   "token.hide": {
@@ -71,7 +74,10 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     run: ({ selected }) => selected && void act("combatant:setHidden", { id: selected.id, hidden: !selected.hidden }),
     on: ({ selected }) => !!selected?.hidden,
   },
-  "token.remove": { when: (ctx) => editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally"), run: ({ selected }) => selected && void removeCombatant(selected) },
+  "token.remove": {
+    when: (ctx) => editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally"),
+    run: ({ selected }) => selected && void removeCombatant(selected),
+  },
   "token.sheet": { when: ({ selected }) => !!selected, run: ({ selected }) => selected && openSheet(selected.id) },
   "token.deselect": { when: ({ selected }) => !!selected, run: () => select(null) },
 
@@ -98,7 +104,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
       openBuildDock();
     },
   },
-  "tool.generateScene": { when: () => sceneGenUnlocked, run: () => openSceneGen() },
+  "tool.generateScene": { run: () => openSceneGen() },
   // Construir não é mais painel (B-32): é a barra na borda do mapa.
   "tool.buildBar": { run: () => openBuildDock() },
   "tool.areaTurn": null,
@@ -207,7 +213,16 @@ export function availableCommands(ctx: CommandContext): PaletteItem[] {
     if (!runner) return [];
     if ("gm" in def && def.gm && !ctx.gm) return [];
     if (runner.when && !runner.when(ctx)) return [];
-    return [{ key: def.id, label: t(def.label), group: GROUP_LABEL[def.group], keys: "keys" in def ? def.keys : undefined, on: runner.on?.(ctx), run: () => runner.run(ctx) }];
+    return [
+      {
+        key: def.id,
+        label: t(def.label),
+        group: GROUP_LABEL[def.group],
+        keys: "keys" in def ? def.keys : undefined,
+        on: runner.on?.(ctx),
+        run: () => runner.run(ctx),
+      },
+    ];
   });
 }
 
@@ -234,13 +249,23 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
     }
   }
   for (const table of state.tables ?? []) {
-    items.push({ key: `table:${table.id}`, label: table.name, group: "palette.groupTables", run: () => void act("table:roll", { id: table.id, public: !!table.public }) });
+    items.push({
+      key: `table:${table.id}`,
+      label: table.name,
+      group: "palette.groupTables",
+      run: () => void act("table:roll", { id: table.id, public: !!table.public }),
+    });
   }
   for (const id of Object.keys(GEN_SOUNDS.sfx) as GenSfxId[]) {
     items.push({ key: `sfx:${id}`, label: soundLabel(id), group: "palette.groupSfx", run: () => void fireSfx({ kind: "gen", id }) });
   }
   for (const id of Object.keys(GEN_SOUNDS.ambient) as GenAmbientId[]) {
-    items.push({ key: `ambient:${id}`, label: soundLabel(id), group: "palette.groupAmbient", run: () => void act("sound:play", { channel: "ambient", source: { kind: "gen", id } }) });
+    items.push({
+      key: `ambient:${id}`,
+      label: soundLabel(id),
+      group: "palette.groupAmbient",
+      run: () => void act("sound:play", { channel: "ambient", source: { kind: "gen", id } }),
+    });
   }
   for (const id of Object.keys(WEATHERS) as WeatherId[]) {
     items.push({ key: `weather:${id}`, label: weatherLabel(id), group: "palette.groupWeather", run: () => void act("weather:set", { kind: id }) });
@@ -248,6 +273,11 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
   items.push({ key: "weather:none", label: t("weather.none"), group: "palette.groupWeather", run: () => void act("weather:set", { kind: null }) });
   // Cena fechada (B-32): um item que liga ou desliga, com o nome do que vai fazer.
   const indoor = !!state.battle.weather.indoor;
-  items.push({ key: "weather:indoor", label: t(indoor ? "sky.indoorOpen" : "weather.indoor"), group: "palette.groupWeather", run: () => void act("weather:set", { indoor: !indoor }) });
+  items.push({
+    key: "weather:indoor",
+    label: t(indoor ? "sky.indoorOpen" : "weather.indoor"),
+    group: "palette.groupWeather",
+    run: () => void act("weather:set", { indoor: !indoor }),
+  });
   return items;
 }

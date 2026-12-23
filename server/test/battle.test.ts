@@ -62,7 +62,10 @@ describe("limpar campo de batalha", () => {
     assert.equal(a.initiative, null);
 
     assert.equal(s.log.length, 1, "log de dados continua");
-    assert.ok(s.players.every((pl) => pl.connected), "ninguém é desconectado");
+    assert.ok(
+      s.players.every((pl) => pl.connected),
+      "ninguém é desconectado",
+    );
 
     // Mob removido antes da limpeza não volta mais.
     assert.equal((await act(g, "mob:restore", { id: mobs[2] })).ok, false);

@@ -2,7 +2,19 @@ import { Button, Center, Checkbox, Box, Group, SegmentedControl, Select, Slider,
 import { IconArrowBackUp, IconBrush, IconDoor, IconEraser, IconTrash, IconWall, IconWindow } from "@tabler/icons-react";
 import type Konva from "konva";
 import { Shape as KShape } from "react-konva";
-import { isHex, seeThrough, wallAnchor, wallSeed, WALL_STYLES, WALL_THICKNESS, type DoorLayout, type GridPos, type MapConfig, type Wall, type WallStyle } from "@rpg/shared";
+import {
+  isHex,
+  seeThrough,
+  wallAnchor,
+  wallSeed,
+  WALL_STYLES,
+  WALL_THICKNESS,
+  type DoorLayout,
+  type GridPos,
+  type MapConfig,
+  type Wall,
+  type WallStyle,
+} from "@rpg/shared";
 import { useEffect, useRef } from "react";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
@@ -16,7 +28,13 @@ import { useShallow } from "zustand/react/shallow";
 /** Ferramenta Paredes: traçar parede, traçar porta (ou escolher uma para trancar/esconder), trocar o desenho ou apagar. */
 export type WallMode = "wall" | "door" | "window" | "restyle" | "erase";
 
-const MODE_LABEL: Record<WallMode, MessageKey> = { wall: "walls.wall", door: "walls.door", window: "walls.window", restyle: "walls.restyle", erase: "walls.erase" };
+const MODE_LABEL: Record<WallMode, MessageKey> = {
+  wall: "walls.wall",
+  door: "walls.door",
+  window: "walls.window",
+  restyle: "walls.restyle",
+  erase: "walls.erase",
+};
 const MODE_ICON: Record<WallMode, typeof IconWall> = { wall: IconWall, door: IconDoor, window: IconWindow, restyle: IconBrush, erase: IconEraser };
 
 /** Modos que traçam (parede, porta, janela): mostram o encaixe e a espessura. */
@@ -140,9 +158,30 @@ export function WallShape({
 }
 
 /** Parede sendo traçada (antes de soltar). */
-export function WallPreview({ from, to, opening, grid, style }: { from: GridPos; to: GridPos; opening: "door" | "window" | null; grid: MapConfig; style: WallStyle }) {
+export function WallPreview({
+  from,
+  to,
+  opening,
+  grid,
+  style,
+}: {
+  from: GridPos;
+  to: GridPos;
+  opening: "door" | "window" | null;
+  grid: MapConfig;
+  style: WallStyle;
+}) {
   const thickness = useApp((s) => s.wallThick);
-  return <WallShape w={{ from, to, thickness, door: opening === "door" ? { open: false } : undefined, window: opening === "window" ? {} : undefined }} grid={grid} gm style={style} selected standalone />;
+  return (
+    <WallShape
+      w={{ from, to, thickness, door: opening === "door" ? { open: false } : undefined, window: opening === "window" ? {} : undefined }}
+      grid={grid}
+      gm
+      style={style}
+      selected
+      standalone
+    />
+  );
 }
 
 /** Amostra do desenho de parede (lista de desenhos): um trecho curto desenhado de verdade. */
@@ -165,7 +204,15 @@ function WallSwatch({ style }: { style: WallStyle }) {
 /** Opções da ferramenta Paredes (mestre): modo, desenho, traço, a porta escolhida (aberta, trancada, secreta), desfazer e apagar tudo. */
 export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle }) {
   const t = useT();
-  const { wallMode, wallSnap, wallThick, selectedDoorId, wallDrawStyle } = useApp(useShallow((s) => ({ wallMode: s.wallMode, wallSnap: s.wallSnap, wallThick: s.wallThick, selectedDoorId: s.selectedDoorId, wallDrawStyle: s.wallDrawStyle })));
+  const { wallMode, wallSnap, wallThick, selectedDoorId, wallDrawStyle } = useApp(
+    useShallow((s) => ({
+      wallMode: s.wallMode,
+      wallSnap: s.wallSnap,
+      wallThick: s.wallThick,
+      selectedDoorId: s.selectedDoorId,
+      wallDrawStyle: s.wallDrawStyle,
+    })),
+  );
   const undoCount = useMapUndo((s) => s.walls);
   // No hex, as pontas encaixam nos vértices e meios de lado (não há "canto do grid").
   const hex = useApp((s) => !!s.state && isHex(s.state.battle.map));
@@ -222,11 +269,24 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
         )}
         <Group gap={4} wrap="nowrap" justify="space-between">
           <Tooltip label={t("walls.undoTip")}>
-            <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("walls")}>
+            <Button
+              size="compact-xs"
+              variant="default"
+              disabled={undoCount === 0}
+              leftSection={<IconArrowBackUp size={12} />}
+              onClick={() => void undo("walls")}
+            >
               {t("walls.undo")}
             </Button>
           </Tooltip>
-          <Button size="compact-xs" variant="subtle" color="red" disabled={walls.length === 0} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="red"
+            disabled={walls.length === 0}
+            leftSection={<IconTrash size={12} />}
+            onClick={() => void clearAll()}
+          >
             {t("walls.clear")}
           </Button>
         </Group>
@@ -257,7 +317,10 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
           <Select
             size="xs"
             style={{ flex: 1, minWidth: 0 }}
-            data={[{ value: SCENE, label: t("walls.sceneStyle", { style: t(STYLE_LABEL[style]) }) }, ...WALL_STYLES.map((s) => ({ value: s, label: t(STYLE_LABEL[s]) }))]}
+            data={[
+              { value: SCENE, label: t("walls.sceneStyle", { style: t(STYLE_LABEL[style]) }) },
+              ...WALL_STYLES.map((s) => ({ value: s, label: t(STYLE_LABEL[s]) })),
+            ]}
             value={wallDrawStyle ?? SCENE}
             onChange={(v) => v && useApp.setState({ wallDrawStyle: v === SCENE ? null : (v as WallStyle) })}
             allowDeselect={false}
@@ -282,7 +345,18 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
           />
           {wallMode === "restyle" && (
             <Tooltip label={t("walls.restyleAllTip")}>
-              <Button size="compact-xs" variant="default" leftSection={<IconBrush size={12} />} disabled={walls.length === 0} onClick={() => void restyleWalls(walls.map((w) => w.id), wallDrawStyle)}>
+              <Button
+                size="compact-xs"
+                variant="default"
+                leftSection={<IconBrush size={12} />}
+                disabled={walls.length === 0}
+                onClick={() =>
+                  void restyleWalls(
+                    walls.map((w) => w.id),
+                    wallDrawStyle,
+                  )
+                }
+              >
                 {t("walls.restyleAll")}
               </Button>
             </Tooltip>
@@ -292,9 +366,24 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
       {door?.door ? (
         <Stack gap={4} mt={6}>
           <Group gap="md" wrap="wrap">
-            <Checkbox size="xs" label={t("walls.open")} checked={door.door.open} onChange={(e) => act("door:set", { id: door.id, open: e.currentTarget.checked })} />
-            <Checkbox size="xs" label={t("walls.locked")} checked={!!door.door.locked} onChange={(e) => act("door:set", { id: door.id, locked: e.currentTarget.checked })} />
-            <Checkbox size="xs" label={t("walls.secret")} checked={!!door.door.secret} onChange={(e) => act("door:set", { id: door.id, secret: e.currentTarget.checked })} />
+            <Checkbox
+              size="xs"
+              label={t("walls.open")}
+              checked={door.door.open}
+              onChange={(e) => act("door:set", { id: door.id, open: e.currentTarget.checked })}
+            />
+            <Checkbox
+              size="xs"
+              label={t("walls.locked")}
+              checked={!!door.door.locked}
+              onChange={(e) => act("door:set", { id: door.id, locked: e.currentTarget.checked })}
+            />
+            <Checkbox
+              size="xs"
+              label={t("walls.secret")}
+              checked={!!door.door.secret}
+              onChange={(e) => act("door:set", { id: door.id, secret: e.currentTarget.checked })}
+            />
           </Group>
           <Group gap="xs" justify="space-between">
             <Text size="xs" c="dimmed">
@@ -315,7 +404,12 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
         </Stack>
       ) : pane?.window ? (
         <Group gap="xs" mt={6} justify="space-between">
-          <Checkbox size="xs" label={t("walls.shutter")} checked={!!pane.window.closed} onChange={(e) => act("window:set", { id: pane.id, closed: e.currentTarget.checked })} />
+          <Checkbox
+            size="xs"
+            label={t("walls.shutter")}
+            checked={!!pane.window.closed}
+            onChange={(e) => act("window:set", { id: pane.id, closed: e.currentTarget.checked })}
+          />
           <Button
             size="compact-xs"
             variant="subtle"
@@ -330,7 +424,21 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
         </Group>
       ) : (
         <Text size="xs" c="dimmed" mt={4}>
-          {t(wallMode === "erase" ? "walls.hintErase" : wallMode === "restyle" ? "walls.hintRestyle" : wallMode === "door" ? "walls.hintDoor" : wallMode === "window" ? "walls.hintWindow" : wallSnap ? (hex ? "walls.hintWallHex" : "walls.hintWall") : "walls.hintWallFree")}
+          {t(
+            wallMode === "erase"
+              ? "walls.hintErase"
+              : wallMode === "restyle"
+                ? "walls.hintRestyle"
+                : wallMode === "door"
+                  ? "walls.hintDoor"
+                  : wallMode === "window"
+                    ? "walls.hintWindow"
+                    : wallSnap
+                      ? hex
+                        ? "walls.hintWallHex"
+                        : "walls.hintWall"
+                      : "walls.hintWallFree",
+          )}
         </Text>
       )}
     </Box>

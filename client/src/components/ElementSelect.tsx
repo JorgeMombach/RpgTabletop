@@ -1,6 +1,5 @@
 import { Select } from "@mantine/core";
-import { ATTACK_ELEMENTS, isAttackElement, type AttackElement } from "@rpg/shared";
-import { elementFor } from "../attackElement";
+import { ATTACK_ELEMENTS, elementFor, isAttackElement, type AttackElement } from "@rpg/shared";
 import { useT } from "../i18n";
 
 /**

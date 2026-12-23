@@ -17,9 +17,21 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconDice5, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
-import { DICE, LIMITS, type ActionPayloads, type AttackElement, type ClientState, type CombatantView, type OutsideRolls, type RollMode, type SavedAttack } from "@rpg/shared";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { IconDice5, IconHeartPlus, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
+import {
+  DICE,
+  LIMITS,
+  elementFor,
+  type ActionPayloads,
+  type AimSource,
+  type AttackElement,
+  type ClientState,
+  type CombatantView,
+  type OutsideRolls,
+  type RollMode,
+  type SavedAttack,
+} from "@rpg/shared";
+import { memo, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { bringLogBack, CAN_POP_OUT, popOutLog } from "../logWindow";
@@ -32,7 +44,7 @@ import { attacksOf } from "../weapons";
 import { LiveRollLog, naturalD20 } from "./RollLog";
 import { ChatBar } from "./ChatBar";
 import { AimButton } from "./AimButton";
-import { aimFields } from "../aim";
+import { aimFields, healAimFields } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
 
 const MODES: { value: RollMode; label: MessageKey }[] = [
@@ -40,6 +52,9 @@ const MODES: { value: RollMode; label: MessageKey }[] = [
   { value: "adv", label: "dice.adv" },
   { value: "dis", label: "dice.dis" },
 ];
+
+/** O log e a barra do chat assinam o que mostram: não redesenham junto com o painel a cada envio (B-70). */
+const Log = { ChatBar: memo(ChatBar), LiveRollLog: memo(LiveRollLog) };
 
 const ATTACK_KEY = "rpg.attack";
 const AS_MASTER = "__mestre";
@@ -79,7 +94,23 @@ type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element
  * Escolher na lista (com busca) um ataque ou uma magia de quem rola. Funciona como botão: a escolha rola (ou
  * prepara o dano) e o campo volta vazio. Com as rolagens travadas, o que rola de cara fica apagado na lista.
  */
-function QuickPick({ label, placeholder, icon, items, blocked, onPick, allRoll = false }: { label: string; placeholder: string; icon: ReactNode; items: QuickItem[]; blocked: boolean; onPick: (item: QuickItem) => void; /** Tudo na lista rola (rolagens salvas): travado, tudo fica apagado. */ allRoll?: boolean }) {
+function QuickPick({
+  label,
+  placeholder,
+  icon,
+  items,
+  blocked,
+  onPick,
+  allRoll = false,
+}: {
+  label: string;
+  placeholder: string;
+  icon: ReactNode;
+  items: QuickItem[];
+  blocked: boolean;
+  onPick: (item: QuickItem) => void;
+  /** Tudo na lista rola (rolagens salvas): travado, tudo fica apagado. */ allRoll?: boolean;
+}) {
   const t = useT();
   const [search, setSearch] = useState("");
   const stats = (i: QuickItem) => [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage].filter(Boolean).join(" · ");
@@ -231,7 +262,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     const source = { name: a.name, element: a.element, spell };
     setCrit(false);
     if (quickRoll?.kind === "damage") {
-      await roll({ expr: quickRoll.expr, kind: "damage", name: a.name, ...aimFields(state, who, source) });
+      // Magia ou habilidade de cura (B-67): rola cura, nos alvos da mira ou em quem rola.
+      if (elementFor(source) === "cura") await roll({ expr: quickRoll.expr, kind: "heal", name: a.name, ...healTargets(source) });
+      else await roll({ expr: quickRoll.expr, kind: "damage", name: a.name, ...aimFields(state, who, source) });
       return;
     }
     setAttackMod(a.bonus ?? 0);
@@ -243,6 +276,23 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     if (!res.ok) return;
     const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
     setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
+  }
+
+  /** Alvos de uma cura (B-67): os da mira; sem mira, quem rola (o mestre como Mestre, sem ninguém, fica sem alvo). */
+  function healTargets(source: AimSource) {
+    return who ? healAimFields(state, who, source) : aimFields(state, who, { ...source, element: "cura" });
+  }
+
+  /** O campo de dano rolado como cura (B-67): sem crítico; o nome do ataque escolhido, se o campo não mudou. */
+  async function rollHealing() {
+    if (!damage.trim()) return;
+    const source = quickName && quickName.damage === damage ? quickName : undefined;
+    const res = await roll({ expr: damage, kind: "heal", name: source?.name, ...healTargets(source ?? { spell: true }) });
+    if (!res.ok) return;
+    setCrit(false);
+    setDamage("");
+    setQuickName(null);
+    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "" });
   }
 
   async function roll(payload: ActionPayloads["dice:roll"]) {
@@ -280,6 +330,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     if (!damage.trim()) return;
     saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage });
     const source = quickName && quickName.damage === damage ? quickName : undefined;
+    // Ataque ou magia de cura escolhidos (B-67): o mesmo botão rola cura.
+    if (source && elementFor(source) === "cura") return rollHealing();
     const name = source?.name;
     const res = await roll({ expr: crit ? doubleDice(damage) : damage, kind: "damage", crit, name, ...aimFields(state, who, source ?? { spell: false }) });
     if (!res.ok) return;
@@ -289,6 +341,135 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     setQuickName(null);
     saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "" });
   }
+
+  // Os formulários (ataque, dano, dados livres) não mudam com a vida, o log ou a vez de ninguém: redesenhavam a cada
+  // envio do servidor (~10 ms no build numa cena pesada, B-70). Ficam guardados enquanto o que mostram não muda; as
+  // ações leem as funções mais novas (com o estado atual) pela referência.
+  const latest = useRef({ rollAttack, rollDamage, rollHealing, rollDie, rollExpr });
+  latest.current = { rollAttack, rollDamage, rollHealing, rollDie, rollExpr };
+  const forms = useMemo(
+    () => (
+      <>
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <SectionTitle>{t("dice.attack")}</SectionTitle>
+          <AimButton />
+        </Group>
+        <Group component="form" gap="xs" wrap="nowrap" align="flex-end" onSubmit={(e) => void latest.current.rollAttack(e)}>
+          <Tooltip label={t("dice.attackBonusTip")}>
+            <NumberInput
+              w={96}
+              leftSection={
+                <Text size="xs" c="dimmed">
+                  d20 +
+                </Text>
+              }
+              leftSectionWidth={40}
+              allowDecimal={false}
+              value={attackMod}
+              onChange={setAttackMod}
+              aria-label={t("dice.attackBonus")}
+            />
+          </Tooltip>
+          <Button type="submit" style={{ flex: 1 }} disabled={blocked}>
+            {t("dice.rollAttack")}
+          </Button>
+        </Group>
+        <Tooltip label={t("dice.modeTip")}>
+          <SegmentedControl
+            data={MODES.map((m) => ({ value: m.value, label: t(m.label) }))}
+            value={mode}
+            onChange={(v) => setMode(v as RollMode)}
+            aria-label={t("dice.mode")}
+          />
+        </Tooltip>
+
+        <SectionTitle>{t("dice.damage")}</SectionTitle>
+        <Group component="form" gap="xs" wrap="nowrap" onSubmit={(e) => void latest.current.rollDamage(e)}>
+          <TextInput
+            style={{ flex: 1, minWidth: 0 }}
+            value={damage}
+            maxLength={LIMITS.dice.exprLength}
+            onChange={(e) => setDamage(e.currentTarget.value)}
+            placeholder={t("dice.damagePlaceholder")}
+            aria-label={t("dice.damage")}
+          />
+          <Button type="submit" disabled={blocked || !damage.trim()}>
+            {t("dice.rollDamage")}
+          </Button>
+          <Tooltip label={t("dice.rollHealTip")}>
+            <ActionIcon
+              variant="default"
+              size="input-sm"
+              disabled={blocked || !damage.trim()}
+              onClick={() => void latest.current.rollHealing()}
+              aria-label={t("dice.rollHeal")}
+            >
+              <IconHeartPlus size={18} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+        <Tooltip label={t("dice.critTip")}>
+          <Checkbox
+            checked={crit}
+            onChange={(e) => setCrit(e.currentTarget.checked)}
+            label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")}
+          />
+        </Tooltip>
+
+        <Divider label={t("dice.free")} labelPosition="left" />
+        <SimpleGrid cols={4} spacing={6} verticalSpacing={6}>
+          {DICE.map((f) => (
+            <Tooltip
+              key={f}
+              label={t("dice.rollDie", { expr: `${Number(count) > 1 ? `${count}` : "1"}d${f}${Number(mod) ? ` ${Number(mod) > 0 ? "+" : ""}${mod}` : ""}` })}
+            >
+              <Button variant="default" size="sm" fw={700} px={0} disabled={blocked} onClick={() => latest.current.rollDie(f)}>
+                d{f}
+              </Button>
+            </Tooltip>
+          ))}
+        </SimpleGrid>
+
+        <Group grow gap="sm" align="flex-start">
+          <NumberInput
+            label={<Abbr title={t("dice.countTitle")}>{t("dice.count")}</Abbr>}
+            min={1}
+            max={LIMITS.dice.count}
+            allowDecimal={false}
+            allowNegative={false}
+            clampBehavior="strict"
+            value={count}
+            onChange={setCount}
+          />
+          <NumberInput label={t("dice.modifier")} allowDecimal={false} value={mod} onChange={setMod} />
+        </Group>
+
+        <Group component="form" gap="xs" wrap="nowrap" onSubmit={(e) => void latest.current.rollExpr(e)}>
+          <TextInput
+            style={{ flex: 1, minWidth: 0 }}
+            value={expr}
+            maxLength={LIMITS.dice.exprLength}
+            onChange={(e) => setExpr(e.currentTarget.value)}
+            placeholder={t("dice.exprPlaceholder")}
+            aria-label={t("dice.expr")}
+            rightSection={<FormulaHelp onPick={setExpr} />}
+          />
+          <Button type="submit" disabled={blocked || !expr.trim()}>
+            {t("dice.roll")}
+          </Button>
+        </Group>
+
+        {gm ? (
+          <Checkbox checked={hidden} onChange={(e) => setHidden(e.currentTarget.checked)} label={t("dice.hidden")} />
+        ) : (
+          <Tooltip label={t("dice.secretTip")} multiline w={260}>
+            <Checkbox checked={secret} onChange={(e) => setSecret(e.currentTarget.checked)} label={t("dice.secret")} w="fit-content" />
+          </Tooltip>
+        )}
+      </>
+    ),
+    [t, gm, blocked, attackMod, mode, damage, crit, count, mod, expr, hidden, secret],
+  );
 
   return (
     <Panel title={t("dice.title")} anchor="dice">
@@ -348,95 +529,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         />
       )}
 
-      <Group justify="space-between" gap="xs" wrap="nowrap">
-        <SectionTitle>{t("dice.attack")}</SectionTitle>
-        <AimButton />
-      </Group>
-      <Group component="form" gap="xs" wrap="nowrap" align="flex-end" onSubmit={rollAttack}>
-        <Tooltip label={t("dice.attackBonusTip")}>
-          <NumberInput
-            w={96}
-            leftSection={<Text size="xs" c="dimmed">d20 +</Text>}
-            leftSectionWidth={40}
-            allowDecimal={false}
-            value={attackMod}
-            onChange={setAttackMod}
-            aria-label={t("dice.attackBonus")}
-          />
-        </Tooltip>
-        <Button type="submit" style={{ flex: 1 }} disabled={blocked}>
-          {t("dice.rollAttack")}
-        </Button>
-      </Group>
-      <Tooltip label={t("dice.modeTip")}>
-        <SegmentedControl data={MODES.map((m) => ({ value: m.value, label: t(m.label) }))} value={mode} onChange={(v) => setMode(v as RollMode)} aria-label={t("dice.mode")} />
-      </Tooltip>
-
-      <SectionTitle>{t("dice.damage")}</SectionTitle>
-      <Group component="form" gap="xs" wrap="nowrap" onSubmit={rollDamage}>
-        <TextInput
-          style={{ flex: 1, minWidth: 0 }}
-          value={damage}
-          maxLength={LIMITS.dice.exprLength}
-          onChange={(e) => setDamage(e.currentTarget.value)}
-          placeholder={t("dice.damagePlaceholder")}
-          aria-label={t("dice.damage")}
-        />
-        <Button type="submit" disabled={blocked || !damage.trim()}>
-          {t("dice.rollDamage")}
-        </Button>
-      </Group>
-      <Tooltip label={t("dice.critTip")}>
-        <Checkbox checked={crit} onChange={(e) => setCrit(e.currentTarget.checked)} label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")} />
-      </Tooltip>
-
-      <Divider label={t("dice.free")} labelPosition="left" />
-      <SimpleGrid cols={4} spacing={6} verticalSpacing={6}>
-        {DICE.map((f) => (
-          <Tooltip key={f} label={t("dice.rollDie", { expr: `${Number(count) > 1 ? `${count}` : "1"}d${f}${Number(mod) ? ` ${Number(mod) > 0 ? "+" : ""}${mod}` : ""}` })}>
-            <Button variant="default" size="sm" fw={700} px={0} disabled={blocked} onClick={() => rollDie(f)}>
-              d{f}
-            </Button>
-          </Tooltip>
-        ))}
-      </SimpleGrid>
-
-      <Group grow gap="sm" align="flex-start">
-        <NumberInput
-          label={<Abbr title={t("dice.countTitle")}>{t("dice.count")}</Abbr>}
-          min={1}
-          max={LIMITS.dice.count}
-          allowDecimal={false}
-          allowNegative={false}
-          clampBehavior="strict"
-          value={count}
-          onChange={setCount}
-        />
-        <NumberInput label={t("dice.modifier")} allowDecimal={false} value={mod} onChange={setMod} />
-      </Group>
-
-      <Group component="form" gap="xs" wrap="nowrap" onSubmit={rollExpr}>
-        <TextInput
-          style={{ flex: 1, minWidth: 0 }}
-          value={expr}
-          maxLength={LIMITS.dice.exprLength}
-          onChange={(e) => setExpr(e.currentTarget.value)}
-          placeholder={t("dice.exprPlaceholder")}
-          aria-label={t("dice.expr")}
-          rightSection={<FormulaHelp onPick={setExpr} />}
-        />
-        <Button type="submit" disabled={blocked || !expr.trim()}>
-          {t("dice.roll")}
-        </Button>
-      </Group>
-
-      {gm ? (
-        <Checkbox checked={hidden} onChange={(e) => setHidden(e.currentTarget.checked)} label={t("dice.hidden")} />
-      ) : (
-        <Tooltip label={t("dice.secretTip")} multiline w={260}>
-          <Checkbox checked={secret} onChange={(e) => setSecret(e.currentTarget.checked)} label={t("dice.secret")} w="fit-content" />
-        </Tooltip>
-      )}
+      {forms}
 
       <Divider />
       <LogHeader canDetach={!inline} />
@@ -455,8 +548,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         </Text>
       ) : (
         <>
-          <ChatBar />
-          <LiveRollLog selfId={state.self.id} />
+          <Log.ChatBar />
+          <Log.LiveRollLog selfId={state.self.id} />
         </>
       )}
     </Panel>
@@ -563,9 +656,7 @@ function RequestControl({ state }: { state: ClientState }) {
     return (
       <Alert variant="light" color="bronze" p="xs" title={t("dice.request", { label: request.label })}>
         <Stack gap={6}>
-          <Text size="xs">
-            {request.playerIds.map((id) => `${request.done.includes(id) ? "✓" : "…"} ${nameOf(id)}`).join(" · ")}
-          </Text>
+          <Text size="xs">{request.playerIds.map((id) => `${request.done.includes(id) ? "✓" : "…"} ${nameOf(id)}`).join(" · ")}</Text>
           <Button variant="default" onClick={() => act("roll:cancel", {})}>
             {t("dice.cancelRequest")}
           </Button>

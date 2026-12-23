@@ -44,7 +44,10 @@ describe("baús no mapa", () => {
     assert.equal(c.style, "ornate");
     assert.equal(c.locked, true);
     assert.equal(c.hidden, undefined);
-    assert.deepEqual(c.loot.map(({ id: _, ...e }) => e), LOOT);
+    assert.deepEqual(
+      c.loot.map(({ id: _, ...e }) => e),
+      LOOT,
+    );
 
     assert.ok((await act(g, "chest:move", { id: bau, col: 7, row: 1 })).ok);
     assert.deepEqual([game().battle.chests[0].col, game().battle.chests[0].row], [7, 1]);
@@ -97,6 +100,38 @@ describe("baús no mapa", () => {
     const fogged = stateWhere(ana, (st) => st.battle.fog.enabled);
     await act(g, "fog:set", { enabled: true });
     assert.equal((await fogged).battle.chests.length, 0);
+  });
+
+  it("B-57: o mestre revela, esconde, tranca e destranca direto, sem mexer no loot", async () => {
+    const { g, ana } = await setup();
+    const [bau] = idsOf(await act(g, "chest:add", { col: 4, row: 4, style: "wood" }));
+    await act(g, "chest:update", { id: bau, name: "Segredo", style: "wood", locked: false, hidden: true, loot: LOOT });
+    const lootIds = game().battle.chests[0].loot.map((e) => e.id);
+
+    // Revelar: o jogador passa a ver o baú; nome, desenho e loot (com os mesmos ids) ficam.
+    const revealed = stateWhere(ana, (st) => st.battle.chests.some((c) => c.id === bau));
+    assert.ok((await act(g, "chest:set", { id: bau, hidden: false })).ok);
+    await revealed;
+    const c = game().battle.chests[0];
+    assert.equal(c.hidden, undefined);
+    assert.equal(c.name, "Segredo");
+    assert.deepEqual(
+      c.loot.map((e) => e.id),
+      lootIds,
+    );
+
+    assert.ok((await act(g, "chest:set", { id: bau, locked: true })).ok);
+    assert.equal(game().battle.chests[0].locked, true);
+    assert.ok((await act(g, "chest:set", { id: bau, locked: false, hidden: true })).ok);
+    assert.equal(game().battle.chests[0].locked, undefined);
+    assert.equal(game().battle.chests[0].hidden, true);
+
+    // Jogador não mexe; valor que não é sim/não é recusado sem mudar nada.
+    assert.equal((await act(ana, "chest:set", { id: bau, hidden: false })).ok, false);
+    // Entrada malformada de propósito (como vinda de um cliente qualquer), por isso fora do tipo.
+    errorOf(await act(g, "chest:set", { id: bau, hidden: "não", locked: true } as never));
+    assert.equal(game().battle.chests[0].locked, undefined);
+    assert.equal(game().battle.chests[0].hidden, true);
   });
 
   it("vai no arquivo de sessão, fica na cena e Limpar campo apaga", async () => {

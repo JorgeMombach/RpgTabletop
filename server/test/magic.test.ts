@@ -49,7 +49,13 @@ describe("slots de magia", () => {
     await act(p, "slot:set", { id, level: 2, max: 3, used: 1 });
     assert.ok((await act(p, "slots:restore", { id })).ok);
     const slots = ally(id).spellSlots!;
-    assert.deepEqual([slots[1], slots[2]], [{ max: 4, used: 0 }, { max: 3, used: 0 }]);
+    assert.deepEqual(
+      [slots[1], slots[2]],
+      [
+        { max: 4, used: 0 },
+        { max: 3, used: 0 },
+      ],
+    );
   });
 
   it("restaurar tudo: vida cheia + slots", async () => {
@@ -133,18 +139,26 @@ describe("lista de magias", () => {
     const [raio] = idsOf(await act(p, "spell:add", { id, name: "Raio de fogo", level: 0, damage: "1d10" }));
     await act(p, "spell:add", { id, name: "Escudo", level: 1 });
 
-    const edited = idsOf(await act(p, "spell:add", { id, spellId: raio, name: "Bola de Fogo", level: 3, note: "Destreza", bonus: 7, damage: "8d6", element: "fogo" }));
+    const edited = idsOf(
+      await act(p, "spell:add", { id, spellId: raio, name: "Bola de Fogo", level: 3, note: "Destreza", bonus: 7, damage: "8d6", element: "fogo" }),
+    );
     assert.deepEqual(edited, [raio], "mesmo id");
     assert.deepEqual(
       ally(id).spells!.map((s) => s.name),
       ["Escudo", "Bola de Fogo"],
       "reordena pelo círculo novo",
     );
-    assert.deepEqual(ally(id).spells!.find((s) => s.id === raio), { id: raio, name: "Bola de Fogo", level: 3, note: "Destreza", bonus: 7, damage: "8d6", element: "fogo" });
+    assert.deepEqual(
+      ally(id).spells!.find((s) => s.id === raio),
+      { id: raio, name: "Bola de Fogo", level: 3, note: "Destreza", bonus: 7, damage: "8d6", element: "fogo" },
+    );
 
     // Sem acerto, sem nota e efeito vazio: os campos somem (acerto não é obrigatório).
     assert.ok((await act(p, "spell:add", { id, spellId: raio, name: "Bola de Fogo", level: 3, bonus: null, damage: "8d6", element: null })).ok);
-    assert.deepEqual(ally(id).spells!.find((s) => s.id === raio), { id: raio, name: "Bola de Fogo", level: 3, damage: "8d6" });
+    assert.deepEqual(
+      ally(id).spells!.find((s) => s.id === raio),
+      { id: raio, name: "Bola de Fogo", level: 3, damage: "8d6" },
+    );
   });
 
   it("edição inválida é recusada sem mexer na magia", async () => {

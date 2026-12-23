@@ -14,6 +14,8 @@ import { App } from "./App";
 import { useT } from "./i18n";
 import "./session";
 import "./styles.css";
+// antes de qualquer palco do Konva: camada que não escuta o mouse não refaz o canvas de clique (B-63)
+import "./map/konvaHit";
 import { cssVariablesResolver, theme } from "./theme";
 import { installGlCounters } from "./bench/glCounters";
 

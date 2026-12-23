@@ -58,6 +58,19 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   coins: 0.5,
   pottery: 0.58,
   tapestry: 0.95,
+  // 2.19 (B-49), mobília de taverna (docs/design/objetos-taverna-teste.html)
+  counter: 1.05,
+  bench: 1.15,
+  stool: 0.62,
+  longTable: 1.6,
+  roundTable: 0.95,
+  bottleShelf: 1.7,
+  aleCask: 1.3,
+  fireplace: 1.7,
+  kitchenStove: 1.6,
+  kitchenTable: 1.7,
+  // a louça da mesa comprida vai de ponta a ponta, mais a subida até o tampo
+  tableware: 1.6,
 };
 
 /**
@@ -116,6 +129,18 @@ export const PROP_CAST: Record<PropKind, number> = {
   coins: 0.1,
   pottery: 0.6,
   tapestry: 0.03,
+  // 2.19 (B-49): a altura conta a louça e as garrafas em cima (sem elas a sombra do tampo fica com buracos)
+  counter: 1.3,
+  bench: 0.47,
+  stool: 0.74,
+  longTable: 1,
+  roundTable: 0.98,
+  bottleShelf: 1.75,
+  aleCask: 0.75,
+  fireplace: 1.9,
+  kitchenStove: 1.9,
+  kitchenTable: 1.6,
+  tableware: 1.3,
 };
 
 /**
@@ -422,7 +447,26 @@ export class PropAtlas {
  * Objetos em pé, desenhados um pouco de lado (B-28): a subida na tela não gira com o objeto, então cada giro é uma forma
  * assada à parte (o giro entra na chave do atlas e no preparo).
  */
-export const UPRIGHT_KINDS = ["sailboat", "signpost", "fence", "cage", "pottery", "coins"] as const satisfies readonly PropKind[];
+export const UPRIGHT_KINDS = [
+  "sailboat",
+  "signpost",
+  "fence",
+  "cage",
+  "pottery",
+  "coins",
+  // 2.19 (B-49): toda a mobília de taverna
+  "counter",
+  "bench",
+  "stool",
+  "longTable",
+  "roundTable",
+  "bottleShelf",
+  "aleCask",
+  "fireplace",
+  "kitchenStove",
+  "kitchenTable",
+  "tableware",
+] as const satisfies readonly PropKind[];
 export type UprightKind = (typeof UPRIGHT_KINDS)[number];
 const UPRIGHT_SET: ReadonlySet<PropKind> = new Set<PropKind>(UPRIGHT_KINDS);
 export function isUpright(kind: PropKind): kind is UprightKind {

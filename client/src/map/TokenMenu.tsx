@@ -45,7 +45,21 @@ const EDGE = 8;
  * dano, Shift+Enter = cura), condições em medalhões, ver no painel, tocha, esconder (mestre), tirar do mapa e
  * remover. As mesmas ações do painel Selecionado, com as mesmas permissões (o servidor confere de novo).
  */
-export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientState; id: string; x: number; y: number; focus?: MenuFocus; onClose: () => void }) {
+export function TokenMenu({
+  state,
+  id,
+  x,
+  y,
+  focus,
+  onClose,
+}: {
+  state: ClientState;
+  id: string;
+  x: number;
+  y: number;
+  focus?: MenuFocus;
+  onClose: () => void;
+}) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const condRef = useRef<HTMLButtonElement>(null);
@@ -85,7 +99,15 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
 
   return (
     <Portal>
-      <div ref={attach} className="token-menu" data-tour="token-menu" role="menu" aria-label={t("menu.label", { name: c.name })} style={pos} onContextMenu={(e) => e.preventDefault()}>
+      <div
+        ref={attach}
+        className="token-menu"
+        data-tour="token-menu"
+        role="menu"
+        aria-label={t("menu.label", { name: c.name })}
+        style={pos}
+        onContextMenu={(e) => e.preventDefault()}
+      >
         <Group gap={8} wrap="nowrap" className="token-menu-head">
           <CombatantAvatar c={c} size={28} />
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -137,7 +159,11 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
         )}
 
         {canEdit && knownHp && c.hp! <= 0 && (
-          <MenuItem icon={<IconArrowBigUpLine size={16} />} onClick={run(() => act("hp:change", { id: c.id, delta: 1 }))} onMouseEnter={() => setCondOpen(false)}>
+          <MenuItem
+            icon={<IconArrowBigUpLine size={16} />}
+            onClick={run(() => act("hp:change", { id: c.id, delta: 1 }))}
+            onMouseEnter={() => setCondOpen(false)}
+          >
             {t("hp.raise")}
           </MenuItem>
         )}
@@ -168,7 +194,12 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
             onMouseEnter={() => setSub("pose")}
             right={
               <>
-                {!!c.elevation && <span className="token-menu-count">{c.elevation > 0 ? "↑" : "↓"}{Math.abs(c.elevation)}</span>}
+                {!!c.elevation && (
+                  <span className="token-menu-count">
+                    {c.elevation > 0 ? "↑" : "↓"}
+                    {Math.abs(c.elevation)}
+                  </span>
+                )}
                 <IconChevronRight size={14} color="var(--mantine-color-dark-3)" />
               </>
             }
@@ -181,7 +212,12 @@ export function TokenMenu({ state, id, x, y, focus, onClose }: { state: ClientSt
         </MenuItem>
         {canEdit && (
           <>
-            <MenuItem icon={<IconFlame size={16} />} kbd="T" onClick={run(() => act("torch:set", { id: c.id, lit: !c.torch }))} onMouseEnter={() => setCondOpen(false)}>
+            <MenuItem
+              icon={<IconFlame size={16} />}
+              kbd="T"
+              onClick={run(() => act("torch:set", { id: c.id, lit: !c.torch }))}
+              onMouseEnter={() => setCondOpen(false)}
+            >
               {c.torch ? t("torch.off") : t("menu.torchOn")}
             </MenuItem>
             {gm && c.type !== "ally" && (
@@ -312,7 +348,15 @@ export function MenuItem({
 }
 
 /** Grade de condições ao lado do menu: os medalhões do token; clicar liga ou desliga. Embaixo, outra condição. */
-function ConditionGrid({ c, menu, anchor }: { c: CombatantView; menu: React.RefObject<HTMLDivElement | null>; anchor: React.RefObject<HTMLButtonElement | null> }) {
+function ConditionGrid({
+  c,
+  menu,
+  anchor,
+}: {
+  c: CombatantView;
+  menu: React.RefObject<HTMLDivElement | null>;
+  anchor: React.RefObject<HTMLButtonElement | null>;
+}) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: -9999, top: -9999 });
@@ -379,7 +423,16 @@ function ConditionGrid({ c, menu, anchor }: { c: CombatantView; menu: React.RefO
           onKeyDown={(e) => e.key === "Enter" && void addOther()}
         />
         <Tooltip label={t("conditions.durationTip")}>
-          <NumberInput w={48} min={1} hideControls allowDecimal={false} placeholder={t("conditions.rounds")} aria-label={t("conditions.duration")} value={rounds} onChange={setRounds} />
+          <NumberInput
+            w={48}
+            min={1}
+            hideControls
+            allowDecimal={false}
+            placeholder={t("conditions.rounds")}
+            aria-label={t("conditions.duration")}
+            value={rounds}
+            onChange={setRounds}
+          />
         </Tooltip>
         <Button variant="default" onClick={() => void addOther()} disabled={!name.trim()}>
           {t("menu.addCondition")}
@@ -423,7 +476,8 @@ function PosePanel({ c, menu, anchor }: { c: CombatantView; menu: React.RefObjec
     });
   }, [menu, anchor]);
 
-  const setElevation = (v: number) => void act("token:pose", { id: c.id, elevation: Math.max(LIMITS.elevation.min, Math.min(LIMITS.elevation.max, Math.round(v))) });
+  const setElevation = (v: number) =>
+    void act("token:pose", { id: c.id, elevation: Math.max(LIMITS.elevation.min, Math.min(LIMITS.elevation.max, Math.round(v))) });
   const label = { ff: "heading", fz: 11, fw: 700, tt: "uppercase", c: "bronze.4", style: { letterSpacing: "0.08em" } } as const;
 
   return (
@@ -466,12 +520,26 @@ function PosePanel({ c, menu, anchor }: { c: CombatantView; menu: React.RefObjec
         <SimpleGrid cols={3} spacing={2} verticalSpacing={2}>
           {COMPASS.map(([Icon, deg], i) =>
             Icon ? (
-              <ActionIcon key={i} variant={c.facing === deg ? "filled" : "default"} size="md" aria-label={t("pose.face", { deg })} aria-pressed={c.facing === deg} onClick={() => void act("token:pose", { id: c.id, facing: deg })}>
+              <ActionIcon
+                key={i}
+                variant={c.facing === deg ? "filled" : "default"}
+                size="md"
+                aria-label={t("pose.face", { deg })}
+                aria-pressed={c.facing === deg}
+                onClick={() => void act("token:pose", { id: c.id, facing: deg })}
+              >
                 <Icon size={14} />
               </ActionIcon>
             ) : (
               <Tooltip key={i} label={t("pose.noFacing")}>
-                <ActionIcon variant="subtle" color="gray" size="md" disabled={c.facing === undefined} aria-label={t("pose.noFacing")} onClick={() => void act("token:pose", { id: c.id, facing: null })}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  size="md"
+                  disabled={c.facing === undefined}
+                  aria-label={t("pose.noFacing")}
+                  onClick={() => void act("token:pose", { id: c.id, facing: null })}
+                >
                   <IconX size={14} />
                 </ActionIcon>
               </Tooltip>

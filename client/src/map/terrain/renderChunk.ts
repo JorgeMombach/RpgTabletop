@@ -135,7 +135,9 @@ export function renderChunk(key: string, chunks: TerrainChunks, images: Record<s
       }
       if (!any) continue;
       // Ruído só onde ele decide alguma coisa (a borda de um terreno): no meio de uma área cheia ele não muda nada.
-      const noise = undecided ? edgeNoise(cx * TERRAIN_CHUNK_CELLS + (px + 0.5) / pixelsPerCell, cy * TERRAIN_CHUNK_CELLS + (py + 0.5) / pixelsPerCell) * NOISE_AMOUNT : 0;
+      const noise = undecided
+        ? edgeNoise(cx * TERRAIN_CHUNK_CELLS + (px + 0.5) / pixelsPerCell, cy * TERRAIN_CHUNK_CELLS + (py + 0.5) / pixelsPerCell) * NOISE_AMOUNT
+        : 0;
       const k = (py * side + px) * 4;
       // Mistura em camadas, na ordem dos terrenos (cor pré-multiplicada pela cobertura).
       let red = 0;

@@ -14,7 +14,21 @@ import { useApp } from "../store";
 /** Prefixo das cenas de teste (o `limpar` apaga todas). */
 const TEST_PREFIX = "Teste: ";
 
-export const DEV_SCENES = ["ponte", "objetos", "mar", "sombras", "clima", "escada", "terreno", "lote-a", "lote-b", "objetos-2-18", "agua-caverna"] as const;
+export const DEV_SCENES = [
+  "ponte",
+  "objetos",
+  "mar",
+  "sombras",
+  "clima",
+  "escada",
+  "terreno",
+  "lote-a",
+  "lote-b",
+  "objetos-2-18",
+  "agua-caverna",
+  "rio-pedra",
+  "taverna-moveis",
+] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
 /** Uma área do mapa, em casas (para a foto). */
@@ -61,13 +75,19 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await rect("grass", [0, 0], [16, 12]);
     await rect("water", [6, 0], [10, 12]);
     await must("bridge:add", { from: { x: 4.5, y: 6 }, to: { x: 11.5, y: 6 }, width: 2, kind: "plank" });
-    for (const [kind, col, row] of [["boulder", 7.6, 6.1], ["stones", 8.9, 5.6], ["rubble", 5.2, 6.3]] as const) await must("prop:add", { kind, col, row, seed: 7 });
+    for (const [kind, col, row] of [
+      ["boulder", 7.6, 6.1],
+      ["stones", 8.9, 5.6],
+      ["rubble", 5.2, 6.3],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 7 });
     await must("prop:add", { kind: "barrel", col: 9.6, row: 6.4, above: true, seed: 7 });
   },
   // todos os tipos de objeto, em fileiras de 8, com sementes fixas
   objetos: async () => {
     await rect("grass", [0, 0], [24, 3 * Math.ceil(PROP_KINDS.length / 8) + 1]);
-    for (const [index, kind] of PROP_KINDS.entries()) await must("prop:add", { kind, col: 1.5 + (index % 8) * 3, row: 1.5 + Math.floor(index / 8) * 3, seed: 11 + index });
+    for (const [index, kind] of PROP_KINDS.entries())
+      await must("prop:add", { kind, col: 1.5 + (index % 8) * 3, row: 1.5 + Math.floor(index / 8) * 3, seed: 11 + index });
   },
   // B-28, lote A: barcos e destroços na água (balançam) e um de cada em terra; armas, escudo, flechas, esqueleto e sangue
   "lote-a": async () => {
@@ -79,16 +99,56 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     }
     const battle = ["skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"] as const;
     for (const [index, kind] of battle.entries()) await must("prop:add", { kind, col: 1.5 + index * 2.5, row: 7.5, seed: 31 + index });
-    for (const [kind, col, row] of [["barrel", 3, 10], ["cart", 7, 10], ["crates", 11, 10]] as const) await must("prop:add", { kind, col, row, seed: 5 });
+    for (const [kind, col, row] of [
+      ["barrel", 3, 10],
+      ["cart", 7, 10],
+      ["crates", 11, 10],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 5 });
   },
   // lote B da 2.18 (B-28): os 12 de acampamento e masmorra; embaixo, os em pé girados (0°, 45°, 90°, 180°) no entardecer
   "lote-b": async () => {
     await rect("grass", [0, 0], [24, 13]);
-    const kinds = ["campfireOut", "cartTipped", "barrelBroken", "crateBroken", "fence", "signpost", "bedroll", "shackles", "cage", "coins", "pottery", "tapestry"] as const;
-    for (const [index, kind] of kinds.entries()) await must("prop:add", { kind, col: 2 + (index % 6) * 4, row: 2 + Math.floor(index / 6) * 3.5, seed: 41 + index });
+    const kinds = [
+      "campfireOut",
+      "cartTipped",
+      "barrelBroken",
+      "crateBroken",
+      "fence",
+      "signpost",
+      "bedroll",
+      "shackles",
+      "cage",
+      "coins",
+      "pottery",
+      "tapestry",
+    ] as const;
+    for (const [index, kind] of kinds.entries())
+      await must("prop:add", { kind, col: 2 + (index % 6) * 4, row: 2 + Math.floor(index / 6) * 3.5, seed: 41 + index });
     for (const [index, rotation] of [0, 45, 90, 180].entries()) {
-      for (const [line, kind] of (["signpost", "cage", "fence"] as const).entries()) await must("prop:add", { kind, col: 3 + index * 5 + line * 1.6, row: 10.5, seed: 51 + line, rotation });
+      for (const [line, kind] of (["signpost", "cage", "fence"] as const).entries())
+        await must("prop:add", { kind, col: 3 + index * 5 + line * 1.6, row: 10.5, seed: 51 + line, rotation });
     }
+    await must("weather:set", { light: "dusk" });
+  },
+  // B-49: a mobília de taverna em piso de tábua. Em cima, um balcão de 5 pedaços (ponta esquerda, 3 meios, ponta direita:
+  // a semente diz qual) com banquetas altas; depois cada tipo parado, girado 90° e 180°, ao entardecer.
+  "taverna-moveis": async () => {
+    await rect("dirt", [0, 0], [26, 16]);
+    await must("floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 0, y: 0 }, to: { x: 26, y: 16 } } });
+    const counterVariant = [1, 0, 0, 0, 2];
+    for (const [index, variant] of counterVariant.entries()) await must("prop:add", { kind: "counter", col: 3.5 + index, row: 2.5, seed: 300 + variant });
+    for (let index = 0; index < 4; index++) await must("prop:add", { kind: "stool", col: 4 + index, row: 3.6, seed: 400 + index * 2 });
+    const kinds = ["bench", "stool", "longTable", "roundTable", "bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable"] as const;
+    for (const [index, kind] of kinds.entries())
+      for (const [turn, rotation] of [0, 90, 180].entries())
+        await must("prop:add", {
+          kind,
+          col: 11 + (index % 3) * 5 + turn * 1.6 - 1.6,
+          row: 2.5 + Math.floor(index / 3) * 4.5 + (turn === 1 ? 0.4 : 0),
+          seed: 61 + index * 3 + turn,
+          rotation,
+        });
     await must("weather:set", { light: "dusk" });
   },
   // B-28, fechamento: todos os objetos de antes uma vez e os 22 da 2.18 oito vezes cada (barcos e destroços na água, o
@@ -100,15 +160,41 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     const floating = new Set<string>(["rowboat", "sailboat", "wreckage"]);
     let state = 7;
     const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
-    const items: ActionPayloads["prop:addMany"]["items"] = PROP_KINDS.slice(0, PROP_KINDS.indexOf("rowboat")).map((kind, index) => ({ kind, col: 16 + (index % 12) * 2, row: 1.5 + Math.floor(index / 12) * 2.5, seed: 100 + index }));
+    const items: ActionPayloads["prop:addMany"]["items"] = PROP_KINDS.slice(0, PROP_KINDS.indexOf("rowboat")).map((kind, index) => ({
+      kind,
+      col: 16 + (index % 12) * 2,
+      row: 1.5 + Math.floor(index / 12) * 2.5,
+      seed: 100 + index,
+    }));
     for (let copy = 0; copy < 8; copy++) {
       for (const kind of newKinds) {
         const onWater = floating.has(kind);
-        items.push({ kind, col: onWater ? 1.5 + random() * 11 : 1 + random() * 38, row: onWater ? 1.5 + random() * 7 : 10.5 + random() * 13, seed: 200 + items.length, rotation: Math.floor(random() * 360) });
+        items.push({
+          kind,
+          col: onWater ? 1.5 + random() * 11 : 1 + random() * 38,
+          row: onWater ? 1.5 + random() * 7 : 10.5 + random() * 13,
+          seed: 200 + items.length,
+          rotation: Math.floor(random() * 360),
+        });
       }
     }
     await must("prop:addMany", { items });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-45: rio largo com ponte de pedra e pedras na correnteza, chegando num mar com praia (areia) e costa de pedra
+  "rio-pedra": async () => {
+    await rect("grass", [0, 0], [32, 22]);
+    await rect("water", [13, 0], [19, 16]);
+    await rect("sand", [0, 14], [13, 17]);
+    await rect("stone", [19, 14], [32, 17]);
+    await rect("sea", [0, 16], [32, 22]);
+    await must("bridge:add", { from: { x: 11, y: 6 }, to: { x: 21, y: 6 }, width: 2, kind: "stone" });
+    for (const [kind, col, row] of [
+      ["boulder", 15.2, 10.5],
+      ["stones", 17.4, 3.2],
+      ["boulder", 9, 19.5],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 7 });
   },
   // neve em cima, mar embaixo e nada dos lados (a costa só junto à neve)
   mar: async () => {
@@ -118,7 +204,13 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
   // entardecer com árvores, pilar, pedregulho, parede e um morro do relevo (sombras compridas)
   sombras: async () => {
     await rect("grass", [0, 0], [16, 12]);
-    for (const [kind, col, row] of [["tree", 2.5, 2.5], ["tree", 13, 3], ["pillar", 3, 9.5], ["boulder", 13.5, 9.5]] as const) await must("prop:add", { kind, col, row, seed: 5 });
+    for (const [kind, col, row] of [
+      ["tree", 2.5, 2.5],
+      ["tree", 13, 3],
+      ["pillar", 3, 9.5],
+      ["boulder", 13.5, 9.5],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 5 });
     await must("wall:add", { from: { col: 12, row: 7 }, to: { col: 15, row: 7 } });
     await must("relief:paint", { level: 1, soft: false, radius: 2, points: [6, 6, 7, 6.5] });
     await must("weather:set", { light: "dusk" });
@@ -138,7 +230,19 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await must("relief:paint", { level: 2, soft: true, radius: 4, points: [10, 6] });
     await rect("water", [8, 4], [12, 8]);
     await must("relief:paint", { level: 0, soft: true, radius: 2.2, points: [10, 6] });
-    await must("stair:add", { shape: "path", points: [{ x: 2, y: 9 }, { x: 5, y: 11.5 }, { x: 10, y: 12 }, { x: 14, y: 10.5 }, { x: 16, y: 7 }], width: 2, material: "wood", exit: "up" });
+    await must("stair:add", {
+      shape: "path",
+      points: [
+        { x: 2, y: 9 },
+        { x: 5, y: 11.5 },
+        { x: 10, y: 12 },
+        { x: 14, y: 10.5 },
+        { x: 16, y: 7 },
+      ],
+      width: 2,
+      material: "wood",
+      exit: "up",
+    });
     await must("bridge:add", { from: { x: 6.5, y: 6 }, to: { x: 13.5, y: 6 }, width: 2, kind: "plank" });
     await must("weather:set", { light: "dusk" });
   },
@@ -151,10 +255,20 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await rect("stoneLight", [3, 8], [9, 12]);
     await must("terrain:paint", { terrain: "water", radius: 2.6, strength: 1, points: [5, 5, 7.5, 6, 8.5, 4] });
     await must("terrain:paint", { terrain: "water", radius: 2.6, strength: 1, points: [17.5, 5, 20, 6, 21, 4] });
-    for (const [style, col, row] of [["campfire", 10.5, 6], ["stick", 3, 2.5], ["stick", 10.5, 9], ["stick", 23, 9]] as const) await must("maptorch:add", { col, row, style });
+    for (const [style, col, row] of [
+      ["campfire", 10.5, 6],
+      ["stick", 3, 2.5],
+      ["stick", 10.5, 9],
+      ["stick", 23, 9],
+    ] as const)
+      await must("maptorch:add", { col, row, style });
     // a parte de pedra fechada por paredes de rocha, como a caverna (a luz das tochas conta com as paredes)
     await must("battle:grid", { wallStyle: "rock" });
-    for (const [from, to] of [[[0.5, 0.5], [12.5, 0.5]], [[12.5, 0.5], [12.5, 11.5]], [[12.5, 11.5], [0.5, 11.5]], [[0.5, 11.5], [0.5, 0.5]]] as const) await must("wall:add", { from: { col: from[0], row: from[1] }, to: { col: to[0], row: to[1] } });
+    for (const [
+      from,
+      to,
+    ] of /* prettier-ignore */ [[[0.5, 0.5], [12.5, 0.5]], [[12.5, 0.5], [12.5, 11.5]], [[12.5, 11.5], [0.5, 11.5]], [[0.5, 11.5], [0.5, 0.5]]] as const)
+      await must("wall:add", { from: { col: from[0], row: from[1] }, to: { col: to[0], row: to[1] } });
   },
   // vários terrenos com bordas entre eles e um mar, sem clima (o chão guardado em blocos, B-21: antes e depois iguais)
   terreno: async () => {
@@ -213,7 +327,14 @@ function mapStage(): Konva.Stage {
 /** Mistura do CSS de uma camada (a luz multiplica, o brilho soma) no nome da mistura do canvas. */
 function blendOf(element: HTMLCanvasElement): GlobalCompositeOperation {
   const mode = getComputedStyle(element).mixBlendMode;
-  const modes: Record<string, GlobalCompositeOperation> = { multiply: "multiply", screen: "screen", overlay: "overlay", lighten: "lighten", darken: "darken", saturation: "saturation" };
+  const modes: Record<string, GlobalCompositeOperation> = {
+    multiply: "multiply",
+    screen: "screen",
+    overlay: "overlay",
+    lighten: "lighten",
+    darken: "darken",
+    saturation: "saturation",
+  };
   return modes[mode] ?? "source-over";
 }
 

@@ -94,7 +94,14 @@ export function parseUvtt(raw: unknown): UvttScene {
 
   const shift = (p: Point): Point => ({ x: p.x - origin.x, y: p.y - origin.y });
   const lines = [...(Array.isArray(f.line_of_sight) ? f.line_of_sight : []), ...(Array.isArray(f.objects_line_of_sight) ? f.objects_line_of_sight : [])]
-    .map((l) => (Array.isArray(l) ? l.map(point).filter((p): p is Point => p !== null).map(shift) : []))
+    .map((l) =>
+      Array.isArray(l)
+        ? l
+            .map(point)
+            .filter((p): p is Point => p !== null)
+            .map(shift)
+        : [],
+    )
     .filter((l) => l.length >= 2);
 
   const doors = (Array.isArray(f.portals) ? f.portals : []).flatMap((raw) => {

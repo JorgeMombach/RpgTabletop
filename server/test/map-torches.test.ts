@@ -132,7 +132,10 @@ describe("fontes de luz: modelos, cor e arandela", () => {
   it("cor da luz e direção são conferidas", async () => {
     const g = await gmWithWall();
     const [id] = idsOf(await act(g, "maptorch:add", { col: 3, row: 8, style: "orb", color: "blue" }));
-    assert.deepEqual(game().battle.torches.find((torch) => torch.id === id), { id, col: 3, row: 8, style: "orb", color: "blue" });
+    assert.deepEqual(
+      game().battle.torches.find((torch) => torch.id === id),
+      { id, col: 3, row: 8, style: "orb", color: "blue" },
+    );
     const pink = await act(g, "maptorch:add", { col: 3, row: 9, style: "orb", color: "pink" as "blue" });
     assert.equal(pink.ok ? "" : pink.error, "Cor da luz inválida.");
     const turned = await act(g, "maptorch:add", { col: 5, row: 5.2, style: "sconce", facing: 400 });

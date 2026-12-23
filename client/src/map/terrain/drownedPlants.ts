@@ -42,10 +42,12 @@ export function drownedPlants(props: MapProp[], before: TerrainChunks, after: Te
   return props.filter((prop) => {
     if (!PLANT_KINDS.has(prop.kind)) return false;
     const reach = SEA_OPEN_REACH;
-    const changed = [-reach, 0, reach].some((dx) => [-reach, 0, reach].some((dy) => {
-      const key = chunkOf(prop.col + dx, prop.row + dy);
-      return before[key] !== after[key];
-    }));
+    const changed = [-reach, 0, reach].some((dx) =>
+      [-reach, 0, reach].some((dy) => {
+        const key = chunkOf(prop.col + dx, prop.row + dy);
+        return before[key] !== after[key];
+      }),
+    );
     if (!changed) return false;
     return waterShare(after, prop.col, prop.row, seaAfter) >= 0.5 && waterShare(before, prop.col, prop.row, seaBefore) < 0.5;
   });

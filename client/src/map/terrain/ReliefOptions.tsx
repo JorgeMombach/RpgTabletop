@@ -104,7 +104,13 @@ export const ReliefOptions = memo(function ReliefOptions() {
       </Group>
       <Group gap="xs" wrap="wrap" align="center" mt={8}>
         <Tooltip label={t("relief.undoTip")}>
-          <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("relief")}>
+          <Button
+            size="compact-xs"
+            variant="default"
+            disabled={undoCount === 0}
+            leftSection={<IconArrowBackUp size={12} />}
+            onClick={() => void undo("relief")}
+          >
             {t("walls.undo")}
           </Button>
         </Tooltip>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LIGHT_PRESETS, type ActionResult } from "@rpg/shared";
+import { LIGHT_PRESETS, type ActionResult, type SoundChannel } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { defaultWeather } from "../src/weather";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
@@ -179,5 +179,55 @@ describe("clima (E26)", () => {
     delete file.game.battle.weather;
     importSession(ctx.server.store, ctx.server.store.findGm()!, file);
     assert.equal(weather().kind, null);
+  });
+});
+
+describe("som do clima (B-53)", () => {
+  const sound = () => ctx.server.store.sound;
+  /** O som gerado que toca no canal (`null` = nada; arquivo da pasta aparece pelo nome). */
+  const playingIn = (channel: SoundChannel) => {
+    const source = sound()[channel]?.source;
+    if (!source) return null;
+    return source.kind === "gen" ? source.id : source.name;
+  };
+  const ambientId = () => playingIn("ambient");
+
+  it("tirar ou trocar o clima pelo relógio tira ou troca o som do clima que toca", async () => {
+    const g = await gm();
+    await act(g, "weather:set", { kind: "rain" });
+    assert.ok((await act(g, "sound:play", { channel: "ambient", source: { kind: "gen", id: "rain" } })).ok);
+    const startedAt = sound().ambient!.startedAt;
+
+    // Chuva forte tem o mesmo som: continua tocando, sem recomeçar.
+    await act(g, "weather:set", { kind: "heavyRain" });
+    assert.equal(ambientId(), "rain");
+    assert.equal(sound().ambient!.startedAt, startedAt);
+
+    await act(g, "weather:set", { kind: "snow" });
+    assert.equal(ambientId(), "wind", "neve: o som do vento");
+    await act(g, "weather:set", { kind: "fog" });
+    assert.equal(sound().ambient, null, "névoa não tem som: para");
+    await act(g, "weather:set", { kind: "rain" });
+    assert.equal(sound().ambient, null, "voltar a um clima com som não liga sozinho");
+
+    await act(g, "sound:play", { channel: "ambient", source: { kind: "gen", id: "rain" } });
+    await act(g, "weather:set", { kind: null });
+    assert.equal(sound().ambient, null, "sem clima: para");
+  });
+
+  it("ambiente escolhido no Jogar que não é o do clima continua tocando", async () => {
+    const g = await gm();
+    await act(g, "weather:set", { kind: "rain" });
+    await act(g, "sound:play", { channel: "ambient", source: { kind: "gen", id: "sea" } });
+    await act(g, "sound:play", { channel: "ambient2", source: { kind: "gen", id: "rain" } });
+    await act(g, "weather:set", { kind: null });
+    assert.equal(ambientId(), "sea");
+    assert.equal(playingIn("ambient2"), "rain", "o segundo ambiente é do mestre");
+    // Mudar só a intensidade ou a hora não mexe no som.
+    await act(g, "weather:set", { kind: "rain" });
+    await act(g, "sound:stop", { channel: "ambient" });
+    await act(g, "sound:play", { channel: "ambient", source: { kind: "gen", id: "rain" } });
+    await act(g, "weather:set", { intensity: 0.9, minutes: 20 * 60 });
+    assert.equal(ambientId(), "rain");
   });
 });

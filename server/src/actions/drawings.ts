@@ -69,7 +69,8 @@ export const drawingHandlers: HandlerMap = {
   "draw:erase": (store, player, payload) => {
     const raw = payload?.points;
     const coord = (n: unknown) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= LIMITS.drawingCoord;
-    if (!Array.isArray(raw) || raw.length < 2 || raw.length % 2 !== 0 || raw.length > LIMITS.eraserNumbers || !raw.every(coord)) fail("Caminho da borracha inválido.");
+    if (!Array.isArray(raw) || raw.length < 2 || raw.length % 2 !== 0 || raw.length > LIMITS.eraserNumbers || !raw.every(coord))
+      fail("Caminho da borracha inválido.");
     const radius = requireNumber(payload.radius, "Tamanho da borracha", LIMITS.eraserRadius.min, LIMITS.eraserRadius.max);
     const path = pathOf(raw);
     const { battle } = store.game;

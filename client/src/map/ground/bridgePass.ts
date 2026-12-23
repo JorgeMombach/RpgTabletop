@@ -1,6 +1,6 @@
 import { BRIDGE_KINDS, reliefAt, TERRAIN_FINE, type Bridge, type BridgeKind, type ReliefChunks } from "@rpg/shared";
 import { bindTextures, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
-import { bridgeFragment, bridgeHeightFragment, MAX_BRIDGES } from "./bridgeShader";
+import { bridgeFragment, bridgeHeightFragment, MAX_BRIDGES, type BridgeOutput } from "./bridgeShader";
 import { faceLight, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
@@ -50,7 +50,8 @@ function bridgeList(bridges: Omit<Bridge, "id">[], relief: ReliefChunks): Bridge
  */
 export class BridgePass {
   private readonly triangle: WebGLBuffer;
-  private readonly programs: ProgramCache<BridgeKind>;
+  /** Dois por tipo: a cor e a máscara do tabuleiro (B-45). */
+  private readonly programs: ProgramCache<`${BridgeKind}:${BridgeOutput}`>;
   private scene: BridgeList = EMPTY_LIST;
   private draft: BridgeList = EMPTY_LIST;
   /** O programa da altura no mapa da luz (B-16), à parte: ele desenha em outro momento do quadro. */
@@ -110,7 +111,8 @@ export class BridgePass {
 
   /** Começa a compilar o tipo escolhido na ferramenta, antes da primeira ponte dele. */
   warm(kind: BridgeKind) {
-    this.programs.warm(kind, () => bridgeFragment(kind));
+    this.programs.warm(`${kind}:color`, () => bridgeFragment(kind, "color"));
+    this.programs.warm(`${kind}:deck`, () => bridgeFragment(kind, "deck"));
   }
 
   /** Pontes da cena e o relevo (o nível de cada ponta sai do ponto fino mais perto). */
@@ -123,10 +125,13 @@ export class BridgePass {
     this.draft = draft ? bridgeList([draft], relief) : EMPTY_LIST;
   }
 
-  /** Desenha as pontes no alvo ligado (já limpo), na tela inteira; cor pré-multiplicada. */
-  draw(view: GroundView, width: number, height: number, scene: SceneLight, ground: BridgeGround) {
-    this.programs.beginDraw();
-    this.drawList(this.scene, 1, view, width, height, scene, ground);
+  /**
+   * Desenha as pontes no alvo ligado (já limpo), na tela inteira: a cor (pré-multiplicada) ou a máscara do tabuleiro.
+   * A máscara vem antes, num desenho à parte (`beginDraw` só nela, para o `pending` valer pelos dois).
+   */
+  draw(output: BridgeOutput, view: GroundView, width: number, height: number, scene: SceneLight, ground: BridgeGround) {
+    if (output === "deck") this.programs.beginDraw();
+    this.drawList(this.scene, 1, view, width, height, scene, ground, output);
   }
 
   /**
@@ -144,14 +149,23 @@ export class BridgePass {
    * pontas fora dele, no chão plano. `false` enquanto o programa compila.
    */
   drawSample(kind: BridgeKind, view: GroundView, width: number, height: number, scene: SceneLight, ground: BridgeGround): boolean {
-    if (!this.programs.get(kind, () => bridgeFragment(kind))) return false;
+    if (!this.programs.get(`${kind}:color`, () => bridgeFragment(kind, "color"))) return false;
     const reach = width / view.cellPx;
     const sample = bridgeList([{ kind, width: 1, from: { x: -reach, y: 0 }, to: { x: reach, y: 0 } }], {});
     this.drawList(sample, 1, view, width, height, scene, ground);
     return true;
   }
 
-  private drawList(list: BridgeList, opacity: number, view: GroundView, width: number, height: number, scene: SceneLight, ground: BridgeGround) {
+  private drawList(
+    list: BridgeList,
+    opacity: number,
+    view: GroundView,
+    width: number,
+    height: number,
+    scene: SceneLight,
+    ground: BridgeGround,
+    output: BridgeOutput = "color",
+  ) {
     const { gl } = this;
     if (list.count === 0) return;
     const light = faceLight(scene);
@@ -161,7 +175,7 @@ export class BridgePass {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const kind of BRIDGE_KINDS) {
       if (!list.present.has(kind)) continue;
-      const program = this.programs.get(kind, () => bridgeFragment(kind));
+      const program = this.programs.get(`${kind}:${output}`, () => bridgeFragment(kind, output));
       if (!program) continue;
       const water = ground.water;
       const extra: [string, WebGLTexture][] = [
@@ -173,7 +187,14 @@ export class BridgePass {
         gl.useProgram(program.program);
         useVertices(gl, this.triangle);
         // sem relevo: os samplers dele também na textura vazia (senão caem na unidade 0, com a imagem desenhada)
-        bindTextures(gl, program, [...extra, ["uReliefIndex", ground.blank], ["uReliefA", ground.blank], ["uReliefB", ground.blank], ["uReliefShadow", ground.blank], ["uReliefShadowPrevious", ground.blank]]);
+        bindTextures(gl, program, [
+          ...extra,
+          ["uReliefIndex", ground.blank],
+          ["uReliefA", ground.blank],
+          ["uReliefB", ground.blank],
+          ["uReliefShadow", ground.blank],
+          ["uReliefShadowPrevious", ground.blank],
+        ]);
         gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
         gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
         gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);

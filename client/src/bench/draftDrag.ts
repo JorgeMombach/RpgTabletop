@@ -11,11 +11,24 @@ import { screenPointOf, settle, stageContent, wait } from "./bench";
 
 /** Evento de ponteiro no palco (o mapa escuta `onPointerDown/Move/Up`); `pressed` = botão apertado. */
 function fire(type: string, point: { x: number; y: number }, pressed = type !== "pointerup") {
-  stageContent().dispatchEvent(new PointerEvent(type, { clientX: point.x, clientY: point.y, bubbles: true, cancelable: true, button: 0, buttons: pressed ? 1 : 0, pointerId: 1, pointerType: "mouse", isPrimary: true }));
+  stageContent().dispatchEvent(
+    new PointerEvent(type, {
+      clientX: point.x,
+      clientY: point.y,
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      buttons: pressed ? 1 : 0,
+      pointerId: 1,
+      pointerType: "mouse",
+      isPrimary: true,
+    }),
+  );
 }
 
 /** Ponto numa volta de raio `radius` casas em volta de (col, row), na fração `turn` (0 a 1). */
-const around = (col: number, row: number, radius: number, turn: number) => screenPointOf(col + Math.cos(turn * Math.PI * 2) * radius, row + Math.sin(turn * Math.PI * 2) * radius);
+const around = (col: number, row: number, radius: number, turn: number) =>
+  screenPointOf(col + Math.cos(turn * Math.PI * 2) * radius, row + Math.sin(turn * Math.PI * 2) * radius);
 
 /** Roda `work` com a ferramenta pedida e devolve a de antes (trocar de ferramenta fica fora da medida). */
 export async function withTool<Result>(tool: "bridge" | "stair" | "props", work: () => Promise<Result>): Promise<Result> {

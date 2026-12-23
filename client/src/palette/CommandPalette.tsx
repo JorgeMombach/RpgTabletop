@@ -32,7 +32,14 @@ export function PaletteButton({ size = "lg" }: { size?: "md" | "lg" }) {
   const t = useT();
   return (
     <Tooltip label={t("palette.button")}>
-      <ActionIcon data-tour="search" variant="subtle" color="gray" size={size} aria-label={t("palette.title")} onClick={() => usePalette.setState({ open: true, query: "" })}>
+      <ActionIcon
+        data-tour="search"
+        variant="subtle"
+        color="gray"
+        size={size}
+        aria-label={t("palette.title")}
+        onClick={() => usePalette.setState({ open: true, query: "" })}
+      >
         <IconSearch size={18} />
       </ActionIcon>
     </Tooltip>

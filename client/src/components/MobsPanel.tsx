@@ -36,8 +36,7 @@ export function HideToggle({ c }: { c: Combatant }) {
 function GmList({ list, empty, icon }: { list: Combatant[]; empty: string; icon: Icon }) {
   const t = useT();
   const selectedId = useApp((s) => s.selectedId);
-  if (list.length === 0)
-    return <EmptyState icon={icon} text={empty} compact />;
+  if (list.length === 0) return <EmptyState icon={icon} text={empty} compact />;
   return (
     <ul className="list">
       {list.map((m) => (
@@ -77,7 +76,8 @@ export function MobsPanel({ mobs, templates }: { mobs: Combatant[]; templates: M
   return (
     <>
       <Panel
-        title={t("mobs.title")} anchor="mobs"
+        title={t("mobs.title")}
+        anchor="mobs"
         aside={
           // Só o ícone: o título do painel é longo e a coluna pode estar estreita.
           <Tooltip label={t("mobs.addTip")}>
@@ -101,7 +101,8 @@ export function NpcsPanel({ npcs }: { npcs: Combatant[] }) {
 
   return (
     <Panel
-      title={t("npcs.title")} anchor="npcs"
+      title={t("npcs.title")}
+      anchor="npcs"
       aside={
         !creating && (
           <Tooltip label={t("npcs.addTip")}>

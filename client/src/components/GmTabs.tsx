@@ -78,15 +78,27 @@ function readsOnly(pick: (s: ClientState) => unknown[]) {
 const Panels = {
   MapPanel: memo(MapPanel),
   ClockPanel: memo(ClockPanel),
-  SoundPanel: memo(SoundPanel, readsOnly((s) => [s.sound, s.soundLibrary])),
-  ScenesPanel: memo(ScenesPanel, readsOnly((s) => [s.scenes, s.sceneId, s.allies.length, s.battle.combat.active, s.battle.combat.order.length])),
+  SoundPanel: memo(
+    SoundPanel,
+    readsOnly((s) => [s.sound, s.soundLibrary]),
+  ),
+  ScenesPanel: memo(
+    ScenesPanel,
+    readsOnly((s) => [s.scenes, s.sceneId, s.allies.length, s.battle.combat.active, s.battle.combat.order.length]),
+  ),
   HandoutPanel: memo(HandoutPanel),
   BestiaryPanel: memo(BestiaryPanel),
   TablesPanel: memo(TablesPanel),
   JournalPanel: memo(JournalPanel),
-  PlayersPanel: memo(PlayersPanel, readsOnly((s) => [s.players, s.maxPlayers, s.self])),
+  PlayersPanel: memo(
+    PlayersPanel,
+    readsOnly((s) => [s.players, s.maxPlayers, s.self]),
+  ),
   SessionPanel: memo(SessionPanel),
   InvitePanel: memo(InvitePanel),
+  // B-70: na aba Combate, curar um aliado não redesenha as listas de inimigos e NPCs (e vice-versa).
+  MobsPanel: memo(MobsPanel),
+  NpcsPanel: memo(NpcsPanel),
 };
 
 export function GmTabs({ state }: { state: ClientState }) {
@@ -139,8 +151,8 @@ export function GmTabs({ state }: { state: ClientState }) {
           <Tabs.Panel value="combat" className="gm-tabs-panel">
             <SetupCard state={state} />
             <InitiativePanel state={state} />
-            <MobsPanel mobs={state.battle.mobs as Combatant[]} templates={state.templates} />
-            <NpcsPanel npcs={state.battle.npcs as Combatant[]} />
+            <Panels.MobsPanel mobs={state.battle.mobs as Combatant[]} templates={state.templates} />
+            <Panels.NpcsPanel npcs={state.battle.npcs as Combatant[]} />
             <AlliesPanel state={state} />
             <EffectsPanel state={state} />
           </Tabs.Panel>

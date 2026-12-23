@@ -3,7 +3,7 @@ import type { AttackOutcome, LogEntry, RollTerm } from "@rpg/shared";
 import { allCombatants, rollerName } from "../format";
 import { logLabel, logText, t as tr, useLang, useT } from "../i18n";
 import { EmptyState } from "./EmptyState";
-import { IconCrosshair, IconDice5, IconEyeOff, IconLock, IconRefresh } from "@tabler/icons-react";
+import { IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
 import { act } from "../actions";
 import { useApp } from "../store";
 import { memo } from "react";
@@ -48,8 +48,7 @@ export function LiveRollLog({ selfId }: { selfId: string }) {
 export function RollLog({ log, selfId }: { log: LogEntry[]; selfId: string }) {
   useT();
   const rolling = useApp((s) => s.rolling);
-  if (log.length === 0)
-    return <EmptyState icon={IconDice5} text={tr("log.empty")} compact />;
+  if (log.length === 0) return <EmptyState icon={IconDice5} text={tr("log.empty")} compact />;
 
   return (
     <Stack component="ol" gap={6} className="roll-log">
@@ -142,7 +141,7 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
       ) : e.roll ? (
         <>
           <RollBody entry={e} />
-          {e.targetIds && <AttackTargets e={e} mine={e.authorId === selfId} />}
+          {e.targetIds && (e.kind === "heal" ? <HealTargets e={e} /> : <AttackTargets e={e} mine={e.authorId === selfId} />)}
         </>
       ) : e.table ? (
         <TableBody e={e} mine={e.authorId === selfId} />
@@ -163,7 +162,10 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
   // Nomes em texto, para só renderizar de novo quando mudam (quem saiu da mesa fica de fora).
   const names = useApp((s) => {
     const present = s.state ? allCombatants(s.state) : [];
-    return (e.targetIds ?? []).map((id) => present.find((c) => c.id === id)?.name ?? "").filter(Boolean).join(", ");
+    return (e.targetIds ?? [])
+      .map((id) => present.find((c) => c.id === id)?.name ?? "")
+      .filter(Boolean)
+      .join(", ");
   });
   const canMark = e.kind === "attack" && (gm || mine);
   const mark = (result: AttackOutcome) => void act("roll:outcome", { logId: e.id, outcome: e.outcome === result ? null : result });
@@ -178,10 +180,22 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
       {canMark ? (
         <Tooltip label={t("log.markTip")}>
           <Group gap={4} wrap="nowrap" ml="auto" style={{ flex: "none" }}>
-            <Button size="compact-xs" color="copper" variant={e.outcome === "hit" ? "filled" : "default"} aria-pressed={e.outcome === "hit"} onClick={() => mark("hit")}>
+            <Button
+              size="compact-xs"
+              color="copper"
+              variant={e.outcome === "hit" ? "filled" : "default"}
+              aria-pressed={e.outcome === "hit"}
+              onClick={() => mark("hit")}
+            >
               {t("log.hit")}
             </Button>
-            <Button size="compact-xs" color="red" variant={e.outcome === "miss" ? "filled" : "default"} aria-pressed={e.outcome === "miss"} onClick={() => mark("miss")}>
+            <Button
+              size="compact-xs"
+              color="red"
+              variant={e.outcome === "miss" ? "filled" : "default"}
+              aria-pressed={e.outcome === "miss"}
+              onClick={() => mark("miss")}
+            >
               {t("log.miss")}
             </Button>
           </Group>
@@ -195,6 +209,67 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
         )
       )}
     </Group>
+  );
+}
+
+/**
+ * Alvos de uma cura (B-67): "→ Thorin, Lia" e um *Aplicar N* em cada alvo que quem olha pode editar (o mestre, todos;
+ * o jogador, os próprios aliados). Aplicado, vira *Aplicado* para todos. A vida sobe no servidor (`roll:apply`),
+ * sem passar do máximo; rolagem secreta só o mestre aplica (quem rolou não sabe o total).
+ */
+function HealTargets({ e }: { e: LogEntry }) {
+  const t = useT();
+  // Em texto (id, nome e se pode aplicar), para só renderizar de novo quando muda.
+  const key = useApp((s) => {
+    if (!s.state) return "";
+    const self = s.state.self;
+    const gm = self.role === "gm";
+    const present = allCombatants(s.state);
+    return (e.targetIds ?? [])
+      .map((id) => present.find((c) => c.id === id))
+      .filter((c) => c !== undefined)
+      .map((c) => [c.id, c.name, gm || (!e.secret && c.type === "ally" && c.ownerId === self.id) ? "1" : ""].join("\t"))
+      .join("\n");
+  });
+  if (!key) return null;
+  const total = e.roll?.total;
+  const targets = key.split("\n").map((line) => {
+    const [id, name, can] = line.split("\t");
+    return { id, name, can: can === "1", applied: e.applied?.includes(id) ?? false };
+  });
+  const names = targets.map((target) => target.name).join(", ");
+  const several = targets.length > 1;
+  return (
+    <Stack gap={4} mt={4}>
+      <Text size="xs" c="dimmed" truncate title={names}>
+        <IconCrosshair size={12} style={{ verticalAlign: "-2px" }} /> {names}
+      </Text>
+      {total !== undefined && targets.some((target) => target.can || target.applied) && (
+        <Group gap={4}>
+          {targets.map((target) =>
+            target.applied ? (
+              <Badge key={target.id} size="sm" variant="light" color="copper" leftSection={<IconCheck size={10} />}>
+                {several ? t("log.appliedTo", { name: target.name }) : t("log.applied")}
+              </Badge>
+            ) : (
+              target.can && (
+                <Tooltip key={target.id} label={t("log.applyTip", { n: total, name: target.name })}>
+                  <Button
+                    size="compact-xs"
+                    color="copper"
+                    variant="light"
+                    leftSection={<IconHeartPlus size={12} />}
+                    onClick={() => void act("roll:apply", { logId: e.id, targetId: target.id })}
+                  >
+                    {several ? t("log.applyTo", { n: total, name: target.name }) : t("log.apply", { n: total })}
+                  </Button>
+                </Tooltip>
+              )
+            ),
+          )}
+        </Group>
+      )}
+    </Stack>
   );
 }
 
@@ -218,7 +293,13 @@ function TableBody({ e, mine }: { e: LogEntry; mine: boolean }) {
       </Stack>
       {again && (
         <Tooltip label={tr("tables.rollAgain")}>
-          <ActionIcon size="sm" variant="subtle" color="gray" aria-label={tr("tables.rollAgain")} onClick={() => void act("table:roll", { id: tb.id, public: !e.hidden })}>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            color="gray"
+            aria-label={tr("tables.rollAgain")}
+            onClick={() => void act("table:roll", { id: tb.id, public: !e.hidden })}
+          >
             <IconRefresh size={14} />
           </ActionIcon>
         </Tooltip>
@@ -239,11 +320,16 @@ export function naturalD20(terms: RollTerm[]): number | null {
   return d.rolls.find((_, j) => !d.dropped?.includes(j)) ?? null;
 }
 
-/** Etiqueta do sussurro, do ponto de vista de quem lê ("sussurro para Ana", "sussurro do mestre"…). */
+/**
+ * Etiqueta do sussurro, do ponto de vista de quem lê ("sussurro para Ana", "sussurro do mestre"…). O mestre vê
+ * também o sussurro entre jogadores (B-66): com o autor na linha, fica "Bruno · sussurro para Ana".
+ */
 function whisperLabel(e: LogEntry, selfId: string): string {
   const w = e.whisper!;
   if (e.authorId === selfId) return w.to === "gm" ? tr("log.whisperToGm") : tr("log.whisperTo", { name: w.toName });
-  return w.to === "gm" ? tr("log.whisperToYou") : tr("log.whisperFromGm");
+  if (w.to === selfId) return e.gm ? tr("log.whisperFromGm") : tr("log.whisperToYou");
+  if (w.to === "gm") return tr("log.whisperToYou");
+  return tr("log.whisperTo", { name: w.toName });
 }
 
 /** Como o dado aparece no log: Fate vira +, − ou espaço em branco (0). */

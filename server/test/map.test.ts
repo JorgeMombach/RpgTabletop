@@ -128,7 +128,13 @@ describe("tokens", () => {
     assert.ok((await act(g, "token:move", { id: mobId, pos: { col: 5, row: 5 } })).ok);
 
     const s = await stateWhere(bia, (st) => st.battle.mobs[0]?.pos?.col === 5);
-    assert.deepEqual(s.allies.map((a) => a.pos), [{ col: 3, row: 4 }, { col: 9, row: 9 }]);
+    assert.deepEqual(
+      s.allies.map((a) => a.pos),
+      [
+        { col: 3, row: 4 },
+        { col: 9, row: 9 },
+      ],
+    );
 
     assert.ok((await act(ana, "token:move", { id: anaId, pos: null })).ok, "tirar do mapa");
   });
@@ -262,9 +268,12 @@ describe("áreas de magia (E17)", () => {
   it("área malformada vira null", () => {
     const ok: Area = { kind: "sphere", origin: { col: 0, row: 0 }, angle: 0, feet: 20 };
     assert.deepEqual(validArea(ok), ok);
+    // Origem livre (B-60): fora da meia casa vale, em centésimos.
+    assert.deepEqual(validArea({ ...ok, origin: { col: 0.3, row: 1.337 } })?.origin, { col: 0.3, row: 1.34 });
     for (const bad of [
       { ...ok, kind: "hexagono" },
-      { ...ok, origin: { col: 0.3, row: 0 } },
+      { ...ok, origin: { col: Number.POSITIVE_INFINITY, row: 0 } },
+      { ...ok, origin: { col: 0, row: "1" } },
       { ...ok, feet: 0 },
       { ...ok, feet: 12.5 },
       { ...ok, angle: Number.NaN },

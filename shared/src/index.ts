@@ -31,3 +31,4 @@ export * from "./sconce";
 export * from "./frame";
 export * from "./effectArea";
 export * from "./sceneGen";
+export * from "./attackElement";

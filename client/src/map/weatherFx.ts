@@ -91,7 +91,16 @@ const RAIN = "rgba(180,200,230,0.42)";
 
 const KINDS: Record<WeatherId, Kind> = {
   rain: { density: 420, motion: "fall", speed: [900, 250], size: [16, 8], colors: [RAIN], draw: streak(1), tint: "#1c2633", tintAlpha: 0.1 },
-  heavyRain: { density: 1000, motion: "fall", speed: [1300, 300], size: [24, 10], colors: [RAIN, "rgba(200,215,240,0.5)"], draw: streak(1.2), tint: "#141c27", tintAlpha: 0.22 },
+  heavyRain: {
+    density: 1000,
+    motion: "fall",
+    speed: [1300, 300],
+    size: [24, 10],
+    colors: [RAIN, "rgba(200,215,240,0.5)"],
+    draw: streak(1.2),
+    tint: "#141c27",
+    tintAlpha: 0.22,
+  },
   storm: {
     density: 1000,
     motion: "fall",
@@ -103,8 +112,27 @@ const KINDS: Record<WeatherId, Kind> = {
     tintAlpha: 0.32,
     lightning: true,
   },
-  hail: { density: 380, motion: "fall", speed: [800, 200], size: [1.6, 1.2], colors: ["rgba(235,242,250,0.85)", "rgba(210,225,240,0.75)"], draw: dot, tint: "#1c2633", tintAlpha: 0.15 },
-  snow: { density: 380, motion: "fall", speed: [55, 35], size: [1.4, 2.2], colors: ["rgba(255,255,255,0.9)", "rgba(235,240,250,0.75)"], draw: dot, sway: 22, tint: "#dde6f0", tintAlpha: 0.08 },
+  hail: {
+    density: 380,
+    motion: "fall",
+    speed: [800, 200],
+    size: [1.6, 1.2],
+    colors: ["rgba(235,242,250,0.85)", "rgba(210,225,240,0.75)"],
+    draw: dot,
+    tint: "#1c2633",
+    tintAlpha: 0.15,
+  },
+  snow: {
+    density: 380,
+    motion: "fall",
+    speed: [55, 35],
+    size: [1.4, 2.2],
+    colors: ["rgba(255,255,255,0.9)", "rgba(235,240,250,0.75)"],
+    draw: dot,
+    sway: 22,
+    tint: "#dde6f0",
+    tintAlpha: 0.08,
+  },
   blizzard: {
     density: 900,
     motion: "fall",
@@ -117,7 +145,17 @@ const KINDS: Record<WeatherId, Kind> = {
     tintAlpha: 0.22,
     fog: { color: "236,242,248", alpha: 0.22, speed: 90 },
   },
-  fog: { density: 0, motion: "drift", speed: [0, 0], size: [0, 0], colors: [], draw: dot, tint: "#b9c2c9", tintAlpha: 0.1, fog: { color: "205,212,218", alpha: 0.3, speed: 12 } },
+  fog: {
+    density: 0,
+    motion: "drift",
+    speed: [0, 0],
+    size: [0, 0],
+    colors: [],
+    draw: dot,
+    tint: "#b9c2c9",
+    tintAlpha: 0.1,
+    fog: { color: "205,212,218", alpha: 0.3, speed: 12 },
+  },
   leaves: {
     density: 70,
     motion: "drift",
@@ -138,10 +176,39 @@ const KINDS: Record<WeatherId, Kind> = {
     tintAlpha: 0.28,
     fog: { color: "196,160,104", alpha: 0.3, speed: 160 },
   },
-  ash: { density: 220, motion: "fall", speed: [45, 30], size: [1.2, 1.8], colors: ["rgba(120,118,115,0.85)", "rgba(80,78,76,0.8)", "rgba(170,165,160,0.7)"], draw: flake, sway: 18, tint: "#3a3532", tintAlpha: 0.18 },
-  embers: { density: 70, motion: "rise", speed: [60, 50], size: [1.4, 1.6], colors: ["rgba(255,150,50,1)", "rgba(255,110,30,1)", "rgba(255,200,90,1)"], draw: softDot(6), sway: 25, glow: true, tint: "#5a2410", tintAlpha: 0.1 },
+  ash: {
+    density: 220,
+    motion: "fall",
+    speed: [45, 30],
+    size: [1.2, 1.8],
+    colors: ["rgba(120,118,115,0.85)", "rgba(80,78,76,0.8)", "rgba(170,165,160,0.7)"],
+    draw: flake,
+    sway: 18,
+    tint: "#3a3532",
+    tintAlpha: 0.18,
+  },
+  embers: {
+    density: 70,
+    motion: "rise",
+    speed: [60, 50],
+    size: [1.4, 1.6],
+    colors: ["rgba(255,150,50,1)", "rgba(255,110,30,1)", "rgba(255,200,90,1)"],
+    draw: softDot(6),
+    sway: 25,
+    glow: true,
+    tint: "#5a2410",
+    tintAlpha: 0.1,
+  },
   heat: { density: 0, motion: "drift", speed: [0, 0], size: [0, 0], colors: [], draw: dot, tint: "#ff9a3c", tintAlpha: 0.1, heat: true },
-  fireflies: { density: 35, motion: "wander", speed: [22, 14], size: [2, 1.2], colors: ["rgba(214,255,120,1)", "rgba(250,240,120,1)"], draw: softDot(2.2), glow: true },
+  fireflies: {
+    density: 35,
+    motion: "wander",
+    speed: [22, 14],
+    size: [2, 1.2],
+    colors: ["rgba(214,255,120,1)", "rgba(250,240,120,1)"],
+    draw: softDot(2.2),
+    glow: true,
+  },
   magic: {
     density: 45,
     motion: "rise",
@@ -152,7 +219,16 @@ const KINDS: Record<WeatherId, Kind> = {
     sway: 14,
     glow: true,
   },
-  spores: { density: 70, motion: "wander", speed: [14, 10], size: [1.6, 1.8], colors: ["rgba(200,220,120,0.9)", "rgba(170,200,140,0.8)"], draw: softDot(0), tint: "#4a5a2a", tintAlpha: 0.1 },
+  spores: {
+    density: 70,
+    motion: "wander",
+    speed: [14, 10],
+    size: [1.6, 1.8],
+    colors: ["rgba(200,220,120,0.9)", "rgba(170,200,140,0.8)"],
+    draw: softDot(0),
+    tint: "#4a5a2a",
+    tintAlpha: 0.1,
+  },
   petals: { density: 35, motion: "fall", speed: [50, 30], size: [3.5, 2], colors: ["#f2a7c3", "#f7c6d8", "#e88aae", "#fde2ec"], draw: flake, sway: 35 },
   bloodRain: {
     density: 480,
@@ -370,7 +446,7 @@ export class WeatherPainter {
       ctx.strokeStyle = "rgba(255,220,180,0.06)";
       ctx.lineWidth = 6;
       for (let i = 0; i < 14; i++) {
-        const y0 = (((i / 14) * h - t * 18) % h + h) % h;
+        const y0 = ((((i / 14) * h - t * 18) % h) + h) % h;
         ctx.beginPath();
         for (let x = 0; x <= w; x += 24) {
           const y = y0 + Math.sin(x / 70 + t * 2 + i) * 6;

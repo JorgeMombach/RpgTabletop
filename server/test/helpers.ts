@@ -1,15 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach } from "node:test";
 import { io as connect, type Socket } from "socket.io-client";
-import type {
-  ActionName,
-  ActionPayloads,
-  ActionResult,
-  ClientState,
-  ClientToServerEvents,
-  JoinResult,
-  ServerToClientEvents,
-} from "@rpg/shared";
+import type { ActionName, ActionPayloads, ActionResult, ClientState, ClientToServerEvents, JoinResult, ServerToClientEvents } from "@rpg/shared";
 import { createApp, type AppOptions } from "../src/app";
 import { Store } from "../src/store";
 

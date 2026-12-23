@@ -79,12 +79,24 @@ function LoopChannel({ state, channel, label }: { state: ClientState; channel: S
           aria-label={t("sound.of", { channel: label })}
         />
         <Tooltip label={t("sound.playLoop")}>
-          <ActionIcon variant="filled" size="lg" disabled={!choice} aria-label={t("sound.playOf", { channel: label })} onClick={() => choice && act("sound:play", { channel, source: sourceOf(choice) })}>
+          <ActionIcon
+            variant="filled"
+            size="lg"
+            disabled={!choice}
+            aria-label={t("sound.playOf", { channel: label })}
+            onClick={() => choice && act("sound:play", { channel, source: sourceOf(choice) })}
+          >
             <IconPlayerPlay size={16} />
           </ActionIcon>
         </Tooltip>
         <Tooltip label={t("sound.stop")}>
-          <ActionIcon variant="default" size="lg" disabled={!track} aria-label={t("sound.stopOf", { channel: label })} onClick={() => act("sound:stop", { channel })}>
+          <ActionIcon
+            variant="default"
+            size="lg"
+            disabled={!track}
+            aria-label={t("sound.stopOf", { channel: label })}
+            onClick={() => act("sound:stop", { channel })}
+          >
             <IconPlayerStop size={16} />
           </ActionIcon>
         </Tooltip>
@@ -96,7 +108,10 @@ function LoopChannel({ state, channel, label }: { state: ClientState; channel: S
 
 /** Toca um efeito sonoro para a mesa (painel Som e busca Ctrl+K). */
 export async function fireSfx(source: SoundSource) {
-  const res = await socket.timeout(5000).emitWithAck("sound:sfx", source).catch(() => ({ ok: false as const, error: tr("common.noServer") }));
+  const res = await socket
+    .timeout(5000)
+    .emitWithAck("sound:sfx", source)
+    .catch(() => ({ ok: false as const, error: tr("common.noServer") }));
   if (!res.ok) toast({ kind: "error", text: localizeError(res) });
 }
 
@@ -159,7 +174,13 @@ export function SoundPanel({ state }: { state: ClientState }) {
             aria-label={t("sound.sfxFile")}
           />
           <Tooltip label={t("sound.playOnce")}>
-            <ActionIcon variant="default" size="lg" disabled={!fileSfx} aria-label={t("sound.playFile")} onClick={() => fileSfx && void fireSfx({ kind: "file", name: fileSfx })}>
+            <ActionIcon
+              variant="default"
+              size="lg"
+              disabled={!fileSfx}
+              aria-label={t("sound.playFile")}
+              onClick={() => fileSfx && void fireSfx({ kind: "file", name: fileSfx })}
+            >
               <IconPlayerPlay size={16} />
             </ActionIcon>
           </Tooltip>

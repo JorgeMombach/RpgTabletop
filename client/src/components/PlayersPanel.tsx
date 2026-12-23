@@ -14,7 +14,8 @@ export function PlayersPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("players.title")} anchor="players"
+      title={t("players.title")}
+      anchor="players"
       aside={
         <Text size="xs" c="dimmed">
           {t("players.count", { n: online, max: state.maxPlayers })}
@@ -42,7 +43,14 @@ export function PlayersPanel({ state }: { state: ClientState }) {
             </Text>
             {gm && p.role === "player" && (
               <Tooltip label={t("viewAs.tip", { name: p.name })}>
-                <ActionIcon variant={viewingId === p.id ? "filled" : "subtle"} color={viewingId === p.id ? undefined : "gray"} size="sm" aria-label={t("viewAs.tip", { name: p.name })} aria-pressed={viewingId === p.id} onClick={() => viewAs(viewingId === p.id ? null : p.id)}>
+                <ActionIcon
+                  variant={viewingId === p.id ? "filled" : "subtle"}
+                  color={viewingId === p.id ? undefined : "gray"}
+                  size="sm"
+                  aria-label={t("viewAs.tip", { name: p.name })}
+                  aria-pressed={viewingId === p.id}
+                  onClick={() => viewAs(viewingId === p.id ? null : p.id)}
+                >
                   <IconEye size={14} />
                 </ActionIcon>
               </Tooltip>

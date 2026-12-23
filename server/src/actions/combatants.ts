@@ -79,7 +79,10 @@ function sizeOf(raw: unknown): Size | undefined {
 export function moveOutIfGrown(store: Store, target: Combatant, oldSize: Size | undefined) {
   if (!target.pos || sizeSpan(target.size) <= sizeSpan(oldSize) || sharesCell(target.size)) return;
   const { grid } = store.game.battle.map;
-  const others = occupiedCells(allCombatants(store).filter((c) => c !== target), grid);
+  const others = occupiedCells(
+    allCombatants(store).filter((c) => c !== target),
+    grid,
+  );
   const taken = new Set(others.map((p) => `${p.col},${p.row}`));
   const covered = geometryOf(grid).footprint(target.pos, target.size);
   if (covered.some((cell) => taken.has(`${cell.col},${cell.row}`))) target.pos = freeSpotNear(target.pos, others, target.size, grid);
@@ -153,7 +156,8 @@ function nextPhase(store: Store, c: Combatant) {
   c.hp = next.hpMax;
   if (next.name) c.name = next.name;
   if (next.ac !== undefined) c.ac = next.ac;
-  if (next.name && next.name !== before) logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, !!c.hidden);
+  if (next.name && next.name !== before)
+    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, !!c.hidden);
   else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, !!c.hidden);
 }
 
@@ -504,11 +508,7 @@ export const combatantHandlers: HandlerMap = {
     const t = store.game.templates.find((t) => t.id === payload?.templateId) ?? fail("Template não encontrado.");
     const { npcs } = store.game.battle;
     // A cor do template é de mob (tons quentes): o NPC usa a paleta neutra.
-    const npc = newCombatant(
-      "npc",
-      { name: t.name, ...fromTemplate(t), hidden: payload.hidden },
-      colorOf(undefined, NPC_COLORS, npcs.length),
-    );
+    const npc = newCombatant("npc", { name: t.name, ...fromTemplate(t), hidden: payload.hidden }, colorOf(undefined, NPC_COLORS, npcs.length));
     npc.templateId = t.id;
     if (t.avatar) npc.avatar = t.avatar;
     npcs.push(npc);
@@ -525,6 +525,28 @@ export const combatantHandlers: HandlerMap = {
     ally.ownerId = player.id;
     allies.push(ally);
     return [ally.id];
+  },
+
+  "ally:transfer": (store, player, payload) => {
+    requireGm(player);
+    const ally = findCombatant(store, payload?.id);
+    if (ally.type !== "ally") fail("Só personagens dos jogadores passam de dono.");
+    if (ally.summonerId) fail("Conjurado acompanha quem conjurou: passe o personagem dele.");
+    const target = store.players.get(requireString(payload.playerId, "Jogador"));
+    if (!target || target.role !== "player" || target.sockets.size === 0) fail("Escolha um jogador conectado.");
+    if (ally.ownerId === target.id) fail("{name} já é de {player}.", { name: ally.name, player: target.name });
+    // Um personagem por jogador (como em "ally:create"): o resto do app procura "o" personagem de cada um.
+    if (store.game.allies.some((a) => a.ownerId === target.id && !a.summonerId)) {
+      fail("{player} já tem um personagem.", { player: target.name });
+    }
+    const from = ally.ownerId;
+    // Vão junto os conjurados dele e os efeitos que ele conjurou (o novo dono passa a mexer neles).
+    const moved = new Set([ally.id, ...store.game.allies.filter((a) => a.summonerId === ally.id).map((a) => a.id)]);
+    for (const a of store.game.allies) if (moved.has(a.id)) a.ownerId = target.id;
+    for (const e of store.game.battle.effects) {
+      if (e.casterId && moved.has(e.casterId) && e.ownerId === from) e.ownerId = target.id;
+    }
+    logSystem(store, "{name} agora é de {player}.", { name: ally.name, player: target.name });
   },
 
   "ally:remove": (store, player, { id }) => {

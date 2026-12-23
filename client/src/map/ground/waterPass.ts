@@ -1,5 +1,5 @@
-import { bindTextures, createTexture, imageTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView } from "./glKit";
-import { BAKE_FRAGMENT, MAX_ROCKS, WATER_FRAGMENT, WATER_VERTEX } from "./waterShader";
+import { bindTextures, createTexture, imageTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
+import { bakeFragment, MAX_ROCKS, WATER_FRAGMENT, WATER_VERTEX } from "./waterShader";
 import type { WaterGpuField } from "./waterTypes";
 
 /**
@@ -10,8 +10,9 @@ import type { WaterGpuField } from "./waterTypes";
  * são "assados" em texturas do tamanho da tela (`bakeView`, nítido em qualquer zoom); a cada quadro só a superfície da
  * água é calculada, por cima do assado.
  *
- * Os dois programas só compilam com água na cena, em paralelo (na placa integrada pelo Direct3D, compilar trava a
- * placa por ~1 a 2 s): até ficarem prontos, `prepare` devolve falso e o chão mostra a água em aquarela.
+ * Os programas (os dois do assado e o da superfície) só compilam com água na cena, em paralelo (na placa integrada
+ * pelo Direct3D, compilar trava a placa por ~1 a 2 s): até ficarem prontos, `prepare` devolve falso e o chão mostra a
+ * água em aquarela.
  */
 
 interface GpuGroup {
@@ -22,7 +23,7 @@ interface GpuGroup {
 }
 
 export class WaterPass {
-  private readonly programs: ProgramCache<"bake" | "water">;
+  private readonly programs: ProgramCache<"bakeData" | "bakeTerrain" | "water">;
   private readonly framebuffer: WebGLFramebuffer | null;
   private readonly quad: WebGLBuffer;
   private groups: GpuGroup[] = [];
@@ -43,20 +44,22 @@ export class WaterPass {
   }
 
   /**
-   * Começo de cada desenho: com água na cena, pede os dois programas (a primeira vez começa a compilar). Devolve se a
+   * Começo de cada desenho: com água na cena, pede os três programas (a primeira vez começa a compilar). Devolve se a
    * água animada pode ser desenhada; sem água, não há o que esperar.
    */
   prepare(): boolean {
     this.programs.beginDraw();
     if (this.groups.length === 0) return true;
-    const bake = this.programs.get("bake", () => BAKE_FRAGMENT);
+    const bakeData = this.programs.get("bakeData", () => bakeFragment("data"));
+    const bakeTerrain = this.programs.get("bakeTerrain", () => bakeFragment("terrain"));
     const water = this.programs.get("water", () => WATER_FRAGMENT);
-    return bake !== null && water !== null;
+    return bakeData !== null && bakeTerrain !== null && water !== null;
   }
 
   /** Começa a compilar a água animada antes da primeira água (pincel de água escolhido). */
   warm() {
-    this.programs.warm("bake", () => BAKE_FRAGMENT);
+    this.programs.warm("bakeData", () => bakeFragment("data"));
+    this.programs.warm("bakeTerrain", () => bakeFragment("terrain"));
     this.programs.warm("water", () => WATER_FRAGMENT);
   }
 
@@ -158,47 +161,49 @@ export class WaterPass {
       this.bakedFor = "";
       return;
     }
-    const bake = this.programs.get("bake", () => BAKE_FRAGMENT);
-    if (!bake) return;
+    const bakeData = this.programs.get("bakeData", () => bakeFragment("data"));
+    const bakeTerrain = this.programs.get("bakeTerrain", () => bakeFragment("terrain"));
+    if (!bakeData || !bakeTerrain) return;
     const key = [view.offsetX, view.offsetY, view.cellPx, view.stageX, view.stageY, view.scale, view.width, view.height, width, height, this.version].join("|");
     if (key === this.bakedFor && this.baked) return;
     this.bakedFor = key;
     if (!this.baked || this.baked.width !== width || this.baked.height !== height) {
       this.releaseBaked();
-      const target = () => createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      const target = () =>
+        createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
       this.baked = { terrain: target(), data: target(), width, height };
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.baked.terrain, 0);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.baked.data, 0);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     gl.viewport(0, 0, width, height);
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(bake.program);
     useVertices(gl, this.quad);
-    // O retângulo de cada grupo vai para o lugar dele na tela (o mesmo da superfície).
-    gl.uniform1f(uniformOf(gl, bake, "uBake"), 0);
-    gl.uniform4f(uniformOf(gl, bake, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
-    gl.uniform3f(uniformOf(gl, bake, "uStage"), view.stageX, view.stageY, view.scale);
-    gl.uniform2f(uniformOf(gl, bake, "uScreen"), view.width, view.height);
-    gl.uniform1f(uniformOf(gl, bake, "uPxUnits"), 48 / Math.max(1e-6, view.cellPx * view.scale * (width / view.width)));
+    // Uma saída por programa (B-45): primeiro os dados, depois o terreno, que lê a sombra deles.
+    this.bakeInto(bakeData, this.baked.data, view, width, []);
+    this.bakeInto(bakeTerrain, this.baked.terrain, view, width, [["uBakedData", this.baked.data]]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /** Um passo do assado: limpa o alvo e desenha nele o retângulo de cada grupo na tela (o mesmo da superfície). */
+  private bakeInto(program: Program, target: WebGLTexture, view: GroundView, width: number, extra: [string, WebGLTexture][]) {
+    const { gl } = this;
+    if (!this.dirt) return;
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(program.program);
+    gl.uniform1f(uniformOf(gl, program, "uBake"), 0);
+    gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+    gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
+    gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
+    gl.uniform1f(uniformOf(gl, program, "uPxUnits"), 48 / Math.max(1e-6, view.cellPx * view.scale * (width / view.width)));
     for (const group of this.groups) {
       if (!this.onScreen(group.field, view)) continue;
       const { rect } = group.field;
-      gl.uniform4f(uniformOf(gl, bake, "uRectCells"), rect.col, rect.row, rect.cols, rect.rows);
-      gl.uniform1f(uniformOf(gl, bake, "uPerCell"), group.field.perCell);
-      bindTextures(gl, bake, [
-        ["uSdfDeep", group.sdfDeep],
-        ["uShore", group.shore],
-        ["uRiver", group.river],
-        ["uDirt", this.dirt],
-      ]);
+      gl.uniform4f(uniformOf(gl, program, "uRectCells"), rect.col, rect.row, rect.cols, rect.rows);
+      gl.uniform1f(uniformOf(gl, program, "uPerCell"), group.field.perCell);
+      bindTextures(gl, program, [["uSdfDeep", group.sdfDeep], ["uShore", group.shore], ["uRiver", group.river], ["uDirt", this.dirt], ...extra]);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
   /** O retângulo do grupo aparece na tela. */

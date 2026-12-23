@@ -1,5 +1,32 @@
 import { randomUUID } from "node:crypto";
-import { areaAnchor, cellsInsideFrame, emptyFog, freeSpotNear, geometryOf, GRID_KINDS, inRows, isColor, isRevealed, FRAME_STYLES, LIMITS, occupiedCells, shapesOverlap, sharesCell, TABLE_STYLES, WALL_STYLES, seeThrough, type Combatant, type FrameStyle, type GridKind, type SceneFrame, type GridPos, type MapTorch, type TableStyle, type Wall, type WallStyle } from "@rpg/shared";
+import {
+  areaAnchor,
+  cellsInsideFrame,
+  emptyFog,
+  freeSpotNear,
+  geometryOf,
+  GRID_KINDS,
+  inRows,
+  isColor,
+  isRevealed,
+  FRAME_STYLES,
+  LIMITS,
+  occupiedCells,
+  shapesOverlap,
+  sharesCell,
+  TABLE_STYLES,
+  WALL_STYLES,
+  seeThrough,
+  type Combatant,
+  type FrameStyle,
+  type GridKind,
+  type SceneFrame,
+  type GridPos,
+  type MapTorch,
+  type TableStyle,
+  type Wall,
+  type WallStyle,
+} from "@rpg/shared";
 import { allCombatants, resetCombat } from "../combat";
 import type { Store } from "../store";
 import { currentSight, forgetSight } from "../sight";
@@ -149,8 +176,7 @@ export const mapHandlers: HandlerMap = {
     const map = store.game.battle.map;
     const { min, max } = LIMITS.cellPx;
     const cellPx = input?.cellPx !== undefined ? requireNumber(input.cellPx, "Tamanho do quadrado", min, max) : map.cellPx;
-    const off = (raw: unknown, label: string, current: number) =>
-      raw !== undefined ? requireNumber(raw, label, -max, max) : current;
+    const off = (raw: unknown, label: string, current: number) => (raw !== undefined ? requireNumber(raw, label, -max, max) : current);
     const offsetX = off(input.offsetX, "Deslocamento X", map.offsetX);
     const offsetY = off(input.offsetY, "Deslocamento Y", map.offsetY);
     const rotation = input.rotation !== undefined ? rotationOf(input.rotation) : map.rotation;
@@ -268,7 +294,7 @@ export const mapHandlers: HandlerMap = {
     const c = editable(store, player, payload?.id);
     if (store.pause && player.role !== "gm") fail("O jogo está pausado: espere o mestre retomar.");
     const elevation = payload.elevation == null ? payload.elevation : requireInt(payload.elevation, "Altura", LIMITS.elevation.min, LIMITS.elevation.max);
-    const facing = payload.facing == null ? payload.facing : (((requireInt(payload.facing, "Direção", -3600, 3600) % 360) + 360) % 360);
+    const facing = payload.facing == null ? payload.facing : ((requireInt(payload.facing, "Direção", -3600, 3600) % 360) + 360) % 360;
     // Validado tudo: aplica. 0 de altura = no chão (sem campo).
     if (elevation === null || elevation === 0) delete c.elevation;
     else if (elevation !== undefined) c.elevation = elevation;
@@ -292,7 +318,10 @@ export const mapHandlers: HandlerMap = {
     const geometry = geometryOf(map.grid);
     const sight = currentSight(store);
     const seen = (o: Combatant) =>
-      o.type === "ally" || !o.pos || !fog.enabled || geometry.footprint(o.pos, o.size).some((p) => isRevealed(fog, p.col, p.row) || inRows(sight, p.col, p.row));
+      o.type === "ally" ||
+      !o.pos ||
+      !fog.enabled ||
+      geometry.footprint(o.pos, o.size).some((p) => isRevealed(fog, p.col, p.row) || inRows(sight, p.col, p.row));
     const other =
       pos &&
       !sharesCell(c.size) &&

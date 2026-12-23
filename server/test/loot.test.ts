@@ -4,11 +4,13 @@ import type { LootEntry } from "@rpg/shared";
 import { resolveLoot } from "../src/loot";
 
 // Divisão do loot na disputa (docs/design/baus.md, seção 3), com o d20 vindo de uma fila fixa.
-const queue = (...values: number[]) => () => {
-  const v = values.shift();
-  assert.notEqual(v, undefined, "d20 a mais do que o esperado");
-  return v!;
-};
+const queue =
+  (...values: number[]) =>
+  () => {
+    const v = values.shift();
+    assert.notEqual(v, undefined, "d20 a mais do que o esperado");
+    return v!;
+  };
 const pocao: LootEntry = { id: "p", kind: "item", name: "Poção de cura", qty: 3 };
 const machado: LootEntry = { id: "m", kind: "weapon", name: "Machado", qty: 1, bonus: 5, damage: "1d8+3" };
 

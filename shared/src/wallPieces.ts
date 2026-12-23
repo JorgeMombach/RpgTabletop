@@ -1,11 +1,5 @@
 import type { LightPoint } from "./light";
-import {
-  WALL_STYLES,
-  WALL_THICKNESS,
-  type GridPos,
-  type Wall,
-  type WallStyle,
-} from "./types";
+import { WALL_STYLES, WALL_THICKNESS, type GridPos, type Wall, type WallStyle } from "./types";
 import { wallChains } from "./wallJoin";
 
 /**
@@ -43,12 +37,7 @@ export interface WallPiece {
 }
 
 /** Semente a partir das pontas da parede (a mesma parede sai sempre igual, em qualquer tela). */
-export function wallSeed(
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-): number {
+export function wallSeed(ax: number, ay: number, bx: number, by: number): number {
   let h = 2166136261;
   for (const n of [ax, ay, bx, by]) {
     h ^= Math.round(n * 100);
@@ -63,8 +52,7 @@ export interface DoorLayout {
   swing: number;
 }
 
-const near = (p: GridPos, q: GridPos) =>
-  Math.abs(p.col - q.col) < 0.02 && Math.abs(p.row - q.row) < 0.02;
+const near = (p: GridPos, q: GridPos) => Math.abs(p.col - q.col) < 0.02 && Math.abs(p.row - q.row) < 0.02;
 
 /**
  * Portas duplas (L5): duas portas em linha que se encostam numa ponta. As dobradiças ficam nas pontas de
@@ -79,19 +67,13 @@ export function doorLayouts(walls: Wall[]): Map<string, DoorLayout> {
     for (let j = i + 1; j < doors.length; j++) {
       const b = doors[j];
       if (out.has(b.id)) continue;
-      const shared = [a.from, a.to].find(
-        (p) => near(p, b.from) || near(p, b.to),
-      );
+      const shared = [a.from, a.to].find((p) => near(p, b.from) || near(p, b.to));
       if (!shared) continue;
       // Em linha: as duas direções são paralelas.
       const da = { x: a.to.col - a.from.col, y: a.to.row - a.from.row };
       const db = { x: b.to.col - b.from.col, y: b.to.row - b.from.row };
       const cross = da.x * db.y - da.y * db.x;
-      if (
-        Math.abs(cross) >
-        0.02 * Math.hypot(da.x, da.y) * Math.hypot(db.x, db.y)
-      )
-        continue;
+      if (Math.abs(cross) > 0.02 * Math.hypot(da.x, da.y) * Math.hypot(db.x, db.y)) continue;
       // A dobradiça é a ponta que não é a do meio; as direções (dobradiça → meio) são opostas, então os
       // giros têm sinais opostos para as folhas irem para o mesmo lado.
       out.set(a.id, { hingeAtTo: near(a.from, shared), swing: 1 });
@@ -103,10 +85,7 @@ export function doorLayouts(walls: Wall[]): Map<string, DoorLayout> {
 }
 
 /** Tira os pontos no meio de uma reta (os encontros em T por onde a parede passa): um trecho longo, uma peça só. */
-export function straightenChain(
-  points: LightPoint[],
-  closed: boolean,
-): LightPoint[] {
+export function straightenChain(points: LightPoint[], closed: boolean): LightPoint[] {
   const out = points.filter((point, index) => {
     if (!closed && (index === 0 || index === points.length - 1)) return true;
     const previous = points[(index - 1 + points.length) % points.length];
@@ -115,10 +94,7 @@ export function straightenChain(
     const ay = point.y - previous.y;
     const bx = next.x - point.x;
     const by = next.y - point.y;
-    return (
-      Math.abs(ax * by - ay * bx) >
-        1e-6 * Math.hypot(ax, ay) * Math.hypot(bx, by) || ax * bx + ay * by < 0
-    );
+    return Math.abs(ax * by - ay * bx) > 1e-6 * Math.hypot(ax, ay) * Math.hypot(bx, by) || ax * bx + ay * by < 0;
   });
   return out.length >= (closed ? 3 : 2) ? out : points;
 }
@@ -127,11 +103,7 @@ export function straightenChain(
 const FREE_END = 0.12;
 
 /** Peças das paredes, portas e janelas. O jogador nunca recebe a marca de trancada nem de secreta. */
-export function wallPieces(
-  walls: Wall[],
-  sceneStyle: WallStyle,
-  viewer: { gm: boolean },
-): WallPiece[] {
+export function wallPieces(walls: Wall[], sceneStyle: WallStyle, viewer: { gm: boolean }): WallPiece[] {
   const pieces: WallPiece[] = [];
   for (const chain of wallChains(walls, sceneStyle)) {
     const points = straightenChain(chain.points, chain.closed);
@@ -140,10 +112,7 @@ export function wallPieces(
     const seed = wallSeed(first.x, first.y, second.x, second.y) / 2 ** 32;
     const segments = chain.closed ? points.length : points.length - 1;
     const half = chain.thickness / 2;
-    const endReach = (end: 0 | 1) =>
-      chain.ends[end] === "free"
-        ? chain.thickness * FREE_END
-        : chain.extend[end];
+    const endReach = (end: 0 | 1) => (chain.ends[end] === "free" ? chain.thickness * FREE_END : chain.extend[end]);
     let along = 0;
     for (let index = 0; index < segments; index++) {
       const a = points[index];
@@ -157,10 +126,7 @@ export function wallPieces(
         b,
         thickness: chain.thickness,
         along,
-        reach: [
-          firstSegment ? endReach(0) : half,
-          lastSegment ? endReach(1) : half,
-        ],
+        reach: [firstSegment ? endReach(0) : half, lastSegment ? endReach(1) : half],
         seed,
       });
       along += Math.hypot(b.x - a.x, b.y - a.y);
@@ -170,9 +136,7 @@ export function wallPieces(
   for (const wall of walls) {
     if (!wall.door && !wall.window) continue;
     const layout = layouts.get(wall.id);
-    const [hinge, end] = layout?.hingeAtTo
-      ? [wall.to, wall.from]
-      : [wall.from, wall.to];
+    const [hinge, end] = layout?.hingeAtTo ? [wall.to, wall.from] : [wall.from, wall.to];
     const piece: WallPiece = {
       kind: wall.door ? "door" : "window",
       style: wall.style ?? sceneStyle,
@@ -181,9 +145,7 @@ export function wallPieces(
       thickness: wall.thickness ?? WALL_THICKNESS.default,
       along: 0,
       reach: [0, 0],
-      seed:
-        wallSeed(wall.from.col, wall.from.row, wall.to.col, wall.to.row) /
-        2 ** 32,
+      seed: wallSeed(wall.from.col, wall.from.row, wall.to.col, wall.to.row) / 2 ** 32,
     };
     if (wall.door) {
       piece.door = {
@@ -201,10 +163,7 @@ export function wallPieces(
 
 /** Casas além do eixo que a peça pode ocupar (sebe ondulada, esteios, muralha; a folha aberta gira o vão inteiro). */
 export function pieceMargin(piece: WallPiece): number {
-  if (piece.kind === "door")
-    return (
-      Math.hypot(piece.b.x - piece.a.x, piece.b.y - piece.a.y) + piece.thickness
-    );
+  if (piece.kind === "door") return Math.hypot(piece.b.x - piece.a.x, piece.b.y - piece.a.y) + piece.thickness;
   return piece.thickness * 1.5 + 0.05;
 }
 
@@ -282,22 +241,11 @@ export interface WallCellIndex {
 }
 
 /** Distância do ponto ao segmento. */
-function segmentDistance(
-  x: number,
-  y: number,
-  a: LightPoint,
-  b: LightPoint,
-): number {
+function segmentDistance(x: number, y: number, a: LightPoint, b: LightPoint): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const lengthSquared = dx * dx + dy * dy;
-  const k =
-    lengthSquared > 0
-      ? Math.min(
-          1,
-          Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared),
-        )
-      : 0;
+  const k = lengthSquared > 0 ? Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared)) : 0;
   return Math.hypot(x - a.x - dx * k, y - a.y - dy * k);
 }
 
@@ -307,71 +255,33 @@ function segmentDistance(
  */
 export function wallCellIndex(pieces: WallPiece[]): WallCellIndex | null {
   if (!pieces.some((piece) => piece.kind === "wall")) return null;
-  const reachOf = pieces.map(
-    (piece) => pieceMargin(piece) + Math.max(piece.reach[0], piece.reach[1]),
-  );
+  const reachOf = pieces.map((piece) => pieceMargin(piece) + Math.max(piece.reach[0], piece.reach[1]));
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
   pieces.forEach((piece, index) => {
     if (piece.kind !== "wall") return;
-    minX = Math.min(
-      minX,
-      piece.a.x - reachOf[index],
-      piece.b.x - reachOf[index],
-    );
-    minY = Math.min(
-      minY,
-      piece.a.y - reachOf[index],
-      piece.b.y - reachOf[index],
-    );
-    maxX = Math.max(
-      maxX,
-      piece.a.x + reachOf[index],
-      piece.b.x + reachOf[index],
-    );
-    maxY = Math.max(
-      maxY,
-      piece.a.y + reachOf[index],
-      piece.b.y + reachOf[index],
-    );
+    minX = Math.min(minX, piece.a.x - reachOf[index], piece.b.x - reachOf[index]);
+    minY = Math.min(minY, piece.a.y - reachOf[index], piece.b.y - reachOf[index]);
+    maxX = Math.max(maxX, piece.a.x + reachOf[index], piece.b.x + reachOf[index]);
+    maxY = Math.max(maxY, piece.a.y + reachOf[index], piece.b.y + reachOf[index]);
   });
   const col = Math.floor(minX);
   const row = Math.floor(minY);
   const cols = Math.max(1, Math.ceil(maxX) - col);
   const rows = Math.max(1, Math.ceil(maxY) - row);
-  const candidates: { piece: number; distance: number }[][] = Array.from(
-    { length: cols * rows },
-    () => [],
-  );
+  const candidates: { piece: number; distance: number }[][] = Array.from({ length: cols * rows }, () => []);
   pieces.forEach((piece, index) => {
     if (piece.kind !== "wall") return;
     const reach = reachOf[index] + HALF_DIAGONAL;
-    const fromCol = Math.max(
-      col,
-      Math.floor(Math.min(piece.a.x, piece.b.x) - reach),
-    );
-    const toCol = Math.min(
-      col + cols - 1,
-      Math.floor(Math.max(piece.a.x, piece.b.x) + reach),
-    );
-    const fromRow = Math.max(
-      row,
-      Math.floor(Math.min(piece.a.y, piece.b.y) - reach),
-    );
-    const toRow = Math.min(
-      row + rows - 1,
-      Math.floor(Math.max(piece.a.y, piece.b.y) + reach),
-    );
+    const fromCol = Math.max(col, Math.floor(Math.min(piece.a.x, piece.b.x) - reach));
+    const toCol = Math.min(col + cols - 1, Math.floor(Math.max(piece.a.x, piece.b.x) + reach));
+    const fromRow = Math.max(row, Math.floor(Math.min(piece.a.y, piece.b.y) - reach));
+    const toRow = Math.min(row + rows - 1, Math.floor(Math.max(piece.a.y, piece.b.y) + reach));
     for (let cellRow = fromRow; cellRow <= toRow; cellRow++) {
       for (let cellCol = fromCol; cellCol <= toCol; cellCol++) {
-        const distance = segmentDistance(
-          cellCol + 0.5,
-          cellRow + 0.5,
-          piece.a,
-          piece.b,
-        );
+        const distance = segmentDistance(cellCol + 0.5, cellRow + 0.5, piece.a, piece.b);
         if (distance <= reach)
           candidates[(cellRow - row) * cols + (cellCol - col)].push({
             piece: index,
@@ -384,12 +294,7 @@ export function wallCellIndex(pieces: WallPiece[]): WallCellIndex | null {
   const count = new Uint8Array(cols * rows);
   const list: number[] = [];
   candidates.forEach((cell, at) => {
-    const kept =
-      cell.length > CELL_CANDIDATES
-        ? [...cell]
-            .sort((one, other) => one.distance - other.distance)
-            .slice(0, CELL_CANDIDATES)
-        : cell;
+    const kept = cell.length > CELL_CANDIDATES ? [...cell].sort((one, other) => one.distance - other.distance).slice(0, CELL_CANDIDATES) : cell;
     start[at] = list.length;
     count[at] = kept.length;
     for (const entry of kept) list.push(entry.piece);

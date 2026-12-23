@@ -40,7 +40,14 @@ export function JournalPanel() {
         />
       ) : (
         <Stack gap={6}>
-          <TextInput size="xs" leftSection={<IconSearch size={14} />} placeholder={t("journal.searchShort")} aria-label={t("journal.search")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <TextInput
+            size="xs"
+            leftSection={<IconSearch size={14} />}
+            placeholder={t("journal.searchShort")}
+            aria-label={t("journal.search")}
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+          />
           <JournalList groups={groups} selectedId={null} gm onPick={(id) => openJournal(id)} />
         </Stack>
       )}

@@ -33,7 +33,9 @@ type Planned =
 /** Ids já usados por combatentes, em qualquer cena. */
 function usedIds(store: Store): Set<string> {
   const { allies, battle, scenes } = store.game;
-  return new Set([...allies, ...battle.mobs, ...battle.npcs, ...scenes.flatMap((sc) => (sc.stored ? [...sc.stored.mobs, ...sc.stored.npcs] : []))].map((c) => c.id));
+  return new Set(
+    [...allies, ...battle.mobs, ...battle.npcs, ...scenes.flatMap((sc) => (sc.stored ? [...sc.stored.mobs, ...sc.stored.npcs] : []))].map((c) => c.id),
+  );
 }
 
 /**

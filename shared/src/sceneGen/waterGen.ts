@@ -306,5 +306,11 @@ export interface CellBox {
 /** O píer: piso de tábuas no retângulo (sobre a água ele ganha estacas e sombra sozinho, B-25). Só no `"full"`. */
 export function paintPier(floors: FloorChunks, pier: CellBox, cols: number, rows: number): void {
   const vertical = pier.rows > pier.cols;
-  paintFloor(floors, { material: "plank", vertical, shape: { kind: "rect", from: { x: pier.col, y: pier.row }, to: { x: pier.col + pier.cols, y: pier.row + pier.rows } } }, [], "wood", { cols, rows });
+  paintFloor(
+    floors,
+    { material: "plank", vertical, shape: { kind: "rect", from: { x: pier.col, y: pier.row }, to: { x: pier.col + pier.cols, y: pier.row + pier.rows } } },
+    [],
+    "wood",
+    { cols, rows },
+  );
 }

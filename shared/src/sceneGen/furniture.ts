@@ -2,10 +2,26 @@ import type { MapTorchStyle, PropKind } from "../types";
 
 /**
  * Lugares de mobília da taverna (docs/design/gerador.md, *Taverna: a mobília que falta*): a planta decide **onde**
- * vai cada papel; a tabela `TAVERN_FURNITURE` diz **o que** cada papel vira hoje. Quando o item dos móveis novos
- * (banco, balcão, lareira) chegar, troca-se só a tabela: a planta e as sementes não mudam.
+ * vai cada papel; a tabela `TAVERN_FURNITURE` diz **o que** cada papel vira. Trocar a tabela não mexe na planta nem nas
+ * sementes. A mobília de taverna (B-49) trouxe os papéis da mesa comprida e do banco, dos barris de chope atrás do
+ * balcão e da bancada da cozinha.
  */
-export const TAVERN_ROLES = ["table", "seat", "counter", "fireplace", "shelf", "bed", "barrel", "storage", "stove"] as const;
+export const TAVERN_ROLES = [
+  "table",
+  "seat",
+  "counter",
+  "fireplace",
+  "shelf",
+  "bed",
+  "barrel",
+  "storage",
+  "stove",
+  "lantern",
+  "longTable",
+  "bench",
+  "tap",
+  "worktable",
+] as const;
 export type TavernRole = (typeof TAVERN_ROLES)[number];
 
 /**
@@ -24,28 +40,60 @@ export interface TavernPlace {
  * Uma peça de um papel: um objeto ou uma luz, deslocada do centro do lugar. `along` anda no comprimento (para a
  * direita, no giro 0) e `across` para a frente (para longe da parede, no giro 0); os dois giram com o lugar, em
  * quartos de volta. `scale` multiplica o tamanho padrão do objeto; `turn` soma ao giro do lugar; `perCell` repete a
- * peça em cada casa do comprimento do lugar (a fileira do balcão).
+ * peça em cada casa do comprimento do lugar (a fileira do balcão). `exactSize` não sorteia o tamanho (pedaços que se
+ * encostam e móveis com o lugar contado); `variant` escolhe o desenho (`PROP_VARIANTS`); `ends` põe as pontas da
+ * fileira nos dois extremos (variações 1 e 2, o meio é a 0); `chance` = a peça entra só às vezes (em cada casa).
+ * A arandela (`sconce`) vai para a parede mais perto, virada para fora dela.
  */
 export type FurniturePiece =
-  | { prop: PropKind; along?: number; across?: number; scale?: number; turn?: number; perCell?: boolean }
+  | {
+      prop: PropKind;
+      along?: number;
+      across?: number;
+      scale?: number;
+      turn?: number;
+      perCell?: boolean;
+      exactSize?: boolean;
+      variant?: number;
+      ends?: boolean;
+      chance?: number;
+    }
   | { torch: MapTorchStyle; along?: number; across?: number };
 
 export type TavernFurniture = Record<TavernRole, readonly FurniturePiece[]>;
 
-/** A mobília de hoje, com os objetos que existem (a tabela do plano da fase 2 do B-35). */
+/** Banquetas altas na frente do balcão: em parte das casas. */
+const COUNTER_STOOL_CHANCE = 0.6;
+
+/**
+ * A mobília da taverna (B-49): mesa redonda com banquetas baixas, mesa comprida com bancos, balcão de pedaços com
+ * banquetas altas, lareira de pedra com uma arandela de cada lado (a luz é a da tocha do mapa, B-48), prateleira de
+ * garrafas e barris de chope atrás do balcão, e na cozinha o fogão e a bancada.
+ */
 export const TAVERN_FURNITURE: TavernFurniture = {
-  table: [{ prop: "table" }],
-  seat: [{ prop: "barrel", scale: 0.5 }],
-  counter: [{ prop: "crate", perCell: true, turn: 0 }],
-  fireplace: [
-    { torch: "brazier" },
-    { prop: "stones", along: -0.9, across: 0.2 },
-    { prop: "stones", along: 0.9, across: 0.2 },
-    { prop: "stones", across: 0.9, scale: 0.7 },
+  table: [{ prop: "roundTable" }],
+  seat: [{ prop: "stool", variant: 1 }],
+  counter: [
+    { prop: "counter", perCell: true, ends: true, exactSize: true },
+    { prop: "stool", perCell: true, across: 0.95, variant: 0, chance: COUNTER_STOOL_CHANCE },
   ],
-  shelf: [{ prop: "shelf" }],
+  fireplace: [
+    { prop: "fireplace", exactSize: true },
+    { torch: "sconce", along: -1.15 },
+    { torch: "sconce", along: 1.15 },
+  ],
+  shelf: [{ prop: "bottleShelf", exactSize: true }],
   bed: [{ prop: "bed" }],
   barrel: [{ prop: "barrel" }, { prop: "barrel", along: 0.8, scale: 0.9 }],
   storage: [{ prop: "crates" }, { prop: "sacks", along: 1.1, across: 0.2 }],
-  stove: [{ torch: "brazier" }, { prop: "pottery", along: 1, across: 0.1 }],
+  stove: [{ prop: "kitchenStove", exactSize: true }],
+  // A luz de fora (B-48): dos lados da porta e na frente das alas.
+  lantern: [{ torch: "lantern" }],
+  longTable: [{ prop: "longTable", exactSize: true }],
+  bench: [{ prop: "bench", exactSize: true }],
+  tap: [{ prop: "aleCask", exactSize: true }],
+  worktable: [{ prop: "kitchenTable", exactSize: true }],
 };
+
+/** As mesas (as velas vão em cima delas). */
+export const TABLE_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["table", "roundTable", "longTable"]);

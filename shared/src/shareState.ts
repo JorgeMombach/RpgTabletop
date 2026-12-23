@@ -26,7 +26,17 @@ export function shareEqual<T>(prev: T, next: T): T {
  * Só o mapa desenha estes: mudar uma porta, a névoa ou um objeto não precisa redesenhar os painéis. (O painel
  * Construir lê o objeto escolhido pelo próprio seletor da loja, não pelo `state` que recebe.)
  */
-const MAP_ONLY = new Set<string>(["walls", "torches", "drawings", "fog", "sight", "props", "bridges", "stairs", "currents"] satisfies (keyof ClientState["battle"])[]);
+const MAP_ONLY = new Set<string>([
+  "walls",
+  "torches",
+  "drawings",
+  "fog",
+  "sight",
+  "props",
+  "bridges",
+  "stairs",
+  "currents",
+] satisfies (keyof ClientState["battle"])[]);
 
 /**
  * Comparação de `React.memo` para os painéis laterais, depois de `shareEqual`: a interface só redesenha se
@@ -50,7 +60,12 @@ export function panelPropsIgnoring(ignored: { state?: readonly (keyof ClientStat
   return <P extends { state: ClientState }>(a: Readonly<P>, b: Readonly<P>): boolean => samePanel(a, b, top, battle);
 }
 
-function samePanel<P extends { state: ClientState }>(a: Readonly<P>, b: Readonly<P>, ignoredTop: ReadonlySet<string>, ignoredBattle: ReadonlySet<string>): boolean {
+function samePanel<P extends { state: ClientState }>(
+  a: Readonly<P>,
+  b: Readonly<P>,
+  ignoredTop: ReadonlySet<string>,
+  ignoredBattle: ReadonlySet<string>,
+): boolean {
   const keys = Object.keys(b) as (keyof P)[];
   if (keys.length !== Object.keys(a).length) return false;
   if (keys.some((k) => k !== "state" && a[k] !== b[k])) return false;

@@ -24,6 +24,7 @@ export type ScenarioId =
   | "idle"
   | "zoom"
   | "pan"
+  | "fastPan"
   | "keyPan"
   | "firstWater"
   | "water50"
@@ -37,6 +38,7 @@ export type ScenarioId =
   | "tokenDrag"
   | "tokenSlide"
   | "attacks"
+  | "heals"
   | "dayCycle"
   | "dayCycleWatch"
   | "wind"
@@ -77,7 +79,13 @@ export interface BenchReport {
 declare global {
   interface Window {
     /** O teste de desempenho (só em desenvolvimento, com `?bench`). */
-    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag; beach: typeof beach };
+    rpgBench?: {
+      run: (only?: readonly ScenarioId[]) => Promise<BenchReport>;
+      repeatZoom: (times: number) => Promise<ScenarioResult[]>;
+      repeatWater: (times: number) => Promise<ScenarioResult>;
+      repeatReliefDrag: typeof repeatReliefDrag;
+      beach: typeof beach;
+    };
   }
 }
 
@@ -106,7 +114,10 @@ export async function checkConnections(): Promise<number | null> {
     const body: unknown = await response.json();
     const connections = typeof body === "object" && body !== null && "connections" in body ? body.connections : null;
     if (typeof connections !== "number") return null;
-    if (connections > 1) console.warn(`[rpgBench] ${connections} conexões na mesa: feche as outras abas e janelas do app (o \`npm run dev\` abre uma sozinho), senão a medição não vale.`);
+    if (connections > 1)
+      console.warn(
+        `[rpgBench] ${connections} conexões na mesa: feche as outras abas e janelas do app (o \`npm run dev\` abre uma sozinho), senão a medição não vale.`,
+      );
     return connections;
   } catch {
     return null;
@@ -136,7 +147,15 @@ export async function measure(action: () => Promise<void>, tailMs = 500): Promis
   const sorted = [...intervals].sort((a, b) => a - b);
   const at = (fraction: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] : 0);
   const round = (value: number) => Math.round(value * 10) / 10;
-  return { frames: intervals.length, medianMs: round(at(0.5)), p95Ms: round(at(0.95)), worstMs: round(sorted[sorted.length - 1] ?? 0), heapMb: heapMb(), gl: glCounts(), resolutionMin: Math.round(resolutionMin * 100) / 100 };
+  return {
+    frames: intervals.length,
+    medianMs: round(at(0.5)),
+    p95Ms: round(at(0.95)),
+    worstMs: round(sorted[sorted.length - 1] ?? 0),
+    heapMb: heapMb(),
+    gl: glCounts(),
+    resolutionMin: Math.round(resolutionMin * 100) / 100,
+  };
 }
 
 /** O palco do mapa (o maior conteúdo do Konva na tela). */
@@ -235,6 +254,31 @@ export async function dragStage(direction: -1 | 1) {
   fire(window, "mouseup", start.x + direction * 600, start.y);
 }
 
+/**
+ * Arraste rápido (B-63): o palco vai e volta 40 px por quadro (~2400 px/s) por 3 s, como quem sacode o mapa. Mais rápido
+ * que a folga do chão, refaz o desenho com folga várias vezes; e cada passo redesenha todas as camadas do Konva.
+ */
+async function fastPanScenario() {
+  const content = stageContent();
+  const start = centerOf(content);
+  const reach = Math.min(450, content.clientWidth / 2 - 20);
+  const fire = (target: EventTarget, type: string, x: number) => {
+    target.dispatchEvent(
+      new MouseEvent(type, { clientX: x, clientY: start.y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }),
+    );
+  };
+  let x = start.x;
+  let direction = 1;
+  fire(content, "mousedown", x);
+  for (let step = 0; step < 180; step++) {
+    x += direction * 40;
+    if (Math.abs(x - start.x) > reach) direction = -direction;
+    fire(window, "mousemove", x);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  fire(window, "mouseup", x);
+}
+
 interface Cell {
   col: number;
   row: number;
@@ -293,7 +337,9 @@ async function dragToken(tokenId: string, from: { col: number; row: number }, to
   const token = useApp.getState().state?.battle.mobs.find((mob) => mob.id === tokenId);
   if (token?.pos?.col !== to.col || token.pos.row !== to.row) {
     const what = under ? `${under.getParent()?.getClassName() ?? "?"} › ${under.getClassName()} (${under.name() || "sem nome"})` : "nada";
-    throw new Error(`O arraste do token não chegou a ${to.col},${to.row} (está em ${token?.pos ? `${token.pos.col},${token.pos.row}` : "lugar nenhum"}; embaixo do ponteiro: ${what}).`);
+    throw new Error(
+      `O arraste do token não chegou a ${to.col},${to.row} (está em ${token?.pos ? `${token.pos.col},${token.pos.row}` : "lugar nenhum"}; embaixo do ponteiro: ${what}).`,
+    );
   }
 }
 
@@ -329,10 +375,28 @@ const BENCH_ATTACKS: readonly (readonly [AttackElement, AttackForm])[] = [
  */
 async function attacksScenario(attackerId: string, targetIds: string[]) {
   const rolls = (kind: "attack" | "damage") =>
-    BENCH_ATTACKS.map(([element, form]) => act("dice:roll", { expr: kind === "attack" ? "1d20+5" : "2d6", kind, asId: attackerId, targetIds, fx: { element, form } }));
+    BENCH_ATTACKS.map(([element, form]) =>
+      act("dice:roll", { expr: kind === "attack" ? "1d20+5" : "2d6", kind, asId: attackerId, targetIds, fx: { element, form } }),
+    );
   await Promise.all(rolls("attack"));
   await wait(1600);
   await Promise.all(rolls("damage"));
+  await wait(1600);
+}
+
+/**
+ * Curas (B-67): oito curas com dois alvos cada, todas de uma vez (a bola de cura e as estrelinhas), e depois as 16
+ * aplicadas juntas: o brilho subindo e o "+N" nos dois tokens, o pior caso do brilho. Os alvos levam dano antes, para a
+ * vida ter para onde subir.
+ */
+async function healsScenario(healerId: string, targetIds: string[]) {
+  for (const id of targetIds) await act("hp:change", { id, delta: -9 });
+  const rolled = await Promise.all(
+    Array.from({ length: 8 }, () => act("dice:roll", { expr: "1d4", kind: "heal", asId: healerId, targetIds, fx: { element: "cura", form: "feixe" } })),
+  );
+  await wait(1600);
+  const logIds = rolled.flatMap((result) => (result.ok ? (result.ids ?? []) : []));
+  await Promise.all(logIds.flatMap((logId) => targetIds.map((targetId) => act("roll:apply", { logId, targetId }))));
   await wait(1600);
 }
 
@@ -403,7 +467,8 @@ async function chatScenario() {
 
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
 async function keyPanScenario() {
-  const press = (type: "keydown" | "keyup") => document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
+  const press = (type: "keydown" | "keyup") =>
+    document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
   press("keydown");
   await wait(1000);
   press("keyup");
@@ -457,6 +522,11 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
     }
     if (wanted("pan")) {
       scenarios.pan = await measure(panScenario);
+      fitMap();
+      await settle();
+    }
+    if (wanted("fastPan")) {
+      scenarios.fastPan = await measure(fastPanScenario);
       fitMap();
       await settle();
     }
@@ -561,8 +631,8 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
         await act("mob:remove", { id: tokenId });
       }
     }
-    // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos
-    if (wanted("attacks")) {
+    // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos; e as curas (B-67)
+    if (wanted("attacks") || wanted("heals")) {
       fitMap();
       await settle();
       const cells = tokenCells();
@@ -580,8 +650,14 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
         }
         await settle();
         const [attackerId, ...targetIds] = placed;
-        scenarios.attacks = await measure(() => attacksScenario(attackerId, targetIds), 0);
-        await settle();
+        if (wanted("attacks")) {
+          scenarios.attacks = await measure(() => attacksScenario(attackerId, targetIds), 0);
+          await settle();
+        }
+        if (wanted("heals")) {
+          scenarios.heals = await measure(() => healsScenario(attackerId, targetIds), 0);
+          await settle();
+        }
       } finally {
         useApp.setState({ diceAnim });
         for (const id of placed) await act("mob:remove", { id });
@@ -637,6 +713,23 @@ export async function repeatZoom(times: number): Promise<ScenarioResult[]> {
       fitMap();
       await settle();
       results.push(await measure(zoomScenario));
+    }
+    return results;
+  } finally {
+    await removeBenchScene(scene);
+  }
+}
+
+/** O arraste rápido (`fastPan`, B-63) `times` vezes na cena pesada, uma medida por vez (para comparar sem ruído). */
+export async function repeatFastPan(times: number): Promise<ScenarioResult[]> {
+  await checkConnections();
+  const scene = await buildBenchScene();
+  try {
+    const results: ScenarioResult[] = [];
+    for (let index = 0; index < times; index++) {
+      fitMap();
+      await settle();
+      results.push(await measure(fastPanScenario));
     }
     return results;
   } finally {

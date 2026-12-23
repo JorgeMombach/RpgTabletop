@@ -46,14 +46,29 @@ describe("paredes e portas", () => {
   it("traço livre: pontas fracionadas valem, em centésimos de casa, e bloqueiam a passagem e a visão", async () => {
     const { g } = await setup();
     const [livre] = idsOf(await act(g, "wall:add", { from: { col: 0.333333, row: 2.25 }, to: { col: 3.7, row: 0.1 } }));
-    assert.deepEqual(game().battle.walls.find((w) => w.id === livre), { id: livre, from: { col: 0.33, row: 2.25 }, to: { col: 3.7, row: 0.1 } });
+    assert.deepEqual(
+      game().battle.walls.find((w) => w.id === livre),
+      { id: livre, from: { col: 0.33, row: 2.25 }, to: { col: 3.7, row: 0.1 } },
+    );
     // Sala fechada por paredes livres, com a parede da direita no meio da casa 5 (x = 5,5): o cômodo
     // revela as casas 0 a 4 (o centro da casa 5 fica do lado de fora).
     for (const [from, to] of [
-      [{ col: 0, row: 10 }, { col: 5.5, row: 10 }],
-      [{ col: 5.5, row: 10 }, { col: 5.5, row: 13 }],
-      [{ col: 5.5, row: 13 }, { col: 0, row: 13 }],
-      [{ col: 0, row: 13 }, { col: 0, row: 10 }],
+      [
+        { col: 0, row: 10 },
+        { col: 5.5, row: 10 },
+      ],
+      [
+        { col: 5.5, row: 10 },
+        { col: 5.5, row: 13 },
+      ],
+      [
+        { col: 5.5, row: 13 },
+        { col: 0, row: 13 },
+      ],
+      [
+        { col: 0, row: 13 },
+        { col: 0, row: 10 },
+      ],
     ])
       assert.ok((await act(g, "wall:add", { from, to })).ok);
     await act(g, "fog:set", { enabled: true });
@@ -129,7 +144,11 @@ describe("paredes e portas", () => {
     // Marcador: uma parede nova depois; o estado com ela já tem a porta secreta filtrada.
     const seen = stateWhere(ana, (s) => s.battle.walls.length > 0);
     const [marca] = idsOf(await act(g, "wall:add", { from: { col: 0, row: 0 }, to: { col: 2, row: 0 } }));
-    assert.deepEqual((await seen).battle.walls.map((w) => w.id), [marca], "a secreta não vai");
+    assert.deepEqual(
+      (await seen).battle.walls.map((w) => w.id),
+      [marca],
+      "a secreta não vai",
+    );
     assert.match(errorOf(await act(ana, "door:set", { id: secreta, open: true })), /não encontrada/);
     const revealed = stateWhere(ana, (s) => s.battle.walls.length === 2);
     await act(g, "door:set", { id: secreta, secret: false });
@@ -163,7 +182,10 @@ describe("paredes e portas", () => {
     // Longe de tudo: nada muda (nem os ids).
     const before = game().battle.walls.map((w) => w.id);
     idsOf(await act(g, "wall:erase", { points: [50, 50], radius: 0.5 }));
-    assert.deepEqual(game().battle.walls.map((w) => w.id), before);
+    assert.deepEqual(
+      game().battle.walls.map((w) => w.id),
+      before,
+    );
 
     // Encostou na porta: some inteira.
     idsOf(await act(g, "wall:erase", { points: [0.5, 4.2], radius: 0.3 }));
@@ -173,7 +195,11 @@ describe("paredes e portas", () => {
 
 describe("porta e janela por cima de parede (docs/design/paredes.md)", () => {
   const at = (id: string) => game().battle.walls.find((w) => w.id === id);
-  const spans = () => game().battle.walls.filter((w) => !w.door && !w.window).map((w) => [w.from.col, w.to.col].sort((a, b) => a - b).join("-")).sort();
+  const spans = () =>
+    game()
+      .battle.walls.filter((w) => !w.door && !w.window)
+      .map((w) => [w.from.col, w.to.col].sort((a, b) => a - b).join("-"))
+      .sort();
 
   it("porta traçada no meio de uma parede corta a parede, com o mesmo desenho e espessura", async () => {
     const { g } = await setup();

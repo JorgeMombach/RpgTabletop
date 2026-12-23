@@ -53,7 +53,9 @@ export const PaintOptions = memo(function PaintOptions() {
           comboboxProps={{ withinPortal: true }}
           aria-label={t("effects.effect")}
         />
-        {paintPreset === "custom" && <ColorInput size="xs" w={120} value={paintColor} onChange={(v) => useApp.setState({ paintColor: v })} format="hex" aria-label={t("form.color")} />}
+        {paintPreset === "custom" && (
+          <ColorInput size="xs" w={120} value={paintColor} onChange={(v) => useApp.setState({ paintColor: v })} format="hex" aria-label={t("form.color")} />
+        )}
         <SegmentedControl
           size="xs"
           data={[
@@ -66,7 +68,10 @@ export const PaintOptions = memo(function PaintOptions() {
         />
         <SegmentedControl
           size="xs"
-          data={["1", "3", "5"].map((n) => ({ value: n, label: hex ? t("map.hexes", { n: brushCells({ col: 0, row: 0 }, Number(n), grid).length }) : t("fog.brushSize", { n }) }))}
+          data={["1", "3", "5"].map((n) => ({
+            value: n,
+            label: hex ? t("map.hexes", { n: brushCells({ col: 0, row: 0 }, Number(n), grid).length }) : t("fog.brushSize", { n }),
+          }))}
           value={String(paintSize)}
           onChange={(v) => useApp.setState({ paintSize: Number(v) })}
           aria-label={t("fog.brushSizeLabel")}

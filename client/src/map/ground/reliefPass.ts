@@ -108,8 +108,10 @@ export class ReliefPass {
     this.draw = linkProgram(gl, FULLSCREEN_VERTEX, RELIEF_DRAW_FRAGMENT, "aPos");
     this.shadowMask = linkProgram(gl, FULLSCREEN_VERTEX, RELIEF_SHADOW_MASK_FRAGMENT, "aPos");
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
-    const rgba = () => createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
-    const single = () => createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, ATLAS, ATLAS, 0, gl.RED, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+    const rgba = () =>
+      createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+    const single = () =>
+      createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, ATLAS, ATLAS, 0, gl.RED, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
     this.atlasA = rgba();
     this.atlasB = rgba();
     this.shadowCurrent = single();
@@ -230,7 +232,12 @@ export class ReliefPass {
       data[at + 3] = 255;
     }
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data), gl.NEAREST, gl.CLAMP_TO_EDGE);
+    const texture = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
+      gl.NEAREST,
+      gl.CLAMP_TO_EDGE,
+    );
     this.index = { cx: minX, cy: minY, cols, rows, texture };
   }
 
@@ -240,7 +247,13 @@ export class ReliefPass {
    */
   setSun(scene: SceneLight) {
     const next = scene.shadowCells > 0.01 ? { dir: scene.sunDirection, rise: 1 / (scene.shadowCells * LEVEL_SHADOW) } : null;
-    const same = (this.sun === null && next === null) || (this.sun !== null && next !== null && Math.abs(this.sun.rise - next.rise) < 1e-3 && Math.abs(this.sun.dir[0] - next.dir[0]) < 1e-3 && Math.abs(this.sun.dir[1] - next.dir[1]) < 1e-3);
+    const same =
+      (this.sun === null && next === null) ||
+      (this.sun !== null &&
+        next !== null &&
+        Math.abs(this.sun.rise - next.rise) < 1e-3 &&
+        Math.abs(this.sun.dir[0] - next.dir[0]) < 1e-3 &&
+        Math.abs(this.sun.dir[1] - next.dir[1]) < 1e-3);
     if (same) return;
     this.sun = next;
     [this.shadowCurrent, this.shadowPrevious] = [this.shadowPrevious, this.shadowCurrent];
@@ -318,7 +331,12 @@ export class ReliefPass {
     if (!this.windowTexture || this.windowSide !== window.side) {
       if (this.windowTexture) gl.deleteTexture(this.windowTexture);
       this.windowSide = window.side;
-      this.windowTexture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, window.side, window.side, 0, gl.RG, gl.FLOAT, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
+      this.windowTexture = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, window.side, window.side, 0, gl.RG, gl.FLOAT, null),
+        gl.NEAREST,
+        gl.CLAMP_TO_EDGE,
+      );
     }
     const count = window.side * window.side;
     if (this.upload.length !== count * 2) this.upload = new Float32Array(count * 2);
@@ -402,7 +420,14 @@ export class ReliefPass {
     if (!index) return false;
     gl.useProgram(program.program);
     useVertices(gl, this.triangle);
-    bindTextures(gl, program, [...extra, ["uReliefIndex", index.texture], ["uReliefA", this.atlasA], ["uReliefB", this.atlasB], ["uReliefShadow", this.shadowCurrent], ["uReliefShadowPrevious", this.shadowPrevious]]);
+    bindTextures(gl, program, [
+      ...extra,
+      ["uReliefIndex", index.texture],
+      ["uReliefA", this.atlasA],
+      ["uReliefB", this.atlasB],
+      ["uReliefShadow", this.shadowCurrent],
+      ["uReliefShadowPrevious", this.shadowPrevious],
+    ]);
     gl.uniform4f(uniformOf(gl, program, "uReliefRect"), index.cx, index.cy, index.cols, index.rows);
     gl.uniform1f(uniformOf(gl, program, "uReliefPerRow"), this.slotsPerRow);
     gl.uniform1f(uniformOf(gl, program, "uReliefSlot"), this.slotSize);
@@ -463,6 +488,7 @@ export class ReliefPass {
 
   dispose() {
     const { gl } = this;
-    for (const texture of [this.atlasA, this.atlasB, this.shadowCurrent, this.shadowPrevious, this.windowTexture, this.index?.texture]) if (texture) gl.deleteTexture(texture);
+    for (const texture of [this.atlasA, this.atlasB, this.shadowCurrent, this.shadowPrevious, this.windowTexture, this.index?.texture])
+      if (texture) gl.deleteTexture(texture);
   }
 }

@@ -160,8 +160,14 @@ describe("dados de outros sistemas", () => {
   });
 
   it("recusa combinações que não fazem sentido", () => {
-    assert.throws(() => roll("2d6kh3"), (e: unknown) => e instanceof ActionError && /ficar com 3 de 2/.test(e.message));
+    assert.throws(
+      () => roll("2d6kh3"),
+      (e: unknown) => e instanceof ActionError && /ficar com 3 de 2/.test(e.message),
+    );
     assert.throws(() => roll("4dF!"), ActionError);
-    assert.throws(() => roll("2d20kh1", "adv"), (e: unknown) => e instanceof ActionError && /Vantagem/.test(e.message));
+    assert.throws(
+      () => roll("2d20kh1", "adv"),
+      (e: unknown) => e instanceof ActionError && /Vantagem/.test(e.message),
+    );
   });
 });

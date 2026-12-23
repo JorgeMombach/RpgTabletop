@@ -206,10 +206,15 @@ type P = { x: number; y: number };
  * cada casa e cada parede perto: criar dois pontos por teste deixava a conta 3 a 4 vezes mais lenta).
  */
 function crossesWall(ax: number, ay: number, bx: number, by: number, w: Wall): boolean {
-  const cx = w.from.col, cy = w.from.row, dx = w.to.col, dy = w.to.row;
-  const abx = bx - ax, aby = by - ay;
+  const cx = w.from.col,
+    cy = w.from.row,
+    dx = w.to.col,
+    dy = w.to.row;
+  const abx = bx - ax,
+    aby = by - ay;
   if (Math.sign(abx * (cy - ay) - aby * (cx - ax)) * Math.sign(abx * (dy - ay) - aby * (dx - ax)) >= 0) return false;
-  const cdx = dx - cx, cdy = dy - cy;
+  const cdx = dx - cx,
+    cdy = dy - cy;
   return Math.sign(cdx * (ay - cy) - cdy * (ax - cx)) * Math.sign(cdx * (by - cy) - cdy * (bx - cx)) < 0;
 }
 
@@ -236,15 +241,25 @@ const TARGET_NUDGE_HEX = { x: 0.0031, y: -0.0023 };
 const PARTIAL_TOWARD_CORNER = 0.7;
 
 /** As 8 casas em volta, no quadrado (a beira da sombra pode ser na diagonal). */
+// prettier-ignore
 const SQUARE_AROUND: [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 /** Os pontos da casa que contam para ela ser vista (o primeiro é o centro, que mede o alcance). */
 function sightSamples(cell: GridPos, kind: GridKind | undefined): P[] {
   const center = referencePoint(cell, kind, TARGET_NUDGE_HEX);
-  const corners = !kind || kind === "square"
-    ? [{ x: cell.col, y: cell.row }, { x: cell.col + 1, y: cell.row }, { x: cell.col, y: cell.row + 1 }, { x: cell.col + 1, y: cell.row + 1 }]
-    : geometryOf(kind).polygon(cell);
-  return [center, ...corners.map((corner) => ({ x: center.x + (corner.x - center.x) * PARTIAL_TOWARD_CORNER, y: center.y + (corner.y - center.y) * PARTIAL_TOWARD_CORNER }))];
+  const corners =
+    !kind || kind === "square"
+      ? [
+          { x: cell.col, y: cell.row },
+          { x: cell.col + 1, y: cell.row },
+          { x: cell.col, y: cell.row + 1 },
+          { x: cell.col + 1, y: cell.row + 1 },
+        ]
+      : geometryOf(kind).polygon(cell);
+  return [
+    center,
+    ...corners.map((corner) => ({ x: center.x + (corner.x - center.x) * PARTIAL_TOWARD_CORNER, y: center.y + (corner.y - center.y) * PARTIAL_TOWARD_CORNER })),
+  ];
 }
 
 /** Ponto de referência da casa: no quadrado, o centro com `NUDGE`; no hex, o centro da geometria com o empurrão dado. */
@@ -283,7 +298,10 @@ export function roomCells(start: GridPos, walls: Wall[], max: number, kind?: Gri
   const out: GridPos[] = [start];
   for (let i = 0; i < out.length; i++) {
     const c = out[i];
-    const around = !kind || kind === "square" ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dc, dr]) => ({ col: c.col + dc, row: c.row + dr })) : geometryOf(kind).neighbors(c);
+    const around =
+      !kind || kind === "square"
+        ? /* prettier-ignore */ [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dc, dr]) => ({ col: c.col + dc, row: c.row + dr }))
+        : geometryOf(kind).neighbors(c);
     for (const n of around) {
       const k = key(n);
       if (seen.has(k) || !canPass(c, n, solid, kind)) continue;
@@ -349,7 +367,14 @@ export interface Viewer {
  * entre o centro dele e o centro da casa. Os pontos levam um deslocamento mínimo (como no cômodo) para
  * a linha nunca passar exatamente pela ponta de uma parede.
  */
-export function sightCells(viewers: Viewer[], walls: Wall[], feetPerCell: number, lights: Viewer[] = [], lightReachFeet = VISION_FEET.day, kind?: GridKind): GridPos[] {
+export function sightCells(
+  viewers: Viewer[],
+  walls: Wall[],
+  feetPerCell: number,
+  lights: Viewer[] = [],
+  lightReachFeet = VISION_FEET.day,
+  kind?: GridKind,
+): GridPos[] {
   if (kind && kind !== "square") return hexSightCells(viewers, walls, feetPerCell, lights, lightReachFeet, kind);
   const solid = walls.filter(blocks);
   const seen = new Set<string>();
@@ -386,7 +411,12 @@ export function sightCells(viewers: Viewer[], walls: Wall[], feetPerCell: number
     // Vista em parte: só uma casa na beira da sombra (vizinha de uma vista pelo centro) pode ter um canto à vista.
     for (const cell of hidden) {
       if (!SQUARE_AROUND.some(([dc, dr]) => seen.has(`${cell.col + dc},${cell.row + dr}`))) continue;
-      if (sightSamples(cell, undefined).slice(1).some((point) => !blockedFrom(point))) add(cell.col, cell.row);
+      if (
+        sightSamples(cell, undefined)
+          .slice(1)
+          .some((point) => !blockedFrom(point))
+      )
+        add(cell.col, cell.row);
     }
   }
   // Luz de tochas (de qualquer um): a área iluminada aparece para quem tem linha de visão até ela,
@@ -455,7 +485,12 @@ function hexSightCells(viewers: Viewer[], walls: Wall[], feetPerCell: number, li
     // Vista em parte: só na beira da sombra (vizinha de uma vista pelo centro).
     for (const cell of hidden) {
       if (!geometry.neighbors(cell).some((next) => seen.has(`${next.col},${next.row}`))) continue;
-      if (sightSamples(cell, kind).slice(1).some((sample) => !blocked(origin, sample, near))) add(cell);
+      if (
+        sightSamples(cell, kind)
+          .slice(1)
+          .some((sample) => !blocked(origin, sample, near))
+      )
+        add(cell);
     }
   }
   // Luz de tochas: a área iluminada aparece para quem tem linha de visão até ela (como no quadrado).

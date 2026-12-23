@@ -119,6 +119,13 @@ Um passo de efeitos no renderizador do chão:
   - gelo "não gostei muito";
   - teia "parece vidro trincado".
 
+## Depois: posição livre e marca no token (2.19)
+
+Combinado com o dono em 2026-12-22, depois de uma sessão de jogo na 2.18.1.
+
+- **Posição livre (B-60):** a área sai onde o mouse está; **Shift** prende na casa, como nos objetos. O efeito posto se move por uma **alça redonda no meio**, que aparece ao passar o mouse com *Mover*. Arrastar a área inteira foi descartado: brigava com arrastar a visão. **Névoa fica de fora** do mover ("é por cena, normalmente muito grande"), e também a pintura e o que anda com o token. No arrasto, o desenho na placa anda pelo mesmo deslocamento do efeito que segue o token, sem refazer a máscara.
+- **Marca no token (B-59):** escolhida a opção do meio de três (fixa; fixa com pulso curto; pulsando sempre). Token dentro de efeito ligado com dano ganha anel grosso na cor do efeito (as cores escuras clareiam para o pergaminho) e selo com o ícone do tipo na borda esquerda. Pulsa 3 s ao entrar e no começo da vez dele lá dentro. Parada, não pede quadros, e pulsar sempre foi descartado porque redesenha a camada dos tokens o tempo todo (pesa na placa integrada). Só mostra (ADR-06).
+
 ## Fica para o construtor
 
 - Onde a máscara de cada efeito mora (no passo dos efeitos, por id) e quando é refeita.

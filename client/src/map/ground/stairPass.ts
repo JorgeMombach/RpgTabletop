@@ -1,7 +1,27 @@
-import { ReliefHeights, STAIR_LOOSE_BELOW, STAIR_SHAPES, stairLoose, stairPath, stairProfile, type ReliefChunks, type Stair, type StairMaterial, type StairShape } from "@rpg/shared";
+import {
+  ReliefHeights,
+  STAIR_LOOSE_BELOW,
+  STAIR_SHAPES,
+  stairLoose,
+  stairPath,
+  stairProfile,
+  type ReliefChunks,
+  type Stair,
+  type StairMaterial,
+  type StairShape,
+} from "@rpg/shared";
 import { bindTextures, createTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { faceLight, type SceneLight } from "./sceneLight";
-import { MAX_STAIR_PRIMS, MAX_STAIR_SEGMENTS, MAX_STAIRS, STAIR_PRIMS_AT, STAIR_ROW, STAIR_SEGMENTS_AT, stairFragment, stairHeightFragment } from "./stairShader";
+import {
+  MAX_STAIR_PRIMS,
+  MAX_STAIR_SEGMENTS,
+  MAX_STAIRS,
+  STAIR_PRIMS_AT,
+  STAIR_ROW,
+  STAIR_SEGMENTS_AT,
+  stairFragment,
+  stairHeightFragment,
+} from "./stairShader";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 import type { ReliefWindow } from "./reliefTypes";
 
@@ -220,14 +240,43 @@ export class StairPass {
     const { gl } = this;
     if (!this.programs.get("path", () => stairFragment("path"))) return false;
     const reach = (width / view.cellPx) * 0.6;
-    const sample: Omit<Stair, "id"> = { shape: "path", material, width: 1, exit: "up", points: [{ x: -reach, y: 0 }, { x: reach, y: 0 }] };
+    const sample: Omit<Stair, "id"> = {
+      shape: "path",
+      material,
+      width: 1,
+      exit: "up",
+      points: [
+        { x: -reach, y: 0 },
+        { x: reach, y: 0 },
+      ],
+    };
     gl.bindTexture(gl.TEXTURE_2D, this.sampleTexture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, STAIR_ROW, 1, 0, gl.RGBA, gl.FLOAT, stairRow(sample, () => 0));
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA32F,
+      STAIR_ROW,
+      1,
+      0,
+      gl.RGBA,
+      gl.FLOAT,
+      stairRow(sample, () => 0),
+    );
     this.drawRows(this.sampleTexture, 1, new Set(["path"]), 1, view, width, height, scene, ground);
     return true;
   }
 
-  private drawRows(data: WebGLTexture, count: number, present: Set<StairShape>, opacity: number, view: GroundView, width: number, height: number, scene: SceneLight, ground: StairGround) {
+  private drawRows(
+    data: WebGLTexture,
+    count: number,
+    present: Set<StairShape>,
+    opacity: number,
+    view: GroundView,
+    width: number,
+    height: number,
+    scene: SceneLight,
+    ground: StairGround,
+  ) {
     const { gl } = this;
     const light = faceLight(scene);
     const shift = scene.shadowCells > 0.01 ? scene.shadowCells * LEVEL_SHADOW : 0;
@@ -243,7 +292,14 @@ export class StairPass {
         gl.useProgram(program.program);
         useVertices(gl, this.triangle);
         // sem relevo: os samplers dele também na textura vazia (senão caem na unidade 0, com outra textura)
-        bindTextures(gl, program, [...extra, ["uReliefIndex", ground.blank], ["uReliefA", ground.blank], ["uReliefB", ground.blank], ["uReliefShadow", ground.blank], ["uReliefShadowPrevious", ground.blank]]);
+        bindTextures(gl, program, [
+          ...extra,
+          ["uReliefIndex", ground.blank],
+          ["uReliefA", ground.blank],
+          ["uReliefB", ground.blank],
+          ["uReliefShadow", ground.blank],
+          ["uReliefShadowPrevious", ground.blank],
+        ]);
         gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
         gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
         gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);

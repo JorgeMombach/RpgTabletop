@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import {
   emptyFog,
   isAttackElement,
-  isAttackForm,
   ABILITIES,
   APP_VERSION,
   COINS,
@@ -22,7 +21,6 @@ import {
   type Abilities,
   type Coins,
   type Combatant,
-  type GridKind,
   type CombatState,
   type InventoryItem,
   type Recharge,
@@ -32,15 +30,12 @@ import {
   type EffectState,
   type GameState,
   type GridPos,
-  type LogEntry,
   type MapEffect,
   type Scene,
   type SceneContent,
   type MobTemplate,
   type OutsideRolls,
-  type RollResult,
   type Role,
-  type RollTerm,
   type SessionFile,
   type TurnAction,
   type Size,
@@ -89,9 +84,16 @@ export function exportSession(store: Store): SessionFile {
     mobCounters: Object.fromEntries(store.mobCounters),
     game: {
       ...store.game,
+      // O log é da sessão de jogo, não da mesa (B-54): não vai no arquivo. O campo fica, vazio, para versões
+      // anteriores (que exigem a lista) continuarem abrindo o arquivo.
+      log: [],
       // Pedido de rolagem e reações valem só para o turno em que estavam.
       // Os avisos de efeito no chão (B-27) também: somem quando a vez passa.
-      battle: { ...store.game.battle, combat: withoutHazards(store.game.battle.combat), rolls: { request: null, reactions: [], outside: store.game.battle.rolls.outside } },
+      battle: {
+        ...store.game.battle,
+        combat: withoutHazards(store.game.battle.combat),
+        rolls: { request: null, reactions: [], outside: store.game.battle.rolls.outside },
+      },
     },
   };
 }
@@ -424,12 +426,12 @@ function bossPhases(raw: unknown): BossPhase[] {
   });
 }
 
-function effect(raw: unknown, combatantIds: Set<string>, grid: GridKind | undefined): MapEffect {
+function effect(raw: unknown, combatantIds: Set<string>): MapEffect {
   const e = obj(raw, "efeito");
   const out: MapEffect = {
     id: requireString(e.id, "Efeito"),
     ...effectState(e, combatantIds),
-    area: validArea(e.area, grid) ?? fail("Arquivo inválido: área do efeito."),
+    area: validArea(e.area) ?? fail("Arquivo inválido: área do efeito."),
     active: bool(e.active, "efeito ligado"),
   };
   // Efeito que anda com o token: se o combatente não existe mais, só fica parado.
@@ -439,7 +441,8 @@ function effect(raw: unknown, combatantIds: Set<string>, grid: GridKind | undefi
   // Pintura do pincel (2.12): pares de casas inteiras.
   if (e.cells !== undefined) {
     const cells = list(e.cells, "casas da pintura", LIMITS.paintNumbers);
-    if (cells.length === 0 || cells.length % 2 !== 0 || !cells.every((n) => Number.isInteger(n) && Math.abs(n as number) <= LIMITS.gridCoord)) fail("Arquivo inválido: casas da pintura.");
+    if (cells.length === 0 || cells.length % 2 !== 0 || !cells.every((n) => Number.isInteger(n) && Math.abs(n as number) <= LIMITS.gridCoord))
+      fail("Arquivo inválido: casas da pintura.");
     out.cells = cells as number[];
   }
   return out;
@@ -466,106 +469,14 @@ function effectState(e: Obj, combatantIds: Set<string>): EffectState {
   };
 }
 
-function rollTerm(raw: unknown): RollTerm {
-  const t = obj(raw, "rolagem");
-  const sign = t.sign === -1 ? -1 : t.sign === 1 ? 1 : fail("Arquivo inválido: rolagem.");
-  if (t.kind === "const") return { kind: "const", sign, value: int(t.value, "rolagem", 0, LIMITS.dice.constant) };
-  if (t.kind !== "dice") fail("Arquivo inválido: rolagem.");
-  const faces = int(t.faces, "rolagem", 1, LIMITS.dice.faces.max);
-  // Fate (2.13): −1, 0 ou +1.
-  const fate = t.fate !== undefined && bool(t.fate, "rolagem");
-  const rolls = list(t.rolls, "rolagem", LIMITS.dice.count).map((v) => (fate ? int(v, "rolagem", -1, 1) : int(v, "rolagem", 1, faces)));
-  const term: RollTerm = { kind: "dice", sign, count: int(t.count, "rolagem", 1, LIMITS.dice.count), faces, rolls };
-  if (t.keptIndex !== undefined) term.keptIndex = int(t.keptIndex, "rolagem", 0, rolls.length - 1);
-  if (fate) term.fate = true;
-  if (t.explode !== undefined && bool(t.explode, "rolagem")) term.explode = true;
-  if (t.keep !== undefined) {
-    const k = obj(t.keep, "rolagem");
-    term.keep = { high: bool(k.high, "rolagem"), n: int(k.n, "rolagem", 1, term.count) };
-    term.dropped = list(t.dropped ?? [], "rolagem", LIMITS.dice.count).map((v) => int(v, "rolagem", 0, rolls.length - 1));
-  }
-  return term;
-}
-
-function rollResult(raw: unknown): RollResult {
-  const r = obj(raw, "rolagem");
-  const mode = r.mode === "adv" || r.mode === "dis" || r.mode === "normal" ? r.mode : fail("Arquivo inválido: rolagem.");
-  return {
-    expr: text(r.expr, "rolagem", LIMITS.dice.exprLength),
-    mode,
-    terms: list(r.terms, "rolagem", LIMITS.dice.terms).map(rollTerm),
-    total: requireNumber(r.total, "Rolagem", -1e9, 1e9),
-  };
-}
-
-function logEntry(raw: unknown): LogEntry {
-  const e = obj(raw, "log");
-  const out: LogEntry = {
-    id: requireString(e.id, "Log"),
-    ts: requireNumber(e.ts, "Log", 0, 1e14),
-    authorId: requireString(e.authorId, "Log"),
-    author: text(e.author, "log", 64),
-    text: text(e.text, "log", 500),
-  };
-  if (e.hidden === true) out.hidden = true;
-  if (e.system === true) out.system = true;
-  if (e.crit === true) out.crit = true;
-  const label = optText(e.label, "log", 80);
-  if (label) out.label = label;
-  const as = optText(e.as, "log", 64);
-  if (as) out.as = as;
-  if (isColor(e.color)) out.color = e.color;
-  if (e.kind === "attack" || e.kind === "damage") out.kind = e.kind;
-  if (e.roll !== undefined) out.roll = rollResult(e.roll);
-  if (e.turn !== undefined) {
-    const t = obj(e.turn, "log");
-    out.turn = { seq: int(t.seq, "log", 0, 1e9), round: int(t.round, "log", 0, 1e6), name: text(t.name, "log", 64) };
-  }
-  // Modelo e valores dos avisos e pedaços do rótulo (arquivos antigos não têm: ficam em português).
-  if (e.textKey !== undefined) out.textKey = text(e.textKey, "log", 500);
-  if (e.textParams !== undefined) out.textParams = logParams(e.textParams);
-  if (e.labelParts !== undefined) {
-    out.labelParts = list(e.labelParts, "log", 10).map((raw) => {
-      const p = obj(raw, "log");
-      return { key: text(p.key, "log", 120), ...(p.params !== undefined && { params: logParams(p.params) }) };
-    });
-  }
-  if (e.gm === true) out.gm = true;
-  if (typeof e.subjectId === "string" && e.subjectId.length <= 64) out.subjectId = e.subjectId;
-  // Chat, sussurro e rolagem secreta (2.13); arquivos antigos não têm.
-  if (e.chat === true) out.chat = true;
-  if (e.secret === true) out.secret = true;
-  if (e.whisper !== undefined) {
-    const w = obj(e.whisper, "log");
-    out.whisper = { to: requireString(w.to, "Log"), toName: text(w.toName, "log", 64) };
-  }
-  // Rolagem numa tabela aleatória (Passo 13).
-  if (e.table !== undefined) {
-    const t = obj(e.table, "log");
-    out.table = { id: requireString(t.id, "Log"), name: text(t.name, "log", LIMITS.tableName), die: text(t.die, "log", 12), value: int(t.value, "log", 0, 1e6) };
-  }
-  // Ataque com alvo (B-30); arquivos antigos não têm.
-  if (typeof e.byId === "string" && e.byId.length <= 64) out.byId = e.byId;
-  if (e.targetIds !== undefined) {
-    const targetIds = list(e.targetIds, "log", LIMITS.attackTargets).map((id) => requireString(id, "Log"));
-    if (targetIds.length > 0) out.targetIds = targetIds;
-  }
-  if (typeof e.targetEffectId === "string" && e.targetEffectId.length <= 64) out.targetEffectId = e.targetEffectId;
-  if (e.fx !== undefined) {
-    const fx = obj(e.fx, "log");
-    if (isAttackElement(fx.element) && isAttackForm(fx.form)) out.fx = { element: fx.element, form: fx.form };
-  }
-  if (e.outcome === "hit" || e.outcome === "miss") out.outcome = e.outcome;
-  return out;
-}
-
 /** Tabelas aleatórias (Passo 13), conferidas como se o mestre as criasse; nomes não se repetem. */
 function rollTables(raw: unknown): RollTable[] {
   const out = list(raw, "tabelas", LIMITS.tables).map((r): RollTable => {
     const t = obj(r, "tabela");
     return { id: requireString(t.id, "Tabela"), ...parseTable(t), ...(t.public === true && { public: true }) };
   });
-  if (new Set(out.map((t) => t.id)).size !== out.length || new Set(out.map((t) => t.name.toLowerCase())).size !== out.length) fail("Arquivo inválido: {what}.", { what: "tabelas" });
+  if (new Set(out.map((t) => t.id)).size !== out.length || new Set(out.map((t) => t.name.toLowerCase())).size !== out.length)
+    fail("Arquivo inválido: {what}.", { what: "tabelas" });
   return out;
 }
 
@@ -576,17 +487,6 @@ function journalEntries(raw: unknown): JournalEntry[] {
     return { id: requireString(e.id, "Diário"), ...parseJournalEntry(e), updatedAt: int(e.updatedAt, "diário", 0, Number.MAX_SAFE_INTEGER) };
   });
   if (new Set(out.map((e) => e.id)).size !== out.length) fail("Arquivo inválido: {what}.", { what: "diário" });
-  return out;
-}
-
-/** Valores de um modelo do log: textos curtos ou números. */
-function logParams(raw: unknown): Record<string, string | number> {
-  const out: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(obj(raw, "log"))) {
-    if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
-    else if (typeof v === "string") out[k] = v.slice(0, 500);
-    else fail("Arquivo inválido: {what}.", { what: "log" });
-  }
   return out;
 }
 
@@ -660,7 +560,9 @@ export function parseSession(raw: unknown): ParsedSession {
       combat: combat(b.combat, new Set([...allies, ...active.mobs, ...active.npcs].filter((c) => !c.hidden).map((c) => c.id))),
       rolls: { request: null, reactions: [], outside: outsideRolls(obj(b.rolls ?? {}, "rolagens").outside) },
     },
-    log: list(g.log, "log", LIMITS.logSize).map(logEntry),
+    // Cada sessão de jogo tem as próprias rolagens (B-54): carregar começa com o log vazio. Arquivos de antes
+    // trazem o log; ele fica de fora sem ser lido (nem conferido: um log estranho não impede de abrir a mesa).
+    log: [],
     scenes,
     sceneId,
     // Arquivo de antes das regras da mesa: tudo desligado.
@@ -697,7 +599,7 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     if (!by || by.type !== c.type || by.summonerId) fail("Arquivo inválido: invocado sem invocador.");
   }
   const rotation = int(m.rotation ?? 0, "rotação do mapa", 0, 270);
-  // Arquivos anteriores ao grid hex não têm (quadrado). Lido antes dos efeitos: a origem das áreas depende dele.
+  // Arquivos anteriores ao grid hex não têm (quadrado).
   const grid = m.grid !== undefined ? gridKindOf(m.grid) : undefined;
   if (rotation % 90 !== 0) fail("Arquivo inválido: rotação do mapa.");
   return {
@@ -722,12 +624,16 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     },
     mobs,
     npcs,
-    effects: list(b.effects ?? [], "efeitos", LIMITS.effects).map((e) => effect(e, ids, grid)),
+    effects: list(b.effects ?? [], "efeitos", LIMITS.effects).map((e) => effect(e, ids)),
     // Arquivos anteriores à 2.8 não têm desenhos nem paredes.
     drawings: list(b.drawings ?? [], "desenhos", LIMITS.drawings).map((d) => {
       const raw = obj(d, "desenho");
       // Seta de jogador: guarda de quem é (religado ao carregar, como os donos).
-      return { id: requireString(raw.id, "Desenho"), ...parseDrawing(d), ...(raw.authorId !== undefined && { authorId: requireString(raw.authorId, "Desenho") }) };
+      return {
+        id: requireString(raw.id, "Desenho"),
+        ...parseDrawing(d),
+        ...(raw.authorId !== undefined && { authorId: requireString(raw.authorId, "Desenho") }),
+      };
     }),
     walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
     // Arquivos de antes das tochas fixas: nenhuma.
@@ -741,7 +647,10 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
     stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
     // Correnteza da água; arquivos anteriores não têm.
-    currents: list(b.currents ?? [], "correntezas", LIMITS.currents).map((c) => ({ id: requireString(obj(c, "correnteza").id, "Correnteza"), ...parseCurrent(c) })),
+    currents: list(b.currents ?? [], "correntezas", LIMITS.currents).map((c) => ({
+      id: requireString(obj(c, "correnteza").id, "Correnteza"),
+      ...parseCurrent(c),
+    })),
     weather: weatherFromFile(b.weather),
     // Arquivos anteriores à névoa: sem névoa.
     fog: b.fog === undefined ? emptyFog() : fogFromFile(b.fog),
@@ -822,9 +731,7 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
       remap.set(p.id, gm.id);
       continue;
     }
-    const sameName = [...store.players.values()].find(
-      (x) => x.role === "player" && x.name.toLocaleLowerCase("pt-BR") === p.name.toLocaleLowerCase("pt-BR"),
-    );
+    const sameName = [...store.players.values()].find((x) => x.role === "player" && x.name.toLocaleLowerCase("pt-BR") === p.name.toLocaleLowerCase("pt-BR"));
     if (sameName) {
       remap.set(p.id, sameName.id);
     } else if (!store.players.has(p.id)) {
@@ -838,11 +745,6 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
     e.ownerId = owner(e.ownerId);
     // O estado de antes de Transformar também tem dono: ao voltar a ele, continua com quem controlava.
     if (e.revertTo) e.revertTo.ownerId = owner(e.revertTo.ownerId);
-  }
-  for (const e of game.log) {
-    e.authorId = owner(e.authorId);
-    // Sussurro para um jogador: religa como o autor ("gm" é sempre o mestre de agora).
-    if (e.whisper && e.whisper.to !== "gm") e.whisper.to = owner(e.whisper.to);
   }
   for (const d of [...game.battle.drawings, ...game.scenes.flatMap((sc) => sc.stored?.drawings ?? [])]) if (d.authorId) d.authorId = owner(d.authorId);
 

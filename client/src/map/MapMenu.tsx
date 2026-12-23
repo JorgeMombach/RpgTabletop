@@ -136,16 +136,25 @@ export function MapMenu({
               {t("walls.locked")}
             </MenuItem>
           ) : (
-            <MenuItem icon={door.open ? <IconDoorExit size={16} /> : <IconDoorEnter size={16} />} onClick={run(() => act("door:set", { id: wall.id, open: !door.open }))}>
+            <MenuItem
+              icon={door.open ? <IconDoorExit size={16} /> : <IconDoorEnter size={16} />}
+              onClick={run(() => act("door:set", { id: wall.id, open: !door.open }))}
+            >
               {door.open ? t("mapMenu.closeDoor") : t("mapMenu.openDoor")}
             </MenuItem>
           )}
           {gm && (
             <>
-              <MenuItem icon={door.locked ? <IconLockOpen size={16} /> : <IconLock size={16} />} onClick={run(() => act("door:set", { id: wall.id, locked: !door.locked }))}>
+              <MenuItem
+                icon={door.locked ? <IconLockOpen size={16} /> : <IconLock size={16} />}
+                onClick={run(() => act("door:set", { id: wall.id, locked: !door.locked }))}
+              >
                 {door.locked ? t("mapMenu.unlock") : t("mapMenu.lock")}
               </MenuItem>
-              <MenuItem icon={door.secret ? <IconEye size={16} /> : <IconEyeOff size={16} />} onClick={run(() => act("door:set", { id: wall.id, secret: !door.secret }))}>
+              <MenuItem
+                icon={door.secret ? <IconEye size={16} /> : <IconEyeOff size={16} />}
+                onClick={run(() => act("door:set", { id: wall.id, secret: !door.secret }))}
+              >
                 {door.secret ? t("mapMenu.unsecret") : t("mapMenu.secret")}
               </MenuItem>
               <RemoveItem onClick={run(() => removeWall(wall))} />
@@ -179,11 +188,27 @@ export function MapMenu({
       icon = <IconBox size={16} />;
       items = (
         <>
-          <MenuItem icon={<IconBox size={16} />} onClick={run(() => openChest(chest))}>
-            {chest.opened ? t("mapMenu.lookChest") : t("mapMenu.openChest")}
-          </MenuItem>
+          {/* Invisível não abre (o servidor recusa): primeiro revela. */}
+          {!chest.hidden && (
+            <MenuItem icon={<IconBox size={16} />} onClick={run(() => openChest(chest))}>
+              {chest.opened ? t("mapMenu.lookChest") : t("mapMenu.openChest")}
+            </MenuItem>
+          )}
           {gm && (
             <>
+              {/* B-57: revelar e trancar direto, sem abrir a edição. */}
+              <MenuItem
+                icon={chest.hidden ? <IconEye size={16} /> : <IconEyeOff size={16} />}
+                onClick={run(() => act("chest:set", { id: chest.id, hidden: !chest.hidden }))}
+              >
+                {chest.hidden ? t("mapMenu.revealChest") : t("mapMenu.hideChest")}
+              </MenuItem>
+              <MenuItem
+                icon={chest.locked ? <IconLockOpen size={16} /> : <IconLock size={16} />}
+                onClick={run(() => act("chest:set", { id: chest.id, locked: !chest.locked }))}
+              >
+                {chest.locked ? t("mapMenu.unlock") : t("mapMenu.lock")}
+              </MenuItem>
               <MenuItem icon={<IconPencil size={16} />} onClick={run(() => useApp.setState({ editingChestId: chest.id }))}>
                 {t("mapMenu.edit")}
               </MenuItem>
@@ -205,7 +230,11 @@ export function MapMenu({
             const before = state.battle.torches;
             const res = await act("maptorch:remove", { id: torch.id });
             // Entra no Desfazer da ferramenta Tochas, como a borracha.
-            if (res.ok) recordTorchErase(before, before.filter((other) => other.id !== torch.id));
+            if (res.ok)
+              recordTorchErase(
+                before,
+                before.filter((other) => other.id !== torch.id),
+              );
           })}
         />
       );

@@ -1,6 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { duneDustLevel, duneMask, decodeReliefPoint, distanceField, encodeLayer, encodeReliefPoint, validReliefByte, paintRelief, ReliefQueue, reliefFields, reliefAffected, reliefAt, reliefHeights, RELIEF_MARGIN, RELIEF_PER_CELL, type ActionResult, type ReliefBroadcast, type ReliefChunks, type ReliefStroke, type WeatherId, type WeatherState } from "@rpg/shared";
+import {
+  duneDustLevel,
+  duneMask,
+  decodeReliefPoint,
+  distanceField,
+  encodeLayer,
+  encodeReliefPoint,
+  validReliefByte,
+  paintRelief,
+  ReliefQueue,
+  reliefFields,
+  reliefAffected,
+  reliefAt,
+  reliefHeights,
+  RELIEF_MARGIN,
+  RELIEF_PER_CELL,
+  type ActionResult,
+  type ReliefBroadcast,
+  type ReliefChunks,
+  type ReliefStroke,
+  type WeatherId,
+  type WeatherState,
+} from "@rpg/shared";
 import { act, join, nextState, useServer, type Client } from "./helpers";
 
 // Relevo (docs/design/relevo.md): níveis de −2 a +3 e tipo de borda (escarpa ou suave) na grade fina do terreno.
@@ -69,7 +91,6 @@ async function player(name: string): Promise<{ socket: Client; first: Promise<Re
   return { socket, first };
 }
 
-
 describe("relevo: dunas", () => {
   it("máscara das dunas: dunas muito longe umas das outras não alocam uma máscara enorme (sem poeira)", () => {
     const chunks: ReliefChunks = {};
@@ -111,7 +132,11 @@ describe("relevo: dunas", () => {
     const at = (x: number, y: number) => heights[Math.round((y - origin) * RELIEF_PER_CELL) * side + Math.round((x - origin) * RELIEF_PER_CELL)];
     let low = Infinity;
     let high = -Infinity;
-    for (let x = 16; x <= 20; x += 0.25) for (let y = 15; y <= 17; y += 0.25) { low = Math.min(low, at(x, y)); high = Math.max(high, at(x, y)); }
+    for (let x = 16; x <= 20; x += 0.25)
+      for (let y = 15; y <= 17; y += 0.25) {
+        low = Math.min(low, at(x, y));
+        high = Math.max(high, at(x, y));
+      }
     assert.ok(high - low > 0.3, `ondula: ${high - low}`);
     assert.equal(at(18, 22), 0, "3 casas fora da área");
     assert.equal(at(28, 16), 0);
@@ -248,7 +273,12 @@ describe("relevo: servidor", () => {
     assert.ok((await g.timeout(2000).emitWithAck("session:import", exported.file)).ok);
     assert.deepEqual(Object.keys(battle().relief ?? {}), ["1,0"], "volta do arquivo");
     const withRelief = (relief: unknown) => ({ ...exported.file, game: { ...exported.file.game, battle: { ...exported.file.game.battle, relief } } });
-    for (const relief of [{ "0,0": "não é base64" }, { "0,0": encodeLayer(new Uint8Array(1023)) }, { "0,0": encodeLayer(new Uint8Array(1024).fill(77)) }, { "a,b": encodeLayer(new Uint8Array(1024).fill(2)) }]) {
+    for (const relief of [
+      { "0,0": "não é base64" },
+      { "0,0": encodeLayer(new Uint8Array(1023)) },
+      { "0,0": encodeLayer(new Uint8Array(1024).fill(77)) },
+      { "a,b": encodeLayer(new Uint8Array(1024).fill(2)) },
+    ]) {
       assert.equal((await g.timeout(2000).emitWithAck("session:import", withRelief(relief))).ok, false, JSON.stringify(relief).slice(0, 40));
     }
     // limpar campo
@@ -309,7 +339,14 @@ describe("relevo: altura por pedaço", () => {
     const mask = new Uint8Array(side * side);
     mask[20 * side + 20] = 1;
     const distance = distanceField(mask, side, side);
-    for (const [dx, dy] of [[6, 8], [8, 6], [0, 10], [-6, -8], [10, 0]]) assert.ok(Math.abs(distance[(20 + dy) * side + 20 + dx] - 10) < 1e-6, `${dx},${dy}`);
+    for (const [dx, dy] of [
+      [6, 8],
+      [8, 6],
+      [0, 10],
+      [-6, -8],
+      [10, 0],
+    ])
+      assert.ok(Math.abs(distance[(20 + dy) * side + 20 + dx] - 10) < 1e-6, `${dx},${dy}`);
     assert.equal(distance[20 * side + 20], 0);
   });
 

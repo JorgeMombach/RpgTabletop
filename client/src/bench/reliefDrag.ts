@@ -42,7 +42,13 @@ const round = (value: number) => Math.round(value * 10) / 10;
 function summarize(pieces: Record<string, PieceTimer>): Record<string, PieceSummary> {
   const summary: Record<string, PieceSummary> = {};
   const sorted = Object.entries(pieces).sort(([, first], [, second]) => second.totalMs - first.totalMs);
-  for (const [label, piece] of sorted) summary[label] = { count: piece.count, averageMs: round(piece.totalMs / Math.max(1, piece.count)), totalMs: round(piece.totalMs), worstMs: round(piece.worstMs) };
+  for (const [label, piece] of sorted)
+    summary[label] = {
+      count: piece.count,
+      averageMs: round(piece.totalMs / Math.max(1, piece.count)),
+      totalMs: round(piece.totalMs),
+      worstMs: round(piece.worstMs),
+    };
   return summary;
 }
 
@@ -96,7 +102,12 @@ async function watchLongFrames(action: () => Promise<void>): Promise<LongFramesS
   const top = Object.entries(summary.scripts)
     .sort(([, first], [, second]) => second - first)
     .slice(0, 12);
-  return { count: summary.count, totalMs: round(summary.totalMs), renderMs: round(summary.renderMs), scripts: Object.fromEntries(top.map(([label, ms]) => [label, round(ms)])) };
+  return {
+    count: summary.count,
+    totalMs: round(summary.totalMs),
+    renderMs: round(summary.renderMs),
+    scripts: Object.fromEntries(top.map(([label, ms]) => [label, round(ms)])),
+  };
 }
 
 /**
@@ -161,7 +172,19 @@ export async function dragBrush() {
   // Eventos de ponteiro: o mapa escuta `onPointerDown/Move/Up`, e o Konva só os dispara para eventos de ponteiro (os
   // de mouse viram `mousedown` etc., que o pincel não escuta).
   const fire = (type: string, point: { x: number; y: number }) => {
-    content.dispatchEvent(new PointerEvent(type, { clientX: point.x, clientY: point.y, bubbles: true, cancelable: true, button: 0, buttons: type === "pointerup" ? 0 : 1, pointerId: 1, pointerType: "mouse", isPrimary: true }));
+    content.dispatchEvent(
+      new PointerEvent(type, {
+        clientX: point.x,
+        clientY: point.y,
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        buttons: type === "pointerup" ? 0 : 1,
+        pointerId: 1,
+        pointerType: "mouse",
+        isPrimary: true,
+      }),
+    );
   };
   // zigue-zague: ida pela linha 14 e volta pela 20 (casas 12 a 44), 120 passos de 16 ms
   const path: [number, number][] = [];

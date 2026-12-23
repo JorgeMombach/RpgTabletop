@@ -29,7 +29,8 @@ export function AlliesPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("allies.title")} anchor="allies"
+      title={t("allies.title")}
+      anchor="allies"
       aside={
         <Group gap={4} wrap="nowrap">
           {gm && state.allies.length > 0 && <RestAllMenu />}
@@ -37,7 +38,11 @@ export function AlliesPanel({ state }: { state: ClientState }) {
             importLabel={t("sheetFile.menuImportCharacters")}
             download={
               gm
-                ? { label: t("sheetFile.downloadAll"), disabled: state.allies.length === 0, run: () => void downloadCharacters(state.allies, t("sheetFile.allCharactersName"), true) }
+                ? {
+                    label: t("sheetFile.downloadAll"),
+                    disabled: state.allies.length === 0,
+                    run: () => void downloadCharacters(state.allies, t("sheetFile.allCharactersName"), true),
+                  }
                 : hasOwn
                   ? { label: t("sheetFile.downloadMine"), run: () => void downloadMine() }
                   : undefined
@@ -70,9 +75,7 @@ export function AlliesPanel({ state }: { state: ClientState }) {
         />
       )}
 
-      {state.allies.length === 0 && !creating && (
-        <EmptyState icon={IconUsers} title={t("empty.allies")} text={gm ? t("allies.emptyGm") : t("allies.empty")} />
-      )}
+      {state.allies.length === 0 && !creating && <EmptyState icon={IconUsers} title={t("empty.allies")} text={gm ? t("allies.emptyGm") : t("allies.empty")} />}
 
       {state.allies.length > 0 && (
         <ul className="list">

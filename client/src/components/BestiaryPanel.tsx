@@ -24,7 +24,11 @@ export function BestiaryPanel({ templates }: { templates: MobTemplate[] }) {
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [tab, setTab] = useState<BestiaryTab>(templates.length === 0 ? "catalog" : "mine");
   return (
-    <Panel title={t("bestiary.title")} anchor="bestiary" aside={tab === "mine" && mode.kind === "none" && <BestiaryActions setMode={setMode} templates={templates} />}>
+    <Panel
+      title={t("bestiary.title")}
+      anchor="bestiary"
+      aside={tab === "mine" && mode.kind === "none" && <BestiaryActions setMode={setMode} templates={templates} />}
+    >
       <TabSwitch tab={tab} setTab={setTab} count={templates.length} />
       {tab === "mine" ? <BestiaryBody templates={templates} mode={mode} setMode={setMode} /> : <CatalogTab templates={templates} />}
     </Panel>
@@ -55,7 +59,17 @@ function TabSwitch({ tab, setTab, count }: { tab: BestiaryTab; setTab: (t: Besti
  * Bestiário numa janela, aberto do painel *Mobs* (o painel fica na aba Mesa, longe do combate) ou do *Pôr mob aqui*
  * do menu do chão: com `dropAt`, quem entra já vai para essa casa e em volta dela.
  */
-export function BestiaryModal({ templates, opened, onClose, dropAt }: { templates: MobTemplate[]; opened: boolean; onClose: () => void; dropAt?: GridPos | null }) {
+export function BestiaryModal({
+  templates,
+  opened,
+  onClose,
+  dropAt,
+}: {
+  templates: MobTemplate[];
+  opened: boolean;
+  onClose: () => void;
+  dropAt?: GridPos | null;
+}) {
   const t = useT();
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [tab, setTab] = useState<BestiaryTab>(templates.length === 0 ? "catalog" : "mine");
@@ -76,7 +90,11 @@ export function BestiaryModal({ templates, opened, onClose, dropAt }: { template
             <BestiaryActions setMode={setMode} templates={templates} />
           </Group>
         )}
-        {tab === "mine" ? <BestiaryBody templates={templates} mode={mode} setMode={setMode} onAdded={added} /> : <CatalogTab templates={templates} onAdded={added} />}
+        {tab === "mine" ? (
+          <BestiaryBody templates={templates} mode={mode} setMode={setMode} onAdded={added} />
+        ) : (
+          <CatalogTab templates={templates} onAdded={added} />
+        )}
       </Stack>
     </Modal>
   );
@@ -85,22 +103,26 @@ export function BestiaryModal({ templates, opened, onClose, dropAt }: { template
 function BestiaryActions({ setMode, templates }: { setMode: (m: Mode) => void; templates: MobTemplate[] }) {
   const t = useT();
   return (
-          <Group gap="xs">
-            <SheetFileMenu
-              importLabel={t("sheetFile.menuImportMonsters")}
-              download={{ label: t("sheetFile.downloadBestiary"), disabled: templates.length === 0, run: () => void downloadMonsters(templates, t("sheetFile.bestiaryName")) }}
-            />
-            <Tooltip label={t("bestiary.singleTip")}>
-              <Button variant="default" onClick={() => setMode({ kind: "newMob" })}>
-                {t("bestiary.single")}
-              </Button>
-            </Tooltip>
-            <Tooltip label={t("bestiary.templateTip")}>
-              <Button variant="default" onClick={() => setMode({ kind: "newTemplate" })}>
-                {t("bestiary.template")}
-              </Button>
-            </Tooltip>
-          </Group>
+    <Group gap="xs">
+      <SheetFileMenu
+        importLabel={t("sheetFile.menuImportMonsters")}
+        download={{
+          label: t("sheetFile.downloadBestiary"),
+          disabled: templates.length === 0,
+          run: () => void downloadMonsters(templates, t("sheetFile.bestiaryName")),
+        }}
+      />
+      <Tooltip label={t("bestiary.singleTip")}>
+        <Button variant="default" onClick={() => setMode({ kind: "newMob" })}>
+          {t("bestiary.single")}
+        </Button>
+      </Tooltip>
+      <Tooltip label={t("bestiary.templateTip")}>
+        <Button variant="default" onClick={() => setMode({ kind: "newTemplate" })}>
+          {t("bestiary.template")}
+        </Button>
+      </Tooltip>
+    </Group>
   );
 }
 
@@ -108,7 +130,17 @@ function BestiaryActions({ setMode, templates }: { setMode: (m: Mode) => void; t
  * Formulários e templates do bestiário. `onAdded`: chamado quando mobs ou NPCs entram na batalha
  * (a janela fecha para o mestre ver os novos na lista e arrastá-los ao mapa).
  */
-function BestiaryBody({ templates, mode, setMode, onAdded }: { templates: MobTemplate[]; mode: Mode; setMode: (m: Mode) => void; onAdded?: (ids: string[]) => void }) {
+function BestiaryBody({
+  templates,
+  mode,
+  setMode,
+  onAdded,
+}: {
+  templates: MobTemplate[];
+  mode: Mode;
+  setMode: (m: Mode) => void;
+  onAdded?: (ids: string[]) => void;
+}) {
   const t = useT();
   const close = () => setMode({ kind: "none" });
 
@@ -150,9 +182,7 @@ function BestiaryBody({ templates, mode, setMode, onAdded }: { templates: MobTem
         />
       )}
 
-      {templates.length === 0 && mode.kind === "none" && (
-        <EmptyState icon={IconBook2} title={t("empty.bestiary")} text={t("bestiary.empty")} />
-      )}
+      {templates.length === 0 && mode.kind === "none" && <EmptyState icon={IconBook2} title={t("empty.bestiary")} text={t("bestiary.empty")} />}
 
       {templates.map((tpl) =>
         mode.kind === "edit" && mode.id === tpl.id ? (
@@ -196,7 +226,11 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
 
   /** Volta vida, CA, atributos e ataques aos do catálogo; nome, cor e imagem ficam (Passo 12). */
   async function restore() {
-    const ok = await confirmAction({ title: t("catalog.restoreTitle", { name: tpl.name }), message: t("catalog.restoreMessage"), confirmLabel: t("catalog.restore") });
+    const ok = await confirmAction({
+      title: t("catalog.restoreTitle", { name: tpl.name }),
+      message: t("catalog.restoreMessage"),
+      confirmLabel: t("catalog.restore"),
+    });
     if (ok) void act("template:restore", { id: tpl.id, lang: useLang.getState().lang });
   }
 
@@ -275,7 +309,11 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
             </Button>
           </Tooltip>
           <Tooltip label={t("bestiary.addNpcTip")}>
-            <Button variant="default" style={{ flex: "1 1 auto" }} onClick={() => void act("npc:addFromTemplate", { templateId: tpl.id, hidden }).then((res) => res.ok && onAdded?.(res.ids ?? []))}>
+            <Button
+              variant="default"
+              style={{ flex: "1 1 auto" }}
+              onClick={() => void act("npc:addFromTemplate", { templateId: tpl.id, hidden }).then((res) => res.ok && onAdded?.(res.ids ?? []))}
+            >
               {t("npcs.add")}
             </Button>
           </Tooltip>

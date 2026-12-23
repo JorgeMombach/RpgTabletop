@@ -49,8 +49,18 @@ export const BridgeOptions = memo(function BridgeOptions({ selected }: { selecte
           const active = kind === option;
           return (
             <Tooltip key={option} label={t(BRIDGE_LABEL[option])}>
-              <UnstyledButton role="radio" aria-checked={active} aria-label={t(BRIDGE_LABEL[option])} onClick={() => pickKind(option)} className="floor-swatch" data-active={active || undefined}>
-                <GroundSwatch sample={{ kind: "bridge", id: option }} fallback={<ColorSwatch color={BRIDGE_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />} />
+              <UnstyledButton
+                role="radio"
+                aria-checked={active}
+                aria-label={t(BRIDGE_LABEL[option])}
+                onClick={() => pickKind(option)}
+                className="floor-swatch"
+                data-active={active || undefined}
+              >
+                <GroundSwatch
+                  sample={{ kind: "bridge", id: option }}
+                  fallback={<ColorSwatch color={BRIDGE_FLAT_COLOR[option]} radius="sm" w="100%" h={28} />}
+                />
               </UnstyledButton>
             </Tooltip>
           );
@@ -71,7 +81,13 @@ export const BridgeOptions = memo(function BridgeOptions({ selected }: { selecte
       </Group>
       <Group gap="xs" wrap="wrap" align="center" mt={8}>
         <Tooltip label={t("bridge.undoTip")}>
-          <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("bridge")}>
+          <Button
+            size="compact-xs"
+            variant="default"
+            disabled={undoCount === 0}
+            leftSection={<IconArrowBackUp size={12} />}
+            onClick={() => void undo("bridge")}
+          >
             {t("walls.undo")}
           </Button>
         </Tooltip>

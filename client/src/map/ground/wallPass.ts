@@ -1,28 +1,8 @@
-import {
-  packPieces,
-  pieceMargin,
-  wallCellIndex,
-  WALL_STYLES,
-  type WallPiece,
-  type WallStyle,
-} from "@rpg/shared";
-import {
-  bindTextures,
-  createTexture,
-  ProgramCache,
-  uniformOf,
-  useVertices,
-  vertexBuffer,
-  type GroundView,
-  type Program,
-} from "./glKit";
+import { packPieces, pieceMargin, wallCellIndex, WALL_STYLES, type WallPiece, type WallStyle } from "@rpg/shared";
+import { bindTextures, createTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
 import { faceLight, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
-import {
-  OPENING_FRAGMENT,
-  WALL_TEXTURE_WIDTH,
-  wallStyleFragment,
-} from "./wallShader";
+import { OPENING_FRAGMENT, WALL_TEXTURE_WIDTH, wallStyleFragment } from "./wallShader";
 
 /**
  * Passo das paredes do renderizador do chão (docs/design/relevo.md, etapa 2): sobe as peças e o índice por casa como
@@ -114,60 +94,26 @@ export class WallPass {
     this.uploaded = {
       pieces: createTexture(
         gl,
-        () =>
-          gl.texImage2D(
-            gl.TEXTURE_2D,
-            0,
-            gl.RGBA32F,
-            width,
-            pieceRows,
-            0,
-            gl.RGBA,
-            gl.FLOAT,
-            pieceData,
-          ),
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, width, pieceRows, 0, gl.RGBA, gl.FLOAT, pieceData),
         gl.NEAREST,
         gl.CLAMP_TO_EDGE,
       ),
       cells: createTexture(
         gl,
-        () =>
-          gl.texImage2D(
-            gl.TEXTURE_2D,
-            0,
-            gl.RG32UI,
-            index.cols,
-            index.rows,
-            0,
-            gl.RG_INTEGER,
-            gl.UNSIGNED_INT,
-            cellData,
-          ),
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32UI, index.cols, index.rows, 0, gl.RG_INTEGER, gl.UNSIGNED_INT, cellData),
         gl.NEAREST,
         gl.CLAMP_TO_EDGE,
       ),
       list: createTexture(
         gl,
-        () =>
-          gl.texImage2D(
-            gl.TEXTURE_2D,
-            0,
-            gl.R32UI,
-            width,
-            listRows,
-            0,
-            gl.RED_INTEGER,
-            gl.UNSIGNED_INT,
-            listData,
-          ),
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32UI, width, listRows, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, listData),
         gl.NEAREST,
         gl.CLAMP_TO_EDGE,
       ),
       box: [index.col, index.row, index.cols, index.rows],
     };
     pieces.forEach((piece, pieceIndex) => {
-      const reach =
-        pieceMargin(piece) + Math.max(piece.reach[0], piece.reach[1]);
+      const reach = pieceMargin(piece) + Math.max(piece.reach[0], piece.reach[1]);
       const box = {
         x0: Math.min(piece.a.x, piece.b.x) - reach,
         y0: Math.min(piece.a.y, piece.b.y) - reach,
@@ -203,20 +149,12 @@ export class WallPass {
     return this.programs.get(key, () => (key === "opening" ? OPENING_FRAGMENT : wallStyleFragment(key)));
   }
 
-
   /** Caixa no mapa (casas) em pixels do canvas, já virada para o `scissor` (origem embaixo); `null` fora da tela. */
-  private scissorOf(
-    box: Box,
-    view: GroundView,
-    width: number,
-    height: number,
-  ): [number, number, number, number] | null {
+  private scissorOf(box: Box, view: GroundView, width: number, height: number): [number, number, number, number] | null {
     const kx = width / view.width;
     const ky = height / view.height;
-    const toScreenX = (x: number) =>
-      (view.stageX + (view.offsetX + x * view.cellPx) * view.scale) * kx;
-    const toScreenY = (y: number) =>
-      (view.stageY + (view.offsetY + y * view.cellPx) * view.scale) * ky;
+    const toScreenX = (x: number) => (view.stageX + (view.offsetX + x * view.cellPx) * view.scale) * kx;
+    const toScreenY = (y: number) => (view.stageY + (view.offsetY + y * view.cellPx) * view.scale) * ky;
     const left = Math.max(0, Math.floor(toScreenX(box.x0)));
     const right = Math.min(width, Math.ceil(toScreenX(box.x1)));
     const top = Math.max(0, Math.floor(toScreenY(box.y0)));
@@ -225,15 +163,7 @@ export class WallPass {
     return [left, height - bottom, right - left, bottom - top];
   }
 
-  private bindCommon(
-    program: Program,
-    view: GroundView,
-    width: number,
-    height: number,
-    scene: SceneLight,
-    stone: WebGLTexture,
-    stoneLight: WebGLTexture,
-  ) {
+  private bindCommon(program: Program, view: GroundView, width: number, height: number, scene: SceneLight, stone: WebGLTexture, stoneLight: WebGLTexture) {
     const { gl } = this;
     const uploaded = this.uploaded;
     if (!uploaded) return;
@@ -247,19 +177,8 @@ export class WallPass {
       ["uStone2", stoneLight],
     ]);
     gl.uniform4i(uniformOf(gl, program, "uIndexBox"), ...uploaded.box);
-    gl.uniform4f(
-      uniformOf(gl, program, "uMapGrid"),
-      view.offsetX,
-      view.offsetY,
-      view.cellPx,
-      0,
-    );
-    gl.uniform3f(
-      uniformOf(gl, program, "uStage"),
-      view.stageX,
-      view.stageY,
-      view.scale,
-    );
+    gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+    gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
     gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
     gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
     // A mesma luz da face do relevo e do chão.
@@ -271,14 +190,7 @@ export class WallPass {
   }
 
   /** Desenha a camada no framebuffer ligado (já limpo), na tela inteira; cor pré-multiplicada. */
-  draw(
-    view: GroundView,
-    width: number,
-    height: number,
-    scene: SceneLight,
-    stone: WebGLTexture,
-    stoneLight: WebGLTexture,
-  ) {
+  draw(view: GroundView, width: number, height: number, scene: SceneLight, stone: WebGLTexture, stoneLight: WebGLTexture) {
     const { gl } = this;
     this.programs.beginDraw();
     if (!this.uploaded) return;
@@ -297,8 +209,7 @@ export class WallPass {
     }
     if (this.openings.length > 0) {
       const program = this.programFor("opening");
-      if (program)
-        this.bindCommon(program, view, width, height, scene, stone, stoneLight);
+      if (program) this.bindCommon(program, view, width, height, scene, stone, stoneLight);
       for (const opening of this.openings) {
         const scissor = this.scissorOf(opening.box, view, width, height);
         if (!scissor || !program) continue;

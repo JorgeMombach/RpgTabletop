@@ -65,7 +65,11 @@ function FpsBadge() {
   const tip = (
     <>
       {t("fps.tip")}
-      {gpu && <Text size="xs" mt={4}>{t("fps.gpu", { name: gpu })}</Text>}
+      {gpu && (
+        <Text size="xs" mt={4}>
+          {t("fps.gpu", { name: gpu })}
+        </Text>
+      )}
     </>
   );
   return (

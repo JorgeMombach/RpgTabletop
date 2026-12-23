@@ -40,7 +40,13 @@ function HazardCard({ warning, name }: { warning: HazardWarning; name: string })
   }
 
   return (
-    <Alert variant="light" color="red" p="xs" icon={<IconFlame size={16} />} title={t(warning.reason === "start" ? "hazard.start" : "hazard.enter", { name, effect })}>
+    <Alert
+      variant="light"
+      color="red"
+      p="xs"
+      icon={<IconFlame size={16} />}
+      title={t(warning.reason === "start" ? "hazard.start" : "hazard.enter", { name, effect })}
+    >
       <Stack gap={6}>
         <Group gap="xs" wrap="nowrap">
           <Tooltip label={t("hazard.halfTip")}>

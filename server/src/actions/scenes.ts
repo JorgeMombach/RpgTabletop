@@ -1,5 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { emptyFog, generateScene, LIMITS, parseSceneGenOptions, type Bridge, type GridPos, type MapProp, type MapTorch, type Scene, type Stair, type StoredScene, type Wall, type WaterCurrent } from "@rpg/shared";
+import {
+  emptyFog,
+  generateScene,
+  LIMITS,
+  parseSceneGenOptions,
+  type Bridge,
+  type GridPos,
+  type MapProp,
+  type MapTorch,
+  type Scene,
+  type Stair,
+  type StoredScene,
+  type Wall,
+  type WaterCurrent,
+} from "@rpg/shared";
 import { allCombatants, resetCombat } from "../combat";
 import type { Store } from "../store";
 import { fail } from "../validate";
@@ -48,7 +62,26 @@ function storeActive(store: Store): StoredScene {
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
   const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, stairs, currents, weather, fog, terrain, relief, floors } = battle;
-  return { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, stairs, currents, weather, fog, ...(terrain && { terrain }), ...(relief && { relief }), ...(floors && { floors }), allyPos };
+  return {
+    map,
+    mobs,
+    npcs,
+    effects,
+    drawings,
+    walls,
+    torches,
+    chests,
+    props,
+    bridges,
+    stairs,
+    currents,
+    weather,
+    fog,
+    ...(terrain && { terrain }),
+    ...(relief && { relief }),
+    ...(floors && { floors }),
+    allyPos,
+  };
 }
 
 export const sceneHandlers: HandlerMap = {

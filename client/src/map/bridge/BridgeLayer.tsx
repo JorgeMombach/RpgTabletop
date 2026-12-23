@@ -36,7 +36,12 @@ function plankLines(bridge: Bridge, grid: Grid): number[][] {
   for (let along = 0.25; along < length; along += 0.25) {
     const x = bridge.from.x + alongX * along;
     const y = bridge.from.y + alongY * along;
-    lines.push([grid.offsetX + (x + sideX) * grid.cellPx, grid.offsetY + (y + sideY) * grid.cellPx, grid.offsetX + (x - sideX) * grid.cellPx, grid.offsetY + (y - sideY) * grid.cellPx]);
+    lines.push([
+      grid.offsetX + (x + sideX) * grid.cellPx,
+      grid.offsetY + (y + sideY) * grid.cellPx,
+      grid.offsetX + (x - sideX) * grid.cellPx,
+      grid.offsetY + (y - sideY) * grid.cellPx,
+    ]);
   }
   return lines;
 }
@@ -68,7 +73,7 @@ export function BridgeLayer({
 }) {
   // Ponta sendo arrastada pela alça (a prévia segue o mouse; ao soltar vai para o servidor).
   const [moving, setMoving] = useState<{ id: string; end: "from" | "to"; at: LightPoint } | null>(null);
-  const selected = editing ? bridges.find((bridge) => bridge.id === selectedId) ?? null : null;
+  const selected = editing ? (bridges.find((bridge) => bridge.id === selectedId) ?? null) : null;
   const shown = (bridge: Bridge): Bridge => (moving && moving.id === bridge.id ? { ...bridge, [moving.end]: moving.at } : bridge);
   const toCells = (x: number, y: number): LightPoint => ({ x: (x - grid.offsetX) / grid.cellPx, y: (y - grid.offsetY) / grid.cellPx });
   if (!flat && !editing) return null;
@@ -79,14 +84,30 @@ export function BridgeLayer({
           const bridge = shown(raw);
           return (
             <Group key={bridge.id} listening={false}>
-              <Line points={deckCorners(bridge, grid)} closed fill={BRIDGE_FLAT_COLOR[bridge.kind]} stroke={BRIDGE_LINE_COLOR[bridge.kind]} strokeWidth={1.5 / scale} />
+              <Line
+                points={deckCorners(bridge, grid)}
+                closed
+                fill={BRIDGE_FLAT_COLOR[bridge.kind]}
+                stroke={BRIDGE_LINE_COLOR[bridge.kind]}
+                strokeWidth={1.5 / scale}
+              />
               {plankLines(bridge, grid).map((points, index) => (
                 <Line key={index} points={points} stroke={BRIDGE_LINE_COLOR[bridge.kind]} strokeWidth={1 / scale} opacity={0.7} />
               ))}
             </Group>
           );
         })}
-      {draft && <Line points={deckCorners(draft, grid)} closed fill={draftOnGpu ? undefined : "rgba(216,180,122,0.18)"} stroke="#d8b47a" strokeWidth={(draftOnGpu ? 1.5 : 2) / scale} dash={[6 / scale, 4 / scale]} listening={false} />}
+      {draft && (
+        <Line
+          points={deckCorners(draft, grid)}
+          closed
+          fill={draftOnGpu ? undefined : "rgba(216,180,122,0.18)"}
+          stroke="#d8b47a"
+          strokeWidth={(draftOnGpu ? 1.5 : 2) / scale}
+          dash={[6 / scale, 4 / scale]}
+          listening={false}
+        />
+      )}
       {selected && (
         <>
           <Line points={deckCorners(shown(selected), grid)} closed stroke="#d8b47a" strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />

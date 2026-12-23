@@ -104,7 +104,11 @@ for (const kind of ["hexRows", "hexCols"] as const satisfies readonly GridKind[]
         ? wall("w", { x: across - 3, y: middle }, { x: across + 3, y: middle })
         : wall("w", { x: middle, y: across - 3 }, { x: middle, y: across + 3 });
       const behind = sightCells([{ pos, span: 1, feet: 30 }], [blocker], 5, [], 120, kind);
-      assert.equal(behind.some((cell) => keyOf(cell) === keyOf(target)), false, "atrás da parede");
+      assert.equal(
+        behind.some((cell) => keyOf(cell) === keyOf(target)),
+        false,
+        "atrás da parede",
+      );
       // Grande: as 3 casas da própria forma contam como vistas.
       const large = sightCells([{ pos, span: 2, feet: 5, size: "large" }], [], 5, [], 120, kind);
       const largeKeys = new Set(large.map(keyOf));

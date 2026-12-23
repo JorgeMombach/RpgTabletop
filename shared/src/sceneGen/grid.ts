@@ -41,7 +41,7 @@ export function reachableFrom(grid: CellGrid, start: GridPos): CellGrid {
   const queue: GridPos[] = [start];
   reached.set(start.col, start.row, true);
   for (let cell = queue.pop(); cell; cell = queue.pop()) {
-    for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [stepCol, stepRow] of /* prettier-ignore */ [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const col = cell.col + stepCol;
       const row = cell.row + stepRow;
       if (grid.get(col, row) && !reached.get(col, row)) {
@@ -62,7 +62,7 @@ export function stepDistances(grid: CellGrid, start: GridPos): Int32Array {
   for (let head = 0; head < queue.length; head++) {
     const cell = queue[head];
     const distance = distances[cell.row * grid.cols + cell.col];
-    for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [stepCol, stepRow] of /* prettier-ignore */ [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const col = cell.col + stepCol;
       const row = cell.row + stepRow;
       if (!grid.get(col, row) || distances[row * grid.cols + col] >= 0) continue;

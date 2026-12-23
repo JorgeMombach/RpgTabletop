@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { geometryOf, sightCells, type GridKind } from "@rpg/shared";
-import { fogCellTriangles, fogLit, fogNoiseData, fogSightTriangles, fogViewers, type FogAlly, type FogCarrier, type FogScene } from "../../client/src/map/ground/fogGeometry";
+import {
+  fogCellTriangles,
+  fogLit,
+  fogNoiseData,
+  fogSightTriangles,
+  fogViewers,
+  type FogAlly,
+  type FogCarrier,
+  type FogScene,
+} from "../../client/src/map/ground/fogGeometry";
 
 /** Névoa na placa de vídeo (docs/design/nevoa.md): quem vê, as casas e a linha de visão, como o servidor. */
 

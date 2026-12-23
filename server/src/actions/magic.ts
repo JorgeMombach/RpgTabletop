@@ -60,7 +60,15 @@ export const magicHandlers: HandlerMap = {
     const damage = damageOf(payload.damage);
     const level = requireInt(payload.level, "Nível", 0, 9);
     const element = elementOf(payload.element);
-    const spell = { id: editing >= 0 ? spells[editing].id : randomUUID(), name, level, ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }), ...element };
+    const spell = {
+      id: editing >= 0 ? spells[editing].id : randomUUID(),
+      name,
+      level,
+      ...(note && { note }),
+      ...(bonus !== undefined && { bonus }),
+      ...(damage && { damage }),
+      ...element,
+    };
     if (editing >= 0) spells[editing] = spell;
     else spells.push(spell);
     spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, "pt-BR"));

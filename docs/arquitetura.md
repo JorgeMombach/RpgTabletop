@@ -9,7 +9,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | Contrato (nome, payload, limites) | `shared/src/events.ts` (`ActionPayloads`, `LIMITS`, eventos servidor↔cliente) |
 | Tipos do jogo | `shared/src/types.ts` (`GameState`, `ClientState`, combatentes, mapa, clima…) |
 | Chamada no client | `act(nome, payload)` em `client/src/actions.ts` (ack com `ActionResult`) |
-| Despacho no servidor | `runAction` em `server/src/app.ts`: acha o handler, roda, conta a alteração (`revision`, ADR-20), `broadcast()` |
+| Despacho no servidor | `runAction` em `server/src/app.ts`: acha o handler, roda, conta a alteração (`revision`, ADR-20); o envio do estado sai junto com a rajada (`broadcastQueue.soon`, B-70) e a resposta da ação depois dele |
 | Handler | `server/src/actions/<assunto>.ts`, registrado em `actions/index.ts`; validação em `server/src/validate.ts`; recusa com `fail()` |
 | Estado | `server/src/store.ts` (`Store`: jogo, jogadores, som, contadores) |
 | Envio filtrado por papel | `viewFor` em `server/src/view.ts` → `state:full` (ADR-05); terreno, relevo e piso vão em eventos próprios (`terrain`, `relief`, `floors`) só com os pedaços que mudaram |

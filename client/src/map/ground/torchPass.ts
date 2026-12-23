@@ -49,7 +49,9 @@ export class TorchPass {
   render(view: GroundView, time: number, glow: boolean, night: number, lightFrom: [number, number], torches: TorchDraw[]): boolean {
     const { gl } = this;
     this.programs.beginDraw();
-    const shown = torches.filter((torch) => cellRectOnScreen(view, torch.x - torch.cells * BOX, torch.y - torch.cells * BOX, torch.cells * BOX * 2, torch.cells * BOX * 2));
+    const shown = torches.filter((torch) =>
+      cellRectOnScreen(view, torch.x - torch.cells * BOX, torch.y - torch.cells * BOX, torch.cells * BOX * 2, torch.cells * BOX * 2),
+    );
     if (shown.length === 0) return false;
     const corners: number[] = [];
     for (const torch of shown) {

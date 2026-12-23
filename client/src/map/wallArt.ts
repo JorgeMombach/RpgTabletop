@@ -1,6 +1,18 @@
 import type { WallStyle } from "@rpg/shared";
 import { METALS, rivet, shade } from "./tokenArt";
-import { barbedWall, brickWall, fenceGate, fenceWall, gatePost, hedgeWall, ironFenceWall, ironGate, lowStoneWall, palisadeWall, rampartWall } from "./wallArtMore";
+import {
+  barbedWall,
+  brickWall,
+  fenceGate,
+  fenceWall,
+  gatePost,
+  hedgeWall,
+  ironFenceWall,
+  ironGate,
+  lowStoneWall,
+  palisadeWall,
+  rampartWall,
+} from "./wallArtMore";
 import { rng, textured, WOODS } from "./wallKit";
 
 /**
@@ -266,7 +278,14 @@ export interface DoorLook {
 }
 
 /** Que portão a porta vira em cada desenho; os outros usam a porta de madeira de sempre. */
-const GATE: Partial<Record<WallStyle, "fence" | "iron">> = { fence: "fence", hedge: "fence", barbed: "fence", lowstone: "fence", iron: "iron", rampart: "iron" };
+const GATE: Partial<Record<WallStyle, "fence" | "iron">> = {
+  fence: "fence",
+  hedge: "fence",
+  barbed: "fence",
+  lowstone: "fence",
+  iron: "iron",
+  rampart: "iron",
+};
 
 /** Cadeado do Tabler (IconLock, MIT), 24 × 24. */
 const LOCK = [

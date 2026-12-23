@@ -9,7 +9,15 @@ import { freeSpotNear, geometryOf, occupiedCells, type CombatantView, type GridK
  */
 export function placeFor(c: Pick<CombatantView, "id" | "size">, cell: GridPos, all: CombatantView[], kind: GridKind | undefined): GridPos {
   const start = geometryOf(kind).centeredOn(cell, c.size);
-  return freeSpotNear(start, occupiedCells(all.filter((o) => o.id !== c.id), kind), c.size, kind);
+  return freeSpotNear(
+    start,
+    occupiedCells(
+      all.filter((o) => o.id !== c.id),
+      kind,
+    ),
+    c.size,
+    kind,
+  );
 }
 
 export interface Point {

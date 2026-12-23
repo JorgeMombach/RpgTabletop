@@ -329,7 +329,14 @@ const DUNE_BLUR = 1.25;
  * altura cheia para dentro (sem degrau) e nunca passa da área pintada (não tira a rocha do penhasco vizinho nem
  * sombreia a água ao lado).
  */
-function addDunes(fields: { heights: Float32Array; soft: Float32Array }, fineValues: Uint8Array, fineSide: number, side: number, originX: number, originY: number) {
+function addDunes(
+  fields: { heights: Float32Array; soft: Float32Array },
+  fineValues: Uint8Array,
+  fineSide: number,
+  side: number,
+  originX: number,
+  originY: number,
+) {
   const fineCount = fineSide * fineSide;
   let amount = new Float32Array(fineCount);
   const painted = new Float32Array(fineCount);
@@ -426,7 +433,8 @@ function smoothSoft(height: Float32Array, weight: Float32Array, side: number): {
         let sum = 0;
         if (horizontal) {
           const row = y * side;
-          if (x - radius >= 0 && x + radius < side) for (let offset = 0; offset < kernel.length; offset++) sum += source[row + x - radius + offset] * kernel[offset];
+          if (x - radius >= 0 && x + radius < side)
+            for (let offset = 0; offset < kernel.length; offset++) sum += source[row + x - radius + offset] * kernel[offset];
           else for (let offset = 0; offset < kernel.length; offset++) sum += source[row + clampX(x - radius + offset)] * kernel[offset];
         } else if (y - radius >= 0 && y + radius < side) {
           for (let offset = 0; offset < kernel.length; offset++) sum += source[(y - radius + offset) * side + x] * kernel[offset];
@@ -583,4 +591,3 @@ export class ReliefHeights {
     this.cache.clear();
   }
 }
-

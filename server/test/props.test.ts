@@ -47,7 +47,7 @@ describe("objetos no mapa", () => {
     const cells = new Set<string>();
     for (let col = 0; col < 12; col++) for (let row = 0; row < 12; row++) cells.add(`${col},${row}`);
     let state = 7;
-    const random = () => ((state = (state * 16807) % 2147483647) / 2147483647);
+    const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
     const items = scatter("grove", cells, 1, [], random, "square");
     const mushrooms = items.filter((item) => item.kind === "mushrooms");
     assert.ok(mushrooms.length > 0, "o bosque tem cogumelos");
@@ -60,7 +60,17 @@ describe("objetos no mapa", () => {
     const [arvore] = idsOf(await act(g, "prop:add", { kind: "tree", col: 3.456, row: 2, seed: 42 }));
     const [barril] = idsOf(await act(g, "prop:add", { kind: "barrel", col: 5, row: 5 }));
     const a = props().find((p) => p.id === arvore)!;
-    assert.deepEqual({ ...a, id: "" }, { id: "", kind: "tree", col: 3.46, row: 2, size: 1, rotation: 0, seed: 42, above: true, blocks: true } satisfies MapProp);
+    assert.deepEqual({ ...a, id: "" }, {
+      id: "",
+      kind: "tree",
+      col: 3.46,
+      row: 2,
+      size: 1,
+      rotation: 0,
+      seed: 42,
+      above: true,
+      blocks: true,
+    } satisfies MapProp);
     const b = props().find((p) => p.id === barril)!;
     assert.equal(b.above, false);
     assert.equal(b.blocks, false);
@@ -91,7 +101,9 @@ describe("objetos no mapa", () => {
     const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
     assert.equal(ids.length, 11);
     assert.deepEqual(
-      props().filter((p) => p.blocks).map((p) => p.kind),
+      props()
+        .filter((p) => p.blocks)
+        .map((p) => p.kind),
       ["statue", "tent", "shelf"],
     );
     assert.equal(props().filter((p) => p.above).length, 0);
@@ -102,20 +114,72 @@ describe("objetos no mapa", () => {
     const kinds = ["rowboat", "sailboat", "wreckage", "skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"] as const;
     const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
     assert.equal(ids.length, kinds.length);
-    assert.deepEqual(props().map((p) => p.kind), [...kinds]);
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
     assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
   });
 
   it("2.18, lote B: acampamento e masmorra ficam no chão, não atrapalham a visão e giram como os outros", async () => {
     const { g } = await setup();
-    const kinds = ["campfireOut", "cartTipped", "barrelBroken", "crateBroken", "fence", "signpost", "bedroll", "shackles", "cage", "coins", "pottery", "tapestry"] as const;
+    const kinds = [
+      "campfireOut",
+      "cartTipped",
+      "barrelBroken",
+      "crateBroken",
+      "fence",
+      "signpost",
+      "bedroll",
+      "shackles",
+      "cage",
+      "coins",
+      "pottery",
+      "tapestry",
+    ] as const;
     const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
     assert.equal(ids.length, kinds.length);
-    assert.deepEqual(props().map((p) => p.kind), [...kinds]);
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
     assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
     // a placa em pé gira livre (o desenho assa uma forma por giro)
     assert.ok((await act(g, "prop:update", { id: ids[5], rotation: 135 })).ok);
     assert.equal(props()[5].rotation, 135);
+  });
+
+  it("2.19, mobília de taverna: entra no chão, só a prateleira de garrafas e a lareira atrapalham a visão, e gira", async () => {
+    const { g } = await setup();
+    const kinds = [
+      "counter",
+      "bench",
+      "stool",
+      "longTable",
+      "roundTable",
+      "bottleShelf",
+      "aleCask",
+      "fireplace",
+      "kitchenStove",
+      "kitchenTable",
+      "tableware",
+    ] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 2, row: 1 })) }));
+    assert.equal(ids.length, kinds.length);
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
+    assert.equal(props().filter((p) => p.above).length, 0);
+    assert.deepEqual(
+      props()
+        .filter((p) => p.blocks)
+        .map((p) => p.kind),
+      ["bottleShelf", "fireplace"],
+    );
+    // em pé, cada giro é uma forma à parte no desenho: o giro livre vale
+    assert.ok((await act(g, "prop:update", { id: ids[0], rotation: 90 })).ok);
+    assert.equal(props()[0].rotation, 90);
   });
 
   it("mexer: lugar, tamanho, giro, semente, camada e bloqueio; valor inválido não muda nada", async () => {
@@ -162,7 +226,14 @@ describe("objetos no mapa", () => {
     assert.match(errorOf(await act(ana, "prop:addMany", { items })), /permissão/);
     assert.match(errorOf(await act(g, "prop:addMany", { items: [items[0], { ...items[1], kind: "dragão" as "bush" }] })), /Objeto inválido/);
     assert.match(errorOf(await act(g, "prop:addMany", { items: [] })), /Objeto inválido/);
-    const many = Array.from({ length: LIMITS.props - 1 }, (_, i) => ({ kind: "stones" as const, col: i % 30, row: Math.floor(i / 30), size: 1, rotation: 0, seed: i }));
+    const many = Array.from({ length: LIMITS.props - 1 }, (_, i) => ({
+      kind: "stones" as const,
+      col: i % 30,
+      row: Math.floor(i / 30),
+      size: 1,
+      rotation: 0,
+      seed: i,
+    }));
     assert.match(errorOf(await act(g, "prop:addMany", { items: many })), /Limite de/);
     assert.equal(props().length, 2, "a recusa não põe nada");
   });

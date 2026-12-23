@@ -52,7 +52,11 @@ export function soundPath(dir: string, name: string): string | null {
 
 /** Nome seguro para gravar: sem caracteres proibidos no Windows, sem pasta, sem repetir um existente. */
 function safeName(dir: string, raw: string): string {
-  const base = path.basename(raw).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim().slice(0, LIMITS.soundName);
+  const base = path
+    .basename(raw)
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+    .trim()
+    .slice(0, LIMITS.soundName);
   const ext = path.extname(base);
   if (!audioType(base) || base.length === ext.length) fail("Use um arquivo de áudio (MP3, OGG, WAV, M4A, WEBM ou FLAC).");
   let name = base;

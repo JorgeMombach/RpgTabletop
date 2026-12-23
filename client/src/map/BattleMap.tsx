@@ -1,10 +1,70 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 // Group/Text do Mantine renomeados: os nomes colidem com os do react-konva.
 import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip } from "@mantine/core";
-import { IconArrowUpRight, IconCloudFog, IconFocusCentered, IconHammer, IconHandFinger, IconHandStop, IconPencil, IconPin, IconRuler2, IconSparkles } from "@tabler/icons-react";
+import {
+  IconArrowUpRight,
+  IconCloudFog,
+  IconFocusCentered,
+  IconHammer,
+  IconHandFinger,
+  IconHandStop,
+  IconPencil,
+  IconPin,
+  IconRuler2,
+  IconSparkles,
+} from "@tabler/icons-react";
 import Konva from "konva";
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from "react-konva";
-import { type Bridge, bridgeAt, bridgeLength, type Stair, stairAt, brushCells, currentEndNear, snapBridgeEnd, doorLayouts, extendCurrent, floorRoomAt, magnetWallEnds, magnetWallPoint, paintFloor, type FloorChunks, type LightPoint, duneDustLevel, lightBlockers, paintRelief, paintRows, propOccluders, paintTerrain, type ReliefChunks, type TerrainChunks, type TerrainStrokeMemory, cellsToRects, cellsWithCenterIn, geometryOf, isHex, LIMITS, PROP_DEFAULTS, type GridPos, type Area, type AreaKind, type ClientState, type CombatantView, type MapConfig, type MapTorchStyle, type Ruler, type SceneFrame, type TableStyle, type Wall, type Drawing, type MapProp, type MapTorch, wallRooms } from "@rpg/shared";
+import {
+  type Bridge,
+  bridgeAt,
+  bridgeLength,
+  type Stair,
+  stairAt,
+  brushCells,
+  currentEndNear,
+  snapBridgeEnd,
+  doorLayouts,
+  extendCurrent,
+  floorRoomAt,
+  magnetWallEnds,
+  magnetWallPoint,
+  paintFloor,
+  type FloorChunks,
+  type LightPoint,
+  duneDustLevel,
+  lightBlockers,
+  paintRelief,
+  paintRows,
+  propOccluders,
+  paintTerrain,
+  type ReliefChunks,
+  type TerrainChunks,
+  type TerrainStrokeMemory,
+  cellsToRects,
+  cellsWithCenterIn,
+  geometryOf,
+  isHex,
+  LIMITS,
+  PROP_DEFAULTS,
+  type GridPos,
+  type Area,
+  type AreaKind,
+  type ClientState,
+  type CombatantView,
+  type MapConfig,
+  type MapTorchStyle,
+  type Ruler,
+  type SceneFrame,
+  type TableStyle,
+  type Wall,
+  type Drawing,
+  type MapEffect,
+  type MapProp,
+  type MapTorch,
+  harmfulEffectOn,
+  wallRooms,
+} from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
@@ -15,6 +75,7 @@ import { tourSignal } from "../tour/runTrail";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
+import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
 import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
@@ -83,7 +144,33 @@ import { paintColorOf } from "./PaintOptions";
 import { MapPropLayer, propSpot, propUnderToken, tokenSpots } from "./MapProps";
 import { scatter } from "./scatter";
 import { toast } from "../notify";
-import { addBridge, addStair, removeStairs, updateStair, addChest, addCurrent, removeBridges, removeCurrents, updateCurrent, addDrawing, addProp, addProps, removeProps, addWall, erasePaint, paintCells, paintFloorStroke, paintReliefStroke, paintTerrainStroke, restyleWalls, recordDrawingErase, recordTorchErase, recordWallErase, undo, type UndoScope } from "./mapHistory";
+import {
+  addBridge,
+  addStair,
+  removeStairs,
+  updateStair,
+  addChest,
+  addCurrent,
+  removeBridges,
+  removeCurrents,
+  updateCurrent,
+  addDrawing,
+  addProp,
+  addProps,
+  removeProps,
+  addWall,
+  erasePaint,
+  paintCells,
+  paintFloorStroke,
+  paintReliefStroke,
+  paintTerrainStroke,
+  restyleWalls,
+  recordDrawingErase,
+  recordTorchErase,
+  recordWallErase,
+  undo,
+  type UndoScope,
+} from "./mapHistory";
 import { reliefStrokeOf } from "./terrain/reliefStroke";
 import { FloorLayer } from "./floor/FloorLayer";
 import { floorStrokeOf } from "./floor/FloorOptions";
@@ -92,6 +179,7 @@ import { brushRect, FogLayer, FogOptions, rectBetween, sendFog, type FogDraft } 
 import { PingShape } from "./PingShape";
 import { EffectShape } from "./EffectShape";
 import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./EffectTip";
+import { EffectHandle } from "./EffectHandle";
 import { Token } from "./Token";
 import { useImage } from "./useImage";
 import { LastSeenOverlay } from "./LastSeen";
@@ -120,6 +208,8 @@ interface View {
   y: number;
   scale: number;
 }
+/** Visão antes do primeiro enquadramento. */
+const INITIAL_VIEW: View = { x: 40, y: 40, scale: 1 };
 
 /**
  * Posição da imagem girada (sentido horário) e escalada para ocupar [0, largura] × [0, altura]
@@ -176,9 +266,40 @@ const WALL_ERASER = 0.25;
  * estado por prop) lê. Os ignorados são lidos por quem assina o estado sozinho (log, relógio, som, tabelas...).
  * As duas listas juntas têm que cobrir o tipo inteiro (conferido abaixo): campo novo no estado obriga a escolher.
  */
-const MAP_STATE_KEYS = ["self", "players", "maxPlayers", "templates", "allies", "battle", "sceneId", "rules", "lootSeconds", "pause", "host"] as const satisfies readonly (keyof ClientState)[];
+const MAP_STATE_KEYS = [
+  "self",
+  "players",
+  "maxPlayers",
+  "templates",
+  "allies",
+  "battle",
+  "sceneId",
+  "rules",
+  "lootSeconds",
+  "pause",
+  "host",
+] as const satisfies readonly (keyof ClientState)[];
 const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary"] as const satisfies readonly (keyof ClientState)[];
-const MAP_BATTLE_KEYS = ["map", "mobs", "npcs", "combat", "effects", "drawings", "walls", "torches", "chests", "props", "bridges", "stairs", "currents", "lootCount", "lootResults", "weather", "fog", "sight"] as const satisfies readonly (keyof ClientState["battle"])[];
+const MAP_BATTLE_KEYS = [
+  "map",
+  "mobs",
+  "npcs",
+  "combat",
+  "effects",
+  "drawings",
+  "walls",
+  "torches",
+  "chests",
+  "props",
+  "bridges",
+  "stairs",
+  "currents",
+  "lootCount",
+  "lootResults",
+  "weather",
+  "fog",
+  "sight",
+] as const satisfies readonly (keyof ClientState["battle"])[];
 /** As rolagens (pedido, reações, trava) só valem para os painéis de dados. */
 const MAP_BATTLE_IGNORED = ["rolls"] as const satisfies readonly (keyof ClientState["battle"])[];
 type Uncovered<T, Listed> = [Exclude<keyof T, Listed>] extends [never] ? true : Exclude<keyof T, Listed>;
@@ -214,27 +335,33 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [view, setViewState] = useState<View>({ x: 40, y: 40, scale: 1 });
+  const [view, setViewState] = useState<View>(INITIAL_VIEW);
   const [mapLeft, setMapLeft] = useState(0);
   // Zoom no gesto (docs/design/desempenho.md): cada passo da rodinha mexe só no palco do Konva (sem redesenhar o
   // mapa no React); a visão vai para o React quando a rodinha para. Qualquer outra mudança de visão aplica antes o
-  // zoom pendente (nada pula).
-  const pendingZoom = useRef<View | null>(null);
+  // zoom pendente (nada pula). Toda mudança parte da visão mais nova, mesmo a que o React ainda não desenhou (B-56).
+  const [views] = useState(() => new ViewTracker(INITIAL_VIEW));
   const zoomTimer = useRef<number | null>(null);
-  const setView = useCallback((update: View | ((current: View) => View)) => {
-    const pending = pendingZoom.current;
-    if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
-    zoomTimer.current = null;
-    pendingZoom.current = null;
-    if (!pending) return setViewState(update);
-    setViewState(typeof update === "function" ? update(pending) : update);
-  }, []);
-  useEffect(() => () => {
-    if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
-  }, []);
+  const setView = useCallback(
+    (update: View | ((current: View) => View)) => {
+      if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
+      zoomTimer.current = null;
+      setViewState(views.request(update));
+    },
+    [views],
+  );
+  useEffect(
+    () => () => {
+      if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
+    },
+    [],
+  );
   // O que o canvas enxerga: a área visível mais o pedaço embaixo da coluna da esquerda.
   const stageX = view.x + mapLeft;
   const stageView = useMemo(() => ({ x: stageX, y: view.y, scale: view.scale }), [stageX, view.y, view.scale]);
+  // Onde o palco fica: a visão mais nova. Redesenhando no meio de um gesto (a rodinha deu mais passos depois da visão
+  // que o React recebeu), o palco não volta para a visão recebida (B-56); o resto do mapa segue a do React.
+  const stagePlace = views.latest();
   const stageSize = useMemo(() => ({ width: size.width + mapLeft, height: size.height }), [size.width, mapLeft, size.height]);
   // Visão atual para efeitos que não devem rodar a cada mudança dela (câmera seguindo a vez).
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
@@ -270,14 +397,96 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   // Pinça com dois dedos (E23): distância e centro do último quadro, em pixels da tela.
   const pinch = useRef<{ dist: number; center: Point } | null>(null);
 
-  const { drawMode, drawColor, drawWidth, drawHidden, wallMode, wallSnap, selectedDoorId, wallDrawStyle, fogReveal, fogShape, fogBrush, paintPreset, paintColor, paintErase, paintSize, terrainBrush, reliefBrush, floorBrush, reduceFx } = useApp(useShallow((s) => ({ drawMode: s.drawMode, drawColor: s.drawColor, drawWidth: s.drawWidth, drawHidden: s.drawHidden, wallMode: s.wallMode, wallSnap: s.wallSnap, selectedDoorId: s.selectedDoorId, wallDrawStyle: s.wallDrawStyle, fogReveal: s.fogReveal, fogShape: s.fogShape, fogBrush: s.fogBrush, paintPreset: s.paintPreset, paintColor: s.paintColor, paintErase: s.paintErase, paintSize: s.paintSize, terrainBrush: s.terrainBrush, reliefBrush: s.reliefBrush, floorBrush: s.floorBrush, reduceFx: s.reduceFx })));
+  const {
+    drawMode,
+    drawColor,
+    drawWidth,
+    drawHidden,
+    wallMode,
+    wallSnap,
+    selectedDoorId,
+    wallDrawStyle,
+    fogReveal,
+    fogShape,
+    fogBrush,
+    paintPreset,
+    paintColor,
+    paintErase,
+    paintSize,
+    terrainBrush,
+    reliefBrush,
+    floorBrush,
+    reduceFx,
+  } = useApp(
+    useShallow((s) => ({
+      drawMode: s.drawMode,
+      drawColor: s.drawColor,
+      drawWidth: s.drawWidth,
+      drawHidden: s.drawHidden,
+      wallMode: s.wallMode,
+      wallSnap: s.wallSnap,
+      selectedDoorId: s.selectedDoorId,
+      wallDrawStyle: s.wallDrawStyle,
+      fogReveal: s.fogReveal,
+      fogShape: s.fogShape,
+      fogBrush: s.fogBrush,
+      paintPreset: s.paintPreset,
+      paintColor: s.paintColor,
+      paintErase: s.paintErase,
+      paintSize: s.paintSize,
+      terrainBrush: s.terrainBrush,
+      reliefBrush: s.reliefBrush,
+      floorBrush: s.floorBrush,
+      reduceFx: s.reduceFx,
+    })),
+  );
   const selectedPropId = useApp((s) => s.selectedPropId);
   const selectedBridgeId = useApp((s) => s.selectedBridgeId);
   const selectedStairId = useApp((s) => s.selectedStairId);
   const stairShape = useApp((s) => s.stairBrush.shape);
   // Lidos no desenho da prévia do pincel dos objetos.
   const { propMode: propBrushMode, scatterSize: propBrushSize } = useApp(useShallow((s) => ({ propMode: s.propMode, scatterSize: s.scatterSize })));
-  const { tool, selectedId, hoverId, rulers, pings, areas, areaKind, areaFeet, calibRect, mapImage, placing, gathering, terrain, terrainEpoch, relief, reliefEpoch, floors, groundFailed } = useApp(useShallow((s) => ({ tool: s.tool, selectedId: s.selectedId, hoverId: s.hoverId, rulers: s.rulers, pings: s.pings, areas: s.areas, areaKind: s.areaKind, areaFeet: s.areaFeet, calibRect: s.calibRect, mapImage: s.mapImage, placing: s.placing, gathering: s.gathering, terrain: s.terrain, terrainEpoch: s.terrainEpoch, relief: s.relief, reliefEpoch: s.reliefEpoch, floors: s.floors, groundFailed: s.groundFailed })));
+  const {
+    tool,
+    selectedId,
+    hoverId,
+    rulers,
+    pings,
+    areas,
+    areaKind,
+    areaFeet,
+    calibRect,
+    mapImage,
+    placing,
+    gathering,
+    terrain,
+    terrainEpoch,
+    relief,
+    reliefEpoch,
+    floors,
+    groundFailed,
+  } = useApp(
+    useShallow((s) => ({
+      tool: s.tool,
+      selectedId: s.selectedId,
+      hoverId: s.hoverId,
+      rulers: s.rulers,
+      pings: s.pings,
+      areas: s.areas,
+      areaKind: s.areaKind,
+      areaFeet: s.areaFeet,
+      calibRect: s.calibRect,
+      mapImage: s.mapImage,
+      placing: s.placing,
+      gathering: s.gathering,
+      terrain: s.terrain,
+      terrainEpoch: s.terrainEpoch,
+      relief: s.relief,
+      reliefEpoch: s.reliefEpoch,
+      floors: s.floors,
+      groundFailed: s.groundFailed,
+    })),
+  );
   // Celular: o terreno é desenhado com menos pixels por casa (pesa menos).
   const smallScreen = useSmallScreen();
   // Pôr conjurados no mapa (E21): casa sob o mouse, para a régua até quem conjurou.
@@ -290,9 +499,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const myDrawMode: DrawMode = gm || drawMode === "erase" ? drawMode : "arrow";
   const rulerMode = !placing && (tool === "ruler" || (tool === "move" && shiftHeld));
   // Próximo da fila que já chegou no estado e está fora do mapa (a resposta da ação pode vir antes do estado).
-  const placingNext = placing
-    ? placing.ids.map((id) => allCombatants(state).find((c) => c.id === id)).find((c) => c && !c.pos)
-    : undefined;
+  const placingNext = placing ? placing.ids.map((id) => allCombatants(state).find((c) => c.id === id)).find((c) => c && !c.pos) : undefined;
   const placingLeft = placing ? placing.ids.filter((id) => allCombatants(state).some((c) => c.id === id && !c.pos)).length : 0;
   const placingFrom = placing ? allCombatants(state).find((c) => c.id === placing.fromId) : undefined;
 
@@ -338,7 +545,30 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   // Ctrl+Z (fora de campos de texto): nas ferramentas Paredes, Desenho e Tochas, desfaz o último dela; nas
   // outras, o último que esta pessoa fez no mapa.
   useEffect(() => {
-    const scope: UndoScope | undefined = tool === "walls" ? "walls" : tool === "draw" ? "drawings" : tool === "torches" ? "torches" : tool === "chests" ? "chests" : tool === "paint" ? "paint" : tool === "props" ? "props" : tool === "terrain" ? "terrain" : tool === "relief" ? "relief" : tool === "floor" ? "floor" : tool === "bridge" ? "bridge" : tool === "stair" ? "stair" : undefined;
+    const scope: UndoScope | undefined =
+      tool === "walls"
+        ? "walls"
+        : tool === "draw"
+          ? "drawings"
+          : tool === "torches"
+            ? "torches"
+            : tool === "chests"
+              ? "chests"
+              : tool === "paint"
+                ? "paint"
+                : tool === "props"
+                  ? "props"
+                  : tool === "terrain"
+                    ? "terrain"
+                    : tool === "relief"
+                      ? "relief"
+                      : tool === "floor"
+                        ? "floor"
+                        : tool === "bridge"
+                          ? "bridge"
+                          : tool === "stair"
+                            ? "stair"
+                            : undefined;
     const down = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
       const el = e.target as HTMLElement | null;
@@ -465,7 +695,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   /** Desliza a câmera até um ponto do mapa (em pixels do mundo), no zoom de agora. */
   function glideToPoint(target: Point) {
     cancelAnimationFrame(glide.current);
-    const from = { ...viewRef.current };
+    const from = { ...views.latest() };
     const to = { x: size.width / 2 - target.x * from.scale, y: size.height / 2 - target.y * from.scale };
     if (useApp.getState().reduceFx) return void setView({ ...from, ...to });
     const start = performance.now();
@@ -512,10 +742,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   function zoomAt(point: Point, factor: number) {
     // trabalho pontual: os quadros lentos do zoom não contam como aparelho lento
     markMapBusy();
-    const v = pendingZoom.current ?? viewRef.current;
-    const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, v.scale * factor));
-    const world = { x: (point.x - v.x) / v.scale, y: (point.y - v.y) / v.scale };
-    const next = { scale, x: point.x - world.x * scale, y: point.y - world.y * scale };
+    // o passo parte do gesto ou da última visão mandada ao React (a desenhada pode estar uns passos atrás)
+    const next = zoomAround(views.latest(), point, factor, MIN_SCALE, MAX_SCALE);
     const stage = stageRef.current;
     if (!stage) return setView(next);
     // só o palco agora (as imagens do chão esticam junto, como no zoom provisório); o React, quando a rodinha parar
@@ -525,12 +753,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // Afastando, o que entra pelas bordas ainda não foi desenhado: a visão vai para o React quando a tela passa da
     // folga que o chão pinta ao afastar (1,4×). Aproximando, nada falta (só amplia) e fica tudo no palco.
     if (next.scale < viewRef.current.scale / ZOOM_OUT_SYNC) return setView(next);
-    pendingZoom.current = next;
+    views.hold(next);
     if (zoomTimer.current !== null) window.clearTimeout(zoomTimer.current);
     zoomTimer.current = window.setTimeout(() => {
       zoomTimer.current = null;
-      const settled = pendingZoom.current;
-      pendingZoom.current = null;
+      const settled = views.settle();
       if (settled) setViewState(settled);
     }, ZOOM_GESTURE_MS);
   }
@@ -583,8 +810,17 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const { torchStyle, torchErase } = useApp(useShallow((s) => ({ torchStyle: s.torchStyle, torchErase: s.torchErase })));
   const eraseMode = (tool === "draw" && drawMode === "erase") || (gm && tool === "walls" && wallMode === "erase") || (gm && tool === "torches" && torchErase);
   /** Raio da borracha (pixels do mapa): no desenho, pelo tamanho escolhido; nas paredes, um quarto de casa. */
-  const eraserRadius = tool === "walls" || tool === "torches" ? grid.cellPx * WALL_ERASER : Math.max(4 / view.scale, grid.cellPx * (ERASER_CELLS[drawWidth] ?? 0.25));
-  const eraserRef = useRef<{ kind: "draw" | "walls" | "torches"; pending: number[]; sent: boolean; timer: number | null; before: { id: string }[]; torches: MapTorch[]; acts: Promise<unknown>[] } | null>(null);
+  const eraserRadius =
+    tool === "walls" || tool === "torches" ? grid.cellPx * WALL_ERASER : Math.max(4 / view.scale, grid.cellPx * (ERASER_CELLS[drawWidth] ?? 0.25));
+  const eraserRef = useRef<{
+    kind: "draw" | "walls" | "torches";
+    pending: number[];
+    sent: boolean;
+    timer: number | null;
+    before: { id: string }[];
+    torches: MapTorch[];
+    acts: Promise<unknown>[];
+  } | null>(null);
   const [eraserAt, setEraserAt] = useState<Point | null>(null);
   // Trocar desenho das paredes: mesmo círculo da borracha; as paredes tocadas na passada mudam ao soltar.
   const restyleMode = gm && tool === "walls" && wallMode === "restyle";
@@ -680,7 +916,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     if (!w) return;
     // As duas pontas com ímã de novo, juntas: a que encosta no meio de uma parede inclinada passa um fio da linha.
     const ends = !wallSnap && w.magnet ? magnetWallEnds(w.from, w.to, state.battle.walls) : w;
-    if (wallSpan(ends.from, ends.to) >= 0.1) void addWall(ends.from, ends.to, wallMode === "door" || wallMode === "window" ? wallMode : null, useApp.getState().wallThick, wallDrawStyle ?? undefined);
+    if (wallSpan(ends.from, ends.to) >= 0.1)
+      void addWall(ends.from, ends.to, wallMode === "door" || wallMode === "window" ? wallMode : null, useApp.getState().wallThick, wallDrawStyle ?? undefined);
   }
 
   // Névoa sendo pintada pelo mestre: aparece na hora; ao soltar vai para o servidor.
@@ -692,7 +929,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     const geometry = geometryOf(grid.grid);
     if (fogShape === "rect") {
       // Hex (Passo 16): os hexes com o centro entre os dois cantos; no quadrado, o retângulo de sempre.
-      f.draft = { ...f.draft, rects: isHex(grid) && grid.grid ? cellsToRects(cellsWithCenterIn(geometry.center(f.start), geometry.center(cell), grid.grid)) : [rectBetween(f.start, cell)] };
+      f.draft = {
+        ...f.draft,
+        rects:
+          isHex(grid) && grid.grid ? cellsToRects(cellsWithCenterIn(geometry.center(f.start), geometry.center(cell), grid.grid)) : [rectBetween(f.start, cell)],
+      };
     } else {
       const key = `${cell.col},${cell.row}`;
       if (f.seen.has(key)) return;
@@ -731,9 +972,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     paintRef.current = null;
     if (!seen || seen.size === 0) return;
     const cells = [...seen].flatMap((k) => k.split(",").map(Number));
-    const sent = paintErase
-      ? erasePaint(cells)
-      : paintCells(paintPreset, paintColorOf(paintPreset, paintColor), cells, paintPreset === "custom");
+    const sent = paintErase ? erasePaint(cells) : paintCells(paintPreset, paintColorOf(paintPreset, paintColor), cells, paintPreset === "custom");
     // A prévia fica até o servidor responder (sem piscar).
     void sent.then(() => setPaintDraft(null));
   }
@@ -764,7 +1003,12 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     // Sem área (só um clique): nada a pintar.
     if (brushTerrain === "current" || brushTerrain === "currentErase" || rect.from.x === rect.to.x || rect.from.y === rect.to.y) return setTerrainPreview(null);
-    strokeSent("terrain", paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from: rect.from, to: rect.to } }), () => setTerrainPreview(null), () => !!terrainRef.current);
+    strokeSent(
+      "terrain",
+      paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from: rect.from, to: rect.to } }),
+      () => setTerrainPreview(null),
+      () => !!terrainRef.current,
+    );
   }
   // A prévia vai ao estado do app e só o chão a assina (B-22): aqui, cada passo do pincel redesenharia o mapa inteiro.
   const setTerrainPreview = (terrainPreview: TerrainChunks | null) => useApp.setState({ terrainPreview });
@@ -810,7 +1054,12 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     if (!draft || draft.points.length === 0 || brushTerrain === "current" || brushTerrain === "currentErase") return;
     // A prévia fica até o servidor responder (o terreno novo chega antes da resposta: sem piscar).
-    strokeSent("terrain", paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: draft.points }), () => setTerrainPreview(null), () => !!terrainRef.current);
+    strokeSent(
+      "terrain",
+      paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: draft.points }),
+      () => setTerrainPreview(null),
+      () => !!terrainRef.current,
+    );
   }
 
   // Pincel de relevo (mestre, docs/design/relevo.md): como o do terreno, a passada é pintada numa cópia local na hora
@@ -842,7 +1091,12 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     reliefRef.current = null;
     if (!draft || draft.points.length === 0) return;
     // A prévia fica até o servidor responder (o relevo novo chega antes da resposta: sem piscar).
-    strokeSent("relief", paintReliefStroke(reliefStrokeOf(useApp.getState().reliefBrush, draft.points)), () => useApp.setState({ reliefPreview: null }), () => !!reliefRef.current);
+    strokeSent(
+      "relief",
+      paintReliefStroke(reliefStrokeOf(useApp.getState().reliefBrush, draft.points)),
+      () => useApp.setState({ reliefPreview: null }),
+      () => !!reliefRef.current,
+    );
   }
 
   // Piso (mestre, docs/design/pisos.md). Pincel e borracha: como o relevo, a passada vai numa cópia local na hora
@@ -1010,13 +1264,16 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const stairDraft: Omit<Stair, "id"> | null = useMemo(
     () =>
       stairDrawing
-        ? stairOf(stairHover && !stairDrawing.some((point) => point.x === stairHover.x && point.y === stairHover.y) ? [...stairDrawing, stairHover] : stairDrawing)
+        ? stairOf(
+            stairHover && !stairDrawing.some((point) => point.x === stairHover.x && point.y === stairHover.y) ? [...stairDrawing, stairHover] : stairDrawing,
+          )
         : stairDrag,
     // stairOf lê o pincel da escada no estado do app; trocar o formato larga o desenho (efeito acima)
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [stairDrawing, stairHover, stairDrag],
   );
-  const snapFloor = (at: LightPoint, half: boolean): LightPoint => (half ? { x: Math.round(at.x * 2) / 2, y: Math.round(at.y * 2) / 2 } : { x: Math.round(at.x), y: Math.round(at.y) });
+  const snapFloor = (at: LightPoint, half: boolean): LightPoint =>
+    half ? { x: Math.round(at.x * 2) / 2, y: Math.round(at.y * 2) / 2 } : { x: Math.round(at.x), y: Math.round(at.y) };
   function floorBrushAt(p: Point) {
     const cursor = floorCursor.current;
     if (cursor) {
@@ -1031,7 +1288,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     const { points } = draft;
     if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.1, brush.radius * 0.3)) return;
     points.push(x, y);
-    paintFloor(draft.local, floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }), [], "stone", state.battle.map.frame, useApp.getState().terrain);
+    paintFloor(
+      draft.local,
+      floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }),
+      [],
+      "stone",
+      state.battle.map.frame,
+      useApp.getState().terrain,
+    );
     useApp.setState({ floorPreview: { ...draft.local } });
   }
   /** Contorno do lugar fechado sob o mouse (refeito só quando o mouse anda meia casa). */
@@ -1077,7 +1341,12 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     floorRef.current = null;
     if (!draft || draft.points.length === 0) return;
     // A prévia fica até o servidor responder (o piso novo chega antes da resposta: sem piscar).
-    strokeSent("floor", paintFloorStroke(floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: draft.points })), () => useApp.setState({ floorPreview: null }), () => !!floorRef.current);
+    strokeSent(
+      "floor",
+      paintFloorStroke(floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: draft.points })),
+      () => useApp.setState({ floorPreview: null }),
+      () => !!floorRef.current,
+    );
   }
 
   // Correnteza (água animada, mestre): a linha vai no sentido em que a água corre. Clique a clique (cada clique põe
@@ -1112,7 +1381,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   function currentAt(p: Point) {
     const at = cellsOf(p);
     if (currentErasing.current) {
-      const touched = currentsNear(useApp.getState().state?.battle.currents ?? [], at.x, at.y, CURRENT_ERASER).filter((current) => !currentErased.current.has(current.id));
+      const touched = currentsNear(useApp.getState().state?.battle.currents ?? [], at.x, at.y, CURRENT_ERASER).filter(
+        (current) => !currentErased.current.has(current.id),
+      );
       for (const current of touched) currentErased.current.add(current.id);
       if (touched.length > 0) void removeCurrents(touched);
       return;
@@ -1142,7 +1413,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     const near = currentEndNear(currents, at.x, at.y, CURRENT_CONTINUE);
     const line = near ? currents.find((current) => current.id === near.id) : undefined;
     if (near && line) {
-      const anchor: [number, number] = near.end === "end" ? [line.points[line.points.length - 2], line.points[line.points.length - 1]] : [line.points[0], line.points[1]];
+      const anchor: [number, number] =
+        near.end === "end" ? [line.points[line.points.length - 2], line.points[line.points.length - 1]] : [line.points[0], line.points[1]];
       currentRef.current = { points: [], anchor, continues: near, pressed: true, dragged: false, startedNow: true, pressAt: at };
     } else {
       currentRef.current = { points: [at.x, at.y], anchor: null, continues: null, pressed: true, dragged: false, startedNow: true, pressAt: at };
@@ -1167,7 +1439,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     if (!draft) return;
     const line = draft.continues ? (useApp.getState().state?.battle.currents ?? []).find((current) => current.id === draft.continues?.id) : undefined;
     if (draft.continues && line) {
-      if (draft.points.length >= 2) void updateCurrent(line, simplifyCurrent(extendCurrent(line.points, draft.continues.end, draft.points), LIMITS.currentNumbers));
+      if (draft.points.length >= 2)
+        void updateCurrent(line, simplifyCurrent(extendCurrent(line.points, draft.continues.end, draft.points), LIMITS.currentNumbers));
       return;
     }
     if (draft.points.length >= 4) void addCurrent(simplifyCurrent(draft.points, LIMITS.currentNumbers));
@@ -1335,6 +1608,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // No celular não tem "passar o mouse": tocar no efeito mostra o nome por um instante.
     if (p && e.evt.pointerType === "touch") showEffectTip(state.battle.effects, grid, p, true);
     if (!p) return;
+    // A alça do efeito (B-60) arrasta sozinha; com Shift (prender na casa) a régua não começa junto.
+    if (e.target.findAncestor(".effect-handle", true)) return;
     if (gathering) {
       void act("allies:gather", { at: cellAt(p, grid) }).then((r) => r.ok && useApp.setState({ gathering: false }));
       return;
@@ -1363,7 +1638,15 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       return;
     }
     if (eraseMode) {
-      eraserRef.current = { kind: tool === "walls" || tool === "torches" ? tool : "draw", pending: [], sent: false, timer: null, before: tool === "walls" ? state.battle.walls : tool === "torches" ? state.battle.torches : state.battle.drawings, torches: state.battle.torches, acts: [] };
+      eraserRef.current = {
+        kind: tool === "walls" || tool === "torches" ? tool : "draw",
+        pending: [],
+        sent: false,
+        timer: null,
+        before: tool === "walls" ? state.battle.walls : tool === "torches" ? state.battle.torches : state.battle.drawings,
+        torches: state.battle.torches,
+        acts: [],
+      };
       setEraserAt(p);
       eraseTo(p);
       return;
@@ -1372,7 +1655,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       // Clicou num baú: abre o editor (no próprio baú). Na casa vazia, põe um e já abre o editor.
       if (e.target.name() === "map-chest") return;
       const cell = cellAt(p, grid);
-      void addChest(cell.col, cell.row, useApp.getState().chestStyle).then((r) => r.ok && r.ids?.[0] && useApp.setState({ editingChestId: r.ids[0], newChestId: r.ids[0] }));
+      void addChest(cell.col, cell.row, useApp.getState().chestStyle).then(
+        (r) => r.ok && r.ids?.[0] && useApp.setState({ editingChestId: r.ids[0], newChestId: r.ids[0] }),
+      );
       return;
     }
     if (tool === "props" && gm && useApp.getState().propMode !== "place") {
@@ -1469,7 +1754,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     } else if (tool === "area") {
       areaDragging.current = true;
       // põe o que a prévia mostrava: do token escolhido para o mouse, ou no mouse com o ângulo do Q/E
-      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid));
+      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid, e.evt.shiftKey));
     } else if (rulerMode) {
       const cell = cellAt(p, grid);
       updateRuler({ from: cell, to: cell });
@@ -1482,7 +1767,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     if (!p) return;
     lastPoint.current = p;
     // Onde a peça vai cair (B-12): a prévia do objeto, do baú e da tocha seguem o mouse (estado próprio, sem redesenhar o mapa)
-    if (gm && (tool === "chests" || tool === "torches" || (tool === "props" && useApp.getState().propMode === "place"))) usePlaceAim.setState({ at: p, shift: e?.evt.shiftKey ?? false });
+    if (gm && (tool === "chests" || tool === "torches" || (tool === "props" && useApp.getState().propMode === "place")))
+      usePlaceAim.setState({ at: p, shift: e?.evt.shiftKey ?? false });
     // Nome do efeito sob o mouse (o mapa não fica com texto escrito); com o dedo, some sozinho.
     showEffectTip(state.battle.effects, grid, p, e?.evt.pointerType === "touch");
     if (eraseMode) {
@@ -1541,7 +1827,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       const s = strokeRef.current;
       if (myDrawMode !== "free") strokeRef.current = [s[0], s[1], p.x, p.y];
       // Ponto novo só depois de andar um pouco (na tela), para o traço não ficar pesado.
-      else if (Math.hypot(p.x - s[s.length - 2], p.y - s[s.length - 1]) > 3 / view.scale && s.length < LIMITS.drawingNumbers - 2) strokeRef.current = [...s, p.x, p.y];
+      else if (Math.hypot(p.x - s[s.length - 2], p.y - s[s.length - 1]) > 3 / view.scale && s.length < LIMITS.drawingNumbers - 2)
+        strokeRef.current = [...s, p.x, p.y];
       else return;
       setStroke(strokeRef.current);
       return;
@@ -1562,7 +1849,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       const a = areaRef.current;
       // Esfera e cilindro: arrastar move o centro; as outras formas giram em volta da origem.
       const round = a.kind === "sphere" || a.kind === "cylinder";
-      const next = round ? { ...a, origin: areaOrigin(p, grid) } : { ...a, angle: angleTo(a, p) };
+      const next = round ? { ...a, origin: areaOrigin(p, grid, e?.evt.shiftKey ?? shiftHeld) } : { ...a, angle: angleTo(a, p) };
       updateArea(next);
       // a próxima prévia começa no ângulo em que esta ficou
       if (!round) useAreaAim.setState({ angle: next.angle });
@@ -1662,6 +1949,16 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenKey resume onde os tokens estão
     [tokenKey, tokens.map((c) => c.size).join("|"), grid],
   );
+  // Token dentro de efeito com dano (B-59): a marca no token. Só refaz quando um token anda ou os efeitos mudam.
+  const hazardByToken = useMemo(() => {
+    const marks = new Map<string, MapEffect>();
+    for (const c of tokens) {
+      const effect = harmfulEffectOn(c, state.battle.effects, grid);
+      if (effect) marks.set(c.id, effect);
+    }
+    return marks;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenKey resume onde os tokens estão
+  }, [tokenKey, tokens.map((c) => `${c.id}:${c.size ?? ""}`).join("|"), state.battle.effects, grid]);
   // Copas com token embaixo (meio transparentes e paradas): só refaz quando um token anda ou os objetos mudam.
   const fadedProps = useMemo(
     () => new Set(state.battle.props.filter((p) => p.above && propUnderToken(p, tokens, grid)).map((p) => p.id)),
@@ -1682,7 +1979,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const roofs = useMemo(
     () => ({
       rooms: wallRooms(state.battle.walls, state.battle.map.wallStyle),
-      windows: state.battle.walls.filter((w) => w.window && !w.window.closed).map((w) => ({ x1: w.from.col, y1: w.from.row, x2: w.to.col, y2: w.to.row, seeThrough: false })),
+      windows: state.battle.walls
+        .filter((w) => w.window && !w.window.closed)
+        .map((w) => ({ x1: w.from.col, y1: w.from.row, x2: w.to.col, y2: w.to.row, seeThrough: false })),
     }),
     [state.battle.walls, state.battle.map.wallStyle],
   );
@@ -1736,7 +2035,13 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     const revealed: FogRows = Object.fromEntries(Object.entries(fogState.revealed).map(([row, runs]) => [row, [...runs]]));
     const cover: FogRows = {};
     for (const rect of fogDraft?.rects ?? []) paintRows(fogDraft?.reveal ? revealed : cover, rect, true);
-    const scene: FogScene = { kind: grid.grid, feetPerCell: state.battle.map.feetPerCell, light: state.battle.weather.light, range: fogState.range, vision: fogState.vision };
+    const scene: FogScene = {
+      kind: grid.grid,
+      feetPerCell: state.battle.map.feetPerCell,
+      light: state.battle.weather.light,
+      range: fogState.range,
+      vision: fogState.vision,
+    };
     return {
       now: fogState.vision ? state.battle.sight : {},
       explored: fogState.vision ? fogState.explored : {},
@@ -1757,11 +2062,21 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   // Moldura da cena (docs/design/moldura.md): a placa desenha a mesa de fora e a moldura; sem a placa, o Konva.
   const sceneFrame = state.battle.map.frame;
   const sceneTable = state.battle.map.tableStyle ?? "wood";
-  const frameInput = useMemo<FrameInput | null>(() => (groundLit && sceneFrame ? { frame: sceneFrame, tableStyle: sceneTable } : null), [groundLit, sceneFrame, sceneTable]);
+  const frameInput = useMemo<FrameInput | null>(
+    () => (groundLit && sceneFrame ? { frame: sceneFrame, tableStyle: sceneTable } : null),
+    [groundLit, sceneFrame, sceneTable],
+  );
   const weatherInput = useMemo<WeatherInput | null>(
     () =>
       groundLit && weatherState.kind
-        ? { kind: weatherState.kind, intensity: weatherState.intensity, wind: weatherState.wind, startedAt: weatherState.startedAt, reduce: reduceFx, rooms: roofs.rooms }
+        ? {
+            kind: weatherState.kind,
+            intensity: weatherState.intensity,
+            wind: weatherState.wind,
+            startedAt: weatherState.startedAt,
+            reduce: reduceFx,
+            rooms: roofs.rooms,
+          }
         : null,
     [groundLit, weatherState.kind, weatherState.intensity, weatherState.wind, weatherState.startedAt, reduceFx, roofs.rooms],
   );
@@ -1771,7 +2086,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const dustLevel = duneDustLevel(state.battle.weather);
   const dustDirection: 1 | -1 = state.battle.weather.wind < 0 ? -1 : 1;
   const dust = useMemo(() => ({ level: dustLevel, direction: dustDirection }), [dustLevel, dustDirection]);
-  const weatherDim = Math.min(1, Math.max(0.3, (sceneLight.ambient[0] + sceneLight.ambient[1] + sceneLight.ambient[2] + sceneLight.sun[0] + sceneLight.sun[1] + sceneLight.sun[2]) / 3));
+  const weatherDim = Math.min(
+    1,
+    Math.max(0.3, (sceneLight.ambient[0] + sceneLight.ambient[1] + sceneLight.ambient[2] + sceneLight.sun[0] + sceneLight.sun[1] + sceneLight.sun[2]) / 3),
+  );
   const plateNumbers = repeatedNumbers(tokens);
   const wallStyle = state.battle.map.wallStyle ?? "stone";
   const doors = doorLayouts(state.battle.walls);
@@ -1799,7 +2117,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     const stage = stageRef.current;
     if (!stage) return;
     const box = stage.container().getBoundingClientRect();
-    const world = stage.getAbsoluteTransform().copy().invert().point({ x: clientX - box.left, y: clientY - box.top });
+    const world = stage
+      .getAbsoluteTransform()
+      .copy()
+      .invert()
+      .point({ x: clientX - box.left, y: clientY - box.top });
     const point = toCellUnits(world, grid);
     setMenu(null);
     setMapMenu({ thing: pickMapThing(state.battle, point, grid.grid, gm), point, world, x: clientX, y: clientY });
@@ -1943,18 +2265,18 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       // Escada sendo desenhada clique a clique: Enter termina, Esc cancela, Backspace tira o último ponto.
       if (tool === "stair" && stairKeyRef.current(e.key)) return done();
       // Visão do mapa.
-      if (key === "+" || key === "=") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1.2);
-      if (key === "-" || key === "_") return done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1 / 1.2);
-      if (key === TOKEN_KEYS.fit) return done(), fit();
+      if (key === "+" || key === "=") return (done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1.2));
+      if (key === "-" || key === "_") return (done(), zoomAt({ x: size.width / 2, y: size.height / 2 }, 1 / 1.2));
+      if (key === TOKEN_KEYS.fit) return (done(), fit());
       // Ferramenta Área: Q e E giram a forma (no lugar dos atalhos de Área e Pintar efeitos; V ou Esc saem).
-      if (tool === "area" && (key === "q" || key === "e")) return done(), turnAreaRef.current(key === "q" ? -1 : 1);
+      if (tool === "area" && (key === "q" || key === "e")) return (done(), turnAreaRef.current(key === "q" ? -1 : 1));
       // Ferramentas (repetir a tecla volta para Mover, como no botão).
       const keyTool = TOOL_BY_KEY.find((entry) => entry.key === key && (gm || !entry.gm))?.tool;
       // Teclas que também são do token ou do combate: com um token escolhido, K abre as Condições (não o Piso); em
       // combate, N passa o turno (atalho geral, Shortcuts.tsx) e não troca para o Relevo.
       const tokenPicked = !!selectedId && allCombatants(state).some((combatant) => combatant.id === selectedId);
       const taken = (key === TOKEN_KEYS.conditions && tokenPicked) || (gm && key === TOKEN_KEYS.nextTurn && state.battle.combat.active);
-      if (keyTool && !e.repeat && !taken) return done(), setTool(tool === keyTool && keyTool !== "move" ? "move" : keyTool);
+      if (keyTool && !e.repeat && !taken) return (done(), setTool(tool === keyTool && keyTool !== "move" ? "move" : keyTool));
       if (key === "Escape") {
         // Mira do ataque (B-30): Esc sai da mira (os alvos já escolhidos ficam).
         if (useApp.getState().aiming) useApp.setState({ aiming: false });
@@ -1967,19 +2289,20 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       if (!c) return;
       const canEdit = gm || (c.type === "ally" && c.ownerId === state.self.id);
       const openMenu = (focus?: MenuFocus) => openTokenMenu(c, focus);
-      if (key === TOKEN_KEYS.menu) return done(), openMenu();
+      if (key === TOKEN_KEYS.menu) return (done(), openMenu());
       // O resto é de quem edita o token; segurar a tecla só repete o passo das setas.
       if (!canEdit || (e.repeat && !key.startsWith("Arrow"))) return;
-      if (key === TOKEN_KEYS.damage) return done(), openMenu("damage");
-      if (key === TOKEN_KEYS.heal) return done(), openMenu("heal");
-      if (key === TOKEN_KEYS.conditions) return done(), openMenu("conditions");
-      if (key === TOKEN_KEYS.torch) return done(), void act("torch:set", { id: c.id, lit: !c.torch });
-      if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden });
+      if (key === TOKEN_KEYS.damage) return (done(), openMenu("damage"));
+      if (key === TOKEN_KEYS.heal) return (done(), openMenu("heal"));
+      if (key === TOKEN_KEYS.conditions) return (done(), openMenu("conditions"));
+      if (key === TOKEN_KEYS.torch) return (done(), void act("torch:set", { id: c.id, lit: !c.torch }));
+      if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return (done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden }));
       // Delete com uma peça escolhida na ferramenta (objeto, ponte, escada) é dela: o token fica.
-      if (key === TOKEN_KEYS.remove && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return done(), void removeCombatant(c);
+      if (key === TOKEN_KEYS.remove && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return (done(), void removeCombatant(c));
       // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
-      if (c.pos && (key === "PageUp" || key === "PageDown")) return done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) });
-      if (c.pos && (key === "," || key === ".")) return done(), void act("token:pose", { id: c.id, facing: (c.facing ?? 0) + (key === "." ? 45 : -45) });
+      if (c.pos && (key === "PageUp" || key === "PageDown"))
+        return (done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) }));
+      if (c.pos && (key === "," || key === ".")) return (done(), void act("token:pose", { id: c.id, facing: (c.facing ?? 0) + (key === "." ? 45 : -45) }));
       const step: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
       if (step[key] && c.pos && canMove(c)) {
         done();
@@ -1994,7 +2317,17 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   // Trilha de iniciativa no topo (L7): só no combate e com alguém visível na ordem; os avisos do topo descem.
   const trackShown = state.battle.combat.active && state.battle.combat.order.some((id) => allCombatants(state).some((c) => c.id === id && !c.hidden));
   // Ponteiro da ferramenta (B-11); segurando o mapa, `.grabbing` (classe posta direto, sem refazer o mapa).
-  const mapCursor = toolCursor({ tool, gm, placing: !!placing || gathering, rulerMode, terrainBrush, floorMode: floorBrush.mode, fogShape, propMode: propBrushMode, torchErase });
+  const mapCursor = toolCursor({
+    tool,
+    gm,
+    placing: !!placing || gathering,
+    rulerMode,
+    terrainBrush,
+    floorMode: floorBrush.mode,
+    fogShape,
+    propMode: propBrushMode,
+    torchErase,
+  });
   // Trocou a ferramenta com o mouse sobre uma peça: a peça para de ouvir o mouse e não avisa que ele saiu;
   // limpar o ponteiro dela para valer o da ferramenta.
   useEffect(() => {
@@ -2020,10 +2353,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           style={{ position: "absolute", top: 0, left: "calc(var(--map-left, 0px) * -1)" }}
           width={stageSize.width}
           height={stageSize.height}
-          x={stageX}
-          y={view.y}
-          scaleX={view.scale}
-          scaleY={view.scale}
+          x={stagePlace.x + mapLeft}
+          y={stagePlace.y}
+          scaleX={stagePlace.scale}
+          scaleY={stagePlace.scale}
           draggable={tool === "move" && !shiftHeld && !placing}
           onDragStart={(e) => {
             if (e.target !== e.target.getStage()) return;
@@ -2115,13 +2448,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
         >
           <Layer listening={false}>
             <MemoTable style={state.battle.map.tableStyle ?? "wood"} grid={grid} view={stageView} size={stageSize} bounds={layout?.bounds ?? null} />
-            {image && layout && (
-              <KImage image={image} x={layout.x} y={layout.y} width={layout.w} height={layout.h} rotation={grid.rotation} />
-            )}
+            {image && layout && <KImage image={image} x={layout.x} y={layout.y} width={layout.w} height={layout.h} rotation={grid.rotation} />}
             {/* Terreno pintado, desenhado no processador: só sem WebGL 2 (ou com o chão em WebGL falhando). */}
-            {(!WEBGL_GROUND || groundFailed) && (
-              <TerrainLayer committed={terrain} grid={grid} pixelsPerCell={smallScreen ? 16 : 32} epoch={terrainEpoch} />
-            )}
+            {(!WEBGL_GROUND || groundFailed) && <TerrainLayer committed={terrain} grid={grid} pixelsPerCell={smallScreen ? 16 : 32} epoch={terrainEpoch} />}
             {/* Pisos no processador (cor chapada): só sem WebGL 2. */}
             {(!WEBGL_GROUND || groundFailed) && <FloorLayer committed={floors} grid={grid} />}
           </Layer>
@@ -2184,19 +2513,25 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           {gm && tool === "props" && propBrushMode !== "place" && (
             <Layer listening={false}>
               {propDraft && isHex(grid) && (
-                <CellMarks cells={propDraft} grid={grid} fill={propBrushMode === "erase" ? "#000000" : "#d8b47a"} opacity={propBrushMode === "erase" ? 0.3 : 0.16} />
-              )}
-              {!isHex(grid) && propDraft?.map((c) => (
-                <Rect
-                  key={`${c.col},${c.row}`}
-                  x={grid.offsetX + c.col * grid.cellPx}
-                  y={grid.offsetY + c.row * grid.cellPx}
-                  width={grid.cellPx}
-                  height={grid.cellPx}
+                <CellMarks
+                  cells={propDraft}
+                  grid={grid}
                   fill={propBrushMode === "erase" ? "#000000" : "#d8b47a"}
                   opacity={propBrushMode === "erase" ? 0.3 : 0.16}
                 />
-              ))}
+              )}
+              {!isHex(grid) &&
+                propDraft?.map((c) => (
+                  <Rect
+                    key={`${c.col},${c.row}`}
+                    x={grid.offsetX + c.col * grid.cellPx}
+                    y={grid.offsetY + c.row * grid.cellPx}
+                    width={grid.cellPx}
+                    height={grid.cellPx}
+                    fill={propBrushMode === "erase" ? "#000000" : "#d8b47a"}
+                    opacity={propBrushMode === "erase" ? 0.3 : 0.16}
+                  />
+                ))}
               {paintHover && isHex(grid) && (
                 <CellMarks
                   cells={brushCells(paintHover, propBrushSize, grid.grid)}
@@ -2254,15 +2589,38 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           )}
 
           {/* Pontes sem WebGL 2: o desenho chapado, no chão (a prévia e as alças ficam no alto do palco). */}
-          <BridgeLayer bridges={state.battle.bridges} grid={grid} scale={view.scale} flat={!WEBGL_GROUND || groundFailed} editing={false} selectedId={null} draft={null} />
+          <BridgeLayer
+            bridges={state.battle.bridges}
+            grid={grid}
+            scale={view.scale}
+            flat={!WEBGL_GROUND || groundFailed}
+            editing={false}
+            selectedId={null}
+            draft={null}
+          />
           {/* Escadas sem WebGL 2: o desenho chapado, por cima das pontes. */}
-          <StairLayer stairs={state.battle.stairs} grid={grid} scale={view.scale} flat={!WEBGL_GROUND || groundFailed} editing={false} selectedId={null} draft={null} />
+          <StairLayer
+            stairs={state.battle.stairs}
+            grid={grid}
+            scale={view.scale}
+            flat={!WEBGL_GROUND || groundFailed}
+            editing={false}
+            selectedId={null}
+            draft={null}
+          />
 
           {/* Piso: o contorno do pincel sob o mouse, o retângulo enquanto arrasta e o lugar fechado sob o mouse. */}
           {gm && tool === "floor" && (
             <Layer listening={false}>
               {(floorBrush.mode === "brush" || floorBrush.mode === "erase") && (
-                <Circle ref={floorCursor} visible={false} radius={floorBrush.radius * grid.cellPx} stroke="#b9a27a" strokeWidth={1.5 / view.scale} dash={[6 / view.scale, 4 / view.scale]} />
+                <Circle
+                  ref={floorCursor}
+                  visible={false}
+                  radius={floorBrush.radius * grid.cellPx}
+                  stroke="#b9a27a"
+                  strokeWidth={1.5 / view.scale}
+                  dash={[6 / view.scale, 4 / view.scale]}
+                />
               )}
               {floorBrush.mode === "rect" && floorRect && (
                 <Rect
@@ -2292,7 +2650,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           {/* Pincel de relevo: o contorno do pincel sob o mouse (posto direto no Konva, em reliefAt). */}
           {gm && tool === "relief" && (
             <Layer listening={false}>
-              <Circle ref={reliefCursor} visible={false} radius={reliefBrush.radius * grid.cellPx} stroke="#b9a27a" strokeWidth={1.5 / view.scale} dash={[6 / view.scale, 4 / view.scale]} />
+              <Circle
+                ref={reliefCursor}
+                visible={false}
+                radius={reliefBrush.radius * grid.cellPx}
+                stroke="#b9a27a"
+                strokeWidth={1.5 / view.scale}
+                dash={[6 / view.scale, 4 / view.scale]}
+              />
             </Layer>
           )}
 
@@ -2300,19 +2665,25 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           {gm && tool === "paint" && (
             <Layer listening={false}>
               {paintDraft && isHex(grid) && (
-                <CellMarks cells={paintDraft} grid={grid} fill={paintErase ? "#000000" : paintColorOf(paintPreset, paintColor)} opacity={paintErase ? 0.35 : 0.45} />
-              )}
-              {!isHex(grid) && paintDraft?.map((c) => (
-                <Rect
-                  key={`${c.col},${c.row}`}
-                  x={grid.offsetX + c.col * grid.cellPx}
-                  y={grid.offsetY + c.row * grid.cellPx}
-                  width={grid.cellPx}
-                  height={grid.cellPx}
+                <CellMarks
+                  cells={paintDraft}
+                  grid={grid}
                   fill={paintErase ? "#000000" : paintColorOf(paintPreset, paintColor)}
                   opacity={paintErase ? 0.35 : 0.45}
                 />
-              ))}
+              )}
+              {!isHex(grid) &&
+                paintDraft?.map((c) => (
+                  <Rect
+                    key={`${c.col},${c.row}`}
+                    x={grid.offsetX + c.col * grid.cellPx}
+                    y={grid.offsetY + c.row * grid.cellPx}
+                    width={grid.cellPx}
+                    height={grid.cellPx}
+                    fill={paintErase ? "#000000" : paintColorOf(paintPreset, paintColor)}
+                    opacity={paintErase ? 0.35 : 0.45}
+                  />
+                ))}
               {paintHover && isHex(grid) && (
                 <CellMarks
                   cells={brushCells(paintHover, paintSize, grid.grid)}
@@ -2346,7 +2717,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             {state.battle.drawings.map((d) => (
               <DrawingShape key={d.id} d={d} />
             ))}
-            {stroke && myDrawMode !== "erase" && <DrawingShape d={{ kind: myDrawMode, points: stroke, color: drawColor, width: drawWidth, hidden: gm && drawHidden }} />}
+            {stroke && myDrawMode !== "erase" && (
+              <DrawingShape d={{ kind: myDrawMode, points: stroke, color: drawColor, width: drawWidth, hidden: gm && drawHidden }} />
+            )}
           </Layer>
 
           {/* Paredes e portas: acima dos desenhos. Porta abre com um clique (Mover); a ferramenta Paredes escolhe ou apaga.
@@ -2369,18 +2742,43 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                 onClick={() => onWallClick(w)}
               />
             ))}
-            {wallDraft && wallSpan(wallDraft.from, wallDraft.to) >= 0.1 && <WallPreview from={wallDraft.from} to={wallDraft.to} opening={wallMode === "door" || wallMode === "window" ? wallMode : null} grid={grid} style={wallDrawStyle ?? wallStyle} />}
+            {wallDraft && wallSpan(wallDraft.from, wallDraft.to) >= 0.1 && (
+              <WallPreview
+                from={wallDraft.from}
+                to={wallDraft.to}
+                opening={wallMode === "door" || wallMode === "window" ? wallMode : null}
+                grid={grid}
+                style={wallDrawStyle ?? wallStyle}
+              />
+            )}
           </Layer>
 
           {/* Objetos do cenário que ficam no chão (abaixo dos tokens): a luz das tochas e a névoa passam por cima. Com o
               chão na placa, saem no bloco das estruturas; aqui ficam os nós de clique. */}
-          <MapPropLayer props={state.battle.props} grid={grid} scale={view.scale} layer="below" editing={gm && tool === "props"} selectedId={selectedPropId} tokens={tokens} tokenKey={tokenKey} weather={state.battle.weather} gpu={groundLit} />
+          <MapPropLayer
+            props={state.battle.props}
+            grid={grid}
+            scale={view.scale}
+            layer="below"
+            editing={gm && tool === "props"}
+            selectedId={selectedPropId}
+            tokens={tokens}
+            tokenKey={tokenKey}
+            weather={state.battle.weather}
+            gpu={groundLit}
+          />
 
           {/* Tochas: brilho quente em volta de quem tem tocha acesa. Abaixo da névoa: a luz só aparece
               onde se vê (não "vaza" pela parede para dentro de um cômodo coberto). */}
           {/* com o chão na placa, o corpo das fontes de luz e as chamas saem no bloco das estruturas */}
           {!groundLit && <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={state.battle.weather.light} />}
-          <MapTorchLayer torches={state.battle.torches} grid={grid} editing={gm && tool === "torches" && !torchErase} fire={!groundLit} walls={state.battle.walls} />
+          <MapTorchLayer
+            torches={state.battle.torches}
+            grid={grid}
+            editing={gm && tool === "torches" && !torchErase}
+            fire={!groundLit}
+            walls={state.battle.walls}
+          />
           <MapChestLayer chests={state.battle.chests} grid={grid} editing={gm && tool === "chests"} clickable={tool === "move" && !placing && !gathering} />
 
           {/* Névoa de guerra (G): cobre mapa, efeitos, desenhos, paredes e brilho das tochas; os tokens ficam por cima. */}
@@ -2403,6 +2801,16 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           </Layer>
 
           <Layer>
+            {/* Alça do efeito sob o mouse (B-60): na camada dos tokens, por baixo deles (sem canvas a mais). */}
+            {tool === "move" && !placing && !readOnly && !(state.pause && !gm) && (
+              <EffectHandle
+                effects={state.battle.effects}
+                grid={grid}
+                scale={view.scale}
+                canEdit={(effect) => gm || effect.ownerId === state.self.id}
+                snap={shiftHeld}
+              />
+            )}
             {tokens.map((c) => (
               <Token
                 key={c.id}
@@ -2413,14 +2821,19 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                 plateNumber={plateNumbers.get(c.id)}
                 groundShadow={tokenGroundShadow(groundLit, lighting !== null)}
                 turnKey={state.battle.combat.turn}
+                hazard={hazardByToken.get(c.id)}
                 draggable={canMove(c) && tool === "move" && !shiftHeld && !placing && !(state.pause && !gm) && !readOnly}
                 onSelect={() => (useApp.getState().aiming ? toggleAimTarget(c.id, LIMITS.attackTargets) : select(c.id))}
                 onOpen={() => openSheet(c.id)}
-                onMenu={readOnly ? undefined : (x, y) => {
-                  select(c.id);
-                  setMapMenu(null);
-                  setMenu({ id: c.id, x, y });
-                }}
+                onMenu={
+                  readOnly
+                    ? undefined
+                    : (x, y) => {
+                        select(c.id);
+                        setMapMenu(null);
+                        setMenu({ id: c.id, x, y });
+                      }
+                }
                 onMove={async (pos) => (await act("token:move", { id: c.id, pos })).ok}
               />
             ))}
@@ -2431,7 +2844,18 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
               cobre o que está fora; acima de tudo o que é do mapa, abaixo da luz). Com o chão na placa, os três saem no
               bloco de cima (docs/design/saidas.md); os nós de clique dos objetos de cima ficam por cima dele. */}
           {groundLit && <BandAnchor band="above" />}
-          <MapPropLayer props={state.battle.props} grid={grid} scale={view.scale} layer="above" editing={gm && tool === "props"} selectedId={selectedPropId} tokens={tokens} tokenKey={tokenKey} weather={state.battle.weather} gpu={groundLit} />
+          <MapPropLayer
+            props={state.battle.props}
+            grid={grid}
+            scale={view.scale}
+            layer="above"
+            editing={gm && tool === "props"}
+            selectedId={selectedPropId}
+            tokens={tokens}
+            tokenKey={tokenKey}
+            weather={state.battle.weather}
+            gpu={groundLit}
+          />
 
           {/* Luz da cena, sombras e tochas (docs/design/luz.md): multiplica tudo o que está embaixo; a interface do mapa
               (áreas, régua, pings) fica por cima, legível à noite. */}
@@ -2455,12 +2879,21 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             ))}
             {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
             {/* a mira antes do clique (B-12): some quando a área é posta */}
-            {tool === "area" && !myArea && !readOnly && <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} />}
+            {tool === "area" && !myArea && !readOnly && (
+              <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} snap={shiftHeld} />
+            )}
           </Layer>
 
           <Layer listening={false}>
             {pings.map((p) => (
-              <PingShape key={p.id} at={p.at} name={p.name} color={p.playerId === state.self.id ? "#d8b47a" : "#5ba3e6"} grid={grid} scale={view.scale} />
+              <PingShape
+                key={p.id}
+                at={p.at}
+                name={p.name}
+                color={p.color ?? (p.playerId === state.self.id ? "#d8b47a" : "#5ba3e6")}
+                grid={grid}
+                scale={view.scale}
+              />
             ))}
           </Layer>
 
@@ -2471,7 +2904,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             {myRuler && <RulerShape ruler={myRuler} grid={grid} scale={view.scale} color="#d8b47a" />}
             {gm && tool === "torches" && !torchErase && torchStyle === "sconce" && <SconcePreview grid={grid} walls={state.battle.walls} />}
             {/* objeto, baú e tocha que vão ser postos, seguindo o mouse (B-12) */}
-            {gm && !readOnly && (tool === "props" || tool === "chests" || tool === "torches") && <PlacePreview grid={grid} scale={view.scale} chests={state.battle.chests} />}
+            {gm && !readOnly && (tool === "props" || tool === "chests" || tool === "torches") && (
+              <PlacePreview grid={grid} scale={view.scale} chests={state.battle.chests} />
+            )}
             {(eraseMode || restyleMode) && eraserAt && (
               <Circle
                 x={eraserAt.x}
@@ -2487,7 +2922,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
               // Distância até quem conjurou; sem ele no mapa, só a casa.
               // Mede da borda de quem conjurou (criatura grande ocupa várias casas).
               <RulerShape
-                ruler={{ from: placingFrom?.pos ? geometryOf(grid.grid).nearestCellOf(placingFrom.pos, placingFrom.size, hoverCell) : hoverCell, to: hoverCell }}
+                ruler={{
+                  from: placingFrom?.pos ? geometryOf(grid.grid).nearestCellOf(placingFrom.pos, placingFrom.size, hoverCell) : hoverCell,
+                  to: hoverCell,
+                }}
                 grid={grid}
                 scale={view.scale}
                 label={placingNext?.name}
@@ -2495,32 +2933,55 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                 cellOnly={!placingFrom?.pos}
               />
             )}
-            {calibRect && (
-              <Rect
-                {...calibRect}
-                stroke="#d8b47a"
-                strokeWidth={2 / view.scale}
-                dash={[8 / view.scale, 4 / view.scale]}
-                fill="#d8b47a22"
-              />
-            )}
+            {calibRect && <Rect {...calibRect} stroke="#d8b47a" strokeWidth={2 / view.scale} dash={[8 / view.scale, 4 / view.scale]} fill="#d8b47a22" />}
           </Layer>
           {/* Ferramenta Ponte: a prévia e a escolhida com as alças, por cima de tudo (a alça recebe o aperto). */}
-          <BridgeLayer bridges={state.battle.bridges} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "bridge" && !readOnly} selectedId={selectedBridgeId} draft={bridgeDraft} draftOnGpu={groundLit} />
+          <BridgeLayer
+            bridges={state.battle.bridges}
+            grid={grid}
+            scale={view.scale}
+            flat={false}
+            editing={gm && tool === "bridge" && !readOnly}
+            selectedId={selectedBridgeId}
+            draft={bridgeDraft}
+            draftOnGpu={groundLit}
+          />
           {/* Ferramenta Escada: a prévia e a escolhida com as alças. */}
-          <StairLayer stairs={state.battle.stairs} grid={grid} scale={view.scale} flat={false} editing={gm && tool === "stair" && !readOnly} selectedId={selectedStairId} draft={stairDraft} draftOnGpu={groundLit} />
-          <EffectTipLayer effects={state.battle.effects} view={view} width={size.width} casterName={(id) => allCombatants(state).find((c) => c.id === id)?.name} />
+          <StairLayer
+            stairs={state.battle.stairs}
+            grid={grid}
+            scale={view.scale}
+            flat={false}
+            editing={gm && tool === "stair" && !readOnly}
+            selectedId={selectedStairId}
+            draft={stairDraft}
+            draftOnGpu={groundLit}
+          />
+          <EffectTipLayer
+            effects={state.battle.effects}
+            view={view}
+            width={size.width}
+            casterName={(id) => allCombatants(state).find((c) => c.id === id)?.name}
+          />
         </Stage>
       )}
 
       {/* Vinheta: bordas da área do mapa escurecidas (luz de cena no centro); some com "Reduzir efeitos". */}
       {!reduceFx && <div className="map-vignette" />}
       {/* Clima e luz (E26): por cima do mapa e dos tokens, abaixo da barra e dos avisos. */}
-      <WeatherOverlay weather={state.battle.weather} lights={groundLit ? [] : screenLights(tokens, state.battle.torches, grid, view)} film={!groundLit} dim={groundLit ? weatherDim : 1} soundOnly={weatherInput !== null} />
+      <WeatherOverlay
+        weather={state.battle.weather}
+        lights={groundLit ? [] : screenLights(tokens, state.battle.torches, grid, view)}
+        film={!groundLit}
+        dim={groundLit ? weatherDim : 1}
+        soundOnly={weatherInput !== null}
+      />
       {/* Onde o grupo perdeu inimigos de vista ("?" vermelho): por cima da luz do clima, legível à noite. */}
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}
 
-      {menu && <TokenMenu key={`${menu.id}-${menu.focus ?? ""}-${menu.x}`} state={state} id={menu.id} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />}
+      {menu && (
+        <TokenMenu key={`${menu.id}-${menu.focus ?? ""}-${menu.x}`} state={state} id={menu.id} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />
+      )}
       {mapMenu && (
         <MapMenu
           key={`${mapMenu.x},${mapMenu.y}`}
@@ -2537,25 +2998,12 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
       {trackShown && <InitiativeTrack state={state} width={size.width} onFocus={glideTo} />}
       {readOnly && <ViewAsBanner onFit={fit} />}
-      {!readOnly && <MapToolbar
-        tool={tool}
-        gm={gm}
-        compact={compact}
-        narrow={size.width < 780}
-        onZoom={zoomFromToolbar}
-        onFit={fit}
-        paused={!!state.pause}
-      />}
+      {!readOnly && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 780} onZoom={zoomFromToolbar} onFit={fit} paused={!!state.pause} />}
       {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
       {gm && !readOnly && !compact && <BuildDock />}
       {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
       {!compact && (
-        <SkyClock
-          weather={state.battle.weather}
-          gm={gm && !readOnly}
-          playingAmbient={state.sound.ambient?.source.kind === "gen" ? state.sound.ambient.source.id : null}
-          darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []}
-        />
+        <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
       )}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
@@ -2564,11 +3012,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       {!image && tokens.length === 0 && (
         <Paper className="map-hint" px="md" py="sm" shadow="md">
           <MText size="sm" c="dimmed" ta="center">
-            {gm
-              ? t("map.emptyGm")
-              : compact
-                ? t("map.waitingMobile")
-                : t("map.waiting")}
+            {gm ? t("map.emptyGm") : compact ? t("map.waitingMobile") : t("map.waiting")}
           </MText>
         </Paper>
       )}
@@ -2636,7 +3080,19 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
  * Moldura sem a placa de vídeo (docs/design/moldura.md): só o recurso de emergência. A mesa cobre o que está fora
  * da cena e uma faixa escura com filete claro marca a borda.
  */
-function FrameFallback({ frame, style, grid, view, size }: { frame: SceneFrame; style: TableStyle; grid: MapConfig; view: View; size: { width: number; height: number } }) {
+function FrameFallback({
+  frame,
+  style,
+  grid,
+  view,
+  size,
+}: {
+  frame: SceneFrame;
+  style: TableStyle;
+  grid: MapConfig;
+  view: View;
+  size: { width: number; height: number };
+}) {
   return (
     <Shape
       sceneFunc={(kctx) => {
@@ -2670,7 +3126,19 @@ function FrameFallback({ frame, style, grid, view, size }: { frame: SceneFrame; 
   );
 }
 
-function TableShape({ style, grid, view, size, bounds }: { style: TableStyle; grid: MapConfig; view: View; size: { width: number; height: number }; bounds: { width: number; height: number } | null }) {
+function TableShape({
+  style,
+  grid,
+  view,
+  size,
+  bounds,
+}: {
+  style: TableStyle;
+  grid: MapConfig;
+  view: View;
+  size: { width: number; height: number };
+  bounds: { width: number; height: number } | null;
+}) {
   return (
     <Shape
       sceneFunc={(kctx) => {
@@ -2790,17 +3258,7 @@ function visibleWorld(view: View, size: { width: number; height: number }): { x0
   return { x0, y0, x1: x0 + size.width / view.scale + 2 * marginX, y1: y0 + size.height / view.scale + 2 * marginY };
 }
 
-function GridLines({
-  grid,
-  view,
-  size,
-  onImage,
-}: {
-  grid: MapConfig;
-  view: View;
-  size: { width: number; height: number };
-  onImage: boolean;
-}) {
+function GridLines({ grid, view, size, onImage }: { grid: MapConfig; view: View; size: { width: number; height: number }; onImage: boolean }) {
   return (
     <Shape
       sceneFunc={(ctx) => {
@@ -2953,11 +3411,26 @@ function BuildHammer({ narrow }: { narrow: boolean }) {
   return (
     <Tooltip label={<TipTitle title={t("build.title")}>{t("build.hammerTip")}</TipTitle>}>
       {narrow ? (
-        <ActionIcon data-tour="build-hammer" size="lg" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} aria-label={t("build.title")} aria-pressed={shown}>
+        <ActionIcon
+          data-tour="build-hammer"
+          size="lg"
+          variant={shown ? "filled" : "subtle"}
+          color={shown ? undefined : "gray"}
+          onClick={toggle}
+          aria-label={t("build.title")}
+          aria-pressed={shown}
+        >
           <IconHammer size={16} />
         </ActionIcon>
       ) : (
-        <Button data-tour="build-hammer" variant={shown ? "filled" : "subtle"} color={shown ? undefined : "gray"} onClick={toggle} leftSection={<IconHammer size={14} />} aria-pressed={shown}>
+        <Button
+          data-tour="build-hammer"
+          variant={shown ? "filled" : "subtle"}
+          color={shown ? undefined : "gray"}
+          onClick={toggle}
+          leftSection={<IconHammer size={14} />}
+          aria-pressed={shown}
+        >
           {t("build.title")}
         </Button>
       )}
@@ -3033,17 +3506,20 @@ const MapToolbar = memo(function MapToolbar({
     gm
       ? ({ id: "draw", text: t("draw.tool"), label: t("draw.toolTip"), icon: IconPencil } as const)
       : ({ id: "draw", text: t("draw.arrows"), label: t("draw.arrowsTip"), icon: IconArrowUpRight } as const),
-    ...(gm
-      ? ([
-          { id: "fog", text: t("fog.tool"), label: t("fog.toolTip"), icon: IconCloudFog },
-        ] as const)
-      : []),
+    ...(gm ? ([{ id: "fog", text: t("fog.tool"), label: t("fog.toolTip"), icon: IconCloudFog }] as const) : []),
   ] as const;
   return (
     <Paper className="map-toolbar" p={4} shadow="md" radius="md">
       <MGroup gap={4} wrap="nowrap">
         {tools.map(({ id, text, label, icon: Icon }) => (
-          <Tooltip key={id} label={<TipTitle title={text} shortcut={TOOL_KEYS[id]}>{label}</TipTitle>}>
+          <Tooltip
+            key={id}
+            label={
+              <TipTitle title={text} shortcut={TOOL_KEYS[id]}>
+                {label}
+              </TipTitle>
+            }
+          >
             {narrow ? (
               <ActionIcon
                 size="lg"

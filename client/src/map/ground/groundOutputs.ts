@@ -18,7 +18,15 @@ export interface DrawnView {
 /** Guarda a visão do último desenho (só avisa quem lê quando mudou). */
 export function setDrawnView(drawn: DrawnView) {
   const current = useGroundOutputs.getState().drawnView;
-  if (current && current.x === drawn.x && current.y === drawn.y && current.scale === drawn.scale && current.width === drawn.width && current.height === drawn.height) return;
+  if (
+    current &&
+    current.x === drawn.x &&
+    current.y === drawn.y &&
+    current.scale === drawn.scale &&
+    current.width === drawn.width &&
+    current.height === drawn.height
+  )
+    return;
   useGroundOutputs.setState({ drawnView: drawn });
 }
 

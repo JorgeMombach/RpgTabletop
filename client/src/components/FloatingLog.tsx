@@ -130,7 +130,11 @@ export function FloatingLog() {
         <Group gap={4} wrap="nowrap">
           {CAN_POP_OUT && (
             <Tooltip label={t("logWindow.openTip")}>
-              <ActionIcon size="sm" aria-label={t("logWindow.open")} onClick={() => popOutLog({ x: window.screenX + rect.x, y: window.screenY + rect.y, w: rect.w, h: rect.h })}>
+              <ActionIcon
+                size="sm"
+                aria-label={t("logWindow.open")}
+                onClick={() => popOutLog({ x: window.screenX + rect.x, y: window.screenY + rect.y, w: rect.w, h: rect.h })}
+              >
                 <IconExternalLink size={16} />
               </ActionIcon>
             </Tooltip>

@@ -18,7 +18,14 @@ function errorOf(res: { ok: boolean; error?: string }): string {
   return res.error ?? "";
 }
 
-const file = (kind: "characters" | "monsters", items: unknown[]) => ({ app: "jamals-tabletop", kind, format: 1, appVersion: "2.13.0", savedAt: "2026-11-04T10:00:00.000Z", items });
+const file = (kind: "characters" | "monsters", items: unknown[]) => ({
+  app: "jamals-tabletop",
+  kind,
+  format: 1,
+  appVersion: "2.13.0",
+  savedAt: "2026-11-04T10:00:00.000Z",
+  items,
+});
 
 async function check(socket: Client, f: unknown): Promise<SheetCheckResult> {
   return socket.timeout(5000).emitWithAck("sheets:check", f);
@@ -52,7 +59,17 @@ describe("fichas em arquivo", () => {
       conditions: [{ id: "c", name: "Caído", rounds: null }],
       torch: true,
       summonerId: "thorin",
-      spellSlots: { 1: { max: 2, used: 2 }, 2: { max: 0, used: 0 }, 3: { max: 0, used: 0 }, 4: { max: 0, used: 0 }, 5: { max: 0, used: 0 }, 6: { max: 0, used: 0 }, 7: { max: 0, used: 0 }, 8: { max: 0, used: 0 }, 9: { max: 0, used: 0 } },
+      spellSlots: {
+        1: { max: 2, used: 2 },
+        2: { max: 0, used: 0 },
+        3: { max: 0, used: 0 },
+        4: { max: 0, used: 0 },
+        5: { max: 0, used: 0 },
+        6: { max: 0, used: 0 },
+        7: { max: 0, used: 0 },
+        8: { max: 0, used: 0 },
+        9: { max: 0, used: 0 },
+      },
       resources: [{ id: "r", name: "Fúria", max: 3, used: 2, recharge: "long" }],
       gmNotes: "segredo",
     });
@@ -76,7 +93,15 @@ describe("fichas em arquivo", () => {
 
   it("personagem novo entra limpo, com o id do arquivo e de quem importou; jogador não traz notas do mestre", async () => {
     const ana = await player("Ana-2");
-    const sheet: CharacterSheet = { id: "thorin-2", name: "Thorin", hpMax: 42, dexMod: 1, color: "#3b6ea8", gmNotes: "não devia vir", inventory: [{ id: "i1", name: "Corda", qty: 1 }] };
+    const sheet: CharacterSheet = {
+      id: "thorin-2",
+      name: "Thorin",
+      hpMax: 42,
+      dexMod: 1,
+      color: "#3b6ea8",
+      gmNotes: "não devia vir",
+      inventory: [{ id: "i1", name: "Corda", qty: 1 }],
+    };
     const res = await check(ana, file("characters", [sheet]));
     assert.ok(res.ok);
     assert.equal(res.items[0].status, "new");
@@ -90,7 +115,18 @@ describe("fichas em arquivo", () => {
     assert.equal(t.ownerId, [...ctx.server.store.players.values()].find((p) => p.name === "Ana-2")!.id);
     // Um personagem só por jogador: um segundo principal no mesmo arquivo é recusado.
     const bia = await player("Bia-2");
-    assert.match(errorOf(await check(bia, file("characters", [{ ...sheet, id: "p1" }, { ...sheet, id: "p2" }]))), /já tem um personagem/);
+    assert.match(
+      errorOf(
+        await check(
+          bia,
+          file("characters", [
+            { ...sheet, id: "p1" },
+            { ...sheet, id: "p2" },
+          ]),
+        ),
+      ),
+      /já tem um personagem/,
+    );
   });
 
   it("mesma ficha diferente: substituir troca só a ficha, avisa no log e o mestre desfaz", async () => {
@@ -194,12 +230,25 @@ describe("fichas em arquivo", () => {
   it("mestre: monstros novos entram, iguais ficam, diferentes seguem a escolha (substituir, cópia, pular)", async () => {
     const g = await gm();
     const base = (id: string, name: string): MobTemplate => ({ id, name, hpMax: 10, dexMod: 0, color: "#8a3b2e" });
-    idsOf(await act(g, "sheets:import", { file: file("monsters", [base("m-igual", "Goblin"), base("m-sub", "Ogro"), base("m-copia", "Lich"), base("m-pula", "Rato")]) }));
+    idsOf(
+      await act(g, "sheets:import", {
+        file: file("monsters", [base("m-igual", "Goblin"), base("m-sub", "Ogro"), base("m-copia", "Lich"), base("m-pula", "Rato")]),
+      }),
+    );
     const before = game().templates.length;
-    const f = file("monsters", [base("m-novo", "Troll"), base("m-igual", "Goblin"), { ...base("m-sub", "Ogro"), hpMax: 68, attacks: [{ id: "a", name: "Pedra", bonus: 6 }] }, { ...base("m-copia", "Lich"), hpMax: 99 }, { ...base("m-pula", "Rato"), hpMax: 2 }]);
+    const f = file("monsters", [
+      base("m-novo", "Troll"),
+      base("m-igual", "Goblin"),
+      { ...base("m-sub", "Ogro"), hpMax: 68, attacks: [{ id: "a", name: "Pedra", bonus: 6 }] },
+      { ...base("m-copia", "Lich"), hpMax: 99 },
+      { ...base("m-pula", "Rato"), hpMax: 2 },
+    ]);
     const res = await check(g, f);
     assert.ok(res.ok);
-    assert.deepEqual(res.items.map((i) => i.status), ["new", "same", "differs", "differs", "differs"]);
+    assert.deepEqual(
+      res.items.map((i) => i.status),
+      ["new", "same", "differs", "differs", "differs"],
+    );
     assert.match(errorOf(await act(g, "sheets:import", { file: f, choices: { "m-sub": "replace", "m-copia": "copy" } })), /Escolha o que fazer com Rato/);
     assert.equal(game().templates.length, before, "recusado inteiro");
     idsOf(await act(g, "sheets:import", { file: f, choices: { "m-sub": "replace", "m-copia": "copy", "m-pula": "skip" } }));

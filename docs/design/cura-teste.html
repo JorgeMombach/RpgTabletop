@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cura e uso de itens no mapa</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px 4px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  button.act { background: #3a2a18; border-color: #c9a36a; }
+  button:disabled { opacity: .45; cursor: default; }
+  main { display: flex; gap: 12px; margin: 6px 16px 16px; align-items: flex-start; }
+  canvas { display: block; border: 1px solid #3a3025; }
+  p { margin: 4px 16px; color: #a8987c; max-width: 1240px; }
+  #ms { color: #a8987c; }
+  /* Esboço do log (no app é o painel de log com Mantine; aqui só para ver o botão Aplicar). */
+  #log { width: 300px; background: #1f1a14; border: 1px solid #3a3025; border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow: auto; }
+  #log h3 { margin: 0 0 4px; font: 600 14px Georgia, serif; color: #c9a36a; letter-spacing: .04em; }
+  .line { background: #2a231b; border-radius: 4px; padding: 6px 8px; }
+  .line .who { color: #a8987c; font-size: 12px; }
+  .line .what { margin: 2px 0 4px; }
+  .line .total { color: #8fe3a0; font-weight: 700; }
+  .line .dmg { color: #ff7a6e; font-weight: 700; }
+  .line .targets { display: flex; flex-wrap: wrap; gap: 4px; }
+  .line .targets button { font-size: 12px; padding: 2px 8px; background: #23311f; border-color: #4f7a4a; }
+  .line .targets button.done { background: transparent; border-color: #3a3025; color: #8fe3a0; }
+  .line .targets span { font-size: 12px; color: #6e6250; padding: 2px 4px; }
+  .toast { background: #2a231b; border: 1px solid #5a4a33; border-radius: 4px; padding: 6px 8px; font-size: 12px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .toast button { font-size: 12px; padding: 1px 8px; }
+  #inventory { font-size: 12px; color: #a8987c; }
+</style>
+<script src="ataques-fx.js"></script>
+</head>
+<body>
+<header>
+  <div class="group"><b>Ao aplicar</b><button class="act" id="heal">Aplicar +9 em Thorin</button><button class="act" id="healMob">Cura digitada no Ogro (+6)</button><button class="act" id="healNpc">Cura digitada na Ama (+4)</button><button class="act" id="damage">Dano −7 (o que já existe)</button></div>
+</header>
+<header>
+  <div class="group"><b>Rolar e aplicar</b><button class="act" id="potionSelf">Poção em si mesmo</button><button class="act" id="potionGive">Dar poção a Thorin</button><button class="act" id="spell">Curar ferimentos em Thorin</button><button class="act" id="mass">Cura em massa (3 alvos)</button></div>
+  <span id="inventory"></span>
+</header>
+<header>
+  <div class="group" id="sparks"><b>Brilho</b><button data-v="0" class="on">Só o anel</button><button data-v="1">Anel e faíscas</button></div>
+  <div class="group" id="light"><b>Luz</b><button data-v="dia" class="on">Dia</button><button data-v="entardecer">Entardecer</button><button data-v="noite">Noite</button></div>
+  <div class="group" id="zoom"><b>Zoom</b><button data-v="1" class="on">Normal</button><button data-v="2">Perto</button></div>
+  <div class="group" id="reduce"><b>Reduzir efeitos</b><button data-v="0" class="on">Não</button><button data-v="1">Sim</button></div>
+  <div class="group"><button id="slow">Câmera lenta</button></div>
+  <span id="ms"></span>
+</header>
+<p><b>O que é novo aqui é o brilho de cura</b>: quando a vida sobe de fato (alguém clicou em <i>Aplicar</i> no log, ou digitou a cura no menu do token), um anel verde-dourado sobe do pé à cabeça do token junto do "+9". É o par do clarão vermelho que o dano já tem (<i>Dano −7</i>, para comparar). A bola de cura e as estrelinhas ao rolar já existem desde o B-30; aqui elas aparecem só para ver a sequência inteira. Nos botões de <i>Rolar e aplicar</i>, a cura rola e aparece no log à direita, e a vida <b>só sobe quando você clica em <i>Aplicar</i></b>, como vai ser no app. A poção sai do inventário na hora, com <i>Desfazer</i>.</p>
+<main>
+  <canvas id="board"></canvas>
+  <div id="log"><h3>Log</h3></div>
+</main>
+<script>
+const FX = window.AttackFx;
+const CELL = 48, COLS = 18, ROWS = 11;
+const BOARD_W = CELL * COLS, BOARD_H = CELL * ROWS;
+const LIGHTS = { dia: null, entardecer: "rgb(255 190 150)", noite: "rgb(70 84 130)" };
+const METAL = {
+  ally: ["#f3d98a", "#9a7432", "#e8c46a", "#6e4f1f"],
+  mob: ["#c4c8d0", "#4a4e56", "#8d929c", "#2c2f35"],
+  npc: ["#d8b48a", "#7a5232", "#c8925a", "#4e321c"],
+};
+// Cores do brilho (as mesmas do elemento cura do B-30).
+const HEAL_GLOW = [110, 226, 130], HEAL_GOLD = [255, 236, 160];
+const rgba = (c, a) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
+
+const state = { sparks: false, light: "dia", zoom: 1, reduce: false, slow: false, potions: 3 };
+const particles = [];
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+let CSS_W = BOARD_W, CSS_H = BOARD_H, fit = 1, pixelRatio = 1;
+const viewScale = () => fit * state.zoom;
+function resize() {
+  pixelRatio = window.devicePixelRatio || 1;
+  fit = Math.min(1, (document.documentElement.clientWidth - 360) / BOARD_W);
+  CSS_W = Math.round(BOARD_W * fit);
+  CSS_H = Math.round(BOARD_H * fit);
+  canvas.style.width = CSS_W + "px";
+  canvas.style.height = CSS_H + "px";
+  canvas.width = Math.round(CSS_W * pixelRatio);
+  canvas.height = Math.round(CSS_H * pixelRatio);
+}
+window.onresize = resize;
+
+// --- Chão (desenhado uma vez) ---
+const GROUND_SCALE = 4;
+const groundCanvas = document.createElement("canvas");
+function loadImage(name) {
+  return new Promise((resolve) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = name; });
+}
+async function buildGround() {
+  groundCanvas.width = BOARD_W * GROUND_SCALE;
+  groundCanvas.height = BOARD_H * GROUND_SCALE;
+  const groundCtx = groundCanvas.getContext("2d");
+  groundCtx.scale(GROUND_SCALE, GROUND_SCALE);
+  const bands = [["dirt_01.webp", 0, 8, "#6e5a40"], ["grass_01.webp", 8, COLS, "#4a6a34"]];
+  for (const [texture, from, to, fallback] of bands) {
+    const image = await loadImage(texture);
+    if (image) {
+      const pattern = groundCtx.createPattern(image, "repeat");
+      pattern.setTransform(new DOMMatrix().scale((CELL * 4) / image.width));
+      groundCtx.fillStyle = pattern;
+    } else groundCtx.fillStyle = fallback;
+    groundCtx.fillRect(from * CELL, 0, (to - from) * CELL, BOARD_H);
+  }
+  groundCtx.strokeStyle = "rgb(0 0 0 / 0.14)";
+  groundCtx.lineWidth = 0.6;
+  for (let col = 0; col <= COLS; col++) { groundCtx.beginPath(); groundCtx.moveTo(col * CELL, 0); groundCtx.lineTo(col * CELL, BOARD_H); groundCtx.stroke(); }
+  for (let row = 0; row <= ROWS; row++) { groundCtx.beginPath(); groundCtx.moveTo(0, row * CELL); groundCtx.lineTo(BOARD_W, row * CELL); groundCtx.stroke(); }
+}
+
+// --- Tokens (arte parecida com a do app: círculo = aliado, quadrado = mob, hexágono = NPC) ---
+function framePath(kind, radius) {
+  const path = new Path2D();
+  if (kind === "mob") path.roundRect(-radius, -radius, radius * 2, radius * 2, radius * 0.36);
+  else if (kind === "npc") {
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + (i * Math.PI) / 3;
+      if (i === 0) path.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      else path.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    }
+    path.closePath();
+  } else path.arc(0, 0, radius, 0, Math.PI * 2);
+  return path;
+}
+function drawTokenArt(token, screenScale) {
+  const r = token.r;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.65)";
+  ctx.shadowBlur = r * 0.35 * screenScale;
+  ctx.shadowOffsetY = r * 0.1 * screenScale;
+  ctx.fillStyle = "#000";
+  ctx.fill(framePath(token.kind, r));
+  ctx.restore();
+  const metal = METAL[token.kind];
+  const cone = ctx.createConicGradient(-Math.PI / 3, 0, 0);
+  metal.forEach((color, i) => cone.addColorStop(i / metal.length, color));
+  cone.addColorStop(1, metal[0]);
+  ctx.fillStyle = cone;
+  ctx.fill(framePath(token.kind, r));
+  ctx.fillStyle = token.color;
+  ctx.fill(framePath(token.kind, r * 0.82));
+  const portrait = ctx.createRadialGradient(-r * 0.2, -r * 0.25, 0, 0, 0, r * 0.78);
+  portrait.addColorStop(0, "#4a4250");
+  portrait.addColorStop(1, "#1c1820");
+  ctx.fillStyle = portrait;
+  ctx.fill(framePath(token.kind, r * 0.76));
+  ctx.fillStyle = "#ece4d4";
+  ctx.font = `700 ${r * 0.62}px Georgia, serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(token.text, 0, r * 0.04);
+}
+const R = CELL * 0.76 / 2;
+const cellCenter = (col, row) => ({ x: (col + 0.5) * CELL, y: (row + 0.5) * CELL });
+function makeToken(id, kind, color, text, name, col, row) {
+  return { id, kind, color, text, name, r: R, ...cellCenter(col, row), hits: [] };
+}
+const cleric = makeToken("cleric", "ally", "#4a8fd8", "C", "Clara", 3, 5);
+const thorin = makeToken("thorin", "ally", "#d8a24a", "T", "Thorin", 9, 3);
+const elf = makeToken("elf", "ally", "#6ac07a", "E", "Elora", 10, 6);
+const ogre = makeToken("ogre", "mob", "#c0463a", "O", "Ogro", 14, 4);
+const nurse = makeToken("nurse", "npc", "#b07ac0", "A", "Ama", 13, 8);
+const tokens = [cleric, thorin, elf, ogre, nurse];
+
+// --- Número subindo e brilho (o que vai para o FloatNumber do token no app) ---
+// Mesmo tempo do número de hoje (1,1 s). O dano pinta o clarão vermelho e treme; a cura, o brilho novo.
+const HIT_SECONDS = 1.1;
+function pushHit(token, delta) {
+  token.hits = [...token.hits.slice(-2), { delta, t: 0 }];
+}
+function stepHits(dt) {
+  for (const token of tokens) {
+    for (const hit of token.hits) hit.t += dt / HIT_SECONDS;
+    token.hits = token.hits.filter((hit) => hit.t < 1);
+  }
+}
+function shakeOf(token) {
+  for (const hit of token.hits) if (hit.delta < 0 && hit.t < 0.3) return Math.sin(hit.t * 90) * token.r * 0.1 * (1 - hit.t / 0.3);
+  return 0;
+}
+
+/**
+ * Brilho de cura: um anel de luz que sobe do pé à cabeça do token (~0,8 s dos 1,1 s do número), com o contorno do
+ * token aceso em verde. `t` vai de 0 a 1 no tempo do número. Tudo em gradientes prontos: nada de `filter: blur`.
+ */
+function drawHealGlow(token, t, sparks) {
+  const r = token.r;
+  const outline = framePath(token.kind, r);
+  if (state.reduce) {
+    // Reduzir efeitos: sem subir. Só o contorno que acende e some em 0,6 s.
+    const k = t / (0.6 / HIT_SECONDS);
+    if (k >= 1) return;
+    ctx.save();
+    ctx.globalAlpha = k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8;
+    ctx.strokeStyle = rgba(HEAL_GLOW, 0.95);
+    ctx.lineWidth = r * 0.16;
+    ctx.stroke(framePath(token.kind, r * 1.04));
+    ctx.restore();
+    return;
+  }
+  const k = t / (0.8 / HIT_SECONDS);
+  if (k >= 1) return;
+  const fade = k < 0.15 ? k / 0.15 : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+  const ease = 1 - (1 - k) * (1 - k);
+  const y = r * (1.05 - ease * 2.1);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  // Luz que banha o token por dentro, mais forte na altura do anel.
+  ctx.save();
+  ctx.clip(outline);
+  const wash = ctx.createLinearGradient(0, y - r * 0.9, 0, y + r * 0.9);
+  wash.addColorStop(0, rgba(HEAL_GLOW, 0));
+  wash.addColorStop(0.5, rgba(HEAL_GOLD, 0.55 * fade));
+  wash.addColorStop(1, rgba(HEAL_GLOW, 0));
+  ctx.fillStyle = wash;
+  ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+  ctx.restore();
+  // Contorno aceso.
+  ctx.globalAlpha = 0.8 * fade;
+  ctx.strokeStyle = rgba(HEAL_GLOW, 1);
+  ctx.lineWidth = r * 0.12;
+  ctx.stroke(framePath(token.kind, r * 1.03));
+  // O anel: uma elipse achatada (o token visto de cima, a luz subindo por ele), com halo largo e miolo claro.
+  const ringW = r * 1.25, ringH = r * 0.34;
+  ctx.globalAlpha = 0.55 * fade;
+  ctx.strokeStyle = rgba(HEAL_GLOW, 1);
+  ctx.lineWidth = r * 0.34;
+  ctx.beginPath();
+  ctx.ellipse(0, y, ringW, ringH, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = fade;
+  ctx.strokeStyle = rgba(HEAL_GOLD, 1);
+  ctx.lineWidth = r * 0.1;
+  ctx.beginPath();
+  ctx.ellipse(0, y, ringW, ringH, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  if (sparks) {
+    // Variante: faíscas soltas do anel, que sobem um pouco mais e somem.
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + token.x;
+      const lift = ((k * 1.6 + i * 0.13) % 1);
+      const sx = Math.cos(a) * ringW * 0.9;
+      const sy = y + Math.sin(a) * ringH - lift * r * 0.8;
+      ctx.globalAlpha = fade * (1 - lift);
+      ctx.fillStyle = rgba(i % 2 ? HEAL_GOLD : HEAL_GLOW, 1);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawHits(token) {
+  const r = token.r;
+  for (const hit of token.hits) {
+    const t = hit.t;
+    const damage = hit.delta < 0;
+    if (damage && t < 0.35) {
+      ctx.save();
+      ctx.globalAlpha = 0.5 * (1 - t / 0.35);
+      ctx.fillStyle = "#e0392c";
+      ctx.fill(framePath(token.kind, r));
+      ctx.restore();
+    }
+    if (!damage) drawHealGlow(token, t, state.sparks);
+    // O número, igual ao de hoje: sobe rápido e desacelera, com um "pulo" no começo.
+    const rise = 1 - (1 - t) * (1 - t);
+    const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.5 : t < 0.25 ? 1.1 - ((t - 0.15) / 0.1) * 0.1 : 1;
+    ctx.save();
+    ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+    ctx.translate(0, -r * (0.9 + rise * 1.3));
+    ctx.scale(pop, pop);
+    ctx.font = `700 ${r * 1.05}px Cinzel, Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = r * 0.2;
+    ctx.strokeStyle = "rgba(12,6,4,.9)";
+    const text = damage ? `−${-hit.delta}` : `+${hit.delta}`;
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = damage ? "#ff7a6e" : "#8fe3a0";
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+}
+
+// --- Log de mentira (no app: a linha nova do log com o Aplicar) ---
+const logBox = document.getElementById("log");
+function addLine(who, what, total, targets, kind = "heal") {
+  const line = document.createElement("div");
+  line.className = "line";
+  line.innerHTML = `<div class="who">${who}</div><div class="what">${what} <span class="${kind === "heal" ? "total" : "dmg"}">${total}</span>${targets.length ? " → " + targets.map((token) => token.name).join(", ") : ""}</div><div class="targets"></div>`;
+  const box = line.querySelector(".targets");
+  if (kind === "heal") for (const token of targets) {
+    const button = document.createElement("button");
+    button.textContent = targets.length > 1 ? `Aplicar ${total} em ${token.name}` : `Aplicar ${total}`;
+    button.onclick = () => {
+      button.textContent = targets.length > 1 ? `${token.name}: aplicado` : "Aplicado";
+      button.className = "done";
+      button.disabled = true;
+      pushHit(token, total);
+    };
+    box.appendChild(button);
+  }
+  logBox.insertBefore(line, logBox.children[1] ?? null);
+}
+function toast(text, undo) {
+  const box = document.createElement("div");
+  box.className = "toast";
+  box.innerHTML = `<span>${text}</span>`;
+  const button = document.createElement("button");
+  button.textContent = "Desfazer";
+  button.onclick = () => { undo(); box.remove(); };
+  box.appendChild(button);
+  logBox.insertBefore(box, logBox.children[1] ?? null);
+  later(4, () => box.remove());
+}
+function refreshInventory() {
+  document.getElementById("inventory").textContent = `Inventário da Clara: Poção de cura × ${state.potions}`;
+  for (const id of ["potionSelf", "potionGive"]) document.getElementById(id).disabled = state.potions === 0;
+}
+const roll = (expr) => {
+  const [count, rest] = expr.split("d");
+  const [sides, bonus] = rest.split("+").map(Number);
+  let total = bonus || 0;
+  for (let i = 0; i < Number(count); i++) total += 1 + Math.floor(Math.random() * sides);
+  return total;
+};
+
+// --- Tempo ---
+const timers = [];
+const later = (seconds, run) => timers.push({ left: seconds, run });
+
+/** Rolar cura num alvo: a bola de cura (B-30) até ele; no próprio token, só as estrelinhas, sem viagem. */
+function healRoll(from, to, delay = 0) {
+  if (state.reduce) { FX.reduced(particles, { element: "cura", from: from === to ? null : from, to }); return 0.6; }
+  if (from === to) { FX.damage(particles, { element: "cura", from: null, to, delay }); return 0; }
+  const arrive = FX.attack(particles, { form: "feixe", element: "cura", from, to, delay });
+  later(arrive, () => FX.damage(particles, { element: "cura", from, to }));
+  return arrive;
+}
+
+function usePotion(target) {
+  if (state.potions === 0) return;
+  state.potions--;
+  refreshInventory();
+  const total = roll("2d4+2");
+  const arrive = healRoll(cleric, target);
+  later(arrive + 0.2, () => {
+    addLine("Clara usou Poção de cura", "Cura", total, [target]);
+    toast(`Poção de cura usada (restam ${state.potions})`, () => { state.potions++; refreshInventory(); });
+  });
+}
+
+const actions = {
+  heal: () => pushHit(thorin, 9),
+  healMob: () => pushHit(ogre, 6),
+  healNpc: () => pushHit(nurse, 4),
+  damage: () => pushHit(thorin, -7),
+  potionSelf: () => usePotion(cleric),
+  potionGive: () => usePotion(thorin),
+  spell: () => {
+    const total = roll("1d8+3");
+    const arrive = healRoll(cleric, thorin);
+    later(arrive + 0.2, () => addLine("Clara: Curar ferimentos", "Cura", total, [thorin]));
+  },
+  mass: () => {
+    const total = roll("1d4+3");
+    let last = 0;
+    [thorin, elf, nurse].forEach((target, index) => { last = Math.max(last, index * 0.12 + healRoll(cleric, target, index * 0.12)); });
+    later(last + 0.2, () => addLine("Clara: Palavra curativa em massa", "Cura", total, [thorin, elf, nurse]));
+  },
+};
+for (const [id, run] of Object.entries(actions)) document.getElementById(id).onclick = run;
+for (const group of ["sparks", "light", "zoom", "reduce"]) {
+  for (const button of document.querySelectorAll(`#${group} button`)) {
+    button.onclick = () => {
+      for (const other of document.querySelectorAll(`#${group} button`)) other.classList.toggle("on", other === button);
+      const value = button.dataset.v;
+      state[group] = group === "light" ? value : group === "zoom" ? Number(value) : value === "1";
+    };
+  }
+}
+document.getElementById("slow").onclick = (event) => { state.slow = !state.slow; event.target.classList.toggle("on", state.slow); };
+
+// --- Quadro ---
+let lastTime = performance.now(), fxCost = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000) * (state.slow ? 0.2 : 1);
+  lastTime = now;
+  for (let i = timers.length - 1; i >= 0; i--) {
+    if ((timers[i].left -= dt) <= 0) { const timer = timers.splice(i, 1)[0]; timer.run(); }
+  }
+  FX.step(particles, dt);
+  stepHits(dt);
+
+  const screenScale = viewScale() * pixelRatio;
+  let cameraX = 0, cameraY = 0;
+  if (state.zoom > 1) {
+    const viewW = CSS_W / viewScale(), viewH = CSS_H / viewScale();
+    cameraX = Math.max(0, Math.min(BOARD_W - viewW, thorin.x - viewW / 2));
+    cameraY = Math.max(0, Math.min(BOARD_H - viewH, thorin.y - viewH / 2));
+  }
+  ctx.setTransform(screenScale, 0, 0, screenScale, -cameraX * screenScale, -cameraY * screenScale);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.drawImage(groundCanvas, 0, 0, BOARD_W, BOARD_H);
+  if (LIGHTS[state.light]) {
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = LIGHTS[state.light];
+    ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+    ctx.restore();
+  }
+  const drawStart = performance.now();
+  for (const token of tokens) {
+    const offset = FX.poseOf(particles, token.id);
+    ctx.save();
+    ctx.translate(token.x + offset.x + shakeOf(token), token.y + offset.y);
+    drawTokenArt(token, screenScale);
+    ctx.restore();
+  }
+  for (const token of tokens) {
+    if (!token.hits.length) continue;
+    ctx.save();
+    ctx.translate(token.x, token.y);
+    drawHits(token);
+    ctx.restore();
+  }
+  FX.draw(ctx, particles);
+  fxCost = fxCost * 0.92 + (performance.now() - drawStart) * 0.08;
+  document.getElementById("ms").textContent = `${particles.length} partículas · ${fxCost.toFixed(2)} ms por quadro (tokens, brilho e efeitos)`;
+  requestAnimationFrame(frame);
+}
+
+resize();
+refreshInventory();
+buildGround().then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

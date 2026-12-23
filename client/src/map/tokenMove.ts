@@ -206,7 +206,22 @@ function grain(x: number, y: number, vx: number, vy: number, r: number) {
 }
 function blade(x: number, y: number, vx: number, vy: number, r: number) {
   const color: Rgb = Math.random() < 0.5 ? [92, 120, 52] : [128, 140, 66];
-  push({ type: "blade", x, y, vx, vy, drag: 4, age: 0, delay: 0, life: 0.55, size: r * 0.12, angle: Math.random() * Math.PI, spin: jitter(9), alpha: 0.9, color });
+  push({
+    type: "blade",
+    x,
+    y,
+    vx,
+    vy,
+    drag: 4,
+    age: 0,
+    delay: 0,
+    life: 0.55,
+    size: r * 0.12,
+    angle: Math.random() * Math.PI,
+    spin: jitter(9),
+    alpha: 0.9,
+    color,
+  });
 }
 
 /** O toque no chão ao largar o token de raio `r` com centro em `x`, `y` (pixels do mapa). */

@@ -167,7 +167,8 @@ const WAITS: Record<TourWait, (ctx: TourContext) => boolean> = {
   rulerUsed: ({ signals }) => signals.includes("ruler"),
   pingSent: ({ signals }) => signals.includes("ping"),
   // Rolagem nova no log, feita por este jogador (dado avulso, ataque, perícia: tudo que tem `roll`).
-  playerRolled: ({ state, mark }) => state.log.some((entry) => entry.authorId === state.self.id && !!entry.roll && !mark?.log.some((old) => old.id === entry.id)),
+  playerRolled: ({ state, mark }) =>
+    state.log.some((entry) => entry.authorId === state.self.id && !!entry.roll && !mark?.log.some((old) => old.id === entry.id)),
 };
 
 const GOES: Record<TourGo, () => void> = {

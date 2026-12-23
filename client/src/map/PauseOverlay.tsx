@@ -27,7 +27,12 @@ export function PauseOverlay({ pause, gm }: { pause: { message: string } | null;
               </>
             )}
           </Text>
-          <Button size="compact-xs" leftSection={<IconPlayerPlay size={12} />} onClick={() => void act("pause:set", { paused: false })} style={{ flex: "none" }}>
+          <Button
+            size="compact-xs"
+            leftSection={<IconPlayerPlay size={12} />}
+            onClick={() => void act("pause:set", { paused: false })}
+            style={{ flex: "none" }}
+          >
             {t("pause.resume")}
           </Button>
         </Group>
@@ -88,7 +93,15 @@ export function PauseButton({ paused, size }: { paused: boolean; size?: "lg" }) 
       </Popover.Target>
       <Popover.Dropdown p="sm" w={280}>
         <Stack component="form" gap="xs" onSubmit={pause}>
-          <TextInput size="xs" label={t("pause.message")} placeholder={t("pause.messagePlaceholder")} maxLength={LIMITS.pauseMessage} value={message} onChange={(e) => setMessage(e.currentTarget.value)} data-autofocus />
+          <TextInput
+            size="xs"
+            label={t("pause.message")}
+            placeholder={t("pause.messagePlaceholder")}
+            maxLength={LIMITS.pauseMessage}
+            value={message}
+            onChange={(e) => setMessage(e.currentTarget.value)}
+            data-autofocus
+          />
           <Button type="submit" size="xs" leftSection={<IconPlayerPause size={12} />}>
             {t("pause.pauseAll")}
           </Button>

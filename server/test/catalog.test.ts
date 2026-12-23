@@ -65,7 +65,11 @@ describe("catálogo de monstros", () => {
     assert.ok(res.ok, res.ok ? "" : res.error);
     assert.ok(tpl("srd:goblin"));
     assert.equal(mobs().length, before + 3);
-    assert.ok(mobs().slice(-3).every((m) => m.templateId === "srd:goblin" && m.hpMax === 7));
+    assert.ok(
+      mobs()
+        .slice(-3)
+        .every((m) => m.templateId === "srd:goblin" && m.hpMax === 7),
+    );
 
     // O mestre muda a vida do modelo: os próximos do catálogo saem com a dele.
     assert.ok((await act(g, "template:upsert", { ...tpl("srd:goblin")!, hpMax: 9 })).ok);
@@ -111,7 +115,10 @@ describe("catálogo SRD 5.1 completo", () => {
 describe("habilidades do catálogo (fase C)", () => {
   it("todo monstro do catálogo tem o texto das habilidades", () => {
     const missing = CATALOG.flatMap((c) => c.entries).filter((e) => !catalogDetails(e.id));
-    assert.deepEqual(missing.map((e) => e.id), []);
+    assert.deepEqual(
+      missing.map((e) => e.id),
+      [],
+    );
   });
 
   it("o mestre recebe o texto nos três idiomas; jogador não; id desconhecido, null", async () => {

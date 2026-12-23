@@ -26,7 +26,18 @@ import {
 import { createPropPlacer, type PropPlacer } from "./placement";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
-import { coastAxes, coastPoint, coastProfile, createWaterNoise, paintPier, waterWeights, type CellBox, type Coast, type CoastSide, type WaterPlan } from "./waterGen";
+import {
+  coastAxes,
+  coastPoint,
+  coastProfile,
+  createWaterNoise,
+  paintPier,
+  waterWeights,
+  type CellBox,
+  type Coast,
+  type CoastSide,
+  type WaterPlan,
+} from "./waterGen";
 
 /**
  * Costa (docs/design/gerador.md): terra com grama, uma faixa de areia e o mar num lado comprido, até a moldura;
@@ -132,7 +143,14 @@ export function generateCoast(seed: number, size: SizeId, cols: number, rows: nu
     pierCells.fillRect(pier.box.col, pier.box.row, pier.box.cols, pier.box.rows);
     ground.fillRect(pier.box.col, pier.box.row, pier.box.cols, pier.box.rows, "plank");
   }
-  const grids = { walkable: new CellGrid(cols, rows), land: new CellGrid(cols, rows), sand: new CellGrid(cols, rows), shore: new CellGrid(cols, rows), sea: new CellGrid(cols, rows), paths: new CellGrid(cols, rows) };
+  const grids = {
+    walkable: new CellGrid(cols, rows),
+    land: new CellGrid(cols, rows),
+    sand: new CellGrid(cols, rows),
+    shore: new CellGrid(cols, rows),
+    sea: new CellGrid(cols, rows),
+    paths: new CellGrid(cols, rows),
+  };
   const isLand = (kind: GroundKind) => kind === "grass" || kind === "grassDry" || kind === "dirt" || kind === "packedEarth";
   for (let row = 0; row < rows; row++)
     for (let col = 0; col < cols; col++) {
@@ -242,7 +260,16 @@ interface Pier {
  * O píer: `PIER_WIDTH` casas de largura, de lado à costa, num trecho de areia (sem pedra), entrando `PIER_ON_SAND`
  * casas na areia e o resto no mar; a ponta do mar e a da areia conferidas no retrato. `null` se não couber.
  */
-function findPier(random: Random, coast: Coast, ground: { get(col: number, row: number): GroundKind }, noise: WaterPlan["noise"], size: SizeId, span: number, cols: number, rows: number): Pier | null {
+function findPier(
+  random: Random,
+  coast: Coast,
+  ground: { get(col: number, row: number): GroundKind },
+  noise: WaterPlan["noise"],
+  size: SizeId,
+  span: number,
+  cols: number,
+  rows: number,
+): Pier | null {
   const [shortest, longest] = PIER_LENGTH[size];
   const length = random.int(shortest, longest);
   for (let tries = 0; tries < PIER_TRIES; tries++) {
@@ -280,7 +307,17 @@ function cellBox(side: CoastSide, cols: number, rows: number, along: number, fro
 }
 
 /** Barco a remo ao lado do píer (de um lado ou do outro) e, no médio e no grande, um barco a vela ao largo. */
-function placeBoats(random: Random, sea: PropPlacer, pier: Pier | null, coast: Coast, size: SizeId, seaCells: CellGrid, cols: number, rows: number, noise: WaterPlan["noise"]) {
+function placeBoats(
+  random: Random,
+  sea: PropPlacer,
+  pier: Pier | null,
+  coast: Coast,
+  size: SizeId,
+  seaCells: CellGrid,
+  cols: number,
+  rows: number,
+  noise: WaterPlan["noise"],
+) {
   // De lado à costa: em pé (90) na costa de cima ou de baixo, deitado (0) na da esquerda ou da direita.
   const across = coast.side === "top" || coast.side === "bottom" ? 90 : 0;
   if (pier) {

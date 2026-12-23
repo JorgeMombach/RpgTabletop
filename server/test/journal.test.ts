@@ -91,13 +91,20 @@ describe("diário: ações", () => {
     const v0 = version();
     await new Promise((r) => setTimeout(r, 5));
     assert.ok((await act(g, "journal:share", { id, shared: true })).ok);
-    assert.deepEqual(journal().find((e) => e.id === id), shared, "updatedAt igual");
+    assert.deepEqual(
+      journal().find((e) => e.id === id),
+      shared,
+      "updatedAt igual",
+    );
     assert.equal(version(), v0);
     assert.ok((await act(g, "journal:share", { id, shared: false })).ok);
     const hidden = structuredClone(journal().find((e) => e.id === id));
     await new Promise((r) => setTimeout(r, 5));
     assert.ok((await act(g, "journal:share", { id, shared: false })).ok);
-    assert.deepEqual(journal().find((e) => e.id === id), hidden);
+    assert.deepEqual(
+      journal().find((e) => e.id === id),
+      hidden,
+    );
     assert.equal(version(), v0 + 1);
   });
 
@@ -181,8 +188,17 @@ describe("diário: quem recebe", () => {
     idOf(await act(g, "journal:upsert", entry({ title: "B", note: "outro segredo" })));
     const gmList = await gmGets;
     const anaList = await anaGets;
-    assert.deepEqual(gmList.map((e) => [e.title, e.note]), [["A", "segredo"], ["B", "outro segredo"]]);
-    assert.deepEqual(anaList.map((e) => e.title), ["A"]);
+    assert.deepEqual(
+      gmList.map((e) => [e.title, e.note]),
+      [
+        ["A", "segredo"],
+        ["B", "outro segredo"],
+      ],
+    );
+    assert.deepEqual(
+      anaList.map((e) => e.title),
+      ["A"],
+    );
     assert.equal("note" in anaList[0], false, "a nota nunca vai para o jogador");
   });
 
@@ -211,13 +227,19 @@ describe("diário: quem recebe", () => {
     const first = nextJournal(bia);
     const res = await join(bia, "Bia");
     assert.ok(res.ok);
-    assert.deepEqual((await first).map((e) => e.title), ["Liberada"]);
+    assert.deepEqual(
+      (await first).map((e) => e.title),
+      ["Liberada"],
+    );
 
     bia.disconnect();
     const again: Client = await client("10.47.0.2");
     const second = nextJournal(again);
     assert.ok((await join(again, "Bia", res.ok ? res.sessionToken : undefined)).ok);
-    assert.deepEqual((await second).map((e) => e.title), ["Liberada"]);
+    assert.deepEqual(
+      (await second).map((e) => e.title),
+      ["Liberada"],
+    );
 
     // Mesa sem nada liberado: chega a lista vazia (o botão do topo some).
     const caio: Client = await client("10.47.0.3");
@@ -295,7 +317,10 @@ describe("diário: arquivo de sessão", () => {
     const arrived = nextJournal(ana);
     assert.ok((await importFile(g, file)).ok);
     const list = await arrived;
-    assert.deepEqual(list.map((e) => e.title), ["Do arquivo"]);
+    assert.deepEqual(
+      list.map((e) => e.title),
+      ["Do arquivo"],
+    );
     assert.equal("note" in list[0], false);
   });
 });

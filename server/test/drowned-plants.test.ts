@@ -4,7 +4,17 @@ import { paintTerrain, type MapProp, type PropKind, type TerrainChunks } from "@
 import { drownedPlants, waterProbe } from "../../client/src/map/terrain/drownedPlants";
 
 // A água apaga as plantas (docs/design/ajustes-rapidos.md): só as com o pé na água, só as que a passada afogou.
-const prop = (kind: PropKind, col: number, row: number): MapProp => ({ id: `${kind}-${col}-${row}`, kind, col, row, size: 1, rotation: 0, seed: 0, above: false, blocks: false });
+const prop = (kind: PropKind, col: number, row: number): MapProp => ({
+  id: `${kind}-${col}-${row}`,
+  kind,
+  col,
+  row,
+  size: 1,
+  rotation: 0,
+  seed: 0,
+  above: false,
+  blocks: false,
+});
 const grass = (): TerrainChunks => {
   const chunks: TerrainChunks = {};
   paintTerrain(chunks, { terrain: "grass", radius: 6, strength: 1, points: [5, 5] });
@@ -54,7 +64,10 @@ describe("o mar da borda aberta apaga as plantas", () => {
   it("planta em chão sem pintura a até 2 casas do mar some; mais longe, fica", () => {
     const after = sea();
     const props = [prop("tree", 9, 5), prop("bush", 6, 5)];
-    assert.deepEqual(drownedPlants(props, {}, after).map((plant) => plant.kind), ["tree"]);
+    assert.deepEqual(
+      drownedPlants(props, {}, after).map((plant) => plant.kind),
+      ["tree"],
+    );
   });
 
   it("planta em chão pintado ao lado do mar fica (ali é costa)", () => {

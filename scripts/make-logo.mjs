@@ -30,7 +30,11 @@ const EYE = "M200 46 L210 46 L204 50 Z";
 /** Transforma os comandos de um caminho do opentype.js ponto a ponto. */
 function mapPath(glyphPath, transform) {
   for (const command of glyphPath.commands) {
-    for (const [xKey, yKey] of [["x", "y"], ["x1", "y1"], ["x2", "y2"]]) {
+    for (const [xKey, yKey] of [
+      ["x", "y"],
+      ["x1", "y1"],
+      ["x2", "y2"],
+    ]) {
       if (command[xKey] === undefined) continue;
       const [x, y] = transform(command[xKey], command[yKey]);
       command[xKey] = x;
@@ -109,7 +113,7 @@ const favicon = svg(`<rect x="4" y="4" width="248" height="248" rx="52" fill="${
 const indexFile = path.join(root, "client/index.html");
 const indexHtml = readFileSync(indexFile, "utf8");
 const iconLink = /<link rel="icon" type="image\/svg\+xml" href="[^"]*" \/>/;
-if (!iconLink.test(indexHtml)) throw new Error("client/index.html: não achei o <link rel=\"icon\">");
+if (!iconLink.test(indexHtml)) throw new Error('client/index.html: não achei o <link rel="icon">');
 writeFileSync(indexFile, indexHtml.replace(iconLink, `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(favicon)}" />`));
 
 writeFileSync(path.join(root, "assets/logo.svg"), svg(markShapes(false)));

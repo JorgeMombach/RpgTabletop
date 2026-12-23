@@ -1,4 +1,19 @@
-import { ActionIcon, Box, Button, Checkbox, Group as MGroup, Modal, NumberInput, Paper, SegmentedControl, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Box,
+  Button,
+  Checkbox,
+  Group as MGroup,
+  Modal,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from "@mantine/core";
 import { IconArrowBackUp, IconDice5, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { Layer, Shape } from "react-konva";
@@ -139,7 +154,13 @@ export function MapChestOptions() {
           ))}
         </MGroup>
         <Tooltip label={t("chests.undoTip")}>
-          <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("chests")}>
+          <Button
+            size="compact-xs"
+            variant="default"
+            disabled={undoCount === 0}
+            leftSection={<IconArrowBackUp size={12} />}
+            onClick={() => void undo("chests")}
+          >
             {t("walls.undo")}
           </Button>
         </Tooltip>
@@ -157,7 +178,18 @@ type Row =
   | { kind: "item" | "weapon"; name: string; qty: string | number; note: string; bonus: string | number; damage: string };
 
 const toRows = (c: MapChest): Row[] =>
-  c.loot.map((e): Row => (e.kind === "coins" ? { kind: "coins", coins: { ...e.coins } } : { kind: e.kind, name: e.name, qty: e.qty, note: e.note ?? "", bonus: e.kind === "weapon" ? (e.bonus ?? "") : "", damage: e.kind === "weapon" ? (e.damage ?? "") : "" }));
+  c.loot.map((e): Row =>
+    e.kind === "coins"
+      ? { kind: "coins", coins: { ...e.coins } }
+      : {
+          kind: e.kind,
+          name: e.name,
+          qty: e.qty,
+          note: e.note ?? "",
+          bonus: e.kind === "weapon" ? (e.bonus ?? "") : "",
+          damage: e.kind === "weapon" ? (e.damage ?? "") : "",
+        },
+  );
 
 /**
  * Acrescenta o loot sorteado numa tabela (Passo 13) às linhas do formulário: moedas somam na linha de moedas,
@@ -177,12 +209,16 @@ export function mergeLoot(rows: Row[], loot: LootInput[]): { rows: Row[]; left: 
         row = { kind: "coins", coins: {} };
         out.unshift(row);
       }
-      if (row.kind === "coins") for (const [k, n] of Object.entries(e.coins) as [Coin, number][]) row.coins[k] = Math.min((Number(row.coins[k]) || 0) + n, LIMITS.coins);
+      if (row.kind === "coins")
+        for (const [k, n] of Object.entries(e.coins) as [Coin, number][]) row.coins[k] = Math.min((Number(row.coins[k]) || 0) + n, LIMITS.coins);
       continue;
     }
     const bonus = e.kind === "weapon" ? (e.bonus ?? "") : "";
     const damage = e.kind === "weapon" ? (e.damage ?? "") : "";
-    const same = out.find((r) => r.kind === e.kind && r.name.trim() === e.name && r.note.trim() === (e.note ?? "") && String(r.bonus) === String(bonus) && r.damage.trim() === damage);
+    const same = out.find(
+      (r) =>
+        r.kind === e.kind && r.name.trim() === e.name && r.note.trim() === (e.note ?? "") && String(r.bonus) === String(bonus) && r.damage.trim() === damage,
+    );
     if (same && same.kind !== "coins") same.qty = Math.min((Number(same.qty) || 0) + e.qty, LIMITS.itemQty);
     else if (out.length >= LIMITS.loot) left++;
     else out.push({ kind: e.kind, name: e.name, qty: e.qty, note: e.note ?? "", bonus, damage });
@@ -193,7 +229,8 @@ export function mergeLoot(rows: Row[], loot: LootInput[]): { rows: Row[]; left: 
 /** O que vai para o servidor (ele valida e recusa com aviso). */
 const fromRows = (rows: Row[]): LootInput[] =>
   rows.map((r): LootInput => {
-    if (r.kind === "coins") return { kind: "coins", coins: Object.fromEntries(COINS.map((k) => [k, Number(r.coins[k]) || 0]).filter(([, n]) => (n as number) > 0)) };
+    if (r.kind === "coins")
+      return { kind: "coins", coins: Object.fromEntries(COINS.map((k) => [k, Number(r.coins[k]) || 0]).filter(([, n]) => (n as number) > 0)) };
     const base = { name: r.name.trim(), qty: Number(r.qty) || 0, ...(r.note.trim() && { note: r.note.trim() }) };
     if (r.kind === "item") return { kind: "item", ...base };
     return { kind: "weapon", ...base, ...(r.bonus !== "" && { bonus: Number(r.bonus) }), ...(r.damage.trim() && { damage: r.damage.trim() }) };
@@ -258,13 +295,31 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
           {t("chests.loot")}
         </Text>
         <MGroup gap={4}>
-          <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} disabled={hasCoins || rows.length >= LIMITS.loot} onClick={() => setRows((r) => [...r, { kind: "coins", coins: {} }])}>
+          <Button
+            size="compact-sm"
+            variant="default"
+            leftSection={<IconPlus size={14} />}
+            disabled={hasCoins || rows.length >= LIMITS.loot}
+            onClick={() => setRows((r) => [...r, { kind: "coins", coins: {} }])}
+          >
             {t("chests.addCoins")}
           </Button>
-          <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} disabled={rows.length >= LIMITS.loot} onClick={() => setRows((r) => [...r, { kind: "item", name: "", qty: 1, note: "", bonus: "", damage: "" }])}>
+          <Button
+            size="compact-sm"
+            variant="default"
+            leftSection={<IconPlus size={14} />}
+            disabled={rows.length >= LIMITS.loot}
+            onClick={() => setRows((r) => [...r, { kind: "item", name: "", qty: 1, note: "", bonus: "", damage: "" }])}
+          >
             {t("chests.addItem")}
           </Button>
-          <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} disabled={rows.length >= LIMITS.loot} onClick={() => setRows((r) => [...r, { kind: "weapon", name: "", qty: 1, note: "", bonus: "", damage: "" }])}>
+          <Button
+            size="compact-sm"
+            variant="default"
+            leftSection={<IconPlus size={14} />}
+            disabled={rows.length >= LIMITS.loot}
+            onClick={() => setRows((r) => [...r, { kind: "weapon", name: "", qty: 1, note: "", bonus: "", damage: "" }])}
+          >
             {t("chests.addWeapon")}
           </Button>
         </MGroup>
@@ -304,13 +359,42 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
           ) : (
             <Stack gap={4}>
               <MGroup gap="xs" wrap="nowrap" align="flex-end">
-                <TextInput style={{ flex: 1 }} label={t("sheet.items.name")} required maxLength={LIMITS.spellName} value={r.name} onChange={(e) => set(i, { name: e.currentTarget.value })} />
-                <NumberInput w={72} label={t("sheet.items.qty")} min={1} max={LIMITS.itemQty} allowDecimal={false} allowNegative={false} value={r.qty} onChange={(v) => set(i, { qty: v })} />
+                <TextInput
+                  style={{ flex: 1 }}
+                  label={t("sheet.items.name")}
+                  required
+                  maxLength={LIMITS.spellName}
+                  value={r.name}
+                  onChange={(e) => set(i, { name: e.currentTarget.value })}
+                />
+                <NumberInput
+                  w={72}
+                  label={t("sheet.items.qty")}
+                  min={1}
+                  max={LIMITS.itemQty}
+                  allowDecimal={false}
+                  allowNegative={false}
+                  value={r.qty}
+                  onChange={(v) => set(i, { qty: v })}
+                />
               </MGroup>
               {r.kind === "weapon" && (
                 <MGroup gap="xs" grow wrap="nowrap">
-                  <NumberInput label={t("sheet.attacks.bonus")} min={-20} max={40} allowDecimal={false} value={r.bonus} onChange={(v) => set(i, { bonus: v })} />
-                  <TextInput label={t("sheet.attacks.damage")} placeholder="1d8+3" maxLength={LIMITS.dice.exprLength} value={r.damage} onChange={(e) => set(i, { damage: e.currentTarget.value })} />
+                  <NumberInput
+                    label={t("sheet.attacks.bonus")}
+                    min={-20}
+                    max={40}
+                    allowDecimal={false}
+                    value={r.bonus}
+                    onChange={(v) => set(i, { bonus: v })}
+                  />
+                  <TextInput
+                    label={t("sheet.attacks.damage")}
+                    placeholder="1d8+3"
+                    maxLength={LIMITS.dice.exprLength}
+                    value={r.damage}
+                    onChange={(e) => set(i, { damage: e.currentTarget.value })}
+                  />
                 </MGroup>
               )}
               <TextInput label={t("sheet.items.note")} maxLength={LIMITS.spellNote} value={r.note} onChange={(e) => set(i, { note: e.currentTarget.value })} />
@@ -319,11 +403,13 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
         </Paper>
       ))}
 
-      <RollTableBox onLoot={(loot) => {
-        const merged = mergeLoot(rows, loot);
-        setRows(merged.rows);
-        if (merged.left) toast({ kind: "info", text: t("chests.rollFull", { n: LIMITS.loot }) });
-      }} />
+      <RollTableBox
+        onLoot={(loot) => {
+          const merged = mergeLoot(rows, loot);
+          setRows(merged.rows);
+          if (merged.left) toast({ kind: "info", text: t("chests.rollFull", { n: LIMITS.loot }) });
+        }}
+      />
 
       <MGroup justify="space-between" gap="xs" mt="xs">
         <Button variant="subtle" color="red" leftSection={<IconTrash size={14} />} onClick={() => void removeChest(chest).then((r) => r.ok && onDone(true))}>
@@ -355,7 +441,10 @@ function RollTableBox({ onLoot }: { onLoot: (loot: LootInput[]) => void }) {
   async function roll() {
     if (!tableId) return;
     setBusy(true);
-    const res = await socket.timeout(10_000).emitWithAck("table:rollLoot", { tableId, times: Number(times) || 1 }).catch(() => null);
+    const res = await socket
+      .timeout(10_000)
+      .emitWithAck("table:rollLoot", { tableId, times: Number(times) || 1 })
+      .catch(() => null);
     setBusy(false);
     if (!res) return toast({ kind: "error", text: t("common.noServer") });
     if (!res.ok) return toast({ kind: "error", text: localizeError(res) });
@@ -375,7 +464,16 @@ function RollTableBox({ onLoot }: { onLoot: (loot: LootInput[]) => void }) {
           placeholder={lootTables.length ? undefined : t("chests.rollNone")}
           disabled={lootTables.length === 0}
         />
-        <NumberInput w={72} label={t("chests.rollTimes")} min={1} max={LIMITS.tableTimes} allowDecimal={false} allowNegative={false} value={times} onChange={setTimes} />
+        <NumberInput
+          w={72}
+          label={t("chests.rollTimes")}
+          min={1}
+          max={LIMITS.tableTimes}
+          allowDecimal={false}
+          allowNegative={false}
+          value={times}
+          onChange={setTimes}
+        />
         <Button variant="default" leftSection={<IconDice5 size={14} />} disabled={!tableId} loading={busy} onClick={() => void roll()}>
           {t("chests.rollButton")}
         </Button>

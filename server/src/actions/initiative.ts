@@ -190,7 +190,10 @@ export const initiativeHandlers: HandlerMap = {
     // A iniciativa acompanha o novo lugar (empata com quem ele esperou).
     for (const g of group) if (after?.initiative !== null && after?.initiative !== undefined) g.initiative = after.initiative;
     combat.delayed = { ids: moved, round: combat.round };
-    logSystem(store, "{name} vai agir depois de {after}.", { name: group.length > 1 ? groupName(group.map((g) => g.name)) : c.name, after: after?.name ?? "?" });
+    logSystem(store, "{name} vai agir depois de {after}.", {
+      name: group.length > 1 ? groupName(group.map((g) => g.name)) : c.name,
+      after: after?.name ?? "?",
+    });
     newTurn(store);
     startTurn(store);
   },

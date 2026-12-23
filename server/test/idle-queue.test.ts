@@ -28,7 +28,11 @@ describe("fila de preparo das imagens", () => {
   it("roda um trabalho por vez, na ordem, e para quando acaba", () => {
     const { schedule, runNext } = fakeScheduler();
     const done: string[] = [];
-    runIdleQueue(["a", "b", "c"].map((name) => () => (done.push(name), true)), schedule, 500);
+    runIdleQueue(
+      ["a", "b", "c"].map((name) => () => (done.push(name), true)),
+      schedule,
+      500,
+    );
     assert.deepEqual(done, []);
     runNext();
     assert.deepEqual(done, ["a"]);

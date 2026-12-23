@@ -1,13 +1,4 @@
-import {
-  Button,
-  Group,
-  Modal,
-  SegmentedControl,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
+import { Button, Group, Modal, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
 import { IconArrowsShuffle } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -29,11 +20,7 @@ import { toast } from "../notify";
 import { useMapBridge } from "../palette/mapBridge";
 import { useApp } from "../store";
 import { PREVIEW_WIDTH, ScenePreview } from "./ScenePreview";
-import {
-  closeSceneGen,
-  rerollSceneSeed,
-  useSceneGenOpen,
-} from "./sceneGenStore";
+import { closeSceneGen, rerollSceneSeed, useSceneGenOpen } from "./sceneGenStore";
 
 const KIND_LABEL: Record<SceneKind, MessageKey> = {
   dungeon: "sceneGen.kindDungeon",
@@ -52,10 +39,7 @@ const SIZE_LABEL: Record<SceneSize, MessageKey> = {
   large: "sceneGen.sizeLarge",
 };
 /** Nome de cada linha de densidade e dos três níveis dela (o gênero muda: *Poucas salas*, *Poucas decorações*). */
-const LEVEL_TEXT: Record<
-  LevelKey,
-  { label: MessageKey; levels: readonly [MessageKey, MessageKey, MessageKey] }
-> = {
+const LEVEL_TEXT: Record<LevelKey, { label: MessageKey; levels: readonly [MessageKey, MessageKey, MessageKey] }> = {
   rooms: {
     label: "sceneGen.rooms",
     levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
@@ -119,11 +103,7 @@ const LEVEL_TEXT: Record<
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {
     label: "sceneGen.entrance",
-    levels: [
-      "sceneGen.entranceNone",
-      "sceneGen.entranceAbove",
-      "sceneGen.entranceSide",
-    ],
+    levels: ["sceneGen.entranceNone", "sceneGen.entranceAbove", "sceneGen.entranceSide"],
   },
 };
 const LEVELS: readonly Level[] = [0, 1, 2];
@@ -138,10 +118,7 @@ const FIT_WAIT_MS = 5000;
  * para o mapa já estar com a moldura nova.
  */
 function fitWhenOpened(sceneId: string) {
-  const fitSoon = () =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => useMapBridge.getState().bridge?.fit()),
-    );
+  const fitSoon = () => requestAnimationFrame(() => requestAnimationFrame(() => useMapBridge.getState().bridge?.fit()));
   if (useApp.getState().state?.sceneId === sceneId) return fitSoon();
   const stop = useApp.subscribe((app) => {
     if (app.state?.sceneId !== sceneId) return;
@@ -162,9 +139,7 @@ export function SceneGenDialog() {
   const sceneCount = useApp((s) => s.state?.scenes?.length ?? 0);
   const [kind, setKind] = useState<SceneKind>("dungeon");
   const [size, setSize] = useState<SceneSize>("medium");
-  const [levels, setLevels] = useState<Level[]>(() =>
-    KIND_LEVELS.dungeon.map(() => 1),
-  );
+  const [levels, setLevels] = useState<Level[]>(() => KIND_LEVELS.dungeon.map(() => 1));
   const seed = useSceneGenOpen((s) => s.seed);
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -174,10 +149,7 @@ export function SceneGenDialog() {
     if (open) setName(null);
   }, [open]);
 
-  const scene = useMemo(
-    () => (open ? generateScene({ kind, size, levels, seed }, "preview") : null),
-    [open, kind, size, levels, seed],
-  );
+  const scene = useMemo(() => (open ? generateScene({ kind, size, levels, seed }, "preview") : null), [open, kind, size, levels, seed]);
   const defaultName = t("sceneGen.defaultName", {
     kind: t(KIND_LABEL[kind]),
     n: sceneCount + 1,
@@ -210,18 +182,12 @@ export function SceneGenDialog() {
         kind: "info",
         text: t("sceneGen.createdInCombat", { name: finalName }),
       });
-    else if (await switchScene(state, { id: sceneId, name: finalName }))
-      fitWhenOpened(sceneId);
+    else if (await switchScene(state, { id: sceneId, name: finalName })) fitWhenOpened(sceneId);
   }
 
   const { cols, rows } = SCENE_SIZES[size];
   return (
-    <Modal
-      opened={open}
-      onClose={closeSceneGen}
-      title={t("sceneGen.title")}
-      size={OPTIONS_WIDTH + PREVIEW_WIDTH + 64}
-    >
+    <Modal opened={open} onClose={closeSceneGen} title={t("sceneGen.title")} size={OPTIONS_WIDTH + PREVIEW_WIDTH + 64}>
       {/* Escolhas à esquerda e prévia à direita: cabe em 1024 × 640 sem rolar. */}
       <Group align="flex-start" gap="md" wrap="nowrap">
         <Stack gap="sm" w={OPTIONS_WIDTH} style={{ flexShrink: 0 }}>
@@ -265,12 +231,7 @@ export function SceneGenDialog() {
                 value={String(levels[index] ?? 1)}
                 onChange={(value) => {
                   const next = LEVELS.find((level) => String(level) === value);
-                  if (next !== undefined)
-                    setLevels((current) =>
-                      current.map((old, position) =>
-                        position === index ? next : old,
-                      ),
-                    );
+                  if (next !== undefined) setLevels((current) => current.map((old, position) => (position === index ? next : old)));
                 }}
                 data={LEVELS.map((level) => ({
                   value: String(level),
@@ -294,11 +255,7 @@ export function SceneGenDialog() {
         </Stack>
       </Group>
       <Group justify="space-between" mt="md">
-        <Button
-          variant="default"
-          leftSection={<IconArrowsShuffle size={16} />}
-          onClick={rerollSceneSeed}
-        >
+        <Button variant="default" leftSection={<IconArrowsShuffle size={16} />} onClick={rerollSceneSeed}>
           {t("sceneGen.vary")}
         </Button>
         <Button loading={busy} onClick={() => void create()}>

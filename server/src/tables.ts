@@ -12,7 +12,13 @@ const INLINE_DICE = /(?<![\w])(\d+d(?:\d+|%)(?:kh\d*|kl\d*|!)?(?:[+-]\d+)*)(?![\
 /** Outra tabela dentro do texto: "[Nomes de goblin]". */
 const TABLE_REF = /\[([^\]\n]{1,60})\]/g;
 
-const clean = (raw: unknown, max: number) => (typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, max + 1) : "");
+const clean = (raw: unknown, max: number) =>
+  typeof raw === "string"
+    ? raw
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, max + 1)
+    : "";
 
 /** Quantidade de loot: número inteiro ("2") ou dado ("1d4", "3d6+2"), conferido agora para não falhar na hora de rolar. */
 function amountOf(raw: unknown, label: string): string {
@@ -141,7 +147,11 @@ export function lootText(loot: LootInput | (LootInput | null)[] | null): string 
 }
 
 const sameItem = (a: LootInput, b: LootInput) =>
-  a.kind !== "coins" && b.kind === a.kind && b.name === a.name && b.note === a.note && (a.kind !== "weapon" || (b.kind === "weapon" && b.bonus === a.bonus && b.damage === a.damage));
+  a.kind !== "coins" &&
+  b.kind === a.kind &&
+  b.name === a.name &&
+  b.note === a.note &&
+  (a.kind !== "weapon" || (b.kind === "weapon" && b.bonus === a.bonus && b.damage === a.damage));
 
 /** Rola uma tabela de loot `times` vezes: moedas numa linha só (somadas) e item igual somando a quantidade. */
 export function rollLootTable(table: RollTable, times: number, rng: Rng = cryptoRng): LootInput[] {

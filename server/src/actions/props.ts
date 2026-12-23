@@ -74,7 +74,10 @@ export const propHandlers: HandlerMap = {
     if (!Array.isArray(items) || items.length === 0 || items.length > LIMITS.props) fail("Objeto inválido.");
     // Confere todos antes de pôr algum.
     const added: MapProp[] = items.map((it) => ({ id: newId(), ...parseProp(it) }));
-    requirePointsInFrame(store, added.map((prop) => ({ x: prop.col, y: prop.row })));
+    requirePointsInFrame(
+      store,
+      added.map((prop) => ({ x: prop.col, y: prop.row })),
+    );
     for (const prop of added) requireOffWall(prop, battle.walls);
     if (battle.props.length + added.length > LIMITS.props) fail("Limite de {n} objetos no mapa.", { n: LIMITS.props });
     battle.props.push(...added);

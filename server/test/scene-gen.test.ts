@@ -35,8 +35,11 @@ import {
   generateTavern,
   KIND_LEVELS,
   SCENE_SIZES,
+  TAVERN_LIGHT_COVER,
   TAVERN_LIGHT_REACH,
   TAVERN_ROLES,
+  TABLE_KINDS,
+  PROP_VARIANTS,
   type FurniturePiece,
   type TavernFurniture,
   largestOpenSquare,
@@ -51,6 +54,7 @@ import {
   sconceHasWall,
   touchesWall,
   WALL_CLEARANCE,
+  wallRooms,
   TERRAIN_FINE,
   terrainAt,
   type GeneratedScene,
@@ -91,7 +95,12 @@ describe("gerador de cena: base", () => {
   });
 
   it("aceita opções válidas e recusa as inválidas com mensagem", () => {
-    assert.deepEqual(parseSceneGenOptions({ kind: "dungeon", size: "small", levels: [1, 1, 1], seed: 7 }), { kind: "dungeon", size: "small", levels: [1, 1, 1], seed: 7 });
+    assert.deepEqual(parseSceneGenOptions({ kind: "dungeon", size: "small", levels: [1, 1, 1], seed: 7 }), {
+      kind: "dungeon",
+      size: "small",
+      levels: [1, 1, 1],
+      seed: 7,
+    });
     const invalid: unknown[] = [
       { kind: "taverna", size: "small", levels: [1, 1], seed: 7 },
       { kind: "dungeon", size: "huge", levels: [1, 1], seed: 7 },
@@ -227,13 +236,19 @@ describe("gerador de cena: peças do ar livre", () => {
       assert.ok(startRow !== undefined, `trilha não chega na esquerda (semente ${seed})`);
       const reached = reachableFrom(trailCells, { col: 0, row: startRow });
       assert.equal(reached.count(), trailCells.count(), `trilha em pedaços (semente ${seed})`);
-      assert.ok(Array.from({ length: rows }, (_, row) => row).some((row) => reached.get(cols - 1, row)), `trilha não chega na direita (semente ${seed})`);
+      assert.ok(
+        Array.from({ length: rows }, (_, row) => row).some((row) => reached.get(cols - 1, row)),
+        `trilha não chega na direita (semente ${seed})`,
+      );
     }
     const noises = createOutdoorNoises(1);
     const line = trailLine(noises.trail, { x: 0, y: 10 }, { x: 40, y: 10 }, 5);
     assert.deepEqual(line[0], { x: 0, y: 10 });
     assert.deepEqual(line[line.length - 1], { x: 40, y: 10 });
-    assert.ok(line.some((point) => Math.abs(point.y - 10) > 1), "trilha reta demais");
+    assert.ok(
+      line.some((point) => Math.abs(point.y - 10) > 1),
+      "trilha reta demais",
+    );
     for (let index = 1; index < line.length; index++) assert.ok(line[index].x > line[index - 1].x, "trilha voltou para trás");
   });
 
@@ -333,7 +348,11 @@ describe("gerador de cena: peças da água", () => {
   const landPlan = (seed: number, water: WaterPlan) => ({ cols, rows, noises: createOutdoorNoises(seed), mix, trails: [], water });
   const riverOf = (seed: number, deepHalfWidth: number): { river: River; water: WaterPlan } => {
     const noise = createWaterNoise(seed);
-    const river: River = { points: trailLine(createOutdoorNoises(seed).trail, { x: cols * 0.45, y: -1 }, { x: cols * 0.55, y: rows + 1 }, 4), halfWidth: 2.5, deepHalfWidth };
+    const river: River = {
+      points: trailLine(createOutdoorNoises(seed).trail, { x: cols * 0.45, y: -1 }, { x: cols * 0.55, y: rows + 1 }, 4),
+      halfWidth: 2.5,
+      deepHalfWidth,
+    };
     return { river, water: { cols, rows, base: "land", rivers: [river], coast: null, islands: [], noise } };
   };
   const isWet = (kind: string) => kind === "waterShallow" || kind === "waterDeep" || kind === "sea";
@@ -353,14 +372,25 @@ describe("gerador de cena: peças da água", () => {
           if (kind !== "waterDeep") continue;
           deep++;
           // O fundo é cercado de água: nunca encosta na margem.
-          for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
-            assert.ok(isWet(ground.get(col + stepCol, row + stepRow)) || row + stepRow < 0 || row + stepRow >= rows, `fundo na margem em ${col},${row} (semente ${seed})`);
+          for (const [stepCol, stepRow] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ])
+            assert.ok(
+              isWet(ground.get(col + stepCol, row + stepRow)) || row + stepRow < 0 || row + stepRow >= rows,
+              `fundo na margem em ${col},${row} (semente ${seed})`,
+            );
         }
       assert.ok(deep > 0, `rio sem fundo (semente ${seed})`);
       const top = Array.from({ length: cols }, (_, col) => col).find((col) => wet.get(col, 0));
       assert.ok(top !== undefined, "rio não chega em cima");
       const reached = reachableFrom(wet, { col: top, row: 0 });
-      assert.ok(Array.from({ length: cols }, (_, col) => col).some((col) => reached.get(col, rows - 1)), `rio cortado (semente ${seed})`);
+      assert.ok(
+        Array.from({ length: cols }, (_, col) => col).some((col) => reached.get(col, rows - 1)),
+        `rio cortado (semente ${seed})`,
+      );
     }
     const shallow = drawOutdoorGround(landPlan(1, riverOf(1, 0).water)).ground;
     assert.equal(shallow.count("waterDeep"), 0, "rio raso com fundo");
@@ -380,7 +410,15 @@ describe("gerador de cena: peças da água", () => {
         assert.equal(ground.get(col, row), "sand", `sem areia na coluna ${col} (semente ${seed})`);
       }
     }
-    const rocky: WaterPlan = { cols, rows, base: "land", rivers: [], coast: { side: "left", depth: 8, wobble: 2, beach: 3, rockCut: 0.45 }, islands: [], noise: createWaterNoise(3) };
+    const rocky: WaterPlan = {
+      cols,
+      rows,
+      base: "land",
+      rivers: [],
+      coast: { side: "left", depth: 8, wobble: 2, beach: 3, rockCut: 0.45 },
+      islands: [],
+      noise: createWaterNoise(3),
+    };
     const rockyGround = drawOutdoorGround(landPlan(3, rocky)).ground;
     assert.ok(rockyGround.count("stone") > 0, "costa sem pedra");
     for (let row = 0; row < rows; row++) assert.equal(rockyGround.get(0, row), "sea", "mar fora do lado esquerdo");
@@ -409,7 +447,15 @@ describe("gerador de cena: peças da água", () => {
     const { water } = riverOf(4, 1.2);
     const plans = [
       landPlan(4, water),
-      landPlan(5, { cols, rows, base: "land", rivers: [], coast: { side: "top", depth: 7, wobble: 2, beach: 3, rockCut: 0.5 }, islands: [], noise: createWaterNoise(5) }),
+      landPlan(5, {
+        cols,
+        rows,
+        base: "land",
+        rivers: [],
+        coast: { side: "top", depth: 7, wobble: 2, beach: 3, rockCut: 0.5 },
+        islands: [],
+        noise: createWaterNoise(5),
+      }),
       landPlan(6, { cols, rows, base: "sea", rivers: [], coast: null, islands: [island], noise: createWaterNoise(6) }),
     ];
     const layerOf: Record<string, string> = { sea: "sea", waterShallow: "water", waterDeep: "waterDark", sand: "sand", stone: "stone" };
@@ -489,7 +535,8 @@ const SEEDS = [1, 2, 3, 4, 5];
 function casesOf(kind: SceneKind): { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] {
   const levelSets = LEVEL_VALUES.map((value) => KIND_LEVELS[kind].map(() => value));
   const cases: { size: SceneSize; levels: Level[]; seed: number; scene: GeneratedScene }[] = [];
-  for (const size of SCENE_SIZE_IDS) for (const levels of levelSets) for (const seed of SEEDS) cases.push({ size, levels, seed, scene: generateScene({ kind, size, levels, seed }) });
+  for (const size of SCENE_SIZE_IDS)
+    for (const levels of levelSets) for (const seed of SEEDS) cases.push({ size, levels, seed, scene: generateScene({ kind, size, levels, seed }) });
   return cases;
 }
 
@@ -541,7 +588,8 @@ function stepsCutBy(wall: Pick<Wall, "from" | "to">, cols: number, rows: number)
         [col, row + 1],
       ]) {
         const center = { x: col + 0.5, y: row + 0.5 };
-        if (segmentsMeet(center, { x: nextCol + 0.5, y: nextRow + 0.5 }, fromPoint, toPoint)) steps.push({ first: { col, row }, second: { col: nextCol, row: nextRow } });
+        if (segmentsMeet(center, { x: nextCol + 0.5, y: nextRow + 0.5 }, fromPoint, toPoint))
+          steps.push({ first: { col, row }, second: { col: nextCol, row: nextRow } });
       }
   return steps;
 }
@@ -560,9 +608,10 @@ function wallSteps(scene: GeneratedScene): { blocked: Set<string>; doors: Step[]
   return { blocked, doors, perWall };
 }
 
-/** Casas de chão alcançáveis a partir de `start`, sem atravessar parede (porta passa). */
-function walkFrom(scene: GeneratedScene, start: { col: number; row: number }): CellGrid {
-  const { blocked } = wallSteps(scene);
+/** Casas de chão alcançáveis a partir de `start`, sem atravessar parede (porta passa, se `doorsBlock` não pedir o contrário). */
+function walkFrom(scene: GeneratedScene, start: { col: number; row: number }, { doorsBlock = false } = {}): CellGrid {
+  const { blocked, doors } = wallSteps(scene);
+  if (doorsBlock) for (const door of doors) blocked.add(stepKey(door));
   const reached = new CellGrid(scene.cols, scene.rows);
   reached.set(start.col, start.row, true);
   const queue = [start];
@@ -583,6 +632,19 @@ function walkFrom(scene: GeneratedScene, start: { col: number; row: number }): C
   return reached;
 }
 
+/** O lado de fora da taverna: o quintal e o que se alcança dele sem passar porta (a varanda, B-48). */
+function yardReach(scene: GeneratedScene): CellGrid {
+  const reached = new CellGrid(scene.cols, scene.rows);
+  for (let row = 0; row < scene.rows; row++)
+    for (let col = 0; col < scene.cols; col++) {
+      if (scene.ground.get(col, row) !== "packedEarth" || reached.get(col, row)) continue;
+      const part = walkFrom(scene, { col, row }, { doorsBlock: true });
+      for (let partRow = 0; partRow < scene.rows; partRow++)
+        for (let partCol = 0; partCol < scene.cols; partCol++) if (part.get(partCol, partRow)) reached.set(partCol, partRow, true);
+    }
+  return reached;
+}
+
 /**
  * Cena fechada: toda porta entre duas casas de chão; nenhuma parede enterrada (toda parede corta ao menos um passo
  * que encosta no chão); todo passo do chão para fora do chão, dentro da moldura, cortado por parede. As bordas na
@@ -592,7 +654,12 @@ function assertClosed(scene: GeneratedScene, label: string) {
   const { blocked, doors, perWall } = wallSteps(scene);
   const open = (cell: { col: number; row: number }) => scene.walkable.get(cell.col, cell.row);
   for (const door of doors) assert.ok(open(door.first) && open(door.second), `porta mal posta em ${label}`);
-  perWall.forEach((steps, index) => assert.ok(steps.some((step) => open(step.first) || open(step.second)), `parede ${index} enterrada em ${label}`));
+  perWall.forEach((steps, index) =>
+    assert.ok(
+      steps.some((step) => open(step.first) || open(step.second)),
+      `parede ${index} enterrada em ${label}`,
+    ),
+  );
   const inside = (cell: { col: number; row: number }) => cell.col >= 0 && cell.row >= 0 && cell.col < scene.cols && cell.row < scene.rows;
   for (let row = 0; row < scene.rows; row++)
     for (let col = 0; col < scene.cols; col++)
@@ -649,7 +716,14 @@ describe("gerador de cena: masmorra", () => {
       assert.notEqual(typeof options, "string", key);
       if (typeof options === "string") continue;
       const scene = generateScene(options);
-      const text = JSON.stringify({ walls: scene.walls, torches: scene.torches, props: scene.props, terrain: scene.terrain, floors: scene.floors, arena: scene.arena });
+      const text = JSON.stringify({
+        walls: scene.walls,
+        torches: scene.torches,
+        props: scene.props,
+        terrain: scene.terrain,
+        floors: scene.floors,
+        arena: scene.arena,
+      });
       assert.equal(fingerprint(text), expected, `masmorra mudou em ${key}`);
     }
   });
@@ -700,14 +774,18 @@ describe("gerador de cena: masmorra", () => {
       assert.equal(reached.count(), scene.walkable.count(), `casa sem caminho em ${label}`);
       assert.ok(scene.arena.side >= (size === "small" ? 6 : 8), `arena pequena em ${label}`);
       for (let row = scene.arena.row; row < scene.arena.row + scene.arena.side; row++)
-        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++) assert.ok(scene.walkable.get(col, row), `arena fora do chão em ${label}`);
+        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++)
+          assert.ok(scene.walkable.get(col, row), `arena fora do chão em ${label}`);
     }
   });
 
   it("portas entre duas casas de chão; chão fechado por parede; nenhuma parede enterrada na rocha", () => {
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
-      assert.ok(scene.walls.some((wall) => wall.door), `sem porta em ${label}`);
+      assert.ok(
+        scene.walls.some((wall) => wall.door),
+        `sem porta em ${label}`,
+      );
       assertClosed(scene, label);
     }
   });
@@ -718,13 +796,18 @@ describe("gerador de cena: masmorra", () => {
       assert.ok(scene.walls.length <= 420, `paredes demais em ${label}`);
       assert.ok(Object.keys(scene.terrain).length <= 280, `terreno demais em ${label}`);
       for (const wall of scene.walls)
-        for (const point of [wall.from, wall.to]) assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
+        for (const point of [wall.from, wall.to])
+          assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
       for (let row = 0; row < scene.rows; row++)
         for (let col = 0; col < scene.cols; col++) {
           const weights = Object.values(terrainAt(scene.terrain, col + 0.5, row + 0.5)).reduce((total, value) => total + value, 0);
           assert.ok(weights > 0, `casa sem terreno em ${label}`);
           if (scene.walkable.get(col, row))
-            assert.equal(floorAt(scene.floors, col * TERRAIN_FINE + TERRAIN_FINE / 2, row * TERRAIN_FINE + TERRAIN_FINE / 2).material, "flagstone", `chão sem piso em ${label}`);
+            assert.equal(
+              floorAt(scene.floors, col * TERRAIN_FINE + TERRAIN_FINE / 2, row * TERRAIN_FINE + TERRAIN_FINE / 2).material,
+              "flagstone",
+              `chão sem piso em ${label}`,
+            );
         }
     }
   });
@@ -732,7 +815,10 @@ describe("gerador de cena: masmorra", () => {
   it("mais salas no nível alto", () => {
     for (const size of SCENE_SIZE_IDS) {
       const doorsAt = (level: Level) =>
-        SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [level, 1, 0], seed }).walls.filter((wall) => wall.door).length, 0);
+        SEEDS.reduce(
+          (total, seed) => total + generateScene({ kind: "dungeon", size, levels: [level, 1, 0], seed }).walls.filter((wall) => wall.door).length,
+          0,
+        );
       assert.ok(doorsAt(2) > doorsAt(0), `nível de salas sem efeito em ${size}`);
     }
   });
@@ -792,7 +878,8 @@ describe("gerador de cena: luz e enfeites da masmorra", () => {
 
   it("mais enfeites no nível alto", () => {
     for (const size of SCENE_SIZE_IDS) {
-      const propsAt = (level: Level) => SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [1, level, 0], seed }).props.length, 0);
+      const propsAt = (level: Level) =>
+        SEEDS.reduce((total, seed) => total + generateScene({ kind: "dungeon", size, levels: [1, level, 0], seed }).props.length, 0);
       assert.ok(propsAt(2) > propsAt(0), `nível de enfeites sem efeito em ${size}`);
     }
   });
@@ -831,13 +918,18 @@ describe("gerador de cena: entrada da masmorra", () => {
       const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index), door: undefined }));
       assert.ok(!touchesWall(center, radius, walls), `escada na parede ou porta em ${label}`);
       const { arena } = scene;
-      const nearArena = center.x > arena.col - radius && center.x < arena.col + arena.side + radius && center.y > arena.row - radius && center.y < arena.row + arena.side + radius;
+      const nearArena =
+        center.x > arena.col - radius &&
+        center.x < arena.col + arena.side + radius &&
+        center.y > arena.row - radius &&
+        center.y < arena.row + arena.side + radius;
       assert.ok(!nearArena, `escada na área de luta em ${label}`);
       for (const prop of scene.props) {
         const room = radius + PROP_DEFAULTS[prop.kind].foot * prop.size;
         assert.ok((prop.col - center.x) ** 2 + (prop.row - center.y) ** 2 >= room * room, `${prop.kind} em cima da escada em ${label}`);
       }
-      for (const torch of scene.torches) assert.ok((torch.col - center.x) ** 2 + (torch.row - center.y) ** 2 >= radius * radius, `arandela em cima da escada em ${label}`);
+      for (const torch of scene.torches)
+        assert.ok((torch.col - center.x) ** 2 + (torch.row - center.y) ** 2 >= radius * radius, `arandela em cima da escada em ${label}`);
     }
   });
 
@@ -912,7 +1004,8 @@ describe("gerador de cena: caverna", () => {
       assert.equal(reached.count(), scene.walkable.count(), `casa sem caminho em ${label}`);
       assert.ok(scene.arena.side >= (size === "small" ? 6 : 8), `arena de ${scene.arena.side} em ${label}`);
       for (let row = scene.arena.row; row < scene.arena.row + scene.arena.side; row++)
-        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++) assert.ok(scene.walkable.get(col, row), `arena fora do chão em ${label}`);
+        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++)
+          assert.ok(scene.walkable.get(col, row), `arena fora do chão em ${label}`);
       assertClosed(scene, label);
     }
   });
@@ -920,12 +1013,16 @@ describe("gerador de cena: caverna", () => {
   it("sem escada: paredes diagonais, nenhuma curta demais, todas válidas e dentro dos tetos", () => {
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
-      assert.ok(scene.walls.some((wall) => wall.from.col !== wall.to.col && wall.from.row !== wall.to.row), `sem diagonal em ${label}`);
+      assert.ok(
+        scene.walls.some((wall) => wall.from.col !== wall.to.col && wall.from.row !== wall.to.row),
+        `sem diagonal em ${label}`,
+      );
       assert.ok(scene.walls.length <= 420, `${scene.walls.length} paredes em ${label}`);
       assert.ok(Object.keys(scene.terrain).length <= 280, `terreno demais em ${label}`);
       for (const wall of scene.walls) {
         assert.deepEqual(parseWall(wall), wall, `parede em ${label}`);
-        for (const point of [wall.from, wall.to]) assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
+        for (const point of [wall.from, wall.to])
+          assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
       }
     }
   });
@@ -935,7 +1032,8 @@ describe("gerador de cena: caverna", () => {
       for (let row = 0; row < scene.rows; row++)
         for (let col = 0; col < scene.cols; col++) {
           const kind = scene.ground.get(col, row);
-          if (scene.walkable.get(col, row)) assert.ok(kind === "stone" || kind === "stoneLight" || kind === "waterShallow", `${kind} no chão em ${size} ${levels} ${seed}`);
+          if (scene.walkable.get(col, row))
+            assert.ok(kind === "stone" || kind === "stoneLight" || kind === "waterShallow", `${kind} no chão em ${size} ${levels} ${seed}`);
           else assert.equal(kind, "rock", `${size} ${levels} ${seed} em ${col},${row}`);
         }
   });
@@ -1065,7 +1163,14 @@ describe("gerador de cena: caverna", () => {
       const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
       const { arena } = scene;
       assert.ok(
-        scene.torches.some((torch) => torch.style === "campfire" && torch.col >= arena.col && torch.col <= arena.col + arena.side && torch.row >= arena.row && torch.row <= arena.row + arena.side),
+        scene.torches.some(
+          (torch) =>
+            torch.style === "campfire" &&
+            torch.col >= arena.col &&
+            torch.col <= arena.col + arena.side &&
+            torch.row >= arena.row &&
+            torch.row <= arena.row + arena.side,
+        ),
         `sem fogueira na área de luta em ${label}`,
       );
       if (levels[0] >= 1) assert.ok(scene.torches.filter((torch) => torch.style === "campfire").length >= 2, `sem a segunda fogueira em ${label}`);
@@ -1083,7 +1188,12 @@ describe("gerador de cena: caverna", () => {
       for (const cell of queue) distances[cell.row * scene.cols + cell.col] = 0;
       for (let head = 0; head < queue.length; head++) {
         const cell = queue[head];
-        for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (const [stepCol, stepRow] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
           const next = { col: cell.col + stepCol, row: cell.row + stepRow };
           if (!scene.walkable.get(next.col, next.row) || distances[next.row * scene.cols + next.col] >= 0) continue;
           distances[next.row * scene.cols + next.col] = distances[cell.row * scene.cols + cell.col] + 1;
@@ -1116,9 +1226,11 @@ describe("gerador de cena: caverna", () => {
         const inArena = prop.col >= arena.col && prop.col <= arena.col + arena.side && prop.row >= arena.row && prop.row <= arena.row + arena.side;
         assert.ok(!(prop.blocks && inArena), `${prop.kind} tapa a área de luta em ${label}`);
         const foot = PROP_DEFAULTS[prop.kind].foot * prop.size;
-        for (const torch of scene.torches) assert.ok(Math.hypot(torch.col - prop.col, torch.row - prop.row) >= foot + 0.3, `${prop.kind} em cima da luz em ${label}`);
+        for (const torch of scene.torches)
+          assert.ok(Math.hypot(torch.col - prop.col, torch.row - prop.row) >= foot + 0.3, `${prop.kind} em cima da luz em ${label}`);
         for (const stair of scene.stairs)
-          for (const point of stair.points) assert.ok(Math.hypot(point.x - prop.col, point.y - prop.row) >= foot + stair.width / 2, `${prop.kind} na escada em ${label}`);
+          for (const point of stair.points)
+            assert.ok(Math.hypot(point.x - prop.col, point.y - prop.row) >= foot + stair.width / 2, `${prop.kind} na escada em ${label}`);
       }
       for (let first = 0; first < scene.props.length; first++)
         for (let second = first + 1; second < scene.props.length; second++) {
@@ -1129,14 +1241,16 @@ describe("gerador de cena: caverna", () => {
         }
     }
     for (const size of SCENE_SIZE_IDS) {
-      const propsAt = (level: Level) => SEEDS.reduce((total, seed) => total + generateScene({ kind: "cave", size, levels: caveLevels({ clutter: level }), seed }).props.length, 0);
+      const propsAt = (level: Level) =>
+        SEEDS.reduce((total, seed) => total + generateScene({ kind: "cave", size, levels: caveLevels({ clutter: level }), seed }).props.length, 0);
       assert.ok(propsAt(2) > propsAt(0) && propsAt(0) > 0, `nível de enfeites sem efeito em ${size}`);
     }
   });
 
   it("mais água no nível alto de Água; mais chão no nível alto de Salões", () => {
     for (const size of SCENE_SIZE_IDS) {
-      const sum = (levels: Level[], measure: (scene: GeneratedScene) => number) => SEEDS.reduce((total, seed) => total + measure(generateScene({ kind: "cave", size, levels, seed })), 0);
+      const sum = (levels: Level[], measure: (scene: GeneratedScene) => number) =>
+        SEEDS.reduce((total, seed) => total + measure(generateScene({ kind: "cave", size, levels, seed })), 0);
       const water = (scene: GeneratedScene) => scene.ground.count("waterShallow");
       assert.ok(sum(caveLevels({ water: 2 }), water) > sum(caveLevels({ water: 0 }), water), `água sem efeito em ${size}`);
       const floor = (scene: GeneratedScene) => scene.walkable.count();
@@ -1165,7 +1279,10 @@ describe("gerador de cena: caverna", () => {
         for (const point of ladder.points) assert.ok(above.walkable.get(Math.floor(point.x), Math.floor(point.y)), `escada fora do chão em ${label}`);
         const walls = above.walls.map((wall, index) => ({ ...wall, id: String(index) }));
         const [foot, top] = ladder.points;
-        assert.ok(!walls.some((wall) => segmentsMeet(foot, top, { x: wall.from.col, y: wall.from.row }, { x: wall.to.col, y: wall.to.row })), `escada cruza parede em ${label}`);
+        assert.ok(
+          !walls.some((wall) => segmentsMeet(foot, top, { x: wall.from.col, y: wall.from.row }, { x: wall.to.col, y: wall.to.row })),
+          `escada cruza parede em ${label}`,
+        );
         assert.ok(!touchesFrame(above), `chão na moldura por cima em ${label}`);
         const side = generateScene({ kind: "cave", size, levels: caveLevels({ entrance: 2 }), seed });
         assert.equal(side.stairs.length, 0, `escada pelo lado em ${label}`);
@@ -1190,12 +1307,12 @@ describe("gerador de cena: taverna", () => {
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
       assert.equal(scene.wallStyle, "wood");
-      assert.equal(scene.indoor, true);
       const reached = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row });
       assert.equal(reached.count(), scene.walkable.count(), `casa sem caminho em ${label}`);
       assert.ok(scene.arena.side >= (size === "small" ? 6 : 8), `arena de ${scene.arena.side} em ${label}`);
       for (let row = scene.arena.row; row < scene.arena.row + scene.arena.side; row++)
-        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++) assert.equal(scene.ground.get(col, row), "plank", `arena fora do salão em ${label}`);
+        for (let col = scene.arena.col; col < scene.arena.col + scene.arena.side; col++)
+          assert.equal(scene.ground.get(col, row), "plank", `arena fora do salão em ${label}`);
       const inArena = (col: number, row: number) =>
         col >= scene.arena.col && col <= scene.arena.col + scene.arena.side && row >= scene.arena.row && row <= scene.arena.row + scene.arena.side;
       for (const prop of scene.props) assert.ok(!prop.blocks || !inArena(prop.col, prop.row), `${prop.kind} tapando a área de luta em ${label}`);
@@ -1210,7 +1327,8 @@ describe("gerador de cena: taverna", () => {
       const count = (role: string) => places.filter((place) => place.role === role).length;
       assert.ok(count("counter") >= 1, `sem balcão em ${label}`);
       assert.ok(count("fireplace") >= 1, `sem lareira em ${label}`);
-      assert.ok(count("seat") >= 4, `${count("seat")} assentos em ${label}`);
+      // cada banco da mesa comprida conta como dois lugares
+      assert.ok(count("seat") + 2 * count("bench") >= 4, `${count("seat")} assentos e ${count("bench")} bancos em ${label}`);
       const tables = places.filter((place) => place.role === "table");
       for (const seat of places.filter((place) => place.role === "seat"))
         assert.ok(
@@ -1234,13 +1352,25 @@ describe("gerador de cena: taverna", () => {
       assert.ok(scene.props.length <= 560, `${scene.props.length} objetos em ${label}`);
       for (const wall of scene.walls) {
         assert.deepEqual(parseWall(wall), wall, `parede em ${label}`);
-        for (const point of [wall.from, wall.to]) assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
+        for (const point of [wall.from, wall.to])
+          assert.ok(point.col >= 0 && point.row >= 0 && point.col <= scene.cols && point.row <= scene.rows, `parede fora em ${label}`);
       }
       for (const prop of scene.props) assert.deepEqual(parseProp(prop), prop, `objeto em ${label}`);
       for (const torch of scene.torches) assert.deepEqual(parseMapTorch(torch), torch, `tocha em ${label}`);
+      // A porta da frente: de um lado o salão (sem passar outra porta até a área de luta), do outro o quintal ou a
+      // varanda que dá nele (B-48).
       const { perWall } = wallSteps(scene);
-      const kinds = (step: Step) => [scene.ground.get(step.first.col, step.first.row), scene.ground.get(step.second.col, step.second.row)];
-      const frontDoor = scene.walls.some((wall, index) => wall.door && perWall[index].some((step) => kinds(step).includes("packedEarth") && kinds(step).some((kind) => kind === "plank" || kind === "carpet")));
+      const hall = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row }, { doorsBlock: true });
+      const outside = yardReach(scene);
+      const frontDoor = scene.walls.some(
+        (wall, index) =>
+          wall.door &&
+          perWall[index].some(
+            (step) =>
+              (hall.get(step.first.col, step.first.row) && outside.get(step.second.col, step.second.row)) ||
+              (hall.get(step.second.col, step.second.row) && outside.get(step.first.col, step.first.row)),
+          ),
+      );
       assert.ok(frontDoor, `sem porta da frente em ${label}`);
       let yardOnFrame = false;
       for (let row = 0; row < scene.rows; row++)
@@ -1249,7 +1379,7 @@ describe("gerador de cena: taverna", () => {
           if (onFrame && scene.ground.get(col, row) === "packedEarth") yardOnFrame = true;
           const kind = scene.ground.get(col, row);
           assert.equal(scene.walkable.get(col, row), kind !== "rock", `andável errado em ${col},${row} em ${label}`);
-          assert.ok(["plank", "carpet", "packedEarth", "rock"].includes(kind), `${kind} na taverna em ${label}`);
+          assert.ok(["plank", "carpet", "packedEarth", "grass", "grassDry", "dirt"].includes(kind), `${kind} na taverna em ${label}`);
         }
       assert.ok(yardOnFrame, `quintal sem chegar na moldura em ${label}`);
     }
@@ -1258,11 +1388,149 @@ describe("gerador de cena: taverna", () => {
   it("mais cômodos, mais portas; mais mobília, mais mesas", () => {
     for (const size of SCENE_SIZE_IDS)
       for (const seed of SEEDS) {
-        const doors = (chambers: Level) => generateScene({ kind: "tavern", size, levels: tavernLevels({ chambers }), seed }).walls.filter((wall) => wall.door).length;
+        const doors = (chambers: Level) =>
+          generateScene({ kind: "tavern", size, levels: tavernLevels({ chambers }), seed }).walls.filter((wall) => wall.door).length;
         assert.ok(doors(2) > doors(0), `portas em ${size} ${seed}`);
-        const tables = (furniture: Level) => placesOf(generateScene({ kind: "tavern", size, levels: tavernLevels({ furniture }), seed })).filter((place) => place.role === "table").length;
+        const tables = (furniture: Level) =>
+          placesOf(generateScene({ kind: "tavern", size, levels: tavernLevels({ furniture }), seed })).filter(
+            (place) => place.role === "table" || place.role === "longTable",
+          ).length;
         assert.ok(tables(2) > tables(0), `mesas em ${size} ${seed}`);
       }
+  });
+
+  it("prédio por blocos num pátio (B-48): do tamanho do mapa, salão com teto, contorno variado, varandas", () => {
+    /** Casas do salão, no máximo, por tamanho (o salão não cresce com o mapa: sobra para cômodos e pátio). */
+    const HALL_MAX: Record<SceneSize, number> = { small: 210, medium: 330, large: 420 };
+    let porches = 0;
+    for (const size of SCENE_SIZE_IDS) {
+      const ofSize = cases.filter((item) => item.size === size);
+      const outlines = new Set<string>();
+      let shaped = 0;
+      for (const { levels, seed, scene } of ofSize) {
+        const label = `${size} ${levels} ${seed}`;
+        // O prédio: tábua e tapete que não se alcançam do pátio sem passar porta (a varanda fica de fora).
+        const outside = yardReach(scene);
+        const cells: string[] = [];
+        let [left, top, right, bottom] = [scene.cols, scene.rows, -1, -1];
+        let porch = false;
+        let patio = 0;
+        for (let row = 0; row < scene.rows; row++)
+          for (let col = 0; col < scene.cols; col++) {
+            const kind = scene.ground.get(col, row);
+            if (kind !== "plank" && kind !== "carpet") {
+              patio++;
+              continue;
+            }
+            if (outside.get(col, row)) {
+              porch = true;
+              continue;
+            }
+            cells.push(`${col},${row}`);
+            [left, top, right, bottom] = [Math.min(left, col), Math.min(top, row), Math.max(right, col), Math.max(bottom, row)];
+          }
+        const box = (right - left + 1) * (bottom - top + 1);
+        const map = scene.cols * scene.rows;
+        assert.ok(box >= map * 0.22 && box <= map * 0.8, `prédio de ${box} casas num mapa de ${map} em ${label}`);
+        assert.ok(patio >= map * 0.25, `pátio de ${patio} casas em ${label}`);
+        const hall = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row }, { doorsBlock: true });
+        assert.ok(hall.count() <= HALL_MAX[size], `salão de ${hall.count()} casas em ${label}`);
+        if (cells.length < box) shaped++;
+        if (porch) porches++;
+        outlines.add(fingerprint(cells.join(";")));
+      }
+      assert.ok(shaped >= ofSize.length / 2, `${shaped} de ${ofSize.length} com forma em ${size}`);
+      assert.ok(outlines.size >= ofSize.length * 0.6, `${outlines.size} contornos em ${size}`);
+    }
+    assert.ok(porches >= 4, `${porches} varandas`);
+  });
+
+  it("janelas e luz de fora (B-47): cena aberta; janelas só na parede do prédio com o pátio, no meio de trecho reto e longe de porta; o telhado cobre o prédio e não o pátio", () => {
+    const insidePolygon = (x: number, y: number, polygon: number[]) => {
+      let inside = false;
+      for (let index = 0, previous = polygon.length - 2; index < polygon.length; previous = index, index += 2) {
+        const [x1, y1, x2, y2] = [polygon[index], polygon[index + 1], polygon[previous], polygon[previous + 1]];
+        if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) inside = !inside;
+      }
+      return inside;
+    };
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      assert.equal(scene.indoor, false, `cena fechada em ${label}`);
+      const isIndoors = (col: number, row: number) => {
+        if (col < 0 || row < 0 || col >= scene.cols || row >= scene.rows) return false;
+        const kind = scene.ground.get(col, row);
+        return kind === "plank" || kind === "carpet";
+      };
+      const windows = scene.walls.filter((wall) => wall.window);
+      assert.ok(windows.length >= (size === "small" ? 2 : 4), `${windows.length} janelas em ${label}`);
+      for (const window of windows) {
+        const horizontal = window.from.row === window.to.row;
+        assert.equal(Math.abs(window.to.col - window.from.col) + Math.abs(window.to.row - window.from.row), 1, `janela de mais de uma casa em ${label}`);
+        const low = { col: Math.min(window.from.col, window.to.col), row: Math.min(window.from.row, window.to.row) };
+        const [before, after] = horizontal
+          ? [
+              { col: low.col, row: low.row - 1 },
+              { col: low.col, row: low.row },
+            ]
+          : [
+              { col: low.col - 1, row: low.row },
+              { col: low.col, row: low.row },
+            ];
+        // Um lado no prédio, o outro no pátio (não na varanda, que também é de tábua).
+        assert.notEqual(
+          isIndoors(before.col, before.row),
+          isIndoors(after.col, after.row),
+          `janela fora da parede de fora em ${label} (${low.col},${low.row})`,
+        );
+        // Nas duas pontas, a parede segue reta e lisa: nem canto, nem parede de dentro encontrando, nem porta.
+        for (const end of [window.from, window.to]) {
+          const touching = scene.walls.filter(
+            (wall) => wall !== window && [wall.from, wall.to].some((point) => point.col === end.col && point.row === end.row),
+          );
+          assert.ok(touching.length > 0, `janela solta em ${label}`);
+          for (const wall of touching) {
+            assert.equal(wall.from.row === wall.to.row, horizontal, `janela no canto em ${label} (${end.col},${end.row})`);
+            assert.ok(!wall.door && !wall.window, `janela encostada em porta ou janela em ${label}`);
+          }
+        }
+      }
+      // O telhado invisível (cômodos fechados) cobre a área de luta e deixa o pátio de fora.
+      const rooms = wallRooms(
+        scene.walls.map((wall, index): Wall => ({ ...wall, id: `w${index}` })),
+        scene.wallStyle,
+      );
+      const covered = (x: number, y: number) => rooms.some((room) => insidePolygon(x, y, room));
+      const arenaMiddle = scene.arena.side / 2;
+      assert.ok(covered(scene.arena.col + arenaMiddle, scene.arena.row + arenaMiddle), `salão sem telhado em ${label}`);
+      for (let row = 0; row < scene.rows; row += 3)
+        for (let col = 0; col < scene.cols; col += 3)
+          if (scene.ground.get(col, row) === "packedEarth") assert.ok(!covered(col + 0.5, row + 0.5), `pátio com telhado em ${label} (${col},${row})`);
+    }
+  });
+
+  it("com muitos cômodos, os quartos ficam dos dois lados do salão ou atrás e do lado, não num canto só (B-48)", () => {
+    for (const { size, levels, seed, scene } of cases.filter((item) => item.levels[0] === 2 && item.size !== "small")) {
+      const label = `${size} ${levels} ${seed}`;
+      const hall = walkFrom(scene, { col: scene.arena.col, row: scene.arena.row }, { doorsBlock: true });
+      const outside = yardReach(scene);
+      let [hallLeft, hallTop, hallRight, hallBottom] = [scene.cols, scene.rows, -1, -1];
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++)
+          if (hall.get(col, row))
+            [hallLeft, hallTop, hallRight, hallBottom] = [Math.min(hallLeft, col), Math.min(hallTop, row), Math.max(hallRight, col), Math.max(hallBottom, row)];
+      const sides = new Set<string>();
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) {
+          const kind = scene.ground.get(col, row);
+          if ((kind !== "plank" && kind !== "carpet") || hall.get(col, row) || outside.get(col, row)) continue;
+          if (col < hallLeft) sides.add("left");
+          else if (col > hallRight) sides.add("right");
+          else if (row < hallTop) sides.add("back");
+          else if (row > hallBottom) sides.add("front");
+        }
+      assert.ok(sides.size >= 2, `cômodos só em ${[...sides]} em ${label}`);
+    }
   });
 
   it("a prévia é a cena criada sem a pintura do chão", () => {
@@ -1293,18 +1561,23 @@ describe("gerador de cena: taverna", () => {
     }
   });
 
-  it("luz: braseiro na lareira, até 40, no chão, arandela presa e o resto fora da parede; nenhuma casa fora do alcance (sem passar parede nem porta)", () => {
+  it("luz: lareira de pedra com arandela do lado, até 40, no chão, arandela presa e o resto fora da parede; nenhuma casa de dentro longe do miolo de uma luz (sem passar parede nem porta)", () => {
     const TAVERN_LIGHTS = new Set(["brazier", "candles", "candelabra", "oilLamp", "lantern", "sconce"]);
     for (const { size, levels, seed, scene } of cases) {
       const label = `${size} ${levels} ${seed}`;
       assert.ok(scene.torches.length >= 1 && scene.torches.length <= 40, `${scene.torches.length} luzes em ${label}`);
       const walls = scene.walls.map((wall, index) => ({ ...wall, id: String(index) }));
       const fireplaces = placesOf(scene).filter((place) => place.role === "fireplace");
-      for (const fireplace of fireplaces)
+      for (const fireplace of fireplaces) {
         assert.ok(
-          scene.torches.some((torch) => torch.style === "brazier" && (torch.col - fireplace.col) ** 2 + (torch.row - fireplace.row) ** 2 < 1),
-          `lareira sem braseiro em ${label}`,
+          scene.props.some((prop) => prop.kind === "fireplace" && Math.hypot(prop.col - fireplace.col, prop.row - fireplace.row) < 0.05),
+          `lugar da lareira sem lareira em ${label}`,
         );
+        assert.ok(
+          scene.torches.some((torch) => torch.style === "sconce" && Math.hypot(torch.col - fireplace.col, torch.row - fireplace.row) < 1.6),
+          `lareira sem arandela do lado em ${label}`,
+        );
+      }
       for (const torch of scene.torches) {
         assert.ok(TAVERN_LIGHTS.has(torch.style), `${torch.style} na taverna em ${label}`);
         assert.ok(scene.walkable.get(Math.floor(torch.col), Math.floor(torch.row)), `luz fora do chão em ${label}`);
@@ -1338,12 +1611,16 @@ describe("gerador de cena: taverna", () => {
           }
           area++;
         }
-      // Toda casa dentro do alcance (em linha reta) de uma luz do mesmo pedaço.
+      // Toda casa de tábua ou tapete (o prédio e a varanda) perto do miolo (em linha reta) de uma luz do mesmo pedaço
+      // (B-48): no fim do alcance a luz já é quase escuro. O pátio segue o relógio (B-47).
       for (let row = 0; row < scene.rows; row++)
         for (let col = 0; col < scene.cols; col++) {
-          if (!scene.walkable.get(col, row)) continue;
+          const kind = scene.ground.get(col, row);
+          if (kind !== "plank" && kind !== "carpet") continue;
           const sameArea = scene.torches.filter((torch) => areas[Math.floor(torch.row) * scene.cols + Math.floor(torch.col)] === areas[row * scene.cols + col]);
-          const lit = sameArea.some((torch) => Math.hypot(torch.col - col - 0.5, torch.row - row - 0.5) <= (TAVERN_LIGHT_REACH[torch.style] ?? 0) + 1e-9);
+          const lit = sameArea.some(
+            (torch) => Math.hypot(torch.col - col - 0.5, torch.row - row - 0.5) <= (TAVERN_LIGHT_REACH[torch.style] ?? 0) * TAVERN_LIGHT_COVER + 1e-9,
+          );
           assert.ok(lit, `casa ${col},${row} no escuro em ${label}`);
         }
     }
@@ -1360,19 +1637,21 @@ describe("gerador de cena: taverna", () => {
         assert.ok(!touchesWall({ x: prop.col, y: prop.row }, 0.8, doors), `${prop.kind} na porta em ${label}`);
         const foot = PROP_DEFAULTS[prop.kind].foot * prop.size;
         for (const torch of scene.torches) {
-          if (torch.style === "candles" && prop.kind === "table") continue;
+          if (torch.style === "candles" && (TABLE_KINDS.has(prop.kind) || prop.kind === "tableware")) continue;
           assert.ok(Math.hypot(torch.col - prop.col, torch.row - prop.row) >= foot + 0.3, `${prop.kind} em cima da luz ${torch.style} em ${label}`);
         }
       }
       for (const torch of scene.torches.filter((item) => item.style === "candles"))
         assert.ok(
-          scene.props.some((prop) => prop.kind === "table" && Math.hypot(prop.col - torch.col, prop.row - torch.row) < 0.3),
+          scene.props.some((prop) => TABLE_KINDS.has(prop.kind) && Math.hypot(prop.col - torch.col, prop.row - torch.row) < 0.3),
           `velas sem mesa em ${label}`,
         );
       for (let first = 0; first < scene.props.length; first++)
         for (let second = first + 1; second < scene.props.length; second++) {
           const one = scene.props[first];
           const other = scene.props[second];
+          // a louça fica de propósito em cima do móvel
+          if (one.kind === "tableware" || other.kind === "tableware") continue;
           const room = PROP_DEFAULTS[one.kind].foot * one.size + PROP_DEFAULTS[other.kind].foot * other.size;
           assert.ok(Math.hypot(one.col - other.col, one.row - other.row) >= room, `${one.kind} encavalado com ${other.kind} em ${label}`);
         }
@@ -1392,9 +1671,100 @@ describe("gerador de cena: taverna", () => {
     }
   });
 
+  it("mobília de taverna (B-49): balcão de pedaços com as pontas, banquetas, mesas redondas e compridas com bancos, lareira, prateleira, chope, fogão e bancada", () => {
+    let longTables = 0;
+    let taps = 0;
+    let tablewares = 0;
+    for (const { size, levels, seed, scene } of cases) {
+      const label = `${size} ${levels} ${seed}`;
+      const places = placesOf(scene);
+      const near = (place: { col: number; row: number }, prop: { col: number; row: number }, reach: number) =>
+        Math.hypot(prop.col - place.col, prop.row - place.row) < reach;
+      const variantOf = (prop: { kind: keyof typeof PROP_VARIANTS; seed: number }) => (prop.seed % 997) % (PROP_VARIANTS[prop.kind] ?? 1);
+      // o balcão: um pedaço por casa, encostados (tamanho 1), ponta esquerda e direita nos extremos e meio no resto
+      const counter = places.find((place) => place.role === "counter");
+      assert.ok(counter?.length, `taverna sem balcão em ${label}`);
+      // em ordem ao longo do balcão, da esquerda para a direita de quem está na frente dele (o giro diz para onde)
+      const quarter = Math.round(counter.rotation / 90) % 4;
+      const alongOf = (prop: { col: number; row: number }) => [prop.col, prop.row, -prop.col, -prop.row][quarter];
+      const pieces = scene.props.filter((prop) => prop.kind === "counter").sort((one, other) => alongOf(one) - alongOf(other));
+      assert.equal(pieces.length, counter.length, `balcão com pedaço faltando em ${label}`);
+      for (const piece of pieces) assert.equal(piece.size, 1, `pedaço do balcão de outro tamanho em ${label}`);
+      const ends = pieces.map((piece) => variantOf({ kind: "counter", seed: piece.seed }));
+      assert.deepEqual(
+        ends,
+        pieces.map((_, index) => (index === 0 ? 1 : index === pieces.length - 1 ? 2 : 0)),
+        `pontas do balcão em ${label}`,
+      );
+      // banquetas: altas na frente do balcão, baixas em volta das mesas redondas
+      for (const stool of scene.props.filter((prop) => prop.kind === "stool")) {
+        const byCounter = pieces.some((piece) => near(piece, stool, 1.05));
+        assert.equal(variantOf({ kind: "stool", seed: stool.seed }), byCounter ? 0 : 1, `banqueta de altura errada em ${label}`);
+      }
+      // nada da mobília de antes no lugar da nova
+      assert.ok(!scene.props.some((prop) => prop.kind === "table" || prop.kind === "shelf"), `mesa ou estante de antes em ${label}`);
+      // mesa comprida com dois bancos, um de cada lado; sem banquetas
+      for (const table of places.filter((place) => place.role === "longTable")) {
+        longTables++;
+        assert.ok(
+          scene.props.some((prop) => prop.kind === "longTable" && near(table, prop, 0.05)),
+          `lugar da mesa comprida vazio em ${label}`,
+        );
+        const benches = places.filter((place) => place.role === "bench" && near(table, place, 0.8));
+        assert.equal(benches.length, 2, `mesa comprida sem os dois bancos em ${label}`);
+      }
+      for (const [role, kind] of [
+        ["fireplace", "fireplace"],
+        ["shelf", "bottleShelf"],
+        ["stove", "kitchenStove"],
+        ["tap", "aleCask"],
+      ] as const)
+        for (const place of places.filter((item) => item.role === role))
+          assert.ok(
+            scene.props.some((prop) => prop.kind === kind && near(place, prop, 0.05)),
+            `${role} sem ${kind} em ${label}`,
+          );
+      if (places.some((place) => place.role === "tap")) taps++;
+      // louça: logo depois do móvel em que está, no mesmo lugar, giro e tamanho, com o arranjo dele
+      const arrangement: Partial<Record<string, number>> = { roundTable: 0, longTable: 1, counter: 2 };
+      scene.props.forEach((prop, index) => {
+        if (prop.kind !== "tableware") return;
+        tablewares++;
+        const under = scene.props[index - 1];
+        assert.ok(under && arrangement[under.kind] !== undefined, `louça sem móvel embaixo em ${label}`);
+        assert.deepEqual([prop.col, prop.row, prop.size, prop.rotation], [under.col, under.row, under.size, under.rotation], `louça fora do móvel em ${label}`);
+        assert.equal(variantOf({ kind: "tableware", seed: prop.seed }), arrangement[under.kind], `louça com o arranjo de outro móvel em ${label}`);
+      });
+      if (places.some((place) => place.role === "stove"))
+        assert.ok(
+          places.some((place) => place.role === "worktable"),
+          `cozinha sem bancada em ${label}`,
+        );
+    }
+    assert.ok(longTables > 0, "nenhuma mesa comprida em todos os casos");
+    assert.ok(tablewares > 0, "nenhuma louça em todos os casos");
+    // os barris de chope ficam de fora só quando a parede de trás não tem lugar longe das portas
+    assert.ok(taps >= cases.length * 0.85, `barris de chope em só ${taps} de ${cases.length}`);
+  });
+
   it("trocar a tabela de mobília não mexe na planta nem nos lugares", () => {
     const crate: readonly FurniturePiece[] = [{ prop: "crate" }];
-    const allCrates: TavernFurniture = { table: crate, seat: crate, counter: crate, fireplace: crate, shelf: crate, bed: crate, barrel: crate, storage: crate, stove: crate };
+    const allCrates: TavernFurniture = {
+      table: crate,
+      seat: crate,
+      counter: crate,
+      fireplace: crate,
+      shelf: crate,
+      bed: crate,
+      barrel: crate,
+      storage: crate,
+      stove: crate,
+      lantern: crate,
+      longTable: crate,
+      bench: crate,
+      tap: crate,
+      worktable: crate,
+    };
     assert.deepEqual(Object.keys(allCrates).sort(), [...TAVERN_ROLES].sort());
     for (const size of SCENE_SIZE_IDS)
       for (const seed of SEEDS) {
@@ -1405,7 +1775,27 @@ describe("gerador de cena: taverna", () => {
         assert.deepEqual(fake.walls, today.walls);
         assert.equal(JSON.stringify(fake.ground), JSON.stringify(today.ground));
         assert.deepEqual(fake.places, today.places);
-        assert.ok(fake.props.length > 0 && fake.props.every((prop) => prop.kind === "crate"), `${size} ${seed}`);
+        // A mobília vira caixote; o pátio (árvores, poço, carroça) não sai da tabela e fica como estava.
+        const furnitureKinds = new Set([
+          "roundTable",
+          "longTable",
+          "bench",
+          "stool",
+          "counter",
+          "fireplace",
+          "bottleShelf",
+          "aleCask",
+          "kitchenStove",
+          "kitchenTable",
+          "bed",
+        ]);
+        assert.ok(
+          fake.props.some((prop) => prop.kind === "crate"),
+          `${size} ${seed}`,
+        );
+        assert.ok(!fake.props.some((prop) => furnitureKinds.has(prop.kind)), `mobília de hoje na tabela trocada em ${size} ${seed}`);
+        const patioOf = (scene: GeneratedScene) => scene.props.filter((prop) => ["tree", "pine", "well", "cart"].includes(prop.kind));
+        assert.deepEqual(patioOf(fake), patioOf(today), `pátio mudou com a tabela em ${size} ${seed}`);
         assert.notDeepEqual(fake.props, today.props);
       }
   });
@@ -1498,7 +1888,8 @@ describe("gerador de cena: floresta", () => {
   it("mais árvores no nível alto de Árvores; mais enfeites no alto de Enfeites; mata de verdade no normal", () => {
     for (const size of SCENE_SIZE_IDS)
       for (const seed of SEEDS) {
-        const count = (levels: Level[], wanted: (kind: string) => boolean) => generateScene({ kind: "forest", size, levels, seed }).props.filter((prop) => wanted(prop.kind)).length;
+        const count = (levels: Level[], wanted: (kind: string) => boolean) =>
+          generateScene({ kind: "forest", size, levels, seed }).props.filter((prop) => wanted(prop.kind)).length;
         const isTree = (kind: string) => TREES.has(kind);
         const isClutter = (kind: string) => !TREES.has(kind) && kind !== "bush";
         assert.ok(count([2, 1], isTree) > count([0, 1], isTree), `árvores em ${size} ${seed}`);
@@ -1582,7 +1973,8 @@ describe("gerador de cena: clareira", () => {
       const reached = reachableFrom(paths, start);
       let onFrame = false;
       for (let row = 0; row < scene.rows; row++)
-        for (let col = 0; col < scene.cols; col++) if (reached.get(col, row) && (col === 0 || row === 0 || col === scene.cols - 1 || row === scene.rows - 1)) onFrame = true;
+        for (let col = 0; col < scene.cols; col++)
+          if (reached.get(col, row) && (col === 0 || row === 0 || col === scene.cols - 1 || row === scene.rows - 1)) onFrame = true;
       assert.ok(onFrame, `trilha não chega na borda em ${label}`);
     }
   });
@@ -1706,7 +2098,8 @@ describe("gerador de cena: campo", () => {
         assert.ok(squaredToPath(scene, prop.col, prop.row) >= 1.5 * 1.5, `${prop.kind} colada na estrada em ${size} ${levels} ${seed}`);
     for (const size of SCENE_SIZE_IDS)
       for (const seed of SEEDS) {
-        const count = (levels: Level[], kinds: readonly string[]) => generateScene({ kind: "field", size, levels, seed }).props.filter((prop) => kinds.includes(prop.kind)).length;
+        const count = (levels: Level[], kinds: readonly string[]) =>
+          generateScene({ kind: "field", size, levels, seed }).props.filter((prop) => kinds.includes(prop.kind)).length;
         assert.ok(count([2, 1, 1], ["tree", "pine"]) > count([0, 1, 1], ["tree", "pine"]), `árvores em ${size} ${seed}`);
         assert.ok(count([1, 2, 1], ["boulder", "stones"]) > count([1, 0, 1], ["boulder", "stones"]), `pedras em ${size} ${seed}`);
         assert.ok(count([1, 1, 2], ["tallGrass", "flowers"]) > count([1, 1, 0], ["tallGrass", "flowers"]), `enfeites em ${size} ${seed}`);
@@ -1814,7 +2207,12 @@ describe("gerador de cena: campo com rio", () => {
       for (const boat of rowboats) {
         const col = Math.floor(boat.col);
         const row = Math.floor(boat.row);
-        const besideBank = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([stepCol, stepRow]) => !WATER.has(scene.ground.get(col + stepCol, row + stepRow)));
+        const besideBank = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([stepCol, stepRow]) => !WATER.has(scene.ground.get(col + stepCol, row + stepRow)));
         assert.ok(besideBank, `barco longe da margem em ${label}`);
       }
     }
@@ -1827,7 +2225,8 @@ describe("gerador de cena: campo com rio", () => {
       assertOutdoorPaint(scene, label);
       for (let row = 0; row < scene.rows; row++)
         for (let col = 0; col < scene.cols; col++)
-          if (WATER.has(scene.ground.get(col, row))) assert.equal(reliefAt(scene.relief, col * TERRAIN_FINE + 2, row * TERRAIN_FINE + 2).level, 0, `outeiro na água em ${label}`);
+          if (WATER.has(scene.ground.get(col, row)))
+            assert.equal(reliefAt(scene.relief, col * TERRAIN_FINE + 2, row * TERRAIN_FINE + 2).level, 0, `outeiro na água em ${label}`);
     }
   });
 
@@ -1884,13 +2283,28 @@ describe("gerador de cena: costa", () => {
       const seaSide = sides.find((side) => edgeCells(scene, side).every((kind) => kind === "sea"));
       assert.ok(seaSide, `sem mar numa borda comprida em ${label}`);
       const opposite = sides.find((side) => side !== seaSide) ?? sides[0];
-      assert.ok(edgeCells(scene, opposite).every((kind) => kind !== "sea"), `mar na borda oposta em ${label}`);
+      assert.ok(
+        edgeCells(scene, opposite).every((kind) => kind !== "sea"),
+        `mar na borda oposta em ${label}`,
+      );
       for (let row = 0; row < scene.rows; row++)
         for (let col = 0; col < scene.cols; col++) {
           if (scene.ground.get(col, row) !== "sea") continue;
-          for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          for (const [stepCol, stepRow] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
             const next = scene.ground.get(col + stepCol, row + stepRow);
-            assert.ok(!["grass", "grassDry", "dirt", "packedEarth"].includes(next) || col + stepCol < 0 || row + stepRow < 0 || col + stepCol >= scene.cols || row + stepRow >= scene.rows, `mar encostado na grama em ${col},${row} em ${label}`);
+            assert.ok(
+              !["grass", "grassDry", "dirt", "packedEarth"].includes(next) ||
+                col + stepCol < 0 ||
+                row + stepRow < 0 ||
+                col + stepCol >= scene.cols ||
+                row + stepRow >= scene.rows,
+              `mar encostado na grama em ${col},${row} em ${label}`,
+            );
           }
         }
     }
@@ -1904,7 +2318,8 @@ describe("gerador de cena: costa", () => {
       const { arena } = scene;
       assert.ok(arena.side >= (size === "small" ? 6 : 8), `arena de ${arena.side} em ${label}`);
       for (let row = arena.row; row < arena.row + arena.side; row++)
-        for (let col = arena.col; col < arena.col + arena.side; col++) assert.ok(!["sea", "plank"].includes(scene.ground.get(col, row)), `arena no mar ou no píer em ${label}`);
+        for (let col = arena.col; col < arena.col + arena.side; col++)
+          assert.ok(!["sea", "plank"].includes(scene.ground.get(col, row)), `arena no mar ou no píer em ${label}`);
       assert.equal(walkFrom(scene, { col: arena.col, row: arena.row }).count(), scene.walkable.count(), `chão sem caminho em ${label}`);
       const paths = scene.paths ?? new CellGrid(0, 0);
       assert.ok(scene.props.length <= OUTDOOR_PROP_BUDGET, `${scene.props.length} objetos em ${label}`);
@@ -1939,16 +2354,28 @@ describe("gerador de cena: costa", () => {
         sails += scene.props.filter((prop) => prop.kind === "sailboat").length;
       }
       const planks: { col: number; row: number }[] = [];
-      for (let row = 0; row < scene.rows; row++) for (let col = 0; col < scene.cols; col++) if (scene.ground.get(col, row) === "plank") planks.push({ col, row });
+      for (let row = 0; row < scene.rows; row++)
+        for (let col = 0; col < scene.cols; col++) if (scene.ground.get(col, row) === "plank") planks.push({ col, row });
       if (planks.length === 0) continue;
       piers++;
       const neighbors = new Set<string>();
       for (const { col, row } of planks) {
-        for (const [stepCol, stepRow] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) neighbors.add(scene.ground.get(col + stepCol, row + stepRow));
+        for (const [stepCol, stepRow] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ])
+          neighbors.add(scene.ground.get(col + stepCol, row + stepRow));
         assert.equal(floorAt(scene.floors, col * TERRAIN_FINE + 2, row * TERRAIN_FINE + 2).material, "plank", `píer sem piso em ${label}`);
       }
       assert.ok(neighbors.has("sand") && neighbors.has("sea"), `píer não liga areia e mar em ${label}`);
-      const boatBeside = scene.props.some((prop) => prop.kind === "rowboat" && groundAt(scene, prop.col, prop.row) === "sea" && planks.some(({ col, row }) => (col + 0.5 - prop.col) ** 2 + (row + 0.5 - prop.row) ** 2 <= 2.5 * 2.5));
+      const boatBeside = scene.props.some(
+        (prop) =>
+          prop.kind === "rowboat" &&
+          groundAt(scene, prop.col, prop.row) === "sea" &&
+          planks.some(({ col, row }) => (col + 0.5 - prop.col) ** 2 + (row + 0.5 - prop.row) ** 2 <= 2.5 * 2.5),
+      );
       assert.ok(boatBeside, `sem barco ao lado do píer em ${label}`);
     }
     assert.ok(piers >= cases.length * 0.75, `só ${piers} de ${cases.length} com píer`);
@@ -2001,7 +2428,8 @@ describe("gerador de cena: mar", () => {
         if (!scene.walkable.get(col, row) || seen.get(col, row)) continue;
         const part = walkFrom(scene, { col, row });
         sizes.push(part.count());
-        for (let partRow = 0; partRow < scene.rows; partRow++) for (let partCol = 0; partCol < scene.cols; partCol++) if (part.get(partCol, partRow)) seen.set(partCol, partRow, true);
+        for (let partRow = 0; partRow < scene.rows; partRow++)
+          for (let partCol = 0; partCol < scene.cols; partCol++) if (part.get(partCol, partRow)) seen.set(partCol, partRow, true);
       }
     return sizes;
   };
@@ -2028,14 +2456,19 @@ describe("gerador de cena: mar", () => {
       const label = `${size} ${levels} ${seed}`;
       assert.equal(scene.indoor, false);
       assert.equal(scene.torches.length, 0);
-      for (let col = 0; col < scene.cols; col++) assert.ok(scene.ground.get(col, 0) === "sea" && scene.ground.get(col, scene.rows - 1) === "sea", `terra na borda em ${label}`);
-      for (let row = 0; row < scene.rows; row++) assert.ok(scene.ground.get(0, row) === "sea" && scene.ground.get(scene.cols - 1, row) === "sea", `terra na borda em ${label}`);
+      for (let col = 0; col < scene.cols; col++)
+        assert.ok(scene.ground.get(col, 0) === "sea" && scene.ground.get(col, scene.rows - 1) === "sea", `terra na borda em ${label}`);
+      for (let row = 0; row < scene.rows; row++)
+        assert.ok(scene.ground.get(0, row) === "sea" && scene.ground.get(scene.cols - 1, row) === "sea", `terra na borda em ${label}`);
       const { arena } = scene;
       assert.ok(arena.side >= (size === "small" ? 6 : 8), `arena de ${arena.side} em ${label}`);
       for (let row = arena.row; row < arena.row + arena.side; row++)
         for (let col = arena.col; col < arena.col + arena.side; col++) assert.notEqual(scene.ground.get(col, row), "sea", `arena no mar em ${label}`);
       const [arenaPart, ...others] = landParts(scene);
-      assert.ok(others.every((part) => part < arenaPart), `ilhota maior que a ilha da arena em ${label}`);
+      assert.ok(
+        others.every((part) => part < arenaPart),
+        `ilhota maior que a ilha da arena em ${label}`,
+      );
     }
   });
 
@@ -2117,7 +2550,10 @@ describe("gerar cena (ação)", () => {
     assert.deepEqual(withoutIds(stored.props), preview.props);
     assert.equal(preview.stairs.length, 1, "entrada por cima");
     assert.deepEqual(withoutIds(stored.stairs), preview.stairs);
-    assert.ok(stored.stairs.every((stair) => stair.id.length > 0), "escada com id");
+    assert.ok(
+      stored.stairs.every((stair) => stair.id.length > 0),
+      "escada com id",
+    );
     assert.deepEqual(stored.terrain, preview.terrain);
     assert.deepEqual(stored.floors, preview.floors);
     assert.deepEqual(stored.map.frame, { cols: 45, rows: 30, style: "stone" });
@@ -2125,7 +2561,11 @@ describe("gerar cena (ação)", () => {
     assert.equal(stored.map.image, null);
     assert.equal(stored.map.grid, undefined, "grid quadrado");
     assert.equal(stored.weather.indoor, true);
-    assert.equal(new Set([...stored.walls, ...stored.torches, ...stored.props].map((item) => item.id)).size, stored.walls.length + stored.torches.length + stored.props.length, "ids únicos");
+    assert.equal(
+      new Set([...stored.walls, ...stored.torches, ...stored.props].map((item) => item.id)).size,
+      stored.walls.length + stored.torches.length + stored.props.length,
+      "ids únicos",
+    );
 
     assert.ok((await act(gm, "scene:switch", { id: sceneId })).ok);
     assert.equal(game().battle.walls.length, preview.walls.length);
@@ -2143,7 +2583,10 @@ describe("gerar cena (ação)", () => {
     assert.equal(preview.bridges.length, 1);
     assert.deepEqual(withoutIds(stored.bridges), preview.bridges);
     assert.deepEqual(withoutIds(stored.currents), preview.currents);
-    assert.ok([...stored.bridges, ...stored.currents].every((item) => item.id.length > 0), "sem id");
+    assert.ok(
+      [...stored.bridges, ...stored.currents].every((item) => item.id.length > 0),
+      "sem id",
+    );
     assert.notEqual(stored.weather.indoor, true, "ao ar livre");
   });
 

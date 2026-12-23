@@ -59,6 +59,19 @@ async function bootServer(): Promise<RunningServer> {
   return server;
 }
 
+/**
+ * Endereço da própria mesa (o servidor desta máquina). Compara a origem, não o começo do texto: com a mesa na
+ * `:3000`, `http://localhost:30001` também começa com `http://localhost:3000`.
+ */
+function isTableUrl(url: string): boolean {
+  if (!server) return false;
+  try {
+    return new URL(url).origin === new URL(server.local).origin;
+  } catch {
+    return false;
+  }
+}
+
 function splash(error?: string) {
   void win?.loadFile(path.join(__dirname, "splash.html"), { query: error ? { error } : {} });
 }
@@ -68,10 +81,7 @@ async function openTable() {
   splash();
   try {
     const running = await bootServer();
-    // Trava do gerador na 2.18 (B-50 tira): `--gerador` libera a janela neste computador (`client/src/components/sceneGenLock.ts`).
-    const tableUrl = new URL(running.local);
-    if (args.includes("--gerador")) tableUrl.searchParams.set("gerador", "liberar");
-    await win?.loadURL(tableUrl.toString());
+    await win?.loadURL(running.local);
   } catch (err) {
     splash(err instanceof ConfigError ? `${err.message}\n${HELP}` : (err as Error).message);
   }
@@ -94,7 +104,7 @@ function createWindow() {
   // Links externos (ex.: ajuda) abrem no navegador; a janela só navega dentro da mesa.
   // Exceção: o log de rolagens em janela própria (para arrastar a outro monitor), que é a própria mesa.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (server && url.startsWith(server.local) && new URL(url).searchParams.get("janela") === "log") {
+    if (isTableUrl(url) && new URL(url).searchParams.get("janela") === "log") {
       return {
         action: "allow",
         overrideBrowserWindowOptions: { minWidth: 280, minHeight: 240, backgroundColor: "#141218", autoHideMenuBar: true },
@@ -104,12 +114,15 @@ function createWindow() {
     return { action: "deny" };
   });
   win.webContents.on("did-create-window", (child) => {
-    // A janela do log não abre outras nem navega para fora da mesa.
+    // A janela do log não abre outras nem navega para fora da mesa. Dentro da mesa, sim (B-55): o Electron avisa
+    // `will-navigate` também do primeiro carregamento dela (`/?janela=log`), e barrar tudo deixava a janela vazia.
     child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-    child.webContents.on("will-navigate", (event) => event.preventDefault());
+    child.webContents.on("will-navigate", (event, url) => {
+      if (!isTableUrl(url)) event.preventDefault();
+    });
   });
   win.webContents.on("will-navigate", (event, url) => {
-    if (server && !url.startsWith(server.local)) event.preventDefault();
+    if (server && !isTableUrl(url)) event.preventDefault();
   });
   // A janela caiu (memória, placa de vídeo…): o jogo continua no servidor, aqui no processo principal, então
   // recarregar a mesa devolve tudo (o mestre segue mestre pelo localhost).

@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Divider, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconPencil, IconX } from "@tabler/icons-react";
-import { LIMITS, SPELL_LEVELS, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
+import { LIMITS, SPELL_LEVELS, elementFor, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { t as tr, useT } from "../i18n";
@@ -164,27 +164,29 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
 
       {adding && <SpellForm c={c} onClose={() => setAdding(false)} />}
 
-      {spells.length === 0
-        ? !adding && (
-            <Text size="xs" c="dimmed">
-              {t("magic.none")}
-            </Text>
-          )
-        : wide
-          ? // Ficha completa: um bloco por círculo, em duas colunas.
-            <SimpleGrid cols={2} spacing="lg" verticalSpacing="sm">
-              {[...new Set(spells.map((s) => s.level))]
-                .sort((a, b) => a - b)
-                .map((l) => (
-                  <Stack key={l} gap={6}>
-                    <Text size="xs" fw={700} c="bronze.4">
-                      {l === 0 ? t("magic.cantrips") : t("magic.circle", { n: l })}
-                    </Text>
-                    {spells.filter((s) => s.level === l).map((s) => row(s, false))}
-                  </Stack>
-                ))}
-            </SimpleGrid>
-          : spells.map((s) => row(s, true))}
+      {spells.length === 0 ? (
+        !adding && (
+          <Text size="xs" c="dimmed">
+            {t("magic.none")}
+          </Text>
+        )
+      ) : wide ? (
+        // Ficha completa: um bloco por círculo, em duas colunas.
+        <SimpleGrid cols={2} spacing="lg" verticalSpacing="sm">
+          {[...new Set(spells.map((s) => s.level))]
+            .sort((a, b) => a - b)
+            .map((l) => (
+              <Stack key={l} gap={6}>
+                <Text size="xs" fw={700} c="bronze.4">
+                  {l === 0 ? t("magic.cantrips") : t("magic.circle", { n: l })}
+                </Text>
+                {spells.filter((s) => s.level === l).map((s) => row(s, false))}
+              </Stack>
+            ))}
+        </SimpleGrid>
+      ) : (
+        spells.map((s) => row(s, true))
+      )}
     </Stack>
   );
 }
@@ -202,6 +204,8 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
   const [damage, setDamage] = useState(spell?.damage ?? "");
   const [bonus, setBonus] = useState<string | number>(spell?.bonus ?? "");
   const [element, setElement] = useState<AttackElement | null>(spell?.element ?? null);
+  // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o botão da ficha rola cura.
+  const healing = elementFor({ name, element: element ?? undefined, spell: true }) === "cura";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -255,12 +259,12 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
             <NumberInput label={t("magic.bonus")} placeholder="+5" allowDecimal={false} min={-20} max={40} value={bonus} onChange={setBonus} />
           </Tooltip>
           <TextInput
-            label={t("magic.damage")}
-            placeholder="8d6"
+            label={t(healing ? "magic.heal" : "magic.damage")}
+            placeholder={healing ? "1d8+3" : "8d6"}
             maxLength={LIMITS.dice.exprLength}
             value={damage}
             onChange={(e) => setDamage(e.currentTarget.value)}
-            aria-label={t("magic.damageLabel")}
+            aria-label={t(healing ? "magic.healLabel" : "magic.damageLabel")}
           />
         </Group>
         <TextInput

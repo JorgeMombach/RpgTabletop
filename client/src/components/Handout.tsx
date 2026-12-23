@@ -99,7 +99,13 @@ export function HandoutPanel() {
           </Button>
         </Group>
       )}
-      <TextInput label={t("handout.titleLabel")} placeholder={t("handout.titlePlaceholder")} maxLength={LIMITS.handoutTitle} value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
+      <TextInput
+        label={t("handout.titleLabel")}
+        placeholder={t("handout.titlePlaceholder")}
+        maxLength={LIMITS.handoutTitle}
+        value={title}
+        onChange={(e) => setTitle(e.currentTarget.value)}
+      />
       <Textarea
         label={t("handout.text")}
         placeholder={t("handout.textPlaceholder")}

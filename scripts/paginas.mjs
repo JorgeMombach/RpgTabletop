@@ -9,9 +9,22 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const FOLDERS = [join(root, "docs", "design"), join(root, "client", "public", "terreno"), join(root, "client", "public", "objetos"), join(root, "client", "public", "cursors")];
+const FOLDERS = [
+  join(root, "docs", "design"),
+  join(root, "client", "public", "terreno"),
+  join(root, "client", "public", "objetos"),
+  join(root, "client", "public", "cursors"),
+];
 const PORT = Number(process.env.PORT ?? 5197);
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml",".md": "text/markdown; charset=utf-8" };
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".md": "text/markdown; charset=utf-8",
+};
 
 /** O primeiro arquivo com esse nome nas pastas servidas (nunca fora delas). */
 async function find(name) {

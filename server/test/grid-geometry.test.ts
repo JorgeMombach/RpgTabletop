@@ -25,8 +25,7 @@ import {
 const ROOT3 = Math.sqrt(3);
 const SIZE_LIST = Object.keys(SIZES) as Size[];
 const keyOf = (cell: GridPos) => `${cell.col},${cell.row}`;
-const close = (actual: number, expected: number, message?: string) =>
-  assert.ok(Math.abs(actual - expected) < 1e-9, message ?? `${actual} ≠ ${expected}`);
+const close = (actual: number, expected: number, message?: string) => assert.ok(Math.abs(actual - expected) < 1e-9, message ?? `${actual} ≠ ${expected}`);
 
 const SAMPLE_POSITIONS: GridPos[] = [
   { col: 0, row: 0 },
@@ -55,7 +54,10 @@ describe("geometria do grid", () => {
       { pos: { col: 2, row: 7 } },
     ];
     assert.deepEqual(occupiedCells(combatants, "square"), blockedCells(combatants));
-    const occupied = [{ col: 1, row: 0 }, { col: 0, row: 1 }];
+    const occupied = [
+      { col: 1, row: 0 },
+      { col: 0, row: 1 },
+    ];
     for (const size of [undefined, ...SIZE_LIST]) {
       assert.deepEqual(
         freeSpotNear({ col: 0, row: 0 }, occupied, size, "square"),
@@ -119,12 +121,40 @@ describe("geometria do grid", () => {
         for (const a of parityPositions) for (const b of parityPositions) assert.equal(geo.distance(a, b), geo.distance(b, a));
       });
 
+      // B-65: cada seta soma 1 na coluna ou na linha (BattleMap.tsx). No hex isso dá uma direção reta (← → nas pontas
+      // para cima, ↑ ↓ no lado em cima) e, na outra, o zigue-zague entre as duas diagonais, aprovado pelo dono.
+      it("hex: as setas andam uma casa; uma direção reta e a outra em zigue-zague", () => {
+        for (const pos of parityPositions) {
+          const start = geo.center(pos);
+          // Na mesma fileira: anda 1 inteiro, sem sair da fileira.
+          for (const sign of [-1, 1]) {
+            const side = flip ? { col: pos.col, row: pos.row + sign } : { col: pos.col + sign, row: pos.row };
+            assert.equal(geo.distance(pos, side), 1);
+            close(along(geo.center(side)) - along(start), sign);
+            close(across(geo.center(side)) - across(start), 0);
+          }
+          // Trocando de fileira: cada passo é uma diagonal (meio hex para um lado) e dois passos voltam ao mesmo eixo.
+          for (const sign of [-1, 1]) {
+            const once = flip ? { col: pos.col + sign, row: pos.row } : { col: pos.col, row: pos.row + sign };
+            const twice = flip ? { col: pos.col + 2 * sign, row: pos.row } : { col: pos.col, row: pos.row + 2 * sign };
+            assert.equal(geo.distance(pos, once), 1);
+            assert.equal(geo.distance(once, twice), 1);
+            close(Math.abs(along(geo.center(once)) - along(start)), 0.5);
+            close(along(geo.center(twice)), along(start));
+            close(across(geo.center(twice)) - across(start), sign * ROOT3);
+          }
+        }
+      });
+
       it("hex: formas dos tamanhos", () => {
         for (const pos of parityPositions) {
           for (const size of [undefined, "tiny", "small", "medium"] as const) assert.deepEqual(geo.footprint(pos, size), [pos]);
           const large = geo.footprint(pos, "large");
           assert.equal(large.length, 3);
-          assert.ok(large.some((cell) => keyOf(cell) === keyOf(pos)), "contém pos");
+          assert.ok(
+            large.some((cell) => keyOf(cell) === keyOf(pos)),
+            "contém pos",
+          );
           for (const a of large) for (const b of large) if (a !== b) assert.equal(geo.distance(a, b), 1, "triângulo");
           const huge = geo.footprint(pos, "huge");
           assert.deepEqual(new Set(huge.map(keyOf)), new Set([pos, ...geo.neighbors(pos)].map(keyOf)));
@@ -157,7 +187,10 @@ describe("geometria do grid", () => {
         const blocker = geo.footprint(start, "large")[2];
         const spot = freeSpotNear(start, [blocker], "large", kind);
         const taken = new Set([keyOf(blocker)]);
-        assert.ok(geo.footprint(spot, "large").every((cell) => !taken.has(keyOf(cell))), "forma inteira livre");
+        assert.ok(
+          geo.footprint(spot, "large").every((cell) => !taken.has(keyOf(cell))),
+          "forma inteira livre",
+        );
         assert.ok(geo.distance(start, spot) <= 2, "perto de onde estava");
         assert.notDeepEqual(spot, start);
       });
@@ -176,7 +209,10 @@ describe("geometria do grid", () => {
 
       it("hex: encaixe da área", () => {
         const random = sequence(0.13, 0.71, 0.42, 0.95, 0.06, 0.58, 0.33, 0.87);
-        for (const pos of [{ col: 1, row: 1 }, { col: 4, row: 3 }]) {
+        for (const pos of [
+          { col: 1, row: 1 },
+          { col: 4, row: 3 },
+        ]) {
           const center = geo.center(pos);
           const allowed = [center, ...geo.polygon(pos)];
           for (let i = 0; i < 4; i++) {

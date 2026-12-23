@@ -2,6 +2,7 @@ import { DAY_MINUTES, LIGHT_PRESETS, LIGHTS, LIMITS, WEATHERS, lightBand, type L
 import { fail, requireInt, requireNumber } from "../validate";
 import { defaultWeather } from "../weather";
 import { requireGm } from "./combatants";
+import { followWeatherSound } from "./sound";
 import type { HandlerMap } from "./types";
 
 function weatherKind(raw: unknown): WeatherId | null {
@@ -54,8 +55,11 @@ export const weatherHandlers: HandlerMap = {
     if (payload?.indoor === true) next.indoor = true;
     else if (payload?.indoor !== undefined && !indoorOf(payload.indoor)) delete next.indoor;
     next.light = lightBand(next.minutes, next.moon, next.indoor);
-    // Clima novo: relâmpagos com semente nova (a mesma para todos).
-    if (next.kind !== w.kind) next.startedAt = Date.now();
+    // Clima novo: relâmpagos com semente nova (a mesma para todos); o som do clima acompanha (B-53).
+    if (next.kind !== w.kind) {
+      next.startedAt = Date.now();
+      followWeatherSound(store, w.kind, next.kind);
+    }
     // Relógio único (B-32): girar o relógio do céu move a hora do jogo (no mesmo dia).
     store.game.clock.minutes = next.minutes;
     // `next` sem `indoor` (cena aberta de novo) não apagaria o de `w` no Object.assign.

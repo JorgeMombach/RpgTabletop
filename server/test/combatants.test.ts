@@ -81,7 +81,10 @@ describe("mobs", () => {
     assert.equal(game().battle.mobs.length, 2);
 
     assert.ok((await act(g, "mob:restore", { id: ids[1] })).ok);
-    assert.deepEqual(game().battle.mobs.map((m) => m.id), ids);
+    assert.deepEqual(
+      game().battle.mobs.map((m) => m.id),
+      ids,
+    );
     assert.equal(mob(ids[1]).hp, 7, "volta com a vida que tinha");
   });
 

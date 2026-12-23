@@ -1,4 +1,4 @@
-import type { AttackElement } from "@rpg/shared";
+import type { AttackElement, InventoryItem } from "./types";
 
 /** De onde vem o efeito de ataque (B-30): o nome da arma ou magia, o elemento escolhido na ficha e se é magia. */
 export interface AimSource {
@@ -25,9 +25,94 @@ const KEYWORDS: readonly (readonly [AttackElement, readonly string[]])[] = [
   ["necrotico", ["necro", "sombr", "shadow", "morte", "death", "muerte", "vampir", "drain", "dreno", "chill", "arrepi"]],
   ["psiquico", ["psiqu", "psychic", "mental", "mind"]],
   ["forca", ["forca", "force", "fuerza", "missil", "missile", "misil", "arcan", "eldritch", "mistic", "mystic"]],
-  ["perfuracao", ["arco", "bow", "besta", "crossbow", "flecha", "arrow", "lanca", "spear", "adaga", "dagger", "punhal", "dardo", "dart", "rapier", "florete", "estoque", "tridente", "trident", "pique", "pike", "azagaia", "javelin", "mordida", "bite", "ferrao", "sting", "chifre", "horn", "ballista"]],
-  ["impacto", ["maca", "mace", "martelo", "hammer", "clava", "club", "bordao", "cajado", "staff", "funda", "sling", "mangual", "flail", "soco", "punch", "unarmed", "desarmad", "pancada", "slam", "cauda", "tail", "pedra", "rock", "porrete"]],
-  ["corte", ["espada", "sword", "machad", "axe", "cimitarra", "scimitar", "foice", "sickle", "glaive", "alabarda", "halberd", "garra", "claw", "chicote", "whip", "katana", "lamina", "blade", "faca", "knife"]],
+  [
+    "perfuracao",
+    [
+      "arco",
+      "bow",
+      "besta",
+      "crossbow",
+      "flecha",
+      "arrow",
+      "lanca",
+      "spear",
+      "adaga",
+      "dagger",
+      "punhal",
+      "dardo",
+      "dart",
+      "rapier",
+      "florete",
+      "estoque",
+      "tridente",
+      "trident",
+      "pique",
+      "pike",
+      "azagaia",
+      "javelin",
+      "mordida",
+      "bite",
+      "ferrao",
+      "sting",
+      "chifre",
+      "horn",
+      "ballista",
+    ],
+  ],
+  [
+    "impacto",
+    [
+      "maca",
+      "mace",
+      "martelo",
+      "hammer",
+      "clava",
+      "club",
+      "bordao",
+      "cajado",
+      "staff",
+      "funda",
+      "sling",
+      "mangual",
+      "flail",
+      "soco",
+      "punch",
+      "unarmed",
+      "desarmad",
+      "pancada",
+      "slam",
+      "cauda",
+      "tail",
+      "pedra",
+      "rock",
+      "porrete",
+    ],
+  ],
+  [
+    "corte",
+    [
+      "espada",
+      "sword",
+      "machad",
+      "axe",
+      "cimitarra",
+      "scimitar",
+      "foice",
+      "sickle",
+      "glaive",
+      "alabarda",
+      "halberd",
+      "garra",
+      "claw",
+      "chicote",
+      "whip",
+      "katana",
+      "lamina",
+      "blade",
+      "faca",
+      "knife",
+    ],
+  ],
 ];
 
 /** Armas compostas do inglês (greataxe, longbow, warhammer…): casam também pelo fim da palavra ("Justice" não é gelo). */
@@ -49,4 +134,12 @@ export function elementFor(source: AimSource): AttackElement {
   const words = wordsOf(source.name ?? "");
   const guess = KEYWORDS.find(([, keys]) => keys.some((key) => words.some((word) => word.startsWith(key) || (SUFFIXES.has(key) && word.endsWith(key)))));
   return guess?.[0] ?? (source.spell ? "forca" : "corte");
+}
+
+/**
+ * Item de cura (B-67): tem dado (`damage`) e o efeito é cura, escolhido na ficha ou pelo nome ("Poção de cura").
+ * Só ele tem *Usar*, que rola a cura e tira 1 da quantidade.
+ */
+export function isHealingItem(item: Pick<InventoryItem, "name" | "damage" | "element">): boolean {
+  return !!item.damage && elementFor({ name: item.name, element: item.element, spell: false }) === "cura";
 }

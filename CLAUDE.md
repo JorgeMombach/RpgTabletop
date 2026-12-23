@@ -14,6 +14,7 @@ npm run dev          # servidor :3999 + Vite :5173 (mestre: localhost:5173)
 npm run typecheck    # tsc em shared, server, client e desktop
 npm test             # testes do servidor (node:test + socket.io-client); um arquivo: npx tsx --test server/test/<x>.test.ts
 npm run build        # dist/server.cjs (esbuild) + dist/public (client)
+npm run format       # Prettier (ts, tsx, js, mjs, cjs, json, css); format:check só confere (roda no CI)
 npm run paginas      # páginas de teste visual de docs/design em http://127.0.0.1:5197/
 npm run app          # compila e abre o app do mestre (Electron) sem empacotar
 npm run package      # app do SO atual em release/ (electron-builder)
@@ -21,6 +22,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 
 ## Pronto é
 
+- **`npm run format` rodado antes de passar os comandos de commit ao dono** (o `format:check` do CI recusa código fora do padrão). Formatou algo? Rode typecheck e testes de novo.
 - `npm run typecheck` e `npm test` passando. Mexeu em build/empacotamento: `npm run build` (e `npm run package` se tocou `scripts/package.mjs`, `desktop/` ou `server/src/start.ts`).
 - Correção ou regra nova: teste que falha antes e passa depois.
 - Mudança que aparece na tela: conferida no app, com foto de antes e depois para o dono aprovar (skill `teste-visual`).

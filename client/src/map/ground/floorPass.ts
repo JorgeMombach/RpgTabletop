@@ -8,15 +8,7 @@ import {
   type FloorChunks,
   type FloorMaterial,
 } from "@rpg/shared";
-import {
-  bindTextures,
-  createTexture,
-  ProgramCache,
-  uniformOf,
-  useVertices,
-  vertexBuffer,
-  type GroundView,
-} from "./glKit";
+import { bindTextures, createTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView } from "./glKit";
 import { floorFragment, MAX_CARPETS } from "./floorShader";
 import { faceLight, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
@@ -123,7 +115,17 @@ export class FloorPass {
       for (const key of [...changed, ...removed]) {
         const [x, y] = key.split(",").map(Number);
         const bytes = this.chunkCache.get(key)?.bytes ?? new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, (x - cx) * TERRAIN_CHUNK_SIDE + 1, (y - cy) * TERRAIN_CHUNK_SIDE + 1, TERRAIN_CHUNK_SIDE, TERRAIN_CHUNK_SIDE, gl.RED_INTEGER, gl.UNSIGNED_BYTE, bytes);
+        gl.texSubImage2D(
+          gl.TEXTURE_2D,
+          0,
+          (x - cx) * TERRAIN_CHUNK_SIDE + 1,
+          (y - cy) * TERRAIN_CHUNK_SIDE + 1,
+          TERRAIN_CHUNK_SIDE,
+          TERRAIN_CHUNK_SIDE,
+          gl.RED_INTEGER,
+          gl.UNSIGNED_BYTE,
+          bytes,
+        );
       }
     } else {
       this.release();
@@ -134,7 +136,10 @@ export class FloorPass {
         if (!bytes) continue;
         const [x, y] = key.split(",").map(Number);
         for (let j = 0; j < TERRAIN_CHUNK_SIDE; j++) {
-          data.set(bytes.subarray(j * TERRAIN_CHUNK_SIDE, (j + 1) * TERRAIN_CHUNK_SIDE), ((y - cy) * TERRAIN_CHUNK_SIDE + j + 1) * width + (x - cx) * TERRAIN_CHUNK_SIDE + 1);
+          data.set(
+            bytes.subarray(j * TERRAIN_CHUNK_SIDE, (j + 1) * TERRAIN_CHUNK_SIDE),
+            ((y - cy) * TERRAIN_CHUNK_SIDE + j + 1) * width + (x - cx) * TERRAIN_CHUNK_SIDE + 1,
+          );
         }
       }
       const texture = createTexture(
@@ -210,7 +215,19 @@ export class FloorPass {
     );
     const carpets = new Float32Array(MAX_CARPETS * 4);
     carpets.set([-halfCols, -halfRows, halfCols, halfRows]);
-    this.drawLayers({ texture, origin: [-side / 2, -side / 2], size: [side, side] }, new Set([material]), carpets, material === "carpet" ? 1 : 0, view, width, height, scene, stone, null, blank);
+    this.drawLayers(
+      { texture, origin: [-side / 2, -side / 2], size: [side, side] },
+      new Set([material]),
+      carpets,
+      material === "carpet" ? 1 : 0,
+      view,
+      width,
+      height,
+      scene,
+      stone,
+      null,
+      blank,
+    );
     gl.deleteTexture(texture);
     return true;
   }
@@ -234,9 +251,7 @@ export class FloorPass {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const material of FLOOR_MATERIALS) {
       if (!present.has(material)) continue;
-      const program = this.programs.get(material, () =>
-        floorFragment(material),
-      );
+      const program = this.programs.get(material, () => floorFragment(material));
       if (!program) continue;
       gl.useProgram(program.program);
       useVertices(gl, this.triangle);
@@ -258,19 +273,8 @@ export class FloorPass {
       gl.uniform2f(uniformOf(gl, program, "uFloorSize"), ...uploaded.size);
       gl.uniform4fv(uniformOf(gl, program, "uCarpets[0]"), carpets);
       gl.uniform1i(uniformOf(gl, program, "uCarpetCount"), carpetCount);
-      gl.uniform4f(
-        uniformOf(gl, program, "uMapGrid"),
-        view.offsetX,
-        view.offsetY,
-        view.cellPx,
-        0,
-      );
-      gl.uniform3f(
-        uniformOf(gl, program, "uStage"),
-        view.stageX,
-        view.stageY,
-        view.scale,
-      );
+      gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
+      gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
       gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);
       gl.uniform2f(uniformOf(gl, program, "uCanvas"), width, height);
       gl.uniform3f(uniformOf(gl, program, "uLightDir"), ...light.direction);

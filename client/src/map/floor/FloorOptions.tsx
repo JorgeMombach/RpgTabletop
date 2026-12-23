@@ -1,15 +1,4 @@
-import {
-  Box,
-  Button,
-  ColorSwatch,
-  Group,
-  SegmentedControl,
-  SimpleGrid,
-  Slider,
-  Text,
-  Tooltip,
-  UnstyledButton,
-} from "@mantine/core";
+import { Box, Button, ColorSwatch, Group, SegmentedControl, SimpleGrid, Slider, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
 import { FLOOR_MATERIALS, FLOOR_ON_WATER, LIMITS, type FloorStroke } from "@rpg/shared";
 import { memo } from "react";
@@ -36,10 +25,7 @@ const WATER_HINT: Record<"pier" | "quay" | "landOnly", MessageKey> = {
 };
 
 /** A passada de piso com a forma dada (o material e o sentido vêm do pincel; a borracha apaga). */
-export function floorStrokeOf(
-  brush: FloorBrush,
-  shape: FloorStroke["shape"],
-): FloorStroke {
+export function floorStrokeOf(brush: FloorBrush, shape: FloorStroke["shape"]): FloorStroke {
   return {
     material: brush.mode === "erase" ? "erase" : brush.material,
     vertical: brush.vertical,
@@ -56,8 +42,7 @@ export const FloorOptions = memo(function FloorOptions() {
   const brush = useApp((s) => s.floorBrush);
   const painted = useApp((s) => Object.keys(s.floors).length > 0);
   const undoCount = useMapUndo((s) => s.floor);
-  const setBrush = (changes: Partial<FloorBrush>) =>
-    useApp.setState((s) => ({ floorBrush: { ...s.floorBrush, ...changes } }));
+  const setBrush = (changes: Partial<FloorBrush>) => useApp.setState((s) => ({ floorBrush: { ...s.floorBrush, ...changes } }));
 
   async function clearAll() {
     const ok = await confirmAction({
@@ -72,12 +57,7 @@ export const FloorOptions = memo(function FloorOptions() {
   const sized = brush.mode === "brush" || brush.mode === "erase";
   return (
     <Box>
-      <SimpleGrid
-        cols={3}
-        spacing={4}
-        role="radiogroup"
-        aria-label={t("floor.material")}
-      >
+      <SimpleGrid cols={3} spacing={4} role="radiogroup" aria-label={t("floor.material")}>
         {FLOOR_MATERIALS.map((material) => {
           const active = brush.material === material && brush.mode !== "erase";
           return (
@@ -97,14 +77,7 @@ export const FloorOptions = memo(function FloorOptions() {
               >
                 <GroundSwatch
                   sample={{ kind: "floor", id: material }}
-                  fallback={
-                    <ColorSwatch
-                      color={FLOOR_FLAT_COLOR[material]}
-                      radius="sm"
-                      w="100%"
-                      h={28}
-                    />
-                  }
+                  fallback={<ColorSwatch color={FLOOR_FLAT_COLOR[material]} radius="sm" w="100%" h={28} />}
                 />
               </UnstyledButton>
             </Tooltip>
@@ -138,10 +111,7 @@ export const FloorOptions = memo(function FloorOptions() {
         value={brush.mode}
         onChange={(value) =>
           setBrush({
-            mode:
-              value === "room" || value === "rect" || value === "erase"
-                ? value
-                : "brush",
+            mode: value === "room" || value === "rect" || value === "erase" ? value : "brush",
           })
         }
         aria-label={t("floor.mode")}
@@ -166,24 +136,11 @@ export const FloorOptions = memo(function FloorOptions() {
       )}
       <Group gap="xs" wrap="wrap" align="center" mt={8}>
         <Tooltip label={t("floor.undoTip")}>
-          <Button
-            size="compact-xs"
-            variant="default"
-            disabled={undoCount === 0}
-            leftSection={<IconArrowBackUp size={12} />}
-            onClick={() => void undo("floor")}
-          >
+          <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("floor")}>
             {t("walls.undo")}
           </Button>
         </Tooltip>
-        <Button
-          size="compact-xs"
-          variant="default"
-          color="red"
-          disabled={!painted}
-          leftSection={<IconTrash size={12} />}
-          onClick={() => void clearAll()}
-        >
+        <Button size="compact-xs" variant="default" color="red" disabled={!painted} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
           {t("floor.clear")}
         </Button>
       </Group>

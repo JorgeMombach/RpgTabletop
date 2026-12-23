@@ -48,7 +48,7 @@ describe("pincel de efeitos", () => {
     assert.notEqual(grease, fire);
 
     const [f, gr] = painted();
-    assert.equal(f.name, "", "sem nome próprio: cada tela mostra \"Fogo (pintado)\" no idioma dela");
+    assert.equal(f.name, "", 'sem nome próprio: cada tela mostra "Fogo (pintado)" no idioma dela');
     assert.equal(f.preset, "fire");
     assert.deepEqual(cellsOf(f.cells), ["1,1", "2,1", "2,2"]);
     assert.deepEqual(cellsOf(gr.cells), ["2,2", "3,3"], "tipos diferentes podem dividir a casa");

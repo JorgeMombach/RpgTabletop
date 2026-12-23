@@ -61,9 +61,7 @@ export async function startServer(config: Config, clientDist?: string): Promise<
     `  Link de mestre (outro dispositivo, não compartilhe): ${gmLink}`,
     "",
     "  Jogadores:",
-    ...(addresses.length
-      ? addresses.map((a) => `    ${a.url.padEnd(28)} ${a.label}`)
-      : ["    (nenhuma interface de rede encontrada; defina PUBLIC_URLS)"]),
+    ...(addresses.length ? addresses.map((a) => `    ${a.url.padEnd(28)} ${a.label}`) : ["    (nenhuma interface de rede encontrada; defina PUBLIC_URLS)"]),
     "",
     `  Limite: ${config.maxPlayers} jogadores`,
     "",

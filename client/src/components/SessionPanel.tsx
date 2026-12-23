@@ -95,47 +95,48 @@ export function SessionPanel() {
 
   return (
     <>
-    <Panel
-      title={t("session.title")} anchor="session"
-      aside={
-        unsaved ? (
-          <Badge color="yellow" variant="light" size="sm">
-            {t("session.unsaved")}
-          </Badge>
-        ) : savedAt ? (
-          <Badge color="copper" variant="light" size="sm">
-            {t("session.savedTime", { time: savedAt.toLocaleTimeString(useLang.getState().lang, { hour: "2-digit", minute: "2-digit" }) })}
-          </Badge>
-        ) : undefined
-      }
-    >
-      <Text size="xs" c="dimmed">
-        {t(desktop ? "session.hintApp" : "session.hintTab")}
-      </Text>
-      <Group gap="xs" grow>
-        <Button variant="default" loading={busy} leftSection={<IconDeviceFloppy size={14} />} onClick={() => void save()}>
-          {t("common.save")}
-        </Button>
-        <FileButton onChange={(f) => void load(f)} accept="application/json,.json">
-          {(props) => (
-            <Button {...props} data-tour="session-load" variant="default" loading={busy} leftSection={<IconFolderOpen size={14} />}>
-              {t("session.load")}
-            </Button>
-          )}
-        </FileButton>
-      </Group>
-      {/* Limpar campo (L8): saiu da barra do topo, onde ficava ao lado dos controles do dia a dia. */}
-      <Divider />
-      <Group justify="space-between" gap="xs" wrap="nowrap">
+      <Panel
+        title={t("session.title")}
+        anchor="session"
+        aside={
+          unsaved ? (
+            <Badge color="yellow" variant="light" size="sm">
+              {t("session.unsaved")}
+            </Badge>
+          ) : savedAt ? (
+            <Badge color="copper" variant="light" size="sm">
+              {t("session.savedTime", { time: savedAt.toLocaleTimeString(useLang.getState().lang, { hour: "2-digit", minute: "2-digit" }) })}
+            </Badge>
+          ) : undefined
+        }
+      >
         <Text size="xs" c="dimmed">
-          {t("top.clearFieldTip")}
+          {t(desktop ? "session.hintApp" : "session.hintTab")}
         </Text>
-        <Button variant="default" leftSection={<IconBrush size={14} />} onClick={() => setClearing(true)} style={{ flex: "none" }}>
-          {t("top.clearField")}
-        </Button>
-      </Group>
-    </Panel>
-    <ClearBattleDialog open={clearing} onClose={() => setClearing(false)} />
+        <Group gap="xs" grow>
+          <Button variant="default" loading={busy} leftSection={<IconDeviceFloppy size={14} />} onClick={() => void save()}>
+            {t("common.save")}
+          </Button>
+          <FileButton onChange={(f) => void load(f)} accept="application/json,.json">
+            {(props) => (
+              <Button {...props} data-tour="session-load" variant="default" loading={busy} leftSection={<IconFolderOpen size={14} />}>
+                {t("session.load")}
+              </Button>
+            )}
+          </FileButton>
+        </Group>
+        {/* Limpar campo (L8): saiu da barra do topo, onde ficava ao lado dos controles do dia a dia. */}
+        <Divider />
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <Text size="xs" c="dimmed">
+            {t("top.clearFieldTip")}
+          </Text>
+          <Button variant="default" leftSection={<IconBrush size={14} />} onClick={() => setClearing(true)} style={{ flex: "none" }}>
+            {t("top.clearField")}
+          </Button>
+        </Group>
+      </Panel>
+      <ClearBattleDialog open={clearing} onClose={() => setClearing(false)} />
     </>
   );
 }

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { COINS, LIMITS, isAttackElement, type AttackElement, type Coins, type Combatant, type Recharge, type SavedAttack } from "@rpg/shared";
+import { COINS, LIMITS, isAttackElement, isHealingItem, type AttackElement, type Coins, type Combatant, type Recharge, type SavedAttack } from "@rpg/shared";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt, requireString } from "../validate";
 import { editable, requireGm } from "./combatants";
-import { logRoll, logSystem } from "./dice";
+import { logRoll, logSystem, rollDice } from "./dice";
 import type { HandlerMap } from "./types";
 import { normalizeExpression } from "../dice";
 
@@ -70,7 +70,11 @@ export function attacksOf(raw: unknown): SavedAttack[] | undefined {
   if (raw === undefined) return undefined;
   if (!Array.isArray(raw)) fail("Ataques inválidos.");
   if (raw.length > LIMITS.attacks) fail("Limite de {n} ataques.", { n: LIMITS.attacks });
-  return raw.map((attack: unknown) => ({ id: randomUUID(), ...attackFields(attack), ...elementOf(typeof attack === "object" && attack !== null && "element" in attack ? attack.element : undefined) }));
+  return raw.map((attack: unknown) => ({
+    id: randomUUID(),
+    ...attackFields(attack),
+    ...elementOf(typeof attack === "object" && attack !== null && "element" in attack ? attack.element : undefined),
+  }));
 }
 
 function restKind(raw: unknown): "short" | "long" {
@@ -167,7 +171,9 @@ export const sheetHandlers: HandlerMap = {
     const { allies } = store.game;
     if (allies.length === 0) fail("Nenhum aliado na mesa.");
     for (const a of allies) applyRest(a, kind);
-    logSystem(store, kind === "short" ? "Mestre: descanso curto para o grupo ({names})." : "Mestre: descanso longo para o grupo ({names}).", { names: allies.map((a) => a.name).join(", ") });
+    logSystem(store, kind === "short" ? "Mestre: descanso curto para o grupo ({names})." : "Mestre: descanso longo para o grupo ({names}).", {
+      names: allies.map((a) => a.name).join(", "),
+    });
   },
 
   "attack:upsert": (store, player, payload) => {
@@ -238,8 +244,25 @@ export const sheetHandlers: HandlerMap = {
   "item:wield": (store, player, payload) => {
     const item = findIn(editable(store, player, payload?.id).inventory, payload.itemId, "Item");
     if (item.bonus === undefined && !item.damage) fail("Esse item não é uma arma: dê bônus ou dano a ele.");
+    if (item.bonus === undefined && isHealingItem(item)) fail("Item de cura não se empunha: use o botão Usar.");
     if (payload.wielded === true) item.wielded = true;
     else delete item.wielded;
+  },
+
+  // B-67: usar item de cura (poção, bálsamo): rola a cura nos alvos (sem alvo, no próprio dono) e tira 1, na mesma
+  // ação. Rola como qualquer rolagem (vez, pedido, antispam): se a rolagem for recusada, nada é gasto.
+  // A vida só sobe quando alguém aplica pelo log (`roll:apply`).
+  "item:use": (store, player, payload) => {
+    const c = editable(store, player, payload?.id);
+    const item = findIn(c.inventory, payload.itemId, "Item");
+    if (!isHealingItem(item) || !item.damage) fail("Esse item não cura: dê a ele um dado de cura e o efeito Cura.");
+    if (item.qty <= 0) fail("Acabou: {name} está com 0.", { name: item.name });
+    const rawTargets = payload.targetIds;
+    const targetIds = rawTargets === undefined || rawTargets === null || (Array.isArray(rawTargets) && rawTargets.length === 0) ? [c.id] : rawTargets;
+    const fx = payload.fx ?? { element: "cura", form: "feixe" };
+    const ids = rollDice(store, player, { expr: item.damage, kind: "heal", name: item.name, targetIds, fx }, c);
+    item.qty -= 1;
+    return ids;
   },
 
   "item:remove": (store, player, payload) => {

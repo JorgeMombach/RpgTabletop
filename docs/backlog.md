@@ -26,7 +26,21 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.19**, numa branch nova (`feat/ajustes-2.19`). A 2.18.0 saiu em 2026-12-16 e a 2.18.1 (B-46) em 2026-12-17 (itens em [historico/backlog-2.18.md](historico/backlog-2.18.md)); o gerador de cenas subiu travado e B-47 a B-50 vêm primeiro.
+**Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20:** os itens G e GG que sobraram (geradores novos, mapa de continentes, navio, MCP), cada um começando pelo desenho; o celular (B-62) segue adiado. **A ordem no arquivo é a prioridade**, não o número.
+
+### B-62 — Investigar: desempenho no celular (M) · adiado (ninguém joga pelo celular por enquanto, 2026-12-22)
+- **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
+- **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).
+- **Testes:** desempenho (`?bench` no celular ou na emulação, antes e depois).
+- **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
+- **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes.
+
+### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · ideia (falta desenho)
+- **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
+- **Pronto quando:** cada cenário desenhado com o dono e no gerador, testável no Node pela semente; um cenário por fase.
+- **Testes:** unitário do gerador (semente repete; caminhos alcançáveis); em tela; desempenho em cada cenário (cidade pode ter muitos objetos).
+- **Onde mexer:** gerador do B-35, [design/gerador.md](design/gerador.md); objetos novos com a skill `objeto-novo` (casas, muralha, portão, cerca, plantação, dunas já existem em parte).
+- **Notas:** depois do B-50 (trava tirada). Deserto deve ser o mais barato (terreno e dunas existem).
 
 ### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
@@ -48,50 +62,16 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** página nova em `docs/design/`, `client/src/map/props/` ou `shared/src/floor.ts` (conforme a decisão objeto ou chão), `GroundRenderer.ts`.
 - **Notas:** depois do B-28 (reaproveita o acabamento novo, as texturas de foto e o "de lado" do mastro).
 
-### B-45 — Primeira água e ponte de pedra sem travar a tela (M) · pronto para fazer
-- **Por quê:** com a página recém-aberta, a primeira água que aparece (abrir uma cena com rio ou mar, gerada ou não, ou pintar água) para a tela por 3,5–8 s; a ponte de pedra, mais ~3–4 s. Com o gerador (B-35), "gerar um rio logo ao abrir o app" vira caminho comum. Escolha do dono (2026-12-16): item próprio, não dentro do B-35.
-- **O que já se sabe:** não é a compilação que o `warm` adianta (aquecido, o programa chega pronto e trava igual); é o **primeiro desenho** de cada programa grande, dentro do processo da placa, sem script (ANGLE/Direct3D 11 montando o shader final). Números, como medir e os dois caminhos na pendência *Primeira água da sessão trava a tela* em [pendencias.md](pendencias.md).
-- **Proposta:** encolher os shaders `bake` e `water` da água (`waterShader.ts`) e o da ponte de pedra (`bridgeShader.ts`, duas cópias do voronoi): laços com limite menor ou fora do shader, partes repetidas juntas, o que for caro e parado indo para o assado. Medir o tempo do primeiro desenho a cada passo. Se não bastar, desenhar uma vez num alvo de 1 × 1 ao abrir (move o tranco para a abertura; só com o dono de acordo).
-- **Pronto quando:** no build, página recém-aberta, a primeira cena com rio largo (ponte de pedra) abre sem quadro acima de ~1 s no notebook, e a água e a ponte saem iguais (foto antes e depois).
-- **Testes:** em tela (antes e depois, dia e noite, rio, costa, mar e ponte de pedra), desempenho (`firstWater`, `zoom`, `pan` e a troca de cena medida como na pendência).
-- **Onde mexer:** `client/src/map/ground/waterShader.ts`, `waterPass.ts`, `bridgeShader.ts`, `bridgePass.ts`; skill `desempenho`.
-- **Notas:** —
-
-> **Depois do B-35 (pedido do dono em 2026-12-16):** os itens B-46 a B-50 vêm logo depois que o dono testar o gerador no build da 2.18 (ele sobe travado; liberar com `?gerador=liberar`, ver `client/src/components/sceneGenLock.ts`). Ao fim deles, tirar a trava. O B-51 pode ir em paralelo, numa branch só dele.
-
-### B-47 — Taverna: janelas e luz de fora pela hora do dia (M) · pronto para fazer
-- **Por quê:** a taverna gerada fica sempre escura por dentro, mesmo de dia. O lado de fora pode ter claridade (respeitando o horário) e a taverna deve ter janelas, já que o app tem suporte a elas.
-- **Pronto quando:** taverna gerada tem janelas nas paredes de fora (salão e cômodos); de dia entra luz por elas e o quintal fica claro; à noite fica como hoje (luz das lareiras, velas e lamparinas).
-- **Testes:** unitário do gerador (janelas só em parede externa, sem cair em porta nem em canto); em tela (taverna de dia, entardecer e noite).
-- **Onde mexer:** gerador da taverna (`shared/src/…` do B-35, ver `docs/design/gerador.md`), janelas e luz do dia no mapa.
-- **Notas:** —
-
-### B-48 — Taverna: planta com mais forma (M) · pronto para fazer
-- **Por quê:** a taverna é um simples quadrado; poderia ter mais forma (prédio em L, alas, varanda, recortes).
-- **Pronto quando:** a taverna sai com contornos variados conforme a semente, sem perder salão livre para a briga, cômodos alcançáveis e porta da frente dando para o quintal.
-- **Testes:** unitário do gerador (todo cômodo alcançável, porta na parede de fora); em tela (várias sementes nos três tamanhos).
-- **Onde mexer:** gerador da taverna e `docs/design/gerador.md`.
-- **Notas:** —
-
-### B-49 — Taverna: mobília de taverna (M) · pronto para fazer
-- **Por quê:** a taverna precisa de mobília própria de taverna (hoje são mesas soltas, barris e balcão de caixotes).
-- **Pronto quando:** objetos novos de taverna (a escolher com o dono: bancos, mesas compridas, balcão de verdade, prateleira de garrafas, barris de chope, etc.) no catálogo e usados pelo gerador.
-- **Testes:** em tela (página de objetos e taverna gerada, antes e depois); desempenho (cenário com muitos objetos).
-- **Onde mexer:** objetos do mapa (skill `objeto-novo`) e gerador da taverna. Decidir a lista com o dono antes de desenhar.
-- **Notas:** —
-
-### B-50 — Gerador: tirar a trava da 2.18 (P) · pronto para fazer
-- **Por quê:** o B-35 subiu na 2.18 escondido (`client/src/components/sceneGenLock.ts`), porque não deu para testar antes da versão.
-- **Pronto quando:** depois do teste do dono e de B-46 a B-49, a varinha e a busca aparecem para o mestre sem o `?gerador=liberar`; a trava e o passo dela no roteiro saem.
-- **Testes:** em tela (mestre vê a varinha; jogador não).
-- **Onde mexer:** apagar `sceneGenLock.ts`; `BuildPanel.tsx`, `palette/runCommand.ts`, CHANGELOG.
-- **Notas:** —
-
-### B-51 — Prettier em todo o projeto (P) · pronto para fazer
-- **Por quê:** aplicar formatação automática (Prettier) no projeto inteiro, para o código ter um padrão só.
-- **Pronto quando:** configuração do Prettier na raiz (respeitando LF), script `npm run format` e `format:check` (no CI, se o dono quiser), e o projeto todo formatado num commit só, separado de qualquer outra mudança.
-- **Testes:** `npm run typecheck`, `npm test` e `npm run build` iguais antes e depois.
-- **Onde mexer:** `package.json`, `.prettierrc`, `.prettierignore`, `.github/workflows/`. Fazer numa branch própria e sem outros itens abertos, para não dar conflito com tudo.
+### B-69 — MCP e plugins: criar cenas conversando com a IA (GG) · ideia (bem para o fim, falta desenho)
+- **Por quê (dono, 2026-12-19):** quem tem uma IA à disposição (Claude, Codex ou outro) cria a cena do jeito que quer conversando em linguagem natural ("quero um mapa grande com uma cachoeira, duas casinhas e floresta"), pagando o próprio uso (tokens). A IA, guiada pelo nosso MCP e pelos plugins, faz as perguntas certas (tamanho da moldura, quantidade de objetos, clima, hora...) e monta a cena. O gerador procedural continua sendo o caminho instantâneo para quem não tem IA; o MCP é o caminho sob medida para quem tem.
+- **Ideia de forma:**
+  - **Servidor MCP** (aberto a qualquer cliente MCP, não só Claude) com ferramentas para montar cena: criar cena e moldura, pintar terreno, água e relevo, pôr paredes, pisos, portas e janelas, espalhar objetos, luz, clima e hora; e para **ver** o resultado (resumo do que tem na cena e, se der, uma foto do mapa) para a IA conferir e corrigir.
+  - **Plugins** (skills/instruções) com o roteiro de perguntas e o catálogo do que existe (objetos, terrenos, tipos de cena do gerador), para a IA não inventar o que o app não tem.
+  - Reaproveitar o gerador (B-35, B-68) como ponto de partida: a IA escolhe o tipo e a semente e depois ajusta à mão.
+- **Perguntas para o desenho:** onde o MCP roda (junto do servidor do mestre ou à parte, falando com ele pela chave de mestre, ADR-12); o que ele pode mexer (só montar cenas, ou também a sessão em jogo); como a cena chega ao app (direto na sessão aberta ou como arquivo de cena); permissões validadas no servidor como qualquer ação.
+- **Pronto quando:** desenho aprovado (ADR); primeira fase com um conjunto pequeno de ferramentas (cena, terreno, objetos, ver o resultado) montando uma cena simples a partir de uma conversa.
+- **Testes:** unitário das ferramentas (cada uma vira ações validadas no servidor); de ponta a ponta com um cliente MCP montando uma cena.
+- **Onde mexer:** ações em `server/src/actions/*.ts` e contrato em `shared/src/events.ts` (o MCP deve passar pelas mesmas ações, não por um caminho paralelo); gerador do B-35; `server/src/start.ts` se rodar junto do servidor.
 - **Notas:** —
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)

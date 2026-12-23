@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { PingBroadcast } from "@rpg/shared";
-import { join, useServer, type Client } from "./helpers";
+import { act, join, useServer, type Client } from "./helpers";
 
 // Ping no mapa: efêmero, repassado a todos (inclusive quem pingou).
-const { client } = useServer();
+const { ctx, client } = useServer();
 
 function collect(s: Client): PingBroadcast[] {
   const got: PingBroadcast[] = [];
@@ -36,6 +36,33 @@ describe("ping no mapa", () => {
     g.emit("map:ping", { col: 1, row: 1 });
     await wait(150);
     assert.equal(seenByAna.length, 2);
+  });
+
+  it("B-61: o ping do jogador leva a cor do personagem dele; o do mestre e o de quem não tem personagem vão sem cor", async () => {
+    const g = await client();
+    await join(g, "Mestre");
+    const ana = await client("10.38.0.2");
+    await join(ana, "Ana");
+    const seen = collect(g);
+
+    // Sem personagem: sem cor (o client usa a cor de sempre).
+    ana.emit("map:ping", { col: 1, row: 1 });
+    await wait(150);
+    assert.equal(seen[0].color, undefined);
+
+    const created = await act(ana, "ally:create", { name: "Lia", hpMax: 15, dexMod: 3 });
+    assert.ok(created.ok);
+    const lia = ctx.server.store.game.allies.find((a) => a.name === "Lia")!;
+    lia.color = "#4cc38a";
+    await wait(400);
+    ana.emit("map:ping", { col: 2, row: 2 });
+    await wait(150);
+    assert.equal(seen[1].color, "#4cc38a");
+    assert.equal(seen[1].name, "Lia (Ana)", "a cor é do mesmo personagem do nome");
+
+    g.emit("map:ping", { col: 3, row: 3 });
+    await wait(150);
+    assert.equal(seen[2].color, undefined, "o mestre fica com a cor que já tem");
   });
 
   it("quem não entrou na sessão não pinga", async () => {

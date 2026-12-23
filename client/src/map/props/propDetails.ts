@@ -58,7 +58,9 @@ let loading: Promise<PropDetailImage[]> | null = null;
 /** As cinco fotos, carregadas e juntadas uma vez (o servidor serve `objetos/` junto com o app). */
 export function loadPropDetails(): Promise<PropDetailImage[]> {
   loading ??= Promise.all(
-    PROP_DETAIL_NAMES.map((name) => Promise.all([loadImage(`objetos/${name}_cor.jpg`), loadImage(`objetos/${name}_relevo.jpg`)]).then(([color, relief]) => packDetail(color, relief))),
+    PROP_DETAIL_NAMES.map((name) =>
+      Promise.all([loadImage(`objetos/${name}_cor.jpg`), loadImage(`objetos/${name}_relevo.jpg`)]).then(([color, relief]) => packDetail(color, relief)),
+    ),
   ).catch((error: unknown) => {
     // falhou (rede, servidor reiniciando): a próxima chamada tenta de novo; até lá os objetos saem sem a foto
     loading = null;

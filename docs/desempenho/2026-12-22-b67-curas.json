@@ -1,0 +1,18 @@
+{
+  "when": "2026-12-22T23:15:27.247Z",
+  "version": "2.18.1",
+  "branch": "feat/ajustes-2.19 (com o B-67)",
+  "build": "VITE_BENCH=1 npm run build; node dist/server.cjs --port 3998",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "connections": "1 (conferido à mão: só a aba do painel na mesa)",
+  "scenarios": {
+    "attacks": { "frames": 197, "medianMs": 16.7, "p95Ms": 17.1, "worstMs": 83.3, "heapMb": 96.1, "gl": { "textures": 93, "buffers": 98, "programs": 112, "framebuffers": 14 }, "resolutionMin": 1 },
+    "heals": { "frames": 159, "medianMs": 16.7, "p95Ms": 66.8, "worstMs": 183.4, "heapMb": 93.3, "gl": { "textures": 93, "buffers": 98, "programs": 112, "framebuffers": 14 }, "resolutionMin": 1 }
+  },
+  "healsRepetido": [
+    { "p95Ms": 66.5, "worstMs": 166.6 },
+    { "p95Ms": 50.1, "worstMs": 166.6 }
+  ],
+  "nota": "Os quadros lentos do heals são todos de mensagem do servidor (DOMWebSocket.onmessage), 10–50 ms cada, o mesmo custo por mensagem do attacks; o brilho não aparece nos quadros longos. O heals manda 16 roll:apply ao mesmo tempo (no app é um clique por alvo), por isso junta mais mensagens na janela medida. No dev o heals deu p95 ~150 ms (o dev pesa ~5× na interface)."
+}

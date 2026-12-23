@@ -1,5 +1,28 @@
 // Lote 4 das habilidades (Passo 12, fase C): Javali Gigante a Gnoll. Formato em scripts/srd51/details.mjs.
-import { ABYSSAL, amphibious, ANY_ONE, charge, flyby, hearingSmell, holdBreath, keen, magicRes, multi, NONMAGICAL, pack, parry, POISON, rampage, sight, smell, spiderClimb, standingLeap, waterBreathing, webSense, webWalker } from "./_comum.mjs";
+import {
+  ABYSSAL,
+  amphibious,
+  ANY_ONE,
+  charge,
+  flyby,
+  hearingSmell,
+  holdBreath,
+  keen,
+  magicRes,
+  multi,
+  NONMAGICAL,
+  pack,
+  parry,
+  POISON,
+  rampage,
+  sight,
+  smell,
+  spiderClimb,
+  standingLeap,
+  waterBreathing,
+  webSense,
+  webWalker,
+} from "./_comum.mjs";
 
 /** Engolir (sapo e sapo-boi gigantes). */
 const swallow = (pt, es, tamPt, tamEs, dano) => [
@@ -8,7 +31,11 @@ const swallow = (pt, es, tamPt, tamEs, dano) => [
   "Engullir",
   `${es} hace un ataque de mordisco contra un objetivo ${tamEs} o más pequeño al que esté agarrando. Si impacta, el objetivo es engullido y deja de estar agarrado. El objetivo engullido queda cegado y apresado, tiene cobertura total contra ataques y otros efectos del exterior, y recibe ${dano} de daño de ácido al principio de cada turno de quien lo engulló. Solo puede tener un objetivo engullido a la vez.\nSi muere, la criatura engullida deja de estar apresada y puede escapar del cadáver usando 5 ft de movimiento, y sale derribada.`,
 ];
-const spider = (pt, es) => ({ "spider-climb": spiderClimb(pt, es), "web-sense": webSense(pt.toLowerCase(), es.toLowerCase()), "web-walker": webWalker(pt, es) });
+const spider = (pt, es) => ({
+  "spider-climb": spiderClimb(pt, es),
+  "web-sense": webSense(pt.toLowerCase(), es.toLowerCase()),
+  "web-walker": webWalker(pt, es),
+});
 
 export default {
   "giant-boar": {
@@ -39,7 +66,14 @@ export default {
     t: { charge: charge("o alce", "investida", "7 (2d6) de dano", "el alce", "embestida", "7 (2d6) de daño", 14) },
   },
   "giant-fire-beetle": {
-    t: { illumination: ["Iluminação", "O besouro emite luz plena num raio de 10 ft e penumbra por mais 10 ft.", "Iluminación", "El escarabajo emite luz brillante en un radio de 10 ft y luz tenue 10 ft más allá."] },
+    t: {
+      illumination: [
+        "Iluminação",
+        "O besouro emite luz plena num raio de 10 ft e penumbra por mais 10 ft.",
+        "Iluminación",
+        "El escarabajo emite luz brillante en un radio de 10 ft y luz tenue 10 ft más allá.",
+      ],
+    },
   },
   "giant-frog": {
     t: { amphibious: amphibious("O sapo", "La rana"), "standing-leap": standingLeap("do sapo", "de la rana", 20, 10) },
@@ -70,8 +104,18 @@ export default {
   },
   "giant-octopus": {
     t: {
-      "hold-breath": ["Prender a Respiração", "Fora da água, o polvo pode prender a respiração por 1 hora.", "Aguantar la respiración", "Fuera del agua, el pulpo puede aguantar la respiración durante 1 hora."],
-      "underwater-camouflage": ["Camuflagem Subaquática", "O polvo tem vantagem em testes de Destreza (Furtividade) feitos debaixo d'água.", "Camuflaje subacuático", "El pulpo tiene ventaja en las pruebas de Destreza (Sigilo) que haga bajo el agua."],
+      "hold-breath": [
+        "Prender a Respiração",
+        "Fora da água, o polvo pode prender a respiração por 1 hora.",
+        "Aguantar la respiración",
+        "Fuera del agua, el pulpo puede aguantar la respiración durante 1 hora.",
+      ],
+      "underwater-camouflage": [
+        "Camuflagem Subaquática",
+        "O polvo tem vantagem em testes de Destreza (Furtividade) feitos debaixo d'água.",
+        "Camuflaje subacuático",
+        "El pulpo tiene ventaja en las pruebas de Destreza (Sigilo) que haga bajo el agua.",
+      ],
       "water-breathing": waterBreathing("O polvo", "El pulpo"),
     },
     a: {
@@ -85,12 +129,26 @@ export default {
   },
   "giant-owl": {
     lang: ["Coruja Gigante; entende Comum, Élfico e Silvestre mas não fala", "Búho gigante; entiende común, élfico y silvano pero no habla"],
-    t: { flyby: flyby("A coruja", "El búho"), "keen-hearing-and-sight": keen("Audição e Visão Aguçadas", "Oído y vista agudos", "A coruja", "El búho", "da audição ou da visão", "del oído o de la vista") },
+    t: {
+      flyby: flyby("A coruja", "El búho"),
+      "keen-hearing-and-sight": keen(
+        "Audição e Visão Aguçadas",
+        "Oído y vista agudos",
+        "A coruja",
+        "El búho",
+        "da audição ou da visão",
+        "del oído o de la vista",
+      ),
+    },
   },
   "giant-poisonous-snake": {},
   "giant-rat": { t: { "keen-smell": smell("O rato", "La rata"), "pack-tactics": pack("O rato", "do rato", "La rata", "de la rata") } },
   "giant-rat-diseased": {},
-  "giant-scorpion": { a: { multiattack: multi("O escorpião faz três ataques: dois de garras e um de ferrão.", "El escorpión hace tres ataques: dos de pinzas y uno de aguijón.") } },
+  "giant-scorpion": {
+    a: {
+      multiattack: multi("O escorpião faz três ataques: dois de garras e um de ferrão.", "El escorpión hace tres ataques: dos de pinzas y uno de aguijón."),
+    },
+  },
   "giant-sea-horse": {
     t: {
       charge: charge("o cavalo-marinho", "investida", "7 (2d6) de dano de concussão", "el caballito de mar", "embestida", "7 (2d6) de daño contundente", 11),
@@ -99,7 +157,12 @@ export default {
   },
   "giant-shark": {
     t: {
-      "blood-frenzy": ["Frenesi Sanguinário", "O tubarão tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.", "Frenesí sanguinario", "El tiburón tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe."],
+      "blood-frenzy": [
+        "Frenesi Sanguinário",
+        "O tubarão tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.",
+        "Frenesí sanguinario",
+        "El tiburón tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe.",
+      ],
       "water-breathing": waterBreathing("O tubarão", "El tiburón"),
     },
   },
@@ -111,7 +174,14 @@ export default {
   "giant-vulture": {
     lang: ["entende Comum mas não fala", "entiende común pero no habla"],
     t: {
-      "keen-sight-and-smell": keen("Visão e Olfato Aguçados", "Vista y olfato agudos", "O abutre", "El buitre", "da visão ou do olfato", "de la vista o del olfato"),
+      "keen-sight-and-smell": keen(
+        "Visão e Olfato Aguçados",
+        "Vista y olfato agudos",
+        "O abutre",
+        "El buitre",
+        "da visão ou do olfato",
+        "de la vista o del olfato",
+      ),
       "pack-tactics": pack("O abutre", "do abutre", "El buitre", "del buitre"),
     },
     a: { multiattack: multi("O abutre faz dois ataques: um de bico e um de garras.", "El buitre hace dos ataques: uno de pico y otro de garras.") },
@@ -141,7 +211,10 @@ export default {
         "Escupitajo cegador",
         "La boca escupe un pegote químico a un punto que pueda ver a 15 ft o menos. El pegote estalla en un destello cegador al impactar. Cada criatura a 5 ft o menos del destello debe superar una tirada de salvación de Destreza CD 13 o queda cegada hasta el final del siguiente turno de la boca.",
       ],
-      multiattack: multi("A boca faz um ataque de mordida e, se puder, usa Cuspe Cegante.", "La boca hace un ataque de mordisco y, si puede, usa Escupitajo cegador."),
+      multiattack: multi(
+        "A boca faz um ataque de mordida e, se puder, usa Cuspe Cegante.",
+        "La boca hace un ataque de mordisco y, si puede, usa Escupitajo cegador.",
+      ),
     },
   },
   glabrezu: {
@@ -167,11 +240,24 @@ export default {
   gladiator: {
     lang: ANY_ONE,
     t: {
-      brave: ["Bravura", "O gladiador tem vantagem em testes de resistência contra ficar amedrontado.", "Valiente", "El gladiador tiene ventaja en las tiradas de salvación para no quedar asustado."],
-      brute: ["Bruto", "Uma arma corpo a corpo causa um dado extra do seu dano quando o gladiador acerta com ela (já incluído no ataque).", "Bruto", "Un arma cuerpo a cuerpo inflige un dado adicional de su daño cuando el gladiador impacta con ella (incluido en el ataque)."],
+      brave: [
+        "Bravura",
+        "O gladiador tem vantagem em testes de resistência contra ficar amedrontado.",
+        "Valiente",
+        "El gladiador tiene ventaja en las tiradas de salvación para no quedar asustado.",
+      ],
+      brute: [
+        "Bruto",
+        "Uma arma corpo a corpo causa um dado extra do seu dano quando o gladiador acerta com ela (já incluído no ataque).",
+        "Bruto",
+        "Un arma cuerpo a cuerpo inflige un dado adicional de su daño cuando el gladiador impacta con ella (incluido en el ataque).",
+      ],
     },
     a: {
-      multiattack: multi("O gladiador faz três ataques corpo a corpo ou dois ataques à distância.", "El gladiador hace tres ataques cuerpo a cuerpo o dos ataques a distancia."),
+      multiattack: multi(
+        "O gladiador faz três ataques corpo a corpo ou dois ataques à distância.",
+        "El gladiador hace tres ataques cuerpo a cuerpo o dos ataques a distancia.",
+      ),
       parry: parry("O gladiador", "El gladiador", 3),
     },
   },

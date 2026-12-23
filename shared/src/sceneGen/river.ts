@@ -180,10 +180,11 @@ export function generateRiver(seed: number, size: SizeId, cols: number, rows: nu
   // A arena na margem maior, junto da estrada que chega nela.
   const side = ARENA_SIDE[size];
   const bank = largestPart(dry);
-  const arenaRoad = roads.find((road) => {
-    const middle = road.points[Math.floor(road.points.length / 2)];
-    return bank.get(Math.floor(middle.x), Math.floor(middle.y));
-  }) ?? roads[0];
+  const arenaRoad =
+    roads.find((road) => {
+      const middle = road.points[Math.floor(road.points.length / 2)];
+      return bank.get(Math.floor(middle.x), Math.floor(middle.y));
+    }) ?? roads[0];
   const arena = nearestOpenSquare(bank, side, arenaRoad.points[Math.floor(arenaRoad.points.length / 2)]) ?? { col: 0, row: 0, side };
   const arenaCells = new CellGrid(cols, rows);
   arenaCells.fillRect(arena.col, arena.row, side, side);
@@ -203,7 +204,14 @@ export function generateRiver(seed: number, size: SizeId, cols: number, rows: nu
   };
   const placer = createPropPlacer(random, [], dry, arena);
   placeCart(random, placer, roads, arenaCells);
-  plantGroves(random, placer, { cols, rows, density: woods, entries: RIVER_GROVE, budget: GROVE_BUDGETS[size][levels.trees], attemptsPerCell: GROVE_ATTEMPTS_PER_CELL });
+  plantGroves(random, placer, {
+    cols,
+    rows,
+    density: woods,
+    entries: RIVER_GROVE,
+    budget: GROVE_BUDGETS[size][levels.trees],
+    attemptsPerCell: GROVE_ATTEMPTS_PER_CELL,
+  });
   const nearBank = (x: number, y: number) => (dry.get(Math.floor(x), Math.floor(y)) && bankAt(x, y) <= CLUTTER_BANK_REACH ? 1 : 0);
   const groups = Math.round((cols * rows * CLUTTER_GROUPS_PER_100[levels.clutter]) / 100);
   scatterClutter(random, placer, { cols, rows, woods: nearBank, paths, arena, arenaFriendly: ARENA_FRIENDLY }, RIVER_CLUTTER, groups);
@@ -231,7 +239,7 @@ export function generateRiver(seed: number, size: SizeId, cols: number, rows: nu
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < cols; col++) {
         if (!clearOfBridge.get(col, row)) continue;
-        if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([stepCol, stepRow]) => dry.get(col + stepCol, row + stepRow))) continue;
+        if (!(/* prettier-ignore */ [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([stepCol, stepRow]) => dry.get(col + stepCol, row + stepRow)))) continue;
         const alongX = col + 0.5 - (bridgeMiddle?.x ?? -Infinity);
         const alongY = row + 0.5 - (bridgeMiddle?.y ?? -Infinity);
         if (bridgeMiddle && alongX * alongX + alongY * alongY < BOAT_BRIDGE_GAP * BOAT_BRIDGE_GAP) continue;
@@ -269,7 +277,8 @@ export function generateRiver(seed: number, size: SizeId, cols: number, rows: nu
     const keepFlat = new CellGrid(cols, rows);
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < cols; col++)
-        if (paths.get(col, row) || arenaCells.get(col, row) || !dry.get(col, row) || bankDistance[row * cols + col] < HILL_WATER_GAP) keepFlat.set(col, row, true);
+        if (paths.get(col, row) || arenaCells.get(col, row) || !dry.get(col, row) || bankDistance[row * cols + col] < HILL_WATER_GAP)
+          keepFlat.set(col, row, true);
     scene.relief = raiseHills(noises.hills, keepFlat, HILL_CUT);
   }
   return scene;
@@ -285,7 +294,8 @@ function largestPart(cells: CellGrid): CellGrid {
       if (!cells.get(col, row) || seen.get(col, row)) continue;
       const part = reachableFrom(cells, { col, row });
       const count = part.count();
-      for (let partRow = 0; partRow < cells.rows; partRow++) for (let partCol = 0; partCol < cells.cols; partCol++) if (part.get(partCol, partRow)) seen.set(partCol, partRow, true);
+      for (let partRow = 0; partRow < cells.rows; partRow++)
+        for (let partCol = 0; partCol < cells.cols; partCol++) if (part.get(partCol, partRow)) seen.set(partCol, partRow, true);
       if (count > bestCount) {
         best = part;
         bestCount = count;

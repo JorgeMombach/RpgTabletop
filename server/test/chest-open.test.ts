@@ -42,7 +42,8 @@ async function setup(ms = 150) {
   const kael = await player("Kael");
   const [bau] = idsOf(await act(g, "chest:add", { col: 2, row: 2, style: "wood" }));
   await act(g, "chest:update", { id: bau, name: "Baú do capitão", style: "wood", locked: false, hidden: false, loot: LOOT });
-  const loot = (i: number) => game().battle.chests[0].loot.find((e) => e.kind === LOOT[i].kind && ("name" in e ? e.name === (LOOT[i] as { name: string }).name : true));
+  const loot = (i: number) =>
+    game().battle.chests[0].loot.find((e) => e.kind === LOOT[i].kind && ("name" in e ? e.name === (LOOT[i] as { name: string }).name : true));
   const ally = (id: string) => game().allies.find((a) => a.id === id)!;
   return { g, lia, kael, bau, loot, ally };
 }
@@ -95,7 +96,11 @@ describe("abrir o baú", () => {
     assert.deepEqual([potions(l), potions(k)].sort(), [1, 2]);
     const axe = k.inventory!.find((i) => i.name === "Machado de batalha")!;
     assert.deepEqual([axe.qty, axe.bonus, axe.damage, axe.wielded], [1, 5, "1d8+3", undefined], "arma chega guardada");
-    assert.deepEqual(game().battle.chests[0].loot.map((e) => e.id), [capa], "sobrou só a capa");
+    assert.deepEqual(
+      game().battle.chests[0].loot.map((e) => e.id),
+      [capa],
+      "sobrou só a capa",
+    );
     assert.ok(game().log.some((e) => e.text.includes("Liazinho levou") && e.text.includes("do Baú do capitão") && e.text.includes("d20")));
     assert.equal(store().lootResults?.chestId, bau);
 
@@ -173,7 +178,11 @@ describe("revisão: vazamentos e limites", () => {
     await act(g, "loot:seconds", { seconds: 33 });
     const s = await seen;
     assert.equal(s.battle.lootCount, null, "a disputa de um baú coberto não vai para quem não o vê");
-    assert.equal(s.log.some((e) => e.text.includes("Baú do capitão")), false, "nem o aviso no log");
+    assert.equal(
+      s.log.some((e) => e.text.includes("Baú do capitão")),
+      false,
+      "nem o aviso no log",
+    );
   });
 
   it("jogador não pega de baú que deixou de ver", async () => {
@@ -186,7 +195,14 @@ describe("revisão: vazamentos e limites", () => {
   it("pilha que passa do limite da ficha: entrega o que cabe e o resto fica no baú", async () => {
     const { g, lia, bau, loot, ally } = await setup(0);
     await act(lia.s, "item:upsert", { id: lia.ally!, name: "Flecha", qty: 9990 });
-    await act(g, "chest:update", { id: bau, name: "Baú do capitão", style: "wood", locked: false, hidden: false, loot: [{ kind: "item", name: "Flecha", qty: 20 }] });
+    await act(g, "chest:update", {
+      id: bau,
+      name: "Baú do capitão",
+      style: "wood",
+      locked: false,
+      hidden: false,
+      loot: [{ kind: "item", name: "Flecha", qty: 20 }],
+    });
     await act(lia.s, "chest:open", { id: bau });
     assert.ok((await act(lia.s, "loot:take", { chestId: bau, lootId: game().battle.chests[0].loot[0].id })).ok);
     assert.equal(ally(lia.ally!).inventory![0].qty, 9999);

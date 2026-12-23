@@ -125,7 +125,10 @@ export function rememberIcon(key: string, canvas: HTMLCanvasElement): void {
     canvas.toBlob((blob) => {
       if (!blob) return;
       try {
-        database.transaction(STORE, "readwrite").objectStore(STORE).put(blob, PREFIX + key);
+        database
+          .transaction(STORE, "readwrite")
+          .objectStore(STORE)
+          .put(blob, PREFIX + key);
       } catch {
         // banco cheio ou fechado: a imagem continua na memória desta abertura
       }

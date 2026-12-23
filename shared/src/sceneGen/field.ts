@@ -136,7 +136,11 @@ export function generateField(seed: number, size: SizeId, cols: number, rows: nu
   const leave = 0.3 + random.next() * 0.4;
   const roadFrom: PlanePoint = horizontal ? { x: -1, y: rows * enter } : { x: cols * enter, y: -1 };
   const roadTo: PlanePoint = horizontal ? { x: cols + 1, y: rows * leave } : { x: cols * leave, y: rows + 1 };
-  const road: Trail = { points: trailLine(noises.trail, roadFrom, roadTo, (horizontal ? rows : cols) * ROAD_WOBBLE), halfWidth: ROAD_HALF_WIDTH, kind: "packedEarth" };
+  const road: Trail = {
+    points: trailLine(noises.trail, roadFrom, roadTo, (horizontal ? rows : cols) * ROAD_WOBBLE),
+    halfWidth: ROAD_HALF_WIDTH,
+    kind: "packedEarth",
+  };
   const trails = [road];
   // No médio e no grande, um caminho sai da estrada para uma das bordas do lado.
   let junction: PlanePoint | null = null;
@@ -144,7 +148,9 @@ export function generateField(seed: number, size: SizeId, cols: number, rows: nu
     junction = road.points[Math.floor(road.points.length * (0.3 + random.next() * 0.4))];
     const towardStart = random.chance(0.5);
     const drift = (random.next() * 2 - 1) * 0.2;
-    const end: PlanePoint = horizontal ? { x: junction.x + drift * cols, y: towardStart ? -1 : rows + 1 } : { x: towardStart ? -1 : cols + 1, y: junction.y + drift * rows };
+    const end: PlanePoint = horizontal
+      ? { x: junction.x + drift * cols, y: towardStart ? -1 : rows + 1 }
+      : { x: towardStart ? -1 : cols + 1, y: junction.y + drift * rows };
     const span = horizontal ? Math.abs(end.y - junction.y) : Math.abs(end.x - junction.x);
     trails.push({ points: trailLine(noises.trail, junction, end, span * PATH_WOBBLE), halfWidth: PATH_HALF_WIDTH, kind: "packedEarth" });
   }
@@ -229,7 +235,8 @@ export function generateField(seed: number, size: SizeId, cols: number, rows: nu
   if (detail === "full") {
     scene.terrain = paintOutdoorGround(plan);
     const keepFlat = new CellGrid(cols, rows);
-    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (trailCells.get(col, row) || arenaCells.get(col, row)) keepFlat.set(col, row, true);
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++) if (trailCells.get(col, row) || arenaCells.get(col, row)) keepFlat.set(col, row, true);
     scene.relief = raiseHills(noises.hills, keepFlat, HILL_CUT);
   }
   return scene;
@@ -241,7 +248,12 @@ export function generateField(seed: number, size: SizeId, cols: number, rows: nu
  * nunca passa na estrada, no caminho, na arena (com uma casa de folga) nem fora da moldura. Sem lugar sorteado, a
  * reserva (`FENCE_RESERVE_OFFSETS`); sem lugar nenhum (não visto nas sementes conferidas), sem cerca.
  */
-function buildFence(random: Random, road: Trail, lengths: readonly [number, number], area: { cols: number; rows: number; paths: CellGrid; arenaCells: CellGrid }): Omit<Wall, "id">[] {
+function buildFence(
+  random: Random,
+  road: Trail,
+  lengths: readonly [number, number],
+  area: { cols: number; rows: number; paths: CellGrid; arenaCells: CellGrid },
+): Omit<Wall, "id">[] {
   const { cols, rows, paths, arenaCells } = area;
   const fits = (from: PlanePoint, to: PlanePoint) => {
     for (let step = 0; step <= 4; step++) {
@@ -308,13 +320,7 @@ function fenceAlong(road: Trail, start: number, last: number, sideSign: number, 
  * A carroça (às vezes tombada) na beira da estrada, longe da arena, e a placa no cruzamento do caminho (ou na beira
  * da estrada, no pequeno). Cada uma tenta alguns pontos até caber; fora da estrada e do caminho.
  */
-function placeRoadside(
-  random: Random,
-  placer: PropPlacer,
-  road: Trail,
-  junction: PlanePoint | null,
-  keepOut: { paths: CellGrid; avoid: CellGrid },
-) {
+function placeRoadside(random: Random, placer: PropPlacer, road: Trail, junction: PlanePoint | null, keepOut: { paths: CellGrid; avoid: CellGrid }) {
   const { paths, avoid } = keepOut;
   const placeBeside = (kind: PropKind, index: number, distance: number, rotation: number): boolean => {
     const tangent = tangentAt(road.points, index);

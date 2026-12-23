@@ -36,7 +36,8 @@ export function InitiativePanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("init.title")} anchor="initiative"
+      title={t("init.title")}
+      anchor="initiative"
       highlighted={myTurn}
       aside={
         combat.active && (
@@ -61,7 +62,12 @@ export function InitiativePanel({ state }: { state: ClientState }) {
                   <IconPlayerTrackPrev size={14} />
                 </Button>
               </Tooltip>
-              <Button data-tour="combat-next" style={{ flex: "1 1 120px" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:next", {})}>
+              <Button
+                data-tour="combat-next"
+                style={{ flex: "1 1 120px" }}
+                rightSection={<IconPlayerTrackNext size={14} />}
+                onClick={() => act("combat:next", {})}
+              >
                 {t("init.next")}
               </Button>
               <Button data-tour="combat-end" variant="default" onClick={() => void endCombat()}>
@@ -75,13 +81,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
             </>
           ) : (
             <>
-              <Tooltip
-                label={
-                  inField === 0
-                    ? t("init.rollMobsNone")
-                    : t("init.rollMobsTip")
-                }
-              >
+              <Tooltip label={inField === 0 ? t("init.rollMobsNone") : t("init.rollMobsTip")}>
                 <Button variant="default" disabled={inField === 0} leftSection={<IconDice5 size={14} />} onClick={() => act("init:rollMobs", { grouped })}>
                   {t("init.rollMobs")}
                 </Button>
@@ -95,13 +95,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
       )}
       {combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && <TurnControls state={state} current={byId.get(currentId)!} />}
       {combat.active && <HazardWarnings state={state} />}
-      {gm && !combat.active && inField > 0 && (
-        <Checkbox
-          checked={grouped}
-          onChange={(e) => setGrouped(e.currentTarget.checked)}
-          label={t("init.grouped")}
-        />
-      )}
+      {gm && !combat.active && inField > 0 && <Checkbox checked={grouped} onChange={(e) => setGrouped(e.currentTarget.checked)} label={t("init.grouped")} />}
 
       {order.length === 0 ? (
         <EmptyState icon={IconSwords} title={t("empty.init")} text={gm ? t("init.emptyGm") : t("init.emptyPlayer")} />
@@ -156,7 +150,7 @@ export function groupsOf(order: CombatantView[]): { start: number; members: Comb
   const ids = order.map((c) => c.id);
   const byId = new Map(order.map((c) => [c.id, c]));
   const out: { start: number; members: CombatantView[] }[] = [];
-  for (let i = 0; i < order.length; ) {
+  for (let i = 0; i < order.length;) {
     const end = groupRange(ids, i, (id) => byId.get(id))[1];
     out.push({ start: i, members: order.slice(i, end) });
     i = end;
@@ -176,7 +170,11 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
   const rolling = members.some((c) => held.has(c.id));
 
   return (
-    <li className={`init-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`} onClick={() => select(head.id)} onDoubleClick={() => openSheet(head.id)}>
+    <li
+      className={`init-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`}
+      onClick={() => select(head.id)}
+      onDoubleClick={() => openSheet(head.id)}
+    >
       <Group gap={4} wrap="nowrap">
         <Text component="span" c="bronze.4" w={12} style={{ display: "flex", flex: "none" }} aria-label={current ? t("init.onTurn") : undefined}>
           {current && <IconCaretRightFilled size={12} />}
@@ -237,7 +235,11 @@ function InitRow(props: {
   };
 
   return (
-    <li className={`init-row hover-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`} onClick={stop(() => select(c.id))} onDoubleClick={stop(() => openSheet(c.id))}>
+    <li
+      className={`init-row hover-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`}
+      onClick={stop(() => select(c.id))}
+      onDoubleClick={stop(() => openSheet(c.id))}
+    >
       <Group gap={4} wrap="nowrap">
         <Text component="span" c="bronze.4" w={12} style={{ display: "flex", flex: "none" }} aria-label={current ? t("init.onTurn") : undefined}>
           {current && <IconCaretRightFilled size={12} />}
@@ -276,15 +278,7 @@ function InitRow(props: {
           </form>
         ) : (
           <Tooltip label={(c.initRoll !== null ? `d20: ${c.initRoll}` : t("init.typed")) + (editable ? ` · ${t("init.clickEdit")}` : "")}>
-            <Button
-              variant="subtle"
-              color="gray"
-              size="compact-sm"
-              fw={700}
-              miw={36}
-              disabled={!editable}
-              onClick={stop(() => setEditing(c.initiative ?? ""))}
-            >
+            <Button variant="subtle" color="gray" size="compact-sm" fw={700} miw={36} disabled={!editable} onClick={stop(() => setEditing(c.initiative ?? ""))}>
               {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : c.initiative}
             </Button>
           </Tooltip>
@@ -303,7 +297,12 @@ function InitRow(props: {
             // Empilhados para sobrar largura para o nome em colunas estreitas.
             <Stack gap={0}>
               <Tooltip label={t("init.upTip")}>
-                <ActionIcon size={16} disabled={index === 0} aria-label={t("init.up")} onClick={stop(() => void act("init:move", { id: c.id, toIndex: index - 1 }))}>
+                <ActionIcon
+                  size={16}
+                  disabled={index === 0}
+                  aria-label={t("init.up")}
+                  onClick={stop(() => void act("init:move", { id: c.id, toIndex: index - 1 }))}
+                >
                   <IconChevronUp size={12} stroke={2.5} />
                 </ActionIcon>
               </Tooltip>

@@ -106,10 +106,13 @@ function withFade(input: AudioNode, dest: AudioNode, stopSource: () => void) {
     fade.gain.cancelScheduledValues(c.currentTime);
     fade.gain.setValueAtTime(Math.max(0.0001, fade.gain.value), c.currentTime);
     fade.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + seconds);
-    window.setTimeout(() => {
-      stopSource();
-      fade.disconnect();
-    }, seconds * 1000 + 100);
+    window.setTimeout(
+      () => {
+        stopSource();
+        fade.disconnect();
+      },
+      seconds * 1000 + 100,
+    );
   };
 }
 

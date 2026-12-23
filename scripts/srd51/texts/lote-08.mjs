@@ -1,5 +1,24 @@
 // Lote 8 das habilidades (Passo 12, fase C): Tapete Sufocante a Enxame de Centopeias. Formato em scripts/srd51/details.mjs.
-import { ABYSSAL, ADAMANTINE, ALL_TELEPATHY, amphibious, ANY_ONE, falseAppearance, keen, magicRes, magicWeapons, multi, NONMAGICAL, POISON, smell, spiderClimb, sunlight, waterBreathing, webSense, webWalker } from "./_comum.mjs";
+import {
+  ABYSSAL,
+  ADAMANTINE,
+  ALL_TELEPATHY,
+  amphibious,
+  ANY_ONE,
+  falseAppearance,
+  keen,
+  magicRes,
+  magicWeapons,
+  multi,
+  NONMAGICAL,
+  POISON,
+  smell,
+  spiderClimb,
+  sunlight,
+  waterBreathing,
+  webSense,
+  webWalker,
+} from "./_comum.mjs";
 
 const CREATOR_LANG = ["entende os idiomas do seu criador mas não fala", "entiende los idiomas de su creador pero no habla"];
 const SWARM_RES = ["concussão, perfurante, cortante", "contundente, perforante, cortante"];
@@ -16,7 +35,12 @@ const POUNCE = (pt, es, cd) => [
   `Si ${es} se mueve al menos 20 ft en línea recta hacia una criatura y la impacta con un ataque de garras en el mismo turno, el objetivo debe superar una tirada de salvación de Fuerza CD ${cd} o queda derribado. Si el objetivo está derribado, puede hacer un ataque de mordisco contra él como acción adicional.`,
 ];
 const UNDEAD_RES = ["ácido, frio, fogo, elétrico, trovejante; " + NONMAGICAL[0], "ácido, frío, fuego, relámpago, trueno; " + NONMAGICAL[1]];
-const NAGA_REJUV = ["Rejuvenescer", "Se morrer, a naga volta à vida em 1d6 dias e recupera todos os pontos de vida. Só a magia desejo pode impedir que este traço funcione.", "Rejuvenecimiento", "Si muere, la naga vuelve a la vida en 1d6 días y recupera todos sus puntos de golpe. Solo el conjuro deseo puede impedir que este rasgo funcione."];
+const NAGA_REJUV = [
+  "Rejuvenescer",
+  "Se morrer, a naga volta à vida em 1d6 dias e recupera todos os pontos de vida. Só a magia desejo pode impedir que este traço funcione.",
+  "Rejuvenecimiento",
+  "Si muere, la naga vuelve a la vida en 1d6 días y recupera todos sus puntos de golpe. Solo el conjuro deseo puede impedir que este rasgo funcione.",
+];
 
 export default {
   "rug-of-smothering": {
@@ -39,7 +63,12 @@ export default {
   },
   "rust-monster": {
     t: {
-      "iron-scent": ["Faro de Ferro", "O monstro da ferrugem consegue localizar pelo cheiro qualquer metal ferroso a até 30 ft.", "Olfato férreo", "El monstruo corrosivo puede localizar por el olor cualquier metal ferroso a 30 ft o menos."],
+      "iron-scent": [
+        "Faro de Ferro",
+        "O monstro da ferrugem consegue localizar pelo cheiro qualquer metal ferroso a até 30 ft.",
+        "Olfato férreo",
+        "El monstruo corrosivo puede localizar por el olor cualquier metal ferroso a 30 ft o menos.",
+      ],
       "rust-metal": [
         "Enferrujar Metal",
         "Qualquer arma não mágica de metal que acerte o monstro da ferrugem é corroída. Depois de causar o dano, a arma sofre uma penalidade permanente e cumulativa de -1 nas jogadas de dano. Se a penalidade chegar a -5, a arma é destruída. Munição não mágica de metal que acerte o monstro é destruída depois de causar o dano.",
@@ -60,11 +89,31 @@ export default {
   sahuagin: {
     lang: ["Sahuagin", "Sahuagin"],
     t: {
-      "blood-frenzy": ["Frenesi Sanguinário", "O sahuagin tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.", "Frenesí sanguinario", "El sahuagin tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe."],
-      "limited-amphibiousness": ["Anfíbio Limitado", "O sahuagin pode respirar ar e água, mas precisa ficar submerso pelo menos uma vez a cada 4 horas para não sufocar.", "Anfibio limitado", "El sahuagin puede respirar aire y agua, pero necesita sumergirse al menos una vez cada 4 horas para no asfixiarse."],
-      "shark-telepathy": ["Telepatia com Tubarões", "O sahuagin pode comandar magicamente qualquer tubarão a até 120 ft, usando uma telepatia limitada.", "Telepatía con tiburones", "El sahuagin puede dar órdenes mágicamente a cualquier tiburón a 120 ft o menos, usando una telepatía limitada."],
+      "blood-frenzy": [
+        "Frenesi Sanguinário",
+        "O sahuagin tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.",
+        "Frenesí sanguinario",
+        "El sahuagin tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe.",
+      ],
+      "limited-amphibiousness": [
+        "Anfíbio Limitado",
+        "O sahuagin pode respirar ar e água, mas precisa ficar submerso pelo menos uma vez a cada 4 horas para não sufocar.",
+        "Anfibio limitado",
+        "El sahuagin puede respirar aire y agua, pero necesita sumergirse al menos una vez cada 4 horas para no asfixiarse.",
+      ],
+      "shark-telepathy": [
+        "Telepatia com Tubarões",
+        "O sahuagin pode comandar magicamente qualquer tubarão a até 120 ft, usando uma telepatia limitada.",
+        "Telepatía con tiburones",
+        "El sahuagin puede dar órdenes mágicamente a cualquier tiburón a 120 ft o menos, usando una telepatía limitada.",
+      ],
     },
-    a: { multiattack: multi("O sahuagin faz dois ataques corpo a corpo: um de mordida e um de garras ou lança.", "El sahuagin hace dos ataques cuerpo a cuerpo: uno de mordisco y otro de garras o lanza.") },
+    a: {
+      multiattack: multi(
+        "O sahuagin faz dois ataques corpo a corpo: um de mordida e um de garras ou lança.",
+        "El sahuagin hace dos ataques cuerpo a cuerpo: uno de mordisco y otro de garras o lanza.",
+      ),
+    },
   },
   salamander: {
     lang: ["Ignan", "Ígneo"],
@@ -72,8 +121,18 @@ export default {
     imm: ["fogo", "fuego"],
     vul: ["frio", "frío"],
     t: {
-      "heated-body": ["Corpo Ardente", "Uma criatura que toque a salamandra ou a acerte com um ataque corpo a corpo estando a até 5 ft dela sofre 7 (2d6) de dano de fogo.", "Cuerpo ardiente", "Una criatura que toque a la salamandra o la impacte con un ataque cuerpo a cuerpo estando a 5 ft o menos de ella recibe 7 (2d6) de daño de fuego."],
-      "heated-weapons": ["Armas Ardentes", "Qualquer arma corpo a corpo de metal empunhada pela salamandra causa 3 (1d6) de dano de fogo extra ao acertar (já incluído no ataque).", "Armas ardientes", "Cualquier arma cuerpo a cuerpo de metal que empuñe la salamandra inflige 3 (1d6) de daño de fuego adicional al impactar (incluido en el ataque)."],
+      "heated-body": [
+        "Corpo Ardente",
+        "Uma criatura que toque a salamandra ou a acerte com um ataque corpo a corpo estando a até 5 ft dela sofre 7 (2d6) de dano de fogo.",
+        "Cuerpo ardiente",
+        "Una criatura que toque a la salamandra o la impacte con un ataque cuerpo a cuerpo estando a 5 ft o menos de ella recibe 7 (2d6) de daño de fuego.",
+      ],
+      "heated-weapons": [
+        "Armas Ardentes",
+        "Qualquer arma corpo a corpo de metal empunhada pela salamandra causa 3 (1d6) de dano de fogo extra ao acertar (já incluído no ataque).",
+        "Armas ardientes",
+        "Cualquier arma cuerpo a cuerpo de metal que empuñe la salamandra inflige 3 (1d6) de daño de fuego adicional al impactar (incluido en el ataque).",
+      ],
     },
     a: { multiattack: multi("A salamandra faz dois ataques: um de lança e um de cauda.", "La salamandra hace dos ataques: uno de lanza y otro de cola.") },
   },
@@ -92,8 +151,22 @@ export default {
   scorpion: {},
   scout: {
     lang: ANY_ONE,
-    t: { "keen-hearing-and-sight": keen("Audição e Visão Aguçadas", "Oído y vista agudos", "O batedor", "El explorador", "da audição ou da visão", "del oído o de la vista") },
-    a: { multiattack: multi("O batedor faz dois ataques corpo a corpo ou dois ataques à distância.", "El explorador hace dos ataques cuerpo a cuerpo o dos ataques a distancia.") },
+    t: {
+      "keen-hearing-and-sight": keen(
+        "Audição e Visão Aguçadas",
+        "Oído y vista agudos",
+        "O batedor",
+        "El explorador",
+        "da audição ou da visão",
+        "del oído o de la vista",
+      ),
+    },
+    a: {
+      multiattack: multi(
+        "O batedor faz dois ataques corpo a corpo ou dois ataques à distância.",
+        "El explorador hace dos ataques cuerpo a cuerpo o dos ataques a distancia.",
+      ),
+    },
   },
   "sea-hag": {
     lang: ["Aquan, Comum, Gigante", "Acuano, común, gigante"],
@@ -127,9 +200,24 @@ export default {
     imm: ["necrótico, veneno", "necrótico, veneno"],
     vul: ["radiante", "radiante"],
     t: {
-      amorphous: ["Amorfa", "A sombra pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.", "Amorfa", "La sombra puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse."],
-      "shadow-stealth": ["Furtividade nas Sombras", "Na penumbra ou na escuridão, a sombra pode usar a ação Esconder como ação bônus.", "Sigilo sombrío", "Con luz tenue o en la oscuridad, la sombra puede usar la acción de Esconderse como acción adicional."],
-      "sunlight-weakness": ["Fraqueza à Luz Solar", "Sob a luz do sol, a sombra tem desvantagem nas jogadas de ataque, testes de habilidade e testes de resistência.", "Debilidad a la luz solar", "Bajo la luz del sol, la sombra tiene desventaja en las tiradas de ataque, las pruebas de característica y las tiradas de salvación."],
+      amorphous: [
+        "Amorfa",
+        "A sombra pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.",
+        "Amorfa",
+        "La sombra puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse.",
+      ],
+      "shadow-stealth": [
+        "Furtividade nas Sombras",
+        "Na penumbra ou na escuridão, a sombra pode usar a ação Esconder como ação bônus.",
+        "Sigilo sombrío",
+        "Con luz tenue o en la oscuridad, la sombra puede usar la acción de Esconderse como acción adicional.",
+      ],
+      "sunlight-weakness": [
+        "Fraqueza à Luz Solar",
+        "Sob a luz do sol, a sombra tem desvantagem nas jogadas de ataque, testes de habilidade e testes de resistência.",
+        "Debilidad a la luz solar",
+        "Bajo la luz del sol, la sombra tiene desventaja en las tiradas de ataque, las pruebas de característica y las tiradas de salvación.",
+      ],
     },
   },
   "shambling-mound": {
@@ -166,7 +254,12 @@ export default {
         "Vinculado",
         "El guardián escudo está vinculado mágicamente a un amuleto. Mientras el guardián y su amuleto estén en el mismo plano de existencia, quien lleve el amuleto puede llamar telepáticamente al guardián para que acuda, y el guardián conoce la distancia y la dirección hasta el amuleto. Si el guardián está a 60 ft o menos de quien lleva el amuleto, la mitad de cualquier daño que este reciba (redondeando hacia arriba) se transfiere al guardián.",
       ],
-      regeneration: ["Regeneração", "O guardião protetor recupera 10 pontos de vida no início do turno se tiver pelo menos 1 ponto de vida.", "Regeneración", "El guardián escudo recupera 10 puntos de golpe al principio de su turno si tiene al menos 1 punto de golpe."],
+      regeneration: [
+        "Regeneração",
+        "O guardião protetor recupera 10 pontos de vida no início do turno se tiver pelo menos 1 ponto de vida.",
+        "Regeneración",
+        "El guardián escudo recupera 10 puntos de golpe al principio de su turno si tiene al menos 1 punto de golpe.",
+      ],
       "spell-storing": [
         "Armazenar Magia",
         "Um conjurador que use o amuleto do guardião pode fazê-lo armazenar uma magia de 4º nível ou menor. Para isso, deve conjurar a magia no guardião. A magia não tem efeito, mas fica guardada nele. Quando quem usa o amuleto mandar, ou quando acontecer uma situação definida antes pelo conjurador, o guardião conjura a magia armazenada com os parâmetros definidos pelo conjurador original, sem precisar de componentes. Quando a magia é conjurada ou outra é armazenada, a anterior se perde.",
@@ -246,7 +339,12 @@ export default {
         "Estallido abrasador",
         "El solar emite energía divina mágica. Cada criatura que elija en un radio de 10 ft debe hacer una tirada de salvación de Destreza CD 23. Si falla, recibe 14 (4d6) de daño de fuego más 14 (4d6) de daño radiante; si la supera, la mitad.",
       ],
-      teleport: ["Teletransporte", "O solar se teletransporta magicamente, com todo o equipamento que veste ou carrega, até 120 ft para um espaço desocupado que possa ver.", "Teletransporte", "El solar se teletransporta mágicamente, con todo el equipo que lleve puesto o encima, hasta 120 ft a un espacio desocupado que pueda ver."],
+      teleport: [
+        "Teletransporte",
+        "O solar se teletransporta magicamente, com todo o equipamento que veste ou carrega, até 120 ft para um espaço desocupado que possa ver.",
+        "Teletransporte",
+        "El solar se teletransporta mágicamente, con todo el equipo que lleve puesto o encima, hasta 120 ft a un espacio desocupado que pueda ver.",
+      ],
     },
   },
   specter: {
@@ -263,7 +361,9 @@ export default {
       "sunlight-sensitivity": sunlight("o espectro", "el espectro"),
     },
   },
-  spider: { t: { "spider-climb": spiderClimb("A aranha", "La araña"), "web-sense": webSense("a aranha", "la araña"), "web-walker": webWalker("A aranha", "La araña") } },
+  spider: {
+    t: { "spider-climb": spiderClimb("A aranha", "La araña"), "web-sense": webSense("a aranha", "la araña"), "web-walker": webWalker("A aranha", "La araña") },
+  },
   "spirit-naga": {
     lang: ["Abissal, Comum", "Abisal, común"],
     imm: POISON,
@@ -297,7 +397,12 @@ export default {
   spy: {
     lang: ["dois idiomas quaisquer", "dos idiomas cualesquiera"],
     t: {
-      "cunning-action": ["Ação Ardilosa", "Em cada um dos seus turnos, o espião pode usar uma ação bônus para Disparada, Desengajar ou Esconder.", "Acción astuta", "En cada uno de sus turnos, el espía puede usar una acción adicional para Correr, Destrabarse o Esconderse."],
+      "cunning-action": [
+        "Ação Ardilosa",
+        "Em cada um dos seus turnos, o espião pode usar uma ação bônus para Disparada, Desengajar ou Esconder.",
+        "Acción astuta",
+        "En cada uno de sus turnos, el espía puede usar una acción adicional para Correr, Destrabarse o Esconderse.",
+      ],
       "sneak-attack-1turn": [
         "Ataque Furtivo (1/turno)",
         "O espião causa 7 (2d6) de dano extra quando acerta um alvo com um ataque com arma e tem vantagem na jogada, ou quando o alvo está a até 5 ft de um aliado do espião que não esteja incapacitado e o espião não tem desvantagem na jogada.",
@@ -336,7 +441,14 @@ export default {
   stirge: {},
   "stone-giant": {
     lang: ["Gigante", "Gigante"],
-    t: { "stone-camouflage": ["Camuflagem nas Pedras", "O gigante tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.", "Camuflaje en la piedra", "El gigante tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso."] },
+    t: {
+      "stone-camouflage": [
+        "Camuflagem nas Pedras",
+        "O gigante tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.",
+        "Camuflaje en la piedra",
+        "El gigante tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso.",
+      ],
+    },
     a: {
       multiattack: multi("O gigante faz dois ataques de clava grande.", "El gigante hace dos ataques de gran garrote."),
       "rock-catching": [
@@ -351,7 +463,12 @@ export default {
     lang: CREATOR_LANG,
     imm: ["veneno, psíquico; " + ADAMANTINE[0], "veneno, psíquico; " + ADAMANTINE[1]],
     t: {
-      "immutable-form": ["Forma Imutável", "O golem é imune a qualquer magia ou efeito que alteraria sua forma.", "Forma inmutable", "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma."],
+      "immutable-form": [
+        "Forma Imutável",
+        "O golem é imune a qualquer magia ou efeito que alteraria sua forma.",
+        "Forma inmutable",
+        "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma.",
+      ],
       "magic-resistance": magicRes("O golem", "El gólem"),
       "magic-weapons": magicWeapons("do golem", "del gólem"),
     },
@@ -418,13 +535,23 @@ export default {
         "Beso drenante",
         "El infernal besa a una criatura que tenga hechizada o a una criatura voluntaria. El objetivo debe hacer una tirada de salvación de Constitución CD 15 contra esta magia. Si falla, recibe 32 (5d10 + 5) de daño psíquico; si la supera, la mitad. Sus puntos de golpe máximos se reducen en la misma cantidad que el daño recibido, hasta que termine un descanso largo. El objetivo muere si esto reduce sus puntos de golpe máximos a 0.",
       ],
-      etherealness: ["Forma Etérea", "O corruptor entra magicamente no Plano Etéreo vindo do Plano Material, ou vice-versa.", "Forma etérea", "El infernal entra mágicamente en el Plano Etéreo desde el Plano Material, o viceversa."],
+      etherealness: [
+        "Forma Etérea",
+        "O corruptor entra magicamente no Plano Etéreo vindo do Plano Material, ou vice-versa.",
+        "Forma etérea",
+        "El infernal entra mágicamente en el Plano Etéreo desde el Plano Material, o viceversa.",
+      ],
     },
   },
   "swarm-of-bats": {
     res: SWARM_RES,
     t: {
-      echolocation: ["Ecolocalização", "O enxame não pode usar a percepção às cegas enquanto estiver surdo.", "Ecolocalización", "El enjambre no puede usar su vista ciega mientras esté ensordecido."],
+      echolocation: [
+        "Ecolocalização",
+        "O enxame não pode usar a percepção às cegas enquanto estiver surdo.",
+        "Ecolocalización",
+        "El enjambre no puede usar su vista ciega mientras esté ensordecido.",
+      ],
       "keen-hearing": keen("Audição Aguçada", "Oído agudo", "O enxame", "El enjambre", "da audição", "del oído"),
       swarm: SWARM("um morcego", "un murciélago"),
     },

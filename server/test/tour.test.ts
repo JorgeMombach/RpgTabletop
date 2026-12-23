@@ -52,7 +52,8 @@ describe("tutorial guiado: trilhas", () => {
     for (const trail of TRAILS) {
       trail.steps.forEach((step: TourStep, index) => {
         if (step.target) assert.ok(targetExists(step.target), `${trail.id}, passo ${index + 1}: lugar "${step.target}" não existe no client`);
-        if (step.mobileTarget) assert.ok(targetExists(step.mobileTarget), `${trail.id}, passo ${index + 1}: lugar no celular "${step.mobileTarget}" não existe no client`);
+        if (step.mobileTarget)
+          assert.ok(targetExists(step.mobileTarget), `${trail.id}, passo ${index + 1}: lugar no celular "${step.mobileTarget}" não existe no client`);
       });
     }
   });

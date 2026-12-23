@@ -26,78 +26,23 @@ import {
 const TOUCH_ONLY = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
 
 /** Bronze envelhecido: [6] ação principal e bordas de destaque, [4] títulos e "na vez". */
-const bronze: MantineColorsTuple = [
-  "#fbf5ea",
-  "#f2e6cd",
-  "#e8d4ab",
-  "#dcbd86",
-  "#d8b47a",
-  "#c19a62",
-  "#a9844f",
-  "#8c6b3f",
-  "#6e5331",
-  "#523d24",
-];
+const bronze: MantineColorsTuple = ["#fbf5ea", "#f2e6cd", "#e8d4ab", "#dcbd86", "#d8b47a", "#c19a62", "#a9844f", "#8c6b3f", "#6e5331", "#523d24"];
 
 /** Verde-cobre, a cor secundária: [6] selos e cura, [4] vida alta (o 20 natural é ouro, `GOLD` no log). */
-const copper: MantineColorsTuple = [
-  "#e3f4ee",
-  "#c8eadd",
-  "#9fd8c2",
-  "#74c4a6",
-  "#4fae8c",
-  "#3c9a7a",
-  "#2f7d65",
-  "#24624f",
-  "#1f4a3f",
-  "#15342c",
-];
+const copper: MantineColorsTuple = ["#e3f4ee", "#c8eadd", "#9fd8c2", "#74c4a6", "#4fae8c", "#3c9a7a", "#2f7d65", "#24624f", "#1f4a3f", "#15342c"];
 
 /** Sangue: substitui o vermelho do Mantine (dano, remover, perigo). */
-const red: MantineColorsTuple = [
-  "#fbeaeb",
-  "#f2c4c7",
-  "#e58a8f",
-  "#d8656c",
-  "#c94a52",
-  "#b83c44",
-  "#a8323a",
-  "#8c2930",
-  "#6b2a30",
-  "#3b1d22",
-];
+const red: MantineColorsTuple = ["#fbeaeb", "#f2c4c7", "#e58a8f", "#d8656c", "#c94a52", "#b83c44", "#a8323a", "#8c2930", "#6b2a30", "#3b1d22"];
 
 /**
  * Tinta, couro e pergaminho. No esquema escuro o Mantine usa:
  * [0] texto, [2] texto apagado, [4] bordas, [5] hover, [6] superfícies (placas), [7] campos/afundados.
  * O fundo da página (tinta) vem de `cssVariablesResolver`.
  */
-const dark: MantineColorsTuple = [
-  "#ece4d4",
-  "#d9cfbd",
-  "#b9ae9c",
-  "#8a8073",
-  "#3d3446",
-  "#2b2433",
-  "#1f1b25",
-  "#16131b",
-  "#141218",
-  "#0f0d12",
-];
+const dark: MantineColorsTuple = ["#ece4d4", "#d9cfbd", "#b9ae9c", "#8a8073", "#3d3446", "#2b2433", "#1f1b25", "#16131b", "#141218", "#0f0d12"];
 
 /** Azul dos jogadores/aliados (#5ba3e6 na posição 5). Identifica combatentes: não muda com o tema. */
-const player: MantineColorsTuple = [
-  "#eaf3fc",
-  "#cfe3f8",
-  "#b0d0f3",
-  "#8fbcee",
-  "#73adea",
-  "#5ba3e6",
-  "#3f8cd6",
-  "#2f74b8",
-  "#235c96",
-  "#184473",
-];
+const player: MantineColorsTuple = ["#eaf3fc", "#cfe3f8", "#b0d0f3", "#8fbcee", "#73adea", "#5ba3e6", "#3f8cd6", "#2f74b8", "#235c96", "#184473"];
 
 /** Fundo da página em tinta (o Mantine usaria dark[7], que aqui é o tom dos campos). */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({

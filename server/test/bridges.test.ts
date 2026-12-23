@@ -74,9 +74,15 @@ describe("pontes: servidor", () => {
     await act(g, "scene:switch", { id: cripta });
     assert.deepEqual(game().battle.bridges, []);
     await act(g, "scene:switch", { id: salao });
-    assert.deepEqual(game().battle.bridges.map((bridge) => bridge.id), [ponte]);
+    assert.deepEqual(
+      game().battle.bridges.map((bridge) => bridge.id),
+      [ponte],
+    );
     assert.ok((await act(g, "battle:grid", { grid: "hexRows" })).ok);
-    assert.deepEqual(game().battle.bridges.map((bridge) => bridge.id), [ponte]);
+    assert.deepEqual(
+      game().battle.bridges.map((bridge) => bridge.id),
+      [ponte],
+    );
     assert.ok((await act(g, "battle:grid", { grid: "square" })).ok);
     await act(g, "battle:clear", { keepTemplates: true });
     assert.deepEqual(game().battle.bridges, []);

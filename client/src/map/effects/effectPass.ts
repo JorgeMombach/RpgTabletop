@@ -31,7 +31,7 @@ export interface AreaLight {
   radius: number;
   look: EffectLook;
   seed: number;
-  /** Arrasto do token que o efeito acompanha (casas). */
+  /** Arrasto do token que o efeito acompanha, ou da alça do efeito (casas). */
   offset: { x: number; y: number };
 }
 
@@ -60,6 +60,8 @@ export class EffectPass {
   private noise: WebGLTexture | null = null;
   private entries = new Map<string, Entry>();
   private follow: { id: string | null; x: number; y: number } = { id: null, x: 0, y: 0 };
+  /** Efeito arrastado pela alça (B-60): o id dele e quanto andou (casas). */
+  private dragged: { id: string | null; x: number; y: number } = { id: null, x: 0, y: 0 };
   private changes = 0;
 
   constructor(private readonly gl: WebGL2RenderingContext) {
@@ -121,6 +123,12 @@ export class EffectPass {
   /** Arrasto do token `id` (casas): os efeitos que o acompanham andam junto, sem refazer a máscara. */
   setFollow(id: string | null, dx: number, dy: number) {
     this.follow = { id, x: dx, y: dy };
+    this.changes++;
+  }
+
+  /** Arrasto do efeito `id` pela alça (casas, B-60): a caixa e a máscara andam juntas, sem refazer a máscara. */
+  setDragged(id: string | null, dx: number, dy: number) {
+    this.dragged = { id, x: dx, y: dy };
     this.changes++;
   }
 
@@ -194,12 +202,21 @@ export class EffectPass {
       const look = effectLook(entry.effect);
       if (!keep(look)) continue;
       const [x0, y0, x1, y1] = entry.bounds;
-      list.push({ mask: entry.mask, box: entry.box, center: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, radius: Math.max(x1 - x0, y1 - y0) / 2, look, seed: entry.seed, offset: this.offsetOf(entry) });
+      list.push({
+        mask: entry.mask,
+        box: entry.box,
+        center: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 },
+        radius: Math.max(x1 - x0, y1 - y0) / 2,
+        look,
+        seed: entry.seed,
+        offset: this.offsetOf(entry),
+      });
     }
     return list;
   }
 
   private offsetOf(entry: Entry): { x: number; y: number } {
+    if (entry.effect.id === this.dragged.id) return { x: this.dragged.x, y: this.dragged.y };
     return entry.effect.followId && entry.effect.followId === this.follow.id ? { x: this.follow.x, y: this.follow.y } : { x: 0, y: 0 };
   }
 
@@ -209,11 +226,21 @@ export class EffectPass {
     const points = effectTriangles(effect, map);
     if (points.length === 0) return null;
     const bounds = effectBounds(points);
-    const box: [number, number, number, number] = [bounds[0] - MASK_MARGIN, bounds[1] - MASK_MARGIN, bounds[2] - bounds[0] + MASK_MARGIN * 2, bounds[3] - bounds[1] + MASK_MARGIN * 2];
+    const box: [number, number, number, number] = [
+      bounds[0] - MASK_MARGIN,
+      bounds[1] - MASK_MARGIN,
+      bounds[2] - bounds[0] + MASK_MARGIN * 2,
+      bounds[3] - bounds[1] + MASK_MARGIN * 2,
+    ];
     const density = Math.min(MASK_PER_CELL, MAX_MASK_SIDE / box[2], MAX_MASK_SIDE / box[3]);
     const width = Math.max(1, Math.ceil(box[2] * density));
     const height = Math.max(1, Math.ceil(box[3] * density));
-    const mask = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
+    const mask = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+      gl.LINEAR_MIPMAP_LINEAR,
+      gl.CLAMP_TO_EDGE,
+    );
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mask, 0);
     gl.viewport(0, 0, width, height);
@@ -235,7 +262,12 @@ export class EffectPass {
   private noiseTexture(): WebGLTexture {
     const { gl } = this;
     const data = fogNoiseData(256, 8);
-    const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data), gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT);
+    const texture = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
+      gl.LINEAR_MIPMAP_LINEAR,
+      gl.REPEAT,
+    );
     gl.generateMipmap(gl.TEXTURE_2D);
     return texture;
   }

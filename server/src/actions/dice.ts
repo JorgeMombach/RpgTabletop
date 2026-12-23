@@ -1,14 +1,29 @@
 import { randomUUID } from "node:crypto";
-import { ABILITIES, LIMITS, groupName, isAttackElement, isAttackForm, type ActionPayloads, type Ability, type AttackFx, type Combatant, type LogEntry, type RollKind, type RollMode, type RollResult, type LogPart } from "@rpg/shared";
+import {
+  ABILITIES,
+  LIMITS,
+  groupName,
+  isAttackElement,
+  isAttackForm,
+  type ActionPayloads,
+  type Ability,
+  type AttackFx,
+  type Combatant,
+  type LogEntry,
+  type RollKind,
+  type RollMode,
+  type RollResult,
+  type LogPart,
+} from "@rpg/shared";
 import { byId, currentGroup } from "../combat";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireString, fillMessage, type ErrorParams } from "../validate";
-import { requireGm } from "./combatants";
+import { changeHp, editable, requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 
 const MODES: RollMode[] = ["normal", "adv", "dis"];
-const KINDS: RollKind[] = ["attack", "damage"];
+const KINDS: RollKind[] = ["attack", "damage", "heal"];
 /** Siglas dos atributos no log (o log ainda é escrito em português pelo servidor). */
 const CHECK_LABEL: Record<Ability, string> = { str: "FOR", dex: "DES", con: "CON", int: "INT", wis: "SAB", cha: "CAR" };
 
@@ -36,7 +51,9 @@ export function logRoll(
   store: Store,
   player: ServerPlayer,
   result: RollResult,
-  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx"> & { label?: LogPart[] } = {},
+  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx"> & {
+    label?: LogPart[];
+  } = {},
 ): string {
   const parts = opts.label?.length ? opts.label : undefined;
   const label = parts?.map((p) => fillMessage(p.key, p.params)).join(" · ");
@@ -93,9 +110,9 @@ export function logSystem(store: Store, template: string, params?: ErrorParams, 
 
 /**
  * Personagem que o jogador está usando: o combatente dele que está na vez (pode ser um conjurado);
- * fora disso, o personagem dele. Dá o nome do log (E26) e a cor dos dados (E22).
+ * fora disso, o personagem dele. Dá o nome do log (E26), a cor dos dados (E22) e a do ping (B-61).
  */
-function playerCharacter(store: Store, player: ServerPlayer): Combatant | undefined {
+export function playerCharacter(store: Store, player: ServerPlayer): Combatant | undefined {
   const { combat } = store.game.battle;
   const current = combat.active ? byId(store, combat.order[combat.turnIndex]) : undefined;
   if (current?.ownerId === player.id) return current;
@@ -158,7 +175,7 @@ function attackTargets(store: Store, payload: ActionPayloads["dice:roll"], kind:
   const hasIds = rawIds !== undefined && rawIds !== null && !(Array.isArray(rawIds) && rawIds.length === 0);
   const hasEffect = rawEffect !== undefined && rawEffect !== null;
   if (!hasIds && !hasEffect) return {};
-  if (!kind) fail("Alvo só em ataque ou dano.");
+  if (!kind) fail("Alvo só em ataque, dano ou cura.");
   let targetIds: string[] | undefined;
   if (hasIds) {
     if (!Array.isArray(rawIds)) fail("{label} inválido.", { label: "Combatente" });
@@ -200,7 +217,7 @@ function markHitByDamage(store: Store, attackerId: string, targetIds: string[]) 
   }
 }
 
-export const diceHandlers: HandlerMap = {
+const rollHandlers: HandlerMap = {
   // B-30: acertou ou errou num ataque do log. Quem rolou ou o mestre; o app não compara com a CA (ADR-06).
   "roll:outcome": (store, player, payload) => {
     const logId = requireString(payload?.logId, "Log");
@@ -213,52 +230,89 @@ export const diceHandlers: HandlerMap = {
     else entry.outcome = outcome;
   },
 
+  // B-67: soma a cura rolada na vida de um alvo da linha. Só quem edita o alvo (dono ou mestre), uma vez por alvo;
+  // a vida trava no máximo (`changeHp`). Rolagem secreta: só o mestre, que é quem sabe o total.
+  "roll:apply": (store, player, payload) => {
+    const logId = requireString(payload?.logId, "Log");
+    const targetId = requireString(payload?.targetId, "Combatente");
+    const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
+    if (entry.kind !== "heal" || !entry.roll) fail("Só dá para aplicar uma cura.");
+    if (entry.secret && player.role !== "gm") fail("Rolagem secreta: só o mestre aplica.");
+    if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa cura.");
+    if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa cura.", { name: byId(store, targetId)?.name ?? "?" });
+    const target = editable(store, player, targetId);
+    changeHp(store, target, entry.roll.total);
+    (entry.applied ??= []).push(targetId);
+  },
+
   // Rolagem no servidor: um resultado único para todos (ADR-07).
-  "dice:roll": (store, player, payload) => {
-    const gm = player.role === "gm";
-    const mode = MODES.includes(payload?.mode as RollMode) ? (payload.mode as RollMode) : "normal";
-    const kind = KINDS.includes(payload?.kind as RollKind) ? (payload.kind as RollKind) : undefined;
-    const crit = kind === "damage" && payload.crit === true;
-    // Teste de atributo pela ficha: "Teste de SAB".
-    const check = ABILITIES.includes(payload?.check as Ability) ? (payload.check as Ability) : undefined;
-    // "Rolar como": o mestre assina a rolagem com o nome de um combatente (o selecionado ou o da vez, no cliente).
-    // O jogador assina com o personagem que está usando.
-    const by = gm
+  "dice:roll": (store, player, payload) => rollDice(store, player, payload),
+};
+
+/**
+ * Rola e registra no log (`dice:roll`; também o `item:use` do B-67). `character`: quem rola, quando a ação já sabe
+ * (o dono do item); sem ele, o "Rolar como" do mestre ou o personagem do jogador.
+ */
+export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayloads["dice:roll"], character?: Combatant): string[] {
+  const gm = player.role === "gm";
+  const mode = MODES.includes(payload?.mode as RollMode) ? (payload.mode as RollMode) : "normal";
+  const kind = KINDS.includes(payload?.kind as RollKind) ? (payload.kind as RollKind) : undefined;
+  const crit = kind === "damage" && payload.crit === true;
+  // Teste de atributo pela ficha: "Teste de SAB".
+  const check = ABILITIES.includes(payload?.check as Ability) ? (payload.check as Ability) : undefined;
+  // "Rolar como": o mestre assina a rolagem com o nome de um combatente (o selecionado ou o da vez, no cliente).
+  // O jogador assina com o personagem que está usando.
+  const by =
+    character ??
+    (gm
       ? payload?.asId
         ? (byId(store, requireString(payload.asId, "Combatente")) ?? fail("Combatente não encontrado."))
         : undefined
-      : playerCharacter(store, player);
-    const as = by && by.name !== player.name ? by.name : undefined;
-    const color = by?.color;
-    // Antispam (E26): o jogador espera um pouco entre uma rolagem e outra.
-    const now = Date.now();
-    if (!gm && player.lastRollAt !== undefined && now - player.lastRollAt < store.rollCooldownMs) {
-      fail("Calma: espere os dados pararem antes de rolar de novo.");
-    }
-    const result = roll(payload?.expr, mode);
-    // Alvos (B-30): conferidos junto com a expressão, antes de mexer em qualquer coisa.
-    const targets = attackTargets(store, payload, kind);
-    // Só depois de validar a expressão: rolagem inválida não gasta o pedido do mestre.
-    const context = outOfTurn(store, player);
-    const kindLabel = kind === "attack" ? "Ataque" : kind === "damage" ? (crit ? "Dano (crítico)" : "Dano") : undefined;
-    const death = payload?.death === true ? "Teste contra a morte" : undefined;
-    // O que rolou (arma, magia, habilidade): vai na frente, como o jogador escreveu.
-    const what = typeof payload?.name === "string" ? payload.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : "";
-    // Mestre rolando oculto como o personagem de um jogador (ex.: Percepção sem ele saber): marca "Secreto".
-    const secret = gm && payload.hidden === true && by?.type === "ally" ? "Secreto" : undefined;
-    // Cada pedaço traduzível à parte; o pedido do mestre ("Resistência DES") fica como ele escreveu.
-    const label: LogPart[] = [
-      ...(context ? [context] : []),
-      ...(what ? [{ key: what }] : []),
-      ...[kindLabel, check && `Teste de ${CHECK_LABEL[check]}`, death, secret].filter((s): s is string => !!s).map((key) => ({ key })),
-    ];
-    if (!gm) player.lastRollAt = now;
-    // Jogador rolando às cegas (Passo 6): só o mestre vê o resultado (view.ts tira os dados de quem rolou).
-    const blind = !gm && payload.secret === true;
-    if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
-    return [logRoll(store, player, result, { hidden: gm && payload.hidden === true, secret: blind || undefined, label, as, kind, crit, color, ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }), ...targets })];
-  },
+      : playerCharacter(store, player));
+  const as = by && by.name !== player.name ? by.name : undefined;
+  const color = by?.color;
+  // Antispam (E26): o jogador espera um pouco entre uma rolagem e outra.
+  const now = Date.now();
+  if (!gm && player.lastRollAt !== undefined && now - player.lastRollAt < store.rollCooldownMs) {
+    fail("Calma: espere os dados pararem antes de rolar de novo.");
+  }
+  const result = roll(payload?.expr, mode);
+  // Alvos (B-30): conferidos junto com a expressão, antes de mexer em qualquer coisa.
+  const targets = attackTargets(store, payload, kind);
+  // Só depois de validar a expressão: rolagem inválida não gasta o pedido do mestre.
+  const context = outOfTurn(store, player);
+  const kindLabel = kind === "attack" ? "Ataque" : kind === "damage" ? (crit ? "Dano (crítico)" : "Dano") : kind === "heal" ? "Cura" : undefined;
+  const death = payload?.death === true ? "Teste contra a morte" : undefined;
+  // O que rolou (arma, magia, habilidade): vai na frente, como o jogador escreveu.
+  const what = typeof payload?.name === "string" ? payload.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : "";
+  // Mestre rolando oculto como o personagem de um jogador (ex.: Percepção sem ele saber): marca "Secreto".
+  const secret = gm && payload.hidden === true && by?.type === "ally" ? "Secreto" : undefined;
+  // Cada pedaço traduzível à parte; o pedido do mestre ("Resistência DES") fica como ele escreveu.
+  const label: LogPart[] = [
+    ...(context ? [context] : []),
+    ...(what ? [{ key: what }] : []),
+    ...[kindLabel, check && `Teste de ${CHECK_LABEL[check]}`, death, secret].filter((s): s is string => !!s).map((key) => ({ key })),
+  ];
+  if (!gm) player.lastRollAt = now;
+  // Jogador rolando às cegas (Passo 6): só o mestre vê o resultado (view.ts tira os dados de quem rolou).
+  const blind = !gm && payload.secret === true;
+  if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
+  return [
+    logRoll(store, player, result, {
+      hidden: gm && payload.hidden === true,
+      secret: blind || undefined,
+      label,
+      as,
+      kind,
+      crit,
+      color,
+      ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }),
+      ...targets,
+    }),
+  ];
+}
 
+const chatHandlers: HandlerMap = {
   // Mensagem no log (Passo 6). Sussurro só entre mestre e jogador: o jogador manda para "gm"; o mestre, para um jogador.
   "chat:send": (store, player, payload) => {
     const text = typeof payload?.text === "string" ? payload.text.replace(/\s+/g, " ").trim().slice(0, LIMITS.chatLength) : "";
@@ -266,12 +320,14 @@ export const diceHandlers: HandlerMap = {
     const gm = player.role === "gm";
     let whisper: LogEntry["whisper"];
     if (payload.to !== undefined && payload.to !== null && payload.to !== "") {
-      if (!gm) {
-        if (payload.to !== "gm") fail("Sussurro é só com o mestre.");
+      if (!gm && payload.to === "gm") {
         whisper = { to: "gm", toName: "Mestre" };
       } else {
+        // Mestre → jogador e jogador → jogador (B-66). O mestre recebe todo sussurro (decisão do dono): o filtro de
+        // `view.ts` só corta os jogadores que não escreveram nem recebem.
         const target = typeof payload.to === "string" ? store.players.get(payload.to) : undefined;
         if (!target || target.role !== "player") fail("Jogador não encontrado.");
+        if (target.id === player.id) fail("Sussurre para outro jogador ou para o mestre.");
         whisper = { to: target.id, toName: target.name };
       }
     }
@@ -330,3 +386,5 @@ export const diceHandlers: HandlerMap = {
     logSystem(store, "{who} usou a reação.", { who: whoIs(store, player) });
   },
 };
+
+export const diceHandlers: HandlerMap = { ...rollHandlers, ...chatHandlers };

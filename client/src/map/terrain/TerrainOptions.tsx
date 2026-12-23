@@ -52,7 +52,12 @@ export const TerrainOptions = memo(function TerrainOptions() {
   const setBrush = (changes: Partial<typeof brush>) => useApp.setState((s) => ({ terrainBrush: { ...s.terrainBrush, ...changes } }));
 
   async function clearAll() {
-    const ok = await confirmAction({ title: t("terrain.clearTitle"), message: t("terrain.clearMessage"), confirmLabel: t("terrain.clearConfirm"), danger: true });
+    const ok = await confirmAction({
+      title: t("terrain.clearTitle"),
+      message: t("terrain.clearMessage"),
+      confirmLabel: t("terrain.clearConfirm"),
+      danger: true,
+    });
     if (ok) await act("terrain:clear", {});
   }
 
@@ -74,7 +79,10 @@ export const TerrainOptions = memo(function TerrainOptions() {
                 aria-label={t(TERRAIN_LABEL[terrain])}
                 onClick={() => setBrush(rectAllowed(terrain) ? { terrain } : { terrain, shape: "brush" })}
               >
-                <GroundSwatch sample={{ kind: "terrain", id: terrain }} fallback={<Image src={`terreno/${art.image}.webp`} h="100%" w="100%" radius="sm" style={{ filter: art.filter }} alt="" />} />
+                <GroundSwatch
+                  sample={{ kind: "terrain", id: terrain }}
+                  fallback={<Image src={`terreno/${art.image}.webp`} h="100%" w="100%" radius="sm" style={{ filter: art.filter }} alt="" />}
+                />
               </ActionIcon>
             </Tooltip>
           );
@@ -102,7 +110,13 @@ export const TerrainOptions = memo(function TerrainOptions() {
           </Button>
         </Tooltip>
         <Tooltip label={t("terrain.undoTip")}>
-          <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("terrain")}>
+          <Button
+            size="compact-xs"
+            variant="default"
+            disabled={undoCount === 0}
+            leftSection={<IconArrowBackUp size={12} />}
+            onClick={() => void undo("terrain")}
+          >
             {t("walls.undo")}
           </Button>
         </Tooltip>
@@ -127,22 +141,22 @@ export const TerrainOptions = memo(function TerrainOptions() {
       {!current && (
         <>
           {brush.shape === "brush" && (
-          <Group gap={6} wrap="nowrap" mt={8}>
-            <Text size="xs" c="dimmed" w={44} style={{ flex: "none" }}>
-              {t("terrain.size")}
-            </Text>
-            <Slider
-              size="xs"
-              style={{ flex: 1 }}
-              min={LIMITS.terrainRadius.min}
-              max={LIMITS.terrainRadius.max}
-              step={0.5}
-              value={brush.radius}
-              onChange={(radius) => setBrush({ radius })}
-              label={(v) => t("terrain.sizeValue", { n: v })}
-              aria-label={t("terrain.size")}
-            />
-          </Group>
+            <Group gap={6} wrap="nowrap" mt={8}>
+              <Text size="xs" c="dimmed" w={44} style={{ flex: "none" }}>
+                {t("terrain.size")}
+              </Text>
+              <Slider
+                size="xs"
+                style={{ flex: 1 }}
+                min={LIMITS.terrainRadius.min}
+                max={LIMITS.terrainRadius.max}
+                step={0.5}
+                value={brush.radius}
+                onChange={(radius) => setBrush({ radius })}
+                label={(v) => t("terrain.sizeValue", { n: v })}
+                aria-label={t("terrain.size")}
+              />
+            </Group>
           )}
           <Group gap={6} wrap="nowrap" mt={4}>
             <Text size="xs" c="dimmed" w={44} style={{ flex: "none" }}>

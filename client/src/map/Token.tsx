@@ -1,15 +1,30 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Konva from "konva";
 import { Circle, Group, Path, Rect, RegularPolygon, Shape as KShape, Text } from "react-konva";
-import { geometryOf, type CombatantView, type GridPos, type MapConfig } from "@rpg/shared";
+import { geometryOf, type CombatantView, type GridPos, type MapConfig, type MapEffect } from "@rpg/shared";
 import { cellAt, cellCenter, initials, sameCell, shapeOffset, toWorld } from "./geometry";
 import { isDown } from "../format";
 import { t } from "../i18n";
 import { useApp } from "../store";
 import { TorchBadge } from "./Torch";
 import { conditionFxOf, drawConditionFx } from "./conditionFx";
+import { drawHealGlow } from "./healGlow";
+import { HazardMark } from "./hazardMark";
 import { dropHit, useHits, type FloatHit } from "./hits";
-import { drawConditionMedal, drawHpBar, drawNamePlate, drawNumberShield, drawSelection, drawTurnHalo, drawTurnRing, tokenArt, tokenOutline, type FrameKind, type HpBarState, type PlateStyle } from "./tokenArt";
+import {
+  drawConditionMedal,
+  drawHpBar,
+  drawNamePlate,
+  drawNumberShield,
+  drawSelection,
+  drawTurnHalo,
+  drawTurnRing,
+  tokenArt,
+  tokenOutline,
+  type FrameKind,
+  type HpBarState,
+  type PlateStyle,
+} from "./tokenArt";
 import { useImage } from "./useImage";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { drawFacing, drawGroundShadow, drawHeightPill, edgeAt } from "./tokenPose";
@@ -19,9 +34,9 @@ import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_T
 /** Quanto da casa o token ocupa: sobra folga para a moldura, a barra de vida e os selos caberem na própria casa. */
 export const TOKEN_FILL = 0.76;
 
-
 /** Varinha do Tabler (IconWand, MIT), 24 × 24: selo de conjurado, o mesmo das listas (E21). */
-const WAND = "M6 21l15 -15l-3 -3l-15 15l3 3M15 6l3 3M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2";
+const WAND =
+  "M6 21l15 -15l-3 -3l-15 15l3 3M15 6l3 3M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2";
 
 /** Pata do Tabler (IconPaw, MIT), em caixa de 24 × 24: o mesmo ícone das listas (E21). */
 const PAW =
@@ -43,6 +58,8 @@ interface Props {
   groundShadow?: boolean;
   /** Conta as trocas de turno: muda = a vez começou agora (onda dourada no token da vez). */
   turnKey?: number;
+  /** Efeito com dano em que o token está (B-59): anel e selo na cor dele. */
+  hazard?: Pick<MapEffect, "id" | "preset" | "color">;
   draggable: boolean;
   onSelect: () => void;
   /** Duplo clique: abre a ficha completa (quem pode, decide `openSheet`). */
@@ -147,7 +164,23 @@ function TokenHpBar({ hp, max, temp, boss, y, w, h }: { hp: number; max: number;
  * Golpe ou cura (L6): o número sobe do token e some ("−12" em sangue, "+8" em verde). No dano, o corpo do
  * token treme e pisca vermelho por um instante. Cada golpe é um destes; tira-se da fila ao acabar.
  */
-function FloatNumber({ id, hit, kind, boss, r, body }: { id: string; hit: FloatHit; kind: FrameKind; boss: boolean; r: number; body: React.RefObject<Konva.Group | null> }) {
+function FloatNumber({
+  id,
+  hit,
+  kind,
+  boss,
+  r,
+  body,
+  reduce,
+}: {
+  id: string;
+  hit: FloatHit;
+  kind: FrameKind;
+  boss: boolean;
+  r: number;
+  body: React.RefObject<Konva.Group | null>;
+  reduce: boolean;
+}) {
   const ref = useRef<Konva.Shape>(null);
   const p = useRef(0);
   useEffect(() => {
@@ -186,6 +219,8 @@ function FloatNumber({ id, hit, kind, boss, r, body }: { id: string; hit: FloatH
           ctx.fill(tokenOutline(kind, boss, r));
           ctx.restore();
         }
+        // Cura (B-67): o brilho verde-dourado subindo pelo token, junto do número.
+        if (!damage) drawHealGlow(ctx, (radius) => tokenOutline(kind, boss, radius), r, t, reduce);
         // Sobe rápido e desacelera; aparece com um "pulo" e some no fim.
         const rise = 1 - (1 - t) * (1 - t);
         const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.5 : t < 0.25 ? 1.1 - ((t - 0.15) / 0.1) * 0.1 : 1;
@@ -265,17 +300,11 @@ function ConditionFx({ names, r, seed }: { names: string[]; r: number; seed: str
       anim.stop();
     };
   }, []);
-  return (
-    <KShape
-      ref={ref}
-      listening={false}
-      sceneFunc={(kctx) => drawConditionFx(kctx._context, names, r, performance.now() / 1000 + phase)}
-    />
-  );
+  return <KShape ref={ref} listening={false} sceneFunc={(kctx) => drawConditionFx(kctx._context, names, r, performance.now() / 1000 + phase)} />;
 }
 
 /** Aliados são círculos; mobs, quadrados arredondados (SPEC F4); NPCs, hexágonos (E15). Moldura do kit visual (L3). */
-export function Token({ c, grid, selected, active, plateNumber, turnKey, draggable, onSelect, onOpen, onMenu, onMove, groundShadow = true }: Props) {
+export function Token({ c, grid, selected, active, plateNumber, turnKey, hazard, draggable, onSelect, onOpen, onMenu, onMove, groundShadow = true }: Props) {
   const reduceFx = useApp((s) => s.reduceFx);
   const hits = useHits((s) => s.byId[c.id]);
   const body = useRef<Konva.Group>(null);
@@ -497,9 +526,7 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
   // Placa com o nome: só no hover, selecionado ou arrastando (tokens lado a lado não se cobrem); o chefe, sempre.
   const focused = hover || selected || dragFeet !== null;
   // Rótulo do hover: só o que não tem outro sinal (oculto, distância ao arrastar). As condições têm os ícones.
-  const head = [hidden ? `(${t("kind.hidden")})` : null, dragFeet !== null ? `${dragFeet} ft` : null]
-    .filter(Boolean)
-    .join(" · ");
+  const head = [hidden ? `(${t("kind.hidden")})` : null, dragFeet !== null ? `${dragFeet} ft` : null].filter(Boolean).join(" · ");
   const labelLines = head ? [head] : [];
   const labelSize = ref * 0.24;
 
@@ -533,14 +560,7 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
       // Distância até a ponta = distância até o lado ÷ cos 30°.
       <RegularPolygon sides={6} radius={hexR + gap / Math.cos(Math.PI / 6)} {...extra} />
     ) : isMob ? (
-      <Rect
-        x={-r - gap}
-        y={-r - gap}
-        width={size + gap * 2}
-        height={size + gap * 2}
-        cornerRadius={size * 0.18 + gap}
-        {...extra}
-      />
+      <Rect x={-r - gap} y={-r - gap} width={size + gap * 2} height={size + gap * 2} cornerRadius={size * 0.18 + gap} {...extra} />
     ) : (
       <Circle radius={r + gap} {...extra} />
     );
@@ -684,25 +704,44 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
       {(c.elevation ?? 0) > 0 && <KShape listening={false} sceneFunc={(kctx) => drawGroundShadow(kctx._context, r, c.elevation!)} />}
 
       {/* Pego na mão (B-29): sombra macia embaixo, que vai junto no arraste; some quando assenta. */}
-      {!reduceFx && <KShape listening={false} sceneFunc={(kctx) => drawLiftShadow(kctx._context, r, pose.current.lift, `${kind}${boss ? " chefe" : ""}`, () => tokenOutline(kind, boss, r))} />}
+      {!reduceFx && (
+        <KShape
+          listening={false}
+          sceneFunc={(kctx) => drawLiftShadow(kctx._context, r, pose.current.lift, `${kind}${boss ? " chefe" : ""}`, () => tokenOutline(kind, boss, r))}
+        />
+      )}
 
       <Group ref={body}>
-      <KShape
-        sceneFunc={(kctx) => {
-          // Pixels de tela por unidade do mapa (zoom do mapa × densidade da tela): a imagem sai nítida.
-          const ctx = kctx._context;
-          const m = ctx.getTransform();
-          const img = tokenArt(art, Math.hypot(m.a, m.b));
-          ctx.drawImage(img.canvas, -img.extent, -img.extent, img.extent * 2, img.extent * 2);
-        }}
-        hitFunc={(kctx, shape) => {
-          clip(kctx);
-          kctx.fillStrokeShape(shape);
-        }}
-      />
+        <KShape
+          sceneFunc={(kctx) => {
+            // Pixels de tela por unidade do mapa (zoom do mapa × densidade da tela): a imagem sai nítida.
+            const ctx = kctx._context;
+            const m = ctx.getTransform();
+            const img = tokenArt(art, Math.hypot(m.a, m.b));
+            ctx.drawImage(img.canvas, -img.extent, -img.extent, img.extent * 2, img.extent * 2);
+          }}
+          hitFunc={(kctx, shape) => {
+            clip(kctx);
+            kctx.fillStrokeShape(shape);
+          }}
+        />
       </Group>
 
       {(active || selected) && <TokenFx kind={fxKind} boss={boss} r={r} active={!!active} selected={selected} over />}
+
+      {/* Dentro de efeito com dano (B-59): anel e selo; outro efeito remonta e pulsa de novo. */}
+      {hazard && (
+        <HazardMark
+          key={hazard.id}
+          kind={fxKind}
+          boss={boss}
+          r={r}
+          badgeR={badgeR}
+          preset={hazard.preset}
+          color={hazard.color}
+          turnKey={active ? turnKey : undefined}
+        />
+      )}
 
       {/* Direção e altura (Passo 10): setinha na borda e plaquinha em cima. */}
       {c.facing !== undefined && (
@@ -795,14 +834,12 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, draggab
         />
       )}
 
-      {(focused || boss) && (
-        <KShape listening={false} sceneFunc={(kctx) => void drawNamePlate(kctx._context, c.name, plateStyle, plateY, ref * 0.26)} />
-      )}
+      {(focused || boss) && <KShape listening={false} sceneFunc={(kctx) => void drawNamePlate(kctx._context, c.name, plateStyle, plateY, ref * 0.26)} />}
 
       {fxConditions.length > 0 && !reduceFx && <ConditionFx names={fxConditions} r={r} seed={c.id} />}
       {active && !reduceFx && <TurnWave key={turnKey} kind={fxKind} boss={boss} r={r} />}
       {hits?.map((h) => (
-        <FloatNumber key={h.key} id={c.id} hit={h} kind={fxKind} boss={boss} r={r} body={body} />
+        <FloatNumber key={h.key} id={c.id} hit={h} kind={fxKind} boss={boss} r={r} body={body} reduce={reduceFx} />
       ))}
 
       {(hover || selected || dragFeet !== null) && labelLines.length > 0 && (

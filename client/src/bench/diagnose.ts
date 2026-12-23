@@ -180,7 +180,8 @@ export async function measureVariant(action: () => Promise<void>, tailMs = 500):
  */
 function canvasesMb(): number {
   let bytes = 0;
-  for (const canvas of mapStage().content.querySelectorAll("canvas")) if (getComputedStyle(canvas).display !== "none") bytes += canvas.width * canvas.height * 4;
+  for (const canvas of mapStage().content.querySelectorAll("canvas"))
+    if (getComputedStyle(canvas).display !== "none") bytes += canvas.width * canvas.height * 4;
   return Math.round((bytes / 1048576) * 10) / 10;
 }
 
@@ -204,7 +205,11 @@ export async function measurePasses(): Promise<Record<string, number>> {
 /** Roda o diagnóstico inteiro (~2 min). */
 export async function diagnose(): Promise<DiagnosisReport> {
   const prefs = useApp.getState();
-  const previous: { showFps: boolean; mapQuality: MapQuality; reduceFx: boolean } = { showFps: prefs.showFps, mapQuality: prefs.mapQuality, reduceFx: prefs.reduceFx };
+  const previous: { showFps: boolean; mapQuality: MapQuality; reduceFx: boolean } = {
+    showFps: prefs.showFps,
+    mapQuality: prefs.mapQuality,
+    reduceFx: prefs.reduceFx,
+  };
   const animationBefore = { reduceFx: prefs.reduceFx, stalledByWatch: prefs.windStalledUntil > performance.now() };
   // o medidor de fps lê o mesmo acumulador do chão; a água anima à força para o custo dela entrar na conta
   setDicePrefs({ showFps: false, reduceFx: false });

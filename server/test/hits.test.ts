@@ -36,7 +36,10 @@ describe("golpes e curas (fx:hp)", () => {
     await act(g, "hp:change", { id: goblin, delta: -5 });
     await act(g, "hp:change", { id: goblin, delta: 2 });
     await settle();
-    assert.deepEqual(anaHits, [{ id: goblin, delta: -5 }, { id: goblin, delta: 2 }]);
+    assert.deepEqual(anaHits, [
+      { id: goblin, delta: -5 },
+      { id: goblin, delta: 2 },
+    ]);
     assert.deepEqual(gmHits, anaHits);
     // A vida continua escondida no estado do jogador.
     const seen = await new Promise<Record<string, unknown>>((r) => {

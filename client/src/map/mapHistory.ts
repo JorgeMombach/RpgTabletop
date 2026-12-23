@@ -1,4 +1,38 @@
-import { cutUnder, isWaterTerrain, paintFloor, sconceHasWall, type FloorChunks, type FloorStroke, paintRelief, paintTerrain, type ReliefChunks, type ReliefStroke, PROP_DEFAULTS, TERRAINS, type TerrainChunk, type TerrainChunks, type TerrainStroke, LIMITS, type ActionResult, type ChestStyle, type Drawing, type EffectPreset, type GridPos, type LootEntry, type MapProp, type WallStyle, type LootInput, type MapChest, type MapTorch, type MapTorchColor, type MapTorchStyle, type Wall, type WaterCurrent, type Bridge, type Stair } from "@rpg/shared";
+import {
+  cutUnder,
+  isWaterTerrain,
+  paintFloor,
+  sconceHasWall,
+  type FloorChunks,
+  type FloorStroke,
+  paintRelief,
+  paintTerrain,
+  type ReliefChunks,
+  type ReliefStroke,
+  PROP_DEFAULTS,
+  TERRAINS,
+  type TerrainChunk,
+  type TerrainChunks,
+  type TerrainStroke,
+  LIMITS,
+  type ActionResult,
+  type ChestStyle,
+  type Drawing,
+  type EffectPreset,
+  type GridPos,
+  type LootEntry,
+  type MapProp,
+  type WallStyle,
+  type LootInput,
+  type MapChest,
+  type MapTorch,
+  type MapTorchColor,
+  type MapTorchStyle,
+  type Wall,
+  type WaterCurrent,
+  type Bridge,
+  type Stair,
+} from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../actions";
 import { useApp } from "../store";
@@ -60,7 +94,19 @@ const MAX_STEPS = 80;
 const steps: Step[] = [];
 
 /** Quantos passos de cada ferramenta dá para desfazer (para os botões saberem se ficam habilitados). */
-export const useMapUndo = create<Record<UndoScope, number>>(() => ({ walls: 0, drawings: 0, torches: 0, chests: 0, paint: 0, props: 0, terrain: 0, relief: 0, floor: 0, bridge: 0, stair: 0 }));
+export const useMapUndo = create<Record<UndoScope, number>>(() => ({
+  walls: 0,
+  drawings: 0,
+  torches: 0,
+  chests: 0,
+  paint: 0,
+  props: 0,
+  terrain: 0,
+  relief: 0,
+  floor: 0,
+  bridge: 0,
+  stair: 0,
+}));
 
 function sync() {
   useMapUndo.setState({
@@ -108,7 +154,13 @@ useApp.subscribe((s) => {
 
 /** Algo voltou com id novo: os passos anteriores que apontavam para o antigo passam a apontar para o novo. */
 function renamed(scope: UndoScope, from: string, to: string) {
-  for (const s of steps) if (s.scope === scope && (s.kind === "added" || s.kind === "moved" || s.kind === "changed" || s.kind === "currentAdded" || s.kind === "currentChanged") && s.id === from) s.id = to;
+  for (const s of steps)
+    if (
+      s.scope === scope &&
+      (s.kind === "added" || s.kind === "moved" || s.kind === "changed" || s.kind === "currentAdded" || s.kind === "currentChanged") &&
+      s.id === from
+    )
+      s.id = to;
 }
 
 /** Compara a lista de antes e a de depois de uma passada da borracha: o que sumiu e o que nasceu (pedaços). */
@@ -137,7 +189,10 @@ export async function addWall(from: GridPos, to: GridPos, opening: "door" | "win
 
 export async function removeWall(w: Wall): Promise<ActionResult> {
   const walls = useApp.getState().state?.battle.walls ?? [];
-  const sconces = loosenedSconces(walls, walls.filter((wall) => wall.id !== w.id));
+  const sconces = loosenedSconces(
+    walls,
+    walls.filter((wall) => wall.id !== w.id),
+  );
   const res = await act("wall:remove", { id: w.id });
   if (res.ok) push({ scope: "walls", kind: "removed", wall: copyWall(w), sconces });
   return res;
@@ -149,7 +204,9 @@ export async function removeWall(w: Wall): Promise<ActionResult> {
  */
 function loosenedSconces(before: Wall[], after: Wall[], torches: MapTorch[] = useApp.getState().state?.battle.torches ?? []): MapTorch[] {
   return torches
-    .filter((torch) => torch.style === "sconce" && sconceHasWall({ x: torch.col, y: torch.row }, before) && !sconceHasWall({ x: torch.col, y: torch.row }, after))
+    .filter(
+      (torch) => torch.style === "sconce" && sconceHasWall({ x: torch.col, y: torch.row }, before) && !sconceHasWall({ x: torch.col, y: torch.row }, after),
+    )
     .map((torch) => ({ ...torch }));
 }
 
@@ -161,7 +218,8 @@ const copyWall = (w: Wall): Wall => ({ ...w, from: { ...w.from }, to: { ...w.to 
  */
 export function recordWallErase(before: Wall[], after: Wall[], torchesBefore: MapTorch[]) {
   const { removed, added } = diff(before, after);
-  if (removed.length > 0) push({ scope: "walls", kind: "erased", removed: removed.map(copyWall), added, sconces: loosenedSconces(before, after, torchesBefore) });
+  if (removed.length > 0)
+    push({ scope: "walls", kind: "erased", removed: removed.map(copyWall), added, sconces: loosenedSconces(before, after, torchesBefore) });
 }
 
 /** Põe de volta uma parede apagada (com o estado da porta). */
@@ -219,7 +277,13 @@ export function recordTorchErase(before: MapTorch[], after: MapTorch[]) {
 }
 
 async function restoreTorch(t: MapTorch) {
-  const res = await act("maptorch:add", { col: t.col, row: t.row, style: t.style, ...(t.color && { color: t.color }), ...(t.facing !== undefined && { facing: t.facing }) });
+  const res = await act("maptorch:add", {
+    col: t.col,
+    row: t.row,
+    style: t.style,
+    ...(t.color && { color: t.color }),
+    ...(t.facing !== undefined && { facing: t.facing }),
+  });
   const id = res.ok ? res.ids?.[0] : undefined;
   if (id) renamed("torches", t.id, id);
 }
@@ -280,7 +344,9 @@ export async function restyleWalls(ids: string[], style: WallStyle | null): Prom
 
 // ---------- Objetos ----------
 
-export async function addProp(input: Omit<MapProp, "id" | "seed" | "above" | "blocks"> & Partial<Pick<MapProp, "seed" | "above" | "blocks">>): Promise<ActionResult> {
+export async function addProp(
+  input: Omit<MapProp, "id" | "seed" | "above" | "blocks"> & Partial<Pick<MapProp, "seed" | "above" | "blocks">>,
+): Promise<ActionResult> {
   const res = await act("prop:add", input);
   if (res.ok && res.ids?.[0]) push({ scope: "props", kind: "added", id: res.ids[0] });
   return res;
@@ -440,7 +506,8 @@ async function paintFloorNow(stroke: FloorStroke): Promise<ActionResult> {
   const slices: FloorStroke[] = [];
   if (stroke.shape.kind === "brush") {
     const { points, radius } = stroke.shape;
-    for (let start = 0; start < points.length; start += LIMITS.terrainStrokePoints * 2) slices.push({ ...stroke, shape: { kind: "brush", radius, points: points.slice(start, start + LIMITS.terrainStrokePoints * 2) } });
+    for (let start = 0; start < points.length; start += LIMITS.terrainStrokePoints * 2)
+      slices.push({ ...stroke, shape: { kind: "brush", radius, points: points.slice(start, start + LIMITS.terrainStrokePoints * 2) } });
   } else slices.push(stroke);
   let result: ActionResult = { ok: true };
   for (const slice of slices) {
@@ -510,7 +577,9 @@ async function paintTerrainNow(stroke: TerrainStroke): Promise<ActionResult> {
   // O retângulo vai de uma vez (sem pontos); o pincel, em fatias do tamanho que o servidor aceita.
   const slices: TerrainStroke[] = [];
   if (stroke.rect) slices.push(stroke);
-  else for (let start = 0; start < stroke.points.length; start += LIMITS.terrainStrokePoints * 2) slices.push({ ...stroke, points: stroke.points.slice(start, start + LIMITS.terrainStrokePoints * 2) });
+  else
+    for (let start = 0; start < stroke.points.length; start += LIMITS.terrainStrokePoints * 2)
+      slices.push({ ...stroke, points: stroke.points.slice(start, start + LIMITS.terrainStrokePoints * 2) });
   for (const slice of slices) {
     result = await act("terrain:paint", slice);
     if (!result.ok) break;
@@ -667,7 +736,8 @@ export async function undo(scope?: UndoScope) {
   } else if (step.kind === "added") {
     if (has(battle?.torches, step.id)) await act("maptorch:remove", { id: step.id });
   } else if (step.kind === "moved") {
-    if (has(battle?.torches, step.id)) await act("maptorch:move", { id: step.id, col: step.col, row: step.row, ...(step.facing !== undefined && { facing: step.facing }) });
+    if (has(battle?.torches, step.id))
+      await act("maptorch:move", { id: step.id, col: step.col, row: step.row, ...(step.facing !== undefined && { facing: step.facing }) });
   } else {
     for (const t of step.removed) await restoreTorch(t);
   }

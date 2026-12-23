@@ -143,7 +143,12 @@ export function MobileShell({ state }: { state: ClientState }) {
 
       <nav className="mobile-tabs" aria-label={t("mobile.sections")}>
         {TABS.map(({ id, label, icon: Icon }) => (
-          <UnstyledButton key={id} className={`mobile-tab ${tab === id ? "active" : ""}`} onClick={() => open(id)} aria-current={tab === id ? "page" : undefined}>
+          <UnstyledButton
+            key={id}
+            className={`mobile-tab ${tab === id ? "active" : ""}`}
+            onClick={() => open(id)}
+            aria-current={tab === id ? "page" : undefined}
+          >
             <Indicator disabled={!dots[id] || tab === id} color="bronze" size={8} offset={2} processing>
               <Icon size={22} stroke={1.6} />
             </Indicator>

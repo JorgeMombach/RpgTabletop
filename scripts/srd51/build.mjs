@@ -92,4 +92,6 @@ import type { CatalogEntry } from "@rpg/shared";
 export const SRD51_ENTRIES: CatalogEntry[] = ${JSON.stringify(entries)};
 `;
 writeFileSync(new URL("../../server/src/catalog/srd51-entries.ts", import.meta.url), out);
-console.log(`${entries.length} monstros, ${entries.reduce((n, e) => n + e.attacks.length, 0)} ataques → server/src/catalog/srd51-entries.ts (${Math.round(out.length / 1024)} KB)`);
+console.log(
+  `${entries.length} monstros, ${entries.reduce((n, e) => n + e.attacks.length, 0)} ataques → server/src/catalog/srd51-entries.ts (${Math.round(out.length / 1024)} KB)`,
+);

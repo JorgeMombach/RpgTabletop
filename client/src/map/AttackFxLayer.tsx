@@ -5,7 +5,22 @@ import type { AttackOutcome, CombatantView, LogEntry, MapConfig } from "@rpg/sha
 import { clearAim } from "../aim";
 import { naturalD20 } from "../components/RollLog";
 import { useApp } from "../store";
-import { areaAttack, attack, damage, draw, drawAreaMark, drawReticle, outcome, poseOf, posedIds, reduced, step, type FxArea, type FxBody, type Particle } from "./attackFx";
+import {
+  areaAttack,
+  attack,
+  damage,
+  draw,
+  drawAreaMark,
+  drawReticle,
+  outcome,
+  poseOf,
+  posedIds,
+  reduced,
+  step,
+  type FxArea,
+  type FxBody,
+  type Particle,
+} from "./attackFx";
 import { effectFxArea } from "./effectFxArea";
 import { tokenBody } from "./fxBody";
 import { poseBody } from "./poseBodies";
@@ -159,7 +174,7 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     return c ? tokenBody(c, live.current.grid) : null;
   }
 
-  /** Ataque ou dano chegando. Devolve se algo foi posto para tocar. */
+  /** Ataque, dano ou cura chegando. Devolve se algo foi posto para tocar. */
   function play(entry: LogEntry): boolean {
     const fx = entry.fx;
     if (!fx) return false;
@@ -170,20 +185,51 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     if (area) return playArea(entry, area, from, targets);
     if (!from && targets.length === 0) return false;
     if (live.current.reduceFx) {
-      for (const to of targets) reduced(list, { element: fx.element, from, to });
+      // Cura em si mesmo (B-67): só o anel no token, sem a linha.
+      (entry.targetIds ?? []).forEach((id) => {
+        const to = bodyOf(id);
+        if (to) reduced(list, { element: fx.element, from: entry.kind === "heal" && id === entry.byId ? null : from, to });
+      });
       return targets.length > 0;
     }
     if (entry.kind === "attack") {
       const crit = !!entry.roll && naturalD20(entry.roll.terms) === 20;
       if (targets.length === 0 && from) attack(list, { form: fx.form, element: fx.element, from, to: from, see: { from: true, to: false } });
-      targets.forEach((to, index) => attack(list, { form: fx.form, element: fx.element, from: from ?? to, to, crit, delay: index * STAGGER, see: { from: from !== null, to: true } }));
+      targets.forEach((to, index) =>
+        attack(list, { form: fx.form, element: fx.element, from: from ?? to, to, crit, delay: index * STAGGER, see: { from: from !== null, to: true } }),
+      );
       return true;
     }
     if (entry.kind === "damage") {
       targets.forEach((to, index) => damage(list, { element: fx.element, from, to, crit: entry.crit === true, delay: index * STAGGER }));
       return targets.length > 0;
     }
+    if (entry.kind === "heal") return playHeal(entry, from);
     return false;
+  }
+
+  /**
+   * Cura rolada (B-67): a bola de cura vai de quem cura até cada alvo e solta as estrelinhas nele; em si mesmo (poção
+   * bebida), ou sem ver quem cura, só as estrelinhas no alvo. A vida só sobe pelo *Aplicar* (o brilho vem com o "+N").
+   */
+  function playHeal(entry: LogEntry, from: FxBody | null): boolean {
+    const fx = entry.fx;
+    if (!fx) return false;
+    const list = particles.current;
+    let any = false;
+    (entry.targetIds ?? []).forEach((id, index) => {
+      const to = bodyOf(id);
+      if (!to) return;
+      any = true;
+      const delay = index * STAGGER;
+      if (!from || id === entry.byId) {
+        damage(list, { element: fx.element, from: null, to, delay });
+        return;
+      }
+      const arrive = attack(list, { form: fx.form, element: fx.element, from, to, delay, see: { from: true, to: true } });
+      damage(list, { element: fx.element, from, to, delay: delay + arrive });
+    });
+    return any;
   }
 
   /**
@@ -202,7 +248,10 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     }
     const origin = from ?? { x: area.x, y: area.y, r: cell * 0.4 };
     const start = areaAttack(list, { element: fx.element, from: origin, area, cell });
-    if (entry.kind === "damage") targets.forEach((to, index) => damage(list, { element: fx.element, from: null, to, crit: entry.crit === true, delay: start + 0.1 + index * STAGGER * 0.5 }));
+    if (entry.kind === "damage")
+      targets.forEach((to, index) =>
+        damage(list, { element: fx.element, from: null, to, crit: entry.crit === true, delay: start + 0.1 + index * STAGGER * 0.5 }),
+      );
     return true;
   }
 

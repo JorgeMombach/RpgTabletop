@@ -160,7 +160,9 @@ app.whenReady().then(async () => {
   console.log(`✓ assets/icon.ico (${SIZES.join(", ")} px)`);
 
   // PNG 512 para macOS e Linux: o canvas já codifica.
-  const png = await pixels(`(() => { const c = document.createElement("canvas"); c.width = c.height = 512; const d = c.getContext("2d"); d.putImageData(new ImageData(new Uint8ClampedArray(iconPixels(512)), 512, 512), 0, 0); return c.toDataURL("image/png"); })()`);
+  const png = await pixels(
+    `(() => { const c = document.createElement("canvas"); c.width = c.height = 512; const d = c.getContext("2d"); d.putImageData(new ImageData(new Uint8ClampedArray(iconPixels(512)), 512, 512), 0, 0); return c.toDataURL("image/png"); })()`,
+  );
   writeFileSync(path.join(dir, "icon.png"), Buffer.from(png.split(",")[1], "base64"));
   console.log("✓ assets/icon.png (512 px)");
 

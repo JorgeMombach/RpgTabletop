@@ -64,7 +64,10 @@ describe("ataques no template", () => {
   it("ataque inválido recusa o template inteiro; jogador não traz ataques prontos", async () => {
     const g = await gm();
     assert.match(errorOf(await act(g, "template:upsert", { name: "Ogro", hpMax: 59, dexMod: 0, attacks: [{ name: "Soco" }] })), /bônus de ataque, o dano/);
-    assert.match(errorOf(await act(g, "template:upsert", { name: "Ogro", hpMax: 59, dexMod: 0, attacks: [{ name: "Soco", damage: "muito" }] })), /Dano inválido/);
+    assert.match(
+      errorOf(await act(g, "template:upsert", { name: "Ogro", hpMax: 59, dexMod: 0, attacks: [{ name: "Soco", damage: "muito" }] })),
+      /Dano inválido/,
+    );
     assert.equal(game().templates.length, 0);
 
     const ana = await player("Ana");

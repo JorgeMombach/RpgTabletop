@@ -24,7 +24,10 @@ describe("luz da cena pela hora do dia", () => {
     let previous = sceneLightAt(0, true);
     for (let minutes = 1; minutes < DAY_MINUTES; minutes++) {
       const light = sceneLightAt(minutes, true);
-      const jump = Math.max(...light.ambient.map((value, index) => Math.abs(value - previous.ambient[index])), Math.abs(light.shadowCells - previous.shadowCells));
+      const jump = Math.max(
+        ...light.ambient.map((value, index) => Math.abs(value - previous.ambient[index])),
+        Math.abs(light.shadowCells - previous.shadowCells),
+      );
       assert.ok(jump < 0.02, `salto às ${minutes} min: ${jump}`);
       previous = light;
     }

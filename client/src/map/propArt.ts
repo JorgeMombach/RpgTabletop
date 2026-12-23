@@ -11,7 +11,6 @@ import { PROP_EXTENT } from "./props/propLayout";
  * casa); a semente decide a variação (duas árvores nunca saem iguais, mas a mesma sai sempre igual).
  */
 
-
 const ROCK = ["#8f887a", "#7d766a", "#9c9484", "#6f685c", "#a59d8e"];
 
 export type R = () => number;
@@ -444,7 +443,12 @@ function stump(ctx: CanvasRenderingContext2D, c: number, seed: number) {
       ctx.lineWidth = rad * (0.22 + r() * 0.12);
       ctx.beginPath();
       ctx.moveTo(Math.cos(a) * rad * 0.7, Math.sin(a) * rad * 0.7);
-      ctx.quadraticCurveTo(Math.cos(a + 0.2) * rad * 1.3, Math.sin(a + 0.2) * rad * 1.3, Math.cos(a + 0.35) * rad * (1.6 + r() * 0.4), Math.sin(a + 0.35) * rad * (1.6 + r() * 0.4));
+      ctx.quadraticCurveTo(
+        Math.cos(a + 0.2) * rad * 1.3,
+        Math.sin(a + 0.2) * rad * 1.3,
+        Math.cos(a + 0.35) * rad * (1.6 + r() * 0.4),
+        Math.sin(a + 0.35) * rad * (1.6 + r() * 0.4),
+      );
       ctx.stroke();
     }
   });
@@ -806,6 +810,17 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   coins: marker("#c9a23a"),
   pottery: marker("#a0583a"),
   tapestry: marker("#7a2e3a"),
+  counter: WOOD_MARK,
+  bench: WOOD_MARK,
+  stool: WOOD_MARK,
+  longTable: WOOD_MARK,
+  roundTable: WOOD_MARK,
+  bottleShelf: WOOD_MARK,
+  aleCask: WOOD_MARK,
+  fireplace: marker("#6e6a64"),
+  kitchenStove: marker("#8a4a32"),
+  kitchenTable: WOOD_MARK,
+  tableware: marker("#b9a27a"),
 };
 
 /** Desenha o objeto em volta de (0, 0); `c` = lado da casa já com o tamanho do objeto. */

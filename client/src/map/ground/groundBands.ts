@@ -11,7 +11,23 @@ import type { DrawnView } from "./groundOutputs";
  * As saídas do chão, na ordem em que aparecem no palco (de baixo para cima). O grid não tem textura: é desenhado na
  * hora de montar o bloco do chão (`GridPass`), na visão do último desenho completo.
  */
-export const GROUND_OUTPUTS = ["ground", "weatherGround", "grid", "effects", "walls", "propsBelow", "torches", "flame", "fogTint", "fog", "propsAbove", "weatherAir", "frame", "light", "weatherGlow"] as const;
+export const GROUND_OUTPUTS = [
+  "ground",
+  "weatherGround",
+  "grid",
+  "effects",
+  "walls",
+  "propsBelow",
+  "torches",
+  "flame",
+  "fogTint",
+  "fog",
+  "propsAbove",
+  "weatherAir",
+  "frame",
+  "light",
+  "weatherGlow",
+] as const;
 export type GroundOutput = (typeof GROUND_OUTPUTS)[number];
 
 /** Os blocos, de baixo para cima (o grid no shader junta o chão e os efeitos num bloco só). */
@@ -37,7 +53,15 @@ export const BAND_OF: Record<GroundOutput, GroundBand> = {
 };
 
 /** Mistura de cada bloco com o que está embaixo (o véu tira a cor do explorado; a luz multiplica; o brilho soma). */
-const BAND_BLEND: Record<GroundBand, string> = { ground: "normal", structures: "normal", fogTint: "saturation", fog: "normal", above: "normal", light: "multiply", glow: "screen" };
+const BAND_BLEND: Record<GroundBand, string> = {
+  ground: "normal",
+  structures: "normal",
+  fogTint: "saturation",
+  fog: "normal",
+  above: "normal",
+  light: "multiply",
+  glow: "screen",
+};
 
 /** Nome da camada Konva vazia que marca o lugar do bloco no palco. */
 export const bandAnchorName = (band: GroundBand) => `ground-band-${band}`;
@@ -74,7 +98,15 @@ export class BandScreens {
       const element = document.createElement("canvas");
       element.width = 1;
       element.height = 1;
-      Object.assign(element.style, { position: "absolute", left: "0", top: "0", transformOrigin: "0 0", pointerEvents: "none", mixBlendMode: BAND_BLEND[band], display: "none" });
+      Object.assign(element.style, {
+        position: "absolute",
+        left: "0",
+        top: "0",
+        transformOrigin: "0 0",
+        pointerEvents: "none",
+        mixBlendMode: BAND_BLEND[band],
+        display: "none",
+      });
       element.dataset.groundBand = band;
       const context = element.getContext("bitmaprenderer");
       if (!context) throw new Error("bitmaprenderer indisponível");
@@ -88,7 +120,9 @@ export class BandScreens {
     this.detach();
     this.stage = stage;
     // o Konva muda a visão no React e redesenha as camadas no próximo quadro: as telas andam no mesmo quadro
-    stage.on("xChange.groundBands yChange.groundBands scaleXChange.groundBands scaleYChange.groundBands widthChange.groundBands heightChange.groundBands", () => this.schedule());
+    stage.on("xChange.groundBands yChange.groundBands scaleXChange.groundBands scaleYChange.groundBands widthChange.groundBands heightChange.groundBands", () =>
+      this.schedule(),
+    );
     // o Konva reordena as telas dele tirando e pondo de volta (`Layer.setZIndex`): a tela do bloco volta ao lugar
     this.observer = new MutationObserver(() => this.place());
     this.observer.observe(stage.content, { childList: true });

@@ -618,7 +618,9 @@ export function tokenArt(spec: TokenArtSpec, pxPerUnit: number): TokenArt {
     avatarId = avatarIds.get(spec.avatar) ?? 0;
     if (!avatarId) avatarIds.set(spec.avatar, (avatarId = nextAvatarId++));
   }
-  const key = [spec.kind, spec.boss ? 1 : 0, spec.color, avatarId, spec.initials, spec.down ? 1 : 0, spec.r.toFixed(2), step, spec.groundShadow ? 1 : 0].join("|");
+  const key = [spec.kind, spec.boss ? 1 : 0, spec.color, avatarId, spec.initials, spec.down ? 1 : 0, spec.r.toFixed(2), step, spec.groundShadow ? 1 : 0].join(
+    "|",
+  );
   const hit = cache.get(key);
   if (hit) {
     // Mais usado por último: fica no fim (o mais antigo sai primeiro).

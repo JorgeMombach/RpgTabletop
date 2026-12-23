@@ -37,7 +37,20 @@ export function SummonForm({ summoner, templates, onClose }: { summoner: Combata
       <CombatantForm
         // Trocar o template refaz o formulário com os dados dele.
         key={templateId ?? "novo"}
-        initial={tpl ? { name: tpl.name, hpMax: tpl.hpMax, dexMod: tpl.dexMod, ac: tpl.ac, abilities: tpl.abilities, size: tpl.size, avatar: tpl.avatar, animal: tpl.animal } : undefined}
+        initial={
+          tpl
+            ? {
+                name: tpl.name,
+                hpMax: tpl.hpMax,
+                dexMod: tpl.dexMod,
+                ac: tpl.ac,
+                abilities: tpl.abilities,
+                size: tpl.size,
+                avatar: tpl.avatar,
+                animal: tpl.animal,
+              }
+            : undefined
+        }
         palette={PALETTE[summoner.type]}
         submitLabel={t("selected.summon")}
         onCancel={onClose}
@@ -68,12 +81,7 @@ export function SummonForm({ summoner, templates, onClose }: { summoner: Combata
               </Tooltip>
             </Group>
             <Tooltip label={t("summon.concentrationTip", { name: summoner.name })}>
-              <Checkbox
-                w="fit-content"
-                label={t("summon.concentration")}
-                checked={concentration}
-                onChange={(e) => setConcentration(e.currentTarget.checked)}
-              />
+              <Checkbox w="fit-content" label={t("summon.concentration")} checked={concentration} onChange={(e) => setConcentration(e.currentTarget.checked)} />
             </Tooltip>
             <Stack gap={4}>
               <Text size="sm" fw={500}>

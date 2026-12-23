@@ -75,7 +75,14 @@ function themeFor(color = BRONZE, material = "metal") {
   const bg = /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : BRONZE;
   const fg = inkFor(bg);
   // O nome é a chave do cache de cores da biblioteca: uma por cor e material.
-  return { name: `dado-${bg.slice(1)}-${material}`, foreground: fg, background: bg, outline: fg === INK ? "#00000055" : "#ffffff55", texture: "none", material };
+  return {
+    name: `dado-${bg.slice(1)}-${material}`,
+    foreground: fg,
+    background: bg,
+    outline: fg === INK ? "#00000055" : "#ffffff55",
+    texture: "none",
+    material,
+  };
 }
 
 interface Box {

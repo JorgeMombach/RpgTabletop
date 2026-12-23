@@ -134,7 +134,18 @@ let cachedPixels = 0;
  */
 export function chainArt(chain: WallChain, grid: MapConfig, pxPerUnit: number): { ink: StripImage[]; body: StripImage[] } {
   const step = Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, pxPerUnit)) * 4) / 4);
-  const key = [chain.style, chain.thickness, chain.closed, chain.ends.join(), chain.extend.join(), chain.points.map((point) => `${point.x.toFixed(3)},${point.y.toFixed(3)}`).join(";"), step, grid.cellPx, grid.offsetX, grid.offsetY].join("|");
+  const key = [
+    chain.style,
+    chain.thickness,
+    chain.closed,
+    chain.ends.join(),
+    chain.extend.join(),
+    chain.points.map((point) => `${point.x.toFixed(3)},${point.y.toFixed(3)}`).join(";"),
+    step,
+    grid.cellPx,
+    grid.offsetX,
+    grid.offsetY,
+  ].join("|");
   const hit = cache.get(key);
   const now = performance.now();
   if (hit) {
@@ -217,7 +228,12 @@ export function chainArt(chain: WallChain, grid: MapConfig, pxPerUnit: number): 
     const lerp = (from: Vec, to: Vec, f: number): Vec => [from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f];
     const pieceOf = (shape: typeof solid, piece: number): Vec[] => {
       const [f0, f1] = [piece / count, (piece + 1) / count];
-      return [lerp(shape.left[index], shape.left[next], f0), lerp(shape.left[index], shape.left[next], f1), lerp(shape.right[index], shape.right[next], f1), lerp(shape.right[index], shape.right[next], f0)];
+      return [
+        lerp(shape.left[index], shape.left[next], f0),
+        lerp(shape.left[index], shape.left[next], f1),
+        lerp(shape.right[index], shape.right[next], f1),
+        lerp(shape.right[index], shape.right[next], f0),
+      ];
     };
     for (let piece = 0; piece < count && !open; piece++) {
       ink.push(

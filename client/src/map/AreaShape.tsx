@@ -20,13 +20,16 @@ export const AREA_MEASURE: Record<AreaKind, MessageKey> = {
   cube: "area.side",
 };
 
-
 type Grid = Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid">;
 
-/** Ponto do mundo para a origem da área (células, com meio quadrado de precisão). */
-export function areaOrigin(p: Point, g: Grid): { col: number; row: number } {
-  // Quadrado: meia casa (centro, canto ou meio do lado); hex (Passo 16): centro ou vértice do hex.
-  const anchor = areaAnchor(toCellUnits(p, g), g.grid);
+/**
+ * Ponto do mundo para a origem da área, em casas. Livre (B-60), em centésimos como o servidor guarda; `snap` (Shift)
+ * prende como antes: no quadrado, na meia casa (centro, canto ou meio do lado); no hex (Passo 16), no centro ou num vértice.
+ */
+export function areaOrigin(p: Point, g: Grid, snap: boolean): { col: number; row: number } {
+  const cell = toCellUnits(p, g);
+  if (!snap) return { col: Math.round(cell.x * 100) / 100, row: Math.round(cell.y * 100) / 100 };
+  const anchor = areaAnchor(cell, g.grid);
   return { col: anchor.x, row: anchor.y };
 }
 
@@ -47,7 +50,23 @@ export function areaPolygon(a: Area, g: Grid): number[] {
  * A área como no mapa. `preview` (a mira ao passar o mouse, B-12): contorno sempre tracejado e o grupo inteiro com a
  * `opacity` pedida, para não ser confundida com a área posta.
  */
-export function AreaShape({ area, grid, scale, label, color, preview = false, opacity = 1 }: { area: Area; grid: Grid; scale: number; label?: string; color: string; preview?: boolean; opacity?: number }) {
+export function AreaShape({
+  area,
+  grid,
+  scale,
+  label,
+  color,
+  preview = false,
+  opacity = 1,
+}: {
+  area: Area;
+  grid: Grid;
+  scale: number;
+  label?: string;
+  color: string;
+  preview?: boolean;
+  opacity?: number;
+}) {
   const o = originPoint(area, grid);
   const round = area.kind === "sphere" || area.kind === "cylinder";
   const radius = (area.feet / grid.feetPerCell) * grid.cellPx;

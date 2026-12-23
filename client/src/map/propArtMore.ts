@@ -152,10 +152,42 @@ export function statue(ctx: CanvasRenderingContext2D, c: number, seed: number) {
     ctx.fillRect(-half, -half, half * 2, half * 2);
   });
   const sides: [number, [number, number][]][] = [
-    [0.3, [[-half, -half], [half, -half], [half - bevel, -half + bevel], [-half + bevel, -half + bevel]]],
-    [-0.35, [[half, -half], [half, half], [half - bevel, half - bevel], [half - bevel, -half + bevel]]],
-    [-0.5, [[half, half], [-half, half], [-half + bevel, half - bevel], [half - bevel, half - bevel]]],
-    [0.15, [[-half, half], [-half, -half], [-half + bevel, -half + bevel], [-half + bevel, half - bevel]]],
+    [
+      0.3,
+      [
+        [-half, -half],
+        [half, -half],
+        [half - bevel, -half + bevel],
+        [-half + bevel, -half + bevel],
+      ],
+    ],
+    [
+      -0.35,
+      [
+        [half, -half],
+        [half, half],
+        [half - bevel, half - bevel],
+        [half - bevel, -half + bevel],
+      ],
+    ],
+    [
+      -0.5,
+      [
+        [half, half],
+        [-half, half],
+        [-half + bevel, half - bevel],
+        [half - bevel, half - bevel],
+      ],
+    ],
+    [
+      0.15,
+      [
+        [-half, half],
+        [-half, -half],
+        [-half + bevel, -half + bevel],
+        [-half + bevel, half - bevel],
+      ],
+    ],
   ];
   for (const [k, pts] of sides) {
     ctx.fillStyle = shade(tone, k);
@@ -819,4 +851,3 @@ export function flowers(targets: PlantTargets, c: number, seed: number) {
     ctx.fill();
   }
 }
-

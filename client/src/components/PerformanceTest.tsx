@@ -70,7 +70,10 @@ function PerformanceReport({ report }: { report: DiagnosisReport }) {
         {translate("perfTest.summary", { gpu: report.gpu ?? "?", width: report.screen.width, height: report.screen.height, cell: report.cellPx })}
       </Text>
       <Text size="sm" c="dimmed">
-        {translate("perfTest.memory", { full: Math.round(report.memory.texturesFull + report.memory.canvasesFull), light: Math.round(report.memory.texturesLight + report.memory.canvasesLight) })}
+        {translate("perfTest.memory", {
+          full: Math.round(report.memory.texturesFull + report.memory.canvasesFull),
+          light: Math.round(report.memory.texturesLight + report.memory.canvasesLight),
+        })}
       </Text>
       <Table verticalSpacing={4} fz="sm">
         <Table.Thead>

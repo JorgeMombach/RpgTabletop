@@ -1,5 +1,43 @@
-import { isWaterTerrain, TERRAIN_CHUNK_CELLS, terrainBounds, terrainWeights, TERRAINS, type ChunkRect, type MapQuality, type TerrainChunks, type DuneMask, type Bridge, type BridgeKind, type MapProp, type PropKind, type FloorChunks, type Stair, type StairMaterial, type StairShape, type FloorMaterial, type ReliefChunks, type TerrainId, type WallPiece, type WallStyle } from "@rpg/shared";
-import { bindTextures, createTexture, finishImageRead, forgetImageRead, imageTexture, linkProgram, ProgramCache, startImageRead, uniformOf, useVertices, vertexBuffer, type GroundView, type PendingImage, type Program } from "./glKit";
+import {
+  isWaterTerrain,
+  TERRAIN_CHUNK_CELLS,
+  terrainBounds,
+  terrainWeights,
+  TERRAINS,
+  type ChunkRect,
+  type MapQuality,
+  type TerrainChunks,
+  type DuneMask,
+  type Bridge,
+  type BridgeKind,
+  type MapProp,
+  type PropKind,
+  type FloorChunks,
+  type Stair,
+  type StairMaterial,
+  type StairShape,
+  type FloorMaterial,
+  type ReliefChunks,
+  type TerrainId,
+  type WallPiece,
+  type WallStyle,
+} from "@rpg/shared";
+import {
+  bindTextures,
+  createTexture,
+  finishImageRead,
+  forgetImageRead,
+  imageTexture,
+  linkProgram,
+  ProgramCache,
+  startImageRead,
+  uniformOf,
+  useVertices,
+  vertexBuffer,
+  type GroundView,
+  type PendingImage,
+  type Program,
+} from "./glKit";
 import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment, WET_FRAGMENT } from "./terrainShader";
 import { LightPass, type LightingInput } from "./lightPass";
 import { TorchPass } from "./torchPass";
@@ -66,10 +104,7 @@ void main() { outColor = texture(uImage, gl_FragCoord.xy / uRegion * uScale); }`
 
 /** O que uma amostra do painel Construir mostra (B-13). */
 export type GroundSample =
-  | { kind: "terrain"; id: TerrainId }
-  | { kind: "floor"; id: FloorMaterial }
-  | { kind: "bridge"; id: BridgeKind }
-  | { kind: "stair"; id: StairMaterial };
+  { kind: "terrain"; id: TerrainId } | { kind: "floor"; id: FloorMaterial } | { kind: "bridge"; id: BridgeKind } | { kind: "stair"; id: StairMaterial };
 
 /** O terreno pintado não cabe nas texturas deste aparelho: quem usa o chão volta ao desenho de antes. */
 export class TerrainTooLarge extends Error {}
@@ -216,7 +251,13 @@ export class GroundRenderer {
     smallScreen = false,
   ) {
     // placa dedicada, quando houver (B-06): sem pedir, o navegador pode desenhar na integrada do processador
-    const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false, alpha: true, powerPreference: GPU_PREFERENCE });
+    const gl = canvas.getContext("webgl2", {
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: false,
+      antialias: false,
+      alpha: true,
+      powerPreference: GPU_PREFERENCE,
+    });
     if (!gl) throw new Error("WebGL 2 indisponível");
     this.gl = gl;
     rememberGpu(gl);
@@ -235,7 +276,12 @@ export class GroundRenderer {
     this.walls = new WallPass(gl);
     this.dust = new DustPass(gl);
     this.floor = new FloorPass(gl);
-    this.blank = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.blank = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)),
+      gl.NEAREST,
+      gl.CLAMP_TO_EDGE,
+    );
     this.bridges = new BridgePass(gl);
     this.stairs = new StairPass(gl);
     this.props = new PropPass(gl);
@@ -254,7 +300,15 @@ export class GroundRenderer {
    * de piso ou o terreno do pincel (água: também a água animada). Compilar trava a placa um instante na primeira vez
    * (Direct3D); assim isso acontece ao escolher, não no meio do traço. A moldura (B-26) compila ao abrir o mapa.
    */
-  warm(choice: { wall?: WallStyle | "opening"; floor?: FloorMaterial; terrain?: TerrainId; bridge?: BridgeKind; stair?: StairShape; props?: true; frame?: true }) {
+  warm(choice: {
+    wall?: WallStyle | "opening";
+    floor?: FloorMaterial;
+    terrain?: TerrainId;
+    bridge?: BridgeKind;
+    stair?: StairShape;
+    props?: true;
+    frame?: true;
+  }) {
     if (this.gl.isContextLost()) return;
     if (choice.wall) this.walls.warm(choice.wall);
     if (choice.floor) this.floor.warm(choice.floor);
@@ -277,7 +331,7 @@ export class GroundRenderer {
     this.reliefDirty = true;
   }
 
-/** Escadas da cena (e o relevo, para o perfil que segue o chão): a camada é refeita no próximo desenho. */
+  /** Escadas da cena (e o relevo, para o perfil que segue o chão): a camada é refeita no próximo desenho. */
   setStairs(stairs: Stair[], relief: ReliefChunks) {
     if (this.gl.isContextLost()) return;
     this.stairs.setStairs(stairs, relief);
@@ -349,6 +403,11 @@ export class GroundRenderer {
   /** Arrasto do token `id` (casas): os efeitos que o acompanham andam junto. */
   setEffectFollow(id: string | null, dx: number, dy: number) {
     this.effects.setFollow(id, dx, dy);
+  }
+
+  /** Arrasto do efeito `id` pela alça (casas, B-60): anda junto até o servidor mandar a origem nova. */
+  setEffectDrag(id: string | null, dx: number, dy: number) {
+    this.effects.setDragged(id, dx, dy);
   }
 
   /** Efeitos animando: só a imagem deles é refeita (os que mexem na luz pedem o desenho inteiro: `effectsLit`). */
@@ -463,7 +522,20 @@ export class GroundRenderer {
 
   /** Ainda há relevo a calcular ou algum programa em uso compilando (precisa de mais quadros). */
   get busy(): boolean {
-    return this.relief.pending || this.walls.pending || this.terrain.pending || this.dust.pending || this.floor.pending || this.water.pending || this.bridges.pending || this.stairs.pending || this.props.pending || this.effects.pending || this.frame.pending || this.torchesPending;
+    return (
+      this.relief.pending ||
+      this.walls.pending ||
+      this.terrain.pending ||
+      this.dust.pending ||
+      this.floor.pending ||
+      this.water.pending ||
+      this.bridges.pending ||
+      this.stairs.pending ||
+      this.props.pending ||
+      this.effects.pending ||
+      this.frame.pending ||
+      this.torchesPending
+    );
   }
 
   /** Fotos de detalhe dos objetos (B-28, propDetails.ts). */
@@ -566,7 +638,17 @@ export class GroundRenderer {
       ] as const) {
         if (!texture) continue;
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, CHUNK_SIDE, CHUNK_SIDE, gl.RGBA, gl.UNSIGNED_BYTE, data.subarray(index * blockBytes, (index + 1) * blockBytes));
+        gl.texSubImage2D(
+          gl.TEXTURE_2D,
+          0,
+          x,
+          y,
+          CHUNK_SIDE,
+          CHUNK_SIDE,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          data.subarray(index * blockBytes, (index + 1) * blockBytes),
+        );
       }
     });
   }
@@ -624,11 +706,36 @@ export class GroundRenderer {
       if (this.floorImage) gl.deleteTexture(this.floorImage);
       if (this.bridgeImage) gl.deleteTexture(this.bridgeImage);
       if (this.deckMask) gl.deleteTexture(this.deckMask);
-      this.bridgeImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
-      this.deckMask = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
-      this.floorImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
-      this.terrainImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
-      this.reliefImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
+      this.bridgeImage = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.NEAREST,
+        gl.CLAMP_TO_EDGE,
+      );
+      this.deckMask = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.NEAREST,
+        gl.CLAMP_TO_EDGE,
+      );
+      this.floorImage = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.NEAREST,
+        gl.CLAMP_TO_EDGE,
+      );
+      this.terrainImage = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.NEAREST,
+        gl.CLAMP_TO_EDGE,
+      );
+      this.reliefImage = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.NEAREST,
+        gl.CLAMP_TO_EDGE,
+      );
       this.terrainDirty = true;
     }
     // Água animada ainda compilando (primeira vez na cena): o terreno mostra a água em aquarela até ficar pronta.
@@ -925,7 +1032,12 @@ export class GroundRenderer {
         gl.deleteTexture(this.half.texture);
         gl.deleteFramebuffer(this.half.framebuffer);
       }
-      const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, halfWidth, halfHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      const texture = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, halfWidth, halfHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.LINEAR,
+        gl.CLAMP_TO_EDGE,
+      );
       const framebuffer = gl.createFramebuffer();
       if (!framebuffer) throw new Error("framebuffer");
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -968,7 +1080,17 @@ export class GroundRenderer {
     };
     this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin, structures);
     this.pass("lightMap");
-    const lightSize = this.light.renderLight(view, time, width, height, (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT), this.heights.output, this.effects.lights(), this.effects.darkness(), (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius));
+    const lightSize = this.light.renderLight(
+      view,
+      time,
+      width,
+      height,
+      (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT),
+      this.heights.output,
+      this.effects.lights(),
+      this.effects.darkness(),
+      (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius),
+    );
     // a imagem da luz sai em meia resolução (a camada dela estica para a tela)
     this.keep("light", lightSize ?? this.drawSize);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1003,10 +1125,20 @@ export class GroundRenderer {
     const resume = this.passLabel;
     this.pass("copies");
     let output = this.outputs.get(name);
-    const fits = output !== undefined && output.textureWidth >= size.width && output.textureHeight >= size.height && output.textureWidth <= canvas.width && output.textureHeight <= canvas.height;
+    const fits =
+      output !== undefined &&
+      output.textureWidth >= size.width &&
+      output.textureHeight >= size.height &&
+      output.textureWidth <= canvas.width &&
+      output.textureHeight <= canvas.height;
     if (!output || !fits) {
       if (output) gl.deleteTexture(output.texture);
-      const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size.width, size.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      const texture = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size.width, size.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.LINEAR,
+        gl.CLAMP_TO_EDGE,
+      );
       output = { texture, textureWidth: size.width, textureHeight: size.height, width: 0, height: 0 };
       this.outputs.set(name, output);
     }
@@ -1160,9 +1292,19 @@ export class GroundRenderer {
     if (!leaves || !stone || !dirt) return;
     this.props.bake(view);
     // a névoa entra na chave: as copas somem ou escurecem com ela
-    const key = [state, lightKey, this.props.version, this.props.swaying ? time.toFixed(3) : 0, this.fog.active ? this.fog.version : 0, this.bridges.empty ? 0 : this.bridgesDrawn].join("|");
+    const key = [
+      state,
+      lightKey,
+      this.props.version,
+      this.props.swaying ? time.toFixed(3) : 0,
+      this.fog.active ? this.fog.version : 0,
+      this.bridges.empty ? 0 : this.bridgesDrawn,
+    ].join("|");
     if (key === this.propsDrawn) return;
-    for (const [layer, target] of [["below", "propsBelow"], ["above", "propsAbove"]] as const) {
+    for (const [layer, target] of [
+      ["below", "propsBelow"],
+      ["above", "propsAbove"],
+    ] as const) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);
       gl.clearColor(0, 0, 0, 0);
@@ -1219,7 +1361,14 @@ export class GroundRenderer {
    * Terreno, pisos e pontes refeitos só no retângulo `patch` (em casas) da tela, com o recorte da placa (`scissor`):
    * os passos desenham a tela inteira, mas a placa só pinta (e só limpa) dentro do recorte. Fora da tela, nada.
    */
-  private drawTerrainPatch(patch: { left: number; top: number; right: number; bottom: number }, view: GroundView, width: number, height: number, waterDraft: boolean, scene: SceneLight) {
+  private drawTerrainPatch(
+    patch: { left: number; top: number; right: number; bottom: number },
+    view: GroundView,
+    width: number,
+    height: number,
+    waterDraft: boolean,
+    scene: SceneLight,
+  ) {
     const { gl } = this;
     // da casa para o pixel do desenho (o canvas cobre a tela; a linha 0 do WebGL é a de baixo)
     const toX = (col: number) => ((view.offsetX + col * view.cellPx) * view.scale + view.stageX) * (width / view.width);
@@ -1247,20 +1396,19 @@ export class GroundRenderer {
     const { gl } = this;
     if (!this.bridgeImage || !this.deckMask || !this.terrainFramebuffer) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.terrainFramebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bridgeImage, 0);
-    // segunda saída: a máscara do tabuleiro (limpa junto, desenhada só pelas pontes)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.deckMask, 0);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     this.bridgesDrawn++;
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
     const water = this.waterWeights();
     const bindRelief = (program: Program, extra: [string, WebGLTexture][]) => this.relief.bindSample(program, view, width, height, extra);
-    this.bridges.draw(view, width, height, scene, { blank: this.blank, water, bindRelief });
-    // a máscara é só das pontes: as escadas (e quem usar o quadro depois) desenham numa saída só
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, null, 0);
+    // A máscara do tabuleiro e a cor em dois desenhos de uma saída só (B-45: o desenho em duas saídas fazia o ANGLE
+    // montar o shader da ponte de novo no primeiro desenho, com a tela parada); a máscara é só das pontes.
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.deckMask, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.bridges.draw("deck", view, width, height, scene, { blank: this.blank, water, bindRelief });
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bridgeImage, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.bridges.draw("color", view, width, height, scene, { blank: this.blank, water, bindRelief });
     // Escadas na mesma imagem, por cima das pontes.
     this.stairs.draw(view, width, height, scene, { blank: this.blank, bindRelief });
   }
@@ -1313,7 +1461,19 @@ export class GroundRenderer {
     TERRAINS.forEach((terrain) => {
       if (!this.present.has(terrain)) return;
       if (isWaterTerrain(terrain) && !waterDraft) return;
-      this.drawTerrainLayer(terrain, [weights.first, weights.second, weights.third], wet, origin, size, view, width, height, waterDraft, scene, this.terrainQuality);
+      this.drawTerrainLayer(
+        terrain,
+        [weights.first, weights.second, weights.third],
+        wet,
+        origin,
+        size,
+        view,
+        width,
+        height,
+        waterDraft,
+        scene,
+        this.terrainQuality,
+      );
     });
     gl.disable(gl.BLEND);
   }
@@ -1326,7 +1486,12 @@ export class GroundRenderer {
     const { gl } = this;
     const weights = this.weights;
     if (!this.wetImage) {
-      this.wetImage = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size[0], size[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      this.wetImage = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size[0], size[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+        gl.LINEAR,
+        gl.CLAMP_TO_EDGE,
+      );
       this.wetDirty = true;
     }
     if (!this.wetDirty || !weights || !this.terrainFramebuffer) return this.wetImage;
@@ -1350,7 +1515,19 @@ export class GroundRenderer {
    * Uma passada de terreno no alvo ligado (com a mistura já ligada); `false` enquanto o programa compila. A terra lê as
    * três texturas de pesos (disputa a borda com os de baixo) e o "perto da água"; a água, só a do canal dela.
    */
-  private drawTerrainLayer(terrain: TerrainId, weights: [WebGLTexture, WebGLTexture, WebGLTexture], wet: WebGLTexture, origin: [number, number], size: [number, number], view: GroundView, width: number, height: number, waterDraft: boolean, scene: SceneLight, quality: number): boolean {
+  private drawTerrainLayer(
+    terrain: TerrainId,
+    weights: [WebGLTexture, WebGLTexture, WebGLTexture],
+    wet: WebGLTexture,
+    origin: [number, number],
+    size: [number, number],
+    view: GroundView,
+    width: number,
+    height: number,
+    waterDraft: boolean,
+    scene: SceneLight,
+    quality: number,
+  ): boolean {
     const { gl } = this;
     const program = this.terrain.get(terrain, () => terrainLayerFragment(terrain));
     if (!program) return false;
@@ -1419,12 +1596,21 @@ export class GroundRenderer {
       const index = TERRAINS.indexOf(terrain);
       const full = new Uint8Array(4);
       full[index % 4] = 255;
-      const weights = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, full), gl.NEAREST, gl.CLAMP_TO_EDGE);
+      const weights = createTexture(
+        gl,
+        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, full),
+        gl.NEAREST,
+        gl.CLAMP_TO_EDGE,
+      );
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // pesos de um texel no grupo do terreno, as outras texturas vazias; sem água perto; na Automática
       const group = index >> 2;
-      const all: [WebGLTexture, WebGLTexture, WebGLTexture] = [group === 0 ? weights : this.blank, group === 1 ? weights : this.blank, group === 2 ? weights : this.blank];
+      const all: [WebGLTexture, WebGLTexture, WebGLTexture] = [
+        group === 0 ? weights : this.blank,
+        group === 1 ? weights : this.blank,
+        group === 2 ? weights : this.blank,
+      ];
       const drawn = this.drawTerrainLayer(terrain, all, this.blank, [0, 0], [1, 1], view, width, height, isWaterTerrain(terrain), scene, TERRAIN_QUALITY.auto);
       gl.disable(gl.BLEND);
       gl.deleteTexture(weights);
@@ -1451,7 +1637,6 @@ export class GroundRenderer {
     if (pending) this.swatchReads.set(key, pending);
     return null;
   }
-
 
   /** Desiste das amostras a caminho (arte nova ou motor desfeito). */
   private forgetSwatchReads() {

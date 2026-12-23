@@ -1,6 +1,34 @@
-import { Box, Button, Checkbox, Collapse, ColorInput, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import {
+  Box,
+  Button,
+  Checkbox,
+  Collapse,
+  ColorInput,
+  Group,
+  NumberInput,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Tooltip,
+  UnstyledButton,
+} from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
-import { ABILITIES, abilityMod, LIMITS, NAME_MAX_LENGTH, SIZES, type Abilities, type Ability, type CombatantInput, type SavedAttack, type Size } from "@rpg/shared";
+import {
+  ABILITIES,
+  abilityMod,
+  LIMITS,
+  NAME_MAX_LENGTH,
+  SIZES,
+  type Abilities,
+  type Ability,
+  type CombatantInput,
+  type SavedAttack,
+  type Size,
+} from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { fmtMod } from "../format";
 import { useT } from "../i18n";
@@ -34,15 +62,26 @@ interface Props {
 
 type ScoreInputs = Record<Ability, string | number>;
 
-const emptyScores = (a?: Abilities): ScoreInputs =>
-  Object.fromEntries(ABILITIES.map((k) => [k, a?.[k] ?? ""])) as ScoreInputs;
+const emptyScores = (a?: Abilities): ScoreInputs => Object.fromEntries(ABILITIES.map((k) => [k, a?.[k] ?? ""])) as ScoreInputs;
 
 /**
  * Formulário de mob, NPC, template, aliado ou conjurado: nome, vida máxima, CA, bônus de iniciativa,
  * atributos (opcionais), cor, avatar e marca de animal. Com DES preenchida, o bônus de iniciativa
  * acompanha o modificador dela até a pessoa mexer nele à mão (talento, item mágico…).
  */
-export function CombatantForm({ initial, palette, submitLabel, withNotes, withHidden, withDarkvision, withPhases, withAttacks, extra, onSubmit, onCancel }: Props) {
+export function CombatantForm({
+  initial,
+  palette,
+  submitLabel,
+  withNotes,
+  withHidden,
+  withDarkvision,
+  withPhases,
+  withAttacks,
+  extra,
+  onSubmit,
+  onCancel,
+}: Props) {
   const t = useT();
   const [name, setName] = useState(initial?.name ?? "");
   const [hpMax, setHpMax] = useState<string | number>(initial?.hpMax ?? "");
@@ -50,9 +89,7 @@ export function CombatantForm({ initial, palette, submitLabel, withNotes, withHi
   const [dexMod, setDexMod] = useState<string | number>(initial?.dexMod ?? 0);
   const [scores, setScores] = useState<ScoreInputs>(() => emptyScores(initial?.abilities));
   // Iniciativa segue a DES só enquanto ninguém a digitou (e se ela já batia com a DES ao abrir).
-  const [initFollowsDex, setInitFollowsDex] = useState(
-    () => initial?.abilities?.dex === undefined || abilityMod(initial.abilities.dex) === initial.dexMod,
-  );
+  const [initFollowsDex, setInitFollowsDex] = useState(() => initial?.abilities?.dex === undefined || abilityMod(initial.abilities.dex) === initial.dexMod);
   const [showAbilities, setShowAbilities] = useState(() => !!initial?.abilities && Object.keys(initial.abilities).length > 0);
   const [size, setSize] = useState<Size>(initial?.size ?? "medium");
   const [color, setColor] = useState(initial?.color ?? palette[0]);
@@ -123,14 +160,7 @@ export function CombatantForm({ initial, palette, submitLabel, withNotes, withHi
   return (
     <Paper component="form" onSubmit={submit} p="sm" bg="dark.7">
       <Stack gap="sm">
-        <TextInput
-          label={t("form.name")}
-          autoFocus
-          required
-          value={name}
-          maxLength={NAME_MAX_LENGTH}
-          onChange={(e) => setName(e.currentTarget.value)}
-        />
+        <TextInput label={t("form.name")} autoFocus required value={name} maxLength={NAME_MAX_LENGTH} onChange={(e) => setName(e.currentTarget.value)} />
         <Group grow gap="sm" align="flex-start">
           <NumberInput
             label={<Abbr title={t("form.hpMaxTitle")}>{t("form.hpMax")}</Abbr>}
@@ -187,7 +217,13 @@ export function CombatantForm({ initial, palette, submitLabel, withNotes, withHi
                   allowNegative={false}
                   value={v}
                   onChange={(value) => setScore(k, value)}
-                  rightSection={mod === null ? null : <Text size="xs" c="dimmed">{fmtMod(mod)}</Text>}
+                  rightSection={
+                    mod === null ? null : (
+                      <Text size="xs" c="dimmed">
+                        {fmtMod(mod)}
+                      </Text>
+                    )
+                  }
                   rightSectionWidth={32}
                 />
               );

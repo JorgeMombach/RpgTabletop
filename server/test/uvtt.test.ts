@@ -20,13 +20,37 @@ function sample(extra: Record<string, unknown> = {}) {
     format: 0.3,
     resolution: { map_origin: { x: 1, y: 1 }, map_size: { x: 10, y: 8 }, pixels_per_grid: 140 },
     line_of_sight: [
-      [{ x: 1, y: 1 }, { x: 6, y: 1 }, { x: 6, y: 5 }, { x: 1, y: 5 }, { x: 1, y: 1 }],
+      [
+        { x: 1, y: 1 },
+        { x: 6, y: 1 },
+        { x: 6, y: 5 },
+        { x: 1, y: 5 },
+        { x: 1, y: 1 },
+      ],
       // Quase reta: os pontos do meio somem.
       Array.from({ length: 21 }, (_, i) => ({ x: 7 + i * 0.2, y: 2 + (i % 2) * 0.01 })),
     ],
     portals: [
-      { position: { x: 3.5, y: 5 }, bounds: [{ x: 3, y: 5 }, { x: 4, y: 5 }], rotation: 0, closed: true, freestanding: false },
-      { position: { x: 6, y: 2.5 }, bounds: [{ x: 6, y: 2 }, { x: 6, y: 3 }], rotation: 1.57, closed: false, freestanding: false },
+      {
+        position: { x: 3.5, y: 5 },
+        bounds: [
+          { x: 3, y: 5 },
+          { x: 4, y: 5 },
+        ],
+        rotation: 0,
+        closed: true,
+        freestanding: false,
+      },
+      {
+        position: { x: 6, y: 2.5 },
+        bounds: [
+          { x: 6, y: 2 },
+          { x: 6, y: 3 },
+        ],
+        rotation: 1.57,
+        closed: false,
+        freestanding: false,
+      },
     ],
     lights: [{ position: { x: 3, y: 3 }, range: 5, intensity: 1, color: "ffeccd8b", shadows: true }],
     image: B64,
@@ -51,11 +75,20 @@ describe("mapa Universal VTT", () => {
   });
 
   it("recusa o que não é mapa, sem imagem, ou com paredes demais mesmo simplificando", () => {
-    assert.throws(() => parseUvtt({ hello: 1 }), (e: unknown) => e instanceof UvttError && e.message === "uvtt.notMap");
-    assert.throws(() => parseUvtt(sample({ image: "" })), (e: unknown) => e instanceof UvttError && e.message === "uvtt.noImage");
+    assert.throws(
+      () => parseUvtt({ hello: 1 }),
+      (e: unknown) => e instanceof UvttError && e.message === "uvtt.notMap",
+    );
+    assert.throws(
+      () => parseUvtt(sample({ image: "" })),
+      (e: unknown) => e instanceof UvttError && e.message === "uvtt.noImage",
+    );
     // Zigue-zague forte: nenhuma simplificação junta os segmentos.
     const zigzag = Array.from({ length: LIMITS.walls + 50 }, (_, i) => ({ x: i, y: (i % 2) * 3 }));
-    assert.throws(() => parseUvtt(sample({ line_of_sight: [zigzag] })), (e: unknown) => e instanceof UvttError && e.message === "uvtt.tooManyWalls");
+    assert.throws(
+      () => parseUvtt(sample({ line_of_sight: [zigzag] })),
+      (e: unknown) => e instanceof UvttError && e.message === "uvtt.tooManyWalls",
+    );
   });
 
   it("a ação troca imagem, grid e paredes de uma vez; tochas entram junto; jogador e parede inválida são recusados", async () => {

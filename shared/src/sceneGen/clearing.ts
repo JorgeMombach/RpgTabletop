@@ -188,7 +188,14 @@ export function generateClearing(seed: number, size: SizeId, cols: number, rows:
   const torches: Omit<MapTorch, "id">[] = [{ col: fire.x, row: fire.y, style: "campfire" }];
   const placer = createPropPlacer(random, [], walkable, arena, [{ x: fire.x, y: fire.y, radius: FIRE_CLEARANCE }]);
   furnishCamp(random, placer, fire, { arena, paths: trailCells }, levels.clutter);
-  plantGroves(random, placer, { cols, rows, density: woods, entries: FOREST_GROVE, budget: GROVE_BUDGETS[size][levels.trees], attemptsPerCell: GROVE_ATTEMPTS_PER_CELL });
+  plantGroves(random, placer, {
+    cols,
+    rows,
+    density: woods,
+    entries: FOREST_GROVE,
+    budget: GROVE_BUDGETS[size][levels.trees],
+    attemptsPerCell: GROVE_ATTEMPTS_PER_CELL,
+  });
   const groups = Math.round((cols * rows * CLUTTER_GROUPS_PER_100[levels.clutter]) / 100);
   scatterClutter(random, placer, { cols, rows, woods, paths: trailCells, arena, arenaFriendly: ARENA_FRIENDLY }, CLEARING_CLUTTER, groups);
 
@@ -217,7 +224,8 @@ export function generateClearing(seed: number, size: SizeId, cols: number, rows:
     // A clareira inteira fica plana (é onde se luta); os outeiros só na mata.
     const keepFlat = new CellGrid(cols, rows);
     for (let row = 0; row < rows; row++)
-      for (let col = 0; col < cols; col++) if (trailCells.get(col, row) || arenaCells.get(col, row) || insideGlade(col + 0.5, row + 0.5)) keepFlat.set(col, row, true);
+      for (let col = 0; col < cols; col++)
+        if (trailCells.get(col, row) || arenaCells.get(col, row) || insideGlade(col + 0.5, row + 0.5)) keepFlat.set(col, row, true);
     scene.relief = raiseHills(noises.hills, keepFlat, HILL_CUT);
   }
   return scene;
@@ -239,33 +247,46 @@ const AROUND_FIRE: readonly { degrees: number; cos: number; sin: number }[] = [
  * O acampamento: troncos de sentar em volta da fogueira (de lado para ela) e sacos de dormir um pouco mais longe,
  * nas direções que não caem na área de luta. Antes da mata, para ter lugar.
  */
-function furnishCamp(random: Random, placer: ReturnType<typeof createPropPlacer>, fire: PlanePoint, keepOut: { arena: GeneratedScene["arena"]; paths: CellGrid }, clutter: Level) {
+function furnishCamp(
+  random: Random,
+  placer: ReturnType<typeof createPropPlacer>,
+  fire: PlanePoint,
+  keepOut: { arena: GeneratedScene["arena"]; paths: CellGrid },
+  clutter: Level,
+) {
   const { arena, paths } = keepOut;
   const inArena = (x: number, y: number) => x >= arena.col && x <= arena.col + arena.side && y >= arena.row && y <= arena.row + arena.side;
   const start = random.int(0, AROUND_FIRE.length - 1);
   // De três em três oitavos de volta (3 e 8 não têm divisor comum: passa por todas): os troncos saem espalhados em
   // volta da fogueira, não amontoados de um lado.
-  const free = AROUND_FIRE.map((_, index) => AROUND_FIRE[(start + index * 3) % AROUND_FIRE.length]).filter(
-    (direction) => {
-      const x = fire.x + direction.cos * SEAT_DISTANCE;
-      const y = fire.y + direction.sin * SEAT_DISTANCE;
-      // Nem na área de luta nem na trilha que chega na fogueira (o saco de dormir, mais longe, também confere).
-      const farX = fire.x + direction.cos * (SEAT_DISTANCE + 0.9);
-      const farY = fire.y + direction.sin * (SEAT_DISTANCE + 0.9);
-      return !inArena(x, y) && !paths.get(Math.floor(x), Math.floor(y)) && !inArena(farX, farY) && !paths.get(Math.floor(farX), Math.floor(farY));
-    },
-  );
+  const free = AROUND_FIRE.map((_, index) => AROUND_FIRE[(start + index * 3) % AROUND_FIRE.length]).filter((direction) => {
+    const x = fire.x + direction.cos * SEAT_DISTANCE;
+    const y = fire.y + direction.sin * SEAT_DISTANCE;
+    // Nem na área de luta nem na trilha que chega na fogueira (o saco de dormir, mais longe, também confere).
+    const farX = fire.x + direction.cos * (SEAT_DISTANCE + 0.9);
+    const farY = fire.y + direction.sin * (SEAT_DISTANCE + 0.9);
+    return !inArena(x, y) && !paths.get(Math.floor(x), Math.floor(y)) && !inArena(farX, farY) && !paths.get(Math.floor(farX), Math.floor(farY));
+  });
   let seats = CAMP_SEATS[clutter];
   let bedrolls = CAMP_BEDROLLS[clutter];
   for (const direction of free) {
     if (seats > 0) {
       // O tronco deitado de lado para a fogueira: giro de 90° em relação à direção dela.
-      if (placer.place("log", fire.x + direction.cos * SEAT_DISTANCE, fire.y + direction.sin * SEAT_DISTANCE, (direction.degrees + 90 + random.int(-15, 15) + 360) % 360)) seats--;
+      if (
+        placer.place(
+          "log",
+          fire.x + direction.cos * SEAT_DISTANCE,
+          fire.y + direction.sin * SEAT_DISTANCE,
+          (direction.degrees + 90 + random.int(-15, 15) + 360) % 360,
+        )
+      )
+        seats--;
       continue;
     }
     if (bedrolls > 0) {
       const distance = SEAT_DISTANCE + 0.9;
-      if (placer.place("bedroll", fire.x + direction.cos * distance, fire.y + direction.sin * distance, (direction.degrees + 360 + random.int(-20, 20)) % 360)) bedrolls--;
+      if (placer.place("bedroll", fire.x + direction.cos * distance, fire.y + direction.sin * distance, (direction.degrees + 360 + random.int(-20, 20)) % 360))
+        bedrolls--;
     }
   }
 }

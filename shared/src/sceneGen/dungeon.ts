@@ -63,9 +63,17 @@ const ENTRANCE_WIDTH = 2;
 /** Mistura da semente para o sorteio da pintura do chão, separado do da planta. */
 const PAINT_SEED_MIX = 0x5bd1e995;
 
-export function generateDungeon(seed: number, size: "small" | "medium" | "large", cols: number, rows: number, levels: DungeonLevels, detail: SceneDetail): GeneratedScene {
+export function generateDungeon(
+  seed: number,
+  size: "small" | "medium" | "large",
+  cols: number,
+  rows: number,
+  levels: DungeonLevels,
+  detail: SceneDetail,
+): GeneratedScene {
   let plan = planDungeon(createRandom(seed), size, cols, rows, levels);
-  for (let attempt = 1; attempt < PLAN_ATTEMPTS && plan.walls.length > GEN_CAPS.walls; attempt++) plan = planDungeon(createRandom(seed + attempt), size, cols, rows, levels);
+  for (let attempt = 1; attempt < PLAN_ATTEMPTS && plan.walls.length > GEN_CAPS.walls; attempt++)
+    plan = planDungeon(createRandom(seed + attempt), size, cols, rows, levels);
   if (detail === "preview") return plan;
   // A pintura tem sorteio próprio: a prévia pula a parte mais cara (o pincel de terreno ponto a ponto, ~80 ms no
   // grande) e continua igual à cena criada em paredes, luzes e enfeites.
@@ -77,7 +85,8 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   const regions = new Int16Array(cols * rows);
   const regionAt = (col: number, row: number) => (col < 0 || row < 0 || col >= cols || row >= rows ? ROCK : regions[row * cols + col]);
   rooms.forEach((room, index) => {
-    for (let row = room.row; row < room.row + room.height; row++) for (let col = room.col; col < room.col + room.width; col++) regions[row * cols + col] = index + 1;
+    for (let row = room.row; row < room.row + room.height; row++)
+      for (let col = room.col; col < room.col + room.width; col++) regions[row * cols + col] = index + 1;
   });
   for (const [from, to] of connections(random, rooms)) carveCorridor(random, regions, cols, centerOf(rooms[from]), centerOf(rooms[to]));
   if (levels.entrance === ENTRANCE_SIDE) {
@@ -100,12 +109,33 @@ function planDungeon(random: Random, size: "small" | "medium" | "large", cols: n
   const walls = buildWalls(regionAt, cols, rows);
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
   const torches = lightDungeon(rooms, regionAt, placed, cols, rows);
-  const stair = levels.entrance === ENTRANCE_ABOVE ? stairsUpInCorner(rooms.slice(1), { col: arena.col + arena.side / 2, row: arena.row + arena.side / 2 }, placed, torches) : null;
+  const stair =
+    levels.entrance === ENTRANCE_ABOVE
+      ? stairsUpInCorner(rooms.slice(1), { col: arena.col + arena.side / 2, row: arena.row + arena.side / 2 }, placed, torches)
+      : null;
   const stairs = stair ? [stair] : [];
   const obstacles = stairs.map((item) => ({ x: item.points[0].x, y: item.points[0].y, radius: item.width / 2 }));
   const props = decorateDungeon(random, rooms, regionAt, placed, walkable, arena, levels.clutter, obstacles);
 
-  return { cols, rows, frameStyle: "stone", wallStyle: "stone", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props, stairs, bridges: [], currents: [], walkable, ground, arena };
+  return {
+    cols,
+    rows,
+    frameStyle: "stone",
+    wallStyle: "stone",
+    indoor: true,
+    terrain: {},
+    floors: {},
+    relief: {},
+    walls,
+    torches,
+    props,
+    stairs,
+    bridges: [],
+    currents: [],
+    walkable,
+    ground,
+    arena,
+  };
 }
 
 /** O deslocamento (dx, dy) é mais curto que `limit`? Ao quadrado, só com produto: as mesmas contas em qualquer motor. */
@@ -145,7 +175,18 @@ function lightDungeon(rooms: Room[], regionAt: (col: number, row: number) => num
   const roomTorches = torches.length;
   for (const gap of CORRIDOR_LIGHT_GAPS) {
     torches.length = roomTorches;
-    if (lightCorridors(regionAt, cols, rows, gap, tryAt, () => torches.slice(roomTorches), () => torches.length >= GEN_CAPS.torches)) break;
+    if (
+      lightCorridors(
+        regionAt,
+        cols,
+        rows,
+        gap,
+        tryAt,
+        () => torches.slice(roomTorches),
+        () => torches.length >= GEN_CAPS.torches,
+      )
+    )
+      break;
   }
   return torches;
 }
@@ -247,7 +288,8 @@ function decorateDungeon(
   }
   // Alguns pelos corredores.
   const corridorCells: GridPos[] = [];
-  for (let row = 0; row < walkable.rows; row++) for (let col = 0; col < walkable.cols; col++) if (regionAt(col, row) === CORRIDOR) corridorCells.push({ col, row });
+  for (let row = 0; row < walkable.rows; row++)
+    for (let col = 0; col < walkable.cols; col++) if (regionAt(col, row) === CORRIDOR) corridorCells.push({ col, row });
   const corridorWanted = Math.round((corridorCells.length / 20) * CLUTTER_PER_TEN[clutter]);
   for (let attempt = 0, done = 0; corridorCells.length > 0 && done < corridorWanted && attempt < corridorWanted * 6; attempt++) {
     const cell = random.pick(corridorCells);
@@ -387,13 +429,13 @@ function buildWalls(regionAt: (col: number, row: number) => number, cols: number
   for (let row = 0; row <= rows; row++)
     scanLine(
       cols,
-      (col) => row === 0 || row === rows ? null : edgeKind(regionAt(col, row - 1), regionAt(col, row)),
+      (col) => (row === 0 || row === rows ? null : edgeKind(regionAt(col, row - 1), regionAt(col, row))),
       (col) => ({ col, row }),
     );
   for (let col = 0; col <= cols; col++)
     scanLine(
       rows,
-      (row) => col === 0 || col === cols ? null : edgeKind(regionAt(col - 1, row), regionAt(col, row)),
+      (row) => (col === 0 || col === cols ? null : edgeKind(regionAt(col - 1, row), regionAt(col, row))),
       (row) => ({ col, row }),
     );
   return walls;
@@ -416,7 +458,13 @@ function paintFlagstone(ground: GroundGrid): FloorChunks {
   const clip = { cols: ground.cols, rows: ground.rows };
   groundRuns(ground, (kind, row, fromCol, toCol) => {
     if (kind !== "flagstone") return;
-    paintFloor(floors, { material: "flagstone", vertical: false, shape: { kind: "rect", from: { x: fromCol, y: row }, to: { x: toCol, y: row + 1 } } }, [], "stone", clip);
+    paintFloor(
+      floors,
+      { material: "flagstone", vertical: false, shape: { kind: "rect", from: { x: fromCol, y: row }, to: { x: toCol, y: row + 1 } } },
+      [],
+      "stone",
+      clip,
+    );
   });
   return floors;
 }

@@ -2,7 +2,47 @@
 import type { FloorStroke } from "./floor";
 import type { ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainStroke } from "./terrain";
-import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, AttackElement, AttackFx, AttackOutcome, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag, GameClock } from "./types";
+import type {
+  Abilities,
+  Ability,
+  BossPhase,
+  ClientState,
+  Coins,
+  Drawing,
+  Handout,
+  TableRules,
+  Recharge,
+  Size,
+  TurnAction,
+  EffectDamage,
+  EffectPreset,
+  GameState,
+  GridPos,
+  MapConfig,
+  SceneFrame,
+  MapTorchStyle,
+  MapTorchColor,
+  PublicPlayer,
+  Role,
+  LightId,
+  OutsideRolls,
+  RollKind,
+  RollMode,
+  AttackElement,
+  AttackFx,
+  AttackOutcome,
+  SoundChannel,
+  SoundSource,
+  WeatherId,
+  ChestStyle,
+  LootInput,
+  WallStyle,
+  PropKind,
+  TableRow,
+  JournalEntry,
+  JournalTag,
+  GameClock,
+} from "./types";
 import type { Bridge } from "./bridge";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
@@ -19,9 +59,7 @@ export interface JoinPayload {
 
 export type JoinError = "invalid_name" | "room_full";
 
-export type JoinResult =
-  | { ok: true; self: PublicPlayer; sessionToken: string }
-  | { ok: false; error: JoinError };
+export type JoinResult = { ok: true; self: PublicPlayer; sessionToken: string } | { ok: false; error: JoinError };
 
 export interface Toast {
   kind: "info" | "error";
@@ -88,6 +126,8 @@ export interface PingBroadcast {
   at: MapPoint;
   /** "Olhem aqui" (Passo 7, só o mestre): o mapa de cada um desliza até o ping. */
   look?: boolean;
+  /** Cor do token do personagem de quem pingou (B-61); ausente = mestre ou jogador sem personagem. */
+  color?: string;
 }
 
 export interface RulerBroadcast {
@@ -141,7 +181,9 @@ export interface MapImagePayload {
 }
 
 /** Ajustes do mapa; `frame: null` tira a moldura. */
-export type GridInput = Partial<Pick<MapConfig, "showGrid" | "cellPx" | "offsetX" | "offsetY" | "rotation" | "imageScale" | "wallStyle" | "tableStyle" | "gridColor" | "grid">> & { frame?: SceneFrame | null };
+export type GridInput = Partial<
+  Pick<MapConfig, "showGrid" | "cellPx" | "offsetX" | "offsetY" | "rotation" | "imageScale" | "wallStyle" | "tableStyle" | "gridColor" | "grid">
+> & { frame?: SceneFrame | null };
 
 export interface TemplateInput extends CombatantInput {
   /** Presente = edição; ausente = criação. */
@@ -189,6 +231,8 @@ export interface ActionPayloads {
   "combatant:setHidden": { id: string; hidden: boolean };
   "ally:create": CombatantInput;
   "ally:remove": { id: string };
+  /** Mestre: passa o personagem (com ficha, conjurados e efeitos dele) para outro jogador conectado (B-64). */
+  "ally:transfer": { id: string; playerId: string };
   "combatant:update": { id: string } & Partial<CombatantInput>;
   "hp:change": { id: string; delta: number };
   "hp:set": { id: string; value: number };
@@ -206,9 +250,25 @@ export interface ActionPayloads {
    * Com combate ativo, jogador só rola na própria vez, num pedido do mestre ou na reação (E16).
    */
   /** `name`: o que rolou (arma, magia, habilidade), na frente do rótulo no log: "Bola de fogo · Dano". */
-  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string; /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque ou dano. */ targetIds?: string[]; targetEffectId?: string; fx?: AttackFx };
+  "dice:roll": {
+    expr: string;
+    mode?: RollMode;
+    hidden?: boolean;
+    /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean;
+    asId?: string | null;
+    kind?: RollKind;
+    crit?: boolean;
+    check?: Ability;
+    death?: boolean;
+    name?: string;
+    /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque, dano ou cura. */ targetIds?: string[];
+    targetEffectId?: string;
+    fx?: AttackFx;
+  };
   /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */
   "roll:outcome": { logId: string; outcome: AttackOutcome | null };
+  /** B-67: soma o total de uma cura do log na vida de um dos alvos; só quem edita o alvo, uma vez por alvo. */
+  "roll:apply": { logId: string; targetId: string };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */
@@ -225,7 +285,12 @@ export interface ActionPayloads {
    * Mapa do Dungeondraft e similares (Passo 9): imagem e grid de uma vez; `walls` (se vier) substitui as paredes
    * e portas da cena; `torches` (se vier) entra junto com as tochas que já estão. Tudo ou nada.
    */
-  "map:importUvtt": { image: string; cellPx: number; walls?: { from: GridPos; to: GridPos; door?: { open: boolean } }[]; torches?: { col: number; row: number }[] };
+  "map:importUvtt": {
+    image: string;
+    cellPx: number;
+    walls?: { from: GridPos; to: GridPos; door?: { open: boolean } }[];
+    torches?: { col: number; row: number }[];
+  };
   "battle:grid": GridInput;
   /** `pos: null` tira o token do mapa. */
   "token:move": { id: string; pos: GridPos | null };
@@ -261,7 +326,16 @@ export interface ActionPayloads {
   /** Vida cheia + slots recuperados (o jogador decide quando). */
   "ally:restoreAll": { id: string };
   /** Com `spellId`, edita a magia (B-42); sem, cria. */
-  "spell:add": { id: string; spellId?: string; name: string; level: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
+  "spell:add": {
+    id: string;
+    spellId?: string;
+    name: string;
+    level: number;
+    note?: string;
+    bonus?: number | null;
+    damage?: string;
+    element?: AttackElement | null;
+  };
   "spell:remove": { id: string; spellId: string };
   /** Recurso com usos: sem `resourceId` cria; com, edita. */
   "resource:upsert": { id: string; resourceId?: string; name: string; max: number; recharge: Recharge; rechargeOn?: number; damage?: string };
@@ -279,10 +353,21 @@ export interface ActionPayloads {
   "savedRoll:upsert": { id: string; rollId?: string; name: string; expr: string };
   "savedRoll:remove": { id: string; rollId: string };
   /** Com `bonus` e/ou `damage`, o item é uma arma (pode ser empunhada); sem eles, item comum. */
-  "item:upsert": { id: string; itemId?: string; name: string; qty: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
+  "item:upsert": {
+    id: string;
+    itemId?: string;
+    name: string;
+    qty: number;
+    note?: string;
+    bonus?: number | null;
+    damage?: string;
+    element?: AttackElement | null;
+  };
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };
+  /** B-67: usar item de cura (dano + efeito cura): rola a cura nos alvos (sem alvo, no dono) e tira 1 da quantidade. */
+  "item:use": { id: string; itemId: string; targetIds?: string[]; fx?: AttackFx };
   /** Moedas: substitui as quantidades (vazio = 0). */
   "coins:set": { id: string; coins: Coins };
   /** `rounds` ausente ou `null` = sem duração (fica até alguém tirar). */
@@ -314,6 +399,11 @@ export interface ActionPayloads {
   "hazard:apply": { id: string; half?: boolean; value?: number };
   /** Ignora o aviso (não mexe na vida). */
   "hazard:dismiss": { id: string };
+  /**
+   * Leva o efeito para outra origem (B-60), em casas, livre (centésimos). Quem criou ou o mestre; na vez, se a regra
+   * pedir. Pintura, névoa e efeito que anda com o token não se movem (`effectMovable`).
+   */
+  "effect:move": { id: string; origin: { col: number; row: number } };
   /** Prende o efeito ao token de quem conjurou (anda junto) ou solta. */
   "effect:follow": { id: string; follow: boolean };
   /**
@@ -397,6 +487,8 @@ export interface ActionPayloads {
   "chest:add": { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
   "chest:update": { id: string; name: string; style: ChestStyle; locked: boolean; hidden: boolean; loot: LootInput[] };
+  /** Mestre (B-57): revela/esconde ou tranca/destranca o baú direto (do menu no mapa), sem mexer no resto. */
+  "chest:set": { id: string; hidden?: boolean; locked?: boolean };
   "chest:move": { id: string; col: number; row: number };
   "chest:remove": { id: string };
   /** Abrir o baú (qualquer um; trancado, só o mestre): abre para todos e, na primeira vez, começa a contagem. */

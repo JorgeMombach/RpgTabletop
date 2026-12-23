@@ -86,9 +86,16 @@ export function StatsSection({ c, canRoll, gm }: { c: Combatant; canRoll: boolea
           );
         }
         return (
-          <Tooltip key={k} label={canRoll ? (lock.reason ? t(lock.reason) : t("stats.roll", { ability: t(`ability.${k}.name`), mod })) : t(`ability.${k}.name`)}>
+          <Tooltip
+            key={k}
+            label={canRoll ? (lock.reason ? t(lock.reason) : t("stats.roll", { ability: t(`ability.${k}.name`), mod })) : t(`ability.${k}.name`)}
+          >
             {canRoll ? (
-              <UnstyledButton data-disabled={lock.blocked || undefined} onClick={() => !lock.blocked && roll(k)} aria-label={t("stats.roll", { ability: t(`ability.${k}.name`), mod })}>
+              <UnstyledButton
+                data-disabled={lock.blocked || undefined}
+                onClick={() => !lock.blocked && roll(k)}
+                aria-label={t("stats.roll", { ability: t(`ability.${k}.name`), mod })}
+              >
                 {body}
               </UnstyledButton>
             ) : (

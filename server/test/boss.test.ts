@@ -30,11 +30,17 @@ describe("lembrete de Concentração", () => {
     const ana = await player("Ana");
     const [id] = idsOf(await act(ana, "ally:create", { name: "Lia", hpMax: 40, dexMod: 2, ac: 13 }));
     await act(ana, "hp:change", { id, delta: -6 });
-    assert.equal(game().log.some((e) => e.system), false, "sem concentração, sem aviso");
+    assert.equal(
+      game().log.some((e) => e.system),
+      false,
+      "sem concentração, sem aviso",
+    );
     await act(ana, "condition:add", { id, name: "Concentração", rounds: null });
     await act(ana, "hp:change", { id, delta: -6 });
     await act(ana, "hp:change", { id, delta: -26 });
-    const notes = game().log.filter((e) => e.system).map((e) => e.text);
+    const notes = game()
+      .log.filter((e) => e.system)
+      .map((e) => e.text);
     assert.deepEqual(notes, ["Teste de Concentração para Lia: CD 10 (resistência de CON).", "Teste de Concentração para Lia: CD 13 (resistência de CON)."]);
   });
 
@@ -47,7 +53,10 @@ describe("lembrete de Concentração", () => {
     await act(g, "hp:change", { id: mago, delta: -8 });
     await act(ana, "ally:create", { name: "Thorin", hpMax: 30, dexMod: 1, ac: 18 });
     const s = await seen;
-    assert.equal(s.log.some((e) => e.text.includes("Mago das trevas")), false);
+    assert.equal(
+      s.log.some((e) => e.text.includes("Mago das trevas")),
+      false,
+    );
     assert.ok(game().log.some((e) => e.hidden && e.text.includes("Mago das trevas")));
   });
 });

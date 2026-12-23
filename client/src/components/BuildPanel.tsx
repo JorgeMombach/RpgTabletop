@@ -1,7 +1,20 @@
 import { ActionIcon, CloseButton, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { memo, useEffect } from "react";
 import { create } from "zustand";
-import { IconBox, IconBrush, IconBuildingBridge2, IconFlame, IconFrame, IconStairs, IconLayoutBoardSplit, IconMountain, IconTexture, IconTree, IconWall, IconWand } from "@tabler/icons-react";
+import {
+  IconBox,
+  IconBrush,
+  IconBuildingBridge2,
+  IconFlame,
+  IconFrame,
+  IconStairs,
+  IconLayoutBoardSplit,
+  IconMountain,
+  IconTexture,
+  IconTree,
+  IconWall,
+  IconWand,
+} from "@tabler/icons-react";
 import { useT, type MessageKey } from "../i18n";
 import { TOOL_KEYS } from "../palette/commandList";
 import { FloorOptions } from "../map/floor/FloorOptions";
@@ -17,13 +30,23 @@ import { WallOptions } from "../map/WallShape";
 import { setTool, useApp, type MapTool } from "../store";
 import { FrameOptions } from "./FrameOptions";
 import { SceneGenDialog } from "./SceneGenDialog";
-import { sceneGenUnlocked } from "./sceneGenLock";
 import { openSceneGen } from "./sceneGenStore";
 import { TipTitle } from "./TipTitle";
 import { useGmMode } from "./gmMode";
 
 /** Ferramentas de construção do mapa: ficam na barra vertical colada no mapa (B-32), não na barra de cima. */
-export const BUILD_TOOLS = ["walls", "torches", "chests", "props", "paint", "terrain", "relief", "floor", "bridge", "stair"] as const satisfies readonly MapTool[];
+export const BUILD_TOOLS = [
+  "walls",
+  "torches",
+  "chests",
+  "props",
+  "paint",
+  "terrain",
+  "relief",
+  "floor",
+  "bridge",
+  "stair",
+] as const satisfies readonly MapTool[];
 export type BuildTool = (typeof BUILD_TOOLS)[number];
 export const isBuildTool = (tool: MapTool): tool is BuildTool => (BUILD_TOOLS as readonly MapTool[]).includes(tool);
 
@@ -103,8 +126,25 @@ export const BuildDock = memo(function BuildDock() {
                 const { text, tip, icon: Icon } = TOOLS[id];
                 const active = tool === id;
                 return (
-                  <Tooltip key={id} position="right" label={<TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>{t(tip)}</TipTitle>}>
-                    <ActionIcon size="lg" variant={active ? "filled" : "subtle"} color={active ? undefined : "gray"} role="radio" aria-checked={active} aria-label={t(text)} data-tour={`build-${id}`} onClick={() => setTool(active ? "move" : id)}>
+                  <Tooltip
+                    key={id}
+                    position="right"
+                    label={
+                      <TipTitle title={t(text)} shortcut={TOOL_KEYS[id]}>
+                        {t(tip)}
+                      </TipTitle>
+                    }
+                  >
+                    <ActionIcon
+                      size="lg"
+                      variant={active ? "filled" : "subtle"}
+                      color={active ? undefined : "gray"}
+                      role="radio"
+                      aria-checked={active}
+                      aria-label={t(text)}
+                      data-tour={`build-${id}`}
+                      onClick={() => setTool(active ? "move" : id)}
+                    >
                       <Icon size={18} />
                     </ActionIcon>
                   </Tooltip>
@@ -126,13 +166,11 @@ export const BuildDock = memo(function BuildDock() {
                   <IconFrame size={18} />
                 </ActionIcon>
               </Tooltip>
-              {sceneGenUnlocked && (
-                <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
-                  <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
-                    <IconWand size={18} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
+              <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
+                <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
+                  <IconWand size={18} />
+                </ActionIcon>
+              </Tooltip>
             </Stack>
           </Paper>
           {title && (

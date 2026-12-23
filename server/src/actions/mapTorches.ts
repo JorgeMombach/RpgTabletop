@@ -1,5 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { LIMITS, MAP_TORCH_COLORS, MAP_TORCH_STYLES, sconceHasWall, touchesWall, WALL_CLEARANCE, type GameState, type MapTorch, type MapTorchColor, type MapTorchStyle, type Wall } from "@rpg/shared";
+import {
+  LIMITS,
+  MAP_TORCH_COLORS,
+  MAP_TORCH_STYLES,
+  sconceHasWall,
+  touchesWall,
+  WALL_CLEARANCE,
+  type GameState,
+  type MapTorch,
+  type MapTorchColor,
+  type MapTorchStyle,
+  type Wall,
+} from "@rpg/shared";
 import { eraseMapTorch, pathOf } from "../erase";
 import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
@@ -85,7 +97,8 @@ export const mapTorchHandlers: HandlerMap = {
     requireGm(player);
     const raw = payload?.points;
     const coord = (n: unknown) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= LIMITS.gridCoord;
-    if (!Array.isArray(raw) || raw.length < 2 || raw.length % 2 !== 0 || raw.length > LIMITS.eraserNumbers || !raw.every(coord)) fail("Caminho da borracha inválido.");
+    if (!Array.isArray(raw) || raw.length < 2 || raw.length % 2 !== 0 || raw.length > LIMITS.eraserNumbers || !raw.every(coord))
+      fail("Caminho da borracha inválido.");
     const { min, max } = LIMITS.wallEraserRadius;
     const radius = requireNumber(payload.radius, "Tamanho da borracha", min, max);
     const path = pathOf(raw);

@@ -168,7 +168,11 @@ export function drawOutdoorGround(plan: OutdoorGroundPlan): { ground: GroundGrid
         continue;
       }
       const weights = patchWeights(plan.noises, plan.mix, x, y);
-      ground.set(col, row, weights.dirt >= weights.grass && weights.dirt >= weights.grassDry ? "dirt" : weights.grassDry >= weights.grass ? "grassDry" : "grass");
+      ground.set(
+        col,
+        row,
+        weights.dirt >= weights.grass && weights.dirt >= weights.grassDry ? "dirt" : weights.grassDry >= weights.grass ? "grassDry" : "grass",
+      );
     }
   return { ground, trailCells };
 }
@@ -287,7 +291,8 @@ export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number): Relie
   for (let row = 0; row < rows; row++)
     for (let col = 0; col < cols; col++) {
       if (!keepFlat.get(col, row)) continue;
-      for (let aroundRow = row - 1; aroundRow <= row + 1; aroundRow++) for (let aroundCol = col - 1; aroundCol <= col + 1; aroundCol++) flat.set(aroundCol, aroundRow, true);
+      for (let aroundRow = row - 1; aroundRow <= row + 1; aroundRow++)
+        for (let aroundCol = col - 1; aroundCol <= col + 1; aroundCol++) flat.set(aroundCol, aroundRow, true);
     }
   const hill = encodeReliefPoint({ level: 1, soft: true, dune: 0 });
   const chunks = new Map<string, Uint8Array>();
@@ -298,7 +303,13 @@ export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number): Relie
       const onEdgeCol = fineCol % TERRAIN_FINE === 0;
       const onEdgeRow = fineRow % TERRAIN_FINE === 0;
       // O ponto na borda pertence às casas dos dois lados: plano se qualquer uma delas é.
-      if (flat.get(col, row) || (onEdgeCol && flat.get(col - 1, row)) || (onEdgeRow && flat.get(col, row - 1)) || (onEdgeCol && onEdgeRow && flat.get(col - 1, row - 1))) continue;
+      if (
+        flat.get(col, row) ||
+        (onEdgeCol && flat.get(col - 1, row)) ||
+        (onEdgeRow && flat.get(col, row - 1)) ||
+        (onEdgeCol && onEdgeRow && flat.get(col - 1, row - 1))
+      )
+        continue;
       if (fractalNoise(noise, fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE, HILL_SHAPE) < cut) continue;
       const chunkCol = Math.floor(fineCol / TERRAIN_CHUNK_SIDE);
       const chunkRow = Math.floor(fineRow / TERRAIN_CHUNK_SIDE);
@@ -388,7 +399,8 @@ export function grownCells(cells: CellGrid): CellGrid {
   for (let row = 0; row < cells.rows; row++)
     for (let col = 0; col < cells.cols; col++) {
       if (!cells.get(col, row)) continue;
-      for (let aroundRow = row - 1; aroundRow <= row + 1; aroundRow++) for (let aroundCol = col - 1; aroundCol <= col + 1; aroundCol++) result.set(aroundCol, aroundRow, true);
+      for (let aroundRow = row - 1; aroundRow <= row + 1; aroundRow++)
+        for (let aroundCol = col - 1; aroundCol <= col + 1; aroundCol++) result.set(aroundCol, aroundRow, true);
     }
   return result;
 }
@@ -519,7 +531,15 @@ export function withoutCells(cells: CellGrid, without: CellGrid): CellGrid {
 }
 
 /** `groups` grupos, cada um num ponto sorteado de `cells`, de `count` objetos do tipo que `pick` der (até o orçamento). */
-export function scatterOn(random: Random, placer: PropPlacer, cells: CellGrid, pick: () => PropKind, count: readonly [number, number], spread: number, groups: number) {
+export function scatterOn(
+  random: Random,
+  placer: PropPlacer,
+  cells: CellGrid,
+  pick: () => PropKind,
+  count: readonly [number, number],
+  spread: number,
+  groups: number,
+) {
   for (let group = 0; group < groups && placer.props.length < OUTDOOR_PROP_BUDGET; group++) {
     const kind = pick();
     const amount = random.int(count[0], count[1]);
