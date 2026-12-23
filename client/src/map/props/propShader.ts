@@ -1,5 +1,5 @@
 import { PROP_KINDS, type PropKind } from "@rpg/shared";
-import { NO_UNROLL } from "../ground/glKit";
+import { NO_UNROLL } from "../ground/noUnroll";
 import { HEIGHT_CODE } from "../ground/heightCode";
 import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
@@ -11,7 +11,7 @@ import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_
 /**
  * Objetos na placa de vídeo (docs/design/objetos.md), portados da página aprovada (`docs/design/objetos-teste.html`).
  *
- * - **Assar** (`propBakeFragment`): a forma de um tipo com uma semente, uma vez, num lugar do atlas. Duas saídas:
+ * - **Assar** (`propBakeFragment`): a forma de um tipo com uma semente, uma vez, num lugar do atlas. Duas texturas:
  *   forma (R = distância até a borda de fora, G = altura, B = distância até a borda da parte de cima, A = material e
  *   tom) e inclinação (RG = normal xy).
  * - **Desenhar** (`PROP_DRAW_VERTEX` / `PROP_DRAW_FRAGMENT`): um retângulo por objeto lê o atlas, aplica o vento,
@@ -339,6 +339,10 @@ export const FLOATING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat
 /** Tipos que a placa já sabe desenhar. */
 export const SHAPED_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((kind) => SHAPE_CALL[kind] !== undefined));
 
+/** O que cada desenho do preparo escreve (o `uOutput` do programa). */
+export const BAKE_SHAPE = 0;
+export const BAKE_SLOPE = 1;
+
 /**
  * Programa que assa a forma de um tipo num lugar do atlas (triângulo da tela inteira, com o viewport no lugar).
  *
@@ -347,6 +351,10 @@ export const SHAPED_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((ki
  * anéis para o acabamento (B-28, `docs/design/objetos.md`, *Padrão de desenho*): a sombra de cantos (o que está mais
  * alto ao lado escurece o ponto; vai no canal B da inclinação) e o chanfro (perto da borda de cada parte a face vira
  * para fora, então a aresta do lado do sol acende). Custa só aqui, uma vez por objeto, nunca a cada quadro.
+ *
+ * Uma saída só, desenhada duas vezes: `uOutput` escolhe a textura (`BAKE_SHAPE` ou `BAKE_SLOPE`). Com as duas saídas
+ * num desenho, o Direct3D montava o programa de novo no primeiro uso de cada tipo, com a tela parada (a causa do B-45,
+ * em glKit.ts). A forma sai do primeiro ponto do laço, então o segundo desenho quase não custa.
  */
 export function propBakeFragment(kind: PropKind): string {
   const call = SHAPE_CALL[kind] ?? "Hit(-1.0, 0.0, 0, 0.0, 1.0)";
@@ -358,8 +366,8 @@ export function propBakeFragment(kind: PropKind): string {
   return `#version 300 es
 precision highp float;
 ${NO_UNROLL}
-layout(location = 0) out vec4 outShape;
-layout(location = 1) out vec4 outSlope;
+out vec4 outColor;
+uniform int uOutput;     // 0 = forma, 1 = inclinação
 uniform vec3 uSlot;      // canto (px do atlas) e lado do lugar
 uniform float uReach;    // meia largura do lugar, em casas do objeto
 uniform float uSeed;
@@ -391,6 +399,8 @@ void main() {
     }
     if (k == 0) {
       o = part;
+      // a forma só usa este ponto
+      if (uOutput == ${BAKE_SHAPE}) break;
       // longe de tudo: só a distância importa
       if (o.sd < -0.3) ${stop}
     } else if (k == 1) { hx = part.h; ex = part.edge; }
@@ -402,6 +412,10 @@ void main() {
       float rise = (part.sd > 0.0 ? part.h : 0.0) - o.h;
       occlusion += clamp(rise / ringRadius * 0.5, 0.0, 1.0) * (ring < 6 ? 1.0 : 0.6);
     }
+  }
+  if (uOutput == ${BAKE_SHAPE}) {
+    outColor = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0), (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
+    return;
   }
   // degrau entre partes não vira parede (o contorno de dentro marca): a inclinação é limitada
   vec2 grad = vec2(hx - o.h, hy - o.h) / step;
@@ -416,9 +430,8 @@ void main() {
     ao = clamp(1.0 - 1.5 * clamp(occlusion / 9.6, 0.0, 1.0), 0.3, 1.0);
   }
   vec3 n = normalize(vec3(slope, 1.0));
-  outShape = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0), (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
   // A: nos em pé, a altura da coluna em pé neste ponto do chão (/ 4), para o mapa de alturas; nos outros, 1
-  outSlope = vec4(n.xy * 0.5 + 0.5, ao, ${standing ? "clamp(standing / 4.0, 0.0, 1.0)" : "1.0"});
+  outColor = vec4(n.xy * 0.5 + 0.5, ao, ${standing ? "clamp(standing / 4.0, 0.0, 1.0)" : "1.0"});
 }
 `;
 }
