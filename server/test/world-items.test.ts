@@ -29,6 +29,7 @@ describe("edição do mundo no client", () => {
     const mine = { symbol: "mine" as const, x: 306, y: 200 };
     assert.equal(sceneKindAt(land("forest", 40), [mine, ruins], spot), "dungeon", "vale o lugar mais perto");
     assert.equal(sceneKindAt(land("forest", 40), [{ ...ruins, x: 340 }], spot), "forest", "longe não conta");
+    assert.equal(sceneKindAt(land("grass", 40), [{ ...ruins, symbol: "city" }], spot), "city", "a cidade do mundo abre a cena de cidade");
   });
 
   it("o nome novo já nasce como mar, montanha ou região", () => {

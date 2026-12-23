@@ -131,6 +131,8 @@ const ROOM: Record<PropKind, number> = {
   weaponRack: 0.85,
   ballista: 1,
   pillory: 0.9,
+  fountain: 1.45,
+  clothesline: 1.35,
 };
 
 /** Aleatório com semente (a mesma pincelada sai igual no protótipo). */

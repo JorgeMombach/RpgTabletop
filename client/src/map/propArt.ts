@@ -836,6 +836,8 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   weaponRack: marker("#8a8f96"),
   ballista: marker("#6b4526"),
   pillory: marker("#7a4d28"),
+  fountain: marker("#8fa3a8"),
+  clothesline: marker("#d8d2c4"),
 };
 
 /** Desenha o objeto em volta de (0, 0); `c` = lado da casa já com o tamanho do objeto. */

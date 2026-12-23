@@ -139,6 +139,10 @@ O traço escuro do trigo e do milho entra aos poucos ao aproximar: de longe as h
 
 Entraram cinco tipos junto com os portões da cidade do gerador, desenhados na [página de teste](objetos-portoes-teste.html) ao lado dos objetos do app: **barraca de feira** (o toldo e as mercadorias variam), **estandarte** (cor e brasão variam), **cavalete de armas**, **balista** e **tronco da praça**. Nenhum tapa a visão: o mestre liga isso no objeto, se quiser. No app as formas ficam em `propShapesGates.ts`, gerado por `node docs/design/objetos-portoes-gerar.cjs` (não editar à mão).
 
+### Cidade: chafariz e varal (B-68, 2026-12-23)
+
+Entraram dois tipos para a cidade do gerador, desenhados na [página de teste](objetos-cidade-teste.html) ao lado dos objetos do app: **chafariz** (quase 3 casas; o enfeite do alto, os fios de água, as moedas e o musgo variam) e **varal** (as peças e as cores variam; às vezes tem um cesto embaixo). Nenhum tapa a visão. A água do chafariz é clara e parada: a espuma e os anéis fazem parte do desenho. Com a corda em pé na tela, as roupas torcem para continuar à vista. No app as formas ficam em `propShapesCity.ts`, gerado por `node docs/design/objetos-cidade-gerar.cjs` (não editar à mão).
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.

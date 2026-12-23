@@ -97,7 +97,7 @@ export function labelKindAt(world: Land, spot: { x: number; y: number }): WorldL
 }
 
 const PLACE_SCENE: Record<WorldPlace["symbol"], SceneKind> = {
-  city: "tavern",
+  city: "city",
   town: "tavern",
   village: "tavern",
   port: "coast",

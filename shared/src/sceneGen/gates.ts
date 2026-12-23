@@ -22,7 +22,6 @@ import {
   plantFields,
   soilCover,
   squaredDistance,
-  type PlacedBuilding,
   type Rect,
 } from "./homestead";
 import { fractalNoise } from "./noise";
@@ -49,10 +48,16 @@ import { blendAcross, squaredDistanceToSegment } from "./planeMath";
 import { createRandom, type Random } from "./random";
 import type { GeneratedScene, SceneDetail } from "./scene";
 import {
+  armGuardhouse,
+  armTowers,
+  awayFrom,
+  cornerReach,
   fillWithRoofs,
   furnishCorner,
   hangRoofLanterns,
   lightCorners,
+  pavingBrush,
+  PILLORY,
   placeOnStreet,
   planCargo,
   planGarden,
@@ -62,10 +67,10 @@ import {
   planWell,
   planWoodpile,
   settleCorner,
+  settleYards,
   streetDistances,
   type Corner,
   type CornerPlan,
-  type RoofLot,
   type StreetBuilding,
   type StreetSpace,
   type TownMood,
@@ -121,7 +126,6 @@ const RURAL_ROOFS = 0.65;
 const RURAL_PAVING = 4;
 /** O pincel do calçamento, um pouco mais estreito que a terra batida: ela aparece na beira, entre as pedras. */
 const PAVING_HALF_WIDTH = 1.45;
-const BRUSH_STEP = 0.5;
 /** Linhas de terra entre a feira e a rua que o calçamento da feira ainda cobre. */
 const MARKET_REACH = 3;
 const STONE_HOUSE_CHANCE = 0.3;
@@ -223,13 +227,6 @@ function openHouses(random: Random, size: SizeId, space: StreetSpace, cityWall: 
   return houses;
 }
 
-const away = (rect: Rect, from: PlanePoint) => Math.sqrt(squaredDistance(middleOf(rect), from));
-/** A distância da rua até o lado do cantinho mais perto dela. */
-const cornerReach = (fromStreet: (col: number, row: number) => number, rect: Rect) =>
-  Math.min(fromStreet(middleOf(rect).x, rect.row - 1), fromStreet(middleOf(rect).x, rect.row + rect.height));
-
-const PILLORY: CornerPlan = { width: 2, height: 2, pieces: [{ kind: "pillory", x: 1, y: 1, rotation: 0 }] };
-
 /** Os cantinhos do largo, antes dos telhados: a feira, o tronco e o poço. */
 function planPlazaCorners(random: Random, size: SizeId, clutter: Level, mood: TownMood, space: StreetSpace, heart: PlanePoint): Corner[] {
   const { taken: busy, street } = space;
@@ -246,18 +243,18 @@ function planPlazaCorners(random: Random, size: SizeId, clutter: Level, mood: To
   // A feira inteira na beira da rua; sem lugar, uma menor; a última barraca, onde der.
   for (let count = stalls; count > 0; count--) {
     const farthest = count > 1 ? MARKET_REACH : Infinity;
-    if (settle(planMarket(random, count, stallSeeds), (rect) => (reach(rect) > farthest ? Infinity : reach(rect) * 2 + away(rect, heart) * 0.8))) break;
+    if (settle(planMarket(random, count, stallSeeds), (rect) => (reach(rect) > farthest ? Infinity : reach(rect) * 2 + awayFrom(rect, heart) * 0.8))) break;
   }
   // No pequeno o tronco vem depois dos telhados, que têm pouco lugar.
-  if (clutter > 0 && size !== "small") settle(PILLORY, (rect) => reach(rect) * 2 + away(rect, heart) * 0.5);
-  for (let index = 0; index < WELLS[size][clutter]; index++) settle(planWell(), (rect) => reach(rect) * 1.5 + away(rect, heart) * 0.3);
+  if (clutter > 0 && size !== "small") settle(PILLORY, (rect) => reach(rect) * 2 + awayFrom(rect, heart) * 0.5);
+  for (let index = 0; index < WELLS[size][clutter]; index++) settle(planWell(), (rect) => reach(rect) * 1.5 + awayFrom(rect, heart) * 0.3);
   return corners;
 }
 
 /** O posto da guarda, junto do portão. */
 function planGuardPosts(random: Random, count: number, { taken: busy, street }: StreetSpace, gate: PlanePoint): Corner[] {
   const fromStreet = streetDistances(street);
-  const score = (rect: Rect) => cornerReach(fromStreet, rect) * 0.8 + away(rect, gate);
+  const score = (rect: Rect) => cornerReach(fromStreet, rect) * 0.8 + awayFrom(rect, gate);
   return Array.from({ length: count }, () => settleCorner(random, busy, planGuardPost(random), score)).filter((corner) => corner !== null);
 }
 
@@ -265,24 +262,8 @@ function planGuardPosts(random: Random, count: number, { taken: busy, street }: 
 function planCargoes(random: Random, count: number, { taken: busy, street }: StreetSpace, gate: PlanePoint): Corner[] {
   const fromStreet = streetDistances(street);
   return Array.from({ length: count }, (_, index) =>
-    settleCorner(random, busy, planCargo(random), (rect) => cornerReach(fromStreet, rect) * 2 + away(rect, gate) * (index === 0 ? 0.2 : -0.1)),
+    settleCorner(random, busy, planCargo(random), (rect) => cornerReach(fromStreet, rect) * 2 + awayFrom(rect, gate) * (index === 0 ? 0.2 : -0.1)),
   ).filter((corner) => corner !== null);
-}
-
-/** Os cantinhos de quintal atrás das casas (lenha, horta, feno), longe da rua e uns dos outros. */
-function settleYards(random: Random, plans: readonly CornerPlan[], { taken: busy, street }: StreetSpace, roofs: readonly RoofLot[]): Corner[] {
-  const fromStreet = streetDistances(street);
-  const corners: Corner[] = [];
-  for (const plan of plans) {
-    const corner = settleCorner(random, busy, plan, (rect) => {
-      const middle = middleOf(rect);
-      const nearest = roofs.reduce((least, { lot }) => Math.min(least, Math.max(0, -insideBy(lot, middle.x, middle.y))), 12);
-      const crowd = corners.reduce((most, other) => Math.max(most, 6 - Math.sqrt(squaredDistance(middleOf(other.rect), middle))), 0);
-      return nearest * 1.5 - Math.min(8, fromStreet(middle.x, middle.y)) * (roofs.length > 0 ? 0.6 : 1.5) + crowd;
-    });
-    if (corner) corners.push(corner);
-  }
-  return corners;
 }
 
 /** Um quadrado de terra batida com os cantos redondos (não conta como estrada). */
@@ -394,7 +375,8 @@ export function generateGates(seed: number, size: SizeId, cols: number, rows: nu
   if (size !== "large") streetCorners.push(...planGuardPosts(random, posts, townSpace, gate));
   if (size === "small") {
     const fromStreet = streetDistances(street);
-    const pillory = levels.clutter > 0 ? settleCorner(random, townTaken, PILLORY, (rect) => cornerReach(fromStreet, rect) * 2 + away(rect, gate) * 0.5) : null;
+    const pillory =
+      levels.clutter > 0 ? settleCorner(random, townTaken, PILLORY, (rect) => cornerReach(fromStreet, rect) * 2 + awayFrom(rect, gate) * 0.5) : null;
     streetCorners.push(...(pillory ? [pillory] : []), ...planCargoes(random, cargoes, townSpace, gate));
   }
   const yards = [
@@ -615,19 +597,9 @@ function onPaving({ street, plaza, market }: Paving, x: number, y: number): bool
 
 /** As pedras da rua: cada uma entra inteira ou não entra, então a beira é a delas. */
 function paveStreet(floors: FloorChunks, { material, street, plaza, market }: Paving, cols: number, rows: number) {
-  // O pincel do piso pinta em volta de cada ponto, sem ligar um ao outro: os trechos longos ganham pontos no meio.
-  const brush = (line: readonly PlanePoint[], radius: number) => ({
-    kind: "brush" as const,
-    radius,
-    points: line.flatMap((point, index) => {
-      const next = line[Math.min(index + 1, line.length - 1)];
-      const steps = Math.max(1, Math.ceil(Math.sqrt(squaredDistance(point, next)) / BRUSH_STEP));
-      return Array.from({ length: steps }, (_, step) => [point.x + ((next.x - point.x) * step) / steps, point.y + ((next.y - point.y) * step) / steps]).flat();
-    }),
-  });
   const shapes = [
-    brush(street, PAVING_HALF_WIDTH),
-    ...(plaza ? [brush(plaza, PLAZA_CORNER)] : []),
+    pavingBrush(street, PAVING_HALF_WIDTH),
+    ...(plaza ? [pavingBrush(plaza, PLAZA_CORNER)] : []),
     ...(market ? [{ kind: "rect" as const, from: { x: market.col, y: market.row }, to: { x: market.col + market.width, y: market.row + market.height } }] : []),
   ];
   for (const shape of shapes) paintFloor(floors, { material, vertical: false, shape }, [], "wood", { cols, rows });
@@ -635,45 +607,6 @@ function paveStreet(floors: FloorChunks, { material, street, plaza, market }: Pa
 
 /** Quanto a coluna está para dentro do fosso (negativo fora); ele vai de borda a borda. */
 const insideMoat = (moat: Rect, x: number) => Math.min(x - moat.col, moat.col + moat.width - x);
-
-/** Distância, em casas, em que o cavalete (em pé, ele sobe na tela) já não cobre a cama. */
-const RACK_CLEARANCE = 1.7;
-
-/** O cavalete de armas da casa da guarda: longe da cama e, entre os lugares livres, o mais perto da parede do fundo. */
-function armGuardhouse(placer: PropPlacer, { rect, plan }: PlacedBuilding) {
-  const doorOnTop = plan.facing.y < 0;
-  const beds = placer.props.filter((prop) => prop.kind === "bed" && inRect(rect, prop.col, prop.row));
-  const spots: { col: number; row: number; cost: number }[] = [];
-  for (let inset = 1.1; inset <= rect.height - 1; inset += 0.4)
-    for (const aside of [0, 0.5, -0.5, 1, -1]) {
-      const col = rect.col + rect.width / 2 + aside;
-      const row = doorOnTop ? rect.row + rect.height - inset : rect.row + inset;
-      const near = beds.reduce((nearest, bed) => Math.min(nearest, Math.sqrt(squaredDistance({ x: bed.col, y: bed.row }, { x: col, y: row }))), RACK_CLEARANCE);
-      spots.push({ col, row, cost: (RACK_CLEARANCE - near) * 10 + inset + Math.abs(aside) * 0.1 });
-    }
-  spots.sort((first, second) => first.cost - second.cost);
-  for (const spot of spots) if (placer.place("weaponRack", spot.col, spot.row, 0, 0.9, { exactSize: true })) return;
-}
-
-/** As torres: braseiro no canto da cidade, balista no meio apontada para fora (na *Fortificada*) e o estandarte na frente. */
-function armTowers(placer: PropPlacer, cityWall: CityWall, levels: GatesLevels, colors: number, torches: Omit<MapTorch, "id">[], obstacles: Obstacle[]) {
-  const outward = cityWall.xAt(1) - cityWall.xAt(0);
-  for (const { rect, gate, half } of cityWall.towers) {
-    const middle = middleOf(rect);
-    const reach = rect.width / 2 - 0.65;
-    // O lado da torre virado para o portão.
-    const toGate = -half * reach;
-    const brazier = { col: middle.x - outward * reach, row: middle.y + toGate };
-    torches.push({ ...brazier, style: "brazier" });
-    obstacles.push({ x: brazier.col, y: brazier.row, radius: 0.35 });
-    if (levels.ramparts === RAMPARTS_FORTIFIED)
-      placer.place("ballista", middle.x + outward * 0.15, middle.y + (gate ? 0.2 : 0.1), outward > 0 ? 0 : 180, 0.9, { exactSize: true });
-    if (!gate && levels.clutter === 0) continue;
-    // Em pé, o pano sobe na tela: na torre de baixo, um pouco para dentro, senão cobre a passagem.
-    const bannerRow = middle.y + (half === 1 ? -reach + 0.35 : reach);
-    placer.place("banner", middle.x + outward * reach, bannerRow, 0, 1, { exactSize: true, seed: colors });
-  }
-}
 
 interface StreetPlan {
   size: SizeId;

@@ -1,0 +1,418 @@
+{
+  "item": "B-68 (cidade, fase 5)",
+  "cena": "Cidade grande (60 x 40), todas as linhas no Muitas; a semente com mais objetos entre 20",
+  "gpu": "AMD Radeon(TM) Graphics (0x0000164C) (notebook)",
+  "tela": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "onde": "build (VITE_BENCH=1), painel visível; só esta aba na mesa (a cena é criada por um script que sai antes da medição)",
+  "como": "tudo à vista: mapa enquadrado (escala 0,309); de perto: 8 passos de roda (escala 0,765). Cada arraste são 600 px de ida e 600 de volta",
+  "resolucaoMin": 1,
+  "canal": {
+    "semente": 8,
+    "objetos": 271,
+    "paredes": 118,
+    "luzes": 40,
+    "telhados": 25,
+    "dia": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.1
+      },
+      "arrasteTudo": [
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1
+      },
+      "arrastePerto": [
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17.3
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17.3
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.1
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        }
+      ],
+      "paradoPerto": {
+        "fps": 59.6,
+        "p95Ms": 17,
+        "worstMs": 33.3
+      }
+    },
+    "noite": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1
+      },
+      "arrasteTudo": [
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.3
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17
+      },
+      "arrastePerto": [
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17.8
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.3
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17
+        }
+      ],
+      "paradoPerto": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      }
+    }
+  },
+  "semMarco": {
+    "semente": 9,
+    "objetos": 313,
+    "paredes": 117,
+    "luzes": 40,
+    "telhados": 26,
+    "noite": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.3
+      },
+      "arrasteTudo": [
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17.2
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.3
+      },
+      "arrastePerto": [
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.2
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        }
+      ],
+      "paradoPerto": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      }
+    },
+    "dia": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.3
+      },
+      "arrasteTudo": [
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.1
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 17.1,
+        "worstMs": 17.2
+      },
+      "arrastePerto": [
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17.4
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17.2
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.2
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.2
+        }
+      ],
+      "paradoPerto": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.3
+      }
+    }
+  },
+  "muralha": {
+    "semente": 15,
+    "objetos": 254,
+    "paredes": 136,
+    "luzes": 40,
+    "telhados": 21,
+    "noite": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 18.3
+      },
+      "arrasteTudo": [
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.4
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 16.9
+      },
+      "arrastePerto": [
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17.1
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 16.9
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 16.9
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        }
+      ],
+      "paradoPerto": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      }
+    },
+    "dia": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.3
+      },
+      "arrasteTudo": [
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.1
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.3
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1
+      },
+      "arrastePerto": [
+        {
+          "fps": 60,
+          "p95Ms": 16.9,
+          "worstMs": 17
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.2
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.1
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        }
+      ],
+      "paradoPerto": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.1
+      }
+    }
+  },
+  "comparacaoPortoes": {
+    "cena": "gates, grande, níveis 2,2,2,2, semente 2, de dia, mesma sessão",
+    "parado": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.2
+    },
+    "arrasteTudo": [
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1
+      }
+    ],
+    "zoom": {
+      "fps": 60,
+      "p95Ms": 16.9,
+      "worstMs": 17.1
+    },
+    "arrastePerto": [
+      {
+        "fps": 59.6,
+        "p95Ms": 17,
+        "worstMs": 33.2
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.2
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.4
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.3
+      }
+    ],
+    "paradoPerto": {
+      "fps": 55.7,
+      "p95Ms": 33.3,
+      "worstMs": 33.7
+    }
+  },
+  "trocarParaACena": {
+    "quadrosLentos": 10,
+    "perdidoMs": 333,
+    "piorMs": 117,
+    "nota": "app já aberto, vindo de outra cidade; uma medida"
+  },
+  "abrirAPaginaNaCena": {
+    "quadrosLongos": 54,
+    "somaMs": 4447,
+    "piorMs": 456,
+    "ultimoAosMs": 6075,
+    "nota": "canal, noite; uma medida"
+  },
+  "gerar": {
+    "completaMs": [
+      441,
+      420,
+      399
+    ],
+    "previaMs": [
+      167,
+      147,
+      136
+    ],
+    "nota": "no Node, média de 5 sementes; sem marco, canal, muralha"
+  }
+}

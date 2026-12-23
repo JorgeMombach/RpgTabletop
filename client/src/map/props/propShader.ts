@@ -3,6 +3,7 @@ import { NO_UNROLL } from "../ground/noUnroll";
 import { HEIGHT_CODE } from "../ground/heightCode";
 import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
+import { PROP_SHAPES_CITY } from "./propShapesCity";
 import { PROP_SHAPES_DESERT } from "./propShapesDesert";
 import { PROP_SHAPES_FARM } from "./propShapesFarm";
 import { PROP_SHAPES_GATES } from "./propShapesGates";
@@ -266,6 +267,9 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   weaponRack: "weaponRack(q, seed)",
   ballista: "ballista(q, seed)",
   pillory: "pillory(q, seed)",
+  // 2.20 (B-68), cidade (propShapesCity.ts)
+  fountain: "fountain(q, seed)",
+  clothesline: "clothesline(q, seed)",
 };
 
 /** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
@@ -293,7 +297,10 @@ const LOT_DESERT: ReadonlySet<PropKind> = new Set<PropKind>(["cactus", "dryBush"
 const LOT_FARM: ReadonlySet<PropKind> = new Set<PropKind>(["wheat", "corn", "vegetables", "haystack", "hayBales", "trough", "scarecrow"]);
 /** Portões da cidade (B-68). */
 const LOT_GATES: ReadonlySet<PropKind> = new Set<PropKind>(["marketStall", "banner", "weaponRack", "ballista", "pillory"]);
+/** Cidade (B-68). */
+const LOT_CITY: ReadonlySet<PropKind> = new Set<PropKind>(["fountain", "clothesline"]);
 function newShapes(kind: PropKind): string {
+  if (LOT_CITY.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_CITY;
   if (LOT_GATES.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_GATES;
   if (LOT_FARM.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_FARM;
   if (LOT_DESERT.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_DESERT;
@@ -343,6 +350,8 @@ const STANDING: Record<UprightKind, { top: number; base: number }> = {
   weaponRack: { top: 1.95, base: 0 },
   ballista: { top: 0.95, base: 0 },
   pillory: { top: 1.65, base: 0 },
+  fountain: { top: 1.9, base: 0 },
+  clothesline: { top: 1.65, base: 0 },
 };
 /** Alturas procuradas por ponto no preparo dos tipos em pé. */
 const STANDING_STEPS = 16;
@@ -688,6 +697,12 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
   }
   if (mat == M_BRICK) return vec3(0.6, 0.3, 0.2) * (0.78 + 0.35 * tone) * (0.85 + 0.25 * vnoise(q * 50.0 + seed));
   if (mat == M_WATER) {
+    // tons altos (WATER_*, propShapesCity.ts): a espuma e a água clara do chafariz; os outros, a água escura do poço
+    if (tone > 0.97) return vec3(0.96, 1.05, 1.06) * (0.86 + 0.2 * vnoise(q * 34.0 + seed));
+    if (tone > 0.9) {
+      float web = abs(fbm(q * 4.5 + seed) - fbm(q * 5.5 - seed));
+      return mix(vec3(0.13, 0.33, 0.37), vec3(0.2, 0.45, 0.47), fbm(q * 2.2 + seed)) + vec3(0.2, 0.28, 0.27) * (1.0 - smoothstep(0.0, 0.035, web));
+    }
     float ripple = vnoise(q * 16.0 + vec2(uTime * 0.25, uTime * 0.1)) * vnoise(q * 9.0 - vec2(uTime * 0.15, 0.0));
     float glint = smoothstep(0.42, 0.6, ripple);
     return vec3(0.04, 0.07, 0.09) + vec3(0.03, 0.06, 0.07) * (1.0 - length(q) * 2.0) + vec3(0.35, 0.45, 0.5) * glint * 0.35;
