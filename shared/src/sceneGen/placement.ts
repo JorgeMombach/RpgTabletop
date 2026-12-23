@@ -18,10 +18,14 @@ export function variantSeed(raw: number, count: number, pick: number): number {
   return Math.floor((raw % 990) / count) * count + pick;
 }
 
-/** Como pôr uma peça: `exactSize` = sem sortear o tamanho (os pedaços do balcão se encostam); `variant` = o desenho (`PROP_VARIANTS`). */
+/**
+ * Como pôr uma peça: `exactSize` = sem sortear o tamanho (os pedaços do balcão se encostam); `variant` = o desenho
+ * (`PROP_VARIANTS`); `seed` = a semente do desenho, em vez da sorteada (a plantação repete poucas).
+ */
 export interface PlaceStyle {
   exactSize?: boolean;
   variant?: number;
+  seed?: number;
 }
 
 /** Folga (casas) entre um objeto e a linha de uma porta. */
@@ -99,7 +103,7 @@ export function createPropPlacer(
       const { above, blocks } = PROP_DEFAULTS[kind];
       const raw = random.int(0, PROP_SEED_COUNT - 1);
       const variants = PROP_VARIANTS[kind];
-      const seed = variants !== undefined && style.variant !== undefined ? variantSeed(raw, variants, style.variant) : raw;
+      const seed = style.seed ?? (variants !== undefined && style.variant !== undefined ? variantSeed(raw, variants, style.variant) : raw);
       props.push({ kind, col: at.col, row: at.row, size, rotation, seed, above, blocks });
       return true;
     };

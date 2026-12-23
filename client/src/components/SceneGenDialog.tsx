@@ -29,6 +29,7 @@ const KIND_LABEL: Record<SceneKind, MessageKey> = {
   forest: "sceneGen.kindForest",
   clearing: "sceneGen.kindClearing",
   field: "sceneGen.kindField",
+  farm: "sceneGen.kindFarm",
   river: "sceneGen.kindRiver",
   desert: "sceneGen.kindDesert",
   coast: "sceneGen.kindCoast",
@@ -109,6 +110,15 @@ const LEVEL_TEXT: Record<LevelKey, { label: MessageKey; levels: readonly [Messag
   oasis: {
     label: "sceneGen.oasis",
     levels: ["sceneGen.oasisNone", "sceneGen.oasisSmall", "sceneGen.oasisLarge"],
+  },
+  crops: {
+    label: "sceneGen.crops",
+    levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
+  },
+  // Escolha, não densidade: só a casa, com o celeiro, ou a casa maior com celeiro de baias e barracão.
+  buildings: {
+    label: "sceneGen.buildings",
+    levels: ["sceneGen.buildingsHouse", "sceneGen.buildingsBarn", "sceneGen.buildingsFull"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {

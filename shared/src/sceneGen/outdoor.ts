@@ -125,7 +125,7 @@ export function trailCover(trail: Trail, noise: Noise, x: number, y: number): nu
 }
 
 /** Terrenos que uma mancha de terra firme pode ter. */
-export type LandKind = "grass" | "grassDry" | "dirt" | "sand" | "stoneLight";
+export type LandKind = "grass" | "grassDry" | "dirt" | "dirtDark" | "packedEarth" | "sand" | "stoneLight";
 
 /**
  * Quanto (0 a 1) de cada terreno de mancha há num ponto, na ordem em que são escritos; o último fica com o que sobra
