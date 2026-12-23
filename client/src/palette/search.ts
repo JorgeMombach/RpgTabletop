@@ -18,3 +18,37 @@ export function matchScore(query: string, label: string, group: string): number 
   if (name.split(/[^\p{L}\p{N}]+/u).some((part) => part.startsWith(first))) return 2;
   return name.includes(first) ? 1 : 0;
 }
+
+/** Quantas linhas a busca mostra. */
+export const RESULT_LIMIT = 60;
+/** Linhas guardadas para os nomes do jogo quando os comandos sozinhos encheriam a lista. */
+const NAMES_RESERVED = 20;
+
+interface Searchable {
+  label: string;
+  /** Texto pequeno ao lado do nome (de quem é o item): também casa com a busca. */
+  detail?: string;
+}
+
+/**
+ * Resultados em ordem: nota da busca e, na mesma nota, comandos antes dos nomes do jogo (B-72). O corte tira nomes
+ * antes de comandos: há muito mais objetos, itens e sons do que comandos, e uma letra só os enterraria.
+ */
+export function rankResults<Item extends Searchable>(
+  query: string,
+  commands: readonly Item[],
+  names: readonly Item[],
+  groupOf: (item: Item) => string,
+): Item[] {
+  const scored = (items: readonly Item[]) =>
+    items
+      .map((item) => ({ item, score: matchScore(query, item.label, `${item.detail ?? ""} ${groupOf(item)}`) }))
+      .filter((result) => result.score >= 0)
+      .sort((first, second) => second.score - first.score);
+  const foundCommands = scored(commands);
+  const foundNames = scored(names);
+  const commandRows = foundCommands.slice(0, RESULT_LIMIT - Math.min(NAMES_RESERVED, foundNames.length));
+  const nameRows = foundNames.slice(0, RESULT_LIMIT - commandRows.length);
+  // `sort` é estável: na mesma nota fica a ordem daqui, comandos primeiro.
+  return [...commandRows, ...nameRows].sort((first, second) => second.score - first.score).map((result) => result.item);
+}

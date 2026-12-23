@@ -192,6 +192,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-23 — Contexto para agentes: núcleo pequeno, passo a passo sob demanda](docs/adr/ADR-23-contexto-para-agentes.md)
 - [ADR-24 — Saídas do mapa em blocos apresentados direto da placa](docs/adr/ADR-24-saidas-do-mapa-em-blocos.md)
 - [ADR-25 — Gerador de cena determinístico, no shared, sempre em cena nova](docs/adr/ADR-25-gerador-de-cena-deterministico.md)
+- [ADR-26 — Navio como peça do mapa, com o convés no chão](docs/adr/ADR-26-navio-como-peca-do-mapa.md)
 
 ---
 
@@ -741,3 +742,9 @@ Itens no histórico em [docs/historico/backlog-2.19.md](docs/historico/backlog-2
 - **Gerador de cenas liberado (B-50):** sem a trava da 2.18; só o mestre vê. A taverna ganhou planta com forma e pátio (B-48), janelas e luz de fora pela hora (B-47) e mobília própria (B-49).
 - **Formatação com Prettier (B-51):** largura 160, LF; `npm run format` antes de commitar e `format:check` no CI.
 - **Adiado:** desempenho no celular (B-62), porque ninguém joga pelo celular por enquanto. O restante do backlog (itens G e GG: geradores novos, mapa de continentes, navio, MCP) vai para a 2.20.
+
+### 2.20.0 — Cenários novos, navio e busca (branch `feat/ajustes-2.20`, em andamento)
+Escopo e andamento em [docs/backlog.md](docs/backlog.md); roteiro de teste em [docs/testes/2.20.md](docs/testes/2.20.md).
+- **Busca pelos nomes do jogo (B-72):** Ctrl+K acha também objetos, terrenos, pisos, efeitos da cena, bestiário, diário, itens e magias. Lê só o estado que o servidor já filtrou por papel.
+- **Gerador: deserto (B-68, [docs/design/gerador.md](docs/design/gerador.md)):** décimo tipo de cena, com cacto, arbusto seco e ossada grande. Faltam fazenda, portões da cidade e cidade.
+- **Navio (B-37, [ADR-26](docs/adr/ADR-26-navio-como-peca-do-mapa.md), [docs/design/navio.md](docs/design/navio.md)):** peça do mapa com lista própria por cena; o servidor e o arquivo de sessão já guardam, falta o desenho no mapa e a ferramenta.

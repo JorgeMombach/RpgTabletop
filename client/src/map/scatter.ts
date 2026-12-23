@@ -116,6 +116,9 @@ const ROOM: Record<PropKind, number> = {
   kitchenStove: 0.55,
   kitchenTable: 0.65,
   tableware: 0.25,
+  cactus: 0.45,
+  dryBush: 0.45,
+  carcass: 1.3,
 };
 
 /** Aleatório com semente (a mesma pincelada sai igual no protótipo). */

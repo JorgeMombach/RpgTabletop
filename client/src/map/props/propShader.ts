@@ -3,6 +3,7 @@ import { NO_UNROLL } from "../ground/glKit";
 import { HEIGHT_CODE } from "../ground/heightCode";
 import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
+import { PROP_SHAPES_DESERT } from "./propShapesDesert";
 import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A, PROP_SHAPES_LOT_B } from "./propShapesNew";
 import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_KITCHEN } from "./propShapesTavern";
 
@@ -245,6 +246,10 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   kitchenStove: "kitchenStove(q, seed)",
   kitchenTable: "kitchenTable(q, seed)",
   tableware: "tableware(q, seed)",
+  // 2.20 (B-68), deserto (propShapesDesert.ts)
+  cactus: "cactus(q, seed)",
+  dryBush: "dryBush(q, seed)",
+  carcass: "carcass(q, seed)",
 };
 
 /** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
@@ -266,7 +271,10 @@ const LOT_B: ReadonlySet<PropKind> = new Set<PropKind>([
 /** Mobília de taverna (B-49): o salão e as paredes e cozinha (cada lote só nos programas dele). */
 const LOT_HALL: ReadonlySet<PropKind> = new Set<PropKind>(["counter", "bench", "stool", "longTable", "roundTable", "tableware"]);
 const LOT_KITCHEN: ReadonlySet<PropKind> = new Set<PropKind>(["bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable"]);
+/** Deserto (B-68). */
+const LOT_DESERT: ReadonlySet<PropKind> = new Set<PropKind>(["cactus", "dryBush", "carcass"]);
 function newShapes(kind: PropKind): string {
+  if (LOT_DESERT.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_DESERT;
   if (LOT_A.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A;
   if (LOT_B.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_B;
   if (LOT_HALL.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_TAVERN_HALL;
@@ -299,6 +307,9 @@ const STANDING: Record<UprightKind, { top: number; base: number }> = {
   kitchenTable: { top: 1.55, base: 0 },
   // em cima do tampo (o do balcão é o mais alto); a subida é contada do chão, como nos móveis
   tableware: { top: 1.3, base: 0 },
+  // 2.20 (B-68)
+  cactus: { top: 1.85, base: 0 },
+  carcass: { top: 0.85, base: 0 },
 };
 /** Alturas procuradas por ponto no preparo dos tipos em pé. */
 const STANDING_STEPS = 16;

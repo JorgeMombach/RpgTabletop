@@ -18,69 +18,7 @@ import { GroundRenderer } from "./ground/GroundRenderer";
 import { loadIconCache, useIconCache } from "./iconCache";
 import { propIconImage, PROP_ICON_SIZE } from "./propIcons";
 import { movePropDraft } from "./props/propDrag";
-
-export const PROP_LABEL: Record<PropKind, MessageKey> = {
-  tree: "props.tree",
-  bush: "props.bush",
-  boulder: "props.boulder",
-  stones: "props.stones",
-  log: "props.log",
-  stump: "props.stump",
-  rubble: "props.rubble",
-  barrel: "props.barrel",
-  crate: "props.crate",
-  crates: "props.crates",
-  planks: "props.planks",
-  table: "props.table",
-  pillar: "props.pillar",
-  statue: "props.statue",
-  bones: "props.bones",
-  altar: "props.altar",
-  tent: "props.tent",
-  cart: "props.cart",
-  well: "props.well",
-  shelf: "props.shelf",
-  bed: "props.bed",
-  sacks: "props.sacks",
-  mushrooms: "props.mushrooms",
-  flowers: "props.flowers",
-  pine: "props.pine",
-  palm: "props.palm",
-  tallGrass: "props.tallGrass",
-  rowboat: "props.rowboat",
-  sailboat: "props.sailboat",
-  wreckage: "props.wreckage",
-  skeleton: "props.skeleton",
-  sword: "props.sword",
-  axe: "props.axe",
-  spear: "props.spear",
-  shield: "props.shield",
-  arrows: "props.arrows",
-  blood: "props.blood",
-  campfireOut: "props.campfireOut",
-  cartTipped: "props.cartTipped",
-  barrelBroken: "props.barrelBroken",
-  crateBroken: "props.crateBroken",
-  fence: "props.fence",
-  signpost: "props.signpost",
-  bedroll: "props.bedroll",
-  shackles: "props.shackles",
-  cage: "props.cage",
-  coins: "props.coins",
-  pottery: "props.pottery",
-  tapestry: "props.tapestry",
-  counter: "props.counter",
-  bench: "props.bench",
-  stool: "props.stool",
-  longTable: "props.longTable",
-  roundTable: "props.roundTable",
-  bottleShelf: "props.bottleShelf",
-  aleCask: "props.aleCask",
-  fireplace: "props.fireplace",
-  kitchenStove: "props.kitchenStove",
-  kitchenTable: "props.kitchenTable",
-  tableware: "props.tableware",
-};
+import { PROP_LABEL } from "./props/propLabels";
 
 /** Centro do objeto em pixels do mapa. */
 const centerOf = (p: Pick<MapProp, "col" | "row">, g: MapConfig) => ({ x: g.offsetX + p.col * g.cellPx, y: g.offsetY + p.row * g.cellPx });
@@ -371,6 +309,11 @@ const SET_LABEL: Record<ScatterSet, MessageKey> = {
   field: "props.setField",
 };
 
+/** Escolhe o tipo do próximo objeto (o botão do painel e a busca Ctrl+K). */
+export function pickProp(kind: PropKind) {
+  useApp.setState({ propKind: kind, propMode: "place", selectedPropId: null });
+}
+
 export const PropOptions = memo(function PropOptions({ selected }: { selected: MapProp | null }) {
   const t = useT();
   const propKind = useApp((s) => s.propKind);
@@ -451,7 +394,7 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
                 role="radio"
                 aria-checked={propKind === k}
                 aria-label={t(PROP_LABEL[k])}
-                onClick={() => useApp.setState({ propKind: k, selectedPropId: null })}
+                onClick={() => pickProp(k)}
               >
                 <PropIcon kind={k} />
               </ActionIcon>

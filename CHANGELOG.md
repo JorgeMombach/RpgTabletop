@@ -6,6 +6,16 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Gerar cena: Deserto.** Dunas, trilha de caravana, oásis com palmeiras, mesas de rocha e um marco sorteado: caravana atacada, ruína meio enterrada ou acampamento abandonado. Você escolhe *Dunas*, *Oásis*, *Rochas* e *Decorações*.
+- **Três objetos novos:** cacto, arbusto seco e ossada grande.
+- **Busca (Ctrl+K) acha os nomes do jogo:** efeitos da cena (leva a câmera até eles), itens e magias das fichas (abre a ficha de quem tem, na aba certa) e entradas do diário; para o mestre, também objetos, terrenos e pisos (a ferramenta já vem com ele escolhido) e criaturas do bestiário. O jogador só acha o que já pode ver.
+
+### Corrigido
+
+- **Diário:** abrir outra entrada pela busca, com a janela do diário aberta, pergunta antes de descartar o que não foi salvo.
+
 ## [2.19.0] - 2026-12-22
 
 ### Adicionado

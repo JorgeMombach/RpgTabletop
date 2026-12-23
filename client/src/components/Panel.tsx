@@ -43,12 +43,36 @@ export function revealPanel(anchor: string) {
   usePanelReveal.setState((s) => ({ anchor, nonce: s.nonce + 1 }));
 }
 
-/** Abre o painel (se recolhido), leva até ele e faz ele piscar. */
-export function flashPanel(anchor: string) {
-  revealPanel(anchor);
+/** De quanto em quanto (ms), e até quantas vezes, se olha se a linha do painel já apareceu. */
+const ROW_CHECK = { interval: 60, limit: 40 };
+
+/**
+ * Leva até uma linha do painel. Recolhido, ele só atualiza o conteúdo ao abrir, e o tempo de abrir muda com a altura:
+ * espera a linha existir e caber no painel (antes disso está cortada, e a rolagem pararia no meio do caminho).
+ */
+function flashRow(panel: HTMLElement, rowId: string, wait: boolean, checks = 0) {
+  const row = panel.querySelector<HTMLElement>(`[data-row="${CSS.escape(rowId)}"]`);
+  const inPlace = !!row && row.offsetHeight > 0 && row.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom;
+  if (wait && !inPlace && checks < ROW_CHECK.limit) {
+    window.setTimeout(() => flashRow(panel, rowId, wait, checks + 1), ROW_CHECK.interval);
+    return;
+  }
+  if (row) flashElement(row, "center");
+  else flashElement(panel, "start");
+}
+
+/** Abre o painel (se recolhido), leva até ele e faz ele piscar. Com `rowId`, até a linha dele (`data-row`), se existir. */
+export function flashPanel(anchor: string, rowId?: string) {
   const el = document.querySelector<HTMLElement>(`[data-panel="${anchor}"]`);
+  const collapsed = el?.querySelector(".panel-toggle")?.getAttribute("aria-expanded") === "false";
+  revealPanel(anchor);
   if (!el) return;
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (rowId) flashRow(el, rowId, collapsed);
+  else flashElement(el, "start");
+}
+
+function flashElement(el: HTMLElement, block: ScrollLogicalPosition) {
+  el.scrollIntoView({ behavior: "smooth", block });
   el.classList.remove("panel-flash");
   void el.offsetWidth;
   el.classList.add("panel-flash");

@@ -42,7 +42,7 @@ import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
-import { useT, type MessageKey } from "../i18n";
+import { t, useT, type MessageKey } from "../i18n";
 import { hasNews, markJournalRead, useJournalSeen } from "../journal";
 import { useApp } from "../store";
 
@@ -64,13 +64,38 @@ const GROUP_LABEL: Record<JournalTag, MessageKey> = {
 
 /**
  * Janela aberta e qual entrada está escolhida (`"new"` = entrada nova do mestre). `seq` sobe a cada escolha:
- * o editor é refeito só aí (salvar uma entrada nova troca o id sem refazer o rascunho).
+ * o editor é refeito só aí (salvar uma entrada nova troca o id sem refazer o rascunho). `dirty`: há rascunho não salvo.
  */
-const useJournalWindow = create<{ open: boolean; entryId: string | null; seq: number }>(() => ({ open: false, entryId: null, seq: 0 }));
+const useJournalWindow = create<{ open: boolean; entryId: string | null; seq: number; dirty: boolean }>(() => ({
+  open: false,
+  entryId: null,
+  seq: 0,
+  dirty: false,
+}));
+const setDirty = (dirty: boolean) => useJournalWindow.setState({ dirty });
 const choose = (entryId: string | null) => useJournalWindow.setState((s) => ({ entryId, seq: s.seq + 1 }));
 
-/** Abre o diário; com `entryId`, já nessa entrada (ou numa nova, com `"new"`). */
-export function openJournal(entryId: string | null = null) {
+/** Antes de sair da entrada: com rascunho, pergunta se descarta. `false` = a pessoa quis ficar. */
+async function leaveDraft(): Promise<boolean> {
+  if (!useJournalWindow.getState().dirty) return true;
+  const ok = await confirmAction({
+    title: t("journal.discardTitle"),
+    message: t("journal.discardMessage"),
+    confirmLabel: t("journal.discard"),
+    danger: true,
+  });
+  if (ok) setDirty(false);
+  return ok;
+}
+
+/**
+ * Abre o diário; com `entryId`, já nessa entrada (ou numa nova, com `"new"`). Com a janela já aberta (a busca Ctrl+K
+ * funciona por cima dela), não refaz a entrada que já está lá nem joga fora o rascunho sem perguntar.
+ */
+export async function openJournal(entryId: string | null = null) {
+  const current = useJournalWindow.getState();
+  if (current.open && (entryId === null || entryId === current.entryId)) return;
+  if (current.open && !(await leaveDraft())) return;
   useJournalWindow.setState((s) => ({ open: true, entryId, seq: s.seq + 1 }));
 }
 
@@ -97,7 +122,7 @@ export function JournalButton({ size = "lg" }: { size?: "md" | "lg" }) {
   return (
     <Tooltip label={t("journal.title")}>
       <Indicator disabled={!news} color="bronze" size={8} offset={3} processing>
-        <ActionIcon variant="default" size={size} aria-label={news ? t("journal.openNews") : t("journal.title")} onClick={() => openJournal()}>
+        <ActionIcon variant="default" size={size} aria-label={news ? t("journal.openNews") : t("journal.title")} onClick={() => void openJournal()}>
           <IconBook size={18} />
         </ActionIcon>
       </Indicator>
@@ -113,7 +138,6 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
   const journal = useApp((s) => s.journal);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<JournalTag | "all">("all");
-  const [dirty, setDirty] = useState(false);
   // Até onde o jogador tinha lido quando abriu: as bolinhas da lista continuam até ele fechar.
   const [seenAtOpen, setSeenAtOpen] = useState(0);
 
@@ -139,17 +163,6 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
     if (open && !gm && entryId !== null && !journal.some((e) => e.id === entryId)) choose(null);
   }, [open, gm, entryId, journal]);
 
-  async function leaveDraft(): Promise<boolean> {
-    if (!dirty) return true;
-    const ok = await confirmAction({
-      title: t("journal.discardTitle"),
-      message: t("journal.discardMessage"),
-      confirmLabel: t("journal.discard"),
-      danger: true,
-    });
-    if (ok) setDirty(false);
-    return ok;
-  }
   async function pick(id: string) {
     if (id === entryId || !(await leaveDraft())) return;
     choose(id);

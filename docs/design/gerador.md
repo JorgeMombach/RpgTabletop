@@ -51,7 +51,7 @@ O dono pediu maiores que o 20 × 15 da primeira proposta; os números são escol
 
 ### Densidade (escolha da sessão)
 
-Cada tipo tem 2 ou 3 linhas de três níveis (*pouco*, *normal*, *muito*). Três níveis em vez de régua contínua: mais fácil no celular e no teste, e chega para "mais água", "mais árvores".
+Cada tipo tem de 2 a 4 linhas de três níveis (*pouco*, *normal*, *muito*). Três níveis em vez de régua contínua: mais fácil no celular e no teste, e chega para "mais água", "mais árvores".
 
 | Tipo | Linhas |
 |---|---|
@@ -61,6 +61,7 @@ Cada tipo tem 2 ou 3 linhas de três níveis (*pouco*, *normal*, *muito*). Três
 | Clareira | Tamanho da clareira · Árvores · Decorações |
 | Campo | Árvores · Pedras · Decorações |
 | Campo com rio | Largura do rio · Árvores · Decorações |
+| Deserto | Dunas · Oásis · Rochas · Decorações |
 | Costa | Mar · Rochas · Decorações |
 | Mar | Ilhas · Rochas · Barcos e destroços |
 | Taverna | Cômodos · Mobília · Bagunça |
@@ -77,9 +78,38 @@ Tudo com o que o app já tem: terrenos (`TERRAINS`), relevo, pisos (`FLOOR_MATER
 | **Clareira** | Floresta fechada nas bordas e um centro aberto e redondo; fogueira (tocha `campfire`), pedras, flores e capim no centro | madeira | não |
 | **Campo** | Grama aberta com manchas secas; poucas árvores em grupos; cerca (parede `fence`) num trecho; estrada de terra batida; pedras, carroça, placa | madeira | não |
 | **Campo com rio** | O campo cortado por um rio que serpenteia de uma borda curta à outra (água rasa nas margens, funda no meio no rio normal e no largo) com correnteza; uma ponte de tábuas (de pedra no largo) por onde a estrada cruza; árvores mais cerradas na margem; pedras na água rasa; barco a remo encostado | madeira | não |
+| **Deserto** | Areia com dunas, trilha de caravana, oásis com palmeiras, pedregulhos e mesas de rocha, cactos, arbustos secos, ossadas e um marco sorteado (ver abaixo) | madeira | não |
 | **Costa** | Terra com grama, faixa de areia e mar num lado comprido até a moldura; trechos de costa de pedra um degrau acima (relevo duro) por *Rochas*; pedregulhos no mar e na areia; píer de tábuas (piso sobre a água vira píer, B-25) com barco a remo ao lado e a trilha chegando nele; barco a vela ao largo e outro na areia; destroços. Sem palmeiras (costa temperada) | madeira | não |
-| **Mar** | Uma ilha principal de areia e grama, grande o bastante para a área de luta (decisão do dono), com barcos a remo e a vela encostados ou perto; ilhotas menores e recifes (rochas) em volta; destroços. As ilhotas não precisam se alcançar. A ilha é alongada por um "ombro" encostado, para a mata (palmeiras, só aqui) caber fora da área de luta; ilhota pequena é só areia. O navio entra quando o B-37 existir | madeira | não |
+| **Mar** | Uma ilha principal de areia e grama, grande o bastante para a área de luta (decisão do dono), com barcos a remo e a vela encostados ou perto; ilhotas menores e recifes (rochas) em volta; destroços. As ilhotas não precisam se alcançar. A ilha é alongada por um "ombro" encostado, para a mata (palmeiras, só aqui e no oásis do deserto) caber fora da área de luta; ilhota pequena é só areia. O navio entra quando o B-37 existir | madeira | não |
 | **Taverna** | Prédio por blocos na parte de trás e pátio de fora na frente (B-48, ver abaixo); salão com mesas em grupos, balcão e lareira; cômodos (cozinha, depósito, quartos, corredores) no nível *Cômodos*; piso de tábuas e tapetes; paredes de madeira; portas; velas e candelabros; enfeites e, no nível *Bagunça*, restos de briga (barris e caixotes quebrados, sangue) | madeira / `wood` | sim |
+
+### Deserto (B-68, 2026-12-22)
+
+Desenho aprovado pelo dono, com uma mudança: os três objetos que faltavam (cacto, arbusto seco e ossada grande) entram junto com o gerador, e não depois, para a cena não ser refeita como foi a taverna.
+
+**A cena.** Areia com campos de dunas, cortada por uma trilha de caravana, com uma planície encostada nela onde a luta acontece, um oásis verde e rochas que servem de cobertura. Um **marco** sorteado pela semente dá história à cena.
+
+| Linha | Níveis | O que muda |
+|---|---|---|
+| Dunas | Poucas · Normal · Muitas | quanto do mapa ondula (no grande, 30%, 55% e 75%; no pequeno, 27%, 50% e 69%) e a altura (até 2; até 3 no *Muitas*) |
+| Oásis | Nenhum · Pequeno · Grande | escolha, como a *Entrada*: poço raso, ou lago fundo no meio (menor no mapa pequeno) |
+| Rochas | Poucas · Normal · Muitas | grupos de pedregulhos; do *Normal* para cima, no médio e no grande, mesas de rocha um degrau acima |
+| Decorações | Poucas · Normal · Muitas | cactos, arbustos secos, capim, ossos e cacos; do *Normal* para cima, o marco e as ossadas grandes (no pequeno, só no *Muitas*) |
+
+- **Trilha:** 2 casas de terra batida, de uma borda curta à outra. Nada fica em cima dela.
+- **Dunas:** o corte do ruído sai da própria cena (as casas de ruído mais alto, até completar a parcela do nível). Com um corte fixo, o mesmo nível dava de 2% a 34% conforme a semente. Elas baixam em volta da trilha, da água, da área de luta, das rochas e do marco, e não encostam nas mesas: no mesmo nível, comiam a escarpa daquele lado.
+- **Oásis:** perto da trilha, com grama em línguas (não em anel), palmeiras na margem, arbustos, capim e flores.
+- **Marco:** caravana atacada (carroça tombada, caixotes, sacos, esqueletos, flechas), ruína meio enterrada (pilares, estátua, entulho e três pedaços de mureta que nunca fecham um cômodo) ou acampamento abandonado (barraca, sacos de dormir, fogueira apagada).
+- **Moldura** de madeira, cena aberta, sem luzes. O clima fica com o mestre (*Tempestade de areia* e *Calor* já existem).
+- **Área de luta:** 8 × 8 (6 × 6 no pequeno), sem cacto, ossada nem nada que tape a visão. Todo o chão é andável, menos o meio fundo do lago, que se contorna.
+
+**O que mudou do desenho para a tela** (conferido em foto): saíram as manchas de terra batida (confundiam com a trilha), a pedra clara em volta das rochas soltas (parecia calçamento; ficou só no topo das mesas) e a grama seca do oásis (saía cinza ao lado da areia).
+
+**Prévia:** as dunas aparecem como cristas (a cena gerada traz a altura delas por casa, só na geração), e palmeira e cacto têm copa.
+
+**Limite conhecido:** a crista das dunas (`duneWave`) depende da posição no mapa, não da semente: duas cenas com duna no mesmo lugar têm a crista na mesma linha.
+
+**Desempenho:** o grande com tudo no *Muitas* tem de 260 a 290 objetos (o teto do ar livre é 450). Gerar leva uns 0,4 s com a pintura e 0,06 s na prévia. No notebook, sem clima e com tempestade de areia, parado, arrastando e no zoom: de 59 a 60 fps, p95 de até 17 ms, igual à floresta grande (`docs/desempenho/2026-12-22-b68-deserto.json`).
 
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 

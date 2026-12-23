@@ -1,22 +1,28 @@
-import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type WeatherId } from "@rpg/shared";
+import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type JournalEntry, type WeatherId } from "@rpg/shared";
 import { act } from "../actions";
 import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
+import { openBestiaryAt } from "../components/BestiaryPanel";
+import { showMobileTab, useMobileTab } from "../components/mobileTab";
 import { openSceneGen } from "../components/sceneGenStore";
 import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
 import { allCombatants, currentGroup } from "../format";
 import { t, type MessageKey } from "../i18n";
-import { soundLabel, weatherLabel } from "../labels";
+import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
 import { toast } from "../notify";
 import { saveSessionFile } from "../sessionFile";
 import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume } from "../store";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
+import { gameNames, type NameTarget } from "./gameNames";
 import { useMapBridge } from "./mapBridge";
+import { pickFloor } from "../map/floor/FloorOptions";
+import { pickProp } from "../map/MapProps";
+import { pickTerrain } from "../map/terrain/TerrainOptions";
 import { openSkyClock } from "../map/SkyClock";
 import { openTourList, trailsFor } from "../tour/runTrail";
 
@@ -26,6 +32,8 @@ export interface CommandContext {
   gm: boolean;
   /** Combatente escolhido (no mapa ou nas listas), se houver. */
   selected: CombatantView | undefined;
+  /** Diário que chegou para esta pessoa (o jogador só tem o liberado). */
+  journal: JournalEntry[];
 }
 
 interface Runner {
@@ -132,7 +140,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.undo": null,
   "general.escape": null,
   "general.settings": { run: () => useSettingsOpen.setState({ open: true }) },
-  "general.journal": { when: ({ gm }) => gm || useApp.getState().journal.length > 0, run: () => openJournal() },
+  "general.journal": { when: ({ gm, journal }) => gm || journal.length > 0, run: () => void openJournal() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
   "general.save": {
     run: () =>
@@ -176,19 +184,21 @@ const RUNNERS: Record<CommandId, Runner | null> = {
 
 /** Monta o contexto a partir do estado de agora. */
 export function commandContext(state: ClientState): CommandContext {
-  const selectedId = useApp.getState().selectedId;
+  const { selectedId, journal } = useApp.getState();
   const selected = selectedId ? allCombatants(state).find((combatant) => combatant.id === selectedId) : undefined;
-  return { state, gm: state.self.role === "gm", selected };
+  return { state, gm: state.self.role === "gm", selected, journal };
 }
 
 /**
- * Uma linha da busca: um comando do registro ou uma coisa do jogo (combatente, cena, tabela, som, clima). O nome já
+ * Uma linha da busca: um comando do registro ou uma coisa do jogo (combatente, cena, objeto, item, som…). O nome já
  * vem traduzido; o grupo é o texto pequeno à direita.
  */
 export interface PaletteItem {
   key: string;
   label: string;
   group: MessageKey;
+  /** Texto apagado ao lado do nome: de quem é o item, a magia ou o efeito. */
+  detail?: string;
   keys?: readonly KeyPart[];
   /** Liga/desliga: o estado de agora. */
   on?: boolean;
@@ -226,9 +236,41 @@ export function availableCommands(ctx: CommandContext): PaletteItem[] {
   });
 }
 
+/** No celular, a aba Mapa acabou de aparecer: espera o mapa medir a tela antes de levar a câmera. */
+const MOBILE_MAP_DELAY = 150;
+
+/** Escolher um nome do jogo (B-72): pega a ferramenta com ele, leva a câmera ou abre onde ele está. */
+function goToName(target: NameTarget) {
+  switch (target.kind) {
+    case "prop":
+      setTool("props");
+      return pickProp(target.id);
+    case "terrain":
+      setTool("terrain");
+      return pickTerrain(target.id);
+    case "floor":
+      setTool("floor");
+      return pickFloor(target.id);
+    case "effect": {
+      const delay = useMobileTab.getState().tab === "map" ? 0 : MOBILE_MAP_DELAY;
+      showMobileTab("map");
+      window.setTimeout(() => map()?.glideToEffect(target.id), delay);
+      return;
+    }
+    case "template":
+      return openBestiaryAt(target.id);
+    case "journal":
+      return void openJournal(target.id);
+    case "sheet":
+      showMobileTab("sheet");
+      return openSheet(target.id, target.tab);
+  }
+}
+
 /**
- * Coisas do jogo que a busca acha pelo nome (B-32): combatentes que a pessoa vê (escolhe e leva a câmera), e, para o
- * mestre, cenas para abrir, tabelas para rolar, efeitos sonoros, ambientes e climas. Só aparecem com algo digitado.
+ * Coisas do jogo que a busca acha pelo nome (B-32, B-72): combatentes que a pessoa vê (escolhe e leva a câmera),
+ * efeitos da cena, itens e magias das fichas que ela recebe e o diário; para o mestre, também o bestiário, objetos,
+ * terrenos e pisos, cenas para abrir, tabelas para rolar, efeitos sonoros, ambientes e climas. Só aparecem com algo digitado.
  */
 export function gameItems(ctx: CommandContext): PaletteItem[] {
   const { state, gm } = ctx;
@@ -241,6 +283,7 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
       if (combatant.pos) map()?.glideTo(combatant.id);
     },
   }));
+  for (const { target, ...name } of gameNames(state, ctx.journal, { t, effect: effectLabel })) items.push({ ...name, run: () => goToName(target) });
   if (!gm) return items;
   if (!state.battle.combat.active) {
     for (const scene of state.scenes ?? []) {
