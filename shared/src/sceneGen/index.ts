@@ -2,6 +2,7 @@
 import { generateCave } from "./cave";
 import { generateCoast } from "./coast";
 import { generateDungeon } from "./dungeon";
+import { generateCity } from "./city";
 import { generateClearing } from "./clearing";
 import { generateDesert } from "./desert";
 import { generateFarm } from "./farm";
@@ -79,6 +80,15 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
         cols,
         rows,
         { ramparts: level("ramparts"), moat: level("moat"), houses: level("houses"), clutter: level("clutter") },
+        detail,
+      );
+    case "city":
+      return generateCity(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { landmark: level("landmark"), houses: level("houses"), interiors: level("interiors"), clutter: level("clutter") },
         detail,
       );
     case "river":

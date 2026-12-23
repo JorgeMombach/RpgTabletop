@@ -1,11 +1,13 @@
 import { HOUSE_SIZE, type House, type HouseCover, type HouseModel } from "../house";
 import type { MapTorch, PropKind } from "../types";
+import { RAMPARTS_FORTIFIED, type CityWall } from "./cityWall";
 import type { BuildingPlan } from "./cottage";
 import { CellGrid } from "./grid";
 import {
   findSpot,
   grownRect,
   inRect,
+  insideBy,
   insideFrame,
   markRect,
   middleOf,
@@ -15,6 +17,7 @@ import {
   type PlacedBuilding,
   type Rect,
 } from "./homestead";
+import type { Level } from "./options";
 import { roundToCent, type Obstacle, type PropPlacer } from "./placement";
 import type { PlanePoint } from "./planeMath";
 import type { Random } from "./random";
@@ -94,7 +97,7 @@ export function streetDistances(street: CellGrid): (col: number, row: number) =>
 }
 
 /** Os formatos de cada cidade, com o peso no sorteio: a de comércio tem sobrados e estalagem, a rural é baixa. */
-const ROOF_MODELS: Record<TownMood, readonly { model: HouseModel; weight: number }[]> = {
+export const ROOF_MODELS: Record<TownMood, readonly { model: HouseModel; weight: number }[]> = {
   trade: [
     { model: "house", weight: 4 },
     { model: "narrow", weight: 4 },
@@ -111,7 +114,7 @@ const ROOF_MODELS: Record<TownMood, readonly { model: HouseModel; weight: number
   ],
 };
 /** O telhado de quase todas as casas da cidade e o das outras. */
-const ROOF_COVERS: Record<TownMood, readonly (readonly [HouseCover, HouseCover])[]> = {
+export const ROOF_COVERS: Record<TownMood, readonly (readonly [HouseCover, HouseCover])[]> = {
   trade: [
     ["clay", "slate"],
     ["clay", "shingle"],
@@ -122,15 +125,15 @@ const ROOF_COVERS: Record<TownMood, readonly (readonly [HouseCover, HouseCover])
     ["shingle", "thatch"],
   ],
 };
-const SECOND_COVER_CHANCE = 0.3;
+export const SECOND_COVER_CHANCE = 0.3;
 /** Os menores, na ordem em que se tenta quando o sorteado não cabe. */
-const SMALLER_MODELS: readonly HouseModel[] = ["house", "narrow", "hut"];
-const COMPACT_MODELS: readonly HouseModel[] = ["narrow", "hut"];
+export const SMALLER_MODELS: readonly HouseModel[] = ["house", "narrow", "hut"];
+export const COMPACT_MODELS: readonly HouseModel[] = ["narrow", "hut"];
 /** Desenhos por formato e cobertura, e tons (`houseLayout.ts`): a semente é `tom × 3 + desenho`. */
-const ROOF_DRAWINGS = 3;
+export const ROOF_DRAWINGS = 3;
 const ROOF_TINTS = 5;
 /** Casas livres entre um telhado e o vizinho de lado (às vezes nenhuma, na de comércio) e o da outra fila. */
-const JOINED_CHANCE: Record<TownMood, number> = { trade: 0.55, rural: 0 };
+export const JOINED_CHANCE: Record<TownMood, number> = { trade: 0.55, rural: 0 };
 
 /** Um telhado no mapa, com o lote dele. */
 export interface RoofLot {
@@ -341,4 +344,92 @@ export function lightCorners(corners: readonly Corner[], torches: Omit<MapTorch,
 export function furnishCorner(random: Random, placer: PropPlacer, { rect, plan }: Corner) {
   if (plan.garden) return plantGarden(random, placer, rect);
   for (const { kind, x, y, rotation, scale, seed } of plan.pieces) placer.place(kind, rect.col + x, rect.row + y, rotation, scale, { exactSize: true, seed });
+}
+
+/** O tronco do castigo. */
+export const PILLORY: CornerPlan = { width: 2, height: 2, pieces: [{ kind: "pillory", x: 1, y: 1, rotation: 0 }] };
+
+/** O varal com o cesto. Sem giro: a roupa fica de frente para quem olha. */
+export const planLaundry = (): CornerPlan => ({ width: 3, height: 2, pieces: [{ kind: "clothesline", x: 1.5, y: 1.4, rotation: 0 }] });
+
+export const awayFrom = (rect: Rect, from: PlanePoint) => Math.sqrt(squaredDistance(middleOf(rect), from));
+/** A distância da rua até o lado do cantinho mais perto dela. */
+export const cornerReach = (fromStreet: (col: number, row: number) => number, rect: Rect) =>
+  Math.min(fromStreet(middleOf(rect).x, rect.row - 1), fromStreet(middleOf(rect).x, rect.row + rect.height));
+
+/** Os cantinhos de quintal atrás das casas (lenha, horta, feno), longe da rua e uns dos outros. */
+export function settleYards(random: Random, plans: readonly CornerPlan[], { taken: busy, street }: StreetSpace, roofs: readonly RoofLot[]): Corner[] {
+  const fromStreet = streetDistances(street);
+  const corners: Corner[] = [];
+  for (const plan of plans) {
+    const corner = settleCorner(random, busy, plan, (rect) => {
+      const middle = middleOf(rect);
+      const nearest = roofs.reduce((least, { lot }) => Math.min(least, Math.max(0, -insideBy(lot, middle.x, middle.y))), 12);
+      const crowd = corners.reduce((most, other) => Math.max(most, 6 - Math.sqrt(squaredDistance(middleOf(other.rect), middle))), 0);
+      return nearest * 1.5 - Math.min(8, fromStreet(middle.x, middle.y)) * (roofs.length > 0 ? 0.6 : 1.5) + crowd;
+    });
+    if (corner) corners.push(corner);
+  }
+  return corners;
+}
+
+const BRUSH_STEP = 0.5;
+
+/** O pincel do calçamento ao longo da linha: ele pinta em volta de cada ponto, sem ligar um ao outro, então os trechos longos ganham pontos no meio. */
+export function pavingBrush(line: readonly PlanePoint[], radius: number) {
+  return {
+    kind: "brush" as const,
+    radius,
+    points: line.flatMap((point, index) => {
+      const next = line[Math.min(index + 1, line.length - 1)];
+      const steps = Math.max(1, Math.ceil(Math.sqrt(squaredDistance(point, next)) / BRUSH_STEP));
+      return Array.from({ length: steps }, (_, step) => [point.x + ((next.x - point.x) * step) / steps, point.y + ((next.y - point.y) * step) / steps]).flat();
+    }),
+  };
+}
+
+/** Distância, em casas, em que o cavalete (em pé, ele sobe na tela) já não cobre a cama. */
+const RACK_CLEARANCE = 1.7;
+
+/** O cavalete de armas da casa da guarda: longe da cama e, entre os lugares livres, o mais perto da parede do fundo. */
+export function armGuardhouse(placer: PropPlacer, { rect, plan }: PlacedBuilding) {
+  const doorOnTop = plan.facing.y < 0;
+  const beds = placer.props.filter((prop) => prop.kind === "bed" && inRect(rect, prop.col, prop.row));
+  const spots: { col: number; row: number; cost: number }[] = [];
+  for (let inset = 1.1; inset <= rect.height - 1; inset += 0.4)
+    for (const aside of [0, 0.5, -0.5, 1, -1]) {
+      const col = rect.col + rect.width / 2 + aside;
+      const row = doorOnTop ? rect.row + rect.height - inset : rect.row + inset;
+      const near = beds.reduce((nearest, bed) => Math.min(nearest, Math.sqrt(squaredDistance({ x: bed.col, y: bed.row }, { x: col, y: row }))), RACK_CLEARANCE);
+      spots.push({ col, row, cost: (RACK_CLEARANCE - near) * 10 + inset + Math.abs(aside) * 0.1 });
+    }
+  spots.sort((first, second) => first.cost - second.cost);
+  for (const spot of spots) if (placer.place("weaponRack", spot.col, spot.row, 0, 0.9, { exactSize: true })) return;
+}
+
+/** As torres: braseiro no canto da cidade, balista no meio apontada para fora (na *Fortificada*) e o estandarte na frente. */
+export function armTowers(
+  placer: PropPlacer,
+  cityWall: CityWall,
+  levels: { ramparts: Level; clutter: Level },
+  colors: number,
+  torches: Omit<MapTorch, "id">[],
+  obstacles: Obstacle[],
+) {
+  const outward = cityWall.xAt(1) - cityWall.xAt(0);
+  for (const { rect, gate, half } of cityWall.towers) {
+    const middle = middleOf(rect);
+    const reach = rect.width / 2 - 0.65;
+    // O lado da torre virado para o portão.
+    const toGate = -half * reach;
+    const brazier = { col: middle.x - outward * reach, row: middle.y + toGate };
+    torches.push({ ...brazier, style: "brazier" });
+    obstacles.push({ x: brazier.col, y: brazier.row, radius: 0.35 });
+    if (levels.ramparts === RAMPARTS_FORTIFIED)
+      placer.place("ballista", middle.x + outward * 0.15, middle.y + (gate ? 0.2 : 0.1), outward > 0 ? 0 : 180, 0.9, { exactSize: true });
+    if (!gate && levels.clutter === 0) continue;
+    // Em pé, o pano sobe na tela: na torre de baixo, um pouco para dentro, senão cobre a passagem.
+    const bannerRow = middle.y + (half === 1 ? -reach + 0.35 : reach);
+    placer.place("banner", middle.x + outward * reach, bannerRow, 0, 1, { exactSize: true, seed: colors });
+  }
 }

@@ -62,7 +62,7 @@ Cada tipo tem de 2 a 4 linhas de três níveis (*pouco*, *normal*, *muito*). Tr�
 | Campo | Árvores · Pedras · Decorações |
 | Campo com rio | Largura do rio · Árvores · Decorações |
 | Portões da cidade | Muralha · Fosso · Casas · Decorações |
-| Cidade (desenho) | Marco · Casas · Interiores · Decorações |
+| Cidade | Marco · Casas · Interiores · Decorações |
 | Deserto | Dunas · Oásis · Rochas · Decorações |
 | Costa | Mar · Rochas · Decorações |
 | Mar | Ilhas · Rochas · Barcos e destroços |
@@ -343,6 +343,16 @@ O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `tel
 A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, e tirar os telhados ou os objetos não muda quase nada. O fosso ficava abaixo dela só no arraste de perto, porque o chão se redesenhava num quadro só; o campo com rio, de antes, fazia o mesmo. Corrigido no mesmo dia, com o [redesenho em faixas](desempenho.md#redesenho-do-chão-em-faixas-b-68-2026-12-23): com o fosso de água, a média foi de 54 para 58 a 59 fps de dia e de 56 para 58,5 de noite, e o campo com rio foi para 60 ([medição](../desempenho/2026-12-23-b68-arraste-em-faixas.json)). A tabela acima é a de antes da correção. Abrir a página já na cena custa o mesmo que na fazenda.
 
 ### Cidade (B-68, desenho aprovado pelo dono em 2026-12-23)
+
+**No gerador desde 2026-12-23 (fase 3: ruas, quarteirões, telhados e canal).** O que mudou em relação ao desenho abaixo:
+
+- **Casas tortas:** 4 ou 8 graus, só onde a rua ao lado se inclina e a casa cabe girada. No grande são umas 5 por cena; no pequeno, uma.
+- **Nenhum quintal fechado:** uma casa que fecharia um pedaço de quintal maior que duas casas do mapa não é posta ali.
+- **Cidade de interior:** a rua menor de terra tem uma beira de capim dos dois lados; sem ela, sumia no chão dos quintais.
+- **Ruas menores do mesmo lado:** pelo menos 11 casas entre uma e outra. A que não couber não sai.
+- **Canal:** uma lanterna em cada cabeceira da ponte de pedra.
+- **Quantidades:** as da tabela são o máximo. No médio normal saem em média 14 a 15 telhados (12 a 13 com muralha); no grande, 22 a 24; no pequeno, 4 a 6.
+- **Prédios:** por enquanto a casinha, a casa estreita, o casebre e a casa da guarda; taverna, loja e capela são da fase 4.
 
 **A cena.** O miolo de uma cidade: o mapa inteiro é rua, praça e casa, sem campo em volta. Uma rua principal atravessa o mapa e se abre numa praça com chafariz e feira. Dela saem ruas menores e becos, que separam os quarteirões. Quase todas as casas são só telhado, encostadas umas nas outras e de frente para a rua. Algumas abrem: a taverna, a loja, a capela. Serve para perseguição, emboscada no beco, briga na feira, assalto à loja e fuga pela ponte.
 

@@ -34,6 +34,7 @@ const KIND_LABEL: Record<SceneKind, MessageKey> = {
   desert: "sceneGen.kindDesert",
   coast: "sceneGen.kindCoast",
   sea: "sceneGen.kindSea",
+  city: "sceneGen.kindCity",
 };
 const SIZE_LABEL: Record<SceneSize, MessageKey> = {
   small: "sceneGen.sizeSmall",
@@ -132,6 +133,15 @@ const LEVEL_TEXT: Record<LevelKey, { label: MessageKey; levels: readonly [Messag
   houses: {
     label: "sceneGen.houses",
     levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
+  },
+  // Escolha: só ruas, o canal com cais e pontes, ou a muralha num lado.
+  landmark: {
+    label: "sceneGen.landmark",
+    levels: ["sceneGen.landmarkNone", "sceneGen.landmarkCanal", "sceneGen.landmarkWall"],
+  },
+  interiors: {
+    label: "sceneGen.interiors",
+    levels: ["sceneGen.fewMasc", "sceneGen.normal", "sceneGen.manyMasc"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {
