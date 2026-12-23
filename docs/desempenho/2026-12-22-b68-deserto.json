@@ -1,0 +1,172 @@
+{
+  "item": "B-68",
+  "cena": "gerada, grande (60 x 40), todas as linhas no Muitas, semente 2",
+  "gpu": "AMD Radeon(TM) Graphics (0x0000164C)",
+  "tela": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "onde": "dev, painel visível, uma conexão, sem outra medição rodando",
+  "medidas": [
+    {
+      "kind": "desert",
+      "weather": null,
+      "parado": {
+        "fps": 59.9,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "resolution": 1
+      },
+      "arrasteTudo": {
+        "fps": 59.6,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.2,
+        "resolution": 1
+      },
+      "arrastePerto": {
+        "fps": 59.5,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.1,
+        "resolution": 1
+      }
+    },
+    {
+      "kind": "desert",
+      "weather": "sand",
+      "parado": {
+        "fps": 59.9,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "worstMs": 17.1,
+        "resolution": 1
+      },
+      "arrasteTudo": {
+        "fps": 59.6,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.4,
+        "resolution": 1
+      },
+      "zoom": {
+        "fps": 59.4,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "resolution": 1
+      },
+      "arrastePerto": {
+        "fps": 59.5,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.2,
+        "resolution": 1
+      }
+    },
+    {
+      "kind": "desert",
+      "weather": "sand",
+      "parado": {
+        "fps": 59.9,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 17.2,
+        "resolution": 1
+      },
+      "arrasteTudo": {
+        "fps": 59.3,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.8,
+        "resolution": 1
+      },
+      "zoom": {
+        "fps": 59.1,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 17.1,
+        "resolution": 1
+      },
+      "arrastePerto": {
+        "fps": 59.2,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.3,
+        "resolution": 1
+      }
+    },
+    {
+      "kind": "desert",
+      "weather": null,
+      "parado": {
+        "fps": 60,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "resolution": 1
+      },
+      "arrasteTudo": {
+        "fps": 60,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "worstMs": 18.2,
+        "resolution": 1
+      },
+      "zoom": {
+        "fps": 59.2,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "resolution": 1
+      },
+      "arrastePerto": {
+        "fps": 59,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.4,
+        "resolution": 1
+      }
+    },
+    {
+      "kind": "forest",
+      "weather": null,
+      "parado": {
+        "fps": 59.9,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "resolution": 1
+      },
+      "arrasteTudo": {
+        "fps": 60,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 17.2,
+        "resolution": 1
+      },
+      "zoom": {
+        "fps": 59.7,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 17.1,
+        "resolution": 1
+      },
+      "arrastePerto": {
+        "fps": 59.3,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.4,
+        "resolution": 1
+      }
+    }
+  ],
+  "compilacaoMs": {
+    "cactus": 423,
+    "dryBush": 334,
+    "carcass": 559,
+    "longTable": 1205
+  }
+}

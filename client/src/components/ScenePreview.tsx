@@ -27,6 +27,8 @@ const CANOPIES: Partial<Record<PropKind, { radius: number; color: string }>> = {
   tree: { radius: 0.8, color: "#2C4426" },
   pine: { radius: 0.62, color: "#213A2A" },
   bush: { radius: 0.4, color: "#3A5530" },
+  palm: { radius: 0.7, color: "#35592C" },
+  cactus: { radius: 0.34, color: "#2F5130" },
 };
 
 /**
@@ -49,6 +51,11 @@ const GROUND_COLORS: Record<GroundKind, string> = {
   dirt: "#5E4B37",
   sea: "#1E4A66",
 };
+
+/** Cristas das dunas na prévia (o relevo é da pintura cara): sombra e luz, mais fortes quanto mais alta a duna. */
+const DUNE_SHADE = "#7C6440";
+const DUNE_LIGHT = "#D9C292";
+const DUNE_OPACITY = [0, 0.3, 0.55, 0.8] as const;
 
 /** Tabuleiro da ponte na prévia, pelo tipo. */
 const BRIDGE_COLORS: Record<BridgeKind, string> = {
@@ -236,6 +243,34 @@ function coverRockCorners(
 }
 
 /**
+ * As dunas da cena: em cada casa com duna, um traço curvo escuro com um claro logo acima; em casas alternadas de
+ * linha em linha, para ler como areia ondulada e não como grade.
+ */
+function paintDunes(context: CanvasRenderingContext2D, scene: GeneratedScene) {
+  const { dunes, cols, rows } = scene;
+  if (!dunes) return;
+  context.lineCap = "round";
+  for (let row = 0; row < rows; row++)
+    for (let col = row % 2; col < cols; col += 2) {
+      const height = dunes[row * cols + col];
+      if (height === 0) continue;
+      context.globalAlpha = DUNE_OPACITY[height] ?? 0;
+      for (const [color, lift] of [
+        [DUNE_SHADE, 0.62],
+        [DUNE_LIGHT, 0.42],
+      ] as const) {
+        context.strokeStyle = color;
+        context.lineWidth = 0.16;
+        context.beginPath();
+        context.moveTo(col - 0.35, row + lift + 0.12);
+        context.quadraticCurveTo(col + 0.5, row + lift - 0.3, col + 1.35, row + lift + 0.12);
+        context.stroke();
+      }
+    }
+  context.globalAlpha = 1;
+}
+
+/**
  * Prévia da cena gerada (docs/design/gerador.md), vista de cima em cores chapadas. É só para escolher: o mapa de
  * verdade é o do motor do chão, depois de *Criar cena*.
  */
@@ -263,6 +298,7 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
       context.fillRect(fromCol, row, toCol - fromCol + SEAM_OVERLAP, 1 + SEAM_OVERLAP);
     });
     if (scene.wallStyle === "rock") paintRockAround(context, scene);
+    paintDunes(context, scene);
 
     // Pontes: o tabuleiro como uma faixa da largura dela, de ponta a ponta.
     context.lineCap = "butt";

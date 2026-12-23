@@ -811,6 +811,10 @@ export const PROP_KINDS = [
   "kitchenStove",
   "kitchenTable",
   "tableware",
+  // 2.20 (B-68): deserto (docs/design/objetos.md).
+  "cactus",
+  "dryBush",
+  "carcass",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -882,6 +886,10 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   kitchenStove: { above: false, blocks: false, foot: 0.5, size: 1 },
   kitchenTable: { above: false, blocks: false, foot: 0.55, size: 1 },
   tableware: { above: false, blocks: false, foot: 0.2, size: 1 },
+  // Entre as costelas da ossada se enxerga: ela não tapa a visão.
+  cactus: { above: false, blocks: false, foot: 0.3, size: 1 },
+  dryBush: { above: false, blocks: false, foot: 0.35, size: 1 },
+  carcass: { above: false, blocks: false, foot: 1, size: 1 },
 };
 
 /**

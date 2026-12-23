@@ -6,7 +6,19 @@ import { chunkKey, openSeaAt, SEA_OPEN_REACH, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, 
  */
 
 /** O que é planta (some na água). */
-export const PLANT_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["tree", "pine", "palm", "bush", "stump", "log", "mushrooms", "flowers", "tallGrass"]);
+export const PLANT_KINDS: ReadonlySet<PropKind> = new Set<PropKind>([
+  "tree",
+  "pine",
+  "palm",
+  "bush",
+  "stump",
+  "log",
+  "mushrooms",
+  "flowers",
+  "tallGrass",
+  "cactus",
+  "dryBush",
+]);
 
 /** Parte da água (água + água profunda + mar) no ponto, de 0 a 1; no mar da borda aberta (sem pintura), 1. */
 function waterShare(chunks: TerrainChunks, col: number, row: number, hasSea: boolean): number {

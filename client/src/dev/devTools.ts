@@ -28,6 +28,7 @@ export const DEV_SCENES = [
   "agua-caverna",
   "rio-pedra",
   "taverna-moveis",
+  "deserto-objetos",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
@@ -150,6 +151,23 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
           rotation,
         });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-68: os objetos do deserto na areia, quatro sementes de cada; a ossada também girada (45°, 90°, 180°)
+  "deserto-objetos": async () => {
+    await rect("sand", [0, 0], [20, 12]);
+    for (let copy = 0; copy < 4; copy++) {
+      await must("prop:add", { kind: "cactus", col: 2 + copy * 2.2, row: 2.5, seed: 71 + copy * 3 });
+      await must("prop:add", { kind: "dryBush", col: 11.5 + copy * 2.2, row: 2.5, seed: 81 + copy * 3 });
+      await must("prop:add", { kind: "carcass", col: 2.6 + copy * 4.8, row: 6, seed: 91 + copy * 3, rotation: [0, 45, 90, 180][copy] });
+    }
+    for (const [kind, col] of [
+      ["boulder", 3],
+      ["barrel", 6],
+      ["cart", 9.5],
+      ["palm", 13.5],
+      ["bones", 17],
+    ] as const)
+      await must("prop:add", { kind, col, row: 10, seed: 5 });
   },
   // B-28, fechamento: todos os objetos de antes uma vez e os 22 da 2.18 oito vezes cada (barcos e destroços na água, o
   // resto em terra), em giros sorteados (cada giro de um em pé é uma forma assada à parte), ao entardecer. Para medir.

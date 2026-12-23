@@ -125,6 +125,10 @@ A louça começou desenhada dentro das mesas e do balcão, e isso fez a compila�
 
 Junto mudou o aquecimento dos desenhos ao abrir o mapa: antes, o mestre pedia todos os programas de uma vez e, mesmo com a compilação em paralelo, a placa do notebook parava de desenhar até terminar todos (o mapa ficava parado ~30 s na primeira abertura). Agora a fila compila um programa por vez em cada contexto, e os quadros saem entre um e outro. As medições estão em `docs/desempenho/2026-12-22-b49.json`.
 
+### Deserto: cacto, arbusto seco e ossada (B-68, 2026-12-22)
+
+Entraram três tipos junto com o deserto do gerador, desenhados na [página de teste](objetos-deserto-teste.html) ao lado dos objetos do app: **cacto** (alto com um a três braços, ou touceira de bolas; às vezes com flor), **arbusto seco** (galhos claros, visto de cima) e **ossada grande** (costelas, espinha e caveira com chifres, umas 3 casas). O cacto e a ossada são desenhados um pouco de lado, como a cerca. Nenhum tapa a visão. O cacto e o arbusto somem se a água for pintada em cima deles, como as outras plantas. Compilação no notebook de placa integrada: 423, 334 e 559 ms (a mesa comprida, 1.205 ms).
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.

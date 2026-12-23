@@ -43,6 +43,11 @@ export interface GeneratedScene {
   arena: { col: number; row: number; side: number };
   /** Casas de trilha ou estrada (ar livre): ficam livres de objetos. Só na geração, como os lugares da taverna. */
   paths?: CellGrid;
+  /**
+   * Altura das dunas (0 a 3) no centro de cada casa, índice `row * cols + col` (o deserto): a prévia desenha as
+   * cristas, já que o relevo é da pintura cara. Só na geração, como `paths`.
+   */
+  dunes?: Uint8Array;
   /** Os lugares de mobília da taverna (só na geração: o servidor não guarda, nada muda no arquivo de sessão). */
   places?: TavernPlace[];
 }
