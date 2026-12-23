@@ -2,10 +2,12 @@ import { paintFloor, type FloorChunks, type FloorMaterial } from "../floor";
 import { PROP_DEFAULTS, type MapTorch, type PropKind, type Wall } from "../types";
 import { touchesWall, WALL_CLEARANCE } from "../wallClearance";
 import { buildRoomWalls, furnishPlaces, LightGrid, lightRooms, OUTSIDE, pickWindows } from "./building";
-import { groundStrip, planCity, type CityPaving, type CityPlan, type SizeId } from "./cityPlan";
+import { CHAPEL_FURNITURE, planChapel, planShop, planTavern, SHOP_FURNITURE } from "./cityBuildings";
+import { groundStrip, openBlocks, planCity, type CityPaving, type CityPlan, type SizeId } from "./cityPlan";
 import { fillBlocks, lampSpot, nearestRoofs, underRoof, type CityRoof } from "./cityRoofs";
 import { paveCityWall } from "./cityWall";
-import { COTTAGE_FURNITURE, planCottage, planHut, planTownhouse, turnPlan, type BuildingPlan, type QuarterTurns } from "./cottage";
+import { COTTAGE_FURNITURE, planCottage, planHut, planShed, planTownhouse, SCREEN_BOTTOM, turnPlan, type BuildingPlan, type QuarterTurns } from "./cottage";
+import type { TavernFurniture, TavernPlace } from "./furniture";
 import { CellGrid } from "./grid";
 import { GROUND_WALKABLE } from "./ground";
 import {
@@ -54,6 +56,7 @@ import {
   placeOnStreet,
   planCargo,
   planGarden,
+  planGuardPost,
   planHayCorner,
   planLaundry,
   planMarket,
@@ -84,10 +87,16 @@ export interface CityLevels {
 }
 
 const RURAL_CHANCE = 0.4;
-const ROOF_COUNTS: Record<SizeId, readonly number[]> = { small: [5, 7, 9], medium: [11, 16, 20], large: [18, 26, 34] };
+const ROOF_COUNTS: Record<SizeId, readonly number[]> = { small: [3, 6, 9], medium: [11, 16, 20], large: [18, 26, 34] };
 const RURAL_ROOFS = 0.75;
 const INTERIOR_COUNTS: Record<SizeId, readonly number[]> = { small: [1, 2, 3], medium: [2, 4, 5], large: [3, 5, 7] };
+/** Com muralha sobra menos cidade: menos prédios, para ainda haver casas. */
+const WALLED_INTERIORS: Record<SizeId, readonly number[]> = { small: [1, 1, 2], medium: [2, 4, 4], large: [3, 5, 7] };
+/** Quanto (casas) uma prateleira sobe na tela. */
+const TALL_REACH = 1;
 const STONE_HOUSE_CHANCE = 0.3;
+/** Até onde (casas, do meio do prédio) fica o cantinho dele. */
+const DOORSTEP_REACH = 8;
 
 const TOWN_MIX = { dry: 0.6, dirt: 1 };
 /** Acima disto no ruído, o chão dos quarteirões é terra pisada; na cidade de interior há mais capim. */
@@ -124,51 +133,135 @@ const CITY_CLUTTER: readonly ClutterEntry[] = [
   { kind: "stones", weight: 1, count: [1, 2], spread: 0.8, spot: "anywhere" },
 ];
 
-/** Lanternas nas casas, começando pela praça, a distância entre duas luzes e quantas guardar para cada interior. */
+/** Lanternas nas casas, começando pela praça e a distância entre duas luzes. */
 const STREET_LAMPS: Record<SizeId, number> = { small: 4, medium: 9, large: 16 };
 const LAMP_SPACING = 6.5;
-const LAMPS_PER_INTERIOR = 3;
+/** Destas, as que têm lugar garantido: as mais perto da praça. */
+const SQUARE_LAMPS = 3;
 
 const FURNISH_SEED_MIX = 0x51ab3e29;
 const WINDOW_SEED_MIX = 0x1c7f60d3;
 
+/** Para que serve cada prédio em que se entra. */
+type BuildingUse = "tavern" | "shop" | "chapel" | "guard" | "house" | "warehouse";
 interface OpenBuilding extends StreetBuilding {
-  guard: boolean;
+  use: BuildingUse;
+}
+/** Na ordem em que entram; com muralha, a casa da guarda passa na frente da capela. */
+const BUILDING_USES: readonly BuildingUse[] = ["tavern", "shop", "chapel", "house", "warehouse", "house", "house"];
+const WALLED_USES: readonly BuildingUse[] = ["tavern", "shop", "guard", "chapel", "house", "warehouse", "house"];
+const STONE_USES: ReadonlySet<BuildingUse> = new Set<BuildingUse>(["guard", "chapel"]);
+const FURNITURE: Partial<Record<BuildingUse, TavernFurniture>> = { shop: SHOP_FURNITURE, chapel: CHAPEL_FURNITURE };
+
+/**
+ * De lado para a rua, uma ponta das paredes compridas é o alto da tela: a prateleira em pé que ficou ali subiria por cima
+ * da parede, e sai. (Só na cidade: nos outros cenários a planta não pode mudar.)
+ */
+function dropTallAtTop(plan: BuildingPlan, turns: QuarterTurns): BuildingPlan {
+  if (turns % 2 === 0) return plan;
+  const toTop = SCREEN_BOTTOM[turns] === 270 ? TALL_REACH : -TALL_REACH;
+  const roomAt = (x: number, y: number) => (x >= 0 && x < plan.width ? plan.cells[Math.floor(y) * plan.width + Math.floor(x)] : 0);
+  const reaches = ({ role, col, row }: TavernPlace) => role === "shelf" && roomAt(col, row) !== roomAt(col + toTop, row);
+  return { ...plan, places: plan.places.filter((place) => !reaches(place)) };
 }
 
-/** As plantas de cada prédio que abre, da preferida para a que cabe em qualquer lugar. O primeiro fica na praça. */
-function interiorPlans(random: Random, index: number, size: SizeId, turns: QuarterTurns): BuildingPlan[] {
-  const compact = size !== "large";
-  const smaller = [planTownhouse(random, compact, turns), planHut(random, turns)];
-  if (size === "small" || index % 2 === 1) return smaller;
-  return [planCottage(random, size === "large" && index === 0 ? 3 : 2, compact, turns), ...smaller];
+/** As plantas de um prédio, da preferida para a que cabe em lugar menor. O que não couber vira casa. */
+function plansFor(random: Random, use: BuildingUse, size: SizeId, turns: QuarterTurns): BuildingPlan[] {
+  const large = size === "large";
+  const compact = (plan: (tight: boolean) => BuildingPlan) => (large ? [plan(false), plan(true)] : [plan(true)]);
+  switch (use) {
+    case "tavern":
+      return compact((tight) => planTavern(random, tight, turns));
+    case "shop":
+      return compact((tight) => planShop(random, tight, turns));
+    case "chapel":
+      return compact((tight) => planChapel(random, tight));
+    case "guard":
+      return [planHut(random, turns)];
+    case "warehouse":
+      return [planShed(random)];
+    case "house":
+      return [...(size === "small" ? [] : [planCottage(random, 2, !large, turns)]), planTownhouse(random, !large, turns), planHut(random, turns)];
+  }
 }
 
-/** Os prédios em que se entra: o da guarda ao lado do portão, um na praça e os outros espalhados pelas ruas. */
+const shuffledTurns = (random: Random, turns: readonly QuarterTurns[]) =>
+  turns
+    .map((turn) => ({ turn, order: random.next() }))
+    .sort((one, other) => one.order - other.order)
+    .map(({ turn }) => turn);
+
+/** Os prédios em que se entra: a taverna e a capela perto da praça, a loja na rua principal, a guarda ao lado do portão. */
 function openBuildings(random: Random, size: SizeId, count: number, city: CityPlan, space: StreetSpace): OpenBuilding[] {
   const buildings: OpenBuilding[] = [];
   let region = 1;
+  const { cityWall, canal, mainRow } = city;
   const square = middleOf(city.plaza);
-  const gate = city.cityWall ? { x: middleOf(city.cityWall.passage).x, y: city.cityWall.gateMiddle } : null;
-  for (let index = 0; index < count; index++) {
-    const guard = gate !== null && index === (count > 1 ? 1 : 0);
+  const place = (use: BuildingUse): boolean => {
     const score = (rect: Rect, length: number) => {
+      const middle = middleOf(rect);
+      if (use === "guard" && cityWall) return length * 1.5 + awayFrom(rect, { x: middleOf(cityWall.passage).x, y: cityWall.gateMiddle });
+      if (use === "tavern" || use === "chapel") return length * 2 + awayFrom(rect, square) * 0.6;
+      if (use === "shop") return length * 2 + Math.abs(middle.y - mainRow) * 0.7 + awayFrom(rect, square) * 0.15;
+      if (use === "warehouse" && canal) return length + Math.min(...canal.quays.map((quay) => Math.abs(middleOf(quay).x - middle.x))) * 1.5;
       const crowd = buildings.reduce((most, other) => Math.max(most, 14 - awayFrom(rect, middleOf(other.rect))), 0);
-      if (guard && gate) return length * 1.5 + awayFrom(rect, gate);
-      return length * 2 + (index === 0 ? awayFrom(rect, square) * 0.6 : crowd * 0.8);
+      return length * 2 + crowd * 0.8;
     };
-    const sides: readonly QuarterTurns[] = random.chance(0.5) ? [0, 2] : [2, 0];
-    const placed = sides
-      .flatMap((side) => (guard ? [planHut(random, side)] : interiorPlans(random, index, size, side)).map((plan, rank) => ({ side, plan, rank })))
-      .sort((one, other) => one.rank - other.rank)
-      .reduce<Omit<StreetBuilding, "firstRegion"> | null>((found, { side, plan }) => found ?? placeOnStreet(random, space, turnPlan(plan, side), score), null);
-    if (!placed) continue;
-    buildings.push({ ...placed, guard, firstRegion: region });
+    // A casa da guarda olha para cima ou para baixo: o cavalete de armas dela é arrumado assim.
+    const sides = shuffledTurns(random, use === "guard" ? [0, 2] : [0, 2, 1, 3]);
+    // A maior planta que couber, olhando para qualquer lado.
+    const ranked = sides.map((side) => plansFor(random, use, size, side).map((plan) => turnPlan(dropTallAtTop(plan, side), side)));
+    let placed: Omit<StreetBuilding, "firstRegion"> | null = null;
+    for (let rank = 0; rank < ranked[0].length && !placed; rank++) for (const plans of ranked) placed ??= placeOnStreet(random, space, plans[rank], score);
+    if (!placed) return false;
+    buildings.push({ ...placed, use, firstRegion: region });
     region += placed.plan.rooms;
     markRect(space.taken, grownRect(placed.rect, 1));
     markRect(space.taken, placed.alley);
-  }
+    return true;
+  };
+  for (const use of (cityWall ? WALLED_USES : BUILDING_USES).slice(0, count)) if (!place(use) && use !== "house") place("house");
   return buildings;
+}
+
+/** O cantinho do lado de fora de um prédio: a mesa da taverna, a mercadoria da loja, os canteiros da capela. */
+function planDoorstep(random: Random, use: BuildingUse): CornerPlan | null {
+  const turn = () => random.int(0, 359);
+  switch (use) {
+    case "tavern":
+      return {
+        width: 4,
+        height: 3,
+        pieces: [
+          { kind: "longTable", x: 1.7, y: 1.5, rotation: 0 },
+          { kind: "bench", x: 1.7, y: 0.7, rotation: 180 },
+          { kind: "bench", x: 1.7, y: 2.3, rotation: 0 },
+          { kind: "barrel", x: 3.55, y: 1.2, rotation: turn() },
+        ],
+      };
+    case "shop":
+    case "warehouse":
+      return {
+        width: 3,
+        height: 2,
+        pieces: [
+          { kind: "crates", x: 0.8, y: 0.9, rotation: random.pick([0, 90]) },
+          { kind: "barrel", x: 1.95, y: 0.6, rotation: turn() },
+          { kind: "sacks", x: 2.1, y: 1.45, rotation: turn(), scale: 0.9 },
+        ],
+      };
+    case "chapel":
+      return {
+        width: 4,
+        height: 2,
+        pieces: [0.6, 1.3, 2, 2.7].flatMap((x, index) => [
+          { kind: "flowers" as const, x, y: 0.6 + (index % 2) * 0.25, rotation: turn() },
+          { kind: index % 2 === 0 ? ("bush" as const) : ("flowers" as const), x: x + 0.3, y: 1.4, rotation: turn(), scale: 0.8 },
+        ]),
+      };
+    default:
+      return null;
+  }
 }
 
 /** O centro da praça: o chafariz na cidade de comércio, o poço na de interior. */
@@ -176,6 +269,7 @@ const planCenterpiece = (mood: TownMood): CornerPlan => ({
   width: 3,
   height: 3,
   pieces: [{ kind: mood === "trade" ? "fountain" : "well", x: 1.5, y: 1.6, rotation: 0 }],
+  light: { x: 0.25, y: 2.85, style: "lantern" },
 });
 
 /** Os cantinhos da praça (o chafariz, a feira, o tronco), fora da área de luta e da rua; o que não couber vai para a beira dela. */
@@ -201,8 +295,13 @@ function planPlazaCorners(random: Random, size: SizeId, clutter: Level, mood: To
   };
   settle(planCenterpiece(mood), 1, true);
   const seeds = Array.from({ length: STALL_SEEDS }, () => random.int(0, PROP_SEED_COUNT - 1));
+  /** Com uma fila só, a lanterna vai na frente das barracas: atrás, a sombra delas cobria a praça de noite. */
+  const planStalls = (count: number): CornerPlan => {
+    const market = planMarket(random, count, seeds);
+    return count > 3 ? market : { ...market, height: market.height + 1, light: { x: market.width / 2, y: market.height + 0.5, style: "lantern" } };
+  };
   const stalls = mood === "rural" ? Math.max(1, STALLS[size][clutter] - 1) : STALLS[size][clutter];
-  for (let count = stalls; count > 0; count--) if (settle(planMarket(random, count, seeds), 0.3, count === 1)) break;
+  for (let count = stalls; count > 0; count--) if (settle(planStalls(count), 0.3, count === 1)) break;
   if (clutter > 0 && size !== "small") settle(PILLORY, 0.2, true);
   return corners;
 }
@@ -248,9 +347,9 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
   const arenaRect: Rect = { col: arena.col, row: arena.row, width: arena.side, height: arena.side };
   const square = middleOf(plaza);
 
-  // Primeiro a praça e os prédios que abrem; os quintais ficam guardados; depois os telhados e, no que sobrou, os cantinhos.
+  // Primeiro a praça e os prédios que abrem; depois os quintais e os becos dos quarteirões; por fim os telhados e, no que
+  // sobrou, os cantinhos. `builtOn` tem ainda os quintais, que os telhados respeitam e os cantinhos usam.
   const taken = city.taken;
-  if (city.patio) markRect(taken, city.patio);
   const space: StreetSpace = { taken, street };
   const plazaCorners = planPlazaCorners(random, size, levels.clutter, mood, city, space);
   const builtOn = new CellGrid(cols, rows);
@@ -258,16 +357,26 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
     for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (from.get(col, row)) to.set(col, row, true);
   };
   copyTo(taken, builtOn);
-  for (const yard of city.yards) markRect(builtOn, yard);
   // Uma casa de folga em volta dos cantinhos da praça: parede ou porta colada tiraria a peça do lugar.
   for (const { rect } of plazaCorners) markRect(builtOn, grownRect(rect, 1));
-  const buildings = openBuildings(random, size, INTERIOR_COUNTS[size][levels.interiors], city, { taken: builtOn, street });
+  const buildings = openBuildings(random, size, (cityWall ? WALLED_INTERIORS : INTERIOR_COUNTS)[size][levels.interiors], city, { taken: builtOn, street });
   const solid = new CellGrid(cols, rows);
   for (const { rect, alley } of buildings) {
     markRect(solid, rect);
-    for (const cells of [taken, builtOn]) markRect(cells, grownRect(rect, 1));
-    for (const cells of [taken, builtOn, paths]) markRect(cells, alley);
+    markRect(taken, grownRect(rect, 1));
+    for (const cells of [taken, paths]) markRect(cells, alley);
   }
+  const blocks = openBlocks(random, size, city, levels.houses === 2);
+  if (blocks.patio) markRect(taken, blocks.patio);
+  // O posto da guarda guarda o lugar dele perto do portão antes das casas; os outros cantinhos ficam com o que sobrar.
+  const doorsteps: Corner[] = [];
+  if (cityWall && levels.clutter > 0 && size !== "small") {
+    const gate = { x: middleOf(cityWall.passage).x, y: cityWall.gateMiddle };
+    const post = settleCorner(random, taken, planGuardPost(random), (rect) => awayFrom(rect, gate));
+    if (post) doorsteps.push(post);
+  }
+  copyTo(taken, builtOn);
+  for (const yard of blocks.yards) markRect(builtOn, yard);
   if (canal) markRect(solid, canal.water);
   const decks = canal ? canal.bridges.map((bridge) => bridgeCells(bridge, cols, rows)) : [];
   for (const deck of decks)
@@ -278,7 +387,7 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
           paths.set(col, row, true);
         }
   const alleyCells = new CellGrid(cols, rows);
-  for (const alley of city.alleys) markRect(alleyCells, alley);
+  for (const alley of blocks.alleys) markRect(alleyCells, alley);
   const roofs = fillBlocks(
     random,
     {
@@ -292,6 +401,7 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
     Math.round(ROOF_COUNTS[size][levels.houses] * (mood === "rural" ? RURAL_ROOFS : 1)),
     mood,
     size === "small",
+    levels.houses === 2,
   );
   copyTo(solid, taken);
   // Casa do mapa coberta só em parte (a frente recuada, o canto torto) também não recebe objeto.
@@ -300,18 +410,30 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
   const clutter = levels.clutter;
   const repeated = (counts: Record<SizeId, readonly number[]>, plan: () => CornerPlan) => Array.from({ length: counts[size][clutter] }, plan);
   const yardPlans = [
-    ...repeated(LAUNDRIES, planLaundry),
     ...(mood === "rural" ? repeated(HAY_CORNERS, () => planHayCorner(random)) : []),
     ...repeated(GARDENS, () => planGarden(random)),
     ...(mood === "rural" && clutter > 0 ? [planGarden(random)] : []),
     ...repeated(WOODPILES, () => planWoodpile(random)),
   ];
+  // Os varais primeiro: precisam de lugar comprido.
+  const laundries = settleYards(random, repeated(LAUNDRIES, planLaundry), space, roofs);
+  // Os cantinhos dos prédios, perto deles, no que as casas deixaram.
+  const addDoorstep = (plan: CornerPlan | null, near: PlanePoint, reach: number) => {
+    if (!plan) return;
+    const spot = findSpot(random, taken, plan.width, plan.height, 1.5, (rect) => awayFrom(rect, near));
+    if (!spot || awayFrom(spot, near) > reach) return;
+    markRect(taken, spot);
+    doorsteps.push({ rect: spot, plan });
+  };
+  if (levels.clutter > 0 && size !== "small") {
+    for (const { use, rect } of buildings) addDoorstep(planDoorstep(random, use), middleOf(rect), DOORSTEP_REACH);
+  }
   const fromStreet = streetDistances(street);
   const cargoes = repeated(CARGOES, () => planCargo(random))
     .map((plan) => settleCorner(random, taken, plan, (rect) => cornerReach(fromStreet, rect) * 2 - awayFrom(rect, square) * 0.05))
     .filter((corner) => corner !== null);
   const yardCorners = settleYards(random, yardPlans, space, roofs);
-  const corners = [...plazaCorners, ...cargoes, ...yardCorners];
+  const corners = [...plazaCorners, ...doorsteps, ...laundries, ...cargoes, ...yardCorners];
 
   // O chão: a terra pisada e o capim dos quarteirões, a horta, os becos, as ruas e o canal.
   const water: WaterPlan | undefined = canal
@@ -324,7 +446,11 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
     ...city.mainStreets,
     ...city.sideStreets,
     groundStrip(plaza),
-    ...[...city.alleys, ...buildings.map(({ alley }) => alley).filter(({ height }) => height > 0), ...(city.patio ? [city.patio] : [])].map(groundStrip),
+    ...[
+      ...blocks.alleys,
+      ...buildings.map(({ alley }) => alley).filter(({ width, height }) => width > 0 && height > 0),
+      ...(blocks.patio ? [blocks.patio] : []),
+    ].map(groundStrip),
     ...(city.wallLane ? [groundStrip(city.wallLane)] : []),
   ];
   const plan: OutdoorGroundPlan = {
@@ -361,11 +487,12 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
   // Os prédios no mapa e as paredes, com a muralha.
   const { regions, isIndoors, doorKeys, places, rails } = mapBuildings(buildings, cols, rows);
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) if (isIndoors.get(col, row)) ground.set(col, row, "plank");
+  for (const { use, rect } of buildings) if (use === "chapel") ground.fillRect(rect.col, rect.row, rect.width, rect.height, "flagstone");
   const windowKeys = pickWindows(createRandom((seed ^ WINDOW_SEED_MIX) >>> 0), regions, doorKeys, places, cols, rows);
   const houseWalls = buildRoomWalls(regions, doorKeys, new Set(), windowKeys, cols, rows);
   for (const building of buildings) {
     const stone = random.chance(STONE_HOUSE_CHANCE);
-    if (building.guard || stone) for (const wall of houseWalls) if (onRect(building.rect, wall)) wall.style = "stone";
+    if (STONE_USES.has(building.use) || stone) for (const wall of houseWalls) if (onRect(building.rect, wall)) wall.style = "stone";
   }
   const walls: Omit<Wall, "id">[] = [...(cityWall?.walls ?? []), ...houseWalls, ...rails];
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
@@ -386,15 +513,26 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
     }
   hangLanterns(buildings, placed, torches, obstacles);
   lightCorners(corners, torches, obstacles);
-  hangStreetLamps({ roofs: nearestRoofs(roofs, square), solid, corners, walls: placed }, STREET_LAMPS[size], buildings.length, torches, obstacles);
-  furnishPlaces(furnishRandom, placer, places, COTTAGE_FURNITURE, { walkable, walls: placed, torches, obstacles });
+  // Poucas lanternas na rua antes dos interiores, para a praça nunca ficar sem; o resto delas com o que sobrar do teto.
+  const lampPlan: LampPlan = { roofs: nearestRoofs(roofs, square), solid, corners, walls: placed };
+  const firstLamps = hangStreetLamps(lampPlan, SQUARE_LAMPS, torches, obstacles);
+  for (const {
+    use,
+    rect,
+    plan: { pieces },
+  } of buildings) {
+    for (const { kind, col, row, rotation, scale } of pieces) placer.place(kind, rect.col + col, rect.row + row, rotation, scale ?? 1, { exactSize: true });
+    const inside = places.filter((spot) => inRect(rect, spot.col, spot.row));
+    furnishPlaces(furnishRandom, placer, inside, FURNITURE[use] ?? COTTAGE_FURNITURE, { walkable, walls: placed, torches, obstacles });
+  }
   const lit = torches.length;
   lightRooms(new LightGrid(houseWalls, cols, rows, walkable), placed, placer.props, torches, {
     inside: (col, row) => regions[row * cols + col] !== OUTSIDE,
     floorLight: (_area, cells) => (cells >= 30 ? "candelabra" : "oilLamp"),
   });
   for (const torch of torches.slice(lit)) obstacles.push({ x: torch.col, y: torch.row, radius: 0.4 });
-  const guardhouse = buildings.find((building) => building.guard);
+  hangStreetLamps(lampPlan, STREET_LAMPS[size] - firstLamps, torches, obstacles);
+  const guardhouse = buildings.find((building) => building.use === "guard");
   if (guardhouse) armGuardhouse(placer, guardhouse);
 
   // Fora dos prédios: os cantinhos, a carga, os barcos e, no que sobrou, árvores e capim.
@@ -413,8 +551,9 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
           !inRect(arenaRect, col + 0.5, row + 0.5),
       );
   const outdoors = placer.on(outside);
+  hangSigns(outdoors, buildings);
   for (const corner of corners) furnishCorner(random, outdoors, corner);
-  if (city.patio) markRect(taken, city.patio);
+  if (blocks.patio) markRect(taken, blocks.patio);
   dressCity(random, outdoors, { size, clutter, city, taken, solid, cityColors, corners });
   if (canal) loadCanal(random, placer, outdoors, { size, clutter, canal, decks });
   const yardGround = new CellGrid(cols, rows);
@@ -453,7 +592,10 @@ export function generateCity(seed: number, size: SizeId, cols: number, rows: num
     for (const paving of pavings) layStones(scene.floors, material, paving, cols, rows);
     for (const quay of canal?.quays ?? []) layRect(scene.floors, "flagstone", quay, cols, rows);
     if (cityWall) paveCityWall(scene.floors, cityWall, cols, rows);
-    for (const building of buildings) paintHouseFloor(scene.floors, building, cols, rows);
+    for (const building of buildings) {
+      if (building.use === "chapel") layRect(scene.floors, "flagstone", building.rect, cols, rows);
+      else paintHouseFloor(scene.floors, building, cols, rows);
+    }
   }
   return scene;
 }
@@ -466,11 +608,27 @@ interface LampPlan {
   walls: Wall[];
 }
 
+/** A placa na porta da taverna e da loja, do lado que couber. */
+function hangSigns(placer: PropPlacer, buildings: readonly OpenBuilding[]) {
+  for (const { use, rect, plan } of buildings) {
+    if (use !== "tavern" && use !== "shop") continue;
+    const { front, facing } = plan;
+    for (const aside of [-1.3, 1.3, -2, 2])
+      if (
+        placer.place("signpost", rect.col + front.x + facing.x * 0.6 + facing.y * aside, rect.row + front.y + facing.y * 0.6 + facing.x * aside, 0, 1, {
+          exactSize: true,
+        })
+      )
+        break;
+  }
+}
+
 /** Uma lanterna na frente de parte das casas, longe das outras luzes; os becos e o que ficar longe da praça ficam no escuro. */
-function hangStreetLamps({ roofs, solid, corners, walls }: LampPlan, count: number, interiors: number, torches: Omit<MapTorch, "id">[], obstacles: Obstacle[]) {
-  const limit = Math.min(torches.length + count, GEN_CAPS.torches - interiors * LAMPS_PER_INTERIOR);
+function hangStreetLamps({ roofs, solid, corners, walls }: LampPlan, count: number, torches: Omit<MapTorch, "id">[], obstacles: Obstacle[]): number {
+  const before = torches.length;
+  const limit = Math.min(before + count, GEN_CAPS.torches);
   for (const roof of roofs) {
-    if (torches.length >= limit) return;
+    if (torches.length >= limit) break;
     const spot = lampSpot(roof);
     const lamp = { x: roundToCent(spot.x), y: roundToCent(spot.y) };
     if (lamp.x < 0.3 || lamp.y < 0.3 || lamp.x > solid.cols - 0.3 || lamp.y > solid.rows - 0.3) continue;
@@ -480,6 +638,7 @@ function hangStreetLamps({ roofs, solid, corners, walls }: LampPlan, count: numb
     torches.push({ col: lamp.x, row: lamp.y, style: "lantern" });
     obstacles.push({ ...lamp, radius: 0.5 });
   }
+  return torches.length - before;
 }
 
 interface DressPlan {

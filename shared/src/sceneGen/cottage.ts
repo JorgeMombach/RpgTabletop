@@ -23,6 +23,8 @@ export interface PlanPiece {
   col: number;
   row: number;
   rotation: number;
+  /** Tamanho, quando não é o de sempre. */
+  scale?: number;
 }
 
 export interface BuildingPlan {
@@ -61,10 +63,10 @@ export const COTTAGE_FURNITURE: TavernFurniture = {
 };
 
 /** Lados de um cômodo, pelo giro do móvel de costas para ele: em cima, à direita, embaixo, à esquerda. */
-type WallSide = 0 | 90 | 180 | 270;
+export type WallSide = 0 | 90 | 180 | 270;
 const WALL_SIDES: readonly WallSide[] = [0, 90, 180, 270];
 /** O lado da planta que fica embaixo na tela depois dos quartos de volta: móvel de costas para lá mostraria só o fundo. */
-const SCREEN_BOTTOM: Record<QuarterTurns, WallSide> = { 0: 180, 1: 90, 2: 0, 3: 270 };
+export const SCREEN_BOTTOM: Record<QuarterTurns, WallSide> = { 0: 180, 1: 90, 2: 0, 3: 270 };
 
 /** Móvel desenhado em pé sobe na tela: encostado na parede do alto, fica mais para dentro, senão a cobre. */
 const TOP_WALL_INSET: Partial<Record<TavernPlace["role"], number>> = { shelf: 0.4, stove: 0.3, worktable: 0.3 };
@@ -74,7 +76,7 @@ const DOOR_GAP = 1.6;
 const TABLE_WALL_GAP = 1.55;
 const SEAT_OFFSET = 0.95;
 
-function emptyPlan(width: number, height: number): BuildingPlan {
+export function emptyPlan(width: number, height: number): BuildingPlan {
   return {
     width,
     height,
@@ -90,7 +92,7 @@ function emptyPlan(width: number, height: number): BuildingPlan {
   };
 }
 
-function addRoom(plan: BuildingPlan, rect: Rect): number {
+export function addRoom(plan: BuildingPlan, rect: Rect): number {
   plan.rooms++;
   for (let row = rect.row; row < rect.row + rect.height; row++)
     for (let col = rect.col; col < rect.col + rect.width; col++) plan.cells[row * plan.width + col] = plan.rooms;
@@ -98,7 +100,7 @@ function addRoom(plan: BuildingPlan, rect: Rect): number {
 }
 
 /** Porta no meio da parede comum de dois cômodos vizinhos (um ao lado do outro ou um em cima do outro). */
-function joinRooms(plan: BuildingPlan, one: Rect, other: Rect) {
+export function joinRooms(plan: BuildingPlan, one: Rect, other: Rect) {
   const top = Math.max(one.row, other.row);
   const bottom = Math.min(one.row + one.height, other.row + other.height);
   const left = Math.max(one.col, other.col);
@@ -115,28 +117,31 @@ function joinRooms(plan: BuildingPlan, one: Rect, other: Rect) {
 }
 
 /** Porta da frente no cômodo `room`, a partir da coluna `col` (1 casa; 2 no portão do celeiro). */
-function openFront(plan: BuildingPlan, room: Rect, col: number, width: number) {
+export function openFront(plan: BuildingPlan, room: Rect, col: number, width: number) {
   const row = room.row + room.height;
   for (let step = 0; step < width; step++) plan.doors.push({ first: { col: col + step, row: row - 1 }, second: { col: col + step, row } });
   plan.front = { x: col + width / 2, y: row };
   plan.frontWidth = width;
 }
 
-const doorCenter = (door: CellEdge): PlanePoint => ({ x: (door.first.col + door.second.col) / 2 + 0.5, y: (door.first.row + door.second.row) / 2 + 0.5 });
-const farApart = (one: PlanePoint, other: PlanePoint, gap: number) => {
+export const doorCenter = (door: CellEdge): PlanePoint => ({
+  x: (door.first.col + door.second.col) / 2 + 0.5,
+  y: (door.first.row + door.second.row) / 2 + 0.5,
+});
+export const farApart = (one: PlanePoint, other: PlanePoint, gap: number) => {
   const alongX = one.x - other.x;
   const alongY = one.y - other.y;
   return alongX * alongX + alongY * alongY >= gap * gap;
 };
 
 /** Lugares já tomados de um cômodo: o centro e o raio. */
-type Taken = PlanePoint & { radius: number };
+export type Taken = PlanePoint & { radius: number };
 
 /**
  * Um lugar encostado numa parede do cômodo, longe das portas e do que já entrou: `half` = meia largura do móvel e
  * `depth` = do centro dele à parede. Nenhum lugar: o móvel fica de fora.
  */
-function placeBacked(
+export function placeBacked(
   random: Random,
   plan: BuildingPlan,
   room: Rect,
@@ -210,7 +215,7 @@ function furnishMain(random: Random, plan: BuildingPlan, room: Rect, avoid: Wall
   placeBacked(random, plan, room, "shelf", 0.65, 0.45, taken, avoid);
 }
 
-function furnishSmallRoom(random: Random, plan: BuildingPlan, room: Rect, use: "bedroom" | "storage", avoid: WallSide) {
+export function furnishSmallRoom(random: Random, plan: BuildingPlan, room: Rect, use: "bedroom" | "storage", avoid: WallSide) {
   const taken: Taken[] = [];
   if (use === "bedroom") {
     placeBacked(random, plan, room, "bed", 0.6, 1.12, taken, avoid);

@@ -42,7 +42,7 @@ const SEEDS = [1, 2, 7, 3, 8, 4];
 const LEVEL_VALUES: readonly Level[] = [0, 1, 2];
 const NORMAL: Level[] = [1, 1, 1, 1];
 /** O lugar de cada linha de opção em `levels`. */
-const [LANDMARK, HOUSES, , CLUTTER] = [0, 1, 2, 3];
+const [LANDMARK, HOUSES, INTERIORS, CLUTTER] = [0, 1, 2, 3];
 const [NO_LANDMARK, CANAL, CITY_WALL] = LEVEL_VALUES;
 
 /** Sem a pintura do chão (mais rápida), guardada: vários testes usam a mesma cena. */
@@ -229,12 +229,16 @@ describe("gerador de cena: cidade", () => {
   });
 
   it("Casas: mais a cada nível, dentro da faixa do desenho; válidas, sem encavalar, fora das ruas, da água, dos prédios e da área de luta", () => {
-    const planned = { small: [5, 7, 9], medium: [11, 16, 20], large: [18, 26, 34] };
+    const planned = { small: [3, 6, 9], medium: [11, 16, 20], large: [18, 26, 34] };
     for (const size of SCENE_SIZE_IDS) {
       const averages = LEVEL_VALUES.map((level) => {
         const counts = SEEDS.map((seed) => {
           const roofs = roofHouses(cityPreview(size, withLevel(HOUSES, level), seed)).length;
-          assert.ok(roofs >= planned[size][level] * 0.55 && roofs <= planned[size][level], `${roofs} telhados em ${size} casas ${level} ${seed}`);
+          // No pequeno, a taverna e a loja ocupam o lugar de várias casas.
+          assert.ok(
+            roofs >= (size === "small" ? 2 : planned[size][level] * 0.55) && roofs <= planned[size][level],
+            `${roofs} telhados em ${size} casas ${level} ${seed}`,
+          );
           return roofs;
         });
         return counts.reduce((sum, count) => sum + count, 0) / counts.length;
@@ -360,12 +364,95 @@ describe("gerador de cena: cidade", () => {
 
   it("Decorações: mais objetos a cada nível", () => {
     const everything = Object.keys(PROP_DEFAULTS) as PropKind[];
+    // Com poucos interiores: a mobília é a mesma em todo nível e encobriria a diferença de fora.
+    const outdoors = (level: Level) => withLevel(CLUTTER, level).map((value, index): Level => (index === INTERIORS ? 0 : value));
     for (const size of SCENE_SIZE_IDS) {
-      const totals = LEVEL_VALUES.map((level) =>
-        SEEDS.reduce((sum, seed) => sum + countKinds(cityPreview(size, withLevel(CLUTTER, level), seed), everything), 0),
-      );
+      const totals = LEVEL_VALUES.map((level) => SEEDS.reduce((sum, seed) => sum + countKinds(cityPreview(size, outdoors(level), seed), everything), 0));
       assert.ok(totals[0] * 1.2 < totals[1] && totals[1] * 1.2 < totals[2], `objetos em ${size}: ${totals}`);
     }
+  });
+
+  it("prédios com função: taverna, loja e capela no Normal; a capela é de pedra; na muralha, a casa da guarda", () => {
+    for (const size of ["medium", "large"] as const)
+      for (const landmark of LEVEL_VALUES) {
+        let complete = 0;
+        for (const seed of SEEDS) {
+          const scene = cityPreview(size, withLevel(LANDMARK, landmark), seed);
+          const label = `${size} marco ${landmark} ${seed}`;
+          assert.ok(countKinds(scene, ["aleCask"]) >= 1 && countKinds(scene, ["counter"]) >= 2, `sem taverna em ${label}`);
+          const [shops, chapels, racks] = [countKinds(scene, ["shelf"]), countKinds(scene, ["altar"]), countKinds(scene, ["weaponRack"])];
+          assert.ok(chapels <= 1, label);
+          if (shops >= 1 && chapels === 1) complete++;
+          if (landmark === CITY_WALL) assert.ok(racks >= 1, `sem casa da guarda em ${label}`);
+          const altar = scene.props.find((prop) => prop.kind === "altar");
+          if (altar) assert.equal(scene.ground.get(Math.floor(altar.col), Math.floor(altar.row)), "flagstone", `capela sem piso de pedra em ${label}`);
+        }
+        assert.ok(complete >= SEEDS.length - 1, `loja e capela só em ${complete} de ${SEEDS.length} em ${size} marco ${landmark}`);
+      }
+  });
+
+  it("de noite: todo cômodo tem luz, e a praça também, na frente da feira", () => {
+    for (const { scene, label } of cases) {
+      const solid = withIds(scene);
+      const roofless = cellsOf(scene).filter(({ col, row }) => scene.ground.get(col, row) === "plank");
+      const lit = new CellGrid(scene.cols, scene.rows);
+      for (const torch of scene.torches) lit.set(Math.floor(torch.col), Math.floor(torch.row), true);
+      const seen = new CellGrid(scene.cols, scene.rows);
+      for (const cell of roofless) {
+        if (seen.get(cell.col, cell.row)) continue;
+        // O cômodo: as casas de tábua que se alcançam sem passar parede nem porta.
+        const queue = [cell];
+        seen.set(cell.col, cell.row, true);
+        let lights = 0;
+        for (let head = 0; head < queue.length; head++) {
+          const here = queue[head];
+          if (lit.get(here.col, here.row)) lights++;
+          for (const [stepCol, stepRow] of /* prettier-ignore */ [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const next = { col: here.col + stepCol, row: here.row + stepRow };
+            if (next.col < 0 || next.row < 0 || next.col >= scene.cols || next.row >= scene.rows || seen.get(next.col, next.row)) continue;
+            if (scene.ground.get(next.col, next.row) !== "plank" || solid.some((wall) => crosses(wall, here, next))) continue;
+            seen.set(next.col, next.row, true);
+            queue.push(next);
+          }
+        }
+        assert.ok(lights >= 1, `cômodo no escuro em ${cell.col},${cell.row} ${label}`);
+      }
+      const stalls = scene.props.filter((prop) => prop.kind === "marketStall");
+      const lamps = scene.torches.filter((torch) => torch.style === "lantern");
+      assert.ok(
+        stalls.some((stall) => lamps.some((lamp) => lamp.row > stall.row + 0.9 && lamp.row < stall.row + 3 && Math.abs(lamp.col - stall.col) < 4)),
+        `feira sem luz na frente em ${label}`,
+      );
+      const centerpiece = scene.props.find((prop) => prop.kind === "fountain" || prop.kind === "well");
+      assert.ok(centerpiece, `praça sem chafariz nem poço em ${label}`);
+      assert.ok(
+        lamps.some((lamp) => Math.sqrt((lamp.col - centerpiece.col) ** 2 + (lamp.row - centerpiece.row) ** 2) < 3),
+        `chafariz no escuro em ${label}`,
+      );
+    }
+  });
+
+  it("peça alta (balcão e prateleira) não sobe por cima da parede do alto da tela", () => {
+    for (const { scene, label } of cases)
+      for (const { kind, col, row } of scene.props) {
+        if (kind !== "counter" && kind !== "bottleShelf" && kind !== "shelf") continue;
+        const above = scene.walls.some(
+          ({ from, to }) =>
+            from.row === to.row && Math.min(from.col, to.col) <= col && Math.max(from.col, to.col) >= col && from.row <= row && row - from.row < 0.79,
+        );
+        assert.ok(!above, `${kind} em ${col},${row} encostado demais em ${label}`);
+      }
+  });
+
+  it("com muralha e decorações, o posto da guarda fica perto do portão", () => {
+    for (const size of ["medium", "large"] as const)
+      for (let seed = 1; seed <= 6; seed++) {
+        const scene = generateScene({ kind: "city", size, levels: withLevel(LANDMARK, CITY_WALL), seed });
+        assert.ok(
+          scene.torches.some((torch) => torch.style === "campfire"),
+          `sem posto em ${size} ${seed}`,
+        );
+      }
   });
 
   it("chão: terreno em toda a moldura, e o calçamento pintado segue a prévia", () => {

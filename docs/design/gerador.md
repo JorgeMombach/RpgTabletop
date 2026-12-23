@@ -344,15 +344,18 @@ A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, 
 
 ### Cidade (B-68, desenho aprovado pelo dono em 2026-12-23)
 
-**No gerador desde 2026-12-23 (fase 3: ruas, quarteirões, telhados e canal).** O que mudou em relação ao desenho abaixo:
+**No gerador desde 2026-12-23 (ruas, quarteirões, telhados, canal, prédios e noite).** O que mudou em relação ao desenho abaixo:
 
 - **Casas tortas:** 4 ou 8 graus, só onde a rua ao lado se inclina e a casa cabe girada. No grande são umas 5 por cena; no pequeno, uma.
 - **Nenhum quintal fechado:** uma casa que fecharia um pedaço de quintal maior que duas casas do mapa não é posta ali.
 - **Cidade de interior:** a rua menor de terra tem uma beira de capim dos dois lados; sem ela, sumia no chão dos quintais.
 - **Ruas menores do mesmo lado:** pelo menos 11 casas entre uma e outra. A que não couber não sai.
 - **Canal:** uma lanterna em cada cabeceira da ponte de pedra.
-- **Quantidades:** as da tabela são o máximo. No médio normal saem em média 14 a 15 telhados (12 a 13 com muralha); no grande, 22 a 24; no pequeno, 4 a 6.
-- **Prédios:** por enquanto a casinha, a casa estreita, o casebre e a casa da guarda; taverna, loja e capela são da fase 4.
+- **Quantidades:** as da tabela são o máximo. No médio normal saem em média 12 telhados (9 a 11 com muralha ou canal); no grande, 19 a 24; no pequeno, 4 a 6. Os prédios que abrem tomam a beira da rua, e casa longe de qualquer rua ou beco só entra em *Muitas*, que fecha os quarteirões, ou quando faltam casas demais.
+- **Prédios que abrem:** entram nesta ordem: taverna, loja, capela, casa, armazém e mais casas; com muralha, a casa da guarda passa na frente da capela. Taverna e capela ficam perto da praça, a loja na rua principal, o armazém perto do cais. A porta pode dar para qualquer lado (na casa da guarda, só para cima ou para baixo). No médio e no grande normais os três primeiros cabem sempre; no pequeno, o que não cabe vira casa.
+- **Capela:** a única de piso de laje, sempre de pedra.
+- **Do lado de fora:** placa na taverna e na loja; mesa comprida, mercadoria e canteiro onde sobra lugar (a mesa, em cerca de um terço das cenas); posto da guarda com fogueira perto do portão.
+- **Noite:** lanterna ao lado do chafariz e na frente da feira. Os cômodos têm luz garantida antes das lanternas de rua, que ficam com o que sobrar do teto de 40.
 
 **A cena.** O miolo de uma cidade: o mapa inteiro é rua, praça e casa, sem campo em volta. Uma rua principal atravessa o mapa e se abre numa praça com chafariz e feira. Dela saem ruas menores e becos, que separam os quarteirões. Quase todas as casas são só telhado, encostadas umas nas outras e de frente para a rua. Algumas abrem: a taverna, a loja, a capela. Serve para perseguição, emboscada no beco, briga na feira, assalto à loja e fuga pela ponte.
 

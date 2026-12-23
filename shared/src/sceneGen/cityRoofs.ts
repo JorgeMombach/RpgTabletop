@@ -73,6 +73,10 @@ const ALLEY_PENALTY = 1.5;
 /** Além disto (casas), a frente já não dá para a rua: só na falta de lugar melhor. */
 const FRONT_REACH = 2.5;
 const FAR_FRONT_WEIGHT = 3;
+/** Até onde (casas) a frente fica da rua. Em *Muitas* os quarteirões fecham (`closed`) e o miolo também tem casa. */
+const FARTHEST_FRONT = 4;
+/** Abaixo desta parte das casas pedidas, o miolo dos quarteirões também entra. */
+const LEAST_ROOFS = 0.65;
 const NEIGHBOR_BONUS = 1.2;
 /** Um vão fechado de até tantas casas entre os fundos passa. */
 const POCKET = 2;
@@ -170,12 +174,13 @@ function shutCells(solid: CellGrid, extra: ReadonlySet<number>, start: { col: nu
 }
 
 /** Enche os quarteirões com até `count` casas; `compact` (o mapa pequeno) fica só com os formatos menores. */
-export function fillBlocks(random: Random, space: RoofSpace, count: number, mood: TownMood, compact: boolean): CityRoof[] {
+export function fillBlocks(random: Random, space: RoofSpace, count: number, mood: TownMood, compact: boolean, closed: boolean): CityRoof[] {
   const { taken, solid, start } = space;
   const { cols, rows } = taken;
   const fromStreet = streetDistances(space.street);
   const fromAlley = space.alleys.count() > 0 ? streetDistances(space.alleys) : () => cols + rows;
   const frontage = (col: number, row: number) => Math.min(fromStreet(col, row), fromAlley(col, row) + ALLEY_PENALTY);
+  let farthest = closed ? cols + rows : FARTHEST_FRONT;
   const covers = random.pick(ROOF_COVERS[mood]);
   const drawing = random.int(0, ROOF_DRAWINGS - 1);
   const models = compact ? ROOF_MODELS[mood].filter(({ model }) => COMPACT_MODELS.includes(model) || model === "house") : ROOF_MODELS[mood];
@@ -204,6 +209,7 @@ export function fillBlocks(random: Random, space: RoofSpace, count: number, mood
           const frontX = facing.front.x === 0 ? middleX : facing.front.x > 0 ? col + width : col - 1;
           const frontY = facing.front.y === 0 ? middleY : facing.front.y > 0 ? row + height : row - 1;
           if (frontX < 0 || frontY < 0 || frontX >= cols || frontY >= rows || solid.get(Math.floor(frontX), Math.floor(frontY))) continue;
+          if (frontage(frontX, frontY) > farthest) continue;
           const ends = turned ? [frontage(frontX, row), frontage(frontX, row + height - 1)] : [frontage(col, frontY), frontage(col + width - 1, frontY)];
           const beside = turned
             ? roofCells.get(Math.floor(middleX), row - 1) || roofCells.get(Math.floor(middleX), row + height)
@@ -271,6 +277,10 @@ export function fillBlocks(random: Random, space: RoofSpace, count: number, mood
     const wanted: HouseModel = drawn === "inn" && inns > 0 ? "townhouse" : drawn;
     const joined = random.chance(JOINED_CHANCE[mood]);
     const model = [...new Set([wanted, ...(compact ? COMPACT_MODELS : SMALLER_MODELS)])].find((candidate) => settle(candidate, joined));
+    if (!model && farthest === FARTHEST_FRONT && roofs.length < count * LEAST_ROOFS) {
+      farthest = cols + rows;
+      continue;
+    }
     if (!model) break;
     if (model === "inn") inns++;
   }

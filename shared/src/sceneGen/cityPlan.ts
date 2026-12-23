@@ -12,7 +12,7 @@ import type { River } from "./waterGen";
 
 /**
  * O traçado da cidade (B-68, docs/design/gerador.md, *Cidade*): o marco (canal ou muralha), a rua principal de uma borda
- * curta à outra, a praça em cima dela, as ruas menores e, nos quarteirões que sobram, os quintais, o pátio e os becos.
+ * curta à outra, a praça em cima dela, as ruas menores e, nos quarteirões que sobram depois dos prédios, os quintais, o pátio e os becos (`openBlocks`).
  * Só a geometria: os prédios, os telhados e os objetos são de `city.ts`.
  *
  * As contas são feitas em `u`: casas a partir do lado oposto ao marco (`outward` diz para que lado do mapa ele fica).
@@ -94,6 +94,15 @@ export interface CityPaving {
   rects: Rect[];
 }
 
+/** O miolo dos quarteirões. */
+export interface CityBlocks {
+  /** Os becos, em retângulos retos. */
+  alleys: Rect[];
+  /** Os quintais reservados (os telhados não entram) e o pátio, que fica vazio. */
+  yards: Rect[];
+  patio: Rect | null;
+}
+
 export interface CityPlan {
   landmark: Level;
   canal: Canal | null;
@@ -104,11 +113,6 @@ export interface CityPlan {
   mainRow: number;
   mainStreets: Trail[];
   sideStreets: Trail[];
-  /** Os becos, em retângulos retos, e a terra deles. */
-  alleys: Rect[];
-  /** Os quintais reservados (os telhados não entram) e o pátio, que fica vazio. */
-  yards: Rect[];
-  patio: Rect | null;
   /** A faixa de terra ao pé da muralha. */
   wallLane: Rect | null;
   mainPaving: CityPaving;
@@ -266,9 +270,6 @@ export function planCity(random: Random, noises: OutdoorNoises, size: SizeId, co
     }
   }
 
-  const { yards, patio, alleys } = openBlocks(random, size, { taken, street: streetCells });
-  for (const alley of alleys) for (const cells of [taken, paths]) markRect(cells, alley);
-
   // O pincel do calçamento é redondo na ponta: perto da laje quem termina a rua é um retângulo.
   const trimmed = (points: readonly PlanePoint[]) =>
     canal || cityWall
@@ -276,6 +277,7 @@ export function planCity(random: Random, noises: OutdoorNoises, size: SizeId, co
       : [...points];
   const squareEnds = landmark === 0 ? [] : [rectAt(townEnd - 3, cityWall ? wallBase + WALL_DEPTH - WALL_TOWER[size] : townEnd, mainRow - 2.5, 5)];
   if (canal) squareEnds.push(rectAt(farFrom, farFrom + 3, mainRow - 2.5, 5));
+  for (const rect of squareEnds) for (const cells of [taken, streetCells]) markRect(cells, rect);
   const inTown = cityWall ? mainStreets.slice(0, 1) : mainStreets;
   return {
     landmark,
@@ -286,9 +288,6 @@ export function planCity(random: Random, noises: OutdoorNoises, size: SizeId, co
     mainRow,
     mainStreets,
     sideStreets,
-    alleys,
-    yards,
-    patio,
     wallLane: cityWall ? rectAt(townEnd, wallBase, 0, rows) : null,
     mainPaving: { lines: inTown.map(({ points }) => ({ points: trimmed(points), radius: MAIN_PAVING })), rects: [plaza, ...squareEnds] },
     sidePaving: { lines: sideStreets.map(({ points }) => ({ points, radius: SIDE_PAVING })), rects: [] },
@@ -360,8 +359,11 @@ function cityBlocks(taken: CellGrid): PlanePoint[][] {
   return blocks;
 }
 
-/** O miolo dos quarteirões: um pátio no que tiver lugar, um quintal em cada um dos outros, e um ou dois becos até a rua. */
-function openBlocks(random: Random, size: SizeId, { taken, street }: { taken: CellGrid; street: CellGrid }) {
+/**
+ * Depois dos prédios que abrem (já em `taken`): eles precisam de mais lugar. Um pátio no que tiver lugar, um quintal em cada um dos outros
+ * quarteirões, e um ou dois becos até a rua, que ficam em `taken` e `paths`. Com `closed` os quarteirões fecham: só o pátio.
+ */
+export function openBlocks(random: Random, size: SizeId, { taken, street, paths }: Pick<CityPlan, "taken" | "street" | "paths">, closed: boolean): CityBlocks {
   const { cols, rows } = taken;
   const fromStreet = streetDistances(street);
   const deep = new CellGrid(cols, rows);
@@ -380,11 +382,13 @@ function openBlocks(random: Random, size: SizeId, { taken, street }: { taken: Ce
     const hasPatio = patio !== null && cells.some(({ x, y }) => inRect(patio, x + 0.5, y + 0.5));
     const yard = hasPatio && patio ? patio : deepestYard(cells, taken, fromStreet, YARD_SIDE[size]);
     if (!yard) continue;
+    if (!hasPatio && closed) continue;
     if (!hasPatio) yards.push(yard);
     const ways = alleysFrom(random, yard, taken, street);
     const wanted = cells.length >= SECOND_ALLEY_AREA ? 2 : 1;
     alleys.push(...ways.slice(0, wanted));
   }
+  for (const alley of alleys) for (const cells of [taken, paths]) markRect(cells, alley);
   return { yards, patio, alleys };
 }
 

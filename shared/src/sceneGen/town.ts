@@ -46,8 +46,8 @@ export interface StreetSpace {
 }
 
 /**
- * Um prédio com a porta virada para a rua: acima dela a frente fica embaixo, abaixo dela em cima. Da porta sai uma
- * passagem reta até a rua, da largura dela, por onde nada mais passa. O lugar de menor `score` que serve; nenhum, `null`.
+ * Um prédio com a porta virada para a rua, para o lado que a planta olha. Da porta sai uma passagem reta até a rua, da
+ * largura dela, por onde nada mais passa. O lugar de menor `score` que serve; nenhum, `null`.
  */
 export function placeOnStreet(
   random: Random,
@@ -55,23 +55,29 @@ export function placeOnStreet(
   plan: BuildingPlan,
   score: (rect: Rect, alleyLength: number) => number,
 ): Omit<StreetBuilding, "firstRegion"> | null {
-  const down = plan.facing.y > 0;
-  const step = down ? 1 : -1;
-  const width = plan.frontWidth;
+  const { front, facing, frontWidth: width } = plan;
+  const sideways = facing.x !== 0;
+  const forward = facing.x + facing.y > 0;
+  const step = forward ? 1 : -1;
   let best: { rect: Rect; alley: Rect } | null = null;
   let bestScore = Infinity;
   for (let row = 1; row + plan.height <= taken.rows - 1; row++)
     for (let col = 1; col + plan.width <= taken.cols - 1; col++) {
       const rect: Rect = { col, row, width: plan.width, height: plan.height };
       if (!rectFits(taken, rect) || !insideFrame(rect, taken)) continue;
-      const doorCol = Math.floor(col + plan.front.x - width / 2);
-      const firstRow = down ? row + plan.height : row - 1;
-      const onStreet = (at: number) => Array.from({ length: width }, (_, aside) => street.get(doorCol + aside, at)).every(Boolean);
-      const blocked = (at: number) => at < 0 || at >= taken.rows || Array.from({ length: width }, (_, aside) => taken.get(doorCol + aside, at)).some(Boolean);
+      // `along` anda da porta para a rua; `aside`, na largura da porta.
+      const doorAside = Math.floor((sideways ? row + front.y : col + front.x) - width / 2);
+      const first = sideways ? (forward ? col + plan.width : col - 1) : forward ? row + plan.height : row - 1;
+      const cellsAt = (along: number) =>
+        Array.from({ length: width }, (_, aside) => (sideways ? { x: along, y: doorAside + aside } : { x: doorAside + aside, y: along }));
+      const end = sideways ? taken.cols : taken.rows;
+      const onStreet = (along: number) => along >= 0 && along < end && cellsAt(along).every(({ x, y }) => street.get(x, y));
+      const blocked = (along: number) => along < 0 || along >= end || cellsAt(along).some(({ x, y }) => taken.get(x, y));
       let length = 0;
-      while (!onStreet(firstRow + step * length) && !blocked(firstRow + step * length)) length++;
-      if (!onStreet(firstRow + step * length)) continue;
-      const alley: Rect = { col: doorCol, row: down ? firstRow : firstRow - length + 1, width, height: length };
+      while (!onStreet(first + step * length) && !blocked(first + step * length)) length++;
+      if (!onStreet(first + step * length)) continue;
+      const start = forward ? first : first - length + 1;
+      const alley: Rect = sideways ? { col: start, row: doorAside, width: length, height: width } : { col: doorAside, row: start, width, height: length };
       const value = score(rect, length) + random.next() * 2;
       if (value < bestScore) {
         bestScore = value;
