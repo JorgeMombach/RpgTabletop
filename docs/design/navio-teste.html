@@ -25,7 +25,7 @@
   <div class="group" id="desenho"><b>Desenho</b><button data-v="hoje">Hoje</button><button data-v="novo">Novo</button></div>
   <div class="group" id="luz"><b>Luz</b><button data-v="dia">Dia</button><button data-v="entardecer">Entardecer</button><button data-v="luar">Luar</button></div>
   <div class="group" id="zoom"><b>Zoom</b><button data-v="0">Tudo</button><button data-v="40">Longe</button><button data-v="120">Perto</button><button data-v="240">Bem de perto</button></div>
-  <div class="group" id="boca"><b>Convés</b><button data-v="2">2 fileiras</button><button data-v="3">3 fileiras</button></div>
+  <div class="group" id="tamanho"><b>Tamanho</b><button data-v="14">14 casas, 3 fileiras</button><button data-v="8">8 casas, 2 fileiras</button></div>
   <div class="group" id="mastreacao"><b>Mastros e velas</b><button data-v="baixo">Embaixo dos tokens</button><button data-v="cima">Em cima</button><button data-v="sem">Esconder</button></div>
   <div class="group" id="giro"><b>Giro</b><button data-v="0">0°</button><button data-v="45">45°</button><button data-v="90">90°</button></div>
   <div class="group" id="tokens"><b>Tokens</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
@@ -34,15 +34,15 @@
   <button id="variar">Variar</button>
   <span id="info"></span>
 </header>
-<p>Escuna de 8 casas (B-37), vista de cima, com o convés livre. Os barris, os caixotes e os dois barcos são objetos que já estão no app, com a mesma luz, para comparar a qualidade. <b>Hoje</b> mostra o barco com vela do app esticado para 8 casas. Arraste para andar, duplo clique aproxima; <b>Variar</b> sorteia a cor da cinta e da flâmula, as tábuas e as dobras do pano.</p>
+<p>Escuna de 14 casas (B-37), vista de cima, com o convés livre, e a versão pequena, de 8. Os barris, os caixotes e os barcos são objetos que já estão no app, com a mesma luz, para comparar a qualidade. <b>Hoje</b> mostra o barco com vela do app esticado para o mesmo tamanho. Arraste para andar, duplo clique aproxima; <b>Variar</b> sorteia a cor da cinta e da flâmula, as tábuas e as dobras do pano.</p>
 <div id="wrap"><canvas id="view"></canvas></div>
 <script src="objetos-2-18-glsl.js"></script>
 <script src="objetos-referencia-glsl.js"></script>
 <script src="navio-glsl.js"></script>
 <script>
-// Estado pela URL, para foto repetível: ?luz=dia&zoom=120&x=0&y=0&boca=2&foto=1 (foto=1 esconde os botões).
+// Estado pela URL, para foto repetível: ?luz=dia&zoom=120&x=0&y=0&tamanho=14&foto=1 (foto=1 esconde os botões).
 const query = new URLSearchParams(location.search);
-const state = { desenho: "novo", luz: "dia", zoom: "0", boca: "2", mastreacao: "baixo", giro: "0", tokens: "1", grid: "1", nitidez: "128" };
+const state = { desenho: "novo", luz: "dia", zoom: "0", tamanho: "14", mastreacao: "baixo", giro: "0", tokens: "1", grid: "1", nitidez: "128" };
 for (const name of Object.keys(state)) if (query.has(name)) state[name] = query.get(name);
 let shipSeed = Number(query.get("semente") ?? 11);
 let focus = query.has("x") ? [Number(query.get("x")), Number(query.get("y"))] : null;
@@ -354,8 +354,10 @@ vec2 sdHeightAt(vec2 q) {
   vec4 baked = textureLod(uShapeLin, uv, 0.0);
   return vec2((baked.r - 0.5) / 2.0, baked.g * 4.0);
 }
-#if MODE == 0
+#if MODE != 1
 ${NAVIO.TRIM}
+#endif
+#if MODE == 0
 float stored(int mat, float tone) { return (float(mat) * 16.0 + floor(tone * 15.0 + 0.5)) / 255.0; }
 // Cor base, sem textura, da parte guardada no A (material e tom).
 vec3 baseTint(float stored) {
@@ -412,9 +414,9 @@ void main() {
     // o mastro é uma coluna do convés até o alto: a sombra é uma faixa reta que afina, sem varredura
     vec2 fall = turn(uShift) * (uCast - ground);
     for (int k = 0; k < 2 + uNoUnroll; k++) {
-      vec2 foot = q - vec2(k == 0 ? 1.5 : -1.0, 0.0);
+      vec2 foot = q - vec2(mastX(k), 0.0);
       float t = clamp(dot(foot, fall) / max(dot(fall, fall), 1e-6), 0.0, 1.0);
-      shadow = max(shadow, smoothstep(-0.02 - 0.02 * t, 0.02 + 0.02 * t, mix(0.125, 0.06, t) - length(foot - fall * t)));
+      shadow = max(shadow, smoothstep(-0.02 - 0.02 * t, 0.02 + 0.02 * t, mix(0.125, 0.06, t) * bySize(1.0, 1.25) - length(foot - fall * t)));
     }
     outColor = vec4(0.0, 0.0, 0.0, shadow * 0.8 * uShadowDark);
 #else
@@ -470,7 +472,7 @@ void main() {
   // cinta pintada: os dois limites dela pela distância suave; other = a parte do outro lado do limite mais perto
   float other = exact.a, otherWeight = 0.0;
   float along = sd - flareAt(q.x);
-  if (uShip > 0.5 && along > -0.02 && along < STRAKE + 0.02 && h > 0.3 && h < 0.68 && mat != M_IRON && q.x < 3.9) {
+  if (uShip > 0.5 && along > -0.02 && along < STRAKE + 0.02 && h > 0.3 && h < 0.68 && mat != M_IRON && q.x < uHalf - 0.1) {
     float timber = stored(M_DARK, 0.4), strake = stored(M_PAINT, liveryAt(uSeed)), cap = mat == M_WOOD ? exact.a : stored(M_WOOD, 0.6);
     bool low = along < STRAKE * 0.5;
     float past = low ? along : along - STRAKE;
@@ -562,9 +564,26 @@ const LIGHTS = {
   entardecer: { sun: [-0.92, -0.25, 0.45], color: [0.58, 0.42, 0.27], ambient: [0.36, 0.3, 0.35] },
   luar: { sun: [0.4, -0.6, 0.6], color: [0.14, 0.17, 0.27], ambient: [0.06, 0.07, 0.12] },
 };
-const WORLD = { left: -7.2, top: -4.2, right: 8.2, bottom: 5.4 };
-const APP_SIZE = 8 / 2.84;  // tamanho que leva o barco com vela do app (2,84 casas) às 8 casas da escuna
-const beam = () => (state.boca === "3" ? 1.8 : 1.3);
+const SCENES = {
+  14: {
+    world: { left: -9.2, top: -4.2, right: 10.8, bottom: 6.6 },
+    boats: [[-7, 5], [-3.7, 5.1]],
+    cargo: [["rowboat", -0.24, 0, 0.92, 0], ["barrel", 1.95, -1.12, 0.8, 2], ["barrel", 3.45, 0.98, 0.7, 2], ["barrel", -5.45, -0.98, 0.7, 2], ["crates", -3.5, 1.12, 0.62, 1], ["crates", 0.6, 1.12, 0.6, 1]],
+    crew: [[-5.5, 1], [-3.5, -1], [-2.5, 1], [-1.5, -1], [-0.5, 1], [0.5, -1], [1.5, 1], [2.5, -1], [3.5, 0], [3.5, -1]],
+  },
+  8: {
+    world: { left: -7.2, top: -4.2, right: 8.2, bottom: 5.4 },
+    boats: [[-4.2, 3.6], [3.8, 3.7]],
+    cargo: [["barrel", -0.35, -0.75, 0.85, 2], ["barrel", -2.85, -0.62, 0.7, 2], ["crates", 0.95, 0.72, 0.6, 1]],
+    crew: [[-2.5, 0.5], [-1.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [1.5, 0.5], [2.5, -0.5]],
+  },
+};
+// girado, o navio precisa de um quadro tão alto quanto largo
+const worldNow = () => { const { world } = scene(); return state.giro === "0" ? world : { ...world, top: world.left, bottom: world.right }; };
+const scene = () => SCENES[state.tamanho], shipSize = () => NAVIO.SIZES[state.tamanho];
+const appSize = () => Number(state.tamanho) / 2.84;  // leva o barco com vela do app (2,84 casas) ao comprimento do navio
+// Com três fileiras o meio do casco cai no meio de uma casa, e não numa linha do grid.
+const shipAt = () => (shipSize().rows % 2 ? (state.giro === "90" ? [0.5, 0] : [0, 0.5]) : [0, 0]);
 const angle = () => (Number(state.giro) * Math.PI) / 180;
 
 // Peças assadas, por chave. O navio: caixa retangular na nitidez escolhida; os objetos do app: 96 pontos por casa.
@@ -585,7 +604,7 @@ function bake(key, kind, box, pointsPerCell, seed) {
   gl.useProgram(program);
   gl.uniform1f(at("uSeed"), (seed % 997) + 0.5);
   gl.uniform1f(at("uBevel"), box.bevel ?? 1);
-  gl.uniform1f(at("uBeam"), beam());
+  gl.uniform1f(at("uBeam"), shipSize().beam); gl.uniform1f(at("uHalf"), shipSize().half);
   gl.uniform2f(at("uCenter"), ...box.center);
   gl.uniform2f(at("uReach"), ...box.reach);
   gl.uniform2f(at("uRes"), width, height);
@@ -599,7 +618,7 @@ function bake(key, kind, box, pointsPerCell, seed) {
   bakes[key] = { shape, slope, box, bytes: width * height * 8, size: `${width} × ${height}` };
 }
 function bakeShip() {
-  const box = { center: [NAVIO.BOX.centerX, 0], reach: [NAVIO.BOX.reachX, beam() + NAVIO.BOX.margin] };
+  const { centerX, reachX, beam } = shipSize(), box = { center: [centerX, 0], reach: [reachX, beam + NAVIO.MARGIN] };
   bake("hull", "hull", box, Number(state.nitidez), shipSeed);
   bake("rig", "rig", box, Number(state.nitidez), shipSeed);
   measures.textureMB = Math.round(((bakes.hull.bytes + bakes.rig.bytes) / 1048576) * 10) / 10;
@@ -610,6 +629,7 @@ function bakeApp() { for (const [kind, [extent]] of Object.entries(APP)) bake(ki
 const TOKENS = [
   ["CA", "#7a2e2a", "#e0b34a"], ["LU", "#2f5a78", "#4aa3e0"], ["MI", "#3c5f35", "#59c06a"],
   ["P1", "#4a3d33", "#c8483c"], ["P2", "#4a3d33", "#c8483c"], ["P3", "#4a3d33", "#c8483c"],
+  ["GU", "#5a4a78", "#a884e0"], ["P4", "#4a3d33", "#c8483c"], ["P5", "#4a3d33", "#c8483c"], ["P6", "#4a3d33", "#c8483c"],
 ].map(([label, fill, ring]) => {
   const art = new OffscreenCanvas(256, 256).getContext("2d");
   const shade = art.createRadialGradient(100, 90, 10, 128, 128, 120);
@@ -627,11 +647,6 @@ const TOKENS = [
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   return texture;
 });
-// Casas do convés ocupadas (coluna e fileira do centro, no espaço do navio): capitã e aliados contra três piratas.
-const crew = () => state.boca === "3"
-  ? [[-2.5, -1], [-0.5, 1], [0.5, 0], [1.5, -1], [1.5, 1], [2.5, 0]]
-  : [[-2.5, 0.5], [-1.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [1.5, 0.5], [2.5, -0.5]];
-
 function resize() {
   const dpr = window.devicePixelRatio || 1, photo = document.body.classList.contains("photo");
   const width = photo ? window.innerWidth : Math.max(320, window.innerWidth - 34);
@@ -641,10 +656,10 @@ function resize() {
 }
 const dprNow = () => window.devicePixelRatio || 1;
 function pxPerCell() {
-  const zoom = Number(state.zoom);
+  const zoom = Number(state.zoom), WORLD = worldNow();
   return zoom ? zoom * dprNow() : Math.min(canvas.width / (WORLD.right - WORLD.left), canvas.height / (WORLD.bottom - WORLD.top));
 }
-const focusNow = () => focus ?? [(WORLD.left + WORLD.right) / 2, (WORLD.top + WORLD.bottom) / 2];
+const focusNow = () => { const WORLD = worldNow(); return focus ?? [(WORLD.left + WORLD.right) / 2, (WORLD.top + WORLD.bottom) / 2]; };
 function origin() { const px = pxPerCell(), [x, y] = focusNow(); return [x - canvas.width / px / 2, y - canvas.height / px / 2]; }
 
 function draw(now) {
@@ -660,7 +675,7 @@ function draw(now) {
     gl.uniform2f(at("uOrigin"), ox, oy); gl.uniform1f(at("uPx"), px); gl.uniform1f(at("uDpr"), dprNow());
     gl.uniform1f(at("uHeight"), canvas.height); gl.uniform2f(at("uCanvas"), canvas.width, canvas.height);
     gl.uniform3fv(at("uSun"), sun); gl.uniform3fv(at("uSunCol"), sunColor); gl.uniform3fv(at("uAmb"), light.ambient);
-    gl.uniform1f(at("uTime"), now / 1000);
+    gl.uniform1f(at("uTime"), now / 1000); gl.uniform1f(at("uHalf"), shipSize().half);
     ["uGrass", "uDirt", "uStone", "uWaterTex", "uToken", "uShapeNear", "uShapeLin", "uSlopeTex"].forEach((name, unit) => gl.uniform1i(at(name), unit));
     DETAILS.forEach(([, name], index) => gl.uniform1i(at(name), DETAIL_UNIT + index));
     gl.uniform1i(at("uUnder"), UNDER_UNIT); gl.uniform1i(at("uTex"), 1);
@@ -690,17 +705,17 @@ function draw(now) {
     const [castX, castY] = mode ? perHeight.map((value) => value * item.cast * size) : [0, 0];
     quad(at, midX - halfX + Math.min(castX, 0), midY - halfY + Math.min(castY, 0), midX + halfX + Math.max(castX, 0), midY + halfY + Math.max(castY, 0));
   };
-  const ship = { x: 0, y: 0, rot: angle(), seed: shipSeed };
-  const onDeck = ([x, y]) => [x * Math.cos(ship.rot) - y * Math.sin(ship.rot), x * Math.sin(ship.rot) + y * Math.cos(ship.rot)];
+  const [shipX, shipY] = shipAt(), ship = { x: shipX, y: shipY, rot: angle(), seed: shipSeed };
+  const onDeck = ([x, y]) => [shipX + x * Math.cos(ship.rot) - y * Math.sin(ship.rot), shipY + x * Math.sin(ship.rot) + y * Math.cos(ship.rot)];
+  const [sailboatAt, rowboatAt] = scene().boats;
   const boats = [
-    { key: "sailboat", x: -4.2, y: 3.6, seed: 48, cast: 1.3, floats: true, lean: true },
-    { key: "rowboat", x: 3.8, y: 3.7, seed: 48, cast: 0.35, floats: true },
+    { key: "sailboat", x: sailboatAt[0], y: sailboatAt[1], seed: 48, cast: 1.3, floats: true, lean: true },
+    { key: "rowboat", x: rowboatAt[0], y: rowboatAt[1], seed: 48, cast: 0.35, floats: true },
   ];
-  const cargo = [["barrel", -0.35, -0.75, 0.85, 2], ["barrel", -2.85, -0.62, 0.7, 2], ["crates", 0.95, state.boca === "3" ? 1.15 : 0.72, 0.6, 1]];
   const today = state.desenho === "hoje";
-  const deckItems = today ? [] : cargo.map(([key, x, y, size, grain]) => { const [px_, py_] = onDeck([x, y]); return { key, x: px_, y: py_, size, grain, seed: 48, rot: ship.rot, cast: APP[key][1] }; });
+  const deckItems = today ? [] : scene().cargo.map(([key, x, y, size, grain]) => { const [px_, py_] = onDeck([x, y]); return { key, x: px_, y: py_, size, grain, seed: 48, rot: ship.rot, cast: APP[key][1] }; });
   const hull = { ...ship, key: "hull", cast: 0.64, ship: 1 }, rig = { ...ship, key: "rig", cast: 2.05, ship: -1 };
-  const big = { ...ship, key: "sailboat", seed: 48, size: APP_SIZE, cast: 1.3, lean: true, floats: true };
+  const big = { ...ship, key: "sailboat", seed: 48, size: appSize(), cast: 1.3, lean: true, floats: true };
   // De baixo para cima, como no app: casco (bloco do chão), grid, objetos, mastreação, tokens.
   for (const mode of [1, 0]) for (const item of [today ? big : hull, ...boats]) piece(mode, item);
   if (state.grid === "1") screen(use(gridProgram));
@@ -708,7 +723,7 @@ function draw(now) {
   const drawRig = () => { if (!today && state.mastreacao !== "sem") piece(0, rig); };
   if (!today && state.mastreacao !== "sem") piece(2, rig);
   if (state.mastreacao === "baixo") drawRig();
-  if (state.tokens === "1") crew().forEach((cell, index) => {
+  if (state.tokens === "1") scene().crew.forEach((cell, index) => {
     const [x, y] = onDeck(cell);
     const at = use(tokenProgram);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, TOKENS[index]);
@@ -758,7 +773,7 @@ for (const name of Object.keys(state)) {
   buttons.forEach((button) => (button.onclick = () => {
     state[name] = button.dataset.v;
     if (name === "zoom") focus = state.zoom === "0" ? null : (focus ?? [0, 0]);
-    if (name === "boca" || name === "nitidez") { bakeShip(); showInfo(); }
+    if (name === "tamanho" || name === "nitidez") { bakeShip(); showInfo(); }
     mark();
   }));
 }

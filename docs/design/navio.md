@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho de 2026-12-22, **à espera da aprovação do dono**; nada disto está no app. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
+Item B-37 do [backlog](../backlog.md). Desenho de 2026-12-22, **à espera da aprovação do dono** (o estilo foi aprovado; o tamanho cresceu a pedido dele); nada disto está no app. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
 
 ## Por quê
 
@@ -8,9 +8,15 @@ O dono quer um navio cujo convés sirva de palco de combate: abordagem, tokens d
 
 ## O que é
 
-Uma escuna de 8 casas de casco (perto de 10 com o gurupés e a ponta da retranca), dois mastros e velas recolhidas, vista de cima. O casco e o convés fazem papel de chão: o grid passa por cima, os tokens andam em cima e o mestre põe barris, caixotes e o que mais quiser no convés, com os objetos de sempre.
+Uma escuna de 14 casas de casco por 3 fileiras (perto de 17 com o gurupés e a ponta da retranca), dois mastros e velas recolhidas, vista de cima. O casco e o convés fazem papel de chão: o grid passa por cima, os tokens andam em cima e o mestre põe barris, caixotes e o que mais quiser no convés, com os objetos de sempre.
 
-Na escuna as velas ficam presas a retrancas que correm ao comprido, no meio do navio, e não a vergas atravessadas. Recolhidas, elas ocupam uma faixa fina na linha do meio. No convés de duas fileiras essa faixa cai em cima de uma linha do grid, entre as fileiras, e quase não encosta nos tokens.
+Na escuna as velas ficam presas a retrancas que correm ao comprido, no meio do navio, e não a vergas atravessadas. Recolhidas, elas ocupam uma faixa fina na linha do meio. Com três fileiras, a faixa, a gaiuta e as escotilhas ficam na do meio, e as duas dos lados correm livres da popa à proa.
+
+A mesma forma dá uma versão **pequena, de 8 casas por 2 fileiras**, em que a faixa cai numa linha do grid, entre as fileiras.
+
+### Por que 14 casas
+
+A primeira versão tinha 8 casas, e o dono achou pequena ("um caiaque tunado"). Com a casa valendo 1,5 m, 8 casas são 12 m; uma escuna de dois mastros tem perto de 20 a 30 m de convés. A opção de 3 fileiras no casco de 8 casas ficava gorda (2,2 vezes mais comprida que larga) e saiu. Com 14 casas a proporção é de 3,9. As tábuas, os barris e o timão continuam na escala dos tokens: o navio cresceu em espaço, não em zoom.
 
 ### Não metas
 
@@ -22,8 +28,8 @@ Na escuna as velas ficam presas a retrancas que correm ao comprido, no meio do n
 
 | | A. Objeto em pedaços (proa, meio, popa) | B. Objeto assado maior | C. Convés como piso | **D. Peça do mapa, assada em textura própria (recomendado)** |
 |---|---|---|---|---|
-| **Nitidez** | Boa (96 pontos por casa), com risco de emenda à mostra entre os pedaços | Ruim com o que existe: o lugar maior do atlas tem 328 px para 3,4 casas; esticado a 8 casas sobram 34 pontos por casa | Tábuas ótimas, mas a borda segue pontos de 1/4 de casa: a proa sai facetada | Ótima: 128 pontos por casa, só com o detalhe fino calculado na hora |
-| **Placa integrada** | Três lugares grandes do atlas, disputados com os outros objetos | Lugar novo no atlas para um tipo só; com muitos objetos na tela a nitidez dele cai junto | O mais barato | Textura própria de 9,2 MB por navio, preparada uma vez |
+| **Nitidez** | Boa (96 pontos por casa), com risco de emenda à mostra entre os pedaços | Ruim com o que existe: o lugar maior do atlas tem 328 px para 3,4 casas; esticado a 14 casas sobram perto de 20 pontos por casa | Tábuas ótimas, mas a borda segue pontos de 1/4 de casa: a proa sai facetada | Ótima: 128 pontos por casa, só com o detalhe fino calculado na hora |
+| **Placa integrada** | Três lugares grandes do atlas, disputados com os outros objetos | Lugar novo no atlas para um tipo só; com muitos objetos na tela a nitidez dele cai junto | O mais barato | Textura própria de 19,4 MB por navio (9,2 na pequena), preparada uma vez |
 | **Grid no convés** | Não aparece: os objetos ficam por cima do grid | Não aparece | Aparece | Aparece: o casco entra no bloco do chão, como a ponte |
 | **Tokens e objetos em cima** | Funciona, mas o objeto depende da ordem da lista, e clicar no convés pega o navio | Igual | Funciona | Funciona; o navio só é escolhido com a ferramenta dele |
 | **Paredes no convés** | Ficam escondidas embaixo do navio | Igual | Aparecem | Aparecem |
@@ -32,7 +38,7 @@ Na escuna as velas ficam presas a retrancas que correm ao comprido, no meio do n
 
 **Recomendado: o D.** É o caminho que as pontes já provaram: uma peça do mapa com lista própria, desenhada no chão. Os caminhos A e B perdem o grid no convés, que é justamente o que um palco de combate precisa. O C não faz proa, não gira e não se move.
 
-O limite de nitidez que preocupava no backlog vinha de guardar o desenho num quadrado. O navio é comprido e estreito: numa caixa retangular, a nitidez de 128 pontos por casa cabe em 1370 × 441 px por peça.
+O limite de nitidez que preocupava no backlog vinha de guardar o desenho num quadrado. O navio é comprido e estreito: numa caixa retangular, a nitidez de 128 pontos por casa cabe em 2240 × 569 px por peça (1370 × 441 na pequena).
 
 ## Como fica
 
@@ -43,16 +49,16 @@ O limite de nitidez que preocupava no backlog vinha de guardar o desenho num qua
 
 ### Dados e ações (proposta)
 
-- `ships: Ship[]` por cena: `{ id, kind: "schooner", col, row, rotation, seed, beam: 2 | 3, rigging: boolean }`.
+- `ships: Ship[]` por cena: `{ id, kind: "schooner", col, row, rotation, seed, size: "large" | "small", rigging: boolean }`.
 - `ship:add`, `ship:update` e `ship:remove`, só do mestre, validadas no servidor.
-- Até **4 navios** por cena (perto de 37 MB de textura com todos na tela).
+- Até **4 navios** por cena (perto de 78 MB de textura com quatro grandes na tela; medir na placa alvo antes de fechar o número).
 - Arquivo de sessão: lista opcional. Arquivo antigo abre sem navio, como já acontece com as pontes (`b.bridges ?? []` em `session-file.ts`).
 - Trocar o grid não apaga o navio. *Limpar campo* apaga.
 - Os jogadores veem o navio como veem o piso e as pontes, por baixo da névoa.
 
 ### Interface (proposta)
 
-Ferramenta **Navio** no painel *Construir*: clicar põe o navio, com a prévia antes; arrastar move, a alça gira, e o painel tem *Convés* (2 ou 3 fileiras), *Mastros e velas* (mostrar ou esconder) e *Variar*. No giro de 0°, 90°, 180° e 270° as tábuas acompanham as casas; nos outros o navio aparece torto em relação ao grid, e tudo continua funcionando.
+Ferramenta **Navio** no painel *Construir*: clicar põe o navio, com a prévia antes; arrastar move, a alça gira, e o painel tem *Tamanho* (14 ou 8 casas), *Mastros e velas* (mostrar ou esconder) e *Variar*. No giro de 0°, 90°, 180° e 270° as tábuas acompanham as casas; nos outros o navio aparece torto em relação ao grid, e tudo continua funcionando. O encaixe no grid depende do tamanho: com três fileiras, o meio do casco cai no meio de uma casa; com duas, numa linha.
 
 ### Desenho
 
@@ -68,31 +74,33 @@ Na página de teste, no notebook com placa integrada (AMD Radeon), 1920 × 1080:
 
 | | |
 |---|---|
-| Preparo do casco e da mastreação a 128 pontos por casa | ~17 ms cada, uma vez por navio |
-| Idem a 96 / a 48 pontos por casa | ~12 ms / ~5 ms cada |
-| Memória a 128 / a 96 / a 48 | 9,2 / 5,2 / 1,3 MB por navio |
+| Preparo a 128 pontos por casa, escuna de 14 casas | casco ~40 ms, mastreação ~28 ms, uma vez por navio |
+| Idem a 96 / a 48 pontos por casa | ~20 e ~16 ms / ~8 e ~7 ms |
+| Preparo da pequena a 128 | ~17 ms cada |
+| Memória da grande a 128 / a 96 / a 48 | 19,4 / 10,9 / 2,7 MB por navio |
+| Memória da pequena a 128 | 9,2 MB |
 | Compilação da forma do casco / da mastreação | 1,4 s / 1,0 s (o combinado no projeto é até 3 s) |
 | Compilação do programa que desenha as peças | **5,5 s** |
-| Um desenho da cena inteira da página | ~9 ms com a escuna; ~10 ms com o barco de hoje esticado |
+| Um desenho da cena inteira da página | ~15 ms com a escuna de 14 casas; ~13,5 ms com o barco de hoje esticado para 14; ~11 ms com a pequena |
 
 - O tempo por desenho é da página toda (água, barcos, tokens) e só serve para comparar um com o outro. Não é medição do app.
-- Os ~34 ms de preparo passam de um quadro (16,7 ms). No app, preparar uma peça por quadro ainda dá dois quadros longos ao pôr o navio. Se incomodar, o preparo pode ser feito em faixas.
+- Os ~68 ms de preparo da grande passam de quatro quadros (16,7 ms cada). No app o preparo deve ser feito em faixas, para não engasgar ao pôr o navio. Se a memória ou o preparo pesarem, 96 pontos por casa cortam quase metade.
 - **Pendente para o app:** baixar os 5,5 s do programa de desenho. Boa parte é a cor de todos os materiais, e o navio usa só cinco deles.
 
 ## Página de teste
 
 `npm run paginas` e abrir <http://127.0.0.1:5197/navio-teste.html>. A primeira abertura leva alguns segundos compilando.
 
-- **Hoje** mostra o barco com vela do app esticado para 8 casas; **Novo**, a escuna.
+- **Hoje** mostra o barco com vela do app esticado para o tamanho do navio; **Novo**, a escuna.
 - Os barris e caixotes no convés e os dois barcos na água são objetos do app, com a mesma luz, para comparar.
-- *Convés*, *Mastros e velas* e *Pontos por casa* mostram as opções das escolhas abaixo.
+- *Tamanho*, *Mastros e velas* e *Pontos por casa* mostram as opções das escolhas abaixo.
 
-Conferido pelo checklist da skill `objeto-novo`: de longe (40 px por casa) e de perto (240), dia, entardecer e luar, cinco sementes, giros de 0°, 45° e 90°, sem erro da placa.
+Conferido pelo checklist da skill `objeto-novo`: de longe (40 px por casa) e de perto (240), dia, entardecer e luar, cinco sementes (11, 77, 5, 3 e 42), giros de 0°, 45° e 90°, sem erro da placa.
 
 ## Escolhas do dono
 
 1. **Caminho:** peça do mapa (D)? *Recomendado: sim.*
-2. **Convés:** duas fileiras têm a proporção de uma escuna e cerca de 12 casas para tokens; três fileiras dão cerca de 18, com o casco mais gordo e a retranca em cima da fileira do meio. *Recomendado: duas como padrão e três como opção; a forma já faz as duas.*
+2. **Tamanho:** 14 casas por 3 fileiras. *Decidido em 2026-12-22 (o dono pediu maior).* Falta escolher se a pequena, de 8 casas, entra junto. *Recomendado: sim; a forma já faz as duas.*
 3. **Mastros e velas:** embaixo dos tokens, em cima ou escondidos? *Recomendado: embaixo, com a opção de esconder. Em cima é mais fiel, mas cobre tokens.*
 4. **Mover o navio leva junto os tokens e objetos do convés?** *Recomendado: não na primeira versão. É outra função, com desfazer e permissões próprias.*
 
@@ -108,7 +116,7 @@ Conferido pelo checklist da skill `objeto-novo`: de longe (40 px por casa) e de 
 > **ADR-NN — Navio como peça do mapa, com o convés no chão**
 >
 > - **Estado:** proposta (2026-12-22). Só entra em `docs/adr/` se o dono aprovar.
-> - **Contexto:** o navio é grande (8 casas ou mais) e o convés é palco de combate: precisa do grid, de tokens e de objetos por cima, e de ser movido e girado inteiro. Os objetos ficam por cima do grid e dividem um atlas feito para até 3,4 casas; o piso não gira, não se move e tem borda de 1/4 de casa.
+> - **Contexto:** o navio é grande (14 casas; 8 na versão pequena) e o convés é palco de combate: precisa do grid, de tokens e de objetos por cima, e de ser movido e girado inteiro. Os objetos ficam por cima do grid e dividem um atlas feito para até 3,4 casas; o piso não gira, não se move e tem borda de 1/4 de casa.
 > - **Decisão:** o navio é uma peça do mapa com lista própria por cena (`ships`), como as pontes. A forma é assada em duas peças, casco e mastreação, cada uma numa textura retangular só dela, fora do atlas dos objetos. O casco é desenhado na saída do chão, embaixo do grid; a mastreação, depois dos objetos de baixo.
 > - **Alternativas:** objeto em pedaços; objeto assado maior no atlas; convés como material do piso (comparação em `docs/design/navio.md`).
-> - **Consequências:** o convés funciona como qualquer chão, sem regra nova para tokens, paredes ou objetos. Custa ações, ferramenta e passe novos, e 9,2 MB de textura por navio na tela. O galeão reaproveita o mesmo caminho com outra forma. O navio não balança e, na primeira versão, não carrega o que está em cima.
+> - **Consequências:** o convés funciona como qualquer chão, sem regra nova para tokens, paredes ou objetos. Custa ações, ferramenta e passe novos, e até 19,4 MB de textura por navio na tela. O galeão reaproveita o mesmo caminho com outra forma. O navio não balança e, na primeira versão, não carrega o que está em cima.
