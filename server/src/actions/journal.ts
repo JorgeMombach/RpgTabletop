@@ -7,9 +7,21 @@ import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 
 /** Uma linha: espaços repetidos viram um. */
-const line = (raw: unknown, max: number) => (typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, max + 1) : "");
+const line = (raw: unknown, max: number) =>
+  typeof raw === "string"
+    ? raw
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, max + 1)
+    : "";
 /** Texto corrido: mantém as quebras de linha (no formato \n), tira o espaço das pontas. */
-const block = (raw: unknown, max: number) => (typeof raw === "string" ? raw.replace(/\r\n?/g, "\n").trim().slice(0, max + 1) : "");
+const block = (raw: unknown, max: number) =>
+  typeof raw === "string"
+    ? raw
+        .replace(/\r\n?/g, "\n")
+        .trim()
+        .slice(0, max + 1)
+    : "";
 
 /** Confere uma entrada como o mestre a mandou (ação ou arquivo de sessão). Vazios e falsos ficam ausentes. */
 export function parseJournalEntry(raw: unknown): Omit<JournalEntry, "id" | "updatedAt"> {

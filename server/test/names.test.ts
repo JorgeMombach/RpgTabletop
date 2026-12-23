@@ -35,6 +35,9 @@ describe("numeração dos mobs", () => {
     const [, lobo2] = idsOf(await act(g, "mob:addFromTemplate", { templateId: tpl, qty: 2 }));
     await act(g, "mob:remove", { id: lobo2 });
     await act(g, "mob:addFromTemplate", { templateId: tpl, qty: 1 });
-    assert.deepEqual(names().filter((n) => n.startsWith("Lobo")), ["Lobo 1", "Lobo 3"]);
+    assert.deepEqual(
+      names().filter((n) => n.startsWith("Lobo")),
+      ["Lobo 1", "Lobo 3"],
+    );
   });
 });

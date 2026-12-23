@@ -26,7 +26,9 @@ const RUNG_STEP = 0.28;
 const SPIRAL_STEPS = 12;
 const SPIRAL_PILLAR = 0.2;
 
-const toPixels = (grid: Grid) => (point: LightPoint): [number, number] => [grid.offsetX + point.x * grid.cellPx, grid.offsetY + point.y * grid.cellPx];
+const toPixels =
+  (grid: Grid) =>
+  (point: LightPoint): [number, number] => [grid.offsetX + point.x * grid.cellPx, grid.offsetY + point.y * grid.cellPx];
 
 /** Ponto e direção da linha do meio em `u` (direção pela diferença entre dois pontos vizinhos). */
 function frameAt(path: ReturnType<typeof stairPath>, u: number): { point: LightPoint; side: LightPoint } {
@@ -85,7 +87,10 @@ function flatLines(stair: StairShapeData, grid: Grid): number[][] {
     for (let index = 0; index < SPIRAL_STEPS; index++) {
       const angle = start + (index / SPIRAL_STEPS) * Math.PI * 2 * 0.88;
       const direction = { x: Math.cos(angle), y: Math.sin(angle) };
-      lines.push([...px({ x: first.x + direction.x * radius * SPIRAL_PILLAR, y: first.y + direction.y * radius * SPIRAL_PILLAR }), ...px({ x: first.x + direction.x * radius, y: first.y + direction.y * radius })]);
+      lines.push([
+        ...px({ x: first.x + direction.x * radius * SPIRAL_PILLAR, y: first.y + direction.y * radius * SPIRAL_PILLAR }),
+        ...px({ x: first.x + direction.x * radius, y: first.y + direction.y * radius }),
+      ]);
     }
     return lines;
   }
@@ -150,7 +155,13 @@ export function StairLayer({
           const stair = shown(raw);
           return (
             <Group key={stair.id} listening={false}>
-              <Line points={outline(stair, grid)} closed fill={STAIR_FLAT_COLOR[stair.material]} stroke={STAIR_LINE_COLOR[stair.material]} strokeWidth={1.5 / scale} />
+              <Line
+                points={outline(stair, grid)}
+                closed
+                fill={STAIR_FLAT_COLOR[stair.material]}
+                stroke={STAIR_LINE_COLOR[stair.material]}
+                strokeWidth={1.5 / scale}
+              />
               {flatLines(stair, grid).map((points, index) => (
                 <Line key={index} points={points} stroke={STAIR_LINE_COLOR[stair.material]} strokeWidth={1 / scale} opacity={0.75} />
               ))}
@@ -158,7 +169,15 @@ export function StairLayer({
           );
         })}
       {draft && draft.points.length >= 2 && (
-        <Line points={outline(draft, grid)} closed fill={draftOnGpu ? undefined : "rgba(216,180,122,0.18)"} stroke="#d8b47a" strokeWidth={(draftOnGpu ? 1.5 : 2) / scale} dash={[6 / scale, 4 / scale]} listening={false} />
+        <Line
+          points={outline(draft, grid)}
+          closed
+          fill={draftOnGpu ? undefined : "rgba(216,180,122,0.18)"}
+          stroke="#d8b47a"
+          strokeWidth={(draftOnGpu ? 1.5 : 2) / scale}
+          dash={[6 / scale, 4 / scale]}
+          listening={false}
+        />
       )}
       {draft && draft.shape === "path" && (
         <>

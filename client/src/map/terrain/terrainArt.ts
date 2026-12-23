@@ -89,7 +89,15 @@ const wrapped = (value: number, period: number | undefined) => (period ? ((value
  * Detalhe de uma área quadrada de `cells` casas a partir de (firstCol, firstRow). Com `period`, o sorteio de cada casa
  * usa a posição módulo o período: o que passa da borda de um lado é igual ao que entra do outro (ladrilho que emenda).
  */
-function drawDetailArea(ctx: CanvasRenderingContext2D, kind: DetailKind, firstCol: number, firstRow: number, cells: number, pixelsPerCell: number, period?: number) {
+function drawDetailArea(
+  ctx: CanvasRenderingContext2D,
+  kind: DetailKind,
+  firstCol: number,
+  firstRow: number,
+  cells: number,
+  pixelsPerCell: number,
+  period?: number,
+) {
   const scale = pixelsPerCell / 40;
   if (kind === "stone") return drawSlabs(ctx, firstCol, firstRow, cells, pixelsPerCell, period);
   // Folga em volta: o que nasce fora e entra na área. No ladrilho, 2 casas (uma rachadura anda mais de uma).
@@ -180,7 +188,12 @@ function drawSlabs(ctx: CanvasRenderingContext2D, firstCol: number, firstRow: nu
       const right = joint(row, k + 1);
       const y0 = row * height;
       const y1 = y0 + height;
-      const quad = [toPixels(left.x, y0 + left.top), toPixels(right.x, y0 + right.top), toPixels(right.x, y1 + right.bottom), toPixels(left.x, y1 + left.bottom)];
+      const quad = [
+        toPixels(left.x, y0 + left.top),
+        toPixels(right.x, y0 + right.top),
+        toPixels(right.x, y1 + right.bottom),
+        toPixels(left.x, y1 + left.bottom),
+      ];
       const rand = seeded(KIND_SEED.stone + 1, wrapped(row, rowPeriod), wrapped(k, jointPeriod));
       ctx.beginPath();
       quad.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));

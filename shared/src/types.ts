@@ -401,7 +401,22 @@ export type RollKind = "attack" | "damage" | "heal";
  * Efeito de ataque no mapa (B-30, docs/design/ataques.md): só desenho, o app não aplica nada (ADR-06).
  * Elemento: os 13 tipos de dano do 5e mais cura. Forma: como o efeito vai do atacante ao alvo.
  */
-export const ATTACK_ELEMENTS = ["corte", "perfuracao", "impacto", "fogo", "frio", "relampago", "acido", "veneno", "necrotico", "radiante", "forca", "trovao", "psiquico", "cura"] as const;
+export const ATTACK_ELEMENTS = [
+  "corte",
+  "perfuracao",
+  "impacto",
+  "fogo",
+  "frio",
+  "relampago",
+  "acido",
+  "veneno",
+  "necrotico",
+  "radiante",
+  "forca",
+  "trovao",
+  "psiquico",
+  "cura",
+] as const;
 export type AttackElement = (typeof ATTACK_ELEMENTS)[number];
 export const ATTACK_FORMS = ["golpe", "projetil", "feixe", "toque"] as const;
 export type AttackForm = (typeof ATTACK_FORMS)[number];

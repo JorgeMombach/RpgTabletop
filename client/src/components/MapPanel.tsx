@@ -1,4 +1,19 @@
-import { ActionIcon, Button, Checkbox, ColorInput, FileButton, Group, Input, NumberInput, Paper, SegmentedControl, Slider, Stack, Text, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Button,
+  Checkbox,
+  ColorInput,
+  FileButton,
+  Group,
+  Input,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Slider,
+  Stack,
+  Text,
+  Tooltip,
+} from "@mantine/core";
 import { geometryOf, GRID_KINDS, isHex, LIMITS, TABLE_STYLES, type GridInput, type GridKind, type MapConfig, type TableStyle } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { act } from "../actions";
@@ -37,7 +52,12 @@ async function switchGrid(grid: GridKind, t: ReturnType<typeof useT>) {
       Object.keys(fog?.revealed ?? {}).length > 0 ||
       Object.keys(fog?.explored ?? {}).length > 0);
   if (loses) {
-    const ok = await confirmAction({ title: t("mapPanel.gridSwitchTitle"), message: t("mapPanel.gridSwitchMessage"), confirmLabel: t("mapPanel.gridSwitch"), danger: true });
+    const ok = await confirmAction({
+      title: t("mapPanel.gridSwitchTitle"),
+      message: t("mapPanel.gridSwitchMessage"),
+      confirmLabel: t("mapPanel.gridSwitch"),
+      danger: true,
+    });
     if (!ok) return;
   }
   void act("battle:grid", { grid });
@@ -241,7 +261,15 @@ export function MapPanel({ map }: { map: MapConfig & { hasImage: boolean } }) {
       )}
 
       <Input.Wrapper label={t(hex ? "mapPanel.cellHex" : "mapPanel.cell", { px: local.cellPx.toFixed(1) })}>
-        <Slider mt={6} min={0} max={CELL_STEPS} step={1} label={null} value={cellToSlider(local.cellPx)} onChange={(v) => change({ cellPx: sliderToCell(v) })} />
+        <Slider
+          mt={6}
+          min={0}
+          max={CELL_STEPS}
+          step={1}
+          label={null}
+          value={cellToSlider(local.cellPx)}
+          onChange={(v) => change({ cellPx: sliderToCell(v) })}
+        />
       </Input.Wrapper>
       <Group grow gap="md">
         <Input.Wrapper label={<Abbr title={t("mapPanel.offsetXTitle")}>{t("mapPanel.offsetX")}</Abbr>}>

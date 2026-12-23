@@ -119,7 +119,13 @@ export function HpControl({ c }: { c: Combatant }) {
             </Badge>
             {/* Levantar = cura de 1 (zera os testes contra a morte); curar mais também levanta. */}
             <Tooltip label={t("hp.raiseTip")} multiline w={240}>
-              <Button size="compact-xs" variant="light" color="copper" leftSection={<IconArrowBigUpLine size={12} />} onClick={() => void act("hp:change", { id: c.id, delta: 1 })}>
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="copper"
+                leftSection={<IconArrowBigUpLine size={12} />}
+                onClick={() => void act("hp:change", { id: c.id, delta: 1 })}
+              >
                 {t("hp.raise")}
               </Button>
             </Tooltip>

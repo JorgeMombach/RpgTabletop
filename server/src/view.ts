@@ -1,4 +1,27 @@
-import { cellsAroundPoint, cellsAroundPointIn, geometryOf, inRows, isRevealed, type GridKind, type ClientState, type Combatant, type CombatantView, type CombatState, type Drawing, type FogState, type GridPos, type HostInfo, type JournalEntry, type LogEntry, type MapConfig, type MapEffect, type MapChest, type MapProp, type MapTorch, type Wall } from "@rpg/shared";
+import {
+  cellsAroundPoint,
+  cellsAroundPointIn,
+  geometryOf,
+  inRows,
+  isRevealed,
+  type GridKind,
+  type ClientState,
+  type Combatant,
+  type CombatantView,
+  type CombatState,
+  type Drawing,
+  type FogState,
+  type GridPos,
+  type HostInfo,
+  type JournalEntry,
+  type LogEntry,
+  type MapConfig,
+  type MapEffect,
+  type MapChest,
+  type MapProp,
+  type MapTorch,
+  type Wall,
+} from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { currentSight } from "./sight";
 
@@ -140,16 +163,16 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
 
   const mobs = gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant));
   // NPC já encontrado continua à vista, mesmo sem ninguém por perto.
-  const npcs = gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || (fog.enabled && fog.vision && fog.foundNpcs.includes(c.id))));
+  const npcs = gm
+    ? game.battle.npcs
+    : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || (fog.enabled && fog.vision && fog.foundNpcs.includes(c.id))));
   // Efeito desligado fica guardado só para o mestre (E19).
   const effects = gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
   const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
   const seenEffects = new Set(effects.map((e) => e.id));
 
-  const players = [...store.players.values()]
-    .map(toPublic)
-    .sort((a, b) => Number(b.role === "gm") - Number(a.role === "gm") || a.name.localeCompare(b.name));
+  const players = [...store.players.values()].map(toPublic).sort((a, b) => Number(b.role === "gm") - Number(a.role === "gm") || a.name.localeCompare(b.name));
 
   return {
     self: toPublic(player),
@@ -182,7 +205,10 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       currents: game.battle.currents,
       // A disputa do loot vai para todos (o baú abre na tela de cada um).
       // ...mas só de baú que a pessoa recebe (coberto pela névoa, nem a disputa nem o resultado chegam).
-      lootCount: store.lootCount && seesChest(store.lootCount.chestId) ? { chestId: store.lootCount.chestId, remainingMs: Math.max(0, store.lootCount.endsAt - Date.now()), wants: store.lootCount.wants } : null,
+      lootCount:
+        store.lootCount && seesChest(store.lootCount.chestId)
+          ? { chestId: store.lootCount.chestId, remainingMs: Math.max(0, store.lootCount.endsAt - Date.now()), wants: store.lootCount.wants }
+          : null,
       lootResults: store.lootResults && seesChest(store.lootResults.chestId) ? store.lootResults : null,
       weather: game.battle.weather,
       fog,
@@ -258,5 +284,14 @@ export function journalFor(store: Store, player: ServerPlayer): JournalEntry[] {
   if (player.role === "gm") return store.game.journal;
   return store.game.journal
     .filter((e) => e.shared)
-    .map(({ id, title, tag, text, shared, done, day, updatedAt }) => ({ id, title, tag, text, shared, updatedAt, ...(done && { done }), ...(day !== undefined && { day }) }));
+    .map(({ id, title, tag, text, shared, done, day, updatedAt }) => ({
+      id,
+      title,
+      tag,
+      text,
+      shared,
+      updatedAt,
+      ...(done && { done }),
+      ...(day !== undefined && { day }),
+    }));
 }

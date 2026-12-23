@@ -127,7 +127,14 @@ export function generateForest(seed: number, size: SizeId, cols: number, rows: n
   };
 
   const placer = createPropPlacer(random, [], walkable, arena);
-  plantGroves(random, placer, { cols, rows, density: woods, entries: FOREST_GROVE, budget: GROVE_BUDGETS[size][levels.trees], attemptsPerCell: GROVE_ATTEMPTS_PER_CELL });
+  plantGroves(random, placer, {
+    cols,
+    rows,
+    density: woods,
+    entries: FOREST_GROVE,
+    budget: GROVE_BUDGETS[size][levels.trees],
+    attemptsPerCell: GROVE_ATTEMPTS_PER_CELL,
+  });
   const groups = Math.round((cols * rows * CLUTTER_GROUPS_PER_100[levels.clutter]) / 100);
   scatterClutter(random, placer, { cols, rows, woods, paths: trailCells, arena, arenaFriendly: ARENA_FRIENDLY }, FOREST_CLUTTER, groups);
 
@@ -160,4 +167,3 @@ export function generateForest(seed: number, size: SizeId, cols: number, rows: n
   }
   return scene;
 }
-

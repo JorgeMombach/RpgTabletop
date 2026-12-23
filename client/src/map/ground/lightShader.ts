@@ -105,7 +105,6 @@ float blockerTop(vec4 span) { return span.w < span.x - 0.005 ? span.x : -99.0; }
 float stepJitter() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }
 `;
 
-
 /** Luz de uma tocha dentro do recorte dela: cai devagar, tremula e tem a cor da chama (somada, pela metade). */
 /**
  * A marcha da tocha no mapa de alturas (docs/design/sombras.md), dividida entre a tocha e a luz dos efeitos: usa
@@ -233,7 +232,6 @@ void main() {
   // zero e cor acesa, o navegador pode zerar o brilho ao copiar a imagem. Com a mistura "tela", dá o mesmo resultado.
   outColor = vec4(color, clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0));
 }`;
-
 
 /**
  * Sombra do sol ou da lua de objetos e tokens (docs/design/sombras.md), na máscara de sombra (pela maior): do ponto,

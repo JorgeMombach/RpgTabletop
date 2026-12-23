@@ -1,5 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { cellsInsideFrame, EFFECT_PRESETS, effectMovable, geometryOf, LIMITS, isColor, type Combatant, type EffectDamage, type EffectPreset, type EffectState, type GridPos, type MapEffect } from "@rpg/shared";
+import {
+  cellsInsideFrame,
+  EFFECT_PRESETS,
+  effectMovable,
+  geometryOf,
+  LIMITS,
+  isColor,
+  type Combatant,
+  type EffectDamage,
+  type EffectPreset,
+  type EffectState,
+  type GridPos,
+  type MapEffect,
+} from "@rpg/shared";
 import { allCombatants, byId, removeFromOrder } from "../combat";
 import { normalizeExpression } from "../dice";
 import type { ServerPlayer, Store } from "../store";
@@ -362,4 +375,3 @@ export const effectHandlers: HandlerMap = {
     store.game.battle.effects = store.game.battle.effects.filter((x) => x !== e);
   },
 };
-

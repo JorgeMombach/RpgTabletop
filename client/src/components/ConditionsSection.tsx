@@ -47,7 +47,10 @@ export function ConditionsSection({ c, editable }: { c: CombatantView; editable:
       {c.conditions.length > 0 && (
         <Group gap={6}>
           {c.conditions.map((k) => (
-            <Tooltip key={k.id} label={k.rounds === null ? t("conditions.noDuration") : `${t("conditions.left", { n: k.rounds })} ${t("conditions.roundsTip")}`}>
+            <Tooltip
+              key={k.id}
+              label={k.rounds === null ? t("conditions.noDuration") : `${t("conditions.left", { n: k.rounds })} ${t("conditions.roundsTip")}`}
+            >
               <Badge
                 variant="light"
                 // Concentração em bronze; as demais em verde-cobre (guia visual E20).

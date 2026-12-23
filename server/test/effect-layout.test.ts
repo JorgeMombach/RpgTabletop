@@ -10,7 +10,10 @@ const area = (kind: Area["kind"], feet: number, angle = 0): Area => ({ kind, ori
 
 describe("conta dos efeitos", () => {
   it("fogo ilumina laranja até 5 casas; escuridão escurece; desligado não mexe na luz", () => {
-    assert.deepEqual(effectLook({ preset: "fire", active: true }), { emit: { color: [1, 0.55, 0.22], strength: 1.5, reach: 5, flicker: "fire" }, darkens: false });
+    assert.deepEqual(effectLook({ preset: "fire", active: true }), {
+      emit: { color: [1, 0.55, 0.22], strength: 1.5, reach: 5, flicker: "fire" },
+      darkens: false,
+    });
     assert.deepEqual(effectLook({ preset: "darkness", active: true }), { emit: null, darkens: true });
     assert.deepEqual(effectLook({ preset: "fire", active: false }), { emit: null, darkens: false });
     assert.deepEqual(effectLook({ preset: "web", active: true }), { emit: null, darkens: false });

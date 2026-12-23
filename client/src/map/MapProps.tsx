@@ -98,7 +98,21 @@ export function propSpot(x: number, y: number, g: Pick<MapConfig, "cellPx" | "of
  * centro. Com a ferramenta Objetos, o mestre arrasta (Shift encaixa no centro da casa) e clica para escolher.
  * Em `memo`: pôr ou mexer num objeto redesenha só ele, não a camada inteira.
  */
-const PropNode = memo(function PropNode({ p, grid, scale, editing, faded, drawnByGpu }: { p: MapProp; grid: MapConfig; scale: number; editing: boolean; faded: boolean; drawnByGpu: boolean }) {
+const PropNode = memo(function PropNode({
+  p,
+  grid,
+  scale,
+  editing,
+  faded,
+  drawnByGpu,
+}: {
+  p: MapProp;
+  grid: MapConfig;
+  scale: number;
+  editing: boolean;
+  faded: boolean;
+  drawnByGpu: boolean;
+}) {
   const onPick = () => useApp.setState({ selectedPropId: p.id });
   const { x, y } = centerOf(p, grid);
   const side = PROP_EXTENT[p.kind] * 2 * grid.cellPx * p.size;
@@ -152,7 +166,12 @@ const PropNode = memo(function PropNode({ p, grid, scale, editing, faded, drawnB
       onTransform={(e) => {
         if (!drawnByGpu) return;
         const node = e.target;
-        movePropDraft(p.id, { col: (node.x() - grid.offsetX) / grid.cellPx, row: (node.y() - grid.offsetY) / grid.cellPx, size: p.size * node.scaleX(), rotation: node.rotation() });
+        movePropDraft(p.id, {
+          col: (node.x() - grid.offsetX) / grid.cellPx,
+          row: (node.y() - grid.offsetY) / grid.cellPx,
+          size: p.size * node.scaleX(),
+          rotation: node.rotation(),
+        });
       }}
       onDragEnd={(e) => {
         window.setTimeout(() => (dragged.current = false), 0);
@@ -209,17 +228,7 @@ interface PropLayerProps {
  * à toa engasgava a visão. Com vento (fora da edição, sem *Reduzir efeitos* e se o aparelho aguenta), as plantas
  * balançam (`PlantWind.tsx`).
  */
-export const MapPropLayer = memo(function MapPropLayer({
-  props,
-  grid,
-  scale,
-  layer,
-  editing,
-  selectedId,
-  tokens,
-  weather,
-  gpu,
-}: PropLayerProps) {
+export const MapPropLayer = memo(function MapPropLayer({ props, grid, scale, layer, editing, selectedId, tokens, weather, gpu }: PropLayerProps) {
   const list = props.filter((p) => p.above === (layer === "above"));
   const tr = useRef<Konva.Transformer>(null);
   const layerRef = useRef<Konva.Layer>(null);
@@ -277,7 +286,17 @@ export const MapPropLayer = memo(function MapPropLayer({
 }, samePropLayer);
 
 function samePropLayer(a: PropLayerProps, b: PropLayerProps): boolean {
-  return a.props === b.props && a.grid === b.grid && a.scale === b.scale && a.layer === b.layer && a.editing === b.editing && a.selectedId === b.selectedId && a.tokenKey === b.tokenKey && a.weather === b.weather && a.gpu === b.gpu;
+  return (
+    a.props === b.props &&
+    a.grid === b.grid &&
+    a.scale === b.scale &&
+    a.layer === b.layer &&
+    a.editing === b.editing &&
+    a.selectedId === b.selectedId &&
+    a.tokenKey === b.tokenKey &&
+    a.weather === b.weather &&
+    a.gpu === b.gpu
+  );
 }
 
 /** Copa com token embaixo (fica meio transparente e parada, para não esconder ninguém). */
@@ -344,7 +363,13 @@ export function PropIcon({ kind, size = PROP_ICON_SIZE }: { kind: PropKind; size
  * Opções da ferramenta Objetos (mestre): o catálogo (o próximo a pôr) e, com um objeto escolhido, variar, camada,
  * atrapalhar a visão, tamanho e apagar. Em `memo`: o mapa redesenha a cada passo do WASD.
  */
-const SET_LABEL: Record<ScatterSet, MessageKey> = { forest: "props.setForest", grove: "props.setGrove", rocks: "props.setRocks", rubble: "props.setRubble", field: "props.setField" };
+const SET_LABEL: Record<ScatterSet, MessageKey> = {
+  forest: "props.setForest",
+  grove: "props.setGrove",
+  rocks: "props.setRocks",
+  rubble: "props.setRubble",
+  field: "props.setField",
+};
 
 export const PropOptions = memo(function PropOptions({ selected }: { selected: MapProp | null }) {
   const t = useT();
@@ -387,7 +412,10 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
         {brush && (
           <SegmentedControl
             size="xs"
-            data={["3", "5", "9"].map((n) => ({ value: n, label: hex ? t("map.hexes", { n: brushCells({ col: 0, row: 0 }, Number(n), grid).length }) : t("fog.brushSize", { n }) }))}
+            data={["3", "5", "9"].map((n) => ({
+              value: n,
+              label: hex ? t("map.hexes", { n: brushCells({ col: 0, row: 0 }, Number(n), grid).length }) : t("fog.brushSize", { n }),
+            }))}
             value={String(scatterSize)}
             onChange={(v) => useApp.setState({ scatterSize: Number(v) })}
             aria-label={t("fog.brushSizeLabel")}
@@ -413,23 +441,23 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
         )}
       </Group>
       {!brush && (
-      <Group gap={2} wrap="wrap" role="radiogroup" aria-label={t("props.pick")}>
-        {PROP_KINDS.map((k) => (
-          <Tooltip key={k} label={t(PROP_LABEL[k])}>
-            <ActionIcon
-              size={40}
-              variant={propKind === k ? "light" : "subtle"}
-              color={propKind === k ? undefined : "gray"}
-              role="radio"
-              aria-checked={propKind === k}
-              aria-label={t(PROP_LABEL[k])}
-              onClick={() => useApp.setState({ propKind: k, selectedPropId: null })}
-            >
-              <PropIcon kind={k} />
-            </ActionIcon>
-          </Tooltip>
-        ))}
-      </Group>
+        <Group gap={2} wrap="wrap" role="radiogroup" aria-label={t("props.pick")}>
+          {PROP_KINDS.map((k) => (
+            <Tooltip key={k} label={t(PROP_LABEL[k])}>
+              <ActionIcon
+                size={40}
+                variant={propKind === k ? "light" : "subtle"}
+                color={propKind === k ? undefined : "gray"}
+                role="radio"
+                aria-checked={propKind === k}
+                aria-label={t(PROP_LABEL[k])}
+                onClick={() => useApp.setState({ propKind: k, selectedPropId: null })}
+              >
+                <PropIcon kind={k} />
+              </ActionIcon>
+            </Tooltip>
+          ))}
+        </Group>
       )}
       {selected && !brush ? (
         <Group gap="xs" mt={6} wrap="wrap" align="center">
@@ -437,7 +465,12 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
             {t(PROP_LABEL[selected.kind])}
           </Text>
           <Tooltip label={t("props.varyTip")}>
-            <Button size="compact-xs" variant="default" leftSection={<IconDice5 size={12} />} onClick={() => void updateProp(selected, { seed: Math.floor(Math.random() * 2 ** 16) })}>
+            <Button
+              size="compact-xs"
+              variant="default"
+              leftSection={<IconDice5 size={12} />}
+              onClick={() => void updateProp(selected, { seed: Math.floor(Math.random() * 2 ** 16) })}
+            >
               {t("props.vary")}
             </Button>
           </Tooltip>
@@ -451,7 +484,12 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
             onChange={(v) => void updateProp(selected, { above: v === "above" })}
             aria-label={t("props.layer")}
           />
-          <Checkbox size="xs" label={t("props.blocks")} checked={selected.blocks} onChange={(e) => void updateProp(selected, { blocks: e.currentTarget.checked })} />
+          <Checkbox
+            size="xs"
+            label={t("props.blocks")}
+            checked={selected.blocks}
+            onChange={(e) => void updateProp(selected, { blocks: e.currentTarget.checked })}
+          />
           <Group gap={6} wrap="nowrap" style={{ flex: "1 1 160px" }}>
             <Text size="xs" c="dimmed" style={{ flex: "none" }}>
               {t("props.size")}
@@ -488,7 +526,14 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
           {t(mode === "scatter" ? "props.hintScatter" : mode === "erase" ? "props.hintErase" : selected ? "props.hintSelected" : "props.hint")}
         </Text>
         <Tooltip label={t("props.undoTip")}>
-          <Button size="compact-xs" variant="default" style={{ flex: "none" }} disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("props")}>
+          <Button
+            size="compact-xs"
+            variant="default"
+            style={{ flex: "none" }}
+            disabled={undoCount === 0}
+            leftSection={<IconArrowBackUp size={12} />}
+            onClick={() => void undo("props")}
+          >
             {t("walls.undo")}
           </Button>
         </Tooltip>

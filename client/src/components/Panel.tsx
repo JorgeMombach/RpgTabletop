@@ -78,7 +78,17 @@ export function Panel({ title, aside, className, highlighted, anchor, children }
         <UnstyledButton onClick={toggle} aria-expanded={!collapsed} className="panel-toggle" style={{ flex: "1 1 120px", minWidth: 0 }}>
           <Group gap={8} wrap="nowrap">
             <span className="plaque-diamond" aria-hidden />
-            <Text component="h2" ff="heading" fz={13} fw={700} tt="uppercase" c="bronze.4" truncate title={title} style={{ letterSpacing: "0.1em", minWidth: 0 }}>
+            <Text
+              component="h2"
+              ff="heading"
+              fz={13}
+              fw={700}
+              tt="uppercase"
+              c="bronze.4"
+              truncate
+              title={title}
+              style={{ letterSpacing: "0.1em", minWidth: 0 }}
+            >
               {title}
             </Text>
             <span className="plaque-rule" aria-hidden />

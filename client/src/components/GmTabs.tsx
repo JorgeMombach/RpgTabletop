@@ -78,13 +78,22 @@ function readsOnly(pick: (s: ClientState) => unknown[]) {
 const Panels = {
   MapPanel: memo(MapPanel),
   ClockPanel: memo(ClockPanel),
-  SoundPanel: memo(SoundPanel, readsOnly((s) => [s.sound, s.soundLibrary])),
-  ScenesPanel: memo(ScenesPanel, readsOnly((s) => [s.scenes, s.sceneId, s.allies.length, s.battle.combat.active, s.battle.combat.order.length])),
+  SoundPanel: memo(
+    SoundPanel,
+    readsOnly((s) => [s.sound, s.soundLibrary]),
+  ),
+  ScenesPanel: memo(
+    ScenesPanel,
+    readsOnly((s) => [s.scenes, s.sceneId, s.allies.length, s.battle.combat.active, s.battle.combat.order.length]),
+  ),
   HandoutPanel: memo(HandoutPanel),
   BestiaryPanel: memo(BestiaryPanel),
   TablesPanel: memo(TablesPanel),
   JournalPanel: memo(JournalPanel),
-  PlayersPanel: memo(PlayersPanel, readsOnly((s) => [s.players, s.maxPlayers, s.self])),
+  PlayersPanel: memo(
+    PlayersPanel,
+    readsOnly((s) => [s.players, s.maxPlayers, s.self]),
+  ),
   SessionPanel: memo(SessionPanel),
   InvitePanel: memo(InvitePanel),
   // B-70: na aba Combate, curar um aliado não redesenha as listas de inimigos e NPCs (e vice-versa).

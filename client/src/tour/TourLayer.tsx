@@ -61,7 +61,8 @@ function visibleRect(element: HTMLElement): Rect | null {
   return right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
 }
 
-const sameRect = (a: Rect | null, b: Rect | null) => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
+const sameRect = (a: Rect | null, b: Rect | null) =>
+  a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
 
 /**
  * Onde a caixa se encosta. Ferramenta da barra de construir: na barra inteira (ícones e a placa de opções), para a
@@ -112,7 +113,11 @@ function useTargetRect(target: TourTarget | undefined, fallback?: TourTarget): {
  * (o mapa): dentro dele, no canto de baixo à direita. Sem lugar: no meio. A caixa e a seta miram no meio de `focus`
  * (o lugar destacado), mesmo quando ela se encosta num retângulo maior (a barra de construir).
  */
-function boxPlace(rect: Rect | null, height: number, focus: Rect | null = rect): { left: number; top: number; arrow?: { side: "left" | "right" | "top" | "bottom"; at: number } } {
+function boxPlace(
+  rect: Rect | null,
+  height: number,
+  focus: Rect | null = rect,
+): { left: number; top: number; arrow?: { side: "left" | "right" | "top" | "bottom"; at: number } } {
   const width = window.innerWidth;
   const screenHeight = window.innerHeight;
   if (!rect) return { left: width / 2 - BOX_WIDTH / 2, top: screenHeight * 0.4 - height / 2 };
@@ -160,7 +165,10 @@ export function TourLayer() {
   const current = trailId ? currentStep() : null;
   // No celular, o passo pode apontar para outro lugar (com o normal de reserva) e falar de toque em vez de mouse.
   const mobileTarget = mobile ? current?.step.mobileTarget : undefined;
-  const { hole: rect, anchor } = useTargetRect(mobileTarget === undefined ? current?.step.target : mobileTarget, mobileTarget === undefined ? undefined : current?.step.target);
+  const { hole: rect, anchor } = useTargetRect(
+    mobileTarget === undefined ? current?.step.target : mobileTarget,
+    mobileTarget === undefined ? undefined : current?.step.target,
+  );
   const boxRef = useRef<HTMLDivElement>(null);
   const [boxHeight, setBoxHeight] = useState(160);
 
@@ -188,8 +196,21 @@ export function TourLayer() {
       ) : (
         <div className="tour-dim" />
       )}
-      <Paper ref={boxRef} className="tour-box plaque" p="sm" shadow="lg" style={{ left: place.left, top: place.top, width: BOX_WIDTH }} role="dialog" aria-label={t(trail.name)}>
-        {place.arrow && <span className={`tour-arrow ${place.arrow.side}`} style={place.arrow.side === "left" || place.arrow.side === "right" ? { top: place.arrow.at } : { left: place.arrow.at }} />}
+      <Paper
+        ref={boxRef}
+        className="tour-box plaque"
+        p="sm"
+        shadow="lg"
+        style={{ left: place.left, top: place.top, width: BOX_WIDTH }}
+        role="dialog"
+        aria-label={t(trail.name)}
+      >
+        {place.arrow && (
+          <span
+            className={`tour-arrow ${place.arrow.side}`}
+            style={place.arrow.side === "left" || place.arrow.side === "right" ? { top: place.arrow.at } : { left: place.arrow.at }}
+          />
+        )}
         <Group gap={6} wrap="nowrap">
           <Text ff="heading" fw={700} size="xs" c="bronze.4" tt="uppercase" truncate style={{ flex: 1, letterSpacing: "0.08em" }}>
             {t(trail.name)}

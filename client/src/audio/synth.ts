@@ -24,7 +24,10 @@ function noiseBuffer(ctx: BaseAudioContext, color: "white" | "pink" | "brown"): 
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = buf.getChannelData(ch);
-    let b0 = 0, b1 = 0, b2 = 0, last = 0;
+    let b0 = 0,
+      b1 = 0,
+      b2 = 0,
+      last = 0;
     for (let i = 0; i < len; i++) {
       const w = Math.random() * 2 - 1;
       if (color === "white") d[i] = w * 0.5;
@@ -109,7 +112,15 @@ function envelope(param: AudioParam, at: number, peak: number, attack: number, d
 }
 
 /** Tom curto (sino, moeda, gota): senoide com envelope, opcionalmente deslizando de frequência. */
-function tone(ctx: BaseAudioContext, out: AudioNode, at: number, freq: number, peak: number, decay: number, opts: { type?: OscillatorType; to?: number; attack?: number } = {}) {
+function tone(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  at: number,
+  freq: number,
+  peak: number,
+  decay: number,
+  opts: { type?: OscillatorType; to?: number; attack?: number } = {},
+) {
   const o = ctx.createOscillator();
   o.type = opts.type ?? "sine";
   o.frequency.setValueAtTime(freq, at);
@@ -122,7 +133,17 @@ function tone(ctx: BaseAudioContext, out: AudioNode, at: number, freq: number, p
 }
 
 /** Rajada de ruído filtrado (estalo, pancada, sopro). */
-function burst(ctx: BaseAudioContext, out: AudioNode, at: number, color: "white" | "pink" | "brown", type: BiquadFilterType, freq: number, peak: number, decay: number, attack = 0.003) {
+function burst(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  at: number,
+  color: "white" | "pink" | "brown",
+  type: BiquadFilterType,
+  freq: number,
+  peak: number,
+  decay: number,
+  attack = 0.003,
+) {
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer(ctx, color);
   const f = filter(ctx, type, freq, 1);
@@ -140,10 +161,13 @@ function every(min: number, max: number, fire: () => void) {
   let alive = true;
   const next = () => {
     if (!alive) return;
-    timer = window.setTimeout(() => {
-      fire();
-      next();
-    }, (min + Math.random() * (max - min)) * 1000);
+    timer = window.setTimeout(
+      () => {
+        fire();
+        next();
+      },
+      (min + Math.random() * (max - min)) * 1000,
+    );
   };
   next();
   return () => {
@@ -196,7 +220,11 @@ class Svf {
   lp = 0;
   bp = 0;
   hp = 0;
-  constructor(private sr: number, fc = 1000, q = 0.7) {
+  constructor(
+    private sr: number,
+    fc = 1000,
+    q = 0.7,
+  ) {
     this.set(fc, q);
   }
   /** Muda frequência e Q (chame no máximo uma vez por bloco: a tangente é cara). */
@@ -281,8 +309,7 @@ function prepared(ctx: BaseAudioContext, key: string, make: () => AudioBuffer): 
 }
 
 /** Envelope de ataque e queda exponencial, a partir de `t0`. */
-const hit = (t: number, t0: number, attack: number, decay: number) =>
-  t < t0 ? 0 : t < t0 + attack ? (t - t0) / attack : Math.exp(-(t - t0 - attack) / decay);
+const hit = (t: number, t0: number, attack: number, decay: number) => (t < t0 ? 0 : t < t0 + attack ? (t - t0) / attack : Math.exp(-(t - t0 - attack) / decay));
 
 /**
  * Soma em `d` um metal batendo a partir de `t0`: parciais desafinadas (lâmina, moeda), cada uma com a
@@ -459,7 +486,12 @@ function magicBuffer(ctx: BaseAudioContext): AudioBuffer {
   // Faíscas cintilando em notas de uma escala (soa "encantado", não aleatório).
   const scale = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5, 3, 3.333, 4];
   const base = rand(700, 900);
-  const sparks = Array.from({ length: 38 }, () => ({ t: 0.08 + Math.random() ** 1.3 * 1.5, f: base * scale[Math.floor(Math.random() * scale.length)], a: rand(0.04, 0.12), dec: rand(0.12, 0.45) }));
+  const sparks = Array.from({ length: 38 }, () => ({
+    t: 0.08 + Math.random() ** 1.3 * 1.5,
+    f: base * scale[Math.floor(Math.random() * scale.length)],
+    a: rand(0.04, 0.12),
+    dec: rand(0.12, 0.45),
+  }));
   return render(ctx, 2.6, (d, sr) => {
     const swell = new Svf(sr);
     let whomp = 0;
@@ -543,40 +575,92 @@ export const SFX: Record<GenSfxId, (ctx: BaseAudioContext, out: AudioNode, at: n
     playRendered(ctx, out, at, buf, 0.35);
   },
   explosion(ctx, out, at) {
-    playRendered(ctx, out, at, prepared(ctx, "explosion", () => explosionBuffer(ctx)), 0.3);
+    playRendered(
+      ctx,
+      out,
+      at,
+      prepared(ctx, "explosion", () => explosionBuffer(ctx)),
+      0.3,
+    );
   },
   sword(ctx, out, at) {
-    playRendered(ctx, out, at, prepared(ctx, "sword", () => swordBuffer(ctx)), 0.15);
+    playRendered(
+      ctx,
+      out,
+      at,
+      prepared(ctx, "sword", () => swordBuffer(ctx)),
+      0.15,
+    );
   },
   bell(ctx, out, at) {
     const f = 620;
-    for (const [m, a, d] of [[0.5, 0.25, 4], [1, 0.35, 3.5], [1.19, 0.18, 2.5], [1.56, 0.15, 2.2], [2, 0.12, 2], [2.74, 0.08, 1.5], [3.76, 0.05, 1.2]] as const) tone(ctx, out, at, f * m, a, d);
+    for (const [m, a, d] of [
+      [0.5, 0.25, 4],
+      [1, 0.35, 3.5],
+      [1.19, 0.18, 2.5],
+      [1.56, 0.15, 2.2],
+      [2, 0.12, 2],
+      [2.74, 0.08, 1.5],
+      [3.76, 0.05, 1.2],
+    ] as const)
+      tone(ctx, out, at, f * m, a, d);
   },
   gong(ctx, out, at) {
     const f = 98;
-    for (const [m, a, d] of [[1, 0.35, 6], [1.47, 0.22, 5], [2.09, 0.18, 4.5], [2.56, 0.12, 4], [3.31, 0.1, 3.5], [4.13, 0.06, 3]] as const) {
+    for (const [m, a, d] of [
+      [1, 0.35, 6],
+      [1.47, 0.22, 5],
+      [2.09, 0.18, 4.5],
+      [2.56, 0.12, 4],
+      [3.31, 0.1, 3.5],
+      [4.13, 0.06, 3],
+    ] as const) {
       tone(ctx, out, at, f * m, a, d, { attack: 0.04 });
     }
     burst(ctx, out, at, "pink", "bandpass", 900, 0.2, 2.5, 0.02);
   },
   drum(ctx, out, at) {
     // Três batidas de tambor de guerra: bum, bum, BUM.
-    for (const [t, a] of [[0, 0.7], [0.45, 0.7], [0.9, 1]] as const) {
+    for (const [t, a] of /* prettier-ignore */ [[0, 0.7], [0.45, 0.7], [0.9, 1]] as const) {
       tone(ctx, out, at + t, 110, a, 0.55, { to: 48 });
       burst(ctx, out, at + t, "brown", "lowpass", 600, a * 0.5, 0.25);
     }
   },
   arrow(ctx, out, at) {
-    playRendered(ctx, out, at, prepared(ctx, "arrow", () => arrowBuffer(ctx)), 0.12);
+    playRendered(
+      ctx,
+      out,
+      at,
+      prepared(ctx, "arrow", () => arrowBuffer(ctx)),
+      0.12,
+    );
   },
   magic(ctx, out, at) {
-    playRendered(ctx, out, at, prepared(ctx, "magic", () => magicBuffer(ctx)), 0.6);
+    playRendered(
+      ctx,
+      out,
+      at,
+      prepared(ctx, "magic", () => magicBuffer(ctx)),
+      0.6,
+    );
   },
   zap(ctx, out, at) {
-    playRendered(ctx, out, at, prepared(ctx, "zap", () => zapBuffer(ctx)), 0.1);
+    playRendered(
+      ctx,
+      out,
+      at,
+      prepared(ctx, "zap", () => zapBuffer(ctx)),
+      0.1,
+    );
   },
   coins(ctx, out, at) {
-    playRendered(ctx, out, at, prepared(ctx, "coins", () => coinsBuffer(ctx)), 0.12);
+    playRendered(
+      ctx,
+      out,
+      at,
+      prepared(ctx, "coins", () => coinsBuffer(ctx)),
+      0.12,
+    );
   },
 };
 
@@ -620,7 +704,9 @@ export const AMBIENT: Record<GenAmbientId, (ctx: BaseAudioContext) => Voice> = {
       const body = noise(ctx, "brown");
       chain(body, filter(ctx, "lowpass", 500), gain(ctx, 0.25), out);
       // Pingos maiores de vez em quando.
-      const drops = every(0.03, 0.15, () => burst(ctx, out, ctx.currentTime, "white", "bandpass", 2500 + Math.random() * 3000, 0.08 + Math.random() * 0.1, 0.03));
+      const drops = every(0.03, 0.15, () =>
+        burst(ctx, out, ctx.currentTime, "white", "bandpass", 2500 + Math.random() * 3000, 0.08 + Math.random() * 0.1, 0.03),
+      );
       return [hiss, body, drops];
     }),
 
@@ -661,7 +747,17 @@ export const AMBIENT: Record<GenAmbientId, (ctx: BaseAudioContext) => Voice> = {
       chain(roar, filter(ctx, "lowpass", 350), gain(ctx, 0.5), out);
       const crackle = every(0.04, 0.35, () => {
         const n = 1 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < n; i++) burst(ctx, out, ctx.currentTime + i * 0.02, "white", "highpass", 1500 + Math.random() * 3000, 0.1 + Math.random() * 0.3, 0.015 + Math.random() * 0.03);
+        for (let i = 0; i < n; i++)
+          burst(
+            ctx,
+            out,
+            ctx.currentTime + i * 0.02,
+            "white",
+            "highpass",
+            1500 + Math.random() * 3000,
+            0.1 + Math.random() * 0.3,
+            0.015 + Math.random() * 0.03,
+          );
       });
       return [roar, crackle];
     }),

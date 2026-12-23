@@ -4,7 +4,37 @@ import type { DrawMode } from "./map/DrawingShape";
 import type { WallMode } from "./map/WallShape";
 import type { ScatterSet } from "./map/scatter";
 import type { FogShape } from "./map/Fog";
-import { WALL_THICKNESS, type Area, type AreaKind, type ClientState, type Handout, type JournalEntry, type FloorChunks, type FloorMaterial, type ReliefChunks, type TerrainChunks, type TerrainId, type JoinError, type MapImagePayload, type MapPoint, type ChestStyle, type EffectPreset, type MapTorchColor, type MapTorchStyle, type PropKind, type Role, type Ruler, type WallStyle, type BridgeKind, type BridgeWidth, type StairExit, type StairMaterial, type StairShape, parseMapQuality, type MapQuality } from "@rpg/shared";
+import {
+  WALL_THICKNESS,
+  type Area,
+  type AreaKind,
+  type ClientState,
+  type Handout,
+  type JournalEntry,
+  type FloorChunks,
+  type FloorMaterial,
+  type ReliefChunks,
+  type TerrainChunks,
+  type TerrainId,
+  type JoinError,
+  type MapImagePayload,
+  type MapPoint,
+  type ChestStyle,
+  type EffectPreset,
+  type MapTorchColor,
+  type MapTorchStyle,
+  type PropKind,
+  type Role,
+  type Ruler,
+  type WallStyle,
+  type BridgeKind,
+  type BridgeWidth,
+  type StairExit,
+  type StairMaterial,
+  type StairShape,
+  parseMapQuality,
+  type MapQuality,
+} from "@rpg/shared";
 import type { MapTool } from "./map/mapTool";
 
 /** Quanto tempo um ping fica no mapa. */
@@ -35,12 +65,28 @@ export interface Rect {
  * vez (L6); medidor de fps e qualidade do mapa (docs/design/desempenho.md).
  */
 const PREFS_KEY = "rpg.dicePrefs";
-type DicePrefs = { diceAnim: boolean; logDetached: boolean; reduceFx: boolean; followTurn: boolean; pingLook: boolean; showFps: boolean; mapQuality: MapQuality };
+type DicePrefs = {
+  diceAnim: boolean;
+  logDetached: boolean;
+  reduceFx: boolean;
+  followTurn: boolean;
+  pingLook: boolean;
+  showFps: boolean;
+  mapQuality: MapQuality;
+};
 
 function readPrefs(): DicePrefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}");
-    return { diceAnim: p.diceAnim !== false, logDetached: p.logDetached === true, reduceFx: p.reduceFx === true, followTurn: p.followTurn === true, pingLook: p.pingLook === true, showFps: p.showFps === true, mapQuality: parseMapQuality(p.mapQuality) };
+    return {
+      diceAnim: p.diceAnim !== false,
+      logDetached: p.logDetached === true,
+      reduceFx: p.reduceFx === true,
+      followTurn: p.followTurn === true,
+      pingLook: p.pingLook === true,
+      showFps: p.showFps === true,
+      mapQuality: parseMapQuality(p.mapQuality),
+    };
   } catch {
     return { diceAnim: true, logDetached: false, reduceFx: false, followTurn: false, pingLook: false, showFps: false, mapQuality: "auto" };
   }

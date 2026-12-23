@@ -1,14 +1,5 @@
 import { t } from "../i18n";
-import {
-  LOGO_BRONZE,
-  LOGO_DARK,
-  LOGO_EYE,
-  LOGO_HEAD,
-  LOGO_HORN,
-  LOGO_J,
-  LOGO_NAME,
-  LOGO_SHIELD,
-} from "./logoPaths";
+import { LOGO_BRONZE, LOGO_DARK, LOGO_EYE, LOGO_HEAD, LOGO_HORN, LOGO_J, LOGO_NAME, LOGO_SHIELD } from "./logoPaths";
 
 /** Até este tamanho o traço engrossa e o olho sai, senão o desenho some (o mesmo de `assets/logo-pequeno.svg`). */
 const SMALL_PX = 32;
@@ -17,13 +8,7 @@ const SMALL_PX = 32;
 function LogoShapes({ small }: { small: boolean }) {
   return (
     <>
-      <path
-        d={LOGO_SHIELD}
-        fill="none"
-        stroke={LOGO_BRONZE}
-        strokeWidth={small ? 22 : 14}
-        strokeLinejoin="round"
-      />
+      <path d={LOGO_SHIELD} fill="none" stroke={LOGO_BRONZE} strokeWidth={small ? 22 : 14} strokeLinejoin="round" />
       <path d={LOGO_HEAD} fill={LOGO_BRONZE} />
       <path d={LOGO_HORN} fill={LOGO_BRONZE} />
       {!small && <path d={LOGO_EYE} fill={LOGO_DARK} />}

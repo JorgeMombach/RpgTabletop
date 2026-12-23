@@ -1,5 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { combatantInEffect, LIMITS, type Area, type Combatant, type CombatState, type GridPos, type HazardWarning, type LogPart, type MapEffect } from "@rpg/shared";
+import {
+  combatantInEffect,
+  LIMITS,
+  type Area,
+  type Combatant,
+  type CombatState,
+  type GridPos,
+  type HazardWarning,
+  type LogPart,
+  type MapEffect,
+} from "@rpg/shared";
 import { allCombatants } from "../combat";
 import { roll } from "../dice";
 import type { Store } from "../store";
@@ -104,7 +114,9 @@ export const hazardHandlers: HandlerMap = {
     if (typed === undefined) {
       const result = roll(warning.damage.dice);
       const label: LogPart[] = [
-        warning.damage.type ? { key: "Dano de {effect} ({type})", params: { effect, type: warning.damage.type } } : { key: "Dano de {effect}", params: { effect } },
+        warning.damage.type
+          ? { key: "Dano de {effect} ({type})", params: { effect, type: warning.damage.type } }
+          : { key: "Dano de {effect}", params: { effect } },
         ...(half ? [{ key: "metade" }] : []),
       ];
       logRoll(store, player, result, { label, as: c.name, hidden, color: c.color, subjectId: c.id });

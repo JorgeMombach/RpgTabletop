@@ -67,7 +67,13 @@ export function GroundSwatch({ sample, fallback }: { sample: GroundSample; fallb
   return (
     <Box ref={box} w="100%" h={height} pos="relative" style={{ borderRadius: "var(--mantine-radius-sm)", overflow: "hidden" }}>
       {!ready && (gpuExpected ? <Skeleton h={height} radius="sm" /> : fallback)}
-      <canvas ref={canvas} width={width * SWATCH_DENSITY} height={height * SWATCH_DENSITY} style={{ display: ready ? "block" : "none", width: "100%", height }} aria-hidden />
+      <canvas
+        ref={canvas}
+        width={width * SWATCH_DENSITY}
+        height={height * SWATCH_DENSITY}
+        style={{ display: ready ? "block" : "none", width: "100%", height }}
+        aria-hidden
+      />
     </Box>
   );
 }

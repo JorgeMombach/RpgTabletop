@@ -48,7 +48,10 @@ export function InitiativeTrack({ state, width, onFocus }: { state: ClientState;
   if (order.length === 0) return null;
   const currentId = combat.order[combat.turnIndex];
   const blocks = groupsOf(order);
-  const at = Math.max(0, blocks.findIndex((b) => b.members.some((c) => c.id === currentId)));
+  const at = Math.max(
+    0,
+    blocks.findIndex((b) => b.members.some((c) => c.id === currentId)),
+  );
   const ring: Block[] = [...blocks.slice(at), ...blocks.slice(0, at)].map((b, k) => ({ members: b.members, done: k >= blocks.length - at }));
   const delayed = combat.delayed?.round === combat.round ? new Set(combat.delayed.ids) : new Set<string>();
 
@@ -181,7 +184,19 @@ function TokenCanvas({ c, size, down, back = false }: { c: CombatantView; size: 
  * "+N" no fim da trilha: abre a ordem inteira numa lista simples (passar o mouse ou tocar), a partir da vez,
  * com os seus personagens destacados e "Sua vez daqui a N". Clicar numa linha leva a câmera até o token.
  */
-function OrderList({ ring, round, selfId, hidden, onFocus }: { ring: Block[]; round: number; selfId: string; hidden: number; onFocus: (c: CombatantView) => void }) {
+function OrderList({
+  ring,
+  round,
+  selfId,
+  hidden,
+  onFocus,
+}: {
+  ring: Block[];
+  round: number;
+  selfId: string;
+  hidden: number;
+  onFocus: (c: CombatantView) => void;
+}) {
   const t = useT();
   const [opened, setOpened] = useState(false);
   const closing = useRef(0);
@@ -238,7 +253,13 @@ function OrderList({ ring, round, selfId, hidden, onFocus }: { ring: Block[]; ro
                       setOpened(false);
                     }}
                   >
-                    <Text component="span" size="xs" c={k === 0 ? "bronze.4" : "dimmed"} w={36} style={{ flex: "none", display: "flex", alignItems: "center", gap: 2 }}>
+                    <Text
+                      component="span"
+                      size="xs"
+                      c={k === 0 ? "bronze.4" : "dimmed"}
+                      w={36}
+                      style={{ flex: "none", display: "flex", alignItems: "center", gap: 2 }}
+                    >
                       {k === 0 ? (
                         <>
                           <IconCaretRightFilled size={10} />

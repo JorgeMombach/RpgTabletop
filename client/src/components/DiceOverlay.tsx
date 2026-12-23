@@ -197,13 +197,17 @@ function Sparks() {
 function Chips() {
   const chips = useMemo(
     () =>
-      Array.from({ length: 7 }, () => ({
-        left: `${55 + Math.random() * 20}%`,
-        top: `${30 + Math.random() * 40}%`,
-        "--dx": `${(Math.random() - 0.5) * 40}px`,
-        "--r": `${(Math.random() - 0.5) * 400}deg`,
-        "--w": `${0.1 + Math.random() * 0.2}s`,
-      }) as CSSProperties),
+      Array.from(
+        { length: 7 },
+        () =>
+          ({
+            left: `${55 + Math.random() * 20}%`,
+            top: `${30 + Math.random() * 40}%`,
+            "--dx": `${(Math.random() - 0.5) * 40}px`,
+            "--r": `${(Math.random() - 0.5) * 400}deg`,
+            "--w": `${0.1 + Math.random() * 0.2}s`,
+          }) as CSSProperties,
+      ),
     [],
   );
   return (
@@ -233,6 +237,7 @@ function fissure(pts: [number, number][], w0: number, w1: number): string {
 }
 
 /** Rachadura da falha: de cima a baixo, ao lado do número, com dois galhos. */
+// prettier-ignore
 const CRACK = [
   fissure([[124, 0], [119, 12], [127, 22], [116, 36], [123, 48], [110, 62], [117, 74], [104, 90], [109, 102], [101, 112]], 0.6, 2.4),
   fissure([[116, 36], [104, 42], [97, 53], [90, 57]], 1, 0.3),

@@ -11,7 +11,6 @@ import { PROP_EXTENT } from "./props/propLayout";
  * casa); a semente decide a variação (duas árvores nunca saem iguais, mas a mesma sai sempre igual).
  */
 
-
 const ROCK = ["#8f887a", "#7d766a", "#9c9484", "#6f685c", "#a59d8e"];
 
 export type R = () => number;
@@ -444,7 +443,12 @@ function stump(ctx: CanvasRenderingContext2D, c: number, seed: number) {
       ctx.lineWidth = rad * (0.22 + r() * 0.12);
       ctx.beginPath();
       ctx.moveTo(Math.cos(a) * rad * 0.7, Math.sin(a) * rad * 0.7);
-      ctx.quadraticCurveTo(Math.cos(a + 0.2) * rad * 1.3, Math.sin(a + 0.2) * rad * 1.3, Math.cos(a + 0.35) * rad * (1.6 + r() * 0.4), Math.sin(a + 0.35) * rad * (1.6 + r() * 0.4));
+      ctx.quadraticCurveTo(
+        Math.cos(a + 0.2) * rad * 1.3,
+        Math.sin(a + 0.2) * rad * 1.3,
+        Math.cos(a + 0.35) * rad * (1.6 + r() * 0.4),
+        Math.sin(a + 0.35) * rad * (1.6 + r() * 0.4),
+      );
       ctx.stroke();
     }
   });

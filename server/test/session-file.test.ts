@@ -61,7 +61,14 @@ async function busySession() {
   await act(g, "init:set", { id: g1, value: 15 });
   await act(ana, "init:set", { id: thorin, value: 18 });
   await act(g, "combat:start", {});
-  await act(ana, "effect:add", { name: "Teia", preset: "web", casterId: thorin, rounds: 5, concentration: true, area: { kind: "cube", origin: { col: 1, row: 1 }, angle: 0, feet: 20 } });
+  await act(ana, "effect:add", {
+    name: "Teia",
+    preset: "web",
+    casterId: thorin,
+    rounds: 5,
+    concentration: true,
+    area: { kind: "cube", origin: { col: 1, row: 1 }, angle: 0, feet: 20 },
+  });
   await act(ana, "dice:roll", { expr: "1d20+5", kind: "attack" });
   return { g, ana, thorin, tid, g1, g2, npc };
 }
@@ -155,7 +162,22 @@ describe("salvar e carregar sessão", () => {
     const old = await exportFile(g);
     // Como a 2.18 salvava: as rolagens da noite, um sussurro e até uma linha que a versão atual nem conhece.
     old.game.log = [
-      { id: "l1", ts: 1_790_000_000_000, authorId: old.players[0].id, author: "Ana", text: "1d20+5 = 22", roll: { expr: "1d20+5", mode: "normal", terms: [{ kind: "dice", sign: 1, count: 1, faces: 20, rolls: [17] }, { kind: "const", sign: 1, value: 5 }], total: 22 } },
+      {
+        id: "l1",
+        ts: 1_790_000_000_000,
+        authorId: old.players[0].id,
+        author: "Ana",
+        text: "1d20+5 = 22",
+        roll: {
+          expr: "1d20+5",
+          mode: "normal",
+          terms: [
+            { kind: "dice", sign: 1, count: 1, faces: 20, rolls: [17] },
+            { kind: "const", sign: 1, value: 5 },
+          ],
+          total: 22,
+        },
+      },
       { id: "l2", ts: 1_790_000_000_001, authorId: old.players[0].id, author: "Mestre", text: "psiu", chat: true, whisper: { to: "gm", toName: "Mestre" } },
       { id: "l3", ts: 1_790_000_000_002, authorId: old.players[0].id, author: "Mestre", text: "algo futuro", ...{ campoNovo: { x: 1 } } },
     ];
@@ -177,7 +199,10 @@ describe("salvar e carregar sessão", () => {
       [{ ...file, app: "outro-app" }, /não é uma sessão do Jamal's Tabletop/],
       [{ ...file, format: SESSION_FILE_FORMAT + 1 }, /versão mais nova do app/],
       [{ ...file, game: { ...file.game, allies: [{ ...file.game.allies[0], hp: 999 }] } }, /vida/],
-      [{ ...file, game: { ...file.game, battle: { ...file.game.battle, combat: { ...file.game.battle.combat, order: ["fantasma"] } } } }, /ordem de iniciativa/],
+      [
+        { ...file, game: { ...file.game, battle: { ...file.game.battle, combat: { ...file.game.battle.combat, order: ["fantasma"] } } } },
+        /ordem de iniciativa/,
+      ],
       [{ ...file, game: { ...file.game, battle: { ...file.game.battle, map: { ...file.game.battle.map, image: "javascript:alert(1)" } } } }, /Mapa/],
     ];
     for (const [bad, message] of cases) {

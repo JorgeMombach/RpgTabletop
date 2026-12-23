@@ -44,9 +44,26 @@ export function CurrentLines({ currents, draft, grid, scale }: { currents: Water
       {lines.map((points, index) => {
         const mapPoints = toMap(points, grid);
         return [
-          <Line key={`line-${index}`} points={mapPoints} stroke={COLOR} strokeWidth={width} dash={[8 / scale, 6 / scale]} opacity={0.9} lineCap="round" lineJoin="round" />,
+          <Line
+            key={`line-${index}`}
+            points={mapPoints}
+            stroke={COLOR}
+            strokeWidth={width}
+            dash={[8 / scale, 6 / scale]}
+            opacity={0.9}
+            lineCap="round"
+            lineJoin="round"
+          />,
           ...arrowsAlong(mapPoints, ARROW_EVERY * grid.cellPx).map((arrow, arrowIndex) => (
-            <Arrow key={`arrow-${index}-${arrowIndex}`} points={arrow} stroke={COLOR} fill={COLOR} strokeWidth={width} pointerLength={8 / scale} pointerWidth={8 / scale} />
+            <Arrow
+              key={`arrow-${index}-${arrowIndex}`}
+              points={arrow}
+              stroke={COLOR}
+              fill={COLOR}
+              strokeWidth={width}
+              pointerLength={8 / scale}
+              pointerWidth={8 / scale}
+            />
           )),
         ];
       })}

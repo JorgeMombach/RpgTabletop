@@ -1,11 +1,29 @@
 // Lote 1 das habilidades (Passo 12, fase C): Aboleth a Diabo Ósseo. Formato em scripts/srd51/details.mjs.
 // t = traços, a = ações (inclusive reações e lendárias), pela chave da Open5e: [nome pt, texto pt, nome es, texto es].
-const MAGIC_RES = (pt, es) => ["Resistência à Magia", `${pt} tem vantagem em testes de resistência contra magias e outros efeitos mágicos.`, "Resistencia mágica", `${es} tiene ventaja en las tiradas de salvación contra conjuros y otros efectos mágicos.`];
+const MAGIC_RES = (pt, es) => [
+  "Resistência à Magia",
+  `${pt} tem vantagem em testes de resistência contra magias e outros efeitos mágicos.`,
+  "Resistencia mágica",
+  `${es} tiene ventaja en las tiradas de salvación contra conjuros y otros efectos mágicos.`,
+];
 const MAGIC_WEAPONS = (pt, es) => ["Armas Mágicas", `Os ataques com arma ${pt} são mágicos.`, "Armas mágicas", `Los ataques con arma ${es} son mágicos.`];
-const DEVIL_SIGHT = ["Visão do Diabo", "A escuridão mágica não atrapalha a visão no escuro do diabo.", "Vista del diablo", "La oscuridad mágica no impide la visión en la oscuridad del diablo."];
-const PACK = (pt, ptDe, es, esDe) => ["Táticas de Matilha", `${pt} tem vantagem nas jogadas de ataque contra uma criatura se ao menos um aliado ${ptDe} estiver a até 5 ft dela e não estiver incapacitado.`, "Tácticas de manada", `${es} tiene ventaja en las tiradas de ataque contra una criatura si al menos un aliado ${esDe} está a 5 ft o menos de ella y no está incapacitado.`];
+const DEVIL_SIGHT = [
+  "Visão do Diabo",
+  "A escuridão mágica não atrapalha a visão no escuro do diabo.",
+  "Vista del diablo",
+  "La oscuridad mágica no impide la visión en la oscuridad del diablo.",
+];
+const PACK = (pt, ptDe, es, esDe) => [
+  "Táticas de Matilha",
+  `${pt} tem vantagem nas jogadas de ataque contra uma criatura se ao menos um aliado ${ptDe} estiver a até 5 ft dela e não estiver incapacitado.`,
+  "Tácticas de manada",
+  `${es} tiene ventaja en las tiradas de ataque contra una criatura si al menos un aliado ${esDe} está a 5 ft o menos de ella y no está incapacitado.`,
+];
 const NONMAGICAL = ["concussão, perfurante e cortante de ataques não mágicos", "contundente, perforante y cortante de ataques no mágicos"];
-const SILVER = ["concussão, perfurante e cortante de ataques não mágicos feitos sem armas de prata", "contundente, perforante y cortante de ataques no mágicos hechos sin armas de plata"];
+const SILVER = [
+  "concussão, perfurante e cortante de ataques não mágicos feitos sem armas de prata",
+  "contundente, perforante y cortante de ataques no mágicos hechos sin armas de plata",
+];
 const INFERNAL = ["Infernal, telepatia 120 ft", "Infernal, telepatía 120 ft"];
 const ANY_ONE = ["um idioma qualquer (geralmente Comum)", "un idioma cualquiera (normalmente común)"];
 const CREATOR = ["um idioma que seu criador conheça", "un idioma que conozca su creador"];
@@ -59,7 +77,10 @@ export default {
   },
   "air-elemental": {
     lang: ["Auran", "Aurano"],
-    res: ["elétrico, trovejante; concussão, perfurante e cortante de ataques não mágicos", "relámpago, trueno; contundente, perforante y cortante de ataques no mágicos"],
+    res: [
+      "elétrico, trovejante; concussão, perfurante e cortante de ataques não mágicos",
+      "relámpago, trueno; contundente, perforante y cortante de ataques no mágicos",
+    ],
     imm: ["veneno", "veneno"],
     t: {
       "air-form": [
@@ -151,7 +172,10 @@ export default {
   ape: { a: { multiattack: ["Ataques Múltiplos", "O macaco faz dois ataques de punho.", "Ataque múltiple", "El simio hace dos ataques de puño."] } },
   archmage: {
     lang: ["seis idiomas quaisquer", "seis idiomas cualesquiera"],
-    res: ["dano de magias; concussão, perfurante e cortante não mágicos (de pele de pedra)", "daño de conjuros; contundente, perforante y cortante no mágicos (de piel pétrea)"],
+    res: [
+      "dano de magias; concussão, perfurante e cortante não mágicos (de pele de pedra)",
+      "daño de conjuros; contundente, perforante y cortante no mágicos (de piel pétrea)",
+    ],
     t: {
       "magic-resistance": MAGIC_RES("O arquimago", "El archimago"),
       spellcasting: [
@@ -185,19 +209,35 @@ export default {
         "El asesino inflige 13 (4d6) de daño adicional cuando impacta a un objetivo con un ataque con arma teniendo ventaja en la tirada, o cuando el objetivo está a 5 ft o menos de un aliado del asesino que no está incapacitado y el asesino no tiene desventaja en la tirada.",
       ],
     },
-    a: { multiattack: ["Ataques Múltiplos", "O assassino faz dois ataques de espada curta.", "Ataque múltiple", "El asesino hace dos ataques de espada corta."] },
+    a: {
+      multiattack: ["Ataques Múltiplos", "O assassino faz dois ataques de espada curta.", "Ataque múltiple", "El asesino hace dos ataques de espada corta."],
+    },
   },
   "awakened-shrub": {
     lang: CREATOR,
     res: ["perfurante", "perforante"],
     vul: ["fogo", "fuego"],
-    t: { "false-appearance": ["Falsa Aparência", "Enquanto fica imóvel, o arbusto é indistinguível de um arbusto comum.", "Apariencia falsa", "Mientras permanece inmóvil, el arbusto es indistinguible de un arbusto normal."] },
+    t: {
+      "false-appearance": [
+        "Falsa Aparência",
+        "Enquanto fica imóvel, o arbusto é indistinguível de um arbusto comum.",
+        "Apariencia falsa",
+        "Mientras permanece inmóvil, el arbusto es indistinguible de un arbusto normal.",
+      ],
+    },
   },
   "awakened-tree": {
     lang: CREATOR,
     res: ["concussão, perfurante", "contundente, perforante"],
     vul: ["fogo", "fuego"],
-    t: { "false-appearance": ["Falsa Aparência", "Enquanto fica imóvel, a árvore é indistinguível de uma árvore comum.", "Apariencia falsa", "Mientras permanece inmóvil, el árbol es indistinguible de un árbol normal."] },
+    t: {
+      "false-appearance": [
+        "Falsa Aparência",
+        "Enquanto fica imóvel, a árvore é indistinguível de uma árvore comum.",
+        "Apariencia falsa",
+        "Mientras permanece inmóvil, el árbol es indistinguible de un árbol normal.",
+      ],
+    },
   },
   "axe-beak": {},
   azer: {
@@ -225,7 +265,16 @@ export default {
     },
   },
   baboon: { t: { "pack-tactics": PACK("O babuíno", "do babuíno", "El babuino", "del babuino") } },
-  badger: { t: { "keen-smell": ["Olfato Aguçado", "O texugo tem vantagem em testes de Sabedoria (Percepção) que dependam do olfato.", "Olfato agudo", "El tejón tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del olfato."] } },
+  badger: {
+    t: {
+      "keen-smell": [
+        "Olfato Aguçado",
+        "O texugo tem vantagem em testes de Sabedoria (Percepção) que dependam do olfato.",
+        "Olfato agudo",
+        "El tejón tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del olfato.",
+      ],
+    },
+  },
   balor: {
     lang: ["Abissal, telepatia 120 ft", "Abisal, telepatía 120 ft"],
     res: ["frio, elétrico; " + NONMAGICAL[0], "frío, relámpago; " + NONMAGICAL[1]],
@@ -247,7 +296,12 @@ export default {
       "magic-weapons": MAGIC_WEAPONS("do balor", "del balor"),
     },
     a: {
-      multiattack: ["Ataques Múltiplos", "O balor faz dois ataques: um com a espada longa e um com o chicote.", "Ataque múltiple", "El balor hace dos ataques: uno con la espada larga y otro con el látigo."],
+      multiattack: [
+        "Ataques Múltiplos",
+        "O balor faz dois ataques: um com a espada longa e um com o chicote.",
+        "Ataque múltiple",
+        "El balor hace dos ataques: uno con la espada larga y otro con el látigo.",
+      ],
       teleport: [
         "Teletransporte",
         "O balor se teletransporta magicamente, junto com o equipamento que veste ou carrega, até 120 ft para um espaço desocupado que possa ver.",
@@ -309,8 +363,18 @@ export default {
   },
   bat: {
     t: {
-      echolocation: ["Ecolocalização", "O morcego não pode usar a percepção às cegas enquanto estiver surdo.", "Ecolocalización", "El murciélago no puede usar su vista ciega mientras esté ensordecido."],
-      "keen-hearing": ["Audição Aguçada", "O morcego tem vantagem em testes de Sabedoria (Percepção) que dependam da audição.", "Oído agudo", "El murciélago tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del oído."],
+      echolocation: [
+        "Ecolocalização",
+        "O morcego não pode usar a percepção às cegas enquanto estiver surdo.",
+        "Ecolocalización",
+        "El murciélago no puede usar su vista ciega mientras esté ensordecido.",
+      ],
+      "keen-hearing": [
+        "Audição Aguçada",
+        "O morcego tem vantagem em testes de Sabedoria (Percepção) que dependam da audição.",
+        "Oído agudo",
+        "El murciélago tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del oído.",
+      ],
     },
   },
   "bearded-devil": {
@@ -320,15 +384,32 @@ export default {
     t: {
       "devils-sight": DEVIL_SIGHT,
       "magic-resistance": MAGIC_RES("O diabo", "El diablo"),
-      steadfast: ["Inabalável", "O diabo não pode ficar amedrontado enquanto puder ver uma criatura aliada a até 30 ft.", "Firme", "El diablo no puede quedar asustado mientras pueda ver a una criatura aliada a 30 ft o menos."],
+      steadfast: [
+        "Inabalável",
+        "O diabo não pode ficar amedrontado enquanto puder ver uma criatura aliada a até 30 ft.",
+        "Firme",
+        "El diablo no puede quedar asustado mientras pueda ver a una criatura aliada a 30 ft o menos.",
+      ],
     },
-    a: { multiattack: ["Ataques Múltiplos", "O diabo faz dois ataques: um com a barba e um com a glaive.", "Ataque múltiple", "El diablo hace dos ataques: uno con la barba y otro con la guja."] },
+    a: {
+      multiattack: [
+        "Ataques Múltiplos",
+        "O diabo faz dois ataques: um com a barba e um com a glaive.",
+        "Ataque múltiple",
+        "El diablo hace dos ataques: uno con la barba y otro con la guja.",
+      ],
+    },
   },
   behir: {
     lang: ["Dracônico", "Dracónico"],
     imm: ["elétrico", "relámpago"],
     a: {
-      multiattack: ["Ataques Múltiplos", "O behir faz dois ataques: um de mordida e um de constrição.", "Ataque múltiple", "El behir hace dos ataques: uno de mordisco y otro de constreñir."],
+      multiattack: [
+        "Ataques Múltiplos",
+        "O behir faz dois ataques: um de mordida e um de constrição.",
+        "Ataque múltiple",
+        "El behir hace dos ataques: uno de mordisco y otro de constreñir.",
+      ],
       "lightning-breath": [
         "Sopro Elétrico",
         "O behir exala uma linha de relâmpago de 20 ft de comprimento por 5 ft de largura. Cada criatura na linha deve fazer um teste de resistência de Destreza CD 16; sofre 66 (12d10) de dano elétrico se falhar, ou metade se passar.",
@@ -355,13 +436,32 @@ export default {
     },
   },
   "black-bear": {
-    t: { "keen-smell": ["Olfato Aguçado", "O urso tem vantagem em testes de Sabedoria (Percepção) que dependam do olfato.", "Olfato agudo", "El oso tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del olfato."] },
-    a: { multiattack: ["Ataques Múltiplos", "O urso faz dois ataques: um de mordida e um de garras.", "Ataque múltiple", "El oso hace dos ataques: uno de mordisco y otro de garras."] },
+    t: {
+      "keen-smell": [
+        "Olfato Aguçado",
+        "O urso tem vantagem em testes de Sabedoria (Percepção) que dependam do olfato.",
+        "Olfato agudo",
+        "El oso tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del olfato.",
+      ],
+    },
+    a: {
+      multiattack: [
+        "Ataques Múltiplos",
+        "O urso faz dois ataques: um de mordida e um de garras.",
+        "Ataque múltiple",
+        "El oso hace dos ataques: uno de mordisco y otro de garras.",
+      ],
+    },
   },
   "black-pudding": {
     imm: ["ácido, frio, elétrico, cortante", "ácido, frío, relámpago, cortante"],
     t: {
-      amorphous: ["Amorfo", "O pudim pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.", "Amorfo", "El pudin puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse."],
+      amorphous: [
+        "Amorfo",
+        "O pudim pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.",
+        "Amorfo",
+        "El pudin puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse.",
+      ],
       "corrosive-form": [
         "Forma Corrosiva",
         "Uma criatura que toque o pudim ou o acerte com um ataque corpo a corpo estando a até 5 ft dele sofre 4 (1d8) de dano de ácido. Qualquer arma não mágica de metal ou madeira que acerte o pudim é corroída: depois de causar o dano, recebe uma penalidade permanente e cumulativa de -1 nas jogadas de dano; se a penalidade chegar a -5, a arma é destruída. Munição não mágica de metal ou madeira que acerte o pudim é destruída depois de causar o dano. O pudim corrói 5 cm de madeira ou metal não mágicos em 1 rodada.",
@@ -386,7 +486,14 @@ export default {
   },
   "blink-dog": {
     lang: ["Cão Teleportador, entende Silvestre mas não fala", "Perro intermitente, entiende silvano pero no lo habla"],
-    t: { "keen-hearing-and-smell": ["Audição e Olfato Aguçados", "O cão tem vantagem em testes de Sabedoria (Percepção) que dependam da audição ou do olfato.", "Oído y olfato agudos", "El perro tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del oído o del olfato."] },
+    t: {
+      "keen-hearing-and-smell": [
+        "Audição e Olfato Aguçados",
+        "O cão tem vantagem em testes de Sabedoria (Percepção) que dependam da audição ou do olfato.",
+        "Oído y olfato agudos",
+        "El perro tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del oído o del olfato.",
+      ],
+    },
     a: {
       teleport: [
         "Teletransporte",
@@ -398,7 +505,12 @@ export default {
   },
   "blood-hawk": {
     t: {
-      "keen-sight": ["Visão Aguçada", "O falcão tem vantagem em testes de Sabedoria (Percepção) que dependam da visão.", "Vista aguda", "El halcón tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan de la vista."],
+      "keen-sight": [
+        "Visão Aguçada",
+        "O falcão tem vantagem em testes de Sabedoria (Percepção) que dependam da visão.",
+        "Vista aguda",
+        "El halcón tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan de la vista.",
+      ],
       "pack-tactics": PACK("O falcão", "do falcão", "El halcón", "del halcón"),
     },
   },
@@ -423,6 +535,13 @@ export default {
     res: ["frio; " + SILVER[0], "frío; " + SILVER[1]],
     imm: ["fogo, veneno", "fuego, veneno"],
     t: { "devils-sight": DEVIL_SIGHT, "magic-resistance": MAGIC_RES("O diabo", "El diablo") },
-    a: { multiattack: ["Ataques Múltiplos", "O diabo faz três ataques: dois com as garras e um com o ferrão.", "Ataque múltiple", "El diablo hace tres ataques: dos con las garras y uno con el aguijón."] },
+    a: {
+      multiattack: [
+        "Ataques Múltiplos",
+        "O diabo faz três ataques: dois com as garras e um com o ferrão.",
+        "Ataque múltiple",
+        "El diablo hace tres ataques: dos con las garras y uno con el aguijón.",
+      ],
+    },
   },
 };

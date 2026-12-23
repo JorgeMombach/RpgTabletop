@@ -48,7 +48,16 @@ export class FogPass {
   private sightMask: WebGLTexture | null = null;
   private maskSize = { width: 0, height: 0 };
   /** Casas (agora, explorado, revelado, coberto) e leques (com e sem paredes). */
-  private shapes: { now: Triangles; explored: Triangles; revealed: Triangles; cover: Triangles; walled: Triangles; open: Triangles; far: Triangles; lit: Triangles } | null = null;
+  private shapes: {
+    now: Triangles;
+    explored: Triangles;
+    revealed: Triangles;
+    cover: Triangles;
+    walled: Triangles;
+    open: Triangles;
+    far: Triangles;
+    lit: Triangles;
+  } | null = null;
   /** Tela e entrada das máscaras desenhadas (vazio: refazer). */
   private maskKey = "";
   private inputVersion = 0;
@@ -158,7 +167,19 @@ export class FogPass {
     if (!shapes) return;
     const maskWidth = Math.max(1, Math.ceil(width / 2));
     const maskHeight = Math.max(1, Math.ceil(height / 2));
-    const key = [view.offsetX, view.offsetY, view.cellPx, view.stageX, view.stageY, view.scale, view.width, view.height, maskWidth, maskHeight, this.inputVersion].join("|");
+    const key = [
+      view.offsetX,
+      view.offsetY,
+      view.cellPx,
+      view.stageX,
+      view.stageY,
+      view.scale,
+      view.width,
+      view.height,
+      maskWidth,
+      maskHeight,
+      this.inputVersion,
+    ].join("|");
     if (key === this.maskKey) return;
     if (this.maskSize.width !== maskWidth || this.maskSize.height !== maskHeight || !this.cellMask || !this.sightMask) {
       for (const texture of [this.cellMask, this.sightMask]) if (texture) gl.deleteTexture(texture);
@@ -225,7 +246,12 @@ export class FogPass {
   private noiseTexture(): WebGLTexture {
     const { gl } = this;
     const data = fogNoiseData(NOISE_SIDE, NOISE_PERIOD);
-    const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, NOISE_SIDE, NOISE_SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, data), gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT);
+    const texture = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, NOISE_SIDE, NOISE_SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
+      gl.LINEAR_MIPMAP_LINEAR,
+      gl.REPEAT,
+    );
     gl.generateMipmap(gl.TEXTURE_2D);
     return texture;
   }

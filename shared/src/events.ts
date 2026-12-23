@@ -2,7 +2,47 @@
 import type { FloorStroke } from "./floor";
 import type { ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainStroke } from "./terrain";
-import type { Abilities, Ability, BossPhase, ClientState, Coins, Drawing, Handout, TableRules, Recharge, Size, TurnAction, EffectDamage, EffectPreset, GameState, GridPos, MapConfig, SceneFrame, MapTorchStyle, MapTorchColor, PublicPlayer, Role, LightId, OutsideRolls, RollKind, RollMode, AttackElement, AttackFx, AttackOutcome, SoundChannel, SoundSource, WeatherId, ChestStyle, LootInput, WallStyle, PropKind, TableRow, JournalEntry, JournalTag, GameClock } from "./types";
+import type {
+  Abilities,
+  Ability,
+  BossPhase,
+  ClientState,
+  Coins,
+  Drawing,
+  Handout,
+  TableRules,
+  Recharge,
+  Size,
+  TurnAction,
+  EffectDamage,
+  EffectPreset,
+  GameState,
+  GridPos,
+  MapConfig,
+  SceneFrame,
+  MapTorchStyle,
+  MapTorchColor,
+  PublicPlayer,
+  Role,
+  LightId,
+  OutsideRolls,
+  RollKind,
+  RollMode,
+  AttackElement,
+  AttackFx,
+  AttackOutcome,
+  SoundChannel,
+  SoundSource,
+  WeatherId,
+  ChestStyle,
+  LootInput,
+  WallStyle,
+  PropKind,
+  TableRow,
+  JournalEntry,
+  JournalTag,
+  GameClock,
+} from "./types";
 import type { Bridge } from "./bridge";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
@@ -19,9 +59,7 @@ export interface JoinPayload {
 
 export type JoinError = "invalid_name" | "room_full";
 
-export type JoinResult =
-  | { ok: true; self: PublicPlayer; sessionToken: string }
-  | { ok: false; error: JoinError };
+export type JoinResult = { ok: true; self: PublicPlayer; sessionToken: string } | { ok: false; error: JoinError };
 
 export interface Toast {
   kind: "info" | "error";
@@ -143,7 +181,9 @@ export interface MapImagePayload {
 }
 
 /** Ajustes do mapa; `frame: null` tira a moldura. */
-export type GridInput = Partial<Pick<MapConfig, "showGrid" | "cellPx" | "offsetX" | "offsetY" | "rotation" | "imageScale" | "wallStyle" | "tableStyle" | "gridColor" | "grid">> & { frame?: SceneFrame | null };
+export type GridInput = Partial<
+  Pick<MapConfig, "showGrid" | "cellPx" | "offsetX" | "offsetY" | "rotation" | "imageScale" | "wallStyle" | "tableStyle" | "gridColor" | "grid">
+> & { frame?: SceneFrame | null };
 
 export interface TemplateInput extends CombatantInput {
   /** Presente = edição; ausente = criação. */
@@ -210,7 +250,21 @@ export interface ActionPayloads {
    * Com combate ativo, jogador só rola na própria vez, num pedido do mestre ou na reação (E16).
    */
   /** `name`: o que rolou (arma, magia, habilidade), na frente do rótulo no log: "Bola de fogo · Dano". */
-  "dice:roll": { expr: string; mode?: RollMode; hidden?: boolean; /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean; asId?: string | null; kind?: RollKind; crit?: boolean; check?: Ability; death?: boolean; name?: string; /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque, dano ou cura. */ targetIds?: string[]; targetEffectId?: string; fx?: AttackFx };
+  "dice:roll": {
+    expr: string;
+    mode?: RollMode;
+    hidden?: boolean;
+    /** Jogador: rolagem às cegas, só o mestre vê o resultado. */ secret?: boolean;
+    asId?: string | null;
+    kind?: RollKind;
+    crit?: boolean;
+    check?: Ability;
+    death?: boolean;
+    name?: string;
+    /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque, dano ou cura. */ targetIds?: string[];
+    targetEffectId?: string;
+    fx?: AttackFx;
+  };
   /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */
   "roll:outcome": { logId: string; outcome: AttackOutcome | null };
   /** B-67: soma o total de uma cura do log na vida de um dos alvos; só quem edita o alvo, uma vez por alvo. */
@@ -231,7 +285,12 @@ export interface ActionPayloads {
    * Mapa do Dungeondraft e similares (Passo 9): imagem e grid de uma vez; `walls` (se vier) substitui as paredes
    * e portas da cena; `torches` (se vier) entra junto com as tochas que já estão. Tudo ou nada.
    */
-  "map:importUvtt": { image: string; cellPx: number; walls?: { from: GridPos; to: GridPos; door?: { open: boolean } }[]; torches?: { col: number; row: number }[] };
+  "map:importUvtt": {
+    image: string;
+    cellPx: number;
+    walls?: { from: GridPos; to: GridPos; door?: { open: boolean } }[];
+    torches?: { col: number; row: number }[];
+  };
   "battle:grid": GridInput;
   /** `pos: null` tira o token do mapa. */
   "token:move": { id: string; pos: GridPos | null };
@@ -267,7 +326,16 @@ export interface ActionPayloads {
   /** Vida cheia + slots recuperados (o jogador decide quando). */
   "ally:restoreAll": { id: string };
   /** Com `spellId`, edita a magia (B-42); sem, cria. */
-  "spell:add": { id: string; spellId?: string; name: string; level: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
+  "spell:add": {
+    id: string;
+    spellId?: string;
+    name: string;
+    level: number;
+    note?: string;
+    bonus?: number | null;
+    damage?: string;
+    element?: AttackElement | null;
+  };
   "spell:remove": { id: string; spellId: string };
   /** Recurso com usos: sem `resourceId` cria; com, edita. */
   "resource:upsert": { id: string; resourceId?: string; name: string; max: number; recharge: Recharge; rechargeOn?: number; damage?: string };
@@ -285,7 +353,16 @@ export interface ActionPayloads {
   "savedRoll:upsert": { id: string; rollId?: string; name: string; expr: string };
   "savedRoll:remove": { id: string; rollId: string };
   /** Com `bonus` e/ou `damage`, o item é uma arma (pode ser empunhada); sem eles, item comum. */
-  "item:upsert": { id: string; itemId?: string; name: string; qty: number; note?: string; bonus?: number | null; damage?: string; element?: AttackElement | null };
+  "item:upsert": {
+    id: string;
+    itemId?: string;
+    name: string;
+    qty: number;
+    note?: string;
+    bonus?: number | null;
+    damage?: string;
+    element?: AttackElement | null;
+  };
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };

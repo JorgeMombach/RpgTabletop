@@ -57,7 +57,13 @@ export function SetupCard({ state }: { state: ClientState }) {
       done: state.battle.mobs.length > 0 || state.templates.length > 0,
       anchor: "bestiary",
     },
-    { id: "players", title: "setup.players", hint: "setup.playersHint", done: state.players.some((p) => p.role === "player") || state.allies.length > 0, anchor: "invite" },
+    {
+      id: "players",
+      title: "setup.players",
+      hint: "setup.playersHint",
+      done: state.players.some((p) => p.role === "player") || state.allies.length > 0,
+      anchor: "invite",
+    },
   ];
   const doneCount = steps.filter((s) => s.done).length;
   if (flags.skipped || doneCount === steps.length || state.self.role !== "gm") return null;
@@ -76,11 +82,7 @@ export function SetupCard({ state }: { state: ClientState }) {
       <Progress value={(doneCount / steps.length) * 100} size={4} color="bronze" mt={-6} />
       <Stack gap={4}>
         {steps.map((s, i) => (
-          <UnstyledButton
-            key={s.id}
-            className={`setup-step${s.done ? " done" : ""}${s.id === next ? " next" : ""}`}
-            onClick={() => openGmPanel(s.anchor)}
-          >
+          <UnstyledButton key={s.id} className={`setup-step${s.done ? " done" : ""}${s.id === next ? " next" : ""}`} onClick={() => openGmPanel(s.anchor)}>
             <span className="setup-num" aria-hidden>
               {s.done ? <IconCheck size={15} stroke={3} /> : i + 1}
             </span>

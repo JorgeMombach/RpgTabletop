@@ -76,15 +76,14 @@ describe("névoa de guerra", () => {
   });
 
   it("cômodo: cresce até as paredes e portas fechadas; parede diagonal vale; área aberta é recusada", () => {
-    const wall = (id: string, a: [number, number], b: [number, number], door?: Wall["door"]): Wall => ({ id, from: { col: a[0], row: a[1] }, to: { col: b[0], row: b[1] }, ...(door && { door }) });
+    const wall = (id: string, a: [number, number], b: [number, number], door?: Wall["door"]): Wall => ({
+      id,
+      from: { col: a[0], row: a[1] },
+      to: { col: b[0], row: b[1] },
+      ...(door && { door }),
+    });
     // Sala 3×3 (casas 0–2) com uma porta no lado direito.
-    const room = [
-      wall("n", [0, 0], [3, 0]),
-      wall("s", [0, 3], [3, 3]),
-      wall("o", [0, 0], [0, 3]),
-      wall("l1", [3, 0], [3, 1]),
-      wall("l2", [3, 2], [3, 3]),
-    ];
+    const room = [wall("n", [0, 0], [3, 0]), wall("s", [0, 3], [3, 3]), wall("o", [0, 0], [0, 3]), wall("l1", [3, 0], [3, 1]), wall("l2", [3, 2], [3, 3])];
     const door = (open: boolean) => wall("porta", [3, 1], [3, 2], { open });
     assert.equal(roomCells({ col: 1, row: 1 }, [...room, door(false)], 100)?.length, 9);
     assert.equal(roomCells({ col: 1, row: 1 }, [...room, door(true)], 100), null, "porta aberta: vaza para fora");
@@ -107,7 +106,24 @@ describe("névoa de guerra", () => {
     await act(g, "battle:clear", { keepTemplates: false });
     const ana = await client("10.50.0.2");
     await join(ana, "Ana");
-    for (const [a, b] of [[[20, 20], [23, 20]], [[20, 23], [23, 23]], [[20, 20], [20, 23]], [[23, 20], [23, 23]]] as const) {
+    for (const [a, b] of [
+      [
+        [20, 20],
+        [23, 20],
+      ],
+      [
+        [20, 23],
+        [23, 23],
+      ],
+      [
+        [20, 20],
+        [20, 23],
+      ],
+      [
+        [23, 20],
+        [23, 23],
+      ],
+    ] as const) {
       await act(g, "wall:add", { from: { col: a[0], row: a[1] }, to: { col: b[0], row: b[1] } });
     }
     const [orc] = idsOf(await act(g, "mob:add", { name: "Orc", hpMax: 15, dexMod: 0 }));
@@ -235,7 +251,8 @@ describe("névoa de guerra", () => {
     const duda = await client("10.50.0.5");
     await join(duda, "Duda");
     // Sala nas colunas 6–11, linhas 0–5, com porta na parede da esquerda (linha 2).
-    const w = (a: [number, number], b: [number, number], door?: boolean) => act(g, "wall:add", { from: { col: a[0], row: a[1] }, to: { col: b[0], row: b[1] }, door });
+    const w = (a: [number, number], b: [number, number], door?: boolean) =>
+      act(g, "wall:add", { from: { col: a[0], row: a[1] }, to: { col: b[0], row: b[1] }, door });
     await w([6, 0], [12, 0]);
     await w([6, 6], [12, 6]);
     await w([12, 0], [12, 6]);
@@ -271,7 +288,10 @@ describe("névoa de guerra", () => {
 
     // O Orc anda lá dentro, sem ninguém ver: a marca fica onde ele foi visto.
     await act(g, "token:move", { id: orc, pos: { col: 10, row: 4 } });
-    assert.deepEqual(ctx.server.store.game.battle.fog.lastSeen.map((m) => m.pos), [{ col: 9, row: 2 }]);
+    assert.deepEqual(
+      ctx.server.store.game.battle.fog.lastSeen.map((m) => m.pos),
+      [{ col: 9, row: 2 }],
+    );
 
     // Porta aberta de novo: a Lia vê o lugar da marca (vazio agora) e a marca some.
     ready = stateWhere(duda, (st) => st.battle.fog.lastSeen.length === 0);
@@ -291,7 +311,8 @@ describe("névoa de guerra", () => {
     const eli = await client("10.50.0.7");
     await join(eli, "Eli");
     // Sala nas colunas 6–11, linhas 0–5; a parede da esquerda inteira, com a janela traçada por cima (linha 2).
-    const w = (a: [number, number], b: [number, number], window?: boolean) => act(g, "wall:add", { from: { col: a[0], row: a[1] }, to: { col: b[0], row: b[1] }, window });
+    const w = (a: [number, number], b: [number, number], window?: boolean) =>
+      act(g, "wall:add", { from: { col: a[0], row: a[1] }, to: { col: b[0], row: b[1] }, window });
     await w([6, 0], [12, 0]);
     await w([6, 6], [12, 6]);
     await w([12, 0], [12, 6]);
@@ -319,7 +340,7 @@ describe("névoa de guerra", () => {
     await ready;
   });
 
-  it("cobrir tudo esconde os inimigos de uma vez, sem deixar \"?\"; alcance por cena limita a visão", async () => {
+  it('cobrir tudo esconde os inimigos de uma vez, sem deixar "?"; alcance por cena limita a visão', async () => {
     const g = await client();
     await join(g, "Mestre");
     await act(g, "battle:clear", { keepTemplates: false });
@@ -358,7 +379,7 @@ describe("névoa de guerra", () => {
     ready = stateWhere(eva, (st) => st.battle.mobs.length === 0 && st.battle.npcs.length === 0);
     await act(g, "fog:reset", {});
     s = await ready;
-    assert.deepEqual(s.battle.fog.lastSeen, [], "cobrir tudo não deixa \"?\"");
+    assert.deepEqual(s.battle.fog.lastSeen, [], 'cobrir tudo não deixa "?"');
     assert.ok(inRows(s.battle.fog.explored, 0, 0), "o que a Lia vê agora volta a ficar explorado");
   });
 
@@ -377,7 +398,7 @@ describe("névoa de guerra", () => {
     assert.equal(s.battle.mobs[0].hp, undefined);
   });
 
-  it("NPC encontrado continua à vista sem \"?\"; mob deixa o \"?\"; cobrir faz esquecer o NPC", async () => {
+  it('NPC encontrado continua à vista sem "?"; mob deixa o "?"; cobrir faz esquecer o NPC', async () => {
     const g = await client();
     await join(g, "Mestre");
     await act(g, "battle:clear", { keepTemplates: false });
@@ -396,14 +417,25 @@ describe("névoa de guerra", () => {
     let ready = stateWhere(gui, (st) => st.battle.fog.vision && st.battle.npcs.length === 1 && st.battle.mobs.length === 1);
     await act(g, "fog:vision", { enabled: true });
     let s: ClientState = await ready;
-    assert.deepEqual(s.battle.npcs.map((n) => n.id), [npc], "o NPC que ninguém viu ainda não chega");
+    assert.deepEqual(
+      s.battle.npcs.map((n) => n.id),
+      [npc],
+      "o NPC que ninguém viu ainda não chega",
+    );
 
     // A Lia vai embora: o Orc vira "?"; o Mercador continua com o token, sem "?".
     ready = stateWhere(gui, (st) => st.battle.mobs.length === 0);
     await act(gui, "token:move", { id: lia, pos: { col: 40, row: 40 } });
     s = await ready;
-    assert.deepEqual(s.battle.npcs.map((n) => n.id), [npc]);
-    assert.deepEqual(s.battle.fog.lastSeen.map((m) => m.id), [orc], "só o mob deixa \"?\"");
+    assert.deepEqual(
+      s.battle.npcs.map((n) => n.id),
+      [npc],
+    );
+    assert.deepEqual(
+      s.battle.fog.lastSeen.map((m) => m.id),
+      [orc],
+      'só o mob deixa "?"',
+    );
 
     // Cobrir a área onde ele está: esquecido, some para os jogadores.
     ready = stateWhere(gui, (st) => st.battle.npcs.length === 0);

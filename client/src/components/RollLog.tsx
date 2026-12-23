@@ -48,8 +48,7 @@ export function LiveRollLog({ selfId }: { selfId: string }) {
 export function RollLog({ log, selfId }: { log: LogEntry[]; selfId: string }) {
   useT();
   const rolling = useApp((s) => s.rolling);
-  if (log.length === 0)
-    return <EmptyState icon={IconDice5} text={tr("log.empty")} compact />;
+  if (log.length === 0) return <EmptyState icon={IconDice5} text={tr("log.empty")} compact />;
 
   return (
     <Stack component="ol" gap={6} className="roll-log">
@@ -163,7 +162,10 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
   // Nomes em texto, para só renderizar de novo quando mudam (quem saiu da mesa fica de fora).
   const names = useApp((s) => {
     const present = s.state ? allCombatants(s.state) : [];
-    return (e.targetIds ?? []).map((id) => present.find((c) => c.id === id)?.name ?? "").filter(Boolean).join(", ");
+    return (e.targetIds ?? [])
+      .map((id) => present.find((c) => c.id === id)?.name ?? "")
+      .filter(Boolean)
+      .join(", ");
   });
   const canMark = e.kind === "attack" && (gm || mine);
   const mark = (result: AttackOutcome) => void act("roll:outcome", { logId: e.id, outcome: e.outcome === result ? null : result });
@@ -178,10 +180,22 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
       {canMark ? (
         <Tooltip label={t("log.markTip")}>
           <Group gap={4} wrap="nowrap" ml="auto" style={{ flex: "none" }}>
-            <Button size="compact-xs" color="copper" variant={e.outcome === "hit" ? "filled" : "default"} aria-pressed={e.outcome === "hit"} onClick={() => mark("hit")}>
+            <Button
+              size="compact-xs"
+              color="copper"
+              variant={e.outcome === "hit" ? "filled" : "default"}
+              aria-pressed={e.outcome === "hit"}
+              onClick={() => mark("hit")}
+            >
               {t("log.hit")}
             </Button>
-            <Button size="compact-xs" color="red" variant={e.outcome === "miss" ? "filled" : "default"} aria-pressed={e.outcome === "miss"} onClick={() => mark("miss")}>
+            <Button
+              size="compact-xs"
+              color="red"
+              variant={e.outcome === "miss" ? "filled" : "default"}
+              aria-pressed={e.outcome === "miss"}
+              onClick={() => mark("miss")}
+            >
               {t("log.miss")}
             </Button>
           </Group>
@@ -214,7 +228,7 @@ function HealTargets({ e }: { e: LogEntry }) {
     return (e.targetIds ?? [])
       .map((id) => present.find((c) => c.id === id))
       .filter((c) => c !== undefined)
-      .map((c) => [c.id, c.name, (gm || (!e.secret && c.type === "ally" && c.ownerId === self.id)) ? "1" : ""].join("\t"))
+      .map((c) => [c.id, c.name, gm || (!e.secret && c.type === "ally" && c.ownerId === self.id) ? "1" : ""].join("\t"))
       .join("\n");
   });
   if (!key) return null;
@@ -240,7 +254,13 @@ function HealTargets({ e }: { e: LogEntry }) {
             ) : (
               target.can && (
                 <Tooltip key={target.id} label={t("log.applyTip", { n: total, name: target.name })}>
-                  <Button size="compact-xs" color="copper" variant="light" leftSection={<IconHeartPlus size={12} />} onClick={() => void act("roll:apply", { logId: e.id, targetId: target.id })}>
+                  <Button
+                    size="compact-xs"
+                    color="copper"
+                    variant="light"
+                    leftSection={<IconHeartPlus size={12} />}
+                    onClick={() => void act("roll:apply", { logId: e.id, targetId: target.id })}
+                  >
                     {several ? t("log.applyTo", { n: total, name: target.name }) : t("log.apply", { n: total })}
                   </Button>
                 </Tooltip>
@@ -273,7 +293,13 @@ function TableBody({ e, mine }: { e: LogEntry; mine: boolean }) {
       </Stack>
       {again && (
         <Tooltip label={tr("tables.rollAgain")}>
-          <ActionIcon size="sm" variant="subtle" color="gray" aria-label={tr("tables.rollAgain")} onClick={() => void act("table:roll", { id: tb.id, public: !e.hidden })}>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            color="gray"
+            aria-label={tr("tables.rollAgain")}
+            onClick={() => void act("table:roll", { id: tb.id, public: !e.hidden })}
+          >
             <IconRefresh size={14} />
           </ActionIcon>
         </Tooltip>

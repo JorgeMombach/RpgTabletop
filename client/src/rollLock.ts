@@ -59,5 +59,7 @@ export function rollLock(state: ClientState, rolling: string[], waiting = rollWa
 export function useRollLock(): RollLock {
   const state = useApp((s) => s.state);
   const rolling = useApp((s) => s.rolling);
-  return state ? rollLock(state, rolling) : { myTurn: false, requested: false, reactionOpen: false, reactionUsed: false, locked: false, waiting: false, blocked: false };
+  return state
+    ? rollLock(state, rolling)
+    : { myTurn: false, requested: false, reactionOpen: false, reactionUsed: false, locked: false, waiting: false, blocked: false };
 }

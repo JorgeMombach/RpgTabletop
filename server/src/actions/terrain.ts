@@ -67,7 +67,8 @@ function parseStroke(raw: unknown): TerrainStroke {
     if (typeof rect !== "object" || rect === null || !("from" in rect) || !("to" in rect)) fail("Terreno inválido.");
     const from = corner(rect.from);
     const to = corner(rect.to);
-    if (Math.abs(to.x - from.x) > LIMITS.terrainRectSide || Math.abs(to.y - from.y) > LIMITS.terrainRectSide) fail("Retângulo grande demais (máximo de {n} casas de lado): pinte em partes.", { n: LIMITS.terrainRectSide });
+    if (Math.abs(to.x - from.x) > LIMITS.terrainRectSide || Math.abs(to.y - from.y) > LIMITS.terrainRectSide)
+      fail("Retângulo grande demais (máximo de {n} casas de lado): pinte em partes.", { n: LIMITS.terrainRectSide });
     return { terrain, radius, strength, points: [], rect: { from, to } };
   }
   const points = stroke.points;
@@ -109,7 +110,11 @@ export const terrainHandlers: HandlerMap = {
       if (chunk === null) delete next[key];
       else next[key] = parseTerrainChunk(chunk);
     }
-    commit(store, next, entries.map(([key]) => key));
+    commit(
+      store,
+      next,
+      entries.map(([key]) => key),
+    );
   },
 
   "terrain:clear": (store, player) => {

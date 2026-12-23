@@ -45,7 +45,12 @@ export function cutUnder(opening: { from: GridPos; to: GridPos }, walls: Wall[])
     };
     const keep = (from: number, to: number) => {
       if (((to - from) / Math.max(high - low, 1e-9)) * span < MIN_PIECE) return;
-      pieces.push({ from: pointAt(from), to: pointAt(to), ...(wall.thickness !== undefined && { thickness: wall.thickness }), ...(wall.style && { style: wall.style }) });
+      pieces.push({
+        from: pointAt(from),
+        to: pointAt(to),
+        ...(wall.thickness !== undefined && { thickness: wall.thickness }),
+        ...(wall.style && { style: wall.style }),
+      });
     };
     keep(low, Math.max(low, 0));
     keep(Math.min(high, length), high);

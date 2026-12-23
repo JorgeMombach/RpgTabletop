@@ -280,7 +280,10 @@ describe("conjurados", () => {
     const ana = await player("Ana");
     const nec = await mobAt(g, "Necromante", 0);
     const ids = idsOf(await act(g, "summon:add", { summonerId: nec, name: "Esqueleto", hpMax: 13, dexMod: 2, qty: 3 }));
-    assert.deepEqual(ids.map((id) => find(id).name), ["Esqueleto 1", "Esqueleto 2", "Esqueleto 3"]);
+    assert.deepEqual(
+      ids.map((id) => find(id).name),
+      ["Esqueleto 1", "Esqueleto 2", "Esqueleto 3"],
+    );
     assert.ok(ids.every((id) => find(id).type === "mob" && find(id).summonerId === nec));
     const cells = new Set([nec, ...ids].map((id) => JSON.stringify(find(id).pos)));
     assert.equal(cells.size, 4, "ninguém na mesma casa");
@@ -309,11 +312,17 @@ describe("conjurados", () => {
     const before = { mobs: game().battle.mobs.map((m) => m.id), order: [...order()] };
 
     assert.ok((await act(g, "mob:remove", { id: nec })).ok);
-    assert.deepEqual(game().battle.mobs.map((m) => m.id), [goblin]);
+    assert.deepEqual(
+      game().battle.mobs.map((m) => m.id),
+      [goblin],
+    );
     assert.deepEqual(order(), []);
 
     assert.ok((await act(g, "mob:restore", { id: nec })).ok);
-    assert.deepEqual(game().battle.mobs.map((m) => m.id), before.mobs);
+    assert.deepEqual(
+      game().battle.mobs.map((m) => m.id),
+      before.mobs,
+    );
     assert.deepEqual(order(), before.order);
   });
 
@@ -327,7 +336,10 @@ describe("conjurados", () => {
     const [lia] = idsOf(await act(g, "ally:create", { name: "Lia", hpMax: 10, dexMod: 2 }));
     await act(g, "summon:add", { summonerId: lia, name: "Coruja", hpMax: 1, dexMod: 3, qty: 1 });
     await act(g, "battle:clear", { keepTemplates: true });
-    assert.deepEqual(game().allies.map((a) => a.name), ["Lia"]);
+    assert.deepEqual(
+      game().allies.map((a) => a.name),
+      ["Lia"],
+    );
   });
 
   it("conjurado de concentração some quando o conjurador perde a Concentração; os outros ficam", async () => {

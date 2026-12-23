@@ -4,7 +4,12 @@ import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 
-const FRAME_LABEL: Record<FrameStyle, MessageKey> = { wood: "mapPanel.frameWood", bronze: "mapPanel.frameBronze", iron: "mapPanel.frameIron", stone: "mapPanel.frameStone" };
+const FRAME_LABEL: Record<FrameStyle, MessageKey> = {
+  wood: "mapPanel.frameWood",
+  bronze: "mapPanel.frameBronze",
+  iron: "mapPanel.frameIron",
+  stone: "mapPanel.frameStone",
+};
 /** Valor do primeiro item da lista de desenhos: desliga a moldura. */
 const NO_FRAME = "none";
 

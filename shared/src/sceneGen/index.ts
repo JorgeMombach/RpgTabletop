@@ -36,9 +36,23 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
     case "dungeon":
       return generateDungeon(options.seed, options.size, cols, rows, { rooms: level("rooms"), clutter: level("clutter"), entrance: level("entrance") }, detail);
     case "cave":
-      return generateCave(options.seed, options.size, cols, rows, { halls: level("halls"), water: level("water"), clutter: level("clutter"), entrance: level("entrance") }, detail);
+      return generateCave(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { halls: level("halls"), water: level("water"), clutter: level("clutter"), entrance: level("entrance") },
+        detail,
+      );
     case "tavern":
-      return generateTavern(options.seed, options.size, cols, rows, { chambers: level("chambers"), furniture: level("furniture"), mess: level("mess") }, detail);
+      return generateTavern(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { chambers: level("chambers"), furniture: level("furniture"), mess: level("mess") },
+        detail,
+      );
     case "forest":
       return generateForest(options.seed, options.size, cols, rows, { trees: level("trees"), clutter: level("clutter") }, detail);
     case "clearing":
@@ -46,7 +60,14 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
     case "field":
       return generateField(options.seed, options.size, cols, rows, { trees: level("trees"), stones: level("stones"), clutter: level("clutter") }, detail);
     case "river":
-      return generateRiver(options.seed, options.size, cols, rows, { riverWidth: level("riverWidth"), trees: level("trees"), clutter: level("clutter") }, detail);
+      return generateRiver(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { riverWidth: level("riverWidth"), trees: level("trees"), clutter: level("clutter") },
+        detail,
+      );
     case "coast":
       return generateCoast(options.seed, options.size, cols, rows, { seaShare: level("seaShare"), rocks: level("rocks"), clutter: level("clutter") }, detail);
     case "sea":

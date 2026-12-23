@@ -28,7 +28,16 @@ export function ViewAsBanner({ onFit }: { onFit: () => void }) {
         <Text size="sm" style={{ flex: "none" }}>
           {t("viewAs.viewing")}
         </Text>
-        <Select size="xs" w={170} data={data} value={viewingId} onChange={(v) => v && viewAs(v)} allowDeselect={false} comboboxProps={{ withinPortal: true }} aria-label={t("viewAs.who")} />
+        <Select
+          size="xs"
+          w={170}
+          data={data}
+          value={viewingId}
+          onChange={(v) => v && viewAs(v)}
+          allowDeselect={false}
+          comboboxProps={{ withinPortal: true }}
+          aria-label={t("viewAs.who")}
+        />
         <Tooltip label={t("map.fit")}>
           <ActionIcon variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
             <IconFocusCentered size={16} />

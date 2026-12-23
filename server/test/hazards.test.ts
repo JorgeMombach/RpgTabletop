@@ -113,7 +113,10 @@ describe("aviso de efeito no chão (B-27)", () => {
     await move(g, goblin, 3, 2);
     await act(g, "combat:start", {});
     await act(g, "combat:next", {});
-    assert.deepEqual(battle().combat.hazards!.map((h) => h.effectName), ["Muralha de fogo", "Nuvem ácida"]);
+    assert.deepEqual(
+      battle().combat.hazards!.map((h) => h.effectName),
+      ["Muralha de fogo", "Nuvem ácida"],
+    );
   });
 });
 
@@ -185,7 +188,11 @@ describe("avisos de efeito no chão para cada papel (B-27)", () => {
     const biaState = stateWhere(bia, thorinInFire);
     const gmState = stateWhere(g, thorinInFire);
     await move(ana, thorin, 3, 3);
-    assert.deepEqual((await anaState).battle.combat.hazards?.map((h) => h.combatantId), [thorin], "o aviso do Goblin não vai para a Ana");
+    assert.deepEqual(
+      (await anaState).battle.combat.hazards?.map((h) => h.combatantId),
+      [thorin],
+      "o aviso do Goblin não vai para a Ana",
+    );
     assert.deepEqual((await biaState).battle.combat.hazards ?? [], [], "a Bia não recebe aviso de ninguém");
     assert.equal((await gmState).battle.combat.hazards?.length, 2);
   });

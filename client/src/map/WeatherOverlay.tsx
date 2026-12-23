@@ -27,7 +27,19 @@ function thunderDelay(at: number): number {
  * Com o chão em WebGL (docs/design/luz.md), `film` falso: a luz da cena vem da placa de vídeo, e a chuva, a neve e
  * afins só escurecem com `dim` (o que brilha sozinho não muda).
  */
-export function WeatherOverlay({ weather, lights = [], film = true, dim = 1, soundOnly = false }: { weather: WeatherState; lights?: ScreenLight[]; film?: boolean; dim?: number; soundOnly?: boolean }) {
+export function WeatherOverlay({
+  weather,
+  lights = [],
+  film = true,
+  dim = 1,
+  soundOnly = false,
+}: {
+  weather: WeatherState;
+  lights?: ScreenLight[];
+  film?: boolean;
+  dim?: number;
+  soundOnly?: boolean;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduce = useApp((s) => s.reduceFx);
   // Escurece junto com a luz do chão (a mesma troca de meio segundo), não de uma vez.
@@ -82,7 +94,9 @@ export function WeatherOverlay({ weather, lights = [], film = true, dim = 1, sou
   // Tochas: a luz da cena some no círculo de cada uma (forte no meio, voltando aos poucos até a borda).
   // Máscaras combinadas por interseção: cada tocha tira a sua parte.
   const mask = lights.length
-    ? lights.map((l) => `radial-gradient(circle ${l.r}px at ${l.x}px ${l.y}px, rgb(0 0 0 / 0.05) 0%, rgb(0 0 0 / 0.15) 45%, rgb(0 0 0 / 0.6) 75%, #000 100%)`).join(", ")
+    ? lights
+        .map((l) => `radial-gradient(circle ${l.r}px at ${l.x}px ${l.y}px, rgb(0 0 0 / 0.05) 0%, rgb(0 0 0 / 0.15) 45%, rgb(0 0 0 / 0.6) 75%, #000 100%)`)
+        .join(", ")
     : undefined;
   const lightLayer = film && light && (
     <div
@@ -98,7 +112,9 @@ export function WeatherOverlay({ weather, lights = [], film = true, dim = 1, sou
   const glowing = !!kind && glows(kind);
   return (
     <>
-      {kind && !glowing && <canvas ref={canvasRef} className="map-weather" style={soundOnly ? { display: "none" } : shade < 1 ? { filter: `brightness(${shade})` } : undefined} />}
+      {kind && !glowing && (
+        <canvas ref={canvasRef} className="map-weather" style={soundOnly ? { display: "none" } : shade < 1 ? { filter: `brightness(${shade})` } : undefined} />
+      )}
       {lightLayer}
       {glowing && <canvas ref={canvasRef} className="map-weather" style={soundOnly ? { display: "none" } : undefined} />}
     </>

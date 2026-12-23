@@ -57,7 +57,13 @@ export interface PropPlacer {
  * nada fora do chão, em cima de parede ou porta, a menos do pé de outro objeto, nem tapando a visão na arena; e no
  * máximo `GEN_CAPS.props`.
  */
-export function createPropPlacer(random: Random, walls: Wall[], walkable: CellGrid, arena: GeneratedScene["arena"], obstacles: readonly Obstacle[] = []): PropPlacer {
+export function createPropPlacer(
+  random: Random,
+  walls: Wall[],
+  walkable: CellGrid,
+  arena: GeneratedScene["arena"],
+  obstacles: readonly Obstacle[] = [],
+): PropPlacer {
   const props: Omit<MapProp, "id">[] = [];
   const doors = walls.filter((wall) => wall.door);
   const placerOn = (allowed: CellGrid): PropPlacer => {

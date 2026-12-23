@@ -51,7 +51,13 @@ export function TablesPanel({ tables }: { tables: RollTable[] }) {
       title={t("tables.title")}
       anchor="tables"
       aside={
-        <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} disabled={tables.length >= LIMITS.tables} onClick={() => setEditing(blank)}>
+        <Button
+          size="compact-sm"
+          variant="default"
+          leftSection={<IconPlus size={14} />}
+          disabled={tables.length >= LIMITS.tables}
+          onClick={() => setEditing(blank)}
+        >
           {t("tables.new")}
         </Button>
       }
@@ -87,34 +93,34 @@ function TableItem({ table, onEdit }: { table: RollTable; onEdit: () => void }) 
   const roll = (asPublic: boolean) => void act("table:roll", { id: table.id, public: asPublic });
   return (
     <Paper p={4} bg="dark.7" className="hover-row">
-    <Group gap={6} wrap="nowrap">
-      <Tooltip label={pub ? t("tables.rollPublic") : t("tables.rollHidden")}>
-        <ActionIcon color="bronze" aria-label={t("tables.roll", { name: table.name })} onClick={() => roll(pub)}>
-          <IconDice5 size={16} />
-        </ActionIcon>
-      </Tooltip>
-      <Box style={{ flex: 1, minWidth: 0 }}>
-        <Text size="sm" truncate title={table.name}>
-          {table.name}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t(table.kind === "loot" ? "tables.kindLoot" : "tables.kindText")} · {t("tables.rows", { n: table.rows.length })}
-        </Text>
-      </Box>
-      {/* Rolar com a outra visibilidade e editar: só com o mouse em cima (B-32). O dado fica sempre à vista. */}
-      <span className="row-actions">
-        <Tooltip label={pub ? t("tables.visPublic") : t("tables.visHidden")}>
-          <ActionIcon variant="subtle" color="gray" aria-label={pub ? t("tables.visPublic") : t("tables.visHidden")} onClick={() => roll(!pub)}>
-            {pub ? <IconEye size={16} /> : <IconEyeOff size={16} />}
+      <Group gap={6} wrap="nowrap">
+        <Tooltip label={pub ? t("tables.rollPublic") : t("tables.rollHidden")}>
+          <ActionIcon color="bronze" aria-label={t("tables.roll", { name: table.name })} onClick={() => roll(pub)}>
+            <IconDice5 size={16} />
           </ActionIcon>
         </Tooltip>
-        <Tooltip label={t("tables.edit")}>
-          <ActionIcon variant="subtle" color="gray" aria-label={t("tables.edit")} onClick={onEdit}>
-            <IconPencil size={16} />
-          </ActionIcon>
-        </Tooltip>
-      </span>
-    </Group>
+        <Box style={{ flex: 1, minWidth: 0 }}>
+          <Text size="sm" truncate title={table.name}>
+            {table.name}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t(table.kind === "loot" ? "tables.kindLoot" : "tables.kindText")} · {t("tables.rows", { n: table.rows.length })}
+          </Text>
+        </Box>
+        {/* Rolar com a outra visibilidade e editar: só com o mouse em cima (B-32). O dado fica sempre à vista. */}
+        <span className="row-actions">
+          <Tooltip label={pub ? t("tables.visPublic") : t("tables.visHidden")}>
+            <ActionIcon variant="subtle" color="gray" aria-label={pub ? t("tables.visPublic") : t("tables.visHidden")} onClick={() => roll(!pub)}>
+              {pub ? <IconEye size={16} /> : <IconEyeOff size={16} />}
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={t("tables.edit")}>
+            <ActionIcon variant="subtle" color="gray" aria-label={t("tables.edit")} onClick={onEdit}>
+              <IconPencil size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </span>
+      </Group>
     </Paper>
   );
 }
@@ -130,7 +136,14 @@ function toForm(row: TableRow): FormRow {
   const l = row.loot;
   const loot = blankLoot();
   if (l.kind === "coins") Object.assign(loot, { kind: "coins", coin: l.coin, amount: l.amount });
-  else Object.assign(loot, { kind: l.kind, name: l.name, qty: l.qty, note: l.note ?? "", ...(l.kind === "weapon" && { bonus: l.bonus ?? "", damage: l.damage ?? "" }) });
+  else
+    Object.assign(loot, {
+      kind: l.kind,
+      name: l.name,
+      qty: l.qty,
+      note: l.note ?? "",
+      ...(l.kind === "weapon" && { bonus: l.bonus ?? "", damage: l.damage ?? "" }),
+    });
   return { weight: row.weight, text: "", loot };
 }
 
@@ -141,7 +154,17 @@ function fromForm(kind: RollTable["kind"], r: FormRow): TableRow {
   if (l.kind === "coins") return { weight, loot: { kind: "coins", coin: l.coin, amount: l.amount } };
   const note = l.note.trim() ? { note: l.note } : {};
   if (l.kind === "item") return { weight, loot: { kind: "item", name: l.name, qty: l.qty, ...note } };
-  return { weight, loot: { kind: "weapon", name: l.name, qty: l.qty, ...(l.bonus !== "" && { bonus: Number(l.bonus) }), ...(l.damage.trim() && { damage: l.damage }), ...note } };
+  return {
+    weight,
+    loot: {
+      kind: "weapon",
+      name: l.name,
+      qty: l.qty,
+      ...(l.bonus !== "" && { bonus: Number(l.bonus) }),
+      ...(l.damage.trim() && { damage: l.damage }),
+      ...note,
+    },
+  };
 }
 
 function TableEditor({ table, onDone }: { table: RollTable; onDone: () => void }) {
@@ -169,14 +192,30 @@ function TableEditor({ table, onDone }: { table: RollTable; onDone: () => void }
   }
 
   async function remove() {
-    if (!(await confirmAction({ title: t("tables.removeTitle", { name: table.name }), message: t("tables.removeMessage"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (
+      !(await confirmAction({
+        title: t("tables.removeTitle", { name: table.name }),
+        message: t("tables.removeMessage"),
+        confirmLabel: t("common.delete"),
+        danger: true,
+      }))
+    )
+      return;
     if ((await act("table:remove", { id: table.id })).ok) onDone();
   }
 
   return (
     <Stack gap="sm">
       <Group gap="xs" align="flex-end" wrap="nowrap">
-        <TextInput style={{ flex: 1 }} label={t("tables.name")} required maxLength={LIMITS.tableName} value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+        <TextInput
+          style={{ flex: 1 }}
+          label={t("tables.name")}
+          required
+          maxLength={LIMITS.tableName}
+          value={name}
+          onChange={(e) => setName(e.currentTarget.value)}
+          data-autofocus
+        />
         <SegmentedControl
           data={[
             { value: "text", label: t("tables.kindText") },
@@ -209,9 +248,25 @@ function TableEditor({ table, onDone }: { table: RollTable; onDone: () => void }
             <Text w={44} size="xs" c="bronze.4" ta="right" pb={8} fw={600} style={{ flex: "none" }}>
               {labels[i]}
             </Text>
-            <NumberInput w={64} label={t("tables.weight")} min={1} max={LIMITS.tableWeight} allowDecimal={false} allowNegative={false} value={r.weight} onChange={(v) => set(i, { weight: v })} style={{ flex: "none" }} />
+            <NumberInput
+              w={64}
+              label={t("tables.weight")}
+              min={1}
+              max={LIMITS.tableWeight}
+              allowDecimal={false}
+              allowNegative={false}
+              value={r.weight}
+              onChange={(v) => set(i, { weight: v })}
+              style={{ flex: "none" }}
+            />
             {kind === "text" ? (
-              <TextInput style={{ flex: 1, minWidth: 0 }} label={t("tables.result")} maxLength={LIMITS.tableText} value={r.text} onChange={(e) => set(i, { text: e.currentTarget.value })} />
+              <TextInput
+                style={{ flex: 1, minWidth: 0 }}
+                label={t("tables.result")}
+                maxLength={LIMITS.tableText}
+                value={r.text}
+                onChange={(e) => set(i, { text: e.currentTarget.value })}
+              />
             ) : (
               <SegmentedControl
                 size="xs"
@@ -232,12 +287,25 @@ function TableEditor({ table, onDone }: { table: RollTable; onDone: () => void }
                 </ActionIcon>
               </Tooltip>
               <Tooltip label={t("tables.moveDown")}>
-                <ActionIcon size="sm" variant="subtle" color="gray" aria-label={t("tables.moveDown")} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
+                <ActionIcon
+                  size="sm"
+                  variant="subtle"
+                  color="gray"
+                  aria-label={t("tables.moveDown")}
+                  disabled={i === rows.length - 1}
+                  onClick={() => move(i, 1)}
+                >
                   <IconArrowDown size={14} />
                 </ActionIcon>
               </Tooltip>
               <Tooltip label={t("common.remove")}>
-                <ActionIcon size="sm" color="red" aria-label={t("common.remove")} disabled={rows.length === 1} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
+                <ActionIcon
+                  size="sm"
+                  color="red"
+                  aria-label={t("common.remove")}
+                  disabled={rows.length === 1}
+                  onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
+                >
                   <IconX size={14} />
                 </ActionIcon>
               </Tooltip>
@@ -247,7 +315,13 @@ function TableEditor({ table, onDone }: { table: RollTable; onDone: () => void }
         </Paper>
       ))}
       <Group>
-        <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} disabled={rows.length >= LIMITS.tableRows} onClick={() => setRows((rs) => [...rs, { weight: 1, text: "", loot: blankLoot() }])}>
+        <Button
+          size="compact-sm"
+          variant="default"
+          leftSection={<IconPlus size={14} />}
+          disabled={rows.length >= LIMITS.tableRows}
+          onClick={() => setRows((rs) => [...rs, { weight: 1, text: "", loot: blankLoot() }])}
+        >
           {t("tables.addRow")}
         </Button>
       </Group>
@@ -279,20 +353,53 @@ function LootFields({ loot, onChange }: { loot: FormLoot; onChange: (patch: Part
   if (loot.kind === "coins")
     return (
       <Group gap="xs" mt={6} wrap="nowrap" pl={52}>
-        <TextInput w={110} label={t("tables.amount")} placeholder="3d6" maxLength={LIMITS.dice.exprLength} value={loot.amount} onChange={(e) => onChange({ amount: e.currentTarget.value })} />
-        <Select w={140} label={t("tables.coin")} allowDeselect={false} data={COINS.map((c) => ({ value: c, label: t(`coin.${c}`) }))} value={loot.coin} onChange={(v) => v && onChange({ coin: v as Coin })} />
+        <TextInput
+          w={110}
+          label={t("tables.amount")}
+          placeholder="3d6"
+          maxLength={LIMITS.dice.exprLength}
+          value={loot.amount}
+          onChange={(e) => onChange({ amount: e.currentTarget.value })}
+        />
+        <Select
+          w={140}
+          label={t("tables.coin")}
+          allowDeselect={false}
+          data={COINS.map((c) => ({ value: c, label: t(`coin.${c}`) }))}
+          value={loot.coin}
+          onChange={(v) => v && onChange({ coin: v as Coin })}
+        />
       </Group>
     );
   return (
     <Stack gap={4} mt={6} pl={52}>
       <Group gap="xs" wrap="nowrap" align="flex-end">
-        <TextInput style={{ flex: 1, minWidth: 0 }} label={t("sheet.items.name")} maxLength={LIMITS.spellName} value={loot.name} onChange={(e) => onChange({ name: e.currentTarget.value })} />
-        <TextInput w={76} label={t("sheet.items.qty")} placeholder="1d4" maxLength={LIMITS.dice.exprLength} value={loot.qty} onChange={(e) => onChange({ qty: e.currentTarget.value })} />
+        <TextInput
+          style={{ flex: 1, minWidth: 0 }}
+          label={t("sheet.items.name")}
+          maxLength={LIMITS.spellName}
+          value={loot.name}
+          onChange={(e) => onChange({ name: e.currentTarget.value })}
+        />
+        <TextInput
+          w={76}
+          label={t("sheet.items.qty")}
+          placeholder="1d4"
+          maxLength={LIMITS.dice.exprLength}
+          value={loot.qty}
+          onChange={(e) => onChange({ qty: e.currentTarget.value })}
+        />
       </Group>
       {loot.kind === "weapon" && (
         <Group gap="xs" grow wrap="nowrap">
           <NumberInput label={t("sheet.attacks.bonus")} min={-20} max={40} allowDecimal={false} value={loot.bonus} onChange={(v) => onChange({ bonus: v })} />
-          <TextInput label={t("sheet.attacks.damage")} placeholder="1d8+3" maxLength={LIMITS.dice.exprLength} value={loot.damage} onChange={(e) => onChange({ damage: e.currentTarget.value })} />
+          <TextInput
+            label={t("sheet.attacks.damage")}
+            placeholder="1d8+3"
+            maxLength={LIMITS.dice.exprLength}
+            value={loot.damage}
+            onChange={(e) => onChange({ damage: e.currentTarget.value })}
+          />
         </Group>
       )}
       <TextInput label={t("sheet.items.note")} maxLength={LIMITS.spellNote} value={loot.note} onChange={(e) => onChange({ note: e.currentTarget.value })} />

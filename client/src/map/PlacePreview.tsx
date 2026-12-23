@@ -57,8 +57,29 @@ function PropGhost({ grid, scale }: { grid: MapConfig; scale: number }) {
   const y = grid.offsetY + spot.row * grid.cellPx;
   // a imagem de outra variação ou outro tipo não serve; a de outro tamanho (zoom) serve até a nova sair
   const usable = image && image.kind === kind && image.seed === seed ? image.canvas : null;
-  if (usable) return <KImage image={usable} x={x} y={y} width={mapSide} height={mapSide} offsetX={mapSide / 2} offsetY={mapSide / 2} opacity={PREVIEW_OPACITY} listening={false} />;
-  return <Shape x={x} y={y} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawProp(konva._context as CanvasRenderingContext2D, kind, cellSide, seed)} />;
+  if (usable)
+    return (
+      <KImage
+        image={usable}
+        x={x}
+        y={y}
+        width={mapSide}
+        height={mapSide}
+        offsetX={mapSide / 2}
+        offsetY={mapSide / 2}
+        opacity={PREVIEW_OPACITY}
+        listening={false}
+      />
+    );
+  return (
+    <Shape
+      x={x}
+      y={y}
+      opacity={PREVIEW_OPACITY}
+      listening={false}
+      sceneFunc={(konva) => drawProp(konva._context as CanvasRenderingContext2D, kind, cellSide, seed)}
+    />
+  );
 }
 
 /** Espera entre as tentativas da imagem da tocha enquanto o programa do modelo compila (a do ícone do painel). */
@@ -88,10 +109,30 @@ function TorchGhost({ grid, style, x, y }: { grid: MapConfig; style: MapTorchSty
   if (!image || image.key !== key) return null;
   if (image.icon) {
     const placed = torchIconOnMap(style, grid.cellPx);
-    return <KImage image={image.icon} x={x} y={y} width={placed.side} height={placed.side} offsetX={placed.offsetX} offsetY={placed.offsetY} opacity={PREVIEW_OPACITY} listening={false} />;
+    return (
+      <KImage
+        image={image.icon}
+        x={x}
+        y={y}
+        width={placed.side}
+        height={placed.side}
+        offsetX={placed.offsetX}
+        offsetY={placed.offsetY}
+        opacity={PREVIEW_OPACITY}
+        listening={false}
+      />
+    );
   }
   const size = grid.cellPx * TORCH_CELLS[style];
-  return <Shape x={x} y={y} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawMapTorch(konva._context as CanvasRenderingContext2D, style, 0, 0, size, 0, 0)} />;
+  return (
+    <Shape
+      x={x}
+      y={y}
+      opacity={PREVIEW_OPACITY}
+      listening={false}
+      sceneFunc={(konva) => drawMapTorch(konva._context as CanvasRenderingContext2D, style, 0, 0, size, 0, 0)}
+    />
+  );
 }
 
 /**
@@ -103,7 +144,14 @@ function TorchGhost({ grid, style, x, y }: { grid: MapConfig; style: MapTorchSty
 export function PlacePreview({ grid, scale, chests }: { grid: MapConfig; scale: number; chests: MapChest[] }) {
   const at = usePlaceAim((state) => state.at);
   const { tool, propMode, selectedPropId, chestStyle, torchStyle, torchErase } = useApp(
-    useShallow((state) => ({ tool: state.tool, propMode: state.propMode, selectedPropId: state.selectedPropId, chestStyle: state.chestStyle, torchStyle: state.torchStyle, torchErase: state.torchErase })),
+    useShallow((state) => ({
+      tool: state.tool,
+      propMode: state.propMode,
+      selectedPropId: state.selectedPropId,
+      chestStyle: state.chestStyle,
+      torchStyle: state.torchStyle,
+      torchErase: state.torchErase,
+    })),
   );
   if (!at) return null;
   const side = grid.cellPx;
@@ -115,7 +163,15 @@ export function PlacePreview({ grid, scale, chests }: { grid: MapConfig; scale: 
     if (chests.some((chest) => chest.col === cell.col && chest.row === cell.row)) return null;
     const center = cellCenter(cell, grid);
     // a base do desenho um pouco abaixo do centro da casa, como o baú posto (ChestShape)
-    return <Shape x={center.x} y={center.y + side * 0.42} opacity={PREVIEW_OPACITY} listening={false} sceneFunc={(konva) => drawChest(konva._context as CanvasRenderingContext2D, chestStyle, 0, 0, side, "closed")} />;
+    return (
+      <Shape
+        x={center.x}
+        y={center.y + side * 0.42}
+        opacity={PREVIEW_OPACITY}
+        listening={false}
+        sceneFunc={(konva) => drawChest(konva._context as CanvasRenderingContext2D, chestStyle, 0, 0, side, "closed")}
+      />
+    );
   }
   if (tool === "torches" && !torchErase && torchStyle !== "sconce") return <TorchGhost grid={grid} style={torchStyle} x={at.x} y={at.y} />;
   return null;

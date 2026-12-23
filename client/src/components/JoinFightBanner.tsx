@@ -27,7 +27,9 @@ export function JoinFightBanner({ state }: { state: ClientState }) {
       <Stack gap="xs">
         {pending.map((c) => (
           <Stack key={c.id} gap={4}>
-            <Text size="xs">{t(c.initiative === null && !c.pos ? "joinFight.both" : c.initiative === null ? "joinFight.init" : "joinFight.map", { name: c.name })}</Text>
+            <Text size="xs">
+              {t(c.initiative === null && !c.pos ? "joinFight.both" : c.initiative === null ? "joinFight.init" : "joinFight.map", { name: c.name })}
+            </Text>
             <Group gap="xs" wrap="wrap">
               {c.initiative === null && (
                 <Button size="compact-sm" leftSection={<IconDice5 size={14} />} onClick={() => void act("init:roll", { id: c.id })}>

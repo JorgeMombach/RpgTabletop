@@ -30,7 +30,10 @@ describe("ver como jogador", () => {
 
     p = nextPreview(g);
     assert.ok((await act(g, "mob:add", { name: "Orc", hpMax: 15, dexMod: 1 })).ok);
-    assert.ok((await p)?.battle.mobs.some((m) => m.name === "Orc"), "acompanha as mudanças");
+    assert.ok(
+      (await p)?.battle.mobs.some((m) => m.name === "Orc"),
+      "acompanha as mudanças",
+    );
 
     p = nextPreview(g);
     g.emit("view:as", null);

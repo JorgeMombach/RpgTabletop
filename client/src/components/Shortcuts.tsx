@@ -93,12 +93,14 @@ function ShortcutsHelpWindow({ gm }: { gm: boolean }) {
   const open = useShortcutsHelp((s) => s.open);
   const groups = HELP_GROUPS.map(({ group, title }) => ({
     title: t(title),
-    rows: COMMANDS.filter((command): command is typeof command & { keys: readonly KeyPart[] } => command.group === group && "keys" in command).map((command) => ({
-      id: command.id,
-      keys: command.keys,
-      label: t(command.label),
-      gm: "gm" in command && command.gm,
-    })),
+    rows: COMMANDS.filter((command): command is typeof command & { keys: readonly KeyPart[] } => command.group === group && "keys" in command).map(
+      (command) => ({
+        id: command.id,
+        keys: command.keys,
+        label: t(command.label),
+        gm: "gm" in command && command.gm,
+      }),
+    ),
   }));
 
   return (

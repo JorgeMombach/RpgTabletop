@@ -1,5 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { CHEST_STYLES, COINS, geometryOf, LIMITS, touchesWall, WALL_CLEARANCE, type ChestStyle, type Coin, type Coins, type Combatant, type LootEntry, type LootInput, type MapChest } from "@rpg/shared";
+import {
+  CHEST_STYLES,
+  COINS,
+  geometryOf,
+  LIMITS,
+  touchesWall,
+  WALL_CLEARANCE,
+  type ChestStyle,
+  type Coin,
+  type Coins,
+  type Combatant,
+  type LootEntry,
+  type LootInput,
+  type MapChest,
+} from "@rpg/shared";
 import { roll } from "../dice";
 import { resolveLoot } from "../loot";
 import type { ServerPlayer, Store } from "../store";
@@ -48,7 +62,9 @@ export function parseLoot(raw: unknown): LootInput {
     const fields =
       e.kind === "weapon"
         ? attackFields(e)
-        : { name: typeof e.name === "string" && e.name.trim() ? e.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : fail("Informe o nome do item.") };
+        : {
+            name: typeof e.name === "string" && e.name.trim() ? e.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : fail("Informe o nome do item."),
+          };
     return { kind: e.kind, ...fields, qty, ...(note && { note }) } as LootInput;
   }
   fail("Tipo de loot inválido.");
@@ -231,7 +247,9 @@ const COIN_LOG: Record<Coin, string> = { pp: "pl", gp: "po", ep: "pe", sp: "pp",
 function describe(entry: LootEntry, qty: number, coins?: Coins): string {
   if (entry.kind === "coins") {
     const c = coins ?? entry.coins;
-    return COINS.filter((k) => c[k]).map((k) => `${c[k]} ${COIN_LOG[k]}`).join(" · ");
+    return COINS.filter((k) => c[k])
+      .map((k) => `${c[k]} ${COIN_LOG[k]}`)
+      .join(" · ");
   }
   return qty > 1 ? `${entry.name} ×${qty}` : entry.name;
 }
@@ -260,7 +278,14 @@ function deliver(c: Combatant, entry: LootEntry, qty: number, coins?: Coins): nu
     return fit;
   }
   if (inventory.length >= LIMITS.items) return 0;
-  inventory.push({ id: randomUUID(), name: entry.name, qty, ...(entry.note && { note: entry.note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }) });
+  inventory.push({
+    id: randomUUID(),
+    name: entry.name,
+    qty,
+    ...(entry.note && { note: entry.note }),
+    ...(bonus !== undefined && { bonus }),
+    ...(damage && { damage }),
+  });
   c.inventory = inventory;
   return qty;
 }

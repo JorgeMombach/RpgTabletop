@@ -1,5 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { ABILITIES, LIMITS, groupName, isAttackElement, isAttackForm, type ActionPayloads, type Ability, type AttackFx, type Combatant, type LogEntry, type RollKind, type RollMode, type RollResult, type LogPart } from "@rpg/shared";
+import {
+  ABILITIES,
+  LIMITS,
+  groupName,
+  isAttackElement,
+  isAttackForm,
+  type ActionPayloads,
+  type Ability,
+  type AttackFx,
+  type Combatant,
+  type LogEntry,
+  type RollKind,
+  type RollMode,
+  type RollResult,
+  type LogPart,
+} from "@rpg/shared";
 import { byId, currentGroup } from "../combat";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
@@ -36,7 +51,9 @@ export function logRoll(
   store: Store,
   player: ServerPlayer,
   result: RollResult,
-  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx"> & { label?: LogPart[] } = {},
+  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx"> & {
+    label?: LogPart[];
+  } = {},
 ): string {
   const parts = opts.label?.length ? opts.label : undefined;
   const label = parts?.map((p) => fillMessage(p.key, p.params)).join(" · ");
@@ -280,7 +297,19 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   // Jogador rolando às cegas (Passo 6): só o mestre vê o resultado (view.ts tira os dados de quem rolou).
   const blind = !gm && payload.secret === true;
   if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
-  return [logRoll(store, player, result, { hidden: gm && payload.hidden === true, secret: blind || undefined, label, as, kind, crit, color, ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }), ...targets })];
+  return [
+    logRoll(store, player, result, {
+      hidden: gm && payload.hidden === true,
+      secret: blind || undefined,
+      label,
+      as,
+      kind,
+      crit,
+      color,
+      ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }),
+      ...targets,
+    }),
+  ];
 }
 
 const chatHandlers: HandlerMap = {

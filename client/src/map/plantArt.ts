@@ -90,7 +90,15 @@ export function pine(targets: PlantTargets, c: number, seed: number) {
       ctx.stroke();
       const glints = targets.glints;
       if (glints && tier >= 2 && tone >= 2 && glints.random() < 0.05) {
-        glints.list.push({ x: x + centerX, y: y + centerY, width: length * 0.5, height: c * 0.025, turn: angle, phase: glints.random() * Math.PI * 2, speed: 2 + glints.random() * 2 });
+        glints.list.push({
+          x: x + centerX,
+          y: y + centerY,
+          width: length * 0.5,
+          height: c * 0.025,
+          turn: angle,
+          phase: glints.random() * Math.PI * 2,
+          speed: 2 + glints.random() * 2,
+        });
       }
     }
     ctx.restore();

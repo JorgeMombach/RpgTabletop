@@ -98,7 +98,10 @@ describe("efeito de área livre (B-60)", () => {
     const startWarnings = hazards().length;
     idsOf(await act(g, "effect:move", { id: fogo, origin: { col: 10.4, row: 10.6 } }));
     const fresh = battle().combat.hazards!.slice(startWarnings);
-    assert.deepEqual(fresh.map((warning) => [warning.combatantId, warning.reason]), [[thorin, "enter"]]);
+    assert.deepEqual(
+      fresh.map((warning) => [warning.combatantId, warning.reason]),
+      [[thorin, "enter"]],
+    );
     // Andar com o fogo por cima dele de novo, no mesmo turno, não repete.
     idsOf(await act(g, "effect:move", { id: fogo, origin: { col: 10.5, row: 10.5 } }));
     assert.equal(battle().combat.hazards!.length, startWarnings + 1);
@@ -106,7 +109,12 @@ describe("efeito de área livre (B-60)", () => {
 
   it("marca do token (B-59): só efeito ligado e com dano; com vários, o de cima; fora do mapa, nenhum", () => {
     const map = { feetPerCell: 5, grid: undefined };
-    const effect = (id: string, area: Area, extra: Partial<MapEffect> = {}): Pick<MapEffect, "id" | "area" | "cells" | "active" | "damage"> => ({ id, area, active: true, ...extra });
+    const effect = (id: string, area: Area, extra: Partial<MapEffect> = {}): Pick<MapEffect, "id" | "area" | "cells" | "active" | "damage"> => ({
+      id,
+      area,
+      active: true,
+      ...extra,
+    });
     const fire = { dice: "2d6", type: "fogo" };
     const effects = [
       effect("teia", sphere(2.5, 2.5, 10)),

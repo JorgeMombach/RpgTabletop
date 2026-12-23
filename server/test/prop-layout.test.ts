@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PROP_KINDS, type MapProp } from "@rpg/shared";
-import { leanVector, PROP_CAST, PROP_EXTENT, PropAtlas, propBounds, propRow, propSlotKey, SLOT_REACH, slotClassOf } from "../../client/src/map/props/propLayout";
+import {
+  leanVector,
+  PROP_CAST,
+  PROP_EXTENT,
+  PropAtlas,
+  propBounds,
+  propRow,
+  propSlotKey,
+  SLOT_REACH,
+  slotClassOf,
+} from "../../client/src/map/props/propLayout";
 
 /** Objetos na placa de vídeo (docs/design/objetos.md): a conta pura do atlas e das linhas. */
 
@@ -65,8 +75,14 @@ describe("atlas das formas dos objetos", () => {
 
   it("o lugar de cada resolução é 1/4 do da anterior e o alcance não muda (B-46)", () => {
     const atlas = new PropAtlas(2048, { small: 1, large: 2 });
-    assert.deepEqual([0, 1, 2].map((tier) => atlas.sideOf("large", tier)), [328, 164, 82]);
-    assert.deepEqual([0, 1, 2].map((tier) => atlas.sideOf("small", tier)), [192, 96, 48]);
+    assert.deepEqual(
+      [0, 1, 2].map((tier) => atlas.sideOf("large", tier)),
+      [328, 164, 82],
+    );
+    assert.deepEqual(
+      [0, 1, 2].map((tier) => atlas.sideOf("small", tier)),
+      [192, 96, 48],
+    );
     assert.ok(SLOT_REACH.large >= 1.7 && SLOT_REACH.small >= 1.0);
     for (const kind of PROP_KINDS) assert.ok(PROP_EXTENT[kind] <= SLOT_REACH[slotClassOf(kind)], kind);
   });

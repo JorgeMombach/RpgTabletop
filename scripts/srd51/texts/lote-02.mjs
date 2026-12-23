@@ -1,5 +1,23 @@
 // Lote 2 das habilidades (Passo 12, fase C): Urso Pardo a Cavalo de Tração. Formato em scripts/srd51/details.mjs.
-import { ADAMANTINE, ALL_TELEPATHY, amphibious, ANY_ONE, coldSilver, devilSight, falseAppearance, FIRE_POISON, hearingSmell, INFERNAL, magicRes, magicWeapons, multi, NONMAGICAL, pack, POISON, smell } from "./_comum.mjs";
+import {
+  ADAMANTINE,
+  ALL_TELEPATHY,
+  amphibious,
+  ANY_ONE,
+  coldSilver,
+  devilSight,
+  falseAppearance,
+  FIRE_POISON,
+  hearingSmell,
+  INFERNAL,
+  magicRes,
+  magicWeapons,
+  multi,
+  NONMAGICAL,
+  pack,
+  POISON,
+  smell,
+} from "./_comum.mjs";
 
 const CHANGE_SHAPE = (pt, es, extraPt, extraEs) => [
   "Mudar de Forma",
@@ -9,11 +27,19 @@ const CHANGE_SHAPE = (pt, es, extraPt, extraEs) => [
 ];
 
 export default {
-  "brown-bear": { t: { "keen-smell": smell("O urso", "El oso") }, a: { multiattack: multi("O urso faz dois ataques: um de mordida e um de garras.", "El oso hace dos ataques: uno de mordisco y otro de garras.") } },
+  "brown-bear": {
+    t: { "keen-smell": smell("O urso", "El oso") },
+    a: { multiattack: multi("O urso faz dois ataques: um de mordida e um de garras.", "El oso hace dos ataques: uno de mordisco y otro de garras.") },
+  },
   bugbear: {
     lang: ["Comum, Goblin", "Común, goblin"],
     t: {
-      brute: ["Bruto", "Uma arma corpo a corpo causa um dado extra do seu dano quando o bugbear acerta com ela (já incluído no ataque).", "Bruto", "Un arma cuerpo a cuerpo inflige un dado adicional de su daño cuando el osgo impacta con ella (incluido en el ataque)."],
+      brute: [
+        "Bruto",
+        "Uma arma corpo a corpo causa um dado extra do seu dano quando o bugbear acerta com ela (já incluído no ataque).",
+        "Bruto",
+        "Un arma cuerpo a cuerpo inflige un dado adicional de su daño cuando el osgo impacta con ella (incluido en el ataque).",
+      ],
       "surprise-attack": [
         "Ataque Surpresa",
         "Se o bugbear surpreender uma criatura e a acertar com um ataque na primeira rodada de combate, o alvo sofre 7 (2d6) de dano extra desse ataque.",
@@ -24,7 +50,12 @@ export default {
   },
   bulette: {
     t: {
-      "standing-leap": ["Salto Parado", "O salto em distância do bulette é de até 30 ft e o salto em altura de até 15 ft, com ou sem corrida.", "Salto sin carrerilla", "El salto de longitud del bulette es de hasta 30 ft y el de altura de hasta 15 ft, con o sin carrerilla."],
+      "standing-leap": [
+        "Salto Parado",
+        "O salto em distância do bulette é de até 30 ft e o salto em altura de até 15 ft, com ou sem corrida.",
+        "Salto sin carrerilla",
+        "El salto de longitud del bulette es de hasta 30 ft y el de altura de hasta 15 ft, con o sin carrerilla.",
+      ],
     },
     a: {
       "deadly-leap": [
@@ -47,7 +78,12 @@ export default {
         "Si el centauro se mueve al menos 30 ft en línea recta hacia un objetivo y lo impacta con un ataque de pica en el mismo turno, el objetivo recibe 10 (3d6) de daño perforante adicional.",
       ],
     },
-    a: { multiattack: multi("O centauro faz dois ataques: um com o pique e um com os cascos, ou dois com o arco longo.", "El centauro hace dos ataques: uno con la pica y otro con los cascos, o dos con el arco largo.") },
+    a: {
+      multiattack: multi(
+        "O centauro faz dois ataques: um com o pique e um com os cascos, ou dois com o arco longo.",
+        "El centauro hace dos ataques: uno con la pica y otro con los cascos, o dos con el arco largo.",
+      ),
+    },
   },
   "chain-devil": {
     lang: INFERNAL,
@@ -98,7 +134,10 @@ export default {
       ],
     },
     a: {
-      multiattack: multi("O chuul faz dois ataques de pinça. Se estiver agarrando uma criatura, também pode usar os tentáculos uma vez.", "El chuul hace dos ataques de pinza. Si está agarrando a una criatura, también puede usar los tentáculos una vez."),
+      multiattack: multi(
+        "O chuul faz dois ataques de pinça. Se estiver agarrando uma criatura, também pode usar os tentáculos uma vez.",
+        "El chuul hace dos ataques de pinza. Si está agarrando a una criatura, también puede usar los tentáculos una vez.",
+      ),
       tentacles: [
         "Tentáculos",
         "Uma criatura agarrada pelo chuul deve passar num teste de resistência de Constituição CD 13 ou fica envenenada por 1 minuto. Enquanto o veneno durar, o alvo fica paralisado. Ele pode repetir o teste ao fim de cada um dos seus turnos, encerrando o efeito em si mesmo se passar.",
@@ -123,7 +162,12 @@ export default {
         "Enloquecido",
         "Cada vez que el gólem empiece su turno con 60 puntos de golpe o menos, tira un d6. Con un 6, el gólem enloquece. En cada uno de sus turnos mientras está enloquecido, ataca a la criatura más cercana que pueda ver. Si ninguna está lo bastante cerca para moverse hasta ella y atacarla, ataca un objeto, preferiblemente más pequeño que él. Una vez enloquece, sigue así hasta ser destruido o recuperar todos sus puntos de golpe.",
       ],
-      "immutable-form": ["Forma Imutável", "O golem é imune a qualquer magia ou efeito que alteraria sua forma.", "Forma inmutable", "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma."],
+      "immutable-form": [
+        "Forma Imutável",
+        "O golem é imune a qualquer magia ou efeito que alteraria sua forma.",
+        "Forma inmutable",
+        "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma.",
+      ],
       "magic-resistance": magicRes("O golem", "El gólem"),
       "magic-weapons": magicWeapons("do golem", "del gólem"),
     },
@@ -160,7 +204,10 @@ export default {
       ],
     },
     a: {
-      multiattack: multi("A capa assassina faz dois ataques: um de mordida e um de cauda.", "El acechador embozado hace dos ataques: uno de mordisco y otro de cola."),
+      multiattack: multi(
+        "A capa assassina faz dois ataques: um de mordida e um de cauda.",
+        "El acechador embozado hace dos ataques: uno de mordisco y otro de cola.",
+      ),
       moan: [
         "Gemido",
         "Cada criatura a até 60 ft da capa assassina que possa ouvir o gemido e que não seja uma aberração deve passar num teste de resistência de Sabedoria CD 13 ou fica amedrontada até o fim do próximo turno da capa. Se passar, fica imune ao gemido da capa assassina pelas próximas 24 horas.",
@@ -213,11 +260,25 @@ export default {
     a: { "change-shape": CHANGE_SHAPE("O couatl", "El couatl", "as outras ações", "sus demás acciones") },
   },
   crab: { t: { amphibious: amphibious("O caranguejo", "El cangrejo") } },
-  crocodile: { t: { "hold-breath": ["Prender a Respiração", "O crocodilo pode prender a respiração por 15 minutos.", "Contener la respiración", "El cocodrilo puede contener la respiración durante 15 minutos."] } },
+  crocodile: {
+    t: {
+      "hold-breath": [
+        "Prender a Respiração",
+        "O crocodilo pode prender a respiração por 15 minutos.",
+        "Contener la respiración",
+        "El cocodrilo puede contener la respiración durante 15 minutos.",
+      ],
+    },
+  },
   "cult-fanatic": {
     lang: ANY_ONE,
     t: {
-      "dark-devotion": ["Devoção Sombria", "O fanático tem vantagem em testes de resistência contra ficar enfeitiçado ou amedrontado.", "Devoción oscura", "El fanático tiene ventaja en las tiradas de salvación para no quedar hechizado ni asustado."],
+      "dark-devotion": [
+        "Devoção Sombria",
+        "O fanático tem vantagem em testes de resistência contra ficar enfeitiçado ou amedrontado.",
+        "Devoción oscura",
+        "El fanático tiene ventaja en las tiradas de salvación para no quedar hechizado ni asustado.",
+      ],
       spellcasting: [
         "Conjuração",
         "O fanático é um conjurador de 4º nível. Sua habilidade de conjuração é Sabedoria (CD de resistência de magia 11, +3 para acertar com ataques de magia). O fanático tem as seguintes magias de clérigo preparadas:\n\n* Truques (à vontade): luz, chama sagrada, taumaturgia\n* 1º nível (4 espaços): comando, infligir ferimentos, escudo da fé\n* 2º nível (3 espaços): imobilizar pessoa, arma espiritual",
@@ -229,12 +290,29 @@ export default {
   },
   cultist: {
     lang: ANY_ONE,
-    t: { "dark-devotion": ["Devoção Sombria", "O cultista tem vantagem em testes de resistência contra ficar enfeitiçado ou amedrontado.", "Devoción oscura", "El sectario tiene ventaja en las tiradas de salvación para no quedar hechizado ni asustado."] },
+    t: {
+      "dark-devotion": [
+        "Devoção Sombria",
+        "O cultista tem vantagem em testes de resistência contra ficar enfeitiçado ou amedrontado.",
+        "Devoción oscura",
+        "El sectario tiene ventaja en las tiradas de salvación para no quedar hechizado ni asustado.",
+      ],
+    },
   },
   darkmantle: {
     t: {
-      echolocation: ["Ecolocalização", "O manto sombrio não pode usar a percepção às cegas enquanto estiver surdo.", "Ecolocalización", "El manto oscuro no puede usar su vista ciega mientras esté ensordecido."],
-      "false-appearance": falseAppearance("o manto sombrio", "uma formação de caverna, como uma estalactite ou estalagmite", "el manto oscuro", "una formación de cueva, como una estalactita o una estalagmita"),
+      echolocation: [
+        "Ecolocalização",
+        "O manto sombrio não pode usar a percepção às cegas enquanto estiver surdo.",
+        "Ecolocalización",
+        "El manto oscuro no puede usar su vista ciega mientras esté ensordecido.",
+      ],
+      "false-appearance": falseAppearance(
+        "o manto sombrio",
+        "uma formação de caverna, como uma estalactite ou estalagmite",
+        "el manto oscuro",
+        "una formación de cueva, como una estalactita o una estalagmita",
+      ),
     },
     a: {
       "darkness-aura": [
@@ -259,14 +337,24 @@ export default {
   "deep-gnome-svirfneblin": {
     lang: ["Gnômico, Terran, Dialeto Subterrâneo", "Gnómico, terrano, infracomún"],
     t: {
-      "gnome-cunning": ["Astúcia Gnômica", "O gnomo tem vantagem em testes de resistência de Inteligência, Sabedoria e Carisma contra magia.", "Astucia gnómica", "El gnomo tiene ventaja en las tiradas de salvación de Inteligencia, Sabiduría y Carisma contra la magia."],
+      "gnome-cunning": [
+        "Astúcia Gnômica",
+        "O gnomo tem vantagem em testes de resistência de Inteligência, Sabedoria e Carisma contra magia.",
+        "Astucia gnómica",
+        "El gnomo tiene ventaja en las tiradas de salvación de Inteligencia, Sabiduría y Carisma contra la magia.",
+      ],
       "innate-spellcasting": [
         "Conjuração Inata",
         "A habilidade de conjuração inata do gnomo é Inteligência (CD de resistência de magia 11). Ele pode conjurar as seguintes magias, sem precisar de componentes materiais:\nÀ vontade: indetectável (só em si mesmo)\n1/dia cada: cegueira/surdez, nublar, disfarçar-se",
         "Lanzamiento de conjuros innato",
         "La aptitud mágica innata del gnomo es Inteligencia (CD de salvación de conjuros 11). Puede lanzar los siguientes conjuros sin necesidad de componentes materiales:\nA voluntad: indetectable (solo sobre sí mismo)\n1/día cada uno: ceguera/sordera, desenfocar, disfrazarse",
       ],
-      "stone-camouflage": ["Camuflagem de Pedra", "O gnomo tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.", "Camuflaje pétreo", "El gnomo tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso."],
+      "stone-camouflage": [
+        "Camuflagem de Pedra",
+        "O gnomo tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.",
+        "Camuflaje pétreo",
+        "El gnomo tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso.",
+      ],
     },
   },
   deer: {},
@@ -331,7 +419,12 @@ export default {
   doppelganger: {
     lang: ["Comum", "Común"],
     t: {
-      ambusher: ["Emboscador", "O doppelganger tem vantagem nas jogadas de ataque contra qualquer criatura que tenha surpreendido.", "Emboscador", "El doppelganger tiene ventaja en las tiradas de ataque contra cualquier criatura a la que haya sorprendido."],
+      ambusher: [
+        "Emboscador",
+        "O doppelganger tem vantagem nas jogadas de ataque contra qualquer criatura que tenha surpreendido.",
+        "Emboscador",
+        "El doppelganger tiene ventaja en las tiradas de ataque contra cualquier criatura a la que haya sorprendido.",
+      ],
       shapechanger: [
         "Metamorfo",
         "O doppelganger pode usar a ação para se metamorfosear num humanoide Pequeno ou Médio que já tenha visto, ou voltar à forma verdadeira. Suas estatísticas, exceto o tamanho, são as mesmas em todas as formas. O equipamento que veste ou carrega não se transforma. Volta à forma verdadeira se morrer.",

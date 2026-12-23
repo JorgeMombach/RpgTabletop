@@ -31,7 +31,7 @@ export function parseExpression(raw: string): ParsedTerm[] {
   if (expr.length > exprLength) fail("Expressão longa demais.");
 
   const tokens = expr.match(/[+-]?[^+-]+/g) ?? [];
-  if (tokens.join("") !== expr) fail("Não entendi \"{expr}\". Use algo como 2d6+1d4+3.", { expr: raw });
+  if (tokens.join("") !== expr) fail('Não entendi "{expr}". Use algo como 2d6+1d4+3.', { expr: raw });
   if (tokens.length > maxTerms) fail("Termos demais na rolagem.");
 
   let totalDice = 0;
@@ -61,7 +61,7 @@ export function parseExpression(raw: string): ParsedTerm[] {
       if (value > constant) fail("Modificador grande demais.");
       return { kind: "const", sign: c[1] === "-" ? -1 : 1, value };
     }
-    return fail("Não entendi \"{expr}\". Use algo como 2d6+1d4+3.", { expr: tok.replace(/^[+-]/, "") });
+    return fail('Não entendi "{expr}". Use algo como 2d6+1d4+3.', { expr: tok.replace(/^[+-]/, "") });
   });
 
   if (!terms.some((t) => t.kind === "dice")) fail("A rolagem precisa de pelo menos um dado.");

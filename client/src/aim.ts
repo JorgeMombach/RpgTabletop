@@ -64,7 +64,11 @@ export function aimFields(
  * Alvos de uma cura (B-67): os da mira, como no ataque; sem nenhum combatente na mira, quem cura cura a si mesmo
  * (poção bebida, magia em si). A linha do log precisa de alvo para ter o *Aplicar*.
  */
-export function healAimFields(state: ClientState, healer: CombatantView, source: AimSource): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "fx"> {
+export function healAimFields(
+  state: ClientState,
+  healer: CombatantView,
+  source: AimSource,
+): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "fx"> {
   const aim = aimFields(state, healer, { ...source, element: "cura" });
   if (aim.targetIds?.length) return aim;
   return { ...aim, targetIds: [healer.id], fx: { element: "cura", form: "toque" } };

@@ -21,7 +21,13 @@ export interface RoomRect {
  * passa por outra sala nem encosta nela. `isFree` diz se a casa pode virar corredor (rocha ou corredor, não sala).
  * Sem caminho livre, `null`. Não sorteia: a mesma planta dá a mesma entrada.
  */
-export function sideEntranceCells(rooms: readonly RoomRect[], isFree: (col: number, row: number) => boolean, cols: number, rows: number, width: number): GridPos[] | null {
+export function sideEntranceCells(
+  rooms: readonly RoomRect[],
+  isFree: (col: number, row: number) => boolean,
+  cols: number,
+  rows: number,
+  width: number,
+): GridPos[] | null {
   const candidates: { length: number; cells: GridPos[] }[] = [];
   for (const room of rooms) {
     const across = (span: number, start: number) => start + Math.floor((span - width) / 2);
@@ -67,12 +73,19 @@ const CORNER_INSET = STAIR_WIDTH / 2 + 0.15;
  * Escada caracol de pedra que sobe (a entrada por cima), num canto de uma das salas, tentando primeiro a mais longe
  * de `from` (a área de luta): longe de parede, porta e luz. Sem lugar em nenhuma sala, `null`.
  */
-export function stairsUpInCorner(rooms: readonly RoomRect[], from: GridPos, walls: readonly Wall[], torches: readonly Omit<MapTorch, "id">[]): Omit<Stair, "id"> | null {
+export function stairsUpInCorner(
+  rooms: readonly RoomRect[],
+  from: GridPos,
+  walls: readonly Wall[],
+  torches: readonly Omit<MapTorch, "id">[],
+): Omit<Stair, "id"> | null {
   const radius = STAIR_WIDTH / 2;
   const solid = walls.map((wall) => ({ id: wall.id, from: wall.from, to: wall.to }));
   const doors = walls.filter((wall) => wall.door).map((wall) => ({ id: wall.id, from: wall.from, to: wall.to }));
   const distanceFromStart = (room: RoomRect) => Math.abs(room.col + room.width / 2 - from.col) + Math.abs(room.row + room.height / 2 - from.row);
-  const ordered = rooms.map((room, index) => ({ room, index })).sort((first, second) => distanceFromStart(second.room) - distanceFromStart(first.room) || first.index - second.index);
+  const ordered = rooms
+    .map((room, index) => ({ room, index }))
+    .sort((first, second) => distanceFromStart(second.room) - distanceFromStart(first.room) || first.index - second.index);
   for (const { room } of ordered) {
     if (room.width < STAIR_WIDTH + 1 || room.height < STAIR_WIDTH + 1) continue;
     const corners = [
@@ -86,7 +99,8 @@ export function stairsUpInCorner(rooms: readonly RoomRect[], from: GridPos, wall
       if (touchesWall(center, radius, solid)) continue;
       if (touchesWall(center, radius + DOOR_GAP, doors)) continue;
       const lightRoom = radius + LIGHT_GAP;
-      if (torches.some((torch) => (torch.col - center.x) * (torch.col - center.x) + (torch.row - center.y) * (torch.row - center.y) < lightRoom * lightRoom)) continue;
+      if (torches.some((torch) => (torch.col - center.x) * (torch.col - center.x) + (torch.row - center.y) * (torch.row - center.y) < lightRoom * lightRoom))
+        continue;
       // O primeiro degrau olha para o meio da sala.
       const towardMiddle = { x: center.x < room.col + room.width / 2 ? 1 : -1, y: 0 };
       return {

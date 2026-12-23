@@ -45,7 +45,11 @@ describe("nada em cima de parede", () => {
     refused(await act(gm, "maptorch:add", { col: 2, row: 0.1, style: "stick" }));
     const [id] = idsOf(await act(gm, "maptorch:add", { col: 2, row: 1, style: "stick" }));
     refused(await act(gm, "maptorch:move", { id, col: 2, row: 0.05 }));
-    assert.deepEqual(game().battle.torches.map((torch) => [torch.col, torch.row]), [[2, 1]], "a recusa não mexe na tocha");
+    assert.deepEqual(
+      game().battle.torches.map((torch) => [torch.col, torch.row]),
+      [[2, 1]],
+      "a recusa não mexe na tocha",
+    );
   });
 
   it("tocha na linha de uma porta passa", async () => {
@@ -67,7 +71,14 @@ describe("nada em cima de parede", () => {
     const gm = await gmWithWall({ col: 0, row: 0 }, { col: 4, row: 0 });
     refused(await act(gm, "prop:add", { kind: "tree", col: 2, row: 0.05 }));
     idsOf(await act(gm, "prop:add", { kind: "shelf", col: 2, row: 0.5 }));
-    refused(await act(gm, "prop:addMany", { items: [{ kind: "bush", col: 1, row: 2 }, { kind: "bush", col: 3, row: 0 }] }));
+    refused(
+      await act(gm, "prop:addMany", {
+        items: [
+          { kind: "bush", col: 1, row: 2 },
+          { kind: "bush", col: 3, row: 0 },
+        ],
+      }),
+    );
     assert.equal(game().battle.props.length, 1, "nada do lote recusado entrou");
   });
 

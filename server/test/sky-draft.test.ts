@@ -19,7 +19,12 @@ function fakeDraft() {
       timer.cancelled = true;
     };
   };
-  const draft = new HourDraft((minutes) => sent.push(minutes), (minutes) => shown.push(minutes), schedule, SEND_MS);
+  const draft = new HourDraft(
+    (minutes) => sent.push(minutes),
+    (minutes) => shown.push(minutes),
+    schedule,
+    SEND_MS,
+  );
   /** Roda os intervalos pendentes (como se o tempo passasse até a corrente parar). */
   const runTimers = () => {
     for (let guard = 0; guard < 20; guard++) {

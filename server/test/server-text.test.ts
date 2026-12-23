@@ -40,7 +40,8 @@ function serverMessages(): Set<string> {
     add(new RegExp(`\\bline\\([^"\\n]*${STR}`, "g"));
     add(new RegExp(`require(?:Int|Number|String|Image)\\([^,()\\n]*(?:\\([^)]*\\))?[^,()\\n]*, ${STR}`, "g"));
     add(new RegExp(`findIn\\([^"\\n]*${STR}`, "g"));
-    if (f.endsWith("session-file.ts")) add(new RegExp(`\\b(?:obj|list|int|bool|text|optText|nullableInt|offsetOf)\\([^,()\\n]*(?:\\([^)]*\\))?[^,()\\n]*, ${STR}`, "g"));
+    if (f.endsWith("session-file.ts"))
+      add(new RegExp(`\\b(?:obj|list|int|bool|text|optText|nullableInt|offsetOf)\\([^,()\\n]*(?:\\([^)]*\\))?[^,()\\n]*, ${STR}`, "g"));
     // Avisos do log e pedaços do rótulo: todo texto entre `logSystem(store,` e os valores ({ … }),
     // e depois de `key:` (inclusive os dois lados de um "? :").
     // (o trecho pula strings inteiras: os modelos têm `{` dentro).

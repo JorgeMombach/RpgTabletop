@@ -60,7 +60,10 @@ describe("correnteza da água", () => {
     await act(g, "scene:switch", { id: cripta });
     assert.deepEqual(game().battle.currents, []);
     await act(g, "scene:switch", { id: salao });
-    assert.deepEqual(game().battle.currents.map((current) => current.id), [rio]);
+    assert.deepEqual(
+      game().battle.currents.map((current) => current.id),
+      [rio],
+    );
     await act(g, "battle:clear", { keepTemplates: true });
     assert.deepEqual(game().battle.currents, []);
   });
@@ -73,7 +76,10 @@ describe("correnteza da água", () => {
     const file = JSON.parse(JSON.stringify(exportSession(store)));
     game().battle.currents = [];
     importSession(store, store.createPlayer("Mestre do arquivo", "gm"), file);
-    assert.deepEqual(game().battle.currents.map((current) => current.points), saved);
+    assert.deepEqual(
+      game().battle.currents.map((current) => current.points),
+      saved,
+    );
   });
 
   it("arquivo antigo, sem correnteza, abre sem linhas", () => {

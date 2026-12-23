@@ -169,7 +169,8 @@ export class WaterPass {
     this.bakedFor = key;
     if (!this.baked || this.baked.width !== width || this.baked.height !== height) {
       this.releaseBaked();
-      const target = () => createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
+      const target = () =>
+        createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
       this.baked = { terrain: target(), data: target(), width, height };
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
@@ -200,13 +201,7 @@ export class WaterPass {
       const { rect } = group.field;
       gl.uniform4f(uniformOf(gl, program, "uRectCells"), rect.col, rect.row, rect.cols, rect.rows);
       gl.uniform1f(uniformOf(gl, program, "uPerCell"), group.field.perCell);
-      bindTextures(gl, program, [
-        ["uSdfDeep", group.sdfDeep],
-        ["uShore", group.shore],
-        ["uRiver", group.river],
-        ["uDirt", this.dirt],
-        ...extra,
-      ]);
+      bindTextures(gl, program, [["uSdfDeep", group.sdfDeep], ["uShore", group.shore], ["uRiver", group.river], ["uDirt", this.dirt], ...extra]);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
   }

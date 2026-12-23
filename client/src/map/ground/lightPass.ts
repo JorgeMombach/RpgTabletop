@@ -1,8 +1,31 @@
 import type { TorchFlicker } from "../torchModels";
 import type { TorchDraw } from "./torchPass";
-import { blockersNear, lightPolygon, stopAtWall, sunShadows, triangulate, windowSunPatches, lightBand, smallClockStep, type Segment, type FrameClip } from "@rpg/shared";
+import {
+  blockersNear,
+  lightPolygon,
+  stopAtWall,
+  sunShadows,
+  triangulate,
+  windowSunPatches,
+  lightBand,
+  smallClockStep,
+  type Segment,
+  type FrameClip,
+} from "@rpg/shared";
 import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
-import { AMBIENT_FRAGMENT, AREA_DARK_FRAGMENT, AREA_LIGHT_FRAGMENT, FLAME_FRAGMENT, GEOMETRY_VERTEX, HEIGHT_SUN_FRAGMENT, LIGHT_OUT_FRAGMENT, SHADOW_BLUR_FRAGMENT, SHADOW_FRAGMENT, TORCH_FRAGMENT, TORCH_SHADE_FRAGMENT } from "./lightShader";
+import {
+  AMBIENT_FRAGMENT,
+  AREA_DARK_FRAGMENT,
+  AREA_LIGHT_FRAGMENT,
+  FLAME_FRAGMENT,
+  GEOMETRY_VERTEX,
+  HEIGHT_SUN_FRAGMENT,
+  LIGHT_OUT_FRAGMENT,
+  SHADOW_BLUR_FRAGMENT,
+  SHADOW_FRAGMENT,
+  TORCH_FRAGMENT,
+  TORCH_SHADE_FRAGMENT,
+} from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
 import type { HeightMap } from "./heightPass";
 import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, sceneLightAt, type SceneLight } from "./sceneLight";
@@ -150,7 +173,10 @@ export class LightPass {
   private shadowBlurTexture: WebGLTexture | null = null;
   /** Máscara do telhado invisível: 1 dentro dos cômodos, 0 fora e onde o sol entra pela janela. */
   private roofTexture: WebGLTexture | null = null;
-  private roofs: { rooms: { buffer: WebGLBuffer; count: number } | null; patches: { buffer: WebGLBuffer; count: number } | null } = { rooms: null, patches: null };
+  private roofs: { rooms: { buffer: WebGLBuffer; count: number } | null; patches: { buffer: WebGLBuffer; count: number } | null } = {
+    rooms: null,
+    patches: null,
+  };
   private roomsJson = "";
   private roofVersion = 0;
   private size = { width: 0, height: 0 };
@@ -192,7 +218,12 @@ export class LightPass {
     this.areaLight = linkProgram(gl, GEOMETRY_VERTEX, AREA_LIGHT_FRAGMENT, "aCell");
     this.areaDark = linkProgram(gl, GEOMETRY_VERTEX, AREA_DARK_FRAGMENT, "aCell");
     this.boxBuffer = vertexBuffer(gl, [0, 0, 0, 0, 0, 0]);
-    this.blank = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.blank = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)),
+      gl.NEAREST,
+      gl.CLAMP_TO_EDGE,
+    );
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.framebuffer = gl.createFramebuffer();
     this.shadeFramebuffer = gl.createFramebuffer();
@@ -326,7 +357,20 @@ export class LightPass {
     if (scene.shadowCells <= 0.01) return;
     // Sol pela janela: o retângulo de cada janela aberta, do comprimento da sombra de uma parede.
     const patches = windowSunPatches(input.windows, input.rooms, { x: scene.sunDirection[0], y: scene.sunDirection[1] }, scene.shadowCells);
-    const patchVertices = patches.flatMap((quad) => [quad[0], quad[1], quad[2], quad[3], quad[4], quad[5], quad[0], quad[1], quad[4], quad[5], quad[6], quad[7]]);
+    const patchVertices = patches.flatMap((quad) => [
+      quad[0],
+      quad[1],
+      quad[2],
+      quad[3],
+      quad[4],
+      quad[5],
+      quad[0],
+      quad[1],
+      quad[4],
+      quad[5],
+      quad[6],
+      quad[7],
+    ]);
     if (patchVertices.length > 0) this.roofs.patches = { buffer: vertexBuffer(this.gl, patchVertices), count: patchVertices.length / 2 };
     const vertices: number[] = [];
     for (let sample = 0; sample < SUN_SAMPLES; sample++) {
@@ -343,9 +387,20 @@ export class LightPass {
 
   private target(width: number, height: number) {
     const { gl } = this;
-    if (this.size.width === width && this.size.height === height && this.lightTexture && this.shadowTexture && this.shadowBlurTexture && this.roofTexture && this.shadeTexture) return;
-    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.shadeTexture]) if (texture) gl.deleteTexture(texture);
-    const make = () => createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
+    if (
+      this.size.width === width &&
+      this.size.height === height &&
+      this.lightTexture &&
+      this.shadowTexture &&
+      this.shadowBlurTexture &&
+      this.roofTexture &&
+      this.shadeTexture
+    )
+      return;
+    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.shadeTexture])
+      if (texture) gl.deleteTexture(texture);
+    const make = () =>
+      createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
     // Mapa de luz em meia precisão quando o aparelho deixa desenhar nela (sem anéis na queda da luz); senão, 8 bits.
     const precise = gl.getExtension("EXT_color_buffer_float") !== null;
     this.lightTexture = precise
@@ -430,7 +485,7 @@ export class LightPass {
     gl.viewport(0, 0, width, height);
   }
 
-/** As luzes de área no alvo da luz (mistura de soma já ligada). */
+  /** As luzes de área no alvo da luz (mistura de soma já ligada). */
   private drawAreaLights(view: GroundView, time: number, scene: SceneLight, heights: HeightMap | null, areas: AreaLight[], shadowsNear: ShadowsNear) {
     const { gl } = this;
     const input = this.input;
@@ -519,7 +574,17 @@ export class LightPass {
    * Mapa de luz para um desenho de `width` × `height`: sai no canto de baixo à esquerda do canvas, na meia resolução,
    * e devolve esse tamanho (o pedaço a copiar; `null` sem luz). `time` em segundos.
    */
-  renderLight(view: GroundView, time: number, width: number, height: number, extraShadow?: (width: number, height: number) => void, heights: HeightMap | null = null, areaLights: AreaLight[] = [], darkness: AreaLight[] = [], shadowsNear: ShadowsNear = () => true): { width: number; height: number } | null {
+  renderLight(
+    view: GroundView,
+    time: number,
+    width: number,
+    height: number,
+    extraShadow?: (width: number, height: number) => void,
+    heights: HeightMap | null = null,
+    areaLights: AreaLight[] = [],
+    darkness: AreaLight[] = [],
+    shadowsNear: ShadowsNear = () => true,
+  ): { width: number; height: number } | null {
     const { gl } = this;
     const input = this.input;
     if (!input) return null;
@@ -595,7 +660,11 @@ export class LightPass {
     gl.uniform3f(uniformOf(gl, this.ambient, "uAmbient"), ...scene.ambient);
     gl.uniform3f(uniformOf(gl, this.ambient, "uSun"), ...scene.sun);
     gl.uniform1f(uniformOf(gl, this.ambient, "uIndoor"), INDOOR_SUN);
-    if (this.shadowTexture && this.roofTexture) bindTextures(gl, this.ambient, [["uShadow", this.shadowTexture], ["uRoof", this.roofTexture]]);
+    if (this.shadowTexture && this.roofTexture)
+      bindTextures(gl, this.ambient, [
+        ["uShadow", this.shadowTexture],
+        ["uRoof", this.roofTexture],
+      ]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // 3. Tochas: cada recorte, somado.
     this.mark("lightTorchMap");
@@ -749,6 +818,7 @@ export class LightPass {
     this.gl.deleteFramebuffer(this.shadeFramebuffer);
     if (this.shadows) this.gl.deleteBuffer(this.shadows.buffer);
     for (const roof of [this.roofs.rooms, this.roofs.patches]) if (roof) this.gl.deleteBuffer(roof.buffer);
-    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.shadeTexture, this.blank]) if (texture) this.gl.deleteTexture(texture);
+    for (const texture of [this.lightTexture, this.shadowTexture, this.shadowBlurTexture, this.roofTexture, this.shadeTexture, this.blank])
+      if (texture) this.gl.deleteTexture(texture);
   }
 }

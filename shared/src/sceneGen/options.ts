@@ -20,7 +20,23 @@ export type Level = 0 | 1 | 2;
  * O que cada linha controla. Quase todas são densidade (pouco, normal, muito); a *Entrada* usa os três valores como
  * escolha: `ENTRANCE_NONE`, `ENTRANCE_ABOVE` (escada) e `ENTRANCE_SIDE` (corredor até a moldura).
  */
-export type LevelKey = "rooms" | "clutter" | "entrance" | "halls" | "water" | "chambers" | "furniture" | "mess" | "trees" | "glade" | "stones" | "riverWidth" | "seaShare" | "rocks" | "islands" | "boats";
+export type LevelKey =
+  | "rooms"
+  | "clutter"
+  | "entrance"
+  | "halls"
+  | "water"
+  | "chambers"
+  | "furniture"
+  | "mess"
+  | "trees"
+  | "glade"
+  | "stones"
+  | "riverWidth"
+  | "seaShare"
+  | "rocks"
+  | "islands"
+  | "boats";
 /** As linhas de densidade de cada tipo, na ordem de `SceneGenOptions.levels`. */
 export const KIND_LEVELS: Record<SceneKind, readonly LevelKey[]> = {
   dungeon: ["rooms", "clutter", "entrance"],

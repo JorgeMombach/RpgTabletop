@@ -69,7 +69,13 @@ export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; o
 
   return (
     <Stack gap="xs">
-      <TextInput placeholder={t("catalog.search")} leftSection={<IconSearch size={14} />} value={search} onChange={(e) => setSearch(e.currentTarget.value)} aria-label={t("catalog.search")} />
+      <TextInput
+        placeholder={t("catalog.search")}
+        leftSection={<IconSearch size={14} />}
+        value={search}
+        onChange={(e) => setSearch(e.currentTarget.value)}
+        aria-label={t("catalog.search")}
+      />
       <Group gap={4} grow>
         <Select
           placeholder={t("catalog.anyCr")}
@@ -94,13 +100,32 @@ export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; o
         {t("catalog.count", { n: shown.length, total: all.length })} · {collections.map((c) => c.name).join(", ")}
       </Text>
       {shown.map((e) => (
-        <CatalogRow key={e.id} e={e} open={open === e.id} onToggle={() => setOpen(open === e.id ? null : e.id)} owned={templates.find((x) => x.source === e.id)} onAdded={onAdded} />
+        <CatalogRow
+          key={e.id}
+          e={e}
+          open={open === e.id}
+          onToggle={() => setOpen(open === e.id ? null : e.id)}
+          owned={templates.find((x) => x.source === e.id)}
+          onAdded={onAdded}
+        />
       ))}
     </Stack>
   );
 }
 
-function CatalogRow({ e, open, onToggle, owned, onAdded }: { e: CatalogEntry; open: boolean; onToggle: () => void; owned?: MobTemplate; onAdded?: (ids: string[]) => void }) {
+function CatalogRow({
+  e,
+  open,
+  onToggle,
+  owned,
+  onAdded,
+}: {
+  e: CatalogEntry;
+  open: boolean;
+  onToggle: () => void;
+  owned?: MobTemplate;
+  onAdded?: (ids: string[]) => void;
+}) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const [qty, setQty] = useState<string | number>(1);
@@ -111,7 +136,11 @@ function CatalogRow({ e, open, onToggle, owned, onAdded }: { e: CatalogEntry; op
   async function add() {
     let copy = false;
     if (owned) {
-      copy = await confirmAction({ title: t("catalog.ownedTitle", { name: owned.name }), message: t("catalog.ownedMessage"), confirmLabel: t("catalog.addCopy") });
+      copy = await confirmAction({
+        title: t("catalog.ownedTitle", { name: owned.name }),
+        message: t("catalog.ownedMessage"),
+        confirmLabel: t("catalog.addCopy"),
+      });
       if (!copy) return;
     }
     const res = await act("catalog:add", { entryId: e.id, lang, ...(copy && { copy }) });
@@ -157,51 +186,66 @@ function CatalogRow({ e, open, onToggle, owned, onAdded }: { e: CatalogEntry; op
       {/* Detalhes só da linha aberta: com o catálogo inteiro, montar todos pesaria (e os botões escondidos ficariam no Tab). */}
       <Collapse expanded={open}>
         {open && (
-        <Stack gap={6} mt="xs">
-          <Text size="xs">
-            {t("catalog.stats", { hp: e.hpMax, ac: e.ac, init: fmtMod(Math.floor((e.abilities.dex - 10) / 2)) })}
-          </Text>
-          <SimpleGrid cols={6} spacing={2}>
-            {ABILITIES.map((k) => (
-              <Stack key={k} gap={0} align="center" className="catalog-ability">
-                <Text fz={10} c="dimmed" fw={700}>
-                  {t(`ability.${k}` as MessageKey)}
+          <Stack gap={6} mt="xs">
+            <Text size="xs">{t("catalog.stats", { hp: e.hpMax, ac: e.ac, init: fmtMod(Math.floor((e.abilities.dex - 10) / 2)) })}</Text>
+            <SimpleGrid cols={6} spacing={2}>
+              {ABILITIES.map((k) => (
+                <Stack key={k} gap={0} align="center" className="catalog-ability">
+                  <Text fz={10} c="dimmed" fw={700}>
+                    {t(`ability.${k}` as MessageKey)}
+                  </Text>
+                  <Text size="xs" fw={700}>
+                    {e.abilities[k]}
+                  </Text>
+                  <Text fz={10} c="dimmed">
+                    {fmtMod(Math.floor((e.abilities[k] - 10) / 2))}
+                  </Text>
+                </Stack>
+              ))}
+            </SimpleGrid>
+            {e.attacks.map((a, i) => (
+              <Text key={i} size="xs">
+                <b>{a.name[lang]}</b>{" "}
+                <Text span c="dimmed" size="xs">
+                  {[a.bonus !== undefined ? fmtMod(a.bonus) : null, a.damage].filter(Boolean).join(" · ")}
                 </Text>
-                <Text size="xs" fw={700}>
-                  {e.abilities[k]}
-                </Text>
-                <Text fz={10} c="dimmed">
-                  {fmtMod(Math.floor((e.abilities[k] - 10) / 2))}
-                </Text>
-              </Stack>
-            ))}
-          </SimpleGrid>
-          {e.attacks.map((a, i) => (
-            <Text key={i} size="xs">
-              <b>{a.name[lang]}</b>{" "}
-              <Text span c="dimmed" size="xs">
-                {[a.bonus !== undefined ? fmtMod(a.bonus) : null, a.damage].filter(Boolean).join(" · ")}
               </Text>
-            </Text>
-          ))}
-          <Group gap="xs" wrap="wrap" mt={4}>
-            <Button style={{ flex: "1 1 auto" }} onClick={() => void add()}>
-              {t("catalog.add")}
-            </Button>
-            <Group gap={4} wrap="nowrap" style={{ flex: "1 1 auto" }}>
-              <NumberInput w={52} min={1} max={50} allowDecimal={false} allowNegative={false} clampBehavior="strict" value={qty} onChange={setQty} aria-label={t("summon.qty")} />
-              <Tooltip label={t(owned ? "catalog.placeOwnedTip" : "catalog.placeTip")}>
-                <Button variant="default" style={{ flex: 1 }} onClick={() => void place()}>
-                  {t("catalog.place")}
-                </Button>
-              </Tooltip>
+            ))}
+            <Group gap="xs" wrap="wrap" mt={4}>
+              <Button style={{ flex: "1 1 auto" }} onClick={() => void add()}>
+                {t("catalog.add")}
+              </Button>
+              <Group gap={4} wrap="nowrap" style={{ flex: "1 1 auto" }}>
+                <NumberInput
+                  w={52}
+                  min={1}
+                  max={50}
+                  allowDecimal={false}
+                  allowNegative={false}
+                  clampBehavior="strict"
+                  value={qty}
+                  onChange={setQty}
+                  aria-label={t("summon.qty")}
+                />
+                <Tooltip label={t(owned ? "catalog.placeOwnedTip" : "catalog.placeTip")}>
+                  <Button variant="default" style={{ flex: 1 }} onClick={() => void place()}>
+                    {t("catalog.place")}
+                  </Button>
+                </Tooltip>
+              </Group>
             </Group>
-          </Group>
-          <Button variant="subtle" color="gray" size="compact-xs" w="fit-content" leftSection={<IconChevronDown size={12} style={{ transform: showDetails ? "rotate(180deg)" : undefined }} />} onClick={() => setShowDetails((v) => !v)}>
-            {t(showDetails ? "catalog.hideDetails" : "catalog.showDetails")}
-          </Button>
-          {showDetails && <CatalogDetailsView id={e.id} />}
-        </Stack>
+            <Button
+              variant="subtle"
+              color="gray"
+              size="compact-xs"
+              w="fit-content"
+              leftSection={<IconChevronDown size={12} style={{ transform: showDetails ? "rotate(180deg)" : undefined }} />}
+              onClick={() => setShowDetails((v) => !v)}
+            >
+              {t(showDetails ? "catalog.hideDetails" : "catalog.showDetails")}
+            </Button>
+            {showDetails && <CatalogDetailsView id={e.id} />}
+          </Stack>
         )}
       </Collapse>
     </Paper>

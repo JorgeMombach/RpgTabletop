@@ -156,7 +156,16 @@ export class BridgePass {
     return true;
   }
 
-  private drawList(list: BridgeList, opacity: number, view: GroundView, width: number, height: number, scene: SceneLight, ground: BridgeGround, output: BridgeOutput = "color") {
+  private drawList(
+    list: BridgeList,
+    opacity: number,
+    view: GroundView,
+    width: number,
+    height: number,
+    scene: SceneLight,
+    ground: BridgeGround,
+    output: BridgeOutput = "color",
+  ) {
     const { gl } = this;
     if (list.count === 0) return;
     const light = faceLight(scene);
@@ -178,7 +187,14 @@ export class BridgePass {
         gl.useProgram(program.program);
         useVertices(gl, this.triangle);
         // sem relevo: os samplers dele também na textura vazia (senão caem na unidade 0, com a imagem desenhada)
-        bindTextures(gl, program, [...extra, ["uReliefIndex", ground.blank], ["uReliefA", ground.blank], ["uReliefB", ground.blank], ["uReliefShadow", ground.blank], ["uReliefShadowPrevious", ground.blank]]);
+        bindTextures(gl, program, [
+          ...extra,
+          ["uReliefIndex", ground.blank],
+          ["uReliefA", ground.blank],
+          ["uReliefB", ground.blank],
+          ["uReliefShadow", ground.blank],
+          ["uReliefShadowPrevious", ground.blank],
+        ]);
         gl.uniform4f(uniformOf(gl, program, "uMapGrid"), view.offsetX, view.offsetY, view.cellPx, 0);
         gl.uniform3f(uniformOf(gl, program, "uStage"), view.stageX, view.stageY, view.scale);
         gl.uniform2f(uniformOf(gl, program, "uScreen"), view.width, view.height);

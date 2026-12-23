@@ -1,6 +1,27 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encodeLayer, fieldScale, paintTerrain, toHalfFloat, riverField, signedDistance, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, waterBounds, waterField, waterHalfWidth, paintRelief, SHORE_BANK, SHORE_BEACH, SHORE_NONE, SHORE_ROCK, type ReliefChunks, type TerrainChunks, type TerrainId, type WaterCurrent } from "@rpg/shared";
+import {
+  encodeLayer,
+  fieldScale,
+  paintTerrain,
+  toHalfFloat,
+  riverField,
+  signedDistance,
+  TERRAIN_CHUNK_SIDE,
+  TERRAIN_FINE,
+  waterBounds,
+  waterField,
+  waterHalfWidth,
+  paintRelief,
+  SHORE_BANK,
+  SHORE_BEACH,
+  SHORE_NONE,
+  SHORE_ROCK,
+  type ReliefChunks,
+  type TerrainChunks,
+  type TerrainId,
+  type WaterCurrent,
+} from "@rpg/shared";
 
 // Água animada (docs/design/agua.md): máscara da água a partir do terreno, distância com sinal e coordenadas do rio.
 
@@ -176,7 +197,8 @@ describe("mar: campo da água", () => {
     return { rect, field: waterField(chunks, rect, PER, relief) };
   }
   /** O pixel do campo na casa (col, row) do mapa (o meio dela). */
-  const pixel = (rect: { col: number; row: number }, width: number, col: number, row: number) => Math.floor((row - rect.row + 0.5) * PER) * width + Math.floor((col - rect.col + 0.5) * PER);
+  const pixel = (rect: { col: number; row: number }, width: number, col: number, row: number) =>
+    Math.floor((row - rect.row + 0.5) * PER) * width + Math.floor((col - rect.col + 0.5) * PER);
 
   it("borda aberta: o mar pintado sozinho continua além da pintura, sem costa", () => {
     const chunks = paint({}, "sea", (col, row) => col >= 4 && col < 12 && row >= 4 && row < 12, 20, 20);
@@ -187,7 +209,10 @@ describe("mar: campo da água", () => {
       assert.ok(field.sdf[index] > 0, `água em ${col}`);
       assert.ok(field.sea[index] > 0.5, `mar em ${col}`);
     }
-    assert.ok(field.shore.every((kind) => kind === SHORE_NONE), "sem costa nenhuma");
+    assert.ok(
+      field.shore.every((kind) => kind === SHORE_NONE),
+      "sem costa nenhuma",
+    );
   });
 
   it("borda aberta: o mar vai até a beira do campo (sem terra falsa na folga, que faria costa e espuma)", () => {

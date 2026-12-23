@@ -31,7 +31,18 @@ export const TORCH_MODELS: Record<MapTorchStyle, TorchModel> = {
 };
 
 /** Tamanho do desenho, em casas: as tochas, meia casa e pouco (objeto, não token); o braseiro, uma casa. A luz não muda. */
-export const TORCH_CELLS: Record<MapTorchStyle, number> = { stick: 0.7, iron: 0.7, brazier: 0.8, sconce: 0.6, campfire: 1, lantern: 0.5, candles: 0.5, candelabra: 0.8, oilLamp: 0.55, orb: 0.6 };
+export const TORCH_CELLS: Record<MapTorchStyle, number> = {
+  stick: 0.7,
+  iron: 0.7,
+  brazier: 0.8,
+  sconce: 0.6,
+  campfire: 1,
+  lantern: 0.5,
+  candles: 0.5,
+  candelabra: 0.8,
+  oilLamp: 0.55,
+  orb: 0.6,
+};
 
 /** Cor da luz no chão de cada cor (o meio claro da chama da página aprovada); `flame` é a chama de sempre. */
 export const TORCH_RGB: Record<MapTorchColor, [number, number, number]> = {

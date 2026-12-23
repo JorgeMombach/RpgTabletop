@@ -164,27 +164,29 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
 
       {adding && <SpellForm c={c} onClose={() => setAdding(false)} />}
 
-      {spells.length === 0
-        ? !adding && (
-            <Text size="xs" c="dimmed">
-              {t("magic.none")}
-            </Text>
-          )
-        : wide
-          ? // Ficha completa: um bloco por círculo, em duas colunas.
-            <SimpleGrid cols={2} spacing="lg" verticalSpacing="sm">
-              {[...new Set(spells.map((s) => s.level))]
-                .sort((a, b) => a - b)
-                .map((l) => (
-                  <Stack key={l} gap={6}>
-                    <Text size="xs" fw={700} c="bronze.4">
-                      {l === 0 ? t("magic.cantrips") : t("magic.circle", { n: l })}
-                    </Text>
-                    {spells.filter((s) => s.level === l).map((s) => row(s, false))}
-                  </Stack>
-                ))}
-            </SimpleGrid>
-          : spells.map((s) => row(s, true))}
+      {spells.length === 0 ? (
+        !adding && (
+          <Text size="xs" c="dimmed">
+            {t("magic.none")}
+          </Text>
+        )
+      ) : wide ? (
+        // Ficha completa: um bloco por círculo, em duas colunas.
+        <SimpleGrid cols={2} spacing="lg" verticalSpacing="sm">
+          {[...new Set(spells.map((s) => s.level))]
+            .sort((a, b) => a - b)
+            .map((l) => (
+              <Stack key={l} gap={6}>
+                <Text size="xs" fw={700} c="bronze.4">
+                  {l === 0 ? t("magic.cantrips") : t("magic.circle", { n: l })}
+                </Text>
+                {spells.filter((s) => s.level === l).map((s) => row(s, false))}
+              </Stack>
+            ))}
+        </SimpleGrid>
+      ) : (
+        spells.map((s) => row(s, true))
+      )}
     </Stack>
   );
 }

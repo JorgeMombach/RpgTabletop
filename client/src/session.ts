@@ -77,9 +77,7 @@ export function leave() {
 export async function join(name: string) {
   useApp.setState({ joining: true, joinError: null });
   try {
-    const res = await socket
-      .timeout(5000)
-      .emitWithAck("session:join", { name, sessionToken: read(TOKEN_KEY) ?? undefined, gmKey: gmKey() });
+    const res = await socket.timeout(5000).emitWithAck("session:join", { name, sessionToken: read(TOKEN_KEY) ?? undefined, gmKey: gmKey() });
     if (res.ok) {
       write(TOKEN_KEY, res.sessionToken);
       write(NAME_KEY, res.self.name);

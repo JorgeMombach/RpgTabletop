@@ -89,7 +89,11 @@ export function exportSession(store: Store): SessionFile {
       log: [],
       // Pedido de rolagem e reações valem só para o turno em que estavam.
       // Os avisos de efeito no chão (B-27) também: somem quando a vez passa.
-      battle: { ...store.game.battle, combat: withoutHazards(store.game.battle.combat), rolls: { request: null, reactions: [], outside: store.game.battle.rolls.outside } },
+      battle: {
+        ...store.game.battle,
+        combat: withoutHazards(store.game.battle.combat),
+        rolls: { request: null, reactions: [], outside: store.game.battle.rolls.outside },
+      },
     },
   };
 }
@@ -437,7 +441,8 @@ function effect(raw: unknown, combatantIds: Set<string>): MapEffect {
   // Pintura do pincel (2.12): pares de casas inteiras.
   if (e.cells !== undefined) {
     const cells = list(e.cells, "casas da pintura", LIMITS.paintNumbers);
-    if (cells.length === 0 || cells.length % 2 !== 0 || !cells.every((n) => Number.isInteger(n) && Math.abs(n as number) <= LIMITS.gridCoord)) fail("Arquivo inválido: casas da pintura.");
+    if (cells.length === 0 || cells.length % 2 !== 0 || !cells.every((n) => Number.isInteger(n) && Math.abs(n as number) <= LIMITS.gridCoord))
+      fail("Arquivo inválido: casas da pintura.");
     out.cells = cells as number[];
   }
   return out;
@@ -470,7 +475,8 @@ function rollTables(raw: unknown): RollTable[] {
     const t = obj(r, "tabela");
     return { id: requireString(t.id, "Tabela"), ...parseTable(t), ...(t.public === true && { public: true }) };
   });
-  if (new Set(out.map((t) => t.id)).size !== out.length || new Set(out.map((t) => t.name.toLowerCase())).size !== out.length) fail("Arquivo inválido: {what}.", { what: "tabelas" });
+  if (new Set(out.map((t) => t.id)).size !== out.length || new Set(out.map((t) => t.name.toLowerCase())).size !== out.length)
+    fail("Arquivo inválido: {what}.", { what: "tabelas" });
   return out;
 }
 
@@ -623,7 +629,11 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     drawings: list(b.drawings ?? [], "desenhos", LIMITS.drawings).map((d) => {
       const raw = obj(d, "desenho");
       // Seta de jogador: guarda de quem é (religado ao carregar, como os donos).
-      return { id: requireString(raw.id, "Desenho"), ...parseDrawing(d), ...(raw.authorId !== undefined && { authorId: requireString(raw.authorId, "Desenho") }) };
+      return {
+        id: requireString(raw.id, "Desenho"),
+        ...parseDrawing(d),
+        ...(raw.authorId !== undefined && { authorId: requireString(raw.authorId, "Desenho") }),
+      };
     }),
     walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
     // Arquivos de antes das tochas fixas: nenhuma.
@@ -637,7 +647,10 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
     stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
     // Correnteza da água; arquivos anteriores não têm.
-    currents: list(b.currents ?? [], "correntezas", LIMITS.currents).map((c) => ({ id: requireString(obj(c, "correnteza").id, "Correnteza"), ...parseCurrent(c) })),
+    currents: list(b.currents ?? [], "correntezas", LIMITS.currents).map((c) => ({
+      id: requireString(obj(c, "correnteza").id, "Correnteza"),
+      ...parseCurrent(c),
+    })),
     weather: weatherFromFile(b.weather),
     // Arquivos anteriores à névoa: sem névoa.
     fog: b.fog === undefined ? emptyFog() : fogFromFile(b.fog),
@@ -718,9 +731,7 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
       remap.set(p.id, gm.id);
       continue;
     }
-    const sameName = [...store.players.values()].find(
-      (x) => x.role === "player" && x.name.toLocaleLowerCase("pt-BR") === p.name.toLocaleLowerCase("pt-BR"),
-    );
+    const sameName = [...store.players.values()].find((x) => x.role === "player" && x.name.toLocaleLowerCase("pt-BR") === p.name.toLocaleLowerCase("pt-BR"));
     if (sameName) {
       remap.set(p.id, sameName.id);
     } else if (!store.players.has(p.id)) {

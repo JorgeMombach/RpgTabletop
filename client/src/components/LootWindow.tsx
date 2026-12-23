@@ -17,7 +17,8 @@ function coinsText(c: Coins, t: ReturnType<typeof useT>): string {
 /** Linha principal e detalhe de uma coisa do baú. */
 function describe(e: LootEntry, t: ReturnType<typeof useT>): { name: string; sub: string } {
   if (e.kind === "coins") return { name: coinsText(e.coins, t), sub: t("loot.coinsSub") };
-  const stats = e.kind === "weapon" ? [e.bonus !== undefined ? (e.bonus >= 0 ? `+${e.bonus}` : String(e.bonus)) : null, e.damage].filter(Boolean).join(" · ") : "";
+  const stats =
+    e.kind === "weapon" ? [e.bonus !== undefined ? (e.bonus >= 0 ? `+${e.bonus}` : String(e.bonus)) : null, e.damage].filter(Boolean).join(" · ") : "";
   return {
     name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name,
     sub: [e.kind === "weapon" ? `${t("chests.weapon")}${stats ? ` · ${stats}` : ""}` : null, e.note].filter(Boolean).join(" · ") || t("chests.addItem"),
@@ -162,7 +163,12 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
               {gm ? (
                 <GiveButton state={state} chest={chest} entry={e} />
               ) : count ? (
-                <Button size="compact-sm" variant={mine ? "light" : "default"} leftSection={mine ? <IconCheck size={14} /> : undefined} onClick={() => act("loot:want", { chestId: chest.id, lootId: e.id, want: !mine })}>
+                <Button
+                  size="compact-sm"
+                  variant={mine ? "light" : "default"}
+                  leftSection={mine ? <IconCheck size={14} /> : undefined}
+                  onClick={() => act("loot:want", { chestId: chest.id, lootId: e.id, want: !mine })}
+                >
                   {t("loot.want")}
                 </Button>
               ) : (
@@ -196,8 +202,22 @@ function TakeButton({ chest, entry }: { chest: MapChest; entry: LootEntry }) {
   const [qty, setQty] = useState<string | number>(stack ? entry.qty : 1);
   return (
     <Group gap={4} wrap="nowrap">
-      {stack && <NumberInput w={56} min={1} max={entry.qty} allowDecimal={false} allowNegative={false} value={qty} onChange={setQty} aria-label={t("sheet.items.qty")} />}
-      <Button size="compact-sm" onClick={() => act("loot:take", { chestId: chest.id, lootId: entry.id, ...(stack && { qty: Math.min(Number(qty) || 1, entry.qty) }) })}>
+      {stack && (
+        <NumberInput
+          w={56}
+          min={1}
+          max={entry.qty}
+          allowDecimal={false}
+          allowNegative={false}
+          value={qty}
+          onChange={setQty}
+          aria-label={t("sheet.items.qty")}
+        />
+      )}
+      <Button
+        size="compact-sm"
+        onClick={() => act("loot:take", { chestId: chest.id, lootId: entry.id, ...(stack && { qty: Math.min(Number(qty) || 1, entry.qty) }) })}
+      >
         {t("loot.takeOne")}
       </Button>
     </Group>
@@ -223,15 +243,32 @@ function GiveButton({ state, chest, entry }: { state: ClientState; chest: MapChe
       </Popover.Target>
       <Popover.Dropdown>
         <Stack gap="xs" w={200}>
-          <Select label={t("loot.giveTo")} data={chars.map((c) => ({ value: c.id, label: c.name }))} value={to} onChange={setTo} allowDeselect={false} comboboxProps={{ withinPortal: false }} />
+          <Select
+            label={t("loot.giveTo")}
+            data={chars.map((c) => ({ value: c.id, label: c.name }))}
+            value={to}
+            onChange={setTo}
+            allowDeselect={false}
+            comboboxProps={{ withinPortal: false }}
+          />
           {entry.kind !== "coins" && max > 1 && (
-            <NumberInput label={t("sheet.items.qty")} min={1} max={Math.min(max, LIMITS.itemQty)} allowDecimal={false} allowNegative={false} value={qty} onChange={setQty} />
+            <NumberInput
+              label={t("sheet.items.qty")}
+              min={1}
+              max={Math.min(max, LIMITS.itemQty)}
+              allowDecimal={false}
+              allowNegative={false}
+              value={qty}
+              onChange={setQty}
+            />
           )}
           <Button
             disabled={!to}
             onClick={() =>
               to &&
-              void act("loot:give", { chestId: chest.id, lootId: entry.id, to, qty: entry.kind === "coins" ? 1 : Math.min(Number(qty) || 1, entry.qty) }).then((r) => r.ok && setOpened(false))
+              void act("loot:give", { chestId: chest.id, lootId: entry.id, to, qty: entry.kind === "coins" ? 1 : Math.min(Number(qty) || 1, entry.qty) }).then(
+                (r) => r.ok && setOpened(false),
+              )
             }
           >
             {t("loot.giveDo")}

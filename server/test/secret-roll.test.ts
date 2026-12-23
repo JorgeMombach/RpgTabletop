@@ -30,7 +30,11 @@ describe("rolagem secreta por um jogador", () => {
     const seen = stateWhere(ana, (s) => s.log.some((e) => e.label === "Teste de SAB" && e.as === "Thorin"));
     await act(g, "dice:roll", { expr: "1d20+2", check: "wis", asId: thorin });
     const log = (await seen).log;
-    assert.equal(log.some((e) => e.id === secreta), false, "o dono não vê a rolagem secreta");
+    assert.equal(
+      log.some((e) => e.id === secreta),
+      false,
+      "o dono não vê a rolagem secreta",
+    );
   });
 
   it("oculta do mestre como mob não ganha a marca (mob já é segredo)", async () => {

@@ -63,7 +63,15 @@ export function TorchBadge({ id, radius }: { id: string; radius: number }) {
   const seed = seedOf(id);
   return (
     <Group listening={false}>
-      <Circle radius={radius} fill="#141218" stroke="#e08a3c" strokeWidth={Math.max(1.5, radius * 0.16)} shadowColor="#ff9a40" shadowBlur={radius * 1.4} shadowOpacity={0.9} />
+      <Circle
+        radius={radius}
+        fill="#141218"
+        stroke="#e08a3c"
+        strokeWidth={Math.max(1.5, radius * 0.16)}
+        shadowColor="#ff9a40"
+        shadowBlur={radius * 1.4}
+        shadowOpacity={0.9}
+      />
       <Shape
         ref={ref}
         sceneFunc={(ctx) => {
@@ -193,5 +201,9 @@ export interface ScreenLight {
 
 export function screenLights(tokens: CombatantView[], torches: MapTorch[], grid: MapConfig, view: { x: number; y: number; scale: number }): ScreenLight[] {
   const px = grid.cellPx / grid.feetPerCell;
-  return lightSources(tokens, torches, grid).map(({ x, y, extra }) => ({ x: view.x + x * view.scale, y: view.y + y * view.scale, r: (TORCH_FEET * px + extra) * view.scale }));
+  return lightSources(tokens, torches, grid).map(({ x, y, extra }) => ({
+    x: view.x + x * view.scale,
+    y: view.y + y * view.scale,
+    r: (TORCH_FEET * px + extra) * view.scale,
+  }));
 }

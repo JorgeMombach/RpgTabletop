@@ -89,7 +89,13 @@ export const Memo = {
 function sameSettings(before: { state: ClientState; size?: "md" | "lg" }, after: { state: ClientState; size?: "md" | "lg" }): boolean {
   const a = before.state;
   const b = after.state;
-  return before.size === after.size && a.self.role === b.self.role && a.rules === b.rules && a.battle.rolls.outside === b.battle.rolls.outside && a.lootSeconds === b.lootSeconds;
+  return (
+    before.size === after.size &&
+    a.self.role === b.self.role &&
+    a.rules === b.rules &&
+    a.battle.rolls.outside === b.battle.rolls.outside &&
+    a.lootSeconds === b.lootSeconds
+  );
 }
 
 /**
@@ -140,11 +146,21 @@ function DesktopShell({ state }: { state: ClientState }) {
   const { widths, max, collapsed, resize, collapse, toggle, reset } = useColumnWidths();
   // As mesmas funções a cada envio: o divisor das colunas (em `memo`) só redesenha quando a coluna muda.
   const leftColumn = useMemo(
-    () => ({ onResize: (width: number) => resize("left", width), onCollapse: () => collapse("left"), onReset: () => reset("left"), onToggle: () => toggle("left") }),
+    () => ({
+      onResize: (width: number) => resize("left", width),
+      onCollapse: () => collapse("left"),
+      onReset: () => reset("left"),
+      onToggle: () => toggle("left"),
+    }),
     [resize, collapse, reset, toggle],
   );
   const rightColumn = useMemo(
-    () => ({ onResize: (width: number) => resize("right", width), onCollapse: () => collapse("right"), onReset: () => reset("right"), onToggle: () => toggle("right") }),
+    () => ({
+      onResize: (width: number) => resize("right", width),
+      onCollapse: () => collapse("right"),
+      onReset: () => reset("right"),
+      onToggle: () => toggle("right"),
+    }),
     [resize, collapse, reset, toggle],
   );
   const gm = state.self.role === "gm";

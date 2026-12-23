@@ -20,7 +20,13 @@ export function damageOf(dice: string, type: string): EffectDamage | null {
 }
 
 /** Dado e tipo do dano por turno (B-27), lado a lado: no formulário do efeito e no painel Efeitos. */
-export function EffectDamageFields(props: { dice: string; setDice: (dice: string) => void; type: string; setType: (type: string) => void; withHint?: boolean }) {
+export function EffectDamageFields(props: {
+  dice: string;
+  setDice: (dice: string) => void;
+  type: string;
+  setType: (type: string) => void;
+  withHint?: boolean;
+}) {
   const t = useT();
   return (
     <Stack gap={4}>
@@ -70,7 +76,27 @@ export function useEffectForm(state: ClientState, initialPreset: EffectPreset) {
   return {
     gm,
     casters,
-    fields: { preset, setPreset, name, setName, color, setColor, casterId, setCasterId, rounds, setRounds, concentration, setConcentration, follow, setFollow, hasCaster, damageDice, setDamageDice, damageType, setDamageType },
+    fields: {
+      preset,
+      setPreset,
+      name,
+      setName,
+      color,
+      setColor,
+      casterId,
+      setCasterId,
+      rounds,
+      setRounds,
+      concentration,
+      setConcentration,
+      follow,
+      setFollow,
+      hasCaster,
+      damageDice,
+      setDamageDice,
+      damageType,
+      setDamageType,
+    },
     /** Valores para enviar ao servidor. */
     values: () => ({
       // Sem nome próprio vai vazio: cada tela mostra o tipo no idioma dela.
@@ -96,7 +122,13 @@ export function EffectFormFields({ form, suggested = [], withFollow = false }: {
   const f = form.fields;
   const item = (p: EffectPreset) => ({ value: p, label: presetLabel(p) });
   const others = PRESETS.filter((p) => !suggested.includes(p));
-  const data = suggested.length > 0 ? [{ group: t("effects.suggested"), items: suggested.map(item) }, { group: t("effects.others"), items: others.map(item) }] : PRESETS.map(item);
+  const data =
+    suggested.length > 0
+      ? [
+          { group: t("effects.suggested"), items: suggested.map(item) },
+          { group: t("effects.others"), items: others.map(item) },
+        ]
+      : PRESETS.map(item);
 
   return (
     <>

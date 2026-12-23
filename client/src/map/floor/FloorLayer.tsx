@@ -1,11 +1,4 @@
-import {
-  decodeLayer,
-  FLOOR_MATERIALS,
-  TERRAIN_CHUNK_SIDE,
-  TERRAIN_FINE,
-  type FloorChunks,
-  type MapConfig,
-} from "@rpg/shared";
+import { decodeLayer, FLOOR_MATERIALS, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, type FloorChunks, type MapConfig } from "@rpg/shared";
 import { useMemo } from "react";
 import { useApp } from "../../store";
 import { Shape as KShape } from "react-konva";
@@ -40,12 +33,7 @@ export function FloorLayer({
         const material = FLOOR_MATERIALS[(bytes[index] & 15) - 1];
         if (!material) continue;
         ctx.fillStyle = FLOOR_FLAT_COLOR[material];
-        ctx.fillRect(
-          index % TERRAIN_CHUNK_SIDE,
-          Math.floor(index / TERRAIN_CHUNK_SIDE),
-          1,
-          1,
-        );
+        ctx.fillRect(index % TERRAIN_CHUNK_SIDE, Math.floor(index / TERRAIN_CHUNK_SIDE), 1, 1);
       }
       const [cx, cy] = key.split(",").map(Number);
       out.push({ canvas, cx, cy });
@@ -65,13 +53,7 @@ export function FloorLayer({
         for (const { canvas, cx, cy } of images) {
           const x = grid.offsetX + cx * TERRAIN_CHUNK_SIDE * point - point / 2;
           const y = grid.offsetY + cy * TERRAIN_CHUNK_SIDE * point - point / 2;
-          ctx.drawImage(
-            canvas,
-            x,
-            y,
-            TERRAIN_CHUNK_SIDE * point,
-            TERRAIN_CHUNK_SIDE * point,
-          );
+          ctx.drawImage(canvas, x, y, TERRAIN_CHUNK_SIDE * point, TERRAIN_CHUNK_SIDE * point);
         }
         ctx.restore();
       }}

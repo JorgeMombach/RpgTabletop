@@ -105,10 +105,7 @@ describe("porta ocupada", () => {
 describe("configuração", () => {
   it("padrões: porta 3000, 6 jogadores, abre navegador, loopback ligado, chave gerada", () => {
     const c = parseConfig([], {});
-    assert.deepEqual(
-      [c.port, c.maxPlayers, c.openBrowser, c.gmLoopback, c.gmKeyGenerated, c.publicUrls],
-      [3000, 6, true, true, true, []],
-    );
+    assert.deepEqual([c.port, c.maxPlayers, c.openBrowser, c.gmLoopback, c.gmKeyGenerated, c.publicUrls], [3000, 6, true, true, true, []]);
     assert.ok(c.gmKey.length >= 16);
     assert.notEqual(parseConfig([], {}).gmKey, c.gmKey, "chave nova a cada execução");
   });

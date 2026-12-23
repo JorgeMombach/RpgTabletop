@@ -26,7 +26,13 @@ async function setup() {
   return { g, ana };
 }
 
-const line = (style?: Wall["style"], door?: Wall["door"]): Wall => ({ id: "x", from: { col: 3, row: 0 }, to: { col: 3, row: 6 }, ...(style && { style }), ...(door && { door }) });
+const line = (style?: Wall["style"], door?: Wall["door"]): Wall => ({
+  id: "x",
+  from: { col: 3, row: 0 },
+  to: { col: 3, row: 6 },
+  ...(style && { style }),
+  ...(door && { door }),
+});
 
 describe("desenho por parede", () => {
   it("parede nova guarda o desenho; sem desenho fica sem campo; desenho inválido é recusado", async () => {
@@ -35,7 +41,10 @@ describe("desenho por parede", () => {
     const [simples] = idsOf(await act(g, "wall:add", { from: { col: 0, row: 1 }, to: { col: 3, row: 1 } }));
     assert.equal(walls().find((w) => w.id === cerca)?.style, "fence");
     assert.equal("style" in walls().find((w) => w.id === simples)!, false);
-    assert.match(errorOf(await act(g, "wall:add", { from: { col: 0, row: 2 }, to: { col: 3, row: 2 }, style: "lava" as "fence" })), /Desenho de parede inválido/);
+    assert.match(
+      errorOf(await act(g, "wall:add", { from: { col: 0, row: 2 }, to: { col: 3, row: 2 }, style: "lava" as "fence" })),
+      /Desenho de parede inválido/,
+    );
     assert.equal(walls().length, 2);
   });
 
@@ -89,10 +98,22 @@ describe("desenho por parede", () => {
   it("o cômodo da névoa passa pela cerca", async () => {
     const { g } = await setup();
     for (const [from, to] of [
-      [{ col: 0, row: 0 }, { col: 4, row: 0 }],
-      [{ col: 4, row: 0 }, { col: 4, row: 4 }],
-      [{ col: 4, row: 4 }, { col: 0, row: 4 }],
-      [{ col: 0, row: 4 }, { col: 0, row: 0 }],
+      [
+        { col: 0, row: 0 },
+        { col: 4, row: 0 },
+      ],
+      [
+        { col: 4, row: 0 },
+        { col: 4, row: 4 },
+      ],
+      [
+        { col: 4, row: 4 },
+        { col: 0, row: 4 },
+      ],
+      [
+        { col: 0, row: 4 },
+        { col: 0, row: 0 },
+      ],
     ])
       await act(g, "wall:add", { from, to, style: "fence" });
     await act(g, "fog:set", { enabled: true });

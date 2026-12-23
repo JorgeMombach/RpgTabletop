@@ -375,7 +375,7 @@ export function hedgeWall(ctx: CanvasRenderingContext2D, L: number, t: number, s
 export function lowStoneWall(ctx: CanvasRenderingContext2D, L: number, t: number, seed: number) {
   const r = rng(seed);
   const stones: { x: number; y: number; rx: number; ry: number; a: number; tone: string }[] = [];
-  for (let x = -t * 0.1; x < L + t * 0.1; ) {
+  for (let x = -t * 0.1; x < L + t * 0.1;) {
     const rx = t * (0.38 + r() * 0.3);
     stones.push({ x: x + rx, y: (r() - 0.5) * t * 0.4, rx, ry: t * (0.32 + r() * 0.22), a: (r() - 0.5) * 0.6, tone: FIELD[Math.floor(r() * FIELD.length)] });
     x += rx * (1.55 + r() * 0.3);

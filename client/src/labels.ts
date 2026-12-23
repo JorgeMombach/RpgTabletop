@@ -17,4 +17,3 @@ export function effectLabel(e: { name: string; preset: EffectPreset; cells?: num
 }
 export const weatherLabel = (w: WeatherId) => t(`weather.${w}` as MessageKey);
 export const soundLabel = (id: GenAmbientId | GenSfxId) => t(`sound.${id}` as MessageKey);
-

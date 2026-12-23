@@ -56,7 +56,14 @@ export function ClockPanel({ clock }: { clock: GameClock }) {
         {editing && (
           <Group gap="xs" align="flex-end" wrap="nowrap">
             <NumberInput w={90} label={t("clock.day")} min={1} max={LIMITS.clockDay} allowDecimal={false} allowNegative={false} value={day} onChange={setDay} />
-            <TextInput w={90} label={t("clock.time")} placeholder="14:30" value={time} onChange={(e) => setTime(e.currentTarget.value)} error={parsed === null} />
+            <TextInput
+              w={90}
+              label={t("clock.time")}
+              placeholder="14:30"
+              value={time}
+              onChange={(e) => setTime(e.currentTarget.value)}
+              error={parsed === null}
+            />
             <Button
               variant="default"
               disabled={parsed === null || !Number(day)}
@@ -79,12 +86,26 @@ export function ClockPanel({ clock }: { clock: GameClock }) {
           </Button>
         </Group>
         <Group gap="xs" align="flex-end" wrap="nowrap">
-          <NumberInput w={90} label={t("clock.travelHours")} min={1} max={LIMITS.clockAdvance / 60} allowDecimal={false} allowNegative={false} value={hours} onChange={setHours} />
+          <NumberInput
+            w={90}
+            label={t("clock.travelHours")}
+            min={1}
+            max={LIMITS.clockAdvance / 60}
+            allowDecimal={false}
+            allowNegative={false}
+            value={hours}
+            onChange={setHours}
+          />
           <Button variant="default" leftSection={<IconRoute size={14} />} disabled={!Number(hours)} onClick={() => advance(Number(hours) * 60)}>
             {t("clock.travel")}
           </Button>
         </Group>
-        <Switch label={t("clock.shown")} description={t("clock.shownHint")} checked={clock.shown} onChange={(e) => set({ ...clock, shown: e.currentTarget.checked })} />
+        <Switch
+          label={t("clock.shown")}
+          description={t("clock.shownHint")}
+          checked={clock.shown}
+          onChange={(e) => set({ ...clock, shown: e.currentTarget.checked })}
+        />
       </Stack>
     </Panel>
   );

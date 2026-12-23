@@ -5,7 +5,22 @@ import type { AttackOutcome, CombatantView, LogEntry, MapConfig } from "@rpg/sha
 import { clearAim } from "../aim";
 import { naturalD20 } from "../components/RollLog";
 import { useApp } from "../store";
-import { areaAttack, attack, damage, draw, drawAreaMark, drawReticle, outcome, poseOf, posedIds, reduced, step, type FxArea, type FxBody, type Particle } from "./attackFx";
+import {
+  areaAttack,
+  attack,
+  damage,
+  draw,
+  drawAreaMark,
+  drawReticle,
+  outcome,
+  poseOf,
+  posedIds,
+  reduced,
+  step,
+  type FxArea,
+  type FxBody,
+  type Particle,
+} from "./attackFx";
 import { effectFxArea } from "./effectFxArea";
 import { tokenBody } from "./fxBody";
 import { poseBody } from "./poseBodies";
@@ -180,7 +195,9 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     if (entry.kind === "attack") {
       const crit = !!entry.roll && naturalD20(entry.roll.terms) === 20;
       if (targets.length === 0 && from) attack(list, { form: fx.form, element: fx.element, from, to: from, see: { from: true, to: false } });
-      targets.forEach((to, index) => attack(list, { form: fx.form, element: fx.element, from: from ?? to, to, crit, delay: index * STAGGER, see: { from: from !== null, to: true } }));
+      targets.forEach((to, index) =>
+        attack(list, { form: fx.form, element: fx.element, from: from ?? to, to, crit, delay: index * STAGGER, see: { from: from !== null, to: true } }),
+      );
       return true;
     }
     if (entry.kind === "damage") {
@@ -231,7 +248,10 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     }
     const origin = from ?? { x: area.x, y: area.y, r: cell * 0.4 };
     const start = areaAttack(list, { element: fx.element, from: origin, area, cell });
-    if (entry.kind === "damage") targets.forEach((to, index) => damage(list, { element: fx.element, from: null, to, crit: entry.crit === true, delay: start + 0.1 + index * STAGGER * 0.5 }));
+    if (entry.kind === "damage")
+      targets.forEach((to, index) =>
+        damage(list, { element: fx.element, from: null, to, crit: entry.crit === true, delay: start + 0.1 + index * STAGGER * 0.5 }),
+      );
     return true;
   }
 

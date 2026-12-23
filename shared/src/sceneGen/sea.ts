@@ -136,7 +136,12 @@ export function generateSea(seed: number, size: SizeId, cols: number, rows: numb
     const isletRadius = ISLET_RADIUS[0] + random.next() * (ISLET_RADIUS[1] - ISLET_RADIUS[0]);
     const reach = isletRadius * ISLAND_REACH + FRAME_GAP;
     if (cols - 2 * reach <= 0 || rows - 2 * reach <= 0) continue;
-    const islet: Island = { x: reach + random.next() * (cols - 2 * reach), y: reach + random.next() * (rows - 2 * reach), radius: isletRadius, beach: isletRadius < ISLET_GRASS_RADIUS ? isletRadius * 1.5 : ISLET_GRASS_BEACH };
+    const islet: Island = {
+      x: reach + random.next() * (cols - 2 * reach),
+      y: reach + random.next() * (rows - 2 * reach),
+      radius: isletRadius,
+      beach: isletRadius < ISLET_GRASS_RADIUS ? isletRadius * 1.5 : ISLET_GRASS_BEACH,
+    };
     const apart = islands.every((other) => {
       const alongX = other.x - islet.x;
       const alongY = other.y - islet.y;
@@ -180,7 +185,15 @@ export function generateSea(seed: number, size: SizeId, cols: number, rows: numb
   const sea = placer.on(grids.sea);
   const midSea = awayFromFrame(grids.sea, SEA_FRAME_GAP);
   const openSea = withoutCells(midSea, mainCells);
-  scatterOn(random, placer.on(openSea), openSea, () => (random.chance(0.7) ? "boulder" : "stones"), [2, 4], 1.6, Math.round(REEF_GROUPS[levels.rocks] * SIZE_FACTOR[size]));
+  scatterOn(
+    random,
+    placer.on(openSea),
+    openSea,
+    () => (random.chance(0.7) ? "boulder" : "stones"),
+    [2, 4],
+    1.6,
+    Math.round(REEF_GROUPS[levels.rocks] * SIZE_FACTOR[size]),
+  );
   const isletSand = withoutCells(grids.sand, mainCells);
   scatterOn(random, placer.on(isletSand), isletSand, () => (random.chance(0.5) ? "boulder" : "stones"), [1, 2], 0.8, levels.rocks + 1);
 
@@ -192,7 +205,13 @@ export function generateSea(seed: number, size: SizeId, cols: number, rows: numb
   scatterOn(random, placer.on(midSea), midSea, () => "wreckage", [1, 2], 1.2, wrecks);
   const sandFree = withoutCells(grids.sand, arenaCells);
   scatterOn(random, placer.on(sandFree), sandFree, () => pickWeighted(random, SAND_CLUTTER).kind, [1, 2], 1, wrecks + 1);
-  scatterClutter(random, placer, { cols, rows, woods, paths: new CellGrid(cols, rows), arena, arenaFriendly: ARENA_FRIENDLY }, LAND_CLUTTER, LAND_CLUTTER_GROUPS[size]);
+  scatterClutter(
+    random,
+    placer,
+    { cols, rows, woods, paths: new CellGrid(cols, rows), arena, arenaFriendly: ARENA_FRIENDLY },
+    LAND_CLUTTER,
+    LAND_CLUTTER_GROUPS[size],
+  );
 
   const scene: GeneratedScene = {
     cols,

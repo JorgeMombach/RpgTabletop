@@ -48,7 +48,9 @@ async function shakeStage() {
   const content = stageContent();
   const start = centerOf(content);
   const fire = (target: EventTarget, type: string, x: number) => {
-    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: start.y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }));
+    target.dispatchEvent(
+      new MouseEvent(type, { clientX: x, clientY: start.y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }),
+    );
   };
   fire(content, "mousedown", start.x);
   let offset = 0;
@@ -115,4 +117,3 @@ export async function beach(quality: MapQuality = "auto"): Promise<BeachReport> 
     await removeBenchScene(scene);
   }
 }
-

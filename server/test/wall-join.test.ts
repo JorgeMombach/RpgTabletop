@@ -4,7 +4,12 @@ import { blocks, lightBlockers, triangulate, wallChains, wallRooms, type Wall } 
 
 // Paredes emendadas (docs/design/paredes.md): cadeias para o desenho e cômodos para o telhado invisível.
 let nextId = 0;
-const wall = (from: [number, number], to: [number, number], extra: Partial<Wall> = {}): Wall => ({ id: `w${nextId++}`, from: { col: from[0], row: from[1] }, to: { col: to[0], row: to[1] }, ...extra });
+const wall = (from: [number, number], to: [number, number], extra: Partial<Wall> = {}): Wall => ({
+  id: `w${nextId++}`,
+  from: { col: from[0], row: from[1] },
+  to: { col: to[0], row: to[1] },
+  ...extra,
+});
 const area = (flat: number[]) => {
   let sum = 0;
   for (let index = 0; index < flat.length; index += 2) {
@@ -43,7 +48,10 @@ describe("paredes: emenda", () => {
     const stem = chains.find((chain) => chain.points.some((point) => point.y === 4));
     assert.ok(top && stem);
     assert.equal(top.points.length, 3);
-    assert.deepEqual([top.points[0].x, top.points[2].x].sort((a, b) => a - b), [0, 6]);
+    assert.deepEqual(
+      [top.points[0].x, top.points[2].x].sort((a, b) => a - b),
+      [0, 6],
+    );
     assert.ok(stem.ends.includes("butt"));
     assert.ok(stem.ends.includes("free"));
   });
@@ -129,7 +137,14 @@ describe("paredes: emenda por distância e cadeia estável", () => {
 
 describe("paredes: janela em parede vazada", () => {
   it("janela conta como fechada para o cômodo e bloqueia com a persiana fechada, qualquer que seja o desenho", () => {
-    const room = [wall([0, 0], [7, 0]), wall([7, 0], [7, 7]), wall([7, 7], [4, 7]), wall([4, 7], [3, 7], { window: {}, style: "fence" }), wall([3, 7], [0, 7]), wall([0, 7], [0, 0])];
+    const room = [
+      wall([0, 0], [7, 0]),
+      wall([7, 0], [7, 7]),
+      wall([7, 7], [4, 7]),
+      wall([4, 7], [3, 7], { window: {}, style: "fence" }),
+      wall([3, 7], [0, 7]),
+      wall([0, 7], [0, 0]),
+    ];
     assert.equal(wallRooms(room).length, 1);
     const shut = wall([0, 0], [1, 0], { window: { closed: true }, style: "fence" });
     const open = wall([0, 0], [1, 0], { window: {}, style: "fence" });
@@ -141,7 +156,14 @@ describe("paredes: janela em parede vazada", () => {
 
 describe("paredes: cômodos", () => {
   it("porta conta como fechada; porta e janela ficam fora das cadeias", () => {
-    const walls = [wall([0, 0], [6, 0]), wall([6, 0], [6, 6]), wall([6, 6], [3, 6]), wall([3, 6], [2, 6], { door: { open: true } }), wall([2, 6], [0, 6]), wall([0, 6], [0, 0])];
+    const walls = [
+      wall([0, 0], [6, 0]),
+      wall([6, 0], [6, 6]),
+      wall([6, 6], [3, 6]),
+      wall([3, 6], [2, 6], { door: { open: true } }),
+      wall([2, 6], [0, 6]),
+      wall([0, 6], [0, 0]),
+    ];
     assert.equal(wallRooms(walls).length, 1);
     for (const chain of wallChains(walls, "stone")) assert.ok(!chain.wallIds.includes(walls[3].id));
   });

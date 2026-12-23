@@ -3,7 +3,13 @@ import { describe, it } from "node:test";
 import { FrameWatch, gust, windOf, type WeatherState } from "@rpg/shared";
 
 // Vento nas plantas (docs/design/vento.md): força pelo clima, rajada que atravessa o mapa e o detector de aparelho lento.
-const weather = (partial: Pick<WeatherState, "kind" | "intensity" | "wind">): WeatherState => ({ minutes: 15 * 60 + 30, moon: false, light: "day", startedAt: 0, ...partial });
+const weather = (partial: Pick<WeatherState, "kind" | "intensity" | "wind">): WeatherState => ({
+  minutes: 15 * 60 + 30,
+  moon: false,
+  light: "day",
+  startedAt: 0,
+  ...partial,
+});
 
 describe("vento: contas", () => {
   it("brisa sem clima, mais forte em clima de vento", () => {

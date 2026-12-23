@@ -56,9 +56,36 @@ interface TavernDims {
   roomHeight: readonly [number, number];
 }
 const DIMS: Record<TavernSize, TavernDims> = {
-  small: { hallWidth: [15, 19], hallDepth: [10, 11], backDepth: [4, 5], wingWidth: [5, 6], projection: [2, 3], patio: 3, kitchenWidth: [5, 6], roomHeight: [4, 4] },
-  medium: { hallWidth: [18, 23], hallDepth: [12, 14], backDepth: [5, 6], wingWidth: [7, 8], projection: [3, 5], patio: 5, kitchenWidth: [6, 8], roomHeight: [4, 5] },
-  large: { hallWidth: [20, 26], hallDepth: [13, 16], backDepth: [6, 8], wingWidth: [8, 10], projection: [4, 7], patio: 6, kitchenWidth: [7, 8], roomHeight: [4, 6] },
+  small: {
+    hallWidth: [15, 19],
+    hallDepth: [10, 11],
+    backDepth: [4, 5],
+    wingWidth: [5, 6],
+    projection: [2, 3],
+    patio: 3,
+    kitchenWidth: [5, 6],
+    roomHeight: [4, 4],
+  },
+  medium: {
+    hallWidth: [18, 23],
+    hallDepth: [12, 14],
+    backDepth: [5, 6],
+    wingWidth: [7, 8],
+    projection: [3, 5],
+    patio: 5,
+    kitchenWidth: [6, 8],
+    roomHeight: [4, 5],
+  },
+  large: {
+    hallWidth: [20, 26],
+    hallDepth: [13, 16],
+    backDepth: [6, 8],
+    wingWidth: [8, 10],
+    projection: [4, 7],
+    patio: 6,
+    kitchenWidth: [7, 8],
+    roomHeight: [4, 6],
+  },
 };
 /** Ala com corredor: a partir desta largura (2 do corredor + o quarto). */
 const CORRIDOR_WING = 7;
@@ -242,7 +269,8 @@ export function planLocal(random: Random, size: TavernSize, cols: number, rows: 
 
   const regions = new Int16Array(cols * rows);
   const fill = (rect: Rect, region: number) => {
-    for (let row = rect.row; row < rect.row + rect.height; row++) for (let col = rect.col; col < rect.col + rect.width; col++) regions[row * cols + col] = region;
+    for (let row = rect.row; row < rect.row + rect.height; row++)
+      for (let col = rect.col; col < rect.col + rect.width; col++) regions[row * cols + col] = region;
   };
   const regionAt = (col: number, row: number) => (col < 0 || row < 0 || col >= cols || row >= rows ? OUTSIDE : regions[row * cols + col]);
   const isHall = (col: number, row: number) => regionAt(Math.floor(col), Math.floor(row)) === HALL;
@@ -253,7 +281,16 @@ export function planLocal(random: Random, size: TavernSize, cols: number, rows: 
   // As alas: corredor encostado no salão (nas largas) e quartos empilhados na parede de fora.
   for (const [wingSide, wing] of wings) {
     const corridor = wing.width >= CORRIDOR_WING;
-    if (corridor) rooms.push({ kind: "corridor", region: region++, outer: wingSide, col: wingSide === "left" ? wing.col + wing.width - CORRIDOR_WIDTH : wing.col, row: wing.row, width: CORRIDOR_WIDTH, height: wing.height });
+    if (corridor)
+      rooms.push({
+        kind: "corridor",
+        region: region++,
+        outer: wingSide,
+        col: wingSide === "left" ? wing.col + wing.width - CORRIDOR_WIDTH : wing.col,
+        row: wing.row,
+        width: CORRIDOR_WIDTH,
+        height: wing.height,
+      });
     const roomCol = corridor && wingSide === "right" ? wing.col + CORRIDOR_WIDTH : wing.col;
     const roomWidth = corridor ? wing.width - CORRIDOR_WIDTH : wing.width;
     const bottom = wing.row + wing.height;
@@ -363,7 +400,8 @@ export function planLocal(random: Random, size: TavernSize, cols: number, rows: 
     const width = Math.min(hall.width, random.int(6, 9));
     const from = Math.min(hall.col + hall.width - width, Math.max(hall.col, frontCol + 1 - Math.floor(width / 2)));
     fill({ col: from, row: hallBottom, width, height: PORCH_DEPTH }, PORCH);
-    for (const col of [frontCol, frontCol + 1]) openings.push({ first: { col, row: hallBottom + PORCH_DEPTH - 1 }, second: { col, row: hallBottom + PORCH_DEPTH } });
+    for (const col of [frontCol, frontCol + 1])
+      openings.push({ first: { col, row: hallBottom + PORCH_DEPTH - 1 }, second: { col, row: hallBottom + PORCH_DEPTH } });
     // Barris no canto da varanda mais longe do vão.
     const leftCorner = frontCol - from > from + width - 1 - (frontCol + 1);
     places.push({ role: "barrel", col: leftCorner ? from + 0.9 : from + width - 1.7, row: hallBottom + 0.9, rotation: 0 });
@@ -387,7 +425,12 @@ export function planLocal(random: Random, size: TavernSize, cols: number, rows: 
   // Barris de chope na parede de trás: do lado da prateleira ou do outro, o primeiro longe das portas e dentro do salão.
   const tapCol = TAP_FROM_DOOR.flatMap((distance) => [shelfSide * distance, -shelfSide * distance])
     .map((offset) => doorCol + 0.5 + offset)
-    .find((col) => col > hall.col + 1.2 && col < hall.col + hall.width - 1.2 && doorCenters.every((door) => (door.x - col) * (door.x - col) + (door.y - hall.row - 0.45) * (door.y - hall.row - 0.45) >= TAP_DOOR_GAP * TAP_DOOR_GAP));
+    .find(
+      (col) =>
+        col > hall.col + 1.2 &&
+        col < hall.col + hall.width - 1.2 &&
+        doorCenters.every((door) => (door.x - col) * (door.x - col) + (door.y - hall.row - 0.45) * (door.y - hall.row - 0.45) >= TAP_DOOR_GAP * TAP_DOOR_GAP),
+    );
   if (tapCol !== undefined) places.push({ role: "tap", col: roundToCent(tapCol), row: hall.row + 0.45, rotation: 0 });
 
   // Lareira no meio de uma parede do lado do salão: a sem ala; sem ou com as duas, a mais longe do balcão.
@@ -397,8 +440,10 @@ export function planLocal(random: Random, size: TavernSize, cols: number, rows: 
   // objeto de verdade desde o B-49, e objeto não fica na porta).
   const fireplaceCol = fireplaceLeft ? hall.col + 0.5 : hall.col + hall.width - 0.5;
   const middleRow = hall.row + Math.floor(hall.height / 2) + 0.5;
-  const clearOfDoors = (row: number) => doorCenters.every((door) => (door.x - fireplaceCol) * (door.x - fireplaceCol) + (door.y - row) * (door.y - row) >= FIREPLACE_DOOR_GAP * FIREPLACE_DOOR_GAP);
-  const fireplaceRow = FIREPLACE_SHIFTS.map((shift) => middleRow + shift).find((row) => row > hall.row + 1 && row < hall.row + hall.height - 1 && clearOfDoors(row)) ?? middleRow;
+  const clearOfDoors = (row: number) =>
+    doorCenters.every((door) => (door.x - fireplaceCol) * (door.x - fireplaceCol) + (door.y - row) * (door.y - row) >= FIREPLACE_DOOR_GAP * FIREPLACE_DOOR_GAP);
+  const fireplaceRow =
+    FIREPLACE_SHIFTS.map((shift) => middleRow + shift).find((row) => row > hall.row + 1 && row < hall.row + hall.height - 1 && clearOfDoors(row)) ?? middleRow;
   const fireplace = { col: fireplaceCol, row: fireplaceRow };
   places.push({ role: "fireplace", col: fireplace.col, row: fireplace.row, rotation: fireplaceLeft ? 270 : 90 });
 
@@ -408,7 +453,18 @@ export function planLocal(random: Random, size: TavernSize, cols: number, rows: 
   if (arenaCols[1] < arenaCols[0] || arenaRows[1] < arenaRows[0]) return undefined;
   const arena = { col: random.int(...arenaCols), row: random.int(...arenaRows), side };
 
-  placeTables(random, places, hall, arena, doorCenters, fireplace, TABLE_COUNTS[size][levels.furniture], TABLE_GAPS[levels.furniture], TABLE_GROUPS[size], isHall);
+  placeTables(
+    random,
+    places,
+    hall,
+    arena,
+    doorCenters,
+    fireplace,
+    TABLE_COUNTS[size][levels.furniture],
+    TABLE_GAPS[levels.furniture],
+    TABLE_GROUPS[size],
+    isHall,
+  );
   for (const room of rooms) placeRoomFurniture(random, places, room, roomDoors.get(room.region));
 
   const carpet = new Uint8Array(cols * rows);
@@ -469,7 +525,8 @@ function placeTables(
   const bottom = hall.row + hall.height - 1.4;
   const left = hall.col + 1.4;
   const right = hall.col + hall.width - 1.4;
-  const outsideArena = (col: number, row: number, gap: number) => !(col > arena.col - gap && col < arena.col + arena.side + gap && row > arena.row - gap && row < arena.row + arena.side + gap);
+  const outsideArena = (col: number, row: number, gap: number) =>
+    !(col > arena.col - gap && col < arena.col + arena.side + gap && row > arena.row - gap && row < arena.row + arena.side + gap);
   // Os meios dos grupos: pontos do salão fora da área de luta.
   const groups: { x: number; y: number }[] = [];
   const groupCount = random.int(...groupRange);
@@ -510,14 +567,20 @@ function placeTables(
   let seats = 0;
   for (const table of tables) {
     const rotation = (table.quarter * 90 + table.tilt.degrees + 360) % 360;
-    const long = random.chance(LONG_TABLE_CHANCE) && tables.every((other) => other === table || farFrom(table.col, table.row, other.col, other.row, LONG_TABLE_GAP));
+    const long =
+      random.chance(LONG_TABLE_CHANCE) && tables.every((other) => other === table || farFrom(table.col, table.row, other.col, other.row, LONG_TABLE_GAP));
     if (long) {
       // um banco de cada lado, de través do comprimento (girado com a mesa, sem trigonometria)
       places.push({ role: "longTable", col: table.col, row: table.row, rotation });
       for (const side of [-1, 1]) {
         const [along, across] = table.quarter === 0 ? [0, side * BENCH_OFFSET] : [-side * BENCH_OFFSET, 0];
         const { cos, sin } = table.tilt;
-        places.push({ role: "bench", col: roundToCent(table.col + along * cos - across * sin), row: roundToCent(table.row + along * sin + across * cos), rotation });
+        places.push({
+          role: "bench",
+          col: roundToCent(table.col + along * cos - across * sin),
+          row: roundToCent(table.row + along * sin + across * cos),
+          rotation,
+        });
       }
       table.free = [];
       seats += 4;
@@ -541,7 +604,8 @@ function placeTables(
  */
 function placeRoomFurniture(random: Random, places: TavernPlace[], room: Room, door: DoorEdge | undefined) {
   const doorCenter = door ? { x: (door.first.col + door.second.col) / 2 + 0.5, y: (door.first.row + door.second.row) / 2 + 0.5 } : null;
-  const clearOfDoor = (col: number, row: number) => !doorCenter || (col - doorCenter.x) * (col - doorCenter.x) + (row - doorCenter.y) * (row - doorCenter.y) >= 1.8 * 1.8;
+  const clearOfDoor = (col: number, row: number) =>
+    !doorCenter || (col - doorCenter.x) * (col - doorCenter.x) + (row - doorCenter.y) * (row - doorCenter.y) >= 1.8 * 1.8;
   const middleCol = room.col + room.width / 2;
   if (room.kind === "corridor") return;
   if (room.kind === "kitchen") {
@@ -557,7 +621,14 @@ function placeRoomFurniture(random: Random, places: TavernPlace[], room: Room, d
       { col: room.col + 0.9, row: room.row + room.height - 0.9 },
       { col: room.col + room.width - 0.9, row: room.row + room.height - 0.9 },
     ].filter((corner) => clearOfDoor(corner.col, corner.row));
-    corners.forEach((corner, index) => places.push({ role: index % 2 === 0 ? "storage" : "barrel", col: roundToCent(corner.col), row: roundToCent(corner.row), rotation: random.int(0, 3) * 90 }));
+    corners.forEach((corner, index) =>
+      places.push({
+        role: index % 2 === 0 ? "storage" : "barrel",
+        col: roundToCent(corner.col),
+        row: roundToCent(corner.row),
+        rotation: random.int(0, 3) * 90,
+      }),
+    );
     return;
   }
   // Quarto: a cama na parede de fora, longe da porta.
@@ -575,11 +646,21 @@ function placeRoomFurniture(random: Random, places: TavernPlace[], room: Room, d
 }
 
 /** Tapetes: em parte dos quartos (com uma casa de folga das paredes) e um ou dois no salão, fora da área de luta. */
-function layCarpets(random: Random, carpet: Uint8Array, cols: number, rooms: Room[], hall: Rect, arena: { col: number; row: number; side: number }, hallCarpets: number) {
+function layCarpets(
+  random: Random,
+  carpet: Uint8Array,
+  cols: number,
+  rooms: Room[],
+  hall: Rect,
+  arena: { col: number; row: number; side: number },
+  hallCarpets: number,
+) {
   const fill = (rect: Rect) => {
     for (let row = rect.row; row < rect.row + rect.height; row++) for (let col = rect.col; col < rect.col + rect.width; col++) carpet[row * cols + col] = 1;
   };
-  for (const room of rooms) if (room.kind === "bedroom" && room.width >= 4 && room.height >= 4 && random.chance(0.6)) fill({ col: room.col + 1, row: room.row + 1, width: room.width - 2, height: room.height - 2 });
+  for (const room of rooms)
+    if (room.kind === "bedroom" && room.width >= 4 && room.height >= 4 && random.chance(0.6))
+      fill({ col: room.col + 1, row: room.row + 1, width: room.width - 2, height: room.height - 2 });
   let laid = 0;
   for (let attempt = 0; attempt < 40 && laid < hallCarpets; attempt++) {
     const width = random.int(3, 4);

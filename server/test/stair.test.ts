@@ -158,8 +158,14 @@ describe("escada: perfil", () => {
 
   it("variação de 0,2 nível: solta; de 0,3: segue o relevo", () => {
     const path = stairPath(points([0, 0], [10, 0]));
-    assert.equal(stairLoose(path, (x) => ramp(x) * 0.2), true);
-    assert.equal(stairLoose(path, (x) => ramp(x) * 0.3), false);
+    assert.equal(
+      stairLoose(path, (x) => ramp(x) * 0.2),
+      true,
+    );
+    assert.equal(
+      stairLoose(path, (x) => ramp(x) * 0.3),
+      false,
+    );
     const following = flights(stairProfile(path, (x) => ramp(x) * 0.3, "up"));
     assert.equal(following.length, 1);
     assert.equal(following[0].steps, 3);
@@ -206,13 +212,27 @@ describe("escada: perfil", () => {
   });
 
   it("caminho de comprimento 0: nenhum trecho", () => {
-    assert.deepEqual(stairProfile(stairPath(points([1, 1], [1, 1])), () => 0, "up"), []);
+    assert.deepEqual(
+      stairProfile(stairPath(points([1, 1], [1, 1])), () => 0, "up"),
+      [],
+    );
   });
 });
 
 describe("escada: sob o ponteiro", () => {
   it("escada com caminho: no meio e na beirada; fora da meia largura, nenhuma", () => {
-    const list = [stair("a", "path", [[0, 0], [4, 0], [4, 4]], 2)];
+    const list = [
+      stair(
+        "a",
+        "path",
+        [
+          [0, 0],
+          [4, 0],
+          [4, 4],
+        ],
+        2,
+      ),
+    ];
     assert.equal(stairAt(list, { x: 2, y: 0 })?.id, "a");
     assert.equal(stairAt(list, { x: 2, y: 0.95 })?.id, "a", "beirada (meia largura = 1)");
     assert.equal(stairAt(list, { x: 4.9, y: 2 })?.id, "a", "beirada do segundo trecho");
@@ -221,8 +241,19 @@ describe("escada: sob o ponteiro", () => {
   });
 
   it("caracol pelo círculo (largura = diâmetro) e de mão pelo retângulo de 0,5", () => {
-    const spiral = stair("c", "spiral", [[10, 10], [11, 10]], 2);
-    const ladder = stair("m", "ladder", [[20, 0], [20, 3]]);
+    const spiral = stair(
+      "c",
+      "spiral",
+      [
+        [10, 10],
+        [11, 10],
+      ],
+      2,
+    );
+    const ladder = stair("m", "ladder", [
+      [20, 0],
+      [20, 3],
+    ]);
     assert.equal(stairAt([spiral], { x: 10.9, y: 10.2 })?.id, "c");
     assert.equal(stairAt([spiral], { x: 11.1, y: 10.2 }), null);
     assert.equal(stairAt([ladder], { x: 20.2, y: 1.5 })?.id, "m");
@@ -231,13 +262,28 @@ describe("escada: sob o ponteiro", () => {
   });
 
   it("onde duas se cruzam, vale a de cima", () => {
-    const list = [stair("baixo", "path", [[0, 2], [6, 2]]), stair("cima", "path", [[3, 0], [3, 5]])];
+    const list = [
+      stair("baixo", "path", [
+        [0, 2],
+        [6, 2],
+      ]),
+      stair("cima", "path", [
+        [3, 0],
+        [3, 5],
+      ]),
+    ];
     assert.equal(stairAt(list, { x: 3, y: 2 })?.id, "cima");
   });
 
   it("formatos diferentes: vale o que o desenho põe por cima (caminho, depois caracol, depois de mão)", () => {
-    const ladder = stair("mao", "ladder", [[3, 0], [3, 4]]);
-    const path = stair("caminho", "path", [[0, 2], [6, 2]]);
+    const ladder = stair("mao", "ladder", [
+      [3, 0],
+      [3, 4],
+    ]);
+    const path = stair("caminho", "path", [
+      [0, 2],
+      [6, 2],
+    ]);
     assert.equal(stairAt([ladder, path], { x: 3, y: 2 })?.id, "mao");
   });
 });

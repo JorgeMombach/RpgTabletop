@@ -1,13 +1,48 @@
 // Lote 7 das habilidades (Passo 12, fase C): Polvo a Roper. Formato em scripts/srd51/details.mjs.
-import { ALL_TELEPATHY, charge, coldSilver, falseAppearance, FIRE_POISON, flyby, INFERNAL, keen, magicRes, magicWeapons, multi, NONMAGICAL, pack, POISON, sight, smell, spiderClimb, waterBreathing, webWalker } from "./_comum.mjs";
+import {
+  ALL_TELEPATHY,
+  charge,
+  coldSilver,
+  falseAppearance,
+  FIRE_POISON,
+  flyby,
+  INFERNAL,
+  keen,
+  magicRes,
+  magicWeapons,
+  multi,
+  NONMAGICAL,
+  pack,
+  POISON,
+  sight,
+  smell,
+  spiderClimb,
+  waterBreathing,
+  webWalker,
+} from "./_comum.mjs";
 
-const BLOOD_FRENZY = (pt, es) => ["Frenesi Sanguinário", `${pt} tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.`, "Frenesí sanguinario", `${es} tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe.`];
+const BLOOD_FRENZY = (pt, es) => [
+  "Frenesi Sanguinário",
+  `${pt} tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.`,
+  "Frenesí sanguinario",
+  `${es} tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe.`,
+];
 
 export default {
   octopus: {
     t: {
-      "hold-breath": ["Prender a Respiração", "Fora da água, o polvo pode prender a respiração por 30 minutos.", "Aguantar la respiración", "Fuera del agua, el pulpo puede aguantar la respiración durante 30 minutos."],
-      "underwater-camouflage": ["Camuflagem Subaquática", "O polvo tem vantagem em testes de Destreza (Furtividade) feitos debaixo d'água.", "Camuflaje subacuático", "El pulpo tiene ventaja en las pruebas de Destreza (Sigilo) que haga bajo el agua."],
+      "hold-breath": [
+        "Prender a Respiração",
+        "Fora da água, o polvo pode prender a respiração por 30 minutos.",
+        "Aguantar la respiración",
+        "Fuera del agua, el pulpo puede aguantar la respiración durante 30 minutos.",
+      ],
+      "underwater-camouflage": [
+        "Camuflagem Subaquática",
+        "O polvo tem vantagem em testes de Destreza (Furtividade) feitos debaixo d'água.",
+        "Camuflaje subacuático",
+        "El pulpo tiene ventaja en las pruebas de Destreza (Sigilo) que haga bajo el agua.",
+      ],
       "water-breathing": waterBreathing("O polvo", "El pulpo"),
     },
     a: {
@@ -42,7 +77,12 @@ export default {
         "La aptitud mágica innata del oni es Carisma (CD de salvación de conjuros 13). Puede lanzar de forma innata los siguientes conjuros sin necesidad de componentes materiales:\n\nA voluntad: oscuridad, invisibilidad\n1/día cada uno: hechizar persona, cono de frío, forma gaseosa, dormir",
       ],
       "magic-weapons": magicWeapons("do oni", "del oni"),
-      regeneration: ["Regeneração", "O oni recupera 10 pontos de vida no início do turno se tiver pelo menos 1 ponto de vida.", "Regeneración", "El oni recupera 10 puntos de golpe al principio de su turno si tiene al menos 1 punto de golpe."],
+      regeneration: [
+        "Regeneração",
+        "O oni recupera 10 pontos de vida no início do turno se tiver pelo menos 1 ponto de vida.",
+        "Regeneración",
+        "El oni recupera 10 puntos de golpe al principio de su turno si tiene al menos 1 punto de golpe.",
+      ],
     },
     a: {
       "change-shape": [
@@ -56,7 +96,14 @@ export default {
   },
   orc: {
     lang: ["Comum, Orc", "Común, orco"],
-    t: { aggressive: ["Agressivo", "Como ação bônus, o orc pode se mover até o seu deslocamento na direção de uma criatura hostil que possa ver.", "Agresivo", "Como acción adicional, el orco puede moverse hasta su velocidad hacia una criatura hostil que pueda ver."] },
+    t: {
+      aggressive: [
+        "Agressivo",
+        "Como ação bônus, o orc pode se mover até o seu deslocamento na direção de uma criatura hostil que possa ver.",
+        "Agresivo",
+        "Como acción adicional, el orco puede moverse hasta su velocidad hacia una criatura hostil que pueda ver.",
+      ],
+    },
   },
   otyugh: {
     lang: ["Otyugh", "Otyugh"],
@@ -78,9 +125,30 @@ export default {
       ],
     },
   },
-  owl: { t: { flyby: flyby("A coruja", "El búho"), "keen-hearing-and-sight": keen("Audição e Visão Aguçadas", "Oído y vista agudos", "A coruja", "El búho", "da audição ou da visão", "del oído o de la vista") } },
+  owl: {
+    t: {
+      flyby: flyby("A coruja", "El búho"),
+      "keen-hearing-and-sight": keen(
+        "Audição e Visão Aguçadas",
+        "Oído y vista agudos",
+        "A coruja",
+        "El búho",
+        "da audição ou da visão",
+        "del oído o de la vista",
+      ),
+    },
+  },
   owlbear: {
-    t: { "keen-sight-and-smell": keen("Visão e Olfato Aguçados", "Vista y olfato agudos", "O urso-coruja", "El oso lechuza", "da visão ou do olfato", "de la vista o del olfato") },
+    t: {
+      "keen-sight-and-smell": keen(
+        "Visão e Olfato Aguçados",
+        "Vista y olfato agudos",
+        "O urso-coruja",
+        "El oso lechuza",
+        "da visão ou do olfato",
+        "de la vista o del olfato",
+      ),
+    },
     a: { multiattack: multi("O urso-coruja faz dois ataques: um de bico e um de garras.", "El oso lechuza hace dos ataques: uno de pico y otro de garras.") },
   },
   panther: {
@@ -97,7 +165,12 @@ export default {
   pegasus: { lang: ["entende Celestial, Comum, Élfico e Silvestre mas não fala", "entiende celestial, común, élfico y silvano pero no habla"] },
   "phase-spider": {
     t: {
-      "ethereal-jaunt": ["Salto Etéreo", "Como ação bônus, a aranha pode passar magicamente do Plano Material para o Plano Etéreo, ou vice-versa.", "Salto etéreo", "Como acción adicional, la araña puede pasar mágicamente del Plano Material al Plano Etéreo, o viceversa."],
+      "ethereal-jaunt": [
+        "Salto Etéreo",
+        "Como ação bônus, a aranha pode passar magicamente do Plano Material para o Plano Etéreo, ou vice-versa.",
+        "Salto etéreo",
+        "Como acción adicional, la araña puede pasar mágicamente del Plano Material al Plano Etéreo, o viceversa.",
+      ],
       "spider-climb": spiderClimb("A aranha", "La araña"),
       "web-walker": webWalker("A aranha", "La araña"),
     },
@@ -122,7 +195,12 @@ export default {
       "magic-resistance": magicRes("O diabo do fosso", "El diablo de la fosa"),
       "magic-weapons": magicWeapons("do diabo do fosso", "del diablo de la fosa"),
     },
-    a: { multiattack: multi("O diabo do fosso faz quatro ataques: um de mordida, um de garra, um de maça e um de cauda.", "El diablo de la fosa hace cuatro ataques: uno de mordisco, uno de garra, uno de maza y uno de cola.") },
+    a: {
+      multiattack: multi(
+        "O diabo do fosso faz quatro ataques: um de mordida, um de garra, um de maça e um de cauda.",
+        "El diablo de la fosa hace cuatro ataques: uno de mordisco, uno de garra, uno de maza y uno de cola.",
+      ),
+    },
   },
   planetar: {
     lang: ALL_TELEPATHY,
@@ -153,7 +231,16 @@ export default {
       multiattack: multi("O planetar faz dois ataques corpo a corpo.", "El planetar hace dos ataques cuerpo a cuerpo."),
     },
   },
-  plesiosaurus: { t: { "hold-breath": ["Prender a Respiração", "O plesiossauro pode prender a respiração por 1 hora.", "Aguantar la respiración", "El plesiosaurio puede aguantar la respiración durante 1 hora."] } },
+  plesiosaurus: {
+    t: {
+      "hold-breath": [
+        "Prender a Respiração",
+        "O plesiossauro pode prender a respiração por 1 hora.",
+        "Aguantar la respiración",
+        "El plesiosaurio puede aguantar la respiración durante 1 hora.",
+      ],
+    },
+  },
   "poisonous-snake": {},
   "polar-bear": {
     t: { "keen-smell": smell("O urso", "El oso") },
@@ -178,7 +265,14 @@ export default {
     },
   },
   "purple-worm": {
-    t: { tunneler: ["Escavador", "O verme pode escavar rocha sólida com metade do deslocamento de escavação e deixa para trás um túnel de 10 ft de diâmetro.", "Excavador", "El gusano puede excavar roca sólida a la mitad de su velocidad excavando y deja tras de sí un túnel de 10 ft de diámetro."] },
+    t: {
+      tunneler: [
+        "Escavador",
+        "O verme pode escavar rocha sólida com metade do deslocamento de escavação e deixa para trás um túnel de 10 ft de diâmetro.",
+        "Excavador",
+        "El gusano puede excavar roca sólida a la mitad de su velocidad excavando y deja tras de sí un túnel de 10 ft de diámetro.",
+      ],
+    },
     a: { multiattack: multi("O verme faz dois ataques: um de mordida e um de ferrão.", "El gusano hace dos ataques: uno de mordisco y otro de aguijón.") },
   },
   quasit: {
@@ -241,11 +335,18 @@ export default {
       ],
     },
   },
-  "reef-shark": { t: { "pack-tactics": pack("O tubarão", "do tubarão", "El tiburón", "del tiburón"), "water-breathing": waterBreathing("O tubarão", "El tiburón") } },
+  "reef-shark": {
+    t: { "pack-tactics": pack("O tubarão", "do tubarão", "El tiburón", "del tiburón"), "water-breathing": waterBreathing("O tubarão", "El tiburón") },
+  },
   remorhaz: {
     imm: ["frio, fogo", "frío, fuego"],
     t: {
-      "heated-body": ["Corpo Ardente", "Uma criatura que toque o remorhaz ou o acerte com um ataque corpo a corpo estando a até 5 ft dele sofre 10 (3d6) de dano de fogo.", "Cuerpo ardiente", "Una criatura que toque al remorhaz o lo impacte con un ataque cuerpo a cuerpo estando a 5 ft o menos de él recibe 10 (3d6) de daño de fuego."],
+      "heated-body": [
+        "Corpo Ardente",
+        "Uma criatura que toque o remorhaz ou o acerte com um ataque corpo a corpo estando a até 5 ft dele sofre 10 (3d6) de dano de fogo.",
+        "Cuerpo ardiente",
+        "Una criatura que toque al remorhaz o lo impacte con un ataque cuerpo a cuerpo estando a 5 ft o menos de él recibe 10 (3d6) de daño de fuego.",
+      ],
     },
     a: {
       swallow: [
@@ -256,7 +357,9 @@ export default {
       ],
     },
   },
-  rhinoceros: { t: { charge: charge("o rinoceronte", "chifrada", "9 (2d8) de dano de concussão", "el rinoceronte", "cornada", "9 (2d8) de daño contundente", 15) } },
+  rhinoceros: {
+    t: { charge: charge("o rinoceronte", "chifrada", "9 (2d8) de dano de concussão", "el rinoceronte", "cornada", "9 (2d8) de daño contundente", 15) },
+  },
   "riding-horse": {},
   roc: {
     t: { "keen-sight": sight("A roca", "El roc") },
@@ -264,7 +367,12 @@ export default {
   },
   roper: {
     t: {
-      "false-appearance": falseAppearance("o roper", "uma formação comum de caverna, como uma estalagmite", "el cordelero", "una formación normal de caverna, como una estalagmita"),
+      "false-appearance": falseAppearance(
+        "o roper",
+        "uma formação comum de caverna, como uma estalagmite",
+        "el cordelero",
+        "una formación normal de caverna, como una estalagmita",
+      ),
       "grasping-tendrils": [
         "Filamentos Agarradores",
         "O roper pode ter até seis filamentos ao mesmo tempo. Cada filamento pode ser atacado (CA 20; 10 pontos de vida; imunidade a dano de veneno e psíquico). Destruir um filamento não causa dano ao roper, que pode soltar um novo no próximo turno. Um filamento também pode ser rompido se uma criatura usar uma ação e passar num teste de Força CD 15 contra ele.",
@@ -274,8 +382,16 @@ export default {
       "spider-climb": spiderClimb("O roper", "El cordelero"),
     },
     a: {
-      multiattack: multi("O roper faz quatro ataques com os filamentos, usa Puxar e faz um ataque de mordida.", "El cordelero hace cuatro ataques con sus zarcillos, usa Recoger y hace un ataque de mordisco."),
-      reel: ["Puxar", "O roper puxa cada criatura que estiver agarrando até 25 ft em linha reta na direção dele.", "Recoger", "El cordelero arrastra a cada criatura que tenga agarrada hasta 25 ft en línea recta hacia él."],
+      multiattack: multi(
+        "O roper faz quatro ataques com os filamentos, usa Puxar e faz um ataque de mordida.",
+        "El cordelero hace cuatro ataques con sus zarcillos, usa Recoger y hace un ataque de mordisco.",
+      ),
+      reel: [
+        "Puxar",
+        "O roper puxa cada criatura que estiver agarrando até 25 ft em linha reta na direção dele.",
+        "Recoger",
+        "El cordelero arrastra a cada criatura que tenga agarrada hasta 25 ft en línea recta hacia él.",
+      ],
     },
   },
 };

@@ -247,19 +247,11 @@ export function isHex(map: { grid?: GridKind }): boolean {
 /** Casas que bloqueiam: a forma inteira de cada um, menos os miúdos (que dividem a casa). */
 export function occupiedCells(list: { pos: GridPos | null; size?: Size }[], kind: GridKind | undefined): GridPos[] {
   const geometry = geometryOf(kind);
-  return list.flatMap((combatant) =>
-    combatant.pos && !sharesCell(combatant.size) ? geometry.footprint(combatant.pos, combatant.size) : [],
-  );
+  return list.flatMap((combatant) => (combatant.pos && !sharesCell(combatant.size) ? geometry.footprint(combatant.pos, combatant.size) : []));
 }
 
 /** Lugar livre mais perto de `start` onde a forma inteira cabe (busca em anéis); miúdo cabe em qualquer casa. */
-export function freeSpotNear(
-  start: GridPos,
-  occupied: GridPos[],
-  size: Size | undefined,
-  kind: GridKind | undefined,
-  maxRadius = 20,
-): GridPos {
+export function freeSpotNear(start: GridPos, occupied: GridPos[], size: Size | undefined, kind: GridKind | undefined, maxRadius = 20): GridPos {
   if (!kind || kind === "square") return nearestFreeSpot(start, occupied, sizeSpan(size), sharesCell(size), maxRadius);
   if (sharesCell(size)) return start;
   const geometry = geometryOf(kind);
@@ -278,13 +270,7 @@ export function freeSpotNear(
 }
 
 /** As duas formas têm alguma casa em comum? */
-export function shapesOverlap(
-  a: GridPos,
-  aSize: Size | undefined,
-  b: GridPos,
-  bSize: Size | undefined,
-  kind: GridKind | undefined,
-): boolean {
+export function shapesOverlap(a: GridPos, aSize: Size | undefined, b: GridPos, bSize: Size | undefined, kind: GridKind | undefined): boolean {
   if (!kind || kind === "square") return overlaps(a, sizeSpan(aSize), b, sizeSpan(bSize));
   const geometry = geometryOf(kind);
   const cellsOfA = new Set(geometry.footprint(a, aSize).map((cell) => `${cell.col},${cell.row}`));

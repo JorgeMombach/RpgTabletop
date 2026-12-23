@@ -131,7 +131,8 @@ function angleToWind(angle: number): number {
   const wind = ((Math.PI / 2 - turned) / WIND_SPAN) * max;
   return clampWind(wind, min, max);
 }
-const clampWind = (wind: number, min = LIMITS.weatherWind.min, max = LIMITS.weatherWind.max) => Math.round(Math.min(max, Math.max(min, wind)) / WIND_STEP) * WIND_STEP || 0;
+const clampWind = (wind: number, min = LIMITS.weatherWind.min, max = LIMITS.weatherWind.max) =>
+  Math.round(Math.min(max, Math.max(min, wind)) / WIND_STEP) * WIND_STEP || 0;
 const isNight = (hour: number) => hour < 5.5 || hour >= 19.5;
 const periodKey = (hour: number): MessageKey => PERIODS.find(([until]) => hour < until)?.[1] ?? "sky.night";
 
@@ -216,7 +217,21 @@ const SHORT_LABEL: Partial<Record<WeatherId, MessageKey>> = {
 };
 
 /** Sol com brilho e raios, lua crescente ou (sem lua) só o contorno. */
-function Celestial({ x, y, night, moon, ids, scale = 1 }: { x: number; y: number; night: boolean; moon: boolean; ids: { sunGlow: string; moonGlow: string; crescent: string }; scale?: number }) {
+function Celestial({
+  x,
+  y,
+  night,
+  moon,
+  ids,
+  scale = 1,
+}: {
+  x: number;
+  y: number;
+  night: boolean;
+  moon: boolean;
+  ids: { sunGlow: string; moonGlow: string; crescent: string };
+  scale?: number;
+}) {
   if (!night) {
     return (
       <g>
@@ -232,7 +247,18 @@ function Celestial({ x, y, night, moon, ids, scale = 1 }: { x: number; y: number
       </g>
     );
   }
-  if (!moon) return <circle cx={x} cy={y} r={9 * scale} fill="rgba(20,22,40,.6)" stroke="rgba(200,210,240,.55)" strokeWidth={1.2 * scale} strokeDasharray={`${2 * scale} ${2 * scale}`} />;
+  if (!moon)
+    return (
+      <circle
+        cx={x}
+        cy={y}
+        r={9 * scale}
+        fill="rgba(20,22,40,.6)"
+        stroke="rgba(200,210,240,.55)"
+        strokeWidth={1.2 * scale}
+        strokeDasharray={`${2 * scale} ${2 * scale}`}
+      />
+    );
   return (
     <g>
       <circle cx={x} cy={y} r={24 * scale} fill={`url(#${ids.moonGlow})`} />
@@ -308,7 +334,17 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
   const rootRef = useRef<HTMLDivElement>(null);
   const dialRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/:/g, "");
-  const ids = { sunGlow: `${uid}sun`, moonGlow: `${uid}moon`, crescent: `${uid}cres`, rim: `${uid}rim`, face: `${uid}face`, slotOn: `${uid}on`, shade: `${uid}shade`, leather: `${uid}leather`, clip: `${uid}clip` };
+  const ids = {
+    sunGlow: `${uid}sun`,
+    moonGlow: `${uid}moon`,
+    crescent: `${uid}cres`,
+    rim: `${uid}rim`,
+    face: `${uid}face`,
+    slotOn: `${uid}on`,
+    shade: `${uid}shade`,
+    leather: `${uid}leather`,
+    clip: `${uid}clip`,
+  };
   const [open, setOpen] = useState(false);
   const [dialTop, setDialTop] = useState(0);
   const [hover, setHover] = useState<WeatherId | null>(null);
@@ -434,7 +470,11 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
     const area = rootRef.current?.parentElement;
     if (!area) return;
     const areaRect = area.getBoundingClientRect();
-    const medalRect = { left: areaRect.right - MEDAL_RIGHT - MEDAL_SIZE - MEDAL_GAP, top: areaRect.top + MEDAL_TOP, bottom: areaRect.top + MEDAL_TOP + MEDAL_SIZE + MEDAL_GAP };
+    const medalRect = {
+      left: areaRect.right - MEDAL_RIGHT - MEDAL_SIZE - MEDAL_GAP,
+      top: areaRect.top + MEDAL_TOP,
+      bottom: areaRect.top + MEDAL_TOP + MEDAL_SIZE + MEDAL_GAP,
+    };
     const blocked = [...area.querySelectorAll(".map-toolbar, .init-track")].some((element) => {
       const rect = element.getBoundingClientRect();
       return rect.width > 0 && rect.right > medalRect.left && rect.top < medalRect.bottom && rect.bottom > medalRect.top;
@@ -479,7 +519,12 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
    * `onEnd` ao soltar. Só o botão principal arrasta, e o navegador tirar o ponteiro também termina (B-52: o arraste
    * que nunca terminava deixava a hora local presa). Sem soltar de verdade, conta como cancelado.
    */
-  function hold(event: ReactPointerEvent<SVGElement>, onPoint: (event: ReactPointerEvent | PointerEvent) => void, onEnd: (cancelled: boolean) => void, onStart?: () => void) {
+  function hold(
+    event: ReactPointerEvent<SVGElement>,
+    onPoint: (event: ReactPointerEvent | PointerEvent) => void,
+    onEnd: (cancelled: boolean) => void,
+    onStart?: () => void,
+  ) {
     const dial = dialRef.current;
     if (!dial) return;
     event.stopPropagation();
@@ -553,8 +598,18 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
       <circle cx={28} cy={28} r={27} fill="#1F1B25" stroke={`url(#${ids.rim})`} strokeWidth={2} />
       <g clipPath={`url(#${ids.clip})`}>
         <rect width={56} height={56} fill={skyColorAt(hour)} />
-        {night && STARS.slice(0, 10).map((star, index) => <circle key={index} cx={28 + star.x * 0.2} cy={30 - Math.abs(star.y) * 0.18} r={0.7} fill="#fff" opacity={0.7} />)}
-        <Celestial x={polar(15, hourToAngle(hour), 28, 30)[0]} y={polar(15, hourToAngle(hour), 28, 30)[1]} night={night} moon={weather.moon} ids={ids} scale={0.5} />
+        {night &&
+          STARS.slice(0, 10).map((star, index) => (
+            <circle key={index} cx={28 + star.x * 0.2} cy={30 - Math.abs(star.y) * 0.18} r={0.7} fill="#fff" opacity={0.7} />
+          ))}
+        <Celestial
+          x={polar(15, hourToAngle(hour), 28, 30)[0]}
+          y={polar(15, hourToAngle(hour), 28, 30)[1]}
+          night={night}
+          moon={weather.moon}
+          ids={ids}
+          scale={0.5}
+        />
         <path d="M4 33 L12 30 L18 32 L26 28 L33 31 L40 29 L48 32 L54 31 L54 56 L4 56 Z" fill="#141218" opacity={0.92} />
       </g>
       <circle cx={28} cy={28} r={23} fill="none" stroke="rgba(0,0,0,.35)" strokeWidth={1.5} />
@@ -613,7 +668,15 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
   // (quando ele tem som; aceso enquanto toca).
   const pills: DialPill[] = [];
   if (!weather.indoor && darkHour) {
-    pills.push({ id: "moon", width: 60, on: weather.moon, text: t(weather.moon ? "sky.moonFull" : "sky.moonNone"), title: t("sky.moonToggle"), pressed: weather.moon, onClick: () => void act("weather:set", { moon: !weather.moon }) });
+    pills.push({
+      id: "moon",
+      width: 60,
+      on: weather.moon,
+      text: t(weather.moon ? "sky.moonFull" : "sky.moonNone"),
+      title: t("sky.moonToggle"),
+      pressed: weather.moon,
+      onClick: () => void act("weather:set", { moon: !weather.moon }),
+    });
   }
   pills.push({
     id: "indoor",
@@ -664,7 +727,13 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
           </Tooltip>
         ))}
       {open && gm && (
-        <div ref={dialRef} className="sky-dial" style={{ ...(low ? { bottom: 0 } : { top: dialTop }), width: DIAL_SIZE, height: (DIAL_SIZE * BOX_HEIGHT) / BOX }} role="dialog" aria-label={t("sky.label")}>
+        <div
+          ref={dialRef}
+          className="sky-dial"
+          style={{ ...(low ? { bottom: 0 } : { top: dialTop }), width: DIAL_SIZE, height: (DIAL_SIZE * BOX_HEIGHT) / BOX }}
+          role="dialog"
+          aria-label={t("sky.label")}
+        >
           <svg viewBox={`0 0 ${BOX} ${BOX_HEIGHT}`}>
             <SkyDefs ids={ids} />
             <defs>
@@ -703,11 +772,30 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
               <title>{t("sky.windHint")}</title>
               <path d={wedge(WIND_IN, WIND_OUT, windFrom, windTo)} fill={`url(#${ids.leather})`} stroke={`url(#${ids.rim})`} strokeWidth={2} />
               <path d={wedge(WIND_IN + 4, WIND_OUT - 4, windFrom + 0.02, windTo - 0.02)} fill="none" stroke="#3D3446" />
-              {wind !== 0 && <path d={wedge(WIND_IN + 4, WIND_IN + 7, Math.min(windAngle, Math.PI / 2), Math.max(windAngle, Math.PI / 2))} fill="#6f93b8" opacity={0.8} pointerEvents="none" />}
+              {wind !== 0 && (
+                <path
+                  d={wedge(WIND_IN + 4, WIND_IN + 7, Math.min(windAngle, Math.PI / 2), Math.max(windAngle, Math.PI / 2))}
+                  fill="#6f93b8"
+                  opacity={0.8}
+                  pointerEvents="none"
+                />
+              )}
               {[-60, -30, 0, 30, 60].map((mark) => {
                 const [ax, ay] = polar(WIND_IN + 3, windToAngle(mark));
                 const [bx, by] = polar(WIND_IN + (mark === 0 ? 10 : 6), windToAngle(mark));
-                return <line key={mark} x1={ax} y1={ay} x2={bx} y2={by} stroke={mark === 0 ? "#D8B47A" : "#6a5a48"} strokeWidth={mark === 0 ? 1.6 : 1} strokeLinecap="round" pointerEvents="none" />;
+                return (
+                  <line
+                    key={mark}
+                    x1={ax}
+                    y1={ay}
+                    x2={bx}
+                    y2={by}
+                    stroke={mark === 0 ? "#D8B47A" : "#6a5a48"}
+                    strokeWidth={mark === 0 ? 1.6 : 1}
+                    strokeLinecap="round"
+                    pointerEvents="none"
+                  />
+                );
               })}
               {[windFrom + 0.13, windTo - 0.13].map((at) => {
                 const [wx, wy] = polar((WIND_IN + WIND_OUT) / 2, at);
@@ -721,7 +809,13 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
             <circle cx={CX} cy={CY} r={RIM - 4} fill="none" stroke="#3D3446" />
             <g data-sky-ring>
               {RING.arcs.map((arc) => (
-                <path key={arc.group} d={wedge(RING_OUT + 1, RING_OUT + 3.5, arc.from + 0.02, arc.to - 0.02)} fill={GROUP_COLOR[arc.group] ?? "#8A8073"} opacity={0.9} pointerEvents="none" />
+                <path
+                  key={arc.group}
+                  d={wedge(RING_OUT + 1, RING_OUT + 3.5, arc.from + 0.02, arc.to - 0.02)}
+                  fill={GROUP_COLOR[arc.group] ?? "#8A8073"}
+                  opacity={0.9}
+                  pointerEvents="none"
+                />
               ))}
               {RING.slots.map((slot) => {
                 const selected = slot.kind === weather.kind;
@@ -768,12 +862,34 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
                 const major = mark % 6 === 0;
                 const [ax, ay] = polar(FACE - (major ? 11 : mark % 3 === 0 ? 7 : 4), hourToAngle(mark));
                 const [bx, by] = polar(FACE - 1, hourToAngle(mark));
-                return <line key={mark} x1={ax} y1={ay} x2={bx} y2={by} stroke={major ? "#D8B47A" : "rgba(236,228,212,.55)"} strokeWidth={major ? 2 : 1} strokeLinecap="round" />;
+                return (
+                  <line
+                    key={mark}
+                    x1={ax}
+                    y1={ay}
+                    x2={bx}
+                    y2={by}
+                    stroke={major ? "#D8B47A" : "rgba(236,228,212,.55)"}
+                    strokeWidth={major ? 2 : 1}
+                    strokeLinecap="round"
+                  />
+                );
               })}
               {[0, 6, 12, 18].map((mark) => {
                 const [lx, ly] = polar(FACE - 22, hourToAngle(mark));
                 return (
-                  <text key={mark} x={lx} y={ly + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#ECE4D4" stroke="rgba(20,18,24,.7)" strokeWidth={3} style={{ paintOrder: "stroke" }}>
+                  <text
+                    key={mark}
+                    x={lx}
+                    y={ly + 4}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fontWeight={700}
+                    fill="#ECE4D4"
+                    stroke="rgba(20,18,24,.7)"
+                    strokeWidth={3}
+                    style={{ paintOrder: "stroke" }}
+                  >
                     {mark}h
                   </text>
                 );
@@ -783,7 +899,20 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
               <path d={`M${frontX} ${frontY}L${leftX} ${leftY}L${backX} ${backY}L${rightX} ${rightY}Z`} fill="#A9844F" stroke="#E2C08A" strokeWidth={0.8} />
               <Celestial x={tipX} y={tipY} night={night} moon={weather.moon} ids={ids} />
             </g>
-            <circle className="sky-face" cx={CX} cy={CY} r={FACE} fill="transparent" onPointerDown={startDrag} role="slider" aria-label={t("sky.hour")} aria-valuemin={0} aria-valuemax={DAY_MINUTES - 1} aria-valuenow={minutes} aria-valuetext={clockTime(minutes)} />
+            <circle
+              className="sky-face"
+              cx={CX}
+              cy={CY}
+              r={FACE}
+              fill="transparent"
+              onPointerDown={startDrag}
+              role="slider"
+              aria-label={t("sky.hour")}
+              aria-valuemin={0}
+              aria-valuemax={DAY_MINUTES - 1}
+              aria-valuenow={minutes}
+              aria-valuetext={clockTime(minutes)}
+            />
             <g pointerEvents="none">
               <circle cx={CX} cy={CY} r={44} fill="rgba(20,18,24,.9)" stroke={`url(#${ids.rim})`} strokeWidth={1.6} />
               <circle cx={CX} cy={CY} r={40} fill="none" stroke="#3D3446" />
@@ -796,7 +925,17 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
               {weather.kind &&
                 Array.from({ length: 5 }, (_, bead) => {
                   const on = intensity >= 0.2 + bead * 0.2 - 0.01;
-                  return <circle key={bead} cx={CX - BEAD_GAP * 2 + bead * BEAD_GAP} cy={BEAD_Y} r={3.6} fill={on ? "#D8B47A" : "#3D3446"} stroke={on ? "#F3CF6A" : "#4a4054"} strokeWidth={0.8} />;
+                  return (
+                    <circle
+                      key={bead}
+                      cx={CX - BEAD_GAP * 2 + bead * BEAD_GAP}
+                      cy={BEAD_Y}
+                      r={3.6}
+                      fill={on ? "#D8B47A" : "#3D3446"}
+                      stroke={on ? "#F3CF6A" : "#4a4054"}
+                      strokeWidth={0.8}
+                    />
+                  );
                 })}
             </g>
             {/* O miolo faz o papel do medalhão: um clique fecha o relógio (B-40). No centro o ângulo não diz hora nenhuma. */}
@@ -832,7 +971,16 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
               return (
                 <g key={pill.id} className="sky-pill" role="button" aria-label={pill.title} aria-pressed={pill.pressed} onClick={pill.onClick}>
                   <title>{pill.title}</title>
-                  <rect x={pill.left} y={CY + 60} width={pill.width} height={17} rx={8.5} fill={pill.on ? "#A9844F" : "#2B2433"} stroke="#D8B47A" strokeWidth={0.8} />
+                  <rect
+                    x={pill.left}
+                    y={CY + 60}
+                    width={pill.width}
+                    height={17}
+                    rx={8.5}
+                    fill={pill.on ? "#A9844F" : "#2B2433"}
+                    stroke="#D8B47A"
+                    strokeWidth={0.8}
+                  />
                   {PillIcon && <PillIcon x={iconX - 5.5} y={CY + 63} size={11} stroke={2.2} color={ink} pointerEvents="none" />}
                   {pill.text && (
                     <text x={textX} y={CY + 72.5} textAnchor="middle" fontSize={11} fontWeight={700} fill={ink} pointerEvents="none">

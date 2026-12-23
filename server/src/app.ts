@@ -95,7 +95,15 @@ function validPoint(raw: unknown): MapPoint | null {
 const PING_GAP_MS = 400;
 
 /** Ações que não mudam o que vai no arquivo de sessão (som, o que o mestre mostra, pausa): não acendem o "Não salvo". */
-const UNSAVED_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>(["sound:play", "sound:stop", "sound:volume", "sound:refresh", "handout:show", "handout:close", "pause:set"]);
+const UNSAVED_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
+  "sound:play",
+  "sound:stop",
+  "sound:volume",
+  "sound:refresh",
+  "handout:show",
+  "handout:close",
+  "pause:set",
+]);
 
 export function createApp(opts: AppOptions) {
   const app = express();

@@ -1,10 +1,36 @@
 import { ReliefHeights, type MapProp, type PropKind, type ReliefChunks, type TerrainChunks } from "@rpg/shared";
-import { bindTextures, drawToImage, finishImageRead, forgetImageRead, ProgramCache, startImageRead, type PendingImage, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
+import {
+  bindTextures,
+  drawToImage,
+  finishImageRead,
+  forgetImageRead,
+  ProgramCache,
+  startImageRead,
+  type PendingImage,
+  uniformOf,
+  useVertices,
+  vertexBuffer,
+  type GroundView,
+  type Program,
+} from "../ground/glKit";
 import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import type { ReliefWindow } from "../ground/reliefTypes";
 import { CANOPY_BOTTOM } from "../ground/shadowCasters";
-import { leanVector, PROP_EXTENT, PROP_TIERS, PropAtlas, propBounds, propRow, PROP_ROW_FLOATS, propSlotKey, propSlotSide, slotClassOf, type PropDrag, type PropSlot } from "./propLayout";
+import {
+  leanVector,
+  PROP_EXTENT,
+  PROP_TIERS,
+  PropAtlas,
+  propBounds,
+  propRow,
+  PROP_ROW_FLOATS,
+  propSlotKey,
+  propSlotSide,
+  slotClassOf,
+  type PropDrag,
+  type PropSlot,
+} from "./propLayout";
 import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
 import { FLOATING_KINDS, PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
 import { waterProbe } from "../terrain/drownedPlants";
@@ -181,7 +207,11 @@ export class PropPass {
       .filter((prop) => GPU_PROP_KINDS.has(prop.kind))
       .map((prop) => {
         const level = groundAt(prop.col, prop.row);
-        return { prop, base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0, floating: onWater !== null && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row) };
+        return {
+          prop,
+          base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0,
+          floating: onWater !== null && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row),
+        };
       });
     this.version++;
   }
@@ -354,7 +384,17 @@ export class PropPass {
   }
 
   /** Desenha as linhas já enviadas no alvo ligado (tela inteira ou o ícone). */
-  private drawRows(program: Program, count: number, view: GroundView, width: number, height: number, scene: SceneLight, time: number, art: PropArt, contact: boolean) {
+  private drawRows(
+    program: Program,
+    count: number,
+    view: GroundView,
+    width: number,
+    height: number,
+    scene: SceneLight,
+    time: number,
+    art: PropArt,
+    contact: boolean,
+  ) {
     const { gl } = this;
     gl.useProgram(program.program);
     gl.viewport(0, 0, width, height);
@@ -373,7 +413,11 @@ export class PropPass {
     gl.uniform1f(uniformOf(gl, program, "uWind"), this.wind?.strength ?? 0);
     gl.uniform2f(uniformOf(gl, program, "uWindDir"), ...(this.wind?.direction ?? [1, 0]));
     // aquarelas nas unidades 0 a 2; o atlas (de outro tipo) nas 3 e 4
-    bindTextures(gl, program, [["uLeaves", art.leaves], ["uStone", art.stone], ["uDirt", art.dirt]]);
+    bindTextures(gl, program, [
+      ["uLeaves", art.leaves],
+      ["uStone", art.stone],
+      ["uDirt", art.dirt],
+    ]);
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shapeTexture);
     gl.uniform1i(uniformOf(gl, program, "uShape"), 3);
@@ -434,7 +478,17 @@ export class PropPass {
       const prop: MapProp = { id: "icon", kind, col: 0, row: 0, size: 1, rotation: 0, seed, above: false, blocks: false };
       this.upload([propRow({ prop, base: 0, faded: false, floating: false, drag: null }, found.slot)]);
       // o objeto inteiro no quadrado: o alcance do tipo vai de uma borda à outra
-      const view: GroundView = { offsetX: 0, offsetY: 0, cellPx: side / (2 * PROP_EXTENT[kind]), stageX: side / 2, stageY: side / 2, scale: 1, width: side, height: side, pixelRatio: 1 };
+      const view: GroundView = {
+        offsetX: 0,
+        offsetY: 0,
+        cellPx: side / (2 * PROP_EXTENT[kind]),
+        stageX: side / 2,
+        stageY: side / 2,
+        scale: 1,
+        width: side,
+        height: side,
+        pixelRatio: 1,
+      };
       const wind = this.wind;
       this.wind = null;
       this.drawRows(draw, 1, view, side, side, SCENE_LIGHT.day, 0, art, false);
@@ -511,7 +565,10 @@ export class PropPass {
     gl.enable(gl.BLEND);
     gl.blendEquationSeparate(gl.MAX, gl.MIN);
     for (const canopy of [false, true]) {
-      const rows = this.readyRows(placed.filter(({ prop }) => prop.above === canopy), false);
+      const rows = this.readyRows(
+        placed.filter(({ prop }) => prop.above === canopy),
+        false,
+      );
       if (rows.length === 0) continue;
       this.upload(rows);
       gl.uniform1f(uniformOf(gl, program, "uCanopyBottom"), canopy ? CANOPY_BOTTOM : 0);

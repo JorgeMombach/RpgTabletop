@@ -1,5 +1,23 @@
 // Lote 3 das habilidades (Passo 12, fase C): Dretch a Morcego Gigante. Formato em scripts/srd51/details.mjs.
-import { ADAMANTINE, amphibious, feyAncestry, spiderClimb, sunlight, webWalker, coldSilver, falseAppearance, FIRE_POISON, INFERNAL, magicRes, magicWeapons, multi, NONMAGICAL, POISON, sight, smell } from "./_comum.mjs";
+import {
+  ADAMANTINE,
+  amphibious,
+  feyAncestry,
+  spiderClimb,
+  sunlight,
+  webWalker,
+  coldSilver,
+  falseAppearance,
+  FIRE_POISON,
+  INFERNAL,
+  magicRes,
+  magicWeapons,
+  multi,
+  NONMAGICAL,
+  POISON,
+  sight,
+  smell,
+} from "./_comum.mjs";
 
 const DROW_SPELLS = (pt, es, attrPt, attrEs) => [
   "Conjuração Inata",
@@ -13,8 +31,18 @@ const BERSERK = (hp, extraPt, extraEs) => [
   "Enloquecido",
   `Cada vez que el gólem empiece su turno con ${hp} puntos de golpe o menos, tira un d6. Con un 6, el gólem enloquece. En cada uno de sus turnos mientras está enloquecido, ataca a la criatura más cercana que pueda ver. Si ninguna está lo bastante cerca para moverse hasta ella y atacarla, ataca un objeto, preferiblemente más pequeño que él. Una vez enloquece, sigue así hasta ser destruido o recuperar todos sus puntos de golpe.${extraEs}`,
 ];
-const ECHO = (pt, es) => ["Ecolocalização", `${pt} não pode usar a percepção às cegas enquanto estiver surdo.`, "Ecolocalización", `${es} no puede usar su vista ciega mientras esté ensordecido.`];
-const HEARING = (pt, es) => ["Audição Aguçada", `${pt} tem vantagem em testes de Sabedoria (Percepção) que dependam da audição.`, "Oído agudo", `${es} tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del oído.`];
+const ECHO = (pt, es) => [
+  "Ecolocalização",
+  `${pt} não pode usar a percepção às cegas enquanto estiver surdo.`,
+  "Ecolocalización",
+  `${es} no puede usar su vista ciega mientras esté ensordecido.`,
+];
+const HEARING = (pt, es) => [
+  "Audição Aguçada",
+  `${pt} tem vantagem em testes de Sabedoria (Percepção) que dependam da audição.`,
+  "Oído agudo",
+  `${es} tiene ventaja en las pruebas de Sabiduría (Percepción) que dependan del oído.`,
+];
 
 export default {
   dretch: {
@@ -170,7 +198,12 @@ export default {
         "Deslizarse por la tierra",
         "El elemental puede excavar a través de tierra y piedra no mágicas y sin trabajar. Al hacerlo, no altera el material por el que se mueve.",
       ],
-      "siege-monster": ["Monstro de Cerco", "O elemental causa o dobro de dano a objetos e estruturas.", "Monstruo de asedio", "El elemental inflige el doble de daño a objetos y estructuras."],
+      "siege-monster": [
+        "Monstro de Cerco",
+        "O elemental causa o dobro de dano a objetos e estruturas.",
+        "Monstruo de asedio",
+        "El elemental inflige el doble de daño a objetos y estructuras.",
+      ],
     },
     a: { multiattack: multi("O elemental faz dois ataques de pancada.", "El elemental hace dos ataques de golpe.") },
   },
@@ -191,7 +224,12 @@ export default {
         "La aptitud mágica innata del efreeti es Carisma (CD de salvación de conjuros 15, +7 al ataque con conjuros). Puede lanzar los siguientes conjuros sin necesidad de componentes materiales:\n\nA voluntad: detectar magia\n3/día cada uno: agrandar/reducir, don de lenguas\n1/día cada uno: conjurar elemental (solo elemental de fuego), forma gaseosa, invisibilidad, imagen mayor, desplazamiento entre planos, muro de fuego",
       ],
     },
-    a: { multiattack: multi("O efreeti faz dois ataques de cimitarra ou usa Arremessar Chama duas vezes.", "El efreeti hace dos ataques de cimitarra o usa Arrojar llama dos veces.") },
+    a: {
+      multiattack: multi(
+        "O efreeti faz dois ataques de cimitarra ou usa Arremessar Chama duas vezes.",
+        "El efreeti hace dos ataques de cimitarra o usa Arrojar llama dos veces.",
+      ),
+    },
   },
   elephant: {
     t: {
@@ -245,7 +283,12 @@ export default {
   ettercap: {
     t: {
       "spider-climb": spiderClimb("O ettercap", "El ettercap"),
-      "web-sense": ["Sentir Teias", "Em contato com uma teia, o ettercap sabe a localização exata de qualquer outra criatura em contato com a mesma teia.", "Sentido arácnido", "Mientras está en contacto con una telaraña, el ettercap conoce la ubicación exacta de cualquier otra criatura en contacto con la misma telaraña."],
+      "web-sense": [
+        "Sentir Teias",
+        "Em contato com uma teia, o ettercap sabe a localização exata de qualquer outra criatura em contato com a mesma teia.",
+        "Sentido arácnido",
+        "Mientras está en contacto con una telaraña, el ettercap conoce la ubicación exacta de cualquier otra criatura en contacto con la misma telaraña.",
+      ],
       "web-walker": webWalker("O ettercap", "El ettercap"),
     },
     a: { multiattack: multi("O ettercap faz dois ataques: um de mordida e um de garras.", "El ettercap hace dos ataques: uno de mordisco y otro de garras.") },
@@ -259,9 +302,19 @@ export default {
         "Dos cabezas",
         "El ettin tiene ventaja en las pruebas de Sabiduría (Percepción) y en las tiradas de salvación para no quedar cegado, hechizado, ensordecido, asustado, aturdido o inconsciente.",
       ],
-      wakeful: ["Sempre Alerta", "Quando uma das cabeças do ettin está dormindo, a outra está acordada.", "Siempre alerta", "Cuando una de las cabezas del ettin está dormida, la otra está despierta."],
+      wakeful: [
+        "Sempre Alerta",
+        "Quando uma das cabeças do ettin está dormindo, a outra está acordada.",
+        "Siempre alerta",
+        "Cuando una de las cabezas del ettin está dormida, la otra está despierta.",
+      ],
     },
-    a: { multiattack: multi("O ettin faz dois ataques: um com o machado de batalha e um com a maça-estrela.", "El ettin hace dos ataques: uno con el hacha de batalla y otro con el lucero del alba.") },
+    a: {
+      multiattack: multi(
+        "O ettin faz dois ataques: um com o machado de batalha e um com a maça-estrela.",
+        "El ettin hace dos ataques: uno con el hacha de batalla y otro con el lucero del alba.",
+      ),
+    },
   },
   "fire-elemental": {
     lang: ["Ignan", "Ígneo"],
@@ -274,7 +327,12 @@ export default {
         "Forma de fuego",
         "El elemental puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse. Una criatura que lo toque o lo golpee con un ataque cuerpo a cuerpo estando a 5 ft o menos de él recibe 5 (1d10) de daño de fuego. Además, el elemental puede entrar en el espacio de una criatura hostil y detenerse allí. La primera vez que entra en el espacio de una criatura en un turno, esta recibe 5 (1d10) de daño de fuego y se prende; hasta que alguien use una acción para apagar el fuego, la criatura recibe 5 (1d10) de daño de fuego al principio de cada uno de sus turnos.",
       ],
-      illumination: ["Iluminação", "O elemental emite luz plena num raio de 30 ft e penumbra por mais 30 ft.", "Iluminación", "El elemental emite luz brillante en un radio de 30 ft y luz tenue 30 ft más allá."],
+      illumination: [
+        "Iluminação",
+        "O elemental emite luz plena num raio de 30 ft e penumbra por mais 30 ft.",
+        "Iluminación",
+        "El elemental emite luz brillante en un radio de 30 ft y luz tenue 30 ft más allá.",
+      ],
       "water-susceptibility": [
         "Suscetível à Água",
         "A cada 5 ft que o elemental se move na água, ou a cada galão (cerca de 4 litros) de água jogado nele, sofre 1 de dano de frio.",
@@ -284,18 +342,32 @@ export default {
     },
     a: { multiattack: multi("O elemental faz dois ataques de toque.", "El elemental hace dos ataques de toque.") },
   },
-  "fire-giant": { lang: ["Gigante", "Gigante"], imm: ["fogo", "fuego"], a: { multiattack: multi("O gigante faz dois ataques de espada grande.", "El gigante hace dos ataques de mandoble.") } },
+  "fire-giant": {
+    lang: ["Gigante", "Gigante"],
+    imm: ["fogo", "fuego"],
+    a: { multiattack: multi("O gigante faz dois ataques de espada grande.", "El gigante hace dos ataques de mandoble.") },
+  },
   "flesh-golem": {
     lang: ["entende os idiomas do seu criador mas não fala", "entiende los idiomas de su creador pero no habla"],
     imm: ["elétrico, veneno; " + ADAMANTINE[0], "relámpago, veneno; " + ADAMANTINE[1]],
     t: {
-      "aversion-of-fire": ["Aversão ao Fogo", "Se o golem sofrer dano de fogo, tem desvantagem nas jogadas de ataque e testes de habilidade até o fim do seu próximo turno.", "Aversión al fuego", "Si el gólem recibe daño de fuego, tiene desventaja en las tiradas de ataque y pruebas de característica hasta el final de su siguiente turno."],
+      "aversion-of-fire": [
+        "Aversão ao Fogo",
+        "Se o golem sofrer dano de fogo, tem desvantagem nas jogadas de ataque e testes de habilidade até o fim do seu próximo turno.",
+        "Aversión al fuego",
+        "Si el gólem recibe daño de fuego, tiene desventaja en las tiradas de ataque y pruebas de característica hasta el final de su siguiente turno.",
+      ],
       berserk: BERSERK(
         40,
         "\nO criador do golem, se estiver a até 60 ft dele em fúria, pode tentar acalmá-lo falando com firmeza e convicção. O golem precisa poder ouvir o criador, que deve usar uma ação para fazer um teste de Carisma (Persuasão) CD 15. Se passar, o golem sai da fúria. Se sofrer dano ainda com 40 pontos de vida ou menos, pode entrar em fúria de novo.",
         "\nEl creador del gólem, si está a 60 ft o menos del gólem enloquecido, puede intentar calmarlo hablándole con firmeza y convicción. El gólem debe poder oír a su creador, que debe usar una acción para hacer una prueba de Carisma (Persuasión) CD 15. Si la supera, el gólem deja de estar enloquecido. Si recibe daño mientras sigue con 40 puntos de golpe o menos, puede volver a enloquecer.",
       ),
-      "immutable-form": ["Forma Imutável", "O golem é imune a qualquer magia ou efeito que alteraria sua forma.", "Forma inmutable", "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma."],
+      "immutable-form": [
+        "Forma Imutável",
+        "O golem é imune a qualquer magia ou efeito que alteraria sua forma.",
+        "Forma inmutable",
+        "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma.",
+      ],
       "lightning-absorption": [
         "Absorção de Eletricidade",
         "Sempre que o golem sofreria dano elétrico, ele não sofre o dano e recupera pontos de vida iguais ao dano elétrico causado.",
@@ -307,7 +379,16 @@ export default {
     },
     a: { multiattack: multi("O golem faz dois ataques de pancada.", "El gólem hace dos ataques de golpe.") },
   },
-  "flying-snake": { t: { flyby: ["Voo Rasante", "A cobra não provoca ataques de oportunidade quando sai voando do alcance de um inimigo.", "Vuelo rasante", "La serpiente no provoca ataques de oportunidad cuando sale volando del alcance de un enemigo."] } },
+  "flying-snake": {
+    t: {
+      flyby: [
+        "Voo Rasante",
+        "A cobra não provoca ataques de oportunidade quando sai voando do alcance de um inimigo.",
+        "Vuelo rasante",
+        "La serpiente no provoca ataques de oportunidad cuando sale volando del alcance de un enemigo.",
+      ],
+    },
+  },
   "flying-sword": {
     imm: ["veneno, psíquico", "veneno, psíquico"],
     t: {
@@ -317,16 +398,30 @@ export default {
         "Susceptibilidad a la antimagia",
         "La espada queda incapacitada mientras esté en el área de un campo antimagia. Si es objetivo de disipar magia, debe superar una tirada de salvación de Constitución contra la CD de salvación de conjuros del lanzador o queda inconsciente durante 1 minuto.",
       ],
-      "false-appearance": ["Falsa Aparência", "Enquanto fica imóvel e sem voar, a espada é indistinguível de uma espada comum.", "Apariencia falsa", "Mientras permanece inmóvil y sin volar, la espada es indistinguible de una espada normal."],
+      "false-appearance": [
+        "Falsa Aparência",
+        "Enquanto fica imóvel e sem voar, a espada é indistinguível de uma espada comum.",
+        "Apariencia falsa",
+        "Mientras permanece inmóvil y sin volar, la espada es indistinguible de una espada normal.",
+      ],
     },
   },
   frog: {
     t: {
       amphibious: amphibious("O sapo", "La rana"),
-      "standing-leap": ["Salto Parado", "O salto em distância do sapo é de até 10 ft e o salto em altura de até 5 ft, com ou sem corrida.", "Salto sin carrerilla", "El salto de longitud de la rana es de hasta 10 ft y el de altura de hasta 5 ft, con o sin carrerilla."],
+      "standing-leap": [
+        "Salto Parado",
+        "O salto em distância do sapo é de até 10 ft e o salto em altura de até 5 ft, com ou sem corrida.",
+        "Salto sin carrerilla",
+        "El salto de longitud de la rana es de hasta 10 ft y el de altura de hasta 5 ft, con o sin carrerilla.",
+      ],
     },
   },
-  "frost-giant": { lang: ["Gigante", "Gigante"], imm: ["frio", "frío"], a: { multiattack: multi("O gigante faz dois ataques de machado grande.", "El gigante hace dos ataques de gran hacha.") } },
+  "frost-giant": {
+    lang: ["Gigante", "Gigante"],
+    imm: ["frio", "frío"],
+    a: { multiattack: multi("O gigante faz dois ataques de machado grande.", "El gigante hace dos ataques de gran hacha.") },
+  },
   gargoyle: {
     lang: ["Terran", "Terrano"],
     res: ADAMANTINE,
@@ -382,7 +477,12 @@ export default {
     res: ["ácido, fogo, elétrico, trovejante; " + NONMAGICAL[0], "ácido, fuego, relámpago, trueno; " + NONMAGICAL[1]],
     imm: ["frio, necrótico, veneno", "frío, necrótico, veneno"],
     t: {
-      "ethereal-sight": ["Visão Etérea", "O fantasma pode ver 60 ft dentro do Plano Etéreo quando está no Plano Material, e vice-versa.", "Vista etérea", "El fantasma puede ver 60 ft en el Plano Etéreo cuando está en el Plano Material, y viceversa."],
+      "ethereal-sight": [
+        "Visão Etérea",
+        "O fantasma pode ver 60 ft dentro do Plano Etéreo quando está no Plano Material, e vice-versa.",
+        "Vista etérea",
+        "El fantasma puede ver 60 ft en el Plano Etéreo cuando está en el Plano Material, y viceversa.",
+      ],
       "incorporeal-movement": [
         "Movimento Incorpóreo",
         "O fantasma pode atravessar outras criaturas e objetos como se fossem terreno difícil. Sofre 5 (1d10) de dano de energia se terminar o turno dentro de um objeto.",
@@ -413,6 +513,9 @@ export default {
   },
   ghoul: { lang: ["Comum", "Común"], imm: POISON },
   "giant-ape": { a: { multiattack: multi("O macaco faz dois ataques de punho.", "El simio hace dos ataques de puño.") } },
-  "giant-badger": { t: { "keen-smell": smell("O texugo", "El tejón") }, a: { multiattack: multi("O texugo faz dois ataques: um de mordida e um de garras.", "El tejón hace dos ataques: uno de mordisco y otro de garras.") } },
+  "giant-badger": {
+    t: { "keen-smell": smell("O texugo", "El tejón") },
+    a: { multiattack: multi("O texugo faz dois ataques: um de mordida e um de garras.", "El tejón hace dos ataques: uno de mordisco y otro de garras.") },
+  },
   "giant-bat": { t: { echolocation: ECHO("O morcego", "El murciélago"), "keen-hearing": HEARING("O morcego", "El murciélago") } },
 };

@@ -109,7 +109,11 @@ export function planTavern(random: Random, size: TavernSize, cols: number, rows:
   const pathEnd = { x: Math.min(cols - 2, Math.max(2, entrance.x + pathDrift * cols * 0.25)), y: front };
   const noises = createOutdoorNoises(noiseSeed);
   const apron: Trail = { points: [entrance, { x: entrance.x, y: entrance.y + (flip ? -1.5 : 1.5) }], halfWidth: APRON_HALF_WIDTH, kind: "packedEarth" };
-  const path: Trail = { points: trailLine(noises.trail, entrance, pathEnd, Math.abs(front - entrance.y) * PATH_WOBBLE), halfWidth: PATH_HALF_WIDTH, kind: "packedEarth" };
+  const path: Trail = {
+    points: trailLine(noises.trail, entrance, pathEnd, Math.abs(front - entrance.y) * PATH_WOBBLE),
+    halfWidth: PATH_HALF_WIDTH,
+    kind: "packedEarth",
+  };
   const outdoor: OutdoorGroundPlan = { cols, rows, noises, mix: PATIO_MIX, trails: [apron, path] };
   const { ground, trailCells } = drawOutdoorGround(outdoor);
 
@@ -178,7 +182,14 @@ function edgeKey(first: GridPos, second: GridPos): string {
  * com o pátio, cerca (o parapeito), menos no vão; as bordas marcadas como porta, porta. Bordas iguais seguidas viram
  * um segmento só; as bordas sorteadas por `pickWindows`, janela. Na linha da moldura não há parede (o pátio chega nela).
  */
-function buildTavernWalls(regions: Int16Array, doorKeys: Set<string>, openKeys: Set<string>, windowKeys: Set<string>, cols: number, rows: number): Omit<Wall, "id">[] {
+function buildTavernWalls(
+  regions: Int16Array,
+  doorKeys: Set<string>,
+  openKeys: Set<string>,
+  windowKeys: Set<string>,
+  cols: number,
+  rows: number,
+): Omit<Wall, "id">[] {
   const regionAt = (col: number, row: number) => (col < 0 || row < 0 || col >= cols || row >= rows ? OUTSIDE : regions[row * cols + col]);
   const edgeKind = (first: GridPos, second: GridPos): EdgeKind | null => {
     const a = regionAt(first.col, first.row);
@@ -257,8 +268,10 @@ function pickWindows(random: Random, regions: Int16Array, doorKeys: Set<string>,
     return { key, inside, door: doorKeys.has(key), middle };
   };
   const lines: EdgeSlot[][] = [];
-  for (let row = 1; row < rows; row++) lines.push(Array.from({ length: cols }, (_, col) => slotOf({ col, row: row - 1 }, { col, row }, { x: col + 0.5, y: row })));
-  for (let col = 1; col < cols; col++) lines.push(Array.from({ length: rows }, (_, row) => slotOf({ col: col - 1, row }, { col, row }, { x: col, y: row + 0.5 })));
+  for (let row = 1; row < rows; row++)
+    lines.push(Array.from({ length: cols }, (_, col) => slotOf({ col, row: row - 1 }, { col, row }, { x: col + 0.5, y: row })));
+  for (let col = 1; col < cols; col++)
+    lines.push(Array.from({ length: rows }, (_, row) => slotOf({ col: col - 1, row }, { col, row }, { x: col, y: row + 0.5 })));
   const behindFurniture = (middle: { x: number; y: number }) =>
     places.some((place) => {
       if (!WALL_BACKED.has(place.role)) return false;
@@ -356,7 +369,10 @@ export function furnishTavern(
         const offset = quarterTurn(place.rotation, along, piece.across ?? 0);
         // pontas da fileira: a primeira casa é a ponta esquerda (1), a última a direita (2), as do meio o meio (0)
         const variant = piece.ends ? (repeats > 1 && index === 0 ? 1 : repeats > 1 && index === repeats - 1 ? 2 : 0) : piece.variant;
-        placer.place(piece.prop, place.col + offset.col, place.row + offset.row, (place.rotation + (piece.turn ?? 0)) % 360, piece.scale ?? 1, { exactSize: piece.exactSize, variant });
+        placer.place(piece.prop, place.col + offset.col, place.row + offset.row, (place.rotation + (piece.turn ?? 0)) % 360, piece.scale ?? 1, {
+          exactSize: piece.exactSize,
+          variant,
+        });
       }
     }
   setTables(random, placer.props);
@@ -454,8 +470,17 @@ function decoratePatio(random: Random, plan: GeneratedScene, walls: Wall[], lant
       if (placer.place(kind, cell.col + 0.5, cell.row + 0.5, rotation)) return;
     }
   };
-  if (random.chance(0.6)) placeOn("well", cellsWhere((col, row) => !keepClear.get(col, row) && distanceAt(col, row) >= 3 && distanceAt(col, row) <= 6), 0);
-  if (random.chance(0.5)) placeOn("cart", cellsWhere((col, row) => nearPath.get(col, row) && !paths.get(col, row) && !grownCells(paths).get(col, row) && distanceAt(col, row) >= 3));
+  if (random.chance(0.6))
+    placeOn(
+      "well",
+      cellsWhere((col, row) => !keepClear.get(col, row) && distanceAt(col, row) >= 3 && distanceAt(col, row) <= 6),
+      0,
+    );
+  if (random.chance(0.5))
+    placeOn(
+      "cart",
+      cellsWhere((col, row) => nearPath.get(col, row) && !paths.get(col, row) && !grownCells(paths).get(col, row) && distanceAt(col, row) >= 3),
+    );
   const byTheWall = cellsWhere((col, row) => distanceAt(col, row) === 1 && !nearPath.get(col, row));
   for (let pile = 0; pile < WALL_PILES[size] && byTheWall.length > 0; pile++) {
     const cell = random.pick(byTheWall);
@@ -463,7 +488,9 @@ function decoratePatio(random: Random, plan: GeneratedScene, walls: Wall[], lant
   }
   if (random.chance(0.5)) {
     const onFrame = cellsWhere((col, row) => paths.get(col, row) && (row <= 1 || row >= rows - 2));
-    const beside = onFrame.flatMap((cell) => [-2, 2].map((offset) => ({ col: cell.col + offset, row: cell.row }))).filter((cell) => cell.col >= 0 && cell.col < cols && !paths.get(cell.col, cell.row));
+    const beside = onFrame
+      .flatMap((cell) => [-2, 2].map((offset) => ({ col: cell.col + offset, row: cell.row })))
+      .filter((cell) => cell.col >= 0 && cell.col < cols && !paths.get(cell.col, cell.row));
     placeOn("signpost", beside);
   }
   return placer.props;
@@ -498,7 +525,11 @@ function makeMess(random: Random, placer: PropPlacer, light: LightGrid, plan: Ge
   if (mess < 2) return;
   const { arena } = plan;
   const nearArena = hallCells.filter(
-    (cell) => cell.col + 1 > arena.col - BRAWL_REACH && cell.col < arena.col + arena.side + BRAWL_REACH && cell.row + 1 > arena.row - BRAWL_REACH && cell.row < arena.row + arena.side + BRAWL_REACH,
+    (cell) =>
+      cell.col + 1 > arena.col - BRAWL_REACH &&
+      cell.col < arena.col + arena.side + BRAWL_REACH &&
+      cell.row + 1 > arena.row - BRAWL_REACH &&
+      cell.row < arena.row + arena.side + BRAWL_REACH,
   );
   for (let index = 0; index < MESS_BRAWL[size]; index++) scatter(random.pick(BRAWL_KINDS), nearArena);
 }
@@ -642,7 +673,15 @@ interface LightSpot {
  * candelabro no cômodo grande e lamparina no pequeno. Por fim, velas em parte das mesas com a sobra. No máximo
  * `GEN_CAPS.torches`.
  */
-function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, walls: Wall[], props: GeneratedScene["props"], torches: Omit<MapTorch, "id">[], size: TavernSize) {
+function lightTavern(
+  random: Random,
+  light: LightGrid,
+  plan: GeneratedScene,
+  walls: Wall[],
+  props: GeneratedScene["props"],
+  torches: Omit<MapTorch, "id">[],
+  size: TavernSize,
+) {
   const { cols, rows } = plan;
   const hall = light.areaAt(plan.arena.col, plan.arena.row);
   const doors = walls.filter((wall) => wall.door).map(({ door: _door, ...wall }): Wall => wall);
@@ -663,7 +702,10 @@ function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, wal
       const room = PROP_DEFAULTS[prop.kind].foot * prop.size + 0.3;
       return (prop.col - point.x) * (prop.col - point.x) + (prop.row - point.y) * (prop.row - point.y) >= room * room;
     });
-    return clearOfProps && torches.every((torch) => (torch.col - point.x) * (torch.col - point.x) + (torch.row - point.y) * (torch.row - point.y) >= LIGHT_GAP * LIGHT_GAP);
+    return (
+      clearOfProps &&
+      torches.every((torch) => (torch.col - point.x) * (torch.col - point.x) + (torch.row - point.y) * (torch.row - point.y) >= LIGHT_GAP * LIGHT_GAP)
+    );
   };
   /** A luz que caberia nesta casa, ou nenhuma. */
   const spotAt = (cell: GridPos): LightSpot | undefined => {
@@ -676,7 +718,13 @@ function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, wal
         return { torch: { col: sconce.col, row: sconce.row, style: "sconce", facing: sconce.facing }, reach: coverOf("sconce") };
     }
     if (touchesWall(center, WALL_CLEARANCE.torch, walls) || !clearAt(center)) return undefined;
-    const style: MapTorchStyle = outdoorAreas.has(area) ? "lantern" : area === hall ? HALL_LIGHT[size] : (areaSizes.get(area) ?? 0) >= BIG_ROOM ? "candelabra" : "oilLamp";
+    const style: MapTorchStyle = outdoorAreas.has(area)
+      ? "lantern"
+      : area === hall
+        ? HALL_LIGHT[size]
+        : (areaSizes.get(area) ?? 0) >= BIG_ROOM
+          ? "candelabra"
+          : "oilLamp";
     return { torch: { col: center.x, row: center.y, style }, reach: coverOf(style) };
   };
 
@@ -763,7 +811,9 @@ function lightTavern(random: Random, light: LightGrid, plan: GeneratedScene, wal
   }
   // Velas em parte das mesas, com a sobra do teto: a régua de luz vem antes do enfeite.
   for (const table of props.filter((prop) => TABLE_KINDS.has(prop.kind))) {
-    const clearOfLights = torches.every((torch) => (torch.col - table.col) * (torch.col - table.col) + (torch.row - table.row) * (torch.row - table.row) >= LIGHT_GAP * LIGHT_GAP);
+    const clearOfLights = torches.every(
+      (torch) => (torch.col - table.col) * (torch.col - table.col) + (torch.row - table.row) * (torch.row - table.row) >= LIGHT_GAP * LIGHT_GAP,
+    );
     if (torches.length < GEN_CAPS.torches && clearOfLights && random.chance(CANDLE_CHANCE)) torches.push({ col: table.col, row: table.row, style: "candles" });
   }
 }
@@ -784,7 +834,16 @@ function setTables(random: Random, props: Omit<MapProp, "id">[]) {
     if (chance === undefined || variant === undefined || props.length >= GEN_CAPS.props || !random.chance(chance)) continue;
     const seed = variantSeed(random.int(0, PROP_SEED_COUNT - 1), PROP_VARIANTS.tableware ?? 1, variant);
     const { above, blocks } = PROP_DEFAULTS.tableware;
-    props.splice(props.indexOf(furniture) + 1, 0, { kind: "tableware", col: furniture.col, row: furniture.row, size: furniture.size, rotation: furniture.rotation, seed, above, blocks });
+    props.splice(props.indexOf(furniture) + 1, 0, {
+      kind: "tableware",
+      col: furniture.col,
+      row: furniture.row,
+      size: furniture.size,
+      rotation: furniture.rotation,
+      seed,
+      above,
+      blocks,
+    });
   }
 }
 
@@ -797,7 +856,8 @@ function paintTavern(random: Random, ground: GroundGrid, outdoor: OutdoorGroundP
   const vertical = random.chance(0.5);
   groundRuns(ground, (kind, row, fromCol, toCol) => {
     const rect = { from: { x: fromCol, y: row }, to: { x: toCol, y: row + 1 } };
-    if (kind === "plank" || kind === "carpet") paintFloor(floors, { material: kind, vertical, shape: { kind: "rect", from: rect.from, to: rect.to } }, [], "wood", clip);
+    if (kind === "plank" || kind === "carpet")
+      paintFloor(floors, { material: kind, vertical, shape: { kind: "rect", from: rect.from, to: rect.to } }, [], "wood", clip);
   });
   return { terrain, floors };
 }

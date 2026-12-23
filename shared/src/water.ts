@@ -288,11 +288,19 @@ export function waterHalfWidth(sdf: Float32Array, width: number, height: number,
     for (let index = 0; index < count; index++) write(index, Math.max(after[index], before[index + 2 * reach]));
   };
   for (let y = 0; y < height; y++) {
-    slide(width, (x) => sdf[y * width + x], (x, value) => (rows[y * width + x] = value));
+    slide(
+      width,
+      (x) => sdf[y * width + x],
+      (x, value) => (rows[y * width + x] = value),
+    );
   }
   const out = new Float32Array(width * height);
   for (let x = 0; x < width; x++) {
-    slide(height, (y) => rows[y * width + x], (y, value) => (out[y * width + x] = value));
+    slide(
+      height,
+      (y) => rows[y * width + x],
+      (y, value) => (out[y * width + x] = value),
+    );
   }
   return out;
 }
@@ -332,7 +340,14 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
       open[index] = point.painted ? 0 : 1;
       // a costa pelo lado de terra: relevo mais alto vira penhasco (pedra)
       const raised = relief ? reliefAt(relief, firstI + i, firstJ + j).level > 0 : false;
-      landKind[index] = raised || (point.land && ROCK_TERRAINS.has(point.land)) ? SHORE_ROCK : point.land && BEACH_TERRAINS.has(point.land) ? SHORE_BEACH : point.land ? SHORE_BANK : SHORE_NONE;
+      landKind[index] =
+        raised || (point.land && ROCK_TERRAINS.has(point.land))
+          ? SHORE_ROCK
+          : point.land && BEACH_TERRAINS.has(point.land)
+            ? SHORE_BEACH
+            : point.land
+              ? SHORE_BANK
+              : SHORE_NONE;
     }
   }
   // Borda aberta (docs/design/mar.md): perto do mar, o que não tem pintura nenhuma também é mar (sem margem).
@@ -364,8 +379,7 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
       const tx = fx - i0;
       const a = j0 * fineCols + i0;
       const b = a + fineCols;
-      const mix = (values: Float32Array) =>
-        (values[a] * (1 - tx) + values[a + 1] * tx) * (1 - ty) + (values[b] * (1 - tx) + values[b + 1] * tx) * ty;
+      const mix = (values: Float32Array) => (values[a] * (1 - tx) + values[a + 1] * tx) * (1 - ty) + (values[b] * (1 - tx) + values[b + 1] * tx) * ty;
       const total = mix(amount);
       const index = py * width + px;
       inside[index] = total > 0.5 ? 1 : 0;
@@ -458,7 +472,8 @@ export function riverField(field: WaterField, currents: WaterCurrent[]): Float32
   const segments: (Segment & { reach: number })[] = [];
   for (const current of currents) {
     const points: [number, number][] = [];
-    for (let k = 0; k + 1 < current.points.length; k += 2) points.push([(current.points[k] - rect.col) * perCell - 0.5, (current.points[k + 1] - rect.row) * perCell - 0.5]);
+    for (let k = 0; k + 1 < current.points.length; k += 2)
+      points.push([(current.points[k] - rect.col) * perCell - 0.5, (current.points[k + 1] - rect.row) * perCell - 0.5]);
     let total = 0;
     for (let k = 0; k + 1 < points.length; k++) total += Math.hypot(points[k + 1][0] - points[k][0], points[k + 1][1] - points[k][1]);
     if (total <= 0) continue;
@@ -486,7 +501,8 @@ export function riverField(field: WaterField, currents: WaterCurrent[]): Float32
     const top = Math.min(segment.ay, segment.ay + segment.dy) - segment.reach;
     const bottom = Math.max(segment.ay, segment.ay + segment.dy) + segment.reach;
     for (let by = Math.max(0, Math.floor(top / bucket)); by <= Math.min(bucketRows - 1, Math.floor(bottom / bucket)); by++) {
-      for (let bx = Math.max(0, Math.floor(left / bucket)); bx <= Math.min(bucketCols - 1, Math.floor(right / bucket)); bx++) buckets[by * bucketCols + bx].push(index);
+      for (let bx = Math.max(0, Math.floor(left / bucket)); bx <= Math.min(bucketCols - 1, Math.floor(right / bucket)); bx++)
+        buckets[by * bucketCols + bx].push(index);
     }
   });
   for (let py = 0; py < height; py++) {

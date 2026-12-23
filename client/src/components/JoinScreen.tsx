@@ -18,9 +18,7 @@ const ERRORS: Record<JoinError, MessageKey> = {
  * Arte de fundo opcional: um arquivo `client/src/assets/login-bg.(jpg|png|webp)` vira o fundo da tela.
  * Sem ele, o fundo é o padrão em CSS (grid de mapa sobre gradiente).
  */
-const customArt = Object.values(
-  import.meta.glob<string>("../assets/login-bg.{jpg,jpeg,png,webp}", { eager: true, query: "?url", import: "default" }),
-)[0];
+const customArt = Object.values(import.meta.glob<string>("../assets/login-bg.{jpg,jpeg,png,webp}", { eager: true, query: "?url", import: "default" }))[0];
 
 /** Fagulhas subindo devagar (posição, duração, atraso e deriva sorteados uma vez). */
 function Embers() {
@@ -54,7 +52,9 @@ function Embers() {
  * Com "Reduzir efeitos", nada anima.
  */
 export function JoinScreen() {
-  const { connected, probedRole, joining, joinError, reduceFx } = useApp(useShallow((s) => ({ connected: s.connected, probedRole: s.probedRole, joining: s.joining, joinError: s.joinError, reduceFx: s.reduceFx })));
+  const { connected, probedRole, joining, joinError, reduceFx } = useApp(
+    useShallow((s) => ({ connected: s.connected, probedRole: s.probedRole, joining: s.joining, joinError: s.joinError, reduceFx: s.reduceFx })),
+  );
   // Ladrilho do couro da mesa (o mesmo do mapa), gerado uma vez.
   const leather = useMemo(() => (customArt ? null : tableTile("leather").toDataURL()), []);
   const t = useT();
@@ -71,9 +71,7 @@ export function JoinScreen() {
       <div
         className="join-table"
         style={{
-          backgroundImage: customArt
-            ? `linear-gradient(rgb(11 12 15 / 0.55), rgb(11 12 15 / 0.85)), url(${customArt})`
-            : `url(${leather})`,
+          backgroundImage: customArt ? `linear-gradient(rgb(11 12 15 / 0.55), rgb(11 12 15 / 0.85)), url(${customArt})` : `url(${leather})`,
           backgroundSize: customArt ? "cover" : "256px 256px",
         }}
       />

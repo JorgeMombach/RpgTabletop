@@ -78,7 +78,8 @@ export function EffectsPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("effects.title")} anchor="effects"
+      title={t("effects.title")}
+      anchor="effects"
       aside={
         <Badge variant="default" size="sm">
           {effects.length}
@@ -97,7 +98,9 @@ export function EffectsPanel({ state }: { state: ClientState }) {
             const detail =
               `${caster}${e.rounds !== null ? ` · ${t("common.rounds", { n: e.rounds })}` : ""}${e.concentration ? ` · ${t("effects.concentration")}` : ""}` +
               // Quem conjurou já está no começo: preso a ele, basta "anda junto".
-              (e.followId ? ` · ${e.followId === e.casterId ? t("effects.followingCaster") : t("effects.following", { name: nameOf(e.followId) ?? "?" })}` : "") +
+              (e.followId
+                ? ` · ${e.followId === e.casterId ? t("effects.followingCaster") : t("effects.following", { name: nameOf(e.followId) ?? "?" })}`
+                : "") +
               (e.revertTo ? ` · ${t("effects.revertsTo", { name: e.revertTo.name })}` : "") +
               (e.damage ? ` · ${damageText(e.damage)}` : "");
             const follows = !!e.followId;

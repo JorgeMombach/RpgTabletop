@@ -32,15 +32,27 @@ export function useIconWarmup(active: boolean) {
   }, [active]);
   useEffect(() => {
     if (!active || !cacheLoaded || groundFailed || !swatch || !propIcon) return;
-    const props = PROP_KINDS.filter((kind: PropKind) => GPU_PROP_KINDS.has(kind)).map((kind): IdleJob => () => propIconImage(propIcon, kind, PROP_ICON_SIZE * 2) !== null);
+    const props = PROP_KINDS.filter((kind: PropKind) => GPU_PROP_KINDS.has(kind)).map(
+      (kind): IdleJob =>
+        () =>
+          propIconImage(propIcon, kind, PROP_ICON_SIZE * 2) !== null,
+    );
     const samples: GroundSample[] = [
       ...TERRAINS.map((id) => ({ kind: "terrain" as const, id })),
       ...FLOOR_MATERIALS.map((id) => ({ kind: "floor" as const, id })),
       ...BRIDGE_KINDS.map((id) => ({ kind: "bridge" as const, id })),
       ...STAIR_MATERIALS.map((id) => ({ kind: "stair" as const, id })),
     ];
-    const swatches = samples.map((sample): IdleJob => () => swatchStrip(swatch, sample) !== null);
-    const torches = MAP_TORCH_STYLES.map((style): IdleJob => () => torchIconImage(style, torchColor) !== undefined);
+    const swatches = samples.map(
+      (sample): IdleJob =>
+        () =>
+          swatchStrip(swatch, sample) !== null,
+    );
+    const torches = MAP_TORCH_STYLES.map(
+      (style): IdleJob =>
+        () =>
+          torchIconImage(style, torchColor) !== undefined,
+    );
     return runWhenIdle([...props, ...swatches, ...torches]);
   }, [active, cacheLoaded, groundFailed, swatch, propIcon, torchColor]);
 }

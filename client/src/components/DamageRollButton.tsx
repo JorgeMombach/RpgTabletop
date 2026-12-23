@@ -13,7 +13,21 @@ import { useApp } from "../store";
  * Com o efeito cura (escolhido ou pelo nome, B-67), rola cura: sem ninguém na mira, em quem rola; a vida sobe pelo
  * *Aplicar* do log.
  */
-export function DamageRollButton({ c, name, expr, disabled, element, spell = false }: { c: Combatant; name: string; expr: string; disabled?: boolean; element?: AttackElement; spell?: boolean }) {
+export function DamageRollButton({
+  c,
+  name,
+  expr,
+  disabled,
+  element,
+  spell = false,
+}: {
+  c: Combatant;
+  name: string;
+  expr: string;
+  disabled?: boolean;
+  element?: AttackElement;
+  spell?: boolean;
+}) {
   const t = useT();
   const gm = useApp((s) => s.state?.self.role === "gm");
   const lock = useRollLock();

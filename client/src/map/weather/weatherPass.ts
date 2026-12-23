@@ -54,7 +54,12 @@ export class WeatherPass {
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.framebuffer = gl.createFramebuffer();
-    this.blank = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.blank = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)),
+      gl.NEAREST,
+      gl.CLAMP_TO_EDGE,
+    );
   }
 
   /** Há clima na cena. */
@@ -138,7 +143,15 @@ export class WeatherPass {
     return this.glowing || this.flash(now) > 0;
   }
 
-  private drawWith(program: Program, view: GroundView, width: number, height: number, now: number, glow: number | null, extra: readonly (readonly [string, WebGLTexture, number])[] = []) {
+  private drawWith(
+    program: Program,
+    view: GroundView,
+    width: number,
+    height: number,
+    now: number,
+    glow: number | null,
+    extra: readonly (readonly [string, WebGLTexture, number])[] = [],
+  ) {
     const { gl } = this;
     const input = this.input;
     if (!input) return;
@@ -163,11 +176,7 @@ export class WeatherPass {
     const area = this.roofArea;
     gl.uniform4f(uniformOf(gl, program, "uRoofArea"), area?.x ?? 0, area?.y ?? 0, area?.cols ?? 0, area?.rows ?? 0);
     if (glow !== null) gl.uniform1i(uniformOf(gl, program, "uGlow"), glow);
-    for (const [name, texture, unit] of [
-      ["uNoise", noise, 0],
-      ["uRoof", this.roof ?? this.blank, 1],
-      ...extra,
-    ] as const) {
+    for (const [name, texture, unit] of [["uNoise", noise, 0], ["uRoof", this.roof ?? this.blank, 1], ...extra] as const) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform1i(uniformOf(gl, program, name), unit);
@@ -188,7 +197,12 @@ export class WeatherPass {
     if (!area) return;
     const width = area.cols * ROOF_PER_CELL;
     const height = area.rows * ROOF_PER_CELL;
-    const roof = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
+    const roof = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
+      gl.LINEAR_MIPMAP_LINEAR,
+      gl.CLAMP_TO_EDGE,
+    );
     const program = (this.roofProgram ??= linkProgram(gl, ROOF_VERTEX, ROOF_FRAGMENT, "aCell"));
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, roof, 0);
@@ -211,7 +225,12 @@ export class WeatherPass {
   private noiseTexture(): WebGLTexture {
     const { gl } = this;
     const data = fogNoiseData(256, 8);
-    const texture = createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data), gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT);
+    const texture = createTexture(
+      gl,
+      () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
+      gl.LINEAR_MIPMAP_LINEAR,
+      gl.REPEAT,
+    );
     gl.generateMipmap(gl.TEXTURE_2D);
     return texture;
   }

@@ -49,12 +49,7 @@ export function ClearBattleDialog({ open, onClose }: { open: boolean; onClose: (
             </List>
           </div>
         </SimpleGrid>
-        <Checkbox
-          size="sm"
-          checked={keepTemplates}
-          onChange={(e) => setKeepTemplates(e.currentTarget.checked)}
-          label={t("clear.keepTemplates")}
-        />
+        <Checkbox size="sm" checked={keepTemplates} onChange={(e) => setKeepTemplates(e.currentTarget.checked)} label={t("clear.keepTemplates")} />
         <Group justify="flex-end" gap="sm">
           <Button size="sm" variant="default" onClick={onClose}>
             {t("common.cancel")}

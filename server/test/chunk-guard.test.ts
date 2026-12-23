@@ -54,9 +54,18 @@ describe("pedaços: limite no arquivo de sessão", () => {
   const many = <T>(value: T) => Object.fromEntries(Array.from({ length: LIMITS.terrainChunks + 1 }, (_, index) => [`${index},0`, value]));
 
   it("pedaços demais no arquivo: a mensagem fala do arquivo, não de pintar", () => {
-    assert.throws(() => parseTerrainChunks(many({ grass })), (error: Error) => /arquivo/i.test(error.message) && !/pintar/.test(error.message));
-    assert.throws(() => parseReliefChunks(many(reliefChunk)), (error: Error) => /arquivo/i.test(error.message) && !/pintar/.test(error.message));
-    assert.throws(() => parseFloorChunks(many(floorChunk)), (error: Error) => /arquivo/i.test(error.message) && !/pintar/.test(error.message));
+    assert.throws(
+      () => parseTerrainChunks(many({ grass })),
+      (error: Error) => /arquivo/i.test(error.message) && !/pintar/.test(error.message),
+    );
+    assert.throws(
+      () => parseReliefChunks(many(reliefChunk)),
+      (error: Error) => /arquivo/i.test(error.message) && !/pintar/.test(error.message),
+    );
+    assert.throws(
+      () => parseFloorChunks(many(floorChunk)),
+      (error: Error) => /arquivo/i.test(error.message) && !/pintar/.test(error.message),
+    );
   });
 });
 
@@ -74,7 +83,9 @@ describe("piso: retângulo gigante forjado", () => {
     const g = await gm();
     assert.ok((await act(g, "floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 1, y: 1 }, to: { x: 3, y: 3 } } })).ok);
     const started = performance.now();
-    assert.ok((await act(g, "floor:paint", { material: "erase", vertical: false, shape: { kind: "rect", from: { x: -9000, y: -9000 }, to: { x: 9000, y: 9000 } } })).ok);
+    assert.ok(
+      (await act(g, "floor:paint", { material: "erase", vertical: false, shape: { kind: "rect", from: { x: -9000, y: -9000 }, to: { x: 9000, y: 9000 } } })).ok,
+    );
     assert.ok(performance.now() - started < 500, `levou ${Math.round(performance.now() - started)} ms`);
     assert.equal(battle().floors, undefined);
   });

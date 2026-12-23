@@ -1,11 +1,5 @@
 import { useEffect, useRef } from "react";
-import {
-  groundRuns,
-  type BridgeKind,
-  type GeneratedScene,
-  type GroundKind,
-  type PropKind,
-} from "@rpg/shared";
+import { groundRuns, type BridgeKind, type GeneratedScene, type GroundKind, type PropKind } from "@rpg/shared";
 import { useT } from "../i18n";
 
 /** Tamanho máximo da prévia, em pixels de tela. */
@@ -112,8 +106,7 @@ function rockTones(scene: GeneratedScene): Uint8Array {
       for (let stepCol = -1; stepCol <= 1; stepCol++) {
         const nextCol = col + stepCol;
         const nextRow = row + stepRow;
-        if (nextCol < 0 || nextRow < 0 || nextCol >= cols || nextRow >= rows)
-          continue;
+        if (nextCol < 0 || nextRow < 0 || nextCol >= cols || nextRow >= rows) continue;
         const next = nextRow * cols + nextCol;
         if (steps[next] >= 0) continue;
         steps[next] = steps[index] + 1;
@@ -121,11 +114,7 @@ function rockTones(scene: GeneratedScene): Uint8Array {
       }
   }
   // Sem chão nenhum, tudo no primeiro tom.
-  return Uint8Array.from(steps, (distance) =>
-    distance < 0
-      ? 0
-      : ROCK_TONE_STEPS.filter((start) => distance >= start).length,
-  );
+  return Uint8Array.from(steps, (distance) => (distance < 0 ? 0 : ROCK_TONE_STEPS.filter((start) => distance >= start).length));
 }
 
 /**
@@ -133,17 +122,12 @@ function rockTones(scene: GeneratedScene): Uint8Array {
  * parede, a quina da casa de chão que a parede corta (a prévia pinta por casa;
  * a cena criada corta a pintura pelas paredes).
  */
-function paintRockAround(
-  context: CanvasRenderingContext2D,
-  scene: GeneratedScene,
-) {
+function paintRockAround(context: CanvasRenderingContext2D, scene: GeneratedScene) {
   const tones = rockTones(scene);
-  const toneAt = (col: number, row: number) =>
-    ROCK_TONES[tones[row * scene.cols + col]];
+  const toneAt = (col: number, row: number) => ROCK_TONES[tones[row * scene.cols + col]];
   // Passa da casa (contra o risco do fundo) só para o lado que também é
   // rocha: no chão vizinho, a sobra virava um ponto escuro.
-  const overlapToward = (col: number, row: number) =>
-    scene.walkable.get(col, row) ? 0 : SEAM_OVERLAP;
+  const overlapToward = (col: number, row: number) => (scene.walkable.get(col, row) ? 0 : SEAM_OVERLAP);
   for (let row = 0; row < scene.rows; row++)
     for (let col = 0; col < scene.cols; col++) {
       if (scene.walkable.get(col, row)) continue;
@@ -152,19 +136,12 @@ function paintRockAround(
       context.fillStyle = toneAt(col, row);
       context.fillRect(col, row, 1 + toRight, 1);
       context.fillRect(col, row, 1, 1 + toBelow);
-      if (toRight && toBelow)
-        context.fillRect(
-          col,
-          row,
-          1 + toRight,
-          1 + overlapToward(col + 1, row + 1),
-        );
+      if (toRight && toBelow) context.fillRect(col, row, 1 + toRight, 1 + overlapToward(col + 1, row + 1));
     }
   const rockAt = (x: number, y: number) => {
     const col = Math.floor(x);
     const row = Math.floor(y);
-    const inside =
-      col >= 0 && row >= 0 && col < scene.cols && row < scene.rows;
+    const inside = col >= 0 && row >= 0 && col < scene.cols && row < scene.rows;
     return inside && !scene.walkable.get(col, row) ? { col, row } : null;
   };
   const diagonals: {
@@ -184,10 +161,7 @@ function paintRockAround(
     };
     // A rocha fica do lado em que a casa logo atrás da parede não é chão.
     const ahead = rockAt(middle.x + normal.x * 0.6, middle.y + normal.y * 0.6);
-    const behind = rockAt(
-      middle.x - normal.x * 0.6,
-      middle.y - normal.y * 0.6,
-    );
+    const behind = rockAt(middle.x - normal.x * 0.6, middle.y - normal.y * 0.6);
     if (!ahead === !behind) continue;
     const side = ahead ? 1 : -1;
     const rockCell = ahead ?? behind;
@@ -202,12 +176,10 @@ function paintRockAround(
     context.lineTo(wall.from.col + offsetX, wall.from.row + offsetY);
     context.closePath();
     context.fill();
-    if (alongX !== 0 && alongY !== 0)
-      diagonals.push({ wall, towardFloor: { x: -offsetX, y: -offsetY } });
+    if (alongX !== 0 && alongY !== 0) diagonals.push({ wall, towardFloor: { x: -offsetX, y: -offsetY } });
   }
   // Depois de todas as faixas de rocha: a da parede vizinha pintaria por cima.
-  for (const { wall, towardFloor } of diagonals)
-    coverRockCorners(context, scene, wall, towardFloor);
+  for (const { wall, towardFloor } of diagonals) coverRockCorners(context, scene, wall, towardFloor);
 }
 
 /**
@@ -248,8 +220,7 @@ function coverRockCorners(
     };
     const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
     // A casa cortada é a do meio do pedaço; a do chão fica do lado do chão.
-    if (scene.walkable.get(Math.floor(middle.x), Math.floor(middle.y)))
-      continue;
+    if (scene.walkable.get(Math.floor(middle.x), Math.floor(middle.y))) continue;
     const floorCol = Math.floor(middle.x + sample.x);
     const floorRow = Math.floor(middle.y + sample.y);
     if (!scene.walkable.get(floorCol, floorRow)) continue;
@@ -271,9 +242,7 @@ function coverRockCorners(
 export function ScenePreview({ scene }: { scene: GeneratedScene }) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const cellPx = Math.floor(
-    Math.min(PREVIEW_WIDTH / scene.cols, PREVIEW_HEIGHT / scene.rows),
-  );
+  const cellPx = Math.floor(Math.min(PREVIEW_WIDTH / scene.cols, PREVIEW_HEIGHT / scene.rows));
   const width = scene.cols * cellPx;
   const height = scene.rows * cellPx;
 
@@ -321,15 +290,7 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
       if (hull) {
         context.fillStyle = HULL_COLOR;
         context.beginPath();
-        context.ellipse(
-          prop.col,
-          prop.row,
-          hull.length * prop.size,
-          hull.beam * prop.size,
-          (prop.rotation * Math.PI) / 180,
-          0,
-          Math.PI * 2,
-        );
+        context.ellipse(prop.col, prop.row, hull.length * prop.size, hull.beam * prop.size, (prop.rotation * Math.PI) / 180, 0, Math.PI * 2);
         context.fill();
         continue;
       }
@@ -360,10 +321,7 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
         for (let step = 0; step < STAIR_PREVIEW_STEPS; step++) {
           const angle = (step / STAIR_PREVIEW_STEPS) * Math.PI * 2;
           context.moveTo(first.x, first.y);
-          context.lineTo(
-            first.x + Math.cos(angle) * radius,
-            first.y + Math.sin(angle) * radius,
-          );
+          context.lineTo(first.x + Math.cos(angle) * radius, first.y + Math.sin(angle) * radius);
         }
       } else {
         for (const point of stair.points) context.lineTo(point.x, point.y);

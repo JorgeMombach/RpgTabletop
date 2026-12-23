@@ -22,7 +22,8 @@ export function requireDrawingInFrame(store: Store, points: number[]) {
   const { map } = store.game.battle;
   if (!map.frame) return;
   const cells: { x: number; y: number }[] = [];
-  for (let index = 0; index + 1 < points.length; index += 2) cells.push({ x: (points[index] - map.offsetX) / map.cellPx, y: (points[index + 1] - map.offsetY) / map.cellPx });
+  for (let index = 0; index + 1 < points.length; index += 2)
+    cells.push({ x: (points[index] - map.offsetX) / map.cellPx, y: (points[index + 1] - map.offsetY) / map.cellPx });
   requirePointsInFrame(store, cells);
 }
 

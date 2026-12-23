@@ -56,45 +56,22 @@ export function parseFloorChunks(raw: unknown): FloorChunks {
 function parsePoint(raw: unknown): { x: number; y: number } {
   if (!isRecord(raw)) fail("Piso inválido.");
   const { x, y } = raw;
-  if (
-    typeof x !== "number" ||
-    typeof y !== "number" ||
-    !Number.isFinite(x) ||
-    !Number.isFinite(y)
-  )
-    fail("Piso inválido.");
-  if (Math.abs(x) > LIMITS.gridCoord || Math.abs(y) > LIMITS.gridCoord)
-    fail("Piso inválido.");
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) fail("Piso inválido.");
+  if (Math.abs(x) > LIMITS.gridCoord || Math.abs(y) > LIMITS.gridCoord) fail("Piso inválido.");
   return { x, y };
 }
 
 function parseShape(raw: unknown): FloorShape {
   if (!isRecord(raw)) fail("Piso inválido.");
   if (raw.kind === "brush") {
-    const radius = requireNumber(
-      raw.radius,
-      "Tamanho do pincel",
-      LIMITS.terrainRadius.min,
-      LIMITS.terrainRadius.max,
-    );
+    const radius = requireNumber(raw.radius, "Tamanho do pincel", LIMITS.terrainRadius.min, LIMITS.terrainRadius.max);
     const points = raw.points;
-    if (!Array.isArray(points) || points.length < 2 || points.length % 2 !== 0)
-      fail("Piso inválido.");
-    if (points.length > LIMITS.terrainStrokePoints * 2)
-      fail("Pincelada longa demais: solte e continue pintando.");
-    if (
-      !points.every(
-        (n): n is number =>
-          typeof n === "number" &&
-          Number.isFinite(n) &&
-          Math.abs(n) <= LIMITS.gridCoord,
-      )
-    )
-      fail("Piso inválido.");
+    if (!Array.isArray(points) || points.length < 2 || points.length % 2 !== 0) fail("Piso inválido.");
+    if (points.length > LIMITS.terrainStrokePoints * 2) fail("Pincelada longa demais: solte e continue pintando.");
+    if (!points.every((n): n is number => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= LIMITS.gridCoord)) fail("Piso inválido.");
     return { kind: "brush", radius, points };
   }
-  if (raw.kind === "rect")
-    return { kind: "rect", from: parsePoint(raw.from), to: parsePoint(raw.to) };
+  if (raw.kind === "rect") return { kind: "rect", from: parsePoint(raw.from), to: parsePoint(raw.to) };
   if (raw.kind === "room") return { kind: "room", at: parsePoint(raw.at) };
   fail("Piso inválido.");
 }
@@ -120,8 +97,7 @@ function parseStroke(raw: unknown): FloorStroke {
 
 /** Guarda o piso novo da cena (sem campo quando vazio) depois de conferir o limite de pedaços. */
 function commit(store: Store, next: FloorChunks, changed: Iterable<string>) {
-  if (Object.keys(next).length > LIMITS.terrainChunks)
-    fail("Limite de piso na cena: apague uma parte antes de pintar mais.");
+  if (Object.keys(next).length > LIMITS.terrainChunks) fail("Limite de piso na cena: apague uma parte antes de pintar mais.");
   const { battle } = store.game;
   if (Object.keys(next).length > 0) battle.floors = next;
   else delete battle.floors;

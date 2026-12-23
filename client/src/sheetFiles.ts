@@ -27,7 +27,15 @@ function fileOf(kind: SheetKind, items: SheetFile["items"]): SheetFile {
 
 /** Baixa a ficha de personagens (aliados, invocações, pets). `gm`: com as notas do mestre. */
 export async function downloadCharacters(list: Combatant[], label: string, gm: boolean) {
-  await saveJson(sheetFileName(label), JSON.stringify(fileOf("characters", list.map((c) => characterSheet(c, gm)))));
+  await saveJson(
+    sheetFileName(label),
+    JSON.stringify(
+      fileOf(
+        "characters",
+        list.map((c) => characterSheet(c, gm)),
+      ),
+    ),
+  );
 }
 
 /** Baixa monstros como modelos do bestiário (do bestiário ou mobs e NPCs do mapa). */
@@ -80,6 +88,12 @@ export async function importSheets(file: unknown, items: SheetCheckItem[], choic
   }
   const res = await act("sheets:import", { file, choices });
   if (!res.ok) return false;
-  toast({ kind: "success", text: changed === 1 ? t("sheetFile.importedOne", { name: items.find((i) => i.status !== "same" && choices[i.sheet.id] !== "skip")!.sheet.name }) : t("sheetFile.importedMany", { n: changed }) });
+  toast({
+    kind: "success",
+    text:
+      changed === 1
+        ? t("sheetFile.importedOne", { name: items.find((i) => i.status !== "same" && choices[i.sheet.id] !== "skip")!.sheet.name })
+        : t("sheetFile.importedMany", { n: changed }),
+  });
   return true;
 }

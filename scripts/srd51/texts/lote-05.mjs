@@ -1,10 +1,52 @@
 // Lote 5 das habilidades (Passo 12, fase C): Bode a Orca. Formato em scripts/srd51/details.mjs.
-import { ABYSSAL, ADAMANTINE, amphibious, ANY_ONE, charge, coldSilver, devilSight, FIRE_POISON, hearingSmell, holdBreath, INFERNAL, keen, magicRes, magicWeapons, multi, NONMAGICAL, pack, POISON, sight, SILVER, waterBreathing } from "./_comum.mjs";
+import {
+  ABYSSAL,
+  ADAMANTINE,
+  amphibious,
+  ANY_ONE,
+  charge,
+  coldSilver,
+  devilSight,
+  FIRE_POISON,
+  hearingSmell,
+  holdBreath,
+  INFERNAL,
+  keen,
+  magicRes,
+  magicWeapons,
+  multi,
+  NONMAGICAL,
+  pack,
+  POISON,
+  sight,
+  SILVER,
+  waterBreathing,
+} from "./_comum.mjs";
 
-const SURE_FOOTED = (pt, es) => ["Passo Firme", `${pt} tem vantagem em testes de resistência de Força e Destreza contra efeitos que o derrubariam.`, "Pies firmes", `${es} tiene ventaja en las tiradas de salvación de Fuerza y Destreza contra efectos que la derribarían.`];
-const STONE_CAMO = (pt, es) => ["Camuflagem nas Pedras", `${pt} tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.`, "Camuflaje en la piedra", `${es} tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso.`];
-const BLOOD_FRENZY = ["Frenesi Sanguinário", "O tubarão tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.", "Frenesí sanguinario", "El tiburón tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe."];
-const ECHO = ["Ecolocalização", "A orca não pode usar a percepção às cegas enquanto estiver surda.", "Ecolocalización", "La orca no puede usar su vista ciega mientras esté ensordecida."];
+const SURE_FOOTED = (pt, es) => [
+  "Passo Firme",
+  `${pt} tem vantagem em testes de resistência de Força e Destreza contra efeitos que o derrubariam.`,
+  "Pies firmes",
+  `${es} tiene ventaja en las tiradas de salvación de Fuerza y Destreza contra efectos que la derribarían.`,
+];
+const STONE_CAMO = (pt, es) => [
+  "Camuflagem nas Pedras",
+  `${pt} tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.`,
+  "Camuflaje en la piedra",
+  `${es} tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso.`,
+];
+const BLOOD_FRENZY = [
+  "Frenesi Sanguinário",
+  "O tubarão tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.",
+  "Frenesí sanguinario",
+  "El tiburón tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe.",
+];
+const ECHO = [
+  "Ecolocalização",
+  "A orca não pode usar a percepção às cegas enquanto estiver surda.",
+  "Ecolocalización",
+  "La orca no puede usar su vista ciega mientras esté ensordecida.",
+];
 const CREATOR_LANG = ["entende os idiomas do seu criador mas não fala", "entiende los idiomas de su creador pero no habla"];
 const DEMON_RES = ["frio, fogo, elétrico; " + NONMAGICAL[0], "frío, fuego, relámpago; " + NONMAGICAL[1]];
 
@@ -17,7 +59,14 @@ export default {
   },
   goblin: {
     lang: ["Comum, Goblin", "Común, goblin"],
-    t: { "nimble-escape": ["Fuga Ágil", "O goblin pode usar a ação Desengajar ou Esconder como ação bônus em cada um dos seus turnos.", "Huida ágil", "El goblin puede usar la acción de Destrabarse o Esconderse como acción adicional en cada uno de sus turnos."] },
+    t: {
+      "nimble-escape": [
+        "Fuga Ágil",
+        "O goblin pode usar a ação Desengajar ou Esconder como ação bônus em cada um dos seus turnos.",
+        "Huida ágil",
+        "El goblin puede usar la acción de Destrabarse o Esconderse como acción adicional en cada uno de sus turnos.",
+      ],
+    },
   },
   gorgon: {
     t: {
@@ -40,14 +89,24 @@ export default {
   "gray-ooze": {
     res: ["ácido, frio, fogo", "ácido, frío, fuego"],
     t: {
-      amorphous: ["Amorfo", "O limo pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.", "Amorfo", "El cieno puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse."],
+      amorphous: [
+        "Amorfo",
+        "O limo pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.",
+        "Amorfo",
+        "El cieno puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse.",
+      ],
       "corrode-metal": [
         "Corroer Metal",
         "Qualquer arma não mágica de metal que acerte o limo é corroída. Depois de causar o dano, a arma sofre uma penalidade permanente e cumulativa de -1 nas jogadas de dano. Se a penalidade chegar a -5, a arma é destruída. Munição não mágica de metal que acerte o limo é destruída depois de causar o dano.\nO limo consegue corroer 5 cm de metal não mágico em 1 rodada.",
         "Corroer metal",
         "Cualquier arma no mágica de metal que impacte al cieno se corroe. Tras infligir el daño, el arma sufre un penalizador permanente y acumulativo de -1 a las tiradas de daño. Si el penalizador llega a -5, el arma se destruye. La munición no mágica de metal que impacte al cieno se destruye tras infligir el daño.\nEl cieno puede corroer 5 cm de metal no mágico en 1 asalto.",
       ],
-      "false-appearance": ["Falsa Aparência", "Enquanto fica imóvel, o limo é indistinguível de uma poça oleosa ou de uma pedra molhada.", "Apariencia falsa", "Mientras permanece inmóvil, el cieno es indistinguible de un charco aceitoso o de una roca mojada."],
+      "false-appearance": [
+        "Falsa Aparência",
+        "Enquanto fica imóvel, o limo é indistinguível de uma poça oleosa ou de uma pedra molhada.",
+        "Apariencia falsa",
+        "Mientras permanece inmóvil, el cieno es indistinguible de un charco aceitoso o de una roca mojada.",
+      ],
     },
   },
   "green-hag": {
@@ -60,7 +119,12 @@ export default {
         "Lanzamiento de conjuros innato",
         "La aptitud mágica innata de la saga es Carisma (CD de salvación de conjuros 12). Puede lanzar de forma innata los siguientes conjuros sin necesidad de componentes materiales:\n\nA voluntad: luces danzantes, ilusión menor, burla cruel",
       ],
-      mimicry: ["Imitação", "A bruxa pode imitar sons de animais e vozes de humanoides. Quem ouvir os sons percebe que são imitações se passar num teste de Sabedoria (Intuição) CD 14.", "Imitación", "La saga puede imitar sonidos de animales y voces de humanoides. Quien oiga los sonidos se da cuenta de que son imitaciones si supera una prueba de Sabiduría (Perspicacia) CD 14."],
+      mimicry: [
+        "Imitação",
+        "A bruxa pode imitar sons de animais e vozes de humanoides. Quem ouvir os sons percebe que são imitações se passar num teste de Sabedoria (Intuição) CD 14.",
+        "Imitación",
+        "La saga puede imitar sonidos de animales y voces de humanoides. Quien oiga los sonidos se da cuenta de que son imitaciones si supera una prueba de Sabiduría (Perspicacia) CD 14.",
+      ],
     },
     a: {
       "illusory-appearance": [
@@ -80,7 +144,12 @@ export default {
   grick: {
     res: NONMAGICAL,
     t: { "stone-camouflage": STONE_CAMO("O grick", "El grick") },
-    a: { multiattack: multi("O grick faz um ataque com os tentáculos. Se acertar, pode fazer um ataque de bico contra o mesmo alvo.", "El grick hace un ataque con sus tentáculos. Si impacta, puede hacer un ataque de pico contra el mismo objetivo.") },
+    a: {
+      multiattack: multi(
+        "O grick faz um ataque com os tentáculos. Se acertar, pode fazer um ataque de bico contra o mesmo alvo.",
+        "El grick hace un ataque con sus tentáculos. Si impacta, puede hacer un ataque de pico contra el mismo objetivo.",
+      ),
+    },
   },
   griffon: {
     t: { "keen-sight": sight("O grifo", "El grifo") },
@@ -89,7 +158,12 @@ export default {
   grimlock: {
     lang: ["Dialeto Subterrâneo", "Infracomún"],
     t: {
-      "blind-senses": ["Sentidos Cegos", "O grimlock não pode usar a percepção às cegas enquanto estiver surdo e sem olfato.", "Sentidos ciegos", "El grimlock no puede usar su vista ciega mientras esté ensordecido y sin olfato."],
+      "blind-senses": [
+        "Sentidos Cegos",
+        "O grimlock não pode usar a percepção às cegas enquanto estiver surdo e sem olfato.",
+        "Sentidos ciegos",
+        "El grimlock no puede usar su vista ciega mientras esté ensordecido y sin olfato.",
+      ],
       "keen-hearing-and-smell": hearingSmell("O grimlock", "El grimlock"),
       "stone-camouflage": STONE_CAMO("O grimlock", "El grimlock"),
     },
@@ -99,7 +173,12 @@ export default {
     lang: ["Celestial, Comum", "Celestial, común"],
     imm: POISON,
     t: {
-      rejuvenation: ["Rejuvenescer", "Se morrer, a naga volta à vida em 1d6 dias e recupera todos os pontos de vida. Só a magia desejo pode impedir que este traço funcione.", "Rejuvenecimiento", "Si muere, la naga vuelve a la vida en 1d6 días y recupera todos sus puntos de golpe. Solo el conjuro deseo puede impedir que este rasgo funcione."],
+      rejuvenation: [
+        "Rejuvenescer",
+        "Se morrer, a naga volta à vida em 1d6 dias e recupera todos os pontos de vida. Só a magia desejo pode impedir que este traço funcione.",
+        "Rejuvenecimiento",
+        "Si muere, la naga vuelve a la vida en 1d6 días y recupera todos sus puntos de golpe. Solo el conjuro deseo puede impedir que este rasgo funcione.",
+      ],
       spellcasting: [
         "Conjuração",
         "A naga é uma conjuradora de 11º nível. Sua habilidade de conjuração é Sabedoria (CD de resistência de magia 16, +8 para acertar com ataques de magia), e ela só precisa de componentes verbais para conjurar. Tem as seguintes magias de clérigo preparadas:\n\n* Truques (à vontade): consertar, chama sagrada, taumaturgia\n* 1º nível (4 espaços): comando, curar ferimentos, escudo da fé\n* 2º nível (3 espaços): acalmar emoções, imobilizar pessoa\n* 3º nível (3 espaços): rogar maldição, clarividência\n* 4º nível (3 espaços): banimento, movimentação livre\n* 5º nível (2 espaços): coluna de chamas, missão\n* 6º nível (1 espaço): visão da verdade",
@@ -128,10 +207,20 @@ export default {
       ],
     },
     a: {
-      "cast-a-spell": ["Conjurar Magia", "A esfinge conjura uma magia da sua lista de magias preparadas, gastando um espaço de magia normalmente.", "Lanzar un conjuro", "La esfinge lanza un conjuro de su lista de conjuros preparados, gastando un espacio de conjuro de la forma normal."],
+      "cast-a-spell": [
+        "Conjurar Magia",
+        "A esfinge conjura uma magia da sua lista de magias preparadas, gastando um espaço de magia normalmente.",
+        "Lanzar un conjuro",
+        "La esfinge lanza un conjuro de su lista de conjuros preparados, gastando un espacio de conjuro de la forma normal.",
+      ],
       "claw-attack": ["Ataque de Garras", "A esfinge faz um ataque de garras.", "Ataque de garras", "La esfinge hace un ataque de garras."],
       multiattack: multi("A esfinge faz dois ataques de garras.", "La esfinge hace dos ataques de garras."),
-      teleport: ["Teletransporte", "A esfinge se teletransporta magicamente, com todo o equipamento que veste ou carrega, até 120 ft para um espaço desocupado que possa ver.", "Teletransporte", "La esfinge se teletransporta mágicamente, con todo el equipo que lleve puesto o encima, hasta 120 ft a un espacio desocupado que pueda ver."],
+      teleport: [
+        "Teletransporte",
+        "A esfinge se teletransporta magicamente, com todo o equipamento que veste ou carrega, até 120 ft para um espaço desocupado que possa ver.",
+        "Teletransporte",
+        "La esfinge se teletransporta mágicamente, con todo el equipo que lleve puesto o encima, hasta 120 ft a un espacio desocupado que pueda ver.",
+      ],
     },
   },
   harpy: {
@@ -175,7 +264,10 @@ export default {
     },
     a: { multiattack: multi("O hezrou faz três ataques: um de mordida e dois de garras.", "El hezrou hace tres ataques: uno de mordisco y dos de garras.") },
   },
-  "hill-giant": { lang: ["Gigante", "Gigante"], a: { multiattack: multi("O gigante faz dois ataques de clava grande.", "El gigante hace dos ataques de gran garrote.") } },
+  "hill-giant": {
+    lang: ["Gigante", "Gigante"],
+    a: { multiattack: multi("O gigante faz dois ataques de clava grande.", "El gigante hace dos ataques de gran garrote.") },
+  },
   hippogriff: {
     t: { "keen-sight": sight("O hipogrifo", "El hipogrifo") },
     a: { multiattack: multi("O hipogrifo faz dois ataques: um de bico e um de garras.", "El hipogrifo hace dos ataques: uno de pico y otro de garras.") },
@@ -225,10 +317,25 @@ export default {
         "Múltiples cabezas",
         "La hidra tiene cinco cabezas. Mientras tenga más de una, tiene ventaja en las tiradas de salvación para no quedar cegada, hechizada, ensordecida, asustada, aturdida ni inconsciente.\nCada vez que la hidra recibe 25 de daño o más en un solo turno, una de sus cabezas muere. Si mueren todas, la hidra muere.\nAl final de su turno, le crecen dos cabezas por cada una que haya muerto desde su último turno, salvo que haya recibido daño de fuego desde su último turno. La hidra recupera 10 puntos de golpe por cada cabeza que le crezca así.",
       ],
-      "reactive-heads": ["Cabeças Reativas", "Para cada cabeça além da primeira, a hidra ganha uma reação extra que só pode ser usada em ataques de oportunidade.", "Cabezas reactivas", "Por cada cabeza que tenga además de la primera, la hidra obtiene una reacción adicional que solo puede usar para ataques de oportunidad."],
-      wakeful: ["Sempre Alerta", "Enquanto a hidra dorme, pelo menos uma das cabeças está acordada.", "Siempre alerta", "Mientras la hidra duerme, al menos una de sus cabezas está despierta."],
+      "reactive-heads": [
+        "Cabeças Reativas",
+        "Para cada cabeça além da primeira, a hidra ganha uma reação extra que só pode ser usada em ataques de oportunidade.",
+        "Cabezas reactivas",
+        "Por cada cabeza que tenga además de la primera, la hidra obtiene una reacción adicional que solo puede usar para ataques de oportunidad.",
+      ],
+      wakeful: [
+        "Sempre Alerta",
+        "Enquanto a hidra dorme, pelo menos uma das cabeças está acordada.",
+        "Siempre alerta",
+        "Mientras la hidra duerme, al menos una de sus cabezas está despierta.",
+      ],
     },
-    a: { multiattack: multi("A hidra faz tantos ataques de mordida quanto o número de cabeças que tem.", "La hidra hace tantos ataques de mordisco como cabezas tenga.") },
+    a: {
+      multiattack: multi(
+        "A hidra faz tantos ataques de mordida quanto o número de cabeças que tem.",
+        "La hidra hace tantos ataques de mordisco como cabezas tenga.",
+      ),
+    },
   },
   hyena: { t: { "pack-tactics": pack("A hiena", "da hiena", "La hiena", "de la hiena") } },
   "ice-devil": {
@@ -237,7 +344,10 @@ export default {
     imm: FIRE_POISON,
     t: { "devils-sight": devilSight, "magic-resistance": magicRes("O diabo", "El diablo") },
     a: {
-      multiattack: multi("O diabo faz três ataques: um de mordida, um de garras e um de cauda.", "El diablo hace tres ataques: uno de mordisco, otro de garras y otro de cola."),
+      multiattack: multi(
+        "O diabo faz três ataques: um de mordida, um de garras e um de cauda.",
+        "El diablo hace tres ataques: uno de mordisco, otro de garras y otro de cola.",
+      ),
       "wall-of-ice": [
         "Muralha de Gelo",
         "O diabo cria magicamente uma muralha opaca de gelo numa superfície sólida que possa ver a até 60 ft. A muralha tem 30 cm de espessura e até 30 ft de comprimento e 10 ft de altura, ou é uma cúpula de até 20 ft de diâmetro.\nQuando a muralha aparece, cada criatura no espaço dela é empurrada para fora pelo caminho mais curto. A criatura escolhe de que lado da muralha fica, a menos que esteja incapacitada. Depois faz um teste de resistência de Destreza CD 17. Se falhar, sofre 35 (10d6) de dano de frio; se passar, metade.\nA muralha dura 1 minuto ou até o diabo ficar incapacitado ou morrer. Ela pode ser danificada e rompida; cada seção de 10 ft tem CA 5, 30 pontos de vida, vulnerabilidade a dano de fogo e imunidade a dano de ácido, frio, necrótico, veneno e psíquico. Se uma seção for destruída, deixa no lugar uma camada de ar gelado. Sempre que uma criatura termina de atravessar o ar gelado num turno, por vontade própria ou não, deve fazer um teste de resistência de Constituição CD 17. Se falhar, sofre 17 (5d6) de dano de frio; se passar, metade. O ar gelado some quando o resto da muralha desaparece.",
@@ -257,7 +367,12 @@ export default {
         "Estallido mortal",
         "Cuando el mefítico muere, estalla en una ráfaga de hielo afilado. Cada criatura a 5 ft o menos de él debe hacer una tirada de salvación de Destreza CD 10. Si falla, recibe 4 (1d8) de daño cortante; si la supera, la mitad.",
       ],
-      "false-appearance": ["Falsa Aparência", "Enquanto fica imóvel, o mefite é indistinguível de um caco de gelo comum.", "Apariencia falsa", "Mientras permanece inmóvil, el mefítico es indistinguible de un fragmento de hielo normal."],
+      "false-appearance": [
+        "Falsa Aparência",
+        "Enquanto fica imóvel, o mefite é indistinguível de um caco de gelo comum.",
+        "Apariencia falsa",
+        "Mientras permanece inmóvil, el mefítico es indistinguible de un fragmento de hielo normal.",
+      ],
       "innate-spellcasting-1day": [
         "Conjuração Inata (1/dia)",
         "O mefite pode conjurar *névoa obscurecente* de forma inata, sem precisar de componentes materiais. Sua habilidade de conjuração inata é Carisma.",
@@ -279,7 +394,12 @@ export default {
     res: coldSilver,
     imm: FIRE_POISON,
     t: {
-      "devils-sight": ["Visão do Diabo", "A escuridão mágica não atrapalha a visão no escuro do diabrete.", "Vista del diablo", "La oscuridad mágica no impide la visión en la oscuridad del diablillo."],
+      "devils-sight": [
+        "Visão do Diabo",
+        "A escuridão mágica não atrapalha a visão no escuro do diabrete.",
+        "Vista del diablo",
+        "La oscuridad mágica no impide la visión en la oscuridad del diablillo.",
+      ],
       "magic-resistance": magicRes("O diabrete", "El diablillo"),
       shapechanger: [
         "Metamorfo",
@@ -322,7 +442,12 @@ export default {
         "Absorción de fuego",
         "Cada vez que el gólem fuera a recibir daño de fuego, no recibe el daño y recupera tantos puntos de golpe como el daño de fuego infligido.",
       ],
-      "immutable-form": ["Forma Imutável", "O golem é imune a qualquer magia ou efeito que alteraria sua forma.", "Forma inmutable", "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma."],
+      "immutable-form": [
+        "Forma Imutável",
+        "O golem é imune a qualquer magia ou efeito que alteraria sua forma.",
+        "Forma inmutable",
+        "El gólem es inmune a cualquier conjuro o efecto que fuera a alterar su forma.",
+      ],
       "magic-resistance": magicRes("O golem", "El gólem"),
       "magic-weapons": magicWeapons("do golem", "del gólem"),
     },

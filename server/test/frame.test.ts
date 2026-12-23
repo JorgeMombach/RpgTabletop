@@ -70,12 +70,30 @@ describe("moldura da cena", () => {
     const gm = await freshGm();
     await withFrame(gm);
     outside(await act(gm, "prop:add", { kind: "tree", col: 11, row: 2 }));
-    outside(await act(gm, "prop:addMany", { items: [{ kind: "bush", col: 2, row: 2 }, { kind: "bush", col: 2, row: 9 }] }));
+    outside(
+      await act(gm, "prop:addMany", {
+        items: [
+          { kind: "bush", col: 2, row: 2 },
+          { kind: "bush", col: 2, row: 9 },
+        ],
+      }),
+    );
     outside(await act(gm, "maptorch:add", { col: 10.5, row: 2, style: "stick" }));
     outside(await act(gm, "chest:add", { col: 10, row: 2, style: "wood" }));
     outside(await act(gm, "wall:add", { from: { col: 2, row: 2 }, to: { col: 12, row: 2 } }));
     outside(await act(gm, "bridge:add", { from: { x: 2, y: 2 }, to: { x: 2, y: 9 }, width: 1, kind: "plank" }));
-    outside(await act(gm, "stair:add", { shape: "path", points: [{ x: 2, y: 2 }, { x: 11, y: 2 }], width: 1, material: "stone", exit: "up" }));
+    outside(
+      await act(gm, "stair:add", {
+        shape: "path",
+        points: [
+          { x: 2, y: 2 },
+          { x: 11, y: 2 },
+        ],
+        width: 1,
+        material: "stone",
+        exit: "up",
+      }),
+    );
     outside(await act(gm, "current:add", { points: [2, 2, 12, 2] }));
     outside(await act(gm, "effect:add", { name: "", preset: "fire", area: { kind: "sphere", origin: { col: 11, row: 2 }, angle: 0, feet: 10 } }));
     const { cellPx, offsetX, offsetY } = game().battle.map;
@@ -88,7 +106,18 @@ describe("moldura da cena", () => {
     ok(await act(gm, "chest:add", { col: 4, row: 4, style: "wood" }));
     ok(await act(gm, "wall:add", { from: { col: 1, row: 6 }, to: { col: 5, row: 6 } }));
     const [bridge] = ok(await act(gm, "bridge:add", { from: { x: 6, y: 1 }, to: { x: 6, y: 4 }, width: 1, kind: "plank" }));
-    ok(await act(gm, "stair:add", { shape: "path", points: [{ x: 7, y: 1 }, { x: 9, y: 1 }], width: 1, material: "stone", exit: "up" }));
+    ok(
+      await act(gm, "stair:add", {
+        shape: "path",
+        points: [
+          { x: 7, y: 1 },
+          { x: 9, y: 1 },
+        ],
+        width: 1,
+        material: "stone",
+        exit: "up",
+      }),
+    );
     ok(await act(gm, "current:add", { points: [1, 7, 4, 7] }));
     ok(await act(gm, "effect:add", { name: "", preset: "fire", area: { kind: "sphere", origin: { col: 5, row: 5 }, angle: 0, feet: 10 } }));
     ok(await act(gm, "draw:add", { kind: "arrow", points: [px(2), py(2), px(4), py(2)], color: "#ffffff", width: 3 }));

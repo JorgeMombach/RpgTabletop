@@ -155,8 +155,7 @@ interface LayerArt {
   grass?: boolean;
 }
 
-const SAND_COLOR =
-  "vec3(0.86, 0.74, 0.52) * (0.92 + 0.1 * (dot(w, vec3(0.333)) - 0.5))";
+const SAND_COLOR = "vec3(0.86, 0.74, 0.52) * (0.92 + 0.1 * (dot(w, vec3(0.333)) - 0.5))";
 
 const LAYER_ART: Record<TerrainId, LayerArt> = {
   grass: {

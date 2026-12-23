@@ -91,15 +91,25 @@ describe("busca de ações: cobertura do sistema", () => {
       for (const match of readFileSync(file, "utf8").matchAll(/\banchor="([a-z-]+)"/g)) anchors.add(match[1]);
     }
     const reached = new Set<string>(COMMANDS.flatMap((command) => ("panel" in command ? [command.panel.anchor] : [])));
-    assert.deepEqual([...anchors].filter((anchor) => !reached.has(anchor)), []);
-    assert.deepEqual([...reached].filter((anchor) => !anchors.has(anchor)), [], "comando leva a um painel que não existe");
+    assert.deepEqual(
+      [...anchors].filter((anchor) => !reached.has(anchor)),
+      [],
+    );
+    assert.deepEqual(
+      [...reached].filter((anchor) => !anchors.has(anchor)),
+      [],
+      "comando leva a um painel que não existe",
+    );
   });
 
   it("toda ferramenta do mapa tem comando (menos a calibração, que é um passo do painel Mapa)", () => {
     const source = readFileSync(join(CLIENT_SRC, "map", "mapTool.ts"), "utf8");
     const tools = [...source.matchAll(/"([a-z]+)"/g)].map((match) => match[1]).filter((tool) => tool !== "calibrate");
     const withCommand = new Set<string>(COMMANDS.flatMap((command) => ("tool" in command ? [command.tool] : [])));
-    assert.deepEqual(tools.filter((tool) => !withCommand.has(tool)), []);
+    assert.deepEqual(
+      tools.filter((tool) => !withCommand.has(tool)),
+      [],
+    );
   });
 });
 
@@ -108,7 +118,10 @@ describe("modos do mestre: onde mora cada painel", () => {
   const gmPanels = COMMANDS.flatMap((command) => ("panel" in command && "gm" in command && command.gm ? [command.panel.anchor] : []));
 
   it("todo painel do mestre tem casa, e toda casa é uma aba do modo dela", () => {
-    assert.deepEqual(gmPanels.filter((anchor) => !PANEL_HOMES[anchor]), []);
+    assert.deepEqual(
+      gmPanels.filter((anchor) => !PANEL_HOMES[anchor]),
+      [],
+    );
     for (const [anchor, homes] of Object.entries(PANEL_HOMES)) {
       for (const home of homes) assert.ok(MODE_TABS[home.mode].includes(home.tab), `${anchor}: aba ${home.tab} não é do modo ${home.mode}`);
     }
@@ -116,7 +129,10 @@ describe("modos do mestre: onde mora cada painel", () => {
 
   it("casa sem comando não existe (âncora antiga, painel removido)", () => {
     const panels = new Set<string>(COMMANDS.flatMap((command) => ("panel" in command ? [command.panel.anchor] : [])));
-    assert.deepEqual(Object.keys(PANEL_HOMES).filter((anchor) => !panels.has(anchor)), []);
+    assert.deepEqual(
+      Object.keys(PANEL_HOMES).filter((anchor) => !panels.has(anchor)),
+      [],
+    );
   });
 
   it("Tabelas fica no modo aberto; o resto vai para a casa dele", () => {

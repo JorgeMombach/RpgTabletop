@@ -66,7 +66,10 @@ export const wallHandlers: HandlerMap = {
     const { battle } = store.game;
     if (payload?.door === true && payload.window === true) fail("Escolha porta ou janela, não as duas.");
     const wall: Wall = { id: randomUUID(), ...parseWall({ from: payload?.from, to: payload?.to, thickness: payload?.thickness, style: payload?.style }) };
-    requirePointsInFrame(store, [{ x: wall.from.col, y: wall.from.row }, { x: wall.to.col, y: wall.to.row }]);
+    requirePointsInFrame(store, [
+      { x: wall.from.col, y: wall.from.row },
+      { x: wall.to.col, y: wall.to.row },
+    ]);
     if (payload.door === true) wall.door = { open: false };
     if (payload.window === true) wall.window = {};
     // Porta e janela por cima de paredes alinhadas cortam essas paredes (docs/design/paredes.md).
@@ -88,7 +91,8 @@ export const wallHandlers: HandlerMap = {
     requireGm(player);
     const raw = payload?.points;
     const coord = (n: unknown) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= LIMITS.gridCoord;
-    if (!Array.isArray(raw) || raw.length < 2 || raw.length % 2 !== 0 || raw.length > LIMITS.eraserNumbers || !raw.every(coord)) fail("Caminho da borracha inválido.");
+    if (!Array.isArray(raw) || raw.length < 2 || raw.length % 2 !== 0 || raw.length > LIMITS.eraserNumbers || !raw.every(coord))
+      fail("Caminho da borracha inválido.");
     const { min, max } = LIMITS.wallEraserRadius;
     const radius = requireNumber(payload.radius, "Tamanho da borracha", min, max);
     const path = pathOf(raw);

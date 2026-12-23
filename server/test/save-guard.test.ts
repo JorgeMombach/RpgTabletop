@@ -1,7 +1,53 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { BRIDGE_KINDS, encodeLayer, FLOOR_MATERIALS, FRAME_STYLES, MAP_TORCH_COLORS, MAP_TORCH_STYLES, PROP_KINDS, STAIR_MATERIALS, STAIR_SHAPES, TABLE_STYLES, TERRAINS, WALL_STYLES, WEATHERS, type TableStyle, type WeatherId } from "@rpg/shared";
-import type { BossPhase, Combatant, FogState, Door, Drawing, InventoryItem, MapChest, MapProp, Bridge, Stair, MapTorch, GameState, Resource, Scene, StoredScene, LogEntry, MapEffect, MobTemplate, SavedAttack, Spell, TableRules, WeatherState, Wall, WallWindow, RollTable, TableLoot, GameClock, JournalEntry, WaterCurrent } from "@rpg/shared";
+import {
+  BRIDGE_KINDS,
+  encodeLayer,
+  FLOOR_MATERIALS,
+  FRAME_STYLES,
+  MAP_TORCH_COLORS,
+  MAP_TORCH_STYLES,
+  PROP_KINDS,
+  STAIR_MATERIALS,
+  STAIR_SHAPES,
+  TABLE_STYLES,
+  TERRAINS,
+  WALL_STYLES,
+  WEATHERS,
+  type TableStyle,
+  type WeatherId,
+} from "@rpg/shared";
+import type {
+  BossPhase,
+  Combatant,
+  FogState,
+  Door,
+  Drawing,
+  InventoryItem,
+  MapChest,
+  MapProp,
+  Bridge,
+  Stair,
+  MapTorch,
+  GameState,
+  Resource,
+  Scene,
+  StoredScene,
+  LogEntry,
+  MapEffect,
+  MobTemplate,
+  SavedAttack,
+  Spell,
+  TableRules,
+  WeatherState,
+  Wall,
+  WallWindow,
+  RollTable,
+  TableLoot,
+  GameClock,
+  JournalEntry,
+  WaterCurrent,
+} from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { useServer } from "./helpers";
 
@@ -41,14 +87,27 @@ function fullGame(playerId: string, gmId: string): GameState {
     pos: { col: 2, row: 3 },
     initiative: 18,
     initRoll: 17,
-    spellSlots: { 1: { max: 3, used: 1 }, 2: { max: 2, used: 0 }, 3: { max: 0, used: 0 }, 4: { max: 0, used: 0 }, 5: { max: 0, used: 0 }, 6: { max: 0, used: 0 }, 7: { max: 0, used: 0 }, 8: { max: 0, used: 0 }, 9: { max: 0, used: 0 } },
+    spellSlots: {
+      1: { max: 3, used: 1 },
+      2: { max: 2, used: 0 },
+      3: { max: 0, used: 0 },
+      4: { max: 0, used: 0 },
+      5: { max: 0, used: 0 },
+      6: { max: 0, used: 0 },
+      7: { max: 0, used: 0 },
+      8: { max: 0, used: 0 },
+      9: { max: 0, used: 0 },
+    },
     spells: [spell],
     resources: [
       { id: "r1", name: "Fúria", max: 3, used: 1, recharge: "long" },
       { id: "r2", name: "Sopro de fogo", max: 1, used: 1, recharge: "dice", rechargeOn: 5, damage: "6d6" } satisfies Required<Resource>,
     ],
     attacks: [{ id: "a1", name: "Machado grande", bonus: 5, damage: "1d12+3" }],
-    inventory: [{ id: "i1", name: "Corda (15 m)", qty: 1, note: "de seda" }, { id: "i2", name: "Adaga", qty: 2, note: "de prata", bonus: 4, damage: "1d4+2", element: "perfuracao", wielded: true } satisfies Required<InventoryItem>],
+    inventory: [
+      { id: "i1", name: "Corda (15 m)", qty: 1, note: "de seda" },
+      { id: "i2", name: "Adaga", qty: 2, note: "de prata", bonus: 4, damage: "1d4+2", element: "perfuracao", wielded: true } satisfies Required<InventoryItem>,
+    ],
     coins: { pp: 1, gp: 25, ep: 0, sp: 7, cp: 30 },
     rolls: [{ id: "r1", name: "Furtividade", expr: "2d20kh1+7" }],
     conditions: [
@@ -68,11 +127,79 @@ function fullGame(playerId: string, gmId: string): GameState {
     summonConcentration: true,
     summonRounds: 10,
   };
-  const lia: Combatant = { id: "lia", name: "Lia", type: "ally", ownerId: playerId, hp: 15, hpMax: 15, dexMod: 3, color: "#c94a52", pos: null, initiative: 12, initRoll: 9, conditions: [] };
-  const lich: Combatant = { id: "lich", name: "Lich", type: "mob", templateId: "t1", hp: 90, hpMax: 135, dexMod: 3, color: "#7a5ba3", pos: { col: 8, row: 8 }, initiative: 20, initRoll: 17, conditions: [] };
-  const sombra: Required<Combatant> = { ...thorin, id: "sombra", name: "Sombra", type: "mob", ownerId: gmId, hidden: true, summonerId: "lich", size: "huge", pos: { col: 10, row: 8 }, initiative: null, initRoll: null };
-  const guarda: Combatant = { id: "guarda", name: "Guarda", type: "npc", hp: 11, hpMax: 11, dexMod: 0, color: "#4fae8c", pos: { col: 1, row: 1 }, initiative: 5, initRoll: 5, conditions: [], hidden: true };
-  const template: Required<MobTemplate> = { id: "t1", name: "Lich", hpMax: 135, dexMod: 3, ac: 17, abilities: { int: 20, wis: 14 }, size: "large", color: "#7a5ba3", avatar: PNG, description: "Mago morto-vivo de manto puído.", notes: "Filactéria escondida", animal: true, boss: true, phases: [{ hpMax: 80, name: "Lich desesperado", ac: 15 } satisfies Required<BossPhase>], attacks: [{ id: "ta1", name: "Toque gélido", bonus: 12, damage: "3d6", element: "frio" } satisfies Required<SavedAttack>], source: "srd:lich" };
+  const lia: Combatant = {
+    id: "lia",
+    name: "Lia",
+    type: "ally",
+    ownerId: playerId,
+    hp: 15,
+    hpMax: 15,
+    dexMod: 3,
+    color: "#c94a52",
+    pos: null,
+    initiative: 12,
+    initRoll: 9,
+    conditions: [],
+  };
+  const lich: Combatant = {
+    id: "lich",
+    name: "Lich",
+    type: "mob",
+    templateId: "t1",
+    hp: 90,
+    hpMax: 135,
+    dexMod: 3,
+    color: "#7a5ba3",
+    pos: { col: 8, row: 8 },
+    initiative: 20,
+    initRoll: 17,
+    conditions: [],
+  };
+  const sombra: Required<Combatant> = {
+    ...thorin,
+    id: "sombra",
+    name: "Sombra",
+    type: "mob",
+    ownerId: gmId,
+    hidden: true,
+    summonerId: "lich",
+    size: "huge",
+    pos: { col: 10, row: 8 },
+    initiative: null,
+    initRoll: null,
+  };
+  const guarda: Combatant = {
+    id: "guarda",
+    name: "Guarda",
+    type: "npc",
+    hp: 11,
+    hpMax: 11,
+    dexMod: 0,
+    color: "#4fae8c",
+    pos: { col: 1, row: 1 },
+    initiative: 5,
+    initRoll: 5,
+    conditions: [],
+    hidden: true,
+  };
+  const template: Required<MobTemplate> = {
+    id: "t1",
+    name: "Lich",
+    hpMax: 135,
+    dexMod: 3,
+    ac: 17,
+    abilities: { int: 20, wis: 14 },
+    size: "large",
+    color: "#7a5ba3",
+    avatar: PNG,
+    description: "Mago morto-vivo de manto puído.",
+    notes: "Filactéria escondida",
+    animal: true,
+    boss: true,
+    phases: [{ hpMax: 80, name: "Lich desesperado", ac: 15 } satisfies Required<BossPhase>],
+    attacks: [{ id: "ta1", name: "Toque gélido", bonus: 12, damage: "3d6", element: "frio" } satisfies Required<SavedAttack>],
+    source: "srd:lich",
+  };
   const effect: Required<MapEffect> = {
     id: "e1",
     name: "Graxa em chamas",
@@ -85,7 +212,16 @@ function fullGame(playerId: string, gmId: string): GameState {
     concentration: true,
     damage: { dice: "2d6", type: "fogo" },
     active: false,
-    revertTo: { name: "Graxa", preset: "grease", color: "#3b3a2a", ownerId: playerId, casterId: "lia", rounds: null, concentration: false, damage: { dice: "1d4", type: "" } },
+    revertTo: {
+      name: "Graxa",
+      preset: "grease",
+      color: "#3b3a2a",
+      ownerId: playerId,
+      casterId: "lia",
+      rounds: null,
+      concentration: false,
+      damage: { dice: "1d4", type: "" },
+    },
     followId: "thorin",
     cells: [1, 1, 2, 1],
   };
@@ -132,16 +268,42 @@ function fullGame(playerId: string, gmId: string): GameState {
     applied: ["lia"],
   };
   // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar); cena fechada: luz de noite, mesmo com lua.
-  const weather: Required<WeatherState> = { kind: "storm", intensity: 0.8, wind: -20, minutes: 21 * 60 + 15, moon: true, indoor: true, light: "night", startedAt: 1_790_000_000_000 };
+  const weather: Required<WeatherState> = {
+    kind: "storm",
+    intensity: 0.8,
+    wind: -20,
+    minutes: 21 * 60 + 15,
+    moon: true,
+    indoor: true,
+    light: "night",
+    startedAt: 1_790_000_000_000,
+  };
   const battle: Required<GameState["battle"]> = {
-    map: { image: PNG, imageVersion: 3, showGrid: false, cellPx: 70, offsetX: 5, offsetY: -5, feetPerCell: 5, rotation: 90, imageScale: 1.5, wallStyle: "wood", tableStyle: "slate", gridColor: "#d8b47a", grid: "hexCols", frame: { cols: 30, rows: 20, style: "iron" } },
+    map: {
+      image: PNG,
+      imageVersion: 3,
+      showGrid: false,
+      cellPx: 70,
+      offsetX: 5,
+      offsetY: -5,
+      feetPerCell: 5,
+      rotation: 90,
+      imageScale: 1.5,
+      wallStyle: "wood",
+      tableStyle: "slate",
+      gridColor: "#d8b47a",
+      grid: "hexCols",
+      frame: { cols: 30, rows: 20, style: "iron" },
+    },
     mobs: [lich, sombra],
     npcs: [guarda],
     combat: { active: true, round: 2, turnIndex: 1, order: ["lich", "thorin", "lia"], turn: 4 },
     // Pedido e reações valem só no turno: não vão no arquivo. O modo fora de combate vai.
     rolls: { request: null, reactions: [], outside: "locked" },
     effects: [effect],
-    drawings: [{ id: "d1", kind: "arrow", points: [10, 20.5, 300, 140], color: "#c94a52", width: 4, hidden: true, authorId: playerId } satisfies Required<Drawing>],
+    drawings: [
+      { id: "d1", kind: "arrow", points: [10, 20.5, 300, 140], color: "#c94a52", width: 4, hidden: true, authorId: playerId } satisfies Required<Drawing>,
+    ],
     torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90 } satisfies Required<MapTorch>],
     chests: [
       {
@@ -162,15 +324,50 @@ function fullGame(playerId: string, gmId: string): GameState {
     ],
     walls: [
       { id: "w1", from: { col: 0, row: 0 }, to: { col: 4, row: 0 } },
-      { id: "w2", from: { col: 4, row: 0 }, to: { col: 4, row: 1 }, thickness: 0.6, door: { open: true, locked: true, secret: true } satisfies Required<Door>, style: "iron" } satisfies Omit<Required<Wall>, "window">,
-      { id: "w3", from: { col: 4, row: 1 }, to: { col: 4, row: 2 }, thickness: 0.3, window: { closed: true } satisfies Required<WallWindow>, style: "brick" } satisfies Omit<Required<Wall>, "door">,
+      {
+        id: "w2",
+        from: { col: 4, row: 0 },
+        to: { col: 4, row: 1 },
+        thickness: 0.6,
+        door: { open: true, locked: true, secret: true } satisfies Required<Door>,
+        style: "iron",
+      } satisfies Omit<Required<Wall>, "window">,
+      {
+        id: "w3",
+        from: { col: 4, row: 1 },
+        to: { col: 4, row: 2 },
+        thickness: 0.3,
+        window: { closed: true } satisfies Required<WallWindow>,
+        style: "brick",
+      } satisfies Omit<Required<Wall>, "door">,
     ],
     props: [{ id: "pr1", kind: "tree", col: 6.25, row: 3.5, size: 1.4, rotation: 30, seed: 1234, above: true, blocks: false } satisfies Required<MapProp>],
     bridges: [{ id: "br1", from: { x: 2, y: 3.5 }, to: { x: 8.25, y: 3.5 }, width: 2, kind: "stone" } satisfies Required<Bridge>],
-    stairs: [{ id: "st1", shape: "path", points: [{ x: 2, y: 2 }, { x: 6, y: 2 }, { x: 6, y: 5.5 }], width: 2, material: "stone", exit: "down" } satisfies Required<Stair>],
+    stairs: [
+      {
+        id: "st1",
+        shape: "path",
+        points: [
+          { x: 2, y: 2 },
+          { x: 6, y: 2 },
+          { x: 6, y: 5.5 },
+        ],
+        width: 2,
+        material: "stone",
+        exit: "down",
+      } satisfies Required<Stair>,
+    ],
     currents: [{ id: "c1", points: [1, 2.5, 3.25, 4] } satisfies Required<WaterCurrent>],
     weather,
-    fog: { enabled: true, revealed: { "2": [0, 4, 6, 9], "3": [0, 4] }, vision: true, explored: { "5": [1, 3] }, lastSeen: [{ id: "lich", name: "Lich", pos: { col: 8, row: 8 }, span: 2 }], range: 60, foundNpcs: ["guarda"] } satisfies Required<FogState>,
+    fog: {
+      enabled: true,
+      revealed: { "2": [0, 4, 6, 9], "3": [0, 4] },
+      vision: true,
+      explored: { "5": [1, 3] },
+      lastSeen: [{ id: "lich", name: "Lich", pos: { col: 8, row: 8 }, span: 2 }],
+      range: 60,
+      foundNpcs: ["guarda"],
+    } satisfies Required<FogState>,
     terrain: { "0,0": { grass: encodeLayer(new Uint8Array(1024).fill(200)), dirt: encodeLayer(new Uint8Array(1024).fill(55)) } },
     relief: { "0,0": encodeLayer(new Uint8Array(1024).fill(3)) },
     floors: { "0,0": encodeLayer(new Uint8Array(1024).fill(20)) },
@@ -187,7 +384,19 @@ function fullGame(playerId: string, gmId: string): GameState {
     torches: [],
     props: [{ id: "pr2", kind: "crates", col: 1, row: 1, size: 1, rotation: 0, seed: 5, above: false, blocks: true }],
     bridges: [{ id: "br2", from: { x: 1, y: 1 }, to: { x: 1, y: 5 }, width: 1, kind: "rope" }],
-    stairs: [{ id: "st2", shape: "ladder", points: [{ x: 3, y: 3 }, { x: 3, y: 1 }], width: 1, material: "wood", exit: "up" }],
+    stairs: [
+      {
+        id: "st2",
+        shape: "ladder",
+        points: [
+          { x: 3, y: 3 },
+          { x: 3, y: 1 },
+        ],
+        width: 1,
+        material: "wood",
+        exit: "up",
+      },
+    ],
     currents: [],
     chests: [],
     weather,
@@ -215,13 +424,28 @@ function fullGame(playerId: string, gmId: string): GameState {
         rows: [
           { weight: 1, loot: { kind: "coins", coin: "gp", amount: "3d6" } },
           { weight: 2, loot: { kind: "item", name: "Poção", qty: "1d2", note: "cura 2d4+2" } },
-          { weight: 1, loot: { kind: "weapon", name: "Machado", qty: "1", bonus: 5, damage: "1d8+3", note: "pesado" } satisfies Required<Extract<TableLoot, { kind: "weapon" }>> },
+          {
+            weight: 1,
+            loot: { kind: "weapon", name: "Machado", qty: "1", bonus: 5, damage: "1d8+3", note: "pesado" } satisfies Required<
+              Extract<TableLoot, { kind: "weapon" }>
+            >,
+          },
         ],
       },
     ],
     clock: { day: 12, minutes: 21 * 60 + 15, shown: true } satisfies Required<GameClock>,
     journal: [
-      { id: "dia-1", title: "Amuleto do barão", tag: "quest", text: "O barão paga 200 po.\n\nPista: capas verdes.", note: "O cocheiro é espião.", shared: true, done: true, day: 3, updatedAt: 1730000000000 } satisfies Required<JournalEntry>,
+      {
+        id: "dia-1",
+        title: "Amuleto do barão",
+        tag: "quest",
+        text: "O barão paga 200 po.\n\nPista: capas verdes.",
+        note: "O cocheiro é espião.",
+        shared: true,
+        done: true,
+        day: 3,
+        updatedAt: 1730000000000,
+      } satisfies Required<JournalEntry>,
       { id: "dia-2", title: "Torre de Kesh", tag: "place", text: "", updatedAt: 1730000000001 },
     ],
     rules: { moveOnTurn: true, summonOnTurn: true, effectOnTurn: true, hideFoeHits: true, darkReminder: true } satisfies Required<TableRules>,
@@ -271,16 +495,42 @@ describe("proteção do arquivo de sessão", () => {
         ...(style === "sconce" && { facing: 180 }),
       })),
     );
-    battle.props = PROP_KINDS.map((kind, index) => ({ id: `p-${kind}`, kind, col: index + 0.5, row: 12.5, size: 1, rotation: 0, seed: index, above: false, blocks: true }));
+    battle.props = PROP_KINDS.map((kind, index) => ({
+      id: `p-${kind}`,
+      kind,
+      col: index + 0.5,
+      row: 12.5,
+      size: 1,
+      rotation: 0,
+      seed: index,
+      above: false,
+      blocks: true,
+    }));
     battle.bridges = BRIDGE_KINDS.map((kind, index) => ({ id: `b-${kind}`, from: { x: 1, y: index * 3 + 1 }, to: { x: 6, y: index * 3 + 1 }, width: 2, kind }));
     // a escada de mão é sempre de madeira e com uma casa de largura
     battle.stairs = STAIR_SHAPES.flatMap((shape, shapeIndex) =>
-      (shape === "ladder" ? (["wood"] as const) : STAIR_MATERIALS).map((material, materialIndex) => ({ id: `s-${shape}-${material}`, shape, points: [{ x: shapeIndex * 4 + 1, y: materialIndex * 4 + 1 }, { x: shapeIndex * 4 + 3, y: materialIndex * 4 + 1 }], width: shape === "ladder" ? 1 : 2, material, exit: "up" as const })),
+      (shape === "ladder" ? (["wood"] as const) : STAIR_MATERIALS).map((material, materialIndex) => ({
+        id: `s-${shape}-${material}`,
+        shape,
+        points: [
+          { x: shapeIndex * 4 + 1, y: materialIndex * 4 + 1 },
+          { x: shapeIndex * 4 + 3, y: materialIndex * 4 + 1 },
+        ],
+        width: shape === "ladder" ? 1 : 2,
+        material,
+        exit: "up" as const,
+      })),
     );
-    battle.walls = WALL_STYLES.map((style, index) => ({ id: `w-${style}`, from: { col: index, row: 20 }, to: { col: index + 1, row: 20 }, thickness: 0.3, style }));
+    battle.walls = WALL_STYLES.map((style, index) => ({
+      id: `w-${style}`,
+      from: { col: index, row: 20 },
+      to: { col: index + 1, row: 20 },
+      thickness: 0.3,
+      style,
+    }));
     // todos os terrenos num pedaço (inclusive mar e neve) e todos os pisos, um em cada casa
     battle.terrain = { "0,0": Object.fromEntries(TERRAINS.map((terrain, index) => [terrain, encodeLayer(new Uint8Array(1024).fill(index * 20 + 10))])) };
-    battle.floors = { "0,0": encodeLayer(Uint8Array.from({ length: 1024 }, (_, index) => (index % (FLOOR_MATERIALS.length + 1)))) };
+    battle.floors = { "0,0": encodeLayer(Uint8Array.from({ length: 1024 }, (_, index) => index % (FLOOR_MATERIALS.length + 1))) };
     store.game = game;
     for (const kind of Object.keys(WEATHERS) as WeatherId[]) {
       for (const [index, frameStyle] of FRAME_STYLES.entries()) {

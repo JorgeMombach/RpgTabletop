@@ -128,7 +128,13 @@ describe("tokens", () => {
     assert.ok((await act(g, "token:move", { id: mobId, pos: { col: 5, row: 5 } })).ok);
 
     const s = await stateWhere(bia, (st) => st.battle.mobs[0]?.pos?.col === 5);
-    assert.deepEqual(s.allies.map((a) => a.pos), [{ col: 3, row: 4 }, { col: 9, row: 9 }]);
+    assert.deepEqual(
+      s.allies.map((a) => a.pos),
+      [
+        { col: 3, row: 4 },
+        { col: 9, row: 9 },
+      ],
+    );
 
     assert.ok((await act(ana, "token:move", { id: anaId, pos: null })).ok, "tirar do mapa");
   });

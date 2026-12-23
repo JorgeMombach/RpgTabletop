@@ -40,7 +40,11 @@ const text = (name: string, rows: (string | [number, string])[], id = name): Rol
 
 describe("sorteio das tabelas (módulo puro)", () => {
   it("o peso decide a faixa de cada linha; o dado é o comum quando a soma fecha", () => {
-    const t = text("Encontro", [[3, "Goblins"], [2, "Lobos"], [3, "Nada"]]);
+    const t = text("Encontro", [
+      [3, "Goblins"],
+      [2, "Lobos"],
+      [3, "Nada"],
+    ]);
     assert.equal(dieLabel(8), "d8");
     assert.equal(dieLabel(7), "1–7");
     assert.deepEqual(rollTable(t, [t], seq(1)), { die: "d8", value: 1, text: "Goblins" });
@@ -112,7 +116,10 @@ describe("tabelas aleatórias (mesa)", () => {
     assert.ok((await act(g, "table:upsert", { id, ...encounter, name: "Estrada do norte" })).ok);
     assert.equal(tables().find((t) => t.id === id)?.name, "Estrada do norte");
     assert.ok((await act(g, "table:remove", { id })).ok);
-    assert.equal(tables().some((t) => t.id === id), false);
+    assert.equal(
+      tables().some((t) => t.id === id),
+      false,
+    );
   });
 
   it("valida tudo antes de gravar", async () => {
@@ -148,16 +155,22 @@ describe("tabelas aleatórias (mesa)", () => {
     const shown = ctx.server.store.game.log.at(-1)!;
     assert.equal(shown.hidden, undefined);
     const st = await stateWhere(ana, (s) => s.log.some((e) => e.id === shown.id));
-    assert.equal(st.log.some((e) => e.id === hidden.id), false, "jogador não recebe a rolagem escondida");
+    assert.equal(
+      st.log.some((e) => e.id === hidden.id),
+      false,
+      "jogador não recebe a rolagem escondida",
+    );
   });
 
   it("rolar loot para o baú devolve o loot resolvido e registra só para o mestre", async () => {
     const g = await gm();
-    const loot = idOf(await act(g, "table:upsert", {
-      name: "Loot de goblin",
-      kind: "loot",
-      rows: [{ weight: 1, loot: { kind: "coins", coin: "cp", amount: "3" } }],
-    }));
+    const loot = idOf(
+      await act(g, "table:upsert", {
+        name: "Loot de goblin",
+        kind: "loot",
+        rows: [{ weight: 1, loot: { kind: "coins", coin: "cp", amount: "3" } }],
+      }),
+    );
     const textId = idOf(await act(g, "table:upsert", { ...encounter, name: "Só texto" }));
     type Res = { ok: boolean; loot?: LootInput[]; error?: string };
     const res: Res = await g.timeout(5000).emitWithAck("table:rollLoot", { tableId: loot, times: 3 });

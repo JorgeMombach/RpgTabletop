@@ -3,7 +3,12 @@ import { describe, it } from "node:test";
 import { blockersNear, lightBlockers, lightPolygon, stopAtWall, sunShadows, windowSunPatches, type Segment, type Wall } from "@rpg/shared";
 
 // Luz (docs/design/luz.md): o que segura a luz, o recorte de cada tocha pelas paredes e a sombra do sol.
-const wall = (from: [number, number], to: [number, number], extra: Partial<Wall> = {}): Wall => ({ id: `${from}-${to}`, from: { col: from[0], row: from[1] }, to: { col: to[0], row: to[1] }, ...extra });
+const wall = (from: [number, number], to: [number, number], extra: Partial<Wall> = {}): Wall => ({
+  id: `${from}-${to}`,
+  from: { col: from[0], row: from[1] },
+  to: { col: to[0], row: to[1] },
+  ...extra,
+});
 const points = (flat: number[]) => Array.from({ length: flat.length / 2 }, (_, index) => ({ x: flat[index * 2], y: flat[index * 2 + 1] }));
 
 describe("luz: geometria", () => {
@@ -33,7 +38,10 @@ describe("luz: geometria", () => {
     const polygon = points(lightPolygon({ x: 5, y: 5 }, 4, blockers));
     const past = polygon.filter((point) => point.y > 4 && point.y < 6 && point.x > 6.001);
     assert.deepEqual(past, []);
-    assert.ok(polygon.some((point) => point.x < 1.5), "do outro lado, vai até o alcance");
+    assert.ok(
+      polygon.some((point) => point.x < 1.5),
+      "do outro lado, vai até o alcance",
+    );
   });
 
   it("vazada não segura a luz", () => {

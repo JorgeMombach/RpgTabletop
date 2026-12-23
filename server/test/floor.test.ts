@@ -17,46 +17,25 @@ import {
 
 // Pisos (docs/design/pisos.md): um byte por ponto da grade fina (material e sentido), pintado por pincel, retângulo
 // ou cômodo fechado por paredes.
-const wall = (
-  id: string,
-  from: [number, number],
-  to: [number, number],
-  extra: Partial<Wall> = {},
-): Wall => ({
+const wall = (id: string, from: [number, number], to: [number, number], extra: Partial<Wall> = {}): Wall => ({
   id,
   from: { col: from[0], row: from[1] },
   to: { col: to[0], row: to[1] },
   ...extra,
 });
 /** Quadrado de paredes de (x0, y0) a (x1, y1). */
-const square = (
-  prefix: string,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  extra: Partial<Wall> = {},
-): Wall[] => [
+const square = (prefix: string, x0: number, y0: number, x1: number, y1: number, extra: Partial<Wall> = {}): Wall[] => [
   wall(`${prefix}a`, [x0, y0], [x1, y0], extra),
   wall(`${prefix}b`, [x1, y0], [x1, y1], extra),
   wall(`${prefix}c`, [x1, y1], [x0, y1], extra),
   wall(`${prefix}d`, [x0, y1], [x0, y0], extra),
 ];
-const brush = (
-  material: FloorStroke["material"],
-  x: number,
-  y: number,
-  radius = 1,
-): FloorStroke => ({
+const brush = (material: FloorStroke["material"], x: number, y: number, radius = 1): FloorStroke => ({
   material,
   vertical: false,
   shape: { kind: "brush", radius, points: [x, y] },
 });
-const room = (
-  material: FloorStroke["material"],
-  x: number,
-  y: number,
-): FloorStroke => ({
+const room = (material: FloorStroke["material"], x: number, y: number): FloorStroke => ({
   material,
   vertical: false,
   shape: { kind: "room", at: { x, y } },
@@ -144,57 +123,31 @@ describe("piso: contas", () => {
   });
 
   it("fora de lugar fechado: null e nada muda", () => {
-    const walls = [
-      wall("a", [0, 0], [4, 0]),
-      wall("b", [4, 0], [4, 3]),
-      wall("d", [0, 3], [0, 0]),
-    ];
+    const walls = [wall("a", [0, 0], [4, 0]), wall("b", [4, 0], [4, 3]), wall("d", [0, 3], [0, 0])];
     const chunks: FloorChunks = {};
-    assert.equal(
-      paintFloor(chunks, room("plank", 2, 1.5), walls, "stone"),
-      null,
-    );
+    assert.equal(paintFloor(chunks, room("plank", 2, 1.5), walls, "stone"), null);
     assert.deepEqual(chunks, {});
   });
 
   it("cômodo solto dentro do salão fica de fora", () => {
-    const walls = [
-      ...square("hall", 0, 0, 10, 10),
-      ...square("inner", 4, 4, 6, 6),
-    ];
+    const walls = [...square("hall", 0, 0, 10, 10), ...square("inner", 4, 4, 6, 6)];
     const chunks: FloorChunks = {};
     assert.ok(paintFloor(chunks, room("tile", 1, 1), walls, "stone"));
     assert.equal(floorAt(chunks, 4, 4).material, "tile");
-    assert.equal(
-      floorAt(chunks, 20, 20).material,
-      null,
-      "dentro do cômodo solto",
-    );
+    assert.equal(floorAt(chunks, 20, 20).material, null, "dentro do cômodo solto");
     assert.ok(paintFloor(chunks, room("carpet", 5, 5), walls, "stone"));
     assert.equal(floorAt(chunks, 20, 20).material, "carpet");
   });
 
   it("cerca fecha o pátio", () => {
     const chunks: FloorChunks = {};
-    assert.ok(
-      paintFloor(
-        chunks,
-        room("flagstone", 2, 1.5),
-        square("yard", 0, 0, 4, 3, { style: "fence" }),
-        "stone",
-      ),
-    );
+    assert.ok(paintFloor(chunks, room("flagstone", 2, 1.5), square("yard", 0, 0, 4, 3, { style: "fence" }), "stone"));
     assert.equal(floorAt(chunks, 8, 6).material, "flagstone");
   });
 
   it("pintar outro material por cima troca; o sentido fica guardado", () => {
     const chunks: FloorChunks = {};
-    paintFloor(
-      chunks,
-      { ...brush("plank", 4, 4), vertical: true },
-      [],
-      "stone",
-    );
+    paintFloor(chunks, { ...brush("plank", 4, 4), vertical: true }, [], "stone");
     assert.deepEqual(floorAt(chunks, 16, 16), {
       material: "plank",
       vertical: true,
@@ -244,10 +197,7 @@ async function gm(): Promise<Client> {
 
 function nextFloors(socket: Client): Promise<FloorBroadcast> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error("o piso não chegou")),
-      2000,
-    );
+    const timer = setTimeout(() => reject(new Error("o piso não chegou")), 2000);
     socket.once("floors", (payload: FloorBroadcast) => {
       clearTimeout(timer);
       resolve(payload);
@@ -255,13 +205,7 @@ function nextFloors(socket: Client): Promise<FloorBroadcast> {
   });
 }
 
-const rect = (
-  material: FloorStroke["material"],
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-): FloorStroke => ({
+const rect = (material: FloorStroke["material"], x0: number, y0: number, x1: number, y1: number): FloorStroke => ({
   material,
   vertical: false,
   shape: { kind: "rect", from: { x: x0, y: y0 }, to: { x: x1, y: y1 } },
@@ -300,9 +244,7 @@ describe("piso: tapetes", () => {
       [],
       "stone",
     );
-    const boxes = floorCarpetBoxes(chunks).sort(
-      (one, other) => one.x0 - other.x0,
-    );
+    const boxes = floorCarpetBoxes(chunks).sort((one, other) => one.x0 - other.x0);
     assert.deepEqual(boxes, [
       { x0: 0.875, y0: 0.875, x1: 4.125, y1: 3.125 },
       { x0: 9.875, y0: 1.875, x1: 12.125, y1: 6.125 },
@@ -406,7 +348,9 @@ describe("piso: servidor", () => {
     await act(g, "floor:clear", {});
     await act(g, "terrain:clear", {});
     // lago das casas 10 a 14
-    assert.ok((await act(g, "terrain:paint", { terrain: "water", radius: 1, strength: 1, points: [], rect: { from: { x: 10, y: 0 }, to: { x: 14, y: 4 } } })).ok);
+    assert.ok(
+      (await act(g, "terrain:paint", { terrain: "water", radius: 1, strength: 1, points: [], rect: { from: { x: 10, y: 0 }, to: { x: 14, y: 4 } } })).ok,
+    );
     // ponto fino (4 por casa): em terra (casa 8) e no meio do lago (casa 12)
     const land = { i: 8 * 4, j: 2 * 4 };
     const lake = { i: 12 * 4, j: 2 * 4 };
@@ -433,9 +377,7 @@ describe("piso: servidor", () => {
   it("restaurar volta vários pedaços de uma vez", async () => {
     const g = await gm();
     await act(g, "floor:clear", {});
-    assert.ok(
-      (await act(g, "floor:paint", rect("flagstone", 0, 0, 20, 20))).ok,
-    );
+    assert.ok((await act(g, "floor:paint", rect("flagstone", 0, 0, 20, 20))).ok);
     const keys = Object.keys(battle().floors ?? {});
     assert.ok(keys.length >= 9, `pedaços: ${keys.length}`);
     assert.ok(
@@ -446,10 +388,7 @@ describe("piso: servidor", () => {
       ).ok,
     );
     assert.equal(battle().floors, undefined);
-    assert.equal(
-      (await act(g, "floor:restore", { chunks: { "0,0": "não é base64" } })).ok,
-      false,
-    );
+    assert.equal((await act(g, "floor:restore", { chunks: { "0,0": "não é base64" } })).ok, false);
   });
 
   it("jogador recebe só os pedaços que mudaram; quem entra recebe tudo; o estado não leva o piso", async () => {
@@ -463,18 +402,12 @@ describe("piso: servidor", () => {
     await act(g, "floor:paint", brush("plank", 7.8, 4, 0.5));
     const update = await arrived;
     assert.equal(update.reset, false);
-    assert.deepEqual(
-      new Set(Object.keys(update.chunks)),
-      new Set(["0,0", "1,0"]),
-    );
+    assert.deepEqual(new Set(Object.keys(update.chunks)), new Set(["0,0", "1,0"]));
     const bia = await client("10.53.0.3");
     const biaFirst = nextFloors(bia);
     const biaState = nextState(bia);
     await join(bia, "Bia");
-    assert.deepEqual(
-      new Set(Object.keys((await biaFirst).chunks)),
-      new Set(["0,0", "1,0"]),
-    );
+    assert.deepEqual(new Set(Object.keys((await biaFirst).chunks)), new Set(["0,0", "1,0"]));
     assert.equal("floors" in (await biaState).battle, false);
     ana.disconnect();
     bia.disconnect();
@@ -495,9 +428,7 @@ describe("piso: servidor", () => {
     await act(g, "floor:paint", brush("carpet", 4, 4));
     const sceneA = ctx.server.store.game.sceneId;
     assert.ok((await act(g, "scene:add", { name: "Taverna" })).ok);
-    const sceneB = ctx.server.store.game.scenes.find(
-      (scene) => scene.id !== sceneA,
-    )?.id;
+    const sceneB = ctx.server.store.game.scenes.find((scene) => scene.id !== sceneA)?.id;
     assert.ok(sceneB);
     assert.ok((await act(g, "scene:switch", { id: sceneB })).ok);
     assert.equal(battle().floors, undefined);
@@ -506,14 +437,8 @@ describe("piso: servidor", () => {
     const exported = await g.timeout(2000).emitWithAck("session:export");
     assert.ok(exported.ok);
     await act(g, "floor:clear", {});
-    assert.ok(
-      (await g.timeout(2000).emitWithAck("session:import", exported.file)).ok,
-    );
-    assert.equal(
-      floorAt(battle().floors ?? {}, 16, 16).material,
-      "carpet",
-      "volta do arquivo",
-    );
+    assert.ok((await g.timeout(2000).emitWithAck("session:import", exported.file)).ok);
+    assert.equal(floorAt(battle().floors ?? {}, 16, 16).material, "carpet", "volta do arquivo");
     const withFloors = (floors: unknown) => ({
       ...exported.file,
       game: {
@@ -526,15 +451,7 @@ describe("piso: servidor", () => {
       { "0,0": encodeLayer(new Uint8Array(1024).fill(32)) },
       { "a,b": encodeLayer(new Uint8Array(1024).fill(1)) },
     ]) {
-      assert.equal(
-        (
-          await g
-            .timeout(2000)
-            .emitWithAck("session:import", withFloors(floors))
-        ).ok,
-        false,
-        JSON.stringify(floors).slice(0, 40),
-      );
+      assert.equal((await g.timeout(2000).emitWithAck("session:import", withFloors(floors))).ok, false, JSON.stringify(floors).slice(0, 40));
     }
     const { floors: _dropped, ...withoutFloors } = exported.file.game.battle;
     assert.ok(

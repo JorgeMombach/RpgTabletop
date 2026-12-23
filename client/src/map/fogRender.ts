@@ -13,7 +13,6 @@ export { fbm };
 /** Lado do ladrilho da textura (px). Repete sem emenda. */
 export const FOG_TILE = 256;
 
-
 export type FogLook = "dark" | "mist";
 
 /** Cores da fumaça: escuridão dos jogadores (tinta com reflexo violeta) e bruma cinza do mestre. */
@@ -229,7 +228,6 @@ function squareRaster(areas: MaskArea[], cover: FogRect[]): Raster {
 
 /** Desfoque e fiapos (iguais nas duas grades); devolve a máscara pronta para desenhar. */
 function finishMask({ a, w, h, c0, r0, ppc }: Raster): FogMask {
-
   // Desfoque: a borda vira uma rampa de mais ou menos meia casa.
   const tmp = new Float32Array(w * h);
   const radius = Math.max(1, Math.round(ppc * 0.35));

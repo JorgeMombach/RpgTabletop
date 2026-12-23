@@ -1,4 +1,16 @@
-import { geometryOf, isHex, lightPolygon, TORCH_FEET, VISION_FEET, visionFeet, type GridKind, type GridPos, type LightId, type Segment, type Size } from "@rpg/shared";
+import {
+  geometryOf,
+  isHex,
+  lightPolygon,
+  TORCH_FEET,
+  VISION_FEET,
+  visionFeet,
+  type GridKind,
+  type GridPos,
+  type LightId,
+  type Segment,
+  type Size,
+} from "@rpg/shared";
 import { fbm } from "../fogNoise";
 
 /**
@@ -64,7 +76,12 @@ export interface FogCarrier {
  * uma tocha aparece para quem tem linha de visão até ela, até o alcance do dia. `far`: o leque longo de quem vê;
  * `lights`: a área acesa de cada tocha (fixa, ou de quem a carrega e não está oculto). Os dois encolhidos meia casa.
  */
-export function fogLit(allies: FogAlly[], carriers: FogCarrier[], torches: { col: number; row: number }[], scene: FogScene): { far: FogViewer[]; lights: FogViewer[] } {
+export function fogLit(
+  allies: FogAlly[],
+  carriers: FogCarrier[],
+  torches: { col: number; row: number }[],
+  scene: FogScene,
+): { far: FogViewer[]; lights: FogViewer[] } {
   const none = { far: [], lights: [] };
   if (!scene.vision || scene.light === "day" || scene.range !== null) return none;
   const geometry = geometryOf(scene.kind);

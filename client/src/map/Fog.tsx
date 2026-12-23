@@ -233,7 +233,10 @@ export function FogOptions({ fog, onRevealMap }: { fog: FogState; onRevealMap: (
           <SegmentedControl
             size="xs"
             disabled={!fog.enabled}
-            data={["1", "3", "5"].map((n) => ({ value: n, label: hex ? t("map.hexes", { n: brushCells({ col: 0, row: 0 }, Number(n), kind).length }) : t("fog.brushSize", { n }) }))}
+            data={["1", "3", "5"].map((n) => ({
+              value: n,
+              label: hex ? t("map.hexes", { n: brushCells({ col: 0, row: 0 }, Number(n), kind).length }) : t("fog.brushSize", { n }),
+            }))}
             value={String(fogBrush)}
             onChange={(v) => useApp.setState({ fogBrush: Number(v) })}
             aria-label={t("fog.brushSizeLabel")}
@@ -246,7 +249,13 @@ export function FogOptions({ fog, onRevealMap }: { fog: FogState; onRevealMap: (
         </Text>
         <Group gap={4} wrap="nowrap">
           <Tooltip label={t(onRevealMap ? "fog.revealMapTip" : "fog.revealMapNoImage")}>
-            <Button size="compact-xs" variant="default" disabled={!fog.enabled || !onRevealMap} leftSection={<IconEye size={12} />} onClick={() => onRevealMap?.()}>
+            <Button
+              size="compact-xs"
+              variant="default"
+              disabled={!fog.enabled || !onRevealMap}
+              leftSection={<IconEye size={12} />}
+              onClick={() => onRevealMap?.()}
+            >
               {t("fog.revealMap")}
             </Button>
           </Tooltip>

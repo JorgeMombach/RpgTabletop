@@ -49,7 +49,9 @@ export function DrawingShape({ d }: { d: Pick<Drawing, "kind" | "points" | "colo
  */
 export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm: boolean; selfId: string }) {
   const t = useT();
-  const { drawMode, drawColor, drawWidth, drawHidden } = useApp(useShallow((s) => ({ drawMode: s.drawMode, drawColor: s.drawColor, drawWidth: s.drawWidth, drawHidden: s.drawHidden })));
+  const { drawMode, drawColor, drawWidth, drawHidden } = useApp(
+    useShallow((s) => ({ drawMode: s.drawMode, drawColor: s.drawColor, drawWidth: s.drawWidth, drawHidden: s.drawHidden })),
+  );
   const modes: DrawMode[] = gm ? (Object.keys(MODE_LABEL) as DrawMode[]) : ["arrow", "erase"];
   const mode = modes.includes(drawMode) ? drawMode : "arrow";
   const mine = gm ? drawings : drawings.filter((d) => d.authorId === selfId);
@@ -73,26 +75,29 @@ export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm:
           aria-label={t("draw.mode")}
         />
         {!erasing && (
-        <Group gap={4} wrap="nowrap" role="radiogroup" aria-label={t("draw.color")}>
-          {DRAW_COLORS.map((c) => (
-            <ColorSwatch
-              key={c}
-              component="button"
-              type="button"
-              color={c}
-              size={20}
-              role="radio"
-              aria-checked={drawColor === c}
-              aria-label={c}
-              onClick={() => useApp.setState({ drawColor: c })}
-              style={{ cursor: "pointer", outline: drawColor === c ? "2px solid var(--mantine-color-bronze-4)" : undefined, outlineOffset: 2 }}
-            />
-          ))}
-        </Group>
+          <Group gap={4} wrap="nowrap" role="radiogroup" aria-label={t("draw.color")}>
+            {DRAW_COLORS.map((c) => (
+              <ColorSwatch
+                key={c}
+                component="button"
+                type="button"
+                color={c}
+                size={20}
+                role="radio"
+                aria-checked={drawColor === c}
+                aria-label={c}
+                onClick={() => useApp.setState({ drawColor: c })}
+                style={{ cursor: "pointer", outline: drawColor === c ? "2px solid var(--mantine-color-bronze-4)" : undefined, outlineOffset: 2 }}
+              />
+            ))}
+          </Group>
         )}
         <SegmentedControl
           size="xs"
-          data={(Object.keys(WIDTHS) as (keyof typeof WIDTHS)[]).map((k) => ({ value: String(WIDTHS[k]), label: t(erasing ? `draw.eraser.${k}` : `draw.width.${k}`) }))}
+          data={(Object.keys(WIDTHS) as (keyof typeof WIDTHS)[]).map((k) => ({
+            value: String(WIDTHS[k]),
+            label: t(erasing ? `draw.eraser.${k}` : `draw.width.${k}`),
+          }))}
           value={String(drawWidth)}
           onChange={(v) => useApp.setState({ drawWidth: Number(v) })}
           aria-label={t(erasing ? "draw.eraserLabel" : "draw.widthLabel")}
@@ -108,11 +113,24 @@ export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm:
         )}
         <Group gap={4} wrap="nowrap">
           <Tooltip label={t("draw.undoTip")}>
-            <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("drawings")}>
+            <Button
+              size="compact-xs"
+              variant="default"
+              disabled={undoCount === 0}
+              leftSection={<IconArrowBackUp size={12} />}
+              onClick={() => void undo("drawings")}
+            >
               {t("draw.undo")}
             </Button>
           </Tooltip>
-          <Button size="compact-xs" variant="subtle" color="red" disabled={mine.length === 0} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="red"
+            disabled={mine.length === 0}
+            leftSection={<IconTrash size={12} />}
+            onClick={() => void clearAll()}
+          >
             {t(gm ? "draw.clear" : "draw.clearMine")}
           </Button>
         </Group>

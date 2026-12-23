@@ -1,5 +1,15 @@
 import { randomBytes } from "node:crypto";
-import { LIMITS, STAIR_MATERIALS, STAIR_SHAPES, stairPath, type BridgeWidth, type LightPoint, type Stair, type StairMaterial, type StairShape } from "@rpg/shared";
+import {
+  LIMITS,
+  STAIR_MATERIALS,
+  STAIR_SHAPES,
+  stairPath,
+  type BridgeWidth,
+  type LightPoint,
+  type Stair,
+  type StairMaterial,
+  type StairShape,
+} from "@rpg/shared";
 import { fail } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";

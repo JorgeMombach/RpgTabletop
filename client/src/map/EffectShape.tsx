@@ -78,7 +78,8 @@ export function EffectShape({ effect, grid, scale, outlineOnly = false }: { effe
         }
         return;
       }
-      for (let i = 0; i + 1 < cells.length; i += 2) ctx.rect(grid.offsetX + cells[i] * grid.cellPx, grid.offsetY + cells[i + 1] * grid.cellPx, grid.cellPx, grid.cellPx);
+      for (let i = 0; i + 1 < cells.length; i += 2)
+        ctx.rect(grid.offsetX + cells[i] * grid.cellPx, grid.offsetY + cells[i + 1] * grid.cellPx, grid.cellPx, grid.cellPx);
       return;
     }
     if (round) ctx.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
@@ -101,9 +102,19 @@ export function EffectShape({ effect, grid, scale, outlineOnly = false }: { effe
         const reachY = Math.max(...hexCorners.map((corner) => Math.abs(corner.y)));
         const xs = centers.map((center) => center.x);
         const ys = centers.map((center) => center.y);
-        box = { x: Math.min(...xs) - reachX, y: Math.min(...ys) - reachY, w: Math.max(...xs) - Math.min(...xs) + reachX * 2, h: Math.max(...ys) - Math.min(...ys) + reachY * 2 };
+        box = {
+          x: Math.min(...xs) - reachX,
+          y: Math.min(...ys) - reachY,
+          w: Math.max(...xs) - Math.min(...xs) + reachX * 2,
+          h: Math.max(...ys) - Math.min(...ys) + reachY * 2,
+        };
       } else {
-        box = { x: grid.offsetX + c0 * grid.cellPx, y: grid.offsetY + r0 * grid.cellPx, w: (Math.max(...cols) - c0 + 1) * grid.cellPx, h: (Math.max(...rows) - r0 + 1) * grid.cellPx };
+        box = {
+          x: grid.offsetX + c0 * grid.cellPx,
+          y: grid.offsetY + r0 * grid.cellPx,
+          w: (Math.max(...cols) - c0 + 1) * grid.cellPx,
+          h: (Math.max(...rows) - r0 + 1) * grid.cellPx,
+        };
       }
       inside = (x, y) => {
         const cell = cellAt({ x, y }, grid);
@@ -176,7 +187,9 @@ export function EffectShape({ effect, grid, scale, outlineOnly = false }: { effe
   // Com os efeitos na placa de vídeo (docs/design/efeitos.md): só a borda discreta do ligado e o tracejado do
   // desligado (o desenho sai da placa).
   if (outlineOnly) {
-    const line = animated ? { stroke: effect.color, strokeWidth: 1 / scale, opacity: 0.3 } : { stroke: effect.color, strokeWidth: 2 / scale, opacity: 0.5, dash: [8 / scale, 6 / scale] };
+    const line = animated
+      ? { stroke: effect.color, strokeWidth: 1 / scale, opacity: 0.3 }
+      : { stroke: effect.color, strokeWidth: 2 / scale, opacity: 0.5, dash: [8 / scale, 6 / scale] };
     return (
       <Group listening={false} x={drag.dx} y={drag.dy}>
         {cells ? (

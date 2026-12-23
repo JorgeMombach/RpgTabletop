@@ -3,7 +3,17 @@ import { IconArrowBackUp, IconEraser, IconTrash } from "@tabler/icons-react";
 import Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Circle, Group, Layer, Line, Shape } from "react-konva";
-import { MAP_TORCH_COLORS, MAP_TORCH_STYLES, snapSconce, type ActionResult, type MapConfig, type MapTorch, type MapTorchColor, type MapTorchStyle, type Wall } from "@rpg/shared";
+import {
+  MAP_TORCH_COLORS,
+  MAP_TORCH_STYLES,
+  snapSconce,
+  type ActionResult,
+  type MapConfig,
+  type MapTorch,
+  type MapTorchColor,
+  type MapTorchStyle,
+  type Wall,
+} from "@rpg/shared";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
 import { useT, type MessageKey } from "../i18n";
@@ -63,7 +73,21 @@ export function torchPoint(t: Pick<MapTorch, "col" | "row">, grid: Pick<MapConfi
 }
 
 /** Uma tocha no mapa. Com a ferramenta Tochas, o mestre arrasta para qualquer ponto. */
-function TorchShape({ t, grid, time, draggable, fire, walls }: { t: MapTorch; grid: MapConfig; time: React.RefObject<number>; draggable: boolean; fire: boolean; walls: Wall[] }) {
+function TorchShape({
+  t,
+  grid,
+  time,
+  draggable,
+  fire,
+  walls,
+}: {
+  t: MapTorch;
+  grid: MapConfig;
+  time: React.RefObject<number>;
+  draggable: boolean;
+  fire: boolean;
+  walls: Wall[];
+}) {
   const s = grid.cellPx * TORCH_CELLS[t.style];
   const seed = torchSeed(t.id);
   const at = torchPoint(t, grid);
@@ -115,7 +139,19 @@ function TorchShape({ t, grid, time, draggable, fire, walls }: { t: MapTorch; gr
  * Desenhos das tochas fixas: abaixo da névoa (coberta, ninguém vê), animados como a tocha dos tokens. `fire` falso
  * (chão em WebGL): só o alvo de clique e arrasto; corpo e chama vêm da placa de vídeo (docs/design/luzes.md).
  */
-export function MapTorchLayer({ torches, grid, editing, fire = true, walls }: { torches: MapTorch[]; grid: MapConfig; editing: boolean; fire?: boolean; walls: Wall[] }) {
+export function MapTorchLayer({
+  torches,
+  grid,
+  editing,
+  fire = true,
+  walls,
+}: {
+  torches: MapTorch[];
+  grid: MapConfig;
+  editing: boolean;
+  fire?: boolean;
+  walls: Wall[];
+}) {
   const layerRef = useRef<Konva.Layer>(null);
   const reduceFx = useApp((s) => s.reduceFx);
   const time = useRef(0);
@@ -179,7 +215,14 @@ export function SconcePreview({ grid, walls }: { grid: MapConfig; walls: Wall[] 
       {at && (
         <>
           <Circle x={at.x} y={at.y} radius={radius} stroke={stuck ? "#c9a36a" : "#c0392b"} strokeWidth={2} dash={stuck ? undefined : [4, 3]} />
-          {stuck && <Line points={[at.x, at.y, at.x + Math.cos(angle) * radius * 2.2, at.y + Math.sin(angle) * radius * 2.2]} stroke="#c9a36a" strokeWidth={2} lineCap="round" />}
+          {stuck && (
+            <Line
+              points={[at.x, at.y, at.x + Math.cos(angle) * radius * 2.2, at.y + Math.sin(angle) * radius * 2.2]}
+              stroke="#c9a36a"
+              strokeWidth={2}
+              lineCap="round"
+            />
+          )}
         </>
       )}
     </Group>
@@ -271,14 +314,28 @@ export function MapTorchOptions({ count }: { count: number }) {
             </Tooltip>
           ))}
           <Tooltip label={t("torches.erase")}>
-            <ActionIcon size={44} variant={erasing ? "light" : "subtle"} color={erasing ? undefined : "gray"} role="radio" aria-checked={erasing} aria-label={t("torches.erase")} onClick={() => useApp.setState({ torchErase: true })}>
+            <ActionIcon
+              size={44}
+              variant={erasing ? "light" : "subtle"}
+              color={erasing ? undefined : "gray"}
+              role="radio"
+              aria-checked={erasing}
+              aria-label={t("torches.erase")}
+              onClick={() => useApp.setState({ torchErase: true })}
+            >
               <IconEraser size={20} />
             </ActionIcon>
           </Tooltip>
         </MGroup>
         <MGroup gap={4} wrap="nowrap">
           <Tooltip label={t("torches.undoTip")}>
-            <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("torches")}>
+            <Button
+              size="compact-xs"
+              variant="default"
+              disabled={undoCount === 0}
+              leftSection={<IconArrowBackUp size={12} />}
+              onClick={() => void undo("torches")}
+            >
               {t("walls.undo")}
             </Button>
           </Tooltip>
@@ -303,7 +360,15 @@ export function MapTorchOptions({ count }: { count: number }) {
                 aria-label={t(COLOR_LABEL[color])}
                 onClick={() => useApp.setState({ torchColor: color })}
               >
-                <Box w={16} h={16} style={{ borderRadius: "50%", background: `rgb(${Math.round(red * 255)}, ${Math.round(green * 255)}, ${Math.round(blue * 255)})`, boxShadow: "0 0 6px currentColor" }} />
+                <Box
+                  w={16}
+                  h={16}
+                  style={{
+                    borderRadius: "50%",
+                    background: `rgb(${Math.round(red * 255)}, ${Math.round(green * 255)}, ${Math.round(blue * 255)})`,
+                    boxShadow: "0 0 6px currentColor",
+                  }}
+                />
               </ActionIcon>
             </Tooltip>
           );

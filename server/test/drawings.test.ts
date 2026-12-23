@@ -66,7 +66,10 @@ describe("desenhos do mestre", () => {
     await act(caio, "draw:add", arrow(500));
     // Caio limpa: só as dele.
     await act(caio, "draw:clear", {});
-    assert.deepEqual(game().battle.drawings.map((x) => x.id), [mine]);
+    assert.deepEqual(
+      game().battle.drawings.map((x) => x.id),
+      [mine],
+    );
     // Passou de 10: a mais antiga da Bia sai.
     for (let k = 1; k <= 10; k++) await act(bia, "draw:add", arrow(k * 100));
     assert.equal(game().battle.drawings.length, 10);
@@ -97,7 +100,10 @@ describe("desenhos do mestre", () => {
     assert.ok((await act(g, "draw:erase", { points: [100, -20, 100, 120], radius: 10 })).ok);
     const free = game().battle.drawings.filter((x) => x.kind === "free");
     assert.equal(free.length, 2, "o traço virou dois pedaços");
-    assert.ok(free.every((x) => x.points.every((n, k) => k % 2 === 1 || Math.abs(n - 100) > 10)), "nada sobra perto da borracha");
+    assert.ok(
+      free.every((x) => x.points.every((n, k) => k % 2 === 1 || Math.abs(n - 100) > 10)),
+      "nada sobra perto da borracha",
+    );
     assert.ok(!game().battle.drawings.some((x) => x.kind === "arrow"));
     assert.ok((await act(g, "draw:erase", { points: [510, 500, 525, 505], radius: 5 })).ok);
     assert.equal(game().battle.drawings.filter((x) => x.kind === "circle").length, 1, "dentro do círculo, longe do aro: fica");

@@ -4,18 +4,39 @@ import type { RollTable, TableRow } from "@rpg/shared";
 import type { Lang } from "./i18n";
 
 type Example = Omit<RollTable, "id" | "public">;
-const text = (rows: (string | [number, string])[]): TableRow[] => rows.map((r) => (typeof r === "string" ? { weight: 1, text: r } : { weight: r[0], text: r[1] }));
+const text = (rows: (string | [number, string])[]): TableRow[] =>
+  rows.map((r) => (typeof r === "string" ? { weight: 1, text: r } : { weight: r[0], text: r[1] }));
 
 const PT: Example[] = [
   {
     name: "Nome de taverna",
     kind: "text",
-    rows: text(["O Javali Bêbado", "A Caneca Rachada", "O Dragão Adormecido", "A Lanterna Torta", "O Barril do Anão", "A Sereia Rouca", "O Corvo Manco", "A Última Vela"]),
+    rows: text([
+      "O Javali Bêbado",
+      "A Caneca Rachada",
+      "O Dragão Adormecido",
+      "A Lanterna Torta",
+      "O Barril do Anão",
+      "A Sereia Rouca",
+      "O Corvo Manco",
+      "A Última Vela",
+    ]),
   },
   {
     name: "Nome de PNJ",
     kind: "text",
-    rows: text(["Brom Pedrafunda", "Lira Valeverde", "Tobias Cinzaforte", "Mirela Duasluas", "Garrik, o Manco", "Selene Ventoalto", "Osric Mãodeferro", "Nádia Folhaseca", "Ulf Barbarruiva", "Ysolda Clarafonte"]),
+    rows: text([
+      "Brom Pedrafunda",
+      "Lira Valeverde",
+      "Tobias Cinzaforte",
+      "Mirela Duasluas",
+      "Garrik, o Manco",
+      "Selene Ventoalto",
+      "Osric Mãodeferro",
+      "Nádia Folhaseca",
+      "Ulf Barbarruiva",
+      "Ysolda Clarafonte",
+    ]),
   },
   {
     name: "Encontro na estrada",
@@ -31,7 +52,12 @@ const PT: Example[] = [
   {
     name: "Clima",
     kind: "text",
-    rows: text([[3, "Céu limpo"], [2, "Nublado, vento frio"], [2, "Chuva fina"], [1, "Tempestade: visão reduzida"]]),
+    rows: text([
+      [3, "Céu limpo"],
+      [2, "Nublado, vento frio"],
+      [2, "Chuva fina"],
+      [1, "Tempestade: visão reduzida"],
+    ]),
   },
   {
     name: "Loot de goblin",
@@ -49,12 +75,32 @@ const EN: Example[] = [
   {
     name: "Tavern name",
     kind: "text",
-    rows: text(["The Drunken Boar", "The Cracked Tankard", "The Sleeping Dragon", "The Crooked Lantern", "The Dwarf's Barrel", "The Hoarse Mermaid", "The Limping Crow", "The Last Candle"]),
+    rows: text([
+      "The Drunken Boar",
+      "The Cracked Tankard",
+      "The Sleeping Dragon",
+      "The Crooked Lantern",
+      "The Dwarf's Barrel",
+      "The Hoarse Mermaid",
+      "The Limping Crow",
+      "The Last Candle",
+    ]),
   },
   {
     name: "NPC name",
     kind: "text",
-    rows: text(["Brom Deepstone", "Lira Greenvale", "Tobias Ashforge", "Mirela Twomoons", "Garrik the Lame", "Selene Highwind", "Osric Ironhand", "Nadia Dryleaf", "Ulf Redbeard", "Ysolda Clearspring"]),
+    rows: text([
+      "Brom Deepstone",
+      "Lira Greenvale",
+      "Tobias Ashforge",
+      "Mirela Twomoons",
+      "Garrik the Lame",
+      "Selene Highwind",
+      "Osric Ironhand",
+      "Nadia Dryleaf",
+      "Ulf Redbeard",
+      "Ysolda Clearspring",
+    ]),
   },
   {
     name: "Road encounter",
@@ -70,7 +116,12 @@ const EN: Example[] = [
   {
     name: "Weather",
     kind: "text",
-    rows: text([[3, "Clear sky"], [2, "Cloudy, cold wind"], [2, "Light rain"], [1, "Storm: reduced visibility"]]),
+    rows: text([
+      [3, "Clear sky"],
+      [2, "Cloudy, cold wind"],
+      [2, "Light rain"],
+      [1, "Storm: reduced visibility"],
+    ]),
   },
   {
     name: "Goblin loot",
@@ -88,12 +139,32 @@ const ES: Example[] = [
   {
     name: "Nombre de taberna",
     kind: "text",
-    rows: text(["El Jabalí Borracho", "La Jarra Rajada", "El Dragón Dormido", "El Farol Torcido", "El Barril del Enano", "La Sirena Ronca", "El Cuervo Cojo", "La Última Vela"]),
+    rows: text([
+      "El Jabalí Borracho",
+      "La Jarra Rajada",
+      "El Dragón Dormido",
+      "El Farol Torcido",
+      "El Barril del Enano",
+      "La Sirena Ronca",
+      "El Cuervo Cojo",
+      "La Última Vela",
+    ]),
   },
   {
     name: "Nombre de PNJ",
     kind: "text",
-    rows: text(["Brom Piedrahonda", "Lira Valleverde", "Tobías Forjaceniza", "Mirela Doslunas", "Garrik el Cojo", "Selene Vientoalto", "Osric Manodehierro", "Nadia Hojaseca", "Ulf Barbarroja", "Ysolda Fuenteclara"]),
+    rows: text([
+      "Brom Piedrahonda",
+      "Lira Valleverde",
+      "Tobías Forjaceniza",
+      "Mirela Doslunas",
+      "Garrik el Cojo",
+      "Selene Vientoalto",
+      "Osric Manodehierro",
+      "Nadia Hojaseca",
+      "Ulf Barbarroja",
+      "Ysolda Fuenteclara",
+    ]),
   },
   {
     name: "Encuentro en el camino",
@@ -109,7 +180,12 @@ const ES: Example[] = [
   {
     name: "Clima",
     kind: "text",
-    rows: text([[3, "Cielo despejado"], [2, "Nublado, viento frío"], [2, "Llovizna"], [1, "Tormenta: visibilidad reducida"]]),
+    rows: text([
+      [3, "Cielo despejado"],
+      [2, "Nublado, viento frío"],
+      [2, "Llovizna"],
+      [1, "Tormenta: visibilidad reducida"],
+    ]),
   },
   {
     name: "Botín de goblin",

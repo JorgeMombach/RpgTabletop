@@ -26,7 +26,10 @@ export function SheetModal({ state }: { state: ClientState }) {
   const id = useApp((s) => s.sheetId);
   const gm = state.self.role === "gm";
   // Jogador só recebe os próprios aliados completos; o mestre, todos.
-  const c = id && canOpenSheet(state, id) ? ([...state.allies, ...(gm ? [...state.battle.mobs, ...state.battle.npcs] : [])].find((o) => o.id === id) as Combatant | undefined) : undefined;
+  const c =
+    id && canOpenSheet(state, id)
+      ? ([...state.allies, ...(gm ? [...state.battle.mobs, ...state.battle.npcs] : [])].find((o) => o.id === id) as Combatant | undefined)
+      : undefined;
   const close = () => useApp.setState({ sheetId: null });
   // Removido (ou deixou de ser deste jogador) com a ficha aberta: fecha.
   useEffect(() => {

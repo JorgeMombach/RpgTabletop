@@ -77,10 +77,7 @@ describe("rajada de ações no servidor", () => {
   it("ação recusada no meio da rajada continua respondendo com o erro", async () => {
     const gm = await client();
     await join(gm, "Mestre");
-    const results = await Promise.all([
-      act(gm, "hp:change", { id: "nao-existe", delta: -1 }),
-      act(gm, "mob:add", { name: "Orc", hpMax: 10, dexMod: 0 }),
-    ]);
+    const results = await Promise.all([act(gm, "hp:change", { id: "nao-existe", delta: -1 }), act(gm, "mob:add", { name: "Orc", hpMax: 10, dexMod: 0 })]);
     assert.equal(results[0].ok, false);
     assert.equal(results[1].ok, true);
   });

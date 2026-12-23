@@ -6,7 +6,22 @@ export type CatalogLang = "pt-BR" | "en" | "es";
 /** Texto nas três línguas do app. */
 export type Tr = Record<CatalogLang, string>;
 
-export const CREATURE_TYPES = ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant", "humanoid", "monstrosity", "ooze", "plant", "undead"] as const;
+export const CREATURE_TYPES = [
+  "aberration",
+  "beast",
+  "celestial",
+  "construct",
+  "dragon",
+  "elemental",
+  "fey",
+  "fiend",
+  "giant",
+  "humanoid",
+  "monstrosity",
+  "ooze",
+  "plant",
+  "undead",
+] as const;
 export type CreatureType = (typeof CREATURE_TYPES)[number];
 
 /** Cor do token pelo tipo de criatura (o SRD não tem imagens), nos tons do guia visual. */
@@ -63,7 +78,12 @@ export function catalogStats(e: CatalogEntry, lang: CatalogLang): Pick<MobTempla
     abilities: { ...e.abilities },
     ...(e.size !== "medium" && { size: e.size }),
     ...(e.attacks.length > 0 && {
-      attacks: e.attacks.map((a, i) => ({ id: `${e.id}:${i}`, name: a.name[lang], ...(a.bonus !== undefined && { bonus: a.bonus }), ...(a.damage && { damage: a.damage }) })),
+      attacks: e.attacks.map((a, i) => ({
+        id: `${e.id}:${i}`,
+        name: a.name[lang],
+        ...(a.bonus !== undefined && { bonus: a.bonus }),
+        ...(a.damage && { damage: a.damage }),
+      })),
     }),
     notes: `ND ${e.cr} · SRD 5.1`,
   };

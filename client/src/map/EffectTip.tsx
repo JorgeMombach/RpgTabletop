@@ -61,7 +61,17 @@ export function hideEffectTip() {
  * Nome do efeito ao passar o mouse (ou tocar, no celular), em pergaminho como as dicas do app: o mapa não fica
  * coberto de texto. Com duração, concentração, quem conjurou e, para o mestre, se está desligado.
  */
-export function EffectTipLayer({ effects, view, width, casterName }: { effects: MapEffect[]; view: { x: number; scale: number }; width: number; casterName: (id: string) => string | undefined }) {
+export function EffectTipLayer({
+  effects,
+  view,
+  width,
+  casterName,
+}: {
+  effects: MapEffect[];
+  view: { x: number; scale: number };
+  width: number;
+  casterName: (id: string) => string | undefined;
+}) {
   const t = useT();
   const { id, x, y } = useEffectTip();
   const e = id ? effects.find((o) => o.id === id) : undefined;
@@ -79,7 +89,19 @@ export function EffectTipLayer({ effects, view, width, casterName }: { effects: 
   return (
     <Layer listening={false}>
       <Label x={x + (left ? -10 : 10) * k} y={y + 18 * k}>
-        <Tag pointerDirection={left ? "right" : "left"} pointerWidth={6 * k} pointerHeight={8 * k} fill="#f1e6d0" stroke="#8a6a3e" strokeWidth={k} cornerRadius={4 * k} shadowColor="#000000" shadowBlur={8 * k} shadowOpacity={0.45} shadowOffsetY={2 * k} />
+        <Tag
+          pointerDirection={left ? "right" : "left"}
+          pointerWidth={6 * k}
+          pointerHeight={8 * k}
+          fill="#f1e6d0"
+          stroke="#8a6a3e"
+          strokeWidth={k}
+          cornerRadius={4 * k}
+          shadowColor="#000000"
+          shadowBlur={8 * k}
+          shadowOpacity={0.45}
+          shadowOffsetY={2 * k}
+        />
         <Text text={text} fontSize={13 * k} fontFamily="Alegreya Sans, sans-serif" fontStyle="bold" fill="#2b1f12" padding={6 * k} />
       </Label>
     </Layer>

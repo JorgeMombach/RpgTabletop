@@ -1,7 +1,29 @@
 import type Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Layer } from "react-konva";
-import { duneMask, gestureResolution, LIGHT_PRESETS, qualityResolution, ResolutionGovernor, type Bridge, type Stair, type FloorChunks, reliefAffected, ReliefQueue, TERRAINS, wallPieces, type MapConfig, type MapProp, type ReliefChunks, type TerrainChunks, type Wall, type WallStyle, type WaterCurrent, type WeatherState, windOf } from "@rpg/shared";
+import {
+  duneMask,
+  gestureResolution,
+  LIGHT_PRESETS,
+  qualityResolution,
+  ResolutionGovernor,
+  type Bridge,
+  type Stair,
+  type FloorChunks,
+  reliefAffected,
+  ReliefQueue,
+  TERRAINS,
+  wallPieces,
+  type MapConfig,
+  type MapProp,
+  type ReliefChunks,
+  type TerrainChunks,
+  type Wall,
+  type WallStyle,
+  type WaterCurrent,
+  type WeatherState,
+  windOf,
+} from "@rpg/shared";
 import { useApp } from "../../store";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
@@ -55,7 +77,7 @@ const NO_RELIEF: ReliefChunks = {};
 /** Espera depois do último traço de relevo antes de refazer as margens da água (pintar relevo não refaz a água a cada traço). */
 const RELIEF_SETTLE_MS = 600;
 /** Passo da hora (minutos) em que a sombra do relevo acompanha o sol (B-31). */
-const RELIEF_SUN_STEP = 30;/** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
+const RELIEF_SUN_STEP = 30; /** Folga do desenho no meio do afastamento e do arraste: cobre 1,4× a tela (uns três passos da rodinha; 20% de cada lado). */
 const ZOOM_OUT_MARGIN = 1.4;
 
 /** As imagens desenhadas na visão `drawn` cobrem a tela inteira na visão atual. */
@@ -288,7 +310,10 @@ export const GroundLayer = memo(function GroundLayer({
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
     uploaded.current = null;
-    useGroundOutputs.setState({ propIcon: (kind, side, seed) => created.propIcon(kind, side, seed), swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx) });
+    useGroundOutputs.setState({
+      propIcon: (kind, side, seed) => created.propIcon(kind, side, seed),
+      swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx),
+    });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
     lastCommitted.current = null;
     useApp.setState({ groundFailed: false });
@@ -397,7 +422,7 @@ export const GroundLayer = memo(function GroundLayer({
       if (changed.length > 0) queue.mark(reliefAffected(changed));
       sendRelief(reliefWorker, queue);
     });
-  },[renderer, reliefWorker, relief, reliefEpoch]);
+  }, [renderer, reliefWorker, relief, reliefEpoch]);
 
   // Paredes: peças novas a cada mudança (porta aberta, desenho trocado, parede nova); a camada é refeita no desenho.
   const pieces = useMemo(() => wallPieces(walls, sceneStyle, { gm }), [walls, sceneStyle, gm]);
@@ -483,7 +508,9 @@ export const GroundLayer = memo(function GroundLayer({
   useEffect(() => {
     if (!renderer) return;
     const shifted = tokenDrag.id
-      ? tokenCasters.map((caster) => (caster.id === tokenDrag.id ? { ...caster, x: caster.x + tokenDrag.dx / grid.cellPx, y: caster.y + tokenDrag.dy / grid.cellPx } : caster))
+      ? tokenCasters.map((caster) =>
+          caster.id === tokenDrag.id ? { ...caster, x: caster.x + tokenDrag.dx / grid.cellPx, y: caster.y + tokenDrag.dy / grid.cellPx } : caster,
+        )
       : tokenCasters;
     renderer.setTokenCasters(shifted);
     setVersion((value) => value + 1);
@@ -520,7 +547,10 @@ export const GroundLayer = memo(function GroundLayer({
   // O relevo só vai para a água com água na cena (a costa do mar e a margem de lago e rio junto a relevo mais alto
   // viram pedra); sem água, pintar relevo não refaz as contas dela. Com água, a margem acompanha o relevo só quando o
   // pincel para.
-  const hasWater = useMemo(() => Object.values(committed).some((chunk) => chunk.sea !== undefined || chunk.water !== undefined || chunk.waterDark !== undefined), [committed]);
+  const hasWater = useMemo(
+    () => Object.values(committed).some((chunk) => chunk.sea !== undefined || chunk.water !== undefined || chunk.waterDark !== undefined),
+    [committed],
+  );
   const [waterRelief, setWaterRelief] = useState<ReliefChunks>(() => (hasWater ? relief : NO_RELIEF));
   useEffect(() => {
     if (!hasWater) return void setWaterRelief(NO_RELIEF);
@@ -705,7 +735,10 @@ export const GroundLayer = memo(function GroundLayer({
   // Luz: paredes, tochas e luz da cena (a geometria só é refeita, e o chão redesenhado, quando algo muda de fato).
   // Girando o relógio do céu (B-38), vale a hora local de quem gira; cena fechada fica escura a qualquer hora.
   const skyDraft = useSkyDraft((draft) => draft.minutes);
-  const litLighting = useMemo(() => (lighting && skyDraft !== null && !weather.indoor ? { ...lighting, minutes: skyDraft } : lighting), [lighting, skyDraft, weather.indoor]);
+  const litLighting = useMemo(
+    () => (lighting && skyDraft !== null && !weather.indoor ? { ...lighting, minutes: skyDraft } : lighting),
+    [lighting, skyDraft, weather.indoor],
+  );
   useEffect(() => {
     if (!renderer || !litLighting) return;
     if (renderer.setLighting(litLighting, animate)) setVersion((value) => value + 1);
@@ -759,12 +792,27 @@ export const GroundLayer = memo(function GroundLayer({
       const frameView = gesturing ? (paintedViewRef.current ?? gestureViewRef.current(viewRef.current)) : viewRef.current;
       // Anima com água, tocha tremulando ou poeira na tela, ou com a luz da cena ainda trocando.
       // os efeitos que mexem na luz pedem o desenho inteiro (a luz tremula com eles)
-      const ground = renderer.visibleWater(frameView) || renderer.flickering(frameView) || renderer.swaying || renderer.busy || renderer.dusting(frameView) || (renderer.effecting && renderer.effectsLit);
+      const ground =
+        renderer.visibleWater(frameView) ||
+        renderer.flickering(frameView) ||
+        renderer.swaying ||
+        renderer.busy ||
+        renderer.dusting(frameView) ||
+        (renderer.effecting && renderer.effectsLit);
       const animating = ground || renderer.fogging || renderer.effecting || renderer.weathering;
       // Resolução dinâmica (docs/design/desempenho.md): só conta com o mapa animando, sem trabalho pontual (relevo,
       // água chegando) e com a janela em foco; quadros perdidos baixam os pixels do chão, um degrau por vez. No gesto
       // não conta (os pixels são os do gesto, e trocar a resolução no meio refaria o desenho inteiro).
-      if (gesturing || mapQualityRef.current !== "auto" || !animating || renderer.busy || waterPendingRef.current || document.visibilityState !== "visible" || !document.hasFocus()) governor.pause();
+      if (
+        gesturing ||
+        mapQualityRef.current !== "auto" ||
+        !animating ||
+        renderer.busy ||
+        waterPendingRef.current ||
+        document.visibilityState !== "visible" ||
+        !document.hasFocus()
+      )
+        governor.pause();
       else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: governor.scale });
       if (now - lastDraw < FRAME_MS || !animating) return;
       lastDraw = now;

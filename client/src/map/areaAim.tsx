@@ -51,5 +51,14 @@ export function AreaAimPreview({ grid, scale, caster, snap }: { grid: MapConfig;
   const { at, angle } = useAreaAim(useShallow((state) => ({ at: state.at, angle: state.angle })));
   const { areaKind, areaFeet } = useApp(useShallow((state) => ({ areaKind: state.areaKind, areaFeet: state.areaFeet })));
   if (!at) return null;
-  return <AreaShape area={aimedArea(areaKind, areaFeet, at, angle, caster, grid, snap)} grid={grid} scale={scale} color="#d8b47a" preview opacity={PREVIEW_OPACITY} />;
+  return (
+    <AreaShape
+      area={aimedArea(areaKind, areaFeet, at, angle, caster, grid, snap)}
+      grid={grid}
+      scale={scale}
+      color="#d8b47a"
+      preview
+      opacity={PREVIEW_OPACITY}
+    />
+  );
 }

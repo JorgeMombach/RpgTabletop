@@ -24,7 +24,9 @@ const traits = load("CreatureTrait.json");
 // Lotes traduzidos: { [pk]: { lang?, res?, imm?, vul?: [pt, es], t: { chave: [nomePt, textoPt, nomeEs, textoEs] }, a: {…} } }
 const textsDir = new URL("./texts/", import.meta.url);
 const batches = {};
-for (const file of readdirSync(textsDir).filter((f) => f.endsWith(".mjs")).sort()) {
+for (const file of readdirSync(textsDir)
+  .filter((f) => f.endsWith(".mjs"))
+  .sort()) {
   Object.assign(batches, (await import(pathToFileURL(join(textsDir.pathname.replace(/^\/(\w:)/, "$1"), file)).href)).default);
 }
 
@@ -120,16 +122,28 @@ for (const c of creatures) {
     // pt/es dos lotes: [pt, es]; o inglês vem da fonte.
     const frase = (en, pair) => (li === 1 ? en : pair[li === 0 ? 0 : 1]);
     const lines = [];
-    const speeds = [`${f.walk ?? 0} ft`, ...["fly", "swim", "climb", "burrow"].filter((k) => f[k]).map((k) => `${pick(V[k])} ${f[k]} ft${k === "fly" && f.hover ? ` ${pick(V.hover)}` : ""}`)];
+    const speeds = [
+      `${f.walk ?? 0} ft`,
+      ...["fly", "swim", "climb", "burrow"].filter((k) => f[k]).map((k) => `${pick(V[k])} ${f[k]} ft${k === "fly" && f.hover ? ` ${pick(V.hover)}` : ""}`),
+    ];
     lines.push({ label: pick(V.speed), text: speeds.join(", ") });
-    const saves = Object.keys(ABIL).filter((k) => f[`saving_throw_${k}`] != null).map((k) => `${pick(ABIL[k])} ${sign(f[`saving_throw_${k}`])}`);
+    const saves = Object.keys(ABIL)
+      .filter((k) => f[`saving_throw_${k}`] != null)
+      .map((k) => `${pick(ABIL[k])} ${sign(f[`saving_throw_${k}`])}`);
     if (saves.length) lines.push({ label: pick(V.saves), text: saves.join(", ") });
-    const skills = Object.keys(SKILLS).filter((k) => f[`skill_bonus_${k}`] != null).map((k) => `${pick(SKILLS[k])} ${sign(f[`skill_bonus_${k}`])}`);
+    const skills = Object.keys(SKILLS)
+      .filter((k) => f[`skill_bonus_${k}`] != null)
+      .map((k) => `${pick(SKILLS[k])} ${sign(f[`skill_bonus_${k}`])}`);
     if (skills.length) lines.push({ label: pick(V.skills), text: skills.join(", ") });
-    for (const [key, field] of [["vul", "damage_vulnerabilities_display"], ["res", "damage_resistances_display"], ["imm", "damage_immunities_display"]]) {
+    for (const [key, field] of [
+      ["vul", "damage_vulnerabilities_display"],
+      ["res", "damage_resistances_display"],
+      ["imm", "damage_immunities_display"],
+    ]) {
       if (f[field]) lines.push({ label: pick(V[key]), text: frase(f[field], need(`frase ${key}`, tr[key])) });
     }
-    if (f.condition_immunities.length) lines.push({ label: pick(V.cond), text: f.condition_immunities.map((k) => pick(CONDITIONS[k] ?? need(`condição ${k}`, null))).join(", ") });
+    if (f.condition_immunities.length)
+      lines.push({ label: pick(V.cond), text: f.condition_immunities.map((k) => pick(CONDITIONS[k] ?? need(`condição ${k}`, null))).join(", ") });
     const senses = ["blindsight", "darkvision", "tremorsense", "truesight"].filter((k) => f[`${k}_range`]).map((k) => `${pick(V[k])} ${f[`${k}_range`]} ft`);
     senses.push(`${pick(V.passive)} ${f.passive_perception}`);
     lines.push({ label: pick(V.senses), text: senses.join(", ") });
@@ -152,7 +166,9 @@ for (const c of creatures) {
       return { name: uses ? `${name} (${uses})` : name, desc: li === 1 ? src.fields.desc : (t?.[li === 0 ? 1 : 3] ?? "") };
     };
     const keyOf = (x) => x.pk.slice(c.pk.length + 1);
-    const mine = actions.filter((x) => x.fields.parent === c.pk && !/Attack:/.test(x.fields.desc)).sort((x, y) => x.fields.order_in_statblock - y.fields.order_in_statblock);
+    const mine = actions
+      .filter((x) => x.fields.parent === c.pk && !/Attack:/.test(x.fields.desc))
+      .sort((x, y) => x.fields.order_in_statblock - y.fields.order_in_statblock);
     const of = (type) => mine.filter((x) => x.fields.action_type === type).map((x) => block(x, tr.a, keyOf(x)));
     details[lang] = {
       lines,

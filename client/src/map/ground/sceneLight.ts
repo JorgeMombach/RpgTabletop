@@ -83,7 +83,11 @@ export const INDOOR_SUN = 0.45;
 export const GM_FLOOR: [number, number, number] = SCENE_LIGHT.moon.ambient;
 
 const mix = (from: number, to: number, k: number) => from + (to - from) * k;
-const mixTriple = (from: [number, number, number], to: [number, number, number], k: number): [number, number, number] => [mix(from[0], to[0], k), mix(from[1], to[1], k), mix(from[2], to[2], k)];
+const mixTriple = (from: [number, number, number], to: [number, number, number], k: number): [number, number, number] => [
+  mix(from[0], to[0], k),
+  mix(from[1], to[1], k),
+  mix(from[2], to[2], k),
+];
 
 /** Um passo da troca suave entre duas luzes da cena (`k` de 0 a 1). */
 export function blendSceneLight(from: SceneLight, to: SceneLight, k: number): SceneLight {

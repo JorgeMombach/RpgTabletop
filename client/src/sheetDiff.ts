@@ -48,7 +48,12 @@ export function sheetDiff(a: Sheet, b: Sheet): DiffRow[] {
   }
   value(t("form.size"), t(`size.${a.size ?? "medium"}` as MessageKey), t(`size.${b.size ?? "medium"}` as MessageKey));
   value(t("form.color"), a.color ?? dash, b.color ?? dash);
-  if (a.avatar !== b.avatar) rows.push({ label: t("sheetFile.avatar"), table: t(a.avatar ? "sheetFile.hasImage" : "sheetFile.noImage"), file: t(b.avatar ? (a.avatar ? "sheetFile.otherImage" : "sheetFile.hasImage") : "sheetFile.noImage") });
+  if (a.avatar !== b.avatar)
+    rows.push({
+      label: t("sheetFile.avatar"),
+      table: t(a.avatar ? "sheetFile.hasImage" : "sheetFile.noImage"),
+      file: t(b.avatar ? (a.avatar ? "sheetFile.otherImage" : "sheetFile.hasImage") : "sheetFile.noImage"),
+    });
   value(t("aura.label"), a.aura ? `${a.aura} ft` : dash, b.aura ? `${b.aura} ft` : dash);
   value(t("sheetFile.auraColor"), a.auraColor ?? dash, b.auraColor ?? dash);
   value(t("form.animal"), yesNo(a.animal), yesNo(b.animal));
@@ -58,13 +63,31 @@ export function sheetDiff(a: Sheet, b: Sheet): DiffRow[] {
   value(t("form.description"), short(a.description), short(b.description));
   value(t("form.notes"), short(a.gmNotes ?? a.notes), short(b.gmNotes ?? b.notes));
   value(t("sheetFile.slots"), slots(a), slots(b));
-  rows.push(listDiff(t("sheetFile.spells"), a.spells?.map((s) => (s.level ? `${s.name} (${s.level}º)` : s.name)), b.spells?.map((s) => (s.level ? `${s.name} (${s.level}º)` : s.name))));
+  rows.push(
+    listDiff(
+      t("sheetFile.spells"),
+      a.spells?.map((s) => (s.level ? `${s.name} (${s.level}º)` : s.name)),
+      b.spells?.map((s) => (s.level ? `${s.name} (${s.level}º)` : s.name)),
+    ),
+  );
   rows.push(listDiff(t("sheetFile.attacks"), a.attacks?.map(attackLabel), b.attacks?.map(attackLabel)));
-  rows.push(listDiff(t("sheetFile.resources"), a.resources?.map((r) => `${r.name} ×${r.max}`), b.resources?.map((r) => `${r.name} ×${r.max}`)));
+  rows.push(
+    listDiff(
+      t("sheetFile.resources"),
+      a.resources?.map((r) => `${r.name} ×${r.max}`),
+      b.resources?.map((r) => `${r.name} ×${r.max}`),
+    ),
+  );
   const item = (i: { name: string; qty: number; bonus?: number; damage?: string }) => `${attackLabel(i)}${i.qty !== 1 ? ` ×${i.qty}` : ""}`;
   rows.push(listDiff(t("sheetFile.inventory"), a.inventory?.map(item), b.inventory?.map(item)));
   value(t("sheetFile.coins"), coins(a), coins(b));
-  rows.push(listDiff(t("sheet.rolls.title"), a.rolls?.map((r) => `${r.name} (${r.expr})`), b.rolls?.map((r) => `${r.name} (${r.expr})`)));
+  rows.push(
+    listDiff(
+      t("sheet.rolls.title"),
+      a.rolls?.map((r) => `${r.name} (${r.expr})`),
+      b.rolls?.map((r) => `${r.name} (${r.expr})`),
+    ),
+  );
   const out = rows.filter((r): r is DiffRow => r !== null);
   // Diferença que nenhuma linha mostra (nota de uma magia, recarga de um recurso…): uma linha genérica, para não abrir a janela vazia.
   return out.length ? out : [{ label: t("sheetFile.details"), table: t("sheetFile.detailsTable"), file: t("sheetFile.detailsFile") }];
@@ -74,7 +97,11 @@ export function sheetDiff(a: Sheet, b: Sheet): DiffRow[] {
 export function diffSummary(rows: DiffRow[]): string {
   return rows
     .slice(0, 3)
-    .map((r) => ("added" in r ? `${r.label}: ${[r.added.length ? `+${r.added.length}` : "", r.removed.length ? `−${r.removed.length}` : ""].filter(Boolean).join(" ")}` : `${r.label} ${r.table} → ${r.file}`))
+    .map((r) =>
+      "added" in r
+        ? `${r.label}: ${[r.added.length ? `+${r.added.length}` : "", r.removed.length ? `−${r.removed.length}` : ""].filter(Boolean).join(" ")}`
+        : `${r.label} ${r.table} → ${r.file}`,
+    )
     .concat(rows.length > 3 ? [t("sheetFile.more", { n: rows.length - 3 })] : [])
     .join(" · ");
 }

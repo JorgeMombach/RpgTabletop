@@ -1,10 +1,45 @@
 // Lote 6 das habilidades (Passo 12, fase C): Cavaleiro a Geleia Ocre. Formato em scripts/srd51/details.mjs.
-import { ABYSSAL, amphibious, ANY_ONE, charge, coldSilver, FIRE_POISON, hearingSmell, holdBreath, magicRes, magicWeapons, multi, NONMAGICAL, pack, parry, POISON, SILVER, smell, spiderClimb, sunlight } from "./_comum.mjs";
+import {
+  ABYSSAL,
+  amphibious,
+  ANY_ONE,
+  charge,
+  coldSilver,
+  FIRE_POISON,
+  hearingSmell,
+  holdBreath,
+  magicRes,
+  magicWeapons,
+  multi,
+  NONMAGICAL,
+  pack,
+  parry,
+  POISON,
+  SILVER,
+  smell,
+  spiderClimb,
+  sunlight,
+} from "./_comum.mjs";
 
 const DEMON_RES = ["frio, fogo, elétrico; " + NONMAGICAL[0], "frío, fuego, relámpago; " + NONMAGICAL[1]];
-const BRAVE = (pt, es) => ["Bravura", `${pt} tem vantagem em testes de resistência contra ficar amedrontado.`, "Valiente", `${es} tiene ventaja en las tiradas de salvación para no quedar asustado.`];
-const SURE_FOOTED = (pt, es) => ["Passo Firme", `${pt} tem vantagem em testes de resistência de Força e Destreza contra efeitos que a derrubariam.`, "Pies firmes", `${es} tiene ventaja en las tiradas de salvación de Fuerza y Destreza contra efectos que la derribarían.`];
-const TELEPORT = (pt, es) => ["Teletransporte", `${pt} se teletransporta magicamente, com todo o equipamento que veste ou carrega, até 120 ft para um espaço desocupado que possa ver.`, "Teletransporte", `${es} se teletransporta mágicamente, con todo el equipo que lleve puesto o encima, hasta 120 ft a un espacio desocupado que pueda ver.`];
+const BRAVE = (pt, es) => [
+  "Bravura",
+  `${pt} tem vantagem em testes de resistência contra ficar amedrontado.`,
+  "Valiente",
+  `${es} tiene ventaja en las tiradas de salvación para no quedar asustado.`,
+];
+const SURE_FOOTED = (pt, es) => [
+  "Passo Firme",
+  `${pt} tem vantagem em testes de resistência de Força e Destreza contra efeitos que a derrubariam.`,
+  "Pies firmes",
+  `${es} tiene ventaja en las tiradas de salvación de Fuerza y Destreza contra efectos que la derribarían.`,
+];
+const TELEPORT = (pt, es) => [
+  "Teletransporte",
+  `${pt} se teletransporta magicamente, com todo o equipamento que veste ou carrega, até 120 ft para um espaço desocupado que possa ver.`,
+  "Teletransporte",
+  `${es} se teletransporta mágicamente, con todo el equipo que lleve puesto o encima, hasta 120 ft a un espacio desocupado que pueda ver.`,
+];
 const TRAMPLE = (pt, es, cd, golpePt, golpeEs) => [
   "Investida Atropeladora",
   `Se ${pt} se mover pelo menos 20 ft em linha reta até uma criatura e a acertar com um ataque de chifrada no mesmo turno, o alvo deve passar num teste de resistência de Força CD ${cd} ou cai. Se o alvo estiver caído, pode fazer um ataque de ${golpePt} contra ele como ação bônus.`,
@@ -24,7 +59,10 @@ const DREADFUL_GLARE = (pt, ptDe, es, esDe, cd, imunePt, imuneEs) => [
   "Mirada aterradora",
   `${es} elige a una criatura que pueda ver a 60 ft o menos. Si el objetivo puede ver ${esDe}, debe superar una tirada de salvación de Sabiduría CD ${cd} contra esta magia o queda asustado hasta el final del siguiente turno de la momia. Si falla por 5 o más, también queda paralizado durante el mismo tiempo. Quien supere la tirada es inmune a la Mirada aterradora de ${imuneEs} durante las siguientes 24 horas.`,
 ];
-const MUMMY_MULTI = multi("A múmia pode usar o Olhar Pavoroso e faz um ataque de punho putrefato.", "La momia puede usar su Mirada aterradora y hace un ataque de puño putrefacto.");
+const MUMMY_MULTI = multi(
+  "A múmia pode usar o Olhar Pavoroso e faz um ataque de punho putrefato.",
+  "La momia puede usar su Mirada aterradora y hace un ataque de puño putrefacto.",
+);
 
 export default {
   knight: {
@@ -46,7 +84,10 @@ export default {
     t: { "pack-tactics": pack("O kobold", "do kobold", "El kobold", "del kobold"), "sunlight-sensitivity": sunlight("o kobold", "el kobold") },
   },
   kraken: {
-    lang: ["entende Abissal, Celestial, Infernal e Primordial mas não fala; telepatia 120 ft", "entiende abisal, celestial, infernal y primordial pero no habla; telepatía 120 ft"],
+    lang: [
+      "entende Abissal, Celestial, Infernal e Primordial mas não fala; telepatia 120 ft",
+      "entiende abisal, celestial, infernal y primordial pero no habla; telepatía 120 ft",
+    ],
     imm: ["elétrico; " + NONMAGICAL[0], "relámpago; " + NONMAGICAL[1]],
     t: {
       amphibious: amphibious("O kraken", "El kraken"),
@@ -56,7 +97,12 @@ export default {
         "Libertad de movimiento",
         "El kraken ignora el terreno difícil, y los efectos mágicos no pueden reducir su velocidad ni dejarlo apresado. Puede gastar 5 ft de movimiento para escapar de ataduras no mágicas o de estar agarrado.",
       ],
-      "siege-monster": ["Monstro de Cerco", "O kraken causa o dobro de dano a objetos e estruturas.", "Monstruo de asedio", "El kraken inflige el doble de daño a objetos y estructuras."],
+      "siege-monster": [
+        "Monstro de Cerco",
+        "O kraken causa o dobro de dano a objetos e estruturas.",
+        "Monstruo de asedio",
+        "El kraken inflige el doble de daño a objetos y estructuras.",
+      ],
     },
     a: {
       fling: [
@@ -71,15 +117,28 @@ export default {
         "Nube de tinta",
         "Bajo el agua, el kraken expulsa una nube de tinta en un radio de 60 ft. La nube dobla las esquinas, y la zona queda muy oscurecida para todos salvo el kraken. Cada criatura que no sea el kraken y termine su turno allí debe hacer una tirada de salvación de Constitución CD 23. Si falla, recibe 16 (3d10) de daño de veneno; si la supera, la mitad. Una corriente fuerte dispersa la nube, que si no desaparece al final del siguiente turno del kraken.",
       ],
-      "legendary-lightning-storm": ["Tempestade de Raios", "O kraken usa Tempestade de Raios.", "Tormenta de relámpagos", "El kraken usa Tormenta de relámpagos."],
+      "legendary-lightning-storm": [
+        "Tempestade de Raios",
+        "O kraken usa Tempestade de Raios.",
+        "Tormenta de relámpagos",
+        "El kraken usa Tormenta de relámpagos.",
+      ],
       "lightning-storm": [
         "Tempestade de Raios",
         "O kraken cria magicamente três raios, cada um podendo atingir um alvo que ele possa ver a até 120 ft. O alvo deve fazer um teste de resistência de Destreza CD 23. Se falhar, sofre 22 (4d10) de dano elétrico; se passar, metade.",
         "Tormenta de relámpagos",
         "El kraken crea mágicamente tres relámpagos, cada uno de los cuales puede alcanzar a un objetivo que pueda ver a 120 ft o menos. El objetivo debe hacer una tirada de salvación de Destreza CD 23. Si falla, recibe 22 (4d10) de daño de relámpago; si la supera, la mitad.",
       ],
-      multiattack: multi("O kraken faz três ataques de tentáculo; pode trocar cada um por um uso de Arremessar.", "El kraken hace tres ataques de tentáculo; puede sustituir cada uno por un uso de Lanzar."),
-      "tentacle-attack-or-fling": ["Tentáculo ou Arremessar", "O kraken faz um ataque de tentáculo ou usa Arremessar.", "Tentáculo o Lanzar", "El kraken hace un ataque de tentáculo o usa Lanzar."],
+      multiattack: multi(
+        "O kraken faz três ataques de tentáculo; pode trocar cada um por um uso de Arremessar.",
+        "El kraken hace tres ataques de tentáculo; puede sustituir cada uno por un uso de Lanzar.",
+      ),
+      "tentacle-attack-or-fling": [
+        "Tentáculo ou Arremessar",
+        "O kraken faz um ataque de tentáculo ou usa Arremessar.",
+        "Tentáculo o Lanzar",
+        "El kraken hace un ataque de tentáculo o usa Lanzar.",
+      ],
     },
   },
   lamia: {
@@ -92,14 +151,24 @@ export default {
         "La aptitud mágica innata de la lamia es Carisma (CD de salvación de conjuros 13). Puede lanzar de forma innata los siguientes conjuros sin necesidad de componentes materiales:\n\nA voluntad: disfrazarse (cualquier forma humanoide), imagen mayor\n3/día cada uno: hechizar persona, imagen múltiple, escudriñamiento, sugestión\n1/día: geas",
       ],
     },
-    a: { multiattack: multi("A lâmia faz dois ataques: um de garras e um de adaga ou Toque Inebriante.", "La lamia hace dos ataques: uno de garras y otro de daga o Toque embriagador.") },
+    a: {
+      multiattack: multi(
+        "A lâmia faz dois ataques: um de garras e um de adaga ou Toque Inebriante.",
+        "La lamia hace dos ataques: uno de garras y otro de daga o Toque embriagador.",
+      ),
+    },
   },
   lemure: {
     lang: ["entende Infernal mas não fala", "entiende infernal pero no habla"],
     res: ["frio", "frío"],
     imm: FIRE_POISON,
     t: {
-      "devils-sight": ["Visão do Diabo", "A escuridão mágica não atrapalha a visão no escuro do lemure.", "Vista del diablo", "La oscuridad mágica no impide la visión en la oscuridad del lémur."],
+      "devils-sight": [
+        "Visão do Diabo",
+        "A escuridão mágica não atrapalha a visão no escuro do lemure.",
+        "Vista del diablo",
+        "La oscuridad mágica no impide la visión en la oscuridad del lémur.",
+      ],
       "hellish-rejuvenation": [
         "Rejuvenescer Infernal",
         "Um lemure que morre nos Nove Infernos volta à vida com todos os pontos de vida em 1d10 dias, a menos que seja morto por uma criatura de tendência boa sob a magia abençoar ou que seus restos sejam aspergidos com água benta.",
@@ -113,7 +182,12 @@ export default {
     res: ["frio, elétrico, necrótico", "frío, relámpago, necrótico"],
     imm: ["veneno; " + NONMAGICAL[0], "veneno; " + NONMAGICAL[1]],
     t: {
-      "legendary-resistance-3day": ["Resistência Lendária (3/dia)", "Se o lich falhar num teste de resistência, pode escolher passar.", "Resistencia legendaria (3/día)", "Si el liche falla una tirada de salvación, puede elegir superarla."],
+      "legendary-resistance-3day": [
+        "Resistência Lendária (3/dia)",
+        "Se o lich falhar num teste de resistência, pode escolher passar.",
+        "Resistencia legendaria (3/día)",
+        "Si el liche falla una tirada de salvación, puede elegir superarla.",
+      ],
       rejuvenation: [
         "Rejuvenescer",
         "Se tiver um filactério, um lich destruído ganha um corpo novo em 1d10 dias, recuperando todos os pontos de vida e voltando à ativa. O corpo novo aparece a até 5 ft do filactério.",
@@ -126,7 +200,12 @@ export default {
         "Lanzamiento de conjuros",
         "El liche es un lanzador de conjuros de nivel 18. Su aptitud mágica es Inteligencia (CD de salvación de conjuros 20, +12 al ataque con conjuros). Tiene preparados los siguientes conjuros de mago:\n\n* Trucos (a voluntad): mano de mago, prestidigitación, rayo de escarcha\n* Nivel 1 (4 espacios): detectar magia, proyectil mágico, escudo, onda atronadora\n* Nivel 2 (3 espacios): detectar pensamientos, invisibilidad, flecha ácida, imagen múltiple\n* Nivel 3 (3 espacios): animar a los muertos, contraconjuro, disipar magia, bola de fuego\n* Nivel 4 (3 espacios): marchitar, puerta dimensional\n* Nivel 5 (3 espacios): nube aniquiladora, escudriñamiento\n* Nivel 6 (1 espacio): desintegrar, globo de invulnerabilidad\n* Nivel 7 (1 espacio): dedo de la muerte, desplazamiento entre planos\n* Nivel 8 (1 espacio): dominar monstruo, palabra de poder: aturdir\n* Nivel 9 (1 espacio): palabra de poder: matar",
       ],
-      "turn-resistance": ["Resistência à Expulsão", "O lich tem vantagem em testes de resistência contra qualquer efeito que expulse mortos-vivos.", "Resistencia a expulsión", "El liche tiene ventaja en las tiradas de salvación contra cualquier efecto que expulse muertos vivientes."],
+      "turn-resistance": [
+        "Resistência à Expulsão",
+        "O lich tem vantagem em testes de resistência contra qualquer efeito que expulse mortos-vivos.",
+        "Resistencia a expulsión",
+        "El liche tiene ventaja en las tiradas de salvación contra cualquier efecto que expulse muertos vivientes.",
+      ],
     },
     a: {
       cantrip: ["Truque", "O lich conjura um truque.", "Truco", "El liche lanza un truco."],
@@ -155,14 +234,24 @@ export default {
         "Abalanzarse",
         "Si el león se mueve al menos 20 ft en línea recta hacia una criatura y la impacta con un ataque de garras en el mismo turno, el objetivo debe superar una tirada de salvación de Fuerza CD 13 o queda derribado. Si el objetivo está derribado, el león puede hacer un ataque de mordisco contra él como acción adicional.",
       ],
-      "running-leap": ["Salto com Corrida", "Com 10 ft de corrida, o leão pode saltar até 25 ft em distância.", "Salto con carrerilla", "Con 10 ft de carrerilla, el león puede saltar hasta 25 ft de longitud."],
+      "running-leap": [
+        "Salto com Corrida",
+        "Com 10 ft de corrida, o leão pode saltar até 25 ft em distância.",
+        "Salto con carrerilla",
+        "Con 10 ft de carrerilla, el león puede saltar hasta 25 ft de longitud.",
+      ],
     },
   },
   lizard: {},
   lizardfolk: {
     lang: ["Dracônico", "Dracónico"],
     t: { "hold-breath": holdBreath("O povo-lagarto", "15 minutos", "El hombre lagarto", "15 minutos") },
-    a: { multiattack: multi("O povo-lagarto faz dois ataques corpo a corpo, cada um com uma arma diferente.", "El hombre lagarto hace dos ataques cuerpo a cuerpo, cada uno con un arma distinta.") },
+    a: {
+      multiattack: multi(
+        "O povo-lagarto faz dois ataques corpo a corpo, cada um com uma arma diferente.",
+        "El hombre lagarto hace dos ataques cuerpo a cuerpo, cada uno con un arma distinta.",
+      ),
+    },
   },
   mage: {
     lang: ["quatro idiomas quaisquer", "cuatro idiomas cualesquiera"],
@@ -186,7 +275,12 @@ export default {
         "Estallido mortal",
         "Cuando el mefítico muere, estalla en una ráfaga de lava. Cada criatura a 5 ft o menos de él debe hacer una tirada de salvación de Destreza CD 11. Si falla, recibe 7 (2d6) de daño de fuego; si la supera, la mitad.",
       ],
-      "false-appearance": ["Falsa Aparência", "Enquanto fica imóvel, o mefite é indistinguível de um monte comum de magma.", "Apariencia falsa", "Mientras permanece inmóvil, el mefítico es indistinguible de un montón normal de magma."],
+      "false-appearance": [
+        "Falsa Aparência",
+        "Enquanto fica imóvel, o mefite é indistinguível de um monte comum de magma.",
+        "Apariencia falsa",
+        "Mientras permanece inmóvil, el mefítico es indistinguible de un montón normal de magma.",
+      ],
       "innate-spellcasting-1day": [
         "Conjuração Inata (1/dia)",
         "O mefite pode conjurar *esquentar metal* de forma inata (CD de resistência de magia 10), sem precisar de componentes materiais. Sua habilidade de conjuração inata é Carisma.",
@@ -224,8 +318,20 @@ export default {
   },
   mammoth: { t: { "trampling-charge": TRAMPLE("o mamute", "el mamut", 18, "pisotear", "pisotón") } },
   manticore: {
-    t: { "tail-spike-regrowth": ["Espinhos que Crescem", "A mantícora tem vinte e quatro espinhos na cauda. Os espinhos usados crescem de novo quando ela termina um descanso longo.", "Púas que vuelven a crecer", "La mantícora tiene veinticuatro púas en la cola. Las púas usadas vuelven a crecer cuando termina un descanso largo."] },
-    a: { multiattack: multi("A mantícora faz três ataques: um de mordida e dois de garras, ou três com os espinhos da cauda.", "La mantícora hace tres ataques: uno de mordisco y dos de garras, o tres con las púas de la cola.") },
+    t: {
+      "tail-spike-regrowth": [
+        "Espinhos que Crescem",
+        "A mantícora tem vinte e quatro espinhos na cauda. Os espinhos usados crescem de novo quando ela termina um descanso longo.",
+        "Púas que vuelven a crecer",
+        "La mantícora tiene veinticuatro púas en la cola. Las púas usadas vuelven a crecer cuando termina un descanso largo.",
+      ],
+    },
+    a: {
+      multiattack: multi(
+        "A mantícora faz três ataques: um de mordida e dois de garras, ou três com os espinhos da cauda.",
+        "La mantícora hace tres ataques: uno de mordisco y dos de garras, o tres con las púas de la cola.",
+      ),
+    },
   },
   marilith: {
     lang: ABYSSAL,
@@ -234,11 +340,24 @@ export default {
     t: {
       "magic-resistance": magicRes("A marilith", "La marilith"),
       "magic-weapons": magicWeapons("da marilith", "de la marilith"),
-      reactive: ["Reativa", "A marilith pode usar uma reação em cada turno do combate.", "Reactiva", "La marilith puede usar una reacción en cada turno del combate."],
+      reactive: [
+        "Reativa",
+        "A marilith pode usar uma reação em cada turno do combate.",
+        "Reactiva",
+        "La marilith puede usar una reacción en cada turno del combate.",
+      ],
     },
     a: {
-      multiattack: multi("A marilith pode fazer sete ataques: seis de espada longa e um de cauda.", "La marilith puede hacer siete ataques: seis de espada larga y uno de cola."),
-      parry: ["Aparar", "A marilith soma 5 à CA contra um ataque corpo a corpo que a acertaria. Para isso, precisa ver o atacante e estar empunhando uma arma corpo a corpo.", "Parada", "La marilith suma 5 a su CA contra un ataque cuerpo a cuerpo que la impactaría. Para ello, debe ver al atacante y empuñar un arma cuerpo a cuerpo."],
+      multiattack: multi(
+        "A marilith pode fazer sete ataques: seis de espada longa e um de cauda.",
+        "La marilith puede hacer siete ataques: seis de espada larga y uno de cola.",
+      ),
+      parry: [
+        "Aparar",
+        "A marilith soma 5 à CA contra um ataque corpo a corpo que a acertaria. Para isso, precisa ver o atacante e estar empunhando uma arma corpo a corpo.",
+        "Parada",
+        "La marilith suma 5 a su CA contra un ataque cuerpo a cuerpo que la impactaría. Para ello, debe ver al atacante y empuñar un arma cuerpo a cuerpo.",
+      ],
       teleport: TELEPORT("A marilith", "La marilith"),
     },
   },
@@ -264,7 +383,12 @@ export default {
   merrow: {
     lang: ["Abissal, Aquan", "Abisal, acuano"],
     t: { amphibious: amphibious("O merrow", "El merrow") },
-    a: { multiattack: multi("O merrow faz dois ataques: um de mordida e um de garras ou arpão.", "El merrow hace dos ataques: uno de mordisco y otro de garras o arpón.") },
+    a: {
+      multiattack: multi(
+        "O merrow faz dois ataques: um de mordida e um de garras ou arpão.",
+        "El merrow hace dos ataques: uno de mordisco y otro de garras o arpón.",
+      ),
+    },
   },
   mimic: {
     imm: ["ácido", "ácido"],
@@ -275,8 +399,18 @@ export default {
         "Adhesivo (solo en forma de objeto)",
         "El mímico se adhiere a todo lo que lo toque. Una criatura Enorme o más pequeña adherida al mímico también queda agarrada por él (CD 13 para escapar). Las pruebas de característica para escapar de esta presa tienen desventaja.",
       ],
-      "false-appearance-object-form-only": ["Falsa Aparência (só na forma de objeto)", "Enquanto fica imóvel, o mímico é indistinguível de um objeto comum.", "Apariencia falsa (solo en forma de objeto)", "Mientras permanece inmóvil, el mímico es indistinguible de un objeto normal."],
-      grappler: ["Agarrador", "O mímico tem vantagem nas jogadas de ataque contra qualquer criatura que esteja agarrando.", "Agarrador", "El mímico tiene ventaja en las tiradas de ataque contra cualquier criatura que tenga agarrada."],
+      "false-appearance-object-form-only": [
+        "Falsa Aparência (só na forma de objeto)",
+        "Enquanto fica imóvel, o mímico é indistinguível de um objeto comum.",
+        "Apariencia falsa (solo en forma de objeto)",
+        "Mientras permanece inmóvil, el mímico es indistinguible de un objeto normal.",
+      ],
+      grappler: [
+        "Agarrador",
+        "O mímico tem vantagem nas jogadas de ataque contra qualquer criatura que esteja agarrando.",
+        "Agarrador",
+        "El mímico tiene ventaja en las tiradas de ataque contra cualquier criatura que tenga agarrada.",
+      ],
       shapechanger: [
         "Metamorfo",
         "O mímico pode usar a ação para se transformar num objeto ou voltar à forma verdadeira, amorfa. As estatísticas são as mesmas em todas as formas. O equipamento que veste ou carrega não se transforma. Volta à forma verdadeira se morrer.",
@@ -289,7 +423,12 @@ export default {
     lang: ["Abissal", "Abisal"],
     t: {
       charge: GORE_CHARGE("o minotauro", "el minotauro"),
-      "labyrinthine-recall": ["Memória do Labirinto", "O minotauro se lembra perfeitamente de qualquer caminho que já tenha percorrido.", "Memoria laberíntica", "El minotauro recuerda a la perfección cualquier camino que haya recorrido."],
+      "labyrinthine-recall": [
+        "Memória do Labirinto",
+        "O minotauro se lembra perfeitamente de qualquer caminho que já tenha percorrido.",
+        "Memoria laberíntica",
+        "El minotauro recuerda a la perfección cualquier camino que haya recorrido.",
+      ],
       reckless: [
         "Imprudente",
         "No início do turno, o minotauro pode ganhar vantagem em todas as jogadas de ataque corpo a corpo com arma que fizer naquele turno, mas as jogadas de ataque contra ele têm vantagem até o início do seu próximo turno.",
@@ -306,7 +445,12 @@ export default {
   },
   mule: {
     t: {
-      "beast-of-burden": ["Besta de Carga", "A mula conta como um animal Grande para calcular a capacidade de carga.", "Bestia de carga", "La mula cuenta como un animal Grande para calcular su capacidad de carga."],
+      "beast-of-burden": [
+        "Besta de Carga",
+        "A mula conta como um animal Grande para calcular a capacidade de carga.",
+        "Bestia de carga",
+        "La mula cuenta como un animal Grande para calcular su capacidad de carga.",
+      ],
       "sure-footed": SURE_FOOTED("A mula", "La mula"),
     },
   },
@@ -316,7 +460,15 @@ export default {
     imm: ["necrótico, veneno", "necrótico, veneno"],
     vul: ["fogo", "fuego"],
     a: {
-      "dreadful-glare": DREADFUL_GLARE("A múmia", "a múmia", "La momia", "a la momia", 11, "todas as múmias (mas não dos senhores das múmias)", "todas las momias (pero no de los señores momia)"),
+      "dreadful-glare": DREADFUL_GLARE(
+        "A múmia",
+        "a múmia",
+        "La momia",
+        "a la momia",
+        11,
+        "todas as múmias (mas não dos senhores das múmias)",
+        "todas las momias (pero no de los señores momia)",
+      ),
       multiattack: MUMMY_MULTI,
     },
   },
@@ -340,7 +492,12 @@ export default {
       ],
     },
     a: {
-      attack: ["Ataque", "O senhor das múmias faz um ataque de punho putrefato ou usa o Olhar Pavoroso.", "Ataque", "El señor momia hace un ataque de puño putrefacto o usa su Mirada aterradora."],
+      attack: [
+        "Ataque",
+        "O senhor das múmias faz um ataque de punho putrefato ou usa o Olhar Pavoroso.",
+        "Ataque",
+        "El señor momia hace un ataque de puño putrefacto o usa su Mirada aterradora.",
+      ],
       "blasphemous-word": [
         "Palavra Blasfema",
         "O senhor das múmias diz uma palavra blasfema. Cada criatura que não seja morta-viva a até 10 ft dele e que possa ouvir a palavra mágica deve passar num teste de resistência de Constituição CD 16 ou fica atordoada até o fim do próximo turno do senhor das múmias.",
@@ -359,7 +516,15 @@ export default {
         "Canalizar energía negativa",
         "El señor momia libera mágicamente energía negativa. Las criaturas a 60 ft o menos de él, incluso tras barreras y doblando esquinas, no pueden recuperar puntos de golpe hasta el final del siguiente turno del señor momia.",
       ],
-      "dreadful-glare": DREADFUL_GLARE("O senhor das múmias", "o senhor das múmias", "El señor momia", "al señor momia", 16, "todas as múmias e senhores das múmias", "todas las momias y señores momia"),
+      "dreadful-glare": DREADFUL_GLARE(
+        "O senhor das múmias",
+        "o senhor das múmias",
+        "El señor momia",
+        "al señor momia",
+        16,
+        "todas as múmias e senhores das múmias",
+        "todas las momias y señores momia",
+      ),
       multiattack: MUMMY_MULTI,
       "whirlwind-of-sand": [
         "Redemoinho de Areia",
@@ -381,7 +546,10 @@ export default {
         "Nimbo de horror",
         "El nalfeshnee emite mágicamente una luz centelleante y multicolor. Cada criatura a 15 ft o menos de él que pueda ver la luz debe superar una tirada de salvación de Sabiduría CD 15 o queda asustada durante 1 minuto. La criatura puede repetir la tirada al final de cada uno de sus turnos y termina el efecto sobre sí misma si la supera. Si la supera o el efecto termina para ella, es inmune al Nimbo de horror del nalfeshnee durante las siguientes 24 horas.",
       ],
-      multiattack: multi("O nalfeshnee usa a Aura de Horror, se puder. Depois faz três ataques: um de mordida e dois de garras.", "El nalfeshnee usa Nimbo de horror si puede. Después hace tres ataques: uno de mordisco y dos de garras."),
+      multiattack: multi(
+        "O nalfeshnee usa a Aura de Horror, se puder. Depois faz três ataques: um de mordida e dois de garras.",
+        "El nalfeshnee usa Nimbo de horror si puede. Después hace tres ataques: uno de mordisco y dos de garras.",
+      ),
       teleport: TELEPORT("O nalfeshnee", "El nalfeshnee"),
     },
   },
@@ -422,8 +590,18 @@ export default {
     lang: ["entende Abissal, Comum e Infernal mas não fala", "entiende abisal, común e infernal pero no habla"],
     imm: ["fogo", "fuego"],
     t: {
-      "confer-fire-resistance": ["Conceder Resistência ao Fogo", "O pesadelo pode dar resistência a dano de fogo a quem o estiver montando.", "Conferir resistencia al fuego", "La pesadilla puede conceder resistencia al daño de fuego a quien la monte."],
-      illumination: ["Iluminação", "O pesadelo emite luz plena num raio de 10 ft e penumbra por mais 10 ft.", "Iluminación", "La pesadilla emite luz brillante en un radio de 10 ft y luz tenue 10 ft más allá."],
+      "confer-fire-resistance": [
+        "Conceder Resistência ao Fogo",
+        "O pesadelo pode dar resistência a dano de fogo a quem o estiver montando.",
+        "Conferir resistencia al fuego",
+        "La pesadilla puede conceder resistencia al daño de fuego a quien la monte.",
+      ],
+      illumination: [
+        "Iluminação",
+        "O pesadelo emite luz plena num raio de 10 ft e penumbra por mais 10 ft.",
+        "Iluminación",
+        "La pesadilla emite luz brillante en un radio de 10 ft y luz tenue 10 ft más allá.",
+      ],
     },
     a: {
       "ethereal-stride": [
@@ -442,7 +620,12 @@ export default {
     res: ["ácido", "ácido"],
     imm: ["elétrico, cortante", "relámpago, cortante"],
     t: {
-      amorphous: ["Amorfa", "A geleia pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.", "Amorfa", "La jalea puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse."],
+      amorphous: [
+        "Amorfa",
+        "A geleia pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.",
+        "Amorfa",
+        "La jalea puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse.",
+      ],
       "spider-climb": spiderClimb("A geleia", "La jalea"),
     },
     a: {

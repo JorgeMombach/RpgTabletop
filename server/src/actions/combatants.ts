@@ -79,7 +79,10 @@ function sizeOf(raw: unknown): Size | undefined {
 export function moveOutIfGrown(store: Store, target: Combatant, oldSize: Size | undefined) {
   if (!target.pos || sizeSpan(target.size) <= sizeSpan(oldSize) || sharesCell(target.size)) return;
   const { grid } = store.game.battle.map;
-  const others = occupiedCells(allCombatants(store).filter((c) => c !== target), grid);
+  const others = occupiedCells(
+    allCombatants(store).filter((c) => c !== target),
+    grid,
+  );
   const taken = new Set(others.map((p) => `${p.col},${p.row}`));
   const covered = geometryOf(grid).footprint(target.pos, target.size);
   if (covered.some((cell) => taken.has(`${cell.col},${cell.row}`))) target.pos = freeSpotNear(target.pos, others, target.size, grid);
@@ -153,7 +156,8 @@ function nextPhase(store: Store, c: Combatant) {
   c.hp = next.hpMax;
   if (next.name) c.name = next.name;
   if (next.ac !== undefined) c.ac = next.ac;
-  if (next.name && next.name !== before) logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, !!c.hidden);
+  if (next.name && next.name !== before)
+    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, !!c.hidden);
   else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, !!c.hidden);
 }
 
@@ -504,11 +508,7 @@ export const combatantHandlers: HandlerMap = {
     const t = store.game.templates.find((t) => t.id === payload?.templateId) ?? fail("Template não encontrado.");
     const { npcs } = store.game.battle;
     // A cor do template é de mob (tons quentes): o NPC usa a paleta neutra.
-    const npc = newCombatant(
-      "npc",
-      { name: t.name, ...fromTemplate(t), hidden: payload.hidden },
-      colorOf(undefined, NPC_COLORS, npcs.length),
-    );
+    const npc = newCombatant("npc", { name: t.name, ...fromTemplate(t), hidden: payload.hidden }, colorOf(undefined, NPC_COLORS, npcs.length));
     npc.templateId = t.id;
     if (t.avatar) npc.avatar = t.avatar;
     npcs.push(npc);

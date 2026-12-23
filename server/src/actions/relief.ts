@@ -89,7 +89,11 @@ export const reliefHandlers: HandlerMap = {
       if (chunk === null) delete next[key];
       else next[key] = parseReliefChunk(chunk);
     }
-    commit(store, next, entries.map(([key]) => key));
+    commit(
+      store,
+      next,
+      entries.map(([key]) => key),
+    );
   },
 
   "relief:clear": (store, player) => {

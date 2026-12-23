@@ -1,6 +1,42 @@
 // Diário da campanha (Passo 14, docs/design/diario.md): janela única — o mestre edita, o jogador lê o que foi liberado.
-import { ActionIcon, Badge, Box, Button, Checkbox, Group, Indicator, Modal, NumberInput, Paper, SegmentedControl, Select, Stack, Text, Textarea, TextInput, Title, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconBook, IconChevronLeft, IconCircleCheck, IconEye, IconEyeOff, IconFlag, IconLock, IconMapPin, IconNotes, IconPlus, IconCalendar, IconSearch, IconTrash, IconUser, type Icon } from "@tabler/icons-react";
+import {
+  ActionIcon,
+  Badge,
+  Box,
+  Button,
+  Checkbox,
+  Group,
+  Indicator,
+  Modal,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+  Tooltip,
+  UnstyledButton,
+} from "@mantine/core";
+import {
+  IconBook,
+  IconChevronLeft,
+  IconCircleCheck,
+  IconEye,
+  IconEyeOff,
+  IconFlag,
+  IconLock,
+  IconMapPin,
+  IconNotes,
+  IconPlus,
+  IconCalendar,
+  IconSearch,
+  IconTrash,
+  IconUser,
+  type Icon,
+} from "@tabler/icons-react";
 import { JOURNAL_TAGS, LIMITS, type JournalEntry, type JournalTag } from "@rpg/shared";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
@@ -45,7 +81,9 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 export function groupEntries(entries: JournalEntry[], query: string, tag: JournalTag | "all"): { tag: JournalTag; entries: JournalEntry[] }[] {
   const q = fold(query.trim());
   const shown = entries.filter((e) => (tag === "all" || e.tag === tag) && (!q || fold(`${e.title} ${e.text}`).includes(q)));
-  return JOURNAL_TAGS.map((tg) => ({ tag: tg, entries: shown.filter((e) => e.tag === tg).sort((a, b) => b.updatedAt - a.updatedAt) })).filter((g) => g.entries.length > 0);
+  return JOURNAL_TAGS.map((tg) => ({ tag: tg, entries: shown.filter((e) => e.tag === tg).sort((a, b) => b.updatedAt - a.updatedAt) })).filter(
+    (g) => g.entries.length > 0,
+  );
 }
 
 /** Botão do livro (topo): o mestre sempre; o jogador só com alguma entrada liberada, com bolinha se há novidade. */
@@ -103,7 +141,12 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
 
   async function leaveDraft(): Promise<boolean> {
     if (!dirty) return true;
-    const ok = await confirmAction({ title: t("journal.discardTitle"), message: t("journal.discardMessage"), confirmLabel: t("journal.discard"), danger: true });
+    const ok = await confirmAction({
+      title: t("journal.discardTitle"),
+      message: t("journal.discardMessage"),
+      confirmLabel: t("journal.discard"),
+      danger: true,
+    });
     if (ok) setDirty(false);
     return ok;
   }
@@ -144,7 +187,13 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
                 {t("journal.new")}
               </Button>
             )}
-            <TextInput leftSection={<IconSearch size={14} />} placeholder={t("journal.search")} aria-label={t("journal.search")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+            <TextInput
+              leftSection={<IconSearch size={14} />}
+              placeholder={t("journal.search")}
+              aria-label={t("journal.search")}
+              value={query}
+              onChange={(e) => setQuery(e.currentTarget.value)}
+            />
             <TagFilter value={tag} onChange={setTag} />
           </Stack>
           <JournalList groups={groups} selectedId={selected?.id ?? null} gm={gm} seenAt={seenAtOpen} onPick={(id) => void pick(id)} />
@@ -200,7 +249,19 @@ function TagFilter({ value, onChange }: { value: JournalTag | "all"; onChange: (
 }
 
 /** Lista agrupada por etiqueta; o mestre libera/recolhe pelo olho, o jogador vê a bolinha no que é novo. */
-export function JournalList({ groups, selectedId, gm, seenAt = Infinity, onPick }: { groups: { tag: JournalTag; entries: JournalEntry[] }[]; selectedId: string | null; gm: boolean; seenAt?: number; onPick: (id: string) => void }) {
+export function JournalList({
+  groups,
+  selectedId,
+  gm,
+  seenAt = Infinity,
+  onPick,
+}: {
+  groups: { tag: JournalTag; entries: JournalEntry[] }[];
+  selectedId: string | null;
+  gm: boolean;
+  seenAt?: number;
+  onPick: (id: string) => void;
+}) {
   const t = useT();
   if (groups.length === 0)
     return (
@@ -250,7 +311,12 @@ export function ShareToggle({ entry }: { entry: JournalEntry }) {
   const label = entry.shared ? t("journal.sharedTip") : t("journal.hiddenTip");
   return (
     <Tooltip label={label}>
-      <ActionIcon variant="subtle" color={entry.shared ? "copper" : "gray"} aria-label={label} onClick={() => void act("journal:share", { id: entry.id, shared: !entry.shared })}>
+      <ActionIcon
+        variant="subtle"
+        color={entry.shared ? "copper" : "gray"}
+        aria-label={label}
+        onClick={() => void act("journal:share", { id: entry.id, shared: !entry.shared })}
+      >
         {entry.shared ? <IconEye size={16} /> : <IconEyeOff size={16} />}
       </ActionIcon>
     </Tooltip>
@@ -340,7 +406,15 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
 
   async function remove() {
     if (!entry) return;
-    if (!(await confirmAction({ title: t("journal.removeTitle", { title: entry.title }), message: t("journal.removeMessage"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (
+      !(await confirmAction({
+        title: t("journal.removeTitle", { title: entry.title }),
+        message: t("journal.removeMessage"),
+        confirmLabel: t("common.delete"),
+        danger: true,
+      }))
+    )
+      return;
     if ((await act("journal:remove", { id: entry.id })).ok) {
       onDirty(false);
       choose(null);
@@ -350,7 +424,14 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
   return (
     <Stack gap="sm" p="md" className="journal-editor">
       <div className="journal-fields">
-        <TextInput label={t("journal.fieldTitle")} required maxLength={LIMITS.journalTitle} value={draft.title} onChange={(e) => set({ title: e.currentTarget.value })} data-autofocus={isNew || undefined} />
+        <TextInput
+          label={t("journal.fieldTitle")}
+          required
+          maxLength={LIMITS.journalTitle}
+          value={draft.title}
+          onChange={(e) => set({ title: e.currentTarget.value })}
+          data-autofocus={isNew || undefined}
+        />
         <Select
           label={t("journal.fieldTag")}
           allowDeselect={false}
@@ -364,7 +445,16 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
         />
         <NumberInput label={t("journal.fieldDay")} min={1} max={LIMITS.clockDay} allowDecimal={false} value={draft.day} onChange={(v) => set({ day: v })} />
       </div>
-      <Textarea label={t("journal.fieldText")} description={t("journal.textHint")} autosize minRows={6} maxRows={16} maxLength={LIMITS.journalText} value={draft.text} onChange={(e) => set({ text: e.currentTarget.value })} />
+      <Textarea
+        label={t("journal.fieldText")}
+        description={t("journal.textHint")}
+        autosize
+        minRows={6}
+        maxRows={16}
+        maxLength={LIMITS.journalText}
+        value={draft.text}
+        onChange={(e) => set({ text: e.currentTarget.value })}
+      />
       <Paper className="journal-secret" p="sm">
         <Group gap={6} mb={6} wrap="nowrap">
           <IconLock size={14} />
@@ -375,7 +465,15 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
             {t("journal.noteHint")}
           </Text>
         </Group>
-        <Textarea aria-label={t("journal.note")} autosize minRows={2} maxRows={8} maxLength={LIMITS.journalNote} value={draft.note} onChange={(e) => set({ note: e.currentTarget.value })} />
+        <Textarea
+          aria-label={t("journal.note")}
+          autosize
+          minRows={2}
+          maxRows={8}
+          maxLength={LIMITS.journalNote}
+          value={draft.note}
+          onChange={(e) => set({ note: e.currentTarget.value })}
+        />
       </Paper>
       <Group gap="lg">
         <Checkbox color="copper" label={t("journal.shared")} checked={draft.shared} onChange={(e) => set({ shared: e.currentTarget.checked })} />

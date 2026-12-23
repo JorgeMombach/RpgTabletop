@@ -44,7 +44,8 @@ export function ScenesPanel({ state }: { state: ClientState }) {
 
   return (
     <Panel
-      title={t("scenes.title")} anchor="scenes"
+      title={t("scenes.title")}
+      anchor="scenes"
       aside={
         <Tooltip label={t("scenes.addTip")}>
           <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} onClick={() => setAdding(true)}>
@@ -78,14 +79,7 @@ export function ScenesPanel({ state }: { state: ClientState }) {
       )}
       <Stack gap={4}>
         {scenes.map((s) => (
-          <SceneItem
-            key={s.id}
-            s={s}
-            active={s.id === state.sceneId}
-            inCombat={inCombat}
-            onOpen={() => void open(s)}
-            onRemove={() => void remove(s)}
-          />
+          <SceneItem key={s.id} s={s} active={s.id === state.sceneId} inCombat={inCombat} onOpen={() => void open(s)} onRemove={() => void remove(s)} />
         ))}
       </Stack>
       {scenes.length > 1 && (

@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { geometryOf, isRevealed, paintFog, shapesOverlap, type ActionPayloads, type GridPos, type ActionResult, type Area, type AreaBroadcast } from "@rpg/shared";
+import {
+  geometryOf,
+  isRevealed,
+  paintFog,
+  shapesOverlap,
+  type ActionPayloads,
+  type GridPos,
+  type ActionResult,
+  type Area,
+  type AreaBroadcast,
+} from "@rpg/shared";
 import { hostInfo } from "../src/net";
 import { viewFor } from "../src/view";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
@@ -49,8 +59,16 @@ describe("grid hexagonal: a cena guarda o grid", () => {
     assert.equal(fog.vision, false);
     assert.deepEqual(fog.revealed, {});
     assert.deepEqual(fog.explored, {});
-    assert.equal(effects.some((effect) => effect.cells), false, "pinturas saem");
-    assert.deepEqual(effects.map((effect) => effect.name), ["Teia"], "área fixada fica");
+    assert.equal(
+      effects.some((effect) => effect.cells),
+      false,
+      "pinturas saem",
+    );
+    assert.deepEqual(
+      effects.map((effect) => effect.name),
+      ["Teia"],
+      "área fixada fica",
+    );
     assert.deepEqual(mobs.find((mob) => mob.id === goblin)!.pos, { col: 3, row: 4 });
 
     // Mudar outra coisa sem trocar a grade não apaga nada.
@@ -201,7 +219,10 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
   function sideWall(a: GridPos, b: GridPos) {
     const other = hex.polygon(b);
     const [from, to] = hex.polygon(a).filter((corner) => other.some((p) => Math.hypot(p.x - corner.x, p.y - corner.y) < 1e-6));
-    return { from: { col: Math.round(from.x * 100) / 100, row: Math.round(from.y * 100) / 100 }, to: { col: Math.round(to.x * 100) / 100, row: Math.round(to.y * 100) / 100 } };
+    return {
+      from: { col: Math.round(from.x * 100) / 100, row: Math.round(from.y * 100) / 100 },
+      to: { col: Math.round(to.x * 100) / 100, row: Math.round(to.y * 100) / 100 },
+    };
   }
 
   it("paredes e névoa valem no hex", async () => {
@@ -235,7 +256,8 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     assert.ok((await act(g, "fog:room", { cell: center, reveal: true })).ok);
     const { fog } = battle();
     for (const cell of room) assert.ok(isRevealed(fog, cell.col, cell.row), `revelou ${keyOf(cell)}`);
-    for (const neighbor of hex.neighbors({ col: 7, row: 5 })) if (!inside.has(keyOf(neighbor))) assert.equal(isRevealed(fog, neighbor.col, neighbor.row), false);
+    for (const neighbor of hex.neighbors({ col: 7, row: 5 }))
+      if (!inside.has(keyOf(neighbor))) assert.equal(isRevealed(fog, neighbor.col, neighbor.row), false);
     await act(g, "fog:set", { enabled: false });
     await backToSquare(g);
   });
@@ -312,9 +334,15 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     // Uma parede entre eles: o ogro some da vista e deixa a marca.
     const y = (hex.center({ col: 0, row: 4 }).y + hex.center({ col: 0, row: 5 }).y) / 2;
     await act(g, "wall:add", { from: { col: -4, row: Math.round(y * 100) / 100 }, to: { col: 10, row: Math.round(y * 100) / 100 } });
-    assert.deepEqual(battle().fog.lastSeen.map((mark) => mark.id), [ogro]);
+    assert.deepEqual(
+      battle().fog.lastSeen.map((mark) => mark.id),
+      [ogro],
+    );
     // Cobrir só o hex que completaria o 2×2 do quadrado não mexe na marca: ele não é da forma do Grande no hex.
-    assert.deepEqual(hex.footprint({ col: 2, row: 6 }, "large").some((cell) => cell.col === 3 && cell.row === 7), false);
+    assert.deepEqual(
+      hex.footprint({ col: 2, row: 6 }, "large").some((cell) => cell.col === 3 && cell.row === 7),
+      false,
+    );
     await act(g, "fog:paint", { reveal: false, rects: [{ col: 3, row: 7, w: 1, h: 1 }] });
     assert.equal(battle().fog.lastSeen.length, 1, "a marca continua");
     // Cobrir um hex da forma, sim.
@@ -387,11 +415,16 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     const middle = (pos: { col: number; row: number }) => hex.shapeCenter(pos, "large");
     const start = middle({ col: 2, row: 2 });
     const origin = { col: Math.round(start.x * 100) / 100, row: Math.round(start.y * 100) / 100 };
-    const [aura] = idsOf(await act(g, "effect:add", { name: "Aura", preset: "custom", area: { ...AREA, kind: "sphere", origin }, casterId: ogro, follow: true }));
+    const [aura] = idsOf(
+      await act(g, "effect:add", { name: "Aura", preset: "custom", area: { ...AREA, kind: "sphere", origin }, casterId: ogro, follow: true }),
+    );
     assert.ok((await act(g, "token:move", { id: ogro, pos: { col: 3, row: 5 } })).ok);
     const moved = battle().effects.find((effect) => effect.id === aura)!.area.origin;
     const goal = middle({ col: 3, row: 5 });
-    assert.ok(Math.abs(moved.col - goal.x) <= 0.011 && Math.abs(moved.row - goal.y) <= 0.011, `origem ${JSON.stringify(moved)} longe de ${JSON.stringify(goal)}`);
+    assert.ok(
+      Math.abs(moved.col - goal.x) <= 0.011 && Math.abs(moved.row - goal.y) <= 0.011,
+      `origem ${JSON.stringify(moved)} longe de ${JSON.stringify(goal)}`,
+    );
     assert.ok((await act(g, "effect:follow", { id: aura, follow: false })).ok);
     assert.ok((await act(g, "effect:follow", { id: aura, follow: true })).ok);
     await backToSquare(g);
@@ -414,12 +447,17 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     await act(g, "token:move", { id: ogro, pos: { col: 3, row: 2 } });
     const start = hex.shapeCenter({ col: 3, row: 2 }, "large");
     const origin = { col: Math.round(start.x * 100) / 100, row: Math.round(start.y * 100) / 100 };
-    const [aura] = idsOf(await act(g, "effect:add", { name: "Aura", preset: "custom", area: { ...AREA, kind: "sphere", origin }, casterId: ogro, follow: true }));
+    const [aura] = idsOf(
+      await act(g, "effect:add", { name: "Aura", preset: "custom", area: { ...AREA, kind: "sphere", origin }, casterId: ogro, follow: true }),
+    );
     // Sempre para baixo: o arredondamento a cada passo não pode se acumular.
     for (let row = 3; row <= 42; row++) assert.ok((await act(g, "token:move", { id: ogro, pos: { col: 3, row } })).ok);
     const moved = battle().effects.find((effect) => effect.id === aura)!.area.origin;
     const goal = hex.shapeCenter({ col: 3, row: 42 }, "large");
-    assert.ok(Math.abs(moved.col - goal.x) <= 0.011 && Math.abs(moved.row - goal.y) <= 0.011, `origem ${JSON.stringify(moved)} longe de ${JSON.stringify(goal)}`);
+    assert.ok(
+      Math.abs(moved.col - goal.x) <= 0.011 && Math.abs(moved.row - goal.y) <= 0.011,
+      `origem ${JSON.stringify(moved)} longe de ${JSON.stringify(goal)}`,
+    );
     await backToSquare(g);
   });
 

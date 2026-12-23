@@ -24,7 +24,14 @@ describe("descrição e notas do mestre", () => {
     const ana = await client("10.44.0.1");
     await join(ana, "Ana");
     const [tpl] = idsOf(
-      await act(g, "template:upsert", { name: "Avanthir, o Sábio", hpMax: 200, dexMod: 0, ac: 19, description: "Dragão ancião de neve.", notes: "Mente sobre o tesouro." }),
+      await act(g, "template:upsert", {
+        name: "Avanthir, o Sábio",
+        hpMax: 200,
+        dexMod: 0,
+        ac: 19,
+        description: "Dragão ancião de neve.",
+        notes: "Mente sobre o tesouro.",
+      }),
     );
     const seen = stateWhere(ana, (s) => s.battle.mobs.length === 1);
     const [dragao] = idsOf(await act(g, "mob:addFromTemplate", { templateId: tpl, qty: 1 }));

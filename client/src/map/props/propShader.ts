@@ -248,7 +248,20 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
 
 /** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
 const LOT_A: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat", "sailboat", "wreckage", "skeleton", "sword", "axe", "spear", "shield", "arrows", "blood"]);
-const LOT_B: ReadonlySet<PropKind> = new Set<PropKind>(["campfireOut", "cartTipped", "barrelBroken", "crateBroken", "fence", "signpost", "bedroll", "shackles", "cage", "coins", "pottery", "tapestry"]);
+const LOT_B: ReadonlySet<PropKind> = new Set<PropKind>([
+  "campfireOut",
+  "cartTipped",
+  "barrelBroken",
+  "crateBroken",
+  "fence",
+  "signpost",
+  "bedroll",
+  "shackles",
+  "cage",
+  "coins",
+  "pottery",
+  "tapestry",
+]);
 /** Mobília de taverna (B-49): o salão e as paredes e cozinha (cada lote só nos programas dele). */
 const LOT_HALL: ReadonlySet<PropKind> = new Set<PropKind>(["counter", "bench", "stool", "longTable", "roundTable", "tableware"]);
 const LOT_KITCHEN: ReadonlySet<PropKind> = new Set<PropKind>(["bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable"]);
@@ -344,7 +357,7 @@ void main() {
       // fora da silhueta não há pé (e o laço caro não roda no vazio em volta)
       if (o.sd <= 0.0) break;
       // achou o ponto dessa altura (um mais alto ali é outro ponto, com o pé em outro lugar)
-      if (part.sd > 0.0 && abs(part.h - z) <= ${standing ? (0.6 * standing.top / (STANDING_STEPS - 1)).toFixed(4) : "0.0"}) standing = max(standing, part.h);
+      if (part.sd > 0.0 && abs(part.h - z) <= ${standing ? ((0.6 * standing.top) / (STANDING_STEPS - 1)).toFixed(4) : "0.0"}) standing = max(standing, part.h);
       continue;
     }
     if (k == 0) {

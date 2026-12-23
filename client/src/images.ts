@@ -71,8 +71,6 @@ export async function avatarFromFile(file: File): Promise<string> {
   const crop = Math.min(img.width, img.height);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
-  canvas
-    .getContext("2d")!
-    .drawImage(img, (img.width - crop) / 2, (img.height - crop) / 2, crop, crop, 0, 0, size, size);
+  canvas.getContext("2d")!.drawImage(img, (img.width - crop) / 2, (img.height - crop) / 2, crop, crop, 0, 0, size, size);
   return canvasToDataUrl(canvas, 0.85);
 }

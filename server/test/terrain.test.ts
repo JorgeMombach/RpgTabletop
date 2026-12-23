@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chunkKey, decodeLayer, encodeLayer, paintTerrain, terrainAt, terrainBounds, terrainWeights, TERRAINS, type TerrainChunks, type TerrainStroke, type TerrainStrokeMemory } from "@rpg/shared";
+import {
+  chunkKey,
+  decodeLayer,
+  encodeLayer,
+  paintTerrain,
+  terrainAt,
+  terrainBounds,
+  terrainWeights,
+  TERRAINS,
+  type TerrainChunks,
+  type TerrainStroke,
+  type TerrainStrokeMemory,
+} from "@rpg/shared";
 
 // Terreno pintado (entrega 1 da criação de mapa): as contas do pincel e da mistura, puras.
 const stroke = (terrain: TerrainStroke["terrain"], points: number[], radius = 1, strength = 1): TerrainStroke => ({ terrain, radius, strength, points });
@@ -151,8 +163,14 @@ describe("terreno: pesos para a placa de vídeo", () => {
     const texel = (2 * weights.width + 3) * 4;
     assert.equal(weights.first[texel], 200);
     assert.equal(weights.second[texel + 3], 55, "água: depois da areia");
-    assert.equal(weights.first.reduce((total, value) => total + value, 0), 200);
-    assert.equal(weights.second.reduce((total, value) => total + value, 0), 55);
+    assert.equal(
+      weights.first.reduce((total, value) => total + value, 0),
+      200,
+    );
+    assert.equal(
+      weights.second.reduce((total, value) => total + value, 0),
+      55,
+    );
   });
 
   it("pesos num retângulo com pedaços negativos: cada pedaço no lugar dele", () => {
@@ -192,6 +210,9 @@ describe("terreno: pesos para a placa de vídeo", () => {
     const chunks: TerrainChunks = { "0,0": { grass: layerWith(10, 90) } };
     const weights = terrainWeights(chunks, { cx: 0, cy: 0, cols: 1, rows: 1 });
     assert.equal(weights.first[10 * 4], 90);
-    assert.equal(weights.third.reduce((total, value) => total + value, 0), 0);
+    assert.equal(
+      weights.third.reduce((total, value) => total + value, 0),
+      0,
+    );
   });
 });

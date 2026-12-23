@@ -44,7 +44,18 @@ async function setup() {
 describe("rolar cura", () => {
   it("sai como cura, com o rótulo Cura, sem crítico", async () => {
     const { bia, thorin } = await setup();
-    assert.ok((await act(bia, "dice:roll", { expr: "1d8+3", kind: "heal", crit: true, name: "Curar ferimentos", targetIds: [thorin], fx: { element: "cura", form: "feixe" } })).ok);
+    assert.ok(
+      (
+        await act(bia, "dice:roll", {
+          expr: "1d8+3",
+          kind: "heal",
+          crit: true,
+          name: "Curar ferimentos",
+          targetIds: [thorin],
+          fx: { element: "cura", form: "feixe" },
+        })
+      ).ok,
+    );
     const entry = lastLog();
     assert.equal(entry.kind, "heal");
     assert.equal(entry.crit, undefined);
@@ -188,5 +199,4 @@ describe("o que o jogador recebe", () => {
     assert.deepEqual(entry.applied, [thorin]);
     assert.deepEqual(entry.targetIds, [thorin]);
   });
-
 });

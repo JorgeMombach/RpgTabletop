@@ -6,7 +6,22 @@ import type { MapTorchStyle, PropKind } from "../types";
  * sementes. A mobília de taverna (B-49) trouxe os papéis da mesa comprida e do banco, dos barris de chope atrás do
  * balcão e da bancada da cozinha.
  */
-export const TAVERN_ROLES = ["table", "seat", "counter", "fireplace", "shelf", "bed", "barrel", "storage", "stove", "lantern", "longTable", "bench", "tap", "worktable"] as const;
+export const TAVERN_ROLES = [
+  "table",
+  "seat",
+  "counter",
+  "fireplace",
+  "shelf",
+  "bed",
+  "barrel",
+  "storage",
+  "stove",
+  "lantern",
+  "longTable",
+  "bench",
+  "tap",
+  "worktable",
+] as const;
 export type TavernRole = (typeof TAVERN_ROLES)[number];
 
 /**
@@ -31,7 +46,18 @@ export interface TavernPlace {
  * A arandela (`sconce`) vai para a parede mais perto, virada para fora dela.
  */
 export type FurniturePiece =
-  | { prop: PropKind; along?: number; across?: number; scale?: number; turn?: number; perCell?: boolean; exactSize?: boolean; variant?: number; ends?: boolean; chance?: number }
+  | {
+      prop: PropKind;
+      along?: number;
+      across?: number;
+      scale?: number;
+      turn?: number;
+      perCell?: boolean;
+      exactSize?: boolean;
+      variant?: number;
+      ends?: boolean;
+      chance?: number;
+    }
   | { torch: MapTorchStyle; along?: number; across?: number };
 
 export type TavernFurniture = Record<TavernRole, readonly FurniturePiece[]>;
@@ -51,7 +77,11 @@ export const TAVERN_FURNITURE: TavernFurniture = {
     { prop: "counter", perCell: true, ends: true, exactSize: true },
     { prop: "stool", perCell: true, across: 0.95, variant: 0, chance: COUNTER_STOOL_CHANCE },
   ],
-  fireplace: [{ prop: "fireplace", exactSize: true }, { torch: "sconce", along: -1.15 }, { torch: "sconce", along: 1.15 }],
+  fireplace: [
+    { prop: "fireplace", exactSize: true },
+    { torch: "sconce", along: -1.15 },
+    { torch: "sconce", along: 1.15 },
+  ],
   shelf: [{ prop: "bottleShelf", exactSize: true }],
   bed: [{ prop: "bed" }],
   barrel: [{ prop: "barrel" }, { prop: "barrel", along: 0.8, scale: 0.9 }],

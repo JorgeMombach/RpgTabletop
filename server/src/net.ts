@@ -5,11 +5,7 @@ import type { HostInfo, Role } from "@rpg/shared";
 
 export function isLoopback(address: string | undefined): boolean {
   if (!address) return false;
-  return (
-    address === "::1" ||
-    address.startsWith("127.") ||
-    address.startsWith("::ffff:127.")
-  );
+  return address === "::1" || address.startsWith("127.") || address.startsWith("::ffff:127.");
 }
 
 /**

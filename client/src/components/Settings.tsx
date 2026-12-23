@@ -77,7 +77,11 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
 
 /** Qualidade do mapa (docs/design/desempenho.md): o nome de cada nível e a explicação do escolhido. */
 const QUALITY_LABEL: Record<MapQuality, MessageKey> = { auto: "settings.qualityAuto", sharp: "settings.qualitySharp", light: "settings.qualityLight" };
-const QUALITY_HINT: Record<MapQuality, MessageKey> = { auto: "settings.qualityAutoHint", sharp: "settings.qualitySharpHint", light: "settings.qualityLightHint" };
+const QUALITY_HINT: Record<MapQuality, MessageKey> = {
+  auto: "settings.qualityAutoHint",
+  sharp: "settings.qualitySharpHint",
+  light: "settings.qualityLightHint",
+};
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -153,7 +157,9 @@ function DeviceSettings({ gm, onClose }: { gm: boolean; onClose: () => void }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const { volume, muted } = useVolume();
-  const { diceAnim, reduceFx, followTurn, showFps, mapQuality } = useApp(useShallow((s) => ({ diceAnim: s.diceAnim, reduceFx: s.reduceFx, followTurn: s.followTurn, showFps: s.showFps, mapQuality: s.mapQuality })));
+  const { diceAnim, reduceFx, followTurn, showFps, mapQuality } = useApp(
+    useShallow((s) => ({ diceAnim: s.diceAnim, reduceFx: s.reduceFx, followTurn: s.followTurn, showFps: s.showFps, mapQuality: s.mapQuality })),
+  );
   return (
     <Stack gap="lg">
       <Text size="xs" c="dimmed">
@@ -179,10 +185,30 @@ function DeviceSettings({ gm, onClose }: { gm: boolean; onClose: () => void }) {
         <Switch label={t("volume.mute")} checked={muted} onChange={(e) => setVolume({ muted: e.currentTarget.checked })} />
       </Section>
       <Section title={t("settings.screen")}>
-        <Switch label={t("dice.anim")} description={t("settings.diceAnimHint")} checked={diceAnim} onChange={(e) => setDicePrefs({ diceAnim: e.currentTarget.checked })} />
-        <Switch label={t("map.reduceFx")} description={t("settings.reduceFxHint")} checked={reduceFx} onChange={(e) => setDicePrefs({ reduceFx: e.currentTarget.checked })} />
-        <Switch label={t("map.followTurn")} description={t("settings.followTurnHint")} checked={followTurn} onChange={(e) => setDicePrefs({ followTurn: e.currentTarget.checked })} />
-        <Switch label={t("settings.showFps")} description={t("settings.showFpsHint")} checked={showFps} onChange={(e) => setDicePrefs({ showFps: e.currentTarget.checked })} />
+        <Switch
+          label={t("dice.anim")}
+          description={t("settings.diceAnimHint")}
+          checked={diceAnim}
+          onChange={(e) => setDicePrefs({ diceAnim: e.currentTarget.checked })}
+        />
+        <Switch
+          label={t("map.reduceFx")}
+          description={t("settings.reduceFxHint")}
+          checked={reduceFx}
+          onChange={(e) => setDicePrefs({ reduceFx: e.currentTarget.checked })}
+        />
+        <Switch
+          label={t("map.followTurn")}
+          description={t("settings.followTurnHint")}
+          checked={followTurn}
+          onChange={(e) => setDicePrefs({ followTurn: e.currentTarget.checked })}
+        />
+        <Switch
+          label={t("settings.showFps")}
+          description={t("settings.showFpsHint")}
+          checked={showFps}
+          onChange={(e) => setDicePrefs({ showFps: e.currentTarget.checked })}
+        />
       </Section>
       <Section title={t("settings.mapQuality")} hint={t(QUALITY_HINT[mapQuality])}>
         <SegmentedControl

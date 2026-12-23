@@ -1,51 +1,25 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  CELL_CANDIDATES,
-  packPieces,
-  PIECE_FLOATS,
-  wallCellIndex,
-  wallPieces,
-  WALL_THICKNESS,
-  type Wall,
-  type WallPiece,
-} from "@rpg/shared";
+import { CELL_CANDIDATES, packPieces, PIECE_FLOATS, wallCellIndex, wallPieces, WALL_THICKNESS, type Wall, type WallPiece } from "@rpg/shared";
 
 // Paredes na placa de vídeo (docs/design/relevo.md, etapa 2): peças que o shader desenha e o índice por casa.
 const T = WALL_THICKNESS.default;
-const wall = (
-  id: string,
-  from: [number, number],
-  to: [number, number],
-  extra: Partial<Wall> = {},
-): Wall => ({
+const wall = (id: string, from: [number, number], to: [number, number], extra: Partial<Wall> = {}): Wall => ({
   id,
   from: { col: from[0], row: from[1] },
   to: { col: to[0], row: to[1] },
   ...extra,
 });
-const near = (value: number, expected: number) =>
-  assert.ok(Math.abs(value - expected) < 1e-9, `${value} ≠ ${expected}`);
+const near = (value: number, expected: number) => assert.ok(Math.abs(value - expected) < 1e-9, `${value} ≠ ${expected}`);
 
 describe("paredes na placa de vídeo: peças", () => {
   it("parede em L vira dois trechos com o veio contínuo", () => {
-    const pieces = wallPieces(
-      [wall("a", [0, 0], [4, 0]), wall("b", [4, 0], [4, 3])],
-      "stone",
-      { gm: true },
-    );
+    const pieces = wallPieces([wall("a", [0, 0], [4, 0]), wall("b", [4, 0], [4, 3])], "stone", { gm: true });
     assert.equal(pieces.length, 2);
-    assert.ok(
-      pieces.every((piece) => piece.kind === "wall" && piece.style === "stone"),
-    );
-    const [first, second] = [...pieces].sort(
-      (one, other) => one.along - other.along,
-    );
+    assert.ok(pieces.every((piece) => piece.kind === "wall" && piece.style === "stone"));
+    const [first, second] = [...pieces].sort((one, other) => one.along - other.along);
     near(first.along, 0);
-    near(
-      second.along,
-      Math.hypot(first.b.x - first.a.x, first.b.y - first.a.y),
-    );
+    near(second.along, Math.hypot(first.b.x - first.a.x, first.b.y - first.a.y));
     // Na junta da quina, meia espessura; nas pontas soltas, um pouco além da ponta.
     near(first.reach[1], T / 2);
     near(second.reach[0], T / 2);
@@ -54,19 +28,9 @@ describe("paredes na placa de vídeo: peças", () => {
   });
 
   it("encontro em T no meio de uma reta continua um trecho só", () => {
-    const pieces = wallPieces(
-      [
-        wall("a", [0, 0], [4, 0]),
-        wall("b", [4, 0], [8, 0]),
-        wall("c", [4, 0], [4, 3]),
-      ],
-      "stone",
-      { gm: true },
-    );
+    const pieces = wallPieces([wall("a", [0, 0], [4, 0]), wall("b", [4, 0], [8, 0]), wall("c", [4, 0], [4, 3])], "stone", { gm: true });
     assert.equal(pieces.length, 2);
-    const straight = pieces.find(
-      (piece) => Math.abs(piece.a.y) < 1e-9 && Math.abs(piece.b.y) < 1e-9,
-    );
+    const straight = pieces.find((piece) => Math.abs(piece.a.y) < 1e-9 && Math.abs(piece.b.y) < 1e-9);
     assert.ok(straight);
     assert.deepEqual(
       [straight.a.x, straight.b.x].sort((one, other) => one - other),
@@ -75,14 +39,9 @@ describe("paredes na placa de vídeo: peças", () => {
   });
 
   it("porta usa a dobradiça e o giro do layout", () => {
-    const pieces = wallPieces(
-      [
-        wall("a", [2, 0], [3, 0], { door: { open: false } }),
-        wall("b", [3, 0], [4, 0], { door: { open: true } }),
-      ],
-      "stone",
-      { gm: true },
-    );
+    const pieces = wallPieces([wall("a", [2, 0], [3, 0], { door: { open: false } }), wall("b", [3, 0], [4, 0], { door: { open: true } })], "stone", {
+      gm: true,
+    });
     assert.equal(pieces.length, 2);
     const [left, right] = [...pieces].sort((one, other) => one.a.x - other.a.x);
     assert.ok(left.door && right.door);
@@ -109,11 +68,7 @@ describe("paredes na placa de vídeo: peças", () => {
   });
 
   it("janela fechada", () => {
-    const pieces = wallPieces(
-      [wall("a", [0, 0], [1, 0], { window: { closed: true } })],
-      "brick",
-      { gm: false },
-    );
+    const pieces = wallPieces([wall("a", [0, 0], [1, 0], { window: { closed: true } })], "brick", { gm: false });
     assert.equal(pieces.length, 1);
     assert.equal(pieces[0].kind, "window");
     assert.equal(pieces[0].window?.closed, true);
@@ -126,29 +81,12 @@ describe("paredes na placa de vídeo: peças", () => {
 
 describe("paredes na placa de vídeo: índice por casa", () => {
   it("índice por casa acha a parede e respeita o teto", () => {
-    const one = wallCellIndex(
-      wallPieces([wall("a", [0, 0.5], [10, 0.5])], "stone", { gm: true }),
-    );
+    const one = wallCellIndex(wallPieces([wall("a", [0, 0.5], [10, 0.5])], "stone", { gm: true }));
     assert.ok(one);
-    const cellOf = (
-      index: NonNullable<typeof one>,
-      col: number,
-      row: number,
-    ) => {
-      if (
-        col < index.col ||
-        row < index.row ||
-        col >= index.col + index.cols ||
-        row >= index.row + index.rows
-      )
-        return [];
+    const cellOf = (index: NonNullable<typeof one>, col: number, row: number) => {
+      if (col < index.col || row < index.row || col >= index.col + index.cols || row >= index.row + index.rows) return [];
       const at = (row - index.row) * index.cols + (col - index.col);
-      return [
-        ...index.list.subarray(
-          index.start[at],
-          index.start[at] + index.count[at],
-        ),
-      ];
+      return [...index.list.subarray(index.start[at], index.start[at] + index.count[at])];
     };
     assert.deepEqual(cellOf(one, 5, 0), [0]);
     assert.deepEqual(cellOf(one, 5, 5), []);
@@ -163,20 +101,11 @@ describe("paredes na placa de vídeo: índice por casa", () => {
     assert.ok(many);
     const listed = cellOf(many, 5, 0);
     assert.equal(listed.length, CELL_CANDIDATES);
-    const byDistance = pieces
-      .map((piece, index) => ({ index, distance: Math.abs(piece.a.y - 0.5) }))
-      .sort((one, other) => one.distance - other.distance);
-    const nearest = new Set(
-      byDistance.slice(0, CELL_CANDIDATES).map((entry) => entry.index),
-    );
+    const byDistance = pieces.map((piece, index) => ({ index, distance: Math.abs(piece.a.y - 0.5) })).sort((one, other) => one.distance - other.distance);
+    const nearest = new Set(byDistance.slice(0, CELL_CANDIDATES).map((entry) => entry.index));
     // Empate na 8ª posição: vale qualquer uma das empatadas.
     const cut = byDistance[CELL_CANDIDATES - 1].distance;
-    for (const index of listed)
-      assert.ok(
-        nearest.has(index) ||
-          Math.abs(Math.abs(pieces[index].a.y - 0.5) - cut) < 1e-9,
-        `peça ${index} longe do centro`,
-      );
+    for (const index of listed) assert.ok(nearest.has(index) || Math.abs(Math.abs(pieces[index].a.y - 0.5) - cut) < 1e-9, `peça ${index} longe do centro`);
   });
 
   it("sem paredes, sem índice", () => {
@@ -213,26 +142,11 @@ describe("paredes na placa de vídeo: aberturas fora do índice", () => {
       reach: [0, 0],
       seed: 0,
     };
-    const pieces = [
-      ...Array.from({ length: 9 }, (_, index) => door(index)),
-      wallPiece,
-    ];
+    const pieces = [...Array.from({ length: 9 }, (_, index) => door(index)), wallPiece];
     const index = wallCellIndex(pieces);
     assert.ok(index);
     const at = (0 - index.row) * index.cols + (5 - index.col);
-    assert.deepEqual(
-      [
-        ...index.list.subarray(
-          index.start[at],
-          index.start[at] + index.count[at],
-        ),
-      ],
-      [9],
-    );
-    assert.equal(
-      wallCellIndex(pieces.slice(0, 9)),
-      null,
-      "só aberturas: sem índice",
-    );
+    assert.deepEqual([...index.list.subarray(index.start[at], index.start[at] + index.count[at])], [9]);
+    assert.equal(wallCellIndex(pieces.slice(0, 9)), null, "só aberturas: sem índice");
   });
 });

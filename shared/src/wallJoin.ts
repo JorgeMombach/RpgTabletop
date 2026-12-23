@@ -130,7 +130,16 @@ function splitWalls(walls: Wall[], sceneStyle: WallStyle): Edge[] {
       const known = edges.get(id);
       // Porta e janela valem mais que a parede por baixo delas.
       if (known && (known.kind !== "wall" || kind === "wall")) continue;
-      edges.set(id, { index: 0, a, b, kind, style: wall.style ?? sceneStyle, ownStyle: wall.style, thickness: wall.thickness ?? WALL_THICKNESS.default, wallId: wall.id });
+      edges.set(id, {
+        index: 0,
+        a,
+        b,
+        kind,
+        style: wall.style ?? sceneStyle,
+        ownStyle: wall.style,
+        thickness: wall.thickness ?? WALL_THICKNESS.default,
+        wallId: wall.id,
+      });
     }
   });
   const result = [...edges.values()].map((edge, index) => ({ ...edge, index }));
@@ -206,7 +215,8 @@ function pairings(nodes: Map<string, GraphNode>): Map<string, Edge> {
       for (let j = i + 1; j < walls.length; j++) {
         let difference = Math.abs(angle(walls[i]) - angle(walls[j]));
         if (difference > Math.PI) difference = 2 * Math.PI - difference;
-        if (Math.PI - difference < STRAIGHT_TOLERANCE && sameLook(walls[i], walls[j])) candidates.push({ gap: Math.PI - difference, first: walls[i], second: walls[j] });
+        if (Math.PI - difference < STRAIGHT_TOLERANCE && sameLook(walls[i], walls[j]))
+          candidates.push({ gap: Math.PI - difference, first: walls[i], second: walls[j] });
       }
     }
     candidates.sort((x, y) => x.gap - y.gap);
@@ -264,7 +274,9 @@ export function wallChains(walls: Wall[], sceneStyle: WallStyle): WallChain[] {
     for (const end of [edge.a, edge.b]) if (!seen.has(edge) && !paired.has(`${nodeKey(end)}|${edge.index}`)) chains.push(walk(edge, end));
   }
   for (const edge of edges) if (edge.kind === "wall" && !seen.has(edge)) chains.push(walk(edge, edge.a));
-  return chains.map(canonicalChain).sort((first, second) => (before(first.points[0], second.points[0]) ? -1 : before(second.points[0], first.points[0]) ? 1 : 0));
+  return chains
+    .map(canonicalChain)
+    .sort((first, second) => (before(first.points[0], second.points[0]) ? -1 : before(second.points[0], first.points[0]) ? 1 : 0));
 }
 
 /** Muros de fora (muralha, paliçada): cercam um pátio, não um cômodo coberto. */
@@ -343,14 +355,17 @@ export function triangulate(polygon: number[]): number[] {
   const same = (a: LightPoint, b: LightPoint) => Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9;
   const turn = (a: LightPoint, b: LightPoint, c: LightPoint) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
   // Tira pontos repetidos, idas e voltas (a ponta do T) e pontos no meio de uma reta, até não sobrar nenhum.
-  for (let changed = true; changed && points.length >= 3; ) {
+  for (let changed = true; changed && points.length >= 3;) {
     changed = false;
     for (let index = 0; index < points.length && points.length >= 3; index++) {
       const previous = points[(index - 1 + points.length) % points.length];
       const current = points[index];
       const next = points[(index + 1) % points.length];
       if (same(previous, current) || same(previous, next) || Math.abs(turn(previous, current, next)) < 1e-9) {
-        points = same(previous, next) && !same(previous, current) ? points.filter((_, at) => at !== index && at !== (index + 1) % points.length) : points.filter((_, at) => at !== index);
+        points =
+          same(previous, next) && !same(previous, current)
+            ? points.filter((_, at) => at !== index && at !== (index + 1) % points.length)
+            : points.filter((_, at) => at !== index);
         changed = true;
         break;
       }
@@ -363,7 +378,8 @@ export function triangulate(polygon: number[]): number[] {
     area += points[index].x * next.y - next.x * points[index].y;
   }
   const sign = Math.sign(area);
-  const inside = (p: LightPoint, a: LightPoint, b: LightPoint, c: LightPoint) => turn(a, b, p) * sign >= 0 && turn(b, c, p) * sign >= 0 && turn(c, a, p) * sign >= 0;
+  const inside = (p: LightPoint, a: LightPoint, b: LightPoint, c: LightPoint) =>
+    turn(a, b, p) * sign >= 0 && turn(b, c, p) * sign >= 0 && turn(c, a, p) * sign >= 0;
   // Corta "orelhas" (canto convexo sem outro ponto dentro) até sobrar um triângulo.
   const triangles: number[] = [];
   const remaining = [...points];

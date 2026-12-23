@@ -52,7 +52,10 @@ describe("chat e sussurro", () => {
     const e = sg.log.find((x) => x.text === "Leio a mente dele?");
     assert.ok(e, "o mestre vê");
     assert.equal(e.whisper?.to, "gm");
-    assert.ok(sa.log.some((x) => x.text === "Leio a mente dele?"), "quem escreveu vê");
+    assert.ok(
+      sa.log.some((x) => x.text === "Leio a mente dele?"),
+      "quem escreveu vê",
+    );
     assert.ok(!sb.log.some((x) => x.text === "Leio a mente dele?"), "o outro jogador não vê");
   });
 
@@ -65,7 +68,10 @@ describe("chat e sussurro", () => {
     const forBruno = sb.log.find((x) => x.text === "Distrai o guarda?");
     assert.ok(forBruno, "quem recebe vê");
     assert.deepEqual(forBruno.whisper, { to: brunoId, toName: `Bruno-${n}` });
-    assert.ok(sa.log.some((x) => x.text === "Distrai o guarda?"), "quem escreveu vê");
+    assert.ok(
+      sa.log.some((x) => x.text === "Distrai o guarda?"),
+      "quem escreveu vê",
+    );
     const forGm = sg.log.find((x) => x.text === "Distrai o guarda?");
     assert.equal(forGm?.whisper?.to, brunoId, "o mestre vê, como sussurro de Ana para Bruno");
     assert.equal(forGm?.author, `Ana-${n}`);

@@ -106,7 +106,10 @@ const painters: Record<Exclude<EffectPreset, "custom">, (ctx: Ctx, r: () => numb
         pts.push([px + 6 + r() * 8, py + (r() - 0.5) * 14]);
       }
       wrapped(ctx, () => {
-        for (const [style, width] of [["rgba(90, 170, 255, 0.5)", 4], ["rgba(240, 250, 255, 0.95)", 1.2]] as const) {
+        for (const [style, width] of [
+          ["rgba(90, 170, 255, 0.5)", 4],
+          ["rgba(240, 250, 255, 0.95)", 1.2],
+        ] as const) {
           ctx.strokeStyle = style;
           ctx.lineWidth = width;
           ctx.beginPath();

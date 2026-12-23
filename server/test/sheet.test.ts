@@ -34,13 +34,19 @@ describe("recursos e descanso", () => {
     await act(ana, "resource:use", { id, resourceId: ki, delta: 9 });
     assert.equal(ally().resources![1].used, 5, "não passa do máximo");
     await act(ana, "rest", { id, kind: "short" });
-    assert.deepEqual(ally().resources!.map((r) => r.used), [2, 0]);
+    assert.deepEqual(
+      ally().resources!.map((r) => r.used),
+      [2, 0],
+    );
     await act(ana, "hp:change", { id, delta: -10 });
     await act(ana, "hp:temp", { id, value: 4 });
     await act(ana, "slot:set", { id, level: 1, max: 2, used: 2 });
     await act(ana, "rest", { id, kind: "long" });
     const t = ally();
-    assert.deepEqual(t.resources!.map((r) => r.used), [0, 0]);
+    assert.deepEqual(
+      t.resources!.map((r) => r.used),
+      [0, 0],
+    );
     assert.equal(t.hp, 30);
     assert.equal(t.tempHp, undefined);
     assert.equal(t.spellSlots![1].used, 0);

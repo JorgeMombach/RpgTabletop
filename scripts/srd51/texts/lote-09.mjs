@@ -1,5 +1,25 @@
 // Lote 9 das habilidades (Passo 12, fase C): Enxame de Insetos a Zumbi, os últimos 40 sem ser dragão. Formato em scripts/srd51/details.mjs.
-import { ABYSSAL, ANY_ONE, charge, falseAppearance, hearingSmell, keen, magicRes, magicWeapons, multi, NONMAGICAL, pack, POISON, SILVER, smell, spiderClimb, sunlight, waterBreathing, webSense, webWalker } from "./_comum.mjs";
+import {
+  ABYSSAL,
+  ANY_ONE,
+  charge,
+  falseAppearance,
+  hearingSmell,
+  keen,
+  magicRes,
+  magicWeapons,
+  multi,
+  NONMAGICAL,
+  pack,
+  POISON,
+  SILVER,
+  smell,
+  spiderClimb,
+  sunlight,
+  waterBreathing,
+  webSense,
+  webWalker,
+} from "./_comum.mjs";
 
 const SWARM_RES = ["concussão, perfurante, cortante", "contundente, perforante, cortante"];
 const SWARM = (bichoPt, bichoEs) => [
@@ -22,8 +42,18 @@ const TRAMPLE = (pt, es, cd, ataquePt, ataqueEs, golpePt, golpeEs) => [
   "Carga arrolladora",
   `Si ${es} se mueve al menos 20 ft en línea recta hacia una criatura y la impacta con un ataque de ${ataqueEs} en el mismo turno, el objetivo debe superar una tirada de salvación de Fuerza CD ${cd} o queda derribado. Si el objetivo está derribado, puede hacer ${golpeEs} contra él como acción adicional.`,
 ];
-const LEGENDARY_RES = (pt, es) => ["Resistência Lendária (3/dia)", `Se ${pt} falhar num teste de resistência, pode escolher passar.`, "Resistencia legendaria (3/día)", `Si ${es} falla una tirada de salvación, puede elegir superarla.`];
-const SIEGE = (pt, es) => ["Monstro de Cerco", `${pt} causa o dobro de dano a objetos e estruturas.`, "Monstruo de asedio", `${es} inflige el doble de daño a objetos y estructuras.`];
+const LEGENDARY_RES = (pt, es) => [
+  "Resistência Lendária (3/dia)",
+  `Se ${pt} falhar num teste de resistência, pode escolher passar.`,
+  "Resistencia legendaria (3/día)",
+  `Si ${es} falla una tirada de salvación, puede elegir superarla.`,
+];
+const SIEGE = (pt, es) => [
+  "Monstro de Cerco",
+  `${pt} causa o dobro de dano a objetos e estruturas.`,
+  "Monstruo de asedio",
+  `${es} inflige el doble de daño a objetos y estructuras.`,
+];
 const INCORPOREAL = (pt, es) => [
   "Movimento Incorpóreo",
   `${pt} pode atravessar outras criaturas e objetos como se fossem terreno difícil. Sofre 5 (1d10) de dano de energia se terminar o turno dentro de um objeto.`,
@@ -54,26 +84,43 @@ const VAMP_REGEN = (n) => [
   "Regeneración",
   `El vampiro recupera ${n} puntos de golpe al principio de su turno si tiene al menos 1 punto de golpe y no está bajo la luz del sol ni en agua corriente. Si recibe daño radiante o de agua bendita, este rasgo no funciona al principio de su siguiente turno.`,
 ];
-const VAMP_MULTI = multi("O vampiro faz dois ataques, e só um deles pode ser de mordida.", "El vampiro hace dos ataques, y solo uno de ellos puede ser de mordisco.");
+const VAMP_MULTI = multi(
+  "O vampiro faz dois ataques, e só um deles pode ser de mordida.",
+  "El vampiro hace dos ataques, y solo uno de ellos puede ser de mordisco.",
+);
 const UNDEAD_FORT = [
   "Fortitude Morta-Viva",
   "Se um dano reduzir o zumbi a 0 pontos de vida, ele deve fazer um teste de resistência de Constituição com CD 5 + o dano sofrido, a menos que o dano seja radiante ou de um acerto crítico. Se passar, fica com 1 ponto de vida.",
   "Fortaleza de muerto viviente",
   "Si un daño reduce al zombi a 0 puntos de golpe, debe hacer una tirada de salvación de Constitución con CD 5 + el daño recibido, salvo que el daño sea radiante o de un crítico. Si la supera, se queda a 1 punto de golpe.",
 ];
-const STONE_CAMO = (pt, es) => ["Camuflagem nas Pedras", `${pt} tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.`, "Camuflaje en la piedra", `${es} tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso.`];
+const STONE_CAMO = (pt, es) => [
+  "Camuflagem nas Pedras",
+  `${pt} tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno rochoso.`,
+  "Camuflaje en la piedra",
+  `${es} tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno rocoso.`,
+];
 const WOLF = (pt, ptDe, es, esDe) => ({ "keen-hearing-and-smell": hearingSmell(pt, es), "pack-tactics": pack(pt, ptDe, es, esDe) });
 
 export default {
   "swarm-of-insects": swarm(...INSECT),
   "swarm-of-poisonous-snakes": swarm("uma cobra", "una serpiente"),
   "swarm-of-quippers": swarm("uma piranha", "una piraña", {
-    "blood-frenzy": ["Frenesi Sanguinário", "O enxame tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.", "Frenesí sanguinario", "El enjambre tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe."],
+    "blood-frenzy": [
+      "Frenesi Sanguinário",
+      "O enxame tem vantagem nas jogadas de ataque corpo a corpo contra qualquer criatura que não esteja com todos os pontos de vida.",
+      "Frenesí sanguinario",
+      "El enjambre tiene ventaja en las tiradas de ataque cuerpo a cuerpo contra cualquier criatura que no tenga todos sus puntos de golpe.",
+    ],
     "water-breathing": waterBreathing("O enxame", "El enjambre"),
   }),
   "swarm-of-rats": swarm("um rato", "una rata", { "keen-smell": smell("O enxame", "El enjambre") }),
   "swarm-of-ravens": swarm("um corvo", "un cuervo"),
-  "swarm-of-spiders": swarm(...INSECT, { "spider-climb": spiderClimb("O enxame", "El enjambre"), "web-sense": webSense("o enxame", "el enjambre"), "web-walker": webWalker("O enxame", "El enjambre") }),
+  "swarm-of-spiders": swarm(...INSECT, {
+    "spider-climb": spiderClimb("O enxame", "El enjambre"),
+    "web-sense": webSense("o enxame", "el enjambre"),
+    "web-walker": webWalker("O enxame", "El enjambre"),
+  }),
   "swarm-of-wasps": swarm(...INSECT),
   tarrasque: {
     imm: ["fogo, veneno; " + NONMAGICAL[0], "fuego, veneno; " + NONMAGICAL[1]],
@@ -135,7 +182,9 @@ export default {
     lang: ["um idioma qualquer", "un idioma cualquiera"],
     t: { "pack-tactics": pack("O guerreiro", "do guerreiro", "El guerrero", "del guerrero") },
   },
-  triceratops: { t: { "trampling-charge": TRAMPLE("o tricerátopo", "el triceratops", 13, "chifrada", "cornada", "um ataque de pisotear", "un ataque de pisotón") } },
+  triceratops: {
+    t: { "trampling-charge": TRAMPLE("o tricerátopo", "el triceratops", 13, "chifrada", "cornada", "um ataque de pisotear", "un ataque de pisotón") },
+  },
   troll: {
     lang: ["Gigante", "Gigante"],
     t: {
@@ -150,7 +199,12 @@ export default {
     a: { multiattack: multi("O troll faz três ataques: um de mordida e dois de garras.", "El trol hace tres ataques: uno de mordisco y dos de garras.") },
   },
   "tyrannosaurus-rex": {
-    a: { multiattack: multi("O tiranossauro faz dois ataques: um de mordida e um de cauda. Não pode fazer os dois contra o mesmo alvo.", "El tiranosaurio hace dos ataques: uno de mordisco y otro de cola. No puede hacer ambos contra el mismo objetivo.") },
+    a: {
+      multiattack: multi(
+        "O tiranossauro faz dois ataques: um de mordida e um de cauda. Não pode fazer os dois contra o mesmo alvo.",
+        "El tiranosaurio hace dos ataques: uno de mordisco y otro de cola. No puede hacer ambos contra el mismo objetivo.",
+      ),
+    },
   },
   unicorn: {
     lang: ["Celestial, Élfico, Silvestre, telepatia 60 ft", "Celestial, élfico, silvano, telepatía 60 ft"],
@@ -167,7 +221,12 @@ export default {
       "magic-weapons": magicWeapons("do unicórnio", "del unicornio"),
     },
     a: {
-      "heal-self": ["Curar a Si Mesmo", "O unicórnio recupera magicamente 11 (2d8 + 2) pontos de vida.", "Curarse", "El unicornio recupera mágicamente 11 (2d8 + 2) puntos de golpe."],
+      "heal-self": [
+        "Curar a Si Mesmo",
+        "O unicórnio recupera magicamente 11 (2d8 + 2) pontos de vida.",
+        "Curarse",
+        "El unicornio recupera mágicamente 11 (2d8 + 2) puntos de golpe.",
+      ],
       "healing-touch": [
         "Toque Curativo",
         "O unicórnio toca outra criatura com o chifre. O alvo recupera magicamente 11 (2d8 + 2) pontos de vida. Além disso, o toque cura todas as doenças e neutraliza todos os venenos que afetam o alvo.",
@@ -229,7 +288,12 @@ export default {
       ],
       "legendary-bite": ["Mordida", "O vampiro faz um ataque de mordida.", "Mordisco", "El vampiro hace un ataque de mordisco."],
       "legendary-unarmed-strike": ["Ataque Desarmado", "O vampiro faz um ataque desarmado.", "Ataque sin armas", "El vampiro hace un ataque sin armas."],
-      move: ["Mover", "O vampiro se move até o seu deslocamento sem provocar ataques de oportunidade.", "Moverse", "El vampiro se mueve hasta su velocidad sin provocar ataques de oportunidad."],
+      move: [
+        "Mover",
+        "O vampiro se move até o seu deslocamento sem provocar ataques de oportunidade.",
+        "Moverse",
+        "El vampiro se mueve hasta su velocidad sin provocar ataques de oportunidad.",
+      ],
       multiattack: VAMP_MULTI,
     },
   },
@@ -248,7 +312,12 @@ export default {
   },
   veteran: {
     lang: ANY_ONE,
-    a: { multiattack: multi("O veterano faz dois ataques de espada longa. Se tiver uma espada curta na mão, também pode fazer um ataque com ela.", "El veterano hace dos ataques de espada larga. Si tiene una espada corta desenvainada, también puede hacer un ataque con ella.") },
+    a: {
+      multiattack: multi(
+        "O veterano faz dois ataques de espada longa. Se tiver uma espada curta na mão, também pode fazer um ataque com ela.",
+        "El veterano hace dos ataques de espada larga. Si tiene una espada corta desenvainada, también puede hacer un ataque con ella.",
+      ),
+    },
   },
   "violet-fungus": {
     t: { "false-appearance": falseAppearance("o fungo violeta", "um fungo comum", "el hongo violeta", "un hongo normal") },
@@ -277,7 +346,14 @@ export default {
   },
   vulture: {
     t: {
-      "keen-sight-and-smell": keen("Visão e Olfato Aguçados", "Vista y olfato agudos", "O abutre", "El buitre", "da visão ou do olfato", "de la vista o del olfato"),
+      "keen-sight-and-smell": keen(
+        "Visão e Olfato Aguçados",
+        "Vista y olfato agudos",
+        "O abutre",
+        "El buitre",
+        "da visão ou do olfato",
+        "de la vista o del olfato",
+      ),
       "pack-tactics": pack("O abutre", "do abutre", "El buitre", "del buitre"),
     },
   },
@@ -288,8 +364,18 @@ export default {
     res: ["ácido; " + NONMAGICAL[0], "ácido; " + NONMAGICAL[1]],
     imm: POISON,
     t: {
-      freeze: ["Congelar", "Se o elemental sofrer dano de frio, congela em parte; seu deslocamento cai 20 ft até o fim do seu próximo turno.", "Congelarse", "Si el elemental recibe daño de frío, se congela en parte; su velocidad se reduce en 20 ft hasta el final de su siguiente turno."],
-      "water-form": ["Forma de Água", "O elemental pode entrar no espaço de uma criatura hostil e parar ali. Pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.", "Forma de agua", "El elemental puede entrar en el espacio de una criatura hostil y detenerse allí. Puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse."],
+      freeze: [
+        "Congelar",
+        "Se o elemental sofrer dano de frio, congela em parte; seu deslocamento cai 20 ft até o fim do seu próximo turno.",
+        "Congelarse",
+        "Si el elemental recibe daño de frío, se congela en parte; su velocidad se reduce en 20 ft hasta el final de su siguiente turno.",
+      ],
+      "water-form": [
+        "Forma de Água",
+        "O elemental pode entrar no espaço de uma criatura hostil e parar ali. Pode passar por um espaço de apenas 2,5 cm de largura sem se espremer.",
+        "Forma de agua",
+        "El elemental puede entrar en el espacio de una criatura hostil y detenerse allí. Puede pasar por un espacio de solo 2,5 cm de ancho sin apretarse.",
+      ],
     },
     a: {
       multiattack: multi("O elemental faz dois ataques de pancada.", "El elemental hace dos ataques de golpe."),
@@ -307,7 +393,14 @@ export default {
     imm: WERE_IMM,
     t: {
       "keen-smell": smell("O urso licantropo", "El hombre oso"),
-      shapechanger: WERE("O urso licantropo", "El hombre oso", "um híbrido de urso e humanoide Grande ou num urso Grande", "un híbrido de oso y humanoide Grande o en un oso Grande", "o tamanho e a CA", "el tamaño y la CA"),
+      shapechanger: WERE(
+        "O urso licantropo",
+        "El hombre oso",
+        "um híbrido de urso e humanoide Grande ou num urso Grande",
+        "un híbrido de oso y humanoide Grande o en un oso Grande",
+        "o tamanho e a CA",
+        "el tamaño y la CA",
+      ),
     },
     a: {
       multiattack: multi(
@@ -332,26 +425,64 @@ export default {
         "Implacable (se recarga tras un descanso corto o largo)",
         "Si el hombre jabalí recibe 14 de daño o menos que lo dejaría a 0 puntos de golpe, se queda a 1 punto de golpe.",
       ],
-      shapechanger: WERE("O javali licantropo", "El hombre jabalí", "um híbrido de javali e humanoide ou num javali", "un híbrido de jabalí y humanoide o en un jabalí", "a CA", "la CA"),
+      shapechanger: WERE(
+        "O javali licantropo",
+        "El hombre jabalí",
+        "um híbrido de javali e humanoide ou num javali",
+        "un híbrido de jabalí y humanoide o en un jabalí",
+        "a CA",
+        "la CA",
+      ),
     },
-    a: { multiattack: multi("O javali licantropo faz dois ataques, e só um deles pode ser com as presas.", "El hombre jabalí hace dos ataques, y solo uno de ellos puede ser con los colmillos.") },
+    a: {
+      multiattack: multi(
+        "O javali licantropo faz dois ataques, e só um deles pode ser com as presas.",
+        "El hombre jabalí hace dos ataques, y solo uno de ellos puede ser con los colmillos.",
+      ),
+    },
   },
   wererat: {
     lang: WERE_LANG("rato", "rata"),
     imm: WERE_IMM,
     t: {
       "keen-smell": smell("O rato licantropo", "El hombre rata"),
-      shapechanger: WERE("O rato licantropo", "El hombre rata", "um híbrido de rato e humanoide ou num rato gigante", "un híbrido de rata y humanoide o en una rata gigante", "o tamanho", "el tamaño"),
+      shapechanger: WERE(
+        "O rato licantropo",
+        "El hombre rata",
+        "um híbrido de rato e humanoide ou num rato gigante",
+        "un híbrido de rata y humanoide o en una rata gigante",
+        "o tamanho",
+        "el tamaño",
+      ),
     },
-    a: { multiattack: multi("O rato licantropo faz dois ataques, e só um deles pode ser de mordida.", "El hombre rata hace dos ataques, y solo uno de ellos puede ser de mordisco.") },
+    a: {
+      multiattack: multi(
+        "O rato licantropo faz dois ataques, e só um deles pode ser de mordida.",
+        "El hombre rata hace dos ataques, y solo uno de ellos puede ser de mordisco.",
+      ),
+    },
   },
   weretiger: {
     lang: WERE_LANG("tigre", "tigre"),
     imm: WERE_IMM,
     t: {
       "keen-hearing-and-smell": hearingSmell("O tigre licantropo", "El hombre tigre"),
-      "pounce-tiger-or-hybrid-form-only": POUNCE("Bote (só nas formas de tigre ou híbrida)", "o tigre licantropo", "Abalanzarse (solo en forma de tigre o híbrida)", "el hombre tigre", 15, 14),
-      shapechanger: WERE("O tigre licantropo", "El hombre tigre", "um híbrido de tigre e humanoide ou num tigre", "un híbrido de tigre y humanoide o en un tigre", "o tamanho", "el tamaño"),
+      "pounce-tiger-or-hybrid-form-only": POUNCE(
+        "Bote (só nas formas de tigre ou híbrida)",
+        "o tigre licantropo",
+        "Abalanzarse (solo en forma de tigre o híbrida)",
+        "el hombre tigre",
+        15,
+        14,
+      ),
+      shapechanger: WERE(
+        "O tigre licantropo",
+        "El hombre tigre",
+        "um híbrido de tigre e humanoide ou num tigre",
+        "un híbrido de tigre y humanoide o en un tigre",
+        "o tamanho",
+        "el tamaño",
+      ),
     },
     a: {
       multiattack: multi(
@@ -365,7 +496,14 @@ export default {
     imm: WERE_IMM,
     t: {
       "keen-hearing-and-smell": hearingSmell("O lobisomem", "El hombre lobo"),
-      shapechanger: WERE("O lobisomem", "El hombre lobo", "um híbrido de lobo e humanoide ou num lobo", "un híbrido de lobo y humanoide o en un lobo", "a CA", "la CA"),
+      shapechanger: WERE(
+        "O lobisomem",
+        "El hombre lobo",
+        "um híbrido de lobo e humanoide ou num lobo",
+        "un híbrido de lobo y humanoide o en un lobo",
+        "a CA",
+        "la CA",
+      ),
     },
     a: {
       multiattack: multi(
@@ -419,7 +557,12 @@ export default {
     imm: ["frio", "frío"],
     t: {
       ...WOLF("O lobo", "do lobo", "El lobo", "del lobo"),
-      "snow-camouflage": ["Camuflagem na Neve", "O lobo tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno com neve.", "Camuflaje en la nieve", "El lobo tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno nevado."],
+      "snow-camouflage": [
+        "Camuflagem na Neve",
+        "O lobo tem vantagem em testes de Destreza (Furtividade) para se esconder em terreno com neve.",
+        "Camuflaje en la nieve",
+        "El lobo tiene ventaja en las pruebas de Destreza (Sigilo) para esconderse en terreno nevado.",
+      ],
     },
     a: {
       "cold-breath": [
@@ -447,11 +590,19 @@ export default {
     },
   },
   wyvern: {
-    a: { multiattack: multi("A serpe faz dois ataques: um de mordida e um de ferrão. Voando, pode usar as garras no lugar de um dos outros ataques.", "El guiverno hace dos ataques: uno de mordisco y otro de aguijón. Mientras vuela, puede usar las garras en lugar de uno de los otros ataques.") },
+    a: {
+      multiattack: multi(
+        "A serpe faz dois ataques: um de mordida e um de ferrão. Voando, pode usar as garras no lugar de um dos outros ataques.",
+        "El guiverno hace dos ataques: uno de mordisco y otro de aguijón. Mientras vuela, puede usar las garras en lugar de uno de los otros ataques.",
+      ),
+    },
   },
   xorn: {
     lang: ["Terran", "Terrano"],
-    res: ["perfurante e cortante de ataques não mágicos feitos sem armas de adamante", "perforante y cortante de ataques no mágicos hechos sin armas de adamantina"],
+    res: [
+      "perfurante e cortante de ataques não mágicos feitos sem armas de adamante",
+      "perforante y cortante de ataques no mágicos hechos sin armas de adamantina",
+    ],
     t: {
       "earth-glide": [
         "Deslizar pela Terra",
@@ -460,7 +611,12 @@ export default {
         "El xorn puede excavar a través de tierra y piedra no mágicas y sin trabajar. Al hacerlo, no altera el material por el que se mueve.",
       ],
       "stone-camouflage": STONE_CAMO("O xorn", "El xorn"),
-      "treasure-sense": ["Faro de Tesouro", "O xorn consegue localizar pelo cheiro metais e pedras preciosas, como moedas e gemas, a até 60 ft.", "Olfato para tesoros", "El xorn puede localizar por el olor metales y piedras preciosos, como monedas y gemas, a 60 ft o menos."],
+      "treasure-sense": [
+        "Faro de Tesouro",
+        "O xorn consegue localizar pelo cheiro metais e pedras preciosas, como moedas e gemas, a até 60 ft.",
+        "Olfato para tesoros",
+        "El xorn puede localizar por el olor metales y piedras preciosos, como monedas y gemas, a 60 ft o menos.",
+      ],
     },
     a: { multiattack: multi("O xorn faz três ataques de garra e um de mordida.", "El xorn hace tres ataques de garra y uno de mordisco.") },
   },

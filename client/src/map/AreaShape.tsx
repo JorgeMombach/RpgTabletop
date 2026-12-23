@@ -20,7 +20,6 @@ export const AREA_MEASURE: Record<AreaKind, MessageKey> = {
   cube: "area.side",
 };
 
-
 type Grid = Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid">;
 
 /**
@@ -51,7 +50,23 @@ export function areaPolygon(a: Area, g: Grid): number[] {
  * A área como no mapa. `preview` (a mira ao passar o mouse, B-12): contorno sempre tracejado e o grupo inteiro com a
  * `opacity` pedida, para não ser confundida com a área posta.
  */
-export function AreaShape({ area, grid, scale, label, color, preview = false, opacity = 1 }: { area: Area; grid: Grid; scale: number; label?: string; color: string; preview?: boolean; opacity?: number }) {
+export function AreaShape({
+  area,
+  grid,
+  scale,
+  label,
+  color,
+  preview = false,
+  opacity = 1,
+}: {
+  area: Area;
+  grid: Grid;
+  scale: number;
+  label?: string;
+  color: string;
+  preview?: boolean;
+  opacity?: number;
+}) {
   const o = originPoint(area, grid);
   const round = area.kind === "sphere" || area.kind === "cylinder";
   const radius = (area.feet / grid.feetPerCell) * grid.cellPx;

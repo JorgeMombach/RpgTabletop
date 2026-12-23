@@ -34,7 +34,8 @@ export const EFFECT_KIND_INDEX = Object.fromEntries(Object.keys(EFFECT_PRESETS).
 export function effectTriangles(effect: Pick<MapEffect, "area" | "cells">, map: Pick<MapConfig, "feetPerCell" | "grid">): Float32Array {
   const points: number[] = [];
   const fan = (corners: { x: number; y: number }[]) => {
-    for (let index = 1; index + 1 < corners.length; index++) points.push(corners[0].x, corners[0].y, corners[index].x, corners[index].y, corners[index + 1].x, corners[index + 1].y);
+    for (let index = 1; index + 1 < corners.length; index++)
+      points.push(corners[0].x, corners[0].y, corners[index].x, corners[index].y, corners[index + 1].x, corners[index + 1].y);
   };
   if (effect.cells) {
     const hex = isHex(map);

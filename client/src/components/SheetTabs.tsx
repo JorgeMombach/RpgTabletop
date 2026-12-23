@@ -15,7 +15,20 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconBackpack, IconFlask, IconHeartPlus, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
-import { COINS, LIMITS, elementFor, isHealingItem, type ActionPayloads, type Coin, type AttackElement, type Combatant, type InventoryItem, type Recharge, type SavedAttack, type SavedRoll } from "@rpg/shared";
+import {
+  COINS,
+  LIMITS,
+  elementFor,
+  isHealingItem,
+  type ActionPayloads,
+  type Coin,
+  type AttackElement,
+  type Combatant,
+  type InventoryItem,
+  type Recharge,
+  type SavedAttack,
+  type SavedRoll,
+} from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { allCombatants, fmtMod } from "../format";
@@ -83,7 +96,12 @@ export function ResourceCounters({ c, editable }: { c: Combatant; editable: bool
             {r.name}
           </Text>
           {editable && (
-            <ActionIcon variant="default" onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: 1 })} disabled={r.used >= r.max} aria-label={t("sheet.resources.use")}>
+            <ActionIcon
+              variant="default"
+              onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: 1 })}
+              disabled={r.used >= r.max}
+              aria-label={t("sheet.resources.use")}
+            >
               <IconMinus size={14} />
             </ActionIcon>
           )}
@@ -91,7 +109,12 @@ export function ResourceCounters({ c, editable }: { c: Combatant; editable: bool
             {r.max - r.used}/{r.max}
           </Text>
           {editable && (
-            <ActionIcon variant="default" onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: -1 })} disabled={r.used === 0} aria-label={t("sheet.resources.recover")}>
+            <ActionIcon
+              variant="default"
+              onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: -1 })}
+              disabled={r.used === 0}
+              aria-label={t("sheet.resources.recover")}
+            >
               <IconPlus size={14} />
             </ActionIcon>
           )}
@@ -137,7 +160,13 @@ function ResourcesSection({ c, editable }: { c: Combatant; editable: boolean }) 
             {r.damage && <DamageRollButton c={c} name={r.name} expr={r.damage} disabled={!editable} />}
             {editable && (
               <Tooltip label={t("common.remove")}>
-                <ActionIcon variant="subtle" color="red" size="sm" onClick={() => act("resource:remove", { id: c.id, resourceId: r.id })} aria-label={t("common.remove")}>
+                <ActionIcon
+                  variant="subtle"
+                  color="red"
+                  size="sm"
+                  onClick={() => act("resource:remove", { id: c.id, resourceId: r.id })}
+                  aria-label={t("common.remove")}
+                >
                   <IconX size={14} />
                 </ActionIcon>
               </Tooltip>
@@ -148,7 +177,12 @@ function ResourcesSection({ c, editable }: { c: Combatant; editable: boolean }) 
               {t(RECHARGE_TAG[r.recharge], { from: r.rechargeOn ?? 6 })}
             </Text>
             {editable && (
-              <ActionIcon variant="default" onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: 1 })} disabled={r.used >= r.max} aria-label={t("sheet.resources.use")}>
+              <ActionIcon
+                variant="default"
+                onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: 1 })}
+                disabled={r.used >= r.max}
+                aria-label={t("sheet.resources.use")}
+              >
                 <IconMinus size={14} />
               </ActionIcon>
             )}
@@ -156,7 +190,12 @@ function ResourcesSection({ c, editable }: { c: Combatant; editable: boolean }) 
               {r.max - r.used}/{r.max}
             </Text>
             {editable && (
-              <ActionIcon variant="default" onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: -1 })} disabled={r.used === 0} aria-label={t("sheet.resources.recover")}>
+              <ActionIcon
+                variant="default"
+                onClick={() => act("resource:use", { id: c.id, resourceId: r.id, delta: -1 })}
+                disabled={r.used === 0}
+                aria-label={t("sheet.resources.recover")}
+              >
                 <IconPlus size={14} />
               </ActionIcon>
             )}
@@ -299,83 +338,91 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
   return (
     <Stack gap="xs">
       {editable && attacks.length > 0 && <AimButton />}
-      {attacks.length === 0 && !adding && (
-        <EmptyState icon={IconSword} text={t("sheet.attacks.empty")} compact />
-      )}
-      {attacks.map((a) => editing === a.id && !a.fromItem ? (
-        <AttackForm key={a.id} c={c} attack={a} onDone={() => setEditing(null)} />
-      ) : (
-        // Nome numa linha e os botões de rolar embaixo: cabe na coluna estreita sem cortar o nome.
-        <Stack key={a.id} gap={4}>
-          <Group gap={6} wrap="nowrap">
-            <Text size="sm" fw={600} truncate title={a.name} style={{ flex: 1, minWidth: 0 }}>
-              {a.name}
-            </Text>
-            {/* Arma empunhada do inventário: guarda-se (ou apaga) pela aba Itens. */}
-            {a.fromItem && (
-              <Badge variant="default" size="xs" style={{ flex: "none" }}>
-                {t("sheet.items.wieldedTag")}
-              </Badge>
-            )}
-            {editable && !a.fromItem && (
-              <Tooltip label={t("selected.edit")}>
-                <ActionIcon variant="subtle" size="sm" onClick={() => setEditing(a.id)} aria-label={t("sheet.attacks.editOf", { name: a.name })}>
-                  <IconPencil size={14} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-            {editable && !a.fromItem && (
-              <Tooltip label={t("common.remove")}>
-                <ActionIcon
-                  variant="subtle"
-                  color="red"
-                  size="sm"
-                  onClick={() => act("attack:remove", { id: c.id, attackId: a.id })}
-                  aria-label={t("common.remove")}
-                >
-                  <IconX size={14} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-          </Group>
-          <Group gap={6} wrap="nowrap">
-            {a.bonus !== undefined && (
-              <Tooltip label={tip(t("sheet.attacks.rollAttack", { expr: d20(a.bonus) }))}>
-                <Button size="compact-sm" disabled={!editable} data-disabled={lock.blocked || undefined} onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name }, { name: a.name, element: a.element, spell: false })}>
-                  {fmtMod(a.bonus)}
-                </Button>
-              </Tooltip>
-            )}
-            {a.damage && (
-              <>
-                <Tooltip label={tip(t("sheet.attacks.rollDamage"))}>
-                  <Button
-                    size="compact-sm"
-                    variant="default"
-                    disabled={!editable}
-                    data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: a.damage, kind: "damage", name: a.name }, { name: a.name, element: a.element, spell: false })}
-                  >
-                    {a.damage}
-                  </Button>
+      {attacks.length === 0 && !adding && <EmptyState icon={IconSword} text={t("sheet.attacks.empty")} compact />}
+      {attacks.map((a) =>
+        editing === a.id && !a.fromItem ? (
+          <AttackForm key={a.id} c={c} attack={a} onDone={() => setEditing(null)} />
+        ) : (
+          // Nome numa linha e os botões de rolar embaixo: cabe na coluna estreita sem cortar o nome.
+          <Stack key={a.id} gap={4}>
+            <Group gap={6} wrap="nowrap">
+              <Text size="sm" fw={600} truncate title={a.name} style={{ flex: 1, minWidth: 0 }}>
+                {a.name}
+              </Text>
+              {/* Arma empunhada do inventário: guarda-se (ou apaga) pela aba Itens. */}
+              {a.fromItem && (
+                <Badge variant="default" size="xs" style={{ flex: "none" }}>
+                  {t("sheet.items.wieldedTag")}
+                </Badge>
+              )}
+              {editable && !a.fromItem && (
+                <Tooltip label={t("selected.edit")}>
+                  <ActionIcon variant="subtle" size="sm" onClick={() => setEditing(a.id)} aria-label={t("sheet.attacks.editOf", { name: a.name })}>
+                    <IconPencil size={14} />
+                  </ActionIcon>
                 </Tooltip>
-                <Tooltip label={tip(t("sheet.attacks.rollCrit", { expr: doubleDice(a.damage) }))}>
-                  <Button
-                    size="compact-sm"
-                    variant="default"
+              )}
+              {editable && !a.fromItem && (
+                <Tooltip label={t("common.remove")}>
+                  <ActionIcon
+                    variant="subtle"
                     color="red"
+                    size="sm"
+                    onClick={() => act("attack:remove", { id: c.id, attackId: a.id })}
+                    aria-label={t("common.remove")}
+                  >
+                    <IconX size={14} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </Group>
+            <Group gap={6} wrap="nowrap">
+              {a.bonus !== undefined && (
+                <Tooltip label={tip(t("sheet.attacks.rollAttack", { expr: d20(a.bonus) }))}>
+                  <Button
+                    size="compact-sm"
                     disabled={!editable}
                     data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: doubleDice(a.damage), kind: "damage", crit: true, name: a.name }, { name: a.name, element: a.element, spell: false })}
+                    onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name }, { name: a.name, element: a.element, spell: false })}
                   >
-                    {t("sheet.attacks.crit")}
+                    {fmtMod(a.bonus)}
                   </Button>
                 </Tooltip>
-              </>
-            )}
-          </Group>
-        </Stack>
-      ))}
+              )}
+              {a.damage && (
+                <>
+                  <Tooltip label={tip(t("sheet.attacks.rollDamage"))}>
+                    <Button
+                      size="compact-sm"
+                      variant="default"
+                      disabled={!editable}
+                      data-disabled={lock.blocked || undefined}
+                      onClick={roll({ expr: a.damage, kind: "damage", name: a.name }, { name: a.name, element: a.element, spell: false })}
+                    >
+                      {a.damage}
+                    </Button>
+                  </Tooltip>
+                  <Tooltip label={tip(t("sheet.attacks.rollCrit", { expr: doubleDice(a.damage) }))}>
+                    <Button
+                      size="compact-sm"
+                      variant="default"
+                      color="red"
+                      disabled={!editable}
+                      data-disabled={lock.blocked || undefined}
+                      onClick={roll(
+                        { expr: doubleDice(a.damage), kind: "damage", crit: true, name: a.name },
+                        { name: a.name, element: a.element, spell: false },
+                      )}
+                    >
+                      {t("sheet.attacks.crit")}
+                    </Button>
+                  </Tooltip>
+                </>
+              )}
+            </Group>
+          </Stack>
+        ),
+      )}
       {adding && <AttackForm c={c} onDone={() => setAdding(false)} />}
       {editable && !adding && (
         <Button variant="default" onClick={() => setAdding(true)}>
@@ -393,7 +440,19 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
  * Rolagens salvas: botões com o nome e a fórmula ("Furtividade · 1d20+7"); um clique rola com o nome no log.
  * Editar mostra o × de cada uma e deixa trocar nome e fórmula. Ficam embaixo dos ataques (uma 5ª aba não cabe).
  */
-function SavedRolls({ c, editable, roll, tip, blocked }: { c: Combatant; editable: boolean; roll: (p: ActionPayloads["dice:roll"]) => () => void; tip: (label: string) => string; blocked: boolean }) {
+function SavedRolls({
+  c,
+  editable,
+  roll,
+  tip,
+  blocked,
+}: {
+  c: Combatant;
+  editable: boolean;
+  roll: (p: ActionPayloads["dice:roll"]) => () => void;
+  tip: (label: string) => string;
+  blocked: boolean;
+}) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<SavedRoll | "new" | null>(null);
@@ -421,7 +480,10 @@ function SavedRolls({ c, editable, roll, tip, blocked }: { c: Combatant; editabl
                   disabled={!editable}
                   data-disabled={(!editing && blocked) || undefined}
                   onClick={editing ? () => setForm(r) : roll({ expr: r.expr, name: r.name })}
-                  styles={{ inner: { justifyContent: "flex-start" }, label: { flexDirection: "column", alignItems: "flex-start", gap: 0, minWidth: 0, width: "100%" } }}
+                  styles={{
+                    inner: { justifyContent: "flex-start" },
+                    label: { flexDirection: "column", alignItems: "flex-start", gap: 0, minWidth: 0, width: "100%" },
+                  }}
                 >
                   <Text size="xs" fw={700} truncate maw="100%" title={r.name}>
                     {r.name}
@@ -433,7 +495,13 @@ function SavedRolls({ c, editable, roll, tip, blocked }: { c: Combatant; editabl
               </Tooltip>
               {editing && (
                 <Tooltip label={t("common.remove")}>
-                  <ActionIcon variant="subtle" color="red" size="sm" onClick={() => act("savedRoll:remove", { id: c.id, rollId: r.id })} aria-label={t("common.remove")}>
+                  <ActionIcon
+                    variant="subtle"
+                    color="red"
+                    size="sm"
+                    onClick={() => act("savedRoll:remove", { id: c.id, rollId: r.id })}
+                    aria-label={t("common.remove")}
+                  >
                     <IconX size={14} />
                   </ActionIcon>
                 </Tooltip>
@@ -474,8 +542,23 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
     <Paper component="form" onSubmit={submit} p="sm" bg="dark.7">
       <Stack gap="xs">
         <Group grow gap="xs" align="flex-start">
-          <TextInput label={t("sheet.rolls.name")} placeholder={t("sheet.rolls.namePlaceholder")} autoFocus required maxLength={LIMITS.spellName} value={name} onChange={(e) => setName(e.currentTarget.value)} />
-          <TextInput label={t("sheet.rolls.expr")} placeholder="1d20+7" required maxLength={LIMITS.dice.exprLength} value={expr} onChange={(e) => setExpr(e.currentTarget.value)} />
+          <TextInput
+            label={t("sheet.rolls.name")}
+            placeholder={t("sheet.rolls.namePlaceholder")}
+            autoFocus
+            required
+            maxLength={LIMITS.spellName}
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+          <TextInput
+            label={t("sheet.rolls.expr")}
+            placeholder="1d20+7"
+            required
+            maxLength={LIMITS.dice.exprLength}
+            value={expr}
+            onChange={(e) => setExpr(e.currentTarget.value)}
+          />
         </Group>
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onDone}>
@@ -522,15 +605,7 @@ function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack;
           onChange={(e) => setName(e.currentTarget.value)}
         />
         <Group grow gap="xs" align="flex-start">
-          <NumberInput
-            label={t("sheet.attacks.bonus")}
-            placeholder="+5"
-            min={-20}
-            max={40}
-            allowDecimal={false}
-            value={bonus}
-            onChange={setBonus}
-          />
+          <NumberInput label={t("sheet.attacks.bonus")} placeholder="+5" min={-20} max={40} allowDecimal={false} value={bonus} onChange={setBonus} />
           <TextInput
             label={t("sheet.attacks.damage")}
             placeholder="1d8+3"
@@ -591,9 +666,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
       <Coins c={c} editable={editable} />
       {/* Mira para dar a poção a outro (B-67): sem ninguém na mira, quem tem o item bebe. */}
       {editable && anyHealing && <AimButton />}
-      {items.length === 0 && !adding && (
-        <EmptyState icon={IconBackpack} text={t("sheet.items.empty")} compact />
-      )}
+      {items.length === 0 && !adding && <EmptyState icon={IconBackpack} text={t("sheet.items.empty")} compact />}
       {items.map((i) => {
         if (editing === i.id) return <ItemForm key={i.id} c={c} item={i} onDone={() => setEditing(null)} />;
         const healing = isHealingItem(i);
@@ -627,11 +700,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
               </Badge>
               {editable && (
                 <>
-                  <ActionIcon
-                    variant="default"
-                    onClick={() => act("item:upsert", itemWithQty(c, i, i.qty + 1))}
-                    aria-label={t("sheet.items.more")}
-                  >
+                  <ActionIcon variant="default" onClick={() => act("item:upsert", itemWithQty(c, i, i.qty + 1))} aria-label={t("sheet.items.more")}>
                     <IconPlus size={14} />
                   </ActionIcon>
                   <Tooltip label={t("selected.edit")}>
@@ -640,12 +709,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                     </ActionIcon>
                   </Tooltip>
                   <Tooltip label={t("common.remove")}>
-                    <ActionIcon
-                      variant="subtle"
-                      color="red"
-                      onClick={() => act("item:remove", { id: c.id, itemId: i.id })}
-                      aria-label={t("common.remove")}
-                    >
+                    <ActionIcon variant="subtle" color="red" onClick={() => act("item:remove", { id: c.id, itemId: i.id })} aria-label={t("common.remove")}>
                       <IconX size={14} />
                     </ActionIcon>
                   </Tooltip>
@@ -787,16 +851,17 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
             onChange={setQty}
           />
         </Group>
-        <TextInput
-          label={t("sheet.items.note")}
-          maxLength={LIMITS.spellNote}
-          value={note}
-          onChange={(e) => setNote(e.currentTarget.value)}
-        />
+        <TextInput label={t("sheet.items.note")} maxLength={LIMITS.spellNote} value={note} onChange={(e) => setNote(e.currentTarget.value)} />
         {/* Arma: com bônus e/ou dano, o item pode ser empunhado. */}
         <Group grow gap="xs" align="flex-start">
           <NumberInput label={t("sheet.items.bonus")} min={-20} max={40} allowDecimal={false} value={bonus} onChange={setBonus} />
-          <TextInput label={t(healing ? "sheet.items.heal" : "sheet.items.damage")} placeholder={healing ? "2d4+2" : "1d8+3"} maxLength={LIMITS.dice.exprLength} value={damage} onChange={(e) => setDamage(e.currentTarget.value)} />
+          <TextInput
+            label={t(healing ? "sheet.items.heal" : "sheet.items.damage")}
+            placeholder={healing ? "2d4+2" : "1d8+3"}
+            maxLength={LIMITS.dice.exprLength}
+            value={damage}
+            onChange={(e) => setDamage(e.currentTarget.value)}
+          />
         </Group>
         <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Text size="xs" c="dimmed">

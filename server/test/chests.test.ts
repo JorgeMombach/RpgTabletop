@@ -44,7 +44,10 @@ describe("baús no mapa", () => {
     assert.equal(c.style, "ornate");
     assert.equal(c.locked, true);
     assert.equal(c.hidden, undefined);
-    assert.deepEqual(c.loot.map(({ id: _, ...e }) => e), LOOT);
+    assert.deepEqual(
+      c.loot.map(({ id: _, ...e }) => e),
+      LOOT,
+    );
 
     assert.ok((await act(g, "chest:move", { id: bau, col: 7, row: 1 })).ok);
     assert.deepEqual([game().battle.chests[0].col, game().battle.chests[0].row], [7, 1]);
@@ -112,7 +115,10 @@ describe("baús no mapa", () => {
     const c = game().battle.chests[0];
     assert.equal(c.hidden, undefined);
     assert.equal(c.name, "Segredo");
-    assert.deepEqual(c.loot.map((e) => e.id), lootIds);
+    assert.deepEqual(
+      c.loot.map((e) => e.id),
+      lootIds,
+    );
 
     assert.ok((await act(g, "chest:set", { id: bau, locked: true })).ok);
     assert.equal(game().battle.chests[0].locked, true);

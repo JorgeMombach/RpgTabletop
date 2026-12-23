@@ -129,7 +129,8 @@ function planCave(seed: number, size: SizeId, cols: number, rows: number, levels
 
   // Rocha junto da moldura; a boca (entrada pelo lado) é cavada depois e passa.
   for (let row = 0; row < rows; row++)
-    for (let col = 0; col < cols; col++) if (col < FRAME_GAP || row < FRAME_GAP || col >= cols - FRAME_GAP || row >= rows - FRAME_GAP) floor.set(col, row, false);
+    for (let col = 0; col < cols; col++)
+      if (col < FRAME_GAP || row < FRAME_GAP || col >= cols - FRAME_GAP || row >= rows - FRAME_GAP) floor.set(col, row, false);
   if (levels.entrance === ENTRANCE_SIDE) {
     const mouth = mouthTarget(halls, cols, rows);
     carvePassage(floor, mouth.hall, mouth.outside, MOUTH_RADIUS, pathNoise, halls.length + 1);
@@ -159,7 +160,25 @@ function planCave(seed: number, size: SizeId, cols: number, rows: number, levels
   const placed = walls.map((wall, index): Wall => ({ ...wall, id: `gen${index}` }));
   const torches = lightCave(random, halls, walkable, ground, arena, placed, stairs, levels.halls);
   const props = decorateCave(random, walkable, ground, arena, placed, torches, stairs, levels.clutter);
-  return { cols, rows, frameStyle: "stone", wallStyle: "rock", indoor: true, terrain: {}, floors: {}, relief: {}, walls, torches, props, stairs, bridges: [], currents: [], walkable, ground, arena };
+  return {
+    cols,
+    rows,
+    frameStyle: "stone",
+    wallStyle: "rock",
+    indoor: true,
+    terrain: {},
+    floors: {},
+    relief: {},
+    walls,
+    torches,
+    props,
+    stairs,
+    bridges: [],
+    currents: [],
+    walkable,
+    ground,
+    arena,
+  };
 }
 
 /** Grupos de enfeites a cada 100 casas de chão, por nível de *Enfeites*. */
@@ -196,7 +215,8 @@ function decorateCave(
 ): Omit<MapProp, "id">[] {
   const { cols, rows } = walkable;
   const dry = new CellGrid(cols, rows);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) dry.set(col, row, walkable.get(col, row) && ground.get(col, row) !== "waterShallow");
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) dry.set(col, row, walkable.get(col, row) && ground.get(col, row) !== "waterShallow");
   const obstacles: Obstacle[] = [
     ...torches.map((torch) => ({ x: torch.col, y: torch.row, radius: torch.style === "campfire" ? LIGHT_OBSTACLE.campfire : LIGHT_OBSTACLE.stick })),
     ...stairs.flatMap((stair) => stair.points.map((point) => ({ x: point.x, y: point.y, radius: stair.width / 2 }))),
@@ -261,7 +281,9 @@ function lightCave(
     const center = { x: col + 0.5, y: row + 0.5 };
     if (touchesWall(center, WALL_CLEARANCE.torch, walls)) return false;
     const clearOfLadder = stairs.every((stair) =>
-      stair.points.every((point) => (point.x - center.x) * (point.x - center.x) + (point.y - center.y) * (point.y - center.y) >= LADDER_LIGHT_GAP * LADDER_LIGHT_GAP),
+      stair.points.every(
+        (point) => (point.x - center.x) * (point.x - center.x) + (point.y - center.y) * (point.y - center.y) >= LADDER_LIGHT_GAP * LADDER_LIGHT_GAP,
+      ),
     );
     return clearOfLadder && torches.every((torch) => Math.floor(torch.col) !== col || Math.floor(torch.row) !== row);
   };
@@ -439,7 +461,13 @@ function carvePassage(floor: CellGrid, from: { x: number; y: number }, to: { x: 
   const steps = Math.ceil(length * 2);
   for (let step = 0; step <= steps; step++) {
     const fraction = step / steps;
-    const sway = (fractalNoise(noise, fraction * length * 0.25 + salt * 31.7, salt * 17.3, { octaves: 2, scale: 1 }) - 0.5) * 2 * amplitude * 4 * fraction * (1 - fraction);
+    const sway =
+      (fractalNoise(noise, fraction * length * 0.25 + salt * 31.7, salt * 17.3, { octaves: 2, scale: 1 }) - 0.5) *
+      2 *
+      amplitude *
+      4 *
+      fraction *
+      (1 - fraction);
     const pointX = from.x + alongX * fraction + normal.x * sway;
     const pointY = from.y + alongY * fraction + normal.y * sway;
     for (let row = Math.floor(pointY - radius); row <= Math.ceil(pointY + radius); row++)
@@ -491,7 +519,8 @@ function smooth(floor: CellGrid) {
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < cols; col++) {
         let neighbors = 0;
-        for (let stepRow = -1; stepRow <= 1; stepRow++) for (let stepCol = -1; stepCol <= 1; stepCol++) if ((stepCol !== 0 || stepRow !== 0) && floor.get(col + stepCol, row + stepRow)) neighbors++;
+        for (let stepRow = -1; stepRow <= 1; stepRow++)
+          for (let stepCol = -1; stepCol <= 1; stepCol++) if ((stepCol !== 0 || stepRow !== 0) && floor.get(col + stepCol, row + stepRow)) neighbors++;
         const open = floor.get(col, row);
         next.set(col, row, open ? neighbors > 2 : neighbors >= 5);
       }
@@ -514,7 +543,11 @@ function ladderUp(walkable: CellGrid, ground: GroundGrid, arena: { col: number; 
     for (let col = 0; col < walkable.cols; col++) {
       const distance = distances[row * walkable.cols + col];
       if (distance < 0 || (best && distance <= best.distance)) continue;
-      const nearArena = col >= arena.col - LADDER_CLEARANCE && col < arena.col + arena.side + LADDER_CLEARANCE && row >= arena.row - LADDER_CLEARANCE && row < arena.row + arena.side + LADDER_CLEARANCE;
+      const nearArena =
+        col >= arena.col - LADDER_CLEARANCE &&
+        col < arena.col + arena.side + LADDER_CLEARANCE &&
+        row >= arena.row - LADDER_CLEARANCE &&
+        row < arena.row + arena.side + LADDER_CLEARANCE;
       if (nearArena) continue;
       let clear = true;
       for (let stepRow = -LADDER_CLEARANCE; stepRow <= LADDER_CLEARANCE && clear; stepRow++)
@@ -523,7 +556,16 @@ function ladderUp(walkable: CellGrid, ground: GroundGrid, arena: { col: number; 
     }
   if (!best) return null;
   const x = roundToCent(best.col + 0.5);
-  return { shape: "ladder", points: [{ x, y: roundToCent(best.row + 1.4) }, { x, y: roundToCent(best.row - 0.4) }], width: 1, material: "wood", exit: "up" };
+  return {
+    shape: "ladder",
+    points: [
+      { x, y: roundToCent(best.row + 1.4) },
+      { x, y: roundToCent(best.row - 0.4) },
+    ],
+    width: 1,
+    material: "wood",
+    exit: "up",
+  };
 }
 
 /**
@@ -542,7 +584,12 @@ function raiseRock(noise: Noise, walkable: CellGrid): ReliefChunks {
       const row = Math.floor(fineRow / TERRAIN_FINE);
       const onEdgeCol = fineCol % TERRAIN_FINE === 0;
       const onEdgeRow = fineRow % TERRAIN_FINE === 0;
-      if (walkable.get(col, row) || (onEdgeCol && walkable.get(col - 1, row)) || (onEdgeRow && walkable.get(col, row - 1)) || (onEdgeCol && onEdgeRow && walkable.get(col - 1, row - 1)))
+      if (
+        walkable.get(col, row) ||
+        (onEdgeCol && walkable.get(col - 1, row)) ||
+        (onEdgeRow && walkable.get(col, row - 1)) ||
+        (onEdgeCol && onEdgeRow && walkable.get(col - 1, row - 1))
+      )
         floor[fineRow * width + fineCol] = 1;
     }
   const distances = distanceField(floor, width, height);
@@ -554,7 +601,10 @@ function raiseRock(noise: Noise, walkable: CellGrid): ReliefChunks {
       // Cada patamar com o seu ruído: as bordas não andam juntas (senão viram curvas de nível paralelas).
       let level = 0;
       RELIEF_STEPS.forEach((step, index) => {
-        const wobble = fractalNoise(noise, fineCol / TERRAIN_FINE + index * 41.3, fineRow / TERRAIN_FINE, { octaves: 2, scale: 0.18 }) * RELIEF_WOBBLE * (index === 0 ? 0.5 : 1);
+        const wobble =
+          fractalNoise(noise, fineCol / TERRAIN_FINE + index * 41.3, fineRow / TERRAIN_FINE, { octaves: 2, scale: 0.18 }) *
+          RELIEF_WOBBLE *
+          (index === 0 ? 0.5 : 1);
         if (distance >= step + wobble) level++;
       });
       if (level === 0) continue;
@@ -566,7 +616,11 @@ function raiseRock(noise: Noise, walkable: CellGrid): ReliefChunks {
         bytes = new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE).fill(RELIEF_GROUND);
         chunks.set(key, bytes);
       }
-      bytes[(fineRow - chunkRow * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineCol - chunkCol * TERRAIN_CHUNK_SIDE)] = encodeReliefPoint({ level, soft: false, dune: 0 });
+      bytes[(fineRow - chunkRow * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineCol - chunkCol * TERRAIN_CHUNK_SIDE)] = encodeReliefPoint({
+        level,
+        soft: false,
+        dune: 0,
+      });
     }
   const relief: ReliefChunks = {};
   for (const [key, bytes] of chunks) relief[key] = encodeLayer(bytes);
@@ -623,7 +677,11 @@ function paintCaveGround(ground: GroundGrid, walls: readonly WallLine[], noises:
       const row = Math.floor(fineRow / TERRAIN_FINE);
       const onEdgeCol = fineCol % TERRAIN_FINE === 0;
       const onEdgeRow = fineRow % TERRAIN_FINE === 0;
-      const onFloor = floorAt(col, row) || (onEdgeCol && floorAt(col - 1, row)) || (onEdgeRow && floorAt(col, row - 1)) || (onEdgeCol && onEdgeRow && floorAt(col - 1, row - 1));
+      const onFloor =
+        floorAt(col, row) ||
+        (onEdgeCol && floorAt(col - 1, row)) ||
+        (onEdgeRow && floorAt(col, row - 1)) ||
+        (onEdgeCol && onEdgeRow && floorAt(col - 1, row - 1));
       if (!onFloor) {
         write(fineCol, fineRow, "dirtDark", 255);
         continue;
@@ -715,7 +773,11 @@ function fitToWalls(terrain: TerrainChunks, ground: GroundGrid, walls: readonly 
       // Como a pintura por casa deixou o ponto: chão se cai (com a borda) em alguma casa de chão.
       const onEdgeCol = fineCol % TERRAIN_FINE === 0 && fineCol > 0;
       const onEdgeRow = fineRow % TERRAIN_FINE === 0 && fineRow > 0;
-      const paintedFloor = floorAt(col, row) || (onEdgeCol && floorAt(col - 1, row)) || (onEdgeRow && floorAt(col, row - 1)) || (onEdgeCol && onEdgeRow && floorAt(col - 1, row - 1));
+      const paintedFloor =
+        floorAt(col, row) ||
+        (onEdgeCol && floorAt(col - 1, row)) ||
+        (onEdgeRow && floorAt(col, row - 1)) ||
+        (onEdgeCol && onEdgeRow && floorAt(col - 1, row - 1));
       // Atalho (quase todos os pontos): a própria casa alcança o ponto e a pintura já é a dela.
       if (centerReaches(col, row, x, y, near) && (floorAt(col, row) || !paintedFloor)) continue;
       let floorKind: GroundKind | null = null;
@@ -730,4 +792,3 @@ function fitToWalls(terrain: TerrainChunks, ground: GroundGrid, walls: readonly 
       else if (floorKind !== null && !rockReached && !paintedFloor) paintPoint(x, y, CAVE_TERRAIN[floorKind] ?? "stone");
     }
 }
-

@@ -130,7 +130,13 @@ export class HeightPass {
     const { gl } = this;
     // folga em pixels CSS, no máximo 3/4 da tela de cada lado (bem de perto, a sombra de longe fica de fora)
     const extra = Math.min(margin * view.cellPx * view.scale, Math.max(view.width, view.height) * 0.75);
-    const wide: GroundView = { ...view, stageX: view.stageX + extra, stageY: view.stageY + extra, width: view.width + extra * 2, height: view.height + extra * 2 };
+    const wide: GroundView = {
+      ...view,
+      stageX: view.stageX + extra,
+      stageY: view.stageY + extra,
+      width: view.width + extra * 2,
+      height: view.height + extra * 2,
+    };
     const density = Math.min(ratio, MAX_SIDE / wide.width, MAX_SIDE / wide.height);
     const width = Math.max(1, Math.ceil(wide.width * density));
     const height = Math.max(1, Math.ceil(wide.height * density));

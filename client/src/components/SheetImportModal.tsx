@@ -77,7 +77,12 @@ function DiffTable({ rows, here }: { rows: DiffRow[]; here: string }) {
   );
 }
 
-const avatarOf = (s: CharacterSheet | MobTemplate, monsters: boolean) => ({ name: s.name, color: s.color, avatar: s.avatar, type: monsters ? ("mob" as const) : ("ally" as const) });
+const avatarOf = (s: CharacterSheet | MobTemplate, monsters: boolean) => ({
+  name: s.name,
+  color: s.color,
+  avatar: s.avatar,
+  type: monsters ? ("mob" as const) : ("ally" as const),
+});
 
 /**
  * Janela de importar fichas (Fase 4): aparece quando alguma ficha do arquivo é diferente da que está na mesa.
@@ -124,7 +129,11 @@ export function SheetImportModal({ gm }: { gm: boolean }) {
             <Text size="sm">{t("sheetFile.differsIntro")}</Text>
           </Group>
           <DiffTable rows={rows} here={here} />
-          {!monsters && <Text size="xs" c="dimmed">{t("sheetFile.stateKept")}</Text>}
+          {!monsters && (
+            <Text size="xs" c="dimmed">
+              {t("sheetFile.stateKept")}
+            </Text>
+          )}
           {!gm && (
             <Paper p="xs" bg="dark.7">
               <Group gap={8} wrap="nowrap" align="flex-start">
@@ -209,7 +218,10 @@ export function SheetImportModal({ gm }: { gm: boolean }) {
                       <Text size="sm" fw={700} truncate>
                         {item.table!.name}
                       </Text>
-                      <IconChevronDown size={14} style={{ flex: "none", transform: open === id ? "rotate(180deg)" : undefined, transition: "transform 150ms" }} />
+                      <IconChevronDown
+                        size={14}
+                        style={{ flex: "none", transform: open === id ? "rotate(180deg)" : undefined, transition: "transform 150ms" }}
+                      />
                     </Group>
                     <Text size="xs" c="dimmed" truncate title={diffSummary(rows)}>
                       {diffSummary(rows)}
@@ -247,4 +259,3 @@ export function SheetImportModal({ gm }: { gm: boolean }) {
     </Modal>
   );
 }
-

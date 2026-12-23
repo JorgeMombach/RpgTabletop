@@ -70,7 +70,11 @@ export function attacksOf(raw: unknown): SavedAttack[] | undefined {
   if (raw === undefined) return undefined;
   if (!Array.isArray(raw)) fail("Ataques inválidos.");
   if (raw.length > LIMITS.attacks) fail("Limite de {n} ataques.", { n: LIMITS.attacks });
-  return raw.map((attack: unknown) => ({ id: randomUUID(), ...attackFields(attack), ...elementOf(typeof attack === "object" && attack !== null && "element" in attack ? attack.element : undefined) }));
+  return raw.map((attack: unknown) => ({
+    id: randomUUID(),
+    ...attackFields(attack),
+    ...elementOf(typeof attack === "object" && attack !== null && "element" in attack ? attack.element : undefined),
+  }));
 }
 
 function restKind(raw: unknown): "short" | "long" {
@@ -167,7 +171,9 @@ export const sheetHandlers: HandlerMap = {
     const { allies } = store.game;
     if (allies.length === 0) fail("Nenhum aliado na mesa.");
     for (const a of allies) applyRest(a, kind);
-    logSystem(store, kind === "short" ? "Mestre: descanso curto para o grupo ({names})." : "Mestre: descanso longo para o grupo ({names}).", { names: allies.map((a) => a.name).join(", ") });
+    logSystem(store, kind === "short" ? "Mestre: descanso curto para o grupo ({names})." : "Mestre: descanso longo para o grupo ({names}).", {
+      names: allies.map((a) => a.name).join(", "),
+    });
   },
 
   "attack:upsert": (store, player, payload) => {

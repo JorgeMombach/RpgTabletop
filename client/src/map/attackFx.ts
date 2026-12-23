@@ -116,11 +116,47 @@ type DropParticle = { type: "drop"; x: number; y: number; color: Rgb; size: numb
 type GlintParticle = { type: "glint"; x: number; y: number; color: Rgb; glow: Rgb; size: number } & Moving;
 type SlashParticle = { type: "slash"; x: number; y: number; radius: number; from: number; sweep: number; width: number; color: Rgb; glow: Rgb };
 type ThrustParticle = { type: "thrust"; x: number; y: number; dx: number; dy: number; length: number; width: number; color: Rgb; glow: Rgb };
-type BoltParticle = { type: "bolt"; ax: number; ay: number; bx: number; by: number; width: number; color: Rgb; glow: Rgb; seed: number; branches?: number; rough?: number };
+type BoltParticle = {
+  type: "bolt";
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  width: number;
+  color: Rgb;
+  glow: Rgb;
+  seed: number;
+  branches?: number;
+  rough?: number;
+};
 type BeamParticle = { type: "beam"; ax: number; ay: number; bx: number; by: number; width: number; color: Rgb; glow: Rgb };
-type RaysParticle = { type: "rays"; x: number; y: number; count: number; r0: number; r1: number; width: number; color: Rgb; glow: Rgb; rot: number; spinRays?: number };
+type RaysParticle = {
+  type: "rays";
+  x: number;
+  y: number;
+  count: number;
+  r0: number;
+  r1: number;
+  width: number;
+  color: Rgb;
+  glow: Rgb;
+  rot: number;
+  spinRays?: number;
+};
 type MissileHead = "arrow" | "axe" | "stone" | "orb" | "wave";
-type MissileParticle = { type: "missile"; head: MissileHead; element: AttackElement; ax: number; ay: number; bx: number; by: number; height: number; size: number; emit: number; last?: Point };
+type MissileParticle = {
+  type: "missile";
+  head: MissileHead;
+  element: AttackElement;
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  height: number;
+  size: number;
+  emit: number;
+  last?: Point;
+};
 type AreaParticle = { type: "area"; area: FxArea; color: Rgb; core: Rgb; dark?: Rgb; still?: boolean };
 type LineParticle = { type: "line"; ax: number; ay: number; bx: number; by: number; width: number; color: Rgb };
 type PoseKind = "lunge" | "shake" | "dodge";
@@ -169,7 +205,11 @@ function softSprite(color: Rgb): HTMLCanvasElement {
   return sprite;
 }
 const rgb = (color: Rgb, alpha = 1) => `rgb(${color[0]} ${color[1]} ${color[2]} / ${alpha})`;
-const mix = (a: Rgb, b: Rgb, k: number): Rgb => [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)];
+const mix = (a: Rgb, b: Rgb, k: number): Rgb => [
+  Math.round(a[0] + (b[0] - a[0]) * k),
+  Math.round(a[1] + (b[1] - a[1]) * k),
+  Math.round(a[2] + (b[2] - a[2]) * k),
+];
 
 // --- Contas ---
 const easeOutCubic = (k: number) => 1 - (1 - k) ** 3;
@@ -202,11 +242,40 @@ function ring(list: Particle[], at: Point, color: Rgb, r0: number, r1: number, w
   push(list, { type: "ring", x: at.x, y: at.y, color, r0, r1, width, life, alpha: 1, add: true, ...extra });
 }
 function shard(list: Particle[], at: Point, angle: number, speed: number, color: Rgb, size: number, life: number, extra: Extra = {}) {
-  push(list, { type: "shard", x: at.x, y: at.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, drag: 5, color, size, life, alpha: 1, rot: Math.random() * 6.3, spin: jitter(12), ...extra });
+  push(list, {
+    type: "shard",
+    x: at.x,
+    y: at.y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    drag: 5,
+    color,
+    size,
+    life,
+    alpha: 1,
+    rot: Math.random() * 6.3,
+    spin: jitter(12),
+    ...extra,
+  });
 }
 /** Gota que pula e cai (sobe em `z`). */
 function drop(list: Particle[], at: Point, angle: number, speed: number, color: Rgb, size: number, life: number, extra: Extra = {}) {
-  push(list, { type: "drop", x: at.x, y: at.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.8, drag: 1.6, z: 0, vz: speed * (0.7 + Math.random() * 0.6), gravity: speed * 6, color, size, life, alpha: 1, ...extra });
+  push(list, {
+    type: "drop",
+    x: at.x,
+    y: at.y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed * 0.8,
+    drag: 1.6,
+    z: 0,
+    vz: speed * (0.7 + Math.random() * 0.6),
+    gravity: speed * 6,
+    color,
+    size,
+    life,
+    alpha: 1,
+    ...extra,
+  });
 }
 
 // --- Estouros ---
@@ -229,22 +298,63 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
     case "slash": {
       // Dois cortes cruzados em cima do alvo e faíscas de metal.
       for (const tilt of [-0.75, 0.6]) {
-        push(list, { type: "slash", x: target.x, y: target.y, radius: r * 1.05 * Math.max(0.8, scale), from: base + Math.PI / 2 + tilt - 1.2, sweep: 2.4, width: r * 0.16 * scale, color: element.core, glow: element.glow, life: 0.3, alpha: 1, delay: delay + (tilt > 0 ? 0.07 : 0) });
+        push(list, {
+          type: "slash",
+          x: target.x,
+          y: target.y,
+          radius: r * 1.05 * Math.max(0.8, scale),
+          from: base + Math.PI / 2 + tilt - 1.2,
+          sweep: 2.4,
+          width: r * 0.16 * scale,
+          color: element.core,
+          glow: element.glow,
+          life: 0.3,
+          alpha: 1,
+          delay: delay + (tilt > 0 ? 0.07 : 0),
+        });
       }
       for (let i = 0; i < count(9); i++) spark(list, at, angle(), r * (5 + Math.random() * 5), [255, 236, 190], r * 0.05, 0.28, timing);
       break;
     }
     case "pierce": {
-      push(list, { type: "thrust", x: at.x, y: at.y, dx: dir.x || 1, dy: dir.y, length: r * 1.8 * Math.max(0.8, scale), width: r * 0.12 * scale, color: element.core, glow: element.glow, life: 0.22, alpha: 1, delay });
+      push(list, {
+        type: "thrust",
+        x: at.x,
+        y: at.y,
+        dx: dir.x || 1,
+        dy: dir.y,
+        length: r * 1.8 * Math.max(0.8, scale),
+        width: r * 0.12 * scale,
+        color: element.core,
+        glow: element.glow,
+        life: 0.22,
+        alpha: 1,
+        delay,
+      });
       for (let i = 0; i < count(7); i++) spark(list, at, base + jitter(0.45), r * (6 + Math.random() * 4), [255, 236, 190], r * 0.045, 0.24, timing);
-      for (let i = 0; i < count(3); i++) soft(list, at, [150, 128, 100], r * 0.2, r * 0.6, 0.5, { ...timing, add: false, alpha: 0.35, vx: Math.cos(angle()) * r * 1.5, vy: Math.sin(angle()) * r * 1.5, drag: 3 });
+      for (let i = 0; i < count(3); i++)
+        soft(list, at, [150, 128, 100], r * 0.2, r * 0.6, 0.5, {
+          ...timing,
+          add: false,
+          alpha: 0.35,
+          vx: Math.cos(angle()) * r * 1.5,
+          vy: Math.sin(angle()) * r * 1.5,
+          drag: 3,
+        });
       break;
     }
     case "blunt": {
       ring(list, target, element.core, r * 0.7, r * 1.9 * scale, r * 0.16, 0.3, { ...timing, alpha: 0.8 });
       for (let i = 0; i < count(8); i++) {
         const a = Math.random() * Math.PI * 2;
-        soft(list, { x: target.x + Math.cos(a) * r * 0.8, y: target.y + Math.sin(a) * r * 0.8 }, [150, 126, 96], r * 0.25, r * 0.7, 0.6, { ...timing, add: false, alpha: 0.4, vx: Math.cos(a) * r * 2.4, vy: Math.sin(a) * r * 2.4, drag: 4 });
+        soft(list, { x: target.x + Math.cos(a) * r * 0.8, y: target.y + Math.sin(a) * r * 0.8 }, [150, 126, 96], r * 0.25, r * 0.7, 0.6, {
+          ...timing,
+          add: false,
+          alpha: 0.4,
+          vx: Math.cos(a) * r * 2.4,
+          vy: Math.sin(a) * r * 2.4,
+          drag: 4,
+        });
       }
       for (let i = 0; i < count(5); i++) spark(list, at, angle(), r * 6, [255, 240, 210], r * 0.05, 0.2, timing);
       break;
@@ -253,17 +363,43 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
       // Labaredas para todos os lados (mais para a frente do golpe), subindo enquanto somem.
       for (let i = 0; i < count(11); i++) {
         const a = i % 3 === 0 ? Math.random() * Math.PI * 2 : angle();
-        soft(list, at, mix(element.glow, element.core, Math.random() * 0.6), r * 0.4, r * (0.9 + Math.random() * 0.6) * scale, 0.55 + Math.random() * 0.3, { ...timing, vx: Math.cos(a) * r * 4.2 * scale, vy: Math.sin(a) * r * 4.2 * scale - r * 0.6, drag: 3.2, rise: r * 1.6 });
+        soft(list, at, mix(element.glow, element.core, Math.random() * 0.6), r * 0.4, r * (0.9 + Math.random() * 0.6) * scale, 0.55 + Math.random() * 0.3, {
+          ...timing,
+          vx: Math.cos(a) * r * 4.2 * scale,
+          vy: Math.sin(a) * r * 4.2 * scale - r * 0.6,
+          drag: 3.2,
+          rise: r * 1.6,
+        });
       }
-      for (let i = 0; i < count(14); i++) spark(list, at, angle(), r * (3 + Math.random() * 5), [255, 190, 90], r * 0.045, 0.5 + Math.random() * 0.4, { ...timing, drag: 2.2, rise: r * 2.4 });
-      for (let i = 0; i < count(4); i++) soft(list, at, [52, 40, 36], r * 0.3, r * 1.1 * scale, 1, { delay: delay + 0.15, add: false, alpha: 0.4, vx: jitter(r * 0.8), vy: -r * 1.4, drag: 1 });
+      for (let i = 0; i < count(14); i++)
+        spark(list, at, angle(), r * (3 + Math.random() * 5), [255, 190, 90], r * 0.045, 0.5 + Math.random() * 0.4, { ...timing, drag: 2.2, rise: r * 2.4 });
+      for (let i = 0; i < count(4); i++)
+        soft(list, at, [52, 40, 36], r * 0.3, r * 1.1 * scale, 1, { delay: delay + 0.15, add: false, alpha: 0.4, vx: jitter(r * 0.8), vy: -r * 1.4, drag: 1 });
       break;
     }
     case "ice": {
       soft(list, at, element.core, r * 0.4, r * 1.2 * scale, 0.25, { ...timing, alpha: 0.9 });
       ring(list, target, [210, 240, 255], r * 0.6, r * 1.6 * scale, r * 0.08, 0.5, { ...timing, alpha: 0.7, add: false });
-      for (let i = 0; i < count(12); i++) shard(list, at, angle(), r * (3 + Math.random() * 4), Math.random() < 0.5 ? [225, 245, 255] : [150, 210, 245], r * (0.1 + Math.random() * 0.08), 0.5, timing);
-      for (let i = 0; i < count(6); i++) soft(list, at, [220, 238, 250], r * 0.2, r * 0.6, 0.7, { ...timing, add: false, alpha: 0.35, vx: Math.cos(angle()) * r * 1.5, vy: Math.sin(angle()) * r * 1.5, drag: 2.5 });
+      for (let i = 0; i < count(12); i++)
+        shard(
+          list,
+          at,
+          angle(),
+          r * (3 + Math.random() * 4),
+          Math.random() < 0.5 ? [225, 245, 255] : [150, 210, 245],
+          r * (0.1 + Math.random() * 0.08),
+          0.5,
+          timing,
+        );
+      for (let i = 0; i < count(6); i++)
+        soft(list, at, [220, 238, 250], r * 0.2, r * 0.6, 0.7, {
+          ...timing,
+          add: false,
+          alpha: 0.35,
+          vx: Math.cos(angle()) * r * 1.5,
+          vy: Math.sin(angle()) * r * 1.5,
+          drag: 2.5,
+        });
       break;
     }
     case "spark": {
@@ -271,22 +407,51 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
       for (let i = 0; i < count(3); i++) {
         const a = Math.random() * Math.PI * 2;
         const length = r * (1 + Math.random() * 0.8) * scale;
-        push(list, { type: "bolt", ax: at.x, ay: at.y, bx: at.x + Math.cos(a) * length, by: at.y + Math.sin(a) * length, width: r * 0.05, color: element.core, glow: element.glow, life: 0.22, alpha: 1, seed: Math.random() * 1000, delay });
+        push(list, {
+          type: "bolt",
+          ax: at.x,
+          ay: at.y,
+          bx: at.x + Math.cos(a) * length,
+          by: at.y + Math.sin(a) * length,
+          width: r * 0.05,
+          color: element.core,
+          glow: element.glow,
+          life: 0.22,
+          alpha: 1,
+          seed: Math.random() * 1000,
+          delay,
+        });
       }
       for (let i = 0; i < count(16); i++) spark(list, at, Math.random() * Math.PI * 2, r * (5 + Math.random() * 7), [210, 225, 255], r * 0.035, 0.3, timing);
       break;
     }
     case "splash": {
-      for (let i = 0; i < count(14); i++) drop(list, at, angle(), r * (1.6 + Math.random() * 2.2), Math.random() < 0.5 ? element.core : element.glow, r * 0.07, 0.6, timing);
-      for (let i = 0; i < count(5); i++) soft(list, { x: at.x + jitter(r * 0.6), y: at.y + jitter(r * 0.6) }, [170, 200, 120], r * 0.2, r * 0.7, 0.9, { delay: delay + 0.1 + Math.random() * 0.2, add: false, alpha: 0.3, vy: -r * 0.8, drag: 1 });
+      for (let i = 0; i < count(14); i++)
+        drop(list, at, angle(), r * (1.6 + Math.random() * 2.2), Math.random() < 0.5 ? element.core : element.glow, r * 0.07, 0.6, timing);
+      for (let i = 0; i < count(5); i++)
+        soft(list, { x: at.x + jitter(r * 0.6), y: at.y + jitter(r * 0.6) }, [170, 200, 120], r * 0.2, r * 0.7, 0.9, {
+          delay: delay + 0.1 + Math.random() * 0.2,
+          add: false,
+          alpha: 0.3,
+          vy: -r * 0.8,
+          drag: 1,
+        });
       break;
     }
     case "cloud": {
       for (let i = 0; i < count(10); i++) {
         const a = Math.random() * Math.PI * 2;
-        soft(list, at, mix([74, 120, 52], element.core, Math.random() * 0.4), r * 0.4, r * (1 + Math.random() * 0.5) * scale, 1.1, { ...timing, add: false, alpha: 0.42, vx: Math.cos(a) * r * 1.4, vy: Math.sin(a) * r * 1.4 - r * 0.3, drag: 2 });
+        soft(list, at, mix([74, 120, 52], element.core, Math.random() * 0.4), r * 0.4, r * (1 + Math.random() * 0.5) * scale, 1.1, {
+          ...timing,
+          add: false,
+          alpha: 0.42,
+          vx: Math.cos(a) * r * 1.4,
+          vy: Math.sin(a) * r * 1.4 - r * 0.3,
+          drag: 2,
+        });
       }
-      for (let i = 0; i < count(6); i++) soft(list, { x: at.x + jitter(r), y: at.y + jitter(r) }, element.glow, r * 0.08, r * 0.2, 0.8, { ...timing, alpha: 0.8, vy: -r * 0.9, drag: 0.5 });
+      for (let i = 0; i < count(6); i++)
+        soft(list, { x: at.x + jitter(r), y: at.y + jitter(r) }, element.glow, r * 0.08, r * 0.2, 0.8, { ...timing, alpha: 0.8, vy: -r * 0.9, drag: 0.5 });
       break;
     }
     case "shadow": {
@@ -300,13 +465,40 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
       soft(list, target, element.glow, r * 2.2 * scale, r * 0.5, 0.5, { ...timing, alpha: 1 });
       ring(list, target, element.glow, r * 2 * scale, r * 0.5, r * 0.14, 0.45, { ...timing, alpha: 0.9 });
       // Fiapos que sobem depois (a vida saindo).
-      for (let i = 0; i < count(9); i++) soft(list, { x: target.x + jitter(r * 0.7), y: target.y + jitter(r * 0.5) }, mix(element.core, element.glow, 0.4), r * 0.14, r * 0.3, 0.9, { delay: delay + 0.25 + Math.random() * 0.2, alpha: 0.85, vy: -r * 1.8, drag: 0.6 });
+      for (let i = 0; i < count(9); i++)
+        soft(list, { x: target.x + jitter(r * 0.7), y: target.y + jitter(r * 0.5) }, mix(element.core, element.glow, 0.4), r * 0.14, r * 0.3, 0.9, {
+          delay: delay + 0.25 + Math.random() * 0.2,
+          alpha: 0.85,
+          vy: -r * 1.8,
+          drag: 0.6,
+        });
       break;
     }
     case "rays": {
-      push(list, { type: "rays", x: at.x, y: at.y, count: 10, r0: r * 0.3, r1: r * 2 * scale, width: r * 0.12, color: element.core, glow: element.glow, life: 0.42, alpha: 1, rot: Math.random(), add: true, delay });
+      push(list, {
+        type: "rays",
+        x: at.x,
+        y: at.y,
+        count: 10,
+        r0: r * 0.3,
+        r1: r * 2 * scale,
+        width: r * 0.12,
+        color: element.core,
+        glow: element.glow,
+        life: 0.42,
+        alpha: 1,
+        rot: Math.random(),
+        add: true,
+        delay,
+      });
       ring(list, target, element.glow, r * 0.5, r * 1.7 * scale, r * 0.1, 0.4, timing);
-      for (let i = 0; i < count(8); i++) soft(list, { x: target.x + jitter(r), y: target.y + jitter(r) }, element.core, r * 0.08, r * 0.2, 0.7, { delay: delay + Math.random() * 0.2, alpha: 0.9, vy: -r * 1.2, drag: 0.6 });
+      for (let i = 0; i < count(8); i++)
+        soft(list, { x: target.x + jitter(r), y: target.y + jitter(r) }, element.core, r * 0.08, r * 0.2, 0.7, {
+          delay: delay + Math.random() * 0.2,
+          alpha: 0.9,
+          vy: -r * 1.2,
+          drag: 0.6,
+        });
       break;
     }
     case "ring": {
@@ -316,16 +508,25 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
       break;
     }
     case "rings": {
-      for (let i = 0; i < 3; i++) ring(list, target, element.core, r * 0.6, r * (1.6 + i * 0.5) * scale, r * 0.12, 0.45, { delay: delay + i * 0.08, alpha: 0.8 - i * 0.18 });
+      for (let i = 0; i < 3; i++)
+        ring(list, target, element.core, r * 0.6, r * (1.6 + i * 0.5) * scale, r * 0.12, 0.45, { delay: delay + i * 0.08, alpha: 0.8 - i * 0.18 });
       for (let i = 0; i < count(8); i++) {
         const a = Math.random() * Math.PI * 2;
-        soft(list, { x: target.x + Math.cos(a) * r, y: target.y + Math.sin(a) * r }, [150, 136, 116], r * 0.3, r * 0.8, 0.6, { ...timing, add: false, alpha: 0.35, vx: Math.cos(a) * r * 3, vy: Math.sin(a) * r * 3, drag: 4 });
+        soft(list, { x: target.x + Math.cos(a) * r, y: target.y + Math.sin(a) * r }, [150, 136, 116], r * 0.3, r * 0.8, 0.6, {
+          ...timing,
+          add: false,
+          alpha: 0.35,
+          vx: Math.cos(a) * r * 3,
+          vy: Math.sin(a) * r * 3,
+          drag: 4,
+        });
       }
       break;
     }
     case "pulse": {
       // Ondas que entram na cabeça do alvo.
-      for (let i = 0; i < 3; i++) ring(list, target, i === 1 ? element.core : element.glow, r * 2.2 * scale, r * 0.4, r * 0.09, 0.4, { delay: delay + i * 0.09, alpha: 0.85 });
+      for (let i = 0; i < 3; i++)
+        ring(list, target, i === 1 ? element.core : element.glow, r * 2.2 * scale, r * 0.4, r * 0.09, 0.4, { delay: delay + i * 0.09, alpha: 0.85 });
       soft(list, target, element.glow, r * 0.5, r * 1.3 * scale, 0.5, { delay: delay + 0.2, alpha: 0.6 });
       break;
     }
@@ -335,7 +536,20 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
       for (let i = 0; i < count(16); i++) {
         const a = Math.random() * Math.PI * 2;
         const start = { x: target.x + Math.cos(a) * r * (0.3 + Math.random() * 0.8), y: target.y + Math.sin(a) * r * (0.3 + Math.random() * 0.6) };
-        push(list, { type: "glint", x: start.x, y: start.y, vx: 0, vy: -r * (1 + Math.random() * 1.2), drag: 0.8, size: r * (0.22 + Math.random() * 0.16), color: i % 3 ? element.core : [255, 236, 160], glow: element.glow, life: 0.8 + Math.random() * 0.4, alpha: 1, delay: delay + Math.random() * 0.35 });
+        push(list, {
+          type: "glint",
+          x: start.x,
+          y: start.y,
+          vx: 0,
+          vy: -r * (1 + Math.random() * 1.2),
+          drag: 0.8,
+          size: r * (0.22 + Math.random() * 0.16),
+          color: i % 3 ? element.core : [255, 236, 160],
+          glow: element.glow,
+          life: 0.8 + Math.random() * 0.4,
+          alpha: 1,
+          delay: delay + Math.random() * 0.35,
+        });
       }
       break;
     }
@@ -386,7 +600,10 @@ interface AttackInput {
   see?: FxSight;
 }
 /** Ataque de `from` em `to`: a viagem e o impacto neutro. Devolve quando o golpe chega (s). */
-export function attack(list: Particle[], { form: chosenForm, element: elementId, from, to, crit = false, delay = 0, see = { from: true, to: true } }: AttackInput): number {
+export function attack(
+  list: Particle[],
+  { form: chosenForm, element: elementId, from, to, crit = false, delay = 0, see = { from: true, to: true } }: AttackInput,
+): number {
   const element = ELEMENTS[elementId];
   const dir = direction(from, to);
   const form = element.physical && chosenForm === "feixe" ? "projetil" : chosenForm;
@@ -407,12 +624,38 @@ export function attack(list: Particle[], { form: chosenForm, element: elementId,
     const start = { x: from.x + dir.x * from.r * 0.8, y: from.y + dir.y * from.r * 0.8 };
     const end = { x: to.x + dir.x * to.r * 0.4, y: to.y + dir.y * to.r * 0.4 };
     const length = Math.hypot(end.x - start.x, end.y - start.y);
-    push(list, { type: "thrust", x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, dx: dir.x, dy: dir.y, length, width: from.r * 0.2, color: element.core, glow: [200, 214, 240], life: 0.24, alpha: 1, delay: delay + 0.04 });
+    push(list, {
+      type: "thrust",
+      x: (start.x + end.x) / 2,
+      y: (start.y + end.y) / 2,
+      dx: dir.x,
+      dy: dir.y,
+      length,
+      width: from.r * 0.2,
+      color: element.core,
+      glow: [200, 214, 240],
+      life: 0.24,
+      alpha: 1,
+      delay: delay + 0.04,
+    });
   } else if (form === "golpe" && elementId === "impacto") {
     // Pancada de cima para baixo: um risco largo descendo sobre o alvo; a onda no chão vem no impacto.
     pose(list, from.id, "lunge", dir, Math.min(from.r * 0.6, dir.length * 0.25), 0.34, delay);
     arrive = 0.15;
-    push(list, { type: "thrust", x: to.x, y: to.y - to.r * 1.2, dx: 0, dy: 1, length: to.r * 2.2, width: to.r * 0.42, color: element.core, glow: element.glow, life: 0.2, alpha: 1, delay: delay + 0.04 });
+    push(list, {
+      type: "thrust",
+      x: to.x,
+      y: to.y - to.r * 1.2,
+      dx: 0,
+      dy: 1,
+      length: to.r * 2.2,
+      width: to.r * 0.42,
+      color: element.core,
+      glow: element.glow,
+      life: 0.2,
+      alpha: 1,
+      delay: delay + 0.04,
+    });
   } else if (form === "golpe") {
     pose(list, from.id, "lunge", dir, Math.min(from.r * 0.7, dir.length * 0.3), 0.34, delay);
     arrive = 0.13;
@@ -446,14 +689,48 @@ export function attack(list: Particle[], { form: chosenForm, element: elementId,
     soft(list, edgeOf(from, { x: -dir.x, y: -dir.y }, 0.9), element.core, from.r * 0.1, from.r * 0.4, 0.2, { delay, alpha: 1 });
     arrive = 0.14;
   } else if (element.beam === "bolt") {
-    push(list, { type: "bolt", ax: from.x + dir.x * from.r * 0.8, ay: from.y + dir.y * from.r * 0.8, bx: to.x - dir.x * to.r * 0.4, by: to.y - dir.y * to.r * 0.4, width: from.r * 0.09, color: element.core, glow: element.glow, life: 0.34, alpha: 1, seed: Math.random() * 1000, branches: 2, delay });
+    push(list, {
+      type: "bolt",
+      ax: from.x + dir.x * from.r * 0.8,
+      ay: from.y + dir.y * from.r * 0.8,
+      bx: to.x - dir.x * to.r * 0.4,
+      by: to.y - dir.y * to.r * 0.4,
+      width: from.r * 0.09,
+      color: element.core,
+      glow: element.glow,
+      life: 0.34,
+      alpha: 1,
+      seed: Math.random() * 1000,
+      branches: 2,
+      delay,
+    });
     soft(list, edgeOf(from, { x: -dir.x, y: -dir.y }, 0.8), element.core, from.r * 0.3, from.r * 0.9, 0.2, { delay, alpha: 0.9 });
     arrive = 0.04;
   } else if (element.beam === "beam") {
-    push(list, { type: "beam", ax: from.x + dir.x * from.r * 0.8, ay: from.y + dir.y * from.r * 0.8, bx: to.x - dir.x * to.r * 0.4, by: to.y - dir.y * to.r * 0.4, width: from.r * 0.34, color: element.core, glow: element.glow, life: 0.46, alpha: 1, delay });
+    push(list, {
+      type: "beam",
+      ax: from.x + dir.x * from.r * 0.8,
+      ay: from.y + dir.y * from.r * 0.8,
+      bx: to.x - dir.x * to.r * 0.4,
+      by: to.y - dir.y * to.r * 0.4,
+      width: from.r * 0.34,
+      color: element.core,
+      glow: element.glow,
+      life: 0.46,
+      alpha: 1,
+      delay,
+    });
     for (let i = 0; i < 10; i++) {
       const k = Math.random();
-      soft(list, { x: from.x + (to.x - from.x) * k + jitter(from.r * 0.2), y: from.y + (to.y - from.y) * k + jitter(from.r * 0.2) }, element.core, from.r * 0.06, from.r * 0.16, 0.6, { delay: delay + 0.05 + Math.random() * 0.15, alpha: 0.9, vy: -from.r * 0.7, drag: 0.5 });
+      soft(
+        list,
+        { x: from.x + (to.x - from.x) * k + jitter(from.r * 0.2), y: from.y + (to.y - from.y) * k + jitter(from.r * 0.2) },
+        element.core,
+        from.r * 0.06,
+        from.r * 0.16,
+        0.6,
+        { delay: delay + 0.05 + Math.random() * 0.15, alpha: 0.9, vy: -from.r * 0.7, drag: 0.5 },
+      );
     }
     arrive = 0.08;
   } else {
@@ -470,7 +747,23 @@ export function attack(list: Particle[], { form: chosenForm, element: elementId,
 
 /** 20 natural: estrela dourada que gira e some em cima do alvo. */
 function critShine(list: Particle[], target: FxBody, delay: number) {
-  push(list, { type: "rays", x: target.x, y: target.y, count: 4, r0: target.r * 0.2, r1: target.r * 2.6, width: target.r * 0.1, color: [255, 250, 225], glow: [255, 200, 90], life: 0.6, alpha: 1, rot: 0.4, spinRays: 1.6, add: true, delay });
+  push(list, {
+    type: "rays",
+    x: target.x,
+    y: target.y,
+    count: 4,
+    r0: target.r * 0.2,
+    r1: target.r * 2.6,
+    width: target.r * 0.1,
+    color: [255, 250, 225],
+    glow: [255, 200, 90],
+    life: 0.6,
+    alpha: 1,
+    rot: 0.4,
+    spinRays: 1.6,
+    add: true,
+    delay,
+  });
   ring(list, target, [255, 214, 120], target.r * 0.9, target.r * 2.2, target.r * 0.06, 0.55, { delay, alpha: 0.8 });
 }
 
@@ -527,7 +820,12 @@ function trail(list: Particle[], particle: MissileParticle, at: Point) {
     const spot = { x: last.x + (at.x - last.x) * k + jitter(r * 0.12), y: last.y + (at.y - last.y) * k + jitter(r * 0.12) };
     switch (element.trail) {
       case "ember":
-        soft(list, spot, mix(element.glow, element.core, Math.random() * 0.5), r * 0.8, r * 0.14, 0.36, { alpha: 0.85, vx: jitter(r * 0.6), vy: -r * 0.9, drag: 1 });
+        soft(list, spot, mix(element.glow, element.core, Math.random() * 0.5), r * 0.8, r * 0.14, 0.36, {
+          alpha: 0.85,
+          vx: jitter(r * 0.6),
+          vy: -r * 0.9,
+          drag: 1,
+        });
         if (Math.random() < 0.3) soft(list, spot, [56, 44, 40], r * 0.15, r * 0.45, 0.6, { add: false, alpha: 0.3, vy: -r * 0.8, drag: 1 });
         if (Math.random() < 0.3) spark(list, spot, Math.random() * 6.3, r * 1.5, [255, 190, 90], r * 0.035, 0.4, { rise: r * 1.5 });
         break;
@@ -556,7 +854,14 @@ function trail(list: Particle[], particle: MissileParticle, at: Point) {
         // A onda empurra a poeira do chão para os lados.
         const side = Math.random() < 0.5 ? 1 : -1;
         const across = Math.atan2(particle.by - particle.ay, particle.bx - particle.ax) + side * (Math.PI / 2 + jitter(0.5));
-        if (Math.random() < 0.5) soft(list, spot, [150, 136, 116], r * 0.25, r * 0.7, 0.6, { add: false, alpha: 0.3, vx: Math.cos(across) * r * 3, vy: Math.sin(across) * r * 3, drag: 4 });
+        if (Math.random() < 0.5)
+          soft(list, spot, [150, 136, 116], r * 0.25, r * 0.7, 0.6, {
+            add: false,
+            alpha: 0.3,
+            vx: Math.cos(across) * r * 3,
+            vy: Math.sin(across) * r * 3,
+            drag: 4,
+          });
         break;
       }
     }
@@ -588,9 +893,33 @@ export function outcome(list: Particle[], { element: elementId, from, to, hit, d
   const graze = { x: to.x - across.x * to.r * 0.8, y: to.y - across.y * to.r * 0.8 };
   const base = Math.atan2(dir.y, dir.x);
   // O golpe passando ao lado, onde o alvo estava.
-  push(list, { type: "thrust", x: graze.x + dir.x * to.r * 0.6, y: graze.y + dir.y * to.r * 0.6, dx: dir.x || 1, dy: dir.y, length: to.r * 3.4, width: to.r * 0.16, color: element.core, glow: element.physical ? [200, 214, 240] : element.glow, life: 0.3, alpha: 1, delay });
-  for (let i = 0; i < 7; i++) spark(list, graze, base + jitter(0.25) - side * 0.25, to.r * (6 + Math.random() * 4), element.physical ? [255, 236, 190] : element.core, to.r * 0.04, 0.3, { delay });
-  soft(list, { x: graze.x + dir.x * to.r * 0.6, y: graze.y + dir.y * to.r * 0.6 }, element.physical ? [220, 220, 220] : element.glow, to.r * 0.3, to.r * 0.7, 0.35, { delay, alpha: 0.5, vx: dir.x * to.r * 6, vy: dir.y * to.r * 6, drag: 4 });
+  push(list, {
+    type: "thrust",
+    x: graze.x + dir.x * to.r * 0.6,
+    y: graze.y + dir.y * to.r * 0.6,
+    dx: dir.x || 1,
+    dy: dir.y,
+    length: to.r * 3.4,
+    width: to.r * 0.16,
+    color: element.core,
+    glow: element.physical ? [200, 214, 240] : element.glow,
+    life: 0.3,
+    alpha: 1,
+    delay,
+  });
+  for (let i = 0; i < 7; i++)
+    spark(list, graze, base + jitter(0.25) - side * 0.25, to.r * (6 + Math.random() * 4), element.physical ? [255, 236, 190] : element.core, to.r * 0.04, 0.3, {
+      delay,
+    });
+  soft(
+    list,
+    { x: graze.x + dir.x * to.r * 0.6, y: graze.y + dir.y * to.r * 0.6 },
+    element.physical ? [220, 220, 220] : element.glow,
+    to.r * 0.3,
+    to.r * 0.7,
+    0.35,
+    { delay, alpha: 0.5, vx: dir.x * to.r * 6, vy: dir.y * to.r * 6, drag: 4 },
+  );
 }
 
 interface DamageInput {
@@ -639,8 +968,37 @@ export function areaAttack(list: Particle[], { element: elementId, from, area, c
   if (area.kind === "line" && !area.solid && !element.physical) {
     // Linha: o raio (ou o feixe) corre a área inteira.
     const end = { x: area.x + Math.cos(area.angle) * area.length, y: area.y + Math.sin(area.angle) * area.length };
-    if (element.beam === "bolt") push(list, { type: "bolt", ax: area.x, ay: area.y, bx: end.x, by: end.y, width: from.r * 0.11, color: element.core, glow: element.glow, life: 0.42, alpha: 1, seed: Math.random() * 1000, branches: 3, rough: 0.035, delay });
-    else push(list, { type: "beam", ax: area.x, ay: area.y, bx: end.x, by: end.y, width: Math.min(area.width * 0.45, from.r * 0.6), color: element.core, glow: element.glow, life: 0.5, alpha: 1, delay });
+    if (element.beam === "bolt")
+      push(list, {
+        type: "bolt",
+        ax: area.x,
+        ay: area.y,
+        bx: end.x,
+        by: end.y,
+        width: from.r * 0.11,
+        color: element.core,
+        glow: element.glow,
+        life: 0.42,
+        alpha: 1,
+        seed: Math.random() * 1000,
+        branches: 3,
+        rough: 0.035,
+        delay,
+      });
+    else
+      push(list, {
+        type: "beam",
+        ax: area.x,
+        ay: area.y,
+        bx: end.x,
+        by: end.y,
+        width: Math.min(area.width * 0.45, from.r * 0.6),
+        color: element.core,
+        glow: element.glow,
+        life: 0.5,
+        alpha: 1,
+        delay,
+      });
   }
   push(list, { type: "area", area, color: element.glow, core: element.core, dark: element.dark, life: 0.75, alpha: 1, delay: start });
   // Pedaços leves espalhados (2 a 3 partículas cada), saindo do ponto de origem da área para fora.
@@ -669,7 +1027,12 @@ function areaPiece(list: Particle[], element: ElementStyle, at: Point, cell: num
     spark(list, at, a, r * 5, [255, 236, 190], r * 0.08, 0.25, timing);
     return;
   }
-  soft(list, at, mix(element.glow, element.core, Math.random() * 0.4), r * 0.5, r * (1.3 + Math.random() * 0.5), 0.5 + Math.random() * 0.25, { ...timing, alpha: 0.75, vy: element.impact === "fire" ? -r * 1.5 : 0, drag: 1 });
+  soft(list, at, mix(element.glow, element.core, Math.random() * 0.4), r * 0.5, r * (1.3 + Math.random() * 0.5), 0.5 + Math.random() * 0.25, {
+    ...timing,
+    alpha: 0.75,
+    vy: element.impact === "fire" ? -r * 1.5 : 0,
+    drag: 1,
+  });
   switch (element.impact) {
     case "fire":
       spark(list, at, a, r * 2.5, [255, 190, 90], r * 0.07, 0.6, { ...timing, rise: r * 2 });
@@ -686,7 +1049,20 @@ function areaPiece(list: Particle[], element: ElementStyle, at: Point, cell: num
       soft(list, at, [74, 120, 52], r * 0.6, r * 1.6, 1, { ...timing, add: false, alpha: 0.35 });
       break;
     case "heal":
-      push(list, { type: "glint", x: at.x, y: at.y, vx: 0, vy: -r * 1.5, drag: 0.8, size: r * 0.3, color: element.core, glow: element.glow, life: 0.9, alpha: 1, delay });
+      push(list, {
+        type: "glint",
+        x: at.x,
+        y: at.y,
+        vx: 0,
+        vy: -r * 1.5,
+        drag: 0.8,
+        size: r * 0.3,
+        color: element.core,
+        glow: element.glow,
+        life: 0.9,
+        alpha: 1,
+        delay,
+      });
       break;
     default:
       spark(list, at, a, r * 4, element.core, r * 0.06, 0.3, timing);
@@ -838,7 +1214,16 @@ export function step(list: Particle[], dt: number) {
 // --- Desenho ---
 type BoltPoint = [number, number];
 /** Raio quebrado entre dois pontos; os pontos mudam a cada ~45 ms (tremido). */
-function boltPath(ctx: CanvasRenderingContext2D, particle: BoltParticle & Timing, ax: number, ay: number, bx: number, by: number, roughness: number, seedOffset: number): BoltPoint[] {
+function boltPath(
+  ctx: CanvasRenderingContext2D,
+  particle: BoltParticle & Timing,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  roughness: number,
+  seedOffset: number,
+): BoltPoint[] {
   let seed = Math.floor(particle.seed + seedOffset + particle.age / 0.045) * 9301;
   const random = () => {
     seed = (seed * 9301 + 49297) % 233280;

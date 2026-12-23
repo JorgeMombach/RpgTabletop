@@ -79,7 +79,13 @@ export interface BenchReport {
 declare global {
   interface Window {
     /** O teste de desempenho (só em desenvolvimento, com `?bench`). */
-    rpgBench?: { run: (only?: readonly ScenarioId[]) => Promise<BenchReport>; repeatZoom: (times: number) => Promise<ScenarioResult[]>; repeatWater: (times: number) => Promise<ScenarioResult>; repeatReliefDrag: typeof repeatReliefDrag; beach: typeof beach };
+    rpgBench?: {
+      run: (only?: readonly ScenarioId[]) => Promise<BenchReport>;
+      repeatZoom: (times: number) => Promise<ScenarioResult[]>;
+      repeatWater: (times: number) => Promise<ScenarioResult>;
+      repeatReliefDrag: typeof repeatReliefDrag;
+      beach: typeof beach;
+    };
   }
 }
 
@@ -108,7 +114,10 @@ export async function checkConnections(): Promise<number | null> {
     const body: unknown = await response.json();
     const connections = typeof body === "object" && body !== null && "connections" in body ? body.connections : null;
     if (typeof connections !== "number") return null;
-    if (connections > 1) console.warn(`[rpgBench] ${connections} conexões na mesa: feche as outras abas e janelas do app (o \`npm run dev\` abre uma sozinho), senão a medição não vale.`);
+    if (connections > 1)
+      console.warn(
+        `[rpgBench] ${connections} conexões na mesa: feche as outras abas e janelas do app (o \`npm run dev\` abre uma sozinho), senão a medição não vale.`,
+      );
     return connections;
   } catch {
     return null;
@@ -138,7 +147,15 @@ export async function measure(action: () => Promise<void>, tailMs = 500): Promis
   const sorted = [...intervals].sort((a, b) => a - b);
   const at = (fraction: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] : 0);
   const round = (value: number) => Math.round(value * 10) / 10;
-  return { frames: intervals.length, medianMs: round(at(0.5)), p95Ms: round(at(0.95)), worstMs: round(sorted[sorted.length - 1] ?? 0), heapMb: heapMb(), gl: glCounts(), resolutionMin: Math.round(resolutionMin * 100) / 100 };
+  return {
+    frames: intervals.length,
+    medianMs: round(at(0.5)),
+    p95Ms: round(at(0.95)),
+    worstMs: round(sorted[sorted.length - 1] ?? 0),
+    heapMb: heapMb(),
+    gl: glCounts(),
+    resolutionMin: Math.round(resolutionMin * 100) / 100,
+  };
 }
 
 /** O palco do mapa (o maior conteúdo do Konva na tela). */
@@ -246,7 +263,9 @@ async function fastPanScenario() {
   const start = centerOf(content);
   const reach = Math.min(450, content.clientWidth / 2 - 20);
   const fire = (target: EventTarget, type: string, x: number) => {
-    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: start.y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }));
+    target.dispatchEvent(
+      new MouseEvent(type, { clientX: x, clientY: start.y, bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("up") ? 0 : 1 }),
+    );
   };
   let x = start.x;
   let direction = 1;
@@ -318,7 +337,9 @@ async function dragToken(tokenId: string, from: { col: number; row: number }, to
   const token = useApp.getState().state?.battle.mobs.find((mob) => mob.id === tokenId);
   if (token?.pos?.col !== to.col || token.pos.row !== to.row) {
     const what = under ? `${under.getParent()?.getClassName() ?? "?"} › ${under.getClassName()} (${under.name() || "sem nome"})` : "nada";
-    throw new Error(`O arraste do token não chegou a ${to.col},${to.row} (está em ${token?.pos ? `${token.pos.col},${token.pos.row}` : "lugar nenhum"}; embaixo do ponteiro: ${what}).`);
+    throw new Error(
+      `O arraste do token não chegou a ${to.col},${to.row} (está em ${token?.pos ? `${token.pos.col},${token.pos.row}` : "lugar nenhum"}; embaixo do ponteiro: ${what}).`,
+    );
   }
 }
 
@@ -354,7 +375,9 @@ const BENCH_ATTACKS: readonly (readonly [AttackElement, AttackForm])[] = [
  */
 async function attacksScenario(attackerId: string, targetIds: string[]) {
   const rolls = (kind: "attack" | "damage") =>
-    BENCH_ATTACKS.map(([element, form]) => act("dice:roll", { expr: kind === "attack" ? "1d20+5" : "2d6", kind, asId: attackerId, targetIds, fx: { element, form } }));
+    BENCH_ATTACKS.map(([element, form]) =>
+      act("dice:roll", { expr: kind === "attack" ? "1d20+5" : "2d6", kind, asId: attackerId, targetIds, fx: { element, form } }),
+    );
   await Promise.all(rolls("attack"));
   await wait(1600);
   await Promise.all(rolls("damage"));
@@ -368,7 +391,9 @@ async function attacksScenario(attackerId: string, targetIds: string[]) {
  */
 async function healsScenario(healerId: string, targetIds: string[]) {
   for (const id of targetIds) await act("hp:change", { id, delta: -9 });
-  const rolled = await Promise.all(Array.from({ length: 8 }, () => act("dice:roll", { expr: "1d4", kind: "heal", asId: healerId, targetIds, fx: { element: "cura", form: "feixe" } })));
+  const rolled = await Promise.all(
+    Array.from({ length: 8 }, () => act("dice:roll", { expr: "1d4", kind: "heal", asId: healerId, targetIds, fx: { element: "cura", form: "feixe" } })),
+  );
   await wait(1600);
   const logIds = rolled.flatMap((result) => (result.ok ? (result.ids ?? []) : []));
   await Promise.all(logIds.flatMap((logId) => targetIds.map((targetId) => act("roll:apply", { logId, targetId }))));
@@ -442,7 +467,8 @@ async function chatScenario() {
 
 /** Segura o D por 1 s (B-07): o mapa anda pelo teclado, para comparar com o arraste do `pan`. */
 async function keyPanScenario() {
-  const press = (type: "keydown" | "keyup") => document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
+  const press = (type: "keydown" | "keyup") =>
+    document.body.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true }));
   press("keydown");
   await wait(1000);
   press("keyup");

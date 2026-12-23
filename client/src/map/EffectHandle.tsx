@@ -17,7 +17,8 @@ const TOUCH_PX = 22;
 /** Meio da forma em pixels do mapa: o centro do círculo; no cone, na linha e no cubo, a média dos cantos (fica dentro). */
 export function effectMiddle(effect: MapEffect, grid: Grid): Point {
   const { area } = effect;
-  if (area.kind === "sphere" || area.kind === "cylinder") return { x: grid.offsetX + area.origin.col * grid.cellPx, y: grid.offsetY + area.origin.row * grid.cellPx };
+  if (area.kind === "sphere" || area.kind === "cylinder")
+    return { x: grid.offsetX + area.origin.col * grid.cellPx, y: grid.offsetY + area.origin.row * grid.cellPx };
   const points = areaPolygon(area, grid);
   const corners = points.length / 2;
   let [x, y] = [0, 0];
@@ -34,7 +35,19 @@ export function effectMiddle(effect: MapEffect, grid: Grid): Point {
  * `snap` (Shift) prende na meia casa ou no centro e vértice do hex, como ao pôr. Fica na camada dos tokens, por baixo
  * deles: token em cima da alça continua sendo arrastado primeiro. Com a mira ligada (B-30) some: o clique no efeito mira.
  */
-export function EffectHandle({ effects, grid, scale, canEdit, snap }: { effects: MapEffect[]; grid: Grid; scale: number; canEdit: (effect: MapEffect) => boolean; snap: boolean }) {
+export function EffectHandle({
+  effects,
+  grid,
+  scale,
+  canEdit,
+  snap,
+}: {
+  effects: MapEffect[];
+  grid: Grid;
+  scale: number;
+  canEdit: (effect: MapEffect) => boolean;
+  snap: boolean;
+}) {
   const hoveredId = useEffectTip((tip) => tip.id);
   const draggedId = useEffectDrag((drag) => drag.id);
   const aiming = useApp((app) => app.aiming);
@@ -99,14 +112,52 @@ export function EffectHandle({ effects, grid, scale, canEdit, snap }: { effects:
     >
       {/* área de toque maior que o desenho */}
       <Circle radius={TOUCH_PX * k} fill="rgba(0,0,0,0)" />
-      <Circle radius={HANDLE_PX * k} fill="#1c1612" opacity={0.85} stroke="#d8b47a" strokeWidth={2 * k} shadowColor="#000000" shadowBlur={6 * k} shadowOpacity={0.6} listening={false} />
+      <Circle
+        radius={HANDLE_PX * k}
+        fill="#1c1612"
+        opacity={0.85}
+        stroke="#d8b47a"
+        strokeWidth={2 * k}
+        shadowColor="#000000"
+        shadowBlur={6 * k}
+        shadowOpacity={0.6}
+        listening={false}
+      />
       {/* setas para os quatro lados (o "mover" do app) */}
       <Line points={[-7 * k, 0, 7 * k, 0]} stroke="#d8b47a" strokeWidth={1.6 * k} lineCap="round" listening={false} />
       <Line points={[0, -7 * k, 0, 7 * k]} stroke="#d8b47a" strokeWidth={1.6 * k} lineCap="round" listening={false} />
-      <Line points={[-4.5 * k, -2.5 * k, -7 * k, 0, -4.5 * k, 2.5 * k]} stroke="#d8b47a" strokeWidth={1.6 * k} lineCap="round" lineJoin="round" listening={false} />
-      <Line points={[4.5 * k, -2.5 * k, 7 * k, 0, 4.5 * k, 2.5 * k]} stroke="#d8b47a" strokeWidth={1.6 * k} lineCap="round" lineJoin="round" listening={false} />
-      <Line points={[-2.5 * k, -4.5 * k, 0, -7 * k, 2.5 * k, -4.5 * k]} stroke="#d8b47a" strokeWidth={1.6 * k} lineCap="round" lineJoin="round" listening={false} />
-      <Line points={[-2.5 * k, 4.5 * k, 0, 7 * k, 2.5 * k, 4.5 * k]} stroke="#d8b47a" strokeWidth={1.6 * k} lineCap="round" lineJoin="round" listening={false} />
+      <Line
+        points={[-4.5 * k, -2.5 * k, -7 * k, 0, -4.5 * k, 2.5 * k]}
+        stroke="#d8b47a"
+        strokeWidth={1.6 * k}
+        lineCap="round"
+        lineJoin="round"
+        listening={false}
+      />
+      <Line
+        points={[4.5 * k, -2.5 * k, 7 * k, 0, 4.5 * k, 2.5 * k]}
+        stroke="#d8b47a"
+        strokeWidth={1.6 * k}
+        lineCap="round"
+        lineJoin="round"
+        listening={false}
+      />
+      <Line
+        points={[-2.5 * k, -4.5 * k, 0, -7 * k, 2.5 * k, -4.5 * k]}
+        stroke="#d8b47a"
+        strokeWidth={1.6 * k}
+        lineCap="round"
+        lineJoin="round"
+        listening={false}
+      />
+      <Line
+        points={[-2.5 * k, 4.5 * k, 0, 7 * k, 2.5 * k, 4.5 * k]}
+        stroke="#d8b47a"
+        strokeWidth={1.6 * k}
+        lineCap="round"
+        lineJoin="round"
+        listening={false}
+      />
     </Group>
   );
 }

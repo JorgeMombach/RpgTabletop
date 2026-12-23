@@ -24,8 +24,7 @@ async function player(name: string): Promise<Client> {
 }
 
 const combat = () => ctx.server.store.game.battle.combat;
-const nameOf = (id: string) =>
-  [...ctx.server.store.game.allies, ...ctx.server.store.game.battle.mobs].find((c) => c.id === id)?.name;
+const nameOf = (id: string) => [...ctx.server.store.game.allies, ...ctx.server.store.game.battle.mobs].find((c) => c.id === id)?.name;
 const orderNames = () => combat().order.map(nameOf);
 const current = () => nameOf(combat().order[combat().turnIndex]);
 
@@ -88,7 +87,10 @@ describe("ordem de iniciativa", () => {
     assert.equal(combat().order.length, 5);
     // Empatados no total e no DES: ficam juntos, na ordem em que foram criados.
     const idx = goblins.map((m) => combat().order.indexOf(m.id));
-    assert.deepEqual(idx, [...idx].sort((x, y) => x - y));
+    assert.deepEqual(
+      idx,
+      [...idx].sort((x, y) => x - y),
+    );
   });
 });
 

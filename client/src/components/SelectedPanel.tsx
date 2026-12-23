@@ -1,5 +1,23 @@
 import { ActionIcon, Button, Divider, Group, Menu, Stack, Text, Tooltip } from "@mantine/core";
-import { IconArrowBarToDown, IconBook2, IconCheck, IconChevronUp, IconCircleDashed, IconDots, IconEye, IconEyeOff, IconFlame, IconLock, IconMapPin, IconPencil, IconPointer, IconTrash, IconUserShare, IconWand, IconX } from "@tabler/icons-react";
+import {
+  IconArrowBarToDown,
+  IconBook2,
+  IconCheck,
+  IconChevronUp,
+  IconCircleDashed,
+  IconDots,
+  IconEye,
+  IconEyeOff,
+  IconFlame,
+  IconLock,
+  IconMapPin,
+  IconPencil,
+  IconPointer,
+  IconTrash,
+  IconUserShare,
+  IconWand,
+  IconX,
+} from "@tabler/icons-react";
 import { ALLY_COLORS, MOB_COLORS, NPC_COLORS, type ClientState, type Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";

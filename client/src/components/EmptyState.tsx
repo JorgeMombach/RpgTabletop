@@ -6,7 +6,19 @@ import type { ReactNode } from "react";
  * Painel ou lista sem conteúdo (L7): medalhão em relevo com o ícone do assunto, título curto em Cinzel e o texto
  * de orientação, numa área afundada com borda tracejada. `compact` = uma linha só, para listas pequenas.
  */
-export function EmptyState({ icon: Icon, title, text, compact = false, action }: { icon: Icon; title?: string; text: string; compact?: boolean; action?: ReactNode }) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  text,
+  compact = false,
+  action,
+}: {
+  icon: Icon;
+  title?: string;
+  text: string;
+  compact?: boolean;
+  action?: ReactNode;
+}) {
   return (
     <div className={`empty-state${compact ? " compact" : ""}`}>
       <span className="empty-medal" aria-hidden>
