@@ -62,7 +62,7 @@ A névoa desenhada na placa de vídeo, como mais um passo do desenho do chão (`
   - **B:** revelado pelo mestre (`fog.revealed`).
   - Refeita só quando uma dessas muda (a chave de hoje, `maskKey`).
 - **Recorte da linha de visão** (meia resolução da tela, como a luz; com níveis menores para a borda macia):
-  - **R:** o leque de cada aliado no mapa (`lightPolygon` com as paredes que este cliente tem, `lightBlockers`, mais os objetos que bloqueiam, `propOccluders`). O alcance é o da visão dele menos meia diagonal (0,71 casa), para o círculo cair inteiro dentro das casas que o servidor manda e a borda do alcance sair redonda.
+  - **R:** o leque de cada aliado no mapa (`lightPolygon` com as paredes que este cliente tem, `lightBlockers`, mais as casas de telhado e os objetos que bloqueiam, `sightVolumes`). O alcance é o da visão dele menos meia diagonal (0,71 casa), para o círculo cair inteiro dentro das casas que o servidor manda e a borda do alcance sair redonda.
   - **G:** o mesmo círculo sem paredes, para saber se a borda ali é de parede (firme) ou de alcance (fiapos).
   - **B e A** *(achado na revisão final)*: à noite, a luz de tochas além da visão, como no servidor. B é o leque longo de quem vê (alcance do dia); A é a área acesa de cada tocha que o cliente conhece (fixas e de quem a carrega à vista). Vale onde os dois se cruzam. Sem isso, um cômodo aceso no fim do corredor, que o servidor mostra, ficava na névoa.
   - Refeito só quando a visão muda.
@@ -97,7 +97,7 @@ A névoa desenhada na placa de vídeo, como mais um passo do desenho do chão (`
 
 ## Casa de telhado como volume (B-77)
 
-*Desenho aprovado pelo dono em 2026-12-23, com as recomendações. Fase 1 (servidor) feita no mesmo dia.*
+*Desenho aprovado pelo dono em 2026-12-23, com as recomendações. Fases 1 (servidor) e 2 (névoa e luz na tela) feitas no mesmo dia.*
 
 Nos *Portões* e na *Cidade*, quem está numa rua vê a outra por cima das casas, e o servidor manda os mobs de lá. O dono decidiu: a casa passa a tapar visão, névoa e luz como um **volume**, com o comportamento da muralha: ela se vê, mas não se vê através dela. Movimento continua livre (ADR-06).
 

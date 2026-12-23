@@ -1,4 +1,5 @@
-import { HOUSE_SIZE, type House, type HouseModel, type HousePlace, type MapQuality } from "@rpg/shared";
+import { HOUSE_SIZE, type House, type HouseCover, type HouseModel, type HousePlace, type MapQuality } from "@rpg/shared";
+import { HOUSE_PARTS } from "./houseShapes";
 
 /**
  * Medidas do desenho das casas de telhado (docs/design/gerador.md), sem DOM nem WebGL (testado no servidor): a caixa
@@ -84,4 +85,25 @@ export function houseNear(house: HousePlace, x: number, y: number, radius: numbe
   const across = (x - house.col) * Math.cos(angle) + (y - house.row) * Math.sin(angle);
   const down = (y - house.row) * Math.cos(angle) - (x - house.col) * Math.sin(angle);
   return Math.hypot(Math.max(0, Math.abs(across) - reachX), Math.max(0, Math.abs(down) - reachY)) <= radius;
+}
+
+/** Quanto cada cobertura sobe por casa (o `pitchOf` do shader): a palha é a mais íngreme. */
+const ROOF_PITCH: Record<HouseCover, number> = { clay: 0.66, thatch: 0.95, slate: 0.85, shingle: 0.66 };
+
+/** Altura do telhado no ponto (casas), sem chaminé nem lucarna; 0 fora das casas. A tocha em cima dele sobe junto. */
+export function roofHeight(houses: House[], x: number, y: number): number {
+  let top = 0;
+  for (const house of houses) {
+    const angle = (house.rotation * Math.PI) / 180;
+    const across = (x - house.col) * Math.cos(angle) + (y - house.row) * Math.sin(angle);
+    const down = (y - house.row) * Math.cos(angle) - (x - house.col) * Math.sin(angle);
+    for (const [wingX, wingY, halfX, halfY, alongY, hip, eave] of HOUSE_PARTS[house.model].wings) {
+      const sideX = halfX - Math.abs(across - wingX);
+      const sideY = halfY - Math.abs(down - wingY);
+      if (Math.min(sideX, sideY) <= 0) continue;
+      const slope = hip ? Math.min(sideX, sideY) : alongY ? sideX : sideY;
+      top = Math.max(top, eave + slope * ROOF_PITCH[house.cover]);
+    }
+  }
+  return top;
 }

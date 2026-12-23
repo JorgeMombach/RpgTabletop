@@ -28,10 +28,10 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 **Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; possível: B-62 (celular). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
-### B-77 — Telhado que tapa a visão e a luz, como volume (M) · em andamento (`claude/b77-telhado-visao-b5c44d`, fase 1 de 4 feita)
+### B-77 — Telhado que tapa a visão e a luz, como volume (M) · em andamento (`claude/b77-telhado-visao-b5c44d`, fases 1 e 2 de 4 feitas)
 - **Por quê (dono, 2026-12-23):** na *Cidade* e nos *Portões*, quem está numa rua vê a outra por cima das casas, e isso vai incomodar no jogo. Na aprovação da cidade ficou para depois, só para fechar o desenho dela.
 - **Decisão do dono:** a casa vira um **volume** que barra visão, névoa e luz, como um objeto que trava a visão. Não é parede escondida embaixo do telhado: seria gambiarra e pesaria.
-- **Como está hoje:** objeto com *Atrapalha a visão* (árvore, pilar, estante) já entra na conta da visão, virando 8 segmentos em volta do pé (`propOccluders`, `shared/src/fog.ts`), usados no servidor (`sight.ts`) e na névoa do client (`BattleMap.tsx`). A casa de telhado não entra. A luz das tochas é cortada só pelas paredes (`lightBlockers`).
+- **Como está hoje:** objeto com *Atrapalha a visão* (árvore, pilar, estante) já entra na conta da visão, virando 8 segmentos em volta do pé (`propOccluders`, em `shared/src/fog.ts`, que saiu na fase 2), usados no servidor (`sight.ts`) e na névoa do client (`BattleMap.tsx`). A casa de telhado não entra. A luz das tochas é cortada só pelas paredes (`lightBlockers`).
 - **Medido num protótipo (2026-12-23, Node, cidade grande com tudo no *Muitas*, 6 personagens de dia, marcos nenhum / canal / muralha):** só a conta da visão, uma vez.
 
   | | Nenhum | Canal | Muralha |
@@ -56,7 +56,10 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Fase 1, visão no servidor (2026-12-23):** `shared/src/sightVolume.ts` (novo); `sightCells` com uma conta só para o quadrado e o hex; `House.blocks` em `parseHouse`, `house:update`, arquivo de sessão e gerador; a chave de `sight.ts` com as casas; ADR-28. Testes em `server/test/house-sight.test.ts`, com o cone do portão da muralha.
     - Sem casas nem objetos, o resultado é idêntico ao da conta antiga (150 cenas sorteadas nas três grades).
     - Tempo, contas intercaladas (semente 1, dia e noite, três marcos): antiga 77 a 182 ms, nova 33 a 97 ms. A máquina estava ruidosa: compare sempre intercalando.
-  - **Falta:** fases 2 (névoa e luz no client, junto na mesma versão), 3 (a opção na ferramenta Casa; `houseBrush.blocks` e o desfazer já existem) e 4 (medição no build). O client ainda usa `propOccluders` na névoa: sai na fase 2. O protótipo (patch, medição e fotos) está na pasta de notas das sessões, em `b77-telhado`; não foi commitado.
+  - **Fase 2, névoa e luz na tela (2026-12-23):** `volumeStop` (`sightVolume.ts`) para o raio no outro lado da primeira casa ou na beira do objeto; `lightPolygon` e `stopAtWall` recebem os volumes. Na névoa, `fogRoofTriangles` põe os telhados inteiros na linha de visão. Na luz só entram as casas: objeto continua só com a sombra por altura. A chama em cima do telhado conta da altura dele (`roofHeight`, `houseLayout.ts`; repete o `pitchOf` do shader: mudou um, mude o outro).
+    - Conferido no app como jogador e mestre, de dia, à noite, com lanterna, em cima do telhado e com tocha rente à casa. Hex e casa torta na tela não foram conferidos, só nos testes.
+    - Armadilha: com outra sessão no dev (3999), o Vite sobe em outra porta e fala com o servidor dela. Suba o par em portas próprias.
+  - **Falta:** fases 3 (a opção na ferramenta Casa; `houseBrush.blocks` e o desfazer já existem) e 4 (medição no build). O protótipo (patch, medição e fotos) está na pasta de notas das sessões, em `b77-telhado`; não foi commitado.
 
 ### B-76 — Objetos por categoria (M) · em andamento (desenho)
 - **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 77 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.

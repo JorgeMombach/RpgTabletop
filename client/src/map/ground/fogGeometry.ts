@@ -1,7 +1,9 @@
 import {
   geometryOf,
+  houseQuads,
   isHex,
   lightPolygon,
+  NO_VOLUMES,
   TORCH_FEET,
   VISION_FEET,
   visionFeet,
@@ -9,6 +11,7 @@ import {
   type GridPos,
   type LightId,
   type Segment,
+  type SightVolumes,
   type Size,
 } from "@rpg/shared";
 import { fbm } from "../fogNoise";
@@ -129,18 +132,27 @@ export function fogCellTriangles(rows: FogRows, kind: GridKind | undefined): Flo
   return new Float32Array(points);
 }
 
-/** Triângulos (pares x, y em casas) do leque de cada um, parado nas paredes de `blockers` (sem elas: o círculo). */
-export function fogSightTriangles(viewers: FogViewer[], blockers: Segment[]): Float32Array {
+/** Triângulos (pares x, y em casas) do leque de cada um, parado nas paredes e nos volumes (sem eles: o círculo). */
+export function fogSightTriangles(viewers: FogViewer[], blockers: Segment[], volumes: SightVolumes = NO_VOLUMES): Float32Array {
   const points: number[] = [];
   for (const viewer of viewers) {
     const origin = { x: viewer.x, y: viewer.y };
-    const polygon = lightPolygon(origin, viewer.reach, blockers);
+    const polygon = lightPolygon(origin, viewer.reach, blockers, volumes);
     for (let index = 0; index < polygon.length; index += 2) {
       const next = (index + 2) % polygon.length;
       points.push(origin.x, origin.y, polygon[index], polygon[index + 1], polygon[next], polygon[next + 1]);
     }
   }
   return new Float32Array(points);
+}
+
+/**
+ * Triângulos das casas de telhado que tapam a visão: entram inteiras na linha de visão, porque a casa com um lado à vista
+ * aparece toda (B-77). As que ninguém vê continuam na névoa: as casas do grid que o servidor manda cortam.
+ */
+export function fogRoofTriangles(volumes: SightVolumes): Float32Array {
+  const corners = volumes.houses.flatMap(houseQuads).flatMap(([first, second, third, fourth]) => [first, second, third, first, third, fourth]);
+  return new Float32Array(corners.flatMap(({ x, y }) => [x, y]));
 }
 
 /** Ruído pronto da fumaça: RGBA de lado `side`, duas nuvens (R e G) que emendam a cada `period` células. */

@@ -1,9 +1,10 @@
+import { houseQuads, NO_VOLUMES, volumesAround, volumeStop, type SightVolumes } from "./sightVolume";
 import { seeThrough, type Wall } from "./types";
 
 /**
  * Luz (docs/design/luz.md): geometria pura, em casas. O que segura a luz é o mesmo que segura a visão (parede e porta
  * fechada, inclusive secreta); porta aberta deixa passar; as vazadas (cerca, grade, arame, sebe, muro baixo) não seguram
- * a luz das tochas e fazem sombra de sol curta.
+ * a luz das tochas e fazem sombra de sol curta. A casa de telhado segura como um volume (`sightVolume.ts`, B-77).
  */
 
 export interface Segment {
@@ -53,15 +54,21 @@ function rayHit(origin: LightPoint, dx: number, dy: number, segment: Segment): n
 
 /**
  * Leva a origem da luz de `from` até `to` sem atravessar parede sólida: com parede no caminho, para um tico antes dela.
- * A chama da tocha fixa fica acima da base no desenho; encostada numa parede, a luz tem que sair do lado da base.
+ * A chama da tocha fixa fica acima da base no desenho; encostada numa parede (ou na fachada de uma casa de telhado), a
+ * luz tem que sair do lado da base.
  */
-export function stopAtWall(from: LightPoint, to: LightPoint, blockers: Segment[]): LightPoint {
+export function stopAtWall(from: LightPoint, to: LightPoint, blockers: Segment[], volumes: SightVolumes = NO_VOLUMES): LightPoint {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   if (length < 1e-9) return to;
   const dx = (to.x - from.x) / length;
   const dy = (to.y - from.y) / length;
   let distance = Infinity;
   for (const segment of blockers) if (!segment.seeThrough) distance = Math.min(distance, rayHit(from, dx, dy, segment));
+  for (const quad of volumesAround(volumes, from.x, from.y, length).houses.flatMap(houseQuads))
+    quad.forEach((start, index) => {
+      const end = quad[(index + 1) % quad.length];
+      distance = Math.min(distance, rayHit(from, dx, dy, { x1: start.x, y1: start.y, x2: end.x, y2: end.y, seeThrough: false }));
+    });
   if (distance > length) return to;
   const stop = Math.max(0, distance - WALL_GAP);
   return { x: from.x + dx * stop, y: from.y + dy * stop };
@@ -79,9 +86,11 @@ export function blockersNear(origin: LightPoint, reach: number, blockers: Segmen
 
 /**
  * O que a luz alcança, como polígono (pares x, y): raios em volta da origem, cada um até a parede mais perto ou até o
- * alcance. Além do círculo, raios rentes às pontas das paredes (para a sombra sair com a quina certa).
+ * alcance. Além do círculo, raios rentes às pontas das paredes (para a sombra sair com a quina certa). A casa de telhado
+ * deixa entrar e para no outro lado dela: o telhado aparece, o que está atrás não.
  */
-export function lightPolygon(origin: LightPoint, reach: number, blockers: Segment[]): number[] {
+export function lightPolygon(origin: LightPoint, reach: number, blockers: Segment[], volumes: SightVolumes = NO_VOLUMES): number[] {
+  const near = volumesAround(volumes, origin.x, origin.y, reach);
   const solid = blockers.filter((segment) => !segment.seeThrough);
   const angles: number[] = [];
   for (let index = 0; index < CIRCLE_POINTS; index++) angles.push((index / CIRCLE_POINTS) * Math.PI * 2);
@@ -95,6 +104,20 @@ export function lightPolygon(origin: LightPoint, reach: number, blockers: Segmen
       angles.push(angle - CORNER_NUDGE, angle, angle + CORNER_NUDGE);
     }
   }
+  for (const corner of near.houses.flatMap(houseQuads).flat()) {
+    if (Math.hypot(corner.x - origin.x, corner.y - origin.y) > reach * 1.5) continue;
+    const angle = Math.atan2(corner.y - origin.y, corner.x - origin.x);
+    angles.push(angle - CORNER_NUDGE, angle, angle + CORNER_NUDGE);
+  }
+  for (const circle of near.circles) {
+    const away = Math.hypot(circle.col - origin.x, circle.row - origin.y);
+    // na beira do círculo não há reta que passe rente
+    if (away <= circle.radius) continue;
+    const middle = Math.atan2(circle.row - origin.y, circle.col - origin.x);
+    const half = Math.asin(circle.radius / away);
+    for (const side of [-1, 1]) angles.push(middle + side * (half - CORNER_NUDGE), middle + side * (half + CORNER_NUDGE), middle + side * half * 0.7);
+    angles.push(middle);
+  }
   const normalized = angles.map((angle) => (angle + Math.PI * 2) % (Math.PI * 2)).sort((a, b) => a - b);
   const polygon: number[] = [];
   for (const angle of normalized) {
@@ -102,6 +125,7 @@ export function lightPolygon(origin: LightPoint, reach: number, blockers: Segmen
     const dy = Math.sin(angle);
     let distance = reach;
     for (const segment of solid) distance = Math.min(distance, rayHit(origin, dx, dy, segment));
+    distance = Math.min(distance, volumeStop(near, origin.x, origin.y, dx, dy));
     polygon.push(origin.x + dx * distance, origin.y + dy * distance);
   }
   return polygon;

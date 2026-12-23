@@ -80,46 +80,89 @@ export function sightVolumes(houses: House[], props: MapProp[]): SightVolumes {
   };
 }
 
-/** O ponto está embaixo do telhado. */
-export function insideHouse(house: HouseVolume, x: number, y: number): boolean {
+/** O ponto está embaixo do telhado, a mais de `margin` casas da beira. */
+export function insideHouse(house: HouseVolume, x: number, y: number, margin = 0): boolean {
   const [offsetX, offsetY] = [x - house.col, y - house.row];
   const across = offsetX * house.cos + offsetY * house.sin;
   const down = offsetY * house.cos - offsetX * house.sin;
-  return house.parts.some(([partX, partY, halfX, halfY]) => Math.abs(across - partX) <= halfX && Math.abs(down - partY) <= halfY);
+  return house.parts.some(([partX, partY, halfX, halfY]) => Math.abs(across - partX) <= halfX - margin && Math.abs(down - partY) <= halfY - margin);
 }
 
-/** Trecho mínimo (fração da linha) dentro do volume para contar: passar rente à beira não tapa. */
+/** Trecho mínimo dentro do volume para contar: passar rente à beira não tapa. */
 const GRAZE = 1e-9;
+
+/** Onde a reta entra e sai de um retângulo, em frações da direção (a última conta: roda demais para criar objetos). */
+const slab = { enter: 0, leave: 0 };
+
+/** Corta a reta (origem e direção no eixo da casa) pelo retângulo; `false` se ela não passa por ele. */
+function cutPart(originX: number, originY: number, alongX: number, alongY: number, [partX, partY, halfX, halfY]: HousePart): boolean {
+  let enter = -Infinity;
+  let leave = Infinity;
+  if (Math.abs(alongX) < 1e-12) {
+    if (Math.abs(partX - originX) >= halfX) return false;
+  } else {
+    const middle = (partX - originX) / alongX;
+    const half = Math.abs(halfX / alongX);
+    enter = middle - half;
+    leave = middle + half;
+  }
+  if (Math.abs(alongY) < 1e-12) {
+    if (Math.abs(partY - originY) >= halfY) return false;
+  } else {
+    const middle = (partY - originY) / alongY;
+    const half = Math.abs(halfY / alongY);
+    enter = Math.max(enter, middle - half);
+    leave = Math.min(leave, middle + half);
+  }
+  slab.enter = enter;
+  slab.leave = leave;
+  return leave - enter > GRAZE;
+}
 
 /** A linha entre os dois pontos atravessa a casa. */
 export function crossesHouse(house: HouseVolume, fromX: number, fromY: number, toX: number, toY: number): boolean {
-  // no eixo da casa (sem criar objetos: roda para cada casa do grid à vista)
   const originX = (fromX - house.col) * house.cos + (fromY - house.row) * house.sin;
   const originY = (fromY - house.row) * house.cos - (fromX - house.col) * house.sin;
   const alongX = (toX - fromX) * house.cos + (toY - fromY) * house.sin;
   const alongY = (toY - fromY) * house.cos - (toX - fromX) * house.sin;
-  for (const [partX, partY, halfX, halfY] of house.parts) {
-    let enter = 0;
-    let leave = 1;
-    if (Math.abs(alongX) < 1e-12) {
-      if (Math.abs(partX - originX) >= halfX) continue;
-    } else {
-      const middle = (partX - originX) / alongX;
-      const half = Math.abs(halfX / alongX);
-      enter = Math.max(enter, middle - half);
-      leave = Math.min(leave, middle + half);
-    }
-    if (Math.abs(alongY) < 1e-12) {
-      if (Math.abs(partY - originY) >= halfY) continue;
-    } else {
-      const middle = (partY - originY) / alongY;
-      const half = Math.abs(halfY / alongY);
-      enter = Math.max(enter, middle - half);
-      leave = Math.min(leave, middle + half);
-    }
-    if (leave - enter > GRAZE) return true;
-  }
+  for (const part of house.parts) if (cutPart(originX, originY, alongX, alongY, part) && Math.min(slab.leave, 1) - Math.max(slab.enter, 0) > GRAZE) return true;
   return false;
+}
+
+/** Distância (direção unitária) até o outro lado da casa, ou `Infinity` se o raio não passa por ela. */
+function houseExit(house: HouseVolume, x: number, y: number, dirX: number, dirY: number): number {
+  const originX = (x - house.col) * house.cos + (y - house.row) * house.sin;
+  const originY = (y - house.row) * house.cos - (x - house.col) * house.sin;
+  const alongX = dirX * house.cos + dirY * house.sin;
+  const alongY = dirY * house.cos - dirX * house.sin;
+  let enter = Infinity;
+  let exit = Infinity;
+  for (const part of house.parts)
+    if (cutPart(originX, originY, alongX, alongY, part) && slab.leave > GRAZE && slab.enter < enter) {
+      enter = slab.enter;
+      exit = slab.leave;
+    }
+  // as partes emendadas continuam a primeira (o anexo do L encostado no corpo)
+  for (let step = 1; step < house.parts.length; step++)
+    for (const part of house.parts) if (cutPart(originX, originY, alongX, alongY, part) && slab.enter <= exit + 1e-6 && slab.leave > exit) exit = slab.leave;
+  return exit;
+}
+
+/**
+ * Até onde vai o raio (direção unitária) da luz ou da névoa: o outro lado da primeira casa, para o telhado aparecer, ou a
+ * beira do primeiro objeto. `volumes` já sem os de quem está em cima (`volumesAround`).
+ */
+export function volumeStop(volumes: SightVolumes, x: number, y: number, dirX: number, dirY: number): number {
+  let stop = Infinity;
+  for (const house of volumes.houses) stop = Math.min(stop, houseExit(house, x, y, dirX, dirY));
+  for (const circle of volumes.circles) {
+    const along = (circle.col - x) * dirX + (circle.row - y) * dirY;
+    if (along <= 0) continue;
+    const away = (circle.col - x) * dirY - (circle.row - y) * dirX;
+    const half = circle.radius * circle.radius - away * away;
+    if (half > 0) stop = Math.min(stop, along - Math.sqrt(half));
+  }
+  return stop;
 }
 
 /** A linha entre os dois pontos toca o círculo. */
@@ -134,11 +177,14 @@ export function crossesCircle(circle: CircleVolume, fromX: number, fromY: number
   return awayX * awayX + awayY * awayY < circle.radius * circle.radius;
 }
 
+/** Quem está bem na beira (a tocha presa na fachada) está na rua, não em cima do telhado. */
+const ON_EDGE = 0.02;
+
 /** Os volumes que podem tapar quem olha de (x, y) até `reach` casas: os de perto, menos os que ele tem embaixo. Lista nova. */
 export function volumesAround(volumes: SightVolumes, x: number, y: number, reach: number): SightVolumes {
   const away = ({ col, row }: { col: number; row: number }) => Math.hypot(col - x, row - y);
   return {
-    houses: volumes.houses.filter((house) => away(house) <= reach + house.radius + 1 && !insideHouse(house, x, y)),
+    houses: volumes.houses.filter((house) => away(house) <= reach + house.radius + 1 && !insideHouse(house, x, y, ON_EDGE)),
     circles: volumes.circles.filter((circle) => away(circle) <= reach + circle.radius + 1 && away(circle) >= circle.radius),
   };
 }
