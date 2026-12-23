@@ -62,6 +62,7 @@ Cada tipo tem de 2 a 4 linhas de três níveis (*pouco*, *normal*, *muito*). Tr�
 | Campo | Árvores · Pedras · Decorações |
 | Campo com rio | Largura do rio · Árvores · Decorações |
 | Portões da cidade | Muralha · Fosso · Casas · Decorações |
+| Cidade (desenho) | Marco · Casas · Interiores · Decorações |
 | Deserto | Dunas · Oásis · Rochas · Decorações |
 | Costa | Mar · Rochas · Decorações |
 | Mar | Ilhas · Rochas · Barcos e destroços |
@@ -340,6 +341,131 @@ O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `tel
 | *Campo com rio, para comparar* | não medido | não medido | 54,4 a 55,8 fps |
 
 A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, e tirar os telhados ou os objetos não muda quase nada. O fosso ficava abaixo dela só no arraste de perto, porque o chão se redesenhava num quadro só; o campo com rio, de antes, fazia o mesmo. Corrigido no mesmo dia, com o [redesenho em faixas](desempenho.md#redesenho-do-chão-em-faixas-b-68-2026-12-23): com o fosso de água, a média foi de 54 para 58 a 59 fps de dia e de 56 para 58,5 de noite, e o campo com rio foi para 60 ([medição](../desempenho/2026-12-23-b68-arraste-em-faixas.json)). A tabela acima é a de antes da correção. Abrir a página já na cena custa o mesmo que na fazenda.
+
+### Cidade (B-68, desenho de 2026-12-23, à espera do dono)
+
+**A cena.** O miolo de uma cidade: o mapa inteiro é rua, praça e casa, sem campo em volta. Uma rua principal atravessa o mapa e se abre numa praça com chafariz e feira. Dela saem ruas menores e becos, que separam os quarteirões. Quase todas as casas são só telhado, encostadas umas nas outras e de frente para a rua. Algumas abrem: a taverna, a loja, a capela. Serve para perseguição, emboscada no beco, briga na feira, assalto à loja e fuga pela ponte.
+
+**Em que difere dos portões.** Lá a cidade é a beirada, a muralha é o assunto e a luta é no campo. Aqui a luta é dentro da cidade, as casas formam quarteirões com frente para mais de uma rua, e há vários prédios abertos com função própria.
+
+A planta de exemplo é a média com tudo no *Normal* (o gerador varia, espelha e troca os lados):
+
+![Planta de exemplo da cidade média](cidade-planta.svg)
+
+A mesma planta **montada à mão no app, só com as peças de hoje** (o poço está no lugar do chafariz, que ainda não existe lá):
+
+![A cidade média montada no app, de dia](previas/cidade-dia.webp)
+
+![A mesma cidade, de noite](previas/cidade-noite.webp)
+
+| Linha | Níveis | O que muda |
+|---|---|---|
+| Marco | Nenhum · Canal · Muralha | escolha, como a *Entrada*. Nenhum: só ruas. Canal: água com cais de pedra dos dois lados, uma ponte de pedra na rua principal e uma de tábuas mais adiante, barcos e carga. Muralha: um lado curto do mapa termina na muralha com passarela e portão, com uma faixa de campo do lado de fora |
+| Casas | Poucas · Normal · Muitas | casas de telhado. Com poucas, sobram quintais e hortas; com muitas, os quarteirões fecham e os vãos viram becos |
+| Interiores | Poucos · Normal · Muitos | prédios em que se entra |
+| Decorações | Poucas · Normal · Muitas | barracas da feira, carga, varais, lenha, hortas, estandartes, tronco, árvores e montes de barris |
+
+**Os três tamanhos.** Casas e interiores por nível, na ordem da janela:
+
+| | Pequeno (30 × 20) | Médio (45 × 30) | Grande (60 × 40) |
+|---|---|---|---|
+| Praça | 10 × 7 | 16 × 11 | 16 × 12 |
+| Área de luta, na praça | 6 × 6 | 8 × 8 | 8 × 8 |
+| Pátio de quarteirão para uma segunda luta | não | um, de 5 × 5 ou mais, quando couber | um ou dois, de 6 × 6 ou mais |
+| Ruas, fora a principal | 1 ou 2 | 2 ou 3 | 4 |
+| Casas de telhado | 5 · 7 · 9 | 11 · 16 · 20 | 18 · 26 · 34 |
+| Interiores | 1 · 2 · 3 | 2 · 4 · 5 | 3 · 5 · 7 |
+| Marco | canal de 2 casas e cais de 1; muralha sem torre extra | canal de 3 e cais de 2 | canal de 3 e cais de 2 |
+
+O que não couber fica de fora, como nos portões. Exemplos do pequeno sem marco e do grande com muralha (tracejado grosso, a área de luta; pontilhado, um pátio fechado que serve de segunda):
+
+![Planta de exemplo da cidade pequena](cidade-pequena.svg)
+
+![Planta de exemplo da cidade grande, com muralha](cidade-grande.svg)
+
+**Receita, na ordem em que é decidida:**
+
+1. **Marco.** O canal corta o mapa de cima a baixo, a um terço ou um quarto de um dos lados. A muralha ocupa um lado curto e vem pronta de `cityWall.ts`.
+2. **Rua principal.** De uma borda curta à outra, com perto de 4 casas de largura, um pouco torta. Passa reta na ponte e no portão.
+3. **Praça**, em cima da rua principal e longe da borda. Encostada no canal, abre para o cais.
+4. **Ruas menores**, de perto de 3 casas, da borda até a rua principal ou a praça. Ficam a uma distância de 11 a 17 casas uma da outra e não se alinham dos dois lados da rua: esquina em T, não tabuleiro.
+5. **Quarteirões** são o que sobra entre as ruas. Primeiro entram os interiores (a taverna e a capela na praça, a loja na rua principal), depois os telhados, em fila e de frente para a rua mais perto, seja ela de lado ou de pé.
+6. **Becos** de 1 a 2 casas, um ou dois por quarteirão, da rua até o quintal. Nenhum quintal fica fechado.
+7. **Miolo dos quarteirões:** quintal com horta, lenha, varal e árvore; no médio, quando couber, e no grande, um deles fica vazio e vira a segunda área de luta.
+8. **Cantinhos com assunto** na praça e no cais, e por fim as miudezas.
+
+**Para não sair com cara de tabuleiro:** a rua principal e as menores fazem uma curva leve, as casas de um trecho torto giram junto (até 8 graus, de uma lista curta de ângulos), os formatos e as coberturas se misturam, e a frente das casas avança ou recua até meia casa.
+
+**Áreas de luta.** A principal é na praça, sem nada que bloqueie; o chafariz, a feira e o tronco ficam em volta dela. A segunda é um pátio de quarteirão; quando não cabe, sobram a rua principal e a ponte, que servem para luta apertada. Da praça se chega a todas as ruas, aos quintais, aos interiores e às duas margens do canal (o teste de alcance conta porta fechada como passagem). A água do canal é funda no meio.
+
+**Prédios em que se entra**, na ordem em que aparecem:
+
+| Prédio | Planta | O que tem |
+|---|---|---|
+| Taverna | nova, pequena: salão, cozinha e depósito, de 7 × 7 a 11 × 9 | balcão, mesas, barris de chope, fogão. A do tipo *Taverna* não cabe: ela é o mapa todo |
+| Loja | nova: frente com balcão e depósito atrás | prateleira, caixotes, sacos, barris |
+| Capela | nova: uma nave de pedra | altar, estátuas, bancos, candelabros |
+| Casa | já existe (`cottage.ts`) | cama, mesa, fogão |
+| Casa da guarda | já existe, com o cavalete de armas | com *Muralha*, passa na frente da capela |
+| Armazém | o barracão da fazenda, com porta para a rua ou para o cais | carga |
+
+A linha *Interiores* diz quantos entram: no médio *Normal*, a taverna, a loja, a capela e uma casa.
+
+**Comércio ou interior.** A semente sorteia, como nos portões, sem linha nova. Quatro em cada dez cidades são de interior: palha e tabuinha, um quarto a menos de telhados, mais hortas e feno, ruas menores de terra e um **poço** no lugar do chafariz. A de comércio tem telha, ardósia, sobrados, uma estalagem, tudo calçado e o chafariz.
+
+**Luz.** Cena aberta: segue a hora. De dia, claridade por igual, com a sombra das casas na rua. De noite, a praça e a rua principal têm lanternas espaçadas, os interiores jogam luz pelas janelas, e os becos, os quintais e as ruas menores ficam no escuro, para a emboscada. No canal, uma lanterna em cada ponta da ponte de pedra. O teto é de 40 luzes: primeiro os interiores, depois o portão, a praça e as ruas, até acabar.
+
+**Moldura** de madeira, clima com o mestre.
+
+#### Limites
+
+| | Teto do gerador | Previsão, no grande com tudo no *Muitas* |
+|---|---|---|
+| Paredes | 420 | até 220: cerca de 20 por interior e 50 a 60 da muralha |
+| Objetos | 450 no ar livre | de 350 a 420 |
+| Luzes | 40 | encosta no teto |
+| Casas de telhado | 80 por cena | 34, o que deixa 46 para o mestre |
+
+A média montada no app, no *Normal*, tem 72 paredes, 88 objetos, 22 luzes e 17 telhados.
+
+**O telhado não tapa a visão** ([ADR-28](../adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)). Nos portões isso quase não aparece. Aqui pesa mais: com muitas casas, quem está numa rua vê a outra por cima do quarteirão, e a lanterna clareia os telhados vizinhos (dá para ver na foto da noite). Dá para o gerador pôr paredes embaixo de cada telhado, mas são mais de 130 paredes no grande, que pesam na luz e aparecem na beira da casa. É a escolha 6, abaixo.
+
+#### O que sai com o que já existe, e o que falta
+
+Montado no app antes de escrever isto. **Já serve sem mudar nada:** as casas de telhado (inclusive de lado e tortas), os dois calçamentos, a laje sobre a água, que vira cais com face de pedra, as pontes de pedra e de tábuas, a muralha com portão, a feira, a carga, a lenha, a horta, o poço, o tronco, os estandartes, os barcos, o altar, as estátuas e a mobília da taverna.
+
+**Falta no gerador:** o traçado de ruas e quarteirões, os telhados virados para ruas em pé (hoje `fillWithRoofs` só olha para cima e para baixo), o canal e as três plantas novas.
+
+**Faltam dois objetos**, na [página de teste](objetos-cidade-teste.html) (GLSL em `objetos-cidade-glsl.js`), ao lado dos objetos do app:
+
+| Objeto | Tipo | Para quê | O que a semente muda |
+|---|---|---|---|
+| Chafariz | `fountain` | o centro da praça, com 2,7 casas de largura; o poço some num largo grande | o topo (pinha, urna ou bola dourada), os fios de água, as moedas, o musgo |
+| Varal | `clothesline` | dá vida a becos e quintais, que hoje só têm lenha e horta | as roupas, as cores e o cesto |
+
+Forma de parede, piso ou telhado novo: nenhum.
+
+**Para quem levar ao app:** a água clara e a espuma do chafariz são dois tons altos do material de água, com cor própria no shader (a água do poço e do cocho não muda). O chafariz usa o alcance máximo do atlas (1,7). O varal fica sempre sem giro: de lado, a roupa aparece de quina. As sombras serrilhadas são da página; no app elas saem do mapa de alturas.
+
+#### Desempenho (previsão, nada medido no app)
+
+- **Parecido com os portões no grande:** eles ficam em 59 a 60 fps com o mapa inteiro e, depois da correção do arraste, em 58 a 59 de perto. O canal custa como o fosso de água, inclusive a demora da primeira água da página.
+- **O que cresce:** a área calçada (perto de cinco vezes a dos portões, pela planta), os telhados (34 em vez de 18) e as luzes no teto. Os telhados iguais dividem o desenho: até 12 desenhos por cena, dentro dos 96 MB.
+- **Objetos novos**, medidos na página, no notebook: preparo de 28 ms para o chafariz e 10 ms para o varal (barraca 5,5, estandarte 9). Compilação de 2,1 s e 0,7 s, em segundo plano. O chafariz é o mais caro do lote até hoje, mas só há um por cena; na fase de código vale tentar baixar.
+- **Régua:** o grande com tudo no *Muitas*, com canal e com muralha, de dia e de noite, a pelo menos 58 fps e p95 de até 17 ms. Se não couber, caem primeiro as luzes de rua, depois os interiores.
+
+#### Escolhas do dono, com a recomendação
+
+1. As quatro linhas são *Marco*, *Casas*, *Interiores* e *Decorações*? *Sim. O marco é o que mais muda a cena.*
+2. O canal entra, com cais e pontes? *Sim: é o que mais separa a cidade dos portões, e já sai com as peças de hoje.*
+3. Os dois objetos novos, chafariz e varal? *Sim, os dois.*
+4. Quais prédios se abrem: taverna, loja, capela, casa, guarda e armazém? *Sim, esses seis. Ferraria fica para depois, porque pede bigorna e forja.*
+5. A semente sorteia cidade de comércio ou de interior? *Sim, como nos portões.*
+6. Telhado tapa a visão? *Não agora, como nos portões. Se incomodar na mesa, vira um item próprio, que vale para todas as cenas.*
+7. Moradores e guardas? *Não; ficam com o mestre, como nos outros cenários.*
+8. Incêndio, cerco ou cidade em ruína como sorteio? *Não agora: a cidade sai em paz, que serve a mais histórias.*
+
+**Próximas fases, depois da aprovação:** (2) os dois objetos no app; (3) o traçado de ruas, os quarteirões, os telhados e o canal, com testes e fotos; (4) as três plantas novas, os cantinhos e a noite, com janela, prévia e textos nos três idiomas; (5) medição no build e ajuste dos tetos.
 
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 
