@@ -356,6 +356,7 @@ A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, 
 - **Capela:** a única de piso de laje, sempre de pedra.
 - **Do lado de fora:** placa na taverna e na loja; mesa comprida, mercadoria e canteiro onde sobra lugar (a mesa, em cerca de um terço das cenas); posto da guarda com fogueira perto do portão.
 - **Noite:** lanterna ao lado do chafariz e na frente da feira. Os cômodos têm luz garantida antes das lanternas de rua, que ficam com o que sobrar do teto de 40.
+- **Desempenho** (2026-12-23, notebook, build, o grande com tudo no *Muitas*, com canal, com muralha e sem marco, [medição](../desempenho/2026-12-23-b68-cidade.json)): 60 fps parado, no zoom e arrastando, de longe e de perto, de dia e de noite; p95 de até 17,1 ms. Os tetos ficaram como estavam: até 313 objetos, 141 paredes e 40 luzes em 60 cenas. Trocar para a cidade com o app aberto custa cerca de 0,3 s de quadros perdidos; abrir a página já nela, uns 4,5 s em engasgos, com o pior de 0,46 s. Gerar leva uns 0,4 s com a pintura e 0,15 s na prévia (o deserto leva 0,06 s).
 
 **A cena.** O miolo de uma cidade: o mapa inteiro é rua, praça e casa, sem campo em volta. Uma rua principal atravessa o mapa e se abre numa praça com chafariz e feira. Dela saem ruas menores e becos, que separam os quarteirões. Quase todas as casas são só telhado, encostadas umas nas outras e de frente para a rua. Algumas abrem: a taverna, a loja, a capela. Serve para perseguição, emboscada no beco, briga na feira, assalto à loja e fuga pela ponte.
 
@@ -460,7 +461,7 @@ Forma de parede, piso ou telhado novo: nenhum.
 
 **Para quem levar ao app:** a água clara e a espuma do chafariz são dois tons altos do material de água, com cor própria no shader (a água do poço e do cocho não muda). O chafariz usa o alcance máximo do atlas (1,7). O varal fica sempre sem giro: de lado, a roupa aparece de quina. As sombras serrilhadas são da página; no app elas saem do mapa de alturas.
 
-#### Desempenho (previsão, nada medido no app)
+#### Desempenho (previsão de antes do código; o medido está no começo da seção)
 
 - **Parecido com os portões no grande:** eles ficam em 59 a 60 fps com o mapa inteiro e, depois da correção do arraste, em 58 a 59 de perto. O canal custa como o fosso de água, inclusive a demora da primeira água da página.
 - **O que cresce:** a área calçada (perto de cinco vezes a dos portões, pela planta), os telhados (34 em vez de 18) e as luzes no teto. Os telhados iguais dividem o desenho: até 12 desenhos por cena, dentro dos 96 MB.
