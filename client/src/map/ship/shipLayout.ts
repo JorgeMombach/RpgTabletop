@@ -113,6 +113,17 @@ export function shipShapeKey(ship: Pick<Ship, "kind" | "size" | "seed">, piece: 
 export type ShipLook = Pick<Ship, "kind" | "size" | "seed" | "rigging">;
 
 /** Chave da imagem da prévia de um navio. */
+/** Os navios que a ferramenta oferece, do menor ao maior. */
+export const SHIP_MODELS = [
+  { id: "schooner-small", kind: "schooner", size: "small" },
+  { id: "schooner-large", kind: "schooner", size: "large" },
+  { id: "galleon", kind: "galleon", size: "large" },
+] as const satisfies (Pick<Ship, "kind" | "size"> & { id: string })[];
+export type ShipModel = (typeof SHIP_MODELS)[number];
+
+export const shipModelOf = ({ kind, size }: Pick<Ship, "kind" | "size">): ShipModel =>
+  SHIP_MODELS.find((model) => model.kind === kind && model.size === size) ?? SHIP_MODELS[1];
+
 export const shipLookKey = (look: ShipLook) => `${look.kind}|${look.size}|${look.seed}|${look.rigging}`;
 
 /** Lugar da alça de giro, em casas do centro: à frente do gurupés ou, sem os mastros (ele some junto), da proa. */

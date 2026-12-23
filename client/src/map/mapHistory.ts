@@ -400,8 +400,9 @@ export async function addShip(ship: Omit<Ship, "id">): Promise<ActionResult> {
 }
 
 /** Muda um navio (lugar, giro, tamanho, mastros, variação): desfazer volta só o que mudou. */
-export async function updateShip(ship: Ship, changes: Partial<Omit<Ship, "id" | "kind">>): Promise<ActionResult> {
+export async function updateShip(ship: Ship, changes: Partial<Omit<Ship, "id">>): Promise<ActionResult> {
   const before: Partial<Omit<Ship, "id">> = {
+    ...(changes.kind !== undefined && { kind: ship.kind }),
     ...(changes.size !== undefined && { size: ship.size }),
     ...(changes.col !== undefined && { col: ship.col }),
     ...(changes.row !== undefined && { row: ship.row }),

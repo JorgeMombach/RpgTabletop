@@ -144,7 +144,7 @@ export class ShipPass {
   }
 
   /** Começa a compilar tudo o que um navio usa (ao abrir a ferramenta, antes do primeiro navio). */
-  warm(kind: ShipKind = "schooner") {
+  warm(kind: ShipKind) {
     for (const piece of SHIP_PIECES)
       for (const part of shipBakeParts(kind, piece)) this.bakes.warm(`${kind}|${piece}|${part}`, () => shipBakeFragment(kind, piece, part));
     for (const step of DRAW_STEPS) this.draws.warm(drawKey(kind, step), () => DRAW_FRAGMENTS[step](kind));

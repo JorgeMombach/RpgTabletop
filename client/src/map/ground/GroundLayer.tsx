@@ -8,6 +8,7 @@ import {
   qualityResolution,
   ResolutionGovernor,
   type Bridge,
+  SHIP_KINDS,
   type Ship,
   type Stair,
   type FloorChunks,
@@ -444,6 +445,7 @@ export const GroundLayer = memo(function GroundLayer({
   const floorMaterial = useApp((state) => state.floorBrush.material);
   const bridgeKind = useApp((state) => state.bridgeBrush.kind);
   const stairShape = useApp((state) => state.stairBrush.shape);
+  const shipKind = useApp((state) => state.shipBrush.kind);
   const brushTerrain = useApp((state) => TERRAINS.find((terrain) => terrain === state.terrainBrush.terrain));
   useEffect(() => {
     if (!renderer) return;
@@ -452,10 +454,11 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "floor") renderer.warm({ floor: floorMaterial });
     if (tool === "terrain" && brushTerrain) renderer.warm({ terrain: brushTerrain });
     if (tool === "bridge") renderer.warm({ bridge: bridgeKind });
-    if (tool === "ship") renderer.warm({ ship: true });
+    // o navio escolhido primeiro; os outros atrás, porque cada um leva alguns segundos
+    if (tool === "ship") for (const kind of [shipKind, ...SHIP_KINDS.filter((other) => other !== shipKind)]) renderer.warm({ ship: kind });
     if (tool === "stair") renderer.warm({ stair: stairShape });
     if (tool === "props") renderer.warm({ props: true });
-  }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
+  }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape, shipKind]);
 
   // Objetos (B-14): o mestre compila logo que o mapa abre, para os ícones do painel Objetos já virem no desenho da
   // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada). A moldura

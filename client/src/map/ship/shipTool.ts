@@ -4,7 +4,7 @@ import { useApp } from "../../store";
 import { addShip, updateShip } from "../mapHistory";
 
 /**
- * Ferramenta Navio (mestre, docs/design/navio.md): clique na água põe a escuna da prévia; clique num navio escolhe, e
+ * Ferramenta Navio (mestre, docs/design/navio.md): clique na água põe o navio da prévia; clique num navio escolhe, e
  * arrastar move; com um escolhido, clique fora só solta. A alça da proa gira. Estado próprio, fora do mapa: mexer o
  * mouse redesenha só a prévia (`ShipEditLayer`), não o mapa no React nem o chão da placa.
  */
@@ -27,10 +27,10 @@ let sending = false;
 
 const shipsOf = () => useApp.getState().state?.battle.ships ?? [];
 
-/** A escuna que o clique ali vai pôr. */
+/** O navio que o clique ali vai pôr. */
 export function shipToPlace(at: LightPoint, free: boolean): Omit<Ship, "id"> {
-  const { size, rigging, seed } = useApp.getState().shipBrush;
-  const loose = { kind: "schooner" as const, size, rigging, seed, rotation: 0, col: at.x, row: at.y };
+  const { kind, size, rigging, seed } = useApp.getState().shipBrush;
+  const loose = { kind, size, rigging, seed, rotation: 0, col: at.x, row: at.y };
   return { ...loose, ...snapShip(loose, free) };
 }
 

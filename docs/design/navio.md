@@ -138,7 +138,7 @@ Aprovadas em 2026-12-22, todas como recomendado.
 
 # O galeão (desenho aprovado em 2026-12-23)
 
-Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato, o servidor (fase 1) e o desenho no mapa (fase 2) estão feitos; a ferramenta ainda não oferece o galeão. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
+Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato e o servidor (fase 1), o desenho no mapa (fase 2) e a ferramenta (fase 3) estão feitos; falta a medição (fase 4). Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
 
 ## O que é
 
@@ -216,7 +216,7 @@ Medido na página com o de 22 casas (o de 24 dá 38,8 MB, pela conta das textura
 
 - **Sessões salvas não quebram:** escuna continua `kind: "schooner"` com os mesmos campos, e nenhum campo novo é obrigatório. Galeão com `size: "small"` é recusado, como já é um tamanho desconhecido.
 - **Reaproveita da escuna:** ações, arquivo de sessão, filtro, desfazer, prévia, encaixe no grid, preparo em faixas, espuma, máscara da neve e o programa de cor, além de cabos, rolos e cores da cinta.
-- **Ferramenta:** o seletor de tamanho vira *Navio*: Escuna pequena, Escuna, Galeão. Trocar o tipo de um navio posto mantém o lugar e o giro.
+- **Ferramenta:** o seletor de tamanho virou *Navio*: Escuna pequena, Escuna, Galeão, com a medida do escolhido embaixo. Trocar o tipo de um navio posto mantém o lugar e o giro, e dá para desfazer; se o novo não cabe na moldura, o app avisa e nada muda. Abrir a ferramenta adianta a compilação do navio escolhido e, atrás dele, a dos outros.
 - **Armadilha:** o mapa de alturas trata o convés como chão que não bloqueia. Nos castelos ele precisa bloquear a partir do convés do meio, senão não fazem sombra nele. E o teste `sd > 0.235` ("dentro da amurada") não serve: o costado do galeão é mais largo que isso. Usar o contorno calculado (`gSd`).
 
 **ADR:** o [ADR-26](../adr/ADR-26-navio-como-peca-do-mapa.md) ganhou um complemento. O caminho é o mesmo (peça do mapa, casco no chão, mastreação à parte); mudam a altura por trecho e a nitidez por peça.
