@@ -65,6 +65,7 @@ import {
   type MapTorch,
   harmfulEffectOn,
   wallRooms,
+  WORLD_POINTS_PER_CELL,
 } from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
@@ -78,7 +79,7 @@ import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
 import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
-import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
+import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown, worksInWorld } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
 import { typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
@@ -192,6 +193,8 @@ import { PauseButton, PauseOverlay, PingOptions } from "./PauseOverlay";
 import { ViewAsBanner } from "./ViewAsBanner";
 import { SkyClock, closeSkyClock } from "./SkyClock";
 import { WeatherOverlay } from "./WeatherOverlay";
+import { usePreparedWorld } from "./world/worldClient";
+import { WorldImages } from "./world/WorldImages";
 import { FpsMeter } from "./FpsMeter";
 import { useShallow } from "zustand/react/shallow";
 
@@ -280,7 +283,7 @@ const MAP_STATE_KEYS = [
   "pause",
   "host",
 ] as const satisfies readonly (keyof ClientState)[];
-const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary"] as const satisfies readonly (keyof ClientState)[];
+const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary", "worlds"] as const satisfies readonly (keyof ClientState)[];
 const MAP_BATTLE_KEYS = [
   "map",
   "mobs",
@@ -500,7 +503,15 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const gm = state.self.role === "gm";
   // Jogador desenha só setas (e apaga as dele com a borracha).
   const myDrawMode: DrawMode = gm || drawMode === "erase" ? drawMode : "arrow";
-  const rulerMode = !placing && (tool === "ruler" || (tool === "move" && shiftHeld));
+  // Cena do mundo (B-36, docs/design/mundo.md): um mapa não tem hora, clima nem medida em pés.
+  const world = state.battle.world;
+  const inWorld = world !== undefined;
+  const worldGround = useApp((s) => s.world);
+  const preparedWorld = usePreparedWorld(inWorld ? worldGround : null);
+  useEffect(() => {
+    if (inWorld && !worksInWorld(tool)) setTool("move");
+  }, [inWorld, tool]);
+  const rulerMode = !placing && !inWorld && (tool === "ruler" || (tool === "move" && shiftHeld));
   // Próximo da fila que já chegou no estado e está fora do mapa (a resposta da ação pode vir antes do estado).
   const placingNext = placing ? placing.ids.map((id) => allCombatants(state).find((c) => c.id === id)).find((c) => c && !c.pos) : undefined;
   const placingLeft = placing ? placing.ids.filter((id) => allCombatants(state).some((c) => c.id === id && !c.pos)).length : 0;
@@ -1996,7 +2007,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const { minutes: litMinutes, moon: litMoon } = litClock(state.battle.weather);
   const lighting = useMemo<LightingInput | null>(
     () =>
-      groundLit
+      groundLit && !inWorld
         ? {
             blockers,
             sources: lightSources(tokens, state.battle.torches, grid, dragging, blockers),
@@ -2009,7 +2020,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
+    [groundLit, inWorld, blockers, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
@@ -2071,7 +2082,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   );
   const weatherInput = useMemo<WeatherInput | null>(
     () =>
-      groundLit && weatherState.kind
+      groundLit && !inWorld && weatherState.kind
         ? {
             kind: weatherState.kind,
             intensity: weatherState.intensity,
@@ -2081,7 +2092,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             rooms: roofs.rooms,
           }
         : null,
-    [groundLit, weatherState.kind, weatherState.intensity, weatherState.wind, weatherState.startedAt, reduceFx, roofs.rooms],
+    [groundLit, inWorld, weatherState.kind, weatherState.intensity, weatherState.wind, weatherState.startedAt, reduceFx, roofs.rooms],
   );
   // Chuva, neve e afins escurecem com a luz da cena (sem sombra de parede); o que brilha sozinho não muda.
   const sceneLight = sceneLightAt(litMinutes, litMoon);
@@ -2460,6 +2471,18 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           <Layer listening={false}>
             <MemoTable style={state.battle.map.tableStyle ?? "wood"} grid={grid} view={stageView} size={stageSize} bounds={layout?.bounds ?? null} />
             {image && layout && <KImage image={image} x={layout.x} y={layout.y} width={layout.w} height={layout.h} rotation={grid.rotation} />}
+            {world && preparedWorld && (
+              <WorldImages
+                world={preparedWorld}
+                style={world.style}
+                labels={world.labels}
+                places={world.places}
+                view={stageView}
+                size={stageSize}
+                origin={{ x: grid.offsetX, y: grid.offsetY }}
+                pointPx={grid.cellPx / WORLD_POINTS_PER_CELL}
+              />
+            )}
             {/* Terreno pintado, desenhado no processador: só sem WebGL 2 (ou com o chão em WebGL falhando). */}
             {(!WEBGL_GROUND || groundFailed) && <TerrainLayer committed={terrain} grid={grid} pixelsPerCell={smallScreen ? 16 : 32} epoch={terrainEpoch} />}
             {/* Pisos no processador (cor chapada): só sem WebGL 2. */}
@@ -2980,13 +3003,15 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       {/* Vinheta: bordas da área do mapa escurecidas (luz de cena no centro); some com "Reduzir efeitos". */}
       {!reduceFx && <div className="map-vignette" />}
       {/* Clima e luz (E26): por cima do mapa e dos tokens, abaixo da barra e dos avisos. */}
-      <WeatherOverlay
-        weather={state.battle.weather}
-        lights={groundLit ? [] : screenLights(tokens, state.battle.torches, grid, view)}
-        film={!groundLit}
-        dim={groundLit ? weatherDim : 1}
-        soundOnly={weatherInput !== null}
-      />
+      {!inWorld && (
+        <WeatherOverlay
+          weather={state.battle.weather}
+          lights={groundLit ? [] : screenLights(tokens, state.battle.torches, grid, view)}
+          film={!groundLit}
+          dim={groundLit ? weatherDim : 1}
+          soundOnly={weatherInput !== null}
+        />
+      )}
       {/* Onde o grupo perdeu inimigos de vista ("?" vermelho): por cima da luz do clima, legível à noite. */}
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}
 
@@ -3009,25 +3034,36 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
       {trackShown && <InitiativeTrack state={state} width={size.width} onFocus={glideTo} />}
       {readOnly && <ViewAsBanner onFit={fit} />}
-      {!readOnly && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 780} onZoom={zoomFromToolbar} onFit={fit} paused={!!state.pause} />}
+      {!readOnly && (
+        <MapToolbar
+          tool={tool}
+          gm={gm}
+          compact={compact}
+          narrow={size.width < 780}
+          ruler={!inWorld}
+          onZoom={zoomFromToolbar}
+          onFit={fit}
+          paused={!!state.pause}
+        />
+      )}
       {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
       {gm && !readOnly && !compact && <BuildDock />}
       {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
-      {!compact && (
+      {!compact && !inWorld && (
         <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
       )}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
       {gm && tool === "ping" && <PingOptions />}
 
-      {!image && tokens.length === 0 && (
+      {!image && !inWorld && tokens.length === 0 && (
         <Paper className="map-hint" px="md" py="sm" shadow="md">
           <MText size="sm" c="dimmed" ta="center">
             {gm ? t("map.emptyGm") : compact ? t("map.waitingMobile") : t("map.waiting")}
           </MText>
         </Paper>
       )}
-      {!gm && (image || tokens.length > 0) && <DarkReminder state={state} />}
+      {!gm && !inWorld && (image || tokens.length > 0) && <DarkReminder state={state} />}
       {gathering && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">
@@ -3454,6 +3490,7 @@ const MapToolbar = memo(function MapToolbar({
   gm,
   compact,
   narrow,
+  ruler,
   onZoom,
   onFit,
   paused,
@@ -3465,6 +3502,8 @@ const MapToolbar = memo(function MapToolbar({
   compact: boolean;
   /** Mapa estreito: ferramentas só com ícone. */
   narrow: boolean;
+  /** Tem régua (no mapa do mundo, não). */
+  ruler: boolean;
   onZoom: (factor: number) => void;
   onFit: () => void;
 }) {
@@ -3482,21 +3521,23 @@ const MapToolbar = memo(function MapToolbar({
     return (
       <Paper className="map-toolbar" p={4} shadow="md" radius="md">
         <MGroup gap={4} wrap="nowrap">
-          {tools.map(({ id, label, icon: Icon }) => (
-            <Tooltip key={id} label={label}>
-              <ActionIcon
-                size="lg"
-                variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
-                onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
-                data-tour={`tool-${id}`}
-                aria-label={label}
-                aria-pressed={tool === id}
-              >
-                <Icon size={18} />
-              </ActionIcon>
-            </Tooltip>
-          ))}
+          {tools
+            .filter(({ id }) => ruler || id !== "ruler")
+            .map(({ id, label, icon: Icon }) => (
+              <Tooltip key={id} label={label}>
+                <ActionIcon
+                  size="lg"
+                  variant={tool === id ? "filled" : "subtle"}
+                  color={tool === id ? undefined : "gray"}
+                  onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+                  data-tour={`tool-${id}`}
+                  aria-label={label}
+                  aria-pressed={tool === id}
+                >
+                  <Icon size={18} />
+                </ActionIcon>
+              </Tooltip>
+            ))}
           <Divider orientation="vertical" mx={2} />
           <Tooltip label={t("map.fit")}>
             <ActionIcon size="lg" variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
@@ -3522,40 +3563,42 @@ const MapToolbar = memo(function MapToolbar({
   return (
     <Paper className="map-toolbar" p={4} shadow="md" radius="md">
       <MGroup gap={4} wrap="nowrap">
-        {tools.map(({ id, text, label, icon: Icon }) => (
-          <Tooltip
-            key={id}
-            label={
-              <TipTitle title={text} shortcut={TOOL_KEYS[id]}>
-                {label}
-              </TipTitle>
-            }
-          >
-            {narrow ? (
-              <ActionIcon
-                size="lg"
-                variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
-                onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
-                data-tour={`tool-${id}`}
-                aria-label={text}
-                aria-pressed={tool === id}
-              >
-                <Icon size={16} />
-              </ActionIcon>
-            ) : (
-              <Button
-                data-tour={`tool-${id}`}
-                variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
-                onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
-                leftSection={<Icon size={14} />}
-              >
-                {text}
-              </Button>
-            )}
-          </Tooltip>
-        ))}
+        {tools
+          .filter(({ id }) => ruler || id !== "ruler")
+          .map(({ id, text, label, icon: Icon }) => (
+            <Tooltip
+              key={id}
+              label={
+                <TipTitle title={text} shortcut={TOOL_KEYS[id]}>
+                  {label}
+                </TipTitle>
+              }
+            >
+              {narrow ? (
+                <ActionIcon
+                  size="lg"
+                  variant={tool === id ? "filled" : "subtle"}
+                  color={tool === id ? undefined : "gray"}
+                  onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+                  data-tour={`tool-${id}`}
+                  aria-label={text}
+                  aria-pressed={tool === id}
+                >
+                  <Icon size={16} />
+                </ActionIcon>
+              ) : (
+                <Button
+                  data-tour={`tool-${id}`}
+                  variant={tool === id ? "filled" : "subtle"}
+                  color={tool === id ? undefined : "gray"}
+                  onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+                  leftSection={<Icon size={14} />}
+                >
+                  {text}
+                </Button>
+              )}
+            </Tooltip>
+          ))}
         {gm && tool === "calibrate" && <Button onClick={() => setTool("move")}>{t("map.cancelCalibration")}</Button>}
         {gm && <BuildHammer narrow={narrow} />}
         <Divider orientation="vertical" mx={2} />

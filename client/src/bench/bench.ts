@@ -4,6 +4,7 @@ import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { beach } from "./beach";
+import { world } from "./world";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
@@ -85,12 +86,15 @@ declare global {
       repeatWater: (times: number) => Promise<ScenarioResult>;
       repeatReliefDrag: typeof repeatReliefDrag;
       beach: typeof beach;
+      world: typeof world;
     };
   }
 }
 
 /** A praia com chuva à noite (B-39), exposta junto com o resto do teste. */
 export { beach };
+/** O mapa do mundo (B-36). */
+export { world };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -222,7 +226,7 @@ export function fitMap() {
   button.click();
 }
 
-async function zoomScenario() {
+export async function zoomScenario() {
   const content = stageContent();
   const { x, y } = centerOf(content);
   for (let step = 0; step < 40; step++) {
@@ -258,7 +262,7 @@ export async function dragStage(direction: -1 | 1) {
  * Arraste rápido (B-63): o palco vai e volta 40 px por quadro (~2400 px/s) por 3 s, como quem sacode o mapa. Mais rápido
  * que a folga do chão, refaz o desenho com folga várias vezes; e cada passo redesenha todas as camadas do Konva.
  */
-async function fastPanScenario() {
+export async function fastPanScenario() {
   const content = stageContent();
   const start = centerOf(content);
   const reach = Math.min(450, content.clientWidth / 2 - 20);

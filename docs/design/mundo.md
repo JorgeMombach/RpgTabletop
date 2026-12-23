@@ -1,6 +1,6 @@
 # Gerador de mundo: mapa de continentes (B-36)
 
-**Situação (2026-12-23):** caminho C aprovado pelo dono. Página aprovada (edição e desenho). Fase 1 feita (servidor); a próxima é a 2, desenho no mapa e janela. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
+**Situação (2026-12-23):** caminho C aprovado pelo dono. Página aprovada (edição e desenho). Fases 1 (servidor) e 2 (desenho no mapa, janela e botão do jogador) feitas; a próxima é a 3, edição. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
 
 ## Por quê
 
@@ -112,10 +112,32 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 - **Limites:** 80 nomes, 60 lugares e 60 marcadores, com até 60 letras cada. O mundo conta como uma das 20 cenas.
 - **Sem WebGL 2:** o mundo aparece em cores chapadas, com nomes e marcadores.
 
+### O desenho no app (fase 2)
+
+- **Duas imagens prontas no Konva** (`client/src/map/world/WorldImages.tsx`): atrás, o mundo inteiro sem nomes, com 2 pixels por ponto; na frente, a tela com 20% de folga, em resolução cheia, com nomes e lugares. Andar e aproximar só movem as imagens. A da frente é refeita quando o gesto termina ou a folga acaba, um pouco por quadro.
+- **Quem desenha o quê:** a terra, na placa, em faixas de 330 mil pixels, uma por quadro; montanhas, mata e lugares, no processador, dentro do Worker do mundo, que devolve faixas prontas; rios e nomes, na tela principal.
+- **Por que o traço saiu da placa:** são dezenas de milhares de formas pequenas. O JavaScript levava poucos milissegundos, mas a placa integrada se atrasava, e o arraste de perto ficava com p95 de 33 a 166 ms.
+- **Letra:** a da página aprovada era a reserva do sistema (Palatino), porque a Cinzel nunca chegou a carregar nela. O app usa a mesma: `"Palatino Linotype", "Book Antiqua", Palatino, Georgia`. Aparelho sem nenhuma delas mostra outra serifada.
+- **Tela estreita:** com o mundo inteiro num celular, nomes e lugares encolhem até 68%.
+- **Jogador:** `world:share` escolhe o mundo que o botão *Mapa do mundo* abre (um por vez; nenhum ao criar). Vai para ele só o que não é secreto nem está sob a névoa, sem o nome da cena. A terra é pedida na hora de abrir (`world:ground`).
+- **Na cena de mundo** não há régua, relógio do céu, luz da hora nem clima, e a barra de construir não oferece terreno, relevo e piso. Paredes, tochas, baús, objetos, pontes e escadas continuam oferecidos.
+
+**Medição:** `rpgBench.world("illustrated" | "parchment")`, 1600 × 900, notebook de referência, no build e no Chrome sem janela. p95 em ms; antes = tudo desenhado na placa:
+
+| | Antes | Ilustrado | Pergaminho |
+|---|---|---|---|
+| Parado | 16,9 | 16,8 | 16,8 |
+| Zoom | 16,8 | 16,9 | 16,8 |
+| Arraste, mundo inteiro | 16,9 | 16,8 | 16,8 |
+| Arraste de perto | 33,3 | 16,8 | 16,9 |
+| Arraste rápido de perto | 50 | 16,8 | 16,9 |
+
+Foram três rodadas do Ilustrado e uma do Pergaminho. Numa das três, o arraste deu 267 ms com o mundo inteiro e 50 de perto, mas a cena vazia medida logo antes também travou (233 e 200). Sem janela, o Chrome para de 0,2 a 1,5 s de vez em quando, sem JavaScript rodando, com ou sem mundo; por isso o pior quadro não serve de régua aqui.
+
 ## Fases
 
 1. **Gerador no `shared/` e no servidor (feita, 2026-12-23):** `world:generate`, arquivo de sessão, envio, nomes em três idiomas. Gerar baixou de 0,8 a 1,5 s para uns 0,43 s no pacote do servidor (meta: 0,4).
-2. **Desenho no mapa e janela** com prévia, no estilo escolhido, e o botão *Mapa do mundo* do jogador. Medição na placa alvo e fotos. Já dá para usar, com os nomes sugeridos.
+2. **Desenho no mapa e janela (feita, 2026-12-23)** com prévia, no estilo escolhido, e o botão *Mapa do mundo* do jogador. Já dá para usar, com os nomes sugeridos.
 3. **Edição:** nomes, lugares e marcadores (criar, arrastar, renomear, liberar, apagar, desfazer), ícone por imagem, ligação com a cena e o diário, *Marcar no mundo*, gerar a cena a partir do ponto, *O grupo está aqui*, visão do jogador no celular.
 4. **Mapa do mestre:** importar uma imagem no lugar do mundo gerado, com os mesmos nomes, lugares, marcadores e cenas por cima.
 5. **Pincel do mundo** (depois, em item separado): levantar terra, abrir mar, erguer serra, mudar o clima; os rios se refazem.
@@ -156,9 +178,9 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 14. **Mapa do mestre:** importar uma imagem e pôr cidades, nomes, marcadores e cenas por cima, logo depois da edição.
 15. **Estilo *Relevo*:** sai.
 
-## Falta decidir
+## Falta o dono confirmar
 
-- **Quantos mundos por sessão.** O mundo é uma cena, então nada impede ter mais de um (outro continente, outro plano, uma região em detalhe). Falta o dono dizer se quer isso e, com mais de um, qual deles o botão do jogador abre. Só pesa na fase 3.
+- **Quantos mundos por sessão.** Adotado na fase 2, sem resposta dele: pode ter mais de um (outro continente, outro plano), e o mestre escolhe qual os jogadores abrem, um por vez.
 
 ## Decisão registrada
 

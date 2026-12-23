@@ -470,6 +470,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     log: [roll],
     scenes: [{ id: "cena-salao", name: "Salão" }, ...scenes],
     sceneId: "cena-salao",
+    worldSceneId: "cena-cripta",
     lootSeconds: 45,
     tables: [
       { id: "tab-encontro", name: "Encontro", kind: "text", rows: [{ weight: 3, text: "2d4 goblins e [Nomes]" }], public: true } satisfies Required<RollTable>,

@@ -578,6 +578,10 @@ export interface ActionPayloads {
   "scene:generate": SceneGenOptions & { name: string };
   /** Mestre: cena nova com um mundo gerado (docs/design/mundo.md), o mesmo da prévia; não troca para ela. */
   "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
+  /** Mestre: qual mundo os jogadores abrem no botão *Mapa do mundo* (`null` = nenhum). */
+  "world:share": { id: string | null };
+  /** Mestre: troca o desenho do mundo de uma cena, sem mexer nele. */
+  "world:style": { id: string; style: WorldStyle };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -663,6 +667,8 @@ export type ClientToServerEvents = ActionEvents & {
   "catalog:list": (ack: (res: { ok: true; collections: CatalogCollection[] } | ActionFailure) => void) => void;
   /** Mestre: as habilidades de um monstro do catálogo (só quando ele abre; `null` = ainda sem texto). */
   "catalog:details": (id: string, ack: (res: { ok: true; details: CatalogDetails | null } | ActionFailure) => void) => void;
+  /** A terra do mundo de uma cena, para a janela *Mapa do mundo*: o jogador só recebe a do mundo que o mestre mostra. */
+  "world:ground": (sceneId: string, ack: (res: { ok: true; ground: WorldGround } | ActionFailure) => void) => void;
   /** Mestre: rola uma tabela de loot `times` vezes e recebe o loot (Passo 13), para pôr num baú que está editando. */
   "table:rollLoot": (req: { tableId: string; times: number }, ack: (res: { ok: true; loot: LootInput[] } | ActionFailure) => void) => void;
   /** Confere um arquivo de fichas (valida e compara com a mesa), sem alterar nada. */

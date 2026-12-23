@@ -28,6 +28,7 @@ import { hostInfo, roleOf, type RoleRules } from "./net";
 import { exportSession, importSession } from "./session-file";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
+import { worldOf } from "./actions/world";
 import { dropLooseSconces } from "./actions/mapTorches";
 import { CATALOG, catalogDetails } from "./catalog/srd51";
 import { Store, toPublic, type ServerPlayer } from "./store";
@@ -452,6 +453,17 @@ export function createApp(opts: AppOptions) {
       }
       broadcast();
       ack({ ok: true });
+    });
+
+    // A terra de um mundo, para a janela *Mapa do mundo* (é pesada: só vai a quem abre). O jogador só recebe a do mundo
+    // liberado ou a da cena que está no mapa.
+    socket.on("world:ground", (sceneId, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      const { worldSceneId, sceneId: openScene } = store.game;
+      const allowed = player?.role === "gm" || (player && (sceneId === worldSceneId || sceneId === openScene));
+      const world = allowed ? worldOf(store, sceneId) : undefined;
+      ack(world ? { ok: true, ground: world.ground } : { ok: false, error: "Esta cena não tem mundo." });
     });
 
     // Catálogo de monstros (Passo 12): só o mestre; o cliente pede ao abrir a aba.

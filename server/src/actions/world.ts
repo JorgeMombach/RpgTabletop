@@ -19,6 +19,7 @@ import {
   type WorldStyle,
 } from "@rpg/shared";
 import { fail, isRecord } from "../validate";
+import type { Store } from "../store";
 import { requireGm } from "./combatants";
 import { addScene, emptyScene, requireSceneRoom, sceneName } from "./scenes";
 import type { HandlerMap } from "./types";
@@ -112,7 +113,26 @@ export function parseWorld(raw: unknown): WorldMap {
   return { style: parseStyle(world.style), ground: parseGround(world.ground), labels, places };
 }
 
+/** O mundo de uma cena, ativa ou guardada. */
+export function worldOf(store: Store, sceneId: unknown): WorldMap | undefined {
+  const scene = store.game.scenes.find((candidate) => candidate.id === sceneId);
+  return scene && (scene.stored ?? store.game.battle).world;
+}
+
 export const worldHandlers: HandlerMap = {
+  "world:share": (store, player, payload) => {
+    requireGm(player);
+    const id = payload?.id ?? null;
+    if (id !== null && !worldOf(store, id)) fail("Esta cena não tem mundo.");
+    store.game.worldSceneId = id;
+  },
+
+  "world:style": (store, player, payload) => {
+    requireGm(player);
+    const world = worldOf(store, payload?.id) ?? fail("Esta cena não tem mundo.");
+    world.style = parseStyle(payload.style);
+  },
+
   "world:generate": (store, player, payload) => {
     requireGm(player);
     requireSceneRoom(store);

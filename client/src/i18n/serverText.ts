@@ -336,6 +336,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Semente inválida.": ["Invalid seed.", "Semilla no válida."],
   // Mundo (docs/design/mundo.md).
   "Opção de mundo inválida.": ["Invalid world option.", "Opción de mundo no válida."],
+  "Esta cena não tem mundo.": ["This scene has no world.", "Esta escena no tiene mundo."],
   "Mundo inválido.": ["Invalid world.", "Mundo no válido."],
   "Limite de {n} condições por combatente.": ["Limit of {n} conditions per combatant.", "Límite de {n} condiciones por combatiente."],
   "Limite de {n} desenhos no mapa: apague alguns.": ["Limit of {n} drawings on the map: erase some.", "Límite de {n} dibujos en el mapa: borra algunos."],

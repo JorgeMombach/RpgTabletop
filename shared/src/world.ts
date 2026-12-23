@@ -74,3 +74,15 @@ export interface WorldMap {
 
 /** O que vai no estado: sem a terra e, para o jogador, sem o que é só do mestre. */
 export type WorldView = Omit<WorldMap, "ground">;
+
+/**
+ * Mundo que a pessoa pode abrir na janela *Mapa do mundo*, com qualquer cena no mapa. O mestre recebe todos os da
+ * sessão; o jogador, só o que o mestre mostra (no máximo um).
+ */
+export interface WorldEntry extends WorldView {
+  sceneId: string;
+  /** É o que os jogadores abrem pelo botão. */
+  shared: boolean;
+  /** Só para o jogador, com névoa na cena do mundo: as casas à vista, por linha (como na névoa). Ausente = tudo. */
+  uncovered?: Record<string, number[]>;
+}

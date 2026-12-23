@@ -77,6 +77,7 @@ export function createGame(): GameState {
     log: [],
     scenes: [{ id: sceneId, name: "Cena 1" }],
     sceneId,
+    worldSceneId: null,
     lootSeconds: 20,
     tables: [],
     journal: [],

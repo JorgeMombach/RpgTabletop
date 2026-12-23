@@ -129,7 +129,7 @@ function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; act
     );
   }
 
-  const detail = [s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
+  const detail = [s.hasWorld ? t("scenes.withWorld") : s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
   return (
     <Group gap={6} wrap="nowrap" className={`scene-row hover-row ${active ? "active" : ""}`}>
       <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>

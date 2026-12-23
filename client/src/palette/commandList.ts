@@ -131,6 +131,7 @@ export const COMMANDS = [
   },
   { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true, covers: ["battle:grid"] },
   { id: "tool.generateScene", label: "sceneGen.title", group: "tools", gm: true, covers: ["scene:generate"] },
+  { id: "tool.generateWorld", label: "worldGen.title", group: "tools", gm: true, covers: ["world:generate"] },
   // Construir não é painel (B-32): abre a barra de ferramentas na borda do mapa.
   { id: "tool.buildBar", label: "build.title", group: "tools", gm: true },
   { id: "tool.areaTurn", label: "keys.areaTurn", group: "tools", keys: k("Q", "E"), hintOnly: true },
@@ -159,6 +160,7 @@ export const COMMANDS = [
   { id: "general.escape", label: "keys.escape", group: "general", keys: k("Esc"), hintOnly: true },
   { id: "general.settings", label: "settings.title", group: "general", covers: ["rules:set", "roll:outside", "loot:seconds"] },
   { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
+  { id: "general.worldMap", label: "worldMap.title", group: "general", covers: ["world:share", "world:style"] },
   { id: "general.pause", label: "cmd.pause", group: "general", gm: true, covers: ["pause:set"] },
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
   { id: "general.modePrepare", label: "cmd.modePrepare", group: "general", gm: true },

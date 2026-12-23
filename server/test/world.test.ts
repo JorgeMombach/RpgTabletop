@@ -258,3 +258,110 @@ describe("cena do mundo", () => {
     assert.ok(game().scenes.every((scene) => !scene.stored?.world));
   });
 });
+
+describe("mapa do mundo para os jogadores", () => {
+  /** Um mundo criado (não aberto) e a jogadora Ana na mesa. */
+  async function table() {
+    const gm = await setup();
+    const ana = await client("10.36.0.9");
+    await join(ana, "Ana");
+    const created = await act(gm, "world:generate", request);
+    const id = created.ok ? created.ids?.[0] : undefined;
+    assert.ok(id);
+    const world = game().scenes.find((scene) => scene.id === id)?.stored?.world;
+    assert.ok(world);
+    return { gm, ana, id, world };
+  }
+
+  it("o jogador só recebe o mundo que o mestre mostra, sem os segredos nem o nome da cena", async () => {
+    const { gm, ana, id, world } = await table();
+    const [secret] = world.labels;
+    secret.hidden = true;
+    const gmState = stateWhere(gm, (state) => state.worlds.length === 1);
+    await act(gm, "scene:rename", { id, name: "Eldora" });
+    const forGm = await gmState;
+    assert.equal(forGm.worlds[0].shared, false, "nasce só do mestre");
+    assert.equal((await ana.emitWithAck("world:ground", id)).ok, false, "a terra não sai antes de liberar");
+
+    const shared = stateWhere(ana, (state) => state.worlds.length === 1);
+    assert.ok((await act(gm, "world:share", { id })).ok);
+    const forAna = await shared;
+    assert.equal(forAna.worlds[0].labels.length, world.labels.length - 1);
+    assert.ok(!JSON.stringify(forAna).includes(JSON.stringify(secret.text)), "o nome secreto não sai do servidor");
+    assert.ok(!JSON.stringify(forAna).includes("Eldora"), "nem o nome da cena");
+    assert.equal("ground" in forAna.worlds[0], false, "a terra vai à parte");
+    const land = await ana.emitWithAck("world:ground", id);
+    assert.deepEqual(land.ok && land.ground, world.ground);
+
+    const withdrawn = stateWhere(ana, (state) => state.worlds.length === 0);
+    assert.ok((await act(gm, "world:share", { id: null })).ok);
+    await withdrawn;
+    assert.equal((await ana.emitWithAck("world:ground", id)).ok, false);
+  });
+
+  it("um mundo de cada vez; o estilo troca sem mexer no mundo", async () => {
+    const { gm, ana, id } = await table();
+    const other = await act(gm, "world:generate", { ...request, seed: 7, name: "Outro" });
+    const otherId = other.ok ? other.ids?.[0] : undefined;
+    assert.ok(otherId);
+    await act(gm, "world:share", { id });
+    const second = stateWhere(ana, (state) => state.worlds[0]?.sceneId === otherId);
+    await act(gm, "world:share", { id: otherId });
+    const forAna = await second;
+    assert.equal(forAna.worlds.length, 1);
+    const restyled = stateWhere(ana, (state) => state.worlds[0]?.style === "illustrated");
+    assert.ok((await act(gm, "world:style", { id: otherId, style: "illustrated" })).ok);
+    await restyled;
+    assert.match(await refusal(gm, "world:style", { id: otherId, style: "relevo" }), /Mundo inválido/);
+  });
+
+  it("jogador não libera nem troca o estilo; cena comum não serve", async () => {
+    const { gm, ana, id } = await table();
+    assert.equal((await act(ana, "world:share", { id })).ok, false);
+    assert.equal((await act(ana, "world:style", { id, style: "illustrated" })).ok, false);
+    assert.match(await refusal(gm, "world:share", { id: game().sceneId }), /não tem mundo/);
+    assert.match(await refusal(gm, "world:share", { id: "x" }), /não tem mundo/);
+    assert.equal(game().worldSceneId, null);
+  });
+
+  it("com névoa na cena do mundo, o jogador recebe só o que já foi revelado", async () => {
+    const { gm, ana, id, world } = await table();
+    await act(gm, "world:share", { id });
+    await act(gm, "scene:switch", { id });
+    const fogged = stateWhere(ana, (state) => state.worlds[0]?.uncovered !== undefined);
+    await act(gm, "fog:set", { enabled: true });
+    const covered = await fogged;
+    assert.deepEqual(covered.worlds[0].uncovered, {});
+    assert.deepEqual([covered.worlds[0].labels, covered.worlds[0].places], [[], []]);
+    const [place] = world.places;
+    const [col, row] = [Math.floor(place.x / 10), Math.floor(place.y / 10)];
+    const revealed = stateWhere(ana, (state) => (state.worlds[0]?.places.length ?? 0) > 0);
+    await act(gm, "fog:paint", { rects: [{ col, row, w: 1, h: 1 }], reveal: true });
+    const seen = await revealed;
+    assert.deepEqual(seen.worlds[0].uncovered, { [row]: [col, col + 1] });
+    assert.ok(seen.worlds[0].places.some((item) => item.id === place.id));
+  });
+
+  it("apagar a cena ou limpar o campo recolhe o mundo; o arquivo guarda qual está liberado", async () => {
+    const { gm, id } = await table();
+    await act(gm, "world:share", { id });
+    const [master] = [...ctx.server.store.players.values()].filter((player) => player.role === "gm");
+    const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
+    importSession(ctx.server.store, master, file);
+    assert.equal(game().worldSceneId, id);
+    file.game.worldSceneId = "x";
+    assert.throws(() => importSession(ctx.server.store, master, file), /Mundo inválido/);
+    delete file.game.worldSceneId;
+    importSession(ctx.server.store, master, file);
+    assert.equal(game().worldSceneId, null, "arquivo antigo abre sem nenhum liberado");
+    await act(gm, "world:share", { id });
+    await act(gm, "scene:remove", { id });
+    assert.equal(game().worldSceneId, null);
+  });
+});
+
+/** A mensagem de recusa de uma ação (vazia se passou). */
+async function refusal(socket: Client, name: "world:share" | "world:style", payload: unknown): Promise<string> {
+  const result = await act(socket, name, payload as never);
+  return result.ok ? "" : result.error;
+}

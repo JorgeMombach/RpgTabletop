@@ -34,6 +34,7 @@ import {
   type StairShape,
   parseMapQuality,
   type MapQuality,
+  type WorldGround,
 } from "@rpg/shared";
 import type { MapTool } from "./map/mapTool";
 
@@ -243,6 +244,8 @@ export interface AppStore extends DicePrefs {
   floorPreview: FloorChunks | null;
   /** Sobe a cada terreno inteiro recebido (entrar, trocar de cena, carregar arquivo, apagar tudo, Limpar campo). */
   terrainEpoch: number;
+  /** A terra do mundo da cena que está no mapa (B-36); `null` = cena comum. */
+  world: WorldGround | null;
   /** Este aparelho não aguentou as plantas balançando (vento nas plantas): ficam paradas até recarregar a página. */
   /** Até quando (`performance.now()`) a animação fica parada pelo vigia de aparelho lento; 0 = não está. */
   windStalledUntil: number;
@@ -326,6 +329,7 @@ export const useApp = create<AppStore>(() => ({
   terrain: {},
   terrainPreview: null,
   terrainEpoch: 0,
+  world: null,
   relief: {},
   reliefEpoch: 0,
   reliefPreview: null,

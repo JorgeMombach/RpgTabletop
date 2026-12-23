@@ -142,6 +142,7 @@ export const sceneHandlers: HandlerMap = {
     const scene = findScene(store, payload?.id);
     if (scene.id === store.game.sceneId) fail("Esta é a cena atual: troque de cena antes de apagar.");
     store.game.scenes = store.game.scenes.filter((s) => s !== scene);
+    if (store.game.worldSceneId === scene.id) store.game.worldSceneId = null;
   },
 
   "scene:switch": (store, player, payload) => {

@@ -27,6 +27,7 @@ Depois ela mede 8 situações:
 | `tokenSlide` | o token muda de casa 4 vezes sem arraste, como chega de outro jogador (deslize e pouso, B-29) |
 | `attacks` | 8 ataques com 2 alvos cada, de uma vez, e depois os 8 danos (efeitos de ataque, B-30; dados 3D desligados no cenário). O p95 é das 16 rolagens chegando, não do efeito: sem alvo dá o mesmo (2026-12-14) |
 | `dayCycle` | o dia inteiro em ~11,5 s a partir da hora da cena, como o relógio do mapa faz desde o B-38: hora local no chão (no máximo a cada 120 ms) e um envio ao servidor a cada 500 ms. Build, notebook: p95 17 ms (2026-12-15; até o B-38 era um envio a cada 120 ms, p95 67). Na página recém-aberta o primeiro nascer do sol engasga uma vez (ver `docs/pendencias.md`): compare a segunda rodada |
+| `rpgBench.world(estilo)` | à parte do `run()`: um mundo de semente fixa (B-36), parado, zoom e arrastes, inteiro e de perto (~30 s) |
 | `dayCycleWatch` | o mesmo giro visto por quem só recebe (jogador): um envio a cada 500 ms, saltos de ~1 h com a troca suave da luz (B-38). Build, notebook: p95 34 ms |
 | `wind` | o vento de 0° a 60°, a -60° e de volta, um envio a cada 120 ms, como quem arrasta o controle do vento (B-38) |
 | `chat` | 12 mensagens no chat, uma a cada 300 ms: envio do estado que não muda nada do mapa (B-38) |

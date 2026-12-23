@@ -7,7 +7,7 @@ import type { Stair } from "./stair";
 import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
-import type { WorldMap, WorldView } from "./world";
+import type { WorldEntry, WorldMap, WorldView } from "./world";
 
 export type Role = "gm" | "player";
 
@@ -1071,6 +1071,8 @@ export interface GameState {
   /** Cenas da sessão, na ordem do painel; a ativa é `sceneId` (o conteúdo dela está em `battle`). */
   scenes: Scene[];
   sceneId: string;
+  /** Cena do mundo que os jogadores abrem no botão *Mapa do mundo* (`null` = nenhuma). */
+  worldSceneId: string | null;
   /** Regras da mesa (valem para todas as cenas). */
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
@@ -1277,7 +1279,9 @@ export interface ClientState {
   log: LogEntry[];
   /** Cena ativa (todos) e a lista de cenas (só o mestre: nome, se tem imagem e quantos mobs). */
   sceneId: string;
-  scenes?: { id: string; name: string; hasImage: boolean; mobs: number }[];
+  scenes?: { id: string; name: string; hasImage: boolean; hasWorld: boolean; mobs: number }[];
+  /** Mundos que a pessoa pode abrir na janela *Mapa do mundo*. */
+  worlds: WorldEntry[];
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
   lootSeconds: number;
