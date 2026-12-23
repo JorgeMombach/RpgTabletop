@@ -96,7 +96,7 @@ export async function dragThereAndBack() {
 }
 
 /** Zoom com a rodinha no meio do mapa: 10 passos afastando e 10 aproximando (volta ao zoom de antes). */
-async function zoomThereAndBack() {
+export async function zoomThereAndBack() {
   const content = stageContent();
   const box = content.getBoundingClientRect();
   const point = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };

@@ -4,6 +4,7 @@ import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { beach } from "./beach";
+import { ships } from "./ships";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
@@ -85,12 +86,16 @@ declare global {
       repeatWater: (times: number) => Promise<ScenarioResult>;
       repeatReliefDrag: typeof repeatReliefDrag;
       beach: typeof beach;
+      ships: typeof ships;
     };
   }
 }
 
 /** A praia com chuva à noite (B-39), exposta junto com o resto do teste. */
 export { beach };
+
+/** Sem e com navios na cena (B-37). */
+export { ships };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
