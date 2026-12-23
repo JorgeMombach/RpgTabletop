@@ -57,6 +57,16 @@ export function shipShapeKey(ship: Pick<Ship, "kind" | "size" | "seed">, piece: 
   return `${ship.kind}|${ship.size}|${ship.seed}|${piece}|${points}`;
 }
 
+/** O que muda o desenho de um navio (o lugar e o giro não contam). */
+export type ShipLook = Pick<Ship, "kind" | "size" | "seed" | "rigging">;
+
+/** Chave da imagem da prévia de um navio. */
+export const shipLookKey = (look: ShipLook) => `${look.kind}|${look.size}|${look.seed}|${look.rigging}`;
+
+/** Lugar da alça de giro, em casas do centro: à frente do gurupés ou, sem os mastros (ele some junto), da proa. */
+export const shipHandleReach = ({ size, rigging }: Pick<Ship, "size" | "rigging">) =>
+  rigging ? SHIP_BOX[size].centerX + SHIP_BOX[size].reachX + 0.5 : SHIP_HULLS[size].length / 2 + 1;
+
 /** Caixa do navio no mapa (casas), já girada, com `margin` casas em volta. */
 export function shipBounds(ship: Pick<Ship, "size" | "col" | "row" | "rotation">, margin = 0): { left: number; top: number; right: number; bottom: number } {
   const { centerX, reachX, reachY } = SHIP_BOX[ship.size];

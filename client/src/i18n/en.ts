@@ -1307,6 +1307,18 @@ export const en: Partial<Messages> = {
   "bridge.pierTip": "A pier is plank floor painted over water: opens the Floor tool set to planks. Posts and shadow appear on their own.",
   "bridge.hintSelected": "Drag the handles to move the ends; the buttons change its type and width. Delete removes it. Click elsewhere to deselect.",
   "bridge.tooShort": "Bridge too short: drag from one bank to the other (at least 1 square).",
+  "ship.tool": "Ship",
+  "ship.toolTip": "A schooner with a deck for tokens to walk on, with or without masts and sails. Visual only; everyone sees it.",
+  "ship.size": "Size",
+  "ship.large": "14 squares",
+  "ship.small": "8 squares",
+  "ship.rigging": "Masts and sails",
+  "ship.varyTip": "Roll another version of the schooner (colors, planks and cloth)",
+  "ship.undoTip": "Undo the last ship change you made (Ctrl+Z)",
+  "ship.remove": "Delete ship",
+  "ship.hint": "Click to place the schooner (snaps to the squares; hold Shift to place it freely). Click a ship to select it.",
+  "ship.hintSelected":
+    "Drag the ship to move it and the handle at the bow to turn it (hold Shift for free movement). Tokens on deck stay where they are. Delete removes it. Click elsewhere to deselect.",
   "stair.tool": "Stairs",
   "stair.toolTip":
     "Stone or wooden stairs: with turns, spiral or ladder. On relief they go up and down with the ground; loose, they rise to a cut edge or go down to a trapdoor. Visual only; everyone sees them.",

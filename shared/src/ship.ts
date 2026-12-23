@@ -92,3 +92,40 @@ export function shipOutline(ship: Pick<Ship, "size" | "col" | "row" | "rotation"
   }
   return points;
 }
+
+const cent = (value: number) => Math.round(value * 100) / 100;
+const FULL_TURN = 360;
+/** Graus em volta de um giro reto ou diagonal em que a alça gruda nele. */
+const TURN_GRIP = 6;
+
+/** Giro da alça, em graus inteiros de 0 a 359: gruda nos retos e nas diagonais; livre com Shift. */
+export function snapShipTurn(degrees: number, free: boolean): number {
+  const nearest = Math.round(degrees / 45) * 45;
+  const turn = !free && Math.abs(degrees - nearest) <= TURN_GRIP ? nearest : Math.round(degrees);
+  return ((turn % FULL_TURN) + FULL_TURN) % FULL_TURN;
+}
+
+/** No meio da casa ou na linha mais perto; no empate, um sobe e o outro desce: ir e voltar dá no mesmo lugar. */
+const toHalfCell = (value: number) => Math.floor(value) + 0.5;
+const toLine = (value: number) => Math.ceil(value - 0.5);
+
+/**
+ * Centro do casco encaixado no grid: nos giros retos as tábuas acompanham as casas (número ímpar de casas num sentido:
+ * o centro fica no meio de uma casa; par: numa linha); torto, na meia casa. Livre com Shift, em centésimos.
+ */
+export function snapShip(ship: Pick<Ship, "size" | "col" | "row" | "rotation">, free: boolean): Pick<Ship, "col" | "row"> {
+  if (free) return { col: cent(ship.col), row: cent(ship.row) };
+  if (ship.rotation % 90 !== 0) return { col: Math.round(ship.col * 2) / 2, row: Math.round(ship.row * 2) / 2 };
+  const { length, rows } = SHIP_HULLS[ship.size];
+  const [across, down] = ship.rotation % 180 === 0 ? [length, rows] : [rows, length];
+  const center = (cells: number, value: number) => (cells % 2 === 0 ? toLine(value) : toHalfCell(value)) + 0;
+  return { col: center(across, ship.col), row: center(down, ship.row) };
+}
+
+/** Girar ou trocar o tamanho: navio encaixado continua encaixado (o centro anda meia casa se precisar); o livre fica. */
+export function refitShip(ship: Ship, changes: Partial<Pick<Ship, "size" | "rotation">>): Partial<Pick<Ship, "size" | "rotation" | "col" | "row">> {
+  const before = snapShip(ship, false);
+  if (before.col !== ship.col || before.row !== ship.row) return changes;
+  const after = snapShip({ ...ship, ...changes }, false);
+  return { ...changes, ...(after.col !== ship.col && { col: after.col }), ...(after.row !== ship.row && { row: after.row }) };
+}

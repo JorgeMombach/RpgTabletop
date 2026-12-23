@@ -1313,6 +1313,18 @@ export const es: Partial<Messages> = {
   "bridge.pierTip": "Un muelle es suelo de tablas pintado sobre el agua: abre la herramienta Suelo ya en tablas. Los pilotes y la sombra aparecen solos.",
   "bridge.hintSelected": "Arrastra las asas para mover los extremos; los botones cambian su tipo y ancho. Supr lo borra. Haz clic fuera para soltarlo.",
   "bridge.tooShort": "Puente demasiado corto: arrastra de una orilla a la otra (al menos 1 casilla).",
+  "ship.tool": "Barco",
+  "ship.toolTip": "Una goleta con cubierta para que los tokens caminen, con o sin mástiles y velas. Solo visual; todos la ven.",
+  "ship.size": "Tamaño",
+  "ship.large": "14 casillas",
+  "ship.small": "8 casillas",
+  "ship.rigging": "Mástiles y velas",
+  "ship.varyTip": "Sortea otra versión de la goleta (colores, tablas y telas)",
+  "ship.undoTip": "Deshace lo último que hiciste con barcos (Ctrl+Z)",
+  "ship.remove": "Borrar barco",
+  "ship.hint": "Haz clic para poner la goleta (se ajusta a las casillas; con Shift, libre). Haz clic en un barco para elegirlo.",
+  "ship.hintSelected":
+    "Arrastra el barco para moverlo y el asa de la proa para girarlo (con Shift, libre). Los tokens en cubierta no van con él. Supr lo borra. Haz clic fuera para soltarlo.",
   "stair.tool": "Escalera",
   "stair.toolTip":
     "Escaleras de piedra o de madera: con curvas, de caracol o de mano. En el relieve suben y bajan con el suelo; sueltas, suben hasta un corte o bajan hasta una trampilla. Solo visual; todos las ven.",

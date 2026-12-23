@@ -31,6 +31,7 @@ import {
   type Wall,
   type WaterCurrent,
   type Bridge,
+  type Ship,
   type Stair,
 } from "@rpg/shared";
 import { create } from "zustand";
@@ -48,7 +49,7 @@ const sceneFrame = () => useApp.getState().state?.battle.map.frame;
  * último de qualquer uma. O histórico é deste navegador e desta cena (trocar de cena zera); "Apagar todas"
  * não entra (já tem confirmação).
  */
-export type UndoScope = "walls" | "drawings" | "torches" | "chests" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "stair";
+export type UndoScope = "walls" | "drawings" | "torches" | "chests" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "stair";
 
 type Step =
   | { scope: "walls"; kind: "added"; id: string }
@@ -70,6 +71,9 @@ type Step =
   | { scope: "bridge"; kind: "added"; id: string }
   | { scope: "bridge"; kind: "changed"; id: string; before: Partial<Omit<Bridge, "id">> }
   | { scope: "bridge"; kind: "removed"; bridges: Bridge[] }
+  | { scope: "ship"; kind: "added"; id: string }
+  | { scope: "ship"; kind: "changed"; id: string; before: Partial<Omit<Ship, "id">> }
+  | { scope: "ship"; kind: "removed"; ships: Ship[] }
   | { scope: "stair"; kind: "added"; id: string }
   | { scope: "stair"; kind: "changed"; id: string; before: Partial<Omit<Stair, "id">> }
   | { scope: "stair"; kind: "removed"; stairs: Stair[] }
@@ -105,6 +109,7 @@ export const useMapUndo = create<Record<UndoScope, number>>(() => ({
   relief: 0,
   floor: 0,
   bridge: 0,
+  ship: 0,
   stair: 0,
 }));
 
@@ -120,6 +125,7 @@ function sync() {
     relief: steps.filter((s) => s.scope === "relief").length,
     floor: steps.filter((s) => s.scope === "floor").length,
     bridge: steps.filter((s) => s.scope === "bridge").length,
+    ship: steps.filter((s) => s.scope === "ship").length,
     stair: steps.filter((s) => s.scope === "stair").length,
   });
 }
@@ -384,6 +390,35 @@ export async function updateBridge(before: Bridge, changes: Partial<Omit<Bridge,
   const res = await act("bridge:update", { id: before.id, ...changes });
   if (res.ok) push({ scope: "bridge", kind: "changed", id: before.id, before: previous });
   return res;
+}
+
+/** Navio novo (docs/design/navio.md): desfazer apaga. */
+export async function addShip(ship: Omit<Ship, "id">): Promise<ActionResult> {
+  const result = await act("ship:add", ship);
+  if (result.ok && result.ids?.[0]) push({ scope: "ship", kind: "added", id: result.ids[0] });
+  return result;
+}
+
+/** Muda um navio (lugar, giro, tamanho, mastros, variação): desfazer volta só o que mudou. */
+export async function updateShip(ship: Ship, changes: Partial<Omit<Ship, "id" | "kind">>): Promise<ActionResult> {
+  const before: Partial<Omit<Ship, "id">> = {
+    ...(changes.size !== undefined && { size: ship.size }),
+    ...(changes.col !== undefined && { col: ship.col }),
+    ...(changes.row !== undefined && { row: ship.row }),
+    ...(changes.rotation !== undefined && { rotation: ship.rotation }),
+    ...(changes.seed !== undefined && { seed: ship.seed }),
+    ...(changes.rigging !== undefined && { rigging: ship.rigging }),
+  };
+  const result = await act("ship:update", { id: ship.id, ...changes });
+  if (result.ok) push({ scope: "ship", kind: "changed", id: ship.id, before });
+  return result;
+}
+
+/** Apaga navios: desfazer põe de volta (com ids novos). */
+export async function removeShips(list: Ship[]): Promise<ActionResult> {
+  const result = await act("ship:remove", { ids: list.map((ship) => ship.id) });
+  if (result.ok) push({ scope: "ship", kind: "removed", ships: structuredClone(list) });
+  return result;
 }
 
 /** Apaga pontes: desfazer põe de volta (com ids novos). */
@@ -683,6 +718,17 @@ export async function undo(scope?: UndoScope) {
       for (const { id: oldId, ...bridge } of step.bridges) {
         const res = await act("bridge:add", bridge);
         if (res.ok && res.ids?.[0]) renamed("bridge", oldId, res.ids[0]);
+      }
+    }
+  } else if (step.scope === "ship") {
+    if (step.kind === "added") {
+      if (has(battle?.ships, step.id)) await act("ship:remove", { ids: [step.id] });
+    } else if (step.kind === "changed") {
+      if (has(battle?.ships, step.id)) await act("ship:update", { id: step.id, ...step.before });
+    } else {
+      for (const { id: oldId, ...ship } of step.ships) {
+        const result = await act("ship:add", ship);
+        if (result.ok && result.ids?.[0]) renamed("ship", oldId, result.ids[0]);
       }
     }
   } else if (step.scope === "stair") {

@@ -1,17 +1,33 @@
 import { SHIP_HULLS, shipAt, type MapQuality, type Ship } from "@rpg/shared";
-import { bindTextures, createTexture, ProgramCache, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "../ground/glKit";
-import { faceLight, type SceneLight } from "../ground/sceneLight";
+import {
+  bindTextures,
+  createTexture,
+  finishImageRead,
+  forgetImageRead,
+  ProgramCache,
+  startImageRead,
+  uniformOf,
+  useVertices,
+  vertexBuffer,
+  type GroundView,
+  type PendingImage,
+  type Program,
+} from "../ground/glKit";
+import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import {
   SHIP_BOX,
   SHIP_DECK_HEIGHT,
+  SHIP_FAR_POINTS,
   SHIP_PIECES,
   shipBakeRows,
   shipBakeSize,
   shipBounds,
+  shipLookKey,
   shipNear,
   shipPointsFor,
   shipShapeKey,
+  type ShipLook,
   type ShipPiece,
 } from "./shipLayout";
 import { SHIP_DRAW_FRAGMENT, SHIP_FOAM_FRAGMENT, SHIP_HEIGHT_FRAGMENT, SHIP_MASK_FRAGMENT, SHIP_VERTEX, shipBakeFragment } from "./shipShader";
@@ -47,6 +63,12 @@ interface BakedShape {
   piece: ShipPiece;
 }
 
+/** Um navio com a forma pronta de uma das peças. */
+interface ReadyPiece {
+  ship: Pick<Ship, "size" | "col" | "row" | "rotation">;
+  baked: BakedShape;
+}
+
 /** Os programas de desenho, na ordem em que compilam (a cor primeiro: o casco aparece). */
 const DRAW_KEYS = ["color", "foam", "height", "mask"] as const;
 type DrawKey = (typeof DRAW_KEYS)[number];
@@ -73,6 +95,8 @@ export class ShipPass {
   private readonly shapes = new Map<string, BakedShape>();
   /** A forma que cada peça de cada navio mostra (fica até a nova ficar pronta: *Variar* não pisca). */
   private readonly shown = new Map<string, string>();
+  /** A imagem da prévia (uma só, a última pedida); as formas dela ficam guardadas: ao pôr, o navio aparece na hora. */
+  private picture: { key: string; look: ShipLook; asked: PendingImage | null; canvas: HTMLCanvasElement | null } | null = null;
   /** Falta assar algo da tela ou compilar um programa. */
   private waiting = false;
   /** O que o último `prepare` deixou pronto (mudou: as camadas são refeitas). */
@@ -95,6 +119,12 @@ export class ShipPass {
   /** Programa compilando ou forma da tela ainda por assar (precisa de mais quadros). */
   get pending(): boolean {
     return !this.empty && this.waiting;
+  }
+
+  /** Começa a compilar tudo o que o navio usa (ao abrir a ferramenta, antes do primeiro navio). */
+  warm() {
+    for (const piece of SHIP_PIECES) this.bakes.warm(piece, () => shipBakeFragment(piece));
+    for (const key of DRAW_KEYS) this.draws.warm(key, () => DRAW_FRAGMENTS[key]);
   }
 
   /** Navios da cena. As formas que ninguém mais usa saem da memória da placa. */
@@ -132,7 +162,9 @@ export class ShipPass {
     const slots = new Set(pieces.map(({ ship, piece }) => `${ship.id}|${piece}`));
     for (const slot of this.shown.keys()) if (!slots.has(slot)) this.shown.delete(slot);
     const wanted = new Set(this.shown.values());
-    const prefixes = pieces.map(({ ship, piece }) => shipShapeKey(ship, piece, 0).slice(0, -1));
+    const looks: { ship: ShipLook; piece: ShipPiece }[] = [...pieces];
+    if (this.picture) for (const piece of SHIP_PIECES) looks.push({ ship: this.picture.look, piece });
+    const prefixes = looks.map(({ ship, piece }) => shipShapeKey(ship, piece, 0).slice(0, -1));
     for (const [key, baked] of this.shapes) {
       const pointsKept = points === null || points.some((value) => key.endsWith(`|${value}`));
       if (wanted.has(key) || (pointsKept && prefixes.some((prefix) => key.startsWith(prefix)))) continue;
@@ -181,7 +213,7 @@ export class ShipPass {
   }
 
   /** A próxima forma a assar: em todos os navios a de longe antes da de perto, e o casco antes da mastreação. */
-  private nextBake(ships: Ship[], points: number[]): BakedShape | null {
+  private nextBake(ships: ShipLook[], points: number[]): BakedShape | null {
     const { gl } = this;
     for (const value of points) {
       for (const piece of SHIP_PIECES) {
@@ -199,6 +231,57 @@ export class ShipPass {
         }
       }
     }
+    return null;
+  }
+
+  /**
+   * A imagem de um navio com a proa à direita, de dia, para a prévia que o Konva move e gira (desenhar a prévia no chão
+   * refaria o chão a cada movimento do mouse, como na prévia dos objetos). Cada pedido adianta uma faixa das formas ou a
+   * leitura da imagem; `null` enquanto não fica pronta: quem pede tenta de novo.
+   */
+  pictureOf(look: ShipLook, art: ShipArt, blank: WebGLTexture): HTMLCanvasElement | null {
+    const { gl } = this;
+    const key = shipLookKey(look);
+    if (this.picture?.key !== key) {
+      if (this.picture?.asked) forgetImageRead(gl, this.picture.asked);
+      this.picture = { key, look, asked: null, canvas: null };
+      this.release(null);
+    }
+    const picture = this.picture;
+    if (picture.canvas) return picture.canvas;
+    if (picture.asked) {
+      const canvas = finishImageRead(gl, picture.asked);
+      if (canvas === undefined) return null;
+      picture.asked = null;
+      picture.canvas = canvas;
+      return canvas;
+    }
+    this.bakes.beginDraw();
+    this.draws.beginDraw();
+    const target = this.nextBake([look], [SHIP_FAR_POINTS]);
+    if (target) this.bakeRows(target);
+    if (target || !this.draws.get("color", () => DRAW_FRAGMENTS.color)) return null;
+    const { width, height } = shipBakeSize(look.size, SHIP_FAR_POINTS);
+    const { centerX, reachX, reachY } = SHIP_BOX[look.size];
+    const view: GroundView = {
+      offsetX: 0,
+      offsetY: 0,
+      cellPx: SHIP_FAR_POINTS,
+      stageX: (reachX - centerX) * SHIP_FAR_POINTS,
+      stageY: reachY * SHIP_FAR_POINTS,
+      scale: 1,
+      width,
+      height,
+      pixelRatio: 1,
+    };
+    const ship = { size: look.size, col: 0, row: 0, rotation: 0 };
+    picture.asked = startImageRead(gl, width, height, () => {
+      for (const piece of SHIP_PIECES) {
+        const baked = this.shapes.get(shipShapeKey(look, piece, SHIP_FAR_POINTS));
+        if (baked && (piece === "hull" || look.rigging)) this.drawColor(piece, [{ ship, baked }], view, width, height, SCENE_LIGHT.day, art, blank);
+      }
+      return true;
+    });
     return null;
   }
 
@@ -240,25 +323,30 @@ export class ShipPass {
     gl.uniform1f(uniformOf(gl, program, "uSeed"), (ship.seed % 997) + 0.5);
   }
 
+  /** Os navios da tela com a forma da peça pronta, na ordem da lista. */
+  private readyPieces(piece: ShipPiece, view: GroundView): ReadyPiece[] {
+    return this.onScreen(view, 0).flatMap((ship) => {
+      const baked = piece === "rig" && !ship.rigging ? undefined : this.shapes.get(this.shown.get(`${ship.id}|${piece}`) ?? "");
+      // a forma guardada enquanto a nova é assada só serve no mesmo tamanho
+      return baked && baked.ship.size === ship.size ? [{ ship, baked }] : [];
+    });
+  }
+
   /**
-   * Desenha uma peça de cada navio da tela no alvo ligado (`width` × `height`), na ordem da lista, com o programa dado;
+   * Desenha uma peça de cada navio de `list` no alvo ligado (`width` × `height`), na ordem da lista, com o programa dado;
    * `setup` põe os uniforms e as texturas do programa (a unidade 0 fica para a forma) e `each`, os de cada navio.
    */
   private drawPieces(
     key: DrawKey,
     piece: ShipPiece,
+    list: ReadyPiece[],
     view: GroundView,
     width: number,
     height: number,
     setup: (program: Program) => void,
-    each?: (program: Program, ship: Ship, baked: BakedShape) => void,
+    each?: (program: Program, ship: ReadyPiece["ship"], baked: BakedShape) => void,
   ) {
     const { gl } = this;
-    const list = this.onScreen(view, 0).flatMap((ship) => {
-      const baked = piece === "rig" && !ship.rigging ? undefined : this.shapes.get(this.shown.get(`${ship.id}|${piece}`) ?? "");
-      // a forma guardada enquanto a nova é assada só serve no mesmo tamanho
-      return baked && baked.ship.size === ship.size ? [{ ship, baked }] : [];
-    });
     if (list.length === 0) return;
     const program = this.draws.get(key, () => DRAW_FRAGMENTS[key]);
     if (!program) return;
@@ -287,6 +375,19 @@ export class ShipPass {
 
   /** A cor de uma peça, por cima do que está no alvo ligado (cor pré-multiplicada). */
   draw(piece: ShipPiece, view: GroundView, width: number, height: number, scene: SceneLight, art: ShipArt, blank: WebGLTexture) {
+    this.drawColor(piece, this.readyPieces(piece, view), view, width, height, scene, art, blank);
+  }
+
+  private drawColor(
+    piece: ShipPiece,
+    list: ReadyPiece[],
+    view: GroundView,
+    width: number,
+    height: number,
+    scene: SceneLight,
+    art: ShipArt,
+    blank: WebGLTexture,
+  ) {
     const { gl } = this;
     const light = faceLight(scene);
     gl.enable(gl.BLEND);
@@ -294,6 +395,7 @@ export class ShipPass {
     this.drawPieces(
       "color",
       piece,
+      list,
       view,
       width,
       height,
@@ -323,13 +425,13 @@ export class ShipPass {
   /** O casco na máscara do que cobre a água (canal R; o alfa, dos objetos escondidos, não muda). */
   drawMask(view: GroundView, width: number, height: number) {
     this.gl.disable(this.gl.BLEND);
-    this.drawPieces("mask", "hull", view, width, height, () => undefined);
+    this.drawPieces("mask", "hull", this.readyPieces("hull", view), view, width, height, () => undefined);
   }
 
   /** A água escura e a espuma em volta do casco, no alvo ligado, antes do casco (a mistura já ligada por quem chama). */
   drawFoam(view: GroundView, width: number, height: number, time: number, water: ShipWater | null, blank: WebGLTexture) {
     const { gl } = this;
-    this.drawPieces("foam", "hull", view, width, height, (program) => {
+    this.drawPieces("foam", "hull", this.readyPieces("hull", view), view, width, height, (program) => {
       bindTextures(gl, program, [
         ["uShape", blank],
         ["uWaterA", water?.second ?? blank],
@@ -354,6 +456,7 @@ export class ShipPass {
       this.drawPieces(
         "height",
         piece,
+        this.readyPieces(piece, view),
         view,
         width,
         height,
@@ -364,6 +467,8 @@ export class ShipPass {
 
   dispose() {
     const { gl } = this;
+    if (this.picture?.asked) forgetImageRead(gl, this.picture.asked);
+    this.picture = null;
     this.bakes.dispose();
     this.draws.dispose();
     for (const baked of this.shapes.values()) {

@@ -119,6 +119,7 @@ export const COMMANDS = [
   },
   { id: "tool.floor", label: "floor.tool", group: "tools", keys: k("K"), gm: true, tool: "floor", covers: ["floor:paint", "floor:restore", "floor:clear"] },
   { id: "tool.bridge", label: "bridge.tool", group: "tools", keys: k("U"), gm: true, tool: "bridge", covers: ["bridge:add", "bridge:update", "bridge:remove"] },
+  { id: "tool.ship", label: "ship.tool", group: "tools", keys: k("I"), gm: true, tool: "ship", covers: ["ship:add", "ship:update", "ship:remove"] },
   { id: "tool.stair", label: "stair.tool", group: "tools", keys: k("Y"), gm: true, tool: "stair", covers: ["stair:add", "stair:update", "stair:remove"] },
   {
     id: "tool.fog",

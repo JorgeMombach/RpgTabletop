@@ -316,6 +316,7 @@ export const GroundLayer = memo(function GroundLayer({
     uploaded.current = null;
     useGroundOutputs.setState({
       propIcon: (kind, side, seed) => created.propIcon(kind, side, seed),
+      shipPicture: (ship) => created.shipPicture(ship),
       swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx),
     });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
@@ -328,7 +329,7 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ drawnView: null, propIcon: null, swatch: null });
+      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, swatch: null });
       screensRef.current?.clear();
       setEngine(null);
     };
@@ -451,6 +452,7 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "floor") renderer.warm({ floor: floorMaterial });
     if (tool === "terrain" && brushTerrain) renderer.warm({ terrain: brushTerrain });
     if (tool === "bridge") renderer.warm({ bridge: bridgeKind });
+    if (tool === "ship") renderer.warm({ ship: true });
     if (tool === "stair") renderer.warm({ stair: stairShape });
     if (tool === "props") renderer.warm({ props: true });
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);

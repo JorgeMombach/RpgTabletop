@@ -46,7 +46,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `map/iconWarmup.ts`, `map/iconCache.ts` | Imagens da barra Construir (amostras e ícones de objetos e tochas): preparadas em segundo plano ao entrar (`idleQueue.ts`) e guardadas no `IndexedDB` por versão do app (B-23) |
 | `map/ground/gpuName.ts` | Pede a placa forte (`powerPreference`) e guarda o nome da placa que desenha |
 | `map/props/` | Objetos: formas (`propShapes.ts`), material e luz (`propShader.ts`), atlas e desenho (`propPass.ts`) |
-| `map/ship/` | Navios (ADR-26, `docs/design/navio.md`): medidas e faixas do preparo (`shipLayout.ts`), formas geradas da página aprovada (`shipShapes.ts`), material (`shipShader.ts`), desenho (`shipPass.ts`) e a versão sem WebGL 2 (`ShipLayer.tsx`) |
+| `map/ship/` | Navios (ADR-26, `docs/design/navio.md`): medidas e faixas do preparo (`shipLayout.ts`), formas geradas da página aprovada (`shipShapes.ts`), material (`shipShader.ts`), desenho (`shipPass.ts`), a versão sem WebGL 2 (`ShipLayer.tsx`) e a ferramenta (`shipTool.ts`, `ShipEditLayer.tsx`, `ShipOptions.tsx`) |
 | `map/weather/`, `map/effects/` | Clima e efeitos de área na placa |
 | `bench/`, `components/PerformanceTest.tsx` | Teste de desempenho (`?bench`, e no app do mestre em *Configurações → Este dispositivo*); medições em `docs/desempenho/` |
 

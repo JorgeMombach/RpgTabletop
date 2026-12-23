@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor já tem os navios (fase 1) e o app já os desenha (fase 2); falta a ferramenta para pôr um (fase 3). Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) e a ferramenta *Navio* (fase 3) estão feitos; falta medir na placa alvo (fase 4). Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
 
 ## Por quê
 
@@ -56,9 +56,11 @@ O limite de nitidez que preocupava no backlog vinha de guardar o desenho num qua
 - Trocar o grid não apaga o navio. *Limpar campo* apaga.
 - Os jogadores veem o navio como veem o piso e as pontes, por baixo da névoa.
 
-### Interface (proposta)
+### Interface (no app desde a fase 3)
 
-Ferramenta **Navio** no painel *Construir*: clicar põe o navio, com a prévia antes; arrastar move, a alça gira, e o painel tem *Tamanho* (14 ou 8 casas), *Mastros e velas* (mostrar ou esconder) e *Variar*. No giro de 0°, 90°, 180° e 270° as tábuas acompanham as casas; nos outros o navio aparece torto em relação ao grid, e tudo continua funcionando. O encaixe no grid depende do tamanho: com três fileiras, o meio do casco cai no meio de uma casa; com duas, numa linha.
+Ferramenta **Navio** no painel *Construir*: clicar põe o navio, com a prévia antes; arrastar move, a alça gira, e o painel tem *Tamanho* (14 ou 8 casas), *Mastros e velas* (mostrar ou esconder) e *Variar*. No giro de 0°, 90°, 180° e 270° as tábuas acompanham as casas; nos outros o navio aparece torto em relação ao grid, e tudo continua funcionando. O encaixe no grid depende do tamanho: com três fileiras, o meio do casco cai no meio de uma casa; com duas, numa linha. Girar ou trocar o tamanho de um navio encaixado mantém o encaixe (o centro anda meia casa quando precisa, e ir e voltar dá no mesmo lugar). Com Shift, o lugar e o giro ficam livres; sem ele, a alça gruda nos giros retos e nas diagonais.
+
+A prévia é uma imagem do próprio navio (a variação que o clique vai pôr), feita uma vez pela placa e movida pelo Konva: desenhar a prévia no chão refaria o chão a cada movimento do mouse. Ao mover ou girar, o navio fica onde está e a prévia mostra onde ele vai parar.
 
 ### Desenho
 
@@ -110,7 +112,7 @@ Aprovadas em 2026-12-22, todas como recomendado.
 
 1. **Feita (2026-12-22):** contrato (`shared/src/ship.ts`), ações (`server/src/actions/ships.ts`), arquivo de sessão e filtro, com testes (`server/test/ships.test.ts`).
 2. **Feita (2026-12-22):** passe do navio no renderizador (`client/src/map/ship/`): casco no chão, mastreação depois dos objetos, alturas para a luz, preparo em faixas e a compilação do desenho mais leve (de 5,5 para ~0,55 s). A forma de longe (48 pontos por casa) sai primeiro; a de perto (128, ou 96 na qualidade *Leve*) entra quando o zoom pede.
-3. Ferramenta, prévia, textos nos três idiomas.
+3. **Feita (2026-12-23):** ferramenta *Navio* (tecla I) em `client/src/map/ship/`: `shipTool.ts` (apertar, mover, soltar), `ShipEditLayer.tsx` (prévia, contorno e alça) e `ShipOptions.tsx` (painel); contas de encaixe e giro em `shared/src/ship.ts`; desfazer em `mapHistory.ts`; textos nos três idiomas. Abrir a ferramenta já pede a compilação do navio.
 4. Medição na placa alvo com navio na cena e fechamento.
 
 ## Decisão

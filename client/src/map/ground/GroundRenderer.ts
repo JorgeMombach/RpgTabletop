@@ -52,6 +52,7 @@ import { StairPass } from "./stairPass";
 import { WallPass } from "./wallPass";
 import { WaterPass } from "./waterPass";
 import { PropPass } from "../props/propPass";
+import type { ShipLook } from "../ship/shipLayout";
 import { ShipPass, type ShipArt } from "../ship/shipPass";
 import { HeightPass, LEVEL_HEIGHT, type StructureHeights } from "./heightPass";
 import { FogPass, type FogInput } from "./fogPass";
@@ -312,6 +313,7 @@ export class GroundRenderer {
     floor?: FloorMaterial;
     terrain?: TerrainId;
     bridge?: BridgeKind;
+    ship?: true;
     stair?: StairShape;
     props?: true;
     frame?: true;
@@ -320,6 +322,7 @@ export class GroundRenderer {
     if (choice.wall) this.walls.warm(choice.wall);
     if (choice.floor) this.floor.warm(choice.floor);
     if (choice.bridge) this.bridges.warm(choice.bridge);
+    if (choice.ship) this.ships.warm();
     if (choice.stair) this.stairs.warm(choice.stair);
     if (choice.props) this.props.warm();
     if (choice.frame) this.frame.warm();
@@ -399,6 +402,13 @@ export class GroundRenderer {
     const dirt = this.watercolors[TERRAINS.indexOf("dirtDark")];
     if (this.gl.isContextLost() || !leaves || !stone || !dirt) return null;
     return this.props.iconOf(kind, side, { leaves, stone, dirt }, seed);
+  }
+
+  /** A imagem de um navio para a prévia; `null` enquanto a arte, os programas ou as formas não estão prontos. */
+  shipPicture(ship: ShipLook): HTMLCanvasElement | null {
+    const dirt = this.watercolors[TERRAINS.indexOf("dirtDark")];
+    if (this.gl.isContextLost() || !dirt) return null;
+    return this.ships.pictureOf(ship, this.shipArt(dirt), this.blank);
   }
 
   /** Tokens que fazem sombra (posição em casas, raio e altura), já com o arrasto: o mapa de alturas é refeito no desenho. */

@@ -1,5 +1,6 @@
 import type { PropKind } from "@rpg/shared";
 import { create } from "zustand";
+import type { ShipLook } from "../ship/shipLayout";
 import type { GroundSample } from "./GroundRenderer";
 
 /**
@@ -45,6 +46,8 @@ export const useGroundOutputs = create<{
   resolution: number;
   /** Ícone de um tipo de objeto feito pela placa de vídeo (`null` = ainda não dá; sem motor, a função é `null`). */
   propIcon: ((kind: PropKind, side: number, seed?: number) => HTMLCanvasElement | null) | null;
+  /** A imagem de um navio com a proa à direita, para a prévia que segue o mouse (docs/design/navio.md; mesmas regras do `propIcon`). */
+  shipPicture: ((ship: ShipLook) => HTMLCanvasElement | null) | null;
   /** Amostra de terreno, piso, ponte ou escada feita pela placa de vídeo (B-13; mesmas regras do `propIcon`). */
   swatch: ((sample: GroundSample, width: number, height: number, cellPx: number) => HTMLCanvasElement | null) | null;
-}>(() => ({ drawnView: null, panning: false, resolution: 1, propIcon: null, swatch: null }));
+}>(() => ({ drawnView: null, panning: false, resolution: 1, propIcon: null, shipPicture: null, swatch: null }));
