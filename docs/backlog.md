@@ -35,7 +35,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
 - **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes. No mesmo dia, ao fechar o escopo da 2.20, voltou como *possível*: confirmar com o dono antes de começar.
 
-### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto feito, na `feat/ajustes-2.20`; fazenda feita e medida, na `claude/b68-fazenda-1004e3`; faltam portões e cidade)
+### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto e fazenda feitos, na `feat/ajustes-2.20`; faltam portões e cidade)
 - **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
 - **Pronto quando:** cada cenário desenhado com o dono e no gerador, testável no Node pela semente; um cenário por fase.
 - **Testes:** unitário do gerador (semente repete; caminhos alcançáveis); em tela; desempenho em cada cenário (cidade pode ter muitos objetos).

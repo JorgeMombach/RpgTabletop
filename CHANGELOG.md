@@ -10,12 +10,14 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - **Navio: escuna.** A ferramenta *Navio* (I), em *Construir*, põe uma escuna de 14 casas com três fileiras de convés, ou uma pequena, de 8. Clique para pôr, arraste para mover e puxe a alça da proa para girar; *Variar* sorteia outra. Os tokens andam no convés, por cima dos mastros e das velas recolhidas, que podem ser escondidos. O navio faz sombra, recebe a luz das tochas e tem espuma em volta do casco. Até 4 por cena.
 - **Gerar cena: Deserto.** Dunas, trilha de caravana, oásis com palmeiras, mesas de rocha e um marco sorteado: caravana atacada, ruína meio enterrada ou acampamento abandonado. Você escolhe *Dunas*, *Oásis*, *Rochas* e *Decorações*.
-- **Três objetos novos:** cacto, arbusto seco e ossada grande.
+- **Gerar cena: Fazenda.** Um sítio à beira da estrada, com casa, celeiro e barracão em volta de um terreiro (a área de luta), campos de trigo e milho, horta e curral cercados. Você escolhe *Plantações*, *Construções* (casa, casa e celeiro ou sítio completo), *Árvores* e *Decorações*.
+- **Dez objetos novos:** cacto, arbusto seco e ossada grande (deserto); trigo, milho, horta, monte de feno, fardos de feno, cocho e espantalho (fazenda).
 - **Busca (Ctrl+K) acha os nomes do jogo:** efeitos da cena (leva a câmera até eles), itens e magias das fichas (abre a ficha de quem tem, na aba certa) e entradas do diário; para o mestre, também objetos, terrenos e pisos (a ferramenta já vem com ele escolhido) e criaturas do bestiário. O jogador só acha o que já pode ver.
 
 ### Corrigido
 
 - **Diário:** abrir outra entrada pela busca, com a janela do diário aberta, pergunta antes de descartar o que não foi salvo.
+- **Abertura da mesa:** abrir o app já numa cena com muitos tipos de objeto (fazenda, taverna) trava bem menos a tela.
 
 ## [2.19.0] - 2026-12-22
 
