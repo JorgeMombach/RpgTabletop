@@ -103,6 +103,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "tool.relief": { run: () => setTool("relief") },
   "tool.floor": { run: () => setTool("floor") },
   "tool.bridge": { run: () => setTool("bridge") },
+  "tool.ship": { run: () => setTool("ship") },
   "tool.stair": { run: () => setTool("stair") },
   "tool.fog": { run: () => setTool("fog") },
   "tool.frame": {

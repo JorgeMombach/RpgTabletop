@@ -95,6 +95,9 @@ import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
 import { TerrainLayer } from "./terrain/TerrainLayer";
 import { BandAnchor, GroundLayer } from "./ground/GroundLayer";
+import { ShipEditLayer } from "./ship/ShipEditLayer";
+import { ShipLayer } from "./ship/ShipLayer";
+import { cancelShip, leaveWithShip, moveShip, pressShip, releaseShip } from "./ship/shipTool";
 import { GroundRenderer } from "./ground/GroundRenderer";
 import type { FrameInput } from "./ground/framePass";
 import { useGroundOutputs } from "./ground/groundOutputs";
@@ -147,6 +150,7 @@ import { scatter } from "./scatter";
 import { toast } from "../notify";
 import {
   addBridge,
+  removeShips,
   addStair,
   removeStairs,
   updateStair,
@@ -248,10 +252,15 @@ const TOKEN_KEYS = {
   nextTurn: requireHotkey("combat.next").key,
 };
 
-/** A ferramenta aberta tem uma peça do mapa escolhida (objeto, ponte, escada): o Delete apaga a peça, não o token. */
+/** A ferramenta aberta tem uma peça do mapa escolhida (objeto, ponte, navio, escada): o Delete apaga a peça, não o token. */
 function mapPiecePicked(tool: MapTool): boolean {
-  const { selectedPropId, selectedBridgeId, selectedStairId } = useApp.getState();
-  return (tool === "props" && !!selectedPropId) || (tool === "bridge" && !!selectedBridgeId) || (tool === "stair" && !!selectedStairId);
+  const { selectedPropId, selectedBridgeId, selectedShipId, selectedStairId } = useApp.getState();
+  return (
+    (tool === "props" && !!selectedPropId) ||
+    (tool === "bridge" && !!selectedBridgeId) ||
+    (tool === "ship" && !!selectedShipId) ||
+    (tool === "stair" && !!selectedStairId)
+  );
 }
 
 /** `compact` = tela de celular (E23): barra só com ícones; zoom com pinça. */
@@ -568,9 +577,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                         ? "floor"
                         : tool === "bridge"
                           ? "bridge"
-                          : tool === "stair"
-                            ? "stair"
-                            : undefined;
+                          : tool === "ship"
+                            ? "ship"
+                            : tool === "stair"
+                              ? "stair"
+                              : undefined;
     const down = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
       const el = e.target as HTMLElement | null;
@@ -595,6 +606,25 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       e.preventDefault();
       void removeBridges([picked]);
       useApp.setState({ selectedBridgeId: null });
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [gm, tool]);
+
+  // Navios (mestre): Delete apaga o escolhido.
+  useEffect(() => {
+    if (!gm || tool !== "ship") return;
+    const down = (event: KeyboardEvent) => {
+      if (typingOrDialog(event)) return;
+      const key = event.key.toLowerCase();
+      if (key !== "delete" && key !== "backspace") return;
+      const { state: current, selectedShipId } = useApp.getState();
+      const picked = current?.battle.ships.find((ship) => ship.id === selectedShipId);
+      if (!picked) return;
+      event.preventDefault();
+      cancelShip();
+      void removeShips([picked]);
+      useApp.setState({ selectedShipId: null });
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
@@ -1722,6 +1752,12 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       startBridge(p);
       return;
     }
+    if (tool === "ship" && gm) {
+      // A alça de giro do navio escolhido é arrastada por ela mesma (Konva).
+      if (e.target.name() === "ship-handle") return;
+      pressShip(toCells(p));
+      return;
+    }
     if (tool === "stair" && gm) {
       // A alça da escada escolhida é arrastada por ela mesma (Konva).
       if (e.target.name() === "stair-handle") return;
@@ -1805,6 +1841,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       moveBridge(p);
       return;
     }
+    if (tool === "ship") {
+      if (gm) moveShip(toCells(p), e?.evt.shiftKey ?? shiftHeld);
+      return;
+    }
     if (tool === "stair") {
       moveStair(p, e?.evt.shiftKey ?? shiftHeld);
       return;
@@ -1870,6 +1910,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     finishRelief();
     finishFloor();
     finishBridge();
+    releaseShip(shiftHeld);
     finishStair();
     finishPropBrush();
     finishRestyle();
@@ -1892,6 +1933,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       // Segundo dedo no meio de uma régua ou área: a medição para.
       if (!pinch.current) {
         updateRuler(null);
+        cancelShip();
         areaDragging.current = false;
       }
       const box = el.getBoundingClientRect();
@@ -2307,7 +2349,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       if (key === TOKEN_KEYS.conditions) return (done(), openMenu("conditions"));
       if (key === TOKEN_KEYS.torch) return (done(), void act("torch:set", { id: c.id, lit: !c.torch }));
       if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return (done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden }));
-      // Delete com uma peça escolhida na ferramenta (objeto, ponte, escada) é dela: o token fica.
+      // Delete com uma peça escolhida na ferramenta (objeto, ponte, navio, escada) é dela: o token fica.
       if (key === TOKEN_KEYS.remove && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return (done(), void removeCombatant(c));
       // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
       if (c.pos && (key === "PageUp" || key === "PageDown"))
@@ -2425,6 +2467,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           // Duplo clique (mouse, toque ou caneta) termina a linha de correnteza aberta.
           onPointerDblClick={() => currentRef.current && commitCurrent()}
           onPointerLeave={() => {
+            leaveWithShip();
             onMouseUp();
             hideEffectTip();
             useAreaAim.setState({ at: null });
@@ -2484,6 +2527,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
               dust={dust}
               confirmedFloors={floors}
               bridges={state.battle.bridges}
+              ships={state.battle.ships}
               stairs={state.battle.stairs}
               bridgeDraft={bridgeDraft}
               stairDraft={stairDraft}
@@ -2598,6 +2642,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             </Layer>
           )}
 
+          {/* Navios sem WebGL 2: o desenho chapado, embaixo das pontes. */}
+          {(!WEBGL_GROUND || groundFailed) && state.battle.ships.length > 0 && <ShipLayer ships={state.battle.ships} grid={grid} scale={view.scale} />}
           {/* Pontes sem WebGL 2: o desenho chapado, no chão (a prévia e as alças ficam no alto do palco). */}
           <BridgeLayer
             bridges={state.battle.bridges}
@@ -2956,6 +3002,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             draft={bridgeDraft}
             draftOnGpu={groundLit}
           />
+          {/* Ferramenta Navio: a prévia e o escolhido com a alça de giro. */}
+          {gm && tool === "ship" && !readOnly && <ShipEditLayer ships={state.battle.ships} grid={grid} scale={view.scale} />}
           {/* Ferramenta Escada: a prévia e a escolhida com as alças. */}
           <StairLayer
             stairs={state.battle.stairs}

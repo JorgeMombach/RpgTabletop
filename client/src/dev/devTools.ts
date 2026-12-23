@@ -28,6 +28,7 @@ export const DEV_SCENES = [
   "agua-caverna",
   "rio-pedra",
   "taverna-moveis",
+  "navio",
   "deserto-objetos",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
@@ -198,6 +199,26 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     }
     await must("prop:addMany", { items });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-37: a escuna atracada num cais, com prancha (ponte de tábuas) e carga no convés; a pequena girada, no mar, e uma
+  // sem velas em terra
+  navio: async () => {
+    await rect("grass", [0, 0], [34, 5]);
+    await rect("sea", [0, 5], [34, 24]);
+    await must("floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 2, y: 4 }, to: { x: 24, y: 7 } } });
+    await must("ship:add", { kind: "schooner", size: "large", col: 12, row: 10.5, seed: 11 });
+    await must("ship:add", { kind: "schooner", size: "small", col: 25, row: 17, rotation: 40, seed: 77 });
+    await must("ship:add", { kind: "schooner", size: "small", col: 29, row: 2.5, rotation: 180, seed: 5, rigging: false });
+    await must("bridge:add", { from: { x: 11.5, y: 6 }, to: { x: 11.5, y: 9.5 }, width: 1, kind: "plank" });
+    for (const [kind, col, row, size] of [
+      ["rowboat", 11.7, 10.5, 0.9],
+      ["barrel", 14, 9.4, 0.8],
+      ["barrel", 15.5, 11.5, 0.7],
+      ["crates", 8.5, 11.6, 0.6],
+      ["rowboat", 6, 16, 1],
+      ["sailboat", 14, 18, 1],
+    ] as const)
+      await must("prop:add", { kind, col, row, size, seed: 48 });
   },
   // B-45: rio largo com ponte de pedra e pedras na correnteza, chegando num mar com praia (areia) e costa de pedra
   "rio-pedra": async () => {

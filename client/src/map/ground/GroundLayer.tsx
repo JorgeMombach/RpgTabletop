@@ -8,6 +8,7 @@ import {
   qualityResolution,
   ResolutionGovernor,
   type Bridge,
+  type Ship,
   type Stair,
   type FloorChunks,
   reliefAffected,
@@ -139,6 +140,7 @@ export const GroundLayer = memo(function GroundLayer({
   dust,
   confirmedFloors,
   bridges,
+  ships,
   stairs,
   bridgeDraft,
   stairDraft,
@@ -167,6 +169,8 @@ export const GroundLayer = memo(function GroundLayer({
   weather: WeatherState;
   /** Pontes da cena (docs/design/pontes.md). */
   bridges: Bridge[];
+  /** Navios da cena (docs/design/navio.md). */
+  ships: Ship[];
   /** Escadas da cena (docs/design/escadas.md). */
   stairs: Stair[];
   /** Ponte e escada sendo postas (B-12): meio transparentes por cima; `null` = nenhuma. */
@@ -312,6 +316,7 @@ export const GroundLayer = memo(function GroundLayer({
     uploaded.current = null;
     useGroundOutputs.setState({
       propIcon: (kind, side, seed) => created.propIcon(kind, side, seed),
+      shipPicture: (ship) => created.shipPicture(ship),
       swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx),
     });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
@@ -324,7 +329,7 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ drawnView: null, propIcon: null, swatch: null });
+      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, swatch: null });
       screensRef.current?.clear();
       setEngine(null);
     };
@@ -447,6 +452,7 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "floor") renderer.warm({ floor: floorMaterial });
     if (tool === "terrain" && brushTerrain) renderer.warm({ terrain: brushTerrain });
     if (tool === "bridge") renderer.warm({ bridge: bridgeKind });
+    if (tool === "ship") renderer.warm({ ship: true });
     if (tool === "stair") renderer.warm({ stair: stairShape });
     if (tool === "props") renderer.warm({ props: true });
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
@@ -466,6 +472,13 @@ export const GroundLayer = memo(function GroundLayer({
     timed("reliefBridges", () => renderer.setBridges(bridges, relief));
     setVersion((value) => value + 1);
   }, [renderer, bridges, relief]);
+
+  // Navios: o casco na camada das pontes e a mastreação na dos objetos.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setShips(ships);
+    setVersion((value) => value + 1);
+  }, [renderer, ships]);
 
   // Escadas: com o relevo confirmado (o perfil segue o chão); a camada é refeita no próximo desenho.
   useEffect(() => {

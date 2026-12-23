@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor já tem os navios (fase 1), o desenho ainda não está no app. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) a ferramenta *Navio* (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
 
 ## Por quê
 
@@ -51,14 +51,16 @@ O limite de nitidez que preocupava no backlog vinha de guardar o desenho num qua
 
 - `ships: Ship[]` por cena: `{ id, kind: "schooner", col, row, rotation, seed, size: "large" | "small", rigging: boolean }`.
 - `ship:add`, `ship:update` e `ship:remove`, só do mestre, validadas no servidor.
-- Até **4 navios** por cena (perto de 78 MB de textura com quatro grandes na tela; medir na placa alvo antes de fechar o número).
+- Até **4 navios** por cena (perto de 78 MB de textura com quatro grandes na tela; número confirmado na medição de 2026-12-23).
 - Arquivo de sessão: lista opcional. Arquivo antigo abre sem navio, como já acontece com as pontes (`b.bridges ?? []` em `session-file.ts`).
 - Trocar o grid não apaga o navio. *Limpar campo* apaga.
 - Os jogadores veem o navio como veem o piso e as pontes, por baixo da névoa.
 
-### Interface (proposta)
+### Interface (no app desde a fase 3)
 
-Ferramenta **Navio** no painel *Construir*: clicar põe o navio, com a prévia antes; arrastar move, a alça gira, e o painel tem *Tamanho* (14 ou 8 casas), *Mastros e velas* (mostrar ou esconder) e *Variar*. No giro de 0°, 90°, 180° e 270° as tábuas acompanham as casas; nos outros o navio aparece torto em relação ao grid, e tudo continua funcionando. O encaixe no grid depende do tamanho: com três fileiras, o meio do casco cai no meio de uma casa; com duas, numa linha.
+Ferramenta **Navio** no painel *Construir*: clicar põe o navio, com a prévia antes; arrastar move, a alça gira, e o painel tem *Tamanho* (14 ou 8 casas), *Mastros e velas* (mostrar ou esconder) e *Variar*. No giro de 0°, 90°, 180° e 270° as tábuas acompanham as casas; nos outros o navio aparece torto em relação ao grid, e tudo continua funcionando. O encaixe no grid depende do tamanho: com três fileiras, o meio do casco cai no meio de uma casa; com duas, numa linha. Girar ou trocar o tamanho de um navio encaixado mantém o encaixe (o centro anda meia casa quando precisa, e ir e voltar dá no mesmo lugar). Com Shift, o lugar e o giro ficam livres; sem ele, a alça gruda nos giros retos e nas diagonais.
+
+A prévia é uma imagem do próprio navio (a variação que o clique vai pôr), feita uma vez pela placa e movida pelo Konva: desenhar a prévia no chão refaria o chão a cada movimento do mouse. Ao mover ou girar, o navio fica onde está e a prévia mostra onde ele vai parar.
 
 ### Desenho
 
@@ -87,6 +89,23 @@ Na página de teste, no notebook com placa integrada (AMD Radeon), 1920 × 1080:
 - Os ~68 ms de preparo da grande passam de quatro quadros (16,7 ms cada). No app o preparo deve ser feito em faixas, para não engasgar ao pôr o navio. Se a memória ou o preparo pesarem, 96 pontos por casa cortam quase metade.
 - **Pendente para o app:** baixar os 5,5 s do programa de desenho. Boa parte é a cor de todos os materiais, e o navio usa só cinco deles.
 
+### No app (fase 4, 2026-12-23)
+
+Notebook com placa integrada, build, 1600 × 900, painel à vista: a cena pesada do teste de desempenho com mar embaixo, sem navio e com quatro escunas de 14 casas, duas vezes cada, alternando (`rpgBench.ships()`). Quadros por segundo e p95:
+
+| | Automática, sem | Automática, com 4 | Nítida (100%), sem | Nítida (100%), com 4 |
+|---|---|---|---|---|
+| Parado, mapa inteiro | 60 · 17 ms | 60 · 17 ms | 60 · 17 ms | 60 · 17 ms |
+| Arrastar, mapa inteiro | 60 · 17 ms | 60 · 17 ms | 54–56 · 17–33 ms | 54–55 · 33 ms |
+| Parado, de perto | 58–60 · 17 ms | 60 · 17 ms | 34–59 · 17–34 ms | 30–31 · 50 ms |
+| Arrastar, de perto | 60 · 17 ms | 60 · 17 ms | 21–25 · 134 ms | 20–21 · 150 ms |
+| Zoom, de perto | 48–54 · 33–50 ms | 50–54 · 33–50 ms | 20–21 · 117–167 ms | 17 · 117–133 ms |
+
+- **Na Automática os navios não mudam o fps.** Só o zoom de perto fica fora da régua, e já fica sem navio. O regulador baixou a resolução do chão de 1 para 0,6 ao longo da rodada, também nas partes sem navio; por isso a coluna Nítida, com a resolução presa, é a que mostra o custo.
+- **O custo aparece na Nítida, de perto:** ~3 ms por desenho com os quatro navios (mastreação e espuma), de 34 para 31 fps parado na segunda volta.
+- **Ferramenta aberta:** prévia seguindo o mouse e navio arrastado a 59–60 fps, p95 17 ms, nas duas qualidades.
+- **Chegada:** quatro navios postos de uma vez por código, de perto, dão um quadro de 67 a 117 ms na Automática e ~200 ms na Nítida. Um navio posto pela ferramenta, na mesa vazia e com a página recém-aberta, não perdeu quadro.
+
 ## Página de teste
 
 `npm run paginas` e abrir <http://127.0.0.1:5197/navio-teste.html>. A primeira abertura leva alguns segundos compilando.
@@ -109,9 +128,9 @@ Aprovadas em 2026-12-22, todas como recomendado.
 ## Fases depois da aprovação
 
 1. **Feita (2026-12-22):** contrato (`shared/src/ship.ts`), ações (`server/src/actions/ships.ts`), arquivo de sessão e filtro, com testes (`server/test/ships.test.ts`).
-2. Passe do navio no renderizador (casco no chão, mastreação depois dos objetos, alturas para a luz) e a compilação do desenho mais leve.
-3. Ferramenta, prévia, textos nos três idiomas.
-4. Medição na placa alvo com navio na cena e fechamento.
+2. **Feita (2026-12-22):** passe do navio no renderizador (`client/src/map/ship/`): casco no chão, mastreação depois dos objetos, alturas para a luz, preparo em faixas e a compilação do desenho mais leve (de 5,5 para ~0,55 s). A forma de longe (48 pontos por casa) sai primeiro; a de perto (128, ou 96 na qualidade *Leve*) entra quando o zoom pede.
+3. **Feita (2026-12-23):** ferramenta *Navio* (tecla I) em `client/src/map/ship/`: `shipTool.ts` (apertar, mover, soltar), `ShipEditLayer.tsx` (prévia, contorno e alça) e `ShipOptions.tsx` (painel); contas de encaixe e giro em `shared/src/ship.ts`; desfazer em `mapHistory.ts`; textos nos três idiomas. Abrir a ferramenta já pede a compilação do navio.
+4. **Feita (2026-12-23):** medição na placa alvo com quatro navios na cena (*No app*, em *Medidas*). O limite de 4 fica.
 
 ## Decisão
 

@@ -31,6 +31,8 @@ Depois ela mede 8 situações:
 | `wind` | o vento de 0° a 60°, a -60° e de volta, um envio a cada 120 ms, como quem arrasta o controle do vento (B-38) |
 | `chat` | 12 mensagens no chat, uma a cada 300 ms: envio do estado que não muda nada do mapa (B-38) |
 
+À parte, `rpgBench.ships(qualidade)` (B-37, ~3 min) mede a cena pesada com mar sem navio e com quatro escunas, e a ferramenta *Navio* aberta. `"auto"` mostra o que a pessoa sente; `"sharp"` prende a resolução em 100% e mostra o custo.
+
 **Medir no build:** o React de desenvolvimento exagera o custo de cada envio do estado (~150 ms no dev contra ~30 ms no build). Para o que pesa na interface, gere o build com o teste dentro e rode o servidor dele: `VITE_BENCH=1 npm run build` (no Git Bash) e `node dist/server.cjs --port 3998 --no-open`, depois abra `http://localhost:3998/?bench`. Sem o `--dev` não há a rota que conta as conexões (`connections` sai `null`): confira à mão que só essa aba está na mesa. Não publique esse build.
 
 Os números de cada cenário:

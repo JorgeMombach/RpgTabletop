@@ -1309,6 +1309,18 @@ export const ptBR = {
   "bridge.pierTip": "Píer é piso de tábuas pintado sobre a água: abre a ferramenta Piso já em tábuas. As estacas e a sombra aparecem sozinhas.",
   "bridge.hintSelected": "Arraste as alças para mover as pontas; os botões mudam o tipo e a largura dela. Delete apaga. Clique fora para soltar.",
   "bridge.tooShort": "Ponte curta demais: arraste de uma margem à outra (pelo menos 1 casa).",
+  "ship.tool": "Navio",
+  "ship.toolTip": "Uma escuna com convés para os tokens andarem, com ou sem mastros e velas. Só visual; todos veem.",
+  "ship.size": "Tamanho",
+  "ship.large": "14 casas",
+  "ship.small": "8 casas",
+  "ship.rigging": "Mastros e velas",
+  "ship.varyTip": "Sorteia outra versão da escuna (cores, tábuas e panos)",
+  "ship.undoTip": "Desfaz o último que você fez com navios (Ctrl+Z)",
+  "ship.remove": "Apagar navio",
+  "ship.hint": "Clique para pôr a escuna (encaixa nas casas; com Shift, livre). Clique num navio para escolhê-lo.",
+  "ship.hintSelected":
+    "Arraste o navio para movê-lo e a alça na proa para girá-lo (com Shift, livre). Os tokens no convés não vão junto. Delete apaga. Clique fora para soltar.",
   "stair.tool": "Escada",
   "stair.toolTip":
     "Escadas de pedra ou de madeira: com curvas, caracol ou de mão. No relevo, sobem e descem com o chão; soltas, sobem até um corte ou descem até um alçapão. Só visual; todos veem.",
