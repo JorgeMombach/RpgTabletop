@@ -60,6 +60,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Notas:** é o mesmo tipo de problema do B-71 (menus mais simples); dá para fazer sozinho ou junto. Só muda a escolha na tela: objetos já postos e arquivos de sessão ficam iguais.
   - **Desenho aprovado (2026-12-23):** forma A, botões com nome, com sete categorias. O dono aprovou a forma e mandou seguir; as outras recomendações (um objeto em uma categoria só, *Usados há pouco*, categoria no Ctrl+K, tudo guardado no navegador) foram feitas como propostas. Ver [design/objetos.md](design/objetos.md) (*Categorias do painel*) e a página `docs/design/objetos-categorias-teste.html`.
   - **Feito (2026-12-23):** `propCategories.ts` (categoria obrigatória por tipo, busca, usados há pouco, leitura do guardado), `propCatalog.ts` (`localStorage`, chave `rpg.propCatalog`), `PropPicker.tsx` (o painel), `gameNames.ts` e `runCommand.ts` (Ctrl+K). Testes em `server/test/prop-categories.test.ts`. O ícone da louça, que saía quase vazio, foi corrigido em `propPass.ts`.
+  - **Painel aprovado pelo dono em 2026-12-23**, pelas fotos de antes e depois. Falta juntar na `feat/ajustes-2.20`.
   - **Conferido no app:** nada rola em 1024 × 640 nos três idiomas, com ou sem objeto do mapa selecionado; celular emulado (375 px); teclado (Tab, setas, Esc); Ctrl+K abre a categoria certa. Leitor de tela: só os papéis e nomes no código, sem ouvir um de verdade.
 
 ### B-62 — Investigar: desempenho no celular (M) · possível na 2.20 (a confirmar com o dono)
