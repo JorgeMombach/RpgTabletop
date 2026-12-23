@@ -69,10 +69,16 @@ export function setGmMode(mode: GmMode) {
 export const useGmMode = () => useGmView((view) => view.mode);
 export const currentGmMode = () => useGmView.getState().mode;
 
-/** Leva ao painel (`anchor` do Panel): troca o modo e a aba onde ele mora, e faz ele piscar. */
-export function openGmPanel(anchor: string) {
+/** Só troca o modo e a aba para onde o painel mora (sem casa: não muda nada e devolve `null`). */
+export function showPanelHome(anchor: string) {
   const home = panelHome(anchor, useGmView.getState().mode);
   if (home) showGm(home.mode, home.tab);
+  return home;
+}
+
+/** Leva ao painel (`anchor` do Panel): troca o modo e a aba onde ele mora, e faz ele piscar. */
+export function openGmPanel(anchor: string) {
+  const home = showPanelHome(anchor);
   // Espera a aba nova aparecer.
   window.setTimeout(() => flashPanel(anchor), home ? 60 : 0);
 }

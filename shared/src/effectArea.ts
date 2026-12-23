@@ -1,7 +1,7 @@
 import type { Area } from "./events";
 import { geometryOf } from "./gridGeometry";
 import type { CellPoint } from "./gridGeometry";
-import type { GridPos, MapConfig, MapEffect, Size } from "./types";
+import type { GridKind, GridPos, MapConfig, MapEffect, Size } from "./types";
 
 /**
  * Forma das áreas de efeito em casas, usada pelo desenho (client) e por quem está dentro (servidor, B-27).
@@ -36,6 +36,32 @@ export function areaPolygonCells(area: Area, feetPerCell: number): number[] {
     default:
       return [];
   }
+}
+
+/**
+ * Ponto do mapa (em casas) para levar a câmera a um efeito: o meio da forma. Na pintura, a casa pintada mais perto do
+ * meio, porque ela pode estar em pedaços e o meio cair num vão.
+ */
+export function effectCenter(effect: Pick<MapEffect, "area" | "cells">, feetPerCell: number, grid: GridKind | undefined): CellPoint {
+  const { area, cells } = effect;
+  if (cells && cells.length >= 2) {
+    const geometry = geometryOf(grid);
+    const centers: CellPoint[] = [];
+    for (let index = 0; index + 1 < cells.length; index += 2) centers.push(geometry.center({ col: cells[index], row: cells[index + 1] }));
+    const middle = averagePoint(centers);
+    const distance = (point: CellPoint) => Math.hypot(point.x - middle.x, point.y - middle.y);
+    return centers.reduce((nearest, point) => (distance(point) < distance(nearest) ? point : nearest));
+  }
+  const outline = areaPolygonCells(area, feetPerCell);
+  if (outline.length === 0) return { x: area.origin.col, y: area.origin.row };
+  const corners: CellPoint[] = [];
+  for (let index = 0; index + 1 < outline.length; index += 2) corners.push({ x: outline[index], y: outline[index + 1] });
+  return averagePoint(corners);
+}
+
+function averagePoint(points: CellPoint[]): CellPoint {
+  const sum = points.reduce((total, point) => ({ x: total.x + point.x, y: total.y + point.y }), { x: 0, y: 0 });
+  return { x: sum.x / points.length, y: sum.y / points.length };
 }
 
 /** O ponto está dentro do polígono convexo (pares x, y)? A borda conta. */

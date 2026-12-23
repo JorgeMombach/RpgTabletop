@@ -1,6 +1,6 @@
 import { Box, Button, ColorSwatch, Group, SegmentedControl, SimpleGrid, Slider, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
-import { FLOOR_MATERIALS, FLOOR_ON_WATER, LIMITS, type FloorStroke } from "@rpg/shared";
+import { FLOOR_MATERIALS, FLOOR_ON_WATER, LIMITS, type FloorMaterial, type FloorStroke } from "@rpg/shared";
 import { memo } from "react";
 import { act } from "../../actions";
 import { confirmAction } from "../../confirm";
@@ -31,6 +31,11 @@ export function floorStrokeOf(brush: FloorBrush, shape: FloorStroke["shape"]): F
     vertical: brush.vertical,
     shape,
   };
+}
+
+/** Escolhe o material do piso (o botão do painel e a busca Ctrl+K); com a borracha, volta ao pincel. */
+export function pickFloor(material: FloorMaterial) {
+  useApp.setState((s) => ({ floorBrush: { ...s.floorBrush, material, ...(s.floorBrush.mode === "erase" && { mode: "brush" as const }) } }));
 }
 
 /**
@@ -66,12 +71,7 @@ export const FloorOptions = memo(function FloorOptions() {
                 role="radio"
                 aria-checked={active}
                 aria-label={t(FLOOR_LABEL[material])}
-                onClick={() =>
-                  setBrush({
-                    material,
-                    ...(brush.mode === "erase" && { mode: "brush" }),
-                  })
-                }
+                onClick={() => pickFloor(material)}
                 className="floor-swatch"
                 data-active={active || undefined}
               >

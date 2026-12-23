@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { useT } from "../i18n";
 import { useApp, useVolume } from "../store";
 import { KeyCaps } from "./KeyCaps";
-import { matchScore } from "./search";
+import { rankResults } from "./search";
 import { availableCommands, commandContext, gameItems, type PaletteItem } from "./runCommand";
 
 /** Busca de ações aberta (Ctrl+K ou a lupa do topo) e o texto dela, que o tutorial lê (B-34). Abre sempre vazia. */
@@ -71,6 +71,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const state = useApp((s) => s.state);
   // Liga/desliga das preferências: a lista se refaz quando elas mudam.
   const prefs = useApp((s) => [s.diceAnim, s.reduceFx, s.followTurn, s.showFps, s.selectedId].join());
+  const journal = useApp((s) => s.journal);
   const muted = useVolume((s) => s.muted);
   const query = usePalette((palette) => palette.query);
   const [active, setActive] = useState(0);
@@ -81,16 +82,11 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     const ctx = commandContext(state);
     const commands = availableCommands(ctx);
     if (!query.trim()) return commands;
-    // Combatentes, cenas, tabelas, sons e climas só entram com algo digitado: sem isso a lista ficaria enorme.
-    return [...commands, ...gameItems(ctx)]
-      .map((item, index) => ({ item, index, score: matchScore(query, item.label, t(item.group)) }))
-      .filter((result) => result.score >= 0)
-      .sort((a, b) => b.score - a.score || a.index - b.index)
-      .slice(0, 60)
-      .map((result) => result.item);
-    // `prefs` e `muted` entram só para refazer a lista quando um liga/desliga muda.
+    // Os nomes do jogo (combatentes, objetos, itens, sons…) só entram com algo digitado: sem isso a lista ficaria enorme.
+    return rankResults(query, commands, gameItems(ctx), (item) => t(item.group));
+    // `prefs`, `muted` e `journal` entram só para refazer a lista quando um liga/desliga ou o diário muda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, query, t, prefs, muted]);
+  }, [state, query, t, prefs, muted, journal]);
 
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
@@ -154,6 +150,11 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                     <Text size="sm" truncate>
                       {command.label}
                     </Text>
+                    {command.detail && (
+                      <Text size="xs" c="dimmed" truncate style={{ flex: "0 1 auto" }}>
+                        {command.detail}
+                      </Text>
+                    )}
                     {command.on !== undefined && (
                       <Badge size="xs" variant={command.on ? "light" : "outline"} color={command.on ? "bronze" : "gray"}>
                         {command.on ? t("palette.on") : t("palette.off")}

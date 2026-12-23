@@ -83,7 +83,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/` (`GmTabs.tsx`, `gmLayout.ts`, `BuildPanel.tsx`, `SelectedPanel.tsx`, `DicePanel.tsx`, `Settings.tsx`), menus do mapa em `client/src/map/`; skill `interface`.
 - **Notas:** —
 
-### B-72 — Busca (Ctrl+K): achar também objetos, efeitos e itens pelo nome (M) · pronto para fazer
+### B-72 — Busca (Ctrl+K): achar também objetos, efeitos e itens pelo nome (M) · feito, na branch `claude/b72-busca-0eb47f` (falta juntar na 2.20)
 - **Por quê (dono, 2026-12-22):** a busca deve achar também o nome de itens, objetos, efeitos etc., não só os painéis de uso.
 - **Como está hoje:** acha comandos e painéis e, com algo digitado, combatentes, cenas, tabelas, sons e climas (`gameItems`). Não acha objetos do mapa, efeitos, terrenos, pisos, criaturas do bestiário, entradas do diário nem itens e magias das fichas.
 - **Proposta do que cada resultado faz:** objeto, terreno ou piso do catálogo: abre a ferramenta com ele escolhido, pronto para colocar; efeito já na cena: leva a câmera até ele; criatura do bestiário: abre o bestiário nela; entrada do diário: abre a entrada; item ou magia: abre a ficha de quem tem.
@@ -91,6 +91,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** unitário em `server/test/command-palette.test.ts` (nota da busca e ordem entre comandos e nomes; jogador não recebe resultado de mestre); em tela (mestre e jogador).
 - **Onde mexer:** `client/src/palette/runCommand.ts` (`gameItems`), `search.ts`, `commandList.ts` (`GAME_ITEM_COVERS`), `CommandPalette.tsx`; catálogo de objetos em `client/src/map/props/`; skill `interface` e, para os textos, `acao-nova`.
 - **Notas:** a busca só lê o estado que o servidor já filtrou por papel (`server/src/view.ts`); nada de pedir dado novo para ela.
+  - **Feito (2026-12-22):** os nomes saem de `client/src/palette/gameNames.ts` (só dado, testado no Node com `viewFor`/`journalFor` de verdade) e `goToName` em `runCommand.ts` diz o que cada um faz. O dono do item, da magia ou do efeito aparece ao lado do nome e também casa com a busca.
+  - **Ordem e corte:** `rankResults` (`search.ts`): na mesma nota, comando antes de nome; das 60 linhas, os nomes só têm 20 garantidas, o resto é dos comandos.
+  - **Efeito:** `effectCenter` (`shared/src/effectArea.ts`) dá o meio da forma; na pintura, a casa pintada mais perto do meio. No celular, a busca troca para a aba *Mapa* ou *Ficha*.
+  - **Diário:** `openJournal` pergunta antes de trocar de entrada com rascunho não salvo (a busca abre por cima da janela).
+  - **Armadilhas:** o `Collapse` do Mantine usa `Activity`: painel recolhido não atualiza o conteúdo até abrir, e o tempo de abrir muda com a altura; por isso `flashRow` (`Panel.tsx`) espera a linha caber no painel. O typecheck do servidor não tem DOM: o que `gameNames.ts` importa tem que ser só dado (`propLabels.ts`, `terrainLabels.ts`, `i18n/pt-BR`, nunca `i18n`).
+  - **Ficou de fora:** tochas, baús, pontes, escadas e estilos de parede (outras ferramentas, não pedidas no item) e o catálogo SRD (vem do servidor à parte; a busca só acha o que está no bestiário do mestre).
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).
