@@ -250,6 +250,7 @@ describe("busca de ações: nomes do jogo para cada papel", () => {
     const names = namesFor("Mestre");
     assert.ok(labelsOf(names, "prop").includes("Barril"));
     assert.equal(labelsOf(names, "prop").length, PROP_KINDS.length);
+    assert.equal(names.find((name) => name.key === "prop:barrel")?.detail, "Viagem e carga");
     assert.equal(labelsOf(names, "terrain").length, TERRAINS.length);
     assert.equal(labelsOf(names, "floor").length, FLOOR_MATERIALS.length);
     assert.ok(labelsOf(names, "template").includes("Ogro da ponte"));

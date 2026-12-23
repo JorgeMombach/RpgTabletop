@@ -11,6 +11,7 @@ import {
 } from "@rpg/shared";
 import type { MessageKey } from "../i18n/pt-BR";
 import { FLOOR_LABEL } from "../map/floor/floorArt";
+import { PROP_CATEGORY, PROP_CATEGORY_LABEL } from "../map/props/propCategories";
 import { PROP_LABEL } from "../map/props/propLabels";
 import { TERRAIN_LABEL } from "../map/terrain/terrainLabels";
 
@@ -35,7 +36,7 @@ export interface GameName {
   key: string;
   label: string;
   group: MessageKey;
-  /** De quem é (o dono do item, quem conjurou o efeito): separa nomes iguais e também entra na busca. */
+  /** De quem é (o dono do item, quem conjurou o efeito) ou a categoria do objeto: separa nomes iguais e também entra na busca. */
   detail?: string;
   target: NameTarget;
 }
@@ -85,7 +86,8 @@ export function gameNames(state: ClientState, journal: readonly JournalEntry[], 
     names.push({ key: `template:${template.id}`, label: template.name, group: "palette.groupBestiary", target: { kind: "template", id: template.id } });
   }
   for (const id of PROP_KINDS) {
-    names.push({ key: `prop:${id}`, label: texts.t(PROP_LABEL[id]), group: "palette.groupProps", target: { kind: "prop", id } });
+    const detail = texts.t(PROP_CATEGORY_LABEL[PROP_CATEGORY[id]]);
+    names.push({ key: `prop:${id}`, label: texts.t(PROP_LABEL[id]), group: "palette.groupProps", detail, target: { kind: "prop", id } });
   }
   for (const id of TERRAINS) {
     names.push({ key: `terrain:${id}`, label: texts.t(TERRAIN_LABEL[id]), group: "palette.groupTerrain", target: { kind: "terrain", id } });
