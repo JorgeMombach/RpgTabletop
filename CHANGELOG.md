@@ -8,6 +8,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Adicionado
 
+- **Navio: escuna.** A ferramenta *Navio* (I), em *Construir*, põe uma escuna de 14 casas com três fileiras de convés, ou uma pequena, de 8. Clique para pôr, arraste para mover e puxe a alça da proa para girar; *Variar* sorteia outra. Os tokens andam no convés, por cima dos mastros e das velas recolhidas, que podem ser escondidos. O navio faz sombra, recebe a luz das tochas e tem espuma em volta do casco. Até 4 por cena.
 - **Gerar cena: Deserto.** Dunas, trilha de caravana, oásis com palmeiras, mesas de rocha e um marco sorteado: caravana atacada, ruína meio enterrada ou acampamento abandonado. Você escolhe *Dunas*, *Oásis*, *Rochas* e *Decorações*.
 - **Três objetos novos:** cacto, arbusto seco e ossada grande.
 - **Busca (Ctrl+K) acha os nomes do jogo:** efeitos da cena (leva a câmera até eles), itens e magias das fichas (abre a ficha de quem tem, na aba certa) e entradas do diário; para o mestre, também objetos, terrenos e pisos (a ferramenta já vem com ele escolhido) e criaturas do bestiário. O jogador só acha o que já pode ver.

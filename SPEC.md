@@ -747,4 +747,4 @@ Itens no histórico em [docs/historico/backlog-2.19.md](docs/historico/backlog-2
 Escopo e andamento em [docs/backlog.md](docs/backlog.md); roteiro de teste em [docs/testes/2.20.md](docs/testes/2.20.md).
 - **Busca pelos nomes do jogo (B-72):** Ctrl+K acha também objetos, terrenos, pisos, efeitos da cena, bestiário, diário, itens e magias. Lê só o estado que o servidor já filtrou por papel.
 - **Gerador: deserto (B-68, [docs/design/gerador.md](docs/design/gerador.md)):** décimo tipo de cena, com cacto, arbusto seco e ossada grande. Faltam fazenda, portões da cidade e cidade.
-- **Navio (B-37, [ADR-26](docs/adr/ADR-26-navio-como-peca-do-mapa.md), [docs/design/navio.md](docs/design/navio.md)):** peça do mapa com lista própria por cena; o servidor e o arquivo de sessão já guardam, falta o desenho no mapa e a ferramenta.
+- **Navio (B-37, [ADR-26](docs/adr/ADR-26-navio-como-peca-do-mapa.md), [docs/design/navio.md](docs/design/navio.md)):** escuna de 14 ou 8 casas, peça do mapa com lista própria por cena (até 4), posta pelo mestre com a ferramenta *Navio*; o convés funciona como chão. O galeão vem depois.
