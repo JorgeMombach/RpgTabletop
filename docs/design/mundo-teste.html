@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de mundo (B-36)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  #variar { background: #a9844f; border-color: #d8b47a; color: #1c1420; font-weight: 600; }
+  #wrap { position: relative; margin: 0 16px 16px; border: 1px solid #3a3025; cursor: grab; touch-action: none; overflow: hidden; }
+  #wrap > canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  p { margin: 0 16px 8px; color: #a8987c; max-width: 1100px; }
+  #info { color: #a8987c; }
+  #card { position: absolute; top: 12px; right: 12px; width: 264px; max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box; padding: 12px 14px; background: #1f1b25; border: 1px solid #3d3446; border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); color: #ece4d4; cursor: default; }
+  #card[hidden], #tools[hidden] { display: none; }
+  #card strong { display: block; color: #d8b47a; font-size: 15px; margin-bottom: 8px; }
+  #card label { display: block; color: #b9ae9c; margin-bottom: 10px; }
+  #card input[type="text"], #card select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; background: #16131b; color: #ece4d4; border: 1px solid #4a4054; border-radius: 4px; font: inherit; }
+  #card input[type="range"] { display: block; width: 100%; margin-top: 4px; }
+  #card .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; margin: 4px 0 10px; }
+  #card .grid.places { grid-template-columns: repeat(3, 1fr); }
+  #card .grid.places canvas { background: #dcc490; border-radius: 3px; margin-bottom: 2px; }
+  #card .grid button { padding: 3px; display: grid; place-items: center; font-size: 11px; }
+  #card .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  #card .row button { flex: 1; }
+  #tools { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; padding: 8px; background: #1f1b25; border: 1px solid #3d3446; border-radius: 6px; cursor: default; align-items: center; }
+  #tools b { color: #d8b47a; }
+  #tools button:disabled { opacity: .4; cursor: default; }
+  #wrap.placing { cursor: crosshair; }
+  body.photo header, body.photo p, body.photo #tools { display: none; }
+  body.photo #wrap { margin: 0; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <button id="variar">Variar</button>
+  <div class="group" id="estilo"><b>Estilo</b><button data-v="ilustrado">Ilustrado</button><button data-v="pergaminho">Pergaminho</button></div>
+  <div class="group" id="forma"><b>Terras</b><button data-v="continents">Continentes</button><button data-v="single">Continente único</button><button data-v="archipelago">Arquipélago</button><button data-v="inland">Mar interior</button></div>
+  <div class="group" id="mar"><b>Mar</b><button data-v="low">Pouco</button><button data-v="normal">Normal</button><button data-v="high">Muito</button></div>
+  <div class="group" id="montanhas"><b>Montanhas</b><button data-v="low">Poucas</button><button data-v="normal">Normal</button><button data-v="high">Muitas</button></div>
+  <div class="group" id="clima"><b>Clima</b><button data-v="cold">Frio</button><button data-v="temperate">Temperado</button><button data-v="hot">Quente</button></div>
+  <div class="group" id="nomes"><b>Nomes</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
+  <div class="group" id="marcadores"><b>Marcadores</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
+  <div class="group" id="quem"><b>Quem vê</b><button data-v="mestre">Mestre</button><button data-v="jogador">Jogador</button></div>
+  <button id="tudo">Ver tudo</button>
+  <span id="info"></span>
+</header>
+<p>A semente gera um ponto de partida, e o mestre muda o resto: <b>arraste</b> qualquer nome, cidade ou marcador; <b>clique</b> nele para renomear, trocar o desenho ou apagar; use <b>Criar</b> para pôr um novo. Role para aproximar e arraste o fundo para andar. O que está tracejado ou apagado é só do mestre e some em <b>Jogador</b>. As cenas da lista são exemplos.</p>
+<div id="wrap"><canvas id="ground"></canvas><canvas id="marks"></canvas>
+<div id="tools"><b>Criar</b><button data-tool="name">Nome</button><button data-tool="place">Cidade ou lugar</button><button data-tool="pin">Marcador</button><button id="undo">Desfazer</button></div>
+<div id="card" hidden></div></div>
+<script src="mundo-gerar.js"></script>
+<script src="mundo-simbolos.js"></script>
+<script src="mundo-icones.js"></script>
+<script src="mundo-desenho.js"></script>
+<script>
+// Estado pela URL, para foto repetível: ?semente=7&estilo=ilustrado&forma=continents&x=320&y=200&zoom=2&foto=1 (foto=1 esconde os
+// botões; x, y = meio da visão em pontos do mundo; zoom = quantas vezes o mapa inteiro).
+const query = new URLSearchParams(location.search);
+const state = { estilo: "ilustrado", forma: "continents", mar: "normal", montanhas: "normal", clima: "temperate", nomes: "1", marcadores: "1", quem: "mestre" };
+for (const name of Object.keys(state)) if (query.has(name)) state[name] = query.get(name);
+let seed = Number(query.get("semente") ?? 7);
+if (query.get("foto")) document.body.classList.add("photo");
+
+const { COLS, ROWS, generateWorld } = MUNDO;
+const wrap = document.getElementById("wrap");
+const groundCanvas = document.getElementById("ground");
+const marksCanvas = document.getElementById("marks");
+const card = document.getElementById("card");
+const ground = MUNDO_DESENHO.createGround(groundCanvas);
+const marks = marksCanvas.getContext("2d");
+let world = null;
+let picked = null;
+let center = [Number(query.get("x") ?? COLS / 2), Number(query.get("y") ?? ROWS / 2)];
+let zoom = Number(query.get("zoom") ?? 1);
+const measures = {};
+const edits = [];
+let tool = null;
+let drag = null;
+let lastShared = false;
+
+const dprNow = () => window.devicePixelRatio || 1;
+function viewNow() {
+  const fit = Math.min(groundCanvas.width / COLS, groundCanvas.height / ROWS);
+  const scale = fit * zoom;
+  return { scale, x: center[0] - groundCanvas.width / scale / 2, y: center[1] - groundCanvas.height / scale / 2 };
+}
+
+function generate() {
+  if (edits.length && !confirm("Gerar outro mundo apaga o que você mudou neste. Continuar?")) return;
+  const started = performance.now();
+  world = generateWorld({ seed, shape: state.forma, sea: state.mar, mountains: state.montanhas, climate: state.clima });
+  measures.generate = Math.round(performance.now() - started);
+  picked = null;
+  edits.length = 0;
+  dress();
+}
+/** Só o estilo mudou: a terra é a mesma. */
+function dress() {
+  ground.setWorld(world, state.estilo);
+  ask();
+}
+
+let asked = false;
+function ask() {
+  if (asked) return;
+  asked = true;
+  requestAnimationFrame(() => {
+    asked = false;
+    draw();
+  });
+}
+function draw() {
+  const view = viewNow();
+  const started = performance.now();
+  ground.draw(view);
+  MUNDO_DESENHO.drawOverlay(marks, world, view, dprNow(), { style: state.estilo, names: state.nomes === "1", pins: state.marcadores === "1", gm: state.quem === "mestre", picked: picked?.target, moving: drag?.item?.target });
+  outlinePicked(view);
+  measures.draw = Math.round(performance.now() - started);
+  document.getElementById("info").textContent = `Semente ${seed} · gerar ${measures.generate} ms · traços ${measures.draw} ms por mudança de visão`;
+}
+
+// --- o que o mestre muda (no app, cada mudança é uma ação validada no servidor)
+
+const NAME_KINDS = { land: "Continente ou reino", sea: "Mar", range: "Montanhas", region: "Floresta, deserto, região", isle: "Ilha ou detalhe" };
+const PLACE_NAMES = { city: "Cidade", town: "Vila grande", village: "Vila", port: "Porto", fortress: "Fortaleza", tower: "Torre", ruins: "Ruínas", temple: "Templo", camp: "Acampamento", mine: "Mina" };
+const ICON_NAMES = { battle: "Batalha", dungeon: "Masmorra", cave: "Caverna", tavern: "Taverna", ship: "Navio", camp: "Fogueira", death: "Caveira", grave: "Túmulo", ghost: "Assombração", monster: "Fera", spider: "Aranha", treasure: "Tesouro", key: "Chave", throne: "Coroa", temple: "Templo", castle: "Castelo", bridge: "Ponte", magic: "Magia", danger: "Perigo", mystery: "Mistério", flag: "Bandeira", star: "Estrela" };
+const SCENES = ["Ponte velha", "Caverna 1", "Taverna 2", "Costa 1"];
+
+/** Guarda o estado de antes de cada mudança, para o Desfazer. */
+function remember() {
+  edits.push({ labels: world.labels.map((label) => ({ ...label })), towns: world.towns.map((town) => ({ ...town })), pins: world.pins.map((pin) => ({ ...pin })) });
+  if (edits.length > 60) edits.shift();
+}
+function undo() {
+  if (!edits.length) return;
+  Object.assign(world, edits.pop());
+  select(null);
+}
+const listOf = (kind) => (kind === "name" ? world.labels : kind === "place" ? world.towns : world.pins);
+
+function select(item) {
+  picked = item;
+  setTool(null);
+  showCard();
+  ask();
+}
+function setTool(next) {
+  tool = next;
+  wrap.classList.toggle("placing", Boolean(tool));
+  document.querySelectorAll("#tools [data-tool]").forEach((button) => button.classList.toggle("on", button.dataset.tool === tool));
+}
+
+/** Nome, lugar ou marcador embaixo do ponteiro (pontos da tela do mapa); o desenhado por último vem primeiro. */
+function itemAt(x, y) {
+  const view = viewNow();
+  const gm = state.quem === "mestre";
+  const unit = 15 * dprNow();
+  const inside = (left, top, right, bottom) => x > left && x < right && y > top && y < bottom;
+  const at = (target) => [(target.x - view.x) * view.scale, (target.y - view.y) * view.scale];
+  if (state.marcadores === "1") {
+    for (const pin of [...world.pins].reverse()) {
+      const [px, py] = at(pin);
+      if ((gm || pin.shared) && inside(px - unit, py - unit * 2.4, px + unit, py + unit * 0.3)) return { kind: "pin", target: pin };
+    }
+  }
+  if (!gm) return null;
+  const house = MUNDO_DESENHO.placeUnit(view, dprNow()) * view.scale;
+  for (const town of [...world.towns].reverse()) {
+    const [px, py] = at(town);
+    if (inside(px - house * 2.9, py - house * 3.4, px + house * 2.9, py + house * 0.9)) return { kind: "place", target: town };
+  }
+  const hit = state.nomes === "1" && [...world.hits].reverse().find(({ box }) => inside(box[0], box[1], box[2], box[3]));
+  return hit ? { kind: hit.kind, target: hit.target } : null;
+}
+
+/** Moldura tracejada no que está escolhido. */
+function outlinePicked(view) {
+  if (!picked || picked.kind === "pin" || state.quem !== "mestre") return;
+  const dpr = dprNow();
+  const boxes = world.hits.filter((hit) => hit.target === picked.target).map((hit) => hit.box);
+  if (picked.kind === "place") {
+    const house = MUNDO_DESENHO.placeUnit(view, dpr) * view.scale;
+    const x = (picked.target.x - view.x) * view.scale;
+    const y = (picked.target.y - view.y) * view.scale;
+    boxes.push([x - house * 3, y - house * 3.7, x + house * 3, y + house]);
+  }
+  if (!boxes.length) return;
+  const edge = (side, pick) => pick(...boxes.map((box) => box[side]));
+  const [left, top, right, bottom] = [edge(0, Math.min), edge(1, Math.min), edge(2, Math.max), edge(3, Math.max)].map((value, side) => value + (side < 2 ? -4 : 4) * dpr);
+  marks.setLineDash([6 * dpr, 4 * dpr]);
+  marks.lineWidth = 2 * dpr;
+  for (const [color, offset] of [["#1f1b25", 0], ["#ffe2a8", 6 * dpr]]) {
+    marks.strokeStyle = color;
+    marks.lineDashOffset = offset;
+    marks.strokeRect(left, top, right - left, bottom - top);
+  }
+  marks.setLineDash([]);
+}
+
+function element(tag, text, parent = card) {
+  const created = document.createElement(tag);
+  if (text) created.textContent = text;
+  parent.append(created);
+  return created;
+}
+/** Campo com rótulo que muda uma propriedade do item escolhido. */
+function field(text, tag, setup) {
+  const label = element("label", text);
+  const input = element(tag, null, label);
+  setup(input);
+  return input;
+}
+function choice(options, current, pick) {
+  const row = element("div");
+  row.className = "row";
+  for (const [value, text] of options) {
+    const button = element("button", text, row);
+    button.classList.toggle("on", value === current);
+    button.onclick = () => pick(value);
+  }
+}
+function change(changes) {
+  remember();
+  Object.assign(picked.target, changes);
+  showCard();
+  ask();
+}
+
+function iconCanvas(size, draw) {
+  const canvas = document.createElement("canvas");
+  const ratio = Math.max(2, dprNow());
+  canvas.width = size[0] * ratio;
+  canvas.height = size[1] * ratio;
+  canvas.style.width = `${size[0]}px`;
+  const context = canvas.getContext("2d");
+  context.scale(ratio, ratio);
+  draw(context);
+  return canvas;
+}
+
+function showCard() {
+  document.getElementById("undo").disabled = !edits.length;
+  const gm = state.quem === "mestre";
+  document.getElementById("tools").hidden = !gm;
+  card.hidden = !picked;
+  if (!picked) return;
+  const { kind, target } = picked;
+  card.replaceChildren();
+  if (!gm) {
+    element("strong", target.text || "Lugar sem nome");
+    if (target.journal) element("label", `Diário: ${target.journal}`);
+    return;
+  }
+  element("strong", { name: "Nome no mapa", place: "Cidade ou lugar", pin: "Marcador" }[kind]);
+  field("Nome", "input", (input) => {
+    input.type = "text";
+    input.maxLength = 60;
+    input.value = target.text;
+    input.placeholder = "Escreva o nome";
+    let started = false;
+    input.oninput = () => {
+      if (!started) remember();
+      started = true;
+      target.text = input.value;
+      if (kind !== "pin") target.fixed = true;
+      document.getElementById("undo").disabled = false;
+      ask();
+    };
+    input.onkeydown = (event) => event.key === "Enter" && select(null);
+  });
+  if (kind === "name") {
+    field("É o nome de", "select", (select) => {
+      for (const [value, text] of Object.entries(NAME_KINDS)) select.add(new Option(text, value, false, value === target.kind));
+      select.onchange = () => change({ kind: select.value, path: undefined, fixed: true });
+    });
+    element("label", "Tamanho").style.marginBottom = "4px";
+    choice([[0.7, "Menor"], [1, "Normal"], [1.4, "Maior"]], target.scale ?? 1, (scale) => change({ scale, fixed: true }));
+    field("Inclinação", "input", (input) => {
+      input.type = "range";
+      input.min = -60;
+      input.max = 60;
+      input.step = 5;
+      input.value = target.turn ?? 0;
+      input.onpointerdown = remember;
+      input.oninput = () => { Object.assign(target, { turn: Number(input.value), path: undefined, fixed: true }); ask(); };
+    });
+  }
+  if (kind === "place") {
+    const grid = element("div");
+    grid.className = "grid places";
+    for (const symbol of MUNDO_SIMBOLOS.PLACES) {
+      const button = element("button", null, grid);
+      button.title = PLACE_NAMES[symbol];
+      button.classList.toggle("on", symbol === target.symbol);
+      button.append(iconCanvas([66, 46], (context) => MUNDO_SIMBOLOS.drawPlace(context, { ...target, symbol, x: 33, y: 37 }, MUNDO_DESENHO.PALETTES[state.estilo], 9.6)), PLACE_NAMES[symbol]);
+      button.onclick = () => change({ symbol });
+    }
+  }
+  if (kind === "pin") {
+    const grid = element("div");
+    grid.className = "grid";
+    for (const [icon, name] of Object.entries(ICON_NAMES)) {
+      const button = element("button", null, grid);
+      button.title = name;
+      button.classList.toggle("on", icon === target.icon && !target.image);
+      button.append(iconCanvas([26, 26], (context) => {
+        context.translate(1, 1);
+        context.strokeStyle = "#ece4d4";
+        context.lineWidth = 1.8;
+        context.lineCap = context.lineJoin = "round";
+        context.stroke(new Path2D(MUNDO_ICONES[icon]));
+      }));
+      button.onclick = () => change({ icon, image: undefined });
+    }
+    const upload = element("button", target.image ? "Trocar a imagem" : "Usar imagem minha");
+    upload.style.marginBottom = "10px";
+    upload.classList.toggle("on", Boolean(target.image));
+    upload.onclick = () => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/png,image/jpeg,image/webp";
+      input.onchange = async () => input.files[0] && change({ image: await createImageBitmap(input.files[0]) });
+      input.click();
+    };
+    field("Leva à cena", "select", (select) => {
+      select.add(new Option("Nenhuma", ""));
+      for (const scene of SCENES) select.add(new Option(scene, scene, false, scene === target.scene));
+      select.onchange = () => change({ scene: select.value });
+    });
+  }
+  element("label", "Quem vê").style.marginBottom = "4px";
+  choice([[false, "Só eu"], [true, "Todos"]], target.shared !== false, (shared) => {
+    if (kind === "pin") lastShared = shared;
+    change({ shared });
+  });
+  const row = element("div");
+  row.className = "row";
+  if (kind === "pin" && target.scene) element("button", "Ir para a cena", row);
+  element("button", "Apagar", row).onclick = remove;
+}
+function remove() {
+  remember();
+  const list = listOf(picked.kind);
+  list.splice(list.indexOf(picked.target), 1);
+  select(null);
+}
+
+/** O que o nome novo provavelmente é, pelo chão do ponto clicado; dá para trocar no painel. */
+function nameKindAt(x, y) {
+  const at = Math.floor(Math.max(0, Math.min(ROWS - 1, y))) * COLS + Math.floor(Math.max(0, Math.min(COLS - 1, x)));
+  if (!world.land[at]) return "sea";
+  return world.mountain[at] > 0.2 ? "range" : "region";
+}
+
+/** Cria no ponto clicado e já abre o painel com o nome pronto para escrever. */
+function create(kind, x, y) {
+  remember();
+  const target =
+    kind === "name" ? { kind: nameKindAt(x, y), text: "Novo nome", room: 0, x, y, fixed: true, shared: true }
+    : kind === "place" ? { symbol: "village", text: "Nova vila", x, y, fixed: true, shared: true, seed: Math.floor(Math.random() * 1e9) }
+    : { icon: "flag", text: "Novo marcador", scene: "", journal: null, x, y, shared: lastShared };
+  listOf(kind).push(target);
+  select({ kind, target });
+  card.querySelector("input").select();
+}
+
+function resize() {
+  const photo = document.body.classList.contains("photo");
+  const width = photo ? window.innerWidth : wrap.clientWidth;
+  const height = photo ? window.innerHeight : Math.min(Math.round((width * ROWS) / COLS), Math.max(420, window.innerHeight - wrap.getBoundingClientRect().top - window.scrollY - 16));
+  wrap.style.height = `${height}px`;
+  for (const canvas of [groundCanvas, marksCanvas]) {
+    canvas.width = Math.round(width * dprNow());
+    canvas.height = Math.round(height * dprNow());
+  }
+  ask();
+}
+
+const REGENERATE = ["forma", "mar", "montanhas", "clima"];
+for (const name of Object.keys(state)) {
+  const buttons = [...document.querySelectorAll(`#${name} button`)];
+  const mark = () => buttons.forEach((button) => button.classList.toggle("on", button.dataset.v === state[name]));
+  mark();
+  buttons.forEach((button) => (button.onclick = () => {
+    state[name] = button.dataset.v;
+    mark();
+    if (REGENERATE.includes(name)) generate();
+    else if (name === "estilo") dress();
+    else {
+      if (name === "quem") select(null);
+      ask();
+    }
+  }));
+}
+document.getElementById("variar").onclick = () => { seed = Math.floor(Math.random() * 100000); generate(); };
+document.getElementById("tudo").onclick = () => { zoom = 1; center = [COLS / 2, ROWS / 2]; ask(); };
+
+/** Ponto do mundo embaixo do ponteiro. */
+function pointAt(event) {
+  const rect = wrap.getBoundingClientRect();
+  const view = viewNow();
+  return [view.x + ((event.clientX - rect.left) * dprNow()) / view.scale, view.y + ((event.clientY - rect.top) * dprNow()) / view.scale];
+}
+/** O mesmo ponto em pontos da tela do mapa, para achar o item. */
+const screenAt = (event) => {
+  const rect = wrap.getBoundingClientRect();
+  return [(event.clientX - rect.left) * dprNow(), (event.clientY - rect.top) * dprNow()];
+};
+const overPanel = (event) => card.contains(event.target) || document.getElementById("tools").contains(event.target);
+wrap.addEventListener("pointerdown", (event) => {
+  if (overPanel(event) || event.button !== 0) return;
+  if (document.activeElement !== document.body) document.activeElement.blur();
+  const item = tool ? null : itemAt(...screenAt(event));
+  const [x, y] = pointAt(event);
+  drag = { x: event.clientX, y: event.clientY, moved: false, item, grip: item && [item.target.x - x, item.target.y - y] };
+  wrap.setPointerCapture(event.pointerId);
+});
+wrap.addEventListener("pointermove", (event) => {
+  if (!drag) {
+    if (!overPanel(event)) wrap.style.cursor = tool ? "" : itemAt(...screenAt(event)) ? "pointer" : "";
+    return;
+  }
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+  if (drag.item && state.quem === "mestre") {
+    if (!drag.moved) {
+      remember();
+      picked = drag.item;
+      // nome gerado que seguia a serra passa a ser reto, onde o mestre soltar
+      if (picked.kind !== "pin") Object.assign(picked.target, { path: undefined, fixed: true });
+      showCard();
+    }
+    drag.moved = true;
+    const [x, y] = pointAt(event);
+    picked.target.x = Math.max(0, Math.min(COLS, x + drag.grip[0]));
+    picked.target.y = Math.max(0, Math.min(ROWS, y + drag.grip[1]));
+    ask();
+    return;
+  }
+  const { scale } = viewNow();
+  center = [center[0] - (dx * dprNow()) / scale, center[1] - (dy * dprNow()) / scale];
+  drag = { ...drag, x: event.clientX, y: event.clientY, moved: true, item: null };
+  ask();
+});
+wrap.addEventListener("pointerup", (event) => {
+  if (!drag) return;
+  const { moved, item } = drag;
+  drag = null;
+  if (!moved && tool) create(tool, ...pointAt(event));
+  else if (!moved) select(item);
+  ask();
+});
+wrap.addEventListener("pointercancel", () => { drag = null; ask(); });
+document.querySelectorAll("#tools [data-tool]").forEach((button) => (button.onclick = () => setTool(tool === button.dataset.tool ? null : button.dataset.tool)));
+document.getElementById("undo").onclick = undo;
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") return select(null);
+  if (/INPUT|SELECT/.test(event.target.tagName)) return;
+  if (event.key === "Delete" && picked && state.quem === "mestre") remove();
+  if (event.key.toLowerCase() === "z" && (event.ctrlKey || event.metaKey)) undo();
+});
+wrap.addEventListener("wheel", (event) => {
+  if (card.contains(event.target)) return;
+  event.preventDefault();
+  const before = pointAt(event);
+  zoom = Math.max(1, Math.min(14, zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  const after = pointAt(event);
+  center = [center[0] + before[0] - after[0], center[1] + before[1] - after[1]];
+  ask();
+}, { passive: false });
+window.addEventListener("resize", resize);
+
+generate();
+resize();
+showCard();
+</script>
+</body>
+</html>

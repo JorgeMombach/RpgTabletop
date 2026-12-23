@@ -21,6 +21,16 @@ import {
   type MapProp,
   type MapTorch,
   type Wall,
+  type WorldEntry,
+  type WorldLabel,
+  type WorldMap,
+  type WorldPin,
+  type WorldSize,
+  type WorldPlace,
+  type WorldView,
+  FULL_WORLD,
+  isWorldPicture,
+  WORLD_POINTS_PER_CELL,
 } from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { currentSight } from "./sight";
@@ -96,6 +106,7 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
   // Inimigos só aparecem onde se vê agora; o resto do mapa (efeitos, desenhos, paredes) também no explorado.
   return {
     combatant: cells,
+    cell: (cell: GridPos) => anyEver([cell]),
     // Pintura: aparece se alguma casa pintada já foi vista.
     effect: (e: MapEffect) => anyEver(e.cells ? paintedCells(e.cells) : cellsAroundPointIn({ x: e.area.origin.col, y: e.area.origin.row }, kind)),
     drawing: (d: Drawing, grid: MapConfig) => {
@@ -106,6 +117,8 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
       return anyEver(pts);
     },
     torch: (t: MapTorch) => anyEver([geometry.cellAt({ x: t.col, y: t.row })]),
+    /** Nome ou lugar do mundo, pelo ponto em que está. */
+    worldItem: ({ x, y }: { x: number; y: number }) => anyEver([geometry.cellAt({ x: x / WORLD_POINTS_PER_CELL, y: y / WORLD_POINTS_PER_CELL })]),
     chest: (c: MapChest) => anyEver([{ col: c.col, row: c.row }]),
     prop: (p: MapProp) => anyEver(cellsAroundPointIn({ x: p.col, y: p.row }, kind)),
     // Parede: aparece se alguma casa encostada nela (em qualquer canto do caminho) estiver revelada.
@@ -215,6 +228,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       weather: game.battle.weather,
       fog,
       sight: visible,
+      ...(game.battle.world && { world: worldFor(store, game.battle.world, gm ? null : sight.worldItem) }),
     },
     log: gm ? game.log : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => seenTargets(e.secret && e.roll ? blindEntry(e) : e, seen, seenEffects)),
     sceneId: game.sceneId,
@@ -227,9 +241,10 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     scenes: gm
       ? game.scenes.map((s) => {
           const content = s.stored ?? game.battle;
-          return { id: s.id, name: s.name, hasImage: content.map.image !== null, mobs: content.mobs.length };
+          return { id: s.id, name: s.name, hasImage: content.map.image !== null, hasWorld: content.world !== undefined, mobs: content.mobs.length };
         })
       : undefined,
+    worlds: worldsFor(store, gm),
     sound: store.sound,
     pause: store.pause,
     unsaved: gm && store.revision !== store.savedRevision,
@@ -276,6 +291,65 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
 /** Rolagem secreta na tela de quem rolou: às cegas, sem os dados nem o total (nem no texto). */
 function blindEntry(e: LogEntry): LogEntry {
   return { ...e, text: e.label ?? "", roll: { expr: e.roll!.expr, mode: e.roll!.mode, terms: [], total: 0 } };
+}
+
+/**
+ * Mundo para quem vai receber, sem a terra (vai por evento próprio). O jogador não recebe nome, lugar nem marcador só do
+ * mestre ou na parte coberta pela névoa (`uncovered`; `null` = mestre, recebe tudo). Do marcador, também não recebe a cena
+ * a que leva (as cenas preparadas são segredo) nem entrada do diário que não foi liberada.
+ */
+function worldFor(
+  store: Store,
+  { style, ground, labels, places, pins }: WorldMap,
+  uncovered: ((item: WorldLabel | WorldPlace | WorldPin) => boolean) | null,
+): WorldView {
+  const size = isWorldPicture(ground) && { size: { cols: ground.cols, rows: ground.rows } };
+  if (!uncovered) return { style, ...size, labels, places, pins };
+  const forPlayer = (item: WorldLabel | WorldPlace | WorldPin) => !item.hidden && uncovered(item);
+  const released = (id: string | undefined) => id !== undefined && store.game.journal.some((entry) => entry.id === id && entry.shared);
+  return {
+    style,
+    ...size,
+    labels: labels.filter(forPlayer),
+    places: places.filter(forPlayer),
+    pins: pins.filter(forPlayer).map(({ sceneId: _sceneId, journalId, ...pin }) => (released(journalId) ? { ...pin, journalId } : pin)),
+  };
+}
+
+/** As casas de um mundo que o jogador já pode ver, por linha: pares `[de, até)`, como na névoa. */
+function uncoveredRows({ cols, rows: height }: WorldSize, isUncovered: (cell: GridPos) => boolean): Record<string, number[]> {
+  const rows: Record<string, number[]> = {};
+  for (let row = 0; row < height / WORLD_POINTS_PER_CELL; row++) {
+    const runs: number[] = [];
+    let inside = false;
+    for (let col = 0; col <= cols / WORLD_POINTS_PER_CELL; col++) {
+      const now = col < cols / WORLD_POINTS_PER_CELL && isUncovered({ col, row });
+      if (now !== inside) runs.push(col);
+      inside = now;
+    }
+    if (runs.length > 0) rows[row] = runs;
+  }
+  return rows;
+}
+
+/** Mundos da janela *Mapa do mundo*: o mestre recebe todos; o jogador, só o liberado, com a névoa da cena dele. */
+function worldsFor(store: Store, gm: boolean): WorldEntry[] {
+  const { game } = store;
+  return game.scenes.flatMap((scene): WorldEntry[] => {
+    const { world, fog, map } = scene.stored ?? game.battle;
+    const shared = scene.id === game.worldSceneId;
+    if (!world || (!gm && !shared)) return [];
+    if (gm) return [{ sceneId: scene.id, shared, ...worldFor(store, world, null) }];
+    const sight = inSight(fog, scene.stored ? {} : currentSight(store), map.grid);
+    return [
+      {
+        sceneId: scene.id,
+        shared,
+        ...worldFor(store, world, sight.worldItem),
+        ...(fog.enabled && { uncovered: uncoveredRows(isWorldPicture(world.ground) ? world.ground : FULL_WORLD, sight.cell) }),
+      },
+    ];
+  });
 }
 
 /**

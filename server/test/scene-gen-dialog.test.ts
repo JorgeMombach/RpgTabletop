@@ -7,7 +7,7 @@ import { closeSceneGen, openSceneGen, rerollSceneSeed, useSceneGenOpen } from ".
 describe("janela gerar cena: semente", () => {
   it("abrir sorteia a semente na mesma mudança de estado (a prévia não é gerada duas vezes)", () => {
     closeSceneGen();
-    const changes: { open: boolean; seed: number }[] = [];
+    const changes: object[] = [];
     const stop = useSceneGenOpen.subscribe((state) => changes.push(state));
     const realRandom = Math.random;
     Math.random = () => 0.5;
@@ -18,7 +18,7 @@ describe("janela gerar cena: semente", () => {
       stop();
     }
     assert.equal(changes.length, 1);
-    assert.deepEqual(changes[0], { open: true, seed: Math.floor(0.5 * (SCENE_SEED_MAX + 1)) });
+    assert.deepEqual(changes[0], { open: true, seed: Math.floor(0.5 * (SCENE_SEED_MAX + 1)), from: null });
   });
 
   it("cada abertura e cada *Variar* trazem outra semente dentro do intervalo", () => {

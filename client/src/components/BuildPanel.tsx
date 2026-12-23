@@ -15,6 +15,7 @@ import {
   IconTree,
   IconWall,
   IconWand,
+  IconWorldPlus,
 } from "@tabler/icons-react";
 import { useT, type MessageKey } from "../i18n";
 import { TOOL_KEYS } from "../palette/commandList";
@@ -33,6 +34,8 @@ import { setTool, useApp, type MapTool } from "../store";
 import { FrameOptions } from "./FrameOptions";
 import { SceneGenDialog } from "./SceneGenDialog";
 import { openSceneGen } from "./sceneGenStore";
+import { WorldGenDialog } from "./WorldGenDialog";
+import { openWorldGen } from "./worldGenStore";
 import { TipTitle } from "./TipTitle";
 import { useGmMode } from "./gmMode";
 
@@ -51,6 +54,9 @@ export const BUILD_TOOLS = [
   "stair",
 ] as const satisfies readonly MapTool[];
 export type BuildTool = (typeof BUILD_TOOLS)[number];
+/** O que muda o chão da cena não vale num mundo (ADR-27): a terra dele é outra, com desenho próprio. */
+const GROUND_TOOLS: readonly MapTool[] = ["terrain", "relief", "floor"];
+export const worksInWorld = (tool: MapTool) => tool !== "ruler" && !GROUND_TOOLS.includes(tool);
 export const isBuildTool = (tool: MapTool): tool is BuildTool => (BUILD_TOOLS as readonly MapTool[]).includes(tool);
 
 const TOOLS: Record<BuildTool, { text: MessageKey; tip: MessageKey; icon: typeof IconWall }> = {
@@ -107,6 +113,7 @@ export const BuildDock = memo(function BuildDock() {
   const t = useT();
   const shown = useBuildDockShown();
   const tool = useApp((s) => s.tool);
+  const inWorld = useApp((s) => s.state?.battle.world !== undefined);
   const frameOpen = useFrameOpen((s) => s.open);
   const frameShown = frameOpen && !isBuildTool(tool);
   // Ferramenta escolhida (na barra ou pela tecla) fecha a moldura de vez: o Esc de volta a Mover não a reabre.
@@ -122,11 +129,12 @@ export const BuildDock = memo(function BuildDock() {
   return (
     <>
       <SceneGenDialog />
+      <WorldGenDialog />
       {shown && (
         <div className="build-dock">
           <Paper className="build-rail" p={4} shadow="md" radius="md" role="radiogroup" aria-label={t("build.pick")}>
             <Stack gap={2}>
-              {BUILD_TOOLS.map((id) => {
+              {BUILD_TOOLS.filter((id) => !inWorld || worksInWorld(id)).map((id) => {
                 const { text, tip, icon: Icon } = TOOLS[id];
                 const active = tool === id;
                 return (
@@ -173,6 +181,11 @@ export const BuildDock = memo(function BuildDock() {
               <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
                 <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
                   <IconWand size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip position="right" label={<TipTitle title={t("worldGen.title")}>{t("build.generateWorldTip")}</TipTitle>}>
+                <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("worldGen.title")} onClick={openWorldGen}>
+                  <IconWorldPlus size={18} />
                 </ActionIcon>
               </Tooltip>
             </Stack>

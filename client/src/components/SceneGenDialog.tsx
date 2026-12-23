@@ -14,13 +14,12 @@ import {
   type SceneSize,
 } from "@rpg/shared";
 import { act } from "../actions";
-import { switchScene } from "../commands";
 import { useT, type MessageKey } from "../i18n";
-import { toast } from "../notify";
-import { useMapBridge } from "../palette/mapBridge";
 import { useApp } from "../store";
+import { openCreatedScene } from "./openCreatedScene";
 import { PREVIEW_WIDTH, ScenePreview } from "./ScenePreview";
 import { closeSceneGen, rerollSceneSeed, useSceneGenOpen } from "./sceneGenStore";
+import { closeWorldMap } from "./worldMapStore";
 
 const KIND_LABEL: Record<SceneKind, MessageKey> = {
   dungeon: "sceneGen.kindDungeon",
@@ -130,25 +129,6 @@ const LEVELS: readonly Level[] = [0, 1, 2];
 /** Largura da coluna das escolhas, em pixels. */
 const OPTIONS_WIDTH = 260;
 
-/** Quanto esperar a cena nova chegar antes de desistir de enquadrar. */
-const FIT_WAIT_MS = 5000;
-
-/**
- * Enquadra a cena nova quando ela chega do servidor (a troca responde antes do estado novo). Dois quadros depois,
- * para o mapa já estar com a moldura nova.
- */
-function fitWhenOpened(sceneId: string) {
-  const fitSoon = () => requestAnimationFrame(() => requestAnimationFrame(() => useMapBridge.getState().bridge?.fit()));
-  if (useApp.getState().state?.sceneId === sceneId) return fitSoon();
-  const stop = useApp.subscribe((app) => {
-    if (app.state?.sceneId !== sceneId) return;
-    stop();
-    clearTimeout(timer);
-    fitSoon();
-  });
-  const timer = setTimeout(stop, FIT_WAIT_MS);
-}
-
 /**
  * Gerar cena (B-35, docs/design/gerador.md): tipo, tamanho e densidade, prévia na hora, *Variar* e *Criar cena*. A
  * prévia é a mesma função que o servidor roda com a semente, então a cena criada é a da prévia.
@@ -161,13 +141,17 @@ export function SceneGenDialog() {
   const [size, setSize] = useState<SceneSize>("medium");
   const [levels, setLevels] = useState<Level[]>(() => KIND_LEVELS.dungeon.map(() => 1));
   const seed = useSceneGenOpen((s) => s.seed);
+  const from = useSceneGenOpen((s) => s.from);
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Cada vez que abre, o nome padrão de novo (a semente nova já chega com a abertura: `openSceneGen`).
+  // Vinda do mapa do mundo, já com o tipo que combina com o lugar.
   useEffect(() => {
-    if (open) setName(null);
-  }, [open]);
+    if (!open) return;
+    setName(null);
+    if (from) chooseKind(from.kind);
+  }, [open, from]);
 
   const scene = useMemo(() => (open ? generateScene({ kind, size, levels, seed }, "preview") : null), [open, kind, size, levels, seed]);
   const defaultName = t("sceneGen.defaultName", {
@@ -197,12 +181,11 @@ export function SceneGenDialog() {
     closeSceneGen();
     const [sceneId] = result.ids ?? [];
     if (!sceneId) return;
-    if (state.battle.combat.active)
-      toast({
-        kind: "info",
-        text: t("sceneGen.createdInCombat", { name: finalName }),
-      });
-    else if (await switchScene(state, { id: sceneId, name: finalName })) fitWhenOpened(sceneId);
+    if (from) {
+      await from.created({ id: sceneId, name: finalName, kind });
+      if (!state.battle.combat.active) closeWorldMap();
+    }
+    await openCreatedScene(state, { id: sceneId, name: finalName });
   }
 
   const { cols, rows } = SCENE_SIZES[size];

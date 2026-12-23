@@ -31,6 +31,7 @@ import { journalHandlers } from "./journal";
 import { floorHandlers } from "./floor";
 import { reliefHandlers } from "./relief";
 import { terrainHandlers } from "./terrain";
+import { worldHandlers } from "./world";
 
 export const handlers: HandlerMap = {
   ...terrainHandlers,
@@ -65,4 +66,5 @@ export const handlers: HandlerMap = {
   ...tableHandlers,
   ...clockHandlers,
   ...journalHandlers,
+  ...worldHandlers,
 };

@@ -64,10 +64,13 @@ export async function mapImageFromDataUrl(original: string): Promise<{ image: st
 }
 
 /** Avatar: recorte quadrado central, reduzido para 128 px. */
-export async function avatarFromFile(file: File): Promise<string> {
+export const avatarFromFile = (file: File) => squareFromFile(file, LIMITS.avatarSide);
+/** Marcador do mundo: o mesmo recorte, ainda menor (vai no estado, a cada envio). */
+export const pinImageFromFile = (file: File) => squareFromFile(file, LIMITS.worldPinSide);
+
+async function squareFromFile(file: File, size: number): Promise<string> {
   assertImage(file);
   const img = await loadImage(await readAsDataUrl(file));
-  const size = LIMITS.avatarSide;
   const crop = Math.min(img.width, img.height);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;

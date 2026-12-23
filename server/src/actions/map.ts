@@ -234,6 +234,9 @@ export const mapHandlers: HandlerMap = {
     delete battle.terrain;
     delete battle.relief;
     delete battle.floors;
+    if (battle.world) store.worldDirty = true;
+    if (game.worldSceneId === game.sceneId) game.worldSceneId = null;
+    delete battle.world;
     markRelief(store, "all");
     markFloors(store, "all");
     markTerrain(store, "all");

@@ -50,6 +50,8 @@ import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
 import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
+import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
+import type { WorldGenOptions } from "./worldGen/options";
 
 export interface JoinPayload {
   name: string;
@@ -574,6 +576,18 @@ export interface ActionPayloads {
   "scene:add": { name: string };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
   "scene:generate": SceneGenOptions & { name: string };
+  /** Mestre: cena nova com um mundo gerado (docs/design/mundo.md), o mesmo da prévia; não troca para ela. */
+  "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
+  /** Mestre: cena nova com o mapa do mestre no lugar do mundo gerado; não troca para ela. */
+  "world:import": WorldPicture & { name: string; style: WorldStyle };
+  /** Mestre: qual mundo os jogadores abrem no botão *Mapa do mundo* (`null` = nenhum). */
+  "world:share": { id: string | null };
+  /** Mestre: troca o desenho do mundo de uma cena, sem mexer nele. */
+  "world:style": { id: string; style: WorldStyle };
+  /** Mestre: cria ou muda um nome, lugar ou marcador do mundo da cena `id`. */
+  "world:put": { id: string } & WorldPut;
+  /** Mestre: apaga um nome, lugar ou marcador. */
+  "world:remove": { id: string; itemId: string };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -659,6 +673,8 @@ export type ClientToServerEvents = ActionEvents & {
   "catalog:list": (ack: (res: { ok: true; collections: CatalogCollection[] } | ActionFailure) => void) => void;
   /** Mestre: as habilidades de um monstro do catálogo (só quando ele abre; `null` = ainda sem texto). */
   "catalog:details": (id: string, ack: (res: { ok: true; details: CatalogDetails | null } | ActionFailure) => void) => void;
+  /** A terra do mundo de uma cena, para a janela *Mapa do mundo*: o jogador só recebe a do mundo que o mestre mostra. */
+  "world:ground": (sceneId: string, ack: (res: { ok: true; ground: WorldGround | WorldPicture } | ActionFailure) => void) => void;
   /** Mestre: rola uma tabela de loot `times` vezes e recebe o loot (Passo 13), para pôr num baú que está editando. */
   "table:rollLoot": (req: { tableId: string; times: number }, ack: (res: { ok: true; loot: LootInput[] } | ActionFailure) => void) => void;
   /** Confere um arquivo de fichas (valida e compara com a mesa), sem alterar nada. */
@@ -688,6 +704,8 @@ export interface ServerToClientEvents {
   relief: (payload: ReliefBroadcast) => void;
   /** Piso: como o relevo, por evento próprio. */
   floors: (payload: FloorBroadcast) => void;
+  /** A terra do mundo da cena (`null` = cena comum): ao entrar e quando muda. */
+  world: (ground: WorldGround | WorldPicture | null) => void;
   toast: (toast: Toast) => void;
   /** Efeito sonoro de uma vez, para todos (E25). */
   "sound:sfx": (source: SoundSource) => void;
@@ -780,6 +798,17 @@ export const LIMITS = {
   bridgeLength: { min: 1, max: 40 },
   /** Navios por cena: cada um tem textura própria na placa (até 19,4 MB). */
   ships: 4,
+  /** Mundo (docs/design/mundo.md): nomes, lugares e rios; letras de cada nome; números de um rio (x, y, água) e da linha de um nome. */
+  worldLabels: 80,
+  worldPlaces: 60,
+  worldPins: 60,
+  /** Imagem de marcador: vai no estado, então é pequena. */
+  worldPinSide: 80,
+  worldPinChars: 24_000,
+  worldText: 60,
+  worldRivers: 400,
+  worldRiverNumbers: 900,
+  worldPathNumbers: 80,
   /** Escadas por cena (docs/design/escadas.md): comprimento do caminho e pontos dele; comprimento da escada de mão (casas). */
   stairs: 64,
   stairLength: { min: 1, max: 40 },

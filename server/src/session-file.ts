@@ -62,6 +62,7 @@ import { parseBridge } from "./actions/bridges";
 import { parseShip } from "./actions/ships";
 import { parseStair } from "./actions/stairs";
 import { parseWall } from "./actions/walls";
+import { parseWorld } from "./actions/world";
 import { parseTable } from "./tables";
 import { parseClock, syncLight } from "./actions/clock";
 import { parseJournalEntry } from "./actions/journal";
@@ -566,6 +567,8 @@ export function parseSession(raw: unknown): ParsedSession {
     log: [],
     scenes,
     sceneId,
+    // Arquivos anteriores ao mundo não têm: nenhum à vista dos jogadores.
+    worldSceneId: sharedWorld(g.worldSceneId ?? null, scenes, active),
     // Arquivo de antes das regras da mesa: tudo desligado.
     rules: tableRules(g.rules ?? {}),
     // Arquivos anteriores aos baús: 20 segundos.
@@ -583,6 +586,13 @@ export function parseSession(raw: unknown): ParsedSession {
   const mobCounters = new Map<string, number>();
   for (const [tid, n] of Object.entries(counters)) mobCounters.set(tid, int(n, "numeração dos mobs", 0, 1e6));
   return { players, mobCounters, game };
+}
+
+/** O mundo que os jogadores abrem: uma cena do arquivo que tenha mundo, ou nenhum. */
+function sharedWorld(raw: unknown, scenes: Scene[], active: SceneContent): string | null {
+  if (raw === null) return null;
+  const scene = scenes.find((candidate) => candidate.id === raw);
+  return scene && (scene.stored ?? active).world ? scene.id : fail("Mundo inválido.");
 }
 
 /** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
@@ -662,6 +672,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     ...(b.relief !== undefined && { relief: parseReliefChunks(b.relief) }),
     // Arquivos anteriores aos pisos não têm.
     ...(b.floors !== undefined && { floors: parseFloorChunks(b.floors) }),
+    // Arquivos anteriores ao mundo não têm.
+    ...(b.world !== undefined && { world: parseWorld(b.world) }),
   };
 }
 
@@ -760,6 +772,7 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   markTerrain(store, "all");
   markRelief(store, "all");
   markFloors(store, "all");
+  store.worldDirty = true;
   // Disputa de loot não vai no arquivo: o baú volta aberto, no modo Pegar.
   store.lootCount = null;
   store.lootResults = null;

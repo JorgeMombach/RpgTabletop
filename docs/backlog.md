@@ -53,13 +53,29 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Fazenda, armadilhas:** objeto em pé encostado na parede do alto da tela a cobre (`TOP_WALL_INSET` em `cottage.ts`); cerca com abertura precisa de uma casa livre na frente dela (o teste de alcance pega).
   - Portões e cidade continuam sem desenho.
 
-### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
+### B-36 — Gerador de mundo: mapa de continentes (G) · feito, na branch `claude/b36-continentes-4f26be` (falta juntar na `feat/ajustes-2.20`)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
 - **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
 - **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
 - **Testes:** unitário (semente repete); em tela; desempenho num mundo grande.
 - **Onde mexer:** `shared/src/` (gerador), `water.ts`, `terrain.ts`, diário ([design/diario.md](design/diario.md)); ligado ao B-35 (mesmo jeito de gerar).
-- **Notas:** —
+- **Notas:**
+  - **Fase de desenho (2026-12-23):** comparação dos caminhos, medições, janela, fases, escolhas do dono e rascunho de ADR (proposta, ADR-27) em [design/mundo.md](design/mundo.md). Página em [design/mundo-teste.html](design/mundo-teste.html), com o gerador em `docs/design/mundo-gerar.js` e o desenho em `docs/design/mundo-desenho.js`. Nada no código do app.
+  - **Recomendação, diferente da de cima:** continua sendo uma cena, mas com o mundo guardado em dados e um desenho próprio no lugar da imagem de fundo, e não o motor do chão. Testado com o `GroundRenderer` de verdade: a serra vira calçamento, o rio vira valeta, e cada mudança de visão custa 244 ms no notebook ([comparação](design/previas/mundo-comparacao.webp)).
+  - **Decidido (dono, 2026-12-23):** mundo em dados com desenho próprio; estilos *Ilustrado* e *Pergaminho*; nomes inventados, mas tudo editável (arrastar, renomear e criar cidades, nomes e marcadores); o mestre escolhe se o marcador é secreto; pincel de terra e serra em item separado.
+  - **Segunda rodada da página (2026-12-23):** montanhas, cidades e vilas refeitas (`docs/design/mundo-simbolos.js`), dez lugares, 22 ícones de marcador (`docs/design/mundo-icones.js`) ou imagem do mestre, e a edição com *Desfazer* (aprovada).
+  - **Terceira rodada (2026-12-23):** os dez lugares refeitos como gravura de mapa antigo, porque ainda pareciam desenho animado. Cada um é desenhado uma vez e guardado em imagem por semente, estilo e tamanho.
+  - **Aprovado (dono, 2026-12-23):** o desenho em gravura; botão *Mapa do mundo* do jogador; gerar a batalha a partir do ponto; marcador *O grupo está aqui*; importar o mapa do mestre logo depois da edição. O estilo *Relevo* sai.
+  - **Fase 1 feita (2026-12-23):** gerador em `shared/src/worldGen/` (portado de `mundo-gerar.js`, com nomes em pt-BR, en e es), tipos em `shared/src/world.ts`, ação `world:generate` e leitura do arquivo em `server/src/actions/world.ts`, evento `world` com a terra, filtro do jogador em `view.ts`. ADR-27. Testes em `server/test/world.test.ts`. Ainda não há tela: nenhum botão cria um mundo.
+  - **Medido (pacote do esbuild, notebook):** gerar, uns 0,43 s (era de 0,8 a 1,5); 0,6 MB por mundo no arquivo e no envio. 60 mundos variados: todos passam na leitura do arquivo, nenhuma cidade na água, no máximo 30 nomes, 13 cidades e 88 rios.
+  - **Fase 2 feita (2026-12-23):** desenho em `client/src/map/world/` (chão na placa, traço no Worker, duas imagens no Konva), janela *Gerar mundo* (`WorldGenDialog.tsx`) na barra de construir e na busca, janela *Mapa do mundo* (`WorldMapWindow.tsx`) para mestre, jogador e celular, ações `world:share` e `world:style`, pedido `world:ground`. Medido no notebook com `rpgBench.world()`: p95 de 17 ms parado, no zoom e no arraste, nos dois estilos (`docs/desempenho/2026-12-23-b36-mundo-*.json`, detalhes em `mundo.md`).
+  - **Fase 3 feita (2026-12-23):** edição na janela *Mapa do mundo* (`WorldEditor.tsx`, `WorldItemCard.tsx`, `useWorldEdit.ts`): criar, arrastar, renomear, liberar, apagar e *Desfazer*; marcadores com ícone, imagem, cena e diário; *O grupo*; *Gerar cena* pelo ponto; *Marcar no mundo* na lista de cenas. Ações `world:put` e `world:remove`; filtro do jogador em `view.ts`. Testes em `world.test.ts` e `world-items.test.ts`.
+  - **Fase 4 feita (2026-12-23):** *Usar meu mapa* na janela *Gerar mundo* (`WorldGenDialog.tsx`), ação `world:import`, mundo no formato da imagem (`pictureWorldSize`, em `shared/src/world.ts`). Medição: `rpgBench.world(estilo, marcadores, true)`.
+  - **Aprovado pelo dono em 2026-12-23** (fases 3 e 4). **Falta:** juntar na `feat/ajustes-2.20`. O pincel do mundo (fase 5) é o B-75; trocar a imagem do mapa do mestre, o B-74. Vários mundos por sessão: pode ter mais de um, e o mestre escolhe qual os jogadores abrem (explicado ao dono, sem objeção).
+  - **Conferir com aparelho de verdade:** toque de jogador só foi testado no Chrome simulando celular. CHANGELOG, roteiro da 2.20 e SPEC ficam para a junção.
+  - **Cuidado:** `world.test.ts` tem a soma de um mundo de referência; mudar a receita de propósito pede trocar o valor. As sementes da página não dão o mesmo mundo no app (contas refeitas para ficarem rápidas).
+  - **Armadilhas da fase 2:** muitas formas pequenas em Canvas 2D custam na placa, não no JavaScript: o cronômetro não mostra, só os quadros perdidos. Terreno pintado por ação numa cena de mundo é guardado, mas não apareceu no Chrome com WebGL 2 (sem ele, aparece); a barra já não oferece, e a causa não foi investigada.
+  - **Armadilhas:** o desenho do mundo leva de 26 a 75 ms, então no app tem que ficar guardado em imagem durante o arraste. Guardar só a semente não serve: as receitas mudam entre versões (ADR-25). Página que confere o gerador precisa de `<meta charset="utf-8">`, senão os acentos dos nomes parecem diferença entre Node e navegador.
 
 ### B-37 — Navio: escuna primeiro, galeão depois (G) · em andamento (escuna feita, na `feat/ajustes-2.20`; falta o galeão, que começa pelo desenho)
 - **Por quê:** o dono quer um navio de verdade (escuna, galeão) além dos barcos do B-28. Num navio o convés costuma ser o palco do combate (abordagem), então ele não é só um objeto grande.
@@ -119,6 +135,24 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Diário:** `openJournal` pergunta antes de trocar de entrada com rascunho não salvo (a busca abre por cima da janela).
   - **Armadilhas:** o `Collapse` do Mantine usa `Activity`: painel recolhido não atualiza o conteúdo até abrir, e o tempo de abrir muda com a altura; por isso `flashRow` (`Panel.tsx`) espera a linha caber no painel. O typecheck do servidor não tem DOM: o que `gameNames.ts` importa tem que ser só dado (`propLabels.ts`, `terrainLabels.ts`, `i18n/pt-BR`, nunca `i18n`).
   - **Ficou de fora:** tochas, baús, pontes, escadas e estilos de parede (outras ferramentas, não pedidas no item) e o catálogo SRD (vem do servidor à parte; a busca só acha o que está no bestiário do mestre).
+
+### B-74 — Mapa do mundo: trocar a imagem sem perder os marcadores (P) · pronto para fazer (depois de juntar o B-36)
+- **Por quê (dono, 2026-12-23):** quem usa o próprio mapa como mundo (*Usar meu mapa*, B-36) e atualiza o desenho hoje precisa criar outro mundo e refazer nomes, lugares e marcadores.
+- **Proposta:** botão *Trocar imagem* na janela *Mapa do mundo*, só para o mestre e só em mundo feito de imagem. Fica a mesma cena, com nomes, lugares, marcadores, ligações, estilo e o que os jogadores podem abrir.
+- **A decidir no começo:** imagem de outro formato muda o tamanho do mundo. Sugestão: cada item fica na mesma posição proporcional (o que estava no meio continua no meio), com aviso antes; decidir também o que acontece com névoa e tokens da cena.
+- **Pronto quando:** trocar por uma imagem do mesmo formato não move nada; de outro formato, nenhum item fica fora do mapa; quem está com o mundo aberto (mestre e jogador) vê a imagem nova sem recarregar.
+- **Testes:** servidor (só o mestre; mundo gerado e imagem inválida são recusados sem mudar nada; itens e ligações mantidos; outro formato) em `server/test/world.test.ts`; em tela, na janela, na cena e como jogador.
+- **Onde mexer:** `server/src/actions/world.ts` (junto do `world:import`), `shared/src/events.ts`, `client/src/components/WorldMapWindow.tsx`, `client/src/worldLands.ts` (guarda a terra de cada cena: precisa buscar de novo), a leitura da imagem em `WorldGenDialog.tsx`; skills `acao-nova` e `interface`.
+- **Notas:** —
+
+### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
+- **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
+- **O que faz:** levantar terra, abrir mar, erguer serra e mudar o clima com um pincel; os rios se refazem.
+- **Perguntas para o desenho:** onde fica (na janela *Mapa do mundo*?); tamanhos e força do pincel; se os rios se refazem ao soltar ou num botão; o que fazer com cidade que ficou no mar; como o *Desfazer* guarda a terra, que é pesada. Mundo feito de imagem fica de fora: não tem terra para mudar.
+- **Pronto quando:** página de teste aprovada (ADR-22); no app, o mestre muda a costa, uma serra e o clima, os rios continuam descendo até o mar, *Desfazer* volta tudo e o arquivo de sessão guarda o resultado.
+- **Testes:** unitário (rio até o mar depois de editar; mesma edição dá o mesmo mundo; só o mestre); em tela nos dois estilos; desempenho ao pintar e ao refazer os rios (skill `desempenho`).
+- **Onde mexer:** `shared/src/worldGen/` (`rivers.ts`, `climate.ts`, `ground.ts`), `server/src/actions/world.ts`, `client/src/map/world/` (`prepareWorld.ts`, `worldWorker.ts`, `useWorldEdit.ts`), `client/src/components/WorldEditor.tsx`.
+- **Notas:** gerar o mundo inteiro leva uns 0,43 s no servidor; refazer tudo a cada pincelada não cabe.
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).

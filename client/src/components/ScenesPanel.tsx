@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Button, Checkbox, Group, Stack, Text, TextInput, Tooltip } from "@mantine/core";
-import { IconCheck, IconPencil, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
+import { IconCheck, IconMapPin, IconPencil, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { LIMITS, type ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
@@ -8,8 +8,19 @@ import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { Panel } from "./Panel";
+import { markOnWorld, openWorldPin } from "./worldMapStore";
 
 type SceneRow = NonNullable<ClientState["scenes"]>[number];
+
+/** *Marcar no mundo* (B-36): com um marcador que já leva à cena, mostra ele. Sem mundo na sessão, nada. */
+function markOf(worlds: ClientState["worlds"], scene: SceneRow): { marked: boolean; run: () => void } | undefined {
+  if (worlds.length === 0) return undefined;
+  for (const { sceneId, pins } of worlds) {
+    const pin = pins.find((candidate) => candidate.sceneId === scene.id);
+    if (pin) return { marked: true, run: () => openWorldPin(sceneId, pin.id) };
+  }
+  return { marked: false, run: () => markOnWorld({ id: scene.id, name: scene.name }) };
+}
 
 /**
  * Cenas (vários mapas na sessão), só o mestre: cada uma guarda imagem e grid, mobs, NPCs, efeitos,
@@ -79,7 +90,15 @@ export function ScenesPanel({ state }: { state: ClientState }) {
       )}
       <Stack gap={4}>
         {scenes.map((s) => (
-          <SceneItem key={s.id} s={s} active={s.id === state.sceneId} inCombat={inCombat} onOpen={() => void open(s)} onRemove={() => void remove(s)} />
+          <SceneItem
+            key={s.id}
+            s={s}
+            active={s.id === state.sceneId}
+            inCombat={inCombat}
+            mark={s.hasWorld ? undefined : markOf(state.worlds, s)}
+            onOpen={() => void open(s)}
+            onRemove={() => void remove(s)}
+          />
         ))}
       </Stack>
       {scenes.length > 1 && (
@@ -92,7 +111,16 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   );
 }
 
-function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; active: boolean; inCombat: boolean; onOpen: () => void; onRemove: () => void }) {
+interface SceneItemProps {
+  s: SceneRow;
+  active: boolean;
+  inCombat: boolean;
+  mark: ReturnType<typeof markOf>;
+  onOpen: () => void;
+  onRemove: () => void;
+}
+
+function SceneItem({ s, active, inCombat, mark, onOpen, onRemove }: SceneItemProps) {
   const t = useT();
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -129,7 +157,7 @@ function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; act
     );
   }
 
-  const detail = [s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
+  const detail = [s.hasWorld ? t("scenes.withWorld") : s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
   return (
     <Group gap={6} wrap="nowrap" className={`scene-row hover-row ${active ? "active" : ""}`}>
       <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
@@ -153,6 +181,13 @@ function SceneItem({ s, active, inCombat, onOpen, onRemove }: { s: SceneRow; act
       )}
       {/* Renomear e apagar: só com o mouse em cima (B-32). */}
       <span className="row-actions">
+        {mark && (
+          <Tooltip label={t(mark.marked ? "scenes.marked" : "scenes.mark")}>
+            <ActionIcon size="sm" aria-label={t(mark.marked ? "scenes.marked" : "scenes.mark")} onClick={mark.run}>
+              <IconMapPin size={14} />
+            </ActionIcon>
+          </Tooltip>
+        )}
         <Tooltip label={t("scenes.rename")}>
           <ActionIcon size="sm" aria-label={t("scenes.rename")} onClick={() => setEditing(s.name)}>
             <IconPencil size={14} />

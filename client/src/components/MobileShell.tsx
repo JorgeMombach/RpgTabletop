@@ -11,6 +11,7 @@ import { Logo } from "./Logo";
 import { DiceOverlay } from "./DiceOverlay";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
+import { WorldMapButton, WorldMapWindow } from "./WorldMapWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./Shell";
@@ -86,6 +87,7 @@ export function MobileShell({ state }: { state: ClientState }) {
         <PaletteButton />
         <HandoutButton compact />
         <JournalButton />
+        <WorldMapButton />
         <TourButton gm={state.self.role === "gm"} />
         <SettingsButton state={state} />
         <Menu position="bottom-end" withinPortal>
@@ -164,6 +166,7 @@ export function MobileShell({ state }: { state: ClientState }) {
       <SheetImportModal gm={false} />
       <HandoutModal />
       <JournalWindow fullScreen />
+      <WorldMapWindow fullScreen />
       <PaletteShortcut />
     </div>
   );
