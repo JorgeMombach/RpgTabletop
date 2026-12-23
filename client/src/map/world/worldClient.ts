@@ -1,5 +1,6 @@
-import type { WorldGenOptions, WorldGround } from "@rpg/shared";
+import { isWorldPicture, type WorldGenOptions, type WorldGround, type WorldPicture } from "@rpg/shared";
 import { useEffect, useState } from "react";
+import { loadImage } from "../../images";
 import type { InkBand, PreparedWorld, WorldJob, WorldJobResult, WorldRequest } from "./worldJobs";
 
 /** Um Worker só para o app inteiro, criado no primeiro mundo. */
@@ -56,13 +57,23 @@ export function requestInk(ink: InkBand): InkRequest {
   return request;
 }
 
-const prepared = new WeakMap<WorldGround, Promise<PreparedWorld | null>>();
+/** O mapa do mestre, aberto e aparado para o formato do mundo (arredondado em casas: sobra no máximo um fio). */
+async function preparePicture({ image, cols, rows }: WorldPicture): Promise<PreparedWorld> {
+  const loaded = await loadImage(image);
+  const { width, height } = loaded;
+  const scale = Math.max(cols / width, rows / height);
+  const [cutWidth, cutHeight] = [Math.max(1, Math.round(cols / scale)), Math.max(1, Math.round(rows / scale))];
+  const picture = await createImageBitmap(loaded, Math.round((width - cutWidth) / 2), Math.round((height - cutHeight) / 2), cutWidth, cutHeight);
+  return { size: { cols, rows }, picture, shape: new Uint16Array(), tint: new Uint8Array(), coast: new Float32Array(), rivers: [], glyphs: [], seed: 0 };
+}
+
+const prepared = new WeakMap<WorldGround | WorldPicture, Promise<PreparedWorld | null>>();
 
 /** A mesma terra no mapa e na janela é preparada uma vez só. */
-function prepare(ground: WorldGround): Promise<PreparedWorld | null> {
+function prepare(ground: WorldGround | WorldPicture): Promise<PreparedWorld | null> {
   let pending = prepared.get(ground);
   if (!pending) {
-    pending = send({ ground }).then((result) => result.prepared);
+    pending = isWorldPicture(ground) ? preparePicture(ground) : send({ ground }).then((result) => result.prepared);
     // falhou: a próxima vez tenta de novo
     pending.catch(() => prepared.delete(ground));
     prepared.set(ground, pending);
@@ -71,8 +82,8 @@ function prepare(ground: WorldGround): Promise<PreparedWorld | null> {
 }
 
 /** O mundo pronto para desenhar; `null` enquanto prepara (ou sem mundo). */
-export function usePreparedWorld(ground: WorldGround | null): PreparedWorld | null {
-  const [ready, setReady] = useState<{ ground: WorldGround; world: PreparedWorld | null } | null>(null);
+export function usePreparedWorld(ground: WorldGround | WorldPicture | null): PreparedWorld | null {
+  const [ready, setReady] = useState<{ ground: WorldGround | WorldPicture; world: PreparedWorld | null } | null>(null);
   useEffect(() => {
     if (!ground) return setReady(null);
     let alive = true;

@@ -10,7 +10,7 @@ import { buildElevation, raiseRanges } from "./ranges";
 import { traceRivers } from "./rivers";
 
 export * from "./options";
-export { distanceTo, WORLD_COLS, WORLD_ROWS } from "./field";
+export { distanceTo, FULL_WORLD, WORLD_COLS, WORLD_ROWS } from "./field";
 export { BIOMES, type Biome } from "./climate";
 export { readGround, readRiver, validGroundLayers, type WorldLayers } from "./ground";
 export type { RiverPoint } from "./rivers";

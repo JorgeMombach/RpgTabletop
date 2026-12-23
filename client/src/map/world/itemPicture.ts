@@ -1,4 +1,4 @@
-import { WORLD_COLS, WORLD_ROWS, type WorldLabel, type WorldPlace, type WorldStyle } from "@rpg/shared";
+import { FULL_WORLD, type WorldLabel, type WorldPlace, type WorldStyle } from "@rpg/shared";
 import { WORLD_PALETTES } from "./palettes";
 import { drawPlace, REACH } from "./placeSymbols";
 import { drawNames, HIDDEN_ALPHA } from "./worldLabels";
@@ -17,9 +17,9 @@ export interface ItemPicture {
 export type SheetItem = { list: "labels"; item: WorldLabel } | { list: "places"; item: WorldPlace };
 
 /** Quem está sendo mexido aparece sempre (`fixed`): não olha a costa. */
-const NO_COAST = new Float32Array();
+const NO_COAST = { size: FULL_WORLD, coast: new Float32Array() };
 /** No meio do mundo: longe da borda, que empurra os nomes para dentro. */
-const MIDDLE = { x: WORLD_COLS / 2, y: WORLD_ROWS / 2 };
+const MIDDLE = { x: FULL_WORLD.cols / 2, y: FULL_WORLD.rows / 2 };
 
 /** `null` = nada para mostrar (nome em branco). `scale` = pixels de tela por ponto do mundo. */
 export function itemPicture(sheetItem: SheetItem, style: WorldStyle, scale: number): ItemPicture | null {

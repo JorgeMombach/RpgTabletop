@@ -7,7 +7,7 @@ import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
 import { openBestiaryAt } from "../components/BestiaryPanel";
 import { showMobileTab, useMobileTab } from "../components/mobileTab";
 import { openSceneGen } from "../components/sceneGenStore";
-import { openWorldGen } from "../components/worldGenStore";
+import { openWorldGen, openWorldImport } from "../components/worldGenStore";
 import { openWorldMap } from "../components/worldMapStore";
 import { openJournal } from "../components/JournalWindow";
 import { useSettingsOpen } from "../components/Settings";
@@ -119,6 +119,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   },
   "tool.generateScene": { run: () => openSceneGen() },
   "tool.generateWorld": { run: () => openWorldGen() },
+  "tool.importWorld": { run: () => openWorldImport() },
   // Construir não é mais painel (B-32): é a barra na borda do mapa.
   "tool.buildBar": { run: () => openBuildDock() },
   "tool.areaTurn": null,

@@ -4,6 +4,8 @@
  * grade do mundo (`WORLD_COLS` × `WORLD_ROWS`).
  */
 
+import { FULL_WORLD } from "./worldGen/field";
+
 /** Pontos do mundo por casa da cena: o mundo inteiro tem 64 × 40 casas. */
 export const WORLD_POINTS_PER_CELL = 10;
 
@@ -24,6 +26,30 @@ export interface WorldGround {
   temperature: string;
   mountain: string;
   rivers: WorldRiver[];
+}
+
+/** Largura e altura de um mundo, em pontos: o gerado tem sempre `WORLD_COLS` × `WORLD_ROWS`. */
+export interface WorldSize {
+  cols: number;
+  rows: number;
+}
+
+/** O mapa do mestre no lugar da terra gerada: a imagem (dataURL) ocupa o mundo todo, que tem o formato dela. */
+export interface WorldPicture extends WorldSize {
+  image: string;
+}
+
+export const isWorldPicture = (ground: WorldGround | WorldPicture): ground is WorldPicture => "image" in ground;
+
+/** Menor lado de um mundo de imagem, em pontos: tira muito comprida é cortada nas pontas. */
+export const WORLD_MIN_SIDE = 100;
+
+/** O maior mundo com o formato de uma imagem, em casas inteiras. */
+export function pictureWorldSize(width: number, height: number): WorldSize {
+  const scale = Math.min(FULL_WORLD.cols / width, FULL_WORLD.rows / height);
+  const side = (length: number, most: number) =>
+    Math.max(WORLD_MIN_SIDE, Math.min(most, Math.round((length * scale) / WORLD_POINTS_PER_CELL) * WORLD_POINTS_PER_CELL));
+  return { cols: side(width, FULL_WORLD.cols), rows: side(height, FULL_WORLD.rows) };
 }
 
 /** O que o nome nomeia: dá a letra e a cor. */
@@ -122,7 +148,7 @@ export interface WorldPin {
 export interface WorldMap {
   style: WorldStyle;
   /** Vai por evento próprio (`world`), fora do estado: é pesada e quase nunca muda. */
-  ground: WorldGround;
+  ground: WorldGround | WorldPicture;
   labels: WorldLabel[];
   places: WorldPlace[];
   pins: WorldPin[];
@@ -139,8 +165,8 @@ export type WorldList = keyof WorldItems;
 /** Um item para criar ou mudar: vai inteiro. Sem `id`, é novo; `id` que não está no mundo volta com ele (*Desfazer*). */
 export type WorldPut = { [List in WorldList]: { list: List; item: Omit<WorldItems[List], "id"> & { id?: string } } }[WorldList];
 
-/** O que vai no estado: sem a terra e, para o jogador, sem o que é só do mestre. */
-export type WorldView = Omit<WorldMap, "ground">;
+/** O que vai no estado: sem a terra e, para o jogador, sem o que é só do mestre. `size` só no mundo de imagem. */
+export type WorldView = Omit<WorldMap, "ground"> & { size?: WorldSize };
 
 /**
  * Mundo que a pessoa pode abrir na janela *Mapa do mundo*, com qualquer cena no mapa. O mestre recebe todos os da

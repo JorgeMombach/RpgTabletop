@@ -1,6 +1,7 @@
 import { WORLD_COLS, WORLD_ROWS, type WorldLabelKind, type WorldLabelSize } from "@rpg/shared";
 import type { WorldPalette } from "./palettes";
 import type { Pencil, Spot } from "./pen";
+import type { PreparedWorld } from "./worldJobs";
 import type { SheetView, WorldName, WorldSpot } from "./worldSheet";
 
 // Nomes do mapa do mundo: letra por letra, acompanhando a serra ou num arco raso. O tamanho é da tela, não do mundo, e um
@@ -100,7 +101,7 @@ export interface NameBox {
 export function drawNames(
   context: Pencil,
   names: { labels: readonly WorldName[]; places: readonly WorldSpot[] },
-  coast: Float32Array,
+  { size: world, coast }: Pick<PreparedWorld, "size" | "coast">,
   view: SheetView,
   palette: WorldPalette,
 ): NameBox[] {
@@ -118,6 +119,8 @@ export function drawNames(
 
   /** Nome de mar só em cima da água: numa enseada estreita ele espera o zoom. */
   const overWater = (letters: PlacedLetter[]) =>
+    // no mapa do mestre não se sabe onde é água
+    coast.length === 0 ||
     letters.every(({ x, y }) => {
       const column = Math.floor(x / view.scale + view.x);
       const row = Math.floor(y / view.scale + view.y);
@@ -178,7 +181,7 @@ export function drawNames(
     context.font = `${face} ${size}px ${SERIF}`;
     const reach = (context.measureText(text).width + spacing * text.length) / 2 + size;
     const [left] = onSheet(0, 0);
-    const [right] = onSheet(WORLD_COLS, 0);
+    const [right] = onSheet(world.cols, 0);
     const inside = right - left > reach * 2 ? Math.max(left + reach, Math.min(right - reach, x)) : x;
     const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
     const line = arc([inside, y], half, sag).map(([lineX, lineY]): Spot => [

@@ -3,6 +3,7 @@ import {
   createNoise,
   createRandom,
   distanceTo,
+  FULL_WORLD,
   readGround,
   readRiver,
   toHalfFloat,
@@ -32,7 +33,16 @@ export function prepareWorld(ground: WorldGround): PreparedWorld | null {
     shape[at * 2 + 1] = toHalfFloat(layers.elevation[at]);
   }
   const seed = seedOf(ground.elevation);
-  return { shape, tint: spreadLand(layers.biomes), coast: layers.coast, rivers, glyphs: placeGlyphs(seed, layers, rivers), seed };
+  return {
+    size: FULL_WORLD,
+    picture: null,
+    shape,
+    tint: spreadLand(layers.biomes),
+    coast: layers.coast,
+    rivers,
+    glyphs: placeGlyphs(seed, layers, rivers),
+    seed,
+  };
 }
 
 /** Número que resume a terra (FNV-1a). */

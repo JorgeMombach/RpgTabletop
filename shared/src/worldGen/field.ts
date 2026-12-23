@@ -7,6 +7,8 @@ import type { Random } from "../sceneGen/random";
  */
 export const WORLD_COLS = 640;
 export const WORLD_ROWS = 400;
+/** Tamanho do mundo gerado, e o maior que um mapa do mestre pode ter. */
+export const FULL_WORLD = { cols: WORLD_COLS, rows: WORLD_ROWS };
 export const WORLD_POINTS = WORLD_COLS * WORLD_ROWS;
 
 export interface Point {

@@ -35,6 +35,7 @@ import {
   parseMapQuality,
   type MapQuality,
   type WorldGround,
+  type WorldPicture,
 } from "@rpg/shared";
 import type { MapTool } from "./map/mapTool";
 
@@ -245,7 +246,7 @@ export interface AppStore extends DicePrefs {
   /** Sobe a cada terreno inteiro recebido (entrar, trocar de cena, carregar arquivo, apagar tudo, Limpar campo). */
   terrainEpoch: number;
   /** A terra do mundo da cena que está no mapa (B-36); `null` = cena comum. */
-  world: WorldGround | null;
+  world: WorldGround | WorldPicture | null;
   /** Este aparelho não aguentou as plantas balançando (vento nas plantas): ficam paradas até recarregar a página. */
   /** Até quando (`performance.now()`) a animação fica parada pelo vigia de aparelho lento; 0 = não está. */
   windStalledUntil: number;

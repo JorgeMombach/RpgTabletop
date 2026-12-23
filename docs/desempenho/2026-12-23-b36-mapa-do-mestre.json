@@ -1,0 +1,98 @@
+{
+  "when": "2026-12-23T11:11:23.988Z",
+  "version": "2.19.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1
+  },
+  "connections": null,
+  "style": "parchment",
+  "variants": {
+    "stillFit": {
+      "frames": 120,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 16.9,
+      "heapMb": 35.8,
+      "gl": {
+        "textures": 44,
+        "buffers": 26,
+        "programs": 56,
+        "framebuffers": 12
+      },
+      "resolutionMin": 1
+    },
+    "zoomFit": {
+      "frames": 103,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 17.3,
+      "heapMb": 32,
+      "gl": {
+        "textures": 44,
+        "buffers": 26,
+        "programs": 57,
+        "framebuffers": 12
+      },
+      "resolutionMin": 1
+    },
+    "dragFit": {
+      "frames": 27,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 17,
+      "heapMb": 37.6,
+      "gl": {
+        "textures": 44,
+        "buffers": 27,
+        "programs": 57,
+        "framebuffers": 12
+      },
+      "resolutionMin": 1
+    },
+    "stillClose": {
+      "frames": 119,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 33.2,
+      "heapMb": 28.6,
+      "gl": {
+        "textures": 44,
+        "buffers": 27,
+        "programs": 79,
+        "framebuffers": 12
+      },
+      "resolutionMin": 1
+    },
+    "dragClose": {
+      "frames": 125,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17,
+      "heapMb": 27.5,
+      "gl": {
+        "textures": 44,
+        "buffers": 28,
+        "programs": 83,
+        "framebuffers": 12
+      },
+      "resolutionMin": 1
+    },
+    "fastPanClose": {
+      "frames": 196,
+      "medianMs": 16.7,
+      "p95Ms": 250,
+      "worstMs": 916.9,
+      "heapMb": 32.1,
+      "gl": {
+        "textures": 44,
+        "buffers": 28,
+        "programs": 96,
+        "framebuffers": 12
+      },
+      "resolutionMin": 1
+    }
+  }
+}

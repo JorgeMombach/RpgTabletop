@@ -1,4 +1,15 @@
-import { BIOMES, WORLD_COLS, WORLD_ROWS, type SceneKind, type WorldItems, type WorldLabelKind, type WorldList, type WorldPlace } from "@rpg/shared";
+import {
+  BIOMES,
+  FULL_WORLD,
+  WORLD_COLS,
+  WORLD_ROWS,
+  type SceneKind,
+  type WorldItems,
+  type WorldLabelKind,
+  type WorldList,
+  type WorldPlace,
+  type WorldSize,
+} from "@rpg/shared";
 
 // O que a edição do mundo precisa saber sem tela nem servidor: juntar mudanças e adivinhar pelo chão.
 
@@ -44,8 +55,8 @@ const round = (value: number) => Math.round(value * 10) / 10;
 const inside = (value: number, most: number) => round(Math.max(0, Math.min(most, value)));
 
 /** O item em outro ponto, sem sair do mundo. Nome que seguia a serra fica reto; o que o mestre moveu aparece sempre. */
-export function moved(placed: Placed, spot: { x: number; y: number }): Placed {
-  const at = { x: inside(spot.x, WORLD_COLS), y: inside(spot.y, WORLD_ROWS) };
+export function moved(placed: Placed, spot: { x: number; y: number }, size: WorldSize = FULL_WORLD): Placed {
+  const at = { x: inside(spot.x, size.cols), y: inside(spot.y, size.rows) };
   switch (placed.list) {
     case "labels":
       return { list: "labels", item: { ...placed.item, ...at, path: undefined, fixed: true } };
@@ -71,6 +82,7 @@ const mountainous = ({ glyphs }: Land, spot: { x: number; y: number }) => glyphs
 
 /** O que se lê de um mundo pronto (`PreparedWorld`) para adivinhar pelo chão. */
 interface Land {
+  /** Vazia no mapa do mestre: ali só se sabe dos lugares. */
   coast: Float32Array;
   tint: Uint8Array;
   glyphs: readonly { kind: string; x: number; y: number }[];
@@ -79,6 +91,7 @@ interface Land {
 
 /** O que o nome novo provavelmente é, pelo chão do ponto; dá para trocar no cartão. */
 export function labelKindAt(world: Land, spot: { x: number; y: number }): WorldLabelKind {
+  if (world.coast.length === 0) return "region";
   if (world.coast[pointAt(spot.x, spot.y)] < 0) return "sea";
   return mountainous(world, spot) ? "range" : "region";
 }
@@ -109,6 +122,7 @@ export function sceneKindAt(world: Land, places: readonly Pick<WorldPlace, "symb
     .filter((place) => near(place, spot, NEAR.place))
     .sort((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y));
   if (here.length > 0) return PLACE_SCENE[here[0].symbol];
+  if (world.coast.length === 0) return "field";
   const at = pointAt(spot.x, spot.y);
   if (Math.abs(world.coast[at]) <= COAST_WIDTH) return "coast";
   if (world.coast[at] < 0) return "sea";

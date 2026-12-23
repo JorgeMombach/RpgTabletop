@@ -20,6 +20,7 @@ import {
   type TerrainBroadcast,
   type ServerToClientEvents,
   type WorldGround,
+  type WorldPicture,
   APP_VERSION,
 } from "@rpg/shared";
 import { handlers } from "./actions";
@@ -232,7 +233,7 @@ export function createApp(opts: AppOptions) {
   }
 
   /** A terra do mundo da cena (`null` = cena comum). Vai inteira: não muda depois de criada. */
-  function worldGround(): WorldGround | null {
+  function worldGround(): WorldGround | WorldPicture | null {
     return store.game.battle.world?.ground ?? null;
   }
 

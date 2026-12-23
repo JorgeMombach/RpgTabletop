@@ -1,4 +1,4 @@
-import type { GeneratedWorld, RiverPoint, WorldGenOptions, WorldGround, WorldPlace, WorldStyle } from "@rpg/shared";
+import type { GeneratedWorld, RiverPoint, WorldGenOptions, WorldGround, WorldPlace, WorldSize, WorldStyle } from "@rpg/shared";
 import type { TreeKind } from "./palettes";
 
 /** Montanha, árvore ou marca de terreno, com o pé em (x, y), em pontos do mundo. */
@@ -14,6 +14,9 @@ export interface WorldGlyph {
 
 /** O mundo pronto para desenhar: sai do Worker uma vez por mundo e serve a qualquer estilo e zoom. */
 export interface PreparedWorld {
+  size: WorldSize;
+  /** O mapa do mestre, já no formato do mundo: com ele, as camadas da terra vêm vazias. */
+  picture: ImageBitmap | null;
   /** Distância à costa e altura de cada ponto, em meia precisão (textura `RG16F`). */
   shape: Uint16Array;
   /** O bioma que dá a cor de cada ponto: o da terra entra uns pontos no mar, para a cor da costa não puxar a do mar. */

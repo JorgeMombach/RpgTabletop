@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {
+  FULL_WORLD,
   generateWorld,
+  isWorldPicture,
   LIMITS,
   parseWorldGenOptions,
   validGroundLayers,
@@ -8,6 +10,7 @@ import {
   WORLD_LABEL_KINDS,
   WORLD_LABEL_SIZES,
   WORLD_MAX_TURN,
+  WORLD_MIN_SIDE,
   WORLD_PIN_ICONS,
   WORLD_POINTS_PER_CELL,
   WORLD_ROWS,
@@ -16,9 +19,11 @@ import {
   type WorldGround,
   type WorldLabel,
   type WorldMap,
+  type WorldPicture,
   type WorldPin,
   type WorldPlace,
   type WorldRiver,
+  type WorldSize,
   type WorldStyle,
 } from "@rpg/shared";
 import { fail, isRecord, requireImage } from "../validate";
@@ -28,9 +33,6 @@ import { addScene, emptyScene, requireSceneRoom, sceneName } from "./scenes";
 import type { HandlerMap } from "./types";
 
 const WORLD_LISTS = ["labels", "places", "pins"] as const;
-
-/** A cena do mundo tem o tamanho dele, em casas (`WORLD_POINTS_PER_CELL` pontos cada). */
-const WORLD_FRAME = { cols: WORLD_COLS / WORLD_POINTS_PER_CELL, rows: WORLD_ROWS / WORLD_POINTS_PER_CELL, style: "wood" } as const;
 
 function oneOf<Choice extends string>(raw: unknown, choices: readonly Choice[]): Choice {
   return choices.find((choice) => choice === raw) ?? fail("Mundo inválido.");
@@ -78,6 +80,21 @@ function parseGround(raw: unknown): WorldGround {
   const layers = { elevation, moisture, temperature, mountain };
   if (!validGroundLayers(layers)) fail("Mundo inválido.");
   return { ...layers, rivers: listOf(rivers, LIMITS.worldRivers).map(parseRiver) };
+}
+
+const sideOf = (raw: unknown, most: number) => {
+  const side = wholeIn(raw, WORLD_MIN_SIDE, most);
+  return side % WORLD_POINTS_PER_CELL === 0 ? side : fail("Mundo inválido.");
+};
+
+function parsePicture(raw: Record<string, unknown>): WorldPicture {
+  return { image: requireImage(raw.image, "Mapa", LIMITS.mapImageChars), cols: sideOf(raw.cols, WORLD_COLS), rows: sideOf(raw.rows, WORLD_ROWS) };
+}
+
+/** Num mundo de imagem, menor que o gerado, nada fica do lado de fora. */
+function requireInside(ground: WorldMap["ground"], { x, y }: { x: number; y: number }) {
+  const { cols, rows } = isWorldPicture(ground) ? ground : FULL_WORLD;
+  if (x > cols || y > rows) fail("Mundo inválido.");
 }
 
 function parseLabel(raw: unknown): WorldLabel {
@@ -138,7 +155,10 @@ export function parseWorld(raw: unknown): WorldMap {
   const pins = listOf(world.pins ?? [], LIMITS.worldPins).map(parsePin);
   const items = [...labels, ...places, ...pins];
   if (new Set(items.map((item) => item.id)).size !== items.length || !onlyOneParty(pins)) fail("Mundo inválido.");
-  return { style: parseStyle(world.style), ground: parseGround(world.ground), labels, places, pins };
+  const land = record(world.ground);
+  const ground = "image" in land ? parsePicture(land) : parseGround(land);
+  for (const item of items) requireInside(ground, item);
+  return { style: parseStyle(world.style), ground, labels, places, pins };
 }
 
 /** O mundo de uma cena, ativa ou guardada. */
@@ -155,6 +175,16 @@ function putItem<Item extends { id: string }>(list: Item[], item: Item, max: num
   else list.push(item);
 }
 
+/** Cena nova com um mundo de fundo, do tamanho dele em casas. */
+function addWorldScene(store: Store, name: string, { cols, rows }: WorldSize, world: WorldMap): string {
+  const stored = emptyScene(store);
+  const { grid: _grid, ...map } = stored.map;
+  const frame = { cols: cols / WORLD_POINTS_PER_CELL, rows: rows / WORLD_POINTS_PER_CELL, style: "wood" as const };
+  stored.map = { ...map, showGrid: false, frame };
+  stored.world = world;
+  return addScene(store, name, stored);
+}
+
 export const worldHandlers: HandlerMap = {
   "world:put": (store, player, payload) => {
     requireGm(player);
@@ -166,15 +196,18 @@ export const worldHandlers: HandlerMap = {
     if (WORLD_LISTS.some((other) => other !== list && world[other].some((item) => item.id === raw.id))) fail("Mundo inválido.");
     if (list === "labels") {
       const label = parseLabel(raw);
+      requireInside(world.ground, label);
       putItem(world.labels, label, LIMITS.worldLabels, () => fail("O mundo já tem {max} nomes, o máximo.", { max: LIMITS.worldLabels }));
       return [label.id];
     }
     if (list === "places") {
       const place = parsePlace(raw);
+      requireInside(world.ground, place);
       putItem(world.places, place, LIMITS.worldPlaces, () => fail("O mundo já tem {max} lugares, o máximo.", { max: LIMITS.worldPlaces }));
       return [place.id];
     }
     const pin = parsePin(raw);
+    requireInside(world.ground, pin);
     // cena ou entrada apagada nesse meio-tempo (*Desfazer*): o marcador volta sem a ligação
     if (!store.game.scenes.some((scene) => scene.id === pin.sceneId)) delete pin.sceneId;
     if (!store.game.journal.some((entry) => entry.id === pin.journalId)) delete pin.journalId;
@@ -214,16 +247,22 @@ export const worldHandlers: HandlerMap = {
     const name = sceneName(payload?.name);
     const style = parseStyle(payload?.style);
     const { ground, labels, places } = generateWorld(options);
-    const stored = emptyScene(store);
-    const { grid: _grid, ...map } = stored.map;
-    stored.map = { ...map, showGrid: false, frame: { ...WORLD_FRAME } };
-    stored.world = {
+    const world: WorldMap = {
       style,
       ground,
       labels: labels.map((label): WorldLabel => ({ ...label, id: randomUUID() })),
       places: places.map((place): WorldPlace => ({ ...place, id: randomUUID() })),
       pins: [],
     };
-    return [addScene(store, name, stored)];
+    return [addWorldScene(store, name, FULL_WORLD, world)];
+  },
+
+  "world:import": (store, player, payload) => {
+    requireGm(player);
+    requireSceneRoom(store);
+    const name = sceneName(payload?.name);
+    const style = parseStyle(payload?.style);
+    const ground = parsePicture(record(payload));
+    return [addWorldScene(store, name, ground, { style, ground, labels: [], places: [], pins: [] })];
   },
 };

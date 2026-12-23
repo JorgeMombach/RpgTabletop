@@ -1,6 +1,6 @@
 import { Button, Group as Row, Paper, Text, Tooltip } from "@mantine/core";
 import { IconArrowBackUp, IconBuildingCastle, IconMapPin, IconSwords, IconTypography, IconUsersGroup, type Icon } from "@tabler/icons-react";
-import { WORLD_COLS, WORLD_ROWS, type WorldEntry, type WorldPin, type WorldPinIcon, type SceneKind } from "@rpg/shared";
+import { type WorldEntry, type WorldPin, type WorldPinIcon, type SceneKind, type WorldSize } from "@rpg/shared";
 import type Konva from "konva";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Group, Image as KImage, Layer, Rect } from "react-konva";
@@ -76,7 +76,7 @@ export function WorldEditor({ world, entry, width, height, compact, gm }: WorldE
     const at = { x: Math.round(spot.x * 10) / 10, y: Math.round(spot.y * 10) / 10 };
     if (tool === "scene") return makeScene(null, at);
     if (tool === "party" && party) {
-      edit.commit(moved({ list: "pins", item: party }, at));
+      edit.commit(moved({ list: "pins", item: party }, at, world.size));
       return pickWorldItem(party.id);
     }
     const hidden = bornHidden() ? { hidden: true as const } : {};
@@ -156,9 +156,9 @@ export function WorldEditor({ world, entry, width, height, compact, gm }: WorldE
         onPainted={painted}
         onSpot={(spot) => {
           if (!tool) return pickWorldItem(null);
-          if (spot.x >= 0 && spot.y >= 0 && spot.x <= WORLD_COLS && spot.y <= WORLD_ROWS) void create(spot);
+          if (spot.x >= 0 && spot.y >= 0 && spot.x <= world.size.cols && spot.y <= world.size.rows) void create(spot);
         }}
-        overlay={(view) => <EditLayer view={view} entry={entry} edit={edit} boxes={boxes} pickedId={pickedId} gm={gm} idle={tool === null} />}
+        overlay={(view) => <EditLayer view={view} size={world.size} entry={entry} edit={edit} boxes={boxes} pickedId={pickedId} gm={gm} idle={tool === null} />}
       />
       {gm && (
         <Paper p={4} shadow="md" radius="md" style={{ position: "absolute", left: 8, top: 8, maxWidth: `calc(100% - ${CARD_WIDTH + 24}px)` }}>
@@ -235,6 +235,7 @@ const around = (first: WorldBox, second: WorldBox | undefined): WorldBox =>
 
 interface EditLayerProps {
   view: MapView;
+  size: WorldSize;
   entry: WorldEntry;
   edit: WorldEdit;
   boxes: ReadonlyMap<string, WorldBox>;
@@ -245,7 +246,7 @@ interface EditLayerProps {
 }
 
 /** Por cima da folha: o que está sendo mexido, o contorno do escolhido, onde se clica e os marcadores. */
-function EditLayer({ view, entry, edit, boxes, pickedId, gm, idle }: EditLayerProps) {
+function EditLayer({ view, size, entry, edit, boxes, pickedId, gm, idle }: EditLayerProps) {
   const { lifted, live } = edit;
   const picture = useLiftedPicture(edit, entry, view.scale);
   const unit = placeUnit({ scale: view.scale, pixelRatio: 1 });
@@ -268,7 +269,7 @@ function EditLayer({ view, entry, edit, boxes, pickedId, gm, idle }: EditLayerPr
     ),
   ].sort((first, second) => area(second.box) - area(first.box));
 
-  const drop = (placed: Placed, spot: { x: number; y: number }) => edit.commit(moved(placed, spot));
+  const drop = (placed: Placed, spot: { x: number; y: number }) => edit.commit(moved(placed, spot, size));
   return (
     <Layer listening={idle}>
       {picture && lifted && (
@@ -302,7 +303,7 @@ function EditLayer({ view, entry, edit, boxes, pickedId, gm, idle }: EditLayerPr
               onMouseEnter={(event) => showPointer(event, "pointer")}
               onMouseLeave={(event) => showPointer(event, "")}
               onDragStart={() => pickWorldItem(id)}
-              onDragMove={(event) => edit.setLive(moved(placed, event.target.position()))}
+              onDragMove={(event) => edit.setLive(moved(placed, event.target.position(), size))}
               onDragEnd={(event) => drop(placed, event.target.position())}
             >
               <Rect
@@ -329,7 +330,7 @@ function EditLayer({ view, entry, edit, boxes, pickedId, gm, idle }: EditLayerPr
         onPick={(pin) => pickWorldItem(pin.id)}
         {...(gm && {
           onDragStart: (pin: WorldPin) => pickWorldItem(pin.id),
-          onDragMove: (pin: WorldPin, spot: { x: number; y: number }) => edit.setLive(moved({ list: "pins", item: pin }, spot)),
+          onDragMove: (pin: WorldPin, spot: { x: number; y: number }) => edit.setLive(moved({ list: "pins", item: pin }, spot, size)),
           onDragEnd: (pin: WorldPin, spot: { x: number; y: number }) => drop(live?.item.id === pin.id ? live : { list: "pins", item: pin }, spot),
         })}
       />

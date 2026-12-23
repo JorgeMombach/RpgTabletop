@@ -8,3 +8,4 @@
   - Guardar só a semente: o mundo mudaria ao atualizar o app.
   - Tela de mundo fora das cenas: perderia névoa, tokens, desenhos e ping, e criaria um segundo lugar para navegar.
 - **Consequências:** o arquivo de sessão cresce uns 0,6 MB por mundo, que conta como uma das 20 cenas. Entram um passo de desenho e um evento novos. Gerar ocupa o servidor por cerca de meio segundo, uma vez, quando o mestre cria. O pincel de terreno não vale no mundo; um pincel próprio é trabalho à parte. A forma das terras chega inteira ao jogador, como a imagem do mapa: a névoa a cobre só na tela.
+- **Fase 4 (2026-12-23):** no lugar da terra gerada, `world.ground` pode ser uma imagem do mestre com o tamanho dela. O mundo fica menor que 64 × 40 casas quando a imagem tem outro formato, para não cortar nem sobrar borda. O arquivo de sessão cresce o tamanho da imagem.

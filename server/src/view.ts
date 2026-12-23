@@ -25,11 +25,12 @@ import {
   type WorldLabel,
   type WorldMap,
   type WorldPin,
+  type WorldSize,
   type WorldPlace,
   type WorldView,
-  WORLD_COLS,
+  FULL_WORLD,
+  isWorldPicture,
   WORLD_POINTS_PER_CELL,
-  WORLD_ROWS,
 } from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { currentSight } from "./sight";
@@ -299,14 +300,16 @@ function blindEntry(e: LogEntry): LogEntry {
  */
 function worldFor(
   store: Store,
-  { style, labels, places, pins }: WorldMap,
+  { style, ground, labels, places, pins }: WorldMap,
   uncovered: ((item: WorldLabel | WorldPlace | WorldPin) => boolean) | null,
 ): WorldView {
-  if (!uncovered) return { style, labels, places, pins };
+  const size = isWorldPicture(ground) && { size: { cols: ground.cols, rows: ground.rows } };
+  if (!uncovered) return { style, ...size, labels, places, pins };
   const forPlayer = (item: WorldLabel | WorldPlace | WorldPin) => !item.hidden && uncovered(item);
   const released = (id: string | undefined) => id !== undefined && store.game.journal.some((entry) => entry.id === id && entry.shared);
   return {
     style,
+    ...size,
     labels: labels.filter(forPlayer),
     places: places.filter(forPlayer),
     pins: pins.filter(forPlayer).map(({ sceneId: _sceneId, journalId, ...pin }) => (released(journalId) ? { ...pin, journalId } : pin)),
@@ -314,13 +317,13 @@ function worldFor(
 }
 
 /** As casas de um mundo que o jogador já pode ver, por linha: pares `[de, até)`, como na névoa. */
-function uncoveredRows(isUncovered: (cell: GridPos) => boolean): Record<string, number[]> {
+function uncoveredRows({ cols, rows: height }: WorldSize, isUncovered: (cell: GridPos) => boolean): Record<string, number[]> {
   const rows: Record<string, number[]> = {};
-  for (let row = 0; row < WORLD_ROWS / WORLD_POINTS_PER_CELL; row++) {
+  for (let row = 0; row < height / WORLD_POINTS_PER_CELL; row++) {
     const runs: number[] = [];
     let inside = false;
-    for (let col = 0; col <= WORLD_COLS / WORLD_POINTS_PER_CELL; col++) {
-      const now = col < WORLD_COLS / WORLD_POINTS_PER_CELL && isUncovered({ col, row });
+    for (let col = 0; col <= cols / WORLD_POINTS_PER_CELL; col++) {
+      const now = col < cols / WORLD_POINTS_PER_CELL && isUncovered({ col, row });
       if (now !== inside) runs.push(col);
       inside = now;
     }
@@ -338,7 +341,14 @@ function worldsFor(store: Store, gm: boolean): WorldEntry[] {
     if (!world || (!gm && !shared)) return [];
     if (gm) return [{ sceneId: scene.id, shared, ...worldFor(store, world, null) }];
     const sight = inSight(fog, scene.stored ? {} : currentSight(store), map.grid);
-    return [{ sceneId: scene.id, shared, ...worldFor(store, world, sight.worldItem), ...(fog.enabled && { uncovered: uncoveredRows(sight.cell) }) }];
+    return [
+      {
+        sceneId: scene.id,
+        shared,
+        ...worldFor(store, world, sight.worldItem),
+        ...(fog.enabled && { uncovered: uncoveredRows(isWorldPicture(world.ground) ? world.ground : FULL_WORLD, sight.cell) }),
+      },
+    ];
   });
 }
 

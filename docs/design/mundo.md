@@ -1,6 +1,6 @@
 # Gerador de mundo: mapa de continentes (B-36)
 
-**Situação (2026-12-23):** caminho C aprovado pelo dono. Página aprovada (edição e desenho). Fases 1 (servidor), 2 (desenho no mapa, janela e botão do jogador) e 3 (edição) feitas; a próxima é a 4, o mapa do mestre. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
+**Situação (2026-12-23):** caminho C aprovado pelo dono. Página aprovada (edição e desenho). Fases 1 (servidor), 2 (desenho no mapa, janela e botão do jogador), 3 (edição) e 4 (mapa do mestre) feitas. Falta só o pincel do mundo, que é item separado. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
 
 ## Por quê
 
@@ -111,7 +111,7 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 - **Receita:** contorno das terras → serras como linhas que fogem da costa → altura → rios → umidade (o vento vem do oeste e seca atrás da serra) → temperatura → biomas → nomes. O nível do mar sai do próprio mundo. Os rios seguem uma inundação que começa no mar e sobe, então todo rio desce até o mar ou até outro rio.
 - **O que a cena guarda** (`world`, opcional): estilo, altura (640 × 400, um byte por ponto; 0 é mar), umidade, temperatura e serra (320 × 200, um byte cada), rios como linhas, nomes, lugares e marcadores. Costa e biomas são recalculados.
 - **Escala na cena:** 64 × 40 casas, cada uma com 10 pontos do mundo, para token e névoa funcionarem sem mudança.
-- **Ações, só do mestre:** `world:generate` (opções, semente e nome; o servidor refaz e guarda como cena nova), `world:style`, `world:put` (cria ou muda um nome, lugar ou marcador, que vai inteiro) e `world:remove`. Uma ação só para os três, porque a regra é a mesma; com `id`, o *Desfazer* traz de volta o que foi apagado.
+- **Ações, só do mestre:** `world:generate` (opções, semente e nome; o servidor refaz e guarda como cena nova), `world:import` (imagem, tamanho, estilo e nome), `world:style`, `world:put` (cria ou muda um nome, lugar ou marcador, que vai inteiro) e `world:remove`. Uma ação só para os três, porque a regra é a mesma; com `id`, o *Desfazer* traz de volta o que foi apagado.
 - **Envio:** a terra vai num evento próprio (`world`), ao entrar e ao trocar de cena. O estado completo leva só o estilo, os nomes e os lugares, já filtrados: sem os secretos e sem os que a névoa cobre.
 - **Limites:** 80 nomes, 60 lugares e 60 marcadores, com até 60 letras cada. O mundo conta como uma das 20 cenas.
 - **Sem WebGL 2:** o mundo aparece em cores chapadas, com nomes e marcadores.
@@ -137,6 +137,16 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 
 **Com 60 marcadores na cena** (mesma régua da medição abaixo): p95 de 16,8 a 17,1 ms em tudo nas rodadas limpas, nos dois estilos. Arrastar uma cidade ou uma serra na janela: p95 de 16,9 ms. Em várias rodadas o Chrome sem janela travou de 0,2 a 1,8 s e estragou um ou dois cenários. Três rodadas sem marcador, alternadas com três com 60, travaram igual, e a mais limpa das seis foi com 60: os marcadores não pesam. Vale conferir no app com a janela aberta.
 
+### O mapa do mestre (fase 4)
+
+- **Onde:** a janela *Gerar mundo* tem *Gerar* e *Usar meu mapa*. A imagem passa pela mesma preparação da imagem de mapa comum: até 4096 px, PNG, JPG ou WebP. A busca (Ctrl+K) abre direto em *Usar meu mapa como mundo*.
+- **Formato:** o mundo tem o formato da imagem, em casas inteiras, no maior tamanho que cabe em 64 × 40. Mapa quadrado dá 40 × 40, sem corte nem borda vazia; o arredondamento apara no máximo meia casa. Tira muito comprida (lado menor abaixo de 10 casas) é cortada nas pontas.
+- **Nada é adivinhado:** o app não sabe onde é mar ou serra na imagem. Por isso não sugere nomes, todo nome novo nasce como *região*, e *Gerar cena* sugere *Campo*, a menos que haja uma cidade, ruína ou mina por perto.
+- **O estilo** vale só para a letra e os símbolos; a imagem não muda.
+- **Por dentro:** `ground` guarda a terra gerada ou a imagem com o tamanho dela (`WorldPicture`). A imagem vai no mesmo evento da terra, fora do estado, e o estado leva só o tamanho (`size`). Item fora da imagem é recusado no servidor.
+
+**Com uma imagem de 4096 × 2560 e 60 marcadores:** em três rodadas, p95 de 16,8 a 17,3 ms em todos os cenários nas passagens sem travada. As travadas do Chrome sem janela caíram num cenário diferente a cada vez, e também na cena vazia. O arraste rápido de perto ficou em 17,2 e 17,3 ms, no limite da régua.
+
 **Medição:** `rpgBench.world("illustrated" | "parchment")`, 1600 × 900, notebook de referência, no build e no Chrome sem janela. p95 em ms; antes = tudo desenhado na placa:
 
 | | Antes | Ilustrado | Pergaminho |
@@ -154,7 +164,7 @@ Foram três rodadas do Ilustrado e uma do Pergaminho. Numa das três, o arraste 
 1. **Gerador no `shared/` e no servidor (feita, 2026-12-23):** `world:generate`, arquivo de sessão, envio, nomes em três idiomas. Gerar baixou de 0,8 a 1,5 s para uns 0,43 s no pacote do servidor (meta: 0,4).
 2. **Desenho no mapa e janela (feita, 2026-12-23)** com prévia, no estilo escolhido, e o botão *Mapa do mundo* do jogador. Já dá para usar, com os nomes sugeridos.
 3. **Edição (feita, 2026-12-23):** nomes, lugares e marcadores (criar, arrastar, renomear, liberar, apagar, desfazer), ícone por imagem, ligação com a cena e o diário, *Marcar no mundo*, gerar a cena a partir do ponto, *O grupo está aqui*, visão do jogador no celular.
-4. **Mapa do mestre:** importar uma imagem no lugar do mundo gerado, com os mesmos nomes, lugares, marcadores e cenas por cima.
+4. **Mapa do mestre (feita, 2026-12-23):** importar uma imagem no lugar do mundo gerado, com os mesmos nomes, lugares, marcadores e cenas por cima.
 5. **Pincel do mundo** (depois, em item separado): levantar terra, abrir mar, erguer serra, mudar o clima; os rios se refazem.
 
 ## Testes

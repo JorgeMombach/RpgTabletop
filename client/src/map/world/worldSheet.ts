@@ -1,4 +1,4 @@
-import { WORLD_COLS, WORLD_ROWS, type WorldLabel, type WorldPlace, type WorldStyle } from "@rpg/shared";
+import { type WorldLabel, type WorldPlace, type WorldSize, type WorldStyle } from "@rpg/shared";
 import { WORLD_PALETTES } from "./palettes";
 import { requestInk } from "./worldClient";
 import { paintGround, stripHeight } from "./worldGround";
@@ -55,13 +55,14 @@ export function* paintSheet(canvas: HTMLCanvasElement, { world, style, names }: 
   if (!context) return [];
   const palette = WORLD_PALETTES[style];
   context.setTransform(1, 0, 0, 1, 0, 0);
-  yield* paintGround(context, world, style, view);
+  if (world.picture) yield* paintPicture(context, world.picture, world.size, view);
+  else yield* paintGround(context, world, style, view);
 
   const toWorld = () => context.setTransform(view.scale, 0, 0, view.scale, -view.x * view.scale, -view.y * view.scale);
   context.save();
   toWorld();
   context.beginPath();
-  context.rect(0, 0, WORLD_COLS, WORLD_ROWS);
+  context.rect(0, 0, world.size.cols, world.size.rows);
   context.clip();
   drawRivers(context, world, palette);
   yield "cpu";
@@ -93,7 +94,14 @@ export function* paintSheet(canvas: HTMLCanvasElement, { world, style, names }: 
     });
   }
   yield* paintInk(context, bands);
-  return names ? drawNames(context, names, world.coast, view, palette) : [];
+  return names ? drawNames(context, names, world, view, palette) : [];
+}
+
+/** O mapa do mestre: o navegador reduz e amplia a imagem, sem nada desenhado por nós. */
+function* paintPicture(context: CanvasRenderingContext2D, picture: ImageBitmap, { cols, rows }: WorldSize, view: SheetView): Generator<SheetStep> {
+  context.imageSmoothingQuality = "high";
+  context.drawImage(picture, -view.x * view.scale, -view.y * view.scale, cols * view.scale, rows * view.scale);
+  yield "gpu";
 }
 
 /** Cola as faixas do Worker, uma por quadro, pedindo sempre a seguinte enquanto cola esta. */

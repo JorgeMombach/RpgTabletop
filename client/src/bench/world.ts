@@ -35,20 +35,38 @@ export interface WorldReport {
   variants: Record<(typeof WORLD_VARIANTS)[number], ScenarioResult>;
 }
 
-export async function world(style: WorldStyle = "illustrated", pins: number = LIMITS.worldPins): Promise<WorldReport> {
+/** Um mapa do mestre do maior tamanho aceito, cheio de detalhe: o pior caso para reduzir e ampliar. */
+function heavyPicture(): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = LIMITS.mapImageSide;
+  canvas.height = (LIMITS.mapImageSide * WORLD_ROWS) / WORLD_COLS;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Sem canvas.");
+  for (let index = 0; index < 60_000; index++) {
+    context.fillStyle = `hsl(${(index * 47) % 360} 40% ${30 + ((index * 13) % 50)}%)`;
+    context.fillRect((index * 0.618034 * canvas.width) % canvas.width, (index * 0.754878 * canvas.height) % canvas.height, 40, 24);
+  }
+  return canvas.toDataURL("image/jpeg", 0.7);
+}
+
+/** `fromPicture`: o mapa do mestre no lugar da terra gerada. */
+export async function world(style: WorldStyle = "illustrated", pins: number = LIMITS.worldPins, fromPicture = false): Promise<WorldReport> {
   const connections = await checkConnections();
   const previousSceneId = useApp.getState().state?.sceneId;
   if (!previousSceneId) throw new Error("Sem estado do jogo.");
-  const created = await act("world:generate", {
-    shape: "continents",
-    sea: "normal",
-    mountains: "high",
-    climate: "temperate",
-    names: "pt-BR",
-    seed: 42,
-    style,
-    name: "Teste de desempenho",
-  });
+  const name = "Teste de desempenho";
+  const created = fromPicture
+    ? await act("world:import", { image: heavyPicture(), cols: WORLD_COLS, rows: WORLD_ROWS, style, name })
+    : await act("world:generate", {
+        shape: "continents",
+        sea: "normal",
+        mountains: "high",
+        climate: "temperate",
+        names: "pt-BR",
+        seed: 42,
+        style,
+        name,
+      });
   const sceneId = created.ok ? created.ids?.[0] : undefined;
   if (!sceneId) throw new Error("O mundo de teste não foi criado.");
   try {

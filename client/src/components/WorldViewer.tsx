@@ -1,6 +1,6 @@
 import { ActionIcon, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { IconFocusCentered, IconMinus, IconPlus } from "@tabler/icons-react";
-import { WORLD_COLS, WORLD_POINTS_PER_CELL, WORLD_ROWS, type WorldEntry, type WorldStyle } from "@rpg/shared";
+import { WORLD_POINTS_PER_CELL, type WorldEntry, type WorldSize, type WorldStyle } from "@rpg/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type Konva from "konva";
 import { Layer, Shape, Stage } from "react-konva";
@@ -37,29 +37,30 @@ interface WorldViewerProps {
   aiming?: boolean;
 }
 
-const fitScale = (width: number, height: number) => Math.min(width / WORLD_COLS, height / WORLD_ROWS);
-const wholeWorld = (width: number, height: number): MapView => {
-  const scale = fitScale(width, height);
-  return { scale, x: (width - WORLD_COLS * scale) / 2, y: (height - WORLD_ROWS * scale) / 2 };
+const fitScale = ({ cols, rows }: WorldSize, width: number, height: number) => Math.min(width / cols, height / rows);
+const wholeWorld = (size: WorldSize, width: number, height: number): MapView => {
+  const scale = fitScale(size, width, height);
+  return { scale, x: (width - size.cols * scale) / 2, y: (height - size.rows * scale) / 2 };
 };
 
 /** Não deixa o mundo fugir da janela: cabe inteiro, fica no meio; maior que ela, cobre a janela toda. */
-function keepInside(view: MapView, width: number, height: number): MapView {
+function keepInside({ cols, rows }: WorldSize, view: MapView, width: number, height: number): MapView {
   const along = (start: number, length: number, room: number) => (length <= room ? (room - length) / 2 : Math.min(0, Math.max(room - length, start)));
-  return { scale: view.scale, x: along(view.x, WORLD_COLS * view.scale, width), y: along(view.y, WORLD_ROWS * view.scale, height) };
+  return { scale: view.scale, x: along(view.x, cols * view.scale, width), y: along(view.y, rows * view.scale, height) };
 }
 
 /** O mapa do mundo numa janela (prévia e *Mapa do mundo*): arrasta, aproxima com a roda, os botões ou dois dedos. */
 export function WorldViewer({ world, style, labels, places, uncovered, width, height, label, hint, overlay, onPainted, onSpot, aiming }: WorldViewerProps) {
   const t = useT();
+  const { size } = world;
   const frame = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<MapView>(() => wholeWorld(width, height));
-  useEffect(() => setView(wholeWorld(width, height)), [width, height]);
+  const [view, setView] = useState<MapView>(() => wholeWorld(size, width, height));
+  useEffect(() => setView(wholeWorld(size, width, height)), [size, width, height]);
 
   const zoomAt = (point: { x: number; y: number }, factor: number) =>
     setView((current) => {
-      const least = fitScale(width, height);
-      return keepInside(zoomAround(current, point, factor, least, least * CLOSEST), width, height);
+      const least = fitScale(size, width, height);
+      return keepInside(size, zoomAround(current, point, factor, least, least * CLOSEST), width, height);
     });
   const zoomRef = useRef(zoomAt);
   zoomRef.current = zoomAt;
@@ -105,7 +106,7 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
   const buttons = [
     { text: t("map.zoomIn"), icon: IconPlus, run: () => zoomAt(middle, ZOOM_STEP) },
     { text: t("map.zoomOut"), icon: IconMinus, run: () => zoomAt(middle, 1 / ZOOM_STEP) },
-    { text: t("map.fit"), icon: IconFocusCentered, run: () => setView(wholeWorld(width, height)) },
+    { text: t("map.fit"), icon: IconFocusCentered, run: () => setView(wholeWorld(size, width, height)) },
   ];
   const controls = buttons.map(({ text, icon: Icon, run }) => (
     <Tooltip key={text} label={text} position={hint ? "top" : "right"}>
@@ -130,7 +131,7 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
         scaleY={view.scale}
         draggable
         dragBoundFunc={(position) => {
-          const { x, y } = keepInside({ ...position, scale: view.scale }, width, height);
+          const { x, y } = keepInside(size, { ...position, scale: view.scale }, width, height);
           return { x, y };
         }}
         onClick={press}
@@ -164,9 +165,9 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
               listening={false}
               sceneFunc={(context) => {
                 context.fillStyle = FOG_COLOR;
-                for (let row = 0; row < WORLD_ROWS / WORLD_POINTS_PER_CELL; row++) {
+                for (let row = 0; row < size.rows / WORLD_POINTS_PER_CELL; row++) {
                   // entre um trecho à vista e o outro, coberto (um pixel e meio a mais tapa a emenda das fileiras)
-                  const edges = [0, ...(uncovered[row] ?? []), WORLD_COLS / WORLD_POINTS_PER_CELL];
+                  const edges = [0, ...(uncovered[row] ?? []), size.cols / WORLD_POINTS_PER_CELL];
                   for (let index = 0; index + 1 < edges.length; index += 2) {
                     const [from, to] = [edges[index], edges[index + 1]];
                     if (to > from) {

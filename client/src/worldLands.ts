@@ -1,4 +1,4 @@
-import type { WorldGround } from "@rpg/shared";
+import type { WorldGround, WorldPicture } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { socket } from "./socket";
 import { useApp } from "./store";
@@ -7,14 +7,14 @@ import { useApp } from "./store";
 // outros mundos, só quando alguém abre a janela *Mapa do mundo*.
 
 /** Terras já pedidas, por cena. Um arquivo aberto ou outra cena pode trocar a terra: recomeça a cada `world`. */
-const lands = new Map<string, Promise<WorldGround | null>>();
+const lands = new Map<string, Promise<WorldGround | WorldPicture | null>>();
 
-export function receiveWorld(world: WorldGround | null) {
+export function receiveWorld(world: WorldGround | WorldPicture | null) {
   lands.clear();
   useApp.setState({ world });
 }
 
-function fetchLand(sceneId: string): Promise<WorldGround | null> {
+function fetchLand(sceneId: string): Promise<WorldGround | WorldPicture | null> {
   let pending = lands.get(sceneId);
   if (!pending) {
     pending = socket
@@ -34,9 +34,9 @@ function fetchLand(sceneId: string): Promise<WorldGround | null> {
 }
 
 /** A terra do mundo de uma cena: `undefined` enquanto vem, `null` se não veio. Sem cena, não pede nada. */
-export function useWorldLand(sceneId: string | null): WorldGround | null | undefined {
+export function useWorldLand(sceneId: string | null): WorldGround | WorldPicture | null | undefined {
   const onMap = useApp((s) => (s.state?.sceneId === sceneId ? s.world : null));
-  const [answer, setAnswer] = useState<{ sceneId: string; ground: WorldGround | null } | null>(null);
+  const [answer, setAnswer] = useState<{ sceneId: string; ground: WorldGround | WorldPicture | null } | null>(null);
   useEffect(() => {
     if (!sceneId || onMap) return;
     let alive = true;

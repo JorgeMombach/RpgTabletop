@@ -1,4 +1,3 @@
-import { WORLD_COLS, WORLD_ROWS } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { Image as KImage } from "react-konva";
 import type { MapView } from "../viewTracker";
@@ -55,13 +54,13 @@ function cover(worldStart: number, worldLength: number, screen: number): [number
 }
 
 /** A folha que esta visão pede, com os pixels casados com os da tela; `null` com o mundo fora dela. */
-function sheetFor({ view, size, origin, pointPx }: Pick<WorldImagesProps, "view" | "size" | "origin" | "pointPx">): SheetView | null {
+function sheetFor({ world, view, size, origin, pointPx }: Pick<WorldImagesProps, "world" | "view" | "size" | "origin" | "pointPx">): SheetView | null {
   const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
   const scale = pointPx * view.scale * pixelRatio;
   const startX = (view.x + origin.x * view.scale) * pixelRatio;
   const startY = (view.y + origin.y * view.scale) * pixelRatio;
-  const [left, right] = cover(startX, WORLD_COLS * scale, size.width * pixelRatio);
-  const [top, bottom] = cover(startY, WORLD_ROWS * scale, size.height * pixelRatio);
+  const [left, right] = cover(startX, world.size.cols * scale, size.width * pixelRatio);
+  const [top, bottom] = cover(startY, world.size.rows * scale, size.height * pixelRatio);
   if (right <= left || bottom <= top) return null;
   return { x: (left - startX) / scale, y: (top - startY) / scale, scale, width: right - left, height: bottom - top, pixelRatio };
 }
@@ -106,14 +105,14 @@ export function WorldImages({ world, style, labels, places, view, size, origin, 
 
   useEffect(() => {
     const canvas = document.createElement("canvas");
-    const sheetView: SheetView = { x: 0, y: 0, scale: BACK_SCALE, width: WORLD_COLS * BACK_SCALE, height: WORLD_ROWS * BACK_SCALE, pixelRatio: 1 };
+    const sheetView: SheetView = { x: 0, y: 0, scale: BACK_SCALE, width: world.size.cols * BACK_SCALE, height: world.size.rows * BACK_SCALE, pixelRatio: 1 };
     return runSheet(paintSheet(canvas, { world, style, names: null }, sheetView), () => setBack({ canvas, view: sheetView }));
   }, [world, style]);
 
   const { x: viewX, y: viewY, scale: viewScale } = view;
   const { width, height } = size;
   useEffect(() => {
-    const wanted = sheetFor({ view: { x: viewX, y: viewY, scale: viewScale }, size: { width, height }, origin: { x: origin.x, y: origin.y }, pointPx });
+    const wanted = sheetFor({ world, view: { x: viewX, y: viewY, scale: viewScale }, size: { width, height }, origin: { x: origin.x, y: origin.y }, pointPx });
     if (!wanted) return;
     const content = [world, style, labels, places];
     const current = shown.current;

@@ -4,7 +4,9 @@ import { describe, it } from "node:test";
 import {
   BIOMES,
   generateWorld,
+  isWorldPicture,
   LIMITS,
+  pictureWorldSize,
   parseWorldGenOptions,
   readGround,
   readRiver,
@@ -14,6 +16,7 @@ import {
   type WorldGenOptions,
   type WorldGround,
   type WorldLayers,
+  type WorldPicture,
 } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
@@ -39,7 +42,7 @@ async function setup(): Promise<Client> {
 }
 
 /** A próxima terra que chega (o servidor manda ao entrar e ao trocar de cena). */
-function nextGround(socket: Client): Promise<WorldGround | null> {
+function nextGround(socket: Client): Promise<WorldGround | WorldPicture | null> {
   return new Promise((resolve) => socket.once("world", resolve));
 }
 
@@ -227,19 +230,20 @@ describe("cena do mundo", () => {
     const master = store.findGm();
     assert.ok(master);
     const before = structuredClone(game().scenes.find((scene) => scene.id === worldId)?.stored?.world);
-    assert.ok(before);
+    assert.ok(before && !isWorldPicture(before.ground));
+    const { ground } = before;
     const text = JSON.stringify(exportSession(store));
     importSession(store, master, JSON.parse(text));
     assert.deepEqual(game().scenes.find((scene) => scene.id === worldId)?.stored?.world, before);
 
-    const [river] = before.ground.rivers;
+    const [river] = ground.rivers;
     const [label] = before.labels;
     const [place] = before.places;
     const pin = { id: "m1", icon: "party", text: "", x: 5, y: 5 };
     const broken: Record<string, unknown>[] = [
       { ...before, style: "relevo" },
-      { ...before, ground: { ...before.ground, elevation: before.ground.elevation.slice(4) } },
-      { ...before, ground: { ...before.ground, moisture: "*".repeat(before.ground.moisture.length) } },
+      { ...before, ground: { ...before.ground, elevation: ground.elevation.slice(4) } },
+      { ...before, ground: { ...before.ground, moisture: "*".repeat(ground.moisture.length) } },
       { ...before, ground: { ...before.ground, rivers: [{ ...river, points: [1, 2] }] } },
       { ...before, ground: { ...before.ground, rivers: [{ ...river, points: [1, 2, 3, 1e9, 2, 3] }] } },
       { ...before, labels: [label, label] },
@@ -464,3 +468,104 @@ async function refusal(socket: Client, name: "world:share" | "world:style" | "wo
   const result = await act(socket, name, payload as never);
   return result.ok ? "" : result.error;
 }
+
+describe("mapa do mestre no lugar do mundo gerado", () => {
+  const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const picture = { image, cols: 400, rows: 400, name: "Meu mapa", style: "parchment" } as const;
+
+  /** Cria a cena do mapa e devolve o id dela. */
+  async function importMap(gm: Client): Promise<string> {
+    const created = await act(gm, "world:import", picture);
+    assert.ok(created.ok);
+    return created.ids?.[0] ?? "";
+  }
+
+  it("o mundo tem o formato da imagem, em casas inteiras", () => {
+    assert.deepEqual(pictureWorldSize(1600, 1000), { cols: 640, rows: 400 });
+    assert.deepEqual(pictureWorldSize(1000, 1000), { cols: 400, rows: 400 });
+    assert.deepEqual(pictureWorldSize(4000, 1000), { cols: 640, rows: 160 });
+    assert.deepEqual(pictureWorldSize(600, 1000), { cols: 240, rows: 400 });
+    assert.deepEqual(pictureWorldSize(9000, 100), { cols: 640, rows: 100 }, "tira muito comprida é cortada nas pontas");
+  });
+
+  it("vira uma cena nova; a imagem só vai no evento da terra, e nomes, lugares e marcadores entram por cima", async () => {
+    const gm = await setup();
+    const before = game().sceneId;
+    const id = await importMap(gm);
+    assert.equal(game().sceneId, before, "não troca de cena");
+    assert.deepEqual(game().scenes.find((scene) => scene.id === id)?.stored?.map.frame, { cols: 40, rows: 40, style: "wood" });
+
+    const land = nextGround(gm);
+    const opened = stateWhere(gm, (state) => state.sceneId === id);
+    await act(gm, "scene:switch", { id });
+    assert.deepEqual(await land, { image, cols: 400, rows: 400 });
+    const { world } = (await opened).battle;
+    assert.deepEqual(world, { style: "parchment", size: { cols: 400, rows: 400 }, labels: [], places: [], pins: [] });
+
+    const pin = { icon: "battle", text: "Emboscada", x: 390, y: 20 } as const;
+    assert.ok((await act(gm, "world:put", { id, list: "pins", item: pin })).ok);
+    const outside = await act(gm, "world:put", { id, list: "pins", item: { ...pin, x: 410 } });
+    assert.ok(!outside.ok, "fora da imagem, mesmo cabendo no mundo gerado");
+    assert.equal(game().battle.world?.pins.length, 1);
+  });
+
+  it("jogador não importa; imagem, tamanho e estilo errados são recusados sem criar nada", async () => {
+    const gm = await setup();
+    const player = await client("10.0.0.7");
+    await join(player, "Ana");
+    const count = game().scenes.length;
+    assert.ok(!(await act(player, "world:import", picture)).ok);
+    const wrong: object[] = [
+      { image: "https://exemplo.com/mapa.png" },
+      { image: "data:image/svg+xml;base64,PHN2Zz4=" },
+      { cols: 405 },
+      { cols: 650 },
+      { rows: 90 },
+      { rows: 410 },
+      { style: "relevo" },
+      { name: " " },
+    ];
+    for (const change of wrong) {
+      const refused = await act(gm, "world:import", { ...picture, ...change });
+      assert.ok(!refused.ok, JSON.stringify(change).slice(0, 60));
+    }
+    assert.equal(game().scenes.length, count);
+  });
+
+  it("com névoa, o jogador recebe só o que foi revelado, no tamanho da imagem", async () => {
+    const gm = await setup();
+    const id = await importMap(gm);
+    await act(gm, "scene:switch", { id });
+    await act(gm, "world:put", { id, list: "places", item: { symbol: "town", text: "Porto", x: 200, y: 200, seed: 1 } });
+    await act(gm, "world:share", { id });
+    const player = await client("10.0.0.7");
+    await join(player, "Ana");
+    const covered = stateWhere(player, (state) => state.worlds[0]?.uncovered !== undefined);
+    assert.ok((await act(gm, "fog:set", { enabled: true })).ok);
+    const [entry] = (await covered).worlds;
+    assert.deepEqual(entry.size, { cols: 400, rows: 400 });
+    assert.deepEqual(entry.uncovered, {});
+    assert.deepEqual(entry.places, []);
+  });
+
+  it("vai e volta no arquivo; imagem ou item fora do tamanho é recusado", async () => {
+    const gm = await setup();
+    const id = await importMap(gm);
+    await act(gm, "world:put", { id, list: "labels", item: { kind: "region", text: "Vale", x: 100, y: 100, size: "normal" } });
+    const { store } = ctx.server;
+    const master = store.findGm();
+    assert.ok(master);
+    const before = structuredClone(game().scenes.find((scene) => scene.id === id)?.stored?.world);
+    assert.ok(before);
+    const text = JSON.stringify(exportSession(store));
+    importSession(store, master, JSON.parse(text));
+    assert.deepEqual(game().scenes.find((scene) => scene.id === id)?.stored?.world, before);
+    const [label] = before.labels;
+    for (const broken of [
+      { ...before, ground: { ...before.ground, image: "texto" } },
+      { ...before, ground: { ...before.ground, cols: 0 } },
+      { ...before, labels: [{ ...label, x: 500 }] },
+    ])
+      assert.throws(() => importSession(store, master, JSON.parse(text.replace(JSON.stringify(before), JSON.stringify(broken)))));
+  });
+});

@@ -132,6 +132,7 @@ export const COMMANDS = [
   { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true, covers: ["battle:grid"] },
   { id: "tool.generateScene", label: "sceneGen.title", group: "tools", gm: true, covers: ["scene:generate"] },
   { id: "tool.generateWorld", label: "worldGen.title", group: "tools", gm: true, covers: ["world:generate"] },
+  { id: "tool.importWorld", label: "worldGen.importTitle", group: "tools", gm: true, covers: ["world:import"] },
   // Construir não é painel (B-32): abre a barra de ferramentas na borda do mapa.
   { id: "tool.buildBar", label: "build.title", group: "tools", gm: true },
   { id: "tool.areaTurn", label: "keys.areaTurn", group: "tools", keys: k("Q", "E"), hintOnly: true },
