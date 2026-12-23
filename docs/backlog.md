@@ -50,7 +50,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/` (gerador), `water.ts`, `terrain.ts`, diário ([design/diario.md](design/diario.md)); ligado ao B-35 (mesmo jeito de gerar).
 - **Notas:** —
 
-### B-37 — Navio: escuna primeiro, galeão depois (G) · ideia (sem prioridade, falta desenho)
+### B-37 — Navio: escuna primeiro, galeão depois (G) · em andamento (desenho da escuna pronto, espera aprovação do dono)
 - **Por quê:** o dono quer um navio de verdade (escuna, galeão) além dos barcos do B-28. Num navio o convés costuma ser o palco do combate (abordagem), então ele não é só um objeto grande.
 - **O que pesa no desenho (levantado em 2026-12-13):**
   - **Tamanho:** escuna 6 a 8 casas, galeão 10 a 14. O objeto assado de hoje (até 600 px) fica borrado nesse tamanho, e assar maior pesa na placa integrada. Caminhos: navio em pedaços (proa, meio e popa, cada um assado) ou um assado maior só para ele. Medir.
@@ -60,7 +60,11 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** desenho aprovado na página de teste; no app, com o desempenho medido na placa alvo.
 - **Testes:** em tela (de perto e de longe, com tokens no convés), desempenho com o navio na cena, servidor se virar ação ou material novo.
 - **Onde mexer:** página nova em `docs/design/`, `client/src/map/props/` ou `shared/src/floor.ts` (conforme a decisão objeto ou chão), `GroundRenderer.ts`.
-- **Notas:** depois do B-28 (reaproveita o acabamento novo, as texturas de foto e o "de lado" do mastro).
+- **Notas:** depois do B-28 (reaproveita o acabamento novo e as texturas de foto; os mastros ficaram vistos de cima, sem o "de lado").
+  - **Fase de desenho (2026-12-22):** comparação dos caminhos, escolhas do dono, medidas e rascunho de ADR em [design/navio.md](design/navio.md); página em [design/navio-teste.html](design/navio-teste.html), com a forma em `docs/design/navio-glsl.js`. Nada no código do app.
+  - **Recomendação:** nem objeto nem piso, e sim peça do mapa com lista própria (`ships`), como as pontes: o casco no chão, embaixo do grid, e a mastreação à parte. Cada peça numa textura retangular de 128 pontos por casa (9,2 MB por navio).
+  - **Falta:** o dono aprovar a página e responder às 4 escolhas de `navio.md`; depois, as 4 fases listadas lá. Baixar a compilação do programa de desenho (5,5 s na página; as formas estão em 1,4 e 1,0 s). O desempenho no app ainda não foi medido.
+  - **Armadilhas:** a distância guardada tem que ser a do casco inteiro, não a de cada faixa (senão a cinta aparece também no convés); calcular a cor completa duas vezes por ponto, para suavizar emendas, levou a compilação de 4 para 11 s; sombra de peça suspensa por varredura de altura saiu listrada, e por planos ficou limpa e mais barata.
 
 ### B-69 — MCP e plugins: criar cenas conversando com a IA (GG) · ideia (bem para o fim, falta desenho)
 - **Por quê (dono, 2026-12-19):** quem tem uma IA à disposição (Claude, Codex ou outro) cria a cena do jeito que quer conversando em linguagem natural ("quero um mapa grande com uma cachoeira, duas casinhas e floresta"), pagando o próprio uso (tokens). A IA, guiada pelo nosso MCP e pelos plugins, faz as perguntas certas (tamanho da moldura, quantidade de objetos, clima, hora...) e monta a cena. O gerador procedural continua sendo o caminho instantâneo para quem não tem IA; o MCP é o caminho sob medida para quem tem.
