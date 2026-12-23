@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de mundo (B-36)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  #variar { background: #a9844f; border-color: #d8b47a; color: #1c1420; font-weight: 600; }
+  #wrap { position: relative; margin: 0 16px 16px; border: 1px solid #3a3025; cursor: grab; touch-action: none; overflow: hidden; }
+  #wrap canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  p { margin: 0 16px 8px; color: #a8987c; max-width: 1100px; }
+  #info { color: #a8987c; }
+  #card { position: absolute; width: 230px; padding: 12px 14px; background: #1f1b25; border: 1px solid #3d3446; border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); color: #ece4d4; cursor: default; }
+  #card[hidden] { display: none; }
+  #card strong { display: block; color: #d8b47a; font-size: 15px; margin-bottom: 6px; }
+  #card span { display: block; color: #b9ae9c; margin-bottom: 4px; }
+  #card button { margin-top: 6px; }
+  body.photo header, body.photo p { display: none; }
+  body.photo #wrap { margin: 0; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <button id="variar">Variar</button>
+  <div class="group" id="estilo"><b>Estilo</b><button data-v="relevo">Relevo</button><button data-v="ilustrado">Ilustrado</button><button data-v="pergaminho">Pergaminho</button></div>
+  <div class="group" id="forma"><b>Terras</b><button data-v="continents">Continentes</button><button data-v="single">Continente único</button><button data-v="archipelago">Arquipélago</button><button data-v="inland">Mar interior</button></div>
+  <div class="group" id="mar"><b>Mar</b><button data-v="low">Pouco</button><button data-v="normal">Normal</button><button data-v="high">Muito</button></div>
+  <div class="group" id="montanhas"><b>Montanhas</b><button data-v="low">Poucas</button><button data-v="normal">Normal</button><button data-v="high">Muitas</button></div>
+  <div class="group" id="clima"><b>Clima</b><button data-v="cold">Frio</button><button data-v="temperate">Temperado</button><button data-v="hot">Quente</button></div>
+  <div class="group" id="nomes"><b>Nomes</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
+  <div class="group" id="marcadores"><b>Marcadores</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
+  <div class="group" id="quem"><b>Quem vê</b><button data-v="mestre">Mestre</button><button data-v="jogador">Jogador</button></div>
+  <button id="tudo">Ver tudo</button>
+  <span id="info"></span>
+</header>
+<p>Mapa de mundo gerado por semente (B-36), para situar as cenas. Role para aproximar, arraste para andar. Os nomes e os quatro marcadores são exemplos: no app, o mestre escreve os dele. Clique num marcador para ver o cartão; o tracejado é só do mestre e some em <b>Jogador</b>. O botão do cartão é só desenho.</p>
+<div id="wrap"><canvas id="ground"></canvas><canvas id="marks"></canvas><div id="card" hidden></div></div>
+<script src="mundo-gerar.js"></script>
+<script src="mundo-desenho.js"></script>
+<script>
+// Estado pela URL, para foto repetível: ?semente=7&estilo=relevo&forma=continents&x=320&y=200&zoom=2&foto=1 (foto=1 esconde os
+// botões; x, y = meio da visão em pontos do mundo; zoom = quantas vezes o mapa inteiro).
+const query = new URLSearchParams(location.search);
+const state = { estilo: "ilustrado", forma: "continents", mar: "normal", montanhas: "normal", clima: "temperate", nomes: "1", marcadores: "1", quem: "mestre" };
+for (const name of Object.keys(state)) if (query.has(name)) state[name] = query.get(name);
+let seed = Number(query.get("semente") ?? 7);
+if (query.get("foto")) document.body.classList.add("photo");
+
+const { COLS, ROWS, generateWorld } = MUNDO;
+const wrap = document.getElementById("wrap");
+const groundCanvas = document.getElementById("ground");
+const marksCanvas = document.getElementById("marks");
+const card = document.getElementById("card");
+const ground = MUNDO_DESENHO.createGround(groundCanvas);
+const marks = marksCanvas.getContext("2d");
+let world = null;
+let picked = null;
+let center = [Number(query.get("x") ?? COLS / 2), Number(query.get("y") ?? ROWS / 2)];
+let zoom = Number(query.get("zoom") ?? 1);
+const measures = {};
+
+const dprNow = () => window.devicePixelRatio || 1;
+function viewNow() {
+  const fit = Math.min(groundCanvas.width / COLS, groundCanvas.height / ROWS);
+  const scale = fit * zoom;
+  return { scale, x: center[0] - groundCanvas.width / scale / 2, y: center[1] - groundCanvas.height / scale / 2 };
+}
+
+function generate() {
+  const started = performance.now();
+  world = generateWorld({ seed, shape: state.forma, sea: state.mar, mountains: state.montanhas, climate: state.clima });
+  measures.generate = Math.round(performance.now() - started);
+  picked = null;
+  dress();
+}
+/** Só o estilo mudou: a terra é a mesma. */
+function dress() {
+  ground.setWorld(world, state.estilo);
+  ask();
+}
+
+let asked = false;
+function ask() {
+  if (asked) return;
+  asked = true;
+  requestAnimationFrame(() => {
+    asked = false;
+    draw();
+  });
+}
+function draw() {
+  const view = viewNow();
+  const started = performance.now();
+  ground.draw(view);
+  MUNDO_DESENHO.drawOverlay(marks, world, view, dprNow(), { style: state.estilo, names: state.nomes === "1", pins: state.marcadores === "1", gm: state.quem === "mestre", picked });
+  measures.draw = Math.round(performance.now() - started);
+  showCard(view);
+  document.getElementById("info").textContent = `Semente ${seed} · gerar ${measures.generate} ms · traços ${measures.draw} ms por mudança de visão`;
+}
+
+function showCard(view) {
+  const visible = picked && state.marcadores === "1" && (state.quem === "mestre" || picked.shared);
+  card.hidden = !visible;
+  if (!visible) return;
+  const gm = state.quem === "mestre";
+  card.replaceChildren();
+  const add = (tag, text) => {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    card.append(element);
+  };
+  add("strong", picked.text);
+  if (gm) add("span", `Cena: ${picked.scene}`);
+  if (picked.journal && picked.shared) add("span", `Diário: ${picked.journal}`);
+  if (gm) add("span", picked.shared ? "Os jogadores veem" : "Só você vê");
+  if (gm) add("button", "Ir para a cena");
+  const dpr = dprNow();
+  const x = ((picked.x - view.x) * view.scale) / dpr;
+  const y = ((picked.y - view.y) * view.scale) / dpr;
+  card.style.left = `${Math.max(8, Math.min(wrap.clientWidth - 270, x + 20))}px`;
+  card.style.top = `${Math.max(8, Math.min(wrap.clientHeight - 170, y - 70))}px`;
+}
+
+function resize() {
+  const photo = document.body.classList.contains("photo");
+  const width = photo ? window.innerWidth : wrap.clientWidth;
+  const height = photo ? window.innerHeight : Math.min(Math.round((width * ROWS) / COLS), Math.max(420, window.innerHeight - wrap.getBoundingClientRect().top - window.scrollY - 16));
+  wrap.style.height = `${height}px`;
+  for (const canvas of [groundCanvas, marksCanvas]) {
+    canvas.width = Math.round(width * dprNow());
+    canvas.height = Math.round(height * dprNow());
+  }
+  ask();
+}
+
+const REGENERATE = ["forma", "mar", "montanhas", "clima"];
+for (const name of Object.keys(state)) {
+  const buttons = [...document.querySelectorAll(`#${name} button`)];
+  const mark = () => buttons.forEach((button) => button.classList.toggle("on", button.dataset.v === state[name]));
+  mark();
+  buttons.forEach((button) => (button.onclick = () => {
+    state[name] = button.dataset.v;
+    mark();
+    if (REGENERATE.includes(name)) generate();
+    else if (name === "estilo") dress();
+    else ask();
+  }));
+}
+document.getElementById("variar").onclick = () => { seed = Math.floor(Math.random() * 100000); generate(); };
+document.getElementById("tudo").onclick = () => { zoom = 1; center = [COLS / 2, ROWS / 2]; ask(); };
+
+/** Ponto do mundo embaixo do ponteiro. */
+function pointAt(event) {
+  const rect = wrap.getBoundingClientRect();
+  const view = viewNow();
+  return [view.x + ((event.clientX - rect.left) * dprNow()) / view.scale, view.y + ((event.clientY - rect.top) * dprNow()) / view.scale];
+}
+let drag = null;
+wrap.addEventListener("pointerdown", (event) => {
+  if (card.contains(event.target)) return;
+  drag = { x: event.clientX, y: event.clientY, moved: false };
+  wrap.setPointerCapture(event.pointerId);
+});
+wrap.addEventListener("pointermove", (event) => {
+  if (!drag) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+  const { scale } = viewNow();
+  center = [center[0] - (dx * dprNow()) / scale, center[1] - (dy * dprNow()) / scale];
+  drag = { x: event.clientX, y: event.clientY, moved: true };
+  ask();
+});
+wrap.addEventListener("pointerup", (event) => {
+  if (drag && !drag.moved) {
+    const [x, y] = pointAt(event);
+    const unit = (12.5 * dprNow()) / viewNow().scale;
+    picked = world.pins.find((pin) => (state.quem === "mestre" || pin.shared) && Math.abs(pin.x - x) < unit && y < pin.y + unit * 0.3 && y > pin.y - unit * 2.4) ?? null;
+    ask();
+  }
+  drag = null;
+});
+wrap.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const before = pointAt(event);
+  zoom = Math.max(1, Math.min(14, zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  const after = pointAt(event);
+  center = [center[0] + before[0] - after[0], center[1] + before[1] - after[1]];
+  ask();
+}, { passive: false });
+window.addEventListener("resize", resize);
+
+generate();
+resize();
+</script>
+</body>
+</html>
