@@ -43,6 +43,13 @@ describe("ferramenta Navio: girar e trocar o tamanho", () => {
     assert.deepEqual([large.size, large.col, large.row], ["large", 20, 10.5]);
   });
 
+  it("o galeão (24 casas por 5 fileiras) encaixa como a escuna grande, e trocar de navio mantém o lugar", () => {
+    assert.deepEqual(snapShip({ ...schooner, kind: "galleon", col: 20.3, row: 10.8 }, false), { col: 20, row: 10.5 });
+    assert.deepEqual(refitShip(schooner, { kind: "galleon" }), { kind: "galleon" });
+    const small: Ship = { ...schooner, size: "small", row: 11 };
+    assert.deepEqual(refitShip(small, { kind: "galleon", size: "large" }), { kind: "galleon", size: "large", row: 11.5 });
+  });
+
   it("navio posto livre fica onde está, e só vai o que mudou", () => {
     const loose = { ...schooner, col: 20.37 };
     assert.deepEqual(refitShip(loose, { rotation: 90 }), { rotation: 90 });

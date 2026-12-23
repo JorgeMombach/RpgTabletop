@@ -1,4 +1,4 @@
-import { SHIP_HULLS, shipAt, type MapQuality, type Ship } from "@rpg/shared";
+import { shipAt, shipDeckHeight, shipHull, type MapQuality, type Ship, type ShipPlace } from "@rpg/shared";
 import {
   bindTextures,
   createTexture,
@@ -16,13 +16,13 @@ import {
 import { faceLight, SCENE_LIGHT, type SceneLight } from "../ground/sceneLight";
 import { FULLSCREEN_VERTEX } from "../ground/terrainShader";
 import {
-  SHIP_BOX,
-  SHIP_DECK_HEIGHT,
   SHIP_FAR_POINTS,
   SHIP_PIECES,
   shipBakeRows,
   shipBakeSize,
   shipBounds,
+  shipBox,
+  shipDrawn,
   shipLookKey,
   shipNear,
   shipPointsFor,
@@ -59,13 +59,13 @@ interface BakedShape {
   /** Linhas prontas; vale para desenhar quando chega a `height`. */
   rows: number;
   /** Quem usa a forma (para achar o tamanho e a semente ao assar). */
-  ship: Pick<Ship, "size" | "seed">;
+  ship: Pick<Ship, "kind" | "size" | "seed">;
   piece: ShipPiece;
 }
 
 /** Um navio com a forma pronta de uma das peças. */
 interface ReadyPiece {
-  ship: Pick<Ship, "size" | "col" | "row" | "rotation">;
+  ship: ShipPlace;
   baked: BakedShape;
 }
 
@@ -129,14 +129,15 @@ export class ShipPass {
 
   /** Navios da cena. As formas que ninguém mais usa saem da memória da placa. */
   setShips(ships: Ship[]) {
-    this.ships = ships;
+    this.ships = ships.filter(shipDrawn);
     this.version++;
     this.release(null);
   }
 
   /** Altura do convés no ponto (casas acima do chão do relevo); fora dos navios, 0. */
   deckHeight(x: number, y: number): number {
-    return shipAt(this.ships, { x, y }) ? SHIP_DECK_HEIGHT : 0;
+    const ship = shipAt(this.ships, { x, y });
+    return ship ? shipDeckHeight(ship, { x, y }) : 0;
   }
 
   /** Algum navio chega a menos de `radius` casas do ponto. */
@@ -223,9 +224,17 @@ export class ShipPass {
           if (this.complete(key)) continue;
           const started = this.shapes.get(key);
           if (started) return started;
-          const { width, height } = shipBakeSize(ship.size, value);
+          const { width, height } = shipBakeSize(ship, value);
           const texture = () => createTexture(gl, () => gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height), gl.LINEAR, gl.CLAMP_TO_EDGE);
-          const baked: BakedShape = { shape: texture(), slope: texture(), width, height, rows: 0, ship: { size: ship.size, seed: ship.seed }, piece };
+          const baked: BakedShape = {
+            shape: texture(),
+            slope: texture(),
+            width,
+            height,
+            rows: 0,
+            ship: { kind: ship.kind, size: ship.size, seed: ship.seed },
+            piece,
+          };
           this.shapes.set(key, baked);
           return baked;
         }
@@ -240,6 +249,7 @@ export class ShipPass {
    * leitura da imagem; `null` enquanto não fica pronta: quem pede tenta de novo.
    */
   pictureOf(look: ShipLook, art: ShipArt, blank: WebGLTexture): HTMLCanvasElement | null {
+    if (!shipDrawn(look)) return null;
     const { gl } = this;
     const key = shipLookKey(look);
     if (this.picture?.key !== key) {
@@ -261,8 +271,8 @@ export class ShipPass {
     const target = this.nextBake([look], [SHIP_FAR_POINTS]);
     if (target) this.bakeRows(target);
     if (target || !this.draws.get("color", () => DRAW_FRAGMENTS.color)) return null;
-    const { width, height } = shipBakeSize(look.size, SHIP_FAR_POINTS);
-    const { centerX, reachX, reachY } = SHIP_BOX[look.size];
+    const { width, height } = shipBakeSize(look, SHIP_FAR_POINTS);
+    const { centerX, reachX, reachY } = shipBox(look);
     const view: GroundView = {
       offsetX: 0,
       offsetY: 0,
@@ -274,7 +284,7 @@ export class ShipPass {
       height,
       pixelRatio: 1,
     };
-    const ship = { size: look.size, col: 0, row: 0, rotation: 0 };
+    const ship = { kind: look.kind, size: look.size, col: 0, row: 0, rotation: 0 };
     picture.asked = startImageRead(gl, width, height, () => {
       for (const piece of SHIP_PIECES) {
         const baked = this.shapes.get(shipShapeKey(look, piece, SHIP_FAR_POINTS));
@@ -291,7 +301,7 @@ export class ShipPass {
     const program = this.bakes.get(baked.piece, () => shipBakeFragment(baked.piece));
     if (!program) return;
     const rows = shipBakeRows(baked.width, baked.height, baked.rows);
-    const { centerX, reachX, reachY } = SHIP_BOX[baked.ship.size];
+    const { centerX, reachX, reachY } = shipBox(baked.ship);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.viewport(0, 0, baked.width, baked.height);
     gl.disable(gl.BLEND);
@@ -315,9 +325,9 @@ export class ShipPass {
   }
 
   /** Tamanho e semente, iguais no preparo e no desenho. */
-  private setShape(program: Program, ship: Pick<Ship, "size" | "seed">) {
+  private setShape(program: Program, ship: Pick<Ship, "kind" | "size" | "seed">) {
     const { gl } = this;
-    const { length, beam } = SHIP_HULLS[ship.size];
+    const { length, beam } = shipHull(ship);
     gl.uniform1f(uniformOf(gl, program, "uHalf"), length / 2);
     gl.uniform1f(uniformOf(gl, program, "uBeam"), beam);
     gl.uniform1f(uniformOf(gl, program, "uSeed"), (ship.seed % 997) + 0.5);
@@ -327,8 +337,8 @@ export class ShipPass {
   private readyPieces(piece: ShipPiece, view: GroundView): ReadyPiece[] {
     return this.onScreen(view, 0).flatMap((ship) => {
       const baked = piece === "rig" && !ship.rigging ? undefined : this.shapes.get(this.shown.get(`${ship.id}|${piece}`) ?? "");
-      // a forma guardada enquanto a nova é assada só serve no mesmo tamanho
-      return baked && baked.ship.size === ship.size ? [{ ship, baked }] : [];
+      // a forma guardada enquanto a nova é assada só serve no mesmo navio e tamanho
+      return baked && baked.ship.kind === ship.kind && baked.ship.size === ship.size ? [{ ship, baked }] : [];
     });
   }
 
@@ -361,7 +371,7 @@ export class ShipPass {
     gl.uniform1i(uniformOf(gl, program, "uHull"), piece === "hull" ? 1 : 0);
     gl.uniform1i(uniformOf(gl, program, "uShape"), 0);
     for (const { ship, baked } of list) {
-      const { centerX, reachX, reachY } = SHIP_BOX[ship.size];
+      const { centerX, reachX, reachY } = shipBox(ship);
       gl.uniform3f(uniformOf(gl, program, "uPlace"), ship.col, ship.row, (ship.rotation * Math.PI) / 180);
       gl.uniform1f(uniformOf(gl, program, "uCenterX"), centerX);
       gl.uniform2f(uniformOf(gl, program, "uReach"), reachX, reachY);

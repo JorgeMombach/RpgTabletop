@@ -1,4 +1,4 @@
-import { SHIP_HULLS, type MapQuality, type Ship, type ShipSize } from "@rpg/shared";
+import { SHIP_HULLS, shipHull, type MapQuality, type Ship, type ShipKind, type ShipPlace } from "@rpg/shared";
 
 /**
  * Medidas do desenho do navio (docs/design/navio.md), sem DOM nem WebGL (testado no servidor): a caixa assada de cada
@@ -12,14 +12,28 @@ export type ShipPiece = (typeof SHIP_PIECES)[number];
 /** Folga da caixa assada além da boca (casas): mesas das enxárcias, âncoras e a espuma. */
 const MARGIN = 0.42;
 
-/** Caixa assada (centro e meia medida, em casas do navio, proa em +x), a mesma nas duas peças. */
-export const SHIP_BOX: Record<ShipSize, { centerX: number; reachX: number; reachY: number }> = {
-  large: { centerX: 0.85, reachX: 8.75, reachY: SHIP_HULLS.large.beam + MARGIN },
-  small: { centerX: 0.35, reachX: 5.35, reachY: SHIP_HULLS.small.beam + MARGIN },
+interface ShipBox {
+  centerX: number;
+  reachX: number;
+  reachY: number;
+}
+
+/**
+ * Caixa assada (centro e meia medida, em casas do navio, proa em +x), a mesma nas duas peças. No galeão, a da mastreação,
+ * que contém a do casco: as vergas passam da borda; a bandeira e o gurupés, das pontas.
+ */
+const SHIP_BOXES: Record<ShipKind, { large: ShipBox; small?: ShipBox }> = {
+  schooner: {
+    large: { centerX: 0.85, reachX: 8.75, reachY: SHIP_HULLS.schooner.large.beam + MARGIN },
+    small: { centerX: 0.35, reachX: 5.35, reachY: 1.3 + MARGIN },
+  },
+  galleon: { large: { centerX: 1.15, reachX: 14.75, reachY: 3.95 } },
 };
 
-/** Altura do convés acima da linha d'água, em casas (`DECK_Z` do desenho). */
-export const SHIP_DECK_HEIGHT = 0.42;
+export const shipBox = ({ kind, size }: Pick<Ship, "kind" | "size">): ShipBox => SHIP_BOXES[kind][size] ?? SHIP_BOXES[kind].large;
+
+/** O galeão ainda não tem desenho na placa (fase 2 do galeão): até lá só a escuna é desenhada. */
+export const shipDrawn = (ship: Pick<Ship, "kind">) => ship.kind === "schooner";
 
 /**
  * Pontos assados por casa: de longe (sai primeiro, em poucos quadros, e não cintila com o mapa afastado) e de perto (a
@@ -36,8 +50,8 @@ export function shipPointsFor(pixelsPerCell: number, quality: MapQuality): numbe
 }
 
 /** Tamanho da textura assada (px). */
-export function shipBakeSize(size: ShipSize, points: number): { width: number; height: number } {
-  const { reachX, reachY } = SHIP_BOX[size];
+export function shipBakeSize(ship: Pick<Ship, "kind" | "size">, points: number): { width: number; height: number } {
+  const { reachX, reachY } = shipBox(ship);
   return { width: Math.ceil(reachX * 2 * points), height: Math.ceil(reachY * 2 * points) };
 }
 
@@ -64,12 +78,14 @@ export type ShipLook = Pick<Ship, "kind" | "size" | "seed" | "rigging">;
 export const shipLookKey = (look: ShipLook) => `${look.kind}|${look.size}|${look.seed}|${look.rigging}`;
 
 /** Lugar da alça de giro, em casas do centro: à frente do gurupés ou, sem os mastros (ele some junto), da proa. */
-export const shipHandleReach = ({ size, rigging }: Pick<Ship, "size" | "rigging">) =>
-  rigging ? SHIP_BOX[size].centerX + SHIP_BOX[size].reachX + 0.5 : SHIP_HULLS[size].length / 2 + 1;
+export function shipHandleReach(ship: Pick<Ship, "kind" | "size" | "rigging">): number {
+  const { centerX, reachX } = shipBox(ship);
+  return ship.rigging ? centerX + reachX + 0.5 : shipHull(ship).length / 2 + 1;
+}
 
 /** Caixa do navio no mapa (casas), já girada, com `margin` casas em volta. */
-export function shipBounds(ship: Pick<Ship, "size" | "col" | "row" | "rotation">, margin = 0): { left: number; top: number; right: number; bottom: number } {
-  const { centerX, reachX, reachY } = SHIP_BOX[ship.size];
+export function shipBounds(ship: ShipPlace, margin = 0): { left: number; top: number; right: number; bottom: number } {
+  const { centerX, reachX, reachY } = shipBox(ship);
   const angle = (ship.rotation * Math.PI) / 180;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const middleX = ship.col + centerX * cos;
@@ -80,8 +96,8 @@ export function shipBounds(ship: Pick<Ship, "size" | "col" | "row" | "rotation">
 }
 
 /** O navio chega a menos de `radius` casas do ponto (a luz de uma tocha ali pode ter sombra dele). */
-export function shipNear(ship: Pick<Ship, "size" | "col" | "row" | "rotation">, x: number, y: number, radius: number): boolean {
-  const { centerX, reachX, reachY } = SHIP_BOX[ship.size];
+export function shipNear(ship: ShipPlace, x: number, y: number, radius: number): boolean {
+  const { centerX, reachX, reachY } = shipBox(ship);
   const angle = (ship.rotation * Math.PI) / 180;
   const along = (x - ship.col) * Math.cos(angle) + (y - ship.row) * Math.sin(angle) - centerX;
   const across = (y - ship.row) * Math.cos(angle) - (x - ship.col) * Math.sin(angle);

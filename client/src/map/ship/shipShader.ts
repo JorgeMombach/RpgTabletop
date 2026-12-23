@@ -1,9 +1,10 @@
+import { SCHOONER_DECK_HEIGHT } from "@rpg/shared";
 import { NO_UNROLL } from "../ground/glKit";
 import { HEIGHT_CODE } from "../ground/heightCode";
 import { PROP_NOISE } from "../props/propShader";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "../props/propShapes";
 import { PROP_SHAPE_HELPERS_2_18 } from "../props/propShapesNew";
-import { SHIP_DECK_HEIGHT, type ShipPiece } from "./shipLayout";
+import type { ShipPiece } from "./shipLayout";
 import { SHIP_COMMON, SHIP_HULL_SHAPE, SHIP_RIG_SHAPE, SHIP_TRIM } from "./shipShapes";
 
 /**
@@ -298,7 +299,7 @@ ${HEIGHT_CODE}
 ${PROP_NOISE}
 ${PROP_MATERIAL_GLSL}
 ${SHIP_TRIM}
-const float DECK = ${SHIP_DECK_HEIGHT.toFixed(2)};
+const float DECK = ${SCHOONER_DECK_HEIGHT.toFixed(2)};
 void main() {
   vec4 shape = textureLod(uShape, vBaked, 0.0);
   float sd = (shape.r - 0.5) / 2.0, h = shape.g * 4.0;

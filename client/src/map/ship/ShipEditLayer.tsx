@@ -5,7 +5,7 @@ import { useApp } from "../../store";
 import { GroundRenderer } from "../ground/GroundRenderer";
 import { useGroundOutputs } from "../ground/groundOutputs";
 import { ShipFlat } from "./ShipLayer";
-import { SHIP_BOX, shipHandleReach, shipLookKey, type ShipLook } from "./shipLayout";
+import { shipBox, shipHandleReach, shipLookKey, type ShipLook } from "./shipLayout";
 import { cancelShip, commitShipDraft, shipToPlace, turnShip, useShipDraft } from "./shipTool";
 
 type Grid = Pick<MapConfig, "cellPx" | "offsetX" | "offsetY">;
@@ -42,7 +42,7 @@ function ShipGhost({ ship, grid, scale }: { ship: Omit<Ship, "id">; grid: Grid; 
   const picture = useShipPicture(ship);
   if (!GroundRenderer.supported() || groundFailed) return <ShipFlat ship={ship} grid={grid} scale={scale} opacity={PREVIEW_OPACITY} />;
   if (!picture) return null;
-  const { centerX, reachX, reachY } = SHIP_BOX[ship.size];
+  const { centerX, reachX, reachY } = shipBox(ship);
   return (
     <KImage
       image={picture}
