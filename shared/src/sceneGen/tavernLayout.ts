@@ -1,4 +1,5 @@
 import type { GridPos } from "../types";
+import { OUTSIDE, PORCH } from "./building";
 import type { TavernPlace } from "./furniture";
 import type { Level } from "./options";
 import { roundToCent } from "./placement";
@@ -28,9 +29,7 @@ export interface TavernLevels {
   mess: Level;
 }
 
-/** Região de cada casa: o pátio (fora do prédio), a varanda, o salão e, de `FIRST_ROOM` em diante, um cômodo cada. */
-export const OUTSIDE = 0;
-export const PORCH = -2;
+/** Região de cada casa: fora do prédio (`OUTSIDE`), a varanda (`PORCH`), o salão e, de `FIRST_ROOM` em diante, um cômodo cada. */
 export const HALL = 1;
 const FIRST_ROOM = 2;
 

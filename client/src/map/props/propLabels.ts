@@ -66,4 +66,11 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
   cactus: "props.cactus",
   dryBush: "props.dryBush",
   carcass: "props.carcass",
+  wheat: "props.wheat",
+  corn: "props.corn",
+  vegetables: "props.vegetables",
+  haystack: "props.haystack",
+  hayBales: "props.hayBales",
+  trough: "props.trough",
+  scarecrow: "props.scarecrow",
 };

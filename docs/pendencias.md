@@ -54,7 +54,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](t
 - [ ] Na sombra da ponte, o chão é lido no pixel e não no ponto da ponte que tapa o sol: em chão irregular, o comprimento da sombra erra um pouco (`bridgeShader.ts`, laço da sombra).
 - [ ] A ponte de pedra compila em ~3 s na placa integrada (o calçamento aparece no tabuleiro e na cabeceira: duas cópias do voronoi). **Atualização (B-45):** a compilação é em paralelo e não para a tela; o tranco de ~4 s era o primeiro desenho em duas saídas, resolvido. Falta só encurtar a espera da ponte aparecer (~4 s no notebook).
 
-- [ ] O relevo também desenha em duas saídas (`reliefShader.ts`, `outA`/`outB`; `reliefPass.ts`): pela causa achada no B-45, o primeiro desenho dele deve parar a tela pelo tempo de uma compilação. Medir no build (página recém-aberta, primeiro morro) e, se passar de ~0,5 s, separar em dois programas como no B-45. Achado no B-45 (2026-12-22).
+- [ ] O relevo também desenha em duas saídas (`reliefShader.ts`, `outA`/`outB`; `reliefPass.ts`): pela causa achada no B-45, o primeiro desenho dele deve parar a tela pelo tempo de uma compilação. Medir no build (página recém-aberta, primeiro morro) e, se passar de ~0,5 s, separar em dois programas como no B-45. Achado no B-45 (2026-12-22). **Reforço (2026-12-23):** a mesma causa nos objetos foi resolvida com um programa só, de uma saída, desenhado duas vezes (`uOutput` em `propShader.ts`): não dobra a compilação, e serve de modelo aqui.
 
 ### Pisos ([docs/design/pisos.md](design/pisos.md))
 - [ ] Piso pintado atrás de porta secreta mostra o formato da sala sem névoa (vai inteiro para os jogadores, como terreno e relevo).

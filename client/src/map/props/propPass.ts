@@ -32,14 +32,22 @@ import {
   type PropSlot,
 } from "./propLayout";
 import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
-import { FLOATING_KINDS, PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
+import {
+  BAKE_SHAPE,
+  BAKE_SLOPE,
+  FLOATING_KINDS,
+  PROP_DRAW_FRAGMENT,
+  PROP_DRAW_VERTEX,
+  PROP_EXTENTS,
+  PROP_HEIGHT_FRAGMENT,
+  propBakeFragment,
+  SHAPED_KINDS,
+  SWAYING_KINDS,
+} from "./propShader";
 import { waterProbe } from "../terrain/drownedPlants";
 
 /** Tipos que saem da placa de vídeo (todos; o desenho do Konva fica só sem WebGL 2). */
 export const GPU_PROP_KINDS: ReadonlySet<PropKind> = SHAPED_KINDS;
-
-/** Plantas que balançam com o vento (o chão pede quadros com elas na cena). */
-const SWAYING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["tree", "pine", "bush", "palm", "tallGrass", "flowers"]);
 
 /** Lado do atlas e camadas: 1 de lugares pequenos e 2 de grandes (2 × 4 bytes por ponto ≈ 96 MB na placa). */
 const ATLAS = 2048;
@@ -369,9 +377,6 @@ export class PropPass {
   private bakeOne(program: Program, slot: PropSlot, seed: number, rotation: number) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.shapeTexture, 0, slot.layer);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, this.slopeTexture, 0, slot.layer);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     gl.viewport(slot.x, slot.y, slot.side, slot.side);
     gl.disable(gl.BLEND);
     gl.useProgram(program.program);
@@ -384,9 +389,15 @@ export class PropPass {
     // o triângulo da tela inteira, no lugar (o vertex padrão lê o atributo 0)
     gl.bindVertexArray(null);
     useVertices(gl, this.triangle);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, null, 0, 0);
+    // um desenho para cada textura: os dois num só paravam a tela no primeiro objeto de cada tipo (propShader.ts)
+    for (const [output, texture] of [
+      [BAKE_SHAPE, this.shapeTexture],
+      [BAKE_SLOPE, this.slopeTexture],
+    ] as const) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, texture, 0, slot.layer);
+      gl.uniform1i(uniformOf(gl, program, "uOutput"), output);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
   }
 
   /**

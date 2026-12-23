@@ -30,6 +30,7 @@ export const DEV_SCENES = [
   "taverna-moveis",
   "navio",
   "deserto-objetos",
+  "fazenda-objetos",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
@@ -169,6 +170,35 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
       ["bones", 17],
     ] as const)
       await must("prop:add", { kind, col, row: 10, seed: 5 });
+  },
+  // B-68: os objetos da fazenda; em cima, dois campos de faixas encostadas (deitadas e em pé), como o gerador planta
+  "fazenda-objetos": async () => {
+    await rect("grass", [0, 0], [24, 16]);
+    await rect("dirt", [1, 1], [23, 6]);
+    for (let row = 0; row < 4; row++)
+      for (let strip = 0; strip < 3; strip++) {
+        await must("prop:add", { kind: "wheat", col: 2.5 + strip * 2, row: 2 + row, seed: 11 + ((row + strip) % 4) * 5, rotation: 0 });
+        await must("prop:add", { kind: "corn", col: 9.5 + strip * 2, row: 2 + row, seed: 12 + ((row + strip) % 4) * 5, rotation: 0 });
+      }
+    for (let strip = 0; strip < 2; strip++)
+      for (let column = 0; column < 3; column++) {
+        await must("prop:add", { kind: "wheat", col: 16 + column, row: 2.5 + strip * 2, seed: 11 + ((column + strip) % 4) * 5, rotation: 90 });
+        await must("prop:add", { kind: "corn", col: 20 + column, row: 2.5 + strip * 2, seed: 12 + ((column + strip) % 4) * 5, rotation: 90 });
+      }
+    for (let copy = 0; copy < 4; copy++) {
+      await must("prop:add", { kind: "vegetables", col: 2.5 + copy * 2, row: 8, seed: 20 + copy, rotation: 0 });
+      await must("prop:add", { kind: "haystack", col: 11.5 + copy * 3, row: 8.2, seed: 31 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "hayBales", col: 2.5 + copy * 2.6, row: 11, seed: 41 + copy * 3, rotation: [0, 45, 90, 180][copy] });
+      await must("prop:add", { kind: "trough", col: 13 + copy * 2.8, row: 11, seed: 51 + copy * 3, rotation: [0, 45, 90, 180][copy] });
+      await must("prop:add", { kind: "scarecrow", col: 2.5 + copy * 2.6, row: 14.4, seed: 61 + copy * 3, rotation: 0 });
+    }
+    for (const [kind, col] of [
+      ["barrel", 13],
+      ["cart", 16],
+      ["crates", 19],
+      ["well", 22],
+    ] as const)
+      await must("prop:add", { kind, col, row: 14, seed: 5 });
   },
   // B-28, fechamento: todos os objetos de antes uma vez e os 22 da 2.18 oito vezes cada (barcos e destroços na água, o
   // resto em terra), em giros sorteados (cada giro de um em pé é uma forma assada à parte), ao entardecer. Para medir.

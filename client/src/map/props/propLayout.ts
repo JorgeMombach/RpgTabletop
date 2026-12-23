@@ -75,6 +75,14 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   cactus: 1.25,
   dryBush: 0.85,
   carcass: 1.7,
+  // 2.20 (B-68), fazenda (docs/design/objetos-fazenda-teste.html)
+  wheat: 1.3,
+  corn: 1.65,
+  vegetables: 1.15,
+  haystack: 1.1,
+  hayBales: 1.05,
+  trough: 1.05,
+  scarecrow: 1.0,
 };
 
 /**
@@ -149,6 +157,14 @@ export const PROP_CAST: Record<PropKind, number> = {
   cactus: 1.7,
   dryBush: 0.45,
   carcass: 1.0,
+  // 2.20 (B-68), fazenda
+  wheat: 0.85,
+  corn: 1.4,
+  vegetables: 0.28,
+  haystack: 1.35,
+  hayBales: 0.9,
+  trough: 0.5,
+  scarecrow: 1.75,
 };
 
 /**
@@ -477,6 +493,13 @@ export const UPRIGHT_KINDS = [
   // 2.20 (B-68): deserto (o arbusto seco é visto de cima, como o verde)
   "cactus",
   "carcass",
+  // fazenda (a horta é baixa, vista de cima)
+  "wheat",
+  "corn",
+  "haystack",
+  "hayBales",
+  "trough",
+  "scarecrow",
 ] as const satisfies readonly PropKind[];
 export type UprightKind = (typeof UPRIGHT_KINDS)[number];
 const UPRIGHT_SET: ReadonlySet<PropKind> = new Set<PropKind>(UPRIGHT_KINDS);

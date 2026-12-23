@@ -119,6 +119,13 @@ const ROOM: Record<PropKind, number> = {
   cactus: 0.45,
   dryBush: 0.45,
   carcass: 1.3,
+  wheat: 1,
+  corn: 1,
+  vegetables: 1,
+  haystack: 0.85,
+  hayBales: 0.85,
+  trough: 0.75,
+  scarecrow: 0.4,
 };
 
 /** Aleatório com semente (a mesma pincelada sai igual no protótipo). */

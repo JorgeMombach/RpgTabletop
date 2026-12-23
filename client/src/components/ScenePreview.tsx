@@ -50,6 +50,7 @@ const GROUND_COLORS: Record<GroundKind, string> = {
   grassDry: "#7D7A45",
   dirt: "#5E4B37",
   sea: "#1E4A66",
+  dirtDark: "#46301F",
 };
 
 /** Cristas das dunas na prévia (o relevo é da pintura cara): sombra e luz, mais fortes quanto mais alta a duna. */
@@ -63,6 +64,10 @@ const BRIDGE_COLORS: Record<BridgeKind, string> = {
   stone: "#8A847A",
   rope: "#9C8457",
 };
+
+/** Plantações como faixas de 2 × 1 casas (com uma fresta entre elas), giradas como no mapa: o campo lê como campo. */
+const CROP_COLORS: Partial<Record<PropKind, string>> = { wheat: "#C49A3C", corn: "#6E8F35", vegetables: "#7FA05A" };
+const CROP_STRIP = { length: 1.94, width: 0.74 } as const;
 
 /**
  * Barcos e destroços como casco (meio comprimento e meia largura em casas, no
@@ -328,6 +333,16 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
         context.beginPath();
         context.ellipse(prop.col, prop.row, hull.length * prop.size, hull.beam * prop.size, (prop.rotation * Math.PI) / 180, 0, Math.PI * 2);
         context.fill();
+        continue;
+      }
+      const crop = CROP_COLORS[prop.kind];
+      if (crop) {
+        context.save();
+        context.translate(prop.col, prop.row);
+        context.rotate((prop.rotation * Math.PI) / 180);
+        context.fillStyle = crop;
+        context.fillRect(-CROP_STRIP.length / 2, -CROP_STRIP.width / 2, CROP_STRIP.length, CROP_STRIP.width);
+        context.restore();
         continue;
       }
       context.fillStyle = prop.blocks ? COLORS.blocking : COLORS.prop;

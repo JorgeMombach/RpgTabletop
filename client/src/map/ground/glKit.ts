@@ -33,14 +33,8 @@ export interface Program {
 /** Atributo de vértice de todos os programas do chão (fica sempre no lugar 0). */
 export const VERTEX_ATTRIBUTE = 0;
 
-/**
- * Uniform que nunca é preenchido (vale 0) para somar ao limite dos laços dos shaders: `k < 4 + uNoUnroll` dá as
- * mesmas voltas, mas o compilador não sabe o limite e não desenrola o laço. No Direct3D (Windows, pelo ANGLE) o
- * laço desenrolado copia o corpo a cada volta, e compilar a água levava ~13 s na placa integrada (medido em
- * 2026-11-19: água 13,6 s → 1,1 s; paredes ~1,2 → ~0,35 s; pisos ~2 → ~1,1 s), com a placa parada no meio.
- * Vai logo depois do `precision` de cada shader de fragmento.
- */
-export const NO_UNROLL = "uniform int uNoUnroll;";
+// num arquivo sem tipos do navegador: os testes do servidor importam os shaders dos objetos
+export { NO_UNROLL } from "./noUnroll";
 
 // Programa grande do chão escreve numa saída só (B-45). Com duas (`layout(location = 1) out`, desenhado com
 // `drawBuffers` de dois alvos), o ANGLE (Direct3D) monta o shader para a primeira saída ao compilar, em paralelo, e o

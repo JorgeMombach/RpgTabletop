@@ -816,6 +816,14 @@ export const PROP_KINDS = [
   "cactus",
   "dryBush",
   "carcass",
+  // 2.20 (B-68): fazenda; as três plantações são faixas de 2 × 1 casas que se encostam.
+  "wheat",
+  "corn",
+  "vegetables",
+  "haystack",
+  "hayBales",
+  "trough",
+  "scarecrow",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -891,14 +899,23 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   cactus: { above: false, blocks: false, foot: 0.3, size: 1 },
   dryBush: { above: false, blocks: false, foot: 0.35, size: 1 },
   carcass: { above: false, blocks: false, foot: 1, size: 1 },
+  // As faixas de plantação têm o pé da largura delas (uma casa): encostam lado a lado e de ponta a ponta.
+  wheat: { above: false, blocks: false, foot: 0.45, size: 1 },
+  corn: { above: false, blocks: false, foot: 0.45, size: 1 },
+  vegetables: { above: false, blocks: false, foot: 0.45, size: 1 },
+  haystack: { above: false, blocks: false, foot: 0.75, size: 1 },
+  hayBales: { above: false, blocks: false, foot: 0.7, size: 1 },
+  trough: { above: false, blocks: false, foot: 0.55, size: 1 },
+  scarecrow: { above: false, blocks: false, foot: 0.25, size: 1 },
 };
 
 /**
  * Tipos com desenhos de jeito diferente escolhidos pela semente (o desenho lê `semente % 997 % variações`): o balcão é
  * um pedaço de uma casa (0 = meio, 1 = ponta esquerda, 2 = ponta direita), a banqueta é alta (0) ou baixa (1) e a louça
- * vai na mesa redonda (0), na comprida (1) ou no balcão (2), na altura do tampo de cada um.
+ * vai na mesa redonda (0), na comprida (1) ou no balcão (2), na altura do tampo de cada um. A horta tem repolhos (0) ou
+ * abóboras (1).
  */
-export const PROP_VARIANTS: Partial<Record<PropKind, number>> = { counter: 3, stool: 2, tableware: 3 };
+export const PROP_VARIANTS: Partial<Record<PropKind, number>> = { counter: 3, stool: 2, tableware: 3, vegetables: 2 };
 
 /**
  * Objeto no mapa (mestre): centro em casas (centésimos), tamanho (escala do desenho), giro em graus (0–359) e a

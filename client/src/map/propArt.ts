@@ -824,6 +824,13 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   cactus: marker("#3f6b35"),
   dryBush: marker("#a08a5c"),
   carcass: marker("#d8d0b8"),
+  wheat: marker("#c9a243"),
+  corn: marker("#5f8a35"),
+  vegetables: marker("#6f9a45"),
+  haystack: marker("#cfae55"),
+  hayBales: marker("#c4a04a"),
+  trough: marker("#7a5836"),
+  scarecrow: marker("#a5562f"),
 };
 
 /** Desenha o objeto em volta de (0, 0); `c` = lado da casa já com o tamanho do objeto. */

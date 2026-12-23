@@ -195,6 +195,19 @@ describe("objetos no mapa", () => {
     assert.equal(props()[2].rotation, 90);
   });
 
+  it("2.20, fazenda: plantação, feno, cocho e espantalho entram no chão, sem tapar a visão, e giram", async () => {
+    const { g } = await setup();
+    const kinds = ["wheat", "corn", "vegetables", "haystack", "hayBales", "trough", "scarecrow"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 3, row: 1 })) }));
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
+    assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
+    assert.ok((await act(g, "prop:update", { id: ids[1], rotation: 90 })).ok);
+    assert.equal(props()[1].rotation, 90);
+  });
+
   it("mexer: lugar, tamanho, giro, semente, camada e bloqueio; valor inválido não muda nada", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "prop:add", { kind: "crate", col: 1, row: 1 }));
