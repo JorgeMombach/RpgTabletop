@@ -138,7 +138,7 @@ Aprovadas em 2026-12-22, todas como recomendado.
 
 # O galeão (desenho aprovado em 2026-12-23)
 
-Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato e o servidor (fase 1), o desenho no mapa (fase 2) e a ferramenta (fase 3) estão feitos; falta a medição (fase 4). Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
+Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato e o servidor (fase 1), o desenho no mapa (fase 2), a ferramenta (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
 
 ## O que é
 
@@ -203,6 +203,26 @@ Medido na página com o de 22 casas (o de 24 dá 38,8 MB, pela conta das textura
 - **Sombra das vergas à parte:** o mapa de alturas guarda uma altura por ponto, e uma verga alta viraria parede até o convés. Só os mastros entram nele; vergas, velas e cabos fazem sombra por planos de altura, como na página aprovada (`drawRigShadows`). A luz das tochas ignora vergas e velas.
 - **Correção na forma:** a espuma saía cortada em linha reta em volta dos canhões, também na página. A folga em volta do casco passou de 0,32 para 0,6 casa.
 
+## Medidas no app (fase 4, 2026-12-23)
+
+Mesmo teste das escunas: notebook com placa integrada, build, 1600 × 900, painel à vista e página em foco, duas voltas sem navio e duas com quatro. Quadros por segundo e p95 (as duas voltas):
+
+| | Automática, sem | Automática, 4 galeões | Automática, 2 e 2 | Nítida (100%), sem | Nítida (100%), 4 galeões |
+|---|---|---|---|---|---|
+| Parado, mapa inteiro | 58–60 · 17 ms | 60 · 17 ms | 60 · 17 ms | 58–60 · 17 ms | 60 · 17 ms |
+| Arrastar, mapa inteiro | 57–59 · 17 ms | 59 · 17 ms | 58–59 · 17 ms | 48–51 · 33 ms | 49–50 · 50 ms |
+| Zoom, mapa inteiro | 56–58 · 17 ms | 59–60 · 17 ms | 59 · 17 ms | 53–57 · 17–33 ms | 53–56 · 17 ms |
+| Parado, de perto | 40–60 · 17–34 ms | 58–60 · 17 ms | 58–60 · 17 ms | 33–60 · 17–50 ms | 30–31 · 50 ms |
+| Arrastar, de perto | 49–52 · 33–50 ms | 45–51 · 50 ms | 49–51 · 33–50 ms | 20 · 167–183 ms | 18–21 · 183–200 ms |
+| Zoom, de perto | 50–52 · 33–50 ms | 43–51 · 34–51 ms | 48–50 · 33–50 ms | 15–16 · 150 ms | 14–19 · 150–183 ms |
+
+- **O que fica fora da régua já fica sem navio:** arrastar e dar zoom de perto nesta cena pesada. Com a mesma resolução (segunda volta), arrastar de perto vai de 52 para 51 fps com quatro galeões. Logo depois de eles chegarem (primeira volta), de 49 para 45.
+- **Não é piora do código:** de manhã esse trecho dava 60 fps sem navio. O build de antes do galeão, medido de novo no mesmo dia, deu 52–54, e o atual, com escunas, 51–54. A causa da diferença entre as horas não foi procurada.
+- **Custo do desenho, na Nítida:** mastreação 3,5 a 3,8 ms e espuma ~2 ms com quatro galeões, contra ~3 e ~2 ms com quatro escunas.
+- **Ferramenta aberta:** prévia do galeão seguindo o mouse e galeão arrastado a 60 fps, p95 17 ms.
+- **Chegada:** o primeiro galeão dá um quadro de 150 a 167 ms na página recém-aberta, também com a compilação a frio; os outros três, postos juntos, 33 a 134 ms. Pela ferramenta, a frio, na mesa vazia: pior quadro de 152 ms. A espera acima de 5 s vista na fase 3 era do painel do navegador escondido.
+- **Demora a aparecer:** a frio, abrindo a ferramenta e pondo o galeão em seguida, o último trabalho da placa terminou ~9 s depois do clique, em segundo plano, com o mapa respondendo. Depois da primeira vez o navegador guarda o que compilou.
+
 ## O que muda no contrato
 
 | Hoje | Com o galeão |
@@ -241,6 +261,6 @@ Respondidas em 2026-12-23.
 ## Fases do galeão, depois da aprovação
 
 1. **Feita (2026-12-23):** contrato e servidor. Tipo `galleon`, `SHIP_HULLS` por tipo, `shipHull` e `shipSizes`, `shipDeckHeight` com castelos, escadas e beque, contorno; testes de arquivo só com escunas, do galeão pequeno recusado e da moldura ao trocar de navio; complemento do ADR-26. O beque conta como casco (a 0,4): quem pousa ali não respinga.
-2. **Desenho no mapa:** gerar as formas (`navio-gerar.cjs`), casco em duas metades, caixa e nitidez por peça, alturas dos castelos na luz, token, objeto e tocha em cada andar; teto de memória. Fotos para o dono.
-3. **Ferramenta:** seletor *Navio* com o galeão, prévia, encaixe com 5 fileiras, textos nos três idiomas.
-4. **Medição** na placa alvo, com a máquina livre: `rpgBench.ships()` com quatro galeões e com frota mista.
+2. **Feita (2026-12-23):** desenho no mapa. Gerar as formas (`navio-gerar.cjs`), casco em duas metades, caixa e nitidez por peça, alturas dos castelos na luz, token, objeto e tocha em cada andar; teto de memória. Fotos para o dono.
+3. **Feita (2026-12-23):** ferramenta. Seletor *Navio* com o galeão, prévia, encaixe com 5 fileiras, textos nos três idiomas.
+4. **Feita (2026-12-23):** medição na placa alvo (*Medidas no app*, acima). Nada precisou mudar; o limite de 4 fica.
