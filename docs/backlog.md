@@ -50,7 +50,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Notas:** o dono aprovou o caminho em 2026-12-23 e quer a casa com o mesmo comportamento da muralha: ela se vê, mas não se vê através dela.
   - **Muralha conferida (2026-12-23, `sightCells` nas cenas *Portões* médias, 3 níveis de muralha):** já tapa a visão. Longe do portão, quem está fora não vê a cidade. Em frente ao portão, com as folhas de madeira abertas, vê só o cone que passa por ele, porque a grade de ferro deixa ver mesmo fechada; com as folhas fechadas, não vê nada da cidade. As ameias deixam ver de propósito (as torres e a passarela). Não mudar isso; vale um teste que garanta.
 
-### B-76 — Objetos por categoria (M) · feito, na branch `claude/b76-categorias-5ced18`
+### B-76 — Objetos por categoria (M) · feito, na `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 77 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.
 - **Proposta (a validar com o dono):** separar por assunto, por exemplo *Natureza*, *Fazenda*, *Taverna e casa*, *Cidade e guarda*, *Masmorra e ruína*, *Barcos e água*, com um campo de busca no alto do painel.
 - **Perguntas para o desenho:** abas, filtro ou seções que abrem e fecham; um objeto pode estar em mais de uma categoria (o barril serve na taverna e no barco); vale ter *Usados há pouco*; a categoria aparece também na busca Ctrl+K.
@@ -60,7 +60,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Notas:** é o mesmo tipo de problema do B-71 (menus mais simples); dá para fazer sozinho ou junto. Só muda a escolha na tela: objetos já postos e arquivos de sessão ficam iguais.
   - **Desenho aprovado (2026-12-23):** forma A, botões com nome, com sete categorias. O dono aprovou a forma e mandou seguir; as outras recomendações (um objeto em uma categoria só, *Usados há pouco*, categoria no Ctrl+K, tudo guardado no navegador) foram feitas como propostas. Ver [design/objetos.md](design/objetos.md) (*Categorias do painel*) e a página `docs/design/objetos-categorias-teste.html`.
   - **Feito (2026-12-23):** `propCategories.ts` (categoria obrigatória por tipo, busca, usados há pouco, leitura do guardado), `propCatalog.ts` (`localStorage`, chave `rpg.propCatalog`), `PropPicker.tsx` (o painel), `gameNames.ts` e `runCommand.ts` (Ctrl+K). Testes em `server/test/prop-categories.test.ts`. O ícone da louça, que saía quase vazio, foi corrigido em `propPass.ts`.
-  - **Painel aprovado pelo dono em 2026-12-23**, pelas fotos de antes e depois. Falta juntar na `feat/ajustes-2.20`.
+  - **Painel aprovado pelo dono em 2026-12-23**, pelas fotos de antes e depois; juntado na `feat/ajustes-2.20` no mesmo dia.
   - **Conferido no app:** nada rola em 1024 × 640 nos três idiomas, com ou sem objeto do mapa selecionado; celular emulado (375 px); teclado (Tab, setas, Esc); Ctrl+K abre a categoria certa. Leitor de tela: só os papéis e nomes no código, sem ouvir um de verdade.
 
 ### B-62 — Investigar: desempenho no celular (M) · possível na 2.20 (a confirmar com o dono)

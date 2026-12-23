@@ -22,11 +22,16 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Dezessete objetos novos:** cacto, arbusto seco e ossada grande (deserto); trigo, milho, horta, monte de feno, fardos de feno, cocho e espantalho (fazenda); barraca de feira, estandarte, cavalete de armas, balista e tronco (portões); chafariz e varal (cidade).
 - **Busca (Ctrl+K) acha os nomes do jogo:** efeitos da cena (leva a câmera até eles), itens e magias das fichas (abre a ficha de quem tem, na aba certa) e entradas do diário; para o mestre, também objetos, terrenos e pisos (a ferramenta já vem com ele escolhido) e criaturas do bestiário. O jogador só acha o que já pode ver.
 
+### Alterado
+
+- **Objetos por categoria:** o painel *Objetos* separa os 77 objetos em sete categorias, com busca e *Usados há pouco*. A busca Ctrl+K mostra a categoria e abre o painel nela.
+
 ### Corrigido
 
 - **Diário:** abrir outra entrada pela busca, com a janela do diário aberta, pergunta antes de descartar o que não foi salvo.
 - **Abertura da mesa:** abrir o app já numa cena com muitos tipos de objeto (fazenda, taverna) trava bem menos a tela.
 - **Arrastar o mapa de perto:** a travadinha ao soltar o mouse ou passar da borda já desenhada, mais forte em cenas com água, quase sumiu em todos os mapas.
+- **Objetos:** o ícone da *Louça* no painel saía quase vazio.
 
 ## [2.19.0] - 2026-12-22
 
