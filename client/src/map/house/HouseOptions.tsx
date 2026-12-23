@@ -1,4 +1,4 @@
-import { Box, Button, Group, SimpleGrid, Skeleton, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { Box, Button, Checkbox, Group, SimpleGrid, Skeleton, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconArrowBackUp, IconDice5, IconRotateClockwise, IconTrash } from "@tabler/icons-react";
 import { HOUSE_COVERS, HOUSE_MODELS, refitHouse, type House, type HouseCover, type HouseModel } from "@rpg/shared";
 import { memo, useEffect, useRef } from "react";
@@ -93,14 +93,14 @@ function ThumbPicker<Option extends string>(props: {
 }
 
 /**
- * Opções da ferramenta Casa (mestre, docs/design/gerador.md): formato, telhado, giro e *Variar* da próxima casa; com uma
+ * Opções da ferramenta Casa (mestre, docs/design/gerador.md): formato, telhado, giro, *Variar* e *Atrapalha a visão* da próxima casa; com uma
  * escolhida, os mesmos controles mudam a dela, e dá para apagá-la.
  */
 export const HouseOptions = memo(function HouseOptions({ selected }: { selected: House | null }) {
   const t = useT();
   const brush = useApp((s) => s.houseBrush);
   const undoCount = useMapUndo((s) => s.house);
-  const { model, cover } = selected ?? brush;
+  const { model, cover, blocks } = selected ?? brush;
   const setBrush = (changes: Partial<typeof brush>) => useApp.setState((s) => ({ houseBrush: { ...s.houseBrush, ...changes } }));
 
   function pickModel(next: HouseModel) {
@@ -110,6 +110,11 @@ export const HouseOptions = memo(function HouseOptions({ selected }: { selected:
   function pickCover(next: HouseCover) {
     setBrush({ cover: next });
     if (selected && selected.cover !== next) void updateHouse(selected, { cover: next });
+  }
+  /** Com uma casa escolhida, muda só ela: a próxima não deixa de tapar sem o mestre notar. */
+  function setBlocks(next: boolean) {
+    if (selected) void updateHouse(selected, { blocks: next });
+    else setBrush({ blocks: next });
   }
   function turn() {
     if (selected) void updateHouse(selected, refitHouse(selected, { rotation: (selected.rotation + 90) % 360 }));
@@ -173,6 +178,9 @@ export const HouseOptions = memo(function HouseOptions({ selected }: { selected:
           </Button>
         )}
       </Group>
+      <Tooltip label={t("house.blocksTip")} multiline maw={260}>
+        <Checkbox size="xs" mt={10} w="fit-content" label={t("props.blocks")} checked={blocks} onChange={(event) => setBlocks(event.currentTarget.checked)} />
+      </Tooltip>
       <Text size="xs" c="dimmed" mt={6}>
         {t(selected ? "house.hintSelected" : "house.hint")}
       </Text>
