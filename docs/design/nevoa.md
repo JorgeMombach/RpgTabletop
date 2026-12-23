@@ -97,7 +97,7 @@ A névoa desenhada na placa de vídeo, como mais um passo do desenho do chão (`
 
 ## Casa de telhado como volume (B-77)
 
-*Desenho aprovado pelo dono em 2026-12-23, com as recomendações. Fases 1 (servidor), 2 (névoa e luz na tela) e 3 (a opção na ferramenta) feitas no mesmo dia.*
+*Desenho aprovado pelo dono em 2026-12-23, com as recomendações. As quatro fases foram feitas no mesmo dia.*
 
 Nos *Portões* e na *Cidade*, quem está numa rua vê a outra por cima das casas, e o servidor manda os mobs de lá. O dono decidiu: a casa passa a tapar visão, névoa e luz como um **volume**, com o comportamento da muralha: ela se vê, mas não se vê através dela. Movimento continua livre (ADR-06).
 
@@ -158,7 +158,7 @@ A conta completa de `sightCells`, com as casas vistas em parte e, à noite, as 4
 - **Volume e círculo vão juntos:** só o volume ainda perde para hoje em alguns casos.
 - Parte do ganho vem de testar primeiro o que tapou a linha anterior: casas vizinhas costumam ser tapadas pela mesma coisa.
 - **Leques da névoa no client:** de 42 a 66 ms para 25 a 45 de dia; de 116 a 169 para 47 a 67 de noite.
-- **Não medido:** arraste e zoom. A janela do navegador não estava à vista. Fica para a última fase, no build.
+- **No build, versão final** ([medição](../desempenho/2026-12-23-b77-telhado.json)): arraste e zoom do mapa a 60 fps, p95 ≤ 17 ms, de dia e de noite, com e sem névoa. Soltar um aliado com névoa: de ~90 para ~59 ms de dia e de ~188 para ~76 de noite. Os leques ainda caíram mais porque cada raio pula as casas fora do rumo dele.
 
 ### Muralha
 
