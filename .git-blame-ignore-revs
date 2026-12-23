@@ -1,0 +1,6 @@
+# Commits que o `git blame` deve pular (só formatação, nenhuma mudança de código).
+# O GitHub lê este arquivo sozinho; no git local: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Se o commit for reescrito (rebase ou squash), troque o hash abaixo pelo novo.
+
+# B-51: projeto inteiro formatado com o Prettier
+0b29887960408a446edeb18b2f4445b6460657d7
