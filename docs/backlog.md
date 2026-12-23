@@ -35,7 +35,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
 - **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes. No mesmo dia, ao fechar o escopo da 2.20, voltou como *possível*: confirmar com o dono antes de começar.
 
-### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto e fazenda feitos, na `feat/ajustes-2.20`; faltam portões e cidade)
+### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto e fazenda feitos, na `feat/ajustes-2.20`; portões desenhados, esperam a aprovação do dono; falta a cidade)
 - **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
 - **Pronto quando:** cada cenário desenhado com o dono e no gerador, testável no Node pela semente; um cenário por fase.
 - **Testes:** unitário do gerador (semente repete; caminhos alcançáveis); em tela; desempenho em cada cenário (cidade pode ter muitos objetos).
@@ -51,7 +51,9 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilha de medição:** os painéis do navegador de sessões diferentes dividem o mesmo processo da placa. Outra sessão medindo ao mesmo tempo estraga as duas medidas.
   - **Vento no trigo e no milho:** balançavam só quando havia outra planta na cena (faltavam em `SWAYING_KINDS`). A lista agora sai da mesma tabela do balanço (`propShader.ts`).
   - **Fazenda, armadilhas:** objeto em pé encostado na parede do alto da tela a cobre (`TOP_WALL_INSET` em `cottage.ts`); cerca com abertura precisa de uma casa livre na frente dela (o teste de alcance pega).
-  - Portões e cidade continuam sem desenho.
+  - **Portões, fase 1 (2026-12-23):** desenho em [design/gerador.md](design/gerador.md) (*Portões da cidade*), com planta de exemplo (`portoes-planta.svg`), as sete escolhas do dono com recomendação e a previsão de custo. Duas páginas de teste: os cinco objetos que faltam (barraca, estandarte, cavalete de armas, balista e tronco) em `docs/design/objetos-portoes-teste.html` + `objetos-portoes-glsl.js`, e a forma nova de parede (ameias, que deixa ver) em `paredes-ameias-teste.html`. Nada no código do app. **Espera a aprovação do dono.**
+  - **Portões, o que já se sabe para a fase 2:** montado à mão no app, o portão completo sai com as peças de hoje; relevo não serve (vira rochedo); a escada só se lê de frente para a muralha; duas portas em linha viram o portão de duas folhas. Estilo de parede novo entra no fim de `WALL_STYLES` (o shader trata do índice 6 em diante como vazado) e em `SEE_THROUGH_WALLS`. O pilar das quinas das ameias, na página, olha as pontas de todos os trechos; no app ele tem que sair das pontas da própria parede (`wallShader.ts`). Muralha, portão e torres em módulo próprio, para a cidade usar.
+  - **Portões, a seguir:** fase 2, ameias e objetos no app, gerador, janela, textos e testes; fase 3, fotos e medição no build. A cidade continua sem desenho.
 
 ### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.

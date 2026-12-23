@@ -187,6 +187,96 @@ Sem objetos novos, os campos seriam manchas de terra com capim, e a cena leria c
 3. O milho tapa a visão? *Não: seriam dezenas de bloqueios pesando na névoa e na luz. O mestre liga em um ou outro objeto, se quiser emboscada.*
 4. Fazenda atacada (cerca quebrada, sangue, carroça tombada) como sorteio, à maneira do marco do deserto? *Não agora: a cena sai em paz, que serve a mais histórias.*
 
+### Portões da cidade (B-68, desenho de 2026-12-23, espera a aprovação do dono)
+
+**A cena.** A muralha atravessa o mapa e o divide em dois: de um lado, a beirada da cidade, com casas, barracas e um largo de terra batida; do outro, o campo, com a estrada chegando. No meio, o portão entre duas torres, com o fosso e a ponte na frente. Serve para a chegada do grupo, a barreira da guarda, a fuga e a defesa da muralha. Exemplo de planta no médio (o gerador varia, espelha e troca os lados):
+
+![Planta de exemplo dos portões da cidade](portoes-planta.svg)
+
+| Linha | Níveis | O que muda |
+|---|---|---|
+| Muralha | Simples · Com passarela · Fortificada | escolha, como a *Entrada*. Simples: uma parede grossa e as duas torres do portão, sem subida. Com passarela: 2 casas de laje em cima da muralha, com escada de cada lado do portão. Fortificada: a mesma, com mais torres ao longo (uma de cada lado no médio, duas no grande) e balistas |
+| Fosso | Nenhum · Seco · Com água | escolha. Seco: uma vala um degrau abaixo. Com água: raso na beira e fundo no meio. Nos dois, a estrada passa por uma ponte de tábuas |
+| Casas | Poucas · Normal · Muitas | casas do lado da cidade, fora a da guarda: 1, 1 e 2 no pequeno; 1, 2 e 3 no médio; 2, 3 e 5 no grande |
+| Decorações | Poucas · Normal · Muitas | barracas, estandartes, cavaletes de armas, carroças, barris, árvores e arbustos; do *Normal* para cima, o tronco da praça e, no médio e no grande, campos de trigo ou milho do lado de fora |
+
+**Os três tamanhos:**
+
+| | Pequeno (30 × 20) | Médio (45 × 30) | Grande (60 × 40) |
+|---|---|---|---|
+| Cidade | 12 colunas | 19 a 20 | 25 a 27 |
+| Muralha e fosso | 3 + 2 | 3 + 3 | 3 + 3 |
+| Fora | 13 | 19 a 20 | 27 a 29 |
+| Torres do portão | 3 × 3 | 4 × 4 | 4 × 4 |
+| Área de luta | 6 × 6 | 8 × 8 | 8 × 8 |
+| Largo atrás do portão | o trecho da estrada | 6 × 6 | 6 × 6 |
+
+Sem fosso, as colunas dele passam para o lado de fora.
+
+**Receita, na ordem em que é decidida:**
+
+1. **Muralha e portão.** A muralha corre de uma borda comprida à outra, reta (muralha é obra de gente: a régua de "nada de linha reta" não vale para ela, como não valeu para o campo plantado). O portão fica perto do meio, com folga sorteada pela semente.
+2. **Estrada.** 3 casas de terra batida, de uma borda curta à outra, alinhada com a ponte e o portão. Só serpenteia longe deles.
+3. **Fosso e ponte.** Paralelo à muralha, de borda a borda. A ponte tem a largura da estrada (3, a maior que o app faz).
+4. **Área de luta** do lado de fora, em cima da estrada, logo depois da ponte; e o largo, por dentro. Nada que tape a visão entra em nenhum dos dois.
+5. **Casa da guarda**, de pedra, ao lado do portão, e as **casas**, com a porta virada para a estrada ou para o largo.
+6. **Barracas e enfeites** na beira do largo, e por fim campos, árvores e miudezas no que sobra.
+
+**O portão.** Uma passagem de laje de 3 casas de largura entre as torres, com duas portas: a de madeira, de duas folhas, por fora, e uma de grade de ferro, por dentro. Três tokens passam lado a lado, ou um Grande e um Médio. São portas comuns do app: o mestre abre, fecha e tranca com um clique. Pela grade fechada se vê; pela madeira, não. A cena sai com o portão de madeira aberto e a grade fechada, para o mestre ter os dois estados à mão.
+
+**Subir na muralha: sim, pela escada.** Nos níveis com passarela, uma escada de pedra de cada lado do portão sobe de frente para a muralha e termina numa porta no alto. A passarela fica interrompida sobre a passagem, com uma metade para cada lado, e leva às torres, que são plataformas abertas com braseiro e estandarte. A parede de dentro da passarela é de pedra, inteira: separa quem está em cima de quem está na rua. A de fora é de ameias.
+
+O app não tem andares, e este desenho não cria um. A passarela é chão como o resto, desenhada para parecer alta. Por isso:
+
+- o mestre marca a altura de quem subiu com o selo de elevação que já existe;
+- o movimento é livre (ADR-06): nada impede arrastar um token por cima do parapeito, e quem julga é a mesa;
+- da passarela se vê o campo, mas **não a rua**, porque a parede de dentro tapa a visão. Sem ela, quem está na rua veria o lado de fora por cima da muralha, o que estraga mais.
+
+Subir o terreno de verdade (relevo) foi testado no app e descartado: a muralha virou um rochedo.
+
+**Luz.** Cena aberta: a luz segue a hora. De dia, a muralha joga sombra sobre o fosso ou o largo, conforme o lado. De noite, o portão é o ponto claro da cena: arandelas dos dois lados da passagem, por dentro e por fora, e um braseiro em cada torre. Uma lanterna em cada porta de casa, e por dentro a mesma régua da taverna e da fazenda. O campo fica escuro, e quem chega de noite vê o portão iluminado de longe. A previsão é de até 30 luzes no grande, com teto de 40.
+
+**Chão andável.** Da área de luta se chega ao largo, a todas as casas, às duas escadas, às passarelas e às torres (o teste de alcance conta porta fechada como passagem). O fundo do fosso com água é a única parte que se contorna.
+
+**Moldura** de madeira, clima com o mestre.
+
+#### O que sai com o que já existe, e o que falta
+
+Montado à mão no app antes de escrever isto: muralha com passarela, torres, portão de duas folhas, grade, fosso com água, ponte e escada já saem com as peças de hoje, e o conjunto já se lê como portão de cidade. Também existem casas (`cottage.ts`), poço, carroça, cocho, barris, trigo e milho.
+
+**Falta uma forma de parede, as ameias.** A *muralha* de hoje tapa a visão: quem está na passarela não veria o campo, que é a razão de subir. Além disso, os dentes dela quase não aparecem de cima, e ficam de um lado só, que depende do sentido em que a parede foi traçada. A forma nova é um parapeito baixo com um bloco claro por casa, igual dos dois lados, e **deixa ver**, como o muro baixo. Fica também na ferramenta de paredes, para o mestre usar à mão. Está na [página de teste das ameias](paredes-ameias-teste.html), ao lado da muralha e do muro baixo de hoje.
+
+**Faltam cinco objetos**, na [página de teste dos objetos](objetos-portoes-teste.html) (GLSL em `objetos-portoes-glsl.js`), ao lado dos objetos do app:
+
+| Objeto | Tipo | Para quê | Serve depois para |
+|---|---|---|---|
+| Barraca de feira | `marketStall` | beira do largo; toldo e mercadorias variam | mercado da cidade |
+| Estandarte | `banner` | portão e torres; cor e brasão variam | castelo, acampamento |
+| Cavalete de armas | `weaponRack` | casa da guarda e largo | quartel, masmorra |
+| Balista | `ballista` | torres, apontada para fora | cerco, navio |
+| Tronco da praça | `pillory` | castigo público, no largo | praça da cidade |
+
+**O que a cidade reaproveita.** A muralha com portão, torres, fosso e passarela nasce num módulo próprio, separado da cena; a cidade usa o mesmo, além das ameias, dos cinco objetos e das casas em volta de um largo. O que ainda vai faltar para ela é o traçado de ruas e quarteirões.
+
+**Desempenho, o que vigiar (previsão, ainda não medida no app).**
+
+- **Paredes:** de 120 a 180 no grande, com teto de 420.
+- **Objetos:** por volta de 150 no pequeno, 250 no médio e de 350 a 450 no grande, com tudo no *Muitas*. O teto do ar livre é 450, e a fazenda já roda nele a 58 fps ou mais.
+- **Preparo de uma forma**, na página, no notebook de placa integrada: estandarte 11 ms, barraca 7, cavalete 7, balista 5,5, tronco 2,5 (carroça do app 3). Todos aparecem poucas vezes, e com poucas sementes por cena.
+- **Compilação:** de 0,5 a 0,9 s por objeto novo, em segundo plano, e mais um programa de parede.
+- **Fosso com água** custa como o rio, inclusive a demora da primeira água da página.
+- **Régua:** o grande com tudo no *Muitas* a pelo menos 58 fps, p95 de até 17 ms.
+
+**Escolhas do dono, com a recomendação:**
+
+1. As ameias entram como forma nova de parede, que deixa ver? *Sim.*
+2. Os cinco objetos entram junto com o gerador? *Sim, como no deserto e na fazenda.*
+3. Passarela com subida pela escada, sem andar de verdade, com os limites acima? *Sim.*
+4. As quatro linhas são *Muralha*, *Fosso*, *Casas* e *Decorações*? *Sim.*
+5. Guardas e moradores? *Não; ficam com o mestre, como mobs, pelo mesmo motivo dos animais da fazenda.*
+6. Portão arrombado ou cerco, como sorteio? *Não agora: a cena sai em paz, que serve a mais histórias.*
+7. Paliçada de madeira como nível da *Muralha*? *Não agora: seria outra cena (vila ou forte), e a Simples já cobre a cidade pobre.*
+
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 
 Pedido do dono: a taverna ocupava o mapa inteiro como uma caixa, com um salão enorme e os quartos num canto, e o lado de fora era uma faixa de 2 casas. Agora o prédio fica na parte de trás do mapa, com tamanho que acompanha o mapa (de uns 25% a 80% da área), e na frente vem um **pátio** até a moldura: o chão do ar livre (grama, grama seca e terra em manchas), um terreiro e um caminho de terra batida da porta até a borda, árvores e arbustos nas beiradas, capim, flores e pedras, às vezes poço, carroça e placa, pilhas encostadas na parede de fora e lanternas na porta e na frente das alas.
