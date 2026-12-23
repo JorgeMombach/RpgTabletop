@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { paintTerrain, SHIP_HULLS, shipAt, shipDeckHeight, shipHalfWidth, shipHull, shipOutline, type Ship, type TerrainChunks } from "@rpg/shared";
+import { paintTerrain, SHIP_HULLS, shipAt, shipDeckHeight, shipHalfWidth, shipHull, shipOutline, type House, type Ship, type TerrainChunks } from "@rpg/shared";
 import { landingGroundAt } from "../../client/src/map/landingGround";
 
 // O convés como chão (docs/design/navio.md, fase 2): onde ele está e o que o token faz ao pousar nele.
@@ -90,11 +90,17 @@ describe("galeão: contorno e alturas do convés", () => {
 describe("navio: pouso do token", () => {
   const terrain: TerrainChunks = {};
   paintTerrain(terrain, { terrain: "water", radius: 1, strength: 1, points: [], rect: { from: { x: 0, y: 0 }, to: { x: 40, y: 20 } } });
-  const scene = { terrain, floors: {}, bridges: [], ships: [schooner] };
+  const scene = { terrain, floors: {}, bridges: [], ships: [schooner], houses: [] };
 
   it("no convés não respinga; ao lado do casco, sim", () => {
     assert.equal(landingGroundAt(scene, 20.5, 10.5), null);
     assert.equal(landingGroundAt(scene, 20.5, 14.5), "water");
     assert.equal(landingGroundAt({ ...scene, ships: [] }, 20.5, 10.5), "water");
+  });
+
+  it("no telhado de uma casa também não", () => {
+    const house: House = { id: "h", model: "house", cover: "clay", col: 6, row: 4, rotation: 0, seed: 1 };
+    assert.equal(landingGroundAt({ ...scene, houses: [house] }, 6, 4), null);
+    assert.equal(landingGroundAt({ ...scene, houses: [house] }, 6, 7), "water");
   });
 });

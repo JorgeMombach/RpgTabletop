@@ -1,5 +1,6 @@
 import type { PropKind } from "@rpg/shared";
 import { create } from "zustand";
+import type { HouseLook } from "../house/houseLayout";
 import type { ShipLook } from "../ship/shipLayout";
 import type { GroundSample } from "./GroundRenderer";
 
@@ -48,6 +49,8 @@ export const useGroundOutputs = create<{
   propIcon: ((kind: PropKind, side: number, seed?: number) => HTMLCanvasElement | null) | null;
   /** A imagem de um navio com a proa à direita, para a prévia que segue o mouse (docs/design/navio.md; mesmas regras do `propIcon`). */
   shipPicture: ((ship: ShipLook) => HTMLCanvasElement | null) | null;
+  /** A imagem de uma casa de telhado sem giro, para a prévia e os botões do painel (mesmas regras do `propIcon`). */
+  housePicture: ((house: HouseLook) => HTMLCanvasElement | null) | null;
   /** Amostra de terreno, piso, ponte ou escada feita pela placa de vídeo (B-13; mesmas regras do `propIcon`). */
   swatch: ((sample: GroundSample, width: number, height: number, cellPx: number) => HTMLCanvasElement | null) | null;
-}>(() => ({ drawnView: null, panning: false, resolution: 1, propIcon: null, shipPicture: null, swatch: null }));
+}>(() => ({ drawnView: null, panning: false, resolution: 1, propIcon: null, shipPicture: null, housePicture: null, swatch: null }));

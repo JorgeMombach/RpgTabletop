@@ -61,6 +61,7 @@ Cada tipo tem de 2 a 4 linhas de três níveis (*pouco*, *normal*, *muito*). Tr�
 | Clareira | Tamanho da clareira · Árvores · Decorações |
 | Campo | Árvores · Pedras · Decorações |
 | Campo com rio | Largura do rio · Árvores · Decorações |
+| Portões da cidade | Muralha · Fosso · Casas · Decorações |
 | Deserto | Dunas · Oásis · Rochas · Decorações |
 | Costa | Mar · Rochas · Decorações |
 | Mar | Ilhas · Rochas · Barcos e destroços |
@@ -78,6 +79,7 @@ Tudo com o que o app já tem: terrenos (`TERRAINS`), relevo, pisos (`FLOOR_MATER
 | **Clareira** | Floresta fechada nas bordas e um centro aberto e redondo; fogueira (tocha `campfire`), pedras, flores e capim no centro | madeira | não |
 | **Campo** | Grama aberta com manchas secas; poucas árvores em grupos; cerca (parede `fence`) num trecho; estrada de terra batida; pedras, carroça, placa | madeira | não |
 | **Campo com rio** | O campo cortado por um rio que serpenteia de uma borda curta à outra (água rasa nas margens, funda no meio no rio normal e no largo) com correnteza; uma ponte de tábuas (de pedra no largo) por onde a estrada cruza; árvores mais cerradas na margem; pedras na água rasa; barco a remo encostado | madeira | não |
+| **Portões da cidade** | Muralha de borda a borda com portão entre duas torres, fosso e ponte na frente; de um lado a beirada da cidade (casas, casa da guarda, barracas, praça), do outro o campo com a estrada (ver abaixo) | madeira | não |
 | **Deserto** | Areia com dunas, trilha de caravana, oásis com palmeiras, pedregulhos e mesas de rocha, cactos, arbustos secos, ossadas e um marco sorteado (ver abaixo) | madeira | não |
 | **Costa** | Terra com grama, faixa de areia e mar num lado comprido até a moldura; trechos de costa de pedra um degrau acima (relevo duro) por *Rochas*; pedregulhos no mar e na areia; píer de tábuas (piso sobre a água vira píer, B-25) com barco a remo ao lado e a trilha chegando nele; barco a vela ao largo e outro na areia; destroços. Sem palmeiras (costa temperada) | madeira | não |
 | **Mar** | Uma ilha principal de areia e grama, grande o bastante para a área de luta (decisão do dono), com barcos a remo e a vela encostados ou perto; ilhotas menores e recifes (rochas) em volta; destroços. As ilhotas não precisam se alcançar. A ilha é alongada por um "ombro" encostado, para a mata (palmeiras, só aqui e no oásis do deserto) caber fora da área de luta; ilhota pequena é só areia. O navio entra quando o B-37 existir | madeira | não |
@@ -186,6 +188,158 @@ Sem objetos novos, os campos seriam manchas de terra com capim, e a cena leria c
 2. Animais? *Não; ficam com o mestre, como mobs.*
 3. O milho tapa a visão? *Não: seriam dezenas de bloqueios pesando na névoa e na luz. O mestre liga em um ou outro objeto, se quiser emboscada.*
 4. Fazenda atacada (cerca quebrada, sangue, carroça tombada) como sorteio, à maneira do marco do deserto? *Não agora: a cena sai em paz, que serve a mais histórias.*
+
+### Portões da cidade (B-68, desenho aprovado e feito em 2026-12-23)
+
+> **As casas, os enfeites e o chão da cidade foram refeitos depois**, em [*uma cidade mais viva*](#portões-da-cidade-uma-cidade-mais-viva-b-68-pedido-do-dono-em-2026-12-23): nessas partes vale aquela seção. A muralha, o portão, o fosso, a estrada e a área de luta continuam como aqui.
+>
+> **Feito como o desenho abaixo, com estas mudanças (vistas nas fotos do app e nos testes):**
+> - **Casas que cabem.** *Poucas* e *Normal* saem sempre como na tabela. No *Muitas*, o médio perde uma casa em cerca de uma cena em dez. No grande saem as cinco em uma cena em três; nas outras, quatro ou, às vezes, três. No pequeno com passarela só cabe uma, porque a escada toma o lugar da segunda. Quando não cabe a casinha, entra uma casa estreita ou um casebre.
+> - **Muralha simples:** as ameias correm encostadas nela, por fora. Em cima não apareciam: onde duas paredes se cobrem, só a mais grossa é desenhada.
+> - **Torres:** as do portão têm parede de pedra para a cidade e para a passagem, e ameias só para fora; senão, da rua se veria o campo por cima delas. Na *Simples*, cada uma abre por uma porta para a cidade.
+> - **Arandelas de dentro** ficam nas paredes da passagem, junto da grade, e a luz sai por ela até a rua.
+> - **Escada** de 2 casas de largura e 4 de comprimento (3 no pequeno), com porta de duas folhas no alto.
+> - **Barraca** um pouco menor que na primeira página: a antiga passava do espaço reservado para o desenho e sairia cortada.
+> - **Quantidades** (máximo em 25 sementes, com fosso de água e decorações no *Muitas*): cerca de 90 objetos no pequeno, 220 no médio e 380 no grande; 63, 91 e 145 paredes; 14, 22 e 39 luzes. As luzes do grande passam das 30 previstas e encostam no teto de 40.
+>
+> **Código:** `gates.ts` (a cena), `cityWall.ts` (muralha, portão, torres, passarela, escadas e fosso, para a cidade usar), `homestead.ts` (peças comuns com a fazenda: achar lugar, campos, lanternas, caminhos) e mais duas plantas em `cottage.ts` (casa estreita e casebre). Os outros tipos saíram idênticos (198 cenas comparadas por hash). Testes em `scene-gen-gates.test.ts`.
+>
+> **Desempenho:** ainda não medido no app; é a fase 3.
+
+**A cena.** A muralha atravessa o mapa e o divide em dois: de um lado, a beirada da cidade, com casas, barracas e um largo de terra batida; do outro, o campo, com a estrada chegando. No meio, o portão entre duas torres, com o fosso e a ponte na frente. Serve para a chegada do grupo, a barreira da guarda, a fuga e a defesa da muralha. Exemplo de planta no médio (o gerador varia, espelha e troca os lados):
+
+![Planta de exemplo dos portões da cidade](portoes-planta.svg)
+
+| Linha | Níveis | O que muda |
+|---|---|---|
+| Muralha | Simples · Com passarela · Fortificada | escolha, como a *Entrada*. Simples: uma parede grossa e as duas torres do portão, sem subida. Com passarela: 2 casas de laje em cima da muralha, com escada de cada lado do portão. Fortificada: a mesma, com mais torres ao longo (uma de cada lado no médio, duas no grande) e balistas |
+| Fosso | Nenhum · Seco · Com água | escolha. Seco: uma vala um degrau abaixo. Com água: raso na beira e fundo no meio. Nos dois, a estrada passa por uma ponte de tábuas |
+| Casas | Poucas · Normal · Muitas | casas do lado da cidade, fora a da guarda: 1, 1 e 2 no pequeno; 1, 2 e 3 no médio; 2, 3 e 5 no grande |
+| Decorações | Poucas · Normal · Muitas | barracas, estandartes, cavaletes de armas, carroças, barris, árvores e arbustos; do *Normal* para cima, o tronco da praça e, no médio e no grande, campos de trigo ou milho do lado de fora |
+
+**Os três tamanhos:**
+
+| | Pequeno (30 × 20) | Médio (45 × 30) | Grande (60 × 40) |
+|---|---|---|---|
+| Cidade | 12 colunas | 19 a 20 | 25 a 27 |
+| Muralha e fosso | 3 + 2 | 3 + 3 | 3 + 3 |
+| Fora | 13 | 19 a 20 | 27 a 29 |
+| Torres do portão | 3 × 3 | 4 × 4 | 4 × 4 |
+| Área de luta | 6 × 6 | 8 × 8 | 8 × 8 |
+| Largo atrás do portão | o trecho da estrada | 6 × 6 | 6 × 6 |
+
+Sem fosso, as colunas dele passam para o lado de fora.
+
+**Receita, na ordem em que é decidida:**
+
+1. **Muralha e portão.** A muralha corre de uma borda comprida à outra, reta (muralha é obra de gente: a régua de "nada de linha reta" não vale para ela, como não valeu para o campo plantado). O portão fica perto do meio, com folga sorteada pela semente.
+2. **Estrada.** 3 casas de terra batida, de uma borda curta à outra, alinhada com a ponte e o portão. Só serpenteia longe deles.
+3. **Fosso e ponte.** Paralelo à muralha, de borda a borda. A ponte tem a largura da estrada (3, a maior que o app faz).
+4. **Área de luta** do lado de fora, em cima da estrada, logo depois da ponte; e o largo, por dentro. Nada que tape a visão entra em nenhum dos dois.
+5. **Casa da guarda**, de pedra, ao lado do portão, e as **casas**, com a porta virada para a estrada ou para o largo.
+6. **Barracas e enfeites** na beira do largo, e por fim campos, árvores e miudezas no que sobra.
+
+**O portão.** Uma passagem de laje de 3 casas de largura entre as torres, com duas portas: a de madeira, de duas folhas, por fora, e uma de grade de ferro, por dentro. Três tokens passam lado a lado, ou um Grande e um Médio. São portas comuns do app: o mestre abre, fecha e tranca com um clique. Pela grade fechada se vê; pela madeira, não. A cena sai com o portão de madeira aberto e a grade fechada, para o mestre ter os dois estados à mão.
+
+**Subir na muralha: sim, pela escada.** Nos níveis com passarela, uma escada de pedra de cada lado do portão sobe de frente para a muralha e termina numa porta no alto. A passarela fica interrompida sobre a passagem, com uma metade para cada lado, e leva às torres, que são plataformas abertas com braseiro e estandarte. A parede de dentro da passarela é de pedra, inteira: separa quem está em cima de quem está na rua. A de fora é de ameias.
+
+O app não tem andares, e este desenho não cria um. A passarela é chão como o resto, desenhada para parecer alta. Por isso:
+
+- o mestre marca a altura de quem subiu com o selo de elevação que já existe;
+- o movimento é livre (ADR-06): nada impede arrastar um token por cima do parapeito, e quem julga é a mesa;
+- da passarela se vê o campo, mas **não a rua**, porque a parede de dentro tapa a visão. Sem ela, quem está na rua veria o lado de fora por cima da muralha, o que estraga mais.
+
+Subir o terreno de verdade (relevo) foi testado no app e descartado: a muralha virou um rochedo.
+
+**Luz.** Cena aberta: a luz segue a hora. De dia, a muralha joga sombra sobre o fosso ou o largo, conforme o lado. De noite, o portão é o ponto claro da cena: arandelas dos dois lados da passagem, por dentro e por fora, e um braseiro em cada torre. Uma lanterna em cada porta de casa, e por dentro a mesma régua da taverna e da fazenda. O campo fica escuro, e quem chega de noite vê o portão iluminado de longe. A previsão é de até 30 luzes no grande, com teto de 40.
+
+**Chão andável.** Da área de luta se chega ao largo, a todas as casas, às duas escadas, às passarelas e às torres (o teste de alcance conta porta fechada como passagem). O fundo do fosso com água é a única parte que se contorna.
+
+**Moldura** de madeira, clima com o mestre.
+
+#### O que sai com o que já existe, e o que falta
+
+Montado à mão no app antes de escrever isto: muralha com passarela, torres, portão de duas folhas, grade, fosso com água, ponte e escada já saem com as peças de hoje, e o conjunto já se lê como portão de cidade. Também existem casas (`cottage.ts`), poço, carroça, cocho, barris, trigo e milho.
+
+**Falta uma forma de parede, as ameias.** A *muralha* de hoje tapa a visão: quem está na passarela não veria o campo, que é a razão de subir. Além disso, os dentes dela quase não aparecem de cima, e ficam de um lado só, que depende do sentido em que a parede foi traçada. A forma nova é um parapeito baixo com um bloco claro por casa, igual dos dois lados, e **deixa ver**, como o muro baixo. Fica também na ferramenta de paredes, para o mestre usar à mão. Está na [página de teste das ameias](paredes-ameias-teste.html), ao lado da muralha e do muro baixo de hoje.
+
+**Faltam cinco objetos**, na [página de teste dos objetos](objetos-portoes-teste.html) (GLSL em `objetos-portoes-glsl.js`), ao lado dos objetos do app:
+
+| Objeto | Tipo | Para quê | Serve depois para |
+|---|---|---|---|
+| Barraca de feira | `marketStall` | beira do largo; toldo e mercadorias variam | mercado da cidade |
+| Estandarte | `banner` | portão e torres; cor e brasão variam | castelo, acampamento |
+| Cavalete de armas | `weaponRack` | casa da guarda e largo | quartel, masmorra |
+| Balista | `ballista` | torres, apontada para fora | cerco, navio |
+| Tronco da praça | `pillory` | castigo público, no largo | praça da cidade |
+
+**O que a cidade reaproveita.** A muralha com portão, torres, fosso e passarela nasce num módulo próprio, separado da cena; a cidade usa o mesmo, além das ameias, dos cinco objetos e das casas em volta de um largo. O que ainda vai faltar para ela é o traçado de ruas e quarteirões.
+
+**Desempenho, o que vigiar (previsão, ainda não medida no app).**
+
+- **Paredes:** de 120 a 180 no grande, com teto de 420.
+- **Objetos:** por volta de 150 no pequeno, 250 no médio e de 350 a 450 no grande, com tudo no *Muitas*. O teto do ar livre é 450, e a fazenda já roda nele a 58 fps ou mais.
+- **Preparo de uma forma**, na página, no notebook de placa integrada: estandarte 11 ms, barraca 7, cavalete 7, balista 5,5, tronco 2,5 (carroça do app 3). Todos aparecem poucas vezes, e com poucas sementes por cena.
+- **Compilação:** de 0,5 a 0,9 s por objeto novo, em segundo plano, e mais um programa de parede.
+- **Fosso com água** custa como o rio, inclusive a demora da primeira água da página.
+- **Régua:** o grande com tudo no *Muitas* a pelo menos 58 fps, p95 de até 17 ms.
+
+**Escolhas do dono, com a recomendação:**
+
+1. As ameias entram como forma nova de parede, que deixa ver? *Sim.*
+2. Os cinco objetos entram junto com o gerador? *Sim, como no deserto e na fazenda.*
+3. Passarela com subida pela escada, sem andar de verdade, com os limites acima? *Sim.*
+4. As quatro linhas são *Muralha*, *Fosso*, *Casas* e *Decorações*? *Sim.*
+5. Guardas e moradores? *Não; ficam com o mestre, como mobs, pelo mesmo motivo dos animais da fazenda.*
+6. Portão arrombado ou cerco, como sorteio? *Não agora: a cena sai em paz, que serve a mais histórias.*
+7. Paliçada de madeira como nível da *Muralha*? *Não agora: seria outra cena (vila ou forte), e a Simples já cobre a cidade pobre.*
+
+### Portões da cidade: uma cidade mais viva (B-68, pedido do dono em 2026-12-23)
+
+Depois de testar, o dono achou a parte de dentro pobre e pouco parecida com uma cidade. O que muda:
+
+- **Escada da muralha:** termina num patamar encostado na porta da passarela, sem o vão que havia (sentido *Encosta*, em [escadas.md](escadas.md)). *Feito.*
+- **Calçamento de pedra:** material novo de piso, também para pintar à mão. A rua e o largo ficam calçados; becos, quintais e a estrada de fora continuam de terra. A beira da rua é a das próprias pedras: cada uma entra inteira ou não entra. *No app:* o dono gostou de dois desenhos, e entraram os dois, paralelepípedo e pedra redonda (a irregular ficou de fora).
+- **Casas só de telhado:** casas que não se entra, vistas de cima, com seis formatos (casebre, casa, casa estreita, sobrado, casa em L e estalagem) e quatro coberturas (telha de barro, palha, ardósia e tabuinha), chaminé, lucarna e sombra. O mestre também põe à mão. A casa da guarda continua aberta, e mais uma no médio e no grande; as outras viram telhado, e cabem mais casas. *No app e na cidade:* ferramenta *Casa* em *Construir* (tecla Z).
+- **Cantinhos com assunto**, no lugar de objetos soltos: feira com as barracas juntas, carga chegando (carroça, sacos e caixotes), posto da guarda, poço com bancos, lenha e horta atrás das casas.
+- **Cidade rural ou de comércio:** a semente sorteia, sem linha nova na janela. Na rural, só o trecho perto do portão é calçado.
+- **Fazendinha do lado de fora:** casa, celeiro, cerca e campos, com as peças da *Fazenda*; no pequeno, só o que couber.
+
+O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `telhados-glsl.js`), ao lado de objetos e pisos que já estão no app. Os telhados e o calçamento servem depois para o cenário *Cidade*. O custo só se sabe medindo: o desenho de uma casa é grande, e a ideia é prepará-lo uma vez numa textura, como o navio.
+
+**Como a casa entra no app** ([ADR-28](../adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)). O telhado é preparado uma vez, aos poucos, e as casas iguais usam o mesmo desenho; cada uma ganha um tom próprio, sem custo. Um clique põe a casa, encaixada no grid (com Shift, livre), e a seguinte já vem um pouco diferente, para fazer uma rua em poucos cliques. Clicar numa casa escolhe: dá para arrastar, girar pela alça, trocar o formato ou o telhado e apagar. A casa faz sombra e a neve pousa nela; a chuva não faz poça no telhado. Ela é só desenho: não tapa a visão nem o caminho. Para isso, o mestre põe paredes em volta. A ardósia ficou um pouco mais cinza que na página, porque no luar saía azul demais.
+
+**Como a cidade ficou** (2026-12-23):
+
+- **Quantas casas.** Abertas, só a da guarda no pequeno e mais uma nos outros. De telhado, dentro da muralha:
+
+  | Casas | Pequeno | Médio | Grande |
+  |---|---|---|---|
+  | Poucas | 1 | 3 | 6 |
+  | Normal | 2 | 5 | 11 |
+  | Muitas | até 3 | até 9 | até 18 |
+
+  A cidade rural tem cerca de um terço a menos, menos no pequeno. No *Muitas* entram as que couberem: com as decorações também no *Muitas*, o médio fica entre 3 e 8 e o grande quase sempre entre 8 e 16. No pequeno com passarela cabem duas, porque as escadas tomam o lugar da terceira.
+- **Comércio ou rural.** Quatro em cada dez cidades são rurais: telhados de palha e tabuinha, hortas, feno e cocho, e pedra só no largo e no começo da rua. A de comércio tem telhas, ardósia, sobrados e uma estalagem, e a rua é calçada até a borda do mapa, junto com a feira.
+- **Ordem dos lugares.** A feira, o tronco e o poço primeiro, na beira do largo; depois as casas, de frente para a rua; por fim a lenha e as hortas atrás delas. Na cidade rural, a horta e o feno se reservam antes das casas, senão não cabem.
+- **Fazendinha.** No médio e no grande: a casa, só de telhado, sempre; do *Normal* para cima, um celeiro aberto com o portão para a estrada e um curral cercado; no *Muitas*, também uma horta. Os campos são de um a três; no *Poucas*, só no grande. No pequeno, do *Normal* para cima, uma casinha e um campo.
+- **Noite.** A feira tem uma lanterna, o posto da guarda uma fogueira, e algumas casas da rua uma lanterna na porta. Os quintais ficam no escuro.
+- **Quantidades** (máximo em 20 sementes, tudo no *Muitas*, com muralha fortificada e fosso de água): 88 objetos no pequeno, cerca de 215 no médio e 393 no grande; 34, 86 e 104 paredes; 10, 19 e 23 luzes. No grande eram 145 paredes e 39 luzes: as casas de telhado não têm parede nem luz por dentro. Cada cena usa no máximo 10 desenhos diferentes de telhado; o resto da variação é o tom.
+
+**Código:** `town.ts` (telhados na rua, cantinhos, lanternas) e `farmstead.ts` (a fazendinha) são módulos à parte, para a *Cidade* usar.
+
+**Desempenho** (2026-12-23, notebook, build, o grande com tudo no *Muitas*, [medição](../desempenho/2026-12-23-b68-portoes.json)):
+
+| | Parado e zoom | Arraste, mapa inteiro | Arraste de perto |
+|---|---|---|---|
+| Sem fosso, de dia | não medido | não medido | 57,9 a 58,7 fps |
+| Sem fosso, de noite | não medido | não medido | 58,6 a 59,1 fps |
+| Fosso com água, de dia | 60 fps | 59,1 a 59,6 fps | 53,7 a 56,3 fps |
+| Fosso com água, de noite | 60 fps | 59,1 a 59,6 fps | 55 a 55,8 fps |
+| Fosso seco, de noite | 60 fps | 59,6 a 60 fps | 55,8 a 57,9 fps |
+| *Campo com rio, para comparar* | não medido | não medido | 54,4 a 55,8 fps |
+
+A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, e tirar os telhados ou os objetos não muda quase nada. O fosso ficava abaixo dela só no arraste de perto, porque o chão se redesenhava num quadro só; o campo com rio, de antes, fazia o mesmo. Corrigido no mesmo dia, com o [redesenho em faixas](desempenho.md#redesenho-do-chão-em-faixas-b-68-2026-12-23): com o fosso de água, a média foi de 54 para 58 a 59 fps de dia e de 56 para 58,5 de noite, e o campo com rio foi para 60 ([medição](../desempenho/2026-12-23-b68-arraste-em-faixas.json)). A tabela acima é a de antes da correção. Abrir a página já na cena custa o mesmo que na fazenda.
 
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 

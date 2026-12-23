@@ -185,6 +185,24 @@ function woodWall(ctx: CanvasRenderingContext2D, L: number, t: number, seed: num
   }
 }
 
+/** Ameias: parapeito baixo com um bloco claro por casa, igual dos dois lados. */
+function battlementWall(ctx: CanvasRenderingContext2D, L: number, t: number, _seed: number, cell: number) {
+  const ledge = new Path2D();
+  ledge.rect(0, -t * 0.6, L, t * 1.2);
+  dropShadow(ctx, ledge, t, "#5d5a53");
+  const blocks = Math.max(1, Math.round(L / cell));
+  for (let index = 0; index < blocks; index++) {
+    const middle = (L * (index + 0.5)) / blocks;
+    const half = Math.min(cell * 0.27, L / blocks / 2);
+    const block = new Path2D();
+    block.roundRect(middle - half, -t * 0.8, half * 2, t * 1.6, t * 0.1);
+    dropShadow(ctx, block, t * 0.6, "#a8a296");
+    ctx.strokeStyle = "#1a1612";
+    ctx.lineWidth = t * 0.05;
+    ctx.stroke(block);
+  }
+}
+
 /** `cell` (lado da casa, nas mesmas unidades) dá o passo dos esteios da cerca, da grade e do arame. */
 export const WALL_DRAW: Record<WallStyle, (ctx: CanvasRenderingContext2D, L: number, t: number, seed: number, cell: number) => void> = {
   stone: stoneWall,
@@ -198,6 +216,7 @@ export const WALL_DRAW: Record<WallStyle, (ctx: CanvasRenderingContext2D, L: num
   barbed: barbedWall,
   hedge: hedgeWall,
   lowstone: lowStoneWall,
+  battlement: battlementWall,
 };
 
 /** Parede pronta (imagem guardada) e quanto ela passa das pontas e da linha, em unidades do mapa. */
@@ -283,6 +302,7 @@ const GATE: Partial<Record<WallStyle, "fence" | "iron">> = {
   hedge: "fence",
   barbed: "fence",
   lowstone: "fence",
+  battlement: "fence",
   iron: "iron",
   rampart: "iron",
 };

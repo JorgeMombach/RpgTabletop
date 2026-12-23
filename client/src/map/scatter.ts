@@ -126,6 +126,11 @@ const ROOM: Record<PropKind, number> = {
   hayBales: 0.85,
   trough: 0.75,
   scarecrow: 0.4,
+  marketStall: 1.15,
+  banner: 0.5,
+  weaponRack: 0.85,
+  ballista: 1,
+  pillory: 0.9,
 };
 
 /** Aleatório com semente (a mesma pincelada sai igual no protótipo). */

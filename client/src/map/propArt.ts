@@ -831,6 +831,11 @@ const DRAW: Record<PropKind, (ctx: CanvasRenderingContext2D, c: number, seed: nu
   hayBales: marker("#c4a04a"),
   trough: marker("#7a5836"),
   scarecrow: marker("#a5562f"),
+  marketStall: marker("#b03a30"),
+  banner: marker("#3b62a8"),
+  weaponRack: marker("#8a8f96"),
+  ballista: marker("#6b4526"),
+  pillory: marker("#7a4d28"),
 };
 
 /** Desenha o objeto em volta de (0, 0); `c` = lado da casa já com o tamanho do objeto. */

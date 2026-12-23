@@ -1,6 +1,6 @@
 import { Box, Button, ColorSwatch, Group, SegmentedControl, SimpleGrid, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
-import { STAIR_MATERIALS, STAIR_SHAPES, type BridgeWidth, type Stair, type StairExit, type StairMaterial, type StairShape } from "@rpg/shared";
+import { STAIR_EXITS, STAIR_MATERIALS, STAIR_SHAPES, type BridgeWidth, type Stair, type StairExit, type StairMaterial, type StairShape } from "@rpg/shared";
 import { memo } from "react";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
@@ -23,7 +23,9 @@ export const StairOptions = memo(function StairOptions({ selected }: { selected:
   const shape = selected?.shape ?? brush.shape;
   const material = selected?.material ?? brush.material;
   const width = selected?.width ?? brush.width;
-  const exit = selected?.exit ?? brush.exit;
+  const chosenExit = selected?.exit ?? brush.exit;
+  // só a de degraus encosta num piso; nas outras, "encosta" vale como "sobe"
+  const exit = shape !== "path" && chosenExit === "landing" ? "up" : chosenExit;
 
   function pickShape(next: StairShape) {
     useApp.setState((s) => ({ stairBrush: { ...s.stairBrush, shape: next } }));
@@ -110,9 +112,13 @@ export const StairOptions = memo(function StairOptions({ selected }: { selected:
             data={[
               { value: "up", label: t("stair.up") },
               { value: "down", label: t("stair.down") },
+              ...(shape === "path" ? [{ value: "landing", label: t("stair.landing") }] : []),
             ]}
             value={exit}
-            onChange={(value) => pickExit(value === "down" ? "down" : "up")}
+            onChange={(value) => {
+              const next = STAIR_EXITS.find((option) => option === value);
+              if (next) pickExit(next);
+            }}
             aria-label={t("stair.exit")}
           />
         </Tooltip>

@@ -115,6 +115,12 @@ describe("escadas: servidor", () => {
     );
   });
 
+  it("aceita a escada que encosta num piso do mapa", async () => {
+    const { g } = await setup();
+    const [id] = idsOf(await act(g, "stair:add", { ...path, exit: "landing" }));
+    assert.equal(game().battle.stairs.find((stair) => stair.id === id)?.exit, "landing");
+  });
+
   it("a escada de mão é sempre de madeira e de largura 1", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "stair:add", { ...ladder, material: "stone", width: 3 }));

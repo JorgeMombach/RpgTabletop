@@ -272,6 +272,36 @@ export function planCottage(random: Random, rooms: 2 | 3 | 4, compact: boolean, 
   return plan;
 }
 
+/** A casa estreita de cidade (2 cômodos): a sala com a porta para a rua e um quarto do lado. Cabe onde a casinha não cabe. */
+export function planTownhouse(random: Random, compact: boolean, turns: QuarterTurns): BuildingPlan {
+  const avoid = SCREEN_BOTTOM[turns];
+  const height = compact ? 5 : random.int(5, 6);
+  const mainWidth = compact ? 4 : random.int(4, 5);
+  const plan = emptyPlan(mainWidth + 3, height);
+  const mainFirst = random.chance(0.5);
+  const main: Rect = { col: mainFirst ? 0 : 3, row: 0, width: mainWidth, height };
+  const bedroom: Rect = { col: mainFirst ? mainWidth : 0, row: 0, width: 3, height };
+  addRoom(plan, main);
+  addRoom(plan, bedroom);
+  openFront(plan, main, main.col + random.int(1, mainWidth - 2), 1);
+  joinRooms(plan, main, bedroom);
+  furnishMain(random, plan, main, avoid);
+  furnishSmallRoom(random, plan, bedroom, "bedroom", avoid);
+  return plan;
+}
+
+/** O casebre: um cômodo só, com cama e barril. A casa da guarda é ele, com o cavalete de armas posto por quem usa. */
+export function planHut(random: Random, turns: QuarterTurns): BuildingPlan {
+  const plan = emptyPlan(4, 5);
+  const room: Rect = { col: 0, row: 0, width: 4, height: 5 };
+  addRoom(plan, room);
+  openFront(plan, room, random.int(1, 2), 1);
+  const taken: Taken[] = [];
+  placeBacked(random, plan, room, "bed", 0.6, 1.12, taken, SCREEN_BOTTOM[turns]);
+  placeBacked(random, plan, room, "barrel", 0.45, 0.6, taken, SCREEN_BOTTOM[turns]);
+  return plan;
+}
+
 /** Baia do celeiro: largura e fundo, em casas. */
 const STALL_WIDTH = 3;
 const STALL_DEPTH = 3;

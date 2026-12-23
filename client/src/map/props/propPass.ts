@@ -244,6 +244,12 @@ export class PropPass {
     return iron ? { woodLight, woodDark, iron } : null;
   }
 
+  /** As fotos dos telhados das casas (madeira, barro e palha); `null` enquanto não chegam. */
+  get roofPhotos(): { wood: WebGLTexture; clay: WebGLTexture; straw: WebGLTexture } | null {
+    const [wood, , , clay, straw] = this.details;
+    return straw ? { wood, clay, straw } : null;
+  }
+
   /** Altura só do chão do relevo (casas) no ponto. */
   reliefHeight(x: number, y: number): number {
     const relief = this.lastSet?.relief;

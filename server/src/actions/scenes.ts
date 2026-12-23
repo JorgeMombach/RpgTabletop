@@ -5,6 +5,7 @@ import {
   LIMITS,
   parseSceneGenOptions,
   type Bridge,
+  type House,
   type GridPos,
   type MapProp,
   type MapTorch,
@@ -66,6 +67,7 @@ export function emptyScene(store: Store): StoredScene {
     props: [],
     bridges: [],
     ships: [],
+    houses: [],
     stairs: [],
     currents: [],
     weather: defaultWeather(),
@@ -79,8 +81,28 @@ function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
-  const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, ships, stairs, currents, weather, fog, terrain, relief, floors, world } =
-    battle;
+  const {
+    map,
+    mobs,
+    npcs,
+    effects,
+    drawings,
+    walls,
+    torches,
+    chests,
+    props,
+    bridges,
+    ships,
+    houses,
+    stairs,
+    currents,
+    weather,
+    fog,
+    terrain,
+    relief,
+    floors,
+    world,
+  } = battle;
   return {
     map,
     mobs,
@@ -93,6 +115,7 @@ function storeActive(store: Store): StoredScene {
     props,
     bridges,
     ships,
+    houses,
     stairs,
     currents,
     weather,
@@ -131,6 +154,7 @@ export const sceneHandlers: HandlerMap = {
     stored.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
     stored.stairs = generated.stairs.map((stair): Stair => ({ ...stair, id: randomUUID() }));
     stored.bridges = generated.bridges.map((bridge): Bridge => ({ ...bridge, id: randomUUID() }));
+    stored.houses = (generated.houses ?? []).map((house): House => ({ ...house, id: randomUUID() }));
     stored.currents = generated.currents.map((current): WaterCurrent => ({ ...current, id: randomUUID() }));
     if (generated.indoor) stored.weather = { ...stored.weather, indoor: true };
     return [addScene(store, name, stored)];

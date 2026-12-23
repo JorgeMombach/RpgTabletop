@@ -22,6 +22,15 @@ interface GpuGroup {
   river: WebGLTexture;
 }
 
+interface BakedWater {
+  terrain: WebGLTexture;
+  data: WebGLTexture;
+  width: number;
+  height: number;
+  /** O que valia quando foi assado (visão, tamanho, grupos, terra): refaz só se mudar. */
+  madeFor: string;
+}
+
 export class WaterPass {
   private readonly programs: ProgramCache<"bakeData" | "bakeTerrain" | "water">;
   private readonly framebuffer: WebGLFramebuffer | null;
@@ -29,9 +38,9 @@ export class WaterPass {
   private groups: GpuGroup[] = [];
   private dirt: WebGLTexture | null = null;
   /** Assado do tamanho da tela: terreno (cor iluminada + borda) e dados (profundidade, sombra, distância da água). */
-  private baked: { terrain: WebGLTexture; data: WebGLTexture; width: number; height: number } | null = null;
-  /** O que valia no último assado (visão, tamanho, grupos, terra): refaz só se mudar. */
-  private bakedFor = "";
+  private baked: BakedWater | null = null;
+  /** O assado da visão em preparo (as faixas do chão, `bakeStrip`), trocado com o de cima. */
+  private spare: BakedWater | null = null;
   /** Sobe a cada troca de grupos ou da terra. */
   private version = 0;
   /** Cena fechada: lago e rio bem mais escuros. */
@@ -148,6 +157,22 @@ export class WaterPass {
     this.baked = null;
   }
 
+  /** Troca o assado na tela pelo da visão em preparo (o chão troca as camadas dele junto). */
+  swapBaked() {
+    [this.baked, this.spare] = [this.spare, this.baked];
+  }
+
+  /** O assado atual não vale para visão nenhuma (um preparo que parou no meio); as texturas ficam. */
+  forgetBaked() {
+    if (this.baked) this.baked.madeFor = "";
+  }
+
+  /** Assa de novo só o recorte ligado (`scissor`), sem olhar se a visão mudou: uma faixa do preparo. */
+  bakeStrip(view: GroundView, width: number, height: number) {
+    this.forgetBaked();
+    this.bakeView(view, width, height);
+  }
+
   /**
    * Assa o barranco, o fundo, a luz, a sombra e a profundidade dos grupos na tela, na resolução da tela (precisa da
    * aquarela de terra). Só refaz quando a visão, o tamanho, os grupos ou a terra mudam.
@@ -158,21 +183,20 @@ export class WaterPass {
     // sem água: nem compila o assado nem guarda as duas texturas do tamanho da tela
     if (this.groups.length === 0) {
       this.releaseBaked();
-      this.bakedFor = "";
       return;
     }
     const bakeData = this.programs.get("bakeData", () => bakeFragment("data"));
     const bakeTerrain = this.programs.get("bakeTerrain", () => bakeFragment("terrain"));
     if (!bakeData || !bakeTerrain) return;
     const key = [view.offsetX, view.offsetY, view.cellPx, view.stageX, view.stageY, view.scale, view.width, view.height, width, height, this.version].join("|");
-    if (key === this.bakedFor && this.baked) return;
-    this.bakedFor = key;
+    if (key === this.baked?.madeFor) return;
     if (!this.baked || this.baked.width !== width || this.baked.height !== height) {
       this.releaseBaked();
       const target = () =>
         createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.LINEAR, gl.CLAMP_TO_EDGE);
-      this.baked = { terrain: target(), data: target(), width, height };
+      this.baked = { terrain: target(), data: target(), width, height, madeFor: "" };
     }
+    this.baked.madeFor = key;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
     gl.viewport(0, 0, width, height);
     gl.disable(gl.BLEND);
@@ -268,6 +292,8 @@ export class WaterPass {
 
   dispose() {
     this.release();
+    this.releaseBaked();
+    this.swapBaked();
     this.releaseBaked();
     this.programs.dispose();
     if (this.dirt) this.gl.deleteTexture(this.dirt);

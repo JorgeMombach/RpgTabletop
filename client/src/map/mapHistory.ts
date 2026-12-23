@@ -31,6 +31,7 @@ import {
   type Wall,
   type WaterCurrent,
   type Bridge,
+  type House,
   type Ship,
   type Stair,
 } from "@rpg/shared";
@@ -49,7 +50,8 @@ const sceneFrame = () => useApp.getState().state?.battle.map.frame;
  * último de qualquer uma. O histórico é deste navegador e desta cena (trocar de cena zera); "Apagar todas"
  * não entra (já tem confirmação).
  */
-export type UndoScope = "walls" | "drawings" | "torches" | "chests" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "stair";
+export type UndoScope =
+  "walls" | "drawings" | "torches" | "chests" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "house" | "stair";
 
 type Step =
   | { scope: "walls"; kind: "added"; id: string }
@@ -74,6 +76,9 @@ type Step =
   | { scope: "ship"; kind: "added"; id: string }
   | { scope: "ship"; kind: "changed"; id: string; before: Partial<Omit<Ship, "id">> }
   | { scope: "ship"; kind: "removed"; ships: Ship[] }
+  | { scope: "house"; kind: "added"; id: string }
+  | { scope: "house"; kind: "changed"; id: string; before: Partial<Omit<House, "id">> }
+  | { scope: "house"; kind: "removed"; houses: House[] }
   | { scope: "stair"; kind: "added"; id: string }
   | { scope: "stair"; kind: "changed"; id: string; before: Partial<Omit<Stair, "id">> }
   | { scope: "stair"; kind: "removed"; stairs: Stair[] }
@@ -110,6 +115,7 @@ export const useMapUndo = create<Record<UndoScope, number>>(() => ({
   floor: 0,
   bridge: 0,
   ship: 0,
+  house: 0,
   stair: 0,
 }));
 
@@ -126,6 +132,7 @@ function sync() {
     floor: steps.filter((s) => s.scope === "floor").length,
     bridge: steps.filter((s) => s.scope === "bridge").length,
     ship: steps.filter((s) => s.scope === "ship").length,
+    house: steps.filter((s) => s.scope === "house").length,
     stair: steps.filter((s) => s.scope === "stair").length,
   });
 }
@@ -419,6 +426,35 @@ export async function updateShip(ship: Ship, changes: Partial<Omit<Ship, "id">>)
 export async function removeShips(list: Ship[]): Promise<ActionResult> {
   const result = await act("ship:remove", { ids: list.map((ship) => ship.id) });
   if (result.ok) push({ scope: "ship", kind: "removed", ships: structuredClone(list) });
+  return result;
+}
+
+/** Casa de telhado nova (docs/design/gerador.md): desfazer apaga. */
+export async function addHouse(house: Omit<House, "id">): Promise<ActionResult> {
+  const result = await act("house:add", house);
+  if (result.ok && result.ids?.[0]) push({ scope: "house", kind: "added", id: result.ids[0] });
+  return result;
+}
+
+/** Muda uma casa (lugar, giro, formato, telhado, variação): desfazer volta só o que mudou. */
+export async function updateHouse(house: House, changes: Partial<Omit<House, "id">>): Promise<ActionResult> {
+  const before: Partial<Omit<House, "id">> = {
+    ...(changes.model !== undefined && { model: house.model }),
+    ...(changes.cover !== undefined && { cover: house.cover }),
+    ...(changes.col !== undefined && { col: house.col }),
+    ...(changes.row !== undefined && { row: house.row }),
+    ...(changes.rotation !== undefined && { rotation: house.rotation }),
+    ...(changes.seed !== undefined && { seed: house.seed }),
+  };
+  const result = await act("house:update", { id: house.id, ...changes });
+  if (result.ok) push({ scope: "house", kind: "changed", id: house.id, before });
+  return result;
+}
+
+/** Apaga casas: desfazer põe de volta (com ids novos). */
+export async function removeHouses(list: House[]): Promise<ActionResult> {
+  const result = await act("house:remove", { ids: list.map((house) => house.id) });
+  if (result.ok) push({ scope: "house", kind: "removed", houses: structuredClone(list) });
   return result;
 }
 
@@ -730,6 +766,17 @@ export async function undo(scope?: UndoScope) {
       for (const { id: oldId, ...ship } of step.ships) {
         const result = await act("ship:add", ship);
         if (result.ok && result.ids?.[0]) renamed("ship", oldId, result.ids[0]);
+      }
+    }
+  } else if (step.scope === "house") {
+    if (step.kind === "added") {
+      if (has(battle?.houses, step.id)) await act("house:remove", { ids: [step.id] });
+    } else if (step.kind === "changed") {
+      if (has(battle?.houses, step.id)) await act("house:update", { id: step.id, ...step.before });
+    } else {
+      for (const { id: oldId, ...house } of step.houses) {
+        const result = await act("house:add", house);
+        if (result.ok && result.ids?.[0]) renamed("house", oldId, result.ids[0]);
       }
     }
   } else if (step.scope === "stair") {

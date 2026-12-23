@@ -109,6 +109,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "tool.floor": { when: outsideWorld, run: () => setTool("floor") },
   "tool.bridge": { run: () => setTool("bridge") },
   "tool.ship": { run: () => setTool("ship") },
+  "tool.house": { run: () => setTool("house") },
   "tool.stair": { run: () => setTool("stair") },
   "tool.fog": { run: () => setTool("fog") },
   "tool.frame": {

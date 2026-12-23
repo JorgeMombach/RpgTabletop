@@ -35,6 +35,7 @@ const MAP_ONLY = new Set<string>([
   "props",
   "bridges",
   "ships",
+  "houses",
   "stairs",
   "currents",
 ] satisfies (keyof ClientState["battle"])[]);
@@ -42,7 +43,7 @@ const MAP_ONLY = new Set<string>([
 /**
  * Comparação de `React.memo` para os painéis laterais, depois de `shareEqual`: a interface só redesenha se
  * mudou um prop ou algo do estado além do que é só do mapa. Painel novo que ler `walls`, `torches`, `drawings`, `fog`,
- * `sight`, `props`, `bridges`, `ships`, `stairs` ou `currents` pelo `state` não pode usar esta comparação.
+ * `sight`, `props`, `bridges`, `ships`, `houses`, `stairs` ou `currents` pelo `state` não pode usar esta comparação.
  */
 export function samePanelProps<P extends { state: ClientState }>(a: Readonly<P>, b: Readonly<P>): boolean {
   return samePanel(a, b, NOTHING, MAP_ONLY);

@@ -5,6 +5,7 @@ import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type Up
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
 import { PROP_SHAPES_DESERT } from "./propShapesDesert";
 import { PROP_SHAPES_FARM } from "./propShapesFarm";
+import { PROP_SHAPES_GATES } from "./propShapesGates";
 import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A, PROP_SHAPES_LOT_B } from "./propShapesNew";
 import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_KITCHEN } from "./propShapesTavern";
 
@@ -259,6 +260,12 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   hayBales: "hayBales(q, seed)",
   trough: "trough(q, seed)",
   scarecrow: "scarecrow(q, seed)",
+  // 2.20 (B-68), portões da cidade (propShapesGates.ts)
+  marketStall: "marketStall(q, seed)",
+  banner: "banner(q, seed)",
+  weaponRack: "weaponRack(q, seed)",
+  ballista: "ballista(q, seed)",
+  pillory: "pillory(q, seed)",
 };
 
 /** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
@@ -284,7 +291,10 @@ const LOT_KITCHEN: ReadonlySet<PropKind> = new Set<PropKind>(["bottleShelf", "al
 const LOT_DESERT: ReadonlySet<PropKind> = new Set<PropKind>(["cactus", "dryBush", "carcass"]);
 /** Fazenda (B-68). */
 const LOT_FARM: ReadonlySet<PropKind> = new Set<PropKind>(["wheat", "corn", "vegetables", "haystack", "hayBales", "trough", "scarecrow"]);
+/** Portões da cidade (B-68). */
+const LOT_GATES: ReadonlySet<PropKind> = new Set<PropKind>(["marketStall", "banner", "weaponRack", "ballista", "pillory"]);
 function newShapes(kind: PropKind): string {
+  if (LOT_GATES.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_GATES;
   if (LOT_FARM.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_FARM;
   if (LOT_DESERT.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_DESERT;
   if (LOT_A.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A;
@@ -328,6 +338,11 @@ const STANDING: Record<UprightKind, { top: number; base: number }> = {
   hayBales: { top: 0.95, base: 0 },
   trough: { top: 0.55, base: 0 },
   scarecrow: { top: 1.8, base: 0 },
+  marketStall: { top: 1.45, base: 0 },
+  banner: { top: 2.6, base: 0 },
+  weaponRack: { top: 1.95, base: 0 },
+  ballista: { top: 0.95, base: 0 },
+  pillory: { top: 1.65, base: 0 },
 };
 /** Alturas procuradas por ponto no preparo dos tipos em pé. */
 const STANDING_STEPS = 16;

@@ -83,6 +83,12 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   hayBales: 1.05,
   trough: 1.05,
   scarecrow: 1.0,
+  // 2.20 (B-68), portões da cidade (docs/design/objetos-portoes-teste.html)
+  marketStall: 1.7,
+  banner: 1.55,
+  weaponRack: 1.35,
+  ballista: 1.2,
+  pillory: 1.05,
 };
 
 /**
@@ -165,6 +171,12 @@ export const PROP_CAST: Record<PropKind, number> = {
   hayBales: 0.9,
   trough: 0.5,
   scarecrow: 1.75,
+  // 2.20 (B-68), portões da cidade
+  marketStall: 1.4,
+  banner: 2.6,
+  weaponRack: 1.9,
+  ballista: 0.85,
+  pillory: 1.6,
 };
 
 /**
@@ -500,6 +512,12 @@ export const UPRIGHT_KINDS = [
   "hayBales",
   "trough",
   "scarecrow",
+  // portões da cidade
+  "marketStall",
+  "banner",
+  "weaponRack",
+  "ballista",
+  "pillory",
 ] as const satisfies readonly PropKind[];
 export type UprightKind = (typeof UPRIGHT_KINDS)[number];
 const UPRIGHT_SET: ReadonlySet<PropKind> = new Set<PropKind>(UPRIGHT_KINDS);

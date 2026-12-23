@@ -32,6 +32,7 @@ export const WALL_PAINTERS = {
   barbed: legacy("barbed"),
   hedge: legacy("hedge"),
   lowstone: legacy("lowstone"),
+  battlement: legacy("battlement"),
 } satisfies Record<WallStyle, WallPainter>;
 
 /**

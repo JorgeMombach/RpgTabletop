@@ -230,7 +230,7 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
       n = vec3(sideOut * (edge < railW * 0.5 ? 0.8 : -0.4), 1.0);
     }
     col *= (1.0 - 0.22 * LEGIBLE) * mix(1.0 - 0.6 * LEGIBLE, 1.0, smoothstep(0.0, 0.035, edge));
-    return col * relativeShade(n) * (1.0 + 0.1 * rel * (mode == 1 ? 1.0 : 0.0)) * dark;
+    return col * relativeShade(n) * (1.0 + 0.1 * rel * (mode == 1 || mode == 3 ? 1.0 : 0.0)) * dark;
   }
   if (tl <= 0.0) {
     // patamar: lajes (pedra) ou tábuas atravessadas (madeira)
@@ -273,7 +273,7 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
   col *= (1.0 + 0.16 * nose) * (1.0 - 0.18 * baseShade);
   col = mix(col, col * 0.42, riser * LEGIBLE);
   col *= (1.0 - 0.4 * baseShade * LEGIBLE) * (1.0 + 0.3 * nose * LEGIBLE) * climbTone(rel);
-  if (mode == 1) col *= 1.0 + 0.18 * rel;
+  if (mode == 1 || mode == 3) col *= 1.0 + 0.18 * rel;
   if (mode == 2) col *= dark;
   if (mode == 1 && L.u > len - 0.4) {
     // borda cortada: o andar de cima é outra cena

@@ -1,4 +1,4 @@
-import { FLOOR_MATERIALS, type FloorMaterial } from "@rpg/shared";
+import { FLOOR_MATERIALS, STREET_MATERIALS, type FloorMaterial } from "@rpg/shared";
 import { SCREEN } from "./reliefShader";
 import { NO_UNROLL } from "./glKit";
 
@@ -103,8 +103,130 @@ float edgeDistance(vec2 c, int material, float stepCells, int steps) {
   }
   return best;
 }
+const int KINDS = ${FLOOR_MATERIALS.length + 1}; // materiais e o sem piso (0)
 float DIR; // 1 = tábuas na vertical (do ponto mais perto)
 `;
+
+const STREET_STONE = `// Calçamento de rua (docs/design/gerador.md, B-68; aprovado em docs/design/telhados-teste.html). A pedra entra inteira ou
+// não entra: vale o centro dela, e a beira da rua é a das pedras, como numa rua de verdade.
+/** A pedra do ponto: distância até a junta (+ dentro), sorteio, centro dela e centro da vizinha do outro lado da junta. */
+struct Stone { float joint; float pick; vec2 center; vec2 beside; };
+`;
+
+const SETT = `${STREET_STONE}
+const float GAP = 0.018, DOME_WIDTH = 0.045, DOME = 0.04, ROUNDED = 9.0;
+/** Paralelepípedo: fiadas com pedras de comprimento variado, tudo levemente torto. */
+Stone stoneAt(vec2 q) {
+  const float H = 0.235, W = 0.33;
+  q += (vec2(noise(q * 1.3), noise(q * 1.3 + 8.0)) - 0.5) * 0.1;
+  float row = floor(q.y / H), y = q.y - row * H;
+  float shift = hash(vec2(row, 3.0)) * W, x = (q.x + shift) / W, col = floor(x);
+  float left = col + (hash(vec2(col, row)) - 0.5) * 0.42, right = col + 1.0 + (hash(vec2(col + 1.0, row)) - 0.5) * 0.42;
+  if (x < left) { right = left; col -= 1.0; left = col + (hash(vec2(col, row)) - 0.5) * 0.42; }
+  else if (x > right) { left = right; col += 1.0; right = col + 1.0 + (hash(vec2(col + 1.0, row)) - 0.5) * 0.42; }
+  vec2 size = vec2((right - left) * W, H), from = vec2((x - left) * W, y) - size * 0.5, corner = abs(from) - size * 0.5 + 0.05;
+  float joint = 0.05 - (length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0));
+  // o centro sai só do número da pedra (igual em todos os pontos dela); a vizinha, aproximada: ao lado na fiada ou na fiada de cima ou de baixo
+  vec2 center = vec2((left + right) * 0.5 * W - shift, (row + 0.5) * H);
+  vec2 beside = center + (corner.x > corner.y ? vec2(sign(from.x) * W, 0.0) : vec2(from.x, sign(from.y) * H));
+  return Stone(joint, hash(vec2(col, row) + 4.0), center, beside);
+}
+`;
+
+const COBBLE = `${STREET_STONE}
+const float GAP = 0.018, DOME_WIDTH = 0.1, DOME = 0.06, ROUNDED = 0.135;
+const float DENSITY = 4.4;
+vec2 seedOf(vec2 cell) { return cell + 0.5 + (hash2(cell) - 0.5) * 0.62; }
+/** Pedra redonda de rio: células irregulares, a mais perto e a junta com a vizinha. */
+Stone stoneAt(vec2 q) {
+  vec2 p = q * DENSITY, n = floor(p);
+  float nearest = 9.0;
+  vec2 cell = vec2(0.0);
+  for (int k = 0; k < 9 + uNoUnroll; k++) {
+    vec2 g = vec2(float(k % 3) - 1.0, float(k / 3) - 1.0), r = seedOf(n + g) - p;
+    float d = dot(r, r);
+    if (d < nearest) { nearest = d; cell = n + g; }
+  }
+  float joint = 9.0;
+  vec2 center = seedOf(cell), to = center - p, beside = center;
+  for (int k = 0; k < 25 + uNoUnroll; k++) {
+    vec2 g = vec2(float(k % 5) - 2.0, float(k / 5) - 2.0), r = seedOf(n + g) - p;
+    if (n + g != cell) {
+      float d = dot(0.5 * (to + r), normalize(r - to));
+      if (d < joint) { joint = d; beside = p + r; }
+    }
+  }
+  return Stone(joint / DENSITY, hash(cell + 0.5), center / DENSITY, beside / DENSITY);
+}
+`;
+
+/** Relevo e cor das duas pedras, e quais entram na rua. */
+const STREET_ART = `
+float stoneHeight(vec2 q, Stone stone) {
+  float inside = stone.joint - GAP, rise = clamp(inside / DOME_WIDTH, 0.0, 1.0);
+  vec2 tilt = (hash2(stone.center * 7.0) - 0.5) * 0.2;
+  return sqrt(rise * (2.0 - rise)) * DOME + step(0.0, inside) * dot(q - stone.center, tilt) + (fbm(q * 13.0) - 0.5) * 0.012;
+}
+vec3 stoneColor(vec2 q, Stone stone) {
+  float pick = stone.pick;
+  vec3 col = mix(vec3(0.43, 0.42, 0.41), vec3(0.64, 0.61, 0.56), pick);
+  col = mix(col, vec3(0.55, 0.47, 0.38), step(0.8, fract(pick * 7.0)) * 0.55);  // umas puxando para o ocre
+  col = mix(col, vec3(0.36, 0.39, 0.44), step(0.82, fract(pick * 13.0)) * 0.32); // e outras para o azulado
+  float lod = max(0.0, log2(max(float(textureSize(uStone, 0).x) * 0.34 * px(), 1e-6)));
+  col *= 0.62 + 0.72 * textureLod(uStone, q * 0.34 + pick * 3.0, lod).g;
+  col *= 0.86 + 0.26 * fbm(q * 6.0 + pick * 9.0);
+  // junta: terra escura, com musgo e capim onde pouca gente pisa; de longe ela se mistura à pedra
+  float moss = smoothstep(0.52, 0.72, fbm(q * 0.55 + 40.0));
+  vec3 joint = mix(vec3(0.32, 0.26, 0.18), vec3(0.2, 0.26, 0.11), moss * 0.75);
+  col = mix(col, col * vec3(0.75, 0.86, 0.6), moss * 0.35 * (1.0 - smoothstep(GAP, GAP + 0.07, stone.joint)));
+  col *= mix(1.0, 0.8 + 0.2 * smoothstep(0.0, 0.07, stone.joint), detail(4.0));
+  return mix(joint, col, mix(0.86, smoothstep(GAP * 0.4, max(GAP + 0.012, px() * 1.2), stone.joint), detail(4.0)));
+}
+/** A pedra com este centro entra: ele fica dentro do piso com uma folga sorteada (a beira sai irregular). */
+bool laid(vec2 center, int here) {
+  float slack = 0.185 + 0.08 * hash(floor(center * 64.0 + 0.5));
+  bool inside = materialNear(center + vec2(slack, 0.0)) != 0 && materialNear(center - vec2(slack, 0.0)) != 0
+    && materialNear(center + vec2(0.0, slack)) != 0 && materialNear(center - vec2(0.0, slack)) != 0;
+  return inside && (here == MATERIAL || materialNear(center) == MATERIAL);
+}
+`;
+
+/** A rua: cada pixel pergunta de que pedra é; o encontro com outro piso é a linha do meio, como entre os outros. */
+const STREET_MAIN = `
+void main() {
+  vec2 c = screenCell(), f = c * 4.0, i0 = floor(f), fr = f - i0;
+  int here = materialNear(c);
+  if (here == 0 && materialNear(c + vec2(0.25, 0.0)) == 0 && materialNear(c - vec2(0.25, 0.0)) == 0
+    && materialNear(c + vec2(0.0, 0.25)) == 0 && materialNear(c - vec2(0.0, 0.25)) == 0) discard;
+  float w[KINDS];
+  for (int k = 0; k < KINDS; k++) w[k] = 0.0;
+  w[min(int(byteAt(i0) & 15u), KINDS - 1)] += (1.0 - fr.x) * (1.0 - fr.y);
+  w[min(int(byteAt(i0 + vec2(1.0, 0.0)) & 15u), KINDS - 1)] += fr.x * (1.0 - fr.y);
+  w[min(int(byteAt(i0 + vec2(0.0, 1.0)) & 15u), KINDS - 1)] += (1.0 - fr.x) * fr.y;
+  w[min(int(byteAt(i0 + vec2(1.0, 1.0)) & 15u), KINDS - 1)] += fr.x * fr.y;
+  float other = 0.0;
+  for (int k = 1; k < KINDS; k++) if (k != MATERIAL) other = max(other, w[k]);
+  float coverage = other > 0.0 ? smoothstep(-4.0 * px(), 4.0 * px(), w[MATERIAL] - other) : 1.0;
+  if (coverage <= 0.001) discard;
+  Stone stone = stoneAt(c);
+  if (!laid(stone.center, here)) discard;
+  // na beira da rua a pedra acaba na junta dela
+  if (!laid(stone.beside, here)) coverage *= clamp((stone.joint - GAP * 0.4) / px() + 0.5, 0.0, 1.0);
+  vec2 out_ = c - stone.center;
+  float reach = length(out_);
+  if (reach > ROUNDED * 0.8 && materialNear(stone.center + out_ / reach * 0.3) == 0) coverage *= clamp((ROUNDED - reach) / px() + 0.5, 0.0, 1.0);
+  // de longe o passo do relevo passa da pedra e ele vira chiado: some aos poucos
+  float e = max(0.008, 0.7 * px()), h = 0.0;
+  vec2 grad = vec2(0.0);
+  for (int i = 0; i < 3 + uNoUnroll; i++) {
+    vec2 at = c + (i == 1 ? vec2(e, 0.0) : i == 2 ? vec2(0.0, e) : vec2(0.0));
+    float height = stoneHeight(at, stoneAt(at));
+    if (i == 0) h = height; else if (i == 1) grad.x = height - h; else grad.y = height - h;
+  }
+  grad /= e;
+  grad *= min(1.0, 1.3 / max(length(grad), 1e-4)) * 0.85 * detail(4.4);
+  outColor = vec4(stoneColor(c, stone) * relativeShade(normalize(vec3(-grad, 1.0))) * coverage, coverage);
+}`;
 
 /** Altura fina e cor de cada material (da página aprovada). q = ponto no mapa (casas); edge = distância até a borda do piso. */
 const MATERIAL_ART: Record<FloorMaterial, string> = {
@@ -268,11 +390,14 @@ vec3 colorAt(vec2 q, float edge) {
   col *= 0.9 + 0.15 * fbm(q * 5.0);
   return col;
 }`,
+  sett: SETT + STREET_ART,
+  cobble: COBBLE + STREET_ART,
 };
 
 /** Programa da camada de um material. */
 export function floorFragment(material: FloorMaterial): string {
   const index = FLOOR_MATERIALS.indexOf(material) + 1;
+  if (STREET_MATERIALS.includes(material)) return `${COMMON}const int MATERIAL = ${index};\n${MATERIAL_ART[material]}${STREET_MAIN}`;
   return `${COMMON}${MATERIAL_ART[material]}
 const int MATERIAL = ${index};
 // ---------- píer e cais (piso sobre a água) ----------
@@ -368,13 +493,13 @@ void main() {
   vec2 i0 = floor(f);
   vec2 fr = f - i0;
   // peso de cada material (0 = sem piso) pela interpolação dos 4 pontos em volta
-  float w[7];
-  for (int k = 0; k < 7; k++) w[k] = 0.0;
+  float w[KINDS];
+  for (int k = 0; k < KINDS; k++) w[k] = 0.0;
   uint b00 = byteAt(i0), b10 = byteAt(i0 + vec2(1.0, 0.0)), b01 = byteAt(i0 + vec2(0.0, 1.0)), b11 = byteAt(i0 + vec2(1.0, 1.0));
-  w[min(int(b00 & 15u), 6)] += (1.0 - fr.x) * (1.0 - fr.y);
-  w[min(int(b10 & 15u), 6)] += fr.x * (1.0 - fr.y);
-  w[min(int(b01 & 15u), 6)] += (1.0 - fr.x) * fr.y;
-  w[min(int(b11 & 15u), 6)] += fr.x * fr.y;
+  w[min(int(b00 & 15u), KINDS - 1)] += (1.0 - fr.x) * (1.0 - fr.y);
+  w[min(int(b10 & 15u), KINDS - 1)] += fr.x * (1.0 - fr.y);
+  w[min(int(b01 & 15u), KINDS - 1)] += (1.0 - fr.x) * fr.y;
+  w[min(int(b11 & 15u), KINDS - 1)] += fr.x * fr.y;
   // borda do piso: o corte em 0,5 da cobertura fica meio ponto (1/8 de casa) além do último ponto pintado; encolher
   // meio ponto (o menor valor nos 4 lados) põe a borda reta em cima da linha (embaixo da parede) e mantém a diagonal
   // reta (um corte mais alto faria degraus nela)
@@ -390,18 +515,18 @@ void main() {
   }
   // parte de cada material: quem tem mais peso fica com o pixel; a troca é uma linha lisa de ~1 pixel
   float tw = 4.0 * px();
-  float parts[7];
+  float parts[KINDS];
   float total = 0.0;
-  for (int k = 1; k < 7; k++) {
+  for (int k = 1; k < KINDS; k++) {
     float other = 0.0;
-    for (int j = 1; j < 7; j++) if (j != k) other = max(other, w[j]);
+    for (int j = 1; j < KINDS; j++) if (j != k) other = max(other, w[j]);
     parts[k] = w[k] > 0.0 ? smoothstep(-tw, tw, w[k] - other) : 0.0;
     total += parts[k];
   }
   // esta camada cobre a sua parte e a dos materiais que vêm depois (que pintam por cima), só onde ela aparece
   // (senão a cor dela vazaria na borda de outro material)
   float mine = 0.0;
-  if (parts[MATERIAL] > 0.0) for (int k = 1; k < 7; k++) if (k >= MATERIAL) mine += parts[k];
+  if (parts[MATERIAL] > 0.0) for (int k = 1; k < KINDS; k++) if (k >= MATERIAL) mine += parts[k];
   mine = total > 0.0 ? mine / total : 0.0;
   float coverage = alpha * mine;
   if (coverage <= 0.001) discard;

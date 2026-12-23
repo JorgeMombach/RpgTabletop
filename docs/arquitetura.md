@@ -48,12 +48,13 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `map/ground/gpuName.ts` | Pede a placa forte (`powerPreference`) e guarda o nome da placa que desenha |
 | `map/props/` | Objetos: formas (`propShapes.ts`), material e luz (`propShader.ts`), atlas e desenho (`propPass.ts`) |
 | `map/ship/` | Navios (ADR-26, `docs/design/navio.md`): medidas e faixas do preparo (`shipLayout.ts`), formas geradas das páginas aprovadas (`shipShapes.ts`, `galleonShapes.ts`), material (`shipShader.ts`), desenho (`shipPass.ts`), a versão sem WebGL 2 (`ShipLayer.tsx`) e a ferramenta (`shipTool.ts`, `ShipEditLayer.tsx`, `ShipOptions.tsx`) |
+| `map/house/` | Casas de telhado (ADR-28, `docs/design/gerador.md`): medidas, memória e chaves do preparo (`houseLayout.ts`), formas geradas da página aprovada (`houseShapes.ts`, por `docs/design/telhados-gerar.cjs`), programas (`houseShader.ts`), desenho (`housePass.ts`), a versão sem WebGL 2 (`HouseLayer.tsx`) e a ferramenta (`houseTool.ts`, `HouseEditLayer.tsx`, `HouseOptions.tsx`) |
 | `map/weather/`, `map/effects/` | Clima e efeitos de área na placa |
 | `bench/`, `components/PerformanceTest.tsx` | Teste de desempenho (`?bench`, e no app do mestre em *Configurações → Este dispositivo*); medições em `docs/desempenho/` |
 
 ## Ordem do desenho do chão (`GroundRenderer.render`)
 
-1. Se mudou a visão ou algo do chão: terreno → pisos → relevo → casco dos navios, pontes e escadas (com a máscara do tabuleiro e do casco) em texturas do tamanho da tela.
+1. Se mudou a visão ou algo do chão: terreno → pisos → relevo → casco dos navios, casas de telhado, pontes e escadas (com a máscara do tabuleiro e do casco) em texturas do tamanho da tela.
 2. Água: `bakeView` (barranco e fundo, só quando a visão ou a água mudam).
 3. Composição: terreno → água animada → pisos → relevo → espuma dos navios → navios/pontes/escadas → poeira das dunas → `groundImage`.
 4. Saídas separadas, cada uma numa textura: paredes, objetos (de baixo e de cima, os de baixo apagados sob o tabuleiro), efeitos, clima (chão, ar, brilho), luz (sombra do sol desfocada, tochas, alturas; multiplica), névoa, moldura.
@@ -63,7 +64,7 @@ Workers: `waterWorker.ts` (campo da água: distância, costa, mar aberto; `share
 
 ## Shared (`shared/src/`)
 
-Código usado pelos dois lados e testável no Node: `water.ts` (campo da água), `terrain.ts`, `relief.ts`, `floor.ts`, `bridge.ts`, `ship.ts`, `stair.ts`, `fog.ts`, `light.ts` (sombras e polígonos de luz), `wall*.ts` (paredes, encaixe e emendas), `grid*.ts` (quadrado e hex), `frame.ts` (moldura), `wind.ts` (vento e vigia de aparelho lento), `resolution.ts` (resolução dinâmica e qualidade), `uvtt.ts` (importar Dungeondraft), `sheetFile.ts` (fichas), `sceneGen/` (gerador de cena), `worldGen/` e `world.ts` (gerador e dados do mundo, ADR-27).
+Código usado pelos dois lados e testável no Node: `water.ts` (campo da água), `terrain.ts`, `relief.ts`, `floor.ts`, `bridge.ts`, `ship.ts`, `house.ts`, `stair.ts`, `fog.ts`, `light.ts` (sombras e polígonos de luz), `wall*.ts` (paredes, encaixe e emendas), `grid*.ts` (quadrado e hex), `frame.ts` (moldura), `wind.ts` (vento e vigia de aparelho lento), `resolution.ts` (resolução dinâmica e qualidade), `uvtt.ts` (importar Dungeondraft), `sheetFile.ts` (fichas), `sceneGen/` (gerador de cena), `worldGen/` e `world.ts` (gerador e dados do mundo, ADR-27).
 
 ## Onde medir e conferir
 
