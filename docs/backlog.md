@@ -35,7 +35,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
 - **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes. No mesmo dia, ao fechar o escopo da 2.20, voltou como *possível*: confirmar com o dono antes de começar.
 
-### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · em andamento (deserto, fazenda e portões feitos, na `feat/ajustes-2.20`; cidade feita na `claude/b68-cidade-77970f`, falta juntar)
+### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · feito, na `feat/ajustes-2.20`
 - **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
 - **Pronto quando:** cada cenário desenhado com o dono e no gerador, testável no Node pela semente; um cenário por fase.
 - **Testes:** unitário do gerador (semente repete; caminhos alcançáveis); em tela; desempenho em cada cenário (cidade pode ter muitos objetos).
@@ -151,7 +151,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Notas:** —
 
 ### B-76 — Objetos por categoria (M) · ideia (prioridade a definir com o dono)
-- **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 75 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.
+- **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 77 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.
 - **Proposta (a validar com o dono):** separar por assunto, por exemplo *Natureza*, *Fazenda*, *Taverna e casa*, *Cidade e guarda*, *Masmorra e ruína*, *Barcos e água*, com um campo de busca no alto do painel.
 - **Perguntas para o desenho:** abas, filtro ou seções que abrem e fecham; um objeto pode estar em mais de uma categoria (o barril serve na taverna e no barco); vale ter *Usados há pouco*; a categoria aparece também na busca Ctrl+K.
 - **Pronto quando:** categorias e desenho do painel aprovados pelo dono; todo objeto tem categoria, e objeto novo sem categoria não compila; nomes nos três idiomas; o painel cabe na tela mínima.
