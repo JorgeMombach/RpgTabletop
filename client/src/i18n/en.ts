@@ -1581,6 +1581,8 @@ export const en: Partial<Messages> = {
   "props.weaponRack": "Weapon rack",
   "props.ballista": "Ballista",
   "props.pillory": "Pillory",
+  "props.fountain": "Fountain",
+  "props.clothesline": "Clothesline",
   "build.title": "Build",
   "build.pick": "Build tool",
   "build.hammerTip": "Opens the build bar at the edge of the map without leaving Play mode. Click again to fold it.",

@@ -832,6 +832,9 @@ export const PROP_KINDS = [
   "weaponRack",
   "ballista",
   "pillory",
+  // 2.20 (B-68): cidade.
+  "fountain",
+  "clothesline",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -920,6 +923,8 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   weaponRack: { above: false, blocks: false, foot: 0.65, size: 1 },
   ballista: { above: false, blocks: false, foot: 0.75, size: 1 },
   pillory: { above: false, blocks: false, foot: 0.75, size: 1 },
+  fountain: { above: false, blocks: false, foot: 1.3, size: 1 },
+  clothesline: { above: false, blocks: false, foot: 1.2, size: 1 },
 };
 
 /**

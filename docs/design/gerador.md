@@ -342,7 +342,7 @@ O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `tel
 
 A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, e tirar os telhados ou os objetos não muda quase nada. O fosso ficava abaixo dela só no arraste de perto, porque o chão se redesenhava num quadro só; o campo com rio, de antes, fazia o mesmo. Corrigido no mesmo dia, com o [redesenho em faixas](desempenho.md#redesenho-do-chão-em-faixas-b-68-2026-12-23): com o fosso de água, a média foi de 54 para 58 a 59 fps de dia e de 56 para 58,5 de noite, e o campo com rio foi para 60 ([medição](../desempenho/2026-12-23-b68-arraste-em-faixas.json)). A tabela acima é a de antes da correção. Abrir a página já na cena custa o mesmo que na fazenda.
 
-### Cidade (B-68, desenho de 2026-12-23, à espera do dono)
+### Cidade (B-68, desenho aprovado pelo dono em 2026-12-23)
 
 **A cena.** O miolo de uma cidade: o mapa inteiro é rua, praça e casa, sem campo em volta. Uma rua principal atravessa o mapa e se abre numa praça com chafariz e feira. Dela saem ruas menores e becos, que separam os quarteirões. Quase todas as casas são só telhado, encostadas umas nas outras e de frente para a rua. Algumas abrem: a taverna, a loja, a capela. Serve para perseguição, emboscada no beco, briga na feira, assalto à loja e fuga pela ponte.
 

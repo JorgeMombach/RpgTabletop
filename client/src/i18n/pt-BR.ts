@@ -1583,6 +1583,8 @@ export const ptBR = {
   "props.weaponRack": "Cavalete de armas",
   "props.ballista": "Balista",
   "props.pillory": "Tronco (castigo)",
+  "props.fountain": "Chafariz",
+  "props.clothesline": "Varal",
   "build.title": "Construir",
   "build.pick": "Ferramenta de construção",
   "build.hammerTip": "Abre a barra de construir na borda do mapa, sem sair do modo Jogar. Clique de novo para recolher.",

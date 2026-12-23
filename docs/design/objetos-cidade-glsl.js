@@ -186,15 +186,22 @@ Hit clothesline(vec2 q, float seed) {
     float a = -X + float(i) * X / 3.0, b = a + X / 3.0;
     stemSpan(o, q, vec2(a, 0.0), vec2(b, 0.0), H - 0.12 * (1.0 - a * a / (X * X)), H - 0.12 * (1.0 - b * b / (X * X)), 0.016, 0.016, M_CLOTH, 0.9);
   }
+  // a largura da roupa segue a corda; com a corda quase na direção da subida a peça ficaria de quina e sumiria: ela torce
+  // na corda, como com vento, até mostrar a face
+  vec2 up = normalize(uLeanVec), across = vec2(-up.y, up.x), wide = vec2(1.0, 0.0);
+  if (abs(up.y) < 0.86) wide = up * (up.x < 0.0 ? -0.51 : 0.51) + across * (across.x < 0.0 ? -0.86 : 0.86);
+  float facing = wide.x * uLeanVec.y - wide.y * uLeanVec.x;
   for (int i = 0; i < 5 + uNoUnroll; i++) {
     float fi = float(i), kind = roll(seed, 10.0 + fi), pick = roll(seed, 20.0 + fi);
     if (roll(seed, 30.0 + fi) < 0.1) continue;
     float x = (fi - 2.0) * 0.475 + 0.04 * (pick - 0.5), top = H - 0.12 * (1.0 - x * x / (X * X)) + 0.01;
-    vec4 pane = leanBox(q, vec2(x, 0.0), vec2(0.27, 0.02), top - 0.92, top, g);
-    vec2 s = vec2(g.x + 0.03 * sin((top - pane.y) * 5.0 + seed + fi) * (top - pane.y), pane.y - top) / vec2(1.08, 1.24);
-    float cloth = min(pane.x, garment(s, kind));
+    // o ponto na peça: quanto ao longo da largura e a que altura
+    vec2 d = q - vec2(x, 0.0);
+    float along = (d.x * uLeanVec.y - d.y * uLeanVec.x) / facing, z = (wide.x * d.y - wide.y * d.x) / facing;
+    vec2 s = vec2(along + 0.03 * sin((top - z) * 5.0 + seed + fi) * (top - z), z - top) / vec2(1.08, 1.24);
+    float cloth = min(0.27 - abs(along), garment(s, kind)) * min(1.0, abs(facing) * 2.0);
     float fold = sin(s.x * 34.0 + 2.0 * sin(s.y * 5.0 + fi + seed));
-    float hCloth = 0.86 + 0.42 * pane.y + 0.026 * fold * clamp(-s.y * 2.5, 0.25, 1.0);
+    float hCloth = 0.86 + 0.42 * z + 0.026 * fold * clamp(-s.y * 2.5, 0.25, 1.0);
     float tone = pick < 0.34 ? P_WHITE : pick < 0.5 ? P_BLUE : pick < 0.64 ? P_RED : pick < 0.78 ? P_YELLOW : pick < 0.9 ? P_GREEN : P_CLAY;
     take(o, cloth, hCloth, M_PAINT, tone);
     if (cloth > 0.0 && o.h == hCloth) {
@@ -205,7 +212,7 @@ Hit clothesline(vec2 q, float seed) {
     // os dois pregadores
     for (int j = 0; j < 2 + uNoUnroll; j++) {
       float side = kind >= 0.72 ? 0.17 : 0.09;
-      vec2 at = vec2(x + (j == 0 ? -side : side), 0.03);
+      vec2 at = vec2(x, 0.03) + wide * (j == 0 ? -side : side);
       stemSpan(o, q, at, at, top - 0.05, top + 0.05, 0.017, 0.017, M_WOOD, 1.0);
     }
   }

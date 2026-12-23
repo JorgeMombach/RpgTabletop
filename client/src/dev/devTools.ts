@@ -44,6 +44,7 @@ export const DEV_SCENES = [
   "deserto-objetos",
   "fazenda-objetos",
   "portoes-objetos",
+  "cidade-objetos",
   "casas",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
@@ -213,6 +214,24 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
       ["well", 22],
     ] as const)
       await must("prop:add", { kind, col, row: 14, seed: 5 });
+  },
+  // B-68: os objetos da cidade (quatro sementes e os giros), ao lado de objetos do app
+  "cidade-objetos": async () => {
+    await rect("grass", [0, 0], [24, 16]);
+    await rect("packedEarth", [0, 0], [24, 11]);
+    for (let copy = 0; copy < 4; copy++) {
+      await must("prop:add", { kind: "fountain", col: 3 + copy * 4.4, row: 3, seed: 11 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "clothesline", col: 3 + copy * 4.4, row: 7.5, seed: 21 + copy * 3, rotation: [0, 0, 90, 45][copy] });
+    }
+    for (const [kind, col] of [
+      ["well", 2],
+      ["marketStall", 5],
+      ["banner", 8],
+      ["barrel", 10],
+      ["cart", 12.5],
+      ["trough", 15.5],
+    ] as const)
+      await must("prop:add", { kind, col, row: 12.5, seed: 5 });
   },
   // B-68: os objetos dos portões da cidade e as ameias (quina, T, diagonal e portão), ao lado da muralha
   "portoes-objetos": async () => {

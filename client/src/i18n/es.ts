@@ -1587,6 +1587,8 @@ export const es: Partial<Messages> = {
   "props.weaponRack": "Armero",
   "props.ballista": "Balista",
   "props.pillory": "Picota",
+  "props.fountain": "Fuente",
+  "props.clothesline": "Tendedero",
   "build.title": "Construir",
   "build.pick": "Herramienta de construcción",
   "build.hammerTip": "Abre la barra de construir en el borde del mapa sin salir del modo Jugar. Haz clic otra vez para recogerla.",
