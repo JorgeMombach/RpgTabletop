@@ -1,22 +1,19 @@
-import { ActionIcon, Button, Checkbox, Box, Group, SegmentedControl, Select, Slider, Text, Tooltip } from "@mantine/core";
+import { Button, Checkbox, Box, Group, SegmentedControl, Select, Slider, Text, Tooltip } from "@mantine/core";
 import { IconArrowBackUp, IconDice5, IconTrash } from "@tabler/icons-react";
 import type Konva from "konva";
 import { memo, useEffect, useRef } from "react";
 import { Image as KImage, Layer, Transformer } from "react-konva";
-import { brushCells, LIMITS, PROP_KINDS, type CombatantView, type MapConfig, type MapProp, type PropKind, type WeatherState } from "@rpg/shared";
+import { brushCells, LIMITS, type CombatantView, type MapConfig, type MapProp, type WeatherState } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 import { cellCenter } from "./geometry";
 import { removeProps, undo, updateProp, useMapUndo } from "./mapHistory";
 import { useWindStalled } from "./windStall";
-import { drawProp, plantLayers, PROP_EXTENT, propImage, SWAYING } from "./propArt";
+import { plantLayers, PROP_EXTENT, propImage, SWAYING } from "./propArt";
 import { PlantNode, useWindClock, type PlantRegistry } from "./PlantWind";
 import { SCATTER_SETS, type ScatterSet } from "./scatter";
 import { GPU_PROP_KINDS } from "./props/propPass";
-import { useGroundOutputs } from "./ground/groundOutputs";
-import { GroundRenderer } from "./ground/GroundRenderer";
-import { loadIconCache, useIconCache } from "./iconCache";
-import { propIconImage, PROP_ICON_SIZE } from "./propIcons";
+import { PropPicker } from "./PropPicker";
 import { movePropDraft } from "./props/propDrag";
 import { PROP_LABEL } from "./props/propLabels";
 
@@ -253,50 +250,6 @@ export function tokenSpots(tokens: CombatantView[]): string {
   return tokens.map((c) => (c.pos ? `${c.pos.col},${c.pos.row}` : "")).join("|");
 }
 
-/** Espera entre as tentativas do ícone da placa enquanto o programa compila ou as aquarelas carregam. */
-const ICON_RETRY_MS = 400;
-
-/**
- * O desenho do objeto no catálogo. Com a placa de vídeo, o quadrado fica vazio até o desenho dela ficar pronto (B-14:
- * nunca o desenho antigo trocando pelo novo), tentando até conseguir (B-23: desistir deixava o antigo para sempre); o
- * antigo só sem placa, se ela falhou ou para tipo que ela não desenha.
- */
-export function PropIcon({ kind, size = PROP_ICON_SIZE }: { kind: PropKind; size?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const gpuIcon = useGroundOutputs((state) => state.propIcon);
-  const groundFailed = useApp((state) => state.groundFailed);
-  const cacheLoaded = useIconCache((state) => state.loaded);
-  useEffect(loadIconCache, []);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (!ctx) return;
-    // o motor pode ainda não ter nascido (`gpuIcon` nulo logo ao abrir a página): esperado, não é falta de placa
-    const gpuExpected = GPU_PROP_KINDS.has(kind) && GroundRenderer.supported() && !groundFailed;
-    let timer = 0;
-    const paint = () => {
-      // o guardado entre aberturas (B-23) ou o feito agora pela placa
-      const icon = gpuExpected && cacheLoaded ? propIconImage(gpuIcon, kind, size * 2) : null;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, size * 2, size * 2);
-      if (icon) {
-        ctx.drawImage(icon, 0, 0);
-        return;
-      }
-      if (gpuExpected) {
-        // sem o banco lido ou sem motor, o efeito roda de novo quando eles chegam
-        if (cacheLoaded && gpuIcon) timer = window.setTimeout(paint, ICON_RETRY_MS);
-        return;
-      }
-      ctx.setTransform(2, 0, 0, 2, 0, 0);
-      ctx.translate(size / 2, size / 2);
-      drawProp(ctx, kind, size / (PROP_EXTENT[kind] * 2), 17);
-    };
-    paint();
-    return () => window.clearTimeout(timer);
-  }, [kind, size, gpuIcon, groundFailed, cacheLoaded]);
-  return <canvas ref={ref} width={size * 2} height={size * 2} style={{ width: size, height: size, display: "block" }} aria-hidden />;
-}
-
 /**
  * Opções da ferramenta Objetos (mestre): o catálogo (o próximo a pôr) e, com um objeto escolhido, variar, camada,
  * atrapalhar a visão, tamanho e apagar. Em `memo`: o mapa redesenha a cada passo do WASD.
@@ -309,14 +262,8 @@ const SET_LABEL: Record<ScatterSet, MessageKey> = {
   field: "props.setField",
 };
 
-/** Escolhe o tipo do próximo objeto (o botão do painel e a busca Ctrl+K). */
-export function pickProp(kind: PropKind) {
-  useApp.setState({ propKind: kind, propMode: "place", selectedPropId: null });
-}
-
 export const PropOptions = memo(function PropOptions({ selected }: { selected: MapProp | null }) {
   const t = useT();
-  const propKind = useApp((s) => s.propKind);
   const mode = useApp((s) => s.propMode);
   const scatterSet = useApp((s) => s.scatterSet);
   const scatterSize = useApp((s) => s.scatterSize);
@@ -383,25 +330,7 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
           </Group>
         )}
       </Group>
-      {!brush && (
-        <Group gap={2} wrap="wrap" role="radiogroup" aria-label={t("props.pick")}>
-          {PROP_KINDS.map((k) => (
-            <Tooltip key={k} label={t(PROP_LABEL[k])}>
-              <ActionIcon
-                size={40}
-                variant={propKind === k ? "light" : "subtle"}
-                color={propKind === k ? undefined : "gray"}
-                role="radio"
-                aria-checked={propKind === k}
-                aria-label={t(PROP_LABEL[k])}
-                onClick={() => pickProp(k)}
-              >
-                <PropIcon kind={k} />
-              </ActionIcon>
-            </Tooltip>
-          ))}
-        </Group>
-      )}
+      {!brush && <PropPicker recentShown={!selected} />}
       {selected && !brush ? (
         <Group gap="xs" mt={6} wrap="wrap" align="center">
           <Text size="xs" fw={700}>
