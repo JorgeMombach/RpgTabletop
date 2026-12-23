@@ -145,9 +145,9 @@ Entraram dois tipos para a cidade do gerador, desenhados na [página de teste](o
 
 ### Categorias do painel (B-76, 2026-12-23)
 
-**Proposta, à espera da aprovação do dono.** Página de teste: [objetos-categorias-teste.html](objetos-categorias-teste.html), com o painel de hoje e três formas de navegar, na tela mínima, no celular e nos três idiomas. Os ícones são os do app.
+**Aprovado pelo dono em 2026-12-23, na forma A (botões com nome), e feito no app.** Página de teste: [objetos-categorias-teste.html](objetos-categorias-teste.html), com o painel de hoje e três formas de navegar, na tela mínima, no celular e nos três idiomas. Os ícones são os do app.
 
-O painel *Objetos* mostra 77 tipos numa grade só, na ordem em que foram criados. Na tela mínima é preciso rolar para ver todos, e nada diz onde cada coisa está. O nome só aparece ao parar o mouse em cima.
+O painel *Objetos* mostrava 77 tipos numa grade só, na ordem em que foram criados. Na tela mínima era preciso rolar para ver todos, e nada dizia onde cada coisa estava. O nome só aparecia ao parar o mouse em cima.
 
 **As sete categorias.** Cada objeto fica em uma só:
 
@@ -167,26 +167,28 @@ Mudou em relação ao ponto de partida: *Barcos e água* teria só três objetos
 
 | Forma | Rolagem | Com objeto do mapa selecionado | A favor | Contra |
 |---|---|---|---|---|
-| Hoje | 162 px | 246 px | | sem ordem, sem nomes |
-| **A. Botões com nome** (recomendada) | nenhuma | nenhuma | tudo escrito e à vista; um clique; a grade não sai do lugar | três linhas de botões |
+| Antes | 162 px | 246 px | | sem ordem, sem nomes |
+| **A. Botões com nome** (escolhida) | nenhuma | nenhuma | tudo escrito e à vista; um clique; a grade não sai do lugar | três linhas de botões |
 | B. Abas com figura | nenhuma | nenhuma | a mais compacta | é preciso decorar o que cada figura quer dizer |
 | C. Seções que abrem e fecham | 110 px | 122 px | parece uma lista | rola, e as seções mudam de lugar a cada clique |
 
 **Vale para qualquer uma das formas:**
 
 - **Busca no alto do painel**, em todas as categorias, sem acento. Os resultados saem em lista, com nome e categoria. Digitar *fazenda* traz os objetos da fazenda.
-- **Quadradinhos maiores e com fundo mais claro.** O ícone passa de 34 para 40 px, e cerca, flechas e jarros deixam de sumir no fundo escuro. O escolhido ganha borda de bronze (hoje quase não se vê).
+- **Quadradinhos maiores e com fundo mais claro.** O ícone passa de 34 para 40 px, e cerca, flechas e jarros deixam de sumir no fundo escuro. O escolhido ganha borda de bronze (antes quase não se via).
 - **"Escolhido: Mesa redonda"** embaixo da grade: diz o nome sem depender do mouse, o que serve também para a tela de toque.
-- **Teclado:** o Tab para uma vez em cada grupo (hoje para nos 77), as setas andam, Home e End vão às pontas. Leitor de tela: grupos com nome, objeto com nome e estado.
+- **Teclado:** o Tab para uma vez em cada grupo (antes parava nos 77), as setas andam, Home e End vão às pontas. Leitor de tela: grupos com nome, objeto com nome e estado.
 
-**Respostas às perguntas do item (recomendações):**
+**Respostas às perguntas do item:**
 
 1. **Objeto em mais de uma categoria: não.** Um lugar só para cada um é mais fácil de aprender. A busca e os *Usados há pouco* cobrem o barril na taverna.
 2. **Usados há pouco: sim**, uma linha com os seis últimos postos no mapa. Só aparece depois do primeiro, objeto que já está na linha não muda de lugar, e a linha some enquanto um objeto do mapa está selecionado, para o painel não rolar.
 3. **Categoria na busca Ctrl+K: sim, como texto ao lado do nome** (*Barril · Viagem e carga*). Escolher ali abre o painel na categoria certa. A categoria não vira um resultado à parte.
 4. **Onde a escolha fica guardada: neste navegador** (`localStorage`), a categoria aberta e os usados há pouco. Não vai para o servidor nem para o arquivo de sessão.
 
-**No celular:** quem constrói é o mestre, e ele usa a tela de computador (1024 × 640) também no celular, rolando a página. O painel tem 320 px e cabe em 375. Com os botões de categoria mais altos para o dedo (38 px), a forma A rola de 21 a 33 px. O jogador não tem esse painel.
+**No celular:** quem constrói é o mestre, e ele usa a tela de computador (1024 × 640) também no celular, rolando a página. O painel tem 320 px e cabe em 375. Os botões de categoria ficam mais altos para o dedo (38 px). O jogador não tem esse painel.
+
+**No código:** as categorias e as contas puras ficam em `client/src/map/props/propCategories.ts` (tipo novo em `PROP_KINDS` sem categoria não compila; a ordem do arquivo é a do painel), o guardado no navegador em `propCatalog.ts` e a tela em `client/src/map/PropPicker.tsx`. Pôr com o pincel *Espalhar* não entra nos *Usados há pouco*. O ícone da louça é desenhado de perto (`ICON_CLOSE_UP` em `propPass.ts`): no quadro do tamanho de uma mesa comprida, as peças sumiam.
 
 ### Grid hexagonal
 

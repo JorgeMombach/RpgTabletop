@@ -23,7 +23,7 @@ import { COMMANDS, commandById, type CommandDef, type CommandGroup, type Command
 import { gameNames, type NameTarget } from "./gameNames";
 import { useMapBridge } from "./mapBridge";
 import { pickFloor } from "../map/floor/FloorOptions";
-import { pickProp } from "../map/MapProps";
+import { showProp } from "../map/PropPicker";
 import { pickTerrain } from "../map/terrain/TerrainOptions";
 import { openSkyClock } from "../map/SkyClock";
 import { openTourList, trailsFor } from "../tour/runTrail";
@@ -254,7 +254,7 @@ function goToName(target: NameTarget) {
   switch (target.kind) {
     case "prop":
       setTool("props");
-      return pickProp(target.id);
+      return showProp(target.id);
     case "terrain":
       setTool("terrain");
       return pickTerrain(target.id);

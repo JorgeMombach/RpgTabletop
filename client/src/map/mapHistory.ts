@@ -38,6 +38,7 @@ import {
 import { create } from "zustand";
 import { act } from "../actions";
 import { useApp } from "../store";
+import { rememberProp } from "./props/propCatalog";
 import { drownedPlants } from "./terrain/drownedPlants";
 
 /** A moldura da cena: a conta do Desfazer recorta como o servidor (docs/design/moldura.md). */
@@ -362,6 +363,7 @@ export async function addProp(
 ): Promise<ActionResult> {
   const res = await act("prop:add", input);
   if (res.ok && res.ids?.[0]) push({ scope: "props", kind: "added", id: res.ids[0] });
+  if (res.ok) rememberProp(input.kind);
   return res;
 }
 

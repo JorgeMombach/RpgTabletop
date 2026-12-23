@@ -114,11 +114,11 @@ export function propsOfCategory(category: PropCategory): readonly PropKind[] {
   return SHOWN_KINDS.filter((kind) => PROP_CATEGORY[kind] === category);
 }
 
-/** A busca do painel, com a mesma regra do Ctrl+K: nome ou categoria, sem acento, quem começa com o texto na frente. */
+/** A busca do painel, com a mesma regra do Ctrl+K: nome ou categoria, sem acento, quem começa com o texto na frente e, no empate, o nome mais curto. */
 export function findProps(query: string, nameOf: (kind: PropKind) => string, categoryName: (category: PropCategory) => string): PropKind[] {
   return SHOWN_KINDS.map((kind) => ({ kind, score: matchScore(query, nameOf(kind), categoryName(PROP_CATEGORY[kind])) }))
     .filter((result) => result.score >= 0)
-    .sort((first, second) => second.score - first.score)
+    .sort((first, second) => second.score - first.score || nameOf(first.kind).length - nameOf(second.kind).length)
     .map((result) => result.kind);
 }
 

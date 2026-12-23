@@ -67,6 +67,11 @@ const DETAIL_UNIT = 5;
 const DETAIL_UNIFORMS = ["uWoodLight", "uWoodDark", "uIronTex", "uClayTex", "uStrawTex"] as const;
 /** Semente dos ícones do painel (a mesma de sempre: o ícone não muda). */
 const ICON_SEED = 17;
+/**
+ * Ícone visto de perto (B-76). A louça ocupa o lugar de uma mesa comprida, com peças pequenas: de longe, o ícone saía
+ * quase vazio. `down`: quanto desce, em lados do quadrado (ela fica na altura do tampo, acima do centro).
+ */
+const ICON_CLOSE_UP: Partial<Record<PropKind, { seed: number; zoom: number; down: number }>> = { tableware: { seed: 21, zoom: 3, down: 0.36 } };
 /** Um nível do relevo tem 1,4 casa de altura (a mesma conta do relevo). */
 const LEVEL_HEIGHT = 1.4;
 
@@ -486,10 +491,13 @@ export class PropPass {
    * desenha (a imagem é lida sem esperar por ela, B-23): quem pede tenta de novo.
    * Com `seed` (o objeto que vai ser posto, B-12): a forma dessa variação, numa vaga só (a próxima troca a anterior).
    */
-  iconOf(kind: PropKind, side: number, art: PropArt, seed = ICON_SEED): HTMLCanvasElement | null {
+  iconOf(kind: PropKind, side: number, art: PropArt, chosenSeed?: number): HTMLCanvasElement | null {
     const { gl } = this;
+    // sem semente é o ícone do catálogo; com ela, a prévia de pôr, no tamanho certo
+    const catalog = chosenSeed === undefined;
+    const closeUp = catalog ? ICON_CLOSE_UP[kind] : undefined;
+    const seed = chosenSeed ?? closeUp?.seed ?? ICON_SEED;
     const iconKey = `${kind}|${side}|${seed}`;
-    const catalog = seed === ICON_SEED;
     const cached = catalog ? this.icons.get(iconKey) : this.ghostIcon?.key === iconKey ? this.ghostIcon.canvas : undefined;
     if (cached) return cached;
     // ícone do catálogo já pedido à placa (B-23): pega se chegou, sem esperar por ela
@@ -518,9 +526,9 @@ export class PropPass {
       const view: GroundView = {
         offsetX: 0,
         offsetY: 0,
-        cellPx: side / (2 * PROP_EXTENT[kind]),
+        cellPx: ((closeUp?.zoom ?? 1) * side) / (2 * PROP_EXTENT[kind]),
         stageX: side / 2,
-        stageY: side / 2,
+        stageY: side * (0.5 + (closeUp?.down ?? 0)),
         scale: 1,
         width: side,
         height: side,

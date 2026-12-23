@@ -49,6 +49,8 @@ describe("busca no painel Objetos", () => {
     const found = find("barr");
     assert.deepEqual(new Set(found), new Set<PropKind>(["barrel", "barrelBroken", "aleCask", "tent", "marketStall"]));
     assert.equal(find("mesa")[0], "table");
+    // no empate, o nome mais curto: Barril antes de Barris de chope
+    assert.equal(found[0], "barrel");
   });
 
   it("o nome da categoria traz os objetos dela", () => {
