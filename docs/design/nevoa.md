@@ -95,6 +95,97 @@ A névoa desenhada na placa de vídeo, como mais um passo do desenho do chão (`
 - **Chão iluminado por um mob com tocha fora de vista:** o servidor manda as casas acesas, mas o cliente não sabe dessa tocha. Esse chão fica na névoa até o mob aparecer. O mob em si chega e aparece por cima da névoa, como hoje.
 - **Fumaça sobre parede que o jogador ainda não tem:** o servidor não manda paredes não vistas, e a linha de visão do cliente passa por elas. As casas do servidor cortam.
 
+## Casa de telhado como volume (B-77)
+
+*Desenho de 2026-12-23, a aprovar pelo dono.*
+
+Nos *Portões* e na *Cidade*, quem está numa rua vê a outra por cima das casas, e o servidor manda os mobs de lá. O dono decidiu: a casa passa a tapar visão, névoa e luz como um **volume**, com o comportamento da muralha: ela se vê, mas não se vê através dela. Movimento continua livre (ADR-06).
+
+Testado num protótipo no app (servidor, névoa e luz), que foi descartado depois de medir e fotografar.
+
+### A regra
+
+O volume é o **lote** da casa (`HOUSE_SIZE`), girado com ela. A linha de quem vê até uma casa do grid é tapada quando atravessa o volume, com duas exceções:
+
+1. **O próprio telhado se vê.** Uma casa do grid com o meio embaixo do telhado não é tapada pela casa a que pertence.
+2. **De cima do telhado, a casa não tapa.** Quem tem o meio do token dentro do volume olha como se aquela casa não existisse. As outras continuam tapando.
+
+### Perguntas do item
+
+**Como o telhado continua aparecendo?** *Recomendo mostrar o telhado inteiro quando se vê um pedaço da beira da casa.* Só com a exceção 1, numa fileira de casas a névoa cortaria os telhados na diagonal: a linha até o fundo da terceira passa pelas duas primeiras. Paredes, objetos e o alcance da visão continuam valendo no telhado, casa por casa; por isso ninguém passa a ver telhado por cima da muralha.
+
+**O que o jogador recebe do servidor?**
+
+- **Visão (`sight`):** as casas do grid pela regra acima. Mob, objeto, efeito, parede e baú da rua de trás deixam de ir, porque já são filtrados por ela.
+- **Lista de casas (`houses`):** continua indo inteira para todos, como pontes e navios. O client precisa dela para parar a névoa e a luz; quem esconde o telhado não visto é a névoa. *Limite:* quem abrir as ferramentas do navegador descobre onde há casas, não o que há entre elas.
+- **Mob em cima (ou "dentro") da casa:** aparece para quem vê a casa. Para escondê-lo, o mestre usa *Ocultar*, como hoje.
+
+**O que vê um token em cima do telhado?** As ruas dos dois lados, até a próxima casa. Não há altura: de cima de uma casa não se vê por cima da vizinha.
+
+**E uma tocha em cima do telhado?** Ilumina os dois lados. Falta uma parte no desenho da luz: hoje a chama fica a cerca de 1 casa do chão, abaixo do telhado, e quase não clareia nada. A altura dela passa a contar da altura do telhado ali.
+
+**Como a luz para na casa sem apagar o telhado?** O raio da tocha entra na casa e para no **outro lado** dela, não na fachada. O telhado continua com a luz e o sombreado de hoje, e a rua de trás não recebe nada. A chama encostada numa fachada para na beira (`stopAtWall`), para não iluminar de dentro da casa.
+
+**E a sombra que a casa já faz?** Fica igual: a do sol e a das tochas saem do mapa de alturas. Ela já escurecia boa parte do chão de trás; o que o volume tira é a luz que caía nos telhados vizinhos e passava por cima. As casas **não** entram em `sunShadows`, senão a sombra sairia dobrada.
+
+**Casas encostadas:** o volume é o lote, não o telhado desenhado (que tem de 0,1 a 0,2 casa de folga). Assim não sobra fresta entre duas casas vizinhas.
+
+**Em L e a estalagem:** mais de um retângulo por casa, contados como uma casa só. O L tem dois; a estalagem tem três, com o pátio da frente livre. Quem está nesse canto está na rua, não no telhado.
+
+**Tortas e grid hexagonal:** a conta é geométrica e serve às duas grades sem caso especial. Uma casa do grid cortada pelo telhado conta pelo **meio** dela: meio fora, é rua. Assim um mob encostado na parede de trás não aparece pela frente. *Limite:* atrás de uma casa torta ou fora do encaixe, a beira do telhado pode ficar até meia casa sob a névoa, ou meia casa de chão aparecer escurecida, como lembrada.
+
+**A opção por casa:** *Atrapalha a visão* na ferramenta Casa, igual à dos objetos, ligada por padrão. Campo `blocks: boolean` em `House`. Desligada, a casa volta a ser só desenho, com a sombra de hoje.
+
+**Sessões salvas:** a casa de telhado é nova na 2.20 (a 2.19.0 não a tem), então só arquivos de teste ficam sem o campo. Sem ele, vale **ligada**, como no resto do que `parseHouse` completa. O que o grupo já explorou continua explorado.
+
+**Objetos como círculo:** o objeto que atrapalha a visão deixa de ser 8 segmentos e vira um círculo com a mesma área do octógono (raio do pé × 0,95). Em cenas com 29 a 36 desses objetos, contando só a troca, de 1 a 22 casas do grid mudam entre 1.000 e 3.500 vistas, quase todas a mais e na beira das sombras. O objeto continua escondendo o que está nele (o mob dentro da barraca).
+
+**Defeito que já existe, achado aqui:** quem para em cima de uma árvore ou pedra que atrapalha a visão fica cego, vendo só a própria casa do grid. *Recomendo aplicar a exceção 2 também aos objetos:* de cima, o objeto não tapa. De fora nada muda.
+
+### Medido (2026-12-23, notebook, Node, cidade grande com tudo no *Muitas*)
+
+A conta completa de `sightCells`, com as casas vistas em parte e, à noite, as 40 luzes da cena e duas lanternas. Seis personagens espalhados pelas ruas, mediana de 5 rodadas, em ms. Cada célula traz as sementes 1 e 4.
+
+| | Hoje | Como 4 paredes | Volume | **Volume e círculo** |
+|---|---|---|---|---|
+| Sem marco, dia | 101 / 127 | 158 / 190 | 118 / 118 | **74 / 72** |
+| Sem marco, noite | 86 / 97 | 156 / 169 | 95 / 92 | **49 / 49** |
+| Canal, dia | 62 / 106 | 77 / 200 | 57 / 82 | **45 / 53** |
+| Canal, noite | 143 / 67 | 140 / 146 | 42 / 63 | **29 / 34** |
+| Muralha, dia | 132 / 123 | 127 / 137 | 76 / 81 | **47 / 52** |
+| Muralha, noite | 123 / 110 | 202 / 128 | 67 / 49 | **38 / 30** |
+
+- **Volume e círculo vão juntos:** só o volume ainda perde para hoje em alguns casos.
+- Parte do ganho vem de testar primeiro o que tapou a linha anterior: casas vizinhas costumam ser tapadas pela mesma coisa.
+- **Leques da névoa no client:** de 42 a 66 ms para 25 a 45 de dia; de 116 a 169 para 47 a 67 de noite.
+- **Não medido:** arraste e zoom. A janela do navegador não estava à vista. Fica para a última fase, no build.
+
+### Muralha
+
+Não muda. No protótipo, nas cenas *Portões* médias com os três níveis de muralha, vistas de dois pontos (a beira de baixo e a área de luta), saem de 35 a 100 casas do grid da visão e **nenhuma casa do grid passou a ser vista** que hoje não se visse. As fases de código levam um teste com o cone do portão e a muralha fechada.
+
+### Onde entra no código
+
+| Peça | Mudança |
+|---|---|
+| `shared/src/sightVolume.ts` (novo) | os volumes da casa e do objeto, e a conta de cruzar e de parar o raio |
+| `shared/src/fog.ts` | `sightCells` recebe os volumes, nas duas grades; sai `propOccluders`. `roomCells` não muda: casa e objeto não fecham cômodo |
+| `shared/src/light.ts` | `lightPolygon` e `stopAtWall` recebem os volumes |
+| `server/src/sight.ts` | casas na chave (`keyOf`) e na conta |
+| `shared/src/house.ts`, `server/src/actions/houses.ts` | o campo `blocks` (o arquivo de sessão já passa por `parseHouse`) |
+| `BattleMap.tsx`, `fogGeometry.ts`, `fogPass.ts` | os leques param nos volumes; os telhados entram inteiros na linha de visão, e as casas do servidor cortam os que ninguém vê |
+| `lightPass.ts`, `lightSources.ts` | os leques das tochas e das áreas param nos volumes; altura da chama em cima do telhado |
+| `HouseOptions.tsx`, i18n | *Atrapalha a visão* |
+
+### Fases, depois da aprovação
+
+1. **Visão no servidor:** volumes, círculos, o campo `blocks`, sessão, testes (rua de trás, encostada, torta, em L, hex, em cima do telhado, opção desligada, sessão sem o campo, muralha) e ADR-28.
+2. **Névoa e luz no client:** leques, telhado inteiro, tocha na fachada e em cima do telhado, com fotos.
+3. **Opção na ferramenta Casa** e textos nos três idiomas.
+4. **Medição no build:** cidade grande, com e sem névoa, de dia e de noite, arraste e zoom.
+
+As fases 1 e 2 entram juntas na versão: só com a primeira, a beira da névoa nas casas sai em degraus do grid e a luz continua passando por cima.
+
 ## Página de teste
 
 [nevoa-teste.html](nevoa-teste.html): casa de dois cômodos com portas, campo com pilares, canto revelado pelo mestre e dois aliados andando com visão de 60 ft.
