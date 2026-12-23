@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) a ferramenta *Navio* (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [navio-teste.html](navio-teste.html). O galeão tem o desenho proposto [no fim deste documento](#o-galeão-proposta-de-2026-12-23-aguarda-o-dono), à espera do dono.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) a ferramenta *Navio* (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [navio-teste.html](navio-teste.html). O galeão tem o desenho aprovado [no fim deste documento](#o-galeão-desenho-aprovado-em-2026-12-23), faltando só fechar o comprimento.
 
 ## Por quê
 
@@ -136,9 +136,9 @@ Aprovadas em 2026-12-22, todas como recomendado.
 
 [ADR-26](../adr/ADR-26-navio-como-peca-do-mapa.md).
 
-# O galeão (proposta de 2026-12-23, aguarda o dono)
+# O galeão (desenho aprovado em 2026-12-23)
 
-Segunda parte do B-37. Só desenho: nada no código do app. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
+Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23; falta fechar o comprimento, 22 ou 24 casas (os números abaixo são os de 22). Nada no código do app ainda. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
 
 ## O que é
 
@@ -159,6 +159,8 @@ Um navio de guerra de **22 casas de casco por 5 fileiras** (perto de 27 com o gu
 ### Por que 22 casas
 
 Com 20, os castelos comem o convés do meio: sobram 6 casas, 4 depois das escadas. Com 24, ele chega a 10 casas e quatro canhões por lado, mas o navio com o gurupés passa de 28 casas e não cabe em muita moldura. Com 22 sobra espaço para uma abordagem, e a proporção (3,7) fica perto da escuna que o dono aprovou (3,9). A página mostra os três; as pontas são iguais e só o convés do meio estica.
+
+**Revisto em 2026-12-23:** o dono gostou mais do de 24, e a recomendação passa a ser **24**. O galeão é o maior navio previsto, então não precisa guardar espaço para outro acima dele. A moldura pesa menos do que está dito acima: só o casco precisa caber nela (o gurupés pode passar), e os mapas gerados têm 30, 45 ou 60 casas de largura. No de 30 × 20 ele só cabe deitado, como o de 22. Pela conta das texturas, são 38,8 MB por galeão em vez de 35,9; dois nítidos dão 77,6 MB e quatro com a nitidez reduzida, 79,6, ainda no teto de ~80.
 
 **Versão menor: não recomendo.** Abaixo de 20 casas não cabem dois castelos, escadas e um convés para lutar. Para um navio menor já existe a escuna de 14. Uma caravela ou nau de 16 seria outra forma, não um galeão encolhido.
 
@@ -223,11 +225,13 @@ Medido na página, no notebook com placa integrada, com outras sessões ocupando
 
 ## Escolhas do dono (galeão)
 
-1. **O desenho está aprovado?**
-2. **Tamanho:** 20, 22 ou 24 casas? *Recomendado: 22.*
-3. **Só um tamanho**, sem galeão pequeno? *Recomendado: sim.*
-4. **Escadas e canhões** fixos, como parte do navio? *Recomendado: sim.*
-5. **Com três ou quatro galeões na cena**, nitidez de perto um pouco menor em vez de limite menor? *Recomendado: sim.*
+Respondidas em 2026-12-23, menos o tamanho.
+
+1. **Desenho:** aprovado.
+2. **Tamanho:** 22 ou 24 casas? **Em aberto**; o dono gostou mais do de 24. *Recomendado: 24.*
+3. **Só um tamanho**, sem galeão pequeno: aprovado.
+4. **Escadas e canhões** fixos, como parte do navio: aprovado.
+5. **Com três ou quatro galeões na cena**, nitidez de perto um pouco menor em vez de limite menor: aprovado.
 
 ## Fases do galeão, depois da aprovação
 
