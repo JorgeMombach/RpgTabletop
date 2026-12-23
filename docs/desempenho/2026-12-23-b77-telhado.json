@@ -1,0 +1,261 @@
+{
+  "item": "B-77 (casa de telhado tapa a visão, fase 4)",
+  "cena": "Cidade grande (60 x 40), todas as linhas no Muitas, semente 8: 26 casas, 123 paredes, 289 objetos, 40 luzes, 4 aliados",
+  "gpu": "AMD Radeon(TM) Graphics (0x0000164C) (notebook)",
+  "tela": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "onde": "build (VITE_BENCH=1), painel visível, só esta aba na mesa (a cena vem de um script que sai antes da medição)",
+  "como": "mapa enquadrado (0,309) e de perto (0,765); arraste de 600 px, ida e volta; zoom de 20 passos para dentro e 20 para fora; aliado 6 casas, ida e volta",
+  "mapa": {
+    "diaComNevoa": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      },
+      "arrasteTudo": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17
+      },
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      },
+      "arrastePerto": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17
+      }
+    },
+    "noiteComNevoa": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      },
+      "arrasteTudo": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17
+      },
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.1
+      },
+      "arrastePerto": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2
+      }
+    },
+    "noiteSemNevoa": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      },
+      "arrasteTudo": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 16.9
+      },
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17
+      },
+      "arrastePerto": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2
+      }
+    },
+    "diaSemNevoa": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2
+      },
+      "arrasteTudo": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.2
+      },
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17
+      },
+      "arrastePerto": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17
+      }
+    },
+    "diaComNevoaOpcaoDesligada": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.4
+      },
+      "arrasteTudo": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.1
+      },
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1
+      },
+      "arrastePerto": {
+        "fps": 59.7,
+        "p95Ms": 16.8,
+        "worstMs": 33.3
+      }
+    }
+  },
+  "soltarAliadoComNevoaMs": {
+    "oQueE": "script do quadro em que o aliado cai (refaz os leques da névoa)",
+    "antesDoB77": {
+      "dia": [
+        102,
+        96,
+        103,
+        90,
+        88,
+        93,
+        84,
+        90,
+        85,
+        93,
+        86,
+        89
+      ],
+      "noite": [
+        197,
+        189,
+        192,
+        194,
+        185,
+        186,
+        183,
+        183,
+        190,
+        190,
+        188,
+        186
+      ]
+    },
+    "depois": {
+      "dia": [
+        98,
+        59,
+        56,
+        57,
+        59,
+        55,
+        59,
+        59,
+        63,
+        53,
+        66,
+        62
+      ],
+      "noite": [
+        75,
+        74,
+        73,
+        67,
+        104,
+        82,
+        81,
+        77,
+        78,
+        75,
+        75,
+        79
+      ]
+    }
+  },
+  "quadrosAcimaDe25msArrastandoAliadoDeDiaComNevoa": {
+    "oQueE": "por ida e volta (~230 quadros); oscila igual nos dois builds",
+    "antesDoB77": [
+      43,
+      2,
+      2,
+      5,
+      6,
+      9,
+      40,
+      7,
+      6,
+      26,
+      13,
+      18,
+      16,
+      10,
+      19,
+      14,
+      25,
+      22,
+      2,
+      2
+    ],
+    "depoisOpcaoDesligada": [
+      25,
+      11,
+      8,
+      13,
+      22,
+      23,
+      23,
+      23,
+      14,
+      14,
+      24,
+      16
+    ],
+    "depoisTapando": [
+      35,
+      21,
+      9,
+      11,
+      7,
+      16,
+      11,
+      7,
+      5,
+      12,
+      15,
+      23,
+      2,
+      2,
+      2,
+      2,
+      10,
+      4
+    ]
+  },
+  "contaDosLequesNoNodeMs": {
+    "oQueE": "mediana de 25 rodadas; dia: 4 aliados a 24 casas; noite: 4 aliados e 40 luzes",
+    "antesDoB77": {
+      "dia": 36.9,
+      "noite": 122.6
+    },
+    "tapandoAntesDePularCasas": {
+      "dia": 25.3,
+      "noite": 76.3
+    },
+    "tapando": {
+      "dia": 6.8,
+      "noite": 25.7
+    }
+  }
+}

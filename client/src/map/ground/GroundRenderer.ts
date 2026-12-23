@@ -342,8 +342,8 @@ export class GroundRenderer {
     this.props = new PropPass(gl);
     this.props.deckHeight = (x, y) => this.ships.deckHeight(x, y);
     this.heights = new HeightPass(gl);
-    // tochas e efeitos sobem do chão do relevo (o mesmo que os objetos usam)
-    this.light.groundHeight = (x, y) => this.props.groundHeight(x, y);
+    // tochas e efeitos sobem do chão do relevo (o mesmo que os objetos usam) ou do telhado embaixo deles
+    this.light.groundHeight = (x, y) => this.props.groundHeight(x, y) + this.houses.heightAt(x, y);
     this.fog = new FogPass(gl);
     this.effects = new EffectPass(gl);
     this.weather = new WeatherPass(gl);

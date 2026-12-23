@@ -18,7 +18,7 @@ function errorOf(result: ActionResult): string {
   return result.ok ? "" : result.error;
 }
 
-const cottage: Omit<House, "id"> = { model: "house", cover: "clay", col: 10, row: 6, rotation: 0, seed: 11 };
+const cottage: Omit<House, "id"> = { model: "house", cover: "clay", col: 10, row: 6, rotation: 0, seed: 11, blocks: true };
 
 let ipSeq = 1;
 async function setup() {
@@ -74,7 +74,7 @@ describe("casas de telhado: servidor", () => {
     const [id] = idsOf(await act(gm, "house:add", { ...cottage, col: 10.004, rotation: -90 }));
     assert.deepEqual(game().battle.houses, [{ id, ...cottage, rotation: 270 }]);
     assert.ok((await act(gm, "house:update", { id, model: "inn", cover: "thatch", col: 12.345, rotation: 45.4, seed: 77 })).ok);
-    assert.deepEqual(game().battle.houses[0], { id, model: "inn", cover: "thatch", col: 12.35, row: 6, rotation: 45, seed: 77 });
+    assert.deepEqual(game().battle.houses[0], { id, model: "inn", cover: "thatch", col: 12.35, row: 6, rotation: 45, seed: 77, blocks: true });
     assert.match(errorOf(await act(ana, "house:add", cottage)), /permissão/);
     assert.match(errorOf(await act(ana, "house:update", { id, col: 1 })), /permissão/);
     assert.match(errorOf(await act(ana, "house:remove", { ids: [id] })), /permissão/);
@@ -86,7 +86,7 @@ describe("casas de telhado: servidor", () => {
     const { gm } = await setup();
     idsOf(await act(gm, "house:add", { model: "hut", col: 10, row: 5.5 }));
     const [{ id: _id, seed, ...house }] = game().battle.houses;
-    assert.deepEqual(house, { model: "hut", cover: "clay", col: 10, row: 5.5, rotation: 0 });
+    assert.deepEqual(house, { model: "hut", cover: "clay", col: 10, row: 5.5, rotation: 0, blocks: true });
     assert.ok(Number.isInteger(seed) && seed >= 0);
   });
 

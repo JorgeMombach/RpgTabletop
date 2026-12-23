@@ -153,7 +153,10 @@ export interface RoofLot {
  */
 export function roofOn(random: Random, lot: Rect, model: HouseModel, cover: HouseCover, rotation: number, drawing: number): RoofLot {
   const { x, y } = middleOf(lot);
-  return { lot, house: { model, cover, col: x, row: y, rotation, seed: random.int(0, ROOF_TINTS - 1) * ROOF_DRAWINGS + (drawing % ROOF_DRAWINGS) } };
+  return {
+    lot,
+    house: { model, cover, col: x, row: y, rotation, seed: random.int(0, ROOF_TINTS - 1) * ROOF_DRAWINGS + (drawing % ROOF_DRAWINGS), blocks: true },
+  };
 }
 
 /**

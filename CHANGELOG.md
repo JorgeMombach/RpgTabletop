@@ -16,7 +16,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Gerar cena: Fazenda.** Um sítio à beira da estrada, com casa, celeiro e barracão em volta de um terreiro (a área de luta), campos de trigo e milho, horta e curral cercados. Você escolhe *Plantações*, *Construções* (casa, casa e celeiro ou sítio completo), *Árvores* e *Decorações*.
 - **Gerar cena: Portões da cidade.** A muralha atravessa o mapa, com o portão entre duas torres: de um lado a cidade, com rua calçada, casas, feira e posto da guarda; do outro a estrada, com uma fazendinha. A semente sorteia uma cidade de comércio ou rural. Você escolhe *Muralha* (simples, com passarela ou fortificada), *Fosso* (nenhum, seco ou com água), *Casas* e *Decorações*.
 - **Gerar cena: Cidade.** Ruas calçadas, praça com chafariz ou poço e feira, becos e quarteirões de telhados. Taverna, loja, capela e casas abrem, com mobília e luz. A semente sorteia uma cidade de comércio ou do interior. Você escolhe *Marco* (nenhum, canal com pontes ou muralha com portão), *Casas*, *Interiores* e *Decorações*.
-- **Casas só de telhado:** a ferramenta *Casa* (Z), em *Construir*, põe casas vistas de cima para encher uma rua sem construir por dentro, em seis formatos e quatro telhados. Clique para pôr, arraste para mover e puxe a alça para girar. A casa faz sombra e recebe luz e neve, mas é só desenho: não tapa a visão nem o caminho. Até 80 por cena.
+- **Casas só de telhado:** a ferramenta *Casa* (Z), em *Construir*, põe casas vistas de cima para encher uma rua sem construir por dentro, em seis formatos e quatro telhados. Clique para pôr, arraste para mover e puxe a alça para girar. A casa faz sombra e recebe luz e neve. Com *Visão dos personagens*, ela aparece inteira, mas quem está numa rua não vê a outra por cima dela, nem a lanterna clareia o outro lado; quem está em cima do telhado vê os dois. *Atrapalha a visão* desliga isso em cada casa. Não segura o caminho. Até 80 por cena.
 - **Dois calçamentos no *Piso*:** paralelepípedo e pedra redonda.
 - **Ameias** nos desenhos de parede (deixam ver através) e o sentido *Encosta* na *Escada*, que termina num patamar junto da parede ou da porta.
 - **Dezessete objetos novos:** cacto, arbusto seco e ossada grande (deserto); trigo, milho, horta, monte de feno, fardos de feno, cocho e espantalho (fazenda); barraca de feira, estandarte, cavalete de armas, balista e tronco (portões); chafariz e varal (cidade).
@@ -25,6 +25,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Alterado
 
 - **Objetos por categoria:** o painel *Objetos* separa os 77 objetos em sete categorias, com busca e *Usados há pouco*. A busca Ctrl+K mostra a categoria e abre o painel nela.
+- **Névoa com visão dos personagens:** soltar um personagem num mapa cheio ficou mais rápido, principalmente à noite.
 
 ### Corrigido
 
@@ -32,6 +33,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Abertura da mesa:** abrir o app já numa cena com muitos tipos de objeto (fazenda, taverna) trava bem menos a tela.
 - **Arrastar o mapa de perto:** a travadinha ao soltar o mouse ou passar da borda já desenhada, mais forte em cenas com água, quase sumiu em todos os mapas.
 - **Objetos:** o ícone da *Louça* no painel saía quase vazio.
+- **Visão dos personagens:** quem está em cima de uma árvore ou pedra que atrapalha a visão não fica mais cego.
 
 ## [2.19.0] - 2026-12-22
 

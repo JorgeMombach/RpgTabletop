@@ -30,6 +30,7 @@ import {
   houseTint,
   houseVariant,
   type HouseLook,
+  roofHeight,
 } from "./houseLayout";
 import { HOUSE_BAKE_FRAGMENT, HOUSE_DRAW_FRAGMENT, HOUSE_HEIGHT_FRAGMENT, HOUSE_MASK_FRAGMENT, HOUSE_VERTEX } from "./houseShader";
 import { HOUSE_PARTS } from "./houseShapes";
@@ -123,6 +124,11 @@ export class HousePass {
 
   get empty(): boolean {
     return this.houses.length === 0;
+  }
+
+  /** Altura do telhado no ponto (casas), 0 fora das casas: a chama de uma tocha em cima dele conta daí. */
+  heightAt(x: number, y: number): number {
+    return roofHeight(this.houses, x, y);
   }
 
   /** Programa compilando ou telhado da tela ainda por assar (precisa de mais quadros). */

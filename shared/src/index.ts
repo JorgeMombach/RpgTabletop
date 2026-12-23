@@ -21,6 +21,7 @@ export * from "./wallSnap";
 export * from "./currentLine";
 export * from "./bridge";
 export * from "./house";
+export * from "./sightVolume";
 export * from "./ship";
 export * from "./stair";
 export * from "./wallCut";

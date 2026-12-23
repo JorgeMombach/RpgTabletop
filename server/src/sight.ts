@@ -5,7 +5,7 @@ import {
   isHex,
   isRevealed,
   paintRows,
-  propOccluders,
+  sightVolumes,
   sizeOfSpan,
   sizeSpan,
   sightCells,
@@ -21,7 +21,7 @@ type Rows = Record<string, number[]>;
 
 const cache = new WeakMap<Store, { key: string; rows: Rows }>();
 
-/** O que muda a visão: aliados (lugar, tamanho, visão no escuro), paredes e portas (e o desenho), objetos que bloqueiam, luz e escala, cena. */
+/** O que muda a visão: aliados (lugar, tamanho, visão no escuro), paredes e portas (e o desenho), objetos e casas de telhado que tapam, luz e escala, cena. */
 function keyOf(store: Store): string {
   const { game } = store;
   const { battle } = game;
@@ -43,6 +43,7 @@ function keyOf(store: Store): string {
       w.style ?? "",
     ]),
     battle.props.filter((p) => p.blocks).map((p) => [p.kind, p.col, p.row, p.size]),
+    battle.houses.filter((house) => house.blocks).map((house) => [house.model, house.col, house.row, house.rotation]),
   ]);
 }
 
@@ -86,7 +87,7 @@ export function updateSight(store: Store): Rows {
         ];
   const rows: Rows = {};
   for (const r of cellsToRects(
-    sightCells(viewers, [...battle.walls, ...propOccluders(battle.props)], battle.map.feetPerCell, lights, undefined, battle.map.grid),
+    sightCells(viewers, battle.walls, battle.map.feetPerCell, lights, undefined, battle.map.grid, sightVolumes(battle.houses, battle.props)),
   )) {
     paintRows(rows, r, true);
     paintRows(fog.explored, r, true);

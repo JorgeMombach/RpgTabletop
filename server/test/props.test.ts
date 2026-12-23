@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isRevealed, LIMITS, PROP_DEFAULTS, PROP_KINDS, propOccluders, sightCells, type ActionResult, type MapProp } from "@rpg/shared";
+import { isRevealed, LIMITS, PROP_DEFAULTS, PROP_KINDS, sightVolumes, sightCells, type ActionResult, type MapProp } from "@rpg/shared";
 import { scatter } from "../../client/src/map/scatter";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
@@ -293,10 +293,10 @@ describe("objetos no mapa", () => {
   it("objeto que bloqueia atrapalha a visão pelo pé; o que não bloqueia, não", () => {
     const base: MapProp = { id: "p", kind: "boulder", col: 3.5, row: 3.5, size: 1, rotation: 0, seed: 1, above: false, blocks: true };
     const viewer = [{ pos: { col: 1, row: 3 }, span: 1, feet: 30 }];
-    const sees = (p: MapProp) => sightCells(viewer, propOccluders([p]), 5).some((c) => c.col === 6 && c.row === 3);
+    const sees = (p: MapProp) => sightCells(viewer, [], 5, [], undefined, undefined, sightVolumes([], [p])).some((c) => c.col === 6 && c.row === 3);
     assert.equal(sees(base), false, "pedregulho tapa a casa de trás");
     assert.equal(sees({ ...base, blocks: false }), true);
-    assert.equal(propOccluders([{ ...base, blocks: false }]).length, 0);
+    assert.deepEqual(sightVolumes([], [{ ...base, blocks: false }]).circles, []);
   });
 
   it("a visão dos personagens refaz a conta quando um objeto passa a bloquear e quando o desenho da parede muda", async () => {

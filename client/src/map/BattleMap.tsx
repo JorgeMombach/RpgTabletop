@@ -36,7 +36,7 @@ import {
   lightBlockers,
   paintRelief,
   paintRows,
-  propOccluders,
+  sightVolumes,
   paintTerrain,
   type ReliefChunks,
   type TerrainChunks,
@@ -2074,6 +2074,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const lightIds = groundLit ? new Set([...state.battle.torches.map((torch) => torch.id), ...tokens.filter((c) => c.torch).map((c) => c.id)]) : null;
   const dragging = useTokenDrag((drag) => (drag.id !== null && lightIds?.has(drag.id) ? drag : NO_DRAG));
   const blockers = useMemo(() => lightBlockers(state.battle.walls), [state.battle.walls]);
+  // casas de telhado que tapam a visão: seguram também a luz (os objetos só seguram a visão)
+  const roofVolumes = useMemo(() => sightVolumes(state.battle.houses, []), [state.battle.houses]);
   // Telhado invisível (docs/design/paredes.md): cômodos com as paredes que este jogador tem (o mestre, todas).
   const roofs = useMemo(
     () => ({
@@ -2095,7 +2097,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       groundLit && !inWorld
         ? {
             blockers,
-            sources: lightSources(tokens, state.battle.torches, grid, dragging, blockers),
+            volumes: roofVolumes,
+            sources: lightSources(tokens, state.battle.torches, grid, dragging, blockers, roofVolumes),
             ...roofs,
             minutes: litMinutes,
             moon: litMoon,
@@ -2105,7 +2108,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, inWorld, blockers, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
+    [groundLit, inWorld, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
@@ -2148,13 +2151,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       cover,
       viewers: fogViewers(state.allies, scene),
       ...fogLit(state.allies, tokens, state.battle.torches, scene),
-      blockers: lightBlockers([...state.battle.walls, ...propOccluders(state.battle.props)]),
+      blockers,
+      volumes: sightVolumes(state.battle.houses, state.battle.props),
       kind: grid.grid,
       vision: fogState.vision,
       look: gm ? "mist" : "dark",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fogKey resume a névoa, a visão e quem vê
-  }, [fogKey, fogDraft, state.battle.walls, state.battle.props]);
+  }, [fogKey, fogDraft, blockers, state.battle.houses, state.battle.props]);
   // Clima vivendo no mapa (docs/design/clima.md): com o chão na placa, a placa desenha o clima; os cômodos (o telhado)
   // são os mesmos da luz, das paredes que este cliente tem.
   const weatherState = state.battle.weather;

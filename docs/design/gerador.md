@@ -442,7 +442,7 @@ A linha *Interiores* diz quantos entram: no médio *Normal*, a taverna, a loja, 
 
 A média montada no app, no *Normal*, tem 72 paredes, 88 objetos, 22 luzes e 17 telhados.
 
-**O telhado não tapa a visão** ([ADR-28](../adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)). Nos portões isso quase não aparece. Aqui pesa mais: com muitas casas, quem está numa rua vê a outra por cima do quarteirão, e a lanterna clareia os telhados vizinhos (dá para ver na foto da noite). Dá para o gerador pôr paredes embaixo de cada telhado, mas são mais de 130 paredes no grande, que pesam na luz e aparecem na beira da casa. É a escolha 6, abaixo.
+**Desde o B-77 o telhado tapa a visão e a luz, como volume ([nevoa.md](nevoa.md)); o texto abaixo é o de antes.** O telhado não tapava a visão ([ADR-28](../adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)). Nos portões isso quase não aparece. Aqui pesa mais: com muitas casas, quem está numa rua vê a outra por cima do quarteirão, e a lanterna clareia os telhados vizinhos (dá para ver na foto da noite). Dá para o gerador pôr paredes embaixo de cada telhado, mas são mais de 130 paredes no grande, que pesam na luz e aparecem na beira da casa. É a escolha 6, abaixo. *(Depois, o dono pediu que tape: B-77, desenho em [nevoa.md](nevoa.md#casa-de-telhado-como-volume-b-77).)*
 
 #### O que sai com o que já existe, e o que falta
 
