@@ -11,6 +11,7 @@ import {
   type Bridge,
   type BridgeKind,
   type MapProp,
+  type Ship,
   type PropKind,
   type FloorChunks,
   type Stair,
@@ -51,6 +52,7 @@ import { StairPass } from "./stairPass";
 import { WallPass } from "./wallPass";
 import { WaterPass } from "./waterPass";
 import { PropPass } from "../props/propPass";
+import { ShipPass, type ShipArt } from "../ship/shipPass";
 import { HeightPass, LEVEL_HEIGHT, type StructureHeights } from "./heightPass";
 import { FogPass, type FogInput } from "./fogPass";
 import { EffectPass } from "../effects/effectPass";
@@ -137,6 +139,8 @@ export class GroundRenderer {
   /** Pontes (docs/design/pontes.md): por cima da camada do relevo (passam sobre o penhasco), por baixo das paredes. */
   private readonly bridges: BridgePass;
   private readonly stairs: StairPass;
+  /** Navios (docs/design/navio.md): o casco embaixo das pontes, na camada delas; a mastreação por cima dos objetos de baixo. */
+  private readonly ships: ShipPass;
   /** Objetos (docs/design/objetos.md): formas num atlas, desenhados nas duas saídas de objetos. */
   private readonly props: PropPass;
   /** Mapa de alturas (docs/design/sombras.md): objetos e tokens, refeito a cada desenho da luz. */
@@ -157,7 +161,8 @@ export class GroundRenderer {
   private bridgeImage: WebGLTexture | null = null;
   /**
    * Máscara do tabuleiro e das cabeceiras das pontes (sai junto com elas, segunda saída do mesmo desenho): os objetos
-   * de baixo (pedras, troncos, barris…) somem embaixo dela; os marcados "Acima dos tokens" continuam por cima.
+   * de baixo (pedras, troncos, barris…) somem embaixo dela (pelo alfa); os marcados "Acima dos tokens" continuam por
+   * cima. O R marca também o casco dos navios e o G, as tábuas dele (onde o clima pousa), sem esconder os objetos.
    */
   private deckMask: WebGLTexture | null = null;
   /** Sobe a cada desenho das pontes: os objetos são refeitos com a máscara nova. */
@@ -196,8 +201,8 @@ export class GroundRenderer {
   private wetImage: WebGLTexture | null = null;
   private wetDirty = true;
   private readonly wetProgram: Program;
-  /** Qualidade do mapa no shader do terreno (`TERRAIN_QUALITY`). */
-  private terrainQuality = TERRAIN_QUALITY.auto;
+  /** Qualidade do mapa: o shader do terreno (`TERRAIN_QUALITY`) e a nitidez dos navios. */
+  private quality: MapQuality = "auto";
   /** Amostras do painel Construir já desenhadas (B-13), pela chave do pedido. */
   private readonly swatches = new Map<string, HTMLCanvasElement>();
   /** Amostras pedidas à placa e ainda a caminho (B-23: lidas sem esperar por ela). */
@@ -284,7 +289,9 @@ export class GroundRenderer {
     );
     this.bridges = new BridgePass(gl);
     this.stairs = new StairPass(gl);
+    this.ships = new ShipPass(gl);
     this.props = new PropPass(gl);
+    this.props.deckHeight = (x, y) => this.ships.deckHeight(x, y);
     this.heights = new HeightPass(gl);
     // tochas e efeitos sobem do chão do relevo (o mesmo que os objetos usam)
     this.light.groundHeight = (x, y) => this.props.groundHeight(x, y);
@@ -328,6 +335,16 @@ export class GroundRenderer {
   setBridges(bridges: Bridge[], relief: ReliefChunks) {
     if (this.gl.isContextLost()) return;
     this.bridges.setBridges(bridges, relief);
+    this.reliefDirty = true;
+  }
+
+  /** Navios da cena: a camada do casco e a dos objetos (com a mastreação) são refeitas no próximo desenho. */
+  setShips(ships: Ship[]) {
+    if (this.gl.isContextLost()) return;
+    // sem navio antes nem agora: nada a refazer
+    if (ships.length === 0 && this.ships.empty) return;
+    this.ships.setShips(ships);
+    this.props.settle();
     this.reliefDirty = true;
   }
 
@@ -531,6 +548,7 @@ export class GroundRenderer {
       this.water.pending ||
       this.bridges.pending ||
       this.stairs.pending ||
+      this.ships.pending ||
       this.props.pending ||
       this.effects.pending ||
       this.frame.pending ||
@@ -542,6 +560,8 @@ export class GroundRenderer {
   setPropDetails(images: PropDetailImage[]) {
     if (this.gl.isContextLost()) return;
     this.props.setDetails(images);
+    // o casco dos navios usa as mesmas fotos
+    if (!this.ships.empty) this.reliefDirty = true;
   }
 
   /** Aquarelas (na ordem de `TERRAINS`, já com o ajuste de cor) e a terra do barranco da água. */
@@ -564,8 +584,8 @@ export class GroundRenderer {
 
   /** Qualidade do mapa (B-19): muda o desenho do terreno, que é refeito. */
   setTerrainQuality(quality: MapQuality) {
-    if (TERRAIN_QUALITY[quality] === this.terrainQuality) return;
-    this.terrainQuality = TERRAIN_QUALITY[quality];
+    if (quality === this.quality) return;
+    this.quality = quality;
     this.terrainDirty = true;
   }
 
@@ -671,7 +691,16 @@ export class GroundRenderer {
 
   /** Tem algo para desenhar (terreno ou água). */
   get empty(): boolean {
-    return !this.weights && this.water.empty && !this.relief.drawable && this.walls.empty && this.floor.empty && this.bridges.empty && this.stairs.empty;
+    return (
+      !this.weights &&
+      this.water.empty &&
+      !this.relief.drawable &&
+      this.walls.empty &&
+      this.floor.empty &&
+      this.bridges.empty &&
+      this.stairs.empty &&
+      this.ships.empty
+    );
   }
 
   /**
@@ -748,6 +777,9 @@ export class GroundRenderer {
     // Relevo: alguns pedaços por quadro; o que mudou faz o terreno redesenhar.
     this.pass("reliefBake");
     if (this.relief.bake()) this.reliefDirty = true;
+    // Navios: uma faixa do preparo por quadro; forma ou programa pronto refaz a camada do casco.
+    this.pass("shipBake");
+    if (this.ships.prepare(view, width, this.quality)) this.reliefDirty = true;
     // A luz da face do relevo segue a luz da cena: mudando, a camada do relevo é refeita.
     const reliefLight = this.light.active ? this.light.scene : SCENE_LIGHT.day;
     const lightKey = [reliefLight.sunDirection.join(), reliefLight.shadowCells.toFixed(3), this.relief.shadowMix.toFixed(2)].join("|");
@@ -832,8 +864,14 @@ export class GroundRenderer {
       bindTextures(gl, this.blit, [["uImage", this.reliefImage]]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    // Pontes e, por cima delas, escadas: por cima do relevo (passam sobre o penhasco), por baixo das paredes.
-    if ((!this.bridges.empty || !this.stairs.empty) && this.bridgeImage) {
+    // Navios: a água escura e a espuma em volta do casco andam com a água; o casco vem na camada das pontes.
+    if (!this.ships.empty) {
+      this.pass("shipFoam");
+      this.ships.drawFoam(view, width, height, time, this.waterWeights(), this.blank);
+      this.pass("groundBlits");
+    }
+    // Navios, pontes e escadas, nesta ordem: por cima do relevo (passam sobre o penhasco), por baixo das paredes.
+    if ((!this.bridges.empty || !this.stairs.empty || !this.ships.empty) && this.bridgeImage) {
       gl.useProgram(this.blit.program);
       useVertices(gl, this.triangle);
       gl.uniform2f(uniformOf(gl, this.blit, "uCanvas"), width, height);
@@ -957,8 +995,8 @@ export class GroundRenderer {
     const ground: WeatherGround = {
       water: this.water.bakedImages,
       floor: this.floor.empty ? null : this.floorImage,
-      // só o tabuleiro (a sombra da ponte na água continua recebendo neve e chuva da água… que não pousa nela)
-      bridge: this.bridges.empty ? null : this.deckMask,
+      // só o tabuleiro e o casco dos navios (a sombra da ponte na água continua recebendo neve e chuva da água… que não pousa nela)
+      bridge: this.bridges.empty && this.ships.empty ? null : this.deckMask,
     };
     const skipGlow = !glowNow && this.weatherGlowBlank;
     this.weatherGlowBlank = !glowNow;
@@ -1077,6 +1115,7 @@ export class GroundRenderer {
     const structures: StructureHeights = (heightView, heightWidth, heightHeight, levelHeight) => {
       this.bridges.drawHeights(heightView, heightWidth, heightHeight, levelHeight, water, this.blank);
       this.stairs.drawHeights(heightView, heightWidth, heightHeight, levelHeight);
+      this.ships.drawHeights(heightView, heightWidth, heightHeight, (x, y) => this.props.reliefHeight(x, y));
     };
     this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin, structures);
     this.pass("lightMap");
@@ -1089,7 +1128,7 @@ export class GroundRenderer {
       this.heights.output,
       this.effects.lights(),
       this.effects.darkness(),
-      (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius),
+      (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius) || this.ships.anyNear(x, y, radius),
     );
     // a imagem da luz sai em meia resolução (a camada dela estica para a tela)
     this.keep("light", lightSize ?? this.drawSize);
@@ -1299,6 +1338,7 @@ export class GroundRenderer {
       this.props.swaying ? time.toFixed(3) : 0,
       this.fog.active ? this.fog.version : 0,
       this.bridges.empty ? 0 : this.bridgesDrawn,
+      this.ships.version,
     ].join("|");
     if (key === this.propsDrawn) return;
     for (const [layer, target] of [
@@ -1313,6 +1353,11 @@ export class GroundRenderer {
       this.props.draw(layer, view, width, height, scene, time, { leaves, stone, dirt });
       // os de baixo somem embaixo do tabuleiro das pontes (pedra no rio, barril na margem); os de cima continuam
       if (layer === "below" && !this.bridges.empty && this.deckMask) this.eraseUnder(this.deckMask, width, height);
+      // a mastreação dos navios por cima dos objetos do convés e embaixo dos tokens
+      if (layer === "below" && !this.ships.empty) {
+        this.pass("shipRig");
+        this.ships.draw("rig", view, width, height, scene, this.shipArt(dirt), this.blank);
+      }
       // copas na névoa (docs/design/nevoa.md): somem no nunca visto, escurecem no explorado. O multiplicador é macio:
       // desenhado em meia resolução e aplicado ampliado, multiplicando cor e alfa das copas (B-08)
       if (layer === "above" && this.fog.active) {
@@ -1330,6 +1375,10 @@ export class GroundRenderer {
     // programa ainda compilando ou forma da tela por assar: o próximo quadro desenha de novo
     this.propsDrawn = this.props.pending ? "" : key;
     this.propsFresh = true;
+  }
+
+  private shipArt(dirt: WebGLTexture): ShipArt {
+    return { dirt, details: this.props.woodAndIron };
   }
 
   /** Apaga do alvo ligado o que fica embaixo de `mask` (alfa), na tela inteira. */
@@ -1405,9 +1454,13 @@ export class GroundRenderer {
     // montar o shader da ponte de novo no primeiro desenho, com a tela parada); a máscara é só das pontes.
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.deckMask, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    if (!this.ships.empty) this.ships.drawMask(view, width, height);
     this.bridges.draw("deck", view, width, height, scene, { blank: this.blank, water, bindRelief });
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bridgeImage, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    // o casco primeiro: a prancha de uma ponte passa por cima da borda
+    const dirt = this.watercolors[TERRAINS.indexOf("dirtDark")];
+    if (!this.ships.empty && dirt) this.ships.draw("hull", view, width, height, scene, this.shipArt(dirt), this.blank);
     this.bridges.draw("color", view, width, height, scene, { blank: this.blank, water, bindRelief });
     // Escadas na mesma imagem, por cima das pontes.
     this.stairs.draw(view, width, height, scene, { blank: this.blank, bindRelief });
@@ -1472,7 +1525,7 @@ export class GroundRenderer {
         height,
         waterDraft,
         scene,
-        this.terrainQuality,
+        TERRAIN_QUALITY[this.quality],
       );
     });
     gl.disable(gl.BLEND);
@@ -1662,6 +1715,7 @@ export class GroundRenderer {
     gl.deleteTexture(this.blank);
     this.bridges.dispose();
     this.stairs.dispose();
+    this.ships.dispose();
     this.props.dispose();
     this.heights.dispose();
     this.fog.dispose();

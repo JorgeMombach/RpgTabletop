@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor já tem os navios (fase 1), o desenho ainda não está no app. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor já tem os navios (fase 1) e o app já os desenha (fase 2); falta a ferramenta para pôr um (fase 3). Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
 
 ## Por quê
 
@@ -109,7 +109,7 @@ Aprovadas em 2026-12-22, todas como recomendado.
 ## Fases depois da aprovação
 
 1. **Feita (2026-12-22):** contrato (`shared/src/ship.ts`), ações (`server/src/actions/ships.ts`), arquivo de sessão e filtro, com testes (`server/test/ships.test.ts`).
-2. Passe do navio no renderizador (casco no chão, mastreação depois dos objetos, alturas para a luz) e a compilação do desenho mais leve.
+2. **Feita (2026-12-22):** passe do navio no renderizador (`client/src/map/ship/`): casco no chão, mastreação depois dos objetos, alturas para a luz, preparo em faixas e a compilação do desenho mais leve (de 5,5 para ~0,55 s). A forma de longe (48 pontos por casa) sai primeiro; a de perto (128, ou 96 na qualidade *Leve*) entra quando o zoom pede.
 3. Ferramenta, prévia, textos nos três idiomas.
 4. Medição na placa alvo com navio na cena e fechamento.
 

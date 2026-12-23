@@ -207,17 +207,37 @@ export class PropPass {
       .filter((prop) => GPU_PROP_KINDS.has(prop.kind))
       .map((prop) => {
         const level = groundAt(prop.col, prop.row);
+        const deck = this.deckHeight(prop.col, prop.row);
         return {
           prop,
-          base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0,
-          floating: onWater !== null && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row),
+          base: (Number.isFinite(level) ? level * LEVEL_HEIGHT : 0) + deck,
+          floating: onWater !== null && deck === 0 && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row),
         };
       });
     this.version++;
   }
 
-  /** Altura do chão do relevo (casas) no ponto: a base de tokens, tochas e efeitos no mapa de alturas. */
+  /** Altura do convés do navio no ponto, em casas acima do relevo (0 fora dos navios): quem está nele sobe junto. */
+  deckHeight: (x: number, y: number) => number = () => 0;
+
+  /** Altura do chão (casas) no ponto, com o convés dos navios: a base de tokens, tochas e efeitos no mapa de alturas. */
   groundHeight(x: number, y: number): number {
+    return this.reliefHeight(x, y) + this.deckHeight(x, y);
+  }
+
+  /** Navio posto, mexido ou tirado: os objetos assentam no convés novo (e o barco posto nele deixa de boiar). */
+  settle() {
+    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief, this.lastSet.terrain);
+  }
+
+  /** As fotos de madeira e ferro (o navio usa as mesmas); `null` enquanto não chegam. */
+  get woodAndIron(): { woodLight: WebGLTexture; woodDark: WebGLTexture; iron: WebGLTexture } | null {
+    const [woodLight, woodDark, iron] = this.details;
+    return iron ? { woodLight, woodDark, iron } : null;
+  }
+
+  /** Altura só do chão do relevo (casas) no ponto. */
+  reliefHeight(x: number, y: number): number {
     const relief = this.lastSet?.relief;
     if (!relief) return 0;
     if (this.ground?.relief !== relief) this.ground = { relief, groundAt: this.reliefHeights.sampler(relief) };
@@ -229,7 +249,7 @@ export class PropPass {
   acceptReliefHeights(windows: ReliefWindow[]) {
     for (const window of windows) this.reliefHeights.accept(window.key, window.heights);
     this.ground = null;
-    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief, this.lastSet.terrain);
+    this.settle();
   }
 
   /** Relevo inteiro novo (troca de cena, relevo apagado): as alturas guardadas não valem mais. */

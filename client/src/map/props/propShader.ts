@@ -20,7 +20,8 @@ import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_
 /** Materiais dos seis primeiros tipos (o número vai nos 4 bits de cima do canal A; a lista toda em propShapes.ts). */
 export const PROP_MATERIALS = { leaves: 0, needles: 1, stone: 3, wood: 4, darkWood: 5, iron: 6, cloth: 7 } as const;
 
-const NOISE = `
+/** Ruídos das formas e do desenho (dos objetos e do navio). */
+export const PROP_NOISE = `
 const float TAU = 6.2831853;
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec2 hash22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
@@ -334,7 +335,7 @@ layout(location = 1) out vec4 outSlope;
 uniform vec3 uSlot;      // canto (px do atlas) e lado do lugar
 uniform float uReach;    // meia largura do lugar, em casas do objeto
 uniform float uSeed;
-${NOISE}
+${PROP_NOISE}
 ${SHAPES}
 ${newShapes(kind)}
 Hit shapeAt(vec2 q) { float seed = uSeed; return ${call}; }
@@ -475,7 +476,7 @@ uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
-${NOISE}
+${PROP_NOISE}
 ${PROP_MATERIAL_GLSL}
 const vec3 INK = vec3(0.03, 0.025, 0.02);
 ${UPRIGHT_GLSL}

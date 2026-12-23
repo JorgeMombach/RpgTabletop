@@ -94,6 +94,7 @@ import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
 import { TerrainLayer } from "./terrain/TerrainLayer";
 import { BandAnchor, GroundLayer } from "./ground/GroundLayer";
+import { ShipLayer } from "./ship/ShipLayer";
 import { GroundRenderer } from "./ground/GroundRenderer";
 import type { FrameInput } from "./ground/framePass";
 import { useGroundOutputs } from "./ground/groundOutputs";
@@ -2475,6 +2476,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
               dust={dust}
               confirmedFloors={floors}
               bridges={state.battle.bridges}
+              ships={state.battle.ships}
               stairs={state.battle.stairs}
               bridgeDraft={bridgeDraft}
               stairDraft={stairDraft}
@@ -2589,6 +2591,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             </Layer>
           )}
 
+          {/* Navios sem WebGL 2: o desenho chapado, embaixo das pontes. */}
+          {(!WEBGL_GROUND || groundFailed) && state.battle.ships.length > 0 && <ShipLayer ships={state.battle.ships} grid={grid} scale={view.scale} />}
           {/* Pontes sem WebGL 2: o desenho chapado, no chão (a prévia e as alças ficam no alto do palco). */}
           <BridgeLayer
             bridges={state.battle.bridges}

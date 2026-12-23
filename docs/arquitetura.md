@@ -46,14 +46,15 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `map/iconWarmup.ts`, `map/iconCache.ts` | Imagens da barra Construir (amostras e ícones de objetos e tochas): preparadas em segundo plano ao entrar (`idleQueue.ts`) e guardadas no `IndexedDB` por versão do app (B-23) |
 | `map/ground/gpuName.ts` | Pede a placa forte (`powerPreference`) e guarda o nome da placa que desenha |
 | `map/props/` | Objetos: formas (`propShapes.ts`), material e luz (`propShader.ts`), atlas e desenho (`propPass.ts`) |
+| `map/ship/` | Navios (ADR-26, `docs/design/navio.md`): medidas e faixas do preparo (`shipLayout.ts`), formas geradas da página aprovada (`shipShapes.ts`), material (`shipShader.ts`), desenho (`shipPass.ts`) e a versão sem WebGL 2 (`ShipLayer.tsx`) |
 | `map/weather/`, `map/effects/` | Clima e efeitos de área na placa |
 | `bench/`, `components/PerformanceTest.tsx` | Teste de desempenho (`?bench`, e no app do mestre em *Configurações → Este dispositivo*); medições em `docs/desempenho/` |
 
 ## Ordem do desenho do chão (`GroundRenderer.render`)
 
-1. Se mudou a visão ou algo do chão: terreno → pisos → relevo → pontes e escadas (com a máscara do tabuleiro, segunda saída) em texturas do tamanho da tela.
+1. Se mudou a visão ou algo do chão: terreno → pisos → relevo → casco dos navios, pontes e escadas (com a máscara do tabuleiro e do casco) em texturas do tamanho da tela.
 2. Água: `bakeView` (barranco e fundo, só quando a visão ou a água mudam).
-3. Composição: terreno → água animada → pisos → relevo → pontes/escadas → poeira das dunas → `groundImage`.
+3. Composição: terreno → água animada → pisos → relevo → espuma dos navios → navios/pontes/escadas → poeira das dunas → `groundImage`.
 4. Saídas separadas, cada uma numa textura: paredes, objetos (de baixo e de cima, os de baixo apagados sob o tabuleiro), efeitos, clima (chão, ar, brilho), luz (sombra do sol desfocada, tochas, alturas; multiplica), névoa, moldura.
 5. Blocos (`groundBands.ts`, ADR-24): as saídas em sequência no palco se juntam em 7 blocos (chão com grid e efeitos; paredes, objetos de baixo e tochas; véu da névoa; fumaça; copas, clima no ar e moldura; luz; brilho), apresentados por `transferToImageBitmap`. Entre os blocos ficam as camadas Konva (desenhos, baús, tokens). Sem WebGL 2, o caminho antigo.
 

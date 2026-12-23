@@ -77,18 +77,21 @@ precision highp float;
 out vec4 outColor;
 ${WEATHER_COMMON}
 uniform sampler2D uWaterLook, uWaterData;   // a água assada na tela (cobertura no alfa; distância da beira no azul)
-uniform sampler2D uFloorOver, uBridgeOver;  // píer e cais, pontes e escadas por cima da água (o clima pousa neles)
-/** 1 onde a superfície da água aparece (lago, rio, mar), 0 na terra, na margem e sobre píer e ponte. */
-float waterBelow() {
+uniform sampler2D uFloorOver, uBridgeOver;  // píer e cais, pontes e navios por cima da água (o clima pousa neles)
+/** 1 onde a superfície da água aparece (lago, rio, mar), 0 na terra, na margem e sobre píer, ponte e navio (over). */
+float waterBelow(vec4 over) {
   vec2 uv = gl_FragCoord.xy / uCanvas;
   float w = texture(uWaterData, uv).b * ${WATER_RANGE} - ${WATER_OFFSET};
   float water = texture(uWaterLook, uv).a * smoothstep(-1.0, 4.0, w);
-  return water * (1.0 - texture(uFloorOver, uv).a) * (1.0 - texture(uBridgeOver, uv).a);
+  return water * (1.0 - texture(uFloorOver, uv).a) * (1.0 - over.r);
 }
 void main() {
   vec2 c = cellNow();
   // dentro dos cômodos e sobre a água nada pousa (neve, granizo, poças e folhas afundam ou viram água)
-  float open = (1.0 - roofAt(c)) * (1.0 - waterBelow());
+  vec4 over = texture(uBridgeOver, gl_FragCoord.xy / uCanvas);
+  float open = (1.0 - roofAt(c)) * (1.0 - waterBelow(over));
+  // navio: a borda e o que sobe do convés ficam quase limpos (na ponte, R e G são iguais)
+  open *= 1.0 - 0.85 * max(over.r - over.g, 0.0);
   float acc = uAcc * uIntensity;
   vec4 col = vec4(0.0);
   if (uKind == 0 || uKind == 1 || uKind == 7 || uKind == 10) {

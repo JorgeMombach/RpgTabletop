@@ -8,6 +8,7 @@ import {
   qualityResolution,
   ResolutionGovernor,
   type Bridge,
+  type Ship,
   type Stair,
   type FloorChunks,
   reliefAffected,
@@ -139,6 +140,7 @@ export const GroundLayer = memo(function GroundLayer({
   dust,
   confirmedFloors,
   bridges,
+  ships,
   stairs,
   bridgeDraft,
   stairDraft,
@@ -167,6 +169,8 @@ export const GroundLayer = memo(function GroundLayer({
   weather: WeatherState;
   /** Pontes da cena (docs/design/pontes.md). */
   bridges: Bridge[];
+  /** Navios da cena (docs/design/navio.md). */
+  ships: Ship[];
   /** Escadas da cena (docs/design/escadas.md). */
   stairs: Stair[];
   /** Ponte e escada sendo postas (B-12): meio transparentes por cima; `null` = nenhuma. */
@@ -466,6 +470,13 @@ export const GroundLayer = memo(function GroundLayer({
     timed("reliefBridges", () => renderer.setBridges(bridges, relief));
     setVersion((value) => value + 1);
   }, [renderer, bridges, relief]);
+
+  // Navios: o casco na camada das pontes e a mastreação na dos objetos.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setShips(ships);
+    setVersion((value) => value + 1);
+  }, [renderer, ships]);
 
   // Escadas: com o relevo confirmado (o perfil segue o chão); a camada é refeita no próximo desenho.
   useEffect(() => {
