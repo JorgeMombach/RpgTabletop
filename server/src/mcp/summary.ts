@@ -56,9 +56,11 @@ function warnings(content: StoredScene, ground: GroundSample, area: CellArea): s
   const found: string[] = [];
   /** O ponto da amostra nesse lugar, ou -1 fora dela. */
   const pointAt = (col: number, row: number) => {
-    const x = Math.floor((col - area.col) * TERRAIN_FINE);
-    const y = Math.floor((row - area.row) * TERRAIN_FINE);
-    return x < 0 || y < 0 || x >= ground.width || y >= ground.height ? -1 : y * ground.width + x;
+    if (col < area.col || row < area.row || col > area.col + area.cols || row > area.row + area.rows) return -1;
+    // o ponto fino mais perto, como em `scatter`; na borda de baixo e da direita, o último da amostra
+    const x = Math.min(ground.width - 1, Math.round((col - area.col) * TERRAIN_FINE));
+    const y = Math.min(ground.height - 1, Math.round((row - area.row) * TERRAIN_FINE));
+    return y * ground.width + x;
   };
   // piso sobre a água é píer: ali pode
   const isWet = (point: number) => point >= 0 && ground.main[point] > 0 && isWaterTerrain(TERRAINS[ground.main[point] - 1]) && ground.floor[point] === 0;

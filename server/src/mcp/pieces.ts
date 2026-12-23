@@ -227,6 +227,8 @@ export function scatter(draft: SceneDraft, input: ScatterInput): string {
     if (field && !insideShape(field, col, row)) return false;
     if (battle.map.frame && (col < foot || row < foot || col > battle.map.frame.cols - foot || row > battle.map.frame.rows - foot)) return false;
     if (!groundFits(col, row)) return false;
+    // o pé inteiro no chão certo: só o meio deixava árvore com metade dentro do rio
+    if (![-foot, foot].every((offset) => groundFits(col + offset, row) && groundFits(col, row + offset))) return false;
     // portas também: nada fecha a passagem
     if (
       battle.walls.some((wall) =>

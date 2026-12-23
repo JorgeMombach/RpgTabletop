@@ -61,9 +61,11 @@ O gerador faz uma cena pronta em segundos, mas com as escolhas dele. Quem já pa
 
 Cada pedido passa por estas conferências, nesta ordem, antes de o SDK ver qualquer coisa:
 
-1. **`Origin` presente → 403.** Só navegador manda esse cabeçalho, e nenhum cliente nosso é página web. É mais rígido que o protocolo (que exige recusar origem inválida) e mais simples: não há lista para errar. Também não respondemos CORS. **A confirmar na fase 3:** que nenhum cliente de computador (VS Code e Cursor são feitos em Electron) manda `Origin`; se algum mandar, ele entra numa lista exata.
+1. **`Origin` presente → 403.** Só navegador manda esse cabeçalho, e nenhum cliente nosso é página web. É mais rígido que o protocolo (que exige recusar origem inválida) e mais simples: não há lista para errar. Também não respondemos CORS. Conferido na fase 3: o Claude Code conecta, e o código do VS Code instalado monta os cabeçalhos sem `Origin`. Cursor, Codex e Gemini CLI não foram testados; se algum mandar, ele entra numa lista exata.
 2. **`Host` diferente de `127.0.0.1` ou `localhost` → 403.** É a defesa contra *DNS rebinding*: um site aponta o próprio domínio para `127.0.0.1` e o navegador passa a tratá-lo como "o mesmo site".
 3. **Sem `Authorization: Bearer <chave da IA>` → 401**, comparando em tempo constante, como em `net.ts`.
+
+O link da prévia é a única porta sem chave: vale só para `GET`, passa pelas conferências 1 e 2 e só entrega o desenho da cena cujo código (sorteado) está no endereço. Trocar a chave ou desligar corta os links também.
 
 A chave nunca vai no endereço, no log, no arquivo de sessão, no estado enviado aos jogadores nem na resposta de uma ferramenta.
 
@@ -160,11 +162,11 @@ O problema é que o protocolo entrega a imagem **à IA**; mostrar ao usuário é
 
 Por isso, três caminhos, do melhor para o mais simples, sempre com o mesmo desenho:
 
-1. **MCP Apps** (fase 3), onde o programa aceita: a prévia aparece na conversa. Quem não aceita ignora e usa a resposta comum.
+1. **MCP Apps** (fase 3), onde o programa aceita: a prévia aparece na conversa. Quem não aceita ignora e usa a resposta comum. Só `view_scene` traz a página, e o roteiro manda chamá-la ao fim de cada rodada: com todas as ferramentas, cada passo intermediário viraria uma prévia.
 2. **Imagem comum** no resultado (fase 1).
-3. **Link da prévia** (fase 3): um endereço local que abre a imagem no navegador, para programa de terminal. Leva um código sorteado por cena, só mostra aquele desenho e não dá acesso a mais nada.
+3. **Link da prévia** (fase 3): um endereço local que abre a imagem no navegador, para programa de terminal. Leva um código sorteado por cena, só mostra aquele desenho e não dá acesso a mais nada. A página se atualiza sozinha quando a IA muda a cena.
 
-A confirmar na fase 3, testando em cada programa. Na **fase 5**, a planta dá lugar ao desenho de verdade quando a mesa do mestre está aberta: o servidor pede um quadro à página do mestre, que o faz pela placa de vídeo sem mostrar nada na tela. Assim vale também para cena **fechada**, e não só para a aberta, como na tabela acima. A medir na placa alvo; sem página aberta, continua a planta.
+A página foi conferida num programa simulado, com o isolamento que o protocolo pede; falta ver em cada programa de verdade. Na **fase 5**, a planta dá lugar ao desenho de verdade quando a mesa do mestre está aberta: o servidor pede um quadro à página do mestre, que o faz pela placa de vídeo sem mostrar nada na tela. Assim vale também para cena **fechada**, e não só para a aberta, como na tabela acima. A medir na placa alvo; sem página aberta, continua a planta.
 
 ### Foto do mestre como inspiração
 
@@ -191,7 +193,7 @@ O **roteiro** ensina a IA a: perguntar pouco (tamanho, clima, se dá para entrar
 O que se instala é só a conexão:
 
 - **Tela *Conectar uma IA*** nas configurações do mestre: liga, desliga, troca a chave e copia a configuração pronta de cada cliente. A chave é mostrada só ali, e só para o mestre.
-- **Extensão `.mcpb` para o Claude Desktop**, junto dos arquivos da versão: uma ponte pequena entre o Claude Desktop e a porta local. O Claude Desktop já traz o Node, então o mestre arrasta o arquivo e confirma. Ela lê porta e chave da pasta do app, sem copiar nada. **Suposição a testar na fase 3.**
+- **Extensão `.mcpb` para o Claude Desktop**, junto dos arquivos da versão: uma ponte pequena entre o Claude Desktop e a porta local. O Claude Desktop já traz o Node, então o mestre arrasta o arquivo e confirma. Ela lê porta e chave da pasta do app (`ia.json`) a cada pedido, então trocar a chave não pede reinstalar. Como o Claude Desktop costuma abrir antes do app, a ponte leva uma cópia da apresentação e da lista de ferramentas: aparece como conectada e só avisa, na hora de montar, que falta abrir o app. É gerada no build e baixada pela própria tela, sempre na versão do app. Testada como processo separado, com o cliente oficial; **a instalação no Claude Desktop ainda não foi testada.**
 - **Plugin do Claude Code**, com a conexão e um atalho `/montar-cena`: opcional, por último.
 
 ## 8. Dependências e peso

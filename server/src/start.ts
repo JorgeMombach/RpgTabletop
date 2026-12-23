@@ -3,7 +3,7 @@ import { APP_VERSION } from "@rpg/shared";
 import { createApp } from "./app";
 import type { Config } from "./config";
 import { listenWithFallback } from "./listen";
-import { MCP_PATH, startMcp } from "./mcp/listener";
+import type { McpMemory } from "./mcp/memory";
 
 export interface RunningServer {
   port: number;
@@ -18,9 +18,9 @@ export interface RunningServer {
 
 /**
  * Sobe a sessão (ADR-18): usado pela linha de comando, pelo Docker e pelo app Electron.
- * `clientDist` = pasta do front compilado; sem ela (dev) o front vem do Vite.
+ * `clientDist` = pasta do front compilado; sem ela (dev) o front vem do Vite. `mcpMemory` = onde lembrar a chave da IA.
  */
-export async function startServer(config: Config, clientDist?: string): Promise<RunningServer> {
+export async function startServer(config: Config, clientDist?: string, mcpMemory?: McpMemory): Promise<RunningServer> {
   const app = createApp({
     port: config.port,
     maxPlayers: config.maxPlayers,
@@ -30,6 +30,7 @@ export async function startServer(config: Config, clientDist?: string): Promise<
     publicUrls: config.publicUrls,
     detectAddresses: config.detectAddresses,
     soundsDir: config.soundsDir,
+    mcp: { port: config.mcpPort, host: config.mcpHost, key: config.mcpKey, memory: mcpMemory },
     // dev: a foto do mapa (rpgDev.foto) vai para `.dev/fotos/` na raiz do projeto (o dev roda dentro de `server/`)
     devPhotos: config.dev ? resolve(process.cwd(), basename(process.cwd()) === "server" ? ".." : ".", ".dev", "fotos") : undefined,
   });
@@ -46,17 +47,10 @@ export async function startServer(config: Config, clientDist?: string): Promise<
   // Convites (endereços e QR code): em dev a página vem do Vite (5173); a porta do servidor só fala Socket.IO.
   app.setPort(config.dev ? 5173 : port);
 
-  // MCP (ADR-29): só com a chave da IA. Se a porta dele não abrir, a mesa abre assim mesmo e o aviso vai no console.
-  let mcp: Awaited<ReturnType<typeof startMcp>> | null = null;
-  let mcpLine: string | null = null;
-  if (config.mcpKey) {
-    try {
-      mcp = await startMcp({ store: app.store, broadcast: app.broadcastSoon }, { port: config.mcpPort, host: config.mcpHost, key: config.mcpKey });
-      mcpLine = `  MCP (sua IA, só nesta máquina): http://127.0.0.1:${mcp.port}${MCP_PATH}`;
-    } catch (err) {
-      mcpLine = `  O MCP não ligou: a porta ${config.mcpPort} não abriu (${err instanceof Error ? err.message : String(err)}).`;
-    }
-  }
+  // Conexão com a IA (ADR-29): se a porta dela não abrir, a mesa abre assim mesmo e o aviso vai no console e na tela.
+  await app.mcp.start();
+  const mcp = app.mcp.status();
+  const mcpLine = mcp.on ? `  MCP (sua IA, só nesta máquina): ${mcp.address}` : mcp.problem ? `  O MCP não ligou. ${mcp.problem.error}` : null;
 
   const local = config.dev ? "http://localhost:5173" : `http://localhost:${port}`;
   const { addresses } = app.host;
@@ -82,9 +76,5 @@ export async function startServer(config: Config, clientDist?: string): Promise<
   ];
   if (config.dev) lines.push("  [dev] jogadores acessam pela porta 5173 do Vite", "");
 
-  const close = async () => {
-    await mcp?.close();
-    await app.close();
-  };
-  return { port, local, gmLink, banner: lines.join("\n"), close };
+  return { port, local, gmLink, banner: lines.join("\n"), close: app.close };
 }

@@ -63,6 +63,11 @@ function intIn(raw: string | undefined, label: string, min: number, max: number,
   return n;
 }
 
+/** Chave da IA aceita: vai num cabeçalho HTTP. */
+export function isMcpKey(raw: string): boolean {
+  return /^[\x21-\x7e]{16,}$/.test(raw);
+}
+
 function off(raw: string | undefined): boolean {
   return raw !== undefined && ["0", "false", "no", "off"].includes(raw.toLowerCase());
 }
@@ -74,7 +79,7 @@ export function parseConfig(argv: string[], env: NodeJS.ProcessEnv): Config {
   if (gmKeyRaw && gmKeyRaw.length < 8) throw new ConfigError("A chave de mestre precisa de pelo menos 8 caracteres.");
 
   const mcpKey = (argValue(argv, "mcp-key") ?? env.MCP_KEY ?? "").trim();
-  if (mcpKey && !/^[\x21-\x7e]{16,}$/.test(mcpKey)) throw new ConfigError("A chave da IA precisa de pelo menos 16 caracteres, sem espaços nem acentos.");
+  if (mcpKey && !isMcpKey(mcpKey)) throw new ConfigError("A chave da IA precisa de pelo menos 16 caracteres, sem espaços nem acentos.");
   if (mcpKey && mcpKey === gmKeyRaw) throw new ConfigError("A chave da IA tem que ser diferente da chave de mestre.");
 
   const urls = argValue(argv, "public-urls") ?? env.PUBLIC_URLS ?? "";

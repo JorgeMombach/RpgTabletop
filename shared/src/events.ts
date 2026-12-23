@@ -687,6 +687,10 @@ export type ClientToServerEvents = ActionEvents & {
   "world:ground": (worldId: string, ack: (res: { ok: true; ground: WorldGround | WorldPicture } | ActionFailure) => void) => void;
   /** Mestre: rola uma tabela de loot `times` vezes e recebe o loot (Passo 13), para pôr num baú que está editando. */
   "table:rollLoot": (req: { tableId: string; times: number }, ack: (res: { ok: true; loot: LootInput[] } | ActionFailure) => void) => void;
+  /** Mestre: a conexão com a IA dele (tela *Conectar uma IA*, ADR-29). A chave só sai daqui. */
+  "mcp:status": (ack: (res: McpStatusResult) => void) => void;
+  /** Mestre: liga ou desliga a conexão, ou troca a chave (a antiga para de valer na hora). */
+  "mcp:set": (change: { on: boolean } | { newKey: true }, ack: (res: McpStatusResult) => void) => void;
   /** Confere um arquivo de fichas (valida e compara com a mesa), sem alterar nada. */
   "sheets:check": (file: unknown, ack: (res: SheetCheckResult) => void) => void;
   /** Mestre: efeito sonoro para todos, uma vez (E25). Não fica no estado. */
@@ -694,6 +698,23 @@ export type ClientToServerEvents = ActionEvents & {
   /** Mestre: adiciona um arquivo de áudio à pasta de sons (E25). */
   "sound:upload": (file: { name: string; data: ArrayBuffer }, ack: (res: ActionResult) => void) => void;
 };
+
+/** A conexão com a IA do mestre (MCP, ADR-29). */
+export interface McpStatus {
+  on: boolean;
+  /** Endereço nesta máquina: a IA tem que rodar no mesmo computador do servidor. */
+  address: string;
+  /** Chave da IA; `null` com a conexão desligada. */
+  key: string | null;
+  /** A chave vem da configuração do servidor (`MCP_KEY`): não troca pela tela. */
+  fixedKey: boolean;
+  /** A chave e o ligado/desligado continuam valendo na próxima vez que abrir. */
+  kept: boolean;
+  /** Estava ligada, mas não abriu. */
+  problem?: ActionFailure;
+}
+
+export type McpStatusResult = { ok: true; mcp: McpStatus } | ActionFailure;
 
 export interface ServerToClientEvents {
   /** Mestre vendo como um jogador (Passo 11): o estado que esse jogador recebe; `null` = acabou. */

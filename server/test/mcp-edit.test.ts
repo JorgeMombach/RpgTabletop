@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
-import { floorAt, reliefAt, TERRAIN_FINE, terrainAt, type FloorChunks, type Scene, type StoredScene } from "@rpg/shared";
+import { floorAt, PROP_DEFAULTS, reliefAt, TERRAIN_FINE, terrainAt, type FloorChunks, type Scene, type StoredScene } from "@rpg/shared";
 import { applyAction } from "../src/actions/apply";
 import { aiPlayer } from "../src/mcp/draft";
 import { UNDO_STEPS } from "../src/mcp/edit";
@@ -341,6 +341,40 @@ describe("MCP: peças", () => {
     await ok("scatter", { scene: scene.id, kinds: [{ kind: "rowboat" }], on: ["water"], count: 3 });
     for (const boat of content(scene).props.filter((prop) => prop.kind === "rowboat")) assert.ok(terrain(scene, boat.col, boat.row).water);
     await refused("scatter", { scene: scene.id, kinds: [{ kind: "tree" }], on: ["snow"], count: 5 }, /Nenhum objeto coube/);
+  });
+
+  it("espalhar na beira do rio: nenhuma árvore com o pé na água, e o aviso concorda", async () => {
+    const scene = await meadow();
+    await ok("paint", {
+      scene: scene.id,
+      strokes: [
+        {
+          layer: "terrain",
+          material: "water",
+          shape: {
+            path: [
+              [-1, 4],
+              [10, 7],
+              [18, 13],
+              [31, 16],
+            ],
+            width: 3,
+          },
+        },
+        { layer: "terrain", material: "water", shape: { ellipse: { center: [22, 5], radii: [4, 3] } } },
+      ],
+    });
+    const text = await ok("scatter", { scene: scene.id, kinds: [{ kind: "tree" }, { kind: "boulder" }], count: 200, gap: 0, seed: 11 });
+    assert.doesNotMatch(text, /dentro d'água/);
+    const isWet = (col: number, row: number) => {
+      const { water = 0, grass = 0 } = terrain(scene, col, row);
+      return water > grass;
+    };
+    const wet = content(scene).props.filter(({ kind, col, row, size }) => {
+      const foot = PROP_DEFAULTS[kind].foot * size;
+      return isWet(col - foot, row) || isWet(col + foot, row) || isWet(col, row - foot) || isWet(col, row + foot);
+    });
+    assert.deepEqual(wet, []);
   });
 
   it("tirar por id, por tipo e por área; id que não existe recusa tudo", async () => {

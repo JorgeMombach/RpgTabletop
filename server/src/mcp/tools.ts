@@ -8,6 +8,7 @@ import { GUIDE_TOPICS, guideText, INSTRUCTIONS } from "./guide";
 import { drawPlan } from "./plan";
 import { registerEditTools } from "./editTools";
 import { listPieces } from "./pieces";
+import { PREVIEW_APP, previewAppPage, type Previews } from "./preview";
 import { refuse } from "./refuse";
 import { blankAiScene, contentOf, copyAiScene, generateAiScene, LEVEL_NAMES, requireAiScene } from "./scenes";
 import { summarize } from "./summary";
@@ -17,6 +18,12 @@ export interface McpTable {
   store: Store;
   /** Manda o estado novo a quem está na mesa. */
   broadcast: () => void;
+}
+
+/** Os links de prévia, de quem está escutando (`listener.ts`). */
+export interface PreviewLinks {
+  previews: Previews;
+  previewUrl: (path: string) => string;
 }
 
 const LEVEL_KEYS = [...new Set(SCENE_KINDS.flatMap((kind) => KIND_LEVELS[kind]))];
@@ -63,9 +70,15 @@ function showScene({ store }: McpTable, scene: Scene, options: { note?: string; 
 }
 
 /** O servidor MCP com as ferramentas (docs/design/mcp.md). Um por pedido: o protocolo não guarda sessão. */
-export function createMcpServer(table: McpTable, version: string): McpServer {
+export function createMcpServer(table: McpTable, version: string, { previews, previewUrl }: PreviewLinks): McpServer {
   const { store, broadcast } = table;
   const server = new McpServer({ name: "jamals-tabletop", title: "Jamal's Tabletop", version }, { instructions: INSTRUCTIONS });
+
+  const previewLine = (scene: Scene) => `Prévia no navegador do mestre (atualiza sozinha): ${previewUrl(previews.pathOf(scene))}`;
+
+  server.registerResource("previa", PREVIEW_APP.uri, { title: "Prévia da cena", mimeType: PREVIEW_APP.mimeType }, () => ({
+    contents: [{ uri: PREVIEW_APP.uri, mimeType: PREVIEW_APP.mimeType, text: previewAppPage(version) }],
+  }));
 
   server.registerTool(
     "guide",
@@ -142,7 +155,7 @@ export function createMcpServer(table: McpTable, version: string): McpServer {
         };
         const { scene, note } = create();
         broadcast();
-        return showScene(table, scene, { note, image });
+        return showScene(table, scene, { note: `${note} ${previewLine(scene)}`, image });
       }),
   );
 
@@ -151,7 +164,7 @@ export function createMcpServer(table: McpTable, version: string): McpServer {
     {
       title: "Ver cena",
       description:
-        "Resumo em texto e planta (imagem) de uma cena sua. Com area, a planta mostra só aquele pedaço, maior, e o texto lista as peças dele com os ids.",
+        "Resumo em texto e planta (imagem) de uma cena sua; é por ela que o mestre vê a prévia na conversa. Com area, a planta mostra só aquele pedaço, maior, e o texto lista as peças dele com os ids.",
       inputSchema: z.object({
         scene: z.string().describe("Id da cena"),
         area: z
@@ -161,10 +174,23 @@ export function createMcpServer(table: McpTable, version: string): McpServer {
         image: imageFlag,
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
+      // só esta ferramenta desenha na conversa: com todas, cada ajuste no meio do caminho viraria uma prévia
+      _meta: { ui: { resourceUri: PREVIEW_APP.uri } },
     },
-    ({ scene, area, image }) => answer("view_scene", () => showScene(table, requireAiScene(store, scene), { image, area })),
+    ({ scene: sceneId, area, image }) =>
+      answer("view_scene", () => {
+        const scene = requireAiScene(store, sceneId);
+        return showScene(table, scene, { note: previewLine(scene), image, area });
+      }),
   );
 
-  registerEditTools(server, store, { answer, broadcast, show: (scene, note, image) => showScene(table, scene, { note, image }) });
+  registerEditTools(server, store, {
+    answer,
+    broadcast,
+    show: (scene, note, image) => {
+      previews.changed(scene);
+      return showScene(table, scene, { note, image });
+    },
+  });
   return server;
 }

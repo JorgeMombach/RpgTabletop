@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { APP_VERSION } from "@rpg/shared";
 import { ConfigError, HELP, parseConfig, type Config } from "../../server/src/config";
+import { fileMemory } from "../../server/src/mcp/memory";
 import { startServer, type RunningServer } from "../../server/src/start";
 
 const args = process.argv.slice(app.isPackaged ? 1 : 2);
@@ -55,7 +56,7 @@ function soundsDir(): string {
 }
 
 async function bootServer(): Promise<RunningServer> {
-  server ??= await startServer(readConfig(), clientDir());
+  server ??= await startServer(readConfig(), clientDir(), fileMemory(path.join(app.getPath("userData"), "ia.json")));
   return server;
 }
 

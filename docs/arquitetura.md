@@ -27,7 +27,8 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`) |
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |
-| `mcp/` | MCP para montar cenas com a IA do mestre (ADR-29, `docs/design/mcp.md`): `listener.ts` (porta local e quem entra), `tools.ts` (ferramentas), `scenes.ts` (criar cena), `editTools.ts` (ferramentas que mudam a cena), `edit.ts` (levar a mudança à cena e desfazer), `shapes.ts`, `paint.ts` e `pieces.ts` (formas, pintura e peças), `draft.ts` (ações numa cópia da cena), `guide.ts` (roteiro e catálogo), `summary.ts` e `plan.ts` (o que a IA vê) |
+| `mcp/` | MCP para montar cenas com a IA do mestre (ADR-29, `docs/design/mcp.md`): `control.ts` (liga, desliga e troca a chave), `memory.ts` (a chave na pasta do app), `listener.ts` (porta local e quem entra), `preview.ts` (prévia na conversa e link), `tools.ts` (ferramentas), `scenes.ts` (criar cena), `editTools.ts` (ferramentas que mudam a cena), `edit.ts` (levar a mudança à cena e desfazer), `shapes.ts`, `paint.ts` e `pieces.ts` (formas, pintura e peças), `draft.ts` (ações numa cópia da cena), `guide.ts` (roteiro e catálogo), `summary.ts` e `plan.ts` (o que a IA vê) |
+| `mcpb/` | Extensão do Claude Desktop: `bridge.ts` (ponte entre ele e a porta local) e `pack.ts` (gera o `.mcpb` no build) |
 
 ## Client (`client/src/`)
 

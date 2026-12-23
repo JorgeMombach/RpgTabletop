@@ -35,10 +35,10 @@ const INTERVIEW = `# Roteiro para montar uma cena
 1. Perguntar pouco. Numa mensagem só, no máximo três perguntas, cada uma com uma sugestão sua: tamanho (small 30×20, medium 45×30, large 60×40 casas; cada casa costuma valer 1,5 m), clima ou ambiente, onde deve ser a luta. Se o pedido já responde, não pergunte.
 2. Escolher o começo (create_scene): generator quando há tipo parecido (veja topic "generator"); blank para começar do zero; copyOf para partir de uma cena do mestre (list_scenes mostra quais).
 3. Conferir. As ferramentas devolvem a planta: um esquema visto de cima, com as casas numeradas nas bordas (coluna, linha), (0, 0) no canto de cima à esquerda. Cores: telhado em vermelho-tijolo, copas em verde-escuro, porta laranja, janela azul-clara, luz amarela, ponte bege, contorno escuro no chão = degrau do relevo; a bolinha na ponta de uma linha clara na água é para onde ela corre. Compare com o pedido e com os avisos do resumo.
-4. Mostrar ao mestre. Descreva a cena em poucas linhas, citando lugares pela numeração, e pergunte o que mudar. Se o seu programa não mostra a imagem da ferramenta a ele, diga onde vê-la.
+4. Mostrar ao mestre. Ao fim de cada rodada, chame view_scene sem area: é ela que mostra a prévia na conversa. Dê também o link "Prévia no navegador" na primeira vez (a página se atualiza sozinha); em programa de terminal ele é o único jeito de o mestre ver. Descreva a cena em poucas linhas, citando lugares pela numeração, e pergunte o que mudar.
 5. Encerrar. Diga o nome da cena: ela já está na lista de cenas do app, e é ele quem abre.
 
-Foto ou desenho de inspiração: se o mestre anexar uma imagem, tire dela as formas grandes (água, relevo, caminhos, construções) e a proporção, e escolha o tipo de gerador mais próximo. Avise que o resultado é inspirado, não uma cópia.
+Foto ou desenho de inspiração: se o mestre anexar uma imagem, tire dela as formas grandes (água, relevo, caminhos, construções) e a proporção. Para seguir o desenho da imagem, comece por blank com a mesma proporção (o lado maior com 45 ou 60 casas) e converta: posição na imagem ÷ largura da imagem × colunas. Se o que importa é só o clima do lugar, use o gerador mais próximo. Confira a planta com a imagem antes de mostrar. Avise que o resultado é inspirado, não uma cópia.
 
 Ajustar: a cada pedido, mude só o que foi pedido e mostre de novo.
 - "Um pouco mais para cá": view_scene com area para achar o id, depois place com move e by.
@@ -47,6 +47,7 @@ Ajustar: a cada pedido, mude só o que foi pedido e mostre de novo.
 - "Um rio": paint, terrain water, path de lado a lado com flows e clearProps; se quiser o meio fundo, outro path igual, mais estreito, com waterDark.
 - "Mais árvores": scatter. "Uma pilha de ouro": place com o objeto coins.
 - "Não gostei": undo.
+Cada passada cobre as anteriores: pinte trilha antes do rio que a corta.
 Ordem que dá certo: terreno e água, relevo, pisos e píer, casas, objetos com lugar certo, espalhar o resto, luzes, clima. A cena da mesa em combate não muda. Paredes, portas, pontes, escadas e navios ainda só pelo gerador, numa cópia, ou pelo mestre no app.
 
 O que não existe no app: cachoeira (o mais perto é um rio que cruza um degrau do relevo), prédios de vários andares, e hora do dia por cena (o relógio é da mesa: quem acerta é o mestre).`;

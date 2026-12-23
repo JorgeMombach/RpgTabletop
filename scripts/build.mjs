@@ -41,6 +41,9 @@ await build({
 step("copiando client para dist/public");
 cpSync(path.join(root, "client/dist"), path.join(dist, "public"), { recursive: true });
 
+step("extensão do Claude Desktop (.mcpb → dist/public)");
+execSync(`npx tsx server/src/mcpb/pack.ts "${path.join(dist, "public/jamals-tabletop.mcpb")}"`, { cwd: root, stdio: "inherit" });
+
 const kb = (f) => `${Math.round(statSync(path.join(dist, f)).size / 1024)} KB`;
 console.log(`\n✓ dist/server.cjs (${kb("server.cjs")}) + dist/public/`);
 console.log("  Rodar: node dist/server.cjs\n");

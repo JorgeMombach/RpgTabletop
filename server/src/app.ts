@@ -21,6 +21,7 @@ import {
   APP_VERSION,
 } from "@rpg/shared";
 import { handlers } from "./actions";
+import { createMcpControl, type McpSettings } from "./mcp/control";
 import { applyAction, failure } from "./actions/apply";
 import { hostInfo, roleOf, type RoleRules } from "./net";
 import { exportSession, importSession } from "./session-file";
@@ -67,6 +68,8 @@ export interface AppOptions {
   soundsDir?: string | null;
   /** Só no desenvolvimento: pasta onde a foto do mapa (`rpgDev.foto`) é gravada; sem ela, as rotas `/__dev` não existem. */
   devPhotos?: string;
+  /** Conexão com a IA do mestre (ADR-29); sem ela, a porta padrão e desligada. */
+  mcp?: McpSettings;
 }
 
 /** Nome de foto aceito: letras, números, hífen e sublinhado (nada de caminho). */
@@ -215,6 +218,7 @@ export function createApp(opts: AppOptions) {
 
   // As ações juntam os envios de uma rajada num só (B-70); o resto (entrar, carregar, sair...) envia na hora.
   const broadcastQueue = createBroadcastQueue(sendState);
+  const mcp = createMcpControl({ store, broadcast: () => broadcastQueue.soon() }, opts.mcp ?? { port: 3939, host: "127.0.0.1", key: null });
   function broadcast() {
     broadcastQueue.now();
   }
@@ -422,6 +426,30 @@ export function createApp(opts: AppOptions) {
       ack(world ? { ok: true, ground: world.ground } : { ok: false, error: "Este mapa do mundo não existe mais." });
     });
 
+    // Conexão com a IA do mestre (ADR-29): só ele liga, desliga e vê a chave.
+    socket.on("mcp:status", (ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      ack({ ok: true, mcp: mcp.status() });
+    });
+
+    socket.on("mcp:set", (change: unknown, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      const asked = typeof change === "object" && change !== null ? change : {};
+      const done = "newKey" in asked && asked.newKey === true ? mcp.newKey() : "on" in asked && typeof asked.on === "boolean" ? mcp.setOn(asked.on) : null;
+      if (!done) return ack({ ok: false, error: "Ação desconhecida." });
+      done
+        .then((status) => ack({ ok: true, mcp: status }))
+        .catch((err: unknown) => {
+          if (err instanceof ActionError) return ack(failure(err));
+          console.error("[mcp:set]", err);
+          ack({ ok: false, error: "Ação inválida." });
+        });
+    });
+
     // Catálogo de monstros (Passo 12): só o mestre; o cliente pede ao abrir a aba.
     socket.on("catalog:list", (ack) => {
       if (typeof ack !== "function") return;
@@ -547,6 +575,10 @@ export function createApp(opts: AppOptions) {
     broadcast,
     /** Como `broadcast`, mas junto com a rajada de ações (B-70). */
     broadcastSoon: () => broadcastQueue.soon(),
-    close: () => new Promise<void>((resolve) => io.close(() => resolve())),
+    mcp,
+    close: async () => {
+      await mcp.close();
+      await new Promise<void>((resolve) => io.close(() => resolve()));
+    },
   };
 }
