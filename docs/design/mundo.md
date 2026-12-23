@@ -1,6 +1,6 @@
 # Gerador de mundo: mapa de continentes (B-36)
 
-**Situação (2026-12-23):** caminho C aprovado pelo dono. Símbolos refeitos e edição na página, esperando o dono ver. Nada no código do app. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
+**Situação (2026-12-23):** caminho C aprovado pelo dono. Edição na página aprovada. Desenho dos lugares refeito como gravura, esperando o dono ver. Nada no código do app. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
 
 ## Por quê
 
@@ -146,6 +146,8 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 5. **Marcador novo:** secreto ou à vista, como o mestre quiser.
 6. **Pincel de terra, mar e serra:** depois, em item separado.
 7. **Desenho:** gostou das costas e das ilhas; cidades, vilas e montanhas estavam com "cara de Canva". Refeitas em `mundo-simbolos.js`, cada uma diferente da vizinha.
+8. **Edição:** arrastar, criar e renomear aprovados como estão na página.
+9. **Lugares, terceira rodada:** ainda "cartunescos" perto de um mapa que parece físico. Os dez, de cidade a mina, viraram gravura: traço de pena que engrossa e afina, luz da esquerda como nas montanhas, sombra em riscos e cor de aguada sobre o papel. Esperando o dono ver.
 
 ## Falta decidir
 

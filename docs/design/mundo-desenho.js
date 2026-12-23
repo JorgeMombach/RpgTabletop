@@ -17,13 +17,13 @@
       biomes: ["#5d7a52", "#e9eef0", "#8f927a", "#4c6349", "#4a6b38", "#7f9450", "#b0a05c", "#d6b87c", "#2f5f34", "#566b4a"],
       river: "#2f6d8c", riverEdge: "rgba(20,38,40,.42)",
       ink: "#fbf5e6", halo: "rgba(14,20,24,.78)", seaInk: "#cfe6ee", seaHalo: "rgba(8,30,48,.6)",
-      clearing: "rgba(190,176,130,.55)", places: {ink: "#1d1712", wall: "#f6ead0", wallShade: "#cdb994", stone: "#e2dccd", stoneShade: "#a39a89", roof: "#b4573f", roofShade: "#7f3a2b", wood: "#8a6238", leaf: "#4f7a3a", flag: "#c23b32"},
+      places: { ink: "#2b2119", paper: "#e4dcc2", wall: "#e8dcba", stone: "#c9bfa4", roof: "#96543d", shade: "rgba(58,42,30,.34)", rock: "#a89a82", wood: "#7d5c3c", leaf: "#6f8a4c", flag: "#9c3a2c" },
     },
     ilustrado: {
       biomes: ["#b9bf8a", "#eef2f1", "#c9c6ab", "#9fb391", "#a3b877", "#c3c884", "#dccb8d", "#ecd29a", "#86a869", "#a3ad87"],
       river: "#4d8fa6", riverEdge: "rgba(48,60,58,.55)",
       ink: "#33261a", halo: "rgba(246,236,208,.82)", seaInk: "#1f4a5c", seaHalo: "rgba(190,220,220,.55)",
-      clearing: "rgba(222,208,158,.8)", places: {ink: "#33261a", wall: "#f6ead0", wallShade: "#cdb994", stone: "#e2dccd", stoneShade: "#a39a89", roof: "#b4573f", roofShade: "#7f3a2b", wood: "#8a6238", leaf: "#7d9a4c", flag: "#c23b32"},
+      places: { ink: "#3d2f24", paper: "#eae0bd", wall: "#ead9ac", stone: "#cdbf98", roof: "#a65f42", shade: "rgba(84,58,36,.3)", rock: "#b8a68c", wood: "#8a6540", leaf: "#8ba058", flag: "#a03f2e" },
       rock: "#b8a68c", rockShade: "#6f5f55", snow: "#fbfbf6", stroke: "#3d2f24",
       trees: { taiga: ["#5d7d62", "#3d5a49"], forest: ["#7d9a4c", "#55733a"], jungle: ["#4f8a4a", "#2f6238"], swamp: ["#86935f", "#5f6e49"] },
     },
@@ -31,7 +31,7 @@
       biomes: ["#e2cb9c", "#eee0bf", "#e4d0a6", "#dcc797", "#dcc695", "#e2cc9b", "#e4cc98", "#e8cf98", "#d6c08d", "#d8c493"],
       river: "#6b4d31", riverEdge: "rgba(107,77,49,0)",
       ink: "#3b2716", halo: "rgba(233,214,170,.85)", seaInk: "#5c4129", seaHalo: "rgba(222,200,152,.7)",
-      clearing: "rgba(232,212,166,.85)", places: {ink: "#3b2716", wall: "#f0dfb6", wallShade: "#cdb07c", stone: "#ead7ab", stoneShade: "#bd9d6b", roof: "#a97f51", roofShade: "#7d5936", wood: "#8d6a42", leaf: "#c9b07c", flag: "#8c4a2c"},
+      places: { ink: "#4a3220", paper: "#ecd9ac", wall: "#ecd6a2", stone: "#dcc391", roof: "#b58a58", shade: "rgba(96,64,34,.28)", rock: "#d6bd8a", wood: "#a37c4e", leaf: "#cdb27a", flag: "#94552f" },
       rock: "#e6d2a4", rockShade: "#b99a6c", snow: "#efe0bb", stroke: "#4a3220",
       trees: { taiga: ["#d3bc88", "#a98c5e"], forest: ["#d8c18d", "#b09465"], jungle: ["#cfb780", "#a18353"], swamp: ["#d6c08d", "#ad9264"] },
     },
@@ -749,8 +749,8 @@ void main() {
     }
   }
 
-  /** Lugar tem tamanho de símbolo: uma casinha de 7 a 16 pixels, quase sem seguir o zoom. */
-  const placeUnit = (view, dpr) => (Math.max(7, Math.min(16, (view.scale / dpr) * 2.4)) * dpr) / view.scale;
+  /** Lugar tem tamanho de símbolo: uma casa de 8 a 18 pixels, quase sem seguir o zoom. */
+  const placeUnit = (view, dpr) => (Math.max(8.5, Math.min(18, (view.scale / dpr) * 2.7)) * dpr) / view.scale;
 
   /** Rios, serras, mata: tudo que fica parado enquanto o mestre mexe nos lugares. */
   function drawTerrain(context, world, view, style, towns, townUnit) {

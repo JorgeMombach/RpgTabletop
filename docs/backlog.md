@@ -46,7 +46,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** a crista das dunas (`duneWave`) depende da posição, não da semente; depois de recarregar a página, os objetos novos demoram alguns segundos na fila de compilação (foto cedo demais sai sem eles).
   - Fazenda, portões e cidade continuam sem desenho.
 
-### B-36 — Gerador de mundo: mapa de continentes (G) · em andamento (caminho aprovado; símbolos novos e edição esperando o dono ver)
+### B-36 — Gerador de mundo: mapa de continentes (G) · em andamento (caminho e edição aprovados; desenho dos lugares esperando o dono ver)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
 - **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
 - **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
@@ -56,7 +56,8 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Fase de desenho (2026-12-23):** comparação dos caminhos, medições, janela, fases, escolhas do dono e rascunho de ADR (proposta, ADR-27) em [design/mundo.md](design/mundo.md). Página em [design/mundo-teste.html](design/mundo-teste.html), com o gerador em `docs/design/mundo-gerar.js` e o desenho em `docs/design/mundo-desenho.js`. Nada no código do app.
   - **Recomendação, diferente da de cima:** continua sendo uma cena, mas com o mundo guardado em dados e um desenho próprio no lugar da imagem de fundo, e não o motor do chão. Testado com o `GroundRenderer` de verdade: a serra vira calçamento, o rio vira valeta, e cada mudança de visão custa 244 ms no notebook ([comparação](design/previas/mundo-comparacao.webp)).
   - **Decidido (dono, 2026-12-23):** mundo em dados com desenho próprio; estilos *Ilustrado* e *Pergaminho*; nomes inventados, mas tudo editável (arrastar, renomear e criar cidades, nomes e marcadores); o mestre escolhe se o marcador é secreto; pincel de terra e serra em item separado.
-  - **Segunda rodada da página (2026-12-23):** montanhas, cidades e vilas refeitas (`docs/design/mundo-simbolos.js`), dez lugares, 22 ícones de marcador (`docs/design/mundo-icones.js`) ou imagem do mestre, e a edição com *Desfazer*.
+  - **Segunda rodada da página (2026-12-23):** montanhas, cidades e vilas refeitas (`docs/design/mundo-simbolos.js`), dez lugares, 22 ícones de marcador (`docs/design/mundo-icones.js`) ou imagem do mestre, e a edição com *Desfazer* (aprovada).
+  - **Terceira rodada (2026-12-23):** os dez lugares refeitos como gravura de mapa antigo, porque ainda pareciam desenho animado. Cada um é desenhado uma vez e guardado em imagem por semente, estilo e tamanho.
   - **Falta:** o dono aprovar o desenho novo e responder às seis perguntas de *Falta decidir*, em `mundo.md`. Depois, fases 1 a 3 (o ADR-27 vira arquivo na fase 1).
   - **Armadilhas:** o desenho do mundo leva de 26 a 75 ms, então no app tem que ficar guardado em imagem durante o arraste. Gerar leva de 0,9 a 1,5 s e precisa baixar antes de rodar no servidor. Guardar só a semente não serve: as receitas mudam entre versões (ADR-25). Página que confere o gerador precisa de `<meta charset="utf-8">`, senão os acentos dos nomes parecem diferença entre Node e navegador.
 
