@@ -111,7 +111,19 @@ Desenho aprovado pelo dono, com uma mudança: os três objetos que faltavam (cac
 
 **Desempenho:** o grande com tudo no *Muitas* tem de 260 a 290 objetos (o teto do ar livre é 450). Gerar leva uns 0,4 s com a pintura e 0,06 s na prévia. No notebook, sem clima e com tempestade de areia, parado, arrastando e no zoom: de 59 a 60 fps, p95 de até 17 ms, igual à floresta grande (`docs/desempenho/2026-12-22-b68-deserto.json`).
 
-### Fazenda (B-68, 2026-12-22, desenho; espera a aprovação do dono)
+### Fazenda (B-68, desenho aprovado em 2026-12-22, feito em 2026-12-23)
+
+> **Feito como o desenho abaixo, com estas mudanças (vistas nas fotos do app e nos testes):**
+> - **Parcela plantada** medida (média de 25 sementes): 10%, 13% e 16% no pequeno, 8%, 12% e 16% no médio, 7%, 10% e 13% no grande. No pequeno não cabia o que o desenho pedia; lá os campos têm preferência sobre o curral, que às vezes não cabe.
+> - **Campos** de 4 × 3 a 14 × 8 casas; todos no mesmo sentido em cada cena (cada giro de um objeto em pé é um desenho a mais para preparar), com 5 sementes por cultura.
+> - **Terra das plantações:** 60% *terra escura* e 40% *terra batida*. A *terra* comum sai avermelhada, e a escura sozinha, arroxeada.
+> - **Traço preto do trigo e do milho** só entra ao aproximar: as hastes têm 1 a 2 pixels de longe, e com o traço inteiro o campo ficava preto (`propShader.ts`).
+> - **Curral** nas linhas da grade (a cerca não passa pelo meio da casa de uma ficha), com porteira e uma casa livre em volta. **Cerca de campo** nunca perto de prédio, horta, curral ou outro campo: a abertura podia dar numa parede.
+> - **Casa** de pedra em 30% das cenas. Fogão, bancada e prateleira na parede do alto da tela ficam mais para dentro (são desenhados em pé e cobriam a parede).
+> - **Luz:** de 4 a 13 no total, menos que as 15 previstas.
+> - **Vento:** trigo e milho balançam pouco; as faixas entram 5% maiores, para a emenda não abrir.
+>
+> **Código:** `farm.ts` (a cena), `cottage.ts` (plantas da casinha, do celeiro e do barracão, com a mobília por lugares) e `building.ts` (paredes, portas, janelas, mobília e luz de prédio, tirado da taverna). A taverna e os outros tipos saíram idênticos (351 cenas comparadas por hash). Testes em `scene-gen-farm.test.ts`. **Falta medir** o grande com tudo no *Muitas* no notebook.
 
 **A cena.** Um sítio à beira da estrada: a casa e o celeiro em volta de um terreiro de terra batida, onde a luta acontece, com os campos plantados atrás e dos lados, a horta e o curral cercados, montes de feno, poço e carroça. É diferente do *Campo* (natureza, com um trecho de cerca): aqui quase tudo foi feito por gente. Exemplo de planta no médio (o gerador varia, espelha e vira):
 
@@ -160,7 +172,7 @@ Sem objetos novos, os campos seriam manchas de terra com capim, e a cena leria c
 
 **Plantação por faixas.** Um objeto por casa estouraria o teto do ar livre (450): só os campos do grande no *Muitas* são umas 400 casas. Em faixas de 2 × 1 que se encostam são uns 200 objetos, e sobram 250 para o resto. As faixas não têm chão próprio: a terra é do terreno (*terra escura* ou *terra*, a escolher em foto). Elas entram de cima para baixo na tela, para a da frente cobrir a de trás.
 
-**Prédios reaproveitáveis.** Paredes, portas e janelas a partir de regiões hoje moram em `tavern.ts`. Na fase 2 passam para um módulo comum (`building.ts`), sem mudar o resultado da taverna, e a planta da casinha (1 a 4 cômodos, com a mobília por lugares) nasce separada da fazenda. Os portões e a cidade usam as duas.
+**Prédios reaproveitáveis.** Paredes, portas e janelas a partir de regiões hoje moram em `tavern.ts`. Na fase 2 passaram para um módulo comum (`building.ts`), sem mudar o resultado da taverna, e a planta da casinha (1 a 4 cômodos, com a mobília por lugares) nasce separada da fazenda. Os portões e a cidade usam as duas.
 
 **Desempenho, o que vigiar.** O preparo de uma forma, na página (acabamento cheio, até 560 px), no notebook de placa integrada: trigo e milho 17 ms, horta 9, fardos 8, feno 5, espantalho 4, cocho 3 (carroça do app 1,4). No app a imagem é menor (328 px), então deve cair para uns 6 a 9 ms no trigo e no milho: ainda acima dos ~3 ms por quadro que o app reserva. Por isso o gerador usa poucas sementes por cultura (4 a 6, repetidas no campo): cada desenho é preparado uma vez só. Na fase 2 mede-se isso no app e, se preciso, as formas são aliviadas. A régua é a de sempre: o grande com tudo no *Muitas* a pelo menos 58 fps, p95 de até 17 ms.
 
