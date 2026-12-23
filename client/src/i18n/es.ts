@@ -1317,7 +1317,8 @@ export const es: Partial<Messages> = {
   "bridge.hintSelected": "Arrastra las asas para mover los extremos; los botones cambian su tipo y ancho. Supr lo borra. Haz clic fuera para soltarlo.",
   "bridge.tooShort": "Puente demasiado corto: arrastra de una orilla a la otra (al menos 1 casilla).",
   "house.tool": "Casa",
-  "house.toolTip": "Casas vistas desde arriba, solo el tejado, para llenar una calle sin construir por dentro. Solo visual; todos lo ven.",
+  "house.toolTip":
+    "Casas vistas desde arriba, solo el tejado, para llenar una calle sin construir por dentro. Tapan la visión y la luz, pero no el paso; todos las ven.",
   "house.model": "Forma",
   "house.cover": "Tejado",
   "house.hut": "Choza",
@@ -1334,6 +1335,7 @@ export const es: Partial<Messages> = {
   "house.turnTip": "Gira 90° a la derecha",
   "house.varyTip": "Sortea otra versión (el tono y las piezas del tejado)",
   "house.undoTip": "Deshace lo último que hiciste con casas (Ctrl+Z)",
+  "house.blocksTip": "Desde la calle se ve el tejado, pero no lo que hay detrás. También detiene la luz de las antorchas.",
   "house.remove": "Borrar casa",
   "house.hint": "Haz clic para poner la casa (encaja en las casillas; con Shift, libre). Haz clic en una casa para elegirla.",
   "house.hintSelected": "Arrastra la casa para moverla y el tirador para girarla (con Shift, libre). Supr la borra. Haz clic fuera para soltarla.",

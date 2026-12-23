@@ -6,4 +6,6 @@
   - Objeto do atlas: borra acima de 3 casas.
   - Uma textura por casa, como o navio: a memória cresce com a cidade.
   - Telhado desenhado sobre uma casa construída (que some ao entrar): é outra coisa, com paredes e visão, e não economiza nada.
-- **Consequências:** a casa é só desenho. Faz sombra e recebe neve, mas não bloqueia a visão nem o caminho (ADR-06); quem quiser isso põe paredes. O limite é de 80 por cena. As formas guardadas têm teto de memória (96 MB): passou dele, saem as que não aparecem há mais tempo.
+- **Visão (2.20, B-77, aprovada pelo dono em 2026-12-23):** a casa tapa a visão como um **volume**, o lote dela girado (dois retângulos no L, três na estalagem), com o comportamento da muralha: ela se vê, mas não se vê através dela. Com um lado à vista, o telhado aparece inteiro; quem está em cima dele vê os dois lados. *Atrapalha a visão* (`blocks`) é de cada casa e vem ligado. Os objetos que atrapalham a visão entram na mesma conta, como círculos. Desenho e medição em [nevoa.md](../design/nevoa.md#casa-de-telhado-como-volume-b-77).
+  - *Paredes escondidas embaixo do telhado:* descartado. Deixaria a conta da visão mais lenta que hoje e apareceria na beira da casa.
+- **Consequências:** a casa faz sombra, recebe neve e tapa a visão, mas não segura o token (ADR-06). A lista de casas vai inteira para os jogadores, como pontes e navios: quem esconde o telhado não visto é a névoa. O limite é de 80 por cena. As formas guardadas têm teto de memória (96 MB): passou dele, saem as que não aparecem há mais tempo.

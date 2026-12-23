@@ -3,8 +3,8 @@ import { snapShipTurn } from "./ship";
 
 /**
  * Casas só de telhado (docs/design/gerador.md, ADR-28): a casa vista de cima, sem dentro, para encher uma rua sem
- * paredes, piso e móveis. Peças do mapa com lista própria, como os navios. Só visuais (ADR-06): não seguram o token nem a
- * visão.
+ * paredes, piso e móveis. Peças do mapa com lista própria, como os navios. Tapam a visão como um volume (sightVolume.ts),
+ * mas não seguram o token (ADR-06).
  */
 
 /** Formatos, em ids estáveis (vão no arquivo de sessão). */
@@ -36,6 +36,8 @@ export interface House {
   rotation: number;
   /** Sorteia o tom do telhado e as peças dele. */
   seed: number;
+  /** *Atrapalha a visão*: ninguém vê através dela. */
+  blocks: boolean;
 }
 
 /** O que diz o lugar de uma casa no mapa. */

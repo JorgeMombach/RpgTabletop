@@ -208,7 +208,7 @@ export interface AppStore extends DicePrefs {
   /** Navio escolhido com a ferramenta Navio (alça de giro na proa; o painel muda o tamanho, os mastros e a variação). */
   selectedShipId: string | null;
   /** Ferramenta Casa (docs/design/gerador.md): formato, telhado, giro e variação da próxima (a prévia mostra essa). */
-  houseBrush: { model: HouseModel; cover: HouseCover; rotation: number; seed: number };
+  houseBrush: { model: HouseModel; cover: HouseCover; rotation: number; seed: number; blocks: boolean };
   /** Casa escolhida com a ferramenta Casa (alça de giro; o painel muda as opções dela). */
   selectedHouseId: string | null;
   /** Ferramenta Escada (docs/design/escadas.md): formato, material, largura (ou diâmetro) e sentido da próxima escada. */
@@ -325,7 +325,7 @@ export const useApp = create<AppStore>(() => ({
   selectedBridgeId: null,
   shipBrush: { kind: "schooner", size: "large", rigging: true, seed: Math.floor(Math.random() * 2 ** 16) },
   selectedShipId: null,
-  houseBrush: { model: "house", cover: "clay", rotation: 0, seed: Math.floor(Math.random() * 2 ** 16) },
+  houseBrush: { model: "house", cover: "clay", rotation: 0, seed: Math.floor(Math.random() * 2 ** 16), blocks: true },
   selectedHouseId: null,
   stairBrush: { shape: "path", material: "stone", width: 1, exit: "up" },
   selectedStairId: null,

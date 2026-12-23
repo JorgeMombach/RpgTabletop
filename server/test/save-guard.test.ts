@@ -368,7 +368,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     props: [{ id: "pr1", kind: "tree", col: 6.25, row: 3.5, size: 1.4, rotation: 30, seed: 1234, above: true, blocks: false } satisfies Required<MapProp>],
     bridges: [{ id: "br1", from: { x: 2, y: 3.5 }, to: { x: 8.25, y: 3.5 }, width: 2, kind: "stone" } satisfies Required<Bridge>],
     ships: [{ id: "sh1", kind: "schooner", size: "small", col: 8.25, row: 4, rotation: 90, seed: 77, rigging: false } satisfies Required<Ship>],
-    houses: [{ id: "ho1", model: "lshape", cover: "slate", col: 20.5, row: 6, rotation: 90, seed: 31 } satisfies Required<House>],
+    houses: [{ id: "ho1", model: "lshape", cover: "slate", col: 20.5, row: 6, rotation: 90, seed: 31, blocks: false } satisfies Required<House>],
     stairs: [
       {
         id: "st1",
@@ -444,7 +444,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     props: [{ id: "pr2", kind: "crates", col: 1, row: 1, size: 1, rotation: 0, seed: 5, above: false, blocks: true }],
     bridges: [{ id: "br2", from: { x: 1, y: 1 }, to: { x: 1, y: 5 }, width: 1, kind: "rope" }],
     ships: [{ id: "sh2", kind: "schooner", size: "large", col: 9, row: 5.5, rotation: 0, seed: 11, rigging: true }],
-    houses: [{ id: "ho2", model: "hut", cover: "thatch", col: 4, row: 3.5, rotation: 0, seed: 2 }],
+    houses: [{ id: "ho2", model: "hut", cover: "thatch", col: 4, row: 3.5, rotation: 0, seed: 2, blocks: true }],
     stairs: [
       {
         id: "st2",
@@ -622,6 +622,7 @@ describe("proteção do arquivo de sessão", () => {
         row: modelIndex * 8 + 4,
         rotation: 0,
         seed: coverIndex,
+        blocks: coverIndex % 2 === 0,
       })),
     );
     // a escada de mão é sempre de madeira e com uma casa de largura

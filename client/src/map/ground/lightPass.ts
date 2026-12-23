@@ -6,10 +6,12 @@ import {
   stopAtWall,
   sunShadows,
   triangulate,
+  volumesAround,
   windowSunPatches,
   lightBand,
   smallClockStep,
   type Segment,
+  type SightVolumes,
   type FrameClip,
 } from "@rpg/shared";
 import { bindTextures, cellRectOnScreen, createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
@@ -59,6 +61,8 @@ export interface LightSource {
 
 export interface LightingInput {
   blockers: Segment[];
+  /** Casas de telhado que tapam: a luz acende o telhado e para do outro lado. */
+  volumes: SightVolumes;
   sources: LightSource[];
   /** Hora do dia da cena (minutos desde a meia-noite) e a lua (B-31): a luz é contínua por elas. */
   minutes: number;
@@ -236,8 +240,8 @@ export class LightPass {
   setLighting(input: LightingInput, animate: boolean): boolean {
     const previous = this.input;
     this.input = input;
-    // paredes novas: os leques das luzes de área são refeitos
-    if (previous?.blockers !== input.blockers) this.releaseAreaFans();
+    // paredes ou casas novas: os leques das luzes de área são refeitos
+    if (previous?.blockers !== input.blockers || previous?.volumes !== input.volumes) this.releaseAreaFans();
     const sceneChanged = previous === null || previous.minutes !== input.minutes || previous.moon !== input.moon;
     let changed = sceneChanged || previous?.floor?.join() !== input.floor?.join();
     if (sceneChanged) this.goal = sceneLightAt(input.minutes, input.moon);
@@ -250,8 +254,8 @@ export class LightPass {
       this.fadeFrom = this.current;
       this.fadeStart = animate && !small ? performance.now() : -Infinity;
     }
-    if (input.blockers !== previous?.blockers) {
-      const blockersJson = JSON.stringify(input.blockers);
+    if (input.blockers !== previous?.blockers || input.volumes !== previous?.volumes) {
+      const blockersJson = JSON.stringify([input.blockers, input.volumes]);
       if (blockersJson !== this.blockersJson) {
         this.blockersJson = blockersJson;
         this.blockersVersion++;
@@ -308,14 +312,15 @@ export class LightPass {
       }
       // Só as paredes ao alcance desta tocha entram na conta (as outras não mudam o recorte).
       const near = blockersNear(source, source.reach, input.blockers);
-      const nearJson = JSON.stringify(near);
+      const volumes = volumesAround(input.volumes, source.x, source.y, source.reach);
+      const nearJson = JSON.stringify([near, volumes]);
       if (old && old.source === sourceJson && old.near === nearJson) {
         next.set(source.id, { ...old, blockersVersion: this.blockersVersion });
         this.meshes.delete(source.id);
         continue;
       }
       changed = true;
-      next.set(source.id, { source: sourceJson, blockersVersion: this.blockersVersion, near: nearJson, mesh: this.buildMesh(source, near) });
+      next.set(source.id, { source: sourceJson, blockersVersion: this.blockersVersion, near: nearJson, mesh: this.buildMesh(source, near, volumes) });
     }
     for (const { mesh } of this.meshes.values()) this.releaseMesh(mesh);
     this.meshes = next;
@@ -323,14 +328,14 @@ export class LightPass {
     return changed;
   }
 
-  private buildMesh(source: LightSource, near: Segment[]): TorchMesh {
+  private buildMesh(source: LightSource, near: Segment[], volumes: SightVolumes): TorchMesh {
     const vertices: number[] = [];
     const fans: { first: number; count: number }[] = [];
     for (const [dx, dy] of SOFT_ORIGINS) {
       // A origem deslocada não passa para o outro lado de uma parede encostada na tocha.
-      const shifted = stopAtWall(source, { x: source.x + dx, y: source.y + dy }, near);
+      const shifted = stopAtWall(source, { x: source.x + dx, y: source.y + dy }, near, volumes);
       const origin: [number, number] = [shifted.x, shifted.y];
-      const triangles = fan(origin, lightPolygon({ x: origin[0], y: origin[1] }, source.reach, near));
+      const triangles = fan(origin, lightPolygon({ x: origin[0], y: origin[1] }, source.reach, near, volumes));
       fans.push({ first: vertices.length / 2, count: triangles.length / 2 });
       vertices.push(...triangles);
     }
@@ -520,7 +525,7 @@ export class LightPass {
         ["uMask", area.mask],
         ["uHeights", heights ? heights.texture : this.blank],
       ]);
-      const fan = this.areaFan(center, reach, input.blockers);
+      const fan = this.areaFan(center, reach, input.blockers, input.volumes);
       useVertices(gl, fan.buffer);
       gl.drawArrays(gl.TRIANGLES, 0, fan.count);
     }
@@ -548,11 +553,11 @@ export class LightPass {
   }
 
   /** O leque de uma luz de área (guardado por meio e alcance, até as paredes mudarem). */
-  private areaFan(center: { x: number; y: number }, reach: number, blockers: Segment[]): { buffer: WebGLBuffer; count: number } {
+  private areaFan(center: { x: number; y: number }, reach: number, blockers: Segment[], volumes: SightVolumes): { buffer: WebGLBuffer; count: number } {
     const key = [center.x.toFixed(3), center.y.toFixed(3), reach.toFixed(3)].join("|");
     const known = this.areaFans.get(key);
     if (known) return known;
-    const polygon = lightPolygon(center, reach, blockersNear(center, reach, blockers));
+    const polygon = lightPolygon(center, reach, blockersNear(center, reach, blockers), volumes);
     const points: number[] = [];
     for (let index = 0; index < polygon.length; index += 2) {
       const next = (index + 2) % polygon.length;

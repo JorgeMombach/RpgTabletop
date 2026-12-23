@@ -1311,7 +1311,8 @@ export const en: Partial<Messages> = {
   "bridge.hintSelected": "Drag the handles to move the ends; the buttons change its type and width. Delete removes it. Click elsewhere to deselect.",
   "bridge.tooShort": "Bridge too short: drag from one bank to the other (at least 1 square).",
   "house.tool": "House",
-  "house.toolTip": "Houses seen from above, roof only, to fill a street without building the inside. Visual only; everyone sees it.",
+  "house.toolTip":
+    "Houses seen from above, roof only, to fill a street without building the inside. They block sight and light, but not movement; everyone sees them.",
   "house.model": "Shape",
   "house.cover": "Roof",
   "house.hut": "Hut",
@@ -1328,6 +1329,7 @@ export const en: Partial<Messages> = {
   "house.turnTip": "Turns 90° to the right",
   "house.varyTip": "Roll another version (roof tone and pieces)",
   "house.undoTip": "Undo the last house change you made (Ctrl+Z)",
+  "house.blocksTip": "From the street you see the roof, but not what is behind it. It also stops torchlight.",
   "house.remove": "Delete house",
   "house.hint": "Click to place the house (snaps to the squares; hold Shift to place it freely). Click a house to select it.",
   "house.hintSelected": "Drag the house to move it and the handle to turn it (hold Shift for free movement). Delete removes it. Click elsewhere to deselect.",

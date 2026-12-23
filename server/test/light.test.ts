@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { blockersNear, lightBlockers, lightPolygon, stopAtWall, sunShadows, windowSunPatches, type Segment, type Wall } from "@rpg/shared";
+import {
+  blockersNear,
+  lightBlockers,
+  lightPolygon,
+  sightVolumes,
+  stopAtWall,
+  sunShadows,
+  windowSunPatches,
+  type House,
+  type LightPoint,
+  type MapProp,
+  type Segment,
+  type Wall,
+} from "@rpg/shared";
 
 // Luz (docs/design/luz.md): o que segura a luz, o recorte de cada tocha pelas paredes e a sombra do sol.
 const wall = (from: [number, number], to: [number, number], extra: Partial<Wall> = {}): Wall => ({
@@ -100,5 +113,55 @@ describe("luz: geometria", () => {
     const north = [0, -4, 4, -4, 4, 0, 0, 0];
     const south = [0, 0, 4, 0, 4, 4, 0, 4];
     assert.deepEqual(windowSunPatches([window], [north, south], { x: 0, y: 1 }, 1.5), []);
+  });
+});
+
+// Casa de telhado e objeto como volume (B-77, docs/design/nevoa.md): a luz e a névoa param neles.
+describe("luz: casa de telhado e objeto", () => {
+  /** Lote nas colunas 5 a 11 e linhas 5 a 9. */
+  const cottage: House = { id: "h", model: "house", cover: "clay", col: 8, row: 7, rotation: 0, seed: 1, blocks: true };
+  /** Até onde a luz vai no rumo do ponto. */
+  const lightToward = (origin: LightPoint, target: LightPoint, houses: House[], props: MapProp[] = [], reach = 20) => {
+    const wanted = Math.atan2(target.y - origin.y, target.x - origin.x);
+    const turn = (point: LightPoint) =>
+      Math.abs(
+        Math.atan2(
+          Math.sin(Math.atan2(point.y - origin.y, point.x - origin.x) - wanted),
+          Math.cos(Math.atan2(point.y - origin.y, point.x - origin.x) - wanted),
+        ),
+      );
+    const nearest = points(lightPolygon(origin, reach, [], sightVolumes(houses, props))).reduce((best, point) => (turn(point) < turn(best) ? point : best));
+    return Math.hypot(nearest.x - origin.x, nearest.y - origin.y);
+  };
+  const street = { x: 8, y: 11 };
+
+  it("a luz entra no telhado e para do outro lado da casa", () => {
+    assert.ok(Math.abs(lightToward(street, { x: 8, y: 0 }, [cottage]) - 6) < 0.01, "acende o telhado inteiro, não a rua de trás");
+    assert.ok(Math.abs(lightToward(street, { x: 8, y: 20 }, [cottage]) - 20) < 0.01, "para longe da casa, o alcance");
+    assert.ok(Math.abs(lightToward(street, { x: 8, y: 0 }, [{ ...cottage, blocks: false }]) - 20) < 0.01, "com a opção desligada, passa");
+  });
+
+  it("em L, o corpo e o anexo contam como uma casa só, e o canto de fora é rua", () => {
+    const ell: House = { ...cottage, model: "lshape", col: 10.5, row: 8 };
+    // pelo anexo (linhas 5 a 11) até o fundo do corpo
+    assert.ok(Math.abs(lightToward({ x: 12.5, y: 13 }, { x: 12.5, y: 0 }, [ell]) - 8) < 0.01);
+    // pelo canto de fora: o corpo começa na linha 8
+    assert.ok(Math.abs(lightToward({ x: 8, y: 13 }, { x: 8, y: 0 }, [ell]) - 8) < 0.01);
+  });
+
+  it("de cima do telhado a luz sai para os dois lados; bem na beira conta como rua", () => {
+    assert.ok(Math.abs(lightToward({ x: 8, y: 7 }, { x: 8, y: 0 }, [cottage]) - 20) < 0.01);
+    assert.ok(Math.abs(lightToward({ x: 8, y: 9 }, { x: 8, y: 0 }, [cottage]) - 4) < 0.01);
+  });
+
+  it("o objeto para a luz na beira do círculo", () => {
+    const boulder: MapProp = { id: "p", kind: "boulder", col: 8, row: 7, size: 1, rotation: 0, seed: 1, above: false, blocks: true };
+    const [circle] = sightVolumes([], [boulder]).circles;
+    assert.ok(Math.abs(lightToward(street, { x: 8, y: 0 }, [], [boulder]) - (4 - circle.radius)) < 0.01);
+  });
+
+  it("chama encostada na fachada: a luz sai do lado da rua", () => {
+    const origin = stopAtWall({ x: 8, y: 9.2 }, { x: 8, y: 8.6 }, [], sightVolumes([cottage], []));
+    assert.ok(origin.y > 9 && origin.y < 9.05);
   });
 });

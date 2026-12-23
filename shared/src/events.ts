@@ -478,7 +478,7 @@ export interface ActionPayloads {
   "ship:add": Pick<Ship, "kind" | "col" | "row"> & Partial<Omit<Ship, "id">>;
   "ship:update": { id: string } & Partial<Omit<Ship, "id">>;
   "ship:remove": { ids: string[] };
-  /** Mestre: casas só de telhado (docs/design/gerador.md). Sem `cover`, telha de barro; sem `rotation`, reta; sem `seed`, sorteada. */
+  /** Mestre: casas só de telhado (docs/design/gerador.md). Sem `cover`, telha de barro; sem `rotation`, reta; sem `seed`, sorteada; sem `blocks`, tapa a visão. */
   "house:add": Pick<House, "model" | "col" | "row"> & Partial<Omit<House, "id">>;
   "house:update": { id: string } & Partial<Omit<House, "id">>;
   "house:remove": { ids: string[] };

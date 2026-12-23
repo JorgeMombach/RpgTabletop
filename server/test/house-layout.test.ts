@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { HOUSE_COVERS, HOUSE_MODELS, HOUSE_SIZE, houseCorners } from "@rpg/shared";
+import { HOUSE_COVERS, HOUSE_MODELS, HOUSE_SIZE, houseCorners, type House } from "@rpg/shared";
 import {
   HOUSE_FAR_POINTS,
   HOUSE_TINTS,
@@ -9,6 +9,7 @@ import {
   houseLookKey,
   houseNear,
   housePointsFor,
+  roofHeight,
   houseShapeBytes,
   houseShapeKey,
 } from "../../client/src/map/house/houseLayout";
@@ -64,5 +65,16 @@ describe("casa de telhado: preparo do desenho", () => {
     const house = { model: "inn", col: 10, row: 8, rotation: 90 } as const;
     assert.ok(houseNear(house, 10, 14, 1));
     assert.ok(!houseNear(house, 15, 8, 1));
+  });
+
+  it("altura do telhado num ponto: a cumeeira é o alto, a beira é o pé-direito e fora não há telhado", () => {
+    const house: House = { id: "h", model: "house", cover: "clay", col: 10, row: 6, rotation: 0, seed: 1, blocks: true };
+    const [, , , halfY, , , eave] = HOUSE_PARTS.house.wings[0];
+    assert.ok(Math.abs(roofHeight([house], 10, 6) - (eave + halfY * 0.66)) < 1e-9);
+    assert.ok(Math.abs(roofHeight([house], 10, 6 + halfY - 0.01) - eave) < 0.02);
+    assert.equal(roofHeight([house], 10, 9), 0);
+    // de pé, a cumeeira gira junto; a palha é mais íngreme
+    assert.ok(Math.abs(roofHeight([{ ...house, rotation: 90 }], 10, 8.5) - roofHeight([house], 10, 6)) < 1e-9);
+    assert.ok(roofHeight([{ ...house, cover: "thatch" }], 10, 6) > roofHeight([house], 10, 6));
   });
 });
