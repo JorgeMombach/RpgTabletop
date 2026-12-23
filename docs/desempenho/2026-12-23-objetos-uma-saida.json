@@ -1,0 +1,299 @@
+{
+  "item": "B-68, preparo dos objetos numa saída só",
+  "cena": "geradas, grandes (60 x 40), tudo no Muitas, semente 2",
+  "gpu": "AMD Radeon(TM) Graphics",
+  "tela": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "onde": "build antigo (23084df) e novo servidos lado a lado e medidos alternados, painel visível. Os painéis de sessões diferentes dividem o processo da placa: rodadas com outra sessão medindo foram descartadas",
+  "aberturaDaPagina": {
+    "o_que": "página aberta já na cena, do instante zero: soma e pior dos quadros acima de 25 ms (24 a 40 s de janela)",
+    "farm": {
+      "antes": [
+        {
+          "somaMs": 15407,
+          "piorMs": 1933
+        },
+        {
+          "somaMs": 13013,
+          "piorMs": 2333
+        },
+        {
+          "somaMs": 11548,
+          "piorMs": 1917
+        },
+        {
+          "somaMs": 14575,
+          "piorMs": 2467
+        }
+      ],
+      "depois": [
+        {
+          "somaMs": 8967,
+          "piorMs": 1000
+        },
+        {
+          "somaMs": 3697,
+          "piorMs": 650
+        },
+        {
+          "somaMs": 5363,
+          "piorMs": 750
+        },
+        {
+          "somaMs": 4163,
+          "piorMs": 933
+        }
+      ]
+    },
+    "tavern": {
+      "antes": [
+        {
+          "somaMs": 15562,
+          "piorMs": 3967
+        },
+        {
+          "somaMs": 12630,
+          "piorMs": 2767
+        }
+      ],
+      "depois": [
+        {
+          "somaMs": 1933,
+          "piorMs": 383
+        },
+        {
+          "somaMs": 3412,
+          "piorMs": 550
+        }
+      ]
+    },
+    "forest": {
+      "antes": [
+        {
+          "somaMs": 7000,
+          "piorMs": 967
+        },
+        {
+          "somaMs": 4566,
+          "piorMs": 917
+        }
+      ],
+      "depois": [
+        {
+          "somaMs": 4873,
+          "piorMs": 1134
+        },
+        {
+          "somaMs": 5797,
+          "piorMs": 1067
+        }
+      ]
+    },
+    "farmSemIconesGuardados": {
+      "antes": [
+        {
+          "somaMs": 55317,
+          "piorMs": 14034
+        }
+      ],
+      "depois": [
+        {
+          "somaMs": 5026,
+          "piorMs": 850
+        }
+      ],
+      "depoisSemProgramasNoDisco": [
+        {
+          "somaMs": 24863,
+          "piorMs": 1150
+        }
+      ],
+      "observacao": "a última, em 60 s de janela, pode ter tido outra sessão medindo junto"
+    },
+    "descartadas": {
+      "depoisComOutraSessaoMedindo": [
+        {
+          "somaMs": 30863,
+          "piorMs": 2567
+        }
+      ],
+      "depoisComPainelEscondido": [
+        {
+          "somaMs": 19612,
+          "piorMs": 1034
+        }
+      ],
+      "antesComVaoDaMaquina": [
+        {
+          "somaMs": 58714,
+          "piorMs": 18617
+        }
+      ]
+    }
+  },
+  "arrasteFazenda": {
+    "maquinaQuieta": {
+      "antes": {
+        "arrasteTudo": [
+          {
+            "fps": 60,
+            "p95Ms": 16.9,
+            "worstMs": 17.4
+          },
+          {
+            "fps": 60,
+            "p95Ms": 16.9,
+            "worstMs": 17.1
+          },
+          {
+            "fps": 59.6,
+            "p95Ms": 16.9,
+            "worstMs": 33.4
+          }
+        ],
+        "arrastePerto": [
+          {
+            "fps": 58.6,
+            "p95Ms": 16.9,
+            "worstMs": 66.6
+          },
+          {
+            "fps": 59.3,
+            "p95Ms": 16.9,
+            "worstMs": 49.8
+          },
+          {
+            "fps": 59.6,
+            "p95Ms": 16.9,
+            "worstMs": 33.3
+          },
+          {
+            "fps": 58.9,
+            "p95Ms": 16.9,
+            "worstMs": 50.3
+          }
+        ]
+      },
+      "depois": {
+        "arrasteTudo": [
+          {
+            "fps": 60,
+            "p95Ms": 17,
+            "worstMs": 17.2
+          },
+          {
+            "fps": 58.9,
+            "p95Ms": 16.8,
+            "worstMs": 66.6
+          },
+          {
+            "fps": 59.6,
+            "p95Ms": 16.9,
+            "worstMs": 33.3
+          },
+          {
+            "fps": 59.6,
+            "p95Ms": 17,
+            "worstMs": 33.3
+          },
+          {
+            "fps": 58.6,
+            "p95Ms": 16.9,
+            "worstMs": 83.2
+          },
+          {
+            "fps": 60,
+            "p95Ms": 16.8,
+            "worstMs": 17.1
+          }
+        ],
+        "arrastePerto": [
+          {
+            "fps": 58.9,
+            "p95Ms": 16.9,
+            "worstMs": 50.1
+          },
+          {
+            "fps": 59.3,
+            "p95Ms": 17,
+            "worstMs": 33.3
+          },
+          {
+            "fps": 58.6,
+            "p95Ms": 17,
+            "worstMs": 49.9
+          },
+          {
+            "fps": 59.3,
+            "p95Ms": 17,
+            "worstMs": 33.4
+          },
+          {
+            "fps": 58.9,
+            "p95Ms": 16.9,
+            "worstMs": 49.8
+          },
+          {
+            "fps": 59.6,
+            "p95Ms": 16.9,
+            "worstMs": 33.2
+          },
+          {
+            "fps": 58.5,
+            "p95Ms": 16.9,
+            "worstMs": 66.5
+          },
+          {
+            "fps": 59.3,
+            "p95Ms": 17,
+            "worstMs": 50
+          }
+        ]
+      }
+    },
+    "comOutrasSessoesTrabalhando": "antes 57,5 a 59,7 fps; depois 55,7 a 59,7 fps"
+  },
+  "porObjeto": {
+    "o_que": "contexto à parte, 328 px, [compilação, primeiro desenho] em ms",
+    "duasSaidas": {
+      "longTable": [
+        1296,
+        1459
+      ],
+      "scarecrow": [
+        1022,
+        895
+      ],
+      "wheat": [
+        406,
+        509
+      ],
+      "tree": [
+        235,
+        311
+      ]
+    },
+    "umaSaida": {
+      "longTable": [
+        1682,
+        116
+      ],
+      "scarecrow": [
+        852,
+        96
+      ],
+      "wheat": [
+        522,
+        70
+      ],
+      "tree": [
+        303,
+        60
+      ]
+    }
+  },
+  "visual": "70 tipos, 3 sementes e giros cada, 200 px: nenhum ponto diferente nas duas texturas"
+}
