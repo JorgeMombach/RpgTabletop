@@ -717,12 +717,12 @@
     // Cidades: as fozes dos rios maiores primeiro, depois a beira dos rios e a costa, longe umas das outras.
     const towns = [];
     const addTown = (x, y, spacing) => {
-      const column = clamp(Math.round(x), 1, COLS - 2);
-      const row = clamp(Math.round(y), 1, ROWS - 2);
+      const column = clamp(Math.floor(x), 1, COLS - 2);
+      const row = clamp(Math.floor(y), 1, ROWS - 2);
       const at = row * COLS + column;
       if (!land[at] || elevation[at] > 0.42 || biome[at] === BIOME.ice) return;
       if (towns.some((town) => (town.x - x) * (town.x - x) + (town.y - y) * (town.y - y) < spacing * spacing)) return;
-      towns.push({ x, y, size: towns.length < 3 ? 2 : towns.length < 7 ? 1 : 0, text: namer.word() });
+      towns.push({ x, y, symbol: towns.length < 3 ? "city" : towns.length < 7 ? "town" : "village", seed: random.int(1, 1e9), text: namer.word() });
     };
     const strongest = [...rivers].sort((a, b) => b.flow - a.flow || a.cells[0] - b.cells[0]);
     for (const river of strongest) {

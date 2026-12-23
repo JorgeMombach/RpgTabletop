@@ -5,6 +5,8 @@
 (function (root) {
   "use strict";
   const { COLS, ROWS, BIOME, createNoise, createRandom } = root.MUNDO;
+  const { drawPeak, drawHill, drawPlace, wobble } = root.MUNDO_SIMBOLOS;
+  const ICONS = Object.fromEntries(Object.entries(root.MUNDO_ICONES).map(([name, path]) => [name, new Path2D(path)]));
 
   const STYLES = ["relevo", "ilustrado", "pergaminho"];
   const SERIF = '"Cinzel", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif';
@@ -14,19 +16,22 @@
     relevo: {
       biomes: ["#5d7a52", "#e9eef0", "#8f927a", "#4c6349", "#4a6b38", "#7f9450", "#b0a05c", "#d6b87c", "#2f5f34", "#566b4a"],
       river: "#2f6d8c", riverEdge: "rgba(20,38,40,.42)",
-      ink: "#fbf5e6", halo: "rgba(14,20,24,.78)", seaInk: "#cfe6ee", seaHalo: "rgba(8,30,48,.6)", town: "#fbf5e6", townInk: "#1d1712", roof: "#b5533c",
+      ink: "#fbf5e6", halo: "rgba(14,20,24,.78)", seaInk: "#cfe6ee", seaHalo: "rgba(8,30,48,.6)",
+      clearing: "rgba(190,176,130,.55)", places: {ink: "#1d1712", wall: "#f6ead0", wallShade: "#cdb994", stone: "#e2dccd", stoneShade: "#a39a89", roof: "#b4573f", roofShade: "#7f3a2b", wood: "#8a6238", leaf: "#4f7a3a", flag: "#c23b32"},
     },
     ilustrado: {
       biomes: ["#b9bf8a", "#eef2f1", "#c9c6ab", "#9fb391", "#a3b877", "#c3c884", "#dccb8d", "#ecd29a", "#86a869", "#a3ad87"],
       river: "#4d8fa6", riverEdge: "rgba(48,60,58,.55)",
-      ink: "#33261a", halo: "rgba(246,236,208,.82)", seaInk: "#1f4a5c", seaHalo: "rgba(190,220,220,.55)", town: "#fff6dc", townInk: "#33261a", roof: "#b5533c",
+      ink: "#33261a", halo: "rgba(246,236,208,.82)", seaInk: "#1f4a5c", seaHalo: "rgba(190,220,220,.55)",
+      clearing: "rgba(222,208,158,.8)", places: {ink: "#33261a", wall: "#f6ead0", wallShade: "#cdb994", stone: "#e2dccd", stoneShade: "#a39a89", roof: "#b4573f", roofShade: "#7f3a2b", wood: "#8a6238", leaf: "#7d9a4c", flag: "#c23b32"},
       rock: "#b8a68c", rockShade: "#6f5f55", snow: "#fbfbf6", stroke: "#3d2f24",
       trees: { taiga: ["#5d7d62", "#3d5a49"], forest: ["#7d9a4c", "#55733a"], jungle: ["#4f8a4a", "#2f6238"], swamp: ["#86935f", "#5f6e49"] },
     },
     pergaminho: {
       biomes: ["#e2cb9c", "#eee0bf", "#e4d0a6", "#dcc797", "#dcc695", "#e2cc9b", "#e4cc98", "#e8cf98", "#d6c08d", "#d8c493"],
       river: "#6b4d31", riverEdge: "rgba(107,77,49,0)",
-      ink: "#3b2716", halo: "rgba(233,214,170,.85)", seaInk: "#5c4129", seaHalo: "rgba(222,200,152,.7)", town: "#ead7ab", townInk: "#3b2716", roof: "#a9845a",
+      ink: "#3b2716", halo: "rgba(233,214,170,.85)", seaInk: "#5c4129", seaHalo: "rgba(222,200,152,.7)",
+      clearing: "rgba(232,212,166,.85)", places: {ink: "#3b2716", wall: "#f0dfb6", wallShade: "#cdb07c", stone: "#ead7ab", stoneShade: "#bd9d6b", roof: "#a97f51", roofShade: "#7d5936", wood: "#8d6a42", leaf: "#c9b07c", flag: "#8c4a2c"},
       rock: "#e6d2a4", rockShade: "#b99a6c", snow: "#efe0bb", stroke: "#4a3220",
       trees: { taiga: ["#d3bc88", "#a98c5e"], forest: ["#d8c18d", "#b09465"], jungle: ["#cfb780", "#a18353"], swamp: ["#d6c08d", "#ad9264"] },
     },
@@ -375,7 +380,6 @@ void main() {
     const patch = createNoise(world.options.seed + 1313);
     const glyphs = [];
     const at = (x, y) => Math.max(0, Math.min(ROWS - 1, Math.floor(y))) * COLS + Math.max(0, Math.min(COLS - 1, Math.floor(x)));
-    const nearTown = (x, y, reach) => world.towns.some((town) => Math.abs(town.x - x) < reach && Math.abs(town.y - y) < reach);
     const peaks = [];
     for (let y = 4; y < ROWS; y += 3.4) {
       for (let x = 4; x < COLS; x += 4.4) {
@@ -384,7 +388,7 @@ void main() {
         const spot = at(px, py);
         const amount = world.mountain[spot];
         const chance = random.next();
-        if (amount < 0.2 || world.coast[spot] < 3 || world.riverNear[spot] < 1.6 || nearTown(px, py, 6)) continue;
+        if (amount < 0.2 || world.coast[spot] < 3 || world.riverNear[spot] < 1.6) continue;
         const size = amount < 0.4 ? random.between(3, 4.4) : random.between(5, 7) + amount * 6;
         if (chance > (amount < 0.4 ? 0.4 : 0.8)) continue;
         if (peaks.some((peak) => Math.abs(peak.x - px) < (peak.size + size) * 0.42 && Math.abs(peak.y - py) < (peak.size + size) * 0.2)) continue;
@@ -402,7 +406,7 @@ void main() {
         const biome = world.biome[spot];
         const chance = random.next();
         const seed = random.int(1, 1e9);
-        if (biome === BIOME.sea || world.coast[spot] < 2 || world.riverNear[spot] < 2.6 || world.mountain[spot] > 0.2 || nearTown(px, py, 5)) continue;
+        if (biome === BIOME.sea || world.coast[spot] < 2 || world.riverNear[spot] < 2.6 || world.mountain[spot] > 0.2) continue;
         const kind = kinds[biome];
         // Mata em manchas: cheia no miolo, com clareiras.
         const dense = patch(px * 0.09, py * 0.09) * 0.6 + patch(px * 0.22 + 50, py * 0.22) * 0.4;
@@ -414,134 +418,6 @@ void main() {
       }
     }
     return glyphs.sort((a, b) => a.y - b.y);
-  }
-
-  /** Sorteio curto por símbolo, para o mesmo monte sair igual em todo zoom. */
-  function wobble(seed) {
-    let state = seed;
-    return () => {
-      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
-      return state / 0x7fffffff;
-    };
-  }
-
-  function drawPeak(context, glyph, palette, colored) {
-    const next = wobble(glyph.seed);
-    const { x, y, size } = glyph;
-    const half = size * (0.62 + next() * 0.16);
-    const height = size * (0.95 + next() * 0.35);
-    const lean = (next() - 0.5) * size * 0.22;
-    const top = { x: x + lean, y: y - height };
-    const slope = (toX) => {
-      const points = [];
-      for (let k = 1; k <= 4; k++) {
-        const t = k / 4;
-        points.push([top.x + (toX - top.x) * (t * 0.82 + t * t * 0.18) + (next() - 0.5) * size * 0.09, top.y + height * t + (k < 4 ? (next() - 0.5) * size * 0.09 : 0)]);
-      }
-      return points;
-    };
-    const left = slope(x - half);
-    const right = slope(x + half);
-    // A crista desce do cume torta, até perto do pé: separa a face com luz da face na sombra.
-    const spine = [];
-    for (let k = 1; k <= 4; k++) spine.push([top.x + size * (k % 2 ? 0.1 : -0.03) + (next() - 0.4) * size * 0.1 * k * 0.6, top.y + height * k * 0.235]);
-    const trace = (points) => points.forEach(([px, py]) => context.lineTo(px, py));
-    const fade = (color) => {
-      const gradient = context.createLinearGradient(0, y - height * 0.45, 0, y);
-      gradient.addColorStop(0, color);
-      gradient.addColorStop(1, color + "00");
-      return gradient;
-    };
-    context.beginPath();
-    context.moveTo(top.x, top.y);
-    trace(left);
-    trace([...right].reverse());
-    context.closePath();
-    context.fillStyle = fade(palette.rock);
-    context.fill();
-    context.beginPath();
-    context.moveTo(top.x, top.y);
-    trace(right);
-    trace([...spine].reverse());
-    context.closePath();
-    context.fillStyle = fade(palette.rockShade);
-    context.globalAlpha = colored ? 0.85 : 0.6;
-    context.fill();
-    context.globalAlpha = 1;
-    if (colored && glyph.cold) {
-      context.beginPath();
-      context.moveTo(top.x, top.y);
-      context.lineTo(left[0][0], left[0][1]);
-      context.lineTo(left[1][0] + size * 0.05, left[1][1] - size * 0.08);
-      context.lineTo(top.x - size * 0.12, top.y + height * 0.33);
-      context.lineTo(top.x - size * 0.01, top.y + height * 0.46);
-      context.lineTo(spine[1][0], spine[1][1] - size * 0.1);
-      context.lineTo(right[0][0] + size * 0.03, right[0][1] + size * 0.08);
-      context.lineTo(right[0][0], right[0][1]);
-      context.closePath();
-      context.fillStyle = palette.snow;
-      context.fill();
-    }
-    context.strokeStyle = palette.stroke;
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    context.lineWidth = Math.max(0.24, size * 0.042);
-    context.beginPath();
-    context.moveTo(...left[3]);
-    trace([...left].reverse().slice(1));
-    context.lineTo(top.x, top.y);
-    trace(right);
-    context.stroke();
-    context.lineWidth = Math.max(0.15, size * 0.024);
-    context.beginPath();
-    context.moveTo(top.x, top.y);
-    trace(spine);
-    context.stroke();
-    // hachuras, só dentro da face da sombra
-    context.save();
-    context.beginPath();
-    context.moveTo(top.x, top.y);
-    trace(right);
-    trace([...spine].reverse());
-    context.clip();
-    context.beginPath();
-    const lines = colored ? 3 : 6;
-    for (let k = 1; k <= lines; k++) {
-      const t = k / (lines + 1);
-      const from = spine[Math.min(3, Math.floor(t * 4))];
-      const startX = from[0] + size * 0.05;
-      const startY = top.y + height * (0.14 + t * 0.62);
-      context.moveTo(startX, startY);
-      context.lineTo(startX + size * (0.1 + t * 0.2), startY + size * (0.16 + t * 0.1));
-    }
-    context.stroke();
-    context.restore();
-  }
-
-  function drawHill(context, glyph, palette) {
-    const next = wobble(glyph.seed);
-    const { x, y, size } = glyph;
-    const height = size * (0.42 + next() * 0.16);
-    context.beginPath();
-    context.moveTo(x - size * 0.62, y);
-    context.bezierCurveTo(x - size * 0.4, y - height * 1.2, x + size * 0.15, y - height * 1.5, x + size * 0.62, y);
-    const gradient = context.createLinearGradient(0, y - height, 0, y);
-    gradient.addColorStop(0, palette.rock);
-    gradient.addColorStop(1, palette.rock + "00");
-    context.fillStyle = gradient;
-    context.fill();
-    context.strokeStyle = palette.stroke;
-    context.lineWidth = 0.17;
-    context.stroke();
-    context.beginPath();
-    for (let k = 0; k < 3; k++) {
-      const startX = x + size * (0.12 + k * 0.13);
-      const startY = y - height * (0.82 - k * 0.17);
-      context.moveTo(startX, startY);
-      context.lineTo(startX + size * 0.07, startY + height * 0.34);
-    }
-    context.lineWidth = 0.12;
-    context.stroke();
   }
 
   function drawTree(context, glyph, palette) {
@@ -671,91 +547,6 @@ void main() {
     context.fill(path);
   }
 
-  /** Cidade: muralha com torres (grande), casario (média) ou um ponto (vila). */
-  function drawTown(context, town, palette, unit) {
-    const s = unit * (town.size === 2 ? 1.15 : town.size === 1 ? 0.95 : 0.75);
-    const { x, y } = town;
-    context.lineWidth = unit * 0.11;
-    context.lineJoin = "round";
-    context.strokeStyle = palette.townInk;
-    const shape = (fill, points) => {
-      context.beginPath();
-      points.forEach(([px, py], index) => context[index ? "lineTo" : "moveTo"](x + px * s, y + py * s));
-      context.closePath();
-      context.fillStyle = fill;
-      context.fill();
-      context.stroke();
-    };
-    const box = (left, right, top, bottom = 0) => shape(palette.town, [[left, bottom], [left, top], [right, top], [right, bottom]]);
-    const roof = (left, right, base, top) => shape(palette.roof, [[left - 0.08, base], [(left + right) / 2, top], [right + 0.08, base]]);
-    if (town.size === 0) {
-      context.beginPath();
-      context.arc(x, y, s * 0.4, 0, 7);
-      context.fillStyle = palette.town;
-      context.fill();
-      context.stroke();
-      return;
-    }
-    if (town.size === 2) {
-      box(-0.24, 0.24, -1.3);
-      roof(-0.24, 0.24, -1.3, -1.95);
-      box(-0.72, 0.72, -0.62);
-      for (const side of [-1, 1]) {
-        box(side * 0.78 - 0.2, side * 0.78 + 0.2, -0.92);
-        roof(side * 0.78 - 0.2, side * 0.78 + 0.2, -0.92, -1.42);
-      }
-    } else {
-      box(-0.78, -0.12, -0.42);
-      roof(-0.78, -0.12, -0.42, -0.86);
-      box(0.06, 0.74, -0.52);
-      roof(0.06, 0.74, -0.52, -1.02);
-    }
-    context.beginPath();
-    const door = town.size === 2 ? 0 : 0.4;
-    context.rect(x + (door - 0.11) * s, y - s * 0.34, s * 0.22, s * 0.34);
-    context.fillStyle = palette.townInk;
-    context.fill();
-  }
-
-  const ICONS = {
-    battle: (c) => {
-      for (const side of [-1, 1]) {
-        c.moveTo(-0.36 * side, 0.34);
-        c.lineTo(0.36 * side, -0.38);
-        c.moveTo(-0.38 * side, 0.08);
-        c.lineTo(-0.1 * side, 0.36);
-      }
-    },
-    cave: (c) => {
-      c.moveTo(-0.42, 0.34);
-      c.lineTo(-0.3, -0.1);
-      c.lineTo(0, -0.38);
-      c.lineTo(0.32, -0.08);
-      c.lineTo(0.42, 0.34);
-      c.moveTo(-0.16, 0.34);
-      c.quadraticCurveTo(0, -0.16, 0.16, 0.34);
-    },
-    tavern: (c) => {
-      c.rect(-0.3, -0.22, 0.42, 0.56);
-      c.moveTo(0.12, -0.1);
-      c.quadraticCurveTo(0.42, -0.08, 0.36, 0.1);
-      c.quadraticCurveTo(0.32, 0.24, 0.12, 0.2);
-      c.moveTo(-0.3, -0.24);
-      c.quadraticCurveTo(-0.1, -0.44, 0.12, -0.24);
-    },
-    ship: (c) => {
-      c.moveTo(-0.4, 0.14);
-      c.lineTo(0.4, 0.14);
-      c.lineTo(0.24, 0.36);
-      c.lineTo(-0.26, 0.36);
-      c.closePath();
-      c.moveTo(-0.02, 0.14);
-      c.lineTo(-0.02, -0.42);
-      c.lineTo(0.3, 0);
-      c.lineTo(-0.02, 0);
-    },
-  };
-
   /** Marcador que leva à cena: gota de bronze com o desenho; tracejado quando só o mestre vê. */
   function drawPin(context, pin, unit, picked) {
     const s = unit;
@@ -791,13 +582,22 @@ void main() {
       context.stroke();
       context.setLineDash([]);
     }
-    context.scale(s * 0.86, s * 0.86);
-    context.beginPath();
-    ICONS[pin.icon](context);
-    context.lineWidth = 0.1;
+    if (pin.image) {
+      context.beginPath();
+      context.arc(0, 0, s * 0.54, 0, 7);
+      context.clip();
+      const { width, height } = pin.image;
+      const cover = (s * 1.08) / Math.min(width, height);
+      context.drawImage(pin.image, (-width * cover) / 2, (-height * cover) / 2, width * cover, height * cover);
+      context.restore();
+      return;
+    }
+    context.scale(s * 0.036, s * 0.036);
+    context.translate(-12, -12);
+    context.lineWidth = 2;
     context.lineCap = context.lineJoin = "round";
     context.strokeStyle = "#ece4d4";
-    context.stroke();
+    context.stroke(ICONS[pin.icon]);
     context.restore();
   }
 
@@ -861,14 +661,15 @@ void main() {
     const toScreen = ({ x, y }) => [(x - view.x) * view.scale, (y - view.y) * view.scale];
     const zoom = view.scale / dpr;
     const taken = [];
-    const fits = (box) => {
-      if (taken.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) return false;
+    world.hits = [];
+    const fits = (box, fixed) => {
+      if (!fixed && taken.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) return false;
       taken.push(box);
       return true;
     };
     if (options.pins) for (const pin of world.pins) if (options.gm || pin.shared) {
       const [x, y] = toScreen(pin);
-      taken.push([x - 13 * dpr, y - 36 * dpr, x + 13 * dpr, y + 3 * dpr]);
+      taken.push([x - 14 * dpr, y - 42 * dpr, x + 14 * dpr, y + 3 * dpr]);
     }
     const write = (letters, size, color, halo) => {
       context.lineJoin = "round";
@@ -889,29 +690,42 @@ void main() {
     };
     context.textAlign = "center";
     context.textBaseline = "middle";
-    const grow = Math.max(0.62, Math.min(1.5, Math.sqrt(zoom / 2.6)));
+    const zoomGrow = Math.max(0.62, Math.min(1.5, Math.sqrt(zoom / 2.6)));
     /** Nome de mar só em cima da água: numa enseada estreita ele espera o zoom. */
     const overWater = (letters) => letters.every(({ x, y }) => {
       const column = Math.floor(x / view.scale + view.x);
       const row = Math.floor(y / view.scale + view.y);
       return column < 0 || row < 0 || column >= COLS || row >= ROWS || world.coast[row * COLS + column] < -2;
     });
-    const tryLine = (label, font, size, line, spacing, color, halo, wet = false) => {
+    let current = null;
+    const tryLine = (text, font, size, line, spacing, color, halo, wet = false) => {
       context.font = font;
-      const letters = letterAlong(context, label, line, spacing);
-      if (!letters || (wet && !overWater(letters))) return false;
+      const letters = letterAlong(context, text, line, spacing);
+      if (!letters || (wet && !current.fixed && !overWater(letters))) return false;
       const xs = letters.map((letter) => letter.x);
       const ys = letters.map((letter) => letter.y);
-      if (!fits([Math.min(...xs) - size * 0.5, Math.min(...ys) - size * 0.55, Math.max(...xs) + size * 0.5, Math.max(...ys) + size * 0.55])) return false;
+      if (!fits([Math.min(...xs) - size * 0.5, Math.min(...ys) - size * 0.55, Math.max(...xs) + size * 0.5, Math.max(...ys) + size * 0.55], current.fixed)) return false;
+      world.hits.push({ kind: current.kind === "town" ? "place" : "name", target: current.target ?? current, box: taken[taken.length - 1] });
+      context.globalAlpha = current.shared === false ? 0.62 : 1;
       write(letters, size, color, halo);
+      context.globalAlpha = 1;
       return true;
     };
-    /** Arco raso com o meio em (x, y). */
-    const arc = ([x, y], half, sag) => Array.from({ length: 25 }, (_, k) => [x + half * (k / 12 - 1), y + sag * ((k / 12 - 1) * (k / 12 - 1) - 0.4)]);
+    /** Arco raso com o meio em (x, y), na inclinação que o mestre deu ao nome. */
+    const arc = ([x, y], half, sag) => {
+      const angle = ((current.turn ?? 0) * Math.PI) / 180;
+      return Array.from({ length: 25 }, (_, k) => {
+        const along = half * (k / 12 - 1);
+        const across = sag * ((k / 12 - 1) * (k / 12 - 1) - 0.4);
+        return [x + along * Math.cos(angle) - across * Math.sin(angle), y + along * Math.sin(angle) + across * Math.cos(angle)];
+      });
+    };
     const order = { land: 0, sea: 1, town: 2, range: 3, region: 4, isle: 5 };
-    const all = [...world.labels, ...world.towns.map((town) => ({ ...town, kind: "town" }))].sort((a, b) => order[a.kind] - order[b.kind]);
+    const all = [...world.labels, ...world.towns.map((town) => ({ ...town, kind: "town", target: town }))].filter((label) => label.text && (options.gm || label.shared !== false)).sort((a, b) => (b.fixed ? 1 : 0) - (a.fixed ? 1 : 0) || order[a.kind] - order[b.kind]);
     for (const label of all) {
       const spot = toScreen(label);
+      const grow = zoomGrow * (label.scale ?? 1);
+      current = label;
       if (label.kind === "land") {
         const size = Math.round((label.area > 16000 ? 34 : 25) * grow * dpr);
         for (const lift of [0, -26, 26, -48, 48]) if (tryLine(label.text.toUpperCase(), `700 ${size}px ${SERIF}`, size, arc([spot[0], spot[1] + lift * dpr * grow], size * 9, 0), size * 0.42, palette.ink, palette.halo)) break;
@@ -920,8 +734,8 @@ void main() {
         tryLine(label.text, `italic 400 ${size}px ${SERIF}`, size, arc(spot, size * 8.4, size * 0.9), size * 0.24, palette.seaInk, palette.seaHalo, true);
       } else if (label.kind === "range") {
         const size = Math.round(15 * grow * dpr);
-        const line = gentle(label.path, toScreen);
-        if (!readable(line) || !tryLine(label.text, `600 ${size}px ${SERIF}`, size, line, size * 0.2, palette.ink, palette.halo)) tryLine(label.text, `600 ${size}px ${SERIF}`, size, arc(spot, size * 9, 0), size * 0.06, palette.ink, palette.halo);
+        const line = label.path ? gentle(label.path, toScreen) : null;
+        if (!line || !readable(line) || !tryLine(label.text, `600 ${size}px ${SERIF}`, size, line, size * 0.2, palette.ink, palette.halo)) tryLine(label.text, `600 ${size}px ${SERIF}`, size, arc(spot, size * 9, 0), size * 0.06, palette.ink, palette.halo);
       } else if (label.kind === "region") {
         const size = Math.round(14 * grow * dpr);
         tryLine(label.text, `italic 600 ${size}px ${SERIF}`, size, arc(spot, size * 9, size * 0.4), size * 0.1, palette.ink, palette.halo);
@@ -929,9 +743,40 @@ void main() {
         const size = Math.round(12.5 * grow * dpr);
         tryLine(label.text, `italic 400 ${size}px ${SERIF}`, size, arc(spot, size * 9, 0), size * 0.04, palette.seaInk, palette.seaHalo);
       } else {
-        const size = Math.round([12.5, 13.5, 16][label.size] * grow * dpr);
-        for (const [dx, dy] of [[0, 1], [0, -2.1]]) if (tryLine(label.text, `${label.size === 2 ? 700 : 600} ${size}px ${SERIF}`, size, arc([spot[0] + dx, spot[1] + dy * size], size * 6, 0), size * 0.03, palette.ink, palette.halo)) break;
+        const size = Math.round((label.symbol === "city" ? 16 : label.symbol === "village" ? 12.5 : 13.5) * grow * dpr);
+        for (const [dx, dy] of [[0, 1.15], [0, -3.2]]) if (tryLine(label.text, `${label.symbol === "city" ? 700 : 600} ${size}px ${SERIF}`, size, arc([spot[0] + dx, spot[1] + dy * size], size * 6, 0), size * 0.03, palette.ink, palette.halo)) break;
       }
+    }
+  }
+
+  /** Lugar tem tamanho de símbolo: uma casinha de 7 a 16 pixels, quase sem seguir o zoom. */
+  const placeUnit = (view, dpr) => (Math.max(7, Math.min(16, (view.scale / dpr) * 2.4)) * dpr) / view.scale;
+
+  /** Rios, serras, mata: tudo que fica parado enquanto o mestre mexe nos lugares. */
+  function drawTerrain(context, world, view, style, towns, townUnit) {
+    const { width, height } = context.canvas;
+    const palette = PALETTES[style];
+    context.setTransform(view.scale, 0, 0, view.scale, -view.x * view.scale, -view.y * view.scale);
+    context.beginPath();
+    context.rect(0, 0, COLS, ROWS);
+    context.clip();
+    for (const river of world.rivers) {
+      river.edge ??= riverRibbon(river, 0.2);
+      river.water ??= riverRibbon(river, 0);
+      fillRiver(context, river.edge, palette.riverEdge, palette.riverEdge.replace(/[\d.]+\)$/, "0)"));
+    }
+    for (const river of world.rivers) fillRiver(context, river.water, palette.river, palette.river + "00");
+    if (style === "relevo") return;
+    const colored = style === "ilustrado";
+    const seen = { left: view.x - 14, right: view.x + width / view.scale + 14, top: view.y - 4, bottom: view.y + height / view.scale + 20 };
+    world.glyphs ??= placeGlyphs(world);
+    const covered = (glyph) => towns.some((town) => Math.abs(town.x - glyph.x) < townUnit * 2.9 && glyph.y > town.y - townUnit * 2.4 && glyph.y < town.y + townUnit * (glyph.kind === "peak" ? 3.4 : 1.7));
+    for (const glyph of world.glyphs) {
+      if (glyph.x < seen.left || glyph.x > seen.right || glyph.y < seen.top || glyph.y > seen.bottom || covered(glyph)) continue;
+      if (glyph.kind === "peak") drawPeak(context, glyph, palette, colored);
+      else if (glyph.kind === "hill") drawHill(context, glyph, palette);
+      else if (glyph.kind === "dune" || glyph.kind === "tuft") drawMark(context, glyph, palette);
+      else drawTree(context, glyph, palette);
     }
   }
 
@@ -942,32 +787,27 @@ void main() {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, width, height);
     const toWorld = () => context.setTransform(view.scale, 0, 0, view.scale, -view.x * view.scale, -view.y * view.scale);
+    const towns = world.towns.filter((town) => options.gm || town.shared !== false);
+    const still = towns.filter((town) => town !== options.moving);
+    const key = JSON.stringify([view, width, height, options.style, still.map(({ x, y }) => [x, y])]);
+    world.terrain ??= { canvas: document.createElement("canvas"), key: "" };
+    if (world.terrain.key !== key) {
+      world.terrain.key = key;
+      world.terrain.canvas.width = width;
+      world.terrain.canvas.height = height;
+      drawTerrain(world.terrain.canvas.getContext("2d"), world, view, options.style, still, placeUnit(view, dpr));
+    }
+    context.drawImage(world.terrain.canvas, 0, 0);
     toWorld();
     context.save();
     context.beginPath();
     context.rect(0, 0, COLS, ROWS);
     context.clip();
-    for (const river of world.rivers) {
-      river.edge ??= riverRibbon(river, 0.2);
-      river.water ??= riverRibbon(river, 0);
-      fillRiver(context, river.edge, palette.riverEdge, palette.riverEdge.replace(/[\d.]+\)$/, "0)"));
+    for (const town of [...towns].sort((a, b) => a.y - b.y)) {
+      context.globalAlpha = town.shared === false ? 0.62 : 1;
+      drawPlace(context, town, palette, placeUnit(view, dpr));
     }
-    for (const river of world.rivers) fillRiver(context, river.water, palette.river, palette.river + "00");
-    if (options.style !== "relevo") {
-      const colored = options.style === "ilustrado";
-      const seen = { left: view.x - 14, right: view.x + width / view.scale + 14, top: view.y - 4, bottom: view.y + height / view.scale + 20 };
-      world.glyphs ??= placeGlyphs(world);
-      for (const glyph of world.glyphs) {
-        if (glyph.x < seen.left || glyph.x > seen.right || glyph.y < seen.top || glyph.y > seen.bottom) continue;
-        if (glyph.kind === "peak") drawPeak(context, glyph, palette, colored);
-        else if (glyph.kind === "hill") drawHill(context, glyph, palette);
-        else if (glyph.kind === "dune" || glyph.kind === "tuft") drawMark(context, glyph, palette);
-        else drawTree(context, glyph, palette);
-      }
-    }
-    // Cidade tem tamanho de símbolo: de 11 a 24 pixels, quase sem seguir o zoom.
-    const townUnit = (Math.max(11, Math.min(24, (view.scale / dpr) * 3.9)) * dpr) / view.scale;
-    for (const town of world.towns) drawTown(context, town, palette, townUnit);
+    context.globalAlpha = 1;
     context.restore();
     if (options.names) {
       context.setTransform(1, 0, 0, 1, 0, 0);
@@ -975,10 +815,10 @@ void main() {
     }
     if (options.pins) {
       toWorld();
-      for (const pin of world.pins) if (options.gm || pin.shared) drawPin(context, pin, (12.5 * dpr) / view.scale, pin === options.picked);
+      for (const pin of world.pins) if (options.gm || pin.shared) drawPin(context, pin, (15 * dpr) / view.scale, pin === options.picked);
     }
     context.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  root.MUNDO_DESENHO = { STYLES, createGround, drawOverlay };
+  root.MUNDO_DESENHO = { STYLES, PALETTES, placeUnit, createGround, drawOverlay };
 })(globalThis);
