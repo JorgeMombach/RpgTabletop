@@ -78,7 +78,6 @@ function rememberSeenBy(hidden: boolean) {
 interface WorldItemCardProps {
   placed: Placed;
   style: WorldStyle;
-  worldSceneId: string;
   gm: boolean;
   /** Sem largura, ocupa a da tela (celular). */
   width: number | undefined;
@@ -134,6 +133,7 @@ function EditFields(props: FieldsProps) {
   const hidden = placed.item.hidden === true;
   return (
     <>
+      {placed.list === "pins" && <GoToScene sceneId={placed.item.sceneId} />}
       <NameField {...props} />
       {placed.list === "labels" && <LabelFields {...props} label={placed.item} />}
       {placed.list === "places" && (
@@ -341,12 +341,36 @@ function Choice({ name, chosen, onPick, children }: { name: string; chosen: bool
   );
 }
 
-function PinFields({ pin, worldSceneId, onCommit, onMakeScene }: FieldsProps & { pin: WorldPin }) {
+/** A cena do marcador vai para a mesa e a janela fecha. Na cena que já está na mesa, só fecha. */
+function GoToScene({ sceneId }: { sceneId: string | undefined }) {
+  const t = useT();
+  const scene = useApp((s) => s.state?.scenes?.find(({ id }) => id === sceneId));
+  const inCombat = useApp((s) => s.state?.battle.combat.active ?? false);
+  const onMap = useApp((s) => s.state?.sceneId === sceneId);
+  // cena apagada depois: o marcador fica, sem o botão
+  if (!scene) return null;
+  const blocked = inCombat && !onMap;
+
+  async function go() {
+    const { state } = useApp.getState();
+    if (!state || !scene || (!onMap && !(await switchScene(state, scene)))) return;
+    closeWorldMap();
+    fitWhenOpened(scene.id);
+  }
+
+  return (
+    <Tooltip label={t("scenes.inCombat")} disabled={!blocked}>
+      <Button leftSection={<IconMap size={14} />} data-disabled={blocked || undefined} onClick={() => !blocked && void go()}>
+        {t("worldMap.goScene")}
+      </Button>
+    </Tooltip>
+  );
+}
+
+function PinFields({ pin, onCommit, onMakeScene }: FieldsProps & { pin: WorldPin }) {
   const t = useT();
   const scenes = useApp((s) => s.state?.scenes);
   const journal = useApp((s) => s.journal);
-  const inCombat = useApp((s) => s.state?.battle.combat.active ?? false);
-  const onMap = useApp((s) => s.state?.sceneId === pin.sceneId);
   // cena ou entrada apagada depois: o marcador fica, sem a ligação
   const scene = scenes?.find(({ id }) => id === pin.sceneId);
   const entry = journal.find(({ id }) => id === pin.journalId);
@@ -359,12 +383,6 @@ function PinFields({ pin, worldSceneId, onCommit, onMakeScene }: FieldsProps & {
     } catch (error) {
       toast({ kind: "error", text: error instanceof Error ? error.message : String(error) });
     }
-  }
-  async function go() {
-    const { state } = useApp.getState();
-    if (!state || !scene || !(await switchScene(state, scene))) return;
-    closeWorldMap();
-    fitWhenOpened(scene.id);
   }
 
   return (
@@ -399,19 +417,11 @@ function PinFields({ pin, worldSceneId, onCommit, onMakeScene }: FieldsProps & {
         placeholder={t("worldMap.none")}
         clearable
         searchable
-        data={(scenes ?? []).filter(({ id }) => id !== worldSceneId).map(({ id, name }) => ({ value: id, label: name }))}
+        data={(scenes ?? []).map(({ id, name }) => ({ value: id, label: name }))}
         value={scene?.id ?? null}
         onChange={(sceneId) => change({ sceneId: sceneId ?? undefined })}
       />
-      {scene ? (
-        !onMap && (
-          <Tooltip label={t("scenes.inCombat")} disabled={!inCombat}>
-            <Button leftSection={<IconMap size={14} />} data-disabled={inCombat || undefined} onClick={() => !inCombat && void go()}>
-              {t("worldMap.goScene")}
-            </Button>
-          </Tooltip>
-        )
-      ) : (
+      {!scene && (
         <Button variant="default" leftSection={<IconSwords size={14} />} onClick={() => onMakeScene(pin)}>
           {t("worldMap.makeScene")}
         </Button>

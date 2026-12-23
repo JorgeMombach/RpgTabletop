@@ -19,8 +19,6 @@ import {
   type ReliefBroadcast,
   type TerrainBroadcast,
   type ServerToClientEvents,
-  type WorldGround,
-  type WorldPicture,
   APP_VERSION,
 } from "@rpg/shared";
 import { handlers } from "./actions";
@@ -232,11 +230,6 @@ export function createApp(opts: AppOptions) {
     return { reset: false, chunks: Object.fromEntries([...store.reliefDirty].map((key) => [key, relief[key] ?? null])) };
   }
 
-  /** A terra do mundo da cena (`null` = cena comum). Vai inteira: não muda depois de criada. */
-  function worldGround(): WorldGround | WorldPicture | null {
-    return store.game.battle.world?.ground ?? null;
-  }
-
   // As ações juntam os envios de uma rajada num só (B-70); o resto (entrar, carregar, sair...) envia na hora.
   const broadcastQueue = createBroadcastQueue(sendState);
   function broadcast() {
@@ -269,10 +262,6 @@ export function createApp(opts: AppOptions) {
     if (store.floorsDirty === "all" || store.floorsDirty.size > 0) {
       io.to(SESSION_ROOM).emit("floors", floorsPayload(false));
       store.floorsDirty = new Set();
-    }
-    if (store.worldDirty) {
-      io.to(SESSION_ROOM).emit("world", worldGround());
-      store.worldDirty = false;
     }
     // Diário da campanha (Passo 14): fora do estado, só quando muda; cada um recebe o que pode ler.
     const journalChanged = store.journalVersion !== sentJournalVersion;
@@ -337,7 +326,6 @@ export function createApp(opts: AppOptions) {
     socket.emit("terrain", terrainPayload(true));
     socket.emit("relief", reliefPayload(true));
     socket.emit("floors", floorsPayload(true));
-    socket.emit("world", worldGround());
     return { ok: true, self: toPublic(player), sessionToken: player.token };
   }
 
@@ -457,14 +445,13 @@ export function createApp(opts: AppOptions) {
     });
 
     // A terra de um mundo, para a janela *Mapa do mundo* (é pesada: só vai a quem abre). O jogador só recebe a do mundo
-    // liberado ou a da cena que está no mapa.
-    socket.on("world:ground", (sceneId, ack) => {
+    // liberado.
+    socket.on("world:ground", (worldId, ack) => {
       if (typeof ack !== "function") return;
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
-      const { worldSceneId, sceneId: openScene } = store.game;
-      const allowed = player?.role === "gm" || (player && (sceneId === worldSceneId || sceneId === openScene));
-      const world = allowed ? worldOf(store, sceneId) : undefined;
-      ack(world ? { ok: true, ground: world.ground } : { ok: false, error: "Esta cena não tem mundo." });
+      const allowed = player?.role === "gm" || (player && worldId === store.game.sharedWorldId);
+      const world = allowed ? worldOf(store, worldId) : undefined;
+      ack(world ? { ok: true, ground: world.ground } : { ok: false, error: "Este mapa do mundo não existe mais." });
     });
 
     // Catálogo de monstros (Passo 12): só o mestre; o cliente pede ao abrir a aba.

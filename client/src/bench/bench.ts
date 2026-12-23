@@ -167,9 +167,10 @@ export async function measure(action: () => Promise<void>, tailMs = 500): Promis
   };
 }
 
-/** O palco do mapa (o maior conteúdo do Konva na tela). */
+/** O palco do mapa (o maior conteúdo do Konva na tela); com uma janela de mapa aberta, o dela, que está por cima. */
 export function stageContent(): HTMLElement {
-  const contents = [...document.querySelectorAll<HTMLElement>(".konvajs-content")];
+  const inWindow = document.querySelectorAll<HTMLElement>("[role=dialog] .konvajs-content");
+  const contents = [...(inWindow.length ? inWindow : document.querySelectorAll<HTMLElement>(".konvajs-content"))];
   const largest = contents.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   if (!largest) throw new Error("Mapa não encontrado na tela.");
   return largest;

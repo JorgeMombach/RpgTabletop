@@ -16,7 +16,6 @@ import {
   type WorldGenOptions,
   type WorldGround,
   type WorldLayers,
-  type WorldPicture,
 } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
@@ -41,10 +40,7 @@ async function setup(): Promise<Client> {
   return gm;
 }
 
-/** A próxima terra que chega (o servidor manda ao entrar e ao trocar de cena). */
-function nextGround(socket: Client): Promise<WorldGround | WorldPicture | null> {
-  return new Promise((resolve) => socket.once("world", resolve));
-}
+const worldOf = (id: string | undefined) => game().worlds.find((world) => world.id === id);
 
 describe("gerador de mundo", () => {
   it("a mesma semente dá o mesmo mundo, em qualquer sistema", () => {
@@ -111,32 +107,28 @@ describe("gerador de mundo", () => {
   });
 });
 
-describe("cena do mundo", () => {
-  it("o mestre cria uma cena nova igual à prévia, sem trocar para ela", async () => {
+describe("mapa do mundo na sessão", () => {
+  it("o mestre cria um mundo igual à prévia, sem criar cena nem mexer na mesa", async () => {
     const gm = await setup();
-    const current = game().sceneId;
+    const { scenes, sceneId, battle } = structuredClone(game());
     const result = await act(gm, "world:generate", request);
     assert.ok(result.ok, result.ok ? "" : result.error);
-    assert.equal(game().sceneId, current, "não troca");
-    const scene = game().scenes.find((item) => item.id === result.ids?.[0]);
-    assert.equal(scene?.name, "Eldora");
-    const world = scene?.stored?.world;
+    assert.deepEqual([game().scenes, game().sceneId, game().battle], [scenes, sceneId, battle]);
+    const world = worldOf(result.ids?.[0]);
     assert.ok(world);
     const preview = generateWorld(options);
+    assert.equal(world.name, "Eldora");
     assert.equal(world.style, "parchment");
     assert.deepEqual(world.ground, preview.ground);
     const withoutId = <Item extends { id: string }>({ id: _id, ...item }: Item) => item;
     assert.deepEqual(world.labels.map(withoutId), preview.labels);
     assert.deepEqual(world.places.map(withoutId), preview.places);
-    assert.deepEqual(scene?.stored?.map.frame, { cols: 64, rows: 40, style: "wood" });
-    assert.equal(scene?.stored?.map.showGrid, false);
   });
 
-  it("jogador não cria; pedido inválido e limite de cenas são recusados sem criar nada", async () => {
+  it("jogador não cria; pedido inválido e limite de mundos são recusados sem criar nada", async () => {
     const gm = await setup();
     const ana = await client("10.36.0.1");
     await join(ana, "Ana");
-    const before = game().scenes.length;
     assert.equal((await act(ana, "world:generate", request)).ok, false);
     const refusals: [Record<string, unknown>, RegExp][] = [
       [{ ...request, shape: "x" }, /Opção de mundo inválida/],
@@ -148,94 +140,45 @@ describe("cena do mundo", () => {
       const result = await act(gm, "world:generate", payload as never);
       assert.match(result.ok ? "" : result.error, message);
     }
-    assert.equal(game().scenes.length, before);
+    assert.equal(game().worlds.length, 0);
     while (game().scenes.length < LIMITS.scenes) await act(gm, "scene:add", { name: "Mais" });
+    assert.ok((await act(gm, "world:generate", request)).ok, "não conta como cena");
+    const [world] = game().worlds;
+    while (game().worlds.length < LIMITS.worlds) game().worlds.push({ ...world, id: `w${game().worlds.length}` });
     const full = await act(gm, "world:generate", request);
-    assert.match(full.ok ? "" : full.error, /Limite de 20 cenas/);
+    assert.match(full.ok ? "" : full.error, /Limite de 10 mapas do mundo/);
+    assert.equal(game().worlds.length, LIMITS.worlds);
   });
 
-  it("a terra vai ao abrir a cena e ao entrar, e some ao sair dela; o estado leva o resto", async () => {
+  it("renomear e apagar são só do mestre; apagar não mexe nas cenas", async () => {
     const gm = await setup();
-    const home = game().sceneId;
     const ana = await client("10.36.0.2");
-    const onJoin = nextGround(ana);
     await join(ana, "Ana");
-    assert.equal(await onJoin, null, "cena comum");
-
     const created = await act(gm, "world:generate", request);
-    const worldId = created.ok ? (created.ids?.[0] ?? "") : "";
-    const opened = nextGround(ana);
-    const view = stateWhere(ana, (state) => state.sceneId === worldId);
-    assert.ok((await act(gm, "scene:switch", { id: worldId })).ok);
-    assert.deepEqual(await opened, generateWorld(options).ground);
-    const { battle } = await view;
-    assert.equal(battle.world?.style, "parchment");
-    assert.ok((battle.world?.places.length ?? 0) > 0);
-    assert.equal(battle.world && "ground" in battle.world, false, "a terra não vai no estado");
-
-    const bia = await client("10.36.0.3");
-    const late = nextGround(bia);
-    await join(bia, "Bia");
-    assert.ok(await late, "quem entra depois recebe");
-
-    const left = nextGround(ana);
-    const plain = stateWhere(ana, (state) => state.sceneId === home);
-    assert.ok((await act(gm, "scene:switch", { id: home })).ok);
-    assert.equal(await left, null);
-    assert.equal((await plain).battle.world, undefined);
-    assert.ok(game().scenes.find((scene) => scene.id === worldId)?.stored?.world, "o mundo fica guardado na cena");
+    const id = created.ok ? (created.ids?.[0] ?? "") : "";
+    assert.equal((await act(ana, "world:rename", { id, name: "Meu" })).ok, false);
+    assert.equal((await act(ana, "world:delete", { id })).ok, false);
+    assert.match(await refusal(gm, "world:rename", { id, name: "  " }), /nome/);
+    assert.equal(worldOf(id)?.name, "Eldora");
+    assert.ok((await act(gm, "world:rename", { id, name: " Terras  do Norte " })).ok);
+    assert.equal(worldOf(id)?.name, "Terras do Norte");
+    await act(gm, "world:share", { id });
+    const scenes = structuredClone(game().scenes);
+    assert.ok((await act(gm, "world:delete", { id })).ok);
+    assert.deepEqual([game().worlds, game().sharedWorldId, game().scenes], [[], null, scenes]);
+    assert.match(await refusal(gm, "world:delete", { id }), /não existe mais/);
   });
 
-  it("o jogador não recebe nome nem lugar secreto, nem o que a névoa cobre", async () => {
+  it("trocar de cena e limpar o campo não mexem no mundo", async () => {
     const gm = await setup();
     const created = await act(gm, "world:generate", request);
-    await act(gm, "scene:switch", { id: created.ok ? (created.ids?.[0] ?? "") : "" });
-    const { world } = game().battle;
-    assert.ok(world);
-    const [secretLabel] = world.labels;
-    const [secretPlace] = world.places;
-    secretLabel.hidden = true;
-    secretPlace.hidden = true;
-
-    const ana = await client("10.36.0.4");
-    const seen = stateWhere(ana, (state) => state.battle.world !== undefined);
-    await join(ana, "Ana");
-    const player = (await seen).battle.world;
-    assert.equal(player?.labels.length, world.labels.length - 1);
-    assert.equal(player?.places.length, world.places.length - 1);
-    assert.ok(!JSON.stringify(player).includes(secretLabel.text) && !JSON.stringify(player).includes(secretPlace.text));
-
-    const covered = stateWhere(ana, (state) => state.battle.fog.enabled);
-    const master = stateWhere(gm, (state) => state.battle.fog.enabled);
-    assert.ok((await act(gm, "fog:set", { enabled: true })).ok);
-    assert.deepEqual((await covered).battle.world, { style: "parchment", labels: [], places: [], pins: [] });
-    assert.equal((await master).battle.world?.labels.length, world.labels.length, "o mestre recebe tudo");
-  });
-
-  it("cena criada com o mundo aberto nasce com grid e sem a moldura do mundo", async () => {
-    const gm = await setup();
-    assert.ok((await act(gm, "world:generate", request)).ok);
-    const world = game().scenes.at(-1);
-    assert.ok(world);
-    assert.ok((await act(gm, "scene:switch", { id: world.id })).ok);
-    assert.ok((await act(gm, "scene:add", { name: "Emboscada" })).ok);
-    const emptyMap = game().scenes.at(-1)?.stored?.map;
-    assert.equal(emptyMap?.showGrid, true);
-    assert.equal(emptyMap?.frame, undefined);
-    assert.ok((await act(gm, "scene:generate", { kind: "field", size: "small", levels: [1, 1, 1], seed: 7, name: "Campo" })).ok);
-    const battleMap = game().scenes.at(-1)?.stored?.map;
-    assert.equal(battleMap?.showGrid, true);
-    assert.equal(battleMap?.frame?.cols, 30);
-  });
-
-  it("limpar o campo tira o mundo da cena", async () => {
-    const gm = await setup();
-    const created = await act(gm, "world:generate", request);
-    await act(gm, "scene:switch", { id: created.ok ? (created.ids?.[0] ?? "") : "" });
-    const cleared = nextGround(gm);
+    const id = created.ok ? (created.ids?.[0] ?? "") : "";
+    await act(gm, "world:share", { id });
+    const before = structuredClone(game().worlds);
+    const added = await act(gm, "scene:add", { name: "Emboscada" });
+    assert.ok((await act(gm, "scene:switch", { id: added.ok ? (added.ids?.[0] ?? "") : "" })).ok);
     assert.ok((await act(gm, "battle:clear", { keepTemplates: true })).ok);
-    assert.equal(await cleared, null);
-    assert.equal(game().battle.world, undefined);
+    assert.deepEqual([game().worlds, game().sharedWorldId], [before, id]);
   });
 
   it("vai e volta no arquivo; mundo estragado é recusado; arquivo sem mundo abre", async () => {
@@ -245,12 +188,12 @@ describe("cena do mundo", () => {
     const store = ctx.server.store;
     const master = store.findGm();
     assert.ok(master);
-    const before = structuredClone(game().scenes.find((scene) => scene.id === worldId)?.stored?.world);
+    const before = structuredClone(worldOf(worldId));
     assert.ok(before && !isWorldPicture(before.ground));
     const { ground } = before;
     const text = JSON.stringify(exportSession(store));
     importSession(store, master, JSON.parse(text));
-    assert.deepEqual(game().scenes.find((scene) => scene.id === worldId)?.stored?.world, before);
+    assert.deepEqual(worldOf(worldId), before);
 
     const [river] = ground.rivers;
     const [label] = before.labels;
@@ -258,6 +201,8 @@ describe("cena do mundo", () => {
     const pin = { id: "m1", icon: "party", text: "", x: 5, y: 5 };
     const broken: Record<string, unknown>[] = [
       { ...before, style: "relevo" },
+      { ...before, name: " " },
+      { ...before, id: "" },
       { ...before, ground: { ...before.ground, elevation: ground.elevation.slice(4) } },
       { ...before, ground: { ...before.ground, moisture: "*".repeat(ground.moisture.length) } },
       { ...before, ground: { ...before.ground, rivers: [{ ...river, points: [1, 2] }] } },
@@ -274,22 +219,21 @@ describe("cena do mundo", () => {
     ];
     for (const world of broken) {
       const file = JSON.parse(text);
-      file.game.battle.world = world;
-      assert.throws(() => importSession(store, master, file), /Mundo inválido/);
+      file.game.worlds = [world];
+      assert.throws(() => importSession(store, master, file), /Mundo inválido|Dê um nome/);
     }
-    const beforePins = JSON.parse(text);
-    for (const scene of beforePins.game.scenes) delete scene.stored?.world?.pins;
-    importSession(store, master, beforePins);
-    assert.deepEqual(game().scenes.find((scene) => scene.id === worldId)?.stored?.world?.pins, [], "mundo salvo antes dos marcadores abre");
+    const repeated = JSON.parse(text);
+    repeated.game.worlds.push(before);
+    assert.throws(() => importSession(store, master, repeated), /Mundo inválido/);
     const old = JSON.parse(text);
-    for (const scene of old.game.scenes) delete scene.stored?.world;
+    delete old.game.worlds;
     importSession(store, master, old);
-    assert.ok(game().scenes.every((scene) => !scene.stored?.world));
+    assert.deepEqual(game().worlds, []);
   });
 });
 
 describe("mapa do mundo para os jogadores", () => {
-  /** Um mundo criado (não aberto) e a jogadora Ana na mesa. */
+  /** Um mundo criado (não liberado) e a jogadora Ana na mesa. */
   async function table() {
     const gm = await setup();
     const ana = await client("10.36.0.9");
@@ -297,17 +241,17 @@ describe("mapa do mundo para os jogadores", () => {
     const created = await act(gm, "world:generate", request);
     const id = created.ok ? created.ids?.[0] : undefined;
     assert.ok(id);
-    const world = game().scenes.find((scene) => scene.id === id)?.stored?.world;
+    const world = worldOf(id);
     assert.ok(world);
     return { gm, ana, id, world };
   }
 
-  it("o jogador só recebe o mundo que o mestre mostra, sem os segredos nem o nome da cena", async () => {
+  it("o jogador só recebe o mundo que o mestre mostra, sem os segredos nem o nome do mundo", async () => {
     const { gm, ana, id, world } = await table();
     const [secret] = world.labels;
     secret.hidden = true;
-    const gmState = stateWhere(gm, (state) => state.worlds.length === 1);
-    await act(gm, "scene:rename", { id, name: "Eldora" });
+    const gmState = stateWhere(gm, (state) => state.worlds[0]?.name === "Terra Oculta");
+    await act(gm, "world:rename", { id, name: "Terra Oculta" });
     const forGm = await gmState;
     assert.equal(forGm.worlds[0].shared, false, "nasce só do mestre");
     assert.equal((await ana.emitWithAck("world:ground", id)).ok, false, "a terra não sai antes de liberar");
@@ -317,7 +261,7 @@ describe("mapa do mundo para os jogadores", () => {
     const forAna = await shared;
     assert.equal(forAna.worlds[0].labels.length, world.labels.length - 1);
     assert.ok(!JSON.stringify(forAna).includes(JSON.stringify(secret.text)), "o nome secreto não sai do servidor");
-    assert.ok(!JSON.stringify(forAna).includes("Eldora"), "nem o nome da cena");
+    assert.ok(!JSON.stringify(forAna).includes("Terra Oculta"), "nem o nome do mundo");
     assert.equal("ground" in forAna.worlds[0], false, "a terra vai à parte");
     const land = await ana.emitWithAck("world:ground", id);
     assert.deepEqual(land.ok && land.ground, world.ground);
@@ -334,7 +278,7 @@ describe("mapa do mundo para os jogadores", () => {
     const otherId = other.ok ? other.ids?.[0] : undefined;
     assert.ok(otherId);
     await act(gm, "world:share", { id });
-    const second = stateWhere(ana, (state) => state.worlds[0]?.sceneId === otherId);
+    const second = stateWhere(ana, (state) => state.worlds[0]?.id === otherId);
     await act(gm, "world:share", { id: otherId });
     const forAna = await second;
     assert.equal(forAna.worlds.length, 1);
@@ -344,48 +288,36 @@ describe("mapa do mundo para os jogadores", () => {
     assert.match(await refusal(gm, "world:style", { id: otherId, style: "relevo" }), /Mundo inválido/);
   });
 
-  it("jogador não libera nem troca o estilo; cena comum não serve", async () => {
+  it("jogador não libera nem troca o estilo; cena não serve", async () => {
     const { gm, ana, id } = await table();
     assert.equal((await act(ana, "world:share", { id })).ok, false);
     assert.equal((await act(ana, "world:style", { id, style: "illustrated" })).ok, false);
-    assert.match(await refusal(gm, "world:share", { id: game().sceneId }), /não tem mundo/);
-    assert.match(await refusal(gm, "world:share", { id: "x" }), /não tem mundo/);
-    assert.equal(game().worldSceneId, null);
+    assert.match(await refusal(gm, "world:share", { id: game().sceneId }), /não existe mais/);
+    assert.match(await refusal(gm, "world:share", { id: "x" }), /não existe mais/);
+    assert.equal(game().sharedWorldId, null);
   });
 
-  it("com névoa na cena do mundo, o jogador recebe só o que já foi revelado", async () => {
+  it("névoa da cena não esconde o mapa do mundo", async () => {
     const { gm, ana, id, world } = await table();
     await act(gm, "world:share", { id });
-    await act(gm, "scene:switch", { id });
-    const fogged = stateWhere(ana, (state) => state.worlds[0]?.uncovered !== undefined);
+    const fogged = stateWhere(ana, (state) => state.battle.fog.enabled && state.worlds.length === 1);
     await act(gm, "fog:set", { enabled: true });
-    const covered = await fogged;
-    assert.deepEqual(covered.worlds[0].uncovered, {});
-    assert.deepEqual([covered.worlds[0].labels, covered.worlds[0].places], [[], []]);
-    const [place] = world.places;
-    const [col, row] = [Math.floor(place.x / 10), Math.floor(place.y / 10)];
-    const revealed = stateWhere(ana, (state) => (state.worlds[0]?.places.length ?? 0) > 0);
-    await act(gm, "fog:paint", { rects: [{ col, row, w: 1, h: 1 }], reveal: true });
-    const seen = await revealed;
-    assert.deepEqual(seen.worlds[0].uncovered, { [row]: [col, col + 1] });
-    assert.ok(seen.worlds[0].places.some((item) => item.id === place.id));
+    const [entry] = (await fogged).worlds;
+    assert.deepEqual([entry.labels.length, entry.places.length], [world.labels.length, world.places.length]);
   });
 
-  it("apagar a cena ou limpar o campo recolhe o mundo; o arquivo guarda qual está liberado", async () => {
+  it("o arquivo guarda qual mundo está liberado", async () => {
     const { gm, id } = await table();
     await act(gm, "world:share", { id });
     const [master] = [...ctx.server.store.players.values()].filter((player) => player.role === "gm");
     const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
     importSession(ctx.server.store, master, file);
-    assert.equal(game().worldSceneId, id);
-    file.game.worldSceneId = "x";
+    assert.equal(game().sharedWorldId, id);
+    file.game.sharedWorldId = "x";
     assert.throws(() => importSession(ctx.server.store, master, file), /Mundo inválido/);
-    delete file.game.worldSceneId;
+    delete file.game.sharedWorldId;
     importSession(ctx.server.store, master, file);
-    assert.equal(game().worldSceneId, null, "arquivo antigo abre sem nenhum liberado");
-    await act(gm, "world:share", { id });
-    await act(gm, "scene:remove", { id });
-    assert.equal(game().worldSceneId, null);
+    assert.equal(game().sharedWorldId, null, "arquivo antigo abre sem nenhum liberado");
   });
 });
 
@@ -395,7 +327,7 @@ describe("edição do mundo", () => {
     const created = await act(gm, "world:generate", request);
     const id = created.ok ? created.ids?.[0] : undefined;
     assert.ok(id);
-    const world = game().scenes.find((scene) => scene.id === id)?.stored?.world;
+    const world = worldOf(id);
     assert.ok(world);
     return { gm, id, world };
   }
@@ -440,7 +372,7 @@ describe("edição do mundo", () => {
     assert.match(await refusal(gm, "world:put", { id, list: "pins", item: { ...pin, image: "http://x/y.png" } }), /use uma imagem/);
     const heavy = `data:image/png;base64,${"A".repeat(LIMITS.worldPinChars)}`;
     assert.match(await refusal(gm, "world:put", { id, list: "pins", item: { ...pin, image: heavy } }), /grande demais/);
-    assert.match(await refusal(gm, "world:put", { id: game().sceneId, list: "pins", item: pin }), /não tem mundo/);
+    assert.match(await refusal(gm, "world:put", { id: game().sceneId, list: "pins", item: pin }), /não existe mais/);
     assert.deepEqual(world, before);
 
     const party = await act(gm, "world:put", { id, list: "pins", item: { ...pin, icon: "party" } });
@@ -480,7 +412,11 @@ describe("edição do mundo", () => {
 });
 
 /** A mensagem de recusa de uma ação (vazia se passou). */
-async function refusal(socket: Client, name: "world:share" | "world:style" | "world:put" | "world:remove", payload: unknown): Promise<string> {
+async function refusal(
+  socket: Client,
+  name: "world:share" | "world:style" | "world:put" | "world:remove" | "world:rename" | "world:delete" | "world:image",
+  payload: unknown,
+): Promise<string> {
   const result = await act(socket, name, payload as never);
   return result.ok ? "" : result.error;
 }
@@ -489,14 +425,14 @@ describe("mapa do mestre no lugar do mundo gerado", () => {
   const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
   const picture = { image, cols: 400, rows: 400, name: "Meu mapa", style: "parchment" } as const;
 
-  /** Cria a cena do mapa e devolve o id dela. */
+  /** Cria o mundo do mapa e devolve o id dele. */
   async function importMap(gm: Client): Promise<string> {
     const created = await act(gm, "world:import", picture);
     assert.ok(created.ok);
     return created.ids?.[0] ?? "";
   }
 
-  it("o mundo tem o formato da imagem, em casas inteiras", () => {
+  it("o mundo tem o formato da imagem, em passos inteiros", () => {
     assert.deepEqual(pictureWorldSize(1600, 1000), { cols: 640, rows: 400 });
     assert.deepEqual(pictureWorldSize(1000, 1000), { cols: 400, rows: 400 });
     assert.deepEqual(pictureWorldSize(4000, 1000), { cols: 640, rows: 160 });
@@ -504,32 +440,27 @@ describe("mapa do mestre no lugar do mundo gerado", () => {
     assert.deepEqual(pictureWorldSize(9000, 100), { cols: 640, rows: 100 }, "tira muito comprida é cortada nas pontas");
   });
 
-  it("vira uma cena nova; a imagem só vai no evento da terra, e nomes, lugares e marcadores entram por cima", async () => {
+  it("vira um mundo novo; o estado leva só o tamanho, e nomes, lugares e marcadores entram por cima", async () => {
     const gm = await setup();
-    const before = game().sceneId;
+    const listed = stateWhere(gm, (state) => state.worlds.length === 1);
     const id = await importMap(gm);
-    assert.equal(game().sceneId, before, "não troca de cena");
-    assert.deepEqual(game().scenes.find((scene) => scene.id === id)?.stored?.map.frame, { cols: 40, rows: 40, style: "wood" });
-
-    const land = nextGround(gm);
-    const opened = stateWhere(gm, (state) => state.sceneId === id);
-    await act(gm, "scene:switch", { id });
-    assert.deepEqual(await land, { image, cols: 400, rows: 400 });
-    const { world } = (await opened).battle;
-    assert.deepEqual(world, { style: "parchment", size: { cols: 400, rows: 400 }, labels: [], places: [], pins: [] });
+    const [{ land, ...entry }] = (await listed).worlds;
+    assert.ok(land);
+    assert.deepEqual(entry, { id, name: "Meu mapa", shared: false, style: "parchment", size: { cols: 400, rows: 400 }, labels: [], places: [], pins: [] });
+    assert.deepEqual(await gm.emitWithAck("world:ground", id), { ok: true, ground: { image, cols: 400, rows: 400 } });
 
     const pin = { icon: "battle", text: "Emboscada", x: 390, y: 20 } as const;
     assert.ok((await act(gm, "world:put", { id, list: "pins", item: pin })).ok);
     const outside = await act(gm, "world:put", { id, list: "pins", item: { ...pin, x: 410 } });
     assert.ok(!outside.ok, "fora da imagem, mesmo cabendo no mundo gerado");
-    assert.equal(game().battle.world?.pins.length, 1);
+    assert.equal(worldOf(id)?.pins.length, 1);
   });
 
   it("jogador não importa; imagem, tamanho e estilo errados são recusados sem criar nada", async () => {
     const gm = await setup();
     const player = await client("10.0.0.7");
     await join(player, "Ana");
-    const count = game().scenes.length;
+    const count = game().worlds.length;
     assert.ok(!(await act(player, "world:import", picture)).ok);
     const wrong: object[] = [
       { image: "https://exemplo.com/mapa.png" },
@@ -545,23 +476,81 @@ describe("mapa do mestre no lugar do mundo gerado", () => {
       const refused = await act(gm, "world:import", { ...picture, ...change });
       assert.ok(!refused.ok, JSON.stringify(change).slice(0, 60));
     }
-    assert.equal(game().scenes.length, count);
+    assert.equal(game().worlds.length, count);
   });
 
-  it("com névoa, o jogador recebe só o que foi revelado, no tamanho da imagem", async () => {
+  /** O mundo do mapa com um nome em linha, um lugar na beirada e um marcador com ligações, liberado para os jogadores. */
+  async function furnished() {
     const gm = await setup();
     const id = await importMap(gm);
-    await act(gm, "scene:switch", { id });
-    await act(gm, "world:put", { id, list: "places", item: { symbol: "town", text: "Porto", x: 200, y: 200, seed: 1 } });
+    await act(gm, "world:put", {
+      id,
+      list: "labels",
+      item: { kind: "range", text: "Serra", x: 200, y: 100, size: "large", path: [100, 100, 400, 120], turn: 9 },
+    });
+    await act(gm, "world:put", { id, list: "places", item: { symbol: "port", text: "Porto", x: 400, y: 400, seed: 3, fixed: true } });
+    await act(gm, "world:put", { id, list: "pins", item: { icon: "flag", text: "Cripta", x: 100, y: 300, sceneId: game().sceneId, hidden: true } });
     await act(gm, "world:share", { id });
-    const player = await client("10.0.0.7");
-    await join(player, "Ana");
-    const covered = stateWhere(player, (state) => state.worlds[0]?.uncovered !== undefined);
-    assert.ok((await act(gm, "fog:set", { enabled: true })).ok);
-    const [entry] = (await covered).worlds;
-    assert.deepEqual(entry.size, { cols: 400, rows: 400 });
-    assert.deepEqual(entry.uncovered, {});
-    assert.deepEqual(entry.places, []);
+    const world = worldOf(id);
+    assert.ok(world && world.labels.length === 1 && world.places.length === 1 && world.pins.length === 1);
+    return { gm, id, world };
+  }
+  const redrawn = image.replace("CAQAAAC1", "CAIAAAC1");
+
+  it("trocar a imagem pelo mesmo formato não move nada; quem tem o mapa aberto sabe que a terra mudou", async () => {
+    const { gm, id, world } = await furnished();
+    const ana = await client("10.36.0.20");
+    const joined = stateWhere(ana, (state) => state.worlds.length === 1);
+    await join(ana, "Ana");
+    const { land } = (await joined).worlds[0];
+    const { ground: _ground, ...before } = structuredClone(world);
+    const changed = stateWhere(ana, (state) => state.worlds[0]?.land !== land);
+    assert.ok((await act(gm, "world:image", { id, image: redrawn, cols: 400, rows: 400 })).ok);
+    const seen = (await changed).worlds[0];
+    assert.equal(seen.id, id);
+    assert.ok(!JSON.stringify(seen).includes("Cripta"), "o marcador secreto continua secreto");
+    const { ground, ...after } = world;
+    assert.deepEqual(after, before);
+    assert.deepEqual(ground, { image: redrawn, cols: 400, rows: 400 });
+    assert.deepEqual(await ana.emitWithAck("world:ground", id), { ok: true, ground });
+    assert.equal(game().sharedWorldId, id);
+    const edited = stateWhere(ana, (state) => state.worlds[0]?.style === "illustrated");
+    await act(gm, "world:style", { id, style: "illustrated" });
+    assert.equal((await edited).worlds[0].land, seen.land, "mudar outra coisa não faz pedir a imagem de novo");
+  });
+
+  it("trocar por outro formato: tudo na mesma posição proporcional, dentro do mapa; voltar devolve o lugar", async () => {
+    const { gm, id, world } = await furnished();
+    const before = structuredClone(world);
+    assert.ok((await act(gm, "world:image", { id, image: redrawn, cols: 640, rows: 200 })).ok);
+    const [label] = world.labels;
+    assert.deepEqual([label.x, label.y, label.path], [320, 50, [160, 50, 640, 60]]);
+    assert.deepEqual([world.places[0].x, world.places[0].y], [640, 200], "o da beirada continua na beirada");
+    assert.deepEqual(world.pins, [{ ...before.pins[0], x: 160, y: 150 }]);
+    const { store } = ctx.server;
+    const master = store.findGm();
+    assert.ok(master);
+    const saved = structuredClone(world);
+    importSession(store, master, JSON.parse(JSON.stringify(exportSession(store))));
+    assert.deepEqual(worldOf(id), saved, "abre do arquivo");
+    assert.ok((await act(gm, "world:image", { id, image, cols: 400, rows: 400 })).ok);
+    assert.deepEqual(worldOf(id), before);
+  });
+
+  it("trocar recusado não muda nada: jogador, imagem ou tamanho errado, mundo gerado e mundo apagado", async () => {
+    const { gm, id } = await furnished();
+    const generated = await act(gm, "world:generate", request);
+    const generatedId = generated.ok ? generated.ids?.[0] : undefined;
+    const ana = await client("10.36.0.21");
+    await join(ana, "Ana");
+    const before = structuredClone(game().worlds);
+    const good = { id, image: redrawn, cols: 400, rows: 400 };
+    assert.equal((await act(ana, "world:image", good)).ok, false);
+    for (const change of [{ image: "https://exemplo.com/a.png" }, { image: undefined }, { cols: 405 }, { rows: 90 }, { cols: 650 }])
+      assert.notEqual(await refusal(gm, "world:image", { ...good, ...change }), "", JSON.stringify(change));
+    assert.match(await refusal(gm, "world:image", { ...good, id: generatedId }), /feito de imagem/);
+    assert.match(await refusal(gm, "world:image", { ...good, id: "x" }), /não existe mais/);
+    assert.deepEqual(game().worlds, before);
   });
 
   it("vai e volta no arquivo; imagem ou item fora do tamanho é recusado", async () => {
@@ -571,11 +560,11 @@ describe("mapa do mestre no lugar do mundo gerado", () => {
     const { store } = ctx.server;
     const master = store.findGm();
     assert.ok(master);
-    const before = structuredClone(game().scenes.find((scene) => scene.id === id)?.stored?.world);
+    const before = structuredClone(worldOf(id));
     assert.ok(before);
     const text = JSON.stringify(exportSession(store));
     importSession(store, master, JSON.parse(text));
-    assert.deepEqual(game().scenes.find((scene) => scene.id === id)?.stored?.world, before);
+    assert.deepEqual(worldOf(id), before);
     const [label] = before.labels;
     for (const broken of [
       { ...before, ground: { ...before.ground, image: "texto" } },

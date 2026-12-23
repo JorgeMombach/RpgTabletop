@@ -20,7 +20,7 @@ const MAX_STEPS = 60;
 const STATE_WAIT_MS = 3000;
 
 /** O *Desfazer* do mundo: deste navegador, e de um mundo de cada vez. Fechar a janela não apaga. */
-const useSteps = create<{ sceneId: string | null; steps: Step[] }>(() => ({ sceneId: null, steps: [] }));
+const useSteps = create<{ key: string | null; steps: Step[] }>(() => ({ key: null, steps: [] }));
 
 /** A mesma lista enquanto o conteúdo não muda: a folha só é refeita quando precisa. */
 function useSteady<Item>(items: Item[]): Item[] {
@@ -52,13 +52,15 @@ export type WorldEdit = ReturnType<typeof useWorldEdit>;
  * escrever. O que está sendo mexido sai da folha e anda sozinho por cima dela, porque refazer a folha leva alguns quadros.
  */
 export function useWorldEdit(entry: WorldEntry) {
-  const { sceneId } = entry;
+  const { id: worldId, size } = entry;
+  // outra imagem de outro formato muda as posições: o que se guardou antes não serve mais
+  const stepsKey = size ? `${worldId} ${size.cols}×${size.rows}` : worldId;
   const [overrides, setOverrides] = useState(NO_OVERRIDES);
   /** O que está sob o ponteiro ou sendo escrito agora. */
   const [live, setLive] = useState<Placed | null>(null);
   /** Já solto, mas a folha com ele ainda não ficou pronta. */
   const [settling, setSettling] = useState<SheetItem | null>(null);
-  const steps = useSteps((s) => (s.sceneId === sceneId ? s.steps : null));
+  const steps = useSteps((s) => (s.key === stepsKey ? s.steps : null));
 
   // o servidor já devolveu: vale o que ele diz
   useEffect(() => {
@@ -105,7 +107,7 @@ export function useWorldEdit(entry: WorldEntry) {
         const { [id]: waiting, ...others } = current[change.list];
         return waiting === sent ? { ...current, [change.list]: others } : current;
       });
-    const result = "item" in change ? await act("world:put", { id: sceneId, ...change }) : await act("world:remove", { id: sceneId, itemId: id });
+    const result = "item" in change ? await act("world:put", { id: worldId, ...change }) : await act("world:remove", { id: worldId, itemId: id });
     if (result.ok) window.setTimeout(forget, STATE_WAIT_MS);
     else {
       forget();
@@ -116,10 +118,10 @@ export function useWorldEdit(entry: WorldEntry) {
 
   function remember(step: Step) {
     useSteps.setState((current) => {
-      const before = current.sceneId === sceneId ? current.steps : [];
+      const before = current.key === stepsKey ? current.steps : [];
       const last = before[before.length - 1];
       if (step.merge && last?.merge === step.merge && last.id === step.id) return current;
-      return { sceneId, steps: [...before, step].slice(-MAX_STEPS) };
+      return { key: stepsKey, steps: [...before, step].slice(-MAX_STEPS) };
     });
   }
 
@@ -138,7 +140,7 @@ export function useWorldEdit(entry: WorldEntry) {
 
   /** Cria e devolve o `id` que o servidor deu. */
   async function add(put: WorldPut): Promise<string | null> {
-    const result = await act("world:put", { id: sceneId, ...put });
+    const result = await act("world:put", { id: worldId, ...put });
     const id = result.ok ? result.ids?.[0] : undefined;
     if (!id) return null;
     remember({ list: put.list, id, before: null });
