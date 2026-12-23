@@ -1,5 +1,6 @@
-import { FLOOR_MATERIALS, isWaterTerrain, LIMITS, TERRAIN_FINE, TERRAINS, type PropKind, type Scene, type StoredScene } from "@rpg/shared";
+import { FLOOR_MATERIALS, houseCorners, isWaterTerrain, LIMITS, TERRAIN_FINE, TERRAINS, type PropKind, type Scene, type StoredScene } from "@rpg/shared";
 import { sampleGround, sceneArea, type CellArea, type GroundSample } from "./ground";
+import { propsUnder } from "./pieces";
 
 /**
  * Resumo em texto da cena para a IA (B-69): o que a planta não conta. Só camadas do mapa: nada de criaturas,
@@ -53,18 +54,29 @@ function countBy<Item>(items: readonly Item[], keyOf: (item: Item) => string): s
 /** O que merece ser olhado: objeto dentro d'água, por exemplo. */
 function warnings(content: StoredScene, ground: GroundSample, area: CellArea): string[] {
   const found: string[] = [];
-  const inWater = content.props.filter((prop) => {
-    if (FLOATS.has(prop.kind)) return false;
-    const x = Math.floor((prop.col - area.col) * TERRAIN_FINE);
-    const y = Math.floor((prop.row - area.row) * TERRAIN_FINE);
-    if (x < 0 || y < 0 || x >= ground.width || y >= ground.height) return false;
-    const point = y * ground.width + x;
-    // piso sobre a água é píer: ali pode
-    return ground.main[point] > 0 && isWaterTerrain(TERRAINS[ground.main[point] - 1]) && ground.floor[point] === 0;
-  });
+  /** O ponto da amostra nesse lugar, ou -1 fora dela. */
+  const pointAt = (col: number, row: number) => {
+    const x = Math.floor((col - area.col) * TERRAIN_FINE);
+    const y = Math.floor((row - area.row) * TERRAIN_FINE);
+    return x < 0 || y < 0 || x >= ground.width || y >= ground.height ? -1 : y * ground.width + x;
+  };
+  // piso sobre a água é píer: ali pode
+  const isWet = (point: number) => point >= 0 && ground.main[point] > 0 && isWaterTerrain(TERRAINS[ground.main[point] - 1]) && ground.floor[point] === 0;
+  const inWater = content.props.filter((prop) => !FLOATS.has(prop.kind) && isWet(pointAt(prop.col, prop.row)));
   if (inWater.length > 0) {
     const examples = inWater.slice(0, EXAMPLES).map((prop) => `${prop.kind} em ${place(prop.col, prop.row)}`);
     found.push(`${inWater.length} objeto(s) dentro d'água: ${examples.join("; ")}${inWater.length > EXAMPLES ? "; ..." : ""}`);
+  }
+  for (const house of content.houses) {
+    const label = `casa ${house.id} em ${place(house.col, house.row)}`;
+    // os cantos um pouco para dentro: encostada na margem não conta
+    const points = [house, ...houseCorners(house).map(({ x, y }) => ({ col: house.col + (x - house.col) * 0.9, row: house.row + (y - house.row) * 0.9 }))]
+      .map(({ col, row }) => pointAt(col, row))
+      .filter((point) => point >= 0);
+    if (points.some(isWet)) found.push(`${label} pega água.`);
+    if (new Set(points.map((point) => ground.level[point])).size > 1) found.push(`${label} está em cima de um degrau do relevo.`);
+    const under = propsUnder(house, content.props).filter((prop) => prop.above);
+    if (under.length > 0) found.push(`${label} tem ${under.length} árvore(s) no telhado.`);
   }
   if (content.map.image) found.push("Esta cena tem uma imagem de mapa como fundo, que não aparece na planta.");
   if (content.map.grid) found.push("O grid desta cena é hexagonal; as coordenadas daqui são as do quadrado.");

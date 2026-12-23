@@ -7,7 +7,7 @@ import { LIMITS, PROP_KINDS, TERRAINS, WEATHERS } from "@rpg/shared";
 import { createApp } from "../src/app";
 import { applyAction } from "../src/actions/apply";
 import { ConfigError, parseConfig } from "../src/config";
-import { aiPlayer, runOnDraft } from "../src/mcp/draft";
+import { aiPlayer, editDraft } from "../src/mcp/draft";
 import { GUIDE_TOPICS, guideText, INSTRUCTIONS } from "../src/mcp/guide";
 import { startMcp } from "../src/mcp/listener";
 import { exportSession, importSession } from "../src/session-file";
@@ -146,7 +146,7 @@ describe("MCP: criar e ver cena", () => {
     const { tools } = await ai.listTools();
     assert.deepEqual(
       tools.map((tool) => tool.name),
-      ["guide", "list_scenes", "create_scene", "view_scene"],
+      ["guide", "list_scenes", "create_scene", "view_scene", "paint", "place", "scatter", "remove", "set_weather", "undo"],
     );
   });
 
@@ -316,11 +316,14 @@ describe("MCP: rascunho", () => {
     const content = aiScenes()[0].stored;
     assert.ok(content);
     const before = structuredClone(content);
-    const result = runOnDraft(content, [
-      { name: "prop:add", payload: { kind: "coins", col: 5, row: 5 } },
-      { name: "prop:add", payload: { kind: "coins", col: 500, row: 5 } },
-    ]);
-    assert.deepEqual(result, { ok: false, error: "Fora da moldura." });
+    assert.throws(
+      () =>
+        editDraft(content, (draft) => {
+          draft.act("prop:add", { kind: "coins", col: 5, row: 5 });
+          draft.act("prop:add", { kind: "coins", col: 500, row: 5 });
+        }),
+      { message: "Fora da moldura." },
+    );
     assert.deepEqual(content, before);
   });
 });

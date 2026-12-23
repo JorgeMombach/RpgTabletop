@@ -97,7 +97,7 @@ Todas as ações de hoje mexem na cena **aberta** (`store.game.battle`). Para mo
 2. roda nela **as mesmas ações** (`terrain:paint`, `prop:addMany`...), com validação, limites e moldura de sempre;
 3. deu tudo certo: devolve só as camadas do mapa à cena. Uma recusa: descarta, e nada muda.
 
-Cada chamada fica **tudo ou nada**, vira um passo de desfazer (as 20 últimas por cena, só em memória) e acende o "Não salvo" uma vez. Se o mestre mexeu à mão depois do último passo da IA, o desfazer é recusado, para não apagar o trabalho dele.
+Cada chamada fica **tudo ou nada**, vira um passo de desfazer (as 20 últimas por cena, só em memória) e acende o "Não salvo" uma vez. O passo guarda só as camadas que mudou (terreno, objetos...): se o mestre mexeu depois numa delas, o desfazer é recusado, para não apagar o trabalho dele; mexer em outra camada não atrapalha. A exceção ao tudo ou nada é o `place`: a peça que não coube volta com o motivo, e as outras valem.
 
 O corpo de `runAction` (`app.ts`), que hoje depende do socket, vira uma função usada pelos dois caminhos.
 
@@ -112,12 +112,12 @@ Nomes e valores em inglês, iguais aos ids do jogo (`pine`, `thatch`); descriç�
 | `guide` | `topic`: `interview`, `props`, `ground`, `generator` | O roteiro ou a parte pedida do catálogo |
 | `list_scenes` | (nada) | Id, nome, tamanho, se está aberta, se a IA pode editar |
 | `create_scene` | `name` e um começo: `generator` (tipo, tamanho, níveis pelo nome, semente opcional), `blank` (casas, terreno, moldura) ou `copyOf` | Id, resumo, semente |
-| `view_scene` | `scene`, `area?`, `image?` | Resumo em texto e planta em PNG |
-| `paint` | `scene` e passadas: `layer` (terreno, piso, relevo), `material` ou `level`, forma (`path` com largura, `rect`, `ellipse`, `polygon`), `flows?`, `clearProps?` | O que mudou |
-| `place` | `scene` e peças com lugar exato: objeto, casa de telhado, luz | Ids; as recusadas, com o motivo |
-| `scatter` | `scene`, área, tipos com peso, quantidade, espaço mínimo, o que evitar | Quantos couberam |
-| `remove` | `scene`, por ids ou por área e tipo | Quantos saíram |
-| `set_weather` | `scene`, clima, intensidade, vento, lua, cena fechada | Como ficou |
+| `view_scene` | `scene`, `area?`, `image?` | Resumo em texto e planta em PNG; com `area`, só aquele pedaço, com o id de cada peça |
+| `paint` | `scene` e `strokes`: `layer` (`terrain`, `floor`, `relief`, `dunes`), `material` ou `level`, `shape` (`path` com largura, `rect`, `ellipse` ou `polygon`), `slope?` (montanha em degraus), `flows?`, `clearProps?` | O que mudou |
+| `place` | `scene`, `props`, `houses`, `lights` com lugar exato, e `move` (id e quanto andar, girar ou crescer) | Ids; as recusadas, com o motivo |
+| `scatter` | `scene`, `area?`, `kinds` com peso, `count`, `gap`, `on` e `avoid` (terrenos), `onFloor`, `seed` | Quantos couberam e a semente |
+| `remove` | `scene`, por `ids` ou por `kinds` (com `area`, só ali) | Quantos saíram |
+| `set_weather` | `scene`, `weather`, `intensity`, `wind`, `moon`, `indoor` | Como ficou |
 | `undo` | `scene`, `steps?` | O que voltou |
 
 - `flows: true` num caminho de água cria também a linha de correnteza; `clearProps` tira as árvores do leito.
@@ -210,7 +210,7 @@ O `zod` fica só no MCP. As ações continuam validando com `validate.ts`, que �
 
 ## 9. Conversa de exemplo
 
-Ilustração de como ficaria: as ferramentas ainda não existem. A cena das imagens da seção 5 foi montada no protótipo com passos equivalentes, usando as ações do app; os números das respostas são só exemplo.
+Escrita antes das ferramentas: os nomes dos campos são os do desenho (os de verdade estão na seção 4) e os números são só exemplo. A mesma cena é montada por um cliente MCP em `server/test/mcp-edit.test.ts`.
 
 > **Mestre:** Quero um mapa grande com uma cachoeira, duas casinhas e floresta.
 

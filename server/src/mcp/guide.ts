@@ -40,7 +40,14 @@ const INTERVIEW = `# Roteiro para montar uma cena
 
 Foto ou desenho de inspiração: se o mestre anexar uma imagem, tire dela as formas grandes (água, relevo, caminhos, construções) e a proporção, e escolha o tipo de gerador mais próximo. Avise que o resultado é inspirado, não uma cópia.
 
-O que esta versão faz: criar cena (gerador, em branco, cópia) e ver. Mudar detalhes de uma cena pronta ainda é feito pelo mestre, no app: não prometa ajustes; ofereça gerar outra com níveis ou semente diferentes.
+Ajustar: a cada pedido, mude só o que foi pedido e mostre de novo.
+- "Um pouco mais para cá": view_scene com area para achar o id, depois place com move e by.
+- "Uma casinha no meio": place com houses e clearProps.
+- "Uma montanha ali": paint, relief, level 3, polygon com slope 1 ou 2 e soft false.
+- "Um rio": paint, terrain water, path de lado a lado com flows e clearProps; se quiser o meio fundo, outro path igual, mais estreito, com waterDark.
+- "Mais árvores": scatter. "Uma pilha de ouro": place com o objeto coins.
+- "Não gostei": undo.
+Ordem que dá certo: terreno e água, relevo, pisos e píer, casas, objetos com lugar certo, espalhar o resto, luzes, clima. A cena da mesa em combate não muda. Paredes, portas, pontes, escadas e navios ainda só pelo gerador, numa cópia, ou pelo mestre no app.
 
 O que não existe no app: cachoeira (o mais perto é um rio que cruza um degrau do relevo), prédios de vários andares, e hora do dia por cena (o relógio é da mesa: quem acerta é o mestre).`;
 
@@ -126,7 +133,10 @@ function groundGuide(): string {
   return [
     "# Chão, paredes e clima",
     `Terrenos: ${TERRAINS.join(", ")}. water é rasa, waterDark é funda, sea é mar.`,
-    `Pisos: ${FLOOR_MATERIALS.join(", ")}. plank e plankWide sobre a água viram píer; flagstone vira cais.`,
+    `Pisos: ${FLOOR_MATERIALS.join(", ")}. plank e plankWide sobre a água viram píer; flagstone vira cais; os outros não vão na água. Peça em cima de píer pode.`,
+    "Relevo: level -2 a 3, 1 é uma encosta baixa e 3 uma montanha. soft true = morro; false = penhasco de pedra. slope faz os degraus sozinho: level 3 com slope 2 sobe de 2 em 2 casas até o alto. level -1 ou -2 faz vala ou cratera.",
+    "Dunas: layer dunes, level 1 a 3, sobre areia.",
+    "Caminho de terra: terrain packedEarth, path com width 1.5 a 2.5. Praia: sand na beira do mar, um path mais largo pintado antes da água.",
     `Paredes: ${WALL_STYLES.join(", ")}.`,
     `Climas: ${Object.keys(WEATHERS).join(", ")}.`,
   ].join("\n");

@@ -6,6 +6,8 @@ import { ActionError } from "../validate";
 import { sceneArea, type CellArea } from "./ground";
 import { GUIDE_TOPICS, guideText, INSTRUCTIONS } from "./guide";
 import { drawPlan } from "./plan";
+import { registerEditTools } from "./editTools";
+import { listPieces } from "./pieces";
 import { refuse } from "./refuse";
 import { blankAiScene, contentOf, copyAiScene, generateAiScene, LEVEL_NAMES, requireAiScene } from "./scenes";
 import { summarize } from "./summary";
@@ -48,9 +50,13 @@ function clipArea(whole: CellArea, wanted: CellArea | undefined): CellArea {
 /** Resumo e planta da cena. */
 function showScene({ store }: McpTable, scene: Scene, options: { note?: string; image: boolean; area?: CellArea }): CallToolResult {
   const content = contentOf(store, scene);
-  const result = text([...(options.note ? [options.note] : []), summarize(scene, content, scene.id === store.game.sceneId)].join("\n"));
+  const area = clipArea(sceneArea(content), options.area);
+  const lines = [summarize(scene, content, scene.id === store.game.sceneId)];
+  if (options.note) lines.unshift(options.note);
+  if (options.area) lines.push(listPieces(content, area));
+  const result = text(lines.join("\n"));
   if (options.image) {
-    const { png } = drawPlan(content, clipArea(sceneArea(content), options.area));
+    const { png } = drawPlan(content, area);
     result.content.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });
   }
   return result;
@@ -144,7 +150,8 @@ export function createMcpServer(table: McpTable, version: string): McpServer {
     "view_scene",
     {
       title: "Ver cena",
-      description: "Resumo em texto e planta (imagem) de uma cena sua. Com area, a planta mostra só aquele pedaço, maior.",
+      description:
+        "Resumo em texto e planta (imagem) de uma cena sua. Com area, a planta mostra só aquele pedaço, maior, e o texto lista as peças dele com os ids.",
       inputSchema: z.object({
         scene: z.string().describe("Id da cena"),
         area: z
@@ -158,5 +165,6 @@ export function createMcpServer(table: McpTable, version: string): McpServer {
     ({ scene, area, image }) => answer("view_scene", () => showScene(table, requireAiScene(store, scene), { image, area })),
   );
 
+  registerEditTools(server, store, { answer, broadcast, show: (scene, note, image) => showScene(table, scene, { note, image }) });
   return server;
 }

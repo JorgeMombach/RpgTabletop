@@ -16,7 +16,7 @@ import { applyAction } from "../actions/apply";
 import { addScene, emptyScene, requireSceneRoom, sceneName, storeActive } from "../actions/scenes";
 import type { Store } from "../store";
 import { refuse } from "./refuse";
-import { aiPlayer, runOnDraft, type SceneStep } from "./draft";
+import { aiPlayer, editDraft } from "./draft";
 
 /** Cenas que a IA do mestre cria e vê (B-69, ADR-29). Recusam com `refuse`. */
 
@@ -82,20 +82,19 @@ export function generateAiScene(store: Store, name: string, input: GeneratorInpu
 export function blankAiScene(store: Store, name: string, input: BlankInput): Scene {
   requireSceneRoom(store);
   const { cols, rows, ground } = input;
-  const steps: SceneStep[] = [{ name: "battle:grid", payload: { grid: "square", showGrid: true, frame: { cols, rows, style: input.frame ?? "wood" } } }];
-  if (ground) {
+  const content = editDraft(emptyScene(store), (draft) => {
+    draft.act("battle:grid", { grid: "square", showGrid: true, frame: { cols, rows, style: input.frame ?? "wood" } });
+    if (!ground) return;
     // o retângulo do pincel tem um lado máximo: cena grande vai em partes
     const side = LIMITS.terrainRectSide;
     for (let y = 0; y < rows; y += side) {
       for (let x = 0; x < cols; x += side) {
         const rect = { from: { x, y }, to: { x: Math.min(cols, x + side), y: Math.min(rows, y + side) } };
-        steps.push({ name: "terrain:paint", payload: { terrain: ground, radius: LIMITS.terrainRadius.min, strength: 1, points: [], rect } });
+        draft.act("terrain:paint", { terrain: ground, radius: LIMITS.terrainRadius.min, strength: 1, points: [], rect });
       }
     }
-  }
-  const result = runOnDraft(emptyScene(store), steps);
-  if (!result.ok) refuse(result.error);
-  return addAiScene(store, sceneName(name), result.content);
+  });
+  return addAiScene(store, sceneName(name), content);
 }
 
 /** Cópia do mapa de uma cena. Só o mapa: criaturas, baús, efeitos, anotações e névoa explorada são da mesa e ficam de fora. */
