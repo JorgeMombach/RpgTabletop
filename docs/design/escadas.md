@@ -28,6 +28,7 @@ Uma ferramenta **Escada** no painel *Construir*, com três formatos:
   - **sobe**: os degraus clareiam até uma borda cortada, com sombra embaixo dela;
   - **desce**: os degraus escurecem até um buraco escuro, com borda de alçapão.
 - **Caracol** sobe ou desce do mesmo jeito (o fim do giro clareia até a borda cortada, ou escurece até o poço).
+- **Escada que encosta** *(2026-12-23, com os portões da cidade)*: a solta de degraus também pode terminar num patamar, para chegar a um piso alto desenhado no mesmo mapa, como a passarela da muralha (sentido *Encosta*).
 - **Escada de mão**: encostada numa face do relevo, liga o pé ao topo; solta, sai de um alçapão (desce) ou some na borda cortada (sobe).
 - Luz da cena (dia, entardecer, luar, noite) e nitidez em qualquer zoom.
 - Colocar, editar (mover pontos, acrescentar e tirar pontos, trocar formato, material, largura e sentido), apagar, *Desfazer*; cada cena com as suas, arquivo de sessão, *Limpar campo* apaga.

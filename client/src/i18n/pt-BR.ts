@@ -1337,7 +1337,9 @@ export const ptBR = {
   "stair.exit": "Sentido",
   "stair.up": "Sobe",
   "stair.down": "Desce",
-  "stair.exitTip": "Para onde vai a escada solta, a partir do pé. No relevo, quem decide é a altura do chão.",
+  "stair.landing": "Encosta",
+  "stair.exitTip":
+    "Para onde vai a escada solta, a partir do pé. Encosta: chega a um piso alto deste mapa, como a passarela da muralha. No relevo, quem decide é a altura do chão.",
   "stair.undoTip": "Desfaz o último que você fez com escadas (Ctrl+Z)",
   "stair.remove": "Apagar escada",
   "stair.hintPath":

@@ -7,6 +7,7 @@ import {
   stairProfile,
   type ReliefChunks,
   type Stair,
+  type StairExit,
   type StairMaterial,
   type StairShape,
 } from "@rpg/shared";
@@ -27,6 +28,8 @@ import type { ReliefWindow } from "./reliefTypes";
 
 /** Sombra de um nível de relevo, em casas, por casa de sombra da cena (a mesma conta do relevo e das pontes). */
 const LEVEL_SHADOW = 1.6;
+/** Como o shader termina a escada solta: 1 = borda cortada, 2 = alçapão, 3 = patamar. */
+const LOOSE_MODE: Record<StairExit, number> = { up: 1, down: 2, landing: 3 };
 /** O que está embaixo das escadas, vindo do resto do renderizador. */
 export interface StairGround {
   /** Textura vazia para os samplers sem o que ler (sem relevo): cada sampler na sua unidade. */
@@ -60,7 +63,7 @@ function stairRow(stair: Omit<Stair, "id">, groundAt: (x: number, y: number) => 
     const top = level(second.x, second.y);
     const onRelief = stair.shape === "ladder" && Math.abs(top - foot) >= STAIR_LOOSE_BELOW;
     const [low, high] = onRelief && top < foot ? [second, first] : [first, second];
-    row.set([stair.width, material, onRelief ? 0 : stair.exit === "up" ? 1 : 2, span], 0);
+    row.set([stair.width, material, onRelief ? 0 : stair.exit === "down" ? 2 : 1, span], 0);
     row.set([shape, 0, 0, Math.min(foot, top)], 4);
     row.set([low.x, low.y, high.x, high.y], STAIR_PRIMS_AT * 4);
     return row;
@@ -72,7 +75,7 @@ function stairRow(stair: Omit<Stair, "id">, groundAt: (x: number, y: number) => 
   const last = segments[segments.length - 1];
   if (last) last.to = path.length;
   const loose = stairLoose(path, groundAt);
-  const mode = loose ? (stair.exit === "up" ? 1 : 2) : 0;
+  const mode = loose ? LOOSE_MODE[stair.exit] : 0;
   row.set([stair.width, material, mode, path.length], 0);
   row.set([shape, prims.length, segments.length, segments[0]?.fromLevel ?? 0], 4);
   prims.forEach((prim, index) => {

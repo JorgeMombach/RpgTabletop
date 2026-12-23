@@ -14,8 +14,13 @@ export const STAIR_SHAPES = ["path", "spiral", "ladder"] as const;
 export type StairShape = (typeof STAIR_SHAPES)[number];
 export const STAIR_MATERIALS = ["stone", "wood"] as const;
 export type StairMaterial = (typeof STAIR_MATERIALS)[number];
-/** Para onde vai a escada solta (sem relevo embaixo), a partir do pé. */
-export type StairExit = "up" | "down";
+/**
+ * Para onde vai a escada solta (sem relevo embaixo), a partir do pé: some subindo (`up`) ou descendo (`down`) para
+ * outra cena, ou chega a um piso alto desenhado neste mapa (`landing`: a passarela da muralha). As de mão e em
+ * caracol tratam `landing` como `up`.
+ */
+export const STAIR_EXITS = ["up", "down", "landing"] as const;
+export type StairExit = (typeof STAIR_EXITS)[number];
 
 export interface Stair {
   id: string;
@@ -64,6 +69,8 @@ export const STAIR_MIN_LANDING = 0.3;
 export const STAIR_LOOSE_BELOW = 0.25;
 /** Comprimento de um degrau da escada solta (casas). */
 const LOOSE_STEP = 0.4;
+/** Fundo (casas) do patamar no alto da escada solta que encosta num piso. */
+const TOP_LANDING = 0.5;
 /** Amostragem do chão ao longo da linha (casas); inclinação mínima de um lance (níveis por casa). */
 const SAMPLE = 0.02;
 const MIN_SLOPE = 0.05;
@@ -223,7 +230,7 @@ function flightGroups(flight: StairSegment, heights: number[]): StairSegment[] {
  * Perfil da escada: lances e patamares cobrindo o caminho de ponta a ponta. No relevo, segue o chão: cada trecho que
  * sobe ou desce (sem trocar de sentido; buracos curtos emendam) vira um lance de degraus iguais, com pelo menos
  * `STAIR_FLIGHT_PER_LEVEL` casas por nível, crescendo igual dos dois lados; o resto é patamar. Solta: um lance só, do
- * chão no pé até um nível acima (`up`) ou abaixo (`down`).
+ * chão no pé até um nível acima (`up`, `landing`) ou abaixo (`down`); com `landing`, um patamar no alto.
  */
 export function stairProfile(path: StairPath, groundAt: (x: number, y: number) => number, exit: StairExit): StairSegment[] {
   const { length } = path;
@@ -231,7 +238,11 @@ export function stairProfile(path: StairPath, groundAt: (x: number, y: number) =
   const heights = sampleGround(path, groundAt);
   if (Math.max(...heights) - Math.min(...heights) < STAIR_LOOSE_BELOW) {
     const base = heights[0];
-    return [{ from: 0, to: length, fromLevel: base, toLevel: base + (exit === "up" ? 1 : -1), steps: Math.max(2, Math.round(length / LOOSE_STEP)) }];
+    const top = base + (exit === "down" ? -1 : 1);
+    const landing = exit === "landing" && length >= TOP_LANDING + 2 * LOOSE_STEP ? TOP_LANDING : 0;
+    const climb = length - landing;
+    const flight: StairSegment = { from: 0, to: climb, fromLevel: base, toLevel: top, steps: Math.max(2, Math.round(climb / LOOSE_STEP)) };
+    return landing > 0 ? [flight, { from: climb, to: length, fromLevel: top, toLevel: top, steps: 0 }] : [flight];
   }
   const count = heights.length - 1;
   // Trechos inclinados [primeira, última amostra), cada um num sentido só.

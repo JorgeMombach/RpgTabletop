@@ -1341,7 +1341,9 @@ export const es: Partial<Messages> = {
   "stair.exit": "Sentido",
   "stair.up": "Sube",
   "stair.down": "Baja",
-  "stair.exitTip": "Hacia dónde va la escalera suelta, desde el pie. En el relieve decide la altura del suelo.",
+  "stair.landing": "Llega",
+  "stair.exitTip":
+    "Hacia dónde va la escalera suelta, desde el pie. Llega: alcanza un piso alto de este mapa, como el adarve de la muralla. En el relieve decide la altura del suelo.",
   "stair.undoTip": "Deshace lo último que hiciste con escaleras (Ctrl+Z)",
   "stair.remove": "Borrar escalera",
   "stair.hintPath":

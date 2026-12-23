@@ -1335,7 +1335,9 @@ export const en: Partial<Messages> = {
   "stair.exit": "Direction",
   "stair.up": "Up",
   "stair.down": "Down",
-  "stair.exitTip": "Where a loose stair goes, starting from its foot. On relief, the ground height decides.",
+  "stair.landing": "Meets floor",
+  "stair.exitTip":
+    "Where a loose stair goes, starting from its foot. Meets floor: it reaches a raised floor on this map, like a wall walk. On relief, the ground height decides.",
   "stair.undoTip": "Undo the last stair change you made (Ctrl+Z)",
   "stair.remove": "Delete stairs",
   "stair.hintPath":

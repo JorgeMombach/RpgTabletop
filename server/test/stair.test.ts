@@ -156,6 +156,17 @@ describe("escada: perfil", () => {
     assert.equal(short[0].steps, 2);
   });
 
+  it("solta que encosta: sobe até um patamar no alto, que cobre o caminho até a ponta", () => {
+    const flat = () => 0;
+    const [flight, landing, ...rest] = stairProfile(stairPath(points([0, 0], [4, 0])), flat, "landing");
+    assert.deepEqual(rest, []);
+    assert.deepEqual([flight.from, flight.fromLevel, flight.toLevel, flight.to], [0, 0, 1, landing.from]);
+    assert.deepEqual([landing.to, landing.fromLevel, landing.toLevel, landing.steps], [4, 1, 1, 0]);
+    assert.ok(landing.to - landing.from >= 0.3 && flight.steps >= 2);
+    // curta demais para o patamar: só o lance
+    assert.equal(stairProfile(stairPath(points([0, 0], [0.5, 0])), flat, "landing").length, 1);
+  });
+
   it("variação de 0,2 nível: solta; de 0,3: segue o relevo", () => {
     const path = stairPath(points([0, 0], [10, 0]));
     assert.equal(

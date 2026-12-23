@@ -185,11 +185,11 @@ export function buildCityWall(options: CityWallOptions): CityWall {
       shape: "path",
       points: [
         { x: roundToCent(xAt(base - options.stairLength)), y: stairMiddle },
-        { x: roundToCent(xAt(base - 0.15)), y: stairMiddle },
+        { x: roundToCent(xAt(base)), y: stairMiddle },
       ],
       width: STAIR_WIDTH,
       material: "stone",
-      exit: "up",
+      exit: "landing",
     });
     stairRects.push(rectAt(base - options.stairLength - 1, base, spanRow(gateTower, gateTower + STAIR_LANDING), STAIR_LANDING));
   }

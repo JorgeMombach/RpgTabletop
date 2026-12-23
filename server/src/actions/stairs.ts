@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
   LIMITS,
+  STAIR_EXITS,
   STAIR_MATERIALS,
   STAIR_SHAPES,
   stairPath,
@@ -21,7 +22,7 @@ const newId = () => randomBytes(6).toString("base64url");
 const isShape = (raw: unknown): raw is StairShape => STAIR_SHAPES.some((shape) => shape === raw);
 const isMaterial = (raw: unknown): raw is StairMaterial => STAIR_MATERIALS.some((material) => material === raw);
 const isWidth = (raw: unknown): raw is BridgeWidth => raw === 1 || raw === 2 || raw === 3;
-const isExit = (raw: unknown): raw is Stair["exit"] => raw === "up" || raw === "down";
+const isExit = (raw: unknown): raw is Stair["exit"] => STAIR_EXITS.some((exit) => exit === raw);
 
 /** Ponto da escada em casas, em centésimos. */
 function pointOf(raw: unknown): LightPoint {

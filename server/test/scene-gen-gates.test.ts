@@ -238,7 +238,19 @@ describe("gerador de cena: portões da cidade", () => {
         const thick = (scene: GeneratedScene) => scene.walls.filter((wall) => wall.style === "rampart").length;
         assert.deepEqual([thick(plain), thick(walkway), thick(fortified)], [2, 0, 0], label);
         assert.deepEqual([plain.stairs.length, walkway.stairs.length, fortified.stairs.length], [0, 2, 2], label);
-        for (const stair of walkway.stairs) assert.deepEqual([stair.exit, stair.material, stair.shape], ["up", "stone", "path"]);
+        for (const stair of walkway.stairs) {
+          assert.deepEqual([stair.exit, stair.material, stair.shape], ["landing", "stone", "path"]);
+          // o alto encosta na parede de dentro: nenhuma faixa de terra entre o último degrau e a porta
+          const top = stair.points[stair.points.length - 1];
+          const door = walkway.walls.find(
+            (wall) =>
+              wall.door &&
+              wall.from.col === wall.to.col &&
+              Math.abs(wall.from.col - top.x) < 0.01 &&
+              Math.abs((wall.from.row + wall.to.row) / 2 - top.y) < 1.01,
+          );
+          assert.ok(door, `escada longe da porta em ${label}`);
+        }
         const braziers = (scene: GeneratedScene) => scene.torches.filter((torch) => torch.style === "brazier").length;
         const towers = 2 + (size === "small" ? 0 : size === "medium" ? 2 : 4);
         assert.deepEqual([braziers(plain), braziers(walkway), braziers(fortified)], [2, 2, towers], label);
