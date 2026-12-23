@@ -80,6 +80,9 @@ export const PROP_LABEL: Record<PropKind, MessageKey> = {
   kitchenStove: "props.kitchenStove",
   kitchenTable: "props.kitchenTable",
   tableware: "props.tableware",
+  cactus: "props.cactus",
+  dryBush: "props.dryBush",
+  carcass: "props.carcass",
 };
 
 /** Centro do objeto em pixels do mapa. */

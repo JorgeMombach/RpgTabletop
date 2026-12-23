@@ -71,6 +71,10 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   kitchenTable: 1.7,
   // a louça da mesa comprida vai de ponta a ponta, mais a subida até o tampo
   tableware: 1.6,
+  // 2.20 (B-68), deserto (docs/design/objetos-deserto-teste.html)
+  cactus: 1.25,
+  dryBush: 0.85,
+  carcass: 1.7,
 };
 
 /**
@@ -141,6 +145,10 @@ export const PROP_CAST: Record<PropKind, number> = {
   kitchenStove: 1.9,
   kitchenTable: 1.6,
   tableware: 1.3,
+  // 2.20 (B-68), deserto
+  cactus: 1.7,
+  dryBush: 0.45,
+  carcass: 1.0,
 };
 
 /**
@@ -466,6 +474,9 @@ export const UPRIGHT_KINDS = [
   "kitchenStove",
   "kitchenTable",
   "tableware",
+  // 2.20 (B-68): deserto (o arbusto seco é visto de cima, como o verde)
+  "cactus",
+  "carcass",
 ] as const satisfies readonly PropKind[];
 export type UprightKind = (typeof UPRIGHT_KINDS)[number];
 const UPRIGHT_SET: ReadonlySet<PropKind> = new Set<PropKind>(UPRIGHT_KINDS);
