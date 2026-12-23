@@ -213,7 +213,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** o `Collapse` do Mantine usa `Activity`: painel recolhido não atualiza o conteúdo até abrir, e o tempo de abrir muda com a altura; por isso `flashRow` (`Panel.tsx`) espera a linha caber no painel. O typecheck do servidor não tem DOM: o que `gameNames.ts` importa tem que ser só dado (`propLabels.ts`, `terrainLabels.ts`, `i18n/pt-BR`, nunca `i18n`).
   - **Ficou de fora:** tochas, baús, pontes, escadas e estilos de parede (outras ferramentas, não pedidas no item) e o catálogo SRD (vem do servidor à parte; a busca só acha o que está no bestiário do mestre).
 
-### B-74 — Mapa do mundo: trocar a imagem sem perder os marcadores (P) · pronto para fazer
+### B-74 — Mapa do mundo: trocar a imagem sem perder os marcadores (P) · em andamento
 - **Por quê (dono, 2026-12-23):** quem usa o próprio mapa como mundo (*Usar meu mapa*, B-36) e atualiza o desenho hoje precisa criar outro mundo e refazer nomes, lugares e marcadores.
 - **Proposta:** botão *Trocar imagem* na janela *Mapa do mundo*, só para o mestre e só em mundo feito de imagem. Fica a mesma cena, com nomes, lugares, marcadores, ligações, estilo e o que os jogadores podem abrir.
 - **A decidir no começo:** imagem de outro formato muda o tamanho do mundo. Sugestão: cada item fica na mesma posição proporcional (o que estava no meio continua no meio), com aviso antes; decidir também o que acontece com névoa e tokens da cena.
