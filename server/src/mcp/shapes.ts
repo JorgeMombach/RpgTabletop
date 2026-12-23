@@ -239,6 +239,18 @@ export function eachInside(field: ShapeField, margin: number, visit: (i: number,
   }
 }
 
+/** As casas com o meio dentro da forma, como [coluna, linha]. */
+export function cellsInShape(field: ShapeField): [number, number][] {
+  const cells: [number, number][] = [];
+  const last = (start: number, size: number) => Math.ceil((start + size) / TERRAIN_FINE);
+  for (let row = Math.floor(field.top / TERRAIN_FINE); row < last(field.top, field.height); row++) {
+    for (let col = Math.floor(field.left / TERRAIN_FINE); col < last(field.left, field.width); col++) {
+      if (insideShape(field, col + 0.5, row + 0.5)) cells.push([col, row]);
+    }
+  }
+  return cells;
+}
+
 /** O lugar (casas) está dentro da forma? */
 export function insideShape(field: ShapeField, col: number, row: number): boolean {
   const column = Math.round(col * TERRAIN_FINE) - field.left;

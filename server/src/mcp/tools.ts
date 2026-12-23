@@ -7,7 +7,7 @@ import { sceneArea, type CellArea } from "./ground";
 import { GUIDE_TOPICS, guideText, INSTRUCTIONS } from "./guide";
 import { drawPlan } from "./plan";
 import { registerEditTools } from "./editTools";
-import { listPieces } from "./pieces";
+import { listPieces } from "./remove";
 import { PREVIEW_APP, previewAppPage, type Previews } from "./preview";
 import { refuse } from "./refuse";
 import { blankAiScene, contentOf, copyAiScene, generateAiScene, LEVEL_NAMES, requireAiScene } from "./scenes";
@@ -85,7 +85,7 @@ export function createMcpServer(table: McpTable, version: string, { previews, pr
     {
       title: "Guia",
       description:
-        "Como montar cenas e o que existe no app. Comece por interview (roteiro da conversa). generator: tipos de cena do gerador e níveis; props: objetos, luzes e casas; ground: terrenos, pisos, paredes e climas.",
+        "Como montar cenas e o que existe no app. Comece por interview (roteiro da conversa). generator: tipos de cena do gerador e níveis; props: objetos, luzes e casas; ground: terrenos, pisos, efeitos e climas; building: cômodos, paredes, pontes, escadas, navios e baús.",
       inputSchema: z.object({ topic: z.enum(GUIDE_TOPICS) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

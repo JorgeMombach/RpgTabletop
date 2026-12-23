@@ -14,8 +14,26 @@ import { contentOf, requireAiScene } from "./scenes";
  * mudaram. Cada chamada é um passo de desfazer, só em memória.
  */
 
-/** O que a IA pode mudar: o mapa. Criaturas, névoa, baús, efeitos e anotações são da mesa. */
-const LAYERS = ["terrain", "relief", "floors", "walls", "torches", "props", "bridges", "ships", "houses", "stairs", "currents", "weather"] as const;
+/**
+ * O que a IA pode mudar: o mapa. Criaturas, névoa e anotações são da mesa. Camada que faltar aqui perde a mudança da
+ * IA sem aviso. Baús e efeitos só têm porta de entrada para pôr baú vazio e pintar o chão (`pieces.ts`, `paint.ts`).
+ */
+const LAYERS = [
+  "terrain",
+  "relief",
+  "floors",
+  "walls",
+  "torches",
+  "props",
+  "bridges",
+  "ships",
+  "houses",
+  "stairs",
+  "currents",
+  "chests",
+  "effects",
+  "weather",
+] as const;
 type Layer = (typeof LAYERS)[number];
 type MapLayers = Partial<Pick<StoredScene, Layer>>;
 

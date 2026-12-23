@@ -146,7 +146,7 @@ describe("MCP: criar e ver cena", () => {
     const { tools } = await ai.listTools();
     assert.deepEqual(
       tools.map((tool) => tool.name),
-      ["guide", "list_scenes", "create_scene", "view_scene", "paint", "place", "scatter", "remove", "set_weather", "undo"],
+      ["guide", "list_scenes", "create_scene", "view_scene", "paint", "build", "place", "scatter", "remove", "set_weather", "undo"],
     );
   });
 

@@ -62,6 +62,8 @@ export function sceneArea(content: StoredScene): CellArea {
     include(wall.from.col, wall.from.row);
     include(wall.to.col, wall.to.row);
   }
+  for (const point of [...content.bridges.flatMap(({ from, to }) => [from, to]), ...content.stairs.flatMap(({ points }) => points)]) include(point.x, point.y);
+  for (const chest of content.chests) include(chest.col + 1, chest.row + 1);
   if (cols.length === 0) return { col: 0, row: 0, cols: 30, rows: 20 };
   const left = Math.floor(Math.min(...cols));
   const top = Math.floor(Math.min(...rows));

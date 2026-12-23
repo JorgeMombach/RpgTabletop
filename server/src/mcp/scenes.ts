@@ -97,11 +97,16 @@ export function blankAiScene(store: Store, name: string, input: BlankInput): Sce
   return addAiScene(store, sceneName(name), content);
 }
 
-/** Cópia do mapa de uma cena. Só o mapa: criaturas, baús, efeitos, anotações e névoa explorada são da mesa e ficam de fora. */
+/**
+ * Cópia do mapa de uma cena. Só o mapa: criaturas, baús, efeitos, anotações e névoa explorada são da mesa e ficam de
+ * fora. De uma cena da própria IA vão também os efeitos pintados e os baús, vazios e fechados.
+ */
 export function copyAiScene(store: Store, name: string, sourceId: string): Scene {
   requireSceneRoom(store);
-  const source = contentOf(store, findScene(store, sourceId));
-  const content = structuredClone(source);
-  const mapOnly: StoredScene = { ...content, mobs: [], npcs: [], effects: [], drawings: [], chests: [], fog: emptyFog(), allyPos: {} };
+  const source = findScene(store, sourceId);
+  const content = structuredClone(contentOf(store, source));
+  const effects = source.ai ? content.effects.filter((effect) => effect.cells) : [];
+  const chests = source.ai ? content.chests.map(({ opened: _opened, ...chest }) => ({ ...chest, loot: [] })) : [];
+  const mapOnly: StoredScene = { ...content, mobs: [], npcs: [], effects, drawings: [], chests, fog: emptyFog(), allyPos: {} };
   return addAiScene(store, sceneName(name), mapOnly);
 }

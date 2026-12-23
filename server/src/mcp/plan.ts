@@ -1,8 +1,10 @@
 import {
+  EFFECT_PRESETS,
   FLOOR_MATERIALS,
   houseCorners,
   PROP_CATEGORY,
   PROP_DEFAULTS,
+  seeThrough,
   shipOutline,
   TERRAIN_FINE,
   TERRAINS,
@@ -68,9 +70,12 @@ const HULL: Rgb = [120, 82, 50];
 const BRIDGE: Rgb = [186, 148, 100];
 const STAIR: Rgb = [224, 214, 190];
 const WALL: Rgb = [26, 23, 21];
+/** Cerca, grade, sebe: marcam o limite e deixam ver. */
+const FENCE: Rgb = [104, 74, 48];
 const DOOR: Rgb = [236, 170, 60];
 const WINDOW: Rgb = [140, 206, 226];
 const LIGHT: Rgb = [255, 214, 84];
+const CHEST: Rgb = [250, 196, 40];
 const CURRENT: Rgb = [170, 214, 236];
 const EDGE: Rgb = [40, 26, 18];
 const MARGIN: Rgb = [24, 21, 20];
@@ -198,6 +203,11 @@ class Canvas {
   }
 }
 
+function hexColor(hex: string): Rgb {
+  const channel = (start: number) => parseInt(hex.slice(start, start + 2), 16);
+  return [channel(1), channel(3), channel(5)];
+}
+
 /** A cor do chão em cada ponto fino: terrenos misturados pelo peso, piso por cima, relevo clareando e a borda do degrau escura. */
 function groundColor(ground: GroundSample, point: number): Rgb {
   const mixed: [number, number, number] = [0, 0, 0];
@@ -241,6 +251,14 @@ export function drawPlan(content: StoredScene, area: CellArea): { png: Buffer; w
     canvas.square(RULER + (point % ground.width) * dot, RULER + Math.floor(point / ground.width) * dot, dot, groundColor(ground, point));
   }
 
+  // só a pintura do mapa; magia de personagem é da mesa
+  for (const { cells = [], preset } of content.effects) {
+    const color = hexColor(EFFECT_PRESETS[preset].color);
+    for (let index = 0; index + 1 < cells.length; index += 2) {
+      const corner = at(cells[index], cells[index + 1]);
+      canvas.rect(corner.x, corner.y, cell, cell, color, 0.6);
+    }
+  }
   for (const { points } of content.currents) {
     for (let index = 0; index + 3 < points.length; index += 2) {
       canvas.line(at(points[index], points[index + 1]), at(points[index + 2], points[index + 3]), 2, CURRENT, 0.7);
@@ -251,12 +269,18 @@ export function drawPlan(content: StoredScene, area: CellArea): { png: Buffer; w
   for (const bridge of content.bridges) canvas.line(at(bridge.from.x, bridge.from.y), at(bridge.to.x, bridge.to.y), bridge.width * cell, BRIDGE);
   for (const stair of content.stairs) {
     const [first, ...rest] = stair.points;
+    if (stair.shape === "spiral") {
+      canvas.disc(at(first.x, first.y), (stair.width * cell) / 2, STAIR, 0.9);
+      canvas.disc(at(first.x, first.y), Math.max(2, cell * 0.12), EDGE);
+      continue;
+    }
     let previous = first;
     for (const next of rest) {
       canvas.line(at(previous.x, previous.y), at(next.x, next.y), stair.width * cell, STAIR, 0.9);
       previous = next;
     }
-    if (rest.length === 0 && first) canvas.disc(at(first.x, first.y), (stair.width * cell) / 2, STAIR, 0.9);
+    // o ponto escuro marca o topo
+    canvas.disc(at(previous.x, previous.y), Math.max(2, cell * 0.2), EDGE);
   }
   for (const ship of content.ships) {
     canvas.polygon(
@@ -272,8 +296,15 @@ export function drawPlan(content: StoredScene, area: CellArea): { png: Buffer; w
     else canvas.disc(at(prop.col, prop.row), Math.max(2, foot * prop.size * cell), CATEGORY_COLOR[PROP_CATEGORY[prop.kind]]);
   }
   for (const wall of content.walls) {
-    const color = wall.door ? DOOR : wall.window ? WINDOW : WALL;
+    const color = wall.door ? DOOR : wall.window ? WINDOW : seeThrough(wall.style) ? FENCE : WALL;
     canvas.line(at(wall.from.col, wall.from.row), at(wall.to.col, wall.to.row), Math.max(3, cell * 0.22), color);
+  }
+  for (const chest of content.chests) {
+    const side = Math.max(4, Math.round(cell * 0.7));
+    const corner = at(chest.col + 0.5, chest.row + 0.5);
+    const [left, top] = [Math.round(corner.x - side / 2), Math.round(corner.y - side / 2)];
+    canvas.rect(left, top, side, side, EDGE);
+    canvas.rect(left + 1, top + 1, side - 2, side - 2, CHEST);
   }
   for (const torch of content.torches) canvas.disc(at(torch.col, torch.row), Math.max(3, cell * 0.2), LIGHT);
   for (const house of content.houses) {

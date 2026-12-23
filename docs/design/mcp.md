@@ -81,10 +81,12 @@ A chave nunca vai no endereço, no log, no arquivo de sessão, no estado enviado
 | **Só o mapa, em cenas da IA (recomendada)** | Cobre o pedido; a mesa fica fora do alcance |
 | Só devolver um arquivo de cena | Seguro, mas o mestre importaria a cada ajuste |
 
-- **Entra:** moldura, terreno, relevo, piso, água e correnteza, objetos, casas de telhado, luzes, clima; depois paredes, portas, escadas e pontes.
-- **Fica fora:** combatentes, vida, iniciativa, dados, log, chat, diário, baús, som, névoa, jogadores, regras, salvar e carregar, apagar e abrir cena.
+- **Entra:** moldura, terreno, relevo, piso, água e correnteza, objetos, casas de telhado, luzes, clima, paredes, portas, janelas, escadas, pontes, navios, baús vazios e efeitos pintados.
+- **Fica fora:** combatentes, vida, iniciativa, dados, log, chat, diário, o que há nos baús, magias em campo, som, névoa, jogadores, regras, salvar e carregar, apagar e abrir cena.
 - **Cena pronta não se estraga:** a IA só altera cena que ela criou. Para partir de uma do mestre, ela faz uma **cópia**. O servidor confere; não é só instrução.
-- **Tudo do mapa entra.** O dono pediu a ferramenta de criação inteira: terrenos, montanhas, dunas, píeres, barcos, casas, paredes, portas, janelas, escadas, pontes, objetos, luzes, baús (vazios; o loot é do mestre) e efeitos pintados no chão. Um teste confere que toda ação de criação de mapa tem ferramenta ou está numa lista do que fica fora, com o motivo.
+- **Tudo do mapa entra.** O dono pediu a ferramenta de criação inteira: terrenos, montanhas, dunas, píeres, barcos, casas, paredes, portas, janelas, escadas, pontes, objetos, luzes, baús (vazios; o loot é do mestre) e efeitos pintados no chão. Um teste (`mcp-build.test.ts`) confere que toda ação de criação de mapa tem ferramenta ou está numa lista do que fica fora, com o motivo, e que as ferramentas usam mesmo as ações que dizem.
+- **Baú:** a IA põe vazio, move e tira só enquanto está vazio e fechado. Ela não vê o nome nem o que há dentro. Cópia de uma cena da IA leva os baús vazios, para não duplicar tesouro.
+- **Efeito:** só a pintura do mapa, sem dano nem duração. Magia posta por alguém ela não vê nem tira.
 - **Monstros, no futuro.** O dono quer criar monstros pelo MCP um dia; fica fora agora, e nada aqui impede.
 - **Abrir é do mestre.** A IA nunca troca a cena que os jogadores veem.
 - **Cena da IA já aberta:** pode continuar ajustando ("mais árvores"), menos em combate.
@@ -111,18 +113,20 @@ Nomes e valores em inglês, iguais aos ids do jogo (`pine`, `thatch`); descriç�
 
 | Ferramenta | Entrada | Saída |
 |---|---|---|
-| `guide` | `topic`: `interview`, `props`, `ground`, `generator` | O roteiro ou a parte pedida do catálogo |
+| `guide` | `topic`: `interview`, `props`, `ground`, `generator`, `building` | O roteiro ou a parte pedida do catálogo |
 | `list_scenes` | (nada) | Id, nome, tamanho, se está aberta, se a IA pode editar |
 | `create_scene` | `name` e um começo: `generator` (tipo, tamanho, níveis pelo nome, semente opcional), `blank` (casas, terreno, moldura) ou `copyOf` | Id, resumo, semente |
 | `view_scene` | `scene`, `area?`, `image?` | Resumo em texto e planta em PNG; com `area`, só aquele pedaço, com o id de cada peça |
-| `paint` | `scene` e `strokes`: `layer` (`terrain`, `floor`, `relief`, `dunes`), `material` ou `level`, `shape` (`path` com largura, `rect`, `ellipse` ou `polygon`), `slope?` (montanha em degraus), `flows?`, `clearProps?` | O que mudou |
-| `place` | `scene`, `props`, `houses`, `lights` com lugar exato, e `move` (id e quanto andar, girar ou crescer) | Ids; as recusadas, com o motivo |
+| `paint` | `scene` e `strokes`: `layer` (`terrain`, `floor`, `relief`, `dunes`, `effect`), `material` ou `level`, `shape` (`path` com largura, `rect`, `ellipse` ou `polygon`), `slope?` (montanha em degraus), `flows?`, `clearProps?` | O que mudou |
+| `build` | `scene`, `rooms` (dois cantos, desenho, piso, portas e janelas por lado), `walls` (cantos ligados), `doors`, `windows` e `gaps` (vãos) em parede que já existe, `change` (desenho, aberta, trancada, secreta, `fill` vira parede) | O que foi construído, com os ids das portas e janelas |
+| `place` | `scene`, `props`, `houses`, `lights`, `bridges`, `stairs`, `ships`, `chests` com lugar exato, e `move` (id e quanto andar, girar ou crescer; vale para portas e janelas) | Ids; as recusadas, com o motivo |
 | `scatter` | `scene`, `area?`, `kinds` com peso, `count`, `gap`, `on` e `avoid` (terrenos), `onFloor`, `seed` | Quantos couberam e a semente |
 | `remove` | `scene`, por `ids` ou por `kinds` (com `area`, só ali) | Quantos saíram |
 | `set_weather` | `scene`, `weather`, `intensity`, `wind`, `moon`, `indoor` | Como ficou |
 | `undo` | `scene`, `steps?` | O que voltou |
 
 - `flows: true` num caminho de água cria também a linha de correnteza; `clearProps` tira as árvores do leito.
+- `build` é tudo ou nada: casa sem a porta não serve. Cômodos encostados dividem a parede, com as portas que ela já tem; a porta cai em casas inteiras na parede mais perto (até 1 casa) e herda o desenho dela. Mover uma porta fecha o lugar antigo.
 - `scatter` sorteia no servidor com semente e já desvia de água, paredes, casas e outros objetos. A IA não gasta tokens escrevendo 200 coordenadas.
 - Escrita responde com texto curto e quanto resta de cada limite, mais a planta (seção 5).
 - Recusa volta como erro da ferramenta, com a mesma frase do app ("Fora da moldura."), para a IA corrigir.
@@ -262,7 +266,7 @@ scatter { scene: "c1", area: { rect: [44,12,60,32] }, kinds: { pine: 3, tree: 2,
 **O que falta no app para este pedido:**
 
 - **Cachoeira.** Não há água caindo: o relevo só interrompe o rio com o penhasco. Desenhar a queda é trabalho do mapa (`agua.md` e `relevo.md` já a deixam de fora) e pede item próprio.
-- **Casinha em que se entra**, fora do gerador: precisa das paredes da fase 4. Na fase 2, só a de telhado. O B-77 pode mudar o que o telhado tapa; `place` acompanha a ação `house:add`.
+- **Casinha em que se entra**, fora do gerador: feita com `build` desde a fase 4; `place` põe a de telhado. O B-77 pode mudar o que o telhado tapa; `place` acompanha a ação `house:add`.
 
 ## 10. O que o protótipo mostrou
 
@@ -290,7 +294,7 @@ Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 | 1 | Base: porta local, chave, conferências, cena de rascunho; `guide`, `list_scenes`, `create_scene`, `view_scene` com planta | M |
 | 2 | Ao ar livre: `paint` (terreno, água, relevo, dunas, piso, píer), `place` (objetos, casas de telhado, luzes), `scatter`, `remove`, `set_weather`, `undo`; a conversa de exemplo de ponta a ponta | M |
 | 3 | Usar sem terminal: tela *Conectar uma IA*, prévia na conversa (MCP Apps e link), `.mcpb`, README, roteiro ajustado com uma IA real (inclui foto de inspiração) | G |
-| 4 | O resto da criação: paredes, portas, janelas, cômodos, escadas, pontes, navios, baús, efeitos | M |
+| 4 (feita) | O resto da criação: paredes, portas, janelas, cômodos, escadas, pontes, navios, baús, efeitos | M |
 | 5 | Desenho de verdade: foto da cena na prévia da conversa | M |
 | 6 | Plugin do Claude Code com o atalho de criar cena | P |
 

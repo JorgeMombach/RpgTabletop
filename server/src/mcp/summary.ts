@@ -1,4 +1,18 @@
-import { FLOOR_MATERIALS, houseCorners, isWaterTerrain, LIMITS, TERRAIN_FINE, TERRAINS, type PropKind, type Scene, type StoredScene } from "@rpg/shared";
+import {
+  FLOOR_MATERIALS,
+  houseCorners,
+  isWaterTerrain,
+  LIMITS,
+  propClearance,
+  shipAt,
+  shipEnds,
+  TERRAIN_FINE,
+  TERRAINS,
+  touchesWall,
+  type PropKind,
+  type Scene,
+  type StoredScene,
+} from "@rpg/shared";
 import { sampleGround, sceneArea, type CellArea, type GroundSample } from "./ground";
 import { propsUnder } from "./pieces";
 
@@ -64,10 +78,24 @@ function warnings(content: StoredScene, ground: GroundSample, area: CellArea): s
   };
   // piso sobre a água é píer: ali pode
   const isWet = (point: number) => point >= 0 && ground.main[point] > 0 && isWaterTerrain(TERRAINS[ground.main[point] - 1]) && ground.floor[point] === 0;
-  const inWater = content.props.filter((prop) => !FLOATS.has(prop.kind) && isWet(pointAt(prop.col, prop.row)));
+  const onDeck = (col: number, row: number) => shipAt(content.ships, { x: col, y: row }) !== null;
+  const inWater = content.props.filter((prop) => !FLOATS.has(prop.kind) && isWet(pointAt(prop.col, prop.row)) && !onDeck(prop.col, prop.row));
   if (inWater.length > 0) {
     const examples = inWater.slice(0, EXAMPLES).map((prop) => `${prop.kind} em ${place(prop.col, prop.row)}`);
     found.push(`${inWater.length} objeto(s) dentro d'água: ${examples.join("; ")}${inWater.length > EXAMPLES ? "; ..." : ""}`);
+  }
+  const onWall = content.props.filter((prop) => touchesWall({ x: prop.col, y: prop.row }, propClearance(prop.kind, prop.size), content.walls));
+  if (onWall.length > 0) {
+    const examples = onWall.slice(0, EXAMPLES).map((prop) => `${prop.kind} em ${place(prop.col, prop.row)}`);
+    found.push(`${onWall.length} objeto(s) em cima de parede: ${examples.join("; ")}${onWall.length > EXAMPLES ? "; ..." : ""}`);
+  }
+  for (const ship of content.ships) {
+    const hull = [{ x: ship.col, y: ship.row }, ...shipEnds(ship)].map(({ x, y }) => pointAt(x, y)).filter((point) => point >= 0);
+    if (!hull.every(isWet)) found.push(`navio ${ship.id} em ${place(ship.col, ship.row)} não está todo na água.`);
+  }
+  for (const chest of content.chests) {
+    const [col, row] = [chest.col + 0.5, chest.row + 0.5];
+    if (isWet(pointAt(col, row)) && !onDeck(col, row)) found.push(`baú ${chest.id} na casa ${place(chest.col, chest.row)} está dentro d'água.`);
   }
   for (const house of content.houses) {
     const label = `casa ${house.id} em ${place(house.col, house.row)}`;
@@ -126,10 +154,18 @@ export function summarize(scene: Scene, content: StoredScene, onTable: boolean):
     "Pontes",
     content.bridges.map((bridge) => `${bridge.id} ${bridge.kind} de ${place(bridge.from.x, bridge.from.y)} a ${place(bridge.to.x, bridge.to.y)}`).join("; "),
   );
-  add("Escadas", content.stairs.length > 0 ? String(content.stairs.length) : "");
+  add("Escadas", content.stairs.map(({ id, shape, points }) => `${id} ${shape} a partir de ${place(points[0].x, points[0].y)}`).join("; "));
   const doors = content.walls.filter((wall) => wall.door).length;
   const windows = content.walls.filter((wall) => wall.window).length;
-  add("Paredes", content.walls.length > 0 ? `${content.walls.length} trechos (${doors} portas, ${windows} janelas)` : "");
+  add(
+    "Paredes",
+    content.walls.length > 0
+      ? `${content.walls.length} trechos (${doors} portas, ${windows} janelas); desenhos: ${countBy(content.walls, (wall) => wall.style ?? "da cena")}`
+      : "",
+  );
+  // o nome do baú e o que tem dentro são do mestre
+  add("Baús", content.chests.map((chest) => `${chest.id} ${chest.style} na casa ${place(chest.col, chest.row)}`).join("; "));
+  add("Efeitos pintados", content.effects.flatMap(({ id, preset, cells }) => (cells ? [`${id} ${preset} em ${cells.length / 2} casas`] : [])).join("; "));
   add(
     "Luzes",
     countBy(content.torches, (torch) => torch.style),

@@ -2,6 +2,7 @@ import {
   chunkKey,
   decodeLayer,
   decodeReliefPoint,
+  EFFECT_PRESETS,
   encodeFloorPoint,
   encodeLayer,
   encodeReliefPoint,
@@ -19,6 +20,7 @@ import {
   TERRAIN_FINE,
   terrainPainter,
   TERRAINS,
+  type EffectPreset,
   type FloorMaterial,
   type FrameClip,
   type TerrainId,
@@ -26,20 +28,22 @@ import {
 import { ActionError } from "../validate";
 import type { SceneDraft } from "./draft";
 import { refuse } from "./refuse";
-import { eachInside, insideShape, shapeField, SOFT_EDGE, type ShapeField, type ShapeInput } from "./shapes";
+import { cellsInShape, eachInside, insideShape, shapeField, SOFT_EDGE, type ShapeField, type ShapeInput } from "./shapes";
 
 /**
  * Pintura da IA (B-69): a forma vira pedaços prontos, entregues às ações `…:restore` do app, que conferem os bytes e os
  * limites. O pincel do app não serve direto: ele só carimba os pontos recebidos, e quem liga um ao outro é o mouse.
  */
 
-export const PAINT_LAYERS = ["terrain", "floor", "relief", "dunes"] as const;
-export const PAINT_MATERIALS = [...new Set([...TERRAINS, ...FLOOR_MATERIALS, "erase"] as const)];
+export const PAINT_LAYERS = ["terrain", "floor", "relief", "dunes", "effect"] as const;
+/** Efeitos que se pintam no chão; `custom` é só uma cor, sem desenho próprio. */
+export const PAINT_EFFECTS = Object.keys(EFFECT_PRESETS).filter((id): id is EffectPreset => id in EFFECT_PRESETS && id !== "custom");
+export const PAINT_MATERIALS = [...new Set([...TERRAINS, ...FLOOR_MATERIALS, ...PAINT_EFFECTS, "erase"] as const)];
 
 export interface PaintStroke {
   layer: (typeof PAINT_LAYERS)[number];
   shape: ShapeInput;
-  material?: TerrainId | FloorMaterial | "erase";
+  material?: TerrainId | FloorMaterial | EffectPreset | "erase";
   /** Nível do relevo ou altura das dunas. */
   level?: number;
   soft?: boolean;
@@ -113,6 +117,17 @@ function addCurrents(draft: SceneDraft, line: readonly { x: number; y: number }[
   return lines.length;
 }
 
+/** Efeito (fogo, gelo, teia…) pela pintura do mestre: casas inteiras, sem conjurador, dano nem duração. */
+function paintEffect(draft: SceneDraft, material: PaintStroke["material"], field: ShapeField): string {
+  const preset = PAINT_EFFECTS.find((id) => id === material);
+  if (!preset && material !== "erase") refuse(`effect precisa de material: ${PAINT_EFFECTS.join(", ")} ou erase.`);
+  const cells = cellsInShape(field);
+  if (cells.length === 0) refuse("Efeito cobre casas inteiras: esta forma não chega ao meio de nenhuma.");
+  if (cells.length > LIMITS.paintCells) refuse(`Efeito grande demais: até ${LIMITS.paintCells} casas.`);
+  draft.act("effect:paint", { cells: cells.flat(), ...(preset ? { preset } : { erase: true }) });
+  return `efeito ${preset ?? "apagado"} em ${cells.length} casa(s)`;
+}
+
 function requireLevel(level: number | undefined, min: number, max: number, layer: string): number {
   if (level === undefined || !Number.isInteger(level) || level < min || level > max) refuse(`${layer} precisa de level: inteiro de ${min} a ${max}.`);
   return level;
@@ -150,6 +165,8 @@ function paintOne(draft: SceneDraft, stroke: PaintStroke): string {
     if (painted === 0 && wet > 0) refuse(`${floor} não vai sobre a água: use plank ou plankWide (píer) ou flagstone (cais).`);
     draft.act("floor:restore", { chunks: patch });
     notes.push(`piso ${floor ?? "apagado"}${wet > 0 ? " (pulou a parte com água)" : ""}`);
+  } else if (layer === "effect") {
+    notes.push(paintEffect(draft, material, field));
   } else {
     const dunes = layer === "dunes";
     const level = dunes ? requireLevel(stroke.level, 0, RELIEF_DUNE.max, "dunes") : requireLevel(stroke.level, RELIEF_LEVELS.min, RELIEF_LEVELS.max, "relief");

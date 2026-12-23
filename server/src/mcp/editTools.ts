@@ -1,4 +1,7 @@
 import {
+  BRIDGE_KINDS,
+  CHEST_STYLES,
+  FLOOR_MATERIALS,
   HOUSE_COVERS,
   HOUSE_MODELS,
   LIMITS,
@@ -6,17 +9,26 @@ import {
   MAP_TORCH_STYLES,
   PROP_KINDS,
   RELIEF_LEVELS,
+  SHIP_KINDS,
+  SHIP_SIZES,
+  STAIR_EXITS,
+  STAIR_MATERIALS,
+  STAIR_SHAPES,
   TERRAINS,
+  WALL_STYLES,
+  WALL_THICKNESS,
   WEATHERS,
   type Scene,
   type WeatherId,
 } from "@rpg/shared";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
+import { build, OPENING_WIDTH, ROOM_SIDES } from "./building";
 import type { SceneDraft } from "./draft";
 import { editScene, UNDO_STEPS, undoScene } from "./edit";
 import { PAINT_LAYERS, PAINT_MATERIALS, paint } from "./paint";
-import { place, remove, REMOVE_GROUPS, scatter, SCATTER_MAX } from "./pieces";
+import { place, scatter, SCATTER_MAX } from "./pieces";
+import { remove, REMOVE_GROUPS } from "./remove";
 import { SHAPE_LIMITS } from "./shapes";
 
 /** Ferramentas que mudam uma cena da IA (B-69, fase 2). */
@@ -48,6 +60,20 @@ const piecePlace = { col: position, row: position };
 const rotation = z.number().min(-360).max(360).optional().describe("Graus, sentido do relógio");
 const propSize = z.number().min(LIMITS.propSize.min).max(LIMITS.propSize.max).optional().describe("Escala; sem ela, a normal do objeto");
 const propKind = z.enum(PROP_KINDS);
+const wallLook = {
+  style: z.enum(WALL_STYLES).optional().describe("Desenho da parede; sem ele, o da cena"),
+  thickness: z.number().min(WALL_THICKNESS.min).max(WALL_THICKNESS.max).optional(),
+};
+const openingWidth = z.number().min(OPENING_WIDTH.min).max(OPENING_WIDTH.max).optional().describe("Casas; padrão 1");
+const doorState = { open: z.boolean().optional(), locked: z.boolean().optional(), secret: z.boolean().optional().describe("Só o mestre vê") };
+const windowState = { closed: z.boolean().optional().describe("Persiana fechada") };
+const onSide = {
+  side: z.enum(ROOM_SIDES).describe("north é em cima"),
+  at: position.optional().describe("Meio do vão: coluna em north e south, linha em east e west; sem ele, o meio do lado"),
+  width: openingWidth,
+};
+const atWall = { at: point.describe("Meio do vão, em cima de uma parede"), width: openingWidth };
+const stripWidth = z.number().int().min(1).max(3).optional().describe("Casas; padrão 2");
 const annotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
 export function registerEditTools(server: McpServer, store: Parameters<typeof editScene>[0], table: EditTable) {
@@ -68,7 +94,7 @@ export function registerEditTools(server: McpServer, store: Parameters<typeof ed
     {
       title: "Pintar o chão",
       description:
-        "Pinta terreno, piso, relevo ou dunas, em passadas aplicadas na ordem. Rio: terrain, water, path com flows. Píer: floor, plank, sobre a água. Monte ou montanha: relief com level e slope. Detalhes em guide ground.",
+        "Pinta terreno, piso, relevo, dunas ou efeitos (fogo, gelo, teia...), em passadas aplicadas na ordem. Rio: terrain, water, path com flows. Píer: floor, plank, sobre a água. Monte ou montanha: relief com level e slope. Detalhes em guide ground.",
       inputSchema: z.object({
         scene: sceneId,
         strokes: z
@@ -76,7 +102,7 @@ export function registerEditTools(server: McpServer, store: Parameters<typeof ed
             z.object({
               layer: z.enum(PAINT_LAYERS),
               shape: shape.describe(SHAPE_NOTE),
-              material: z.enum(PAINT_MATERIALS).optional().describe("terrain e floor; erase apaga"),
+              material: z.enum(PAINT_MATERIALS).optional().describe("terrain, floor e effect; erase apaga. Os de cada um estão em guide ground"),
               level: z
                 .number()
                 .int()
@@ -106,11 +132,81 @@ export function registerEditTools(server: McpServer, store: Parameters<typeof ed
   );
 
   server.registerTool(
+    "build",
+    {
+      title: "Construir",
+      description:
+        "Ergue cômodos (paredes, piso, portas e janelas de uma vez) e paredes soltas, abre portas, janelas e vãos em paredes que já existem, e muda as que há (change, pelo id). Cômodos vizinhos dividem a parede sozinhos. Tudo ou nada. Só interiores e muros: casa vista por cima é place com houses.",
+      inputSchema: z.object({
+        scene: sceneId,
+        rooms: z
+          .array(
+            z.object({
+              from: point.describe("Um canto"),
+              to: point.describe("O canto oposto; use casas inteiras"),
+              ...wallLook,
+              floor: z.enum(FLOOR_MATERIALS).optional(),
+              vertical: z.boolean().optional().describe("Tábuas na vertical"),
+              clearProps: z.boolean().optional().describe("Tira os objetos que estão dentro"),
+              doors: z
+                .array(z.object({ ...onSide, ...doorState }))
+                .max(20)
+                .optional(),
+              windows: z
+                .array(z.object({ ...onSide, ...windowState }))
+                .max(20)
+                .optional(),
+            }),
+          )
+          .max(40)
+          .optional(),
+        walls: z
+          .array(
+            z.object({
+              points: z.array(point).min(2).max(SHAPE_LIMITS.points).describe("Cantos, ligados por paredes retas"),
+              closed: z.boolean().optional().describe("Liga o último ao primeiro"),
+              ...wallLook,
+            }),
+          )
+          .max(40)
+          .optional(),
+        doors: z
+          .array(z.object({ ...atWall, ...doorState }))
+          .max(60)
+          .optional(),
+        windows: z
+          .array(z.object({ ...atWall, ...windowState }))
+          .max(60)
+          .optional(),
+        gaps: z.array(z.object(atWall)).max(60).optional().describe("Passagens sem porta"),
+        change: z
+          .array(
+            z.object({
+              ids: z.array(z.string()).min(1).max(LIMITS.walls),
+              style: z
+                .enum([...WALL_STYLES, "scene"])
+                .optional()
+                .describe("scene = o desenho da cena"),
+              ...doorState,
+              ...windowState,
+              fill: z.boolean().optional().describe("Porta ou janela vira parede"),
+            }),
+          )
+          .max(40)
+          .optional(),
+        image,
+      }),
+      annotations,
+    },
+    ({ scene, image: withImage, ...input }) => change("build", scene, withImage, (draft) => build(draft, input)),
+  );
+
+  server.registerTool(
     "place",
     {
       title: "Colocar e mover peças",
       description:
-        "Põe objetos, casas de telhado e luzes em lugares exatos, e move, gira ou redimensiona peças que já existem (move, pelo id; view_scene com area lista os ids). O que não couber volta com o motivo; o resto vale.",
+        "Põe objetos, casas de telhado, luzes, pontes, escadas, navios e baús vazios em lugares exatos, e move, gira ou redimensiona peças que já existem (move, pelo id; view_scene com area lista os ids). O que não couber volta com o motivo; o resto vale.",
       inputSchema: z.object({
         scene: sceneId,
         props: z
@@ -127,6 +223,56 @@ export function registerEditTools(server: McpServer, store: Parameters<typeof ed
           .max(LIMITS.mapTorches)
           .optional()
           .describe("sconce só junto de uma parede; as outras, fora dela"),
+        bridges: z
+          .array(z.object({ kind: z.enum(BRIDGE_KINDS).optional(), from: point, to: point, width: stripWidth }))
+          .max(LIMITS.bridges)
+          .optional()
+          .describe("De margem a margem, com as pontas em terra"),
+        stairs: z
+          .array(
+            z.object({
+              shape: z.enum(STAIR_SHAPES).optional().describe("path (padrão), spiral ou ladder"),
+              points: z
+                .array(point)
+                .min(2)
+                .max(LIMITS.stairPoints)
+                .describe("Do pé ao topo; spiral: centro e um ponto da borda; ladder: só pé e topo, de 1 a 4 casas"),
+              width: stripWidth,
+              material: z.enum(STAIR_MATERIALS).optional(),
+              exit: z
+                .enum(STAIR_EXITS)
+                .optional()
+                .describe("Em chão plano: some para cima (up), para baixo (down), ou chega a um piso alto (landing). No relevo ela segue o chão"),
+            }),
+          )
+          .max(LIMITS.stairs)
+          .optional(),
+        ships: z
+          .array(
+            z.object({
+              kind: z.enum(SHIP_KINDS),
+              size: z.enum(SHIP_SIZES).optional().describe("galleon só tem large"),
+              ...piecePlace,
+              rotation,
+              rigging: z.boolean().optional().describe("false = sem mastros e velas"),
+            }),
+          )
+          .max(LIMITS.ships)
+          .optional()
+          .describe("Lugar do meio do casco; giro 0 = proa para a direita"),
+        chests: z
+          .array(
+            z.object({
+              style: z.enum(CHEST_STYLES),
+              ...piecePlace,
+              name: z.string().min(1).max(LIMITS.chestName).optional(),
+              locked: z.boolean().optional(),
+              hidden: z.boolean().optional().describe("Só o mestre vê"),
+            }),
+          )
+          .max(LIMITS.chests)
+          .optional()
+          .describe("A casa do baú. Vai vazio: o que tem dentro é o mestre que põe"),
         move: z
           .array(
             z.object({
@@ -178,7 +324,8 @@ export function registerEditTools(server: McpServer, store: Parameters<typeof ed
     "remove",
     {
       title: "Tirar peças",
-      description: "Tira peças pelos ids, ou por tipo (kinds), na cena toda ou só numa area. Chão se apaga com paint e material erase.",
+      description:
+        "Tira peças pelos ids, ou por tipo (kinds), na cena toda ou só numa area. walls leva as portas e janelas junto. Chão se apaga com paint e material erase.",
       inputSchema: z.object({
         scene: sceneId,
         ids: z.array(z.string()).min(1).max(LIMITS.props).optional(),
