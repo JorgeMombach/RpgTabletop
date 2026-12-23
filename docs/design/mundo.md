@@ -165,7 +165,7 @@ Foram três rodadas do Ilustrado e uma do Pergaminho. Numa das três, o arraste 
 2. **Desenho no mapa e janela (feita, 2026-12-23)** com prévia, no estilo escolhido, e o botão *Mapa do mundo* do jogador. Já dá para usar, com os nomes sugeridos.
 3. **Edição (feita, 2026-12-23):** nomes, lugares e marcadores (criar, arrastar, renomear, liberar, apagar, desfazer), ícone por imagem, ligação com a cena e o diário, *Marcar no mundo*, gerar a cena a partir do ponto, *O grupo está aqui*, visão do jogador no celular.
 4. **Mapa do mestre (feita, 2026-12-23):** importar uma imagem no lugar do mundo gerado, com os mesmos nomes, lugares, marcadores e cenas por cima.
-5. **Pincel do mundo** (depois, em item separado): levantar terra, abrir mar, erguer serra, mudar o clima; os rios se refazem.
+5. **Pincel do mundo** (item separado, B-75): levantar terra, abrir mar, erguer serra, mudar o clima; os rios se refazem.
 
 ## Testes
 
