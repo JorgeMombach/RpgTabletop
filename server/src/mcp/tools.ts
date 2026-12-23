@@ -90,9 +90,9 @@ export function createMcpServer(table: McpTable, version: string): McpServer {
     () =>
       answer("list_scenes", () => {
         const lines = store.game.scenes.map((scene) => {
-          const { map, world } = scene.stored ?? store.game.battle;
+          const { map } = scene.stored ?? store.game.battle;
           const size = map.frame ? `${map.frame.cols} × ${map.frame.rows} casas` : "sem moldura";
-          const owner = world ? "mapa do mundo (não dá para copiar)" : scene.ai ? "sua: pode ver e mudar" : "do mestre: só copiar";
+          const owner = scene.ai ? "sua: pode ver e mudar" : "do mestre: só copiar";
           return `- ${scene.id} "${scene.name}", ${size}, ${owner}${scene.id === store.game.sceneId ? ", ABERTA NA MESA" : ""}`;
         });
         return text([`${lines.length} de ${LIMITS.scenes} cenas:`, ...lines].join("\n"));

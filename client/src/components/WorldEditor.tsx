@@ -13,8 +13,7 @@ import type { PreparedWorld } from "../map/world/worldJobs";
 import { placeUnit } from "../map/world/worldSheet";
 import type { PaintedNames, WorldBox } from "../map/world/WorldImages";
 import { showPointer, WorldPins } from "../map/world/WorldPins";
-import { useJournalWindow } from "./JournalWindow";
-import { openSceneGenFrom, useSceneGenOpen } from "./sceneGenStore";
+import { openSceneGenFrom } from "./sceneGenStore";
 import { bornHidden, WorldItemCard } from "./WorldItemCard";
 import { pickWorldItem, pickWorldTool, useWorldMapOpen, type WorldTool } from "./worldMapStore";
 import { WorldViewer } from "./WorldViewer";
@@ -39,13 +38,15 @@ interface WorldEditorProps {
   /** Tela de celular: o cartão ocupa a largura. */
   compact: boolean;
   gm: boolean;
+  /** Outra janela por cima: as teclas são dela. */
+  covered: boolean;
 }
 
 /**
  * O mapa da janela *Mapa do mundo* (B-36). O mestre clica para mudar, arrasta para mover e tem as ferramentas de criar e
  * o *Desfazer*; o jogador só clica em marcador e lugar para ler.
  */
-export function WorldEditor({ world, entry, width, height, compact, gm }: WorldEditorProps) {
+export function WorldEditor({ world, entry, width, height, compact, gm, covered }: WorldEditorProps) {
   const t = useT();
   const edit = useWorldEdit(entry);
   const tool = useWorldMapOpen((s) => s.tool);
@@ -121,8 +122,7 @@ export function WorldEditor({ world, entry, width, height, compact, gm }: WorldE
   // Em captura: os atalhos do mapa de batalha, que está atrás da janela, não podem reagir às mesmas teclas.
   const keys = useRef<(event: KeyboardEvent) => void>(() => undefined);
   keys.current = (event) => {
-    // outra janela por cima: as teclas são dela
-    if (useSceneGenOpen.getState().open || useJournalWindow.getState().open) return;
+    if (covered) return;
     if (event.key === "Escape" && (tool || pickedId)) return pickWorldItem(null);
     if (!gm || typing(event)) return;
     const key = event.key.toLowerCase();
@@ -148,7 +148,6 @@ export function WorldEditor({ world, entry, width, height, compact, gm }: WorldE
         style={entry.style}
         labels={edit.labels}
         places={edit.places}
-        uncovered={entry.uncovered}
         width={width}
         height={height}
         label={t("worldMap.title")}
@@ -194,7 +193,6 @@ export function WorldEditor({ world, entry, width, height, compact, gm }: WorldE
           key={picked.item.id}
           placed={picked}
           style={entry.style}
-          worldSceneId={entry.sceneId}
           gm={gm}
           width={compact ? undefined : CARD_WIDTH}
           maxHeight={height - 16}

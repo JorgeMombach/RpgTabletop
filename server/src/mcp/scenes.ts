@@ -101,7 +101,6 @@ export function blankAiScene(store: Store, name: string, input: BlankInput): Sce
 export function copyAiScene(store: Store, name: string, sourceId: string): Scene {
   requireSceneRoom(store);
   const source = contentOf(store, findScene(store, sourceId));
-  if (source.world) refuse("Mapa do mundo não dá para copiar: escolha uma cena comum.");
   const content = structuredClone(source);
   const mapOnly: StoredScene = { ...content, mobs: [], npcs: [], effects: [], drawings: [], chests: [], fog: emptyFog(), allyPos: {} };
   return addAiScene(store, sceneName(name), mapOnly);

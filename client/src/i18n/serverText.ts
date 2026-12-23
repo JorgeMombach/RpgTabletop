@@ -336,7 +336,13 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Semente inválida.": ["Invalid seed.", "Semilla no válida."],
   // Mundo (docs/design/mundo.md).
   "Opção de mundo inválida.": ["Invalid world option.", "Opción de mundo no válida."],
-  "Esta cena não tem mundo.": ["This scene has no world.", "Esta escena no tiene mundo."],
+  "Este mapa do mundo não existe mais.": ["This world map no longer exists.", "Este mapa del mundo ya no existe."],
+  "Só dá para trocar a imagem de um mapa feito de imagem.": [
+    "Only a map made from an image can have its image changed.",
+    "Solo se puede cambiar la imagen de un mapa hecho con una imagen.",
+  ],
+  "Dê um nome ao mapa do mundo.": ["Give the world map a name.", "Ponle un nombre al mapa del mundo."],
+  "Limite de {n} mapas do mundo: apague um.": ["Limit of {n} world maps: delete one.", "Límite de {n} mapas del mundo: borra uno."],
   "Mundo inválido.": ["Invalid world.", "Mundo no válido."],
   "Isto já não está no mapa.": ["This is no longer on the map.", "Esto ya no está en el mapa."],
   "O mundo já tem {max} nomes, o máximo.": ["The world already has {max} names, the maximum.", "El mundo ya tiene {max} nombres, el máximo."],
@@ -604,6 +610,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   Baú: ["Chest", "Cofre"],
   Loot: ["Loot", "Botín"],
   baús: ["chests", "cofres"],
+  "mapas do mundo": ["world maps", "mapas del mundo"],
   "Esse item não é uma arma: dê bônus ou dano a ele.": [
     "That item is not a weapon: give it a bonus or damage.",
     "Ese objeto no es un arma: dale bonificador o daño.",

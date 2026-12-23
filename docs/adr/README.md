@@ -30,6 +30,6 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-24 — Saídas do mapa em blocos apresentados direto da placa](ADR-24-saidas-do-mapa-em-blocos.md)
 - [ADR-25 — Gerador de cena determinístico, no shared, sempre em cena nova](ADR-25-gerador-de-cena-deterministico.md)
 - [ADR-26 — Navio como peça do mapa, com o convés no chão](ADR-26-navio-como-peca-do-mapa.md)
-- [ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio](ADR-27-mundo-como-fundo-de-cena.md)
+- [ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio (revisto: o mundo saiu das cenas)](ADR-27-mundo-como-fundo-de-cena.md)
 - [ADR-28 — Casa de telhado como peça do mapa](ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](ADR-29-mcp-dentro-do-servidor-do-mestre.md)

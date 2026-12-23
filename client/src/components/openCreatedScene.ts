@@ -24,7 +24,7 @@ export function fitWhenOpened(sceneId: string) {
   const timer = setTimeout(stop, FIT_WAIT_MS);
 }
 
-/** Vai para a cena que um gerador acabou de criar (*Gerar cena*, *Gerar mundo*); em combate, só avisa que ela existe. */
+/** Vai para a cena que um gerador acabou de criar (*Gerar cena*); em combate, só avisa que ela existe. */
 export async function openCreatedScene(state: ClientState, scene: { id: string; name: string }) {
   if (state.battle.combat.active) toast({ kind: "info", text: t("sceneGen.createdInCombat", { name: scene.name }) });
   else if (await switchScene(state, scene)) fitWhenOpened(scene.id);

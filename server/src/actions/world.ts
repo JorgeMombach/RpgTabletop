@@ -3,6 +3,7 @@ import {
   FULL_WORLD,
   generateWorld,
   isWorldPicture,
+  moveToSize,
   LIMITS,
   parseWorldGenOptions,
   validGroundLayers,
@@ -12,8 +13,8 @@ import {
   WORLD_MAX_TURN,
   WORLD_MIN_SIDE,
   WORLD_PIN_ICONS,
-  WORLD_POINTS_PER_CELL,
   WORLD_ROWS,
+  WORLD_SIDE_STEP,
   WORLD_STYLES,
   WORLD_SYMBOLS,
   type WorldGround,
@@ -23,13 +24,11 @@ import {
   type WorldPin,
   type WorldPlace,
   type WorldRiver,
-  type WorldSize,
   type WorldStyle,
 } from "@rpg/shared";
 import { fail, isRecord, requireImage } from "../validate";
 import type { Store } from "../store";
 import { requireGm } from "./combatants";
-import { addScene, emptyScene, requireSceneRoom, sceneName } from "./scenes";
 import type { HandlerMap } from "./types";
 
 const WORLD_LISTS = ["labels", "places", "pins"] as const;
@@ -62,6 +61,11 @@ function worldId(raw: unknown): string {
   return typeof raw === "string" && raw && raw.length <= 64 ? raw : fail("Mundo inválido.");
 }
 
+function worldName(raw: unknown): string {
+  const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.sceneName) : "";
+  return name || fail("Dê um nome ao mapa do mundo.");
+}
+
 const parseStyle = (raw: unknown): WorldStyle => oneOf(raw, WORLD_STYLES);
 
 function parseRiver(raw: unknown): WorldRiver {
@@ -84,7 +88,7 @@ function parseGround(raw: unknown): WorldGround {
 
 const sideOf = (raw: unknown, most: number) => {
   const side = wholeIn(raw, WORLD_MIN_SIDE, most);
-  return side % WORLD_POINTS_PER_CELL === 0 ? side : fail("Mundo inválido.");
+  return side % WORLD_SIDE_STEP === 0 ? side : fail("Mundo inválido.");
 };
 
 function parsePicture(raw: Record<string, unknown>): WorldPicture {
@@ -146,25 +150,38 @@ function parsePin(raw: unknown): WorldPin {
 
 const onlyOneParty = (pins: readonly WorldPin[]) => pins.filter(({ icon }) => icon === "party").length <= 1;
 
-/** Mundo de uma cena, vindo do arquivo de sessão: tudo conferido e copiado. */
+/** Mundo vindo do arquivo de sessão: tudo conferido e copiado. */
 export function parseWorld(raw: unknown): WorldMap {
   const world = record(raw);
   const labels = listOf(world.labels, LIMITS.worldLabels).map(parseLabel);
   const places = listOf(world.places, LIMITS.worldPlaces).map(parsePlace);
-  // mundo salvo antes dos marcadores
-  const pins = listOf(world.pins ?? [], LIMITS.worldPins).map(parsePin);
+  const pins = listOf(world.pins, LIMITS.worldPins).map(parsePin);
   const items = [...labels, ...places, ...pins];
   if (new Set(items.map((item) => item.id)).size !== items.length || !onlyOneParty(pins)) fail("Mundo inválido.");
   const land = record(world.ground);
   const ground = "image" in land ? parsePicture(land) : parseGround(land);
   for (const item of items) requireInside(ground, item);
-  return { style: parseStyle(world.style), ground, labels, places, pins };
+  return { id: worldId(world.id), name: worldName(world.name), style: parseStyle(world.style), ground, labels, places, pins };
 }
 
-/** O mundo de uma cena, ativa ou guardada. */
-export function worldOf(store: Store, sceneId: unknown): WorldMap | undefined {
-  const scene = store.game.scenes.find((candidate) => candidate.id === sceneId);
-  return scene && (scene.stored ?? store.game.battle).world;
+export function worldOf(store: Store, id: unknown): WorldMap | undefined {
+  return store.game.worlds.find((world) => world.id === id);
+}
+
+function requireWorld(store: Store, id: unknown): WorldMap {
+  return worldOf(store, id) ?? fail("Este mapa do mundo não existe mais.");
+}
+
+/** Recusa se a sessão já tem todos os mapas do mundo. */
+function requireWorldRoom(store: Store) {
+  if (store.game.worlds.length >= LIMITS.worlds) fail("Limite de {n} mapas do mundo: apague um.", { n: LIMITS.worlds });
+}
+
+/** Põe o mundo no fim da lista e devolve o id dele. */
+function addWorld(store: Store, world: Omit<WorldMap, "id">): string {
+  const id = randomUUID();
+  store.game.worlds.push({ id, ...world });
+  return id;
 }
 
 /** Troca o item de mesmo `id` ou põe no fim da lista; `max` só vale para item novo. */
@@ -175,20 +192,10 @@ function putItem<Item extends { id: string }>(list: Item[], item: Item, max: num
   else list.push(item);
 }
 
-/** Cena nova com um mundo de fundo, do tamanho dele em casas. */
-function addWorldScene(store: Store, name: string, { cols, rows }: WorldSize, world: WorldMap): string {
-  const stored = emptyScene(store);
-  const { grid: _grid, ...map } = stored.map;
-  const frame = { cols: cols / WORLD_POINTS_PER_CELL, rows: rows / WORLD_POINTS_PER_CELL, style: "wood" as const };
-  stored.map = { ...map, showGrid: false, frame };
-  stored.world = world;
-  return addScene(store, name, stored);
-}
-
 export const worldHandlers: HandlerMap = {
   "world:put": (store, player, payload) => {
     requireGm(player);
-    const world = worldOf(store, payload?.id) ?? fail("Esta cena não tem mundo.");
+    const world = requireWorld(store, payload?.id);
     const list = oneOf(payload.list, WORLD_LISTS);
     const draft = record(payload.item);
     const raw = { ...draft, id: draft.id ?? randomUUID() };
@@ -219,7 +226,7 @@ export const worldHandlers: HandlerMap = {
 
   "world:remove": (store, player, payload) => {
     requireGm(player);
-    const world = worldOf(store, payload?.id) ?? fail("Esta cena não tem mundo.");
+    const world = requireWorld(store, payload?.id);
     const list = WORLD_LISTS.find((candidate) => world[candidate].some((item) => item.id === payload.itemId)) ?? fail("Isto já não está no mapa.");
     const at = world[list].findIndex((item) => item.id === payload.itemId);
     world[list].splice(at, 1);
@@ -228,41 +235,65 @@ export const worldHandlers: HandlerMap = {
   "world:share": (store, player, payload) => {
     requireGm(player);
     const id = payload?.id ?? null;
-    if (id !== null && !worldOf(store, id)) fail("Esta cena não tem mundo.");
-    store.game.worldSceneId = id;
+    store.game.sharedWorldId = id === null ? null : requireWorld(store, id).id;
+  },
+
+  "world:image": (store, player, payload) => {
+    requireGm(player);
+    const world = requireWorld(store, payload?.id);
+    const { ground } = world;
+    if (!isWorldPicture(ground)) fail("Só dá para trocar a imagem de um mapa feito de imagem.");
+    const picture = parsePicture(record(payload));
+    // a terra nova é outro objeto: é por ele que quem está com o mapa aberto sabe que mudou (`land`, em view.ts)
+    Object.assign(world, moveToSize(world, ground, picture), { ground: picture });
+  },
+
+  "world:rename": (store, player, payload) => {
+    requireGm(player);
+    const world = requireWorld(store, payload?.id);
+    world.name = worldName(payload.name);
+  },
+
+  "world:delete": (store, player, payload) => {
+    requireGm(player);
+    const { game } = store;
+    const removed = requireWorld(store, payload?.id);
+    game.worlds = game.worlds.filter((world) => world !== removed);
+    if (game.sharedWorldId === removed.id) game.sharedWorldId = null;
   },
 
   "world:style": (store, player, payload) => {
     requireGm(player);
-    const world = worldOf(store, payload?.id) ?? fail("Esta cena não tem mundo.");
+    const world = requireWorld(store, payload?.id);
     world.style = parseStyle(payload.style);
   },
 
   "world:generate": (store, player, payload) => {
     requireGm(player);
-    requireSceneRoom(store);
+    requireWorldRoom(store);
     // Tudo validado antes de mexer no estado; o servidor refaz o mundo pela semente (o cliente não manda o mapa).
     const options = parseWorldGenOptions(payload);
     if (typeof options === "string") fail(options);
-    const name = sceneName(payload?.name);
+    const name = worldName(payload?.name);
     const style = parseStyle(payload?.style);
     const { ground, labels, places } = generateWorld(options);
-    const world: WorldMap = {
+    const world = {
+      name,
       style,
       ground,
       labels: labels.map((label): WorldLabel => ({ ...label, id: randomUUID() })),
       places: places.map((place): WorldPlace => ({ ...place, id: randomUUID() })),
       pins: [],
     };
-    return [addWorldScene(store, name, FULL_WORLD, world)];
+    return [addWorld(store, world)];
   },
 
   "world:import": (store, player, payload) => {
     requireGm(player);
-    requireSceneRoom(store);
-    const name = sceneName(payload?.name);
+    requireWorldRoom(store);
+    const name = worldName(payload?.name);
     const style = parseStyle(payload?.style);
     const ground = parsePicture(record(payload));
-    return [addWorldScene(store, name, ground, { style, ground, labels: [], places: [], pins: [] })];
+    return [addWorld(store, { name, style, ground, labels: [], places: [], pins: [] })];
   },
 };

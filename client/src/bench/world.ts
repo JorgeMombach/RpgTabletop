@@ -1,25 +1,13 @@
 import { APP_VERSION, LIMITS, WORLD_COLS, WORLD_PIN_ICONS, WORLD_ROWS, type WorldStyle } from "@rpg/shared";
 import { act } from "../actions";
 import { gpuName } from "../map/ground/gpuName";
-import { useApp } from "../store";
-import {
-  centerOf,
-  checkConnections,
-  dragStage,
-  fastPanScenario,
-  fitMap,
-  measure,
-  settle,
-  stageContent,
-  wait,
-  zoomScenario,
-  type ScenarioResult,
-} from "./bench";
-import { removeBenchScene } from "./benchScene";
+import { closeWorldMap, showWorldMap } from "../components/worldMapStore";
+import { t } from "../i18n";
+import { centerOf, checkConnections, dragStage, fastPanScenario, measure, settle, stageContent, wait, zoomScenario, type ScenarioResult } from "./bench";
 import { zoomInAt } from "./diagnose";
 
 /**
- * O mapa do mundo (B-36, docs/design/mundo.md): parado, zoom, arraste e arraste rápido, com o mundo inteiro na tela e de
+ * O mapa do mundo (B-36, docs/design/mundo.md): na janela, parado, zoom, arraste e arraste rápido, com o mundo inteiro e de
  * perto, com 60 marcadores. `rpgBench.world()` no `?bench`, uns 30 s por estilo. O mundo é sempre o mesmo (semente fixa).
  */
 
@@ -49,11 +37,16 @@ function heavyPicture(): string {
   return canvas.toDataURL("image/jpeg", 0.7);
 }
 
+/** Enquadra o mundo pelo botão da janela. */
+function fitWorld() {
+  const button = document.querySelector<HTMLButtonElement>(`[role=dialog] button[aria-label="${t("map.fit")}"]`);
+  if (!button) throw new Error("Botão de enquadrar o mundo não encontrado.");
+  button.click();
+}
+
 /** `fromPicture`: o mapa do mestre no lugar da terra gerada. */
 export async function world(style: WorldStyle = "illustrated", pins: number = LIMITS.worldPins, fromPicture = false): Promise<WorldReport> {
   const connections = await checkConnections();
-  const previousSceneId = useApp.getState().state?.sceneId;
-  if (!previousSceneId) throw new Error("Sem estado do jogo.");
   const name = "Teste de desempenho";
   const created = fromPicture
     ? await act("world:import", { image: heavyPicture(), cols: WORLD_COLS, rows: WORLD_ROWS, style, name })
@@ -67,24 +60,24 @@ export async function world(style: WorldStyle = "illustrated", pins: number = LI
         style,
         name,
       });
-  const sceneId = created.ok ? created.ids?.[0] : undefined;
-  if (!sceneId) throw new Error("O mundo de teste não foi criado.");
+  const worldId = created.ok ? created.ids?.[0] : undefined;
+  if (!worldId) throw new Error("O mundo de teste não foi criado.");
   try {
     // espalhados; o padrão é o máximo
     const icons = WORLD_PIN_ICONS.filter((icon) => icon !== "party");
     for (let index = 0; index < pins; index++) {
       const [x, y] = [((index * 0.618) % 1) * WORLD_COLS, ((index + 0.5) / pins) * WORLD_ROWS];
-      await act("world:put", { id: sceneId, list: "pins", item: { icon: icons[index % icons.length], text: "", x, y } });
+      await act("world:put", { id: worldId, list: "pins", item: { icon: icons[index % icons.length], text: "", x, y } });
     }
-    await act("scene:switch", { id: sceneId });
+    showWorldMap(worldId);
     // a terra chega, é preparada no Worker e as duas folhas são desenhadas
     await wait(2500);
-    fitMap();
+    fitWorld();
     await settle(8000);
     const stillFit = await measure(() => wait(2000), 0);
     const zoomFit = await measure(zoomScenario, 1000);
     const dragFit = await measure(() => dragStage(-1), 1000);
-    fitMap();
+    fitWorld();
     await settle();
     await zoomInAt(centerOf(stageContent()), 8);
     await settle();
@@ -101,6 +94,7 @@ export async function world(style: WorldStyle = "illustrated", pins: number = LI
       variants: { stillFit, zoomFit, dragFit, stillClose, dragClose, fastPanClose },
     };
   } finally {
-    await removeBenchScene({ previousSceneId, sceneId });
+    closeWorldMap();
+    await act("world:delete", { id: worldId });
   }
 }

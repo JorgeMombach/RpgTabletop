@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import { LIMITS } from "@rpg/shared";
+import { LIMITS, pictureWorldSize, type WorldPicture } from "@rpg/shared";
 
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
 
@@ -38,6 +38,13 @@ function assertImage(file: File) {
 export async function mapImageFromFile(file: File): Promise<string> {
   assertImage(file);
   return (await mapImageFromDataUrl(await readAsDataUrl(file))).image;
+}
+
+/** O mapa do mestre para um mapa do mundo, com o tamanho que o mundo vai ter. */
+export async function worldPictureFromFile(file: File): Promise<WorldPicture> {
+  const image = await mapImageFromFile(file);
+  const { width, height } = await loadImage(image);
+  return { image, ...pictureWorldSize(width, height) };
 }
 
 /**

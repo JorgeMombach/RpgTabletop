@@ -292,7 +292,7 @@ Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 | 5 | Desenho de verdade: foto da cena na prévia da conversa | M |
 | 6 | Plugin do Claude Code com o atalho de criar cena | P |
 
-**Fora da 2.20:** cachoeira desenhada (item próprio, B-78), mexer na partida em jogo, monstros e o mapa do mundo pelo MCP.
+**Fora da 2.20:** cachoeira desenhada (item próprio, B-79), mexer na partida em jogo, monstros e o mapa do mundo pelo MCP.
 
 **Testes:** cada ferramenta vira ações validadas (unitário); jogador, origem, host e chave errados recusados; cena do mestre e cena em combate intocadas; desfazer; nenhum dado de jogador na saída; e um cliente MCP real montando a cena do exemplo, no `npm test`.
 
@@ -303,7 +303,7 @@ Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 3. **Cena da IA já aberta:** ela continua ajustando, fora de combate. **Sim.**
 4. **Imagem:** começar pela planta. **Sim**, com a foto também na 2.20 (fase 5).
 5. **2.20:** **todas as fases**, com todos os itens de criação do mapa.
-6. **Cachoeira:** item próprio no backlog. **Sim** (B-78).
+6. **Cachoeira:** item próprio no backlog. **Sim** (B-79).
 
 Acrescentado pelo dono: prévia na conversa, no programa de IA dele (não no app), e foto como inspiração (seção 5).
 

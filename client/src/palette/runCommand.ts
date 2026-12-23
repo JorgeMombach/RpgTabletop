@@ -62,9 +62,6 @@ function goToPanel(def: CommandDef, gm: boolean) {
   else flashPanel(def.panel.anchor);
 }
 
-/** Régua, terreno, relevo e piso não valem numa cena de mundo (ADR-27). */
-const outsideWorld: Runner["when"] = ({ state }) => !state.battle.world;
-
 /**
  * O que cada comando faz. `null` = só aparece na ajuda de atalhos (gesto). O tipo exige uma entrada para cada ficha
  * de `commandList.ts`: ficha sem execução não compila.
@@ -95,7 +92,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "token.deselect": { when: ({ selected }) => !!selected, run: () => select(null) },
 
   "tool.move": { run: () => setTool("move") },
-  "tool.ruler": { when: outsideWorld, run: () => setTool("ruler") },
+  "tool.ruler": { run: () => setTool("ruler") },
   "tool.area": { run: () => setTool("area") },
   "tool.ping": { run: () => setTool("ping") },
   "tool.draw": { run: () => setTool("draw") },
@@ -104,9 +101,9 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "tool.chests": { run: () => setTool("chests") },
   "tool.props": { run: () => setTool("props") },
   "tool.paint": { run: () => setTool("paint") },
-  "tool.terrain": { when: outsideWorld, run: () => setTool("terrain") },
-  "tool.relief": { when: outsideWorld, run: () => setTool("relief") },
-  "tool.floor": { when: outsideWorld, run: () => setTool("floor") },
+  "tool.terrain": { run: () => setTool("terrain") },
+  "tool.relief": { run: () => setTool("relief") },
+  "tool.floor": { run: () => setTool("floor") },
   "tool.bridge": { run: () => setTool("bridge") },
   "tool.ship": { run: () => setTool("ship") },
   "tool.house": { run: () => setTool("house") },
@@ -150,7 +147,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.escape": null,
   "general.settings": { run: () => useSettingsOpen.setState({ open: true }) },
   "general.journal": { when: ({ gm, journal }) => gm || journal.length > 0, run: () => void openJournal() },
-  "general.worldMap": { when: ({ state }) => state.worlds.length > 0, run: () => openWorldMap() },
+  "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
   "general.save": {
     run: () =>

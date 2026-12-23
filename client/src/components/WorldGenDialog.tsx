@@ -2,7 +2,6 @@ import { Button, Center, Checkbox, FileButton, Group, Loader, Modal, SegmentedCo
 import { IconArrowsShuffle, IconPhoto } from "@tabler/icons-react";
 import {
   LIMITS,
-  pictureWorldSize,
   WORLD_AMOUNTS,
   WORLD_CLIMATES,
   WORLD_SHAPES,
@@ -17,12 +16,12 @@ import {
 import { useEffect, useState } from "react";
 import { act } from "../actions";
 import { useLang, useT, type MessageKey } from "../i18n";
-import { loadImage, mapImageFromFile } from "../images";
+import { worldPictureFromFile } from "../images";
 import { generatePreview, usePreparedWorld, type WorldPreviewData } from "../map/world/worldClient";
 import { toast } from "../notify";
 import { useApp } from "../store";
-import { openCreatedScene } from "./openCreatedScene";
 import { closeWorldGen, pickWorldSource, rerollWorldSeed, useWorldGenOpen, type WorldSource } from "./worldGenStore";
+import { showWorldMap } from "./worldMapStore";
 import { WorldViewer } from "./WorldViewer";
 
 const SHAPE_LABEL: Record<WorldShape, MessageKey> = {
@@ -84,7 +83,7 @@ export function Choice<Value extends string>({
 }
 
 /**
- * Gerar mundo (B-36, docs/design/mundo.md): as terras, o clima e o estilo, com prévia, *Variar* e *Criar mundo*. A prévia
+ * Novo mapa do mundo (B-36, docs/design/mundo.md): as terras, o clima e o estilo, com prévia, *Variar* e *Criar mundo*. A prévia
  * sai da mesma função que o servidor roda com a semente, num Worker: o mundo criado é o da prévia. Em *Usar meu mapa*, uma
  * imagem do mestre toma o lugar da terra gerada.
  */
@@ -141,9 +140,7 @@ export function WorldGenDialog() {
     if (!file) return;
     setReading(true);
     try {
-      const image = await mapImageFromFile(file);
-      const { width, height } = await loadImage(image);
-      setPicture({ image, ...pictureWorldSize(width, height) });
+      setPicture(await worldPictureFromFile(file));
     } catch (error) {
       toast({ kind: "error", text: error instanceof Error ? error.message : t("image.openFailed") });
     } finally {
@@ -152,8 +149,7 @@ export function WorldGenDialog() {
   }
 
   async function create() {
-    const table = useApp.getState().state;
-    if (!table || (fromPicture && !picture)) return;
+    if (fromPicture && !picture) return;
     setBusy(true);
     const result =
       fromPicture && picture
@@ -162,8 +158,8 @@ export function WorldGenDialog() {
     setBusy(false);
     if (!result.ok) return;
     closeWorldGen();
-    const [sceneId] = result.ids ?? [];
-    if (sceneId) await openCreatedScene(table, { id: sceneId, name: finalName });
+    const [worldId] = result.ids ?? [];
+    if (worldId) showWorldMap(worldId);
   }
 
   return (

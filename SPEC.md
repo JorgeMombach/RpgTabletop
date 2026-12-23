@@ -193,7 +193,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-24 — Saídas do mapa em blocos apresentados direto da placa](docs/adr/ADR-24-saidas-do-mapa-em-blocos.md)
 - [ADR-25 — Gerador de cena determinístico, no shared, sempre em cena nova](docs/adr/ADR-25-gerador-de-cena-deterministico.md)
 - [ADR-26 — Navio como peça do mapa, com o convés no chão](docs/adr/ADR-26-navio-como-peca-do-mapa.md)
-- [ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio](docs/adr/ADR-27-mundo-como-fundo-de-cena.md)
+- [ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio](docs/adr/ADR-27-mundo-como-fundo-de-cena.md) (revisto: o mundo saiu das cenas)
 - [ADR-28 — Casa de telhado como peça do mapa](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 
 ---
@@ -753,5 +753,5 @@ Escopo e andamento em [docs/backlog.md](docs/backlog.md); roteiro de teste em [d
 - **Casas só de telhado (B-68, [ADR-28](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)):** peça do mapa com lista própria por cena (até 80), posta pelo mestre com a ferramenta *Casa* ou pelo gerador. Tapa a visão, a névoa e a luz como um volume (B-77, [docs/design/nevoa.md](docs/design/nevoa.md)), com *Atrapalha a visão* por casa; os objetos que atrapalham a visão contam como círculo. Não segura o movimento (ADR-06).
 - **Redesenho do chão em faixas (B-68, [docs/design/desempenho.md](docs/design/desempenho.md)):** ao arrastar, o próximo desenho do chão é preparado aos poucos, com o anterior na tela. Vale para todos os mapas.
 - **Preparo dos objetos numa saída só (B-68):** a regra do B-45 vale também para o atlas dos objetos; abrir a página numa cena com muitos tipos deles trava bem menos.
-- **Mapa do mundo (B-36, [ADR-27](docs/adr/ADR-27-mundo-como-fundo-de-cena.md), [docs/design/mundo.md](docs/design/mundo.md)):** continentes gerados pela semente ou a imagem do mestre, como fundo de uma cena; nomes, lugares e marcadores editáveis, ligados às cenas e ao diário. O jogador abre o mundo liberado a qualquer hora, filtrado no servidor. Trocar a imagem (B-74) e o pincel do mundo (B-75) ficam no backlog.
+- **Mapa do mundo (B-36, B-78, B-74, [ADR-27](docs/adr/ADR-27-mundo-como-fundo-de-cena.md), [docs/design/mundo.md](docs/design/mundo.md)):** recurso à parte, só na janela *Mapa do mundo*, fora das cenas e da mesa. Continentes gerados pela semente ou a imagem do mestre, que pode ser trocada sem perder o que está no mapa; até 10 por sessão. Nomes, lugares e marcadores editáveis, ligados às cenas e ao diário. O jogador abre o mundo liberado a qualquer hora, filtrado no servidor. O pincel do mundo (B-75) fica no backlog.
 - **Navio (B-37, [ADR-26](docs/adr/ADR-26-navio-como-peca-do-mapa.md), [docs/design/navio.md](docs/design/navio.md)):** escuna de 14 ou 8 casas e galeão de 24, peça do mapa com lista própria por cena (até 4), posta pelo mestre com a ferramenta *Navio*; o convés funciona como chão, com a altura de cada andar do galeão.

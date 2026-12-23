@@ -1,5 +1,4 @@
 import { shareEqual } from "@rpg/shared";
-import { receiveWorld } from "./worldLands";
 import { socket } from "./socket";
 import { act } from "./actions";
 import { rollerName } from "./format";
@@ -216,7 +215,6 @@ socket.on("relief", ({ reset, chunks }) => {
 });
 
 // Mundo (B-36): a terra ao entrar, ao trocar de cena e quando muda; os nomes e os lugares vêm no estado.
-socket.on("world", receiveWorld);
 
 // Terreno pintado: o inteiro ao entrar ou trocar de cena; depois, só os pedaços que mudaram (`null` = apagado).
 socket.on("terrain", ({ reset, chunks }) => {

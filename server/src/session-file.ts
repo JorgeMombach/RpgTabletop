@@ -47,6 +47,7 @@ import {
   type TableRules,
   type RollTable,
   type JournalEntry,
+  type WorldMap,
 } from "@rpg/shared";
 import { parseDrawing } from "./actions/drawings";
 import { parseCurrent } from "./actions/currents";
@@ -555,6 +556,9 @@ export function parseSession(raw: unknown): ParsedSession {
   const everyone = [...allies, ...active.mobs, ...active.npcs, ...scenes.flatMap((sc) => (sc.stored ? [...sc.stored.mobs, ...sc.stored.npcs] : []))];
   if (new Set(everyone.map((c) => c.id)).size !== everyone.length) fail("Arquivo inválido: combatentes repetidos.");
 
+  const worlds = list(g.worlds ?? [], "mapas do mundo", LIMITS.worlds).map(parseWorld);
+  if (new Set(worlds.map(({ id }) => id)).size !== worlds.length) fail("Mundo inválido.");
+
   const game: GameState = {
     templates: list(g.templates, "templates", 500).map(template),
     allies,
@@ -569,8 +573,9 @@ export function parseSession(raw: unknown): ParsedSession {
     log: [],
     scenes,
     sceneId,
-    // Arquivos anteriores ao mundo não têm: nenhum à vista dos jogadores.
-    worldSceneId: sharedWorld(g.worldSceneId ?? null, scenes, active),
+    // Arquivos anteriores aos mapas do mundo: nenhum.
+    worlds,
+    sharedWorldId: sharedWorld(g.sharedWorldId ?? null, worlds),
     // Arquivo de antes das regras da mesa: tudo desligado.
     rules: tableRules(g.rules ?? {}),
     // Arquivos anteriores aos baús: 20 segundos.
@@ -590,11 +595,10 @@ export function parseSession(raw: unknown): ParsedSession {
   return { players, mobCounters, game };
 }
 
-/** O mundo que os jogadores abrem: uma cena do arquivo que tenha mundo, ou nenhum. */
-function sharedWorld(raw: unknown, scenes: Scene[], active: SceneContent): string | null {
+/** O mundo que os jogadores abrem: um dos do arquivo, ou nenhum. */
+function sharedWorld(raw: unknown, worlds: WorldMap[]): string | null {
   if (raw === null) return null;
-  const scene = scenes.find((candidate) => candidate.id === raw);
-  return scene && (scene.stored ?? active).world ? scene.id : fail("Mundo inválido.");
+  return worlds.find((world) => world.id === raw)?.id ?? fail("Mundo inválido.");
 }
 
 /** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
@@ -678,8 +682,6 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     ...(b.relief !== undefined && { relief: parseReliefChunks(b.relief) }),
     // Arquivos anteriores aos pisos não têm.
     ...(b.floors !== undefined && { floors: parseFloorChunks(b.floors) }),
-    // Arquivos anteriores ao mundo não têm.
-    ...(b.world !== undefined && { world: parseWorld(b.world) }),
   };
 }
 
@@ -778,7 +780,6 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   markTerrain(store, "all");
   markRelief(store, "all");
   markFloors(store, "all");
-  store.worldDirty = true;
   // Disputa de loot não vai no arquivo: o baú volta aberto, no modo Pegar.
   store.lootCount = null;
   store.lootResults = null;

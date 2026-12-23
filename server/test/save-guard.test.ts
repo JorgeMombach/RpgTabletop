@@ -397,39 +397,6 @@ function fullGame(playerId: string, gmId: string): GameState {
     terrain: { "0,0": { grass: encodeLayer(new Uint8Array(1024).fill(200)), dirt: encodeLayer(new Uint8Array(1024).fill(55)) } },
     relief: { "0,0": encodeLayer(new Uint8Array(1024).fill(3)) },
     floors: { "0,0": encodeLayer(new Uint8Array(1024).fill(20)) },
-    world: {
-      style: "parchment",
-      // camadas do tamanho certo, com conteúdo qualquer
-      ground: { ...WORLD_LAYERS, rivers: [{ mouth: true, points: [10, 20.5, 300, 12.1, 22, 410] } satisfies Required<WorldRiver>] },
-      labels: [
-        {
-          id: "m1-nome",
-          kind: "range",
-          text: "Serra Velha",
-          x: 100.5,
-          y: 80,
-          size: "large",
-          path: [90, 80, 110.5, 82],
-          turn: -15,
-          fixed: true,
-          hidden: true,
-        } satisfies Required<WorldLabel>,
-      ],
-      places: [{ id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
-      pins: [
-        {
-          id: "m1-marcador",
-          icon: "battle",
-          image: "data:image/png;base64,iVBORw0KGgoA",
-          text: "Ponte velha",
-          x: 60,
-          y: 70.5,
-          sceneId: "cena-cripta",
-          journalId: "d1",
-          hidden: true,
-        } satisfies Required<WorldPin>,
-      ],
-    } satisfies Required<WorldMap>,
   };
   // Cena guardada: tudo o que muda de um mapa para outro, mais onde os aliados estavam nela.
   const cripta: Required<StoredScene> = {
@@ -465,39 +432,6 @@ function fullGame(playerId: string, gmId: string): GameState {
     terrain: { "-1,2": { water: encodeLayer(new Uint8Array(1024).fill(90)) } },
     relief: { "-1,2": encodeLayer(new Uint8Array(1024).fill(11)) },
     floors: { "-1,2": encodeLayer(new Uint8Array(1024).fill(6)) },
-    world: {
-      style: "parchment",
-      // camadas do tamanho certo, com conteúdo qualquer
-      ground: { ...WORLD_LAYERS, rivers: [{ mouth: true, points: [10, 20.5, 300, 12.1, 22, 410] } satisfies Required<WorldRiver>] },
-      labels: [
-        {
-          id: "m2-nome",
-          kind: "range",
-          text: "Serra Velha",
-          x: 100.5,
-          y: 80,
-          size: "large",
-          path: [90, 80, 110.5, 82],
-          turn: -15,
-          fixed: true,
-          hidden: true,
-        } satisfies Required<WorldLabel>,
-      ],
-      places: [{ id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
-      pins: [
-        {
-          id: "m1-marcador",
-          icon: "battle",
-          image: "data:image/png;base64,iVBORw0KGgoA",
-          text: "Ponte velha",
-          x: 60,
-          y: 70.5,
-          sceneId: "cena-cripta",
-          journalId: "d1",
-          hidden: true,
-        } satisfies Required<WorldPin>,
-      ],
-    } satisfies Required<WorldMap>,
     allyPos: { thorin: { col: 3, row: 3 } },
   };
   const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta, ai: true }];
@@ -508,7 +442,79 @@ function fullGame(playerId: string, gmId: string): GameState {
     log: [roll],
     scenes: [{ id: "cena-salao", name: "Salão" }, ...scenes],
     sceneId: "cena-salao",
-    worldSceneId: "cena-cripta",
+    worlds: [
+      {
+        id: "mundo-1",
+        name: "Eldora",
+        style: "parchment",
+        // camadas do tamanho certo, com conteúdo qualquer
+        ground: { ...WORLD_LAYERS, rivers: [{ mouth: true, points: [10, 20.5, 300, 12.1, 22, 410] } satisfies Required<WorldRiver>] },
+        labels: [
+          {
+            id: "m1-nome",
+            kind: "range",
+            text: "Serra Velha",
+            x: 100.5,
+            y: 80,
+            size: "large",
+            path: [90, 80, 110.5, 82],
+            turn: -15,
+            fixed: true,
+            hidden: true,
+          } satisfies Required<WorldLabel>,
+        ],
+        places: [{ id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        pins: [
+          {
+            id: "m1-marcador",
+            icon: "battle",
+            image: "data:image/png;base64,iVBORw0KGgoA",
+            text: "Ponte velha",
+            x: 60,
+            y: 70.5,
+            sceneId: "cena-cripta",
+            journalId: "d1",
+            hidden: true,
+          } satisfies Required<WorldPin>,
+        ],
+      } satisfies Required<WorldMap>,
+      {
+        id: "mundo-2",
+        name: "Eldora",
+        style: "parchment",
+        // camadas do tamanho certo, com conteúdo qualquer
+        ground: { ...WORLD_LAYERS, rivers: [{ mouth: true, points: [10, 20.5, 300, 12.1, 22, 410] } satisfies Required<WorldRiver>] },
+        labels: [
+          {
+            id: "m2-nome",
+            kind: "range",
+            text: "Serra Velha",
+            x: 100.5,
+            y: 80,
+            size: "large",
+            path: [90, 80, 110.5, 82],
+            turn: -15,
+            fixed: true,
+            hidden: true,
+          } satisfies Required<WorldLabel>,
+        ],
+        places: [{ id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        pins: [
+          {
+            id: "m1-marcador",
+            icon: "battle",
+            image: "data:image/png;base64,iVBORw0KGgoA",
+            text: "Ponte velha",
+            x: 60,
+            y: 70.5,
+            sceneId: "cena-cripta",
+            journalId: "d1",
+            hidden: true,
+          } satisfies Required<WorldPin>,
+        ],
+      } satisfies Required<WorldMap>,
+    ],
+    sharedWorldId: "mundo-2",
     lootSeconds: 45,
     tables: [
       { id: "tab-encontro", name: "Encontro", kind: "text", rows: [{ weight: 3, text: "2d4 goblins e [Nomes]" }], public: true } satisfies Required<RollTable>,
@@ -650,7 +656,8 @@ describe("proteção do arquivo de sessão", () => {
     battle.terrain = { "0,0": Object.fromEntries(TERRAINS.map((terrain, index) => [terrain, encodeLayer(new Uint8Array(1024).fill(index * 20 + 10))])) };
     battle.floors = { "0,0": encodeLayer(Uint8Array.from({ length: 1024 }, (_, index) => index % (FLOOR_MATERIALS.length + 1))) };
     // o mundo tem teste próprio (é pesado para repetir a cada clima)
-    delete battle.world;
+    game.worlds = [];
+    game.sharedWorldId = null;
     store.game = game;
     for (const kind of Object.keys(WEATHERS) as WeatherId[]) {
       for (const [index, frameStyle] of FRAME_STYLES.entries()) {
@@ -671,17 +678,20 @@ describe("proteção do arquivo de sessão", () => {
     const store = ctx.server.store;
     const gm = store.createPlayer("Mestre", "gm");
     store.game = fullGame(gm.id, gm.id);
-    const { battle } = store.game;
-    battle.world = {
+    const world: WorldMap = {
+      id: "mundo",
+      name: "Eldora",
       style: "illustrated",
       ground: { ...WORLD_LAYERS, rivers: [] },
       labels: WORLD_LABEL_KINDS.flatMap((kind) => WORLD_LABEL_SIZES.map((size) => ({ id: `n-${kind}-${size}`, kind, size, text: "Nome", x: 5, y: 5 }))),
       places: WORLD_SYMBOLS.map((symbol, index) => ({ id: `l-${symbol}`, symbol, text: "", x: 5, y: 5, seed: index })),
       pins: WORLD_PIN_ICONS.map((icon) => ({ id: `m-${icon}`, icon, text: "", x: 5, y: 5 })),
     };
-    const before = structuredClone(battle.world);
+    store.game.worlds = [world];
+    store.game.sharedWorldId = null;
+    const before = structuredClone(world);
     importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
-    assert.deepEqual(store.game.battle.world, before);
+    assert.deepEqual(store.game.worlds, [before]);
   });
 
   it("donos são religados também no estado de antes de Transformar", () => {

@@ -4,10 +4,10 @@ import { randomSeed } from "./sceneGenStore";
 /** De onde vem o mundo novo: do gerador ou de uma imagem do mestre. */
 export type WorldSource = "generated" | "picture";
 
-/** Janela *Gerar mundo* (B-36): aberta ou não, de onde vem o mundo e a semente da prévia, sorteada junto com a abertura, como em *Gerar cena*. */
+/** Janela *Novo mapa do mundo* (B-36): aberta ou não, de onde vem o mundo e a semente da prévia, sorteada junto com a abertura, como em *Gerar cena*. */
 export const useWorldGenOpen = create<{ open: boolean; source: WorldSource; seed: number }>(() => ({ open: false, source: "generated", seed: 0 }));
 
-/** Abre a janela já com um mundo novo (barra do Construir e busca Ctrl+K). */
+/** Abre a janela já com um mundo novo (janela *Mapa do mundo* e busca Ctrl+K). */
 export const openWorldGen = () => useWorldGenOpen.setState({ open: true, source: "generated", seed: randomSeed() });
 /** A mesma janela, já em *Usar meu mapa* (busca Ctrl+K). */
 export const openWorldImport = () => useWorldGenOpen.setState({ open: true, source: "picture", seed: randomSeed() });
