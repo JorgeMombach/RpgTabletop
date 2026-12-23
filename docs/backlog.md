@@ -177,7 +177,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas do galeão:** o compilador copia a função inteira a cada chamada: verga, enxárcia e anteparo chamados 3 a 5 vezes levaram a compilação a 7,8 s; uma chamada só (no laço, ou para a peça mais perto) derrubou a mastreação para ~1,2 s, e o casco precisou ser assado em duas metades (`PART`), ~2 e ~3,3 s com a máquina ocupada. Peça que passa do casco (âncora, turco) some se a saída cedo por distância for curta. Curva sem corte na ponta deixa distância zero longe da peça e desenha espuma na água. A sombra das vergas, por planos de altura, lê a altura sem filtro. Para o app: os castelos têm que bloquear a luz a partir do convés do meio, e o teste `sd > 0.235` do mapa de alturas não serve no galeão.
   - **Armadilhas:** a distância guardada tem que ser a do casco inteiro, não a de cada faixa (senão a cinta aparece também no convés); calcular a cor completa duas vezes por ponto, para suavizar emendas, levou a compilação de 4 para 11 s; sombra de peça suspensa por varredura de altura saiu listrada, e por planos ficou limpa e mais barata (no app a sombra vem do mapa de alturas e saiu limpa). Erro num programa do navio derruba o chão inteiro para o desenho sem WebGL 2, sem nada no console: envolver `GroundRenderer.prototype.render` com `try/catch` mostra a mensagem. O `deckMask` leva casco no R, tábuas no G e só as pontes no alfa (o alfa apaga objetos).
 
-### B-69 — MCP e plugins: criar cenas conversando com a IA (GG) · em andamento (desenho à espera do dono)
+### B-69 — MCP e plugins: criar cenas conversando com a IA (GG) · em andamento (fase 1)
 - **Por quê (dono, 2026-12-19):** quem tem uma IA à disposição (Claude, Codex ou outro) cria a cena do jeito que quer conversando em linguagem natural ("quero um mapa grande com uma cachoeira, duas casinhas e floresta"), pagando o próprio uso (tokens). A IA, guiada pelo nosso MCP e pelos plugins, faz as perguntas certas (tamanho da moldura, quantidade de objetos, clima, hora...) e monta a cena. O gerador procedural continua sendo o caminho instantâneo para quem não tem IA; o MCP é o caminho sob medida para quem tem.
 - **Ideia de forma:**
   - **Servidor MCP** (aberto a qualquer cliente MCP, não só Claude) com ferramentas para montar cena: criar cena e moldura, pintar terreno, água e relevo, pôr paredes, pisos, portas e janelas, espalhar objetos, luz, clima e hora; e para **ver** o resultado (resumo do que tem na cena e, se der, uma foto do mapa) para a IA conferir e corrigir.
@@ -188,10 +188,8 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** unitário das ferramentas (cada uma vira ações validadas no servidor); de ponta a ponta com um cliente MCP montando uma cena.
 - **Onde mexer:** ações em `server/src/actions/*.ts` e contrato em `shared/src/events.ts` (o MCP deve passar pelas mesmas ações, não por um caminho paralelo); gerador do B-35; `server/src/start.ts` se rodar junto do servidor.
 - **Notas:**
-  - **Desenho proposto em 2026-12-23** ([docs/design/mcp.md](design/mcp.md), [ADR-29](adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md)), nenhum código do app alterado. Espera as seis decisões da seção 12 do desenho.
-  - Proposta: MCP dentro do servidor, em porta local própria e desligado por padrão; chave da IA separada da de mestre; dez ferramentas no nível da intenção, só no mapa e só em cenas da IA; a IA confere por uma planta em PNG feita no servidor.
-  - Protótipo temporário (fora do commit): as ações reais rodam numa cena fechada sem tocar na mesa, mesmo em combate; o SDK v2 funciona no Express e compilado; o MCP soma 938 KB. Armadilha: `terrain:paint` não liga os pontos (quem liga é o mouse, no client), então a ferramenta tem que interpolar.
-  - Falta: o aval; depois as fases 1 a 3 (M cada) na 2.20 e 4 a 6 depois. Antes da fase 1, trazer a `feat/ajustes-2.20` atualizada (B-77). O app não tem cachoeira desenhada.
+  - **Desenho aprovado pelo dono em 2026-12-23** ([docs/design/mcp.md](design/mcp.md), [ADR-29](adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md)): seis fases, **todas na 2.20**, com todos os itens de criação do mapa. A prévia fica na conversa do programa de IA, não no app.
+  - Protótipo temporário (fora do commit): as ações reais rodam numa cena fechada sem tocar na mesa, mesmo em combate; o SDK v2 funciona compilado e soma 938 KB. Armadilha: `terrain:paint` não liga os pontos (quem liga é o mouse, no client), então a ferramenta tem que interpolar.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -234,6 +232,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** unitário (rio até o mar depois de editar; mesma edição dá o mesmo mundo; só o mestre); em tela nos dois estilos; desempenho ao pintar e ao refazer os rios (skill `desempenho`).
 - **Onde mexer:** `shared/src/worldGen/` (`rivers.ts`, `climate.ts`, `ground.ts`), `server/src/actions/world.ts`, `client/src/map/world/` (`prepareWorld.ts`, `worldWorker.ts`, `useWorldEdit.ts`), `client/src/components/WorldEditor.tsx`.
 - **Notas:** gerar o mundo inteiro leva uns 0,43 s no servidor; refazer tudo a cada pincelada não cabe.
+
+### B-78 — Cachoeira desenhada (M) · ideia (falta desenho)
+- **Por quê (dono, 2026-12-23):** no pedido de exemplo do MCP ("um mapa com uma cachoeira"), o mais perto que o app chega é um rio interrompido por um penhasco. Falta a água caindo.
+- **Pronto quando:** onde a água cruza um penhasco do relevo, o mapa mostra a queda e a espuma embaixo, sem o mestre pôr peça nenhuma (ou com uma peça, se o desenho mostrar que é melhor).
+- **Testes:** página de teste visual aprovada pelo dono; desempenho da cena com água na placa alvo.
+- **Onde mexer:** passes da água e do relevo (`client/src/map/ground/`); [design/agua.md](design/agua.md) e [design/relevo.md](design/relevo.md), que hoje a deixam de fora.
+- **Notas:** fora da 2.20. Quando existir, tirar o aviso do guia do MCP (B-69).
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).

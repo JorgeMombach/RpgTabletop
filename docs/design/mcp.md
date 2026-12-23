@@ -1,6 +1,6 @@
 # MCP: montar cenas conversando com uma IA (B-69)
 
-**Proposto** em 2026-12-23, à espera do dono. Decisão de estrutura: [ADR-29](../adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md). Documentação do protocolo lida no mesmo dia (*Fontes*, no fim).
+**Aprovado pelo dono em 2026-12-23**, com todas as fases na 2.20. Decisão de estrutura: [ADR-29](../adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md). Documentação do protocolo lida no mesmo dia (*Fontes*, no fim).
 
 ## Por quê
 
@@ -20,7 +20,8 @@ O gerador faz uma cena pronta em segundos, mas com as escolhas dele. Quem já pa
 | Como entra | Uma **chave da IA** própria, que só serve para o MCP; nunca a chave de mestre |
 | O que mexe | Só o mapa de cenas, e só das que a própria IA criou ou copiou |
 | Ferramentas | Dez, no nível da intenção ("rio por estes pontos"), não uma por ação |
-| Como vê | Resumo em texto e **planta em PNG** feita no servidor; foto de verdade depois |
+| Como a IA vê | Resumo em texto e **planta em PNG** feita no servidor; foto de verdade na fase 5 |
+| Como o mestre vê | **Prévia na própria conversa**, no programa de IA dele, a cada ajuste |
 | Catálogo | Listas fechadas no esquema das ferramentas; detalhes só quando a IA pede |
 | Plugin | O roteiro mora no app e vale em qualquer cliente; o plugin só facilita a instalação |
 | Dependências | SDK oficial v2: cerca de 0,9 MB no servidor |
@@ -81,6 +82,8 @@ A chave nunca vai no endereço, no log, no arquivo de sessão, no estado enviado
 - **Entra:** moldura, terreno, relevo, piso, água e correnteza, objetos, casas de telhado, luzes, clima; depois paredes, portas, escadas e pontes.
 - **Fica fora:** combatentes, vida, iniciativa, dados, log, chat, diário, baús, som, névoa, jogadores, regras, salvar e carregar, apagar e abrir cena.
 - **Cena pronta não se estraga:** a IA só altera cena que ela criou. Para partir de uma do mestre, ela faz uma **cópia**. O servidor confere; não é só instrução.
+- **Tudo do mapa entra.** O dono pediu a ferramenta de criação inteira: terrenos, montanhas, dunas, píeres, barcos, casas, paredes, portas, janelas, escadas, pontes, objetos, luzes, baús (vazios; o loot é do mestre) e efeitos pintados no chão. Um teste confere que toda ação de criação de mapa tem ferramenta ou está numa lista do que fica fora, com o motivo.
+- **Monstros, no futuro.** O dono quer criar monstros pelo MCP um dia; fica fora agora, e nada aqui impede.
 - **Abrir é do mestre.** A IA nunca troca a cena que os jogadores veem.
 - **Cena da IA já aberta:** pode continuar ajustando ("mais árvores"), menos em combate.
 - **A hora fica de fora.** O relógio é um só para todas as cenas (B-32): pôr "noite" numa cena nova escureceria a mesa. A IA diz isso e o mestre acerta a hora. Clima, lua e "cena fechada" são da cena.
@@ -119,7 +122,7 @@ Nomes e valores em inglês, iguais aos ids do jogo (`pine`, `thatch`); descriç�
 
 - `flows: true` num caminho de água cria também a linha de correnteza; `clearProps` tira as árvores do leito.
 - `scatter` sorteia no servidor com semente e já desvia de água, paredes, casas e outros objetos. A IA não gasta tokens escrevendo 200 coordenadas.
-- Escrita responde com texto curto e quanto resta de cada limite. Imagem, só em `view_scene`.
+- Escrita responde com texto curto e quanto resta de cada limite, mais a planta (seção 5).
 - Recusa volta como erro da ferramenta, com a mesma frase do app ("Fora da moldura."), para a IA corrigir.
 - `guide`, `list_scenes` e `view_scene` são marcadas só leitura, para o cliente poder dispensar a confirmação.
 
@@ -139,6 +142,33 @@ A planta mostra terreno, relevo, pisos, paredes, casas, objetos por tamanho e li
 | ![Planta](previas/mcp-exemplo-planta.png) | ![No app](previas/mcp-exemplo-app.jpg) |
 
 **Foto de verdade, em fase posterior:** a ferramenta pede ao servidor, que pede à janela do mestre; ela usa o código do `rpgDev.foto`, hoje só de desenvolvimento, e devolve a imagem. Sem tokens nem nomes. Precisa saber quando o desenho terminou: no protótipo, a primeira imagem saiu sem boa parte das árvores.
+
+### A prévia fica na conversa
+
+O pedido do dono: a IA monta um protótipo, o mestre vê **no próprio programa de IA** (Claude, Codex...) e vai ajustando ("um pouco mais para cá", "uma casinha no meio", "uma pilha de ouro ali"). O app não ganha janela nova: a cena só aparece nele na lista de cenas, para o mestre abrir.
+
+Toda ferramenta que cria ou muda a cena devolve a planta junto com o texto (dá para pedir sem, com `image: false`). A IA e o mestre olham o mesmo desenho, com a mesma numeração das casas.
+
+O problema é que o protocolo entrega a imagem **à IA**; mostrar ao usuário é escolha de cada programa, e varia:
+
+| Programa | O que se sabe hoje |
+|---|---|
+| Claude Desktop | Há relatos de imagem recolhida dentro da chamada da ferramenta ou não mostrada. Aceita **MCP Apps** (a ferramenta traz uma pequena página, desenhada dentro da conversa) |
+| VS Code (Copilot) | Aceita MCP Apps, como experimental |
+| Claude Code | A documentação diz que a IA vê a imagem e que o original é salvo num arquivo, com o caminho dado a ela; não promete mostrar ao usuário |
+| Codex | Não achei página oficial que diga; há relatos de que o terminal só avisa que veio uma imagem |
+
+Por isso, três caminhos, do melhor para o mais simples, sempre com o mesmo desenho:
+
+1. **MCP Apps** (fase 3), onde o programa aceita: a prévia aparece na conversa. Quem não aceita ignora e usa a resposta comum.
+2. **Imagem comum** no resultado (fase 1).
+3. **Link da prévia** (fase 3): um endereço local que abre a imagem no navegador, para programa de terminal. Leva um código sorteado por cena, só mostra aquele desenho e não dá acesso a mais nada.
+
+A confirmar na fase 3, testando em cada programa. Na **fase 5**, a planta dá lugar ao desenho de verdade quando a mesa do mestre está aberta: o servidor pede um quadro à página do mestre, que o faz pela placa de vídeo sem mostrar nada na tela. Assim vale também para cena **fechada**, e não só para a aberta, como na tabela acima. A medir na placa alvo; sem página aberta, continua a planta.
+
+### Foto do mestre como inspiração
+
+O mestre anexa uma foto ou desenho na conversa, no programa de IA dele, e pede "faz parecido". Quem olha a imagem é a própria IA; ela não passa pelo app e não precisa de ferramenta. O que o app oferece é a orientação, no `guide`: dividir a foto em grade, tirar dela as formas grandes (água, relevo, construções), escolher os itens do catálogo e conferir com a planta. O resultado é inspirado, não uma cópia. Só funciona em programa e modelo que aceitam imagem.
 
 ## 6. Como a IA conhece o catálogo
 
@@ -251,29 +281,31 @@ Temporário, fora do commit. As ações rodaram direto pelo código; as ferramen
 
 ## 11. Fases
 
-| Fase | O quê | Tamanho | Versão |
-|---|---|---|---|
-| 1 | Base: porta local, chave, conferências, cena de rascunho; `guide`, `list_scenes`, `create_scene`, `view_scene` com planta | M | 2.20 |
-| 2 | Montar: `paint`, `place`, `scatter`, `remove`, `set_weather`, `undo`; a conversa de exemplo de ponta a ponta com um cliente MCP | M | 2.20 |
-| 3 | Usar sem terminal: tela *Conectar uma IA*, `.mcpb`, README, roteiro ajustado com uma IA real | M | 2.20 |
-| 4 | Construir por dentro: paredes, portas, janelas, cômodos com piso, escadas, pontes | M | depois |
-| 5 | Foto pela janela do mestre | M | depois |
-| 6 | Plugin do Claude Code | P | depois |
+Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 
-O *Pronto quando* do B-69 se cumpre no fim da fase 2; a fase 3 é o que torna aquilo útil para quem não programa. Se a 2.20 apertar, o corte é adiar a 3 e lançar a 1 e a 2 como opção de linha de comando.
+| Fase | O quê | Tamanho |
+|---|---|---|
+| 1 | Base: porta local, chave, conferências, cena de rascunho; `guide`, `list_scenes`, `create_scene`, `view_scene` com planta | M |
+| 2 | Ao ar livre: `paint` (terreno, água, relevo, dunas, piso, píer), `place` (objetos, casas de telhado, luzes), `scatter`, `remove`, `set_weather`, `undo`; a conversa de exemplo de ponta a ponta | M |
+| 3 | Usar sem terminal: tela *Conectar uma IA*, prévia na conversa (MCP Apps e link), `.mcpb`, README, roteiro ajustado com uma IA real (inclui foto de inspiração) | G |
+| 4 | O resto da criação: paredes, portas, janelas, cômodos, escadas, pontes, navios, baús, efeitos | M |
+| 5 | Desenho de verdade: foto da cena na prévia da conversa | M |
+| 6 | Plugin do Claude Code com o atalho de criar cena | P |
 
-**Sugiro fora da 2.20:** fases 4 a 6, a cachoeira desenhada, mexer na sessão em jogo e o mapa do mundo pelo MCP.
+**Fora da 2.20:** cachoeira desenhada (item próprio, B-78), mexer na partida em jogo, monstros e o mapa do mundo pelo MCP.
 
 **Testes:** cada ferramenta vira ações validadas (unitário); jogador, origem, host e chave errados recusados; cena do mestre e cena em combate intocadas; desfazer; nenhum dado de jogador na saída; e um cliente MCP real montando a cena do exemplo, no `npm test`.
 
-## 12. Decisões do dono
+## 12. Decisões do dono (2026-12-23)
 
-1. **O alcance:** a IA mexe só no mapa, e só nas cenas dela ou em cópias? (recomendo sim)
-2. **A chave guardada:** aceita a exceção ao ADR-04 para o app lembrar a chave da IA entre aberturas? (recomendo sim)
-3. **A cena aberta:** a IA pode continuar ajustando uma cena dela já aberta na mesa, fora de combate? Os jogadores veem mudar. (recomendo sim)
-4. **A imagem:** começar com a planta e deixar a foto para depois? (recomendo sim)
-5. **O corte da 2.20:** fases 1 a 3? (recomendo sim)
-6. **A cachoeira:** vira item próprio do backlog? (recomendo sim, fora da 2.20)
+1. **Alcance:** só o mapa, e só em cenas da IA ou em cópias. **Sim.** Monstros, talvez no futuro.
+2. **Chave guardada:** exceção ao ADR-04 para o app lembrar a chave da IA. **Sim.**
+3. **Cena da IA já aberta:** ela continua ajustando, fora de combate. **Sim.**
+4. **Imagem:** começar pela planta. **Sim**, com a foto também na 2.20 (fase 5).
+5. **2.20:** **todas as fases**, com todos os itens de criação do mapa.
+6. **Cachoeira:** item próprio no backlog. **Sim** (B-78).
+
+Acrescentado pelo dono: prévia na conversa, no programa de IA dele (não no app), e foto como inspiração (seção 5).
 
 ## Fontes
 
@@ -281,6 +313,8 @@ Protocolo e SDK:
 - Revisão 2026-07-28: [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [mudanças](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [autorização](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), [ferramentas e imagens no resultado](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 - [Extensão de skills](https://modelcontextprotocol.io/extensions/skills/overview)
 - SDK TypeScript v2: [HTTP](https://ts.sdk.modelcontextprotocol.io/v2/serving/http), [Express](https://ts.sdk.modelcontextprotocol.io/v2/serving/express), [clientes antigos](https://ts.sdk.modelcontextprotocol.io/v2/serving/legacy-clients), [skills](https://ts.sdk.modelcontextprotocol.io/v2/servers/skills); versões no registro do npm
+
+- Prévia na conversa: [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), [quem aceita cada extensão](https://modelcontextprotocol.io/extensions/client-matrix), [imagens no Claude Code](https://code.claude.com/docs/en/mcp); relatos de usuários, não oficiais: [Claude Desktop](https://github.com/anthropics/claude-code/issues/53256), [Codex](https://github.com/openai/codex/issues/1619)
 
 Clientes:
 - [Claude Code](https://code.claude.com/docs/en/mcp) e [plugins](https://code.claude.com/docs/en/plugin-marketplaces)
