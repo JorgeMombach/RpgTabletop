@@ -1035,6 +1035,8 @@ export interface Scene {
   id: string;
   name: string;
   stored?: StoredScene;
+  /** Feita pela IA do mestre (MCP, ADR-29), do zero ou como cópia: só nestas ela mexe. */
+  ai?: true;
 }
 
 /**

@@ -1,0 +1,146 @@
+import {
+  FLOOR_MATERIALS,
+  HOUSE_COVERS,
+  HOUSE_MODELS,
+  HOUSE_SIZE,
+  KIND_LEVELS,
+  MAP_TORCH_STYLES,
+  PROP_CATEGORIES,
+  PROP_CATEGORY,
+  PROP_DEFAULTS,
+  PROP_KINDS,
+  SCENE_KINDS,
+  SCENE_SIZE_IDS,
+  SCENE_SIZES,
+  TERRAINS,
+  WALL_STYLES,
+  WEATHERS,
+  type LevelKey,
+  type SceneKind,
+} from "@rpg/shared";
+
+/**
+ * Guia da IA do mestre (B-69): o roteiro da conversa e o catálogo, pedidos por assunto para não gastar a conversa à
+ * toa. As listas saem das constantes de `shared/`: objeto novo aparece aqui sozinho.
+ */
+
+export const GUIDE_TOPICS = ["interview", "generator", "props", "ground"] as const;
+export type GuideTopic = (typeof GUIDE_TOPICS)[number];
+
+/** Vai para a IA ao conectar. O começo tem que bastar sozinho: há programa que só lê os primeiros 512 caracteres. */
+export const INSTRUCTIONS = `Monta mapas de batalha para RPG de mesa no Jamal's Tabletop, conversando com o mestre. Antes de criar, leia guide (topic "interview") e faça ao mestre as poucas perguntas que ele pede. Use só o que está nas listas; se o mestre pedir algo que não existe, diga e proponha o mais parecido. Você só mexe em cenas criadas por você. Quem abre a cena na mesa é o mestre, no app. Responda no idioma dele.`;
+
+const INTERVIEW = `# Roteiro para montar uma cena
+
+1. Perguntar pouco. Numa mensagem só, no máximo três perguntas, cada uma com uma sugestão sua: tamanho (small 30×20, medium 45×30, large 60×40 casas; cada casa costuma valer 1,5 m), clima ou ambiente, onde deve ser a luta. Se o pedido já responde, não pergunte.
+2. Escolher o começo (create_scene): generator quando há tipo parecido (veja topic "generator"); blank para começar do zero; copyOf para partir de uma cena do mestre (list_scenes mostra quais).
+3. Conferir. As ferramentas devolvem a planta: um esquema visto de cima, com as casas numeradas nas bordas (coluna, linha), (0, 0) no canto de cima à esquerda. Cores: telhado em vermelho-tijolo, copas em verde-escuro, porta laranja, janela azul-clara, luz amarela, ponte bege, contorno escuro no chão = degrau do relevo; a bolinha na ponta de uma linha clara na água é para onde ela corre. Compare com o pedido e com os avisos do resumo.
+4. Mostrar ao mestre. Descreva a cena em poucas linhas, citando lugares pela numeração, e pergunte o que mudar. Se o seu programa não mostra a imagem da ferramenta a ele, diga onde vê-la.
+5. Encerrar. Diga o nome da cena: ela já está na lista de cenas do app, e é ele quem abre.
+
+Foto ou desenho de inspiração: se o mestre anexar uma imagem, tire dela as formas grandes (água, relevo, caminhos, construções) e a proporção, e escolha o tipo de gerador mais próximo. Avise que o resultado é inspirado, não uma cópia.
+
+O que esta versão faz: criar cena (gerador, em branco, cópia) e ver. Mudar detalhes de uma cena pronta ainda é feito pelo mestre, no app: não prometa ajustes; ofereça gerar outra com níveis ou semente diferentes.
+
+O que não existe no app: cachoeira (o mais perto é um rio que cruza um degrau do relevo), prédios de vários andares, e hora do dia por cena (o relógio é da mesa: quem acerta é o mestre).`;
+
+/** O que cada linha do gerador controla, com os três valores. */
+const LEVEL_NOTES: Record<LevelKey, string> = {
+  rooms: "salas",
+  clutter: "decorações",
+  entrance: "entrada: low nenhuma, normal escada por cima, high corredor pelo lado",
+  halls: "salões",
+  water: "água",
+  chambers: "cômodos",
+  furniture: "mobília",
+  mess: "bagunça",
+  trees: "árvores",
+  glade: "tamanho da clareira",
+  stones: "pedras",
+  riverWidth: "largura do rio",
+  seaShare: "quanto da cena é mar",
+  rocks: "rochas",
+  islands: "ilhas",
+  boats: "barcos e destroços",
+  dunes: "dunas",
+  oasis: "oásis: low nenhum, normal pequeno, high grande",
+  crops: "plantações",
+  buildings: "construções: low casa, normal casa e celeiro, high sítio completo",
+  ramparts: "muralha: low simples, normal com passarela, high fortificada",
+  moat: "fosso: low nenhum, normal seco, high com água",
+  houses: "casas",
+  landmark: "marco: low nenhum, normal canal, high muralha",
+  interiors: "casas com interior mobiliado",
+};
+
+const KIND_NOTES: Record<SceneKind, string> = {
+  dungeon: "masmorra de salas e corredores",
+  cave: "caverna",
+  tavern: "taverna por dentro",
+  forest: "floresta",
+  clearing: "clareira na mata",
+  field: "campo aberto",
+  farm: "fazenda",
+  gates: "portões e muralha de uma cidade",
+  city: "ruas e casas de cidade",
+  river: "campo cortado por um rio",
+  desert: "deserto",
+  coast: "praia e mar",
+  sea: "mar aberto",
+};
+
+function generatorGuide(): string {
+  const sizes = SCENE_SIZE_IDS.map((size) => `${size} ${SCENE_SIZES[size].cols}×${SCENE_SIZES[size].rows}`).join(", ");
+  const kinds = SCENE_KINDS.map((kind) => `- ${kind} (${KIND_NOTES[kind]}): ${KIND_LEVELS[kind].join(", ")}`);
+  const used = [...new Set(SCENE_KINDS.flatMap((kind) => KIND_LEVELS[kind]))].map((key) => `- ${key}: ${LEVEL_NOTES[key]}`);
+  return [
+    "# Gerador de cenas",
+    `Tamanhos: ${sizes}.`,
+    "Tipos e os níveis (levels) que cada um aceita; cada nível é low, normal ou high, e o que faltar fica normal:",
+    ...kinds,
+    "O que cada nível controla:",
+    ...used,
+    "A mesma semente (seed) com as mesmas opções repete a cena; outra semente dá uma variação.",
+  ].join("\n");
+}
+
+function propsGuide(): string {
+  const describe = (category: string) =>
+    PROP_KINDS.filter((kind) => PROP_CATEGORY[kind] === category)
+      .map((kind) => {
+        const { above, blocks, foot, size } = PROP_DEFAULTS[kind];
+        const marks = `${above ? "^" : ""}${blocks ? "#" : ""}`;
+        return `${kind}${marks} ${Math.round(foot * size * 20) / 10}`;
+      })
+      .join(", ");
+  return [
+    "# Objetos",
+    "O número é a largura do pé, em casas. ^ fica por cima dos personagens (copa); # tapa a visão.",
+    ...PROP_CATEGORIES.map((category) => `- ${category}: ${describe(category)}`),
+    `Luzes: ${MAP_TORCH_STYLES.join(", ")}.`,
+    `Casas de telhado, vistas só por cima (formato colunas×linhas): ${HOUSE_MODELS.map((model) => `${model} ${HOUSE_SIZE[model].cols}×${HOUSE_SIZE[model].rows}`).join(", ")}; coberturas: ${HOUSE_COVERS.join(", ")}.`,
+  ].join("\n");
+}
+
+function groundGuide(): string {
+  return [
+    "# Chão, paredes e clima",
+    `Terrenos: ${TERRAINS.join(", ")}. water é rasa, waterDark é funda, sea é mar.`,
+    `Pisos: ${FLOOR_MATERIALS.join(", ")}. plank e plankWide sobre a água viram píer; flagstone vira cais.`,
+    `Paredes: ${WALL_STYLES.join(", ")}.`,
+    `Climas: ${Object.keys(WEATHERS).join(", ")}.`,
+  ].join("\n");
+}
+
+export function guideText(topic: GuideTopic): string {
+  switch (topic) {
+    case "interview":
+      return INTERVIEW;
+    case "generator":
+      return generatorGuide();
+    case "props":
+      return propsGuide();
+    case "ground":
+      return groundGuide();
+  }
+}

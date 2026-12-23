@@ -500,7 +500,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     } satisfies Required<WorldMap>,
     allyPos: { thorin: { col: 3, row: 3 } },
   };
-  const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta }];
+  const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta, ai: true }];
   const game: Required<GameState> = {
     templates: [template],
     allies: [thorin, lia],

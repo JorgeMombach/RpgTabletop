@@ -3,6 +3,7 @@ import { APP_VERSION } from "@rpg/shared";
 import { createApp } from "./app";
 import type { Config } from "./config";
 import { listenWithFallback } from "./listen";
+import { MCP_PATH, startMcp } from "./mcp/listener";
 
 export interface RunningServer {
   port: number;
@@ -45,6 +46,18 @@ export async function startServer(config: Config, clientDist?: string): Promise<
   // Convites (endereços e QR code): em dev a página vem do Vite (5173); a porta do servidor só fala Socket.IO.
   app.setPort(config.dev ? 5173 : port);
 
+  // MCP (ADR-29): só com a chave da IA. Se a porta dele não abrir, a mesa abre assim mesmo e o aviso vai no console.
+  let mcp: Awaited<ReturnType<typeof startMcp>> | null = null;
+  let mcpLine: string | null = null;
+  if (config.mcpKey) {
+    try {
+      mcp = await startMcp({ store: app.store, broadcast: app.broadcastSoon }, { port: config.mcpPort, host: config.mcpHost, key: config.mcpKey });
+      mcpLine = `  MCP (sua IA, só nesta máquina): http://127.0.0.1:${mcp.port}${MCP_PATH}`;
+    } catch (err) {
+      mcpLine = `  O MCP não ligou: a porta ${config.mcpPort} não abriu (${err instanceof Error ? err.message : String(err)}).`;
+    }
+  }
+
   const local = config.dev ? "http://localhost:5173" : `http://localhost:${port}`;
   const { addresses } = app.host;
   // Link para outro dispositivo: "localhost" só funciona nesta máquina (e no Docker nem nela),
@@ -63,10 +76,15 @@ export async function startServer(config: Config, clientDist?: string): Promise<
     "  Jogadores:",
     ...(addresses.length ? addresses.map((a) => `    ${a.url.padEnd(28)} ${a.label}`) : ["    (nenhuma interface de rede encontrada; defina PUBLIC_URLS)"]),
     "",
+    ...(mcpLine ? [mcpLine, ""] : []),
     `  Limite: ${config.maxPlayers} jogadores`,
     "",
   ];
   if (config.dev) lines.push("  [dev] jogadores acessam pela porta 5173 do Vite", "");
 
-  return { port, local, gmLink, banner: lines.join("\n"), close: () => app.close() };
+  const close = async () => {
+    await mcp?.close();
+    await app.close();
+  };
+  return { port, local, gmLink, banner: lines.join("\n"), close };
 }

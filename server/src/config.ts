@@ -17,6 +17,12 @@ export interface Config {
   detectAddresses: boolean;
   /** Pasta de sons do mestre (E25); `null` = só os sons gerados pelo app (o app do mestre usa Documentos). */
   soundsDir: string | null;
+  /** Chave da IA do mestre (MCP, ADR-29); `null` = MCP desligado. Não é a chave de mestre. */
+  mcpKey: string | null;
+  /** Porta fixa do MCP: a configuração do programa de IA aponta para ela. */
+  mcpPort: number;
+  /** Onde o MCP escuta. Só muda no Docker, onde a porta é publicada só para a própria máquina. */
+  mcpHost: string;
   help: boolean;
 }
 
@@ -35,6 +41,9 @@ Uso: jamals-tabletop [opções]
   --public-urls <a,b>  Endereços de convite para os jogadores                [PUBLIC_URLS]
   --no-detect-addresses  Não lista os IPs desta máquina como convite         [DETECT_ADDRESSES=0]
   --sounds-dir <pasta> Pasta com músicas e sons do mestre                    [SOUNDS_DIR]
+  --mcp-key <chave>    Liga o MCP (montar cenas com a sua IA) com esta chave   [MCP_KEY]
+  --mcp-port <n>       Porta do MCP, só nesta máquina (padrão 3939)          [MCP_PORT]
+  --mcp-host <ip>      Onde o MCP escuta (padrão 127.0.0.1; muda só no Docker) [MCP_HOST]
   --help               Mostra esta ajuda
 `;
 
@@ -64,6 +73,10 @@ export function parseConfig(argv: string[], env: NodeJS.ProcessEnv): Config {
   const gmKeyRaw = (argValue(argv, "gm-key") ?? env.GM_KEY ?? "").trim();
   if (gmKeyRaw && gmKeyRaw.length < 8) throw new ConfigError("A chave de mestre precisa de pelo menos 8 caracteres.");
 
+  const mcpKey = (argValue(argv, "mcp-key") ?? env.MCP_KEY ?? "").trim();
+  if (mcpKey && !/^[\x21-\x7e]{16,}$/.test(mcpKey)) throw new ConfigError("A chave da IA precisa de pelo menos 16 caracteres, sem espaços nem acentos.");
+  if (mcpKey && mcpKey === gmKeyRaw) throw new ConfigError("A chave da IA tem que ser diferente da chave de mestre.");
+
   const urls = argValue(argv, "public-urls") ?? env.PUBLIC_URLS ?? "";
   return {
     port: intIn(argValue(argv, "port") ?? env.PORT, "Porta", 0, 65535, 3000),
@@ -79,6 +92,9 @@ export function parseConfig(argv: string[], env: NodeJS.ProcessEnv): Config {
       .filter(Boolean),
     detectAddresses: !has("no-detect-addresses") && !off(env.DETECT_ADDRESSES),
     soundsDir: (argValue(argv, "sounds-dir") ?? env.SOUNDS_DIR ?? "").trim() || null,
+    mcpKey: mcpKey || null,
+    mcpPort: intIn(argValue(argv, "mcp-port") ?? env.MCP_PORT, "Porta do MCP", 0, 65535, 3939),
+    mcpHost: (argValue(argv, "mcp-host") ?? env.MCP_HOST ?? "").trim() || "127.0.0.1",
     help: has("help") || has("h"),
   };
 }

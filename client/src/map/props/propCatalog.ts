@@ -1,6 +1,6 @@
-import type { PropKind } from "@rpg/shared";
+import type { PropCategory, PropKind } from "@rpg/shared";
 import { create } from "zustand";
-import { addRecentProp, readPropCatalog, type PropCatalog, type PropCategory } from "./propCategories";
+import { addRecentProp, readPropCatalog, type PropCatalog } from "./propCategories";
 
 /** Categoria aberta e *Usados há pouco* do painel Objetos (B-76): de cada navegador, fora do jogo e do arquivo de sessão. */
 const CATALOG_KEY = "rpg.propCatalog";

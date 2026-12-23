@@ -7,7 +7,6 @@ import { Server, type Socket } from "socket.io";
 import {
   LIMITS,
   type ActionName,
-  type ActionFailure,
   type ActionResult,
   type ClientToServerEvents,
   type GridPos,
@@ -24,22 +23,17 @@ import {
   APP_VERSION,
 } from "@rpg/shared";
 import { handlers } from "./actions";
-import type { Handler } from "./actions/types";
+import { applyAction, failure } from "./actions/apply";
 import { hostInfo, roleOf, type RoleRules } from "./net";
 import { exportSession, importSession } from "./session-file";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
 import { worldOf } from "./actions/world";
-import { dropLooseSconces } from "./actions/mapTorches";
 import { CATALOG, catalogDetails } from "./catalog/srd51";
 import { Store, toPublic, type ServerPlayer } from "./store";
 import { validArea } from "./validate";
 import { ActionError, cleanName } from "./validate";
 
-/** Recusa para o cliente: a mensagem e, se tiver parâmetros, o modelo para ele traduzir. */
-function failure(err: ActionError): ActionFailure {
-  return { ok: false, error: err.message, ...(err.params && { errorKey: err.template, errorParams: err.params }) };
-}
 import { serveClient } from "./static";
 import { refreshLibrary, soundSource } from "./actions/sound";
 import { playerCharacter, whoIs } from "./actions/dice";
@@ -96,17 +90,6 @@ function validPoint(raw: unknown): MapPoint | null {
 
 /** Intervalo mínimo entre dois pings da mesma conexão (evita enxurrada). */
 const PING_GAP_MS = 400;
-
-/** Ações que não mudam o que vai no arquivo de sessão (som, o que o mestre mostra, pausa): não acendem o "Não salvo". */
-const UNSAVED_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
-  "sound:play",
-  "sound:stop",
-  "sound:volume",
-  "sound:refresh",
-  "handout:show",
-  "handout:close",
-  "pause:set",
-]);
 
 export function createApp(opts: AppOptions) {
   const app = express();
@@ -345,22 +328,7 @@ export function createApp(opts: AppOptions) {
   function runAction(socket: AppSocket, name: ActionName, payload: unknown): ActionResult {
     const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
     if (!player) return { ok: false, error: "Entre na sessão primeiro." };
-    const handler = handlers[name] as Handler<ActionName> | undefined;
-    if (!handler) return { ok: false, error: "Ação desconhecida." };
-
-    try {
-      const battleBefore = store.game.battle;
-      const wallsBefore = battleBefore.walls;
-      const ids = handler(store, player, payload as never);
-      if (!UNSAVED_ACTIONS.has(name)) store.revision++;
-      // paredes mudaram na mesma cena: a arandela que ficou solta sai (docs/design/luzes.md)
-      if (store.game.battle === battleBefore && battleBefore.walls !== wallsBefore) dropLooseSconces(battleBefore);
-      return ids ? { ok: true, ids } : { ok: true };
-    } catch (err) {
-      if (err instanceof ActionError) return failure(err);
-      console.error(`[${name}]`, err);
-      return { ok: false, error: "Ação inválida." };
-    }
+    return applyAction(store, player, name, payload);
   }
 
   io.on("connection", (socket: AppSocket) => {
@@ -590,6 +558,8 @@ export function createApp(opts: AppOptions) {
       host = hostInfo(port, rules.gmKey, opts.publicUrls, detect);
     },
     broadcast,
+    /** Como `broadcast`, mas junto com a rajada de ações (B-70). */
+    broadcastSoon: () => broadcastQueue.soon(),
     close: () => new Promise<void>((resolve) => io.close(() => resolve())),
   };
 }

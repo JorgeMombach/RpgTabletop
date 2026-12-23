@@ -1,0 +1,162 @@
+import { FRAME_STYLES, KIND_LEVELS, LIMITS, SCENE_KINDS, SCENE_SEED_MAX, SCENE_SIZE_IDS, TERRAINS, type Scene } from "@rpg/shared";
+import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
+import * as z from "zod";
+import type { Store } from "../store";
+import { ActionError } from "../validate";
+import { sceneArea, type CellArea } from "./ground";
+import { GUIDE_TOPICS, guideText, INSTRUCTIONS } from "./guide";
+import { drawPlan } from "./plan";
+import { refuse } from "./refuse";
+import { blankAiScene, contentOf, copyAiScene, generateAiScene, LEVEL_NAMES, requireAiScene } from "./scenes";
+import { summarize } from "./summary";
+
+/** O que as ferramentas usam do servidor do mestre. */
+export interface McpTable {
+  store: Store;
+  /** Manda o estado novo a quem está na mesa. */
+  broadcast: () => void;
+}
+
+const LEVEL_KEYS = [...new Set(SCENE_KINDS.flatMap((kind) => KIND_LEVELS[kind]))];
+const frameSide = z.number().int().min(LIMITS.frameCells.min).max(LIMITS.frameCells.max);
+const imageFlag = z.boolean().default(true).describe("false = só o texto, sem a planta");
+
+const text = (content: string): CallToolResult => ({ content: [{ type: "text", text: content }] });
+
+/** Recusa vira erro da ferramenta, com a mensagem do app, para a IA corrigir; o resto fica no console do servidor. */
+function answer(name: string, run: () => CallToolResult): CallToolResult {
+  try {
+    return run();
+  } catch (err) {
+    if (err instanceof ActionError) return { ...text(err.message), isError: true };
+    console.error(`[mcp ${name}]`, err);
+    return { ...text("Erro inesperado no app. Tente de outro jeito."), isError: true };
+  }
+}
+
+/** A parte da área pedida que cai dentro da cena, em casas inteiras. */
+function clipArea(whole: CellArea, wanted: CellArea | undefined): CellArea {
+  if (!wanted) return whole;
+  const col = Math.max(whole.col, wanted.col);
+  const row = Math.max(whole.row, wanted.row);
+  const cols = Math.min(whole.col + whole.cols, wanted.col + wanted.cols) - col;
+  const rows = Math.min(whole.row + whole.rows, wanted.row + wanted.rows) - row;
+  if (cols < 1 || rows < 1) refuse("Essa área fica fora da cena.");
+  return { col, row, cols, rows };
+}
+
+/** Resumo e planta da cena. */
+function showScene({ store }: McpTable, scene: Scene, options: { note?: string; image: boolean; area?: CellArea }): CallToolResult {
+  const content = contentOf(store, scene);
+  const result = text([...(options.note ? [options.note] : []), summarize(scene, content, scene.id === store.game.sceneId)].join("\n"));
+  if (options.image) {
+    const { png } = drawPlan(content, clipArea(sceneArea(content), options.area));
+    result.content.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });
+  }
+  return result;
+}
+
+/** O servidor MCP com as ferramentas (docs/design/mcp.md). Um por pedido: o protocolo não guarda sessão. */
+export function createMcpServer(table: McpTable, version: string): McpServer {
+  const { store, broadcast } = table;
+  const server = new McpServer({ name: "jamals-tabletop", title: "Jamal's Tabletop", version }, { instructions: INSTRUCTIONS });
+
+  server.registerTool(
+    "guide",
+    {
+      title: "Guia",
+      description:
+        "Como montar cenas e o que existe no app. Comece por interview (roteiro da conversa). generator: tipos de cena do gerador e níveis; props: objetos, luzes e casas; ground: terrenos, pisos, paredes e climas.",
+      inputSchema: z.object({ topic: z.enum(GUIDE_TOPICS) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ topic }) => text(guideText(topic)),
+  );
+
+  server.registerTool(
+    "list_scenes",
+    {
+      title: "Listar cenas",
+      description: "Cenas da mesa: id, nome, tamanho, qual está aberta e em quais você pode mexer.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    () =>
+      answer("list_scenes", () => {
+        const lines = store.game.scenes.map((scene) => {
+          const { map, world } = scene.stored ?? store.game.battle;
+          const size = map.frame ? `${map.frame.cols} × ${map.frame.rows} casas` : "sem moldura";
+          const owner = world ? "mapa do mundo (não dá para copiar)" : scene.ai ? "sua: pode ver e mudar" : "do mestre: só copiar";
+          return `- ${scene.id} "${scene.name}", ${size}, ${owner}${scene.id === store.game.sceneId ? ", ABERTA NA MESA" : ""}`;
+        });
+        return text([`${lines.length} de ${LIMITS.scenes} cenas:`, ...lines].join("\n"));
+      }),
+  );
+
+  server.registerTool(
+    "create_scene",
+    {
+      title: "Criar cena",
+      description:
+        "Cria uma cena nova, sem abrir na mesa. Informe exatamente um começo: generator (cena pronta sorteada), blank (moldura vazia com um terreno) ou copyOf (cópia do mapa de outra cena, sem criaturas nem baús). Devolve o id, o resumo e a planta.",
+      inputSchema: z.object({
+        name: z.string().min(1).max(LIMITS.sceneName).describe("Nome da cena, no idioma do mestre"),
+        generator: z
+          .object({
+            kind: z.enum(SCENE_KINDS),
+            size: z.enum(SCENE_SIZE_IDS),
+            levels: z.partialRecord(z.enum(LEVEL_KEYS), z.enum(LEVEL_NAMES)).optional().describe("Só os níveis do tipo; veja guide generator"),
+            seed: z.number().int().min(0).max(SCENE_SEED_MAX).optional().describe("Para repetir uma cena; sem ela, sorteia"),
+          })
+          .optional(),
+        blank: z
+          .object({
+            cols: frameSide.describe("Largura em casas"),
+            rows: frameSide.describe("Altura em casas"),
+            ground: z.enum(TERRAINS).optional().describe("Terreno que cobre tudo"),
+            frame: z.enum(FRAME_STYLES).optional(),
+          })
+          .optional(),
+        copyOf: z.string().optional().describe("Id da cena a copiar"),
+        image: imageFlag,
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ name, generator, blank, copyOf, image }) =>
+      answer("create_scene", () => {
+        const starts = [generator, blank, copyOf].filter((start) => start !== undefined);
+        if (starts.length !== 1) refuse("Informe exatamente um começo: generator, blank ou copyOf.");
+        const create = (): { scene: Scene; note: string } => {
+          if (generator) {
+            const { scene, seed } = generateAiScene(store, name, generator);
+            return { scene, note: `Cena criada pelo gerador, semente ${seed}.` };
+          }
+          if (blank) return { scene: blankAiScene(store, name, blank), note: "Cena em branco criada." };
+          return { scene: copyAiScene(store, name, copyOf ?? ""), note: "Cópia criada; a original não mudou." };
+        };
+        const { scene, note } = create();
+        broadcast();
+        return showScene(table, scene, { note, image });
+      }),
+  );
+
+  server.registerTool(
+    "view_scene",
+    {
+      title: "Ver cena",
+      description: "Resumo em texto e planta (imagem) de uma cena sua. Com area, a planta mostra só aquele pedaço, maior.",
+      inputSchema: z.object({
+        scene: z.string().describe("Id da cena"),
+        area: z
+          .object({ col: z.number().int(), row: z.number().int(), cols: z.number().int().min(1), rows: z.number().int().min(1) })
+          .optional()
+          .describe("Canto de cima à esquerda e tamanho, em casas"),
+        image: imageFlag,
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ scene, area, image }) => answer("view_scene", () => showScene(table, requireAiScene(store, scene), { image, area })),
+  );
+
+  return server;
+}

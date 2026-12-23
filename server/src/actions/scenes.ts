@@ -77,7 +77,7 @@ export function emptyScene(store: Store): StoredScene {
 }
 
 /** Tira o conteúdo da cena ativa de `battle` (com as posições dos aliados) para guardar. */
-function storeActive(store: Store): StoredScene {
+export function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;

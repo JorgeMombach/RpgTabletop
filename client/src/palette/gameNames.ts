@@ -6,12 +6,13 @@ import {
   type FloorMaterial,
   type JournalEntry,
   type MapEffect,
+  PROP_CATEGORY,
   type PropKind,
   type TerrainId,
 } from "@rpg/shared";
 import type { MessageKey } from "../i18n/pt-BR";
 import { FLOOR_LABEL } from "../map/floor/floorArt";
-import { PROP_CATEGORY, PROP_CATEGORY_LABEL } from "../map/props/propCategories";
+import { PROP_CATEGORY_LABEL } from "../map/props/propCategories";
 import { PROP_LABEL } from "../map/props/propLabels";
 import { TERRAIN_LABEL } from "../map/terrain/terrainLabels";
 

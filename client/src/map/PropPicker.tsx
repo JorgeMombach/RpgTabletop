@@ -1,7 +1,7 @@
 import { ActionIcon, Button, CloseButton, Group, SimpleGrid, Stack, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import type { PropKind } from "@rpg/shared";
+import { PROP_CATEGORIES, PROP_CATEGORY, type PropKind } from "@rpg/shared";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { GroundRenderer } from "./ground/GroundRenderer";
@@ -10,7 +10,7 @@ import { loadIconCache, useIconCache } from "./iconCache";
 import { drawProp, PROP_EXTENT } from "./propArt";
 import { propIconImage, PROP_ICON_SIZE } from "./propIcons";
 import { openPropCategory, searchProps, usePropCatalog } from "./props/propCatalog";
-import { findProps, PROP_CATEGORIES, PROP_CATEGORY, PROP_CATEGORY_LABEL, propsOfCategory } from "./props/propCategories";
+import { findProps, PROP_CATEGORY_LABEL, propsOfCategory } from "./props/propCategories";
 import { PROP_LABEL } from "./props/propLabels";
 import { GPU_PROP_KINDS } from "./props/propPass";
 

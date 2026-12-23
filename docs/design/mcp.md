@@ -275,7 +275,7 @@ Temporário, fora do commit. As ações rodaram direto pelo código; as ferramen
 | As conferências barram? | `Origin` de fora, `Host` de fora e a consulta prévia do navegador deram 403; sem chave, 401. Testado mandando os cabeçalhos, não com um site num navegador real |
 | A imagem ajuda? | Sim: foi pela planta que o rio em poças apareceu |
 
-**Cuidado para a fase 1:** gerar uma cena grande ocupa o servidor por cerca de meio segundo e trava as ações da mesa nesse tempo, como já acontece no botão *Gerar cena*. As chamadas da IA rodam uma por vez, e a planta precisa ficar mais rápida (meta: 100 ms).
+**Cuidado para a fase 1:** gerar uma cena grande ocupa o servidor por cerca de meio segundo e trava as ações da mesa nesse tempo, como já acontece no botão *Gerar cena*. As chamadas da IA rodam uma por vez, e a planta precisava ficar mais rápida (feita: ~0,11 s na cena grande).
 
 **Não testado:** instalação nos clientes, a ponte `.mcpb`, uma IA de verdade usando as ferramentas e o custo em tokens de uma conversa.
 

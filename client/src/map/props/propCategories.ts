@@ -1,4 +1,4 @@
-import { PROP_KINDS, type PropKind } from "@rpg/shared";
+import { PROP_CATEGORIES, PROP_CATEGORY, PROP_KINDS, type PropCategory, type PropKind } from "@rpg/shared";
 import type { MessageKey } from "../../i18n/pt-BR";
 import { matchScore } from "../../palette/search";
 
@@ -6,9 +6,6 @@ import { matchScore } from "../../palette/search";
  * Categorias do painel Objetos (B-76, docs/design/objetos.md): cada objeto fica em uma só. Só muda a escolha na tela; o
  * objeto posto e o arquivo de sessão não sabem delas. Arquivo só de dado e contas puras, testado no servidor.
  */
-export const PROP_CATEGORIES = ["nature", "farm", "home", "city", "travel", "dungeon", "battle"] as const;
-export type PropCategory = (typeof PROP_CATEGORIES)[number];
-
 export const PROP_CATEGORY_LABEL: Record<PropCategory, MessageKey> = {
   nature: "props.categoryNature",
   farm: "props.categoryFarm",
@@ -17,93 +14,6 @@ export const PROP_CATEGORY_LABEL: Record<PropCategory, MessageKey> = {
   travel: "props.categoryTravel",
   dungeon: "props.categoryDungeon",
   battle: "props.categoryBattle",
-};
-
-/** A categoria de cada tipo (tipo novo sem categoria não compila). A ordem daqui é a do painel: parecidos lado a lado. */
-export const PROP_CATEGORY: Record<PropKind, PropCategory> = {
-  tree: "nature",
-  pine: "nature",
-  palm: "nature",
-  bush: "nature",
-  dryBush: "nature",
-  cactus: "nature",
-  tallGrass: "nature",
-  flowers: "nature",
-  mushrooms: "nature",
-  log: "nature",
-  stump: "nature",
-  boulder: "nature",
-  stones: "nature",
-
-  wheat: "farm",
-  corn: "farm",
-  vegetables: "farm",
-  haystack: "farm",
-  hayBales: "farm",
-  trough: "farm",
-  scarecrow: "farm",
-  fence: "farm",
-
-  table: "home",
-  roundTable: "home",
-  longTable: "home",
-  stool: "home",
-  bench: "home",
-  counter: "home",
-  aleCask: "home",
-  bottleShelf: "home",
-  tableware: "home",
-  pottery: "home",
-  kitchenStove: "home",
-  kitchenTable: "home",
-  fireplace: "home",
-  shelf: "home",
-  bed: "home",
-
-  marketStall: "city",
-  fountain: "city",
-  well: "city",
-  clothesline: "city",
-  banner: "city",
-  weaponRack: "city",
-  ballista: "city",
-  pillory: "city",
-
-  barrel: "travel",
-  crate: "travel",
-  crates: "travel",
-  sacks: "travel",
-  planks: "travel",
-  cart: "travel",
-  signpost: "travel",
-  tent: "travel",
-  bedroll: "travel",
-  campfireOut: "travel",
-  rowboat: "travel",
-  sailboat: "travel",
-  wreckage: "travel",
-
-  pillar: "dungeon",
-  statue: "dungeon",
-  altar: "dungeon",
-  rubble: "dungeon",
-  tapestry: "dungeon",
-  coins: "dungeon",
-  cage: "dungeon",
-  shackles: "dungeon",
-  bones: "dungeon",
-  skeleton: "dungeon",
-  carcass: "dungeon",
-
-  sword: "battle",
-  axe: "battle",
-  spear: "battle",
-  shield: "battle",
-  arrows: "battle",
-  blood: "battle",
-  cartTipped: "battle",
-  barrelBroken: "battle",
-  crateBroken: "battle",
 };
 
 const SHOWN_ORDER: readonly string[] = Object.keys(PROP_CATEGORY);

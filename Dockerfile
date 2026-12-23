@@ -25,12 +25,15 @@ LABEL org.opencontainers.image.title="Jamal's Tabletop" \
 
 # GM_LOOPBACK=0: no container as conexões chegam pelo gateway do Docker, não por loopback;
 #   o mestre entra pelo link com a chave (ADR-12).
+# MCP_HOST: o MCP (ADR-29) só liga com MCP_KEY; dentro do container ele tem que escutar em todas as interfaces, e quem
+#   limita a esta máquina é a publicação da porta (127.0.0.1:3939:3939).
 # DETECT_ADDRESSES=0: dentro do container só se vê o IP interno; convites vêm de PUBLIC_URLS (ADR-13).
 ENV NODE_ENV=production \
     PORT=3000 \
     OPEN_BROWSER=0 \
     GM_LOOPBACK=0 \
-    DETECT_ADDRESSES=0
+    DETECT_ADDRESSES=0 \
+    MCP_HOST=0.0.0.0
 
 WORKDIR /app
 COPY --from=build --chown=node:node /app/dist ./

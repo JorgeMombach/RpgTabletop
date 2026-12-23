@@ -100,6 +100,9 @@ Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-
 | `--public-urls` | `PUBLIC_URLS` | detectados | Endereços de convite, separados por vírgula |
 | `--no-detect-addresses` | `DETECT_ADDRESSES=0` | ligado | Não lista os IPs da máquina como convite (Docker) |
 | `--sounds-dir` | `SOUNDS_DIR` | app do mestre: *Documentos/Jamal's Tabletop/Sons*; servidor: nenhuma | Pasta com as músicas e sons do mestre. Sem ela, só os sons gerados pelo app |
+| `--mcp-key` | `MCP_KEY` | desligado | Liga o MCP, para montar cenas com a sua IA, com esta chave (mín. 16 caracteres, diferente da de mestre) |
+| `--mcp-port` | `MCP_PORT` | `3939` | Porta do MCP, só nesta máquina; se ocupada, o MCP não liga e o app avisa |
+| `--mcp-host` | `MCP_HOST` | `127.0.0.1` | Onde o MCP escuta; muda só no Docker |
 
 `GET /healthz` responde `{"ok":true,"version":…}` (usado no healthcheck do Docker).
 

@@ -28,7 +28,8 @@ export interface RoleRules {
   gmLoopback: boolean;
 }
 
-function sameKey(given: unknown, expected: string): boolean {
+/** Compara chaves em tempo constante. */
+export function sameKey(given: unknown, expected: string): boolean {
   if (typeof given !== "string" || !given) return false;
   const a = Buffer.from(given);
   const b = Buffer.from(expected);

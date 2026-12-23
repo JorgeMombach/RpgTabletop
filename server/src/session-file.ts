@@ -542,9 +542,10 @@ export function parseSession(raw: unknown): ParsedSession {
         const id = requireString(sc.id, "Cena");
         const name = text(sc.name, "cena", LIMITS.sceneName) || fail("Arquivo inválido: cena sem nome.");
         // A cena ativa é a que está em `battle`; só as outras vêm guardadas.
-        if (id === sceneId) return { id, name };
+        const ai = sc.ai === true && { ai: true as const };
+        if (id === sceneId) return { id, name, ...ai };
         const st = obj(sc.stored, "cena guardada");
-        return { id, name, stored: { ...sceneContent(st, allies), allyPos: allyPositions(st.allyPos, allyIds) } };
+        return { id, name, ...ai, stored: { ...sceneContent(st, allies), allyPos: allyPositions(st.allyPos, allyIds) } };
       })
     : [{ id: sceneId, name: "Cena 1" }];
   if (new Set(scenes.map((sc) => sc.id)).size !== scenes.length) fail("Arquivo inválido: cenas repetidas.");

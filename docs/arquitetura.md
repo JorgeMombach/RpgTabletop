@@ -9,7 +9,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | Contrato (nome, payload, limites) | `shared/src/events.ts` (`ActionPayloads`, `LIMITS`, eventos servidor↔cliente) |
 | Tipos do jogo | `shared/src/types.ts` (`GameState`, `ClientState`, combatentes, mapa, clima…) |
 | Chamada no client | `act(nome, payload)` em `client/src/actions.ts` (ack com `ActionResult`) |
-| Despacho no servidor | `runAction` em `server/src/app.ts`: acha o handler, roda, conta a alteração (`revision`, ADR-20); o envio do estado sai junto com a rajada (`broadcastQueue.soon`, B-70) e a resposta da ação depois dele |
+| Despacho no servidor | `runAction` em `server/src/app.ts` confere quem é e chama `applyAction` (`actions/apply.ts`, o mesmo do MCP): acha o handler, roda, conta a alteração (`revision`, ADR-20); o envio do estado sai junto com a rajada (`broadcastQueue.soon`, B-70) e a resposta da ação depois dele |
 | Handler | `server/src/actions/<assunto>.ts`, registrado em `actions/index.ts`; validação em `server/src/validate.ts`; recusa com `fail()` |
 | Estado | `server/src/store.ts` (`Store`: jogo, jogadores, som, contadores) |
 | Envio filtrado por papel | `viewFor` em `server/src/view.ts` → `state:full` (ADR-05); terreno, relevo e piso vão em eventos próprios (`terrain`, `relief`, `floors`) só com os pedaços que mudaram |
@@ -27,6 +27,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`) |
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |
+| `mcp/` | MCP para montar cenas com a IA do mestre (ADR-29, `docs/design/mcp.md`): `listener.ts` (porta local e quem entra), `tools.ts` (ferramentas), `scenes.ts` (criar cena), `draft.ts` (ações numa cena fechada), `guide.ts` (roteiro e catálogo), `summary.ts` e `plan.ts` (o que a IA vê) |
 
 ## Client (`client/src/`)
 
