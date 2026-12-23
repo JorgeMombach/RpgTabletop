@@ -61,7 +61,7 @@ Workers: `waterWorker.ts` (campo da água: distância, costa, mar aberto; `share
 
 ## Shared (`shared/src/`)
 
-Código usado pelos dois lados e testável no Node: `water.ts` (campo da água), `terrain.ts`, `relief.ts`, `floor.ts`, `bridge.ts`, `stair.ts`, `fog.ts`, `light.ts` (sombras e polígonos de luz), `wall*.ts` (paredes, encaixe e emendas), `grid*.ts` (quadrado e hex), `frame.ts` (moldura), `wind.ts` (vento e vigia de aparelho lento), `resolution.ts` (resolução dinâmica e qualidade), `uvtt.ts` (importar Dungeondraft), `sheetFile.ts` (fichas).
+Código usado pelos dois lados e testável no Node: `water.ts` (campo da água), `terrain.ts`, `relief.ts`, `floor.ts`, `bridge.ts`, `ship.ts`, `stair.ts`, `fog.ts`, `light.ts` (sombras e polígonos de luz), `wall*.ts` (paredes, encaixe e emendas), `grid*.ts` (quadrado e hex), `frame.ts` (moldura), `wind.ts` (vento e vigia de aparelho lento), `resolution.ts` (resolução dinâmica e qualidade), `uvtt.ts` (importar Dungeondraft), `sheetFile.ts` (fichas).
 
 ## Onde medir e conferir
 

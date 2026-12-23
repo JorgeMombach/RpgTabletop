@@ -199,6 +199,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       props: gm ? game.battle.props : game.battle.props.filter(sight.prop),
       // Ponte vai para todos, como o chão (a névoa a cobre na tela do jogador).
       bridges: game.battle.bridges,
+      // Navio também vai para todos: o convés é chão (ADR-26).
+      ships: game.battle.ships,
       // Escada também vai para todos, como as pontes.
       stairs: game.battle.stairs,
       // Correnteza vai para todos, como o terreno (que não passa pela névoa): a água corre igual em cada tela.

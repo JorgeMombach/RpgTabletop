@@ -59,6 +59,7 @@ import { markTerrain, parseTerrainChunks } from "./actions/terrain";
 import { parseChest } from "./actions/chests";
 import { parseProp } from "./actions/props";
 import { parseBridge } from "./actions/bridges";
+import { parseShip } from "./actions/ships";
 import { parseStair } from "./actions/stairs";
 import { parseWall } from "./actions/walls";
 import { parseTable } from "./tables";
@@ -644,6 +645,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     props: list(b.props ?? [], "objetos", LIMITS.props).map((p) => ({ id: requireString(obj(p, "objeto").id, "Objeto"), ...parseProp(p) })),
     // Pontes (docs/design/pontes.md); arquivos anteriores não têm.
     bridges: list(b.bridges ?? [], "pontes", LIMITS.bridges).map((bridge) => ({ id: requireString(obj(bridge, "ponte").id, "Ponte"), ...parseBridge(bridge) })),
+    // Navios (docs/design/navio.md); arquivos anteriores não têm.
+    ships: list(b.ships ?? [], "navios", LIMITS.ships).map((ship) => ({ id: requireString(obj(ship, "navio").id, "Navio"), ...parseShip(ship) })),
     // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
     stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
     // Correnteza da água; arquivos anteriores não têm.
