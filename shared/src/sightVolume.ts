@@ -150,11 +150,17 @@ function houseExit(house: HouseVolume, x: number, y: number, dirX: number, dirY:
 
 /**
  * Até onde vai o raio (direção unitária) da luz ou da névoa: o outro lado da primeira casa, para o telhado aparecer, ou a
- * beira do primeiro objeto. `volumes` já sem os de quem está em cima (`volumesAround`).
+ * beira do primeiro objeto; `limit` se nada segura antes. `volumes` já sem os de quem está em cima (`volumesAround`).
  */
-export function volumeStop(volumes: SightVolumes, x: number, y: number, dirX: number, dirY: number): number {
-  let stop = Infinity;
-  for (const house of volumes.houses) stop = Math.min(stop, houseExit(house, x, y, dirX, dirY));
+export function volumeStop(volumes: SightVolumes, x: number, y: number, dirX: number, dirY: number, limit: number): number {
+  let stop = limit;
+  for (const house of volumes.houses) {
+    // fora do rumo do raio, para trás ou além do que já o segurou: nem faz a conta (são muitos raios)
+    const along = (house.col - x) * dirX + (house.row - y) * dirY;
+    if (along < -house.radius || along - house.radius > stop) continue;
+    if (Math.abs((house.col - x) * dirY - (house.row - y) * dirX) > house.radius) continue;
+    stop = Math.min(stop, houseExit(house, x, y, dirX, dirY));
+  }
   for (const circle of volumes.circles) {
     const along = (circle.col - x) * dirX + (circle.row - y) * dirY;
     if (along <= 0) continue;

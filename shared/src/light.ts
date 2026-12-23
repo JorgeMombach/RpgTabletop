@@ -125,7 +125,7 @@ export function lightPolygon(origin: LightPoint, reach: number, blockers: Segmen
     const dy = Math.sin(angle);
     let distance = reach;
     for (const segment of solid) distance = Math.min(distance, rayHit(origin, dx, dy, segment));
-    distance = Math.min(distance, volumeStop(near, origin.x, origin.y, dx, dy));
+    distance = volumeStop(near, origin.x, origin.y, dx, dy, distance);
     polygon.push(origin.x + dx * distance, origin.y + dy * distance);
   }
   return polygon;
