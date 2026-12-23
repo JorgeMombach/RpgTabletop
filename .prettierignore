@@ -1,0 +1,30 @@
+# Saídas de build e dependências
+dist/
+release/
+node_modules/
+client/dist/
+.dev/
+.claude/
+package-lock.json
+
+# Documentação e páginas de teste são do dono (Markdown, HTML com GLSL e scripts inline, medições em JSON)
+docs/
+*.md
+*.html
+
+# Arquivos gerados por script: formatar à mão seria desfeito na próxima geração
+client/src/components/logoPaths.ts
+scripts/srd51/texts/lote-10.mjs
+server/src/catalog/srd51-details.ts
+server/src/catalog/srd51-entries.ts
+
+# Binários e mídia
+assets/
+client/public/
+*.mp3
+*.webp
+*.jpg
+*.png
+*.ico
+*.bmp
+*.svg
