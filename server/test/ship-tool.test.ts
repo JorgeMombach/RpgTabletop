@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { refitShip, snapShip, snapShipTurn, type Ship } from "@rpg/shared";
+import { refitShip, SHIP_KINDS, shipSizes, snapShip, snapShipTurn, type Ship } from "@rpg/shared";
+import { SHIP_MODELS, shipModelOf } from "../../client/src/map/ship/shipLayout";
 
 // As contas da ferramenta Navio (docs/design/navio.md, fase 3): o encaixe no grid e o giro pela alça.
 const schooner: Ship = { id: "s1", kind: "schooner", size: "large", col: 20, row: 10.5, rotation: 0, seed: 11, rigging: true };
@@ -41,6 +42,26 @@ describe("ferramenta Navio: girar e trocar o tamanho", () => {
     assert.deepEqual([small.size, small.col, small.row], ["small", 20, 10]);
     const large = { ...small, ...refitShip(small, { size: "large" }) };
     assert.deepEqual([large.size, large.col, large.row], ["large", 20, 10.5]);
+  });
+
+  it("o galeão (24 casas por 5 fileiras) encaixa como a escuna grande, e trocar de navio mantém o lugar", () => {
+    assert.deepEqual(snapShip({ ...schooner, kind: "galleon", col: 20.3, row: 10.8 }, false), { col: 20, row: 10.5 });
+    assert.deepEqual(refitShip(schooner, { kind: "galleon" }), { kind: "galleon" });
+    const small: Ship = { ...schooner, size: "small", row: 11 };
+    assert.deepEqual(refitShip(small, { kind: "galleon", size: "large" }), { kind: "galleon", size: "large", row: 11.5 });
+  });
+
+  it("o seletor oferece todos os navios do contrato, e cada um é reconhecido", () => {
+    const offered = SHIP_MODELS.map(({ kind, size }) => `${kind} ${size}`).sort();
+    assert.deepEqual(offered, SHIP_KINDS.flatMap((kind) => shipSizes(kind).map((size) => `${kind} ${size}`)).sort());
+    for (const model of SHIP_MODELS) assert.equal(shipModelOf({ ...schooner, kind: model.kind, size: model.size }), model);
+  });
+
+  it("escuna pequena vira galeão e volta sem o navio andar", () => {
+    const small: Ship = { ...schooner, size: "small", col: 20, row: 11 };
+    const galleon: Ship = { ...small, ...refitShip(small, { kind: "galleon", size: "large" }) };
+    const back: Ship = { ...galleon, ...refitShip(galleon, { kind: "schooner", size: "small" }) };
+    assert.deepEqual([back.kind, back.size, back.col, back.row], ["schooner", "small", 20, 11]);
   });
 
   it("navio posto livre fica onde está, e só vai o que mudou", () => {

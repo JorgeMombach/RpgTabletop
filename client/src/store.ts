@@ -30,6 +30,7 @@ import {
   type BridgeKind,
   type BridgeWidth,
   type StairExit,
+  type ShipKind,
   type ShipSize,
   type StairMaterial,
   type StairShape,
@@ -201,7 +202,7 @@ export interface AppStore extends DicePrefs {
   /** Ponte escolhida com a ferramenta Ponte (alças nas pontas; o painel muda tipo e largura dela). */
   selectedBridgeId: string | null;
   /** Ferramenta Navio (docs/design/navio.md): tamanho, mastros e variação do próximo (a prévia mostra esse, o clique põe o mesmo). */
-  shipBrush: { size: ShipSize; rigging: boolean; seed: number };
+  shipBrush: { kind: ShipKind; size: ShipSize; rigging: boolean; seed: number };
   /** Navio escolhido com a ferramenta Navio (alça de giro na proa; o painel muda o tamanho, os mastros e a variação). */
   selectedShipId: string | null;
   /** Ferramenta Escada (docs/design/escadas.md): formato, material, largura (ou diâmetro) e sentido da próxima escada. */
@@ -316,7 +317,7 @@ export const useApp = create<AppStore>(() => ({
   floorBrush: { material: "plank", vertical: false, mode: "room", radius: 1 },
   bridgeBrush: { kind: "plank", width: 2 },
   selectedBridgeId: null,
-  shipBrush: { size: "large", rigging: true, seed: Math.floor(Math.random() * 2 ** 16) },
+  shipBrush: { kind: "schooner", size: "large", rigging: true, seed: Math.floor(Math.random() * 2 ** 16) },
   selectedShipId: null,
   stairBrush: { shape: "path", material: "stone", width: 1, exit: "up" },
   selectedStairId: null,

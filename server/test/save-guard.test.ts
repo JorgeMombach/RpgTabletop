@@ -8,9 +8,10 @@ import {
   MAP_TORCH_COLORS,
   MAP_TORCH_STYLES,
   PROP_KINDS,
-  SHIP_SIZES,
+  SHIP_KINDS,
   STAIR_MATERIALS,
   STAIR_SHAPES,
+  shipSizes,
   TABLE_STYLES,
   TERRAINS,
   WALL_STYLES,
@@ -596,9 +597,10 @@ describe("proteção do arquivo de sessão", () => {
       blocks: true,
     }));
     battle.bridges = BRIDGE_KINDS.map((kind, index) => ({ id: `b-${kind}`, from: { x: 1, y: index * 3 + 1 }, to: { x: 6, y: index * 3 + 1 }, width: 2, kind }));
-    battle.ships = SHIP_SIZES.map((size, index) => ({
-      id: `n-${size}`,
-      kind: "schooner",
+    const shipLooks = SHIP_KINDS.flatMap((kind) => shipSizes(kind).map((size) => ({ kind, size })));
+    battle.ships = shipLooks.map(({ kind, size }, index) => ({
+      id: `n-${kind}-${size}`,
+      kind,
       size,
       col: 10,
       row: index * 5 + 3,

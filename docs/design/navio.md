@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) a ferramenta *Navio* (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); o servidor (fase 1), o desenho no mapa (fase 2) a ferramenta *Navio* (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [navio-teste.html](navio-teste.html). O galeão, de 24 casas, tem o desenho aprovado e a fase 1 feita, [no fim deste documento](#o-galeão-desenho-aprovado-em-2026-12-23).
 
 ## Por quê
 
@@ -135,3 +135,132 @@ Aprovadas em 2026-12-22, todas como recomendado.
 ## Decisão
 
 [ADR-26](../adr/ADR-26-navio-como-peca-do-mapa.md).
+
+# O galeão (desenho aprovado em 2026-12-23)
+
+Segunda parte do B-37. O dono aprovou o desenho em 2026-12-23, com **24 casas**. O contrato e o servidor (fase 1), o desenho no mapa (fase 2), a ferramenta (fase 3) e a medição na placa alvo (fase 4) estão feitos. Página de teste: [galeao-teste.html](galeao-teste.html); a forma está em [galeao-glsl.js](galeao-glsl.js).
+
+## O que é
+
+Um navio de guerra de **24 casas de casco por 5 fileiras** (pouco mais de 28 com o gurupés e a bandeira), visto de cima, com a mesma ideia da escuna: o casco é chão, a mastreação é outra peça e pode ser escondida. Da popa à proa:
+
+| Trecho | Casas | Altura acima da água | O que tem |
+|---|---|---|---|
+| Tombadilho | 4 | 1,65 | claraboia no meio; atrás, a galeria envidraçada, as lanternas e a bandeira |
+| Castelo de popa | 4 | 1,15 | roda do leme, mastro da mezena, duas escadas para o tombadilho |
+| Convés do meio | 10 | 0,60 | o palco do combate: mastro grande, cabrestante, escotilha, quatro canhões de cada lado, quatro escadas |
+| Castelo de proa | 4 | 1,15 | mastro do traquete, âncoras |
+| Beque | 2 | 0,40 | ponta de grade com a figura dourada; é enfeite, não convés |
+
+- **Fileiras:** a do meio leva mastros, cabrestante e escotilha; as duas ao lado dela correm livres por todo o convés do meio. As de fora alternam canhão e casa livre, que serve de abrigo.
+- **Tudo na grade:** as quinas dos castelos caem em linha do grid, e mastros e canhões, no meio de uma casa.
+- **Velas recolhidas nas vergas:** o galeão tem velas redondas, presas a vergas atravessadas. Recolhidas, viram duas faixas de um terço de casa, uma no mastro grande e outra no traquete. A mezena leva uma vela latina, enviesada, que não cobre a roda do leme.
+
+### Por que 24 casas
+
+A primeira recomendação foi 22. Com 20, os castelos comem o convés do meio: sobram 6 casas, 4 depois das escadas. Com 24, ele chega a 10 casas e quatro canhões por lado, mas o navio com o gurupés passa de 28 casas e não cabe em muita moldura. Com 22 sobra espaço para uma abordagem, e a proporção (3,7) fica perto da escuna que o dono aprovou (3,9). A página mostra os três; as pontas são iguais e só o convés do meio estica.
+
+**Decidido em 2026-12-23: 24.** Foi do que o dono mais gostou. O galeão é o maior navio previsto, então não precisa guardar espaço para outro acima dele. A moldura pesa menos do que está dito acima: só o casco precisa caber nela (o gurupés pode passar), e os mapas gerados têm 30, 45 ou 60 casas de largura. No de 30 × 20 ele só cabe deitado, como o de 22. Pela conta das texturas, são 38,8 MB por galeão em vez de 35,9; dois nítidos dão 77,6 MB e quatro com a nitidez reduzida, 79,6, ainda no teto de ~80.
+
+**Versão menor: não recomendo.** Abaixo de 20 casas não cabem dois castelos, escadas e um convés para lutar. Para um navio menor já existe a escuna de 14. Uma caravela ou nau de 16 seria outra forma, não um galeão encolhido.
+
+## A altura dos castelos
+
+O convés da escuna tem uma altura só (0,42). O galeão tem três, mais as escadas, e a conta sai de uma função só, `gLevel(x, y)`: o piso de cada trecho, com rampa nas escadas.
+
+- **Tokens, objetos e tochas** sobem para o piso do lugar onde estão, como já sobem no convés da escuna. É só para luz e sombra: o tamanho do token não muda, e subir ou descer é livre, com ou sem escada (ADR-06).
+- **Luz:** o castelo faz sombra no convés do meio, na água e no que estiver ali. Quem está em cima não fica na sombra dele. A luz de uma tocha sai do piso onde ela está. A chama fica cerca de uma casa acima dele, então a do convés do meio também passa por cima da borda dos castelos e os ilumina.
+- **De olho:** quanto mais alto o convés, mais clara a madeira, e o piso escurece ao pé de cada castelo. Assim o desnível se lê também à noite, quando não há sombra do sol. A balaustrada clara e a parede com porta e janelas marcam a quina.
+- **As alturas são menores que as de um navio de verdade** (0,55 e 0,5 casa por andar, e não mais de 1). Com a altura real, a sombra do entardecer cobriria um terço do convés do meio.
+
+## Escadas e canhões: parte da forma
+
+Os dois fazem parte do casco assado. O motivo é a decisão de que **mover o navio não leva o que está em cima**: canhão ou escada como peça solta ficaria para trás, flutuando na água, a cada ajuste de lugar. Dentro da forma também saem mais nítidos e não gastam objetos da cena.
+
+O custo: o mestre não tira nem vira um canhão. Um canhão solto, para forte ou praia, é um objeto novo do catálogo e pode ser pedido à parte. As escadas são desenho: não usam a ferramenta *Escada* nem o relevo.
+
+## Nitidez, memória e preparo
+
+Medido na página com o de 22 casas (o de 24 dá 38,8 MB, pela conta das texturas), no notebook com placa integrada, com outras sessões ocupando a máquina: **serve só para comparar com a escuna, medida junto.**
+
+| | Galeão de 22 | Escuna de 14, na mesma hora |
+|---|---|---|
+| Textura do casco | 3021 × 896, 20,7 MB a 128 pontos por casa | 2240 × 569, 9,7 MB |
+| Textura da mastreação | 2640 × 759, 15,3 MB a **96** pontos por casa | 9,7 MB a 128 |
+| Total de perto / de longe (48 pontos) | 35,9 MB / 6,7 MB | 19,4 MB / 2,7 MB |
+| Preparo, uma vez | casco ~125 ms, mastreação ~35 ms | ~40 e ~27 ms |
+| Compilação da forma | casco em duas metades, ~2 e ~3,3 s; mastreação ~1,3 s | ~2 e ~1,3 s |
+
+- **Casco a 128, mastreação a 96.** O convés é onde se olha de perto; pano e cabo não perdem nada visível a 96, e a caixa da mastreação é a maior das duas, porque as vergas passam da borda.
+- **Preparo em faixas**, como hoje. Cada ponto do casco custa cerca de 1,5 vez o da escuna: a faixa cai de 90 mil para 60 mil pontos por quadro, e a forma nítida fica pronta em pouco mais de um segundo. A de longe sai antes, em uns dez quadros.
+- **Compilação:** num programa só, o casco levava 5,3 s (o combinado é até 3). Em duas metades, popa e proa, cada uma leva só as peças dela. A da proa ainda passa um pouco do combinado nesta medição; com a máquina livre, a escuna mede 1,4 s em vez de 2, então deve caber. No app a diferença se manteve (cerca de 1,9 vez a escuna, medidas juntas).
+- **O limite de 4 navios fica.** Quatro galeões nítidos dariam 144 MB, contra os 78 MB medidos com quatro escunas. Em vez de mudar o limite, a nitidez cede: até dois galeões, 128 e 96 pontos (72 MB); com mais, 96 no casco e 64 na mastreação (~74 MB). A regra é um teto de ~80 MB para os navios da cena, e o mestre não precisa saber dela. Uma escuna junto com dois galeões já passa do teto; só os galeões cedem.
+
+## No app (fase 2)
+
+- **Um conjunto de programas por navio:** quem só usa a escuna não compila nada do galeão, e o desenho dela não mudou (fotos comparadas ponto a ponto, de dia e ao entardecer).
+- **Castelos na luz:** cada andar é chão na sua altura, e uma faixa na quina de cada castelo bloqueia a luz a partir do convés de baixo.
+- **Sombra das vergas à parte:** o mapa de alturas guarda uma altura por ponto, e uma verga alta viraria parede até o convés. Só os mastros entram nele; vergas, velas e cabos fazem sombra por planos de altura, como na página aprovada (`drawRigShadows`). A luz das tochas ignora vergas e velas.
+- **Correção na forma:** a espuma saía cortada em linha reta em volta dos canhões, também na página. A folga em volta do casco passou de 0,32 para 0,6 casa.
+
+## Medidas no app (fase 4, 2026-12-23)
+
+Mesmo teste das escunas: notebook com placa integrada, build, 1600 × 900, painel à vista e página em foco, duas voltas sem navio e duas com quatro. Quadros por segundo e p95 (as duas voltas):
+
+| | Automática, sem | Automática, 4 galeões | Automática, 2 e 2 | Nítida (100%), sem | Nítida (100%), 4 galeões |
+|---|---|---|---|---|---|
+| Parado, mapa inteiro | 58–60 · 17 ms | 60 · 17 ms | 60 · 17 ms | 58–60 · 17 ms | 60 · 17 ms |
+| Arrastar, mapa inteiro | 57–59 · 17 ms | 59 · 17 ms | 58–59 · 17 ms | 48–51 · 33 ms | 49–50 · 50 ms |
+| Zoom, mapa inteiro | 56–58 · 17 ms | 59–60 · 17 ms | 59 · 17 ms | 53–57 · 17–33 ms | 53–56 · 17 ms |
+| Parado, de perto | 40–60 · 17–34 ms | 58–60 · 17 ms | 58–60 · 17 ms | 33–60 · 17–50 ms | 30–31 · 50 ms |
+| Arrastar, de perto | 49–52 · 33–50 ms | 45–51 · 50 ms | 49–51 · 33–50 ms | 20 · 167–183 ms | 18–21 · 183–200 ms |
+| Zoom, de perto | 50–52 · 33–50 ms | 43–51 · 34–51 ms | 48–50 · 33–50 ms | 15–16 · 150 ms | 14–19 · 150–183 ms |
+
+- **O que fica fora da régua já fica sem navio:** arrastar e dar zoom de perto nesta cena pesada. Com a mesma resolução (segunda volta), arrastar de perto vai de 52 para 51 fps com quatro galeões. Logo depois de eles chegarem (primeira volta), de 49 para 45.
+- **Não é piora do código:** de manhã esse trecho dava 60 fps sem navio. O build de antes do galeão, medido de novo no mesmo dia, deu 52–54, e o atual, com escunas, 51–54. A causa da diferença entre as horas não foi procurada.
+- **Custo do desenho, na Nítida:** mastreação 3,5 a 3,8 ms e espuma ~2 ms com quatro galeões, contra ~3 e ~2 ms com quatro escunas.
+- **Ferramenta aberta:** prévia do galeão seguindo o mouse e galeão arrastado a 60 fps, p95 17 ms.
+- **Chegada:** o primeiro galeão dá um quadro de 150 a 167 ms na página recém-aberta, também com a compilação a frio; os outros três, postos juntos, 33 a 134 ms. Pela ferramenta, a frio, na mesa vazia: pior quadro de 152 ms. A espera acima de 5 s vista na fase 3 era do painel do navegador escondido.
+- **Demora a aparecer:** a frio, abrindo a ferramenta e pondo o galeão em seguida, o último trabalho da placa terminou ~9 s depois do clique, em segundo plano, com o mapa respondendo. Depois da primeira vez o navegador guarda o que compilou.
+
+## O que muda no contrato
+
+| Hoje | Com o galeão |
+|---|---|
+| `SHIP_KINDS = ["schooner"]` | `["schooner", "galleon"]`, o novo no fim |
+| `SHIP_SIZES = ["large", "small"]` | igual; o galeão só aceita `large` |
+| `SHIP_HULLS[size]` | `SHIP_HULLS[kind][size]`; `beam` 3 e 5 fileiras no galeão |
+| `shipHalfWidth(size, x)` | recebe o tipo; o galeão tem contorno próprio (`gHalf`) |
+| `SHIP_DECK_HEIGHT` (0,42 fixo, no client) | `shipDeckHeight(ship, ponto)`, em `shared`, com os trechos e as escadas |
+| `SHIP_BOX[size]`, a mesma para as duas peças | por tipo, tamanho **e peça** |
+
+- **Sessões salvas não quebram:** escuna continua `kind: "schooner"` com os mesmos campos, e nenhum campo novo é obrigatório. Galeão com `size: "small"` é recusado, como já é um tamanho desconhecido.
+- **Reaproveita da escuna:** ações, arquivo de sessão, filtro, desfazer, prévia, encaixe no grid, preparo em faixas, espuma, máscara da neve e o programa de cor, além de cabos, rolos e cores da cinta.
+- **Ferramenta:** o seletor de tamanho virou *Navio*: Escuna pequena, Escuna, Galeão, com a medida do escolhido embaixo. Trocar o tipo de um navio posto mantém o lugar e o giro, e dá para desfazer; se o novo não cabe na moldura, o app avisa e nada muda. Abrir a ferramenta adianta a compilação do navio escolhido e, atrás dele, a dos outros.
+- **Armadilha:** o mapa de alturas trata o convés como chão que não bloqueia. Nos castelos ele precisa bloquear a partir do convés do meio, senão não fazem sombra nele. E o teste `sd > 0.235` ("dentro da amurada") não serve: o costado do galeão é mais largo que isso. Usar o contorno calculado (`gSd`).
+
+**ADR:** o [ADR-26](../adr/ADR-26-navio-como-peca-do-mapa.md) ganhou um complemento. O caminho é o mesmo (peça do mapa, casco no chão, mastreação à parte); mudam a altura por trecho e a nitidez por peça.
+
+## Conferido na página
+
+`npm run paginas` e abrir <http://127.0.0.1:5197/galeao-teste.html> (a primeira abertura leva de 10 a 20 segundos compilando). Passou pelo checklist da skill `objeto-novo`: de longe (40 px por casa) e de perto (150 e 240), dia, entardecer e luar, variações 11, 3, 5, 42 e 77 (as três pinturas), giros de 0°, 45° e 90°, 20, 22 e 24 casas, com e sem mastros, ao lado da escuna e dos objetos do app, sem erro da placa.
+
+- **Só no app dá para conferir:** a luz de tochas entre os andares, os tokens recebendo a sombra do castelo (na página só os objetos recebem), a neve e o fps.
+- **Bem de perto (240)** aparecem degraus finos em algumas quinas (losangos da pintura, anéis de ferro), como na escuna: 240 passa dos 128 pontos assados.
+
+## Escolhas do dono (galeão)
+
+Respondidas em 2026-12-23.
+
+1. **Desenho:** aprovado.
+2. **Tamanho:** 24 casas.
+3. **Só um tamanho**, sem galeão pequeno: aprovado.
+4. **Escadas e canhões** fixos, como parte do navio: aprovado.
+5. **Com três ou quatro galeões na cena**, nitidez de perto um pouco menor em vez de limite menor: aprovado.
+
+## Fases do galeão, depois da aprovação
+
+1. **Feita (2026-12-23):** contrato e servidor. Tipo `galleon`, `SHIP_HULLS` por tipo, `shipHull` e `shipSizes`, `shipDeckHeight` com castelos, escadas e beque, contorno; testes de arquivo só com escunas, do galeão pequeno recusado e da moldura ao trocar de navio; complemento do ADR-26. O beque conta como casco (a 0,4): quem pousa ali não respinga.
+2. **Feita (2026-12-23):** desenho no mapa. Gerar as formas (`navio-gerar.cjs`), casco em duas metades, caixa e nitidez por peça, alturas dos castelos na luz, token, objeto e tocha em cada andar; teto de memória. Fotos para o dono.
+3. **Feita (2026-12-23):** ferramenta. Seletor *Navio* com o galeão, prévia, encaixe com 5 fileiras, textos nos três idiomas.
+4. **Feita (2026-12-23):** medição na placa alvo (*Medidas no app*, acima). Nada precisou mudar; o limite de 4 fica.

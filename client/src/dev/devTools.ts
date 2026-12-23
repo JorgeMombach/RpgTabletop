@@ -29,6 +29,7 @@ export const DEV_SCENES = [
   "rio-pedra",
   "taverna-moveis",
   "navio",
+  "galeao",
   "deserto-objetos",
   "fazenda-objetos",
 ] as const;
@@ -249,6 +250,45 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
       ["sailboat", 14, 18, 1],
     ] as const)
       await must("prop:add", { kind, col, row, size, seed: 48 });
+  },
+  // B-37: o galeão abordado pela escuna, com carga, combatentes e lanternas em cada andar
+  galeao: async () => {
+    await rect("sea", [0, 0], [34, 20]);
+    await must("ship:add", { kind: "galleon", col: 15, row: 6.5, seed: 11 });
+    await must("ship:add", { kind: "schooner", size: "large", col: 15, row: 13.5, seed: 77 });
+    await must("bridge:add", { from: { x: 14.5, y: 8.5 }, to: { x: 14.5, y: 12.5 }, width: 1, kind: "plank" });
+    for (const [kind, col, row, size] of [
+      ["barrel", 11.6, 5.4, 0.8],
+      ["barrel", 19.4, 7.6, 0.8],
+      ["crates", 13.5, 7.5, 0.7],
+      ["barrel", 9.5, 4.5, 0.7],
+      ["crates", 5, 5.4, 0.7],
+      ["barrel", 23.5, 5.5, 0.7],
+      ["barrel", 17.5, 12.5, 0.8],
+      ["rowboat", 30, 16, 1],
+    ] as const)
+      await must("prop:add", { kind, col, row, size, seed: 48 });
+    // tombadilho, castelo de popa, escada, convés do meio (um ao pé de cada castelo) e castelo de proa
+    for (const [index, [col, row]] of [
+      [4, 7],
+      [9, 7],
+      [11, 4],
+      [11, 7],
+      [16, 5],
+      [20, 5],
+      [22, 7],
+      [14, 13],
+    ].entries()) {
+      const [mobId] = await must("mob:add", { name: `Convés ${index + 1}`, hpMax: 10, dexMod: 0 });
+      await must("token:move", { id: mobId, pos: { col, row } });
+    }
+    for (const [col, row] of [
+      [8.5, 5.5],
+      [17.5, 8.5],
+      [24.5, 7.5],
+    ])
+      await must("maptorch:add", { col, row, style: "lantern" });
+    await must("weather:set", { light: "day" });
   },
   // B-45: rio largo com ponte de pedra e pedras na correnteza, chegando num mar com praia (areia) e costa de pedra
   "rio-pedra": async () => {

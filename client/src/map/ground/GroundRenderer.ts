@@ -12,6 +12,7 @@ import {
   type BridgeKind,
   type MapProp,
   type Ship,
+  type ShipKind,
   type PropKind,
   type FloorChunks,
   type Stair,
@@ -313,7 +314,7 @@ export class GroundRenderer {
     floor?: FloorMaterial;
     terrain?: TerrainId;
     bridge?: BridgeKind;
-    ship?: true;
+    ship?: ShipKind;
     stair?: StairShape;
     props?: true;
     frame?: true;
@@ -322,7 +323,7 @@ export class GroundRenderer {
     if (choice.wall) this.walls.warm(choice.wall);
     if (choice.floor) this.floor.warm(choice.floor);
     if (choice.bridge) this.bridges.warm(choice.bridge);
-    if (choice.ship) this.ships.warm();
+    if (choice.ship) this.ships.warm(choice.ship);
     if (choice.stair) this.stairs.warm(choice.stair);
     if (choice.props) this.props.warm();
     if (choice.frame) this.frame.warm();
@@ -1134,7 +1135,10 @@ export class GroundRenderer {
       time,
       width,
       height,
-      (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT),
+      (lightWidth, lightHeight) => {
+        this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT);
+        this.ships.drawRigShadows(view, lightWidth, lightHeight, this.light.scene, this.heights.output, (x, y) => this.props.reliefHeight(x, y));
+      },
       this.heights.output,
       this.effects.lights(),
       this.effects.darkness(),

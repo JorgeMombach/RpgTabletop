@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { LIMITS, SHIP_KINDS, SHIP_SIZES, shipEnds, type Ship, type ShipKind, type ShipSize } from "@rpg/shared";
+import { LIMITS, SHIP_KINDS, SHIP_SIZES, shipEnds, shipSizes, type Ship, type ShipKind, type ShipSize } from "@rpg/shared";
 import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
@@ -29,6 +29,8 @@ export function parseShip(raw: unknown): Omit<Ship, "id"> {
   const input: Partial<Record<keyof Ship, unknown>> = raw;
   const { kind, size = "large", rigging = true } = input;
   if (!isKind(kind) || !isSize(size) || typeof rigging !== "boolean") fail("Navio inválido.");
+  // o galeão só tem um tamanho
+  if (!shipSizes(kind).includes(size)) fail("Navio inválido.");
   return {
     kind,
     size,
@@ -69,8 +71,8 @@ export const shipHandlers: HandlerMap = {
       rigging: payload.rigging ?? ship.rigging,
     });
     // só o que muda o lugar é conferido: navio que a moldura nova deixou de fora ainda esconde as velas ou varia
-    const moved = next.col !== ship.col || next.row !== ship.row || next.rotation !== ship.rotation || next.size !== ship.size;
-    if (moved) requirePointsInFrame(store, shipEnds(next));
+    const placed = ["kind", "size", "col", "row", "rotation"] as const;
+    if (placed.some((field) => next[field] !== ship[field])) requirePointsInFrame(store, shipEnds(next));
     Object.assign(ship, next);
   },
 
