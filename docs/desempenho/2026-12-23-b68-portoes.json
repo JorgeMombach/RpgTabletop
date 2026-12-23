@@ -1,0 +1,436 @@
+{
+  "item": "B-68 (portões da cidade, segunda rodada, etapa 4)",
+  "cena": "geradas, grandes (60 x 40), todas as linhas no Muitas salvo onde dito, semente 2",
+  "gates": {
+    "objetos": 337,
+    "paredes": 96,
+    "luzes": 22,
+    "telhados": 16
+  },
+  "gpu": "AMD Radeon(TM) Graphics (notebook)",
+  "tela": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "onde": "build (VITE_BENCH=1), painel visível, só esta aba na mesa (sem a rota de conexões no build: conferido à mão)",
+  "como": "tudo à vista: mapa enquadrado; de perto: 8 passos de roda depois de enquadrar (escala 0,765). Cada arraste são 600 px de ida e 600 de volta",
+  "gatesDia": {
+    "parado": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.3
+    },
+    "arrasteTudo": [
+      {
+        "fps": 59.6,
+        "p95Ms": 16.9,
+        "worstMs": 33.2
+      },
+      {
+        "fps": 59.1,
+        "p95Ms": 16.9,
+        "worstMs": 49.9
+      },
+      {
+        "fps": 59.6,
+        "p95Ms": 16.9,
+        "worstMs": 33.2
+      }
+    ],
+    "zoom": {
+      "fps": 60,
+      "p95Ms": 16.9,
+      "worstMs": 17.1
+    },
+    "arrastePerto": [
+      {
+        "fps": 53.9,
+        "p95Ms": 33.4,
+        "worstMs": 100
+      },
+      {
+        "fps": 53.7,
+        "p95Ms": 33.3,
+        "worstMs": 100.1
+      },
+      {
+        "fps": 54.5,
+        "p95Ms": 33.3,
+        "worstMs": 100
+      },
+      {
+        "fps": 55,
+        "p95Ms": 17.1,
+        "worstMs": 116.7
+      }
+    ],
+    "paradoPerto": {
+      "fps": 58,
+      "p95Ms": 17.1,
+      "worstMs": 33.4
+    },
+    "resolucaoMin": 1
+  },
+  "gatesNoite": {
+    "parado": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.2
+    },
+    "arrasteTudo": [
+      {
+        "fps": 59.1,
+        "p95Ms": 16.8,
+        "worstMs": 33.5
+      },
+      {
+        "fps": 59.5,
+        "p95Ms": 16.9,
+        "worstMs": 33.3
+      },
+      {
+        "fps": 59.6,
+        "p95Ms": 16.9,
+        "worstMs": 33.3
+      }
+    ],
+    "zoom": {
+      "fps": 60,
+      "p95Ms": 16.8,
+      "worstMs": 17.3
+    },
+    "arrastePerto": [
+      {
+        "fps": 55.8,
+        "p95Ms": 17.2,
+        "worstMs": 100.3
+      },
+      {
+        "fps": 55.1,
+        "p95Ms": 33.2,
+        "worstMs": 100.3
+      },
+      {
+        "fps": 55.2,
+        "p95Ms": 33.1,
+        "worstMs": 100
+      },
+      {
+        "fps": 55,
+        "p95Ms": 33.2,
+        "worstMs": 100
+      }
+    ],
+    "paradoPerto": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.2
+    },
+    "resolucaoMin": 1
+  },
+  "gatesFossoSecoNoite": {
+    "parado": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.2
+    },
+    "arrasteTudo": [
+      {
+        "fps": 59.6,
+        "p95Ms": 16.9,
+        "worstMs": 33.2
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.2
+      }
+    ],
+    "zoom": {
+      "fps": 60,
+      "p95Ms": 16.9,
+      "worstMs": 17
+    },
+    "arrastePerto": [
+      {
+        "fps": 56.6,
+        "p95Ms": 16.9,
+        "worstMs": 83.3
+      },
+      {
+        "fps": 57.9,
+        "p95Ms": 16.9,
+        "worstMs": 83.3
+      },
+      {
+        "fps": 55.8,
+        "p95Ms": 17.2,
+        "worstMs": 83.4
+      },
+      {
+        "fps": 56.2,
+        "p95Ms": 33.3,
+        "worstMs": 49.9
+      }
+    ],
+    "paradoPerto": {
+      "fps": 60,
+      "p95Ms": 16.9,
+      "worstMs": 17.1
+    },
+    "resolucaoMin": 1
+  },
+  "farmDia": {
+    "parado": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.2
+    },
+    "arrasteTudo": [
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.1
+      },
+      {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.3
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2
+      }
+    ],
+    "zoom": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.1
+    },
+    "arrastePerto": [
+      {
+        "fps": 59.1,
+        "p95Ms": 16.8,
+        "worstMs": 49.8
+      },
+      {
+        "fps": 58.7,
+        "p95Ms": 17,
+        "worstMs": 66.7
+      },
+      {
+        "fps": 59.1,
+        "p95Ms": 16.9,
+        "worstMs": 50
+      },
+      {
+        "fps": 59.1,
+        "p95Ms": 16.9,
+        "worstMs": 50
+      }
+    ],
+    "paradoPerto": {
+      "fps": 60,
+      "p95Ms": 17,
+      "worstMs": 17.1
+    },
+    "resolucaoMin": 1
+  },
+  "causaArrastePerto": {
+    "o_que": "o arraste de perto, uma peça por vez. Os quadros longos (sem script, 50 a 128 ms) são o redesenho do chão quando a vista passa da folga",
+    "gatesInteira": [
+      {
+        "fps": 55.1,
+        "p95Ms": 33.3,
+        "worstMs": 100.1
+      },
+      {
+        "fps": 55.5,
+        "p95Ms": 17,
+        "worstMs": 116.9
+      },
+      {
+        "fps": 56.3,
+        "p95Ms": 17,
+        "worstMs": 116.7
+      },
+      {
+        "fps": 55.8,
+        "p95Ms": 17,
+        "worstMs": 83.3
+      }
+    ],
+    "semTelhados": [
+      {
+        "fps": 54.5,
+        "p95Ms": 33.2,
+        "worstMs": 100.2
+      },
+      {
+        "fps": 55.9,
+        "p95Ms": 17,
+        "worstMs": 99.9
+      },
+      {
+        "fps": 56.6,
+        "p95Ms": 16.9,
+        "worstMs": 100.2
+      },
+      {
+        "fps": 55.7,
+        "p95Ms": 17.1,
+        "worstMs": 100.2
+      }
+    ],
+    "semObjetos": [
+      {
+        "fps": 56.9,
+        "p95Ms": 16.9,
+        "worstMs": 50.3
+      },
+      {
+        "fps": 55.9,
+        "p95Ms": 17.1,
+        "worstMs": 100.1
+      },
+      {
+        "fps": 55.3,
+        "p95Ms": 32.8,
+        "worstMs": 100.2
+      },
+      {
+        "fps": 56.8,
+        "p95Ms": 17.1,
+        "worstMs": 83.4
+      }
+    ],
+    "fossoSecoDia": [
+      {
+        "fps": 57.4,
+        "p95Ms": 16.9,
+        "worstMs": 50
+      },
+      {
+        "fps": 55.8,
+        "p95Ms": 16.9,
+        "worstMs": 50.1
+      },
+      {
+        "fps": 55.8,
+        "p95Ms": 17,
+        "worstMs": 83.8
+      },
+      {
+        "fps": 56.5,
+        "p95Ms": 17.1,
+        "worstMs": 83.5
+      }
+    ],
+    "semFossoDia": [
+      {
+        "fps": 58.7,
+        "p95Ms": 16.8,
+        "worstMs": 49.9
+      },
+      {
+        "fps": 58.2,
+        "p95Ms": 17,
+        "worstMs": 49.9
+      },
+      {
+        "fps": 57.9,
+        "p95Ms": 17,
+        "worstMs": 49.9
+      },
+      {
+        "fps": 58.2,
+        "p95Ms": 17,
+        "worstMs": 66.7
+      }
+    ],
+    "semFossoNoite": [
+      {
+        "fps": 58.7,
+        "p95Ms": 16.9,
+        "worstMs": 66.6
+      },
+      {
+        "fps": 58.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.5
+      },
+      {
+        "fps": 59.1,
+        "p95Ms": 17,
+        "worstMs": 50.1
+      },
+      {
+        "fps": 58.6,
+        "p95Ms": 16.8,
+        "worstMs": 66.9
+      }
+    ],
+    "river": [
+      {
+        "fps": 55.5,
+        "p95Ms": 17.2,
+        "worstMs": 100.2
+      },
+      {
+        "fps": 55.8,
+        "p95Ms": 17.1,
+        "worstMs": 116.6
+      },
+      {
+        "fps": 54.4,
+        "p95Ms": 33.2,
+        "worstMs": 116.6
+      },
+      {
+        "fps": 55.4,
+        "p95Ms": 17,
+        "worstMs": 100.1
+      }
+    ],
+    "farmNoite": [
+      {
+        "fps": 59.1,
+        "p95Ms": 16.9,
+        "worstMs": 50
+      },
+      {
+        "fps": 58.7,
+        "p95Ms": 16.9,
+        "worstMs": 49.9
+      },
+      {
+        "fps": 59.1,
+        "p95Ms": 16.8,
+        "worstMs": 49.9
+      },
+      {
+        "fps": 59.5,
+        "p95Ms": 17,
+        "worstMs": 33.3
+      }
+    ]
+  },
+  "abrirAPagina": {
+    "o_que": "página recarregada já na cena, uma vez cada; quadros longos (> 50 ms) em 28 s",
+    "gates": {
+      "somaMs": 2269,
+      "piorMs": 581
+    },
+    "farm": {
+      "somaMs": 2229,
+      "piorMs": 543
+    }
+  }
+}

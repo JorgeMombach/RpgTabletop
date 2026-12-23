@@ -328,7 +328,18 @@ O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `tel
 
 **Código:** `town.ts` (telhados na rua, cantinhos, lanternas) e `farmstead.ts` (a fazendinha) são módulos à parte, para a *Cidade* usar.
 
-Falta medir o desempenho, a última etapa.
+**Desempenho** (2026-12-23, notebook, build, o grande com tudo no *Muitas*, [medição](../desempenho/2026-12-23-b68-portoes.json)):
+
+| | Parado e zoom | Arraste, mapa inteiro | Arraste de perto |
+|---|---|---|---|
+| Sem fosso, de dia | não medido | não medido | 57,9 a 58,7 fps |
+| Sem fosso, de noite | não medido | não medido | 58,6 a 59,1 fps |
+| Fosso com água, de dia | 60 fps | 59,1 a 59,6 fps | 53,7 a 56,3 fps |
+| Fosso com água, de noite | 60 fps | 59,1 a 59,6 fps | 55 a 55,8 fps |
+| Fosso seco, de noite | 60 fps | 59,6 a 60 fps | 55,8 a 57,9 fps |
+| *Campo com rio, para comparar* | não medido | não medido | 54,4 a 55,8 fps |
+
+A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, e tirar os telhados ou os objetos não muda quase nada. O fosso fica abaixo dela só no arraste de perto. Quando a vista passa da folga, o chão se redesenha num quadro só, e com água ou relevo na tela ele leva de 80 a 120 ms. O campo com rio, de antes, faz o mesmo: é do desenho do chão, não da cidade, e está nas [pendências](../pendencias.md). Abrir a página já na cena custa o mesmo que na fazenda.
 
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 
