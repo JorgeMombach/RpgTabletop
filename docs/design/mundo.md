@@ -2,6 +2,8 @@
 
 **Situação (2026-12-23):** caminho C aprovado pelo dono. Página aprovada (edição e desenho). Fases 1 (servidor), 2 (desenho no mapa, janela e botão do jogador), 3 (edição) e 4 (mapa do mestre) feitas. Falta só o pincel do mundo, que é item separado. Página de teste: [mundo-teste.html](mundo-teste.html) (gerador em `mundo-gerar.js`, desenho em `mundo-desenho.js`, montanhas e lugares em `mundo-simbolos.js`, ícones dos marcadores em `mundo-icones.js`).
 
+> **O mundo saiu das cenas (B-78, 2026-12-23).** O dono reprovou o mundo como cena. Agora ele fica só na janela *Mapa do mundo*: botão do topo, um ou mais mapas (até 10), *Novo mapa*, renomear, apagar, *Trocar imagem*. Não ocupa a mesa, não conta nas cenas e não aceita parede, token, objeto nem névoa. O que este documento diz sobre "cena do mundo", 64 × 40 casas, régua, grid e névoa sobre o mundo é história; vale a *Revisão* do [ADR-27](../adr/ADR-27-mundo-como-fundo-de-cena.md).
+
 ## Por quê
 
 Pedido do dono: "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". O mapa responde "onde fica isso?" e "onde foi aquela batalha?". É um registro (ADR-06): não calcula viagem, distância nem encontro.
@@ -144,6 +146,13 @@ A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-
 - **Nada é adivinhado:** o app não sabe onde é mar ou serra na imagem. Por isso não sugere nomes, todo nome novo nasce como *região*, e *Gerar cena* sugere *Campo*, a menos que haja uma cidade, ruína ou mina por perto.
 - **O estilo** vale só para a letra e os símbolos; a imagem não muda.
 - **Por dentro:** `ground` guarda a terra gerada ou a imagem com o tamanho dela (`WorldPicture`). A imagem vai no mesmo evento da terra, fora do estado, e o estado leva só o tamanho (`size`). Item fora da imagem é recusado no servidor.
+
+### Trocar a imagem (B-74)
+
+- **Onde:** *Trocar imagem*, ao lado do estilo, só em mapa feito de imagem. Antes de valer, uma prévia mostra a imagem nova com os nomes, lugares e marcadores já por cima.
+- **Mesmo formato:** nada se move. **Outro formato:** o mapa passa ao formato novo e cada item fica na mesma posição proporcional (`moveToSize`, em `shared/src/world.ts`), então nada fica de fora.
+- **Desfazer:** por 20 s, no aviso. Troca de volta para a imagem anterior com a mesma conta; o que foi criado ou movido nesse meio-tempo fica. Outro formato zera o *Desfazer* das edições de antes, que guardava posições do tamanho antigo.
+- **Quem está com o mapa aberto** vê a imagem nova sem recarregar: a terra é outro objeto no servidor, então a marca `land` muda e a janela a pede de novo.
 
 **Com uma imagem de 4096 × 2560 e 60 marcadores:** em três rodadas, p95 de 16,8 a 17,3 ms em todos os cenários nas passagens sem travada. As travadas do Chrome sem janela caíram num cenário diferente a cada vez, e também na cena vazia. O arraste rápido de perto ficou em 17,2 e 17,3 ms, no limite da régua.
 

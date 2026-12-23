@@ -47,14 +47,9 @@ function findScene(store: Store, id: unknown): Scene {
   return store.game.scenes.find((s) => s.id === id) ?? fail("Cena não encontrada.");
 }
 
-/**
- * Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). A do mundo esconde o grid e
- * tem a moldura do tamanho dele: isso não passa para a cena nova.
- */
+/** Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). */
 export function emptyScene(store: Store): StoredScene {
-  const { map: activeMap, world } = store.game.battle;
-  const { frame: _frame, ...unframed } = activeMap;
-  const map = world ? { ...unframed, showGrid: true } : activeMap;
+  const { map } = store.game.battle;
   return {
     map: { ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 },
     mobs: [],
@@ -81,28 +76,8 @@ function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
-  const {
-    map,
-    mobs,
-    npcs,
-    effects,
-    drawings,
-    walls,
-    torches,
-    chests,
-    props,
-    bridges,
-    ships,
-    houses,
-    stairs,
-    currents,
-    weather,
-    fog,
-    terrain,
-    relief,
-    floors,
-    world,
-  } = battle;
+  const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, ships, houses, stairs, currents, weather, fog, terrain, relief, floors } =
+    battle;
   return {
     map,
     mobs,
@@ -123,7 +98,6 @@ function storeActive(store: Store): StoredScene {
     ...(terrain && { terrain }),
     ...(relief && { relief }),
     ...(floors && { floors }),
-    ...(world && { world }),
     allyPos,
   };
 }
@@ -171,7 +145,6 @@ export const sceneHandlers: HandlerMap = {
     const scene = findScene(store, payload?.id);
     if (scene.id === store.game.sceneId) fail("Esta é a cena atual: troque de cena antes de apagar.");
     store.game.scenes = store.game.scenes.filter((s) => s !== scene);
-    if (store.game.worldSceneId === scene.id) store.game.worldSceneId = null;
   },
 
   "scene:switch": (store, player, payload) => {
@@ -204,9 +177,6 @@ export const sceneHandlers: HandlerMap = {
     else delete game.battle.relief;
     if (content.floors) game.battle.floors = content.floors;
     else delete game.battle.floors;
-    if (game.battle.world || content.world) store.worldDirty = true;
-    if (content.world) game.battle.world = content.world;
-    else delete game.battle.world;
     markTerrain(store, "all");
     markRelief(store, "all");
     markFloors(store, "all");

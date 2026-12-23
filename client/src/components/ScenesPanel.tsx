@@ -12,12 +12,12 @@ import { markOnWorld, openWorldPin } from "./worldMapStore";
 
 type SceneRow = NonNullable<ClientState["scenes"]>[number];
 
-/** *Marcar no mundo* (B-36): com um marcador que já leva à cena, mostra ele. Sem mundo na sessão, nada. */
+/** *Marcar no mundo* (B-36): com um marcador que já leva à cena, mostra ele. Sem mapa do mundo na sessão, nada. */
 function markOf(worlds: ClientState["worlds"], scene: SceneRow): { marked: boolean; run: () => void } | undefined {
   if (worlds.length === 0) return undefined;
-  for (const { sceneId, pins } of worlds) {
+  for (const { id, pins } of worlds) {
     const pin = pins.find((candidate) => candidate.sceneId === scene.id);
-    if (pin) return { marked: true, run: () => openWorldPin(sceneId, pin.id) };
+    if (pin) return { marked: true, run: () => openWorldPin(id, pin.id) };
   }
   return { marked: false, run: () => markOnWorld({ id: scene.id, name: scene.name }) };
 }
@@ -95,7 +95,7 @@ export function ScenesPanel({ state }: { state: ClientState }) {
             s={s}
             active={s.id === state.sceneId}
             inCombat={inCombat}
-            mark={s.hasWorld ? undefined : markOf(state.worlds, s)}
+            mark={markOf(state.worlds, s)}
             onOpen={() => void open(s)}
             onRemove={() => void remove(s)}
           />
@@ -157,7 +157,7 @@ function SceneItem({ s, active, inCombat, mark, onOpen, onRemove }: SceneItemPro
     );
   }
 
-  const detail = [s.hasWorld ? t("scenes.withWorld") : s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
+  const detail = [s.hasImage ? t("scenes.withMap") : t("scenes.noMap"), t("scenes.mobs", { n: s.mobs })].join(" · ");
   return (
     <Group gap={6} wrap="nowrap" className={`scene-row hover-row ${active ? "active" : ""}`}>
       <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>

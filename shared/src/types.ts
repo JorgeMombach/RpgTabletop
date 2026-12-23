@@ -8,7 +8,7 @@ import type { Stair } from "./stair";
 import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
-import type { WorldEntry, WorldMap, WorldView } from "./world";
+import type { WorldEntry, WorldMap } from "./world";
 
 export type Role = "gm" | "player";
 
@@ -1018,8 +1018,6 @@ export interface SceneContent {
   relief?: ReliefChunks;
   /** Piso da cena (docs/design/pisos.md). Ausente = sem piso. */
   floors?: FloorChunks;
-  /** Mapa de continentes (docs/design/mundo.md). Ausente = cena comum. */
-  world?: WorldMap;
 }
 
 /** Cena guardada (não ativa): o conteúdo dela e onde cada aliado estava nela. */
@@ -1102,15 +1100,15 @@ export interface GameState {
     relief?: ReliefChunks;
     /** Piso da cena. Ausente = sem piso. Vai por evento próprio, fora do estado. */
     floors?: FloorChunks;
-    /** Mapa de continentes. Ausente = cena comum. A terra vai por evento próprio (`world`); o resto, no estado. */
-    world?: WorldMap;
   };
   log: LogEntry[];
   /** Cenas da sessão, na ordem do painel; a ativa é `sceneId` (o conteúdo dela está em `battle`). */
   scenes: Scene[];
   sceneId: string;
-  /** Cena do mundo que os jogadores abrem no botão *Mapa do mundo* (`null` = nenhuma). */
-  worldSceneId: string | null;
+  /** Mapas do mundo (docs/design/mundo.md): da campanha, não da cena. */
+  worlds: WorldMap[];
+  /** O mundo que os jogadores abrem no botão *Mapa do mundo* (`null` = nenhum). */
+  sharedWorldId: string | null;
   /** Regras da mesa (valem para todas as cenas). */
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
@@ -1313,13 +1311,11 @@ export interface ClientState {
     fog: FogState;
     /** Casas que os aliados veem agora (visão dos personagens); vazio sem ela. Calculado, não guardado. */
     sight: Record<string, number[]>;
-    /** Mapa de continentes: estilo, nomes e lugares que a pessoa pode ver. A terra vai no evento `world`. */
-    world?: WorldView;
   };
   log: LogEntry[];
   /** Cena ativa (todos) e a lista de cenas (só o mestre: nome, se tem imagem e quantos mobs). */
   sceneId: string;
-  scenes?: { id: string; name: string; hasImage: boolean; hasWorld: boolean; mobs: number }[];
+  scenes?: { id: string; name: string; hasImage: boolean; mobs: number }[];
   /** Mundos que a pessoa pode abrir na janela *Mapa do mundo*. */
   worlds: WorldEntry[];
   rules: TableRules;

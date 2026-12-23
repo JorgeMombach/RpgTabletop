@@ -163,7 +163,12 @@ export const COMMANDS = [
   { id: "general.escape", label: "keys.escape", group: "general", keys: k("Esc"), hintOnly: true },
   { id: "general.settings", label: "settings.title", group: "general", covers: ["rules:set", "roll:outside", "loot:seconds"] },
   { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
-  { id: "general.worldMap", label: "worldMap.title", group: "general", covers: ["world:share", "world:style", "world:put", "world:remove"] },
+  {
+    id: "general.worldMap",
+    label: "worldMap.title",
+    group: "general",
+    covers: ["world:share", "world:style", "world:put", "world:remove", "world:rename", "world:image", "world:delete"],
+  },
   { id: "general.pause", label: "cmd.pause", group: "general", gm: true, covers: ["pause:set"] },
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
   { id: "general.modePrepare", label: "cmd.modePrepare", group: "general", gm: true },

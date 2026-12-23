@@ -1,9 +1,9 @@
 import { ActionIcon, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { IconFocusCentered, IconMinus, IconPlus } from "@tabler/icons-react";
-import { WORLD_POINTS_PER_CELL, type WorldEntry, type WorldSize, type WorldStyle } from "@rpg/shared";
+import { type WorldSize, type WorldStyle } from "@rpg/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type Konva from "konva";
-import { Layer, Shape, Stage } from "react-konva";
+import { Layer, Stage } from "react-konva";
 import { useT } from "../i18n";
 import { zoomAround, type MapView } from "../map/viewTracker";
 import type { PreparedWorld } from "../map/world/worldJobs";
@@ -13,8 +13,6 @@ import { WorldImages, type PaintedNames } from "../map/world/WorldImages";
 /** Quantas vezes dá para aproximar além do mundo inteiro na tela. */
 const CLOSEST = 12;
 const ZOOM_STEP = 1.25;
-/** Névoa por cima do que o jogador ainda não viu. */
-const FOG_COLOR = "#0e0c12";
 const CORNER = { x: 0, y: 0 };
 
 interface WorldViewerProps {
@@ -22,7 +20,6 @@ interface WorldViewerProps {
   style: WorldStyle;
   labels: readonly WorldName[];
   places: readonly WorldSpot[];
-  uncovered?: WorldEntry["uncovered"];
   width: number;
   height: number;
   label: string;
@@ -50,7 +47,7 @@ function keepInside({ cols, rows }: WorldSize, view: MapView, width: number, hei
 }
 
 /** O mapa do mundo numa janela (prévia e *Mapa do mundo*): arrasta, aproxima com a roda, os botões ou dois dedos. */
-export function WorldViewer({ world, style, labels, places, uncovered, width, height, label, hint, overlay, onPainted, onSpot, aiming }: WorldViewerProps) {
+export function WorldViewer({ world, style, labels, places, width, height, label, hint, overlay, onPainted, onSpot, aiming }: WorldViewerProps) {
   const t = useT();
   const { size } = world;
   const frame = useRef<HTMLDivElement>(null);
@@ -160,26 +157,6 @@ export function WorldViewer({ world, style, labels, places, uncovered, width, he
             pointPx={1}
             onPainted={onPainted}
           />
-          {uncovered && (
-            <Shape
-              listening={false}
-              sceneFunc={(context) => {
-                context.fillStyle = FOG_COLOR;
-                for (let row = 0; row < size.rows / WORLD_POINTS_PER_CELL; row++) {
-                  // entre um trecho à vista e o outro, coberto (um pixel e meio a mais tapa a emenda das fileiras)
-                  const edges = [0, ...(uncovered[row] ?? []), size.cols / WORLD_POINTS_PER_CELL];
-                  for (let index = 0; index + 1 < edges.length; index += 2) {
-                    const [from, to] = [edges[index], edges[index + 1]];
-                    if (to > from) {
-                      const thread = 1.5 / view.scale;
-                      const top = row * WORLD_POINTS_PER_CELL;
-                      context.fillRect(from * WORLD_POINTS_PER_CELL, top, (to - from) * WORLD_POINTS_PER_CELL, WORLD_POINTS_PER_CELL + thread);
-                    }
-                  }
-                }
-              }}
-            />
-          )}
         </Layer>
         {overlay?.(view)}
       </Stage>

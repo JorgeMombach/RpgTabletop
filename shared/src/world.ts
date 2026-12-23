@@ -1,13 +1,13 @@
 /**
- * Mundo de uma cena (B-36, docs/design/mundo.md): um mapa de continentes no lugar do chão, para situar as cenas. A cena
- * guarda o mundo pronto, e não a semente: a receita do gerador pode mudar entre versões. As medidas são em pontos da
- * grade do mundo (`WORLD_COLS` × `WORLD_ROWS`).
+ * Mapa do mundo (B-36, docs/design/mundo.md): um mapa de continentes para situar as cenas, aberto numa janela à parte. Não
+ * é cena (B-78): não vai para a mesa. A sessão guarda o mundo pronto, e não a semente: a receita do gerador pode mudar
+ * entre versões. As medidas são em pontos da grade do mundo (`WORLD_COLS` × `WORLD_ROWS`).
  */
 
 import { FULL_WORLD } from "./worldGen/field";
 
-/** Pontos do mundo por casa da cena: o mundo inteiro tem 64 × 40 casas. */
-export const WORLD_POINTS_PER_CELL = 10;
+/** O lado de um mundo de imagem é arredondado para este passo, em pontos. */
+export const WORLD_SIDE_STEP = 10;
 
 /** Como o mundo é desenhado; troca sem mexer nele. */
 export const WORLD_STYLES = ["illustrated", "parchment"] as const;
@@ -44,11 +44,10 @@ export const isWorldPicture = (ground: WorldGround | WorldPicture): ground is Wo
 /** Menor lado de um mundo de imagem, em pontos: tira muito comprida é cortada nas pontas. */
 export const WORLD_MIN_SIDE = 100;
 
-/** O maior mundo com o formato de uma imagem, em casas inteiras. */
+/** O maior mundo com o formato de uma imagem, em passos inteiros. */
 export function pictureWorldSize(width: number, height: number): WorldSize {
   const scale = Math.min(FULL_WORLD.cols / width, FULL_WORLD.rows / height);
-  const side = (length: number, most: number) =>
-    Math.max(WORLD_MIN_SIDE, Math.min(most, Math.round((length * scale) / WORLD_POINTS_PER_CELL) * WORLD_POINTS_PER_CELL));
+  const side = (length: number, most: number) => Math.max(WORLD_MIN_SIDE, Math.min(most, Math.round((length * scale) / WORLD_SIDE_STEP) * WORLD_SIDE_STEP));
   return { cols: side(width, FULL_WORLD.cols), rows: side(height, FULL_WORLD.rows) };
 }
 
@@ -146,12 +145,30 @@ export interface WorldPin {
 }
 
 export interface WorldMap {
+  id: string;
+  name: string;
   style: WorldStyle;
-  /** Vai por evento próprio (`world`), fora do estado: é pesada e quase nunca muda. */
+  /** Fora do estado, porque é pesada: vai a quem abre a janela (`world:ground`). */
   ground: WorldGround | WorldPicture;
   labels: WorldLabel[];
   places: WorldPlace[];
   pins: WorldPin[];
+}
+
+/** Os itens de um mundo que mudou de tamanho: cada um na mesma posição proporcional, sem passar da beirada. */
+export function moveToSize({ labels, places, pins }: Pick<WorldMap, "labels" | "places" | "pins">, from: WorldSize, to: WorldSize) {
+  if (from.cols === to.cols && from.rows === to.rows) return { labels, places, pins };
+  const across = (x: number) => Math.min(to.cols, (x * to.cols) / from.cols);
+  const down = (y: number) => Math.min(to.rows, (y * to.rows) / from.rows);
+  const placed = <Item extends { x: number; y: number }>(item: Item): Item => ({ ...item, x: across(item.x), y: down(item.y) });
+  return {
+    labels: labels.map((label) => ({
+      ...placed(label),
+      ...(label.path && { path: label.path.map((value, index) => (index % 2 === 0 ? across(value) : down(value))) }),
+    })),
+    places: places.map(placed),
+    pins: pins.map(placed),
+  };
 }
 
 /** O que o mestre põe no mundo. */
@@ -165,17 +182,17 @@ export type WorldList = keyof WorldItems;
 /** Um item para criar ou mudar: vai inteiro. Sem `id`, é novo; `id` que não está no mundo volta com ele (*Desfazer*). */
 export type WorldPut = { [List in WorldList]: { list: List; item: Omit<WorldItems[List], "id"> & { id?: string } } }[WorldList];
 
-/** O que vai no estado: sem a terra e, para o jogador, sem o que é só do mestre. `size` só no mundo de imagem. */
-export type WorldView = Omit<WorldMap, "ground"> & { size?: WorldSize };
-
 /**
- * Mundo que a pessoa pode abrir na janela *Mapa do mundo*, com qualquer cena no mapa. O mestre recebe todos os da
- * sessão; o jogador, só o que o mestre mostra (no máximo um).
+ * O que vai no estado de um mundo que a pessoa pode abrir na janela *Mapa do mundo*: sem a terra e, para o jogador, sem o
+ * que é só do mestre. O mestre recebe todos os da sessão; o jogador, só o que o mestre mostra (no máximo um).
  */
-export interface WorldEntry extends WorldView {
-  sceneId: string;
+export interface WorldEntry extends Omit<WorldMap, "ground" | "name"> {
+  /** Só o mestre recebe. */
+  name?: string;
+  /** Muda quando a terra muda: é a hora de pedir de novo (`world:ground`). */
+  land: string;
+  /** Só no mundo de imagem; o gerado tem sempre o mesmo tamanho. */
+  size?: WorldSize;
   /** É o que os jogadores abrem pelo botão. */
   shared: boolean;
-  /** Só para o jogador, com névoa na cena do mundo: as casas à vista, por linha (como na névoa). Ausente = tudo. */
-  uncovered?: Record<string, number[]>;
 }
