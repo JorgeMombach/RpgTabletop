@@ -129,6 +129,12 @@ Junto mudou o aquecimento dos desenhos ao abrir o mapa: antes, o mestre pedia to
 
 Entraram três tipos junto com o deserto do gerador, desenhados na [página de teste](objetos-deserto-teste.html) ao lado dos objetos do app: **cacto** (alto com um a três braços, ou touceira de bolas; às vezes com flor), **arbusto seco** (galhos claros, visto de cima) e **ossada grande** (costelas, espinha e caveira com chifres, umas 3 casas). O cacto e a ossada são desenhados um pouco de lado, como a cerca. Nenhum tapa a visão. O cacto e o arbusto somem se a água for pintada em cima deles, como as outras plantas. Compilação no notebook de placa integrada: 423, 334 e 559 ms (a mesa comprida, 1.205 ms).
 
+### Fazenda: plantações, feno, cocho e espantalho (B-68, 2026-12-23)
+
+Entraram sete tipos junto com a fazenda do gerador, desenhados na [página de teste](objetos-fazenda-teste.html) ao lado dos objetos do app: **trigo** e **milho** (faixas de 2 × 1 casas que se encostam e formam o campo), **horta** (faixa de repolhos ou de abóboras), **monte de feno**, **fardos de feno**, **cocho** (água ou ração) e **espantalho**. Todos menos a horta são desenhados um pouco de lado. Nenhum tapa a visão: o mestre liga isso no objeto, se quiser. As plantações somem se a água for pintada em cima delas, e o trigo e o milho balançam com o vento. No app as formas ficam em `propShapesFarm.ts`, gerado por `node docs/design/objetos-fazenda-gerar.cjs` (não editar à mão).
+
+O traço escuro do trigo e do milho entra aos poucos ao aproximar: de longe as hastes têm 1 a 2 pixels, e o traço, de largura fixa na tela, pintava o campo inteiro de preto.
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.

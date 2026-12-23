@@ -18,6 +18,9 @@ export const PLANT_KINDS: ReadonlySet<PropKind> = new Set<PropKind>([
   "tallGrass",
   "cactus",
   "dryBush",
+  "wheat",
+  "corn",
+  "vegetables",
 ]);
 
 /** Parte da água (água + água profunda + mar) no ponto, de 0 a 1; no mar da borda aberta (sem pintura), 1. */

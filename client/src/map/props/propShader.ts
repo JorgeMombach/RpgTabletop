@@ -4,6 +4,7 @@ import { HEIGHT_CODE } from "../ground/heightCode";
 import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
 import { PROP_SHAPES_DESERT } from "./propShapesDesert";
+import { PROP_SHAPES_FARM } from "./propShapesFarm";
 import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A, PROP_SHAPES_LOT_B } from "./propShapesNew";
 import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_KITCHEN } from "./propShapesTavern";
 
@@ -249,6 +250,14 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   cactus: "cactus(q, seed)",
   dryBush: "dryBush(q, seed)",
   carcass: "carcass(q, seed)",
+  // 2.20 (B-68), fazenda (propShapesFarm.ts)
+  wheat: "wheat(q, seed)",
+  corn: "corn(q, seed)",
+  vegetables: "vegetables(q, seed)",
+  haystack: "haystack(q, seed)",
+  hayBales: "hayBales(q, seed)",
+  trough: "trough(q, seed)",
+  scarecrow: "scarecrow(q, seed)",
 };
 
 /** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
@@ -272,7 +281,10 @@ const LOT_HALL: ReadonlySet<PropKind> = new Set<PropKind>(["counter", "bench", "
 const LOT_KITCHEN: ReadonlySet<PropKind> = new Set<PropKind>(["bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable"]);
 /** Deserto (B-68). */
 const LOT_DESERT: ReadonlySet<PropKind> = new Set<PropKind>(["cactus", "dryBush", "carcass"]);
+/** Fazenda (B-68). */
+const LOT_FARM: ReadonlySet<PropKind> = new Set<PropKind>(["wheat", "corn", "vegetables", "haystack", "hayBales", "trough", "scarecrow"]);
 function newShapes(kind: PropKind): string {
+  if (LOT_FARM.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_FARM;
   if (LOT_DESERT.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_DESERT;
   if (LOT_A.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A;
   if (LOT_B.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_B;
@@ -309,6 +321,12 @@ const STANDING: Record<UprightKind, { top: number; base: number }> = {
   // 2.20 (B-68)
   cactus: { top: 1.85, base: 0 },
   carcass: { top: 0.85, base: 0 },
+  wheat: { top: 1, base: 0 },
+  corn: { top: 1.6, base: 0 },
+  haystack: { top: 1.35, base: 0 },
+  hayBales: { top: 0.95, base: 0 },
+  trough: { top: 0.55, base: 0 },
+  scarecrow: { top: 1.8, base: 0 },
 };
 /** Alturas procuradas por ponto no preparo dos tipos em pé. */
 const STANDING_STEPS = 16;
@@ -458,6 +476,8 @@ const PLANT_SWAY = [
   `  else if (kind == ${KIND_INDEX("palm")}) q -= sway * 0.08 * clamp(length(q) / 1.2, 0.0, 1.0);`,
   `  else if (kind == ${KIND_INDEX("tallGrass")}) q -= sway * 0.12 * clamp(length(q) / 0.8, 0.0, 1.0);`,
   `  else if (kind == ${KIND_INDEX("flowers")}) q -= sway * 0.03;`,
+  // a faixa inteira, pouco: as vizinhas se encostam e a emenda não pode abrir
+  `  else if (kind == ${KIND_INDEX("wheat")} || kind == ${KIND_INDEX("corn")}) q -= sway * 0.035;`,
 ].join("\n");
 
 export const PROP_DRAW_FRAGMENT = `#version 300 es
@@ -700,7 +720,10 @@ ${PLANT_SWAY}
   float inkWidth = 1.15 * (uCanvas.x / uScreen.x);
   float outer = 1.0 - smoothstep(inkWidth * 0.55, inkWidth * 1.25, px);
   float inner = shape.b < 0.999 ? (1.0 - smoothstep(inkWidth * 0.4, inkWidth * 1.1, edge * perLocal)) * 0.55 : 0.0;
-  color = mix(color, color * 0.18 + INK, max(outer, inner) * (mat == M_PAINT ? paintInk(tone) : 1.0));
+  float ink = max(outer, inner) * (mat == M_PAINT ? paintInk(tone) : 1.0);
+  // plantação: hastes de 1 a 2 pixels de longe; com o traço inteiro o campo ficava preto, então ele entra ao aproximar
+  if (kind == ${KIND_INDEX("wheat")} || kind == ${KIND_INDEX("corn")}) ink *= smoothstep(30.0, 110.0, perLocal);
+  color = mix(color, color * 0.18 + INK, ink);
   // sombra de cantos assada (canal B da inclinação)
   color *= relativeShade(n) * mix(1.0, slopeAo.b, 0.75);
   // brilho: aço, ouro, cobre e sangue molhado devolvem o sol
