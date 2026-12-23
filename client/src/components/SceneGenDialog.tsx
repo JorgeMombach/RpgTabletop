@@ -30,6 +30,7 @@ const KIND_LABEL: Record<SceneKind, MessageKey> = {
   clearing: "sceneGen.kindClearing",
   field: "sceneGen.kindField",
   river: "sceneGen.kindRiver",
+  desert: "sceneGen.kindDesert",
   coast: "sceneGen.kindCoast",
   sea: "sceneGen.kindSea",
 };
@@ -99,6 +100,15 @@ const LEVEL_TEXT: Record<LevelKey, { label: MessageKey; levels: readonly [Messag
   boats: {
     label: "sceneGen.boats",
     levels: ["sceneGen.boatsFew", "sceneGen.normal", "sceneGen.boatsMany"],
+  },
+  dunes: {
+    label: "sceneGen.dunes",
+    levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
+  },
+  // Escolha, não densidade: nenhum, poço raso ou lago.
+  oasis: {
+    label: "sceneGen.oasis",
+    levels: ["sceneGen.oasisNone", "sceneGen.oasisSmall", "sceneGen.oasisLarge"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {

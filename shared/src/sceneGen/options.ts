@@ -1,7 +1,7 @@
 import { LIMITS } from "../events";
 
 /** Tipos de cena que o gerador sabe fazer (docs/design/gerador.md); as próximas fases acrescentam. */
-export const SCENE_KINDS = ["dungeon", "cave", "tavern", "forest", "clearing", "field", "river", "coast", "sea"] as const;
+export const SCENE_KINDS = ["dungeon", "cave", "tavern", "forest", "clearing", "field", "river", "desert", "coast", "sea"] as const;
 export type SceneKind = (typeof SCENE_KINDS)[number];
 
 /** Tamanhos da cena gerada, em casas. */
@@ -18,7 +18,8 @@ export const SCENE_SIZE_IDS: readonly SceneSize[] = ["small", "medium", "large"]
 export type Level = 0 | 1 | 2;
 /**
  * O que cada linha controla. Quase todas são densidade (pouco, normal, muito); a *Entrada* usa os três valores como
- * escolha: `ENTRANCE_NONE`, `ENTRANCE_ABOVE` (escada) e `ENTRANCE_SIDE` (corredor até a moldura).
+ * escolha: `ENTRANCE_NONE`, `ENTRANCE_ABOVE` (escada) e `ENTRANCE_SIDE` (corredor até a moldura); o *Oásis* também
+ * (nenhum, pequeno, grande).
  */
 export type LevelKey =
   | "rooms"
@@ -36,7 +37,9 @@ export type LevelKey =
   | "seaShare"
   | "rocks"
   | "islands"
-  | "boats";
+  | "boats"
+  | "dunes"
+  | "oasis";
 /** As linhas de densidade de cada tipo, na ordem de `SceneGenOptions.levels`. */
 export const KIND_LEVELS: Record<SceneKind, readonly LevelKey[]> = {
   dungeon: ["rooms", "clutter", "entrance"],
@@ -46,6 +49,7 @@ export const KIND_LEVELS: Record<SceneKind, readonly LevelKey[]> = {
   clearing: ["glade", "trees", "clutter"],
   field: ["trees", "stones", "clutter"],
   river: ["riverWidth", "trees", "clutter"],
+  desert: ["dunes", "oasis", "rocks", "clutter"],
   coast: ["seaShare", "rocks", "clutter"],
   sea: ["islands", "rocks", "boats"],
 };

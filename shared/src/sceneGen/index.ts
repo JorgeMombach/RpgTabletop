@@ -3,6 +3,7 @@ import { generateCave } from "./cave";
 import { generateCoast } from "./coast";
 import { generateDungeon } from "./dungeon";
 import { generateClearing } from "./clearing";
+import { generateDesert } from "./desert";
 import { generateField } from "./field";
 import { generateForest } from "./forest";
 import { generateRiver } from "./river";
@@ -66,6 +67,15 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
         cols,
         rows,
         { riverWidth: level("riverWidth"), trees: level("trees"), clutter: level("clutter") },
+        detail,
+      );
+    case "desert":
+      return generateDesert(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { dunes: level("dunes"), oasis: level("oasis"), rocks: level("rocks"), clutter: level("clutter") },
         detail,
       );
     case "coast":
