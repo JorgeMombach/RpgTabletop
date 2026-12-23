@@ -123,7 +123,9 @@ Desenho aprovado pelo dono, com uma mudança: os três objetos que faltavam (cac
 > - **Luz:** de 4 a 13 no total, menos que as 15 previstas.
 > - **Vento:** trigo e milho balançam pouco; as faixas entram 5% maiores, para a emenda não abrir.
 >
-> **Código:** `farm.ts` (a cena), `cottage.ts` (plantas da casinha, do celeiro e do barracão, com a mobília por lugares) e `building.ts` (paredes, portas, janelas, mobília e luz de prédio, tirado da taverna). A taverna e os outros tipos saíram idênticos (351 cenas comparadas por hash). Testes em `scene-gen-farm.test.ts`. **Falta medir** o grande com tudo no *Muitas* no notebook.
+> **Código:** `farm.ts` (a cena), `cottage.ts` (plantas da casinha, do celeiro e do barracão, com a mobília por lugares) e `building.ts` (paredes, portas, janelas, mobília e luz de prédio, tirado da taverna). A taverna e os outros tipos saíram idênticos (351 cenas comparadas por hash). Testes em `scene-gen-farm.test.ts`.
+>
+> **Desempenho** (notebook, build, o grande com tudo no *Muitas*, 450 objetos): parado e no zoom, 60 fps; arrastando, de 58,4 a 60 fps; p95 de até 16,9 ms. Igual à floresta grande. Trocar para a fazenda com o app já aberto custa uns 0,7 s de quadros perdidos. **Ponto fraco:** abrir a página já na fazenda engasga uns 15 s ao todo, com um quadro de quase 3 s (a taverna, 9 s e 2,5 s; a floresta, 6 s e 0,6 s), porque o primeiro desenho de cada tipo de objeto custa quase outra compilação. Números em `docs/desempenho/2026-12-23-b68-fazenda.json`.
 
 **A cena.** Um sítio à beira da estrada: a casa e o celeiro em volta de um terreiro de terra batida, onde a luta acontece, com os campos plantados atrás e dos lados, a horta e o curral cercados, montes de feno, poço e carroça. É diferente do *Campo* (natureza, com um trecho de cerca): aqui quase tudo foi feito por gente. Exemplo de planta no médio (o gerador varia, espelha e vira):
 
