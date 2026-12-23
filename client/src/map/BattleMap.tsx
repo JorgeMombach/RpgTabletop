@@ -46,6 +46,7 @@ import {
   geometryOf,
   isHex,
   LIMITS,
+  effectCenter,
   PROP_DEFAULTS,
   type GridPos,
   type Area,
@@ -2204,8 +2205,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     };
   }, [compact, setView]);
 
-  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo });
-  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo };
+  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo, glideToPoint });
+  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo, glideToPoint };
 
   /** Abre o menu do token ao lado dele (sem posição no mapa, no meio da tela). Tecla Enter e busca Ctrl+K. */
   function openTokenMenu(c: CombatantView, focus?: MenuFocus) {
@@ -2225,7 +2226,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const openTokenMenuRef = useRef(openTokenMenu);
   openTokenMenuRef.current = openTokenMenu;
 
-  // O que a busca Ctrl+K pede ao mapa (B-32): enquadrar, zoom, deslizar até um token e abrir o menu do escolhido.
+  // O que a busca Ctrl+K pede ao mapa (B-32): enquadrar, zoom, deslizar até um token ou efeito e abrir o menu do escolhido.
   // Vale também no celular (enquadrar e zoom pela busca); a cópia só de olhar (ver como jogador) não registra.
   useEffect(() => {
     if (readOnly) return;
@@ -2238,6 +2239,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       glideTo: (combatantId) => {
         const target = allCombatants(keyCtx.current.state).find((combatant) => combatant.id === combatantId);
         if (target) keyCtx.current.glideTo(target);
+      },
+      glideToEffect: (effectId) => {
+        const { state, glideToPoint } = keyCtx.current;
+        const { effects, map } = state.battle;
+        const effect = effects.find((candidate) => candidate.id === effectId);
+        if (!effect) return;
+        const center = effectCenter(effect, map.feetPerCell, map.grid);
+        glideToPoint({ x: map.offsetX + center.x * map.cellPx, y: map.offsetY + center.y * map.cellPx });
       },
       openTokenMenu: (focus) => {
         const { selectedId, state } = keyCtx.current;

@@ -211,6 +211,8 @@ export interface AppStore extends DicePrefs {
   scatterDensity: number;
   /** Ficha completa aberta no modal (duplo clique no token ou botão Ficha; só no computador). */
   sheetId: string | null;
+  /** Aba pedida ao abrir a ficha (busca Ctrl+K, B-72): vale para este combatente; objeto novo a cada pedido. */
+  sheetTab: { id: string; tab: SheetTab } | null;
   /** O log de rolagens está numa janela fora da mesa (outro monitor): a mesa não mostra o log. */
   logOut: boolean;
   /** O que o mestre está mostrando para a mesa (chega à parte, com a imagem) e qual deles esta pessoa já fechou. */
@@ -314,6 +316,7 @@ export const useApp = create<AppStore>(() => ({
   scatterSize: 5,
   scatterDensity: 0.6,
   sheetId: null,
+  sheetTab: null,
   hoverId: null,
   logOut: false,
   handout: null,
@@ -380,9 +383,12 @@ export function canOpenSheet(state: ClientState, id: string): boolean {
   return state.allies.some((a) => a.id === id && a.ownerId === state.self.id);
 }
 
-export function openSheet(id: string) {
+/** Abas da ficha pessoal (`SheetTabs`). */
+export type SheetTab = "magic" | "resources" | "attacks" | "items";
+
+export function openSheet(id: string, tab?: SheetTab) {
   const { state } = useApp.getState();
-  useApp.setState({ selectedId: id, ...(state && canOpenSheet(state, id) && { sheetId: id }) });
+  useApp.setState({ selectedId: id, sheetTab: tab ? { id, tab } : null, ...(state && canOpenSheet(state, id) && { sheetId: id }) });
 }
 
 export function setTool(tool: MapTool) {

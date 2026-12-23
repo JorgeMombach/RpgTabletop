@@ -1,5 +1,5 @@
 import type { FloorMaterial } from "@rpg/shared";
-import type { MessageKey } from "../../i18n";
+import type { MessageKey } from "../../i18n/pt-BR";
 
 /**
  * Pisos (docs/design/pisos.md): a cor chapada de cada material, para a amostra do painel e o desenho de reserva sem

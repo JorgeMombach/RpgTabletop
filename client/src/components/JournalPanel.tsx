@@ -21,7 +21,7 @@ export function JournalPanel() {
       anchor="journal"
       aside={
         <Tooltip label={t("journal.new")}>
-          <ActionIcon variant="default" aria-label={t("journal.new")} disabled={full} onClick={() => openJournal("new")}>
+          <ActionIcon variant="default" aria-label={t("journal.new")} disabled={full} onClick={() => void openJournal("new")}>
             <IconPlus size={16} />
           </ActionIcon>
         </Tooltip>
@@ -33,7 +33,7 @@ export function JournalPanel() {
           title={t("journal.emptyTitle")}
           text={t("journal.empty")}
           action={
-            <Button size="compact-sm" leftSection={<IconPlus size={14} />} onClick={() => openJournal("new")}>
+            <Button size="compact-sm" leftSection={<IconPlus size={14} />} onClick={() => void openJournal("new")}>
               {t("journal.new")}
             </Button>
           }
@@ -48,7 +48,7 @@ export function JournalPanel() {
             value={query}
             onChange={(e) => setQuery(e.currentTarget.value)}
           />
-          <JournalList groups={groups} selectedId={null} gm onPick={(id) => openJournal(id)} />
+          <JournalList groups={groups} selectedId={null} gm onPick={(id) => void openJournal(id)} />
         </Stack>
       )}
     </Panel>

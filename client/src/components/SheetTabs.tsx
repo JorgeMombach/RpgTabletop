@@ -29,7 +29,7 @@ import {
   type SavedAttack,
   type SavedRoll,
 } from "@rpg/shared";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { allCombatants, fmtMod } from "../format";
 import { useT, type MessageKey } from "../i18n";
@@ -41,12 +41,10 @@ import { AimButton } from "./AimButton";
 import { ElementSelect } from "./ElementSelect";
 import { aimFields, healAimFields, type AimSource } from "../aim";
 import { toast } from "../notify";
-import { useApp } from "../store";
+import { useApp, type SheetTab } from "../store";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
 import { MagicSection } from "./MagicSection";
-
-type Tab = "magic" | "resources" | "attacks" | "items";
 
 /**
  * Ficha pessoal em abas, no painel Selecionado: magia (aliados), recursos com descanso, ataques salvos
@@ -56,13 +54,18 @@ type Tab = "magic" | "resources" | "attacks" | "items";
 export function SheetTabs({ c, editable, gm, wide = false }: { c: Combatant; editable: boolean; gm: boolean; wide?: boolean }) {
   const t = useT();
   const ally = c.type === "ally";
-  const tabs: { value: Tab; label: MessageKey }[] = [
+  const tabs: { value: SheetTab; label: MessageKey }[] = [
     ...(ally ? [{ value: "magic" as const, label: "sheet.tab.magic" as const }] : []),
     { value: "resources", label: "sheet.tab.resources" },
     { value: "attacks", label: "sheet.tab.attacks" },
     ...(ally ? [{ value: "items" as const, label: "sheet.tab.items" as const }] : []),
   ];
-  const [tab, setTab] = useState<Tab>(ally ? "magic" : "attacks");
+  // Aba pedida por quem abriu a ficha (a busca Ctrl+K leva à do item ou da magia), também com ela já aberta.
+  const requested = useApp((s) => (s.sheetTab?.id === c.id ? s.sheetTab : null));
+  const [tab, setTab] = useState<SheetTab>(requested?.tab ?? (ally ? "magic" : "attacks"));
+  useEffect(() => {
+    if (requested) setTab(requested.tab);
+  }, [requested]);
   const current = tabs.some((x) => x.value === tab) ? tab : tabs[0].value;
 
   return (
@@ -72,7 +75,7 @@ export function SheetTabs({ c, editable, gm, wide = false }: { c: Combatant; edi
         size="xs"
         data={tabs.map((x) => ({ value: x.value, label: t(x.label) }))}
         value={current}
-        onChange={(v) => setTab(v as Tab)}
+        onChange={(v) => setTab(v as SheetTab)}
         aria-label={t("sheet.tabs")}
       />
       {current === "magic" && <MagicSection c={c} editable={editable} wide={wide} />}
