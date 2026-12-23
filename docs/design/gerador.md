@@ -81,6 +81,64 @@ Tudo com o que o app já tem: terrenos (`TERRAINS`), relevo, pisos (`FLOOR_MATER
 | **Mar** | Uma ilha principal de areia e grama, grande o bastante para a área de luta (decisão do dono), com barcos a remo e a vela encostados ou perto; ilhotas menores e recifes (rochas) em volta; destroços. As ilhotas não precisam se alcançar. A ilha é alongada por um "ombro" encostado, para a mata (palmeiras, só aqui) caber fora da área de luta; ilhota pequena é só areia. O navio entra quando o B-37 existir | madeira | não |
 | **Taverna** | Prédio por blocos na parte de trás e pátio de fora na frente (B-48, ver abaixo); salão com mesas em grupos, balcão e lareira; cômodos (cozinha, depósito, quartos, corredores) no nível *Cômodos*; piso de tábuas e tapetes; paredes de madeira; portas; velas e candelabros; enfeites e, no nível *Bagunça*, restos de briga (barris e caixotes quebrados, sangue) | madeira / `wood` | sim |
 
+### Deserto (B-68) — proposta de 2026-12-22, esperando a aprovação do dono
+
+**A cena.** Um mar de dunas cortado por uma trilha de caravana, com uma planície de areia no meio onde a luta acontece, um oásis verde como ponto de interesse e afloramentos de rocha que servem de cobertura (no deserto quase não há árvore, então a rocha faz esse papel). Um **marco** sorteado pela semente dá história à cena.
+
+**Linhas que o mestre escolhe** (quatro, como a caverna):
+
+| Linha | Níveis | O que muda |
+|---|---|---|
+| Dunas | Poucas · Normal · Muitas | quanto da areia ondula (uns 25%, 50% e 75% do mapa) e a altura (até 2; até 3 no *Muitas*) |
+| Oásis | Nenhum · Pequeno · Grande | escolha, como a *Entrada*. Pequeno: poço de água rasa de umas 4 × 3 casas. Grande: lago de umas 9 × 5, fundo no meio (menor no mapa pequeno) |
+| Rochas | Poucas · Normal · Muitas | grupos de pedregulhos e pedras; a partir do *Normal*, no médio e no grande, uma ou mais mesas de rocha um degrau acima |
+| Decorações | Poucas · Normal · Muitas | ossos, capim seco e cacos; o marco aparece do *Normal* para cima |
+
+**Receita:**
+
+- **Chão:** areia (`sand`) em quase tudo, com manchas de terra batida (`packedEarth`, o leito seco) e de pedra clara (`stoneLight`) em volta das rochas. Sem terra solta (`dirt`), que já saiu bordô no campo.
+- **Trilha de caravana:** de uma borda curta à outra, 2 casas, terra batida, serpenteando como a estrada do campo. As dunas e os objetos ficam fora dela.
+- **Dunas:** campos grandes por ruído, baixos na borda (altura 1) e altos no miolo (2 ou 3), direto nos bytes do relevo. Alguns montes suaves de um nível por baixo delas fazem as dunas grandes.
+- **Oásis:** longe da área de luta e perto da trilha; água, um anel de grama e grama seca de 2 a 3 casas, palmeiras em grupo na margem, arbustos, capim alto e flores. As dunas param a 2 casas da água.
+- **Rochas:** grupos de pedregulhos com pedras em volta. As mesas usam a escarpa que a costa de pedra já usa. O relevo é só visual (ADR-06), então elas não fecham caminho.
+- **Marco** (um por cena): caravana atacada (carroça tombada, caixotes, sacos, cerâmica, esqueleto, flechas), ruína meio enterrada (pilares, estátua, entulho, pedaços soltos de mureta `lowstone` que nunca fecham um cômodo) ou acampamento abandonado (barraca, sacos de dormir, fogueira apagada).
+
+**Moldura:** madeira, como todo tipo ao ar livre. **Cena aberta**, sem luzes. O clima fica com o mestre: o app já tem *Tempestade de areia* (levanta poeira das dunas) e *Calor (miragem)*.
+
+**Área de luta:** 8 × 8 (6 × 6 no pequeno), encostada na trilha, sem nada que tape a visão. Para não virar um quadrado liso no meio das dunas, a altura delas cai aos poucos, com borda torta, até zero em volta da área. Todo o chão é andável, menos o meio fundo do oásis grande, que se contorna.
+
+**O que já existe e serve:** areia, dunas de 0 a 3 com luz, sombra e poeira, montes suaves, escarpa, água, trilhas, manchas, bosques, grupos de enfeites e todos os objetos citados acima. **Dá para fazer a receita inteira só com os objetos de hoje.**
+
+**O que faltaria** (nenhum impede a cena):
+
+| Objeto | Por que faz falta | Prioridade |
+|---|---|---|
+| Cacto (alto e baixo, por variação) | é o que diz "deserto" na hora; hoje a vegetação longe do oásis é só capim | alta |
+| Arbusto seco | o arbusto de hoje é verde e só serve no oásis | média |
+| Ossada grande (costelas) | marco forte, e serve de cobertura | baixa |
+
+Eles entram na tabela de enfeites sem mexer no resto da receita. São objetos novos: página de teste antes (ADR-22) e régua de objetos.
+
+**O que o código precisa** (fase 2):
+
+- `SCENE_KINDS` e `KIND_LEVELS` com `desert` (depois do *Campo com rio*); linhas novas `dunes` e `oasis` (`rocks` e `clutter` já existem); arquivo novo `desert.ts`.
+- A pintura de `outdoor.ts` escreve sempre grama, grama seca e terra: passa a aceitar quais terrenos usar em cada mancha, com os de hoje como padrão. Os outros tipos têm de sair idênticos, com teste.
+- `raiseHills` só escreve monte sem duna: o deserto ganha a própria função de relevo.
+- O oásis usa um trecho curto de `River` como lago, sem correnteza.
+- A prévia não mostra relevo, então mudar *Dunas* não apareceria nela: a cena gerada passa a trazer a altura das dunas por casa (só na geração, como `paths`) e a prévia desenha as cristas. A palmeira hoje é um ponto na prévia e ganha copa (melhora também o *Mar*).
+
+**Limite conhecido:** a onda das dunas (`duneWave`) depende só da posição no mapa, com uma crista a cada 13 casas mais ou menos, e não da semente. *Variar* muda onde há dunas, a altura, os montes, a trilha e o oásis, mas onde duas cenas têm duna no mesmo lugar, a crista cai na mesma linha. Variar a onda por cena mexeria no relevo, na poeira e no arquivo de sessão, então fica fora desta fase. Conferir nas fotos se incomoda.
+
+**Desempenho:** poucos objetos (previsão de 60 a 200, contra o teto de 450 do ar livre). O peso novo é o mapa inteiro com dunas: o cálculo do relevo ao abrir e a poeira na tempestade de areia. Medir o grande com tudo no *Muitas*, sem clima e com tempestade de areia. Se a poeira não couber na régua, a receita reduz a área de dunas.
+
+**Testes:** os comuns do ar livre (semente repete, prévia igual, dentro da moldura e dos limites, nada encavalado, área de luta livre) mais: todo chão andável se alcança; dunas nunca na trilha, na água nem na área de luta; oásis conforme o nível e com palmeiras na margem; mureta da ruína nunca fecha um cômodo; cada linha muda o que promete.
+
+**Escolhas do dono:**
+
+1. **Cacto:** lançar o deserto com os objetos de hoje e fazer cacto e arbusto seco numa fase seguinte (recomendado), ou fazer os objetos antes.
+2. **Linhas:** as quatro acima (recomendado), ou três, sem *Rochas*, que passaria a seguir *Decorações*.
+3. **Marco:** sorteado entre os três (recomendado), ou deserto só natural, sem restos de gente.
+
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 
 Pedido do dono: a taverna ocupava o mapa inteiro como uma caixa, com um salão enorme e os quartos num canto, e o lado de fora era uma faixa de 2 casas. Agora o prédio fica na parte de trás do mapa, com tamanho que acompanha o mapa (de uns 25% a 80% da área), e na frente vem um **pátio** até a moldura: o chão do ar livre (grama, grama seca e terra em manchas), um terreiro e um caminho de terra batida da porta até a borda, árvores e arbustos nas beiradas, capim, flores e pedras, às vezes poço, carroça e placa, pilhas encostadas na parede de fora e lanternas na porta e na frente das alas.
