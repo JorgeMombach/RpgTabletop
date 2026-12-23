@@ -1,6 +1,6 @@
 # Navio: a escuna
 
-Item B-37 do [backlog](../backlog.md). Desenho de 2026-12-22, **à espera da aprovação do dono** (o estilo foi aprovado; o tamanho cresceu a pedido dele); nada disto está no app. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
+Item B-37 do [backlog](../backlog.md). Desenho **aprovado pelo dono em 2026-12-22**, com 14 casas (a primeira versão, de 8, ele achou pequena); nada disto está no app ainda. Página de teste: [navio-teste.html](navio-teste.html). O galeão fica para depois.
 
 ## Por quê
 
@@ -99,8 +99,10 @@ Conferido pelo checklist da skill `objeto-novo`: de longe (40 px por casa) e de 
 
 ## Escolhas do dono
 
+Aprovadas em 2026-12-22, todas como recomendado.
+
 1. **Caminho:** peça do mapa (D)? *Recomendado: sim.*
-2. **Tamanho:** 14 casas por 3 fileiras. *Decidido em 2026-12-22 (o dono pediu maior).* Falta escolher se a pequena, de 8 casas, entra junto. *Recomendado: sim; a forma já faz as duas.*
+2. **Tamanho:** 14 casas por 3 fileiras. *Decidido em 2026-12-22 (o dono pediu maior).* A pequena, de 8 casas, entra junto? *Recomendado: sim; a forma já faz as duas.*
 3. **Mastros e velas:** embaixo dos tokens, em cima ou escondidos? *Recomendado: embaixo, com a opção de esconder. Em cima é mais fiel, mas cobre tokens.*
 4. **Mover o navio leva junto os tokens e objetos do convés?** *Recomendado: não na primeira versão. É outra função, com desfazer e permissões próprias.*
 
@@ -111,11 +113,11 @@ Conferido pelo checklist da skill `objeto-novo`: de longe (40 px por casa) e de 
 3. Ferramenta, prévia, textos nos três idiomas.
 4. Medição na placa alvo com navio na cena e fechamento.
 
-## Rascunho de ADR (PROPOSTA, sem número)
+## Rascunho de ADR (decisão aprovada, falta o número)
 
 > **ADR-NN — Navio como peça do mapa, com o convés no chão**
 >
-> - **Estado:** proposta (2026-12-22). Só entra em `docs/adr/` se o dono aprovar.
+> - **Estado:** aceita pelo dono em 2026-12-22. Entra em `docs/adr/`, com número e linha no índice, na fase 1.
 > - **Contexto:** o navio é grande (14 casas; 8 na versão pequena) e o convés é palco de combate: precisa do grid, de tokens e de objetos por cima, e de ser movido e girado inteiro. Os objetos ficam por cima do grid e dividem um atlas feito para até 3,4 casas; o piso não gira, não se move e tem borda de 1/4 de casa.
 > - **Decisão:** o navio é uma peça do mapa com lista própria por cena (`ships`), como as pontes. A forma é assada em duas peças, casco e mastreação, cada uma numa textura retangular só dela, fora do atlas dos objetos. O casco é desenhado na saída do chão, embaixo do grid; a mastreação, depois dos objetos de baixo.
 > - **Alternativas:** objeto em pedaços; objeto assado maior no atlas; convés como material do piso (comparação em `docs/design/navio.md`).
