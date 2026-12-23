@@ -26,14 +26,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20:** os itens G e GG que sobraram (geradores novos, mapa de continentes, navio, MCP), cada um começando pelo desenho; o celular (B-62) segue adiado. **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; possível: B-62 (celular). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
-### B-62 — Investigar: desempenho no celular (M) · adiado (ninguém joga pelo celular por enquanto, 2026-12-22)
+### B-62 — Investigar: desempenho no celular (M) · possível na 2.20 (a confirmar com o dono)
 - **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
 - **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).
 - **Testes:** desempenho (`?bench` no celular ou na emulação, antes e depois).
 - **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
-- **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes.
+- **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes. No mesmo dia, ao fechar o escopo da 2.20, voltou como *possível*: confirmar com o dono antes de começar.
 
 ### B-68 — Gerador: cidade, portões da cidade, fazenda e deserto (GG) · ideia (falta desenho)
 - **Por quê:** novos cenários para escolher na geração procedural: cidade, portões da cidade (muralha etc.), fazendas (campo com fazenda) e deserto.
@@ -74,6 +74,24 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** ações em `server/src/actions/*.ts` e contrato em `shared/src/events.ts` (o MCP deve passar pelas mesmas ações, não por um caminho paralelo); gerador do B-35; `server/src/start.ts` se rodar junto do servidor.
 - **Notas:** —
 
+### B-71 — Experiência de uso: menus mais simples (G) · ideia (falta desenho)
+- **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
+- **De onde parte:** o B-32 (2.18) já levantou os fluxos e fez os modos *Preparar* e *Jogar*, a busca Ctrl+K, as linhas limpas e o relógio único ([design/fluxos.md](design/fluxos.md)). O dono recusou a barra flutuante no clique do token e a barra de ação do personagem: não propor de novo sem motivo novo.
+- **Perguntas para o desenho:** quais menus confundem mais (o dono aponta 3 a 5 casos reais, de preferência do teste da 2.19); se o problema é de mestre, de jogador ou dos dois; o que pode ficar escondido atrás de um *Mais*.
+- **Pronto quando:** casos apontados pelo dono listados com o caminho de hoje (cliques e telas) e o proposto; protótipo aprovado em página de teste (ADR-22); no app, os mesmos casos com caminho mais curto ou mais claro.
+- **Testes:** em tela (mestre, jogador, celular e tamanho mínimo, antes e depois); `server/test/command-palette.test.ts` se mudar comando; tutoriais (B-34) conferidos, porque apontam para botões da tela.
+- **Onde mexer:** `client/src/components/` (`GmTabs.tsx`, `gmLayout.ts`, `BuildPanel.tsx`, `SelectedPanel.tsx`, `DicePanel.tsx`, `Settings.tsx`), menus do mapa em `client/src/map/`; skill `interface`.
+- **Notas:** —
+
+### B-72 — Busca (Ctrl+K): achar também objetos, efeitos e itens pelo nome (M) · pronto para fazer
+- **Por quê (dono, 2026-12-22):** a busca deve achar também o nome de itens, objetos, efeitos etc., não só os painéis de uso.
+- **Como está hoje:** acha comandos e painéis e, com algo digitado, combatentes, cenas, tabelas, sons e climas (`gameItems`). Não acha objetos do mapa, efeitos, terrenos, pisos, criaturas do bestiário, entradas do diário nem itens e magias das fichas.
+- **Proposta do que cada resultado faz:** objeto, terreno ou piso do catálogo: abre a ferramenta com ele escolhido, pronto para colocar; efeito já na cena: leva a câmera até ele; criatura do bestiário: abre o bestiário nela; entrada do diário: abre a entrada; item ou magia: abre a ficha de quem tem.
+- **Pronto quando:** digitar "barril", "bola de fogo" ou o nome de um item de ficha acha o resultado, com o grupo à direita, e escolher faz o que está acima; o jogador só acha o que já pode ver e usar; comandos não somem no meio dos nomes (a lista corta em 60).
+- **Testes:** unitário em `server/test/command-palette.test.ts` (nota da busca e ordem entre comandos e nomes; jogador não recebe resultado de mestre); em tela (mestre e jogador).
+- **Onde mexer:** `client/src/palette/runCommand.ts` (`gameItems`), `search.ts`, `commandList.ts` (`GAME_ITEM_COVERS`), `CommandPalette.tsx`; catálogo de objetos em `client/src/map/props/`; skill `interface` e, para os textos, `acao-nova`.
+- **Notas:** a busca só lê o estado que o servidor já filtrou por papel (`server/src/view.ts`); nada de pedir dado novo para ela.
+
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).
 - **Pronto quando:** desenho aprovado (ADR); arraste e zoom com água animando no notebook dentro da régua de 2026-12-02 (≥ 58 fps, p95 ≤ 17 ms na *Automática*; o PC de mesa saiu da régua, ver B-19); visual parado igual.
@@ -86,6 +104,16 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** a definir quando sair da espera. Sem certificado pago o Windows mostra aviso; no Mac, sem assinatura, a atualização automática provavelmente não funciona.
 - **Testes:** a definir (empacotamento: `npm run package`, checks de executáveis da CI).
 - **Onde mexer:** `scripts/package.mjs`, `desktop/`; skill `publicar-versao`; [adr/ADR-18-app-do-mestre-com-electron.md](adr/ADR-18-app-do-mestre-com-electron.md).
+- **Notas:** —
+
+### B-73 — Salvamento automático a cada 5 minutos (e talvez login simples) (M) · em espera (depende do B-03)
+- **Por quê (dono, 2026-12-22):** "quando houver instalador, seguir com autosave (a cada 5 min). Talvez login (simplificado por ora?)".
+- **Perguntas para o desenho:**
+  - **Salvamento:** precisa mesmo esperar o instalador? O app do mestre já grava o arquivo de sessão em disco quando o mestre salva, então a parte técnica não depende dele. Quantas cópias guardar, onde, e como oferecer a última ao abrir. No navegador e no Docker: fica de fora?
+  - **Login:** para quê (recuperar o personagem em outro aparelho, guardar sessões por pessoa, impedir que alguém entre com o nome de outro)? Hoje a entrada é só pelo nome (ADR-09) e login está fora do escopo na SPEC. Se for adiante, vira item próprio.
+- **Pronto quando:** com alteração não salva, o app do mestre grava uma cópia a cada 5 minutos sem travar o jogo e sem sobrescrever o arquivo que o mestre salvou; depois de uma queda, dá para abrir a última cópia.
+- **Testes:** unitário (só grava se houve alteração; guarda o número certo de cópias; a cópia não conta como sessão salva pelo mestre); no app do mestre, fechar à força e recuperar; desempenho de exportar numa cena pesada.
+- **Onde mexer:** `desktop/src/main.ts` e `preload.ts`, `client/src/sessionFile.ts`, contagem de alterações ([ADR-20](adr/ADR-20-alteracoes-nao-salvas-contadas-no-servidor.md)). Muda o [ADR-04](adr/ADR-04-estado-em-memoria-sem-persistencia.md) e o [ADR-17](adr/ADR-17-salvar-carregar-por-arquivo.md) (hoje nada é gravado sozinho): ADR novo e SPEC no mesmo PR.
 - **Notas:** —
 
 ### B-04 — Hospedagem sob demanda, sem VPN (G) · em espera (custo)
