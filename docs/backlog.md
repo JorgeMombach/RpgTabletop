@@ -141,6 +141,15 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/` (`GmTabs.tsx`, `gmLayout.ts`, `BuildPanel.tsx`, `SelectedPanel.tsx`, `DicePanel.tsx`, `Settings.tsx`), menus do mapa em `client/src/map/`; skill `interface`.
 - **Notas:** —
 
+### B-76 — Objetos por categoria (M) · ideia (prioridade a definir com o dono)
+- **Por quê (dono, 2026-12-23):** "já temos muitos objetos, talvez precisemos categorizar eles". O painel *Objetos* mostra os 75 numa grade só, na ordem em que foram criados, e cada cenário novo do gerador traz mais alguns.
+- **Proposta (a validar com o dono):** separar por assunto, por exemplo *Natureza*, *Fazenda*, *Taverna e casa*, *Cidade e guarda*, *Masmorra e ruína*, *Barcos e água*, com um campo de busca no alto do painel.
+- **Perguntas para o desenho:** abas, filtro ou seções que abrem e fecham; um objeto pode estar em mais de uma categoria (o barril serve na taverna e no barco); vale ter *Usados há pouco*; a categoria aparece também na busca Ctrl+K.
+- **Pronto quando:** categorias e desenho do painel aprovados pelo dono; todo objeto tem categoria, e objeto novo sem categoria não compila; nomes nos três idiomas; o painel cabe na tela mínima.
+- **Testes:** todo tipo de `PROP_KINDS` aparece em alguma categoria; em tela (tamanho mínimo e celular); teclado e leitor de tela na escolha.
+- **Onde mexer:** a grade de escolha em `client/src/map/MapProps.tsx`, `client/src/map/props/propLabels.ts`, textos em `client/src/i18n/`; `client/src/palette/gameNames.ts` se entrar na busca; skill `interface`.
+- **Notas:** é o mesmo tipo de problema do B-71 (menus mais simples); dá para fazer sozinho ou junto. Só muda a escolha na tela: objetos já postos e arquivos de sessão ficam iguais.
+
 ### B-72 — Busca (Ctrl+K): achar também objetos, efeitos e itens pelo nome (M) · feito, na branch `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-22):** a busca deve achar também o nome de itens, objetos, efeitos etc., não só os painéis de uso.
 - **Como está hoje:** acha comandos e painéis e, com algo digitado, combatentes, cenas, tabelas, sons e climas (`gameItems`). Não acha objetos do mapa, efeitos, terrenos, pisos, criaturas do bestiário, entradas do diário nem itens e magias das fichas.
