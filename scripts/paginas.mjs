@@ -2,6 +2,7 @@
 // Serve `docs/design/` e, para as texturas que as páginas pedem pelo nome, `client/public/terreno/` (chão: grass_01.webp…)
 // e `client/public/objetos/` (detalhe dos objetos: madeira_escura_cor.jpg…);
 // os ponteiros do mapa (rect.svg…) vêm de `client/public/cursors/`.
+// e as letras do app (Alegreya Sans e Cinzel), de `node_modules/@fontsource/`.
 // Só no computador (127.0.0.1); a página nova aprovada fica em `docs/design/` junto do documento do assunto.
 import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -14,6 +15,8 @@ const FOLDERS = [
   join(root, "client", "public", "terreno"),
   join(root, "client", "public", "objetos"),
   join(root, "client", "public", "cursors"),
+  join(root, "node_modules", "@fontsource", "alegreya-sans", "files"),
+  join(root, "node_modules", "@fontsource", "cinzel", "files"),
 ];
 const PORT = Number(process.env.PORT ?? 5197);
 const TYPES = {
@@ -23,6 +26,7 @@ const TYPES = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
   ".md": "text/markdown; charset=utf-8",
 };
 

@@ -143,6 +143,51 @@ Entraram cinco tipos junto com os portões da cidade do gerador, desenhados na [
 
 Entraram dois tipos para a cidade do gerador, desenhados na [página de teste](objetos-cidade-teste.html) ao lado dos objetos do app: **chafariz** (quase 3 casas; o enfeite do alto, os fios de água, as moedas e o musgo variam) e **varal** (as peças e as cores variam; às vezes tem um cesto embaixo). Nenhum tapa a visão. A água do chafariz é clara e parada: a espuma e os anéis fazem parte do desenho. Com a corda em pé na tela, as roupas torcem para continuar à vista. No app as formas ficam em `propShapesCity.ts`, gerado por `node docs/design/objetos-cidade-gerar.cjs` (não editar à mão).
 
+### Categorias do painel (B-76, 2026-12-23)
+
+**Proposta, à espera da aprovação do dono.** Página de teste: [objetos-categorias-teste.html](objetos-categorias-teste.html), com o painel de hoje e três formas de navegar, na tela mínima, no celular e nos três idiomas. Os ícones são os do app.
+
+O painel *Objetos* mostra 77 tipos numa grade só, na ordem em que foram criados. Na tela mínima é preciso rolar para ver todos, e nada diz onde cada coisa está. O nome só aparece ao parar o mouse em cima.
+
+**As sete categorias.** Cada objeto fica em uma só:
+
+| Categoria | Objetos |
+|---|---|
+| Natureza (13) | árvore, pinheiro, palmeira, arbusto, arbusto seco, cacto, grama alta, flores, cogumelos, tronco caído, toco, pedregulho, pedras pequenas |
+| Fazenda (8) | trigo, milho, horta, monte de feno, fardos de feno, cocho, espantalho, cerca de madeira |
+| Taverna e casa (15) | mesa, mesa redonda, mesa comprida, banqueta, banco comprido, balcão, barris de chope, prateleira de garrafas, louça, jarros, fogão, bancada de cozinha, lareira, estante, cama |
+| Cidade e guarda (8) | barraca de feira, chafariz, poço, varal, estandarte, cavalete de armas, balista, tronco (castigo) |
+| Viagem e carga (13) | barril, caixote, pilha de caixotes, sacos, tábuas, carroça, placa de caminho, barraca, saco de dormir, fogueira apagada, barco a remo, barco com vela, destroços |
+| Masmorra e ruína (11) | pilar, estátua, altar, entulho, tapeçaria rasgada, pilha de moedas, gaiola, correntes, ossos, esqueleto, ossada grande |
+| Restos de batalha (9) | espada, machado, lança e escudo caídos, flechas cravadas, mancha de sangue, carroça tombada, barril quebrado, caixote quebrado |
+
+Mudou em relação ao ponto de partida: *Barcos e água* teria só três objetos, então os barcos foram para *Viagem e carga*, junto da carroça, do acampamento e da carga. As armas caídas e as coisas quebradas ganharam *Restos de batalha*, senão *Masmorra e ruína* teria 20.
+
+**Formas de navegar.** Rolagem que sobra na tela mínima, no pior caso dos três idiomas:
+
+| Forma | Rolagem | Com objeto do mapa selecionado | A favor | Contra |
+|---|---|---|---|---|
+| Hoje | 162 px | 246 px | | sem ordem, sem nomes |
+| **A. Botões com nome** (recomendada) | nenhuma | nenhuma | tudo escrito e à vista; um clique; a grade não sai do lugar | três linhas de botões |
+| B. Abas com figura | nenhuma | nenhuma | a mais compacta | é preciso decorar o que cada figura quer dizer |
+| C. Seções que abrem e fecham | 110 px | 122 px | parece uma lista | rola, e as seções mudam de lugar a cada clique |
+
+**Vale para qualquer uma das formas:**
+
+- **Busca no alto do painel**, em todas as categorias, sem acento. Os resultados saem em lista, com nome e categoria. Digitar *fazenda* traz os objetos da fazenda.
+- **Quadradinhos maiores e com fundo mais claro.** O ícone passa de 34 para 40 px, e cerca, flechas e jarros deixam de sumir no fundo escuro. O escolhido ganha borda de bronze (hoje quase não se vê).
+- **"Escolhido: Mesa redonda"** embaixo da grade: diz o nome sem depender do mouse, o que serve também para a tela de toque.
+- **Teclado:** o Tab para uma vez em cada grupo (hoje para nos 77), as setas andam, Home e End vão às pontas. Leitor de tela: grupos com nome, objeto com nome e estado.
+
+**Respostas às perguntas do item (recomendações):**
+
+1. **Objeto em mais de uma categoria: não.** Um lugar só para cada um é mais fácil de aprender. A busca e os *Usados há pouco* cobrem o barril na taverna.
+2. **Usados há pouco: sim**, uma linha com os seis últimos postos no mapa. Só aparece depois do primeiro, objeto que já está na linha não muda de lugar, e a linha some enquanto um objeto do mapa está selecionado, para o painel não rolar.
+3. **Categoria na busca Ctrl+K: sim, como texto ao lado do nome** (*Barril · Viagem e carga*). Escolher ali abre o painel na categoria certa. A categoria não vira um resultado à parte.
+4. **Onde a escolha fica guardada: neste navegador** (`localStorage`), a categoria aberta e os usados há pouco. Não vai para o servidor nem para o arquivo de sessão.
+
+**No celular:** quem constrói é o mestre, e ele usa a tela de computador (1024 × 640) também no celular, rolando a página. O painel tem 320 px e cabe em 375. Com os botões de categoria mais altos para o dedo (38 px), a forma A rola de 21 a 33 px. O jogador não tem esse painel.
+
 ### Grid hexagonal
 
 Nada muda: os objetos têm posição livre em casas, e o passo usa a mesma conversão de casas para a tela que pontes e escadas.
