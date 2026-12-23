@@ -46,13 +46,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilhas:** a crista das dunas (`duneWave`) depende da posição, não da semente; depois de recarregar a página, os objetos novos demoram alguns segundos na fila de compilação (foto cedo demais sai sem eles).
   - Fazenda, portões e cidade continuam sem desenho.
 
-### B-36 — Gerador de mundo: mapa de continentes (G) · ideia (falta desenho)
+### B-36 — Gerador de mundo: mapa de continentes (G) · em andamento (desenho proposto, esperando o dono)
 - **Por quê:** "gerar mapa de continentes, gerar mundos, só pra galera poder situar as cenas". É viável: ruído para a altura, nível do mar decide terra e água, depois biomas (neve, floresta, deserto) por altura e umidade, rios descendo para o mar.
 - **Perguntas para o desenho:** é uma cena especial (sem grid de combate, em outra escala) ou uma imagem gerada que vira o fundo de uma cena? Recomendado: cena de **mundo** com o mesmo motor do chão (terreno e água já existem) em escala grande, com nomes de lugares que o mestre escreve, e marcadores que levam para as cenas ("a batalha da ponte foi aqui"), ligando com o diário da campanha. Edição depois: pincel de terreno como hoje.
 - **Pronto quando:** desenho aprovado; gerador testável no Node (semente).
 - **Testes:** unitário (semente repete); em tela; desempenho num mundo grande.
 - **Onde mexer:** `shared/src/` (gerador), `water.ts`, `terrain.ts`, diário ([design/diario.md](design/diario.md)); ligado ao B-35 (mesmo jeito de gerar).
-- **Notas:** —
+- **Notas:**
+  - **Fase de desenho (2026-12-23):** comparação dos caminhos, medições, janela, fases, escolhas do dono e rascunho de ADR (proposta, ADR-27) em [design/mundo.md](design/mundo.md). Página em [design/mundo-teste.html](design/mundo-teste.html), com o gerador em `docs/design/mundo-gerar.js` e o desenho em `docs/design/mundo-desenho.js`. Nada no código do app.
+  - **Recomendação, diferente da de cima:** continua sendo uma cena, mas com o mundo guardado em dados e um desenho próprio no lugar da imagem de fundo, e não o motor do chão. Testado com o `GroundRenderer` de verdade: a serra vira calçamento, o rio vira valeta, e cada mudança de visão custa 244 ms no notebook ([comparação](design/previas/mundo-comparacao.webp)).
+  - **Falta:** o dono escolher caminho, estilo, nomes sugeridos, marcador secreto e se o pincel do mundo entra na 2.20 (fim de `mundo.md`). Depois, fases 1 a 3.
+  - **Armadilhas:** o desenho do mundo leva de 26 a 75 ms, então no app tem que ficar guardado em imagem durante o arraste. Gerar leva de 0,9 a 1,5 s e precisa baixar antes de rodar no servidor. Guardar só a semente não serve: as receitas mudam entre versões (ADR-25). Página que confere o gerador precisa de `<meta charset="utf-8">`, senão os acentos dos nomes parecem diferença entre Node e navegador.
 
 ### B-37 — Navio: escuna primeiro, galeão depois (G) · em andamento (fase 1 de 4 feita: servidor; próxima: desenho no mapa)
 - **Por quê:** o dono quer um navio de verdade (escuna, galeão) além dos barcos do B-28. Num navio o convés costuma ser o palco do combate (abordagem), então ele não é só um objeto grande.
