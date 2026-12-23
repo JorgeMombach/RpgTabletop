@@ -58,6 +58,15 @@ const DUNE_SHADE = "#7C6440";
 const DUNE_LIGHT = "#D9C292";
 const DUNE_OPACITY = [0, 0.3, 0.55, 0.8] as const;
 
+/** Ameias: um traço claro interrompido (um bloco por casa), para a passarela não ler como corredor fechado. */
+const BATTLEMENT_DASH = [0.54, 0.46];
+/** Coisas da cidade como retângulos de cor (comprimento e largura em casas), giradas como no mapa. */
+const TOWN_PIECES: Partial<Record<PropKind, { length: number; width: number; color: string }>> = {
+  marketStall: { length: 1.8, width: 0.8, color: "#A8443A" },
+  banner: { length: 0.6, width: 0.6, color: "#8E2B34" },
+  ballista: { length: 1.5, width: 0.35, color: "#3A2817" },
+};
+
 /** Tabuleiro da ponte na prévia, pelo tipo. */
 const BRIDGE_COLORS: Record<BridgeKind, string> = {
   plank: "#8A6A44",
@@ -319,12 +328,17 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
     context.lineCap = "square";
     for (const wall of scene.walls) {
       context.strokeStyle = wall.door ? COLORS.door : COLORS.wall;
-      context.lineWidth = wall.door ? 0.35 : 0.22;
+      // A parede mais grossa que o traço (a muralha) aparece na grossura dela.
+      context.lineWidth = Math.max(wall.door ? 0.35 : 0.22, wall.thickness ?? 0);
+      const battlement = wall.style === "battlement";
+      context.lineCap = battlement ? "butt" : "square";
+      context.setLineDash(battlement ? BATTLEMENT_DASH : []);
       context.beginPath();
       context.moveTo(wall.from.col, wall.from.row);
       context.lineTo(wall.to.col, wall.to.row);
       context.stroke();
     }
+    context.setLineDash([]);
     for (const prop of scene.props) {
       if (CANOPIES[prop.kind]) continue;
       const hull = HULLS[prop.kind];
@@ -342,6 +356,16 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
         context.rotate((prop.rotation * Math.PI) / 180);
         context.fillStyle = crop;
         context.fillRect(-CROP_STRIP.length / 2, -CROP_STRIP.width / 2, CROP_STRIP.length, CROP_STRIP.width);
+        context.restore();
+        continue;
+      }
+      const piece = TOWN_PIECES[prop.kind];
+      if (piece) {
+        context.save();
+        context.translate(prop.col, prop.row);
+        context.rotate((prop.rotation * Math.PI) / 180);
+        context.fillStyle = piece.color;
+        context.fillRect(-piece.length / 2, -piece.width / 2, piece.length, piece.width);
         context.restore();
         continue;
       }

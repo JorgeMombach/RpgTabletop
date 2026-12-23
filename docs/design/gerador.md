@@ -61,6 +61,7 @@ Cada tipo tem de 2 a 4 linhas de três níveis (*pouco*, *normal*, *muito*). Tr�
 | Clareira | Tamanho da clareira · Árvores · Decorações |
 | Campo | Árvores · Pedras · Decorações |
 | Campo com rio | Largura do rio · Árvores · Decorações |
+| Portões da cidade | Muralha · Fosso · Casas · Decorações |
 | Deserto | Dunas · Oásis · Rochas · Decorações |
 | Costa | Mar · Rochas · Decorações |
 | Mar | Ilhas · Rochas · Barcos e destroços |
@@ -78,6 +79,7 @@ Tudo com o que o app já tem: terrenos (`TERRAINS`), relevo, pisos (`FLOOR_MATER
 | **Clareira** | Floresta fechada nas bordas e um centro aberto e redondo; fogueira (tocha `campfire`), pedras, flores e capim no centro | madeira | não |
 | **Campo** | Grama aberta com manchas secas; poucas árvores em grupos; cerca (parede `fence`) num trecho; estrada de terra batida; pedras, carroça, placa | madeira | não |
 | **Campo com rio** | O campo cortado por um rio que serpenteia de uma borda curta à outra (água rasa nas margens, funda no meio no rio normal e no largo) com correnteza; uma ponte de tábuas (de pedra no largo) por onde a estrada cruza; árvores mais cerradas na margem; pedras na água rasa; barco a remo encostado | madeira | não |
+| **Portões da cidade** | Muralha de borda a borda com portão entre duas torres, fosso e ponte na frente; de um lado a beirada da cidade (casas, casa da guarda, barracas, praça), do outro o campo com a estrada (ver abaixo) | madeira | não |
 | **Deserto** | Areia com dunas, trilha de caravana, oásis com palmeiras, pedregulhos e mesas de rocha, cactos, arbustos secos, ossadas e um marco sorteado (ver abaixo) | madeira | não |
 | **Costa** | Terra com grama, faixa de areia e mar num lado comprido até a moldura; trechos de costa de pedra um degrau acima (relevo duro) por *Rochas*; pedregulhos no mar e na areia; píer de tábuas (piso sobre a água vira píer, B-25) com barco a remo ao lado e a trilha chegando nele; barco a vela ao largo e outro na areia; destroços. Sem palmeiras (costa temperada) | madeira | não |
 | **Mar** | Uma ilha principal de areia e grama, grande o bastante para a área de luta (decisão do dono), com barcos a remo e a vela encostados ou perto; ilhotas menores e recifes (rochas) em volta; destroços. As ilhotas não precisam se alcançar. A ilha é alongada por um "ombro" encostado, para a mata (palmeiras, só aqui e no oásis do deserto) caber fora da área de luta; ilhota pequena é só areia. O navio entra quando o B-37 existir | madeira | não |
@@ -187,7 +189,20 @@ Sem objetos novos, os campos seriam manchas de terra com capim, e a cena leria c
 3. O milho tapa a visão? *Não: seriam dezenas de bloqueios pesando na névoa e na luz. O mestre liga em um ou outro objeto, se quiser emboscada.*
 4. Fazenda atacada (cerca quebrada, sangue, carroça tombada) como sorteio, à maneira do marco do deserto? *Não agora: a cena sai em paz, que serve a mais histórias.*
 
-### Portões da cidade (B-68, desenho de 2026-12-23, espera a aprovação do dono)
+### Portões da cidade (B-68, desenho aprovado e feito em 2026-12-23)
+
+> **Feito como o desenho abaixo, com estas mudanças (vistas nas fotos do app e nos testes):**
+> - **Casas que cabem.** *Poucas* e *Normal* saem sempre como na tabela. No *Muitas*, o médio perde uma casa em cerca de uma cena em dez. No grande saem as cinco em uma cena em três; nas outras, quatro ou, às vezes, três. No pequeno com passarela só cabe uma, porque a escada toma o lugar da segunda. Quando não cabe a casinha, entra uma casa estreita ou um casebre.
+> - **Muralha simples:** as ameias correm encostadas nela, por fora. Em cima não apareciam: onde duas paredes se cobrem, só a mais grossa é desenhada.
+> - **Torres:** as do portão têm parede de pedra para a cidade e para a passagem, e ameias só para fora; senão, da rua se veria o campo por cima delas. Na *Simples*, cada uma abre por uma porta para a cidade.
+> - **Arandelas de dentro** ficam nas paredes da passagem, junto da grade, e a luz sai por ela até a rua.
+> - **Escada** de 2 casas de largura e 4 de comprimento (3 no pequeno), com porta de duas folhas no alto.
+> - **Barraca** um pouco menor que na primeira página: a antiga passava do espaço reservado para o desenho e sairia cortada.
+> - **Quantidades** (máximo em 25 sementes, com fosso de água e decorações no *Muitas*): cerca de 90 objetos no pequeno, 220 no médio e 380 no grande; 63, 91 e 145 paredes; 14, 22 e 39 luzes. As luzes do grande passam das 30 previstas e encostam no teto de 40.
+>
+> **Código:** `gates.ts` (a cena), `cityWall.ts` (muralha, portão, torres, passarela, escadas e fosso, para a cidade usar), `homestead.ts` (peças comuns com a fazenda: achar lugar, campos, lanternas, caminhos) e mais duas plantas em `cottage.ts` (casa estreita e casebre). Os outros tipos saíram idênticos (198 cenas comparadas por hash). Testes em `scene-gen-gates.test.ts`.
+>
+> **Desempenho:** ainda não medido no app; é a fase 3.
 
 **A cena.** A muralha atravessa o mapa e o divide em dois: de um lado, a beirada da cidade, com casas, barracas e um largo de terra batida; do outro, o campo, com a estrada chegando. No meio, o portão entre duas torres, com o fosso e a ponte na frente. Serve para a chegada do grupo, a barreira da guarda, a fuga e a defesa da muralha. Exemplo de planta no médio (o gerador varia, espelha e troca os lados):
 

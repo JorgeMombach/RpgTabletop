@@ -338,13 +338,16 @@ const HILL_SHAPE = { octaves: 2, scale: 0.08 };
 
 /**
  * Outeiros baixos (+1, encosta suave) onde o ruído passa de `cut`, nunca nas casas de `keepFlat` nem a uma casa
- * delas (a arena e a trilha ficam no chão). Só no `"full"`; escrito direto nos bytes, como o pincel deixaria.
+ * delas (a arena e a trilha ficam no chão). Onde `carved` marca, o chão desce um nível, em escarpa (o fosso seco). Só no
+ * `"full"`; escrito direto nos bytes, como o pincel deixaria.
  */
-export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number): ReliefChunks {
+export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number, carved?: (x: number, y: number) => boolean): ReliefChunks {
   // A zona plana com uma casa de folga em volta.
   const flat = grownCells(keepFlat);
   const hill: ReliefPoint = { level: 1, soft: true, dune: 0 };
+  const ditch: ReliefPoint = { level: -1, soft: false, dune: 0 };
   return paintReliefPoints(keepFlat.cols, keepFlat.rows, (fineCol, fineRow) => {
+    if (carved?.(fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE)) return ditch;
     if (touchesCells(flat, fineCol, fineRow)) return null;
     return fractalNoise(noise, fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE, HILL_SHAPE) < cut ? null : hill;
   });

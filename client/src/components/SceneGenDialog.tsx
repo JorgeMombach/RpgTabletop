@@ -30,6 +30,7 @@ const KIND_LABEL: Record<SceneKind, MessageKey> = {
   clearing: "sceneGen.kindClearing",
   field: "sceneGen.kindField",
   farm: "sceneGen.kindFarm",
+  gates: "sceneGen.kindGates",
   river: "sceneGen.kindRiver",
   desert: "sceneGen.kindDesert",
   coast: "sceneGen.kindCoast",
@@ -119,6 +120,19 @@ const LEVEL_TEXT: Record<LevelKey, { label: MessageKey; levels: readonly [Messag
   buildings: {
     label: "sceneGen.buildings",
     levels: ["sceneGen.buildingsHouse", "sceneGen.buildingsBarn", "sceneGen.buildingsFull"],
+  },
+  // Escolhas: a muralha dos portões da cidade (com ou sem passarela e torres) e o fosso.
+  ramparts: {
+    label: "sceneGen.ramparts",
+    levels: ["sceneGen.rampartsPlain", "sceneGen.rampartsWalkway", "sceneGen.rampartsFortified"],
+  },
+  moat: {
+    label: "sceneGen.moat",
+    levels: ["sceneGen.moatNone", "sceneGen.moatDry", "sceneGen.moatWater"],
+  },
+  houses: {
+    label: "sceneGen.houses",
+    levels: ["sceneGen.fewFem", "sceneGen.normal", "sceneGen.manyFem"],
   },
   // Escolha, não densidade: os três valores são ENTRANCE_NONE, _ABOVE e _SIDE.
   entrance: {

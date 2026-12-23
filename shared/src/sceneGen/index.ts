@@ -7,6 +7,7 @@ import { generateDesert } from "./desert";
 import { generateFarm } from "./farm";
 import { generateField } from "./field";
 import { generateForest } from "./forest";
+import { generateGates } from "./gates";
 import { generateRiver } from "./river";
 import { generateSea } from "./sea";
 import { generateTavern } from "./tavern";
@@ -69,6 +70,15 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
         cols,
         rows,
         { crops: level("crops"), buildings: level("buildings"), trees: level("trees"), clutter: level("clutter") },
+        detail,
+      );
+    case "gates":
+      return generateGates(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { ramparts: level("ramparts"), moat: level("moat"), houses: level("houses"), clutter: level("clutter") },
         detail,
       );
     case "river":
