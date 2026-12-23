@@ -445,6 +445,7 @@ export async function updateHouse(house: House, changes: Partial<Omit<House, "id
     ...(changes.row !== undefined && { row: house.row }),
     ...(changes.rotation !== undefined && { rotation: house.rotation }),
     ...(changes.seed !== undefined && { seed: house.seed }),
+    ...(changes.blocks !== undefined && { blocks: house.blocks }),
   };
   const result = await act("house:update", { id: house.id, ...changes });
   if (result.ok) push({ scope: "house", kind: "changed", id: house.id, before });

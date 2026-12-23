@@ -21,6 +21,7 @@ function coord(raw: unknown): number {
 const rotationOf = (raw: unknown) => ((Math.round(requireNumber(raw, "Giro da casa", -3600, 3600)) % 360) + 360) % 360;
 /** Versões sorteadas de cada casa, como nos objetos. */
 const HOUSE_SEEDS = 2 ** 16;
+const blocksOf = (raw: unknown) => (typeof raw === "boolean" ? raw : fail("Casa inválida."));
 const seedOf = (raw: unknown) => Math.round(requireNumber(raw, "Variação da casa", 0, 2 ** 31 - 1));
 
 /** Valida uma casa inteira (do mestre ou do arquivo de sessão), sem o id. O que falta vem do padrão. */
@@ -36,6 +37,7 @@ export function parseHouse(raw: unknown): Omit<House, "id"> {
     row: coord(input.row),
     rotation: input.rotation === undefined ? 0 : rotationOf(input.rotation),
     seed: input.seed === undefined ? Math.floor(Math.random() * HOUSE_SEEDS) : seedOf(input.seed),
+    blocks: input.blocks === undefined ? true : blocksOf(input.blocks),
   };
 }
 
@@ -65,6 +67,7 @@ export const houseHandlers: HandlerMap = {
       row: payload.row ?? house.row,
       rotation: payload.rotation ?? house.rotation,
       seed: payload.seed ?? house.seed,
+      blocks: payload.blocks ?? house.blocks,
     });
     // só o que muda o lugar é conferido: a casa que a moldura nova deixou de fora ainda troca de telhado
     const moved = next.col !== house.col || next.row !== house.row || next.rotation !== house.rotation || next.model !== house.model;

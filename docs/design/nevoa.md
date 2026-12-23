@@ -97,7 +97,7 @@ A névoa desenhada na placa de vídeo, como mais um passo do desenho do chão (`
 
 ## Casa de telhado como volume (B-77)
 
-*Desenho de 2026-12-23, a aprovar pelo dono.*
+*Desenho aprovado pelo dono em 2026-12-23, com as recomendações. Fase 1 (servidor) feita no mesmo dia.*
 
 Nos *Portões* e na *Cidade*, quem está numa rua vê a outra por cima das casas, e o servidor manda os mobs de lá. O dono decidiu: a casa passa a tapar visão, névoa e luz como um **volume**, com o comportamento da muralha: ela se vê, mas não se vê através dela. Movimento continua livre (ADR-06).
 

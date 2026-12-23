@@ -1,4 +1,5 @@
 import { geometryOf, type CellPoint, type GridGeometry } from "./gridGeometry";
+import { crossesCircle, crossesHouse, houseEdge, insideHouse, NO_VOLUMES, volumesAround, type HouseVolume, type SightVolumes } from "./sightVolume";
 import { PROP_DEFAULTS, seeThrough, type GridKind, type GridPos, type LightId, type MapProp, type Size, type Wall } from "./types";
 
 /**
@@ -184,8 +185,8 @@ export function blocks(w: Wall): boolean {
 }
 
 /**
- * Objetos que bloqueiam viram um octógono de "paredes" em volta do pé (raio do tipo × tamanho), para entrar na
- * conta da visão. Não entram no *Cômodo* da névoa (uma árvore não fecha uma sala).
+ * Objetos que bloqueiam viram um octógono de "paredes" em volta do pé (raio do tipo × tamanho), para a névoa desenhada
+ * no client (a conta da visão usa círculos, `sightVolumes`). Não entram no *Cômodo* da névoa (uma árvore não fecha uma sala).
  */
 export function propOccluders(props: MapProp[]): Wall[] {
   const out: Wall[] = [];
@@ -362,10 +363,61 @@ export interface Viewer {
   point?: CellPoint;
 }
 
+/** O que tapa a linha de quem vê, de um ponto fixo: paredes, objetos e casas de telhado perto dele. */
+class SightBlockers {
+  constructor(
+    private readonly originX: number,
+    private readonly originY: number,
+    private readonly walls: Wall[],
+    readonly volumes: SightVolumes,
+  ) {}
+
+  /** Uma parede ou um objeto no caminho. */
+  solidBefore(x: number, y: number): boolean {
+    const { walls, originX, originY } = this;
+    for (let index = 0; index < walls.length; index++)
+      if (crossesWall(originX, originY, x, y, walls[index])) {
+        toFront(walls, index);
+        return true;
+      }
+    const { circles } = this.volumes;
+    for (let index = 0; index < circles.length; index++)
+      if (crossesCircle(circles[index], originX, originY, x, y)) {
+        toFront(circles, index);
+        return true;
+      }
+    return false;
+  }
+
+  /** Uma casa de telhado no caminho. A que cobre o meio da casa do grid (`center`) não tapa: o próprio telhado se vê. */
+  roofBefore(x: number, y: number, center: P): boolean {
+    const { houses } = this.volumes;
+    for (let index = 0; index < houses.length; index++)
+      if (crossesHouse(houses[index], this.originX, this.originY, x, y) && !insideHouse(houses[index], center.x, center.y)) {
+        toFront(houses, index);
+        return true;
+      }
+    return false;
+  }
+
+  hides(x: number, y: number, center: P): boolean {
+    return this.solidBefore(x, y) || this.roofBefore(x, y, center);
+  }
+}
+
+/** Quem tapou uma casa costuma tapar a vizinha: vai para a frente e é testado primeiro. */
+function toFront<Item>(list: Item[], index: number) {
+  const item = list[index];
+  list[index] = list[0];
+  list[0] = item;
+}
+
 /**
- * Casas que os aliados veem agora: dentro do raio de cada um e sem parede ou porta fechada no caminho
- * entre o centro dele e o centro da casa. Os pontos levam um deslocamento mínimo (como no cômodo) para
- * a linha nunca passar exatamente pela ponta de uma parede.
+ * Casas que os aliados veem agora: dentro do raio de cada um e sem nada no caminho entre o centro dele e o centro da
+ * casa. Tapam a parede, a porta fechada, o objeto que atrapalha a visão e a casa de telhado (`volumes`); a casa de
+ * telhado com um lado à vista aparece inteira (docs/design/nevoa.md). Os pontos levam um deslocamento mínimo (como no
+ * cômodo) para a linha nunca passar exatamente pela ponta de uma parede. Vale para o quadrado e o hex (Passo 16): lá,
+ * quem vê olha do meio da forma dele (ou do ponto exato da tocha fixa).
  */
 export function sightCells(
   viewers: Viewer[],
@@ -374,68 +426,119 @@ export function sightCells(
   lights: Viewer[] = [],
   lightReachFeet = VISION_FEET.day,
   kind?: GridKind,
+  volumes: SightVolumes = NO_VOLUMES,
 ): GridPos[] {
-  if (kind && kind !== "square") return hexSightCells(viewers, walls, feetPerCell, lights, lightReachFeet, kind);
   const solid = walls.filter(blocks);
-  const seen = new Set<string>();
-  const out: GridPos[] = [];
-  const add = (col: number, row: number) => {
-    const k = `${col},${row}`;
-    if (seen.has(k)) return;
-    seen.add(k);
-    out.push({ col, row });
-  };
-  for (const v of viewers) {
-    const r = v.feet / feetPerCell + v.span / 2;
-    const o = { x: v.pos.col + v.span / 2 + 0.0013, y: v.pos.row + v.span / 2 + 0.0071 };
-    // Só as paredes que chegam perto.
-    const near = solid.filter(
-      (w) =>
-        Math.max(w.from.col, w.to.col) >= o.x - r - 1 &&
-        Math.min(w.from.col, w.to.col) <= o.x + r + 1 &&
-        Math.max(w.from.row, w.to.row) >= o.y - r - 1 &&
-        Math.min(w.from.row, w.to.row) <= o.y + r + 1,
-    );
-    // A tocha fixa fica em qualquer ponto: conta a casa inteira onde ela cai.
-    for (let dc = 0; dc < v.span; dc++) for (let dr = 0; dr < v.span; dr++) add(Math.floor(v.pos.col) + dc, Math.floor(v.pos.row) + dr);
-    const hidden: GridPos[] = [];
-    const blockedFrom = (point: P) => near.some((w) => crossesWall(o.x, o.y, point.x, point.y, w));
-    for (let col = Math.floor(o.x - r); col <= Math.ceil(o.x + r); col++) {
-      for (let row = Math.floor(o.y - r); row <= Math.ceil(o.y + r); row++) {
-        const t = { x: col + NUDGE.x, y: row + NUDGE.y };
-        if (Math.hypot(t.x - o.x, t.y - o.y) > r) continue;
-        if (blockedFrom(t)) hidden.push({ col, row });
-        else add(col, row);
-      }
-    }
-    // Vista em parte: só uma casa na beira da sombra (vizinha de uma vista pelo centro) pode ter um canto à vista.
-    for (const cell of hidden) {
-      if (!SQUARE_AROUND.some(([dc, dr]) => seen.has(`${cell.col + dc},${cell.row + dr}`))) continue;
-      if (
-        sightSamples(cell, undefined)
-          .slice(1)
-          .some((point) => !blockedFrom(point))
-      )
-        add(cell.col, cell.row);
-    }
-  }
+  const seen = seenDirectly(viewers, solid, feetPerCell, kind, volumes, true);
+  if (lights.length === 0 || viewers.length === 0) return seen.cells;
   // Luz de tochas (de qualquer um): a área iluminada aparece para quem tem linha de visão até ela,
   // até onde se enxerga de dia (ou o alcance da cena). Um inimigo com tocha no fim do corredor escuro é visto de longe.
-  if (lights.length > 0 && viewers.length > 0) {
-    const reach = lightReachFeet / feetPerCell;
-    for (const c of sightCells(lights, walls, feetPerCell)) {
-      if (seen.has(`${c.col},${c.row}`)) continue;
-      const samples = sightSamples(c, undefined);
-      const t = samples[0];
-      const visible = viewers.some((v) => {
-        const o = { x: v.pos.col + v.span / 2 + 0.0013, y: v.pos.row + v.span / 2 + 0.0071 };
-        if (Math.hypot(t.x - o.x, t.y - o.y) > reach) return false;
-        return samples.some((point) => !solid.some((w) => crossesWall(o.x, o.y, point.x, point.y, w)));
-      });
-      if (visible) add(c.col, c.row);
-    }
+  const reach = lightReachFeet / feetPerCell;
+  const eyes = viewers.map((viewer) => {
+    const origin = originOf(viewer, kind);
+    return { origin, blockers: blockersOf(origin, reach, solid, volumes) };
+  });
+  for (const cell of seenDirectly(lights, solid, feetPerCell, kind, volumes, false).cells) {
+    if (seen.has(cell.col, cell.row)) continue;
+    const samples = sightSamples(cell, kind);
+    const center = samples[0];
+    const visible = eyes.some(
+      ({ origin, blockers }) =>
+        Math.hypot(center.x - origin.x, center.y - origin.y) <= reach && samples.some((point) => !blockers.hides(point.x, point.y, center)),
+    );
+    if (visible) seen.add(cell.col, cell.row);
   }
-  return out;
+  return seen.cells;
+}
+
+/** De onde sai a linha de quem vê. */
+function originOf(viewer: Viewer, kind: GridKind | undefined): P {
+  if (!kind || kind === "square") return { x: viewer.pos.col + viewer.span / 2 + NUDGE_HEX.x, y: viewer.pos.row + viewer.span / 2 + NUDGE_HEX.y };
+  const middle = viewer.point ?? geometryOf(kind).shapeCenter(viewer.pos, viewer.size);
+  return { x: middle.x + NUDGE_HEX.x, y: middle.y + NUDGE_HEX.y };
+}
+
+const blockersOf = (origin: P, reach: number, solid: Wall[], volumes: SightVolumes) =>
+  new SightBlockers(origin.x, origin.y, wallsNear(solid, origin, reach), volumesAround(volumes, origin.x, origin.y, reach));
+
+/** Casas do grid sem repetir, na ordem em que entraram. */
+class CellList {
+  readonly cells: GridPos[] = [];
+  private readonly keys = new Set<string>();
+
+  has(col: number, row: number): boolean {
+    return this.keys.has(`${col},${row}`);
+  }
+
+  add(col: number, row: number) {
+    const key = `${col},${row}`;
+    if (this.keys.has(key)) return;
+    this.keys.add(key);
+    this.cells.push({ col, row });
+  }
+}
+
+/** O que cada um alcança pelo próprio raio (a visão de quem vê, ou a área acesa de uma luz). */
+function seenDirectly(viewers: Viewer[], solid: Wall[], feetPerCell: number, kind: GridKind | undefined, volumes: SightVolumes, wholeRoofs: boolean): CellList {
+  const square = !kind || kind === "square";
+  const geometry = geometryOf(kind);
+  const seen = new CellList();
+  for (const viewer of viewers) {
+    const origin = originOf(viewer, kind);
+    const reach = viewer.feet / feetPerCell + (square ? viewer.span / 2 : viewer.point ? 0.5 : geometry.drawSpan(viewer.size) / 2);
+    const blockers = blockersOf(origin, reach, solid, volumes);
+    // As casas de quem vê contam sempre (a tocha fixa fica em qualquer ponto: a casa inteira onde ela cai).
+    if (square) {
+      for (let dc = 0; dc < viewer.span; dc++)
+        for (let dr = 0; dr < viewer.span; dr++) seen.add(Math.floor(viewer.pos.col) + dc, Math.floor(viewer.pos.row) + dr);
+    } else for (const own of viewer.point ? [geometry.cellAt(viewer.point)] : geometry.footprint(viewer.pos, viewer.size)) seen.add(own.col, own.row);
+    const hidden: { cell: GridPos; center: P }[] = [];
+    const look = (cell: GridPos) => {
+      const center = referencePoint(cell, kind, TARGET_NUDGE_HEX);
+      if (Math.hypot(center.x - origin.x, center.y - origin.y) > reach) return;
+      if (blockers.hides(center.x, center.y, center)) hidden.push({ cell, center });
+      else seen.add(cell.col, cell.row);
+    };
+    if (square) {
+      for (let col = Math.floor(origin.x - reach); col <= Math.ceil(origin.x + reach); col++)
+        for (let row = Math.floor(origin.y - reach); row <= Math.ceil(origin.y + reach); row++) look({ col, row });
+    } else for (const cell of cellsInBox(geometry, origin.x - reach, origin.y - reach, origin.x + reach, origin.y + reach)) look(cell);
+    // Vista em parte: só uma casa na beira da sombra (vizinha de uma vista pelo centro) pode ter um canto à vista.
+    for (const { cell, center } of hidden) {
+      const beside = square
+        ? SQUARE_AROUND.some(([dc, dr]) => seen.has(cell.col + dc, cell.row + dr))
+        : geometry.neighbors(cell).some((next) => seen.has(next.col, next.row));
+      if (!beside) continue;
+      if (
+        sightSamples(cell, kind)
+          .slice(1)
+          .some((point) => !blockers.hides(point.x, point.y, center))
+      )
+        seen.add(cell.col, cell.row);
+    }
+    if (wholeRoofs) for (const { col, row } of roofCells(hidden, blockers, origin, reach)) seen.add(col, row);
+  }
+  return seen;
+}
+
+/**
+ * Telhado inteiro (B-77): das casas do grid tapadas, as que estão embaixo de uma casa de telhado com algum lado à vista.
+ * Só outra casa deixa de tapar: parede e objeto no caminho continuam valendo, e o alcance também.
+ */
+function roofCells(hidden: { cell: GridPos; center: P }[], blockers: SightBlockers, origin: P, reach: number): GridPos[] {
+  const sideSeen = new Map<HouseVolume, boolean>();
+  const seesSide = (house: HouseVolume) => {
+    const known = sideSeen.get(house);
+    if (known !== undefined) return known;
+    const found = houseEdge(house).some((point) => Math.hypot(point.x - origin.x, point.y - origin.y) <= reach && !blockers.hides(point.x, point.y, point));
+    sideSeen.set(house, found);
+    return found;
+  };
+  // cópia: a conta muda a ordem da lista
+  const houses = [...blockers.volumes.houses];
+  return hidden
+    .filter(({ center }) => houses.some((house) => insideHouse(house, center.x, center.y) && seesSide(house)) && !blockers.solidBefore(center.x, center.y))
+    .map(({ cell }) => cell);
 }
 
 /** Paredes que chegam perto do círculo de visão (as outras nem entram na conta). */
@@ -447,65 +550,4 @@ function wallsNear(solid: Wall[], origin: P, reach: number): Wall[] {
       Math.max(w.from.row, w.to.row) >= origin.y - reach - 1 &&
       Math.min(w.from.row, w.to.row) <= origin.y + reach + 1,
   );
-}
-
-/**
- * Visão no grid hex (Passo 16): a mesma conta do quadrado, com os centros da geometria. Quem vê olha do meio da
- * forma (ou do ponto exato da tocha fixa); cada casa conta pelo centro, com um empurrãozinho diferente do de quem vê.
- */
-function hexSightCells(viewers: Viewer[], walls: Wall[], feetPerCell: number, lights: Viewer[], lightReachFeet: number, kind: GridKind): GridPos[] {
-  const geometry = geometryOf(kind);
-  const solid = walls.filter(blocks);
-  const seen = new Set<string>();
-  const out: GridPos[] = [];
-  const add = (cell: GridPos) => {
-    const k = `${cell.col},${cell.row}`;
-    if (seen.has(k)) return;
-    seen.add(k);
-    out.push(cell);
-  };
-  const originOf = (v: Viewer): P => {
-    const middle = v.point ?? geometry.shapeCenter(v.pos, v.size);
-    return { x: middle.x + NUDGE_HEX.x, y: middle.y + NUDGE_HEX.y };
-  };
-  const blocked = (from: P, to: P, list: Wall[]) => list.some((w) => crossesWall(from.x, from.y, to.x, to.y, w));
-  for (const v of viewers) {
-    const origin = originOf(v);
-    const reach = v.feet / feetPerCell + (v.point ? 0.5 : geometry.drawSpan(v.size) / 2);
-    const near = wallsNear(solid, origin, reach);
-    // As casas de quem vê (a da tocha fixa: onde ela cai) contam sempre.
-    for (const own of v.point ? [geometry.cellAt(v.point)] : geometry.footprint(v.pos, v.size)) add(own);
-    const hidden: GridPos[] = [];
-    for (const cell of cellsInBox(geometry, origin.x - reach, origin.y - reach, origin.x + reach, origin.y + reach)) {
-      const point = referencePoint(cell, kind, TARGET_NUDGE_HEX);
-      if (Math.hypot(point.x - origin.x, point.y - origin.y) > reach) continue;
-      if (blocked(origin, point, near)) hidden.push(cell);
-      else add(cell);
-    }
-    // Vista em parte: só na beira da sombra (vizinha de uma vista pelo centro).
-    for (const cell of hidden) {
-      if (!geometry.neighbors(cell).some((next) => seen.has(`${next.col},${next.row}`))) continue;
-      if (
-        sightSamples(cell, kind)
-          .slice(1)
-          .some((sample) => !blocked(origin, sample, near))
-      )
-        add(cell);
-    }
-  }
-  // Luz de tochas: a área iluminada aparece para quem tem linha de visão até ela (como no quadrado).
-  if (lights.length > 0 && viewers.length > 0) {
-    const reach = lightReachFeet / feetPerCell;
-    for (const cell of hexSightCells(lights, walls, feetPerCell, [], lightReachFeet, kind)) {
-      if (seen.has(`${cell.col},${cell.row}`)) continue;
-      const samples = sightSamples(cell, kind);
-      const point = samples[0];
-      const visible = viewers.some((v) => {
-        const origin = originOf(v);
-        return Math.hypot(point.x - origin.x, point.y - origin.y) <= reach && samples.some((sample) => !blocked(origin, sample, solid));
-      });
-      if (visible) add(cell);
-    }
-  }
-  return out;
 }

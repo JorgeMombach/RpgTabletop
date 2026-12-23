@@ -359,7 +359,7 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
       must("floor:paint", { material, vertical: false, shape: { kind: "rect", from: { x: x1, y: y1 }, to: { x: x2, y: y2 } } });
     await street("sett", 0, 10, 40, 14);
     await street("cobble", 16, 14, 26, 22);
-    const houses: Omit<House, "id">[] = [];
+    const houses: Omit<House, "id" | "blocks">[] = [];
     let left = 1;
     for (const [index, model] of HOUSE_MODELS.entries()) {
       const { cols, rows } = HOUSE_SIZE[model];

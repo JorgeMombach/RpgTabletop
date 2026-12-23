@@ -66,7 +66,7 @@ Imersão e beleza: agora que o mapa tem a placa de vídeo, a luz pode ficar no n
 
 **Luz contínua pela hora (B-31, 2026-12-14):** a luz da cena deixou de ser só quatro estados. Cada cena guarda a hora do dia (`minutes`) e se a noite tem lua (`moon`); a luz sai de `sceneLightAt` (`client/src/map/ground/sceneLight.ts`), que mistura pontos do dia (madrugada, amanhecer, manhã, meio-dia, tarde, entardecer, noite) com o sol andando de leste a oeste. Os quatro estados de antes continuam como faixa (`lightBand`, `shared/src/daylight.ts`: dia das 7h às 18h, entardecer das 5h às 7h e das 18h às 20h) para a névoa, a visão e o aviso de escuro, e as horas 15h30, 18h30 e 22h dão exatamente a luz de antes. O sol do relevo só é refeito a cada 30 minutos de jogo (custa caro).
 
-**Casa de telhado (B-77, a aprovar):** a luz das tochas para no outro lado da casa, sem apagar o telhado. Desenho em [nevoa.md](nevoa.md#casa-de-telhado-como-volume-b-77).
+**Casa de telhado (B-77, desenho aprovado):** a luz das tochas para no outro lado da casa, sem apagar o telhado. Desenho em [nevoa.md](nevoa.md#casa-de-telhado-como-volume-b-77).
 
 ## Fica com quem implementa
 

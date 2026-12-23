@@ -99,7 +99,7 @@ describe("navio: pouso do token", () => {
   });
 
   it("no telhado de uma casa também não", () => {
-    const house: House = { id: "h", model: "house", cover: "clay", col: 6, row: 4, rotation: 0, seed: 1 };
+    const house: House = { id: "h", model: "house", cover: "clay", col: 6, row: 4, rotation: 0, seed: 1, blocks: true };
     assert.equal(landingGroundAt({ ...scene, houses: [house] }, 6, 4), null);
     assert.equal(landingGroundAt({ ...scene, houses: [house] }, 6, 7), "water");
   });
