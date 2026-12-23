@@ -339,7 +339,7 @@ O desenho do calçamento e dos telhados está em `telhados-teste.html` (com `tel
 | Fosso seco, de noite | 60 fps | 59,6 a 60 fps | 55,8 a 57,9 fps |
 | *Campo com rio, para comparar* | não medido | não medido | 54,4 a 55,8 fps |
 
-A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, e tirar os telhados ou os objetos não muda quase nada. O fosso fica abaixo dela só no arraste de perto. Quando a vista passa da folga, o chão se redesenha num quadro só, e com água ou relevo na tela ele leva de 80 a 120 ms. O campo com rio, de antes, faz o mesmo: é do desenho do chão, não da cidade, e está nas [pendências](../pendencias.md). Abrir a página já na cena custa o mesmo que na fazenda.
+A cidade cabe na régua: sem fosso, o arraste de perto fica em volta de 58 fps, e tirar os telhados ou os objetos não muda quase nada. O fosso ficava abaixo dela só no arraste de perto, porque o chão se redesenhava num quadro só; o campo com rio, de antes, fazia o mesmo. Corrigido no mesmo dia, com o [redesenho em faixas](desempenho.md#redesenho-do-chão-em-faixas-b-68-2026-12-23): com o fosso de água, a média foi de 54 para 58 a 59 fps de dia e de 56 para 58,5 de noite, e o campo com rio foi para 60 ([medição](../desempenho/2026-12-23-b68-arraste-em-faixas.json)). A tabela acima é a de antes da correção. Abrir a página já na cena custa o mesmo que na fazenda.
 
 ### Taverna: prédio e pátio (B-48, 2026-12-22)
 

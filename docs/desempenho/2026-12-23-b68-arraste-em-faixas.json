@@ -1,0 +1,469 @@
+{
+  "item": "B-68 (arraste de perto: redesenho do chão em faixas)",
+  "gpu": "AMD Radeon(TM) Graphics (notebook)",
+  "tela": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "onde": "build (VITE_BENCH=1), painel visível, só esta aba na mesa (conferido à mão)",
+  "como": "cenas geradas, grandes, tudo no Muitas, semente 2; 8 passos de roda depois de enquadrar; cada medida é um arraste de 600 px mais 350 ms depois de soltar (pega o desenho nítido). A versão de antes e a de depois rodaram na mesma sessão. longFrames: quadros acima de 25 ms",
+  "portoesFossoAguaDia": {
+    "antes": [
+      {
+        "fps": 53.9,
+        "p95Ms": 17.3,
+        "worstMs": 99.9,
+        "longFrames": 4
+      },
+      {
+        "fps": 55,
+        "p95Ms": 33.3,
+        "worstMs": 66.7,
+        "longFrames": 5
+      },
+      {
+        "fps": 52.3,
+        "p95Ms": 33.3,
+        "worstMs": 116.7,
+        "longFrames": 5
+      },
+      {
+        "fps": 54.9,
+        "p95Ms": 33.2,
+        "worstMs": 83.2,
+        "longFrames": 5
+      },
+      {
+        "fps": 55.9,
+        "p95Ms": 33.3,
+        "worstMs": 66.9,
+        "longFrames": 5
+      },
+      {
+        "fps": 52.5,
+        "p95Ms": 33.2,
+        "worstMs": 116.8,
+        "longFrames": 6
+      },
+      {
+        "fps": 55.5,
+        "p95Ms": 17.2,
+        "worstMs": 83.6,
+        "longFrames": 4
+      },
+      {
+        "fps": 53.8,
+        "p95Ms": 17.2,
+        "worstMs": 100,
+        "longFrames": 4
+      }
+    ],
+    "depois": [
+      {
+        "fps": 56.8,
+        "p95Ms": 17,
+        "worstMs": 66.5,
+        "longFrames": 2
+      },
+      {
+        "fps": 58.8,
+        "p95Ms": 16.9,
+        "worstMs": 33.5,
+        "longFrames": 2
+      },
+      {
+        "fps": 58,
+        "p95Ms": 17.1,
+        "worstMs": 33.5,
+        "longFrames": 3
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17,
+        "longFrames": 0
+      },
+      {
+        "fps": 57.5,
+        "p95Ms": 17.1,
+        "worstMs": 33.4,
+        "longFrames": 4
+      },
+      {
+        "fps": 58.1,
+        "p95Ms": 17,
+        "worstMs": 33.4,
+        "longFrames": 3
+      },
+      {
+        "fps": 58.8,
+        "p95Ms": 17,
+        "worstMs": 33.4,
+        "longFrames": 2
+      },
+      {
+        "fps": 58,
+        "p95Ms": 16.9,
+        "worstMs": 33.5,
+        "longFrames": 3
+      }
+    ],
+    "depoisSegundaRodada": [
+      {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "longFrames": 0
+      },
+      {
+        "fps": 58.2,
+        "p95Ms": 16.9,
+        "worstMs": 33.4,
+        "longFrames": 3
+      },
+      {
+        "fps": 59.4,
+        "p95Ms": 16.9,
+        "worstMs": 33.3,
+        "longFrames": 1
+      },
+      {
+        "fps": 59.3,
+        "p95Ms": 16.9,
+        "worstMs": 33.3,
+        "longFrames": 1
+      },
+      {
+        "fps": 57.3,
+        "p95Ms": 17.1,
+        "worstMs": 50.1,
+        "longFrames": 3
+      },
+      {
+        "fps": 59.4,
+        "p95Ms": 17,
+        "worstMs": 33,
+        "longFrames": 1
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1,
+        "longFrames": 0
+      },
+      {
+        "fps": 58.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.5,
+        "longFrames": 2
+      }
+    ]
+  },
+  "portoesFossoAguaNoite": {
+    "antes": [
+      {
+        "fps": 54.3,
+        "p95Ms": 33.3,
+        "worstMs": 66.9,
+        "longFrames": 5
+      },
+      {
+        "fps": 56.7,
+        "p95Ms": 16.9,
+        "worstMs": 83.6,
+        "longFrames": 2
+      },
+      {
+        "fps": 56.7,
+        "p95Ms": 17.3,
+        "worstMs": 50,
+        "longFrames": 4
+      },
+      {
+        "fps": 55.4,
+        "p95Ms": 16.9,
+        "worstMs": 83.3,
+        "longFrames": 3
+      },
+      {
+        "fps": 57.4,
+        "p95Ms": 17,
+        "worstMs": 66.7,
+        "longFrames": 2
+      },
+      {
+        "fps": 53.5,
+        "p95Ms": 33.3,
+        "worstMs": 83.5,
+        "longFrames": 6
+      },
+      {
+        "fps": 54.1,
+        "p95Ms": 16.9,
+        "worstMs": 83.6,
+        "longFrames": 3
+      },
+      {
+        "fps": 56.8,
+        "p95Ms": 17,
+        "worstMs": 83.5,
+        "longFrames": 2
+      }
+    ],
+    "depois": [
+      {
+        "fps": 56.2,
+        "p95Ms": 17.2,
+        "worstMs": 66.5,
+        "longFrames": 4
+      },
+      {
+        "fps": 59.3,
+        "p95Ms": 16.9,
+        "worstMs": 33.3,
+        "longFrames": 1
+      },
+      {
+        "fps": 58.7,
+        "p95Ms": 16.9,
+        "worstMs": 33.3,
+        "longFrames": 2
+      },
+      {
+        "fps": 58.1,
+        "p95Ms": 16.9,
+        "worstMs": 33.6,
+        "longFrames": 3
+      },
+      {
+        "fps": 59.3,
+        "p95Ms": 17,
+        "worstMs": 33.4,
+        "longFrames": 1
+      },
+      {
+        "fps": 58.7,
+        "p95Ms": 17.1,
+        "worstMs": 33.4,
+        "longFrames": 2
+      },
+      {
+        "fps": 58.7,
+        "p95Ms": 17,
+        "worstMs": 33.5,
+        "longFrames": 2
+      },
+      {
+        "fps": 58.8,
+        "p95Ms": 17,
+        "worstMs": 33.4,
+        "longFrames": 2
+      }
+    ]
+  },
+  "campoComRioDia": {
+    "antes": [
+      {
+        "fps": 55.3,
+        "p95Ms": 17.1,
+        "worstMs": 100.3,
+        "longFrames": 3
+      },
+      {
+        "fps": 54.5,
+        "p95Ms": 33.4,
+        "worstMs": 83.3,
+        "longFrames": 5
+      },
+      {
+        "fps": 54.5,
+        "p95Ms": 33.3,
+        "worstMs": 100.2,
+        "longFrames": 4
+      },
+      {
+        "fps": 56.6,
+        "p95Ms": 16.8,
+        "worstMs": 83.4,
+        "longFrames": 2
+      },
+      {
+        "fps": 55.2,
+        "p95Ms": 33.3,
+        "worstMs": 83.3,
+        "longFrames": 4
+      },
+      {
+        "fps": 56.6,
+        "p95Ms": 17.1,
+        "worstMs": 66.7,
+        "longFrames": 3
+      },
+      {
+        "fps": 55.8,
+        "p95Ms": 17.2,
+        "worstMs": 100,
+        "longFrames": 2
+      },
+      {
+        "fps": 55.9,
+        "p95Ms": 17,
+        "worstMs": 66.7,
+        "longFrames": 4
+      }
+    ],
+    "depois": [
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.1,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.4,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "longFrames": 0
+      }
+    ]
+  },
+  "fazendaDia": {
+    "depois": [
+      {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.2,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.1,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.4,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.1,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17.2,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17,
+        "longFrames": 0
+      },
+      {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17.3,
+        "longFrames": 0
+      }
+    ]
+  },
+  "cenaPesada": {
+    "antes": {
+      "zoom": {
+        "p95Ms": 17.1,
+        "worstMs": 17.3
+      },
+      "pan": {
+        "p95Ms": 17,
+        "worstMs": 17.4
+      },
+      "fastPan": {
+        "p95Ms": 17,
+        "worstMs": 50.3
+      },
+      "keyPan": {
+        "p95Ms": 16.9,
+        "worstMs": 33.4
+      },
+      "water50": {
+        "p95Ms": 66.8,
+        "worstMs": 116.7
+      },
+      "texturas": 101,
+      "texturasDepoisDoWater50": 101
+    },
+    "depois": {
+      "zoom": {
+        "p95Ms": 17,
+        "worstMs": 33.2
+      },
+      "pan": {
+        "p95Ms": 16.9,
+        "worstMs": 17
+      },
+      "fastPan": {
+        "p95Ms": 16.8,
+        "worstMs": 17.1
+      },
+      "keyPan": {
+        "p95Ms": 16.9,
+        "worstMs": 17.2
+      },
+      "water50": {
+        "p95Ms": 49.9,
+        "worstMs": 133.4
+      },
+      "texturas": 114,
+      "texturasDepoisDoWater50": 114
+    }
+  }
+}
