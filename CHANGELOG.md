@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.19.0] - 2026-12-22
+
 ### Adicionado
 
 - **Gerador de cenas liberado:** a varinha *Gerar cena* na barra *Construir* e o comando na busca (Ctrl+K) aparecem para o mestre sem precisar abrir o app com `?gerador=liberar` (ou `--gerador` no app do mestre), como era na 2.18. Jogador continua sem ver.
@@ -14,7 +16,6 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Passar personagem para outro jogador:** o mestre seleciona o personagem de um jogador e, em *Mais* > *Passar para outro jogador…*, escolhe outro jogador conectado. O personagem vai inteiro (ficha com magias e itens, invocados e efeitos que ele conjurou): o novo dono passa a ver a ficha e a controlar o personagem, e o antigo deixa de ver. Serve para quem volta à mesa com outro nome. Quem já tem personagem não pode receber outro.
 - **Sussurro entre jogadores:** na barra de mensagem do log, o jogador pode escolher outro jogador (além de *Todos* e do mestre) e mandar um sussurro só para ele. Chega a quem escreveu, a quem recebe e ao mestre, que vê no log "Ana · sussurro para Bruno"; os outros jogadores não recebem. Só quem recebe ganha o aviso na tela.
 - **Curar e usar itens de cura:** magia, recurso ou ataque com o efeito *Cura* (ou com nome de cura, como *Curar ferimentos*) agora rola **cura** em vez de dano: o botão com coração na ficha, o coração ao lado de *Rolar dano* no painel *Dados* ou a mira, como num ataque. Sem ninguém na mira, a cura vai para quem rolou. A linha da cura no log tem *Aplicar* em cada alvo: só o dono do alvo e o mestre aplicam, uma vez, e a vida sobe até o máximo (o app não decide sozinho quem recebe). No inventário, item com dado e efeito *Cura* (poção) ganha o botão *Usar*: rola a cura em quem o segura (ou em quem estiver na mira, para dar a poção a outro) e gasta uma unidade na hora, com *Desfazer* no aviso. Ao subir a vida, um brilho verde sobe pelo token junto com o "+N" (só o contorno com *Reduzir efeitos*); ao rolar, a bola de cura vai até o alvo, como os ataques. Rolagem secreta de jogador só o mestre aplica.
-
 - **Mobília de taverna:** 11 objetos novos no painel *Objetos*: balcão (em peças que se emendam), banco comprido, banqueta, mesa comprida, mesa redonda, prateleira de garrafas, barril de chope com torneira, lareira de pedra, fogão da cozinha, bancada de cozinha e louça (canecas, pratos com comida, garrafas, talheres e moedas, arrumados para mesa redonda, mesa comprida ou balcão). A taverna do gerador passa a usar essa mobília: balcão de verdade com banquetas, mesas redondas com banquetas e, às vezes, mesa comprida com bancos, lareira com arandelas longe das portas, barril de chope perto do balcão, prateleira de garrafas na parede, fogão e bancada na cozinha, e louça sobre a maioria das mesas e parte do balcão. Tavernas já criadas não mudam.
 
 ### Alterado
@@ -629,7 +630,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...HEAD
+[2.19.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...v2.19.0
 [2.18.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.0...v2.18.1
 [2.18.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.17.0...v2.18.0
 [2.17.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.16.0...v2.17.0

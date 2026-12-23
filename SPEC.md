@@ -728,3 +728,16 @@ Pedido do dono em 2026-12-09 (achados no notebook, no app baixado): correções 
 
 ### 2.18.1 — Objetos sem piscar no zoom (branch `fix/b46-arvores-piscando`)
 Correção do B-46 (histórico em [docs/historico/backlog-2.18.md](docs/historico/backlog-2.18.md)): na troca de resolução do atlas das formas dos objetos ([docs/design/objetos.md](docs/design/objetos.md)), as formas da resolução anterior ficam no atlas e seguem desenhadas (cor e sombra) até a nova ficar pronta; o lugar novo é escolhido para não apagar forma antiga ainda na tela. Os lugares de cada resolução encaixam exatamente nos da anterior (328, 164 e 82 px nos grandes; 192, 96 e 48 nos pequenos), e o alcance da forma no lugar é o mesmo em toda resolução.
+
+### 2.19.0 — Correções da sessão de jogo, desempenho, cura e taverna (branch `feat/ajustes-2.19`)
+Itens no histórico em [docs/historico/backlog-2.19.md](docs/historico/backlog-2.19.md); roteiro de teste em [docs/testes/2.19.md](docs/testes/2.19.md).
+- **Correções da sessão de jogo de 2026-12-19 (B-52 a B-61):** relógio do céu e som do clima, log fora do arquivo de sessão, log em janela própria no app do mestre, zoom sem ir e voltar, ficha de outro jogador, aviso de token dentro de efeito, efeito de área livre e ping na cor do personagem.
+- **Arquivo de sessão sem o log (B-54):** salvar guarda a mesa (personagens, fichas, mobs, cenas, mapa), não as rolagens nem as mensagens; cada sessão de jogo começa com o log vazio.
+- **Área e efeito em posição livre (B-60):** a área fica onde o mouse está; **Shift** prende na casa (centro ou vértice no hex). Efeito já posto se move pela alça no meio.
+- **Sussurro entre jogadores (B-66):** o jogador pode sussurrar para outro jogador; o mestre também recebe (decisão do dono). Passa pelo filtro por papel de `server/src/view.ts`.
+- **Passar personagem (B-64):** só o mestre, para um jogador conectado; o personagem vai inteiro.
+- **Cura e itens de cura (B-67, [docs/design/cura.md](docs/design/cura.md)):** o app continua um registro (ADR-06): a cura rola e aparece no log com *Aplicar* por alvo; quem aplica é o dono do alvo ou o mestre, uma vez, e a vida sobe até o máximo. Usar um item de cura gasta uma unidade na hora.
+- **Desempenho:** primeira água e ponte de pedra sem travar (B-45: programas com duas saídas viram programas de uma saída, regra em `glKit.ts`); arraste em tela grande (B-63: camada que não escuta clique não refaz o canvas de clique); programas do mapa aquecidos um por vez (B-49); ações que chegam juntas mandam o estado uma vez só e os painéis só redesenham quando muda o que mostram (B-70, revisão do [ADR-05](docs/adr/ADR-05-sincronizacao-por-estado-completo-filtrado-por.md)).
+- **Gerador de cenas liberado (B-50):** sem a trava da 2.18; só o mestre vê. A taverna ganhou planta com forma e pátio (B-48), janelas e luz de fora pela hora (B-47) e mobília própria (B-49).
+- **Formatação com Prettier (B-51):** largura 160, LF; `npm run format` antes de commitar e `format:check` no CI.
+- **Adiado:** desempenho no celular (B-62), porque ninguém joga pelo celular por enquanto. O restante do backlog (itens G e GG: geradores novos, mapa de continentes, navio, MCP) vai para a 2.20.
