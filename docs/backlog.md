@@ -35,6 +35,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/ground/stairShader.ts`, `stairPass.ts`. Suspeita a conferir: laços que o Direct3D desenrola ou função grande repetida em muitos lugares.
 - **Notas:** nenhuma ainda.
 
+### B-81 — Cena gerada aparece por partes e demora (M) · pronto para fazer
+- **Por quê (dono, 2026-12-24, testando a 2.20):** gerar uma cena de cidade "demorou horrores": foi aparecendo por partes, e "a ponte demorou horrores para carregar". No print dele (`.dev/fotos/b81-cidade-por-partes.png`, só no PC dele), os objetos já estão no mapa, mas não se veem calçamento, muralha nem telhados. Os previews dos terrenos no *Construir* também demoram.
+- **Pronto quando:** medido quanto cada parte leva para aparecer na primeira cidade depois de instalar ou atualizar, com a causa confirmada; a cena aparece em poucos segundos ou, enquanto falta algo, o mapa avisa que está carregando em vez de parecer pronto pela metade.
+- **Testes:** em tela, gerar a cidade com pasta de dados nova (sem os programas que a placa guarda entre aberturas) e de novo com ela já usada, anotando quando cada camada aparece; desempenho, entrar na mesa e trocar de cena não podem travar mais que hoje.
+- **Onde mexer:** `client/src/map/ground/glKit.ts` (`ProgramCache`), `compileQueue.ts`, `GroundRenderer.ts`, `GroundLayer.tsx`, `map/iconWarmup.ts`.
+- **Notas:** suspeita, ainda **não medida**: a mesma causa das miniaturas. A placa compila um programa por vez, e a cidade precisa de vários (terrenos, calçamento, muralha, telhado, ponte, água), que disputam a vaga com o preparo dos painéis. A correção das miniaturas (branch `fix/miniaturas-construir`) dá prioridade só ao **painel aberto**, não ao que a cena precisa: um caminho é a cena passar na frente de tudo. Tempos já medidos no notebook, por programa: terreno de 1,5 a 2 s (são 12 no painel, um atrás do outro), ponte de 1,5 a 4 s, telhado de 3 s, escada 30 s (B-80). Conferir os previews dos terrenos já com essa correção antes de mexer neles.
+
 ### B-62 — Investigar: desempenho no celular (M) · em espera (dono, 2026-12-23: fica para depois da 2.20)
 - **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
 - **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).
