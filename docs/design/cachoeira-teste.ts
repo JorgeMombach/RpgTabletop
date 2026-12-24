@@ -38,12 +38,12 @@ const COLS = 24;
 const ROWS = 16;
 const CELL = 48;
 
-type Style = "hoje" | "veu" | "rochas" | "forte";
-/** Rocha à mostra, branco e névoa de cada variação. */
-const STYLES: Record<Exclude<Style, "hoje">, { rocks: number; white: number; mist: number }> = {
-  veu: { rocks: 0, white: 0.55, mist: 0.6 },
-  rochas: { rocks: 1, white: 0.9, mist: 0.8 },
-  forte: { rocks: 0, white: 1.5, mist: 1.25 },
+type Style = "hoje" | "veu" | "meio" | "forte";
+/** Branco e névoa de cada variação. */
+const STYLES: Record<Exclude<Style, "hoje">, { white: number; mist: number }> = {
+  veu: { white: 0.55, mist: 0.6 },
+  meio: { white: 1, mist: 0.9 },
+  forte: { white: 1.5, mist: 1.25 },
 };
 
 interface Scene {
@@ -270,7 +270,7 @@ class FallPass {
     }));
   }
 
-  draw({ gl, view, width, height, time, data, light }: HookInput, style: { rocks: number; white: number; mist: number }, indoor: boolean) {
+  draw({ gl, view, width, height, time, data, light }: HookInput, style: { white: number; mist: number }, indoor: boolean) {
     if (!data || this.falls.length === 0) return;
     const { program } = this;
     gl.useProgram(program.program);
@@ -288,12 +288,12 @@ class FallPass {
     const length = Math.hypot(dx, dy, lift);
     gl.uniform3f(uniformOf(gl, program, "uLightDir"), -dx / length, -dy / length, lift / length);
     gl.uniform1f(uniformOf(gl, program, "uIndoor"), indoor ? 1 : 0);
-    gl.uniform1f(uniformOf(gl, program, "uRocks"), style.rocks);
     gl.uniform1f(uniformOf(gl, program, "uWhite"), style.white);
     gl.uniform1f(uniformOf(gl, program, "uMist"), style.mist);
     for (const { field, texture } of this.falls) {
       bindTextures(gl, program, [["uFall", texture], ["uBakedData", data], ["uNoise", this.noise]]);
       gl.uniform2f(uniformOf(gl, program, "uFlow"), field.flow[0], field.flow[1]);
+      gl.uniform1f(uniformOf(gl, program, "uHalfWidth"), field.halfWidth);
       gl.uniform4f(uniformOf(gl, program, "uRectCells"), field.col, field.row, field.cols, field.rows);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
@@ -302,7 +302,7 @@ class FallPass {
 
 // ---------- a página ----------
 
-const settings = { scene: "Rio no bosque", style: "rochas" as Style, light: "day" as LightId, zoom: 1, col: COLS / 2, row: ROWS / 2, still: false };
+const settings = { scene: "Rio no bosque", style: "meio" as Style, light: "day" as LightId, zoom: 1, col: COLS / 2, row: ROWS / 2, still: false };
 
 const stage = document.querySelector<HTMLDivElement>("#stage");
 const info = document.querySelector<HTMLSpanElement>("#info");
@@ -456,7 +456,7 @@ function refreshButtons() {
     for (const button of document.querySelectorAll<HTMLButtonElement>(`#${key} button`)) button.classList.toggle("on", button.dataset.value === settings[key]);
 }
 
-buttons("style", [["hoje", "Hoje"], ["veu", "A. Véu"], ["rochas", "B. Entre rochas"], ["forte", "C. Forte"]], "style");
+buttons("style", [["hoje", "Hoje"], ["veu", "A. Véu"], ["meio", "Meio-termo (A + C)"], ["forte", "C. Forte"]], "style");
 buttons("light", [["day", "Dia"], ["dusk", "Entardecer"], ["moon", "Luar"], ["night", "Noite com tochas"]], "light");
 buttons("scene", Object.keys(SCENES).map((name) => [name, name]), "scene");
 document.querySelector<HTMLInputElement>("#still")?.addEventListener("change", (event) => {

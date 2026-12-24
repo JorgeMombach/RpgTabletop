@@ -261,8 +261,9 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** página de teste visual aprovada pelo dono; desempenho da cena com água na placa alvo.
 - **Onde mexer:** passes da água e do relevo (`client/src/map/ground/`); [design/agua.md](design/agua.md) e [design/relevo.md](design/relevo.md), que hoje a deixam de fora.
 - **Notas:** entrou na 2.20 (dono, 2026-12-23). Quando existir, tirar o aviso do guia do MCP (B-69).
-  - **Desenho (2026-12-23):** [design/cachoeira.md](design/cachoeira.md) e página `cachoeira-teste.html`, com três visuais. Recomendado: queda automática, variação B. Nada no app ainda.
-  - **Medido na página (notebook, placa integrada):** a queda soma 0,4 a 2,2 ms por quadro; sem queda, nada. Falta medir no app.
+  - **Desenho (2026-12-23):** [design/cachoeira.md](design/cachoeira.md) e página `cachoeira-teste.html`, com a queda automática. Nada no app ainda.
+  - **Retorno do dono (2026-12-23):** visual entre o *Véu* e o *Forte*; corrigir o corte reto na lateral e a água que se abria por cima da rocha no mar. Feito na página, na segunda versão.
+  - **Medido na página (notebook, placa integrada):** a queda soma 0,2 a 2,1 ms por quadro; sem queda, nada. Falta medir no app.
   - **Falta:** a aprovação do dono; depois, as três fases do desenho (regra, mapa, MCP). Hexagonal ainda não visto em tela.
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)

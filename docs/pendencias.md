@@ -93,6 +93,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](t
 - [ ] Se só o shader da luz falhar, o chão inteiro volta para o desenho antigo (terreno junto).
 
 ### Água animada ([docs/design/agua.md](design/agua.md))
+- [ ] **Margem do rio com corte reto perto do mar (achado no B-79, 2026-12-23):** rio que chega ao mar em cima de um penhasco ganha uma faixa de pedra solta, com a borda reta, ao lado da margem. Visto na página da cachoeira (cena *Mar e água funda*, desenho *Hoje*), que usa as contas do app; falta ver no app. Suspeita, sem confirmar: a escolha do tipo de margem em `waterField` (`shared/src/water.ts`).
 - [ ] Longe da origem do mapa (a partir de ~50–100 casas), as oitavas finas do ruído do shader perdem precisão (`waterShader.ts`, `hash`).
 - [ ] `dFdx`/`dFdy` depois de `return` antecipado e dentro de `if` no shader da água: possíveis pixels soltos na margem (`waterShader.ts`).
 
