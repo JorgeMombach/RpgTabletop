@@ -141,7 +141,7 @@ Nomes e valores em inglês, iguais aos ids do jogo (`pine`, `thatch`); descriç�
 | Janela escondida no Electron | Foto de cena fechada | Segundo mapa na placa integrada (contra a meta de desempenho); não existe no Docker |
 | Desenhar o WebGL2 no servidor | Independe do client | Não há placa no Docker; dependência nativa pesada |
 
-A planta mostra terreno, relevo, pisos, paredes, casas, objetos por tamanho e linhas a cada 5 casas, para a IA apontar lugares. O texto traz o que a imagem não conta: contagens por tipo, caixas de água e construções, e avisos (objeto na água, casa sobre degrau).
+A planta mostra terreno, relevo, pisos, paredes, casas, objetos por tamanho, cachoeiras (faixa branca sobre a água) e linhas a cada 5 casas, para a IA apontar lugares. O texto traz o que a imagem não conta: contagens por tipo, caixas de água e construções, onde fica cada cachoeira, com a largura e para onde cai, e avisos (objeto na água, casa sobre degrau).
 
 | Planta do protótipo | A mesma cena no app |
 |---|---|
@@ -247,7 +247,7 @@ Escrita antes das ferramentas: os nomes dos campos são os do desenho (os de ver
 
 A IA chama `guide({ topic: "interview" })` e responde:
 
-> **IA:** Três perguntas: os personagens vão **entrar** nas casinhas ou elas são cenário? Algum clima? Onde você imagina a luta? E um aviso: o app não tem cachoeira desenhada. Posso fazer um penhasco com o rio descendo até um poço, que lê bem de cima, mas sem espuma nem água caindo.
+> **IA:** Três perguntas: os personagens vão **entrar** nas casinhas ou elas são cenário? Algum clima? Onde você imagina a luta? Penso em pôr um penhasco ao norte, com o rio caindo dele num poço no meio da mata.
 >
 > **Mestre:** Só cenário. Outono, folhas ao vento. A luta é perto do poço.
 
@@ -261,7 +261,7 @@ paint { scene: "c1", strokes: [
   { layer: "terrain", material: "water", path: [[30,0],[30,12],[32,23],[44,33],[47,40]], width: 3.4,
     flows: true, clearProps: true },
   { layer: "terrain", material: "water", ellipse: { center: [30.5,16], radius: [5,5] }, clearProps: true } ] }
-  → rio com correnteza; poço; 65 objetos retirados do leito
+  → rio com correnteza; poço; 65 objetos retirados do leito; cachoeira de 3,5 casas em (29.88, 9)
 
 place { scene: "c1", items: [
   { type: "house", model: "house", cover: "thatch", at: [14,26], rotation: 15, clearProps: true },
@@ -290,7 +290,7 @@ scatter { scene: "c1", area: { rect: [44,12,60,32] }, kinds: { pine: 3, tree: 2,
 
 **O que falta no app para este pedido:**
 
-- **Cachoeira.** Não há água caindo: o relevo só interrompe o rio com o penhasco. Desenhar a queda é trabalho do mapa (`agua.md` e `relevo.md` já a deixam de fora) e pede item próprio.
+- **Cachoeira:** feita no B-79 ([cachoeira.md](cachoeira.md)). A queda aparece sozinha onde a água cruza um penhasco; não há ferramenta nem material para ela, e o `guide` explica como conseguir uma.
 - **Casinha em que se entra**, fora do gerador: feita com `build` desde a fase 4; `place` põe a de telhado. O B-77 pode mudar o que o telhado tapa; `place` acompanha a ação `house:add`.
 
 ## 10. O que o protótipo mostrou
@@ -323,7 +323,7 @@ Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 | 5 (feita) | Desenho de verdade: foto da cena na prévia da conversa | M |
 | 6 (feita) | Plugin do Claude Code com o atalho de criar cena | P |
 
-**Fora da 2.20:** cachoeira desenhada (item próprio, B-79), mexer na partida em jogo, monstros e o mapa do mundo pelo MCP.
+**Fora da 2.20:** mexer na partida em jogo, monstros e o mapa do mundo pelo MCP.
 
 **Testes:** cada ferramenta vira ações validadas (unitário); jogador, origem, host e chave errados recusados; cena do mestre e cena em combate intocadas; desfazer; nenhum dado de jogador na saída; e um cliente MCP real montando a cena do exemplo, no `npm test`.
 
@@ -334,7 +334,7 @@ Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 3. **Cena da IA já aberta:** ela continua ajustando, fora de combate. **Sim.**
 4. **Imagem:** começar pela planta. **Sim**, com a foto também na 2.20 (fase 5).
 5. **2.20:** **todas as fases**, com todos os itens de criação do mapa.
-6. **Cachoeira:** item próprio no backlog. **Sim** (B-79).
+6. **Cachoeira:** item próprio no backlog. **Sim** (B-79, feito na 2.20).
 
 Acrescentado pelo dono: prévia na conversa, no programa de IA dele (não no app), e foto como inspiração (seção 5).
 

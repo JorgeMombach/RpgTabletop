@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
+import { inflateSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
 import { floorAt, PROP_DEFAULTS, reliefAt, TERRAIN_FINE, terrainAt, type FloorChunks, type Scene, type StoredScene } from "@rpg/shared";
 import { applyAction } from "../src/actions/apply";
 import { aiPlayer } from "../src/mcp/draft";
 import { UNDO_STEPS } from "../src/mcp/edit";
+import { fallsIn } from "../src/mcp/ground";
+import { guideText } from "../src/mcp/guide";
 import { startMcp } from "../src/mcp/listener";
+import { drawPlan } from "../src/mcp/plan";
 import { contentOf } from "../src/mcp/scenes";
 import { insideShape, segmentDistance, shapeField } from "../src/mcp/shapes";
 import { Store, type ServerPlayer } from "../src/store";
@@ -493,6 +497,85 @@ describe("MCP: a mesa fica protegida", () => {
   });
 });
 
+// B-79: a queda sai da água com o relevo; a IA sabe dela pelo resumo e pela planta
+describe("MCP: cachoeira", () => {
+  /** Um rio de 4 casas descendo a cena (coluna 10) por um patamar que acaba na linha 8. */
+  async function riverOverEdge(
+    soft: boolean,
+    path = [
+      [10, -1],
+      [10, 21],
+    ],
+  ): Promise<Scene> {
+    const scene = await meadow();
+    await ok("paint", {
+      scene: scene.id,
+      strokes: [
+        { layer: "relief", level: 2, soft, shape: { rect: { from: [0, 0], to: [30, 8] } } },
+        {
+          layer: "terrain",
+          material: "water",
+          shape: { path, width: 4 },
+          flows: true,
+        },
+      ],
+    });
+    return scene;
+  }
+  /** A cor da planta num lugar da cena (30 × 20: 32 pixels por casa e 22 de margem). */
+  function planColor(scene: Scene, col: number, row: number): number[] {
+    const { png, width } = drawPlan(content(scene), { col: 0, row: 0, cols: 30, rows: 20 });
+    const raw = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+    const start = Math.round(row * 32 + 22) * (width * 3 + 1) + 1 + Math.round(col * 32 + 22) * 3;
+    return [...raw.subarray(start, start + 3)];
+  }
+
+  it("rio que passa por um penhasco: o resumo diz onde, a largura e para onde cai; a planta mostra a faixa branca", async () => {
+    const scene = await riverOverEdge(false);
+    const text = await ok("view_scene", { scene: scene.id });
+    const found = /Cachoeiras: ([\d.]+) casas de largura em \(([\d.]+), ([\d.]+)\), caindo 2 níveis para o sul\./.exec(text);
+    assert.ok(found, text);
+    const [width, col, row] = found.slice(1).map(Number);
+    assert.ok(Math.abs(width - 4) <= 0.75 && Math.abs(col - 10) <= 0.5 && Math.abs(row - 8) <= 0.75, found[0]);
+    assert.ok(Math.min(...planColor(scene, 10.3, 8.7)) > 200, "a queda aparece branca na planta");
+    assert.ok(Math.min(...planColor(scene, 10.3, 4.3)) < 120, "o rio acima dela continua azul");
+    assert.ok(Math.min(...planColor(scene, 20.3, 8.7)) < 120, "no penhasco seco não há queda");
+  });
+
+  it("rio atravessado: a faixa da planta tem a largura da queda do mapa, não só a do trecho contado", async () => {
+    const scene = await riverOverEdge(false, [
+      [20, -1],
+      [4, 21],
+    ]);
+    const [fall] = fallsIn(content(scene), { col: 0, row: 0, cols: 30, rows: 20 });
+    assert.ok(fall.wet.length > fall.lip.length, "a cena precisa ter beira molhada além da contada");
+    for (const { i, j } of fall.wet) {
+      const color = planColor(scene, (i + 0.5) / TERRAIN_FINE, (j + 0.5) / TERRAIN_FINE + 0.6);
+      // a linha da correnteza passa por cima e azula um pouco
+      assert.ok(Math.min(...color) > 180, `coluna ${i / TERRAIN_FINE}: ${color}`);
+    }
+  });
+
+  it("encosta suave: nem no resumo nem na planta", async () => {
+    const scene = await riverOverEdge(true);
+    assert.doesNotMatch(await ok("view_scene", { scene: scene.id }), /Cachoeiras/);
+    assert.ok(Math.min(...planColor(scene, 10.3, 8.7)) < 120);
+  });
+
+  it("queda fora da moldura não conta", async () => {
+    const scene = await meadow(30, 12);
+    gmAct("scene:switch", { id: scene.id });
+    gmAct("relief:paint", { level: 1, soft: false, radius: 3, points: Array.from({ length: 16 }, (_, step) => [step * 2, 14]).flat() });
+    gmAct("terrain:paint", { terrain: "water", radius: 1.5, strength: 1, points: Array.from({ length: 24 }, (_, step) => [10, 11 + step / 2]).flat() });
+    assert.doesNotMatch(await ok("view_scene", { scene: scene.id }), /Cachoeiras/);
+  });
+
+  it("o guia ensina a fazer uma e não diz mais que ela não existe", () => {
+    assert.match(guideText("interview"), /"Uma cachoeira"/);
+    assert.doesNotMatch(guideText("interview"), /não existe no app: cachoeira/);
+  });
+});
+
 describe("MCP: a conversa do exemplo", () => {
   it("floresta com rio, poço, casinhas e folhas ao vento, e depois mais fechada a leste", async () => {
     await ok("create_scene", { name: "Cachoeira do Outono", generator: { kind: "forest", size: "large", seed: 77 } });
@@ -577,6 +660,7 @@ describe("MCP: a conversa do exemplo", () => {
     assert.equal(content(scene).houses.length, 2);
     assert.equal(content(scene).currents.length, 1);
     assert.equal(terrain(scene, 30.5, 16).water, 255);
+    assert.match(text, /Cachoeiras: [\d.]+ casas de largura/, "o rio cai do penhasco no poço");
     const view = await ai.callTool({ name: "view_scene", arguments: { scene: scene.id } });
     assert.ok(view.content.some((part) => part.type === "image"));
   });

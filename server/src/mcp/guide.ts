@@ -41,7 +41,7 @@ const INTERVIEW = `# Roteiro para montar uma cena
 
 1. Perguntar pouco. Numa mensagem só, no máximo três perguntas, cada uma com uma sugestão sua: tamanho (small 30×20, medium 45×30, large 60×40 casas; cada casa costuma valer 1,5 m), clima ou ambiente, onde deve ser a luta. Se o pedido já responde, não pergunte.
 2. Escolher o começo (create_scene): generator quando há tipo parecido (veja topic "generator"); blank para começar do zero; copyOf para partir de uma cena do mestre (list_scenes mostra quais).
-3. Conferir. As ferramentas devolvem a planta: um esquema visto de cima, com as casas numeradas nas bordas (coluna, linha), (0, 0) no canto de cima à esquerda. Cores: telhado em vermelho-tijolo, copas em verde-escuro, porta laranja, janela azul-clara, luz amarela, ponte bege, escada clara com um ponto escuro no topo, cerca e outras paredes baixas em marrom, baú é um quadradinho dourado, contorno escuro no chão = degrau do relevo; a bolinha na ponta de uma linha clara na água é para onde ela corre. Compare com o pedido e com os avisos do resumo.
+3. Conferir. As ferramentas devolvem a planta: um esquema visto de cima, com as casas numeradas nas bordas (coluna, linha), (0, 0) no canto de cima à esquerda. Cores: telhado em vermelho-tijolo, copas em verde-escuro, porta laranja, janela azul-clara, luz amarela, ponte bege, escada clara com um ponto escuro no topo, cerca e outras paredes baixas em marrom, baú é um quadradinho dourado, contorno escuro no chão = degrau do relevo; a bolinha na ponta de uma linha clara na água é para onde ela corre, e a faixa branca é cachoeira. Compare com o pedido e com os avisos do resumo.
 4. Mostrar ao mestre. Ao fim de cada rodada, chame view_scene sem area: é ela que mostra a prévia na conversa. Com a mesa do mestre aberta, vem também a foto do mapa como ele fica no jogo (com luz de dia; para ver a noite, light night, e para enxergar uma cena fechada, light day): use a foto para julgar a aparência e a planta para as posições. A primeira foto pode levar meio minuto. Sem foto, o texto diz o motivo; conte ao mestre se for a mesa fechada. Dê também o link "Prévia no navegador" na primeira vez (a página se atualiza sozinha); em programa de terminal ele é o único jeito de o mestre ver. Descreva a cena em poucas linhas, citando lugares pela numeração, e pergunte o que mudar.
 5. Encerrar. Diga o nome da cena: ela já está na lista de cenas do app, e é ele quem abre.
 
@@ -52,6 +52,7 @@ Ajustar: a cada pedido, mude só o que foi pedido e mostre de novo.
 - "Uma casinha no meio": place com houses e clearProps.
 - "Uma montanha ali": paint, relief, level 3, polygon com slope 1 ou 2 e soft false.
 - "Um rio": paint, terrain water, path de lado a lado com flows e clearProps; se quiser o meio fundo, outro path igual, mais estreito, com waterDark.
+- "Uma cachoeira": paint, um penhasco (relief, soft false) e um rio que o cruza; a queda aparece sozinha (veja topic "ground").
 - "Uma taverna por dentro", "uma sala": build com rooms (veja topic "building"). "A porta mais para a direita": place com move e by no id da porta.
 - "Uma ponte": place com bridges, com as pontas em terra. "Um baú aqui": place com chests; diga que ele vai vazio e que o mestre põe o tesouro.
 - "Lava", "teia", "chão congelado": paint, layer effect.
@@ -60,7 +61,7 @@ Ajustar: a cada pedido, mude só o que foi pedido e mostre de novo.
 Cada passada cobre as anteriores: pinte trilha antes do rio que a corta.
 Ordem que dá certo: terreno e água, relevo, pisos e píer, cômodos e paredes, pontes, escadas e navios, casas, objetos com lugar certo, espalhar o resto, luzes, clima. A cena da mesa em combate não muda.
 
-O que não existe no app: cachoeira (o mais perto é um rio que cruza um degrau do relevo), prédios de vários andares (uma cena por andar, ligadas pela mesma escada), lava como terreno (o mais perto é o efeito fire), criaturas e o tesouro dos baús (são do mestre), e hora do dia por cena (o relógio é da mesa: quem acerta é o mestre).`;
+O que não existe no app: prédios de vários andares (uma cena por andar, ligadas pela mesma escada), lava como terreno (o mais perto é o efeito fire), criaturas e o tesouro dos baús (são do mestre), e hora do dia por cena (o relógio é da mesa: quem acerta é o mestre).`;
 
 /** O que cada linha do gerador controla, com os três valores. */
 const LEVEL_NOTES: Record<LevelKey, string> = {
@@ -146,6 +147,7 @@ function groundGuide(): string {
     `Terrenos: ${TERRAINS.join(", ")}. water é rasa, waterDark é funda, sea é mar.`,
     `Pisos: ${FLOOR_MATERIALS.join(", ")}. plank e plankWide sobre a água viram píer; flagstone vira cais; os outros não vão na água. Peça em cima de píer pode.`,
     "Relevo: level -2 a 3, 1 é uma encosta baixa e 3 uma montanha. soft true = morro; false = penhasco de pedra. slope faz os degraus sozinho: level 3 com slope 2 sobe de 2 em 2 casas até o alto. level -1 ou -2 faz vala ou cratera.",
+    "Cachoeira: não é peça nem material. Aparece sozinha onde a água cruza a beira de um penhasco (soft false), com pelo menos 1 casa de água em cima e 2 embaixo; em morro (soft true) não há queda. Vários degraus com slope dão uma queda em cada. Um poço no pé (ellipse de water) combina. O resumo diz onde cada queda ficou; sem a linha Cachoeiras, a água não cruzou o penhasco.",
     "Dunas: layer dunes, level 1 a 3, sobre areia.",
     "Caminho de terra: terrain packedEarth, path com width 1.5 a 2.5. Praia: sand na beira do mar, um path mais largo pintado antes da água.",
     `Efeitos (layer effect), em casas inteiras, por cima do chão: ${PAINT_EFFECTS.join(", ")}. São só desenho: não dão dano. erase tira os da forma.`,

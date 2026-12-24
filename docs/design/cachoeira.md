@@ -1,6 +1,6 @@
 # Cachoeira (B-79)
 
-**Status:** segunda versão do desenho (2026-12-23), aprovada pelo dono no mesmo dia. O mapa já desenha a queda (fase 2); falta a fase 3 (MCP e documentos). Na primeira, o dono pediu um visual entre o *Véu* e o *Forte* e apontou duas falhas: a queda terminava num corte reto e, no mar, se abria por cima da rocha.
+**Status:** segunda versão do desenho (2026-12-23), aprovada pelo dono no mesmo dia. O mapa já desenha a queda (fase 2), e a IA do mestre sabe onde ela está (fase 3). Na primeira, o dono pediu um visual entre o *Véu* e o *Forte* e apontou duas falhas: a queda terminava num corte reto e, no mar, se abria por cima da rocha.
 
 Antes, a rocha do penhasco era desenhada por cima da água, e o rio aparecia cortado. O desenho faz a água cair pela face da escarpa e abrir espuma embaixo.
 
@@ -81,7 +81,7 @@ Notebook com placa integrada AMD Radeon, tela de 1440 × 1100 (escala 1,25), vis
 
 1. **Regra (feita, 2026-12-23):** `shared/src/waterfall.ts`, com os testes em `server/test/waterfall.test.ts`. A página de teste já usa essa.
 2. **Mapa (feita, 2026-12-23):** passo novo depois do relevo e antes de navios e pontes, conta no Worker da água, cena `rpgDev.cena("cachoeira")` e medição `rpgBench.falls()`. Conferidos no app: foto da cena para a IA, *Reduzir efeitos*, hexagonal, noite com fogueira, caverna, ponte por cima, relevo suave por cima do penhasco e troca de cena.
-3. **MCP e documentos:** planta e resumo da IA dizem onde há queda; sai do guia o aviso de que não existe cachoeira; `mcp.md`, `agua.md` e `relevo.md`.
+3. **MCP e documentos (feita, 2026-12-23):** a planta mostra a queda como faixa branca; o resumo diz a largura, o lugar, quantos níveis e para que lado cai; o guia ensina a conseguir uma, e saiu o aviso de que não existia. A conta leva cerca de 20 ms no servidor numa cena de 60 × 40, e roda duas vezes por resposta (texto e planta).
 
 ## Riscos
 
@@ -102,5 +102,4 @@ Notebook com placa integrada AMD Radeon, tela de 1440 × 1100 (escala 1,25), vis
 | Passo, visual (`FALL_STYLE`) e textura de ruído | `client/src/map/ground/fallPass.ts`, chamado em `GroundRenderer.render()` depois do relevo |
 | Distância da margem | textura assada da água, canal azul (`water.bakedImages.data`) |
 | Foto da cena para a IA | `settledFor` em `GroundLayer.tsx`: a espera do passo entra em `renderer.busy` (feito) |
-| Aviso do MCP | `server/src/mcp/guide.ts` e testes `mcp.test.ts`, `mcp-edit.test.ts` |
-| Planta e resumo da IA | `server/src/mcp/plan.ts` |
+| Quedas da área, para a IA | `fallsIn` em `server/src/mcp/ground.ts`; planta em `plan.ts`, texto em `summary.ts`, guia em `guide.ts`; testes em `mcp-edit.test.ts` |

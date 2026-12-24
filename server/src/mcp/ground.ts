@@ -3,6 +3,7 @@ import {
   decodeFloorPoint,
   decodeLayer,
   decodeReliefPoint,
+  findWaterfalls,
   FLOOR_MATERIALS,
   RELIEF_GROUND,
   TERRAIN_CHUNK_CELLS,
@@ -10,6 +11,7 @@ import {
   TERRAIN_FINE,
   TERRAINS,
   type StoredScene,
+  type Waterfall,
 } from "@rpg/shared";
 
 /** Área em casas inteiras. */
@@ -69,6 +71,13 @@ export function sceneArea(content: StoredScene): CellArea {
   const top = Math.floor(Math.min(...rows));
   const span = (last: number, first: number) => Math.min(MAX_SIDE, Math.max(1, Math.ceil(last) - first));
   return { col: left, row: top, cols: span(Math.max(...cols), left), rows: span(Math.max(...rows), top) };
+}
+
+/** As cachoeiras da área (B-79): a mesma regra do mapa. */
+export function fallsIn(content: StoredScene, area: CellArea): Waterfall[] {
+  return findWaterfalls(content.terrain ?? {}, content.relief ?? {}).filter(
+    ({ col, row }) => col >= area.col && row >= area.row && col <= area.col + area.cols && row <= area.row + area.rows,
+  );
 }
 
 /** Copia um pedaço (32 × 32 pontos) para a amostra, só a parte que cai na área. */
