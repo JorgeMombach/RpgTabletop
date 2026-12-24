@@ -255,12 +255,15 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/worldGen/` (`rivers.ts`, `climate.ts`, `ground.ts`), `server/src/actions/world.ts`, `client/src/map/world/` (`prepareWorld.ts`, `worldWorker.ts`, `useWorldEdit.ts`), `client/src/components/WorldEditor.tsx`.
 - **Notas:** gerar o mundo inteiro leva uns 0,43 s no servidor; refazer tudo a cada pincelada não cabe.
 
-### B-79 — Cachoeira desenhada (M) · em andamento (desenho), para a 2.20
+### B-79 — Cachoeira desenhada (M) · em andamento (`claude/b79-cachoeira-7f79ea`; desenho espera a aprovação do dono), para a 2.20
 - **Por quê (dono, 2026-12-23):** no pedido de exemplo do MCP ("um mapa com uma cachoeira"), o mais perto que o app chega é um rio interrompido por um penhasco. Falta a água caindo.
 - **Pronto quando:** onde a água cruza um penhasco do relevo, o mapa mostra a queda e a espuma embaixo, sem o mestre pôr peça nenhuma (ou com uma peça, se o desenho mostrar que é melhor).
 - **Testes:** página de teste visual aprovada pelo dono; desempenho da cena com água na placa alvo.
 - **Onde mexer:** passes da água e do relevo (`client/src/map/ground/`); [design/agua.md](design/agua.md) e [design/relevo.md](design/relevo.md), que hoje a deixam de fora.
 - **Notas:** entrou na 2.20 (dono, 2026-12-23). Quando existir, tirar o aviso do guia do MCP (B-69).
+  - **Desenho (2026-12-23):** [design/cachoeira.md](design/cachoeira.md) e página `cachoeira-teste.html`, com três visuais. Recomendado: queda automática, variação B. Nada no app ainda.
+  - **Medido na página (notebook, placa integrada):** a queda soma 0,4 a 2,2 ms por quadro; sem queda, nada. Falta medir no app.
+  - **Falta:** a aprovação do dono; depois, as três fases do desenho (regra, mapa, MCP). Hexagonal ainda não visto em tela.
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).
