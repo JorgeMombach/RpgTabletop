@@ -163,7 +163,7 @@ describe("Prévia na conversa", () => {
     const html = await page.text();
     assert.ok(!html.includes("<b>Vau"), "nome escapado");
     assert.ok(!html.includes(control.status().key ?? "?"), "a chave não aparece");
-    const drawing = await fetch(`${link}/planta.png`);
+    const drawing = await fetch(`${link}/imagem`);
     assert.equal(drawing.headers.get("content-type"), "image/png");
     assert.equal(Buffer.from(await drawing.arrayBuffer()).toString("latin1", 1, 4), "PNG");
   });
@@ -171,7 +171,7 @@ describe("Prévia na conversa", () => {
   it("código errado, cena do mestre ou página de outro site: nada", async () => {
     assert.equal((await fetch(`${link}x`)).status, 404);
     assert.equal((await fetch(link.replace(/[^/]+$/, ""))).status, 404);
-    assert.equal((await fetch(`${link}/planta.png`, { headers: { origin: "https://exemplo.test" } })).status, 403);
+    assert.equal((await fetch(`${link}/imagem`, { headers: { origin: "https://exemplo.test" } })).status, 403);
     assert.equal((await fetch(link, { method: "POST" })).status, 401, "o código só abre o desenho");
   });
 

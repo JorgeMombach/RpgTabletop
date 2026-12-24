@@ -4,6 +4,7 @@ import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { listenOnce, portOf } from "../listen";
 import { sameKey } from "../net";
+import { PhotoStudio } from "./photo";
 import { PREVIEW_PATH, Previews } from "./preview";
 import { createMcpServer, type McpTable } from "./tools";
 
@@ -53,9 +54,10 @@ function refusal(request: IncomingMessage, key: string): { status: number; error
  */
 export async function startMcp(table: McpTable, options: McpOptions): Promise<RunningMcp> {
   const previews = new Previews();
+  const photos = new PhotoStudio(table.store, table.findCamera);
   // a porta de verdade só se sabe depois de abrir (nos testes ela é sorteada)
   const previewUrl = (path: string) => `http://127.0.0.1:${portOf(httpServer)}${path}`;
-  const handler = createMcpHandler(() => createMcpServer(table, APP_VERSION, { previews, previewUrl }));
+  const handler = createMcpHandler(() => createMcpServer(table, APP_VERSION, { previews, previewUrl, photos }));
   const respond = toNodeHandler(handler);
   const httpServer = createServer((request, response) => {
     const refused = refusal(request, options.key);

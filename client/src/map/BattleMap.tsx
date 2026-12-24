@@ -140,6 +140,7 @@ import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./a
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
 import { fitView, frameContent } from "./fitView";
+import type { PhotoArea } from "../photo/photoMode";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
 import { AttackFxLayer } from "./AttackFxLayer";
@@ -329,11 +330,13 @@ interface BattleMapProps {
   state: ClientState;
   compact?: boolean;
   readOnly?: boolean;
+  /** Foto para a IA (B-69): a tela mostra exatamente esta área, em casas. */
+  photoArea?: PhotoArea;
 }
 
 /** Mesmo mapa se nada que ele lê mudou (o `shareEqual` mantém o mesmo objeto no que não mudou). */
 function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
-  if (before.compact !== after.compact || before.readOnly !== after.readOnly) return false;
+  if (before.compact !== after.compact || before.readOnly !== after.readOnly || before.photoArea !== after.photoArea) return false;
   if (before.state === after.state) return true;
   if (MAP_STATE_KEYS.some((key) => key !== "battle" && before.state[key] !== after.state[key])) return false;
   const battleBefore = before.state.battle;
@@ -344,7 +347,7 @@ function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
 export const BattleMap = memo(BattleMapView, sameMapProps);
 
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
-function BattleMapView({ state, compact = false, readOnly = false }: BattleMapProps) {
+function BattleMapView({ state, compact = false, readOnly = false, photoArea }: BattleMapProps) {
   // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
@@ -728,6 +731,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const fitFrame = grid.frame && (grid.grid ?? "square") === "square" ? grid.frame : null;
   const fit = useCallback(() => {
     if (!size.width) return;
+    if (photoArea) {
+      const scale = size.width / (photoArea.cols * grid.cellPx);
+      setView({ scale, x: -(grid.offsetX + photoArea.col * grid.cellPx) * scale, y: -(grid.offsetY + photoArea.row * grid.cellPx) * scale });
+      return;
+    }
     if (image) {
       const { width, height } = imageLayout(image, grid.rotation, grid.imageScale).bounds;
       setView(fitView({ x: 0, y: 0, width, height }, size));
@@ -739,7 +747,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       return;
     }
     setView({ x: 40, y: 40, scale: 1 });
-  }, [image, size, grid, fitFrame]);
+  }, [image, size, grid, fitFrame, photoArea]);
+  useLayoutEffect(() => {
+    if (photoArea) fit();
+  }, [photoArea, fit]);
 
   // Câmera segue a vez (L6, opção de cada um): a cada troca de turno, o mapa desliza até quem joga agora.
   const followTurn = useApp((s) => s.followTurn);

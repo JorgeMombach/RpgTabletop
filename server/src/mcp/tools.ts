@@ -8,6 +8,7 @@ import { GUIDE_TOPICS, guideText, INSTRUCTIONS } from "./guide";
 import { drawPlan } from "./plan";
 import { registerEditTools } from "./editTools";
 import { listPieces } from "./remove";
+import { PHOTO_LIGHTS, type FindCamera, type PhotoStudio } from "./photo";
 import { PREVIEW_APP, previewAppPage, type Previews } from "./preview";
 import { refuse } from "./refuse";
 import { blankAiScene, contentOf, copyAiScene, generateAiScene, LEVEL_NAMES, requireAiScene } from "./scenes";
@@ -18,11 +19,14 @@ export interface McpTable {
   store: Store;
   /** Manda o estado novo a quem está na mesa. */
   broadcast: () => void;
+  /** Página do mestre que fotografa a cena; sem ela, só a planta. */
+  findCamera?: FindCamera;
 }
 
-/** Os links de prévia, de quem está escutando (`listener.ts`). */
+/** Os links de prévia e as fotos, de quem está escutando (`listener.ts`). */
 export interface PreviewLinks {
   previews: Previews;
+  photos: PhotoStudio;
   previewUrl: (path: string) => string;
 }
 
@@ -33,9 +37,9 @@ const imageFlag = z.boolean().default(true).describe("false = só o texto, sem a
 const text = (content: string): CallToolResult => ({ content: [{ type: "text", text: content }] });
 
 /** Recusa vira erro da ferramenta, com a mensagem do app, para a IA corrigir; o resto fica no console do servidor. */
-function answer(name: string, run: () => CallToolResult): CallToolResult {
+async function answer(name: string, run: () => CallToolResult | Promise<CallToolResult>): Promise<CallToolResult> {
   try {
-    return run();
+    return await run();
   } catch (err) {
     if (err instanceof ActionError) return { ...text(err.message), isError: true };
     console.error(`[mcp ${name}]`, err);
@@ -70,7 +74,7 @@ function showScene({ store }: McpTable, scene: Scene, options: { note?: string; 
 }
 
 /** O servidor MCP com as ferramentas (docs/design/mcp.md). Um por pedido: o protocolo não guarda sessão. */
-export function createMcpServer(table: McpTable, version: string, { previews, previewUrl }: PreviewLinks): McpServer {
+export function createMcpServer(table: McpTable, version: string, { previews, previewUrl, photos }: PreviewLinks): McpServer {
   const { store, broadcast } = table;
   const server = new McpServer({ name: "jamals-tabletop", title: "Jamal's Tabletop", version }, { instructions: INSTRUCTIONS });
 
@@ -164,23 +168,45 @@ export function createMcpServer(table: McpTable, version: string, { previews, pr
     {
       title: "Ver cena",
       description:
-        "Resumo em texto e planta (imagem) de uma cena sua; é por ela que o mestre vê a prévia na conversa. Com area, a planta mostra só aquele pedaço, maior, e o texto lista as peças dele com os ids.",
+        "Resumo em texto, foto do mapa como ele fica na mesa e planta com as casas numeradas de uma cena sua; é por ela que o mestre vê a prévia na conversa. A foto precisa da mesa do mestre aberta e leva alguns segundos. Com area, as imagens mostram só aquele pedaço, maior, e o texto lista as peças dele com os ids.",
       inputSchema: z.object({
         scene: z.string().describe("Id da cena"),
         area: z
           .object({ col: z.number().int(), row: z.number().int(), cols: z.number().int().min(1), rows: z.number().int().min(1) })
           .optional()
           .describe("Canto de cima à esquerda e tamanho, em casas"),
-        image: imageFlag,
+        image: z.boolean().default(true).describe("false = só o texto, sem imagens"),
+        photo: z.boolean().default(true).describe("false = sem a foto, só a planta (mais rápido, para conferir posições)"),
+        light: z
+          .enum(PHOTO_LIGHTS)
+          .optional()
+          .describe(
+            "Luz da foto. Sem ela: dia ao ar livre; cena fechada, escura como no jogo. day clareia a fechada; night mostra a noite com as luzes acesas",
+          ),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
       // só esta ferramenta desenha na conversa: com todas, cada ajuste no meio do caminho viraria uma prévia
       _meta: { ui: { resourceUri: PREVIEW_APP.uri } },
     },
-    ({ scene: sceneId, area, image }) =>
-      answer("view_scene", () => {
+    ({ scene: sceneId, area, image, photo, light }) =>
+      answer("view_scene", async () => {
         const scene = requireAiScene(store, sceneId);
-        return showScene(table, scene, { note: previewLine(scene), image, area });
+        const clipped = area && clipArea(sceneArea(contentOf(store, scene)), area);
+        const version = previews.versionOf(scene);
+        const taken = image && photo ? await photos.take(scene, { area: clipped, light }) : null;
+        if (taken && "jpeg" in taken && !area) previews.keepPhoto(scene, version, taken.jpeg, store.revision);
+        // a planta e o texto saem depois da foto: se a cena mudou na espera, mostram como ela está
+        const shown = showScene(table, scene, { note: previewLine(scene), image, area });
+        if (!taken) return shown;
+        if ("reason" in taken) {
+          shown.content.push({ type: "text", text: `Sem foto, só a planta: ${taken.reason}` });
+          return shown;
+        }
+        // a foto vem antes da planta: a prévia na conversa mostra a primeira imagem
+        const [summary, ...plan] = shown.content;
+        const drawing = { type: "image" as const, data: taken.jpeg.toString("base64"), mimeType: "image/jpeg" };
+        const order = { type: "text" as const, text: "Primeira imagem: foto do mapa, como fica na mesa. Segunda: planta com as casas numeradas." };
+        return { ...shown, content: [summary, order, drawing, ...plan] };
       }),
   );
 

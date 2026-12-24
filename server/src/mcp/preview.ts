@@ -23,11 +23,19 @@ export interface PreviewReply {
   body: string | Buffer;
 }
 
+interface SceneLink {
+  code: string;
+  /** Sobe a cada mudança da cena e a cada foto nova: é o que a página do link acompanha. */
+  version: number;
+  /** A última foto da cena inteira; `revision` é a da mesa quando ela foi tirada. */
+  photo?: { jpeg: Buffer; revision: number };
+}
+
 /** Os links de prévia. Vivem enquanto o MCP está ligado com a mesma chave: trocar a chave corta também os links. */
 export class Previews {
-  private readonly links = new WeakMap<Scene, { code: string; version: number }>();
+  private readonly links = new WeakMap<Scene, SceneLink>();
 
-  private linkOf(scene: Scene) {
+  private linkOf(scene: Scene): SceneLink {
     let link = this.links.get(scene);
     if (!link) this.links.set(scene, (link = { code: randomBytes(16).toString("base64url"), version: 0 }));
     return link;
@@ -40,7 +48,27 @@ export class Previews {
 
   /** A IA mudou a cena: quem está com o link aberto vê a nova. */
   changed(scene: Scene) {
-    this.linkOf(scene).version++;
+    const link = this.linkOf(scene);
+    link.version++;
+    link.photo = undefined;
+  }
+
+  versionOf(scene: Scene): number {
+    return this.linkOf(scene).version;
+  }
+
+  /** Guarda a foto para o link, se a cena não mudou enquanto ela era tirada. */
+  keepPhoto(scene: Scene, version: number, jpeg: Buffer, revision: number) {
+    const link = this.linkOf(scene);
+    if (link.version !== version) return;
+    link.photo = { jpeg, revision };
+    link.version++;
+  }
+
+  /** A foto ainda vale? Cena aberta na mesa o mestre pode ter mudado à mão, e disso a IA não é avisada. */
+  private photoOf(store: Store, scene: Scene): Buffer | null {
+    const { photo } = this.linkOf(scene);
+    return photo && (scene.stored || photo.revision === store.revision) ? photo.jpeg : null;
   }
 
   /** Só o desenho de uma cena da IA, e só com o código dela. */
@@ -50,7 +78,9 @@ export class Previews {
     if (!scene) return page(404, gonePage());
     if (part === undefined) return page(200, linkPage(scene.name, code));
     if (part === "versao") return { status: 200, headers: headers("text/plain; charset=utf-8"), body: String(this.linkOf(scene).version) };
-    if (part !== "planta.png") return page(404, gonePage());
+    if (part !== "imagem") return page(404, gonePage());
+    const photo = this.photoOf(store, scene);
+    if (photo) return { status: 200, headers: headers("image/jpeg"), body: photo };
     const content = contentOf(store, scene);
     return { status: 200, headers: headers("image/png"), body: drawPlan(content, sceneArea(content)).png };
   }
@@ -79,7 +109,7 @@ const PAGE_STYLE =
 function linkPage(name: string, code: string): string {
   const title = escapeHtml(name);
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><style>${PAGE_STYLE}</style>
-<h1>${title}</h1><img alt="${title}" src="${PREVIEW_PATH}${code}/planta.png">
+<h1>${title}</h1><img alt="${title}" src="${PREVIEW_PATH}${code}/imagem">
 <script>
 const image = document.querySelector("img");
 let shown = null;
@@ -87,7 +117,7 @@ setInterval(async () => {
   const answer = await fetch("${PREVIEW_PATH}${code}/versao").catch(() => null);
   if (!answer || !answer.ok) return;
   const version = await answer.text();
-  if (shown !== null && shown !== version) image.src = "${PREVIEW_PATH}${code}/planta.png?" + version;
+  if (shown !== null && shown !== version) image.src = "${PREVIEW_PATH}${code}/imagem?" + version;
   shown = version;
 }, ${POLL_MS});
 </script></html>`;

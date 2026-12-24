@@ -100,7 +100,7 @@ O que saber antes:
 - O programa de IA precisa rodar **no mesmo computador** do app. Claude e ChatGPT abertos no navegador não funcionam.
 - O uso é por conta do seu plano no programa de IA.
 - A configuração leva uma chave só sua. Se ela vazar, use **Trocar a chave** na mesma tela: a antiga para de valer na hora.
-- A prévia é uma planta simplificada, com as casas numeradas. Se o seu programa não mostrar a imagem, peça o link da prévia e abra no navegador.
+- A prévia mostra o mapa como ele fica na mesa, se o app estiver aberto com você dentro como mestre (pode ficar minimizado), e uma planta simplificada, com as casas numeradas. A primeira pode levar meio minuto; as outras, poucos segundos. Em combate, só a planta. Se o seu programa não mostrar a imagem, peça o link da prévia e abra no navegador.
 
 No Docker ou pela linha de comando, defina `MCP_KEY` (veja *Opções*); a extensão do Claude Desktop só funciona com o app do mestre.
 

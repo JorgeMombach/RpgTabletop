@@ -1,7 +1,7 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
-import type { FloorStroke } from "./floor";
-import type { ReliefStroke } from "./relief";
-import type { TerrainChunk, TerrainStroke } from "./terrain";
+import type { FloorChunks, FloorStroke } from "./floor";
+import type { ReliefChunks, ReliefStroke } from "./relief";
+import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
   Abilities,
   Ability,
@@ -183,6 +183,22 @@ export interface MapImagePayload {
   version: number;
   image: string | null;
 }
+
+/**
+ * Cena que a página do mestre fotografa para a conversa com a IA (ADR-29), aberta na mesa ou não: o estado que o mestre
+ * teria com ela aberta, só com o mapa, e a área em casas.
+ */
+export interface PhotoRequest {
+  state: ClientState;
+  image: string | null;
+  terrain: TerrainChunks;
+  relief: ReliefChunks;
+  floors: FloorChunks;
+  area: { col: number; row: number; cols: number; rows: number };
+}
+
+/** A foto em base64, ou por que não deu (a planta vai no lugar). */
+export type PhotoAnswer = { ok: true; jpeg: string } | { ok: false };
 
 /** Ajustes do mapa; `frame: null` tira a moldura. */
 export type GridInput = Partial<
@@ -692,6 +708,7 @@ export type ClientToServerEvents = ActionEvents & {
   /** Mestre: liga ou desliga a conexão, ou troca a chave (a antiga para de valer na hora). */
   "mcp:set": (change: { on: boolean } | { newKey: true }, ack: (res: McpStatusResult) => void) => void;
   /** Confere um arquivo de fichas (valida e compara com a mesa), sem alterar nada. */
+  "photo:offer": () => void;
   "sheets:check": (file: unknown, ack: (res: SheetCheckResult) => void) => void;
   /** Mestre: efeito sonoro para todos, uma vez (E25). Não fica no estado. */
   "sound:sfx": (source: SoundSource, ack: (res: ActionResult) => void) => void;
@@ -743,6 +760,8 @@ export interface ServerToClientEvents {
    * cada um recebe só os tokens que enxerga.
    */
   "fx:hp": (hits: HpHit[]) => void;
+  /** Só para a página do mestre que se ofereceu (`photo:offer`). */
+  "photo:take": (request: PhotoRequest, ack: (answer: PhotoAnswer) => void) => void;
 }
 
 /** Quanto a vida (com a temporária) de um token mudou: negativo = dano, positivo = cura. */

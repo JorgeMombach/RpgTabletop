@@ -34,7 +34,7 @@ import { SHAPE_LIMITS } from "./shapes";
 /** Ferramentas que mudam uma cena da IA (B-69, fase 2). */
 
 export interface EditTable {
-  answer: (name: string, run: () => CallToolResult) => CallToolResult;
+  answer: (name: string, run: () => CallToolResult) => Promise<CallToolResult>;
   show: (scene: Scene, note: string, image: boolean) => CallToolResult;
   broadcast: () => void;
 }

@@ -22,6 +22,7 @@ import {
 } from "@rpg/shared";
 import { handlers } from "./actions";
 import { createMcpControl, type McpSettings } from "./mcp/control";
+import { PHOTO_WAIT_MS, type AskPhoto } from "./mcp/photo";
 import { applyAction, failure } from "./actions/apply";
 import { hostInfo, roleOf, type RoleRules } from "./net";
 import { exportSession, importSession } from "./session-file";
@@ -44,6 +45,8 @@ import { createBroadcastQueue } from "./broadcastQueue";
 
 interface SocketData {
   playerId?: string;
+  /** Página do mestre que sabe fotografar a cena para a IA: quando se ofereceu (vale a última). */
+  photoSince?: number;
   /** Hora do último ping (limite de frequência). */
   lastPing?: number;
 }
@@ -195,6 +198,15 @@ export function createApp(opts: AppOptions) {
     io.to(sid).emit("view:preview", viewFor(store, target, host));
   }
 
+  /** A página do mestre que tira a foto da cena para a IA (ADR-29); conferida a cada pedido, porque o papel pode mudar. */
+  function findCamera(): AskPhoto | null {
+    const pages = [...io.sockets.sockets.values()].filter(
+      (socket) => socket.data.photoSince !== undefined && store.players.get(socket.data.playerId ?? "")?.role === "gm",
+    );
+    const page = pages.sort((a, b) => (b.data.photoSince ?? 0) - (a.data.photoSince ?? 0))[0];
+    return page ? (request) => page.timeout(PHOTO_WAIT_MS).emitWithAck("photo:take", request) : null;
+  }
+
   /** Terreno pintado: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function terrainPayload(reset: boolean): TerrainBroadcast {
     const terrain = store.game.battle.terrain ?? {};
@@ -218,7 +230,7 @@ export function createApp(opts: AppOptions) {
 
   // As ações juntam os envios de uma rajada num só (B-70); o resto (entrar, carregar, sair...) envia na hora.
   const broadcastQueue = createBroadcastQueue(sendState);
-  const mcp = createMcpControl({ store, broadcast: () => broadcastQueue.soon() }, opts.mcp ?? { port: 3939, host: "127.0.0.1", key: null });
+  const mcp = createMcpControl({ store, broadcast: () => broadcastQueue.soon(), findCamera }, opts.mcp ?? { port: 3939, host: "127.0.0.1", key: null });
   function broadcast() {
     broadcastQueue.now();
   }
@@ -432,6 +444,10 @@ export function createApp(opts: AppOptions) {
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
       ack({ ok: true, mcp: mcp.status() });
+    });
+
+    socket.on("photo:offer", () => {
+      socket.data.photoSince = Date.now();
     });
 
     socket.on("mcp:set", (change: unknown, ack) => {

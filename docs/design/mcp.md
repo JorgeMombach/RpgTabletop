@@ -20,7 +20,7 @@ O gerador faz uma cena pronta em segundos, mas com as escolhas dele. Quem já pa
 | Como entra | Uma **chave da IA** própria, que só serve para o MCP; nunca a chave de mestre |
 | O que mexe | Só o mapa de cenas, e só das que a própria IA criou ou copiou |
 | Ferramentas | Dez, no nível da intenção ("rio por estes pontos"), não uma por ação |
-| Como a IA vê | Resumo em texto e **planta em PNG** feita no servidor; foto de verdade na fase 5 |
+| Como a IA vê | Resumo em texto e **planta em PNG** feita no servidor; com a mesa do mestre aberta, também a **foto do mapa** |
 | Como o mestre vê | **Prévia na própria conversa**, no programa de IA dele, a cada ajuste |
 | Catálogo | Listas fechadas no esquema das ferramentas; detalhes só quando a IA pede |
 | Plugin | O roteiro mora no app e vale em qualquer cliente; o plugin só facilita a instalação |
@@ -116,7 +116,7 @@ Nomes e valores em inglês, iguais aos ids do jogo (`pine`, `thatch`); descriç�
 | `guide` | `topic`: `interview`, `props`, `ground`, `generator`, `building` | O roteiro ou a parte pedida do catálogo |
 | `list_scenes` | (nada) | Id, nome, tamanho, se está aberta, se a IA pode editar |
 | `create_scene` | `name` e um começo: `generator` (tipo, tamanho, níveis pelo nome, semente opcional), `blank` (casas, terreno, moldura) ou `copyOf` | Id, resumo, semente |
-| `view_scene` | `scene`, `area?`, `image?` | Resumo em texto e planta em PNG; com `area`, só aquele pedaço, com o id de cada peça |
+| `view_scene` | `scene`, `area?`, `image?`, `photo?`, `light?` | Resumo em texto, foto do mapa (com a mesa do mestre aberta) e planta em PNG; com `area`, só aquele pedaço, com o id de cada peça |
 | `paint` | `scene` e `strokes`: `layer` (`terrain`, `floor`, `relief`, `dunes`, `effect`), `material` ou `level`, `shape` (`path` com largura, `rect`, `ellipse` ou `polygon`), `slope?` (montanha em degraus), `flows?`, `clearProps?` | O que mudou |
 | `build` | `scene`, `rooms` (dois cantos, desenho, piso, portas e janelas por lado), `walls` (cantos ligados), `doors`, `windows` e `gaps` (vãos) em parede que já existe, `change` (desenho, aberta, trancada, secreta, `fill` vira parede) | O que foi construído, com os ids das portas e janelas |
 | `place` | `scene`, `props`, `houses`, `lights`, `bridges`, `stairs`, `ships`, `chests` com lugar exato, e `move` (id e quanto andar, girar ou crescer; vale para portas e janelas) | Ids; as recusadas, com o motivo |
@@ -147,7 +147,27 @@ A planta mostra terreno, relevo, pisos, paredes, casas, objetos por tamanho e li
 |---|---|
 | ![Planta](previas/mcp-exemplo-planta.png) | ![No app](previas/mcp-exemplo-app.jpg) |
 
-**Foto de verdade, em fase posterior:** a ferramenta pede ao servidor, que pede à janela do mestre; ela usa o código do `rpgDev.foto`, hoje só de desenvolvimento, e devolve a imagem. Sem tokens nem nomes. Precisa saber quando o desenho terminou: no protótipo, a primeira imagem saiu sem boa parte das árvores.
+### Foto do mapa (fase 5)
+
+`view_scene` traz a foto do mapa como ele fica na mesa e, logo depois, a planta, que tem as casas numeradas. As outras ferramentas continuam só com a planta, para cada ajuste seguir rápido.
+
+O servidor não tem placa de vídeo, então pede o desenho à página do mestre. Ela abre **o próprio app num quadro invisível** (`iframe` com `?janela=foto`), entrega a cena, espera o desenho terminar e devolve um JPEG.
+
+| Alternativa | |
+|---|---|
+| Fotografar a tela do mestre | Só vale para a cena aberta, no zoom em que ele está, com tokens |
+| Trocar a cena do mapa do mestre por um instante | Pisca na tela dele e mistura ferramentas e seleções |
+| **Quadro invisível com o mesmo mapa (escolhida)** | Vale para cena fechada, é o mesmo desenho por construção, e a mesa não é tocada |
+
+- **O que vai no pedido:** só o mapa. O servidor monta uma mesa vazia com a cena: sem criaturas, jogadores, anotações, névoa, magia em campo, nome ou conteúdo dos baús. Se a cena copiada tem uma imagem de mapa do mestre, ela aparece na foto.
+- **Quando está pronto:** o chão responde se ainda carrega, calcula ou compila algo; a foto sai depois de 0,9 s sem nenhum desenho novo.
+- **Janela coberta ou minimizada:** é o caso comum (o mestre está no programa de IA), e o navegador para os quadros da página escondida. No quadro da foto eles andam pelo relógio de um Worker.
+- **Luz:** dia ao ar livre, qualquer que seja a hora da mesa (de noite a prévia sairia quase preta); cena fechada, escura como no jogo. Com `light`, a IA pede dia ou noite.
+- **Sem foto:** sem página do mestre aberta, com a página falhando ou passando de 45 s, vem só a planta e o motivo. **Em combate não se fotografa**, para não pesar na tela do mestre.
+- **Quem fotografa:** a última página de computador em que o mestre entrou; o servidor confere o papel a cada pedido e só aceita JPEG de até ~4,5 MB.
+- **Link da prévia:** mostra a última foto da cena inteira até a cena mudar; aí volta à planta até o próximo `view_scene`.
+
+**Medido na placa alvo** (integrada, cena de 60 × 40 casas com ~400 objetos): 3 s por foto; 28 s na primeira de um computador, que compila os desenhos. A página do mestre trava uma vez, por ~0,7 s, para montar a cena (o mesmo de abri-la). Os jogadores não sentem. O quadro fecha 90 s depois da última foto.
 
 ### A prévia fica na conversa
 
@@ -170,7 +190,7 @@ Por isso, três caminhos, do melhor para o mais simples, sempre com o mesmo dese
 2. **Imagem comum** no resultado (fase 1).
 3. **Link da prévia** (fase 3): um endereço local que abre a imagem no navegador, para programa de terminal. Leva um código sorteado por cena, só mostra aquele desenho e não dá acesso a mais nada. A página se atualiza sozinha quando a IA muda a cena.
 
-A página foi conferida num programa simulado, com o isolamento que o protocolo pede; falta ver em cada programa de verdade. Na **fase 5**, a planta dá lugar ao desenho de verdade quando a mesa do mestre está aberta: o servidor pede um quadro à página do mestre, que o faz pela placa de vídeo sem mostrar nada na tela. Assim vale também para cena **fechada**, e não só para a aberta, como na tabela acima. A medir na placa alvo; sem página aberta, continua a planta.
+A página foi conferida num programa simulado, com o isolamento que o protocolo pede; falta ver em cada programa de verdade. Com a mesa do mestre aberta, a prévia mostra a foto do mapa no lugar da planta (acima).
 
 ### Foto do mestre como inspiração
 
@@ -295,7 +315,7 @@ Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 | 2 | Ao ar livre: `paint` (terreno, água, relevo, dunas, piso, píer), `place` (objetos, casas de telhado, luzes), `scatter`, `remove`, `set_weather`, `undo`; a conversa de exemplo de ponta a ponta | M |
 | 3 | Usar sem terminal: tela *Conectar uma IA*, prévia na conversa (MCP Apps e link), `.mcpb`, README, roteiro ajustado com uma IA real (inclui foto de inspiração) | G |
 | 4 (feita) | O resto da criação: paredes, portas, janelas, cômodos, escadas, pontes, navios, baús, efeitos | M |
-| 5 | Desenho de verdade: foto da cena na prévia da conversa | M |
+| 5 (feita) | Desenho de verdade: foto da cena na prévia da conversa | M |
 | 6 | Plugin do Claude Code com o atalho de criar cena | P |
 
 **Fora da 2.20:** cachoeira desenhada (item próprio, B-79), mexer na partida em jogo, monstros e o mapa do mundo pelo MCP.

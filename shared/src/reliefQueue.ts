@@ -15,6 +15,11 @@ export class ReliefQueue {
     for (const key of keys) this.dirty.add(key);
   }
 
+  /** Há pedido em andamento ou pedaço esperando a vez. */
+  get working(): boolean {
+    return this.inFlight !== null || this.dirty.size > 0;
+  }
+
   /** Recomeça do zero: o que está marcado sai e a resposta em andamento não vale mais. */
   reset() {
     this.generation++;

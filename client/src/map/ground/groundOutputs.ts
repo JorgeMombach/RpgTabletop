@@ -53,4 +53,6 @@ export const useGroundOutputs = create<{
   housePicture: ((house: HouseLook) => HTMLCanvasElement | null) | null;
   /** Amostra de terreno, piso, ponte ou escada feita pela placa de vídeo (B-13; mesmas regras do `propIcon`). */
   swatch: ((sample: GroundSample, width: number, height: number, cellPx: number) => HTMLCanvasElement | null) | null;
-}>(() => ({ drawnView: null, panning: false, resolution: 1, propIcon: null, shipPicture: null, housePicture: null, swatch: null }));
+  /** O chão terminou de desenhar (nada carregando, calculando nem compilando), há quantos ms; `null` = ainda não. */
+  settledFor: (() => number | null) | null;
+}>(() => ({ settledFor: null, drawnView: null, panning: false, resolution: 1, propIcon: null, shipPicture: null, housePicture: null, swatch: null }));
