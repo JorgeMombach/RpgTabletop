@@ -2,7 +2,9 @@
 // o clima são os do app (`GroundRenderer`); só o passo da queda é novo, num gancho logo depois do relevo
 // (`cachoeira-gerar.mjs`). "Hoje" desliga o passo: é o app de agora.
 import {
+  fallField,
   fieldScale,
+  findWaterfalls,
   LIGHT_PRESETS,
   paintRelief,
   paintTerrain,
@@ -15,6 +17,7 @@ import {
   waterField,
   waterHalfWidth,
   type Bridge,
+  type FallField,
   type LightId,
   type MapProp,
   type PropKind,
@@ -32,7 +35,6 @@ import type { SceneLight } from "../../client/src/map/ground/sceneLight";
 import type { WaterGpuField } from "../../client/src/map/ground/waterTypes";
 import { filteredWatercolor, TERRAIN_ART } from "../../client/src/map/terrain/terrainArt";
 import { FALL_FRAGMENT, FALL_VERTEX } from "./cachoeira-glsl";
-import { fallField, findWaterfalls, type FallField } from "./cachoeira-regra";
 
 const COLS = 24;
 const ROWS = 16;

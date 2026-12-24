@@ -1,23 +1,15 @@
+import { decodeReliefPoint, RELIEF_FACE, RELIEF_GROUND, type ReliefChunks, type ReliefPoint } from "./relief";
+import { chunkKey, decodeLayer, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, type TerrainChunks } from "./terrain";
+import { fieldScale, fineWaterTest } from "./water";
+
 /**
- * Onde há queda d'água (B-79, docs/design/cachoeira.md): a regra pura da página de teste, sem tela. Aprovado o
- * desenho, ela vai para `shared/src/waterfall.ts` com testes, e o mapa, a planta do MCP e o resumo da IA usam a mesma.
+ * Cachoeira (B-79, docs/design/cachoeira.md): onde a água pintada cai e o campo que a placa usa para desenhar. Conta
+ * pura, sem tela: o mapa, a planta do MCP e o resumo da IA usam a mesma regra.
  *
- * Há queda num ponto da beira de cima de uma escarpa quando a água pintada chega à beira por cima (REACH_ABOVE casas)
- * e continua embaixo, até passar o pé da face. Encosta suave não tem queda.
+ * Há queda num ponto da beira de cima de uma escarpa quando a água chega à beira por cima (REACH_ABOVE casas) e
+ * continua embaixo, até passar o pé da face. Encosta suave não tem queda; quem diz se a borda é suave é o lado de
+ * cima, como no desenho da rocha (`reliefFields`). A correnteza não entra na conta.
  */
-import {
-  chunkKey,
-  decodeLayer,
-  decodeReliefPoint,
-  fineWaterTest,
-  RELIEF_FACE,
-  RELIEF_GROUND,
-  TERRAIN_CHUNK_SIDE,
-  TERRAIN_FINE,
-  type ReliefChunks,
-  type ReliefPoint,
-  type TerrainChunks,
-} from "@rpg/shared";
 
 /** Casas de água exigidas acima da beira: a sobra de pincel de um lago num buraco não vira queda. */
 const REACH_ABOVE = 1;
@@ -30,6 +22,8 @@ const FIELD_ABOVE = 1.5;
 const FIELD_BELOW = 5;
 /** Pontos do campo por casa (o detalhe fino é do shader). */
 const FIELD_PER_CELL = 8;
+/** Maior lado do campo, em pontos: uma beira enorme perde detalhe em vez de estourar a memória. */
+export const FALL_FIELD_MAX_SIDE = 1024;
 /** Até quantas casas da ponta da queda a lateral é medida (mais para dentro, vale este teto). */
 const SIDE_REACH = 1.5;
 /** Até quantas casas além da beira contada a queda acompanha a água de cima. */
@@ -214,8 +208,18 @@ export function findWaterfalls(terrain: TerrainChunks, relief: ReliefChunks): Wa
     const width = (Math.hypot(right - left, bottom - top) + 1) / TERRAIN_FINE;
     if (width < SHORTEST_LIP) continue;
     const rim = rimAround(levelAt, lip, reach);
-    const wet = rim.filter((point) => isWater(point.i, point.j) && nearestTo(lip, point.i / TERRAIN_FINE, point.j / TERRAIN_FINE).distance <= WET_REACH);
-    falls.push({ lip, rim, wet, width, drop: Math.max(...lip.map((point) => point.drop)), col: (left + right) / 2 / TERRAIN_FINE, row: (top + bottom) / 2 / TERRAIN_FINE });
+    const wet = rim.filter(
+      (point) => isWater(point.i, point.j) && lip.some((lipPoint) => Math.hypot(point.i - lipPoint.i, point.j - lipPoint.j) <= WET_REACH * TERRAIN_FINE),
+    );
+    falls.push({
+      lip,
+      rim,
+      wet,
+      width,
+      drop: Math.max(...lip.map((point) => point.drop)),
+      col: (left + right) / 2 / TERRAIN_FINE,
+      row: (top + bottom) / 2 / TERRAIN_FINE,
+    });
   }
   return falls;
 }
@@ -243,19 +247,7 @@ const smoothstep = (from: number, to: number, value: number) => {
   return t * t * (3 - 2 * t);
 };
 
-function nearestTo(points: LipPoint[], x: number, y: number): { point: LipPoint; distance: number } {
-  let point = points[0];
-  let best = Infinity;
-  for (const candidate of points) {
-    const squared = (x - candidate.i / TERRAIN_FINE) ** 2 + (y - candidate.j / TERRAIN_FINE) ** 2;
-    if (squared < best) {
-      best = squared;
-      point = candidate;
-    }
-  }
-  return { point, distance: Math.sqrt(best) };
-}
-
+/** O campo da queda. */
 export function fallField(fall: Waterfall): FallField {
   const { lip, rim, wet } = fall;
   const mean = (axis: "dx" | "dy") => lip.reduce((sum, point) => sum + point[axis], 0) / lip.length;
@@ -265,32 +257,70 @@ export function fallField(fall: Waterfall): FallField {
   const row = Math.floor(Math.min(...lip.map((point) => point.j)) / TERRAIN_FINE - FIELD_BELOW);
   const cols = Math.ceil(Math.max(...lip.map((point) => point.i)) / TERRAIN_FINE + FIELD_BELOW) - col;
   const rows = Math.ceil(Math.max(...lip.map((point) => point.j)) / TERRAIN_FINE + FIELD_BELOW) - row;
-  const width = cols * FIELD_PER_CELL;
-  const height = rows * FIELD_PER_CELL;
+  const perCell = fieldScale({ col, row, cols, rows }, FIELD_PER_CELL, FALL_FIELD_MAX_SIDE);
+  const width = Math.floor(cols * perCell);
+  const height = Math.floor(rows * perCell);
+  const cellX = (x: number) => col + ((x + 0.5) * cols) / width;
+  const cellY = (y: number) => row + ((y + 0.5) * rows) / height;
   const distances = new Float32Array(width * height);
   const strengths = new Float32Array(width * height);
   const sides = new Float32Array(width * height);
   const data = new Float32Array(width * height * 4);
+  // O ponto da beira mais perto de cada ponto do campo, até FIELD_BELOW casas (-1 = nenhum). Cada ponto da beira marca
+  // só a vizinhança dele: o tempo não cresce com o tamanho da beira vezes o do campo.
+  const nearestIn = (points: LipPoint[]) => {
+    const index = new Int32Array(width * height).fill(-1);
+    const squared = new Float32Array(width * height).fill(FIELD_BELOW * FIELD_BELOW);
+    points.forEach((point, order) => {
+      const pointX = point.i / TERRAIN_FINE;
+      const pointY = point.j / TERRAIN_FINE;
+      const top = Math.max(0, Math.floor((pointY - FIELD_BELOW - row) * perCell));
+      const bottom = Math.min(height - 1, Math.ceil((pointY + FIELD_BELOW - row) * perCell));
+      const left = Math.max(0, Math.floor((pointX - FIELD_BELOW - col) * perCell));
+      const right = Math.min(width - 1, Math.ceil((pointX + FIELD_BELOW - col) * perCell));
+      for (let y = top; y <= bottom; y++) {
+        const awayY = cellY(y) - pointY;
+        for (let x = left; x <= right; x++) {
+          const awayX = cellX(x) - pointX;
+          const away = awayX * awayX + awayY * awayY;
+          const at = y * width + x;
+          if (away >= squared[at]) continue;
+          squared[at] = away;
+          index[at] = order;
+        }
+      }
+    });
+    return { index, squared };
+  };
+  const nearRim = nearestIn(rim);
+  const nearWet = nearestIn(wet);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const mapX = col + (x + 0.5) / FIELD_PER_CELL;
-      const mapY = row + (y + 0.5) / FIELD_PER_CELL;
-      const edge = nearestTo(rim, mapX, mapY);
-      const source = nearestTo(wet, mapX, mapY);
-      const sourceX = source.point.i / TERRAIN_FINE;
-      const sourceY = source.point.j / TERRAIN_FINE;
+      const index = y * width + x;
+      distances[index] = FIELD_BELOW;
+      sides[index] = -FOAM_SPREAD;
+      // longe da queda: força zero, não se desenha
+      if (nearRim.index[index] < 0 || nearWet.index[index] < 0) continue;
+      const edge = rim[nearRim.index[index]];
+      const source = wet[nearWet.index[index]];
+      const mapX = cellX(x);
+      const mapY = cellY(y);
+      const edgeDistance = Math.sqrt(nearRim.squared[index]);
+      const sourceX = source.i / TERRAIN_FINE;
+      const sourceY = source.j / TERRAIN_FINE;
       let side = SIDE_REACH;
       for (const end of ends) {
         if (Math.hypot(sourceX - end.x, sourceY - end.y) < SIDE_REACH) side = Math.min(side, (end.x - mapX) * end.outX + (end.y - mapY) * end.outY);
       }
-      const forward = (mapX - edge.point.i / TERRAIN_FINE) * edge.point.dx + (mapY - edge.point.j / TERRAIN_FINE) * edge.point.dy;
+      const forward = (mapX - edge.i / TERRAIN_FINE) * edge.dx + (mapY - edge.j / TERRAIN_FINE) * edge.dy;
       const reach =
-        forward < 0 ? 1 - smoothstep(FIELD_ABOVE * 0.6, FIELD_ABOVE, edge.distance) : 1 - smoothstep(FIELD_BELOW * 0.7, FIELD_BELOW * 0.95, source.distance);
-      const index = y * width + x;
-      distances[index] = forward < 0 ? -edge.distance : edge.distance;
+        forward < 0
+          ? 1 - smoothstep(FIELD_ABOVE * 0.6, FIELD_ABOVE, edgeDistance)
+          : 1 - smoothstep(FIELD_BELOW * 0.7, FIELD_BELOW * 0.95, Math.sqrt(nearWet.squared[index]));
+      distances[index] = forward < 0 ? -edgeDistance : edgeDistance;
       strengths[index] = reach * smoothstep(-FOAM_SPREAD, -FOAM_SPREAD * 0.5, side);
       sides[index] = side;
-      data[index * 4 + 2] = source.point.drop;
+      data[index * 4 + 2] = source.drop;
     }
   }
   // tira os degraus da grade fina da beira (a direção da queda sai da inclinação deste campo)

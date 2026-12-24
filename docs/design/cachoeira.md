@@ -1,6 +1,6 @@
 # Cachoeira (B-79)
 
-**Status:** segunda versão do desenho (2026-12-23), esperando a aprovação do dono. Nada no app ainda. Na primeira, o dono pediu um visual entre o *Véu* e o *Forte* e apontou duas falhas: a queda terminava num corte reto e, no mar, se abria por cima da rocha.
+**Status:** segunda versão do desenho (2026-12-23), aprovada pelo dono no mesmo dia. No app, só a regra; o mapa ainda não desenha a queda. Na primeira, o dono pediu um visual entre o *Véu* e o *Forte* e apontou duas falhas: a queda terminava num corte reto e, no mar, se abria por cima da rocha.
 
 Hoje a rocha do penhasco é desenhada por cima da água, e o rio aparece cortado. O desenho faz a água cair pela face da escarpa e abrir espuma embaixo.
 
@@ -61,7 +61,7 @@ Notebook com placa integrada AMD Radeon, tela de 1440 × 1100 (escala 1,25), vis
 
 ## Fases
 
-1. **Regra:** `shared/src/waterfall.ts`, a partir de `cachoeira-regra.ts`, com testes para cada linha da tabela.
+1. **Regra (feita, 2026-12-23):** `shared/src/waterfall.ts`, com os testes em `server/test/waterfall.test.ts`. A página de teste já usa essa.
 2. **Mapa:** passo novo depois do relevo e antes de navios e pontes, conta no Worker, cena `rpgDev.cena("cachoeira")`, espera na foto da cena, *Reduzir efeitos*, hexagonal em tela, medição no app antes e depois.
 3. **MCP e documentos:** planta e resumo da IA dizem onde há queda; sai do guia o aviso de que não existe cachoeira; `mcp.md`, `agua.md` e `relevo.md`.
 
@@ -77,7 +77,7 @@ Notebook com placa integrada AMD Radeon, tela de 1440 × 1100 (escala 1,25), vis
 
 | O quê | Onde |
 |---|---|
-| Regra e campo (`findWaterfalls`, `fallField`) | `docs/design/cachoeira-regra.ts` → `shared/src/waterfall.ts` |
+| Regra e campo (`findWaterfalls`, `fallField`) | `shared/src/waterfall.ts` (feito) |
 | Shader | `docs/design/cachoeira-glsl.ts` → `client/src/map/ground/fallShader.ts` |
 | Passo e textura de ruído (`FallPass`, `noiseTexture` em `cachoeira-teste.ts`) | `client/src/map/ground/fallPass.ts`, chamado em `GroundRenderer.render()` depois do relevo |
 | Distância da margem | textura assada da água, canal azul (`water.bakedImages.data`) |
