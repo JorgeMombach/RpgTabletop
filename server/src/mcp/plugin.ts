@@ -22,7 +22,7 @@ Monte uma cena no Jamal's Tabletop com as ferramentas do servidor MCP \`mesa\`, 
 
 Pedido do mestre: $ARGUMENTS
 
-1. Se as ferramentas não estiverem disponíveis ou a conexão falhar, não monte nada de outro jeito. Peça ao mestre para abrir o app, ligar a conexão em Configurações > Conectar uma IA e reconectar o servidor em \`/mcp\`. Se ele trocou a chave, é \`/reload-plugins\`.
+1. Se as ferramentas não estiverem disponíveis ou a conexão falhar, não monte nada de outro jeito. Peça ao mestre para abrir o app, ligar a conexão em Configurações > Sua IA e reconectar o servidor em \`/mcp\`. Se ele trocou a chave, é \`/reload-plugins\`.
 2. Leia \`guide\` com topic \`interview\` e siga o roteiro.
 3. Se o pedido estiver vazio e não houver imagem anexada, comece perguntando como é a cena.
 `;

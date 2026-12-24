@@ -18,7 +18,7 @@ declare const __SNAPSHOT__: Record<string, unknown> | undefined;
 const SNAPSHOT: Record<string, unknown> = typeof __SNAPSHOT__ === "undefined" ? {} : __SNAPSHOT__;
 
 const PROTOCOL_VERSION_META = "io.modelcontextprotocol/protocolVersion";
-const CLOSED = "O Jamal's Tabletop não respondeu. Peça ao mestre para abrir o app e ligar a conexão em Configurações > Conectar uma IA; depois tente de novo.";
+const CLOSED = "O Jamal's Tabletop não respondeu. Peça ao mestre para abrir o app e ligar a conexão em Configurações > Sua IA; depois tente de novo.";
 const METHOD_NOT_FOUND = -32601;
 const NOT_CONNECTED = -32000;
 

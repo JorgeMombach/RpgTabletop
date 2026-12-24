@@ -316,7 +316,7 @@ describe("Extensão do Claude Desktop", () => {
     assert.ok(tools.some((tool) => tool.name === "create_scene"));
     const closed = await client.callTool({ name: "list_scenes", arguments: {} });
     assert.ok(closed.isError);
-    assert.match(textOf(closed), /Conectar uma IA/);
+    assert.match(textOf(closed), /Configurações > Sua IA/);
 
     const table = newTable();
     const control = createMcpControl(table, { port: await freePort(), host: "127.0.0.1", key: null, memory: fileMemory(saved) });
