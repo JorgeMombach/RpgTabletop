@@ -8,7 +8,7 @@
   - **Alcance:** só as camadas do mapa, em cenas que a IA criou ou copiou, nunca em combate. Abrir a cena continua sendo do mestre. Nenhum dado de jogador, combatente ou diário sai pelas ferramentas.
   - **Caminho:** cada ferramenta vira as ações normais, com a validação de sempre, rodadas numa cópia da cena. Ou entram todas, ou nenhuma, e cada chamada pode ser desfeita.
   - **Imagem:** a IA confere por um resumo e uma planta em PNG feita no servidor. A mesma imagem é a prévia do mestre, na conversa do programa de IA dele; o app não ganha janela.
-- **Exceção ao ADR-04:** o app do mestre guarda na pasta dele a chave da IA e se o MCP está ligado. Nada da partida.
+- **Exceção ao ADR-04:** o app do mestre guarda na pasta dele a chave da IA, se o MCP está ligado e o plugin do Claude Code, que leva a chave. Nada da partida.
 - **Alternativas:**
   - Programa à parte pelo Socket.IO: pede Node e a chave de mestre, e montaria a cena na frente dos jogadores.
   - Uma ferramenta por ação: mais de 100, com formatos feitos para o mouse; no protótipo, um rio pedido assim virou uma fila de poças.

@@ -717,6 +717,9 @@ export type ClientToServerEvents = ActionEvents & {
 };
 
 /** A conexão com a IA do mestre (MCP, ADR-29). */
+/** Nome do plugin do Claude Code, que aparece no comando de instalar e no atalho. */
+export const CLAUDE_CODE_PLUGIN = "jamals-tabletop";
+
 export interface McpStatus {
   on: boolean;
   /** Endereço nesta máquina: a IA tem que rodar no mesmo computador do servidor. */
@@ -727,6 +730,8 @@ export interface McpStatus {
   fixedKey: boolean;
   /** A chave e o ligado/desligado continuam valendo na próxima vez que abrir. */
   kept: boolean;
+  /** Pasta do plugin do Claude Code, já com a chave (só no app do mestre). */
+  pluginFolder?: string;
   /** Estava ligada, mas não abriu. */
   problem?: ActionFailure;
 }

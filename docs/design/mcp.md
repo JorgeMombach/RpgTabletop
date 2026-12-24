@@ -218,7 +218,12 @@ O que se instala é só a conexão:
 
 - **Tela *Conectar uma IA*** nas configurações do mestre: liga, desliga, troca a chave e copia a configuração pronta de cada cliente. A chave é mostrada só ali, e só para o mestre.
 - **Extensão `.mcpb` para o Claude Desktop**, junto dos arquivos da versão: uma ponte pequena entre o Claude Desktop e a porta local. O Claude Desktop já traz o Node, então o mestre arrasta o arquivo e confirma. Ela lê porta e chave da pasta do app (`ia.json`) a cada pedido, então trocar a chave não pede reinstalar. Como o Claude Desktop costuma abrir antes do app, a ponte leva uma cópia da apresentação e da lista de ferramentas: aparece como conectada e só avisa, na hora de montar, que falta abrir o app. É gerada no build e baixada pela própria tela, sempre na versão do app. Testada como processo separado, com o cliente oficial; **a instalação no Claude Desktop ainda não foi testada.**
-- **Plugin do Claude Code**, com a conexão e um atalho `/montar-cena`: opcional, por último.
+- **Plugin do Claude Code**, com a conexão e o atalho `/jamals-tabletop:montar-cena`. O app do mestre grava a pasta `claude-code` ao lado do `ia.json` (`mcp/plugin.ts`), e a tela dá dois comandos: um registra a pasta, o outro instala. O Claude Code lê a pasta no próprio lugar, sem cópia, então chave trocada e versão nova do app valem na conversa seguinte, sem reinstalar. O atalho só aponta para o `guide`: o roteiro continua num lugar só.
+  - *Por que não baixar do app:* o Claude Code recusa pacote vindo de `localhost`. *Por que não pelo GitHub:* a chave teria de ser colada à mão. *Por que não a ponte do `.mcpb`:* ela precisa de Node, que nem todo usuário do Claude Code tem.
+  - Sem o app do mestre (Docker, linha de comando) ou com `MCP_KEY`, a tela dá o comando `claude mcp add`, com a chave.
+  - Limite: com o app fechado ao começar a conversa, é preciso reconectar em `/mcp` depois de abri-lo.
+
+**A chave na tela:** aparece como `••••`, com um botão para mostrar, porque a tela do mestre costuma estar numa chamada ou live. *Copiar* leva a chave de verdade. Ela não expira: muda só em *Trocar a chave*, para não obrigar a configurar o programa a cada abertura.
 
 ## 8. Dependências e peso
 
@@ -316,7 +321,7 @@ Todas na 2.20 (decisão do dono), com parada para ele validar entre uma e outra.
 | 3 | Usar sem terminal: tela *Conectar uma IA*, prévia na conversa (MCP Apps e link), `.mcpb`, README, roteiro ajustado com uma IA real (inclui foto de inspiração) | G |
 | 4 (feita) | O resto da criação: paredes, portas, janelas, cômodos, escadas, pontes, navios, baús, efeitos | M |
 | 5 (feita) | Desenho de verdade: foto da cena na prévia da conversa | M |
-| 6 | Plugin do Claude Code com o atalho de criar cena | P |
+| 6 (feita) | Plugin do Claude Code com o atalho de criar cena | P |
 
 **Fora da 2.20:** cachoeira desenhada (item próprio, B-79), mexer na partida em jogo, monstros e o mapa do mundo pelo MCP.
 

@@ -1177,6 +1177,8 @@ export const es: Partial<Messages> = {
   "ai.program": "¿Qué programa usas?",
   "ai.otherProgram": "Otro",
   "ai.stepTerminal": "Copia el comando y ejecútalo una vez en la terminal.",
+  "ai.stepPlugin":
+    "Copia los comandos y ejecútalos una vez en la terminal. Después, en una conversación nueva de Claude Code, escribe {shortcut} y describe la escena.",
   "ai.stepFile": "Copia el texto y pégalo en el archivo {file}. Si ya tiene otros servidores, agrega este a los que están ahí. Después, reinicia el programa.",
   "ai.stepDesktop": "Descarga la extensión y abre el archivo: Claude Desktop pregunta si quieres instalarla. Encuentra la clave sola.",
   "ai.stepDesktopOnly": "Funciona con la app del máster. Si abriste la mesa con Docker o por la línea de comandos, usa otro programa de la lista.",
@@ -1185,6 +1187,7 @@ export const es: Partial<Messages> = {
   "ai.copy": "Copiar",
   "ai.copied": "Copiado",
   "ai.secret": "El texto copiado lleva tu clave: no se lo envíes a nadie.",
+  "ai.noSecret": "Los comandos no llevan la clave: el plugin ya la trae.",
   "ai.showKey": "Mostrar la clave",
   "ai.hideKey": "Ocultar la clave",
   "ai.browserNo": "Claude y ChatGPT abiertos en el navegador no funcionan: no llegan a esta computadora.",
@@ -1193,7 +1196,7 @@ export const es: Partial<Messages> = {
   "ai.newKey": "Cambiar la clave",
   "ai.newKeyTitle": "¿Cambiar la clave de la IA?",
   "ai.newKeyText":
-    "La clave actual deja de funcionar en el momento. Tendrás que configurar de nuevo los programas conectados, menos la extensión de Claude Desktop.",
+    "La clave actual deja de funcionar en el momento. Tendrás que configurar de nuevo los programas conectados, menos la extensión de Claude Desktop y el plugin de Claude Code (en ese, abre una conversación nueva).",
   "ai.newKeyDone": "Clave cambiada.",
   "ai.fixedKey": "La clave viene de la configuración del servidor (MCP_KEY).",
   "ai.elsewhere": "Estás en otro dispositivo: la IA tiene que ejecutarse en la computadora donde está abierta la mesa.",

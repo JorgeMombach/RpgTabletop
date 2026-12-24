@@ -47,6 +47,7 @@ export function createMcpControl(table: McpTable, settings: McpSettings): McpCon
       key: running && key,
       fixedKey: settings.key !== null,
       kept: settings.memory !== undefined,
+      ...(settings.memory && settings.key === null && { pluginFolder: settings.memory.pluginFolder }),
       ...(problem && { problem: failure(problem) }),
     };
   }
@@ -81,6 +82,8 @@ export function createMcpControl(table: McpTable, settings: McpSettings): McpCon
   return {
     start: () =>
       inTurn(async () => {
+        // o plugin acompanha a versão do app e a porta de agora
+        if (saved) remember(saved.on);
         if (settings.key === null && !saved?.on) return;
         await open().catch((err: unknown) => {
           if (!(err instanceof ActionError)) throw err;

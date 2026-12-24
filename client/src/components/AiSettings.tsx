@@ -77,7 +77,7 @@ export function AiSettings() {
             allowDeselect={false}
             comboboxProps={{ withinPortal: true }}
           />
-          <SetupSteps setup={aiSetup(shown, status.address, status.key)} secret={status.key} masterApp={status.kept} />
+          <SetupSteps setup={aiSetup(shown, status, status.key)} secret={status.key} masterApp={status.kept} />
           <Text size="xs" c="dimmed">
             {t("ai.browserNo")}
           </Text>
@@ -119,7 +119,15 @@ function SetupSteps({ setup, secret, masterApp }: { setup: AiSetup; secret: stri
       </Stack>
     );
   }
-  const step = setup.how === "terminal" ? t("ai.stepTerminal") : setup.how === "file" ? t("ai.stepFile", { file: setup.file }) : t("ai.stepOther");
+  const hasKey = setup.text.includes(secret);
+  const step =
+    setup.how === "plugin"
+      ? t("ai.stepPlugin", { shortcut: setup.shortcut })
+      : setup.how === "terminal"
+        ? t("ai.stepTerminal")
+        : setup.how === "file"
+          ? t("ai.stepFile", { file: setup.file })
+          : t("ai.stepOther");
   return (
     <Stack gap="xs">
       <Text size="sm">{step}</Text>
@@ -128,19 +136,21 @@ function SetupSteps({ setup, secret, masterApp }: { setup: AiSetup; secret: stri
       </Code>
       <Group justify="space-between" wrap="nowrap">
         <Text size="xs" c="dimmed">
-          {t("ai.secret")}
+          {t(hasKey ? "ai.secret" : "ai.noSecret")}
         </Text>
-        <Tooltip label={t(keyShown ? "ai.hideKey" : "ai.showKey")}>
-          <ActionIcon
-            style={{ flex: "none" }}
-            variant="default"
-            size="lg"
-            aria-label={t(keyShown ? "ai.hideKey" : "ai.showKey")}
-            onClick={() => setKeyShown(!keyShown)}
-          >
-            {keyShown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
-          </ActionIcon>
-        </Tooltip>
+        {hasKey && (
+          <Tooltip label={t(keyShown ? "ai.hideKey" : "ai.showKey")}>
+            <ActionIcon
+              style={{ flex: "none" }}
+              variant="default"
+              size="lg"
+              aria-label={t(keyShown ? "ai.hideKey" : "ai.showKey")}
+              onClick={() => setKeyShown(!keyShown)}
+            >
+              {keyShown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+            </ActionIcon>
+          </Tooltip>
+        )}
         <CopyButton value={setup.text} timeout={1500}>
           {({ copied, copy }) => (
             <Button style={{ flex: "none" }} variant={copied ? "light" : "filled"} color={copied ? "copper" : undefined} onClick={copy}>

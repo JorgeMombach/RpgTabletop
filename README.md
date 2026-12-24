@@ -92,17 +92,17 @@ Se você usa um programa de IA no computador (Claude, Codex, Copilot no VS Code,
 
 1. No app, abra **Configurações** (engrenagem no topo) e vá em **Sua IA**.
 2. Ligue **Aceitar a conexão da minha IA** e escolha o programa que você usa.
-3. Siga o passo que aparece: no **Claude Desktop**, baixar a extensão e abrir o arquivo; nos outros, copiar um comando ou um trecho de configuração.
+3. Siga o passo que aparece: no **Claude Desktop**, baixar a extensão e abrir o arquivo; no **Claude Code**, rodar dois comandos e depois pedir a cena com `/jamals-tabletop:montar-cena`; nos outros, copiar um trecho de configuração.
 
 O que saber antes:
 
 - A IA só mexe em cenas que ela mesma criou ou copiou, nunca durante um combate. Ela não vê jogadores, personagens nem o diário.
 - O programa de IA precisa rodar **no mesmo computador** do app. Claude e ChatGPT abertos no navegador não funcionam.
 - O uso é por conta do seu plano no programa de IA.
-- A configuração leva uma chave só sua. Se ela vazar, use **Trocar a chave** na mesma tela: a antiga para de valer na hora.
+- A configuração leva uma chave só sua, que aparece escondida na tela e não expira. Se ela vazar, use **Trocar a chave** na mesma tela: a antiga para de valer na hora.
 - A prévia mostra o mapa como ele fica na mesa, se o app estiver aberto com você dentro como mestre (pode ficar minimizado), e uma planta simplificada, com as casas numeradas. A primeira pode levar meio minuto; as outras, poucos segundos. Em combate, só a planta. Se o seu programa não mostrar a imagem, peça o link da prévia e abra no navegador.
 
-No Docker ou pela linha de comando, defina `MCP_KEY` (veja *Opções*); a extensão do Claude Desktop só funciona com o app do mestre.
+No Docker ou pela linha de comando, defina `MCP_KEY` (veja *Opções*); a extensão do Claude Desktop e o plugin do Claude Code só funcionam com o app do mestre.
 
 ## Opções
 

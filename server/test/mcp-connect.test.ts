@@ -7,7 +7,7 @@ import { after, before, describe, it } from "node:test";
 import { inflateRawSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import type { McpStatus, McpStatusResult } from "@rpg/shared";
+import { CLAUDE_CODE_PLUGIN, type McpStatus, type McpStatusResult } from "@rpg/shared";
 import { AI_PROGRAMS, aiSetup, hideKey } from "../../client/src/aiPrograms";
 import { listenOnce, portOf } from "../src/listen";
 import { createMcpControl, type McpControl } from "../src/mcp/control";
@@ -205,6 +205,63 @@ describe("Prévia na conversa", () => {
   });
 });
 
+describe("Plugin do Claude Code", () => {
+  const memory = fileMemory(path.join(folder, "plugin", "ia.json"));
+  const read = (name: string) => readFileSync(path.join(memory.pluginFolder, name), "utf8");
+  const connection = () => {
+    const { mcpServers }: { mcpServers: { mesa: { type: string; url: string; headers: { Authorization: string } } } } = JSON.parse(read("plugin/.mcp.json"));
+    return mcpServers.mesa;
+  };
+
+  it("nasce ao ligar, com o endereço e a chave; trocar a chave regrava", async () => {
+    const control = createMcpControl(newTable(), { port: await freePort(), host: "127.0.0.1", key: null, memory });
+    const on = await control.setOn(true);
+    assert.equal(on.pluginFolder, memory.pluginFolder);
+    assert.deepEqual(connection(), { type: "http", url: on.address, headers: { Authorization: `Bearer ${on.key}` } });
+    const fresh = await control.newKey();
+    assert.equal(connection().headers.Authorization, `Bearer ${fresh.key}`);
+    await control.close();
+  });
+
+  it("o catálogo aponta para o plugin, e o atalho manda ler o roteiro do app", () => {
+    const catalog: { name: string; plugins: { name: string; source: string }[] } = JSON.parse(read(".claude-plugin/marketplace.json"));
+    const [entry] = catalog.plugins;
+    const plugin: { name: string } = JSON.parse(read(path.join(entry.source, ".claude-plugin/plugin.json")));
+    assert.deepEqual([catalog.name, entry.name, plugin.name], [CLAUDE_CODE_PLUGIN, CLAUDE_CODE_PLUGIN, CLAUDE_CODE_PLUGIN]);
+    const shortcut = read("plugin/skills/montar-cena/SKILL.md");
+    assert.match(shortcut, /^---\n[^]*disable-model-invocation: true\n---\n/);
+    assert.match(shortcut, /`guide` com topic `interview`[^]*/);
+    assert.ok(shortcut.includes("$ARGUMENTS"));
+  });
+
+  it("abrir o app regrava o plugin (versão ou porta nova), mesmo com a conexão desligada", async () => {
+    const saved = memory.load();
+    assert.ok(saved);
+    memory.save({ ...saved, on: false });
+    const port = await freePort();
+    const control = createMcpControl(newTable(), { port, host: "127.0.0.1", key: null, memory });
+    await control.start();
+    assert.equal(control.status().on, false);
+    assert.equal(connection().url, `http://127.0.0.1:${port}/mcp`);
+    await control.close();
+  });
+
+  it("sem o app do mestre ou com MCP_KEY, não há plugin: a tela dá o comando com a chave", () => {
+    const settings = { port: 3939, host: "127.0.0.1" };
+    const withoutApp = createMcpControl(newTable(), { ...settings, key: null }).status();
+    const fixed = createMcpControl(newTable(), { ...settings, key: "chave-fixa-de-teste", memory }).status();
+    assert.deepEqual([withoutApp.pluginFolder, fixed.pluginFolder], [undefined, undefined]);
+    assert.equal(aiSetup("claudeCode", withoutApp, "chave-de-teste-123").how, "terminal");
+  });
+
+  it("na tela, os comandos de instalar não levam a chave", () => {
+    const setup = aiSetup("claudeCode", { address: "http://127.0.0.1:3939/mcp", pluginFolder: "C:\\Jamal's Tabletop\\claude-code" }, "chave-de-teste-123");
+    assert.ok(setup.how === "plugin");
+    assert.ok(setup.text.includes('"C:\\Jamal\'s Tabletop\\claude-code"') && !setup.text.includes("chave-de-teste-123"));
+    assert.equal(setup.shortcut, "/jamals-tabletop:montar-cena");
+  });
+});
+
 describe("Extensão do Claude Desktop", () => {
   const packed = path.join(folder, "extensao.mcpb");
   const bridge = path.join(folder, "bridge.cjs");
@@ -288,7 +345,7 @@ describe("Extensão do Claude Desktop", () => {
 describe("Configuração pronta de cada programa", () => {
   it("leva o endereço e a chave; a do Claude Desktop não precisa deles", () => {
     for (const program of AI_PROGRAMS) {
-      const setup = aiSetup(program, "http://127.0.0.1:3939/mcp", "chave-de-teste-123");
+      const setup = aiSetup(program, { address: "http://127.0.0.1:3939/mcp" }, "chave-de-teste-123");
       if (setup.how === "extension") continue;
       assert.ok(setup.text.includes("http://127.0.0.1:3939/mcp") && setup.text.includes("Bearer chave-de-teste-123"), program);
       assert.ok(!hideKey(setup.text, "chave-de-teste-123").includes("chave-de-teste-123"), `${program}: a chave fica escondida na tela`);
