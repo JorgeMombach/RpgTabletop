@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.21.0] - 2026-12-24
+
 ### Corrigido
 
 - **Miniaturas do *Construir* demoravam a aparecer.** O painel que você abre agora passa na frente do preparo dos outros, e cada miniatura aparece assim que fica pronta. As da *Casa* ficam guardadas entre aberturas do app, como as dos outros painéis: depois da primeira vez, aparecem na hora.
@@ -677,7 +679,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...HEAD
+[2.21.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...v2.19.0
 [2.18.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.0...v2.18.1
