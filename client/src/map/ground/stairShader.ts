@@ -205,10 +205,17 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
   // e um pouco de desnível não vira barranco (senão a faixa de terra escura comia a madeira ao longo da escada toda)
   bool softBank = mode == 0 && groundSoft(outside) >= 0.5;
   float wallW = mode == 2 ? min(cut * STAIR_WALL, 0.1) : softBank ? min(max(cut - SOFT_BANK_FREE, 0.0) * STAIR_WALL, SOFT_BANK_MAX) : cut * STAIR_WALL;
-  if (cut > 0.04 && edge < wallW) {
+  bool inCut = cut > 0.04 && edge < wallW;
+  float railW = isWood ? 0.09 : 0.13;
+  bool onRail = edge < railW, landing = tl <= 0.0;
+  // grão da pedra e do barranco e madeira: cada parte só escolhe onde ler, e a conta aparece uma vez no programa (o
+  // Direct3D copia a função em cada chamada, e cada cópia do fbm custa na compilação; B-80)
+  float grain = 0.0;
+  if (inCut || !isWood) grain = fbm(c * (inCut ? 6.0 : onRail ? 8.0 : 9.0));
+  if (inCut) {
     float t = edge / wallW;
     if (mode == 0 && !softBank) col = rockAt(c, hs + t);
-    else if (mode == 0) col = mix(vec3(0.33, 0.42, 0.19), vec3(0.42, 0.32, 0.21) * (0.85 + 0.25 * fbm(c * 6.0)), smoothstep(0.0, 0.45, t));
+    else if (mode == 0) col = mix(vec3(0.33, 0.42, 0.19), vec3(0.42, 0.32, 0.21) * (0.85 + 0.25 * grain), smoothstep(0.0, 0.45, t));
     else {
       vec2 b = vec2(L.u / 0.4 + floor(t * cut * 7.0) * 0.5, t * cut * 7.0);
       col = stoneCol(floor(b) + 11.0) * joint(min(min(fract(b.x), 1.0 - fract(b.x)) * 0.4, min(fract(b.y), 1.0 - fract(b.y)) * 0.14), 0.05);
@@ -216,35 +223,44 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
     col *= mix(1.0, softBank ? 0.86 : 0.72, t);
     return col * relativeShade(vec3(-sideOut * 1.3, 0.6)) * dark;
   }
+  float boards = max(1.0, floor(tl / 0.24));   // tábuas por degrau
+  vec3 planks = vec3(0.0);
+  if (isWood) {
+    vec2 plankAt = vec2(L.v, L.u); float plankId, plankBase;
+    if (onRail) { plankAt = vec2(L.u, L.v * 3.0); plankId = 99.0; plankBase = 3.0; }
+    else if (landing) { plankId = floor(L.u / 0.22) + float(s) * 7.0; plankBase = 4.0; }
+    else { plankId = k * 3.0 + floor(f * boards) + float(s) * 17.0; plankBase = 5.0; }
+    planks = wood(plankAt, plankId, plankBase);
+  }
   // mureta (pedra) ou corrimão com postes (madeira) nas bordas
-  float railW = isWood ? 0.09 : 0.13;
-  if (edge < railW) {
+  if (onRail) {
     if (isWood) {
       bool post = fract((L.u + 0.2) / 0.9) < 0.12;
-      col = wood(vec2(L.u, L.v * 3.0), 99.0, 3.0) * (post ? 1.05 : 0.85);
+      col = planks * (post ? 1.05 : 0.85);
       n = vec3(sideOut * (edge < railW * 0.5 ? 0.7 : -0.4), 1.0);
     } else {
       float bx = L.u / 0.42;
-      col = stoneCol(vec2(floor(bx), 5.0 + float(s))) * (0.92 + 0.14 * fbm(c * 8.0)) * 1.06;
+      col = stoneCol(vec2(floor(bx), 5.0 + float(s))) * (0.92 + 0.14 * grain) * 1.06;
       col *= joint(min(fract(bx), 1.0 - fract(bx)) * 0.42, 0.025);
       n = vec3(sideOut * (edge < railW * 0.5 ? 0.8 : -0.4), 1.0);
     }
     col *= (1.0 - 0.22 * LEGIBLE) * mix(1.0 - 0.6 * LEGIBLE, 1.0, smoothstep(0.0, 0.035, edge));
     return col * relativeShade(n) * (1.0 + 0.1 * rel * (mode == 1 || mode == 3 ? 1.0 : 0.0)) * dark;
   }
-  if (tl <= 0.0) {
+  // piso um pouco irregular (só para a luz)
+  vec2 rough = vec2(noise(c * 9.0) - 0.5, noise(c * 9.0 + 4.0) - 0.5);
+  if (landing) {
     // patamar: lajes (pedra) ou tábuas atravessadas (madeira)
     if (isWood) {
-      float id = floor(L.u / 0.22);
       float t = fract(L.u / 0.22);
-      col = wood(vec2(L.v, L.u), id + float(s) * 7.0, 4.0) * mix(0.7, 1.0, mix(1.0, smoothstep(0.0, 0.08, min(t, 1.0 - t)), detail(5.0)));
+      col = planks * mix(0.7, 1.0, mix(1.0, smoothstep(0.0, 0.08, min(t, 1.0 - t)), detail(5.0)));
     } else {
       float row = floor(L.u / 0.5);
       vec2 b = vec2((L.v + hash(vec2(row, 4.0)) * 0.5) / 0.55, L.u / 0.5);
-      col = stoneCol(floor(b) + float(s) * 3.0) * (0.92 + 0.12 * fbm(c * 9.0));
+      col = stoneCol(floor(b) + float(s) * 3.0) * (0.92 + 0.12 * grain);
       col *= joint(min(min(fract(b.x), 1.0 - fract(b.x)) * 0.55, min(fract(b.y), 1.0 - fract(b.y)) * 0.5), 0.03);
     }
-    n = vec3((noise(c * 9.0) - 0.5) * 0.25, (noise(c * 9.0 + 4.0) - 0.5) * 0.25, 1.0);
+    n = vec3(rough * 0.25, 1.0);
     return col * relativeShade(n) * (1.0 - 0.16 * LEGIBLE) * climbTone(rel) * dark;
   }
   // degrau: piso, espelho do lado de baixo (largura de face), nariz claro e sombra na base do espelho
@@ -253,18 +269,16 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
   float riser = rising ? smoothstep(1.0 - rw - 0.03, 1.0 - rw, f) : 1.0 - smoothstep(rw, rw + 0.03, f);
   vec3 tread;
   if (isWood) {
-    float boards = max(1.0, floor(tl / 0.24));
-    float b = floor(f * boards), t = fract(f * boards);
-    tread = wood(vec2(L.v, L.u), k * 3.0 + b + float(s) * 17.0, 5.0);
-    tread *= mix(0.75, 1.0, mix(1.0, smoothstep(0.0, 0.02, min(t, 1.0 - t) * tl / boards), detail(8.0)));
+    float t = fract(f * boards);
+    tread = planks * mix(0.75, 1.0, mix(1.0, smoothstep(0.0, 0.02, min(t, 1.0 - t) * tl / boards), detail(8.0)));
   } else {
     float split = (hash(vec2(k, 3.0 + float(s))) - 0.5) * 0.6 * halfW;
-    tread = stoneCol(vec2(k + float(s) * 31.0, L.v > split ? 1.0 : 0.0)) * (0.9 + 0.14 * fbm(c * 9.0));
+    tread = stoneCol(vec2(k + float(s) * 31.0, L.v > split ? 1.0 : 0.0)) * (0.9 + 0.14 * grain);
     tread *= joint(abs(L.v - split), 0.03);
     tread *= 1.0 + 0.06 * (1.0 - smoothstep(0.0, halfW, abs(L.v)));   // gasto no meio
   }
   vec3 lowDir = vec3(rising ? -along : along, 0.0);
-  vec3 treadLit = tread * relativeShade(vec3((noise(c * 9.0) - 0.5) * 0.2, (noise(c * 9.0 + 4.0) - 0.5) * 0.2, 1.0));
+  vec3 treadLit = tread * relativeShade(vec3(rough * 0.2, 1.0));
   vec3 riserLit = mix(tread * 0.9 * relativeShade(lowDir * 1.3 + vec3(0, 0, 0.6)), treadLit * 0.7, 0.35);
   col = mix(treadLit, riserLit, riser);
   float nw = min(0.25, 0.025 / tl);
@@ -283,6 +297,12 @@ vec3 drawPathStair(int s, Local L, vec2 c) {
   if (mode == 2 && L.u > len - 0.3) return mix(col, vec3(0.02), smoothstep(len - 0.3, len - 0.05, L.u));
   return col;
 }
+/** O que a escada mostra no ponto. */
+const int PART_NONE = 0;
+const int PART_STAIR = 1;
+const int PART_HATCH_END = 2;   // moldura do fim da que desce
+const int PART_WELL = 3;        // alvenaria em volta do poço
+const int PART_FACE = 4;        // lateral construída
 
 void main() {
   vec2 c = screenCell();
@@ -313,9 +333,12 @@ void main() {
     if (out_ > 0.0 && out_ < 0.25 && L.u >= 0.0 && L.u <= A.w && abs(rampAt(s, L.u) - hg) < liftFree + 0.12) contact = max(contact, pow(1.0 - out_ / 0.25, 2.0));
   }
   float dark = clamp(0.45 * shade + 0.3 * contact * (1.0 - shade), 0.0, 0.8);
-  vec3 color = vec3(0.0);
-  float alpha = dark;
-  // lateral construída, moldura do alçapão e a escada (a de cima na lista por cima)
+  // o que aparece no ponto: a escada, a moldura ou a lateral da última da lista que passa ali (a de cima). O laço só
+  // escolhe; a cor vem depois dele, uma vez: os materiais (vários fbm) dentro do laço das escadas levavam ~30 s para
+  // compilar no Direct3D (B-80)
+  int part = PART_NONE, top = 0;
+  Local topLocal = Local(0.0, 0.0, 0.0, vec2(0.0, 1.0));
+  float topRise = 0.0;   // lateral: quanto a rampa passa do chão ali (níveis)
   for (int s = 0; s < ${MAX_STAIRS} + uNoUnroll; s++) {
     if (s >= uStairCount) break;
     if (int(data(s, 1).x) != SHAPE) continue;
@@ -325,43 +348,45 @@ void main() {
     int mode = int(A.z + 0.5);
     Local L = stairLocal(s, c);
     if (onStair(s, L)) {
-      color = drawPathStair(s, L, c);
-      alpha = 1.0;
+      part = PART_STAIR; top = s; topLocal = L;
       continue;
     }
     float halfW = A.x * 0.5, out_ = abs(L.v) - halfW;
     if (mode == 2 && L.u > A.w && L.u < A.w + 0.12 && abs(L.v) < halfW + 0.12) {
       // moldura do fim da escada descendo (a boca do alçapão)
-      color = stoneCol(vec2(floor(L.v / 0.35), 91.0)) * 0.85;
-      alpha = 1.0;
+      part = PART_HATCH_END; top = s; topLocal = L;
       continue;
     }
     if (out_ <= 0.0 || L.u < 0.0 || L.u > A.w || out_ > 1.0) continue;
-    vec2 sideOut = L.side * sign(L.v);
     if (mode == 2) {
       // alvenaria fina em volta do poço
-      if (out_ < 0.12) {
-        color = stoneCol(vec2(floor(L.u / 0.35), 90.0)) * 0.85 * relativeShade(vec3(sideOut * (out_ < 0.06 ? -0.4 : 0.4), 1.0));
-        alpha = 1.0;
-      }
+      if (out_ < 0.12) { part = PART_WELL; top = s; topLocal = L; }
       continue;
     }
-    float hs = rampAt(s, L.u);
     // lateral só onde a escada passa acima do chão de fato (de lado na encosta suave, um pouco acima ela assenta)
-    float faceW = (hs - hg - liftFree) * STAIR_WALL;
-    if (faceW > 0.02 && out_ < faceW && !(mode == 1 && L.u > A.w - 0.4)) {
-      float t = out_ / faceW;
-      vec3 face;
-      if (A.y > 0.5) {
-        float b = fract(L.u / 0.18);
-        face = wood(vec2(t, L.u), floor(L.u / 0.18), 6.0) * mix(0.6, 1.0, mix(1.0, smoothstep(0.0, 0.1, min(b, 1.0 - b)), detail(6.0))) * (t < 0.12 ? 0.75 : 1.0);
-      } else {
-        vec2 b = vec2(L.u / 0.38 + floor(t * (hs - hg) * 7.0) * 0.5, t * (hs - hg) * 7.0);
-        face = stoneCol(floor(b) + 61.0) * 0.92 * joint(min(min(fract(b.x), 1.0 - fract(b.x)) * 0.38, min(fract(b.y), 1.0 - fract(b.y)) * 0.14), 0.05);
-      }
-      color = face * mix(1.0, 0.72, t) * relativeShade(vec3(sideOut * 1.4, 0.5)) * (1.0 - dark);
-      alpha = 1.0;
+    float rise = rampAt(s, L.u) - hg;
+    float faceW = (rise - liftFree) * STAIR_WALL;
+    if (faceW > 0.02 && out_ < faceW && !(mode == 1 && L.u > A.w - 0.4)) { part = PART_FACE; top = s; topLocal = L; topRise = rise; }
+  }
+  vec3 color = vec3(0.0);
+  float alpha = part == PART_NONE ? dark : 1.0;
+  vec4 topData = data(top, 0);
+  float topOut = abs(topLocal.v) - topData.x * 0.5;
+  vec2 sideOut = topLocal.side * sign(topLocal.v);
+  if (part == PART_STAIR) color = drawPathStair(top, topLocal, c);
+  else if (part == PART_HATCH_END) color = stoneCol(vec2(floor(topLocal.v / 0.35), 91.0)) * 0.85;
+  else if (part == PART_WELL) color = stoneCol(vec2(floor(topLocal.u / 0.35), 90.0)) * 0.85 * relativeShade(vec3(sideOut * (topOut < 0.06 ? -0.4 : 0.4), 1.0));
+  else if (part == PART_FACE) {
+    float t = topOut / ((topRise - liftFree) * STAIR_WALL);
+    vec3 face;
+    if (topData.y > 0.5) {
+      float b = fract(topLocal.u / 0.18);
+      face = wood(vec2(t, topLocal.u), floor(topLocal.u / 0.18), 6.0) * mix(0.6, 1.0, mix(1.0, smoothstep(0.0, 0.1, min(b, 1.0 - b)), detail(6.0))) * (t < 0.12 ? 0.75 : 1.0);
+    } else {
+      vec2 b = vec2(topLocal.u / 0.38 + floor(t * topRise * 7.0) * 0.5, t * topRise * 7.0);
+      face = stoneCol(floor(b) + 61.0) * 0.92 * joint(min(min(fract(b.x), 1.0 - fract(b.x)) * 0.38, min(fract(b.y), 1.0 - fract(b.y)) * 0.14), 0.05);
     }
+    color = face * mix(1.0, 0.72, t) * relativeShade(vec3(sideOut * 1.4, 0.5)) * (1.0 - dark);
   }
   if (alpha <= 0.001) discard;
   outColor = vec4(color, alpha) * uOpacity;
