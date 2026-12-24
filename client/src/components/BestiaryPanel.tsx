@@ -1,7 +1,8 @@
 import { ActionIcon, Badge, Button, Checkbox, Group, Modal, NumberInput, Paper, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
 import { IconBook2, IconPaw, IconPencil, IconRestore, IconTrash } from "@tabler/icons-react";
 import { LIMITS, MOB_COLORS, type GridPos, type MobTemplate } from "@rpg/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { create } from "zustand";
 import { act } from "../actions";
 import { placeNewAt } from "../commands";
 import { confirmAction } from "../confirm";
@@ -11,18 +12,36 @@ import { Abbr } from "./Abbr";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { CombatantForm } from "./CombatantForm";
 import { EmptyState } from "./EmptyState";
-import { Panel } from "./Panel";
+import { showPanelHome } from "./gmMode";
+import { flashPanel, Panel } from "./Panel";
 import { SheetFileMenu } from "./SheetFileMenu";
 import { CatalogTab } from "./CatalogTab";
 import { downloadMonsters } from "../sheetFiles";
 
 type Mode = { kind: "none" } | { kind: "newTemplate" } | { kind: "newMob" } | { kind: "edit"; id: string };
 
+/** Criatura que a busca Ctrl+K pediu para mostrar (B-72). O painel atende quando a lista já está desenhada e limpa. */
+const useWantedTemplate = create<{ templateId: string | null }>(() => ({ templateId: null }));
+
+/** Abre o bestiário na criatura: a aba dos modelos do mestre, com a linha dela à vista e piscando. */
+export function openBestiaryAt(templateId: string) {
+  useWantedTemplate.setState({ templateId });
+  showPanelHome("bestiary");
+}
+
 /** Mestre: modelos de mob da sessão e criação de mobs na batalha. */
 export function BestiaryPanel({ templates }: { templates: MobTemplate[] }) {
   const t = useT();
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [tab, setTab] = useState<BestiaryTab>(templates.length === 0 ? "catalog" : "mine");
+  const wantedId = useWantedTemplate((s) => s.templateId);
+  useEffect(() => {
+    if (!wantedId) return;
+    // No catálogo, as linhas do mestre só existem depois da troca de aba: o efeito roda de novo com ela.
+    if (tab !== "mine") return setTab("mine");
+    useWantedTemplate.setState({ templateId: null });
+    flashPanel("bestiary", wantedId);
+  }, [wantedId, tab]);
   return (
     <Panel
       title={t("bestiary.title")}
@@ -235,7 +254,7 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
   }
 
   return (
-    <Paper p="xs" bg="dark.7">
+    <Paper p="xs" bg="dark.7" data-row={tpl.id}>
       <Stack gap="xs">
         <Group gap="sm" wrap="nowrap">
           <CombatantAvatar c={{ ...tpl, type: "mob" }} size={28} />

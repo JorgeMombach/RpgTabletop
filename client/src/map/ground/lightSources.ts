@@ -1,4 +1,4 @@
-import { stopAtWall, TORCH_FEET, type CombatantView, type MapConfig, type MapTorch, type Segment } from "@rpg/shared";
+import { stopAtWall, TORCH_FEET, type CombatantView, type MapConfig, type MapTorch, type Segment, type SightVolumes } from "@rpg/shared";
 import { TORCH_CELLS, TORCH_MODELS, TORCH_RGB, torchColorIndex, torchFacing, torchOffset } from "../torchModels";
 import { tokenCenter } from "../Torch";
 import type { LightSource } from "./lightPass";
@@ -15,7 +15,14 @@ export interface Dragging {
  * De onde sai luz, em casas (docs/design/luz.md): tochas fixas (a base da chama no desenho de cada uma) e tokens com
  * tocha acesa (o alcance conta da borda do token). Durante o arrasto, a peça arrastada já leva a luz junto.
  */
-export function lightSources(tokens: CombatantView[], torches: MapTorch[], grid: MapConfig, dragging: Dragging, blockers: Segment[]): LightSource[] {
+export function lightSources(
+  tokens: CombatantView[],
+  torches: MapTorch[],
+  grid: MapConfig,
+  dragging: Dragging,
+  blockers: Segment[],
+  volumes: SightVolumes,
+): LightSource[] {
   const reach = TORCH_FEET / grid.feetPerCell;
   const shift = (id: string) => (dragging.id === id ? { x: dragging.dx / grid.cellPx, y: dragging.dy / grid.cellPx } : { x: 0, y: 0 });
   const fixed = torches.map((torch): LightSource => {
@@ -27,7 +34,7 @@ export function lightSources(tokens: CombatantView[], torches: MapTorch[], grid:
     const y = torch.row + offset.y;
     const flame = { x: x + anchor.x, y: y + anchor.y };
     // A chama fica acima da base no desenho: encostada numa parede, a luz sai do lado da base, não do outro cômodo.
-    const origin = stopAtWall({ x, y }, flame, blockers);
+    const origin = stopAtWall({ x, y }, flame, blockers, volumes);
     return {
       id: torch.id,
       x: origin.x,

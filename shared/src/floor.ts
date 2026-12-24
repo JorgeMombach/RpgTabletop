@@ -12,8 +12,11 @@ import { fineWaterTest } from "./water";
  * com a mesma função.
  */
 
-/** Materiais, na ordem do byte (1 a 6); ids estáveis (vão no arquivo de sessão). */
-export const FLOOR_MATERIALS = ["plank", "plankWide", "flagstone", "tile", "mosaic", "carpet"] as const;
+/**
+ * Materiais, na ordem do byte (a partir de 1; os 4 bits vão até 15); ids estáveis (vão no arquivo de sessão): um novo
+ * entra no fim. `sett` (paralelepípedo) e `cobble` (pedra redonda) são calçamento de rua (B-68).
+ */
+export const FLOOR_MATERIALS = ["plank", "plankWide", "flagstone", "tile", "mosaic", "carpet", "sett", "cobble"] as const;
 export type FloorMaterial = (typeof FLOOR_MATERIALS)[number];
 
 /**
@@ -27,7 +30,12 @@ export const FLOOR_ON_WATER: Record<FloorMaterial, "pier" | "quay" | null> = {
   tile: null,
   mosaic: null,
   carpet: null,
+  sett: null,
+  cobble: null,
 };
+
+/** Calçamento de rua: a beira é a das pedras (cada uma entra inteira ou não entra), não uma linha reta. */
+export const STREET_MATERIALS: readonly FloorMaterial[] = ["sett", "cobble"];
 
 /** Pedaços com piso de uma cena, pela chave `"cx,cy"`: os 1024 bytes em base64. */
 export type FloorChunks = Record<string, string>;
@@ -69,7 +77,7 @@ export function decodeFloorPoint(value: number): FloorPoint {
   };
 }
 
-/** Byte válido: material de 0 a 6, o bit do sentido, e nada mais (os bits de 32, 64 e 128 são reservados). */
+/** Byte válido: material da lista (0 = sem piso), o bit do sentido, e nada mais (os bits de 32, 64 e 128 são reservados). */
 export function validFloorByte(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && (value & ~(MATERIAL_MASK | VERTICAL_BIT)) === 0 && (value & MATERIAL_MASK) <= FLOOR_MATERIALS.length;
 }
@@ -237,7 +245,7 @@ export function paintFloor(
         if (!area.covers(i / TERRAIN_FINE, j / TERRAIN_FINE)) continue;
         // moldura da cena: o pincel não pinta fora
         if (!fineInsideFrame(clip, i, j, TERRAIN_FINE)) continue;
-        // ladrilho, mosaico e tapete não vão sobre a água (B-25)
+        // ladrilho, mosaico, tapete e calçamento não vão sobre a água (B-25)
         if (isWater?.(i, j)) continue;
         const cx = Math.floor(i / TERRAIN_CHUNK_SIDE);
         const cy = Math.floor(j / TERRAIN_CHUNK_SIDE);

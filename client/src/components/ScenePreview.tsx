@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
-import { groundRuns, type BridgeKind, type GeneratedScene, type GroundKind, type PropKind } from "@rpg/shared";
+import { groundRuns, type BridgeKind, type GeneratedScene, type GroundKind, type HouseCover, type PropKind } from "@rpg/shared";
 import { useT } from "../i18n";
+import { HOUSE_PARTS } from "../map/house/houseShapes";
 
 /** Tamanho máximo da prévia, em pixels de tela. */
 export const PREVIEW_WIDTH = 480;
@@ -27,6 +28,8 @@ const CANOPIES: Partial<Record<PropKind, { radius: number; color: string }>> = {
   tree: { radius: 0.8, color: "#2C4426" },
   pine: { radius: 0.62, color: "#213A2A" },
   bush: { radius: 0.4, color: "#3A5530" },
+  palm: { radius: 0.7, color: "#35592C" },
+  cactus: { radius: 0.34, color: "#2F5130" },
 };
 
 /**
@@ -48,6 +51,22 @@ const GROUND_COLORS: Record<GroundKind, string> = {
   grassDry: "#7D7A45",
   dirt: "#5E4B37",
   sea: "#1E4A66",
+  dirtDark: "#46301F",
+  cobble: "#8B8375",
+};
+
+/** Cristas das dunas na prévia (o relevo é da pintura cara): sombra e luz, mais fortes quanto mais alta a duna. */
+const DUNE_SHADE = "#7C6440";
+const DUNE_LIGHT = "#D9C292";
+const DUNE_OPACITY = [0, 0.3, 0.55, 0.8] as const;
+
+/** Ameias: um traço claro interrompido (um bloco por casa), para a passarela não ler como corredor fechado. */
+const BATTLEMENT_DASH = [0.54, 0.46];
+/** Coisas da cidade como retângulos de cor (comprimento e largura em casas), giradas como no mapa. */
+const TOWN_PIECES: Partial<Record<PropKind, { length: number; width: number; color: string }>> = {
+  marketStall: { length: 1.8, width: 0.8, color: "#A8443A" },
+  banner: { length: 0.6, width: 0.6, color: "#8E2B34" },
+  ballista: { length: 1.5, width: 0.35, color: "#3A2817" },
 };
 
 /** Tabuleiro da ponte na prévia, pelo tipo. */
@@ -56,6 +75,41 @@ const BRIDGE_COLORS: Record<BridgeKind, string> = {
   stone: "#8A847A",
   rope: "#9C8457",
 };
+
+/** Telhados na prévia: a água clara, a escura (do outro lado da cumeeira) e a chaminé. */
+const ROOF_COLORS: Record<HouseCover, { light: string; dark: string }> = {
+  clay: { light: "#A9583A", dark: "#7E3F2B" },
+  thatch: { light: "#B39A5C", dark: "#85703F" },
+  slate: { light: "#6C7480", dark: "#4C535E" },
+  shingle: { light: "#80644A", dark: "#5C4632" },
+};
+const CHIMNEY_COLOR = "#2A2422";
+const CHIMNEY_SIDE = 0.5;
+
+/** As casas só de telhado, ala por ala, com a cumeeira no meio de cada uma. */
+function paintRoofs(context: CanvasRenderingContext2D, scene: GeneratedScene) {
+  for (const house of scene.houses ?? []) {
+    const { light, dark } = ROOF_COLORS[house.cover];
+    const { wings, chimneys } = HOUSE_PARTS[house.model];
+    context.save();
+    context.translate(house.col, house.row);
+    context.rotate((house.rotation * Math.PI) / 180);
+    for (const [x, y, halfWidth, halfHeight, ridgeAlongY] of wings) {
+      context.fillStyle = light;
+      context.fillRect(x - halfWidth, y - halfHeight, halfWidth * 2, halfHeight * 2);
+      context.fillStyle = dark;
+      if (ridgeAlongY) context.fillRect(x, y - halfHeight, halfWidth, halfHeight * 2);
+      else context.fillRect(x - halfWidth, y, halfWidth * 2, halfHeight);
+    }
+    context.fillStyle = CHIMNEY_COLOR;
+    for (const [x, y] of chimneys) context.fillRect(x - CHIMNEY_SIDE / 2, y - CHIMNEY_SIDE / 2, CHIMNEY_SIDE, CHIMNEY_SIDE);
+    context.restore();
+  }
+}
+
+/** Plantações como faixas de 2 × 1 casas (com uma fresta entre elas), giradas como no mapa: o campo lê como campo. */
+const CROP_COLORS: Partial<Record<PropKind, string>> = { wheat: "#C49A3C", corn: "#6E8F35", vegetables: "#7FA05A" };
+const CROP_STRIP = { length: 1.94, width: 0.74 } as const;
 
 /**
  * Barcos e destroços como casco (meio comprimento e meia largura em casas, no
@@ -236,6 +290,34 @@ function coverRockCorners(
 }
 
 /**
+ * As dunas da cena: em cada casa com duna, um traço curvo escuro com um claro logo acima; em casas alternadas de
+ * linha em linha, para ler como areia ondulada e não como grade.
+ */
+function paintDunes(context: CanvasRenderingContext2D, scene: GeneratedScene) {
+  const { dunes, cols, rows } = scene;
+  if (!dunes) return;
+  context.lineCap = "round";
+  for (let row = 0; row < rows; row++)
+    for (let col = row % 2; col < cols; col += 2) {
+      const height = dunes[row * cols + col];
+      if (height === 0) continue;
+      context.globalAlpha = DUNE_OPACITY[height] ?? 0;
+      for (const [color, lift] of [
+        [DUNE_SHADE, 0.62],
+        [DUNE_LIGHT, 0.42],
+      ] as const) {
+        context.strokeStyle = color;
+        context.lineWidth = 0.16;
+        context.beginPath();
+        context.moveTo(col - 0.35, row + lift + 0.12);
+        context.quadraticCurveTo(col + 0.5, row + lift - 0.3, col + 1.35, row + lift + 0.12);
+        context.stroke();
+      }
+    }
+  context.globalAlpha = 1;
+}
+
+/**
  * Prévia da cena gerada (docs/design/gerador.md), vista de cima em cores chapadas. É só para escolher: o mapa de
  * verdade é o do motor do chão, depois de *Criar cena*.
  */
@@ -263,6 +345,7 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
       context.fillRect(fromCol, row, toCol - fromCol + SEAM_OVERLAP, 1 + SEAM_OVERLAP);
     });
     if (scene.wallStyle === "rock") paintRockAround(context, scene);
+    paintDunes(context, scene);
 
     // Pontes: o tabuleiro como uma faixa da largura dela, de ponta a ponta.
     context.lineCap = "butt";
@@ -278,12 +361,17 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
     context.lineCap = "square";
     for (const wall of scene.walls) {
       context.strokeStyle = wall.door ? COLORS.door : COLORS.wall;
-      context.lineWidth = wall.door ? 0.35 : 0.22;
+      // A parede mais grossa que o traço (a muralha) aparece na grossura dela.
+      context.lineWidth = Math.max(wall.door ? 0.35 : 0.22, wall.thickness ?? 0);
+      const battlement = wall.style === "battlement";
+      context.lineCap = battlement ? "butt" : "square";
+      context.setLineDash(battlement ? BATTLEMENT_DASH : []);
       context.beginPath();
       context.moveTo(wall.from.col, wall.from.row);
       context.lineTo(wall.to.col, wall.to.row);
       context.stroke();
     }
+    context.setLineDash([]);
     for (const prop of scene.props) {
       if (CANOPIES[prop.kind]) continue;
       const hull = HULLS[prop.kind];
@@ -294,11 +382,32 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
         context.fill();
         continue;
       }
+      const crop = CROP_COLORS[prop.kind];
+      if (crop) {
+        context.save();
+        context.translate(prop.col, prop.row);
+        context.rotate((prop.rotation * Math.PI) / 180);
+        context.fillStyle = crop;
+        context.fillRect(-CROP_STRIP.length / 2, -CROP_STRIP.width / 2, CROP_STRIP.length, CROP_STRIP.width);
+        context.restore();
+        continue;
+      }
+      const piece = TOWN_PIECES[prop.kind];
+      if (piece) {
+        context.save();
+        context.translate(prop.col, prop.row);
+        context.rotate((prop.rotation * Math.PI) / 180);
+        context.fillStyle = piece.color;
+        context.fillRect(-piece.length / 2, -piece.width / 2, piece.length, piece.width);
+        context.restore();
+        continue;
+      }
       context.fillStyle = prop.blocks ? COLORS.blocking : COLORS.prop;
       context.beginPath();
       context.arc(prop.col, prop.row, prop.blocks ? 0.35 : 0.2, 0, Math.PI * 2);
       context.fill();
     }
+    paintRoofs(context, scene);
     // Árvores e arbustos por cima, como copa (no mapa a copa cobre os tokens).
     for (const prop of scene.props) {
       const canopy = CANOPIES[prop.kind];

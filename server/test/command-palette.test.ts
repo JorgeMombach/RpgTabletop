@@ -3,12 +3,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { effectCenter, FLOOR_MATERIALS, PROP_KINDS, TERRAINS } from "@rpg/shared";
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
 import { ptBR } from "../../client/src/i18n/pt-BR";
 import { COMMANDS, GAME_ITEM_COVERS, NOT_IN_PALETTE, TOOL_KEYS, hotkeyOf, type CommandId } from "../../client/src/palette/commandList";
-import { matchScore } from "../../client/src/palette/search";
+import { gameNames, type GameName, type NameTexts } from "../../client/src/palette/gameNames";
+import { matchScore, rankResults, RESULT_LIMIT } from "../../client/src/palette/search";
 import { MODE_TABS, PANEL_HOMES, panelHome } from "../../client/src/components/gmLayout";
+import { journalFor, viewFor } from "../src/view";
+import { act, join as joinTable, useServer, type Client } from "./helpers";
 
 // Registro único de comandos e busca Ctrl+K (B-32, docs/design/fluxos.md, direção D).
 describe("busca de ações: registro de comandos", () => {
@@ -159,5 +163,133 @@ describe("busca de ações: nota do texto digitado", () => {
   it("todas as palavras têm que aparecer, no nome ou no grupo", () => {
     assert.ok(matchScore("relevo mapa", "Relevo", "Ferramentas do mapa") >= 0);
     assert.equal(matchScore("relevo chuva", "Relevo", "Ferramentas do mapa"), -1);
+  });
+});
+
+// B-72: com objetos, terrenos e fichas na busca, há muito mais nomes que comandos. Os comandos continuam achados.
+describe("busca de ações: comandos e nomes na mesma lista", () => {
+  const row = (label: string, detail?: string) => ({ label, detail });
+  const groupOf = () => "Grupo";
+
+  it("com a mesma nota, o comando vem antes do nome", () => {
+    const ranked = rankResults("terr", [row("Terreno")], [row("Terra"), row("Terra batida")], groupOf);
+    assert.deepEqual(
+      ranked.map((item) => item.label),
+      ["Terreno", "Terra", "Terra batida"],
+    );
+  });
+
+  it("nome que começa com o texto vem antes de comando que só contém", () => {
+    const ranked = rankResults("bar", [row("Mostrar a tabar")], [row("Barril")], groupOf);
+    assert.equal(ranked[0].label, "Barril");
+  });
+
+  it("o corte não tira comando no meio de muitos nomes, nem some com os nomes", () => {
+    const names = Array.from({ length: 200 }, (_, index) => row(`Pau ${index}`));
+    const fewCommands = [row("Dar uma pausa"), row("Equipau")];
+    const ranked = rankResults("pau", fewCommands, names, groupOf);
+    assert.equal(ranked.length, RESULT_LIMIT);
+    for (const command of fewCommands) assert.ok(ranked.includes(command), `${command.label} sumiu`);
+
+    const manyCommands = Array.from({ length: 200 }, (_, index) => row(`Pausar ${index}`));
+    const crowded = rankResults("pau", manyCommands, names, groupOf);
+    assert.equal(crowded.length, RESULT_LIMIT);
+    assert.ok(crowded.some((item) => names.includes(item)));
+  });
+
+  it("acha pelo detalhe (de quem é o item), depois de quem casa pelo nome", () => {
+    const ranked = rankResults("thorin", [], [row("Corda", "Thorin"), row("Thorin")], groupOf);
+    assert.deepEqual(
+      ranked.map((item) => item.label),
+      ["Thorin", "Corda"],
+    );
+    assert.equal(rankResults("corda lia", [], [row("Corda", "Thorin")], groupOf).length, 0);
+  });
+});
+
+// B-72: os nomes saem do estado que o servidor já filtrou por papel, então o teste usa o estado de verdade.
+describe("busca de ações: nomes do jogo para cada papel", () => {
+  const { client, ctx } = useServer();
+  const texts: NameTexts = { t: (key) => ptBR[key], effect: (effect) => effect.name };
+  const labelsOf = (names: GameName[], kind: GameName["target"]["kind"]) => names.filter((name) => name.target.kind === kind).map((name) => name.label);
+
+  const area = { kind: "sphere", origin: { col: 3, row: 3 }, feet: 20, angle: 0 } as const;
+
+  /** Os nomes que a busca desta pessoa acha, com o estado e o diário que o servidor manda para ela. */
+  function namesFor(playerName: string): GameName[] {
+    const { store } = ctx.server;
+    const player = [...store.players.values()].find((candidate) => candidate.name === playerName) ?? assert.fail(`sem ${playerName}`);
+    return gameNames(viewFor(store, player, { port: 0, addresses: [], gmKey: "" }), journalFor(store, player), texts);
+  }
+
+  async function newAlly(owner: Client, name: string): Promise<string> {
+    const created = await act(owner, "ally:create", { name, hpMax: 10, dexMod: 0, color: "#335577" });
+    assert.ok(created.ok);
+    return created.ids?.[0] ?? assert.fail(`sem o id de ${name}`);
+  }
+
+  async function table() {
+    const gm = await client();
+    await joinTable(gm, "Mestre");
+    const ana = await client("10.0.0.2");
+    const beto = await client("10.0.0.3");
+    await joinTable(ana, "Ana");
+    await joinTable(beto, "Beto");
+    const lia = await newAlly(ana, "Lia");
+    const thorin = await newAlly(beto, "Thorin");
+    assert.ok((await act(ana, "item:upsert", { id: lia, name: "Corda de seda", qty: 1 })).ok);
+    assert.ok((await act(beto, "item:upsert", { id: thorin, name: "Machado do avô", qty: 1 })).ok);
+    assert.ok((await act(ana, "spell:add", { id: lia, name: "Bola de fogo", level: 3 })).ok);
+    assert.ok((await act(beto, "spell:add", { id: thorin, name: "Bênção", level: 1 })).ok);
+    assert.ok((await act(gm, "template:upsert", { name: "Ogro da ponte", hpMax: 10, dexMod: 0, color: "#335577" })).ok);
+    return { gm, lia };
+  }
+
+  it("o mestre acha objetos, terrenos, pisos, bestiário, itens e magias de todos", async () => {
+    const { lia } = await table();
+    const names = namesFor("Mestre");
+    assert.ok(labelsOf(names, "prop").includes("Barril"));
+    assert.equal(labelsOf(names, "prop").length, PROP_KINDS.length);
+    assert.equal(names.find((name) => name.key === "prop:barrel")?.detail, "Viagem e carga");
+    assert.equal(labelsOf(names, "terrain").length, TERRAINS.length);
+    assert.equal(labelsOf(names, "floor").length, FLOOR_MATERIALS.length);
+    assert.ok(labelsOf(names, "template").includes("Ogro da ponte"));
+    assert.deepEqual(labelsOf(names, "sheet").sort(), ["Bola de fogo", "Bênção", "Corda de seda", "Machado do avô"].sort());
+    const fireball = names.find((name) => name.label === "Bola de fogo");
+    assert.deepEqual(fireball?.target, { kind: "sheet", id: lia, tab: "magic" });
+    assert.equal(fireball?.detail, "Lia");
+    assert.equal(new Set(names.map((name) => name.key)).size, names.length, "chave repetida");
+  });
+
+  it("o jogador só acha a própria ficha, os efeitos ligados e o diário liberado", async () => {
+    const { gm } = await table();
+    const effect = { preset: "fire", color: "#ff6600", area, casterId: null, rounds: null, concentration: false } as const;
+    assert.ok((await act(gm, "effect:add", { ...effect, name: "Fogueira grande" })).ok);
+    assert.ok((await act(gm, "effect:add", { ...effect, name: "Armadilha" })).ok);
+    const trap = ctx.server.store.game.battle.effects.find((candidate) => candidate.name === "Armadilha") ?? assert.fail("sem Armadilha");
+    assert.ok((await act(gm, "effect:toggle", { id: trap.id, active: false })).ok);
+    assert.ok((await act(gm, "journal:upsert", { title: "A ponte caída", tag: "place", text: "…", shared: true })).ok);
+    assert.ok((await act(gm, "journal:upsert", { title: "O traidor", tag: "npc", text: "…" })).ok);
+    assert.deepEqual(labelsOf(namesFor("Mestre"), "journal").sort(), ["A ponte caída", "O traidor"]);
+    assert.deepEqual(labelsOf(namesFor("Mestre"), "effect").sort(), ["Armadilha", "Fogueira grande"]);
+
+    const names = namesFor("Ana");
+    assert.deepEqual(labelsOf(names, "journal"), ["A ponte caída"]);
+    assert.deepEqual(labelsOf(names, "effect"), ["Fogueira grande"]);
+    assert.deepEqual(labelsOf(names, "sheet").sort(), ["Bola de fogo", "Corda de seda"]);
+    for (const kind of ["prop", "terrain", "floor", "template"] as const) assert.deepEqual(labelsOf(names, kind), [], `${kind} é do mestre`);
+  });
+});
+
+describe("busca de ações: para onde a câmera vai num efeito", () => {
+  const base = { origin: { col: 4, row: 6 }, feet: 20, angle: 0 };
+  it("círculo: o centro; cone: o meio da forma", () => {
+    assert.deepEqual(effectCenter({ area: { ...base, kind: "sphere" } }, 5, "square"), { x: 4, y: 6 });
+    const cone = effectCenter({ area: { ...base, kind: "cone" } }, 5, "square");
+    assert.ok(cone.x > 4 && cone.x < 8 && Math.abs(cone.y - 6) < 1e-9);
+  });
+  it("pintura em dois lugares: vai para uma casa pintada, não para o vão entre elas", () => {
+    const center = effectCenter({ area: { ...base, kind: "cube" }, cells: [0, 0, 1, 0, 20, 0] }, 5, "square");
+    assert.deepEqual(center, { x: 1.5, y: 0.5 });
   });
 });

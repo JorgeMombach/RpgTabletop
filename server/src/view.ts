@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   cellsAroundPoint,
   cellsAroundPointIn,
@@ -21,6 +22,12 @@ import {
   type MapProp,
   type MapTorch,
   type Wall,
+  type WorldEntry,
+  type WorldLabel,
+  type WorldMap,
+  type WorldPin,
+  type WorldPlace,
+  isWorldPicture,
 } from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { currentSight } from "./sight";
@@ -199,6 +206,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       props: gm ? game.battle.props : game.battle.props.filter(sight.prop),
       // Ponte vai para todos, como o chão (a névoa a cobre na tela do jogador).
       bridges: game.battle.bridges,
+      // Navio também vai para todos: o convés é chão (ADR-26).
+      ships: game.battle.ships,
+      houses: game.battle.houses,
       // Escada também vai para todos, como as pontes.
       stairs: game.battle.stairs,
       // Correnteza vai para todos, como o terreno (que não passa pela névoa): a água corre igual em cada tela.
@@ -228,6 +238,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
           return { id: s.id, name: s.name, hasImage: content.map.image !== null, mobs: content.mobs.length };
         })
       : undefined,
+    worlds: worldsFor(store, gm),
     sound: store.sound,
     pause: store.pause,
     unsaved: gm && store.revision !== store.savedRevision,
@@ -274,6 +285,43 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
 /** Rolagem secreta na tela de quem rolou: às cegas, sem os dados nem o total (nem no texto). */
 function blindEntry(e: LogEntry): LogEntry {
   return { ...e, text: e.label ?? "", roll: { expr: e.roll!.expr, mode: e.roll!.mode, terms: [], total: 0 } };
+}
+
+/** Uma marca por terra: quem está com a janela aberta sabe que ela mudou. Não vai no arquivo de sessão. */
+const landMarks = new WeakMap<WorldMap["ground"], string>();
+
+function landMark(ground: WorldMap["ground"]): string {
+  const mark = landMarks.get(ground) ?? randomUUID();
+  landMarks.set(ground, mark);
+  return mark;
+}
+
+/**
+ * Mapas do mundo para quem vai receber, sem a terra (o cliente pede ao abrir). O mestre recebe todos; o jogador, só o
+ * liberado, sem o nome dele e sem nome, lugar ou marcador que é só do mestre. Do marcador, também não recebe a cena a que
+ * leva (as cenas preparadas são segredo) nem entrada do diário que não foi liberada.
+ */
+function worldsFor(store: Store, gm: boolean): WorldEntry[] {
+  const { worlds, sharedWorldId, journal } = store.game;
+  const released = (id: string | undefined) => id !== undefined && journal.some((entry) => entry.id === id && entry.shared);
+  const forPlayer = (item: WorldLabel | WorldPlace | WorldPin) => !item.hidden;
+  return worlds.flatMap(({ ground, name, ...world }): WorldEntry[] => {
+    const shared = world.id === sharedWorldId;
+    if (!gm && !shared) return [];
+    const land = { land: landMark(ground), ...(isWorldPicture(ground) && { size: { cols: ground.cols, rows: ground.rows } }) };
+    if (gm) return [{ ...world, ...land, name, shared }];
+    return [
+      {
+        id: world.id,
+        style: world.style,
+        ...land,
+        shared,
+        labels: world.labels.filter(forPlayer),
+        places: world.places.filter(forPlayer),
+        pins: world.pins.filter(forPlayer).map(({ sceneId: _sceneId, journalId, ...pin }) => (released(journalId) ? { ...pin, journalId } : pin)),
+      },
+    ];
+  });
 }
 
 /**

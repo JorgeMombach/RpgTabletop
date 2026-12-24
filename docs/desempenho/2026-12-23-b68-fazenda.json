@@ -1,0 +1,286 @@
+{
+  "item": "B-68",
+  "cena": "gerada, grande (60 x 40), todas as linhas no Muitas, semente 2 (fazenda: 450 objetos, 174 faixas de trigo e milho)",
+  "gpu": "AMD Radeon(TM) Graphics",
+  "tela": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "onde": "painel visível, uma conexão. O arraste vale pelo build: no dev o React do começo e do fim do arraste (41 a 46 ms) derruba a fazenda para 56 a 58 fps",
+  "build": {
+    "farm": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17
+      },
+      "arrasteTudo": [
+        {
+          "fps": 59.7,
+          "p95Ms": 16.8,
+          "worstMs": 33.2
+        },
+        {
+          "fps": 59.7,
+          "p95Ms": 16.8,
+          "worstMs": 33.4
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 16.9
+      },
+      "arrastePerto": [
+        {
+          "fps": 58.4,
+          "p95Ms": 16.9,
+          "worstMs": 50.3
+        },
+        {
+          "fps": 58.6,
+          "p95Ms": 16.8,
+          "worstMs": 49.9
+        },
+        {
+          "fps": 59.3,
+          "p95Ms": 16.8,
+          "worstMs": 33.5
+        },
+        {
+          "fps": 58.6,
+          "p95Ms": 16.9,
+          "worstMs": 49.9
+        }
+      ]
+    },
+    "forest": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 17,
+        "worstMs": 17.3
+      },
+      "arrasteTudo": [
+        {
+          "fps": 59.5,
+          "p95Ms": 16.9,
+          "worstMs": 33.4
+        },
+        {
+          "fps": 59.5,
+          "p95Ms": 16.9,
+          "worstMs": 33.5
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.1
+        }
+      ],
+      "zoom": {
+        "fps": 59.3,
+        "p95Ms": 17,
+        "worstMs": 33.4
+      },
+      "arrastePerto": [
+        {
+          "fps": 58.8,
+          "p95Ms": 16.9,
+          "worstMs": 50
+        },
+        {
+          "fps": 58.8,
+          "p95Ms": 16.9,
+          "worstMs": 50.1
+        },
+        {
+          "fps": 57.8,
+          "p95Ms": 17,
+          "worstMs": 49.9
+        },
+        {
+          "fps": 58.8,
+          "p95Ms": 16.9,
+          "worstMs": 49.9
+        }
+      ]
+    },
+    "tavern": {
+      "parado": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 17
+      },
+      "arrasteTudo": [
+        {
+          "fps": 59.7,
+          "p95Ms": 16.9,
+          "worstMs": 33.4
+        },
+        {
+          "fps": 60,
+          "p95Ms": 16.8,
+          "worstMs": 17.1
+        },
+        {
+          "fps": 59.3,
+          "p95Ms": 16.9,
+          "worstMs": 33.3
+        }
+      ],
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.8,
+        "worstMs": 16.9
+      },
+      "arrastePerto": [
+        {
+          "fps": 57.2,
+          "p95Ms": 16.9,
+          "worstMs": 66.9
+        },
+        {
+          "fps": 58.2,
+          "p95Ms": 17,
+          "worstMs": 66.6
+        },
+        {
+          "fps": 57.5,
+          "p95Ms": 17,
+          "worstMs": 66.6
+        },
+        {
+          "fps": 57.9,
+          "p95Ms": 17,
+          "worstMs": 66.6
+        }
+      ]
+    }
+  },
+  "dev": {
+    "farmDia": {
+      "parado": {
+        "fps": 59.9,
+        "p95Ms": 17,
+        "worstMs": 17.1
+      },
+      "arrasteTudo": {
+        "fps": 56.7,
+        "p95Ms": 17.2,
+        "worstMs": 50
+      },
+      "zoom": {
+        "fps": 60,
+        "p95Ms": 16.9,
+        "worstMs": 17
+      },
+      "arrastePerto": {
+        "fps": 56.5,
+        "p95Ms": 17.1,
+        "worstMs": 50
+      }
+    },
+    "farmNoiteChuva": {
+      "parado": {
+        "fps": 59.9,
+        "p95Ms": 17,
+        "worstMs": 17.2
+      },
+      "arrasteTudo": {
+        "fps": 57,
+        "p95Ms": 17.1,
+        "worstMs": 50
+      },
+      "zoom": {
+        "fps": 59.9,
+        "p95Ms": 16.9,
+        "worstMs": 17.3
+      },
+      "arrastePerto": {
+        "fps": 56.1,
+        "p95Ms": 17.1,
+        "worstMs": 66.7
+      }
+    }
+  },
+  "aberturaDaPagina": {
+    "o_que": "build, página recém-aberta já na cena: soma e pior dos quadros acima de 25 ms",
+    "farm": [
+      {
+        "somaMs": 12296,
+        "piorMs": 2917,
+        "observacao": "gravação começou mais tarde"
+      },
+      {
+        "somaMs": 15010,
+        "piorMs": 2917
+      }
+    ],
+    "tavern": {
+      "somaMs": 9247,
+      "piorMs": 2533
+    },
+    "forest": {
+      "somaMs": 6140,
+      "piorMs": 633
+    },
+    "trocaDeCenaParaFarmJaAberta": {
+      "somaMs": 714,
+      "piorMs": 283
+    }
+  },
+  "porObjeto": {
+    "o_que": "dev, contexto à parte, 328 px: compilação, primeiro desenho e preparo de uma forma (mediana de 9)",
+    "wheat": {
+      "compilacaoMs": 388,
+      "primeiroDesenhoMs": 465,
+      "preparoMs": 20.7
+    },
+    "corn": {
+      "compilacaoMs": 550,
+      "primeiroDesenhoMs": 678,
+      "preparoMs": 14.2
+    },
+    "vegetables": {
+      "compilacaoMs": 682,
+      "primeiroDesenhoMs": 738,
+      "preparoMs": 10.4
+    },
+    "haystack": {
+      "compilacaoMs": 569,
+      "primeiroDesenhoMs": 649,
+      "preparoMs": 9.4
+    },
+    "hayBales": {
+      "compilacaoMs": 1657,
+      "primeiroDesenhoMs": 1556,
+      "preparoMs": 11.8
+    },
+    "trough": {
+      "compilacaoMs": 491,
+      "primeiroDesenhoMs": 588,
+      "preparoMs": 8.8
+    },
+    "scarecrow": {
+      "compilacaoMs": 1099,
+      "primeiroDesenhoMs": 759,
+      "preparoMs": 7
+    },
+    "cart": {
+      "compilacaoMs": 210,
+      "primeiroDesenhoMs": 239,
+      "preparoMs": 2.1
+    },
+    "longTable": {
+      "compilacaoMs": 1188,
+      "primeiroDesenhoMs": 1318,
+      "preparoMs": 4
+    }
+  }
+}

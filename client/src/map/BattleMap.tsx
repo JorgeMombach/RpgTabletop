@@ -36,7 +36,7 @@ import {
   lightBlockers,
   paintRelief,
   paintRows,
-  propOccluders,
+  sightVolumes,
   paintTerrain,
   type ReliefChunks,
   type TerrainChunks,
@@ -46,6 +46,7 @@ import {
   geometryOf,
   isHex,
   LIMITS,
+  effectCenter,
   PROP_DEFAULTS,
   type GridPos,
   type Area,
@@ -94,6 +95,12 @@ import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
 import { TerrainLayer } from "./terrain/TerrainLayer";
 import { BandAnchor, GroundLayer } from "./ground/GroundLayer";
+import { HouseEditLayer } from "./house/HouseEditLayer";
+import { HouseLayer } from "./house/HouseLayer";
+import { cancelHouse, leaveWithHouse, moveHouse, pressHouse, releaseHouse } from "./house/houseTool";
+import { ShipEditLayer } from "./ship/ShipEditLayer";
+import { ShipLayer } from "./ship/ShipLayer";
+import { cancelShip, leaveWithShip, moveShip, pressShip, releaseShip } from "./ship/shipTool";
 import { GroundRenderer } from "./ground/GroundRenderer";
 import type { FrameInput } from "./ground/framePass";
 import { useGroundOutputs } from "./ground/groundOutputs";
@@ -133,6 +140,7 @@ import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./a
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
 import { fitView, frameContent } from "./fitView";
+import type { PhotoArea } from "../photo/photoMode";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
 import { AttackFxLayer } from "./AttackFxLayer";
@@ -146,6 +154,8 @@ import { scatter } from "./scatter";
 import { toast } from "../notify";
 import {
   addBridge,
+  removeHouses,
+  removeShips,
   addStair,
   removeStairs,
   updateStair,
@@ -247,10 +257,16 @@ const TOKEN_KEYS = {
   nextTurn: requireHotkey("combat.next").key,
 };
 
-/** A ferramenta aberta tem uma peça do mapa escolhida (objeto, ponte, escada): o Delete apaga a peça, não o token. */
+/** A ferramenta aberta tem uma peça do mapa escolhida (objeto, ponte, navio, casa, escada): o Delete apaga a peça, não o token. */
 function mapPiecePicked(tool: MapTool): boolean {
-  const { selectedPropId, selectedBridgeId, selectedStairId } = useApp.getState();
-  return (tool === "props" && !!selectedPropId) || (tool === "bridge" && !!selectedBridgeId) || (tool === "stair" && !!selectedStairId);
+  const { selectedPropId, selectedBridgeId, selectedShipId, selectedHouseId, selectedStairId } = useApp.getState();
+  return (
+    (tool === "props" && !!selectedPropId) ||
+    (tool === "bridge" && !!selectedBridgeId) ||
+    (tool === "ship" && !!selectedShipId) ||
+    (tool === "house" && !!selectedHouseId) ||
+    (tool === "stair" && !!selectedStairId)
+  );
 }
 
 /** `compact` = tela de celular (E23): barra só com ícones; zoom com pinça. */
@@ -279,7 +295,7 @@ const MAP_STATE_KEYS = [
   "pause",
   "host",
 ] as const satisfies readonly (keyof ClientState)[];
-const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary"] as const satisfies readonly (keyof ClientState)[];
+const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary", "worlds"] as const satisfies readonly (keyof ClientState)[];
 const MAP_BATTLE_KEYS = [
   "map",
   "mobs",
@@ -292,6 +308,8 @@ const MAP_BATTLE_KEYS = [
   "chests",
   "props",
   "bridges",
+  "ships",
+  "houses",
   "stairs",
   "currents",
   "lootCount",
@@ -312,11 +330,13 @@ interface BattleMapProps {
   state: ClientState;
   compact?: boolean;
   readOnly?: boolean;
+  /** Foto para a IA (B-69): a tela mostra exatamente esta área, em casas. */
+  photoArea?: PhotoArea;
 }
 
 /** Mesmo mapa se nada que ele lê mudou (o `shareEqual` mantém o mesmo objeto no que não mudou). */
 function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
-  if (before.compact !== after.compact || before.readOnly !== after.readOnly) return false;
+  if (before.compact !== after.compact || before.readOnly !== after.readOnly || before.photoArea !== after.photoArea) return false;
   if (before.state === after.state) return true;
   if (MAP_STATE_KEYS.some((key) => key !== "battle" && before.state[key] !== after.state[key])) return false;
   const battleBefore = before.state.battle;
@@ -327,7 +347,7 @@ function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
 export const BattleMap = memo(BattleMapView, sameMapProps);
 
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
-function BattleMapView({ state, compact = false, readOnly = false }: BattleMapProps) {
+function BattleMapView({ state, compact = false, readOnly = false, photoArea }: BattleMapProps) {
   // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
@@ -566,9 +586,13 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
                         ? "floor"
                         : tool === "bridge"
                           ? "bridge"
-                          : tool === "stair"
-                            ? "stair"
-                            : undefined;
+                          : tool === "ship"
+                            ? "ship"
+                            : tool === "house"
+                              ? "house"
+                              : tool === "stair"
+                                ? "stair"
+                                : undefined;
     const down = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
       const el = e.target as HTMLElement | null;
@@ -593,6 +617,44 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       e.preventDefault();
       void removeBridges([picked]);
       useApp.setState({ selectedBridgeId: null });
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [gm, tool]);
+
+  // Navios (mestre): Delete apaga o escolhido.
+  useEffect(() => {
+    if (!gm || tool !== "ship") return;
+    const down = (event: KeyboardEvent) => {
+      if (typingOrDialog(event)) return;
+      const key = event.key.toLowerCase();
+      if (key !== "delete" && key !== "backspace") return;
+      const { state: current, selectedShipId } = useApp.getState();
+      const picked = current?.battle.ships.find((ship) => ship.id === selectedShipId);
+      if (!picked) return;
+      event.preventDefault();
+      cancelShip();
+      void removeShips([picked]);
+      useApp.setState({ selectedShipId: null });
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [gm, tool]);
+
+  // Casas de telhado (mestre): Delete apaga a escolhida.
+  useEffect(() => {
+    if (!gm || tool !== "house") return;
+    const down = (event: KeyboardEvent) => {
+      if (typingOrDialog(event)) return;
+      const key = event.key.toLowerCase();
+      if (key !== "delete" && key !== "backspace") return;
+      const { state: current, selectedHouseId } = useApp.getState();
+      const picked = current?.battle.houses.find((house) => house.id === selectedHouseId);
+      if (!picked) return;
+      event.preventDefault();
+      cancelHouse();
+      void removeHouses([picked]);
+      useApp.setState({ selectedHouseId: null });
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
@@ -669,6 +731,11 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const fitFrame = grid.frame && (grid.grid ?? "square") === "square" ? grid.frame : null;
   const fit = useCallback(() => {
     if (!size.width) return;
+    if (photoArea) {
+      const scale = size.width / (photoArea.cols * grid.cellPx);
+      setView({ scale, x: -(grid.offsetX + photoArea.col * grid.cellPx) * scale, y: -(grid.offsetY + photoArea.row * grid.cellPx) * scale });
+      return;
+    }
     if (image) {
       const { width, height } = imageLayout(image, grid.rotation, grid.imageScale).bounds;
       setView(fitView({ x: 0, y: 0, width, height }, size));
@@ -680,7 +747,10 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       return;
     }
     setView({ x: 40, y: 40, scale: 1 });
-  }, [image, size, grid, fitFrame]);
+  }, [image, size, grid, fitFrame, photoArea]);
+  useLayoutEffect(() => {
+    if (photoArea) fit();
+  }, [photoArea, fit]);
 
   // Câmera segue a vez (L6, opção de cada um): a cada troca de turno, o mapa desliza até quem joga agora.
   const followTurn = useApp((s) => s.followTurn);
@@ -1720,6 +1790,18 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       startBridge(p);
       return;
     }
+    if (tool === "ship" && gm) {
+      // A alça de giro do navio escolhido é arrastada por ela mesma (Konva).
+      if (e.target.name() === "ship-handle") return;
+      pressShip(toCells(p));
+      return;
+    }
+    if (tool === "house" && gm) {
+      // A alça de giro da casa escolhida é arrastada por ela mesma (Konva).
+      if (e.target.name() === "house-handle") return;
+      pressHouse(toCells(p));
+      return;
+    }
     if (tool === "stair" && gm) {
       // A alça da escada escolhida é arrastada por ela mesma (Konva).
       if (e.target.name() === "stair-handle") return;
@@ -1803,6 +1885,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       moveBridge(p);
       return;
     }
+    if (tool === "ship") {
+      if (gm) moveShip(toCells(p), e?.evt.shiftKey ?? shiftHeld);
+      return;
+    }
+    if (tool === "house") {
+      if (gm) moveHouse(toCells(p), e?.evt.shiftKey ?? shiftHeld);
+      return;
+    }
     if (tool === "stair") {
       moveStair(p, e?.evt.shiftKey ?? shiftHeld);
       return;
@@ -1868,6 +1958,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     finishRelief();
     finishFloor();
     finishBridge();
+    releaseShip(shiftHeld);
+    releaseHouse(shiftHeld);
     finishStair();
     finishPropBrush();
     finishRestyle();
@@ -1890,6 +1982,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       // Segundo dedo no meio de uma régua ou área: a medição para.
       if (!pinch.current) {
         updateRuler(null);
+        cancelShip();
+        cancelHouse();
         areaDragging.current = false;
       }
       const box = el.getBoundingClientRect();
@@ -1975,6 +2069,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const lightIds = groundLit ? new Set([...state.battle.torches.map((torch) => torch.id), ...tokens.filter((c) => c.torch).map((c) => c.id)]) : null;
   const dragging = useTokenDrag((drag) => (drag.id !== null && lightIds?.has(drag.id) ? drag : NO_DRAG));
   const blockers = useMemo(() => lightBlockers(state.battle.walls), [state.battle.walls]);
+  // casas de telhado que tapam a visão: seguram também a luz (os objetos só seguram a visão)
+  const roofVolumes = useMemo(() => sightVolumes(state.battle.houses, []), [state.battle.houses]);
   // Telhado invisível (docs/design/paredes.md): cômodos com as paredes que este jogador tem (o mestre, todas).
   const roofs = useMemo(
     () => ({
@@ -1996,7 +2092,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       groundLit
         ? {
             blockers,
-            sources: lightSources(tokens, state.battle.torches, grid, dragging, blockers),
+            volumes: roofVolumes,
+            sources: lightSources(tokens, state.battle.torches, grid, dragging, blockers, roofVolumes),
             ...roofs,
             minutes: litMinutes,
             moon: litMoon,
@@ -2006,7 +2103,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
+    [groundLit, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
@@ -2049,13 +2146,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       cover,
       viewers: fogViewers(state.allies, scene),
       ...fogLit(state.allies, tokens, state.battle.torches, scene),
-      blockers: lightBlockers([...state.battle.walls, ...propOccluders(state.battle.props)]),
+      blockers,
+      volumes: sightVolumes(state.battle.houses, state.battle.props),
       kind: grid.grid,
       vision: fogState.vision,
       look: gm ? "mist" : "dark",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fogKey resume a névoa, a visão e quem vê
-  }, [fogKey, fogDraft, state.battle.walls, state.battle.props]);
+  }, [fogKey, fogDraft, blockers, state.battle.houses, state.battle.props]);
   // Clima vivendo no mapa (docs/design/clima.md): com o chão na placa, a placa desenha o clima; os cômodos (o telhado)
   // são os mesmos da luz, das paredes que este cliente tem.
   const weatherState = state.battle.weather;
@@ -2204,8 +2302,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
     };
   }, [compact, setView]);
 
-  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo });
-  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo };
+  const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo, glideToPoint });
+  keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo, glideToPoint };
 
   /** Abre o menu do token ao lado dele (sem posição no mapa, no meio da tela). Tecla Enter e busca Ctrl+K. */
   function openTokenMenu(c: CombatantView, focus?: MenuFocus) {
@@ -2225,7 +2323,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
   const openTokenMenuRef = useRef(openTokenMenu);
   openTokenMenuRef.current = openTokenMenu;
 
-  // O que a busca Ctrl+K pede ao mapa (B-32): enquadrar, zoom, deslizar até um token e abrir o menu do escolhido.
+  // O que a busca Ctrl+K pede ao mapa (B-32): enquadrar, zoom, deslizar até um token ou efeito e abrir o menu do escolhido.
   // Vale também no celular (enquadrar e zoom pela busca); a cópia só de olhar (ver como jogador) não registra.
   useEffect(() => {
     if (readOnly) return;
@@ -2238,6 +2336,14 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       glideTo: (combatantId) => {
         const target = allCombatants(keyCtx.current.state).find((combatant) => combatant.id === combatantId);
         if (target) keyCtx.current.glideTo(target);
+      },
+      glideToEffect: (effectId) => {
+        const { state, glideToPoint } = keyCtx.current;
+        const { effects, map } = state.battle;
+        const effect = effects.find((candidate) => candidate.id === effectId);
+        if (!effect) return;
+        const center = effectCenter(effect, map.feetPerCell, map.grid);
+        glideToPoint({ x: map.offsetX + center.x * map.cellPx, y: map.offsetY + center.y * map.cellPx });
       },
       openTokenMenu: (focus) => {
         const { selectedId, state } = keyCtx.current;
@@ -2297,7 +2403,7 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
       if (key === TOKEN_KEYS.conditions) return (done(), openMenu("conditions"));
       if (key === TOKEN_KEYS.torch) return (done(), void act("torch:set", { id: c.id, lit: !c.torch }));
       if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return (done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden }));
-      // Delete com uma peça escolhida na ferramenta (objeto, ponte, escada) é dela: o token fica.
+      // Delete com uma peça escolhida na ferramenta (objeto, ponte, navio, escada) é dela: o token fica.
       if (key === TOKEN_KEYS.remove && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return (done(), void removeCombatant(c));
       // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
       if (c.pos && (key === "PageUp" || key === "PageDown"))
@@ -2415,6 +2521,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
           // Duplo clique (mouse, toque ou caneta) termina a linha de correnteza aberta.
           onPointerDblClick={() => currentRef.current && commitCurrent()}
           onPointerLeave={() => {
+            leaveWithShip();
+            leaveWithHouse();
             onMouseUp();
             hideEffectTip();
             useAreaAim.setState({ at: null });
@@ -2474,6 +2582,8 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
               dust={dust}
               confirmedFloors={floors}
               bridges={state.battle.bridges}
+              ships={state.battle.ships}
+              houses={state.battle.houses}
               stairs={state.battle.stairs}
               bridgeDraft={bridgeDraft}
               stairDraft={stairDraft}
@@ -2588,6 +2698,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             </Layer>
           )}
 
+          {/* Navios sem WebGL 2: o desenho chapado, embaixo das pontes. */}
+          {(!WEBGL_GROUND || groundFailed) && state.battle.houses.length > 0 && <HouseLayer houses={state.battle.houses} grid={grid} scale={view.scale} />}
+          {(!WEBGL_GROUND || groundFailed) && state.battle.ships.length > 0 && <ShipLayer ships={state.battle.ships} grid={grid} scale={view.scale} />}
           {/* Pontes sem WebGL 2: o desenho chapado, no chão (a prévia e as alças ficam no alto do palco). */}
           <BridgeLayer
             bridges={state.battle.bridges}
@@ -2946,6 +3059,9 @@ function BattleMapView({ state, compact = false, readOnly = false }: BattleMapPr
             draft={bridgeDraft}
             draftOnGpu={groundLit}
           />
+          {/* Ferramenta Navio: a prévia e o escolhido com a alça de giro. */}
+          {gm && tool === "house" && !readOnly && <HouseEditLayer houses={state.battle.houses} grid={grid} scale={view.scale} />}
+          {gm && tool === "ship" && !readOnly && <ShipEditLayer ships={state.battle.ships} grid={grid} scale={view.scale} />}
           {/* Ferramenta Escada: a prévia e a escolhida com as alças. */}
           <StairLayer
             stairs={state.battle.stairs}

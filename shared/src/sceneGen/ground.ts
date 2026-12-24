@@ -19,6 +19,10 @@ export const GROUND_KINDS = [
   "dirt",
   // Fase 4: o mar (no fim, para os índices dos outros não mudarem).
   "sea",
+  // Fazenda (B-68): a terra das plantações.
+  "dirtDark",
+  // Portões (B-68): a rua calçada de pedra.
+  "cobble",
 ] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
 
@@ -38,6 +42,8 @@ export const GROUND_WALKABLE: Record<GroundKind, boolean> = {
   grassDry: true,
   dirt: true,
   sea: false,
+  dirtDark: true,
+  cobble: true,
 };
 
 /** Um tipo de chão por casa, numa área de `cols` × `rows`; começa tudo rocha, e fora da área é rocha. */

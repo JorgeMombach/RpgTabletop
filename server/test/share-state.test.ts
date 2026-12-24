@@ -16,6 +16,8 @@ const base = () =>
       drawings: [],
       props: [{ id: "o", col: 1 }],
       bridges: [{ id: "b", width: 2 }],
+      ships: [{ id: "n", rotation: 0 }],
+      houses: [{ id: "h", rotation: 0 }],
       stairs: [{ id: "e", width: 1 }],
       currents: [],
       mobs: [{ id: "m" }],
@@ -73,6 +75,16 @@ describe("reaproveitar o estado", () => {
     // Pontes: só o mapa desenha.
     assert.equal(
       change((s) => ((s.battle.bridges[0] as { width: number }).width = 3)),
+      true,
+    );
+    // Navios: só o mapa desenha.
+    assert.equal(
+      change((s) => ((s.battle.ships[0] as { rotation: number }).rotation = 90)),
+      true,
+    );
+    // Casas de telhado: só o mapa desenha.
+    assert.equal(
+      change((s) => ((s.battle.houses[0] as { rotation: number }).rotation = 90)),
       true,
     );
     // Escadas: só o mapa desenha.

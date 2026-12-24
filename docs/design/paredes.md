@@ -82,3 +82,7 @@ Sem referências: vai no teste. Ponto de partida do teste aprovado: contorno de 
 - Se a etapa 1 adapta todos os 11 desenhos para a cadeia ou adapta os de fiada e deixa os outros por segmento até o lote deles.
 - Como a máscara de telhado entra no passo da luz (textura ou estêncil).
 - Desempenho: a conta da emenda e dos cômodos é refeita só quando as paredes mudam.
+
+## Ameias (B-68, 2026-12-23)
+
+Desenho novo de parede, feito para os portões da cidade e disponível na ferramenta *Paredes*: um parapeito baixo com um bloco claro por casa, igual dos dois lados. Deixa ver, como o muro baixo, e não fecha cômodo. A *muralha* continua como era e tapa a visão. Comparação na [página de teste](paredes-ameias-teste.html).

@@ -1,4 +1,4 @@
-import { encodeReliefPoint, RELIEF_GROUND, type ReliefChunks } from "../relief";
+import { encodeReliefPoint, RELIEF_GROUND, type ReliefChunks, type ReliefPoint } from "../relief";
 import { chunkKey, encodeLayer, TERRAIN_CHUNK_SIDE, TERRAIN_FINE, type TerrainChunks, type TerrainId } from "../terrain";
 import { PROP_DEFAULTS, type PropKind } from "../types";
 import { CellGrid } from "./grid";
@@ -124,6 +124,15 @@ export function trailCover(trail: Trail, noise: Noise, x: number, y: number): nu
   return blendAcross(edge - Math.sqrt(nearest), 0, TRAIL_BLEND);
 }
 
+/** Terrenos que uma mancha de terra firme pode ter. */
+export type LandKind = "grass" | "grassDry" | "dirt" | "dirtDark" | "packedEarth" | "sand" | "stoneLight";
+
+/**
+ * Quanto (0 a 1) de cada terreno de mancha há num ponto, na ordem em que são escritos; o último fica com o que sobra
+ * (o peso dele só serve para o retrato). Empate no retrato: o primeiro.
+ */
+export type LandPatches = (x: number, y: number) => readonly { kind: LandKind; weight: number }[];
+
 /** O chão de uma cena ao ar livre: as manchas e as trilhas por cima; com `water`, a água (e a areia) vence as duas. */
 export interface OutdoorGroundPlan {
   cols: number;
@@ -132,6 +141,19 @@ export interface OutdoorGroundPlan {
   mix: PatchMix;
   trails: readonly Trail[];
   water?: WaterPlan;
+  /** Manchas próprias do tipo (o deserto) no lugar das de grama, grama seca e terra do `mix`. */
+  land?: LandPatches;
+}
+
+/** As manchas do ponto: as do tipo, se ele tem as suas, ou grama, grama seca e terra. */
+function landPatches(plan: OutdoorGroundPlan, x: number, y: number): ReturnType<LandPatches> {
+  if (plan.land) return plan.land(x, y);
+  const weights = patchWeights(plan.noises, plan.mix, x, y);
+  return [
+    { kind: "dirt", weight: weights.dirt },
+    { kind: "grassDry", weight: weights.grassDry },
+    { kind: "grass", weight: weights.grass },
+  ];
 }
 
 /** A trilha que mais cobre o ponto, e quanto. */
@@ -167,12 +189,8 @@ export function drawOutdoorGround(plan: OutdoorGroundPlan): { ground: GroundGrid
         if (trail.marksPath !== false) trailCells.set(col, row, true);
         continue;
       }
-      const weights = patchWeights(plan.noises, plan.mix, x, y);
-      ground.set(
-        col,
-        row,
-        weights.dirt >= weights.grass && weights.dirt >= weights.grassDry ? "dirt" : weights.grassDry >= weights.grass ? "grassDry" : "grass",
-      );
+      const strongest = landPatches(plan, x, y).reduce((best, patch) => (patch.weight > best.weight ? patch : best));
+      ground.set(col, row, strongest.kind);
     }
   return { ground, trailCells };
 }
@@ -230,14 +248,16 @@ export function paintOutdoorGround(plan: OutdoorGroundPlan): TerrainChunks {
       const land = plan.water ? 255 - paintWater(chunks, fineCol, fineRow, waterWeights(plan.water, x, y)) : 255;
       const { trail, cover } = strongestTrail(plan, x, y);
       const onTrail = trail ? Math.round(land * cover) : 0;
-      const weights = patchWeights(plan.noises, plan.mix, x, y);
-      const dirt = Math.round((land - onTrail) * weights.dirt);
-      const grassDry = Math.round((land - onTrail) * weights.grassDry);
-      // A trilha de terra soma na mancha de terra (uma camada só).
-      if (trail && trail.kind !== "dirt") writeTerrainByte(chunks, fineCol, fineRow, trail.kind, onTrail);
-      writeTerrainByte(chunks, fineCol, fineRow, "dirt", dirt + (trail?.kind === "dirt" ? onTrail : 0));
-      writeTerrainByte(chunks, fineCol, fineRow, "grassDry", grassDry);
-      writeTerrainByte(chunks, fineCol, fineRow, "grass", land - onTrail - dirt - grassDry);
+      const patches = landPatches(plan, x, y);
+      // A trilha do mesmo terreno de uma mancha soma nela (uma camada só).
+      const merged = patches.some((patch) => patch.kind === trail?.kind);
+      if (trail && !merged) writeTerrainByte(chunks, fineCol, fineRow, trail.kind, onTrail);
+      let left = land - onTrail;
+      patches.forEach((patch, index) => {
+        const share = index === patches.length - 1 ? left : Math.min(left, Math.round((land - onTrail) * patch.weight));
+        left -= share;
+        writeTerrainByte(chunks, fineCol, fineRow, patch.kind, share + (patch.kind === trail?.kind ? onTrail : 0));
+      });
     }
   const terrain: TerrainChunks = {};
   for (const [key, layers] of chunks) {
@@ -277,40 +297,27 @@ export function nearestOpenSquare(free: CellGrid, side: number, target: PlanePoi
   return best;
 }
 
-/** Outeiros de umas 12 casas. */
-const HILL_SHAPE = { octaves: 2, scale: 0.08 };
+/** O ponto fino toca uma casa marcada? O ponto na borda pertence às casas dos dois lados. */
+export function touchesCells(cells: CellGrid, fineCol: number, fineRow: number): boolean {
+  const col = Math.floor(fineCol / TERRAIN_FINE);
+  const row = Math.floor(fineRow / TERRAIN_FINE);
+  const onEdgeCol = fineCol % TERRAIN_FINE === 0;
+  const onEdgeRow = fineRow % TERRAIN_FINE === 0;
+  return (
+    cells.get(col, row) ||
+    (onEdgeCol && cells.get(col - 1, row)) ||
+    (onEdgeRow && cells.get(col, row - 1)) ||
+    (onEdgeCol && onEdgeRow && cells.get(col - 1, row - 1))
+  );
+}
 
-/**
- * Outeiros baixos (+1, encosta suave) onde o ruído passa de `cut`, nunca nas casas de `keepFlat` nem a uma casa
- * delas (a arena e a trilha ficam no chão). Só no `"full"`; escrito direto nos bytes, como o pincel deixaria.
- */
-export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number): ReliefChunks {
-  const { cols, rows } = keepFlat;
-  // A zona plana com uma casa de folga em volta.
-  const flat = new CellGrid(cols, rows);
-  for (let row = 0; row < rows; row++)
-    for (let col = 0; col < cols; col++) {
-      if (!keepFlat.get(col, row)) continue;
-      for (let aroundRow = row - 1; aroundRow <= row + 1; aroundRow++)
-        for (let aroundCol = col - 1; aroundCol <= col + 1; aroundCol++) flat.set(aroundCol, aroundRow, true);
-    }
-  const hill = encodeReliefPoint({ level: 1, soft: true, dune: 0 });
+/** Relevo da área inteira, ponto fino a ponto fino, direto nos bytes; `pointAt` devolve `null` onde fica o chão. */
+export function paintReliefPoints(cols: number, rows: number, pointAt: (fineCol: number, fineRow: number) => ReliefPoint | null): ReliefChunks {
   const chunks = new Map<string, Uint8Array>();
   for (let fineRow = 0; fineRow <= rows * TERRAIN_FINE; fineRow++)
     for (let fineCol = 0; fineCol <= cols * TERRAIN_FINE; fineCol++) {
-      const col = Math.floor(fineCol / TERRAIN_FINE);
-      const row = Math.floor(fineRow / TERRAIN_FINE);
-      const onEdgeCol = fineCol % TERRAIN_FINE === 0;
-      const onEdgeRow = fineRow % TERRAIN_FINE === 0;
-      // O ponto na borda pertence às casas dos dois lados: plano se qualquer uma delas é.
-      if (
-        flat.get(col, row) ||
-        (onEdgeCol && flat.get(col - 1, row)) ||
-        (onEdgeRow && flat.get(col, row - 1)) ||
-        (onEdgeCol && onEdgeRow && flat.get(col - 1, row - 1))
-      )
-        continue;
-      if (fractalNoise(noise, fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE, HILL_SHAPE) < cut) continue;
+      const point = pointAt(fineCol, fineRow);
+      if (!point) continue;
       const chunkCol = Math.floor(fineCol / TERRAIN_CHUNK_SIDE);
       const chunkRow = Math.floor(fineRow / TERRAIN_CHUNK_SIDE);
       const key = chunkKey(chunkCol, chunkRow);
@@ -319,11 +326,31 @@ export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number): Relie
         bytes = new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE).fill(RELIEF_GROUND);
         chunks.set(key, bytes);
       }
-      bytes[(fineRow - chunkRow * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineCol - chunkCol * TERRAIN_CHUNK_SIDE)] = hill;
+      bytes[(fineRow - chunkRow * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (fineCol - chunkCol * TERRAIN_CHUNK_SIDE)] = encodeReliefPoint(point);
     }
   const relief: ReliefChunks = {};
   for (const [key, bytes] of chunks) relief[key] = encodeLayer(bytes);
   return relief;
+}
+
+/** Outeiros de umas 12 casas. */
+const HILL_SHAPE = { octaves: 2, scale: 0.08 };
+
+/**
+ * Outeiros baixos (+1, encosta suave) onde o ruído passa de `cut`, nunca nas casas de `keepFlat` nem a uma casa
+ * delas (a arena e a trilha ficam no chão). Onde `carved` marca, o chão desce um nível, em escarpa (o fosso seco). Só no
+ * `"full"`; escrito direto nos bytes, como o pincel deixaria.
+ */
+export function raiseHills(noise: Noise, keepFlat: CellGrid, cut: number, carved?: (x: number, y: number) => boolean): ReliefChunks {
+  // A zona plana com uma casa de folga em volta.
+  const flat = grownCells(keepFlat);
+  const hill: ReliefPoint = { level: 1, soft: true, dune: 0 };
+  const ditch: ReliefPoint = { level: -1, soft: false, dune: 0 };
+  return paintReliefPoints(keepFlat.cols, keepFlat.rows, (fineCol, fineRow) => {
+    if (carved?.(fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE)) return ditch;
+    if (touchesCells(flat, fineCol, fineRow)) return null;
+    return fractalNoise(noise, fineCol / TERRAIN_FINE, fineRow / TERRAIN_FINE, HILL_SHAPE) < cut ? null : hill;
+  });
 }
 
 /**

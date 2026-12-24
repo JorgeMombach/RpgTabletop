@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isRevealed, LIMITS, PROP_DEFAULTS, PROP_KINDS, propOccluders, sightCells, type ActionResult, type MapProp } from "@rpg/shared";
+import { isRevealed, LIMITS, PROP_DEFAULTS, PROP_KINDS, sightVolumes, sightCells, type ActionResult, type MapProp } from "@rpg/shared";
 import { scatter } from "../../client/src/map/scatter";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
@@ -182,6 +182,58 @@ describe("objetos no mapa", () => {
     assert.equal(props()[0].rotation, 90);
   });
 
+  it("2.20, deserto: cacto, arbusto seco e ossada entram no chão, sem tapar a visão, e giram", async () => {
+    const { g } = await setup();
+    const kinds = ["cactus", "dryBush", "carcass"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 3, row: 1 })) }));
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
+    assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
+    assert.ok((await act(g, "prop:update", { id: ids[2], rotation: 90 })).ok);
+    assert.equal(props()[2].rotation, 90);
+  });
+
+  it("2.20, fazenda: plantação, feno, cocho e espantalho entram no chão, sem tapar a visão, e giram", async () => {
+    const { g } = await setup();
+    const kinds = ["wheat", "corn", "vegetables", "haystack", "hayBales", "trough", "scarecrow"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 3, row: 1 })) }));
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
+    assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
+    assert.ok((await act(g, "prop:update", { id: ids[1], rotation: 90 })).ok);
+    assert.equal(props()[1].rotation, 90);
+  });
+
+  it("2.20, portões: barraca, estandarte, cavalete, balista e tronco entram no chão, sem tapar a visão, e giram", async () => {
+    const { g } = await setup();
+    const kinds = ["marketStall", "banner", "weaponRack", "ballista", "pillory"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: i * 3, row: 1 })) }));
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
+    assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
+    assert.ok((await act(g, "prop:update", { id: ids[3], rotation: 180 })).ok);
+    assert.equal(props()[3].rotation, 180);
+  });
+
+  it("2.20, cidade: chafariz e varal entram no chão, sem tapar a visão, e giram", async () => {
+    const { g } = await setup();
+    const kinds = ["fountain", "clothesline"] as const;
+    const ids = idsOf(await act(g, "prop:addMany", { items: kinds.map((kind, i) => ({ kind, col: 2 + i * 4, row: 2 })) }));
+    assert.deepEqual(
+      props().map((p) => p.kind),
+      [...kinds],
+    );
+    assert.equal(props().filter((p) => p.above || p.blocks).length, 0);
+    assert.ok((await act(g, "prop:update", { id: ids[1], rotation: 90 })).ok);
+    assert.equal(props()[1].rotation, 90);
+  });
+
   it("mexer: lugar, tamanho, giro, semente, camada e bloqueio; valor inválido não muda nada", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "prop:add", { kind: "crate", col: 1, row: 1 }));
@@ -241,10 +293,10 @@ describe("objetos no mapa", () => {
   it("objeto que bloqueia atrapalha a visão pelo pé; o que não bloqueia, não", () => {
     const base: MapProp = { id: "p", kind: "boulder", col: 3.5, row: 3.5, size: 1, rotation: 0, seed: 1, above: false, blocks: true };
     const viewer = [{ pos: { col: 1, row: 3 }, span: 1, feet: 30 }];
-    const sees = (p: MapProp) => sightCells(viewer, propOccluders([p]), 5).some((c) => c.col === 6 && c.row === 3);
+    const sees = (p: MapProp) => sightCells(viewer, [], 5, [], undefined, undefined, sightVolumes([], [p])).some((c) => c.col === 6 && c.row === 3);
     assert.equal(sees(base), false, "pedregulho tapa a casa de trás");
     assert.equal(sees({ ...base, blocks: false }), true);
-    assert.equal(propOccluders([{ ...base, blocks: false }]).length, 0);
+    assert.deepEqual(sightVolumes([], [{ ...base, blocks: false }]).circles, []);
   });
 
   it("a visão dos personagens refaz a conta quando um objeto passa a bloquear e quando o desenho da parede muda", async () => {

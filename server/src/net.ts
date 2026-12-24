@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import os from "node:os";
 import type { Socket } from "socket.io";
 import type { HostInfo, Role } from "@rpg/shared";
+import { usesLocalAddress } from "./origin";
 
 export function isLoopback(address: string | undefined): boolean {
   if (!address) return false;
@@ -28,17 +29,19 @@ export interface RoleRules {
   gmLoopback: boolean;
 }
 
-function sameKey(given: unknown, expected: string): boolean {
+/** Compara chaves em tempo constante. */
+export function sameKey(given: unknown, expected: string): boolean {
   if (typeof given !== "string" || !given) return false;
   const a = Buffer.from(given);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Mestre = quem acessa pela máquina do servidor (ADR-09) ou traz a chave de mestre (ADR-12). */
+/** Mestre = quem acessa pela máquina do servidor, por um endereço dela (ADR-09), ou traz a chave de mestre (ADR-12). */
 export function roleOf(socket: Socket, rules: RoleRules, gmKey?: unknown): Role {
   if (sameKey(gmKey, rules.gmKey)) return "gm";
-  return rules.gmLoopback && isLoopback(clientAddress(socket)) ? "gm" : "player";
+  const fromThisMachine = isLoopback(clientAddress(socket)) && usesLocalAddress(socket.handshake.headers);
+  return rules.gmLoopback && fromThisMachine ? "gm" : "player";
 }
 
 function isTailscale(ip: string): boolean {

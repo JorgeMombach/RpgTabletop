@@ -7,3 +7,6 @@ release/
 
 # Fotos do mapa do teste em tela (rpgDev.foto, só em dev)
 .dev/
+
+# Página de teste da cachoeira, gerada por docs/design/cachoeira-gerar.mjs
+docs/design/cachoeira-teste.js

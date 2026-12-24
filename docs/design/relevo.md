@@ -17,7 +17,7 @@ O mestre quer mapas com cara de produto comercial (referência: Nimblehold). Hoj
 ## Não é
 
 - Não muda regra: o relevo é só visual. Não muda régua, movimento, visão, névoa nem luz das tochas. Um dia pode virar relevo de verdade, mas não agora. O selo de elevação do token (↑ 10 ft) continua manual.
-- Não faz pontes, escadas nem pisos (projeto seguinte), nem cachoeira (relevo com correnteza).
+- Não faz pontes, escadas nem pisos (projeto seguinte). A cachoeira, onde a água cruza uma escarpa, veio depois, no B-79 ([cachoeira.md](cachoeira.md)).
 - Não leva árvores e objetos para a placa de vídeo (ficam para a troca de motor do mapa).
 
 ## Antigoals

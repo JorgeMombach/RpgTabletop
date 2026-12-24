@@ -5,6 +5,7 @@ import {
   LIMITS,
   parseSceneGenOptions,
   type Bridge,
+  type House,
   type GridPos,
   type MapProp,
   type MapTorch,
@@ -25,9 +26,21 @@ import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
 import { syncLight } from "./clock";
 
-function sceneName(raw: unknown): string {
+export function sceneName(raw: unknown): string {
   const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.sceneName) : "";
   return name || fail("Dê um nome à cena.");
+}
+
+/** Recusa se a sessão já tem todas as cenas. */
+export function requireSceneRoom(store: Store) {
+  if (store.game.scenes.length >= LIMITS.scenes) fail("Limite de {n} cenas.", { n: LIMITS.scenes });
+}
+
+/** Põe a cena no fim da lista e devolve o id dela. */
+export function addScene(store: Store, name: string, stored: StoredScene): string {
+  const scene: Scene = { id: randomUUID(), name, stored };
+  store.game.scenes.push(scene);
+  return scene.id;
 }
 
 function findScene(store: Store, id: unknown): Scene {
@@ -35,7 +48,7 @@ function findScene(store: Store, id: unknown): Scene {
 }
 
 /** Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). */
-function emptyScene(store: Store): StoredScene {
+export function emptyScene(store: Store): StoredScene {
   const { map } = store.game.battle;
   return {
     map: { ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 },
@@ -48,6 +61,8 @@ function emptyScene(store: Store): StoredScene {
     chests: [],
     props: [],
     bridges: [],
+    ships: [],
+    houses: [],
     stairs: [],
     currents: [],
     weather: defaultWeather(),
@@ -57,11 +72,12 @@ function emptyScene(store: Store): StoredScene {
 }
 
 /** Tira o conteúdo da cena ativa de `battle` (com as posições dos aliados) para guardar. */
-function storeActive(store: Store): StoredScene {
+export function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
-  const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, stairs, currents, weather, fog, terrain, relief, floors } = battle;
+  const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, ships, houses, stairs, currents, weather, fog, terrain, relief, floors } =
+    battle;
   return {
     map,
     mobs,
@@ -73,6 +89,8 @@ function storeActive(store: Store): StoredScene {
     chests,
     props,
     bridges,
+    ships,
+    houses,
     stairs,
     currents,
     weather,
@@ -87,17 +105,13 @@ function storeActive(store: Store): StoredScene {
 export const sceneHandlers: HandlerMap = {
   "scene:add": (store, player, payload) => {
     requireGm(player);
-    const { scenes } = store.game;
-    if (scenes.length >= LIMITS.scenes) fail("Limite de {n} cenas.", { n: LIMITS.scenes });
-    const scene: Scene = { id: randomUUID(), name: sceneName(payload?.name), stored: emptyScene(store) };
-    scenes.push(scene);
-    return [scene.id];
+    requireSceneRoom(store);
+    return [addScene(store, sceneName(payload?.name), emptyScene(store))];
   },
 
   "scene:generate": (store, player, payload) => {
     requireGm(player);
-    const { scenes } = store.game;
-    if (scenes.length >= LIMITS.scenes) fail("Limite de {n} cenas.", { n: LIMITS.scenes });
+    requireSceneRoom(store);
     // Tudo validado antes de mexer no estado; o servidor refaz a geração pela semente (o cliente não manda o mapa).
     const options = parseSceneGenOptions(payload);
     if (typeof options === "string") fail(options);
@@ -114,11 +128,10 @@ export const sceneHandlers: HandlerMap = {
     stored.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
     stored.stairs = generated.stairs.map((stair): Stair => ({ ...stair, id: randomUUID() }));
     stored.bridges = generated.bridges.map((bridge): Bridge => ({ ...bridge, id: randomUUID() }));
+    stored.houses = (generated.houses ?? []).map((house): House => ({ ...house, id: randomUUID() }));
     stored.currents = generated.currents.map((current): WaterCurrent => ({ ...current, id: randomUUID() }));
     if (generated.indoor) stored.weather = { ...stored.weather, indoor: true };
-    const scene: Scene = { id: randomUUID(), name, stored };
-    scenes.push(scene);
-    return [scene.id];
+    return [addScene(store, name, stored)];
   },
 
   "scene:rename": (store, player, payload) => {

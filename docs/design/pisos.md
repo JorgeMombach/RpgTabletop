@@ -13,6 +13,7 @@ Uma ferramenta **Piso** no painel *Construir*. O mestre escolhe o material (e o 
 ### Metas
 
 - Seis materiais: **tábua corrida**, **tábua larga gasta**, **laje de pedra**, **ladrilho**, **mosaico** e **tapete** (com barra decorada na borda).
+- Mais dois de rua (B-68, 2026-12-23): **paralelepípedo** e **pedra redonda**. Só neles a borda não é reta: cada pedra entra inteira ou não entra, e a terra ou a grama aparece nas juntas. Sobre a água não são desenhados.
 - Borda **dura e reta** (não aquarelada), lisa também na diagonal, sem escadinha.
 - Padrão **alinhado ao grid** (as tábuas e as lajes seguem as linhas das casas); tábuas na **horizontal ou na vertical**, à escolha.
 - Detalhe de produto: veio, juntas, pregos, cor variando por peça, **desgaste** onde se pisa (longe da borda) e **sujeira nos cantos** (perto da borda).
@@ -46,13 +47,13 @@ O dono escolheu o **A**: a mesma qualidade visual do B (pela borda traçada na p
 ### Dados
 
 - `floors: FloorChunks` por cena: pedaços `"cx,cy"` com 1024 bytes (32 × 32 pontos finos) em base64, como o relevo.
-- O byte de um ponto: material nos 4 bits de baixo (0 = sem piso, 1 a 6 = os materiais na ordem acima; até 15 para os que vierem) e o sentido no bit de valor 16 (0 = na horizontal, 1 = na vertical). Os bits de valor 32, 64 e 128 ficam zerados (reservados) e o servidor recusa byte com eles ligados. O sentido pode vir ligado em qualquer material (é guardado como pintado) e só as tábuas o usam *(chamada minha)*. Ponto sem piso tem o byte 0 inteiro.
+- O byte de um ponto: material nos 4 bits de baixo (0 = sem piso, 1 a 8 = os materiais na ordem acima; até 15 para os que vierem) e o sentido no bit de valor 16 (0 = na horizontal, 1 = na vertical). Os bits de valor 32, 64 e 128 ficam zerados (reservados) e o servidor recusa byte com eles ligados. O sentido pode vir ligado em qualquer material (é guardado como pintado) e só as tábuas o usam *(chamada minha)*. Ponto sem piso tem o byte 0 inteiro.
 - Pedaço todo sem piso some (não ocupa espaço).
 - Limite por cena: o mesmo do terreno (`LIMITS.terrainChunks`).
 
 ### Ações (servidor valida tudo, só o mestre)
 
-- `floor:paint`: material (1 a 6) ou `"erase"`, sentido (`"horizontal" | "vertical"`) e a forma:
+- `floor:paint`: material (1 a 8) ou `"erase"`, sentido (`"horizontal" | "vertical"`) e a forma:
   - `{ kind: "brush", radius, points }` (raio e pontos como o pincel do terreno);
   - `{ kind: "rect", from, to }` (cantos em casas; os pontos finos de dentro). Na interface, os cantos **encaixam nas linhas das casas** (a borda cai na linha, como a laje pede); com **Shift**, encaixam na meia casa *(chamada minha)*. O servidor aceita qualquer múltiplo de 1/4 de casa;
   - `{ kind: "room", at }` (um ponto em casas): o servidor acha o lugar fechado que contém o ponto e preenche os pontos de dentro; fora de lugar fechado, recusa com uma mensagem ("Clique dentro de um lugar fechado por paredes.").

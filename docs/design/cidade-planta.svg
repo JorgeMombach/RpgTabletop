@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 720" width="1080" height="720">
+<rect x="0" y="0" width="1080" height="720" fill="#b3946a" />
+<polyline points="-24,456 96,441.59999999999997 240,427.20000000000005 360,424.79999999999995 744,424.79999999999995" fill="none" stroke="#8f8b84" stroke-width="91.19999999999999"/>
+<polyline points="864,424.79999999999995 1104,422.40000000000003" fill="none" stroke="#8f8b84" stroke-width="91.19999999999999"/>
+<polyline points="518.4000000000001,-24 528,72 537.5999999999999,144 535.2,264" fill="none" stroke="#8f8b84" stroke-width="67.19999999999999"/>
+<polyline points="285.6,432 280.79999999999995,528 278.4,624 297.6,744" fill="none" stroke="#8f8b84" stroke-width="72"/>
+<rect x="328.8" y="220.8" width="396" height="268.8" fill="#a39c8e" rx="14"/>
+<rect x="720" y="0" width="48" height="720" fill="#c0beb8" />
+<rect x="840" y="0" width="48" height="720" fill="#c0beb8" />
+<rect x="768" y="0" width="72" height="720" fill="#3f8291" />
+<rect x="753.6" y="388.8" width="100.8" height="72" fill="#dcd8cd" stroke="#4a4036" stroke-width="2"/>
+<rect x="758.4" y="60" width="91.2" height="48" fill="#8a6238" stroke="#4a4036" stroke-width="2"/>
+<rect x="0" y="0" width="144" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="0" y1="48" x2="144" y2="48" stroke="#ffffff55" stroke-width="3"/>
+<rect x="144" y="0" width="72" height="120" fill="#66707f" stroke="#3a2418" stroke-width="2"/>
+<line x1="180" y1="0" x2="180" y2="120" stroke="#ffffff55" stroke-width="3"/>
+<rect x="218.4" y="0" width="144" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="218.39999999999998" y1="48" x2="362.4" y2="48" stroke="#ffffff55" stroke-width="3"/>
+<rect x="364.8" y="0" width="129.6" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="364.79999999999995" y1="48" x2="494.40000000000003" y2="48" stroke="#ffffff55" stroke-width="3"/>
+<rect x="0" y="144" width="72" height="96" fill="#a08a5a" stroke="#3a2418" stroke-width="2"/>
+<line x1="36" y1="144" x2="36" y2="240" stroke="#ffffff55" stroke-width="3"/>
+<rect x="14.4" y="278.4" width="72" height="120" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="50.400000000000006" y1="278.4" x2="50.400000000000006" y2="398.40000000000003" stroke="#ffffff55" stroke-width="3"/>
+<rect x="336" y="120" width="144" height="96" fill="#66707f" stroke="#3a2418" stroke-width="2"/>
+<line x1="336" y1="168" x2="480" y2="168" stroke="#ffffff55" stroke-width="3"/>
+<rect x="9.6" y="498" width="144" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2" transform="rotate(-7 81.6 546)"/>
+<line x1="9.600000000000001" y1="546" x2="153.60000000000002" y2="546" stroke="#ffffff55" stroke-width="3" transform="rotate(-7 81.6 546)"/>
+<rect x="158.4" y="489.6" width="72" height="120" fill="#66707f" stroke="#3a2418" stroke-width="2" transform="rotate(-7 194.39999999999998 549.5999999999999)"/>
+<line x1="194.39999999999998" y1="489.59999999999997" x2="194.39999999999998" y2="609.5999999999999" stroke="#ffffff55" stroke-width="3" transform="rotate(-7 194.39999999999998 549.5999999999999)"/>
+<rect x="4.8" y="624" width="144" height="96" fill="#66707f" stroke="#3a2418" stroke-width="2"/>
+<line x1="4.800000000000001" y1="672" x2="148.8" y2="672" stroke="#ffffff55" stroke-width="3"/>
+<rect x="151.2" y="643.2" width="96" height="72" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="151.2" y1="679.2" x2="247.20000000000002" y2="679.2" stroke="#ffffff55" stroke-width="3"/>
+<rect x="336" y="494.4" width="168" height="124.8" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="336" y1="556.8000000000001" x2="504" y2="556.8000000000001" stroke="#ffffff55" stroke-width="3"/>
+<rect x="340.8" y="624" width="144" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="340.79999999999995" y1="672" x2="484.79999999999995" y2="672" stroke="#ffffff55" stroke-width="3"/>
+<rect x="588" y="648" width="96" height="72" fill="#a08a5a" stroke="#3a2418" stroke-width="2"/>
+<line x1="588" y1="684" x2="684" y2="684" stroke="#ffffff55" stroke-width="3"/>
+<rect x="912" y="0" width="144" height="93.6" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="912" y1="46.8" x2="1056" y2="46.8" stroke="#ffffff55" stroke-width="3"/>
+<rect x="912" y="93.6" width="144" height="144" fill="#66707f" stroke="#3a2418" stroke-width="2"/>
+<line x1="912" y1="165.60000000000002" x2="1056" y2="165.60000000000002" stroke="#ffffff55" stroke-width="3"/>
+<rect x="912" y="475.2" width="144" height="240" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="984" y1="475.20000000000005" x2="984" y2="715.2" stroke="#ffffff55" stroke-width="3"/>
+<rect x="96" y="144" width="216" height="240" fill="#94683c" stroke="#2c1c10" stroke-width="5"/>
+<rect x="192" y="379.2" width="24" height="9.6" fill="#f0c860" />
+<text x="204" y="270" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Taverna</text>
+<rect x="576" y="24" width="144" height="196.8" fill="#cfcac0" stroke="#2c1c10" stroke-width="5"/>
+<rect x="624" y="216" width="48" height="9.6" fill="#f0c860" />
+<text x="648" y="128.4" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Capela</text>
+<rect x="528" y="504" width="168" height="144" fill="#94683c" stroke="#2c1c10" stroke-width="5"/>
+<rect x="600" y="499.2" width="24" height="9.6" fill="#f0c860" />
+<text x="612" y="582" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Loja</text>
+<rect x="888" y="240" width="168" height="120" fill="#94683c" stroke="#2c1c10" stroke-width="5"/>
+<rect x="912" y="355.2" width="24" height="9.6" fill="#f0c860" />
+<text x="972" y="306" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Casa</text>
+<rect x="480" y="283.2" width="192" height="192" fill="none" stroke="#fff4c8" stroke-width="4" stroke-dasharray="12 9"/>
+<text x="576" y="379.2" font-family="Segoe UI, sans-serif" font-size="17" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Área de luta</text>
+<circle cx="398.40000000000003" cy="350.4" r="32.64" fill="#777" stroke="#333" stroke-width="2"/><circle cx="398.40000000000003" cy="350.4" r="22.799999999999997" fill="#2f8a94"/><circle cx="398.40000000000003" cy="350.4" r="8" fill="#ccc"/>
+<rect x="350.4" y="230.4" width="48" height="26.4" fill="#c23b34" />
+<rect x="362.4" y="230.4" width="12" height="26.4" fill="#eee" />
+<rect x="386.4" y="230.4" width="12" height="26.4" fill="#eee" />
+<rect x="422.4" y="230.4" width="48" height="26.4" fill="#c23b34" />
+<rect x="434.4" y="230.4" width="12" height="26.4" fill="#eee" />
+<rect x="458.4" y="230.4" width="12" height="26.4" fill="#eee" />
+<rect x="489.6" y="230.4" width="48" height="26.4" fill="#c23b34" />
+<rect x="501.6" y="230.4" width="12" height="26.4" fill="#eee" />
+<rect x="525.6" y="230.4" width="12" height="26.4" fill="#eee" />
+<circle cx="523.2" cy="667.2" r="18" fill="#3f7a34" stroke="#222" stroke-width="1"/>
+<circle cx="81.6" cy="259.20000000000005" r="18" fill="#3f7a34" stroke="#222" stroke-width="1"/>
+<circle cx="1056" cy="388.79999999999995" r="18" fill="#3f7a34" stroke="#222" stroke-width="1"/>
+<circle cx="333.6" cy="477.59999999999997" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<circle cx="693.5999999999999" cy="482.40000000000003" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<circle cx="228" cy="393.59999999999997" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<circle cx="897.5999999999999" cy="384" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<circle cx="902.4000000000001" cy="588" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<circle cx="566.4000000000001" cy="268.79999999999995" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<text x="405.6" y="415.2" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff4c8" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Praça</text>
+<text x="804" y="288" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff4c8" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Canal</text>
+<text x="100.8" y="451.2" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff4c8" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Rua principal</text>
+<text x="432" y="273.6" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff4c8" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Feira</text>
+<text x="259.2" y="136.8" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff4c8" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Horta</text>
+<text x="528" y="693.6" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff4c8" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Quintal</text>
+<rect x="0" y="0" width="1080" height="720" fill="none" stroke="#6b3f1d" stroke-width="10"/>
+</svg>

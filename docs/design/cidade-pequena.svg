@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" width="720" height="480">
+<rect x="0" y="0" width="720" height="480" fill="#b3946a" />
+<polyline points="-24,273.6 144,259.20000000000005 240,254.39999999999998 744,254.39999999999998" fill="none" stroke="#8f8b84" stroke-width="81.6"/>
+<polyline points="494.40000000000003,-24 501.59999999999997,192" fill="none" stroke="#8f8b84" stroke-width="62.400000000000006"/>
+<polyline points="206.39999999999998,264 196.79999999999998,504" fill="none" stroke="#8f8b84" stroke-width="43.2"/>
+<rect x="230.4" y="172.8" width="249.6" height="168" fill="#a39c8e" rx="14"/>
+<rect x="208.8" y="38.4" width="72" height="120" fill="#66707f" stroke="#3a2418" stroke-width="2"/>
+<line x1="244.79999999999998" y1="38.400000000000006" x2="244.79999999999998" y2="158.39999999999998" stroke="#ffffff55" stroke-width="3"/>
+<rect x="302.4" y="62.4" width="144" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="302.4" y1="110.39999999999999" x2="446.40000000000003" y2="110.39999999999999" stroke="#ffffff55" stroke-width="3"/>
+<rect x="537.6" y="110.4" width="144" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="537.5999999999999" y1="158.39999999999998" x2="681.5999999999999" y2="158.39999999999998" stroke="#ffffff55" stroke-width="3"/>
+<rect x="564" y="19.2" width="96" height="72" fill="#a08a5a" stroke="#3a2418" stroke-width="2"/>
+<line x1="564" y1="55.199999999999996" x2="660" y2="55.199999999999996" stroke="#ffffff55" stroke-width="3"/>
+<rect x="14.4" y="316.8" width="144" height="96" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="14.399999999999999" y1="364.79999999999995" x2="158.39999999999998" y2="364.79999999999995" stroke="#ffffff55" stroke-width="3"/>
+<rect x="235.2" y="350.4" width="72" height="120" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="271.20000000000005" y1="350.4" x2="271.20000000000005" y2="470.40000000000003" stroke="#ffffff55" stroke-width="3"/>
+<rect x="441.6" y="345.6" width="144" height="96" fill="#66707f" stroke="#3a2418" stroke-width="2"/>
+<line x1="441.59999999999997" y1="393.59999999999997" x2="585.5999999999999" y2="393.59999999999997" stroke="#ffffff55" stroke-width="3"/>
+<rect x="609.6" y="307.2" width="72" height="120" fill="#b5563c" stroke="#3a2418" stroke-width="2"/>
+<line x1="645.5999999999999" y1="307.20000000000005" x2="645.5999999999999" y2="427.20000000000005" stroke="#ffffff55" stroke-width="3"/>
+<rect x="24" y="43.2" width="168" height="168" fill="#94683c" stroke="#2c1c10" stroke-width="5"/>
+<rect x="96" y="206.4" width="24" height="9.6" fill="#f0c860" />
+<text x="108" y="133.2" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Taverna</text>
+<rect x="326.4" y="350.4" width="96" height="120" fill="#94683c" stroke="#2c1c10" stroke-width="5"/>
+<rect x="360" y="345.6" width="24" height="9.6" fill="#f0c860" />
+<text x="374.4" y="416.4" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Casa</text>
+<rect x="326.4" y="184.8" width="144" height="144" fill="none" stroke="#fff4c8" stroke-width="4" stroke-dasharray="12 9"/>
+<text x="398.4" y="256.8" font-family="Segoe UI, sans-serif" font-size="17" font-weight="600" fill="#fff" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Área de luta</text>
+<circle cx="278.4" cy="220.79999999999998" r="32.64" fill="#777" stroke="#333" stroke-width="2"/><circle cx="278.4" cy="220.79999999999998" r="22.799999999999997" fill="#2f8a94"/><circle cx="278.4" cy="220.79999999999998" r="8" fill="#ccc"/>
+<circle cx="60" cy="446.40000000000003" r="18" fill="#3f7a34" stroke="#222" stroke-width="1"/>
+<circle cx="688.8" cy="43.2" r="18" fill="#3f7a34" stroke="#222" stroke-width="1"/>
+<circle cx="223.20000000000002" cy="216" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<circle cx="475.20000000000005" cy="340.79999999999995" r="7" fill="#ffd35a" stroke="#222" stroke-width="1"/>
+<text x="86.4" y="273.6" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#fff4c8" stroke="#241a10" stroke-width="3" paint-order="stroke" text-anchor="middle">Rua</text>
+<rect x="0" y="0" width="720" height="480" fill="none" stroke="#6b3f1d" stroke-width="10"/>
+</svg>

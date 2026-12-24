@@ -2,10 +2,13 @@
 import type { Area } from "./events";
 import type { FogState } from "./fog";
 import type { Bridge } from "./bridge";
+import type { House } from "./house";
+import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
+import type { WorldEntry, WorldMap } from "./world";
 
 export type Role = "gm" | "player";
 
@@ -321,11 +324,11 @@ export const WALL_THICKNESS = { default: 0.18, min: 0.1, max: 1 };
  * Desenhos de parede. Os três primeiros são os de sempre; os outros vieram com o cenário (docs/design/cenario.md).
  * Cada parede pode ter o seu; sem ele, vale o da cena (`MapConfig.wallStyle`, só os que bloqueiam a visão).
  */
-export const WALL_STYLES = ["stone", "rock", "wood", "brick", "palisade", "rampart", "fence", "iron", "barbed", "hedge", "lowstone"] as const;
+export const WALL_STYLES = ["stone", "rock", "wood", "brick", "palisade", "rampart", "fence", "iron", "barbed", "hedge", "lowstone", "battlement"] as const;
 export type WallStyle = (typeof WALL_STYLES)[number];
 
-/** Desenhos que só marcam o limite e deixam ver através (cerca, grade, arame, sebe, muro baixo), mesmo com o portão fechado. */
-export const SEE_THROUGH_WALLS: readonly WallStyle[] = ["fence", "iron", "barbed", "hedge", "lowstone"];
+/** Desenhos que só marcam o limite e deixam ver através (cerca, grade, arame, sebe, muro baixo, ameias), mesmo com o portão fechado. */
+export const SEE_THROUGH_WALLS: readonly WallStyle[] = ["fence", "iron", "barbed", "hedge", "lowstone", "battlement"];
 
 export function seeThrough(style: WallStyle | undefined): boolean {
   return !!style && SEE_THROUGH_WALLS.includes(style);
@@ -811,6 +814,27 @@ export const PROP_KINDS = [
   "kitchenStove",
   "kitchenTable",
   "tableware",
+  // 2.20 (B-68): deserto (docs/design/objetos.md).
+  "cactus",
+  "dryBush",
+  "carcass",
+  // 2.20 (B-68): fazenda; as três plantações são faixas de 2 × 1 casas que se encostam.
+  "wheat",
+  "corn",
+  "vegetables",
+  "haystack",
+  "hayBales",
+  "trough",
+  "scarecrow",
+  // 2.20 (B-68): portões da cidade.
+  "marketStall",
+  "banner",
+  "weaponRack",
+  "ballista",
+  "pillory",
+  // 2.20 (B-68): cidade.
+  "fountain",
+  "clothesline",
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -882,14 +906,34 @@ export const PROP_DEFAULTS: Record<PropKind, { above: boolean; blocks: boolean; 
   kitchenStove: { above: false, blocks: false, foot: 0.5, size: 1 },
   kitchenTable: { above: false, blocks: false, foot: 0.55, size: 1 },
   tableware: { above: false, blocks: false, foot: 0.2, size: 1 },
+  // Entre as costelas da ossada se enxerga: ela não tapa a visão.
+  cactus: { above: false, blocks: false, foot: 0.3, size: 1 },
+  dryBush: { above: false, blocks: false, foot: 0.35, size: 1 },
+  carcass: { above: false, blocks: false, foot: 1, size: 1 },
+  // As faixas de plantação têm o pé da largura delas (uma casa): encostam lado a lado e de ponta a ponta.
+  wheat: { above: false, blocks: false, foot: 0.45, size: 1 },
+  corn: { above: false, blocks: false, foot: 0.45, size: 1 },
+  vegetables: { above: false, blocks: false, foot: 0.45, size: 1 },
+  haystack: { above: false, blocks: false, foot: 0.75, size: 1 },
+  hayBales: { above: false, blocks: false, foot: 0.7, size: 1 },
+  trough: { above: false, blocks: false, foot: 0.55, size: 1 },
+  scarecrow: { above: false, blocks: false, foot: 0.25, size: 1 },
+  marketStall: { above: false, blocks: false, foot: 0.9, size: 1 },
+  banner: { above: false, blocks: false, foot: 0.3, size: 1 },
+  weaponRack: { above: false, blocks: false, foot: 0.65, size: 1 },
+  ballista: { above: false, blocks: false, foot: 0.75, size: 1 },
+  pillory: { above: false, blocks: false, foot: 0.75, size: 1 },
+  fountain: { above: false, blocks: false, foot: 1.3, size: 1 },
+  clothesline: { above: false, blocks: false, foot: 1.2, size: 1 },
 };
 
 /**
  * Tipos com desenhos de jeito diferente escolhidos pela semente (o desenho lê `semente % 997 % variações`): o balcão é
  * um pedaço de uma casa (0 = meio, 1 = ponta esquerda, 2 = ponta direita), a banqueta é alta (0) ou baixa (1) e a louça
- * vai na mesa redonda (0), na comprida (1) ou no balcão (2), na altura do tampo de cada um.
+ * vai na mesa redonda (0), na comprida (1) ou no balcão (2), na altura do tampo de cada um. A horta tem repolhos (0) ou
+ * abóboras (1).
  */
-export const PROP_VARIANTS: Partial<Record<PropKind, number>> = { counter: 3, stool: 2, tableware: 3 };
+export const PROP_VARIANTS: Partial<Record<PropKind, number>> = { counter: 3, stool: 2, tableware: 3, vegetables: 2 };
 
 /**
  * Objeto no mapa (mestre): centro em casas (centésimos), tamanho (escala do desenho), giro em graus (0–359) e a
@@ -957,6 +1001,10 @@ export interface SceneContent {
   props: MapProp[];
   /** Pontes (docs/design/pontes.md). */
   bridges: Bridge[];
+  /** Navios (docs/design/navio.md). */
+  ships: Ship[];
+  /** Casas só de telhado (docs/design/gerador.md). */
+  houses: House[];
   /** Escadas (docs/design/escadas.md). */
   stairs: Stair[];
   /** Linhas de correnteza da água (água animada). */
@@ -985,6 +1033,8 @@ export interface Scene {
   id: string;
   name: string;
   stored?: StoredScene;
+  /** Feita pela IA do mestre (MCP, ADR-29), do zero ou como cópia: só nestas ela mexe. */
+  ai?: true;
 }
 
 /**
@@ -1037,6 +1087,10 @@ export interface GameState {
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */
     bridges: Bridge[];
+    /** Navios (docs/design/navio.md). */
+    ships: Ship[];
+    /** Casas só de telhado (docs/design/gerador.md). */
+    houses: House[];
     /** Escadas (docs/design/escadas.md). */
     stairs: Stair[];
     currents: WaterCurrent[];
@@ -1053,6 +1107,10 @@ export interface GameState {
   /** Cenas da sessão, na ordem do painel; a ativa é `sceneId` (o conteúdo dela está em `battle`). */
   scenes: Scene[];
   sceneId: string;
+  /** Mapas do mundo (docs/design/mundo.md): da campanha, não da cena. */
+  worlds: WorldMap[];
+  /** O mundo que os jogadores abrem no botão *Mapa do mundo* (`null` = nenhum). */
+  sharedWorldId: string | null;
   /** Regras da mesa (valem para todas as cenas). */
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
@@ -1241,6 +1299,10 @@ export interface ClientState {
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */
     bridges: Bridge[];
+    /** Navios (docs/design/navio.md). */
+    ships: Ship[];
+    /** Casas só de telhado (docs/design/gerador.md). */
+    houses: House[];
     /** Escadas (docs/design/escadas.md). */
     stairs: Stair[];
     /** Linhas de correnteza: todos recebem (a água corre na tela de cada um; a linha só aparece para o mestre). */
@@ -1256,6 +1318,8 @@ export interface ClientState {
   /** Cena ativa (todos) e a lista de cenas (só o mestre: nome, se tem imagem e quantos mobs). */
   sceneId: string;
   scenes?: { id: string; name: string; hasImage: boolean; mobs: number }[];
+  /** Mundos que a pessoa pode abrir na janela *Mapa do mundo*. */
+  worlds: WorldEntry[];
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
   lootSeconds: number;

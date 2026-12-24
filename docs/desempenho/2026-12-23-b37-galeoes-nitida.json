@@ -1,0 +1,508 @@
+{
+  "when": "2026-12-23T15:41:18.309Z",
+  "version": "2.19.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "connections": null,
+  "quality": "sharp",
+  "fleet": "galleons",
+  "arrivals": [
+    {
+      "first": {
+        "frames": 355,
+        "fps": 23.6,
+        "medianMs": 33.6,
+        "p95Ms": 50.2,
+        "worstMs": 149.9,
+        "resolution": 1,
+        "groundMs": 2,
+        "groundPaints": 352
+      },
+      "others": {
+        "frames": 226,
+        "fps": 28.1,
+        "medianMs": 33.4,
+        "p95Ms": 50.1,
+        "worstMs": 116.6,
+        "resolution": 1,
+        "groundMs": 2,
+        "groundPaints": 182
+      }
+    },
+    {
+      "first": {
+        "frames": 401,
+        "fps": 26.7,
+        "medianMs": 33.4,
+        "p95Ms": 50.2,
+        "worstMs": 116.5,
+        "resolution": 1,
+        "groundMs": 1.7,
+        "groundPaints": 362
+      },
+      "others": {
+        "frames": 229,
+        "fps": 28.4,
+        "medianMs": 33.4,
+        "p95Ms": 50.2,
+        "worstMs": 133.7,
+        "resolution": 1,
+        "groundMs": 1.8,
+        "groundPaints": 185
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "ships": 0,
+      "variants": {
+        "stillFit": {
+          "frames": 117,
+          "fps": 58.4,
+          "medianMs": 16.7,
+          "p95Ms": 16.9,
+          "worstMs": 66.8,
+          "resolution": 1,
+          "groundMs": 2,
+          "groundPaints": 60
+        },
+        "dragFit": {
+          "frames": 144,
+          "fps": 47.5,
+          "medianMs": 16.7,
+          "p95Ms": 33.5,
+          "worstMs": 133.4,
+          "resolution": 1,
+          "groundMs": 2,
+          "groundPaints": 82
+        },
+        "zoomFit": {
+          "frames": 47,
+          "fps": 53.3,
+          "medianMs": 16.7,
+          "p95Ms": 33.1,
+          "worstMs": 50,
+          "resolution": 1,
+          "groundMs": 1.9,
+          "groundPaints": 28
+        },
+        "stillClose": {
+          "frames": 120,
+          "fps": 59.9,
+          "medianMs": 16.7,
+          "p95Ms": 16.8,
+          "worstMs": 16.8,
+          "resolution": 1,
+          "groundMs": 1.6,
+          "groundPaints": 61
+        },
+        "dragClose": {
+          "frames": 59,
+          "fps": 20,
+          "medianMs": 33.3,
+          "p95Ms": 183.4,
+          "worstMs": 266.7,
+          "resolution": 1,
+          "groundMs": 2.6,
+          "groundPaints": 39
+        },
+        "zoomClose": {
+          "frames": 13,
+          "fps": 14.8,
+          "medianMs": 33.6,
+          "p95Ms": 150.1,
+          "worstMs": 150.1,
+          "resolution": 1,
+          "groundMs": 2.6,
+          "groundPaints": 13
+        }
+      },
+      "passes": {
+        "paints": 14,
+        "reliefBake": 4.8,
+        "shipBake": 2.1,
+        "terrainBake": 2,
+        "waterBake": 1.2,
+        "groundBlits": 3.2,
+        "water": 22.7,
+        "dust": 2,
+        "copies": 14.1,
+        "walls": 1,
+        "props": 1.2,
+        "propsBelow": 2.3,
+        "propsAbove": 1.4,
+        "propsCanopyFog": 3.3,
+        "effects": 0.8,
+        "weather": 0.9,
+        "weatherCover": 2.6,
+        "weatherAir": 4.2,
+        "light": 0.8,
+        "lightHeights": 2.4,
+        "lightMap": 0.9,
+        "lightSunShadow": 0.9,
+        "lightReliefShadow": 0.8,
+        "lightHeightShadow": 0.9,
+        "lightShadowBlur": 0.8,
+        "lightRoofAmbient": 1.5,
+        "lightTorchMap": 17.1,
+        "lightTorchShade": 18.1,
+        "lightAreas": 0.9,
+        "lightOut": 2.2,
+        "lightFlames": 2.4,
+        "lightTorches": 2.3,
+        "fog": 0.8,
+        "fogSmoke": 3.1,
+        "fogTint": 2.9,
+        "frame": 2.2,
+        "bands": 6.9
+      }
+    },
+    {
+      "ships": 4,
+      "variants": {
+        "stillFit": {
+          "frames": 120,
+          "fps": 59.9,
+          "medianMs": 16.7,
+          "p95Ms": 17,
+          "worstMs": 17.2,
+          "resolution": 1,
+          "groundMs": 2.3,
+          "groundPaints": 60
+        },
+        "dragFit": {
+          "frames": 158,
+          "fps": 48.9,
+          "medianMs": 16.7,
+          "p95Ms": 50.2,
+          "worstMs": 100.4,
+          "resolution": 1,
+          "groundMs": 2.4,
+          "groundPaints": 91
+        },
+        "zoomFit": {
+          "frames": 49,
+          "fps": 53,
+          "medianMs": 16.6,
+          "p95Ms": 17.1,
+          "worstMs": 83.6,
+          "resolution": 1,
+          "groundMs": 2.3,
+          "groundPaints": 28
+        },
+        "stillClose": {
+          "frames": 62,
+          "fps": 31,
+          "medianMs": 33.3,
+          "p95Ms": 50,
+          "worstMs": 50.2,
+          "resolution": 1,
+          "groundMs": 1.8,
+          "groundPaints": 50
+        },
+        "dragClose": {
+          "frames": 62,
+          "fps": 20.9,
+          "medianMs": 16.8,
+          "p95Ms": 183.4,
+          "worstMs": 316.9,
+          "resolution": 1,
+          "groundMs": 2.1,
+          "groundPaints": 36
+        },
+        "zoomClose": {
+          "frames": 17,
+          "fps": 19.2,
+          "medianMs": 33.2,
+          "p95Ms": 150.3,
+          "worstMs": 150.3,
+          "resolution": 1,
+          "groundMs": 2.6,
+          "groundPaints": 11
+        }
+      },
+      "passes": {
+        "paints": 14,
+        "reliefBake": 3.5,
+        "shipBake": 1.3,
+        "terrainBake": 0.9,
+        "waterBake": 0.9,
+        "groundBlits": 5.6,
+        "water": 20.8,
+        "shipFoam": 2.1,
+        "dust": 2.2,
+        "copies": 13.8,
+        "walls": 0.9,
+        "props": 1.1,
+        "propsBelow": 1.5,
+        "shipRig": 3.8,
+        "propsAbove": 1.8,
+        "propsCanopyFog": 3.4,
+        "effects": 0.8,
+        "weather": 0.8,
+        "weatherCover": 2.6,
+        "weatherAir": 4.1,
+        "light": 0.8,
+        "lightHeights": 3.3,
+        "lightMap": 1.1,
+        "lightSunShadow": 1,
+        "lightReliefShadow": 0.9,
+        "lightHeightShadow": 0.8,
+        "lightShadowBlur": 0.9,
+        "lightRoofAmbient": 1.2,
+        "lightTorchMap": 19.5,
+        "lightTorchShade": 21.5,
+        "lightAreas": 0.8,
+        "lightOut": 2,
+        "lightFlames": 2.4,
+        "lightTorches": 2.1,
+        "fog": 0.7,
+        "fogSmoke": 2.9,
+        "fogTint": 2.8,
+        "frame": 2.1,
+        "bands": 7
+      }
+    },
+    {
+      "ships": 0,
+      "variants": {
+        "stillFit": {
+          "frames": 120,
+          "fps": 60,
+          "medianMs": 16.7,
+          "p95Ms": 17,
+          "worstMs": 17.3,
+          "resolution": 1,
+          "groundMs": 2,
+          "groundPaints": 61
+        },
+        "dragFit": {
+          "frames": 157,
+          "fps": 51.1,
+          "medianMs": 16.7,
+          "p95Ms": 33.4,
+          "worstMs": 100.2,
+          "resolution": 1,
+          "groundMs": 2,
+          "groundPaints": 88
+        },
+        "zoomFit": {
+          "frames": 52,
+          "fps": 57.2,
+          "medianMs": 16.7,
+          "p95Ms": 16.9,
+          "worstMs": 50,
+          "resolution": 1,
+          "groundMs": 2,
+          "groundPaints": 30
+        },
+        "stillClose": {
+          "frames": 66,
+          "fps": 33,
+          "medianMs": 33.3,
+          "p95Ms": 50,
+          "worstMs": 50.2,
+          "resolution": 1,
+          "groundMs": 1.5,
+          "groundPaints": 53
+        },
+        "dragClose": {
+          "frames": 59,
+          "fps": 20.4,
+          "medianMs": 33.3,
+          "p95Ms": 167,
+          "worstMs": 300.2,
+          "resolution": 1,
+          "groundMs": 1.7,
+          "groundPaints": 41
+        },
+        "zoomClose": {
+          "frames": 14,
+          "fps": 15.8,
+          "medianMs": 33.5,
+          "p95Ms": 150.1,
+          "worstMs": 150.1,
+          "resolution": 1,
+          "groundMs": 2.3,
+          "groundPaints": 15
+        }
+      },
+      "passes": {
+        "paints": 16,
+        "reliefBake": 6.8,
+        "shipBake": 1,
+        "terrainBake": 0.9,
+        "waterBake": 0.8,
+        "groundBlits": 3.5,
+        "water": 19.3,
+        "dust": 2.3,
+        "copies": 13.2,
+        "walls": 1.1,
+        "props": 1.1,
+        "propsBelow": 2.6,
+        "propsAbove": 1.4,
+        "propsCanopyFog": 3.7,
+        "effects": 0.9,
+        "weather": 0.9,
+        "weatherCover": 2.5,
+        "weatherAir": 3.6,
+        "light": 0.8,
+        "lightHeights": 2.3,
+        "lightMap": 0.9,
+        "lightSunShadow": 0.8,
+        "lightReliefShadow": 0.7,
+        "lightHeightShadow": 0.7,
+        "lightShadowBlur": 0.7,
+        "lightRoofAmbient": 1.2,
+        "lightTorchMap": 15.2,
+        "lightTorchShade": 16.2,
+        "lightAreas": 0.7,
+        "lightOut": 2,
+        "lightFlames": 2.2,
+        "lightTorches": 1.9,
+        "fog": 0.7,
+        "fogSmoke": 2.6,
+        "fogTint": 2.6,
+        "frame": 1.8,
+        "bands": 6.4
+      }
+    },
+    {
+      "ships": 4,
+      "variants": {
+        "stillFit": {
+          "frames": 120,
+          "fps": 59.9,
+          "medianMs": 16.6,
+          "p95Ms": 17,
+          "worstMs": 17.4,
+          "resolution": 1,
+          "groundMs": 2.2,
+          "groundPaints": 61
+        },
+        "dragFit": {
+          "frames": 155,
+          "fps": 50,
+          "medianMs": 16.7,
+          "p95Ms": 49.8,
+          "worstMs": 133.3,
+          "resolution": 1,
+          "groundMs": 2.3,
+          "groundPaints": 84
+        },
+        "zoomFit": {
+          "frames": 53,
+          "fps": 56.3,
+          "medianMs": 16.7,
+          "p95Ms": 17.1,
+          "worstMs": 49.8,
+          "resolution": 1,
+          "groundMs": 2.2,
+          "groundPaints": 31
+        },
+        "stillClose": {
+          "frames": 61,
+          "fps": 30.4,
+          "medianMs": 33.3,
+          "p95Ms": 50,
+          "worstMs": 50.2,
+          "resolution": 1,
+          "groundMs": 1.7,
+          "groundPaints": 51
+        },
+        "dragClose": {
+          "frames": 52,
+          "fps": 17.9,
+          "medianMs": 33.4,
+          "p95Ms": 200,
+          "worstMs": 333.3,
+          "resolution": 1,
+          "groundMs": 2.1,
+          "groundPaints": 35
+        },
+        "zoomClose": {
+          "frames": 12,
+          "fps": 13.7,
+          "medianMs": 49.9,
+          "p95Ms": 183.3,
+          "worstMs": 183.3,
+          "resolution": 1,
+          "groundMs": 2.8,
+          "groundPaints": 9
+        }
+      },
+      "passes": {
+        "paints": 13,
+        "reliefBake": 3.1,
+        "shipBake": 3.8,
+        "terrainBake": 2.5,
+        "waterBake": 2.1,
+        "groundBlits": 5.8,
+        "water": 19.8,
+        "shipFoam": 1.9,
+        "dust": 2.2,
+        "copies": 14,
+        "walls": 1,
+        "props": 1.2,
+        "propsBelow": 1.6,
+        "shipRig": 3.5,
+        "propsAbove": 1.6,
+        "propsCanopyFog": 3.7,
+        "effects": 0.9,
+        "weather": 0.9,
+        "weatherCover": 2.5,
+        "weatherAir": 3.7,
+        "light": 0.8,
+        "lightHeights": 3.3,
+        "lightMap": 1.3,
+        "lightSunShadow": 0.9,
+        "lightReliefShadow": 0.8,
+        "lightHeightShadow": 0.7,
+        "lightShadowBlur": 0.7,
+        "lightRoofAmbient": 1.3,
+        "lightTorchMap": 19.6,
+        "lightTorchShade": 22,
+        "lightAreas": 0.8,
+        "lightOut": 1.8,
+        "lightFlames": 2.5,
+        "lightTorches": 1.9,
+        "fog": 0.7,
+        "fogSmoke": 2.8,
+        "fogTint": 2.6,
+        "frame": 1.9,
+        "bands": 6.6
+      }
+    }
+  ],
+  "tool": {
+    "hover": {
+      "frames": 126,
+      "fps": 59.5,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17.1,
+      "resolution": 1,
+      "groundMs": 2.3,
+      "groundPaints": 65
+    },
+    "drag": {
+      "frames": 127,
+      "fps": 59.5,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 33.4,
+      "resolution": 1,
+      "groundMs": 2.4,
+      "groundPaints": 65
+    }
+  },
+  "focus": [
+    261,
+    0
+  ],
+  "cold": true
+}

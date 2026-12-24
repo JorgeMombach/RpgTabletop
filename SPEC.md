@@ -192,6 +192,10 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-23 — Contexto para agentes: núcleo pequeno, passo a passo sob demanda](docs/adr/ADR-23-contexto-para-agentes.md)
 - [ADR-24 — Saídas do mapa em blocos apresentados direto da placa](docs/adr/ADR-24-saidas-do-mapa-em-blocos.md)
 - [ADR-25 — Gerador de cena determinístico, no shared, sempre em cena nova](docs/adr/ADR-25-gerador-de-cena-deterministico.md)
+- [ADR-26 — Navio como peça do mapa, com o convés no chão](docs/adr/ADR-26-navio-como-peca-do-mapa.md)
+- [ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio](docs/adr/ADR-27-mundo-como-fundo-de-cena.md) (revisto: o mundo saiu das cenas)
+- [ADR-28 — Casa de telhado como peça do mapa](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)
+- [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](docs/adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md)
 
 ---
 
@@ -741,3 +745,18 @@ Itens no histórico em [docs/historico/backlog-2.19.md](docs/historico/backlog-2
 - **Gerador de cenas liberado (B-50):** sem a trava da 2.18; só o mestre vê. A taverna ganhou planta com forma e pátio (B-48), janelas e luz de fora pela hora (B-47) e mobília própria (B-49).
 - **Formatação com Prettier (B-51):** largura 160, LF; `npm run format` antes de commitar e `format:check` no CI.
 - **Adiado:** desempenho no celular (B-62), porque ninguém joga pelo celular por enquanto. O restante do backlog (itens G e GG: geradores novos, mapa de continentes, navio, MCP) vai para a 2.20.
+
+### 2.20.0 — Mapa do mundo, cenários novos, navio, cachoeira, busca e cenas com a IA (branch `feat/ajustes-2.20`)
+Itens no histórico em [docs/historico/backlog-2.20.md](docs/historico/backlog-2.20.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.20.md](docs/testes/2.20.md).
+- **Busca pelos nomes do jogo (B-72):** Ctrl+K acha também objetos, terrenos, pisos, efeitos da cena, bestiário, diário, itens e magias. Lê só o estado que o servidor já filtrou por papel.
+- **Objetos por categoria (B-76, [docs/design/objetos.md](docs/design/objetos.md)):** o painel *Objetos* tem sete categorias, busca e *Usados há pouco*, guardados no navegador; todo tipo de objeto tem categoria obrigatória. Objetos no mapa e arquivos de sessão não mudam.
+- **Gerador: deserto, fazenda, portões da cidade e cidade (B-68, [docs/design/gerador.md](docs/design/gerador.md)):** o gerador passa a treze tipos de cena, com dezessete objetos novos, dois calçamentos e a parede de ameias. Os cenários dividem as peças comuns: prédios (`building.ts`, `cottage.ts`), muralha (`cityWall.ts`) e ruas (`town.ts`).
+- **Casas só de telhado (B-68, [ADR-28](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)):** peça do mapa com lista própria por cena (até 80), posta pelo mestre com a ferramenta *Casa* ou pelo gerador. Tapa a visão, a névoa e a luz como um volume (B-77, [docs/design/nevoa.md](docs/design/nevoa.md)), com *Atrapalha a visão* por casa; os objetos que atrapalham a visão contam como círculo. Não segura o movimento (ADR-06).
+- **Redesenho do chão em faixas (B-68, [docs/design/desempenho.md](docs/design/desempenho.md)):** ao arrastar, o próximo desenho do chão é preparado aos poucos, com o anterior na tela. Vale para todos os mapas.
+- **Preparo dos objetos numa saída só (B-68):** a regra do B-45 vale também para o atlas dos objetos; abrir a página numa cena com muitos tipos deles trava bem menos.
+- **Mapa do mundo (B-36, B-78, B-74, [ADR-27](docs/adr/ADR-27-mundo-como-fundo-de-cena.md), [docs/design/mundo.md](docs/design/mundo.md)):** recurso à parte, só na janela *Mapa do mundo*, fora das cenas e da mesa. Continentes gerados pela semente ou a imagem do mestre, que pode ser trocada sem perder o que está no mapa; até 10 por sessão. Nomes, lugares e marcadores editáveis, ligados às cenas e ao diário. O jogador abre o mundo liberado a qualquer hora, filtrado no servidor. O pincel do mundo (B-75) fica no backlog.
+- **Navio (B-37, [ADR-26](docs/adr/ADR-26-navio-como-peca-do-mapa.md), [docs/design/navio.md](docs/design/navio.md)):** escuna de 14 ou 8 casas e galeão de 24, peça do mapa com lista própria por cena (até 4), posta pelo mestre com a ferramenta *Navio*; o convés funciona como chão, com a altura de cada andar do galeão.
+- **Cenas com a IA do mestre (B-69, [ADR-29](docs/adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md), [docs/design/mcp.md](docs/design/mcp.md)):** servidor MCP numa porta própria, só nesta máquina, desligado até o mestre ligar e com chave separada da chave de mestre. Cobre toda a criação de mapa, em cenas que a IA criou ou copiou e fora de combate; loot, magias em campo, névoa e abrir cena continuam do mestre. Falta o teste com uma IA de verdade.
+- **Só a página da mesa conecta ([ADR-09](docs/adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md)):** o servidor recusa conexão vinda de página de outro site, e ser mestre sem a chave exige abrir por um endereço desta máquina.
+- **Cachoeira (B-79, [docs/design/cachoeira.md](docs/design/cachoeira.md)):** água que cruza uma escarpa vira cachoeira automaticamente, sem peça e sem dado novo no arquivo de sessão. A IA do mestre a vê na planta e no resumo.
+- **Adiado:** menus mais simples (B-71) para a 2.21, com exemplos do dono; desempenho no celular (B-62) sem versão definida.

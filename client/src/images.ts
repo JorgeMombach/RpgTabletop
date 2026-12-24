@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import { LIMITS } from "@rpg/shared";
+import { LIMITS, pictureWorldSize, type WorldPicture } from "@rpg/shared";
 
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
 
@@ -40,6 +40,13 @@ export async function mapImageFromFile(file: File): Promise<string> {
   return (await mapImageFromDataUrl(await readAsDataUrl(file))).image;
 }
 
+/** O mapa do mestre para um mapa do mundo, com o tamanho que o mundo vai ter. */
+export async function worldPictureFromFile(file: File): Promise<WorldPicture> {
+  const image = await mapImageFromFile(file);
+  const { width, height } = await loadImage(image);
+  return { image, ...pictureWorldSize(width, height) };
+}
+
 /**
  * O mesmo, a partir de uma imagem já em dataURL (a que vem dentro do mapa do Dungeondraft, Passo 9).
  * Devolve também a largura final, para o grid casar com a imagem reduzida.
@@ -64,10 +71,13 @@ export async function mapImageFromDataUrl(original: string): Promise<{ image: st
 }
 
 /** Avatar: recorte quadrado central, reduzido para 128 px. */
-export async function avatarFromFile(file: File): Promise<string> {
+export const avatarFromFile = (file: File) => squareFromFile(file, LIMITS.avatarSide);
+/** Marcador do mundo: o mesmo recorte, ainda menor (vai no estado, a cada envio). */
+export const pinImageFromFile = (file: File) => squareFromFile(file, LIMITS.worldPinSide);
+
+async function squareFromFile(file: File, size: number): Promise<string> {
   assertImage(file);
   const img = await loadImage(await readAsDataUrl(file));
-  const size = LIMITS.avatarSide;
   const crop = Math.min(img.width, img.height);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;

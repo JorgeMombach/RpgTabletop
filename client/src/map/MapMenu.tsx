@@ -26,7 +26,7 @@ import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { setTool, useApp } from "../store";
 import { openChest } from "./MapChests";
-import { PROP_LABEL } from "./MapProps";
+import { PROP_LABEL } from "./props/propLabels";
 import { placeTorch } from "./MapTorches";
 import { addChest, recordTorchErase, removeChest, removeProps, removeWall, updateProp } from "./mapHistory";
 import { liveMapThing, type MapThing } from "./mapPick";

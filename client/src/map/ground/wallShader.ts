@@ -98,6 +98,8 @@ float styleHalf(int style, float t, vec2 p, float along, float seed) {
   if (style == 8) return t * 0.3;
   if (style == 9) return t * 1.1 * (0.8 + fbm(p * 1.3) * 0.5);
   if (style == 10) return t * 0.7;
+  // ameias: o parapeito (0,8) e a folga do pilar das pontas, que passa um pouco dele
+  if (style == 11) return t * 0.8 * 1.12;
   return t * 0.5;
 }
 /** A parede que vence em p (a de maior folga, como nas páginas): w = (ao longo, através, semente, folga). */
@@ -118,7 +120,9 @@ Hit wallAt(vec2 p) {
     vec2 u = d / len, n = vec2(-u.y, u.x);
     float along = dot(p - piece.a, u), across = dot(p - piece.a, n);
     float hw = styleHalf(piece.style, piece.thick, p, piece.along + along, piece.seed);
-    float alongOut = max(-along - piece.reach.x, along - len - piece.reach.y);
+    // o pilar das ameias passa da ponta tanto quanto passa dos lados
+    vec2 reach = piece.style == 11 ? max(piece.reach, vec2(hw)) : piece.reach;
+    float alongOut = max(-along - reach.x, along - len - reach.y);
     float inside = min(hw - abs(across), -alongOut);
     if (!best.found || inside > best.w.w) {
       best.found = true;
@@ -140,6 +144,8 @@ interface StyleArt {
   height: string;
   color: string;
   lotA: boolean;
+  /** Funções só deste desenho, antes de `height` e `color`. */
+  helpers?: string;
 }
 
 const STYLE_ART: Record<WallStyle, StyleArt> = {
@@ -324,6 +330,54 @@ const STYLE_ART: Record<WallStyle, StyleArt> = {
     col = mix(col, vec3(0.34, 0.44, 0.22), smoothstep(0.55, 0.75, fbm(p * 5.0)) * 0.45);
     return col;`,
   },
+  // B-68 (docs/design/paredes-ameias-teste.html): parapeito contínuo com um bloco por casa, igual dos dois lados, e um
+  // pilar fechando cada ponta (quina, encontro em T e ponta solta).
+  battlement: {
+    lotA: false,
+    helpers: `
+float pierAt(vec2 p) {
+  float best = -9.0;
+  int start;
+  int count = candidates(p, start);
+  for (int k = 0; k < CANDIDATES + uNoUnroll; k++) {
+    if (k >= count) break;
+    Piece piece = pieceOf(listAt(start + k));
+    if (piece.kind != 0 || piece.style != 11) continue;
+    vec2 u = normalize(piece.b - piece.a), n = vec2(-u.y, u.x);
+    vec2 fromStart = p - piece.a, fromEnd = p - piece.b;
+    float half_ = piece.thick * 0.8 * 1.12;
+    best = max(best, half_ - max(abs(dot(fromStart, u)), abs(dot(fromStart, n))));
+    best = max(best, half_ - max(abs(dot(fromEnd, u)), abs(dot(fromEnd, n))));
+  }
+  return best;
+}
+float merlonAt(vec2 p, vec4 w, float side, out float pier) {
+  pier = pierAt(p);
+  return max(pier, min(0.27 - abs(fract(w.x) - 0.5), side - abs(w.y)));
+}`,
+    height: `
+    float side = hw / 1.12, pier;
+    float merlon = merlonAt(p, w, side, pier);
+    float ledge = side * 0.78 - abs(w.y);
+    if (merlon > 0.0) return 0.98 - 0.16 * pow(1.0 - clamp(merlon / 0.07, 0.0, 1.0), 2.0) + 0.012 * fbm(p * 18.0);
+    if (ledge < 0.0) return 0.0;
+    float slab = min(fract(w.x * 2.0), 1.0 - fract(w.x * 2.0)) * 0.5;
+    return 0.44 * (0.93 + 0.07 * smoothstep(0.0, 0.03, min(slab, ledge))) + 0.012 * fbm(p * 18.0);`,
+    color: `
+    float side = hw / 1.12, pier;
+    float merlon = merlonAt(p, w, side, pier);
+    float id = floor(w.x);
+    vec3 col = sampleStone(uStone, p * 0.33 + vec2(id * 0.37, w.z * 7.0), 0.33) * (0.86 + 0.26 * fbm(p * 13.0));
+    if (merlon > 0.0) {
+      // pedra de capa: clara, com a borda gasta e a junta no meio do bloco
+      vec3 cap = col * vec3(1.28, 1.24, 1.16) * (0.88 + 0.22 * hash(vec2(id, w.z * 31.0)));
+      cap *= 0.6 + 0.4 * smoothstep(0.0, 0.012, pier > 0.0 ? 1.0 : abs(w.y - side * (hash(vec2(id, 7.0)) - 0.5) * 0.5));
+      cap = mix(cap * 1.14, cap, smoothstep(0.0, 0.07, merlon));
+      return mix(cap, vec3(0.36, 0.42, 0.24), smoothstep(0.62, 0.8, fbm(p * 4.0 + 9.0)) * 0.35);
+    }
+    float slab = min(fract(w.x * 2.0), 1.0 - fract(w.x * 2.0)) * 0.5;
+    return col * vec3(0.95, 0.92, 0.86) * (0.62 + 0.38 * smoothstep(0.0, 0.02, slab));`,
+  },
 };
 
 /** Programa de um desenho: desenha só onde a parede que vence é dele (e a tinta do chão encostado nela). */
@@ -331,6 +385,7 @@ export function wallStyleFragment(style: WallStyle): string {
   const art = STYLE_ART[style];
   return `${COMMON}${HALF_WIDTH}
 const int STYLE = ${WALL_STYLES.indexOf(style)};
+${art.helpers ?? ""}
 float styleHeight(vec2 p, vec4 w, float t, float hw) {
   if (w.w < 0.0) return 0.0;
   ${art.height}

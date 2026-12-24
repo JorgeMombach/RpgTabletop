@@ -122,17 +122,9 @@ function mixPoint(layers: Map<TerrainId, Uint8Array>, index: number, terrain: Te
   for (const [id, bytes] of layers) if (id !== terrain) bytes[index] = Math.floor(bytes[index] * factor);
 }
 
-/**
- * Aplica a passada em `chunks` (muda o objeto) e devolve as chaves dos pedaços que mudaram. Em cada ponto do traço,
- * um carimbo com força cheia até o miolo (`BRUSH_CORE` do raio) e queda suave só na beirada; a passada deposita a força
- * uma vez em cada ponto (o maior carimbo que passou por ele), sem somar a cada carimbo: força 1 cobre de uma vez, e
- * passar de novo carrega mais. `memory` guarda o que esta passada já deixou em cada ponto, para a prévia pintar
- * ponto a ponto com o mesmo resultado da passada inteira. Terreno que ficou todo zero sai do pedaço; pedaço que ficou
- * vazio sai de `chunks`.
- */
-export function paintTerrain(chunks: TerrainChunks, stroke: TerrainStroke, memory: TerrainStrokeMemory = new Map(), clip?: FrameClip): string[] {
+/** Mexe em pontos da grade fina de `chunks`: `touch` mistura o terreno num ponto; `finish` guarda e devolve as chaves dos pedaços tocados. */
+export function terrainPainter(chunks: TerrainChunks, terrain: TerrainId | "erase", clip?: FrameClip) {
   const working: Working = new Map();
-  const { radius, strength, terrain } = stroke;
   const touch = (i: number, j: number, amount: number) => {
     // moldura da cena (docs/design/moldura.md): o pincel não pinta fora
     if (!fineInsideFrame(clip, i, j, TERRAIN_FINE)) return;
@@ -144,6 +136,29 @@ export function paintTerrain(chunks: TerrainChunks, stroke: TerrainStroke, memor
     const index = (j - cy * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (i - cx * TERRAIN_CHUNK_SIDE);
     mixPoint(open(chunks, working, key), index, terrain, amount);
   };
+  const finish = (): string[] => {
+    for (const [key, layers] of working) {
+      const chunk: TerrainChunk = {};
+      for (const [id, bytes] of layers) if (bytes.some((value) => value > 0)) chunk[id] = encodeLayer(bytes);
+      if (Object.keys(chunk).length > 0) chunks[key] = chunk;
+      else delete chunks[key];
+    }
+    return [...working.keys()];
+  };
+  return { touch, finish };
+}
+
+/**
+ * Aplica a passada em `chunks` (muda o objeto) e devolve as chaves dos pedaços que mudaram. Em cada ponto do traço,
+ * um carimbo com força cheia até o miolo (`BRUSH_CORE` do raio) e queda suave só na beirada; a passada deposita a força
+ * uma vez em cada ponto (o maior carimbo que passou por ele), sem somar a cada carimbo: força 1 cobre de uma vez, e
+ * passar de novo carrega mais. `memory` guarda o que esta passada já deixou em cada ponto, para a prévia pintar
+ * ponto a ponto com o mesmo resultado da passada inteira. Terreno que ficou todo zero sai do pedaço; pedaço que ficou
+ * vazio sai de `chunks`.
+ */
+export function paintTerrain(chunks: TerrainChunks, stroke: TerrainStroke, memory: TerrainStrokeMemory = new Map(), clip?: FrameClip): string[] {
+  const { radius, strength, terrain } = stroke;
+  const { touch, finish } = terrainPainter(chunks, terrain, clip);
   if (stroke.rect) {
     // Retângulo: cada ponto de dentro (com a borda) recebe o terreno com a força toda (força 1 cobre por inteiro).
     const { from, to } = stroke.rect;
@@ -170,13 +185,7 @@ export function paintTerrain(chunks: TerrainChunks, stroke: TerrainStroke, memor
       }
     }
   }
-  for (const [key, layers] of working) {
-    const chunk: TerrainChunk = {};
-    for (const [id, bytes] of layers) if (bytes.some((value) => value > 0)) chunk[id] = encodeLayer(bytes);
-    if (Object.keys(chunk).length > 0) chunks[key] = chunk;
-    else delete chunks[key];
-  }
-  return [...working.keys()];
+  return finish();
 }
 
 /** Valores de cada terreno (0–255) no ponto da grade mais perto de `x, y` (em casas); só os maiores que zero. */

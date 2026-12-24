@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navio: galeão (B-37)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  #wrap { position: relative; margin: 0 16px 16px; border: 1px solid #3a3025; cursor: grab; touch-action: none; }
+  #wrap canvas { display: block; }
+  p { margin: 0 16px 8px; color: #a8987c; }
+  #info { color: #a8987c; }
+  body.photo header, body.photo p { display: none; }
+  body.photo #wrap { margin: 0; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="luz"><b>Luz</b><button data-v="dia">Dia</button><button data-v="entardecer">Entardecer</button><button data-v="luar">Luar</button></div>
+  <div class="group" id="zoom"><b>Zoom</b><button data-v="0">Tudo</button><button data-v="40">Longe</button><button data-v="120">Perto</button><button data-v="240">Bem de perto</button></div>
+  <div class="group" id="tamanho"><b>Tamanho</b><button data-v="20">20 casas</button><button data-v="22">22 casas</button><button data-v="24">24 casas</button></div>
+  <div class="group" id="mastreacao"><b>Mastros e velas</b><button data-v="baixo">Embaixo dos tokens</button><button data-v="cima">Em cima</button><button data-v="sem">Esconder</button></div>
+  <div class="group" id="giro"><b>Giro</b><button data-v="0">0°</button><button data-v="45">45°</button><button data-v="90">90°</button></div>
+  <div class="group" id="escuna"><b>Escuna ao lado</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
+  <div class="group" id="tokens"><b>Tokens</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
+  <div class="group" id="grid"><b>Grid</b><button data-v="1">Com</button><button data-v="0">Sem</button></div>
+  <div class="group" id="nitidez"><b>Pontos por casa</b><button data-v="48">48</button><button data-v="96">96</button><button data-v="128">128</button></div>
+  <button id="variar">Variar</button>
+  <span id="info"></span>
+</header>
+<p>Galeão (B-37, segunda parte), visto de cima, com cinco fileiras de convés, dois castelos, tombadilho, escadas, canhões e três mastros com as velas recolhidas. Ao lado, a escuna de 14 casas que já está no app, com a mesma luz, para comparar o tamanho e a qualidade; os barris, os caixotes e os barcos também são do app. Arraste para andar, duplo clique aproxima; <b>Variar</b> sorteia a pintura, as bandeiras, as tábuas e as dobras do pano.</p>
+<div id="wrap"><canvas id="view"></canvas></div>
+<script src="objetos-2-18-glsl.js"></script>
+<script src="objetos-referencia-glsl.js"></script>
+<script src="navio-glsl.js"></script>
+<script src="galeao-glsl.js"></script>
+<script>
+// Estado pela URL, para foto repetível: ?luz=dia&zoom=120&x=0&y=0&tamanho=22&foto=1 (foto=1 esconde os botões).
+const query = new URLSearchParams(location.search);
+const state = { luz: "dia", zoom: "0", tamanho: "24", escuna: "1", mastreacao: "baixo", giro: "0", tokens: "1", grid: "1", nitidez: "128" };
+for (const name of Object.keys(state)) if (query.has(name)) state[name] = query.get(name);
+let shipSeed = Number(query.get("semente") ?? 11);
+let focus = query.has("x") ? [Number(query.get("x")), Number(query.get("y"))] : null;
+if (query.get("foto")) document.body.classList.add("photo");
+
+const COMMON = `#version 300 es
+precision highp float;
+uniform vec2 uOrigin;
+uniform float uPx, uDpr, uHeight;
+uniform vec3 uSun, uSunCol, uAmb;
+uniform float uTime;
+uniform int uNoUnroll;  // sempre 0: impede o compilador de desenrolar os laços (como NO_UNROLL no app)
+const float TAU = 6.2831853;
+float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 hash22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f); float a = hash12(i), b = hash12(i + vec2(1.0, 0.0)), c = hash12(i + vec2(0.0, 1.0)), d = hash12(i + vec2(1.0, 1.0)); return mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4 + uNoUnroll; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s / 0.9375; }
+vec3 voronoi(vec2 p, out vec2 toCenter) {
+  vec2 n = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0; vec2 best = vec2(0.0), cell = vec2(0.0);
+  for (int j = -1; j <= 1 + uNoUnroll; j++) for (int i = -1; i <= 1 + uNoUnroll; i++) { vec2 g = vec2(float(i), float(j)), r = g + hash22(n + g) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; best = r; cell = n + g; } else if (d < d2) d2 = d; }
+  toCenter = best; return vec3(sqrt(d1), sqrt(d2) - sqrt(d1), hash12(cell));
+}
+`;
+// Ajudantes das formas e cor dos materiais: os mesmos do app (cópia de objetos-2-18-teste.html).
+const BASE = `
+const int M_LEAF = 0, M_NEEDLE = 1, M_GRASS = 2, M_STONE = 3, M_WOOD = 4, M_DARK = 5, M_IRON = 6, M_CLOTH = 7;
+const int M_CUT = 8, M_BONE = 9, M_BRICK = 10, M_WATER = 11, M_PAINT = 12, M_BARK = 13, M_RINGS = 14, M_FLAME = 15;
+
+struct Hit { float sd; float h; int mat; float tone; float edge; };
+Hit none() { return Hit(-1e3, 0.0, 0, 0.0, 1.0); }
+float sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return -(length(max(d, 0.0)) + min(max(d.x, d.y), 0.0)); }
+float sdRound(vec2 p, vec2 b, float r) { return sdBox(p, b - r) + r; }
+float sdSegment(vec2 p, vec2 a, vec2 b, float w) { vec2 pa = p - a, ba = b - a; float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0); return w - length(pa - ba * t); }
+float sdEllipse(vec2 p, vec2 ab) { return (1.0 - length(p / ab)) * min(ab.x, ab.y); }
+vec2 rotv(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x + s * v.y, -s * v.x + c * v.y); }
+void take(inout Hit o, float sd, float h, int mat, float tone) {
+  bool inside = sd > 0.0, was = o.sd > 0.0;
+  if ((inside && (!was || h > o.h)) || (!inside && !was && sd > o.sd)) { o.h = h; o.mat = mat; o.tone = tone; o.edge = sd; }
+  o.sd = max(o.sd, sd);
+}
+float boneSd(vec2 q, vec2 a, vec2 b, float w) {
+  vec2 d = normalize(b - a), n = vec2(-d.y, d.x);
+  float s = sdSegment(q, a, b, w * 0.55);
+  s = max(s, w * 0.62 - length(q - a - n * w * 0.45));
+  s = max(s, w * 0.62 - length(q - a + n * w * 0.45));
+  s = max(s, w * 0.62 - length(q - b - n * w * 0.45));
+  return max(s, w * 0.62 - length(q - b + n * w * 0.45));
+}
+void takeHit(inout Hit o, Hit part) {
+  bool inside = part.sd > 0.0, was = o.sd > 0.0;
+  if ((inside && (!was || part.h > o.h)) || (!inside && !was && part.sd > o.sd)) { o.h = part.h; o.mat = part.mat; o.tone = part.tone; o.edge = part.edge; }
+  o.sd = max(o.sd, part.sd);
+}
+Hit rockAt(vec2 q, float rad, float seed) {
+  float k = rad / 0.62;
+  vec2 p = q / k;
+  float r = length(p);
+  vec2 dir = r > 0.0 ? p / r : vec2(1.0, 0.0);
+  float edge = 0.62 * (1.0 + 0.5 * (fbm(dir * 1.3 + seed * 5.0) - 0.5));
+  float t = clamp(r / edge, 0.0, 1.0);
+  vec2 tc; vec3 v = voronoi(p * 4.2 + seed * 7.0, tc);
+  vec2 g = (hash22(vec2(v.z * 91.0, seed)) - 0.5) * 0.9;
+  float crack = fract(v.z * 7.0) > 0.72 ? v.y / 4.2 : 1.0;
+  return Hit((edge - r + (vnoise(p * 20.0 + seed) - 0.5) * 0.015) * k, (0.04 + 0.7 * (1.0 - t * t) + dot(-tc, g) * 0.03 * (0.4 + 0.6 * t)) * k, M_STONE, v.z, crack * k);
+}
+Hit crateBox(vec2 q, float s, float seed, float lift) {
+  Hit o = none();
+  float half_ = s * 0.5;
+  float box = sdBox(q, vec2(half_));
+  o.sd = box;
+  if (box <= 0.0) return o;
+  float frame = 0.1 * s;
+  float h = s + lift;
+  if (box < frame) { take(o, box, h + 0.01, M_DARK, hash12(vec2(seed, 1.0))); return o; }
+  float row = floor((q.y + half_) / (s / 3.0)), fy = fract((q.y + half_) / (s / 3.0));
+  take(o, box, h, M_WOOD, hash12(vec2(seed, row + 2.0)));
+  o.edge = min(box - frame, min(fy, 1.0 - fy) * s / 3.0);
+  float brace = sdSegment(q, vec2(-half_ + frame), vec2(half_ - frame), frame * 0.45);
+  if (brace > 0.0) { o.h = h + 0.015; o.mat = M_DARK; o.tone = hash12(vec2(seed, 9.0)); o.edge = brace; }
+  for (int i = 0; i < 4 + uNoUnroll; i++) {
+    vec2 corner = vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * (half_ - frame * 0.5);
+    float nail = frame * 0.22 - length(q - corner);
+    if (nail > 0.0) { o.h = h + 0.02; o.mat = M_IRON; o.tone = 0.5; o.edge = nail; }
+  }
+  return o;
+}
+Hit sackAt(vec2 q, vec2 c, float s, float ang, float tone) {
+  vec2 p = rotv(q - c, ang);
+  float body = s * (1.0 + 0.07 * sin(atan(p.y, p.x) * 3.0 + tone * 9.0)) - length(p * vec2(1.0, 1.12));
+  float t = clamp(length(p) / s, 0.0, 1.0);
+  Hit o = Hit(body, 0.15 + 0.25 * (1.0 - t * t), M_CLOTH, tone, body);
+  vec2 m = p - vec2(s * 0.9, 0.0);
+  float neck = s * 0.26 - length(m * vec2(1.0, 1.4));
+  if (neck > 0.0) { o.h = 0.42; o.edge = neck; o.tone = tone * 0.8; }
+  o.sd = max(o.sd, neck);
+  float cord = abs(length(p - vec2(s * 0.7, 0.0)) - s * 0.17);
+  if (body > 0.0 && cord < s * 0.05) { o.tone = 0.0; o.edge = min(o.edge, cord); }
+  return o;
+}
+${OBJETOS_2_18.PAINT}
+${OBJETOS_2_18.HELPERS}
+`;
+const ALBEDO = `
+uniform sampler2D uGrass, uStone, uDirt;
+uniform int uGrain;
+// Detalhe de foto (ambientCG, CC0; client/public/objetos/): RG = relevo (normal xy), B = claro/escuro em volta de 0,5
+// (a média da foto). A cor continua a da paleta; a foto só dá veio, poros, ferrugem e fibras. uTex 0 = sem.
+uniform sampler2D uWoodLight, uWoodDark, uIronTex, uClayTex, uStrawTex;
+uniform int uTex;
+// veio da madeira no espaço do objeto (a foto tem o veio em x). uGrain: 0 = em x; 1 = como o app (em y); 2 = barril
+// do app; 3 = objetos em pé (LEAN): a madeira escura (postes, barras) em pé, em y, e a clara (tábuas) deitada, em x
+bool grainSwapped(vec2 q, int mat) { return uGrain == 1 || (uGrain == 2 && length(q) < 0.285) || (uGrain == 3 && mat == M_DARK); }
+vec2 grainCoord(vec2 q, int mat) {
+  if (uGrain == 2 && length(q) >= 0.285) return vec2(length(q) * 3.0, atan(q.y, q.x) * 2.0);
+  return grainSwapped(q, mat) ? vec2(q.y, q.x) : q;
+}
+// xy = relevo no espaço do objeto (q), z = fator de claro/escuro (1 = sem mudança)
+vec3 detailAt(int mat, float tone, vec2 q, float seed) {
+  if (uTex == 0) return vec3(0.0, 0.0, 1.0);
+  vec2 shift = vec2(hash12(vec2(seed, 41.0)), hash12(vec2(seed, 42.0)));
+  vec4 t; float bump, contrast; bool swapped = false;
+  if (mat == M_WOOD || mat == M_DARK) {
+    vec2 gq = grainCoord(q, mat);
+    vec2 woodUv = gq * vec2(0.9, 1.4) + shift;
+    t = mat == M_WOOD ? texture(uWoodLight, woodUv) : texture(uWoodDark, woodUv);
+    bump = uGrain == 2 && length(q) >= 0.285 ? 0.0 : 0.55; contrast = 1.1; swapped = grainSwapped(q, mat);
+  } else if (mat == M_IRON || (mat == M_PAINT && abs(tone - P_STEEL) < 0.01)) {
+    t = texture(uIronTex, q * 1.6 + shift); bump = 0.5; contrast = 0.8;
+  } else if (mat == M_PAINT && abs(tone - P_CLAY) < 0.01) {
+    t = texture(uClayTex, q * 2.4 + shift); bump = 0.4; contrast = 1.2;
+  } else if (mat == M_CLOTH && tone > 0.93) {
+    t = texture(uStrawTex, rotv(q, seed) * 4.0 + shift); bump = 0.5; contrast = 0.8;
+  } else return vec3(0.0, 0.0, 1.0);
+  vec2 relief = (t.rg * 2.0 - 1.0) * bump;
+  if (swapped) relief = relief.yx;
+  return vec3(relief, max(0.2, 1.0 + (t.b * 2.0 - 1.0) * contrast));
+}
+vec3 albedo(int mat, float tone, vec2 q, vec2 world, float seed, vec3 n, float edge) {
+  if (mat == M_GRASS) {
+    vec3 w = texture(uGrass, world * 0.3).rgb;
+    float streak = vnoise(vec2(q.x * 30.0, q.y * 30.0) + seed) * 0.6 + vnoise(q * 90.0) * 0.4;
+    return w * vec3(0.78, 1.0, 0.6) * (0.68 + 0.5 * tone) * (0.82 + 0.3 * streak);
+  }
+  if (mat == M_STONE) return texture(uStone, world * 0.35).rgb * vec3(0.8, 0.77, 0.72) * (0.84 + 0.24 * tone) * (0.85 + 0.3 * fbm(q * 9.0 + seed));
+  if (mat == M_WOOD || mat == M_DARK) {
+    // veio ao comprido (em x): os objetos novos de madeira são todos compridos em x (tábuas, remos, cabos, hastes);
+    // a referência usa o veio do app (uGrain 1; 2 = barril, tampa em y e aduelas para fora)
+    vec2 gq = grainCoord(q, mat);
+    float grain = vnoise(vec2(gq.x * 3.0, gq.y * 70.0)) * 0.6 + vnoise(vec2(gq.x * 9.0, gq.y * 180.0)) * 0.4;
+    // com a foto, o veio desenhado fica só como variação larga (a foto dá o veio fino)
+    if (uTex == 1) grain = mix(0.5, grain, 0.35);
+    vec3 base = mat == M_WOOD ? vec3(0.52, 0.36, 0.21) : vec3(0.36, 0.25, 0.15);
+    return base * (0.75 + 0.35 * tone) * (0.78 + 0.32 * grain) * (0.7 + 0.5 * texture(uDirt, world * 0.6).rgb);
+  }
+  if (mat == M_BARK) {
+    float streak = vnoise(vec2(q.x * 10.0, q.y * 55.0) + seed) * 0.65 + vnoise(q * 120.0) * 0.35;
+    return vec3(0.34, 0.23, 0.14) * (0.7 + 0.5 * streak) * (0.85 + 0.25 * tone);
+  }
+  if (mat == M_RINGS) {
+    float rings = 0.5 + 0.5 * sin(length(q) * 95.0 + vnoise(q * 6.0 + seed) * 5.0);
+    return vec3(0.72, 0.56, 0.36) * (0.82 + 0.18 * rings) * (0.9 + 0.15 * vnoise(q * 50.0));
+  }
+  if (mat == M_CUT) return texture(uStone, world * 0.3).rgb * vec3(0.95, 0.92, 0.86) * (0.85 + 0.25 * tone) * (0.9 + 0.2 * fbm(q * 14.0 + seed));
+  if (mat == M_BRICK) return vec3(0.6, 0.3, 0.2) * (0.78 + 0.35 * tone) * (0.85 + 0.25 * vnoise(q * 50.0 + seed));
+  if (mat == M_WATER) {
+    float ripple = vnoise(q * 16.0 + vec2(uTime * 0.25, uTime * 0.1)) * vnoise(q * 9.0 - vec2(uTime * 0.15, 0.0));
+    return vec3(0.04, 0.07, 0.09) + vec3(0.03, 0.06, 0.07) * (1.0 - length(q) * 2.0) + vec3(0.35, 0.45, 0.5) * smoothstep(0.42, 0.6, ripple) * 0.35;
+  }
+  if (mat == M_FLAME) return vec3(1.0, 0.78, 0.35);
+  if (mat == M_IRON) {
+    vec3 iron = vec3(0.24, 0.24, 0.26) * (0.85 + 0.3 * vnoise(q * 40.0));
+    if (uTex == 0) return iron;
+    // ferrugem onde a foto é alaranjada (A = quanto o vermelho passa do azul)
+    vec2 shift = vec2(hash12(vec2(seed, 41.0)), hash12(vec2(seed, 42.0)));
+    float rust = smoothstep(0.55, 0.8, texture(uIronTex, q * 1.6 + shift).a);
+    return mix(iron, vec3(0.42, 0.22, 0.11), rust * 0.75);
+  }
+  if (mat == M_CLOTH) {
+    float weave = abs(sin(q.x * 240.0)) * 0.5 + abs(sin(q.y * 240.0)) * 0.5;
+    // palha (tom alto) com foto: sem a trama de tecido, a foto dá as fibras
+    if (uTex == 1 && tone > 0.93) weave = 0.6;
+    return mix(vec3(0.3, 0.24, 0.16), vec3(0.74, 0.64, 0.46), tone) * (0.85 + 0.15 * weave);
+  }
+  if (mat == M_BONE) {
+    vec3 c = vec3(0.86, 0.82, 0.7) * (0.82 + 0.22 * tone);
+    c *= 0.84 + 0.2 * (vnoise(q * 140.0 + seed) * 0.5 + vnoise(q * 55.0 + seed) * 0.5);
+    c = mix(c, c * vec3(0.62, 0.52, 0.38), smoothstep(0.45, 0.8, fbm(world * 1.7 + seed)) * 0.55);
+    vec2 cell; vec3 v = voronoi(q * 9.0 + seed, cell);
+    c *= 1.0 - (1.0 - smoothstep(0.0, 0.035, v.y)) * 0.35;
+    return c * (0.85 + 0.2 * smoothstep(0.6, 1.0, n.z));
+  }
+  return paintColor(tone, q, seed, edge);
+}
+`;
+const QUAD_VS = `#version 300 es
+in vec2 aPos;
+uniform vec4 uBox;
+uniform vec2 uOrigin;
+uniform float uPx;
+uniform vec2 uCanvas;
+void main() {
+  vec2 world = mix(uBox.xy, uBox.zw, aPos * 0.5 + 0.5);
+  vec2 px = (world - uOrigin) * uPx;
+  gl_Position = vec4(px.x / uCanvas.x * 2.0 - 1.0, 1.0 - px.y / uCanvas.y * 2.0, 0.0, 1.0);
+}`;
+
+const WATER_FS = `${COMMON}
+out vec4 outColor;
+uniform sampler2D uWaterTex;
+void main() {
+  vec2 p = uOrigin + vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y) / uPx;
+  vec2 flow = vec2(uTime * 0.02, uTime * 0.012);
+  vec3 w = texture(uWaterTex, p / 6.0 + flow).rgb * vec3(0.55, 0.75, 0.8);
+  vec3 deep = mix(vec3(0.09, 0.21, 0.25), vec3(0.05, 0.14, 0.18), fbm(p * 0.25));
+  vec3 water = mix(deep, w * 0.45, 0.4);
+  // ondas: cristas finas e compridas, quebradas, em vez de manchas
+  vec2 bend = p + 0.5 * vec2(fbm(p * 0.8 + flow * 9.0), fbm(p * 0.8 + 7.0 - flow * 9.0));
+  float crest = 1.0 - abs(2.0 * fbm(bend * vec2(0.9, 1.7) + flow * 12.0) - 1.0);
+  water += vec3(0.2, 0.26, 0.27) * smoothstep(0.86, 1.0, crest) * smoothstep(0.35, 0.7, fbm(p * 0.6 + 3.0)) * 0.3;
+  outColor = vec4(water * (uAmb + uSunCol * uSun.z), 1.0);
+}`;
+
+const GRID_FS = `${COMMON}
+out vec4 outColor;
+void main() {
+  vec2 p = uOrigin + vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y) / uPx;
+  vec2 f = min(fract(p), 1.0 - fract(p)) * uPx;
+  float line = 1.0 - smoothstep(0.5 * uDpr, 1.2 * uDpr, min(f.x, f.y));
+  outColor = vec4(0.0, 0.0, 0.0, line * 0.32);
+}`;
+
+// Assar (como propBakeFragment no app): forma e inclinação, uma vez por peça e semente. A diferença é a caixa: aqui ela
+// é retangular (centro e meia medida em x e y), porque o navio é comprido e estreito.
+function bakeFragment(shapes, call) {
+  return `${COMMON}
+layout(location = 0) out vec4 outShape;
+layout(location = 1) out vec4 outSlope;
+${BASE}
+${shapes}
+uniform float uSeed;
+uniform vec2 uCenter, uReach, uRes;
+Hit shapeAt(vec2 q) { float seed = uSeed; return ${call}; }
+void main() {
+  vec2 q = uCenter + (gl_FragCoord.xy / uRes * 2.0 - 1.0) * uReach;
+  float e = uReach.x * 2.0 / uRes.x;
+  Hit o = none();
+  float hx = 0.0, hy = 0.0, ex = 0.0, ey = 0.0, occlusion = 0.0;
+  for (int k = 0; k < 15 + uNoUnroll; k++) {
+    int ring = k - 3;
+    float ringRadius = ring < 6 ? 0.045 : 0.12;
+    float ringAngle = (float(ring % 6) + (ring < 6 ? 0.0 : 0.5)) / 6.0 * TAU;
+    vec2 at = k >= 3 ? q + vec2(cos(ringAngle), sin(ringAngle)) * ringRadius
+                     : q + (k == 1 ? vec2(e, 0.0) : k == 2 ? vec2(0.0, e) : vec2(0.0));
+    Hit part = shapeAt(at);
+    if (k == 0) {
+      o = part;
+      if (o.sd < -0.3) break;
+    } else if (k == 1) { hx = part.h; ex = part.edge; }
+    else if (k == 2) { hy = part.h; ey = part.edge; }
+    else {
+      float rise = (part.sd > 0.0 ? part.h : 0.0) - o.h;
+      occlusion += clamp(rise / ringRadius * 0.5, 0.0, 1.0) * (ring < 6 ? 1.0 : 0.6);
+    }
+  }
+  vec2 grad = vec2(hx - o.h, hy - o.h) / e;
+  grad *= min(1.0, 2.5 / max(length(grad), 1e-4));
+  vec2 slope = -grad;
+  float ao = 1.0;
+  if (o.sd > 0.0) {
+    vec2 towardInside = vec2(ex - o.edge, ey - o.edge);
+    float bevel = o.edge < 0.25 && length(towardInside) > 1e-6 ? 1.0 - smoothstep(0.0, max(0.03, 2.5 * e), o.edge) : 0.0;
+    slope += -normalize(towardInside + 1e-9) * 2.0 * bevel * uBevel;
+    ao = clamp(1.0 - 1.5 * clamp(occlusion / 9.6, 0.0, 1.0), 0.3, 1.0);
+  }
+  vec3 n = normalize(vec3(slope, 1.0));
+  outShape = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0),
+                  (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
+  outSlope = vec4(n.xy * 0.5 + 0.5, ao, 1.0);
+}`.replace("uniform float uSeed;", "uniform float uSeed, uBevel;");
+}
+
+// Desenhar: um programa por modo, que lê as texturas assadas. MODE: 0 = peça; 1 = sombra que sai do pé (varredura); 2 =
+// sombra da mastreação, que está no ar (cada parte cai deslocada pela altura dela acima do convés ou da água).
+const drawFragment = (mode) => `${COMMON}
+#define MODE ${mode}
+out vec4 outColor;
+${BASE}
+${ALBEDO}
+uniform sampler2D uShapeNear, uShapeLin, uSlopeTex, uUnder;
+uniform vec2 uCenter, uReach;
+uniform vec4 uPlace;
+uniform float uSeed, uCast, uShadowDark, uFloat, uLean, uLeanBase, uShip, uGalleon;
+uniform vec2 uUnderCenter, uUnderReach;  // o casco embaixo da mastreação ou da carga do convés
+uniform vec4 uUnderPlace;
+uniform float uOnDeck;     // 1 = objeto no convés: recebe a sombra do casco
+uniform vec2 uShift;       // deslocamento da sombra, em casas do mapa, por casa de altura
+vec2 turn(vec2 v) { float c = cos(uPlace.w), s = sin(uPlace.w); return mat2(c, -s, s, c) * v / uPlace.z; }
+vec2 local(vec2 p) {
+  vec2 q = turn(p - uPlace.xy);
+  if (uFloat > 0.0) {
+    float t = uTime, ph = uSeed * 0.7;
+    q = rotv(q, sin(t * 0.9 + ph) * 0.03 + sin(t * 1.7 + ph * 1.3) * 0.012);
+    q += vec2(sin(t * 0.6 + ph) * 0.01, sin(t * 1.2 + ph) * 0.012);
+  }
+  return q;
+}
+vec2 bakedUv(vec2 q) { return (q - uCenter) / uReach * 0.5 + 0.5; }
+bool insideBake(vec2 uv) { return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))); }
+vec2 sdHeightAt(vec2 q) {
+  vec2 uv = bakedUv(q);
+  if (!insideBake(uv)) return vec2(-1.0, 0.0);
+  vec4 baked = textureLod(uShapeLin, uv, 0.0);
+  return vec2((baked.r - 0.5) / 2.0, baked.g * 4.0);
+}
+vec2 underAt(vec2 p) {
+  vec2 v = p - uUnderPlace.xy; float c = cos(uUnderPlace.w), s = sin(uUnderPlace.w);
+  vec2 uv = (mat2(c, -s, s, c) * v - uUnderCenter) / uUnderReach * 0.5 + 0.5;
+  if (!insideBake(uv)) return vec2(-1.0, 0.0);
+  vec4 baked = textureLod(uUnder, uv, 0.0);
+  return vec2((baked.r - 0.5) / 2.0, baked.g * 4.0);
+}
+#if MODE != 1
+${NAVIO.TRIM}
+${GALEAO.TRIM}
+float strakeStart(vec2 q, float sd) { return uGalleon > 0.5 ? gSd(q) - G_FLARE : sd - flareAt(q.x); }
+float strakeWide() { return uGalleon > 0.5 ? G_STRAKE : STRAKE; }
+bool strakeHere(vec2 q, float h) {
+  if (uGalleon < 0.5) return h > 0.3 && h < 0.68 && q.x < uHalf - 0.1;
+  float rail = gDeck(q.x) + G_RAIL;
+  return h > rail - 0.14 && h < rail + 0.015 && q.x < 8.6 + gShift() && q.x > 0.2 - uHalf;
+}
+#endif
+#if MODE == 0
+float stored(int mat, float tone) { return (float(mat) * 16.0 + floor(tone * 15.0 + 0.5)) / 255.0; }
+// Cor base, sem textura, da parte guardada no A (material e tom).
+vec3 baseTint(float stored) {
+  float packed = floor(stored * 255.0 + 0.5), tone = mod(packed, 16.0) / 15.0;
+  int mat = int(floor(packed / 16.0));
+  if (mat == M_WOOD) return vec3(0.52, 0.36, 0.21) * (0.75 + 0.35 * tone);
+  if (mat == M_DARK) return vec3(0.36, 0.25, 0.15) * (0.75 + 0.35 * tone);
+  if (mat == M_IRON) return vec3(0.25);
+  if (mat == M_CLOTH) return mix(vec3(0.3, 0.24, 0.16), vec3(0.74, 0.64, 0.46), tone);
+  return paintBase(paintLevel(tone));
+}
+// Cor de um ponto assado (material, tom e contorno de dentro), já com o traço.
+vec3 partColor(vec4 baked, vec2 q, vec2 p, vec3 n, float h, float px, float perLocal) {
+  float edge = baked.b / 4.0, packed = floor(baked.a * 255.0 + 0.5);
+  int mat = int(floor(packed / 16.0));
+  float tone = mod(packed, 16.0) / 15.0;
+  vec3 color = albedo(mat, tone, q, p, uSeed, n, edge) * detailAt(mat, tone, q, uSeed).z;
+  // convés lavado de sol e sal: madeira mais clara e menos vermelha que a da borda, para os tokens se destacarem
+  float level = uGalleon > 0.5 ? gLevel(q) : 0.0, onStairs = uGalleon > 0.5 && abs(level - gDeck(q.x)) > 1e-3 ? 1.0 : 0.0;
+  float limit = uGalleon > 0.5 ? level + 0.06 + 0.06 * onStairs : 0.49, washed = 1.0 - smoothstep(limit, limit + 0.03, h);
+  if (uShip > 0.5 && mat == M_WOOD) color = mix(color, color * vec3(1.42, 1.5, 1.62) + 0.012, washed);
+  if (uShip > 0.5 && uGalleon > 0.5 && washed > 0.0) {
+    // quanto mais alto o convés, mais claro; ao pé de cada castelo o piso escurece (vale também à noite, sem sombra do sol)
+    color *= mix(1.0, mix(0.88, 1.26, (level - G_WAIST) / (G_POOP - G_WAIST)), washed);
+    // degraus: cada pisada clareia da sombra do degrau de cima até a quina
+    if (onStairs > 0.5) {
+      float run = q.x > gForeEdge() - 1.1 ? gForeEdge() - q.x : q.x > gQuarterEdge() ? q.x - gQuarterEdge() : q.x - gPoopEdge();
+      color *= mix(0.42, 1.12, smoothstep(0.0, 0.6, fract(run / 0.204)));
+    }
+    float foot = min(abs(q.x - gQuarterEdge() - 0.3), min(abs(q.x - gForeEdge() + 0.3), abs(q.x - gPoopEdge() - 0.3)));
+    bool below = q.x > gQuarterEdge() && q.x < gForeEdge() || q.x > gPoopEdge() && q.x < gPoopEdge() + 1.5;
+    if (below && onStairs < 0.5) color *= 1.0 - 0.45 * exp(-foot * 4.5) * washed;
+  }
+  float ink = mat == M_PAINT ? paintInk(tone) : 1.0;
+  float inkWidth = 1.15 * uDpr;
+  float outer = 1.0 - smoothstep(inkWidth * 0.55, inkWidth * 1.25, px);
+  float inner = baked.b < 0.999 ? (1.0 - smoothstep(inkWidth * 0.4, inkWidth * 1.1, edge * perLocal)) * 0.55 : 0.0;
+  return mix(color, color * 0.18 + vec3(0.03, 0.025, 0.02), max(outer, inner) * ink);
+}
+#endif
+void main() {
+  vec2 p = uOrigin + vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y) / uPx;
+  float c = cos(uPlace.w), s = sin(uPlace.w);
+  float perLocal = uPx * uPlace.z;
+  vec2 q = local(p);
+#if MODE == 1
+    if (sdHeightAt(q).x > 0.0) discard;
+    float soft = 0.05 + length(uShift) * uCast * 0.06, shadow = 0.0;
+    for (int k = 1; k < 29 + uNoUnroll; k++) {
+      float t = float(k) / 28.0;
+      vec2 sh = sdHeightAt(local(p - uShift * uCast * t) - vec2(0.0, max(t * uCast - uLeanBase, 0.0) * uLean));
+      float tall = smoothstep(t - 0.08, t + 0.02, sh.y / uCast);
+      if (uLean > 0.0) tall *= 1.0 - smoothstep(t + 0.06, t + 0.14, sh.y / uCast);
+      shadow = max(shadow, smoothstep(-soft * t, soft * t, sh.x * uPlace.z) * tall * 0.85);
+    }
+    outColor = vec4(0.0, 0.0, 0.0, shadow * uShadowDark);
+#elif MODE == 2
+    vec2 under = underAt(p);
+    float ground = under.x > 0.0 ? under.y : 0.0;
+    float shadow = 0.0;
+    // no ar, cada parte cai de uma vez, pela altura dela: retrancas e cabos, cruzeta e flâmula
+    for (int k = 0; k < (uGalleon > 0.5 ? 5 : 3) + uNoUnroll; k++) {
+      float z = k == 0 ? 0.95 : k == 1 ? 1.5 : 1.82, low = k == 0 ? 0.0 : k == 1 ? 1.3 : 1.78, high = k == 0 ? 1.3 : k == 1 ? 1.57 : 1.86;
+      if (uGalleon > 0.5) {
+        // cabos e gurupés; vergas grandes; cestos e pavilhão; vergas da gávea; flâmulas
+        z = k == 0 ? 1.65 : k == 1 ? 2.35 : k == 2 ? 2.7 : k == 3 ? 3.12 : 3.68;
+        low = k == 0 ? 0.0 : k == 1 ? 2.1 : k == 2 ? 2.56 : k == 3 ? 2.96 : 3.5;
+        high = k == 0 ? 2.1 : k == 1 ? 3.3 : k == 2 ? 2.96 : k == 3 ? 3.3 : 3.8;
+      }
+      vec2 sh = sdHeightAt(local(p - uShift * (z - ground)));
+      float blur = 0.008 + 0.025 * (z - ground);
+      if (uGalleon > 0.5) sh.y = textureLod(uShapeNear, bakedUv(local(p - uShift * (z - ground))), 0.0).g * 4.0;  // sem filtro: a média de duas vergas cairia em outro plano
+      if (z > ground) shadow = max(shadow, smoothstep(-blur, blur, sh.x) * step(low, sh.y) * step(sh.y, high));
+    }
+    // o mastro é uma coluna do convés até o alto: a sombra é uma faixa reta que afina, sem varredura
+    vec2 fall = turn(uShift) * (uCast - ground);
+    for (int k = 0; k < (uGalleon > 0.5 ? 3 : 2) + uNoUnroll; k++) {
+      vec2 foot = q - vec2(uGalleon > 0.5 ? gMastX(k) : mastX(k), 0.0);
+      float t = clamp(dot(foot, fall) / max(dot(fall, fall), 1e-6), 0.0, 1.0);
+      shadow = max(shadow, smoothstep(-0.02 - 0.02 * t, 0.02 + 0.02 * t, mix(0.125, 0.06, t) * bySize(1.0, 1.25) - length(foot - fall * t)));
+    }
+    outColor = vec4(0.0, 0.0, 0.0, shadow * 0.8 * uShadowDark);
+#else
+  vec2 uv = bakedUv(q);
+  if (!insideBake(uv)) discard;
+  vec4 smooth_ = texture(uShapeLin, uv), exact = texture(uShapeNear, uv), slopeAo = texture(uSlopeTex, uv);
+  float sd = (smooth_.r - 0.5) / 2.0, h = smooth_.g * 4.0, px = sd * perLocal;
+  if (px < -1.0) {
+    float d = -sd;
+    if (uShip > 0.5) {
+      // junto do casco: a água escurece embaixo dele e a espuma corre em manchas, sem anel perfeito
+      float dark = (1.0 - smoothstep(0.0, 0.24, d)) * 0.5;
+      vec2 drift = q * 7.0 + 0.8 * vec2(fbm(q * 3.0 + uTime * 0.1), fbm(q * 3.0 + 9.0)) + vec2(uTime * 0.15, 0.0);
+      float lace = 1.0 - abs(2.0 * fbm(drift) - 1.0);
+      float foam = max(smoothstep(0.8, 0.98, lace) * (1.0 - smoothstep(0.04, 0.22, d)) * 0.5, (1.0 - smoothstep(0.0, 0.03 + 0.03 * fbm(q * 6.0), d)) * 0.16);
+      vec3 col = vec3(0.72, 0.8, 0.8) * (uAmb + uSunCol * uSun.z);
+      outColor = vec4(col * foam, dark * (1.0 - foam) + foam);
+      return;
+    }
+    if (uFloat > 0.0) {
+      float foam = (1.0 - smoothstep(0.0, 0.07, d)) * (0.55 + 0.45 * sin(d * 90.0 - uTime * 2.5 + vnoise(q * 12.0) * 4.0));
+      if (foam <= 0.01) discard;
+      vec3 col = vec3(0.75, 0.82, 0.82) * (uAmb + uSunCol * uSun.z);
+      outColor = vec4(col * foam * 0.35, foam * 0.35);
+      return;
+    }
+    if (uShip < -0.5) discard;  // mastreação: está no ar, sem sombra de contato
+    float contact = (1.0 - smoothstep(0.0, 0.12, d)) * clamp(0.2 + h * 1.2, 0.0, 1.0) * 0.55;
+    if (contact <= 0.004) discard;
+    outColor = vec4(0.0, 0.0, 0.0, contact);
+    return;
+  }
+  float packed = floor(exact.a * 255.0 + 0.5);
+  int mat = int(floor(packed / 16.0));
+  float tone = mod(packed, 16.0) / 15.0;
+  vec2 slope = slopeAo.rg * 2.0 - 1.0;
+  vec3 detail = detailAt(mat, tone, q, uSeed);
+  vec2 rise = slope / max(0.2, sqrt(max(0.0, 1.0 - dot(slope, slope)))) + detail.xy;
+  vec3 n = normalize(vec3(mat2(c, s, -s, c) * rise, 1.0));
+  float ao = slopeAo.b, lit = 1.0;
+  if (uShip > 0.5) {
+    // sombra do próprio casco: a amurada, a gaiuta e o molinete no convés
+    int steps = uGalleon > 0.5 ? 40 : 16;
+    for (int k = 1; k < steps + 1 + uNoUnroll; k++) {
+      float up = float(k) / float(steps) * (uGalleon > 0.5 ? 1.7 : 0.6);
+      vec2 sh = sdHeightAt(q - turn(uShift * up));
+      lit = min(lit, 1.0 - 0.8 * step(0.0, sh.x) * smoothstep(0.0, 0.09, sh.y - h - up));
+    }
+  }
+  if (uOnDeck > 0.5) {
+    // carga no convés: entra na sombra do castelo (a base dela é o convés no pé)
+    float base = underAt(uPlace.xy).y;
+    base = uGalleon > 0.5 ? gDeck((mat2(cos(uUnderPlace.w), -sin(uUnderPlace.w), sin(uUnderPlace.w), cos(uUnderPlace.w)) * (uPlace.xy - uUnderPlace.xy)).x) : 0.42;
+    for (int k = 1; k < 25 + uNoUnroll; k++) {
+      float up = float(k) / 24.0 * 1.5;
+      vec2 sh = underAt(p - uShift / uPlace.z * up);
+      lit = min(lit, 1.0 - 0.8 * step(0.0, sh.x) * smoothstep(0.0, 0.09, sh.y - base - h * uPlace.z - up));
+    }
+  }
+  if (uShip != 0.0) {
+    // traço de dentro pela distância suave (sem degrau de ponto assado), descontado meio ponto
+    exact.b = max(0.0, smooth_.b - 1.2 * uReach.x * 2.0 / float(textureSize(uShapeNear, 0).x));
+  }
+  // cinta pintada: os dois limites dela pela distância suave; other = a parte do outro lado do limite mais perto
+  float other = exact.a, otherWeight = 0.0;
+  float along = strakeStart(q, sd), band = strakeWide();
+  if (uShip > 0.5 && along > -0.02 && along < band + 0.02 && strakeHere(q, h) && mat != M_IRON) {
+    float timber = uGalleon > 0.5 && gDeck(q.x) > G_WAIST + 0.1 ? stored(M_PAINT, P_GOLD) : stored(M_DARK, 0.4), strake = stored(M_PAINT, liveryAt(uSeed)), cap = mat == M_WOOD ? exact.a : stored(M_WOOD, 0.6);
+    bool low = along < band * 0.5;
+    float past = low ? along : along - band;
+    exact.a = low ? (past < 0.0 ? timber : strake) : (past < 0.0 ? strake : cap);
+    other = low ? (past < 0.0 ? strake : timber) : (past < 0.0 ? cap : strake);
+    otherWeight = clamp(0.5 - abs(past) * perLocal, 0.0, 0.5);
+    exact.b = min(1.0, abs(past) * 4.0 + 0.004);
+  }
+  if (uShip > 0.5 && uGalleon > 0.5 && otherWeight == 0.0) {
+    // o mesmo traço suave no trincaniz (a tábua escura em volta do convés) e nos balaústres dos castelos
+    float inner = along - 0.18, past = inner - 0.1, level = gLevel(q);
+    float a = q.x > 1.0 ? gForeEdge() - q.x : q.x > gPoopEdge() + 1.0 ? q.x - gQuarterEdge() : q.x - gPoopEdge();
+    if (abs(past) < 0.016 && h < level + 0.075 && (mat == M_WOOD || mat == M_DARK) && (a > 0.32 || a < -0.28)) {
+      float plank = mat == M_WOOD ? exact.a : stored(M_WOOD, 0.62), edging = stored(M_DARK, 0.75);
+      exact.a = past < 0.0 ? edging : plank; other = past < 0.0 ? plank : edging;
+      otherWeight = clamp(0.5 - abs(past) * perLocal, 0.0, 0.5);
+      exact.b = min(1.0, abs(past) * 4.0 + 0.004);
+    } else if (inner > 0.0 && abs(abs(q.y) - (q.x > gPoopEdge() + 1.0 ? 2.0 : 1.5)) > 0.4 && a > -0.165 && a < 0.0 && (mat == M_PAINT || mat == M_DARK) && h < level + 0.2 && tone < 0.15) {
+      float baluster = gBaluster(a, q.y);
+      exact.a = baluster > 0.0 ? stored(M_PAINT, P_WHITE) : stored(M_DARK, 0.1);
+      other = baluster > 0.0 ? stored(M_DARK, 0.1) : stored(M_PAINT, P_WHITE);
+      otherWeight = clamp(0.5 - abs(baluster) * perLocal, 0.0, 0.5);
+      exact.b = min(1.0, abs(baluster) * 4.0 + 0.004);
+    }
+  }
+  vec3 color = partColor(exact, q, p, n, h, px, perLocal);
+  if (otherWeight > 0.0) color *= mix(vec3(1.0), baseTint(other) / baseTint(exact.a), otherWeight);
+  if (uShip != 0.0 && other == exact.a) {
+    // emenda entre partes sem degrau: onde o ponto assado vizinho é de outra parte (tábua, cinta, amarra), leva a
+    // cor na direção da base da vizinha, pela posição entre os pontos (uma segunda cor inteira custava 7 s de compilação)
+    vec2 size = vec2(textureSize(uShapeNear, 0)), at = uv * size - 0.5, corner = floor(at), f = at - corner;
+    vec2 near = step(0.5, f), wide = max(f, 1.0 - f);
+    vec4 beside = texelFetch(uShapeNear, ivec2(corner + vec2(1.0 - near.x, near.y)), 0);
+    vec4 above = texelFetch(uShapeNear, ivec2(corner + vec2(near.x, 1.0 - near.y)), 0);
+    float besideWeight = beside.a != exact.a ? 1.0 - wide.x : 0.0, aboveWeight = above.a != exact.a ? 1.0 - wide.y : 0.0;
+    float weight = max(besideWeight, aboveWeight);
+    if (weight > 0.0) color *= mix(vec3(1.0), baseTint((besideWeight > aboveWeight ? beside : above).a) / baseTint(exact.a), weight);
+  }
+  vec3 shaded = color * (uAmb * ao + uSunCol * max(dot(n, uSun), 0.0) * mix(1.0, ao, 0.5) * lit);
+  float gloss = mat == M_PAINT ? paintGloss(tone) : 0.0;
+  if (gloss > 0.0) shaded += uSunCol * gloss * lit * pow(max(dot(n, normalize(uSun + vec3(0.0, 0.0, 1.0))), 0.0), 40.0) * 0.9;
+  float alpha = clamp(px + 0.5, 0.0, 1.0);
+  outColor = vec4(shaded * alpha, alpha);
+#endif
+}`;
+
+// Token: disco com anel e sigla (desenhado num canvas 2D), com sombra curta. É a escala que importa aqui.
+const TOKEN_FS = `${COMMON}
+out vec4 outColor;
+uniform sampler2D uToken;
+uniform vec4 uBox;
+uniform int uMode;
+void main() {
+  vec2 p = uOrigin + vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y) / uPx;
+  vec2 uv = (p - uBox.xy) / (uBox.zw - uBox.xy);
+  if (uMode == 1) { outColor = vec4(0.0, 0.0, 0.0, (1.0 - smoothstep(0.34, 0.5, length(uv - 0.5))) * 0.5); return; }
+  vec4 t = texture(uToken, uv);
+  outColor = vec4(t.rgb * min(vec3(1.0), uAmb + uSunCol * uSun.z + 0.12), t.a);
+}`;
+
+const canvas = document.getElementById("view"), wrap = document.getElementById("wrap");
+const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+gl.getExtension("KHR_parallel_shader_compile");
+const linking = [], compileStarted = performance.now();
+function compile(type, src) { const shader = gl.createShader(type); gl.shaderSource(shader, src); gl.compileShader(shader); return shader; }
+// Todos os programas são pedidos de uma vez (a placa compila em paralelo) e conferidos depois.
+function link(name, vs, fs) {
+  const program = gl.createProgram();
+  const fragment = compile(gl.FRAGMENT_SHADER, fs);
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(program, fragment);
+  gl.bindAttribLocation(program, 0, "aPos"); gl.linkProgram(program);
+  linking.push(() => { if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(name + ": " + gl.getShaderInfoLog(fragment) + gl.getProgramInfoLog(program)); });
+  const places = new Map();
+  return { program, at: (uniform) => { if (!places.has(uniform)) places.set(uniform, gl.getUniformLocation(program, uniform)); return places.get(uniform); } };
+}
+// Medidas da página (também em window.navioMedidas): compilação de tudo e preparo de cada peça, em ms.
+const measures = (window.navioMedidas = { bake: {}, textureMB: 0 });
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const BAKE_VS = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+const waterProgram = link("agua", QUAD_VS, WATER_FS), gridProgram = link("grid", QUAD_VS, GRID_FS);
+const drawPrograms = [0, 1, 2].map((mode) => link(`desenho ${mode}`, QUAD_VS, drawFragment(mode))), tokenProgram = link("token", QUAD_VS, TOKEN_FS);
+const bakePrograms = {
+  hull: link("casco, popa", BAKE_VS, bakeFragment(NAVIO.COMMON + GALEAO.TRIM + GALEAO.hullPart(1), GALEAO.SHAPE_CALL.hull)),
+  hullFore: link("casco, proa", BAKE_VS, bakeFragment(NAVIO.COMMON + GALEAO.TRIM + GALEAO.hullPart(2), GALEAO.SHAPE_CALL.hull)),
+  rig: link("mastreacao", BAKE_VS, bakeFragment(NAVIO.COMMON + NAVIO.RIG + GALEAO.TRIM + GALEAO.RIG, GALEAO.SHAPE_CALL.rig)),
+  schoonerHull: link("casco da escuna", BAKE_VS, bakeFragment(NAVIO.COMMON + NAVIO.HULL, NAVIO.SHAPE_CALL.hull)),
+  schoonerRig: link("mastreacao da escuna", BAKE_VS, bakeFragment(NAVIO.COMMON + NAVIO.RIG, NAVIO.SHAPE_CALL.rig)),
+};
+// Objetos do app, para comparar: alcance (PROP_EXTENT) e altura da sombra (PROP_CAST).
+const APP = { barrel: [0.6, 0.8], crates: [1.1, 1.1], sailboat: [1.7, 1.3], rowboat: [1.25, 0.35] };
+for (const kind of Object.keys(APP)) {
+  const source = kind in OBJETOS_REFERENCIA.SHAPE_CALL ? OBJETOS_REFERENCIA : OBJETOS_2_18;
+  bakePrograms[kind] = link(kind, BAKE_VS, bakeFragment(source.SHAPES, source.SHAPE_CALL[kind]));
+}
+const samplers = [gl.NEAREST, gl.LINEAR].map((filter) => {
+  const sampler = gl.createSampler();
+  for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(sampler, name, filter);
+  for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.samplerParameteri(sampler, name, gl.CLAMP_TO_EDGE);
+  return sampler;
+});
+
+const LIGHTS = {
+  dia: { sun: [-0.5, -0.6, 0.75], color: [0.5, 0.48, 0.42], ambient: [0.55, 0.57, 0.63] },
+  entardecer: { sun: [-0.92, -0.25, 0.45], color: [0.58, 0.42, 0.27], ambient: [0.36, 0.3, 0.35] },
+  luar: { sun: [-0.45, -0.89, 0.8], color: [0.17, 0.21, 0.33], ambient: [0.16, 0.2, 0.33] },
+};
+// Lugares no convés do galeão de 22 casas, em casas do navio; a carga e a tripulação da popa e da proa andam com ele.
+const CARGO = [["barrel", -2.45, -1.2, 0.75, 2], ["crates", 1.5, 2.05, 0.72, 1], ["barrel", 3.45, -2.05, 0.75, 2], ["barrel", 3.62, 1.35, 0.7, 2], ["crates", -8.0, -1.35, 0.66, 1], ["barrel", 5.55, -1.1, 0.7, 2], ["barrel", -4.1, 1.95, 0.7, 2], ["rowboat", 2.95, 0, 0.8, 0]];
+const CREW = [[-0.5, 1], [-0.5, -1], [1.5, -1], [1.5, 1], [2.5, -1], [-1.5, 1], [1.5, -2], [-0.5, 2], [-4.5, -1], [-3.5, 0], [-5.5, 1], [-8.5, 1], [-9.5, -1], [6.5, -1], [7.5, 1], [8.5, 0]];
+const SCHOONER = { half: 7, beam: 1.8, x: -1, y: 7.5, crew: [[-3.5, -1], [-0.5, 1], [1.5, -1], [3.5, 1]], cargo: [["barrel", 1.95, -1.12, 0.8, 2], ["crates", -3.5, 1.12, 0.62, 1]] };
+const BOATS = [[9.2, 7.2], [12.4, 7.6]];
+const shift = () => shipSize().half - 11;
+// nas fileiras de fora, a carga fica entre os canhões (com 20 e 24 casas eles andam uma casa)
+const spread = ([x, y, ...rest]) => [x < -3 ? x - shift() : x > 5 ? x + shift() : Math.abs(y) > 1.9 && shift() ? x - 1 : x, y, ...rest];
+const worldNow = () => {
+  const side = state.escuna === "1", half = shipSize().half;
+  return state.giro === "0" ? { left: -half - 2, top: -4.6, right: half + 4.2, bottom: side ? 10.2 : 5.6 } : { left: -half - 3, top: -half - 3, right: half + 4, bottom: half + 4 };
+};
+const shipSize = () => GALEAO.SIZES[state.tamanho];
+// Com cinco fileiras o meio do casco cai no meio de uma casa, e não numa linha do grid.
+const shipAt = () => (state.giro === "90" ? [0.5, 0] : [0, 0.5]);
+const angle = () => (Number(state.giro) * Math.PI) / 180;
+
+// Peças assadas, por chave. O navio: caixa retangular na nitidez escolhida; os objetos do app: 96 pontos por casa.
+const bakes = {};
+const framebuffer = gl.createFramebuffer();
+function bake(key, kind, box, pointsPerCell, seed, size = shipSize()) {
+  const width = Math.ceil(box.reach[0] * 2 * pointsPerCell), height = Math.ceil(box.reach[1] * 2 * pointsPerCell);
+  if (bakes[key]) { gl.deleteTexture(bakes[key].shape); gl.deleteTexture(bakes[key].slope); }
+  gl.activeTexture(gl.TEXTURE7);
+  const [shape, slope] = [0, 1].map(() => { const texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height); return texture; });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shape, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, slope, 0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  gl.viewport(0, 0, width, height);
+  gl.disable(gl.BLEND);
+  // o casco do galeão sai em duas metades, uma ao lado da outra (hullSplit = a divisa, em casas)
+  const seam = kind === "hull" ? Math.round(((GALEAO.hullSplit(size.half) - box.center[0]) / box.reach[0] * 0.5 + 0.5) * width) : width;
+  const halves = [[bakePrograms[kind], 0, seam], ...(seam < width ? [[bakePrograms.hullFore, seam, width - seam]] : [])];
+  for (const [{ program, at }] of halves) {
+    gl.useProgram(program);
+    gl.uniform1f(at("uSeed"), (seed % 997) + 0.5);
+    gl.uniform1f(at("uBevel"), box.bevel ?? 1);
+    gl.uniform1f(at("uBeam"), size.beam); gl.uniform1f(at("uHalf"), size.half);
+    gl.uniform2f(at("uCenter"), ...box.center);
+    gl.uniform2f(at("uReach"), ...box.reach);
+    gl.uniform2f(at("uRes"), width, height);
+  }
+  const pixel = new Uint8Array(4);
+  const draw = () => {
+    gl.enable(gl.SCISSOR_TEST);
+    for (const [{ program }, left, wide] of halves) { gl.useProgram(program); gl.scissor(left, 0, wide, height); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  };
+  draw();  // o primeiro desenho inclui o que o driver deixa para depois da compilação; mede-se o segundo
+  const started = performance.now();
+  draw();
+  measures.bake[key] = Math.round((performance.now() - started) * 10) / 10;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  bakes[key] = { shape, slope, box, bytes: width * height * 8, size: `${width} × ${height}` };
+}
+// Mastreação: até 96 pontos por casa (é pano e cabo, e a caixa dela é maior que a do casco); ?mastros= muda para comparar.
+const rigPoints = () => Number(query.get("mastros") ?? Math.min(96, Number(state.nitidez)));
+function bakeShip() {
+  const { hull, rig } = shipSize();
+  bake("hull", "hull", hull, Number(state.nitidez), shipSeed);
+  bake("rig", "rig", rig, rigPoints(), shipSeed);
+  measures.textureMB = Math.round(((bakes.hull.bytes + bakes.rig.bytes) / 1048576) * 10) / 10;
+  measures.size = `${bakes.hull.size} e ${bakes.rig.size}`;
+}
+function bakeSchooner() {
+  const { half, beam, centerX, reachX } = NAVIO.SIZES[14], box = { center: [centerX, 0], reach: [reachX, beam + NAVIO.MARGIN] };
+  for (const kind of ["schoonerHull", "schoonerRig"]) bake(kind, kind, box, 128, 77, { half, beam });
+}
+function bakeApp() { for (const [kind, [extent]] of Object.entries(APP)) bake(kind, kind, { center: [0, 0], reach: [extent, extent] }, 96, 48); }
+
+const TOKENS = [
+  ["CA", "#7a2e2a", "#e0b34a"], ["LU", "#2f5a78", "#4aa3e0"], ["MI", "#3c5f35", "#59c06a"],
+  ["P1", "#4a3d33", "#c8483c"], ["P2", "#4a3d33", "#c8483c"], ["P3", "#4a3d33", "#c8483c"],
+  ["GU", "#5a4a78", "#a884e0"], ["P4", "#4a3d33", "#c8483c"], ["P5", "#4a3d33", "#c8483c"], ["P6", "#4a3d33", "#c8483c"],
+  ["TO", "#6a5a2a", "#e0c84a"], ["P7", "#4a3d33", "#c8483c"], ["CP", "#3a2a2a", "#e07a3a"], ["AN", "#2a5a58", "#4ad0c0"], ["P8", "#4a3d33", "#c8483c"], ["P9", "#4a3d33", "#c8483c"],
+].map(([label, fill, ring]) => {
+  const art = new OffscreenCanvas(256, 256).getContext("2d");
+  const shade = art.createRadialGradient(100, 90, 10, 128, 128, 120);
+  shade.addColorStop(0, "#ffffff55"); shade.addColorStop(0.5, "#ffffff00"); shade.addColorStop(1, "#00000077");
+  for (const paint of [fill, shade]) { art.fillStyle = paint; art.beginPath(); art.arc(128, 128, 108, 0, 7); art.fill(); }
+  art.lineWidth = 16; art.strokeStyle = "#141218"; art.stroke(); art.lineWidth = 11; art.strokeStyle = ring; art.stroke();
+  art.fillStyle = "#f4ead6"; art.font = "600 88px Segoe UI"; art.textAlign = "center"; art.textBaseline = "middle"; art.fillText(label, 128, 134);
+  gl.activeTexture(gl.TEXTURE4);
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art.canvas);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  return texture;
+});
+function resize() {
+  const dpr = window.devicePixelRatio || 1, photo = document.body.classList.contains("photo");
+  const width = photo ? window.innerWidth : Math.max(320, window.innerWidth - 34);
+  const height = photo ? window.innerHeight : Math.max(360, window.innerHeight - wrap.offsetTop - 18);
+  canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+  canvas.style.width = width + "px"; canvas.style.height = height + "px";
+}
+const dprNow = () => window.devicePixelRatio || 1;
+function pxPerCell() {
+  const zoom = Number(state.zoom), WORLD = worldNow();
+  return zoom ? zoom * dprNow() : Math.min(canvas.width / (WORLD.right - WORLD.left), canvas.height / (WORLD.bottom - WORLD.top));
+}
+const focusNow = () => { const WORLD = worldNow(); return focus ?? [(WORLD.left + WORLD.right) / 2, (WORLD.top + WORLD.bottom) / 2]; };
+function origin() { const px = pxPerCell(), [x, y] = focusNow(); return [x - canvas.width / px / 2, y - canvas.height / px / 2]; }
+
+function draw(now) {
+  const px = pxPerCell(), [ox, oy] = origin(), light = LIGHTS[state.luz];
+  const length = Math.hypot(...light.sun), sun = light.sun.map((value) => value / length);
+  const sunColor = light.color.map((value) => value / Math.max(0.3, sun[2]));
+  const luminance = (rgb) => rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11;
+  const sunLum = luminance(sunColor) * sun[2], shadowDark = sunLum / (luminance(light.ambient) + sunLum);
+  const perHeight = [(-sun[0] / sun[2]) * 0.8, (-sun[1] / sun[2]) * 0.8];
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  const use = ({ program, at }) => {
+    gl.useProgram(program);
+    gl.uniform2f(at("uOrigin"), ox, oy); gl.uniform1f(at("uPx"), px); gl.uniform1f(at("uDpr"), dprNow());
+    gl.uniform1f(at("uHeight"), canvas.height); gl.uniform2f(at("uCanvas"), canvas.width, canvas.height);
+    gl.uniform3fv(at("uSun"), sun); gl.uniform3fv(at("uSunCol"), sunColor); gl.uniform3fv(at("uAmb"), light.ambient);
+    gl.uniform1f(at("uTime"), now / 1000); gl.uniform1f(at("uHalf"), shipSize().half);
+    ["uGrass", "uDirt", "uStone", "uWaterTex", "uToken", "uShapeNear", "uShapeLin", "uSlopeTex"].forEach((name, unit) => gl.uniform1i(at(name), unit));
+    DETAILS.forEach(([, name], index) => gl.uniform1i(at(name), DETAIL_UNIT + index));
+    gl.uniform1i(at("uUnder"), UNDER_UNIT); gl.uniform1i(at("uTex"), 1);
+    return at;
+  };
+  const quad = (at, left, top, right, bottom) => { gl.uniform4f(at("uBox"), left, top, right, bottom); gl.drawArrays(gl.TRIANGLES, 0, 6); };
+  const screen = (at) => quad(at, ox, oy, ox + canvas.width / px, oy + canvas.height / px);
+  gl.disable(gl.BLEND);
+  screen(use(waterProgram));
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const piece = (mode, item) => {
+    const at = use(drawPrograms[mode]), baked = bakes[item.key], size = item.size ?? 1;
+    [baked.shape, baked.shape, baked.slope].forEach((texture, index) => { gl.activeTexture(gl.TEXTURE5 + index); gl.bindTexture(gl.TEXTURE_2D, texture); gl.bindSampler(5 + index, samplers[index === 0 ? 0 : 1]); });
+    gl.activeTexture(gl.TEXTURE0 + UNDER_UNIT); gl.bindTexture(gl.TEXTURE_2D, bakes[item.under?.key ?? "hull"].shape); gl.bindSampler(UNDER_UNIT, samplers[1]);
+    if (item.under) {
+      const { box } = bakes[item.under.key];
+      gl.uniform2f(at("uUnderCenter"), ...box.center); gl.uniform2f(at("uUnderReach"), ...box.reach);
+      gl.uniform4f(at("uUnderPlace"), item.under.x, item.under.y, 1, item.under.rot);
+    }
+    gl.uniform1f(at("uOnDeck"), item.under && !item.ship ? 1 : 0);
+    gl.uniform1f(at("uGalleon"), (item.under ?? item).galleon ? 1 : 0); gl.uniform1f(at("uHalf"), (item.under ?? item).half ?? 7);
+    gl.uniform2f(at("uCenter"), ...baked.box.center); gl.uniform2f(at("uReach"), ...baked.box.reach);
+    gl.uniform4f(at("uPlace"), item.x, item.y, size, item.rot ?? 0);
+    gl.uniform1f(at("uSeed"), (item.seed % 997) + 0.5); gl.uniform1i(at("uGrain"), item.grain ?? 0);
+    gl.uniform1f(at("uCast"), item.cast); gl.uniform1f(at("uShadowDark"), shadowDark);
+    gl.uniform2f(at("uShift"), perHeight[0] * size, perHeight[1] * size);
+    gl.uniform1f(at("uFloat"), item.floats ? 1 : 0); gl.uniform1f(at("uShip"), item.ship ?? 0);
+    gl.uniform1f(at("uLean"), item.lean ? 0.5 : 0); gl.uniform1f(at("uLeanBase"), item.lean ? 0.4 : 0);
+    // retângulo justo: a caixa assada girada, mais o alcance da sombra (só para o lado dela)
+    const turnCos = Math.cos(item.rot ?? 0), turnSin = Math.sin(item.rot ?? 0), [boxX, boxY] = baked.box.center, [reachX, reachY] = baked.box.reach;
+    const midX = item.x + (boxX * turnCos - boxY * turnSin) * size, midY = item.y + (boxX * turnSin + boxY * turnCos) * size;
+    const slack = item.floats ? 0.1 : 0, halfX = (Math.abs(turnCos) * reachX + Math.abs(turnSin) * reachY + slack) * size, halfY = (Math.abs(turnSin) * reachX + Math.abs(turnCos) * reachY + slack) * size;
+    const [castX, castY] = mode ? perHeight.map((value) => value * item.cast * size) : [0, 0];
+    quad(at, midX - halfX + Math.min(castX, 0), midY - halfY + Math.min(castY, 0), midX + halfX + Math.max(castX, 0), midY + halfY + Math.max(castY, 0));
+  };
+  const [shipX, shipY] = shipAt(), galleon = { key: "hull", x: shipX, y: shipY, rot: angle(), seed: shipSeed, half: shipSize().half, galleon: true, cast: 2.3, ship: 1 };
+  const schooner = { key: "schoonerHull", x: SCHOONER.x, y: SCHOONER.y, rot: 0, seed: 77, half: SCHOONER.half, cast: 0.64, ship: 1 };
+  const fleet = [{ hull: galleon, rig: { ...galleon, key: "rig", cast: 3.4, ship: -1, under: galleon }, cargo: CARGO.map(([kind, x, y, ...rest]) => [kind, ...spread([x, y, ...rest])]), crew: CREW.map((cell) => spread(cell)) }];
+  if (state.escuna === "1" && state.giro === "0") fleet.push({ hull: schooner, rig: { ...schooner, key: "schoonerRig", cast: 2.05, ship: -1, under: schooner }, cargo: SCHOONER.cargo, crew: SCHOONER.crew });
+  const onDeck = (hull, x, y) => [hull.x + x * Math.cos(hull.rot) - y * Math.sin(hull.rot), hull.y + x * Math.sin(hull.rot) + y * Math.cos(hull.rot)];
+  const boats = state.giro !== "0" || state.escuna !== "1" ? [] : [
+    { key: "sailboat", x: BOATS[0][0], y: BOATS[0][1], seed: 48, cast: 1.3, floats: true, lean: true },
+    { key: "rowboat", x: BOATS[1][0], y: BOATS[1][1], seed: 48, cast: 0.35, floats: true },
+  ];
+  const deckItems = fleet.flatMap(({ hull, cargo }) => cargo.map(([key, x, y, size, grain]) => { const [itemX, itemY] = onDeck(hull, x, y); return { key, x: itemX, y: itemY, size, grain, seed: 48, rot: hull.rot, cast: APP[key][1], under: hull }; }));
+  // De baixo para cima, como no app: casco (bloco do chão), grid, objetos, mastreação, tokens.
+  for (const mode of [1, 0]) for (const item of [...fleet.map(({ hull }) => hull), ...boats]) piece(mode, item);
+  if (state.grid === "1") screen(use(gridProgram));
+  for (const mode of [1, 0]) for (const item of deckItems) piece(mode, item);
+  const drawRigs = () => { if (state.mastreacao !== "sem") for (const { rig } of fleet) piece(0, rig); };
+  if (state.mastreacao !== "sem") for (const { rig } of fleet) piece(2, rig);
+  if (state.mastreacao === "baixo") drawRigs();
+  if (state.tokens === "1") fleet.flatMap(({ hull, crew }) => crew.map(([x, y]) => onDeck(hull, x, y))).forEach(([x, y], index) => {
+    const at = use(tokenProgram);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, TOKENS[index % TOKENS.length]);
+    gl.uniform1i(at("uMode"), 1);
+    quad(at, x - 0.5 + perHeight[0] * 0.09, y - 0.5 + perHeight[1] * 0.09, x + 0.5 + perHeight[0] * 0.09, y + 0.5 + perHeight[1] * 0.09);
+    gl.uniform1i(at("uMode"), 0);
+    quad(at, x - 0.5, y - 0.5, x + 0.5, y + 0.5);
+  });
+  if (state.mastreacao === "cima") drawRigs();
+}
+
+const images = ["grass_01.webp", "dirt_01.webp", "stone_01.webp", "water_01.webp"];
+const DETAILS = [["madeira_gasta", "uWoodLight"], ["madeira_escura", "uWoodDark"], ["ferro", "uIronTex"], ["barro", "uClayTex"], ["palha", "uStrawTex"]];
+const DETAIL_UNIT = 8, UNDER_UNIT = 13;
+const loadImage = (src) => new Promise((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = fail; image.src = src; });
+function repeating(unit, upload) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  upload();
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.REPEAT);
+}
+// Foto de detalhe: cor e relevo juntos (RG = relevo, B = claro/escuro em volta da média, A = ferrugem), como no app.
+async function loadDetail(name, unit) {
+  const [colorImage, reliefImage] = await Promise.all([loadImage(`${name}_cor.jpg`), loadImage(`${name}_relevo.jpg`)]);
+  const size = colorImage.width, scratch = new OffscreenCanvas(size, size).getContext("2d", { willReadFrequently: true });
+  const read = (image) => { scratch.drawImage(image, 0, 0, size, size); return scratch.getImageData(0, 0, size, size).data; };
+  const color = read(colorImage), relief = read(reliefImage), light = new Float32Array(size * size), packed = new Uint8Array(size * size * 4);
+  let total = 0;
+  for (let index = 0; index < light.length; index++) total += light[index] = color[index * 4] * 0.3 + color[index * 4 + 1] * 0.59 + color[index * 4 + 2] * 0.11;
+  for (let index = 0; index < light.length; index++) {
+    packed[index * 4] = relief[index * 4]; packed[index * 4 + 1] = relief[index * 4 + 1];
+    packed[index * 4 + 2] = Math.max(0, Math.min(255, Math.round((128 * light[index] * light.length) / total)));
+    packed[index * 4 + 3] = Math.max(0, Math.min(255, 128 + color[index * 4] - color[index * 4 + 2]));
+  }
+  repeating(unit, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, packed));
+}
+
+function showInfo() {
+  document.getElementById("info").textContent = `Preparo: casco ${measures.bake.hull} ms, mastreação ${measures.bake.rig} ms (uma vez) · ${measures.size} px · ${measures.textureMB} MB`;
+}
+for (const name of Object.keys(state)) {
+  const buttons = [...document.querySelectorAll(`#${name} button`)];
+  const mark = () => buttons.forEach((button) => button.classList.toggle("on", button.dataset.v === state[name]));
+  mark();
+  buttons.forEach((button) => (button.onclick = () => {
+    state[name] = button.dataset.v;
+    if (name === "zoom") focus = state.zoom === "0" ? null : (focus ?? [0, 0]);
+    if (name === "tamanho" || name === "nitidez") { bakeShip(); showInfo(); }
+    mark();
+  }));
+}
+document.getElementById("variar").onclick = () => { shipSeed = Math.floor(Math.random() * 100000); bakeShip(); showInfo(); };
+let drag = null;
+wrap.addEventListener("pointerdown", (event) => { drag = [event.clientX, event.clientY]; wrap.setPointerCapture(event.pointerId); });
+wrap.addEventListener("pointermove", (event) => {
+  if (!drag) return;
+  const px = pxPerCell() / dprNow(), [x, y] = focusNow();
+  focus = [x - (event.clientX - drag[0]) / px, y - (event.clientY - drag[1]) / px];
+  drag = [event.clientX, event.clientY];
+});
+wrap.addEventListener("pointerup", () => (drag = null));
+wrap.addEventListener("dblclick", (event) => {
+  const rect = wrap.getBoundingClientRect(), [ox, oy] = origin(), px = pxPerCell() / dprNow();
+  focus = [ox + (event.clientX - rect.left) / px, oy + (event.clientY - rect.top) / px];
+  if (state.zoom === "0") { state.zoom = "120"; document.querySelectorAll("#zoom button").forEach((button) => button.classList.toggle("on", button.dataset.v === "120")); }
+});
+window.addEventListener("resize", resize);
+
+async function start() {
+  await Promise.all([
+    ...images.map(async (src, unit) => { const image = await loadImage(src); repeating(unit, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)); }),
+    ...DETAILS.map(([name], index) => loadDetail(name, DETAIL_UNIT + index)),
+  ]);
+  for (const check of linking) check();
+  measures.compileAll = Math.round(performance.now() - compileStarted);
+  bakeShip();
+  bakeSchooner();
+  bakeApp();
+  showInfo();
+  resize();
+  console.log("navio", JSON.stringify(measures));
+  // foto: a água parada no mesmo instante, para comparar duas fotos
+  const loop = (now) => { draw(query.get("foto") ? 5000 : now); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+start();
+</script>
+</body>
+</html>

@@ -4,16 +4,24 @@ import {
   BRIDGE_KINDS,
   encodeLayer,
   FLOOR_MATERIALS,
+  HOUSE_COVERS,
+  HOUSE_MODELS,
   FRAME_STYLES,
   MAP_TORCH_COLORS,
   MAP_TORCH_STYLES,
   PROP_KINDS,
+  SHIP_KINDS,
   STAIR_MATERIALS,
   STAIR_SHAPES,
+  shipSizes,
   TABLE_STYLES,
   TERRAINS,
   WALL_STYLES,
   WEATHERS,
+  WORLD_LABEL_KINDS,
+  WORLD_LABEL_SIZES,
+  WORLD_PIN_ICONS,
+  WORLD_SYMBOLS,
   type TableStyle,
   type WeatherId,
 } from "@rpg/shared";
@@ -27,6 +35,8 @@ import type {
   MapChest,
   MapProp,
   Bridge,
+  House,
+  Ship,
   Stair,
   MapTorch,
   GameState,
@@ -47,9 +57,23 @@ import type {
   GameClock,
   JournalEntry,
   WaterCurrent,
+  WorldLabel,
+  WorldMap,
+  WorldPin,
+  WorldPlace,
+  WorldRiver,
 } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { useServer } from "./helpers";
+
+/** Camadas de mundo do tamanho certo, com conteúdo qualquer: a altura tem 640 × 400 pontos; as outras, 320 × 200. */
+const layerOf = (length: number, value: number) => Buffer.alloc(length, value).toString("base64");
+const WORLD_LAYERS = {
+  elevation: layerOf(640 * 400, 90),
+  moisture: layerOf(320 * 200, 7),
+  temperature: layerOf(320 * 200, 120),
+  mountain: layerOf(320 * 200, 0),
+};
 
 /*
  * Proteção do arquivo de sessão: um jogo com TODOS os campos preenchidos tem que voltar igual depois de
@@ -343,6 +367,8 @@ function fullGame(playerId: string, gmId: string): GameState {
     ],
     props: [{ id: "pr1", kind: "tree", col: 6.25, row: 3.5, size: 1.4, rotation: 30, seed: 1234, above: true, blocks: false } satisfies Required<MapProp>],
     bridges: [{ id: "br1", from: { x: 2, y: 3.5 }, to: { x: 8.25, y: 3.5 }, width: 2, kind: "stone" } satisfies Required<Bridge>],
+    ships: [{ id: "sh1", kind: "schooner", size: "small", col: 8.25, row: 4, rotation: 90, seed: 77, rigging: false } satisfies Required<Ship>],
+    houses: [{ id: "ho1", model: "lshape", cover: "slate", col: 20.5, row: 6, rotation: 90, seed: 31, blocks: false } satisfies Required<House>],
     stairs: [
       {
         id: "st1",
@@ -384,6 +410,8 @@ function fullGame(playerId: string, gmId: string): GameState {
     torches: [],
     props: [{ id: "pr2", kind: "crates", col: 1, row: 1, size: 1, rotation: 0, seed: 5, above: false, blocks: true }],
     bridges: [{ id: "br2", from: { x: 1, y: 1 }, to: { x: 1, y: 5 }, width: 1, kind: "rope" }],
+    ships: [{ id: "sh2", kind: "schooner", size: "large", col: 9, row: 5.5, rotation: 0, seed: 11, rigging: true }],
+    houses: [{ id: "ho2", model: "hut", cover: "thatch", col: 4, row: 3.5, rotation: 0, seed: 2, blocks: true }],
     stairs: [
       {
         id: "st2",
@@ -406,7 +434,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     floors: { "-1,2": encodeLayer(new Uint8Array(1024).fill(6)) },
     allyPos: { thorin: { col: 3, row: 3 } },
   };
-  const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta }];
+  const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta, ai: true }];
   const game: Required<GameState> = {
     templates: [template],
     allies: [thorin, lia],
@@ -414,6 +442,79 @@ function fullGame(playerId: string, gmId: string): GameState {
     log: [roll],
     scenes: [{ id: "cena-salao", name: "Salão" }, ...scenes],
     sceneId: "cena-salao",
+    worlds: [
+      {
+        id: "mundo-1",
+        name: "Eldora",
+        style: "parchment",
+        // camadas do tamanho certo, com conteúdo qualquer
+        ground: { ...WORLD_LAYERS, rivers: [{ mouth: true, points: [10, 20.5, 300, 12.1, 22, 410] } satisfies Required<WorldRiver>] },
+        labels: [
+          {
+            id: "m1-nome",
+            kind: "range",
+            text: "Serra Velha",
+            x: 100.5,
+            y: 80,
+            size: "large",
+            path: [90, 80, 110.5, 82],
+            turn: -15,
+            fixed: true,
+            hidden: true,
+          } satisfies Required<WorldLabel>,
+        ],
+        places: [{ id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        pins: [
+          {
+            id: "m1-marcador",
+            icon: "battle",
+            image: "data:image/png;base64,iVBORw0KGgoA",
+            text: "Ponte velha",
+            x: 60,
+            y: 70.5,
+            sceneId: "cena-cripta",
+            journalId: "d1",
+            hidden: true,
+          } satisfies Required<WorldPin>,
+        ],
+      } satisfies Required<WorldMap>,
+      {
+        id: "mundo-2",
+        name: "Eldora",
+        style: "parchment",
+        // camadas do tamanho certo, com conteúdo qualquer
+        ground: { ...WORLD_LAYERS, rivers: [{ mouth: true, points: [10, 20.5, 300, 12.1, 22, 410] } satisfies Required<WorldRiver>] },
+        labels: [
+          {
+            id: "m2-nome",
+            kind: "range",
+            text: "Serra Velha",
+            x: 100.5,
+            y: 80,
+            size: "large",
+            path: [90, 80, 110.5, 82],
+            turn: -15,
+            fixed: true,
+            hidden: true,
+          } satisfies Required<WorldLabel>,
+        ],
+        places: [{ id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        pins: [
+          {
+            id: "m1-marcador",
+            icon: "battle",
+            image: "data:image/png;base64,iVBORw0KGgoA",
+            text: "Ponte velha",
+            x: 60,
+            y: 70.5,
+            sceneId: "cena-cripta",
+            journalId: "d1",
+            hidden: true,
+          } satisfies Required<WorldPin>,
+        ],
+      } satisfies Required<WorldMap>,
+    ],
+    sharedWorldId: "mundo-2",
     lootSeconds: 45,
     tables: [
       { id: "tab-encontro", name: "Encontro", kind: "text", rows: [{ weight: 3, text: "2d4 goblins e [Nomes]" }], public: true } satisfies Required<RollTable>,
@@ -507,6 +608,29 @@ describe("proteção do arquivo de sessão", () => {
       blocks: true,
     }));
     battle.bridges = BRIDGE_KINDS.map((kind, index) => ({ id: `b-${kind}`, from: { x: 1, y: index * 3 + 1 }, to: { x: 6, y: index * 3 + 1 }, width: 2, kind }));
+    const shipLooks = SHIP_KINDS.flatMap((kind) => shipSizes(kind).map((size) => ({ kind, size })));
+    battle.ships = shipLooks.map(({ kind, size }, index) => ({
+      id: `n-${kind}-${size}`,
+      kind,
+      size,
+      col: 10,
+      row: index * 5 + 3,
+      rotation: 0,
+      seed: index,
+      rigging: true,
+    }));
+    battle.houses = HOUSE_MODELS.flatMap((model, modelIndex) =>
+      HOUSE_COVERS.map((cover, coverIndex) => ({
+        id: `h-${model}-${cover}`,
+        model,
+        cover,
+        col: coverIndex * 12 + 6,
+        row: modelIndex * 8 + 4,
+        rotation: 0,
+        seed: coverIndex,
+        blocks: coverIndex % 2 === 0,
+      })),
+    );
     // a escada de mão é sempre de madeira e com uma casa de largura
     battle.stairs = STAIR_SHAPES.flatMap((shape, shapeIndex) =>
       (shape === "ladder" ? (["wood"] as const) : STAIR_MATERIALS).map((material, materialIndex) => ({
@@ -531,6 +655,9 @@ describe("proteção do arquivo de sessão", () => {
     // todos os terrenos num pedaço (inclusive mar e neve) e todos os pisos, um em cada casa
     battle.terrain = { "0,0": Object.fromEntries(TERRAINS.map((terrain, index) => [terrain, encodeLayer(new Uint8Array(1024).fill(index * 20 + 10))])) };
     battle.floors = { "0,0": encodeLayer(Uint8Array.from({ length: 1024 }, (_, index) => index % (FLOOR_MATERIALS.length + 1))) };
+    // o mundo tem teste próprio (é pesado para repetir a cada clima)
+    game.worlds = [];
+    game.sharedWorldId = null;
     store.game = game;
     for (const kind of Object.keys(WEATHERS) as WeatherId[]) {
       for (const [index, frameStyle] of FRAME_STYLES.entries()) {
@@ -545,6 +672,26 @@ describe("proteção do arquivo de sessão", () => {
         assert.deepEqual(store.game, { ...before, log: [] }, `clima ${kind}, moldura ${frameStyle}`);
       }
     }
+  });
+
+  it("todos os tipos de nome, lugar e marcador do mundo voltam iguais", () => {
+    const store = ctx.server.store;
+    const gm = store.createPlayer("Mestre", "gm");
+    store.game = fullGame(gm.id, gm.id);
+    const world: WorldMap = {
+      id: "mundo",
+      name: "Eldora",
+      style: "illustrated",
+      ground: { ...WORLD_LAYERS, rivers: [] },
+      labels: WORLD_LABEL_KINDS.flatMap((kind) => WORLD_LABEL_SIZES.map((size) => ({ id: `n-${kind}-${size}`, kind, size, text: "Nome", x: 5, y: 5 }))),
+      places: WORLD_SYMBOLS.map((symbol, index) => ({ id: `l-${symbol}`, symbol, text: "", x: 5, y: 5, seed: index })),
+      pins: WORLD_PIN_ICONS.map((icon) => ({ id: `m-${icon}`, icon, text: "", x: 5, y: 5 })),
+    };
+    store.game.worlds = [world];
+    store.game.sharedWorldId = null;
+    const before = structuredClone(world);
+    importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
+    assert.deepEqual(store.game.worlds, [before]);
   });
 
   it("donos são religados também no estado de antes de Transformar", () => {

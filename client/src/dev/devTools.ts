@@ -1,5 +1,17 @@
+import { photographStage } from "../map/stagePhoto";
 import Konva from "konva";
-import { PROP_KINDS, type ActionName, type ActionPayloads, type ActionResult, type ClientState } from "@rpg/shared";
+import {
+  HOUSE_COVERS,
+  HOUSE_MODELS,
+  HOUSE_SIZE,
+  PROP_KINDS,
+  type ActionName,
+  type ActionPayloads,
+  type ActionResult,
+  type ClientState,
+  type FloorMaterial,
+  type House,
+} from "@rpg/shared";
 import { act } from "../actions";
 import { t } from "../i18n";
 import { useGroundOutputs } from "../map/ground/groundOutputs";
@@ -28,6 +40,14 @@ export const DEV_SCENES = [
   "agua-caverna",
   "rio-pedra",
   "taverna-moveis",
+  "navio",
+  "galeao",
+  "deserto-objetos",
+  "fazenda-objetos",
+  "portoes-objetos",
+  "cidade-objetos",
+  "casas",
+  "cachoeira",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
@@ -67,6 +87,17 @@ async function must<K extends ActionName>(name: K, payload: ActionPayloads[K]): 
 
 const rect = (terrain: ActionPayloads["terrain:paint"]["terrain"], from: [number, number], to: [number, number]) =>
   must("terrain:paint", { terrain, radius: 1, strength: 1, points: [], rect: { from: { x: from[0], y: from[1] }, to: { x: to[0], y: to[1] } } });
+
+/** Pontos do pincel de meia em meia casa pelo caminho (a ação pinta só nos pontos, sem ligar um ao outro). */
+function brushPath(path: readonly (readonly [number, number])[]): number[] {
+  const points: number[] = [];
+  for (const [index, [col, row]] of path.entries()) {
+    const [nextCol, nextRow] = path[index + 1] ?? [col, row];
+    const steps = Math.max(1, Math.ceil(Math.hypot(nextCol - col, nextRow - row) * 2));
+    for (let step = 0; step < steps; step++) points.push(col + ((nextCol - col) * step) / steps, row + ((nextRow - row) * step) / steps);
+  }
+  return points;
+}
 
 /** O conteúdo de cada cena pronta (na cena de teste já ativa). */
 const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
@@ -151,6 +182,100 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
         });
     await must("weather:set", { light: "dusk" });
   },
+  // B-68: os objetos do deserto na areia, quatro sementes de cada; a ossada também girada (45°, 90°, 180°)
+  "deserto-objetos": async () => {
+    await rect("sand", [0, 0], [20, 12]);
+    for (let copy = 0; copy < 4; copy++) {
+      await must("prop:add", { kind: "cactus", col: 2 + copy * 2.2, row: 2.5, seed: 71 + copy * 3 });
+      await must("prop:add", { kind: "dryBush", col: 11.5 + copy * 2.2, row: 2.5, seed: 81 + copy * 3 });
+      await must("prop:add", { kind: "carcass", col: 2.6 + copy * 4.8, row: 6, seed: 91 + copy * 3, rotation: [0, 45, 90, 180][copy] });
+    }
+    for (const [kind, col] of [
+      ["boulder", 3],
+      ["barrel", 6],
+      ["cart", 9.5],
+      ["palm", 13.5],
+      ["bones", 17],
+    ] as const)
+      await must("prop:add", { kind, col, row: 10, seed: 5 });
+  },
+  // B-68: os objetos da fazenda; em cima, dois campos de faixas encostadas (deitadas e em pé), como o gerador planta
+  "fazenda-objetos": async () => {
+    await rect("grass", [0, 0], [24, 16]);
+    await rect("dirt", [1, 1], [23, 6]);
+    for (let row = 0; row < 4; row++)
+      for (let strip = 0; strip < 3; strip++) {
+        await must("prop:add", { kind: "wheat", col: 2.5 + strip * 2, row: 2 + row, seed: 11 + ((row + strip) % 4) * 5, rotation: 0 });
+        await must("prop:add", { kind: "corn", col: 9.5 + strip * 2, row: 2 + row, seed: 12 + ((row + strip) % 4) * 5, rotation: 0 });
+      }
+    for (let strip = 0; strip < 2; strip++)
+      for (let column = 0; column < 3; column++) {
+        await must("prop:add", { kind: "wheat", col: 16 + column, row: 2.5 + strip * 2, seed: 11 + ((column + strip) % 4) * 5, rotation: 90 });
+        await must("prop:add", { kind: "corn", col: 20 + column, row: 2.5 + strip * 2, seed: 12 + ((column + strip) % 4) * 5, rotation: 90 });
+      }
+    for (let copy = 0; copy < 4; copy++) {
+      await must("prop:add", { kind: "vegetables", col: 2.5 + copy * 2, row: 8, seed: 20 + copy, rotation: 0 });
+      await must("prop:add", { kind: "haystack", col: 11.5 + copy * 3, row: 8.2, seed: 31 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "hayBales", col: 2.5 + copy * 2.6, row: 11, seed: 41 + copy * 3, rotation: [0, 45, 90, 180][copy] });
+      await must("prop:add", { kind: "trough", col: 13 + copy * 2.8, row: 11, seed: 51 + copy * 3, rotation: [0, 45, 90, 180][copy] });
+      await must("prop:add", { kind: "scarecrow", col: 2.5 + copy * 2.6, row: 14.4, seed: 61 + copy * 3, rotation: 0 });
+    }
+    for (const [kind, col] of [
+      ["barrel", 13],
+      ["cart", 16],
+      ["crates", 19],
+      ["well", 22],
+    ] as const)
+      await must("prop:add", { kind, col, row: 14, seed: 5 });
+  },
+  // B-68: os objetos da cidade (quatro sementes e os giros), ao lado de objetos do app
+  "cidade-objetos": async () => {
+    await rect("grass", [0, 0], [24, 16]);
+    await rect("packedEarth", [0, 0], [24, 11]);
+    for (let copy = 0; copy < 4; copy++) {
+      await must("prop:add", { kind: "fountain", col: 3 + copy * 4.4, row: 3, seed: 11 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "clothesline", col: 3 + copy * 4.4, row: 7.5, seed: 21 + copy * 3, rotation: [0, 0, 90, 45][copy] });
+    }
+    for (const [kind, col] of [
+      ["well", 2],
+      ["marketStall", 5],
+      ["banner", 8],
+      ["barrel", 10],
+      ["cart", 12.5],
+      ["trough", 15.5],
+    ] as const)
+      await must("prop:add", { kind, col, row: 12.5, seed: 5 });
+  },
+  // B-68: os objetos dos portões da cidade e as ameias (quina, T, diagonal e portão), ao lado da muralha
+  "portoes-objetos": async () => {
+    await rect("grass", [0, 0], [24, 16]);
+    await rect("packedEarth", [0, 0], [24, 10]);
+    for (let copy = 0; copy < 4; copy++) {
+      const rotation = [0, 0, 90, 180][copy];
+      await must("prop:add", { kind: "marketStall", col: 2 + copy * 3, row: 2, seed: 11 + copy * 3, rotation });
+      await must("prop:add", { kind: "banner", col: 14 + copy * 2.4, row: 2.4, seed: 21 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "ballista", col: 2 + copy * 3, row: 5.4, seed: 31 + copy * 3, rotation });
+      await must("prop:add", { kind: "weaponRack", col: 14 + copy * 2.4, row: 5.4, seed: 41 + copy * 3, rotation: 0 });
+      await must("prop:add", { kind: "pillory", col: 2 + copy * 3, row: 8.6, seed: 51 + copy * 3, rotation: 0 });
+    }
+    for (const [kind, col] of [
+      ["barrel", 14],
+      ["cart", 17],
+      ["crates", 20.5],
+    ] as const)
+      await must("prop:add", { kind, col, row: 8.4, seed: 5 });
+    for (const [style, left] of [
+      ["battlement", 1],
+      ["rampart", 13],
+    ] as const) {
+      const wall = (from: [number, number], to: [number, number]) =>
+        must("wall:add", { from: { col: left + from[0], row: from[1] }, to: { col: left + to[0], row: to[1] }, style, thickness: 0.35 });
+      await wall([0, 11], [6, 11]);
+      await wall([6, 11], [6, 15]);
+      await wall([3, 11], [3, 14]);
+      await wall([7.5, 11], [10, 14.5]);
+    }
+  },
   // B-28, fechamento: todos os objetos de antes uma vez e os 22 da 2.18 oito vezes cada (barcos e destroços na água, o
   // resto em terra), em giros sorteados (cada giro de um em pé é uma forma assada à parte), ao entardecer. Para medir.
   "objetos-2-18": async () => {
@@ -180,6 +305,96 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     }
     await must("prop:addMany", { items });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-37: a escuna atracada num cais, com prancha (ponte de tábuas) e carga no convés; a pequena girada, no mar, e uma
+  // sem velas em terra
+  navio: async () => {
+    await rect("grass", [0, 0], [34, 5]);
+    await rect("sea", [0, 5], [34, 24]);
+    await must("floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 2, y: 4 }, to: { x: 24, y: 7 } } });
+    await must("ship:add", { kind: "schooner", size: "large", col: 12, row: 10.5, seed: 11 });
+    await must("ship:add", { kind: "schooner", size: "small", col: 25, row: 17, rotation: 40, seed: 77 });
+    await must("ship:add", { kind: "schooner", size: "small", col: 29, row: 2.5, rotation: 180, seed: 5, rigging: false });
+    await must("bridge:add", { from: { x: 11.5, y: 6 }, to: { x: 11.5, y: 9.5 }, width: 1, kind: "plank" });
+    for (const [kind, col, row, size] of [
+      ["rowboat", 11.7, 10.5, 0.9],
+      ["barrel", 14, 9.4, 0.8],
+      ["barrel", 15.5, 11.5, 0.7],
+      ["crates", 8.5, 11.6, 0.6],
+      ["rowboat", 6, 16, 1],
+      ["sailboat", 14, 18, 1],
+    ] as const)
+      await must("prop:add", { kind, col, row, size, seed: 48 });
+  },
+  // B-37: o galeão abordado pela escuna, com carga, combatentes e lanternas em cada andar
+  galeao: async () => {
+    await rect("sea", [0, 0], [34, 20]);
+    await must("ship:add", { kind: "galleon", col: 15, row: 6.5, seed: 11 });
+    await must("ship:add", { kind: "schooner", size: "large", col: 15, row: 13.5, seed: 77 });
+    await must("bridge:add", { from: { x: 14.5, y: 8.5 }, to: { x: 14.5, y: 12.5 }, width: 1, kind: "plank" });
+    for (const [kind, col, row, size] of [
+      ["barrel", 11.6, 5.4, 0.8],
+      ["barrel", 19.4, 7.6, 0.8],
+      ["crates", 13.5, 7.5, 0.7],
+      ["barrel", 9.5, 4.5, 0.7],
+      ["crates", 5, 5.4, 0.7],
+      ["barrel", 23.5, 5.5, 0.7],
+      ["barrel", 17.5, 12.5, 0.8],
+      ["rowboat", 30, 16, 1],
+    ] as const)
+      await must("prop:add", { kind, col, row, size, seed: 48 });
+    // tombadilho, castelo de popa, escada, convés do meio (um ao pé de cada castelo) e castelo de proa
+    for (const [index, [col, row]] of [
+      [4, 7],
+      [9, 7],
+      [11, 4],
+      [11, 7],
+      [16, 5],
+      [20, 5],
+      [22, 7],
+      [14, 13],
+    ].entries()) {
+      const [mobId] = await must("mob:add", { name: `Convés ${index + 1}`, hpMax: 10, dexMod: 0 });
+      await must("token:move", { id: mobId, pos: { col, row } });
+    }
+    for (const [col, row] of [
+      [8.5, 5.5],
+      [17.5, 8.5],
+      [24.5, 7.5],
+    ])
+      await must("maptorch:add", { col, row, style: "lantern" });
+    await must("weather:set", { light: "day" });
+  },
+  // B-68: rua de paralelepípedo e largo de pedra redonda, com os seis formatos de casa nos quatro telhados e uma girada
+  casas: async () => {
+    await rect("grass", [0, 0], [40, 26]);
+    const street = (material: FloorMaterial, x1: number, y1: number, x2: number, y2: number) =>
+      must("floor:paint", { material, vertical: false, shape: { kind: "rect", from: { x: x1, y: y1 }, to: { x: x2, y: y2 } } });
+    await street("sett", 0, 10, 40, 14);
+    await street("cobble", 16, 14, 26, 22);
+    const houses: Omit<House, "id" | "blocks">[] = [];
+    let left = 1;
+    for (const [index, model] of HOUSE_MODELS.entries()) {
+      const { cols, rows } = HOUSE_SIZE[model];
+      houses.push({ model, cover: HOUSE_COVERS[index % 4]!, col: left + cols / 2, row: 9.5 - rows / 2, rotation: 0, seed: 40 + index * 7 });
+      left += cols + 0.5;
+    }
+    for (const [index, cover] of HOUSE_COVERS.entries()) {
+      const { cols, rows } = HOUSE_SIZE.house;
+      const col = [0.5, 6.5, 27, 33.5][index]! + cols / 2;
+      houses.push({ model: "house", cover, col, row: 14.5 + rows / 2, rotation: index === 3 ? 20 : 0, seed: 90 + index * 5 });
+    }
+    houses.push(
+      { model: "hut", cover: "thatch", col: 4, row: 23, rotation: 180, seed: 3 },
+      { model: "inn", cover: "slate", col: 33, row: 22.5, rotation: 180, seed: 8 },
+    );
+    for (const house of houses) await must("house:add", house);
+    for (const [kind, col, row] of [
+      ["cart", 21, 17],
+      ["barrel", 18, 15.5],
+      ["crates", 24, 20],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 48 });
   },
   // B-45: rio largo com ponte de pedra e pedras na correnteza, chegando num mar com praia (areia) e costa de pedra
   "rio-pedra": async () => {
@@ -214,6 +429,59 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await must("wall:add", { from: { col: 12, row: 7 }, to: { col: 15, row: 7 } });
     await must("relief:paint", { level: 1, soft: false, radius: 2, points: [6, 6, 7, 6.5] });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-79: dois rios caindo de um penhasco ondulado; o da esquerda num lago, com tocha ao lado; o da direita com ponte por cima
+  cachoeira: async () => {
+    await must("battle:grid", { frame: { cols: 24, rows: 16, style: "bronze" } });
+    await rect("grass", [0, 0], [24, 16]);
+    await must("relief:paint", {
+      level: 1,
+      soft: false,
+      radius: 2.5,
+      points: brushPath([
+        [-1, 1],
+        [25, 1],
+      ]),
+    });
+    const edge = Array.from({ length: 53 }, (_, step) => step / 2 - 1).flatMap((x) => [x, 4.5 + Math.sin(x * 0.55) * 0.5 + Math.sin(x * 1.3 + 1) * 0.22]);
+    await must("relief:paint", { level: 1, soft: false, radius: 2, points: edge });
+    await must("terrain:paint", {
+      terrain: "water",
+      radius: 1.7,
+      strength: 1,
+      points: brushPath([
+        [9, -1],
+        [8, 3],
+        [8.4, 6.5],
+        [7.4, 10],
+        [5, 13],
+        [3, 17],
+      ]),
+    });
+    await must("terrain:paint", { terrain: "water", radius: 3, strength: 1, points: [7.4, 10.2] });
+    await must("terrain:paint", {
+      terrain: "water",
+      radius: 1.2,
+      strength: 1,
+      points: brushPath([
+        [18, -1],
+        [17.6, 6],
+        [18.4, 10],
+        [18, 17],
+      ]),
+    });
+    await must("bridge:add", { from: { x: 15.4, y: 9.6 }, to: { x: 20.8, y: 9.6 }, width: 1, kind: "plank" });
+    await must("maptorch:add", { col: 11.6, row: 8, style: "campfire" });
+    for (const [kind, col, row] of [
+      ["tree", 3, 2.5],
+      ["pine", 13, 3],
+      ["tree", 22, 4],
+      ["bush", 11.4, 5],
+      ["pine", 1.8, 9.5],
+      ["boulder", 13.4, 11],
+      ["tree", 13.5, 14],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 7 });
   },
   // lago, mar e píer de tábuas com neve forte (o clima não pousa na água; o píer fica coberto)
   clima: async () => {
@@ -324,35 +592,14 @@ function mapStage(): Konva.Stage {
   return stage;
 }
 
-/** Mistura do CSS de uma camada (a luz multiplica, o brilho soma) no nome da mistura do canvas. */
-function blendOf(element: HTMLCanvasElement): GlobalCompositeOperation {
-  const mode = getComputedStyle(element).mixBlendMode;
-  const modes: Record<string, GlobalCompositeOperation> = {
-    multiply: "multiply",
-    screen: "screen",
-    overlay: "overlay",
-    lighten: "lighten",
-    darken: "darken",
-    saturation: "saturation",
-  };
-  return modes[mode] ?? "source-over";
-}
-
 /**
  * Foto do mapa em tamanho real (densidade da tela), da tela inteira ou de uma área em casas, gravada pelo servidor de
- * dev em `.dev/fotos/<nome>.png`. Junta as telas do palco como a tela mostra, na ordem da página: as camadas do Konva
- * e as telas dos blocos do chão (B-20, docs/design/saidas.md), cada uma no retângulo em que aparece (o `toDataURL` do
- * Konva ignora a mistura do CSS que a névoa, a luz e o brilho usam, e não vê os blocos). Espera dois quadros antes (o
- * desenho do chão em dia). Devolve o caminho do arquivo.
+ * dev em `.dev/fotos/<nome>.png` (`map/stagePhoto.ts`). Espera dois quadros antes (o desenho do chão em dia). Devolve
+ * o caminho do arquivo.
  */
 async function foto(name: string, area?: DevArea): Promise<string> {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const stage = mapStage();
-  const content = stage.content;
-  const screens = [...content.querySelectorAll("canvas")].filter((element) => getComputedStyle(element).display !== "none");
-  const first = stage.getLayers()[0]?.getNativeCanvasElement();
-  if (!first) throw new Error("O mapa não tem camadas desenhadas.");
-  const ratio = first.width / stage.width();
   const map = currentState().battle.map;
   const scale = stage.scaleX();
   // a área em pixels do palco (sem área: a tela inteira do palco)
@@ -363,24 +610,8 @@ async function foto(name: string, area?: DevArea): Promise<string> {
         width: area.cols * map.cellPx * scale,
         height: area.rows * map.cellPx * scale,
       }
-    : { x: 0, y: 0, width: stage.width(), height: stage.height() };
-  const photo = document.createElement("canvas");
-  photo.width = Math.max(1, Math.round(region.width * ratio));
-  photo.height = Math.max(1, Math.round(region.height * ratio));
-  const context = photo.getContext("2d");
-  if (!context) throw new Error("Sem canvas 2D para a foto.");
-  context.fillStyle = getComputedStyle(stage.container().parentElement ?? document.body).backgroundColor;
-  context.fillRect(0, 0, photo.width, photo.height);
-  const box = content.getBoundingClientRect();
-  for (const element of screens) {
-    if (element.width === 0 || element.height === 0) continue;
-    // onde a tela aparece no palco (o bloco do chão fica preso ao mapa por `transform`, e pode esticar)
-    const shown = element.getBoundingClientRect();
-    context.globalCompositeOperation = blendOf(element);
-    context.globalAlpha = Number(getComputedStyle(element).opacity) || 1;
-    context.drawImage(element, (shown.left - box.left - region.x) * ratio, (shown.top - box.top - region.y) * ratio, shown.width * ratio, shown.height * ratio);
-  }
-  const dataUrl = photo.toDataURL("image/png");
+    : undefined;
+  const dataUrl = photographStage(stage, region).toDataURL("image/png");
   const response = await fetch("/__dev/foto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, dataUrl }) });
   if (!response.ok) throw new Error(`Foto recusada (${response.status}): o servidor está em modo dev?`);
   const body: { path: string } = await response.json();

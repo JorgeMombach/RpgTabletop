@@ -1,4 +1,4 @@
-import type { CellRect, FrameClip, ReliefChunks, TerrainChunks, WaterCurrent } from "@rpg/shared";
+import type { CellRect, FallField, FrameClip, ReliefChunks, TerrainChunks, WaterCurrent } from "@rpg/shared";
 
 /**
  * Água animada (docs/design/agua.md): o que vai para o Worker e o que volta dele, pronto para virar textura WebGL.
@@ -41,7 +41,14 @@ export interface WaterGpuField {
   rocks: WaterRock[];
 }
 
+/** Uma cachoeira pronta para a placa de vídeo (B-79): o campo da queda em meia precisão (textura `RGBA16F`). */
+export interface FallGpuField extends Omit<FallField, "data"> {
+  data: Uint16Array;
+}
+
 export interface WaterResult {
   id: number;
   fields: WaterGpuField[];
+  /** Onde a água cruza uma escarpa. */
+  falls: FallGpuField[];
 }

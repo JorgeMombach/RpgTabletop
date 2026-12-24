@@ -31,7 +31,7 @@ O material de cada um é o da página aprovada.
 - **Nada é posto fora dela.** O servidor recusa com "Fora da moldura." e a peça volta ao lugar:
   - tokens (mover, juntar o grupo);
   - objetos, tochas e baús;
-  - paredes (as duas pontas), pontes e escadas (todos os pontos), correntezas;
+  - paredes (as duas pontas), pontes e escadas (todos os pontos), navios (proa e popa), correntezas;
   - efeitos de área (a origem) e desenhos (todos os pontos).
 - **Os pincéis param na borda:** terreno, relevo, piso e efeitos pintados não pintam fora dela.
 - **Interface livre:** régua, pings e áreas de mira continuam funcionando em qualquer lugar.

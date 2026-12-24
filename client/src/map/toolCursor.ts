@@ -5,7 +5,7 @@ import { rectAllowed } from "./terrain/TerrainOptions";
 /**
  * Ponteiro do mouse sobre o mapa, por ferramenta (B-11). Um padrão só:
  * mover = mãozinha; pincel, régua, área, ponte, escada e paredes = mira; retângulo = mira com quadradinho;
- * pôr no mapa (objetos, baús, tochas, token sendo posto) = ponteiro de "pôr"; ping = exclamação.
+ * pôr no mapa (objetos, baús, tochas, navios, token sendo posto) = ponteiro de "pôr"; ping = exclamação.
  * Tokens e objetos trocam o ponteiro ao passar o mouse e, ao sair, voltam para `""`: o container do
  * Konva herda o ponteiro da div do mapa, que é o desta função.
  */
@@ -45,6 +45,8 @@ export function toolCursorKind(input: ToolCursorInput): ToolCursorKind {
     case "props":
       return input.gm && input.propMode === "place" ? "place" : "crosshair";
     case "chests":
+    case "ship":
+    case "house":
       return input.gm ? "place" : "crosshair";
     case "torches":
       return input.gm && !input.torchErase ? "place" : "crosshair";

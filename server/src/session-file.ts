@@ -47,6 +47,7 @@ import {
   type TableRules,
   type RollTable,
   type JournalEntry,
+  type WorldMap,
 } from "@rpg/shared";
 import { parseDrawing } from "./actions/drawings";
 import { parseCurrent } from "./actions/currents";
@@ -59,8 +60,11 @@ import { markTerrain, parseTerrainChunks } from "./actions/terrain";
 import { parseChest } from "./actions/chests";
 import { parseProp } from "./actions/props";
 import { parseBridge } from "./actions/bridges";
+import { parseHouse } from "./actions/houses";
+import { parseShip } from "./actions/ships";
 import { parseStair } from "./actions/stairs";
 import { parseWall } from "./actions/walls";
+import { parseWorld } from "./actions/world";
 import { parseTable } from "./tables";
 import { parseClock, syncLight } from "./actions/clock";
 import { parseJournalEntry } from "./actions/journal";
@@ -539,9 +543,10 @@ export function parseSession(raw: unknown): ParsedSession {
         const id = requireString(sc.id, "Cena");
         const name = text(sc.name, "cena", LIMITS.sceneName) || fail("Arquivo inválido: cena sem nome.");
         // A cena ativa é a que está em `battle`; só as outras vêm guardadas.
-        if (id === sceneId) return { id, name };
+        const ai = sc.ai === true && { ai: true as const };
+        if (id === sceneId) return { id, name, ...ai };
         const st = obj(sc.stored, "cena guardada");
-        return { id, name, stored: { ...sceneContent(st, allies), allyPos: allyPositions(st.allyPos, allyIds) } };
+        return { id, name, ...ai, stored: { ...sceneContent(st, allies), allyPos: allyPositions(st.allyPos, allyIds) } };
       })
     : [{ id: sceneId, name: "Cena 1" }];
   if (new Set(scenes.map((sc) => sc.id)).size !== scenes.length) fail("Arquivo inválido: cenas repetidas.");
@@ -550,6 +555,9 @@ export function parseSession(raw: unknown): ParsedSession {
   // Nenhum combatente se repete, nem de uma cena para outra.
   const everyone = [...allies, ...active.mobs, ...active.npcs, ...scenes.flatMap((sc) => (sc.stored ? [...sc.stored.mobs, ...sc.stored.npcs] : []))];
   if (new Set(everyone.map((c) => c.id)).size !== everyone.length) fail("Arquivo inválido: combatentes repetidos.");
+
+  const worlds = list(g.worlds ?? [], "mapas do mundo", LIMITS.worlds).map(parseWorld);
+  if (new Set(worlds.map(({ id }) => id)).size !== worlds.length) fail("Mundo inválido.");
 
   const game: GameState = {
     templates: list(g.templates, "templates", 500).map(template),
@@ -565,6 +573,9 @@ export function parseSession(raw: unknown): ParsedSession {
     log: [],
     scenes,
     sceneId,
+    // Arquivos anteriores aos mapas do mundo: nenhum.
+    worlds,
+    sharedWorldId: sharedWorld(g.sharedWorldId ?? null, worlds),
     // Arquivo de antes das regras da mesa: tudo desligado.
     rules: tableRules(g.rules ?? {}),
     // Arquivos anteriores aos baús: 20 segundos.
@@ -582,6 +593,12 @@ export function parseSession(raw: unknown): ParsedSession {
   const mobCounters = new Map<string, number>();
   for (const [tid, n] of Object.entries(counters)) mobCounters.set(tid, int(n, "numeração dos mobs", 0, 1e6));
   return { players, mobCounters, game };
+}
+
+/** O mundo que os jogadores abrem: um dos do arquivo, ou nenhum. */
+function sharedWorld(raw: unknown, worlds: WorldMap[]): string | null {
+  if (raw === null) return null;
+  return worlds.find((world) => world.id === raw)?.id ?? fail("Mundo inválido.");
 }
 
 /** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
@@ -644,6 +661,12 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     props: list(b.props ?? [], "objetos", LIMITS.props).map((p) => ({ id: requireString(obj(p, "objeto").id, "Objeto"), ...parseProp(p) })),
     // Pontes (docs/design/pontes.md); arquivos anteriores não têm.
     bridges: list(b.bridges ?? [], "pontes", LIMITS.bridges).map((bridge) => ({ id: requireString(obj(bridge, "ponte").id, "Ponte"), ...parseBridge(bridge) })),
+    // Navios (docs/design/navio.md); arquivos anteriores não têm.
+    ships: list(b.ships ?? [], "navios", LIMITS.ships).map((ship) => ({ id: requireString(obj(ship, "navio").id, "Navio"), ...parseShip(ship) })),
+    houses: list(b.houses ?? [], "casas de telhado", LIMITS.houses).map((house) => ({
+      id: requireString(obj(house, "casa de telhado").id, "Casa de telhado"),
+      ...parseHouse(house),
+    })),
     // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
     stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
     // Correnteza da água; arquivos anteriores não têm.

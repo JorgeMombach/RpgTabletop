@@ -99,6 +99,14 @@ O dono quer que **o desempenho melhore de fato**, com o zoom como prioridade. Ta
   - uma linha em `falhas.log`, na pasta do app, com a data, o motivo e a versão.
   - Exceção anotada na ADR-04 da SPEC.
 
+## Redesenho do chão em faixas (B-68, 2026-12-23)
+
+Durante o arraste, o mapa mostra um desenho com folga em volta da tela; quando a vista passa da folga, e ao soltar, o chão precisa de um desenho novo. Fazer esse desenho inteiro num quadro só travava o mapa por 80 a 120 ms com água ou relevo na tela.
+
+Agora o desenho de antes continua na tela enquanto o novo é preparado à parte, uma faixa por quadro (6 faixas no desenho nítido, 4 no meio do arraste), e só aparece quando está completo. Com o mapa parado, o desenho com folga do próximo arraste também já fica pronto. O resultado é o mesmo, ponto por ponto, do desenho feito de uma vez.
+
+Há dois casos em que ele ainda sai de uma vez: quando a folga acaba antes de as faixas ficarem prontas (o resto sai naquele quadro, para não aparecer borda vazia) e quando o chão muda no meio (terreno pintado, troca de luz). O custo é guardar um segundo jogo de imagens do chão na placa de vídeo.
+
 ## Fica para o construtor
 
 - A causa do vazamento: ela sai da medição de "mexer na água 50 vezes" (texturas que não são apagadas, programas recriados, workers…).

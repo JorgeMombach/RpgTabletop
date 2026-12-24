@@ -6,6 +6,43 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.20.0] - 2026-12-23
+
+### Adicionado
+
+- **Montar cenas com a sua IA.** Em *Configurações > Sua IA*, ligue a conexão e peça a cena conversando com o Claude, o Codex, o Cursor e outros programas de IA do seu computador: *"uma floresta com um rio e duas casinhas"*. Ela pinta terreno, rios e relevo, constrói cômodos com portas e janelas, põe casas, pontes, escadas, navios, objetos, luzes, efeitos e clima, e ajusta ou desfaz o que você pedir. Uma foto ou um desenho anexado serve de inspiração. Ela só mexe em cenas que criou ou copiou, nunca em combate, e não vê jogadores, fichas nem diário; abrir a cena na mesa continua com você.
+- **Prévia da cena na conversa com a IA:** uma foto do mapa como ele fica na mesa e uma planta com as casas numeradas, ou um link que se atualiza sozinho.
+- **Claude Desktop e Claude Code:** uma extensão para baixar na própria tela e um plugin com o atalho `/jamals-tabletop:montar-cena`, os dois sem copiar chave (só com o app do mestre).
+- **Cachoeira:** onde a água pintada cruza um penhasco, o mapa mostra a queda e a espuma, sem peça nenhuma. Vale também para cenas já salvas, e a sua IA sabe fazer uma.
+- **Mapa do mundo.** O botão *Mapa do mundo*, no topo, abre uma janela à parte, que não ocupa a mesa. *Novo mapa* cria continentes com serras, rios, matas, cidades e nomes inventados, nos estilos *Ilustrado* ou *Pergaminho*; *Variar* sorteia outro. Com *Usar meu mapa*, a sua imagem (PNG, JPG ou WebP) vira o mundo. Pode haver mais de um.
+- **Editar o mundo:** na mesma janela, crie, arraste, renomeie e apague nomes, lugares e marcadores, com desfazer. Cada marcador tem ícone ou imagem sua, pode ser só do mestre ou de todos, leva a uma cena (*Ir para a cena* põe a cena na mesa) e a uma entrada do diário. *Gerar cena* num ponto abre o gerador com o tipo que combina com o lugar (numa cidade do mapa, a *Cidade*), *Marcar no mundo* (na lista de cenas) põe uma cena no mapa e um marcador mostra onde está o grupo.
+- **Trocar a imagem do seu mapa:** *Trocar imagem* põe o desenho novo sem perder nomes, lugares, marcadores nem ligações. Uma prévia mostra tudo no lugar antes de valer, e dá para desfazer logo depois.
+- **Mapa do mundo para os jogadores:** quando o mestre libera, eles abrem o mundo a qualquer hora pelo botão no topo, também no celular, sem ver o que é só do mestre.
+- **Navio: escuna e galeão.** A ferramenta *Navio* (I), em *Construir*, põe uma escuna de 14 casas com três fileiras de convés, uma pequena, de 8, ou um galeão de 24 casas por cinco fileiras, com castelos, escadas e canhões; nele, tokens, objetos e luzes seguem a altura de cada andar. Clique para pôr, arraste para mover e puxe a alça da proa para girar; *Variar* sorteia outra. Os tokens andam no convés, por cima dos mastros e das velas recolhidas, que podem ser escondidos. O navio faz sombra, recebe a luz das tochas e tem espuma em volta do casco. Até 4 por cena.
+- **Gerar cena: Deserto.** Dunas, trilha de caravana, oásis com palmeiras, mesas de rocha e um marco sorteado: caravana atacada, ruína meio enterrada ou acampamento abandonado. Você escolhe *Dunas*, *Oásis*, *Rochas* e *Decorações*.
+- **Gerar cena: Fazenda.** Um sítio à beira da estrada, com casa, celeiro e barracão em volta de um terreiro (a área de luta), campos de trigo e milho, horta e curral cercados. Você escolhe *Plantações*, *Construções* (casa, casa e celeiro ou sítio completo), *Árvores* e *Decorações*.
+- **Gerar cena: Portões da cidade.** A muralha atravessa o mapa, com o portão entre duas torres: de um lado a cidade, com rua calçada, casas, feira e posto da guarda; do outro a estrada, com uma fazendinha. A semente sorteia uma cidade de comércio ou rural. Você escolhe *Muralha* (simples, com passarela ou fortificada), *Fosso* (nenhum, seco ou com água), *Casas* e *Decorações*.
+- **Gerar cena: Cidade.** Ruas calçadas, praça com chafariz ou poço e feira, becos e quarteirões de telhados. Taverna, loja, capela e casas abrem, com mobília e luz. A semente sorteia uma cidade de comércio ou do interior. Você escolhe *Marco* (nenhum, canal com pontes ou muralha com portão), *Casas*, *Interiores* e *Decorações*.
+- **Casas só de telhado:** a ferramenta *Casa* (Z), em *Construir*, põe casas vistas de cima para encher uma rua sem construir por dentro, em seis formatos e quatro telhados. Clique para pôr, arraste para mover e puxe a alça para girar. A casa faz sombra e recebe luz e neve. Com *Visão dos personagens*, ela aparece inteira, mas quem está numa rua não vê a outra por cima dela, nem a lanterna clareia o outro lado; quem está em cima do telhado vê os dois. *Atrapalha a visão* desliga isso em cada casa. Não segura o caminho. Até 80 por cena.
+- **Dois calçamentos no *Piso*:** paralelepípedo e pedra redonda.
+- **Ameias** nos desenhos de parede (deixam ver através) e o sentido *Encosta* na *Escada*, que termina num patamar junto da parede ou da porta.
+- **Dezessete objetos novos:** cacto, arbusto seco e ossada grande (deserto); trigo, milho, horta, monte de feno, fardos de feno, cocho e espantalho (fazenda); barraca de feira, estandarte, cavalete de armas, balista e tronco (portões); chafariz e varal (cidade).
+- **Busca (Ctrl+K) acha os nomes do jogo:** efeitos da cena (leva a câmera até eles), itens e magias das fichas (abre a ficha de quem tem, na aba certa) e entradas do diário; para o mestre, também objetos, terrenos e pisos (a ferramenta já vem com ele escolhido) e criaturas do bestiário. O jogador só acha o que já pode ver.
+
+### Alterado
+
+- **Objetos por categoria:** o painel *Objetos* separa os 77 objetos em sete categorias, com busca e *Usados há pouco*. A busca Ctrl+K mostra a categoria e abre o painel nela.
+- **Névoa com visão dos personagens:** soltar um personagem num mapa cheio ficou mais rápido, principalmente à noite.
+
+### Corrigido
+
+- **Segurança:** uma página de outro site, aberta no computador do mestre, conseguia se conectar à mesa como mestre. Agora o servidor só aceita a página da própria mesa. Se você usa um proxy que troca o endereço, inclua o endereço público em `PUBLIC_URLS`.
+- **Diário:** abrir outra entrada pela busca, com a janela do diário aberta, pergunta antes de descartar o que não foi salvo.
+- **Abertura da mesa:** abrir o app já numa cena com muitos tipos de objeto (fazenda, taverna) trava bem menos a tela.
+- **Arrastar o mapa de perto:** a travadinha ao soltar o mouse ou passar da borda já desenhada, mais forte em cenas com água, quase sumiu em todos os mapas.
+- **Objetos:** o ícone da *Louça* no painel saía quase vazio.
+- **Visão dos personagens:** quem está em cima de uma árvore ou pedra que atrapalha a visão não fica mais cego.
+
 ## [2.19.0] - 2026-12-22
 
 ### Adicionado
@@ -630,7 +667,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...HEAD
+[2.20.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...v2.19.0
 [2.18.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.0...v2.18.1
 [2.18.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.17.0...v2.18.0

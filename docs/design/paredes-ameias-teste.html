@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muralha: ameias (B-68)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group b { margin-right: 6px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  canvas { display: block; margin: 0 16px 16px; border: 1px solid #3a3025; }
+  p { margin: 0 16px 8px; color: #a8987c; }
+  #ms { color: #a8987c; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="light"><b>Luz</b><button data-v="day" class="on">Dia</button><button data-v="dusk">Entardecer</button><button data-v="moon">Luar</button></div>
+  <div class="group" id="thick"><b>Espessura</b><button data-v="0.18">Fina (padrão)</button><button data-v="0.35" class="on">Média</button><button data-v="0.55">Grossa</button></div>
+  <div class="group" id="zoom"><b>Zoom</b><button data-v="1" class="on">Normal</button><button data-v="2.5">Perto</button></div>
+  <span id="ms"></span>
+</header>
+<p>À esquerda, a <b>muralha</b> de hoje (tapa a visão); no meio, as <b>ameias</b> novas (deixam ver, como o muro baixo); à direita, o <b>muro baixo</b> de hoje. Cada quadro tem quina, encontro em T e diagonal. Arraste para mover.</p>
+<canvas id="view"></canvas>
+<script>
+const COLS = 24, ROWS = 9, PANEL = [8, 9];
+const canvas = document.getElementById("view");
+const gl = canvas.getContext("webgl2");
+const VS = `#version 300 es
+in vec2 aPos; void main() { gl_Position = vec4(aPos, 0, 1); }`;
+const COMMON = `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform sampler2D uGrass, uStone, uStone2, uDirt;
+uniform vec2 uCanvas, uPan, uPanel; uniform float uCellPx, uThick;
+uniform vec3 uAmbient, uSun; uniform vec2 uSunDir; uniform float uElev;
+uniform vec4 uSeg[4];
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
+vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+vec3 voronoi(vec2 p) { vec2 i = floor(p), f = fract(p); float d1 = 9.0, d2 = 9.0; vec2 id = vec2(0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), r = o + hash2(i + o) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = i + o; } else if (d < d2) d2 = d; } return vec3(id, sqrt(d2) - sqrt(d1)); }
+// Trecho mais perto: x = ao longo (somado do índice, para não repetir), y = lado, z = índice, w = folga até a borda.
+vec4 wallAt(vec2 p, float halfWidth) {
+  vec4 best = vec4(0.0, 0.0, -1.0, -9.0);
+  for (int i = 0; i < 4; i++) {
+    vec2 a = uSeg[i].xy, b = uSeg[i].zw, d = b - a;
+    float len = length(d); vec2 u = d / len, n = vec2(-u.y, u.x);
+    float along = dot(p - a, u), across = dot(p - a, n);
+    float alongOut = max(-along - halfWidth, along - len - halfWidth);
+    float inside = min(halfWidth - abs(across), -alongOut);
+    if (inside > best.w) best = vec4(along, across, float(i), inside);
+  }
+  return best;
+}
+// Folga até o pilar que fecha cada ponta (quina, encontro em T e ponta solta): negativa fora dele.
+float pierAt(vec2 p, float halfWidth) {
+  float best = -9.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 u = normalize(uSeg[i].zw - uSeg[i].xy), n = vec2(-u.y, u.x);
+    vec2 fromStart = p - uSeg[i].xy, fromEnd = p - uSeg[i].zw;
+    best = max(best, halfWidth - max(abs(dot(fromStart, u)), abs(dot(fromStart, n))));
+    best = max(best, halfWidth - max(abs(dot(fromEnd, u)), abs(dot(fromEnd, n))));
+  }
+  return best;
+}
+`;
+// Cada estilo: largura (em espessuras), altura (casas) e cor. `w` = wallAt; `t` = espessura.
+const STYLES = [
+  { name: "rampart", half: 1.0, height: `
+    float base = 0.7;
+    // ameias no lado de fora (y > 0): blocos altos alternando com vãos
+    // ameias: blocos de ~0,35 casa alternados com vãos, no terço de fora
+    float merlon = fract(w.x / 0.7);
+    if (w.y > hw * 0.3) base = merlon < 0.5 ? 1.0 : 0.72;
+    float fx = fract(w.x / 0.35);
+    float joint = min(fx, 1.0 - fx) * 0.35;
+    return base * (0.94 + 0.06 * smoothstep(0.0, t * 0.05, joint));`, color: `
+    float row = floor((w.y + hw) / (hw * 0.66));
+    float j = floor(w.x / (t * 0.9) + row * 0.5);
+    vec3 col = texture(uStone, p * 0.3 + vec2(j * 0.31, row)).rgb * vec3(1.04, 1.0, 0.94);
+    col *= 0.82 + 0.28 * hash(vec2(j, row));
+    col *= 0.86 + 0.28 * fbm(p * 14.0);
+    // ameias claras, vãos e passadiço mais escuros (lê como muralha de cima)
+    bool outer = w.y > hw * 0.3;
+    if (outer && fract(w.x / 0.7) < 0.5) col *= 1.12; else col *= 0.82;
+    return col;`, rim: "" },
+  // Ameias: parapeito baixo e contínuo com um merlão por casa, de topo claro e chanfrado. Igual dos dois lados (a muralha
+  // de hoje tem o lado de fora, e ele depende do sentido em que a parede foi traçada).
+  { name: "battlement", half: 0.8, reach: " * 1.12", height: `
+    // meia casa de folga: o merlão fica no meio da casa e o vão na linha da grade
+    float along = abs(fract(w.x) - 0.5);
+    float pier = pierAt(p, hw * 1.12);
+    float merlon = max(pier, min(0.27 - along, hw - abs(w.y)));
+    float ledge = hw * 0.78 - abs(w.y);
+    if (merlon > 0.0) return 0.98 - 0.16 * pow(1.0 - clamp(merlon / 0.07, 0.0, 1.0), 2.0) + 0.012 * fbm(p * 18.0);
+    if (ledge < 0.0) return 0.0;
+    float slab = min(fract(w.x * 2.0), 1.0 - fract(w.x * 2.0)) * 0.5;
+    return 0.44 * (0.93 + 0.07 * smoothstep(0.0, 0.03, min(slab, ledge))) + 0.012 * fbm(p * 18.0);`, color: `
+    float along = abs(fract(w.x) - 0.5);
+    float pier = pierAt(p, hw * 1.12);
+    float merlon = max(pier, min(0.27 - along, hw - abs(w.y)));
+    float id = floor(w.x);
+    vec3 stone = texture(uStone, p * 0.33 + vec2(id * 0.37, w.z * 0.21)).rgb;
+    stone *= 0.86 + 0.26 * fbm(p * 13.0);
+    if (merlon > 0.0) {
+      // pedra de capa: clara, com a borda gasta e a junta no meio do bloco
+      vec3 cap = stone * vec3(1.28, 1.24, 1.16) * (0.88 + 0.22 * hash(vec2(id, w.z + 3.0)));
+      cap *= 0.6 + 0.4 * smoothstep(0.0, 0.012, pier > 0.0 ? 1.0 : abs(w.y - hw * (hash(vec2(id, 7.0)) - 0.5) * 0.5));
+      cap = mix(cap * 1.14, cap, smoothstep(0.0, 0.07, merlon));
+      return mix(cap, vec3(0.36, 0.42, 0.24), smoothstep(0.62, 0.8, fbm(p * 4.0 + 9.0)) * 0.35);
+    }
+    float slab = min(fract(w.x * 2.0), 1.0 - fract(w.x * 2.0)) * 0.5;
+    return stone * vec3(0.95, 0.92, 0.86) * (0.62 + 0.38 * smoothstep(0.0, 0.02, slab));`, rim: "" },
+  { name: "lowstone", half: 0.7, height: `
+    vec3 stone = voronoi(vec2(w.x, w.y * 1.6) * 3.2);
+    float dome = 1.0 - stone.z;
+    float gap = smoothstep(0.02, 0.09, stone.z);
+    return 0.3 * gap * (0.8 + 0.2 * hash(stone.xy)) * smoothstep(0.0, 0.03, w.w);`, color: `
+    vec3 stone = voronoi(vec2(w.x, w.y * 1.6) * 3.2);
+    vec3 col = texture(uStone, p * 0.4 + hash(stone.xy)).rgb * mix(vec3(1.05, 1.0, 0.92), vec3(0.85, 0.82, 0.78), hash(stone.xy + 3.0));
+    col *= 0.85 + 0.3 * fbm(p * 16.0);
+    col = mix(col, vec3(0.34, 0.44, 0.22), smoothstep(0.55, 0.75, fbm(p * 5.0)) * 0.45);
+    return col;`, rim: "" },
+];
+const programs = STYLES.map((style) => {
+  const FS = COMMON + `
+float styleHeight(vec2 p) {
+  float t = uThick, hw = t * ${style.half.toFixed(2)}${style.wobble ? " * (0.8 + fbm(p * 1.3) * 0.5)" : ""};
+  vec4 w = wallAt(p, hw${style.reach ?? ""});
+  if (w.w < 0.0) return 0.0;
+  ${style.height}
+}
+vec3 styleColor(vec2 p) {
+  float t = uThick, hw = t * ${style.half.toFixed(2)}${style.wobble ? " * (0.8 + fbm(p * 1.3) * 0.5)" : ""};
+  vec4 w = wallAt(p, hw${style.reach ?? ""});
+  ${style.color}
+}
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y);
+  vec2 world = (px - uPan) / uCellPx;
+  vec2 p = world - uPanel;
+  vec3 ground = texture(uGrass, world / 8.0).rgb;
+  float bladeAngle = noise(world * 1.3) * 3.14;
+  vec2 bladeUv = mat2(cos(bladeAngle), -sin(bladeAngle), sin(bladeAngle), cos(bladeAngle)) * world;
+  ground *= 0.9 + 0.2 * noise(bladeUv * vec2(42.0, 9.0));
+  float h = styleHeight(p);
+  float e = 0.5 / uCellPx;
+  vec2 grad = vec2(styleHeight(p + vec2(e, 0)) - h, styleHeight(p + vec2(0, e)) - h) / e;
+  vec3 n = normalize(vec3(-grad, 1.0));
+  vec3 L = normalize(vec3(-uSunDir, uElev));
+  float flatLit = max(L.z, 0.35);
+  float shadow = 1.0, rise = uElev / length(uSunDir);
+  for (int i = 1; i <= 20; i++) {
+    float t = float(i) * 0.05;
+    float above = styleHeight(p - uSunDir * t) - (h + rise * t);
+    shadow = min(shadow, clamp(1.0 - (above - 0.01) * 12.0, 0.0, 1.0));
+  }
+  vec3 light = uAmbient + uSun * 0.8 * max(dot(n, L), 0.0) / flatLit * shadow;
+  vec3 col;
+  if (h > 0.001) {
+    col = styleColor(p) * light;
+    // contorno de tinta onde a parede encontra o chão, largura em pixels
+    float ink = 1.0 - smoothstep(0.0, max(fwidth(h) * 2.0, 0.002), h - 0.001);
+    float outline = clamp(length(grad) * 0.004 * uCellPx, 0.0, 1.0);
+    col = mix(col, vec3(0.1, 0.075, 0.06), max(ink, step(0.5, outline) * 0.0) * 0.9);
+  } else {
+    col = ground * light;
+  }
+  // contorno: ponto do chão colado numa peça (1 a 2 pixels)
+  float nearH = max(max(styleHeight(p + vec2(1.5 / uCellPx, 0.0)), styleHeight(p - vec2(1.5 / uCellPx, 0.0))), max(styleHeight(p + vec2(0.0, 1.5 / uCellPx)), styleHeight(p - vec2(0.0, 1.5 / uCellPx))));
+  if (h <= 0.001 && nearH > 0.001) col = mix(col, vec3(0.1, 0.075, 0.06), 0.85);
+  vec2 g = abs(fract(world) - 0.5);
+  col *= 1.0 - smoothstep(0.485, 0.5, max(g.x, g.y)) * 0.1;
+  outColor = vec4(col, 1.0);
+}`;
+  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(style.name + ": " + gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram(); gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(style.name + ": " + gl.getProgramInfoLog(prog));
+  return prog;
+});
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const images = ["grass_01.webp", "stone_01.webp", "stone_02.webp", "dirt_01.webp"], names = ["uGrass", "uStone", "uStone2", "uDirt"];
+let loaded = 0;
+images.forEach((src, i) => { const img = new Image(); img.onload = () => { const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); if (++loaded === images.length) draw(); }; img.src = src; });
+// A mesma cena em cada quadro (8 × 9 casas): quina (L), T e uma diagonal com ponta solta.
+const SEG = [[1, 2, 6.5, 2], [6.5, 2, 6.5, 7.5], [3.5, 2, 3.5, 5], [1.2, 5.5, 4.2, 7.6]];
+const LIGHTS = {
+  day: { ambient: [0.62, 0.62, 0.6], sun: [0.5, 0.48, 0.44], dir: [0.55, 0.83], elev: 1.24 },
+  dusk: { ambient: [0.36, 0.27, 0.32], sun: [0.78, 0.46, 0.24], dir: [0.97, 0.25], elev: 0.28 },
+  moon: { ambient: [0.16, 0.2, 0.33], sun: [0.17, 0.21, 0.33], dir: [0.45, 0.89], elev: 0.7 },
+};
+const state = { light: "day", thick: 0.35, zoom: 1, pan: [0, 0] };
+const CSS_W = 1280, CSS_H = 480;
+function resize() { const k = window.devicePixelRatio || 1; canvas.style.width = CSS_W + "px"; canvas.style.height = CSS_H + "px"; canvas.width = Math.round(CSS_W * k); canvas.height = Math.round(CSS_H * k); }
+function draw() {
+  const L = LIGHTS[state.light], n = Math.hypot(...L.dir);
+  const k = canvas.width / CSS_W;
+  const cellPx = (CSS_W / COLS) * k * state.zoom;
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(0.09, 0.075, 0.06, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.SCISSOR_TEST);
+  const t0 = performance.now();
+  programs.forEach((prog, index) => {
+    const panel = [(index % 3) * PANEL[0], Math.floor(index / 3) * PANEL[1]];
+    // recorte do quadro na tela (px do canvas; o y do WebGL sobe)
+    const x0 = state.pan[0] * k + panel[0] * cellPx, y0 = state.pan[1] * k + panel[1] * cellPx;
+    gl.scissor(Math.round(x0), Math.round(canvas.height - (y0 + PANEL[1] * cellPx)), Math.round(PANEL[0] * cellPx), Math.round(PANEL[1] * cellPx));
+    gl.useProgram(prog);
+    const U = (name) => gl.getUniformLocation(prog, name);
+    names.forEach((name, unit) => gl.uniform1i(U(name), unit));
+    gl.uniform4fv(U("uSeg"), SEG.flat());
+    gl.uniform2f(U("uPanel"), panel[0], panel[1]);
+    gl.uniform2f(U("uCanvas"), canvas.width, canvas.height); gl.uniform2f(U("uPan"), state.pan[0] * k, state.pan[1] * k);
+    gl.uniform1f(U("uCellPx"), cellPx); gl.uniform1f(U("uThick"), state.thick);
+    gl.uniform3f(U("uAmbient"), ...L.ambient); gl.uniform3f(U("uSun"), ...L.sun); gl.uniform2f(U("uSunDir"), L.dir[0] / n, L.dir[1] / n); gl.uniform1f(U("uElev"), L.elev);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  });
+  gl.disable(gl.SCISSOR_TEST);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  document.getElementById("ms").textContent = `${(performance.now() - t0).toFixed(0)} ms por quadro`;
+}
+function wire(id, apply) { document.querySelectorAll(`#${id} button`).forEach((b) => (b.onclick = () => { apply(b.dataset.v); document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle("on", x === b)); draw(); })); }
+wire("light", (v) => (state.light = v));
+wire("thick", (v) => (state.thick = +v));
+wire("zoom", (v) => { state.zoom = +v; state.pan = v === "1" ? [0, 0] : [-60, -60]; });
+let drag = null;
+canvas.onpointerdown = (e) => (drag = [e.clientX - state.pan[0], e.clientY - state.pan[1]]);
+window.onpointerup = () => (drag = null);
+canvas.onpointermove = (e) => { if (!drag) return; state.pan = [e.clientX - drag[0], e.clientY - drag[1]]; draw(); };
+resize();
+</script>
+</body>
+</html>

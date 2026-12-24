@@ -19,6 +19,7 @@ import { EffectsPanel } from "./EffectsPanel";
 import { GmModeSwitch, GmTabs } from "./GmTabs";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
+import { WorldMapButton, WorldMapWindow } from "./WorldMapWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { InitiativePanel } from "./InitiativePanel";
 import { Shortcuts, ShortcutsButton } from "./Shortcuts";
@@ -106,11 +107,13 @@ const Chrome = {
   Logo: memo(Logo),
   HandoutButton: memo(HandoutButton),
   JournalButton: memo(JournalButton),
+  WorldMapButton: memo(WorldMapButton),
   ShortcutsButton: memo(ShortcutsButton),
   PaletteButton: memo(PaletteButton),
   SettingsButton: memo(SettingsButton, sameSettings),
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
+  WorldMapWindow: memo(WorldMapWindow),
   // B-70: estes também redesenhavam a cada envio sem precisar (~5–8 ms por mensagem no build, numa cena pesada).
   GmModeSwitch: memo(GmModeSwitch),
   TourButton: memo(TourButton),
@@ -203,6 +206,7 @@ function DesktopShell({ state }: { state: ClientState }) {
           <Chrome.PaletteButton />
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
+          <Chrome.WorldMapButton />
           <Chrome.ShortcutsButton />
           <Chrome.TourButton gm={gm} />
           <Chrome.SettingsButton state={state} />
@@ -271,6 +275,7 @@ function DesktopShell({ state }: { state: ClientState }) {
       <AboutModal opened={about} onClose={closeAbout} />
       <Chrome.HandoutModal />
       <Chrome.JournalWindow />
+      <Chrome.WorldMapWindow />
       <Memo.SheetModal state={state} />
       <Chrome.SheetImportModal gm={gm} />
     </div>

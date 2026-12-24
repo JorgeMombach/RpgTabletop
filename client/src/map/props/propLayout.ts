@@ -71,6 +71,27 @@ export const PROP_EXTENT: Record<PropKind, number> = {
   kitchenTable: 1.7,
   // a louça da mesa comprida vai de ponta a ponta, mais a subida até o tampo
   tableware: 1.6,
+  // 2.20 (B-68), deserto (docs/design/objetos-deserto-teste.html)
+  cactus: 1.25,
+  dryBush: 0.85,
+  carcass: 1.7,
+  // 2.20 (B-68), fazenda (docs/design/objetos-fazenda-teste.html)
+  wheat: 1.3,
+  corn: 1.65,
+  vegetables: 1.15,
+  haystack: 1.1,
+  hayBales: 1.05,
+  trough: 1.05,
+  scarecrow: 1.0,
+  // 2.20 (B-68), portões da cidade (docs/design/objetos-portoes-teste.html)
+  marketStall: 1.7,
+  banner: 1.55,
+  weaponRack: 1.35,
+  ballista: 1.2,
+  pillory: 1.05,
+  // 2.20 (B-68), cidade (docs/design/objetos-cidade-teste.html)
+  fountain: 1.7,
+  clothesline: 1.6,
 };
 
 /**
@@ -141,6 +162,27 @@ export const PROP_CAST: Record<PropKind, number> = {
   kitchenStove: 1.9,
   kitchenTable: 1.6,
   tableware: 1.3,
+  // 2.20 (B-68), deserto
+  cactus: 1.7,
+  dryBush: 0.45,
+  carcass: 1.0,
+  // 2.20 (B-68), fazenda
+  wheat: 0.85,
+  corn: 1.4,
+  vegetables: 0.28,
+  haystack: 1.35,
+  hayBales: 0.9,
+  trough: 0.5,
+  scarecrow: 1.75,
+  // 2.20 (B-68), portões da cidade
+  marketStall: 1.4,
+  banner: 2.6,
+  weaponRack: 1.9,
+  ballista: 0.85,
+  pillory: 1.6,
+  // 2.20 (B-68), cidade
+  fountain: 1.85,
+  clothesline: 1.6,
 };
 
 /**
@@ -466,6 +508,25 @@ export const UPRIGHT_KINDS = [
   "kitchenStove",
   "kitchenTable",
   "tableware",
+  // 2.20 (B-68): deserto (o arbusto seco é visto de cima, como o verde)
+  "cactus",
+  "carcass",
+  // fazenda (a horta é baixa, vista de cima)
+  "wheat",
+  "corn",
+  "haystack",
+  "hayBales",
+  "trough",
+  "scarecrow",
+  // portões da cidade
+  "marketStall",
+  "banner",
+  "weaponRack",
+  "ballista",
+  "pillory",
+  // cidade
+  "fountain",
+  "clothesline",
 ] as const satisfies readonly PropKind[];
 export type UprightKind = (typeof UPRIGHT_KINDS)[number];
 const UPRIGHT_SET: ReadonlySet<PropKind> = new Set<PropKind>(UPRIGHT_KINDS);

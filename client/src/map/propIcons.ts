@@ -3,7 +3,7 @@ import type { useGroundOutputs } from "./ground/groundOutputs";
 import { cachedOrMake, type IconImage } from "./iconCache";
 
 /** Lado do ícone no catálogo do painel Objetos, em pontos da tela (a imagem tem o dobro, nítida em densidade 2). */
-export const PROP_ICON_SIZE = 34;
+export const PROP_ICON_SIZE = 40;
 
 /** A função de ícone do motor do chão (só existe com o motor de pé). */
 type PropIconMaker = NonNullable<ReturnType<typeof useGroundOutputs.getState>["propIcon"]>;

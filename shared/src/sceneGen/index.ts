@@ -2,9 +2,13 @@
 import { generateCave } from "./cave";
 import { generateCoast } from "./coast";
 import { generateDungeon } from "./dungeon";
+import { generateCity } from "./city";
 import { generateClearing } from "./clearing";
+import { generateDesert } from "./desert";
+import { generateFarm } from "./farm";
 import { generateField } from "./field";
 import { generateForest } from "./forest";
+import { generateGates } from "./gates";
 import { generateRiver } from "./river";
 import { generateSea } from "./sea";
 import { generateTavern } from "./tavern";
@@ -23,7 +27,8 @@ export * from "./scene";
 export * from "./furniture";
 export * from "./outdoor";
 export * from "./waterGen";
-export { furnishTavern, generateTavern, planTavern, TAVERN_LIGHT_COVER, TAVERN_LIGHT_REACH, type TavernLevels } from "./tavern";
+export { TAVERN_LIGHT_COVER, TAVERN_LIGHT_REACH } from "./building";
+export { furnishTavern, generateTavern, planTavern, type TavernLevels } from "./tavern";
 
 /**
  * Gera a cena das opções (já validadas por `parseSceneGenOptions`). Mesmas opções, mesma cena. A prévia da janela
@@ -59,6 +64,33 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
       return generateClearing(options.seed, options.size, cols, rows, { glade: level("glade"), trees: level("trees"), clutter: level("clutter") }, detail);
     case "field":
       return generateField(options.seed, options.size, cols, rows, { trees: level("trees"), stones: level("stones"), clutter: level("clutter") }, detail);
+    case "farm":
+      return generateFarm(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { crops: level("crops"), buildings: level("buildings"), trees: level("trees"), clutter: level("clutter") },
+        detail,
+      );
+    case "gates":
+      return generateGates(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { ramparts: level("ramparts"), moat: level("moat"), houses: level("houses"), clutter: level("clutter") },
+        detail,
+      );
+    case "city":
+      return generateCity(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { landmark: level("landmark"), houses: level("houses"), interiors: level("interiors"), clutter: level("clutter") },
+        detail,
+      );
     case "river":
       return generateRiver(
         options.seed,
@@ -66,6 +98,15 @@ export function generateScene(options: SceneGenOptions, detail: SceneDetail = "f
         cols,
         rows,
         { riverWidth: level("riverWidth"), trees: level("trees"), clutter: level("clutter") },
+        detail,
+      );
+    case "desert":
+      return generateDesert(
+        options.seed,
+        options.size,
+        cols,
+        rows,
+        { dunes: level("dunes"), oasis: level("oasis"), rocks: level("rocks"), clutter: level("clutter") },
         detail,
       );
     case "coast":

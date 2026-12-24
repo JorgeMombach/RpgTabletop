@@ -1,7 +1,7 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
-import type { FloorStroke } from "./floor";
-import type { ReliefStroke } from "./relief";
-import type { TerrainChunk, TerrainStroke } from "./terrain";
+import type { FloorChunks, FloorStroke } from "./floor";
+import type { ReliefChunks, ReliefStroke } from "./relief";
+import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
   Abilities,
   Ability,
@@ -44,11 +44,15 @@ import type {
   GameClock,
 } from "./types";
 import type { Bridge } from "./bridge";
+import type { House } from "./house";
+import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
 import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
+import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
+import type { WorldGenOptions } from "./worldGen/options";
 
 export interface JoinPayload {
   name: string;
@@ -179,6 +183,22 @@ export interface MapImagePayload {
   version: number;
   image: string | null;
 }
+
+/**
+ * Cena que a página do mestre fotografa para a conversa com a IA (ADR-29), aberta na mesa ou não: o estado que o mestre
+ * teria com ela aberta, só com o mapa, e a área em casas.
+ */
+export interface PhotoRequest {
+  state: ClientState;
+  image: string | null;
+  terrain: TerrainChunks;
+  relief: ReliefChunks;
+  floors: FloorChunks;
+  area: { col: number; row: number; cols: number; rows: number };
+}
+
+/** A foto em base64, ou por que não deu (a planta vai no lugar). */
+export type PhotoAnswer = { ok: true; jpeg: string } | { ok: false };
 
 /** Ajustes do mapa; `frame: null` tira a moldura. */
 export type GridInput = Partial<
@@ -467,6 +487,17 @@ export interface ActionPayloads {
   "bridge:add": Omit<Bridge, "id">;
   "bridge:update": { id: string } & Partial<Omit<Bridge, "id">>;
   "bridge:remove": { ids: string[] };
+  /**
+   * Mestre: navios (docs/design/navio.md): pôr, mudar e apagar. Sem `size`, a escuna grande; sem `rotation`, proa para a
+   * direita; sem `seed`, sorteada; sem `rigging`, com mastros e velas.
+   */
+  "ship:add": Pick<Ship, "kind" | "col" | "row"> & Partial<Omit<Ship, "id">>;
+  "ship:update": { id: string } & Partial<Omit<Ship, "id">>;
+  "ship:remove": { ids: string[] };
+  /** Mestre: casas só de telhado (docs/design/gerador.md). Sem `cover`, telha de barro; sem `rotation`, reta; sem `seed`, sorteada; sem `blocks`, tapa a visão. */
+  "house:add": Pick<House, "model" | "col" | "row"> & Partial<Omit<House, "id">>;
+  "house:update": { id: string } & Partial<Omit<House, "id">>;
+  "house:remove": { ids: string[] };
   "stair:add": Omit<Stair, "id">;
   "stair:update": { id: string } & Partial<Omit<Stair, "id">>;
   "stair:remove": { ids: string[] };
@@ -566,6 +597,23 @@ export interface ActionPayloads {
   "scene:add": { name: string };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
   "scene:generate": SceneGenOptions & { name: string };
+  /** Mestre: mapa do mundo novo, gerado (docs/design/mundo.md), o mesmo da prévia. */
+  "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
+  /** Mestre: mapa do mundo novo, com o mapa do mestre no lugar da terra gerada. */
+  "world:import": WorldPicture & { name: string; style: WorldStyle };
+  /** Mestre: qual mundo os jogadores abrem no botão *Mapa do mundo* (`null` = nenhum). */
+  "world:share": { id: string | null };
+  /** Mestre: outra imagem num mundo feito de imagem. Tudo fica; em outro formato, na mesma posição proporcional. */
+  "world:image": WorldPicture & { id: string };
+  "world:rename": { id: string; name: string };
+  /** Mestre: apaga o mapa do mundo inteiro; as cenas a que ele levava ficam. */
+  "world:delete": { id: string };
+  /** Mestre: troca o desenho do mundo, sem mexer nele. */
+  "world:style": { id: string; style: WorldStyle };
+  /** Mestre: cria ou muda um nome, lugar ou marcador do mundo `id`. */
+  "world:put": { id: string } & WorldPut;
+  /** Mestre: apaga um nome, lugar ou marcador. */
+  "world:remove": { id: string; itemId: string };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -651,15 +699,44 @@ export type ClientToServerEvents = ActionEvents & {
   "catalog:list": (ack: (res: { ok: true; collections: CatalogCollection[] } | ActionFailure) => void) => void;
   /** Mestre: as habilidades de um monstro do catálogo (só quando ele abre; `null` = ainda sem texto). */
   "catalog:details": (id: string, ack: (res: { ok: true; details: CatalogDetails | null } | ActionFailure) => void) => void;
+  /** A terra de um mundo, para a janela *Mapa do mundo*: o jogador só recebe a do mundo que o mestre mostra. */
+  "world:ground": (worldId: string, ack: (res: { ok: true; ground: WorldGround | WorldPicture } | ActionFailure) => void) => void;
   /** Mestre: rola uma tabela de loot `times` vezes e recebe o loot (Passo 13), para pôr num baú que está editando. */
   "table:rollLoot": (req: { tableId: string; times: number }, ack: (res: { ok: true; loot: LootInput[] } | ActionFailure) => void) => void;
+  /** Mestre: a conexão com a IA dele (tela *Conectar uma IA*, ADR-29). A chave só sai daqui. */
+  "mcp:status": (ack: (res: McpStatusResult) => void) => void;
+  /** Mestre: liga ou desliga a conexão, ou troca a chave (a antiga para de valer na hora). */
+  "mcp:set": (change: { on: boolean } | { newKey: true }, ack: (res: McpStatusResult) => void) => void;
   /** Confere um arquivo de fichas (valida e compara com a mesa), sem alterar nada. */
+  "photo:offer": () => void;
   "sheets:check": (file: unknown, ack: (res: SheetCheckResult) => void) => void;
   /** Mestre: efeito sonoro para todos, uma vez (E25). Não fica no estado. */
   "sound:sfx": (source: SoundSource, ack: (res: ActionResult) => void) => void;
   /** Mestre: adiciona um arquivo de áudio à pasta de sons (E25). */
   "sound:upload": (file: { name: string; data: ArrayBuffer }, ack: (res: ActionResult) => void) => void;
 };
+
+/** A conexão com a IA do mestre (MCP, ADR-29). */
+/** Nome do plugin do Claude Code, que aparece no comando de instalar e no atalho. */
+export const CLAUDE_CODE_PLUGIN = "jamals-tabletop";
+
+export interface McpStatus {
+  on: boolean;
+  /** Endereço nesta máquina: a IA tem que rodar no mesmo computador do servidor. */
+  address: string;
+  /** Chave da IA; `null` com a conexão desligada. */
+  key: string | null;
+  /** A chave vem da configuração do servidor (`MCP_KEY`): não troca pela tela. */
+  fixedKey: boolean;
+  /** A chave e o ligado/desligado continuam valendo na próxima vez que abrir. */
+  kept: boolean;
+  /** Pasta do plugin do Claude Code, já com a chave (só no app do mestre). */
+  pluginFolder?: string;
+  /** Estava ligada, mas não abriu. */
+  problem?: ActionFailure;
+}
+
+export type McpStatusResult = { ok: true; mcp: McpStatus } | ActionFailure;
 
 export interface ServerToClientEvents {
   /** Mestre vendo como um jogador (Passo 11): o estado que esse jogador recebe; `null` = acabou. */
@@ -688,6 +765,8 @@ export interface ServerToClientEvents {
    * cada um recebe só os tokens que enxerga.
    */
   "fx:hp": (hits: HpHit[]) => void;
+  /** Só para a página do mestre que se ofereceu (`photo:offer`). */
+  "photo:take": (request: PhotoRequest, ack: (answer: PhotoAnswer) => void) => void;
 }
 
 /** Quanto a vida (com a temporária) de um token mudou: negativo = dano, positivo = cura. */
@@ -770,6 +849,23 @@ export const LIMITS = {
   /** Pontes por cena e comprimento de uma ponte (casas). */
   bridges: 64,
   bridgeLength: { min: 1, max: 40 },
+  /** Navios por cena: cada um tem textura própria na placa (até 19,4 MB). */
+  ships: 4,
+  /** Mapas do mundo na sessão (docs/design/mundo.md): cada um leva até 0,6 MB, ou a imagem do mestre. */
+  worlds: 10,
+  /** Em cada mundo: nomes, lugares e rios; letras de cada nome; números de um rio (x, y, água) e da linha de um nome. */
+  worldLabels: 80,
+  worldPlaces: 60,
+  worldPins: 60,
+  /** Imagem de marcador: vai no estado, então é pequena. */
+  worldPinSide: 80,
+  worldPinChars: 24_000,
+  worldText: 60,
+  worldRivers: 400,
+  worldRiverNumbers: 900,
+  worldPathNumbers: 80,
+  /** Casas só de telhado por cena: as de mesmo formato, cobertura e variação dividem a textura. */
+  houses: 80,
   /** Escadas por cena (docs/design/escadas.md): comprimento do caminho e pontos dele; comprimento da escada de mão (casas). */
   stairs: 64,
   stairLength: { min: 1, max: 40 },

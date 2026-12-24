@@ -32,14 +32,22 @@ import {
   type PropSlot,
 } from "./propLayout";
 import { PROP_DETAIL_NAMES, type PropDetailImage } from "./propDetails";
-import { FLOATING_KINDS, PROP_DRAW_FRAGMENT, PROP_DRAW_VERTEX, PROP_EXTENTS, PROP_HEIGHT_FRAGMENT, propBakeFragment, SHAPED_KINDS } from "./propShader";
+import {
+  BAKE_SHAPE,
+  BAKE_SLOPE,
+  FLOATING_KINDS,
+  PROP_DRAW_FRAGMENT,
+  PROP_DRAW_VERTEX,
+  PROP_EXTENTS,
+  PROP_HEIGHT_FRAGMENT,
+  propBakeFragment,
+  SHAPED_KINDS,
+  SWAYING_KINDS,
+} from "./propShader";
 import { waterProbe } from "../terrain/drownedPlants";
 
 /** Tipos que saem da placa de vídeo (todos; o desenho do Konva fica só sem WebGL 2). */
 export const GPU_PROP_KINDS: ReadonlySet<PropKind> = SHAPED_KINDS;
-
-/** Plantas que balançam com o vento (o chão pede quadros com elas na cena). */
-const SWAYING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["tree", "pine", "bush", "palm", "tallGrass", "flowers"]);
 
 /** Lado do atlas e camadas: 1 de lugares pequenos e 2 de grandes (2 × 4 bytes por ponto ≈ 96 MB na placa). */
 const ATLAS = 2048;
@@ -59,6 +67,11 @@ const DETAIL_UNIT = 5;
 const DETAIL_UNIFORMS = ["uWoodLight", "uWoodDark", "uIronTex", "uClayTex", "uStrawTex"] as const;
 /** Semente dos ícones do painel (a mesma de sempre: o ícone não muda). */
 const ICON_SEED = 17;
+/**
+ * Ícone visto de perto (B-76). A louça ocupa o lugar de uma mesa comprida, com peças pequenas: de longe, o ícone saía
+ * quase vazio. `down`: quanto desce, em lados do quadrado (ela fica na altura do tampo, acima do centro).
+ */
+const ICON_CLOSE_UP: Partial<Record<PropKind, { seed: number; zoom: number; down: number }>> = { tableware: { seed: 21, zoom: 3, down: 0.36 } };
 /** Um nível do relevo tem 1,4 casa de altura (a mesma conta do relevo). */
 const LEVEL_HEIGHT = 1.4;
 
@@ -207,17 +220,43 @@ export class PropPass {
       .filter((prop) => GPU_PROP_KINDS.has(prop.kind))
       .map((prop) => {
         const level = groundAt(prop.col, prop.row);
+        const deck = this.deckHeight(prop.col, prop.row);
         return {
           prop,
-          base: Number.isFinite(level) ? level * LEVEL_HEIGHT : 0,
-          floating: onWater !== null && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row),
+          base: (Number.isFinite(level) ? level * LEVEL_HEIGHT : 0) + deck,
+          floating: onWater !== null && deck === 0 && FLOATING_KINDS.has(prop.kind) && onWater(prop.col, prop.row),
         };
       });
     this.version++;
   }
 
-  /** Altura do chão do relevo (casas) no ponto: a base de tokens, tochas e efeitos no mapa de alturas. */
+  /** Altura do convés do navio no ponto, em casas acima do relevo (0 fora dos navios): quem está nele sobe junto. */
+  deckHeight: (x: number, y: number) => number = () => 0;
+
+  /** Altura do chão (casas) no ponto, com o convés dos navios: a base de tokens, tochas e efeitos no mapa de alturas. */
   groundHeight(x: number, y: number): number {
+    return this.reliefHeight(x, y) + this.deckHeight(x, y);
+  }
+
+  /** Navio posto, mexido ou tirado: os objetos assentam no convés novo (e o barco posto nele deixa de boiar). */
+  settle() {
+    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief, this.lastSet.terrain);
+  }
+
+  /** As fotos de madeira e ferro (o navio usa as mesmas); `null` enquanto não chegam. */
+  get woodAndIron(): { woodLight: WebGLTexture; woodDark: WebGLTexture; iron: WebGLTexture } | null {
+    const [woodLight, woodDark, iron] = this.details;
+    return iron ? { woodLight, woodDark, iron } : null;
+  }
+
+  /** As fotos dos telhados das casas (madeira, barro e palha); `null` enquanto não chegam. */
+  get roofPhotos(): { wood: WebGLTexture; clay: WebGLTexture; straw: WebGLTexture } | null {
+    const [wood, , , clay, straw] = this.details;
+    return straw ? { wood, clay, straw } : null;
+  }
+
+  /** Altura só do chão do relevo (casas) no ponto. */
+  reliefHeight(x: number, y: number): number {
     const relief = this.lastSet?.relief;
     if (!relief) return 0;
     if (this.ground?.relief !== relief) this.ground = { relief, groundAt: this.reliefHeights.sampler(relief) };
@@ -229,7 +268,7 @@ export class PropPass {
   acceptReliefHeights(windows: ReliefWindow[]) {
     for (const window of windows) this.reliefHeights.accept(window.key, window.heights);
     this.ground = null;
-    if (this.lastSet) this.setProps(this.lastSet.props, this.lastSet.relief, this.lastSet.terrain);
+    this.settle();
   }
 
   /** Relevo inteiro novo (troca de cena, relevo apagado): as alturas guardadas não valem mais. */
@@ -349,9 +388,6 @@ export class PropPass {
   private bakeOne(program: Program, slot: PropSlot, seed: number, rotation: number) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.shapeTexture, 0, slot.layer);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, this.slopeTexture, 0, slot.layer);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     gl.viewport(slot.x, slot.y, slot.side, slot.side);
     gl.disable(gl.BLEND);
     gl.useProgram(program.program);
@@ -364,9 +400,15 @@ export class PropPass {
     // o triângulo da tela inteira, no lugar (o vertex padrão lê o atributo 0)
     gl.bindVertexArray(null);
     useVertices(gl, this.triangle);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, null, 0, 0);
+    // um desenho para cada textura: os dois num só paravam a tela no primeiro objeto de cada tipo (propShader.ts)
+    for (const [output, texture] of [
+      [BAKE_SHAPE, this.shapeTexture],
+      [BAKE_SLOPE, this.slopeTexture],
+    ] as const) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, texture, 0, slot.layer);
+      gl.uniform1i(uniformOf(gl, program, "uOutput"), output);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
   }
 
   /**
@@ -449,10 +491,13 @@ export class PropPass {
    * desenha (a imagem é lida sem esperar por ela, B-23): quem pede tenta de novo.
    * Com `seed` (o objeto que vai ser posto, B-12): a forma dessa variação, numa vaga só (a próxima troca a anterior).
    */
-  iconOf(kind: PropKind, side: number, art: PropArt, seed = ICON_SEED): HTMLCanvasElement | null {
+  iconOf(kind: PropKind, side: number, art: PropArt, chosenSeed?: number): HTMLCanvasElement | null {
     const { gl } = this;
+    // sem semente é o ícone do catálogo; com ela, a prévia de pôr, no tamanho certo
+    const catalog = chosenSeed === undefined;
+    const closeUp = catalog ? ICON_CLOSE_UP[kind] : undefined;
+    const seed = chosenSeed ?? closeUp?.seed ?? ICON_SEED;
     const iconKey = `${kind}|${side}|${seed}`;
-    const catalog = seed === ICON_SEED;
     const cached = catalog ? this.icons.get(iconKey) : this.ghostIcon?.key === iconKey ? this.ghostIcon.canvas : undefined;
     if (cached) return cached;
     // ícone do catálogo já pedido à placa (B-23): pega se chegou, sem esperar por ela
@@ -481,9 +526,9 @@ export class PropPass {
       const view: GroundView = {
         offsetX: 0,
         offsetY: 0,
-        cellPx: side / (2 * PROP_EXTENT[kind]),
+        cellPx: ((closeUp?.zoom ?? 1) * side) / (2 * PROP_EXTENT[kind]),
         stageX: side / 2,
-        stageY: side / 2,
+        stageY: side * (0.5 + (closeUp?.down ?? 0)),
         scale: 1,
         width: side,
         height: side,

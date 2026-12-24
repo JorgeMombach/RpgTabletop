@@ -29,7 +29,8 @@ import { useImage } from "./useImage";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { drawFacing, drawGroundShadow, drawHeightPill, edgeAt } from "./tokenPose";
 import { registerPoseBody } from "./poseBodies";
-import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_TIME, landingGroundAt, slideAt, slideDuration, tokenScale } from "./tokenMove";
+import { landingGroundAt } from "./landingGround";
+import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_TIME, slideAt, slideDuration, tokenScale } from "./tokenMove";
 
 /** Quanto da casa o token ocupa: sobra folga para a moldura, a barra de vida e os selos caberem na própria casa. */
 export const TOKEN_FILL = 0.76;
@@ -449,7 +450,11 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, hazard,
     const at = node.position();
     const cells = { x: (at.x - grid.offsetX) / grid.cellPx, y: (at.y - grid.offsetY) / grid.cellPx };
     // Terreno e piso ficam no store (chegam em pedaços), fora do estado da cena.
-    const ground = landingGroundAt({ terrain: app.terrain, floors: app.floors, bridges: battle.bridges }, cells.x, cells.y);
+    const ground = landingGroundAt(
+      { terrain: app.terrain, floors: app.floors, bridges: battle.bridges, ships: battle.ships, houses: battle.houses },
+      cells.x,
+      cells.y,
+    );
     emitLanding(ground, at.x, at.y, poseRadius.current);
   }
 

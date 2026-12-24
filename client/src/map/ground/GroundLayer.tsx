@@ -8,6 +8,9 @@ import {
   qualityResolution,
   ResolutionGovernor,
   type Bridge,
+  SHIP_KINDS,
+  type House,
+  type Ship,
   type Stair,
   type FloorChunks,
   reliefAffected,
@@ -25,6 +28,7 @@ import {
   windOf,
 } from "@rpg/shared";
 import { useApp } from "../../store";
+import { IS_PHOTO_WINDOW } from "../../photo/photoMode";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
 import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRenderer";
@@ -35,6 +39,7 @@ import { usePropDrag } from "../props/propDrag";
 import { useEffectDrag, useTokenDrag } from "../dragFollow";
 import { useSkyDraft } from "../skyDraft";
 import { useIconWarmup } from "../iconWarmup";
+import { AHEAD_DELAY_MS, GESTURE_STRIPS, PREPARE_LIMIT_MS, SETTLED_STRIPS } from "./paintStrips";
 import type { TokenCaster } from "./shadowCasters";
 import { setDrawnView, useGroundOutputs, type DrawnView } from "./groundOutputs";
 import { bandAnchorName, BandScreens, type GroundBand } from "./groundBands";
@@ -67,6 +72,8 @@ export function BandAnchor({ band }: { band: GroundBand }) {
 const PER_CELL = 20;
 /** Quadros da água: no máximo 30 por segundo. */
 const FRAME_MS = 33;
+/** Um desenho há menos que isto (ms) foi neste mesmo quadro da tela. */
+const SAME_FRAME_MS = 6;
 /**
  * Zoom provisório (docs/design/desempenho.md): durante o gesto as imagens prontas só esticam com o palco; o desenho
  * completo, na escala nova, sai este tempo depois do último passo.
@@ -92,6 +99,21 @@ function coversView(drawn: DrawnView, view: { x: number; y: number; scale: numbe
     drawnTop <= top + slack &&
     drawnLeft + drawn.width / drawn.scale >= left + size.width / view.scale - slack &&
     drawnTop + drawn.height / drawn.scale >= top + size.height / view.scale - slack
+  );
+}
+
+/** As duas visões dão as mesmas camadas do chão (mesmo lugar, tamanho e pixels). */
+function sameView(first: GroundView, second: GroundView): boolean {
+  return (
+    first.stageX === second.stageX &&
+    first.stageY === second.stageY &&
+    first.scale === second.scale &&
+    first.width === second.width &&
+    first.height === second.height &&
+    first.pixelRatio === second.pixelRatio &&
+    first.offsetX === second.offsetX &&
+    first.offsetY === second.offsetY &&
+    first.cellPx === second.cellPx
   );
 }
 
@@ -139,6 +161,8 @@ export const GroundLayer = memo(function GroundLayer({
   dust,
   confirmedFloors,
   bridges,
+  ships,
+  houses,
   stairs,
   bridgeDraft,
   stairDraft,
@@ -167,6 +191,9 @@ export const GroundLayer = memo(function GroundLayer({
   weather: WeatherState;
   /** Pontes da cena (docs/design/pontes.md). */
   bridges: Bridge[];
+  /** Navios da cena (docs/design/navio.md). */
+  ships: Ship[];
+  houses: House[];
   /** Escadas da cena (docs/design/escadas.md). */
   stairs: Stair[];
   /** Ponte e escada sendo postas (B-12): meio transparentes por cima; `null` = nenhuma. */
@@ -277,6 +304,7 @@ export const GroundLayer = memo(function GroundLayer({
       if (event.data.id !== jobId.current) return;
       try {
         created.setWaterFields(event.data.fields);
+        created.setFalls(event.data.falls);
       } catch {
         fail();
         return;
@@ -312,6 +340,8 @@ export const GroundLayer = memo(function GroundLayer({
     uploaded.current = null;
     useGroundOutputs.setState({
       propIcon: (kind, side, seed) => created.propIcon(kind, side, seed),
+      shipPicture: (ship) => created.shipPicture(ship),
+      housePicture: (house) => created.housePicture(house),
       swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx),
     });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
@@ -324,15 +354,17 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ drawnView: null, propIcon: null, swatch: null });
+      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, housePicture: null, swatch: null });
       screensRef.current?.clear();
       setEngine(null);
     };
   }, [generation]);
 
   // Aquarelas (com o ajuste de cor), ladrilhos de detalhe e a terra do barranco: uma vez por motor.
+  const loadingRef = useRef({ art: true, details: true });
   useEffect(() => {
     if (!renderer) return;
+    loadingRef.current = { art: true, details: true };
     let alive = true;
     let attempt = 0;
     let retry = 0;
@@ -343,6 +375,7 @@ export const GroundLayer = memo(function GroundLayer({
           if (!alive) return;
           const watercolors = TERRAINS.map((terrain) => filteredWatercolor(terrain, images[TERRAIN_ART[terrain].image]));
           renderer.setArt(watercolors, images.dirt_01);
+          loadingRef.current.art = false;
           setVersion((value) => value + 1);
         })
         .catch(() => {
@@ -359,7 +392,10 @@ export const GroundLayer = memo(function GroundLayer({
         renderer.setPropDetails(images);
         setVersion((value) => value + 1);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (alive) loadingRef.current.details = false;
+      });
     return () => {
       alive = false;
       window.clearTimeout(retry);
@@ -439,6 +475,7 @@ export const GroundLayer = memo(function GroundLayer({
   const floorMaterial = useApp((state) => state.floorBrush.material);
   const bridgeKind = useApp((state) => state.bridgeBrush.kind);
   const stairShape = useApp((state) => state.stairBrush.shape);
+  const shipKind = useApp((state) => state.shipBrush.kind);
   const brushTerrain = useApp((state) => TERRAINS.find((terrain) => terrain === state.terrainBrush.terrain));
   useEffect(() => {
     if (!renderer) return;
@@ -447,18 +484,23 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "floor") renderer.warm({ floor: floorMaterial });
     if (tool === "terrain" && brushTerrain) renderer.warm({ terrain: brushTerrain });
     if (tool === "bridge") renderer.warm({ bridge: bridgeKind });
+    // o navio escolhido primeiro; os outros atrás, porque cada um leva alguns segundos
+    if (tool === "ship") for (const kind of [shipKind, ...SHIP_KINDS.filter((other) => other !== shipKind)]) renderer.warm({ ship: kind });
+    if (tool === "house") renderer.warm({ house: true });
     if (tool === "stair") renderer.warm({ stair: stairShape });
     if (tool === "props") renderer.warm({ props: true });
-  }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape]);
+  }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape, shipKind]);
 
+  // a janela da foto (B-69) só desenha uma cena: sem painéis para aquecer
+  const warmsPanels = gm && !IS_PHOTO_WINDOW;
   // Objetos (B-14): o mestre compila logo que o mapa abre, para os ícones do painel Objetos já virem no desenho da
   // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada). A moldura
   // também (B-26): compilar na hora de ligar travava a página ~4 s no notebook.
   useEffect(() => {
-    if (renderer && gm) renderer.warm({ props: true, frame: true });
-  }, [renderer, gm]);
+    if (renderer && warmsPanels) renderer.warm({ props: true, frame: true });
+  }, [renderer, warmsPanels]);
   // B-23: as imagens do painel Construir (amostras e ícones) prontas antes de o mestre abrir o painel.
-  useIconWarmup(gm);
+  useIconWarmup(warmsPanels);
 
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {
@@ -466,6 +508,20 @@ export const GroundLayer = memo(function GroundLayer({
     timed("reliefBridges", () => renderer.setBridges(bridges, relief));
     setVersion((value) => value + 1);
   }, [renderer, bridges, relief]);
+
+  // Navios: o casco na camada das pontes e a mastreação na dos objetos.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setShips(ships);
+    setVersion((value) => value + 1);
+  }, [renderer, ships]);
+
+  // Casas de telhado: na camada das pontes, com a sombra no mapa de luz.
+  useEffect(() => {
+    if (!renderer) return;
+    renderer.setHouses(houses);
+    setVersion((value) => value + 1);
+  }, [renderer, houses]);
 
   // Escadas: com o relevo confirmado (o perfil segue o chão); a camada é refeita no próximo desenho.
   useEffect(() => {
@@ -552,11 +608,17 @@ export const GroundLayer = memo(function GroundLayer({
     [committed],
   );
   const [waterRelief, setWaterRelief] = useState<ReliefChunks>(() => (hasWater ? relief : NO_RELIEF));
+  const waterReliefEpoch = useRef(reliefEpoch);
   useEffect(() => {
     if (!hasWater) return void setWaterRelief(NO_RELIEF);
+    // Outra cena: o relevo dela já, senão o da anterior viraria margem de pedra e cachoeira na água nova por um instante.
+    if (waterReliefEpoch.current !== reliefEpoch) {
+      waterReliefEpoch.current = reliefEpoch;
+      return void setWaterRelief(relief);
+    }
     const timer = setTimeout(() => setWaterRelief(relief), RELIEF_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [hasWater, relief]);
+  }, [hasWater, relief, reliefEpoch]);
 
   // A moldura entra nas contas da água (fora dela, sem pintura): só o tamanho, para não refazer à toa.
   const frameCols = frameInput?.frame.cols;
@@ -654,6 +716,7 @@ export const GroundLayer = memo(function GroundLayer({
     }
     // as imagens ficam presas ao mapa na visão deste desenho
     paintedViewRef.current = frameView;
+    lastPaintRef.current = performance.now();
     setDrawnView({ x: frameView.stageX, y: frameView.stageY, scale: frameView.scale, width: frameView.width, height: frameView.height });
     present(target);
   };
@@ -669,6 +732,81 @@ export const GroundLayer = memo(function GroundLayer({
   };
   const paintRef = useRef(paint);
   paintRef.current = paint;
+
+  // Visão em preparo (docs/design/desempenho.md): o desenho de antes ainda cobre a tela, então o novo sai em faixas,
+  // uma por quadro, e só então vai para a tela. Refazer tudo de uma vez travava o mapa ao soltar e no meio do arraste.
+  const upcomingRef = useRef<{ view: GroundView; gesture: boolean; since: number } | null>(null);
+  const upcomingFrameRef = useRef(0);
+  const lastPaintRef = useRef(0);
+  const aheadTimerRef = useRef(0);
+  const cancelUpcoming = () => {
+    window.clearTimeout(aheadTimerRef.current);
+    window.cancelAnimationFrame(upcomingFrameRef.current);
+    upcomingRef.current = null;
+  };
+  useEffect(() => cancelUpcoming, [renderer]);
+  const coveredNow = () => {
+    const drawn = useGroundOutputs.getState().drawnView;
+    const stage = layerRef.current?.getStage();
+    return drawn !== null && stage !== undefined && stage !== null && coversView(drawn, { x: stage.x(), y: stage.y(), scale: stage.scaleX() }, size);
+  };
+  // Mapa parado: o desenho com folga do próximo arraste fica pronto no outro jogo de camadas. O primeiro passo do arraste
+  // já sai do desenho nítido (que não tem folga), e não dá tempo de fazer em faixas.
+  const stepAhead = (target: GroundRenderer) => {
+    if (upcomingRef.current || panningRef.current || zoomingRef.current || target.layersStale) return;
+    const next = gestureViewRef.current(viewRef.current);
+    const sameFrame = performance.now() - lastPaintRef.current <= SAME_FRAME_MS;
+    if (!sameFrame && target.prepareView(next, { waterDraft: waterDraftRef.current }, SETTLED_STRIPS)) return;
+    if (performance.now() - aheadSinceRef.current > PREPARE_LIMIT_MS) return;
+    upcomingFrameRef.current = requestAnimationFrame(() => stepAheadRef.current(target));
+  };
+  const stepAheadRef = useRef(stepAhead);
+  stepAheadRef.current = stepAhead;
+  const aheadSinceRef = useRef(0);
+  const scheduleAhead = (target: GroundRenderer) => {
+    window.clearTimeout(aheadTimerRef.current);
+    aheadTimerRef.current = window.setTimeout(() => {
+      aheadSinceRef.current = performance.now();
+      stepAheadRef.current(target);
+    }, AHEAD_DELAY_MS);
+  };
+  const stepUpcoming = (target: GroundRenderer) => {
+    const upcoming = upcomingRef.current;
+    if (!upcoming) return;
+    const strips = upcoming.gesture ? GESTURE_STRIPS : SETTLED_STRIPS;
+    const options = { waterDraft: waterDraftRef.current };
+    // o chão mudou no meio (terreno pintado, luz): sai já, sem esperar as faixas
+    const late = target.layersStale || performance.now() - upcoming.since > PREPARE_LIMIT_MS;
+    let ready = false;
+    // a folga acabou: as faixas que faltam saem agora (o que já está pronto não se perde)
+    if (!coveredNow()) for (let strip = 0; strip < strips && !ready; strip++) ready = target.prepareView(upcoming.view, options, strips);
+    // neste quadro a animação já desenhou: a faixa fica para o próximo
+    else if (performance.now() - lastPaintRef.current > SAME_FRAME_MS) ready = target.prepareView(upcoming.view, options, strips);
+    if (!ready && !late && coveredNow()) {
+      upcomingFrameRef.current = requestAnimationFrame(() => stepUpcomingRef.current(target));
+      return;
+    }
+    upcomingRef.current = null;
+    paint(target, upcoming.view, timeRef.current, waterDraft, upcoming.gesture);
+    if (!upcoming.gesture) scheduleAhead(target);
+  };
+  const stepUpcomingRef = useRef(stepUpcoming);
+  stepUpcomingRef.current = stepUpcoming;
+  /** Desenha `target` em `next`: em faixas, se só a visão mudou e o desenho de antes ainda cobre a tela; senão, já. */
+  const paintNext = (target: GroundRenderer, next: GroundView, gesture: boolean) => {
+    const painted = paintedViewRef.current;
+    const since = upcomingRef.current?.since ?? performance.now();
+    cancelUpcoming();
+    if (painted && !sameView(painted, next) && !target.layersStale && coveredNow()) {
+      upcomingRef.current = { view: next, gesture, since };
+      upcomingFrameRef.current = requestAnimationFrame(() => stepUpcomingRef.current(target));
+      return;
+    }
+    paint(target, next, timeRef.current, waterDraft, gesture);
+    if (!gesture) scheduleAhead(target);
+  };
+  const paintNextRef = useRef(paintNext);
+  paintNextRef.current = paintNext;
   const presentRef = useRef(present);
   presentRef.current = present;
   // a camada marca entra no palco depois do primeiro desenho: as telas dos blocos se ligam a ele quando ela aparece
@@ -676,6 +814,19 @@ export const GroundLayer = memo(function GroundLayer({
     const stage = layerRef.current?.getStage();
     if (stage) screensRef.current?.attach(stage);
   });
+
+  // Pronto para a foto (B-69): só quem pergunta paga a conta. O tempo desde o último desenho cobre o que ainda vem por
+  // espera marcada (a margem da água que segue o relevo).
+  useEffect(() => {
+    if (!renderer) return;
+    const settledFor = () => {
+      const { art, details } = loadingRef.current;
+      const working = art || details || renderer.busy || renderer.layersStale || reliefQueue.current.working || waterDraftRef.current;
+      return working || paintedViewRef.current === null ? null : performance.now() - lastPaintRef.current;
+    };
+    useGroundOutputs.setState({ settledFor });
+    return () => useGroundOutputs.setState({ settledFor: null });
+  }, [renderer]);
 
   // Efeitos de área (docs/design/efeitos.md): as máscaras de quem mudou são refeitas.
   useEffect(() => {
@@ -788,7 +939,7 @@ export const GroundLayer = memo(function GroundLayer({
       // no zoom, o último completo ou o com folga, se aquele já não cobre). Desenhar na visão nova do React trocaria o
       // tamanho do desenho a cada vez, e as texturas do tamanho dele seriam refeitas (um tranco no fim do zoom). O
       // desenho nítido continua vindo ao soltar ou ao parar o zoom.
-      const gesturing = panningRef.current || zoomingRef.current;
+      const gesturing = panningRef.current || zoomingRef.current || upcomingRef.current !== null;
       const frameView = gesturing ? (paintedViewRef.current ?? gestureViewRef.current(viewRef.current)) : viewRef.current;
       // Anima com água, tocha tremulando ou poeira na tela, ou com a luz da cena ainda trocando.
       // os efeitos que mexem na luz pedem o desenho inteiro (a luz tremula com eles)
@@ -875,23 +1026,24 @@ export const GroundLayer = memo(function GroundLayer({
     // arrastando: um desenho com folga a cada vez que a visão chega ao React (o palco anda dentro dela)
     if (panning && paintedScaleRef.current === view.scale) {
       zoomingRef.current = false;
-      paint(renderer, gestureView(groundView), timeRef.current, waterDraft, true);
+      paintNext(renderer, gestureView(groundView), true);
       return;
     }
     if (paintedScaleRef.current !== null && view.scale !== paintedScaleRef.current) {
+      cancelUpcoming();
       const drawn = useGroundOutputs.getState().drawnView;
       if (drawn && !coversView(drawn, view, size)) paint(renderer, gestureView(groundView), timeRef.current, waterDraft, true);
       zoomingRef.current = true;
       zoomTimerRef.current = window.setTimeout(() => {
         zoomingRef.current = false;
         paintedScaleRef.current = viewRef.current.scale;
-        paintRef.current(renderer, viewRef.current, timeRef.current, waterDraftRef.current);
+        paintNextRef.current(renderer, viewRef.current, false);
       }, ZOOM_SETTLE_MS);
       return;
     }
     zoomingRef.current = false;
     paintedScaleRef.current = view.scale;
-    paint(renderer, groundView, timeRef.current, waterDraft);
+    paintNext(renderer, groundView, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- groundView é refeito a cada render a partir destes valores
   }, [renderer, version, waterDraft, panning, resolution, view.x, view.y, view.scale, size.width, size.height, grid.cellPx, grid.offsetX, grid.offsetY]);
 

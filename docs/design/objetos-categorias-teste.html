@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Objetos por categoria (B-76)</title>
+    <!--
+      Página de teste do B-76 (docs/design/objetos.md, "Categorias do painel"): `npm run paginas`.
+      Os ícones são os do app, tirados do motor do mapa em 2026-12-23 (objetos-icones.png, 96 px, na ordem de PROP_KINDS).
+      Estado no endereço, para abrir direto numa situação: ?vista=lado|minima|celular|lista&forma=hoje|botoes|abas|secoes
+      &categoria=farm&busca=barr&idioma=en&recentes=0&mapa=1
+    -->
+    <style>
+      @font-face {
+        font-family: "Alegreya Sans";
+        font-weight: 400;
+        src: url("alegreya-sans-latin-400-normal.woff2");
+      }
+      @font-face {
+        font-family: "Alegreya Sans";
+        font-weight: 700;
+        src: url("alegreya-sans-latin-700-normal.woff2");
+      }
+      @font-face {
+        font-family: "Cinzel";
+        font-weight: 700;
+        src: url("cinzel-latin-700-normal.woff2");
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #141218;
+        color: #ece4d4;
+        font: 14px/1.45 "Alegreya Sans", "Segoe UI", sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid #d8b47a;
+        outline-offset: 1px;
+      }
+      h1,
+      h2 {
+        font-family: "Cinzel", serif;
+        color: #d8b47a;
+        margin: 0;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      h2 {
+        font-size: 15px;
+      }
+      .page-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid #3d3446;
+        background: #1f1b25;
+      }
+      .page-bar .choices {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .page-bar button {
+        background: #2b2433;
+        border: 1px solid #3d3446;
+        border-radius: 6px;
+        padding: 3px 10px;
+      }
+      .page-bar button[aria-pressed="true"] {
+        border-color: #d8b47a;
+        color: #d8b47a;
+      }
+      .page-bar label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      main {
+        padding: 16px;
+      }
+
+      /* Lado a lado: cada forma na largura e na altura que o painel tem na tela mínima. */
+      .side {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      .side figure {
+        margin: 0;
+        width: 320px;
+        flex: none;
+      }
+      .side figcaption {
+        min-height: 62px;
+        margin-bottom: 8px;
+      }
+      .side .slot {
+        height: 522px;
+        outline: 1px dashed #3d3446;
+        outline-offset: 5px;
+      }
+
+      /* A tela do mestre em 1024 × 640, com as medidas tiradas do app. */
+      .screen {
+        position: relative;
+        width: 1024px;
+        height: 640px;
+        overflow: hidden;
+        background: #141218;
+      }
+      .screen .top {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 52px;
+        background: #1f1b25;
+        border-bottom: 1px solid #3d3446;
+        padding: 12px 16px;
+      }
+      .screen .column {
+        position: absolute;
+        top: 52px;
+        bottom: 0;
+        width: 260px;
+        background: #1a1720;
+        border: 1px solid #3d3446;
+      }
+      .screen .map {
+        position: absolute;
+        top: 52px;
+        bottom: 0;
+        left: 266px;
+        width: 480px;
+        background: repeating-conic-gradient(#33211a 0 25%, #37241c 0 50%) 0 0 / 80px 80px;
+      }
+      .screen .rail {
+        position: absolute;
+        left: 276px;
+        top: 108px;
+        width: 58px;
+        height: 522px;
+        background: #1f1b25;
+        border: 1px solid #3d3446;
+        border-radius: 8px;
+      }
+      .screen .place {
+        position: absolute;
+        left: 343px;
+        top: 108px;
+        width: 320px;
+        height: 522px;
+      }
+      .phone {
+        width: 375px;
+        height: 667px;
+        overflow: auto;
+        border: 1px solid #8a8073;
+        border-radius: 12px;
+      }
+
+      /* O painel (BuildPanel.tsx, .build-options): 320 px de largura; quem rola é o corpo. */
+      .panel {
+        position: relative;
+        width: 320px;
+        max-height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 8px;
+        background: #1f1b25;
+        border: 1px solid #4a3f52;
+        border-radius: 8px;
+        box-shadow:
+          inset 0 0 0 3px #1f1b25,
+          inset 0 0 0 4px rgb(169 132 79 / 0.22),
+          0 2px 10px rgb(0 0 0 / 0.45);
+      }
+      .panel::before,
+      .panel::after {
+        content: "";
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border: 0 solid #a9844f;
+      }
+      .panel::before {
+        top: -1px;
+        left: -1px;
+        border-width: 2px 0 0 2px;
+      }
+      .panel::after {
+        bottom: -1px;
+        right: -1px;
+        border-width: 0 2px 2px 0;
+      }
+      .panel header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+        padding: 0 2px;
+      }
+      .panel header span {
+        color: #b9ae9c;
+        padding: 0 6px;
+      }
+      .panel .body {
+        min-height: 0;
+        overflow: hidden auto;
+        padding: 2px;
+        scrollbar-width: thin;
+        scrollbar-color: #8a8073 #2b2433;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .modes {
+        display: flex;
+        width: max-content;
+        background: #16131b;
+        border-radius: 6px;
+        padding: 3px;
+      }
+      .modes span {
+        padding: 2px 9px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #b9ae9c;
+      }
+      .modes span:first-child {
+        background: #2b2433;
+        color: #ece4d4;
+        border-radius: 4px;
+      }
+      .search {
+        position: relative;
+      }
+      .search input {
+        width: 100%;
+        height: 30px;
+        padding: 0 28px;
+        background: #16131b;
+        border: 1px solid #3d3446;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      .search input::placeholder {
+        color: #8a8073;
+      }
+      .search svg {
+        position: absolute;
+        left: 8px;
+        top: 8px;
+      }
+      .search button {
+        position: absolute;
+        right: 2px;
+        top: 2px;
+        width: 26px;
+        height: 26px;
+        border: 0;
+        background: none;
+        color: #b9ae9c;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .chips button {
+        flex: 1 0 auto;
+        height: 26px;
+        padding: 0 8px;
+        background: #2b2433;
+        border: 1px solid #3d3446;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #d9cfbd;
+        white-space: nowrap;
+      }
+      .chips button[aria-checked="true"],
+      .icon-tabs button[aria-checked="true"] {
+        background: #3a2f22;
+        border-color: #d8b47a;
+        color: #d8b47a;
+      }
+      .touch .chips button {
+        height: 38px;
+      }
+      .touch .section-title {
+        height: 40px;
+      }
+
+      .icon-tabs {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+      }
+      .icon-tabs button {
+        height: 38px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        background: #2b2433;
+        border: 1px solid #3d3446;
+        border-radius: 6px;
+      }
+      .tab-name {
+        font-weight: 700;
+        color: #d8b47a;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 2px;
+      }
+      /* Três fileiras sempre: trocar de categoria não faz o que está embaixo pular. */
+      .grid.steady {
+        min-height: 142px;
+        align-content: start;
+      }
+      .grid.today {
+        grid-template-columns: repeat(6, 40px);
+      }
+      .cell {
+        height: 46px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        /* Fundo mais claro que a placa: cerca, flechas e jarros são escuros e sumiam nela. */
+        background: #40374a;
+        border: 1px solid transparent;
+        border-radius: 6px;
+      }
+      .today .cell {
+        background: none;
+        height: 40px;
+      }
+      .cell:hover {
+        background: #55495f;
+      }
+      .row:hover {
+        background: #2b2433;
+      }
+      .row .picture {
+        background-color: #40374a;
+        border-radius: 4px;
+      }
+      .cell[aria-checked="true"],
+      .row[aria-checked="true"] {
+        background: #5a4730;
+        border-color: #d8b47a;
+      }
+      .today .cell[aria-checked="true"] {
+        background: #111315;
+        border-color: transparent;
+      }
+      .picture {
+        display: block;
+        background-image: url("objetos-icones.png");
+      }
+      .small-title {
+        font-size: 12px;
+        color: #b9ae9c;
+        margin-bottom: 2px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        height: 40px;
+        padding: 0 8px 0 4px;
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        text-align: left;
+      }
+      .row b {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .row i {
+        font-style: normal;
+        font-size: 12px;
+        color: #b9ae9c;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        height: 28px;
+        padding: 0 6px;
+        background: #2b2433;
+        border: 1px solid #3d3446;
+        border-radius: 6px;
+        font-weight: 700;
+        text-align: left;
+      }
+      .section-title[aria-expanded="true"] {
+        color: #d8b47a;
+      }
+      .section-title i {
+        margin-left: auto;
+        font-style: normal;
+        font-weight: 400;
+        font-size: 12px;
+        color: #b9ae9c;
+      }
+      .sections {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .chosen {
+        font-size: 13px;
+      }
+      .foot {
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        line-height: 1.4;
+        color: #b9ae9c;
+      }
+      .fake-button {
+        flex: none;
+        background: #2b2433;
+        border: 1px solid #3d3446;
+        border-radius: 6px;
+        padding: 1px 7px;
+        color: #ece4d4;
+        font-weight: 700;
+      }
+      .selected-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+        font-size: 12px;
+        border-top: 1px solid #3d3446;
+        padding-top: 6px;
+      }
+      .selected-tools hr {
+        flex: 1 1 90px;
+        border: 0;
+        height: 4px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, #a9844f 40%, #3d3446 40%);
+      }
+      .empty {
+        padding: 24px 8px;
+        text-align: center;
+        color: #b9ae9c;
+      }
+
+      .catalog {
+        max-width: 1240px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .catalog .items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+      }
+      .catalog .item {
+        width: 90px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.2;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-bar" id="bar"></div>
+    <main id="main"></main>
+    <script>
+      const LANGUAGES = ["pt", "en", "es"];
+      /** Nome em português, inglês e espanhol (os do app), na ordem de PROP_KINDS: a mesma da folha de ícones. */
+      const NAMES = {
+        tree: ["Árvore","Tree","Árbol"],
+        bush: ["Arbusto","Bush","Arbusto"],
+        boulder: ["Pedregulho","Boulder","Roca"],
+        stones: ["Pedras pequenas","Small stones","Piedras pequeñas"],
+        log: ["Tronco caído","Fallen log","Tronco caído"],
+        stump: ["Toco","Stump","Tocón"],
+        rubble: ["Entulho","Rubble","Escombros"],
+        barrel: ["Barril","Barrel","Barril"],
+        crate: ["Caixote","Crate","Caja"],
+        crates: ["Pilha de caixotes","Stack of crates","Pila de cajas"],
+        planks: ["Tábuas","Planks","Tablones"],
+        table: ["Mesa","Table","Mesa"],
+        pillar: ["Pilar","Pillar","Pilar"],
+        statue: ["Estátua","Statue","Estatua"],
+        bones: ["Ossos","Bones","Huesos"],
+        altar: ["Altar","Altar","Altar"],
+        tent: ["Barraca","Tent","Tienda"],
+        cart: ["Carroça","Cart","Carreta"],
+        well: ["Poço","Well","Pozo"],
+        shelf: ["Estante","Bookshelf","Estantería"],
+        bed: ["Cama","Bed","Cama"],
+        sacks: ["Sacos","Sacks","Sacos"],
+        mushrooms: ["Cogumelos","Mushrooms","Setas"],
+        flowers: ["Flores","Flowers","Flores"],
+        pine: ["Pinheiro","Pine","Pino"],
+        palm: ["Palmeira","Palm tree","Palmera"],
+        tallGrass: ["Grama alta","Tall grass","Hierba alta"],
+        rowboat: ["Barco a remo","Rowboat","Bote de remos"],
+        sailboat: ["Barco com vela","Sailboat","Barco de vela"],
+        wreckage: ["Destroços","Wreckage","Restos de naufragio"],
+        skeleton: ["Esqueleto","Skeleton","Esqueleto"],
+        sword: ["Espada caída","Fallen sword","Espada caída"],
+        axe: ["Machado caído","Fallen axe","Hacha caída"],
+        spear: ["Lança caída","Fallen spear","Lanza caída"],
+        shield: ["Escudo caído","Fallen shield","Escudo caído"],
+        arrows: ["Flechas cravadas","Arrows in the ground","Flechas clavadas"],
+        blood: ["Mancha de sangue","Bloodstain","Mancha de sangre"],
+        campfireOut: ["Fogueira apagada","Burnt-out campfire","Fogata apagada"],
+        cartTipped: ["Carroça tombada","Overturned cart","Carreta volcada"],
+        barrelBroken: ["Barril quebrado","Broken barrel","Barril roto"],
+        crateBroken: ["Caixote quebrado","Broken crate","Caja rota"],
+        fence: ["Cerca de madeira","Wooden fence","Cerca de madera"],
+        signpost: ["Placa de caminho","Signpost","Letrero de camino"],
+        bedroll: ["Saco de dormir","Bedroll","Saco de dormir"],
+        shackles: ["Correntes","Shackles","Grilletes"],
+        cage: ["Gaiola","Cage","Jaula"],
+        coins: ["Pilha de moedas","Pile of coins","Montón de monedas"],
+        pottery: ["Jarros","Pottery","Vasijas"],
+        tapestry: ["Tapeçaria rasgada","Torn tapestry","Tapiz rasgado"],
+        counter: ["Balcão","Bar counter","Barra"],
+        bench: ["Banco comprido","Long bench","Banco largo"],
+        stool: ["Banqueta","Stool","Taburete"],
+        longTable: ["Mesa comprida","Long table","Mesa larga"],
+        roundTable: ["Mesa redonda","Round table","Mesa redonda"],
+        bottleShelf: ["Prateleira de garrafas","Bottle shelf","Estante de botellas"],
+        aleCask: ["Barris de chope","Ale casks","Barriles de cerveza"],
+        fireplace: ["Lareira de pedra","Stone fireplace","Chimenea de piedra"],
+        kitchenStove: ["Fogão de cozinha","Kitchen stove","Fogón de cocina"],
+        kitchenTable: ["Bancada de cozinha","Kitchen worktable","Mesa de cocina"],
+        tableware: ["Louça","Tableware","Vajilla"],
+        cactus: ["Cacto","Cactus","Cactus"],
+        dryBush: ["Arbusto seco","Dry bush","Arbusto seco"],
+        carcass: ["Ossada grande","Giant carcass","Osamenta grande"],
+        wheat: ["Trigo","Wheat","Trigo"],
+        corn: ["Milho","Corn","Maíz"],
+        vegetables: ["Horta","Vegetable patch","Huerta"],
+        haystack: ["Monte de feno","Haystack","Pajar"],
+        hayBales: ["Fardos de feno","Hay bales","Fardos de heno"],
+        trough: ["Cocho","Trough","Abrevadero"],
+        scarecrow: ["Espantalho","Scarecrow","Espantapájaros"],
+        marketStall: ["Barraca de feira","Market stall","Puesto de mercado"],
+        banner: ["Estandarte","Banner","Estandarte"],
+        weaponRack: ["Cavalete de armas","Weapon rack","Armero"],
+        ballista: ["Balista","Ballista","Balista"],
+        pillory: ["Tronco (castigo)","Pillory","Picota"],
+        fountain: ["Chafariz","Fountain","Fuente"],
+        clothesline: ["Varal","Clothesline","Tendedero"],
+      };
+      const KINDS = Object.keys(NAMES);
+      /** A proposta: cada objeto numa categoria só, os parecidos lado a lado. */
+      const CATEGORIES = [
+        {
+          id: "nature",
+          names: ["Natureza", "Nature", "Naturaleza"],
+          kinds: ["tree", "pine", "palm", "bush", "dryBush", "cactus", "tallGrass", "flowers", "mushrooms", "log", "stump", "boulder", "stones"],
+        },
+        { id: "farm", names: ["Fazenda", "Farm", "Granja"], kinds: ["wheat", "corn", "vegetables", "haystack", "hayBales", "trough", "scarecrow", "fence"] },
+        {
+          id: "home",
+          names: ["Taverna e casa", "Tavern and home", "Taberna y casa"],
+          kinds: [
+            "table",
+            "roundTable",
+            "longTable",
+            "stool",
+            "bench",
+            "counter",
+            "aleCask",
+            "bottleShelf",
+            "tableware",
+            "pottery",
+            "kitchenStove",
+            "kitchenTable",
+            "fireplace",
+            "shelf",
+            "bed",
+          ],
+        },
+        {
+          id: "city",
+          names: ["Cidade e guarda", "City and guard", "Ciudad y guardia"],
+          kinds: ["marketStall", "fountain", "well", "clothesline", "banner", "weaponRack", "ballista", "pillory"],
+        },
+        {
+          id: "travel",
+          names: ["Viagem e carga", "Travel and cargo", "Viaje y carga"],
+          kinds: [
+            "barrel",
+            "crate",
+            "crates",
+            "sacks",
+            "planks",
+            "cart",
+            "signpost",
+            "tent",
+            "bedroll",
+            "campfireOut",
+            "rowboat",
+            "sailboat",
+            "wreckage",
+          ],
+        },
+        {
+          id: "dungeon",
+          names: ["Masmorra e ruína", "Dungeon and ruins", "Mazmorra y ruinas"],
+          kinds: ["pillar", "statue", "altar", "rubble", "tapestry", "coins", "cage", "shackles", "bones", "skeleton", "carcass"],
+        },
+        {
+          id: "battle",
+          names: ["Restos de batalha", "Battle remains", "Restos de batalla"],
+          kinds: ["sword", "axe", "spear", "shield", "arrows", "blood", "cartTipped", "barrelBroken", "crateBroken"],
+        },
+      ];
+      const TEXTS = {
+        title: ["Objetos", "Objects", "Objetos"],
+        modes: [
+          ["Pôr um", "Espalhar", "Apagar"],
+          ["Place one", "Scatter", "Erase"],
+          ["Poner uno", "Esparcir", "Borrar"],
+        ],
+        search: ["Buscar objeto…", "Search objects…", "Buscar objeto…"],
+        clear: ["Limpar a busca", "Clear search", "Borrar la búsqueda"],
+        recent: ["Usados há pouco", "Recently used", "Usados hace poco"],
+        chosen: ["Escolhido:", "Selected:", "Elegido:"],
+        category: ["Categoria", "Category", "Categoría"],
+        none: ["Nenhum objeto com esse nome.", "No object with that name.", "Ningún objeto con ese nombre."],
+        hint: [
+          "Escolha no catálogo e clique no mapa para pôr (Shift: no centro da casa). Clique num objeto para mexer.",
+          "Pick from the catalog and click the map to place (Shift: cell center). Click an object to edit it.",
+          "Elige del catálogo y haz clic en el mapa para poner (Shift: centro de la casilla). Haz clic en un objeto para editarlo.",
+        ],
+        undo: ["Desfazer", "Undo", "Deshacer"],
+      };
+      const FORMS = [
+        { id: "hoje", name: "Hoje", about: "Os 77 numa grade só, na ordem em que foram criados. Precisa rolar." },
+        { id: "botoes", name: "A · Botões com nome (recomendada)", about: "As sete categorias escritas, sempre à vista. Um clique troca a grade." },
+        { id: "abas", name: "B · Abas com figura", about: "Uma linha só de figuras. O nome aparece embaixo, só o da aba aberta." },
+        { id: "secoes", name: "C · Seções que abrem e fecham", about: "Uma aberta por vez. As de baixo mudam de lugar ao abrir outra." },
+      ];
+      const VIEWS = [
+        { id: "lado", name: "Lado a lado" },
+        { id: "minima", name: "Tela mínima (1024 × 640)" },
+        { id: "celular", name: "Celular (375 px)" },
+        { id: "lista", name: "Os 77 por categoria" },
+      ];
+
+      const address = new URLSearchParams(location.search);
+      const oneOf = (value, list, fallback) => (list.includes(value) ? value : fallback);
+      const state = {
+        view: oneOf(
+          address.get("vista"),
+          VIEWS.map((view) => view.id),
+          "lado",
+        ),
+        form: oneOf(
+          address.get("forma"),
+          FORMS.map((form) => form.id),
+          "botoes",
+        ),
+        category: oneOf(
+          address.get("categoria"),
+          CATEGORIES.map((category) => category.id),
+          "home",
+        ),
+        language: Math.max(0, LANGUAGES.indexOf(address.get("idioma"))),
+        query: address.get("busca") ?? "",
+        kind: oneOf(address.get("objeto"), KINDS, "roundTable"),
+        showRecent: address.get("recentes") !== "0",
+        recent: ["barrel", "tree", "roundTable", "stool", "crates", "skeleton"].filter((kind) => KINDS.includes(kind)),
+        onMap: address.get("mapa") === "1",
+      };
+
+      const fold = (text) =>
+        text
+          .normalize("NFD")
+          .replace(/\p{M}/gu, "")
+          .toLowerCase();
+      const nameOf = (kind) => NAMES[kind][state.language];
+      const categoryOf = (kind) => CATEGORIES.find((category) => category.kinds.includes(kind));
+      const say = (key) => TEXTS[key][state.language];
+
+      function element(tag, attributes = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [name, value] of Object.entries(attributes)) {
+          if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
+          else if (value !== undefined && value !== false) node.setAttribute(name, value);
+        }
+        node.append(...children.filter((child) => child !== null && child !== undefined));
+        return node;
+      }
+
+      function picture(kind, side) {
+        const index = KINDS.indexOf(kind);
+        const node = element("span", { class: "picture", "aria-hidden": "true" });
+        node.style.cssText = `width:${side}px;height:${side}px;background-size:${side * 11}px ${side * 7}px;background-position:${-(index % 11) * side}px ${-Math.floor(index / 11) * side}px`;
+        return node;
+      }
+
+      /** Um grupo de escolha: uma parada só do Tab, setas andam (`perRow` na vertical), Home e End vão às pontas. */
+      function radioGroup(attributes, perRow, buttons) {
+        const current = buttons.findIndex((button) => button.getAttribute("aria-checked") === "true");
+        buttons.forEach((button, index) => (button.tabIndex = index === Math.max(0, current) ? 0 : -1));
+        const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: perRow, ArrowUp: -perRow };
+        const move = (event) => {
+          const from = buttons.indexOf(document.activeElement);
+          const to = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : event.key in steps ? from + steps[event.key] : null;
+          if (to === null) return;
+          event.preventDefault();
+          if (buttons[to]) buttons[to].click();
+        };
+        return element("div", { role: "radiogroup", onkeydown: move, ...attributes }, ...buttons);
+      }
+
+      function pick(kind) {
+        state.kind = kind;
+        state.category = categoryOf(kind).id;
+        render();
+      }
+
+      const cell = (kind, side, form, group) =>
+        element(
+          "button",
+          {
+            class: "cell",
+            role: "radio",
+            "aria-checked": String(state.kind === kind),
+            "aria-label": nameOf(kind),
+            title: nameOf(kind),
+            "data-focus": `${form}:${group}:${kind}`,
+            onclick: () => pick(kind),
+          },
+          picture(kind, side),
+        );
+
+      const objectGrid = (kinds, form) =>
+        radioGroup(
+          { class: "grid steady", "aria-label": say("title") },
+          6,
+          kinds.map((kind) => cell(kind, 40, form, "grid")),
+        );
+
+      function searchField(form) {
+        const input = element("input", {
+          type: "text",
+          placeholder: say("search"),
+          "aria-label": say("search"),
+          "data-focus": `${form}:search`,
+          oninput: (event) => {
+            state.query = event.target.value;
+            render();
+          },
+          onkeydown: (event) => {
+            if (event.key !== "Escape" || !state.query) return;
+            state.query = "";
+            render();
+          },
+        });
+        input.value = state.query;
+        const lens = element("span");
+        lens.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a8073" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg>';
+        const clear = element(
+          "button",
+          {
+            "aria-label": say("clear"),
+            onclick: () => {
+              state.query = "";
+              render();
+            },
+          },
+          "✕",
+        );
+        return element("div", { class: "search" }, lens, input, state.query ? clear : null);
+      }
+
+      /** O que a busca acha: nome ou categoria, sem acento. Quem começa com o texto vem primeiro. */
+      function found() {
+        const words = fold(state.query).split(/\s+/).filter(Boolean);
+        return KINDS.map((kind) => ({ kind, name: fold(nameOf(kind)), category: fold(categoryOf(kind).names[state.language]) }))
+          .filter((entry) => words.every((word) => `${entry.name} ${entry.category}`.includes(word)))
+          .sort((first, second) => Number(second.name.startsWith(words[0])) - Number(first.name.startsWith(words[0])))
+          .map((entry) => entry.kind);
+      }
+
+      function results(form) {
+        const kinds = found();
+        if (kinds.length === 0) return element("div", { class: "empty", role: "status" }, say("none"));
+        return radioGroup(
+          { "aria-label": say("title") },
+          1,
+          kinds.map((kind) =>
+            element(
+              "button",
+              {
+                class: "row",
+                role: "radio",
+                "aria-checked": String(state.kind === kind),
+                "data-focus": `${form}:row:${kind}`,
+                onclick: () => pick(kind),
+              },
+              picture(kind, 34),
+              element("b", {}, nameOf(kind)),
+              element("i", {}, categoryOf(kind).names[state.language]),
+            ),
+          ),
+        );
+      }
+
+      const categoryButton = (category, form, content, attributes = {}) =>
+        element(
+          "button",
+          {
+            role: "radio",
+            "aria-checked": String(state.category === category.id),
+            "data-focus": `${form}:category:${category.id}`,
+            onclick: () => {
+              state.category = category.id;
+              render();
+            },
+            ...attributes,
+          },
+          content,
+        );
+
+      /** Figura de cada categoria na forma B. */
+      const TAB_PICTURE = { nature: "tree", farm: "wheat", home: "roundTable", city: "fountain", travel: "cart", dungeon: "cage", battle: "shield" };
+
+      function navigation(form) {
+        const open = CATEGORIES.find((category) => category.id === state.category);
+        if (form === "botoes")
+          return [
+            radioGroup(
+              { class: "chips", "aria-label": say("category") },
+              1,
+              CATEGORIES.map((category) => categoryButton(category, form, category.names[state.language])),
+            ),
+            objectGrid(open.kinds, form),
+          ];
+        if (form === "abas")
+          return [
+            radioGroup(
+              { class: "icon-tabs", "aria-label": say("category") },
+              1,
+              CATEGORIES.map((category) =>
+                categoryButton(category, form, picture(TAB_PICTURE[category.id], 32), {
+                  "aria-label": category.names[state.language],
+                  title: category.names[state.language],
+                }),
+              ),
+            ),
+            element("div", { class: "tab-name" }, open.names[state.language]),
+            objectGrid(open.kinds, form),
+          ];
+        const sections = CATEGORIES.flatMap((category) => {
+          const expanded = category.id === state.category;
+          const title = element(
+            "button",
+            {
+              class: "section-title",
+              "aria-expanded": String(expanded),
+              "data-focus": `${form}:section:${category.id}`,
+              onclick: () => {
+                state.category = category.id;
+                render();
+              },
+            },
+            expanded ? "▾" : "▸",
+            category.names[state.language],
+            element("i", {}, String(category.kinds.length)),
+          );
+          const grid = expanded ? objectGrid(category.kinds, form) : null;
+          grid?.classList.remove("steady");
+          return grid ? [title, grid] : [title];
+        });
+        return [element("div", { class: "sections" }, ...sections)];
+      }
+
+      /** Some com um objeto do mapa selecionado: o lugar vai para as opções dele, e o painel continua sem rolar. */
+      function recentRow(form) {
+        return element(
+          "div",
+          {},
+          element("div", { class: "small-title" }, say("recent")),
+          radioGroup(
+            { class: "grid", "aria-label": say("recent") },
+            6,
+            state.recent.slice(0, 6).map((kind) => cell(kind, 40, form, "recent")),
+          ),
+        );
+      }
+
+      function panel(form) {
+        const today = form === "hoje";
+        const searching = !today && state.query.trim() !== "";
+        const middle = today
+          ? [
+              radioGroup(
+                { class: "grid today", "aria-label": say("title") },
+                6,
+                KINDS.map((kind) => cell(kind, 34, form, "grid")),
+              ),
+            ]
+          : [
+              searchField(form),
+              ...(searching ? [results(form)] : [...navigation(form), ...(state.showRecent && !state.onMap ? [recentRow(form)] : [])]),
+            ];
+        const chosen = today ? null : element("div", { class: "chosen", "aria-live": "polite" }, `${say("chosen")} `, element("b", {}, nameOf(state.kind)));
+        const onMap = state.onMap
+          ? element(
+              "div",
+              { class: "selected-tools" },
+              element("b", {}, NAMES.barrel[state.language]),
+              ...["Variar", "Abaixo dos tokens", "Acima dos tokens"].map((text) => element("span", { class: "fake-button" }, text)),
+              "☑ Atrapalha a visão",
+              "Tamanho",
+              element("hr"),
+              element("span", {}, "Apagar"),
+            )
+          : null;
+        return element(
+          "section",
+          { class: "panel", "aria-label": say("title") },
+          element("header", {}, element("h2", {}, say("title")), element("span", {}, "✕")),
+          element(
+            "div",
+            { class: "body", "data-scroll": form },
+            element(
+              "div",
+              { class: "stack" },
+              element("div", { class: "modes" }, ...say("modes").map((text) => element("span", {}, text))),
+              ...middle,
+              chosen,
+              onMap,
+              element("div", { class: "foot" }, element("span", {}, say("hint")), element("span", { class: "fake-button" }, say("undo"))),
+            ),
+          ),
+        );
+      }
+
+      function screenOf(form) {
+        return element(
+          "div",
+          { class: "screen" },
+          element("div", { class: "top" }, element("h1", {}, "Jamal's Tabletop")),
+          Object.assign(element("div", { class: "column" }), { style: "left:0" }),
+          element("div", { class: "map" }),
+          Object.assign(element("div", { class: "column" }), { style: "right:0" }),
+          element("div", { class: "rail" }),
+          element("div", { class: "place" }, panel(form)),
+        );
+      }
+
+      function catalog() {
+        return element(
+          "div",
+          { class: "catalog" },
+          ...CATEGORIES.map((category) =>
+            element(
+              "section",
+              {},
+              element("h2", {}, `${category.names[state.language]} (${category.kinds.length})`),
+              element(
+                "div",
+                { class: "items" },
+                ...category.kinds.map((kind) => element("div", { class: "item" }, picture(kind, 56), nameOf(kind))),
+              ),
+            ),
+          ),
+        );
+      }
+
+      function choices(list, current, choose) {
+        return element(
+          "div",
+          { class: "choices" },
+          ...list.map(({ id, name }) =>
+            element(
+              "button",
+              {
+                "aria-pressed": String(current === id),
+                "data-focus": `bar:${id}`,
+                onclick: () => {
+                  choose(id);
+                  render();
+                },
+              },
+              name,
+            ),
+          ),
+        );
+      }
+
+      function toggle(text, key) {
+        const box = element("input", {
+          type: "checkbox",
+          "data-focus": `bar:${key}`,
+          onchange: () => {
+            state[key] = box.checked;
+            render();
+          },
+        });
+        box.checked = state[key];
+        return element("label", {}, box, text);
+      }
+
+      function render() {
+        const focused = document.activeElement?.getAttribute?.("data-focus");
+        const caret = document.activeElement?.selectionStart;
+        const scrolls = new Map([...document.querySelectorAll("[data-scroll]")].map((node) => [node.dataset.scroll, node.scrollTop]));
+        const oneForm = state.view === "minima" || state.view === "celular";
+        document.getElementById("bar").replaceChildren(
+          element("h1", {}, "Objetos por categoria"),
+          choices(VIEWS, state.view, (id) => (state.view = id)),
+          ...(oneForm ? [choices(FORMS.map((form) => ({ id: form.id, name: form.name.split(" (")[0] })), state.form, (id) => (state.form = id))] : []),
+          choices(
+            LANGUAGES.map((id) => ({ id, name: id.toUpperCase() })),
+            LANGUAGES[state.language],
+            (id) => (state.language = LANGUAGES.indexOf(id)),
+          ),
+          toggle("Usados há pouco", "showRecent"),
+          toggle("Objeto do mapa selecionado", "onMap"),
+        );
+        const main = document.getElementById("main");
+        if (state.view === "lado")
+          main.replaceChildren(
+            element(
+              "div",
+              { class: "side" },
+              ...FORMS.map((form) =>
+                element(
+                  "figure",
+                  {},
+                  element("figcaption", {}, element("h2", {}, form.name), form.about),
+                  element("div", { class: "slot" }, panel(form.id)),
+                ),
+              ),
+            ),
+          );
+        else if (state.view === "minima") main.replaceChildren(screenOf(state.form));
+        else if (state.view === "celular") {
+          // O mestre no celular usa a tela de computador (1024 × 640), que rola: aqui, já rolada até o painel.
+          const phone = element("div", { class: "phone touch", tabindex: "0" }, screenOf(state.form));
+          main.replaceChildren(phone);
+          phone.scrollLeft = 316;
+        } else main.replaceChildren(catalog());
+        for (const node of document.querySelectorAll("[data-scroll]")) node.scrollTop = scrolls.get(node.dataset.scroll) ?? 0;
+        if (!focused) return;
+        // Pelas setas o foco segue o escolhido: ele é o botão marcado do mesmo grupo.
+        const next = document.querySelector(`[data-focus="${focused}"]`);
+        const group = next?.closest('[role="radiogroup"]');
+        const target = group?.querySelector('[aria-checked="true"]') ?? next;
+        target?.focus({ preventScroll: false });
+        if (typeof caret === "number" && target?.type === "text") target.setSelectionRange(caret, caret);
+      }
+
+      const placed = CATEGORIES.flatMap((category) => category.kinds);
+      const wrong = KINDS.filter((kind) => placed.filter((other) => other === kind).length !== 1);
+      if (wrong.length > 0 || placed.length !== KINDS.length) throw new Error(`Objeto sem categoria ou repetido: ${wrong.join(", ")}`);
+      render();
+    </script>
+  </body>
+</html>

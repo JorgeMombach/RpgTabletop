@@ -1,15 +1,19 @@
 import { PROP_KINDS, type PropKind } from "@rpg/shared";
-import { NO_UNROLL } from "../ground/glKit";
+import { NO_UNROLL } from "../ground/noUnroll";
 import { HEIGHT_CODE } from "../ground/heightCode";
 import { isUpright, PROP_EXTENT, SLOT_REACH, slotClassOf, UPRIGHT_KINDS, type UprightKind } from "./propLayout";
 import { PROP_MATERIAL_GLSL, PROP_SHAPE_LIBRARY } from "./propShapes";
+import { PROP_SHAPES_CITY } from "./propShapesCity";
+import { PROP_SHAPES_DESERT } from "./propShapesDesert";
+import { PROP_SHAPES_FARM } from "./propShapesFarm";
+import { PROP_SHAPES_GATES } from "./propShapesGates";
 import { PROP_SHAPE_HELPERS_2_18, PROP_SHAPES_LOT_A, PROP_SHAPES_LOT_B } from "./propShapesNew";
 import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_KITCHEN } from "./propShapesTavern";
 
 /**
  * Objetos na placa de vídeo (docs/design/objetos.md), portados da página aprovada (`docs/design/objetos-teste.html`).
  *
- * - **Assar** (`propBakeFragment`): a forma de um tipo com uma semente, uma vez, num lugar do atlas. Duas saídas:
+ * - **Assar** (`propBakeFragment`): a forma de um tipo com uma semente, uma vez, num lugar do atlas. Duas texturas:
  *   forma (R = distância até a borda de fora, G = altura, B = distância até a borda da parte de cima, A = material e
  *   tom) e inclinação (RG = normal xy).
  * - **Desenhar** (`PROP_DRAW_VERTEX` / `PROP_DRAW_FRAGMENT`): um retângulo por objeto lê o atlas, aplica o vento,
@@ -20,7 +24,8 @@ import { PROP_SHAPE_HELPERS_TAVERN, PROP_SHAPES_TAVERN_HALL, PROP_SHAPES_TAVERN_
 /** Materiais dos seis primeiros tipos (o número vai nos 4 bits de cima do canal A; a lista toda em propShapes.ts). */
 export const PROP_MATERIALS = { leaves: 0, needles: 1, stone: 3, wood: 4, darkWood: 5, iron: 6, cloth: 7 } as const;
 
-const NOISE = `
+/** Ruídos das formas e do desenho (dos objetos e do navio). */
+export const PROP_NOISE = `
 const float TAU = 6.2831853;
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec2 hash22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
@@ -244,6 +249,27 @@ const SHAPE_CALL: Partial<Record<PropKind, string>> = {
   kitchenStove: "kitchenStove(q, seed)",
   kitchenTable: "kitchenTable(q, seed)",
   tableware: "tableware(q, seed)",
+  // 2.20 (B-68), deserto (propShapesDesert.ts)
+  cactus: "cactus(q, seed)",
+  dryBush: "dryBush(q, seed)",
+  carcass: "carcass(q, seed)",
+  // 2.20 (B-68), fazenda (propShapesFarm.ts)
+  wheat: "wheat(q, seed)",
+  corn: "corn(q, seed)",
+  vegetables: "vegetables(q, seed)",
+  haystack: "haystack(q, seed)",
+  hayBales: "hayBales(q, seed)",
+  trough: "trough(q, seed)",
+  scarecrow: "scarecrow(q, seed)",
+  // 2.20 (B-68), portões da cidade (propShapesGates.ts)
+  marketStall: "marketStall(q, seed)",
+  banner: "banner(q, seed)",
+  weaponRack: "weaponRack(q, seed)",
+  ballista: "ballista(q, seed)",
+  pillory: "pillory(q, seed)",
+  // 2.20 (B-68), cidade (propShapesCity.ts)
+  fountain: "fountain(q, seed)",
+  clothesline: "clothesline(q, seed)",
 };
 
 /** Tipos de cada lote da 2.18: só os programas deles levam as formas novas (os de antes compilam como antes). */
@@ -265,7 +291,19 @@ const LOT_B: ReadonlySet<PropKind> = new Set<PropKind>([
 /** Mobília de taverna (B-49): o salão e as paredes e cozinha (cada lote só nos programas dele). */
 const LOT_HALL: ReadonlySet<PropKind> = new Set<PropKind>(["counter", "bench", "stool", "longTable", "roundTable", "tableware"]);
 const LOT_KITCHEN: ReadonlySet<PropKind> = new Set<PropKind>(["bottleShelf", "aleCask", "fireplace", "kitchenStove", "kitchenTable"]);
+/** Deserto (B-68). */
+const LOT_DESERT: ReadonlySet<PropKind> = new Set<PropKind>(["cactus", "dryBush", "carcass"]);
+/** Fazenda (B-68). */
+const LOT_FARM: ReadonlySet<PropKind> = new Set<PropKind>(["wheat", "corn", "vegetables", "haystack", "hayBales", "trough", "scarecrow"]);
+/** Portões da cidade (B-68). */
+const LOT_GATES: ReadonlySet<PropKind> = new Set<PropKind>(["marketStall", "banner", "weaponRack", "ballista", "pillory"]);
+/** Cidade (B-68). */
+const LOT_CITY: ReadonlySet<PropKind> = new Set<PropKind>(["fountain", "clothesline"]);
 function newShapes(kind: PropKind): string {
+  if (LOT_CITY.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_CITY;
+  if (LOT_GATES.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_GATES;
+  if (LOT_FARM.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_FARM;
+  if (LOT_DESERT.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_DESERT;
   if (LOT_A.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_A;
   if (LOT_B.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPES_LOT_B;
   if (LOT_HALL.has(kind)) return PROP_SHAPE_HELPERS_2_18 + PROP_SHAPE_HELPERS_TAVERN + PROP_SHAPES_TAVERN_HALL;
@@ -298,6 +336,22 @@ const STANDING: Record<UprightKind, { top: number; base: number }> = {
   kitchenTable: { top: 1.55, base: 0 },
   // em cima do tampo (o do balcão é o mais alto); a subida é contada do chão, como nos móveis
   tableware: { top: 1.3, base: 0 },
+  // 2.20 (B-68)
+  cactus: { top: 1.85, base: 0 },
+  carcass: { top: 0.85, base: 0 },
+  wheat: { top: 1, base: 0 },
+  corn: { top: 1.6, base: 0 },
+  haystack: { top: 1.35, base: 0 },
+  hayBales: { top: 0.95, base: 0 },
+  trough: { top: 0.55, base: 0 },
+  scarecrow: { top: 1.8, base: 0 },
+  marketStall: { top: 1.45, base: 0 },
+  banner: { top: 2.6, base: 0 },
+  weaponRack: { top: 1.95, base: 0 },
+  ballista: { top: 0.95, base: 0 },
+  pillory: { top: 1.65, base: 0 },
+  fountain: { top: 1.9, base: 0 },
+  clothesline: { top: 1.65, base: 0 },
 };
 /** Alturas procuradas por ponto no preparo dos tipos em pé. */
 const STANDING_STEPS = 16;
@@ -310,6 +364,10 @@ export const FLOATING_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["rowboat
 /** Tipos que a placa já sabe desenhar. */
 export const SHAPED_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((kind) => SHAPE_CALL[kind] !== undefined));
 
+/** O que cada desenho do preparo escreve (o `uOutput` do programa). */
+export const BAKE_SHAPE = 0;
+export const BAKE_SLOPE = 1;
+
 /**
  * Programa que assa a forma de um tipo num lugar do atlas (triângulo da tela inteira, com o viewport no lugar).
  *
@@ -318,6 +376,10 @@ export const SHAPED_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((ki
  * anéis para o acabamento (B-28, `docs/design/objetos.md`, *Padrão de desenho*): a sombra de cantos (o que está mais
  * alto ao lado escurece o ponto; vai no canal B da inclinação) e o chanfro (perto da borda de cada parte a face vira
  * para fora, então a aresta do lado do sol acende). Custa só aqui, uma vez por objeto, nunca a cada quadro.
+ *
+ * Uma saída só, desenhada duas vezes: `uOutput` escolhe a textura (`BAKE_SHAPE` ou `BAKE_SLOPE`). Com as duas saídas
+ * num desenho, o Direct3D montava o programa de novo no primeiro uso de cada tipo, com a tela parada (a causa do B-45,
+ * em glKit.ts). A forma sai do primeiro ponto do laço, então o segundo desenho quase não custa.
  */
 export function propBakeFragment(kind: PropKind): string {
   const call = SHAPE_CALL[kind] ?? "Hit(-1.0, 0.0, 0, 0.0, 1.0)";
@@ -329,12 +391,12 @@ export function propBakeFragment(kind: PropKind): string {
   return `#version 300 es
 precision highp float;
 ${NO_UNROLL}
-layout(location = 0) out vec4 outShape;
-layout(location = 1) out vec4 outSlope;
+out vec4 outColor;
+uniform int uOutput;     // 0 = forma, 1 = inclinação
 uniform vec3 uSlot;      // canto (px do atlas) e lado do lugar
 uniform float uReach;    // meia largura do lugar, em casas do objeto
 uniform float uSeed;
-${NOISE}
+${PROP_NOISE}
 ${SHAPES}
 ${newShapes(kind)}
 Hit shapeAt(vec2 q) { float seed = uSeed; return ${call}; }
@@ -362,6 +424,8 @@ void main() {
     }
     if (k == 0) {
       o = part;
+      // a forma só usa este ponto
+      if (uOutput == ${BAKE_SHAPE}) break;
       // longe de tudo: só a distância importa
       if (o.sd < -0.3) ${stop}
     } else if (k == 1) { hx = part.h; ex = part.edge; }
@@ -373,6 +437,10 @@ void main() {
       float rise = (part.sd > 0.0 ? part.h : 0.0) - o.h;
       occlusion += clamp(rise / ringRadius * 0.5, 0.0, 1.0) * (ring < 6 ? 1.0 : 0.6);
     }
+  }
+  if (uOutput == ${BAKE_SHAPE}) {
+    outColor = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0), (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
+    return;
   }
   // degrau entre partes não vira parede (o contorno de dentro marca): a inclinação é limitada
   vec2 grad = vec2(hx - o.h, hy - o.h) / step;
@@ -387,9 +455,8 @@ void main() {
     ao = clamp(1.0 - 1.5 * clamp(occlusion / 9.6, 0.0, 1.0), 0.3, 1.0);
   }
   vec3 n = normalize(vec3(slope, 1.0));
-  outShape = vec4(clamp(0.5 + o.sd * 2.0, 0.0, 1.0), clamp(o.h / 4.0, 0.0, 1.0), clamp(o.edge * 4.0, 0.0, 1.0), (float(o.mat) * 16.0 + floor(clamp(o.tone, 0.0, 1.0) * 15.0 + 0.5)) / 255.0);
   // A: nos em pé, a altura da coluna em pé neste ponto do chão (/ 4), para o mapa de alturas; nos outros, 1
-  outSlope = vec4(n.xy * 0.5 + 0.5, ao, ${standing ? "clamp(standing / 4.0, 0.0, 1.0)" : "1.0"});
+  outColor = vec4(n.xy * 0.5 + 0.5, ao, ${standing ? "clamp(standing / 4.0, 0.0, 1.0)" : "1.0"});
 }
 `;
 }
@@ -440,14 +507,22 @@ export const PROP_EXTENTS = new Float32Array(PROP_KINDS.map((kind) => PROP_EXTEN
 const KIND_INDEX = (kind: PropKind) => PROP_KINDS.indexOf(kind);
 
 /** Vento nas plantas: quanto a leitura da forma anda (a copa inteira; no pinheiro e na palmeira, mais na ponta). */
-const PLANT_SWAY = [
-  `  if (kind == ${KIND_INDEX("tree")}) q -= sway * 0.07;`,
-  `  else if (kind == ${KIND_INDEX("bush")}) q -= sway * 0.04;`,
-  `  else if (kind == ${KIND_INDEX("pine")}) q -= sway * 0.1 * clamp(1.0 - length(q) / 1.2, 0.0, 1.0);`,
-  `  else if (kind == ${KIND_INDEX("palm")}) q -= sway * 0.08 * clamp(length(q) / 1.2, 0.0, 1.0);`,
-  `  else if (kind == ${KIND_INDEX("tallGrass")}) q -= sway * 0.12 * clamp(length(q) / 0.8, 0.0, 1.0);`,
-  `  else if (kind == ${KIND_INDEX("flowers")}) q -= sway * 0.03;`,
-].join("\n");
+const SWAY_AMOUNT: Partial<Record<PropKind, string>> = {
+  tree: "0.07",
+  bush: "0.04",
+  pine: "0.1 * clamp(1.0 - length(q) / 1.2, 0.0, 1.0)",
+  palm: "0.08 * clamp(length(q) / 1.2, 0.0, 1.0)",
+  tallGrass: "0.12 * clamp(length(q) / 0.8, 0.0, 1.0)",
+  flowers: "0.03",
+  // a faixa inteira, pouco: as vizinhas se encostam e a emenda não pode abrir
+  wheat: "0.035",
+  corn: "0.035",
+};
+
+/** Plantas que balançam com o vento (o chão pede quadros com elas na cena). */
+export const SWAYING_KINDS: ReadonlySet<PropKind> = new Set(PROP_KINDS.filter((kind) => SWAY_AMOUNT[kind] !== undefined));
+
+const PLANT_SWAY = [...SWAYING_KINDS].map((kind) => `  if (kind == ${KIND_INDEX(kind)}) q -= sway * ${SWAY_AMOUNT[kind]};`).join("\n");
 
 export const PROP_DRAW_FRAGMENT = `#version 300 es
 precision highp float;
@@ -475,7 +550,7 @@ uniform vec3 uLightDir;
 uniform float uLightAmount, uAmbientLum, uSunLum;
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
-${NOISE}
+${PROP_NOISE}
 ${PROP_MATERIAL_GLSL}
 const vec3 INK = vec3(0.03, 0.025, 0.02);
 ${UPRIGHT_GLSL}
@@ -622,6 +697,12 @@ vec3 albedo(int mat, int kind, float tone, vec2 q, vec2 world, float seed, vec3 
   }
   if (mat == M_BRICK) return vec3(0.6, 0.3, 0.2) * (0.78 + 0.35 * tone) * (0.85 + 0.25 * vnoise(q * 50.0 + seed));
   if (mat == M_WATER) {
+    // tons altos (WATER_*, propShapesCity.ts): a espuma e a água clara do chafariz; os outros, a água escura do poço
+    if (tone > 0.97) return vec3(0.96, 1.05, 1.06) * (0.86 + 0.2 * vnoise(q * 34.0 + seed));
+    if (tone > 0.9) {
+      float web = abs(fbm(q * 4.5 + seed) - fbm(q * 5.5 - seed));
+      return mix(vec3(0.13, 0.33, 0.37), vec3(0.2, 0.45, 0.47), fbm(q * 2.2 + seed)) + vec3(0.2, 0.28, 0.27) * (1.0 - smoothstep(0.0, 0.035, web));
+    }
     float ripple = vnoise(q * 16.0 + vec2(uTime * 0.25, uTime * 0.1)) * vnoise(q * 9.0 - vec2(uTime * 0.15, 0.0));
     float glint = smoothstep(0.42, 0.6, ripple);
     return vec3(0.04, 0.07, 0.09) + vec3(0.03, 0.06, 0.07) * (1.0 - length(q) * 2.0) + vec3(0.35, 0.45, 0.5) * glint * 0.35;
@@ -689,7 +770,10 @@ ${PLANT_SWAY}
   float inkWidth = 1.15 * (uCanvas.x / uScreen.x);
   float outer = 1.0 - smoothstep(inkWidth * 0.55, inkWidth * 1.25, px);
   float inner = shape.b < 0.999 ? (1.0 - smoothstep(inkWidth * 0.4, inkWidth * 1.1, edge * perLocal)) * 0.55 : 0.0;
-  color = mix(color, color * 0.18 + INK, max(outer, inner) * (mat == M_PAINT ? paintInk(tone) : 1.0));
+  float ink = max(outer, inner) * (mat == M_PAINT ? paintInk(tone) : 1.0);
+  // plantação: hastes de 1 a 2 pixels de longe; com o traço inteiro o campo ficava preto, então ele entra ao aproximar
+  if (kind == ${KIND_INDEX("wheat")} || kind == ${KIND_INDEX("corn")}) ink *= smoothstep(30.0, 110.0, perLocal);
+  color = mix(color, color * 0.18 + INK, ink);
   // sombra de cantos assada (canal B da inclinação)
   color *= relativeShade(n) * mix(1.0, slopeAo.b, 0.75);
   // brilho: aço, ouro, cobre e sangue molhado devolvem o sol

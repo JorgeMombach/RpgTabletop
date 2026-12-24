@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cachoeira</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .group b { margin-right: 4px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 3px 9px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  p { margin: 0 12px 8px; color: #a8987c; max-width: 1000px; }
+  #stage { position: relative; isolation: isolate; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: #3a2e26; cursor: grab; }
+  #stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="style"><b>Desenho</b></div>
+  <div class="group" id="light"><b>Luz</b></div>
+  <label><input type="checkbox" id="still"> Reduzir efeitos (parado)</label>
+  <div class="group" id="scene"><b>Cena</b></div>
+</header>
+<p><span id="info"></span> Roda do mouse: zoom. Arrastar: mover.</p>
+<div id="stage"></div>
+<script src="cachoeira-teste.js"></script>
+</body>
+</html>

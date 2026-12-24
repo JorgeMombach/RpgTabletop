@@ -7,9 +7,11 @@ import {
   IconBuildingBridge2,
   IconFlame,
   IconFrame,
+  IconHome,
   IconStairs,
   IconLayoutBoardSplit,
   IconMountain,
+  IconSailboat2,
   IconTexture,
   IconTree,
   IconWall,
@@ -19,6 +21,8 @@ import { useT, type MessageKey } from "../i18n";
 import { TOOL_KEYS } from "../palette/commandList";
 import { FloorOptions } from "../map/floor/FloorOptions";
 import { BridgeOptions } from "../map/bridge/BridgeOptions";
+import { HouseOptions } from "../map/house/HouseOptions";
+import { ShipOptions } from "../map/ship/ShipOptions";
 import { StairOptions } from "../map/stair/StairOptions";
 import { MapChestOptions } from "../map/MapChests";
 import { PropOptions } from "../map/MapProps";
@@ -45,6 +49,8 @@ export const BUILD_TOOLS = [
   "relief",
   "floor",
   "bridge",
+  "ship",
+  "house",
   "stair",
 ] as const satisfies readonly MapTool[];
 export type BuildTool = (typeof BUILD_TOOLS)[number];
@@ -60,6 +66,8 @@ const TOOLS: Record<BuildTool, { text: MessageKey; tip: MessageKey; icon: typeof
   relief: { text: "relief.tool", tip: "relief.toolTip", icon: IconMountain },
   floor: { text: "floor.tool", tip: "floor.toolTip", icon: IconLayoutBoardSplit },
   bridge: { text: "bridge.tool", tip: "bridge.toolTip", icon: IconBuildingBridge2 },
+  ship: { text: "ship.tool", tip: "ship.toolTip", icon: IconSailboat2 },
+  house: { text: "house.tool", tip: "house.toolTip", icon: IconHome },
   stair: { text: "stair.tool", tip: "stair.toolTip", icon: IconStairs },
 };
 
@@ -206,6 +214,8 @@ function BuildOptions({ tool, frameShown }: { tool: MapTool; frameShown: boolean
   const torchCount = useApp((s) => s.state?.battle.torches.length ?? 0);
   const selectedProp = useApp((s) => s.state?.battle.props.find((p) => p.id === s.selectedPropId) ?? null);
   const selectedBridge = useApp((s) => s.state?.battle.bridges.find((bridge) => bridge.id === s.selectedBridgeId) ?? null);
+  const selectedHouse = useApp((s) => s.state?.battle.houses.find((house) => house.id === s.selectedHouseId) ?? null);
+  const selectedShip = useApp((s) => s.state?.battle.ships.find((ship) => ship.id === s.selectedShipId) ?? null);
   const selectedStair = useApp((s) => s.state?.battle.stairs.find((stair) => stair.id === s.selectedStairId) ?? null);
   return (
     <>
@@ -218,6 +228,8 @@ function BuildOptions({ tool, frameShown }: { tool: MapTool; frameShown: boolean
       {tool === "relief" && <ReliefOptions />}
       {tool === "floor" && <FloorOptions />}
       {tool === "bridge" && <BridgeOptions selected={selectedBridge} />}
+      {tool === "ship" && <ShipOptions selected={selectedShip} />}
+      {tool === "house" && <HouseOptions selected={selectedHouse} />}
       {tool === "stair" && <StairOptions selected={selectedStair} />}
       {frameShown && <FrameOptions />}
     </>

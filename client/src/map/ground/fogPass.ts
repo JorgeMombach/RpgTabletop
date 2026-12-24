@@ -1,13 +1,13 @@
-import type { GridKind, Segment } from "@rpg/shared";
+import type { GridKind, Segment, SightVolumes } from "@rpg/shared";
 import { createTexture, linkProgram, uniformOf, useVertices, vertexBuffer, type GroundView, type Program } from "./glKit";
-import { fogCellTriangles, fogNoiseData, fogSightTriangles, type FogRows, type FogViewer } from "./fogGeometry";
+import { fogCellTriangles, fogNoiseData, fogRoofTriangles, fogSightTriangles, type FogRows, type FogViewer } from "./fogGeometry";
 import { FOG_FRAGMENT, FOG_MASK_FRAGMENT, FOG_MASK_VERTEX, FOG_MODE } from "./fogShader";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
 /**
  * Névoa na placa de vídeo (docs/design/nevoa.md). Duas máscaras na metade da tela, refeitas só quando a visão ou a
  * tela mudam: as casas (R agora, G explorado, B revelado, com a pincelada "cobrir" apagada) e a linha de visão (R o
- * leque parado nas paredes, G o círculo sem paredes). A cada quadro, a fumaça, o véu cinza do explorado e as copas.
+ * leque parado nas paredes, com os telhados inteiros, G o círculo sem paredes). A cada quadro, a fumaça, o véu cinza do explorado e as copas.
  */
 
 /** O que a névoa desenha: as casas que chegaram do servidor, quem vê e o que para a visão. */
@@ -22,6 +22,8 @@ export interface FogInput {
   far: FogViewer[];
   lights: FogViewer[];
   blockers: Segment[];
+  /** Casas de telhado e objetos que tapam a visão. */
+  volumes: SightVolumes;
   kind: GridKind | undefined;
   vision: boolean;
   look: "dark" | "mist";
@@ -54,6 +56,7 @@ export class FogPass {
     revealed: Triangles;
     cover: Triangles;
     walled: Triangles;
+    roofs: Triangles;
     open: Triangles;
     far: Triangles;
     lit: Triangles;
@@ -91,10 +94,11 @@ export class FogPass {
       explored: this.upload(fogCellTriangles(input.explored, input.kind)),
       revealed: this.upload(fogCellTriangles(input.revealed, input.kind)),
       cover: this.upload(fogCellTriangles(input.cover, input.kind)),
-      walled: this.upload(fogSightTriangles(viewers, input.blockers)),
+      walled: this.upload(fogSightTriangles(viewers, input.blockers, input.volumes)),
+      roofs: this.upload(input.vision ? fogRoofTriangles(input.volumes) : new Float32Array()),
       open: this.upload(fogSightTriangles(viewers, [])),
-      far: this.upload(fogSightTriangles(input.vision ? input.far : [], input.blockers)),
-      lit: this.upload(fogSightTriangles(input.vision ? input.lights : [], input.blockers)),
+      far: this.upload(fogSightTriangles(input.vision ? input.far : [], input.blockers, input.volumes)),
+      lit: this.upload(fogSightTriangles(input.vision ? input.lights : [], input.blockers, input.volumes)),
     };
   }
 
@@ -204,6 +208,7 @@ export class FogPass {
     // leque longo de quem vê (B) e a área acesa (A); vale onde os dois se cruzam
     this.drawInto(this.sightMask, maskWidth, maskHeight, [
       [shapes.walled, [true, false, false, false], 1],
+      [shapes.roofs, [true, false, false, false], 1],
       [shapes.open, [false, true, false, false], 1],
       [shapes.far, [false, false, true, false], 1],
       [shapes.lit, [false, false, false, true], 1],

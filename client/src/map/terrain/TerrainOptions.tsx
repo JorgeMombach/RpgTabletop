@@ -4,26 +4,12 @@ import { isWaterTerrain, LIMITS, TERRAINS, type TerrainId } from "@rpg/shared";
 import { memo } from "react";
 import { act } from "../../actions";
 import { confirmAction } from "../../confirm";
-import { useT, type MessageKey } from "../../i18n";
+import { useT } from "../../i18n";
 import { useApp } from "../../store";
 import { undo, useMapUndo } from "../mapHistory";
 import { GroundSwatch } from "../GroundSwatch";
 import { TERRAIN_ART } from "./terrainArt";
-
-const TERRAIN_LABEL: Record<TerrainId, MessageKey> = {
-  grass: "terrain.grass",
-  grassDry: "terrain.grassDry",
-  dirt: "terrain.dirt",
-  dirtDark: "terrain.dirtDark",
-  stone: "terrain.stone",
-  stoneLight: "terrain.stoneLight",
-  sand: "terrain.sand",
-  water: "terrain.water",
-  waterDark: "terrain.waterDark",
-  packedEarth: "terrain.packedEarth",
-  snow: "terrain.snow",
-  sea: "terrain.sea",
-};
+import { TERRAIN_LABEL } from "./terrainLabels";
 
 /**
  * Opções da ferramenta Terreno (mestre, criação de mapa): a amostra de cada terreno (o desenho da placa de vídeo;
@@ -32,6 +18,11 @@ const TERRAIN_LABEL: Record<TerrainId, MessageKey> = {
 /** Retângulo de água não faz sentido: com água, água escura ou mar, só o pincel (B-43). */
 export function rectAllowed(terrain: TerrainId | "erase" | "current" | "currentErase"): boolean {
   return !isWaterTerrain(terrain);
+}
+
+/** Escolhe o terreno do pincel (o botão do painel e a busca Ctrl+K); água só vai com o pincel. */
+export function pickTerrain(terrain: TerrainId) {
+  useApp.setState((s) => ({ terrainBrush: { ...s.terrainBrush, terrain, ...(!rectAllowed(terrain) && { shape: "brush" as const }) } }));
 }
 
 /**
@@ -77,7 +68,7 @@ export const TerrainOptions = memo(function TerrainOptions() {
                 role="radio"
                 aria-checked={active}
                 aria-label={t(TERRAIN_LABEL[terrain])}
-                onClick={() => setBrush(rectAllowed(terrain) ? { terrain } : { terrain, shape: "brush" })}
+                onClick={() => pickTerrain(terrain)}
               >
                 <GroundSwatch
                   sample={{ kind: "terrain", id: terrain }}

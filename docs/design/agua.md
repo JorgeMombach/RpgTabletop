@@ -29,10 +29,12 @@ A animação é a prioridade. Pode pesar mais na placa de vídeo; o dono liberou
 ## Fora do escopo
 
 - Relevo (morros, buracos, penhascos): parte própria. Aqui só a água cria a baixada; o código deixa a altura pronta para o relevo somar.
-- Cachoeiras, pontes automáticas, rio que nasce da borda do mapa com efeito especial, velocidade por linha.
+- Pontes automáticas, rio que nasce da borda do mapa com efeito especial, velocidade por linha.
 - Água como regra de jogo (afogar, nadar, terreno difícil) — ADR-06.
 - Reflexo de tokens e objetos na água, ondas quando um token anda na água.
 - Trocar o motor do mapa inteiro para WebGL (abordagem C abaixo): previsto para o futuro, não agora.
+
+Cachoeira ficou de fora deste desenho e veio depois, no B-79: [cachoeira.md](cachoeira.md).
 
 ## Para não fazer (falharia mesmo funcionando)
 

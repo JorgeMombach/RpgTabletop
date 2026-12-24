@@ -119,6 +119,8 @@ export const COMMANDS = [
   },
   { id: "tool.floor", label: "floor.tool", group: "tools", keys: k("K"), gm: true, tool: "floor", covers: ["floor:paint", "floor:restore", "floor:clear"] },
   { id: "tool.bridge", label: "bridge.tool", group: "tools", keys: k("U"), gm: true, tool: "bridge", covers: ["bridge:add", "bridge:update", "bridge:remove"] },
+  { id: "tool.ship", label: "ship.tool", group: "tools", keys: k("I"), gm: true, tool: "ship", covers: ["ship:add", "ship:update", "ship:remove"] },
+  { id: "tool.house", label: "house.tool", group: "tools", keys: k("Z"), gm: true, tool: "house", covers: ["house:add", "house:update", "house:remove"] },
   { id: "tool.stair", label: "stair.tool", group: "tools", keys: k("Y"), gm: true, tool: "stair", covers: ["stair:add", "stair:update", "stair:remove"] },
   {
     id: "tool.fog",
@@ -131,6 +133,8 @@ export const COMMANDS = [
   },
   { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true, covers: ["battle:grid"] },
   { id: "tool.generateScene", label: "sceneGen.title", group: "tools", gm: true, covers: ["scene:generate"] },
+  { id: "tool.generateWorld", label: "worldGen.title", group: "tools", gm: true, covers: ["world:generate"] },
+  { id: "tool.importWorld", label: "worldGen.importTitle", group: "tools", gm: true, covers: ["world:import"] },
   // Construir não é painel (B-32): abre a barra de ferramentas na borda do mapa.
   { id: "tool.buildBar", label: "build.title", group: "tools", gm: true },
   { id: "tool.areaTurn", label: "keys.areaTurn", group: "tools", keys: k("Q", "E"), hintOnly: true },
@@ -158,7 +162,14 @@ export const COMMANDS = [
   { id: "general.undo", label: "keys.undoWall", group: "general", keys: k("Ctrl", "&", "Z"), hintOnly: true },
   { id: "general.escape", label: "keys.escape", group: "general", keys: k("Esc"), hintOnly: true },
   { id: "general.settings", label: "settings.title", group: "general", covers: ["rules:set", "roll:outside", "loot:seconds"] },
+  { id: "general.connectAi", label: "ai.title", group: "general", gm: true },
   { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
+  {
+    id: "general.worldMap",
+    label: "worldMap.title",
+    group: "general",
+    covers: ["world:share", "world:style", "world:put", "world:remove", "world:rename", "world:image", "world:delete"],
+  },
   { id: "general.pause", label: "cmd.pause", group: "general", gm: true, covers: ["pause:set"] },
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
   { id: "general.modePrepare", label: "cmd.modePrepare", group: "general", gm: true },

@@ -22,6 +22,8 @@ import { mapTorchHandlers } from "./mapTorches";
 import { chestHandlers } from "./chests";
 import { propHandlers } from "./props";
 import { bridgeHandlers } from "./bridges";
+import { houseHandlers } from "./houses";
+import { shipHandlers } from "./ships";
 import { stairHandlers } from "./stairs";
 import { weatherHandlers } from "./weather";
 import { tableHandlers } from "./tables";
@@ -30,6 +32,7 @@ import { journalHandlers } from "./journal";
 import { floorHandlers } from "./floor";
 import { reliefHandlers } from "./relief";
 import { terrainHandlers } from "./terrain";
+import { worldHandlers } from "./world";
 
 export const handlers: HandlerMap = {
   ...terrainHandlers,
@@ -53,6 +56,8 @@ export const handlers: HandlerMap = {
   ...chestHandlers,
   ...propHandlers,
   ...bridgeHandlers,
+  ...shipHandlers,
+  ...houseHandlers,
   ...stairHandlers,
   ...ruleHandlers,
   ...soundHandlers,
@@ -63,4 +68,5 @@ export const handlers: HandlerMap = {
   ...tableHandlers,
   ...clockHandlers,
   ...journalHandlers,
+  ...worldHandlers,
 };

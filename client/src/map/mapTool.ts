@@ -16,4 +16,6 @@ export type MapTool =
   | "relief"
   | "floor"
   | "bridge"
+  | "ship"
+  | "house"
   | "stair";

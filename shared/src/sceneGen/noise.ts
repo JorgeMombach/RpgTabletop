@@ -21,10 +21,14 @@ function ease(fraction: number): number {
   return fraction * fraction * (3 - 2 * fraction);
 }
 
-export function createNoise(seed: number): Noise {
+/** Os valores da grade inteira do ruído, em [0, 1): o gerador de mundo os lê em linha, para o mapa todo de uma vez. */
+export function createLattice(seed: number): (latticeX: number, latticeY: number) => number {
   const seedMix = scramble(seed ^ 0x9e3779b9);
-  const latticeValue = (latticeX: number, latticeY: number): number =>
-    scramble(seedMix ^ Math.imul(latticeX | 0, 0x27d4eb2d) ^ Math.imul(latticeY | 0, 0x165667b1)) / 4294967296;
+  return (latticeX, latticeY) => scramble(seedMix ^ Math.imul(latticeX | 0, 0x27d4eb2d) ^ Math.imul(latticeY | 0, 0x165667b1)) / 4294967296;
+}
+
+export function createNoise(seed: number): Noise {
+  const latticeValue = createLattice(seed);
   return (x, y) => {
     const left = Math.floor(x);
     const top = Math.floor(y);
@@ -37,7 +41,7 @@ export function createNoise(seed: number): Noise {
 }
 
 /** Deslocamento de cada oitava, para os pontos da grade das oitavas não coincidirem na origem. */
-const OCTAVE_SHIFT = 17.31;
+export const OCTAVE_SHIFT = 17.31;
 
 /**
  * Soma de oitavas (cada uma com o dobro da frequência e metade da força), normalizada para [0, 1]: manchas grandes

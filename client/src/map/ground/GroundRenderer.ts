@@ -11,6 +11,9 @@ import {
   type Bridge,
   type BridgeKind,
   type MapProp,
+  type House,
+  type Ship,
+  type ShipKind,
   type PropKind,
   type FloorChunks,
   type Stair,
@@ -41,6 +44,7 @@ import {
 import { BLIT_FRAGMENT, FULLSCREEN_VERTEX, terrainLayerFragment, WET_FRAGMENT } from "./terrainShader";
 import { LightPass, type LightingInput } from "./lightPass";
 import { TorchPass } from "./torchPass";
+import { stripRows } from "./paintStrips";
 import { ReliefPass } from "./reliefPass";
 import type { ReliefWindow } from "./reliefTypes";
 import { faceLight, SCENE_LIGHT, type SceneLight } from "./sceneLight";
@@ -49,8 +53,13 @@ import { FloorPass } from "./floorPass";
 import { BridgePass } from "./bridgePass";
 import { StairPass } from "./stairPass";
 import { WallPass } from "./wallPass";
+import { FallPass } from "./fallPass";
 import { WaterPass } from "./waterPass";
 import { PropPass } from "../props/propPass";
+import type { HouseLook } from "../house/houseLayout";
+import { HousePass, type HouseArt } from "../house/housePass";
+import type { ShipLook } from "../ship/shipLayout";
+import { ShipPass, type ShipArt } from "../ship/shipPass";
 import { HeightPass, LEVEL_HEIGHT, type StructureHeights } from "./heightPass";
 import { FogPass, type FogInput } from "./fogPass";
 import { EffectPass } from "../effects/effectPass";
@@ -62,7 +71,7 @@ import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
 import type { PropDetailImage } from "../props/propDetails";
 import type { PropDrag } from "../props/propLayout";
-import type { WaterGpuField } from "./waterTypes";
+import type { FallGpuField, WaterGpuField } from "./waterTypes";
 import { addCount, groundDiagnostics } from "./groundDiagnostics";
 import { BAND_OF, GROUND_BANDS, GROUND_OUTPUTS, type BandFrame, type GroundBand, type GroundOutput } from "./groundBands";
 
@@ -109,6 +118,29 @@ export type GroundSample =
 /** O terreno pintado não cabe nas texturas deste aparelho: quem usa o chão volta ao desenho de antes. */
 export class TerrainTooLarge extends Error {}
 
+/** As camadas do chão que só mudam com a visão ou com a cena, do tamanho do desenho. */
+interface GroundLayers {
+  width: number;
+  height: number;
+  terrain: WebGLTexture;
+  floor: WebGLTexture;
+  relief: WebGLTexture;
+  bridge: WebGLTexture;
+  deck: WebGLTexture;
+}
+
+/** Tamanho do desenho (pixels do aparelho) de uma visão. */
+function drawSizeOf(view: GroundView): { width: number; height: number } {
+  const ratio = Math.min(view.pixelRatio, MAX_PIXEL_RATIO);
+  return { width: Math.max(1, Math.round(view.width * ratio)), height: Math.max(1, Math.round(view.height * ratio)) };
+}
+
+/** De que visão são as camadas. O tamanho em pixels do aparelho entra: mudando a densidade, tudo é refeito. */
+function layersState(view: GroundView, waterDraft: boolean): string {
+  const { width, height } = drawSizeOf(view);
+  return [view.offsetX, view.offsetY, view.cellPx, view.stageX, view.stageY, view.scale, view.width, view.height, width, height, waterDraft].join("|");
+}
+
 export class GroundRenderer {
   private readonly gl: WebGL2RenderingContext;
   /** Um programa por terreno (docs/design/relevo.md, etapa 3), compilados em paralelo. */
@@ -116,6 +148,7 @@ export class GroundRenderer {
   private readonly blit: Program;
   private readonly triangle: WebGLBuffer;
   private readonly water: WaterPass;
+  private readonly falls: FallPass;
   private readonly light: LightPass;
   /** Fontes de luz fixas (docs/design/luzes.md): corpo e chama de cada modelo. */
   private readonly torchPass: TorchPass;
@@ -132,11 +165,24 @@ export class GroundRenderer {
    * sendo desenhada, e o desenho é recusado.
    */
   private readonly blank: WebGLTexture;
+  /** As camadas do chão do último desenho; os passos as leem por `gl_FragCoord`, no tamanho dele. */
+  private layers: GroundLayers | null = null;
+  /** O outro jogo de camadas: a visão seguinte é preparada nele, em faixas, com o atual ainda na tela (`prepareView`). */
+  private spareLayers: GroundLayers | null = null;
+  /** A visão em preparo no outro jogo e quantas faixas dela já saíram. */
+  private prepared: { state: string; revision: number; strip: number; strips: number } | null = null;
+  /** Sobe a cada camada refeita: o que foi preparado antes disso não vale mais. */
+  private layersRevision = 0;
   /** Camada dos pisos, guardada como o terreno (refeita com ele). */
-  private floorImage: WebGLTexture | null = null;
+  private get floorImage() {
+    return this.layers?.floor ?? null;
+  }
   /** Pontes (docs/design/pontes.md): por cima da camada do relevo (passam sobre o penhasco), por baixo das paredes. */
   private readonly bridges: BridgePass;
   private readonly stairs: StairPass;
+  /** Navios (docs/design/navio.md): o casco embaixo das pontes, na camada delas; a mastreação por cima dos objetos de baixo. */
+  private readonly ships: ShipPass;
+  private readonly houses: HousePass;
   /** Objetos (docs/design/objetos.md): formas num atlas, desenhados nas duas saídas de objetos. */
   private readonly props: PropPass;
   /** Mapa de alturas (docs/design/sombras.md): objetos e tokens, refeito a cada desenho da luz. */
@@ -154,12 +200,17 @@ export class GroundRenderer {
   /** A visão e o tamanho do último desenho completo (o grid é desenhado nela; os desenhos parciais não a mudam). */
   private groundDrawn: { view: GroundView; width: number; height: number } | null = null;
   /** Camada das pontes, guardada como a do piso (refeita com o terreno). */
-  private bridgeImage: WebGLTexture | null = null;
+  private get bridgeImage() {
+    return this.layers?.bridge ?? null;
+  }
   /**
    * Máscara do tabuleiro e das cabeceiras das pontes (sai junto com elas, segunda saída do mesmo desenho): os objetos
-   * de baixo (pedras, troncos, barris…) somem embaixo dela; os marcados "Acima dos tokens" continuam por cima.
+   * de baixo (pedras, troncos, barris…) somem embaixo dela (pelo alfa); os marcados "Acima dos tokens" continuam por
+   * cima. O R marca também o casco dos navios e o G, as tábuas dele (onde o clima pousa), sem esconder os objetos.
    */
-  private deckMask: WebGLTexture | null = null;
+  private get deckMask() {
+    return this.layers?.deck ?? null;
+  }
   /** Sobe a cada desenho das pontes: os objetos são refeitos com a máscara nova. */
   private bridgesDrawn = 0;
   /** Relevo (docs/design/relevo.md): campos e sombra guardados por pedaço; o desenho lê (Tarefa 6). */
@@ -187,17 +238,21 @@ export class GroundRenderer {
   private wallsVersion = 0;
   private wallsDrawn = "";
   private readonly terrainFramebuffer: WebGLFramebuffer | null;
-  private terrainImage: WebGLTexture | null = null;
+  private get terrainImage() {
+    return this.layers?.terrain ?? null;
+  }
   /** Camada do relevo (rocha e luz das encostas), guardada como o terreno e posta por cima da água. */
-  private reliefImage: WebGLTexture | null = null;
+  private get reliefImage() {
+    return this.layers?.relief ?? null;
+  }
   private weights: { bounds: ChunkRect; first: WebGLTexture; second: WebGLTexture; third: WebGLTexture } | null = null;
   private watercolors: WebGLTexture[] = [];
   /** "Perto da água" na grade dos pesos (B-19, `WET_FRAGMENT`): refeito quando o terreno muda. */
   private wetImage: WebGLTexture | null = null;
   private wetDirty = true;
   private readonly wetProgram: Program;
-  /** Qualidade do mapa no shader do terreno (`TERRAIN_QUALITY`). */
-  private terrainQuality = TERRAIN_QUALITY.auto;
+  /** Qualidade do mapa: o shader do terreno (`TERRAIN_QUALITY`) e a nitidez dos navios. */
+  private quality: MapQuality = "auto";
   /** Amostras do painel Construir já desenhadas (B-13), pela chave do pedido. */
   private readonly swatches = new Map<string, HTMLCanvasElement>();
   /** Amostras pedidas à placa e ainda a caminho (B-23: lidas sem esperar por ela). */
@@ -268,6 +323,7 @@ export class GroundRenderer {
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.terrainFramebuffer = gl.createFramebuffer();
     this.water = new WaterPass(gl);
+    this.falls = new FallPass(gl);
     this.light = new LightPass(gl);
     // teste de desempenho: as partes do mapa de luz contam à parte (fora do teste, `pass` não faz nada)
     this.light.mark = (label) => this.pass(label);
@@ -284,10 +340,13 @@ export class GroundRenderer {
     );
     this.bridges = new BridgePass(gl);
     this.stairs = new StairPass(gl);
+    this.ships = new ShipPass(gl);
+    this.houses = new HousePass(gl);
     this.props = new PropPass(gl);
+    this.props.deckHeight = (x, y) => this.ships.deckHeight(x, y);
     this.heights = new HeightPass(gl);
-    // tochas e efeitos sobem do chão do relevo (o mesmo que os objetos usam)
-    this.light.groundHeight = (x, y) => this.props.groundHeight(x, y);
+    // tochas e efeitos sobem do chão do relevo (o mesmo que os objetos usam) ou do telhado embaixo deles
+    this.light.groundHeight = (x, y) => this.props.groundHeight(x, y) + this.houses.heightAt(x, y);
     this.fog = new FogPass(gl);
     this.effects = new EffectPass(gl);
     this.weather = new WeatherPass(gl);
@@ -305,6 +364,8 @@ export class GroundRenderer {
     floor?: FloorMaterial;
     terrain?: TerrainId;
     bridge?: BridgeKind;
+    ship?: ShipKind;
+    house?: true;
     stair?: StairShape;
     props?: true;
     frame?: true;
@@ -313,6 +374,8 @@ export class GroundRenderer {
     if (choice.wall) this.walls.warm(choice.wall);
     if (choice.floor) this.floor.warm(choice.floor);
     if (choice.bridge) this.bridges.warm(choice.bridge);
+    if (choice.ship) this.ships.warm(choice.ship);
+    if (choice.house) this.houses.warm();
     if (choice.stair) this.stairs.warm(choice.stair);
     if (choice.props) this.props.warm();
     if (choice.frame) this.frame.warm();
@@ -328,6 +391,24 @@ export class GroundRenderer {
   setBridges(bridges: Bridge[], relief: ReliefChunks) {
     if (this.gl.isContextLost()) return;
     this.bridges.setBridges(bridges, relief);
+    this.reliefDirty = true;
+  }
+
+  /** Navios da cena: a camada do casco e a dos objetos (com a mastreação) são refeitas no próximo desenho. */
+  setShips(ships: Ship[]) {
+    if (this.gl.isContextLost()) return;
+    // sem navio antes nem agora: nada a refazer
+    if (ships.length === 0 && this.ships.empty) return;
+    this.ships.setShips(ships);
+    this.props.settle();
+    this.reliefDirty = true;
+  }
+
+  /** Casas de telhado da cena: a camada das pontes (onde elas saem) é refeita no próximo desenho. */
+  setHouses(houses: House[]) {
+    if (this.gl.isContextLost()) return;
+    if (houses.length === 0 && this.houses.empty) return;
+    this.houses.setHouses(houses);
     this.reliefDirty = true;
   }
 
@@ -382,6 +463,26 @@ export class GroundRenderer {
     const dirt = this.watercolors[TERRAINS.indexOf("dirtDark")];
     if (this.gl.isContextLost() || !leaves || !stone || !dirt) return null;
     return this.props.iconOf(kind, side, { leaves, stone, dirt }, seed);
+  }
+
+  /** A imagem de um navio para a prévia; `null` enquanto a arte, os programas ou as formas não estão prontos. */
+  shipPicture(ship: ShipLook): HTMLCanvasElement | null {
+    const dirt = this.watercolors[TERRAINS.indexOf("dirtDark")];
+    if (this.gl.isContextLost() || !dirt) return null;
+    return this.ships.pictureOf(ship, this.shipArt(dirt), this.blank);
+  }
+
+  /** A imagem de uma casa de telhado para a prévia e o painel; `null` enquanto não fica pronta. */
+  housePicture(house: HouseLook): HTMLCanvasElement | null {
+    const art = this.houseArt();
+    if (this.gl.isContextLost() || !art) return null;
+    return this.houses.pictureOf(house, art, this.blank);
+  }
+
+  /** O que os telhados leem; `null` enquanto as aquarelas não chegam. */
+  private houseArt(): HouseArt | null {
+    const stone = this.watercolors[TERRAINS.indexOf("stoneLight")];
+    return stone ? { stone, photos: this.props.roofPhotos } : null;
   }
 
   /** Tokens que fazem sombra (posição em casas, raio e altura), já com o arrasto: o mapa de alturas é refeito no desenho. */
@@ -529,8 +630,11 @@ export class GroundRenderer {
       this.dust.pending ||
       this.floor.pending ||
       this.water.pending ||
+      this.falls.pending ||
       this.bridges.pending ||
       this.stairs.pending ||
+      this.ships.pending ||
+      this.houses.pending ||
       this.props.pending ||
       this.effects.pending ||
       this.frame.pending ||
@@ -542,6 +646,11 @@ export class GroundRenderer {
   setPropDetails(images: PropDetailImage[]) {
     if (this.gl.isContextLost()) return;
     this.props.setDetails(images);
+    // o casco dos navios usa as mesmas fotos
+    if (!this.ships.empty) this.reliefDirty = true;
+    // e os telhados são assados com elas
+    this.houses.resetArt();
+    if (!this.houses.empty) this.reliefDirty = true;
   }
 
   /** Aquarelas (na ordem de `TERRAINS`, já com o ajuste de cor) e a terra do barranco da água. */
@@ -554,6 +663,7 @@ export class GroundRenderer {
     this.swatches.clear();
     this.forgetSwatchReads();
     this.water.setDirt(dirt);
+    this.houses.resetArt();
     this.terrainDirty = true;
   }
 
@@ -564,8 +674,8 @@ export class GroundRenderer {
 
   /** Qualidade do mapa (B-19): muda o desenho do terreno, que é refeito. */
   setTerrainQuality(quality: MapQuality) {
-    if (TERRAIN_QUALITY[quality] === this.terrainQuality) return;
-    this.terrainQuality = TERRAIN_QUALITY[quality];
+    if (quality === this.quality) return;
+    this.quality = quality;
     this.terrainDirty = true;
   }
 
@@ -659,9 +769,16 @@ export class GroundRenderer {
     this.water.setFields(fields);
   }
 
+  /** Cachoeiras (B-79): onde a água cruza uma escarpa, também do Worker da água. */
+  setFalls(falls: FallGpuField[]) {
+    if (this.gl.isContextLost()) return;
+    this.falls.setFalls(falls);
+  }
+
   /** Cena fechada: lago e rio bem mais escuros (B-35). */
   setIndoorWater(indoor: boolean) {
     this.water.setIndoor(indoor);
+    this.falls.setIndoor(indoor);
   }
 
   /** Alguma água aparece na tela agora (para não animar à toa). */
@@ -671,7 +788,17 @@ export class GroundRenderer {
 
   /** Tem algo para desenhar (terreno ou água). */
   get empty(): boolean {
-    return !this.weights && this.water.empty && !this.relief.drawable && this.walls.empty && this.floor.empty && this.bridges.empty && this.stairs.empty;
+    return (
+      !this.weights &&
+      this.water.empty &&
+      !this.relief.drawable &&
+      this.walls.empty &&
+      this.floor.empty &&
+      this.bridges.empty &&
+      this.stairs.empty &&
+      this.ships.empty &&
+      this.houses.empty
+    );
   }
 
   /**
@@ -689,65 +816,41 @@ export class GroundRenderer {
     const { gl, canvas } = this;
     // Contexto perdido: criar textura pode falhar (devolve nada); não desenha até o navegador devolver.
     if (gl.isContextLost()) return;
-    const ratio = Math.min(view.pixelRatio, MAX_PIXEL_RATIO);
-    const width = Math.max(1, Math.round(view.width * ratio));
-    const height = Math.max(1, Math.round(view.height * ratio));
+    const { width, height } = drawSizeOf(view);
     const fits = options.keepCanvas === true && canvas.width >= width && canvas.height >= height;
     this.gestureDraw = options.keepCanvas === true;
     if (!fits && (canvas.width !== width || canvas.height !== height)) {
       canvas.width = width;
       canvas.height = height;
     }
-    // As imagens do chão têm o tamanho do desenho (os passos as leem por `gl_FragCoord` sobre esse tamanho).
-    if (this.drawSize.width !== width || this.drawSize.height !== height || !this.terrainImage) {
-      this.drawSize = { width, height };
-      if (this.terrainImage) gl.deleteTexture(this.terrainImage);
-      if (this.reliefImage) gl.deleteTexture(this.reliefImage);
-      if (this.floorImage) gl.deleteTexture(this.floorImage);
-      if (this.bridgeImage) gl.deleteTexture(this.bridgeImage);
-      if (this.deckMask) gl.deleteTexture(this.deckMask);
-      this.bridgeImage = createTexture(
-        gl,
-        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
-        gl.NEAREST,
-        gl.CLAMP_TO_EDGE,
-      );
-      this.deckMask = createTexture(
-        gl,
-        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
-        gl.NEAREST,
-        gl.CLAMP_TO_EDGE,
-      );
-      this.floorImage = createTexture(
-        gl,
-        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
-        gl.NEAREST,
-        gl.CLAMP_TO_EDGE,
-      );
-      this.terrainImage = createTexture(
-        gl,
-        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
-        gl.NEAREST,
-        gl.CLAMP_TO_EDGE,
-      );
-      this.reliefImage = createTexture(
-        gl,
-        () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
-        gl.NEAREST,
-        gl.CLAMP_TO_EDGE,
-      );
-      this.terrainDirty = true;
-    }
     // Água animada ainda compilando (primeira vez na cena): o terreno mostra a água em aquarela até ficar pronta.
     const waterDraft = options.waterDraft || !this.water.prepare();
-    // O tamanho em pixels do aparelho entra na chave: mudando a densidade, o terreno e as paredes são refeitos.
-    const state = [view.offsetX, view.offsetY, view.cellPx, view.stageX, view.stageY, view.scale, view.width, view.height, width, height, waterDraft].join("|");
+    const state = layersState(view, waterDraft);
+    if (this.preparedFor(state)) {
+      // a visão nova já está pronta no outro jogo de camadas: só troca
+      this.swapLayers();
+      this.drawn = state;
+      this.bridgesDrawn++;
+    } else if (this.layers?.width !== width || this.layers.height !== height) {
+      // o outro jogo costuma ter este tamanho (o do gesto e o nítido se alternam): aproveita as texturas
+      this.swapLayers();
+      this.water.forgetBaked();
+      this.fitLayers(width, height);
+      this.terrainDirty = true;
+    }
+    this.prepared = this.prepared?.state === state ? null : this.prepared;
+    this.drawSize = { width, height };
     if (state !== this.drawn) this.terrainDirty = true;
     gl.disable(gl.BLEND);
     this.startPasses();
     // Relevo: alguns pedaços por quadro; o que mudou faz o terreno redesenhar.
     this.pass("reliefBake");
     if (this.relief.bake()) this.reliefDirty = true;
+    // Navios: uma faixa do preparo por quadro; forma ou programa pronto refaz a camada do casco.
+    this.pass("shipBake");
+    if (this.ships.prepare(view, width, this.quality)) this.reliefDirty = true;
+    this.pass("houseBake");
+    if (this.houses.prepare(view, width, this.quality, this.houseArt())) this.reliefDirty = true;
     // A luz da face do relevo segue a luz da cena: mudando, a camada do relevo é refeita.
     const reliefLight = this.light.active ? this.light.scene : SCENE_LIGHT.day;
     const lightKey = [reliefLight.sunDirection.join(), reliefLight.shadowCells.toFixed(3), this.relief.shadowMix.toFixed(2)].join("|");
@@ -756,6 +859,7 @@ export class GroundRenderer {
       this.terrainDirty = true;
     }
     this.pass("terrainBake");
+    if (this.layersStale) this.layersRevision++;
     if (this.terrainDirty) {
       // quantas vezes o terreno inteiro é refeito (só o processador; a placa desenha depois)
       addCount("terrainRedraws", 1);
@@ -832,8 +936,19 @@ export class GroundRenderer {
       bindTextures(gl, this.blit, [["uImage", this.reliefImage]]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    // Pontes e, por cima delas, escadas: por cima do relevo (passam sobre o penhasco), por baixo das paredes.
-    if ((!this.bridges.empty || !this.stairs.empty) && this.bridgeImage) {
+    // Cachoeiras por cima da rocha (B-79); com a água em aquarela (pincel, Worker calculando) não há queda, como não há
+    // água animada.
+    this.pass("falls");
+    if (!waterDraft) this.falls.draw(view, width, height, time, reliefLight, this.water.bakedImages?.data ?? null);
+    this.pass("groundBlits");
+    // Navios: a água escura e a espuma em volta do casco andam com a água; o casco vem na camada das pontes.
+    if (!this.ships.empty) {
+      this.pass("shipFoam");
+      this.ships.drawFoam(view, width, height, time, this.waterWeights(), this.blank);
+      this.pass("groundBlits");
+    }
+    // Navios, casas de telhado, pontes e escadas, nesta ordem: por cima do relevo (passam sobre o penhasco), por baixo das paredes.
+    if ((!this.bridges.empty || !this.stairs.empty || !this.ships.empty || !this.houses.empty) && this.bridgeImage) {
       gl.useProgram(this.blit.program);
       useVertices(gl, this.triangle);
       gl.uniform2f(uniformOf(gl, this.blit, "uCanvas"), width, height);
@@ -871,6 +986,88 @@ export class GroundRenderer {
     this.pass("frame");
     this.drawFrame(view, width, height);
     this.pass(null);
+  }
+
+  /** Alguma camada espera ser refeita no próximo desenho. */
+  get layersStale(): boolean {
+    return this.terrainDirty || this.reliefDirty || this.floorsDirty || this.terrainPatch !== null;
+  }
+
+  /** A visão `state` está inteira no outro jogo de camadas, e nada mudou desde que começou a ser preparada. */
+  private preparedFor(state: string): boolean {
+    const prepared = this.prepared;
+    return prepared !== null && prepared.state === state && prepared.strip >= prepared.strips && prepared.revision === this.layersRevision && !this.layersStale;
+  }
+
+  /**
+   * Prepara a próxima faixa das camadas do chão para `view`, sem mexer no que está na tela. Devolve se a visão ficou
+   * pronta: o `render` com ela só troca os jogos de camadas, em vez de refazer tudo num quadro. Mudou o chão no meio
+   * (relevo calculado, terreno pintado, luz), recomeça.
+   */
+  prepareView(view: GroundView, options: { waterDraft: boolean }, strips: number): boolean {
+    const { gl } = this;
+    if (gl.isContextLost() || !this.layers || this.layersStale) return false;
+    const { width, height } = drawSizeOf(view);
+    const waterDraft = options.waterDraft || !this.water.prepare();
+    const state = layersState(view, waterDraft);
+    if (this.preparedFor(state)) return true;
+    let job = this.prepared;
+    if (!job || job.state !== state || job.revision !== this.layersRevision || job.strips !== strips) {
+      job = { state, revision: this.layersRevision, strip: 0, strips };
+      this.prepared = job;
+    }
+    const scene = this.light.active ? this.light.scene : SCENE_LIGHT.day;
+    const { from, to } = stripRows(height, strips, job.strip);
+    // o "perto da água" é desenhado inteiro (noutro tamanho, sem recorte) antes de ligar o recorte
+    const weights = this.weights;
+    if (weights) this.wetNear([weights.bounds.cols * CHUNK_SIDE + 2, weights.bounds.rows * CHUNK_SIDE + 2]);
+    // os objetos da tela não mudam com as pontes da visão em preparo
+    const { bridgesDrawn } = this;
+    this.swapLayers();
+    gl.disable(gl.BLEND);
+    try {
+      this.fitLayers(width, height);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, from, width, to - from);
+      this.drawTerrain(view, width, height, waterDraft, scene);
+      this.drawFloors(view, width, height, scene);
+      this.drawRelief(view, width, height, scene);
+      this.drawBridges(view, width, height, scene);
+      this.water.bakeStrip(view, width, height);
+    } finally {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.swapLayers();
+      this.bridgesDrawn = bridgesDrawn;
+    }
+    // programa ainda compilando: a faixa saiu incompleta
+    if (this.terrain.pending || this.floor.pending || this.bridges.pending || this.stairs.pending) {
+      this.prepared = null;
+      return false;
+    }
+    job.strip++;
+    return job.strip >= strips;
+  }
+
+  /** Troca os dois jogos de camadas (com o assado da água, que é da mesma visão). */
+  private swapLayers() {
+    [this.layers, this.spareLayers] = [this.spareLayers, this.layers];
+    this.water.swapBaked();
+  }
+
+  /** O jogo de camadas atual no tamanho do desenho (as texturas só são refeitas se ele mudou). */
+  private fitLayers(width: number, height: number) {
+    if (this.layers?.width === width && this.layers.height === height) return;
+    this.releaseLayers(this.layers);
+    const { gl } = this;
+    const layer = () =>
+      createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null), gl.NEAREST, gl.CLAMP_TO_EDGE);
+    this.layers = { width, height, terrain: layer(), floor: layer(), relief: layer(), bridge: layer(), deck: layer() };
+  }
+
+  private releaseLayers(layers: GroundLayers | null) {
+    if (!layers) return;
+    for (const texture of [layers.terrain, layers.floor, layers.relief, layers.bridge, layers.deck]) this.gl.deleteTexture(texture);
   }
 
   /**
@@ -957,8 +1154,8 @@ export class GroundRenderer {
     const ground: WeatherGround = {
       water: this.water.bakedImages,
       floor: this.floor.empty ? null : this.floorImage,
-      // só o tabuleiro (a sombra da ponte na água continua recebendo neve e chuva da água… que não pousa nela)
-      bridge: this.bridges.empty ? null : this.deckMask,
+      // só o tabuleiro e o casco dos navios (a sombra da ponte na água continua recebendo neve e chuva da água… que não pousa nela)
+      bridge: this.bridges.empty && this.ships.empty && this.houses.empty ? null : this.deckMask,
     };
     const skipGlow = !glowNow && this.weatherGlowBlank;
     this.weatherGlowBlank = !glowNow;
@@ -1077,6 +1274,8 @@ export class GroundRenderer {
     const structures: StructureHeights = (heightView, heightWidth, heightHeight, levelHeight) => {
       this.bridges.drawHeights(heightView, heightWidth, heightHeight, levelHeight, water, this.blank);
       this.stairs.drawHeights(heightView, heightWidth, heightHeight, levelHeight);
+      this.ships.drawHeights(heightView, heightWidth, heightHeight, (x, y) => this.props.reliefHeight(x, y));
+      this.houses.drawHeights(heightView, heightWidth, heightHeight, this.blank, (x, y) => this.props.reliefHeight(x, y));
     };
     this.heights.draw(view, Math.max(1, Math.ceil(width / 2)) / view.width, this.props, this.relief, time, shadowMargin, structures);
     this.pass("lightMap");
@@ -1085,11 +1284,14 @@ export class GroundRenderer {
       time,
       width,
       height,
-      (lightWidth, lightHeight) => this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT),
+      (lightWidth, lightHeight) => {
+        this.relief.drawShadowMask(view, lightWidth, lightHeight, this.heights.output, LEVEL_HEIGHT);
+        this.ships.drawRigShadows(view, lightWidth, lightHeight, this.light.scene, this.heights.output, (x, y) => this.props.reliefHeight(x, y));
+      },
       this.heights.output,
       this.effects.lights(),
       this.effects.darkness(),
-      (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius),
+      (x, y, radius) => this.heights.blockersNear(this.props, x, y, radius) || this.ships.anyNear(x, y, radius) || this.houses.anyNear(x, y, radius),
     );
     // a imagem da luz sai em meia resolução (a camada dela estica para a tela)
     this.keep("light", lightSize ?? this.drawSize);
@@ -1299,6 +1501,7 @@ export class GroundRenderer {
       this.props.swaying ? time.toFixed(3) : 0,
       this.fog.active ? this.fog.version : 0,
       this.bridges.empty ? 0 : this.bridgesDrawn,
+      this.ships.version,
     ].join("|");
     if (key === this.propsDrawn) return;
     for (const [layer, target] of [
@@ -1313,6 +1516,11 @@ export class GroundRenderer {
       this.props.draw(layer, view, width, height, scene, time, { leaves, stone, dirt });
       // os de baixo somem embaixo do tabuleiro das pontes (pedra no rio, barril na margem); os de cima continuam
       if (layer === "below" && !this.bridges.empty && this.deckMask) this.eraseUnder(this.deckMask, width, height);
+      // a mastreação dos navios por cima dos objetos do convés e embaixo dos tokens
+      if (layer === "below" && !this.ships.empty) {
+        this.pass("shipRig");
+        this.ships.draw("rig", view, width, height, scene, this.shipArt(dirt), this.blank);
+      }
       // copas na névoa (docs/design/nevoa.md): somem no nunca visto, escurecem no explorado. O multiplicador é macio:
       // desenhado em meia resolução e aplicado ampliado, multiplicando cor e alfa das copas (B-08)
       if (layer === "above" && this.fog.active) {
@@ -1330,6 +1538,10 @@ export class GroundRenderer {
     // programa ainda compilando ou forma da tela por assar: o próximo quadro desenha de novo
     this.propsDrawn = this.props.pending ? "" : key;
     this.propsFresh = true;
+  }
+
+  private shipArt(dirt: WebGLTexture): ShipArt {
+    return { dirt, details: this.props.woodAndIron };
   }
 
   /** Apaga do alvo ligado o que fica embaixo de `mask` (alfa), na tela inteira. */
@@ -1405,9 +1617,16 @@ export class GroundRenderer {
     // montar o shader da ponte de novo no primeiro desenho, com a tela parada); a máscara é só das pontes.
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.deckMask, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    if (!this.houses.empty) this.houses.drawMask(view, width, height, this.blank);
+    if (!this.ships.empty) this.ships.drawMask(view, width, height);
     this.bridges.draw("deck", view, width, height, scene, { blank: this.blank, water, bindRelief });
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bridgeImage, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    // o casco primeiro: a prancha de uma ponte passa por cima da borda
+    const dirt = this.watercolors[TERRAINS.indexOf("dirtDark")];
+    if (!this.ships.empty && dirt) this.ships.draw("hull", view, width, height, scene, this.shipArt(dirt), this.blank);
+    // as casas por baixo das pontes e das escadas: uma escada pode subir ao telhado
+    if (!this.houses.empty) this.houses.draw(view, width, height, scene, this.blank);
     this.bridges.draw("color", view, width, height, scene, { blank: this.blank, water, bindRelief });
     // Escadas na mesma imagem, por cima das pontes.
     this.stairs.draw(view, width, height, scene, { blank: this.blank, bindRelief });
@@ -1472,7 +1691,7 @@ export class GroundRenderer {
         height,
         waterDraft,
         scene,
-        this.terrainQuality,
+        TERRAIN_QUALITY[this.quality],
       );
     });
     gl.disable(gl.BLEND);
@@ -1653,6 +1872,7 @@ export class GroundRenderer {
       this.half = null;
     }
     this.water.dispose();
+    this.falls.dispose();
     this.light.dispose();
     this.torchPass.dispose();
     this.relief.dispose();
@@ -1662,6 +1882,8 @@ export class GroundRenderer {
     gl.deleteTexture(this.blank);
     this.bridges.dispose();
     this.stairs.dispose();
+    this.ships.dispose();
+    this.houses.dispose();
     this.props.dispose();
     this.heights.dispose();
     this.fog.dispose();
@@ -1673,11 +1895,8 @@ export class GroundRenderer {
     for (const texture of this.watercolors) gl.deleteTexture(texture);
     this.terrain.dispose();
     gl.deleteProgram(this.wetProgram.program);
-    if (this.terrainImage) gl.deleteTexture(this.terrainImage);
-    if (this.reliefImage) gl.deleteTexture(this.reliefImage);
-    if (this.floorImage) gl.deleteTexture(this.floorImage);
-    if (this.bridgeImage) gl.deleteTexture(this.bridgeImage);
-    if (this.deckMask) gl.deleteTexture(this.deckMask);
+    this.releaseLayers(this.layers);
+    this.releaseLayers(this.spareLayers);
     for (const output of this.outputs.values()) gl.deleteTexture(output.texture);
     this.outputs.clear();
     gl.deleteProgram(this.compose.program);

@@ -873,6 +873,68 @@ abbr.abbr {
   overflow-y: auto;
 }
 
+/* Escolha de objetos (B-76): quadradinhos mais claros que a placa, senão cerca, flechas e jarros somem nela. */
+.build-options .prop-tile {
+  height: 46px;
+  background: #40374a;
+  border: 1px solid transparent;
+}
+
+.build-options .prop-tile:hover {
+  background: #55495f;
+}
+
+/* Três fileiras sempre: trocar de categoria não faz o que está embaixo pular. */
+.prop-grid {
+  min-height: 142px;
+  align-content: start;
+}
+
+.build-options .prop-category {
+  flex: 1 0 auto;
+  padding-inline: 8px;
+}
+
+.prop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 8px 0 2px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.prop-row:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.prop-row canvas {
+  flex: none;
+  background: #40374a;
+  border-radius: var(--mantine-radius-xs);
+}
+
+.build-options .prop-tile[aria-checked="true"],
+.prop-row[aria-checked="true"] {
+  background: #5a4730;
+  border-color: var(--mantine-color-bronze-4);
+}
+
+.build-options .prop-category[aria-checked="true"] {
+  background: #3a2f22;
+  border-color: var(--mantine-color-bronze-4);
+  color: var(--mantine-color-bronze-4);
+}
+
+/* Tela de toque: botões na altura do dedo. */
+@media (hover: none) {
+  .build-options .prop-category {
+    height: 38px;
+  }
+}
+
 .map-hint {
   position: absolute;
   left: 50%;

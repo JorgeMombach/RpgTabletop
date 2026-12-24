@@ -51,6 +51,7 @@ export const STYLE_LABEL: Record<WallStyle, MessageKey> = {
   barbed: "walls.styleBarbed",
   hedge: "walls.styleHedge",
   lowstone: "walls.styleLowstone",
+  battlement: "walls.styleBattlement",
 };
 const SCENE = "__cena";
 
