@@ -123,6 +123,23 @@ async function fillBenchScene() {
 }
 
 /**
+ * A cena pesada com cachoeiras (B-79): um penhasco atravessa o rio e outro, um lago de 16 casas de largura. Os dois são
+ * escarpas; a cena pesada sozinha só tem relevo suave, sem queda.
+ */
+export async function fillFallsScene() {
+  await fillBenchScene();
+  // o pincel pinta só nos pontos: de casa em casa
+  const line = (from: number, to: number, row: number) => Array.from({ length: to - from + 1 }, (_, step) => [from + step, row]).flat();
+  await must(paintReliefStroke({ level: 1, soft: false, radius: 5, points: line(0, 14, 5) }), "Penhasco do rio");
+  await must(paintReliefStroke({ level: 1, soft: false, radius: 3, points: line(25, 47, 30.5) }), "Penhasco do lago");
+  await must(paintTerrainStroke({ terrain: "water", radius: 1.4, strength: 1, points: line(14, 26, 5) }), "Rio na queda");
+  await must(
+    paintTerrainStroke({ terrain: "water", radius: 1, strength: 1, points: [], rect: { from: { x: 28, y: 29 }, to: { x: 44, y: 40 } } }),
+    "Lago largo",
+  );
+}
+
+/**
  * A cena simples do dono (B-39): 30 × 20 casas, areia à esquerda e mar à direita, 3 tokens na areia, 6 palmeiras, um
  * barquinho na água, destroços na beira e 3 tochas, com chuva à noite. Sem névoa, sem relevo e sem paredes: arrastar
  * essa cena caía abaixo de 30 fps.

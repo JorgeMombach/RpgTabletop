@@ -15,6 +15,7 @@ export * from "./catalog";
 export * from "./wind";
 export * from "./resolution";
 export * from "./water";
+export * from "./waterfall";
 export * from "./light";
 export * from "./daylight";
 export * from "./wallJoin";

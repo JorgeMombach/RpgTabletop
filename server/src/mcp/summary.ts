@@ -12,8 +12,9 @@ import {
   type PropKind,
   type Scene,
   type StoredScene,
+  type Waterfall,
 } from "@rpg/shared";
-import { sampleGround, sceneArea, type CellArea, type GroundSample } from "./ground";
+import { fallsIn, sampleGround, sceneArea, type CellArea, type GroundSample } from "./ground";
 import { propsUnder } from "./pieces";
 
 /**
@@ -63,6 +64,17 @@ function countBy<Item>(items: readonly Item[], keyOf: (item: Item) => string): s
     .sort(([, first], [, second]) => second - first)
     .map(([key, count]) => `${key} ${count}`)
     .join(", ");
+}
+
+/** Os oito lados, no sentido do relógio a partir do leste (norte é em cima). */
+const COMPASS = ["leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste", "norte", "nordeste"];
+
+/** Uma cachoeira em palavras: largura, lugar e para onde a água cai. */
+function describeFall({ lip, width, drop, col, row }: Waterfall): string {
+  const flowX = lip.reduce((sum, point) => sum + point.dx, 0);
+  const flowY = lip.reduce((sum, point) => sum + point.dy, 0);
+  const side = COMPASS[(Math.round(Math.atan2(flowY, flowX) / (Math.PI / 4)) + COMPASS.length) % COMPASS.length];
+  return `${cent(width)} casas de largura em ${place(col, row)}, caindo ${drop} ${drop === 1 ? "nível" : "níveis"} para o ${side}`;
 }
 
 /** O que merece ser olhado: objeto dentro d'água, por exemplo. */
@@ -148,6 +160,7 @@ export function summarize(scene: Scene, content: StoredScene, onTable: boolean):
       .join("; "),
   );
   add("Correntezas", content.currents.length > 0 ? String(content.currents.length) : "");
+  add("Cachoeiras", fallsIn(content, area).map(describeFall).join("; "));
   add("Casas de telhado", content.houses.map((house) => `${house.id} ${house.model}/${house.cover} em ${place(house.col, house.row)}`).join("; "));
   add("Navios", content.ships.map((ship) => `${ship.id} ${ship.kind}/${ship.size} em ${place(ship.col, ship.row)}`).join("; "));
   add(

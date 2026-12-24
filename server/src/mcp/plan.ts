@@ -4,6 +4,7 @@ import {
   houseCorners,
   PROP_CATEGORY,
   PROP_DEFAULTS,
+  RELIEF_FACE,
   seeThrough,
   shipOutline,
   TERRAIN_FINE,
@@ -14,7 +15,7 @@ import {
   type StoredScene,
   type TerrainId,
 } from "@rpg/shared";
-import { sampleGround, type CellArea, type GroundSample } from "./ground";
+import { fallsIn, sampleGround, type CellArea, type GroundSample } from "./ground";
 import { encodePng } from "./png";
 
 /**
@@ -77,6 +78,8 @@ const WINDOW: Rgb = [140, 206, 226];
 const LIGHT: Rgb = [255, 214, 84];
 const CHEST: Rgb = [250, 196, 40];
 const CURRENT: Rgb = [170, 214, 236];
+/** Água caindo: uma faixa branca do tamanho da face do penhasco. */
+const FALL: Rgb = [240, 248, 250];
 const EDGE: Rgb = [40, 26, 18];
 const MARGIN: Rgb = [24, 21, 20];
 const INK: Rgb = [226, 218, 200];
@@ -249,6 +252,15 @@ export function drawPlan(content: StoredScene, area: CellArea): { png: Buffer; w
   const dot = cell / TERRAIN_FINE;
   for (let point = 0; point < ground.main.length; point++) {
     canvas.square(RULER + (point % ground.width) * dot, RULER + Math.floor(point / ground.width) * dot, dot, groundColor(ground, point));
+  }
+
+  // a beira molhada inteira, como no mapa: com rio atravessado, a queda é mais larga que o trecho contado
+  for (const { wet } of fallsIn(content, area)) {
+    for (const { i, j, dx, dy } of wet) {
+      const [col, row] = [(i + 0.5) / TERRAIN_FINE, (j + 0.5) / TERRAIN_FINE];
+      // um pouco mais larga que o ponto: numa beira curva ou diagonal não ficam frestas
+      canvas.line(at(col, row), at(col + dx * RELIEF_FACE.cliff, row + dy * RELIEF_FACE.cliff), dot * 1.6, FALL);
+    }
   }
 
   // só a pintura do mapa; magia de personagem é da mesa

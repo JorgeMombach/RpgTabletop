@@ -1,5 +1,5 @@
-import { fieldScale, riverField, toHalfFloat, waterBounds, waterField, waterHalfWidth } from "@rpg/shared";
-import type { WaterGpuField, WaterJob, WaterResult } from "./waterTypes";
+import { fallField, fieldScale, findWaterfalls, riverField, toHalfFloat, waterBounds, waterField, waterHalfWidth } from "@rpg/shared";
+import type { FallGpuField, WaterGpuField, WaterJob, WaterResult } from "./waterTypes";
 
 /**
  * Worker da água animada: as contas pesadas (grupos de água, distância exata, coordenadas do rio) longe da tela, só
@@ -45,6 +45,14 @@ self.onmessage = (event: MessageEvent<WaterJob>) => {
     fields.push({ rect, perCell, width: field.width, height: field.height, sdfDeep, shore: field.shore, river, rocks: inside });
     buffers.push(sdfDeep.buffer, field.shore.buffer, river.buffer);
   }
-  const result: WaterResult = { id, fields };
+  // Cachoeiras (B-79): o mesmo terreno e o mesmo relevo da margem
+  const falls = findWaterfalls(chunks, relief).map((fall): FallGpuField => {
+    const field = fallField(fall);
+    const data = new Uint16Array(field.data.length);
+    for (let index = 0; index < data.length; index++) data[index] = toHalfFloat(field.data[index]);
+    buffers.push(data.buffer);
+    return { ...field, data };
+  });
+  const result: WaterResult = { id, fields, falls };
   self.postMessage(result, { transfer: buffers });
 };

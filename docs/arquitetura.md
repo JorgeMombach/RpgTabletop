@@ -64,11 +64,11 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 4. Saídas separadas, cada uma numa textura: paredes, objetos (de baixo e de cima, os de baixo apagados sob o tabuleiro), efeitos, clima (chão, ar, brilho), luz (sombra do sol desfocada, tochas, alturas; multiplica), névoa, moldura.
 5. Blocos (`groundBands.ts`, ADR-24): as saídas em sequência no palco se juntam em 7 blocos (chão com grid e efeitos; paredes, objetos de baixo e tochas; véu da névoa; fumaça; copas, clima no ar e moldura; luz; brilho), apresentados por `transferToImageBitmap`. Entre os blocos ficam as camadas Konva (desenhos, baús, tokens). Sem WebGL 2, o caminho antigo.
 
-Workers: `waterWorker.ts` (campo da água: distância, costa, mar aberto; `shared/src/water.ts`) e `reliefWorker.ts` (altura do relevo por pedaço, já empacotada; `shared/src/relief.ts`).
+Workers: `waterWorker.ts` (campo da água: distância, costa, mar aberto; `shared/src/water.ts`; e as cachoeiras, `waterfall.ts`) e `reliefWorker.ts` (altura do relevo por pedaço, já empacotada; `shared/src/relief.ts`).
 
 ## Shared (`shared/src/`)
 
-Código usado pelos dois lados e testável no Node: `water.ts` (campo da água), `terrain.ts`, `relief.ts`, `floor.ts`, `bridge.ts`, `ship.ts`, `house.ts`, `stair.ts`, `fog.ts`, `sightVolume.ts` (casas de telhado e objetos que tapam a visão), `light.ts` (sombras e polígonos de luz), `wall*.ts` (paredes, encaixe e emendas), `grid*.ts` (quadrado e hex), `frame.ts` (moldura), `wind.ts` (vento e vigia de aparelho lento), `resolution.ts` (resolução dinâmica e qualidade), `uvtt.ts` (importar Dungeondraft), `sheetFile.ts` (fichas), `sceneGen/` (gerador de cena), `worldGen/` e `world.ts` (gerador e dados do mundo, ADR-27).
+Código usado pelos dois lados e testável no Node: `water.ts` (campo da água), `waterfall.ts` (onde a água cai de um penhasco: mapa e MCP), `terrain.ts`, `relief.ts`, `floor.ts`, `bridge.ts`, `ship.ts`, `house.ts`, `stair.ts`, `fog.ts`, `sightVolume.ts` (casas de telhado e objetos que tapam a visão), `light.ts` (sombras e polígonos de luz), `wall*.ts` (paredes, encaixe e emendas), `grid*.ts` (quadrado e hex), `frame.ts` (moldura), `wind.ts` (vento e vigia de aparelho lento), `resolution.ts` (resolução dinâmica e qualidade), `uvtt.ts` (importar Dungeondraft), `sheetFile.ts` (fichas), `sceneGen/` (gerador de cena), `worldGen/` e `world.ts` (gerador e dados do mundo, ADR-27).
 
 ## Onde medir e conferir
 

@@ -255,12 +255,20 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/worldGen/` (`rivers.ts`, `climate.ts`, `ground.ts`), `server/src/actions/world.ts`, `client/src/map/world/` (`prepareWorld.ts`, `worldWorker.ts`, `useWorldEdit.ts`), `client/src/components/WorldEditor.tsx`.
 - **Notas:** gerar o mundo inteiro leva uns 0,43 s no servidor; refazer tudo a cada pincelada não cabe.
 
-### B-79 — Cachoeira desenhada (M) · em andamento (desenho), para a 2.20
+### B-79 — Cachoeira desenhada (M) · feito, na branch `claude/b79-cachoeira-7f79ea` (para a 2.20)
 - **Por quê (dono, 2026-12-23):** no pedido de exemplo do MCP ("um mapa com uma cachoeira"), o mais perto que o app chega é um rio interrompido por um penhasco. Falta a água caindo.
 - **Pronto quando:** onde a água cruza um penhasco do relevo, o mapa mostra a queda e a espuma embaixo, sem o mestre pôr peça nenhuma (ou com uma peça, se o desenho mostrar que é melhor).
 - **Testes:** página de teste visual aprovada pelo dono; desempenho da cena com água na placa alvo.
-- **Onde mexer:** passes da água e do relevo (`client/src/map/ground/`); [design/agua.md](design/agua.md) e [design/relevo.md](design/relevo.md), que hoje a deixam de fora.
-- **Notas:** entrou na 2.20 (dono, 2026-12-23). Quando existir, tirar o aviso do guia do MCP (B-69).
+- **Onde mexer:** passes da água e do relevo (`client/src/map/ground/`); [design/agua.md](design/agua.md) e [design/relevo.md](design/relevo.md), que a deixavam de fora.
+- **Notas:** entrou na 2.20 (dono, 2026-12-23). O aviso do guia do MCP (B-69) saiu na fase 3.
+  - **Desenho (2026-12-23):** [design/cachoeira.md](design/cachoeira.md) e página `cachoeira-teste.html`, com a queda automática. Nada no app ainda.
+  - **Retorno do dono (2026-12-23):** visual entre o *Véu* e o *Forte*; corrigir o corte reto na lateral e a água que se abria por cima da rocha no mar. Feito na página, na segunda versão.
+  - **Medido na página (notebook, placa integrada):** a queda soma 0,2 a 2,1 ms por quadro; sem queda, nada. Falta medir no app.
+  - **Desenho aprovado pelo dono (2026-12-23).**
+  - **Fase 1, regra (2026-12-23):** `shared/src/waterfall.ts` (`findWaterfalls`, `fallField`), com testes em `server/test/waterfall.test.ts`. O campo de uma beira muito longa perde detalhe (até 1024 pontos de lado) em vez de estourar a memória; uma escarpa diagonal de 170 casas é o caso extremo dos testes.
+  - **Fase 2, mapa (2026-12-23):** `fallPass.ts` e `fallShader.ts` em `client/src/map/ground/`, conta no `waterWorker.ts`, cena `rpgDev.cena("cachoeira")` e medição `rpgBench.falls()`. Números e casos conferidos em [design/cachoeira.md](design/cachoeira.md).
+  - **Armadilha:** com o painel do navegador do app Claude escondido, o mapa roda a ~1,5 quadro por segundo; a medição saiu de um Chrome sem janela (`--headless=new`) na mesma placa.
+  - **Fase 3, MCP e documentos (2026-12-23):** a IA do mestre vê a queda na planta e no resumo e sabe, pelo guia, como conseguir uma.
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).

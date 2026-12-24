@@ -4,6 +4,7 @@ import { gpuName } from "../map/ground/gpuName";
 import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/mapHistory";
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { beach } from "./beach";
+import { falls } from "./falls";
 import { ships } from "./ships";
 import { world } from "./world";
 import { glCounts, type GlCounts } from "./glCounters";
@@ -88,6 +89,7 @@ declare global {
       repeatReliefDrag: typeof repeatReliefDrag;
       beach: typeof beach;
       ships: typeof ships;
+      falls: typeof falls;
       world: typeof world;
     };
   }
@@ -100,6 +102,9 @@ export { world };
 
 /** Sem e com navios na cena (B-37). */
 export { ships };
+
+/** Cachoeiras (B-79). */
+export { falls };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

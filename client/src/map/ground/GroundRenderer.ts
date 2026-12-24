@@ -53,6 +53,7 @@ import { FloorPass } from "./floorPass";
 import { BridgePass } from "./bridgePass";
 import { StairPass } from "./stairPass";
 import { WallPass } from "./wallPass";
+import { FallPass } from "./fallPass";
 import { WaterPass } from "./waterPass";
 import { PropPass } from "../props/propPass";
 import type { HouseLook } from "../house/houseLayout";
@@ -70,7 +71,7 @@ import type { MapConfig, MapEffect } from "@rpg/shared";
 import type { TokenCaster } from "./shadowCasters";
 import type { PropDetailImage } from "../props/propDetails";
 import type { PropDrag } from "../props/propLayout";
-import type { WaterGpuField } from "./waterTypes";
+import type { FallGpuField, WaterGpuField } from "./waterTypes";
 import { addCount, groundDiagnostics } from "./groundDiagnostics";
 import { BAND_OF, GROUND_BANDS, GROUND_OUTPUTS, type BandFrame, type GroundBand, type GroundOutput } from "./groundBands";
 
@@ -147,6 +148,7 @@ export class GroundRenderer {
   private readonly blit: Program;
   private readonly triangle: WebGLBuffer;
   private readonly water: WaterPass;
+  private readonly falls: FallPass;
   private readonly light: LightPass;
   /** Fontes de luz fixas (docs/design/luzes.md): corpo e chama de cada modelo. */
   private readonly torchPass: TorchPass;
@@ -321,6 +323,7 @@ export class GroundRenderer {
     this.triangle = vertexBuffer(gl, [-1, -1, 3, -1, -1, 3]);
     this.terrainFramebuffer = gl.createFramebuffer();
     this.water = new WaterPass(gl);
+    this.falls = new FallPass(gl);
     this.light = new LightPass(gl);
     // teste de desempenho: as partes do mapa de luz contam à parte (fora do teste, `pass` não faz nada)
     this.light.mark = (label) => this.pass(label);
@@ -627,6 +630,7 @@ export class GroundRenderer {
       this.dust.pending ||
       this.floor.pending ||
       this.water.pending ||
+      this.falls.pending ||
       this.bridges.pending ||
       this.stairs.pending ||
       this.ships.pending ||
@@ -765,9 +769,16 @@ export class GroundRenderer {
     this.water.setFields(fields);
   }
 
+  /** Cachoeiras (B-79): onde a água cruza uma escarpa, também do Worker da água. */
+  setFalls(falls: FallGpuField[]) {
+    if (this.gl.isContextLost()) return;
+    this.falls.setFalls(falls);
+  }
+
   /** Cena fechada: lago e rio bem mais escuros (B-35). */
   setIndoorWater(indoor: boolean) {
     this.water.setIndoor(indoor);
+    this.falls.setIndoor(indoor);
   }
 
   /** Alguma água aparece na tela agora (para não animar à toa). */
@@ -925,6 +936,11 @@ export class GroundRenderer {
       bindTextures(gl, this.blit, [["uImage", this.reliefImage]]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
+    // Cachoeiras por cima da rocha (B-79); com a água em aquarela (pincel, Worker calculando) não há queda, como não há
+    // água animada.
+    this.pass("falls");
+    if (!waterDraft) this.falls.draw(view, width, height, time, reliefLight, this.water.bakedImages?.data ?? null);
+    this.pass("groundBlits");
     // Navios: a água escura e a espuma em volta do casco andam com a água; o casco vem na camada das pontes.
     if (!this.ships.empty) {
       this.pass("shipFoam");
@@ -1856,6 +1872,7 @@ export class GroundRenderer {
       this.half = null;
     }
     this.water.dispose();
+    this.falls.dispose();
     this.light.dispose();
     this.torchPass.dispose();
     this.relief.dispose();
