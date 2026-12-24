@@ -34,6 +34,8 @@ Depois ela mede 8 situações:
 
 À parte, `rpgBench.ships(qualidade, frota)` (B-37, ~4 min) mede a cena pesada com mar sem navio e com quatro (`"schooners"`, o padrão, `"galleons"` ou `"mixed"`, dois de cada), e a ferramenta *Navio* aberta. `"auto"` mostra o que a pessoa sente; `"sharp"` prende a resolução em 100% e mostra o custo. No `"auto"`, **clique na página antes de começar**: sem o foco o regulador não baixa a resolução, e a rodada sai como se fosse nítida.
 
+`rpgBench.falls(qualidade)` (B-79, ~1 min) mede a cena pesada com duas cachoeiras, uma delas de 16 casas de largura: parada, arraste e zoom, inteira e de perto, e o custo de cada passo.
+
 **Medir no build:** o React de desenvolvimento exagera o custo de cada envio do estado (~150 ms no dev contra ~30 ms no build). Para o que pesa na interface, gere o build com o teste dentro e rode o servidor dele: `VITE_BENCH=1 npm run build` (no Git Bash) e `node dist/server.cjs --port 3998 --no-open`, depois abra `http://localhost:3998/?bench`. Sem o `--dev` não há a rota que conta as conexões (`connections` sai `null`): confira à mão que só essa aba está na mesa. Não publique esse build.
 
 Os números de cada cenário:

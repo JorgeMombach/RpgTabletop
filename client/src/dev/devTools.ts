@@ -47,6 +47,7 @@ export const DEV_SCENES = [
   "portoes-objetos",
   "cidade-objetos",
   "casas",
+  "cachoeira",
 ] as const;
 export type DevSceneName = (typeof DEV_SCENES)[number];
 
@@ -86,6 +87,17 @@ async function must<K extends ActionName>(name: K, payload: ActionPayloads[K]): 
 
 const rect = (terrain: ActionPayloads["terrain:paint"]["terrain"], from: [number, number], to: [number, number]) =>
   must("terrain:paint", { terrain, radius: 1, strength: 1, points: [], rect: { from: { x: from[0], y: from[1] }, to: { x: to[0], y: to[1] } } });
+
+/** Pontos do pincel de meia em meia casa pelo caminho (a ação pinta só nos pontos, sem ligar um ao outro). */
+function brushPath(path: readonly (readonly [number, number])[]): number[] {
+  const points: number[] = [];
+  for (const [index, [col, row]] of path.entries()) {
+    const [nextCol, nextRow] = path[index + 1] ?? [col, row];
+    const steps = Math.max(1, Math.ceil(Math.hypot(nextCol - col, nextRow - row) * 2));
+    for (let step = 0; step < steps; step++) points.push(col + ((nextCol - col) * step) / steps, row + ((nextRow - row) * step) / steps);
+  }
+  return points;
+}
 
 /** O conteúdo de cada cena pronta (na cena de teste já ativa). */
 const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
@@ -417,6 +429,59 @@ const BUILDERS: Record<DevSceneName, () => Promise<void>> = {
     await must("wall:add", { from: { col: 12, row: 7 }, to: { col: 15, row: 7 } });
     await must("relief:paint", { level: 1, soft: false, radius: 2, points: [6, 6, 7, 6.5] });
     await must("weather:set", { light: "dusk" });
+  },
+  // B-79: dois rios caindo de um penhasco ondulado; o da esquerda num lago, com tocha ao lado; o da direita com ponte por cima
+  cachoeira: async () => {
+    await must("battle:grid", { frame: { cols: 24, rows: 16, style: "bronze" } });
+    await rect("grass", [0, 0], [24, 16]);
+    await must("relief:paint", {
+      level: 1,
+      soft: false,
+      radius: 2.5,
+      points: brushPath([
+        [-1, 1],
+        [25, 1],
+      ]),
+    });
+    const edge = Array.from({ length: 53 }, (_, step) => step / 2 - 1).flatMap((x) => [x, 4.5 + Math.sin(x * 0.55) * 0.5 + Math.sin(x * 1.3 + 1) * 0.22]);
+    await must("relief:paint", { level: 1, soft: false, radius: 2, points: edge });
+    await must("terrain:paint", {
+      terrain: "water",
+      radius: 1.7,
+      strength: 1,
+      points: brushPath([
+        [9, -1],
+        [8, 3],
+        [8.4, 6.5],
+        [7.4, 10],
+        [5, 13],
+        [3, 17],
+      ]),
+    });
+    await must("terrain:paint", { terrain: "water", radius: 3, strength: 1, points: [7.4, 10.2] });
+    await must("terrain:paint", {
+      terrain: "water",
+      radius: 1.2,
+      strength: 1,
+      points: brushPath([
+        [18, -1],
+        [17.6, 6],
+        [18.4, 10],
+        [18, 17],
+      ]),
+    });
+    await must("bridge:add", { from: { x: 15.4, y: 9.6 }, to: { x: 20.8, y: 9.6 }, width: 1, kind: "plank" });
+    await must("maptorch:add", { col: 11.6, row: 8, style: "campfire" });
+    for (const [kind, col, row] of [
+      ["tree", 3, 2.5],
+      ["pine", 13, 3],
+      ["tree", 22, 4],
+      ["bush", 11.4, 5],
+      ["pine", 1.8, 9.5],
+      ["boulder", 13.4, 11],
+      ["tree", 13.5, 14],
+    ] as const)
+      await must("prop:add", { kind, col, row, seed: 7 });
   },
   // lago, mar e píer de tábuas com neve forte (o clima não pousa na água; o píer fica coberto)
   clima: async () => {

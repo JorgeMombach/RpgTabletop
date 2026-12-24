@@ -1,5 +1,5 @@
 /**
- * Cachoeira (B-79): o shader do passo da queda, igual ao que iria para o app (`client/src/map/ground/fallShader.ts`).
+ * Cachoeira (B-79, docs/design/cachoeira.md): o shader do passo da queda (`fallPass.ts`); a página de teste usa o mesmo.
  * Desenha por cima do relevo e por baixo de navios, pontes e escadas, só no retângulo de cada queda. A luz da cena, a
  * noite e as tochas vêm depois, no passo da luz, como em todo o chão.
  */
@@ -47,6 +47,8 @@ float noise3(vec3 p) {
   vec2 pair = textureLod(uNoise, (i.xy + vec2(37.0, 239.0) * i.z + f.xy + 0.5) / 256.0, 0.0).rg;
   return mix(pair.x, pair.y, f.z);
 }
+// Cena fechada: a água engole a luz e fica quase preta (como no waterShader); só a parte branca continua clara.
+vec3 deepWater(vec3 color) { return mix(color, color * vec3(0.16, 0.13, 0.13), uIndoor); }
 vec4 fallAt(vec2 c) { return texture(uFall, (c - uRectCells.xy) / uRectCells.zw); }
 
 void main() {
@@ -94,6 +96,7 @@ void main() {
   float face = smoothstep(-0.07, 0.02, d) * (1.0 - smoothstep(FACE - 0.04, FACE + 0.14, d));
   float white = smoothstep(0.62 - 0.34 * fall * uWhite, 0.86 - 0.3 * fall * uWhite, threads * 0.92 + column * 0.2);
   vec3 body = mix(vec3(0.1, 0.33, 0.37), vec3(0.3, 0.57, 0.6), threads);
+  body = deepWater(body);
   body = mix(body, vec3(0.62, 0.8, 0.81), smoothstep(0.35, 1.0, fall) * 0.55 * uWhite);
   vec3 falling = mix(body, vec3(0.94, 0.98, 0.97), white);
   // volume: cada coluna é arredondada e pega a luz da cena de um lado
@@ -119,6 +122,7 @@ void main() {
   if (above > 0.0) {
     float pull = noise3(vec3(sway * 10.0, straight * 1.5 - uTime * 1.6)) * 0.55 + noise3(vec3(sway * 26.0, straight * 2.6 - uTime * 2.6)) * 0.45;
     vec3 smoothWater = mix(vec3(0.06, 0.25, 0.29), vec3(0.42, 0.66, 0.67), smoothstep(0.35, 0.8, pull));
+    smoothWater = deepWater(smoothWater);
     float amount = above * smoothstep(0.02, 0.25, side) * 0.62;
     result += vec4(smoothWater, 1.0) * amount * (1.0 - result.a);
   }
@@ -141,7 +145,7 @@ void main() {
     float inside = smoothstep(0.0, 0.35, spread) * smoothstep(0.0, 0.12, w) * smoothstep(-0.1, 0.05, beyond);
     // volume: os gomos da espuma sobem e descem; entre eles a água aparece esverdeada
     float lump = boil * 0.6 + speck * 0.4;
-    vec3 foamColor = mix(vec3(0.42, 0.65, 0.67), vec3(0.82, 0.91, 0.9), smoothstep(0.3, 0.52, lump));
+    vec3 foamColor = mix(mix(vec3(0.42, 0.65, 0.67), vec3(0.2, 0.27, 0.27), uIndoor), vec3(0.82, 0.91, 0.9), smoothstep(0.3, 0.52, lump));
     foamColor = mix(foamColor, vec3(0.98, 1.0, 0.99), smoothstep(0.5, 0.68, lump));
     float foamAlpha = foam * inside * 0.95;
     result = vec4(foamColor, 1.0) * foamAlpha + result * (1.0 - foamAlpha);

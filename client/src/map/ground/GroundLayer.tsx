@@ -304,6 +304,7 @@ export const GroundLayer = memo(function GroundLayer({
       if (event.data.id !== jobId.current) return;
       try {
         created.setWaterFields(event.data.fields);
+        created.setFalls(event.data.falls);
       } catch {
         fail();
         return;
@@ -607,11 +608,17 @@ export const GroundLayer = memo(function GroundLayer({
     [committed],
   );
   const [waterRelief, setWaterRelief] = useState<ReliefChunks>(() => (hasWater ? relief : NO_RELIEF));
+  const waterReliefEpoch = useRef(reliefEpoch);
   useEffect(() => {
     if (!hasWater) return void setWaterRelief(NO_RELIEF);
+    // Outra cena: o relevo dela já, senão o da anterior viraria margem de pedra e cachoeira na água nova por um instante.
+    if (waterReliefEpoch.current !== reliefEpoch) {
+      waterReliefEpoch.current = reliefEpoch;
+      return void setWaterRelief(relief);
+    }
     const timer = setTimeout(() => setWaterRelief(relief), RELIEF_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [hasWater, relief]);
+  }, [hasWater, relief, reliefEpoch]);
 
   // A moldura entra nas contas da água (fora dela, sem pintura): só o tamanho, para não refazer à toa.
   const frameCols = frameInput?.frame.cols;

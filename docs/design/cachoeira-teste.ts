@@ -34,7 +34,8 @@ import { packReliefWindow } from "../../client/src/map/ground/reliefPack";
 import type { SceneLight } from "../../client/src/map/ground/sceneLight";
 import type { WaterGpuField } from "../../client/src/map/ground/waterTypes";
 import { filteredWatercolor, TERRAIN_ART } from "../../client/src/map/terrain/terrainArt";
-import { FALL_FRAGMENT, FALL_VERTEX } from "./cachoeira-glsl";
+import { fallNoiseTexture } from "../../client/src/map/ground/fallPass";
+import { FALL_FRAGMENT, FALL_VERTEX } from "../../client/src/map/ground/fallShader";
 
 const COLS = 24;
 const ROWS = 16;
@@ -220,28 +221,6 @@ declare global {
   }
 }
 
-/** Ruído pronto para a placa: vermelho = sorteio do ponto; verde = o da fatia seguinte (o ponto 37, 239 adiante). */
-function noiseTexture(gl: WebGL2RenderingContext): WebGLTexture {
-  const side = 256;
-  const values = new Uint8Array(side * side);
-  let seed = 20251;
-  for (let index = 0; index < values.length; index++) {
-    // (mulberry32: o gerador linear simples deixava as linhas da textura parecidas, e a espuma saía quadriculada)
-    seed = (seed + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    values[index] = (mixed ^ (mixed >>> 14)) >>> 24;
-  }
-  const pixels = new Uint8Array(side * side * 2);
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      pixels[(y * side + x) * 2] = values[y * side + x];
-      pixels[(y * side + x) * 2 + 1] = values[((y + 239) % side) * side + ((x + 37) % side)];
-    }
-  }
-  return createTexture(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, side, side, 0, gl.RG, gl.UNSIGNED_BYTE, pixels), gl.LINEAR, gl.REPEAT);
-}
-
 class FallPass {
   private readonly noise: WebGLTexture;
   private readonly program: Program;
@@ -251,7 +230,7 @@ class FallPass {
   private falls: { field: FallField; texture: WebGLTexture }[] = [];
 
   constructor(private readonly gl: WebGL2RenderingContext) {
-    this.noise = noiseTexture(gl);
+    this.noise = fallNoiseTexture(gl);
     const started = performance.now();
     this.program = linkProgram(gl, FALL_VERTEX, FALL_FRAGMENT, "aCorner");
     this.compileMs = performance.now() - started;
