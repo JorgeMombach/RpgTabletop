@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; o B-62 (celular) ficou para depois (dono, 2026-12-23). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; o B-62 (celular) ficou para depois, e a B-79 (cachoeira) entrou (dono, 2026-12-23). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-77 — Telhado que tapa a visão e a luz, como volume (M) · feito, na `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-23):** na *Cidade* e nos *Portões*, quem está numa rua vê a outra por cima das casas, e isso vai incomodar no jogo. Na aprovação da cidade ficou para depois, só para fechar o desenho dela.
@@ -255,12 +255,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/worldGen/` (`rivers.ts`, `climate.ts`, `ground.ts`), `server/src/actions/world.ts`, `client/src/map/world/` (`prepareWorld.ts`, `worldWorker.ts`, `useWorldEdit.ts`), `client/src/components/WorldEditor.tsx`.
 - **Notas:** gerar o mundo inteiro leva uns 0,43 s no servidor; refazer tudo a cada pincelada não cabe.
 
-### B-79 — Cachoeira desenhada (M) · ideia (falta desenho)
+### B-79 — Cachoeira desenhada (M) · em andamento (desenho), para a 2.20
 - **Por quê (dono, 2026-12-23):** no pedido de exemplo do MCP ("um mapa com uma cachoeira"), o mais perto que o app chega é um rio interrompido por um penhasco. Falta a água caindo.
 - **Pronto quando:** onde a água cruza um penhasco do relevo, o mapa mostra a queda e a espuma embaixo, sem o mestre pôr peça nenhuma (ou com uma peça, se o desenho mostrar que é melhor).
 - **Testes:** página de teste visual aprovada pelo dono; desempenho da cena com água na placa alvo.
 - **Onde mexer:** passes da água e do relevo (`client/src/map/ground/`); [design/agua.md](design/agua.md) e [design/relevo.md](design/relevo.md), que hoje a deixam de fora.
-- **Notas:** fora da 2.20. Quando existir, tirar o aviso do guia do MCP (B-69).
+- **Notas:** entrou na 2.20 (dono, 2026-12-23). Quando existir, tirar o aviso do guia do MCP (B-69).
 
 ### B-21 — Camadas paradas guardadas em texturas (G) · em espera (fase 1 medida e desfeita em 2026-12-02: não pagou; ver Notas)
 - **Por quê:** fase 3 do plano do B-08. Hoje todo desenho completo refaz o chão inteiro na tela (terreno, relevo, pisos, paredes, objetos parados); guardando o que não muda em texturas em blocos, arrastar e dar zoom só movem e escalam essas texturas, e por quadro só se desenha o que anima. É o que deixa a animação continuar durante o gesto (B-09) e a arte mais rica do terreno sair de graça ao mover a tela (B-19).
