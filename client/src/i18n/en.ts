@@ -561,6 +561,8 @@ export const en: Partial<Messages> = {
   "area.fix": "Pin as effect",
   "area.fixTip": "Leaves the area on the map (grease, web, fire…), with duration and concentration",
   "effects.off": "off",
+  "map.sceneLoading": "Loading the scene…",
+  "map.sceneLoadingHint": "Part of it is not drawn yet. The first time takes longer.",
   "map.emptyGm": "Upload the map image in the Map panel, or just use the grid. Drag allies and mobs from the list onto here.",
   "map.waiting": "Waiting for the GM to set up the field. Drag your character from the list onto the map.",
   "map.waitingMobile": "Waiting for the GM to set up the field. On the Sheet tab, use Place on map to put your character there.",

@@ -566,6 +566,8 @@ export const ptBR = {
   "area.fix": "Fixar como efeito",
   "area.fixTip": "Deixa a área no mapa (graxa, teia, fogo…), com duração e concentração",
   "effects.off": "desligado",
+  "map.sceneLoading": "Carregando a cena…",
+  "map.sceneLoadingHint": "Ainda falta desenhar uma parte. A primeira vez demora mais.",
   "map.emptyGm": "Suba a imagem do mapa no painel Mapa, ou use só o grid. Arraste aliados e mobs da lista para cá.",
   "map.waiting": "Aguardando o mestre montar o campo. Arraste seu personagem da lista para o mapa.",
   "map.waitingMobile": "Aguardando o mestre montar o campo. Na aba Ficha, use Colocar no mapa para pôr seu personagem.",

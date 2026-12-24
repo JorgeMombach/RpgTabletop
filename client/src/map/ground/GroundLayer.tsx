@@ -355,7 +355,15 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, housePicture: null, houseArtComplete: null, swatch: null });
+      useGroundOutputs.setState({
+        drawnView: null,
+        propIcon: null,
+        shipPicture: null,
+        housePicture: null,
+        houseArtComplete: null,
+        swatch: null,
+        sceneLoading: false,
+      });
       screensRef.current?.clear();
       setEngine(null);
     };
@@ -727,6 +735,8 @@ export const GroundLayer = memo(function GroundLayer({
 
   /** Os blocos que mudaram vão para as telas deles, presos à visão do último desenho (B-20, docs/design/saidas.md). */
   const present = (target: GroundRenderer) => {
+    const sceneLoading = target.sceneLoading || loadingRef.current.art;
+    if (sceneLoading !== useGroundOutputs.getState().sceneLoading) useGroundOutputs.setState({ sceneLoading });
     const screens = screensRef.current;
     const drawn = useGroundOutputs.getState().drawnView;
     if (!screens || !drawn) return;

@@ -57,8 +57,11 @@ export const useGroundOutputs = create<{
   swatch: ((sample: GroundSample, width: number, height: number, cellPx: number) => HTMLCanvasElement | null) | null;
   /** O chão terminou de desenhar (nada carregando, calculando nem compilando), há quantos ms; `null` = ainda não. */
   settledFor: (() => number | null) | null;
+  /** Falta uma parte da cena na tela: programas da placa compilando ou as aquarelas chegando (B-81, `SceneLoading`). */
+  sceneLoading: boolean;
 }>(() => ({
   settledFor: null,
+  sceneLoading: false,
   drawnView: null,
   panning: false,
   resolution: 1,

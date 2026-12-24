@@ -28,6 +28,7 @@ import {
 import {
   bindTextures,
   createTexture,
+  drawSceneCompiles,
   finishImageRead,
   forgetImageRead,
   imageTexture,
@@ -35,6 +36,7 @@ import {
   ProgramCache,
   holdCompiles,
   rushCompiles,
+  sceneCompiling,
   startImageRead,
   uniformOf,
   useVertices,
@@ -393,7 +395,31 @@ export class GroundRenderer {
     if (!this.gl.isContextLost()) rushCompiles(this.gl, request);
   }
 
-  /** Enquanto `held` devolver `true` (o painel aberto espera imagens), nenhum aquecimento começa. */
+  /**
+   * As amostras que o painel aberto ainda não tem (B-81): os programas delas compilam na frente do preparo, vários ao
+   * mesmo tempo. As das escadas ficam de fora: um programa delas serve para todas.
+   */
+  rushSamples(samples: readonly GroundSample[]) {
+    if (this.gl.isContextLost()) return;
+    const request = () => {
+      for (const sample of samples) {
+        if (sample.kind === "terrain") this.terrain.warm(sample.id, () => terrainLayerFragment(sample.id));
+        if (sample.kind === "floor") this.floor.warm(sample.id);
+        if (sample.kind === "bridge") this.bridges.warmColor(sample.id);
+      }
+    };
+    rushCompiles(this.gl, request, true);
+  }
+
+  /**
+   * Falta uma parte da cena na tela: algum programa que o último desenho pediu ainda não compilou (B-81). O que só
+   * demora a ser refeito (relevo, formas) não conta: aparece em instantes.
+   */
+  get sceneLoading(): boolean {
+    return !this.gl.isContextLost() && sceneCompiling(this.gl);
+  }
+
+  /** Enquanto `held` devolver `true` (o painel aberto espera imagens), nenhum aquecimento começa (a cena, sim). */
   holdWarmups(held: () => boolean) {
     holdCompiles(this.gl, held);
   }
@@ -541,7 +567,7 @@ export class GroundRenderer {
   /** Só a imagem dos efeitos, no tamanho do último desenho. */
   renderEffects(view: GroundView, time: number) {
     if (this.gl.isContextLost()) return;
-    this.drawEffects(view, this.drawSize.width, this.drawSize.height, time);
+    drawSceneCompiles(this.gl, () => this.drawEffects(view, this.drawSize.width, this.drawSize.height, time), true);
   }
 
   /** A moldura da cena (`null`: sem moldura). */
@@ -830,9 +856,13 @@ export class GroundRenderer {
    * processador e espera a placa terminar o que estava na fila; o nítido do fim do gesto voltaria a mudá-lo).
    */
   render(view: GroundView, time: number, options: { waterDraft: boolean; keepCanvas?: boolean }) {
-    const { gl, canvas } = this;
     // Contexto perdido: criar textura pode falhar (devolve nada); não desenha até o navegador devolver.
-    if (gl.isContextLost()) return;
+    if (this.gl.isContextLost()) return;
+    drawSceneCompiles(this.gl, () => this.drawAll(view, time, options));
+  }
+
+  private drawAll(view: GroundView, time: number, options: { waterDraft: boolean; keepCanvas?: boolean }) {
+    const { gl, canvas } = this;
     const { width, height } = drawSizeOf(view);
     const fits = options.keepCanvas === true && canvas.width >= width && canvas.height >= height;
     this.gestureDraw = options.keepCanvas === true;

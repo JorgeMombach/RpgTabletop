@@ -51,9 +51,17 @@ export function useIconWarmup(active: boolean, renderer: GroundRenderer | null) 
   const groundFailed = useApp((state) => state.groundFailed);
   const torchColor = useApp((state) => state.torchColor);
   const cacheLoaded = useIconCache((state) => state.loaded);
+  const tool = useApp((state) => state.tool);
   useEffect(() => {
     if (active) loadIconCache();
   }, [active]);
+  // Painel aberto sem as amostras: os programas delas compilam juntos (B-81; uma atrás da outra, as doze do terreno
+  // levavam uns 25 s). As já guardadas não precisam de programa nenhum.
+  useEffect(() => {
+    if (!active || !cacheLoaded || groundFailed || !renderer) return;
+    const missing = SAMPLES.filter((sample) => sample.kind === tool && !cachedIcon(swatchKey(sample)));
+    if (missing.length > 0) renderer.rushSamples(missing);
+  }, [active, cacheLoaded, groundFailed, renderer, tool]);
   useEffect(() => {
     if (!active || !cacheLoaded || groundFailed || !swatch || !propIcon || !renderer) return;
     renderer.holdWarmups(panelWaiting);

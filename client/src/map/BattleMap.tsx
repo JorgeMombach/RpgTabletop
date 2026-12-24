@@ -203,6 +203,7 @@ import { ViewAsBanner } from "./ViewAsBanner";
 import { SkyClock, closeSkyClock } from "./SkyClock";
 import { WeatherOverlay } from "./WeatherOverlay";
 import { FpsMeter } from "./FpsMeter";
+import { SceneLoading } from "./SceneLoading";
 import { useShallow } from "zustand/react/shallow";
 
 /** Tipo usado ao arrastar um combatente da lista para o mapa. */
@@ -3133,6 +3134,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       )}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
+      <SceneLoading />
       {gm && tool === "ping" && <PingOptions />}
 
       {!image && tokens.length === 0 && (
