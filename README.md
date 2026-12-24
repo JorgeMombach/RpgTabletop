@@ -115,7 +115,7 @@ Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-
 | `--no-open` | `OPEN_BROWSER=0` | abre | Não abre o navegador ao iniciar |
 | `--gm-key` | `GM_KEY` | gerada | Chave de mestre fixa (mín. 8 caracteres) |
 | `--no-gm-loopback` | `GM_LOOPBACK=0` | ligado | localhost deixa de ser mestre; só a chave vale (Docker) |
-| `--public-urls` | `PUBLIC_URLS` | detectados | Endereços de convite, separados por vírgula |
+| `--public-urls` | `PUBLIC_URLS` | detectados | Endereços de convite, separados por vírgula. Atrás de um proxy que troca o `Host`, inclua o endereço público: página de outro endereço é recusada |
 | `--no-detect-addresses` | `DETECT_ADDRESSES=0` | ligado | Não lista os IPs da máquina como convite (Docker) |
 | `--sounds-dir` | `SOUNDS_DIR` | app do mestre: *Documentos/Jamal's Tabletop/Sons*; servidor: nenhuma | Pasta com as músicas e sons do mestre. Sem ela, só os sons gerados pelo app |
 | `--mcp-key` | `MCP_KEY` | pela tela | Liga a conexão com a sua IA (MCP) já ao abrir, com esta chave fixa (mín. 16 caracteres, diferente da de mestre) |

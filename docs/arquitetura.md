@@ -24,6 +24,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `config.ts` | Opções (`--dev`, porta, `GM_KEY`, `PUBLIC_URLS`…) e `HELP` |
 | `app.ts` | Express + Socket.IO: entrada na sessão, ações, salvar/carregar, régua, ping, sons, rota de foto do dev |
 | `net.ts` | Quem é mestre (loopback ou chave, ADR-09/12) e endereços de convite |
+| `origin.ts` | De que endereço veio a página: recusa a de outro site e diz se a mesa foi aberta por `localhost` (ADR-09) |
 | `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`) |
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |

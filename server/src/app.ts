@@ -1,7 +1,7 @@
 import express from "express";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { join as joinPath } from "node:path";
 import { Server, type Socket } from "socket.io";
 import {
@@ -24,7 +24,8 @@ import { handlers } from "./actions";
 import { createMcpControl, type McpSettings } from "./mcp/control";
 import { PHOTO_WAIT_MS, type AskPhoto } from "./mcp/photo";
 import { applyAction, failure } from "./actions/apply";
-import { hostInfo, roleOf, type RoleRules } from "./net";
+import { hostInfo, isLoopback, roleOf, type RoleRules } from "./net";
+import { isTableOrigin, usesLocalAddress } from "./origin";
 import { exportSession, importSession } from "./session-file";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
@@ -104,6 +105,19 @@ export function createApp(opts: AppOptions) {
     // O client do Socket.IO já vai no bundle do front; não servimos o arquivo avulso.
     serveClient: false,
   });
+  // Só a página da própria mesa conversa com o servidor. Aqui, e não no `allowRequest` do Socket.IO, porque ele só
+  // confere o primeiro pedido da conexão; os seguintes (polling e troca para WebSocket) passariam sem conferência.
+  const refusedOrigins = new Set<string>();
+  io.engine.use((req: IncomingMessage, _res: unknown, next: (err?: Error) => void) => {
+    if (isTableOrigin(req.headers, opts.publicUrls)) return next();
+    const origin = req.headers.origin ?? "";
+    // um aviso por origem, com teto: a página recusada tenta de novo sem parar
+    if (!refusedOrigins.has(origin) && refusedOrigins.size < 20) {
+      refusedOrigins.add(origin);
+      console.warn(`Conexão recusada: a página veio de ${origin}, que não é um endereço da mesa. Se for, inclua em PUBLIC_URLS.`);
+    }
+    next(new Error("Origem recusada."));
+  });
   const store = new Store(opts.maxPlayers);
   const rules: RoleRules = {
     gmKey: opts.gmKey ?? randomBytes(12).toString("base64url"),
@@ -136,7 +150,8 @@ export function createApp(opts: AppOptions) {
   // ler a imagem inteira. Só com a pasta configurada (o `--dev` configura) e só do próprio computador.
   const devPhotos = opts.devPhotos;
   if (devPhotos) {
-    const fromThisComputer = (request: express.Request) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(request.socket.remoteAddress ?? "");
+    // Pelo proxy do Vite toda conexão vem desta máquina; o endereço usado separa quem abriu por `localhost`.
+    const fromThisComputer = (request: express.Request) => isLoopback(request.socket.remoteAddress) && usesLocalAddress(request.headers);
     app.post("/__dev/foto", express.json({ limit: "60mb" }), (req, res) => {
       if (!fromThisComputer(req)) return void res.status(403).end();
       const body: unknown = req.body;
