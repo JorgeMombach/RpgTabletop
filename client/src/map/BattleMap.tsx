@@ -1654,6 +1654,16 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     return () => window.removeEventListener("keydown", esc);
   }, []);
 
+  // Fechar ou recarregar a mesa com a janela do log aberta: a pessoa continua conectada e o servidor não limpa.
+  useEffect(() => {
+    const clearDrawings = () => {
+      updateRuler(null);
+      updateArea(null);
+    };
+    window.addEventListener("pagehide", clearDrawings);
+    return () => window.removeEventListener("pagehide", clearDrawings);
+  }, []);
+
   /** Direção da origem até o ponteiro, em passos de 1° (evita mandar mudança mínima a cada pixel). */
   function angleTo(a: Area, p: Point): number {
     const o = { x: grid.offsetX + a.origin.col * grid.cellPx, y: grid.offsetY + a.origin.row * grid.cellPx };

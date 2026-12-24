@@ -64,7 +64,9 @@ function fit(saved: Record<Side, number>, viewportWidth: number, collapsed: Reco
   if (total > room) {
     const excess = total - room;
     left = Math.max(COLUMN_LIMITS.min, Math.round(left - (excess * left) / total));
-    right = Math.max(COLUMN_LIMITS.min, Math.round(right - (excess * right) / total));
+    // O que uma coluna não cede por já estar no mínimo sai da outra: senão a soma passa da tela e a página rola de lado.
+    right = Math.max(COLUMN_LIMITS.min, room - left);
+    left = Math.max(COLUMN_LIMITS.min, room - right);
   }
   const max = {
     left: Math.max(COLUMN_LIMITS.min, Math.min(COLUMN_LIMITS.max, room - right)),

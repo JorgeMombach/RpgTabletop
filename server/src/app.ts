@@ -584,8 +584,11 @@ export function createApp(opts: AppOptions) {
       const playerId = socket.data.playerId;
       detach(socket);
       if (!playerId) return;
-      io.to(SESSION_ROOM).emit("ruler", { playerId, name: "", ruler: null });
-      io.to(SESSION_ROOM).emit("area", { playerId, name: "", area: null });
+      // A mesma pessoa pode ter outra conexão (mesa e janela do log): o desenho dela só some com a última.
+      if (!store.players.get(playerId)?.sockets.size) {
+        io.to(SESSION_ROOM).emit("ruler", { playerId, name: "", ruler: null });
+        io.to(SESSION_ROOM).emit("area", { playerId, name: "", area: null });
+      }
       broadcast();
     });
   });
