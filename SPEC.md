@@ -746,8 +746,8 @@ Itens no histórico em [docs/historico/backlog-2.19.md](docs/historico/backlog-2
 - **Formatação com Prettier (B-51):** largura 160, LF; `npm run format` antes de commitar e `format:check` no CI.
 - **Adiado:** desempenho no celular (B-62), porque ninguém joga pelo celular por enquanto. O restante do backlog (itens G e GG: geradores novos, mapa de continentes, navio, MCP) vai para a 2.20.
 
-### 2.20.0 — Mapa do mundo, cenários novos, navio, cachoeira, busca e cenas com a IA (branch `feat/ajustes-2.20`, em andamento)
-Escopo e andamento em [docs/backlog.md](docs/backlog.md); roteiro de teste em [docs/testes/2.20.md](docs/testes/2.20.md).
+### 2.20.0 — Mapa do mundo, cenários novos, navio, cachoeira, busca e cenas com a IA (branch `feat/ajustes-2.20`)
+Itens no histórico em [docs/historico/backlog-2.20.md](docs/historico/backlog-2.20.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.20.md](docs/testes/2.20.md).
 - **Busca pelos nomes do jogo (B-72):** Ctrl+K acha também objetos, terrenos, pisos, efeitos da cena, bestiário, diário, itens e magias. Lê só o estado que o servidor já filtrou por papel.
 - **Objetos por categoria (B-76, [docs/design/objetos.md](docs/design/objetos.md)):** o painel *Objetos* tem sete categorias, busca e *Usados há pouco*, guardados no navegador; todo tipo de objeto tem categoria obrigatória. Objetos no mapa e arquivos de sessão não mudam.
 - **Gerador: deserto, fazenda, portões da cidade e cidade (B-68, [docs/design/gerador.md](docs/design/gerador.md)):** o gerador passa a treze tipos de cena, com dezessete objetos novos, dois calçamentos e a parede de ameias. Os cenários dividem as peças comuns: prédios (`building.ts`, `cottage.ts`), muralha (`cityWall.ts`) e ruas (`town.ts`).
@@ -759,3 +759,4 @@ Escopo e andamento em [docs/backlog.md](docs/backlog.md); roteiro de teste em [d
 - **Cenas com a IA do mestre (B-69, [ADR-29](docs/adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md), [docs/design/mcp.md](docs/design/mcp.md)):** servidor MCP numa porta própria, só nesta máquina, desligado até o mestre ligar e com chave separada da chave de mestre. Cobre toda a criação de mapa, em cenas que a IA criou ou copiou e fora de combate; loot, magias em campo, névoa e abrir cena continuam do mestre. Falta o teste com uma IA de verdade.
 - **Só a página da mesa conecta ([ADR-09](docs/adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md)):** o servidor recusa conexão vinda de página de outro site, e ser mestre sem a chave exige abrir por um endereço desta máquina.
 - **Cachoeira (B-79, [docs/design/cachoeira.md](docs/design/cachoeira.md)):** água que cruza uma escarpa vira cachoeira automaticamente, sem peça e sem dado novo no arquivo de sessão. A IA do mestre a vê na planta e no resumo.
+- **Adiado:** menus mais simples (B-71) para a 2.21, com exemplos do dono; desempenho no celular (B-62) sem versão definida.

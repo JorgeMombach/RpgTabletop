@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.20.0] - 2026-12-23
+
 ### Adicionado
 
 - **Montar cenas com a sua IA.** Em *Configurações > Sua IA*, ligue a conexão e peça a cena conversando com o Claude, o Codex, o Cursor e outros programas de IA do seu computador: *"uma floresta com um rio e duas casinhas"*. Ela pinta terreno, rios e relevo, constrói cômodos com portas e janelas, põe casas, pontes, escadas, navios, objetos, luzes, efeitos e clima, e ajusta ou desfaz o que você pedir. Uma foto ou um desenho anexado serve de inspiração. Ela só mexe em cenas que criou ou copiou, nunca em combate, e não vê jogadores, fichas nem diário; abrir a cena na mesa continua com você.
@@ -665,7 +667,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...HEAD
+[2.20.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...v2.19.0
 [2.18.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.0...v2.18.1
 [2.18.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.17.0...v2.18.0
