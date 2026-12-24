@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; possível: B-62 (celular). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.20**, numa branch nova a partir da `master` depois do lançamento da 2.19.0. A 2.19.0 saiu em 2026-12-22 (itens em [historico/backlog-2.19.md](historico/backlog-2.19.md)): correções da sessão de jogo, desempenho, cura e taverna. **Na 2.20 (dono, 2026-12-22):** certos: B-68 (geradores novos), B-36 (mapa de continentes), B-37 (navio) e B-69 (MCP), cada um começando pelo desenho; o B-62 (celular) ficou para depois (dono, 2026-12-23). O dono ainda vai testar a 2.19: as correções que saírem desse teste também entram aqui. Pedidos novos do mesmo dia, também para a 2.20: B-71 (experiência de uso) e B-72 (busca); o B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-77 — Telhado que tapa a visão e a luz, como volume (M) · feito, na `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-23):** na *Cidade* e nos *Portões*, quem está numa rua vê a outra por cima das casas, e isso vai incomodar no jogo. Na aprovação da cidade ficou para depois, só para fechar o desenho dela.
@@ -76,7 +76,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Painel aprovado pelo dono em 2026-12-23**, pelas fotos de antes e depois; juntado na `feat/ajustes-2.20` no mesmo dia.
   - **Conferido no app:** nada rola em 1024 × 640 nos três idiomas, com ou sem objeto do mapa selecionado; celular emulado (375 px); teclado (Tab, setas, Esc); Ctrl+K abre a categoria certa. Leitor de tela: só os papéis e nomes no código, sem ouvir um de verdade.
 
-### B-62 — Investigar: desempenho no celular (M) · possível na 2.20 (a confirmar com o dono)
+### B-62 — Investigar: desempenho no celular (M) · em espera (dono, 2026-12-23: fica para depois da 2.20)
 - **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
 - **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).
 - **Testes:** desempenho (`?bench` no celular ou na emulação, antes e depois).
