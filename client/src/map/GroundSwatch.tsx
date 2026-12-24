@@ -7,7 +7,7 @@ import { loadIconCache, useIconCache } from "./iconCache";
 import { SWATCH_DENSITY, swatchHeightOf, swatchStrip } from "./swatchStrip";
 
 /** Espera entre as tentativas enquanto as aquarelas ou o programa não estão prontos. */
-const RETRY_MS = 400;
+const RETRY_MS = 120;
 
 /**
  * Amostra de terreno, piso, ponte ou escada no painel Construir (B-13): um pedaço do desenho de verdade, feito pela

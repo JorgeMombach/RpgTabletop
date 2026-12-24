@@ -25,10 +25,16 @@ const ARROW_WIDGET = "[role=tab], [role=slider], [role=separator], [role=radio],
  */
 export function typingOrDialog(e: KeyboardEvent): boolean {
   const el = e.target instanceof HTMLElement ? e.target : null;
-  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return true;
+  if (isTextField(el)) return true;
   if (e.key.startsWith("Arrow") && (e.defaultPrevented || el?.closest(ARROW_WIDGET))) return true;
-  return !!document.querySelector(".mantine-Modal-content, .token-menu");
+  return dialogOpen();
 }
+
+/** O mesmo, sem tecla nova: quem segura a seta (B-82) e no meio foi para um campo ou abriu uma janela. */
+export const typingOrDialogNow = () => isTextField(document.activeElement) || dialogOpen();
+
+const isTextField = (el: Element | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+const dialogOpen = () => !!document.querySelector(".mantine-Modal-content, .token-menu");
 
 /**
  * Atalhos gerais (L8): `?` abre a ajuda; N e Shift+N passam o turno (mestre, em combate). Os do mapa e do token

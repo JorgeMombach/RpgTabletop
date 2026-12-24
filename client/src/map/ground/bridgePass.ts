@@ -111,8 +111,13 @@ export class BridgePass {
 
   /** Começa a compilar o tipo escolhido na ferramenta, antes da primeira ponte dele. */
   warm(kind: BridgeKind) {
-    this.programs.warm(`${kind}:color`, () => bridgeFragment(kind, "color"));
+    this.warmColor(kind);
     this.programs.warm(`${kind}:deck`, () => bridgeFragment(kind, "deck"));
+  }
+
+  /** Só o que a amostra do painel usa. */
+  warmColor(kind: BridgeKind) {
+    this.programs.warm(`${kind}:color`, () => bridgeFragment(kind, "color"));
   }
 
   /** Pontes da cena e o relevo (o nível de cada ponta sai do ponto fino mais perto). */

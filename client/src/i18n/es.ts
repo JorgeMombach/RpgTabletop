@@ -565,6 +565,8 @@ export const es: Partial<Messages> = {
   "area.fix": "Fijar como efecto",
   "area.fixTip": "Deja el área en el mapa (grasa, telaraña, fuego…), con duración y concentración",
   "effects.off": "apagado",
+  "map.sceneLoading": "Cargando la escena…",
+  "map.sceneLoadingHint": "Aún falta dibujar una parte. La primera vez tarda más.",
   "map.emptyGm": "Sube la imagen del mapa en el panel Mapa, o usa solo la cuadrícula. Arrastra aliados y mobs desde la lista hasta aquí.",
   "map.waiting": "Esperando a que el máster prepare el campo. Arrastra tu personaje desde la lista al mapa.",
   "map.waitingMobile": "Esperando a que el máster prepare el campo. En la pestaña Ficha, usa Poner en el mapa para colocar tu personaje.",

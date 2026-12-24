@@ -192,6 +192,7 @@ import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./
 import { EffectHandle } from "./EffectHandle";
 import { Token } from "./Token";
 import { useImage } from "./useImage";
+import { isArrowKey, useTokenWalk } from "./useTokenWalk";
 import { LastSeenOverlay } from "./LastSeen";
 import { screenLights, tokenCenter, TorchGlowLayer } from "./Torch";
 import { tokenCaster, tokenGroundShadow } from "./ground/shadowCasters";
@@ -202,6 +203,7 @@ import { ViewAsBanner } from "./ViewAsBanner";
 import { SkyClock, closeSkyClock } from "./SkyClock";
 import { WeatherOverlay } from "./WeatherOverlay";
 import { FpsMeter } from "./FpsMeter";
+import { SceneLoading } from "./SceneLoading";
 import { useShallow } from "zustand/react/shallow";
 
 /** Tipo usado ao arrastar um combatente da lista para o mapa. */
@@ -1653,6 +1655,16 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     return () => window.removeEventListener("keydown", esc);
   }, []);
 
+  // Fechar ou recarregar a mesa com a janela do log aberta: a pessoa continua conectada e o servidor não limpa.
+  useEffect(() => {
+    const clearDrawings = () => {
+      updateRuler(null);
+      updateArea(null);
+    };
+    window.addEventListener("pagehide", clearDrawings);
+    return () => window.removeEventListener("pagehide", clearDrawings);
+  }, []);
+
   /** Direção da origem até o ponteiro, em passos de 1° (evita mandar mudança mínima a cada pixel). */
   function angleTo(a: Area, p: Point): number {
     const o = { x: grid.offsetX + a.origin.col * grid.cellPx, y: grid.offsetY + a.origin.row * grid.cellPx };
@@ -2304,6 +2316,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
 
   const keyCtx = useRef({ tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo, glideToPoint });
   keyCtx.current = { tool, selectedId, state, canMove, view, size, fit, zoomAt, glideTo, glideToPoint };
+  const tokenWalk = useTokenWalk(keyCtx, selectedId);
 
   /** Abre o menu do token ao lado dele (sem posição no mapa, no meio da tela). Tecla Enter e busca Ctrl+K. */
   function openTokenMenu(c: CombatantView, focus?: MenuFocus) {
@@ -2396,7 +2409,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       const canEdit = gm || (c.type === "ally" && c.ownerId === state.self.id);
       const openMenu = (focus?: MenuFocus) => openTokenMenu(c, focus);
       if (key === TOKEN_KEYS.menu) return (done(), openMenu());
-      // O resto é de quem edita o token; segurar a tecla só repete o passo das setas.
+      // O resto é de quem edita o token; segurar a tecla só anda com as setas (B-82).
       if (!canEdit || (e.repeat && !key.startsWith("Arrow"))) return;
       if (key === TOKEN_KEYS.damage) return (done(), openMenu("damage"));
       if (key === TOKEN_KEYS.heal) return (done(), openMenu("heal"));
@@ -2409,16 +2422,14 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       if (c.pos && (key === "PageUp" || key === "PageDown"))
         return (done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) }));
       if (c.pos && (key === "," || key === ".")) return (done(), void act("token:pose", { id: c.id, facing: (c.facing ?? 0) + (key === "." ? 45 : -45) }));
-      const step: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-      if (step[key] && c.pos && canMove(c)) {
+      if (isArrowKey(key) && c.pos && canMove(c)) {
         done();
-        const [dc, dr] = step[key];
-        void act("token:move", { id: c.id, pos: { col: c.pos.col + dc, row: c.pos.row + dr } });
+        tokenWalk.press(key, e.repeat);
       }
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [compact, readOnly]);
+  }, [compact, readOnly, tokenWalk]);
 
   // Trilha de iniciativa no topo (L7): só no combate e com alguém visível na ordem; os avisos do topo descem.
   const trackShown = state.battle.combat.active && state.battle.combat.order.some((id) => allCombatants(state).some((c) => c.id === id && !c.hidden));
@@ -3123,6 +3134,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       )}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
+      <SceneLoading />
       {gm && tool === "ping" && <PingOptions />}
 
       {!image && tokens.length === 0 && (

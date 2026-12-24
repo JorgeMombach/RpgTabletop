@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ActionResult, Area, AreaBroadcast, MapImagePayload, RulerBroadcast } from "@rpg/shared";
 import { validArea } from "../src/validate";
-import { act, join, stateWhere, useServer, type Client } from "./helpers";
+import { act, join, nextState, stateWhere, useServer, type Client } from "./helpers";
 
 const { ctx, client } = useServer();
 
@@ -210,6 +210,50 @@ describe("régua", () => {
     p.emit("ruler:update", { from: { col: "x", row: 0 }, to: { col: 1, row: 1 } } as never);
     assert.equal((await seen).ruler, null);
   });
+});
+
+describe("régua e área com mais de uma conexão da mesma pessoa (janela do log)", () => {
+  const ruler = { from: { col: 0, row: 0 }, to: { col: 6, row: 0 } };
+  const cone: Area = { kind: "cone", origin: { col: 2.5, row: 3 }, angle: Math.PI / 2, feet: 15 };
+
+  for (const { role, remoteIp } of [
+    { role: "mestre", remoteIp: undefined },
+    { role: "jogador", remoteIp: "10.3.1.1" },
+  ]) {
+    it(`${role}: fechar a janela do log mantém o desenho; a última conexão a cair limpa`, async () => {
+      const watcher = await player("Bia");
+      const table = await client(remoteIp);
+      const tableJoin = await join(table, "Ana");
+      assert.ok(tableJoin.ok);
+      const logWindow = await client(remoteIp);
+      const logJoin = await join(logWindow, "Ana", tableJoin.sessionToken);
+      assert.ok(logJoin.ok);
+      const personId = tableJoin.self.id;
+      assert.equal(logJoin.self.id, personId, "as duas conexões são a mesma pessoa");
+
+      const rulers: RulerBroadcast["ruler"][] = [];
+      const areas: AreaBroadcast["area"][] = [];
+      watcher.on("ruler", (broadcast) => broadcast.playerId === personId && rulers.push(broadcast.ruler));
+      watcher.on("area", (broadcast) => broadcast.playerId === personId && areas.push(broadcast.area));
+      const drawn = new Promise<AreaBroadcast>((resolve) => watcher.once("area", resolve));
+      table.emit("ruler:update", ruler);
+      table.emit("area:update", cone);
+      await drawn;
+
+      // A limpeza sai antes do estado novo: quando ele chega, uma limpeza errada já teria chegado.
+      const afterLogClosed = nextState(watcher);
+      logWindow.disconnect();
+      await afterLogClosed;
+      assert.deepEqual(rulers, [ruler], "a régua continua na tela dos outros");
+      assert.deepEqual(areas, [cone], "a área continua na tela dos outros");
+
+      const offline = stateWhere(watcher, (state) => state.players.find((entry) => entry.id === personId)?.connected === false);
+      table.disconnect();
+      await offline;
+      assert.deepEqual(rulers, [ruler, null]);
+      assert.deepEqual(areas, [cone, null]);
+    });
+  }
 });
 
 describe("rotação e escala do mapa (E17)", () => {

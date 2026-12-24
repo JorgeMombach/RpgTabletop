@@ -1,7 +1,7 @@
 import { Indicator, SegmentedControl, Stack, Tabs, Text, Tooltip } from "@mantine/core";
 import { IconCloud, IconMap2, IconSkull, IconSwords, IconUsers } from "@tabler/icons-react";
 import type { ClientState, Combatant } from "@rpg/shared";
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, type MouseEvent } from "react";
 import { SetupCard } from "./SetupCard";
 import { useT, type MessageKey } from "../i18n";
 import { AlliesPanel } from "./AlliesPanel";
@@ -30,6 +30,14 @@ const TAB_INFO: Record<GmTab, { label: MessageKey; icon: typeof IconSwords }> = 
   table: { label: "gmTabs.table", icon: IconUsers },
 };
 
+/**
+ * Clique do mouse no seletor: solta o foco do rádio, que senão segura as teclas do mapa (G, Esc, WASD).
+ * As setas do teclado também disparam `click`, mas com `detail` 0: nelas o foco fica, para seguir trocando.
+ */
+function releaseMouseFocus(event: MouseEvent<HTMLDivElement>) {
+  if (event.detail > 0 && event.target instanceof HTMLInputElement) event.target.blur();
+}
+
 /** Seletor *Preparar* | *Jogar* da barra do topo (só o mestre). */
 export function GmModeSwitch() {
   const t = useT();
@@ -41,6 +49,7 @@ export function GmModeSwitch() {
         size="xs"
         value={mode}
         onChange={(value) => setGmMode(value === "prepare" ? "prepare" : "play")}
+        onClick={releaseMouseFocus}
         aria-label={t("gmMode.label")}
         data-tour="gm-mode"
         data={[

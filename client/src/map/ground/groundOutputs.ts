@@ -51,8 +51,23 @@ export const useGroundOutputs = create<{
   shipPicture: ((ship: ShipLook) => HTMLCanvasElement | null) | null;
   /** A imagem de uma casa de telhado sem giro, para a prévia e os botões do painel (mesmas regras do `propIcon`). */
   housePicture: ((house: HouseLook) => HTMLCanvasElement | null) | null;
+  /** As fotos dos telhados já chegaram: a imagem da casa sai completa e pode ser guardada. */
+  houseArtComplete: (() => boolean) | null;
   /** Amostra de terreno, piso, ponte ou escada feita pela placa de vídeo (B-13; mesmas regras do `propIcon`). */
   swatch: ((sample: GroundSample, width: number, height: number, cellPx: number) => HTMLCanvasElement | null) | null;
   /** O chão terminou de desenhar (nada carregando, calculando nem compilando), há quantos ms; `null` = ainda não. */
   settledFor: (() => number | null) | null;
-}>(() => ({ settledFor: null, drawnView: null, panning: false, resolution: 1, propIcon: null, shipPicture: null, housePicture: null, swatch: null }));
+  /** Falta uma parte da cena na tela: programas da placa compilando ou as aquarelas chegando (B-81, `SceneLoading`). */
+  sceneLoading: boolean;
+}>(() => ({
+  settledFor: null,
+  sceneLoading: false,
+  drawnView: null,
+  panning: false,
+  resolution: 1,
+  propIcon: null,
+  shipPicture: null,
+  housePicture: null,
+  houseArtComplete: null,
+  swatch: null,
+}));

@@ -23,6 +23,9 @@ export function swatchHeightOf(sample: GroundSample): number {
   return sample.kind === "terrain" ? SWATCH_HEIGHT.terrain : SWATCH_HEIGHT.other;
 }
 
+/** A chave da amostra entre as imagens guardadas. */
+export const swatchKey = (sample: GroundSample) => `swatch|${sample.kind}|${sample.id}`;
+
 /**
  * A faixa de uma amostra: a guardada (`iconCache`) ou a feita agora pelo motor (`swatch` nulo = motor ainda não
  * nasceu). `null` enquanto as aquarelas ou o programa não estão prontos: quem pede tenta de novo.
@@ -30,5 +33,5 @@ export function swatchHeightOf(sample: GroundSample): number {
 export function swatchStrip(swatch: SwatchMaker | null, sample: GroundSample): IconImage | null {
   const pixelHeight = swatchHeightOf(sample) * SWATCH_DENSITY;
   const make = swatch && (() => swatch(sample, SWATCH_STRIP_WIDTH * SWATCH_DENSITY, pixelHeight, pixelHeight / CELLS_TALL));
-  return cachedOrMake(`swatch|${sample.kind}|${sample.id}`, make);
+  return cachedOrMake(swatchKey(sample), make);
 }

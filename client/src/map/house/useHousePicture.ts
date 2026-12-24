@@ -3,7 +3,7 @@ import { useGroundOutputs } from "../ground/groundOutputs";
 import { houseLookKey, type HouseLook } from "./houseLayout";
 
 /** Espera entre os pedidos da imagem: cada um adianta uma faixa do desenho na placa. */
-const PICTURE_RETRY_MS = 40;
+export const PICTURE_RETRY_MS = 40;
 
 /** A imagem de uma casa sem giro feita pela placa de vídeo (`null` enquanto não fica pronta). */
 export function useHousePicture(look: HouseLook): HTMLCanvasElement | null {

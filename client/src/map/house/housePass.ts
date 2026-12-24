@@ -152,6 +152,9 @@ export class HousePass {
   resetArt() {
     for (const key of [...this.shapes.keys()]) this.dropShape(key);
     this.pictures.clear();
+    // a imagem a caminho ainda é da arte de antes
+    if (this.asked) forgetImageRead(this.gl, this.asked.image);
+    this.asked = null;
     this.readyKey = "";
   }
 

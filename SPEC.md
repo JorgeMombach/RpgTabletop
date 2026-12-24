@@ -760,3 +760,12 @@ Itens no histórico em [docs/historico/backlog-2.20.md](docs/historico/backlog-2
 - **Só a página da mesa conecta ([ADR-09](docs/adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md)):** o servidor recusa conexão vinda de página de outro site, e ser mestre sem a chave exige abrir por um endereço desta máquina.
 - **Cachoeira (B-79, [docs/design/cachoeira.md](docs/design/cachoeira.md)):** água que cruza uma escarpa vira cachoeira automaticamente, sem peça e sem dado novo no arquivo de sessão. A IA do mestre a vê na planta e no resumo.
 - **Adiado:** menus mais simples (B-71) para a 2.21, com exemplos do dono; desempenho no celular (B-62) sem versão definida.
+
+### 2.21.0 — Correções da 2.20: primeira abertura mais rápida e setas (branch `feat/ajustes-2.21`)
+Itens no histórico em [docs/historico/backlog-2.21.md](docs/historico/backlog-2.21.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.21.md](docs/testes/2.21.md).
+- **Miniaturas do *Construir*:** o painel aberto passa na frente do preparo dos outros, e as da *Casa* ficam guardadas entre aberturas.
+- **Escada (B-80):** o programa da placa compila em uns 4 s em vez de 30, com o mesmo desenho.
+- **Cena gerada (B-81):** o que a cena na tela precisa compila antes de tudo e em paralelo (até 6 programas); enquanto falta uma parte, o mapa avisa *Carregando a cena…*, também para os jogadores. O preparo em segundo plano segue um por vez.
+- **Andar com as setas (B-82):** um passo por vez, no tempo do deslize; a repetição do teclado só diz que a tecla ficou segurada. A pausa antes do segundo passo é a do teclado (decisão do dono).
+- **Régua e área com mais de uma conexão:** só somem quando cai a última conexão da pessoa, ou quando a mesa é fechada.
+- **Adiado:** menus mais simples (B-71) para a 2.22, com exemplos do dono.

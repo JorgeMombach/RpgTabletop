@@ -6,6 +6,18 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.21.0] - 2026-12-24
+
+### Corrigido
+
+- **Miniaturas do *Construir* demoravam a aparecer.** O painel que você abre agora passa na frente do preparo dos outros, e cada miniatura aparece assim que fica pronta. As da *Casa* ficam guardadas entre aberturas do app, como as dos outros painéis: depois da primeira vez, aparecem na hora.
+- **Escada demorava muito a aparecer na primeira vez depois de instalar ou atualizar:** o preparo da escada de passagem, que levava uns 30 segundos e segurava as outras miniaturas, agora leva uns 4.
+- **Teclas das ferramentas depois do seletor *Preparar / Jogar*:** clicar no seletor deixava as teclas do mapa (G de *Paredes*, por exemplo) sem efeito até clicar em outro lugar. Agora valem logo depois do clique.
+- **Página rolando de lado na menor janela** (1024 × 640): a tela do mestre cabe inteira.
+- **Fechar a janela do log apagava a régua e a área** que a pessoa estava mostrando aos outros. Agora só somem quando ela sai da mesa.
+- **Cena gerada aparecia por partes e demorava.** Na primeira vez depois de instalar ou atualizar, uma cidade levava mais de um minuto para ficar completa. Agora o que está na mesa é desenhado antes de tudo e fica pronto bem mais cedo; enquanto falta uma parte, o mapa avisa *Carregando a cena…*. As amostras do painel *Terreno* também aparecem mais rápido.
+- **Seta segurada fazia o token travar e disparar.** Agora ele anda de casa em casa, em ritmo constante, e para quando você solta a tecla. Contra uma casa ocupada, o aviso aparece uma vez só.
+
 ## [2.20.0] - 2026-12-23
 
 ### Adicionado
@@ -667,7 +679,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...HEAD
+[2.21.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...v2.19.0
 [2.18.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.0...v2.18.1
