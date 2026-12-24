@@ -2,8 +2,8 @@ import { APP_VERSION } from "@rpg/shared";
 import { create } from "zustand";
 
 /**
- * Imagens do painel Construir guardadas entre aberturas do app (B-23): amostras de terreno, piso, ponte e escada e
- * ícones dos objetos e das tochas. Fazer cada uma pela placa de vídeo custa compilar programas (segundos na placa
+ * Imagens do painel Construir guardadas entre aberturas do app (B-23): amostras de terreno, piso, ponte e escada,
+ * miniaturas das casas e ícones dos objetos e das tochas. Fazer cada uma pela placa de vídeo custa compilar programas (segundos na placa
  * integrada) e esperar a placa: guardadas no `IndexedDB` do navegador (no app do mestre, na pasta de dados dele), só a
  * primeira abertura depois de instalar ou atualizar paga essa conta. Chaveadas pela versão do app: versão nova (desenho
  * novo) descarta as de antes. Em desenvolvimento a versão não muda quando o desenho muda: fica desligado, a não ser com

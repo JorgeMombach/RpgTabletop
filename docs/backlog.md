@@ -28,6 +28,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 **Próxima versão: 2.21**, numa branch nova a partir da `master` depois do lançamento da 2.20.0, fechada em 2026-12-23 (itens em [historico/backlog-2.20.md](historico/backlog-2.20.md)). **Na 2.21:** as correções que saírem do teste do dono na 2.20 ([testes/2.20.md](testes/2.20.md)) e a B-71 (menus mais simples), que espera os exemplos dele. O B-62 (celular) ficou sem versão definida (dono, 2026-12-23); a B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
+### B-80 — Escada: o programa da placa leva 30 s para compilar (M) · pronto para fazer
+- **Por quê:** achado ao corrigir a demora das miniaturas do *Construir* (2026-12-24). Na primeira vez depois de instalar ou atualizar, as amostras da *Escada* só aparecem uns 38 s depois de abrir o painel (na 2.20, mais de 42 s). Quase tudo é um programa só, o da escada de passagem (`path`, 19 mil letras): 30 s no notebook, com a fila inteira parada atrás dele.
+- **Pronto quando:** o programa compila em poucos segundos no notebook, como o das pontes (1,5 a 4 s), e a escada sai igual na tela.
+- **Testes:** tempo de compilação antes e depois, com pasta de dados nova (a placa guarda os programas entre aberturas); em tela, foto de cada formato e material antes e depois; desempenho, a cena com escadas.
+- **Onde mexer:** `client/src/map/ground/stairShader.ts`, `stairPass.ts`. Suspeita a conferir: laços que o Direct3D desenrola ou função grande repetida em muitos lugares.
+- **Notas:** nenhuma ainda.
+
 ### B-62 — Investigar: desempenho no celular (M) · em espera (dono, 2026-12-23: fica para depois da 2.20)
 - **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
 - **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).

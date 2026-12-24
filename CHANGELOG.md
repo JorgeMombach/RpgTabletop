@@ -6,6 +6,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Miniaturas do *Construir* demoravam a aparecer.** O painel que você abre agora passa na frente do preparo dos outros, e cada miniatura aparece assim que fica pronta. As da *Casa* ficam guardadas entre aberturas do app, como as dos outros painéis: depois da primeira vez, aparecem na hora.
+
 ## [2.20.0] - 2026-12-23
 
 ### Adicionado

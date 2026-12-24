@@ -1,14 +1,17 @@
 import { Box, Button, Checkbox, Group, SimpleGrid, Skeleton, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconArrowBackUp, IconDice5, IconRotateClockwise, IconTrash } from "@tabler/icons-react";
 import { HOUSE_COVERS, HOUSE_MODELS, refitHouse, type House, type HouseCover, type HouseModel } from "@rpg/shared";
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useT, type MessageKey } from "../../i18n";
 import { useApp } from "../../store";
 import { GroundRenderer } from "../ground/GroundRenderer";
+import { useGroundOutputs } from "../ground/groundOutputs";
+import { loadIconCache, useIconCache } from "../iconCache";
 import { removeHouses, undo, updateHouse, useMapUndo } from "../mapHistory";
-import { HOUSE_VARIANTS, type HouseLook } from "./houseLayout";
+import type { HouseLook } from "./houseLayout";
+import { houseThumb, THUMB_HEIGHT, THUMB_SEED } from "./houseThumb";
 import { nextHouseSeed } from "./houseTool";
-import { useHousePicture } from "./useHousePicture";
+import { PICTURE_RETRY_MS } from "./useHousePicture";
 
 const MODEL_LABEL = {
   hut: "house.hut",
@@ -25,24 +28,37 @@ const COVER_LABEL = {
   shingle: "house.shingle",
 } as const satisfies Record<HouseCover, MessageKey>;
 
-/** Altura da miniatura (px). */
-const THUMB_HEIGHT = 48;
-/** A miniatura usa sempre a mesma variação: *Variar* não redesenha o painel inteiro. */
-const THUMB_SEED = HOUSE_VARIANTS;
+/** Espera até tentar de novo a miniatura que saiu sem as fotos dos telhados. */
+const PHOTO_RETRY_MS = 400;
 
-/** Uma casa pequena, desenhada pela placa; sem ela, só o nome. */
+/** Uma casa pequena: a guardada ou a desenhada agora pela placa; sem placa, só o nome. */
 function HouseThumb({ look, name }: { look: HouseLook; name: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const groundFailed = useApp((state) => state.groundFailed);
-  const picture = useHousePicture(look);
+  // motor novo ou guardadas lidas: tenta de novo
+  const makePicture = useGroundOutputs((state) => state.housePicture);
+  const cacheLoaded = useIconCache((state) => state.loaded);
+  const [ready, setReady] = useState(false);
+  const { model, cover, seed } = look;
+  useEffect(loadIconCache, []);
   useEffect(() => {
-    const context = canvas.current?.getContext("2d");
-    if (!canvas.current || !context || !picture) return;
-    canvas.current.width = picture.width / 2;
-    canvas.current.height = picture.height / 2;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(picture, 0, 0, canvas.current.width, canvas.current.height);
-  }, [picture]);
+    setReady(false);
+    if (!cacheLoaded) return;
+    let timer = 0;
+    const paint = () => {
+      const element = canvas.current;
+      const thumb = element && houseThumb({ model, cover, seed });
+      if (thumb) {
+        element.width = thumb.image.width;
+        element.height = thumb.image.height;
+        element.getContext("2d")?.drawImage(thumb.image, 0, 0);
+        setReady(true);
+      }
+      if (!thumb?.complete && makePicture) timer = window.setTimeout(paint, thumb ? PHOTO_RETRY_MS : PICTURE_RETRY_MS);
+    };
+    paint();
+    return () => window.clearTimeout(timer);
+  }, [makePicture, cacheLoaded, model, cover, seed]);
   if (!GroundRenderer.supported() || groundFailed)
     return (
       <Text size="xs" ta="center" truncate>
@@ -51,8 +67,8 @@ function HouseThumb({ look, name }: { look: HouseLook; name: string }) {
     );
   return (
     <Box h={THUMB_HEIGHT} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {!picture && <Skeleton h={THUMB_HEIGHT} radius="sm" />}
-      <canvas ref={canvas} style={{ display: picture ? "block" : "none", maxWidth: "100%", maxHeight: THUMB_HEIGHT }} aria-hidden />
+      {!ready && <Skeleton h={THUMB_HEIGHT} radius="sm" />}
+      <canvas ref={canvas} style={{ display: ready ? "block" : "none", maxWidth: "100%", maxHeight: THUMB_HEIGHT }} aria-hidden />
     </Box>
   );
 }

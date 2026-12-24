@@ -342,6 +342,7 @@ export const GroundLayer = memo(function GroundLayer({
       propIcon: (kind, side, seed) => created.propIcon(kind, side, seed),
       shipPicture: (ship) => created.shipPicture(ship),
       housePicture: (house) => created.housePicture(house),
+      houseArtComplete: () => created.houseArtComplete,
       swatch: (sample, width, height, cellPx) => created.swatch(sample, width, height, cellPx),
     });
     // Motor novo, sem água: a próxima conta deixa a água pendente de novo (aquarela até chegar).
@@ -354,7 +355,7 @@ export const GroundLayer = memo(function GroundLayer({
       createdWorker.terminate();
       createdReliefWorker.terminate();
       created.dispose();
-      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, housePicture: null, swatch: null });
+      useGroundOutputs.setState({ drawnView: null, propIcon: null, shipPicture: null, housePicture: null, houseArtComplete: null, swatch: null });
       screensRef.current?.clear();
       setEngine(null);
     };
@@ -469,7 +470,8 @@ export const GroundLayer = memo(function GroundLayer({
   }, [renderer, pieces]);
 
   // Pré-compilar o que a ferramenta escolhida vai desenhar (a primeira compilação trava a placa um instante): ao
-  // escolher o desenho de parede, o material de piso ou o terreno do pincel, não no meio do traço.
+  // escolher o desenho de parede, o material de piso ou o terreno do pincel, não no meio do traço. Na frente do preparo
+  // em segundo plano: é o que o mestre está esperando.
   const tool = useApp((state) => state.tool);
   const wallDrawStyle = useApp((state) => state.wallDrawStyle);
   const floorMaterial = useApp((state) => state.floorBrush.material);
@@ -479,16 +481,18 @@ export const GroundLayer = memo(function GroundLayer({
   const brushTerrain = useApp((state) => TERRAINS.find((terrain) => terrain === state.terrainBrush.terrain));
   useEffect(() => {
     if (!renderer) return;
-    if (tool === "walls") renderer.warm({ wall: wallDrawStyle ?? sceneStyle });
-    if (tool === "walls") renderer.warm({ wall: "opening" });
-    if (tool === "floor") renderer.warm({ floor: floorMaterial });
-    if (tool === "terrain" && brushTerrain) renderer.warm({ terrain: brushTerrain });
-    if (tool === "bridge") renderer.warm({ bridge: bridgeKind });
-    // o navio escolhido primeiro; os outros atrás, porque cada um leva alguns segundos
-    if (tool === "ship") for (const kind of [shipKind, ...SHIP_KINDS.filter((other) => other !== shipKind)]) renderer.warm({ ship: kind });
-    if (tool === "house") renderer.warm({ house: true });
-    if (tool === "stair") renderer.warm({ stair: stairShape });
-    if (tool === "props") renderer.warm({ props: true });
+    renderer.rush(() => {
+      if (tool === "walls") renderer.warm({ wall: wallDrawStyle ?? sceneStyle });
+      if (tool === "walls") renderer.warm({ wall: "opening" });
+      if (tool === "floor") renderer.warm({ floor: floorMaterial });
+      if (tool === "terrain" && brushTerrain) renderer.warm({ terrain: brushTerrain });
+      if (tool === "bridge") renderer.warm({ bridge: bridgeKind });
+      // o navio escolhido primeiro; os outros atrás, porque cada um leva alguns segundos
+      if (tool === "ship") for (const kind of [shipKind, ...SHIP_KINDS.filter((other) => other !== shipKind)]) renderer.warm({ ship: kind });
+      if (tool === "house") renderer.warm({ house: true });
+      if (tool === "stair") renderer.warm({ stair: stairShape });
+      if (tool === "props") renderer.warm({ props: true });
+    });
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape, shipKind]);
 
   // a janela da foto (B-69) só desenha uma cena: sem painéis para aquecer
@@ -500,7 +504,7 @@ export const GroundLayer = memo(function GroundLayer({
     if (renderer && warmsPanels) renderer.warm({ props: true, frame: true });
   }, [renderer, warmsPanels]);
   // B-23: as imagens do painel Construir (amostras e ícones) prontas antes de o mestre abrir o painel.
-  useIconWarmup(warmsPanels);
+  useIconWarmup(warmsPanels, renderer);
 
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {

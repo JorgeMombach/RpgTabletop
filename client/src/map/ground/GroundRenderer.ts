@@ -33,6 +33,8 @@ import {
   imageTexture,
   linkProgram,
   ProgramCache,
+  holdCompiles,
+  rushCompiles,
   startImageRead,
   uniformOf,
   useVertices,
@@ -386,6 +388,16 @@ export class GroundRenderer {
     }
   }
 
+  /** A ferramenta que o mestre abriu: o que `request` aquece passa na frente do preparo em segundo plano. */
+  rush(request: () => void) {
+    if (!this.gl.isContextLost()) rushCompiles(this.gl, request);
+  }
+
+  /** Enquanto `held` devolver `true` (o painel aberto espera imagens), nenhum aquecimento começa. */
+  holdWarmups(held: () => boolean) {
+    holdCompiles(this.gl, held);
+  }
+
   /** Piso da cena (`FloorChunks`): a camada é refeita no próximo desenho. */
   /** Pontes da cena (e o relevo, para o nível das pontas): a camada é refeita no próximo desenho. */
   setBridges(bridges: Bridge[], relief: ReliefChunks) {
@@ -477,6 +489,11 @@ export class GroundRenderer {
     const art = this.houseArt();
     if (this.gl.isContextLost() || !art) return null;
     return this.houses.pictureOf(house, art, this.blank);
+  }
+
+  /** As fotos dos telhados já chegaram: a imagem de uma casa sai com o detalhe todo (e pode ser guardada). */
+  get houseArtComplete(): boolean {
+    return this.houseArt()?.photos != null;
   }
 
   /** O que os telhados leem; `null` enquanto as aquarelas não chegam. */
@@ -1808,6 +1825,8 @@ export class GroundRenderer {
       if (image) this.swatches.set(key, image);
       return image;
     }
+    // uma por vez: compilar o programa da próxima seguraria a imagem que está a caminho
+    if (this.swatchReads.size > 0) return null;
     const view: GroundView = { offsetX: 0, offsetY: 0, cellPx, stageX: width / 2, stageY: height / 2, scale: 1, width, height, pixelRatio: 1 };
     const scene = SCENE_LIGHT.day;
     // o terreno cobrindo o alvo inteiro: pesos de um texel só, cheios no canal dele (sem borda pintada à vista)
