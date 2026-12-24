@@ -255,7 +255,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/worldGen/` (`rivers.ts`, `climate.ts`, `ground.ts`), `server/src/actions/world.ts`, `client/src/map/world/` (`prepareWorld.ts`, `worldWorker.ts`, `useWorldEdit.ts`), `client/src/components/WorldEditor.tsx`.
 - **Notas:** gerar o mundo inteiro leva uns 0,43 s no servidor; refazer tudo a cada pincelada não cabe.
 
-### B-79 — Cachoeira desenhada (M) · feito, na branch `claude/b79-cachoeira-7f79ea` (para a 2.20)
+### B-79 — Cachoeira desenhada (M) · feito, na `feat/ajustes-2.20`
 - **Por quê (dono, 2026-12-23):** no pedido de exemplo do MCP ("um mapa com uma cachoeira"), o mais perto que o app chega é um rio interrompido por um penhasco. Falta a água caindo.
 - **Pronto quando:** onde a água cruza um penhasco do relevo, o mapa mostra a queda e a espuma embaixo, sem o mestre pôr peça nenhuma (ou com uma peça, se o desenho mostrar que é melhor).
 - **Testes:** página de teste visual aprovada pelo dono; desempenho da cena com água na placa alvo.
