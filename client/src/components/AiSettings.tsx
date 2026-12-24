@@ -1,8 +1,8 @@
-import { Alert, Button, Code, CopyButton, Group, Select, Stack, Switch, Text } from "@mantine/core";
-import { IconDownload, IconKey } from "@tabler/icons-react";
+import { ActionIcon, Alert, Button, Code, CopyButton, Group, Select, Stack, Switch, Text, Tooltip } from "@mantine/core";
+import { IconDownload, IconEye, IconEyeOff, IconKey } from "@tabler/icons-react";
 import type { McpStatus, McpStatusResult } from "@rpg/shared";
 import { useEffect, useState } from "react";
-import { AI_PROGRAM_NAME, AI_PROGRAMS, aiSetup, EXTENSION_FILE, type AiProgram, type AiSetup } from "../aiPrograms";
+import { AI_PROGRAM_NAME, AI_PROGRAMS, aiSetup, EXTENSION_FILE, hideKey, type AiProgram, type AiSetup } from "../aiPrograms";
 import { confirmAction } from "../confirm";
 import { localizeError, t as translate, useT } from "../i18n";
 import { toast } from "../notify";
@@ -77,7 +77,7 @@ export function AiSettings() {
             allowDeselect={false}
             comboboxProps={{ withinPortal: true }}
           />
-          <SetupSteps setup={aiSetup(shown, status.address, status.key)} masterApp={status.kept} />
+          <SetupSteps setup={aiSetup(shown, status.address, status.key)} secret={status.key} masterApp={status.kept} />
           <Text size="xs" c="dimmed">
             {t("ai.browserNo")}
           </Text>
@@ -101,8 +101,10 @@ export function AiSettings() {
   );
 }
 
-function SetupSteps({ setup, masterApp }: { setup: AiSetup; masterApp: boolean }) {
+function SetupSteps({ setup, secret, masterApp }: { setup: AiSetup; secret: string; masterApp: boolean }) {
   const t = useT();
+  // escondida ao abrir: a tela do mestre costuma estar numa chamada de vídeo ou live
+  const [keyShown, setKeyShown] = useState(false);
   if (setup.how === "extension" && !masterApp) return <Text size="sm">{t("ai.stepDesktopOnly")}</Text>;
   if (setup.how === "extension") {
     return (
@@ -122,12 +124,23 @@ function SetupSteps({ setup, masterApp }: { setup: AiSetup; masterApp: boolean }
     <Stack gap="xs">
       <Text size="sm">{step}</Text>
       <Code block style={{ wordBreak: "break-all", whiteSpace: "pre-wrap" }}>
-        {setup.text}
+        {keyShown ? setup.text : hideKey(setup.text, secret)}
       </Code>
       <Group justify="space-between" wrap="nowrap">
         <Text size="xs" c="dimmed">
           {t("ai.secret")}
         </Text>
+        <Tooltip label={t(keyShown ? "ai.hideKey" : "ai.showKey")}>
+          <ActionIcon
+            style={{ flex: "none" }}
+            variant="default"
+            size="lg"
+            aria-label={t(keyShown ? "ai.hideKey" : "ai.showKey")}
+            onClick={() => setKeyShown(!keyShown)}
+          >
+            {keyShown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+          </ActionIcon>
+        </Tooltip>
         <CopyButton value={setup.text} timeout={1500}>
           {({ copied, copy }) => (
             <Button style={{ flex: "none" }} variant={copied ? "light" : "filled"} color={copied ? "copper" : undefined} onClick={copy}>

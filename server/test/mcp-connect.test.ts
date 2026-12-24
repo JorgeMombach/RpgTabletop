@@ -8,7 +8,7 @@ import { inflateRawSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { McpStatus, McpStatusResult } from "@rpg/shared";
-import { AI_PROGRAMS, aiSetup } from "../../client/src/aiPrograms";
+import { AI_PROGRAMS, aiSetup, hideKey } from "../../client/src/aiPrograms";
 import { listenOnce, portOf } from "../src/listen";
 import { createMcpControl, type McpControl } from "../src/mcp/control";
 import { fileMemory, parseMcpSaved } from "../src/mcp/memory";
@@ -291,6 +291,7 @@ describe("Configuração pronta de cada programa", () => {
       const setup = aiSetup(program, "http://127.0.0.1:3939/mcp", "chave-de-teste-123");
       if (setup.how === "extension") continue;
       assert.ok(setup.text.includes("http://127.0.0.1:3939/mcp") && setup.text.includes("Bearer chave-de-teste-123"), program);
+      assert.ok(!hideKey(setup.text, "chave-de-teste-123").includes("chave-de-teste-123"), `${program}: a chave fica escondida na tela`);
       if (setup.how === "file" && setup.file.endsWith(".json")) JSON.parse(setup.text);
     }
   });

@@ -27,6 +27,9 @@ export type AiSetup =
   | { how: "file"; file: string; text: string }
   | { how: "other"; text: string };
 
+/** O texto como aparece na tela: *Copiar* leva a chave de verdade. */
+export const hideKey = (text: string, key: string) => text.replaceAll(key, "•".repeat(12));
+
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 export function aiSetup(program: AiProgram, address: string, key: string): AiSetup {
