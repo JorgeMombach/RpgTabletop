@@ -33,6 +33,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- **Segurança:** uma página de outro site, aberta no computador do mestre, conseguia se conectar à mesa como mestre. Agora o servidor só aceita a página da própria mesa. Se você usa um proxy que troca o endereço, inclua o endereço público em `PUBLIC_URLS`.
 - **Diário:** abrir outra entrada pela busca, com a janela do diário aberta, pergunta antes de descartar o que não foi salvo.
 - **Abertura da mesa:** abrir o app já numa cena com muitos tipos de objeto (fazenda, taverna) trava bem menos a tela.
 - **Arrastar o mapa de perto:** a travadinha ao soltar o mouse ou passar da borda já desenhada, mais forte em cenas com água, quase sumiu em todos os mapas.
