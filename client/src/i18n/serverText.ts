@@ -442,6 +442,14 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Só aliados têm slots e magias.": ["Only allies have slots and spells.", "Solo los aliados tienen espacios y conjuros."],
   "Só mobs e NPCs podem ficar ocultos.": ["Only mobs and NPCs can be hidden.", "Solo los mobs y PNJ pueden estar ocultos."],
   "Só o mestre adiciona sons.": ["Only the GM adds sounds.", "Solo el máster añade sonidos."],
+  "A porta {port}, usada para falar com a IA, não abriu. Feche o outro programa que a usa e ligue de novo.": [
+    "Port {port}, used to talk to the AI, didn't open. Close the other program using it and turn it on again.",
+    "El puerto {port}, usado para hablar con la IA, no se abrió. Cierra el otro programa que lo usa y vuelve a activarlo.",
+  ],
+  "Esta chave vem da configuração do servidor (MCP_KEY): troque lá.": [
+    "This key comes from the server configuration (MCP_KEY): change it there.",
+    "Esta clave viene de la configuración del servidor (MCP_KEY): cámbiala allí.",
+  ],
   "Só o mestre carrega uma sessão.": ["Only the GM loads a session.", "Solo el máster carga una sesión."],
   "Só o mestre escreve notas do mestre.": ["Only the GM writes GM notes.", "Solo el máster escribe notas del máster."],
   "Só o mestre salva a sessão.": ["Only the GM saves the session.", "Solo el máster guarda la sesión."],

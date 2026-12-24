@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i18n";
 import { setDicePrefs, setVolume, useApp, useVolume } from "../store";
+import { AiSettings } from "./AiSettings";
 import { runPerformanceTest } from "./PerformanceTest";
 import { useShallow } from "zustand/react/shallow";
 import { create } from "zustand";
@@ -31,9 +32,13 @@ const OUTSIDE: { value: OutsideRolls; label: MessageKey }[] = [
  * mestre) vale para todos e vai no arquivo de sessão; "Este dispositivo" vale só para quem mexe, neste navegador.
  * Os atalhos de sempre (idioma e volume no topo, efeitos na barra do mapa, animação no log) continuam onde estão.
  */
+type SettingsTab = "table" | "device" | "ai";
+
 /** Janela de Configurações aberta, fora do componente para a busca Ctrl+K abrir (B-32). */
-export const useSettingsOpen = create<{ open: boolean }>(() => ({ open: false }));
-const setOpen = (open: boolean) => useSettingsOpen.setState({ open });
+export const useSettingsOpen = create<{ open: boolean; tab: SettingsTab | null }>(() => ({ open: false, tab: null }));
+/** `tab`: em qual parte abrir; sem ela, a primeira de quem pede. */
+export const openSettings = (tab: SettingsTab | null = null) => useSettingsOpen.setState({ open: true, tab });
+const closeSettings = () => useSettingsOpen.setState({ open: false });
 
 export function SettingsButton({ state, size = "lg" }: { state: ClientState; size?: "md" | "lg" }) {
   const t = useT();
@@ -41,12 +46,12 @@ export function SettingsButton({ state, size = "lg" }: { state: ClientState; siz
   return (
     <>
       <Tooltip label={t("settings.tip")}>
-        <ActionIcon variant="default" size={size} aria-label={t("settings.title")} onClick={() => setOpen(true)}>
+        <ActionIcon variant="default" size={size} aria-label={t("settings.title")} onClick={() => openSettings()}>
           <IconSettings size={18} />
         </ActionIcon>
       </Tooltip>
-      <Modal opened={open} onClose={() => setOpen(false)} title={t("settings.title")} size="md">
-        <SettingsBody state={state} onClose={() => setOpen(false)} />
+      <Modal opened={open} onClose={closeSettings} title={t("settings.title")} size="md">
+        <SettingsBody state={state} onClose={closeSettings} />
       </Modal>
     </>
   );
@@ -55,7 +60,8 @@ export function SettingsButton({ state, size = "lg" }: { state: ClientState; siz
 function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => void }) {
   const t = useT();
   const gm = state.self.role === "gm";
-  const [tab, setTab] = useState<"table" | "device">(gm ? "table" : "device");
+  const asked = useSettingsOpen((s) => s.tab);
+  const [tab, setTab] = useState<SettingsTab>(gm ? (asked ?? "table") : "device");
   return (
     <Stack gap="md">
       {gm && (
@@ -64,13 +70,16 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
           data={[
             { value: "table", label: t("settings.table") },
             { value: "device", label: t("settings.device") },
+            { value: "ai", label: t("settings.ai") },
           ]}
           value={tab}
-          onChange={(v) => setTab(v as "table" | "device")}
+          onChange={(v) => setTab(v as SettingsTab)}
           aria-label={t("settings.title")}
         />
       )}
-      {gm && tab === "table" ? <TableSettings state={state} /> : <DeviceSettings gm={gm} onClose={onClose} />}
+      {gm && tab === "table" && <TableSettings state={state} />}
+      {gm && tab === "ai" && <AiSettings />}
+      {(!gm || tab === "device") && <DeviceSettings gm={gm} onClose={onClose} />}
     </Stack>
   );
 }

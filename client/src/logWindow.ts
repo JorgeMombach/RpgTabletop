@@ -1,6 +1,7 @@
 import { toast } from "./notify";
 import { setDicePrefs, useApp } from "./store";
 import { t } from "./i18n";
+import { IS_PHOTO_WINDOW } from "./photo/photoMode";
 
 /**
  * Log de rolagens fora da mesa (para arrastar a outro monitor): é o próprio app aberto com `?janela=log`.
@@ -12,7 +13,7 @@ export const IS_LOG_WINDOW = new URLSearchParams(location.search).get("janela") 
 
 const NAME = "jamals-tabletop-log";
 type Message = "ping" | "here" | "closed" | "return";
-const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(NAME) : null;
+const channel = typeof BroadcastChannel === "function" && !IS_PHOTO_WINDOW ? new BroadcastChannel(NAME) : null;
 const post = (m: Message) => channel?.postMessage(m);
 let child: Window | null = null;
 

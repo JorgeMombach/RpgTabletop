@@ -1,19 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PROP_KINDS, type PropKind } from "@rpg/shared";
+import { PROP_CATEGORIES, PROP_CATEGORY, PROP_KINDS, type PropKind } from "@rpg/shared";
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
 import { ptBR } from "../../client/src/i18n/pt-BR";
-import {
-  addRecentProp,
-  findProps,
-  PROP_CATEGORIES,
-  PROP_CATEGORY,
-  PROP_CATEGORY_LABEL,
-  propsOfCategory,
-  readPropCatalog,
-  RECENT_PROPS,
-} from "../../client/src/map/props/propCategories";
+import { addRecentProp, findProps, PROP_CATEGORY_LABEL, propsOfCategory, readPropCatalog, RECENT_PROPS } from "../../client/src/map/props/propCategories";
 import { PROP_LABEL } from "../../client/src/map/props/propLabels";
 
 // Objetos por categoria (B-76, docs/design/objetos.md).

@@ -28,6 +28,7 @@ import {
   windOf,
 } from "@rpg/shared";
 import { useApp } from "../../store";
+import { IS_PHOTO_WINDOW } from "../../photo/photoMode";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
 import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRenderer";
@@ -359,8 +360,10 @@ export const GroundLayer = memo(function GroundLayer({
   }, [generation]);
 
   // Aquarelas (com o ajuste de cor), ladrilhos de detalhe e a terra do barranco: uma vez por motor.
+  const loadingRef = useRef({ art: true, details: true });
   useEffect(() => {
     if (!renderer) return;
+    loadingRef.current = { art: true, details: true };
     let alive = true;
     let attempt = 0;
     let retry = 0;
@@ -371,6 +374,7 @@ export const GroundLayer = memo(function GroundLayer({
           if (!alive) return;
           const watercolors = TERRAINS.map((terrain) => filteredWatercolor(terrain, images[TERRAIN_ART[terrain].image]));
           renderer.setArt(watercolors, images.dirt_01);
+          loadingRef.current.art = false;
           setVersion((value) => value + 1);
         })
         .catch(() => {
@@ -387,7 +391,10 @@ export const GroundLayer = memo(function GroundLayer({
         renderer.setPropDetails(images);
         setVersion((value) => value + 1);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (alive) loadingRef.current.details = false;
+      });
     return () => {
       alive = false;
       window.clearTimeout(retry);
@@ -483,14 +490,16 @@ export const GroundLayer = memo(function GroundLayer({
     if (tool === "props") renderer.warm({ props: true });
   }, [renderer, tool, wallDrawStyle, sceneStyle, floorMaterial, brushTerrain, bridgeKind, stairShape, shipKind]);
 
+  // a janela da foto (B-69) só desenha uma cena: sem painéis para aquecer
+  const warmsPanels = gm && !IS_PHOTO_WINDOW;
   // Objetos (B-14): o mestre compila logo que o mapa abre, para os ícones do painel Objetos já virem no desenho da
   // placa na primeira vez (com a compilação em paralelo, não trava a página; sem ela, `warm` não faz nada). A moldura
   // também (B-26): compilar na hora de ligar travava a página ~4 s no notebook.
   useEffect(() => {
-    if (renderer && gm) renderer.warm({ props: true, frame: true });
-  }, [renderer, gm]);
+    if (renderer && warmsPanels) renderer.warm({ props: true, frame: true });
+  }, [renderer, warmsPanels]);
   // B-23: as imagens do painel Construir (amostras e ícones) prontas antes de o mestre abrir o painel.
-  useIconWarmup(gm);
+  useIconWarmup(warmsPanels);
 
   // Pontes: com o relevo (nível das pontas); a camada é refeita no próximo desenho.
   useEffect(() => {
@@ -798,6 +807,19 @@ export const GroundLayer = memo(function GroundLayer({
     const stage = layerRef.current?.getStage();
     if (stage) screensRef.current?.attach(stage);
   });
+
+  // Pronto para a foto (B-69): só quem pergunta paga a conta. O tempo desde o último desenho cobre o que ainda vem por
+  // espera marcada (a margem da água que segue o relevo).
+  useEffect(() => {
+    if (!renderer) return;
+    const settledFor = () => {
+      const { art, details } = loadingRef.current;
+      const working = art || details || renderer.busy || renderer.layersStale || reliefQueue.current.working || waterDraftRef.current;
+      return working || paintedViewRef.current === null ? null : performance.now() - lastPaintRef.current;
+    };
+    useGroundOutputs.setState({ settledFor });
+    return () => useGroundOutputs.setState({ settledFor: null });
+  }, [renderer]);
 
   // Efeitos de área (docs/design/efeitos.md): as máscaras de quem mudou são refeitas.
   useEffect(() => {

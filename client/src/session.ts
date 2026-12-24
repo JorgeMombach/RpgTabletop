@@ -8,6 +8,7 @@ import { toast } from "./notify";
 import { IS_LOG_WINDOW } from "./logWindow";
 import { PING_MS, useApp } from "./store";
 import { receiveJournal } from "./journal";
+import { offerPhotos } from "./photo/photographer";
 
 const TOKEN_KEY = "rpg.sessionToken";
 const NAME_KEY = "rpg.name";
@@ -81,6 +82,7 @@ export async function join(name: string) {
     if (res.ok) {
       write(TOKEN_KEY, res.sessionToken);
       write(NAME_KEY, res.self.name);
+      if (res.self.role === "gm") offerPhotos();
     } else {
       useApp.setState({ joinError: res.error });
     }

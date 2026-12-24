@@ -7,7 +7,6 @@ import { Server, type Socket } from "socket.io";
 import {
   LIMITS,
   type ActionName,
-  type ActionFailure,
   type ActionResult,
   type ClientToServerEvents,
   type GridPos,
@@ -22,22 +21,19 @@ import {
   APP_VERSION,
 } from "@rpg/shared";
 import { handlers } from "./actions";
-import type { Handler } from "./actions/types";
+import { createMcpControl, type McpSettings } from "./mcp/control";
+import { PHOTO_WAIT_MS, type AskPhoto } from "./mcp/photo";
+import { applyAction, failure } from "./actions/apply";
 import { hostInfo, roleOf, type RoleRules } from "./net";
 import { exportSession, importSession } from "./session-file";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
 import { worldOf } from "./actions/world";
-import { dropLooseSconces } from "./actions/mapTorches";
 import { CATALOG, catalogDetails } from "./catalog/srd51";
 import { Store, toPublic, type ServerPlayer } from "./store";
 import { validArea } from "./validate";
 import { ActionError, cleanName } from "./validate";
 
-/** Recusa para o cliente: a mensagem e, se tiver parâmetros, o modelo para ele traduzir. */
-function failure(err: ActionError): ActionFailure {
-  return { ok: false, error: err.message, ...(err.params && { errorKey: err.template, errorParams: err.params }) };
-}
 import { serveClient } from "./static";
 import { refreshLibrary, soundSource } from "./actions/sound";
 import { playerCharacter, whoIs } from "./actions/dice";
@@ -49,6 +45,8 @@ import { createBroadcastQueue } from "./broadcastQueue";
 
 interface SocketData {
   playerId?: string;
+  /** Página do mestre que sabe fotografar a cena para a IA: quando se ofereceu (vale a última). */
+  photoSince?: number;
   /** Hora do último ping (limite de frequência). */
   lastPing?: number;
 }
@@ -73,6 +71,8 @@ export interface AppOptions {
   soundsDir?: string | null;
   /** Só no desenvolvimento: pasta onde a foto do mapa (`rpgDev.foto`) é gravada; sem ela, as rotas `/__dev` não existem. */
   devPhotos?: string;
+  /** Conexão com a IA do mestre (ADR-29); sem ela, a porta padrão e desligada. */
+  mcp?: McpSettings;
 }
 
 /** Nome de foto aceito: letras, números, hífen e sublinhado (nada de caminho). */
@@ -94,17 +94,6 @@ function validPoint(raw: unknown): MapPoint | null {
 
 /** Intervalo mínimo entre dois pings da mesma conexão (evita enxurrada). */
 const PING_GAP_MS = 400;
-
-/** Ações que não mudam o que vai no arquivo de sessão (som, o que o mestre mostra, pausa): não acendem o "Não salvo". */
-const UNSAVED_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
-  "sound:play",
-  "sound:stop",
-  "sound:volume",
-  "sound:refresh",
-  "handout:show",
-  "handout:close",
-  "pause:set",
-]);
 
 export function createApp(opts: AppOptions) {
   const app = express();
@@ -209,6 +198,15 @@ export function createApp(opts: AppOptions) {
     io.to(sid).emit("view:preview", viewFor(store, target, host));
   }
 
+  /** A página do mestre que tira a foto da cena para a IA (ADR-29); conferida a cada pedido, porque o papel pode mudar. */
+  function findCamera(): AskPhoto | null {
+    const pages = [...io.sockets.sockets.values()].filter(
+      (socket) => socket.data.photoSince !== undefined && store.players.get(socket.data.playerId ?? "")?.role === "gm",
+    );
+    const page = pages.sort((a, b) => (b.data.photoSince ?? 0) - (a.data.photoSince ?? 0))[0];
+    return page ? (request) => page.timeout(PHOTO_WAIT_MS).emitWithAck("photo:take", request) : null;
+  }
+
   /** Terreno pintado: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function terrainPayload(reset: boolean): TerrainBroadcast {
     const terrain = store.game.battle.terrain ?? {};
@@ -232,6 +230,7 @@ export function createApp(opts: AppOptions) {
 
   // As ações juntam os envios de uma rajada num só (B-70); o resto (entrar, carregar, sair...) envia na hora.
   const broadcastQueue = createBroadcastQueue(sendState);
+  const mcp = createMcpControl({ store, broadcast: () => broadcastQueue.soon(), findCamera }, opts.mcp ?? { port: 3939, host: "127.0.0.1", key: null });
   function broadcast() {
     broadcastQueue.now();
   }
@@ -333,22 +332,7 @@ export function createApp(opts: AppOptions) {
   function runAction(socket: AppSocket, name: ActionName, payload: unknown): ActionResult {
     const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
     if (!player) return { ok: false, error: "Entre na sessão primeiro." };
-    const handler = handlers[name] as Handler<ActionName> | undefined;
-    if (!handler) return { ok: false, error: "Ação desconhecida." };
-
-    try {
-      const battleBefore = store.game.battle;
-      const wallsBefore = battleBefore.walls;
-      const ids = handler(store, player, payload as never);
-      if (!UNSAVED_ACTIONS.has(name)) store.revision++;
-      // paredes mudaram na mesma cena: a arandela que ficou solta sai (docs/design/luzes.md)
-      if (store.game.battle === battleBefore && battleBefore.walls !== wallsBefore) dropLooseSconces(battleBefore);
-      return ids ? { ok: true, ids } : { ok: true };
-    } catch (err) {
-      if (err instanceof ActionError) return failure(err);
-      console.error(`[${name}]`, err);
-      return { ok: false, error: "Ação inválida." };
-    }
+    return applyAction(store, player, name, payload);
   }
 
   io.on("connection", (socket: AppSocket) => {
@@ -452,6 +436,34 @@ export function createApp(opts: AppOptions) {
       const allowed = player?.role === "gm" || (player && worldId === store.game.sharedWorldId);
       const world = allowed ? worldOf(store, worldId) : undefined;
       ack(world ? { ok: true, ground: world.ground } : { ok: false, error: "Este mapa do mundo não existe mais." });
+    });
+
+    // Conexão com a IA do mestre (ADR-29): só ele liga, desliga e vê a chave.
+    socket.on("mcp:status", (ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      ack({ ok: true, mcp: mcp.status() });
+    });
+
+    socket.on("photo:offer", () => {
+      socket.data.photoSince = Date.now();
+    });
+
+    socket.on("mcp:set", (change: unknown, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      const asked = typeof change === "object" && change !== null ? change : {};
+      const done = "newKey" in asked && asked.newKey === true ? mcp.newKey() : "on" in asked && typeof asked.on === "boolean" ? mcp.setOn(asked.on) : null;
+      if (!done) return ack({ ok: false, error: "Ação desconhecida." });
+      done
+        .then((status) => ack({ ok: true, mcp: status }))
+        .catch((err: unknown) => {
+          if (err instanceof ActionError) return ack(failure(err));
+          console.error("[mcp:set]", err);
+          ack({ ok: false, error: "Ação inválida." });
+        });
     });
 
     // Catálogo de monstros (Passo 12): só o mestre; o cliente pede ao abrir a aba.
@@ -577,6 +589,12 @@ export function createApp(opts: AppOptions) {
       host = hostInfo(port, rules.gmKey, opts.publicUrls, detect);
     },
     broadcast,
-    close: () => new Promise<void>((resolve) => io.close(() => resolve())),
+    /** Como `broadcast`, mas junto com a rajada de ações (B-70). */
+    broadcastSoon: () => broadcastQueue.soon(),
+    mcp,
+    close: async () => {
+      await mcp.close();
+      await new Promise<void>((resolve) => io.close(() => resolve()));
+    },
   };
 }

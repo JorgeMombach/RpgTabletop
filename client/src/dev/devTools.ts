@@ -1,3 +1,4 @@
+import { photographStage } from "../map/stagePhoto";
 import Konva from "konva";
 import {
   HOUSE_COVERS,
@@ -526,35 +527,14 @@ function mapStage(): Konva.Stage {
   return stage;
 }
 
-/** Mistura do CSS de uma camada (a luz multiplica, o brilho soma) no nome da mistura do canvas. */
-function blendOf(element: HTMLCanvasElement): GlobalCompositeOperation {
-  const mode = getComputedStyle(element).mixBlendMode;
-  const modes: Record<string, GlobalCompositeOperation> = {
-    multiply: "multiply",
-    screen: "screen",
-    overlay: "overlay",
-    lighten: "lighten",
-    darken: "darken",
-    saturation: "saturation",
-  };
-  return modes[mode] ?? "source-over";
-}
-
 /**
  * Foto do mapa em tamanho real (densidade da tela), da tela inteira ou de uma área em casas, gravada pelo servidor de
- * dev em `.dev/fotos/<nome>.png`. Junta as telas do palco como a tela mostra, na ordem da página: as camadas do Konva
- * e as telas dos blocos do chão (B-20, docs/design/saidas.md), cada uma no retângulo em que aparece (o `toDataURL` do
- * Konva ignora a mistura do CSS que a névoa, a luz e o brilho usam, e não vê os blocos). Espera dois quadros antes (o
- * desenho do chão em dia). Devolve o caminho do arquivo.
+ * dev em `.dev/fotos/<nome>.png` (`map/stagePhoto.ts`). Espera dois quadros antes (o desenho do chão em dia). Devolve
+ * o caminho do arquivo.
  */
 async function foto(name: string, area?: DevArea): Promise<string> {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const stage = mapStage();
-  const content = stage.content;
-  const screens = [...content.querySelectorAll("canvas")].filter((element) => getComputedStyle(element).display !== "none");
-  const first = stage.getLayers()[0]?.getNativeCanvasElement();
-  if (!first) throw new Error("O mapa não tem camadas desenhadas.");
-  const ratio = first.width / stage.width();
   const map = currentState().battle.map;
   const scale = stage.scaleX();
   // a área em pixels do palco (sem área: a tela inteira do palco)
@@ -565,24 +545,8 @@ async function foto(name: string, area?: DevArea): Promise<string> {
         width: area.cols * map.cellPx * scale,
         height: area.rows * map.cellPx * scale,
       }
-    : { x: 0, y: 0, width: stage.width(), height: stage.height() };
-  const photo = document.createElement("canvas");
-  photo.width = Math.max(1, Math.round(region.width * ratio));
-  photo.height = Math.max(1, Math.round(region.height * ratio));
-  const context = photo.getContext("2d");
-  if (!context) throw new Error("Sem canvas 2D para a foto.");
-  context.fillStyle = getComputedStyle(stage.container().parentElement ?? document.body).backgroundColor;
-  context.fillRect(0, 0, photo.width, photo.height);
-  const box = content.getBoundingClientRect();
-  for (const element of screens) {
-    if (element.width === 0 || element.height === 0) continue;
-    // onde a tela aparece no palco (o bloco do chão fica preso ao mapa por `transform`, e pode esticar)
-    const shown = element.getBoundingClientRect();
-    context.globalCompositeOperation = blendOf(element);
-    context.globalAlpha = Number(getComputedStyle(element).opacity) || 1;
-    context.drawImage(element, (shown.left - box.left - region.x) * ratio, (shown.top - box.top - region.y) * ratio, shown.width * ratio, shown.height * ratio);
-  }
-  const dataUrl = photo.toDataURL("image/png");
+    : undefined;
+  const dataUrl = photographStage(stage, region).toDataURL("image/png");
   const response = await fetch("/__dev/foto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, dataUrl }) });
   if (!response.ok) throw new Error(`Foto recusada (${response.status}): o servidor está em modo dev?`);
   const body: { path: string } = await response.json();

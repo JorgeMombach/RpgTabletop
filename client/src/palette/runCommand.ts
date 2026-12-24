@@ -10,7 +10,7 @@ import { openSceneGen } from "../components/sceneGenStore";
 import { openWorldGen, openWorldImport } from "../components/worldGenStore";
 import { openWorldMap } from "../components/worldMapStore";
 import { openJournal } from "../components/JournalWindow";
-import { useSettingsOpen } from "../components/Settings";
+import { openSettings } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
 import { allCombatants, currentGroup } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -145,7 +145,8 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.help": { run: () => useShortcutsHelp.setState({ open: true }) },
   "general.undo": null,
   "general.escape": null,
-  "general.settings": { run: () => useSettingsOpen.setState({ open: true }) },
+  "general.settings": { run: () => openSettings() },
+  "general.connectAi": { run: () => openSettings("ai") },
   "general.journal": { when: ({ gm, journal }) => gm || journal.length > 0, run: () => void openJournal() },
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },

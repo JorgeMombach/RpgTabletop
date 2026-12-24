@@ -9,10 +9,14 @@ services:
     build: .
     ports:
       - "3000:3000"
+      # MCP (montar cenas com a sua IA): publique só nesta máquina, e defina MCP_KEY abaixo.
+      # - "127.0.0.1:3939:3939"
     environment:
       # Chave fixa: o link do mestre não muda entre reinícios. Troque por uma sua (mín. 8 caracteres).
       GM_KEY: troque-esta-chave
       # Endereço(s) que os jogadores usam para chegar nesta máquina (LAN e/ou Tailscale).
       PUBLIC_URLS: http://192.168.0.10:3000,http://100.64.0.5:3000
       MAX_PLAYERS: "6"
+      # Chave da IA (mín. 16 caracteres, diferente da GM_KEY). Sem ela, o MCP fica desligado.
+      # MCP_KEY: troque-esta-chave-da-ia
     restart: unless-stopped

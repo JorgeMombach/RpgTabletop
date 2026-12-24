@@ -1,7 +1,7 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
-import type { FloorStroke } from "./floor";
-import type { ReliefStroke } from "./relief";
-import type { TerrainChunk, TerrainStroke } from "./terrain";
+import type { FloorChunks, FloorStroke } from "./floor";
+import type { ReliefChunks, ReliefStroke } from "./relief";
+import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
   Abilities,
   Ability,
@@ -183,6 +183,22 @@ export interface MapImagePayload {
   version: number;
   image: string | null;
 }
+
+/**
+ * Cena que a página do mestre fotografa para a conversa com a IA (ADR-29), aberta na mesa ou não: o estado que o mestre
+ * teria com ela aberta, só com o mapa, e a área em casas.
+ */
+export interface PhotoRequest {
+  state: ClientState;
+  image: string | null;
+  terrain: TerrainChunks;
+  relief: ReliefChunks;
+  floors: FloorChunks;
+  area: { col: number; row: number; cols: number; rows: number };
+}
+
+/** A foto em base64, ou por que não deu (a planta vai no lugar). */
+export type PhotoAnswer = { ok: true; jpeg: string } | { ok: false };
 
 /** Ajustes do mapa; `frame: null` tira a moldura. */
 export type GridInput = Partial<
@@ -687,13 +703,40 @@ export type ClientToServerEvents = ActionEvents & {
   "world:ground": (worldId: string, ack: (res: { ok: true; ground: WorldGround | WorldPicture } | ActionFailure) => void) => void;
   /** Mestre: rola uma tabela de loot `times` vezes e recebe o loot (Passo 13), para pôr num baú que está editando. */
   "table:rollLoot": (req: { tableId: string; times: number }, ack: (res: { ok: true; loot: LootInput[] } | ActionFailure) => void) => void;
+  /** Mestre: a conexão com a IA dele (tela *Conectar uma IA*, ADR-29). A chave só sai daqui. */
+  "mcp:status": (ack: (res: McpStatusResult) => void) => void;
+  /** Mestre: liga ou desliga a conexão, ou troca a chave (a antiga para de valer na hora). */
+  "mcp:set": (change: { on: boolean } | { newKey: true }, ack: (res: McpStatusResult) => void) => void;
   /** Confere um arquivo de fichas (valida e compara com a mesa), sem alterar nada. */
+  "photo:offer": () => void;
   "sheets:check": (file: unknown, ack: (res: SheetCheckResult) => void) => void;
   /** Mestre: efeito sonoro para todos, uma vez (E25). Não fica no estado. */
   "sound:sfx": (source: SoundSource, ack: (res: ActionResult) => void) => void;
   /** Mestre: adiciona um arquivo de áudio à pasta de sons (E25). */
   "sound:upload": (file: { name: string; data: ArrayBuffer }, ack: (res: ActionResult) => void) => void;
 };
+
+/** A conexão com a IA do mestre (MCP, ADR-29). */
+/** Nome do plugin do Claude Code, que aparece no comando de instalar e no atalho. */
+export const CLAUDE_CODE_PLUGIN = "jamals-tabletop";
+
+export interface McpStatus {
+  on: boolean;
+  /** Endereço nesta máquina: a IA tem que rodar no mesmo computador do servidor. */
+  address: string;
+  /** Chave da IA; `null` com a conexão desligada. */
+  key: string | null;
+  /** A chave vem da configuração do servidor (`MCP_KEY`): não troca pela tela. */
+  fixedKey: boolean;
+  /** A chave e o ligado/desligado continuam valendo na próxima vez que abrir. */
+  kept: boolean;
+  /** Pasta do plugin do Claude Code, já com a chave (só no app do mestre). */
+  pluginFolder?: string;
+  /** Estava ligada, mas não abriu. */
+  problem?: ActionFailure;
+}
+
+export type McpStatusResult = { ok: true; mcp: McpStatus } | ActionFailure;
 
 export interface ServerToClientEvents {
   /** Mestre vendo como um jogador (Passo 11): o estado que esse jogador recebe; `null` = acabou. */
@@ -722,6 +765,8 @@ export interface ServerToClientEvents {
    * cada um recebe só os tokens que enxerga.
    */
   "fx:hp": (hits: HpHit[]) => void;
+  /** Só para a página do mestre que se ofereceu (`photo:offer`). */
+  "photo:take": (request: PhotoRequest, ack: (answer: PhotoAnswer) => void) => void;
 }
 
 /** Quanto a vida (com a temporária) de um token mudou: negativo = dano, positivo = cura. */

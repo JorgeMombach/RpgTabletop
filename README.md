@@ -86,6 +86,24 @@ Recarregar a página ou cair a conexão devolve o jogador com a mesma identidade
 
 **Sobre**: clicar na versão ao lado do nome, no topo (no celular, *Sobre* no menu ☰), mostra versão, autor e os créditos e licenças das bibliotecas, fontes e ícones usados.
 
+## Montar cenas com a sua IA
+
+Se você usa um programa de IA no computador (Claude, Codex, Copilot no VS Code, Cursor, Gemini CLI), pode pedir a cena conversando: *"monte uma floresta com um rio e duas casinhas"*. A IA faz algumas perguntas, monta o mapa, mostra uma prévia na conversa e ajusta o que você pedir ("um pouco mais para cá", "uma pilha de ouro ali"). Dá também para anexar uma foto ou um desenho como inspiração. A cena pronta aparece na lista de cenas do app, e só você a abre para a mesa.
+
+1. No app, abra **Configurações** (engrenagem no topo) e vá em **Sua IA**.
+2. Ligue **Aceitar a conexão da minha IA** e escolha o programa que você usa.
+3. Siga o passo que aparece: no **Claude Desktop**, baixar a extensão e abrir o arquivo; no **Claude Code**, rodar dois comandos e depois pedir a cena com `/jamals-tabletop:montar-cena`; nos outros, copiar um trecho de configuração.
+
+O que saber antes:
+
+- A IA só mexe em cenas que ela mesma criou ou copiou, nunca durante um combate. Ela não vê jogadores, personagens nem o diário.
+- O programa de IA precisa rodar **no mesmo computador** do app. Claude e ChatGPT abertos no navegador não funcionam.
+- O uso é por conta do seu plano no programa de IA.
+- A configuração leva uma chave só sua, que aparece escondida na tela e não expira. Se ela vazar, use **Trocar a chave** na mesma tela: a antiga para de valer na hora.
+- A prévia mostra o mapa como ele fica na mesa, se o app estiver aberto com você dentro como mestre (pode ficar minimizado), e uma planta simplificada, com as casas numeradas. A primeira pode levar meio minuto; as outras, poucos segundos. Em combate, só a planta. Se o seu programa não mostrar a imagem, peça o link da prévia e abra no navegador.
+
+No Docker ou pela linha de comando, defina `MCP_KEY` (veja *Opções*); a extensão do Claude Desktop e o plugin do Claude Code só funcionam com o app do mestre.
+
 ## Opções
 
 Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-2.0.0-win-x64.exe --port 4000`) ou como variável de ambiente; o argumento vence. `--help` lista tudo.
@@ -100,6 +118,9 @@ Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-
 | `--public-urls` | `PUBLIC_URLS` | detectados | Endereços de convite, separados por vírgula |
 | `--no-detect-addresses` | `DETECT_ADDRESSES=0` | ligado | Não lista os IPs da máquina como convite (Docker) |
 | `--sounds-dir` | `SOUNDS_DIR` | app do mestre: *Documentos/Jamal's Tabletop/Sons*; servidor: nenhuma | Pasta com as músicas e sons do mestre. Sem ela, só os sons gerados pelo app |
+| `--mcp-key` | `MCP_KEY` | pela tela | Liga a conexão com a sua IA (MCP) já ao abrir, com esta chave fixa (mín. 16 caracteres, diferente da de mestre) |
+| `--mcp-port` | `MCP_PORT` | `3939` | Porta do MCP, só nesta máquina; se ocupada, o MCP não liga e o app avisa |
+| `--mcp-host` | `MCP_HOST` | `127.0.0.1` | Onde o MCP escuta; muda só no Docker |
 
 `GET /healthz` responde `{"ok":true,"version":…}` (usado no healthcheck do Docker).
 
