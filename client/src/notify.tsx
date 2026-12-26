@@ -7,8 +7,8 @@ export interface ToastInput {
   /** Aviso (bronze), confirmação de algo que deu certo (verde-cobre) ou erro/recusa (sangue). */
   kind: "info" | "success" | "error";
   text: string;
-  /** Botão na própria notificação (ex.: "Desfazer"). */
-  action?: { label: string; run: () => void };
+  /** Botão na própria notificação: "Desfazer", com a seta de volta, ou outro passo (`onward`), sem ícone. */
+  action?: { label: string; run: () => void; onward?: boolean };
 }
 
 const ICON = { info: IconFeather, success: IconCheck, error: IconAlertTriangle };
@@ -38,7 +38,8 @@ export function toast({ kind, text, action }: ToastInput, ttlMs = 6000) {
             <Button
               size="compact-xs"
               variant="default"
-              leftSection={<IconArrowBackUp size={12} />}
+              style={{ flexShrink: 0 }}
+              leftSection={action.onward ? undefined : <IconArrowBackUp size={12} />}
               onClick={() => {
                 action.run();
                 notifications.hide(id);

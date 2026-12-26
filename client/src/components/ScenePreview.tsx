@@ -319,7 +319,7 @@ function paintDunes(context: CanvasRenderingContext2D, scene: GeneratedScene) {
 
 /**
  * Prévia da cena gerada (docs/design/gerador.md), vista de cima em cores chapadas. É só para escolher: o mapa de
- * verdade é o do motor do chão, depois de *Criar cena*.
+ * verdade é o do motor do chão, depois de criar a cena.
  */
 export function ScenePreview({ scene }: { scene: GeneratedScene }) {
   const t = useT();

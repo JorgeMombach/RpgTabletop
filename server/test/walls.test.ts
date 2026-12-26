@@ -137,19 +137,15 @@ describe("paredes e portas", () => {
     assert.equal(door().locked, undefined);
   });
 
-  it("porta secreta não chega aos jogadores nem pode ser aberta por eles", async () => {
+  it("porta secreta chega aos jogadores como parede e não pode ser aberta por eles", async () => {
     const { g, ana } = await setup();
     const [secreta] = idsOf(await act(g, "wall:add", { from: { col: 2, row: 0 }, to: { col: 3, row: 0 }, door: true }));
     await act(g, "door:set", { id: secreta, secret: true });
-    // Marcador: uma parede nova depois; o estado com ela já tem a porta secreta filtrada.
-    const seen = stateWhere(ana, (s) => s.battle.walls.length > 0);
+    // Marcador: uma parede nova encostada; as duas chegam como uma só (detalhes em secret-door.test.ts).
+    const seen = stateWhere(ana, (s) => s.battle.walls.some((w) => w.from.col === 0));
     const [marca] = idsOf(await act(g, "wall:add", { from: { col: 0, row: 0 }, to: { col: 2, row: 0 } }));
-    assert.deepEqual(
-      (await seen).battle.walls.map((w) => w.id),
-      [marca],
-      "a secreta não vai",
-    );
-    assert.match(errorOf(await act(ana, "door:set", { id: secreta, open: true })), /não encontrada/);
+    assert.deepEqual((await seen).battle.walls, [{ id: marca, from: { col: 0, row: 0 }, to: { col: 3, row: 0 } }], "a secreta não aparece como porta");
+    assert.match(errorOf(await act(ana, "door:set", { id: secreta, open: true })), /não uma porta/);
     const revealed = stateWhere(ana, (s) => s.battle.walls.length === 2);
     await act(g, "door:set", { id: secreta, secret: false });
     await revealed;

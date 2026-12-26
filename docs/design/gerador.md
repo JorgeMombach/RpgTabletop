@@ -30,12 +30,13 @@ No painel **Construir**, um botão **Gerar cena** abre uma janela:
 │ │   (o mapa visto de cima, em cores)     │        │
 │ └────────────────────────────────────────┘        │
 │ Nome  [Masmorra 3        ]                        │
-│              [ Variar ]        [ Criar cena ]     │
+│ [ Variar ]  [x] Névoa  [ Criar sem abrir ] [ Criar e abrir ] │
 └───────────────────────────────────────────────────┘
 ```
 
 - A prévia muda na hora a cada escolha. **Variar** sorteia outra semente com as mesmas escolhas.
-- **Criar cena** cria a cena nova com esse mapa e troca para ela. Em combate, a cena é criada, mas não troca (como hoje: "Encerre o combate antes de trocar de cena"), e um aviso diz isso.
+- **Criar e abrir** cria a cena nova com esse mapa e troca para ela. **Criar sem abrir** só a guarda na lista, com um aviso que tem *Abrir*. Em combate a cena não troca: só aparece *Criar sem abrir*.
+- **Começar coberta pela névoa** vem marcada: aberta sem névoa, os jogadores veriam a planta inteira (B-84).
 - Não gostou? Apaga a cena, como qualquer outra. Não há desfazer novo.
 - Só o mestre vê o botão, e o servidor recusa a ação vinda de jogador.
 

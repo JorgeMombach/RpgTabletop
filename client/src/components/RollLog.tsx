@@ -27,7 +27,7 @@ function groupByTurn(log: LogEntry[]): TurnGroup[] {
     else
       groups.push({
         key: e.turn ? `t${e.turn.seq}` : e.id,
-        title: e.turn ? `${tr("top.round", { round: e.turn.round })} · ${e.turn.name}` : undefined,
+        title: e.turn ? [tr("top.round", { round: e.turn.round }), e.turn.name].filter(Boolean).join(" · ") : undefined,
         entries: [e],
       });
   }

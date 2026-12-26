@@ -30,6 +30,7 @@ import {
   isWorldPicture,
 } from "@rpg/shared";
 import { toPublic, type ServerPlayer, type Store } from "./store";
+import { disguiseSecretDoors } from "./secretDoors";
 import { currentSight } from "./sight";
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
@@ -155,6 +156,28 @@ export function chestsFor(store: Store, gm: boolean): MapChest[] {
 }
 
 /**
+ * Os jogadores recebem este combatente agora? Aliado sempre; mob e NPC, só fora da névoa e sem estar oculto (NPC já
+ * encontrado conta). Vale para o que diz o nome dele (log, avisos da mesa).
+ */
+export function seenByPlayers(store: Store, c: Combatant): boolean {
+  if (c.type === "ally") return true;
+  if (c.hidden) return false;
+  const { fog, map } = store.game.battle;
+  return inSight(fog, currentSight(store), map.grid).combatant(c) || knownNpc(fog, c);
+}
+
+/** NPC já encontrado continua à vista, mesmo sem ninguém por perto. */
+function knownNpc(fog: FogState, c: Combatant): boolean {
+  return c.type === "npc" && fog.enabled && fog.vision && fog.foundNpcs.includes(c.id);
+}
+
+/** O efeito está na parte do mapa que os jogadores já viram? (Desligado é só do mestre, E19.) */
+export function effectSeenByPlayers(store: Store, e: MapEffect): boolean {
+  const { fog, map } = store.game.battle;
+  return e.active && inSight(fog, currentSight(store), map.grid).effect(e);
+}
+
+/**
  * Estado filtrado por papel (ADR-05): jogadores nunca recebem a vida de mobs e NPCs,
  * nem mobs/NPCs ocultos, nem a lista de magias de outros jogadores.
  */
@@ -169,10 +192,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
   const seesChest = (id: string) => chests.some((c) => c.id === id);
 
   const mobs = gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant));
-  // NPC já encontrado continua à vista, mesmo sem ninguém por perto.
-  const npcs = gm
-    ? game.battle.npcs
-    : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || (fog.enabled && fog.vision && fog.foundNpcs.includes(c.id))));
+  const npcs = gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
   // Efeito desligado fica guardado só para o mestre (E19).
   const effects = gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
@@ -196,8 +216,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       effects,
       // Anotação só do mestre não vai para os jogadores.
       drawings: gm ? game.battle.drawings : game.battle.drawings.filter((d) => !d.hidden && sight.drawing(d, map)),
-      // Porta secreta: o jogador nem recebe (parece parede nenhuma) até o mestre revelar.
-      walls: gm ? game.battle.walls : game.battle.walls.filter((w) => !w.door?.secret && sight.wall(w)),
+      // Porta secreta: para o jogador é a parede inteira, até o mestre revelar.
+      walls: gm ? game.battle.walls : disguiseSecretDoors(game.battle.walls).filter(sight.wall),
       // Tocha na parte coberta nem chega: nem o desenho nem a luz entregam o lugar.
       torches: gm ? game.battle.torches : game.battle.torches.filter(sight.torch),
       // Baú invisível ou coberto nem chega; o conteúdo só depois da primeira abertura (surpresa).
@@ -224,7 +244,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       fog,
       sight: visible,
     },
-    log: gm ? game.log : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => seenTargets(e.secret && e.roll ? blindEntry(e) : e, seen, seenEffects)),
+    log: gm
+      ? game.log
+      : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => seenTargets(seenTurn(e.secret && e.roll ? blindEntry(e) : e), seen, seenEffects)),
     sceneId: game.sceneId,
     rules: game.rules,
     lootSeconds: game.lootSeconds,
@@ -280,6 +302,13 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
     ...(keptEffect && { targetEffectId: keptEffect }),
     ...(fx && (keptBy || anyTarget) && { fx }),
   };
+}
+
+/** Cabeçalho da vez para um jogador: o nome como ele o via na hora (vazio = não via quem estava na vez). */
+function seenTurn(e: LogEntry): LogEntry {
+  if (e.turn?.seenName === undefined) return e;
+  const { seenName, ...turn } = e.turn;
+  return { ...e, turn: { ...turn, name: seenName } };
 }
 
 /** Rolagem secreta na tela de quem rolou: às cegas, sem os dados nem o total (nem no texto). */

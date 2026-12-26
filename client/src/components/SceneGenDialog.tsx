@@ -1,4 +1,4 @@
-import { Button, Group, Modal, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Button, Checkbox, Group, Modal, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
 import { IconArrowsShuffle } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -16,7 +16,7 @@ import {
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
-import { openCreatedScene } from "./openCreatedScene";
+import { openCreatedScene, tellCreatedScene } from "./openCreatedScene";
 import { PREVIEW_WIDTH, ScenePreview } from "./ScenePreview";
 import { closeSceneGen, rerollSceneSeed, useSceneGenOpen } from "./sceneGenStore";
 import { closeWorldMap } from "./worldMapStore";
@@ -154,26 +154,30 @@ const LEVELS: readonly Level[] = [0, 1, 2];
 const OPTIONS_WIDTH = 260;
 
 /**
- * Gerar cena (B-35, docs/design/gerador.md): tipo, tamanho e densidade, prévia na hora, *Variar* e *Criar cena*. A
+ * Gerar cena (B-35, docs/design/gerador.md): tipo, tamanho e densidade, prévia na hora, *Variar* e *Criar*. A
  * prévia é a mesma função que o servidor roda com a semente, então a cena criada é a da prévia.
  */
 export function SceneGenDialog() {
   const t = useT();
   const open = useSceneGenOpen((s) => s.open);
   const sceneCount = useApp((s) => s.state?.scenes?.length ?? 0);
+  const fighting = useApp((s) => s.state?.battle.combat.active ?? false);
   const [kind, setKind] = useState<SceneKind>("dungeon");
   const [size, setSize] = useState<SceneSize>("medium");
   const [levels, setLevels] = useState<Level[]>(() => KIND_LEVELS.dungeon.map(() => 1));
   const seed = useSceneGenOpen((s) => s.seed);
   const from = useSceneGenOpen((s) => s.from);
   const [name, setName] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Coberta por padrão: aberta sem névoa, a planta inteira aparece para os jogadores (B-84).
+  const [fog, setFog] = useState(true);
+  const [busy, setBusy] = useState<"open" | "keep" | null>(null);
 
   // Cada vez que abre, o nome padrão de novo (a semente nova já chega com a abertura: `openSceneGen`).
   // Vinda do mapa do mundo, já com o tipo que combina com o lugar.
   useEffect(() => {
     if (!open) return;
     setName(null);
+    setFog(true);
     if (from) chooseKind(from.kind);
   }, [open, from]);
 
@@ -189,27 +193,31 @@ export function SceneGenDialog() {
     setLevels(KIND_LEVELS[next].map(() => 1));
   }
 
-  async function create() {
+  /** Cria e abre para a mesa, ou só guarda na lista de cenas (os jogadores continuam onde estão). */
+  async function create(then: "open" | "keep") {
     const state = useApp.getState().state;
     if (!state) return;
-    setBusy(true);
+    setBusy(then);
     const result = await act("scene:generate", {
       kind,
       size,
       levels,
       seed,
       name: finalName,
+      fog,
     });
-    setBusy(false);
+    setBusy(null);
     if (!result.ok) return;
     closeSceneGen();
     const [sceneId] = result.ids ?? [];
     if (!sceneId) return;
     if (from) {
       await from.created({ id: sceneId, name: finalName, kind });
-      if (!state.battle.combat.active) closeWorldMap();
+      if (then === "open") closeWorldMap();
     }
-    await openCreatedScene(state, { id: sceneId, name: finalName });
+    const created = { id: sceneId, name: finalName };
+    if (then === "open") await openCreatedScene(state, created);
+    else tellCreatedScene(created);
   }
 
   const { cols, rows } = SCENE_SIZES[size];
@@ -285,9 +293,18 @@ export function SceneGenDialog() {
         <Button variant="default" leftSection={<IconArrowsShuffle size={16} />} onClick={rerollSceneSeed}>
           {t("sceneGen.vary")}
         </Button>
-        <Button loading={busy} onClick={() => void create()}>
-          {t("sceneGen.create")}
-        </Button>
+        <Group gap="sm">
+          <Checkbox label={t("sceneGen.fog")} checked={fog} onChange={(event) => setFog(event.currentTarget.checked)} />
+          {/* Em combate a cena não abre: só o botão que diz o que acontece. */}
+          <Button variant={fighting ? "filled" : "default"} loading={busy === "keep"} disabled={busy === "open"} onClick={() => void create("keep")}>
+            {t("sceneGen.createOnly")}
+          </Button>
+          {!fighting && (
+            <Button loading={busy === "open"} disabled={busy === "keep"} onClick={() => void create("open")}>
+              {t("sceneGen.create")}
+            </Button>
+          )}
+        </Group>
       </Group>
     </Modal>
   );

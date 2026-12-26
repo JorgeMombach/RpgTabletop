@@ -6,7 +6,8 @@ import { logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
 import { toast } from "./notify";
 import { IS_LOG_WINDOW } from "./logWindow";
-import { PING_MS, useApp } from "./store";
+import { PING_MS, useApp, type AppStore } from "./store";
+import { createHeldChanges } from "./heldChanges";
 import { receiveJournal } from "./journal";
 import { offerPhotos } from "./photo/photographer";
 
@@ -125,11 +126,22 @@ export function askMapImage(version: number) {
 /** Aviso do log quando um jogador substitui a ficha pelo arquivo (modelo do servidor, `sheetFiles.ts`). */
 const SHEET_REPLACED = "{who} substituiu {name} pela ficha do arquivo.";
 
+const heldChanges = createHeldChanges<AppStore>();
+
+/**
+ * Aplica uma mudança do chão. O chão inteiro de outra cena (`wholeScene`) espera o estado dela, para entrar já com a
+ * névoa; o que chega enquanto ele espera entra na fila atrás. O servidor sempre manda o estado logo depois.
+ */
+function changeGround(wholeScene: boolean, change: (app: AppStore) => Partial<AppStore>) {
+  if (useApp.getState().state && (wholeScene || heldChanges.waiting())) heldChanges.hold(change);
+  else useApp.setState(change);
+}
+
 socket.on("state:full", (incoming) => {
   const previous = useApp.getState().state;
   // O que não mudou continua o mesmo objeto: a interface só redesenha o que mudou de verdade.
   const state = previous ? shareEqual(previous, incoming) : incoming;
-  useApp.setState({ state, joinError: null });
+  useApp.setState({ ...heldChanges.release(useApp.getState()), state, joinError: null });
   const { map } = state.battle;
   if (map.hasImage && useApp.getState().mapImage.version !== map.imageVersion) askMapImage(map.imageVersion);
   // Avisos da mesa (ex.: condição que acabou) viram toast, mas só os novos: ao entrar, o log antigo não se repete.
@@ -173,7 +185,8 @@ socket.on("fx:hp", (hits) => {
 });
 
 socket.on("map:image", (payload) => {
-  useApp.setState({ mapImage: payload });
+  // Reenvio da imagem que falta (`askMapImage`) entra na hora; a de outra cena espera o estado dela.
+  changeGround(payload.version !== useApp.getState().state?.battle.map.imageVersion, () => ({ mapImage: payload }));
 });
 
 socket.on("ruler", ({ playerId, name, ruler }) => {
@@ -193,7 +206,7 @@ socket.on("journal", receiveJournal);
 
 // Piso: como o relevo, o inteiro ao entrar ou trocar de cena; depois, só os pedaços que mudaram.
 socket.on("floors", ({ reset, chunks }) => {
-  useApp.setState((s) => {
+  changeGround(reset, (s) => {
     const floors = reset ? {} : { ...s.floors };
     for (const [key, chunk] of Object.entries(chunks)) {
       if (chunk) floors[key] = chunk;
@@ -206,7 +219,7 @@ socket.on("floors", ({ reset, chunks }) => {
 
 // Relevo: como o terreno, o inteiro ao entrar ou trocar de cena; depois, só os pedaços que mudaram.
 socket.on("relief", ({ reset, chunks }) => {
-  useApp.setState((s) => {
+  changeGround(reset, (s) => {
     const relief = reset ? {} : { ...s.relief };
     for (const [key, chunk] of Object.entries(chunks)) {
       if (chunk) relief[key] = chunk;
@@ -220,7 +233,7 @@ socket.on("relief", ({ reset, chunks }) => {
 
 // Terreno pintado: o inteiro ao entrar ou trocar de cena; depois, só os pedaços que mudaram (`null` = apagado).
 socket.on("terrain", ({ reset, chunks }) => {
-  useApp.setState((s) => {
+  changeGround(reset, (s) => {
     const terrain = reset ? {} : { ...s.terrain };
     for (const [key, chunk] of Object.entries(chunks)) {
       if (chunk) terrain[key] = chunk;

@@ -41,7 +41,7 @@ Imersão e beleza: agora que o mapa tem a placa de vídeo, a luz pode ficar no n
 
 - Um contexto WebGL só (o do renderizador do chão); a luz é mais um passo dele.
 - Paredes que bloqueiam a luz = as que bloqueiam a visão: parede e porta fechada (inclusive secreta); as vazadas (cerca, grade, arame, sebe, muro baixo — `SEE_THROUGH_WALLS`) e as portas abertas deixam a luz passar.
-- O jogador calcula a luz com as paredes que recebe (sem as secretas e sem as que a névoa cobre).
+- O jogador calcula a luz com as paredes que recebe (a porta secreta chega como parede; as que a névoa cobre não chegam).
 - *Reduzir efeitos*: luz parada (sem tremulação nem faíscas), sombras e cores iguais. Aparelho lento (`FrameWatch`): o mesmo.
 - Sem WebGL 2 ou com o contexto perdido: a película e o brilho de hoje (`WeatherOverlay`, `TorchGlowLayer`), como reserva.
 - Sem `any` nem cast forçado; comentários e textos em português.
@@ -62,7 +62,7 @@ Imersão e beleza: agora que o mapa tem a placa de vídeo, a luz pode ficar no n
 - **Sombras guardadas**: o recorte de luz de cada tocha e a sombra do sol/lua são refeitos só quando paredes, portas, tochas ou a luz da cena mudam (ou um token com tocha anda); a cada quadro só a tremulação e a chama. *(Chamada minha: com 600 paredes e dezenas de tochas, testar cada parede por pixel a cada quadro, como no teste, não cabe.)*
 - **Corpo das tochas fixas**: os 3 desenhos de hoje (fincada, de ferro, braseiro) continuam no Konva, sem a chama de hoje; a chama nova sai da placa de vídeo, no lugar da chama de cada desenho. No selo do token, o mesmo: o círculo e o aro no Konva, a chama nova da placa. Arrastando a tocha, a chama acompanha. *(Chamada minha.)*
 - **Paredes vazadas e o sol**: as vazadas não seguram a luz das tochas e fazem sombra de sol curta (um terço da sombra de uma parede cheia). *(Chamada minha.)*
-- **Porta secreta para o jogador**: o jogador não recebe a porta secreta, então a luz da tocha dele passa por ela. Com a névoa ligada, o outro lado está coberto e nada aparece; sem névoa, a luz atravessa (como hoje a luz atravessa toda parede). *(Chamada minha: mandar a forma das paredes secretas sem a porta seria mudar o contrato e a regra da névoa; fica registrado como limite.)*
+- **Porta secreta para o jogador**: chega como parede comum, inteira, então segura a luz como as outras. *(Revisto em 2026-12-26, B-84: antes ela não chegava, e a luz passava pelo vão por cima da névoa.)*
 
 **Luz contínua pela hora (B-31, 2026-12-14):** a luz da cena deixou de ser só quatro estados. Cada cena guarda a hora do dia (`minutes`) e se a noite tem lua (`moon`); a luz sai de `sceneLightAt` (`client/src/map/ground/sceneLight.ts`), que mistura pontos do dia (madrugada, amanhecer, manhã, meio-dia, tarde, entardecer, noite) com o sol andando de leste a oeste. Os quatro estados de antes continuam como faixa (`lightBand`, `shared/src/daylight.ts`: dia das 7h às 18h, entardecer das 5h às 7h e das 18h às 20h) para a névoa, a visão e o aviso de escuro, e as horas 15h30, 18h30 e 22h dão exatamente a luz de antes. O sol do relevo só é refeito a cada 30 minutos de jogo (custa caro).
 

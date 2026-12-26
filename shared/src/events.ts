@@ -596,7 +596,7 @@ export interface ActionPayloads {
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. */
   "scene:add": { name: string };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
-  "scene:generate": SceneGenOptions & { name: string };
+  "scene:generate": SceneGenOptions & { name: string; /** Nasce coberta pela névoa (os jogadores não veem a planta). */ fog?: boolean };
   /** Mestre: mapa do mundo novo, gerado (docs/design/mundo.md), o mesmo da prévia. */
   "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
   /** Mestre: mapa do mundo novo, com o mapa do mestre no lugar da terra gerada. */

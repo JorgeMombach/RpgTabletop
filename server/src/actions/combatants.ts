@@ -26,6 +26,7 @@ import { endConcentration, ensureConcentration, isConcentration } from "./effect
 import { logSystem } from "./dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireImage, requireInt, requireName, requireString } from "../validate";
+import { seenByPlayers } from "../view";
 import { requireTurnFor } from "./rules";
 import { attacksOf } from "./sheet";
 import type { HandlerMap } from "./types";
@@ -144,7 +145,7 @@ function applyPhases(target: { phases?: BossPhase[] }, phases: BossPhase[] | und
 
 /**
  * Chefe com a vida da fase zerada: começa a próxima, com vida cheia (o dano que sobrou não passa)
- * e, se a fase tiver, nome e CA novos. Avisa no log (só o mestre vê se o chefe estiver oculto).
+ * e, se a fase tiver, nome e CA novos. Avisa no log (só o mestre vê se o chefe estiver oculto ou coberto).
  */
 function nextPhase(store: Store, c: Combatant) {
   const next = c.phases?.shift();
@@ -156,9 +157,10 @@ function nextPhase(store: Store, c: Combatant) {
   c.hp = next.hpMax;
   if (next.name) c.name = next.name;
   if (next.ac !== undefined) c.ac = next.ac;
+  const unseen = !seenByPlayers(store, c);
   if (next.name && next.name !== before)
-    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, !!c.hidden);
-  else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, !!c.hidden);
+    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, unseen);
+  else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, unseen);
 }
 
 function clampHp(c: Combatant, value: number) {

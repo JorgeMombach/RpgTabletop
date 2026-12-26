@@ -15,6 +15,7 @@ import {
   type GridPos,
 } from "@rpg/shared";
 import { allCombatants } from "./combat";
+import { disguiseSecretDoors } from "./secretDoors";
 import type { Store } from "./store";
 
 type Rows = Record<string, number[]>;
@@ -38,7 +39,7 @@ function keyOf(store: Store): string {
       w.from.row,
       w.to.col,
       w.to.row,
-      w.door ? (w.door.open ? 1 : 2) : 0,
+      w.door ? (w.door.open && !w.door.secret ? 1 : 2) : 0,
       w.window ? (w.window.closed ? 2 : 1) : 0,
       w.style ?? "",
     ]),
@@ -86,8 +87,10 @@ export function updateSight(store: Store): Rows {
           })),
         ];
   const rows: Rows = {};
+  // A porta secreta segura a visão como a parede que ela parece, mesmo aberta, até o mestre revelar.
+  const walls = disguiseSecretDoors(battle.walls);
   for (const r of cellsToRects(
-    sightCells(viewers, battle.walls, battle.map.feetPerCell, lights, undefined, battle.map.grid, sightVolumes(battle.houses, battle.props)),
+    sightCells(viewers, walls, battle.map.feetPerCell, lights, undefined, battle.map.grid, sightVolumes(battle.houses, battle.props)),
   )) {
     paintRows(rows, r, true);
     paintRows(fog.explored, r, true);

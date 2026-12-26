@@ -112,18 +112,23 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     5. Fechar ficha ou baú com algo não salvo: **feita**. Cada formulário usa `useUnsaved(campos)` (`client/src/useUnsaved.tsx`) e a janela chama `leaveForms` antes de fechar; formulário novo na ficha ou no baú precisa do hook. *Cancelar* do formulário descarta direto. Teste em `server/test/unsaved-forms.test.ts`.
     - [x] Trocar de aba dentro da ficha (Magia, Itens…) descarta o formulário aberto sem perguntar (achado ao corrigir o item 5). A aba tem os próprios formulários, que contam também na ficha (`createUnsavedForms(parent)`); vale no celular, que usa o mesmo `SheetTabs`.
     - **Armadilha:** janela aberta por cima de outra fecha as duas com um Esc. Usar `useQuestionOpen()` (`client/src/confirm.tsx`) no `closeOnEscape` da de baixo, como em `SheetModal.tsx`; `useModals().modals.length` sozinho não basta.
+  - **Sigilo, em quatro etapas: feita** (dono, 2026-12-26; "anda com ?" ficou para depois).
+    1. Porta secreta: **feita**. `server/src/secretDoors.ts` a transforma em parede comum emendada com as vizinhas, no que o jogador recebe (`view.ts`) e na visão dos personagens (`sight.ts`). Aberta em segredo, continua parede até revelar. Teste em `secret-door.test.ts`.
+    2. Nome no log: **feita**. `seenByPlayers` (`view.ts`) diz se os jogadores veem um combatente; o log guarda o nome visto na hora (`turn.seenName`). Aviso novo com nome de combatente precisa dela. Teste em `log-hidden-names.test.ts`.
+    3. Terreno sem névoa: **feita**. O chão chega em mensagens antes do estado, que traz a névoa; no client, o chão inteiro de outra cena espera o estado (`heldChanges.ts`, `changeGround` em `session.ts`). Vale também para a imagem do mapa. Teste em `held-changes.test.ts`.
+    4. Cena gerada: **feita**. Campo `fog` em `scene:generate` (sem ele, como a IA cria, nasce sem névoa) e *Criar sem abrir* em `SceneGenDialog.tsx`.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
-    2. Sigilo: porta secreta, nome no log, terreno sem névoa na troca de cena, cena gerada aberta a todos, "anda com ?".
+    2. Sigilo: falta só o "anda com ?".
     3. Curtos e de causa certa: *Cancelar* que move o grupo, resultado do baú ilegível, *Cancelar* sem tradução, vírgula nos números, idioma do painel *Dados*.
     4. Combate: pedido de rolagem, virada da rodada, duração antes do combate, inimigos abatidos, bônus que sobra.
     5. Cenas e mapa: enquadrar ao abrir, *Levar o grupo* na cena gerada, *Colocar no mapa*, Delete em *Objetos*, *Apagar todas*.
     6. O resto, e os fluxos confusos junto com a B-71.
   - **Bugs graves** (perda de dados ou jogador vendo o que não pode)
-    - [ ] A porta secreta aparece para o jogador como um buraco na parede (mapa 1); chove dentro da casa e a luz sai pelo buraco por cima da névoa (ambiente).
+    - [x] A porta secreta aparece para o jogador como um buraco na parede (mapa 1); chove dentro da casa e a luz sai pelo buraco por cima da névoa (ambiente).
     - [x] Duas pessoas editando a mesma ficha ou magia: quem salva por último apaga o que o outro salvou, sem aviso (fichas 1).
-    - [ ] O cabeçalho do log diz ao jogador o nome do inimigo que ele não vê, na vez dele (ambiente 1).
-    - [ ] Ao trocar de cena, o jogador vê o terreno sem névoa por um instante; falta medir quanto dura (ambiente 2).
+    - [x] O cabeçalho do log diz ao jogador o nome do inimigo que ele não vê, na vez dele (ambiente 1).
+    - [x] Ao trocar de cena, o jogador vê o terreno sem névoa por um instante (ambiente 2). Medido: uns 50 ms em 3 de 3 trocas na mesma máquina; em rede lenta, o atraso da rede.
     - [x] Diário aberto em duas abas: a última a salvar apaga o texto da outra, sem aviso (salvar 2).
     - [x] Anotação excluída numa aba leva junto o texto não salvo da outra (salvar 3).
     - [x] *Limpar campo* apaga também paredes, névoa, clima, efeitos e baús, que o aviso não cita, e não tem volta; a limpeza é de propósito, o errado é o aviso (salvar 5).
@@ -146,7 +151,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] No navegador, cancelar o "salvar como" ainda mostra "Sessão salva" e apaga o "Não salvo"; visto só no código (salvar, dúvida).
     - [x] O aviso de apagar cena não diz que não tem volta, nem cita NPCs, efeitos e clima (salvar 6).
     - [ ] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).
-    - [ ] Cena gerada abre para todos na hora e sem névoa: os jogadores veem a planta inteira até o mestre agir, e não há como criar sem abrir (gerados, fluxo 3; sessão inteira 2).
+    - [x] Cena gerada abre para todos na hora e sem névoa: os jogadores veem a planta inteira até o mestre agir, e não há como criar sem abrir (gerados, fluxo 3; sessão inteira 2).
     - [ ] Botões mudam de lugar quando outra pessoa age, e o clique cai em outra coisa, como a lixeira do vizinho (sessão inteira 3).
     - [ ] *Levar o grupo ao abrir* não vale para a cena recém-gerada, e se desmarca ao sair de *Preparar* (sessão inteira 4).
     - [ ] *Rolar mobs em campo* dá iniciativa a inimigo abatido (sessão inteira 5).

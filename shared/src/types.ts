@@ -484,8 +484,11 @@ export interface LogEntry {
   kind?: RollKind;
   /** Dano de crítico (dados dobrados). */
   crit?: boolean;
-  /** Turno do combate em que a rolagem aconteceu, para o log agrupar. */
-  turn?: { seq: number; round: number; name: string };
+  /**
+   * Turno do combate em que a rolagem aconteceu, para o log agrupar. `name` vazio = o jogador não via quem estava na
+   * vez. `seenName` (só o mestre recebe): o nome como os jogadores o viam na hora, quando é outro.
+   */
+  turn?: { seq: number; round: number; name: string; seenName?: string };
   /**
    * Aviso automático com valores: o modelo em português (`{nome}` no lugar dos valores) e os valores,
    * para cada um ler no próprio idioma. Sem eles, o modelo é o próprio `text` (ou é texto de alguém).

@@ -144,13 +144,14 @@ export const wallHandlers: HandlerMap = {
   },
 
   "door:set": (store, player, payload) => {
-    const door = findWall(store.game.battle.walls, payload?.id).door ?? fail("Isso é uma parede, não uma porta.");
+    const { door } = findWall(store.game.battle.walls, payload?.id);
     const gm = player.role === "gm";
+    // Para o jogador, a porta secreta é parede: a mesma resposta, para a recusa não entregar qual é.
+    if (!door || (!gm && door.secret)) fail("Isso é uma parede, não uma porta.");
     const flags = ["open", "locked", "secret"] as const;
     for (const k of flags) if (payload[k] !== undefined && typeof payload[k] !== "boolean") fail("Valor inválido.");
     if (!gm) {
       // Jogador só abre e fecha, e só a porta que ele vê e que não está trancada.
-      if (door.secret) fail("Parede não encontrada.");
       if (payload.locked !== undefined || payload.secret !== undefined) fail("Só o mestre tranca ou esconde portas.");
       if (door.locked) fail("A porta está trancada.");
     }

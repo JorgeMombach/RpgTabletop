@@ -4,6 +4,7 @@ import { currentGroup } from "../combat";
 import type { Combatant } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, requireInt, requireString } from "../validate";
+import { seenByPlayers } from "../view";
 import { editable } from "./combatants";
 import { logSystem } from "./dice";
 import { endConcentration, isConcentration, tickCasterEffects } from "./effects";
@@ -44,7 +45,7 @@ function startTurnOf(store: Store, c: Combatant) {
     expired.push(k.name);
     return false;
   });
-  for (const name of expired) logSystem(store, "{condition} acabou em {name}.", { condition: name, name: c.name });
+  for (const name of expired) logSystem(store, "{condition} acabou em {name}.", { condition: name, name: c.name }, !seenByPlayers(store, c));
   if (expired.some(isConcentration)) endConcentration(store, c.id);
 }
 

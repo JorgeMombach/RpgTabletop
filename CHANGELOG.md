@@ -6,8 +6,16 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Alterado
+
+- **Cena gerada começa coberta pela névoa e pode ser criada sem abrir.** *Gerar cena* tem agora *Criar sem abrir*, que guarda a cena na lista sem os jogadores verem, e a opção *Começar coberta pela névoa*, já marcada. *Criar cena* virou *Criar e abrir*.
+- **Porta secreta aberta continua fechada para os jogadores** até o mestre revelar: eles não veem nem enxergam através dela.
+
 ### Corrigido
 
+- **Porta secreta não aparece mais como um buraco na parede.** Para o jogador, a parede é inteira, com o mesmo desenho dos lados: não chove dentro da casa e a luz das tochas não sai por ali.
+- **O log não diz mais o nome de inimigo que o jogador não vê.** Na vez dele, o cabeçalho mostra só a rodada; avisos de condição, fase, efeito e invocação dele vão só para o mestre.
+- **Trocar de cena não mostra mais o mapa sem a névoa por um instante** na tela dos jogadores.
 - **Duas pessoas editando a mesma ficha, magia, ataque, item ou rolagem salva não perdem mais o que a outra salvou.** O app junta as duas edições. Se as duas mudaram o mesmo campo, ele mostra os dois valores e pergunta qual fica. A poção usada enquanto alguém edita o item também não volta mais.
 - **Diário aberto em duas janelas não perde mais texto.** As mudanças de uma aparecem na outra, menos no campo que você está escrevendo; se as duas mudaram o mesmo campo, o app pergunta qual fica. Liberar pelo olho da lista também não é mais desfeito ao salvar.
 - **Entrada do diário apagada em outra janela não leva mais o que você estava escrevendo.** O texto continua aberto, com um aviso, e dá para salvar como entrada nova.

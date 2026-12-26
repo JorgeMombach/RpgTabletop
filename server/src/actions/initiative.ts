@@ -6,6 +6,7 @@ import { fail, requireInt } from "../validate";
 import { editable, requireGm } from "./combatants";
 import { startTurn } from "./conditions";
 import { tickRoundEffects } from "./effects";
+import { seenByPlayers } from "../view";
 import { logRoll, logSystem, whoIs } from "./dice";
 import type { HandlerMap } from "./types";
 
@@ -190,10 +191,13 @@ export const initiativeHandlers: HandlerMap = {
     // A iniciativa acompanha o novo lugar (empata com quem ele esperou).
     for (const g of group) if (after?.initiative !== null && after?.initiative !== undefined) g.initiative = after.initiative;
     combat.delayed = { ids: moved, round: combat.round };
-    logSystem(store, "{name} vai agir depois de {after}.", {
-      name: group.length > 1 ? groupName(group.map((g) => g.name)) : c.name,
-      after: after?.name ?? "?",
-    });
+    const allSeen = [...group, ...(after ? [after] : [])].every((one) => seenByPlayers(store, one));
+    logSystem(
+      store,
+      "{name} vai agir depois de {after}.",
+      { name: group.length > 1 ? groupName(group.map((g) => g.name)) : c.name, after: after?.name ?? "?" },
+      !allSeen,
+    );
     newTurn(store);
     startTurn(store);
   },

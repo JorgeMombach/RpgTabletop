@@ -19,6 +19,7 @@ import { byId, currentGroup } from "../combat";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireString, fillMessage, type ErrorParams } from "../validate";
+import { seenByPlayers } from "../view";
 import { changeHp, editable, requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 
@@ -35,12 +36,15 @@ function pushLog(store: Store, entry: Omit<LogEntry, "id" | "ts">): string {
   const { log, battle } = store.game;
   const { combat } = battle;
   const group = currentGroup(store);
+  const name = groupName(group.map((c) => c.name));
+  // Guardado na hora: quem saiu da batalha ou apareceu depois não muda o que os jogadores sabiam.
+  const seenName = groupName(group.filter((c) => seenByPlayers(store, c)).map((c) => c.name));
   const id = randomUUID();
   log.push({
     id,
     ts: Date.now(),
     ...entry,
-    turn: group.length > 0 ? { seq: combat.turn, round: combat.round, name: groupName(group.map((c) => c.name)) } : undefined,
+    turn: group.length > 0 ? { seq: combat.turn, round: combat.round, name, ...(seenName !== name && { seenName }) } : undefined,
   });
   if (log.length > LIMITS.logSize) log.splice(0, log.length - LIMITS.logSize);
   return id;

@@ -70,7 +70,7 @@ import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
 import { parseStair } from "../src/actions/stairs";
 import { parseWall } from "../src/actions/walls";
-import { act, join, useServer } from "./helpers";
+import { act, join, stateWhere, useServer } from "./helpers";
 
 // Gerador de cena (B-35, docs/design/gerador.md): mesma semente, mesmo mapa; tudo alcançável; dentro dos limites.
 
@@ -2570,6 +2570,27 @@ describe("gerar cena (ação)", () => {
     assert.ok((await act(gm, "scene:switch", { id: sceneId })).ok);
     assert.equal(game().battle.walls.length, preview.walls.length);
     assert.equal(game().battle.weather.indoor, true);
+  });
+
+  it("com `fog`, nasce coberta: ao abrir, o jogador não recebe paredes, objetos nem tochas (B-84)", async () => {
+    const gm = await setup();
+    const ana = await client("10.43.0.1");
+    await join(ana, "Ana");
+    const covered = await act(gm, "scene:generate", { ...options, name: "Cripta", fog: true });
+    assert.ok(covered.ok);
+    const [sceneId] = covered.ids ?? [];
+    assert.equal(game().scenes.find((item) => item.id === sceneId)?.stored?.fog.enabled, true);
+    const opened = stateWhere(ana, (state) => state.sceneId === sceneId);
+    await act(gm, "scene:switch", { id: sceneId });
+    const { battle } = await opened;
+    assert.deepEqual([battle.fog.enabled, battle.walls, battle.props, battle.torches], [true, [], [], []]);
+    assert.ok(game().battle.walls.length > 0);
+
+    // Sem o campo (a IA, versões anteriores), continua sem névoa; valor estranho é recusado.
+    const plain = await act(gm, "scene:generate", { ...options, name: "Aberta" });
+    assert.ok(plain.ok);
+    assert.equal(game().scenes.find((item) => item.id === plain.ids?.[0])?.stored?.fog.enabled, false);
+    assert.equal((await act(gm, "scene:generate", { ...options, name: "X", fog: "sim" } as never)).ok, false);
   });
 
   it("o rio sai com a ponte e a correnteza da prévia, com ids novos", async () => {
