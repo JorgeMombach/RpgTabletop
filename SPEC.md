@@ -774,3 +774,13 @@ Itens no histórico em [docs/historico/backlog-2.21.md](docs/historico/backlog-2
 - **Andar com as setas (B-82):** um passo por vez, no tempo do deslize; a repetição do teclado só diz que a tecla ficou segurada. A pausa antes do segundo passo é a do teclado (decisão do dono).
 - **Régua e área com mais de uma conexão:** só somem quando cai a última conexão da pessoa, ou quando a mesa é fechada.
 - **Adiado:** menus mais simples (B-71) para a 2.22, com exemplos do dono.
+
+### 2.22.0 — Correções do QA e celular mais leve (branch `fix/perda-de-dados`)
+Itens no histórico em [docs/historico/backlog-2.22.md](docs/historico/backlog-2.22.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.22.md](docs/testes/2.22.md).
+- **QA que joga (B-83):** um agente sem acesso ao código joga no app de produção, como mestre e como jogador ([docs/design/qa.md](docs/design/qa.md)). Os nove circuitos rodaram na 2.21.0, e os achados viraram o B-84.
+- **Edição simultânea:** ficha, magia, ataque, item e diário comparam três versões (a de quando abriu, a digitada e a da mesa), juntam o que não conflita e perguntam o resto. Tudo no client.
+- **Sigilo:** para o jogador, a porta secreta é parede comum até o mestre revelar, mesmo aberta; o log não diz o nome de quem ele não vê; cena gerada nasce com névoa e pode ser criada sem abrir.
+- **Combate:** mob abatido não recebe a vez; sair da ordem passa a vez de verdade; voltar e avançar o turno não desconta duração duas vezes; o descanso longo tira a *Concentração*. Aplicar dano ou cura do log continua sendo um clique da pessoa (ADR-06).
+- **Desempenho:** a sombra e a luz do token arrastado vão no desenho da animação; o mapa parado não redesenha mais por causa das amostras do *Construir*.
+- **Celular (B-62):** fora da aba *Mapa*, o mapa não desenha; no telefone, camadas do Konva a no máximo 2 × e *Automática* com teto de 70%. Falta o dono conferir o calor no iPhone.
+- **Adiado:** menus mais simples (B-71) para a 2.23, com exemplos do dono.

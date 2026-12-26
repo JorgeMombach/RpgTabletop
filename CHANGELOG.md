@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.22.0] - 2026-12-26
+
 ### Adicionado
 
 - O mestre pode tirar da lista *Na sessão* quem já saiu; o personagem fica na mesa.
@@ -29,6 +31,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Jogador com invocações rola todas as iniciativas num clique.
 - Baú: *Armas dos abatidos* preenche com os ataques dos mobs derrotados.
 - Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
+
 ### Alterado
 
 - **Celular mais leve:** no telefone, o mapa para de desenhar enquanto você está em *Ficha*, *Dados* ou *Combate*, e a qualidade *Automática* usa menos pixels, para o aparelho esquentar menos. Prefere o mapa mais nítido? Escolha *Nítida* em *Configurações*.
@@ -791,7 +794,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...HEAD
+[2.22.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...v2.19.0
