@@ -252,11 +252,16 @@ export interface ActionPayloads {
   "ally:create": CombatantInput;
   "ally:remove": { id: string };
   /** Mestre: passa o personagem (com ficha, conjurados e efeitos dele) para outro jogador conectado (B-64). */
-  "ally:transfer": { id: string; playerId: string };
+  /** `swap`: quem recebe já tem personagem, e os dois trocam (B-84). */
+  /** Mestre: tira da lista *Na sessão* um jogador que já saiu. O personagem dele fica na mesa, sem dono. */
+  "player:remove": { id: string };
+  "ally:transfer": { id: string; playerId: string; swap?: boolean };
   "combatant:update": { id: string } & Partial<CombatantInput>;
   "hp:change": { id: string; delta: number };
   "hp:set": { id: string; value: number };
   "hp:full": { id: string };
+  /** Desfaz a última mudança de vida, se nada mexeu nela depois (B-84). */
+  "hp:undo": { id: string };
   /** Vida temporária: o valor novo substitui o anterior (não soma); 0 apaga. */
   "hp:temp": { id: string; value: number };
   /** Marca os testes contra a morte (0 a 3 cada) de quem está com 0 de vida. */
@@ -505,11 +510,13 @@ export interface ActionPayloads {
   "current:update": { id: string; points: number[] };
   /** Mestre: parede (ou porta, fechada) de um canto do grid a outro. */
   /** Mestre: tocha fixa em qualquer ponto do mapa (em casas). */
-  "maptorch:add": { col: number; row: number; style: MapTorchStyle; color?: MapTorchColor; facing?: number };
+  "maptorch:add": { col: number; row: number; style: MapTorchStyle; color?: MapTorchColor; facing?: number; out?: true };
   /** Mestre: arrasta a tocha. */
   "maptorch:move": { id: string; col: number; row: number; facing?: number };
   /** Mestre: tira uma tocha (desfazer a que acabou de pôr). */
   "maptorch:remove": { id: string };
+  /** Apaga ou reacende uma tocha do mapa, sem tirá-la do lugar. */
+  "maptorch:light": { id: string; lit: boolean };
   /** Mestre: borracha nas tochas (`points` = col, row em casas): a tocha tocada some. */
   "maptorch:erase": { points: number[]; radius: number };
   /** Mestre: apaga todas as tochas da cena. */
@@ -596,7 +603,7 @@ export interface ActionPayloads {
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. */
   "scene:add": { name: string };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
-  "scene:generate": SceneGenOptions & { name: string };
+  "scene:generate": SceneGenOptions & { name: string; /** Nasce coberta pela névoa (os jogadores não veem a planta). */ fog?: boolean };
   /** Mestre: mapa do mundo novo, gerado (docs/design/mundo.md), o mesmo da prévia. */
   "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
   /** Mestre: mapa do mundo novo, com o mapa do mestre no lugar da terra gerada. */

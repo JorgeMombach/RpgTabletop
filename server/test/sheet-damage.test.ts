@@ -66,7 +66,7 @@ describe("ataques no template", () => {
     assert.match(errorOf(await act(g, "template:upsert", { name: "Ogro", hpMax: 59, dexMod: 0, attacks: [{ name: "Soco" }] })), /bônus de ataque, o dano/);
     assert.match(
       errorOf(await act(g, "template:upsert", { name: "Ogro", hpMax: 59, dexMod: 0, attacks: [{ name: "Soco", damage: "muito" }] })),
-      /Dano inválido/,
+      /Dados inválidos/,
     );
     assert.equal(game().templates.length, 0);
 
@@ -86,7 +86,7 @@ describe("dano em magias e habilidades", () => {
       game().allies[0].spells?.map(({ id: _, ...s }) => s),
       [{ name: "Bola de fogo", level: 3, note: "Resistência DES, metade", damage: "8d6" }],
     );
-    assert.match(errorOf(await act(ana, "spell:add", { id: lia, name: "Raio", level: 1, damage: "muito" })), /Dano inválido/);
+    assert.match(errorOf(await act(ana, "spell:add", { id: lia, name: "Raio", level: 1, damage: "muito" })), /Dados inválidos/);
 
     const [ki] = idsOf(await act(ana, "resource:upsert", { id: lia, name: "Sopro", max: 1, recharge: "dice", rechargeOn: 5, damage: "6d6" }));
     assert.equal(game().allies[0].resources![0].damage, "6d6");

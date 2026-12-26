@@ -167,6 +167,8 @@ export interface AppStore extends DicePrefs {
   placing: { ids: string[]; fromId?: string } | null;
   /** Levar o grupo: o próximo clique no mapa diz onde os aliados chegam (painel Cenas). */
   gathering: boolean;
+  /** *Levar o grupo ao abrir* (painel Cenas): vale para qualquer cena aberta, também a recém-gerada. */
+  bringParty: boolean;
   /**
    * Rolagens que ainda estão caindo na animação deste navegador (E26): o log mostra "rolando…"
    * e só revela o resultado quando os dados param.
@@ -264,6 +266,27 @@ export interface AppStore extends DicePrefs {
   hoverId: string | null;
 }
 
+const HANDOUT_KEY = "rpg.handoutDismissed";
+
+/** A carta que esta aba já fechou: recarregar a página não a abre de novo (B-84). */
+function readDismissedHandout(): string | null {
+  try {
+    return sessionStorage.getItem(HANDOUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function dismissHandout(id: string | null) {
+  useApp.setState({ handoutDismissed: id });
+  try {
+    if (id) sessionStorage.setItem(HANDOUT_KEY, id);
+    else sessionStorage.removeItem(HANDOUT_KEY);
+  } catch {
+    // sem armazenamento: vale até recarregar
+  }
+}
+
 export const useApp = create<AppStore>(() => ({
   connected: false,
   probedRole: null,
@@ -280,7 +303,8 @@ export const useApp = create<AppStore>(() => ({
   areaKind: "cone",
   areaFeet: AREA_DEFAULT_FEET.cone,
   drawMode: "free",
-  drawColor: "#d8b47a",
+  // Azul: o bronze sumia no piso de madeira (B-84).
+  drawColor: "#5ba3e6",
   drawWidth: 6,
   drawHidden: false,
   wallMode: "wall",
@@ -302,6 +326,7 @@ export const useApp = create<AppStore>(() => ({
   savedAt: null,
   placing: null,
   gathering: false,
+  bringParty: false,
   rolling: [],
   torchStyle: "stick",
   torchErase: false,
@@ -336,7 +361,7 @@ export const useApp = create<AppStore>(() => ({
   hoverId: null,
   logOut: false,
   handout: null,
-  handoutDismissed: null,
+  handoutDismissed: readDismissedHandout(),
   journal: [],
   journalLoaded: false,
   terrain: {},

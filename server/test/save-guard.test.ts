@@ -63,6 +63,9 @@ import type {
   WorldPlace,
   WorldRiver,
 } from "@rpg/shared";
+import { LOSS_OF, SCENE_LOSSES } from "../../client/src/sceneLosses";
+import { mapHandlers } from "../src/actions/map";
+import { emptyScene, storeActive } from "../src/actions/scenes";
 import { exportSession, importSession } from "../src/session-file";
 import { useServer } from "./helpers";
 
@@ -271,6 +274,7 @@ function fullGame(playerId: string, gmId: string): GameState {
       total: 22,
     },
     as: "Thorin",
+    unseen: true,
     color: "#5ba3e6",
     kind: "attack",
     crit: true,
@@ -328,7 +332,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     drawings: [
       { id: "d1", kind: "arrow", points: [10, 20.5, 300, 140], color: "#c94a52", width: 4, hidden: true, authorId: playerId } satisfies Required<Drawing>,
     ],
-    torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90 } satisfies Required<MapTorch>],
+    torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90, out: true } satisfies Required<MapTorch>],
     chests: [
       {
         id: "b1",
@@ -463,7 +467,9 @@ function fullGame(playerId: string, gmId: string): GameState {
             hidden: true,
           } satisfies Required<WorldLabel>,
         ],
-        places: [{ id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        places: [
+          { id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, sceneId: "s1", fixed: true, hidden: true } satisfies Required<WorldPlace>,
+        ],
         pins: [
           {
             id: "m1-marcador",
@@ -498,7 +504,9 @@ function fullGame(playerId: string, gmId: string): GameState {
             hidden: true,
           } satisfies Required<WorldLabel>,
         ],
-        places: [{ id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        places: [
+          { id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, sceneId: "s1", fixed: true, hidden: true } satisfies Required<WorldPlace>,
+        ],
         pins: [
           {
             id: "m1-marcador",
@@ -553,6 +561,31 @@ function fullGame(playerId: string, gmId: string): GameState {
   };
   return structuredClone(game);
 }
+
+// B-84: o aviso citava 4 coisas e a ação apagava 19. Campo novo da cena sem linha no aviso quebra o typecheck (`LOSS_OF`).
+describe("aviso de Limpar campo e de apagar cena", () => {
+  it("tudo o que o aviso lista some mesmo, e nada da cena some sem estar na lista", () => {
+    const store = ctx.server.store;
+    const gm = store.createPlayer("Mestre", "gm");
+    store.game = fullGame(store.createPlayer("Ana", "player").id, gm.id);
+    // Os campos que podem faltar (terreno, relevo, pisos) vêm preenchidos no exemplo: a lista sai da cena cheia.
+    const before = structuredClone(storeActive(store));
+    mapHandlers["battle:clear"]!(store, gm, { keepTemplates: true });
+    const after = storeActive(store);
+    const empty = emptyScene(store);
+    const { map: mapBefore, ...contentBefore } = before;
+    const { map: mapAfter, ...contentAfter } = after;
+    const { map: _emptyMap, ...contentEmpty } = empty;
+
+    assert.ok(mapBefore.image, "o exemplo tem imagem");
+    assert.equal(mapAfter.image, null);
+    assert.deepEqual(contentAfter, { ...contentEmpty, weather: contentAfter.weather }, "o campo fica como o de uma cena vazia");
+    assert.equal(contentAfter.weather.kind, null);
+    const listed = Object.keys(LOSS_OF).sort();
+    assert.deepEqual(Object.keys({ map: mapBefore, ...contentBefore }).sort(), listed);
+    assert.deepEqual(new Set(Object.values(LOSS_OF)), new Set(SCENE_LOSSES), "cada coisa tem a sua linha no aviso");
+  });
+});
 
 describe("proteção do arquivo de sessão", () => {
   it("todos os campos do jogo voltam iguais depois de salvar e carregar", () => {

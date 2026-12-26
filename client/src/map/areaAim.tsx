@@ -1,6 +1,7 @@
-import type { Area, AreaKind, CombatantView, MapConfig } from "@rpg/shared";
+import type { Area, AreaKind, ClientState, CombatantView, MapConfig } from "@rpg/shared";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import { allCombatants } from "../format";
 import { useApp } from "../store";
 import { AreaShape, areaOrigin } from "./AreaShape";
 import type { Point } from "./geometry";
@@ -23,10 +24,16 @@ const AIMED: ReadonlySet<AreaKind> = new Set(["cone", "line", "cube"]);
 /** Opacidade da prévia (aprovada na página de teste). */
 const PREVIEW_OPACITY = 0.45;
 
-/** O token de onde a área sai: o escolhido, se está no mapa. */
-export function aimCaster(selectedId: string | null, combatants: CombatantView[]): CombatantView | null {
-  const chosen = selectedId ? combatants.find((combatant) => combatant.id === selectedId) : undefined;
-  return chosen?.pos ? chosen : null;
+/** O token de onde a área sai: o escolhido, se está no mapa e a pessoa o controla (o jogador não conjura pelo inimigo). */
+export function aimCaster(selectedId: string | null, state: ClientState): CombatantView | null {
+  const chosen = selectedId ? allCombatants(state).find((combatant) => combatant.id === selectedId) : undefined;
+  if (!chosen?.pos) return null;
+  return state.self.role === "gm" || chosen.ownerId === state.self.id ? chosen : null;
+}
+
+/** De quem a próxima área sai, para a dica dizer; sem ninguém (ou nas formas redondas), ela sai de onde se clica. */
+export function useAimOrigin(kind: AreaKind): string | undefined {
+  return useApp((app) => (app.state && AIMED.has(kind) ? aimCaster(app.selectedId, app.state)?.name : undefined));
 }
 
 /**

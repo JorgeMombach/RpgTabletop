@@ -1,6 +1,7 @@
 // Diário da campanha (Passo 14, docs/design/diario.md): janela única — o mestre edita, o jogador lê o que foi liberado.
 import {
   ActionIcon,
+  Alert,
   Badge,
   Box,
   Button,
@@ -37,14 +38,18 @@ import {
   IconUser,
   type Icon,
 } from "@tabler/icons-react";
-import { JOURNAL_TAGS, LIMITS, type JournalEntry, type JournalTag } from "@rpg/shared";
-import { useEffect, useMemo, useState } from "react";
+import { JOURNAL_TAGS, LIMITS, shareEqual, type ClientState, type JournalEntry, type JournalTag } from "@rpg/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
-import { confirmAction } from "../confirm";
+import { confirmAction, useQuestionOpen } from "../confirm";
+import { followTable, journalDraftOf, journalFieldsOf, journalPayloadOf, mergeEdit, settleEdit, type JournalFields, type JournalForm } from "../editMerge";
+import { readDraft, restoreFields, writeDraft } from "../formDraft";
 import { t, useT, type MessageKey } from "../i18n";
 import { hasNews, markJournalRead, useJournalSeen } from "../journal";
+import { toast } from "../notify";
 import { useApp } from "../store";
+import { askJournalConflicts } from "./EditConflict";
 
 export const TAG_ICON: Record<JournalTag, Icon> = { session: IconCalendar, quest: IconFlag, npc: IconUser, place: IconMapPin, other: IconNotes };
 const TAG_LABEL: Record<JournalTag, MessageKey> = {
@@ -137,6 +142,8 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
   const gm = useApp((s) => s.state?.self.role === "gm");
   const journal = useApp((s) => s.journal);
   const [query, setQuery] = useState("");
+  // Com uma pergunta por cima (descartar, apagar, conflito), o Esc é dela.
+  const questionOpen = useQuestionOpen();
   const [tag, setTag] = useState<JournalTag | "all">("all");
   // Até onde o jogador tinha lido quando abriu: as bolinhas da lista continuam até ele fechar.
   const [seenAtOpen, setSeenAtOpen] = useState(0);
@@ -179,6 +186,7 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
     <Modal
       opened={open}
       onClose={() => void close()}
+      closeOnEscape={!questionOpen}
       size={1000}
       fullScreen={fullScreen}
       padding={0}
@@ -209,7 +217,14 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
             />
             <TagFilter value={tag} onChange={setTag} />
           </Stack>
-          <JournalList groups={groups} selectedId={selected?.id ?? null} gm={gm} seenAt={seenAtOpen} onPick={(id) => void pick(id)} />
+          <JournalList
+            groups={groups}
+            empty={journal.length === 0}
+            selectedId={selected?.id ?? null}
+            gm={gm}
+            seenAt={seenAtOpen}
+            onPick={(id) => void pick(id)}
+          />
         </aside>
         <section className="journal-main">
           {fullScreen && (
@@ -264,12 +279,15 @@ function TagFilter({ value, onChange }: { value: JournalTag | "all"; onChange: (
 /** Lista agrupada por etiqueta; o mestre libera/recolhe pelo olho, o jogador vê a bolinha no que é novo. */
 export function JournalList({
   groups,
+  empty = false,
   selectedId,
   gm,
   seenAt = Infinity,
   onPick,
 }: {
   groups: { tag: JournalTag; entries: JournalEntry[] }[];
+  /** Sem nenhuma entrada (e não uma busca sem resultado). */
+  empty?: boolean;
   selectedId: string | null;
   gm: boolean;
   seenAt?: number;
@@ -279,7 +297,7 @@ export function JournalList({
   if (groups.length === 0)
     return (
       <Text size="sm" c="dimmed" p="sm">
-        {t("journal.noResults")}
+        {t(empty ? "journal.emptyTitle" : "journal.noResults")}
       </Text>
     );
   return (
@@ -363,16 +381,56 @@ function EntryReader({ entry }: { entry: JournalEntry }) {
   );
 }
 
-type Draft = { title: string; tag: JournalTag; day: number | string; text: string; note: string; shared: boolean; done: boolean };
+const newEntryFields = (day: number | undefined): JournalFields => ({
+  title: "",
+  tag: "session",
+  day: day ?? null,
+  text: "",
+  note: "",
+  shared: false,
+  done: false,
+});
 
-function draftOf(entry: JournalEntry | null, defaultDay: number | undefined): Draft {
-  if (!entry) return { title: "", tag: "session", day: defaultDay ?? "", text: "", note: "", shared: false, done: false };
-  return { title: entry.title, tag: entry.tag, day: entry.day ?? "", text: entry.text, note: entry.note ?? "", shared: !!entry.shared, done: !!entry.done };
+const formOf = (fields: JournalFields): JournalForm => ({ ...fields, day: fields.day ?? "" });
+
+/** Textos do formulário que só diferem de `fields` na escrita (espaço no fim): ficam como a pessoa digitou. */
+function keepTyped(form: JournalForm, fields: JournalFields): Partial<Pick<JournalFields, "title" | "text" | "note">> {
+  const typed = journalDraftOf(form);
+  return {
+    ...(typed.title === fields.title && { title: form.title }),
+    ...(typed.text === fields.text && { text: form.text }),
+    ...(typed.note === fields.note && { note: form.note }),
+  };
+}
+
+/** A entrada como está na mesa agora; `null` se foi apagada. */
+function entryNow(id: string | null): JournalFields | null {
+  const entry = useApp.getState().journal.find((candidate) => candidate.id === id);
+  return entry ? journalFieldsOf(entry) : null;
+}
+
+const DRAFT_KEY = "journal";
+
+/** Rascunho guardado desta entrada ("new" = nova), se houver. */
+function keptDraftOf(entryId: string | null): { opened: unknown; draft: unknown } | null {
+  const kept = readDraft(DRAFT_KEY);
+  if (entryId === null || typeof kept !== "object" || kept === null || !("entryId" in kept) || kept.entryId !== entryId) return null;
+  return { opened: "opened" in kept ? kept.opened : null, draft: "draft" in kept ? kept.draft : null };
+}
+
+/** Ao entrar de novo com um rascunho guardado, oferece continuar a escrever (só o mestre edita o diário). */
+export function offerJournalDraft(state: ClientState) {
+  const kept = readDraft(DRAFT_KEY);
+  if (state.self.role !== "gm" || typeof kept !== "object" || kept === null || !("entryId" in kept) || typeof kept.entryId !== "string") return;
+  const { entryId } = kept;
+  toast({ kind: "info", text: t("journal.draftKept"), action: { label: t("journal.draftOpen"), onward: true, run: () => void openJournal(entryId) } }, 20_000);
 }
 
 /**
  * Editor do mestre: rascunho local até Salvar; Descartar volta ao que foi salvo. A entrada que ele edita é a
  * escolhida ao abrir; uma nova passa a ter id depois de salva (o diário atualizado chega depois da resposta).
+ * Outra aba (ou outro mestre) pode mexer na mesma entrada (B-84): o que não foi mexido aqui acompanha a mesa, o que os
+ * dois mudaram vira pergunta ao salvar, e a entrada apagada com texto pendente continua aberta, para salvar como nova.
  */
 function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (dirty: boolean) => void }) {
   const t = useT();
@@ -380,15 +438,42 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
   const [currentId, setCurrentId] = useState(entryId === "new" ? null : entryId);
   const entry = useApp((s) => s.journal.find((e) => e.id === currentId) ?? null);
   const isNew = currentId === null;
-  const [base, setBase] = useState(() => draftOf(entry, clockDay));
-  const [draft, setDraft] = useState(base);
+  // Página recarregada no meio de uma edição (B-84): volta o rascunho desta entrada.
+  const [kept] = useState(() => keptDraftOf(entryId));
+  const [opened, setOpened] = useState(() => {
+    const fields = entry ? journalFieldsOf(entry) : newEntryFields(clockDay);
+    return kept ? restoreFields(fields, kept.opened) : fields;
+  });
+  const [draft, setDraft] = useState(() => (kept ? restoreFields(formOf(opened), kept.draft) : formOf(opened)));
   const [busy, setBusy] = useState(false);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(base);
+  // A última entrada que já esteve na mesa: sem isto, a recém-criada (que ainda não chegou) passaria por apagada.
+  const [seenId, setSeenId] = useState<string | null>(entry?.id ?? (kept ? currentId : null));
+  const typed = journalDraftOf(draft);
+  const dirty = shareEqual(opened, typed) !== opened;
+  const gone = !isNew && !entry && seenId === currentId;
+  /** Põe os campos no formulário sem trocar o que só difere na escrita (o espaço que a pessoa acabou de digitar). */
+  const show = (fields: JournalFields) => setDraft((form) => formOf({ ...fields, ...keepTyped(form, fields) }));
+  useEffect(() => {
+    if (!entry) return;
+    setSeenId(entry.id);
+    const followed = followTable(opened, typed, journalFieldsOf(entry));
+    setOpened(followed.opened);
+    show(followed.draft);
+    // Só quando a entrada muda na mesa, não a cada letra.
+  }, [entry]);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  // Só apaga o rascunho guardado que é deste editor: abrir outra entrada não perde o de antes.
+  const keeping = useRef(!!kept);
+  useEffect(() => {
+    if (!dirty && !keeping.current) return;
+    keeping.current = dirty;
+    writeDraft(DRAFT_KEY, dirty ? { entryId: currentId ?? "new", opened, draft } : null);
+  }, [dirty, currentId, opened, draft]);
+  useEffect(() => () => (keeping.current ? writeDraft(DRAFT_KEY, null) : undefined), []);
+  const set = (patch: Partial<JournalForm>) => setDraft((d) => ({ ...d, ...patch }));
 
-  if (entryId === null || (!isNew && !entry))
+  if (entryId === null || (!isNew && !entry && !(gone && dirty)))
     return (
       <Text c="dimmed" p="lg">
         {t("journal.pick")}
@@ -396,25 +481,32 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
     );
 
   async function save() {
+    // Apagada enquanto se escrevia: grava como entrada nova.
+    const savingId = gone ? null : currentId;
     setBusy(true);
-    const payload = {
-      title: draft.title,
-      tag: draft.tag,
-      text: draft.text,
-      note: draft.note,
-      shared: draft.shared,
-      done: draft.tag === "quest" && draft.done,
-      day: draft.day === "" ? null : Number(draft.day),
-    };
-    const res = await act("journal:upsert", currentId ? { id: currentId, ...payload } : payload);
+    const settled = savingId ? await settleEdit({ opened, draft: typed, latest: () => entryNow(savingId), ask: askJournalConflicts }) : typed;
+    const result = settled && (await act("journal:upsert", { ...(savingId && { id: savingId }), ...journalPayloadOf(settled) }));
     setBusy(false);
-    if (!res.ok) return;
-    setBase(draft);
-    const id = res.ids?.[0];
-    if (id && !currentId) {
+    if (!settled || !result?.ok) return;
+    const saved = { ...settled, done: settled.tag === "quest" && settled.done };
+    setOpened(saved);
+    // O que a pessoa digitou enquanto salvava continua no formulário.
+    setDraft((form) => {
+      const { merged } = mergeEdit(typed, journalDraftOf(form), saved);
+      return formOf({ ...merged, ...keepTyped(form, merged) });
+    });
+    const id = result.ids?.[0];
+    if (id && !savingId) {
       setCurrentId(id);
       useJournalWindow.setState({ entryId: id });
     }
+  }
+
+  /** Volta ao que está na mesa. */
+  function discard() {
+    const table = entryNow(currentId) ?? opened;
+    setOpened(table);
+    setDraft(formOf(table));
   }
 
   async function remove() {
@@ -436,6 +528,11 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
 
   return (
     <Stack gap="sm" p="md" className="journal-editor">
+      {gone && (
+        <Alert variant="light" color="bronze" icon={<IconTrash size={16} />} title={t("journal.goneTitle")}>
+          {t("journal.goneMessage")}
+        </Alert>
+      )}
       <div className="journal-fields">
         <TextInput
           label={t("journal.fieldTitle")}
@@ -506,11 +603,11 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
               {t("journal.unsavedEdit")}
             </Badge>
           )}
-          <Button variant="subtle" color="gray" disabled={!dirty} onClick={() => setDraft(base)}>
+          <Button variant="subtle" color="gray" disabled={!dirty} onClick={() => discard()}>
             {t("journal.discard")}
           </Button>
           <Button loading={busy} disabled={!dirty || !draft.title.trim()} onClick={() => void save()}>
-            {t("common.save")}
+            {t(gone ? "journal.saveAsNew" : "common.save")}
           </Button>
         </Group>
       </Group>

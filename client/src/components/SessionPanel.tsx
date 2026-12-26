@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { confirmAction } from "../confirm";
 import { localizeError, t as tr, useLang, useT } from "../i18n";
 import { toast } from "../notify";
-import { desktop, isUnsaved, markSaved, saveSessionFile } from "../sessionFile";
+import { desktop, isUnsaved, markSaved } from "../sessionFile";
 import { socket } from "../socket";
 import { useApp } from "../store";
-import { tourSignal } from "../tour/runTrail";
+import { saveAndTell } from "../commands";
 import { ClearBattleDialog } from "./ClearBattleDialog";
 import { Panel } from "./Panel";
 import { useShallow } from "zustand/react/shallow";
@@ -53,16 +53,8 @@ export function SessionPanel() {
 
   async function save() {
     setBusy(true);
-    try {
-      if (await saveSessionFile()) {
-        toast({ kind: "success", text: t("session.saved") });
-        tourSignal("sessionSaved");
-      }
-    } catch (err) {
-      toast({ kind: "error", text: (err as Error).message });
-    } finally {
-      setBusy(false);
-    }
+    await saveAndTell();
+    setBusy(false);
   }
 
   async function load(file: File | null) {

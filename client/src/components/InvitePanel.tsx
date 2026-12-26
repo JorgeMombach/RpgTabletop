@@ -1,4 +1,4 @@
-import { Accordion, ActionIcon, Button, Code, Collapse, CopyButton, Group, Image, Stack, Text, Tooltip } from "@mantine/core";
+import { Accordion, ActionIcon, Button, Code, Collapse, CopyButton, Group, Image, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconQrcode } from "@tabler/icons-react";
 import type { HostInfo } from "@rpg/shared";
 import QRCode from "qrcode";
@@ -74,6 +74,50 @@ function CopyRow({ value, label, forPlayers = false }: { value: string; label?: 
   );
 }
 
+const ADDRESS_KEY = "rpg.inviteAddress";
+
+/**
+ * Só o começo do endereço (`http://192.168.0.10:3000`): o caminho e a chave de mestre ficam de fora, para quem colar o
+ * link errado não entregar a mesa. `null`: não é um endereço que outro aparelho alcance.
+ */
+function playerAddress(typed: string): string | null {
+  const text = typed.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(text) ? text : `http://${text}`);
+    const local = url.hostname === "localhost" || url.hostname === "[::1]" || url.hostname.startsWith("127.");
+    return local || !/[.:]/.test(url.hostname) ? null : url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/** Nenhum endereço detectado (B-84): a pessoa digita o do computador, e sai o link de jogador para copiar. */
+function TypedAddress() {
+  const t = useT();
+  const [typed, setTyped] = useState(() => localStorage.getItem(ADDRESS_KEY) ?? "");
+  const address = playerAddress(typed);
+  return (
+    <Stack gap="xs">
+      <TextInput
+        label={t("invite.typeLabel")}
+        description={t("invite.typeHint")}
+        placeholder="192.168.0.10:3000"
+        value={typed}
+        error={typed.trim() !== "" && !address && t("invite.typeBad")}
+        onChange={(event) => {
+          setTyped(event.currentTarget.value);
+          localStorage.setItem(ADDRESS_KEY, event.currentTarget.value);
+        }}
+      />
+      {address && <CopyRow value={address} forPlayers />}
+      <Text size="xs" c="dimmed">
+        {t("invite.none")} <Code>PUBLIC_URLS</Code> {t("invite.noneHint")} <Code>http://192.168.0.10:3000</Code>
+      </Text>
+    </Stack>
+  );
+}
+
 export function InvitePanel({ host }: { host: HostInfo }) {
   const t = useT();
   // Outro dispositivo não alcança o "localhost" daqui: usa o primeiro endereço de convite.
@@ -82,9 +126,7 @@ export function InvitePanel({ host }: { host: HostInfo }) {
   return (
     <Panel title={t("invite.title")} anchor="invite">
       {host.addresses.length === 0 ? (
-        <Text size="xs" c="dimmed">
-          {t("invite.none")} <Code>PUBLIC_URLS</Code> {t("invite.noneHint")} <Code>http://192.168.0.10:3000</Code>
-        </Text>
+        <TypedAddress />
       ) : (
         <Stack gap="xs">
           {host.addresses.map((a) => (

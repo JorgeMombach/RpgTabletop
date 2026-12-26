@@ -1,4 +1,5 @@
 import type { ClientState } from "@rpg/shared";
+import { confirmAction } from "../confirm";
 import { create } from "zustand";
 import { act } from "../actions";
 import { openGmPanel, setGmMode } from "../components/gmMode";
@@ -86,6 +87,46 @@ export const useTour = create<TourState>(() => ({
   signals: [],
   mark: null,
 }));
+
+/**
+ * Trilha com cena de exemplo, guardada no navegador: recarregar a página no meio perdia o caminho de volta, e a mesa
+ * ficava presa na cena "Tutorial" (B-84).
+ */
+const OPEN_KEY = "rpg.tourOpen";
+
+useTour.subscribe(({ trailId, step, scene }, before) => {
+  if (trailId === before.trailId && step === before.step && scene === before.scene) return;
+  try {
+    if (trailId && scene) localStorage.setItem(OPEN_KEY, JSON.stringify({ trailId, step, scene }));
+    else localStorage.removeItem(OPEN_KEY);
+  } catch {
+    // sem armazenamento: recarregar perde a trilha
+  }
+});
+
+const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
+
+function readOpenTrail(): { trailId: string; step: number; scene: TourScene } | null {
+  try {
+    const { trailId, step, scene } = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "{}");
+    if (typeof trailId !== "string" || !Number.isInteger(step) || typeof scene?.id !== "string" || typeof scene.previousId !== "string") return null;
+    if (!isTextList(scene.templateIds) || !isTextList(scene.allyIds)) return null;
+    return { trailId, step, scene };
+  } catch {
+    return null;
+  }
+}
+
+/** Ao entrar na mesa: continua a trilha que a página recarregada deixou aberta, se a cena dela ainda existe. */
+export function resumeTrail() {
+  const state = useApp.getState().state;
+  const open = readOpenTrail();
+  if (!state || !open || useTour.getState().trailId) return;
+  const step = trailById(open.trailId)?.steps[open.step];
+  if (state.self.role !== "gm" || !step || !state.scenes?.some((item) => item.id === open.scene.id)) return;
+  useTour.setState({ ...open, listOpen: false });
+  enterStep(step);
+}
 
 export const trailsFor = (role: Role): TrailDef[] => TRAILS.filter((trail) => trail.role === role);
 
@@ -254,6 +295,12 @@ export async function startTrail(id: string) {
       toast({ kind: "info", text: t("tour.inCombat") });
       return;
     }
+    // Os jogadores vão junto para a cena de exemplo (B-84): pergunta antes, e eles ficam sabendo.
+    const watching = state.players.some((player) => player.role === "player" && player.connected);
+    if (watching) {
+      const go = await confirmAction({ title: t("tour.playersTitle"), message: t("tour.playersMessage"), confirmLabel: t("tour.playersGo") });
+      if (!go) return;
+    }
     useTour.setState({ busy: true, listOpen: false });
     const previousId = state.sceneId;
     const templateIds = state.templates.map((template) => template.id);
@@ -273,6 +320,7 @@ export async function startTrail(id: string) {
     const opened = useApp.getState().state;
     if (trail.setup === "combat" && opened) scene.allyIds = await seedCombat(opened);
     toast({ kind: "info", text: t("tour.sceneOpened") });
+    if (watching) void act("chat:send", { text: t("tour.playersNotice") });
   }
 
   // Trilha que começa ensinando o *Preparar* parte do *Jogar*, para o primeiro passo fazer sentido.
@@ -308,7 +356,18 @@ export async function finishTrail(completed: boolean) {
   const kept = scene ? !(await removeScene(scene)) : false;
   useTour.setState({ busy: false });
   if (kept) toast({ kind: "info", text: t("tour.sceneKept") });
-  else toast({ kind: completed ? "success" : "info", text: t(completed ? trail.done : scene ? "tour.exitedScene" : "tour.exited") });
+  else {
+    // Terminou: oferece a primeira que ainda não fez (B-84).
+    const next = completed ? trailsFor(trail.role).find((other) => !nextDone.includes(other.id)) : undefined;
+    toast(
+      {
+        kind: completed ? "success" : "info",
+        text: t(completed ? trail.done : scene ? "tour.exitedScene" : "tour.exited"),
+        ...(next && { action: { label: t("tour.next", { name: t(next.name) }), onward: true, run: () => void startTrail(next.id) } }),
+      },
+      next ? 12_000 : undefined,
+    );
+  }
 }
 
 /**

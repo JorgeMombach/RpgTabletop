@@ -49,6 +49,10 @@ float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4 + uNoUnroll; i
 float px() { return (uScreen.x / uCanvas.x) / (uStage.z * uMapGrid.z); }
 /** Quanto de um detalhe com perCell repetições por casa ainda aparece: some (vira a média) abaixo de ~2 pixels. */
 float detail(float perCell) { return 1.0 - smoothstep(0.35, 0.8, px() * perCell); }
+// Frestas das tábuas de longe: com a tábua perto de um pixel, o escuro da fresta cobria tudo e o piso sumia (B-84).
+// Vai virando o tom médio; perto (a partir de ~1/6 de pixel por tábua) fica como sempre.
+const float SEAM_AVERAGE = 0.82;
+float seamDetail(float board) { return 1.0 - smoothstep(0.17, 0.5, px() / board); }
 /** Luz da face relativa ao chão plano: 1 no plano. */
 float relativeShade(vec3 n) {
   float flatLit = max(uLightDir.z, 0.35);
@@ -258,7 +262,7 @@ vec3 colorAt(vec2 q, float edge) {
   float across = k.y / 0.2;
   float seam = min(across, 1.0 - across) * 0.2;
   float endSeam = min(k.x, k.w - k.x);
-  wood = mix(wood * 0.35, wood, smoothstep(0.0, max(px() * 1.2, 0.006), min(seam, endSeam)));
+  wood = mix(wood * 0.35, wood, mix(SEAM_AVERAGE, smoothstep(0.0, max(px() * 1.2, 0.006), min(seam, endSeam)), seamDetail(0.2)));
   float nail = 1.0 - smoothstep(0.012, 0.018, length(vec2(min(k.x, k.w - k.x) - 0.07, (across - 0.5) * 0.2)));
   return mix(wood, vec3(0.18, 0.17, 0.17), nail * detail(40.0));
 }`,
@@ -293,7 +297,7 @@ vec3 colorAt(vec2 q, float edge) {
   wood = mix(wood, wood * vec3(1.22, 1.18, 1.1) + 0.03, worn * 0.45 * smoothstep(0.3, 0.7, fbm(q * 0.6)));
   float across = k.y / 0.34;
   float seam = min(min(across, 1.0 - across) * 0.34, min(k.x, k.w - k.x));
-  return mix(wood * 0.3, wood, smoothstep(0.0, max(px() * 1.4, 0.008), seam));
+  return mix(wood * 0.3, wood, mix(SEAM_AVERAGE, smoothstep(0.0, max(px() * 1.4, 0.008), seam), seamDetail(0.34)));
 }`,
   flagstone: `
 vec4 slab(vec2 q) {

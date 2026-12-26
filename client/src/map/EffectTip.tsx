@@ -66,11 +66,14 @@ export function EffectTipLayer({
   view,
   width,
   casterName,
+  canMove,
 }: {
   effects: MapEffect[];
   view: { x: number; scale: number };
   width: number;
   casterName: (id: string) => string | undefined;
+  /** A pessoa pode arrastar este efeito agora: a dica diz como. */
+  canMove: (effect: MapEffect) => boolean;
 }) {
   const t = useT();
   const { id, x, y } = useEffectTip();
@@ -82,7 +85,8 @@ export function EffectTipLayer({
     (e.rounds !== null ? ` · ${t("common.rounds", { n: e.rounds })}` : "") +
     (e.concentration ? ` · ${t("effects.concentration")}` : "") +
     (caster ? ` · ${caster}` : "") +
-    (e.active ? "" : ` (${t("effects.off")})`);
+    (e.active ? "" : ` (${t("effects.off")})`) +
+    (canMove(e) ? `\n${t("effects.dragHint")}` : "");
   const k = 1 / view.scale;
   // Perto da borda direita do mapa (a coluna cobre), o rótulo vira para a esquerda do mouse.
   const left = x * view.scale + view.x > width - 260;

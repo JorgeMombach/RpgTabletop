@@ -6,7 +6,7 @@ import { act } from "../actions";
 import { useT } from "../i18n";
 import { mapImageFromFile } from "../images";
 import { toast } from "../notify";
-import { useApp } from "../store";
+import { dismissHandout, useApp } from "../store";
 import { Panel } from "./Panel";
 
 /**
@@ -20,7 +20,7 @@ export function HandoutModal() {
   return (
     <Modal
       opened={open}
-      onClose={() => handout && useApp.setState({ handoutDismissed: handout.id })}
+      onClose={() => handout && dismissHandout(handout.id)}
       title={handout?.title}
       size="lg"
       centered
@@ -42,7 +42,7 @@ export function HandoutButton({ compact = false }: { compact?: boolean }) {
   const handout = useApp((s) => s.handout);
   const dismissed = useApp((s) => s.handoutDismissed);
   if (!handout || dismissed !== handout.id) return null;
-  const reopen = () => useApp.setState({ handoutDismissed: null });
+  const reopen = () => dismissHandout(null);
   return (
     <Tooltip label={t("handout.reopenTip")}>
       {compact ? (

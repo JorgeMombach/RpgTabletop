@@ -1,12 +1,12 @@
 import { LIMITS, TURN_ACTIONS, groupName, type Combatant, type RollResult, type TurnAction } from "@rpg/shared";
-import { allCombatants, byId, currentGroup, groupAt, moveInOrder, newTurn, placeInOrder, removeFromOrder, resetCombat } from "../combat";
+import { allCombatants, byId, currentGroup, groupAt, moveInOrder, newTurn, placeInOrder, resetCombat } from "../combat";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { editable, requireGm } from "./combatants";
-import { startTurn } from "./conditions";
-import { tickRoundEffects } from "./effects";
+import { seenByPlayers } from "../view";
 import { logRoll, logSystem, whoIs } from "./dice";
+import { advance, beginTurn, isFallen, leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
 
 /** Iniciativa = d20 + mod. DES (SPEC F5). */
@@ -21,9 +21,9 @@ function applyRoll(store: Store, c: Combatant, result: RollResult) {
   placeInOrder(store, c);
 }
 
-/** Na rolagem automática do mestre (E21): mob no mapa e visível. NPCs o mestre rola um a um, quando entram na luta. */
+/** Na rolagem automática do mestre (E21): mob no mapa, visível e de pé. NPCs o mestre rola um a um, quando entram na luta. */
 function inField(c: Combatant): boolean {
-  return c.pos !== null && !c.hidden;
+  return c.pos !== null && !c.hidden && !isFallen(c);
 }
 
 /** Rola para `list` (mobs em campo e, no "de novo", NPCs que já lutavam). `grouped` = uma rolagem por template. */
@@ -58,20 +58,6 @@ function notHidden(c: Combatant): Combatant {
 
 function requireActive(store: Store) {
   if (!store.game.battle.combat.active) fail("O combate não começou.");
-}
-
-/** Avança para o próximo da ordem (round novo no fim da lista) e começa a vez dele. Grupo de mobs iguais passa inteiro. */
-function advance(store: Store) {
-  const combat = store.game.battle.combat;
-  combat.turnIndex = groupAt(store, combat.turnIndex)[1];
-  if (combat.turnIndex >= combat.order.length) {
-    combat.turnIndex = 0;
-    combat.round++;
-    delete combat.delayed;
-    tickRoundEffects(store);
-  }
-  newTurn(store);
-  startTurn(store);
 }
 
 /** Combatente da vez, se quem pede pode agir por ele: o mestre ou o dono (personagem ou conjurado). */
@@ -113,8 +99,8 @@ export const initiativeHandlers: HandlerMap = {
   "init:set": (store, player, payload) => {
     const c = onceForPlayers(player, notHidden(editable(store, player, payload?.id)));
     if (payload.value === null) {
+      leaveOrder(store, c);
       c.initiative = c.initRoll = null;
-      removeFromOrder(store, c.id);
       return;
     }
     c.initiative = requireInt(payload.value, "Iniciativa", LIMITS.initiative.min, LIMITS.initiative.max);
@@ -130,8 +116,8 @@ export const initiativeHandlers: HandlerMap = {
     if (payload.hidden) {
       c.hidden = true;
       // Some da iniciativa (e da vez, se fosse a dele) até ser revelado.
+      leaveOrder(store, c);
       c.initiative = c.initRoll = null;
-      removeFromOrder(store, c.id);
       return;
     }
     if (!c.hidden) return;
@@ -157,8 +143,7 @@ export const initiativeHandlers: HandlerMap = {
     if (combat.order.length === 0) fail("Role a iniciativa antes de iniciar o combate.");
     // Depois de "rolar iniciativa de novo" o combate retoma no mesmo round.
     Object.assign(combat, { active: true, round: Math.max(1, combat.round), turnIndex: 0 });
-    newTurn(store);
-    startTurn(store);
+    beginTurn(store);
   },
 
   "combat:next": (store, player) => {
@@ -190,12 +175,14 @@ export const initiativeHandlers: HandlerMap = {
     // A iniciativa acompanha o novo lugar (empata com quem ele esperou).
     for (const g of group) if (after?.initiative !== null && after?.initiative !== undefined) g.initiative = after.initiative;
     combat.delayed = { ids: moved, round: combat.round };
-    logSystem(store, "{name} vai agir depois de {after}.", {
-      name: group.length > 1 ? groupName(group.map((g) => g.name)) : c.name,
-      after: after?.name ?? "?",
-    });
-    newTurn(store);
-    startTurn(store);
+    const allSeen = [...group, ...(after ? [after] : [])].every((one) => seenByPlayers(store, one));
+    logSystem(
+      store,
+      "{name} vai agir depois de {after}.",
+      { name: group.length > 1 ? groupName(group.map((g) => g.name)) : c.name, after: after?.name ?? "?" },
+      !allSeen,
+    );
+    beginTurn(store);
   },
 
   "turn:use": (store, player, payload) => {
@@ -210,16 +197,29 @@ export const initiativeHandlers: HandlerMap = {
   },
 
   "combat:prev": (store, player) => {
-    // Voltar não devolve rounds de condição: a contagem só anda para frente.
+    // Voltar não devolve rounds de condição, e avançar de novo não desconta outra vez (`store.rewound`, B-84).
     requireGm(player);
     requireActive(store);
     const combat = store.game.battle.combat;
-    const start = groupAt(store, combat.turnIndex)[0];
-    if (start > 0) combat.turnIndex = groupAt(store, start - 1)[0];
-    else if (combat.round > 1) {
-      combat.round--;
-      combat.turnIndex = groupAt(store, Math.max(0, combat.order.length - 1))[0];
-    } else combat.turnIndex = start;
+    // Mob abatido também é pulado na volta; sem ninguém de pé antes, a vez fica onde está.
+    const from = { round: combat.round, turnIndex: groupAt(store, combat.turnIndex)[0] };
+    const passed: Store["rewound"] = [];
+    for (let left = combat.order.length; left > 0; left--) {
+      for (const c of currentGroup(store)) passed.push({ round: combat.round, id: c.id });
+      const start = groupAt(store, combat.turnIndex)[0];
+      if (start > 0) combat.turnIndex = groupAt(store, start - 1)[0];
+      else if (combat.round > 1) {
+        combat.round--;
+        combat.turnIndex = groupAt(store, Math.max(0, combat.order.length - 1))[0];
+      } else {
+        Object.assign(combat, from);
+        passed.length = 0;
+        break;
+      }
+      if (!currentGroup(store).every(isFallen)) break;
+    }
+    if (passed.length > 0 && combat.hazards) passed[0].hazards = combat.hazards;
+    store.rewound.push(...passed);
     newTurn(store);
   },
 

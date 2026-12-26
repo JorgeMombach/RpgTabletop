@@ -99,7 +99,7 @@ export const BridgeOptions = memo(function BridgeOptions({ selected }: { selecte
         {selected && (
           <Button
             size="compact-xs"
-            variant="default"
+            variant="subtle"
             color="red"
             leftSection={<IconTrash size={12} />}
             onClick={() => {

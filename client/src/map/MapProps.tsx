@@ -28,6 +28,17 @@ export function propSpot(x: number, y: number, g: Pick<MapConfig, "cellPx" | "of
   return { col: Math.round(col * 100) / 100, row: Math.round(row * 100) / 100 };
 }
 
+/** Escolhe a peça de cima no ponto do clique: a já escolhida fica por último na camada e taparia as outras. */
+function pickAt(target: Konva.Node) {
+  const stage = target.getStage();
+  const pointer = stage?.getPointerPosition();
+  const under = new Set(pointer ? stage?.getAllIntersections(pointer).map((node) => node.id()) : []);
+  const props = useApp.getState().state?.battle.props ?? [];
+  const hit = props.filter((prop) => under.has(`prop-${prop.id}`));
+  const top = hit.filter((prop) => prop.above).at(-1) ?? hit.at(-1);
+  useApp.setState({ selectedPropId: top?.id ?? target.id().replace(/^prop-/, "") });
+}
+
 /**
  * Um objeto do cenário: a imagem guardada do desenho (feita uma vez por tipo, semente e resolução), girada no
  * centro. Com a ferramenta Objetos, o mestre arrasta (Shift encaixa no centro da casa) e clica para escolher.
@@ -86,8 +97,8 @@ const PropNode = memo(function PropNode({
         const stage = e.target.getStage();
         if (stage) stage.container().style.cursor = "";
       }}
-      onClick={() => !dragged.current && onPick()}
-      onTap={() => !dragged.current && onPick()}
+      onClick={(e) => !dragged.current && pickAt(e.target)}
+      onTap={(e) => !dragged.current && pickAt(e.target)}
       onDragStart={() => {
         dragged.current = true;
         onPick();
@@ -164,7 +175,11 @@ interface PropLayerProps {
  * balançam (`PlantWind.tsx`).
  */
 export const MapPropLayer = memo(function MapPropLayer({ props, grid, scale, layer, editing, selectedId, tokens, weather, gpu }: PropLayerProps) {
-  const list = props.filter((p) => p.above === (layer === "above"));
+  const inLayer = props.filter((p) => p.above === (layer === "above"));
+  // A peça escolhida vai por último: arrastar leva ela, e não a louça que está em cima da mesa (B-84). Um clique sem
+  // arrastar ainda escolhe a de cima (`pickAt`).
+  const chosen = editing ? inLayer.find((p) => p.id === selectedId) : undefined;
+  const list = chosen ? [...inLayer.filter((p) => p !== chosen), chosen] : inLayer;
   const tr = useRef<Konva.Transformer>(null);
   const layerRef = useRef<Konva.Layer>(null);
   const registry = useRef<PlantRegistry>(new Map()).current;

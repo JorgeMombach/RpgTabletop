@@ -3,7 +3,7 @@
  * compartilhados pelos passos (terreno e água). Sem Konva nem React.
  */
 
-import { CompileQueue, frontLanesFor, type CompileFor } from "./compileQueue";
+import { CompileQueue, frontLanesFor, PendingPrograms, type CompileFor } from "./compileQueue";
 
 /** Como o mapa está na tela: o grid (casa em px do mapa) e o palco (mapa -> tela), mais o tamanho e a densidade. */
 export interface GroundView {
@@ -337,6 +337,15 @@ export function rushCompiles(gl: WebGL2RenderingContext, request: () => void, sa
   compileSlotOf(gl).queue.rush(request, samples);
 }
 
+/**
+ * Desenha a amostra de um painel com os programas do mapa. O que faltar compilar não liga o `pending` deles: ele pede
+ * outro desenho do mapa, e com a cena parada nada o desligaria (o chão ficava redesenhando sem parar). Quem pede a
+ * amostra já tenta de novo sozinho.
+ */
+export function drawPanelSample<Result>(gl: WebGL2RenderingContext, draw: () => Result): Result {
+  return compileSlotOf(gl).queue.drawSample(draw);
+}
+
 /** Segura os aquecimentos enquanto `held` devolver `true` (o que o desenho pede direto continua compilando). */
 export function holdCompiles(gl: WebGL2RenderingContext, held: () => boolean) {
   compileSlotOf(gl).queue.held = held;
@@ -354,8 +363,7 @@ export class ProgramCache<Key> {
   private readonly parallel: KHR_parallel_shader_compile | null;
   private readonly slot: CompileSlot;
   private compiledThisDraw = false;
-  /** Algum programa pedido neste desenho ainda compilando. */
-  pending = false;
+  private readonly pendingPrograms: PendingPrograms;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -365,10 +373,16 @@ export class ProgramCache<Key> {
   ) {
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
     this.slot = compileSlotOf(gl);
+    this.pendingPrograms = new PendingPrograms(this.slot.queue);
+  }
+
+  /** Algum programa pedido neste desenho do mapa ainda compilando (`drawPanelSample` não conta). */
+  get pending(): boolean {
+    return this.pendingPrograms.any;
   }
 
   beginDraw() {
-    this.pending = false;
+    this.pendingPrograms.clear();
     this.compiledThisDraw = false;
   }
 
@@ -376,13 +390,13 @@ export class ProgramCache<Key> {
     const known = this.entries.get(key);
     if (known && "ready" in known) return known.ready;
     if (!known && !this.parallel && this.compiledThisDraw) {
-      this.pending = true;
+      this.pendingPrograms.mark();
       return null;
     }
     const forScene = this.slot.queue.sceneDrawing;
     if (!known && this.parallel && (forScene || !this.slot.queue.panelMayStart)) {
       if (forScene) this.enqueue(key, fragmentSource);
-      this.pending = true;
+      this.pendingPrograms.mark();
       return null;
     }
     const pending = known?.pending ?? this.begin(fragmentSource(), "background");
@@ -390,7 +404,7 @@ export class ProgramCache<Key> {
     const ready = finishProgram(this.gl, pending, this.parallel);
     this.entries.set(key, ready ? { ready } : { pending });
     if (ready) return ready;
-    this.pending = true;
+    this.pendingPrograms.mark();
     // o preparo já tinha começado este: a cena passa a esperar por ele
     if (forScene) this.slot.queue.sceneNeeds(pending.program);
     return null;

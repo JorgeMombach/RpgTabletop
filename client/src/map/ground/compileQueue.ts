@@ -48,6 +48,7 @@ export class CompileQueue {
   /** O que o último desenho da cena pediu e não achou pronto: refeito a cada desenho (outra cena, outra lista). */
   private sceneJobs: CompileJob[] = [];
   private drawing = false;
+  private samplingDraw = false;
   private running: RunningCompile[] = [];
   /** Pressa dos pedidos de agora (0 = nenhuma) e a do último `rush`: o painel aberto por último vem primeiro. */
   private rank = 0;
@@ -113,6 +114,21 @@ export class CompileQueue {
     }
   }
 
+  /** O desenho de agora é a amostra de um painel, com os programas do mapa. */
+  get sampleDrawing(): boolean {
+    return this.samplingDraw;
+  }
+
+  /** O que `draw` pedir e não achar pronto falta só para a amostra de um painel, não para o mapa (`PendingPrograms`). */
+  drawSample<Result>(draw: () => Result): Result {
+    this.samplingDraw = true;
+    try {
+      return draw();
+    } finally {
+      this.samplingDraw = false;
+    }
+  }
+
   /** Põe na fila; o que já esperava só ganha a pressa de agora (e não perde a que tinha). */
   add(owner: object, key: unknown, start: CompileJob["start"]) {
     if (this.drawing) {
@@ -175,5 +191,28 @@ export class CompileQueue {
   drop(owner: object) {
     this.jobs = this.jobs.filter((job) => job.owner !== owner);
     this.sceneJobs = this.sceneJobs.filter((job) => job.owner !== owner);
+  }
+}
+
+/**
+ * O aviso de que falta ao mapa um programa de um cache: o mapa se redesenha enquanto ele está ligado, e só o próximo
+ * desenho o limpa. O que falta só para a amostra de um painel não liga: com a cena parada, ninguém o desligaria e o chão
+ * ficava redesenhando sem parar.
+ */
+export class PendingPrograms {
+  private missing = false;
+
+  constructor(private readonly queue: CompileQueue) {}
+
+  get any(): boolean {
+    return this.missing;
+  }
+
+  mark() {
+    if (!this.queue.sampleDrawing) this.missing = true;
+  }
+
+  clear() {
+    this.missing = false;
   }
 }

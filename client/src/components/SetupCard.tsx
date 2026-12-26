@@ -1,30 +1,11 @@
 import { Anchor, Badge, Group, Progress, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
-import { useState } from "react";
 import { useT, type MessageKey } from "../i18n";
 import { openGmPanel } from "./gmMode";
 import { startTrail } from "../tour/runTrail";
 import { Panel } from "./Panel";
-
-/** Escolhas do cartão nesta aba do navegador (sessionStorage): "só o grid" e "pular". Sessão nova, cartão de novo. */
-const KEY = "rpg.setup";
-
-function readFlags(): { gridOnly?: boolean; skipped?: boolean } {
-  try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
-function writeFlags(flags: { gridOnly?: boolean; skipped?: boolean }) {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(flags));
-  } catch {
-    // sem armazenamento: vale até recarregar
-  }
-}
+import { chooseGridOnly, skipSetup, useSetupFlags } from "./setupFlags";
 
 interface Step {
   id: "map" | "mobs" | "players";
@@ -42,11 +23,7 @@ interface Step {
  */
 export function SetupCard({ state }: { state: ClientState }) {
   const t = useT();
-  const [flags, setFlags] = useState(readFlags);
-  const update = (next: typeof flags) => {
-    setFlags(next);
-    writeFlags(next);
-  };
+  const flags = useSetupFlags();
 
   const steps: Step[] = [
     { id: "map", title: "setup.map", hint: "setup.mapHint", done: state.battle.map.hasImage || !!flags.gridOnly, anchor: "map" },
@@ -101,7 +78,7 @@ export function SetupCard({ state }: { state: ClientState }) {
                       c="bronze.4"
                       onClick={(e) => {
                         e.stopPropagation();
-                        update({ ...flags, gridOnly: true });
+                        chooseGridOnly();
                       }}
                     >
                       {t("setup.gridOnly")}
@@ -126,7 +103,7 @@ export function SetupCard({ state }: { state: ClientState }) {
           {t("setup.footer")}
         </Text>
         <Tooltip label={t("setup.skipTip")}>
-          <Anchor component="button" type="button" size="xs" c="dimmed" onClick={() => update({ ...flags, skipped: true })}>
+          <Anchor component="button" type="button" size="xs" c="dimmed" onClick={skipSetup}>
             {t("setup.skip")}
           </Anchor>
         </Tooltip>

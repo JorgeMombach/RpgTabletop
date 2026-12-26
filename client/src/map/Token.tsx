@@ -5,6 +5,7 @@ import { geometryOf, type CombatantView, type GridPos, type MapConfig, type MapE
 import { cellAt, cellCenter, initials, sameCell, shapeOffset, toWorld } from "./geometry";
 import { isDown } from "../format";
 import { t } from "../i18n";
+import { toast } from "../notify";
 import { useApp } from "../store";
 import { TorchBadge } from "./Torch";
 import { conditionFxOf, drawConditionFx } from "./conditionFx";
@@ -62,6 +63,8 @@ interface Props {
   /** Efeito com dano em que o token está (B-59): anel e selo na cor dele. */
   hazard?: Pick<MapEffect, "id" | "preset" | "color">;
   draggable: boolean;
+  /** Por que o dono não arrasta agora (fora da vez, B-84): tentar mostra isto, em vez de só mover o mapa. */
+  blockedHint?: string;
   onSelect: () => void;
   /** Duplo clique: abre a ficha completa (quem pode, decide `openSheet`). */
   onOpen?: () => void;
@@ -305,7 +308,39 @@ function ConditionFx({ names, r, seed }: { names: string[]; r: number; seed: str
 }
 
 /** Aliados são círculos; mobs, quadrados arredondados (SPEC F4); NPCs, hexágonos (E15). Moldura do kit visual (L3). */
-export function Token({ c, grid, selected, active, plateNumber, turnKey, hazard, draggable, onSelect, onOpen, onMenu, onMove, groundShadow = true }: Props) {
+/** Mostra o motivo se o dedo ou o mouse andar com o token preso. */
+function explainDrag(hint: string, startX: number, startY: number) {
+  const stop = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", stop);
+    window.removeEventListener("pointercancel", stop);
+  };
+  const onMove = (event: PointerEvent) => {
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) < 12) return;
+    stop();
+    toast({ kind: "info", text: hint });
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", stop);
+  window.addEventListener("pointercancel", stop);
+}
+
+export function Token({
+  c,
+  grid,
+  selected,
+  active,
+  plateNumber,
+  turnKey,
+  hazard,
+  draggable,
+  blockedHint,
+  onSelect,
+  onOpen,
+  onMenu,
+  onMove,
+  groundShadow = true,
+}: Props) {
   const reduceFx = useApp((s) => s.reduceFx);
   const hits = useHits((s) => s.byId[c.id]);
   const body = useRef<Konva.Group>(null);
@@ -629,8 +664,10 @@ export function Token({ c, grid, selected, active, plateNumber, turnKey, hazard,
         e.cancelBubble = true;
         if (onMenu) onMenu(e.evt.clientX, e.evt.clientY);
       }}
+      onMouseDown={(e) => blockedHint && e.evt.button === 0 && explainDrag(blockedHint, e.evt.clientX, e.evt.clientY)}
       onTouchStart={(e) => {
         const touch = e.evt.touches[0];
+        if (blockedHint && touch) explainDrag(blockedHint, touch.clientX, touch.clientY);
         if (!onMenu || !touch || e.evt.touches.length > 1) return cancelPress();
         const { clientX: x, clientY: y } = touch;
         press.current = {

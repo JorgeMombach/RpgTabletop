@@ -4,7 +4,8 @@ import { currentGroup } from "../combat";
 import type { Combatant } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, requireInt, requireString } from "../validate";
-import { editable } from "./combatants";
+import { seenByPlayers } from "../view";
+import { calledIn, editable } from "./combatants";
 import { logSystem } from "./dice";
 import { endConcentration, isConcentration, tickCasterEffects } from "./effects";
 import { warnStartOfTurn } from "./hazards";
@@ -23,6 +24,13 @@ export function startTurn(store: Store) {
 
 function startTurnOf(store: Store, c: Combatant) {
   const { combat } = store.game.battle;
+  // A vez voltou para trás e chegou nele de novo: o começo do turno já rodou (B-84).
+  const mark = store.rewound.find((one) => one.round === combat.round && one.id === c.id);
+  if (mark) {
+    store.rewound = store.rewound.filter((one) => one !== mark);
+    if (mark.hazards) combat.hazards = [...(combat.hazards ?? []), ...mark.hazards];
+    return;
+  }
   // Voltou a vez de quem atrasou: o começo do turno dele já rodou neste round.
   const delayed = combat.delayed;
   if (delayed && delayed.round === combat.round && delayed.ids.includes(c.id)) {
@@ -44,7 +52,7 @@ function startTurnOf(store: Store, c: Combatant) {
     expired.push(k.name);
     return false;
   });
-  for (const name of expired) logSystem(store, "{condition} acabou em {name}.", { condition: name, name: c.name });
+  for (const name of expired) logSystem(store, "{condition} acabou em {name}.", { condition: name, name: calledIn(store, c) }, !seenByPlayers(store, c));
   if (expired.some(isConcentration)) endConcentration(store, c.id);
 }
 

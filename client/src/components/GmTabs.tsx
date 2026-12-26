@@ -1,4 +1,4 @@
-import { Indicator, SegmentedControl, Stack, Tabs, Text, Tooltip } from "@mantine/core";
+import { Button, Indicator, SegmentedControl, Stack, Tabs, Text, Tooltip } from "@mantine/core";
 import { IconCloud, IconMap2, IconSkull, IconSwords, IconUsers } from "@tabler/icons-react";
 import type { ClientState, Combatant } from "@rpg/shared";
 import { memo, useEffect, useRef, type MouseEvent } from "react";
@@ -20,7 +20,7 @@ import { TablesPanel } from "./TablesPanel";
 import { JournalPanel } from "./JournalPanel";
 import { ClockPanel } from "./ClockPanel";
 import { GM_TABS, MODE_TABS, type GmTab } from "./gmLayout";
-import { setGmMode, showGm, useGmMode, useGmView } from "./gmMode";
+import { openGmPanel, setGmMode, showGm, useGmMode, useGmView } from "./gmMode";
 
 const TAB_INFO: Record<GmTab, { label: MessageKey; icon: typeof IconSwords }> = {
   combat: { label: "gmTabs.combat", icon: IconSwords },
@@ -101,7 +101,7 @@ const Panels = {
   JournalPanel: memo(JournalPanel),
   PlayersPanel: memo(
     PlayersPanel,
-    readsOnly((s) => [s.players, s.maxPlayers, s.self]),
+    readsOnly((s) => [s.players, s.maxPlayers, s.self, s.host, s.allies]),
   ),
   SessionPanel: memo(SessionPanel),
   InvitePanel: memo(InvitePanel),
@@ -166,6 +166,10 @@ export function GmTabs({ state }: { state: ClientState }) {
             <EffectsPanel state={state} />
           </Tabs.Panel>
           <Tabs.Panel value="scene" className="gm-tabs-panel">
+            {/* Procuravam aqui como trocar de mapa no meio do jogo (B-84): leva ao painel, que fica em Preparar. */}
+            <Button variant="default" leftSection={<IconMap2 size={14} />} style={{ flex: "none" }} onClick={() => openGmPanel("scenes")}>
+              {t("scenes.goTo")}
+            </Button>
             <Panels.ClockPanel clock={state.clock} />
             <Panels.SoundPanel state={state} />
             <Panels.HandoutPanel />

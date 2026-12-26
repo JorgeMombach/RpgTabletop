@@ -5,7 +5,7 @@ import { act } from "../actions";
 import { useApp } from "../store";
 import { areaPolygon } from "./AreaShape";
 import { useEffectDrag } from "./dragFollow";
-import { useEffectTip } from "./EffectTip";
+import { effectContains, useEffectTip } from "./EffectTip";
 import type { Point } from "./geometry";
 
 type Grid = Pick<MapConfig, "cellPx" | "offsetX" | "offsetY" | "feetPerCell" | "grid">;
@@ -29,6 +29,18 @@ export function effectMiddle(effect: MapEffect, grid: Grid): Point {
   return { x: x / corners, y: y / corners };
 }
 
+/** Distância da alça à beirada da tela quando o meio do efeito está fora dela, em pixels da tela. */
+const EDGE_PX = 48;
+
+/** Onde fica a alça: no meio do efeito ou, se ele está fora da tela (B-84), no ponto do efeito mais perto dele à vista. */
+function handleSpot(effect: MapEffect, grid: Grid, view: { x: number; y: number; scale: number }, size: { width: number; height: number }): Point {
+  const middle = effectMiddle(effect, grid);
+  const inside = (value: number, start: number, length: number) =>
+    Math.min((length - EDGE_PX - start) / view.scale, Math.max((EDGE_PX - start) / view.scale, value));
+  const near = { x: inside(middle.x, view.x, size.width), y: inside(middle.y, view.y, size.height) };
+  return effectContains(effect, grid, near) ? near : middle;
+}
+
 /**
  * Alça para arrastar um efeito (B-60): aparece no meio do efeito sob o mouse (no celular, o tocado), só nos que a pessoa
  * pode mexer e que se movem. Arrastar leva o desenho junto (sem refazer a forma) e, ao soltar, manda a origem nova;
@@ -38,13 +50,15 @@ export function effectMiddle(effect: MapEffect, grid: Grid): Point {
 export function EffectHandle({
   effects,
   grid,
-  scale,
+  view,
+  size,
   canEdit,
   snap,
 }: {
   effects: MapEffect[];
   grid: Grid;
-  scale: number;
+  view: { x: number; y: number; scale: number };
+  size: { width: number; height: number };
   canEdit: (effect: MapEffect) => boolean;
   snap: boolean;
 }) {
@@ -55,8 +69,8 @@ export function EffectHandle({
   const effect = id && !aiming ? effects.find((candidate) => candidate.id === id) : undefined;
   if (!effect || !effectMovable(effect) || !canEdit(effect)) return null;
   const effectId = effect.id;
-  const middle = effectMiddle(effect, grid);
-  const k = 1 / scale;
+  const middle = handleSpot(effect, grid, view, size);
+  const k = 1 / view.scale;
   const { origin } = effect.area;
 
   /** Origem nova (casas) para a alça em `at`; com `snap`, presa como ao pôr. */

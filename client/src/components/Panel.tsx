@@ -71,6 +71,19 @@ export function flashPanel(anchor: string, rowId?: string) {
   else flashElement(el, "start");
 }
 
+/** Traz o painel à vista na coluna dele, só se estiver fora dela (token clicado com a coluna rolada, B-84). */
+export function bringPanel(anchor: string) {
+  window.setTimeout(() => {
+    const panel = document.querySelector<HTMLElement>(`[data-panel="${anchor}"]`);
+    const column = panel?.closest(".col");
+    if (!panel || !column) return;
+    const top = panel.getBoundingClientRect().top - column.getBoundingClientRect().top;
+    if (top < -40 || top > column.clientHeight - PANEL_PEEK_PX) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, ROW_CHECK.interval);
+}
+/** Quanto do painel precisa aparecer para valer como à vista. */
+const PANEL_PEEK_PX = 160;
+
 function flashElement(el: HTMLElement, block: ScrollLogicalPosition) {
   el.scrollIntoView({ behavior: "smooth", block });
   el.classList.remove("panel-flash");

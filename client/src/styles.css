@@ -884,6 +884,23 @@ abbr.abbr {
   background: #55495f;
 }
 
+/* Móveis escuros (madeira e ferro) sumiam na miniatura (B-84). */
+.build-options .prop-tile canvas,
+.prop-row canvas {
+  filter: brightness(1.35) contrast(0.95);
+}
+
+/* Itens do baú: altura fixa, para os botões ficarem parados. */
+.chest-loot {
+  height: min(300px, 34vh);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.chest-loot > * {
+  flex: none;
+}
+
 /* Três fileiras sempre: trocar de categoria não faz o que está embaixo pular. */
 .prop-grid {
   min-height: 142px;
@@ -945,9 +962,19 @@ abbr.abbr {
   background: rgb(31 27 37 / 0.94) !important;
 }
 
+/* A placa deixa passar o clique para o mapa; o botão dela, não: *Cancelar* movia o grupo para trás dele (B-84). */
+.map-hint button {
+  pointer-events: auto;
+}
+
 /* Lembrete de escuridão: tem botão de fechar, então recebe cliques. */
 .map-hint.dark-reminder {
   pointer-events: auto;
+}
+
+/* Dica do botão que acabou de ser clicado (`tipGuard.ts`): cobria o menu que ele abriu. */
+.tips-off .game-tip {
+  visibility: hidden;
 }
 
 .map-hint.top {
@@ -1235,6 +1262,12 @@ abbr.abbr {
   pointer-events: none;
 }
 
+/* Com a ficha aberta, o resultado aparece na frente dela (B-84). */
+.dice-overlay.over-sheet {
+  position: fixed;
+  z-index: 250;
+}
+
 .dice-overlay-box {
   position: absolute;
   inset: 0;
@@ -1298,8 +1331,20 @@ abbr.abbr {
   overflow: hidden;
 }
 
-.mobile-top {
+.mobile-head {
   grid-area: top;
+  position: relative;
+  z-index: 2;
+}
+
+.mobile-turn {
+  display: flex;
+  padding: 2px 12px;
+  background: #1a161f;
+  border-bottom: 1px solid var(--mantine-color-dark-4);
+}
+
+.mobile-top {
   height: 48px;
   padding-top: env(safe-area-inset-top);
   box-sizing: content-box;
@@ -2425,7 +2470,13 @@ button[data-disabled] > .ability-cell {
 }
 
 /* ---------- Avisos (L7): placa de couro, cantoneiras, medalhão na cor do tipo e fio do tempo ---------- */
+/* As cantoneiras da placa passam 1 px da borda: sem isto, a janela ganha barra de rolagem na horizontal. */
+.mantine-Modal-content.plaque {
+  overflow-x: hidden;
+}
+
 .game-toast {
+  overflow-wrap: anywhere;
   --toast-tone: var(--mantine-color-bronze-6);
   --toast-ring: #6e5331;
   --toast-ink: var(--mantine-color-bronze-4);
@@ -2948,6 +2999,13 @@ button[data-disabled] > .ability-cell {
     height 0.25s;
 }
 
+/* Passo que pede algo fora do lugar destacado: só o contorno. */
+.tour-hole.light {
+  box-shadow:
+    0 0 0 2px var(--mantine-color-bronze-3),
+    0 0 18px 4px rgb(216 180 122 / 0.4);
+}
+
 .tour-dim {
   inset: 0;
   background: rgb(10 8 12 / 0.8);
@@ -3035,6 +3093,11 @@ button[data-disabled] > .ability-cell {
 }
 
 /* Aviso da primeira vez: no canto de baixo à esquerda do mapa. */
+/* O aviso da primeira vez fica embaixo do mapa: a mensagem de como começar sobe para não ficar atrás dele (B-84). */
+.map-area:has(.tour-offer) .map-hint:not(.top) {
+  bottom: 180px;
+}
+
 .tour-offer {
   position: absolute;
   bottom: 16px;
@@ -3203,6 +3266,8 @@ button[data-disabled] > .ability-cell {
 
 /* Resultado da disputa: pergaminho, como as dicas. */
 .loot-results {
+  padding: 8px;
+  border-radius: var(--mantine-radius-sm);
   background: linear-gradient(#f1e6d0, #e2d2b0);
   color: #2b1f12;
   border: 1px solid #8a6a3e;
@@ -3394,4 +3459,21 @@ button[data-disabled] > .ability-cell {
 }
 .floor-swatch[data-active] {
   outline: 2px solid var(--mantine-color-bronze-5);
+}
+
+/* Pergunta de edições simultâneas: texto longo (diário, descrição) rola aqui dentro, para dar para ler e copiar inteiro. */
+.edit-conflict-value {
+  display: block;
+  max-height: 160px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+/* Celular em pé: os avisos ficam acima da barra de abas, para não tampar os botões (B-84). */
+@media (orientation: portrait), (min-height: 560px) {
+  body:has(.mobile-shell) .mantine-Notifications-root[data-position^="bottom"] {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
 }

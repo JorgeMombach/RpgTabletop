@@ -26,7 +26,7 @@ export function CloseGuard() {
     setSaving(true);
     try {
       // Cancelou o "Salvar como": continua no modal.
-      if (await saveSessionFile()) desktop?.confirmClose();
+      if ((await saveSessionFile()) !== false) desktop?.confirmClose();
     } catch (err) {
       toast({ kind: "error", text: (err as Error).message });
     } finally {

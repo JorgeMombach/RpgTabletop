@@ -10,6 +10,7 @@ import {
   type AttackFx,
   type Combatant,
   type LogEntry,
+  type OutsideRolls,
   type RollKind,
   type RollMode,
   type RollResult,
@@ -19,9 +20,16 @@ import { byId, currentGroup } from "../combat";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireString, fillMessage, type ErrorParams } from "../validate";
+import { seenByPlayers } from "../view";
 import { changeHp, editable, requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 
+/** Aviso à mesa quando o mestre muda as rolagens fora de combate, como nas outras regras. */
+const OUTSIDE_NOTICE: Record<OutsideRolls, string> = {
+  free: "Rolagens fora de combate: livres.",
+  request: "Rolagens fora de combate: só com pedido do mestre.",
+  locked: "Rolagens fora de combate: travadas.",
+};
 const MODES: RollMode[] = ["normal", "adv", "dis"];
 const KINDS: RollKind[] = ["attack", "damage", "heal"];
 /** Siglas dos atributos no log (o log ainda é escrito em português pelo servidor). */
@@ -35,12 +43,15 @@ function pushLog(store: Store, entry: Omit<LogEntry, "id" | "ts">): string {
   const { log, battle } = store.game;
   const { combat } = battle;
   const group = currentGroup(store);
+  const name = groupName(group.map((c) => c.name));
+  // Guardado na hora: quem saiu da batalha ou apareceu depois não muda o que os jogadores sabiam.
+  const seenName = groupName(group.filter((c) => seenByPlayers(store, c)).map((c) => c.name));
   const id = randomUUID();
   log.push({
     id,
     ts: Date.now(),
     ...entry,
-    turn: group.length > 0 ? { seq: combat.turn, round: combat.round, name: groupName(group.map((c) => c.name)) } : undefined,
+    turn: group.length > 0 ? { seq: combat.turn, round: combat.round, name, ...(seenName !== name && { seenName }) } : undefined,
   });
   if (log.length > LIMITS.logSize) log.splice(0, log.length - LIMITS.logSize);
   return id;
@@ -51,7 +62,7 @@ export function logRoll(
   store: Store,
   player: ServerPlayer,
   result: RollResult,
-  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx"> & {
+  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx" | "unseen"> & {
     label?: LogPart[];
   } = {},
 ): string {
@@ -73,6 +84,7 @@ export function logRoll(
     roll: result,
     ...(opts.subjectId && { subjectId: opts.subjectId }),
     ...(opts.secret && { secret: true }),
+    ...(opts.unseen && { unseen: true }),
     ...(opts.byId && { byId: opts.byId }),
     ...(opts.targetIds && { targetIds: opts.targetIds }),
     ...(opts.targetEffectId && { targetEffectId: opts.targetEffectId }),
@@ -146,9 +158,10 @@ function takeRequest(store: Store, player: ServerPlayer): string | undefined {
 /**
  * Quando o jogador pode rolar. Com combate ativo: na própria vez, num pedido do mestre ou na reação (SPEC E16).
  * Fora de combate, conforme o mestre escolheu (E26): livre, só com pedido ou travado.
- * Devolve o rótulo da rolagem ("Resistência DES", "Reação"); consome o pedido.
+ * Devolve o rótulo da rolagem ("Resistência DES", "Reação"); consome o pedido. Na própria vez, só um teste
+ * (`answers`) responde ao pedido: atacar não o gasta.
  */
-function outOfTurn(store: Store, player: ServerPlayer): LogPart | undefined {
+function outOfTurn(store: Store, player: ServerPlayer, answers: boolean): LogPart | undefined {
   const { combat, rolls } = store.game.battle;
   if (player.role === "gm") return undefined;
   if (!combat.active) {
@@ -158,9 +171,10 @@ function outOfTurn(store: Store, player: ServerPlayer): LogPart | undefined {
     fail(rolls.outside === "locked" ? "O mestre travou as rolagens por enquanto." : "Fora de combate, só quando o mestre pedir uma rolagem.");
   }
   const current = byId(store, combat.order[combat.turnIndex]);
-  if (current?.ownerId === player.id) return undefined;
-  const label = takeRequest(store, player);
+  const myTurn = current?.ownerId === player.id;
+  const label = myTurn && !answers ? undefined : takeRequest(store, player);
   if (label) return { key: label };
+  if (myTurn) return undefined;
   if (reactionOpen(store, player.id)) return { key: "Reação" };
   fail("Não é a sua vez. Fora da vez, só com pedido do mestre (resistência) ou usando a Reação.");
 }
@@ -230,18 +244,19 @@ const rollHandlers: HandlerMap = {
     else entry.outcome = outcome;
   },
 
-  // B-67: soma a cura rolada na vida de um alvo da linha. Só quem edita o alvo (dono ou mestre), uma vez por alvo;
+  // B-67: soma a cura rolada na vida de um alvo da linha (e tira o dano, B-84). Só quem edita o alvo (dono ou mestre), uma vez por alvo;
   // a vida trava no máximo (`changeHp`). Rolagem secreta: só o mestre, que é quem sabe o total.
   "roll:apply": (store, player, payload) => {
     const logId = requireString(payload?.logId, "Log");
     const targetId = requireString(payload?.targetId, "Combatente");
     const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
-    if (entry.kind !== "heal" || !entry.roll) fail("Só dá para aplicar uma cura.");
+    if ((entry.kind !== "heal" && entry.kind !== "damage") || !entry.roll) fail("Só dá para aplicar cura ou dano.");
     if (entry.secret && player.role !== "gm") fail("Rolagem secreta: só o mestre aplica.");
-    if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa cura.");
-    if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa cura.", { name: byId(store, targetId)?.name ?? "?" });
+    if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa rolagem.");
+    if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa rolagem.", { name: byId(store, targetId)?.name ?? "?" });
     const target = editable(store, player, targetId);
-    changeHp(store, target, entry.roll.total);
+    const total = Math.max(0, entry.roll.total);
+    changeHp(store, target, entry.kind === "damage" ? -total : total);
     (entry.applied ??= []).push(targetId);
   },
 
@@ -280,7 +295,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   // Alvos (B-30): conferidos junto com a expressão, antes de mexer em qualquer coisa.
   const targets = attackTargets(store, payload, kind);
   // Só depois de validar a expressão: rolagem inválida não gasta o pedido do mestre.
-  const context = outOfTurn(store, player);
+  const context = outOfTurn(store, player, !kind && payload?.death !== true);
   const kindLabel = kind === "attack" ? "Ataque" : kind === "damage" ? (crit ? "Dano (crítico)" : "Dano") : kind === "heal" ? "Cura" : undefined;
   const death = payload?.death === true ? "Teste contra a morte" : undefined;
   // O que rolou (arma, magia, habilidade): vai na frente, como o jogador escreveu.
@@ -301,6 +316,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
     logRoll(store, player, result, {
       hidden: gm && payload.hidden === true,
       secret: blind || undefined,
+      ...(gm && by && payload.hidden !== true && !seenByPlayers(store, by) && { unseen: true }),
       label,
       as,
       kind,
@@ -354,7 +370,8 @@ const chatHandlers: HandlerMap = {
     const players = [...store.players.values()].filter((p) => p.role === "player");
     const wanted = Array.isArray(payload.playerIds) ? payload.playerIds : [];
     if (wanted.some((id) => !players.some((p) => p.id === id))) fail("Jogador não encontrado.");
-    const playerIds = wanted.length > 0 ? [...new Set(wanted)] : players.map((p) => p.id);
+    // A todos = quem está conectado: esperar quem saiu deixava o pedido aberto para sempre (B-84).
+    const playerIds = wanted.length > 0 ? [...new Set(wanted)] : players.filter((p) => p.sockets.size > 0).map((p) => p.id);
     if (playerIds.length === 0) fail("Não há jogadores na sessão.");
     rolls.request = { id: randomUUID(), label, playerIds, done: [] };
     return [rolls.request.id];
@@ -364,7 +381,9 @@ const chatHandlers: HandlerMap = {
     requireGm(player);
     const mode = payload?.mode;
     if (mode !== "free" && mode !== "request" && mode !== "locked") fail("Modo de rolagem inválido.");
+    if (store.game.battle.rolls.outside === mode) return;
     store.game.battle.rolls.outside = mode;
+    logSystem(store, OUTSIDE_NOTICE[mode]);
   },
 
   "roll:cancel": (store, player) => {

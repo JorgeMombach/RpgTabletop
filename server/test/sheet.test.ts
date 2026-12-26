@@ -106,7 +106,7 @@ describe("arma no inventário", () => {
     assert.equal(item().bonus, 5);
     assert.equal(item().damage, "1d8+3");
     const bad = await act(ana, "item:upsert", { id, name: "Clava", qty: 1, damage: "muito" });
-    assert.match(bad.ok ? "" : bad.error, /Dano inválido/);
+    assert.match(bad.ok ? "" : bad.error, /Dados inválidos/);
 
     assert.ok((await act(ana, "item:wield", { id, itemId: machado, wielded: true })).ok);
     assert.equal(item().wielded, true);

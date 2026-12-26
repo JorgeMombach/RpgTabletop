@@ -107,6 +107,14 @@ Agora o desenho de antes continua na tela enquanto o novo é preparado à parte,
 
 Há dois casos em que ele ainda sai de uma vez: quando a folga acaba antes de as faixas ficarem prontas (o resto sai naquele quadro, para não aparecer borda vazia) e quando o chão muda no meio (terreno pintado, troca de luz). O custo é guardar um segundo jogo de imagens do chão na placa de vídeo.
 
+## Telefone (B-62, 2026-12-26)
+
+O telefone bom não perde quadro, então o regulador nunca baixava a resolução, e o aparelho esquentava. O que muda só nele (toque, sem mouse, menor lado da tela abaixo de 600 pontos; `client/src/phone.ts`):
+
+- **Mapa fora da vista não desenha.** Em *Ficha*, *Dados* e *Combate* o mapa continua montado, para guardar zoom e posição, mas sem animação (vale também no tablet, que usa a mesma tela). Uma mudança na cena ainda é desenhada uma vez no chão; as camadas do Konva esperam a volta.
+- **Camadas do Konva a no máximo 2 ×**, como o chão. O iPhone tem 3 ×: menos da metade dos pixels por camada.
+- ***Automática* com teto de 70%** em tela de densidade 2 ou mais. Ela ainda desce a 60% com quadros perdidos, e volta só até 70%. Quem quiser tudo escolhe *Nítida*.
+
 ## Fica para o construtor
 
 - A causa do vazamento: ela sai da medição de "mexer na água 50 vezes" (texturas que não são apagadas, programas recriados, workers…).

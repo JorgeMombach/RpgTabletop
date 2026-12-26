@@ -3,7 +3,11 @@ import { ALLY_COLORS, type ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
-import { select, useApp } from "../store";
+import { isMobileLayoutNow } from "../layout";
+import { toast } from "../notify";
+import { openSheet, select, useApp } from "../store";
+import { readDraft } from "../formDraft";
+import { showMobileTab } from "./mobileTab";
 import { CombatantForm } from "./CombatantForm";
 import { CombatantRow } from "./CombatantRow";
 import { Panel } from "./Panel";
@@ -13,9 +17,12 @@ import { RestAllMenu } from "./RestButton";
 import { SheetFileMenu } from "./SheetFileMenu";
 import { downloadCharacters } from "../sheetFiles";
 
+/** Rascunho do personagem novo: recarregar a página volta com o formulário aberto (B-84). */
+const DRAFT_KEY = "ally";
+
 export function AlliesPanel({ state }: { state: ClientState }) {
   const selectedId = useApp((s) => s.selectedId);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => readDraft(DRAFT_KEY) !== null);
   const gm = state.self.role === "gm";
   // Conjurados (E21) não contam como o personagem do jogador.
   const hasOwn = state.allies.some((a) => a.ownerId === state.self.id && !a.summonerId);
@@ -63,12 +70,28 @@ export function AlliesPanel({ state }: { state: ClientState }) {
           withNotes={gm}
           withDarkvision
           submitLabel={t("allies.createSubmit")}
+          draftKey={DRAFT_KEY}
           onCancel={() => setCreating(false)}
           onSubmit={async (v) => {
             const res = await act("ally:create", v);
             if (res.ok) {
               setCreating(false);
-              if (res.ids?.[0]) select(res.ids[0]);
+              const id = res.ids?.[0];
+              if (id) {
+                select(id);
+                toast(
+                  {
+                    kind: "info",
+                    text: t("allies.createdHint", { name: v.name }),
+                    action: {
+                      label: t("allies.addAttacks"),
+                      onward: true,
+                      run: () => (isMobileLayoutNow(gm) ? showMobileTab("sheet") : openSheet(id, "attacks")),
+                    },
+                  },
+                  12_000,
+                );
+              }
             }
             return res.ok;
           }}

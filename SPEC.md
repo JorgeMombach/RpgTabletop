@@ -127,8 +127,9 @@ O jogador é **dono e único gestor** do estado do próprio personagem. O sistem
 ### F7 — Ciclo da batalha (encerrar e limpar)
 - **Encerrar combate:** para a iniciativa (zera round/ordem), mantém mapa e mobs — útil se a luta "pausa".
 - **Limpar campo de batalha** (mestre, com confirmação):
-  - **Remove:** imagem do mapa, todos os mobs, iniciativa, posições dos tokens no mapa.
-  - **Mantém:** jogadores conectados, aliados com vida/slots/magias atuais, configuração do grid, log de dados.
+  - **Remove:** tudo o que é da cena aberta: imagem do mapa; mobs e NPCs; terreno, relevo, pisos e correntezas; paredes, casas, pontes, escadas e navios; objetos, tochas e baús (com o conteúdo); efeitos e desenhos; clima e névoa; posições dos personagens. E ainda os conjurados (até os dos jogadores), a iniciativa e as rodadas.
+  - **Mantém:** jogadores conectados, aliados com vida/slots/magias atuais, configuração do grid, log de dados, as outras cenas, o diário e o mapa do mundo.
+  - **Não tem desfazer.** O aviso diz isso e lista tudo o que sai; a lista (`client/src/sceneLosses.ts`) é a mesma do aviso de apagar cena, e campo novo na cena sem linha nela não compila.
   - Checkbox **"Manter bestiário (templates)"** — marcado por padrão, para reaproveitar mobs na próxima luta.
 - Após limpar, o mestre já pode subir novo mapa e novos mobs; aliados reaparecem no mapa quando posicionados de novo.
 
@@ -375,7 +376,7 @@ Objetivo: depois das primeiras sessões reais, corrigir o que incomodou, padroni
 - **NPCs neutros:** terceiro tipo de combatente. Só o mestre cria, move e controla; **jogadores não veem a vida** (como mobs). Podem entrar na iniciativa.
   - Detalhes (E15): lista própria (`battle.npcs`); token em hexágono; criados avulsos ou a partir de um template (um NPC, sem número no nome, na paleta de cores neutra); *Rolar mobs* rola também para os NPCs (até a 2.0; desde o E21, NPCs rolam um a um); remover tem o mesmo *Desfazer* dos mobs.
 - **Condições:** qualquer combatente pode ter condições (concentração, atordoado, caído…), com **duração opcional em rounds**, que **desconta 1 no início do turno de quem tem a condição**; ao chegar a 0, ela sai e aparece um aviso. Sem duração = fica até alguém tirar. O app não aplica efeito nenhum (ADR-06).
-  - Detalhes (E15): iniciar o combate conta como início do turno de quem age primeiro; *voltar turno* não devolve rounds; pôr de novo uma condição que já existe só troca a duração; condições não são segredo (jogadores veem as de mobs e NPCs); o jogador mexe só nas do próprio personagem.
+  - Detalhes (E15): iniciar o combate conta como início do turno de quem age primeiro; *voltar turno* não devolve rounds, e avançar de novo não desconta outra vez (B-84); pôr de novo uma condição que já existe só troca a duração; condições não são segredo (jogadores veem as de mobs e NPCs); o jogador mexe só nas do próprio personagem.
 - **Efeitos no mapa (E19):** áreas persistentes com duração em rounds contada no turno de quem conjurou; efeitos de concentração somem quando o conjurador perde a condição *Concentração*.
 - **Dados no combate:** com combate ativo, **jogador só rola na própria vez**; o mestre rola sempre e a rolagem fica **atribuída ao mob/NPC da vez** ("Goblin 2"), não ao nome do mestre. Fora de combate, todos rolam livremente.
 
@@ -433,7 +434,7 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 - Ataque e dano de um mesmo turno aparecem juntos no log.
 
 **Decidido (fora da vez e detalhes):**
-- **Resistência = pedido do mestre:** *Pedir rolagem* com rótulo ("Resistência DES") para todos ou jogadores escolhidos; cada um rola **uma vez**. O pedido some quando todos rolaram, quando o mestre cancela ou quando o turno muda. Fora disso, o jogador fora da vez não rola (nem os dados livres).
+- **Resistência = pedido do mestre:** *Pedir rolagem* com rótulo ("Resistência DES") para todos (os conectados) ou jogadores escolhidos; cada um rola **uma vez**. Quem está na vez também responde, com um teste (atacar não conta). O pedido some quando todos rolaram, quando o mestre cancela ou quando o turno muda. Fora disso, o jogador fora da vez não rola (nem os dados livres).
 - **Reação = do jogador:** botão *Reação*, **1 por round** (como no 5e), libera a rolagem até o próximo turno; o log marca "Reação".
 - **Rolagens do mestre ocultas por padrão** (ele desmarca para mostrar). A rolagem oculta continua só para o mestre.
 - **Crítico:** 20 natural no ataque aparece destacado ("Crítico!") e o bloco de Dano vem com *Crítico* marcado, que dobra só a quantidade de dados (2d6+3 → 4d6+3); dá para desmarcar.
@@ -456,7 +457,8 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 - **Criar:** na ferramenta *Área*, depois de posicionar, *Fixar como efeito*: nome, cor e duração opcional em rounds. Fica no estado do jogo, visível para todos.
 - **Duração:** desconta 1 no **início do turno de quem conjurou** (como as magias do 5e); ao chegar a 0 o efeito some e todos recebem um aviso ("Teia de Ana acabou"). Sem duração = fica até alguém tirar.
 - **Concentração:** o efeito pode ser marcado como de concentração. Se o conjurador perder a condição *Concentração* (ex.: falhou na resistência e alguém a tirou), o efeito some junto, com aviso. Ao criar um efeito de concentração, o conjurador ganha a condição se ainda não tiver.
-- **Ligar/desligar:** o efeito pode ficar desligado sem ser apagado (ex.: a graxa antes de pegar fogo; um "Fogo" preparado que o mestre liga depois). Desligado aparece apagado para o mestre e some para os jogadores.
+- **Ligar/desligar:** o efeito pode ficar desligado sem ser apagado (ex.: a graxa antes de pegar fogo; um "Fogo" preparado que o mestre liga depois). Desligado aparece apagado para o mestre e para quem o criou (que pode religar) e some para os outros jogadores (B-84).
+- **Quem vê (B-84):** com a névoa, o jogador recebe o efeito se alguma casa da área já foi vista, e sempre os que ele criou; o que anda com alguém que ele não vê, só se o centro foi visto.
 - **Permissões:** mestre cria, liga/desliga e remove qualquer efeito (inclusive os de inimigos); jogador só os que criou, em nome do próprio personagem.
 - **Painel de efeitos:** lista com nome, quem conjurou, rounds restantes e ações (ligar/desligar, remover).
 - O app só desenha (ADR-06): não calcula quem está dentro nem aplica terreno difícil ou dano.
@@ -467,7 +469,7 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 **Pronto quando:**
 - "Teia (3)" de Ana passa a 2, 1 e some no início dos turnos de Ana, com aviso para todos; efeitos sem duração não mudam.
 - Tirar a *Concentração* de Ana remove os efeitos de concentração dela, e só esses.
-- Jogador não remove nem desliga efeito de outra pessoa (recusa no servidor, com teste); efeito desligado não chega aos jogadores.
+- Jogador não remove nem desliga efeito de outra pessoa (recusa no servidor, com teste); efeito desligado só chega a quem o criou.
 
 ### E18 — Salvar e carregar sessão
 - **Exportar** (mestre): baixa um `.json` com personagens, bestiário, mobs/NPCs, mapa (imagem inclusa), grid e condições. O log não vai (B-54, 2.19): cada sessão de jogo começa com o log vazio.
@@ -534,7 +536,9 @@ Ordem: **2.0.1 → E21 → E22 → E24 → E25 → E26 → E23**. Regras de comb
 - **Mobs ocultos** (furtividade, sala escura): ficam no mapa só para o mestre; o **servidor não os envia** aos jogadores (filtro em `view.ts`, com teste). Fora da iniciativa até o mestre revelar; ao revelar, rolam iniciativa e entram na ordem.
 - **Animais:** não são um tipo novo. São NPCs (neutros) ou mobs (hostis) com a marca *animal*: ícone de pata no token e na lista. O formato continua dizendo o lado (círculo aliado, quadrado inimigo, hexágono neutro).
 - Detalhes (E21):
-  - *Rolar mobs em campo*: só mobs com posição no mapa e visíveis; sem nenhum, recusa com o motivo. *Iniciativa de novo* rola esses mobs e os NPCs que já tinham iniciativa.
+  - *Rolar mobs em campo*: só mobs de pé, com posição no mapa e visíveis; sem nenhum, recusa com o motivo. *Iniciativa de novo* rola esses mobs e os NPCs que já tinham iniciativa.
+  - **Mob abatido** (vida 0) fica na ordem até o mestre remover, mas a vez passa por ele (B-84); as durações dele continuam contando. Personagem e NPC caídos continuam recebendo a vez.
+  - Quem sai da ordem na própria vez passa a vez como no *Próximo turno* (vira a rodada no fim da lista); o *Desfazer* da remoção devolve a vez, se ninguém a passou.
   - Ocultar tira da ordem (se era a vez dele, passa ao próximo) e zera a iniciativa; oculto não rola nem recebe valor. Revelar com combate ativo ou ordem já montada rola d20 + DES (log oculto, "(revelado)") e entra sem mudar a vez; senão só aparece. Dá para criar já oculto (mob avulso, NPC, *Adicionar ocultos* no template).
   - Para o jogador, um oculto não ocupa a casa (a recusa entregaria que há alguém ali); para o mestre, ocupa.
   - A marca *animal* vale para qualquer combatente (inclusive o companheiro de um jogador) e vem do template; não é segredo.
@@ -564,7 +568,7 @@ Ordem: **2.0.1 → E21 → E22 → E24 → E25 → E26 → E23**. Regras de comb
   - **Sem biblioteca nova:** desenho por quadro no canvas do Konva (camada dos efeitos, abaixo dos tokens), com **camadas de ruído** periódico gerado por código andando em direções e velocidades diferentes e **partículas** com brilho aditivo (chamas, fagulhas, brilhos, ondulações, raios, baforadas). PixiJS foi considerado (filtros WebGL), mas exigiria outro canvas sincronizado com zoom, arrasto e rotação entre as camadas do Konva. Partículas proporcionais à área, com teto; só a camada dos efeitos redesenha a cada quadro.
   - **Borda difusa:** cada efeito é desenhado numa camada própria e recortado por uma máscara borrada do formato da área (refeita só quando a área, o grid ou o zoom mudam). Fica uma linha bem fraca no limite exato da área. Navegador sem filtro de canvas: borda nítida.
   - Todos os tipos animados: Fogo (calor subindo, chamas, fagulhas, fumaça), Água (lago: profundidade, ondas, reflexos, ondulações), **Solo molhado** (piso escurecido, poças que refletem, pingos), **Eletrificado** (raios que estalam), **Vapor** (névoa branca subindo), **Lama** (marrom úmido com bolhas), **Chão chamuscado** (fuligem, brasas fracas e cinza ao vento), **Gás tóxico** (névoa verde com bolhas), **Ácido** (E25), Névoa, Graxa (brilho de óleo), Teia (fios balançando, orvalho), Plantas (folhas ao vento), Raízes, Gelo (cintilação e brilho que atravessa), Escuridão (sombra girando) e Personalizado (cor com ondulação). Desligado continua parado e tracejado (só o mestre vê).
-  - **Transformar** (mudança de estado): mesma área, outro tipo, nome, conjurador, duração e concentração. Sugestões primeiro (`EFFECT_TRANSITIONS`: graxa/teia/plantas/raízes → fogo; gelo → solo molhado/água; água e solo molhado → eletrificado/gelo/vapor; água e solo molhado → lama; lama → solo molhado/gelo; fogo → chão chamuscado/vapor/solo molhado; gás tóxico → névoa…), mas qualquer tipo vale (ADR-06). **Qualquer um** transforma um efeito ligado (é a magia de quem transforma: o feiticeiro eletrifica a água do clérigo); jogador com o próprio personagem como conjurador; quem transforma passa a controlar o efeito; o log registra ("Lia transformou Lago em Água eletrificada").
+  - **Transformar** (mudança de estado): mesma área, outro tipo, nome, conjurador, duração e concentração. Sugestões primeiro (`EFFECT_TRANSITIONS`: graxa/teia/plantas/raízes → fogo; gelo → solo molhado/água; água e solo molhado → eletrificado/gelo/vapor; água e solo molhado → lama; lama → solo molhado/gelo; fogo → chão chamuscado/vapor/solo molhado; gás tóxico → névoa…), mas qualquer tipo vale (ADR-06). **Qualquer um** transforma um efeito ligado (é a magia de quem transforma: o feiticeiro eletrifica a água do clérigo); jogador com o próprio personagem como conjurador; quem transforma passa a controlar o efeito, menos o do mestre, que continua dele (B-84); o log registra ("Lia transformou Lago em Água eletrificada").
   - **"Quando acabar, volta a ser o anterior"** (exige duração ou concentração): ao acabar, o efeito volta ao estado de antes (`revertTo`) em vez de sumir, com aviso no log. Transformar de novo um estado temporário guarda o original, não o intermediário. Sem a opção, o efeito some quando o novo estado acaba (graxa que pegou fogo).
   - Arquivo de sessão guarda `revertTo`; arquivos anteriores abrem normalmente.
 
@@ -614,7 +618,7 @@ Os itens e o detalhe de cada um estão em [docs/historico/backlog-ate-2.16.md](d
 - **Tamanho:** `pos` é a casa de cima à esquerda; o servidor confere todas as casas ocupadas (Miúdo divide a casa). A régua mede da borda.
 - **Registro, não regra (ADR-06):** o lembrete de Concentração só avisa a CD; testes contra a morte só marcam; ações do turno só marcam; alcance/aura, paredes e portas são só visuais (não bloqueiam movimento nem calculam quem está dentro). A recarga no d6 é a única rolagem automática nova, sempre no log (oculta para mob/NPC).
 - **Vez em grupo:** mobs do mesmo template com a mesma iniciativa e o mesmo d20, lado a lado na ordem, são um grupo (`shared/src/initiative.ts`): uma linha, uma vez; o começo da vez roda para cada um e *Atrasar* leva o grupo.
-- **Ping** é efêmero (como a régua), com limite de frequência por conexão. **Desenhos** ficam em pixels do mapa (acompanham a imagem, não o grid); os ocultos não vão para os jogadores. **Portas secretas** também não.
+- **Ping** é efêmero (como a régua), com limite de frequência por conexão. **Desenhos** ficam em pixels do mapa (acompanham a imagem, não o grid); os ocultos não vão para os jogadores. **Porta secreta** vai para eles como parede comum, sem nada que a diferencie, até o mestre revelar.
 - **Cenas:** a ativa vive em `battle`; as outras guardam o conteúdo do mapa (`SceneContent`) e as posições dos aliados. Trocar só fora de combate e zera a iniciativa; bestiário, personagens, log e som são da mesa. A lista de cenas é só do mestre.
 
 ### 2.9.0 — Mesa do mestre, névoa de guerra e tradução completa (backlog E–K)
@@ -738,9 +742,10 @@ Itens no histórico em [docs/historico/backlog-2.19.md](docs/historico/backlog-2
 - **Correções da sessão de jogo de 2026-12-19 (B-52 a B-61):** relógio do céu e som do clima, log fora do arquivo de sessão, log em janela própria no app do mestre, zoom sem ir e voltar, ficha de outro jogador, aviso de token dentro de efeito, efeito de área livre e ping na cor do personagem.
 - **Arquivo de sessão sem o log (B-54):** salvar guarda a mesa (personagens, fichas, mobs, cenas, mapa), não as rolagens nem as mensagens; cada sessão de jogo começa com o log vazio.
 - **Área e efeito em posição livre (B-60):** a área fica onde o mouse está; **Shift** prende na casa (centro ou vértice no hex). Efeito já posto se move pela alça no meio.
-- **Sussurro entre jogadores (B-66):** o jogador pode sussurrar para outro jogador; o mestre também recebe (decisão do dono). Passa pelo filtro por papel de `server/src/view.ts`.
+- **Regras do B-84 (2026-12-26):** o mestre tira da lista *Na sessão* quem já saiu (`player:remove`; o personagem fica sem dono); o descanso longo tira a *Concentração* e o que dependia dela; a rolagem aberta de quem os jogadores não veem chega a eles sem o nome (`LogEntry.unseen`); cidade e nome novos no mundo nascem *Só eu*.
+- **Sussurro entre jogadores (B-66):** o jogador pode sussurrar para outro jogador; o mestre também recebe (decisão do dono), e a tela avisa quem escreve (B-84). Passa pelo filtro por papel de `server/src/view.ts`.
 - **Passar personagem (B-64):** só o mestre, para um jogador conectado; o personagem vai inteiro.
-- **Cura e itens de cura (B-67, [docs/design/cura.md](docs/design/cura.md)):** o app continua um registro (ADR-06): a cura rola e aparece no log com *Aplicar* por alvo; quem aplica é o dono do alvo ou o mestre, uma vez, e a vida sobe até o máximo. Usar um item de cura gasta uma unidade na hora.
+- **Cura e itens de cura (B-67, [docs/design/cura.md](docs/design/cura.md)):** o app continua um registro (ADR-06): a cura rola e aparece no log com *Aplicar* por alvo; quem aplica é o dono do alvo ou o mestre, uma vez, e a vida sobe até o máximo. O dano com alvo tem o mesmo *Aplicar* no log (B-84). Usar um item de cura gasta uma unidade na hora.
 - **Desempenho:** primeira água e ponte de pedra sem travar (B-45: programas com duas saídas viram programas de uma saída, regra em `glKit.ts`); arraste em tela grande (B-63: camada que não escuta clique não refaz o canvas de clique); programas do mapa aquecidos um por vez (B-49); ações que chegam juntas mandam o estado uma vez só e os painéis só redesenham quando muda o que mostram (B-70, revisão do [ADR-05](docs/adr/ADR-05-sincronizacao-por-estado-completo-filtrado-por.md)).
 - **Gerador de cenas liberado (B-50):** sem a trava da 2.18; só o mestre vê. A taverna ganhou planta com forma e pátio (B-48), janelas e luz de fora pela hora (B-47) e mobília própria (B-49).
 - **Formatação com Prettier (B-51):** largura 160, LF; `npm run format` antes de commitar e `format:check` no CI.
@@ -769,3 +774,13 @@ Itens no histórico em [docs/historico/backlog-2.21.md](docs/historico/backlog-2
 - **Andar com as setas (B-82):** um passo por vez, no tempo do deslize; a repetição do teclado só diz que a tecla ficou segurada. A pausa antes do segundo passo é a do teclado (decisão do dono).
 - **Régua e área com mais de uma conexão:** só somem quando cai a última conexão da pessoa, ou quando a mesa é fechada.
 - **Adiado:** menus mais simples (B-71) para a 2.22, com exemplos do dono.
+
+### 2.22.0 — Correções do QA e celular mais leve (branch `fix/perda-de-dados`)
+Itens no histórico em [docs/historico/backlog-2.22.md](docs/historico/backlog-2.22.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.22.md](docs/testes/2.22.md).
+- **QA que joga (B-83):** um agente sem acesso ao código joga no app de produção, como mestre e como jogador ([docs/design/qa.md](docs/design/qa.md)). Os nove circuitos rodaram na 2.21.0, e os achados viraram o B-84.
+- **Edição simultânea:** ficha, magia, ataque, item e diário comparam três versões (a de quando abriu, a digitada e a da mesa), juntam o que não conflita e perguntam o resto. Tudo no client.
+- **Sigilo:** para o jogador, a porta secreta é parede comum até o mestre revelar, mesmo aberta; o log não diz o nome de quem ele não vê; cena gerada nasce com névoa e pode ser criada sem abrir.
+- **Combate:** mob abatido não recebe a vez; sair da ordem passa a vez de verdade; voltar e avançar o turno não desconta duração duas vezes; o descanso longo tira a *Concentração*. Aplicar dano ou cura do log continua sendo um clique da pessoa (ADR-06).
+- **Desempenho:** a sombra e a luz do token arrastado vão no desenho da animação; o mapa parado não redesenha mais por causa das amostras do *Construir*.
+- **Celular (B-62):** fora da aba *Mapa*, o mapa não desenha; no telefone, camadas do Konva a no máximo 2 × e *Automática* com teto de 70%. Falta o dono conferir o calor no iPhone.
+- **Adiado:** menus mais simples (B-71) para a 2.23, com exemplos do dono.

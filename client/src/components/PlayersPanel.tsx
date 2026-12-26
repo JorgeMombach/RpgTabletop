@@ -1,7 +1,11 @@
-import { ActionIcon, Badge, Box, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconEye } from "@tabler/icons-react";
-import type { ClientState } from "@rpg/shared";
+import { ActionIcon, Badge, Box, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { IconEye, IconUserMinus, IconUserPlus } from "@tabler/icons-react";
+import type { ClientState, PublicPlayer } from "@rpg/shared";
+import { act } from "../actions";
+import { confirmAction } from "../confirm";
+import { playerLabel } from "../format";
 import { useT } from "../i18n";
+import { openGmPanel } from "./gmMode";
 import { Panel } from "./Panel";
 import { useApp } from "../store";
 import { viewAs } from "../viewAs";
@@ -12,14 +16,32 @@ export function PlayersPanel({ state }: { state: ClientState }) {
   const gm = state.self.role === "gm";
   const viewingId = useApp((s) => s.viewAsId);
 
+  async function remove(player: PublicPlayer) {
+    const character = state.allies.find((ally) => ally.ownerId === player.id && !ally.summonerId);
+    const ok = await confirmAction({
+      title: t("players.removeTitle", { name: player.name }),
+      message: character ? t("players.removeTextCharacter", { character: character.name, name: player.name }) : t("players.removeText"),
+      confirmLabel: t("players.removeConfirm"),
+      danger: true,
+    });
+    if (ok) void act("player:remove", { id: player.id });
+  }
+
   return (
     <Panel
       title={t("players.title")}
       anchor="players"
       aside={
-        <Text size="xs" c="dimmed">
-          {t("players.count", { n: online, max: state.maxPlayers })}
-        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <Text size="xs" c="dimmed">
+            {t("players.count", { n: online, max: state.maxPlayers })}
+          </Text>
+          {gm && state.host && (
+            <Button size="compact-xs" variant="default" leftSection={<IconUserPlus size={14} />} onClick={() => openGmPanel("invite")}>
+              {t("players.invite")}
+            </Button>
+          )}
+        </Group>
       }
     >
       <Stack gap={6}>
@@ -32,8 +54,8 @@ export function PlayersPanel({ state }: { state: ClientState }) {
               style={{ borderRadius: "50%", flex: "none" }}
               aria-label={p.connected ? "online" : "offline"}
             />
-            <Text size="sm" c={p.connected ? undefined : "dimmed"} truncate title={p.name} style={{ flex: 1, minWidth: 0 }}>
-              {p.name}
+            <Text size="sm" c={p.connected ? undefined : "dimmed"} truncate title={playerLabel(state, p.id)} style={{ flex: 1, minWidth: 0 }}>
+              {playerLabel(state, p.id)}
               {p.id === state.self.id && (
                 <Text span size="xs" c="dimmed">
                   {" "}
@@ -55,16 +77,22 @@ export function PlayersPanel({ state }: { state: ClientState }) {
                 </ActionIcon>
               </Tooltip>
             )}
-            {p.role === "gm" ? (
+            {!p.connected && (
+              <Text size="xs" c="dimmed">
+                offline
+              </Text>
+            )}
+            {gm && !p.connected && p.role === "player" && (
+              <Tooltip label={t("players.remove", { name: p.name })}>
+                <ActionIcon variant="subtle" color="red" size="sm" aria-label={t("players.remove", { name: p.name })} onClick={() => void remove(p)}>
+                  <IconUserMinus size={14} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+            {p.role === "gm" && (
               <Badge size="xs" variant="light">
                 {t("common.gm")}
               </Badge>
-            ) : (
-              !p.connected && (
-                <Text size="xs" c="dimmed">
-                  offline
-                </Text>
-              )
             )}
           </Group>
         ))}

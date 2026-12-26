@@ -111,7 +111,7 @@ export const TerrainOptions = memo(function TerrainOptions() {
             {t("walls.undo")}
           </Button>
         </Tooltip>
-        <Button size="compact-xs" variant="default" color="red" disabled={!painted} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
+        <Button size="compact-xs" variant="subtle" color="red" disabled={!painted} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
           {t("terrain.clear")}
         </Button>
       </Group>
@@ -128,6 +128,12 @@ export const TerrainOptions = memo(function TerrainOptions() {
           onChange={(value) => setBrush({ shape: value === "rect" ? "rect" : "brush" })}
           aria-label={t("terrain.shape")}
         />
+      )}
+      {/* Água e afins: a opção sumia sem explicar (B-84). */}
+      {!current && !rectAllowed(brush.terrain) && (
+        <Text size="xs" c="dimmed" mt={8}>
+          {t("terrain.brushOnly")}
+        </Text>
       )}
       {!current && (
         <>

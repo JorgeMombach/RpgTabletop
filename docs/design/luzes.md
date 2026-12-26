@@ -31,6 +31,11 @@ templo), **mais cores** de luz, a **tocha presa na parede** e as tochas de hoje 
 - Desenho por pixel na placa de vídeo, no estilo dos objetos (aquarela/metal/madeira por ponto, luz de um lado,
   contorno fino), com a chama animada.
 
+## Apagar e acender (B-84, 2026-12-26)
+
+O mestre apaga ou acende uma tocha do mapa pelo botão direito. Apagada (`out`), ela continua no lugar, sem chama nem
+luz, e não conta para a visão dos personagens. Excluir é outra opção do mesmo menu.
+
 ## Fora do escopo
 
 - Trocar a cor ou o modelo de uma fonte já posta (apaga e põe de novo). Fica para depois, se fizer falta.

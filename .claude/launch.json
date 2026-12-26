@@ -13,6 +13,21 @@
       "runtimeArgs": ["run", "paginas"],
       "port": 5197,
       "url": "http://127.0.0.1:5197"
+    },
+    {
+      "name": "qa",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "dist/server.cjs",
+        "--port",
+        "3997",
+        "--no-open",
+        "--no-gm-loopback",
+        "--gm-key",
+        "mestre-de-teste-qa",
+        "--no-detect-addresses"
+      ],
+      "port": 3997
     }
   ]
 }

@@ -1,11 +1,13 @@
-import { Button, Checkbox, Group, Paper, SegmentedControl, Select, Text, Tooltip } from "@mantine/core";
-import { IconEye, IconEyeOff } from "@tabler/icons-react";
+import { Button, Checkbox, Group, Menu, Paper, SegmentedControl, Select, Text, Tooltip } from "@mantine/core";
+import { IconEye, IconEyeOff, IconUserSearch } from "@tabler/icons-react";
 import Konva from "konva";
 import { useEffect, useMemo, useRef } from "react";
 import { Layer, Shape } from "react-konva";
 import { brushCells, LIMITS, type FogRect, type FogState, type GridPos, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
+import { playerLabel } from "../format";
+import { viewAs } from "../viewAs";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { buildMask, FOG_TILE, fogTexture, type MaskArea } from "./fogRender";
@@ -161,6 +163,30 @@ export function FogLayer({ fog, sight, grid, gm, draft }: { fog: FogState; sight
   );
 }
 
+/** *Ver como jogador* junto da névoa (B-84): é aqui que se quer conferir o que eles veem. */
+function ViewAsMenu() {
+  const t = useT();
+  const state = useApp((s) => s.state);
+  const players = (state?.players ?? []).filter((player) => player.role === "player");
+  if (!state || players.length === 0) return null;
+  return (
+    <Menu position="top" withinPortal>
+      <Menu.Target>
+        <Button size="compact-xs" variant="default" leftSection={<IconUserSearch size={12} />}>
+          {t("viewAs.pick")}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {players.map((player) => (
+          <Menu.Item key={player.id} onClick={() => viewAs(player.id)}>
+            {playerLabel(state, player.id)}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
 /** Opções da ferramenta Névoa (mestre): ligar, revelar ou cobrir, pincel ou retângulo, revelar o mapa e cobrir tudo. */
 export function FogOptions({ fog, onRevealMap }: { fog: FogState; onRevealMap: (() => void) | null }) {
   const t = useT();
@@ -248,6 +274,7 @@ export function FogOptions({ fog, onRevealMap }: { fog: FogState; onRevealMap: (
           {t(!fog.enabled ? "fog.hintOff" : fogShape === "room" ? "fog.hintRoom" : "fog.hint")}
         </Text>
         <Group gap={4} wrap="nowrap">
+          <ViewAsMenu />
           <Tooltip label={t(onRevealMap ? "fog.revealMapTip" : "fog.revealMapNoImage")}>
             <Button
               size="compact-xs"

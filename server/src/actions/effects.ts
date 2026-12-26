@@ -13,12 +13,14 @@ import {
   type GridPos,
   type MapEffect,
 } from "@rpg/shared";
-import { allCombatants, byId, removeFromOrder } from "../combat";
+import { allCombatants, byId } from "../combat";
 import { normalizeExpression } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt, requireString, validArea } from "../validate";
+import { effectSeenByPlayers, seenByPlayers } from "../view";
 import { logSystem, whoIs } from "./dice";
 import { requireTurnFor } from "./rules";
+import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame } from "./frameRule";
 import { warnOnEffectMove } from "./hazards";
@@ -36,7 +38,7 @@ export function isConcentration(name: string): boolean {
 export function endConcentration(store: Store, casterId: string) {
   const { game } = store;
   const { battle } = game;
-  const caster = byId(store, casterId)?.name;
+  const caster = byId(store, casterId);
 
   const summons = allCombatants(store).filter((c) => c.summonConcentration && c.summonerId === casterId);
   for (const s of summons) dismissSummon(store, s, caster, "concentration");
@@ -60,20 +62,30 @@ export function effectLabel(e: Pick<EffectState, "name" | "preset">): string {
   return e.name || EFFECT_PRESETS[e.preset].label;
 }
 
-function finish(store: Store, e: MapEffect, caster: string | undefined, reason: EndReason) {
+/**
+ * Quem lê o aviso de que algo acabou: o que os jogadores não veem só avisa o mestre; o que eles veem avisa a mesa, sem
+ * o nome do conjurador se ele não está à vista. O que é de um aliado avisa sempre (o jogador sabe o que conjurou).
+ */
+function noticeOf(store: Store, seen: boolean, caster: Combatant | undefined): { casterName?: string; hidden: boolean } {
+  const hidden = !seen && caster?.type !== "ally";
+  return { hidden, ...(caster && (hidden || seenByPlayers(store, caster)) && { casterName: caster.name }) };
+}
+
+function finish(store: Store, e: MapEffect, conjurer: Combatant | undefined, reason: EndReason) {
   const before = e.revertTo;
+  const { casterName: caster, hidden } = noticeOf(store, effectSeenByPlayers(store, e), conjurer);
   const base = (caster ? "{effect} de {caster} acabou" : "{effect} acabou") + (reason === "concentration" ? " (concentração perdida)" : "");
   const params = { effect: effectLabel(e), ...(caster && { caster }) };
   if (!before) {
     store.game.battle.effects = store.game.battle.effects.filter((x) => x !== e);
-    logSystem(store, `${base}.`, params);
+    logSystem(store, `${base}.`, params, hidden);
     return;
   }
   delete e.revertTo;
   // O estado de antes pode não ter dano (Lago → Água eletrificada → Lago).
   delete e.damage;
   Object.assign(e, before);
-  logSystem(store, `${base}; voltou a ser {before}.`, { ...params, before: effectLabel(before) });
+  logSystem(store, `${base}; voltou a ser {before}.`, { ...params, before: effectLabel(before) }, hidden);
 }
 
 /** Concentração: o conjurador ganha a condição (o vínculo só funciona se ela existir). */
@@ -83,16 +95,18 @@ export function ensureConcentration(caster: Combatant) {
 }
 
 /** Conjurado sai de vez (concentração, duração): sem "Desfazer", com aviso no log. */
-function dismissSummon(store: Store, s: Combatant, caster: string | undefined, reason: EndReason) {
+function dismissSummon(store: Store, s: Combatant, conjurer: Combatant | undefined, reason: EndReason) {
   const { game } = store;
+  const { casterName: caster, hidden } = noticeOf(store, seenByPlayers(store, s), conjurer);
   const { battle } = game;
   game.allies = game.allies.filter((c) => c.id !== s.id);
   battle.mobs = battle.mobs.filter((c) => c.id !== s.id);
   battle.npcs = battle.npcs.filter((c) => c.id !== s.id);
-  removeFromOrder(store, s.id);
+  leaveOrder(store, s);
+  releaseFollowers(store, s.id);
   endConcentration(store, s.id);
   const why = reason === "concentration" ? "(concentração perdida)" : "(duração acabou)";
-  logSystem(store, caster ? `{name} de {caster} sumiu ${why}.` : `{name} sumiu ${why}.`, { name: s.name, ...(caster && { caster }) });
+  logSystem(store, caster ? `{name} de {caster} sumiu ${why}.` : `{name} sumiu ${why}.`, { name: s.name, ...(caster && { caster }) }, hidden);
 }
 
 /** Desconta 1 round dos efeitos que passam no filtro; os que chegam a 0 somem com aviso. */
@@ -105,7 +119,7 @@ function tick(store: Store, which: (e: MapEffect) => boolean) {
     if (e.rounds <= 0) expired.push(e);
   }
   for (const e of expired) {
-    const caster = e.casterId ? byId(store, e.casterId)?.name : undefined;
+    const caster = e.casterId ? byId(store, e.casterId) : undefined;
     finish(store, e, caster, "duration");
   }
 }
@@ -113,7 +127,7 @@ function tick(store: Store, which: (e: MapEffect) => boolean) {
 /** Início do turno de um combatente: contam os efeitos e os conjurados (E21) com duração que ele conjurou. */
 export function tickCasterEffects(store: Store, casterId: string) {
   tick(store, (e) => e.casterId === casterId);
-  const caster = byId(store, casterId)?.name;
+  const caster = byId(store, casterId);
   for (const s of allCombatants(store)) {
     if (s.summonerId !== casterId || s.summonRounds === undefined) continue;
     s.summonRounds--;
@@ -147,9 +161,20 @@ export function moveFollowers(store: Store, c: Combatant, from: GridPos | null, 
   }
 }
 
-/** Round novo: contam os efeitos sem conjurador (do ambiente, postos pelo mestre). */
+/**
+ * Quem saiu da batalha solta os efeitos presos a ele, que ficam onde estão (também nas cenas guardadas: o aliado vai de
+ * uma a outra). Devolve os ids, para o "Desfazer" prender de novo.
+ */
+export function releaseFollowers(store: Store, id: string): string[] {
+  const { battle, scenes } = store.game;
+  const followers = [battle, ...scenes.flatMap((scene) => scene.stored ?? [])].flatMap((place) => place.effects.filter((e) => e.followId === id));
+  for (const e of followers) delete e.followId;
+  return followers.map((e) => e.id);
+}
+
+/** Round novo: contam os efeitos sem conjurador: os do ambiente, postos pelo mestre, e os de quem já saiu da batalha. */
 export function tickRoundEffects(store: Store) {
-  tick(store, (e) => e.casterId === null);
+  tick(store, (e) => e.casterId === null || !byId(store, e.casterId));
 }
 
 /** Casas de uma pincelada: pares inteiros dentro do mapa, sem passar do limite. */
@@ -328,7 +353,9 @@ export const effectHandlers: HandlerMap = {
     } else {
       delete e.revertTo;
     }
-    Object.assign(e, fields, { ownerId: player.id });
+    // Efeito do mestre continua dele: o jogador muda o que ele é, mas não passa a mover, desligar nem tirar (B-84).
+    const keepsGm = player.role !== "gm" && store.players.get(e.ownerId)?.role !== "player";
+    Object.assign(e, fields, !keepsGm && { ownerId: player.id });
     setDamage(e, damage);
     logSystem(store, "{who} transformou {from} em {to}.", { who: whoIs(store, player), from: effectLabel(before), to: effectLabel(e) });
     const caster = fields.casterId ? byId(store, fields.casterId) : undefined;

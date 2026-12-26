@@ -14,7 +14,7 @@ import { placeUnit } from "../map/world/worldSheet";
 import type { PaintedNames, WorldBox } from "../map/world/WorldImages";
 import { showPointer, WorldPins } from "../map/world/WorldPins";
 import { openSceneGenFrom } from "./sceneGenStore";
-import { bornHidden, WorldItemCard } from "./WorldItemCard";
+import { bornHidden, WorldItemCard, withScene, type ScenePlaced } from "./WorldItemCard";
 import { pickWorldItem, pickWorldTool, useWorldMapOpen, type WorldTool } from "./worldMapStore";
 import { WorldViewer } from "./WorldViewer";
 
@@ -80,13 +80,14 @@ export function WorldEditor({ world, entry, width, height, compact, gm, covered 
       edit.commit(moved({ list: "pins", item: party }, at, world.size));
       return pickWorldItem(party.id);
     }
-    const hidden = bornHidden() ? { hidden: true as const } : {};
+    const list = tool === "label" ? "labels" : tool === "place" ? "places" : "pins";
+    const hidden = bornHidden(list) ? { hidden: true as const } : {};
     pickWorldTool(null);
     const id = await edit.add(
       tool === "label"
-        ? { list: "labels", item: { ...at, kind: labelKindAt(world, at), size: "normal", text: t("worldMap.new.label"), fixed: true } }
+        ? { list: "labels", item: { ...at, ...hidden, kind: labelKindAt(world, at), size: "normal", text: t("worldMap.new.label"), fixed: true } }
         : tool === "place"
-          ? { list: "places", item: { ...at, symbol: "village", text: t("worldMap.new.place"), seed: Math.floor(Math.random() * 1e9), fixed: true } }
+          ? { list: "places", item: { ...at, ...hidden, symbol: "village", text: t("worldMap.new.place"), seed: Math.floor(Math.random() * 1e9), fixed: true } }
           : tool === "party"
             ? { list: "pins", item: { ...at, ...hidden, icon: "party", text: t("worldMap.new.party") } }
             : marking
@@ -97,13 +98,13 @@ export function WorldEditor({ world, entry, width, height, compact, gm, covered 
     if (id) pickWorldItem(id, true);
   }
 
-  /** *Gerar cena* com o tipo que combina com o ponto; criada, um marcador (novo ou este) leva a ela. */
-  function makeScene(pin: WorldPin | null, spot: { x: number; y: number }) {
+  /** *Gerar cena* com o tipo que combina com o ponto; criada, um marcador novo, ou este marcador ou cidade, leva a ela. */
+  function makeScene(from: ScenePlaced | null, spot: { x: number; y: number }) {
     openSceneGenFrom({
       kind: sceneKindAt(world, edit.places, spot),
       created: async (scene) => {
         const now = latest.current;
-        if (pin) now.commit({ list: "pins", item: { ...pin, sceneId: scene.id } });
+        if (from) now.commit(withScene(from, scene.id));
         else await now.add({ list: "pins", item: { ...spot, hidden: true, icon: SCENE_ICON[scene.kind] ?? "battle", text: scene.name, sceneId: scene.id } });
         pickWorldTool(null);
       },
@@ -199,7 +200,7 @@ export function WorldEditor({ world, entry, width, height, compact, gm, covered 
           onLive={edit.setLive}
           onCommit={edit.commit}
           onRemove={() => remove(picked)}
-          onMakeScene={(pin) => makeScene(pin, pin)}
+          onMakeScene={(from) => makeScene(from, from.item)}
         />
       )}
     </>

@@ -108,10 +108,10 @@ describe("aplicar a cura", () => {
     assert.deepEqual(game().log.find((e) => e.id === logId)!.applied, [thorin, goblin]);
   });
 
-  it("recusa linha que não é cura, alvo fora da linha e rolagem que não existe", async () => {
+  it("recusa linha que não é cura nem dano, alvo fora da linha e rolagem que não existe", async () => {
     const { ana, thorin, lia } = await setup();
-    const [damageId] = idsOf(await act(ana, "dice:roll", { expr: "1d2+3", kind: "damage", targetIds: [thorin] }));
-    assert.match(errorOf(await act(ana, "roll:apply", { logId: damageId, targetId: thorin })), /Só dá para aplicar uma cura/);
+    const [attackId] = idsOf(await act(ana, "dice:roll", { expr: "1d20", kind: "attack", targetIds: [thorin] }));
+    assert.match(errorOf(await act(ana, "roll:apply", { logId: attackId, targetId: thorin })), /Só dá para aplicar cura ou dano/);
     const [healId] = idsOf(await act(ana, "dice:roll", { expr: "1d2+3", kind: "heal", targetIds: [lia] }));
     assert.match(errorOf(await act(ana, "roll:apply", { logId: healId, targetId: thorin })), /não foi alvo/);
     assert.match(errorOf(await act(ana, "roll:apply", { logId: "nao-existe", targetId: thorin })), /Rolagem não encontrada/);

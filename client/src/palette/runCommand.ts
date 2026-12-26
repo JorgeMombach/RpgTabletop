@@ -1,6 +1,6 @@
 import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type JournalEntry, type WeatherId } from "@rpg/shared";
 import { act } from "../actions";
-import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from "../commands";
+import { confirmEndCombat, confirmRerollAll, removeCombatant, removeFallen, saveAndTell, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
@@ -12,13 +12,14 @@ import { openWorldMap } from "../components/worldMapStore";
 import { openJournal } from "../components/JournalWindow";
 import { openSettings } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
-import { allCombatants, currentGroup } from "../format";
+import { allCombatants, currentGroup, isDown } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
-import { toast } from "../notify";
-import { saveSessionFile } from "../sessionFile";
-import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume } from "../store";
+import { canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
+import { goToLog } from "../logSight";
+import { sheetForms } from "../unsavedForms";
+import { leaveForms } from "../useUnsaved";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { gameNames, type NameTarget } from "./gameNames";
 import { useMapBridge } from "./mapBridge";
@@ -62,6 +63,13 @@ function goToPanel(def: CommandDef, gm: boolean) {
   else flashPanel(def.panel.anchor);
 }
 
+/** A busca funciona por cima da ficha: ir para a de outro fecha a que está aberta, então pergunta antes se há algo não salvo. */
+async function goToSheet(id: string, tab?: SheetTab) {
+  const { sheetId } = useApp.getState();
+  if (sheetId && sheetId !== id && !(await leaveForms(sheetForms))) return;
+  openSheet(id, tab);
+}
+
 /**
  * O que cada comando faz. `null` = só aparece na ajuda de atalhos (gesto). O tipo exige uma entrada para cada ficha
  * de `commandList.ts`: ficha sem execução não compila.
@@ -88,7 +96,10 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     when: (ctx) => editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally"),
     run: ({ selected }) => selected && void removeCombatant(selected),
   },
-  "token.sheet": { when: ({ selected }) => !!selected, run: ({ selected }) => selected && openSheet(selected.id) },
+  "token.sheet": {
+    when: ({ state, selected }) => !!selected && canOpenSheet(state, selected.id),
+    run: ({ selected }) => selected && void goToSheet(selected.id),
+  },
   "token.deselect": { when: ({ selected }) => !!selected, run: () => select(null) },
 
   "tool.move": { run: () => setTool("move") },
@@ -136,6 +147,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "combat.end": { when: inCombat, run: () => void confirmEndCombat() },
   "combat.reroll": { when: inCombat, run: () => void confirmRerollAll(false) },
   "combat.rollMobs": { when: (ctx) => !inCombat(ctx), run: () => void act("init:rollMobs", {}) },
+  "combat.clearFallen": { when: ({ state }) => state.battle.mobs.some(isDown), run: () => void removeFallen() },
   "combat.pass": {
     when: ({ state, gm }) => !gm && currentGroup(state).some((combatant) => combatant.ownerId === state.self.id),
     run: () => void act("combat:pass", {}),
@@ -151,10 +163,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
   "general.save": {
-    run: () =>
-      void saveSessionFile()
-        .then((saved) => saved && toast({ kind: "success", text: t("session.saved") }))
-        .catch((err: Error) => toast({ kind: "error", text: err.message })),
+    run: () => void saveAndTell(),
   },
   "general.modePrepare": { when: () => currentGmMode() !== "prepare", run: () => setGmMode("prepare") },
   "general.modePlay": { when: () => currentGmMode() !== "play", run: () => setGmMode("play") },
@@ -187,6 +196,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "panel.session": { run: ({ gm }) => goToPanel(commandById("panel.session"), gm) },
   "panel.invite": { when: ({ state }) => !!state.host, run: ({ gm }) => goToPanel(commandById("panel.invite"), gm) },
   "panel.selected": { run: ({ gm }) => goToPanel(commandById("panel.selected"), gm) },
+  "panel.log": { run: () => goToLog() },
   "panel.dice": { run: ({ gm }) => goToPanel(commandById("panel.dice"), gm) },
 };
 
@@ -207,6 +217,8 @@ export interface PaletteItem {
   group: MessageKey;
   /** Texto apagado ao lado do nome: de quem é o item, a magia ou o efeito. */
   detail?: string;
+  /** Outras palavras que também acham o comando (não aparecem). */
+  words?: string;
   keys?: readonly KeyPart[];
   /** Liga/desliga: o estado de agora. */
   on?: boolean;
@@ -236,6 +248,7 @@ export function availableCommands(ctx: CommandContext): PaletteItem[] {
         key: def.id,
         label: t(def.label),
         group: GROUP_LABEL[def.group],
+        words: "words" in def ? t(def.words) : undefined,
         keys: "keys" in def ? def.keys : undefined,
         on: runner.on?.(ctx),
         run: () => runner.run(ctx),
@@ -271,7 +284,7 @@ function goToName(target: NameTarget) {
       return void openJournal(target.id);
     case "sheet":
       showMobileTab("sheet");
-      return openSheet(target.id, target.tab);
+      return void goToSheet(target.id, target.tab);
   }
 }
 

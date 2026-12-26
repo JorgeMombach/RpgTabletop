@@ -58,22 +58,28 @@ const symbolName = (symbol: WorldSymbol): MessageKey => `worldMap.symbol.${symbo
 const iconName = (icon: WorldPinIcon): MessageKey => `worldMap.icon.${icon}`;
 const CHOICE_ICONS = WORLD_PIN_ICONS.filter((icon) => icon !== "party");
 
-/** Marcador novo repete a última escolha de *Quem vê*; o primeiro de todos nasce só do mestre. */
-const SEEN_BY_KEY = "world.pinSeenBy";
-export function bornHidden(): boolean {
+/** Marcador, cidade e nome novos repetem a última escolha de *Quem vê* da própria lista; o primeiro de todos nasce só do mestre. */
+const SEEN_BY_KEYS: Record<Placed["list"], string> = { pins: "world.pinSeenBy", places: "world.placeSeenBy", labels: "world.labelSeenBy" };
+export function bornHidden(list: Placed["list"]): boolean {
   try {
-    return localStorage.getItem(SEEN_BY_KEY) !== "all";
+    return localStorage.getItem(SEEN_BY_KEYS[list]) !== "all";
   } catch {
     return true;
   }
 }
-function rememberSeenBy(hidden: boolean) {
+function rememberSeenBy(list: Placed["list"], hidden: boolean) {
   try {
-    localStorage.setItem(SEEN_BY_KEY, hidden ? "me" : "all");
+    localStorage.setItem(SEEN_BY_KEYS[list], hidden ? "me" : "all");
   } catch {
     // Sem armazenamento (janela anônima): o próximo nasce só do mestre.
   }
 }
+
+/** O que pode levar a uma cena: marcador ou cidade. */
+export type ScenePlaced = Extract<Placed, { list: "pins" | "places" }>;
+
+export const withScene = (from: ScenePlaced, sceneId: string | undefined): ScenePlaced =>
+  from.list === "pins" ? { list: "pins", item: { ...from.item, sceneId } } : { list: "places", item: { ...from.item, sceneId } };
 
 interface WorldItemCardProps {
   placed: Placed;
@@ -86,7 +92,7 @@ interface WorldItemCardProps {
   onLive: (placed: Placed) => void;
   onCommit: (placed: Placed, merge?: string) => void;
   onRemove: () => void;
-  onMakeScene: (pin: WorldPin) => void;
+  onMakeScene: (from: ScenePlaced) => void;
 }
 
 /** Cartão do nome, lugar ou marcador escolhido: o mestre muda; o jogador lê. */
@@ -133,12 +139,13 @@ function EditFields(props: FieldsProps) {
   const hidden = placed.item.hidden === true;
   return (
     <>
-      {placed.list === "pins" && <GoToScene sceneId={placed.item.sceneId} />}
+      {placed.list !== "labels" && <GoToScene sceneId={placed.item.sceneId} />}
       <NameField {...props} />
       {placed.list === "labels" && <LabelFields {...props} label={placed.item} />}
       {placed.list === "places" && (
         <SymbolGrid place={placed.item} style={style} onPick={(symbol) => onCommit({ list: "places", item: { ...placed.item, symbol } })} />
       )}
+      {placed.list === "places" && <SceneFields from={placed} onCommit={onCommit} onMakeScene={props.onMakeScene} />}
       {placed.list === "pins" && <PinFields {...props} pin={placed.item} />}
       <div>
         <Text size="sm" fw={500} mb={4}>
@@ -150,7 +157,7 @@ function EditFields(props: FieldsProps) {
           value={hidden ? "me" : "all"}
           onChange={(value) => {
             const change = { hidden: value === "me" ? (true as const) : undefined };
-            if (placed.list === "pins") rememberSeenBy(value === "me");
+            rememberSeenBy(placed.list, value === "me");
             onCommit(withChange(placed, change));
           }}
           data={[
@@ -367,12 +374,35 @@ function GoToScene({ sceneId }: { sceneId: string | undefined }) {
   );
 }
 
-function PinFields({ pin, onCommit, onMakeScene }: FieldsProps & { pin: WorldPin }) {
+/** *Leva à cena*, no marcador e na cidade (B-84): escolher a cena ou gerar uma. Cena apagada depois: fica sem a ligação. */
+function SceneFields({ from, onCommit, onMakeScene }: { from: ScenePlaced } & Pick<FieldsProps, "onCommit" | "onMakeScene">) {
   const t = useT();
   const scenes = useApp((s) => s.state?.scenes);
+  const scene = scenes?.find(({ id }) => id === from.item.sceneId);
+  return (
+    <>
+      <Select
+        label={t("worldMap.scene")}
+        placeholder={t("worldMap.none")}
+        clearable
+        searchable
+        data={(scenes ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+        value={scene?.id ?? null}
+        onChange={(sceneId) => onCommit(withScene(from, sceneId ?? undefined))}
+      />
+      {!scene && (
+        <Button variant="default" leftSection={<IconSwords size={14} />} onClick={() => onMakeScene(from)}>
+          {t("worldMap.makeScene")}
+        </Button>
+      )}
+    </>
+  );
+}
+
+function PinFields({ pin, onCommit, onMakeScene }: FieldsProps & { pin: WorldPin }) {
+  const t = useT();
   const journal = useApp((s) => s.journal);
-  // cena ou entrada apagada depois: o marcador fica, sem a ligação
-  const scene = scenes?.find(({ id }) => id === pin.sceneId);
+  // entrada apagada depois: o marcador fica, sem a ligação
   const entry = journal.find(({ id }) => id === pin.journalId);
   const change = (changes: Partial<WorldPin>) => onCommit({ list: "pins", item: { ...pin, ...changes } });
 
@@ -412,20 +442,7 @@ function PinFields({ pin, onCommit, onMakeScene }: FieldsProps & { pin: WorldPin
           </Button>
         )}
       </FileButton>
-      <Select
-        label={t("worldMap.scene")}
-        placeholder={t("worldMap.none")}
-        clearable
-        searchable
-        data={(scenes ?? []).map(({ id, name }) => ({ value: id, label: name }))}
-        value={scene?.id ?? null}
-        onChange={(sceneId) => change({ sceneId: sceneId ?? undefined })}
-      />
-      {!scene && (
-        <Button variant="default" leftSection={<IconSwords size={14} />} onClick={() => onMakeScene(pin)}>
-          {t("worldMap.makeScene")}
-        </Button>
-      )}
+      <SceneFields from={{ list: "pins", item: pin }} onCommit={onCommit} onMakeScene={onMakeScene} />
       <Select
         label={t("worldMap.journal")}
         description={t("worldMap.journalHint")}

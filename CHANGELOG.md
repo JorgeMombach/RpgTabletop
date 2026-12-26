@@ -6,6 +6,121 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.22.0] - 2026-12-26
+
+### Adicionado
+
+- O mestre pode tirar da lista *Na sessão* quem já saiu; o personagem fica na mesa.
+- No sussurro a outro jogador, a tela avisa que o mestre também lê.
+- Tocha do mapa: *Apagar a chama* e *Acender* no menu do botão direito.
+- Cidade ou lugar do mapa do mundo pode levar a uma cena, como o marcador.
+- Porta e janela com um clique na parede.
+- *Ver como jogador* também nas opções da *Névoa*.
+- Botão de salvar no topo, com um ponto quando há algo não salvo.
+- *Criar e abrir* na cena nova, *Gerar* no painel *Cenas* e *Trocar ou gerar cena* em *Jogar* › *Cena*.
+- Convite sem endereço detectado: digite o do computador e copie o link dos jogadores; atalhos para convidar em *Na sessão* e no menu do nome.
+- Rascunho do diário e do personagem novo volta depois de recarregar a página.
+- O tutorial oferece a trilha seguinte ao terminar uma.
+- Editar um recurso da ficha, sem apagar e criar de novo.
+- *Passar para outro jogador* troca os personagens quando os dois já têm um.
+- Botão *Chat e log* no painel *Dados*, e aviso de mensagem quando o log está fora da vista.
+- Celular: a mira leva ao mapa, mostra quem está marcado e volta aos dados num toque.
+- *Aplicar* no log também para dano com alvo: tira o total da vida, uma vez por alvo.
+- Botão para desfazer a última mudança de vida.
+- *Remover abatidos* na Iniciativa e na busca Ctrl+K, com um *Desfazer* só.
+- Jogador com invocações rola todas as iniciativas num clique.
+- Baú: *Armas dos abatidos* preenche com os ataques dos mobs derrotados.
+- Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
+
+### Alterado
+
+- **Celular mais leve:** no telefone, o mapa para de desenhar enquanto você está em *Ficha*, *Dados* ou *Combate*, e a qualidade *Automática* usa menos pixels, para o aparelho esquentar menos. Prefere o mapa mais nítido? Escolha *Nítida* em *Configurações*.
+- Voltar o turno e avançar de novo não desconta outra vez a duração de condições e efeitos.
+- O descanso longo tira a *Concentração* e os efeitos que dependiam dela.
+- Jogador que transforma um efeito do mestre não passa a controlá-lo.
+- Rolagem aberta de um inimigo que os jogadores não veem aparece para eles só como *Mestre*; o mestre vê a marca *nome só para você*.
+- Cidade e nome novos no mapa do mundo nascem *Só eu*.
+- O mestre vê o contorno das paredes e portas mesmo sob a névoa e à noite.
+- A alça de mover o efeito fica sempre à vista, e a dica explica como usá-la.
+- *Revelar o mapa* funciona também em cena sem imagem.
+- O relógio diz "Som: chuva" na pílula que liga o som.
+- Trocar o tipo de grid avisa que não tem como desfazer, e o *Desfazer* avisa quando não há nada a desfazer.
+- Miniaturas dos objetos mais claras, e a prévia da caverna e da masmorra mostra a água escura como na cena.
+- Salvar diz o nome do arquivo, e *Salvo às* continua depois de recarregar.
+- Lista de cenas: nome na linha inteira e botões sempre à vista.
+- A busca (Ctrl+K) acha chat, sussurro, idioma, regras e vila.
+- O tutorial do mestre pergunta antes de levar os jogadores para a cena de exemplo e não escurece o que pede para usar.
+- Pessoas com o mesmo nome aparecem com o personagem ao lado.
+- O jogador recebe aviso ao clicar numa porta trancada.
+- Resultado da rolagem aparece na frente da ficha aberta.
+- Celular: de quem é a vez ganhou uma linha própria, e os avisos não tampam mais a barra de abas.
+- Arrastar o personagem fora da vez, com a regra ligada, explica por que não anda.
+- Recarregar a página mantém quem estava selecionado e na mira.
+- Cada ficha reabre na última aba usada.
+- Setas nascem azuis, visíveis no piso de madeira.
+- Avisos dizem o dono quando há dois personagens de mesmo nome.
+- Cura rolada avisa na tela, com o botão *Aplicar*; quem cura outra pessoa fica sabendo que falta ela aplicar.
+- Pedido de rolagem aparece também como aviso, com atalho para os dados.
+- O painel *Dados* diz de quem é a vez quando você está rolando como outro, e a lista de ataques avisa que escolher já rola.
+- Personagem, mob e NPC novos nascem com uma cor que ninguém está usando.
+- Valor fora do limite de um campo numérico avisa que foi ajustado.
+- O cartão do bestiário mostra os ataques e se a criatura tem fases.
+- **Excluir um personagem avisa a mesa e fica no log**, com quem estava invocado; a confirmação também cita as invocações.
+- **O mapa se enquadra sozinho** ao entrar na mesa e a cada troca de cena, para o mestre e os jogadores. *Ajustar* também funciona em cena feita só com o grid.
+- ***Levar o grupo ao abrir* vale para qualquer cena**, também a recém-gerada, e continua marcado ao sair de *Preparar*.
+- ***Pôr no mapa* do catálogo põe mesmo:** crie os mobs e clique no mapa onde cada um fica.
+- **Mob abatido não recebe mais a vez** nem iniciativa em *Rolar mobs em campo*. Continua na lista até você remover; curado, volta a jogar.
+- **Cena gerada começa coberta pela névoa e pode ser criada sem abrir.** *Gerar cena* tem agora *Criar sem abrir*, que guarda a cena na lista sem os jogadores verem, e a opção *Começar coberta pela névoa*, já marcada. *Criar cena* virou *Criar e abrir*.
+- **Porta secreta aberta continua fechada para os jogadores** até o mestre revelar: eles não veem nem enxergam através dela.
+
+### Corrigido
+
+- Com o mapa parado, o app do mestre não fica mais redesenhando o chão sem parar por causa das amostras do *Construir*: menos trabalho para a placa de vídeo e menos gasto de bateria.
+- Arrastar um token (ou uma tocha) numa cena cheia não trava mais: numa cena pesada, de 32 para 60 quadros por segundo no notebook de teste (de 22 para 60 com tocha no token).
+- Setas e desenhos não acompanhavam o tamanho do grid em cena sem imagem.
+- Efeito de um conjurador que saiu da batalha nunca acabava.
+- Esc numa confirmação sobre o mapa do mundo podia fechar também o mapa.
+- "Suba a imagem" e "Aguardando o mestre" apareciam com a cena já construída.
+- Dois chefes iguais ficavam com o mesmo nome na fase 2.
+- Recarregar a página no meio de um tutorial continua a trilha de onde parou, em vez de prender a mesa na cena "Tutorial".
+- O chat não apaga mais o que se digita enquanto a mensagem anterior vai, quebra palavra comprida e avisa quando o texto passa do limite, em vez de cortar.
+- A dica de um botão some ao clicar: não cobre mais o menu que ele abriu.
+- A carta mostrada pelo mestre, já fechada, não reabre ao recarregar.
+- A janela de atalhos não tem mais barra de rolagem na horizontal, e o aviso *Primeira vez?* não cobre mais a mensagem de como começar.
+- Cancelar o *Salvar como* do navegador não conta mais como salvo (Chrome e Edge).
+- Lugar com nome comprido aparece no mapa do mundo.
+- Cenas geradas: camas com a cabeceira na parede, barris e caixotes fora da parede e das camas, e tapetes do salão separados. A mesma semente gera a mobília em outro lugar.
+- O nome sugerido para cena e mundo pula os que já existem.
+- **Efeito com o centro coberto pela névoa aparece pela borda à vista**, e cada um continua vendo os que criou. Quem desliga o próprio efeito consegue religar.
+- ***Colocar no mapa* do jogador entra perto do grupo**, e não no meio da tela.
+- **Esc com uma lista ou janela aberta não apaga mais a área** posta no mapa, e volta a fechar a *Névoa* depois de marcar uma caixa.
+- **O cone do jogador não sai mais de um inimigo selecionado**, e a dica diz de quem a área sai.
+- **Rolagem secreta aparece como "secreta" no cartão** do mestre, e a busca (Ctrl+K) só oferece abrir ficha que a pessoa pode abrir.
+- ***Apagar todas* (paredes, tochas e desenhos) avisa que não tem volta**, e o *Desfazer* não fica mais aceso à toa.
+- **Delete com uma ferramenta aberta não remove mais o token** escolhido antes.
+- **Arrastar a mesa escolhida leva a mesa,** e não a louça em cima dela.
+- **O piso de tábuas não some mais** com o mapa bem afastado.
+- **Remover ou ocultar quem está na vez passa a vez de verdade:** vira a rodada no fim da lista e desconta a condição de quem entra. *Desfazer* devolve a vez.
+- **O jogador da vez também recebe o *Pedir rolagem*.** A todos vale só para quem está conectado, e mudar as rolagens fora de combate avisa a mesa.
+- **Bônus e dano digitados não passam de uma criatura para outra**, e o segundo ataque com a mesma arma continua com o nome no log.
+- **Clique que cairia em outro botão é ignorado**, no clique duplo ou quando a tela muda embaixo do mouse. Iniciativa e reação não mostram mais erro no clique duplo.
+- **Vírgula nos campos de número não junta mais os dígitos.** `7,5` de dano tirava 75; agora vale 7, com aviso.
+- ***Cancelar* no aviso do mapa cancela.** O clique atravessava o botão e levava o grupo (ou o token, no celular) para trás dele.
+- **Resultado do baú legível**, e sem o dado quando as moedas dividem certo.
+- **Trocar de idioma muda o painel *Dados* na hora**, e *Cancelar* das confirmações sai no idioma da pessoa.
+- **O acerto da magia na ficha rola**, como o dos ataques. Também: textos do descanso longo, do diário vazio, da tabela de loot e da fórmula de cura errada.
+- **Porta secreta não aparece mais como um buraco na parede.** Para o jogador, a parede é inteira, com o mesmo desenho dos lados: não chove dentro da casa e a luz das tochas não sai por ali.
+- **O log não diz mais o nome de inimigo que o jogador não vê.** Na vez dele, o cabeçalho mostra só a rodada; avisos de condição, fase, efeito e invocação dele vão só para o mestre.
+- **Sessão salva com o efeito de um inimigo já removido abre de novo.** Antes, o arquivo era recusado ("conjurador de efeito não existe"); os que já foram salvos assim também voltam a abrir.
+- **Efeito preso a um inimigo escondido não o entrega mais.** Para o jogador, ele aparece como do ambiente, sem "anda com ?". Remover o inimigo solta o efeito, que volta a poder ser arrastado, e *Desfazer* prende de novo.
+- **Trocar de cena não mostra mais o mapa sem a névoa por um instante** na tela dos jogadores.
+- **Duas pessoas editando a mesma ficha, magia, ataque, item ou rolagem salva não perdem mais o que a outra salvou.** O app junta as duas edições. Se as duas mudaram o mesmo campo, ele mostra os dois valores e pergunta qual fica. A poção usada enquanto alguém edita o item também não volta mais.
+- **Diário aberto em duas janelas não perde mais texto.** As mudanças de uma aparecem na outra, menos no campo que você está escrevendo; se as duas mudaram o mesmo campo, o app pergunta qual fica. Liberar pelo olho da lista também não é mais desfeito ao salvar.
+- **Entrada do diário apagada em outra janela não leva mais o que você estava escrevendo.** O texto continua aberto, com um aviso, e dá para salvar como entrada nova.
+- **Fechar a ficha ou o baú com algo não salvo pergunta antes de descartar**, por *Fechar*, X, Esc, clique fora ou indo para outra ficha pela busca (Ctrl+K). Trocar de aba dentro da ficha também pergunta. Sem mudança, segue direto. Moeda digitada na ficha é gravada também ao fechar com Esc.
+- **Os avisos de *Limpar campo* e de *Apagar cena* listam tudo o que some** (também terreno, paredes, objetos, baús, efeitos, clima, névoa e, em *Limpar campo*, os conjurados) e dizem que não dá para desfazer.
+- **Trocar de rolagem salva durante a edição abre a rolagem clicada.** Antes, o formulário continuava com o texto da primeira e salvava por cima da segunda.
+
 ## [2.21.0] - 2026-12-24
 
 ### Corrigido
@@ -679,7 +794,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...HEAD
+[2.22.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.18.1...v2.19.0

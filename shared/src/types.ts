@@ -479,13 +479,18 @@ export interface LogEntry {
    * O log mostra "Personagem (autor)" (E26); o autor do mestre é sempre "Mestre".
    */
   as?: string;
+  /** Só o mestre recebe: rolagem aberta de quem os jogadores não viam na hora; para eles, chega sem o nome (B-84). */
+  unseen?: true;
   /** Cor de quem rolou (token do combatente), usada nos dados 3D (E22); ausente = bronze do mestre. */
   color?: string;
   kind?: RollKind;
   /** Dano de crítico (dados dobrados). */
   crit?: boolean;
-  /** Turno do combate em que a rolagem aconteceu, para o log agrupar. */
-  turn?: { seq: number; round: number; name: string };
+  /**
+   * Turno do combate em que a rolagem aconteceu, para o log agrupar. `name` vazio = o jogador não via quem estava na
+   * vez. `seenName` (só o mestre recebe): o nome como os jogadores o viam na hora, quando é outro.
+   */
+  turn?: { seq: number; round: number; name: string; seenName?: string };
   /**
    * Aviso automático com valores: o modelo em português (`{nome}` no lugar dos valores) e os valores,
    * para cada um ler no próprio idioma. Sem eles, o modelo é o próprio `text` (ou é texto de alguém).
@@ -703,6 +708,8 @@ export interface MapTorch {
   color?: MapTorchColor;
   /** Só na arandela: para onde ela aponta, saindo da parede (graus, 0 = direita, 90 = baixo). */
   facing?: number;
+  /** Apagada: fica no lugar, sem chama nem luz, até o mestre acender de novo. */
+  out?: true;
 }
 
 /** Desenhos de baú que o mestre escolhe: arca de madeira, baú de ferro ou arca ornamentada. */

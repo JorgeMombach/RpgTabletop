@@ -1,5 +1,5 @@
-import { ActionIcon, Group, Select, TextInput, Tooltip } from "@mantine/core";
-import { IconSend } from "@tabler/icons-react";
+import { ActionIcon, Group, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
+import { IconLock, IconSend } from "@tabler/icons-react";
 import { LIMITS } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
@@ -19,7 +19,8 @@ export function ChatBar() {
   const allies = useApp((s) => s.state?.allies);
   const [to, setTo] = useState(ALL);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
+  // Texto colado além do limite não é cortado em silêncio: diz quanto passou e só envia depois de encurtar.
+  const excess = text.trim().length - LIMITS.chatLength;
   if (!self || !players) return null;
   const gm = self.role === "gm";
 
@@ -30,25 +31,30 @@ export function ChatBar() {
       const char = allies?.find((ally) => ally.ownerId === player.id && !ally.summonerId);
       return { value: player.id, label: char && char.name !== player.name ? `${player.name} (${char.name})` : player.name };
     });
-  const data = [{ value: ALL, label: t("chat.all") }, ...(gm ? [] : [{ value: "gm", label: t("chat.toGm") }]), ...others];
+  const everyone = [{ value: ALL, label: t("chat.all") }];
+  const whispers = [...(gm ? [] : [{ value: "gm", label: t("chat.toGm") }]), ...others];
+  const data = [...everyone, ...whispers];
   // O jogador escolhido saiu da sessão: volta para todos.
   const target = data.some((d) => d.value === to) ? to : ALL;
 
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim() || sending) return;
-    setSending(true);
+    if (!text.trim() || excess > 0) return;
+    // O campo esvazia já: o que se digita enquanto a mensagem vai é da próxima (B-84). Recusada, ela volta para o campo.
+    setText("");
     const res = await act("chat:send", { text, ...(target !== ALL && { to: target }) });
-    setSending(false);
-    if (res.ok) setText("");
+    if (!res.ok) setText((typed) => (typed ? `${text} ${typed}` : text));
   }
 
-  return (
+  const bar = (
     <Group component="form" gap={4} wrap="nowrap" onSubmit={send}>
       <Select
         size="xs"
         w={118}
-        data={data}
+        // Escolher alguém é sussurrar: o grupo e o cadeado dizem isso (B-84).
+        data={whispers.length > 0 ? [...everyone, { group: t("chat.whisperGroup"), items: whispers }] : everyone}
+        leftSection={target === ALL ? undefined : <IconLock size={12} />}
+        title={target === ALL ? undefined : t("chat.whisperGroup")}
         value={target}
         onChange={(v) => v && setTo(v)}
         allowDeselect={false}
@@ -59,18 +65,28 @@ export function ChatBar() {
         size="xs"
         style={{ flex: 1, minWidth: 0 }}
         value={text}
-        maxLength={LIMITS.chatLength}
+        error={excess > 0 && t("chat.tooLong", { n: excess, max: LIMITS.chatLength })}
         onChange={(e) => setText(e.currentTarget.value)}
         placeholder={t(target === ALL ? "chat.placeholder" : "chat.whisperPlaceholder")}
         aria-label={t("chat.message")}
         rightSection={
           <Tooltip label={t("chat.send")}>
-            <ActionIcon type="submit" size="sm" variant="subtle" loading={sending} disabled={!text.trim()} aria-label={t("chat.send")}>
+            <ActionIcon type="submit" size="sm" variant="subtle" disabled={!text.trim() || excess > 0} aria-label={t("chat.send")}>
               <IconSend size={14} />
             </ActionIcon>
           </Tooltip>
         }
       />
     </Group>
+  );
+  // Sussurro entre jogadores: quem escreve sabe que o mestre também recebe (B-84).
+  if (gm || target === ALL || target === "gm") return bar;
+  return (
+    <Stack gap={2}>
+      {bar}
+      <Text size="xs" c="dimmed">
+        {t("chat.gmReads")}
+      </Text>
+    </Stack>
   );
 }

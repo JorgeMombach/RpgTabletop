@@ -184,7 +184,8 @@ export function drawNames(
     const [right] = onSheet(world.cols, 0);
     const inside = right - left > reach * 2 ? Math.max(left + reach, Math.min(right - reach, x)) : x;
     const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
-    const line = arc([inside, y], half, sag).map(([lineX, lineY]): Spot => [
+    // nome comprido alarga a linha: com o comprimento fixo, ele sumia em qualquer zoom (B-84)
+    const line = arc([inside, y], Math.max(half, reach), sag).map(([lineX, lineY]): Spot => [
       inside + (lineX - inside) * cos - (lineY - y) * sin,
       y + (lineX - inside) * sin + (lineY - y) * cos,
     ]);

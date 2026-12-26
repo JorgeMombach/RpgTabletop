@@ -14,7 +14,7 @@ import { allCombatants } from "../combat";
 import { roll } from "../dice";
 import type { Store } from "../store";
 import { fail, requireInt, requireString } from "../validate";
-import { changeHp, editable } from "./combatants";
+import { calledIn, changeHp, editable } from "./combatants";
 import { logRoll, logSystem } from "./dice";
 import { effectLabel } from "./effects";
 import type { HandlerMap } from "./types";
@@ -121,10 +121,10 @@ export const hazardHandlers: HandlerMap = {
       ];
       logRoll(store, player, result, { label, as: c.name, hidden, color: c.color, subjectId: c.id });
       damage = half ? Math.floor(result.total / 2) : result.total;
-      if (half) logSystem(store, "{name} tomou {n} de dano de {effect}.", { name: c.name, n: damage, effect }, hidden);
+      if (half) logSystem(store, "{name} tomou {n} de dano de {effect}.", { name: calledIn(store, c), n: damage, effect }, hidden);
     } else {
       damage = typed;
-      logSystem(store, "{name} tomou {n} de dano de {effect}.", { name: c.name, n: damage, effect }, hidden);
+      logSystem(store, "{name} tomou {n} de dano de {effect}.", { name: calledIn(store, c), n: damage, effect }, hidden);
     }
     drop(store, warning);
     changeHp(store, c, -Math.max(0, damage));

@@ -2,7 +2,6 @@ import { paintFloor, type FloorChunks } from "../floor";
 import { snapSconce } from "../sconce";
 import { paintTerrain, type TerrainChunks } from "../terrain";
 import { PROP_DEFAULTS, type GridPos, type MapProp, type MapTorch, type PropKind, type Wall } from "../types";
-import { propClearance } from "../wallClearance";
 import { CellGrid } from "./grid";
 import { GroundGrid, groundRuns } from "./ground";
 import { ENTRANCE_ABOVE, ENTRANCE_SIDE, GEN_CAPS, type Level } from "./options";
@@ -223,7 +222,17 @@ function lightCorridors(
 /** Enfeites soltos pelo chão das salas e corredores. */
 const LOOSE_CLUTTER: readonly PropKind[] = ["bones", "rubble", "skeleton", "pottery", "coins", "barrelBroken", "crateBroken", "blood"];
 /** Enfeites encostados na parede. */
-const WALL_CLUTTER: readonly PropKind[] = ["shackles", "tapestry"];
+const WALL_CLUTTER = ["shackles", "tapestry"] as const satisfies readonly PropKind[];
+/**
+ * Como cada um encosta (no tamanho 1): `reach` = do centro até a ponta que toca a parede, `turn` = o giro a mais. O
+ * grilhão é desenhado com a argola à esquerda, e é ela que vai na parede; a tapeçaria caída pende um pouco de lado.
+ */
+const WALL_CLUTTER_FIT: Record<(typeof WALL_CLUTTER)[number], { reach: number; turn: number }> = {
+  shackles: { reach: 0.66, turn: 90 },
+  tapestry: { reach: 0.62, turn: 0 },
+};
+/** Do canto da sala até o meio do enfeite encostado (casas): a tapeçaria não entra na parede do lado. */
+const WALL_CORNER_GAP = 0.95;
 /** Enfeites a cada 10 casas de chão, por nível de *Enfeites*. */
 const CLUTTER_PER_TEN: readonly number[] = [0.5, 1, 2];
 
@@ -270,16 +279,17 @@ function decorateDungeon(
       if (random.chance(0.2)) {
         // Encostado: no meio de um lado, longe da parede só a folga do objeto.
         const kind = random.pick(WALL_CLUTTER);
-        const inset = propClearance(kind, PROP_DEFAULTS[kind].size * 1.15) + 0.05;
+        const { reach, turn } = WALL_CLUTTER_FIT[kind];
+        const inset = reach * PROP_DEFAULTS[kind].size * 1.15 + 0.05;
         const along = random.next();
         const sides = [
-          { col: room.col + 0.5 + along * (room.width - 1), row: room.row + inset, rotation: 0 },
-          { col: room.col + room.width - inset, row: room.row + 0.5 + along * (room.height - 1), rotation: 90 },
-          { col: room.col + 0.5 + along * (room.width - 1), row: room.row + room.height - inset, rotation: 180 },
-          { col: room.col + inset, row: room.row + 0.5 + along * (room.height - 1), rotation: 270 },
+          { col: room.col + WALL_CORNER_GAP + along * (room.width - 2 * WALL_CORNER_GAP), row: room.row + inset, rotation: 0 },
+          { col: room.col + room.width - inset, row: room.row + WALL_CORNER_GAP + along * (room.height - 2 * WALL_CORNER_GAP), rotation: 90 },
+          { col: room.col + WALL_CORNER_GAP + along * (room.width - 2 * WALL_CORNER_GAP), row: room.row + room.height - inset, rotation: 180 },
+          { col: room.col + inset, row: room.row + WALL_CORNER_GAP + along * (room.height - 2 * WALL_CORNER_GAP), rotation: 270 },
         ];
         const side = random.pick(sides);
-        if (place(kind, side.col, side.row, side.rotation)) done++;
+        if (place(kind, side.col, side.row, (side.rotation + turn) % 360)) done++;
       } else {
         const spot = randomSpot(room);
         if (place(random.pick(LOOSE_CLUTTER), spot.col, spot.row)) done++;

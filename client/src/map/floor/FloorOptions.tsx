@@ -7,7 +7,7 @@ import { confirmAction } from "../../confirm";
 import { useT, type MessageKey } from "../../i18n";
 import { useApp, type FloorBrush } from "../../store";
 import { GroundSwatch } from "../GroundSwatch";
-import { undo, useMapUndo } from "../mapHistory";
+import { forgetSteps, undo, useMapUndo } from "../mapHistory";
 import { FLOOR_FLAT_COLOR, FLOOR_LABEL, PLANK_MATERIALS } from "./floorArt";
 
 const MODE_HINT: Record<FloorBrush["mode"], MessageKey> = {
@@ -56,7 +56,7 @@ export const FloorOptions = memo(function FloorOptions() {
       confirmLabel: t("floor.clearConfirm"),
       danger: true,
     });
-    if (ok) await act("floor:clear", {});
+    if (ok) void act("floor:clear", {}).then((result) => result.ok && forgetSteps("floor"));
   }
 
   const sized = brush.mode === "brush" || brush.mode === "erase";
@@ -140,7 +140,7 @@ export const FloorOptions = memo(function FloorOptions() {
             {t("walls.undo")}
           </Button>
         </Tooltip>
-        <Button size="compact-xs" variant="default" color="red" disabled={!painted} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
+        <Button size="compact-xs" variant="subtle" color="red" disabled={!painted} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
           {t("floor.clear")}
         </Button>
       </Group>

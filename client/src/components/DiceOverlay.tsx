@@ -1,4 +1,4 @@
-import { Paper, Stack, Text } from "@mantine/core";
+import { Paper, Portal, Stack, Text } from "@mantine/core";
 import type { LogEntry } from "@rpg/shared";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { diceBox, fitBox, notationsFor, paintBox, setDiceVolume } from "../dice3d";
@@ -33,6 +33,7 @@ function reveal(ids: string[]) {
 export function DiceOverlay() {
   const log = useApp((s) => s.state?.log);
   const enabled = useApp((s) => s.diceAnim);
+  const sheetOpen = useApp((s) => s.sheetId !== null);
   const boxRef = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string> | null>(null);
   const queue = useRef<LogEntry[]>([]);
@@ -115,7 +116,14 @@ export function DiceOverlay() {
   return (
     <div className="dice-overlay" aria-hidden={!shown}>
       <div ref={boxRef} className="dice-overlay-box" />
-      {shown && <ResultBanner e={shown} />}
+      {shown && !sheetOpen && <ResultBanner e={shown} />}
+      {shown && sheetOpen && (
+        <Portal>
+          <div className="dice-overlay over-sheet">
+            <ResultBanner e={shown} />
+          </div>
+        </Portal>
+      )}
     </div>
   );
 }
@@ -148,6 +156,7 @@ function ResultBanner({ e }: { e: LogEntry }) {
             {r.expr}
             {r.mode !== "normal" && ` · ${r.mode === "adv" ? t("log.adv") : t("log.dis")}`}
             {e.hidden && ` · ${t("log.hidden")}`}
+            {e.secret && ` · ${t("log.secret")}`}
           </Text>
           {note && (
             <Text size="sm" fw={700} ff="heading" className="roll-note">

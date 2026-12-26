@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { conditionLabel, conditionName, fmtCondition } from "../format";
 import { useT } from "../i18n";
+import { useUnsaved } from "../useUnsaved";
 
 /** Condições do combatente. O app só anota: nenhum efeito é aplicado (ADR-06). */
 export function ConditionsSection({ c, editable }: { c: CombatantView; editable: boolean }) {
@@ -12,6 +13,8 @@ export function ConditionsSection({ c, editable }: { c: CombatantView; editable:
   const [name, setName] = useState("");
   const [rounds, setRounds] = useState<string | number>("");
   const [adding, setAdding] = useState(false);
+  // Recolhido, o texto fica guardado mas não aparece: não é o que a pessoa está escrevendo.
+  useUnsaved(adding ? { name, rounds } : { name: "", rounds: "" });
 
   async function add(e: FormEvent) {
     e.preventDefault();

@@ -89,10 +89,10 @@ A semente não aparece, como em *Gerar cena*. Tamanho único: o mundo tem sempre
 A semente dá o ponto de partida, e o mestre muda o resto (pedido do dono, 2026-12-23). Tudo se arrasta, se clica para mudar e tem *Desfazer*:
 
 - **Nomes:** renomear qualquer um, mudar tamanho e inclinação, apagar ou criar outro. O nome novo já nasce como mar, montanha ou região, conforme o ponto clicado.
-- **Cidades e lugares:** arrastar, renomear, criar e trocar o desenho. São dez: cidade, vila grande, vila, porto, fortaleza, torre, ruínas, templo, acampamento e mina.
+- **Cidades e lugares:** arrastar, renomear, criar e trocar o desenho. São dez: cidade, vila grande, vila, porto, fortaleza, torre, ruínas, templo, acampamento e mina. Podem levar a uma cena, como o marcador (B-84); o jogador não recebe essa ligação.
 - **Onde se edita:** na janela *Mapa do mundo*. Na cena do mundo, clicar num marcador abre a janela já com o cartão dele.
 - **Marcadores:** texto, um dos 22 ícones (os Tabler que a interface já usa) ou uma imagem do mestre, e a cena a que leva. O cartão tem *Ir para a cena*, que é a troca de cena de sempre, com as travas dela (não troca com combate aberto).
-- **Quem vê:** cada nome, lugar e marcador tem *Só eu* ou *Todos*. O marcador novo repete a última escolha do mestre; o primeiro nasce em *Só eu*, para nada vazar sem querer.
+- **Quem vê:** cada nome, lugar e marcador tem *Só eu* ou *Todos*. O marcador, a cidade e o nome novos repetem a última escolha do mestre para aquela lista; o primeiro nasce em *Só eu*, para nada vazar sem querer. Os do mundo gerado nascem visíveis.
 - **Da cena para o mundo:** na lista de cenas, *Marcar no mundo* leva ao mapa já com a cena escolhida. Se um marcador já leva a ela, o botão vira *Ver no mundo*.
 - **Do mundo para a cena:** *Gerar cena* e um clique no ponto abrem o gerador com o tipo que combina com o lugar: a cidade, ruína ou mina mais perto; senão, mar, costa, rio, serra ou o bioma. A cena criada já fica com um marcador ali.
 - **Marcador que nasce de uma cena** tem o nome dela, então nasce sempre em *Só eu*, mesmo se a última escolha foi *Todos*.

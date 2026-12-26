@@ -26,25 +26,45 @@ import {
   type Combatant,
   type InventoryItem,
   type Recharge,
+  type Resource,
   type SavedAttack,
   type SavedRoll,
 } from "@rpg/shared";
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { allCombatants, fmtMod } from "../format";
+import {
+  attackFieldsOf,
+  itemFieldsOf,
+  resourceFieldsOf,
+  rollFieldsOf,
+  settleEdit,
+  type AskConflicts,
+  type AttackFields,
+  type ItemFields,
+  type ResourceFields,
+  type RollFields,
+} from "../editMerge";
 import { useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
 import { attacksOf, itemWithQty } from "../weapons";
 import { doubleDice } from "./DicePanel";
+import { askAttackConflicts, askItemConflicts, askResourceConflicts, askRollConflicts, combatantNow } from "./EditConflict";
 import { DamageRollButton } from "./DamageRollButton";
 import { AimButton } from "./AimButton";
+import { AttackRollButton } from "./AttackRollButton";
 import { ElementSelect } from "./ElementSelect";
 import { aimFields, healAimFields, type AimSource } from "../aim";
 import { toast } from "../notify";
 import { useApp, type SheetTab } from "../store";
+import { createUnsavedForms } from "../unsavedForms";
+import { leaveForms, UnsavedFormsContext, useUnsaved } from "../useUnsaved";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
 import { MagicSection } from "./MagicSection";
+
+/** Aba em que cada ficha ficou (B-84): a do guerreiro abria sempre em *Magia*. Vale até recarregar a página. */
+const lastTabs = new Map<string, SheetTab>();
 
 /**
  * Ficha pessoal em abas, no painel Selecionado: magia (aliados), recursos com descanso, ataques salvos
@@ -62,11 +82,21 @@ export function SheetTabs({ c, editable, gm, wide = false }: { c: Combatant; edi
   ];
   // Aba pedida por quem abriu a ficha (a busca Ctrl+K leva à do item ou da magia), também com ela já aberta.
   const requested = useApp((s) => (s.sheetTab?.id === c.id ? s.sheetTab : null));
-  const [tab, setTab] = useState<SheetTab>(requested?.tab ?? (ally ? "magic" : "attacks"));
-  useEffect(() => {
-    if (requested) setTab(requested.tab);
-  }, [requested]);
+  const [tab, setTab] = useState<SheetTab>(requested?.tab ?? lastTabs.get(c.id) ?? (ally ? "magic" : "attacks"));
   const current = tabs.some((x) => x.value === tab) ? tab : tabs[0].value;
+  // Só os formulários da aba aberta: é o que se perde ao trocar (o das condições, ao lado, continua).
+  const windowForms = useContext(UnsavedFormsContext);
+  const [tabForms] = useState(() => createUnsavedForms(windowForms));
+  /** Trocar de aba fecha o formulário aberto nela: com algo não salvo, pergunta antes. */
+  const goToTab = async (next: SheetTab) => {
+    if (next !== current && (await leaveForms(tabForms))) {
+      setTab(next);
+      lastTabs.set(c.id, next);
+    }
+  };
+  useEffect(() => {
+    if (requested) void goToTab(requested.tab);
+  }, [requested]);
 
   return (
     <Stack gap="sm">
@@ -75,15 +105,54 @@ export function SheetTabs({ c, editable, gm, wide = false }: { c: Combatant; edi
         size="xs"
         data={tabs.map((x) => ({ value: x.value, label: t(x.label) }))}
         value={current}
-        onChange={(v) => setTab(v as SheetTab)}
+        onChange={(v) => void goToTab(v as SheetTab)}
         aria-label={t("sheet.tabs")}
       />
-      {current === "magic" && <MagicSection c={c} editable={editable} wide={wide} />}
-      {current === "resources" && <ResourcesSection c={c} editable={editable} />}
-      {current === "attacks" && <AttacksSection c={c} editable={editable} gm={gm} />}
-      {current === "items" && <ItemsSection c={c} editable={editable} />}
+      <UnsavedFormsContext.Provider value={tabForms}>
+        {current === "magic" && <MagicSection c={c} editable={editable} wide={wide} />}
+        {current === "resources" && <ResourcesSection c={c} editable={editable} />}
+        {current === "attacks" && <AttacksSection c={c} editable={editable} gm={gm} />}
+        {current === "items" && <ItemsSection c={c} editable={editable} />}
+      </UnsavedFormsContext.Provider>
     </Stack>
   );
+}
+
+/**
+ * Salvar um formulário da ficha sem apagar o que outra pessoa salvou enquanto ele estava aberto (B-84): `entry` é o que se
+ * edita (sem ele, é um novo e grava direto), e `current` acha o mesmo item na mesa agora. `save` devolve se gravou.
+ */
+function useMergedSave<Entry, Fields extends object>(
+  entry: Entry | undefined,
+  {
+    fieldsOf,
+    current,
+    ask,
+    send,
+  }: {
+    fieldsOf: (entry: Entry) => Fields;
+    current: () => Entry | undefined;
+    ask: AskConflicts<Fields>;
+    send: (fields: Fields) => ReturnType<typeof act>;
+  },
+) {
+  // Como estava quando o formulário abriu.
+  const [opened] = useState(() => (entry ? fieldsOf(entry) : null));
+  const [busy, setBusy] = useState(false);
+
+  async function save(draft: Fields): Promise<boolean> {
+    setBusy(true);
+    const latest = () => {
+      const now = current();
+      return now ? fieldsOf(now) : null;
+    };
+    const merged = opened ? await settleEdit({ opened, draft, latest, ask }) : draft;
+    const saved = merged !== null && (await send(merged)).ok;
+    setBusy(false);
+    return saved;
+  }
+
+  return { busy, save };
 }
 
 /* ---------- recursos ---------- */
@@ -146,6 +215,7 @@ const RECHARGE_TAG: Record<Recharge, MessageKey> = {
 function ResourcesSection({ c, editable }: { c: Combatant; editable: boolean }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Resource | null>(null);
   const resources = c.resources ?? [];
 
   return (
@@ -161,6 +231,13 @@ function ResourcesSection({ c, editable }: { c: Combatant; editable: boolean }) 
               {r.name}
             </Text>
             {r.damage && <DamageRollButton c={c} name={r.name} expr={r.damage} disabled={!editable} />}
+            {editable && !adding && !editing && (
+              <Tooltip label={t("sheet.resources.edit")}>
+                <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => setEditing(r)} aria-label={t("sheet.resources.edit")}>
+                  <IconPencil size={14} />
+                </ActionIcon>
+              </Tooltip>
+            )}
             {editable && (
               <Tooltip label={t("common.remove")}>
                 <ActionIcon
@@ -205,10 +282,11 @@ function ResourcesSection({ c, editable }: { c: Combatant; editable: boolean }) 
           </Group>
         </Stack>
       ))}
+      {editing && !adding && <ResourceForm key={editing.id} c={c} resource={editing} onDone={() => setEditing(null)} />}
       {adding && <ResourceForm c={c} onDone={() => setAdding(false)} />}
       {editable && (
         <Group gap="xs" wrap="wrap">
-          {!adding && (
+          {!adding && !editing && (
             <Button variant="default" onClick={() => setAdding(true)}>
               {t("sheet.resources.add")}
             </Button>
@@ -221,29 +299,33 @@ function ResourcesSection({ c, editable }: { c: Combatant; editable: boolean }) 
   );
 }
 
-function ResourceForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
+function ResourceForm({ c, resource, onDone }: { c: Combatant; resource?: Resource; onDone: () => void }) {
   const t = useT();
-  const [name, setName] = useState("");
-  const [max, setMax] = useState<string | number>(1);
-  const [recharge, setRecharge] = useState<Recharge>(c.type === "ally" ? "long" : "turn");
-  const [rechargeOn, setRechargeOn] = useState<string | number>(5);
-  const [damage, setDamage] = useState("");
+  const [name, setName] = useState(resource?.name ?? "");
+  const [max, setMax] = useState<string | number>(resource?.max ?? 1);
+  const [recharge, setRecharge] = useState<Recharge>(resource?.recharge ?? (c.type === "ally" ? "long" : "turn"));
+  const [rechargeOn, setRechargeOn] = useState<string | number>(resource?.rechargeOn ?? 5);
+  const [damage, setDamage] = useState(resource?.damage ?? "");
+  useUnsaved({ name, max, recharge, rechargeOn, damage });
+  const { busy, save } = useMergedSave<Resource, ResourceFields>(resource, {
+    fieldsOf: resourceFieldsOf,
+    current: () => combatantNow(c.id)?.resources?.find((candidate) => candidate.id === resource?.id),
+    ask: askResourceConflicts,
+    send: (fields) =>
+      act("resource:upsert", {
+        id: c.id,
+        ...(resource && { resourceId: resource.id }),
+        name: fields.name,
+        max: fields.max,
+        recharge: fields.recharge,
+        rechargeOn: fields.recharge === "dice" ? (fields.rechargeOn ?? undefined) : undefined,
+        damage: fields.damage.trim() || undefined,
+      }),
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (
-      (
-        await act("resource:upsert", {
-          id: c.id,
-          name,
-          max: Number(max),
-          recharge,
-          rechargeOn: recharge === "dice" ? Number(rechargeOn) : undefined,
-          damage: damage.trim() || undefined,
-        })
-      ).ok
-    )
-      onDone();
+    if (await save({ name, max: Number(max), recharge, rechargeOn: recharge === "dice" ? Number(rechargeOn) : null, damage: damage.trim() })) onDone();
   }
 
   return (
@@ -305,7 +387,9 @@ function ResourceForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t("common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(resource ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>
@@ -313,11 +397,6 @@ function ResourceForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
 }
 
 /* ---------- ataques salvos ---------- */
-
-/** "1d20+5". */
-function d20(bonus: number) {
-  return bonus === 0 ? "1d20" : `1d20${bonus > 0 ? "+" : ""}${bonus}`;
-}
 
 function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; gm: boolean }) {
   const t = useT();
@@ -380,18 +459,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
               )}
             </Group>
             <Group gap={6} wrap="nowrap">
-              {a.bonus !== undefined && (
-                <Tooltip label={tip(t("sheet.attacks.rollAttack", { expr: d20(a.bonus) }))}>
-                  <Button
-                    size="compact-sm"
-                    disabled={!editable}
-                    data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name }, { name: a.name, element: a.element, spell: false })}
-                  >
-                    {fmtMod(a.bonus)}
-                  </Button>
-                </Tooltip>
-              )}
+              {a.bonus !== undefined && <AttackRollButton c={c} name={a.name} bonus={a.bonus} disabled={!editable} element={a.element} />}
               {a.damage && (
                 <>
                   <Tooltip label={tip(t("sheet.attacks.rollDamage"))}>
@@ -513,7 +581,8 @@ function SavedRolls({
           ))}
         </SimpleGrid>
       )}
-      {form && <SavedRollForm c={c} roll={form === "new" ? undefined : form} onDone={() => setForm(null)} />}
+      {/* Com `key`: clicar em outra rolagem abre a outra, em vez de gravar nela o texto desta. */}
+      {form && <SavedRollForm key={form === "new" ? "new" : form.id} c={c} roll={form === "new" ? undefined : form} onDone={() => setForm(null)} />}
       {editable && !form && (
         <Group justify="space-between" gap="xs">
           <Button variant="default" onClick={() => setForm("new")}>
@@ -534,11 +603,17 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
   const t = useT();
   const [name, setName] = useState(roll?.name ?? "");
   const [expr, setExpr] = useState(roll?.expr ?? "");
+  useUnsaved({ name, expr });
+  const { busy, save } = useMergedSave<SavedRoll, RollFields>(roll, {
+    fieldsOf: rollFieldsOf,
+    current: () => combatantNow(c.id)?.rolls?.find((candidate) => candidate.id === roll?.id),
+    ask: askRollConflicts,
+    send: (fields) => act("savedRoll:upsert", { id: c.id, ...(roll && { rollId: roll.id }), ...fields }),
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const res = await act("savedRoll:upsert", { id: c.id, ...(roll && { rollId: roll.id }), name, expr });
-    if (res.ok) onDone();
+    if (await save({ name, expr })) onDone();
   }
 
   return (
@@ -567,7 +642,9 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t(roll ? "common.save" : "common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(roll ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>
@@ -581,18 +658,17 @@ function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack;
   const [bonus, setBonus] = useState<string | number>(attack?.bonus ?? "");
   const [damage, setDamage] = useState(attack?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(attack?.element ?? null);
+  useUnsaved({ name, bonus, damage, element });
+  const { busy, save } = useMergedSave<SavedAttack, AttackFields>(attack, {
+    fieldsOf: attackFieldsOf,
+    current: () => combatantNow(c.id)?.attacks?.find((candidate) => candidate.id === attack?.id),
+    ask: askAttackConflicts,
+    send: (fields) => act("attack:upsert", { id: c.id, ...(attack && { attackId: attack.id }), ...fields }),
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const res = await act("attack:upsert", {
-      id: c.id,
-      ...(attack && { attackId: attack.id }),
-      name,
-      bonus: bonus === "" ? null : Number(bonus),
-      damage: damage || undefined,
-      element,
-    });
-    if (res.ok) onDone();
+    if (await save({ name, bonus: bonus === "" ? null : Number(bonus), damage: damage.trim(), element })) onDone();
   }
 
   return (
@@ -622,7 +698,9 @@ function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack;
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t(attack ? "common.save" : "common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(attack ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>
@@ -808,26 +886,20 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [bonus, setBonus] = useState<string | number>(item?.bonus ?? "");
   const [damage, setDamage] = useState(item?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
+  useUnsaved({ name, qty, note, bonus, damage, element });
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o item ganha *Usar* em vez de *Empunhar*.
   const healing = elementFor({ name, element: element ?? undefined, spell: false }) === "cura";
+  const { busy, save } = useMergedSave<InventoryItem, ItemFields>(item, {
+    fieldsOf: itemFieldsOf,
+    current: () => combatantNow(c.id)?.inventory?.find((candidate) => candidate.id === item?.id),
+    ask: askItemConflicts,
+    send: (fields) => act("item:upsert", { id: c.id, ...(item && { itemId: item.id }), ...fields }),
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (
-      (
-        await act("item:upsert", {
-          id: c.id,
-          ...(item && { itemId: item.id }),
-          name,
-          qty: Number(qty) || 0,
-          note: note || undefined,
-          bonus: bonus === "" ? null : Number(bonus),
-          damage: damage.trim() || undefined,
-          element,
-        })
-      ).ok
-    )
-      onDone();
+    const draft = { name, qty: Number(qty) || 0, note, bonus: bonus === "" ? null : Number(bonus), damage: damage.trim(), element };
+    if (await save(draft)) onDone();
   }
 
   return (
@@ -874,7 +946,9 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t(item ? "common.save" : "common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(item ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>

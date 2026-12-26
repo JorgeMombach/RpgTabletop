@@ -5,6 +5,7 @@ import { act } from "../actions";
 import { useT } from "../i18n";
 import { toast } from "../notify";
 import { setPlacing } from "../store";
+import { useUnsaved } from "../useUnsaved";
 import { CombatantForm } from "./CombatantForm";
 
 const PALETTE = { ally: ALLY_COLORS, mob: MOB_COLORS, npc: NPC_COLORS };
@@ -19,6 +20,7 @@ export function SummonForm({ summoner, templates, onClose }: { summoner: Combata
   const [concentration, setConcentration] = useState(false);
   const [rounds, setRounds] = useState<string | number>("");
   const [where, setWhere] = useState<"near" | "pick">("near");
+  useUnsaved({ qty, concentration, rounds });
   const tpl = templates.find((x) => x.id === templateId);
   const t = useT();
 
@@ -59,6 +61,8 @@ export function SummonForm({ summoner, templates, onClose }: { summoner: Combata
             <Group gap="sm" grow align="flex-start">
               <NumberInput
                 label={t("summon.qty")}
+                placeholder={t("summon.qtyMax", { n: LIMITS.qty.max })}
+                description={t("summon.qtyMax", { n: LIMITS.qty.max })}
                 min={LIMITS.qty.min}
                 max={LIMITS.qty.max}
                 allowDecimal={false}

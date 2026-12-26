@@ -31,6 +31,20 @@ export interface PlaceStyle {
 /** Folga (casas) entre um objeto e a linha de uma porta. */
 const DOOR_CLEARANCE = 0.8;
 
+/** Cargas soltas: o desenho enche o pé, então ele inteiro fica fora da parede (os móveis encostam nela). */
+const LOOSE_LOADS: ReadonlySet<PropKind> = new Set<PropKind>(["barrel", "crate", "crates", "sacks"]);
+
+/** A cama é comprida: metade do trecho por onde o pé dela corre, dos dois lados do centro (no tamanho 1). */
+const BED_REACH = 0.45;
+
+/** Os centros do pé de um objeto: um só, menos na cama, que tem três ao longo do comprimento. */
+function footCenters(prop: { kind: PropKind; col: number; row: number; size: number; rotation: number }): { x: number; y: number }[] {
+  if (prop.kind !== "bed") return [{ x: prop.col, y: prop.row }];
+  const reach = BED_REACH * prop.size;
+  const upright = Math.round(prop.rotation / 90) % 2 !== 0;
+  return [-reach, 0, reach].map((along) => ({ x: prop.col + (upright ? 0 : along), y: prop.row + (upright ? along : 0) }));
+}
+
 /** Um círculo onde não entra objeto (o pé de uma escada, por exemplo), em casas. */
 export interface Obstacle {
   x: number;
@@ -42,7 +56,7 @@ export interface PropPlacer {
   /** Os objetos postos até agora, na ordem. */
   readonly props: Omit<MapProp, "id">[];
   /** Cabe um objeto deste tipo e tamanho aqui? (no chão, longe de parede e porta, sem encavalar, fora da arena se tapa a visão) */
-  fits(kind: PropKind, col: number, row: number, size: number): boolean;
+  fits(kind: PropKind, col: number, row: number, size: number, rotation?: number): boolean;
   /**
    * Sorteia tamanho (padrão × 0,85 a 1,15), rotação (se não vier) e variação, e põe o objeto se couber. Falso se
    * não coube (o sorteio de tamanho e rotação já andou: a sequência continua determinística). `scale` multiplica o
@@ -71,35 +85,36 @@ export function createPropPlacer(
   const props: Omit<MapProp, "id">[] = [];
   const doors = walls.filter((wall) => wall.door);
   const placerOn = (allowed: CellGrid): PropPlacer => {
-    const fits = (kind: PropKind, col: number, row: number, size: number): boolean => {
+    const fits = (kind: PropKind, col: number, row: number, size: number, rotation = 0): boolean => {
       if (props.length >= GEN_CAPS.props) return false;
       if (!allowed.get(Math.floor(col), Math.floor(row))) return false;
-      if (touchesWall({ x: col, y: row }, propClearance(kind, size), walls)) return false;
+      if (touchesWall({ x: col, y: row }, propClearance(kind, size) * (LOOSE_LOADS.has(kind) ? 2 : 1), walls)) return false;
       // `touchesWall` pula as portas; aqui a porta conta, então ela entra como parede comum.
       if (doors.some((door) => touchesWall({ x: col, y: row }, DOOR_CLEARANCE, [{ id: door.id, from: door.from, to: door.to }]))) return false;
       const inArena = col >= arena.col && col <= arena.col + arena.side && row >= arena.row && row <= arena.row + arena.side;
       if (PROP_DEFAULTS[kind].blocks && inArena) return false;
       const foot = PROP_DEFAULTS[kind].foot * size;
+      const centers = footCenters({ kind, col, row, size, rotation });
       // Distâncias ao quadrado, só com produto: as mesmas contas em qualquer motor (sem `Math.hypot` nem `**`).
       const clearOf = (obstacle: Obstacle) => {
         const room = foot + obstacle.radius;
-        const alongCol = obstacle.x - col;
-        const alongRow = obstacle.y - row;
-        return alongCol * alongCol + alongRow * alongRow >= room * room;
+        return centers.every((center) => {
+          const alongCol = obstacle.x - center.x;
+          const alongRow = obstacle.y - center.y;
+          return alongCol * alongCol + alongRow * alongRow >= room * room;
+        });
       };
       if (!obstacles.every(clearOf)) return false;
       return props.every((other) => {
-        const room = foot + PROP_DEFAULTS[other.kind].foot * other.size;
-        const alongCol = other.col - col;
-        const alongRow = other.row - row;
-        return alongCol * alongCol + alongRow * alongRow >= room * room;
+        const radius = PROP_DEFAULTS[other.kind].foot * other.size;
+        return footCenters(other).every((center) => clearOf({ ...center, radius }));
       });
     };
     const place = (kind: PropKind, col: number, row: number, rotation: number = random.int(0, 359), scale = 1, style: PlaceStyle = {}): boolean => {
       const jitter = style.exactSize ? 1 : 0.85 + random.next() * 0.3;
       const size = roundToCent(Math.min(4, Math.max(0.25, PROP_DEFAULTS[kind].size * scale * jitter)));
       const at = { col: roundToCent(col), row: roundToCent(row) };
-      if (!fits(kind, at.col, at.row, size)) return false;
+      if (!fits(kind, at.col, at.row, size, rotation)) return false;
       const { above, blocks } = PROP_DEFAULTS[kind];
       const raw = random.int(0, PROP_SEED_COUNT - 1);
       const variants = PROP_VARIANTS[kind];

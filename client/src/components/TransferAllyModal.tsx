@@ -6,20 +6,23 @@ import { useT } from "../i18n";
 
 /**
  * Mestre: passa o personagem para outro jogador conectado (B-64), com ficha, conjurados e efeitos dele. Quem já tem
- * personagem aparece desligado (um por jogador); o servidor confere tudo de novo.
+ * personagem troca com o dono deste (um por jogador, B-84); o servidor confere tudo de novo.
  */
 export function TransferAllyModal({ state, c, opened, onClose }: { state: ClientState; c: Combatant; opened: boolean; onClose: () => void }) {
   const t = useT();
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const withCharacter = new Set(state.allies.filter((ally) => !ally.summonerId && ally.ownerId).map((ally) => ally.ownerId));
+  const characterOf = (id: string) => state.allies.find((ally) => !ally.summonerId && ally.ownerId === id);
   const candidates = state.players.filter((player) => player.role === "player" && player.connected && player.id !== c.ownerId);
-  const options = candidates.map((player) => ({
-    value: player.id,
-    label: withCharacter.has(player.id) ? t("transfer.hasCharacter", { name: player.name }) : player.name,
-    disabled: withCharacter.has(player.id),
-  }));
   const owner = state.players.find((player) => player.id === c.ownerId);
+  const canSwap = owner?.role === "player";
+  const options = candidates.map((player) => {
+    const theirs = characterOf(player.id);
+    if (!theirs) return { value: player.id, label: player.name, disabled: false };
+    const label = canSwap ? t("transfer.swap", { name: player.name, character: theirs.name }) : t("transfer.hasCharacter", { name: player.name });
+    return { value: player.id, label, disabled: !canSwap };
+  });
+  const swapping = playerId ? characterOf(playerId) : undefined;
 
   function close() {
     setPlayerId(null);
@@ -29,7 +32,7 @@ export function TransferAllyModal({ state, c, opened, onClose }: { state: Client
   async function submit() {
     if (!playerId) return;
     setBusy(true);
-    const result = await act("ally:transfer", { id: c.id, playerId });
+    const result = await act("ally:transfer", { id: c.id, playerId, ...(swapping && { swap: true }) });
     setBusy(false);
     if (result.ok) close();
   }
@@ -55,7 +58,7 @@ export function TransferAllyModal({ state, c, opened, onClose }: { state: Client
             {t("common.cancel")}
           </Button>
           <Button disabled={!playerId} loading={busy} onClick={() => void submit()}>
-            {t("transfer.submit")}
+            {t(swapping ? "transfer.submitSwap" : "transfer.submit")}
           </Button>
         </Group>
       </Stack>

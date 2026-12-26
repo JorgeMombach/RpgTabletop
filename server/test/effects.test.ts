@@ -147,7 +147,7 @@ function errorOf(res: ActionResult): string {
 }
 
 describe("transformar efeito (E24)", () => {
-  it("Graxa vira Fogo: mesma área, outro tipo; quem transforma passa a controlar; o log registra", async () => {
+  it("Graxa vira Fogo: mesma área, outro tipo; o que era do mestre continua dele; o log registra", async () => {
     const { g, ana, bia, lia } = await setup();
     const [graxa] = idsOf(await act(g, "effect:add", { name: "Graxa", preset: "grease", area: AREA }));
     const area = { ...fx(graxa).area };
@@ -157,7 +157,7 @@ describe("transformar efeito (E24)", () => {
     assert.equal(e.name, "Graxa em chamas");
     assert.equal(e.color, "#ff6a1a");
     assert.deepEqual(e.area, area);
-    assert.equal(e.ownerId, find(lia).ownerId, "Bia controla agora");
+    assert.equal(e.ownerId, ctx.server.store.findGm()?.id, "o mestre continua controlando (B-84)");
     assert.equal(e.revertTo, undefined);
     assert.ok(game().log.some((l) => l.system && l.text === "Lia (Bia) transformou Graxa em Graxa em chamas."));
     // Jogador transforma com o próprio personagem; não com o de outro.

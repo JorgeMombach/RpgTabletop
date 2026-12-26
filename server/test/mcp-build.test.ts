@@ -398,6 +398,7 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "wall:erase": "build com gaps abre o vão exato; remove tira o trecho",
     "maptorch:erase": "remove com lights e area",
     "maptorch:clear": "remove com lights",
+    "maptorch:light": "apagar e acender é do jogo, com a mesa vendo; a IA põe a tocha acesa",
     "battle:setMap": "a imagem de fundo é um arquivo do mestre",
     "map:importUvtt": "importar arquivo é do mestre",
     "battle:clear": "limpa a mesa: criaturas e combate",
@@ -429,7 +430,7 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
   const TABLE_FAMILIES = new Set(
     (
       "sheets sheet template catalog mob npc summon combatant ally hp death torch aura dice roll chat pause reaction token allies init combat turn slot slots " +
-      "spell resource rest attack savedRoll item coins condition hazard sound loot table journal clock rules handout world"
+      "spell resource rest attack savedRoll item coins condition hazard player sound loot table journal clock rules handout world"
     ).split(" "),
   );
 

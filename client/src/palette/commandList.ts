@@ -20,6 +20,8 @@ export interface CommandDef {
   id: string;
   label: MessageKey;
   group: CommandGroup;
+  /** Outras palavras que a pessoa pode digitar para achar o comando. */
+  words?: MessageKey;
   /** Teclas como aparecem na ajuda. Com uma tecla só (ou Shift + tecla), é também o atalho que o código confere. */
   keys?: readonly KeyPart[];
   /** Só o mestre usa. */
@@ -61,7 +63,7 @@ export const COMMANDS = [
   { id: "tool.ruler", label: "map.ruler", group: "tools", keys: k("R"), tool: "ruler" },
   { id: "tool.area", label: "map.area", group: "tools", keys: k("Q"), tool: "area", covers: ["effect:add"] },
   { id: "tool.ping", label: "map.ping", group: "tools", keys: k("P"), tool: "ping" },
-  { id: "tool.draw", label: "draw.tool", group: "tools", keys: k("B"), tool: "draw", covers: ["draw:add", "draw:clear", "draw:erase", "draw:remove"] },
+  { id: "tool.draw", label: "cmd.draw", group: "tools", keys: k("B"), tool: "draw", covers: ["draw:add", "draw:clear", "draw:erase", "draw:remove"] },
   {
     id: "tool.walls",
     label: "walls.tool",
@@ -78,7 +80,7 @@ export const COMMANDS = [
     keys: k("L"),
     gm: true,
     tool: "torches",
-    covers: ["maptorch:add", "maptorch:move", "maptorch:remove", "maptorch:clear"],
+    covers: ["maptorch:add", "maptorch:move", "maptorch:remove", "maptorch:light", "maptorch:clear"],
   },
   {
     id: "tool.chests",
@@ -132,7 +134,7 @@ export const COMMANDS = [
     covers: ["fog:set", "fog:paint", "fog:room", "fog:reset", "fog:range", "fog:vision"],
   },
   { id: "tool.frame", label: "cmd.frame", group: "tools", gm: true, covers: ["battle:grid"] },
-  { id: "tool.generateScene", label: "sceneGen.title", group: "tools", gm: true, covers: ["scene:generate"] },
+  { id: "tool.generateScene", words: "words.generateScene", label: "sceneGen.title", group: "tools", gm: true, covers: ["scene:generate"] },
   { id: "tool.generateWorld", label: "worldGen.title", group: "tools", gm: true, covers: ["world:generate"] },
   { id: "tool.importWorld", label: "worldGen.importTitle", group: "tools", gm: true, covers: ["world:import"] },
   // Construir não é painel (B-32): abre a barra de ferramentas na borda do mapa.
@@ -154,6 +156,7 @@ export const COMMANDS = [
   { id: "combat.end", label: "init.end", group: "combat", gm: true, covers: ["combat:end"] },
   { id: "combat.reroll", label: "init.reroll", group: "combat", gm: true, covers: ["init:rerollAll"] },
   { id: "combat.rollMobs", label: "init.rollMobs", group: "combat", gm: true, covers: ["init:rollMobs"] },
+  { id: "combat.clearFallen", label: "cmd.clearFallen", group: "combat", gm: true, covers: ["mob:remove"] },
   { id: "combat.pass", label: "turn.pass", group: "combat", covers: ["combat:pass"] },
 
   // Geral.
@@ -161,7 +164,7 @@ export const COMMANDS = [
   { id: "general.help", label: "keys.help", group: "general", keys: k("?") },
   { id: "general.undo", label: "keys.undoWall", group: "general", keys: k("Ctrl", "&", "Z"), hintOnly: true },
   { id: "general.escape", label: "keys.escape", group: "general", keys: k("Esc"), hintOnly: true },
-  { id: "general.settings", label: "settings.title", group: "general", covers: ["rules:set", "roll:outside", "loot:seconds"] },
+  { id: "general.settings", label: "settings.title", words: "words.settings", group: "general", covers: ["rules:set", "roll:outside", "loot:seconds"] },
   { id: "general.connectAi", label: "ai.title", group: "general", gm: true },
   { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
   {
@@ -249,6 +252,7 @@ export const COMMANDS = [
       "hp:change",
       "hp:set",
       "hp:full",
+      "hp:undo",
       "hp:temp",
       "condition:add",
       "condition:remove",
@@ -277,6 +281,7 @@ export const COMMANDS = [
       "ally:transfer",
     ],
   },
+  { id: "panel.log", label: "dice.goToLog", words: "words.chat", group: "panels", covers: ["chat:send"] },
   { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" }, covers: ["dice:roll", "roll:request", "roll:cancel", "reaction:use"] },
 ] as const satisfies readonly CommandDef[];
 
@@ -333,9 +338,9 @@ export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:r
 export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
   "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
-  "chat:send": "Escrever a mensagem no campo do chat.",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
-  "roll:apply": "Aplicar na linha do log, da cura que acabou de sair (B-67).",
+  "player:remove": "Botão ao lado de quem já saiu, na lista Na sessão.",
+  "roll:apply": "Aplicar na linha do log, da cura ou do dano que acabou de sair (B-67).",
   "loot:want": "Janela do baú aberto, que aparece sozinha para todos.",
   "loot:take": "Janela do baú aberto, que aparece sozinha para todos.",
   "loot:give": "Janela do baú aberto, que aparece sozinha para todos.",

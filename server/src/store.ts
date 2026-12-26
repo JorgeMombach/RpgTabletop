@@ -5,12 +5,14 @@ import {
   type Combatant,
   type GameState,
   type Handout,
+  type HazardWarning,
   type PublicPlayer,
   type Role,
   type SoundState,
   type LootResults,
   type CharacterSheet,
 } from "@rpg/shared";
+import type { HpSnapshot } from "./actions/combatants";
 import { defaultWeather } from "./weather";
 import { defaultClock } from "./actions/clock";
 
@@ -23,6 +25,10 @@ export interface RemovedMob {
   at: number;
   /** Conjurados que saíram junto (E21): o "Desfazer" do conjurador traz todos. */
   summonIds?: string[];
+  /** Era a vez dele: a rodada, o turno logo depois da remoção e se a vez passou a outro (o "Desfazer" devolve a vez). */
+  turn?: { round: number; after: number; passed: boolean };
+  /** Efeitos que andavam com ele: a remoção solta, o "Desfazer" prende de novo. */
+  followerIds: string[];
 }
 
 export interface ServerPlayer {
@@ -93,6 +99,15 @@ export class Store {
   players = new Map<string, ServerPlayer>();
   game: GameState = createGame();
   removedMobs = new Map<string, RemovedMob>();
+  /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
+  startedTurn: { turn: number; id: string } | null = null;
+  /**
+   * Começos de turno já rodados que o *Voltar turno* desfez só na ordem (B-84): ao avançar de novo, não rodam outra vez.
+   * `hazards`: os avisos de efeito no chão que estavam abertos nessa vez e voltam com ela.
+   */
+  rewound: { round: number; id: string; hazards?: HazardWarning[] }[] = [];
+  /** A vida de cada um antes da última mudança, para o *Desfazer* (B-84): `before` volta enquanto a vida for a de `after`. */
+  lastHpChange = new Map<string, { before: HpSnapshot; after: string }>();
   /** Último número usado por template ("Goblin 4" → 4), para não repetir nomes. */
   mobCounters = new Map<string, number>();
   /** Som da mesa (E25). Fica fora do jogo: não vai no arquivo de sessão nem some ao limpar o campo. */

@@ -71,7 +71,7 @@ describe("baús no mapa", () => {
     assert.match(errorOf(await upd([{ kind: "coins", coins: {} }])), /moedas/i);
     assert.match(errorOf(await upd([{ kind: "coins", coins: { gp: -1 } }])), /Moedas/);
     assert.match(errorOf(await upd([{ kind: "item", name: "Corda", qty: 0 }])), /Quantidade/);
-    assert.match(errorOf(await upd([{ kind: "weapon", name: "Clava", qty: 1, damage: "muito" }])), /Dano inválido/);
+    assert.match(errorOf(await upd([{ kind: "weapon", name: "Clava", qty: 1, damage: "muito" }])), /Dados inválidos/);
     assert.match(errorOf(await upd([{ kind: "weapon", name: "Clava", qty: 1 }])), /bônus de ataque, o dano/);
     assert.match(errorOf(await upd(Array.from({ length: 21 }, () => ({ kind: "item", name: "Pedra", qty: 1 })))), /Limite de 20/);
     assert.match(errorOf(await act(g, "chest:add", { col: 0, row: 0, style: "wood" })), /Já tem um baú/);

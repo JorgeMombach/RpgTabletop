@@ -83,7 +83,8 @@ export const TAVERN_FURNITURE: TavernFurniture = {
     { torch: "sconce", along: 1.15 },
   ],
   shelf: [{ prop: "bottleShelf", exactSize: true }],
-  bed: [{ prop: "bed" }],
+  // o desenho da cama é deitado, com a cabeceira à esquerda: um quarto de volta a encosta na parede (B-84)
+  bed: [{ prop: "bed", turn: 90 }],
   barrel: [{ prop: "barrel" }, { prop: "barrel", along: 0.8, scale: 0.9 }],
   storage: [{ prop: "crates" }, { prop: "sacks", along: 1.1, across: 0.2 }],
   stove: [{ prop: "kitchenStove", exactSize: true }],

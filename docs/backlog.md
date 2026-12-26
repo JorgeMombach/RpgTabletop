@@ -26,16 +26,9 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.22**, numa branch nova a partir da `master` depois do lançamento da 2.21.0, fechada em 2026-12-24 (itens em [historico/backlog-2.21.md](historico/backlog-2.21.md)). **Na 2.22:** as correções que saírem do teste do dono na 2.21 ([testes/2.21.md](testes/2.21.md)) e a B-71 (menus mais simples), que espera os exemplos dele. O B-62 (celular) ficou sem versão definida (dono, 2026-12-23); a B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.23**, numa branch nova a partir da `master` depois do lançamento da 2.22.0, fechada em 2026-12-26 (itens em [historico/backlog-2.22.md](historico/backlog-2.22.md)). **Na 2.23:** as correções que saírem do teste do dono na 2.22 ([testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e a B-71 (menus mais simples), que espera os exemplos dele. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
-### B-62 — Investigar: desempenho no celular (M) · em espera (dono, 2026-12-23: fica para depois da 2.20)
-- **Por quê:** no celular a performance é bem ruim e o aparelho esquentou bastante, mesmo sendo bom (iPhone 15 Pro). Correção menor, mas precisa entender.
-- **Pronto quando:** medido no celular (fps, o que pesa: chão, clima, animação parada, tamanho da tela em pixels reais) e com um plano; correções baratas já feitas (ex.: limitar a resolução pela densidade da tela, parar animação sem mudança, nitidez *Automática* mais baixa no celular).
-- **Testes:** desempenho (`?bench` no celular ou na emulação, antes e depois).
-- **Onde mexer:** `client/src/components/MobileShell.tsx`, `GroundRenderer.ts`, ajuste de nitidez; skill `desempenho`, [design/desempenho.md](design/desempenho.md).
-- **Notas:** adiado pelo dono em 2026-12-22: o celular só foi testado por curiosidade; ninguém usa agora, e a homologação das outras funções vem antes. No mesmo dia, ao fechar o escopo da 2.20, voltou como *possível*: confirmar com o dono antes de começar.
-
-### B-71 — Experiência de uso: menus mais simples (G) · ideia, para a 2.22 (falta desenho; espera os exemplos do dono)
+### B-71 — Experiência de uso: menus mais simples (G) · ideia, para a 2.23 (falta desenho; espera os exemplos do dono)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
 - **De onde parte:** o B-32 (2.18) já levantou os fluxos e fez os modos *Preparar* e *Jogar*, a busca Ctrl+K, as linhas limpas e o relógio único ([design/fluxos.md](design/fluxos.md)). O dono recusou a barra flutuante no clique do token e a barra de ação do personagem: não propor de novo sem motivo novo.
 - **Perguntas para o desenho:** quais menus confundem mais (o dono aponta 3 a 5 casos reais, de preferência do teste da 2.19); se o problema é de mestre, de jogador ou dos dois; o que pode ficar escondido atrás de um *Mais*.

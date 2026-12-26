@@ -1,10 +1,19 @@
 import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Divider, Group, NumberInput, Stack, Text, Tooltip } from "@mantine/core";
-import { IconCaretRightFilled, IconChevronDown, IconChevronUp, IconDice5, IconPlayerTrackNext, IconPlayerTrackPrev, IconSwords } from "@tabler/icons-react";
+import {
+  IconCaretRightFilled,
+  IconChevronDown,
+  IconChevronUp,
+  IconDice5,
+  IconPlayerTrackNext,
+  IconPlayerTrackPrev,
+  IconSwords,
+  IconTrash,
+} from "@tabler/icons-react";
 import { LIMITS, groupName, groupRange, type ClientState, type CombatantView } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
-import { confirmEndCombat, confirmRerollAll } from "../commands";
+import { confirmEndCombat, confirmRerollAll, removeFallen } from "../commands";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
@@ -24,13 +33,17 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   const byId = new Map(all.map((c) => [c.id, c]));
   const order = combat.order.map((id) => byId.get(id)).filter((c): c is CombatantView => !!c);
   // Rolagem automática do mestre: só mobs no mapa e visíveis (E21). NPCs rolam um a um.
-  const inField = state.battle.mobs.filter((m) => m.pos && !m.hidden).length;
+  const inField = state.battle.mobs.filter((m) => m.pos && !m.hidden && !isDown(m)).length;
+  const fallen = state.battle.mobs.filter(isDown).length;
   const currentId = combat.active ? combat.order[combat.turnIndex] : null;
   const canEdit = (c: CombatantView) => gm || (c.type === "ally" && c.ownerId === state.self.id);
   // Oculto fica fora da iniciativa até ser revelado.
   const pending = all.filter((c) => c.initiative === null && !c.hidden && canEdit(c));
   const myTurn = !gm && currentId !== null && byId.get(currentId)?.ownerId === state.self.id;
 
+  const rollAll = async () => {
+    for (const c of pending) await act("init:roll", { id: c.id });
+  };
   const rerollAll = () => void confirmRerollAll(grouped);
   const endCombat = () => void confirmEndCombat();
 
@@ -95,6 +108,11 @@ export function InitiativePanel({ state }: { state: ClientState }) {
       )}
       {combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && <TurnControls state={state} current={byId.get(currentId)!} />}
       {combat.active && <HazardWarnings state={state} />}
+      {gm && fallen > 0 && (
+        <Button variant="default" leftSection={<IconTrash size={14} />} onClick={() => void removeFallen()}>
+          {t("mobs.clearFallen", { n: fallen })}
+        </Button>
+      )}
       {gm && !combat.active && inField > 0 && <Checkbox checked={grouped} onChange={(e) => setGrouped(e.currentTarget.checked)} label={t("init.grouped")} />}
 
       {order.length === 0 ? (
@@ -135,6 +153,12 @@ export function InitiativePanel({ state }: { state: ClientState }) {
         <>
           <Divider label={t("init.pending")} labelPosition="left" />
           <Stack gap={6}>
+            {/* Personagem com invocações: um dado por criatura, sem clicar em cada uma (B-84). */}
+            {!gm && pending.length > 1 && (
+              <Button variant="default" leftSection={<IconDice5 size={14} />} onClick={() => void rollAll()}>
+                {t("init.rollAll", { n: pending.length })}
+              </Button>
+            )}
             {pending.map((c) => (
               <PendingRow key={c.id} c={c} />
             ))}

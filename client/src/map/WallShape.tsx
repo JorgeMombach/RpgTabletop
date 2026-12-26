@@ -22,7 +22,7 @@ import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 import { toCellUnits, type Point } from "./geometry";
 import { drawDoor, drawOpeningSelection, drawWindow, wallArt } from "./wallArt";
-import { removeWall, restyleWalls, undo, useMapUndo } from "./mapHistory";
+import { forgetSteps, removeWall, restyleWalls, undo, useMapUndo } from "./mapHistory";
 import { useShallow } from "zustand/react/shallow";
 
 /** Ferramenta Paredes: traçar parede, traçar porta (ou escolher uma para trancar/esconder), trocar o desenho ou apagar. */
@@ -222,7 +222,7 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
 
   async function clearAll() {
     const ok = await confirmAction({ title: t("walls.clearTitle"), message: t("walls.clearMessage"), confirmLabel: t("walls.clear") });
-    if (ok) void act("wall:clear", {});
+    if (ok) void act("wall:clear", {}).then((result) => result.ok && forgetSteps("walls"));
   }
 
   return (

@@ -54,7 +54,7 @@ function tableLoot(raw: unknown): TableLoot {
     try {
       roll(damage, "normal", () => 1);
     } catch {
-      fail("Dano inválido: use algo como 1d8+3.");
+      fail("Dados inválidos: use algo como 1d8+3.");
     }
   }
   if (bonus === undefined && !damage) fail("Informe o bônus de ataque, o dano ou os dois.");

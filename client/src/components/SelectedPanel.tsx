@@ -23,6 +23,7 @@ import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { removeCombatant } from "../commands";
 import { allCombatants, fmtMod, turnLocked } from "../format";
+import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editMerge";
 import { useT } from "../i18n";
 import { cellAt, placeFor } from "../map/geometry";
 import { useMobileLayout } from "../layout";
@@ -33,6 +34,7 @@ import { CombatantAvatar } from "./CombatantAvatar";
 import { StatsSection } from "./StatsSection";
 import { SummonForm } from "./SummonForm";
 import { CombatantForm } from "./CombatantForm";
+import { askSheetConflicts, combatantNow } from "./EditConflict";
 import { DeathSaves } from "./DeathSaves";
 import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
@@ -44,12 +46,18 @@ import { EmptyState } from "./EmptyState";
 import { Panel } from "./Panel";
 import { TransferAllyModal } from "./TransferAllyModal";
 
-/** Coloca o token no quadrado livre mais perto do centro da visão do mapa. */
+/**
+ * Coloca o token na casa livre mais perto do centro da visão do mapa. O jogador entra perto de quem já está lá: o centro
+ * da visão podia cair fora das paredes (B-84).
+ */
 export function placeOnMap(state: ClientState, id: string) {
   const { viewCenter } = useApp.getState();
   const all = allCombatants(state);
   const c = all.find((o) => o.id === id);
-  if (c) void act("token:move", { id, pos: placeFor(c, cellAt(viewCenter, state.battle.map), all, state.battle.map.grid) });
+  if (!c) return;
+  const party = state.allies.filter((ally) => ally.id !== id && ally.pos);
+  const near = state.self.role === "gm" ? undefined : (party.find((ally) => ally.ownerId === state.self.id) ?? party[0]);
+  void act("token:move", { id, pos: placeFor(c, near?.pos ?? cellAt(viewCenter, state.battle.map), all, state.battle.map.grid) });
 }
 
 const PALETTE = { ally: ALLY_COLORS, mob: MOB_COLORS, npc: NPC_COLORS };
@@ -87,6 +95,12 @@ export function HpBlock({ c, canEdit }: { c: Combatant; canEdit: boolean }) {
 /** Editar o combatente (no cartão, no celular, e na ficha completa). */
 export function EditForm({ c, gm, onDone }: { c: Combatant; gm: boolean; onDone: () => void }) {
   const t = useT();
+  // A ficha de quando o formulário abriu: ao salvar, o que outra pessoa mudou desde então não volta atrás (B-84).
+  const [opened] = useState(() => sheetFieldsOf(c));
+  const latest = () => {
+    const now = combatantNow(c.id);
+    return now && sheetFieldsOf(now);
+  };
   return (
     <CombatantForm
       initial={c}
@@ -99,7 +113,9 @@ export function EditForm({ c, gm, onDone }: { c: Combatant; gm: boolean; onDone:
       onSubmit={async (v) => {
         // `notes` é do template; aqui valem `description` e (só o mestre) `gmNotes`.
         const { notes: _notes, ...fields } = v;
-        const ok = (await act("combatant:update", { id: c.id, ...fields })).ok;
+        const merged = await settleEdit({ opened, draft: sheetDraftOf(fields, opened), latest, ask: askSheetConflicts });
+        if (!merged) return false;
+        const ok = (await act("combatant:update", { id: c.id, ...sheetUpdateOf(merged, latest() ?? opened) })).ok;
         if (ok) onDone();
         return ok;
       }}
@@ -123,7 +139,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
       <Group gap={0} wrap="nowrap">
         <Menu position="top-start" shadow="md" withinPortal>
           <Menu.Target>
-            <Tooltip label={t("selected.moreTip")}>
+            <Tooltip label={t(gm ? "selected.moreTip" : "selected.moreTipPlayer")}>
               <Button data-tour="selected-more" variant="default" leftSection={<IconDots size={14} />} rightSection={<IconChevronUp size={12} />}>
                 {t("selected.more")}
               </Button>
@@ -264,7 +280,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
           <Text fw={600} truncate title={c.name}>
             {c.name}
           </Text>
-          <Text size="xs" c="dimmed" truncate title={`${kind} · ${t("selected.initiative")} ${fmtMod(c.dexMod)}`}>
+          <Text size="xs" c="dimmed" title={`${kind} · ${t("selected.initiative")} ${fmtMod(c.dexMod)}`}>
             {kind} · <Abbr title={t("selected.initTip")}>{t("selected.init")}</Abbr> {fmtMod(c.dexMod)}
           </Text>
         </div>
@@ -294,7 +310,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
         <HpBlock c={c} canEdit={canEdit} />
       )}
 
-      {!quiet && !sheet && <DescriptionSection c={c} gm={gm} />}
+      {!quiet && (!sheet || !gm) && <DescriptionSection c={c} gm={gm} />}
 
       {!quiet && c.type === "ally" && c.hp <= 0 && <DeathSaves c={c} editable={canEdit} gm={gm} />}
 

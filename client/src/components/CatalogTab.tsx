@@ -8,6 +8,7 @@ import { fmtMod } from "../format";
 import { localizeError, useLang, useT, type MessageKey } from "../i18n";
 import { toast } from "../notify";
 import { socket } from "../socket";
+import { setPlacing } from "../store";
 import { CatalogDetailsView } from "./CatalogDetails";
 import { CombatantAvatar } from "./CombatantAvatar";
 
@@ -151,8 +152,10 @@ function CatalogRow({
     const res = await act("catalog:add", { entryId: e.id, lang, place: Number(qty) || 1 });
     if (res.ok) {
       toast({ kind: "success", text: t(owned ? "catalog.placedOwned" : "catalog.placed", { n: Number(qty) || 1, name: owned?.name ?? name }) });
-      // O primeiro id é o do modelo; os outros, os mobs que entraram.
-      onAdded?.((res.ids ?? []).slice(1));
+      // O primeiro id é o do modelo; os outros, os mobs que entraram. Sem casa escolhida, o próximo clique no mapa põe cada um.
+      const mobIds = (res.ids ?? []).slice(1);
+      if (onAdded) onAdded(mobIds);
+      else setPlacing({ ids: mobIds });
     }
   }
 
@@ -212,7 +215,7 @@ function CatalogRow({
               </Text>
             ))}
             <Group gap="xs" wrap="wrap" mt={4}>
-              <Button style={{ flex: "1 1 auto" }} onClick={() => void add()}>
+              <Button variant={onAdded ? "default" : "filled"} style={{ flex: "1 1 auto" }} onClick={() => void add()}>
                 {t("catalog.add")}
               </Button>
               <Group gap={4} wrap="nowrap" style={{ flex: "1 1 auto" }}>
@@ -228,7 +231,7 @@ function CatalogRow({
                   aria-label={t("summon.qty")}
                 />
                 <Tooltip label={t(owned ? "catalog.placeOwnedTip" : "catalog.placeTip")}>
-                  <Button variant="default" style={{ flex: 1 }} onClick={() => void place()}>
+                  <Button variant={onAdded ? "filled" : "default"} style={{ flex: 1 }} onClick={() => void place()}>
                     {t("catalog.place")}
                   </Button>
                 </Tooltip>

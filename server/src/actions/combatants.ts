@@ -21,13 +21,15 @@ import {
   type MobTemplate,
   type Size,
 } from "@rpg/shared";
-import { allCombatants, byId, placeInOrder, removeFromOrder } from "../combat";
-import { endConcentration, ensureConcentration, isConcentration } from "./effects";
-import { logSystem } from "./dice";
+import { allCombatants, byId, newTurn, placeInOrder } from "../combat";
+import { endConcentration, ensureConcentration, isConcentration, releaseFollowers } from "./effects";
+import { logSystem, whoIs } from "./dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireImage, requireInt, requireName, requireString } from "../validate";
+import { seenByPlayers } from "../view";
 import { requireTurnFor } from "./rules";
 import { attacksOf } from "./sheet";
+import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
 
 /** Janela do "Desfazer" depois de remover um mob. */
@@ -144,7 +146,7 @@ function applyPhases(target: { phases?: BossPhase[] }, phases: BossPhase[] | und
 
 /**
  * Chefe com a vida da fase zerada: começa a próxima, com vida cheia (o dano que sobrou não passa)
- * e, se a fase tiver, nome e CA novos. Avisa no log (só o mestre vê se o chefe estiver oculto).
+ * e, se a fase tiver, nome e CA novos. Avisa no log (só o mestre vê se o chefe estiver oculto ou coberto).
  */
 function nextPhase(store: Store, c: Combatant) {
   const next = c.phases?.shift();
@@ -154,11 +156,29 @@ function nextPhase(store: Store, c: Combatant) {
   c.phase = (c.phase ?? 1) + 1;
   c.hpMax = next.hpMax;
   c.hp = next.hpMax;
-  if (next.name) c.name = next.name;
+  // "Orc 2" que vira "Orc furioso" continua o 2: dois chefes iguais não ficam com o mesmo nome (B-84).
+  const number = /\s\d+$/.exec(before)?.[0];
+  if (next.name) c.name = c.templateId && number && !/\d$/.test(next.name) ? next.name.slice(0, NAME_MAX_LENGTH - number.length).trimEnd() + number : next.name;
   if (next.ac !== undefined) c.ac = next.ac;
-  if (next.name && next.name !== before)
-    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, !!c.hidden);
-  else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, !!c.hidden);
+  const unseen = !seenByPlayers(store, c);
+  if (next.name && c.name !== before)
+    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: c.name }, unseen);
+  else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, unseen);
+}
+
+/** Tudo o que uma mudança de vida mexe no combatente, inclusive a troca de fase do chefe. */
+const HP_FIELDS = ["hp", "tempHp", "hpMax", "phase", "phases", "name", "ac", "deathSaves"] as const satisfies readonly (keyof Combatant)[];
+export type HpSnapshot = Pick<Combatant, (typeof HP_FIELDS)[number]>;
+
+const hpSnapshot = ({ hp, tempHp, hpMax, phase, phases, name, ac, deathSaves }: Combatant): HpSnapshot =>
+  structuredClone({ hp, tempHp, hpMax, phase, phases, name, ac, deathSaves });
+
+/** Muda a vida guardando como estava, para o `hp:undo`. */
+function changeRemembered(store: Store, c: Combatant, change: () => void) {
+  const before = hpSnapshot(c);
+  change();
+  const after = JSON.stringify(hpSnapshot(c));
+  if (after !== JSON.stringify(before)) store.lastHpChange.set(c.id, { before, after });
 }
 
 function clampHp(c: Combatant, value: number) {
@@ -190,12 +210,16 @@ export function canEdit(player: ServerPlayer, c: Combatant): boolean {
  * Concentração e passa a fase do chefe. Também usado pelo dano de efeito no chão (B-27).
  */
 export function changeHp(store: Store, c: Combatant, delta: number) {
+  changeRemembered(store, c, () => applyHpDelta(store, c, delta));
+}
+
+function applyHpDelta(store: Store, c: Combatant, delta: number) {
   let rest = delta;
   // Quem concentra e toma dano: lembrete do teste de Concentração (CD = metade do dano, mínimo 10).
   // Só lembra; quem joga rola e decide. Mob/NPC: só o mestre vê o aviso.
   if (delta < 0 && c.conditions.some((k) => isConcentration(k.name))) {
     const dc = Math.max(10, Math.floor(-delta / 2));
-    logSystem(store, "Teste de Concentração para {name}: CD {dc} (resistência de CON).", { name: c.name, dc }, c.type !== "ally");
+    logSystem(store, "Teste de Concentração para {name}: CD {dc} (resistência de CON).", { name: calledIn(store, c), dc }, c.type !== "ally");
   }
   // Dano tira primeiro da vida temporária; a cura não mexe nela.
   if (delta < 0 && c.tempHp) {
@@ -297,6 +321,23 @@ export function summonsOf(store: Store, summonerId: string): Combatant[] {
   return allCombatants(store).filter((c) => c.summonerId === summonerId);
 }
 
+/** Passa um personagem a outro jogador, com os conjurados dele e os efeitos que ele conjurou. */
+function giveAlly(store: Store, ally: Combatant, playerId: string) {
+  const from = ally.ownerId;
+  const moved = new Set([ally.id, ...store.game.allies.filter((a) => a.summonerId === ally.id).map((a) => a.id)]);
+  for (const a of store.game.allies) if (moved.has(a.id)) a.ownerId = playerId;
+  for (const e of store.game.battle.effects) {
+    if (e.casterId && moved.has(e.casterId) && e.ownerId === from) e.ownerId = playerId;
+  }
+}
+
+/** Nome para os avisos da mesa: com dois personagens de mesmo nome, diz também de quem é (B-84). */
+export function calledIn(store: Store, c: Combatant): string {
+  const twin = c.type === "ally" && store.game.allies.some((a) => a.id !== c.id && a.name === c.name);
+  const owner = twin && c.ownerId ? store.players.get(c.ownerId) : undefined;
+  return owner ? `${c.name} (${owner.name})` : c.name;
+}
+
 /** Tira um mob/NPC da batalha guardando o que o "Desfazer" precisa. */
 function removeForUndo(store: Store, id: string, summonIds?: string[]) {
   const { battle } = store.game;
@@ -306,8 +347,21 @@ function removeForUndo(store: Store, id: string, summonIds?: string[]) {
   const [mob] = battle[list].splice(index, 1);
   // Saiu da batalha: perde a concentração (os efeitos dele não voltam com o "Desfazer").
   endConcentration(store, id);
-  const orderIndex = removeFromOrder(store, id);
-  store.removedMobs.set(id, { mob, list, index, orderIndex, at: Date.now(), summonIds });
+  const followerIds = releaseFollowers(store, id);
+  const { combat } = battle;
+  const wasTurn = combat.active && combat.order[combat.turnIndex] === id;
+  const { round, turn } = combat;
+  const orderIndex = leaveOrder(store, mob);
+  store.removedMobs.set(id, {
+    mob,
+    list,
+    index,
+    orderIndex,
+    at: Date.now(),
+    summonIds,
+    followerIds,
+    ...(wasTurn && { turn: { round, after: combat.turn, passed: combat.turn !== turn } }),
+  });
 }
 
 function restoreRemoved(store: Store, id: string) {
@@ -316,19 +370,30 @@ function restoreRemoved(store: Store, id: string) {
   const { combat } = store.game.battle;
   const list = store.game.battle[removed.list];
   list.splice(Math.min(removed.index, list.length), 0, removed.mob);
+  for (const e of store.game.battle.effects) if (removed.followerIds.includes(e.id) && e.casterId === id) e.followId = id;
   // A ordem existe também antes do combate começar (lista de iniciativa já rolada).
   if (removed.orderIndex !== null) {
     const at = Math.min(removed.orderIndex, combat.order.length);
     combat.order.splice(at, 0, id);
-    if (combat.active && at <= combat.turnIndex && combat.order.length > 1) combat.turnIndex++;
+    if (combat.active && removed.turn?.after === combat.turn) {
+      // Ninguém passou a vez depois da remoção: ela volta para ele, na rodada em que estava.
+      const nextId = combat.order[combat.turnIndex + (at <= combat.turnIndex ? 1 : 0)];
+      combat.turnIndex = at;
+      combat.round = removed.turn.round;
+      newTurn(store);
+      if (removed.turn.passed && nextId) store.startedTurn = { turn: combat.turn, id: nextId };
+    } else if (combat.active && at <= combat.turnIndex && combat.order.length > 1) combat.turnIndex++;
   }
 }
 
 /** Aliado sai da sessão de vez (sem "Desfazer"): os conjurados dele vão junto. */
 export function removeAlly(store: Store, id: string) {
+  const ally = store.game.allies.find((a) => a.id === id);
+  if (!ally) return;
   for (const s of summonsOf(store, id)) removeAlly(store, s.id);
   store.game.allies = store.game.allies.filter((a) => a.id !== id);
-  removeFromOrder(store, id);
+  leaveOrder(store, ally);
+  releaseFollowers(store, id);
   endConcentration(store, id);
 }
 
@@ -527,6 +592,30 @@ export const combatantHandlers: HandlerMap = {
     return [ally.id];
   },
 
+  // O personagem fica, sem dono, até o mestre passar a alguém; os efeitos que a pessoa criou ficam com o mestre (B-84).
+  "player:remove": (store, player, payload) => {
+    requireGm(player);
+    const gone = store.players.get(requireString(payload?.id, "Jogador"));
+    if (!gone || gone.role !== "player") fail("Jogador não encontrado.");
+    if (gone.sockets.size > 0) fail("{player} está na mesa: só dá para tirar da lista quem já saiu.", { player: gone.name });
+    const { game } = store;
+    for (const ally of game.allies) if (ally.ownerId === gone.id) delete ally.ownerId;
+    for (const place of [game.battle, ...game.scenes.flatMap((scene) => scene.stored ?? [])]) {
+      for (const effect of place.effects) {
+        if (effect.ownerId === gone.id) effect.ownerId = player.id;
+        if (effect.revertTo?.ownerId === gone.id) effect.revertTo.ownerId = player.id;
+      }
+    }
+    // Pedido de rolagem que só esperava por quem saiu acaba.
+    const { rolls } = game.battle;
+    if (rolls.request) {
+      rolls.request.playerIds = rolls.request.playerIds.filter((id) => id !== gone.id);
+      rolls.request.done = rolls.request.done.filter((id) => id !== gone.id);
+      if (rolls.request.done.length >= rolls.request.playerIds.length) rolls.request = null;
+    }
+    store.players.delete(gone.id);
+  },
+
   "ally:transfer": (store, player, payload) => {
     requireGm(player);
     const ally = findCombatant(store, payload?.id);
@@ -535,16 +624,15 @@ export const combatantHandlers: HandlerMap = {
     const target = store.players.get(requireString(payload.playerId, "Jogador"));
     if (!target || target.role !== "player" || target.sockets.size === 0) fail("Escolha um jogador conectado.");
     if (ally.ownerId === target.id) fail("{name} já é de {player}.", { name: ally.name, player: target.name });
-    // Um personagem por jogador (como em "ally:create"): o resto do app procura "o" personagem de cada um.
-    if (store.game.allies.some((a) => a.ownerId === target.id && !a.summonerId)) {
-      fail("{player} já tem um personagem.", { player: target.name });
-    }
-    const from = ally.ownerId;
-    // Vão junto os conjurados dele e os efeitos que ele conjurou (o novo dono passa a mexer neles).
-    const moved = new Set([ally.id, ...store.game.allies.filter((a) => a.summonerId === ally.id).map((a) => a.id)]);
-    for (const a of store.game.allies) if (moved.has(a.id)) a.ownerId = target.id;
-    for (const e of store.game.battle.effects) {
-      if (e.casterId && moved.has(e.casterId) && e.ownerId === from) e.ownerId = target.id;
+    // Um personagem por jogador (como em "ally:create"): o resto do app procura "o" personagem de cada um. Com `swap`,
+    // os dois trocam (B-84).
+    const theirs = store.game.allies.find((a) => a.ownerId === target.id && !a.summonerId);
+    const from = ally.ownerId ? store.players.get(ally.ownerId) : undefined;
+    if (theirs && (payload.swap !== true || from?.role !== "player")) fail("{player} já tem um personagem.", { player: target.name });
+    giveAlly(store, ally, target.id);
+    if (theirs && from) {
+      giveAlly(store, theirs, from.id);
+      logSystem(store, "{name} agora é de {player}.", { name: theirs.name, player: from.name });
     }
     logSystem(store, "{name} agora é de {player}.", { name: ally.name, player: target.name });
   },
@@ -552,7 +640,14 @@ export const combatantHandlers: HandlerMap = {
   "ally:remove": (store, player, { id }) => {
     const ally = editable(store, player, id);
     if (ally.type !== "ally") fail("Use a remoção de mob.");
+    const summons = summonsOf(store, ally.id).map((summon) => summon.name);
+    const called = calledIn(store, ally);
     removeAlly(store, ally.id);
+    // Todos ficam sabendo, a dona do personagem também (B-84).
+    const who = whoIs(store, player);
+    if (summons.length > 0)
+      logSystem(store, "{who} excluiu {name} da sessão, com quem estava invocado: {list}.", { who, name: called, list: summons.join(", ") });
+    else logSystem(store, "{who} excluiu {name} da sessão.", { who, name: called });
   },
 
   "combatant:update": (store, player, payload) => {
@@ -586,18 +681,32 @@ export const combatantHandlers: HandlerMap = {
 
   "hp:change": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    changeHp(store, c, requireInt(payload.delta, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10));
+    const delta = requireInt(payload.delta, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10);
+    changeHp(store, c, delta);
   },
 
   "hp:set": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    setHp(c, requireInt(payload.value, "Vida", 0, LIMITS.hpMax.max));
-    if (c.hp === 0) nextPhase(store, c);
+    const value = requireInt(payload.value, "Vida", 0, LIMITS.hpMax.max);
+    changeRemembered(store, c, () => {
+      setHp(c, value);
+      if (c.hp === 0) nextPhase(store, c);
+    });
   },
 
   "hp:full": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    setHp(c, c.hpMax);
+    changeRemembered(store, c, () => setHp(c, c.hpMax));
+  },
+
+  // Desfaz a última mudança de vida (B-84), só se nada mexeu na vida depois dela.
+  "hp:undo": (store, player, payload) => {
+    const c = editable(store, player, payload?.id);
+    const last = store.lastHpChange.get(c.id);
+    if (!last || last.after !== JSON.stringify(hpSnapshot(c))) fail("Não há mudança de vida para desfazer.");
+    for (const field of HP_FIELDS) if (last.before[field] === undefined) delete c[field as "tempHp"];
+    Object.assign(c, Object.fromEntries(Object.entries(last.before).filter(([, value]) => value !== undefined)));
+    store.lastHpChange.delete(c.id);
   },
 
   "hp:temp": (store, player, payload) => {

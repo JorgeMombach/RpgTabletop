@@ -32,7 +32,7 @@ const TABS: { id: Tab; label: MessageKey; icon: typeof IconMap }[] = [
 
 /**
  * Tela de celular e tablet do jogador (E23): topo compacto, uma aba por vez e a barra de abas embaixo,
- * no alcance do polegar. O mapa fica sempre montado (só escondido) para não perder zoom e posição.
+ * no alcance do polegar. O mapa fica sempre montado (só escondido, sem animar) para não perder zoom e posição.
  * O mestre continua no layout de computador.
  */
 export function MobileShell({ state }: { state: ClientState }) {
@@ -66,57 +66,65 @@ export function MobileShell({ state }: { state: ClientState }) {
 
   return (
     <div className="mobile-shell">
-      <Group component="header" className="mobile-top" justify="space-between" wrap="nowrap" gap="xs" px="sm">
-        <Logo size={22} />
-        {myTurn ? (
-          <Text size="sm" fw={700} c="bronze.4" className="turn-status">
-            {t("top.yourTurn")}
-          </Text>
-        ) : combat.active || state.clock.shown ? (
-          <Memo.TurnStatus state={state} />
-        ) : (
-          <Text fw={700} ff="heading" c="bronze.4" fz={15} truncate className="turn-status">
-            Jamal's Tabletop
-          </Text>
+      <div className="mobile-head">
+        <Group component="header" className="mobile-top" justify="space-between" wrap="nowrap" gap="xs" px="sm">
+          <Logo size={22} />
+          {myTurn ? (
+            <Text size="sm" fw={700} c="bronze.4" className="turn-status">
+              {t("top.yourTurn")}
+            </Text>
+          ) : !combat.active && state.clock.shown ? (
+            <Memo.TurnStatus state={state} />
+          ) : (
+            <Text fw={700} ff="heading" c="bronze.4" fz={15} truncate className="turn-status">
+              Jamal's Tabletop
+            </Text>
+          )}
+          {!connected && (
+            <Badge color="yellow" variant="light" size="sm">
+              {t("top.reconnecting")}
+            </Badge>
+          )}
+          <PaletteButton />
+          <HandoutButton compact />
+          <JournalButton />
+          <WorldMapButton />
+          <TourButton gm={state.self.role === "gm"} />
+          <SettingsButton state={state} />
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <ActionIcon variant="default" size="lg" aria-label={t("mobile.menu")}>
+                <IconMenu2 size={18} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label>
+                {state.self.name} · {t("common.player")}
+              </Menu.Label>
+              <Menu.Item leftSection={<IconDeviceDesktop size={14} />} onClick={() => setLayoutChoice("desktop")}>
+                {t("mobile.desktopLayout")}
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item leftSection={<IconInfoCircle size={14} />} onClick={() => setAbout(true)}>
+                {t("about.title")}
+              </Menu.Item>
+              <Menu.Item leftSection={<IconLogout size={14} />} onClick={leave}>
+                {t("top.leave")}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
+        {/* De quem é a vez, numa linha própria: no topo, os ícones cortavam o nome (B-84). */}
+        {combat.active && !myTurn && (
+          <div className="mobile-turn">
+            <Memo.TurnStatus state={state} />
+          </div>
         )}
-        {!connected && (
-          <Badge color="yellow" variant="light" size="sm">
-            {t("top.reconnecting")}
-          </Badge>
-        )}
-        <PaletteButton />
-        <HandoutButton compact />
-        <JournalButton />
-        <WorldMapButton />
-        <TourButton gm={state.self.role === "gm"} />
-        <SettingsButton state={state} />
-        <Menu position="bottom-end" withinPortal>
-          <Menu.Target>
-            <ActionIcon variant="default" size="lg" aria-label={t("mobile.menu")}>
-              <IconMenu2 size={18} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Label>
-              {state.self.name} · {t("common.player")}
-            </Menu.Label>
-            <Menu.Item leftSection={<IconDeviceDesktop size={14} />} onClick={() => setLayoutChoice("desktop")}>
-              {t("mobile.desktopLayout")}
-            </Menu.Item>
-            <Menu.Divider />
-            <Menu.Item leftSection={<IconInfoCircle size={14} />} onClick={() => setAbout(true)}>
-              {t("about.title")}
-            </Menu.Item>
-            <Menu.Item leftSection={<IconLogout size={14} />} onClick={leave}>
-              {t("top.leave")}
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      </Group>
+      </div>
 
       <main className="mobile-content">
         <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`} data-tour="map">
-          <BattleMap state={state} compact />
+          <BattleMap state={state} compact offscreen={tab !== "map"} />
           <TourOffer gm={false} />
         </div>
         {tab === "sheet" && (

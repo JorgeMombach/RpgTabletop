@@ -297,6 +297,19 @@ describe("mapa do mundo para os jogadores", () => {
     assert.equal(game().sharedWorldId, null);
   });
 
+  it("cidade leva a uma cena; o jogador não recebe a ligação, e cena que não existe não fica", async () => {
+    const { gm, ana, id, world } = await table();
+    const [place] = world.places;
+    await act(gm, "world:share", { id });
+    assert.ok((await act(gm, "world:put", { id, list: "places", item: { ...place, text: "Porto Novo", sceneId: game().sceneId } })).ok);
+    assert.equal(world.places[0].sceneId, game().sceneId);
+    const seen = stateWhere(ana, (state) => state.worlds[0]?.places.some((item) => item.text === "Porto Velho"));
+    assert.ok((await act(gm, "world:put", { id, list: "places", item: { ...world.places[0], text: "Porto Velho" } })).ok);
+    assert.ok((await seen).worlds[0].places.every((item) => !("sceneId" in item)));
+    assert.ok((await act(gm, "world:put", { id, list: "places", item: { ...place, sceneId: "apagada" } })).ok);
+    assert.equal(world.places[0].sceneId, undefined);
+  });
+
   it("névoa da cena não esconde o mapa do mundo", async () => {
     const { gm, ana, id, world } = await table();
     await act(gm, "world:share", { id });

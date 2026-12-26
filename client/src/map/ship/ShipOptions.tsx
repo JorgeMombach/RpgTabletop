@@ -70,7 +70,7 @@ export const ShipOptions = memo(function ShipOptions({ selected }: { selected: S
         {selected && (
           <Button
             size="compact-xs"
-            variant="default"
+            variant="subtle"
             color="red"
             leftSection={<IconTrash size={12} />}
             onClick={() => {

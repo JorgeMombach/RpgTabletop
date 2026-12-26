@@ -55,10 +55,16 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   return params ? msg.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m)) : msg;
 }
 
+/** Uma função por idioma: o que guarda telas prontas (`useMemo` com `t` na lista) refaz quando o idioma muda (B-84). */
+const TRANSLATORS: Record<Lang, typeof t> = {
+  "pt-BR": (key, params) => t(key, params),
+  en: (key, params) => t(key, params),
+  es: (key, params) => t(key, params),
+};
+
 /** Em componentes: redesenha quando o idioma muda. */
 export function useT() {
-  useLang((s) => s.lang);
-  return t;
+  return TRANSLATORS[useLang((s) => s.lang)];
 }
 
 /** O texto de uma chave em todos os idiomas (para reconhecer o que foi digitado em qualquer um). */
