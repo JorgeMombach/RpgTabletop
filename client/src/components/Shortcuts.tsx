@@ -17,7 +17,8 @@ const PREV_KEY = requireHotkey("combat.prev");
 export const useShortcutsHelp = create<{ open: boolean }>(() => ({ open: false }));
 
 /** Peças que andam com as setas quando têm o foco (abas, controle deslizante, divisor das colunas, listas, menus). */
-const ARROW_WIDGET = "[role=tab], [role=slider], [role=separator], [role=radio], [role=option], [role=menuitem], [role=listbox], [role=menu]";
+const ARROW_WIDGET =
+  "input[type=radio], input[type=range], [role=tab], [role=slider], [role=separator], [role=radio], [role=option], [role=menuitem], [role=listbox], [role=menu]";
 
 /**
  * Foco num campo de texto (ou janela aberta): os atalhos de uma letra não valem. As setas também ficam com a peça
@@ -33,7 +34,14 @@ export function typingOrDialog(e: KeyboardEvent): boolean {
 /** O mesmo, sem tecla nova: quem segura a seta (B-82) e no meio foi para um campo ou abriu uma janela. */
 export const typingOrDialogNow = () => isTextField(document.activeElement) || dialogOpen();
 
-const isTextField = (el: Element | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+/** Caixas de marcar e afins: o foco fica nelas depois do clique, mas não se digita ali (B-84). */
+const CLICK_INPUTS = new Set(["checkbox", "radio", "range", "button", "color", "file"]);
+const isTextField = (el: Element | null) =>
+  el instanceof HTMLElement &&
+  (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el instanceof HTMLInputElement && !CLICK_INPUTS.has(el.type)));
+/** Esc para o mapa: não vale com uma janela ou lista aberta, que se fecha com ele. */
+export const escapesMap = (e: KeyboardEvent) =>
+  e.key === "Escape" && !dialogOpen() && !(e.target instanceof Element && e.target.getAttribute("data-mantine-stop-propagation") === "true");
 const dialogOpen = () => !!document.querySelector(".mantine-Modal-content, .token-menu");
 
 /**

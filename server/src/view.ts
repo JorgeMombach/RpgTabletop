@@ -5,6 +5,8 @@ import {
   geometryOf,
   inRows,
   isRevealed,
+  pointInArea,
+  type Area,
   type GridKind,
   type ClientState,
   type Combatant,
@@ -89,6 +91,15 @@ function paintedCells(flat: number[]): GridPos[] {
   return out;
 }
 
+/** Algum ponto da grade (a cada `step` casas) dentro da área passa no teste? */
+function someAreaPoint(area: Area, feetPerCell: number, step: number, test: (point: { x: number; y: number }) => boolean): boolean {
+  const reach = (area.feet / feetPerCell) * (area.kind === "cone" || area.kind === "cube" ? 1.2 : 1) + 1;
+  const { col, row } = area.origin;
+  for (let y = Math.floor(row - reach) + step / 2; y <= row + reach; y += step)
+    for (let x = Math.floor(col - reach) + step / 2; x <= col + reach; x += step) if (pointInArea({ x, y }, area, feetPerCell) && test({ x, y })) return true;
+  return false;
+}
+
 function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind | undefined) {
   const geometry = geometryOf(kind);
   const square = !kind || kind === "square";
@@ -106,7 +117,12 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
   return {
     combatant: cells,
     // Pintura: aparece se alguma casa pintada já foi vista.
-    effect: (e: MapEffect) => anyEver(e.cells ? paintedCells(e.cells) : cellsAroundPointIn({ x: e.area.origin.col, y: e.area.origin.row }, kind)),
+    // Área: o centro ou qualquer casa dentro dela. `onlyCenter`: a que anda com alguém que não se vê, para a borda não entregar onde ele está.
+    effect: (e: MapEffect, feetPerCell: number, onlyCenter = false) =>
+      e.cells
+        ? anyEver(paintedCells(e.cells))
+        : anyEver(cellsAroundPointIn({ x: e.area.origin.col, y: e.area.origin.row }, kind)) ||
+          (!onlyCenter && someAreaPoint(e.area, feetPerCell, square ? 1 : 0.5, (point) => ever(geometry.cellAt(point)))),
     drawing: (d: Drawing, grid: MapConfig) => {
       const pts: GridPos[] = [];
       for (let i = 0; i + 1 < d.points.length; i += 2) {
@@ -172,10 +188,17 @@ function knownNpc(fog: FogState, c: Combatant): boolean {
   return c.type === "npc" && fog.enabled && fog.vision && fog.foundNpcs.includes(c.id);
 }
 
-/** O efeito está na parte do mapa que os jogadores já viram? (Desligado é só do mestre, E19.) */
+/** O efeito anda com alguém que os jogadores não veem agora. */
+function followsUnseen(store: Store, e: MapEffect): boolean {
+  const { mobs, npcs } = store.game.battle;
+  const followed = [...mobs, ...npcs].find((c) => c.id === e.followId);
+  return !!followed && !seenByPlayers(store, followed);
+}
+
+/** O efeito está na parte do mapa que os jogadores já viram? (Desligado é só do mestre e de quem o criou.) */
 export function effectSeenByPlayers(store: Store, e: MapEffect): boolean {
   const { fog, map } = store.game.battle;
-  return e.active && inSight(fog, currentSight(store), map.grid).effect(e);
+  return e.active && inSight(fog, currentSight(store), map.grid).effect(e, map.feetPerCell, followsUnseen(store, e));
 }
 
 /**
@@ -196,8 +219,13 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
   const npcs = gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
   const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
-  // Efeito desligado fica guardado só para o mestre (E19).
-  const effects = gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e)).map((e) => effectFor(e, seen));
+  // Efeito desligado fica guardado só para o mestre (E19) e para quem o criou, que pode religar. O próprio efeito chega
+  // sempre, mesmo coberto, menos se anda com alguém que o jogador não vê.
+  const effectShown = (e: MapEffect) => {
+    const unseenCarrier = !!e.followId && !seen.has(e.followId);
+    return (e.ownerId === player.id && !unseenCarrier) || (e.active && sight.effect(e, map.feetPerCell, unseenCarrier));
+  };
+  const effects = gm ? game.battle.effects : game.battle.effects.filter(effectShown).map((e) => effectFor(e, seen));
   const seenEffects = new Set(effects.map((e) => e.id));
 
   const players = [...store.players.values()].map(toPublic).sort((a, b) => Number(b.role === "gm") - Number(a.role === "gm") || a.name.localeCompare(b.name));

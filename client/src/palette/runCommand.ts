@@ -18,7 +18,7 @@ import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
 import { toast } from "../notify";
 import { saveSessionFile } from "../sessionFile";
-import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
+import { canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
 import { sheetForms } from "../unsavedForms";
 import { leaveForms } from "../useUnsaved";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
@@ -97,7 +97,10 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     when: (ctx) => editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally"),
     run: ({ selected }) => selected && void removeCombatant(selected),
   },
-  "token.sheet": { when: ({ selected }) => !!selected, run: ({ selected }) => selected && void goToSheet(selected.id) },
+  "token.sheet": {
+    when: ({ state, selected }) => !!selected && canOpenSheet(state, selected.id),
+    run: ({ selected }) => selected && void goToSheet(selected.id),
+  },
   "token.deselect": { when: ({ selected }) => !!selected, run: () => select(null) },
 
   "tool.move": { run: () => setTool("move") },

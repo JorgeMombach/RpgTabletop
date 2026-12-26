@@ -80,7 +80,7 @@ import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
 import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
-import { typingOrDialog } from "../components/Shortcuts";
+import { escapesMap, typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
 import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
 import { registerMapBridge } from "../palette/mapBridge";
@@ -136,7 +136,7 @@ const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0 };
 import { useSmallScreen } from "../layout";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
 import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
-import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./areaAim";
+import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAimOrigin, useAreaAim } from "./areaAim";
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
 import { fitContent, fitView, frameContent, sceneContent, type SceneContent } from "./fitView";
@@ -538,7 +538,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
   // Levar o grupo: Esc desiste (os aliados ficam onde estavam na cena).
   useEffect(() => {
     if (!gathering) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && useApp.setState({ gathering: false });
+    const esc = (e: KeyboardEvent) => escapesMap(e) && useApp.setState({ gathering: false });
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [gathering]);
@@ -548,7 +548,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     // Casa marcada de antes não confirma sozinha o primeiro toque (celular).
     setHoverCell(null);
     if (!placing) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setPlacing(null);
+    const esc = (e: KeyboardEvent) => escapesMap(e) && setPlacing(null);
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [placing]);
@@ -1675,7 +1675,8 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
   }, [areaKind, areaFeet]);
 
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && updateArea(null);
+    // Com uma janela ou lista aberta (*Fixar como efeito*), o Esc é dela: a área fica (B-84).
+    const esc = (e: KeyboardEvent) => escapesMap(e) && updateArea(null);
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, []);
@@ -1873,7 +1874,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     } else if (tool === "area") {
       areaDragging.current = true;
       // põe o que a prévia mostrava: do token escolhido para o mouse, ou no mouse com o ângulo do Q/E
-      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, allCombatants(state)), grid, e.evt.shiftKey));
+      updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, state), grid, e.evt.shiftKey));
     } else if (rulerMode) {
       const cell = cellAt(p, grid);
       updateRuler({ from: cell, to: cell });
@@ -3029,7 +3030,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
             {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
             {/* a mira antes do clique (B-12): some quando a área é posta */}
             {tool === "area" && !myArea && !readOnly && (
-              <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, allCombatants(state))} snap={shiftHeld} />
+              <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, state)} snap={shiftHeld} />
             )}
           </Layer>
 
@@ -3734,6 +3735,7 @@ const AREA_KINDS: AreaKind[] = ["cone", "sphere", "cylinder", "line", "cube"];
 function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boolean; onFix: () => void }) {
   const t = useT();
   const { areaKind, areaFeet } = useApp(useShallow((s) => ({ areaKind: s.areaKind, areaFeet: s.areaFeet })));
+  const caster = useAimOrigin(areaKind);
   return (
     <Paper className="map-options" p="xs" shadow="md" radius="md">
       <MGroup gap="xs" wrap="nowrap" align="flex-end">
@@ -3765,7 +3767,7 @@ function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boole
       </MGroup>
       <MGroup gap="xs" wrap="nowrap" justify="space-between" mt={4}>
         <MText size="xs" c="dimmed">
-          {t("area.hint")}
+          {caster ? t("area.hintFrom", { name: caster }) : t("area.hint")}
         </MText>
         {/* Regra da mesa: fora da vez, `data-disabled` para a dica explicar o porquê. */}
         <Tooltip label={locked ? t("rules.effectLocked") : t("area.fixTip")}>

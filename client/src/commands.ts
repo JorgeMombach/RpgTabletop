@@ -22,9 +22,12 @@ export async function removeMob(m: Pick<Combatant, "id" | "name">) {
 /** Remove do jogo: mob ou NPC na hora (com "Desfazer"); aliado só depois de confirmar. */
 export async function removeCombatant(c: Pick<Combatant, "id" | "name" | "type">) {
   if (c.type !== "ally") return void removeMob(c);
+  const { state } = useApp.getState();
+  const summons = state ? allCombatants(state).filter((other) => other.summonerId === c.id) : [];
+  const alsoGone = summons.length > 0 ? ` ${t("selected.removeSummons", { list: summons.map((summon) => summon.name).join(", ") })}` : "";
   const ok = await confirmAction({
     title: t("selected.removeTitle", { name: c.name }),
-    message: t("selected.removeMessage"),
+    message: t("selected.removeMessage") + alsoGone,
     confirmLabel: t("selected.removeConfirm"),
     danger: true,
   });

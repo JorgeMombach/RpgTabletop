@@ -46,12 +46,18 @@ import { EmptyState } from "./EmptyState";
 import { Panel } from "./Panel";
 import { TransferAllyModal } from "./TransferAllyModal";
 
-/** Coloca o token no quadrado livre mais perto do centro da visão do mapa. */
+/**
+ * Coloca o token na casa livre mais perto do centro da visão do mapa. O jogador entra perto de quem já está lá: o centro
+ * da visão podia cair fora das paredes (B-84).
+ */
 export function placeOnMap(state: ClientState, id: string) {
   const { viewCenter } = useApp.getState();
   const all = allCombatants(state);
   const c = all.find((o) => o.id === id);
-  if (c) void act("token:move", { id, pos: placeFor(c, cellAt(viewCenter, state.battle.map), all, state.battle.map.grid) });
+  if (!c) return;
+  const party = state.allies.filter((ally) => ally.id !== id && ally.pos);
+  const near = state.self.role === "gm" ? undefined : (party.find((ally) => ally.ownerId === state.self.id) ?? party[0]);
+  void act("token:move", { id, pos: placeFor(c, near?.pos ?? cellAt(viewCenter, state.battle.map), all, state.battle.map.grid) });
 }
 
 const PALETTE = { ally: ALLY_COLORS, mob: MOB_COLORS, npc: NPC_COLORS };

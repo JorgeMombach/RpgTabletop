@@ -8,6 +8,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Alterado
 
+- **Excluir um personagem avisa a mesa e fica no log**, com quem estava invocado; a confirmação também cita as invocações.
 - **O mapa se enquadra sozinho** ao entrar na mesa e a cada troca de cena, para o mestre e os jogadores. *Ajustar* também funciona em cena feita só com o grid.
 - ***Levar o grupo ao abrir* vale para qualquer cena**, também a recém-gerada, e continua marcado ao sair de *Preparar*.
 - ***Pôr no mapa* do catálogo põe mesmo:** crie os mobs e clique no mapa onde cada um fica.
@@ -17,6 +18,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- **Efeito com o centro coberto pela névoa aparece pela borda à vista**, e cada um continua vendo os que criou. Quem desliga o próprio efeito consegue religar.
+- ***Colocar no mapa* do jogador entra perto do grupo**, e não no meio da tela.
+- **Esc com uma lista ou janela aberta não apaga mais a área** posta no mapa, e volta a fechar a *Névoa* depois de marcar uma caixa.
+- **O cone do jogador não sai mais de um inimigo selecionado**, e a dica diz de quem a área sai.
+- **Rolagem secreta aparece como "secreta" no cartão** do mestre, e a busca (Ctrl+K) só oferece abrir ficha que a pessoa pode abrir.
 - ***Apagar todas* (paredes, tochas e desenhos) avisa que não tem volta**, e o *Desfazer* não fica mais aceso à toa.
 - **Delete com uma ferramenta aberta não remove mais o token** escolhido antes.
 - **Arrastar a mesa escolhida leva a mesa,** e não a louça em cima dela.

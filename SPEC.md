@@ -457,7 +457,8 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 - **Criar:** na ferramenta *Área*, depois de posicionar, *Fixar como efeito*: nome, cor e duração opcional em rounds. Fica no estado do jogo, visível para todos.
 - **Duração:** desconta 1 no **início do turno de quem conjurou** (como as magias do 5e); ao chegar a 0 o efeito some e todos recebem um aviso ("Teia de Ana acabou"). Sem duração = fica até alguém tirar.
 - **Concentração:** o efeito pode ser marcado como de concentração. Se o conjurador perder a condição *Concentração* (ex.: falhou na resistência e alguém a tirou), o efeito some junto, com aviso. Ao criar um efeito de concentração, o conjurador ganha a condição se ainda não tiver.
-- **Ligar/desligar:** o efeito pode ficar desligado sem ser apagado (ex.: a graxa antes de pegar fogo; um "Fogo" preparado que o mestre liga depois). Desligado aparece apagado para o mestre e some para os jogadores.
+- **Ligar/desligar:** o efeito pode ficar desligado sem ser apagado (ex.: a graxa antes de pegar fogo; um "Fogo" preparado que o mestre liga depois). Desligado aparece apagado para o mestre e para quem o criou (que pode religar) e some para os outros jogadores (B-84).
+- **Quem vê (B-84):** com a névoa, o jogador recebe o efeito se alguma casa da área já foi vista, e sempre os que ele criou; o que anda com alguém que ele não vê, só se o centro foi visto.
 - **Permissões:** mestre cria, liga/desliga e remove qualquer efeito (inclusive os de inimigos); jogador só os que criou, em nome do próprio personagem.
 - **Painel de efeitos:** lista com nome, quem conjurou, rounds restantes e ações (ligar/desligar, remover).
 - O app só desenha (ADR-06): não calcula quem está dentro nem aplica terreno difícil ou dano.
@@ -468,7 +469,7 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 **Pronto quando:**
 - "Teia (3)" de Ana passa a 2, 1 e some no início dos turnos de Ana, com aviso para todos; efeitos sem duração não mudam.
 - Tirar a *Concentração* de Ana remove os efeitos de concentração dela, e só esses.
-- Jogador não remove nem desliga efeito de outra pessoa (recusa no servidor, com teste); efeito desligado não chega aos jogadores.
+- Jogador não remove nem desliga efeito de outra pessoa (recusa no servidor, com teste); efeito desligado só chega a quem o criou.
 
 ### E18 — Salvar e carregar sessão
 - **Exportar** (mestre): baixa um `.json` com personagens, bestiário, mobs/NPCs, mapa (imagem inclusa), grid e condições. O log não vai (B-54, 2.19): cada sessão de jogo começa com o log vazio.

@@ -23,7 +23,7 @@ import {
 } from "@rpg/shared";
 import { allCombatants, byId, newTurn, placeInOrder } from "../combat";
 import { endConcentration, ensureConcentration, isConcentration, releaseFollowers } from "./effects";
-import { logSystem } from "./dice";
+import { logSystem, whoIs } from "./dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireImage, requireInt, requireName, requireString } from "../validate";
 import { seenByPlayers } from "../view";
@@ -579,7 +579,13 @@ export const combatantHandlers: HandlerMap = {
   "ally:remove": (store, player, { id }) => {
     const ally = editable(store, player, id);
     if (ally.type !== "ally") fail("Use a remoção de mob.");
+    const summons = summonsOf(store, ally.id).map((summon) => summon.name);
     removeAlly(store, ally.id);
+    // Todos ficam sabendo, a dona do personagem também (B-84).
+    const who = whoIs(store, player);
+    if (summons.length > 0)
+      logSystem(store, "{who} excluiu {name} da sessão, com quem estava invocado: {list}.", { who, name: ally.name, list: summons.join(", ") });
+    else logSystem(store, "{who} excluiu {name} da sessão.", { who, name: ally.name });
   },
 
   "combatant:update": (store, player, payload) => {

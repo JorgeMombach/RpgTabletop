@@ -148,6 +148,7 @@ function ResultBanner({ e }: { e: LogEntry }) {
             {r.expr}
             {r.mode !== "normal" && ` · ${r.mode === "adv" ? t("log.adv") : t("log.dis")}`}
             {e.hidden && ` · ${t("log.hidden")}`}
+            {e.secret && ` · ${t("log.secret")}`}
           </Text>
           {note && (
             <Text size="sm" fw={700} ff="heading" className="roll-note">

@@ -540,6 +540,11 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   ],
   "Escolha um jogador conectado.": ["Choose a connected player.", "Elige un jugador conectado."],
   "Só personagens dos jogadores passam de dono.": ["Only player characters change owner.", "Solo los personajes de los jugadores cambian de dueño."],
+  "{who} excluiu {name} da sessão, com quem estava invocado: {list}.": [
+    "{who} deleted {name} from the session, along with their summons: {list}.",
+    "{who} borró a {name} de la sesión, con sus invocaciones: {list}.",
+  ],
+  "{who} excluiu {name} da sessão.": ["{who} deleted {name} from the session.", "{who} borró a {name} de la sesión."],
   "{name} agora é de {player}.": ["{name} now belongs to {player}.", "{name} ahora es de {player}."],
   "{name} já é de {player}.": ["{name} already belongs to {player}.", "{name} ya es de {player}."],
   "{player} já tem um personagem.": ["{player} already has a character.", "{player} ya tiene un personaje."],

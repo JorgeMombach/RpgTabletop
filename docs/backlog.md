@@ -121,6 +121,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Correções curtas: feitas** (2026-12-26). Campo numérico: a regra da vírgula é global (`integerFields.ts`; todos os `NumberInput` do app são de inteiros, e um com decimal precisaria ficar de fora). `useT` devolve uma função por idioma, para `useMemo` com `t` refazer. Quadro claro não pode ser `Paper`: o tema põe fundo escuro.
   - **Combate: feito** (2026-12-26). A vez mora em `server/src/actions/turn.ts`: quem sai da ordem usa `leaveOrder`, nunca `removeFromOrder` direto. `store.startedTurn` evita descontar duas vezes depois do *Desfazer*. No client, `clickGuard.ts` ignora o clique que cairia em outro botão (segundo de um clique duplo, ou botão que mudou de lugar com o mouse parado há menos de 350 ms). A duração posta antes do combate **não mudou**: é regra escrita na SPEC (E15), na lista *Regras para o dono decidir*. Testes em `turn-leave.test.ts` e `roll-request.test.ts`.
   - **Cenas e mapa: feito** (2026-12-26). `BattleMap` enquadra ao entrar e a cada troca de cena, para todos; sem imagem e sem moldura, pelo que está posto (`sceneContent` em `fitView.ts`). *Levar o grupo* vive no store (`bringParty`) e quem aplica é `switchScene`. A peça escolhida fica por último na camada para o arrasto ser dela; o clique ainda escolhe a de cima (`pickAt`). As frestas das tábuas viram o tom médio de longe (`seamDetail` em `floorShader.ts`), sem mudar a partir de ~30 px por casa. O teste de desempenho em cena sem moldura passa a medir com o mapa enquadrado: não comparar com medições antigas dessas cenas.
+  - **Efeitos e jogador: feito** (2026-12-26). `effectShown` em `view.ts`: o próprio efeito chega sempre (até desligado) e o dos outros por qualquer casa vista; o que anda com quem o jogador não vê segue só pelo centro, para a borda não entregar o lugar. Esc do mapa passa por `escapesMap` (`Shortcuts.tsx`), que respeita janela e lista abertas; caixa de marcar não conta mais como campo de texto. Teste em `effect-sight.test.ts`.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -145,12 +146,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Arrastar a mesa selecionada leva a louça que está em cima (gerados 2).
     - [x] Fechar a ficha com algo não salvo descarta sem avisar; um clique fora basta (fichas 3).
     - [x] Invocação com duração feita antes do combate perde uma rodada ao iniciar; pelo código, vale também para efeitos e condições (fichas 2). → é regra da SPEC (E15); foi para as regras a decidir.
-    - [ ] Efeito com o centro fora da visão some inteiro para o jogador, mesmo sendo dele e com a borda à vista (ambiente 3).
-    - [ ] O jogador desliga o próprio efeito e não consegue religar: ele some da lista (jogador 1).
-    - [ ] *Colocar no mapa* usa o centro da vista e pode pôr o personagem fora das paredes (jogador 2).
-    - [ ] Esc com uma lista aberta fecha *Fixar como efeito* e apaga a área (jogador 3).
-    - [ ] O cone sai do token selecionado, até de um inimigo, e a tela diz que sai de onde se clica (jogador 4).
-    - [ ] Excluir um personagem não avisa a dona nem vai para o log (jogador 5).
+    - [x] Efeito com o centro fora da visão some inteiro para o jogador, mesmo sendo dele e com a borda à vista (ambiente 3).
+    - [x] O jogador desliga o próprio efeito e não consegue religar: ele some da lista (jogador 1).
+    - [x] *Colocar no mapa* usa o centro da vista e pode pôr o personagem fora das paredes (jogador 2).
+    - [x] Esc com uma lista aberta fecha *Fixar como efeito* e apaga a área (jogador 3).
+    - [x] O cone sai do token selecionado, até de um inimigo, e a tela diz que sai de onde se clica (jogador 4).
+    - [x] Excluir um personagem não avisa a dona nem vai para o log (jogador 5).
     - [x] A janela do baú fecha e descarta o item digitado, sem perguntar (salvar 4).
     - [ ] No navegador, cancelar o "salvar como" ainda mostra "Sessão salva" e apaga o "Não salvo"; visto só no código (salvar, dúvida).
     - [x] O aviso de apagar cena não diz que não tem volta, nem cita NPCs, efeitos e clima (salvar 6).
@@ -185,11 +186,11 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] O acerto da magia na ficha diz que rola, mas não é botão (fichas 5).
     - [x] Fórmula errada no campo *Cura* dá erro de *Dano* (fichas 6).
     - [x] "anda com ?" entrega que há alguém escondido, e fica depois que ele é removido (ambiente 4).
-    - [ ] Esc não fecha a ferramenta *Névoa* depois de clicar em *Visão dos personagens* (ambiente 5).
+    - [x] Esc não fecha a ferramenta *Névoa* depois de clicar em *Visão dos personagens* (ambiente 5).
     - [x] Clique duplo em *Invocar* ou *Rolar e aplicar*: o segundo clique cai em outro botão, até no de excluir (jogador 6).
     - [x] Clique duplo na reação e na iniciativa mostra erro vermelho mesmo tendo dado certo (jogador 7).
-    - [ ] Ctrl+K oferece *Abrir a ficha* de quem não se pode abrir, e nada acontece (jogador 8).
-    - [ ] O cartão da rolagem secreta não diz "secreta" na tela do mestre (jogador 9).
+    - [x] Ctrl+K oferece *Abrir a ficha* de quem não se pode abrir, e nada acontece (jogador 8).
+    - [x] O cartão da rolagem secreta não diz "secreta" na tela do mestre (jogador 9).
     - [ ] O gerador sugere nome de cena que já existe (salvar 7).
     - [x] Moedas divididas igual mostram um dado que não decidiu nada (sessão inteira 9).
     - [x] O texto do baú manda à aba *Mesa*, mas em *Jogar* as tabelas ficam em *Cena* (sessão inteira 9).
