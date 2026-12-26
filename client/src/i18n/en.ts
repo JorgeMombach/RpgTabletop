@@ -1288,7 +1288,7 @@ export const en: Partial<Messages> = {
   "settings.qualitySharp": "Sharp",
   "settings.qualityLight": "Light",
   "settings.qualityAutoHint":
-    "The map stays sharp and, if the computer cannot keep up while it animates, draws with fewer pixels and goes back by itself when it eases.",
+    "The map stays sharp and, if the computer cannot keep up while it animates, draws with fewer pixels and goes back by itself when it eases. On phones, it is a little less sharp to run cooler.",
   "settings.qualitySharpHint": "Always at screen resolution, even if the map gets slow.",
   "settings.qualityLightHint": "Always with fewer pixels (60%): lighter for weak computers or phones, a little less sharp.",
   "fps.tip":

@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAP_QUALITIES, parseMapQuality, gestureResolution, qualityResolution, RESOLUTION_STEPS, ResolutionGovernor } from "@rpg/shared";
+import {
+  autoCeiling,
+  stageDensity,
+  MAP_QUALITIES,
+  parseMapQuality,
+  gestureResolution,
+  qualityResolution,
+  RESOLUTION_STEPS,
+  ResolutionGovernor,
+} from "@rpg/shared";
 
 // Resolução dinâmica do chão (docs/design/desempenho.md): com quadros perdidos enquanto o mapa anima, o chão desenha
 // com menos pixels (um degrau por vez); sem engasgo por um tempo, volta a subir. Em aparelho bom fica sempre em 100%.
@@ -126,5 +135,37 @@ describe("resolução no gesto (B-08)", () => {
   });
   it("Nítida arrasta na resolução de sempre", () => {
     assert.equal(gestureResolution("sharp", 1), 1);
+  });
+});
+
+describe("teto do telefone (B-62)", () => {
+  const smooth = (governor: ResolutionGovernor, seconds: number, frameMs = 16.7) => {
+    for (let now = frameMs; now < seconds * 1000; now += frameMs) governor.tick(frameMs, now);
+  };
+
+  it("telefone de tela densa: começa em 70% e não sobe, mesmo liso por muito tempo", () => {
+    const governor = new ResolutionGovernor(autoCeiling(true, 3));
+    assert.equal(governor.scale, 0.7);
+    smooth(governor, 120);
+    assert.equal(governor.scale, 0.7);
+  });
+
+  it("com quadros perdidos ainda desce, e volta só até o teto", () => {
+    const governor = new ResolutionGovernor(autoCeiling(true, 3));
+    smooth(governor, 3, 33);
+    assert.equal(governor.scale, 0.6);
+    smooth(governor, 120);
+    assert.equal(governor.scale, 0.7);
+  });
+
+  it("computador, tablet e telefone de tela comum continuam em 100%", () => {
+    assert.equal(new ResolutionGovernor(autoCeiling(false, 3)).scale, 1);
+    assert.equal(new ResolutionGovernor(autoCeiling(true, 1.5)).scale, 1);
+  });
+
+  it("as camadas do Konva param na densidade 2 só no telefone", () => {
+    assert.equal(stageDensity(true, 3), 2);
+    assert.equal(stageDensity(true, 1.5), 1.5);
+    assert.equal(stageDensity(false, 3), 3);
   });
 });

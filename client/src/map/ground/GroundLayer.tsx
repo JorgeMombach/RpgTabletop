@@ -3,6 +3,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Layer } from "react-konva";
 import {
   duneMask,
+  autoCeiling,
   gestureResolution,
   LIGHT_PRESETS,
   qualityResolution,
@@ -34,6 +35,7 @@ import type { GroundView } from "./glKit";
 import { FollowDraw } from "./followDraw";
 import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRenderer";
 import { useWindStalled, watchFrame } from "../windStall";
+import { IS_PHONE } from "../../phone";
 import { recordGroundPaint } from "../frameStats";
 import { loadPropDetails } from "../props/propDetails";
 import { usePropDrag } from "../props/propDrag";
@@ -156,6 +158,7 @@ export const GroundLayer = memo(function GroundLayer({
   lighting,
   reliefEpoch,
   smallScreen,
+  offscreen,
   walls,
   sceneStyle,
   gm,
@@ -217,6 +220,8 @@ export const GroundLayer = memo(function GroundLayer({
   gm: boolean;
   /** Tela pequena (celular, tablet): o relevo guardado começa com menos detalhe (vale ao criar o motor). */
   smallScreen: boolean;
+  /** Fora da vista (celular em outra aba): sem animação; o que muda na cena continua sendo desenhado uma vez. */
+  offscreen: boolean;
   /** Sobe a cada relevo inteiro novo (outra cena, arquivo carregado). */
   reliefEpoch: number;
   /** Paredes, luzes e luz da cena (docs/design/luz.md); `null` = sem luz na placa (fica a película de antes). */
@@ -662,7 +667,7 @@ export const GroundLayer = memo(function GroundLayer({
 
   // Resolução dinâmica (docs/design/desempenho.md): o regulador vive com o mapa; a fração atual fica nas saídas do chão
   // (o medidor de fps mostra).
-  const [resolutionGovernor] = useState(() => new ResolutionGovernor());
+  const [resolutionGovernor] = useState(() => new ResolutionGovernor(autoCeiling(IS_PHONE, window.devicePixelRatio || 1)));
   const resolution = useGroundOutputs((state) => state.resolution);
   // Qualidade do mapa (Configurações): Automática segue o regulador; Nítida e Leve fixam a resolução
   const mapQuality = useApp((state) => state.mapQuality);
@@ -713,7 +718,7 @@ export const GroundLayer = memo(function GroundLayer({
   const timeRef = useRef(performance.now() / 1000);
   const reduceFx = useApp((state) => state.reduceFx);
   const groundFailed = useApp((state) => state.groundFailed);
-  const animate = !reduceFx && !windStalled;
+  const animate = !reduceFx && !windStalled && !offscreen;
 
   /**
    * Um desenho do chão: a camada da imagem, as outras saídas e, se mudou, a das paredes. `gesture`: o desenho do meio
@@ -1013,8 +1018,9 @@ export const GroundLayer = memo(function GroundLayer({
     };
   }, [renderer, animate, groundFailed, resolutionGovernor, followDraw]);
 
-  // Com a animação desligada (Reduzir efeitos, aparelho lento), o relevo ainda precisa de quadros para ser calculado
-  // (e as paredes, para o programa compilar): um quadro por vez até acabar (só cálculo e desenho, sem água animando).
+  // Com a animação desligada (Reduzir efeitos, aparelho lento, mapa fora da vista), o relevo ainda precisa de quadros
+  // para ser calculado (e as paredes, para o programa compilar): um quadro por vez até acabar (só cálculo e desenho, sem
+  // água animando).
   useEffect(() => {
     if (!renderer || animate) return;
     let frame = 0;

@@ -1298,7 +1298,8 @@ export const es: Partial<Messages> = {
   "settings.qualityAuto": "Automática",
   "settings.qualitySharp": "Nítida",
   "settings.qualityLight": "Ligera",
-  "settings.qualityAutoHint": "El mapa se ve nítido y, si el equipo no da abasto mientras se anima, dibuja con menos píxeles y vuelve solo cuando se alivia.",
+  "settings.qualityAutoHint":
+    "El mapa se ve nítido y, si el equipo no da abasto mientras se anima, dibuja con menos píxeles y vuelve solo cuando se alivia. En el celular, se ve un poco menos nítido para calentar menos.",
   "settings.qualitySharpHint": "Siempre a la resolución de la pantalla, aunque el mapa vaya lento.",
   "settings.qualityLightHint": "Siempre con menos píxeles (60%): más ligero para equipos o móviles lentos, un poco menos nítido.",
   "fps.tip":

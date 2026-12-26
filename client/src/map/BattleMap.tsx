@@ -94,6 +94,7 @@ import { rectAllowed } from "./terrain/TerrainOptions";
 import { toolCursor } from "./toolCursor";
 import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
+import { pauseStage, resumeStage } from "./stagePause";
 import { TerrainLayer } from "./terrain/TerrainLayer";
 import { BandAnchor, GroundLayer } from "./ground/GroundLayer";
 import { HouseEditLayer } from "./house/HouseEditLayer";
@@ -347,6 +348,8 @@ void BATTLE_COVERED;
 interface BattleMapProps {
   state: ClientState;
   compact?: boolean;
+  /** Celular com outra aba aberta (B-62): o mapa continua montado e em dia, mas não anima nem desenha à toa. */
+  offscreen?: boolean;
   readOnly?: boolean;
   /** Foto para a IA (B-69): a tela mostra exatamente esta área, em casas. */
   photoArea?: PhotoArea;
@@ -354,6 +357,7 @@ interface BattleMapProps {
 
 /** Mesmo mapa se nada que ele lê mudou (o `shareEqual` mantém o mesmo objeto no que não mudou). */
 function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
+  if (before.offscreen !== after.offscreen) return false;
   if (before.compact !== after.compact || before.readOnly !== after.readOnly || before.photoArea !== after.photoArea) return false;
   if (before.state === after.state) return true;
   if (MAP_STATE_KEYS.some((key) => key !== "battle" && before.state[key] !== after.state[key])) return false;
@@ -365,13 +369,19 @@ function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
 export const BattleMap = memo(BattleMapView, sameMapProps);
 
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
-function BattleMapView({ state, compact = false, readOnly = false, photoArea }: BattleMapProps) {
+function BattleMapView({ state, compact = false, offscreen = false, readOnly = false, photoArea }: BattleMapProps) {
   // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
   const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
+  // Sem lista de dependências: o palco só monta quando o tamanho chega, e repetir não faz nada.
+  useLayoutEffect(() => {
+    if (!stageRef.current) return;
+    if (offscreen) pauseStage(stageRef.current);
+    else resumeStage(stageRef.current);
+  });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setViewState] = useState<View>(INITIAL_VIEW);
   const [mapLeft, setMapLeft] = useState(0);
@@ -2637,6 +2647,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
               lighting={lighting}
               reliefEpoch={reliefEpoch}
               smallScreen={smallScreen}
+              offscreen={offscreen}
               walls={chainWalls}
               sceneStyle={wallStyle}
               gm={gm}
@@ -3161,7 +3172,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
         lights={groundLit ? [] : screenLights(tokens, state.battle.torches, grid, view)}
         film={!groundLit}
         dim={groundLit ? weatherDim : 1}
-        soundOnly={weatherInput !== null}
+        soundOnly={weatherInput !== null || offscreen}
       />
       {/* Onde o grupo perdeu inimigos de vista ("?" vermelho): por cima da luz do clima, legível à noite. */}
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}

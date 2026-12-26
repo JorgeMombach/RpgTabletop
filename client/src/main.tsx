@@ -16,6 +16,8 @@ import "./session";
 import "./styles.css";
 // antes de qualquer palco do Konva: camada que não escuta o mouse não refaz o canvas de clique (B-63)
 import "./map/konvaHit";
+// e a densidade das camadas dele no telefone (B-62)
+import "./phone";
 import { cssVariablesResolver, theme } from "./theme";
 import { installClickGuard } from "./clickGuard";
 import { installIntegerFields } from "./integerFields";

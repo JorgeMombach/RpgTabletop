@@ -2,7 +2,7 @@
  * Resolução dinâmica do chão (docs/design/desempenho.md): em computador fraco (placa de vídeo integrada), o desenho do
  * chão (terreno, água, luz, clima, névoa) é o que mais pesa, e o peso segue o número de pixels. Com quadros perdidos
  * enquanto o mapa anima, o chão passa a desenhar com menos pixels, um degrau por vez; liso por um tempo, volta a subir.
- * Em aparelho bom fica sempre em 100%.
+ * Em computador bom fica sempre em 100%; o telefone tem um teto mais baixo (`autoCeiling`).
  */
 
 /** Degraus da resolução do chão (fração dos pixels da tela, em cada lado), do melhor ao mínimo. */
@@ -25,12 +25,17 @@ const UP_WAIT_MAX_MS = 120_000;
 const FAILED_UP_MS = 10_000;
 
 export class ResolutionGovernor {
-  private level = 0;
+  private level: number;
   private frames: number[] = [];
   private total = 0;
   private calmSince: number | null = null;
   private upWait = UP_WAIT_MS;
   private raisedAt: number | null = null;
+
+  /** `ceiling`: o degrau mais alto deste aparelho (`autoCeiling`); começa nele e nunca passa. */
+  constructor(private readonly ceiling = 0) {
+    this.level = ceiling;
+  }
 
   /** Fração dos pixels da tela (em cada lado) com que o chão desenha agora. */
   get scale(): number {
@@ -66,7 +71,7 @@ export class ResolutionGovernor {
       return false;
     }
     this.calmSince ??= now;
-    if (this.level === 0 || now - this.calmSince < this.upWait) return false;
+    if (this.level <= this.ceiling || now - this.calmSince < this.upWait) return false;
     this.level--;
     this.raisedAt = now;
     this.pause();
@@ -84,6 +89,19 @@ export type MapQuality = (typeof MAP_QUALITIES)[number];
 /** Preferência guardada no navegador: o que não for um nível conhecido (antiga, vazia) vira Automática. */
 export function parseMapQuality(raw: unknown): MapQuality {
   return MAP_QUALITIES.find((quality) => quality === raw) ?? "auto";
+}
+
+/**
+ * O degrau mais alto da Automática (B-62). O telefone bom aguenta 100% sem perder quadro, então o regulador nunca baixa,
+ * e ele esquenta: lá, a Automática fica em 70% (metade dos pixels). Só com a tela densa, onde quase não se nota.
+ */
+export function autoCeiling(phone: boolean, density: number): number {
+  return phone && density >= 2 ? RESOLUTION_STEPS.indexOf(0.7) : 0;
+}
+
+/** Densidade das camadas do Konva: no telefone, no máximo 2, como o chão (com 3, são mais que o dobro dos pixels). */
+export function stageDensity(phone: boolean, density: number): number {
+  return phone ? Math.min(density, 2) : density;
 }
 
 /** A resolução do chão para o nível escolhido; `dynamic` é a do regulador (vale só na Automática). */

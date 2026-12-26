@@ -31,6 +31,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
 ### Alterado
 
+- **Celular mais leve:** no telefone, o mapa para de desenhar enquanto você está em *Ficha*, *Dados* ou *Combate*, e a qualidade *Automática* usa menos pixels, para o aparelho esquentar menos. Prefere o mapa mais nítido? Escolha *Nítida* em *Configurações*.
 - Voltar o turno e avançar de novo não desconta outra vez a duração de condições e efeitos.
 - O descanso longo tira a *Concentração* e os efeitos que dependiam dela.
 - Jogador que transforma um efeito do mestre não passa a controlá-lo.

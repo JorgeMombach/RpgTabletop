@@ -1291,7 +1291,8 @@ export const ptBR = {
   "settings.qualityAuto": "Automática",
   "settings.qualitySharp": "Nítida",
   "settings.qualityLight": "Leve",
-  "settings.qualityAutoHint": "O mapa fica nítido e, se o computador não aguentar enquanto ele anima, desenha com menos pixels e volta sozinho quando alivia.",
+  "settings.qualityAutoHint":
+    "O mapa fica nítido e, se o computador não aguentar enquanto ele anima, desenha com menos pixels e volta sozinho quando alivia. No celular, fica um pouco menos nítido para esquentar menos.",
   "settings.qualitySharpHint": "Sempre na resolução da tela, mesmo que o mapa fique lento.",
   "settings.qualityLightHint": "Sempre com menos pixels (60%): mais leve para computador ou celular fraco, um pouco menos nítido.",
   "fps.tip":

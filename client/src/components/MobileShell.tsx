@@ -32,7 +32,7 @@ const TABS: { id: Tab; label: MessageKey; icon: typeof IconMap }[] = [
 
 /**
  * Tela de celular e tablet do jogador (E23): topo compacto, uma aba por vez e a barra de abas embaixo,
- * no alcance do polegar. O mapa fica sempre montado (só escondido) para não perder zoom e posição.
+ * no alcance do polegar. O mapa fica sempre montado (só escondido, sem animar) para não perder zoom e posição.
  * O mestre continua no layout de computador.
  */
 export function MobileShell({ state }: { state: ClientState }) {
@@ -124,7 +124,7 @@ export function MobileShell({ state }: { state: ClientState }) {
 
       <main className="mobile-content">
         <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`} data-tour="map">
-          <BattleMap state={state} compact />
+          <BattleMap state={state} compact offscreen={tab !== "map"} />
           <TourOffer gm={false} />
         </div>
         {tab === "sheet" && (
