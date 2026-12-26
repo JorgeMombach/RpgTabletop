@@ -71,6 +71,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- Com o mapa parado, o app do mestre não fica mais redesenhando o chão sem parar por causa das amostras do *Construir*: menos trabalho para a placa de vídeo e menos gasto de bateria.
 - Arrastar um token (ou uma tocha) numa cena cheia não trava mais: numa cena pesada, de 32 para 60 quadros por segundo no notebook de teste (de 22 para 60 com tocha no token).
 - Setas e desenhos não acompanhavam o tamanho do grid em cena sem imagem.
 - Efeito de um conjurador que saiu da batalha nunca acabava.

@@ -28,6 +28,7 @@ import {
 import {
   bindTextures,
   createTexture,
+  drawPanelSample,
   drawSceneCompiles,
   finishImageRead,
   forgetImageRead,
@@ -1885,7 +1886,7 @@ export class GroundRenderer {
       return drawn;
     };
     const flat = { blank: this.blank, bindRelief: () => false };
-    const pending = startImageRead(gl, width, height, () => {
+    const draw = () => {
       switch (sample.kind) {
         case "terrain":
           return ground(sample.id);
@@ -1900,7 +1901,8 @@ export class GroundRenderer {
         case "stair":
           return ground("dirt") && this.stairs.drawSample(sample.id, view, width, height, scene, flat);
       }
-    });
+    };
+    const pending = startImageRead(gl, width, height, () => drawPanelSample(gl, draw));
     // a imagem sai num dos próximos pedidos (quem pede já tenta de novo)
     if (pending) this.swatchReads.set(key, pending);
     return null;

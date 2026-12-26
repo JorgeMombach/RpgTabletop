@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CompileQueue, frontLanesFor } from "../../client/src/map/ground/compileQueue";
+import { CompileQueue, frontLanesFor, PendingPrograms } from "../../client/src/map/ground/compileQueue";
 
 // Fila dos programas da placa: o que a cena na tela espera passa na frente de tudo; depois, o que o painel aberto espera;
 // por último, o preparo em segundo plano.
@@ -253,5 +253,44 @@ describe("vários programas ao mesmo tempo", () => {
 
   it("metade dos núcleos, entre 1 e 6", () => {
     assert.deepEqual([undefined, 1, 2, 4, 8, 12, 32].map(frontLanesFor), [2, 1, 1, 2, 4, 6, 6]);
+  });
+});
+
+describe("aviso de programa que falta ao mapa", () => {
+  const withQueue = () => {
+    const queue = new CompileQueue();
+    return { queue, pending: new PendingPrograms(queue) };
+  };
+
+  it("a amostra de um painel não liga o aviso", () => {
+    const { queue, pending } = withQueue();
+    queue.drawSample(() => pending.mark());
+    assert.equal(pending.any, false);
+  });
+
+  it("o desenho do mapa liga, e uma amostra depois não desliga; o desenho seguinte limpa", () => {
+    const { queue, pending } = withQueue();
+    queue.drawScene(() => pending.mark());
+    queue.drawSample(() => pending.mark());
+    assert.equal(pending.any, true);
+    pending.clear();
+    assert.equal(pending.any, false);
+  });
+
+  it("o preparo da visão seguinte, fora do desenho da cena, também liga", () => {
+    const { pending } = withQueue();
+    pending.mark();
+    assert.equal(pending.any, true);
+  });
+
+  it("amostra que falha não deixa o aviso mudo para o mapa", () => {
+    const { queue, pending } = withQueue();
+    assert.throws(() =>
+      queue.drawSample(() => {
+        throw new Error("placa");
+      }),
+    );
+    pending.mark();
+    assert.equal(pending.any, true);
   });
 });
