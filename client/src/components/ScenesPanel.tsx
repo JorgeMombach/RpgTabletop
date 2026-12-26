@@ -18,8 +18,8 @@ type SceneRow = NonNullable<ClientState["scenes"]>[number];
 /** *Marcar no mundo* (B-36): com um marcador que já leva à cena, mostra ele. Sem mapa do mundo na sessão, nada. */
 function markOf(worlds: ClientState["worlds"], scene: SceneRow): { marked: boolean; run: () => void } | undefined {
   if (worlds.length === 0) return undefined;
-  for (const { id, pins } of worlds) {
-    const pin = pins.find((candidate) => candidate.sceneId === scene.id);
+  for (const { id, pins, places } of worlds) {
+    const pin = [...pins, ...places].find((candidate) => candidate.sceneId === scene.id);
     if (pin) return { marked: true, run: () => openWorldPin(id, pin.id) };
   }
   return { marked: false, run: () => markOnWorld({ id: scene.id, name: scene.name }) };

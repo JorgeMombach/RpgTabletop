@@ -129,7 +129,7 @@ function TorchShape({
         k.fillStrokeShape(shape);
       }}
       sceneFunc={(k) => {
-        if (fire) drawMapTorch(k._context as CanvasRenderingContext2D, t.style, 0, 0, s, time.current ?? 0, seed, fire);
+        if (fire) drawMapTorch(k._context as CanvasRenderingContext2D, t.style, 0, 0, s, time.current ?? 0, seed, !t.out);
       }}
     />
   );

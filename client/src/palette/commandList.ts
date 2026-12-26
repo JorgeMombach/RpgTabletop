@@ -80,7 +80,7 @@ export const COMMANDS = [
     keys: k("L"),
     gm: true,
     tool: "torches",
-    covers: ["maptorch:add", "maptorch:move", "maptorch:remove", "maptorch:clear"],
+    covers: ["maptorch:add", "maptorch:move", "maptorch:remove", "maptorch:light", "maptorch:clear"],
   },
   {
     id: "tool.chests",

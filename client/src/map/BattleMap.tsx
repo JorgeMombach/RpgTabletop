@@ -62,6 +62,7 @@ import {
   type Drawing,
   type MapEffect,
   type MapProp,
+  effectMovable,
   type MapTorch,
   harmfulEffectOn,
   wallRooms,
@@ -155,6 +156,8 @@ import { paintColorOf } from "./PaintOptions";
 import { MapPropLayer, propSpot, propUnderToken, tokenSpots } from "./MapProps";
 import { scatter } from "./scatter";
 import { toast } from "../notify";
+import { GmWallGuide } from "./GmWallGuide";
+import { openingAt } from "./openingAt";
 import {
   addBridge,
   removeHouses,
@@ -1002,7 +1005,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
   // Parede sendo traçada pelo mestre: de canto a canto do grid (ou livre); ao soltar vai para todos.
   // No traço livre, a ponta gruda na ponta ou no corpo de uma parede perto (ímã, `wallSnap.ts`), para emendar e
   // fechar o cômodo; com Ctrl (Cmd no Mac) segurado, fica exatamente onde foi solta. Alt+clique já é o ping.
-  const wallRef = useRef<{ from: GridPos; to: GridPos; magnet: boolean } | null>(null);
+  const wallRef = useRef<{ from: GridPos; to: GridPos; magnet: boolean; point: GridPos } | null>(null);
   const [wallDraft, setWallDraft] = useState<{ from: GridPos; to: GridPos } | null>(null);
   /** A ponta da parede sob o ponteiro: nos cantos, no grid; livre, com ímã (menos com Ctrl). */
   function wallEndAt(p: Point, magnet: boolean): GridPos {
@@ -1016,6 +1019,14 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     if (!w) return;
     // As duas pontas com ímã de novo, juntas: a que encosta no meio de uma parede inclinada passa um fio da linha.
     const ends = !wallSnap && w.magnet ? magnetWallEnds(w.from, w.to, state.battle.walls) : w;
+    const opening = wallMode === "door" || wallMode === "window" ? wallMode : null;
+    // Clique sem arrastar com *Porta* ou *Janela*: abre uma de uma casa na parede dali (B-84).
+    if (opening && wallSpan(ends.from, ends.to) < 0.1) {
+      const spot = openingAt(w.point, state.battle.walls);
+      if (spot) void addWall(spot.from, spot.to, opening, useApp.getState().wallThick, wallDrawStyle ?? undefined);
+      else toast({ kind: "info", text: t(opening === "door" ? "walls.hintDoor" : "walls.hintWindow") });
+      return;
+    }
     if (wallSpan(ends.from, ends.to) >= 0.1)
       void addWall(ends.from, ends.to, wallMode === "door" || wallMode === "window" ? wallMode : null, useApp.getState().wallThick, wallDrawStyle ?? undefined);
   }
@@ -1596,22 +1607,25 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     void sent.then(() => setPropDraft(null));
   }
 
-  /** "Revelar o mapa": todas as casas da imagem. */
-  const revealMap =
-    image && layout
-      ? () => {
-          if (isHex(grid) && grid.grid) {
-            // Hex: os hexes com o centro na imagem, mais uma casa em volta (as bordas cortadas também aparecem).
-            const start = toCellUnits({ x: 0, y: 0 }, grid);
-            const end = toCellUnits({ x: layout.bounds.width, y: layout.bounds.height }, grid);
-            const cells = cellsWithCenterIn({ x: start.x - 1, y: start.y - 1 }, { x: end.x + 1, y: end.y + 1 }, grid.grid);
-            return void sendFog({ reveal: true, rects: cellsToRects(cells) });
-          }
-          const a = cellAt({ x: 0, y: 0 }, grid);
-          const b = cellAt({ x: layout.bounds.width - 0.01, y: layout.bounds.height - 0.01 }, grid);
-          void sendFog({ reveal: true, rects: [rectBetween(a, b)] });
-        }
-      : null;
+  /** "Revelar o mapa": todas as casas da imagem ou, sem imagem (B-84), da moldura ou do que está construído. */
+  function revealMap() {
+    const area =
+      image && layout
+        ? { x: 0, y: 0, width: layout.bounds.width, height: layout.bounds.height }
+        : fitFrame
+          ? frameContent(fitFrame, grid)
+          : sceneContent(placedContent(), grid);
+    if (!area) return;
+    const corner = { x: area.x + area.width, y: area.y + area.height };
+    if (isHex(grid) && grid.grid) {
+      // Hex: os hexes com o centro na área, mais uma casa em volta (as bordas cortadas também aparecem).
+      const start = toCellUnits(area, grid);
+      const end = toCellUnits(corner, grid);
+      const cells = cellsWithCenterIn({ x: start.x - 1, y: start.y - 1 }, { x: end.x + 1, y: end.y + 1 }, grid.grid);
+      return void sendFog({ reveal: true, rects: cellsToRects(cells) });
+    }
+    void sendFog({ reveal: true, rects: [rectBetween(cellAt(area, grid), cellAt({ x: corner.x - 0.01, y: corner.y - 0.01 }, grid))] });
+  }
 
   /** Clique numa parede ou porta: depende da ferramenta (abrir a porta, escolher, apagar). */
   function onWallClick(w: Wall) {
@@ -1805,7 +1819,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     if (tool === "walls") {
       const magnet = !(e.evt.ctrlKey || e.evt.metaKey);
       const c = wallEndAt(p, magnet);
-      wallRef.current = { from: c, to: c, magnet };
+      wallRef.current = { from: c, to: c, magnet, point: wallPointAt(p, grid, false) };
       setWallDraft(wallRef.current);
       return;
     }
@@ -2151,6 +2165,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
   const fogState = state.battle.fog;
+  const litTorches = state.battle.torches.filter((torch) => !torch.out);
   const fogKey =
     groundLit && fogState.enabled
       ? JSON.stringify([
@@ -2163,7 +2178,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
           state.allies.map((ally) => (ally.pos ? [ally.pos.col, ally.pos.row, ally.size ?? "", ally.darkvision ? 1 : 0, ally.torch ? 1 : 0] : 0)),
           // quem carrega tocha à vista e as tochas fixas: a luz além da visão
           tokens.filter((c) => c.torch && !c.hidden).map((c) => [c.pos?.col, c.pos?.row, c.size ?? ""]),
-          state.battle.torches.map((torch) => [torch.col, torch.row]),
+          litTorches.map((torch) => [torch.col, torch.row]),
           state.battle.weather.light,
           state.battle.map.feetPerCell,
           gm,
@@ -2188,7 +2203,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       revealed,
       cover,
       viewers: fogViewers(state.allies, scene),
-      ...fogLit(state.allies, tokens, state.battle.torches, scene),
+      ...fogLit(state.allies, tokens, litTorches, scene),
       blockers,
       volumes: sightVolumes(state.battle.houses, state.battle.props),
       kind: grid.grid,
@@ -2953,6 +2968,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
 
           {/* Alcance e aura: abaixo dos tokens. A poeira do pouso dos tokens (B-29) também. */}
           <Layer listening={false}>
+            {gm && !readOnly && fogState.enabled && <GmWallGuide walls={state.battle.walls} grid={grid} scale={view.scale} />}
             {tokens.map((c) => (
               <AuraShape key={c.id} c={c} grid={grid} />
             ))}
@@ -2965,7 +2981,8 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
               <EffectHandle
                 effects={state.battle.effects}
                 grid={grid}
-                scale={view.scale}
+                view={view}
+                size={size}
                 canEdit={(effect) => gm || effect.ownerId === state.self.id}
                 snap={shiftHeld}
               />
@@ -3129,6 +3146,9 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
             view={view}
             width={size.width}
             casterName={(id) => allCombatants(state).find((c) => c.id === id)?.name}
+            canMove={(effect) =>
+              tool === "move" && !placing && !readOnly && !(state.pause && !gm) && effectMovable(effect) && (gm || effect.ownerId === state.self.id)
+            }
           />
         </Stage>
       )}
@@ -3227,7 +3247,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       {tool === "draw" && <DrawOptions drawings={state.battle.drawings} gm={gm} selfId={state.self.id} />}
       {gm && <ChestEditor chests={state.battle.chests} />}
       <LootWindow state={state} />
-      {gm && tool === "fog" && <FogOptions fog={state.battle.fog} onRevealMap={revealMap} />}
+      {gm && tool === "fog" && <FogOptions fog={state.battle.fog} onRevealMap={image || fieldBuilt ? revealMap : null} />}
       {fixing && myArea && (
         <FixEffectModal
           state={state}

@@ -18,10 +18,12 @@ import {
   WALL_STYLES,
   seeThrough,
   type Combatant,
+  type Drawing,
   type FrameStyle,
   type GridKind,
   type SceneFrame,
   type GridPos,
+  type MapConfig,
   type MapTorch,
   type TableStyle,
   type Wall,
@@ -100,6 +102,19 @@ export function wallStyleOf(raw: unknown): WallStyle | undefined {
 export function gridKindOf(raw: unknown): GridKind | undefined {
   if (!GRID_KINDS.includes(raw as GridKind)) fail("Grid desconhecido.");
   return raw === "square" ? undefined : (raw as GridKind);
+}
+
+type GridPlace = Pick<MapConfig, "cellPx" | "offsetX" | "offsetY">;
+
+/** Leva os desenhos (em pixels do mapa) do lugar que tinham no grid de antes para o mesmo lugar no de agora. */
+function moveDrawings(drawings: Drawing[], before: GridPlace, now: GridPlace) {
+  if (before.cellPx === now.cellPx && before.offsetX === now.offsetX && before.offsetY === now.offsetY) return;
+  const ratio = now.cellPx / before.cellPx;
+  for (const drawing of drawings)
+    drawing.points = drawing.points.map((value, index) => {
+      const axis = index % 2 === 0 ? "offsetX" : "offsetY";
+      return Math.round((now[axis] + (value - before[axis]) * ratio) * 100) / 100;
+    });
 }
 
 /**
@@ -191,6 +206,7 @@ export const mapHandlers: HandlerMap = {
     // Validado tudo: aplica. Offset normalizado para um período do desenho do grid (no quadrado, [0, cellPx);
     // no hex o padrão só se repete a cada duas linhas ou colunas): mesmo grid, números mais previsíveis.
     const { period } = geometryOf(grid);
+    const before = { cellPx: map.cellPx, offsetX: map.offsetX, offsetY: map.offsetY };
     const norm = (value: number, step: number) => Math.round((((value % step) + step) % step) * 100) / 100;
     Object.assign(map, {
       cellPx: Math.round(cellPx * 100) / 100,
@@ -199,6 +215,8 @@ export const mapHandlers: HandlerMap = {
       rotation,
       imageScale: Math.round(imageScale * 1000) / 1000,
     });
+    // Sem imagem, o desenho acompanha as casas, como o resto da cena (B-84); com imagem, segue a imagem.
+    if (map.image === null) moveDrawings(store.game.battle.drawings, before, map);
     if (grid !== map.grid) changeGrid(store, grid);
     if (typeof input.showGrid === "boolean") map.showGrid = input.showGrid;
     if (wallStyle) map.wallStyle = wallStyle;

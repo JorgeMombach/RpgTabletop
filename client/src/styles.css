@@ -884,6 +884,23 @@ abbr.abbr {
   background: #55495f;
 }
 
+/* Móveis escuros (madeira e ferro) sumiam na miniatura (B-84). */
+.build-options .prop-tile canvas,
+.prop-row canvas {
+  filter: brightness(1.35) contrast(0.95);
+}
+
+/* Itens do baú: altura fixa, para os botões ficarem parados. */
+.chest-loot {
+  height: min(300px, 34vh);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.chest-loot > * {
+  flex: none;
+}
+
 /* Três fileiras sempre: trocar de categoria não faz o que está embaixo pular. */
 .prop-grid {
   min-height: 142px;

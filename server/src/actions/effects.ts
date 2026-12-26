@@ -172,9 +172,9 @@ export function releaseFollowers(store: Store, id: string): string[] {
   return followers.map((e) => e.id);
 }
 
-/** Round novo: contam os efeitos sem conjurador (do ambiente, postos pelo mestre). */
+/** Round novo: contam os efeitos sem conjurador: os do ambiente, postos pelo mestre, e os de quem já saiu da batalha. */
 export function tickRoundEffects(store: Store) {
-  tick(store, (e) => e.casterId === null);
+  tick(store, (e) => e.casterId === null || !byId(store, e.casterId));
 }
 
 /** Casas de uma pincelada: pares inteiros dentro do mapa, sem passar do limite. */

@@ -54,6 +54,7 @@ export function parseMapTorch(raw: unknown): Omit<MapTorch, "id"> {
     if (t.color !== "flame") torch.color = t.color as MapTorchColor;
   }
   if (style === "sconce") torch.facing = facingOf(t.facing ?? 0);
+  if (t.out === true) torch.out = true;
   return torch;
 }
 
@@ -91,6 +92,13 @@ export const mapTorchHandlers: HandlerMap = {
     const { battle } = store.game;
     const torch = battle.torches.find((t) => t.id === payload?.id) ?? fail("Tocha não encontrada.");
     battle.torches = battle.torches.filter((t) => t !== torch);
+  },
+
+  "maptorch:light": (store, player, payload) => {
+    requireGm(player);
+    const torch = store.game.battle.torches.find((t) => t.id === payload?.id) ?? fail("Tocha não encontrada.");
+    if (payload.lit === true) delete torch.out;
+    else torch.out = true;
   },
 
   "maptorch:erase": (store, player, payload) => {

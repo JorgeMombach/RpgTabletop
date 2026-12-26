@@ -117,7 +117,7 @@ function lightSources(tokens: CombatantView[], torches: MapTorch[], grid: MapCon
       const { x, y, span } = tokenCenter(c, grid);
       return { id: c.id, x, y, extra: (span * grid.cellPx) / 2, fixed: false };
     });
-  return [...held, ...torches.map((t) => ({ id: t.id, ...torchPoint(t, grid), extra: 0, fixed: true }))];
+  return [...held, ...torches.filter((t) => !t.out).map((t) => ({ id: t.id, ...torchPoint(t, grid), extra: 0, fixed: true }))];
 }
 
 /** Quanto o brilho da tocha aparece com cada luz do clima (de dia quase nada). */

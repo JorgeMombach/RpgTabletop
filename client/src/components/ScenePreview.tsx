@@ -55,6 +55,10 @@ const GROUND_COLORS: Record<GroundKind, string> = {
   cobble: "#8B8375",
 };
 
+/** Em lugar fechado a cena pinta a água quase preta (B-35): a prévia mostra o mesmo, não o azul de fora. */
+const INDOOR_WATER: Partial<Record<GroundKind, string>> = { waterShallow: "#16302F", waterDeep: "#0D1F20" };
+const groundColor = (scene: GeneratedScene, kind: GroundKind) => (scene.indoor && INDOOR_WATER[kind]) || GROUND_COLORS[kind];
+
 /** Cristas das dunas na prévia (o relevo é da pintura cara): sombra e luz, mais fortes quanto mais alta a duna. */
 const DUNE_SHADE = "#7C6440";
 const DUNE_LIGHT = "#D9C292";
@@ -278,7 +282,7 @@ function coverRockCorners(
     const floorCol = Math.floor(middle.x + sample.x);
     const floorRow = Math.floor(middle.y + sample.y);
     if (!scene.walkable.get(floorCol, floorRow)) continue;
-    context.fillStyle = GROUND_COLORS[scene.ground.get(floorCol, floorRow)];
+    context.fillStyle = groundColor(scene, scene.ground.get(floorCol, floorRow));
     context.beginPath();
     context.moveTo(start.x, start.y);
     context.lineTo(end.x, end.y);
@@ -341,7 +345,7 @@ export function ScenePreview({ scene }: { scene: GeneratedScene }) {
     // pouco do fim (o próximo pinta por cima): com escala de tela fracionada (125%), a borda borrada de dois
     // retângulos encostados deixava um risco do fundo entre as linhas.
     groundRuns(scene.ground, (kind, row, fromCol, toCol) => {
-      context.fillStyle = GROUND_COLORS[kind];
+      context.fillStyle = groundColor(scene, kind);
       context.fillRect(fromCol, row, toCol - fromCol + SEAM_OVERLAP, 1 + SEAM_OVERLAP);
     });
     if (scene.wallStyle === "rock") paintRockAround(context, scene);

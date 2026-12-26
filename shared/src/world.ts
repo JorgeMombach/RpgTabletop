@@ -89,6 +89,8 @@ export interface WorldPlace {
   y: number;
   /** Variação do desenho: duas vilas não saem iguais. */
   seed: number;
+  /** Cena a que leva: só o mestre recebe. */
+  sceneId?: string;
   /** O mestre mexeu: o nome aparece sempre. */
   fixed?: true;
   /** Só o mestre vê. */

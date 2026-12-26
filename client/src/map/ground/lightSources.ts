@@ -46,6 +46,7 @@ export function lightSources(
       skip: 0,
       color: torch.color && torch.color !== "flame" ? TORCH_RGB[torch.color] : null,
       flicker: model.flicker,
+      ...(torch.out && { out: torch.out }),
       model: { style: torch.style, color: torchColorIndex(torch.color), x, y, cells, facing: torchFacing(torch) },
     };
   });

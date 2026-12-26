@@ -42,7 +42,7 @@ O dono perguntou: "como ficam os efeitos em uso de itens (poções, itens de cur
 
 ### Não metas
 
-- **Aplicar o dano pelo log.** O *Aplicar* nasce para a cura, mas a ação foi feita para servir ao dano também. Ligar isso no dano é outro item, se o dono quiser.
+- **Aplicar o dano pelo log.** O *Aplicar* nasce para a cura, mas a ação foi feita para servir ao dano também. Ligado no dano em 2026-12-26 (B-84), com a mesma regra de quem aplica e uma vez por alvo.
 - **Gastar slot de magia sozinho.** O app não sabe em que nível a magia foi lançada (ADR-06).
 - **Vida temporária pela rolagem** (*Vida falsa*, *Inspirar liderança*): continua no campo próprio. Pode virar item depois.
 - **Regras de cura:** o app não confere alcance, se o alvo está vivo nem se o mob pode ser curado (ADR-06).

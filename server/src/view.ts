@@ -391,7 +391,7 @@ function worldsFor(store: Store, gm: boolean): WorldEntry[] {
         ...land,
         shared,
         labels: world.labels.filter(forPlayer),
-        places: world.places.filter(forPlayer),
+        places: world.places.filter(forPlayer).map(({ sceneId: _sceneId, ...place }) => place),
         pins: world.pins.filter(forPlayer).map(({ sceneId: _sceneId, journalId, ...pin }) => (released(journalId) ? { ...pin, journalId } : pin)),
       },
     ];

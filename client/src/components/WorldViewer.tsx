@@ -1,4 +1,4 @@
-import { ActionIcon, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Center, Group, Loader, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { IconFocusCentered, IconMinus, IconPlus } from "@tabler/icons-react";
 import { type WorldSize, type WorldStyle } from "@rpg/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -53,6 +53,9 @@ export function WorldViewer({ world, style, labels, places, width, height, label
   const frame = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<MapView>(() => wholeWorld(size, width, height));
   useEffect(() => setView(wholeWorld(size, width, height)), [size, width, height]);
+
+  // O primeiro desenho demora alguns segundos (B-84): sem isto, a janela parecia vazia.
+  const [painted, setPainted] = useState(false);
 
   const zoomAt = (point: { x: number; y: number }, factor: number) =>
     setView((current) => {
@@ -155,11 +158,24 @@ export function WorldViewer({ world, style, labels, places, width, height, label
             size={{ width, height }}
             origin={CORNER}
             pointPx={1}
-            onPainted={onPainted}
+            onPainted={(names) => {
+              setPainted(true);
+              onPainted?.(names);
+            }}
           />
         </Layer>
         {overlay?.(view)}
       </Stage>
+      {!painted && (
+        <Center style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          <Stack align="center" gap="xs">
+            <Loader />
+            <Text size="sm" c="dimmed">
+              {t("worldMap.drawing.wait")}
+            </Text>
+          </Stack>
+        </Center>
+      )}
       {!hint && (
         <Paper p={2} shadow="md" radius="md" style={{ position: "absolute", left: 8, bottom: 8 }}>
           <Stack gap={2}>{controls}</Stack>

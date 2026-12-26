@@ -287,6 +287,13 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
   const [rows, setRows] = useState<Row[]>(() => toRows(chest));
   const [busy, setBusy] = useState(false);
   useUnsaved({ name, style, locked, hidden, rows });
+  const list = useRef<HTMLDivElement>(null);
+  const count = useRef(rows.length);
+  // Item novo entra embaixo: rola até ele.
+  useEffect(() => {
+    if (rows.length > count.current) list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
+    count.current = rows.length;
+  }, [rows.length]);
   const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? ({ ...r, ...patch } as Row) : r)));
   const hasCoins = rows.some((r) => r.kind === "coins");
   const mobs = useApp((s) => s.state?.battle.mobs);
@@ -361,84 +368,92 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
           )}
         </MGroup>
       </MGroup>
-      {rows.length === 0 && (
-        <Text size="xs" c="dimmed">
-          {t("chests.lootEmpty")}
-        </Text>
-      )}
-      {rows.map((r, i) => (
-        <Paper key={i} p="xs" bg="dark.7">
-          <MGroup justify="space-between" gap="xs" mb={4}>
-            <Text size="xs" c="bronze.4" fw={600} tt="uppercase">
-              {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : "chests.weapon")}
-            </Text>
-            <Tooltip label={t("common.remove")}>
-              <ActionIcon size="sm" color="red" aria-label={t("common.remove")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
-                <IconX size={14} />
-              </ActionIcon>
-            </Tooltip>
-          </MGroup>
-          {r.kind === "coins" ? (
-            <MGroup gap="xs" grow wrap="nowrap">
-              {COINS.map((k) => (
-                <NumberInput
-                  key={k}
-                  label={t(`coin.${k}`)}
-                  min={0}
-                  max={LIMITS.coins}
-                  allowDecimal={false}
-                  allowNegative={false}
-                  value={r.coins[k] ?? ""}
-                  onChange={(v) => set(i, { coins: { ...r.coins, [k]: v } })}
-                />
-              ))}
+      {/* Altura fixa: a lista rola por dentro e os botões da janela não andam a cada item (B-84). */}
+      <Stack ref={list} gap="sm" className="chest-loot">
+        {rows.length === 0 && (
+          <Text size="xs" c="dimmed">
+            {t("chests.lootEmpty")}
+          </Text>
+        )}
+        {rows.map((r, i) => (
+          <Paper key={i} p="xs" bg="dark.7">
+            <MGroup justify="space-between" gap="xs" mb={4}>
+              <Text size="xs" c="bronze.4" fw={600} tt="uppercase">
+                {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : "chests.weapon")}
+              </Text>
+              <Tooltip label={t("common.remove")}>
+                <ActionIcon size="sm" color="red" aria-label={t("common.remove")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
+                  <IconX size={14} />
+                </ActionIcon>
+              </Tooltip>
             </MGroup>
-          ) : (
-            <Stack gap={4}>
-              <MGroup gap="xs" wrap="nowrap" align="flex-end">
-                <TextInput
-                  style={{ flex: 1 }}
-                  label={t("sheet.items.name")}
-                  required
-                  maxLength={LIMITS.spellName}
-                  value={r.name}
-                  onChange={(e) => set(i, { name: e.currentTarget.value })}
-                />
-                <NumberInput
-                  w={72}
-                  label={t("sheet.items.qty")}
-                  min={1}
-                  max={LIMITS.itemQty}
-                  allowDecimal={false}
-                  allowNegative={false}
-                  value={r.qty}
-                  onChange={(v) => set(i, { qty: v })}
-                />
-              </MGroup>
-              {r.kind === "weapon" && (
-                <MGroup gap="xs" grow wrap="nowrap">
+            {r.kind === "coins" ? (
+              <MGroup gap="xs" grow wrap="nowrap">
+                {COINS.map((k) => (
                   <NumberInput
-                    label={t("sheet.attacks.bonus")}
-                    min={-20}
-                    max={40}
+                    key={k}
+                    label={t(`coin.${k}`)}
+                    min={0}
+                    max={LIMITS.coins}
                     allowDecimal={false}
-                    value={r.bonus}
-                    onChange={(v) => set(i, { bonus: v })}
+                    allowNegative={false}
+                    value={r.coins[k] ?? ""}
+                    onChange={(v) => set(i, { coins: { ...r.coins, [k]: v } })}
                   />
+                ))}
+              </MGroup>
+            ) : (
+              <Stack gap={4}>
+                <MGroup gap="xs" wrap="nowrap" align="flex-end">
                   <TextInput
-                    label={t("sheet.attacks.damage")}
-                    placeholder="1d8+3"
-                    maxLength={LIMITS.dice.exprLength}
-                    value={r.damage}
-                    onChange={(e) => set(i, { damage: e.currentTarget.value })}
+                    style={{ flex: 1 }}
+                    label={t("sheet.items.name")}
+                    required
+                    maxLength={LIMITS.spellName}
+                    value={r.name}
+                    onChange={(e) => set(i, { name: e.currentTarget.value })}
+                  />
+                  <NumberInput
+                    w={72}
+                    label={t("sheet.items.qty")}
+                    min={1}
+                    max={LIMITS.itemQty}
+                    allowDecimal={false}
+                    allowNegative={false}
+                    value={r.qty}
+                    onChange={(v) => set(i, { qty: v })}
                   />
                 </MGroup>
-              )}
-              <TextInput label={t("sheet.items.note")} maxLength={LIMITS.spellNote} value={r.note} onChange={(e) => set(i, { note: e.currentTarget.value })} />
-            </Stack>
-          )}
-        </Paper>
-      ))}
+                {r.kind === "weapon" && (
+                  <MGroup gap="xs" grow wrap="nowrap">
+                    <NumberInput
+                      label={t("sheet.attacks.bonus")}
+                      min={-20}
+                      max={40}
+                      allowDecimal={false}
+                      value={r.bonus}
+                      onChange={(v) => set(i, { bonus: v })}
+                    />
+                    <TextInput
+                      label={t("sheet.attacks.damage")}
+                      placeholder="1d8+3"
+                      maxLength={LIMITS.dice.exprLength}
+                      value={r.damage}
+                      onChange={(e) => set(i, { damage: e.currentTarget.value })}
+                    />
+                  </MGroup>
+                )}
+                <TextInput
+                  label={t("sheet.items.note")}
+                  maxLength={LIMITS.spellNote}
+                  value={r.note}
+                  onChange={(e) => set(i, { note: e.currentTarget.value })}
+                />
+              </Stack>
+            )}
+          </Paper>
+        ))}
+      </Stack>
 
       <RollTableBox
         onLoot={(loot) => {

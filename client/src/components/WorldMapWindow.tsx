@@ -1,11 +1,10 @@
 import { ActionIcon, Button, Center, FileButton, Group, Loader, Modal, SegmentedControl, Select, Stack, Switch, Text, TextInput, Tooltip } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { useModals } from "@mantine/modals";
 import { IconCheck, IconPencil, IconPhoto, IconPlus, IconTrash, IconWorld, IconX } from "@tabler/icons-react";
 import { isWorldPicture, LIMITS, WORLD_STYLES, type WorldEntry, type WorldGround, type WorldPicture } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { act } from "../actions";
-import { confirmAction } from "../confirm";
+import { confirmAction, useQuestionOpen } from "../confirm";
 import { useT } from "../i18n";
 import { worldPictureFromFile } from "../images";
 import { usePreparedWorld } from "../map/world/worldClient";
@@ -53,7 +52,7 @@ export function WorldMapWindow({ fullScreen = false }: { fullScreen?: boolean })
   const makingScene = useSceneGenOpen((s) => s.open);
   const makingWorld = useWorldGenOpen((s) => s.open);
   const reading = useJournalWindow((s) => s.open);
-  const confirming = useModals().modals.length > 0;
+  const confirming = useQuestionOpen();
   /** *Trocar imagem*: a nova, à espera do sim do mestre. */
   const [replacing, setReplacing] = useState<{ worldId: string; next: WorldPicture } | null>(null);
   const covered = makingScene || makingWorld || reading || confirming || replacing !== null;

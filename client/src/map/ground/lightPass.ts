@@ -56,7 +56,9 @@ export interface LightSource {
   color: [number, number, number] | null;
   flicker: TorchFlicker;
   /** Fonte fixa: o desenho dela (o passo das fontes de luz desenha corpo e chama; aqui sai só a luz). */
-  model?: Omit<TorchDraw, "seed">;
+  model?: Omit<TorchDraw, "seed" | "out">;
+  /** Tocha do mapa apagada: só o corpo aparece. */
+  out?: true;
 }
 
 export interface LightingInput {
@@ -186,6 +188,8 @@ export class LightPass {
   private size = { width: 0, height: 0 };
   private input: LightingInput | null = null;
   private torches: TorchMesh[] = [];
+  /** Tochas do mapa apagadas: sem luz nem chama, só o corpo. */
+  private unlit: TorchMesh[] = [];
   /**
    * Recortes já feitos, por tocha: a tocha (posição, alcance) e as paredes ao alcance dela. Abrir uma porta só refaz as
    * tochas perto dela.
@@ -293,6 +297,7 @@ export class LightPass {
     for (const { mesh } of this.meshes.values()) this.releaseMesh(mesh);
     this.meshes.clear();
     this.torches = [];
+    this.unlit = [];
   }
 
   /**
@@ -324,7 +329,9 @@ export class LightPass {
     }
     for (const { mesh } of this.meshes.values()) this.releaseMesh(mesh);
     this.meshes = next;
-    this.torches = [...next.values()].map((entry) => entry.mesh);
+    const meshes = [...next.values()].map((entry) => entry.mesh);
+    this.torches = meshes.filter((mesh) => !mesh.source.out);
+    this.unlit = meshes.filter((mesh) => mesh.source.out);
     return changed;
   }
 
@@ -777,6 +784,7 @@ export class LightPass {
   fixedModels(): TorchDraw[] {
     const models: TorchDraw[] = [];
     for (const mesh of this.torches) if (mesh.source.model) models.push({ ...mesh.source.model, seed: mesh.seed });
+    for (const mesh of this.unlit) if (mesh.source.model) models.push({ ...mesh.source.model, seed: mesh.seed, out: true });
     return models;
   }
 

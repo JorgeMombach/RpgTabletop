@@ -706,6 +706,8 @@ export interface MapTorch {
   color?: MapTorchColor;
   /** Só na arandela: para onde ela aponta, saindo da parede (graus, 0 = direita, 90 = baixo). */
   facing?: number;
+  /** Apagada: fica no lugar, sem chama nem luz, até o mestre acender de novo. */
+  out?: true;
 }
 
 /** Desenhos de baú que o mestre escolhe: arca de madeira, baú de ferro ou arca ornamentada. */

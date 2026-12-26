@@ -8,6 +8,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Adicionado
 
+- Tocha do mapa: *Apagar a chama* e *Acender* no menu do botão direito.
+- Cidade ou lugar do mapa do mundo pode levar a uma cena, como o marcador.
+- Porta e janela com um clique na parede.
+- *Ver como jogador* também nas opções da *Névoa*.
 - Botão de salvar no topo, com um ponto quando há algo não salvo.
 - *Criar e abrir* na cena nova, *Gerar* no painel *Cenas* e *Trocar ou gerar cena* em *Jogar* › *Cena*.
 - Convite sem endereço detectado: digite o do computador e copie o link dos jogadores; atalhos para convidar em *Na sessão* e no menu do nome.
@@ -25,6 +29,12 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
 ### Alterado
 
+- O mestre vê o contorno das paredes e portas mesmo sob a névoa e à noite.
+- A alça de mover o efeito fica sempre à vista, e a dica explica como usá-la.
+- *Revelar o mapa* funciona também em cena sem imagem.
+- O relógio diz "Som: chuva" na pílula que liga o som.
+- Trocar o tipo de grid avisa que não tem como desfazer, e o *Desfazer* avisa quando não há nada a desfazer.
+- Miniaturas dos objetos mais claras, e a prévia da caverna e da masmorra mostra a água escura como na cena.
 - Salvar diz o nome do arquivo, e *Salvo às* continua depois de recarregar.
 - Lista de cenas: nome na linha inteira e botões sempre à vista.
 - A busca (Ctrl+K) acha chat, sussurro, idioma, regras e vila.
@@ -54,6 +64,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- Setas e desenhos não acompanhavam o tamanho do grid em cena sem imagem.
+- Efeito de um conjurador que saiu da batalha nunca acabava.
+- Esc numa confirmação sobre o mapa do mundo podia fechar também o mapa.
 - "Suba a imagem" e "Aguardando o mestre" apareciam com a cena já construída.
 - Dois chefes iguais ficavam com o mesmo nome na fase 2.
 - Recarregar a página no meio de um tutorial continua a trilha de onde parou, em vez de prender a mesa na cena "Tutorial".

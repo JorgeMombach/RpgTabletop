@@ -15,6 +15,8 @@ export interface TorchDraw {
   /** Direção da arandela, em radianos. */
   facing: number;
   seed: number;
+  /** Apagada: sem chama nem brilho. */
+  out?: true;
 }
 
 /** Folga do quadrado em volta da fonte (no tamanho do desenho): cobre as chamas mais altas e o halo. */
@@ -70,6 +72,7 @@ export class TorchPass {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     let pending = false;
     shown.forEach((torch, index) => {
+      if (glow && torch.out) return;
       const program = this.programs.get(torch.style, () => torchFragment(torch.style));
       if (!program) {
         pending = true;

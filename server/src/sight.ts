@@ -33,7 +33,7 @@ function keyOf(store: Store): string {
     battle.map.feetPerCell,
     game.allies.map((a) => (a.pos ? [a.pos.col, a.pos.row, a.size ?? "", a.darkvision ? 1 : 0] : 0)),
     lightsOf(store).map((c) => [c.pos!.col, c.pos!.row, c.size ?? ""]),
-    battle.torches.map((t) => [t.col, t.row]),
+    battle.torches.filter((t) => !t.out).map((t) => [t.col, t.row]),
     battle.walls.map((w) => [
       w.from.col,
       w.from.row,
@@ -79,12 +79,14 @@ export function updateSight(store: Store): Rows {
       : [
           ...lightsOf(store).map((c) => ({ pos: c.pos!, span: sizeSpan(c.size), feet: TORCH_FEET, size: c.size })),
           // Tocha fixa: o centro da "casa" de luz cai no ponto exato dela (no hex, o ponto vai em `point`).
-          ...battle.torches.map((t) => ({
-            pos: hex ? geometry.cellAt({ x: t.col, y: t.row }) : { col: t.col - 0.5, row: t.row - 0.5 },
-            span: 1,
-            feet: TORCH_FEET,
-            ...(hex && { point: { x: t.col, y: t.row } }),
-          })),
+          ...battle.torches
+            .filter((t) => !t.out)
+            .map((t) => ({
+              pos: hex ? geometry.cellAt({ x: t.col, y: t.row }) : { col: t.col - 0.5, row: t.row - 0.5 },
+              span: 1,
+              feet: TORCH_FEET,
+              ...(hex && { point: { x: t.col, y: t.row } }),
+            })),
         ];
   const rows: Rows = {};
   // A porta secreta segura a visão como a parede que ela parece, mesmo aberta, até o mestre revelar.

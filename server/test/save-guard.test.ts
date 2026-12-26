@@ -331,7 +331,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     drawings: [
       { id: "d1", kind: "arrow", points: [10, 20.5, 300, 140], color: "#c94a52", width: 4, hidden: true, authorId: playerId } satisfies Required<Drawing>,
     ],
-    torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90 } satisfies Required<MapTorch>],
+    torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90, out: true } satisfies Required<MapTorch>],
     chests: [
       {
         id: "b1",
@@ -466,7 +466,9 @@ function fullGame(playerId: string, gmId: string): GameState {
             hidden: true,
           } satisfies Required<WorldLabel>,
         ],
-        places: [{ id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        places: [
+          { id: "m1-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, sceneId: "s1", fixed: true, hidden: true } satisfies Required<WorldPlace>,
+        ],
         pins: [
           {
             id: "m1-marcador",
@@ -501,7 +503,9 @@ function fullGame(playerId: string, gmId: string): GameState {
             hidden: true,
           } satisfies Required<WorldLabel>,
         ],
-        places: [{ id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, fixed: true, hidden: true } satisfies Required<WorldPlace>],
+        places: [
+          { id: "m2-lugar", symbol: "port", text: "", x: 40, y: 50.5, seed: 9, sceneId: "s1", fixed: true, hidden: true } satisfies Required<WorldPlace>,
+        ],
         pins: [
           {
             id: "m1-marcador",

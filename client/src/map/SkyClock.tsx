@@ -690,12 +690,13 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
   if (sound) {
     // Aceso enquanto o som do clima toca no ambiente (o mesmo que o painel Jogar mostra): o clique desliga (B-53).
     const name = soundLabel(sound);
+    const text = t("weather.soundPill", { name });
     const playing = playingAmbient === sound;
     pills.push({
       id: "sound",
-      width: Math.max(56, 30 + name.length * 6.4),
+      width: Math.max(56, 30 + text.length * 6.4),
       on: playing,
-      text: name,
+      text,
       icon: IconVolume,
       title: t(playing ? "weather.stopAmbient" : "weather.playAmbient", { name }),
       pressed: playing,

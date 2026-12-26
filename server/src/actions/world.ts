@@ -128,6 +128,7 @@ function parsePlace(raw: unknown): WorldPlace {
     x: numberIn(place.x, 0, WORLD_COLS),
     y: numberIn(place.y, 0, WORLD_ROWS),
     seed: wholeIn(place.seed, 0, 2 ** 31 - 1),
+    ...(place.sceneId !== undefined && { sceneId: worldId(place.sceneId) }),
     ...(place.fixed === true && { fixed: true }),
     ...(place.hidden === true && { hidden: true }),
   };
@@ -210,6 +211,7 @@ export const worldHandlers: HandlerMap = {
     if (list === "places") {
       const place = parsePlace(raw);
       requireInside(world.ground, place);
+      if (!store.game.scenes.some((scene) => scene.id === place.sceneId)) delete place.sceneId;
       putItem(world.places, place, LIMITS.worldPlaces, () => fail("O mundo já tem {max} lugares, o máximo.", { max: LIMITS.worldPlaces }));
       return [place.id];
     }

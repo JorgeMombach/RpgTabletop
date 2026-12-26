@@ -114,7 +114,7 @@ export const ReliefOptions = memo(function ReliefOptions() {
             {t("walls.undo")}
           </Button>
         </Tooltip>
-        <Button size="compact-xs" variant="default" color="red" disabled={!painted} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
+        <Button size="compact-xs" variant="subtle" color="red" disabled={!painted} leftSection={<IconTrash size={12} />} onClick={() => void clearAll()}>
           {t("relief.clear")}
         </Button>
       </Group>

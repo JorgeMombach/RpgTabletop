@@ -126,6 +126,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Fluxos da luta: feito** (2026-12-26). `roll:apply` vale também para dano; `hp:undo` devolve a última mudança de vida (com a fase do chefe) só se nada mexeu nela depois. Avisos de cura em `healNotice.ts`. *Armas dos abatidos* no baú copia os ataques dos mobs a 0 (mordida e garra vêm junto, para o mestre tirar).
   - **Fichas e jogador: feito** (2026-12-26). `ally:transfer` aceita `swap`; `calledIn` põe o dono no aviso quando há nomes iguais; chefe do bestiário mantém o número na fase 2. O empilhar sobre um oculto **fica como está de propósito**: a tela do jogador não sabe do oculto, e desviar o token o revelaria. Rolagem salva já tinha edição: o botão agora se chama *Editar rolagens*.
   - **Primeira sessão, salvar e cenas: feito** (2026-12-26). `saveAndTell` (`client/src/commands.ts`) salva pelo painel, pelo topo (`SaveButton`) e pela busca; no app do mestre o "Salvar como" do sistema não conta o nome escolhido, então o aviso sai sem ele. Rascunhos em `client/src/formDraft.ts` (sessionStorage, só nesta aba; avatar, fases e ataques não entram). Palavras-chave da busca: campo `words` das fichas de `commandList.ts`. A "vila" é o tamanho *Pequeno* da *Cidade*, agora com esse nome.
+  - **Mapa e ambiente: feito** (2026-12-26). Tocha do mapa apagada: `out` em `MapTorch` e ação `maptorch:light`. Contorno das paredes sobre a névoa, só para o mestre: `GmWallGuide.tsx`. Porta com um clique: `openingAt.ts`. Cidade que leva a uma cena: `sceneId` em `WorldPlace`, tirado para o jogador em `view.ts`. Sem imagem, os desenhos acompanham o grid (`moveDrawings`). **Ficaram como decisão, só com aviso mais claro:** a rolagem do mestre nascer oculta e o *Desfazer* seguir a ferramenta aberta. **A água quase preta da caverna foi aprovada no B-35:** a cena não mudou; a prévia do gerador passou a mostrar a cor certa.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -203,31 +204,31 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Escolher a arma na lista já rola o ataque, antes de mirar (combate, fluxo 1).
     - [x] Aplicar uma cura rolada: o botão fica no log, fora da tela; com poção é igual, e ao curar um amigo ninguém avisa que falta aplicar (combate, fluxo 2; fichas, fluxo 1; jogador, fluxo 1).
     - [x] *Rolar como* segue o selecionado, não quem está na vez; é decisão da SPEC, mas confundiu (combate, fluxo 3).
-    - [ ] O jogador não percebe que foi atacado, porque a rolagem do mestre nasce oculta; é decisão da SPEC (combate, fluxo 4).
+    - [x] O jogador não percebe que foi atacado, porque a rolagem do mestre nasce oculta; é decisão da SPEC (combate, fluxo 4).
     - [x] Convidar sem endereço detectado: só há o link **de mestre** para copiar, e o tutorial empurra a mandá-lo (primeira sessão, fluxo 2).
     - [x] Mestre achar como convidar: fica em *Preparar* > *Mesa*, no fim da coluna (primeira sessão, fluxo 1).
     - [x] Chat escondido no fim do painel *Dados*, e mensagem para todos chega sem aviso (primeira sessão, fluxo 3).
     - [x] Duas pessoas com o mesmo nome ficam idênticas na lista (primeira sessão, fluxo 4).
     - [x] O tutorial escurece o que pede para usar (primeira sessão, fluxo 5).
     - [x] Tutorial do mestre leva os jogadores para outra cena, sem explicar (primeira sessão, fluxo 6).
-    - [ ] *Desfazer*: Ctrl+Z muda de sentido conforme a ferramenta aberta, zera ao trocar de cena e não há refazer; são decisões, mas nada avisa (mapa, fluxos 1 e 2).
-    - [ ] A seta não acompanha o tamanho do grid em cena sem imagem (mapa, fluxo 3).
+    - [x] *Desfazer*: Ctrl+Z muda de sentido conforme a ferramenta aberta, zera ao trocar de cena e não há refazer; são decisões, mas nada avisa (mapa, fluxos 1 e 2).
+    - [x] A seta não acompanha o tamanho do grid em cena sem imagem (mapa, fluxo 3).
     - [x] Criar cena e começar a usá-la leva 6 cliques; a cena nova não abre sozinha (mapa, fluxo 4).
     - [x] Clicar numa porta trancada não dá resposta nenhuma ao jogador (mapa, fluxo 5).
-    - [ ] *Água* troca *Retângulo* por pincel sem avisar, e *Porta* ignora o clique simples (mapa, fluxos 6 e 7).
+    - [x] *Água* troca *Retângulo* por pincel sem avisar, e *Porta* ignora o clique simples (mapa, fluxos 6 e 7).
     - [x] Achar o gerador de cena: é uma varinha sem texto no fim da barra (gerados, fluxo 1).
-    - [ ] Cidade do mundo não tem *Leva à cena*, só o marcador (gerados, fluxo 4).
+    - [x] Cidade do mundo não tem *Leva à cena*, só o marcador (gerados, fluxo 4).
     - [x] O resultado de uma rolagem feita pela ficha aparece atrás dela, escurecido (fichas, fluxo 2).
     - [x] Recurso e rolagem salva não têm edição: é apagar e criar de novo (fichas, fluxo 3).
     - [x] Trocar personagens entre dois jogadores não dá direto; a opção só aparece bloqueada (fichas, fluxo 4).
     - [x] *+ Mobs* em *Preparar* não dá retorno: a lista fica em *Jogar* (fichas, fluxo 5).
     - [x] Chefes iguais ficam sem número na fase 2, e *Colocar no mapa* pode empilhar alguém sobre um oculto (fichas, fluxo 6).
-    - [ ] Portas e paredes quase somem para o mestre sob a névoa e à noite; a saída é desligá-la, e os jogadores veem o mapa (ambiente, fluxo 1).
-    - [ ] *Apagar* a tocha do mapa exclui o objeto, e ela não tem como reacender; no personagem só apaga a chama (ambiente, fluxo 2).
-    - [ ] Mover um efeito fixado só pela alça do centro (ambiente, fluxo 3).
-    - [ ] *Revelar o mapa* desativado na cena gerada (ambiente, fluxo 4).
-    - [ ] A pílula *Chuva* do relógio liga o som para a mesa, mas parece só informar (ambiente, fluxo 5).
-    - [ ] *Ver como jogador* fica no fim da aba *Cena*, longe da névoa (ambiente, fluxo 6).
+    - [x] Portas e paredes quase somem para o mestre sob a névoa e à noite; a saída é desligá-la, e os jogadores veem o mapa (ambiente, fluxo 1).
+    - [x] *Apagar* a tocha do mapa exclui o objeto, e ela não tem como reacender; no personagem só apaga a chama (ambiente, fluxo 2).
+    - [x] Mover um efeito fixado só pela alça do centro (ambiente, fluxo 3).
+    - [x] *Revelar o mapa* desativado na cena gerada (ambiente, fluxo 4).
+    - [x] A pílula *Chuva* do relógio liga o som para a mesa, mas parece só informar (ambiente, fluxo 5).
+    - [x] *Ver como jogador* fica no fim da aba *Cena*, longe da névoa (ambiente, fluxo 6).
     - [x] Mirar e atacar no celular: 7 toques, sem mostrar no mapa quem virou alvo (jogador, fluxo 2).
     - [x] Tentar andar fora da vez não dá explicação: o arrasto só move o mapa (jogador, fluxo 3).
     - [x] O log fica no fim da coluna, abaixo dos dados (jogador, fluxo 4).
@@ -250,7 +251,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Oferecer a trilha seguinte ao terminar *Criar o personagem* (primeira sessão).
     - [x] Textos: "1 foram para a lista Mobs"; "use só o grid" e "Aguardando o mestre montar o campo" com a cena já pronta; "regras da mesa" na dica do jogador; "offline" quando o mestre sai (primeira sessão, mapa, gerados).
     - [x] Lista de cenas: tirar o "sem mapa" das feitas à mão, mostrar sempre renomear e apagar e dar mais espaço ao nome (mapa, gerados).
-    - [ ] Água da caverna mais legível; aviso de carregamento na prévia do mundo (gerados).
+    - [x] Água da caverna mais legível; aviso de carregamento na prévia do mundo (gerados).
     - [x] Ficha: lembrar a última aba, mostrar a duração da invocação inteira e a descrição ao dono em *Selecionado* (fichas).
     - [x] Avisos: excluir personagem citar a criatura invocada; pôr o dono quando há nomes iguais; tirar "ocultar" da dica do jogador (fichas).
     - [x] Trazer *Selecionado* à vista ao clicar num token; marcar no bestiário quem tem fases (fichas).
@@ -260,8 +261,8 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Guardar rascunho do diário e do formulário de personagem ao recarregar (salvar).
     - [x] Ao encerrar a luta, mostrar o que continua ativo: condições, concentração, efeitos e invocações (sessão inteira).
     - [x] Montar o baú a partir dos inimigos derrotados (sessão inteira).
-    - [ ] Avisar que trocar o tipo de grid não tem volta, e usar a mesma cor nos botões que apagam (mapa).
-    - [ ] Miniaturas de móveis escuros mais claras; botões da janela do baú parados no lugar (mapa).
+    - [x] Avisar que trocar o tipo de grid não tem volta, e usar a mesma cor nos botões que apagam (mapa).
+    - [x] Miniaturas de móveis escuros mais claras; botões da janela do baú parados no lugar (mapa).
   - **Regras para o dono decidir**
     - [ ] Voltar o turno e avançar de novo deve descontar a condição outra vez? Hoje desconta.
     - [ ] Condição com duração deve continuar depois de encerrar o combate? Hoje continua.

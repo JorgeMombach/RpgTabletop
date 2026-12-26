@@ -500,7 +500,12 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         </Group>
 
         {gm ? (
-          <Checkbox checked={hidden} onChange={(e) => setHidden(e.currentTarget.checked)} label={t("dice.hidden")} />
+          <Checkbox
+            checked={hidden}
+            onChange={(e) => setHidden(e.currentTarget.checked)}
+            label={t("dice.hidden")}
+            description={hidden ? t("dice.hiddenHint") : undefined}
+          />
         ) : (
           <Tooltip label={t("dice.secretTip")} multiline w={260}>
             <Checkbox checked={secret} onChange={(e) => setSecret(e.currentTarget.checked)} label={t("dice.secret")} w="fit-content" />

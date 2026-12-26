@@ -398,6 +398,7 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "wall:erase": "build com gaps abre o vão exato; remove tira o trecho",
     "maptorch:erase": "remove com lights e area",
     "maptorch:clear": "remove com lights",
+    "maptorch:light": "apagar e acender é do jogo, com a mesa vendo; a IA põe a tocha acesa",
     "battle:setMap": "a imagem de fundo é um arquivo do mestre",
     "map:importUvtt": "importar arquivo é do mestre",
     "battle:clear": "limpa a mesa: criaturas e combate",

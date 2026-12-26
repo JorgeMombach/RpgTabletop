@@ -37,6 +37,8 @@ import {
 } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../actions";
+import { t } from "../i18n";
+import { toast } from "../notify";
 import { useApp } from "../store";
 import { rememberProp } from "./props/propCatalog";
 import { drownedPlants } from "./terrain/drownedPlants";
@@ -305,6 +307,7 @@ async function restoreTorch(t: MapTorch) {
     style: t.style,
     ...(t.color && { color: t.color }),
     ...(t.facing !== undefined && { facing: t.facing }),
+    ...(t.out && { out: t.out }),
   });
   const id = res.ok ? res.ids?.[0] : undefined;
   if (id) renamed("torches", t.id, id);
@@ -716,7 +719,11 @@ const sameChunk = (a: TerrainChunk | null, b: TerrainChunk | null) => TERRAINS.e
 export async function undo(scope?: UndoScope) {
   let i = steps.length - 1;
   while (i >= 0 && scope && steps[i].scope !== scope) i--;
-  if (i < 0) return;
+  if (i < 0) {
+    // Ctrl+Z sem nada para voltar ficava mudo (B-84): a lista é da ferramenta aberta e recomeça em cada cena.
+    toast({ kind: "info", text: t(scope && steps.length > 0 ? "undo.nothingHere" : "undo.nothing") });
+    return;
+  }
   const [step] = steps.splice(i, 1);
   sync();
   const battle = useApp.getState().state?.battle;

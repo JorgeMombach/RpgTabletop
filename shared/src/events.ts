@@ -508,11 +508,13 @@ export interface ActionPayloads {
   "current:update": { id: string; points: number[] };
   /** Mestre: parede (ou porta, fechada) de um canto do grid a outro. */
   /** Mestre: tocha fixa em qualquer ponto do mapa (em casas). */
-  "maptorch:add": { col: number; row: number; style: MapTorchStyle; color?: MapTorchColor; facing?: number };
+  "maptorch:add": { col: number; row: number; style: MapTorchStyle; color?: MapTorchColor; facing?: number; out?: true };
   /** Mestre: arrasta a tocha. */
   "maptorch:move": { id: string; col: number; row: number; facing?: number };
   /** Mestre: tira uma tocha (desfazer a que acabou de pôr). */
   "maptorch:remove": { id: string };
+  /** Apaga ou reacende uma tocha do mapa, sem tirá-la do lugar. */
+  "maptorch:light": { id: string; lit: boolean };
   /** Mestre: borracha nas tochas (`points` = col, row em casas): a tocha tocada some. */
   "maptorch:erase": { points: number[]; radius: number };
   /** Mestre: apaga todas as tochas da cena. */

@@ -8,6 +8,7 @@ import {
   IconEye,
   IconEyeOff,
   IconFlame,
+  IconFlameOff,
   IconHandFinger,
   IconLock,
   IconLockOpen,
@@ -225,18 +226,27 @@ export function MapMenu({
       title = "mapMenu.torch";
       icon = <IconFlame size={16} />;
       items = (
-        <RemoveItem
-          onClick={run(async () => {
-            const before = state.battle.torches;
-            const res = await act("maptorch:remove", { id: torch.id });
-            // Entra no Desfazer da ferramenta Tochas, como a borracha.
-            if (res.ok)
-              recordTorchErase(
-                before,
-                before.filter((other) => other.id !== torch.id),
-              );
-          })}
-        />
+        <>
+          <MenuItem
+            icon={torch.out ? <IconFlame size={16} /> : <IconFlameOff size={16} />}
+            onClick={run(() => act("maptorch:light", { id: torch.id, lit: !!torch.out }))}
+          >
+            {t(torch.out ? "mapMenu.lightTorch" : "mapMenu.putOutTorch")}
+          </MenuItem>
+          <RemoveItem
+            label="mapMenu.deleteTorch"
+            onClick={run(async () => {
+              const before = state.battle.torches;
+              const res = await act("maptorch:remove", { id: torch.id });
+              // Entra no Desfazer da ferramenta Tochas, como a borracha.
+              if (res.ok)
+                recordTorchErase(
+                  before,
+                  before.filter((other) => other.id !== torch.id),
+                );
+            })}
+          />
+        </>
       );
       break;
     }
@@ -286,13 +296,13 @@ export function MapMenu({
 }
 
 /** Apagar, separado embaixo e em vermelho, como o Remover do menu do token. */
-function RemoveItem({ onClick }: { onClick: () => void }) {
+function RemoveItem({ onClick, label = "mapMenu.remove" }: { onClick: () => void; label?: MessageKey }) {
   const t = useT();
   return (
     <>
       <div className="token-menu-sep" />
       <MenuItem danger icon={<IconTrash size={16} />} onClick={onClick}>
-        {t("mapMenu.remove")}
+        {t(label)}
       </MenuItem>
     </>
   );
