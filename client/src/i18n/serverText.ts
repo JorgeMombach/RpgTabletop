@@ -330,6 +330,10 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
     "Floor limit for this scene: erase part of it before painting more.",
     "Límite de suelo en la escena: borra una parte antes de pintar más.",
   ],
+  "{player} está na mesa: só dá para tirar da lista quem já saiu.": [
+    "{player} is at the table: only people who have left can be taken off the list.",
+    "{player} está en la mesa: solo se puede quitar de la lista a quien ya salió.",
+  ],
   "Jogador não encontrado.": ["Player not found.", "Jugador no encontrado."],
   "Limite de {n} ataques.": ["Limit of {n} attacks.", "Límite de {n} ataques."],
   "Limite de {n} cenas.": ["Limit of {n} scenes.", "Límite de {n} escenas."],

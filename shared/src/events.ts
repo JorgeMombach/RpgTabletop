@@ -253,6 +253,8 @@ export interface ActionPayloads {
   "ally:remove": { id: string };
   /** Mestre: passa o personagem (com ficha, conjurados e efeitos dele) para outro jogador conectado (B-64). */
   /** `swap`: quem recebe já tem personagem, e os dois trocam (B-84). */
+  /** Mestre: tira da lista *Na sessão* um jogador que já saiu. O personagem dele fica na mesa, sem dono. */
+  "player:remove": { id: string };
   "ally:transfer": { id: string; playerId: string; swap?: boolean };
   "combatant:update": { id: string } & Partial<CombatantInput>;
   "hp:change": { id: string; delta: number };

@@ -197,13 +197,15 @@ export const initiativeHandlers: HandlerMap = {
   },
 
   "combat:prev": (store, player) => {
-    // Voltar não devolve rounds de condição: a contagem só anda para frente.
+    // Voltar não devolve rounds de condição, e avançar de novo não desconta outra vez (`store.rewound`, B-84).
     requireGm(player);
     requireActive(store);
     const combat = store.game.battle.combat;
     // Mob abatido também é pulado na volta; sem ninguém de pé antes, a vez fica onde está.
     const from = { round: combat.round, turnIndex: groupAt(store, combat.turnIndex)[0] };
+    const passed: Store["rewound"] = [];
     for (let left = combat.order.length; left > 0; left--) {
+      for (const c of currentGroup(store)) passed.push({ round: combat.round, id: c.id });
       const start = groupAt(store, combat.turnIndex)[0];
       if (start > 0) combat.turnIndex = groupAt(store, start - 1)[0];
       else if (combat.round > 1) {
@@ -211,10 +213,13 @@ export const initiativeHandlers: HandlerMap = {
         combat.turnIndex = groupAt(store, Math.max(0, combat.order.length - 1))[0];
       } else {
         Object.assign(combat, from);
+        passed.length = 0;
         break;
       }
       if (!currentGroup(store).every(isFallen)) break;
     }
+    if (passed.length > 0 && combat.hazards) passed[0].hazards = combat.hazards;
+    store.rewound.push(...passed);
     newTurn(store);
   },
 

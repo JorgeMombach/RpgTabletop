@@ -8,6 +8,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Adicionado
 
+- O mestre pode tirar da lista *Na sessão* quem já saiu; o personagem fica na mesa.
+- No sussurro a outro jogador, a tela avisa que o mestre também lê.
 - Tocha do mapa: *Apagar a chama* e *Acender* no menu do botão direito.
 - Cidade ou lugar do mapa do mundo pode levar a uma cena, como o marcador.
 - Porta e janela com um clique na parede.
@@ -29,6 +31,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
 ### Alterado
 
+- Voltar o turno e avançar de novo não desconta outra vez a duração de condições e efeitos.
+- O descanso longo tira a *Concentração* e os efeitos que dependiam dela.
+- Jogador que transforma um efeito do mestre não passa a controlá-lo.
+- Rolagem aberta de um inimigo que os jogadores não veem aparece para eles só como *Mestre*; o mestre vê a marca *nome só para você*.
+- Cidade e nome novos no mapa do mundo nascem *Só eu*.
 - O mestre vê o contorno das paredes e portas mesmo sob a névoa e à noite.
 - A alça de mover o efeito fica sempre à vista, e a dica explica como usá-la.
 - *Revelar o mapa* funciona também em cena sem imagem.

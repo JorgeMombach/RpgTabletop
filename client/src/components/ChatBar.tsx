@@ -1,4 +1,4 @@
-import { ActionIcon, Group, Select, TextInput, Tooltip } from "@mantine/core";
+import { ActionIcon, Group, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconLock, IconSend } from "@tabler/icons-react";
 import { LIMITS } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
@@ -46,7 +46,7 @@ export function ChatBar() {
     if (!res.ok) setText((typed) => (typed ? `${text} ${typed}` : text));
   }
 
-  return (
+  const bar = (
     <Group component="form" gap={4} wrap="nowrap" onSubmit={send}>
       <Select
         size="xs"
@@ -78,5 +78,15 @@ export function ChatBar() {
         }
       />
     </Group>
+  );
+  // Sussurro entre jogadores: quem escreve sabe que o mestre também recebe (B-84).
+  if (gm || target === ALL || target === "gm") return bar;
+  return (
+    <Stack gap={2}>
+      {bar}
+      <Text size="xs" c="dimmed">
+        {t("chat.gmReads")}
+      </Text>
+    </Stack>
   );
 }

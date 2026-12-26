@@ -18,6 +18,7 @@ export function beginTurn(store: Store) {
   // Depois do "Desfazer" de quem estava na vez, o começo do turno do próximo (e a rodada, se virou) já rodou.
   const already = store.startedTurn?.turn === combat.turn ? store.startedTurn : null;
   store.startedTurn = null;
+  store.rewound = store.rewound.filter((mark) => mark.round >= combat.round);
   const someoneStands = combat.order.some((id) => {
     const c = byId(store, id);
     return !!c && !isFallen(c);
@@ -26,8 +27,9 @@ export function beginTurn(store: Store) {
     if (combat.turnIndex >= combat.order.length) {
       combat.turnIndex = 0;
       combat.round++;
-      delete combat.delayed;
-      if (!already) tickRoundEffects(store);
+      if (combat.delayed?.round !== combat.round) delete combat.delayed;
+      // Rodada em que a mesa já esteve antes do *Voltar turno*: os efeitos dela já contaram.
+      if (!already && !store.rewound.some((mark) => mark.round >= combat.round)) tickRoundEffects(store);
     }
     newTurn(store);
     if (combat.order[combat.turnIndex] !== already?.id) startTurn(store);

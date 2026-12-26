@@ -98,7 +98,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `.claude/agents/qa-jogador.md`, `.claude/skills/testar-app/`, `docs/testes/qa/`; desenho em [design/qa.md](design/qa.md).
 - **Notas:** **Os nove circuitos (piloto e mais oito) foram rodados em 2026-12-26** na 2.21.0; relatórios em [testes/qa/](testes/qa/), achados no B-84, nada corrigido. Para conferir à mão, porque o agente não alcança: pincel de terreno em arraste rápido, avatar e importar ficha, toque de verdade no celular e cancelar o "salvar como" do navegador. Endereços já usados neste navegador: `localhost` e `127.0.0.1` a `127.0.0.25`; para uma primeira visita, começar em `127.0.0.26`. Histórico: o dono pediu para seguir com os oito circuitos que faltavam e juntar os achados no B-84, sem corrigir nada antes de terminar. Mais cedo, no mesmo dia: desenho aprovado pelo dono; agente, skill, circuito de combate e servidor `qa` (`.claude/launch.json`) montados. Provado no build da 2.21.0: mestre (`localhost`) e jogador (`127.0.0.1`) no mesmo navegador, e arrastar token no mapa pela tela; `127.0.0.2` responde. **Piloto rodado em 2026-12-26** ([relatório](testes/qa/2026-12-26-combate.md)): 9 bugs relatados, 7 confirmados na tela e no código, 2 já decididos na SPEC; o agente gastou 344 mil tokens em ~13 min; mestre e dois jogadores juntos funcionaram. **Falta (dono):** escolher no B-84 o que corrigir. Antes de uma rodada nova: conferir se a mesa está vazia (aba esquecida do QA se reconecta sozinha). Achado solto, que o agente não relatou: no primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar no meio do mapa (mestre e jogador, janela de 1024 × 768).
 
-### B-84 — Correções do QA (G) · feito, na branch fix/perda-de-dados; falta o dono decidir as 15 regras do fim da lista
+### B-84 — Correções do QA (G) · feito, na branch fix/perda-de-dados
 - **Por quê (dono, 2026-12-26):** juntar tudo o que o QA trouxer, rodar o sistema inteiro e só então escolher o que vale corrigir.
 - **Pronto quando:** o dono passou pela lista e marcou o que entra; cada bug escolhido tem teste que falha antes e passa depois (quando é do servidor) ou foto de antes e depois.
 - **Testes:** `server/test/` para regra; em tela para o resto (skill `teste-visual`).
@@ -263,22 +263,22 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Montar o baú a partir dos inimigos derrotados (sessão inteira).
     - [x] Avisar que trocar o tipo de grid não tem volta, e usar a mesma cor nos botões que apagam (mapa).
     - [x] Miniaturas de móveis escuros mais claras; botões da janela do baú parados no lugar (mapa).
-  - **Regras para o dono decidir**
-    - [ ] Voltar o turno e avançar de novo deve descontar a condição outra vez? Hoje desconta.
-    - [ ] Condição com duração deve continuar depois de encerrar o combate? Hoje continua.
-    - [ ] O mestre deve poder tirar da lista *Na sessão* quem já saiu? Hoje não há como.
-    - [ ] A tela deve avisar os jogadores de que o mestre lê os sussurros entre eles?
-    - [ ] Cidade e nome novos no mundo devem nascer *Só eu*, como o marcador? Hoje nascem visíveis a todos (gerados).
-    - [ ] Duração posta antes do combate deve contar a primeira rodada inteira? Hoje a primeira vez já desconta uma (fichas).
-    - [ ] O descanso longo deve tirar a condição *Concentração*? Hoje não tira (fichas).
-    - [ ] O jogador pode transformar, e com isso controlar e remover, um efeito do mestre? Hoje pode; a SPEC diz que qualquer um transforma (ambiente).
-    - [ ] Área apontada pelo mestre sobre a névoa deve aparecer ao jogador? Hoje aparece (ambiente).
-    - [ ] Rolagem aberta do mestre como inimigo não visto deve mostrar o nome dele? Hoje mostra, sem avisar (ambiente, jogador).
-    - [ ] Com as regras "só na sua vez", mudar a altura e desligar o próprio efeito devem ser barrados? Hoje não são (jogador).
-    - [ ] O dado de iniciativa deve rolar com as rolagens travadas? Hoje rola (jogador).
-    - [ ] Os jogadores devem ver o número da iniciativa dos inimigos? Hoje veem (jogador).
-    - [ ] A concentração deve acabar quando a pessoa muda de cena e o efeito fica na outra? Hoje continua (sessão inteira).
-    - [ ] A água da caverna deve clarear? Hoje é quase preta, como aprovado no B-35 (gerados).
+  - **Regras decididas pelo dono** (2026-12-26): 7 mudaram, 8 ficam como estão
+    - [x] Voltar o turno e avançar de novo deve descontar a condição outra vez? Hoje desconta. **Mudou:** não desconta de novo (`store.rewound`).
+    - [x] Condição com duração deve continuar depois de encerrar o combate? Hoje continua. **Fica como está.**
+    - [x] O mestre deve poder tirar da lista *Na sessão* quem já saiu? Hoje não há como. **Mudou:** sim (`player:remove`).
+    - [x] A tela deve avisar os jogadores de que o mestre lê os sussurros entre eles? **Mudou:** sim, embaixo do campo, só no sussurro a outro jogador.
+    - [x] Cidade e nome novos no mundo devem nascer *Só eu*, como o marcador? Hoje nascem visíveis a todos (gerados). **Mudou:** sim, repetindo a última escolha de cada lista.
+    - [x] Duração posta antes do combate deve contar a primeira rodada inteira? Hoje a primeira vez já desconta uma (fichas). **Fica como está.**
+    - [x] O descanso longo deve tirar a condição *Concentração*? Hoje não tira (fichas). **Mudou:** sim, com os efeitos e conjurados que dependiam dela.
+    - [x] O jogador pode transformar, e com isso controlar e remover, um efeito do mestre? Hoje pode; a SPEC diz que qualquer um transforma (ambiente). **Mudou:** transforma, mas o efeito continua do mestre.
+    - [x] Área apontada pelo mestre sobre a névoa deve aparecer ao jogador? Hoje aparece (ambiente). **Fica como está.**
+    - [x] Rolagem aberta do mestre como inimigo não visto deve mostrar o nome dele? Hoje mostra, sem avisar (ambiente, jogador). **Mudou:** não; o mestre vê a marca *nome só para você* (`LogEntry.unseen`).
+    - [x] Com as regras "só na sua vez", mudar a altura e desligar o próprio efeito devem ser barrados? Hoje não são (jogador). **Fica como está.**
+    - [x] O dado de iniciativa deve rolar com as rolagens travadas? Hoje rola (jogador). **Fica como está.**
+    - [x] Os jogadores devem ver o número da iniciativa dos inimigos? Hoje veem (jogador). **Fica como está.**
+    - [x] A concentração deve acabar quando a pessoa muda de cena e o efeito fica na outra? Hoje continua (sessão inteira). **Fica como está.**
+    - [x] A água da caverna deve clarear? Hoje é quase preta, como aprovado no B-35 (gerados). **Fica como está.**
 
 ## Ideias
 

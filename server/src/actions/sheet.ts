@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { COINS, LIMITS, isAttackElement, isHealingItem, type AttackElement, type Coins, type Combatant, type Recharge, type SavedAttack } from "@rpg/shared";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
+import { endConcentration, isConcentration } from "./effects";
 import { fail, requireInt, requireString } from "../validate";
 import { editable, requireGm } from "./combatants";
 import { logRoll, logSystem, rollDice } from "./dice";
@@ -81,14 +82,18 @@ function restKind(raw: unknown): "short" | "long" {
   return raw === "short" || raw === "long" ? raw : fail("Descanso curto ou longo?");
 }
 
-/** Descanso longo: vida cheia, slots de volta, sem vida temporária nem testes contra a morte. Os dois: recursos. */
-function applyRest(c: Combatant, kind: "short" | "long") {
+/** Descanso longo: vida cheia, slots de volta, sem vida temporária, testes contra a morte nem Concentração. Os dois: recursos. */
+function applyRest(store: Store, c: Combatant, kind: "short" | "long") {
   recharge(c, kind);
   if (kind === "short") return;
   c.hp = c.hpMax;
   for (const slot of Object.values(c.spellSlots ?? {})) slot.used = 0;
   delete c.tempHp;
   delete c.deathSaves;
+  // Os efeitos e conjurados que dependiam dela somem junto (B-84).
+  if (!c.conditions.some((condition) => isConcentration(condition.name))) return;
+  c.conditions = c.conditions.filter((condition) => !isConcentration(condition.name));
+  endConcentration(store, c.id);
 }
 
 /** Recupera os recursos que voltam neste descanso. */
@@ -159,7 +164,7 @@ export const sheetHandlers: HandlerMap = {
     const kind = restKind(payload?.kind);
     // Ninguém descansa no meio da luta (e um clique sem querer não enche a vida de ninguém). O mestre pode tudo.
     if (player.role !== "gm" && store.game.battle.combat.active) fail("Descanso só fora de combate.");
-    applyRest(c, kind);
+    applyRest(store, c, kind);
     // No log, para a mesa ver quem descansou. De mob/NPC, só o mestre vê.
     const who = player.role === "gm" ? `${c.name} (Mestre)` : c.name === player.name ? c.name : `${c.name} (${player.name})`;
     logSystem(store, kind === "short" ? "{who} fez um descanso curto." : "{who} fez um descanso longo.", { who }, c.type !== "ally");
@@ -170,7 +175,7 @@ export const sheetHandlers: HandlerMap = {
     const kind = restKind(payload?.kind);
     const { allies } = store.game;
     if (allies.length === 0) fail("Nenhum aliado na mesa.");
-    for (const a of allies) applyRest(a, kind);
+    for (const a of allies) applyRest(store, a, kind);
     logSystem(store, kind === "short" ? "Mestre: descanso curto para o grupo ({names})." : "Mestre: descanso longo para o grupo ({names}).", {
       names: allies.map((a) => a.name).join(", "),
     });

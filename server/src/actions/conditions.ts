@@ -24,6 +24,13 @@ export function startTurn(store: Store) {
 
 function startTurnOf(store: Store, c: Combatant) {
   const { combat } = store.game.battle;
+  // A vez voltou para trás e chegou nele de novo: o começo do turno já rodou (B-84).
+  const mark = store.rewound.find((one) => one.round === combat.round && one.id === c.id);
+  if (mark) {
+    store.rewound = store.rewound.filter((one) => one !== mark);
+    if (mark.hazards) combat.hazards = [...(combat.hazards ?? []), ...mark.hazards];
+    return;
+  }
   // Voltou a vez de quem atrasou: o começo do turno dele já rodou neste round.
   const delayed = combat.delayed;
   if (delayed && delayed.round === combat.round && delayed.ids.includes(c.id)) {

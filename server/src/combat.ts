@@ -35,6 +35,7 @@ export function resetCombat(store: Store) {
   delete battle.combat.delayed;
   delete battle.combat.hazards;
   store.startedTurn = null;
+  store.rewound = [];
   battle.rolls = { request: null, reactions: [], outside: battle.rolls.outside };
 }
 

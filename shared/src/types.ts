@@ -479,6 +479,8 @@ export interface LogEntry {
    * O log mostra "Personagem (autor)" (E26); o autor do mestre é sempre "Mestre".
    */
   as?: string;
+  /** Só o mestre recebe: rolagem aberta de quem os jogadores não viam na hora; para eles, chega sem o nome (B-84). */
+  unseen?: true;
   /** Cor de quem rolou (token do combatente), usada nos dados 3D (E22); ausente = bronze do mestre. */
   color?: string;
   kind?: RollKind;

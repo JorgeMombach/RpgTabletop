@@ -275,7 +275,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     },
     log: gm
       ? game.log
-      : game.log.filter((e) => visibleEntry(e, player.id)).map((e) => seenTargets(seenTurn(e.secret && e.roll ? blindEntry(e) : e), seen, seenEffects)),
+      : game.log
+          .filter((e) => visibleEntry(e, player.id))
+          .map((e) => seenTargets(withoutUnseen(seenTurn(e.secret && e.roll ? blindEntry(e) : e)), seen, seenEffects)),
     sceneId: game.sceneId,
     rules: game.rules,
     lootSeconds: game.lootSeconds,
@@ -347,6 +349,13 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
     ...(keptEffect && { targetEffectId: keptEffect }),
     ...(fx && (keptBy || anyTarget) && { fx }),
   };
+}
+
+/** Rolagem aberta de quem os jogadores não viam: chega como do mestre, sem nome, cor nem combatente, mesmo se ele aparecer depois. */
+function withoutUnseen(e: LogEntry): LogEntry {
+  if (!e.unseen) return e;
+  const { unseen: _unseen, as: _as, color: _color, byId: _byId, subjectId: _subjectId, ...rest } = e;
+  return rest;
 }
 
 /** Cabeçalho da vez para um jogador: o nome como ele o via na hora (vazio = não via quem estava na vez). */

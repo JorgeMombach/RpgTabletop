@@ -104,6 +104,11 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
             {tr("log.hidden")}
           </Badge>
         )}
+        {e.unseen && (
+          <Badge size="xs" variant="default" leftSection={<IconEyeOff size={10} />} tt="none" style={{ flex: "none" }}>
+            {tr("log.unseen")}
+          </Badge>
+        )}
         {e.secret && (
           <Badge size="xs" variant="default" leftSection={<IconEyeOff size={10} />} tt="none" style={{ flex: "none" }}>
             {tr("log.secret")}

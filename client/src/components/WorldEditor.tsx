@@ -80,13 +80,14 @@ export function WorldEditor({ world, entry, width, height, compact, gm, covered 
       edit.commit(moved({ list: "pins", item: party }, at, world.size));
       return pickWorldItem(party.id);
     }
-    const hidden = bornHidden() ? { hidden: true as const } : {};
+    const list = tool === "label" ? "labels" : tool === "place" ? "places" : "pins";
+    const hidden = bornHidden(list) ? { hidden: true as const } : {};
     pickWorldTool(null);
     const id = await edit.add(
       tool === "label"
-        ? { list: "labels", item: { ...at, kind: labelKindAt(world, at), size: "normal", text: t("worldMap.new.label"), fixed: true } }
+        ? { list: "labels", item: { ...at, ...hidden, kind: labelKindAt(world, at), size: "normal", text: t("worldMap.new.label"), fixed: true } }
         : tool === "place"
-          ? { list: "places", item: { ...at, symbol: "village", text: t("worldMap.new.place"), seed: Math.floor(Math.random() * 1e9), fixed: true } }
+          ? { list: "places", item: { ...at, ...hidden, symbol: "village", text: t("worldMap.new.place"), seed: Math.floor(Math.random() * 1e9), fixed: true } }
           : tool === "party"
             ? { list: "pins", item: { ...at, ...hidden, icon: "party", text: t("worldMap.new.party") } }
             : marking

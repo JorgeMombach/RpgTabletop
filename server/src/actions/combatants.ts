@@ -592,6 +592,30 @@ export const combatantHandlers: HandlerMap = {
     return [ally.id];
   },
 
+  // O personagem fica, sem dono, até o mestre passar a alguém; os efeitos que a pessoa criou ficam com o mestre (B-84).
+  "player:remove": (store, player, payload) => {
+    requireGm(player);
+    const gone = store.players.get(requireString(payload?.id, "Jogador"));
+    if (!gone || gone.role !== "player") fail("Jogador não encontrado.");
+    if (gone.sockets.size > 0) fail("{player} está na mesa: só dá para tirar da lista quem já saiu.", { player: gone.name });
+    const { game } = store;
+    for (const ally of game.allies) if (ally.ownerId === gone.id) delete ally.ownerId;
+    for (const place of [game.battle, ...game.scenes.flatMap((scene) => scene.stored ?? [])]) {
+      for (const effect of place.effects) {
+        if (effect.ownerId === gone.id) effect.ownerId = player.id;
+        if (effect.revertTo?.ownerId === gone.id) effect.revertTo.ownerId = player.id;
+      }
+    }
+    // Pedido de rolagem que só esperava por quem saiu acaba.
+    const { rolls } = game.battle;
+    if (rolls.request) {
+      rolls.request.playerIds = rolls.request.playerIds.filter((id) => id !== gone.id);
+      rolls.request.done = rolls.request.done.filter((id) => id !== gone.id);
+      if (rolls.request.done.length >= rolls.request.playerIds.length) rolls.request = null;
+    }
+    store.players.delete(gone.id);
+  },
+
   "ally:transfer": (store, player, payload) => {
     requireGm(player);
     const ally = findCombatant(store, payload?.id);

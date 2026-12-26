@@ -274,6 +274,7 @@ function fullGame(playerId: string, gmId: string): GameState {
       total: 22,
     },
     as: "Thorin",
+    unseen: true,
     color: "#5ba3e6",
     kind: "attack",
     crit: true,

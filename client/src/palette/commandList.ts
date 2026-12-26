@@ -339,6 +339,7 @@ export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
   "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
+  "player:remove": "Botão ao lado de quem já saiu, na lista Na sessão.",
   "roll:apply": "Aplicar na linha do log, da cura ou do dano que acabou de sair (B-67).",
   "loot:want": "Janela do baú aberto, que aparece sozinha para todos.",
   "loot:take": "Janela do baú aberto, que aparece sozinha para todos.",

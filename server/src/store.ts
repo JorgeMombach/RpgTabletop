@@ -5,6 +5,7 @@ import {
   type Combatant,
   type GameState,
   type Handout,
+  type HazardWarning,
   type PublicPlayer,
   type Role,
   type SoundState,
@@ -100,6 +101,11 @@ export class Store {
   removedMobs = new Map<string, RemovedMob>();
   /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
   startedTurn: { turn: number; id: string } | null = null;
+  /**
+   * Começos de turno já rodados que o *Voltar turno* desfez só na ordem (B-84): ao avançar de novo, não rodam outra vez.
+   * `hazards`: os avisos de efeito no chão que estavam abertos nessa vez e voltam com ela.
+   */
+  rewound: { round: number; id: string; hazards?: HazardWarning[] }[] = [];
   /** A vida de cada um antes da última mudança, para o *Desfazer* (B-84): `before` volta enquanto a vida for a de `after`. */
   lastHpChange = new Map<string, { before: HpSnapshot; after: string }>();
   /** Último número usado por template ("Goblin 4" → 4), para não repetir nomes. */

@@ -58,18 +58,18 @@ const symbolName = (symbol: WorldSymbol): MessageKey => `worldMap.symbol.${symbo
 const iconName = (icon: WorldPinIcon): MessageKey => `worldMap.icon.${icon}`;
 const CHOICE_ICONS = WORLD_PIN_ICONS.filter((icon) => icon !== "party");
 
-/** Marcador novo repete a última escolha de *Quem vê*; o primeiro de todos nasce só do mestre. */
-const SEEN_BY_KEY = "world.pinSeenBy";
-export function bornHidden(): boolean {
+/** Marcador, cidade e nome novos repetem a última escolha de *Quem vê* da própria lista; o primeiro de todos nasce só do mestre. */
+const SEEN_BY_KEYS: Record<Placed["list"], string> = { pins: "world.pinSeenBy", places: "world.placeSeenBy", labels: "world.labelSeenBy" };
+export function bornHidden(list: Placed["list"]): boolean {
   try {
-    return localStorage.getItem(SEEN_BY_KEY) !== "all";
+    return localStorage.getItem(SEEN_BY_KEYS[list]) !== "all";
   } catch {
     return true;
   }
 }
-function rememberSeenBy(hidden: boolean) {
+function rememberSeenBy(list: Placed["list"], hidden: boolean) {
   try {
-    localStorage.setItem(SEEN_BY_KEY, hidden ? "me" : "all");
+    localStorage.setItem(SEEN_BY_KEYS[list], hidden ? "me" : "all");
   } catch {
     // Sem armazenamento (janela anônima): o próximo nasce só do mestre.
   }
@@ -157,7 +157,7 @@ function EditFields(props: FieldsProps) {
           value={hidden ? "me" : "all"}
           onChange={(value) => {
             const change = { hidden: value === "me" ? (true as const) : undefined };
-            if (placed.list === "pins") rememberSeenBy(value === "me");
+            rememberSeenBy(placed.list, value === "me");
             onCommit(withChange(placed, change));
           }}
           data={[

@@ -62,7 +62,7 @@ export function logRoll(
   store: Store,
   player: ServerPlayer,
   result: RollResult,
-  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx"> & {
+  opts: Pick<LogEntry, "hidden" | "as" | "kind" | "crit" | "color" | "subjectId" | "secret" | "byId" | "targetIds" | "targetEffectId" | "fx" | "unseen"> & {
     label?: LogPart[];
   } = {},
 ): string {
@@ -84,6 +84,7 @@ export function logRoll(
     roll: result,
     ...(opts.subjectId && { subjectId: opts.subjectId }),
     ...(opts.secret && { secret: true }),
+    ...(opts.unseen && { unseen: true }),
     ...(opts.byId && { byId: opts.byId }),
     ...(opts.targetIds && { targetIds: opts.targetIds }),
     ...(opts.targetEffectId && { targetEffectId: opts.targetEffectId }),
@@ -315,6 +316,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
     logRoll(store, player, result, {
       hidden: gm && payload.hidden === true,
       secret: blind || undefined,
+      ...(gm && by && payload.hidden !== true && !seenByPlayers(store, by) && { unseen: true }),
       label,
       as,
       kind,

@@ -1,6 +1,8 @@
 import { ActionIcon, Badge, Box, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconEye, IconUserPlus } from "@tabler/icons-react";
-import type { ClientState } from "@rpg/shared";
+import { IconEye, IconUserMinus, IconUserPlus } from "@tabler/icons-react";
+import type { ClientState, PublicPlayer } from "@rpg/shared";
+import { act } from "../actions";
+import { confirmAction } from "../confirm";
 import { playerLabel } from "../format";
 import { useT } from "../i18n";
 import { openGmPanel } from "./gmMode";
@@ -13,6 +15,17 @@ export function PlayersPanel({ state }: { state: ClientState }) {
   const online = state.players.filter((p) => p.role === "player" && p.connected).length;
   const gm = state.self.role === "gm";
   const viewingId = useApp((s) => s.viewAsId);
+
+  async function remove(player: PublicPlayer) {
+    const character = state.allies.find((ally) => ally.ownerId === player.id && !ally.summonerId);
+    const ok = await confirmAction({
+      title: t("players.removeTitle", { name: player.name }),
+      message: character ? t("players.removeTextCharacter", { character: character.name, name: player.name }) : t("players.removeText"),
+      confirmLabel: t("players.removeConfirm"),
+      danger: true,
+    });
+    if (ok) void act("player:remove", { id: player.id });
+  }
 
   return (
     <Panel
@@ -68,6 +81,13 @@ export function PlayersPanel({ state }: { state: ClientState }) {
               <Text size="xs" c="dimmed">
                 offline
               </Text>
+            )}
+            {gm && !p.connected && p.role === "player" && (
+              <Tooltip label={t("players.remove", { name: p.name })}>
+                <ActionIcon variant="subtle" color="red" size="sm" aria-label={t("players.remove", { name: p.name })} onClick={() => void remove(p)}>
+                  <IconUserMinus size={14} />
+                </ActionIcon>
+              </Tooltip>
             )}
             {p.role === "gm" && (
               <Badge size="xs" variant="light">

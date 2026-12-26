@@ -353,7 +353,9 @@ export const effectHandlers: HandlerMap = {
     } else {
       delete e.revertTo;
     }
-    Object.assign(e, fields, { ownerId: player.id });
+    // Efeito do mestre continua dele: o jogador muda o que ele é, mas não passa a mover, desligar nem tirar (B-84).
+    const keepsGm = player.role !== "gm" && store.players.get(e.ownerId)?.role !== "player";
+    Object.assign(e, fields, !keepsGm && { ownerId: player.id });
     setDamage(e, damage);
     logSystem(store, "{who} transformou {from} em {to}.", { who: whoIs(store, player), from: effectLabel(before), to: effectLabel(e) });
     const caster = fields.casterId ? byId(store, fields.casterId) : undefined;
