@@ -1959,6 +1959,7 @@ export const ptBR = {
   "chat.toGm": "Mestre (sussurro)",
   "chat.to": "Para quem",
   "chat.message": "Mensagem",
+  "chat.tooLong": "Passou {n} do limite de {max} caracteres.",
   "chat.placeholder": "Mensagem para a mesa",
   "chat.whisperPlaceholder": "Sussurro…",
   "chat.send": "Enviar (Enter)",

@@ -1956,6 +1956,7 @@ export const en: Partial<Messages> = {
   "chat.toGm": "GM (whisper)",
   "chat.to": "To whom",
   "chat.message": "Message",
+  "chat.tooLong": "{n} over the {max}-character limit.",
   "chat.placeholder": "Message to the table",
   "chat.whisperPlaceholder": "Whisper…",
   "chat.send": "Send (Enter)",

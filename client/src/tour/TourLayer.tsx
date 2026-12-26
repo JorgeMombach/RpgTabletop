@@ -7,7 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useT } from "../i18n";
 import { usePalette } from "../palette/CommandPalette";
 import { useApp } from "../store";
-import { currentStep, dismissOffer, finishTrail, nextStep, openTourList, startTrail, stepDone, trailsFor, useTour } from "./runTrail";
+import { currentStep, dismissOffer, finishTrail, nextStep, openTourList, resumeTrail, startTrail, stepDone, trailsFor, useTour } from "./runTrail";
 import type { TourTarget } from "./trailList";
 
 /*
@@ -171,6 +171,12 @@ export function TourLayer() {
   );
   const boxRef = useRef<HTMLDivElement>(null);
   const [boxHeight, setBoxHeight] = useState(160);
+
+  // Página recarregada no meio de uma trilha com cena de exemplo: continua de onde parou (B-84).
+  const joined = state !== null;
+  useEffect(() => {
+    if (joined) resumeTrail();
+  }, [joined]);
 
   // Passo com condição: avança sozinho quando ela vira verdadeira.
   const waitMet = !!current && !!state && stepDone(current.step, { state, tool, mode, search, terrainChunks, signals, scene, mark });

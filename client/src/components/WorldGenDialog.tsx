@@ -15,6 +15,7 @@ import {
 } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { act } from "../actions";
+import { freeName } from "../freeName";
 import { useLang, useT, type MessageKey } from "../i18n";
 import { worldPictureFromFile } from "../images";
 import { generatePreview, usePreparedWorld, type WorldPreviewData } from "../map/world/worldClient";
@@ -92,7 +93,7 @@ export function WorldGenDialog() {
   const lang = useLang((s) => s.lang);
   const { open, source, seed } = useWorldGenOpen();
   const fromPicture = source === "picture";
-  const worldCount = useApp((s) => s.state?.worlds.length ?? 0);
+  const worlds = useApp((s) => s.state?.worlds);
   const [shape, setShape] = useState<WorldShape>("continents");
   const [sea, setSea] = useState<WorldAmount>("normal");
   const [mountains, setMountains] = useState<WorldAmount>("normal");
@@ -133,7 +134,11 @@ export function WorldGenDialog() {
     };
   }, [open, fromPicture, shape, sea, mountains, climate, names, seed]);
 
-  const defaultName = worldCount > 0 ? t("worldGen.defaultNameN", { n: worldCount + 1 }) : t("worldGen.defaultName");
+  const defaultName = freeName(
+    (worlds ?? []).map((world) => world.name ?? ""),
+    (worlds ?? []).length + 1,
+    (n) => (n > 1 ? t("worldGen.defaultNameN", { n }) : t("worldGen.defaultName")),
+  );
   const finalName = (name ?? defaultName).trim() || defaultName;
 
   async function pickPicture(file: File | null) {

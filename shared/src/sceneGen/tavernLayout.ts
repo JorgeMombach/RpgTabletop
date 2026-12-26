@@ -614,6 +614,9 @@ function placeRoomFurniture(random: Random, places: TavernPlace[], room: Room, d
     return;
   }
   if (room.kind === "storage") {
+    // O segundo volume da pilha fica ao lado do primeiro: sempre para dentro do cômodo, senão atravessa a parede (B-84).
+    const intoRoom = (corner: { col: number; row: number }, pick: number) =>
+      pick % 2 === 0 ? (corner.col < middleCol ? 0 : 180) : corner.row < room.row + room.height / 2 ? 90 : 270;
     const corners = [
       { col: room.col + 0.9, row: room.row + 0.9 },
       { col: room.col + room.width - 0.9, row: room.row + 0.9 },
@@ -625,7 +628,7 @@ function placeRoomFurniture(random: Random, places: TavernPlace[], room: Room, d
         role: index % 2 === 0 ? "storage" : "barrel",
         col: roundToCent(corner.col),
         row: roundToCent(corner.row),
-        rotation: random.int(0, 3) * 90,
+        rotation: intoRoom(corner, random.int(0, 3)),
       }),
     );
     return;
@@ -660,6 +663,7 @@ function layCarpets(
   for (const room of rooms)
     if (room.kind === "bedroom" && room.width >= 4 && room.height >= 4 && random.chance(0.6))
       fill({ col: room.col + 1, row: room.row + 1, width: room.width - 2, height: room.height - 2 });
+  const hallRugs: Rect[] = [];
   let laid = 0;
   for (let attempt = 0; attempt < 40 && laid < hallCarpets; attempt++) {
     const width = random.int(3, 4);
@@ -668,7 +672,11 @@ function layCarpets(
     const row = random.int(hall.row + 3, Math.max(hall.row + 3, hall.row + hall.height - 1 - height));
     const touchesArena = col < arena.col + arena.side && arena.col < col + width && row < arena.row + arena.side && arena.row < row + height;
     if (touchesArena || col + width > hall.col + hall.width || row + height > hall.row + hall.height) continue;
-    fill({ col, row, width, height });
+    // dois tapetes encostados viram uma mancha só, em "L" (B-84): sempre uma casa de chão entre eles
+    if (hallRugs.some((rug) => col <= rug.col + rug.width && rug.col <= col + width && row <= rug.row + rug.height && rug.row <= row + height)) continue;
+    const rug: Rect = { col, row, width, height };
+    fill(rug);
+    hallRugs.push(rug);
     laid++;
   }
 }

@@ -89,7 +89,11 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
       p="xs"
       bg="dark.7"
       className={tone ? `roll-entry roll-${tone}${shine ? " shine" : ""}` : e.whisper ? "log-whisper" : undefined}
-      style={e.hidden || e.secret ? { borderStyle: "dashed" } : undefined}
+      style={{
+        ...((e.hidden || e.secret) && { borderStyle: "dashed" }),
+        // mensagem com palavra comprida (um link) quebra dentro da caixa
+        ...(!e.roll && { overflowWrap: "anywhere" }),
+      }}
     >
       <Group gap={6} wrap="nowrap" mb={4}>
         <Text size="xs" fw={600} c={e.system ? "dimmed" : e.authorId === selfId ? "bronze.4" : undefined} truncate title={author}>

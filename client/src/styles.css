@@ -955,6 +955,11 @@ abbr.abbr {
   pointer-events: auto;
 }
 
+/* Dica do botão que acabou de ser clicado (`tipGuard.ts`): cobria o menu que ele abriu. */
+.tips-off .game-tip {
+  visibility: hidden;
+}
+
 .map-hint.top {
   top: calc(64px + var(--track-h, 0px));
   bottom: auto;
@@ -2430,7 +2435,13 @@ button[data-disabled] > .ability-cell {
 }
 
 /* ---------- Avisos (L7): placa de couro, cantoneiras, medalhão na cor do tipo e fio do tempo ---------- */
+/* As cantoneiras da placa passam 1 px da borda: sem isto, a janela ganha barra de rolagem na horizontal. */
+.mantine-Modal-content.plaque {
+  overflow-x: hidden;
+}
+
 .game-toast {
+  overflow-wrap: anywhere;
   --toast-tone: var(--mantine-color-bronze-6);
   --toast-ring: #6e5331;
   --toast-ink: var(--mantine-color-bronze-4);
@@ -3040,6 +3051,11 @@ button[data-disabled] > .ability-cell {
 }
 
 /* Aviso da primeira vez: no canto de baixo à esquerda do mapa. */
+/* O aviso da primeira vez fica embaixo do mapa: a mensagem de como começar sobe para não ficar atrás dele (B-84). */
+.map-area:has(.tour-offer) .map-hint:not(.top) {
+  bottom: 180px;
+}
+
 .tour-offer {
   position: absolute;
   bottom: 16px;

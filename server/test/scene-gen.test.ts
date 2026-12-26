@@ -681,28 +681,29 @@ function fingerprint(text: string): string {
 }
 
 /**
- * A masmorra antes da fase 2 (gravada em 2026-12-16): as peças comuns tiradas dela não podem mudar paredes, luzes,
+ * A masmorra antes da fase 2 (gravada em 2026-12-16; em 2026-12-26 só os objetos mudaram, no B-84: grilhão e
+ * tapeçaria encostados do jeito certo, carga fora da parede): as peças comuns tiradas dela não podem mudar paredes, luzes,
  * objetos, terreno, piso nem arena. Mudou a receita de propósito? Grave de novo e diga no CHANGELOG.
  */
 const DUNGEON_FINGERPRINTS: Record<string, string> = {
-  "small 0,0 1": "0ac7f2c8",
+  "small 0,0 1": "ea70fbb7",
   "small 0,0 2": "222ba89a",
-  "small 0,0 3": "27e60682",
-  "small 2,2 1": "d6eb3d13",
-  "small 2,2 2": "79c1767d",
-  "small 2,2 3": "ef4bc4aa",
-  "medium 0,0 1": "f7f89970",
-  "medium 0,0 2": "a42c57ac",
-  "medium 0,0 3": "9c611566",
-  "medium 2,2 1": "c7c8a3ce",
-  "medium 2,2 2": "09bb9e08",
-  "medium 2,2 3": "09c3dd3c",
-  "large 0,0 1": "274f0066",
-  "large 0,0 2": "4ee5282a",
-  "large 0,0 3": "2e6ef472",
-  "large 2,2 1": "d5356c86",
-  "large 2,2 2": "30cec525",
-  "large 2,2 3": "49db2d65",
+  "small 0,0 3": "75683d4a",
+  "small 2,2 1": "dc7666b3",
+  "small 2,2 2": "0446712b",
+  "small 2,2 3": "a21889ae",
+  "medium 0,0 1": "657000fd",
+  "medium 0,0 2": "ca6ba2b6",
+  "medium 0,0 3": "c365b956",
+  "medium 2,2 1": "5ce8144e",
+  "medium 2,2 2": "62f3b608",
+  "medium 2,2 3": "1dd9fd54",
+  "large 0,0 1": "f97b7f5b",
+  "large 0,0 2": "0ce2b2a4",
+  "large 0,0 3": "43528f1a",
+  "large 2,2 1": "b63cc4e6",
+  "large 2,2 2": "061a0630",
+  "large 2,2 3": "7821fe11",
 };
 
 describe("gerador de cena: masmorra", () => {

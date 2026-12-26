@@ -1966,6 +1966,7 @@ export const es: Partial<Messages> = {
   "chat.toGm": "Máster (susurro)",
   "chat.to": "Para quién",
   "chat.message": "Mensaje",
+  "chat.tooLong": "{n} por encima del límite de {max} caracteres.",
   "chat.placeholder": "Mensaje para la mesa",
   "chat.whisperPlaceholder": "Susurro…",
   "chat.send": "Enviar (Enter)",

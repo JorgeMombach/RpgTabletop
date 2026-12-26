@@ -3,6 +3,7 @@ import { IconCheck, IconMapPin, IconPencil, IconPlus, IconTrash, IconX } from "@
 import { LIMITS, type ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
+import { freeName } from "../freeName";
 import { switchScene } from "../commands";
 import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
@@ -36,7 +37,15 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   const bring = useApp((app) => app.bringParty);
 
   async function add() {
-    const res = await act("scene:add", { name: name.trim() || t("scenes.defaultName", { n: scenes.length + 1 }) });
+    const res = await act("scene:add", {
+      name:
+        name.trim() ||
+        freeName(
+          scenes.map((scene) => scene.name),
+          scenes.length + 1,
+          (n) => t("scenes.defaultName", { n }),
+        ),
+    });
     if (res.ok) {
       setAdding(false);
       setName("");

@@ -266,6 +266,27 @@ export interface AppStore extends DicePrefs {
   hoverId: string | null;
 }
 
+const HANDOUT_KEY = "rpg.handoutDismissed";
+
+/** A carta que esta aba já fechou: recarregar a página não a abre de novo (B-84). */
+function readDismissedHandout(): string | null {
+  try {
+    return sessionStorage.getItem(HANDOUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function dismissHandout(id: string | null) {
+  useApp.setState({ handoutDismissed: id });
+  try {
+    if (id) sessionStorage.setItem(HANDOUT_KEY, id);
+    else sessionStorage.removeItem(HANDOUT_KEY);
+  } catch {
+    // sem armazenamento: vale até recarregar
+  }
+}
+
 export const useApp = create<AppStore>(() => ({
   connected: false,
   probedRole: null,
@@ -339,7 +360,7 @@ export const useApp = create<AppStore>(() => ({
   hoverId: null,
   logOut: false,
   handout: null,
-  handoutDismissed: null,
+  handoutDismissed: readDismissedHandout(),
   journal: [],
   journalLoaded: false,
   terrain: {},

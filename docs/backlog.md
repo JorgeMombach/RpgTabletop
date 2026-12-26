@@ -122,6 +122,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Combate: feito** (2026-12-26). A vez mora em `server/src/actions/turn.ts`: quem sai da ordem usa `leaveOrder`, nunca `removeFromOrder` direto. `store.startedTurn` evita descontar duas vezes depois do *Desfazer*. No client, `clickGuard.ts` ignora o clique que cairia em outro botão (segundo de um clique duplo, ou botão que mudou de lugar com o mouse parado há menos de 350 ms). A duração posta antes do combate **não mudou**: é regra escrita na SPEC (E15), na lista *Regras para o dono decidir*. Testes em `turn-leave.test.ts` e `roll-request.test.ts`.
   - **Cenas e mapa: feito** (2026-12-26). `BattleMap` enquadra ao entrar e a cada troca de cena, para todos; sem imagem e sem moldura, pelo que está posto (`sceneContent` em `fitView.ts`). *Levar o grupo* vive no store (`bringParty`) e quem aplica é `switchScene`. A peça escolhida fica por último na camada para o arrasto ser dela; o clique ainda escolhe a de cima (`pickAt`). As frestas das tábuas viram o tom médio de longe (`seamDetail` em `floorShader.ts`), sem mudar a partir de ~30 px por casa. O teste de desempenho em cena sem moldura passa a medir com o mapa enquadrado: não comparar com medições antigas dessas cenas.
   - **Efeitos e jogador: feito** (2026-12-26). `effectShown` em `view.ts`: o próprio efeito chega sempre (até desligado) e o dos outros por qualquer casa vista; o que anda com quem o jogador não vê segue só pelo centro, para a borda não entregar o lugar. Esc do mapa passa por `escapesMap` (`Shortcuts.tsx`), que respeita janela e lista abertas; caixa de marcar não conta mais como campo de texto. Teste em `effect-sight.test.ts`.
+  - **Telas, sessão, tutorial e gerador: feito** (2026-12-26), e com isso a lista de bugs acabou. Trilha com cena de exemplo fica no `localStorage` e volta no mesmo passo ao recarregar (`resumeTrail`). A dica do botão clicado some até o mouse sair dele (`tipGuard.ts`). Salvar no Chrome e no Edge usa o *Salvar como* do navegador, que avisa se foi cancelado; nos outros continua o download. Gerador: a cama é desenhada deitada e era posta como se estivesse em pé (`turn: 90` em `furniture.ts`); ela conta como comprida no `placement.ts`; barril, caixote e saco ficam inteiros fora da parede; móvel alto na parede de cima da taverna desce um pouco. **Cenas geradas de novo com a mesma semente saem com a mobília diferente**; paredes, luzes e chão da masmorra continuam iguais (conferido com 18 sementes).
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -142,7 +143,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Delete na ferramenta *Objetos*, sem objeto escolhido, remove o token selecionado antes (mapa 3).
     - [x] *Ajustar* não enquadra cena feita só com o grid: já está em [pendencias.md](pendencias.md), sobe de prioridade (mapa).
     - [x] Trocar de cena não enquadra a cena nova, e o jogador nunca é enquadrado (gerados 3).
-    - [ ] Cidade com nome comprido (27 letras ou mais) fica sem nome no mapa do mundo (gerados 1).
+    - [x] Cidade com nome comprido (27 letras ou mais) fica sem nome no mapa do mundo (gerados 1).
     - [x] Arrastar a mesa selecionada leva a louça que está em cima (gerados 2).
     - [x] Fechar a ficha com algo não salvo descarta sem avisar; um clique fora basta (fichas 3).
     - [x] Invocação com duração feita antes do combate perde uma rodada ao iniciar; pelo código, vale também para efeitos e condições (fichas 2). → é regra da SPEC (E15); foi para as regras a decidir.
@@ -153,7 +154,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] O cone sai do token selecionado, até de um inimigo, e a tela diz que sai de onde se clica (jogador 4).
     - [x] Excluir um personagem não avisa a dona nem vai para o log (jogador 5).
     - [x] A janela do baú fecha e descarta o item digitado, sem perguntar (salvar 4).
-    - [ ] No navegador, cancelar o "salvar como" ainda mostra "Sessão salva" e apaga o "Não salvo"; visto só no código (salvar, dúvida).
+    - [x] No navegador, cancelar o "salvar como" ainda mostra "Sessão salva" e apaga o "Não salvo"; visto só no código (salvar, dúvida).
     - [x] O aviso de apagar cena não diz que não tem volta, nem cita NPCs, efeitos e clima (salvar 6).
     - [x] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).
     - [x] Cena gerada abre para todos na hora e sem névoa: os jogadores veem a planta inteira até o mestre agir, e não há como criar sem abrir (gerados, fluxo 3; sessão inteira 2).
@@ -165,23 +166,23 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] O jogador da vez não recebe o *Pedir rolagem*, e a rolagem dele não conta (combate 1).
     - [x] Remover ou ocultar o último da ordem, na vez dele, não vira a rodada; quem recebe a vez não desconta a condição (combate 2).
     - [x] A vírgula some nos campos numéricos: `7,5` de dano tira 75 (combate 3).
-    - [ ] Recarregar no meio de um tutorial prende a mesa na cena "Tutorial" e deixa cena e "Herói" sobrando (primeira sessão 1).
+    - [x] Recarregar no meio de um tutorial prende a mesa na cena "Tutorial" e deixa cena e "Herói" sobrando (primeira sessão 1).
     - [x] *Pôr no mapa* do catálogo só manda para a lista *Mobs* (primeira sessão 2).
     - [x] Trocar o idioma deixa o painel *Dados* no idioma antigo até recarregar (primeira sessão 3).
     - [x] *Pedir rolagem* a todos espera quem está offline e não fecha (primeira sessão 4).
     - [x] Mudar as rolagens fora de combate não avisa a mesa, embora a tela diga que avisa (primeira sessão 5).
-    - [ ] O chat apaga o que se digita enquanto a mensagem anterior ainda vai (primeira sessão 6).
+    - [x] O chat apaga o que se digita enquanto a mensagem anterior ainda vai (primeira sessão 6).
   - **Bugs de detalhe**
     - [x] Desfazer a remoção de quem estava na vez não devolve a vez (combate 4).
-    - [ ] A dica do botão cobre o menu que ele abriu: *Mais*, *Névoa*, *Preparar/Jogar* e o idioma da tela de entrada (combate 5, primeira sessão 10, sessão inteira 9).
+    - [x] A dica do botão cobre o menu que ele abriu: *Mais*, *Névoa*, *Preparar/Jogar* e o idioma da tela de entrada (combate 5, primeira sessão 10, sessão inteira 9).
     - [x] O segundo ataque com a mesma arma sai sem nome no log (combate 6).
-    - [ ] Janela de atalhos com barra de rolagem horizontal, em 1280 × 960 e 1280 × 800 (combate 7, primeira sessão 11).
-    - [ ] No primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar (achado ao preparar o piloto).
-    - [ ] A carta que o mestre mostrou, já fechada, reabre a cada recarga (primeira sessão 7).
+    - [x] Janela de atalhos com barra de rolagem horizontal, em 1280 × 960 e 1280 × 800 (combate 7, primeira sessão 11).
+    - [x] No primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar (achado ao preparar o piloto).
+    - [x] A carta que o mestre mostrou, já fechada, reabre a cada recarga (primeira sessão 7).
     - [x] *Cancelar* sem tradução em todas as confirmações (primeira sessão 8).
-    - [ ] Palavra comprida vaza do chat, e texto acima de 500 caracteres é cortado sem aviso (primeira sessão 9).
+    - [x] Palavra comprida vaza do chat, e texto acima de 500 caracteres é cortado sem aviso (primeira sessão 9).
     - [x] O piso de tábuas some no zoom mínimo (mapa 4).
-    - [ ] Cenas geradas com móveis empilhados ou em cima da parede (gerados 4).
+    - [x] Cenas geradas com móveis empilhados ou em cima da parede (gerados 4).
     - [x] O descanso longo promete "todos os recursos de volta", e o que não volta sozinho continua gasto (fichas 4).
     - [x] O acerto da magia na ficha diz que rola, mas não é botão (fichas 5).
     - [x] Fórmula errada no campo *Cura* dá erro de *Dano* (fichas 6).
@@ -191,7 +192,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Clique duplo na reação e na iniciativa mostra erro vermelho mesmo tendo dado certo (jogador 7).
     - [x] Ctrl+K oferece *Abrir a ficha* de quem não se pode abrir, e nada acontece (jogador 8).
     - [x] O cartão da rolagem secreta não diz "secreta" na tela do mestre (jogador 9).
-    - [ ] O gerador sugere nome de cena que já existe (salvar 7).
+    - [x] O gerador sugere nome de cena que já existe (salvar 7).
     - [x] Moedas divididas igual mostram um dado que não decidiu nada (sessão inteira 9).
     - [x] O texto do baú manda à aba *Mesa*, mas em *Jogar* as tabelas ficam em *Cena* (sessão inteira 9).
     - [x] O diário vazio diz "Nada encontrado." (sessão inteira 9).

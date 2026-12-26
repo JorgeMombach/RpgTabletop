@@ -81,6 +81,12 @@ export function generateTavern(
 }
 
 /**
+ * Móvel desenhado em pé sobe na tela: na parede do alto, fica mais para dentro, senão a cobre (B-84). O balcão desce
+ * junto da prateleira, para continuar cabendo gente entre os dois.
+ */
+const TOP_WALL_INSET: Partial<Record<TavernPlace["role"], number>> = { shelf: 0.35, counter: 0.35, tap: 0.3, stove: 0.3, worktable: 0.3 };
+
+/**
  * A planta e os lugares de mobília (sem objetos nem luz: isso é da `furnishTavern`), já espelhada e virada, com o
  * chão do pátio. Nenhuma, se a combinação sorteada não fechou.
  */
@@ -140,7 +146,11 @@ export function planTavern(random: Random, size: TavernSize, cols: number, rows:
     );
   const doorKeys = keysOf(local.doors);
   const openKeys = keysOf(local.openings);
-  const places = local.places.map((place): TavernPlace => ({ ...place, col: pointCol(place.col), row: pointRow(place.row), rotation: turn(place.rotation) }));
+  const places = local.places.map((place): TavernPlace => {
+    const rotation = turn(place.rotation);
+    const inset = rotation === 0 ? (TOP_WALL_INSET[place.role] ?? 0) : 0;
+    return { ...place, col: pointCol(place.col), row: roundToCent(pointRow(place.row) + inset), rotation };
+  });
   const { side } = local.arena;
   const arena = { col: mirror ? cols - local.arena.col - side : local.arena.col, row: flip ? rows - local.arena.row - side : local.arena.row, side };
   const windowKeys = pickWindows(createRandom((noiseSeed ^ WINDOW_SEED_MIX) >>> 0), regions, doorKeys, places, cols, rows);

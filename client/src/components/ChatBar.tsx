@@ -19,7 +19,8 @@ export function ChatBar() {
   const allies = useApp((s) => s.state?.allies);
   const [to, setTo] = useState(ALL);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
+  // Texto colado além do limite não é cortado em silêncio: diz quanto passou e só envia depois de encurtar.
+  const excess = text.trim().length - LIMITS.chatLength;
   if (!self || !players) return null;
   const gm = self.role === "gm";
 
@@ -36,11 +37,11 @@ export function ChatBar() {
 
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim() || sending) return;
-    setSending(true);
+    if (!text.trim() || excess > 0) return;
+    // O campo esvazia já: o que se digita enquanto a mensagem vai é da próxima (B-84). Recusada, ela volta para o campo.
+    setText("");
     const res = await act("chat:send", { text, ...(target !== ALL && { to: target }) });
-    setSending(false);
-    if (res.ok) setText("");
+    if (!res.ok) setText((typed) => (typed ? `${text} ${typed}` : text));
   }
 
   return (
@@ -59,13 +60,13 @@ export function ChatBar() {
         size="xs"
         style={{ flex: 1, minWidth: 0 }}
         value={text}
-        maxLength={LIMITS.chatLength}
+        error={excess > 0 && t("chat.tooLong", { n: excess, max: LIMITS.chatLength })}
         onChange={(e) => setText(e.currentTarget.value)}
         placeholder={t(target === ALL ? "chat.placeholder" : "chat.whisperPlaceholder")}
         aria-label={t("chat.message")}
         rightSection={
           <Tooltip label={t("chat.send")}>
-            <ActionIcon type="submit" size="sm" variant="subtle" loading={sending} disabled={!text.trim()} aria-label={t("chat.send")}>
+            <ActionIcon type="submit" size="sm" variant="subtle" disabled={!text.trim() || excess > 0} aria-label={t("chat.send")}>
               <IconSend size={14} />
             </ActionIcon>
           </Tooltip>

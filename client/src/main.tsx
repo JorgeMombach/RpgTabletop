@@ -19,6 +19,7 @@ import "./map/konvaHit";
 import { cssVariablesResolver, theme } from "./theme";
 import { installClickGuard } from "./clickGuard";
 import { installIntegerFields } from "./integerFields";
+import { installTipGuard } from "./tipGuard";
 import { installGlCounters } from "./bench/glCounters";
 
 /** Botões das confirmações (confirmAction) no idioma atual. */
@@ -46,6 +47,7 @@ if (import.meta.env.DEV) {
 
 installIntegerFields();
 installClickGuard();
+installTipGuard();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

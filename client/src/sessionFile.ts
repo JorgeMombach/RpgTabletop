@@ -34,6 +34,35 @@ export function markSaved(at = new Date()) {
   useApp.setState({ savedAt: at });
 }
 
+/** O "Salvar como" do navegador (Chrome e Edge); não está nos tipos do TypeScript. */
+interface SaveFilePicker {
+  showSaveFilePicker?: (options: {
+    suggestedName: string;
+    types: { description: string; accept: Record<string, string[]> }[];
+  }) => Promise<{ createWritable: () => Promise<{ write: (content: string) => Promise<void>; close: () => Promise<void> }> }>;
+}
+
+/**
+ * Grava pelo navegador. Com o "Salvar como" dele dá para saber que a pessoa cancelou (`false`); nos que não têm, ou se
+ * ele não puder abrir, é um download comum, que não avisa se foi cancelado.
+ */
+async function saveInBrowser(name: string, content: string): Promise<boolean> {
+  const { showSaveFilePicker } = window as Window & SaveFilePicker;
+  if (showSaveFilePicker) {
+    try {
+      const file = await showSaveFilePicker({ suggestedName: name, types: [{ description: "JSON", accept: { "application/json": [".json"] } }] });
+      const writable = await file.createWritable();
+      await writable.write(content);
+      await writable.close();
+      return true;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return false;
+    }
+  }
+  download(name, content);
+  return true;
+}
+
 function download(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
   const a = document.createElement("a");
@@ -43,15 +72,14 @@ function download(name: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-/** Grava um JSON: no app do mestre, pelo "Salvar como" do sistema; no navegador, como download. `false` se cancelou. */
+/** Grava um JSON: no app do mestre, pelo "Salvar como" do sistema; no navegador, pelo dele ou como download. `false` se cancelou. */
 export async function saveJson(name: string, json: string): Promise<boolean> {
   if (desktop) return (await desktop.saveSession(json, name)).ok;
-  download(name, json);
-  return true;
+  return saveInBrowser(name, json);
 }
 
 /**
- * Pede o arquivo ao servidor e grava: no app do mestre, pelo "Salvar como" do sistema; no navegador, como download.
+ * Pede o arquivo ao servidor e grava: no app do mestre, pelo "Salvar como" do sistema; no navegador, pelo dele ou como download.
  * Devolve `false` se o mestre cancelar. Lança `Error` com mensagem pronta se o servidor recusar ou não responder.
  */
 export async function saveSessionFile(): Promise<boolean> {
@@ -66,9 +94,7 @@ export async function saveSessionFile(): Promise<boolean> {
   const name = sessionFileName();
   if (desktop) {
     if (!(await desktop.saveSession(json, name)).ok) return false;
-  } else {
-    download(name, json);
-  }
+  } else if (!(await saveInBrowser(name, json))) return false;
   // só agora (o arquivo foi gravado) a mesa até essa alteração conta como salva; sem resposta, o aviso continua aceso
   try {
     const saved: ActionResult = await socket.timeout(10_000).emitWithAck("session:saved", res.revision);

@@ -18,6 +18,15 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- Recarregar a página no meio de um tutorial continua a trilha de onde parou, em vez de prender a mesa na cena "Tutorial".
+- O chat não apaga mais o que se digita enquanto a mensagem anterior vai, quebra palavra comprida e avisa quando o texto passa do limite, em vez de cortar.
+- A dica de um botão some ao clicar: não cobre mais o menu que ele abriu.
+- A carta mostrada pelo mestre, já fechada, não reabre ao recarregar.
+- A janela de atalhos não tem mais barra de rolagem na horizontal, e o aviso *Primeira vez?* não cobre mais a mensagem de como começar.
+- Cancelar o *Salvar como* do navegador não conta mais como salvo (Chrome e Edge).
+- Lugar com nome comprido aparece no mapa do mundo.
+- Cenas geradas: camas com a cabeceira na parede, barris e caixotes fora da parede e das camas, e tapetes do salão separados. A mesma semente gera a mobília em outro lugar.
+- O nome sugerido para cena e mundo pula os que já existem.
 - **Efeito com o centro coberto pela névoa aparece pela borda à vista**, e cada um continua vendo os que criou. Quem desliga o próprio efeito consegue religar.
 - ***Colocar no mapa* do jogador entra perto do grupo**, e não no meio da tela.
 - **Esc com uma lista ou janela aberta não apaga mais a área** posta no mapa, e volta a fechar a *Névoa* depois de marcar uma caixa.

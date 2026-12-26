@@ -87,6 +87,46 @@ export const useTour = create<TourState>(() => ({
   mark: null,
 }));
 
+/**
+ * Trilha com cena de exemplo, guardada no navegador: recarregar a página no meio perdia o caminho de volta, e a mesa
+ * ficava presa na cena "Tutorial" (B-84).
+ */
+const OPEN_KEY = "rpg.tourOpen";
+
+useTour.subscribe(({ trailId, step, scene }, before) => {
+  if (trailId === before.trailId && step === before.step && scene === before.scene) return;
+  try {
+    if (trailId && scene) localStorage.setItem(OPEN_KEY, JSON.stringify({ trailId, step, scene }));
+    else localStorage.removeItem(OPEN_KEY);
+  } catch {
+    // sem armazenamento: recarregar perde a trilha
+  }
+});
+
+const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
+
+function readOpenTrail(): { trailId: string; step: number; scene: TourScene } | null {
+  try {
+    const { trailId, step, scene } = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "{}");
+    if (typeof trailId !== "string" || !Number.isInteger(step) || typeof scene?.id !== "string" || typeof scene.previousId !== "string") return null;
+    if (!isTextList(scene.templateIds) || !isTextList(scene.allyIds)) return null;
+    return { trailId, step, scene };
+  } catch {
+    return null;
+  }
+}
+
+/** Ao entrar na mesa: continua a trilha que a página recarregada deixou aberta, se a cena dela ainda existe. */
+export function resumeTrail() {
+  const state = useApp.getState().state;
+  const open = readOpenTrail();
+  if (!state || !open || useTour.getState().trailId) return;
+  const step = trailById(open.trailId)?.steps[open.step];
+  if (state.self.role !== "gm" || !step || !state.scenes?.some((item) => item.id === open.scene.id)) return;
+  useTour.setState({ ...open, listOpen: false });
+  enterStep(step);
+}
+
 export const trailsFor = (role: Role): TrailDef[] => TRAILS.filter((trail) => trail.role === role);
 
 export function openTourList(open = true) {

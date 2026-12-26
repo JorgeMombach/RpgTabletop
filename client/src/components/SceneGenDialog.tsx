@@ -14,6 +14,7 @@ import {
   type SceneSize,
 } from "@rpg/shared";
 import { act } from "../actions";
+import { freeName } from "../freeName";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 import { openCreatedScene, tellCreatedScene } from "./openCreatedScene";
@@ -160,7 +161,7 @@ const OPTIONS_WIDTH = 260;
 export function SceneGenDialog() {
   const t = useT();
   const open = useSceneGenOpen((s) => s.open);
-  const sceneCount = useApp((s) => s.state?.scenes?.length ?? 0);
+  const scenes = useApp((s) => s.state?.scenes);
   const fighting = useApp((s) => s.state?.battle.combat.active ?? false);
   const [kind, setKind] = useState<SceneKind>("dungeon");
   const [size, setSize] = useState<SceneSize>("medium");
@@ -182,10 +183,8 @@ export function SceneGenDialog() {
   }, [open, from]);
 
   const scene = useMemo(() => (open ? generateScene({ kind, size, levels, seed }, "preview") : null), [open, kind, size, levels, seed]);
-  const defaultName = t("sceneGen.defaultName", {
-    kind: t(KIND_LABEL[kind]),
-    n: sceneCount + 1,
-  });
+  const sceneNames = (scenes ?? []).map((listed) => listed.name);
+  const defaultName = freeName(sceneNames, sceneNames.length + 1, (n) => t("sceneGen.defaultName", { kind: t(KIND_LABEL[kind]), n }));
   const finalName = (name ?? defaultName).trim() || defaultName;
 
   function chooseKind(next: SceneKind) {
