@@ -1,0 +1,135 @@
+{
+  "build": true,
+  "when": "2026-12-26T19:16:33.647Z",
+  "version": "2.21.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "idle": {
+      "frames": 180,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 17.2,
+      "heapMb": 189.1,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "zoom": {
+      "frames": 75,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 17,
+      "heapMb": 194.3,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "fastPan": {
+      "frames": 211,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17.3,
+      "heapMb": 201.1,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "tokenDrag": {
+      "frames": 245,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 33.4,
+      "heapMb": 224,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "torchTokenDrag": {
+      "frames": 245,
+      "medianMs": 16.7,
+      "p95Ms": 17.1,
+      "worstMs": 66.7,
+      "heapMb": 146.8,
+      "gl": {
+        "textures": 100,
+        "buffers": 103,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "tokenSlide": {
+      "frames": 246,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 17.2,
+      "heapMb": 147.5,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "dayCycle": {
+      "frames": 752,
+      "medianMs": 16.7,
+      "p95Ms": 17,
+      "worstMs": 17.4,
+      "heapMb": 164.3,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    }
+  },
+  "connections": null,
+  "antesNaMesmaCena": {
+    "arquivo": "2026-12-26-b84.json (tokenDrag)",
+    "semTocha": {
+      "fps": [
+        31.7,
+        31.9
+      ],
+      "p95Ms": [
+        66.6,
+        50.3
+      ]
+    },
+    "comTocha": {
+      "fps": [
+        22.7,
+        22
+      ],
+      "p95Ms": [
+        83.4,
+        83.3
+      ]
+    }
+  }
+}

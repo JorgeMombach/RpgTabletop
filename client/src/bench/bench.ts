@@ -39,6 +39,7 @@ export type ScenarioId =
   | "stairDraft"
   | "propGhost"
   | "tokenDrag"
+  | "torchTokenDrag"
   | "tokenSlide"
   | "attacks"
   | "heals"
@@ -627,7 +628,7 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       await settle();
     }
     // token pego, arrastado e largado (com o pouso) e o deslize de quem não arrastou (B-29)
-    if (wanted("tokenDrag") || wanted("tokenSlide")) {
+    if (wanted("tokenDrag") || wanted("torchTokenDrag") || wanted("tokenSlide")) {
       // enquadra antes: as casas do token saem do centro da tela
       fitMap();
       await settle();
@@ -636,6 +637,15 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
         await settle();
         if (wanted("tokenDrag")) {
           scenarios.tokenDrag = await measure(() => dragTokenThereAndBack(tokenId, cells), 0);
+          await settle();
+        }
+        // com tocha, a luz também anda com ele
+        if (wanted("torchTokenDrag")) {
+          const lit = await act("torch:set", { id: tokenId, lit: true });
+          if (!lit.ok) throw new Error(`Acender a tocha do token: ${lit.error}`);
+          await settle();
+          scenarios.torchTokenDrag = await measure(() => dragTokenThereAndBack(tokenId, cells), 0);
+          await act("torch:set", { id: tokenId, lit: false });
           await settle();
         }
         if (wanted("tokenSlide")) {

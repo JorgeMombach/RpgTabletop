@@ -31,6 +31,7 @@ import { useApp } from "../../store";
 import { IS_PHOTO_WINDOW } from "../../photo/photoMode";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
 import type { GroundView } from "./glKit";
+import { FollowDraw } from "./followDraw";
 import { GroundRenderer, MAX_PIXEL_RATIO, TerrainTooLarge } from "./GroundRenderer";
 import { useWindStalled, watchFrame } from "../windStall";
 import { recordGroundPaint } from "../frameStats";
@@ -262,6 +263,10 @@ export const GroundLayer = memo(function GroundLayer({
   const screensRef = useRef<BandScreens | null>(null);
   useEffect(() => () => screensRef.current?.detach(), []);
   const [version, setVersion] = useState(0);
+  // Peça arrastada: a sombra e a luz dela vão no próximo quadro da animação, em vez de um desenho por passo do mouse.
+  const [followDraw] = useState(() => new FollowDraw(() => setVersion((value) => value + 1), FRAME_MS));
+  useEffect(() => () => followDraw.dispose(), [followDraw]);
+  const animatingRef = useRef(false);
   // Sobe quando o navegador devolve o contexto WebGL perdido: o motor é refeito do zero.
   const [generation, setGeneration] = useState(0);
   const jobId = useRef(0);
@@ -581,8 +586,9 @@ export const GroundLayer = memo(function GroundLayer({
         )
       : tokenCasters;
     renderer.setTokenCasters(shifted);
-    setVersion((value) => value + 1);
-  }, [renderer, tokenCasters, tokenDrag, grid.cellPx]);
+    if (tokenDrag.id !== null) followDraw.ask(animatingRef.current);
+    else setVersion((value) => value + 1);
+  }, [renderer, tokenCasters, tokenDrag, grid.cellPx, followDraw]);
 
   // Vento nas plantas: parado com a ferramenta Objetos, com Reduzir efeitos e no aparelho que não aguenta.
   const windStalled = useWindStalled();
@@ -726,6 +732,7 @@ export const GroundLayer = memo(function GroundLayer({
       useApp.setState({ groundFailed: true });
       return;
     }
+    followDraw.drawn();
     // as imagens ficam presas ao mapa na visão deste desenho
     paintedViewRef.current = frameView;
     lastPaintRef.current = performance.now();
@@ -906,8 +913,11 @@ export const GroundLayer = memo(function GroundLayer({
   );
   useEffect(() => {
     if (!renderer || !litLighting) return;
-    if (renderer.setLighting(litLighting, animate)) setVersion((value) => value + 1);
-  }, [renderer, litLighting, animate]);
+    if (!renderer.setLighting(litLighting, animate)) return;
+    // tocha, ou token com tocha, sendo arrastado: a luz anda junto com a sombra
+    if (useTokenDrag.getState().id !== null) followDraw.ask(animatingRef.current);
+    else setVersion((value) => value + 1);
+  }, [renderer, litLighting, animate, followDraw]);
 
   // Qualidade do mapa no desenho do terreno (B-19): Leve sem relevo nem sombra, Nítida com grão e brilho.
   useEffect(() => {
@@ -979,12 +989,13 @@ export const GroundLayer = memo(function GroundLayer({
       )
         governor.pause();
       else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: governor.scale });
-      if (now - lastDraw < FRAME_MS || !animating) return;
+      const following = followDraw.pending;
+      if (now - lastDraw < FRAME_MS || (!animating && !following)) return;
       lastDraw = now;
       timeRef.current = now / 1000;
       // Só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão). Os desenhos parciais
       // desenham no tamanho do último desenho completo, então usam a visão dele.
-      if (!ground) {
+      if (!ground && !following) {
         const paintedView = paintedViewRef.current ?? frameView;
         if (renderer.effecting) renderer.renderEffects(paintedView, timeRef.current);
         if (renderer.fogging) renderer.renderFog(paintedView, timeRef.current);
@@ -995,8 +1006,12 @@ export const GroundLayer = memo(function GroundLayer({
       paintRef.current(renderer, frameView, timeRef.current, waterDraftRef.current, gesturing);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [renderer, animate, groundFailed, resolutionGovernor]);
+    animatingRef.current = true;
+    return () => {
+      animatingRef.current = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [renderer, animate, groundFailed, resolutionGovernor, followDraw]);
 
   // Com a animação desligada (Reduzir efeitos, aparelho lento), o relevo ainda precisa de quadros para ser calculado
   // (e as paredes, para o programa compilar): um quadro por vez até acabar (só cálculo e desenho, sem água animando).
