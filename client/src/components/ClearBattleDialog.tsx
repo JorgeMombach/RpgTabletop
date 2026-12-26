@@ -4,6 +4,7 @@ import { act } from "../actions";
 import { toast } from "../notify";
 import { select, setTool } from "../store";
 import { useT } from "../i18n";
+import { SceneLossItems } from "./SceneLosses";
 
 /** Confirmação do "Limpar campo de batalha" (SPEC F7). */
 export function ClearBattleDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -31,10 +32,9 @@ export function ClearBattleDialog({ open, onClose }: { open: boolean; onClose: (
               {t("clear.goes")}
             </Text>
             <List size="sm" spacing={2}>
-              <List.Item>{t("clear.image")}</List.Item>
-              <List.Item>{t("clear.mobs")}</List.Item>
+              <SceneLossItems />
+              <List.Item>{t("clear.summons")}</List.Item>
               <List.Item>{t("clear.initiative")}</List.Item>
-              <List.Item>{t("clear.positions")}</List.Item>
             </List>
           </div>
           <div>
@@ -46,10 +46,14 @@ export function ClearBattleDialog({ open, onClose }: { open: boolean; onClose: (
               <List.Item>{t("clear.characters")}</List.Item>
               <List.Item>{t("clear.grid")}</List.Item>
               <List.Item>{t("clear.log")}</List.Item>
+              <List.Item>{t("clear.campaign")}</List.Item>
             </List>
           </div>
         </SimpleGrid>
         <Checkbox size="sm" checked={keepTemplates} onChange={(e) => setKeepTemplates(e.currentTarget.checked)} label={t("clear.keepTemplates")} />
+        <Text size="sm" fw={600}>
+          {t("loss.noUndo")}
+        </Text>
         <Group justify="flex-end" gap="sm">
           <Button size="sm" variant="default" onClick={onClose}>
             {t("common.cancel")}

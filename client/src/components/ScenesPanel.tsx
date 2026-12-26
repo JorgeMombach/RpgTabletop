@@ -8,6 +8,7 @@ import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { Panel } from "./Panel";
+import { RemoveSceneMessage } from "./SceneLosses";
 import { markOnWorld, openWorldPin } from "./worldMapStore";
 
 type SceneRow = NonNullable<ClientState["scenes"]>[number];
@@ -49,7 +50,12 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   }
 
   async function remove(s: SceneRow) {
-    const ok = await confirmAction({ title: t("scenes.removeTitle", { name: s.name }), message: t("scenes.removeMessage"), confirmLabel: t("scenes.remove") });
+    const ok = await confirmAction({
+      title: t("scenes.removeTitle", { name: s.name }),
+      message: <RemoveSceneMessage />,
+      confirmLabel: t("scenes.remove"),
+      danger: true,
+    });
     if (ok) void act("scene:remove", { id: s.id });
   }
 

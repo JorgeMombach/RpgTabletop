@@ -127,8 +127,9 @@ O jogador é **dono e único gestor** do estado do próprio personagem. O sistem
 ### F7 — Ciclo da batalha (encerrar e limpar)
 - **Encerrar combate:** para a iniciativa (zera round/ordem), mantém mapa e mobs — útil se a luta "pausa".
 - **Limpar campo de batalha** (mestre, com confirmação):
-  - **Remove:** imagem do mapa, todos os mobs, iniciativa, posições dos tokens no mapa.
-  - **Mantém:** jogadores conectados, aliados com vida/slots/magias atuais, configuração do grid, log de dados.
+  - **Remove:** tudo o que é da cena aberta: imagem do mapa; mobs e NPCs; terreno, relevo, pisos e correntezas; paredes, casas, pontes, escadas e navios; objetos, tochas e baús (com o conteúdo); efeitos e desenhos; clima e névoa; posições dos personagens. E ainda os conjurados (até os dos jogadores), a iniciativa e as rodadas.
+  - **Mantém:** jogadores conectados, aliados com vida/slots/magias atuais, configuração do grid, log de dados, as outras cenas, o diário e o mapa do mundo.
+  - **Não tem desfazer.** O aviso diz isso e lista tudo o que sai; a lista (`client/src/sceneLosses.ts`) é a mesma do aviso de apagar cena, e campo novo na cena sem linha nela não compila.
   - Checkbox **"Manter bestiário (templates)"** — marcado por padrão, para reaproveitar mobs na próxima luta.
 - Após limpar, o mestre já pode subir novo mapa e novos mobs; aliados reaparecem no mapa quando posicionados de novo.
 
