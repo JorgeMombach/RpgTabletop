@@ -98,12 +98,18 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `.claude/agents/qa-jogador.md`, `.claude/skills/testar-app/`, `docs/testes/qa/`; desenho em [design/qa.md](design/qa.md).
 - **Notas:** **Os nove circuitos (piloto e mais oito) foram rodados em 2026-12-26** na 2.21.0; relatórios em [testes/qa/](testes/qa/), achados no B-84, nada corrigido. Para conferir à mão, porque o agente não alcança: pincel de terreno em arraste rápido, avatar e importar ficha, toque de verdade no celular e cancelar o "salvar como" do navegador. Endereços já usados neste navegador: `localhost` e `127.0.0.1` a `127.0.0.25`; para uma primeira visita, começar em `127.0.0.26`. Histórico: o dono pediu para seguir com os oito circuitos que faltavam e juntar os achados no B-84, sem corrigir nada antes de terminar. Mais cedo, no mesmo dia: desenho aprovado pelo dono; agente, skill, circuito de combate e servidor `qa` (`.claude/launch.json`) montados. Provado no build da 2.21.0: mestre (`localhost`) e jogador (`127.0.0.1`) no mesmo navegador, e arrastar token no mapa pela tela; `127.0.0.2` responde. **Piloto rodado em 2026-12-26** ([relatório](testes/qa/2026-12-26-combate.md)): 9 bugs relatados, 7 confirmados na tela e no código, 2 já decididos na SPEC; o agente gastou 344 mil tokens em ~13 min; mestre e dois jogadores juntos funcionaram. **Falta (dono):** escolher no B-84 o que corrigir. Antes de uma rodada nova: conferir se a mesa está vazia (aba esquecida do QA se reconecta sozinha). Achado solto, que o agente não relatou: no primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar no meio do mapa (mestre e jogador, janela de 1024 × 768).
 
-### B-84 — Correções do QA (G) · em espera (dono escolher o que entra; os circuitos terminaram em 2026-12-26)
+### B-84 — Correções do QA (G) · em andamento (fix/perda-de-dados)
 - **Por quê (dono, 2026-12-26):** juntar tudo o que o QA trouxer, rodar o sistema inteiro e só então escolher o que vale corrigir.
 - **Pronto quando:** o dono passou pela lista e marcou o que entra; cada bug escolhido tem teste que falha antes e passa depois (quando é do servidor) ou foto de antes e depois.
 - **Testes:** `server/test/` para regra; em tela para o resto (skill `teste-visual`).
 - **Onde mexer:** a causa provável de cada um está no relatório do circuito, em [testes/qa/](testes/qa/).
 - **Notas:** a lista, por gravidade. Entre parênteses, o circuito.
+  - **Em andamento: perda de dados, em quatro fases** (dono, 2026-12-26; parar no fim de cada uma):
+    1. Ficha e magia: **feita**. `client/src/editMerge.ts` compara três versões (a de quando abriu, a digitada e a da mesa) e `client/src/components/EditConflict.tsx` pergunta os conflitos. Tudo no client: o servidor não mudou, então dois salvamentos no mesmo instante ainda ficam com o último. Teste em `server/test/edit-merge.test.ts`.
+    2. Ataques, itens, recursos e rolagens salvas (`SheetTabs.tsx`): usar `settleEdit`, com os campos de cada um. No item, a quantidade muda no meio da edição (usar uma poção).
+    3. Diário (`JournalWindow.tsx`): o mesmo, e não perder o texto de anotação excluída por outra aba.
+    4. Avisos de *Limpar campo* e de apagar cena, com a lista antiga da SPEC (F7).
+    - **Armadilha:** janela aberta por cima de outra fecha as duas com um Esc. Usar `useQuestionOpen()` (`client/src/confirm.tsx`) no `closeOnEscape` da de baixo, como em `SheetModal.tsx`; `useModals().modals.length` sozinho não basta.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: porta secreta, nome no log, terreno sem névoa na troca de cena, cena gerada aberta a todos, "anda com ?".
@@ -113,7 +119,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     6. O resto, e os fluxos confusos junto com a B-71.
   - **Bugs graves** (perda de dados ou jogador vendo o que não pode)
     - [ ] A porta secreta aparece para o jogador como um buraco na parede (mapa 1); chove dentro da casa e a luz sai pelo buraco por cima da névoa (ambiente).
-    - [ ] Duas pessoas editando a mesma ficha ou magia: quem salva por último apaga o que o outro salvou, sem aviso (fichas 1).
+    - [x] Duas pessoas editando a mesma ficha ou magia: quem salva por último apaga o que o outro salvou, sem aviso (fichas 1).
     - [ ] O cabeçalho do log diz ao jogador o nome do inimigo que ele não vê, na vez dele (ambiente 1).
     - [ ] Ao trocar de cena, o jogador vê o terreno sem névoa por um instante; falta medir quanto dura (ambiente 2).
     - [ ] Diário aberto em duas abas: a última a salvar apaga o texto da outra, sem aviso (salvar 2).

@@ -3,9 +3,11 @@ import { IconPencil, IconX } from "@tabler/icons-react";
 import { LIMITS, SPELL_LEVELS, elementFor, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
+import { settleEdit, spellFieldsOf, type SpellFields } from "../editMerge";
 import { t as tr, useT } from "../i18n";
 import { AimButton } from "./AimButton";
 import { DamageRollButton } from "./DamageRollButton";
+import { askSpellConflicts, combatantNow } from "./EditConflict";
 import { ElementSelect } from "./ElementSelect";
 import { RestButton } from "./RestButton";
 import { Abbr } from "./Abbr";
@@ -206,20 +208,27 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
   const [element, setElement] = useState<AttackElement | null>(spell?.element ?? null);
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o botão da ficha rola cura.
   const healing = elementFor({ name, element: element ?? undefined, spell: true }) === "cura";
+  // A magia de quando o formulário abriu: ao salvar, o que outra pessoa mudou desde então não volta atrás (B-84).
+  const [opened] = useState(() => spell && spellFieldsOf(spell));
+  const [busy, setBusy] = useState(false);
+
+  async function save(): Promise<boolean> {
+    const draft: SpellFields = { name, level: Number(level ?? 0), note, bonus: bonus === "" ? null : Number(bonus), damage: damage.trim(), element };
+    if (!spell || !opened) return (await act("spell:add", { id: c.id, ...draft })).ok;
+    const latest = () => {
+      const now = combatantNow(c.id)?.spells?.find((candidate) => candidate.id === spell.id);
+      return now ? spellFieldsOf(now) : null;
+    };
+    const merged = await settleEdit({ opened, draft, latest, ask: askSpellConflicts });
+    return merged !== null && (await act("spell:add", { id: c.id, spellId: spell.id, ...merged })).ok;
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const res = await act("spell:add", {
-      id: c.id,
-      ...(spell && { spellId: spell.id }),
-      name,
-      level: Number(level ?? 0),
-      note: note || undefined,
-      bonus: bonus === "" ? undefined : Number(bonus),
-      damage: damage.trim() || undefined,
-      element,
-    });
-    if (!res.ok) return;
+    setBusy(true);
+    const saved = await save();
+    setBusy(false);
+    if (!saved) return;
     if (spell) {
       onClose();
       return;
@@ -279,7 +288,9 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
           <Button variant="default" onClick={onClose}>
             {t(spell ? "common.cancel" : "common.close")}
           </Button>
-          <Button type="submit">{t(spell ? "common.save" : "common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(spell ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>

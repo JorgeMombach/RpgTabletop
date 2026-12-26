@@ -23,6 +23,7 @@ import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { removeCombatant } from "../commands";
 import { allCombatants, fmtMod, turnLocked } from "../format";
+import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editMerge";
 import { useT } from "../i18n";
 import { cellAt, placeFor } from "../map/geometry";
 import { useMobileLayout } from "../layout";
@@ -33,6 +34,7 @@ import { CombatantAvatar } from "./CombatantAvatar";
 import { StatsSection } from "./StatsSection";
 import { SummonForm } from "./SummonForm";
 import { CombatantForm } from "./CombatantForm";
+import { askSheetConflicts, combatantNow } from "./EditConflict";
 import { DeathSaves } from "./DeathSaves";
 import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
@@ -87,6 +89,12 @@ export function HpBlock({ c, canEdit }: { c: Combatant; canEdit: boolean }) {
 /** Editar o combatente (no cartão, no celular, e na ficha completa). */
 export function EditForm({ c, gm, onDone }: { c: Combatant; gm: boolean; onDone: () => void }) {
   const t = useT();
+  // A ficha de quando o formulário abriu: ao salvar, o que outra pessoa mudou desde então não volta atrás (B-84).
+  const [opened] = useState(() => sheetFieldsOf(c));
+  const latest = () => {
+    const now = combatantNow(c.id);
+    return now && sheetFieldsOf(now);
+  };
   return (
     <CombatantForm
       initial={c}
@@ -99,7 +107,9 @@ export function EditForm({ c, gm, onDone }: { c: Combatant; gm: boolean; onDone:
       onSubmit={async (v) => {
         // `notes` é do template; aqui valem `description` e (só o mestre) `gmNotes`.
         const { notes: _notes, ...fields } = v;
-        const ok = (await act("combatant:update", { id: c.id, ...fields })).ok;
+        const merged = await settleEdit({ opened, draft: sheetDraftOf(fields, opened), latest, ask: askSheetConflicts });
+        if (!merged) return false;
+        const ok = (await act("combatant:update", { id: c.id, ...sheetUpdateOf(merged, latest() ?? opened) })).ok;
         if (ok) onDone();
         return ok;
       }}

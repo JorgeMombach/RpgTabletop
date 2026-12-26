@@ -4,6 +4,7 @@ import { downloadCharacters, downloadMonsters } from "../sheetFiles";
 import { CatalogDetailsView } from "./CatalogDetails";
 import type { ClientState, Combatant } from "@rpg/shared";
 import { useEffect, useState } from "react";
+import { useQuestionOpen } from "../confirm";
 import { fmtMod } from "../format";
 import { useT } from "../i18n";
 import { canOpenSheet, useApp } from "../store";
@@ -25,6 +26,8 @@ import { SummonForm } from "./SummonForm";
 export function SheetModal({ state }: { state: ClientState }) {
   const id = useApp((s) => s.sheetId);
   const gm = state.self.role === "gm";
+  // Pergunta aberta por cima (confirmação, conflito de edição): o Esc é dela, e a ficha fica com o que foi digitado.
+  const questionOpen = useQuestionOpen();
   // Jogador só recebe os próprios aliados completos; o mestre, todos.
   const c =
     id && canOpenSheet(state, id)
@@ -36,7 +39,7 @@ export function SheetModal({ state }: { state: ClientState }) {
     if (id && !c) close();
   }, [id, c]);
   return (
-    <Modal opened={!!c} onClose={close} withCloseButton={false} size={960} padding={0} classNames={{ content: "sheet-window" }}>
+    <Modal opened={!!c} onClose={close} closeOnEscape={!questionOpen} withCloseButton={false} size={960} padding={0} classNames={{ content: "sheet-window" }}>
       {c && <SheetBody key={c.id} state={state} c={c} onClose={close} />}
     </Modal>
   );

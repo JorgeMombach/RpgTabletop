@@ -6,6 +6,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Duas pessoas editando a mesma ficha ou magia não perdem mais o que a outra salvou.** O app junta as duas edições. Se as duas mudaram o mesmo campo, ele mostra os dois valores e pergunta qual fica.
+
 ## [2.21.0] - 2026-12-24
 
 ### Corrigido
