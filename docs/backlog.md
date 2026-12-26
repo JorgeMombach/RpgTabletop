@@ -91,6 +91,171 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** workflow de release, `scripts/package.mjs`; skill `publicar-versao`.
 - **Notas:** —
 
+### B-83 — QA que joga: agente que testa o app como mestre e jogador (G) · feito, na branch chore/agente-qa
+- **Por quê (dono, 2026-12-25):** "toda vez que eu jogo encontro bugs". Um agente sem acesso ao código joga no app de produção, como mestre e como jogador, e entrega um relatório de bugs, fluxos confusos e melhorias.
+- **Pronto quando:** o piloto (combate) entrega um relatório que o dono acha útil; depois, os outros circuitos de [design/qa.md](design/qa.md).
+- **Testes:** não se aplica ao código do app; o piloto mede achados reais e alarmes falsos.
+- **Onde mexer:** `.claude/agents/qa-jogador.md`, `.claude/skills/testar-app/`, `docs/testes/qa/`; desenho em [design/qa.md](design/qa.md).
+- **Notas:** **Os nove circuitos (piloto e mais oito) foram rodados em 2026-12-26** na 2.21.0; relatórios em [testes/qa/](testes/qa/), achados no B-84, nada corrigido. Para conferir à mão, porque o agente não alcança: pincel de terreno em arraste rápido, avatar e importar ficha, toque de verdade no celular e cancelar o "salvar como" do navegador. Endereços já usados neste navegador: `localhost` e `127.0.0.1` a `127.0.0.25`; para uma primeira visita, começar em `127.0.0.26`. Histórico: o dono pediu para seguir com os oito circuitos que faltavam e juntar os achados no B-84, sem corrigir nada antes de terminar. Mais cedo, no mesmo dia: desenho aprovado pelo dono; agente, skill, circuito de combate e servidor `qa` (`.claude/launch.json`) montados. Provado no build da 2.21.0: mestre (`localhost`) e jogador (`127.0.0.1`) no mesmo navegador, e arrastar token no mapa pela tela; `127.0.0.2` responde. **Piloto rodado em 2026-12-26** ([relatório](testes/qa/2026-12-26-combate.md)): 9 bugs relatados, 7 confirmados na tela e no código, 2 já decididos na SPEC; o agente gastou 344 mil tokens em ~13 min; mestre e dois jogadores juntos funcionaram. **Falta (dono):** escolher no B-84 o que corrigir. Antes de uma rodada nova: conferir se a mesa está vazia (aba esquecida do QA se reconecta sozinha). Achado solto, que o agente não relatou: no primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar no meio do mapa (mestre e jogador, janela de 1024 × 768).
+
+### B-84 — Correções do QA (G) · em espera (dono escolher o que entra; os circuitos terminaram em 2026-12-26)
+- **Por quê (dono, 2026-12-26):** juntar tudo o que o QA trouxer, rodar o sistema inteiro e só então escolher o que vale corrigir.
+- **Pronto quando:** o dono passou pela lista e marcou o que entra; cada bug escolhido tem teste que falha antes e passa depois (quando é do servidor) ou foto de antes e depois.
+- **Testes:** `server/test/` para regra; em tela para o resto (skill `teste-visual`).
+- **Onde mexer:** a causa provável de cada um está no relatório do circuito, em [testes/qa/](testes/qa/).
+- **Notas:** a lista, por gravidade. Entre parênteses, o circuito.
+  - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
+    1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
+    2. Sigilo: porta secreta, nome no log, terreno sem névoa na troca de cena, cena gerada aberta a todos, "anda com ?".
+    3. Curtos e de causa certa: *Cancelar* que move o grupo, resultado do baú ilegível, *Cancelar* sem tradução, vírgula nos números, idioma do painel *Dados*.
+    4. Combate: pedido de rolagem, virada da rodada, duração antes do combate, inimigos abatidos, bônus que sobra.
+    5. Cenas e mapa: enquadrar ao abrir, *Levar o grupo* na cena gerada, *Colocar no mapa*, Delete em *Objetos*, *Apagar todas*.
+    6. O resto, e os fluxos confusos junto com a B-71.
+  - **Bugs graves** (perda de dados ou jogador vendo o que não pode)
+    - [ ] A porta secreta aparece para o jogador como um buraco na parede (mapa 1); chove dentro da casa e a luz sai pelo buraco por cima da névoa (ambiente).
+    - [ ] Duas pessoas editando a mesma ficha ou magia: quem salva por último apaga o que o outro salvou, sem aviso (fichas 1).
+    - [ ] O cabeçalho do log diz ao jogador o nome do inimigo que ele não vê, na vez dele (ambiente 1).
+    - [ ] Ao trocar de cena, o jogador vê o terreno sem névoa por um instante; falta medir quanto dura (ambiente 2).
+    - [ ] Diário aberto em duas abas: a última a salvar apaga o texto da outra, sem aviso (salvar 2).
+    - [ ] Anotação excluída numa aba leva junto o texto não salvo da outra (salvar 3).
+    - [ ] *Limpar campo* apaga também paredes, névoa, clima, efeitos e baús, que o aviso não cita, e não tem volta; a limpeza é de propósito, o errado é o aviso (salvar 5).
+  - **Bugs que atrapalham**
+    - [ ] *Apagar todas* em *Paredes* e *Tochas* não avisa que não tem volta, e o *Desfazer* fica aceso sem efeito (mapa 2).
+    - [ ] Delete na ferramenta *Objetos*, sem objeto escolhido, remove o token selecionado antes (mapa 3).
+    - [ ] *Ajustar* não enquadra cena feita só com o grid: já está em [pendencias.md](pendencias.md), sobe de prioridade (mapa).
+    - [ ] Trocar de cena não enquadra a cena nova, e o jogador nunca é enquadrado (gerados 3).
+    - [ ] Cidade com nome comprido (27 letras ou mais) fica sem nome no mapa do mundo (gerados 1).
+    - [ ] Arrastar a mesa selecionada leva a louça que está em cima (gerados 2).
+    - [ ] Fechar a ficha com algo não salvo descarta sem avisar; um clique fora basta (fichas 3).
+    - [ ] Invocação com duração feita antes do combate perde uma rodada ao iniciar; pelo código, vale também para efeitos e condições (fichas 2).
+    - [ ] Efeito com o centro fora da visão some inteiro para o jogador, mesmo sendo dele e com a borda à vista (ambiente 3).
+    - [ ] O jogador desliga o próprio efeito e não consegue religar: ele some da lista (jogador 1).
+    - [ ] *Colocar no mapa* usa o centro da vista e pode pôr o personagem fora das paredes (jogador 2).
+    - [ ] Esc com uma lista aberta fecha *Fixar como efeito* e apaga a área (jogador 3).
+    - [ ] O cone sai do token selecionado, até de um inimigo, e a tela diz que sai de onde se clica (jogador 4).
+    - [ ] Excluir um personagem não avisa a dona nem vai para o log (jogador 5).
+    - [ ] A janela do baú fecha e descarta o item digitado, sem perguntar (salvar 4).
+    - [ ] No navegador, cancelar o "salvar como" ainda mostra "Sessão salva" e apaga o "Não salvo"; visto só no código (salvar, dúvida).
+    - [ ] O aviso de apagar cena não diz que não tem volta, nem cita NPCs, efeitos e clima (salvar 6).
+    - [ ] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).
+    - [ ] Cena gerada abre para todos na hora e sem névoa: os jogadores veem a planta inteira até o mestre agir, e não há como criar sem abrir (gerados, fluxo 3; sessão inteira 2).
+    - [ ] Botões mudam de lugar quando outra pessoa age, e o clique cai em outra coisa, como a lixeira do vizinho (sessão inteira 3).
+    - [ ] *Levar o grupo ao abrir* não vale para a cena recém-gerada, e se desmarca ao sair de *Preparar* (sessão inteira 4).
+    - [ ] *Rolar mobs em campo* dá iniciativa a inimigo abatido (sessão inteira 5).
+    - [ ] O resultado do baú é ilegível: texto escuro em fundo escuro (sessão inteira 6).
+    - [ ] O bônus de ataque sobra de uma criatura para outra, até na luta seguinte (sessão inteira 7).
+    - [ ] O jogador da vez não recebe o *Pedir rolagem*, e a rolagem dele não conta (combate 1).
+    - [ ] Remover ou ocultar o último da ordem, na vez dele, não vira a rodada; quem recebe a vez não desconta a condição (combate 2).
+    - [ ] A vírgula some nos campos numéricos: `7,5` de dano tira 75 (combate 3).
+    - [ ] Recarregar no meio de um tutorial prende a mesa na cena "Tutorial" e deixa cena e "Herói" sobrando (primeira sessão 1).
+    - [ ] *Pôr no mapa* do catálogo só manda para a lista *Mobs* (primeira sessão 2).
+    - [ ] Trocar o idioma deixa o painel *Dados* no idioma antigo até recarregar (primeira sessão 3).
+    - [ ] *Pedir rolagem* a todos espera quem está offline e não fecha (primeira sessão 4).
+    - [ ] Mudar as rolagens fora de combate não avisa a mesa, embora a tela diga que avisa (primeira sessão 5).
+    - [ ] O chat apaga o que se digita enquanto a mensagem anterior ainda vai (primeira sessão 6).
+  - **Bugs de detalhe**
+    - [ ] Desfazer a remoção de quem estava na vez não devolve a vez (combate 4).
+    - [ ] A dica do botão cobre o menu que ele abriu: *Mais*, *Névoa*, *Preparar/Jogar* e o idioma da tela de entrada (combate 5, primeira sessão 10, sessão inteira 9).
+    - [ ] O segundo ataque com a mesma arma sai sem nome no log (combate 6).
+    - [ ] Janela de atalhos com barra de rolagem horizontal, em 1280 × 960 e 1280 × 800 (combate 7, primeira sessão 11).
+    - [ ] No primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar (achado ao preparar o piloto).
+    - [ ] A carta que o mestre mostrou, já fechada, reabre a cada recarga (primeira sessão 7).
+    - [ ] *Cancelar* sem tradução em todas as confirmações (primeira sessão 8).
+    - [ ] Palavra comprida vaza do chat, e texto acima de 500 caracteres é cortado sem aviso (primeira sessão 9).
+    - [ ] O piso de tábuas some no zoom mínimo (mapa 4).
+    - [ ] Cenas geradas com móveis empilhados ou em cima da parede (gerados 4).
+    - [ ] O descanso longo promete "todos os recursos de volta", e o que não volta sozinho continua gasto (fichas 4).
+    - [ ] O acerto da magia na ficha diz que rola, mas não é botão (fichas 5).
+    - [ ] Fórmula errada no campo *Cura* dá erro de *Dano* (fichas 6).
+    - [ ] "anda com ?" entrega que há alguém escondido, e fica depois que ele é removido (ambiente 4).
+    - [ ] Esc não fecha a ferramenta *Névoa* depois de clicar em *Visão dos personagens* (ambiente 5).
+    - [ ] Clique duplo em *Invocar* ou *Rolar e aplicar*: o segundo clique cai em outro botão, até no de excluir (jogador 6).
+    - [ ] Clique duplo na reação e na iniciativa mostra erro vermelho mesmo tendo dado certo (jogador 7).
+    - [ ] Ctrl+K oferece *Abrir a ficha* de quem não se pode abrir, e nada acontece (jogador 8).
+    - [ ] O cartão da rolagem secreta não diz "secreta" na tela do mestre (jogador 9).
+    - [ ] O gerador sugere nome de cena que já existe (salvar 7).
+    - [ ] Moedas divididas igual mostram um dado que não decidiu nada (sessão inteira 9).
+    - [ ] O texto do baú manda à aba *Mesa*, mas em *Jogar* as tabelas ficam em *Cena* (sessão inteira 9).
+    - [ ] O diário vazio diz "Nada encontrado." (sessão inteira 9).
+  - **Fluxos confusos** (alimentam a B-71)
+    - [ ] Escolher a arma na lista já rola o ataque, antes de mirar (combate, fluxo 1).
+    - [ ] Aplicar uma cura rolada: o botão fica no log, fora da tela; com poção é igual, e ao curar um amigo ninguém avisa que falta aplicar (combate, fluxo 2; fichas, fluxo 1; jogador, fluxo 1).
+    - [ ] *Rolar como* segue o selecionado, não quem está na vez; é decisão da SPEC, mas confundiu (combate, fluxo 3).
+    - [ ] O jogador não percebe que foi atacado, porque a rolagem do mestre nasce oculta; é decisão da SPEC (combate, fluxo 4).
+    - [ ] Convidar sem endereço detectado: só há o link **de mestre** para copiar, e o tutorial empurra a mandá-lo (primeira sessão, fluxo 2).
+    - [ ] Mestre achar como convidar: fica em *Preparar* > *Mesa*, no fim da coluna (primeira sessão, fluxo 1).
+    - [ ] Chat escondido no fim do painel *Dados*, e mensagem para todos chega sem aviso (primeira sessão, fluxo 3).
+    - [ ] Duas pessoas com o mesmo nome ficam idênticas na lista (primeira sessão, fluxo 4).
+    - [ ] O tutorial escurece o que pede para usar (primeira sessão, fluxo 5).
+    - [ ] Tutorial do mestre leva os jogadores para outra cena, sem explicar (primeira sessão, fluxo 6).
+    - [ ] *Desfazer*: Ctrl+Z muda de sentido conforme a ferramenta aberta, zera ao trocar de cena e não há refazer; são decisões, mas nada avisa (mapa, fluxos 1 e 2).
+    - [ ] A seta não acompanha o tamanho do grid em cena sem imagem (mapa, fluxo 3).
+    - [ ] Criar cena e começar a usá-la leva 6 cliques; a cena nova não abre sozinha (mapa, fluxo 4).
+    - [ ] Clicar numa porta trancada não dá resposta nenhuma ao jogador (mapa, fluxo 5).
+    - [ ] *Água* troca *Retângulo* por pincel sem avisar, e *Porta* ignora o clique simples (mapa, fluxos 6 e 7).
+    - [ ] Achar o gerador de cena: é uma varinha sem texto no fim da barra (gerados, fluxo 1).
+    - [ ] Cidade do mundo não tem *Leva à cena*, só o marcador (gerados, fluxo 4).
+    - [ ] O resultado de uma rolagem feita pela ficha aparece atrás dela, escurecido (fichas, fluxo 2).
+    - [ ] Recurso e rolagem salva não têm edição: é apagar e criar de novo (fichas, fluxo 3).
+    - [ ] Trocar personagens entre dois jogadores não dá direto; a opção só aparece bloqueada (fichas, fluxo 4).
+    - [ ] *+ Mobs* em *Preparar* não dá retorno: a lista fica em *Jogar* (fichas, fluxo 5).
+    - [ ] Chefes iguais ficam sem número na fase 2, e *Colocar no mapa* pode empilhar alguém sobre um oculto (fichas, fluxo 6).
+    - [ ] Portas e paredes quase somem para o mestre sob a névoa e à noite; a saída é desligá-la, e os jogadores veem o mapa (ambiente, fluxo 1).
+    - [ ] *Apagar* a tocha do mapa exclui o objeto, e ela não tem como reacender; no personagem só apaga a chama (ambiente, fluxo 2).
+    - [ ] Mover um efeito fixado só pela alça do centro (ambiente, fluxo 3).
+    - [ ] *Revelar o mapa* desativado na cena gerada (ambiente, fluxo 4).
+    - [ ] A pílula *Chuva* do relógio liga o som para a mesa, mas parece só informar (ambiente, fluxo 5).
+    - [ ] *Ver como jogador* fica no fim da aba *Cena*, longe da névoa (ambiente, fluxo 6).
+    - [ ] Mirar e atacar no celular: 7 toques, sem mostrar no mapa quem virou alvo (jogador, fluxo 2).
+    - [ ] Tentar andar fora da vez não dá explicação: o arrasto só move o mapa (jogador, fluxo 3).
+    - [ ] O log fica no fim da coluna, abaixo dos dados (jogador, fluxo 4).
+    - [ ] Invocações: um dado de iniciativa por criatura, sem *rolar todos* (jogador, fluxo 5).
+    - [ ] No celular, o nome de quem está na vez é cortado pelos ícones (jogador, fluxo 6).
+    - [ ] *Salvar* e o selo "Não salvo" só existem em *Preparar* > *Mesa*; jogando, nada lembra (salvar, fluxo 1).
+    - [ ] Ao recarregar, o personagem do jogador não volta selecionado, e mira e bônus somem (salvar, fluxo 4).
+    - [ ] Limpar os corpos: dois cliques por corpo, e a busca não acha "corpo" nem "abatido" (sessão inteira, fluxo 1).
+    - [ ] Gerar ou abrir cena no meio do jogo: procura-se em *Jogar* > *Cena*, mas fica em *Preparar* (sessão inteira, fluxo 3).
+    - [ ] Não há tipo "Vila" no gerador; é "Cidade pequena" (sessão inteira, fluxo 4).
+  - **Melhorias**
+    - [ ] Pular inimigo abatido na ordem da iniciativa e remover todos os abatidos de uma vez (combate, sessão inteira).
+    - [ ] *Aplicar* também para dano com alvo, como já existe na cura (combate, sessão inteira).
+    - [ ] Desfazer a última mudança de vida (combate).
+    - [ ] Pedido de rolagem mais visível para o jogador (combate).
+    - [ ] Cores iniciais diferentes para cada personagem (combate, primeira sessão, jogador, sessão inteira).
+    - [ ] Avisar quando o app corrige um valor digitado (combate).
+    - [ ] Mostrar o ataque no cartão do bestiário (combate).
+    - [ ] Ctrl+K achar "chat", "sussurro", "idioma" e "regras" (primeira sessão).
+    - [ ] Oferecer a trilha seguinte ao terminar *Criar o personagem* (primeira sessão).
+    - [ ] Textos: "1 foram para a lista Mobs"; "use só o grid" e "Aguardando o mestre montar o campo" com a cena já pronta; "regras da mesa" na dica do jogador; "offline" quando o mestre sai (primeira sessão, mapa, gerados).
+    - [ ] Lista de cenas: tirar o "sem mapa" das feitas à mão, mostrar sempre renomear e apagar e dar mais espaço ao nome (mapa, gerados).
+    - [ ] Água da caverna mais legível; aviso de carregamento na prévia do mundo (gerados).
+    - [ ] Ficha: lembrar a última aba, mostrar a duração da invocação inteira e a descrição ao dono em *Selecionado* (fichas).
+    - [ ] Avisos: excluir personagem citar a criatura invocada; pôr o dono quando há nomes iguais; tirar "ocultar" da dica do jogador (fichas).
+    - [ ] Trazer *Selecionado* à vista ao clicar num token; marcar no bestiário quem tem fases (fichas).
+    - [ ] Cor padrão das setas mais visível; dizer o limite de *Quantidade* ao invocar; um nome só para *Desenho* e *Setas* (jogador).
+    - [ ] Lembrar ao criar o personagem que os ataques ficam na ficha; marcar no chat que escolher alguém é sussurro (jogador).
+    - [ ] Salvar: dizer o nome do arquivo, manter "Salvo às" depois de recarregar e citar no texto diário, névoa e outras cenas (salvar).
+    - [ ] Guardar rascunho do diário e do formulário de personagem ao recarregar (salvar).
+    - [ ] Ao encerrar a luta, mostrar o que continua ativo: condições, concentração, efeitos e invocações (sessão inteira).
+    - [ ] Montar o baú a partir dos inimigos derrotados (sessão inteira).
+    - [ ] Avisar que trocar o tipo de grid não tem volta, e usar a mesma cor nos botões que apagam (mapa).
+    - [ ] Miniaturas de móveis escuros mais claras; botões da janela do baú parados no lugar (mapa).
+  - **Regras para o dono decidir**
+    - [ ] Voltar o turno e avançar de novo deve descontar a condição outra vez? Hoje desconta.
+    - [ ] Condição com duração deve continuar depois de encerrar o combate? Hoje continua.
+    - [ ] O mestre deve poder tirar da lista *Na sessão* quem já saiu? Hoje não há como.
+    - [ ] A tela deve avisar os jogadores de que o mestre lê os sussurros entre eles?
+    - [ ] Cidade e nome novos no mundo devem nascer *Só eu*, como o marcador? Hoje nascem visíveis a todos (gerados).
+    - [ ] Duração posta antes do combate deve contar a primeira rodada inteira? Hoje a primeira vez já desconta uma (fichas).
+    - [ ] O descanso longo deve tirar a condição *Concentração*? Hoje não tira (fichas).
+    - [ ] O jogador pode transformar, e com isso controlar e remover, um efeito do mestre? Hoje pode; a SPEC diz que qualquer um transforma (ambiente).
+    - [ ] Área apontada pelo mestre sobre a névoa deve aparecer ao jogador? Hoje aparece (ambiente).
+    - [ ] Rolagem aberta do mestre como inimigo não visto deve mostrar o nome dele? Hoje mostra, sem avisar (ambiente, jogador).
+    - [ ] Com as regras "só na sua vez", mudar a altura e desligar o próprio efeito devem ser barrados? Hoje não são (jogador).
+    - [ ] O dado de iniciativa deve rolar com as rolagens travadas? Hoje rola (jogador).
+    - [ ] Os jogadores devem ver o número da iniciativa dos inimigos? Hoje veem (jogador).
+    - [ ] A concentração deve acabar quando a pessoa muda de cena e o efeito fica na outra? Hoje continua (sessão inteira).
+
 ## Ideias
 
 (soltas, sem decisão; sobem para a *Fila* quando o dono decidir)
