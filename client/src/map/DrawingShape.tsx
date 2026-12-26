@@ -6,7 +6,7 @@ import { act } from "../actions";
 import { confirmAction } from "../confirm";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
-import { undo, useMapUndo } from "./mapHistory";
+import { forgetSteps, undo, useMapUndo } from "./mapHistory";
 import { useShallow } from "zustand/react/shallow";
 
 /** Cores do guia visual: bronze, sangue, azul dos aliados, cobre e pergaminho. */
@@ -59,9 +59,9 @@ export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm:
   const undoCount = useMapUndo((s) => s.drawings);
 
   async function clearAll() {
-    if (!gm) return void act("draw:clear", {});
+    if (!gm) return void act("draw:clear", {}).then((result) => result.ok && forgetSteps("drawings"));
     const ok = await confirmAction({ title: t("draw.clearTitle"), message: t("draw.clearMessage"), confirmLabel: t("draw.clear") });
-    if (ok) void act("draw:clear", {});
+    if (ok) void act("draw:clear", {}).then((result) => result.ok && forgetSteps("drawings"));
   }
 
   return (

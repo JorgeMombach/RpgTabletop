@@ -120,6 +120,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     5. "anda com ?": **feita**. O jogador recebe o efeito de quem ele não vê como do ambiente (`effectFor` em `view.ts`: sem conjurador, concentração nem vínculo). Remover quem segura solta o efeito (`releaseFollowers`), e o *Desfazer* prende de novo. No caminho: a sessão salva com efeito de quem já saiu era recusada ao abrir; agora abre. Teste em `effect-follow.test.ts`.
   - **Correções curtas: feitas** (2026-12-26). Campo numérico: a regra da vírgula é global (`integerFields.ts`; todos os `NumberInput` do app são de inteiros, e um com decimal precisaria ficar de fora). `useT` devolve uma função por idioma, para `useMemo` com `t` refazer. Quadro claro não pode ser `Paper`: o tema põe fundo escuro.
   - **Combate: feito** (2026-12-26). A vez mora em `server/src/actions/turn.ts`: quem sai da ordem usa `leaveOrder`, nunca `removeFromOrder` direto. `store.startedTurn` evita descontar duas vezes depois do *Desfazer*. No client, `clickGuard.ts` ignora o clique que cairia em outro botão (segundo de um clique duplo, ou botão que mudou de lugar com o mouse parado há menos de 350 ms). A duração posta antes do combate **não mudou**: é regra escrita na SPEC (E15), na lista *Regras para o dono decidir*. Testes em `turn-leave.test.ts` e `roll-request.test.ts`.
+  - **Cenas e mapa: feito** (2026-12-26). `BattleMap` enquadra ao entrar e a cada troca de cena, para todos; sem imagem e sem moldura, pelo que está posto (`sceneContent` em `fitView.ts`). *Levar o grupo* vive no store (`bringParty`) e quem aplica é `switchScene`. A peça escolhida fica por último na camada para o arrasto ser dela; o clique ainda escolhe a de cima (`pickAt`). As frestas das tábuas viram o tom médio de longe (`seamDetail` em `floorShader.ts`), sem mudar a partir de ~30 px por casa. O teste de desempenho em cena sem moldura passa a medir com o mapa enquadrado: não comparar com medições antigas dessas cenas.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -136,12 +137,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Anotação excluída numa aba leva junto o texto não salvo da outra (salvar 3).
     - [x] *Limpar campo* apaga também paredes, névoa, clima, efeitos e baús, que o aviso não cita, e não tem volta; a limpeza é de propósito, o errado é o aviso (salvar 5).
   - **Bugs que atrapalham**
-    - [ ] *Apagar todas* em *Paredes* e *Tochas* não avisa que não tem volta, e o *Desfazer* fica aceso sem efeito (mapa 2).
-    - [ ] Delete na ferramenta *Objetos*, sem objeto escolhido, remove o token selecionado antes (mapa 3).
-    - [ ] *Ajustar* não enquadra cena feita só com o grid: já está em [pendencias.md](pendencias.md), sobe de prioridade (mapa).
-    - [ ] Trocar de cena não enquadra a cena nova, e o jogador nunca é enquadrado (gerados 3).
+    - [x] *Apagar todas* em *Paredes* e *Tochas* não avisa que não tem volta, e o *Desfazer* fica aceso sem efeito (mapa 2).
+    - [x] Delete na ferramenta *Objetos*, sem objeto escolhido, remove o token selecionado antes (mapa 3).
+    - [x] *Ajustar* não enquadra cena feita só com o grid: já está em [pendencias.md](pendencias.md), sobe de prioridade (mapa).
+    - [x] Trocar de cena não enquadra a cena nova, e o jogador nunca é enquadrado (gerados 3).
     - [ ] Cidade com nome comprido (27 letras ou mais) fica sem nome no mapa do mundo (gerados 1).
-    - [ ] Arrastar a mesa selecionada leva a louça que está em cima (gerados 2).
+    - [x] Arrastar a mesa selecionada leva a louça que está em cima (gerados 2).
     - [x] Fechar a ficha com algo não salvo descarta sem avisar; um clique fora basta (fichas 3).
     - [x] Invocação com duração feita antes do combate perde uma rodada ao iniciar; pelo código, vale também para efeitos e condições (fichas 2). → é regra da SPEC (E15); foi para as regras a decidir.
     - [ ] Efeito com o centro fora da visão some inteiro para o jogador, mesmo sendo dele e com a borda à vista (ambiente 3).
@@ -156,7 +157,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).
     - [x] Cena gerada abre para todos na hora e sem névoa: os jogadores veem a planta inteira até o mestre agir, e não há como criar sem abrir (gerados, fluxo 3; sessão inteira 2).
     - [x] Botões mudam de lugar quando outra pessoa age, e o clique cai em outra coisa, como a lixeira do vizinho (sessão inteira 3).
-    - [ ] *Levar o grupo ao abrir* não vale para a cena recém-gerada, e se desmarca ao sair de *Preparar* (sessão inteira 4).
+    - [x] *Levar o grupo ao abrir* não vale para a cena recém-gerada, e se desmarca ao sair de *Preparar* (sessão inteira 4).
     - [x] *Rolar mobs em campo* dá iniciativa a inimigo abatido (sessão inteira 5).
     - [x] O resultado do baú é ilegível: texto escuro em fundo escuro (sessão inteira 6).
     - [x] O bônus de ataque sobra de uma criatura para outra, até na luta seguinte (sessão inteira 7).
@@ -164,7 +165,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Remover ou ocultar o último da ordem, na vez dele, não vira a rodada; quem recebe a vez não desconta a condição (combate 2).
     - [x] A vírgula some nos campos numéricos: `7,5` de dano tira 75 (combate 3).
     - [ ] Recarregar no meio de um tutorial prende a mesa na cena "Tutorial" e deixa cena e "Herói" sobrando (primeira sessão 1).
-    - [ ] *Pôr no mapa* do catálogo só manda para a lista *Mobs* (primeira sessão 2).
+    - [x] *Pôr no mapa* do catálogo só manda para a lista *Mobs* (primeira sessão 2).
     - [x] Trocar o idioma deixa o painel *Dados* no idioma antigo até recarregar (primeira sessão 3).
     - [x] *Pedir rolagem* a todos espera quem está offline e não fecha (primeira sessão 4).
     - [x] Mudar as rolagens fora de combate não avisa a mesa, embora a tela diga que avisa (primeira sessão 5).
@@ -178,7 +179,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] A carta que o mestre mostrou, já fechada, reabre a cada recarga (primeira sessão 7).
     - [x] *Cancelar* sem tradução em todas as confirmações (primeira sessão 8).
     - [ ] Palavra comprida vaza do chat, e texto acima de 500 caracteres é cortado sem aviso (primeira sessão 9).
-    - [ ] O piso de tábuas some no zoom mínimo (mapa 4).
+    - [x] O piso de tábuas some no zoom mínimo (mapa 4).
     - [ ] Cenas geradas com móveis empilhados ou em cima da parede (gerados 4).
     - [x] O descanso longo promete "todos os recursos de volta", e o que não volta sozinho continua gasto (fichas 4).
     - [x] O acerto da magia na ficha diz que rola, mas não é botão (fichas 5).

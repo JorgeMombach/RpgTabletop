@@ -33,8 +33,7 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   const inCombat = state.battle.combat.active;
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
-  // Levar o grupo: depois de abrir, o mestre clica no mapa onde os aliados chegam.
-  const [bring, setBring] = useState(false);
+  const bring = useApp((app) => app.bringParty);
 
   async function add() {
     const res = await act("scene:add", { name: name.trim() || t("scenes.defaultName", { n: scenes.length + 1 }) });
@@ -42,11 +41,6 @@ export function ScenesPanel({ state }: { state: ClientState }) {
       setAdding(false);
       setName("");
     }
-  }
-
-  async function open(s: SceneRow) {
-    const opened = await switchScene(state, s);
-    if (opened && bring && state.allies.length > 0) useApp.setState({ gathering: true, placing: null, tool: "move" });
   }
 
   async function remove(s: SceneRow) {
@@ -102,14 +96,17 @@ export function ScenesPanel({ state }: { state: ClientState }) {
             active={s.id === state.sceneId}
             inCombat={inCombat}
             mark={markOf(state.worlds, s)}
-            onOpen={() => void open(s)}
+            onOpen={() => void switchScene(state, s)}
             onRemove={() => void remove(s)}
           />
         ))}
       </Stack>
-      {scenes.length > 1 && (
-        <Checkbox label={t("scenes.bring")} description={t("scenes.bringHint")} checked={bring} onChange={(e) => setBring(e.currentTarget.checked)} />
-      )}
+      <Checkbox
+        label={t("scenes.bring")}
+        description={t("scenes.bringHint")}
+        checked={bring}
+        onChange={(e) => useApp.setState({ bringParty: e.currentTarget.checked })}
+      />
       <Text size="xs" c="dimmed">
         {t("scenes.hint")}
       </Text>

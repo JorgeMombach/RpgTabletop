@@ -8,12 +8,19 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Alterado
 
+- **O mapa se enquadra sozinho** ao entrar na mesa e a cada troca de cena, para o mestre e os jogadores. *Ajustar* também funciona em cena feita só com o grid.
+- ***Levar o grupo ao abrir* vale para qualquer cena**, também a recém-gerada, e continua marcado ao sair de *Preparar*.
+- ***Pôr no mapa* do catálogo põe mesmo:** crie os mobs e clique no mapa onde cada um fica.
 - **Mob abatido não recebe mais a vez** nem iniciativa em *Rolar mobs em campo*. Continua na lista até você remover; curado, volta a jogar.
 - **Cena gerada começa coberta pela névoa e pode ser criada sem abrir.** *Gerar cena* tem agora *Criar sem abrir*, que guarda a cena na lista sem os jogadores verem, e a opção *Começar coberta pela névoa*, já marcada. *Criar cena* virou *Criar e abrir*.
 - **Porta secreta aberta continua fechada para os jogadores** até o mestre revelar: eles não veem nem enxergam através dela.
 
 ### Corrigido
 
+- ***Apagar todas* (paredes, tochas e desenhos) avisa que não tem volta**, e o *Desfazer* não fica mais aceso à toa.
+- **Delete com uma ferramenta aberta não remove mais o token** escolhido antes.
+- **Arrastar a mesa escolhida leva a mesa,** e não a louça em cima dela.
+- **O piso de tábuas não some mais** com o mapa bem afastado.
 - **Remover ou ocultar quem está na vez passa a vez de verdade:** vira a rodada no fim da lista e desconta a condição de quem entra. *Desfazer* devolve a vez.
 - **O jogador da vez também recebe o *Pedir rolagem*.** A todos vale só para quem está conectado, e mudar as rolagens fora de combate avisa a mesa.
 - **Bônus e dano digitados não passam de uma criatura para outra**, e o segundo ataque com a mesma arma continua com o nome no log.

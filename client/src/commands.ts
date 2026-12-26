@@ -56,7 +56,10 @@ export async function switchScene(state: ClientState, scene: { id: string; name:
     });
     if (!ok) return false;
   }
-  return (await act("scene:switch", { id: scene.id })).ok;
+  const opened = (await act("scene:switch", { id: scene.id })).ok;
+  // Levar o grupo: depois de abrir, o mestre clica no mapa onde os aliados chegam.
+  if (opened && useApp.getState().bringParty && state.allies.length > 0) useApp.setState({ gathering: true, placing: null, tool: "move" });
+  return opened;
 }
 
 /** Quanto esperar o estado com os recém-chegados antes de desistir de pô-los no mapa. */

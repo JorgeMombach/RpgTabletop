@@ -49,7 +49,7 @@ const sceneFrame = () => useApp.getState().state?.battle.map.frame;
  * fixas e baús. Volta o que esta pessoa colocou, apagou com a borracha ou arrastou (tocha), pelo botão de cada
  * ferramenta ou Ctrl+Z. Uma pilha só, mas cada ferramenta desfaz só o que é dela; fora delas, Ctrl+Z desfaz o
  * último de qualquer uma. O histórico é deste navegador e desta cena (trocar de cena zera); "Apagar todas"
- * não entra (já tem confirmação).
+ * não entra: a confirmação diz que não tem volta, e os passos daquela ferramenta são esquecidos.
  */
 export type UndoScope =
   "walls" | "drawings" | "torches" | "chests" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "house" | "stair";
@@ -141,6 +141,14 @@ function sync() {
 function push(step: Step) {
   steps.push(step);
   if (steps.length > MAX_STEPS) steps.shift();
+  sync();
+}
+
+/** Depois de *Apagar todas* (que não volta): os passos daquela ferramenta apontam para o que não existe mais. */
+export function forgetSteps(scope: UndoScope) {
+  const kept = steps.filter((step) => step.scope !== scope);
+  if (kept.length === steps.length) return;
+  steps.splice(0, steps.length, ...kept);
   sync();
 }
 

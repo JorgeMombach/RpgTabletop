@@ -19,7 +19,7 @@ import { confirmAction } from "../confirm";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
-import { addTorch, moveTorch, undo, useMapUndo } from "./mapHistory";
+import { addTorch, forgetSteps, moveTorch, undo, useMapUndo } from "./mapHistory";
 import { drawMapTorch } from "./mapTorchArt";
 import { loadIconCache, useIconCache, type IconImage } from "./iconCache";
 import { torchIconImage } from "./torchIcons";
@@ -286,7 +286,7 @@ export function MapTorchOptions({ count }: { count: number }) {
 
   async function clearAll() {
     const ok = await confirmAction({ title: t("torches.clearTitle"), message: t("torches.clearMessage"), confirmLabel: t("torches.clear") });
-    if (ok) void act("maptorch:clear", {});
+    if (ok) void act("maptorch:clear", {}).then((result) => result.ok && forgetSteps("torches"));
   }
 
   return (

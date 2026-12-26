@@ -139,7 +139,7 @@ import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
 import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAreaAim } from "./areaAim";
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { PlacePreview } from "./PlacePreview";
-import { fitView, frameContent } from "./fitView";
+import { fitContent, fitView, frameContent, sceneContent, type SceneContent } from "./fitView";
 import type { PhotoArea } from "../photo/photoMode";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
@@ -259,16 +259,26 @@ const TOKEN_KEYS = {
   nextTurn: requireHotkey("combat.next").key,
 };
 
-/** A ferramenta aberta tem uma peça do mapa escolhida (objeto, ponte, navio, casa, escada): o Delete apaga a peça, não o token. */
-function mapPiecePicked(tool: MapTool): boolean {
-  const { selectedPropId, selectedBridgeId, selectedShipId, selectedHouseId, selectedStairId } = useApp.getState();
-  return (
-    (tool === "props" && !!selectedPropId) ||
-    (tool === "bridge" && !!selectedBridgeId) ||
-    (tool === "ship" && !!selectedShipId) ||
-    (tool === "house" && !!selectedHouseId) ||
-    (tool === "stair" && !!selectedStairId)
-  );
+/** O que está posto na cena, para enquadrar um mapa sem imagem e sem moldura. */
+function placedContent(): SceneContent {
+  const { state, terrain, relief, floors } = useApp.getState();
+  if (!state) return { points: [], chunks: [] };
+  const { walls, props, torches, chests, bridges, ships, houses, stairs } = state.battle;
+  return {
+    points: [
+      ...walls.flatMap((wall) => [wall.from, wall.to]),
+      ...props.map(({ col, row, size }) => ({ col, row, reach: size / 2 })),
+      ...torches,
+      ...chests.map(({ col, row }) => ({ col: col + 0.5, row: row + 0.5, reach: 0.5 })),
+      ...[...bridges, ...stairs.map(({ points }) => ({ from: points[0], to: points[points.length - 1] }))].flatMap(({ from, to }) => [
+        { col: from.x, row: from.y },
+        { col: to.x, row: to.y },
+      ]),
+      ...[...ships, ...houses].map(({ col, row }) => ({ col, row, reach: 5 })),
+      ...allCombatants(state).flatMap(({ pos }) => (pos ? [{ col: pos.col + 0.5, row: pos.row + 0.5, reach: 0.5 }] : [])),
+    ],
+    chunks: [...Object.keys(terrain), ...Object.keys(relief), ...Object.keys(floors)],
+  };
 }
 
 /** `compact` = tela de celular (E23): barra só com ícones; zoom com pinça. */
@@ -748,7 +758,9 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       setView(fitView(frameContent(fitFrame, grid), size));
       return;
     }
-    setView({ x: 40, y: 40, scale: 1 });
+    // Sem imagem e sem moldura (só o grid): o que está posto no mapa. Lido na hora, para não refazer a função a cada mudança.
+    const content = sceneContent(placedContent(), grid);
+    setView(content ? fitContent(content, size) : { x: 40, y: 40, scale: 1 });
   }, [image, size, grid, fitFrame, photoArea]);
   useLayoutEffect(() => {
     if (photoArea) fit();
@@ -805,6 +817,19 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       fit();
     }
   }, [image, size.width, fit]);
+
+  // Entrou na mesa ou a cena trocou: enquadra a cena, para o mestre e para os jogadores (B-84). Dois quadros depois,
+  // com o terreno e o tamanho do mapa já no lugar; com imagem, ela enquadra de novo quando chega.
+  const latestFit = useRef(fit);
+  latestFit.current = fit;
+  const measured = size.width > 0;
+  useEffect(() => {
+    if (!measured) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => latestFit.current());
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state.sceneId, measured]);
 
   // Zoom pelos botões da barra (no meio da tela): função estável, a barra fica em memo.
   const zoomCenter = useRef<(factor: number) => void>(() => undefined);
@@ -2416,8 +2441,8 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       if (key === TOKEN_KEYS.conditions) return (done(), openMenu("conditions"));
       if (key === TOKEN_KEYS.torch) return (done(), void act("torch:set", { id: c.id, lit: !c.torch }));
       if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return (done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden }));
-      // Delete com uma peça escolhida na ferramenta (objeto, ponte, navio, escada) é dela: o token fica.
-      if (key === TOKEN_KEYS.remove && !e.defaultPrevented && !mapPiecePicked(tool) && (gm || c.type === "ally")) return (done(), void removeCombatant(c));
+      // Com uma ferramenta aberta, o Delete é dela (objeto, ponte, escada): o token escolhido antes fica (B-84).
+      if (key === TOKEN_KEYS.remove && !e.defaultPrevented && tool === "move" && (gm || c.type === "ally")) return (done(), void removeCombatant(c));
       // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
       if (c.pos && (key === "PageUp" || key === "PageDown"))
         return (done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) }));

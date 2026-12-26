@@ -6,7 +6,7 @@ import { act } from "../../actions";
 import { confirmAction } from "../../confirm";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
-import { undo, useMapUndo } from "../mapHistory";
+import { forgetSteps, undo, useMapUndo } from "../mapHistory";
 
 /** Níveis do pincel, do mais fundo ao mais alto (o texto com sinal: −2, −1, 0, +1…). */
 const LEVELS = Array.from({ length: RELIEF_LEVELS.max - RELIEF_LEVELS.min + 1 }, (_, index) => RELIEF_LEVELS.min + index);
@@ -25,7 +25,7 @@ export const ReliefOptions = memo(function ReliefOptions() {
 
   async function clearAll() {
     const ok = await confirmAction({ title: t("relief.clearTitle"), message: t("relief.clearMessage"), confirmLabel: t("relief.clearConfirm"), danger: true });
-    if (ok) await act("relief:clear", {});
+    if (ok) void act("relief:clear", {}).then((result) => result.ok && forgetSteps("relief"));
   }
 
   return (

@@ -167,6 +167,8 @@ export interface AppStore extends DicePrefs {
   placing: { ids: string[]; fromId?: string } | null;
   /** Levar o grupo: o próximo clique no mapa diz onde os aliados chegam (painel Cenas). */
   gathering: boolean;
+  /** *Levar o grupo ao abrir* (painel Cenas): vale para qualquer cena aberta, também a recém-gerada. */
+  bringParty: boolean;
   /**
    * Rolagens que ainda estão caindo na animação deste navegador (E26): o log mostra "rolando…"
    * e só revela o resultado quando os dados param.
@@ -302,6 +304,7 @@ export const useApp = create<AppStore>(() => ({
   savedAt: null,
   placing: null,
   gathering: false,
+  bringParty: false,
   rolling: [],
   torchStyle: "stick",
   torchErase: false,
