@@ -106,7 +106,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Notas:** a lista, por gravidade. Entre parênteses, o circuito.
   - **Em andamento: perda de dados, em quatro fases** (dono, 2026-12-26; parar no fim de cada uma):
     1. Ficha e magia: **feita**. `client/src/editMerge.ts` compara três versões (a de quando abriu, a digitada e a da mesa) e `client/src/components/EditConflict.tsx` pergunta os conflitos. Tudo no client: o servidor não mudou, então dois salvamentos no mesmo instante ainda ficam com o último. Teste em `server/test/edit-merge.test.ts`.
-    2. Ataques, itens, recursos e rolagens salvas (`SheetTabs.tsx`): usar `settleEdit`, com os campos de cada um. No item, a quantidade muda no meio da edição (usar uma poção).
+    2. Ataques, itens e rolagens salvas: **feita**. Os três formulários de `SheetTabs.tsx` gravam pelo hook `useMergedSave`. Recurso não tem edição (só criar e apagar) e as moedas já gravam uma de cada vez: nada a juntar. Ficou de fora: se outra pessoa apaga o ataque, o item ou a magia durante a edição, o formulário some com o que foi digitado.
     3. Diário (`JournalWindow.tsx`): o mesmo, e não perder o texto de anotação excluída por outra aba.
     4. Avisos de *Limpar campo* e de apagar cena, com a lista antiga da SPEC (F7).
     - **Armadilha:** janela aberta por cima de outra fecha as duas com um Esc. Usar `useQuestionOpen()` (`client/src/confirm.tsx`) no `closeOnEscape` da de baixo, como em `SheetModal.tsx`; `useModals().modals.length` sozinho não basta.

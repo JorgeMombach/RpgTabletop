@@ -1,9 +1,9 @@
 import { Avatar, Button, ColorSwatch, Group, Radio, Stack, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
-import type { BossPhase, Combatant } from "@rpg/shared";
+import type { AttackElement, BossPhase, Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
-import type { AskConflicts, SheetFields, SpellFields } from "../editMerge";
-import { t, useT } from "../i18n";
+import type { AskConflicts, AttackFields, ItemFields, RollFields, SheetFields, SpellFields } from "../editMerge";
+import { t, useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 
 /** Um campo em conflito, já pronto para a tela. */
@@ -147,25 +147,55 @@ export const askSheetConflicts: AskConflicts<SheetFields> = async (conflicts, dr
   return fromTable && new Set(conflicts.filter((field) => fromTable.has(field)));
 };
 
-const SPELL_LABEL = {
-  name: "magic.nameLabel",
-  level: "magic.levelLabel",
-  note: "magic.noteLabel",
-  bonus: "magic.bonus",
-  damage: "magic.damage",
-  element: "element.field",
-} as const satisfies Record<keyof SpellFields, string>;
-
-function spellValue(fields: SpellFields, field: keyof SpellFields): string {
-  if (field === "element") return fields.element ? t(`element.${fields.element}`) : t("editConflict.empty");
+const spellValue = (fields: SpellFields, field: keyof SpellFields): string => {
   if (field === "level") return fields.level === 0 ? t("magic.cantrip") : t("magic.level", { n: fields.level });
-  return textOr(fields[field]);
+  return field === "element" ? elementName(fields.element) : textOr(fields[field]);
+};
+
+const elementName = (element: AttackElement | null) => (element ? t(`element.${element}`) : t("editConflict.empty"));
+
+/** Pergunta de um formulário simples: o rótulo e o valor de cada campo, em texto. */
+function askWith<T extends object>(labels: Record<keyof T & string, MessageKey>, valueOf: (fields: T, field: keyof T & string) => string): AskConflicts<T> {
+  return async (conflicts, draft, current) => {
+    const fields = (Object.keys(labels) as (keyof T & string)[]).filter((field) => conflicts.includes(field));
+    const fromTable = await openQuestion(
+      fields.map((field) => ({ id: field, label: t(labels[field]), mine: valueOf(draft, field), table: valueOf(current, field) })),
+    );
+    return fromTable && new Set(fields.filter((field) => fromTable.has(field)));
+  };
 }
 
 /** Conflitos do formulário de magia. */
-export const askSpellConflicts: AskConflicts<SpellFields> = async (conflicts, draft, current) => {
-  const fromTable = await openQuestion(
-    conflicts.map((field) => ({ id: field, label: t(SPELL_LABEL[field]), mine: spellValue(draft, field), table: spellValue(current, field) })),
-  );
-  return fromTable && new Set(conflicts.filter((field) => fromTable.has(field)));
-};
+export const askSpellConflicts = askWith<SpellFields>(
+  {
+    name: "magic.nameLabel",
+    level: "magic.levelLabel",
+    note: "magic.noteLabel",
+    bonus: "magic.bonus",
+    damage: "magic.damage",
+    element: "element.field",
+  },
+  spellValue,
+);
+
+/** Conflitos do formulário de ataque. */
+export const askAttackConflicts = askWith<AttackFields>(
+  { name: "sheet.attacks.name", bonus: "sheet.attacks.bonus", damage: "sheet.attacks.damage", element: "element.field" },
+  (fields, field) => (field === "element" ? elementName(fields.element) : textOr(fields[field])),
+);
+
+/** Conflitos do formulário de item. O dado do item é dano ou cura, conforme o efeito: o rótulo diz os dois. */
+export const askItemConflicts = askWith<ItemFields>(
+  {
+    name: "sheet.items.name",
+    qty: "sheet.items.qty",
+    note: "sheet.items.note",
+    bonus: "sheet.items.bonus",
+    damage: "editConflict.itemDice",
+    element: "element.field",
+  },
+  (fields, field) => (field === "element" ? elementName(fields.element) : textOr(fields[field])),
+);
+
+/** Conflitos do formulário de rolagem salva. */
+export const askRollConflicts = askWith<RollFields>({ name: "sheet.rolls.name", expr: "sheet.rolls.expr" }, (fields, field) => fields[field]);

@@ -32,10 +32,12 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { allCombatants, fmtMod } from "../format";
+import { attackFieldsOf, itemFieldsOf, rollFieldsOf, settleEdit, type AskConflicts, type AttackFields, type ItemFields, type RollFields } from "../editMerge";
 import { useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
 import { attacksOf, itemWithQty } from "../weapons";
 import { doubleDice } from "./DicePanel";
+import { askAttackConflicts, askItemConflicts, askRollConflicts, combatantNow } from "./EditConflict";
 import { DamageRollButton } from "./DamageRollButton";
 import { AimButton } from "./AimButton";
 import { ElementSelect } from "./ElementSelect";
@@ -84,6 +86,43 @@ export function SheetTabs({ c, editable, gm, wide = false }: { c: Combatant; edi
       {current === "items" && <ItemsSection c={c} editable={editable} />}
     </Stack>
   );
+}
+
+/**
+ * Salvar um formulário da ficha sem apagar o que outra pessoa salvou enquanto ele estava aberto (B-84): `entry` é o que se
+ * edita (sem ele, é um novo e grava direto), e `current` acha o mesmo item na mesa agora. `save` devolve se gravou.
+ */
+function useMergedSave<Entry, Fields extends object>(
+  entry: Entry | undefined,
+  {
+    fieldsOf,
+    current,
+    ask,
+    send,
+  }: {
+    fieldsOf: (entry: Entry) => Fields;
+    current: () => Entry | undefined;
+    ask: AskConflicts<Fields>;
+    send: (fields: Fields) => ReturnType<typeof act>;
+  },
+) {
+  // Como estava quando o formulário abriu.
+  const [opened] = useState(() => (entry ? fieldsOf(entry) : null));
+  const [busy, setBusy] = useState(false);
+
+  async function save(draft: Fields): Promise<boolean> {
+    setBusy(true);
+    const latest = () => {
+      const now = current();
+      return now ? fieldsOf(now) : null;
+    };
+    const merged = opened ? await settleEdit({ opened, draft, latest, ask }) : draft;
+    const saved = merged !== null && (await send(merged)).ok;
+    setBusy(false);
+    return saved;
+  }
+
+  return { busy, save };
 }
 
 /* ---------- recursos ---------- */
@@ -513,7 +552,8 @@ function SavedRolls({
           ))}
         </SimpleGrid>
       )}
-      {form && <SavedRollForm c={c} roll={form === "new" ? undefined : form} onDone={() => setForm(null)} />}
+      {/* Com `key`: clicar em outra rolagem abre a outra, em vez de gravar nela o texto desta. */}
+      {form && <SavedRollForm key={form === "new" ? "new" : form.id} c={c} roll={form === "new" ? undefined : form} onDone={() => setForm(null)} />}
       {editable && !form && (
         <Group justify="space-between" gap="xs">
           <Button variant="default" onClick={() => setForm("new")}>
@@ -534,11 +574,16 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
   const t = useT();
   const [name, setName] = useState(roll?.name ?? "");
   const [expr, setExpr] = useState(roll?.expr ?? "");
+  const { busy, save } = useMergedSave<SavedRoll, RollFields>(roll, {
+    fieldsOf: rollFieldsOf,
+    current: () => combatantNow(c.id)?.rolls?.find((candidate) => candidate.id === roll?.id),
+    ask: askRollConflicts,
+    send: (fields) => act("savedRoll:upsert", { id: c.id, ...(roll && { rollId: roll.id }), ...fields }),
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const res = await act("savedRoll:upsert", { id: c.id, ...(roll && { rollId: roll.id }), name, expr });
-    if (res.ok) onDone();
+    if (await save({ name, expr })) onDone();
   }
 
   return (
@@ -567,7 +612,9 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t(roll ? "common.save" : "common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(roll ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>
@@ -581,18 +628,16 @@ function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack;
   const [bonus, setBonus] = useState<string | number>(attack?.bonus ?? "");
   const [damage, setDamage] = useState(attack?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(attack?.element ?? null);
+  const { busy, save } = useMergedSave<SavedAttack, AttackFields>(attack, {
+    fieldsOf: attackFieldsOf,
+    current: () => combatantNow(c.id)?.attacks?.find((candidate) => candidate.id === attack?.id),
+    ask: askAttackConflicts,
+    send: (fields) => act("attack:upsert", { id: c.id, ...(attack && { attackId: attack.id }), ...fields }),
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const res = await act("attack:upsert", {
-      id: c.id,
-      ...(attack && { attackId: attack.id }),
-      name,
-      bonus: bonus === "" ? null : Number(bonus),
-      damage: damage || undefined,
-      element,
-    });
-    if (res.ok) onDone();
+    if (await save({ name, bonus: bonus === "" ? null : Number(bonus), damage: damage.trim(), element })) onDone();
   }
 
   return (
@@ -622,7 +667,9 @@ function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack;
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t(attack ? "common.save" : "common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(attack ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>
@@ -810,24 +857,17 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o item ganha *Usar* em vez de *Empunhar*.
   const healing = elementFor({ name, element: element ?? undefined, spell: false }) === "cura";
+  const { busy, save } = useMergedSave<InventoryItem, ItemFields>(item, {
+    fieldsOf: itemFieldsOf,
+    current: () => combatantNow(c.id)?.inventory?.find((candidate) => candidate.id === item?.id),
+    ask: askItemConflicts,
+    send: (fields) => act("item:upsert", { id: c.id, ...(item && { itemId: item.id }), ...fields }),
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (
-      (
-        await act("item:upsert", {
-          id: c.id,
-          ...(item && { itemId: item.id }),
-          name,
-          qty: Number(qty) || 0,
-          note: note || undefined,
-          bonus: bonus === "" ? null : Number(bonus),
-          damage: damage.trim() || undefined,
-          element,
-        })
-      ).ok
-    )
-      onDone();
+    const draft = { name, qty: Number(qty) || 0, note, bonus: bonus === "" ? null : Number(bonus), damage: damage.trim(), element };
+    if (await save(draft)) onDone();
   }
 
   return (
@@ -874,7 +914,9 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
           <Button variant="default" onClick={onDone}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit">{t(item ? "common.save" : "common.add")}</Button>
+          <Button type="submit" loading={busy}>
+            {t(item ? "common.save" : "common.add")}
+          </Button>
         </Group>
       </Stack>
     </Paper>

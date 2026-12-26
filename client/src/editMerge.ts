@@ -8,6 +8,9 @@ import {
   type BossPhase,
   type Combatant,
   type CombatantInput,
+  type InventoryItem,
+  type SavedAttack,
+  type SavedRoll,
   type Size,
   type Spell,
 } from "@rpg/shared";
@@ -149,23 +152,38 @@ export function sheetUpdateOf(merged: SheetFields, current: SheetFields): Partia
   return update;
 }
 
-/** Campos do formulário de magia, com o vazio sempre `null` ou "". */
-export interface SpellFields {
+/** Campos do formulário de ataque, com o vazio sempre `null` ou "". */
+export interface AttackFields {
   name: string;
-  level: number;
-  note: string;
   bonus: number | null;
   damage: string;
   element: AttackElement | null;
 }
 
+export function attackFieldsOf(attack: Omit<SavedAttack, "id">): AttackFields {
+  return { name: attack.name, bonus: attack.bonus ?? null, damage: attack.damage ?? "", element: attack.element ?? null };
+}
+
+export interface ItemFields extends AttackFields {
+  qty: number;
+  note: string;
+}
+
+export function itemFieldsOf(item: InventoryItem): ItemFields {
+  return { ...attackFieldsOf(item), qty: item.qty, note: item.note ?? "" };
+}
+
+export type RollFields = Pick<SavedRoll, "name" | "expr">;
+
+export function rollFieldsOf(roll: SavedRoll): RollFields {
+  return { name: roll.name, expr: roll.expr };
+}
+
+export interface SpellFields extends AttackFields {
+  level: number;
+  note: string;
+}
+
 export function spellFieldsOf(spell: Spell): SpellFields {
-  return {
-    name: spell.name,
-    level: spell.level,
-    note: spell.note ?? "",
-    bonus: spell.bonus ?? null,
-    damage: spell.damage ?? "",
-    element: spell.element ?? null,
-  };
+  return { ...attackFieldsOf(spell), level: spell.level, note: spell.note ?? "" };
 }

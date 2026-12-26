@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ActionResult, Combatant } from "@rpg/shared";
-import { mergeEdit, settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf, spellFieldsOf, type AskConflicts } from "../../client/src/editMerge";
+import {
+  attackFieldsOf,
+  itemFieldsOf,
+  mergeEdit,
+  rollFieldsOf,
+  settleEdit,
+  sheetDraftOf,
+  sheetFieldsOf,
+  sheetUpdateOf,
+  spellFieldsOf,
+  type AskConflicts,
+} from "../../client/src/editMerge";
 import { act, join, useServer } from "./helpers";
 
 // Duas pessoas editando a mesma ficha ou magia (B-84, fichas 1): quem salva por último não apaga o que a outra salvou.
@@ -133,5 +144,73 @@ describe("ficha e magia editadas ao mesmo tempo", () => {
     idsOf(await act(ana, "spell:add", { id, spellId, ...merged }));
     assert.equal(ally().spells![0].damage, "10d6");
     assert.equal(ally().spells![0].note, "36 m");
+  });
+});
+
+describe("ataque, item e rolagem salva editados ao mesmo tempo", () => {
+  it("ataque: o bônus e o efeito que o mestre salvou ficam quando a dona salva só o dano", async () => {
+    const { gm, ana, id } = await tableWithThorin();
+    const [attackId] = idsOf(await act(ana, "attack:upsert", { id, name: "Machado", bonus: 5, damage: "1d8+3" }));
+    const latest = () => attackFieldsOf(snapshot().attacks![0]);
+    const opened = latest();
+    idsOf(await act(gm, "attack:upsert", { id, attackId, name: "Machado", bonus: 7, damage: "1d8+3", element: "fogo" }));
+    const merged = await settleEdit({ opened, draft: { ...opened, damage: "1d12+3" }, latest, ask: neverAsk });
+    assert.ok(merged);
+    idsOf(await act(ana, "attack:upsert", { id, attackId, ...merged }));
+    assert.deepEqual(ally().attacks, [{ id: attackId, name: "Machado", bonus: 7, damage: "1d12+3", element: "fogo" }]);
+  });
+
+  it("item: a poção usada durante a edição da nota não volta, e a arma segue empunhada", async () => {
+    const { gm, ana, id } = await tableWithThorin();
+    const [itemId] = idsOf(await act(ana, "item:upsert", { id, name: "Poção de cura", qty: 3, damage: "2d4+2", element: "cura" }));
+    const [swordId] = idsOf(await act(ana, "item:upsert", { id, name: "Espada", qty: 1, bonus: 5 }));
+    const itemNow = (wanted: string) => () => itemFieldsOf(snapshot().inventory!.find((item) => item.id === wanted)!);
+    const potion = itemNow(itemId)();
+    const sword = itemNow(swordId)();
+    idsOf(await act(gm, "item:use", { id, itemId }));
+    idsOf(await act(gm, "item:wield", { id, itemId: swordId, wielded: true }));
+
+    const mergedPotion = await settleEdit({ opened: potion, draft: { ...potion, note: "vermelha" }, latest: itemNow(itemId), ask: neverAsk });
+    const mergedSword = await settleEdit({ opened: sword, draft: { ...sword, note: "do avô" }, latest: itemNow(swordId), ask: neverAsk });
+    assert.ok(mergedPotion && mergedSword);
+    idsOf(await act(ana, "item:upsert", { id, itemId, ...mergedPotion }));
+    idsOf(await act(ana, "item:upsert", { id, itemId: swordId, ...mergedSword }));
+    assert.deepEqual(ally().inventory, [
+      { id: itemId, name: "Poção de cura", qty: 2, note: "vermelha", damage: "2d4+2", element: "cura" },
+      { id: swordId, name: "Espada", qty: 1, note: "do avô", bonus: 5, wielded: true },
+    ]);
+  });
+
+  it("item: os dois mudaram a quantidade, então pergunta", async () => {
+    const opened = itemFieldsOf({ id: "a", name: "Flecha", qty: 20 });
+    const asked: string[][] = [];
+    const ask: AskConflicts<typeof opened> = async (conflicts) => {
+      asked.push(conflicts);
+      return new Set(["qty"] as const);
+    };
+    const settled = await settleEdit({ opened, draft: { ...opened, qty: 30, note: "de prata" }, latest: () => ({ ...opened, qty: 18 }), ask });
+    assert.deepEqual(asked, [["qty"]]);
+    assert.deepEqual(settled, { ...opened, qty: 18, note: "de prata" });
+  });
+
+  it("apagar bônus, dano, nota e efeito continua valendo", async () => {
+    const { ana, id } = await tableWithThorin();
+    const [itemId] = idsOf(await act(ana, "item:upsert", { id, name: "Tocha", qty: 1, note: "acesa", bonus: 2, damage: "1d4", element: "fogo" }));
+    const opened = itemFieldsOf(snapshot().inventory![0]);
+    const draft = { ...opened, note: "", bonus: null, damage: "", element: null };
+    idsOf(await act(ana, "item:upsert", { id, itemId, ...mergeEdit(opened, draft, opened).merged }));
+    assert.deepEqual(ally().inventory, [{ id: itemId, name: "Tocha", qty: 1 }]);
+  });
+
+  it("rolagem salva: um troca o nome e o outro a fórmula", async () => {
+    const { gm, ana, id } = await tableWithThorin();
+    const [rollId] = idsOf(await act(ana, "savedRoll:upsert", { id, name: "Furtividade", expr: "1d20+7" }));
+    const latest = () => rollFieldsOf(snapshot().rolls![0]);
+    const opened = latest();
+    idsOf(await act(gm, "savedRoll:upsert", { id, rollId, name: "Furtividade", expr: "1d20+9" }));
+    const merged = await settleEdit({ opened, draft: { ...opened, name: "Esconder-se" }, latest, ask: neverAsk });
+    assert.ok(merged);
+    idsOf(await act(ana, "savedRoll:upsert", { id, rollId, ...merged }));
+    assert.deepEqual(ally().rolls, [{ id: rollId, name: "Esconder-se", expr: "1d20+9" }]);
   });
 });

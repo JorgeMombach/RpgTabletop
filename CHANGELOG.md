@@ -8,7 +8,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
-- **Duas pessoas editando a mesma ficha ou magia não perdem mais o que a outra salvou.** O app junta as duas edições. Se as duas mudaram o mesmo campo, ele mostra os dois valores e pergunta qual fica.
+- **Duas pessoas editando a mesma ficha, magia, ataque, item ou rolagem salva não perdem mais o que a outra salvou.** O app junta as duas edições. Se as duas mudaram o mesmo campo, ele mostra os dois valores e pergunta qual fica. A poção usada enquanto alguém edita o item também não volta mais.
+- **Trocar de rolagem salva durante a edição abre a rolagem clicada.** Antes, o formulário continuava com o texto da primeira e salvava por cima da segunda.
 
 ## [2.21.0] - 2026-12-24
 

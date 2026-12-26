@@ -2208,6 +2208,7 @@ export const en: Partial<Messages> = {
   "editConflict.mine": "Your change:",
   "editConflict.table": "Already saved:",
   "editConflict.empty": "(empty)",
+  "editConflict.itemDice": "Damage or healing",
   "editConflict.yes": "Yes",
   "editConflict.no": "No",
   "editConflict.back": "Keep editing",

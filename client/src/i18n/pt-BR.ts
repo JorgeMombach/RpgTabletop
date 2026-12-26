@@ -2214,6 +2214,7 @@ export const ptBR = {
   "editConflict.mine": "A sua mudança:",
   "editConflict.table": "Já salvo na mesa:",
   "editConflict.empty": "(vazio)",
+  "editConflict.itemDice": "Dano ou cura",
   "editConflict.yes": "Sim",
   "editConflict.no": "Não",
   "editConflict.back": "Voltar a editar",
