@@ -3,7 +3,11 @@ import { describe, it } from "node:test";
 import type { ActionResult, Combatant } from "@rpg/shared";
 import {
   attackFieldsOf,
+  followTable,
   itemFieldsOf,
+  journalDraftOf,
+  journalFieldsOf,
+  journalPayloadOf,
   mergeEdit,
   rollFieldsOf,
   settleEdit,
@@ -212,5 +216,70 @@ describe("ataque, item e rolagem salva editados ao mesmo tempo", () => {
     assert.ok(merged);
     idsOf(await act(ana, "savedRoll:upsert", { id, rollId, ...merged }));
     assert.deepEqual(ally().rolls, [{ id: rollId, name: "Esconder-se", expr: "1d20+9" }]);
+  });
+});
+
+describe("diário aberto em duas abas", () => {
+  const entries = () => ctx.server.store.game.journal;
+  const fieldsNow = () => journalFieldsOf(structuredClone(entries()[0]));
+
+  async function twoTabs() {
+    const first = await client();
+    await join(first, "Mestre");
+    const second = await client();
+    await join(second, "Mestre");
+    const [id] = idsOf(await act(first, "journal:upsert", { title: "A ponte", tag: "quest", text: "Caiu.", day: 3 }));
+    return { first, second, id, opened: fieldsNow() };
+  }
+
+  it("uma aba salva o texto e libera; a outra salva só a nota: fica tudo", async () => {
+    const { first, second, id, opened } = await twoTabs();
+    idsOf(await act(first, "journal:upsert", { id, ...journalPayloadOf({ ...opened, text: "Caiu de vez." }) }));
+    idsOf(await act(first, "journal:share", { id, shared: true }));
+    const merged = await settleEdit({ opened, draft: { ...opened, note: "foi sabotagem" }, latest: fieldsNow, ask: neverAsk });
+    assert.ok(merged);
+    idsOf(await act(second, "journal:upsert", { id, ...journalPayloadOf(merged) }));
+    const { updatedAt: _updatedAt, ...saved } = entries()[0];
+    assert.deepEqual(saved, { id, title: "A ponte", tag: "quest", text: "Caiu de vez.", note: "foi sabotagem", shared: true, day: 3 });
+  });
+
+  it("uma aba conclui a missão e a outra troca a etiqueta: grava sem o servidor recusar", async () => {
+    const { first, second, id, opened } = await twoTabs();
+    idsOf(await act(first, "journal:upsert", { id, ...journalPayloadOf({ ...opened, done: true }) }));
+    const merged = await settleEdit({ opened, draft: { ...opened, tag: "place" as const }, latest: fieldsNow, ask: neverAsk });
+    assert.ok(merged);
+    idsOf(await act(second, "journal:upsert", { id, ...journalPayloadOf(merged) }));
+    assert.equal(entries()[0].tag, "place");
+    assert.equal(entries()[0].done, undefined);
+  });
+
+  it("entrada apagada: o texto digitado volta inteiro, para gravar como nova", async () => {
+    const { first, second, id, opened } = await twoTabs();
+    idsOf(await act(first, "journal:remove", { id }));
+    const draft = { ...opened, text: "Caiu.\n\nDuas horas de texto." };
+    const settled = await settleEdit({ opened, draft, latest: () => null, ask: neverAsk });
+    assert.deepEqual(settled, draft);
+    idsOf(await act(second, "journal:upsert", journalPayloadOf(draft)));
+    assert.equal(entries().length, 1);
+    assert.deepEqual(fieldsNow(), draft);
+  });
+
+  it("o formulário aberto acompanha a mesa no que não foi mexido, e guarda o que foi", async () => {
+    const { opened } = await twoTabs();
+    const draft = { ...opened, text: "Meu texto" };
+    const table = { ...opened, title: "A ponte velha", text: "Texto da mesa", shared: true };
+    assert.deepEqual(followTable(opened, draft, table), {
+      opened: { ...table, text: "Caiu." },
+      draft: { ...table, text: "Meu texto" },
+    });
+    assert.deepEqual(followTable(opened, draft, draft), { opened: draft, draft }, "já salvo igual: nada pendente");
+  });
+
+  it("o digitado é comparado como o servidor grava (espaços das pontas, dia vazio)", async () => {
+    const { opened } = await twoTabs();
+    const typed = { title: " A  ponte ", tag: "quest" as const, day: 3, text: "Caiu.\r\n", note: " ", shared: false, done: false };
+    assert.deepEqual(journalDraftOf(typed), opened);
+    assert.equal(journalDraftOf({ ...typed, day: "" }).day, null);
+    assert.equal(journalDraftOf({ ...typed, tag: "npc", done: true }).done, false);
   });
 });

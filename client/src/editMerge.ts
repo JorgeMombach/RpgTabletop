@@ -2,6 +2,7 @@
 import {
   ABILITIES,
   shareEqual,
+  type ActionPayloads,
   type AttackElement,
   type Abilities,
   type Ability,
@@ -9,6 +10,8 @@ import {
   type Combatant,
   type CombatantInput,
   type InventoryItem,
+  type JournalEntry,
+  type JournalTag,
   type SavedAttack,
   type SavedRoll,
   type Size,
@@ -37,6 +40,20 @@ export function mergeEdit<T extends object>(opened: T, draft: T, current: T): Ed
     if (!same(opened[field], current[field])) conflicts.push(field);
   }
   return { merged, conflicts };
+}
+
+/**
+ * Formulário que fica aberto por muito tempo: o que não foi mexido passa a mostrar o que está na mesa. O campo mexido fica
+ * como está, com a versão de quando abriu, para o conflito aparecer ao salvar.
+ */
+export function followTable<T extends object>(opened: T, draft: T, current: T): { opened: T; draft: T } {
+  const next = { opened: { ...current }, draft: { ...current } };
+  for (const field of Object.keys(draft) as (keyof T)[]) {
+    if (same(opened[field], draft[field]) || same(current[field], draft[field])) continue;
+    next.opened[field] = opened[field];
+    next.draft[field] = draft[field];
+  }
+  return next;
 }
 
 /** Pergunta o que fica em cada conflito: devolve os campos que ficam com o valor da mesa, ou `null` se a pessoa voltou a editar. */
@@ -186,4 +203,49 @@ export interface SpellFields extends AttackFields {
 
 export function spellFieldsOf(spell: Spell): SpellFields {
   return { ...attackFieldsOf(spell), level: spell.level, note: spell.note ?? "" };
+}
+
+/** Campos de uma entrada do diário, com o vazio sempre `null` ou "". */
+export interface JournalFields {
+  title: string;
+  tag: JournalTag;
+  day: number | null;
+  text: string;
+  note: string;
+  shared: boolean;
+  done: boolean;
+}
+
+/** O que está digitado no editor do diário (o campo do dia vazio é ""). */
+export type JournalForm = Omit<JournalFields, "day"> & { day: number | string };
+
+export function journalFieldsOf(entry: JournalEntry): JournalFields {
+  return {
+    title: entry.title,
+    tag: entry.tag,
+    day: entry.day ?? null,
+    text: entry.text,
+    note: entry.note ?? "",
+    shared: entry.shared ?? false,
+    done: entry.done ?? false,
+  };
+}
+
+/** O digitado como o servidor grava (`server/src/actions/journal.ts`): sem isso, um espaço no fim contaria como mudança. */
+export function journalDraftOf(form: JournalForm): JournalFields {
+  const block = (text: string) => text.replace(/\r\n?/g, "\n").trim();
+  return {
+    title: form.title.replace(/\s+/g, " ").trim(),
+    tag: form.tag,
+    day: form.day === "" ? null : Number(form.day),
+    text: block(form.text),
+    note: block(form.note),
+    shared: form.shared,
+    done: form.tag === "quest" && form.done,
+  };
+}
+
+/** O que vai para `journal:upsert`. Só missão pode ser concluída: a etiqueta pode ter mudado de um lado e o *Concluída* do outro. */
+export function journalPayloadOf(fields: JournalFields): Omit<ActionPayloads["journal:upsert"], "id"> {
+  return { ...fields, done: fields.tag === "quest" && fields.done };
 }

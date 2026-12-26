@@ -3395,3 +3395,13 @@ button[data-disabled] > .ability-cell {
 .floor-swatch[data-active] {
   outline: 2px solid var(--mantine-color-bronze-5);
 }
+
+/* Pergunta de edições simultâneas: texto longo (diário, descrição) rola aqui dentro, para dar para ler e copiar inteiro. */
+.edit-conflict-value {
+  display: block;
+  max-height: 160px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}

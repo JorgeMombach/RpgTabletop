@@ -2,7 +2,7 @@ import { Avatar, Button, ColorSwatch, Group, Radio, Stack, Text } from "@mantine
 import { modals } from "@mantine/modals";
 import type { AttackElement, BossPhase, Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
-import type { AskConflicts, AttackFields, ItemFields, RollFields, SheetFields, SpellFields } from "../editMerge";
+import type { AskConflicts, AttackFields, ItemFields, JournalFields, RollFields, SheetFields, SpellFields } from "../editMerge";
 import { t, useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 
@@ -82,7 +82,7 @@ function Option({ title, children }: { title: string; children: ReactNode }) {
         {title}
       </Text>
       {typeof children === "string" ? (
-        <Text span size="sm" fw={600} lineClamp={4} title={children} style={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
+        <Text span size="sm" fw={600} className="edit-conflict-value">
           {children}
         </Text>
       ) : (
@@ -199,3 +199,20 @@ export const askItemConflicts = askWith<ItemFields>(
 
 /** Conflitos do formulário de rolagem salva. */
 export const askRollConflicts = askWith<RollFields>({ name: "sheet.rolls.name", expr: "sheet.rolls.expr" }, (fields, field) => fields[field]);
+
+/** Conflitos de uma entrada do diário. */
+export const askJournalConflicts = askWith<JournalFields>(
+  {
+    title: "journal.fieldTitle",
+    tag: "journal.fieldTag",
+    day: "journal.fieldDay",
+    text: "journal.fieldText",
+    note: "journal.note",
+    shared: "journal.shared",
+    done: "journal.done",
+  },
+  (fields, field) => {
+    if (field === "shared" || field === "done") return yesNo(fields[field]);
+    return field === "tag" ? t(`journal.tag.${fields.tag}`) : textOr(fields[field]);
+  },
+);

@@ -107,7 +107,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Em andamento: perda de dados, em quatro fases** (dono, 2026-12-26; parar no fim de cada uma):
     1. Ficha e magia: **feita**. `client/src/editMerge.ts` compara três versões (a de quando abriu, a digitada e a da mesa) e `client/src/components/EditConflict.tsx` pergunta os conflitos. Tudo no client: o servidor não mudou, então dois salvamentos no mesmo instante ainda ficam com o último. Teste em `server/test/edit-merge.test.ts`.
     2. Ataques, itens e rolagens salvas: **feita**. Os três formulários de `SheetTabs.tsx` gravam pelo hook `useMergedSave`. Recurso não tem edição (só criar e apagar) e as moedas já gravam uma de cada vez: nada a juntar. Ficou de fora: se outra pessoa apaga o ataque, o item ou a magia durante a edição, o formulário some com o que foi digitado.
-    3. Diário (`JournalWindow.tsx`): o mesmo, e não perder o texto de anotação excluída por outra aba.
+    3. Diário (`JournalWindow.tsx`): **feita**. Além de perguntar ao salvar, o editor acompanha a mesa no que não foi mexido (`followTable`), e a entrada apagada com texto pendente continua aberta para salvar como nova. O digitado é comparado como o servidor grava (`journalDraftOf`): mudou `parseJournalEntry`, mude junto.
     4. Avisos de *Limpar campo* e de apagar cena, com a lista antiga da SPEC (F7).
     - **Armadilha:** janela aberta por cima de outra fecha as duas com um Esc. Usar `useQuestionOpen()` (`client/src/confirm.tsx`) no `closeOnEscape` da de baixo, como em `SheetModal.tsx`; `useModals().modals.length` sozinho não basta.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
@@ -122,8 +122,8 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Duas pessoas editando a mesma ficha ou magia: quem salva por último apaga o que o outro salvou, sem aviso (fichas 1).
     - [ ] O cabeçalho do log diz ao jogador o nome do inimigo que ele não vê, na vez dele (ambiente 1).
     - [ ] Ao trocar de cena, o jogador vê o terreno sem névoa por um instante; falta medir quanto dura (ambiente 2).
-    - [ ] Diário aberto em duas abas: a última a salvar apaga o texto da outra, sem aviso (salvar 2).
-    - [ ] Anotação excluída numa aba leva junto o texto não salvo da outra (salvar 3).
+    - [x] Diário aberto em duas abas: a última a salvar apaga o texto da outra, sem aviso (salvar 2).
+    - [x] Anotação excluída numa aba leva junto o texto não salvo da outra (salvar 3).
     - [ ] *Limpar campo* apaga também paredes, névoa, clima, efeitos e baús, que o aviso não cita, e não tem volta; a limpeza é de propósito, o errado é o aviso (salvar 5).
   - **Bugs que atrapalham**
     - [ ] *Apagar todas* em *Paredes* e *Tochas* não avisa que não tem volta, e o *Desfazer* fica aceso sem efeito (mapa 2).
