@@ -257,6 +257,8 @@ export interface ActionPayloads {
   "hp:change": { id: string; delta: number };
   "hp:set": { id: string; value: number };
   "hp:full": { id: string };
+  /** Desfaz a última mudança de vida, se nada mexeu nela depois (B-84). */
+  "hp:undo": { id: string };
   /** Vida temporária: o valor novo substitui o anterior (não soma); 0 apaga. */
   "hp:temp": { id: string; value: number };
   /** Marca os testes contra a morte (0 a 3 cada) de quem está com 0 de vida. */

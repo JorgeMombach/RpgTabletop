@@ -1,6 +1,6 @@
 import { ActionIcon, Badge, Button, Checkbox, Group, Modal, NumberInput, Paper, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
 import { IconBook2, IconPaw, IconPencil, IconRestore, IconTrash } from "@tabler/icons-react";
-import { LIMITS, MOB_COLORS, type GridPos, type MobTemplate } from "@rpg/shared";
+import { LIMITS, MOB_COLORS, type GridPos, type MobTemplate, type SavedAttack } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
@@ -228,6 +228,9 @@ function BestiaryBody({
   );
 }
 
+/** "Cimitarra +4 (1d6+2)": o ataque no cartão da criatura (B-84). */
+const attackText = ({ name, bonus, damage }: SavedAttack) => [name, bonus !== undefined && fmtMod(bonus), damage && `(${damage})`].filter(Boolean).join(" ");
+
 function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () => void; onAdded?: (ids: string[]) => void }) {
   const t = useT();
   const [qty, setQty] = useState<string | number>(1);
@@ -280,7 +283,13 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
               )}
               {" · "}
               <Abbr title={t("selected.initTip")}>{t("selected.init")}</Abbr> {fmtMod(tpl.dexMod)}
+              {tpl.phases && tpl.phases.length > 0 && ` · ${t("bestiary.phases", { n: tpl.phases.length + 1 })}`}
             </Text>
+            {tpl.attacks && tpl.attacks.length > 0 && (
+              <Text size="xs" c="dimmed" truncate title={tpl.attacks.map(attackText).join(" · ")}>
+                {t("bestiary.attack")}: {tpl.attacks.map(attackText).join(" · ")}
+              </Text>
+            )}
           </div>
           {tpl.source && (
             <Tooltip label={t("catalog.restoreTip")}>

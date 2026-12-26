@@ -31,6 +31,21 @@ export function installIntegerFields() {
     },
     true,
   );
+  // Ao sair do campo, o valor fora do limite é trocado pelo limite: diz isso, em vez de trocar em silêncio (B-84).
+  document.addEventListener(
+    "focusout",
+    (event) => {
+      const left = event.target;
+      if (!(left instanceof HTMLInputElement) || !left.classList.contains("mantine-NumberInput-input")) return;
+      const typed = left.value;
+      if (typed.trim() === "") return;
+      window.setTimeout(() => {
+        if (left.isConnected && left.value !== "" && Number(left.value) !== Number(typed))
+          toast({ kind: "info", text: t("common.valueAdjusted", { value: left.value }) });
+      });
+    },
+    true,
+  );
   for (const type of ["focusout", "pointerdown"]) document.addEventListener(type, forget, true);
   document.addEventListener("keydown", (event) => /^(Arrow|Home|End|Enter|Escape|Tab)/.test(event.key) && forget(), true);
 }

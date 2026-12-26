@@ -11,6 +11,7 @@ import {
   type LootResults,
   type CharacterSheet,
 } from "@rpg/shared";
+import type { HpSnapshot } from "./actions/combatants";
 import { defaultWeather } from "./weather";
 import { defaultClock } from "./actions/clock";
 
@@ -99,6 +100,8 @@ export class Store {
   removedMobs = new Map<string, RemovedMob>();
   /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
   startedTurn: { turn: number; id: string } | null = null;
+  /** A vida de cada um antes da última mudança, para o *Desfazer* (B-84): `before` volta enquanto a vida for a de `after`. */
+  lastHpChange = new Map<string, { before: HpSnapshot; after: string }>();
   /** Último número usado por template ("Goblin 4" → 4), para não repetir nomes. */
   mobCounters = new Map<string, number>();
   /** Som da mesa (E25). Fica fora do jogo: não vai no arquivo de sessão nem some ao limpar o campo. */

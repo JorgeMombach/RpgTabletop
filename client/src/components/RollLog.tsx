@@ -3,7 +3,7 @@ import type { AttackOutcome, LogEntry, RollTerm } from "@rpg/shared";
 import { allCombatants, rollerName } from "../format";
 import { logLabel, logText, t as tr, useLang, useT } from "../i18n";
 import { EmptyState } from "./EmptyState";
-import { IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
+import { IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartMinus, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
 import { act } from "../actions";
 import { useApp } from "../store";
 import { memo } from "react";
@@ -145,7 +145,7 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
       ) : e.roll ? (
         <>
           <RollBody entry={e} />
-          {e.targetIds && (e.kind === "heal" ? <HealTargets e={e} /> : <AttackTargets e={e} mine={e.authorId === selfId} />)}
+          {e.targetIds && (e.kind === "heal" || e.kind === "damage" ? <ApplyTargets e={e} /> : <AttackTargets e={e} mine={e.authorId === selfId} />)}
         </>
       ) : e.table ? (
         <TableBody e={e} mine={e.authorId === selfId} />
@@ -157,7 +157,7 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
 });
 
 /**
- * Alvos de um ataque ou dano (B-30): "→ Goblin 2, Lia" e, no ataque, acertou e errou. Quem rolou e o mestre marcam
+ * Alvos de um ataque (B-30): "→ Goblin 2, Lia", acertou e errou. Quem rolou e o mestre marcam
  * (clicar de novo desmarca); os outros só veem o que foi marcado. O app não compara com a CA (ADR-06).
  */
 function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
@@ -217,11 +217,11 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
 }
 
 /**
- * Alvos de uma cura (B-67): "→ Thorin, Lia" e um *Aplicar N* em cada alvo que quem olha pode editar (o mestre, todos;
- * o jogador, os próprios aliados). Aplicado, vira *Aplicado* para todos. A vida sobe no servidor (`roll:apply`),
+ * Alvos de uma cura (B-67) ou de um dano (B-84): "→ Thorin, Lia" e um *Aplicar N* em cada alvo que quem olha pode editar (o mestre, todos;
+ * o jogador, os próprios aliados). Aplicado, vira *Aplicado* para todos. A vida muda no servidor (`roll:apply`),
  * sem passar do máximo; rolagem secreta só o mestre aplica (quem rolou não sabe o total).
  */
-function HealTargets({ e }: { e: LogEntry }) {
+function ApplyTargets({ e }: { e: LogEntry }) {
   const t = useT();
   // Em texto (id, nome e se pode aplicar), para só renderizar de novo quando muda.
   const key = useApp((s) => {
@@ -243,6 +243,7 @@ function HealTargets({ e }: { e: LogEntry }) {
   });
   const names = targets.map((target) => target.name).join(", ");
   const several = targets.length > 1;
+  const damage = e.kind === "damage";
   return (
     <Stack gap={4} mt={4}>
       <Text size="xs" c="dimmed" truncate title={names}>
@@ -257,12 +258,12 @@ function HealTargets({ e }: { e: LogEntry }) {
               </Badge>
             ) : (
               target.can && (
-                <Tooltip key={target.id} label={t("log.applyTip", { n: total, name: target.name })}>
+                <Tooltip key={target.id} label={t(damage ? "log.applyDamageTip" : "log.applyTip", { n: total, name: target.name })}>
                   <Button
                     size="compact-xs"
-                    color="copper"
+                    color={damage ? "red" : "copper"}
                     variant="light"
-                    leftSection={<IconHeartPlus size={12} />}
+                    leftSection={damage ? <IconHeartMinus size={12} /> : <IconHeartPlus size={12} />}
                     onClick={() => void act("roll:apply", { logId: e.id, targetId: target.id })}
                   >
                     {several ? t("log.applyTo", { n: total, name: target.name }) : t("log.apply", { n: total })}

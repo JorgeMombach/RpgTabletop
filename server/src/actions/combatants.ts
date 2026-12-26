@@ -164,6 +164,21 @@ function nextPhase(store: Store, c: Combatant) {
   else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, unseen);
 }
 
+/** Tudo o que uma mudança de vida mexe no combatente, inclusive a troca de fase do chefe. */
+const HP_FIELDS = ["hp", "tempHp", "hpMax", "phase", "phases", "name", "ac", "deathSaves"] as const satisfies readonly (keyof Combatant)[];
+export type HpSnapshot = Pick<Combatant, (typeof HP_FIELDS)[number]>;
+
+const hpSnapshot = ({ hp, tempHp, hpMax, phase, phases, name, ac, deathSaves }: Combatant): HpSnapshot =>
+  structuredClone({ hp, tempHp, hpMax, phase, phases, name, ac, deathSaves });
+
+/** Muda a vida guardando como estava, para o `hp:undo`. */
+function changeRemembered(store: Store, c: Combatant, change: () => void) {
+  const before = hpSnapshot(c);
+  change();
+  const after = JSON.stringify(hpSnapshot(c));
+  if (after !== JSON.stringify(before)) store.lastHpChange.set(c.id, { before, after });
+}
+
 function clampHp(c: Combatant, value: number) {
   c.hp = Math.max(0, Math.min(c.hpMax, value));
 }
@@ -193,6 +208,10 @@ export function canEdit(player: ServerPlayer, c: Combatant): boolean {
  * Concentração e passa a fase do chefe. Também usado pelo dano de efeito no chão (B-27).
  */
 export function changeHp(store: Store, c: Combatant, delta: number) {
+  changeRemembered(store, c, () => applyHpDelta(store, c, delta));
+}
+
+function applyHpDelta(store: Store, c: Combatant, delta: number) {
   let rest = delta;
   // Quem concentra e toma dano: lembrete do teste de Concentração (CD = metade do dano, mínimo 10).
   // Só lembra; quem joga rola e decide. Mob/NPC: só o mestre vê o aviso.
@@ -619,18 +638,32 @@ export const combatantHandlers: HandlerMap = {
 
   "hp:change": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    changeHp(store, c, requireInt(payload.delta, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10));
+    const delta = requireInt(payload.delta, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10);
+    changeHp(store, c, delta);
   },
 
   "hp:set": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    setHp(c, requireInt(payload.value, "Vida", 0, LIMITS.hpMax.max));
-    if (c.hp === 0) nextPhase(store, c);
+    const value = requireInt(payload.value, "Vida", 0, LIMITS.hpMax.max);
+    changeRemembered(store, c, () => {
+      setHp(c, value);
+      if (c.hp === 0) nextPhase(store, c);
+    });
   },
 
   "hp:full": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    setHp(c, c.hpMax);
+    changeRemembered(store, c, () => setHp(c, c.hpMax));
+  },
+
+  // Desfaz a última mudança de vida (B-84), só se nada mexeu na vida depois dela.
+  "hp:undo": (store, player, payload) => {
+    const c = editable(store, player, payload?.id);
+    const last = store.lastHpChange.get(c.id);
+    if (!last || last.after !== JSON.stringify(hpSnapshot(c))) fail("Não há mudança de vida para desfazer.");
+    for (const field of HP_FIELDS) if (last.before[field] === undefined) delete c[field as "tempHp"];
+    Object.assign(c, Object.fromEntries(Object.entries(last.before).filter(([, value]) => value !== undefined)));
+    store.lastHpChange.delete(c.id);
   },
 
   "hp:temp": (store, player, payload) => {

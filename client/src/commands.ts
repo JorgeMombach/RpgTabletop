@@ -1,7 +1,7 @@
 import type { ClientState, Combatant, GridPos } from "@rpg/shared";
 import { act } from "./actions";
 import { confirmAction } from "./confirm";
-import { allCombatants } from "./format";
+import { allCombatants, fmtCondition, isDown } from "./format";
 import { placeFor } from "./map/geometry";
 import { t } from "./i18n";
 import { toast } from "./notify";
@@ -18,6 +18,43 @@ export async function removeMob(m: Pick<Combatant, "id" | "name">) {
     action: { label: t("common.undo"), run: () => void act("mob:restore", { id: m.id }) },
   });
 }
+
+/** Tira de uma vez todos os mobs a 0 de vida, com um "Desfazer" só (B-84). */
+export async function removeFallen() {
+  const fallen = useApp.getState().state?.battle.mobs.filter(isDown) ?? [];
+  const gone: string[] = [];
+  for (const mob of fallen) if ((await act("mob:remove", { id: mob.id })).ok) gone.push(mob.id);
+  if (gone.length === 0) return;
+  const { selectedId } = useApp.getState();
+  if (selectedId && gone.includes(selectedId)) select(null);
+  toast({
+    kind: "info",
+    text: t("mobs.fallenRemoved", { n: gone.length }),
+    action: {
+      label: t("common.undo"),
+      // de trás para a frente: cada um volta ao lugar que tinha na ordem
+      run: () =>
+        void (async () => {
+          for (const id of gone.reverse()) await act("mob:restore", { id });
+        })(),
+    },
+  });
+}
+
+/** O que segue valendo depois da luta (B-84): condições, efeitos no mapa e invocações, para o mestre não esquecer. */
+function stillActive(state: ClientState): string[] {
+  const all = allCombatants(state);
+  const list = (names: string[]) => (names.length > ACTIVE_SHOWN ? `${names.slice(0, ACTIVE_SHOWN).join(", ")}…` : names.join(", "));
+  const conditions = all.filter((c) => c.conditions.length > 0).map((c) => `${c.name} (${c.conditions.map(fmtCondition).join(", ")})`);
+  const effects = state.battle.effects.map((effect) => effect.name);
+  const summons = all.filter((c) => c.summonerId).map((c) => c.name);
+  return [
+    ...(conditions.length ? [t("init.endConditions", { list: list(conditions) })] : []),
+    ...(effects.length ? [t("init.endEffects", { list: list(effects) })] : []),
+    ...(summons.length ? [t("init.endSummons", { list: list(summons) })] : []),
+  ];
+}
+const ACTIVE_SHOWN = 5;
 
 /** Remove do jogo: mob ou NPC na hora (com "Desfazer"); aliado só depois de confirmar. */
 export async function removeCombatant(c: Pick<Combatant, "id" | "name" | "type">) {
@@ -36,7 +73,10 @@ export async function removeCombatant(c: Pick<Combatant, "id" | "name" | "type">
 
 /** Encerra o combate depois de confirmar (painel Iniciativa e busca Ctrl+K). */
 export async function confirmEndCombat() {
-  const ok = await confirmAction({ title: t("init.endTitle"), message: t("init.endMessage"), confirmLabel: t("init.end") });
+  const { state } = useApp.getState();
+  const active = state ? stillActive(state) : [];
+  const message = [t("init.endMessage"), ...(active.length ? [t("init.endActive"), ...active] : [])].join(" ");
+  const ok = await confirmAction({ title: t("init.endTitle"), message, confirmLabel: t("init.end") });
   if (ok) void act("combat:end", {});
 }
 

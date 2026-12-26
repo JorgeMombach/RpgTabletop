@@ -4,7 +4,9 @@ import { act } from "./actions";
 import { rollerName } from "./format";
 import { logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
+import { noticeHeal } from "./healNotice";
 import { toast } from "./notify";
+import { flashPanel } from "./components/Panel";
 import { IS_LOG_WINDOW } from "./logWindow";
 import { PING_MS, useApp, type AppStore } from "./store";
 import { createHeldChanges } from "./heldChanges";
@@ -147,6 +149,17 @@ socket.on("state:full", (incoming) => {
   // Avisos da mesa (ex.: condição que acabou) viram toast, mas só os novos: ao entrar, o log antigo não se repete.
   // Na janela do log, não: a janela principal já avisa.
   if (!previous || IS_LOG_WINDOW) return;
+  // Pedido de rolagem que acabou de chegar (B-84): com a coluna rolada até o log, o quadro no painel não se via.
+  const { request } = state.battle.rolls;
+  if (request && !previous.battle.rolls.request && request.playerIds.includes(state.self.id))
+    toast(
+      {
+        kind: "info",
+        text: t("dice.requested", { label: request.label }),
+        action: { label: t("dice.requestedGo"), onward: true, run: () => flashPanel("dice") },
+      },
+      20_000,
+    );
   const seen = new Set(previous.log.map((e) => e.id));
   const gm = state.self.role === "gm";
   for (const e of state.log) {
@@ -158,6 +171,7 @@ socket.on("state:full", (incoming) => {
       if (forMe && e.authorId !== state.self.id) toast({ kind: "info", text: t("chat.whisperToast", { name: rollerName(e), text: e.text }) }, 10_000);
       continue;
     }
+    if (e.kind === "heal") noticeHeal(state, e);
     if (!e.system) continue;
     // Jogador substituiu a ficha pelo arquivo (Fase 4): o mestre pode voltar a anterior.
     const id = e.textParams?.id;

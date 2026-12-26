@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Button, Group, NumberInput, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconArrowBigUpLine, IconX } from "@tabler/icons-react";
+import { IconArrowBackUp, IconArrowBigUpLine, IconX } from "@tabler/icons-react";
 import type { Combatant } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
@@ -167,6 +167,11 @@ export function HpControl({ c }: { c: Combatant }) {
             <Button variant="default" onClick={setTemp} disabled={!value}>
               {t("hp.temp")}
             </Button>
+          </Tooltip>
+          <Tooltip label={t("hp.undo")}>
+            <ActionIcon variant="default" size="input-sm" onClick={() => void act("hp:undo", { id: c.id })} aria-label={t("hp.undo")}>
+              <IconArrowBackUp size={16} />
+            </ActionIcon>
           </Tooltip>
           <Button variant="default" onClick={() => act("hp:full", { id: c.id })} disabled={c.hp === c.hpMax}>
             {t("hp.full")}

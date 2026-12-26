@@ -123,6 +123,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Cenas e mapa: feito** (2026-12-26). `BattleMap` enquadra ao entrar e a cada troca de cena, para todos; sem imagem e sem moldura, pelo que está posto (`sceneContent` em `fitView.ts`). *Levar o grupo* vive no store (`bringParty`) e quem aplica é `switchScene`. A peça escolhida fica por último na camada para o arrasto ser dela; o clique ainda escolhe a de cima (`pickAt`). As frestas das tábuas viram o tom médio de longe (`seamDetail` em `floorShader.ts`), sem mudar a partir de ~30 px por casa. O teste de desempenho em cena sem moldura passa a medir com o mapa enquadrado: não comparar com medições antigas dessas cenas.
   - **Efeitos e jogador: feito** (2026-12-26). `effectShown` em `view.ts`: o próprio efeito chega sempre (até desligado) e o dos outros por qualquer casa vista; o que anda com quem o jogador não vê segue só pelo centro, para a borda não entregar o lugar. Esc do mapa passa por `escapesMap` (`Shortcuts.tsx`), que respeita janela e lista abertas; caixa de marcar não conta mais como campo de texto. Teste em `effect-sight.test.ts`.
   - **Telas, sessão, tutorial e gerador: feito** (2026-12-26), e com isso a lista de bugs acabou. Trilha com cena de exemplo fica no `localStorage` e volta no mesmo passo ao recarregar (`resumeTrail`). A dica do botão clicado some até o mouse sair dele (`tipGuard.ts`). Salvar no Chrome e no Edge usa o *Salvar como* do navegador, que avisa se foi cancelado; nos outros continua o download. Gerador: a cama é desenhada deitada e era posta como se estivesse em pé (`turn: 90` em `furniture.ts`); ela conta como comprida no `placement.ts`; barril, caixote e saco ficam inteiros fora da parede; móvel alto na parede de cima da taverna desce um pouco. **Cenas geradas de novo com a mesma semente saem com a mobília diferente**; paredes, luzes e chão da masmorra continuam iguais (conferido com 18 sementes).
+  - **Fluxos da luta: feito** (2026-12-26). `roll:apply` vale também para dano; `hp:undo` devolve a última mudança de vida (com a fase do chefe) só se nada mexeu nela depois. Avisos de cura em `healNotice.ts`. *Armas dos abatidos* no baú copia os ataques dos mobs a 0 (mordida e garra vêm junto, para o mestre tirar).
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -197,9 +198,9 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] O texto do baú manda à aba *Mesa*, mas em *Jogar* as tabelas ficam em *Cena* (sessão inteira 9).
     - [x] O diário vazio diz "Nada encontrado." (sessão inteira 9).
   - **Fluxos confusos** (alimentam a B-71)
-    - [ ] Escolher a arma na lista já rola o ataque, antes de mirar (combate, fluxo 1).
-    - [ ] Aplicar uma cura rolada: o botão fica no log, fora da tela; com poção é igual, e ao curar um amigo ninguém avisa que falta aplicar (combate, fluxo 2; fichas, fluxo 1; jogador, fluxo 1).
-    - [ ] *Rolar como* segue o selecionado, não quem está na vez; é decisão da SPEC, mas confundiu (combate, fluxo 3).
+    - [x] Escolher a arma na lista já rola o ataque, antes de mirar (combate, fluxo 1).
+    - [x] Aplicar uma cura rolada: o botão fica no log, fora da tela; com poção é igual, e ao curar um amigo ninguém avisa que falta aplicar (combate, fluxo 2; fichas, fluxo 1; jogador, fluxo 1).
+    - [x] *Rolar como* segue o selecionado, não quem está na vez; é decisão da SPEC, mas confundiu (combate, fluxo 3).
     - [ ] O jogador não percebe que foi atacado, porque a rolagem do mestre nasce oculta; é decisão da SPEC (combate, fluxo 4).
     - [ ] Convidar sem endereço detectado: só há o link **de mestre** para copiar, e o tutorial empurra a mandá-lo (primeira sessão, fluxo 2).
     - [ ] Mestre achar como convidar: fica em *Preparar* > *Mesa*, no fim da coluna (primeira sessão, fluxo 1).
@@ -228,21 +229,21 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Mirar e atacar no celular: 7 toques, sem mostrar no mapa quem virou alvo (jogador, fluxo 2).
     - [ ] Tentar andar fora da vez não dá explicação: o arrasto só move o mapa (jogador, fluxo 3).
     - [ ] O log fica no fim da coluna, abaixo dos dados (jogador, fluxo 4).
-    - [ ] Invocações: um dado de iniciativa por criatura, sem *rolar todos* (jogador, fluxo 5).
+    - [x] Invocações: um dado de iniciativa por criatura, sem *rolar todos* (jogador, fluxo 5).
     - [ ] No celular, o nome de quem está na vez é cortado pelos ícones (jogador, fluxo 6).
     - [ ] *Salvar* e o selo "Não salvo" só existem em *Preparar* > *Mesa*; jogando, nada lembra (salvar, fluxo 1).
     - [ ] Ao recarregar, o personagem do jogador não volta selecionado, e mira e bônus somem (salvar, fluxo 4).
-    - [ ] Limpar os corpos: dois cliques por corpo, e a busca não acha "corpo" nem "abatido" (sessão inteira, fluxo 1).
+    - [x] Limpar os corpos: dois cliques por corpo, e a busca não acha "corpo" nem "abatido" (sessão inteira, fluxo 1).
     - [ ] Gerar ou abrir cena no meio do jogo: procura-se em *Jogar* > *Cena*, mas fica em *Preparar* (sessão inteira, fluxo 3).
     - [ ] Não há tipo "Vila" no gerador; é "Cidade pequena" (sessão inteira, fluxo 4).
   - **Melhorias**
-    - [ ] Pular inimigo abatido na ordem da iniciativa e remover todos os abatidos de uma vez (combate, sessão inteira).
-    - [ ] *Aplicar* também para dano com alvo, como já existe na cura (combate, sessão inteira).
-    - [ ] Desfazer a última mudança de vida (combate).
-    - [ ] Pedido de rolagem mais visível para o jogador (combate).
-    - [ ] Cores iniciais diferentes para cada personagem (combate, primeira sessão, jogador, sessão inteira).
-    - [ ] Avisar quando o app corrige um valor digitado (combate).
-    - [ ] Mostrar o ataque no cartão do bestiário (combate).
+    - [x] Pular inimigo abatido na ordem da iniciativa e remover todos os abatidos de uma vez (combate, sessão inteira).
+    - [x] *Aplicar* também para dano com alvo, como já existe na cura (combate, sessão inteira).
+    - [x] Desfazer a última mudança de vida (combate).
+    - [x] Pedido de rolagem mais visível para o jogador (combate).
+    - [x] Cores iniciais diferentes para cada personagem (combate, primeira sessão, jogador, sessão inteira).
+    - [x] Avisar quando o app corrige um valor digitado (combate).
+    - [x] Mostrar o ataque no cartão do bestiário (combate).
     - [ ] Ctrl+K achar "chat", "sussurro", "idioma" e "regras" (primeira sessão).
     - [ ] Oferecer a trilha seguinte ao terminar *Criar o personagem* (primeira sessão).
     - [ ] Textos: "1 foram para a lista Mobs"; "use só o grid" e "Aguardando o mestre montar o campo" com a cena já pronta; "regras da mesa" na dica do jogador; "offline" quando o mestre sai (primeira sessão, mapa, gerados).
@@ -255,8 +256,8 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Lembrar ao criar o personagem que os ataques ficam na ficha; marcar no chat que escolher alguém é sussurro (jogador).
     - [ ] Salvar: dizer o nome do arquivo, manter "Salvo às" depois de recarregar e citar no texto diário, névoa e outras cenas (salvar).
     - [ ] Guardar rascunho do diário e do formulário de personagem ao recarregar (salvar).
-    - [ ] Ao encerrar a luta, mostrar o que continua ativo: condições, concentração, efeitos e invocações (sessão inteira).
-    - [ ] Montar o baú a partir dos inimigos derrotados (sessão inteira).
+    - [x] Ao encerrar a luta, mostrar o que continua ativo: condições, concentração, efeitos e invocações (sessão inteira).
+    - [x] Montar o baú a partir dos inimigos derrotados (sessão inteira).
     - [ ] Avisar que trocar o tipo de grid não tem volta, e usar a mesma cor nos botões que apagam (mapa).
     - [ ] Miniaturas de móveis escuros mais claras; botões da janela do baú parados no lugar (mapa).
   - **Regras para o dono decidir**

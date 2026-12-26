@@ -15,12 +15,13 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconArrowBackUp, IconDice5, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Shape } from "react-konva";
-import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type Coin, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
+import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type Coin, type Combatant, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
 import { localizeError, useT, type MessageKey } from "../i18n";
 import { useQuestionOpen } from "../confirm";
+import { isDown } from "../format";
 import { useApp } from "../store";
 import { chestForms } from "../unsavedForms";
 import { leaveForms, UnsavedFormsContext, useUnsaved } from "../useUnsaved";
@@ -265,6 +266,18 @@ export function ChestEditor({ chests }: { chests: MapChest[] }) {
   );
 }
 
+/** Os ataques dos abatidos como armas do baú (B-84), os iguais somados numa linha só. */
+function weaponsOf(fallen: readonly Pick<Combatant, "attacks">[]): Row[] {
+  const byKey = new Map<string, Extract<Row, { kind: "weapon" | "item" }>>();
+  for (const { name, bonus, damage } of fallen.flatMap((mob) => mob.attacks ?? [])) {
+    const key = [name, bonus, damage].join("|");
+    const same = byKey.get(key);
+    if (same) same.qty = Number(same.qty) + 1;
+    else byKey.set(key, { kind: "weapon", name, qty: 1, note: "", bonus: bonus ?? "", damage: damage ?? "" });
+  }
+  return [...byKey.values()];
+}
+
 function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolean) => void }) {
   const t = useT();
   const [name, setName] = useState(chest.name);
@@ -276,6 +289,8 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
   useUnsaved({ name, style, locked, hidden, rows });
   const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? ({ ...r, ...patch } as Row) : r)));
   const hasCoins = rows.some((r) => r.kind === "coins");
+  const mobs = useApp((s) => s.state?.battle.mobs);
+  const fallenWeapons = useMemo(() => weaponsOf((mobs ?? []).filter(isDown)), [mobs]);
 
   async function save() {
     setBusy(true);
@@ -331,6 +346,19 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
           >
             {t("chests.addWeapon")}
           </Button>
+          {fallenWeapons.length > 0 && (
+            <Tooltip label={t("chests.fromFallenTip")} multiline w={260}>
+              <Button
+                size="compact-sm"
+                variant="default"
+                leftSection={<IconPlus size={14} />}
+                disabled={rows.length >= LIMITS.loot}
+                onClick={() => setRows((current) => [...current, ...fallenWeapons].slice(0, LIMITS.loot))}
+              >
+                {t("chests.fromFallen")}
+              </Button>
+            </Tooltip>
+          )}
         </MGroup>
       </MGroup>
       {rows.length === 0 && (

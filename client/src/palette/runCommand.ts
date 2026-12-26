@@ -1,6 +1,6 @@
 import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type JournalEntry, type WeatherId } from "@rpg/shared";
 import { act } from "../actions";
-import { confirmEndCombat, confirmRerollAll, removeCombatant, switchScene } from "../commands";
+import { confirmEndCombat, confirmRerollAll, removeCombatant, removeFallen, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
@@ -12,7 +12,7 @@ import { openWorldMap } from "../components/worldMapStore";
 import { openJournal } from "../components/JournalWindow";
 import { openSettings } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
-import { allCombatants, currentGroup } from "../format";
+import { allCombatants, currentGroup, isDown } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
@@ -148,6 +148,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "combat.end": { when: inCombat, run: () => void confirmEndCombat() },
   "combat.reroll": { when: inCombat, run: () => void confirmRerollAll(false) },
   "combat.rollMobs": { when: (ctx) => !inCombat(ctx), run: () => void act("init:rollMobs", {}) },
+  "combat.clearFallen": { when: ({ state }) => state.battle.mobs.some(isDown), run: () => void removeFallen() },
   "combat.pass": {
     when: ({ state, gm }) => !gm && currentGroup(state).some((combatant) => combatant.ownerId === state.self.id),
     run: () => void act("combat:pass", {}),

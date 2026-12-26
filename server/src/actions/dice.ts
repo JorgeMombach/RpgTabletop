@@ -243,18 +243,19 @@ const rollHandlers: HandlerMap = {
     else entry.outcome = outcome;
   },
 
-  // B-67: soma a cura rolada na vida de um alvo da linha. Só quem edita o alvo (dono ou mestre), uma vez por alvo;
+  // B-67: soma a cura rolada na vida de um alvo da linha (e tira o dano, B-84). Só quem edita o alvo (dono ou mestre), uma vez por alvo;
   // a vida trava no máximo (`changeHp`). Rolagem secreta: só o mestre, que é quem sabe o total.
   "roll:apply": (store, player, payload) => {
     const logId = requireString(payload?.logId, "Log");
     const targetId = requireString(payload?.targetId, "Combatente");
     const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
-    if (entry.kind !== "heal" || !entry.roll) fail("Só dá para aplicar uma cura.");
+    if ((entry.kind !== "heal" && entry.kind !== "damage") || !entry.roll) fail("Só dá para aplicar cura ou dano.");
     if (entry.secret && player.role !== "gm") fail("Rolagem secreta: só o mestre aplica.");
-    if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa cura.");
-    if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa cura.", { name: byId(store, targetId)?.name ?? "?" });
+    if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa rolagem.");
+    if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa rolagem.", { name: byId(store, targetId)?.name ?? "?" });
     const target = editable(store, player, targetId);
-    changeHp(store, target, entry.roll.total);
+    const total = Math.max(0, entry.roll.total);
+    changeHp(store, target, entry.kind === "damage" ? -total : total);
     (entry.applied ??= []).push(targetId);
   },
 

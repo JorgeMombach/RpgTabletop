@@ -6,8 +6,22 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- *Aplicar* no log também para dano com alvo: tira o total da vida, uma vez por alvo.
+- Botão para desfazer a última mudança de vida.
+- *Remover abatidos* na Iniciativa e na busca Ctrl+K, com um *Desfazer* só.
+- Jogador com invocações rola todas as iniciativas num clique.
+- Baú: *Armas dos abatidos* preenche com os ataques dos mobs derrotados.
+- Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
 ### Alterado
 
+- Cura rolada avisa na tela, com o botão *Aplicar*; quem cura outra pessoa fica sabendo que falta ela aplicar.
+- Pedido de rolagem aparece também como aviso, com atalho para os dados.
+- O painel *Dados* diz de quem é a vez quando você está rolando como outro, e a lista de ataques avisa que escolher já rola.
+- Personagem, mob e NPC novos nascem com uma cor que ninguém está usando.
+- Valor fora do limite de um campo numérico avisa que foi ajustado.
+- O cartão do bestiário mostra os ataques e se a criatura tem fases.
 - **Excluir um personagem avisa a mesa e fica no log**, com quem estava invocado; a confirmação também cita as invocações.
 - **O mapa se enquadra sozinho** ao entrar na mesa e a cada troca de cena, para o mestre e os jogadores. *Ajustar* também funciona em cena feita só com o grid.
 - ***Levar o grupo ao abrir* vale para qualquer cena**, também a recém-gerada, e continua marcado ao sair de *Preparar*.

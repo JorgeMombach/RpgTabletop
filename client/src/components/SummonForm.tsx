@@ -61,6 +61,8 @@ export function SummonForm({ summoner, templates, onClose }: { summoner: Combata
             <Group gap="sm" grow align="flex-start">
               <NumberInput
                 label={t("summon.qty")}
+                placeholder={t("summon.qtyMax", { n: LIMITS.qty.max })}
+                description={t("summon.qtyMax", { n: LIMITS.qty.max })}
                 min={LIMITS.qty.min}
                 max={LIMITS.qty.max}
                 allowDecimal={false}

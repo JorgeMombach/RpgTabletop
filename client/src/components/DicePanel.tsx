@@ -121,7 +121,9 @@ function QuickPick({
   blocked,
   onPick,
   allRoll = false,
+  hint,
 }: {
+  /** Linha abaixo do nome do campo. */ hint?: string;
   label: string;
   placeholder: string;
   icon: ReactNode;
@@ -137,6 +139,7 @@ function QuickPick({
     <Select
       label={label}
       placeholder={placeholder}
+      description={hint}
       leftSection={icon}
       searchable
       // Digitou parte do nome: a primeira que bate já fica marcada e o Enter escolhe.
@@ -243,6 +246,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   // "Rolar como" (E26): o combatente selecionado do lado do mestre; senão, o da vez; senão, Mestre.
   const defaultAs = side.find((c) => c.id === selectedId)?.id ?? (current && side.some((c) => c.id === current.id) ? current.id : AS_MASTER);
   const asId = asChoice && asChoice.key === asKey && (asChoice.id === AS_MASTER || side.some((c) => c.id === asChoice.id)) ? asChoice.id : defaultAs;
+
+  // O selecionado ganha de quem está na vez (E26); como confundia, o painel diz de quem é a vez e troca num clique (B-84).
+  const turnOf = current && current.id !== asId && side.some((c) => c.id === current.id) ? current : undefined;
 
   // Trava por turno: o servidor também recusa; aqui só desabilita e explica.
   const me = state.self.id;
@@ -519,6 +525,17 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         </Tooltip>
       )}
 
+      {gm && turnOf && (
+        <Group gap="xs" wrap="nowrap" justify="space-between">
+          <Text size="xs" c="dimmed" truncate title={turnOf.name}>
+            {t("dice.asTurn", { name: turnOf.name })}
+          </Text>
+          <Button size="compact-xs" variant="default" style={{ flex: "none", maxWidth: "60%" }} onClick={() => setAsChoice({ key: asKey, id: turnOf.id })}>
+            {t("dice.asTurnUse", { name: turnOf.name })}
+          </Button>
+        </Group>
+      )}
+
       {!gm && combat.active && <TurnLock state={state} myTurn={myTurn} requested={requested} reactionOpen={reactionOpen} reactionUsed={reactionUsed} />}
       {!gm && !combat.active && outside !== "free" && <OutsideLock state={state} requested={requested} />}
       {gm && !combat.active && <OutsideControl mode={outside} />}
@@ -534,6 +551,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           label={t("dice.quickAttacks", { name: who.name })}
           placeholder={t("dice.pickAttack")}
           icon={<IconSword size={14} />}
+          hint={t("dice.pickRolls")}
           items={quick}
           blocked={blocked}
           onPick={(a) => void quickAttack(a, false)}

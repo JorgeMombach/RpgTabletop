@@ -30,8 +30,9 @@ import {
   type Size,
 } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { fmtMod } from "../format";
+import { allCombatants, fmtMod } from "../format";
 import { useT } from "../i18n";
+import { useApp } from "../store";
 import { useUnsaved } from "../useUnsaved";
 import { Abbr } from "./Abbr";
 import { AvatarPicker } from "./AvatarPicker";
@@ -59,6 +60,13 @@ interface Props {
   extra?: ReactNode;
   onSubmit: (values: FormValues) => Promise<boolean>;
   onCancel?: () => void;
+}
+
+/** Primeira cor da paleta que ninguém na mesa usa (B-84): dois personagens novos nasciam iguais. */
+function freeColor(palette: string[]): string {
+  const { state } = useApp.getState();
+  const used = new Set(state ? allCombatants(state).map((c) => c.color) : []);
+  return palette.find((option) => !used.has(option)) ?? palette[used.size % palette.length];
 }
 
 type ScoreInputs = Record<Ability, string | number>;
@@ -93,7 +101,7 @@ export function CombatantForm({
   const [initFollowsDex, setInitFollowsDex] = useState(() => initial?.abilities?.dex === undefined || abilityMod(initial.abilities.dex) === initial.dexMod);
   const [showAbilities, setShowAbilities] = useState(() => !!initial?.abilities && Object.keys(initial.abilities).length > 0);
   const [size, setSize] = useState<Size>(initial?.size ?? "medium");
-  const [color, setColor] = useState(initial?.color ?? palette[0]);
+  const [color, setColor] = useState(() => initial?.color ?? freeColor(palette));
   // Notas do mestre: no template são `notes`; num combatente, `gmNotes` (o form manda as duas e cada ação usa a sua).
   const [notes, setNotes] = useState(initial?.notes ?? initial?.gmNotes ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -149,6 +157,7 @@ export function CombatantForm({
       setScores(emptyScores());
       setInitFollowsDex(true);
       setSize("medium");
+      setColor(freeColor([...palette.filter((option) => option !== color), color]));
       setNotes("");
       setAvatar(null);
       setAvatarChanged(false);

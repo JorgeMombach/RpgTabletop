@@ -154,6 +154,7 @@ export const COMMANDS = [
   { id: "combat.end", label: "init.end", group: "combat", gm: true, covers: ["combat:end"] },
   { id: "combat.reroll", label: "init.reroll", group: "combat", gm: true, covers: ["init:rerollAll"] },
   { id: "combat.rollMobs", label: "init.rollMobs", group: "combat", gm: true, covers: ["init:rollMobs"] },
+  { id: "combat.clearFallen", label: "cmd.clearFallen", group: "combat", gm: true, covers: ["mob:remove"] },
   { id: "combat.pass", label: "turn.pass", group: "combat", covers: ["combat:pass"] },
 
   // Geral.
@@ -249,6 +250,7 @@ export const COMMANDS = [
       "hp:change",
       "hp:set",
       "hp:full",
+      "hp:undo",
       "hp:temp",
       "condition:add",
       "condition:remove",
@@ -335,7 +337,7 @@ export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
   "chat:send": "Escrever a mensagem no campo do chat.",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
-  "roll:apply": "Aplicar na linha do log, da cura que acabou de sair (B-67).",
+  "roll:apply": "Aplicar na linha do log, da cura ou do dano que acabou de sair (B-67).",
   "loot:want": "Janela do baú aberto, que aparece sozinha para todos.",
   "loot:take": "Janela do baú aberto, que aparece sozinha para todos.",
   "loot:give": "Janela do baú aberto, que aparece sozinha para todos.",

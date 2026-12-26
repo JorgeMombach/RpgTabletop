@@ -22,10 +22,11 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Só dá para marcar acerto ou erro num ataque.": ["Hit or miss can only be marked on an attack.", "Solo se puede marcar acierto o fallo en un ataque."],
   "Só quem rolou ou o mestre marca o resultado.": ["Only whoever rolled or the GM can mark the result.", "Solo quien tiró o el máster marca el resultado."],
   // Cura e uso de itens (B-67).
-  "Só dá para aplicar uma cura.": ["Only healing can be applied.", "Solo se puede aplicar una curación."],
+  "Não há mudança de vida para desfazer.": ["There is no HP change to undo.", "No hay cambio de vida que deshacer."],
+  "Só dá para aplicar cura ou dano.": ["Only healing or damage can be applied.", "Solo se puede aplicar curación o daño."],
   "Rolagem secreta: só o mestre aplica.": ["Secret roll: only the GM applies it.", "Tirada secreta: solo el máster la aplica."],
-  "Esse combatente não foi alvo dessa cura.": ["That combatant was not a target of this healing.", "Ese combatiente no fue objetivo de esta curación."],
-  "{name} já recebeu essa cura.": ["{name} already received this healing.", "{name} ya recibió esta curación."],
+  "Esse combatente não foi alvo dessa rolagem.": ["That combatant was not a target of this roll.", "Ese combatiente no fue objetivo de esta tirada."],
+  "{name} já recebeu essa rolagem.": ["{name} already received this roll.", "{name} ya recibió esta tirada."],
   "Esse item não cura: dê a ele um dado de cura e o efeito Cura.": [
     "That item does not heal: give it a healing roll and the Healing effect.",
     "Ese objeto no cura: dale un dado de curación y el efecto Curación.",
