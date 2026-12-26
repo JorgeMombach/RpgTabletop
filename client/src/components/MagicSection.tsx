@@ -7,12 +7,12 @@ import { settleEdit, spellFieldsOf, type SpellFields } from "../editMerge";
 import { t as tr, useT } from "../i18n";
 import { useUnsaved } from "../useUnsaved";
 import { AimButton } from "./AimButton";
+import { AttackRollButton } from "./AttackRollButton";
 import { DamageRollButton } from "./DamageRollButton";
 import { askSpellConflicts, combatantNow } from "./EditConflict";
 import { ElementSelect } from "./ElementSelect";
 import { RestButton } from "./RestButton";
 import { Abbr } from "./Abbr";
-import { fmtMod } from "../format";
 
 /** "Truque", "1º", "2º"… no idioma de quem lê. */
 const ordinal = (l: number) => (l === 0 ? tr("magic.cantrip") : tr("magic.level", { n: l }));
@@ -321,11 +321,7 @@ function SpellRow({ c, s, editable, showLevel, onEdit }: { c: Combatant; s: Spel
           </Text>
         )}
       </div>
-      {s.bonus !== undefined && (
-        <Text size="xs" c="dimmed" pt={2} style={{ flex: "none" }}>
-          <Abbr title={t("magic.bonusLabel")}>{fmtMod(s.bonus)}</Abbr>
-        </Text>
-      )}
+      {s.bonus !== undefined && <AttackRollButton c={c} name={s.name} bonus={s.bonus} disabled={!editable} element={s.element} spell />}
       {s.damage && <DamageRollButton c={c} name={s.name} expr={s.damage} disabled={!editable} element={s.element} spell />}
       {editable && (
         <>

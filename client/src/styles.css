@@ -945,6 +945,11 @@ abbr.abbr {
   background: rgb(31 27 37 / 0.94) !important;
 }
 
+/* A placa deixa passar o clique para o mapa; o botão dela, não: *Cancelar* movia o grupo para trás dele (B-84). */
+.map-hint button {
+  pointer-events: auto;
+}
+
 /* Lembrete de escuridão: tem botão de fechar, então recebe cliques. */
 .map-hint.dark-reminder {
   pointer-events: auto;
@@ -3203,6 +3208,8 @@ button[data-disabled] > .ability-cell {
 
 /* Resultado da disputa: pergaminho, como as dicas. */
 .loot-results {
+  padding: 8px;
+  border-radius: var(--mantine-radius-sm);
   background: linear-gradient(#f1e6d0, #e2d2b0);
   color: #2b1f12;
   border: 1px solid #8a6a3e;

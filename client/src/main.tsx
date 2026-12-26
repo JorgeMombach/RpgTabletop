@@ -17,6 +17,7 @@ import "./styles.css";
 // antes de qualquer palco do Konva: camada que não escuta o mouse não refaz o canvas de clique (B-63)
 import "./map/konvaHit";
 import { cssVariablesResolver, theme } from "./theme";
+import { installIntegerFields } from "./integerFields";
 import { installGlCounters } from "./bench/glCounters";
 
 /** Botões das confirmações (confirmAction) no idioma atual. */
@@ -41,6 +42,8 @@ if (import.meta.env.DEV) {
     window.rpgDev = dev.devTools;
   });
 }
+
+installIntegerFields();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

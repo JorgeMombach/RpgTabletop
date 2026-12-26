@@ -50,6 +50,19 @@ describe("divisão do loot", () => {
     ]);
   });
 
+  it("moedas: na divisão exata, o dado não decidiu nada e não aparece", () => {
+    const gold: LootEntry = { id: "o", kind: "coins", coins: { gp: 90, sp: 30 } };
+    const { rolls, shares } = resolveLoot(gold, ["lia", "thorin"], () => 7 + Math.floor(Math.random() * 10));
+    assert.deepEqual(rolls, []);
+    assert.deepEqual(
+      shares.map((share) => share.coins),
+      [
+        { gp: 45, sp: 15 },
+        { gp: 45, sp: 15 },
+      ],
+    );
+  });
+
   it("moedas: divididas igual; a sobra vai para o maior d20", () => {
     const ouro: LootEntry = { id: "o", kind: "coins", coins: { gp: 100, sp: 30 } };
     assert.deepEqual(resolveLoot(ouro, ["lia", "kael", "thorin"], queue(5, 18, 11)).shares, [

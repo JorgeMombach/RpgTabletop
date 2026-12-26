@@ -215,7 +215,14 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
             />
             <TagFilter value={tag} onChange={setTag} />
           </Stack>
-          <JournalList groups={groups} selectedId={selected?.id ?? null} gm={gm} seenAt={seenAtOpen} onPick={(id) => void pick(id)} />
+          <JournalList
+            groups={groups}
+            empty={journal.length === 0}
+            selectedId={selected?.id ?? null}
+            gm={gm}
+            seenAt={seenAtOpen}
+            onPick={(id) => void pick(id)}
+          />
         </aside>
         <section className="journal-main">
           {fullScreen && (
@@ -270,12 +277,15 @@ function TagFilter({ value, onChange }: { value: JournalTag | "all"; onChange: (
 /** Lista agrupada por etiqueta; o mestre libera/recolhe pelo olho, o jogador vê a bolinha no que é novo. */
 export function JournalList({
   groups,
+  empty = false,
   selectedId,
   gm,
   seenAt = Infinity,
   onPick,
 }: {
   groups: { tag: JournalTag; entries: JournalEntry[] }[];
+  /** Sem nenhuma entrada (e não uma busca sem resultado). */
+  empty?: boolean;
   selectedId: string | null;
   gm: boolean;
   seenAt?: number;
@@ -285,7 +295,7 @@ export function JournalList({
   if (groups.length === 0)
     return (
       <Text size="sm" c="dimmed" p="sm">
-        {t("journal.noResults")}
+        {t(empty ? "journal.emptyTitle" : "journal.noResults")}
       </Text>
     );
   return (

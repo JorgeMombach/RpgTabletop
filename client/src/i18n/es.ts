@@ -7,6 +7,7 @@ export const es: Partial<Messages> = {
 
   "common.confirm": "Confirmar",
   "common.cancel": "Cancelar",
+  "common.integerOnly": "Solo números enteros: lo que va después de la coma no cuenta.",
   "common.gm": "Máster",
   "common.player": "Jugador",
 
@@ -2158,7 +2159,7 @@ export const es: Partial<Messages> = {
   "chests.rollButton": "Tirar",
   "chests.rollNone": "Ninguna tabla de botín",
   "chests.rollHint": "Entra en la lista de arriba; el cofre solo cambia cuando guardes.",
-  "chests.rollNoneHint": "Crea una tabla de botín en el panel Tablas (pestaña Mesa).",
+  "chests.rollNoneHint": "Crea una tabla de botín en el panel Tablas (pestaña Mesa en Preparar, pestaña Escena en Jugar).",
   "chests.rollFull": "No cupo todo: el cofre lleva como máximo {n} cosas.",
   "clock.title": "Hora del juego",
   "clock.now": "Día {day} · {time}",
@@ -2305,7 +2306,7 @@ export const es: Partial<Messages> = {
   "sheet.rest.short": "Descanso corto",
   "sheet.rest.shortTip": "Recupera los recursos que vuelven con un descanso corto",
   "sheet.rest.long": "Descanso largo",
-  "sheet.rest.longTip": "PG al máximo, todos los espacios de conjuro y todos los recursos; sin PG temporales",
+  "sheet.rest.longTip": "PG al máximo, todos los espacios de conjuro y los recursos, menos los que no vuelven solos; sin PG temporales",
   "rest.shortTitle": "¿Descanso corto para {name}?",
   "rest.longTitle": "¿Descanso largo para {name}?",
   "rest.inCombat": "Descanso solo fuera de combate",

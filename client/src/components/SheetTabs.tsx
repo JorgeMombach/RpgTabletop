@@ -40,6 +40,7 @@ import { doubleDice } from "./DicePanel";
 import { askAttackConflicts, askItemConflicts, askRollConflicts, combatantNow } from "./EditConflict";
 import { DamageRollButton } from "./DamageRollButton";
 import { AimButton } from "./AimButton";
+import { AttackRollButton } from "./AttackRollButton";
 import { ElementSelect } from "./ElementSelect";
 import { aimFields, healAimFields, type AimSource } from "../aim";
 import { toast } from "../notify";
@@ -365,11 +366,6 @@ function ResourceForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
 
 /* ---------- ataques salvos ---------- */
 
-/** "1d20+5". */
-function d20(bonus: number) {
-  return bonus === 0 ? "1d20" : `1d20${bonus > 0 ? "+" : ""}${bonus}`;
-}
-
 function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; gm: boolean }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
@@ -431,18 +427,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
               )}
             </Group>
             <Group gap={6} wrap="nowrap">
-              {a.bonus !== undefined && (
-                <Tooltip label={tip(t("sheet.attacks.rollAttack", { expr: d20(a.bonus) }))}>
-                  <Button
-                    size="compact-sm"
-                    disabled={!editable}
-                    data-disabled={lock.blocked || undefined}
-                    onClick={roll({ expr: d20(a.bonus), kind: "attack", name: a.name }, { name: a.name, element: a.element, spell: false })}
-                  >
-                    {fmtMod(a.bonus)}
-                  </Button>
-                </Tooltip>
-              )}
+              {a.bonus !== undefined && <AttackRollButton c={c} name={a.name} bonus={a.bonus} disabled={!editable} element={a.element} />}
               {a.damage && (
                 <>
                   <Tooltip label={tip(t("sheet.attacks.rollDamage"))}>

@@ -13,6 +13,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- **Vírgula nos campos de número não junta mais os dígitos.** `7,5` de dano tirava 75; agora vale 7, com aviso.
+- ***Cancelar* no aviso do mapa cancela.** O clique atravessava o botão e levava o grupo (ou o token, no celular) para trás dele.
+- **Resultado do baú legível**, e sem o dado quando as moedas dividem certo.
+- **Trocar de idioma muda o painel *Dados* na hora**, e *Cancelar* das confirmações sai no idioma da pessoa.
+- **O acerto da magia na ficha rola**, como o dos ataques. Também: textos do descanso longo, do diário vazio, da tabela de loot e da fórmula de cura errada.
 - **Porta secreta não aparece mais como um buraco na parede.** Para o jogador, a parede é inteira, com o mesmo desenho dos lados: não chove dentro da casa e a luz das tochas não sai por ali.
 - **O log não diz mais o nome de inimigo que o jogador não vê.** Na vez dele, o cabeçalho mostra só a rodada; avisos de condição, fase, efeito e invocação dele vão só para o mestre.
 - **Sessão salva com o efeito de um inimigo já removido abre de novo.** Antes, o arquivo era recusado ("conjurador de efeito não existe"); os que já foram salvos assim também voltam a abrir.

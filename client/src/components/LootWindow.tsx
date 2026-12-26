@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Modal, NumberInput, Paper, Popover, Progress, Select, Stack, Text, Tooltip } from "@mantine/core";
+import { Badge, Button, Group, Modal, NumberInput, Popover, Progress, Select, Stack, Text, Tooltip } from "@mantine/core";
 import { IconCheck, IconCoins, IconFlask, IconGift, IconSword } from "@tabler/icons-react";
 import { COINS, LIMITS, type ClientState, type Coins, type LootEntry, type MapChest } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
@@ -108,7 +108,8 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
       )}
 
       {results && results.lines.length > 0 && (
-        <Paper className="loot-results" p="xs">
+        // `div`, não `Paper`: o tema dá fundo escuro a todo `Paper`, e o texto escuro do pergaminho sumia nele.
+        <div className="loot-results">
           <Text className="loot-results-title">{t("loot.results")}</Text>
           {results.lines.map((l) => (
             <Text key={l.lootId} size="sm">
@@ -128,7 +129,7 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
               {l.gave.map((g) => (g.coins ? `${g.who} ${coinsText(g.coins, t)}` : g.qty > 1 ? `${g.who} ${g.qty}` : g.who)).join(", ")}
             </Text>
           ))}
-        </Paper>
+        </div>
       )}
 
       <Stack gap={6}>

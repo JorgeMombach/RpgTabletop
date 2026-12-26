@@ -7,6 +7,7 @@ export const en: Partial<Messages> = {
 
   "common.confirm": "Confirm",
   "common.cancel": "Cancel",
+  "common.integerOnly": "Whole numbers only: anything after the decimal point is ignored.",
   "common.gm": "Game Master",
   "common.player": "Player",
 
@@ -2147,7 +2148,7 @@ export const en: Partial<Messages> = {
   "chests.rollButton": "Roll",
   "chests.rollNone": "No loot tables",
   "chests.rollHint": "Goes into the list above; the chest only changes when you save.",
-  "chests.rollNoneHint": "Create a loot table in the Tables panel (Table tab).",
+  "chests.rollNoneHint": "Create a loot table in the Tables panel (Table tab in Prepare, Scene tab in Play).",
   "chests.rollFull": "Not everything fit: a chest holds at most {n} things.",
   "clock.title": "Game time",
   "clock.now": "Day {day} · {time}",
@@ -2293,7 +2294,7 @@ export const en: Partial<Messages> = {
   "sheet.rest.short": "Short rest",
   "sheet.rest.shortTip": "Recovers the resources that come back on a short rest",
   "sheet.rest.long": "Long rest",
-  "sheet.rest.longTip": "Full HP, all spell slots and all resources back; no temporary hit points",
+  "sheet.rest.longTip": "Full HP, all spell slots and resources back, except those that don't come back on their own; no temporary hit points",
   "rest.shortTitle": "Short rest for {name}?",
   "rest.longTitle": "Long rest for {name}?",
   "rest.inCombat": "Rest only outside combat",

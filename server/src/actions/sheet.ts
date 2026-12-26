@@ -41,10 +41,10 @@ function removeFrom(c: Combatant, key: "resources" | "attacks" | "inventory" | "
   else delete c[key];
 }
 
-/** Expressão de dano: só o formato (o dado é rolado pelo servidor na hora de rolar). */
+/** Expressão de dano ou cura: só o formato (o dado é rolado pelo servidor na hora de rolar). */
 export function damageOf(raw: unknown): string | undefined {
   const s = optLine(raw, LIMITS.dice.exprLength);
-  if (s && !/^[\d\sdD+\-%]+$/.test(s)) fail("Dano inválido: use algo como 1d8+3.");
+  if (s && !/^[\d\sdD+\-%]+$/.test(s)) fail("Dados inválidos: use algo como 1d8+3.");
   return s;
 }
 

@@ -31,6 +31,7 @@ function rank(ids: string[], d20: () => number, last: Map<string, number>): stri
 /**
  * Divisão de uma entrada do baú entre quem quis (docs/design/baus.md, seção 3).
  * Um só: leva tudo, sem rolar. Vários: d20; pilha em rodízio pela ordem; moedas divididas igual, a sobra para o maior.
+ * Divisão exata de moedas: o dado não decidiu nada e não aparece.
  */
 export function resolveLoot(entry: LootEntry, wanters: string[], d20: () => number): LootResolution {
   if (wanters.length === 0) return { rolls: [], shares: [] };
@@ -49,7 +50,8 @@ export function resolveLoot(entry: LootEntry, wanters: string[], d20: () => numb
       }
       return { id, qty: 0, coins };
     });
-    return { rolls, shares: shares.filter((s) => Object.keys(s.coins!).length > 0) };
+    const exact = COINS.every((k) => (entry.coins[k] ?? 0) % n === 0);
+    return { rolls: exact ? [] : rolls, shares: shares.filter((s) => Object.keys(s.coins!).length > 0) };
   }
 
   const qty = new Map<string, number>();

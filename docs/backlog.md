@@ -118,6 +118,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     3. Terreno sem névoa: **feita**. O chão chega em mensagens antes do estado, que traz a névoa; no client, o chão inteiro de outra cena espera o estado (`heldChanges.ts`, `changeGround` em `session.ts`). Vale também para a imagem do mapa. Teste em `held-changes.test.ts`.
     4. Cena gerada: **feita**. Campo `fog` em `scene:generate` (sem ele, como a IA cria, nasce sem névoa) e *Criar sem abrir* em `SceneGenDialog.tsx`.
     5. "anda com ?": **feita**. O jogador recebe o efeito de quem ele não vê como do ambiente (`effectFor` em `view.ts`: sem conjurador, concentração nem vínculo). Remover quem segura solta o efeito (`releaseFollowers`), e o *Desfazer* prende de novo. No caminho: a sessão salva com efeito de quem já saiu era recusada ao abrir; agora abre. Teste em `effect-follow.test.ts`.
+  - **Correções curtas: feitas** (2026-12-26). Campo numérico: a regra da vírgula é global (`integerFields.ts`; todos os `NumberInput` do app são de inteiros, e um com decimal precisaria ficar de fora). `useT` devolve uma função por idioma, para `useMemo` com `t` refazer. Quadro claro não pode ser `Paper`: o tema põe fundo escuro.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -151,19 +152,19 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] A janela do baú fecha e descarta o item digitado, sem perguntar (salvar 4).
     - [ ] No navegador, cancelar o "salvar como" ainda mostra "Sessão salva" e apaga o "Não salvo"; visto só no código (salvar, dúvida).
     - [x] O aviso de apagar cena não diz que não tem volta, nem cita NPCs, efeitos e clima (salvar 6).
-    - [ ] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).
+    - [x] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).
     - [x] Cena gerada abre para todos na hora e sem névoa: os jogadores veem a planta inteira até o mestre agir, e não há como criar sem abrir (gerados, fluxo 3; sessão inteira 2).
     - [ ] Botões mudam de lugar quando outra pessoa age, e o clique cai em outra coisa, como a lixeira do vizinho (sessão inteira 3).
     - [ ] *Levar o grupo ao abrir* não vale para a cena recém-gerada, e se desmarca ao sair de *Preparar* (sessão inteira 4).
     - [ ] *Rolar mobs em campo* dá iniciativa a inimigo abatido (sessão inteira 5).
-    - [ ] O resultado do baú é ilegível: texto escuro em fundo escuro (sessão inteira 6).
+    - [x] O resultado do baú é ilegível: texto escuro em fundo escuro (sessão inteira 6).
     - [ ] O bônus de ataque sobra de uma criatura para outra, até na luta seguinte (sessão inteira 7).
     - [ ] O jogador da vez não recebe o *Pedir rolagem*, e a rolagem dele não conta (combate 1).
     - [ ] Remover ou ocultar o último da ordem, na vez dele, não vira a rodada; quem recebe a vez não desconta a condição (combate 2).
-    - [ ] A vírgula some nos campos numéricos: `7,5` de dano tira 75 (combate 3).
+    - [x] A vírgula some nos campos numéricos: `7,5` de dano tira 75 (combate 3).
     - [ ] Recarregar no meio de um tutorial prende a mesa na cena "Tutorial" e deixa cena e "Herói" sobrando (primeira sessão 1).
     - [ ] *Pôr no mapa* do catálogo só manda para a lista *Mobs* (primeira sessão 2).
-    - [ ] Trocar o idioma deixa o painel *Dados* no idioma antigo até recarregar (primeira sessão 3).
+    - [x] Trocar o idioma deixa o painel *Dados* no idioma antigo até recarregar (primeira sessão 3).
     - [ ] *Pedir rolagem* a todos espera quem está offline e não fecha (primeira sessão 4).
     - [ ] Mudar as rolagens fora de combate não avisa a mesa, embora a tela diga que avisa (primeira sessão 5).
     - [ ] O chat apaga o que se digita enquanto a mensagem anterior ainda vai (primeira sessão 6).
@@ -174,13 +175,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Janela de atalhos com barra de rolagem horizontal, em 1280 × 960 e 1280 × 800 (combate 7, primeira sessão 11).
     - [ ] No primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar (achado ao preparar o piloto).
     - [ ] A carta que o mestre mostrou, já fechada, reabre a cada recarga (primeira sessão 7).
-    - [ ] *Cancelar* sem tradução em todas as confirmações (primeira sessão 8).
+    - [x] *Cancelar* sem tradução em todas as confirmações (primeira sessão 8).
     - [ ] Palavra comprida vaza do chat, e texto acima de 500 caracteres é cortado sem aviso (primeira sessão 9).
     - [ ] O piso de tábuas some no zoom mínimo (mapa 4).
     - [ ] Cenas geradas com móveis empilhados ou em cima da parede (gerados 4).
-    - [ ] O descanso longo promete "todos os recursos de volta", e o que não volta sozinho continua gasto (fichas 4).
-    - [ ] O acerto da magia na ficha diz que rola, mas não é botão (fichas 5).
-    - [ ] Fórmula errada no campo *Cura* dá erro de *Dano* (fichas 6).
+    - [x] O descanso longo promete "todos os recursos de volta", e o que não volta sozinho continua gasto (fichas 4).
+    - [x] O acerto da magia na ficha diz que rola, mas não é botão (fichas 5).
+    - [x] Fórmula errada no campo *Cura* dá erro de *Dano* (fichas 6).
     - [x] "anda com ?" entrega que há alguém escondido, e fica depois que ele é removido (ambiente 4).
     - [ ] Esc não fecha a ferramenta *Névoa* depois de clicar em *Visão dos personagens* (ambiente 5).
     - [ ] Clique duplo em *Invocar* ou *Rolar e aplicar*: o segundo clique cai em outro botão, até no de excluir (jogador 6).
@@ -188,9 +189,9 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Ctrl+K oferece *Abrir a ficha* de quem não se pode abrir, e nada acontece (jogador 8).
     - [ ] O cartão da rolagem secreta não diz "secreta" na tela do mestre (jogador 9).
     - [ ] O gerador sugere nome de cena que já existe (salvar 7).
-    - [ ] Moedas divididas igual mostram um dado que não decidiu nada (sessão inteira 9).
-    - [ ] O texto do baú manda à aba *Mesa*, mas em *Jogar* as tabelas ficam em *Cena* (sessão inteira 9).
-    - [ ] O diário vazio diz "Nada encontrado." (sessão inteira 9).
+    - [x] Moedas divididas igual mostram um dado que não decidiu nada (sessão inteira 9).
+    - [x] O texto do baú manda à aba *Mesa*, mas em *Jogar* as tabelas ficam em *Cena* (sessão inteira 9).
+    - [x] O diário vazio diz "Nada encontrado." (sessão inteira 9).
   - **Fluxos confusos** (alimentam a B-71)
     - [ ] Escolher a arma na lista já rola o ataque, antes de mirar (combate, fluxo 1).
     - [ ] Aplicar uma cura rolada: o botão fica no log, fora da tela; com poção é igual, e ao curar um amigo ninguém avisa que falta aplicar (combate, fluxo 2; fichas, fluxo 1; jogador, fluxo 1).

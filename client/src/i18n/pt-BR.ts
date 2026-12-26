@@ -11,6 +11,7 @@ export const ptBR = {
   // Geral
   "common.confirm": "Confirmar",
   "common.cancel": "Cancelar",
+  "common.integerOnly": "Só números inteiros: o que vem depois da vírgula não conta.",
   "common.gm": "Mestre",
   "common.player": "Jogador",
 
@@ -2150,7 +2151,7 @@ export const ptBR = {
   "chests.rollButton": "Rolar",
   "chests.rollNone": "Nenhuma tabela de loot",
   "chests.rollHint": "Entra na lista acima; o baú só muda quando você salvar.",
-  "chests.rollNoneHint": "Crie uma tabela de loot no painel Tabelas (aba Mesa).",
+  "chests.rollNoneHint": "Crie uma tabela de loot no painel Tabelas (aba Mesa em Preparar, aba Cena em Jogar).",
   "chests.rollFull": "Nem tudo coube: o baú leva no máximo {n} coisas.",
   "clock.title": "Hora do jogo",
   "clock.now": "Dia {day} · {time}",
@@ -2304,7 +2305,7 @@ export const ptBR = {
   "sheet.rest.short": "Descanso curto",
   "sheet.rest.shortTip": "Recupera os recursos que voltam no descanso curto",
   "sheet.rest.long": "Descanso longo",
-  "sheet.rest.longTip": "Vida cheia, todos os slots e todos os recursos de volta; sem vida temporária",
+  "sheet.rest.longTip": "Vida cheia, todos os slots e os recursos de volta, menos os que não voltam sozinhos; sem vida temporária",
   "rest.shortTitle": "Descanso curto para {name}?",
   "rest.longTitle": "Descanso longo para {name}?",
   "rest.inCombat": "Descanso só fora de combate",
