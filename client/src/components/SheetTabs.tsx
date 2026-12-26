@@ -29,7 +29,7 @@ import {
   type SavedAttack,
   type SavedRoll,
 } from "@rpg/shared";
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { allCombatants, fmtMod } from "../format";
 import { attackFieldsOf, itemFieldsOf, rollFieldsOf, settleEdit, type AskConflicts, type AttackFields, type ItemFields, type RollFields } from "../editMerge";
@@ -44,7 +44,8 @@ import { ElementSelect } from "./ElementSelect";
 import { aimFields, healAimFields, type AimSource } from "../aim";
 import { toast } from "../notify";
 import { useApp, type SheetTab } from "../store";
-import { useUnsaved } from "../useUnsaved";
+import { createUnsavedForms } from "../unsavedForms";
+import { leaveForms, UnsavedFormsContext, useUnsaved } from "../useUnsaved";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
 import { MagicSection } from "./MagicSection";
@@ -66,10 +67,17 @@ export function SheetTabs({ c, editable, gm, wide = false }: { c: Combatant; edi
   // Aba pedida por quem abriu a ficha (a busca Ctrl+K leva à do item ou da magia), também com ela já aberta.
   const requested = useApp((s) => (s.sheetTab?.id === c.id ? s.sheetTab : null));
   const [tab, setTab] = useState<SheetTab>(requested?.tab ?? (ally ? "magic" : "attacks"));
-  useEffect(() => {
-    if (requested) setTab(requested.tab);
-  }, [requested]);
   const current = tabs.some((x) => x.value === tab) ? tab : tabs[0].value;
+  // Só os formulários da aba aberta: é o que se perde ao trocar (o das condições, ao lado, continua).
+  const windowForms = useContext(UnsavedFormsContext);
+  const [tabForms] = useState(() => createUnsavedForms(windowForms));
+  /** Trocar de aba fecha o formulário aberto nela: com algo não salvo, pergunta antes. */
+  const goToTab = async (next: SheetTab) => {
+    if (next !== current && (await leaveForms(tabForms))) setTab(next);
+  };
+  useEffect(() => {
+    if (requested) void goToTab(requested.tab);
+  }, [requested]);
 
   return (
     <Stack gap="sm">
@@ -78,13 +86,15 @@ export function SheetTabs({ c, editable, gm, wide = false }: { c: Combatant; edi
         size="xs"
         data={tabs.map((x) => ({ value: x.value, label: t(x.label) }))}
         value={current}
-        onChange={(v) => setTab(v as SheetTab)}
+        onChange={(v) => void goToTab(v as SheetTab)}
         aria-label={t("sheet.tabs")}
       />
-      {current === "magic" && <MagicSection c={c} editable={editable} wide={wide} />}
-      {current === "resources" && <ResourcesSection c={c} editable={editable} />}
-      {current === "attacks" && <AttacksSection c={c} editable={editable} gm={gm} />}
-      {current === "items" && <ItemsSection c={c} editable={editable} />}
+      <UnsavedFormsContext.Provider value={tabForms}>
+        {current === "magic" && <MagicSection c={c} editable={editable} wide={wide} />}
+        {current === "resources" && <ResourcesSection c={c} editable={editable} />}
+        {current === "attacks" && <AttacksSection c={c} editable={editable} gm={gm} />}
+        {current === "items" && <ItemsSection c={c} editable={editable} />}
+      </UnsavedFormsContext.Provider>
     </Stack>
   );
 }

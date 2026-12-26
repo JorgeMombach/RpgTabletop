@@ -7,13 +7,18 @@ export interface UnsavedForms {
   any(): boolean;
 }
 
-export function createUnsavedForms(): UnsavedForms {
+/** Com `parent`, o que é marcado aqui conta lá também: a aba da ficha dentro da ficha. */
+export function createUnsavedForms(parent?: UnsavedForms | null): UnsavedForms {
   const changed = new Set<symbol>();
   return {
     add() {
       const form = Symbol("formulário");
       changed.add(form);
-      return () => void changed.delete(form);
+      const removeFromParent = parent?.add();
+      return () => {
+        changed.delete(form);
+        removeFromParent?.();
+      };
     },
     any: () => changed.size > 0,
   };

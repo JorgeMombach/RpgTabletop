@@ -23,6 +23,19 @@ describe("formulários não salvos", () => {
     assert.equal(chest.any(), false);
   });
 
+  it("a aba responde só pelos formulários dela, e a ficha por todos", () => {
+    const sheet = createUnsavedForms();
+    const tab = createUnsavedForms(sheet);
+    const removeCondition = sheet.add();
+    assert.equal(tab.any(), false, "a condição fica ao lado das abas: trocar de aba não a perde");
+    const removeSpell = tab.add();
+    removeCondition();
+    assert.equal(tab.any(), true);
+    assert.equal(sheet.any(), true, "fechar a ficha perde a magia da aba");
+    removeSpell();
+    assert.equal(sheet.any(), false);
+  });
+
   it("digitar e voltar ao que era não conta como mudança", () => {
     const opened = formSnapshot({ name: "Baú", loot: [{ kind: "item", name: "Corda", qty: 1 }] });
     assert.notEqual(formSnapshot({ name: "Baú", loot: [{ kind: "item", name: "Corda", qty: 2 }] }), opened);
