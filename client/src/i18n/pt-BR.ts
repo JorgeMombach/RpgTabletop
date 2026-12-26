@@ -271,8 +271,9 @@ export const ptBR = {
     "Todas as iniciativas são zeradas; os mobs em campo e os NPCs que já lutavam rolam agora, e os jogadores rolam de novo. O combate pausa nesta rodada até você retomar.",
   "init.rerollConfirm": "Rolar de novo",
   "init.rollMobs": "Rolar mobs em campo",
-  "init.rollMobsNone": "Nenhum mob visível no mapa: coloque os tokens no mapa (ou revele os ocultos)",
-  "init.rollMobsTip": "Rola para os mobs no mapa e visíveis. NPCs entram quando você rolar a de cada um, abaixo (Iniciativa = d20 + bônus de iniciativa)",
+  "init.rollMobsNone": "Nenhum mob de pé e visível no mapa: coloque os tokens no mapa (ou revele os ocultos)",
+  "init.rollMobsTip":
+    "Rola para os mobs de pé, no mapa e visíveis. NPCs entram quando você rolar a de cada um, abaixo (Iniciativa = d20 + bônus de iniciativa)",
   "init.start": "Iniciar combate",
   "init.resume": "Retomar (rodada {round})",
   "init.grouped": "Uma rolagem por template (mobs iguais agem juntos)",

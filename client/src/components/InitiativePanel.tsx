@@ -24,7 +24,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   const byId = new Map(all.map((c) => [c.id, c]));
   const order = combat.order.map((id) => byId.get(id)).filter((c): c is CombatantView => !!c);
   // Rolagem automática do mestre: só mobs no mapa e visíveis (E21). NPCs rolam um a um.
-  const inField = state.battle.mobs.filter((m) => m.pos && !m.hidden).length;
+  const inField = state.battle.mobs.filter((m) => m.pos && !m.hidden && !isDown(m)).length;
   const currentId = combat.active ? combat.order[combat.turnIndex] : null;
   const canEdit = (c: CombatantView) => gm || (c.type === "ally" && c.ownerId === state.self.id);
   // Oculto fica fora da iniciativa até ser revelado.

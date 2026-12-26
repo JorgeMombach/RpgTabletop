@@ -12,6 +12,12 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Alvo repetido.": ["Repeated target.", "Objetivo repetido."],
   "Efeito do ataque inválido.": ["Invalid attack effect.", "Efecto de ataque no válido."],
   "Resultado inválido.": ["Invalid result.", "Resultado no válido."],
+  "Rolagens fora de combate: só com pedido do mestre.": [
+    "Rolls outside combat: only when the GM asks.",
+    "Tiradas fuera de combate: solo cuando el máster las pida.",
+  ],
+  "Rolagens fora de combate: travadas.": ["Rolls outside combat: locked.", "Tiradas fuera de combate: bloqueadas."],
+  "Rolagens fora de combate: livres.": ["Rolls outside combat: free.", "Tiradas fuera de combate: libres."],
   "Rolagem não encontrada.": ["Roll not found.", "Tirada no encontrada."],
   "Só dá para marcar acerto ou erro num ataque.": ["Hit or miss can only be marked on an attack.", "Solo se puede marcar acierto o fallo en un ataque."],
   "Só quem rolou ou o mestre marca o resultado.": ["Only whoever rolled or the GM can mark the result.", "Solo quien tiró o el máster marca el resultado."],

@@ -17,6 +17,7 @@ import "./styles.css";
 // antes de qualquer palco do Konva: camada que não escuta o mouse não refaz o canvas de clique (B-63)
 import "./map/konvaHit";
 import { cssVariablesResolver, theme } from "./theme";
+import { installClickGuard } from "./clickGuard";
 import { installIntegerFields } from "./integerFields";
 import { installGlCounters } from "./bench/glCounters";
 
@@ -44,6 +45,7 @@ if (import.meta.env.DEV) {
 }
 
 installIntegerFields();
+installClickGuard();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

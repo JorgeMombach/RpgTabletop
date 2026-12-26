@@ -266,8 +266,9 @@ export const en: Partial<Messages> = {
     "Every initiative is reset; the mobs on the field and the NPCs already fighting roll now, and the players roll again. Combat pauses on this round until you resume.",
   "init.rerollConfirm": "Roll again",
   "init.rollMobs": "Roll mobs on the field",
-  "init.rollMobsNone": "No visible mob on the map: place the tokens on the map (or reveal the hidden ones)",
-  "init.rollMobsTip": "Rolls for the visible mobs on the map. NPCs join when you roll each one below (Initiative = d20 + initiative bonus)",
+  "init.rollMobsNone": "No standing, visible mob on the map: place the tokens on the map (or reveal the hidden ones)",
+  "init.rollMobsTip":
+    "Rolls for the mobs that are standing, on the map and visible. NPCs join when you roll each one below (Initiative = d20 + initiative bonus)",
   "init.start": "Start combat",
   "init.resume": "Resume (round {round})",
   "init.grouped": "One roll per template (identical mobs act together)",

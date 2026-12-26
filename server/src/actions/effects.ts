@@ -13,13 +13,14 @@ import {
   type GridPos,
   type MapEffect,
 } from "@rpg/shared";
-import { allCombatants, byId, removeFromOrder } from "../combat";
+import { allCombatants, byId } from "../combat";
 import { normalizeExpression } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt, requireString, validArea } from "../validate";
 import { effectSeenByPlayers, seenByPlayers } from "../view";
 import { logSystem, whoIs } from "./dice";
 import { requireTurnFor } from "./rules";
+import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame } from "./frameRule";
 import { warnOnEffectMove } from "./hazards";
@@ -101,7 +102,7 @@ function dismissSummon(store: Store, s: Combatant, conjurer: Combatant | undefin
   game.allies = game.allies.filter((c) => c.id !== s.id);
   battle.mobs = battle.mobs.filter((c) => c.id !== s.id);
   battle.npcs = battle.npcs.filter((c) => c.id !== s.id);
-  removeFromOrder(store, s.id);
+  leaveOrder(store, s);
   releaseFollowers(store, s.id);
   endConcentration(store, s.id);
   const why = reason === "concentration" ? "(concentração perdida)" : "(duração acabou)";

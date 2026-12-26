@@ -786,5 +786,6 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   store.lootResults = null;
   store.mobCounters = parsed.mobCounters;
   store.removedMobs.clear();
+  store.startedTurn = null;
   store.sheetUndo.clear();
 }

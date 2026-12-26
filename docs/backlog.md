@@ -119,6 +119,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     4. Cena gerada: **feita**. Campo `fog` em `scene:generate` (sem ele, como a IA cria, nasce sem névoa) e *Criar sem abrir* em `SceneGenDialog.tsx`.
     5. "anda com ?": **feita**. O jogador recebe o efeito de quem ele não vê como do ambiente (`effectFor` em `view.ts`: sem conjurador, concentração nem vínculo). Remover quem segura solta o efeito (`releaseFollowers`), e o *Desfazer* prende de novo. No caminho: a sessão salva com efeito de quem já saiu era recusada ao abrir; agora abre. Teste em `effect-follow.test.ts`.
   - **Correções curtas: feitas** (2026-12-26). Campo numérico: a regra da vírgula é global (`integerFields.ts`; todos os `NumberInput` do app são de inteiros, e um com decimal precisaria ficar de fora). `useT` devolve uma função por idioma, para `useMemo` com `t` refazer. Quadro claro não pode ser `Paper`: o tema põe fundo escuro.
+  - **Combate: feito** (2026-12-26). A vez mora em `server/src/actions/turn.ts`: quem sai da ordem usa `leaveOrder`, nunca `removeFromOrder` direto. `store.startedTurn` evita descontar duas vezes depois do *Desfazer*. No client, `clickGuard.ts` ignora o clique que cairia em outro botão (segundo de um clique duplo, ou botão que mudou de lugar com o mouse parado há menos de 350 ms). A duração posta antes do combate **não mudou**: é regra escrita na SPEC (E15), na lista *Regras para o dono decidir*. Testes em `turn-leave.test.ts` e `roll-request.test.ts`.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -142,7 +143,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Cidade com nome comprido (27 letras ou mais) fica sem nome no mapa do mundo (gerados 1).
     - [ ] Arrastar a mesa selecionada leva a louça que está em cima (gerados 2).
     - [x] Fechar a ficha com algo não salvo descarta sem avisar; um clique fora basta (fichas 3).
-    - [ ] Invocação com duração feita antes do combate perde uma rodada ao iniciar; pelo código, vale também para efeitos e condições (fichas 2).
+    - [x] Invocação com duração feita antes do combate perde uma rodada ao iniciar; pelo código, vale também para efeitos e condições (fichas 2). → é regra da SPEC (E15); foi para as regras a decidir.
     - [ ] Efeito com o centro fora da visão some inteiro para o jogador, mesmo sendo dele e com a borda à vista (ambiente 3).
     - [ ] O jogador desliga o próprio efeito e não consegue religar: ele some da lista (jogador 1).
     - [ ] *Colocar no mapa* usa o centro da vista e pode pôr o personagem fora das paredes (jogador 2).
@@ -154,24 +155,24 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] O aviso de apagar cena não diz que não tem volta, nem cita NPCs, efeitos e clima (salvar 6).
     - [x] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).
     - [x] Cena gerada abre para todos na hora e sem névoa: os jogadores veem a planta inteira até o mestre agir, e não há como criar sem abrir (gerados, fluxo 3; sessão inteira 2).
-    - [ ] Botões mudam de lugar quando outra pessoa age, e o clique cai em outra coisa, como a lixeira do vizinho (sessão inteira 3).
+    - [x] Botões mudam de lugar quando outra pessoa age, e o clique cai em outra coisa, como a lixeira do vizinho (sessão inteira 3).
     - [ ] *Levar o grupo ao abrir* não vale para a cena recém-gerada, e se desmarca ao sair de *Preparar* (sessão inteira 4).
-    - [ ] *Rolar mobs em campo* dá iniciativa a inimigo abatido (sessão inteira 5).
+    - [x] *Rolar mobs em campo* dá iniciativa a inimigo abatido (sessão inteira 5).
     - [x] O resultado do baú é ilegível: texto escuro em fundo escuro (sessão inteira 6).
-    - [ ] O bônus de ataque sobra de uma criatura para outra, até na luta seguinte (sessão inteira 7).
-    - [ ] O jogador da vez não recebe o *Pedir rolagem*, e a rolagem dele não conta (combate 1).
-    - [ ] Remover ou ocultar o último da ordem, na vez dele, não vira a rodada; quem recebe a vez não desconta a condição (combate 2).
+    - [x] O bônus de ataque sobra de uma criatura para outra, até na luta seguinte (sessão inteira 7).
+    - [x] O jogador da vez não recebe o *Pedir rolagem*, e a rolagem dele não conta (combate 1).
+    - [x] Remover ou ocultar o último da ordem, na vez dele, não vira a rodada; quem recebe a vez não desconta a condição (combate 2).
     - [x] A vírgula some nos campos numéricos: `7,5` de dano tira 75 (combate 3).
     - [ ] Recarregar no meio de um tutorial prende a mesa na cena "Tutorial" e deixa cena e "Herói" sobrando (primeira sessão 1).
     - [ ] *Pôr no mapa* do catálogo só manda para a lista *Mobs* (primeira sessão 2).
     - [x] Trocar o idioma deixa o painel *Dados* no idioma antigo até recarregar (primeira sessão 3).
-    - [ ] *Pedir rolagem* a todos espera quem está offline e não fecha (primeira sessão 4).
-    - [ ] Mudar as rolagens fora de combate não avisa a mesa, embora a tela diga que avisa (primeira sessão 5).
+    - [x] *Pedir rolagem* a todos espera quem está offline e não fecha (primeira sessão 4).
+    - [x] Mudar as rolagens fora de combate não avisa a mesa, embora a tela diga que avisa (primeira sessão 5).
     - [ ] O chat apaga o que se digita enquanto a mensagem anterior ainda vai (primeira sessão 6).
   - **Bugs de detalhe**
-    - [ ] Desfazer a remoção de quem estava na vez não devolve a vez (combate 4).
+    - [x] Desfazer a remoção de quem estava na vez não devolve a vez (combate 4).
     - [ ] A dica do botão cobre o menu que ele abriu: *Mais*, *Névoa*, *Preparar/Jogar* e o idioma da tela de entrada (combate 5, primeira sessão 10, sessão inteira 9).
-    - [ ] O segundo ataque com a mesma arma sai sem nome no log (combate 6).
+    - [x] O segundo ataque com a mesma arma sai sem nome no log (combate 6).
     - [ ] Janela de atalhos com barra de rolagem horizontal, em 1280 × 960 e 1280 × 800 (combate 7, primeira sessão 11).
     - [ ] No primeiro acesso, o aviso *Primeira vez?* cobre a mensagem de como começar (achado ao preparar o piloto).
     - [ ] A carta que o mestre mostrou, já fechada, reabre a cada recarga (primeira sessão 7).
@@ -184,8 +185,8 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Fórmula errada no campo *Cura* dá erro de *Dano* (fichas 6).
     - [x] "anda com ?" entrega que há alguém escondido, e fica depois que ele é removido (ambiente 4).
     - [ ] Esc não fecha a ferramenta *Névoa* depois de clicar em *Visão dos personagens* (ambiente 5).
-    - [ ] Clique duplo em *Invocar* ou *Rolar e aplicar*: o segundo clique cai em outro botão, até no de excluir (jogador 6).
-    - [ ] Clique duplo na reação e na iniciativa mostra erro vermelho mesmo tendo dado certo (jogador 7).
+    - [x] Clique duplo em *Invocar* ou *Rolar e aplicar*: o segundo clique cai em outro botão, até no de excluir (jogador 6).
+    - [x] Clique duplo na reação e na iniciativa mostra erro vermelho mesmo tendo dado certo (jogador 7).
     - [ ] Ctrl+K oferece *Abrir a ficha* de quem não se pode abrir, e nada acontece (jogador 8).
     - [ ] O cartão da rolagem secreta não diz "secreta" na tela do mestre (jogador 9).
     - [ ] O gerador sugere nome de cena que já existe (salvar 7).

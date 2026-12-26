@@ -269,8 +269,9 @@ export const es: Partial<Messages> = {
     "Todas las iniciativas vuelven a cero; los mobs en el campo y los PNJ que ya luchaban tiran ahora, y los jugadores tiran de nuevo. El combate se pausa en este asalto hasta que lo reanudes.",
   "init.rerollConfirm": "Tirar de nuevo",
   "init.rollMobs": "Tirar mobs en el campo",
-  "init.rollMobsNone": "Ningún mob visible en el mapa: coloca las fichas en el mapa (o revela los ocultos)",
-  "init.rollMobsTip": "Tira por los mobs visibles en el mapa. Los PNJ entran cuando tires la de cada uno, abajo (Iniciativa = d20 + bonificador de iniciativa)",
+  "init.rollMobsNone": "Ningún mob en pie y visible en el mapa: coloca los tokens en el mapa (o revela los ocultos)",
+  "init.rollMobsTip":
+    "Tira por los mobs en pie, en el mapa y visibles. Los PNJ entran cuando tires la de cada uno, abajo (Iniciativa = d20 + bonificador de iniciativa)",
   "init.start": "Empezar combate",
   "init.resume": "Reanudar (asalto {round})",
   "init.grouped": "Una tirada por plantilla (mobs iguales actúan juntos)",

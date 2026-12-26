@@ -8,11 +8,16 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Alterado
 
+- **Mob abatido não recebe mais a vez** nem iniciativa em *Rolar mobs em campo*. Continua na lista até você remover; curado, volta a jogar.
 - **Cena gerada começa coberta pela névoa e pode ser criada sem abrir.** *Gerar cena* tem agora *Criar sem abrir*, que guarda a cena na lista sem os jogadores verem, e a opção *Começar coberta pela névoa*, já marcada. *Criar cena* virou *Criar e abrir*.
 - **Porta secreta aberta continua fechada para os jogadores** até o mestre revelar: eles não veem nem enxergam através dela.
 
 ### Corrigido
 
+- **Remover ou ocultar quem está na vez passa a vez de verdade:** vira a rodada no fim da lista e desconta a condição de quem entra. *Desfazer* devolve a vez.
+- **O jogador da vez também recebe o *Pedir rolagem*.** A todos vale só para quem está conectado, e mudar as rolagens fora de combate avisa a mesa.
+- **Bônus e dano digitados não passam de uma criatura para outra**, e o segundo ataque com a mesma arma continua com o nome no log.
+- **Clique que cairia em outro botão é ignorado**, no clique duplo ou quando a tela muda embaixo do mouse. Iniciativa e reação não mostram mais erro no clique duplo.
 - **Vírgula nos campos de número não junta mais os dígitos.** `7,5` de dano tirava 75; agora vale 7, com aviso.
 - ***Cancelar* no aviso do mapa cancela.** O clique atravessava o botão e levava o grupo (ou o token, no celular) para trás dele.
 - **Resultado do baú legível**, e sem o dado quando as moedas dividem certo.

@@ -34,6 +34,7 @@ export function resetCombat(store: Store) {
   Object.assign(battle.combat, { active: false, round: 0, turnIndex: 0, order: [] });
   delete battle.combat.delayed;
   delete battle.combat.hazards;
+  store.startedTurn = null;
   battle.rolls = { request: null, reactions: [], outside: battle.rolls.outside };
 }
 
@@ -82,7 +83,7 @@ export function placeInOrder(store: Store, c: Combatant) {
   });
 }
 
-/** Tira o combatente da ordem. Se era a vez dele, a vez passa para o próximo. */
+/** Só tira o combatente da ordem. No jogo, use `leaveOrder` (`actions/turn.ts`), que também passa a vez dele. */
 export function removeFromOrder(store: Store, id: string): number | null {
   const combat = store.game.battle.combat;
   const idx = combat.order.indexOf(id);

@@ -21,7 +21,7 @@ import {
   type MobTemplate,
   type Size,
 } from "@rpg/shared";
-import { allCombatants, byId, placeInOrder, removeFromOrder } from "../combat";
+import { allCombatants, byId, newTurn, placeInOrder } from "../combat";
 import { endConcentration, ensureConcentration, isConcentration, releaseFollowers } from "./effects";
 import { logSystem } from "./dice";
 import type { ServerPlayer, Store } from "../store";
@@ -29,6 +29,7 @@ import { fail, requireImage, requireInt, requireName, requireString } from "../v
 import { seenByPlayers } from "../view";
 import { requireTurnFor } from "./rules";
 import { attacksOf } from "./sheet";
+import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
 
 /** Janela do "Desfazer" depois de remover um mob. */
@@ -309,8 +310,20 @@ function removeForUndo(store: Store, id: string, summonIds?: string[]) {
   // Saiu da batalha: perde a concentração (os efeitos dele não voltam com o "Desfazer").
   endConcentration(store, id);
   const followerIds = releaseFollowers(store, id);
-  const orderIndex = removeFromOrder(store, id);
-  store.removedMobs.set(id, { mob, list, index, orderIndex, at: Date.now(), summonIds, followerIds });
+  const { combat } = battle;
+  const wasTurn = combat.active && combat.order[combat.turnIndex] === id;
+  const { round, turn } = combat;
+  const orderIndex = leaveOrder(store, mob);
+  store.removedMobs.set(id, {
+    mob,
+    list,
+    index,
+    orderIndex,
+    at: Date.now(),
+    summonIds,
+    followerIds,
+    ...(wasTurn && { turn: { round, after: combat.turn, passed: combat.turn !== turn } }),
+  });
 }
 
 function restoreRemoved(store: Store, id: string) {
@@ -324,15 +337,24 @@ function restoreRemoved(store: Store, id: string) {
   if (removed.orderIndex !== null) {
     const at = Math.min(removed.orderIndex, combat.order.length);
     combat.order.splice(at, 0, id);
-    if (combat.active && at <= combat.turnIndex && combat.order.length > 1) combat.turnIndex++;
+    if (combat.active && removed.turn?.after === combat.turn) {
+      // Ninguém passou a vez depois da remoção: ela volta para ele, na rodada em que estava.
+      const nextId = combat.order[combat.turnIndex + (at <= combat.turnIndex ? 1 : 0)];
+      combat.turnIndex = at;
+      combat.round = removed.turn.round;
+      newTurn(store);
+      if (removed.turn.passed && nextId) store.startedTurn = { turn: combat.turn, id: nextId };
+    } else if (combat.active && at <= combat.turnIndex && combat.order.length > 1) combat.turnIndex++;
   }
 }
 
 /** Aliado sai da sessão de vez (sem "Desfazer"): os conjurados dele vão junto. */
 export function removeAlly(store: Store, id: string) {
+  const ally = store.game.allies.find((a) => a.id === id);
+  if (!ally) return;
   for (const s of summonsOf(store, id)) removeAlly(store, s.id);
   store.game.allies = store.game.allies.filter((a) => a.id !== id);
-  removeFromOrder(store, id);
+  leaveOrder(store, ally);
   releaseFollowers(store, id);
   endConcentration(store, id);
 }

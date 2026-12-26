@@ -434,7 +434,7 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 - Ataque e dano de um mesmo turno aparecem juntos no log.
 
 **Decidido (fora da vez e detalhes):**
-- **Resistência = pedido do mestre:** *Pedir rolagem* com rótulo ("Resistência DES") para todos ou jogadores escolhidos; cada um rola **uma vez**. O pedido some quando todos rolaram, quando o mestre cancela ou quando o turno muda. Fora disso, o jogador fora da vez não rola (nem os dados livres).
+- **Resistência = pedido do mestre:** *Pedir rolagem* com rótulo ("Resistência DES") para todos (os conectados) ou jogadores escolhidos; cada um rola **uma vez**. Quem está na vez também responde, com um teste (atacar não conta). O pedido some quando todos rolaram, quando o mestre cancela ou quando o turno muda. Fora disso, o jogador fora da vez não rola (nem os dados livres).
 - **Reação = do jogador:** botão *Reação*, **1 por round** (como no 5e), libera a rolagem até o próximo turno; o log marca "Reação".
 - **Rolagens do mestre ocultas por padrão** (ele desmarca para mostrar). A rolagem oculta continua só para o mestre.
 - **Crítico:** 20 natural no ataque aparece destacado ("Crítico!") e o bloco de Dano vem com *Crítico* marcado, que dobra só a quantidade de dados (2d6+3 → 4d6+3); dá para desmarcar.
@@ -535,7 +535,9 @@ Ordem: **2.0.1 → E21 → E22 → E24 → E25 → E26 → E23**. Regras de comb
 - **Mobs ocultos** (furtividade, sala escura): ficam no mapa só para o mestre; o **servidor não os envia** aos jogadores (filtro em `view.ts`, com teste). Fora da iniciativa até o mestre revelar; ao revelar, rolam iniciativa e entram na ordem.
 - **Animais:** não são um tipo novo. São NPCs (neutros) ou mobs (hostis) com a marca *animal*: ícone de pata no token e na lista. O formato continua dizendo o lado (círculo aliado, quadrado inimigo, hexágono neutro).
 - Detalhes (E21):
-  - *Rolar mobs em campo*: só mobs com posição no mapa e visíveis; sem nenhum, recusa com o motivo. *Iniciativa de novo* rola esses mobs e os NPCs que já tinham iniciativa.
+  - *Rolar mobs em campo*: só mobs de pé, com posição no mapa e visíveis; sem nenhum, recusa com o motivo. *Iniciativa de novo* rola esses mobs e os NPCs que já tinham iniciativa.
+  - **Mob abatido** (vida 0) fica na ordem até o mestre remover, mas a vez passa por ele (B-84); as durações dele continuam contando. Personagem e NPC caídos continuam recebendo a vez.
+  - Quem sai da ordem na própria vez passa a vez como no *Próximo turno* (vira a rodada no fim da lista); o *Desfazer* da remoção devolve a vez, se ninguém a passou.
   - Ocultar tira da ordem (se era a vez dele, passa ao próximo) e zera a iniciativa; oculto não rola nem recebe valor. Revelar com combate ativo ou ordem já montada rola d20 + DES (log oculto, "(revelado)") e entra sem mudar a vez; senão só aparece. Dá para criar já oculto (mob avulso, NPC, *Adicionar ocultos* no template).
   - Para o jogador, um oculto não ocupa a casa (a recusa entregaria que há alguém ali); para o mestre, ocupa.
   - A marca *animal* vale para qualquer combatente (inclusive o companheiro de um jogador) e vem do template; não é segredo.

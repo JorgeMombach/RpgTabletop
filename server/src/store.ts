@@ -23,6 +23,8 @@ export interface RemovedMob {
   at: number;
   /** Conjurados que saíram junto (E21): o "Desfazer" do conjurador traz todos. */
   summonIds?: string[];
+  /** Era a vez dele: a rodada, o turno logo depois da remoção e se a vez passou a outro (o "Desfazer" devolve a vez). */
+  turn?: { round: number; after: number; passed: boolean };
   /** Efeitos que andavam com ele: a remoção solta, o "Desfazer" prende de novo. */
   followerIds: string[];
 }
@@ -95,6 +97,8 @@ export class Store {
   players = new Map<string, ServerPlayer>();
   game: GameState = createGame();
   removedMobs = new Map<string, RemovedMob>();
+  /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
+  startedTurn: { turn: number; id: string } | null = null;
   /** Último número usado por template ("Goblin 4" → 4), para não repetir nomes. */
   mobCounters = new Map<string, number>();
   /** Som da mesa (E25). Fica fora do jogo: não vai no arquivo de sessão nem some ao limpar o campo. */
