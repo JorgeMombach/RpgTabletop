@@ -145,10 +145,6 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Arquivo inválido: cenas repetidas.": ["Invalid file: repeated scenes.", "Archivo no válido: escenas repetidas."],
   "Arquivo inválido: combatentes repetidos.": ["Invalid file: repeated combatants.", "Archivo no válido: combatientes repetidos."],
   "Arquivo inválido: condição sem nome.": ["Invalid file: condition without a name.", "Archivo no válido: condición sin nombre."],
-  "Arquivo inválido: conjurador de efeito não existe.": [
-    "Invalid file: the effect's caster doesn't exist.",
-    "Archivo no válido: quien lanzó el efecto no existe.",
-  ],
   "Arquivo inválido: cor do alcance.": ["Invalid file: range color.", "Archivo no válido: color del alcance."],
   "Arquivo inválido: cor do efeito.": ["Invalid file: effect color.", "Archivo no válido: color del efecto."],
   "Arquivo inválido: cor.": ["Invalid file: color.", "Archivo no válido: color."],

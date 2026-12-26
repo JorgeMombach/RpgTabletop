@@ -15,6 +15,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - **Porta secreta não aparece mais como um buraco na parede.** Para o jogador, a parede é inteira, com o mesmo desenho dos lados: não chove dentro da casa e a luz das tochas não sai por ali.
 - **O log não diz mais o nome de inimigo que o jogador não vê.** Na vez dele, o cabeçalho mostra só a rodada; avisos de condição, fase, efeito e invocação dele vão só para o mestre.
+- **Sessão salva com o efeito de um inimigo já removido abre de novo.** Antes, o arquivo era recusado ("conjurador de efeito não existe"); os que já foram salvos assim também voltam a abrir.
+- **Efeito preso a um inimigo escondido não o entrega mais.** Para o jogador, ele aparece como do ambiente, sem "anda com ?". Remover o inimigo solta o efeito, que volta a poder ser arrastado, e *Desfazer* prende de novo.
 - **Trocar de cena não mostra mais o mapa sem a névoa por um instante** na tela dos jogadores.
 - **Duas pessoas editando a mesma ficha, magia, ataque, item ou rolagem salva não perdem mais o que a outra salvou.** O app junta as duas edições. Se as duas mudaram o mesmo campo, ele mostra os dois valores e pergunta qual fica. A poção usada enquanto alguém edita o item também não volta mais.
 - **Diário aberto em duas janelas não perde mais texto.** As mudanças de uma aparecem na outra, menos no campo que você está escrevendo; se as duas mudaram o mesmo campo, o app pergunta qual fica. Liberar pelo olho da lista também não é mais desfeito ao salvar.

@@ -11,6 +11,7 @@ import {
   type CombatantView,
   type CombatState,
   type Drawing,
+  type EffectState,
   type FogState,
   type GridPos,
   type HostInfo,
@@ -193,10 +194,10 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
 
   const mobs = gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant));
   const npcs = gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
-  // Efeito desligado fica guardado só para o mestre (E19).
-  const effects = gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
   const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
+  // Efeito desligado fica guardado só para o mestre (E19).
+  const effects = gm ? game.battle.effects : game.battle.effects.filter((e) => e.active && sight.effect(e)).map((e) => effectFor(e, seen));
   const seenEffects = new Set(effects.map((e) => e.id));
 
   const players = [...store.players.values()].map(toPublic).sort((a, b) => Number(b.role === "gm") - Number(a.role === "gm") || a.name.localeCompare(b.name));
@@ -268,6 +269,22 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     soundLibrary: gm ? store.soundLibrary : undefined,
     host: gm ? host : undefined,
   };
+}
+
+/**
+ * Efeito para um jogador: de quem ele não recebe (névoa, mob escondido, já saiu), chega como do ambiente, sem
+ * conjurador, concentração nem token que ele acompanha. Vale também para o estado de antes de "Transformar".
+ */
+function effectFor({ followId, revertTo, ...effect }: MapEffect, seen: Set<string>): MapEffect {
+  return {
+    ...withSeenCaster(effect, seen),
+    ...(followId && seen.has(followId) && { followId }),
+    ...(revertTo && { revertTo: withSeenCaster(revertTo, seen) }),
+  };
+}
+
+function withSeenCaster<T extends EffectState>(effect: T, seen: Set<string>): T {
+  return effect.casterId && !seen.has(effect.casterId) ? { ...effect, casterId: null, concentration: false } : effect;
 }
 
 /**

@@ -22,7 +22,7 @@ import {
   type Size,
 } from "@rpg/shared";
 import { allCombatants, byId, placeInOrder, removeFromOrder } from "../combat";
-import { endConcentration, ensureConcentration, isConcentration } from "./effects";
+import { endConcentration, ensureConcentration, isConcentration, releaseFollowers } from "./effects";
 import { logSystem } from "./dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireImage, requireInt, requireName, requireString } from "../validate";
@@ -308,8 +308,9 @@ function removeForUndo(store: Store, id: string, summonIds?: string[]) {
   const [mob] = battle[list].splice(index, 1);
   // Saiu da batalha: perde a concentração (os efeitos dele não voltam com o "Desfazer").
   endConcentration(store, id);
+  const followerIds = releaseFollowers(store, id);
   const orderIndex = removeFromOrder(store, id);
-  store.removedMobs.set(id, { mob, list, index, orderIndex, at: Date.now(), summonIds });
+  store.removedMobs.set(id, { mob, list, index, orderIndex, at: Date.now(), summonIds, followerIds });
 }
 
 function restoreRemoved(store: Store, id: string) {
@@ -318,6 +319,7 @@ function restoreRemoved(store: Store, id: string) {
   const { combat } = store.game.battle;
   const list = store.game.battle[removed.list];
   list.splice(Math.min(removed.index, list.length), 0, removed.mob);
+  for (const e of store.game.battle.effects) if (removed.followerIds.includes(e.id) && e.casterId === id) e.followId = id;
   // A ordem existe também antes do combate começar (lista de iniciativa já rolada).
   if (removed.orderIndex !== null) {
     const at = Math.min(removed.orderIndex, combat.order.length);
@@ -331,6 +333,7 @@ export function removeAlly(store: Store, id: string) {
   for (const s of summonsOf(store, id)) removeAlly(store, s.id);
   store.game.allies = store.game.allies.filter((a) => a.id !== id);
   removeFromOrder(store, id);
+  releaseFollowers(store, id);
   endConcentration(store, id);
 }
 

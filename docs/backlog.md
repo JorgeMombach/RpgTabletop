@@ -112,14 +112,15 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     5. Fechar ficha ou baú com algo não salvo: **feita**. Cada formulário usa `useUnsaved(campos)` (`client/src/useUnsaved.tsx`) e a janela chama `leaveForms` antes de fechar; formulário novo na ficha ou no baú precisa do hook. *Cancelar* do formulário descarta direto. Teste em `server/test/unsaved-forms.test.ts`.
     - [x] Trocar de aba dentro da ficha (Magia, Itens…) descarta o formulário aberto sem perguntar (achado ao corrigir o item 5). A aba tem os próprios formulários, que contam também na ficha (`createUnsavedForms(parent)`); vale no celular, que usa o mesmo `SheetTabs`.
     - **Armadilha:** janela aberta por cima de outra fecha as duas com um Esc. Usar `useQuestionOpen()` (`client/src/confirm.tsx`) no `closeOnEscape` da de baixo, como em `SheetModal.tsx`; `useModals().modals.length` sozinho não basta.
-  - **Sigilo, em quatro etapas: feita** (dono, 2026-12-26; "anda com ?" ficou para depois).
+  - **Sigilo, em quatro etapas: feita** (dono, 2026-12-26; e o "anda com ?" no fim).
     1. Porta secreta: **feita**. `server/src/secretDoors.ts` a transforma em parede comum emendada com as vizinhas, no que o jogador recebe (`view.ts`) e na visão dos personagens (`sight.ts`). Aberta em segredo, continua parede até revelar. Teste em `secret-door.test.ts`.
     2. Nome no log: **feita**. `seenByPlayers` (`view.ts`) diz se os jogadores veem um combatente; o log guarda o nome visto na hora (`turn.seenName`). Aviso novo com nome de combatente precisa dela. Teste em `log-hidden-names.test.ts`.
     3. Terreno sem névoa: **feita**. O chão chega em mensagens antes do estado, que traz a névoa; no client, o chão inteiro de outra cena espera o estado (`heldChanges.ts`, `changeGround` em `session.ts`). Vale também para a imagem do mapa. Teste em `held-changes.test.ts`.
     4. Cena gerada: **feita**. Campo `fog` em `scene:generate` (sem ele, como a IA cria, nasce sem névoa) e *Criar sem abrir* em `SceneGenDialog.tsx`.
+    5. "anda com ?": **feita**. O jogador recebe o efeito de quem ele não vê como do ambiente (`effectFor` em `view.ts`: sem conjurador, concentração nem vínculo). Remover quem segura solta o efeito (`releaseFollowers`), e o *Desfazer* prende de novo. No caminho: a sessão salva com efeito de quem já saiu era recusada ao abrir; agora abre. Teste em `effect-follow.test.ts`.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
-    2. Sigilo: falta só o "anda com ?".
+    2. Sigilo: **feito**.
     3. Curtos e de causa certa: *Cancelar* que move o grupo, resultado do baú ilegível, *Cancelar* sem tradução, vírgula nos números, idioma do painel *Dados*.
     4. Combate: pedido de rolagem, virada da rodada, duração antes do combate, inimigos abatidos, bônus que sobra.
     5. Cenas e mapa: enquadrar ao abrir, *Levar o grupo* na cena gerada, *Colocar no mapa*, Delete em *Objetos*, *Apagar todas*.
@@ -180,7 +181,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] O descanso longo promete "todos os recursos de volta", e o que não volta sozinho continua gasto (fichas 4).
     - [ ] O acerto da magia na ficha diz que rola, mas não é botão (fichas 5).
     - [ ] Fórmula errada no campo *Cura* dá erro de *Dano* (fichas 6).
-    - [ ] "anda com ?" entrega que há alguém escondido, e fica depois que ele é removido (ambiente 4).
+    - [x] "anda com ?" entrega que há alguém escondido, e fica depois que ele é removido (ambiente 4).
     - [ ] Esc não fecha a ferramenta *Névoa* depois de clicar em *Visão dos personagens* (ambiente 5).
     - [ ] Clique duplo em *Invocar* ou *Rolar e aplicar*: o segundo clique cai em outro botão, até no de excluir (jogador 6).
     - [ ] Clique duplo na reação e na iniciativa mostra erro vermelho mesmo tendo dado certo (jogador 7).

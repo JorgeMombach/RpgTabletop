@@ -102,6 +102,7 @@ function dismissSummon(store: Store, s: Combatant, conjurer: Combatant | undefin
   battle.mobs = battle.mobs.filter((c) => c.id !== s.id);
   battle.npcs = battle.npcs.filter((c) => c.id !== s.id);
   removeFromOrder(store, s.id);
+  releaseFollowers(store, s.id);
   endConcentration(store, s.id);
   const why = reason === "concentration" ? "(concentração perdida)" : "(duração acabou)";
   logSystem(store, caster ? `{name} de {caster} sumiu ${why}.` : `{name} sumiu ${why}.`, { name: s.name, ...(caster && { caster }) }, hidden);
@@ -157,6 +158,17 @@ export function moveFollowers(store: Store, c: Combatant, from: GridPos | null, 
     const offsetY = hundredth(e.area.origin.row - before.y);
     e.area = { ...e.area, origin: { col: place(after.x + offsetX), row: place(after.y + offsetY) } };
   }
+}
+
+/**
+ * Quem saiu da batalha solta os efeitos presos a ele, que ficam onde estão (também nas cenas guardadas: o aliado vai de
+ * uma a outra). Devolve os ids, para o "Desfazer" prender de novo.
+ */
+export function releaseFollowers(store: Store, id: string): string[] {
+  const { battle, scenes } = store.game;
+  const followers = [battle, ...scenes.flatMap((scene) => scene.stored ?? [])].flatMap((place) => place.effects.filter((e) => e.followId === id));
+  for (const e of followers) delete e.followId;
+  return followers.map((e) => e.id);
 }
 
 /** Round novo: contam os efeitos sem conjurador (do ambiente, postos pelo mestre). */

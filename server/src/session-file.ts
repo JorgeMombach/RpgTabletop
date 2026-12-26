@@ -455,8 +455,9 @@ function effect(raw: unknown, combatantIds: Set<string>): MapEffect {
 /** Tipo, nome, cor, dono, conjurador, duração e concentração de um efeito (o atual ou o de antes). */
 function effectState(e: Obj, combatantIds: Set<string>): EffectState {
   if (typeof e.preset !== "string" || !(e.preset in EFFECT_PRESETS)) fail("Arquivo inválido: efeito.");
-  const casterId = e.casterId === null ? null : requireString(e.casterId, "Conjurador");
-  if (casterId && !combatantIds.has(casterId)) fail("Arquivo inválido: conjurador de efeito não existe.");
+  // Quem conjurou pode já ter saído da batalha (o efeito dele fica no mapa): o efeito passa a ser do ambiente.
+  const savedCaster = e.casterId === null ? null : requireString(e.casterId, "Conjurador");
+  const casterId = savedCaster && combatantIds.has(savedCaster) ? savedCaster : null;
   const { min, max } = LIMITS.conditionRounds;
   // Dano por turno (B-27); arquivos anteriores à 2.18 não têm.
   const damage = effectDamage(e.damage);
@@ -468,7 +469,7 @@ function effectState(e: Obj, combatantIds: Set<string>): EffectState {
     ownerId: requireString(e.ownerId, "Dono do efeito"),
     casterId,
     rounds: nullableInt(e.rounds, "duração do efeito", min, max),
-    concentration: bool(e.concentration, "concentração"),
+    concentration: bool(e.concentration, "concentração") && casterId !== null,
     ...(damage && { damage }),
   };
 }

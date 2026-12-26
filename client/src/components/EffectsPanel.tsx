@@ -95,12 +95,11 @@ export function EffectsPanel({ state }: { state: ClientState }) {
           {effects.map((e) => {
             const canEdit = gm || e.ownerId === state.self.id;
             const caster = nameOf(e.casterId) ?? t("effects.ambient");
+            const followed = nameOf(e.followId ?? null);
             const detail =
               `${caster}${e.rounds !== null ? ` · ${t("common.rounds", { n: e.rounds })}` : ""}${e.concentration ? ` · ${t("effects.concentration")}` : ""}` +
               // Quem conjurou já está no começo: preso a ele, basta "anda junto".
-              (e.followId
-                ? ` · ${e.followId === e.casterId ? t("effects.followingCaster") : t("effects.following", { name: nameOf(e.followId) ?? "?" })}`
-                : "") +
+              (followed ? ` · ${e.followId === e.casterId ? t("effects.followingCaster") : t("effects.following", { name: followed })}` : "") +
               (e.revertTo ? ` · ${t("effects.revertsTo", { name: e.revertTo.name })}` : "") +
               (e.damage ? ` · ${damageText(e.damage)}` : "");
             const follows = !!e.followId;

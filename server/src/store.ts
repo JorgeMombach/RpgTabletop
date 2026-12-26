@@ -23,6 +23,8 @@ export interface RemovedMob {
   at: number;
   /** Conjurados que saíram junto (E21): o "Desfazer" do conjurador traz todos. */
   summonIds?: string[];
+  /** Efeitos que andavam com ele: a remoção solta, o "Desfazer" prende de novo. */
+  followerIds: string[];
 }
 
 export interface ServerPlayer {
