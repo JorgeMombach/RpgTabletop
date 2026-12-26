@@ -2,7 +2,7 @@ import { Avatar, Button, ColorSwatch, Group, Radio, Stack, Text } from "@mantine
 import { modals } from "@mantine/modals";
 import type { AttackElement, BossPhase, Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
-import type { AskConflicts, AttackFields, ItemFields, JournalFields, RollFields, SheetFields, SpellFields } from "../editMerge";
+import type { AskConflicts, AttackFields, ItemFields, JournalFields, ResourceFields, RollFields, SheetFields, SpellFields } from "../editMerge";
 import { t, useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 
@@ -199,6 +199,18 @@ export const askItemConflicts = askWith<ItemFields>(
 
 /** Conflitos do formulário de rolagem salva. */
 export const askRollConflicts = askWith<RollFields>({ name: "sheet.rolls.name", expr: "sheet.rolls.expr" }, (fields, field) => fields[field]);
+
+/** Conflitos do formulário de recurso. */
+export const askResourceConflicts = askWith<ResourceFields>(
+  {
+    name: "sheet.resources.name",
+    max: "sheet.resources.max",
+    recharge: "sheet.resources.recharge",
+    rechargeOn: "sheet.resources.rechargeOn",
+    damage: "sheet.damageOptional",
+  },
+  (fields, field) => (field === "recharge" ? t(`sheet.recharge.${fields.recharge}`) : textOr(fields[field])),
+);
 
 /** Conflitos de uma entrada do diário. */
 export const askJournalConflicts = askWith<JournalFields>(

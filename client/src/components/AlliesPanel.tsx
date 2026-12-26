@@ -3,7 +3,10 @@ import { ALLY_COLORS, type ClientState } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
-import { select, useApp } from "../store";
+import { isMobileLayoutNow } from "../layout";
+import { toast } from "../notify";
+import { openSheet, select, useApp } from "../store";
+import { showMobileTab } from "./mobileTab";
 import { CombatantForm } from "./CombatantForm";
 import { CombatantRow } from "./CombatantRow";
 import { Panel } from "./Panel";
@@ -68,7 +71,22 @@ export function AlliesPanel({ state }: { state: ClientState }) {
             const res = await act("ally:create", v);
             if (res.ok) {
               setCreating(false);
-              if (res.ids?.[0]) select(res.ids[0]);
+              const id = res.ids?.[0];
+              if (id) {
+                select(id);
+                toast(
+                  {
+                    kind: "info",
+                    text: t("allies.createdHint", { name: v.name }),
+                    action: {
+                      label: t("allies.addAttacks"),
+                      onward: true,
+                      run: () => (isMobileLayoutNow(gm) ? showMobileTab("sheet") : openSheet(id, "attacks")),
+                    },
+                  },
+                  12_000,
+                );
+              }
             }
             return res.ok;
           }}

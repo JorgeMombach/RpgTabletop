@@ -17,7 +17,7 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconDice5, IconHeartPlus, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
+import { IconDice5, IconHeartPlus, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
 import {
   DICE,
   LIMITS,
@@ -42,6 +42,7 @@ import { Panel } from "./Panel";
 import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
 import { LiveRollLog, naturalD20 } from "./RollLog";
+import { goToLog } from "../logSight";
 import { ChatBar } from "./ChatBar";
 import { AimButton } from "./AimButton";
 import { aimFields, healAimFields } from "../aim";
@@ -511,7 +512,19 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   );
 
   return (
-    <Panel title={t("dice.title")} anchor="dice">
+    <Panel
+      title={t("dice.title")}
+      anchor="dice"
+      aside={
+        // O chat e o log ficam no fim do painel, abaixo de todos os dados (B-84).
+        !logDetached &&
+        !logOut && (
+          <Button variant="subtle" color="gray" size="compact-xs" leftSection={<IconMessage size={14} />} onClick={goToLog}>
+            {t("dice.goToLog")}
+          </Button>
+        )
+      }
+    >
       {gm && side.length > 0 && (
         <Tooltip label={t("dice.asTip")}>
           <Select
@@ -598,10 +611,10 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           {t("dice.logFloating")}
         </Text>
       ) : (
-        <>
+        <Stack gap="sm" data-log-box>
           <Log.ChatBar />
           <Log.LiveRollLog selfId={state.self.id} />
-        </>
+        </Stack>
       )}
     </Panel>
   );

@@ -13,6 +13,8 @@ import {
   type JournalEntry,
   type JournalTag,
   type SavedAttack,
+  type Recharge,
+  type Resource,
   type SavedRoll,
   type Size,
   type Spell,
@@ -194,6 +196,19 @@ export type RollFields = Pick<SavedRoll, "name" | "expr">;
 
 export function rollFieldsOf(roll: SavedRoll): RollFields {
   return { name: roll.name, expr: roll.expr };
+}
+
+export interface ResourceFields {
+  name: string;
+  max: number;
+  recharge: Recharge;
+  rechargeOn: number | null;
+  damage: string;
+}
+
+export function resourceFieldsOf(resource: Resource): ResourceFields {
+  const { name, max, recharge, rechargeOn, damage } = resource;
+  return { name, max, recharge, rechargeOn: rechargeOn ?? null, damage: damage ?? "" };
 }
 
 export interface SpellFields extends AttackFields {

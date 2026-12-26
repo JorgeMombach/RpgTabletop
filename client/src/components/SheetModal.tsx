@@ -80,7 +80,7 @@ function SheetBody({ state, c, onClose }: { state: ClientState; c: Combatant; on
           <Text ff="heading" fw={700} fz={24} c="bronze.4" truncate title={c.name}>
             {c.name}
           </Text>
-          <Text size="sm" c="dimmed" truncate title={kind}>
+          <Text size="sm" c="dimmed">
             {kind} · <Abbr title={t("selected.initTip")}>{t("selected.init")}</Abbr> {fmtMod(c.dexMod)}
           </Text>
         </div>

@@ -8,6 +8,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Adicionado
 
+- Editar um recurso da ficha, sem apagar e criar de novo.
+- *Passar para outro jogador* troca os personagens quando os dois já têm um.
+- Botão *Chat e log* no painel *Dados*, e aviso de mensagem quando o log está fora da vista.
+- Celular: a mira leva ao mapa, mostra quem está marcado e volta aos dados num toque.
 - *Aplicar* no log também para dano com alvo: tira o total da vida, uma vez por alvo.
 - Botão para desfazer a última mudança de vida.
 - *Remover abatidos* na Iniciativa e na busca Ctrl+K, com um *Desfazer* só.
@@ -16,6 +20,13 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
 ### Alterado
 
+- Resultado da rolagem aparece na frente da ficha aberta.
+- Celular: de quem é a vez ganhou uma linha própria, e os avisos não tampam mais a barra de abas.
+- Arrastar o personagem fora da vez, com a regra ligada, explica por que não anda.
+- Recarregar a página mantém quem estava selecionado e na mira.
+- Cada ficha reabre na última aba usada.
+- Setas nascem azuis, visíveis no piso de madeira.
+- Avisos dizem o dono quando há dois personagens de mesmo nome.
 - Cura rolada avisa na tela, com o botão *Aplicar*; quem cura outra pessoa fica sabendo que falta ela aplicar.
 - Pedido de rolagem aparece também como aviso, com atalho para os dados.
 - O painel *Dados* diz de quem é a vez quando você está rolando como outro, e a lista de ataques avisa que escolher já rola.
@@ -32,6 +43,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- Dois chefes iguais ficavam com o mesmo nome na fase 2.
 - Recarregar a página no meio de um tutorial continua a trilha de onde parou, em vez de prender a mesa na cena "Tutorial".
 - O chat não apaga mais o que se digita enquanto a mensagem anterior vai, quebra palavra comprida e avisa quando o texto passa do limite, em vez de cortar.
 - A dica de um botão some ao clicar: não cobre mais o menu que ele abriu.

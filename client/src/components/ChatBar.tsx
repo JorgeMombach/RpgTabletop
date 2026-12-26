@@ -1,5 +1,5 @@
 import { ActionIcon, Group, Select, TextInput, Tooltip } from "@mantine/core";
-import { IconSend } from "@tabler/icons-react";
+import { IconLock, IconSend } from "@tabler/icons-react";
 import { LIMITS } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
@@ -31,7 +31,9 @@ export function ChatBar() {
       const char = allies?.find((ally) => ally.ownerId === player.id && !ally.summonerId);
       return { value: player.id, label: char && char.name !== player.name ? `${player.name} (${char.name})` : player.name };
     });
-  const data = [{ value: ALL, label: t("chat.all") }, ...(gm ? [] : [{ value: "gm", label: t("chat.toGm") }]), ...others];
+  const everyone = [{ value: ALL, label: t("chat.all") }];
+  const whispers = [...(gm ? [] : [{ value: "gm", label: t("chat.toGm") }]), ...others];
+  const data = [...everyone, ...whispers];
   // O jogador escolhido saiu da sessão: volta para todos.
   const target = data.some((d) => d.value === to) ? to : ALL;
 
@@ -49,7 +51,10 @@ export function ChatBar() {
       <Select
         size="xs"
         w={118}
-        data={data}
+        // Escolher alguém é sussurrar: o grupo e o cadeado dizem isso (B-84).
+        data={whispers.length > 0 ? [...everyone, { group: t("chat.whisperGroup"), items: whispers }] : everyone}
+        leftSection={target === ALL ? undefined : <IconLock size={12} />}
+        title={target === ALL ? undefined : t("chat.whisperGroup")}
         value={target}
         onChange={(v) => v && setTo(v)}
         allowDeselect={false}

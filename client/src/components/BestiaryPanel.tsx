@@ -7,7 +7,9 @@ import { act } from "../actions";
 import { placeNewAt } from "../commands";
 import { confirmAction } from "../confirm";
 import { fmtMod } from "../format";
-import { useLang, useT } from "../i18n";
+import { t, useLang, useT } from "../i18n";
+import { toast } from "../notify";
+import { setPlacing } from "../store";
 import { Abbr } from "./Abbr";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { CombatantForm } from "./CombatantForm";
@@ -228,6 +230,14 @@ function BestiaryBody({
   );
 }
 
+/** Em *Preparar* a lista *Mobs* não aparece: diz para onde foram e oferece pôr no mapa (B-84). */
+function announceAdded(ids: string[]) {
+  toast(
+    { kind: "success", text: t("bestiary.added", { n: ids.length }), action: { label: t("selected.onMap"), onward: true, run: () => setPlacing({ ids }) } },
+    12_000,
+  );
+}
+
 /** "Cimitarra +4 (1d6+2)": o ataque no cartão da criatura (B-84). */
 const attackText = ({ name, bonus, damage }: SavedAttack) => [name, bonus !== undefined && fmtMod(bonus), damage && `(${damage})`].filter(Boolean).join(" ");
 
@@ -315,7 +325,9 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
           wrap="wrap"
           onSubmit={(e) => {
             e.preventDefault();
-            void act("mob:addFromTemplate", { templateId: tpl.id, qty: Number(qty) || 1, hidden }).then((res) => res.ok && onAdded?.(res.ids ?? []));
+            void act("mob:addFromTemplate", { templateId: tpl.id, qty: Number(qty) || 1, hidden }).then(
+              (res) => res.ok && (onAdded ?? announceAdded)(res.ids ?? []),
+            );
           }}
         >
           <Tooltip label={t("summon.qty")}>

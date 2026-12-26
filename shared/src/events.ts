@@ -252,7 +252,8 @@ export interface ActionPayloads {
   "ally:create": CombatantInput;
   "ally:remove": { id: string };
   /** Mestre: passa o personagem (com ficha, conjurados e efeitos dele) para outro jogador conectado (B-64). */
-  "ally:transfer": { id: string; playerId: string };
+  /** `swap`: quem recebe já tem personagem, e os dois trocam (B-84). */
+  "ally:transfer": { id: string; playerId: string; swap?: boolean };
   "combatant:update": { id: string } & Partial<CombatantInput>;
   "hp:change": { id: string; delta: number };
   "hp:set": { id: string; value: number };

@@ -124,6 +124,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Efeitos e jogador: feito** (2026-12-26). `effectShown` em `view.ts`: o próprio efeito chega sempre (até desligado) e o dos outros por qualquer casa vista; o que anda com quem o jogador não vê segue só pelo centro, para a borda não entregar o lugar. Esc do mapa passa por `escapesMap` (`Shortcuts.tsx`), que respeita janela e lista abertas; caixa de marcar não conta mais como campo de texto. Teste em `effect-sight.test.ts`.
   - **Telas, sessão, tutorial e gerador: feito** (2026-12-26), e com isso a lista de bugs acabou. Trilha com cena de exemplo fica no `localStorage` e volta no mesmo passo ao recarregar (`resumeTrail`). A dica do botão clicado some até o mouse sair dele (`tipGuard.ts`). Salvar no Chrome e no Edge usa o *Salvar como* do navegador, que avisa se foi cancelado; nos outros continua o download. Gerador: a cama é desenhada deitada e era posta como se estivesse em pé (`turn: 90` em `furniture.ts`); ela conta como comprida no `placement.ts`; barril, caixote e saco ficam inteiros fora da parede; móvel alto na parede de cima da taverna desce um pouco. **Cenas geradas de novo com a mesma semente saem com a mobília diferente**; paredes, luzes e chão da masmorra continuam iguais (conferido com 18 sementes).
   - **Fluxos da luta: feito** (2026-12-26). `roll:apply` vale também para dano; `hp:undo` devolve a última mudança de vida (com a fase do chefe) só se nada mexeu nela depois. Avisos de cura em `healNotice.ts`. *Armas dos abatidos* no baú copia os ataques dos mobs a 0 (mordida e garra vêm junto, para o mestre tirar).
+  - **Fichas e jogador: feito** (2026-12-26). `ally:transfer` aceita `swap`; `calledIn` põe o dono no aviso quando há nomes iguais; chefe do bestiário mantém o número na fase 2. O empilhar sobre um oculto **fica como está de propósito**: a tela do jogador não sabe do oculto, e desviar o token o revelaria. Rolagem salva já tinha edição: o botão agora se chama *Editar rolagens*.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -204,7 +205,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] O jogador não percebe que foi atacado, porque a rolagem do mestre nasce oculta; é decisão da SPEC (combate, fluxo 4).
     - [ ] Convidar sem endereço detectado: só há o link **de mestre** para copiar, e o tutorial empurra a mandá-lo (primeira sessão, fluxo 2).
     - [ ] Mestre achar como convidar: fica em *Preparar* > *Mesa*, no fim da coluna (primeira sessão, fluxo 1).
-    - [ ] Chat escondido no fim do painel *Dados*, e mensagem para todos chega sem aviso (primeira sessão, fluxo 3).
+    - [x] Chat escondido no fim do painel *Dados*, e mensagem para todos chega sem aviso (primeira sessão, fluxo 3).
     - [ ] Duas pessoas com o mesmo nome ficam idênticas na lista (primeira sessão, fluxo 4).
     - [ ] O tutorial escurece o que pede para usar (primeira sessão, fluxo 5).
     - [ ] Tutorial do mestre leva os jogadores para outra cena, sem explicar (primeira sessão, fluxo 6).
@@ -215,24 +216,24 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] *Água* troca *Retângulo* por pincel sem avisar, e *Porta* ignora o clique simples (mapa, fluxos 6 e 7).
     - [ ] Achar o gerador de cena: é uma varinha sem texto no fim da barra (gerados, fluxo 1).
     - [ ] Cidade do mundo não tem *Leva à cena*, só o marcador (gerados, fluxo 4).
-    - [ ] O resultado de uma rolagem feita pela ficha aparece atrás dela, escurecido (fichas, fluxo 2).
-    - [ ] Recurso e rolagem salva não têm edição: é apagar e criar de novo (fichas, fluxo 3).
-    - [ ] Trocar personagens entre dois jogadores não dá direto; a opção só aparece bloqueada (fichas, fluxo 4).
-    - [ ] *+ Mobs* em *Preparar* não dá retorno: a lista fica em *Jogar* (fichas, fluxo 5).
-    - [ ] Chefes iguais ficam sem número na fase 2, e *Colocar no mapa* pode empilhar alguém sobre um oculto (fichas, fluxo 6).
+    - [x] O resultado de uma rolagem feita pela ficha aparece atrás dela, escurecido (fichas, fluxo 2).
+    - [x] Recurso e rolagem salva não têm edição: é apagar e criar de novo (fichas, fluxo 3).
+    - [x] Trocar personagens entre dois jogadores não dá direto; a opção só aparece bloqueada (fichas, fluxo 4).
+    - [x] *+ Mobs* em *Preparar* não dá retorno: a lista fica em *Jogar* (fichas, fluxo 5).
+    - [x] Chefes iguais ficam sem número na fase 2, e *Colocar no mapa* pode empilhar alguém sobre um oculto (fichas, fluxo 6).
     - [ ] Portas e paredes quase somem para o mestre sob a névoa e à noite; a saída é desligá-la, e os jogadores veem o mapa (ambiente, fluxo 1).
     - [ ] *Apagar* a tocha do mapa exclui o objeto, e ela não tem como reacender; no personagem só apaga a chama (ambiente, fluxo 2).
     - [ ] Mover um efeito fixado só pela alça do centro (ambiente, fluxo 3).
     - [ ] *Revelar o mapa* desativado na cena gerada (ambiente, fluxo 4).
     - [ ] A pílula *Chuva* do relógio liga o som para a mesa, mas parece só informar (ambiente, fluxo 5).
     - [ ] *Ver como jogador* fica no fim da aba *Cena*, longe da névoa (ambiente, fluxo 6).
-    - [ ] Mirar e atacar no celular: 7 toques, sem mostrar no mapa quem virou alvo (jogador, fluxo 2).
-    - [ ] Tentar andar fora da vez não dá explicação: o arrasto só move o mapa (jogador, fluxo 3).
-    - [ ] O log fica no fim da coluna, abaixo dos dados (jogador, fluxo 4).
+    - [x] Mirar e atacar no celular: 7 toques, sem mostrar no mapa quem virou alvo (jogador, fluxo 2).
+    - [x] Tentar andar fora da vez não dá explicação: o arrasto só move o mapa (jogador, fluxo 3).
+    - [x] O log fica no fim da coluna, abaixo dos dados (jogador, fluxo 4).
     - [x] Invocações: um dado de iniciativa por criatura, sem *rolar todos* (jogador, fluxo 5).
-    - [ ] No celular, o nome de quem está na vez é cortado pelos ícones (jogador, fluxo 6).
+    - [x] No celular, o nome de quem está na vez é cortado pelos ícones (jogador, fluxo 6).
     - [ ] *Salvar* e o selo "Não salvo" só existem em *Preparar* > *Mesa*; jogando, nada lembra (salvar, fluxo 1).
-    - [ ] Ao recarregar, o personagem do jogador não volta selecionado, e mira e bônus somem (salvar, fluxo 4).
+    - [x] Ao recarregar, o personagem do jogador não volta selecionado, e mira e bônus somem (salvar, fluxo 4).
     - [x] Limpar os corpos: dois cliques por corpo, e a busca não acha "corpo" nem "abatido" (sessão inteira, fluxo 1).
     - [ ] Gerar ou abrir cena no meio do jogo: procura-se em *Jogar* > *Cena*, mas fica em *Preparar* (sessão inteira, fluxo 3).
     - [ ] Não há tipo "Vila" no gerador; é "Cidade pequena" (sessão inteira, fluxo 4).
@@ -249,11 +250,11 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Textos: "1 foram para a lista Mobs"; "use só o grid" e "Aguardando o mestre montar o campo" com a cena já pronta; "regras da mesa" na dica do jogador; "offline" quando o mestre sai (primeira sessão, mapa, gerados).
     - [ ] Lista de cenas: tirar o "sem mapa" das feitas à mão, mostrar sempre renomear e apagar e dar mais espaço ao nome (mapa, gerados).
     - [ ] Água da caverna mais legível; aviso de carregamento na prévia do mundo (gerados).
-    - [ ] Ficha: lembrar a última aba, mostrar a duração da invocação inteira e a descrição ao dono em *Selecionado* (fichas).
-    - [ ] Avisos: excluir personagem citar a criatura invocada; pôr o dono quando há nomes iguais; tirar "ocultar" da dica do jogador (fichas).
-    - [ ] Trazer *Selecionado* à vista ao clicar num token; marcar no bestiário quem tem fases (fichas).
-    - [ ] Cor padrão das setas mais visível; dizer o limite de *Quantidade* ao invocar; um nome só para *Desenho* e *Setas* (jogador).
-    - [ ] Lembrar ao criar o personagem que os ataques ficam na ficha; marcar no chat que escolher alguém é sussurro (jogador).
+    - [x] Ficha: lembrar a última aba, mostrar a duração da invocação inteira e a descrição ao dono em *Selecionado* (fichas).
+    - [x] Avisos: excluir personagem citar a criatura invocada; pôr o dono quando há nomes iguais; tirar "ocultar" da dica do jogador (fichas).
+    - [x] Trazer *Selecionado* à vista ao clicar num token; marcar no bestiário quem tem fases (fichas).
+    - [x] Cor padrão das setas mais visível; dizer o limite de *Quantidade* ao invocar; um nome só para *Desenho* e *Setas* (jogador).
+    - [x] Lembrar ao criar o personagem que os ataques ficam na ficha; marcar no chat que escolher alguém é sussurro (jogador).
     - [ ] Salvar: dizer o nome do arquivo, manter "Salvo às" depois de recarregar e citar no texto diário, névoa e outras cenas (salvar).
     - [ ] Guardar rascunho do diário e do formulário de personagem ao recarregar (salvar).
     - [x] Ao encerrar a luta, mostrar o que continua ativo: condições, concentração, efeitos e invocações (sessão inteira).

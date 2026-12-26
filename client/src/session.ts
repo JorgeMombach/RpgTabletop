@@ -6,7 +6,8 @@ import { logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
 import { noticeHeal } from "./healNotice";
 import { toast } from "./notify";
-import { flashPanel } from "./components/Panel";
+import { goToDice, goToLog, logInSight } from "./logSight";
+import { keepSelection, restoreSelection } from "./keepSelection";
 import { IS_LOG_WINDOW } from "./logWindow";
 import { PING_MS, useApp, type AppStore } from "./store";
 import { createHeldChanges } from "./heldChanges";
@@ -148,7 +149,8 @@ socket.on("state:full", (incoming) => {
   if (map.hasImage && useApp.getState().mapImage.version !== map.imageVersion) askMapImage(map.imageVersion);
   // Avisos da mesa (ex.: condição que acabou) viram toast, mas só os novos: ao entrar, o log antigo não se repete.
   // Na janela do log, não: a janela principal já avisa.
-  if (!previous || IS_LOG_WINDOW) return;
+  if (IS_LOG_WINDOW) return;
+  if (!previous) return restoreSelection(state);
   // Pedido de rolagem que acabou de chegar (B-84): com a coluna rolada até o log, o quadro no painel não se via.
   const { request } = state.battle.rolls;
   if (request && !previous.battle.rolls.request && request.playerIds.includes(state.self.id))
@@ -156,7 +158,7 @@ socket.on("state:full", (incoming) => {
       {
         kind: "info",
         text: t("dice.requested", { label: request.label }),
-        action: { label: t("dice.requestedGo"), onward: true, run: () => flashPanel("dice") },
+        action: { label: t("dice.requestedGo"), onward: true, run: goToDice },
       },
       20_000,
     );
@@ -171,6 +173,12 @@ socket.on("state:full", (incoming) => {
       if (forMe && e.authorId !== state.self.id) toast({ kind: "info", text: t("chat.whisperToast", { name: rollerName(e), text: e.text }) }, 10_000);
       continue;
     }
+    // Mensagem para todos com o log fora da vista (B-84): sem isto ela chegava em silêncio.
+    if (e.text && !e.system && !e.roll && e.authorId !== state.self.id && !logInSight())
+      toast(
+        { kind: "info", text: t("chat.toast", { name: rollerName(e), text: e.text }), action: { label: t("chat.see"), onward: true, run: goToLog } },
+        10_000,
+      );
     if (e.kind === "heal") noticeHeal(state, e);
     if (!e.system) continue;
     // Jogador substituiu a ficha pelo arquivo (Fase 4): o mestre pode voltar a anterior.
@@ -180,6 +188,8 @@ socket.on("state:full", (incoming) => {
     } else toast({ kind: "info", text: logText(e) });
   }
 });
+
+if (!IS_LOG_WINDOW) keepSelection();
 
 socket.on("toast", (t) => toast(t));
 

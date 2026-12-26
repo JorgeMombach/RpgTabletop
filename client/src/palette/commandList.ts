@@ -61,7 +61,7 @@ export const COMMANDS = [
   { id: "tool.ruler", label: "map.ruler", group: "tools", keys: k("R"), tool: "ruler" },
   { id: "tool.area", label: "map.area", group: "tools", keys: k("Q"), tool: "area", covers: ["effect:add"] },
   { id: "tool.ping", label: "map.ping", group: "tools", keys: k("P"), tool: "ping" },
-  { id: "tool.draw", label: "draw.tool", group: "tools", keys: k("B"), tool: "draw", covers: ["draw:add", "draw:clear", "draw:erase", "draw:remove"] },
+  { id: "tool.draw", label: "cmd.draw", group: "tools", keys: k("B"), tool: "draw", covers: ["draw:add", "draw:clear", "draw:erase", "draw:remove"] },
   {
     id: "tool.walls",
     label: "walls.tool",

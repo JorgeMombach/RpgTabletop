@@ -1245,6 +1245,12 @@ abbr.abbr {
   pointer-events: none;
 }
 
+/* Com a ficha aberta, o resultado aparece na frente dela (B-84). */
+.dice-overlay.over-sheet {
+  position: fixed;
+  z-index: 250;
+}
+
 .dice-overlay-box {
   position: absolute;
   inset: 0;
@@ -1308,8 +1314,20 @@ abbr.abbr {
   overflow: hidden;
 }
 
-.mobile-top {
+.mobile-head {
   grid-area: top;
+  position: relative;
+  z-index: 2;
+}
+
+.mobile-turn {
+  display: flex;
+  padding: 2px 12px;
+  background: #1a161f;
+  border-bottom: 1px solid var(--mantine-color-dark-4);
+}
+
+.mobile-top {
   height: 48px;
   padding-top: env(safe-area-inset-top);
   box-sizing: content-box;
@@ -3427,4 +3445,11 @@ button[data-disabled] > .ability-cell {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   user-select: text;
+}
+
+/* Celular em pé: os avisos ficam acima da barra de abas, para não tampar os botões (B-84). */
+@media (orientation: portrait), (min-height: 560px) {
+  body:has(.mobile-shell) .mantine-Notifications-root[data-position^="bottom"] {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
 }

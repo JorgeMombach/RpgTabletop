@@ -139,7 +139,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
       <Group gap={0} wrap="nowrap">
         <Menu position="top-start" shadow="md" withinPortal>
           <Menu.Target>
-            <Tooltip label={t("selected.moreTip")}>
+            <Tooltip label={t(gm ? "selected.moreTip" : "selected.moreTipPlayer")}>
               <Button data-tour="selected-more" variant="default" leftSection={<IconDots size={14} />} rightSection={<IconChevronUp size={12} />}>
                 {t("selected.more")}
               </Button>
@@ -280,7 +280,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
           <Text fw={600} truncate title={c.name}>
             {c.name}
           </Text>
-          <Text size="xs" c="dimmed" truncate title={`${kind} · ${t("selected.initiative")} ${fmtMod(c.dexMod)}`}>
+          <Text size="xs" c="dimmed" title={`${kind} · ${t("selected.initiative")} ${fmtMod(c.dexMod)}`}>
             {kind} · <Abbr title={t("selected.initTip")}>{t("selected.init")}</Abbr> {fmtMod(c.dexMod)}
           </Text>
         </div>
@@ -310,7 +310,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
         <HpBlock c={c} canEdit={canEdit} />
       )}
 
-      {!quiet && !sheet && <DescriptionSection c={c} gm={gm} />}
+      {!quiet && (!sheet || !gm) && <DescriptionSection c={c} gm={gm} />}
 
       {!quiet && c.type === "ally" && c.hp <= 0 && <DeathSaves c={c} editable={canEdit} gm={gm} />}
 

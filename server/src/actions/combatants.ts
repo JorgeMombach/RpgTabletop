@@ -156,11 +156,13 @@ function nextPhase(store: Store, c: Combatant) {
   c.phase = (c.phase ?? 1) + 1;
   c.hpMax = next.hpMax;
   c.hp = next.hpMax;
-  if (next.name) c.name = next.name;
+  // "Orc 2" que vira "Orc furioso" continua o 2: dois chefes iguais não ficam com o mesmo nome (B-84).
+  const number = /\s\d+$/.exec(before)?.[0];
+  if (next.name) c.name = c.templateId && number && !/\d$/.test(next.name) ? next.name.slice(0, NAME_MAX_LENGTH - number.length).trimEnd() + number : next.name;
   if (next.ac !== undefined) c.ac = next.ac;
   const unseen = !seenByPlayers(store, c);
-  if (next.name && next.name !== before)
-    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: next.name }, unseen);
+  if (next.name && c.name !== before)
+    logSystem(store, "{name} passou para a fase {n}: agora é {newName}.", { name: before, n: c.phase, newName: c.name }, unseen);
   else logSystem(store, "{name} passou para a fase {n}.", { name: before, n: c.phase }, unseen);
 }
 
@@ -217,7 +219,7 @@ function applyHpDelta(store: Store, c: Combatant, delta: number) {
   // Só lembra; quem joga rola e decide. Mob/NPC: só o mestre vê o aviso.
   if (delta < 0 && c.conditions.some((k) => isConcentration(k.name))) {
     const dc = Math.max(10, Math.floor(-delta / 2));
-    logSystem(store, "Teste de Concentração para {name}: CD {dc} (resistência de CON).", { name: c.name, dc }, c.type !== "ally");
+    logSystem(store, "Teste de Concentração para {name}: CD {dc} (resistência de CON).", { name: calledIn(store, c), dc }, c.type !== "ally");
   }
   // Dano tira primeiro da vida temporária; a cura não mexe nela.
   if (delta < 0 && c.tempHp) {
@@ -317,6 +319,23 @@ function listOf(store: Store, type: Combatant["type"]): Combatant[] {
 /** Conjurados de alguém (E21). */
 export function summonsOf(store: Store, summonerId: string): Combatant[] {
   return allCombatants(store).filter((c) => c.summonerId === summonerId);
+}
+
+/** Passa um personagem a outro jogador, com os conjurados dele e os efeitos que ele conjurou. */
+function giveAlly(store: Store, ally: Combatant, playerId: string) {
+  const from = ally.ownerId;
+  const moved = new Set([ally.id, ...store.game.allies.filter((a) => a.summonerId === ally.id).map((a) => a.id)]);
+  for (const a of store.game.allies) if (moved.has(a.id)) a.ownerId = playerId;
+  for (const e of store.game.battle.effects) {
+    if (e.casterId && moved.has(e.casterId) && e.ownerId === from) e.ownerId = playerId;
+  }
+}
+
+/** Nome para os avisos da mesa: com dois personagens de mesmo nome, diz também de quem é (B-84). */
+export function calledIn(store: Store, c: Combatant): string {
+  const twin = c.type === "ally" && store.game.allies.some((a) => a.id !== c.id && a.name === c.name);
+  const owner = twin && c.ownerId ? store.players.get(c.ownerId) : undefined;
+  return owner ? `${c.name} (${owner.name})` : c.name;
 }
 
 /** Tira um mob/NPC da batalha guardando o que o "Desfazer" precisa. */
@@ -581,16 +600,15 @@ export const combatantHandlers: HandlerMap = {
     const target = store.players.get(requireString(payload.playerId, "Jogador"));
     if (!target || target.role !== "player" || target.sockets.size === 0) fail("Escolha um jogador conectado.");
     if (ally.ownerId === target.id) fail("{name} já é de {player}.", { name: ally.name, player: target.name });
-    // Um personagem por jogador (como em "ally:create"): o resto do app procura "o" personagem de cada um.
-    if (store.game.allies.some((a) => a.ownerId === target.id && !a.summonerId)) {
-      fail("{player} já tem um personagem.", { player: target.name });
-    }
-    const from = ally.ownerId;
-    // Vão junto os conjurados dele e os efeitos que ele conjurou (o novo dono passa a mexer neles).
-    const moved = new Set([ally.id, ...store.game.allies.filter((a) => a.summonerId === ally.id).map((a) => a.id)]);
-    for (const a of store.game.allies) if (moved.has(a.id)) a.ownerId = target.id;
-    for (const e of store.game.battle.effects) {
-      if (e.casterId && moved.has(e.casterId) && e.ownerId === from) e.ownerId = target.id;
+    // Um personagem por jogador (como em "ally:create"): o resto do app procura "o" personagem de cada um. Com `swap`,
+    // os dois trocam (B-84).
+    const theirs = store.game.allies.find((a) => a.ownerId === target.id && !a.summonerId);
+    const from = ally.ownerId ? store.players.get(ally.ownerId) : undefined;
+    if (theirs && (payload.swap !== true || from?.role !== "player")) fail("{player} já tem um personagem.", { player: target.name });
+    giveAlly(store, ally, target.id);
+    if (theirs && from) {
+      giveAlly(store, theirs, from.id);
+      logSystem(store, "{name} agora é de {player}.", { name: theirs.name, player: from.name });
     }
     logSystem(store, "{name} agora é de {player}.", { name: ally.name, player: target.name });
   },
@@ -599,12 +617,13 @@ export const combatantHandlers: HandlerMap = {
     const ally = editable(store, player, id);
     if (ally.type !== "ally") fail("Use a remoção de mob.");
     const summons = summonsOf(store, ally.id).map((summon) => summon.name);
+    const called = calledIn(store, ally);
     removeAlly(store, ally.id);
     // Todos ficam sabendo, a dona do personagem também (B-84).
     const who = whoIs(store, player);
     if (summons.length > 0)
-      logSystem(store, "{who} excluiu {name} da sessão, com quem estava invocado: {list}.", { who, name: ally.name, list: summons.join(", ") });
-    else logSystem(store, "{who} excluiu {name} da sessão.", { who, name: ally.name });
+      logSystem(store, "{who} excluiu {name} da sessão, com quem estava invocado: {list}.", { who, name: called, list: summons.join(", ") });
+    else logSystem(store, "{who} excluiu {name} da sessão.", { who, name: called });
   },
 
   "combatant:update": (store, player, payload) => {

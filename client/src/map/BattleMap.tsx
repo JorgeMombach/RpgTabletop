@@ -144,6 +144,8 @@ import type { PhotoArea } from "../photo/photoMode";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
 import { AttackFxLayer } from "./AttackFxLayer";
+import { bringPanel } from "../components/Panel";
+import { AimBar } from "../components/AimButton";
 import { toggleAimEffect, toggleAimTarget } from "../aim";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
@@ -2973,7 +2975,12 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
                 turnKey={state.battle.combat.turn}
                 hazard={hazardByToken.get(c.id)}
                 draggable={canMove(c) && tool === "move" && !shiftHeld && !placing && !(state.pause && !gm) && !readOnly}
-                onSelect={() => (useApp.getState().aiming ? toggleAimTarget(c.id, LIMITS.attackTargets) : select(c.id))}
+                blockedHint={moveLocked && c.type === "ally" && c.ownerId === state.self.id ? t("rules.moveLocked") : undefined}
+                onSelect={() => {
+                  if (useApp.getState().aiming) return toggleAimTarget(c.id, LIMITS.attackTargets);
+                  select(c.id);
+                  bringPanel("selected");
+                }}
                 onOpen={() => openSheet(c.id)}
                 onMenu={
                   readOnly
@@ -3183,6 +3190,7 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
           </MGroup>
         </Paper>
       )}
+      {compact && !readOnly && <AimBar />}
       {placing && placingNext && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">

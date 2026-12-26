@@ -303,7 +303,8 @@ export const useApp = create<AppStore>(() => ({
   areaKind: "cone",
   areaFeet: AREA_DEFAULT_FEET.cone,
   drawMode: "free",
-  drawColor: "#d8b47a",
+  // Azul: o bronze sumia no piso de madeira (B-84).
+  drawColor: "#5ba3e6",
   drawWidth: 6,
   drawHidden: false,
   wallMode: "wall",
