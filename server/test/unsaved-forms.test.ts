@@ -1,0 +1,33 @@
+// Formulário com algo digitado e não salvo (client/src/unsavedForms.ts): a ficha e o baú perguntam antes de fechar (B-84).
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createUnsavedForms, formSnapshot } from "../../client/src/unsavedForms";
+
+describe("formulários não salvos", () => {
+  it("há algo a perder enquanto um formulário mudado estiver aberto", () => {
+    const forms = createUnsavedForms();
+    assert.equal(forms.any(), false);
+    const removeSpell = forms.add();
+    const removeCondition = forms.add();
+    removeSpell();
+    removeSpell(); // sair duas vezes não conta pelo outro
+    assert.equal(forms.any(), true);
+    removeCondition();
+    assert.equal(forms.any(), false);
+  });
+
+  it("uma janela não responde pela outra", () => {
+    const sheet = createUnsavedForms();
+    const chest = createUnsavedForms();
+    sheet.add();
+    assert.equal(chest.any(), false);
+  });
+
+  it("digitar e voltar ao que era não conta como mudança", () => {
+    const opened = formSnapshot({ name: "Baú", loot: [{ kind: "item", name: "Corda", qty: 1 }] });
+    assert.notEqual(formSnapshot({ name: "Baú", loot: [{ kind: "item", name: "Corda", qty: 2 }] }), opened);
+    // O campo de número devolve texto em alguns casos.
+    assert.equal(formSnapshot({ name: "Baú", loot: [{ kind: "item", name: "Corda", qty: "1" }] }), opened);
+    assert.notEqual(formSnapshot({ bonus: "" }), formSnapshot({ bonus: 0 }), "vazio não é zero");
+  });
+});

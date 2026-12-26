@@ -44,6 +44,7 @@ import { ElementSelect } from "./ElementSelect";
 import { aimFields, healAimFields, type AimSource } from "../aim";
 import { toast } from "../notify";
 import { useApp, type SheetTab } from "../store";
+import { useUnsaved } from "../useUnsaved";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
 import { MagicSection } from "./MagicSection";
@@ -267,6 +268,7 @@ function ResourceForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
   const [recharge, setRecharge] = useState<Recharge>(c.type === "ally" ? "long" : "turn");
   const [rechargeOn, setRechargeOn] = useState<string | number>(5);
   const [damage, setDamage] = useState("");
+  useUnsaved({ name, max, recharge, rechargeOn, damage });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -574,6 +576,7 @@ function SavedRollForm({ c, roll, onDone }: { c: Combatant; roll?: SavedRoll; on
   const t = useT();
   const [name, setName] = useState(roll?.name ?? "");
   const [expr, setExpr] = useState(roll?.expr ?? "");
+  useUnsaved({ name, expr });
   const { busy, save } = useMergedSave<SavedRoll, RollFields>(roll, {
     fieldsOf: rollFieldsOf,
     current: () => combatantNow(c.id)?.rolls?.find((candidate) => candidate.id === roll?.id),
@@ -628,6 +631,7 @@ function AttackForm({ c, attack, onDone }: { c: Combatant; attack?: SavedAttack;
   const [bonus, setBonus] = useState<string | number>(attack?.bonus ?? "");
   const [damage, setDamage] = useState(attack?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(attack?.element ?? null);
+  useUnsaved({ name, bonus, damage, element });
   const { busy, save } = useMergedSave<SavedAttack, AttackFields>(attack, {
     fieldsOf: attackFieldsOf,
     current: () => combatantNow(c.id)?.attacks?.find((candidate) => candidate.id === attack?.id),
@@ -855,6 +859,7 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [bonus, setBonus] = useState<string | number>(item?.bonus ?? "");
   const [damage, setDamage] = useState(item?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
+  useUnsaved({ name, qty, note, bonus, damage, element });
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o item ganha *Usar* em vez de *Empunhar*.
   const healing = elementFor({ name, element: element ?? undefined, spell: false }) === "cura";
   const { busy, save } = useMergedSave<InventoryItem, ItemFields>(item, {

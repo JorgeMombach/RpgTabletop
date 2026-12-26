@@ -8,6 +8,8 @@ import { useQuestionOpen } from "../confirm";
 import { fmtMod } from "../format";
 import { useT } from "../i18n";
 import { canOpenSheet, useApp } from "../store";
+import { sheetForms } from "../unsavedForms";
+import { leaveForms, UnsavedFormsContext } from "../useUnsaved";
 import { Abbr } from "./Abbr";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { ConditionsSection } from "./ConditionsSection";
@@ -34,13 +36,30 @@ export function SheetModal({ state }: { state: ClientState }) {
       ? ([...state.allies, ...(gm ? [...state.battle.mobs, ...state.battle.npcs] : [])].find((o) => o.id === id) as Combatant | undefined)
       : undefined;
   const close = () => useApp.setState({ sheetId: null });
+  /** Fechar, Esc e clique fora: com algo não salvo, pergunta antes. */
+  const leave = async () => {
+    if (!(await leaveForms(sheetForms))) return;
+    // As moedas gravam ao sair do campo: com Esc, o campo ainda está em uso.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    close();
+  };
   // Removido (ou deixou de ser deste jogador) com a ficha aberta: fecha.
   useEffect(() => {
     if (id && !c) close();
   }, [id, c]);
   return (
-    <Modal opened={!!c} onClose={close} closeOnEscape={!questionOpen} withCloseButton={false} size={960} padding={0} classNames={{ content: "sheet-window" }}>
-      {c && <SheetBody key={c.id} state={state} c={c} onClose={close} />}
+    <Modal
+      opened={!!c}
+      onClose={() => void leave()}
+      closeOnEscape={!questionOpen}
+      withCloseButton={false}
+      size={960}
+      padding={0}
+      classNames={{ content: "sheet-window" }}
+    >
+      <UnsavedFormsContext.Provider value={sheetForms}>
+        {c && <SheetBody key={c.id} state={state} c={c} onClose={() => void leave()} />}
+      </UnsavedFormsContext.Provider>
     </Modal>
   );
 }

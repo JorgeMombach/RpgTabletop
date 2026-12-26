@@ -104,11 +104,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** `server/test/` para regra; em tela para o resto (skill `teste-visual`).
 - **Onde mexer:** a causa provável de cada um está no relatório do circuito, em [testes/qa/](testes/qa/).
 - **Notas:** a lista, por gravidade. Entre parênteses, o circuito.
-  - **Perda de dados, em quatro fases: feita** (dono, 2026-12-26). Ficou de fora, e continua na lista: fechar ficha ou baú sem salvar descarta sem perguntar.
+  - **Perda de dados, em quatro fases: feita** (dono, 2026-12-26).
     1. Ficha e magia: **feita**. `client/src/editMerge.ts` compara três versões (a de quando abriu, a digitada e a da mesa) e `client/src/components/EditConflict.tsx` pergunta os conflitos. Tudo no client: o servidor não mudou, então dois salvamentos no mesmo instante ainda ficam com o último. Teste em `server/test/edit-merge.test.ts`.
     2. Ataques, itens e rolagens salvas: **feita**. Os três formulários de `SheetTabs.tsx` gravam pelo hook `useMergedSave`. Recurso não tem edição (só criar e apagar) e as moedas já gravam uma de cada vez: nada a juntar. Ficou de fora: se outra pessoa apaga o ataque, o item ou a magia durante a edição, o formulário some com o que foi digitado.
     3. Diário (`JournalWindow.tsx`): **feita**. Além de perguntar ao salvar, o editor acompanha a mesa no que não foi mexido (`followTable`), e a entrada apagada com texto pendente continua aberta para salvar como nova. O digitado é comparado como o servidor grava (`journalDraftOf`): mudou `parseJournalEntry`, mude junto.
     4. Avisos de *Limpar campo* e de apagar cena: **feita**. Os dois leem `client/src/sceneLosses.ts`, tipado pelos campos de `StoredScene`; teste em `save-guard.test.ts`. A lista da SPEC (F7) foi corrigida.
+    5. Fechar ficha ou baú com algo não salvo: **feita**. Cada formulário usa `useUnsaved(campos)` (`client/src/useUnsaved.tsx`) e a janela chama `leaveForms` antes de fechar; formulário novo na ficha ou no baú precisa do hook. *Cancelar* do formulário descarta direto. Teste em `server/test/unsaved-forms.test.ts`.
+    - [ ] Trocar de aba dentro da ficha (Magia, Itens…) descarta o formulário aberto sem perguntar (achado ao corrigir o item 5).
     - **Armadilha:** janela aberta por cima de outra fecha as duas com um Esc. Usar `useQuestionOpen()` (`client/src/confirm.tsx`) no `closeOnEscape` da de baixo, como em `SheetModal.tsx`; `useModals().modals.length` sozinho não basta.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
@@ -132,7 +134,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Trocar de cena não enquadra a cena nova, e o jogador nunca é enquadrado (gerados 3).
     - [ ] Cidade com nome comprido (27 letras ou mais) fica sem nome no mapa do mundo (gerados 1).
     - [ ] Arrastar a mesa selecionada leva a louça que está em cima (gerados 2).
-    - [ ] Fechar a ficha com algo não salvo descarta sem avisar; um clique fora basta (fichas 3).
+    - [x] Fechar a ficha com algo não salvo descarta sem avisar; um clique fora basta (fichas 3).
     - [ ] Invocação com duração feita antes do combate perde uma rodada ao iniciar; pelo código, vale também para efeitos e condições (fichas 2).
     - [ ] Efeito com o centro fora da visão some inteiro para o jogador, mesmo sendo dele e com a borda à vista (ambiente 3).
     - [ ] O jogador desliga o próprio efeito e não consegue religar: ele some da lista (jogador 1).
@@ -140,7 +142,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [ ] Esc com uma lista aberta fecha *Fixar como efeito* e apaga a área (jogador 3).
     - [ ] O cone sai do token selecionado, até de um inimigo, e a tela diz que sai de onde se clica (jogador 4).
     - [ ] Excluir um personagem não avisa a dona nem vai para o log (jogador 5).
-    - [ ] A janela do baú fecha e descarta o item digitado, sem perguntar (salvar 4).
+    - [x] A janela do baú fecha e descarta o item digitado, sem perguntar (salvar 4).
     - [ ] No navegador, cancelar o "salvar como" ainda mostra "Sessão salva" e apaga o "Não salvo"; visto só no código (salvar, dúvida).
     - [x] O aviso de apagar cena não diz que não tem volta, nem cita NPCs, efeitos e clima (salvar 6).
     - [ ] *Cancelar* a chegada do grupo não cancela: o clique atravessa o botão e leva o grupo para lá; no celular, pelo código, o *Cancelar* de colocar token também (sessão inteira 1).

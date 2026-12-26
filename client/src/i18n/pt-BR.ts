@@ -2268,6 +2268,9 @@ export const ptBR = {
   // Ficha em abas
   "common.add": "Adicionar",
   "common.remove": "Remover",
+  "unsaved.title": "Descartar as alterações?",
+  "unsaved.message": "O que você mudou aqui ainda não foi salvo.",
+  "unsaved.discard": "Descartar",
   "sheet.tabs": "Partes da ficha",
   "sheet.tab.magic": "Magia",
   "sheet.tab.resources": "Recursos",

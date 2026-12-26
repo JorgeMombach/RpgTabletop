@@ -20,7 +20,10 @@ import { Layer, Shape } from "react-konva";
 import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type Coin, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
 import { localizeError, useT, type MessageKey } from "../i18n";
+import { useQuestionOpen } from "../confirm";
 import { useApp } from "../store";
+import { chestForms } from "../unsavedForms";
+import { leaveForms, UnsavedFormsContext, useUnsaved } from "../useUnsaved";
 import { socket } from "../socket";
 import { toast } from "../notify";
 import { drawChest, type ChestState } from "./chestArt";
@@ -244,15 +247,20 @@ export function ChestEditor({ chests }: { chests: MapChest[] }) {
   const t = useT();
   const id = useApp((s) => s.editingChestId);
   const chest = chests.find((c) => c.id === id);
+  const questionOpen = useQuestionOpen();
   // Fechar sem salvar um baú que acabou de ser posto (Cancelar, X, Esc) tira ele do mapa, junto com o passo do Desfazer.
   const close = (saved = false) => {
     const { newChestId } = useApp.getState();
     useApp.setState({ editingChestId: null, newChestId: null });
     if (!saved && chest && newChestId === chest.id) void discardNewChest(chest.id);
   };
+  /** X, Esc e clique fora: com algo não salvo, pergunta antes. *Cancelar* descarta direto, como nos outros formulários. */
+  const leave = async () => {
+    if (await leaveForms(chestForms)) close();
+  };
   return (
-    <Modal opened={!!chest} onClose={() => close()} title={t("chests.editTitle")} size="lg">
-      {chest && <ChestForm key={chest.id} chest={chest} onDone={close} />}
+    <Modal opened={!!chest} onClose={() => void leave()} closeOnEscape={!questionOpen} title={t("chests.editTitle")} size="lg">
+      <UnsavedFormsContext.Provider value={chestForms}>{chest && <ChestForm key={chest.id} chest={chest} onDone={close} />}</UnsavedFormsContext.Provider>
     </Modal>
   );
 }
@@ -265,6 +273,7 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
   const [hidden, setHidden] = useState(!!chest.hidden);
   const [rows, setRows] = useState<Row[]>(() => toRows(chest));
   const [busy, setBusy] = useState(false);
+  useUnsaved({ name, style, locked, hidden, rows });
   const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? ({ ...r, ...patch } as Row) : r)));
   const hasCoins = rows.some((r) => r.kind === "coins");
 

@@ -2258,6 +2258,9 @@ export const en: Partial<Messages> = {
 
   "common.add": "Add",
   "common.remove": "Remove",
+  "unsaved.title": "Discard changes?",
+  "unsaved.message": "What you changed here hasn't been saved yet.",
+  "unsaved.discard": "Discard",
   "sheet.tabs": "Sheet sections",
   "sheet.tab.magic": "Magic",
   "sheet.tab.resources": "Resources",

@@ -32,6 +32,7 @@ import {
 import { useState, type FormEvent, type ReactNode } from "react";
 import { fmtMod } from "../format";
 import { useT } from "../i18n";
+import { useUnsaved } from "../useUnsaved";
 import { Abbr } from "./Abbr";
 import { AvatarPicker } from "./AvatarPicker";
 import { AttacksField, fromAttackRows, toAttackRows, type AttackRow } from "./AttacksField";
@@ -105,6 +106,8 @@ export function CombatantForm({
   const [attacks, setAttacks] = useState<AttackRow[]>(() => toAttackRows(initial?.attacks));
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
+  // O avatar entra só como "mudou": a imagem é pesada para comparar a cada tecla.
+  useUnsaved({ name, hpMax, ac, dexMod, scores, size, color, notes, description, avatarChanged, animal, boss, darkvision, phases, attacks, hidden });
 
   function setScore(key: Ability, value: string | number) {
     setScores((s) => ({ ...s, [key]: value }));

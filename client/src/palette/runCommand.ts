@@ -18,7 +18,9 @@ import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
 import { toast } from "../notify";
 import { saveSessionFile } from "../sessionFile";
-import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume } from "../store";
+import { openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
+import { sheetForms } from "../unsavedForms";
+import { leaveForms } from "../useUnsaved";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { gameNames, type NameTarget } from "./gameNames";
 import { useMapBridge } from "./mapBridge";
@@ -62,6 +64,13 @@ function goToPanel(def: CommandDef, gm: boolean) {
   else flashPanel(def.panel.anchor);
 }
 
+/** A busca funciona por cima da ficha: ir para a de outro fecha a que está aberta, então pergunta antes se há algo não salvo. */
+async function goToSheet(id: string, tab?: SheetTab) {
+  const { sheetId } = useApp.getState();
+  if (sheetId && sheetId !== id && !(await leaveForms(sheetForms))) return;
+  openSheet(id, tab);
+}
+
 /**
  * O que cada comando faz. `null` = só aparece na ajuda de atalhos (gesto). O tipo exige uma entrada para cada ficha
  * de `commandList.ts`: ficha sem execução não compila.
@@ -88,7 +97,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     when: (ctx) => editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally"),
     run: ({ selected }) => selected && void removeCombatant(selected),
   },
-  "token.sheet": { when: ({ selected }) => !!selected, run: ({ selected }) => selected && openSheet(selected.id) },
+  "token.sheet": { when: ({ selected }) => !!selected, run: ({ selected }) => selected && void goToSheet(selected.id) },
   "token.deselect": { when: ({ selected }) => !!selected, run: () => select(null) },
 
   "tool.move": { run: () => setTool("move") },
@@ -271,7 +280,7 @@ function goToName(target: NameTarget) {
       return void openJournal(target.id);
     case "sheet":
       showMobileTab("sheet");
-      return openSheet(target.id, target.tab);
+      return void goToSheet(target.id, target.tab);
   }
 }
 

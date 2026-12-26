@@ -2269,6 +2269,9 @@ export const es: Partial<Messages> = {
 
   "common.add": "Añadir",
   "common.remove": "Quitar",
+  "unsaved.title": "¿Descartar los cambios?",
+  "unsaved.message": "Lo que cambiaste aquí aún no se ha guardado.",
+  "unsaved.discard": "Descartar",
   "sheet.tabs": "Partes de la ficha",
   "sheet.tab.magic": "Magia",
   "sheet.tab.resources": "Recursos",

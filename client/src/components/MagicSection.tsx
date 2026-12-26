@@ -5,6 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { settleEdit, spellFieldsOf, type SpellFields } from "../editMerge";
 import { t as tr, useT } from "../i18n";
+import { useUnsaved } from "../useUnsaved";
 import { AimButton } from "./AimButton";
 import { DamageRollButton } from "./DamageRollButton";
 import { askSpellConflicts, combatantNow } from "./EditConflict";
@@ -208,6 +209,8 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
   const [element, setElement] = useState<AttackElement | null>(spell?.element ?? null);
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o botão da ficha rola cura.
   const healing = elementFor({ name, element: element ?? undefined, spell: true }) === "cura";
+  // Criando, o círculo fica escolhido para a próxima magia: sozinho, não é algo a perder.
+  useUnsaved({ name, level: spell && level, note, damage, bonus, element });
   // A magia de quando o formulário abriu: ao salvar, o que outra pessoa mudou desde então não volta atrás (B-84).
   const [opened] = useState(() => spell && spellFieldsOf(spell));
   const [busy, setBusy] = useState(false);
