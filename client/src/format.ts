@@ -26,6 +26,16 @@ export function allCombatants(state: ClientState): CombatantView[] {
   return [...state.allies, ...state.battle.mobs, ...state.battle.npcs];
 }
 
+/** Nome da pessoa; se outra na lista tem o mesmo, diz também o personagem ou a ordem (B-84): "Ana (Lia)", "Ana (2)". */
+export function playerLabel(state: Pick<ClientState, "players" | "allies">, playerId: string): string {
+  const player = state.players.find((candidate) => candidate.id === playerId);
+  if (!player) return "?";
+  const twins = state.players.filter((candidate) => candidate.name === player.name);
+  if (twins.length < 2) return player.name;
+  const character = state.allies.find((ally) => ally.ownerId === playerId && !ally.summonerId);
+  return `${player.name} (${character?.name ?? twins.indexOf(player) + 1})`;
+}
+
 /** Quem está na vez: o combatente da vez ou, num grupo de mobs iguais, todos eles (agem juntos). */
 export function currentGroup(state: ClientState): CombatantView[] {
   const { combat } = state.battle;

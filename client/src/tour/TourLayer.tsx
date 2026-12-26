@@ -198,9 +198,12 @@ export function TourLayer() {
   return (
     <Portal>
       {rect ? (
-        <div className="tour-hole" style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }} />
+        <div
+          className={`tour-hole${step.light ? " light" : ""}`}
+          style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }}
+        />
       ) : (
-        <div className="tour-dim" />
+        !step.light && <div className="tour-dim" />
       )}
       <Paper
         ref={boxRef}

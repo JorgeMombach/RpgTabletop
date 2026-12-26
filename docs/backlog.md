@@ -125,6 +125,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Telas, sessão, tutorial e gerador: feito** (2026-12-26), e com isso a lista de bugs acabou. Trilha com cena de exemplo fica no `localStorage` e volta no mesmo passo ao recarregar (`resumeTrail`). A dica do botão clicado some até o mouse sair dele (`tipGuard.ts`). Salvar no Chrome e no Edge usa o *Salvar como* do navegador, que avisa se foi cancelado; nos outros continua o download. Gerador: a cama é desenhada deitada e era posta como se estivesse em pé (`turn: 90` em `furniture.ts`); ela conta como comprida no `placement.ts`; barril, caixote e saco ficam inteiros fora da parede; móvel alto na parede de cima da taverna desce um pouco. **Cenas geradas de novo com a mesma semente saem com a mobília diferente**; paredes, luzes e chão da masmorra continuam iguais (conferido com 18 sementes).
   - **Fluxos da luta: feito** (2026-12-26). `roll:apply` vale também para dano; `hp:undo` devolve a última mudança de vida (com a fase do chefe) só se nada mexeu nela depois. Avisos de cura em `healNotice.ts`. *Armas dos abatidos* no baú copia os ataques dos mobs a 0 (mordida e garra vêm junto, para o mestre tirar).
   - **Fichas e jogador: feito** (2026-12-26). `ally:transfer` aceita `swap`; `calledIn` põe o dono no aviso quando há nomes iguais; chefe do bestiário mantém o número na fase 2. O empilhar sobre um oculto **fica como está de propósito**: a tela do jogador não sabe do oculto, e desviar o token o revelaria. Rolagem salva já tinha edição: o botão agora se chama *Editar rolagens*.
+  - **Primeira sessão, salvar e cenas: feito** (2026-12-26). `saveAndTell` (`client/src/commands.ts`) salva pelo painel, pelo topo (`SaveButton`) e pela busca; no app do mestre o "Salvar como" do sistema não conta o nome escolhido, então o aviso sai sem ele. Rascunhos em `client/src/formDraft.ts` (sessionStorage, só nesta aba; avatar, fases e ataques não entram). Palavras-chave da busca: campo `words` das fichas de `commandList.ts`. A "vila" é o tamanho *Pequeno* da *Cidade*, agora com esse nome.
   - **Ordem sugerida** (a decidir pelo dono; cada linha cabe numa sessão)
     1. Perda de dados: ficha, magia e diário sobrescritos (mesma origem), anotação excluída com texto aberto, avisos de *Limpar campo* e de apagar cena, janelas que fecham sem perguntar (ficha e baú).
     2. Sigilo: **feito**.
@@ -203,18 +204,18 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Aplicar uma cura rolada: o botão fica no log, fora da tela; com poção é igual, e ao curar um amigo ninguém avisa que falta aplicar (combate, fluxo 2; fichas, fluxo 1; jogador, fluxo 1).
     - [x] *Rolar como* segue o selecionado, não quem está na vez; é decisão da SPEC, mas confundiu (combate, fluxo 3).
     - [ ] O jogador não percebe que foi atacado, porque a rolagem do mestre nasce oculta; é decisão da SPEC (combate, fluxo 4).
-    - [ ] Convidar sem endereço detectado: só há o link **de mestre** para copiar, e o tutorial empurra a mandá-lo (primeira sessão, fluxo 2).
-    - [ ] Mestre achar como convidar: fica em *Preparar* > *Mesa*, no fim da coluna (primeira sessão, fluxo 1).
+    - [x] Convidar sem endereço detectado: só há o link **de mestre** para copiar, e o tutorial empurra a mandá-lo (primeira sessão, fluxo 2).
+    - [x] Mestre achar como convidar: fica em *Preparar* > *Mesa*, no fim da coluna (primeira sessão, fluxo 1).
     - [x] Chat escondido no fim do painel *Dados*, e mensagem para todos chega sem aviso (primeira sessão, fluxo 3).
-    - [ ] Duas pessoas com o mesmo nome ficam idênticas na lista (primeira sessão, fluxo 4).
-    - [ ] O tutorial escurece o que pede para usar (primeira sessão, fluxo 5).
-    - [ ] Tutorial do mestre leva os jogadores para outra cena, sem explicar (primeira sessão, fluxo 6).
+    - [x] Duas pessoas com o mesmo nome ficam idênticas na lista (primeira sessão, fluxo 4).
+    - [x] O tutorial escurece o que pede para usar (primeira sessão, fluxo 5).
+    - [x] Tutorial do mestre leva os jogadores para outra cena, sem explicar (primeira sessão, fluxo 6).
     - [ ] *Desfazer*: Ctrl+Z muda de sentido conforme a ferramenta aberta, zera ao trocar de cena e não há refazer; são decisões, mas nada avisa (mapa, fluxos 1 e 2).
     - [ ] A seta não acompanha o tamanho do grid em cena sem imagem (mapa, fluxo 3).
-    - [ ] Criar cena e começar a usá-la leva 6 cliques; a cena nova não abre sozinha (mapa, fluxo 4).
-    - [ ] Clicar numa porta trancada não dá resposta nenhuma ao jogador (mapa, fluxo 5).
+    - [x] Criar cena e começar a usá-la leva 6 cliques; a cena nova não abre sozinha (mapa, fluxo 4).
+    - [x] Clicar numa porta trancada não dá resposta nenhuma ao jogador (mapa, fluxo 5).
     - [ ] *Água* troca *Retângulo* por pincel sem avisar, e *Porta* ignora o clique simples (mapa, fluxos 6 e 7).
-    - [ ] Achar o gerador de cena: é uma varinha sem texto no fim da barra (gerados, fluxo 1).
+    - [x] Achar o gerador de cena: é uma varinha sem texto no fim da barra (gerados, fluxo 1).
     - [ ] Cidade do mundo não tem *Leva à cena*, só o marcador (gerados, fluxo 4).
     - [x] O resultado de uma rolagem feita pela ficha aparece atrás dela, escurecido (fichas, fluxo 2).
     - [x] Recurso e rolagem salva não têm edição: é apagar e criar de novo (fichas, fluxo 3).
@@ -232,11 +233,11 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] O log fica no fim da coluna, abaixo dos dados (jogador, fluxo 4).
     - [x] Invocações: um dado de iniciativa por criatura, sem *rolar todos* (jogador, fluxo 5).
     - [x] No celular, o nome de quem está na vez é cortado pelos ícones (jogador, fluxo 6).
-    - [ ] *Salvar* e o selo "Não salvo" só existem em *Preparar* > *Mesa*; jogando, nada lembra (salvar, fluxo 1).
+    - [x] *Salvar* e o selo "Não salvo" só existem em *Preparar* > *Mesa*; jogando, nada lembra (salvar, fluxo 1).
     - [x] Ao recarregar, o personagem do jogador não volta selecionado, e mira e bônus somem (salvar, fluxo 4).
     - [x] Limpar os corpos: dois cliques por corpo, e a busca não acha "corpo" nem "abatido" (sessão inteira, fluxo 1).
-    - [ ] Gerar ou abrir cena no meio do jogo: procura-se em *Jogar* > *Cena*, mas fica em *Preparar* (sessão inteira, fluxo 3).
-    - [ ] Não há tipo "Vila" no gerador; é "Cidade pequena" (sessão inteira, fluxo 4).
+    - [x] Gerar ou abrir cena no meio do jogo: procura-se em *Jogar* > *Cena*, mas fica em *Preparar* (sessão inteira, fluxo 3).
+    - [x] Não há tipo "Vila" no gerador; é "Cidade pequena" (sessão inteira, fluxo 4).
   - **Melhorias**
     - [x] Pular inimigo abatido na ordem da iniciativa e remover todos os abatidos de uma vez (combate, sessão inteira).
     - [x] *Aplicar* também para dano com alvo, como já existe na cura (combate, sessão inteira).
@@ -245,18 +246,18 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
     - [x] Cores iniciais diferentes para cada personagem (combate, primeira sessão, jogador, sessão inteira).
     - [x] Avisar quando o app corrige um valor digitado (combate).
     - [x] Mostrar o ataque no cartão do bestiário (combate).
-    - [ ] Ctrl+K achar "chat", "sussurro", "idioma" e "regras" (primeira sessão).
-    - [ ] Oferecer a trilha seguinte ao terminar *Criar o personagem* (primeira sessão).
-    - [ ] Textos: "1 foram para a lista Mobs"; "use só o grid" e "Aguardando o mestre montar o campo" com a cena já pronta; "regras da mesa" na dica do jogador; "offline" quando o mestre sai (primeira sessão, mapa, gerados).
-    - [ ] Lista de cenas: tirar o "sem mapa" das feitas à mão, mostrar sempre renomear e apagar e dar mais espaço ao nome (mapa, gerados).
+    - [x] Ctrl+K achar "chat", "sussurro", "idioma" e "regras" (primeira sessão).
+    - [x] Oferecer a trilha seguinte ao terminar *Criar o personagem* (primeira sessão).
+    - [x] Textos: "1 foram para a lista Mobs"; "use só o grid" e "Aguardando o mestre montar o campo" com a cena já pronta; "regras da mesa" na dica do jogador; "offline" quando o mestre sai (primeira sessão, mapa, gerados).
+    - [x] Lista de cenas: tirar o "sem mapa" das feitas à mão, mostrar sempre renomear e apagar e dar mais espaço ao nome (mapa, gerados).
     - [ ] Água da caverna mais legível; aviso de carregamento na prévia do mundo (gerados).
     - [x] Ficha: lembrar a última aba, mostrar a duração da invocação inteira e a descrição ao dono em *Selecionado* (fichas).
     - [x] Avisos: excluir personagem citar a criatura invocada; pôr o dono quando há nomes iguais; tirar "ocultar" da dica do jogador (fichas).
     - [x] Trazer *Selecionado* à vista ao clicar num token; marcar no bestiário quem tem fases (fichas).
     - [x] Cor padrão das setas mais visível; dizer o limite de *Quantidade* ao invocar; um nome só para *Desenho* e *Setas* (jogador).
     - [x] Lembrar ao criar o personagem que os ataques ficam na ficha; marcar no chat que escolher alguém é sussurro (jogador).
-    - [ ] Salvar: dizer o nome do arquivo, manter "Salvo às" depois de recarregar e citar no texto diário, névoa e outras cenas (salvar).
-    - [ ] Guardar rascunho do diário e do formulário de personagem ao recarregar (salvar).
+    - [x] Salvar: dizer o nome do arquivo, manter "Salvo às" depois de recarregar e citar no texto diário, névoa e outras cenas (salvar).
+    - [x] Guardar rascunho do diário e do formulário de personagem ao recarregar (salvar).
     - [x] Ao encerrar a luta, mostrar o que continua ativo: condições, concentração, efeitos e invocações (sessão inteira).
     - [x] Montar o baú a partir dos inimigos derrotados (sessão inteira).
     - [ ] Avisar que trocar o tipo de grid não tem volta, e usar a mesma cor nos botões que apagam (mapa).

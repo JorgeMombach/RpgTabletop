@@ -29,9 +29,10 @@ import {
   type SavedAttack,
   type Size,
 } from "@rpg/shared";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { allCombatants, fmtMod } from "../format";
 import { useT } from "../i18n";
+import { readDraft, restoreFields, writeDraft } from "../formDraft";
 import { useApp } from "../store";
 import { useUnsaved } from "../useUnsaved";
 import { Abbr } from "./Abbr";
@@ -60,6 +61,8 @@ interface Props {
   extra?: ReactNode;
   onSubmit: (values: FormValues) => Promise<boolean>;
   onCancel?: () => void;
+  /** Guarda o que foi digitado nesta aba do navegador, com esta chave, até criar ou cancelar. */
+  draftKey?: string;
 }
 
 /** Primeira cor da paleta que ninguém na mesa usa (B-84): dois personagens novos nasciam iguais. */
@@ -88,23 +91,39 @@ export function CombatantForm({
   withPhases,
   withAttacks,
   extra,
+  draftKey,
   onSubmit,
   onCancel,
 }: Props) {
   const t = useT();
-  const [name, setName] = useState(initial?.name ?? "");
-  const [hpMax, setHpMax] = useState<string | number>(initial?.hpMax ?? "");
-  const [ac, setAc] = useState<string | number>(initial?.ac ?? "");
-  const [dexMod, setDexMod] = useState<string | number>(initial?.dexMod ?? 0);
-  const [scores, setScores] = useState<ScoreInputs>(() => emptyScores(initial?.abilities));
+  // Página recarregada com o formulário aberto (B-84): volta o que foi digitado.
+  const [start] = useState(() =>
+    restoreFields(
+      {
+        name: initial?.name ?? "",
+        hpMax: (initial?.hpMax ?? "") as string | number,
+        ac: (initial?.ac ?? "") as string | number,
+        dexMod: (initial?.dexMod ?? 0) as string | number,
+        scores: emptyScores(initial?.abilities),
+        description: initial?.description ?? "",
+        notes: initial?.notes ?? initial?.gmNotes ?? "",
+      },
+      draftKey ? readDraft(draftKey) : null,
+    ),
+  );
+  const [name, setName] = useState(start.name);
+  const [hpMax, setHpMax] = useState(start.hpMax);
+  const [ac, setAc] = useState(start.ac);
+  const [dexMod, setDexMod] = useState(start.dexMod);
+  const [scores, setScores] = useState<ScoreInputs>(start.scores);
   // Iniciativa segue a DES só enquanto ninguém a digitou (e se ela já batia com a DES ao abrir).
   const [initFollowsDex, setInitFollowsDex] = useState(() => initial?.abilities?.dex === undefined || abilityMod(initial.abilities.dex) === initial.dexMod);
-  const [showAbilities, setShowAbilities] = useState(() => !!initial?.abilities && Object.keys(initial.abilities).length > 0);
+  const [showAbilities, setShowAbilities] = useState(() => Object.values(start.scores).some((score) => score !== ""));
   const [size, setSize] = useState<Size>(initial?.size ?? "medium");
   const [color, setColor] = useState(() => initial?.color ?? freeColor(palette));
   // Notas do mestre: no template são `notes`; num combatente, `gmNotes` (o form manda as duas e cada ação usa a sua).
-  const [notes, setNotes] = useState(initial?.notes ?? initial?.gmNotes ?? "");
-  const [description, setDescription] = useState(initial?.description ?? "");
+  const [notes, setNotes] = useState(start.notes);
+  const [description, setDescription] = useState(start.description);
   const [avatar, setAvatar] = useState<string | null>(initial?.avatar ?? null);
   const [avatarChanged, setAvatarChanged] = useState(false);
   const [animal, setAnimal] = useState(initial?.animal ?? false);
@@ -116,6 +135,12 @@ export function CombatantForm({
   const [busy, setBusy] = useState(false);
   // O avatar entra só como "mudou": a imagem é pesada para comparar a cada tecla.
   useUnsaved({ name, hpMax, ac, dexMod, scores, size, color, notes, description, avatarChanged, animal, boss, darkvision, phases, attacks, hidden });
+
+  useEffect(() => {
+    if (draftKey) writeDraft(draftKey, { name, hpMax, ac, dexMod, scores, description, notes });
+  }, [draftKey, name, hpMax, ac, dexMod, scores, description, notes]);
+  // Criou ou cancelou: o rascunho acaba junto com o formulário.
+  useEffect(() => () => (draftKey ? writeDraft(draftKey, null) : undefined), [draftKey]);
 
   function setScore(key: Ability, value: string | number) {
     setScores((s) => ({ ...s, [key]: value }));

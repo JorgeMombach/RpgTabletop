@@ -1,6 +1,6 @@
 import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type JournalEntry, type WeatherId } from "@rpg/shared";
 import { act } from "../actions";
-import { confirmEndCombat, confirmRerollAll, removeCombatant, removeFallen, switchScene } from "../commands";
+import { confirmEndCombat, confirmRerollAll, removeCombatant, removeFallen, saveAndTell, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
@@ -16,9 +16,8 @@ import { allCombatants, currentGroup, isDown } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
-import { toast } from "../notify";
-import { saveSessionFile } from "../sessionFile";
 import { canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
+import { goToLog } from "../logSight";
 import { sheetForms } from "../unsavedForms";
 import { leaveForms } from "../useUnsaved";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
@@ -164,10 +163,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
   "general.save": {
-    run: () =>
-      void saveSessionFile()
-        .then((saved) => saved && toast({ kind: "success", text: t("session.saved") }))
-        .catch((err: Error) => toast({ kind: "error", text: err.message })),
+    run: () => void saveAndTell(),
   },
   "general.modePrepare": { when: () => currentGmMode() !== "prepare", run: () => setGmMode("prepare") },
   "general.modePlay": { when: () => currentGmMode() !== "play", run: () => setGmMode("play") },
@@ -200,6 +196,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "panel.session": { run: ({ gm }) => goToPanel(commandById("panel.session"), gm) },
   "panel.invite": { when: ({ state }) => !!state.host, run: ({ gm }) => goToPanel(commandById("panel.invite"), gm) },
   "panel.selected": { run: ({ gm }) => goToPanel(commandById("panel.selected"), gm) },
+  "panel.log": { run: () => goToLog() },
   "panel.dice": { run: ({ gm }) => goToPanel(commandById("panel.dice"), gm) },
 };
 
@@ -220,6 +217,8 @@ export interface PaletteItem {
   group: MessageKey;
   /** Texto apagado ao lado do nome: de quem é o item, a magia ou o efeito. */
   detail?: string;
+  /** Outras palavras que também acham o comando (não aparecem). */
+  words?: string;
   keys?: readonly KeyPart[];
   /** Liga/desliga: o estado de agora. */
   on?: boolean;
@@ -249,6 +248,7 @@ export function availableCommands(ctx: CommandContext): PaletteItem[] {
         key: def.id,
         label: t(def.label),
         group: GROUP_LABEL[def.group],
+        words: "words" in def ? t(def.words) : undefined,
         keys: "keys" in def ? def.keys : undefined,
         on: runner.on?.(ctx),
         run: () => runner.run(ctx),

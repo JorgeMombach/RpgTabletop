@@ -145,6 +145,7 @@ import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
 import { AttackFxLayer } from "./AttackFxLayer";
 import { bringPanel } from "../components/Panel";
+import { chooseGridOnly, useSetupFlags } from "../components/setupFlags";
 import { AimBar } from "../components/AimButton";
 import { toggleAimEffect, toggleAimTarget } from "../aim";
 import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
@@ -1623,7 +1624,9 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
     }
     if (!w.door) return;
     if (tool === "walls" && wallMode === "door") return useApp.setState({ selectedDoorId: w.id });
-    if (tool === "move" && (gm || !w.door.locked)) void act("door:set", { id: w.id, open: !w.door.open });
+    // O jogador fica sabendo por que não abre (B-84).
+    if (tool === "move" && !gm && w.door.locked) return toast({ kind: "info", text: t("walls.lockedHint") });
+    if (tool === "move") void act("door:set", { id: w.id, open: !w.door.open });
   }
 
   // Ref espelha a régua para os handlers de mouse não dependerem do último render.
@@ -2239,6 +2242,10 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
   // Grupo de mobs iguais: todos os tokens do grupo ficam marcados como na vez.
   const activeIds = new Set(currentGroup(state).map((c) => c.id));
   // Com a regra "movimento só na vez" ligada, o jogador só arrasta os seus na vez dele.
+  // Cena já construída (gerada ou à mão): os avisos de "suba a imagem" e "aguardando o mestre" não valem mais (B-84).
+  const groundBuilt = useApp((s) => Object.keys(s.terrain).length + Object.keys(s.floors).length > 0);
+  const fieldBuilt = groundBuilt || state.battle.walls.length > 0 || state.battle.props.length > 0;
+  const gridOnly = useSetupFlags((flags) => !!flags.gridOnly);
   const moveLocked = turnLocked(state, "moveOnTurn");
   const canMove = (c: CombatantView) => gm || (c.type === "ally" && c.ownerId === state.self.id && !moveLocked);
   // Por cima de todos: o token com o mouse em cima e, abaixo dele, o selecionado. Assim o nome
@@ -3170,11 +3177,20 @@ function BattleMapView({ state, compact = false, readOnly = false, photoArea }: 
       <SceneLoading />
       {gm && tool === "ping" && <PingOptions />}
 
-      {!image && tokens.length === 0 && (
+      {!image && tokens.length === 0 && !(gm && fieldBuilt) && (
         <Paper className="map-hint" px="md" py="sm" shadow="md">
           <MText size="sm" c="dimmed" ta="center">
-            {gm ? t("map.emptyGm") : compact ? t("map.waitingMobile") : t("map.waiting")}
+            {gm
+              ? t(gridOnly ? "map.emptyGrid" : "map.emptyGm")
+              : t(fieldBuilt ? (compact ? "map.readyMobile" : "map.ready") : compact ? "map.waitingMobile" : "map.waiting")}
           </MText>
+          {gm && !gridOnly && (
+            <MGroup justify="center" mt={6}>
+              <Button size="compact-sm" variant="default" onClick={chooseGridOnly}>
+                {t("map.useGrid")}
+              </Button>
+            </MGroup>
+          )}
         </Paper>
       )}
       {!gm && (image || tokens.length > 0) && <DarkReminder state={state} />}

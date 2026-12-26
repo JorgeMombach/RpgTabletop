@@ -2982,6 +2982,13 @@ button[data-disabled] > .ability-cell {
     height 0.25s;
 }
 
+/* Passo que pede algo fora do lugar destacado: só o contorno. */
+.tour-hole.light {
+  box-shadow:
+    0 0 0 2px var(--mantine-color-bronze-3),
+    0 0 18px 4px rgb(216 180 122 / 0.4);
+}
+
 .tour-dim {
   inset: 0;
   background: rgb(10 8 12 / 0.8);

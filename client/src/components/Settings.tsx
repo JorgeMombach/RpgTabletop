@@ -45,7 +45,7 @@ export function SettingsButton({ state, size = "lg" }: { state: ClientState; siz
   const open = useSettingsOpen((s) => s.open);
   return (
     <>
-      <Tooltip label={t("settings.tip")}>
+      <Tooltip label={t(state.self.role === "gm" ? "settings.tip" : "settings.tipPlayer")}>
         <ActionIcon variant="default" size={size} aria-label={t("settings.title")} onClick={() => openSettings()}>
           <IconSettings size={18} />
         </ActionIcon>

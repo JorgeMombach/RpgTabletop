@@ -12,6 +12,8 @@ import { IS_LOG_WINDOW } from "./logWindow";
 import { PING_MS, useApp, type AppStore } from "./store";
 import { createHeldChanges } from "./heldChanges";
 import { receiveJournal } from "./journal";
+import { offerJournalDraft } from "./components/JournalWindow";
+import { restoreSavedAt } from "./sessionFile";
 import { offerPhotos } from "./photo/photographer";
 
 const TOKEN_KEY = "rpg.sessionToken";
@@ -150,7 +152,14 @@ socket.on("state:full", (incoming) => {
   // Avisos da mesa (ex.: condição que acabou) viram toast, mas só os novos: ao entrar, o log antigo não se repete.
   // Na janela do log, não: a janela principal já avisa.
   if (IS_LOG_WINDOW) return;
-  if (!previous) return restoreSelection(state);
+  if (!previous) {
+    restoreSelection(state);
+    restoreSavedAt(state);
+    offerJournalDraft(state);
+    const twin = state.players.some((player) => player.id !== state.self.id && player.connected && player.name === state.self.name);
+    if (twin) toast({ kind: "info", text: t("players.sameName", { name: state.self.name }) }, 12_000);
+    return;
+  }
   // Pedido de rolagem que acabou de chegar (B-84): com a coluna rolada até o log, o quadro no painel não se via.
   const { request } = state.battle.rolls;
   if (request && !previous.battle.rolls.request && request.playerIds.includes(state.self.id))

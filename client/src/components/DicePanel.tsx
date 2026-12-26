@@ -35,7 +35,7 @@ import { memo, useEffect, useMemo, useRef, useState, type FormEvent, type ReactN
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { bringLogBack, CAN_POP_OUT, popOutLog } from "../logWindow";
-import { allCombatants, fmtMod } from "../format";
+import { allCombatants, fmtMod, playerLabel } from "../format";
 import { useApp } from "../store";
 import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
@@ -714,7 +714,7 @@ function RequestControl({ state }: { state: ClientState }) {
   const [who, setWho] = useState<string[]>([]);
   const request = state.battle.rolls.request;
   const players = state.players.filter((p) => p.role === "player");
-  const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? "?";
+  const nameOf = (id: string) => playerLabel(state, id);
 
   if (request)
     return (
@@ -759,7 +759,7 @@ function RequestControl({ state }: { state: ClientState }) {
       />
       <MultiSelect
         placeholder={who.length === 0 ? t("dice.allPlayers") : undefined}
-        data={players.map((p) => ({ value: p.id, label: p.name }))}
+        data={players.map((p) => ({ value: p.id, label: nameOf(p.id) }))}
         value={who}
         onChange={setWho}
         aria-label={t("dice.askWho")}

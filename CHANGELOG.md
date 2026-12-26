@@ -8,6 +8,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Adicionado
 
+- Botão de salvar no topo, com um ponto quando há algo não salvo.
+- *Criar e abrir* na cena nova, *Gerar* no painel *Cenas* e *Trocar ou gerar cena* em *Jogar* › *Cena*.
+- Convite sem endereço detectado: digite o do computador e copie o link dos jogadores; atalhos para convidar em *Na sessão* e no menu do nome.
+- Rascunho do diário e do personagem novo volta depois de recarregar a página.
+- O tutorial oferece a trilha seguinte ao terminar uma.
 - Editar um recurso da ficha, sem apagar e criar de novo.
 - *Passar para outro jogador* troca os personagens quando os dois já têm um.
 - Botão *Chat e log* no painel *Dados*, e aviso de mensagem quando o log está fora da vista.
@@ -20,6 +25,12 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Ao encerrar a luta, a confirmação lista condições, efeitos e invocações que continuam valendo.
 ### Alterado
 
+- Salvar diz o nome do arquivo, e *Salvo às* continua depois de recarregar.
+- Lista de cenas: nome na linha inteira e botões sempre à vista.
+- A busca (Ctrl+K) acha chat, sussurro, idioma, regras e vila.
+- O tutorial do mestre pergunta antes de levar os jogadores para a cena de exemplo e não escurece o que pede para usar.
+- Pessoas com o mesmo nome aparecem com o personagem ao lado.
+- O jogador recebe aviso ao clicar numa porta trancada.
 - Resultado da rolagem aparece na frente da ficha aberta.
 - Celular: de quem é a vez ganhou uma linha própria, e os avisos não tampam mais a barra de abas.
 - Arrastar o personagem fora da vez, com a regra ligada, explica por que não anda.
@@ -43,6 +54,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- "Suba a imagem" e "Aguardando o mestre" apareciam com a cena já construída.
 - Dois chefes iguais ficavam com o mesmo nome na fase 2.
 - Recarregar a página no meio de um tutorial continua a trilha de onde parou, em vez de prender a mesa na cena "Tutorial".
 - O chat não apaga mais o que se digita enquanto a mensagem anterior vai, quebra palavra comprida e avisa quando o texto passa do limite, em vez de cortar.

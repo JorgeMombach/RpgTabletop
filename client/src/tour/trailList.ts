@@ -69,6 +69,8 @@ export interface TourStep {
   text: MessageKey;
   wait?: TourWait;
   go?: TourGo;
+  /** O passo pede algo fora do lugar destacado (arrastar da lista ao mapa): só contorna, sem escurecer o resto (B-84). */
+  light?: boolean;
   /** Trilha do jogador no celular: a aba de baixo onde o lugar mora (o passo leva até ela). */
   tab?: MobileTab;
   /** Lugar no celular, quando é outro (o personagem entra no mapa pelo *Mais* da ficha, e não pelo arraste). */
@@ -107,7 +109,7 @@ export const TRAILS = [
       { target: "build-walls", text: "tour.m1.s4", wait: "toolWalls" },
       { target: "map", text: "tour.m1.s5", wait: "hasWall" },
       { target: "panel:bestiary", text: "tour.m1.s6", go: "panelBestiary" },
-      { target: "map", text: "tour.m1.s7", wait: "mobOnMap" },
+      { target: "map", text: "tour.m1.s7", light: true, wait: "mobOnMap" },
       { target: "gm-mode", text: "tour.m1.s8", wait: "modePlay" },
     ],
   },
@@ -192,7 +194,7 @@ export const TRAILS = [
     steps: [
       { target: "panel:allies", text: "tour.j1.s1", tab: "sheet", wait: "hasCharacter" },
       { target: "panel:selected", text: "tour.j1.s2", tab: "sheet", go: "selectOwnCharacter" },
-      { target: "map", text: "tour.j1.s3", mobileTarget: "selected-more", mobileText: "tour.j1.s3Mobile", tab: "sheet", wait: "characterOnMap" },
+      { target: "map", text: "tour.j1.s3", mobileTarget: "selected-more", mobileText: "tour.j1.s3Mobile", light: true, tab: "sheet", wait: "characterOnMap" },
     ],
   },
   {
@@ -203,8 +205,8 @@ export const TRAILS = [
     done: "tour.j2.done",
     steps: [
       { target: "map", text: "tour.j2.s1", tab: "map", wait: "characterMoved" },
-      { target: "tool-ruler", text: "tour.j2.s2", mobileText: "tour.j2.s2Mobile", tab: "map", wait: "rulerUsed" },
-      { target: "tool-ping", text: "tour.j2.s3", tab: "map", wait: "pingSent" },
+      { target: "tool-ruler", text: "tour.j2.s2", mobileText: "tour.j2.s2Mobile", light: true, tab: "map", wait: "rulerUsed" },
+      { target: "tool-ping", text: "tour.j2.s3", light: true, tab: "map", wait: "pingSent" },
       { target: "panel:dice", text: "tour.j2.s4", tab: "dice", wait: "playerRolled" },
     ],
   },

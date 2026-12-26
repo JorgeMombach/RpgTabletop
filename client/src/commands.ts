@@ -2,6 +2,8 @@ import type { ClientState, Combatant, GridPos } from "@rpg/shared";
 import { act } from "./actions";
 import { confirmAction } from "./confirm";
 import { allCombatants, fmtCondition, isDown } from "./format";
+import { saveSessionFile } from "./sessionFile";
+import { tourSignal } from "./tour/runTrail";
 import { placeFor } from "./map/geometry";
 import { t } from "./i18n";
 import { toast } from "./notify";
@@ -17,6 +19,20 @@ export async function removeMob(m: Pick<Combatant, "id" | "name">) {
     text: t("mobs.removed", { name: m.name }),
     action: { label: t("common.undo"), run: () => void act("mob:restore", { id: m.id }) },
   });
+}
+
+/** Salva a sessão num arquivo e diz o nome dele (painel *Sessão*, botão do topo e busca Ctrl+K). */
+export async function saveAndTell(): Promise<boolean> {
+  try {
+    const file = await saveSessionFile();
+    if (file === false) return false;
+    toast({ kind: "success", text: file ? t("session.savedAs", { file }) : t("session.saved") });
+    tourSignal("sessionSaved");
+    return true;
+  } catch (error) {
+    toast({ kind: "error", text: error instanceof Error ? error.message : t("common.noServer") });
+    return false;
+  }
 }
 
 /** Tira de uma vez todos os mobs a 0 de vida, com um "Desfazer" só (B-84). */

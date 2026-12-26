@@ -38,14 +38,16 @@ import {
   IconUser,
   type Icon,
 } from "@tabler/icons-react";
-import { JOURNAL_TAGS, LIMITS, shareEqual, type JournalEntry, type JournalTag } from "@rpg/shared";
-import { useEffect, useMemo, useState } from "react";
+import { JOURNAL_TAGS, LIMITS, shareEqual, type ClientState, type JournalEntry, type JournalTag } from "@rpg/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
 import { confirmAction, useQuestionOpen } from "../confirm";
 import { followTable, journalDraftOf, journalFieldsOf, journalPayloadOf, mergeEdit, settleEdit, type JournalFields, type JournalForm } from "../editMerge";
+import { readDraft, restoreFields, writeDraft } from "../formDraft";
 import { t, useT, type MessageKey } from "../i18n";
 import { hasNews, markJournalRead, useJournalSeen } from "../journal";
+import { toast } from "../notify";
 import { useApp } from "../store";
 import { askJournalConflicts } from "./EditConflict";
 
@@ -407,6 +409,23 @@ function entryNow(id: string | null): JournalFields | null {
   return entry ? journalFieldsOf(entry) : null;
 }
 
+const DRAFT_KEY = "journal";
+
+/** Rascunho guardado desta entrada ("new" = nova), se houver. */
+function keptDraftOf(entryId: string | null): { opened: unknown; draft: unknown } | null {
+  const kept = readDraft(DRAFT_KEY);
+  if (entryId === null || typeof kept !== "object" || kept === null || !("entryId" in kept) || kept.entryId !== entryId) return null;
+  return { opened: "opened" in kept ? kept.opened : null, draft: "draft" in kept ? kept.draft : null };
+}
+
+/** Ao entrar de novo com um rascunho guardado, oferece continuar a escrever (só o mestre edita o diário). */
+export function offerJournalDraft(state: ClientState) {
+  const kept = readDraft(DRAFT_KEY);
+  if (state.self.role !== "gm" || typeof kept !== "object" || kept === null || !("entryId" in kept) || typeof kept.entryId !== "string") return;
+  const { entryId } = kept;
+  toast({ kind: "info", text: t("journal.draftKept"), action: { label: t("journal.draftOpen"), onward: true, run: () => void openJournal(entryId) } }, 20_000);
+}
+
 /**
  * Editor do mestre: rascunho local até Salvar; Descartar volta ao que foi salvo. A entrada que ele edita é a
  * escolhida ao abrir; uma nova passa a ter id depois de salva (o diário atualizado chega depois da resposta).
@@ -419,11 +438,16 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
   const [currentId, setCurrentId] = useState(entryId === "new" ? null : entryId);
   const entry = useApp((s) => s.journal.find((e) => e.id === currentId) ?? null);
   const isNew = currentId === null;
-  const [opened, setOpened] = useState(() => (entry ? journalFieldsOf(entry) : newEntryFields(clockDay)));
-  const [draft, setDraft] = useState(() => formOf(opened));
+  // Página recarregada no meio de uma edição (B-84): volta o rascunho desta entrada.
+  const [kept] = useState(() => keptDraftOf(entryId));
+  const [opened, setOpened] = useState(() => {
+    const fields = entry ? journalFieldsOf(entry) : newEntryFields(clockDay);
+    return kept ? restoreFields(fields, kept.opened) : fields;
+  });
+  const [draft, setDraft] = useState(() => (kept ? restoreFields(formOf(opened), kept.draft) : formOf(opened)));
   const [busy, setBusy] = useState(false);
   // A última entrada que já esteve na mesa: sem isto, a recém-criada (que ainda não chegou) passaria por apagada.
-  const [seenId, setSeenId] = useState<string | null>(entry?.id ?? null);
+  const [seenId, setSeenId] = useState<string | null>(entry?.id ?? (kept ? currentId : null));
   const typed = journalDraftOf(draft);
   const dirty = shareEqual(opened, typed) !== opened;
   const gone = !isNew && !entry && seenId === currentId;
@@ -439,6 +463,14 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
   }, [entry]);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
+  // Só apaga o rascunho guardado que é deste editor: abrir outra entrada não perde o de antes.
+  const keeping = useRef(!!kept);
+  useEffect(() => {
+    if (!dirty && !keeping.current) return;
+    keeping.current = dirty;
+    writeDraft(DRAFT_KEY, dirty ? { entryId: currentId ?? "new", opened, draft } : null);
+  }, [dirty, currentId, opened, draft]);
+  useEffect(() => () => (keeping.current ? writeDraft(DRAFT_KEY, null) : undefined), []);
   const set = (patch: Partial<JournalForm>) => setDraft((d) => ({ ...d, ...patch }));
 
   if (entryId === null || (!isNew && !entry && !(gone && dirty)))

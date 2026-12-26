@@ -28,6 +28,8 @@ interface Searchable {
   label: string;
   /** Texto pequeno ao lado do nome (de quem é o item): também casa com a busca. */
   detail?: string;
+  /** Outras palavras que também acham o comando ("sussurro" no chat): valem menos que o nome. */
+  words?: string;
 }
 
 /**
@@ -42,7 +44,7 @@ export function rankResults<Item extends Searchable>(
 ): Item[] {
   const scored = (items: readonly Item[]) =>
     items
-      .map((item) => ({ item, score: matchScore(query, item.label, `${item.detail ?? ""} ${groupOf(item)}`) }))
+      .map((item) => ({ item, score: matchScore(query, item.label, `${item.detail ?? ""} ${item.words ?? ""} ${groupOf(item)}`) }))
       .filter((result) => result.score >= 0)
       .sort((first, second) => second.score - first.score);
   const foundCommands = scored(commands);

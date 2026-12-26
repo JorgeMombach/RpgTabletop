@@ -6,6 +6,7 @@ import { useT } from "../i18n";
 import { isMobileLayoutNow } from "../layout";
 import { toast } from "../notify";
 import { openSheet, select, useApp } from "../store";
+import { readDraft } from "../formDraft";
 import { showMobileTab } from "./mobileTab";
 import { CombatantForm } from "./CombatantForm";
 import { CombatantRow } from "./CombatantRow";
@@ -16,9 +17,12 @@ import { RestAllMenu } from "./RestButton";
 import { SheetFileMenu } from "./SheetFileMenu";
 import { downloadCharacters } from "../sheetFiles";
 
+/** Rascunho do personagem novo: recarregar a página volta com o formulário aberto (B-84). */
+const DRAFT_KEY = "ally";
+
 export function AlliesPanel({ state }: { state: ClientState }) {
   const selectedId = useApp((s) => s.selectedId);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => readDraft(DRAFT_KEY) !== null);
   const gm = state.self.role === "gm";
   // Conjurados (E21) não contam como o personagem do jogador.
   const hasOwn = state.allies.some((a) => a.ownerId === state.self.id && !a.summonerId);
@@ -66,6 +70,7 @@ export function AlliesPanel({ state }: { state: ClientState }) {
           withNotes={gm}
           withDarkvision
           submitLabel={t("allies.createSubmit")}
+          draftKey={DRAFT_KEY}
           onCancel={() => setCreating(false)}
           onSubmit={async (v) => {
             const res = await act("ally:create", v);

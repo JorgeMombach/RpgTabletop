@@ -1,7 +1,9 @@
-import { ActionIcon, Badge, Box, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconEye } from "@tabler/icons-react";
+import { ActionIcon, Badge, Box, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { IconEye, IconUserPlus } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
+import { playerLabel } from "../format";
 import { useT } from "../i18n";
+import { openGmPanel } from "./gmMode";
 import { Panel } from "./Panel";
 import { useApp } from "../store";
 import { viewAs } from "../viewAs";
@@ -17,9 +19,16 @@ export function PlayersPanel({ state }: { state: ClientState }) {
       title={t("players.title")}
       anchor="players"
       aside={
-        <Text size="xs" c="dimmed">
-          {t("players.count", { n: online, max: state.maxPlayers })}
-        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <Text size="xs" c="dimmed">
+            {t("players.count", { n: online, max: state.maxPlayers })}
+          </Text>
+          {gm && state.host && (
+            <Button size="compact-xs" variant="default" leftSection={<IconUserPlus size={14} />} onClick={() => openGmPanel("invite")}>
+              {t("players.invite")}
+            </Button>
+          )}
+        </Group>
       }
     >
       <Stack gap={6}>
@@ -32,8 +41,8 @@ export function PlayersPanel({ state }: { state: ClientState }) {
               style={{ borderRadius: "50%", flex: "none" }}
               aria-label={p.connected ? "online" : "offline"}
             />
-            <Text size="sm" c={p.connected ? undefined : "dimmed"} truncate title={p.name} style={{ flex: 1, minWidth: 0 }}>
-              {p.name}
+            <Text size="sm" c={p.connected ? undefined : "dimmed"} truncate title={playerLabel(state, p.id)} style={{ flex: 1, minWidth: 0 }}>
+              {playerLabel(state, p.id)}
               {p.id === state.self.id && (
                 <Text span size="xs" c="dimmed">
                   {" "}
@@ -55,16 +64,15 @@ export function PlayersPanel({ state }: { state: ClientState }) {
                 </ActionIcon>
               </Tooltip>
             )}
-            {p.role === "gm" ? (
+            {!p.connected && (
+              <Text size="xs" c="dimmed">
+                offline
+              </Text>
+            )}
+            {p.role === "gm" && (
               <Badge size="xs" variant="light">
                 {t("common.gm")}
               </Badge>
-            ) : (
-              !p.connected && (
-                <Text size="xs" c="dimmed">
-                  offline
-                </Text>
-              )
             )}
           </Group>
         ))}

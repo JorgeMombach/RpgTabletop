@@ -251,7 +251,7 @@ export function SceneGenDialog() {
               }}
               data={SCENE_SIZE_IDS.map((id) => ({
                 value: id,
-                label: t(SIZE_LABEL[id]),
+                label: t(kind === "city" && id === "small" ? "sceneGen.sizeVillage" : SIZE_LABEL[id]),
               }))}
             />
           </div>

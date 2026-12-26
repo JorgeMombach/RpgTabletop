@@ -1,5 +1,5 @@
 import { Badge, Button, Group, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconLogout } from "@tabler/icons-react";
+import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconLogout, IconUserPlus } from "@tabler/icons-react";
 import { groupName, panelPropsIgnoring, type ClientState } from "@rpg/shared";
 import { memo, useCallback, useMemo, useState } from "react";
 import { BattleMap } from "../map/BattleMap";
@@ -13,6 +13,8 @@ import { CloseGuard } from "./CloseGuard";
 import { Logo } from "./Logo";
 import { ColumnResizer, LAYOUT, useColumnWidths } from "./ColumnResizer";
 import { DiceOverlay } from "./DiceOverlay";
+import { SaveButton } from "./SaveButton";
+import { openGmPanel } from "./gmMode";
 import { DicePanel } from "./DicePanel";
 import { FloatingLog } from "./FloatingLog";
 import { EffectsPanel } from "./EffectsPanel";
@@ -105,6 +107,7 @@ function sameSettings(before: { state: ClientState; size?: "md" | "lg" }, after:
  */
 const Chrome = {
   Logo: memo(Logo),
+  SaveButton: memo(SaveButton),
   HandoutButton: memo(HandoutButton),
   JournalButton: memo(JournalButton),
   WorldMapButton: memo(WorldMapButton),
@@ -203,6 +206,7 @@ function DesktopShell({ state }: { state: ClientState }) {
               </Button>
             </Tooltip>
           )}
+          {gm && <Chrome.SaveButton />}
           <Chrome.PaletteButton />
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
@@ -226,6 +230,11 @@ function DesktopShell({ state }: { state: ClientState }) {
               </UnstyledButton>
             </Menu.Target>
             <Menu.Dropdown>
+              {gm && state.host && (
+                <Menu.Item leftSection={<IconUserPlus size={14} />} onClick={() => openGmPanel("invite")}>
+                  {t("invite.title")}
+                </Menu.Item>
+              )}
               <Menu.Item leftSection={<IconInfoCircle size={14} />} onClick={openAbout}>
                 {t("about.title")}
               </Menu.Item>

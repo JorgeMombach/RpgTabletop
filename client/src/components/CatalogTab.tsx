@@ -215,7 +215,7 @@ function CatalogRow({
               </Text>
             ))}
             <Group gap="xs" wrap="wrap" mt={4}>
-              <Button style={{ flex: "1 1 auto" }} onClick={() => void add()}>
+              <Button variant={onAdded ? "default" : "filled"} style={{ flex: "1 1 auto" }} onClick={() => void add()}>
                 {t("catalog.add")}
               </Button>
               <Group gap={4} wrap="nowrap" style={{ flex: "1 1 auto" }}>
@@ -231,7 +231,7 @@ function CatalogRow({
                   aria-label={t("summon.qty")}
                 />
                 <Tooltip label={t(owned ? "catalog.placeOwnedTip" : "catalog.placeTip")}>
-                  <Button variant="default" style={{ flex: 1 }} onClick={() => void place()}>
+                  <Button variant={onAdded ? "filled" : "default"} style={{ flex: 1 }} onClick={() => void place()}>
                     {t("catalog.place")}
                   </Button>
                 </Tooltip>
