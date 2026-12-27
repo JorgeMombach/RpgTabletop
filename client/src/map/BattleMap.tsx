@@ -144,6 +144,7 @@ const ZOOM_OUT_SYNC = 1.25;
 /** Nenhuma peça que dá luz sendo arrastada (o mesmo objeto sempre: não redesenha à toa). */
 const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0, followers: NO_FOLLOWERS };
 import { useSmallScreen } from "../layout";
+import { useAutoCamera } from "../bigscreen/useAutoCamera";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
 import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
 import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAimOrigin, useAreaAim } from "./areaAim";
@@ -232,6 +233,8 @@ import { useShallow } from "zustand/react/shallow";
 /** Tipo usado ao arrastar um combatente da lista para o mapa. */
 export const DRAG_MIME = "application/x-combatant";
 
+/** O quanto a trilha de iniciativa cresce no telão (`.big-screen .init-track`). */
+const BIG_TRACK_ZOOM = 1.6;
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 6;
 /** Tocar e segurar no chão abre o menu do mapa (como no token): quanto segurar e quanto o dedo pode escorregar. */
@@ -382,6 +385,8 @@ interface BattleMapProps {
   readOnly?: boolean;
   /** Foto para a IA (B-69): a tela mostra exatamente esta área, em casas. */
   photoArea?: PhotoArea;
+  /** Telão (B-94), junto com `readOnly`: a câmera anda sozinha, e por cima do mapa ficam só a trilha e a pausa. */
+  bigScreen?: boolean;
 }
 
 /** Mesmo mapa se nada que ele lê mudou (o `shareEqual` mantém o mesmo objeto no que não mudou). */
@@ -398,7 +403,7 @@ function sameMapProps(before: BattleMapProps, after: BattleMapProps): boolean {
 export const BattleMap = memo(BattleMapView, sameMapProps);
 
 /** `readOnly` (Passo 11): o mestre vendo como um jogador; só olhar, sem ferramentas nem mexer em nada. */
-function BattleMapView({ state, compact = false, offscreen = false, readOnly = false, photoArea }: BattleMapProps) {
+function BattleMapView({ state, compact = false, offscreen = false, readOnly = false, photoArea, bigScreen = false }: BattleMapProps) {
   // Cronômetro do diagnóstico (B-10): do começo deste redesenho até o fim da montagem dos filhos na tela.
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
@@ -874,7 +879,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // "Olhem aqui" do mestre (Passo 7): o mapa desliza até o ping, no zoom de cada um.
   const lookAt = useApp((s) => s.lookAt);
   useEffect(() => {
-    if (!lookAt || !size.width) return;
+    if (!lookAt || !size.width || bigScreen) return;
     glideToPoint({ x: grid.offsetX + lookAt.at.col * grid.cellPx, y: grid.offsetY + lookAt.at.row * grid.cellPx });
     // Só a cada pedido novo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -883,11 +888,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // Mapa novo: enquadra a imagem inteira.
   const fittedFor = useRef<HTMLImageElement | null>(null);
   useEffect(() => {
-    if (image && size.width && fittedFor.current !== image) {
+    if (image && size.width && fittedFor.current !== image && !bigScreen) {
       fittedFor.current = image;
       fit();
     }
-  }, [image, size.width, fit]);
+  }, [image, size.width, fit, bigScreen]);
 
   // Entrou na mesa ou a cena trocou: enquadra a cena, para o mestre e para os jogadores (B-84). Dois quadros depois,
   // com o terreno e o tamanho do mapa já no lugar; com imagem, ela enquadra de novo quando chega.
@@ -895,12 +900,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   latestFit.current = fit;
   const measured = size.width > 0;
   useEffect(() => {
-    if (!measured) return;
+    if (!measured || bigScreen) return;
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => latestFit.current());
     });
     return () => cancelAnimationFrame(frame);
-  }, [state.sceneId, measured]);
+  }, [state.sceneId, measured, bigScreen]);
+
+  useAutoCamera({ enabled: bigScreen, state, size, image, latest: () => views.latest(), setView, fit });
 
   // Zoom pelos botões da barra (no meio da tela): função estável, a barra fica em memo.
   const zoomCenter = useRef<(factor: number) => void>(() => undefined);
@@ -3387,7 +3394,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {/* Onde o grupo perdeu inimigos de vista ("?" vermelho): por cima da luz do clima, legível à noite. */}
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}
 
-      {!photoArea && (
+      {!photoArea && !bigScreen && (
         <>
           <MarkerTip markers={state.battle.markers} grid={grid} view={view} />
           <MarkerCard markers={state.battle.markers} gm={gm && !readOnly} compact={compact} />
@@ -3411,13 +3418,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         />
       )}
       {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
-      {trackShown && <InitiativeTrack state={state} width={size.width} onFocus={glideTo} />}
-      {readOnly && <ViewAsBanner onFit={fit} />}
+      {trackShown && <InitiativeTrack state={state} width={bigScreen ? size.width / BIG_TRACK_ZOOM : size.width} onFocus={glideTo} />}
+      {readOnly && !bigScreen && <ViewAsBanner onFit={fit} />}
       {!readOnly && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 780} onZoom={zoomFromToolbar} onFit={fit} paused={!!state.pause} />}
       {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
       {gm && !readOnly && !compact && <BuildDock />}
       {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
-      {!compact && (
+      {!compact && !bigScreen && (
         <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
       )}
       <PauseOverlay pause={state.pause} gm={gm} />
@@ -3425,7 +3432,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       <SceneLoading />
       {gm && tool === "ping" && <PingOptions />}
 
-      {!image && tokens.length === 0 && !(gm && fieldBuilt) && (
+      {!image && tokens.length === 0 && !(gm && fieldBuilt) && !(bigScreen && fieldBuilt) && (
         <Paper className="map-hint" px="md" py="sm" shadow="md">
           <MText size="sm" c="dimmed" ta="center">
             {gm
@@ -3448,7 +3455,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           )}
         </Paper>
       )}
-      {!gm && (image || tokens.length > 0) && <DarkReminder state={state} />}
+      {!gm && !bigScreen && (image || tokens.length > 0) && <DarkReminder state={state} />}
       {gathering && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">
@@ -3483,7 +3490,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {tool === "area" && <AreaOptions canFix={!!myArea} locked={turnLocked(state, "effectOnTurn")} onFix={() => setFixing(true)} />}
       {tool === "draw" && <DrawOptions drawings={state.battle.drawings} gm={gm} selfId={state.self.id} />}
       {gm && <ChestEditor chests={state.battle.chests} />}
-      <LootWindow state={state} />
+      {!bigScreen && <LootWindow state={state} />}
       {gm && tool === "fog" && <FogOptions fog={state.battle.fog} onRevealMap={image || fieldBuilt ? revealMap : null} />}
       {fixing && myArea && (
         <FixEffectModal

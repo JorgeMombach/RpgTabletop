@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CombatantAvatar } from "../components/CombatantAvatar";
 import { groupsOf } from "../components/InitiativePanel";
 import { TurnClock } from "../components/TurnClock";
+import { IS_BIG_SCREEN } from "../bigscreen/bigScreenMode";
 import { allCombatants, isDown } from "../format";
 import { useT } from "../i18n";
 import { select, useApp, useInitHeld } from "../store";
@@ -170,7 +171,8 @@ function TokenCanvas({ c, size, down, back = false }: { c: CombatantView; size: 
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
-    const dpr = window.devicePixelRatio || 1;
+    // No telão a trilha é ampliada pelo CSS (`--track-zoom`): o desenho já nasce maior.
+    const dpr = (window.devicePixelRatio || 1) * (IS_BIG_SCREEN ? 2 : 1);
     cv.width = cv.height = Math.round(size * dpr);
     const ctx = cv.getContext("2d")!;
     // Raio = metade da peça; a imagem cobre um pouco mais (ornamentos), então cabe pela extensão dela.

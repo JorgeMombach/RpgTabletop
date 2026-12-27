@@ -349,7 +349,9 @@ export function createApp(opts: AppOptions) {
     if (old) {
       for (const sid of old.sockets) {
         const left = io.sockets.sockets.get(sid);
-        if (left) detach(left);
+        if (!left) continue;
+        left.emit("screen:moved");
+        detach(left);
       }
       store.screens.delete(old.id);
     }

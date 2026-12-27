@@ -73,8 +73,10 @@ describe("telão: entrar", () => {
     assert.deepEqual(await enter(third), { ok: false, error: "Todos os telões já estão abertos: feche um deles." });
 
     // A conexão antiga ainda não caiu, mas a página voltou com o token dela.
+    const told = new Promise<void>((resolve) => first.socket.once("screen:moved", resolve));
     const again = await enter(third, first.token);
     assert.ok(again.ok);
+    await told;
     assert.equal(store().screens.size, 2);
     first.socket.disconnect();
     await new Promise((resolve) => setTimeout(resolve, 50));

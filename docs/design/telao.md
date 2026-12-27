@@ -1,6 +1,6 @@
 # Modo telão (B-94)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapa 1 (servidor) feita; faltam a tela (etapa 2), o convite (etapa 3) e a medição com a documentação (etapa 4).
+**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (servidor) e 2 (tela) feitas; faltam o convite (etapa 3) e a medição com a documentação (etapa 4).
 
 ## Objetivo
 
@@ -32,6 +32,18 @@ O mesmo que um jogador sem personagem: nada de vida de mob, mob oculto ou na né
 - **Queda da rede:** a página volta com o `screenToken` e toma o próprio lugar, em vez de esperar a conexão antiga cair. O token serve também para os arquivos de som, e não serve para entrar como jogador.
 - `ClientState.screens`: quantos há, só para o mestre.
 - Testes em `server/test/screen.test.ts`: todas as ações e pedidos recusados, segredos de cada tipo e a comparação com o que um jogador recém-chegado recebe.
+
+## Tela (etapa 2)
+
+- **Endereço `?janela=telao`**, como a janela do log; código em `client/src/bigscreen/`. Não usa o nome, o token nem a chave guardados no navegador, porque nele pode estar o mestre. O `screenToken` fica na aba: dois telões no mesmo computador são dois lugares.
+- **Mapa:** o `BattleMap` de sempre, com `readOnly` e `bigScreen`: sem ferramentas, sem mouse nem teclado, sem o medalhão da hora, a janela de loot e os cartões de marcador.
+- **Câmera** (`camera.ts`, contas puras; `useAutoCamera.ts`, movimento): mostra pelo menos 16 casas de altura. Muda quando passa a vez ou o combate começa e acaba; no meio disso, só se quem se acompanha chega perto da borda ou o grupo se espalha ou se junta, porque mexer a cada passo cansa. Mob que os jogadores não veem não puxa a câmera: na vez dele, ela mostra o grupo. *Olhem aqui* segura o ponto por 6 s; depois, quem andar ou a próxima vez a leva embora.
+- **Carta:** ninguém rola a tela, então a letra diminui até caber. Imagem e texto ficam lado a lado.
+- **Dados** sempre animados e **som** ligado, mesmo que o mestre os tenha desligado na mesa dele. O mudo do telão não muda o volume guardado do mestre.
+- **Botões** de som e tela cheia aparecem ao mexer o mouse. O aparelho não apaga a tela sozinho em `localhost` ou https; por `http://` na rede, o navegador não deixa pedir isso.
+- **Lugar tomado:** outra janela com o mesmo `screenToken` (aba duplicada) fica com o lugar, e a primeira avisa (`screen:moved`).
+
+Com a mesa e o telão no mesmo computador, o som sai dos dois: o convite (etapa 3) precisa avisar, ou já abrir o telão mudo.
 
 ## Riscos
 

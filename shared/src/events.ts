@@ -846,6 +846,8 @@ export interface ServerToClientEvents {
   /** Piso: como o relevo, por evento próprio. */
   floors: (payload: FloorBroadcast) => void;
   toast: (toast: Toast) => void;
+  /** Telão (B-94): outra janela entrou com o lugar desta, que para de receber a mesa. */
+  "screen:moved": () => void;
   /** Efeito sonoro de uma vez, para todos (E25). */
   "sound:sfx": (source: SoundSource) => void;
   /**
