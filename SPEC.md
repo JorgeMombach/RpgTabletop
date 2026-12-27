@@ -127,7 +127,7 @@ O jogador é **dono e único gestor** do estado do próprio personagem. O sistem
 ### F7 — Ciclo da batalha (encerrar e limpar)
 - **Encerrar combate:** para a iniciativa (zera round/ordem), mantém mapa e mobs — útil se a luta "pausa".
 - **Limpar campo de batalha** (mestre, com confirmação):
-  - **Remove:** tudo o que é da cena aberta: imagem do mapa; mobs e NPCs; terreno, relevo, pisos e correntezas; paredes, casas, pontes, escadas e navios; objetos, tochas e baús (com o conteúdo); efeitos e desenhos; clima e névoa; posições dos personagens. E ainda os conjurados (até os dos jogadores), a iniciativa e as rodadas.
+  - **Remove:** tudo o que é da cena aberta: imagem do mapa; mobs e NPCs; terreno, relevo, pisos e correntezas; paredes, casas, pontes, escadas e navios; objetos, tochas e baús (com o conteúdo); efeitos, desenhos e marcadores; clima e névoa; posições dos personagens. E ainda os conjurados (até os dos jogadores), a iniciativa e as rodadas.
   - **Mantém:** jogadores conectados, aliados com vida/slots/magias atuais, configuração do grid, log de dados, as outras cenas, o diário e o mapa do mundo.
   - **Não tem desfazer.** O aviso diz isso e lista tudo o que sai; a lista (`client/src/sceneLosses.ts`) é a mesma do aviso de apagar cena, e campo novo na cena sem linha nela não compila.
   - Checkbox **"Manter bestiário (templates)"** — marcado por padrão, para reaproveitar mobs na próxima luta.
@@ -801,3 +801,4 @@ Em andamento; fila em [docs/backlog.md](docs/backlog.md) e roteiro de teste em [
 - **Dano em área pelo log (B-87):** *Inteiro*, *Metade* ou *Nada* em cada alvo, ou em todos os que faltam. O dano mirando uma área lista todos os que estão dentro, até 30 (`LIMITS.areaTargets`). A mesa decide quem passou no teste (ADR-06).
 - **Mostrar só para alguns (B-92):** o cartão e a linha do log saem do servidor só para o mestre e os escolhidos; o escolhido não recebe a lista de quem mais viu.
 - **Tempo por turno (B-96):** opção da mesa em segundos (0 = desligado, o padrão), só nos turnos dos jogadores. Só avisa: cor para todos, toque para quem está na vez e para o mestre; nunca passa a vez (ADR-06). Para com a *Pausa*. O relógio em andamento não vai no arquivo de sessão.
+- **Marcadores na cena (B-91;** [docs/design/marcadores-cena.md](docs/design/marcadores-cena.md)**):** anotação do mestre num ponto do mapa (`battle.markers`, até 60 por cena, no arquivo de sessão). Só o mestre mexe. O jogador recebe só os liberados e já descobertos, sem a nota do mestre, e a ligação com o diário só com a entrada liberada. A IA do mestre não os lê nem muda.

@@ -1,33 +1,15 @@
-import {
-  Box,
-  Button,
-  CloseButton,
-  FileButton,
-  Group,
-  Paper,
-  SegmentedControl,
-  Select,
-  SimpleGrid,
-  Slider,
-  Stack,
-  Text,
-  TextInput,
-  Tooltip,
-  UnstyledButton,
-} from "@mantine/core";
-import { IconBook, IconMap, IconPhoto, IconSwords, IconTrash } from "@tabler/icons-react";
+import { Button, CloseButton, FileButton, Group, Paper, SegmentedControl, Select, SimpleGrid, Slider, Stack, Text, TextInput, Tooltip } from "@mantine/core";
+import { IconMap, IconPhoto, IconSwords, IconTrash } from "@tabler/icons-react";
 import {
   LIMITS,
   WORLD_LABEL_KINDS,
   WORLD_LABEL_SIZES,
   WORLD_MAX_TURN,
-  WORLD_PIN_ICONS,
   WORLD_SYMBOLS,
   type WorldLabel,
   type WorldLabelKind,
   type WorldLabelSize,
   type WorldPin,
-  type WorldPinIcon,
   type WorldPlace,
   type WorldStyle,
   type WorldSymbol,
@@ -37,12 +19,11 @@ import { switchScene } from "../commands";
 import { useT, type MessageKey } from "../i18n";
 import { pinImageFromFile } from "../images";
 import { WORLD_PALETTES } from "../map/world/palettes";
-import { PIN_ICON_PATHS } from "../map/world/pinIcons";
 import { drawPlace } from "../map/world/placeSymbols";
 import { tidyText, type Placed } from "../map/world/worldItems";
 import { toast } from "../notify";
 import { useApp } from "../store";
-import { openJournal } from "./JournalWindow";
+import { Choice, PinIconGrid, ReadJournal } from "./PinFields";
 import { fitWhenOpened } from "./openCreatedScene";
 import { closeWorldMap, pickWorldItem, useWorldMapOpen } from "./worldMapStore";
 
@@ -55,8 +36,6 @@ const LABEL_KIND: Record<WorldLabelKind, MessageKey> = {
 };
 const LABEL_SIZE: Record<WorldLabelSize, MessageKey> = { small: "worldMap.size.small", normal: "worldMap.size.normal", large: "worldMap.size.large" };
 const symbolName = (symbol: WorldSymbol): MessageKey => `worldMap.symbol.${symbol}`;
-const iconName = (icon: WorldPinIcon): MessageKey => `worldMap.icon.${icon}`;
-const CHOICE_ICONS = WORLD_PIN_ICONS.filter((icon) => icon !== "party");
 
 /** Marcador, cidade e nome novos repetem a última escolha de *Quem vê* da própria lista; o primeiro de todos nasce só do mestre. */
 const SEEN_BY_KEYS: Record<Placed["list"], string> = { pins: "world.pinSeenBy", places: "world.placeSeenBy", labels: "world.labelSeenBy" };
@@ -328,26 +307,6 @@ function SymbolPicture({ symbol, seed, style }: { symbol: WorldSymbol; seed: num
   return <canvas ref={canvas} width={width * ratio} height={height * ratio} style={{ display: "block", width: "100%", borderRadius: 3 }} />;
 }
 
-function Choice({ name, chosen, onPick, children }: { name: string; chosen: boolean; onPick: () => void; children: React.ReactNode }) {
-  return (
-    <UnstyledButton
-      aria-label={name}
-      aria-pressed={chosen}
-      onClick={onPick}
-      p={3}
-      style={{
-        display: "block",
-        width: "100%",
-        borderRadius: 4,
-        border: `1px solid var(--mantine-color-${chosen ? "bronze-4" : "dark-4"})`,
-        background: chosen ? "var(--mantine-color-dark-5)" : undefined,
-      }}
-    >
-      {children}
-    </UnstyledButton>
-  );
-}
-
 /** A cena do marcador vai para a mesa e a janela fecha. Na cena que já está na mesa, só fecha. */
 function GoToScene({ sceneId }: { sceneId: string | undefined }) {
   const t = useT();
@@ -417,24 +376,7 @@ function PinFields({ pin, onCommit, onMakeScene }: FieldsProps & { pin: WorldPin
 
   return (
     <>
-      {pin.icon !== "party" && (
-        <div>
-          <Text size="sm" fw={500} mb={4}>
-            {t("worldMap.icon")}
-          </Text>
-          <SimpleGrid cols={7} spacing={3} verticalSpacing={3}>
-            {CHOICE_ICONS.map((icon) => (
-              <Tooltip key={icon} label={t(iconName(icon))}>
-                <Box>
-                  <Choice name={t(iconName(icon))} chosen={icon === pin.icon && !pin.image} onPick={() => change({ icon, image: undefined })}>
-                    <PinIcon icon={icon} />
-                  </Choice>
-                </Box>
-              </Tooltip>
-            ))}
-          </SimpleGrid>
-        </div>
-      )}
+      {pin.icon !== "party" && <PinIconGrid chosen={pin.image ? null : pin.icon} onPick={(icon) => change({ icon, image: undefined })} />}
       <FileButton onChange={(file) => void pickImage(file)} accept="image/png,image/jpeg,image/webp">
         {(button) => (
           <Button {...button} variant="default" leftSection={<IconPhoto size={14} />}>
@@ -455,33 +397,5 @@ function PinFields({ pin, onCommit, onMakeScene }: FieldsProps & { pin: WorldPin
       />
       {entry && <ReadJournal entryId={entry.id} />}
     </>
-  );
-}
-
-function PinIcon({ icon }: { icon: WorldPinIcon }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ display: "block", width: "100%" }}
-    >
-      <path d={PIN_ICON_PATHS[icon]} />
-    </svg>
-  );
-}
-
-/** Abre a entrada ligada ao marcador; para o jogador ela só existe se estiver liberada. */
-function ReadJournal({ entryId }: { entryId: string | undefined }) {
-  const t = useT();
-  const entry = useApp((s) => s.journal.find(({ id }) => id === entryId));
-  if (!entry) return null;
-  return (
-    <Button variant="default" leftSection={<IconBook size={14} />} onClick={() => void openJournal(entry.id)} title={entry.title}>
-      {t("worldMap.readJournal")}
-    </Button>
   );
 }

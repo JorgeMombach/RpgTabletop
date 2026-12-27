@@ -37,6 +37,8 @@ import { useMapBridge } from "./mapBridge";
 import { shouldHideGroup } from "../map/groupActions";
 import { pickFloor } from "../map/floor/FloorOptions";
 import { showProp } from "../map/PropPicker";
+import { placeMarker } from "../map/SceneMarkers";
+import { toCellUnits } from "../map/geometry";
 import { pickTerrain } from "../map/terrain/TerrainOptions";
 import { openSkyClock } from "../map/SkyClock";
 import { openTourList, trailsFor } from "../tour/runTrail";
@@ -157,6 +159,14 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "tool.importWorld": { run: () => openWorldImport() },
   // Construir não é mais painel (B-32): é a barra na borda do mapa.
   "tool.buildBar": { run: () => openBuildDock() },
+  // No meio do que se vê: dali o mestre arrasta para o lugar.
+  "tool.marker": {
+    run: ({ state }) => {
+      setTool("move");
+      const spot = toCellUnits(useApp.getState().viewCenter, state.battle.map);
+      void placeMarker(spot.x, spot.y);
+    },
+  },
   "tool.areaTurn": null,
   "tool.quickRuler": null,
   "tool.quickPing": null,

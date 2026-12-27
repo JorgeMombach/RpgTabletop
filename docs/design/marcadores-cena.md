@@ -1,6 +1,6 @@
 # Marcadores na cena (B-91)
 
-**Situação (2026-12-27):** comportamento e visual aprovados pelo dono: desenho **B** (contorno claro, metal cinza no que só o mestre vê), atrás do token da mesma casa. Página: [marcadores-cena-teste.html](marcadores-cena-teste.html) (`npm run paginas`). Fases 1 e 2 (servidor) feitas; no app ainda não aparece nada.
+**Situação (2026-12-27):** comportamento e visual aprovados pelo dono: desenho **B** (contorno claro, metal cinza no que só o mestre vê), atrás do token da mesma casa. Página: [marcadores-cena-teste.html](marcadores-cena-teste.html) (`npm run paginas`). Fases 1 a 3 feitas; falta a medição (fase 4).
 
 ## Objetivo
 
@@ -38,6 +38,9 @@ O mestre põe a anotação no lugar da coisa ("armadilha aqui", "o altar fala co
 - Só o ícone aparece; o nome vem ao passar o mouse ou no cartão (dono, 2026-12-27), para não disputar com os nomes dos tokens.
 - Tamanho fixo na tela, em qualquer zoom.
 - Desenho B da página de teste, atrás do token na mesma casa (dono, 2026-12-27).
+- O desenho sai acima da luz da cena, para ser legível à noite: na camada dos efeitos de ataque, com os pixels da camada dos tokens recortados (`MarkerFaces`, `client/src/map/SceneMarkers.tsx`). O clique e o arraste ficam em nós invisíveis na camada dos tokens. Nenhuma tela a mais.
+- Consequência: também fica por cima das copas e do clima.
+- A foto do mapa que a IA do mestre pede sai sem eles.
 
 ## Servidor
 

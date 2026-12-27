@@ -995,6 +995,42 @@ abbr.abbr {
   visibility: hidden;
 }
 
+/* Marcadores na cena (B-91): o nome em cima do alfinete e o cartão no canto do mapa. */
+.marker-tip {
+  position: absolute;
+  z-index: 3;
+  translate: calc(-50% + var(--pan-x, 0px)) calc(-100% + var(--pan-y, 0px));
+  max-width: 260px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  pointer-events: none;
+}
+
+.marker-tip small {
+  display: block;
+  opacity: 0.75;
+}
+
+.marker-card {
+  position: absolute;
+  /* abaixo da barra de ferramentas e da trilha de iniciativa */
+  top: calc(64px + var(--track-h, 0px));
+  right: 12px;
+  z-index: 6;
+  width: 280px;
+  max-height: calc(100% - 76px - var(--track-h, 0px));
+  overflow-y: auto;
+}
+
+.marker-card.compact {
+  top: auto;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: auto;
+  max-height: 60%;
+}
+
 .map-hint.top {
   top: calc(64px + var(--track-h, 0px));
   bottom: auto;

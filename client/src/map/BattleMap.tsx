@@ -216,6 +216,8 @@ import { screenLights, tokenCenter, TorchGlowLayer } from "./Torch";
 import { tokenCaster, tokenGroundShadow } from "./ground/shadowCasters";
 import { MapTorchLayer, placeTorch, SconcePreview, TORCH_DRAG_MIME } from "./MapTorches";
 import { ChestEditor, MapChestLayer } from "./MapChests";
+import { MarkerCard } from "./MarkerCard";
+import { MARKER_NODE, MarkerFaces, MarkerTip, pickMarker, SceneMarkers, TOKEN_LAYER, useMarkers } from "./SceneMarkers";
 import { PauseButton, PauseOverlay, PingOptions } from "./PauseOverlay";
 import { ViewAsBanner } from "./ViewAsBanner";
 import { SkyClock, closeSkyClock } from "./SkyClock";
@@ -2387,9 +2389,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // Menu de contexto do token (L8): botão direito ou tocar e segurar.
   const closeMenu = useCallback(() => setMenu(null), []);
   const closeMapMenu = useCallback(() => setMapMenu(null), []);
+  const markersClickable = tool === "move" && !placing && !gathering;
 
-  /** Menu do mapa no ponto da tela: acha o que está embaixo (porta, baú, tocha, objeto ou chão). */
-  function openMapMenu(clientX: number, clientY: number) {
+  /** Menu do mapa no ponto da tela: acha o que está embaixo (marcador, porta, baú, tocha, objeto ou chão). */
+  function openMapMenu(clientX: number, clientY: number, target: Konva.Node) {
     const stage = stageRef.current;
     if (!stage) return;
     const box = stage.container().getBoundingClientRect();
@@ -2400,7 +2403,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       .point({ x: clientX - box.left, y: clientY - box.top });
     const point = toCellUnits(world, grid);
     setMenu(null);
-    setMapMenu({ thing: pickMapThing(state.battle, point, grid.grid, gm), point, world, x: clientX, y: clientY });
+    // com o menu aberto, o mouse não sai do marcador: a dica ficaria presa
+    useMarkers.setState({ hoverId: null });
+    const marker = gm && target.name() === MARKER_NODE ? state.battle.markers.find(({ id }) => id === target.id()) : undefined;
+    const thing: MapThing = marker ? { kind: "marker", marker } : pickMapThing(state.battle, point, grid.grid, gm);
+    setMapMenu({ thing, point, world, x: clientX, y: clientY });
   }
   function cancelFloorPress() {
     if (!floorPress.current) return;
@@ -2687,7 +2694,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           onPointerDown={readOnly ? undefined : onMouseDown}
           onContextMenu={(e) => {
             e.evt.preventDefault();
-            if (!readOnly) openMapMenu(e.evt.clientX, e.evt.clientY);
+            if (!readOnly) openMapMenu(e.evt.clientX, e.evt.clientY, e.target);
           }}
           // No celular, tocar e segurar no chão (ou numa porta, num baú) abre o mesmo menu; o token tem o dele.
           onTouchStart={(e) => {
@@ -2701,7 +2708,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
               timer: window.setTimeout(() => {
                 floorPress.current = null;
                 stageRef.current?.stopDrag();
-                openMapMenu(clientX, clientY);
+                openMapMenu(clientX, clientY, e.target);
               }, LONG_PRESS_MS),
             };
           }}
@@ -2738,6 +2745,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
               // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
               if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
+              pickMarker(null);
             }
           }}
           onTap={(e) => {
@@ -2746,6 +2754,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
               // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
               if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
+              pickMarker(null);
             }
           }}
         >
@@ -3110,7 +3119,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             <LandingDust />
           </Layer>
 
-          <Layer>
+          <Layer name={TOKEN_LAYER}>
             {/* Alça do efeito sob o mouse (B-60): na camada dos tokens, por baixo deles (sem canvas a mais). */}
             {tool === "move" && !placing && !readOnly && !(state.pause && !gm) && (
               <EffectHandle
@@ -3120,6 +3129,22 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 size={size}
                 canEdit={(effect) => gm || effect.ownerId === state.self.id}
                 snap={shiftHeld}
+              />
+            )}
+            {/* Marcadores (B-91): os cliques aqui, atrás dos tokens; o desenho sai acima da luz (`MarkerFaces`). A foto para a IA do mestre sai sem eles: são anotação da mesa. */}
+            {!photoArea && (
+              <SceneMarkers
+                markers={state.battle.markers}
+                grid={grid}
+                scale={view.scale}
+                clickable={markersClickable}
+                draggable={markersClickable && gm && !readOnly && !shiftHeld}
+                onPick={(marker) => {
+                  // o toque que abriu o menu, o Alt + clique (ping), o laço e a mira passam por cima do marcador
+                  if (mapMenu || pinged.current || lasso.current.pressed) return;
+                  if (useApp.getState().aiming) aimAt(worldPointer());
+                  else pickMarker(marker.id);
+                }}
               />
             )}
             {tokens.map((c) => (
@@ -3185,6 +3210,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
           {/* Efeitos de ataque (B-30): acima dos tokens e da luz (o fogo brilha à noite), abaixo das réguas e áreas. */}
           <Layer listening={false}>
+            {!photoArea && <MarkerFaces cellPx={grid.cellPx} scale={view.scale} />}
             <AttackFxLayer tokens={tokens} grid={grid} />
           </Layer>
 
@@ -3304,6 +3330,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {/* Onde o grupo perdeu inimigos de vista ("?" vermelho): por cima da luz do clima, legível à noite. */}
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}
 
+      {!photoArea && (
+        <>
+          <MarkerTip markers={state.battle.markers} grid={grid} view={view} />
+          <MarkerCard markers={state.battle.markers} gm={gm && !readOnly} compact={compact} />
+        </>
+      )}
       {menu?.group && <GroupMenu key={`${menu.focus ?? ""}-${menu.x}`} state={state} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />}
       {menu && !menu.group && (
         <TokenMenu key={`${menu.id}-${menu.focus ?? ""}-${menu.x}`} state={state} id={menu.id} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />

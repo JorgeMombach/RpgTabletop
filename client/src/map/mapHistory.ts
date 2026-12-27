@@ -29,6 +29,7 @@ import {
   type MapTorch,
   type MapTorchColor,
   type MapTorchStyle,
+  type SceneMarker,
   type Wall,
   type WaterCurrent,
   type Bridge,
@@ -55,7 +56,7 @@ const sceneFrame = () => useApp.getState().state?.battle.map.frame;
  * não entra: a confirmação diz que não tem volta, e os passos daquela ferramenta são esquecidos.
  */
 export type UndoScope =
-  "walls" | "drawings" | "torches" | "chests" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "house" | "stair";
+  "walls" | "drawings" | "torches" | "chests" | "markers" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "house" | "stair";
 
 type Step =
   | { scope: "walls"; kind: "added"; id: string }
@@ -70,6 +71,10 @@ type Step =
   | { scope: "chests"; kind: "added"; id: string }
   | { scope: "chests"; kind: "moved"; id: string; col: number; row: number }
   | { scope: "chests"; kind: "removed"; chest: MapChest }
+  | { scope: "markers"; kind: "added"; id: string }
+  /** `merge`: mudanças seguidas com a mesma marca são um passo só (o que se escreve com o cartão aberto). */
+  | { scope: "markers"; kind: "edited"; before: SceneMarker; merge?: string }
+  | { scope: "markers"; kind: "removed"; marker: SceneMarker }
   | { scope: "props"; kind: "added"; id: string }
   | { scope: "props"; kind: "addedMany"; ids: string[] }
   | { scope: "props"; kind: "changed"; id: string; before: Partial<MapProp> }
@@ -127,6 +132,7 @@ export const useMapUndo = create<Record<UndoScope, number>>(() => ({
   drawings: 0,
   torches: 0,
   chests: 0,
+  markers: 0,
   paint: 0,
   props: 0,
   terrain: 0,
@@ -144,6 +150,7 @@ function sync() {
     drawings: steps.filter((s) => s.scope === "drawings").length,
     torches: steps.filter((s) => s.scope === "torches").length,
     chests: steps.filter((s) => s.scope === "chests").length,
+    markers: steps.filter((s) => s.scope === "markers").length,
     paint: steps.filter((s) => s.scope === "paint").length,
     props: steps.filter((s) => s.scope === "props").length,
     terrain: steps.filter((s) => s.scope === "terrain").length,
@@ -327,6 +334,42 @@ async function restoreTorch(t: MapTorch) {
   });
   const id = res.ok ? res.ids?.[0] : undefined;
   if (id) renamed("torches", t.id, id);
+}
+
+// ---------- Marcadores ----------
+
+export async function addMarker(marker: Omit<SceneMarker, "id">): Promise<ActionResult> {
+  const result = await act("marker:put", marker);
+  if (result.ok && result.ids?.[0]) push({ scope: "markers", kind: "added", id: result.ids[0] });
+  return result;
+}
+
+/** O que o mestre já pediu e o estado ainda não trouxe: a mudança seguinte parte daqui, não do que está velho na tela. */
+const markersOnTheWay = new Map<string, { marker: SceneMarker; waiting: number }>();
+
+/** Move ou edita um marcador; desfazer volta ele como era. `false` se não existe mais ou se o servidor recusou. */
+export async function updateMarker(id: string, changes: Partial<Omit<SceneMarker, "id">>, merge?: string): Promise<boolean> {
+  const onTheWay = markersOnTheWay.get(id);
+  const before = onTheWay?.marker ?? useApp.getState().state?.battle.markers.find((marker) => marker.id === id);
+  if (!before) return false;
+  const marker = { ...before, ...changes };
+  markersOnTheWay.set(id, { marker, waiting: (onTheWay?.waiting ?? 0) + 1 });
+  const result = await act("marker:put", marker);
+  const left = markersOnTheWay.get(id);
+  // Recusado: a próxima parte do que está no servidor.
+  if (left && left.waiting > 1 && result.ok) left.waiting--;
+  else markersOnTheWay.delete(id);
+  if (!result.ok) return false;
+  const last = steps.at(-1);
+  const merged = merge !== undefined && last?.scope === "markers" && last.kind === "edited" && last.merge === merge && last.before.id === id;
+  if (!merged) push({ scope: "markers", kind: "edited", before, ...(merge !== undefined && { merge }) });
+  return true;
+}
+
+export async function removeMarker(marker: SceneMarker): Promise<ActionResult> {
+  const result = await act("marker:remove", { id: marker.id });
+  if (result.ok) push({ scope: "markers", kind: "removed", marker });
+  return result;
 }
 
 // ---------- Baús ----------
@@ -880,6 +923,12 @@ export async function undo(scope?: UndoScope) {
   } else if (step.scope === "paint") {
     if (step.kind === "painted") await act("effect:paint", { erase: true, preset: step.preset, color: step.color, cells: step.cells });
     else for (const g of step.groups) await act("effect:paint", { preset: g.preset, color: g.color, cells: g.cells });
+  } else if (step.scope === "markers") {
+    if (step.kind === "added") {
+      if (has(battle?.markers, step.id)) await act("marker:remove", { id: step.id });
+    } else if (step.kind === "edited") {
+      if (has(battle?.markers, step.before.id)) await act("marker:put", step.before);
+    } else await act("marker:put", step.marker);
   } else if (step.scope === "chests") {
     if (step.kind === "added") {
       if (has(battle?.chests, step.id)) await act("chest:remove", { id: step.id });

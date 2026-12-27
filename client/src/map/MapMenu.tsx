@@ -12,6 +12,7 @@ import {
   IconHandFinger,
   IconLock,
   IconLockOpen,
+  IconMapPin,
   IconPencil,
   IconRotateClockwise,
   IconSkull,
@@ -29,7 +30,8 @@ import { setTool, useApp } from "../store";
 import { openChest } from "./MapChests";
 import { PROP_LABEL } from "./props/propLabels";
 import { placeTorch } from "./MapTorches";
-import { addChest, recordTorchErase, removeChest, removeProps, removeWall, updateProp } from "./mapHistory";
+import { addChest, recordTorchErase, removeChest, removeMarker, removeProps, removeWall, updateMarker, updateProp } from "./mapHistory";
+import { pickMarker, placeMarker } from "./SceneMarkers";
 import { liveMapThing, type MapThing } from "./mapPick";
 import { tourSignal } from "../tour/runTrail";
 import { MenuItem, useMenuFrame } from "./TokenMenu";
@@ -116,6 +118,9 @@ export function MapMenu({
                 )}
               >
                 {t("mapMenu.addChest")}
+              </MenuItem>
+              <MenuItem icon={<IconMapPin size={16} />} onClick={run(() => placeMarker(point.x, point.y))}>
+                {t("mapMenu.addMarker")}
               </MenuItem>
             </>
           )}
@@ -246,6 +251,27 @@ export function MapMenu({
                 );
             })}
           />
+        </>
+      );
+      break;
+    }
+
+    case "marker": {
+      const { marker } = thing;
+      title = "marker.title";
+      icon = <IconMapPin size={16} />;
+      items = (
+        <>
+          <MenuItem icon={<IconPencil size={16} />} onClick={run(() => pickMarker(marker.id))}>
+            {t("mapMenu.edit")}
+          </MenuItem>
+          <MenuItem
+            icon={marker.shared ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+            onClick={run(() => updateMarker(marker.id, { shared: marker.shared ? undefined : true }))}
+          >
+            {marker.shared ? t("mapMenu.hideChest") : t("mapMenu.revealChest")}
+          </MenuItem>
+          <RemoveItem onClick={run(() => removeMarker(marker))} />
         </>
       );
       break;
