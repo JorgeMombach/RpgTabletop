@@ -84,14 +84,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `scripts/srd51/`, `server/src/catalog/`, `server/src/actions/catalog.ts`, `client/src/components/MagicSection.tsx`; [design/catalogo-srd.md](design/catalogo-srd.md).
 - **Notas:** licença CC BY 4.0, com o crédito que já está na tela *Sobre*.
 
-### B-91 — Marcadores na cena, ligados ao diário (M) · ideia (falta desenho)
+### B-91 — Marcadores na cena, ligados ao diário (M) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** o mapa do mundo já tem marcadores; a cena de batalha, não. O mestre quer a anotação no lugar da coisa.
 - **O que faz:** alfinete numa casa, com título e nota, secreto por padrão ou aberto para todos, ligado a uma entrada do diário.
-- **Perguntas para o desenho:** marcador aberto debaixo da névoa aparece?; reaproveitar o cartão e os ícones do mundo?
+- **Decidido (dono, 2026-12-27):** debaixo da névoa não aparece até o grupo descobrir o lugar; texto dos jogadores separado do que só o mestre vê; no mapa só o ícone, com o nome ao passar o mouse. Ícones do mundo reaproveitados. Desenho em [design/marcadores-cena.md](design/marcadores-cena.md).
 - **Pronto quando:** o mestre põe, move, edita, libera e apaga; o jogador só recebe os liberados.
 - **Testes:** unitário (filtro do secreto em `view.ts`, névoa, arquivo de sessão); em tela.
 - **Onde mexer:** `shared/src/world.ts` (marcadores do mundo), `server/src/view.ts`, `client/src/components/WorldItemCard.tsx`, `client/src/map/`; [design/diario.md](design/diario.md).
-- **Notas:** —
+- **Notas:** 2026-12-27: fase 1 (página de teste, `docs/design/marcadores-cena-teste.html`) feita, falta o dono escolher o desenho do marcador (A, B ou C) e se fica atrás ou na frente do token. Depois: servidor, mapa e cartão, medição e documentação.
 
 ### B-92 — Mostrar só para um jogador (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** *Mostrar para a mesa* abre para todos; a carta que só um personagem leu não tem como.
