@@ -1,8 +1,22 @@
-import { Button, Group, Input, NumberInput, Select } from "@mantine/core";
-import { FRAME_STYLES, frameSizeForImage, LIMITS, type FrameStyle, type MapConfig, type SceneFrame } from "@rpg/shared";
+import { Button, Group, Image, NumberInput, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
+import {
+  FRAME_SIZE_IDS,
+  FRAME_SIZES,
+  FRAME_STYLES,
+  frameSizeForImage,
+  frameSizeIdOf,
+  LIMITS,
+  NEW_FRAME,
+  type FrameSizeId,
+  type FrameStyle,
+  type MapConfig,
+  type SceneFrame,
+} from "@rpg/shared";
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
+import { GroundSwatch } from "../map/GroundSwatch";
 import { useApp } from "../store";
+import { fitWhen } from "./openCreatedScene";
 
 const FRAME_LABEL: Record<FrameStyle, MessageKey> = {
   wood: "mapPanel.frameWood",
@@ -10,24 +24,36 @@ const FRAME_LABEL: Record<FrameStyle, MessageKey> = {
   iron: "mapPanel.frameIron",
   stone: "mapPanel.frameStone",
 };
-/** Valor do primeiro item da lista de desenhos: desliga a moldura. */
-const NO_FRAME = "none";
+export const FRAME_SIZE_LABEL: Record<FrameSizeId, MessageKey> = {
+  small: "mapPanel.frameSmall",
+  medium: "mapPanel.frameMedium",
+  large: "mapPanel.frameLarge",
+};
 
 /** Tamanho da imagem do mapa (para a moldura abraçar a imagem). */
 function imageSize(src: string): Promise<{ width: number; height: number }> {
   return new Promise((resolve, reject) => {
-    const image = new Image();
+    const image = new window.Image();
     image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
     image.onerror = reject;
     image.src = src;
   });
 }
 
+/** Manda a moldura e enquadra o mapa nela quando ela chega. */
+export async function setFrameAndFit(frame: SceneFrame) {
+  const sent = await act("battle:grid", { frame });
+  if (!sent.ok) return;
+  fitWhen((app) => {
+    const now = app.state?.battle.map.frame;
+    return now?.cols === frame.cols && now.rows === frame.rows;
+  });
+}
+
 /**
- * Moldura da cena (docs/design/moldura.md), no painel Construir (B-26): opcional; a cena acontece dentro dela e nada é
- * posto fora. Largura e altura em casas (mudam ao sair do campo, não a cada tecla: um número pela metade seria
- * recusado), o desenho e, com imagem, ajustar à imagem. O desenho também liga e desliga (B-43: "Sem moldura" é o
- * primeiro da lista, no lugar da antiga caixa de marcar).
+ * Moldura da cena (docs/design/moldura.md), na barra Construir: diz para que serve, mostra os quatro desenhos (escolher
+ * um liga a moldura, ajustada à imagem se houver) e, ligada, os tamanhos prontos e a largura e a altura em casas (mudam
+ * ao sair do campo, não a cada tecla: um número pela metade seria recusado).
  */
 export function FrameOptions() {
   const map = useApp((s) => s.state?.battle.map);
@@ -40,34 +66,68 @@ function FrameFields({ map }: { map: MapConfig }) {
   const frame = map.frame;
   const send = (next: SceneFrame | null) => void act("battle:grid", { frame: next });
   async function fitted(style: FrameStyle): Promise<SceneFrame> {
-    const size = imageSrc ? frameSizeForImage(await imageSize(imageSrc), map, LIMITS.frameCells) : { cols: 30, rows: 20 };
-    return { ...size, style };
+    const size = imageSrc ? frameSizeForImage(await imageSize(imageSrc), map, LIMITS.frameCells) : NEW_FRAME;
+    return { cols: size.cols, rows: size.rows, style };
   }
   const commitSize = (key: "cols" | "rows", raw: string) => {
     if (!frame) return;
     const value = Number(raw);
     if (Number.isInteger(value) && value !== frame[key]) send({ ...frame, [key]: value });
   };
-  // Escolher um desenho liga a moldura (ajustada à imagem, se houver); "Sem moldura" desliga.
-  const pickStyle = (value: string | null) => {
-    const style = FRAME_STYLES.find((candidate) => candidate === value);
-    if (!style) return send(null);
+  const pickStyle = (style: FrameStyle) => {
     if (frame) send({ ...frame, style });
-    else void fitted(style).then(send);
+    else void fitted(style).then(setFrameAndFit);
   };
+  const sizeId = frame && frameSizeIdOf(frame);
   return (
-    <Input.Wrapper label={t("mapPanel.frame")}>
-      <Select
-        mt={4}
-        aria-label={t("mapPanel.frame")}
-        data={[{ value: NO_FRAME, label: t("mapPanel.frameNone") }, ...FRAME_STYLES.map((style) => ({ value: style, label: t(FRAME_LABEL[style]) }))]}
-        value={frame?.style ?? NO_FRAME}
-        allowDeselect={false}
-        onChange={pickStyle}
-      />
+    <Stack gap="xs">
+      <Text size="xs" c="dimmed" lh={1.4}>
+        {t("mapPanel.frameHint")}
+      </Text>
+      <SimpleGrid cols={2} spacing={6} role="radiogroup" aria-label={t("mapPanel.frame")}>
+        {FRAME_STYLES.map((style) => (
+          <UnstyledButton
+            key={style}
+            className="frame-tile"
+            role="radio"
+            aria-checked={frame?.style === style}
+            aria-label={t(FRAME_LABEL[style])}
+            onClick={() => pickStyle(style)}
+          >
+            <GroundSwatch sample={{ kind: "frame", id: style }} fallback={<Image src="terreno/stone_01.webp" h="100%" alt="" />} />
+            <Text size="xs" ta="center" mt={4} truncate>
+              {t(FRAME_LABEL[style])}
+            </Text>
+          </UnstyledButton>
+        ))}
+      </SimpleGrid>
       {frame && (
         <>
-          <Group grow gap="xs" mt={8}>
+          <Group grow gap={4} wrap="nowrap" role="group" aria-label={t("mapPanel.frameSize")}>
+            {FRAME_SIZE_IDS.map((id) => {
+              const { cols, rows } = FRAME_SIZES[id];
+              return (
+                <Button
+                  key={id}
+                  h={42}
+                  px={4}
+                  variant={sizeId === id ? "filled" : "default"}
+                  aria-pressed={sizeId === id}
+                  onClick={() => void setFrameAndFit({ ...frame, cols, rows })}
+                >
+                  <Stack gap={0} align="center">
+                    <Text size="xs" fw={700} lh={1.3}>
+                      {t(FRAME_SIZE_LABEL[id])}
+                    </Text>
+                    <Text size="xs" lh={1.3}>
+                      {cols} × {rows}
+                    </Text>
+                  </Stack>
+                </Button>
+              );
+            })}
+          </Group>
+          <Group grow gap="xs">
             <NumberInput
               key={`cols-${frame.cols}`}
               label={t("mapPanel.frameCols")}
@@ -90,12 +150,15 @@ function FrameFields({ map }: { map: MapConfig }) {
             />
           </Group>
           {imageSrc && (
-            <Button variant="default" mt={8} fullWidth onClick={() => void fitted(frame.style).then(send)}>
+            <Button variant="default" fullWidth onClick={() => void fitted(frame.style).then(setFrameAndFit)}>
               {t("mapPanel.frameFit")}
             </Button>
           )}
+          <Button variant="default" fullWidth onClick={() => send(null)}>
+            {t("mapPanel.frameRemove")}
+          </Button>
         </>
       )}
-    </Input.Wrapper>
+    </Stack>
   );
 }

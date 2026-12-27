@@ -11,9 +11,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Arraste com rastro: ao arrastar um token, um fio de bronze mostra as casas por onde ele passou, e fica vermelho dentro de efeito com dano. Voltar por cima do rastro apaga o trecho. **Ctrl** ao soltar põe o token direto na casa, sem caminho.
 - Contador de movimento, sem limite: em cima do token, quanto andou no arraste e no turno; no painel *Selecionado*, o total do turno e o botão *Zerar*. O que se anda com as setas também soma.
 - Duas setas juntas andam na diagonal (no grid quadrado).
+- Moldura no começo da cena: o mapa vazio oferece *Montar com moldura*, e o *+ Cena* pergunta o tamanho (sem moldura, pequena, média, grande ou como a atual).
 
 ### Alterado
 
+- *Moldura* é o primeiro ícone do *Construir*, separado das peças. O painel explica para que ela serve, mostra os quatro desenhos em miniatura e tem tamanhos prontos.
 - Em combate, arrastar um token por dentro de um efeito com dano avisa, mesmo que ele pare do outro lado.
 - *Paralelepípedo* e *Pedra redonda* saíram do *Piso* e foram para o *Terreno*, para desenhar ruas à mão com o pincel ou o retângulo, sem precisar de paredes. Têm borracha própria (*Apagar pedras*).
 - Pintar outro terreno por cima do calçamento agora tira as pedras dali. A borracha e o *Apagar tudo* do *Terreno* também tiram o calçamento; os do *Piso* mexem só no piso de dentro.

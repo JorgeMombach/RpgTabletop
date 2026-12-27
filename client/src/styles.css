@@ -884,6 +884,24 @@ abbr.abbr {
   background: #55495f;
 }
 
+/* Desenhos da moldura: um canto de cada, com o nome embaixo. */
+.frame-tile {
+  padding: 4px;
+  min-width: 0;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
+
+.frame-tile:hover {
+  border-color: var(--mantine-color-bronze-8);
+}
+
+.frame-tile[aria-checked="true"] {
+  border-color: var(--mantine-color-bronze-4);
+  background: rgb(216 180 122 / 0.14);
+}
+
 /* Móveis escuros (madeira e ferro) sumiam na miniatura (B-84). */
 .build-options .prop-tile canvas,
 .prop-row canvas {

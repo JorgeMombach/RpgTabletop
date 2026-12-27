@@ -14,11 +14,14 @@ const CREATED_TOAST_MS = 10_000;
  * Enquadra a cena nova quando ela chega do servidor (a troca responde antes do estado novo). Dois quadros depois,
  * para o mapa já estar com a moldura nova.
  */
-export function fitWhenOpened(sceneId: string) {
+export const fitWhenOpened = (sceneId: string) => fitWhen((app) => app.state?.sceneId === sceneId);
+
+/** Enquadra o mapa assim que o estado que chegou passar em `arrived` (na hora, se já passa). */
+export function fitWhen(arrived: (app: ReturnType<typeof useApp.getState>) => boolean) {
   const fitSoon = () => requestAnimationFrame(() => requestAnimationFrame(() => useMapBridge.getState().bridge?.fit()));
-  if (useApp.getState().state?.sceneId === sceneId) return fitSoon();
+  if (arrived(useApp.getState())) return fitSoon();
   const stop = useApp.subscribe((app) => {
-    if (app.state?.sceneId !== sceneId) return;
+    if (!arrived(app)) return;
     stop();
     clearTimeout(timer);
     fitSoon();

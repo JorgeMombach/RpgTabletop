@@ -605,8 +605,8 @@ export interface ActionPayloads {
   "handout:show": { title?: string; text?: string; image?: string };
   /** Mestre: para de mostrar (fecha na tela de todos). */
   "handout:close": Record<string, never>;
-  /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. */
-  "scene:add": { name: string };
+  /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. `frame`: `null` = sem moldura; ausente = a da atual. */
+  "scene:add": { name: string; frame?: SceneFrame | null };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
   "scene:generate": SceneGenOptions & { name: string; /** Nasce coberta pela névoa (os jogadores não veem a planta). */ fog?: boolean };
   /** Mestre: mapa do mundo novo, gerado (docs/design/mundo.md), o mesmo da prévia. */

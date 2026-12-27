@@ -15,12 +15,12 @@ export const SWATCH_DENSITY = 2;
  * antes de o painel abrir. O chão se repete e a ponte e a escada atravessam a faixa: o recorte não muda o desenho.
  */
 export const SWATCH_STRIP_WIDTH = 256;
-/** Alturas das amostras nos painéis (em pontos da tela): Terreno é mais alta; Piso, Ponte e Escada, 28. */
-export const SWATCH_HEIGHT = { terrain: 38, other: 28 } as const;
+/** Alturas das amostras nos painéis (em pontos da tela): Moldura e Terreno são mais altas; Piso, Ponte e Escada, 28. */
+export const SWATCH_HEIGHT = { frame: 56, terrain: 38, other: 28 } as const;
 
 /** A altura da amostra de cada tipo. */
 export function swatchHeightOf(sample: GroundSample): number {
-  return sample.kind === "terrain" ? SWATCH_HEIGHT.terrain : SWATCH_HEIGHT.other;
+  return sample.kind === "terrain" || sample.kind === "frame" ? SWATCH_HEIGHT[sample.kind] : SWATCH_HEIGHT.other;
 }
 
 /** A chave da amostra entre as imagens guardadas. */

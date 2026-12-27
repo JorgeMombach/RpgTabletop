@@ -82,7 +82,7 @@ import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
 import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
-import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
+import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
 import { escapesMap, typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
@@ -2298,6 +2298,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const groundBuilt = useApp((s) => Object.keys(s.terrain).length + Object.keys(s.floors).length > 0);
   const fieldBuilt = groundBuilt || state.battle.walls.length > 0 || state.battle.props.length > 0;
   const gridOnly = useSetupFlags((flags) => !!flags.gridOnly);
+  const framed = !!state.battle.map.frame;
   const moveLocked = turnLocked(state, "moveOnTurn");
   const canMove = (c: CombatantView) => gm || (c.type === "ally" && c.ownerId === state.self.id && !moveLocked);
   // Por cima de todos: o token com o mouse em cima e, abaixo dele, o selecionado. Assim o nome
@@ -3248,11 +3249,18 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         <Paper className="map-hint" px="md" py="sm" shadow="md">
           <MText size="sm" c="dimmed" ta="center">
             {gm
-              ? t(gridOnly ? "map.emptyGrid" : "map.emptyGm")
+              ? t(gridOnly || framed ? "map.emptyGrid" : "map.emptyGm")
               : t(fieldBuilt ? (compact ? "map.readyMobile" : "map.ready") : compact ? "map.waitingMobile" : "map.waiting")}
           </MText>
-          {gm && !gridOnly && (
-            <MGroup justify="center" mt={6}>
+          {gm && !gridOnly && !framed && (
+            <MGroup justify="center" mt={6} gap="xs">
+              {!compact && (
+                <Tooltip label={t("map.useFrameTip")}>
+                  <Button size="compact-sm" onClick={startWithFrame}>
+                    {t("map.useFrame")}
+                  </Button>
+                </Tooltip>
+              )}
               <Button size="compact-sm" variant="default" onClick={chooseGridOnly}>
                 {t("map.useGrid")}
               </Button>

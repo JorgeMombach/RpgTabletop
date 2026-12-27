@@ -3,7 +3,7 @@ import { act } from "../actions";
 import { confirmEndCombat, confirmRerollAll, removeCombatant, removeFallen, saveAndTell, switchScene } from "../commands";
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
-import { openBuildDock, useFrameOpen } from "../components/BuildPanel";
+import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
 import { openBestiaryAt } from "../components/BestiaryPanel";
 import { showMobileTab, useMobileTab } from "../components/mobileTab";
 import { openSceneGen } from "../components/sceneGenStore";
@@ -121,13 +121,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "tool.house": { run: () => setTool("house") },
   "tool.stair": { run: () => setTool("stair") },
   "tool.fog": { run: () => setTool("fog") },
-  "tool.frame": {
-    run: () => {
-      setTool("move");
-      useFrameOpen.setState({ open: true });
-      openBuildDock();
-    },
-  },
+  "tool.frame": { run: openFrameOptions },
   "tool.generateScene": { run: () => openSceneGen() },
   "tool.generateWorld": { run: () => openWorldGen() },
   "tool.importWorld": { run: () => openWorldImport() },

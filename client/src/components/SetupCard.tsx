@@ -26,7 +26,7 @@ export function SetupCard({ state }: { state: ClientState }) {
   const flags = useSetupFlags();
 
   const steps: Step[] = [
-    { id: "map", title: "setup.map", hint: "setup.mapHint", done: state.battle.map.hasImage || !!flags.gridOnly, anchor: "map" },
+    { id: "map", title: "setup.map", hint: "setup.mapHint", done: state.battle.map.hasImage || !!state.battle.map.frame || !!flags.gridOnly, anchor: "map" },
     {
       id: "mobs",
       title: "setup.mobs",

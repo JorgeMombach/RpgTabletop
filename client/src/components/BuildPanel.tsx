@@ -1,4 +1,4 @@
-import { ActionIcon, CloseButton, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, CloseButton, Divider, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { memo, useEffect } from "react";
 import { create } from "zustand";
 import {
@@ -17,6 +17,7 @@ import {
   IconWall,
   IconWand,
 } from "@tabler/icons-react";
+import { NEW_FRAME } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
 import { TOOL_KEYS } from "../palette/commandList";
 import { FloorOptions } from "../map/floor/FloorOptions";
@@ -32,7 +33,7 @@ import { ReliefOptions } from "../map/terrain/ReliefOptions";
 import { TerrainOptions } from "../map/terrain/TerrainOptions";
 import { WallOptions } from "../map/WallShape";
 import { setTool, useApp, type MapTool } from "../store";
-import { FrameOptions } from "./FrameOptions";
+import { FrameOptions, setFrameAndFit } from "./FrameOptions";
 import { SceneGenDialog } from "./SceneGenDialog";
 import { openSceneGen } from "./sceneGenStore";
 import { TipTitle } from "./TipTitle";
@@ -86,6 +87,19 @@ export function openBuildDock() {
   useBuildDock.setState({ open: true });
 }
 
+/** Abre as opções da moldura, com o mapa em *Mover*. */
+export function openFrameOptions() {
+  setTool("move");
+  setFrameOpen(true);
+  openBuildDock();
+}
+
+/** *Montar com moldura*, no mapa vazio: põe uma e já mostra as opções dela. */
+export function startWithFrame() {
+  openFrameOptions();
+  void setFrameAndFit(NEW_FRAME);
+}
+
 /** Recolhe a barra no *Jogar*: a ferramenta volta a *Mover* e a moldura fecha. */
 export function closeBuildDock() {
   useBuildDock.setState({ open: false });
@@ -120,7 +134,7 @@ export const BuildDock = memo(function BuildDock() {
     setFrameOpen(false);
     openBuildDock();
   }, [tool]);
-  const title = isBuildTool(tool) ? t(TOOLS[tool].text) : frameShown ? t("build.frame") : null;
+  const title = isBuildTool(tool) ? t(TOOLS[tool].text) : frameShown ? t("mapPanel.frame") : null;
   // A janela *Gerar cena* fica montada num lugar só, com a barra aberta ou recolhida: a busca Ctrl+K também a abre, e
   // recolher a barra com ela aberta não pode apagar as escolhas.
   return (
@@ -130,6 +144,25 @@ export const BuildDock = memo(function BuildDock() {
         <div className="build-dock">
           <Paper className="build-rail" p={4} shadow="md" radius="md" role="radiogroup" aria-label={t("build.pick")}>
             <Stack gap={2}>
+              {/* Primeiro e separada das peças: é o tamanho da cena, a decisão de antes de construir. */}
+              <Tooltip position="right" label={<TipTitle title={t("build.frame")}>{t("build.frameTip")}</TipTitle>}>
+                <ActionIcon
+                  size="lg"
+                  variant={frameShown ? "filled" : "subtle"}
+                  color={frameShown ? undefined : "gray"}
+                  role="radio"
+                  aria-checked={frameShown}
+                  aria-label={t("build.frame")}
+                  data-tour="build-frame"
+                  onClick={() => {
+                    setFrameOpen(!frameShown);
+                    if (!frameShown) setTool("move");
+                  }}
+                >
+                  <IconFrame size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Divider my={2} />
               {BUILD_TOOLS.map((id) => {
                 const { text, tip, icon: Icon } = TOOLS[id];
                 const active = tool === id;
@@ -158,22 +191,6 @@ export const BuildDock = memo(function BuildDock() {
                   </Tooltip>
                 );
               })}
-              <Tooltip position="right" label={<TipTitle title={t("build.frame")}>{t("build.frameTip")}</TipTitle>}>
-                <ActionIcon
-                  size="lg"
-                  variant={frameShown ? "filled" : "subtle"}
-                  color={frameShown ? undefined : "gray"}
-                  role="radio"
-                  aria-checked={frameShown}
-                  aria-label={t("build.frame")}
-                  onClick={() => {
-                    setFrameOpen(!frameShown);
-                    if (!frameShown) setTool("move");
-                  }}
-                >
-                  <IconFrame size={18} />
-                </ActionIcon>
-              </Tooltip>
               <Tooltip position="right" label={<TipTitle title={t("sceneGen.title")}>{t("build.generateTip")}</TipTitle>}>
                 <ActionIcon size="lg" variant="subtle" color="gray" aria-label={t("sceneGen.title")} onClick={openSceneGen}>
                   <IconWand size={18} />
