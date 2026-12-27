@@ -1,6 +1,12 @@
 import { LIMITS, type FallMoment, type FightMoment, type FightPerson, type NaturalMoment, type SessionMoment } from "@rpg/shared";
 import type { MessageKey } from "./i18n/pt-BR";
 
+/** O número da próxima sessão: depois do maior nos títulos ("Sessão 4 — A queda"); sem número neles, conta as entradas. */
+export function nextSessionNumber(titles: string[]): number {
+  const numbers = titles.map((title) => Number(/^\p{L}+\s+(\d{1,4})\b/u.exec(title.trim())?.[1] ?? 0));
+  return (Math.max(0, ...numbers) || titles.length) + 1;
+}
+
 /** Traduz uma chave com valores, como o `t`. */
 type Say = (key: MessageKey, params?: Record<string, string | number>) => string;
 

@@ -126,7 +126,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o mestre fecha a noite com um rascunho editável, que os jogadores só veem se ele liberar.
 - **Testes:** unitário (rolagem secreta e mob oculto não entram em texto liberado sem o mestre ver); em tela.
 - **Onde mexer:** `server/src/actions/journal.ts`, `dice.ts`, `loot.ts`; [design/diario.md](design/diario.md).
-- **Notas:** 2026-12-27: etapa 1 feita (servidor, montagem do texto nos três idiomas e arquivo). Anota em `server/src/moments.ts`; monta em `client/src/recap.ts`; testes em `server/test/session-recap.test.ts`. No app ainda não aparece nada. Falta a etapa 2: botão *Resumir a sessão* no diário, que pede `journal:recap`, abre o editor preenchido (título "Sessão N", dia do jogo) e, ao salvar, manda `recapUpTo` com o id do último momento recebido; aviso se `cut` e quando não há nada a resumir. Depois, etapa 3: CHANGELOG, README, SPEC e roteiro.
+- **Notas:** 2026-12-27: etapa 1 feita (servidor, montagem do texto nos três idiomas e arquivo). Anota em `server/src/moments.ts`; monta em `client/src/recap.ts`; testes em `server/test/session-recap.test.ts`. Etapa 2 feita: *Resumir a sessão* no painel, na janela do diário e no Ctrl+K (`openSessionRecap` em `client/src/components/JournalWindow.tsx`); o rascunho guarda o `recapUpTo` ao recarregar a página, e *Descartar* o solta (os momentos ficam para outro resumo). Falta a aprovação do visual. Depois, etapa 3: CHANGELOG, README, SPEC e roteiro.
 
 ### B-96 — Tempo por turno (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** manter o ritmo do combate.

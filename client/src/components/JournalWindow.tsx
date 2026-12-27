@@ -33,6 +33,7 @@ import {
   IconNotes,
   IconPlus,
   IconCalendar,
+  IconClipboardList,
   IconSearch,
   IconTrash,
   IconUser,
@@ -45,9 +46,11 @@ import { act } from "../actions";
 import { confirmAction, useQuestionOpen } from "../confirm";
 import { followTable, journalDraftOf, journalFieldsOf, journalPayloadOf, mergeEdit, settleEdit, type JournalFields, type JournalForm } from "../editMerge";
 import { readDraft, restoreFields, writeDraft } from "../formDraft";
-import { t, useT, type MessageKey } from "../i18n";
+import { localizeError, t, useT, type MessageKey } from "../i18n";
 import { hasNews, markJournalRead, useJournalSeen } from "../journal";
 import { toast } from "../notify";
+import { nextSessionNumber, recapDraft } from "../recap";
+import { socket } from "../socket";
 import { useApp } from "../store";
 import { askJournalConflicts } from "./EditConflict";
 
@@ -70,25 +73,39 @@ const GROUP_LABEL: Record<JournalTag, MessageKey> = {
 /**
  * Janela aberta e qual entrada está escolhida (`"new"` = entrada nova do mestre). `seq` sobe a cada escolha:
  * o editor é refeito só aí (salvar uma entrada nova troca o id sem refazer o rascunho). `dirty`: há rascunho não salvo.
+ * `recap`: a entrada nova começa preenchida com o resumo da sessão (B-95).
  */
-export const useJournalWindow = create<{ open: boolean; entryId: string | null; seq: number; dirty: boolean }>(() => ({
+export const useJournalWindow = create<{ open: boolean; entryId: string | null; seq: number; dirty: boolean; recap: SessionRecap | null }>(() => ({
   open: false,
   entryId: null,
   seq: 0,
   dirty: false,
+  recap: null,
 }));
-const setDirty = (dirty: boolean) => useJournalWindow.setState({ dirty });
-const choose = (entryId: string | null) => useJournalWindow.setState((s) => ({ entryId, seq: s.seq + 1 }));
 
-/** Antes de sair da entrada: com rascunho, pergunta se descarta. `false` = a pessoa quis ficar. */
-async function leaveDraft(): Promise<boolean> {
-  if (!useJournalWindow.getState().dirty) return true;
-  const ok = await confirmAction({
+/** Resumo da sessão pronto para o editor; `upTo`: o último momento usado, que o salvar tira da lista. */
+interface SessionRecap {
+  title: string;
+  text: string;
+  note: string;
+  upTo: string;
+}
+
+const setDirty = (dirty: boolean) => useJournalWindow.setState({ dirty });
+const choose = (entryId: string | null) => useJournalWindow.setState((s) => ({ entryId, seq: s.seq + 1, recap: null }));
+
+const askDiscard = () =>
+  confirmAction({
     title: t("journal.discardTitle"),
     message: t("journal.discardMessage"),
     confirmLabel: t("journal.discard"),
     danger: true,
   });
+
+/** Antes de sair da entrada: com rascunho, pergunta se descarta. `false` = a pessoa quis ficar. */
+async function leaveDraft(): Promise<boolean> {
+  if (!useJournalWindow.getState().dirty) return true;
+  const ok = await askDiscard();
   if (ok) setDirty(false);
   return ok;
 }
@@ -101,8 +118,43 @@ export async function openJournal(entryId: string | null = null) {
   const current = useJournalWindow.getState();
   if (current.open && (entryId === null || entryId === current.entryId)) return;
   if (current.open && !(await leaveDraft())) return;
-  useJournalWindow.setState((s) => ({ open: true, entryId, seq: s.seq + 1 }));
+  useJournalWindow.setState((s) => ({ open: true, entryId, seq: s.seq + 1, recap: null }));
 }
+
+/**
+ * Resumir a sessão (B-95): pede ao servidor o que houve desde o último resumo e abre uma entrada nova já escrita, no
+ * idioma do mestre. Nada é gravado até ele salvar.
+ */
+export async function openSessionRecap() {
+  let answer;
+  try {
+    answer = await socket.timeout(10_000).emitWithAck("journal:recap");
+  } catch {
+    toast({ kind: "error", text: t("common.noServer") });
+    return;
+  }
+  if (!answer.ok) {
+    toast({ kind: "error", text: localizeError(answer) });
+    return;
+  }
+  const { text, note, cut } = recapDraft(answer.moments, t);
+  const upTo = answer.moments.at(-1)?.id;
+  if (!upTo || (!text && !note)) {
+    toast({ kind: "info", text: t("recap.nothing") });
+    return;
+  }
+  // Só depois de saber que há o que resumir: sem nada, o texto que está sendo escrito fica como estava.
+  // Rascunho de antes de recarregar a página, que o editor ainda não abriu: também se pergunta.
+  const waiting = !useJournalWindow.getState().dirty && readDraft(DRAFT_KEY) !== null;
+  if (!(waiting ? await askDiscard() : await leaveDraft())) return;
+  const sessions = useApp.getState().journal.filter((entry) => entry.tag === "session");
+  const title = t("recap.title", { n: nextSessionNumber(sessions.map((entry) => entry.title)) });
+  useJournalWindow.setState((s) => ({ open: true, entryId: "new", seq: s.seq + 1, recap: { title, text, note, upTo } }));
+  if (cut) toast({ kind: "info", text: t("recap.cut") });
+}
+
+/** Ícone de *Resumir a sessão*, igual no painel e na janela. */
+export const RecapIcon = IconClipboardList;
 
 /** Mesma busca para título e texto, sem diferenciar maiúsculas nem acentos. */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -207,6 +259,18 @@ export function JournalWindow({ fullScreen = false }: { fullScreen?: boolean }) 
               <Button leftSection={<IconPlus size={14} />} disabled={journal.length >= LIMITS.journal} onClick={() => void pick("new")}>
                 {t("journal.new")}
               </Button>
+            )}
+            {gm && (
+              <Tooltip label={t("recap.buttonTip")} multiline w={260}>
+                <Button
+                  variant="default"
+                  leftSection={<RecapIcon size={14} />}
+                  disabled={journal.length >= LIMITS.journal}
+                  onClick={() => void openSessionRecap()}
+                >
+                  {t("recap.button")}
+                </Button>
+              </Tooltip>
             )}
             <TextInput
               leftSection={<IconSearch size={14} />}
@@ -412,10 +476,14 @@ function entryNow(id: string | null): JournalFields | null {
 const DRAFT_KEY = "journal";
 
 /** Rascunho guardado desta entrada ("new" = nova), se houver. */
-function keptDraftOf(entryId: string | null): { opened: unknown; draft: unknown } | null {
+function keptDraftOf(entryId: string | null): { opened: unknown; draft: unknown; recapUpTo: string | null } | null {
   const kept = readDraft(DRAFT_KEY);
   if (entryId === null || typeof kept !== "object" || kept === null || !("entryId" in kept) || kept.entryId !== entryId) return null;
-  return { opened: "opened" in kept ? kept.opened : null, draft: "draft" in kept ? kept.draft : null };
+  return {
+    opened: "opened" in kept ? kept.opened : null,
+    draft: "draft" in kept ? kept.draft : null,
+    recapUpTo: "recapUpTo" in kept && typeof kept.recapUpTo === "string" ? kept.recapUpTo : null,
+  };
 }
 
 /** Ao entrar de novo com um rascunho guardado, oferece continuar a escrever (só o mestre edita o diário). */
@@ -439,12 +507,18 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
   const entry = useApp((s) => s.journal.find((e) => e.id === currentId) ?? null);
   const isNew = currentId === null;
   // Página recarregada no meio de uma edição (B-84): volta o rascunho desta entrada.
-  const [kept] = useState(() => keptDraftOf(entryId));
+  // O resumo da sessão (B-95) vem pronto e passa na frente dele (já se perguntou).
+  const [recap] = useState(() => (entryId === "new" ? useJournalWindow.getState().recap : null));
+  const [kept] = useState(() => (recap ? null : keptDraftOf(entryId)));
+  const [recapUpTo, setRecapUpTo] = useState(recap?.upTo ?? kept?.recapUpTo ?? null);
   const [opened, setOpened] = useState(() => {
     const fields = entry ? journalFieldsOf(entry) : newEntryFields(clockDay);
     return kept ? restoreFields(fields, kept.opened) : fields;
   });
-  const [draft, setDraft] = useState(() => (kept ? restoreFields(formOf(opened), kept.draft) : formOf(opened)));
+  const [draft, setDraft] = useState(() => {
+    if (recap) return { ...formOf(opened), title: recap.title, text: recap.text, note: recap.note };
+    return kept ? restoreFields(formOf(opened), kept.draft) : formOf(opened);
+  });
   const [busy, setBusy] = useState(false);
   // A última entrada que já esteve na mesa: sem isto, a recém-criada (que ainda não chegou) passaria por apagada.
   const [seenId, setSeenId] = useState<string | null>(entry?.id ?? (kept ? currentId : null));
@@ -468,8 +542,8 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
   useEffect(() => {
     if (!dirty && !keeping.current) return;
     keeping.current = dirty;
-    writeDraft(DRAFT_KEY, dirty ? { entryId: currentId ?? "new", opened, draft } : null);
-  }, [dirty, currentId, opened, draft]);
+    writeDraft(DRAFT_KEY, dirty ? { entryId: currentId ?? "new", opened, draft, recapUpTo } : null);
+  }, [dirty, currentId, opened, draft, recapUpTo]);
   useEffect(() => () => (keeping.current ? writeDraft(DRAFT_KEY, null) : undefined), []);
   const set = (patch: Partial<JournalForm>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -485,7 +559,7 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
     const savingId = gone ? null : currentId;
     setBusy(true);
     const settled = savingId ? await settleEdit({ opened, draft: typed, latest: () => entryNow(savingId), ask: askJournalConflicts }) : typed;
-    const result = settled && (await act("journal:upsert", { ...(savingId && { id: savingId }), ...journalPayloadOf(settled) }));
+    const result = settled && (await act("journal:upsert", { ...(savingId ? { id: savingId } : recapUpTo && { recapUpTo }), ...journalPayloadOf(settled) }));
     setBusy(false);
     if (!settled || !result?.ok) return;
     const saved = { ...settled, done: settled.tag === "quest" && settled.done };
@@ -497,6 +571,7 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
     });
     const id = result.ids?.[0];
     if (id && !savingId) {
+      setRecapUpTo(null);
       setCurrentId(id);
       useJournalWindow.setState({ entryId: id });
     }
@@ -507,6 +582,8 @@ function EntryEditor({ entryId, onDirty }: { entryId: string | null; onDirty: (d
     const table = entryNow(currentId) ?? opened;
     setOpened(table);
     setDraft(formOf(table));
+    // O que se escrever agora já não é o resumo: os momentos ficam para outro.
+    setRecapUpTo(null);
   }
 
   async function remove() {

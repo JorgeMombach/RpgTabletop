@@ -1,4 +1,14 @@
-import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type JournalEntry, type WeatherId } from "@rpg/shared";
+import {
+  GEN_SOUNDS,
+  LIMITS,
+  WEATHERS,
+  type ClientState,
+  type CombatantView,
+  type GenAmbientId,
+  type GenSfxId,
+  type JournalEntry,
+  type WeatherId,
+} from "@rpg/shared";
 import { act } from "../actions";
 import {
   confirmEndCombat,
@@ -20,7 +30,7 @@ import { showMobileTab, useMobileTab } from "../components/mobileTab";
 import { openSceneGen } from "../components/sceneGenStore";
 import { openWorldGen, openWorldImport } from "../components/worldGenStore";
 import { openWorldMap } from "../components/worldMapStore";
-import { openJournal } from "../components/JournalWindow";
+import { openJournal, openSessionRecap } from "../components/JournalWindow";
 import { openSettings } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
 import { allCombatants, currentGroup, isDown } from "../format";
@@ -195,6 +205,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.settings": { run: () => openSettings() },
   "general.connectAi": { run: () => openSettings("ai") },
   "general.journal": { when: ({ gm, journal }) => gm || journal.length > 0, run: () => void openJournal() },
+  "general.recap": { when: ({ journal }) => journal.length < LIMITS.journal, run: () => void openSessionRecap() },
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
   "general.save": {

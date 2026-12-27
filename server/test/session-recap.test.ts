@@ -4,7 +4,7 @@ import { LIMITS, type ActionName, type ActionPayloads, type SessionFile, type Se
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
 import { ptBR, type MessageKey } from "../../client/src/i18n/pt-BR";
-import { gatherNames, recapDraft } from "../../client/src/recap";
+import { gatherNames, nextSessionNumber, recapDraft } from "../../client/src/recap";
 import { noteNatural } from "../src/moments";
 import { act, join, nextState, useServer, type Client } from "./helpers";
 
@@ -338,6 +338,13 @@ describe("resumo da sessão: limites e arquivo", () => {
     assert.deepEqual(moments(), []);
     for (const bad of [[{ kind: "outro", id: "a" }], [before[0], before[0]], "texto"])
       assert.equal((await load({ ...file, game: { ...file.game, moments: bad } })).ok, false);
+  });
+
+  it("o título segue a numeração das sessões", () => {
+    assert.equal(nextSessionNumber([]), 1);
+    assert.equal(nextSessionNumber(["Sessão 4 — A queda da ponte", "Sessão 2", "Session 3"]), 5);
+    assert.equal(nextSessionNumber(["A queda da ponte", "O barão"]), 3);
+    assert.equal(nextSessionNumber(["34 po e 2 mapas"]), 2);
   });
 
   it("os três idiomas têm todos os textos do resumo", () => {

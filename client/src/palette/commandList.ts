@@ -194,6 +194,7 @@ export const COMMANDS = [
   },
   { id: "general.connectAi", label: "ai.title", group: "general", gm: true },
   { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
+  { id: "general.recap", label: "recap.button", group: "general", gm: true },
   {
     id: "general.worldMap",
     label: "worldMap.title",
