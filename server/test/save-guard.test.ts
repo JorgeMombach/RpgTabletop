@@ -296,6 +296,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     outcome: "miss",
     applied: ["lia"],
     shares: { lia: "half" },
+    onlyFor: { playerIds: [playerId], textKey: "O mestre mostrou algo só para você." },
   };
   // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar); cena fechada: luz de noite, mesmo com lua.
   const weather: Required<WeatherState> = {

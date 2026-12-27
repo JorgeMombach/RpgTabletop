@@ -93,13 +93,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/world.ts` (marcadores do mundo), `server/src/view.ts`, `client/src/components/WorldItemCard.tsx`, `client/src/map/`; [design/diario.md](design/diario.md).
 - **Notas:** —
 
-### B-92 — Mostrar só para um jogador (P) · ideia (perguntas curtas)
+### B-92 — Mostrar só para um jogador (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** *Mostrar para a mesa* abre para todos; a carta que só um personagem leu não tem como.
-- **Pergunta:** os outros jogadores ficam sabendo que alguém recebeu algo?
+- **Decidido (dono, 2026-12-27):** ninguém fica sabendo; a linha do log vai só para o mestre e para quem recebeu.
 - **Pronto quando:** o mestre escolhe todos ou alguns jogadores, e o servidor só envia a quem foi escolhido.
 - **Testes:** `server/test/handout.test.ts` (quem não foi escolhido não recebe, nem ao reconectar); em tela.
 - **Onde mexer:** `server/src/actions/handout.ts`, `client/src/components/Handout.tsx`; a escolha de jogadores do `roll:request` serve de modelo.
-- **Notas:** —
+- **Notas:** 2026-12-27: feito, falta o dono aprovar o visual. `handout:show` recebe `playerIds` (vazio = todos); `handoutFor` filtra o cartão no envio e na entrada, e `LogEntry.onlyFor` guarda a linha particular (`asChosen` em `view.ts` troca o modelo e tira os nomes). Continua um cartão por vez: o particular substitui o da mesa, que fecha para os outros. Não visto na tela: inglês e espanhol.
 
 ### B-93 — Zonas com gatilho (G) · ideia (falta desenho)
 - **Por quê (brainstorm com o dono, 2026-12-27):** armadilha, emboscada e teletransporte sem o mestre ter que lembrar.

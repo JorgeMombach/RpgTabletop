@@ -623,8 +623,8 @@ export interface ActionPayloads {
   "fog:reset": Record<string, never>;
   /** Mestre: liga ou desliga regras da mesa (só as que vierem). */
   "rules:set": Partial<TableRules>;
-  /** Mestre: mostra para a mesa (abre na tela de todos); substitui o que estava sendo mostrado. */
-  "handout:show": { title?: string; text?: string; image?: string };
+  /** Mestre: mostra para a mesa (abre na tela de todos); substitui o que estava sendo mostrado. `playerIds`: só para estes (B-92). */
+  "handout:show": { title?: string; text?: string; image?: string; playerIds?: string[] };
   /** Mestre: para de mostrar (fecha na tela de todos). */
   "handout:close": Record<string, never>;
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. `frame`: `null` = sem moldura; ausente = a da atual. */

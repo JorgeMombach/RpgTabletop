@@ -122,6 +122,23 @@ export function logSystem(store: Store, template: string, params?: ErrorParams, 
 }
 
 /**
+ * Aviso particular (B-92): o mestre lê `template`, com o nome de quem recebeu em `{who}`; cada escolhido lê
+ * `templateForThem`, sem os outros nomes; o resto da mesa não recebe a linha (`view.ts`).
+ */
+export function logOnlyFor(store: Store, players: ServerPlayer[], template: string, templateForThem: string, params: ErrorParams = {}) {
+  const textParams = { ...params, who: players.map((player) => player.name).join(", ") };
+  pushLog(store, {
+    authorId: "system",
+    author: "Mesa",
+    text: fillMessage(template, textParams),
+    textKey: template,
+    textParams,
+    system: true,
+    onlyFor: { playerIds: players.map((player) => player.id), textKey: templateForThem },
+  });
+}
+
+/**
  * Personagem que o jogador está usando: o combatente dele que está na vez (pode ser um conjurado);
  * fora disso, o personagem dele. Dá o nome do log (E26), a cor dos dados (E22) e a do ping (B-61).
  */

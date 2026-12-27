@@ -35,6 +35,7 @@ import {
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { disguiseSecretDoors } from "./secretDoors";
 import { currentSight } from "./sight";
+import { fillMessage } from "./validate";
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
 function withoutSheet<T extends Combatant | CombatantView>({ spells: _s, resources: _r, attacks: _a, inventory: _i, coins: _c, rolls: _o, ...rest }: T) {
@@ -287,6 +288,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       ? game.log
       : game.log
           .filter((e) => visibleEntry(e, player.id))
+          .map(asChosen)
           .map((e) => seenTargets(withoutUnseen(seenTurn(e.secret && e.roll ? blindEntry(e) : e)), seen, seenEffects)),
     sceneId: game.sceneId,
     rules: game.rules,
@@ -333,9 +335,18 @@ function withSeenCaster<T extends EffectState>(effect: T, seen: Set<string>): T 
  * sussurro entre jogadores, e nem passa por aqui).
  */
 function visibleEntry(e: LogEntry, playerId: string): boolean {
+  if (e.onlyFor) return e.onlyFor.playerIds.includes(playerId);
   if (e.whisper) return e.authorId === playerId || e.whisper.to === playerId;
   if (e.hidden || e.secret) return e.authorId === playerId;
   return true;
+}
+
+/** Aviso particular (B-92) como o escolhido lê: o modelo dele, sem dizer quem mais recebeu. */
+function asChosen(e: LogEntry): LogEntry {
+  if (!e.onlyFor) return e;
+  const { onlyFor, textParams, ...rest } = e;
+  const { who: _who, ...ownParams } = textParams ?? {};
+  return { ...rest, textKey: onlyFor.textKey, textParams: ownParams, text: fillMessage(onlyFor.textKey, ownParams) };
 }
 
 /**

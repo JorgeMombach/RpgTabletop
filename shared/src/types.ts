@@ -473,6 +473,11 @@ export interface LogEntry {
   hidden?: boolean;
   /** Aviso da mesa (ex.: condição que acabou), sem autor humano. */
   system?: boolean;
+  /**
+   * Aviso que só estes jogadores leem (B-92), com o próprio modelo (sem o `who`): ninguém fica sabendo quem mais
+   * recebeu. Só o mestre recebe este campo.
+   */
+  onlyFor?: { playerIds: string[]; textKey: string };
   /** Contexto da rolagem, ex.: "Iniciativa · Thorin". */
   label?: string;
   roll?: RollResult;
@@ -1061,6 +1066,8 @@ export interface Handout {
   text?: string;
   /** dataURL já reduzido no cliente. */
   image?: string;
+  /** Só para estes jogadores (B-92); ausente = a mesa toda. Só o mestre recebe a lista. */
+  playerIds?: string[];
 }
 
 /**

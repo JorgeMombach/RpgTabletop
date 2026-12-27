@@ -799,3 +799,4 @@ Itens no histórico em [docs/historico/backlog-2.23.md](docs/historico/backlog-2
 Em andamento; fila em [docs/backlog.md](docs/backlog.md) e roteiro de teste em [docs/testes/2.24.md](docs/testes/2.24.md).
 - **Seleção múltipla (B-86, [docs/design/selecao-multipla.md](docs/design/selecao-multipla.md)):** escolher vários tokens com Ctrl e, de uma vez, mover, dar dano ou cura, pôr e tirar condição, ocultar, tirar do mapa e remover. As ações `group:*` conferem todos no servidor e só então aplicam (tudo ou nada). O jogador age só nos próprios aliados.
 - **Dano em área pelo log (B-87):** *Inteiro*, *Metade* ou *Nada* em cada alvo, ou em todos os que faltam. O dano mirando uma área lista todos os que estão dentro, até 30 (`LIMITS.areaTargets`). A mesa decide quem passou no teste (ADR-06).
+- **Mostrar só para alguns (B-92):** o cartão e a linha do log saem do servidor só para o mestre e os escolhidos; o escolhido não recebe a lista de quem mais viu.

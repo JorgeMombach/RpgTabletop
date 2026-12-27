@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { join as joinPath } from "node:path";
 import { Server, type Socket } from "socket.io";
 import {
+  type Handout,
   LIMITS,
   type ActionName,
   type ActionResult,
@@ -38,6 +39,7 @@ import { ActionError, cleanName } from "./validate";
 import { serveClient } from "./static";
 import { refreshLibrary, soundSource } from "./actions/sound";
 import { playerCharacter, whoIs } from "./actions/dice";
+import { handoutFor } from "./actions/handout";
 import { audioType, saveSound, soundPath } from "./sounds";
 import { journalFor, viewFor } from "./view";
 import { trackLastSeen, updateSight } from "./sight";
@@ -191,6 +193,8 @@ export function createApp(opts: AppOptions) {
   const SESSION_ROOM = "session";
   let sentImageVersion = 0;
   let sentHandoutVersion = 0;
+  /** O último cartão enviado: quem o via recebe o fechamento; quem não via não recebe nada (B-92). */
+  let sentHandout: Handout | null = null;
   let sentJournalVersion = 0;
   const hpMemory: HpMemory = new Map();
 
@@ -262,7 +266,11 @@ export function createApp(opts: AppOptions) {
     // O que o mestre mostra para a mesa também vai à parte (pode ter imagem) e só quando muda.
     if (store.handoutVersion !== sentHandoutVersion) {
       sentHandoutVersion = store.handoutVersion;
-      io.to(SESSION_ROOM).emit("handout", store.handout);
+      for (const player of store.players.values()) {
+        const card = handoutFor(store.handout, player);
+        if (card || handoutFor(sentHandout, player)) for (const sid of player.sockets) io.to(sid).emit("handout", card);
+      }
+      sentHandout = store.handout;
     }
     // Terreno pintado: fora do estado (é pesado), só os pedaços que mudaram (ou o inteiro, ao trocar de cena).
     if (store.terrainDirty === "all" || store.terrainDirty.size > 0) {
@@ -335,7 +343,8 @@ export function createApp(opts: AppOptions) {
     socket.data.playerId = player.id;
     void socket.join(SESSION_ROOM);
     if (store.game.battle.map.image) socket.emit("map:image", mapImage());
-    if (store.handout) socket.emit("handout", store.handout);
+    const card = handoutFor(store.handout, player);
+    if (card) socket.emit("handout", card);
     socket.emit("journal", journalFor(store, player));
     socket.emit("terrain", terrainPayload(true));
     socket.emit("relief", reliefPayload(true));
