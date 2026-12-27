@@ -17,6 +17,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Mostrar para a mesa* só para alguns: em *Para quem*, o mestre escolhe os jogadores que recebem a carta ou a imagem. Os outros não ficam sabendo, nem pelo log.
 - Tempo por turno: em *Configurações*, *Mesa*, o mestre liga um relógio para a vez dos jogadores. Todos veem quanto falta; ao acabar, ele fica vermelho e toca um aviso curto para quem está na vez e para o mestre. A vez não passa sozinha, e a *Pausa* para o relógio.
 - Marcadores na cena: o mestre põe uma anotação no lugar da coisa (botão direito no chão, *Pôr marcador aqui*, ou Ctrl+K), com nome, ícone, texto, uma nota que só ele vê e uma entrada do diário. Nasce em *Só eu*; em *Todos*, o jogador vê o marcador quando o grupo descobre o lugar, sem a nota. Arrastar move, e o *Desfazer* vale para tudo. Até 60 por cena, guardados no arquivo de sessão.
+- *Resumir a sessão*, no diário (e no Ctrl+K): o mestre recebe uma entrada já escrita com os combates e as rodadas, quem foi derrotado, quem caiu e voltou, os 20 e 1 naturais, o tesouro e os descansos desde o último resumo. É um rascunho para editar, que os jogadores só veem se ele liberar. O que eles não viram (rolagem oculta, mob escondido, nome da cena) vai para a nota secreta. O que ainda não virou resumo fica no arquivo de sessão.
 
 ### Corrigido
 

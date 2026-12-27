@@ -119,14 +119,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `server/src/net.ts`, `view.ts`, `client/src/viewAs.ts` (ver como jogador), `client/src/components/Shell.tsx`; [ADR-09](adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md) e [ADR-12](adr/ADR-12-chave-de-mestre-como-alternativa-ao.md).
 - **Notas:** —
 
-### B-95 — Resumo da sessão no diário (M) · em andamento (`feat/ajustes-2.24`)
+### B-95 — Resumo da sessão no diário (M) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** o log não vai no arquivo salvo (B-54); depois da noite de jogo não sobra registro do que houve.
 - **O que faz:** um botão cria um rascunho no diário com combates, rodadas, quedas, críticos e loot, para o mestre editar.
 - **Decidido (dono, 2026-12-27):** anotar durante o jogo (o log só guarda 200 linhas); entram combates, quedas, derrotados, 20 e 1 naturais em ataques e testes, tesouro e descansos; os momentos vão no arquivo de sessão até virarem resumo; só botão, sem lembrete ao salvar. Desenho em [design/resumo-da-sessao.md](design/resumo-da-sessao.md).
 - **Pronto quando:** o mestre fecha a noite com um rascunho editável, que os jogadores só veem se ele liberar.
 - **Testes:** unitário (rolagem secreta e mob oculto não entram em texto liberado sem o mestre ver); em tela.
 - **Onde mexer:** `server/src/actions/journal.ts`, `dice.ts`, `loot.ts`; [design/diario.md](design/diario.md).
-- **Notas:** 2026-12-27: etapa 1 feita (servidor, montagem do texto nos três idiomas e arquivo). Anota em `server/src/moments.ts`; monta em `client/src/recap.ts`; testes em `server/test/session-recap.test.ts`. Etapa 2 feita: *Resumir a sessão* no painel, na janela do diário e no Ctrl+K (`openSessionRecap` em `client/src/components/JournalWindow.tsx`); o rascunho guarda o `recapUpTo` ao recarregar a página, e *Descartar* o solta (os momentos ficam para outro resumo). Falta a aprovação do visual. Depois, etapa 3: CHANGELOG, README, SPEC e roteiro.
+- **Notas:** 2026-12-27: etapa 1 feita (servidor, montagem do texto nos três idiomas e arquivo). Anota em `server/src/moments.ts`; monta em `client/src/recap.ts`; testes em `server/test/session-recap.test.ts`. Etapa 2 feita: *Resumir a sessão* no painel, na janela do diário e no Ctrl+K (`openSessionRecap` em `client/src/components/JournalWindow.tsx`); o rascunho guarda o `recapUpTo` ao recarregar a página, e *Descartar* o solta (os momentos ficam para outro resumo). Etapa 3 feita: CHANGELOG, README, SPEC, arquitetura e roteiro. O dono viu as fotos da etapa 2 e mandou seguir. Armadilha: o `node --watch` do dev pode reiniciar sozinho com a suíte rodando ao lado, e a mesa de teste some.
 
 ### B-96 — Tempo por turno (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** manter o ritmo do combate.

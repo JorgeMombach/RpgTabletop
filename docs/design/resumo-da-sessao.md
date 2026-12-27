@@ -1,6 +1,6 @@
 # Resumo da sessão no diário (B-95)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapa 1 (servidor, montagem do texto e arquivo de sessão) feita; falta a tela (etapa 2).
+**Situação (2026-12-27):** comportamento aprovado pelo dono; feito, na branch da 2.24.
 
 ## Objetivo
 
@@ -9,7 +9,7 @@ Fechar a noite com um registro do que houve. O app anota os momentos durante o j
 ## Como funciona
 
 1. No *Diário*, o mestre clica em *Resumir a sessão* (só botão, sem lembrete ao salvar).
-2. O editor abre com uma entrada nova preenchida, etiqueta *Sessão*, não liberada.
+2. O editor abre com uma entrada nova preenchida, etiqueta *Sessão*, não liberada. O título é "Sessão N", depois do maior número entre as entradas de sessão. Sem nada a resumir, só um aviso; com um texto não salvo na tela, pergunta antes de trocar.
 3. *Salvar* cria a entrada, e o próximo resumo começa dali. *Descartar* não gasta nada: os momentos continuam guardados.
 
 ## O que é anotado
@@ -37,6 +37,10 @@ Ficam de fora: soma de dano, "quem causou mais", troca de cena sem combate e mud
 - `server/src/moments.ts` anota, chamado de onde cada coisa acontece (`combat.ts`, `combatants.ts`, `dice.ts`, `chests.ts`, `sheet.ts`, `magic.ts`).
 - Evento `journal:recap` (só o mestre): devolve os momentos. `journal:upsert` com `recapUpTo` (id do último momento usado) cria a entrada e tira os que entraram nela; o que aconteceu enquanto ele editava fica para o próximo. Combate em andamento continua no próximo resumo.
 - Vão no arquivo de sessão até virarem resumo, para salvar à noite e resumir outro dia. O log continua fora do arquivo (B-54).
+
+## Tela
+
+`openSessionRecap` (`client/src/components/JournalWindow.tsx`), chamado do painel, da janela do diário e do Ctrl+K. O rascunho guardado na aba leva o `recapUpTo` junto, então recarregar a página não o perde; *Descartar* o solta.
 
 ## Montagem do texto
 
