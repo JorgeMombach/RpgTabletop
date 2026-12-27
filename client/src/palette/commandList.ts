@@ -45,17 +45,23 @@ const k = (...parts: KeyPart[]) => parts;
 
 export const COMMANDS = [
   // Token selecionado.
-  { id: "token.damage", label: "keys.damage", group: "token", keys: k("X"), covers: ["hp:change"] },
-  { id: "token.heal", label: "keys.heal", group: "token", keys: k("C"), covers: ["hp:change"] },
-  { id: "token.conditions", label: "keys.conditions", group: "token", keys: k("K"), covers: ["condition:add", "condition:remove"] },
-  { id: "token.menu", label: "keys.menu", group: "token", keys: k("Enter"), covers: ["token:pose", "hp:change", "condition:add", "condition:remove"] },
+  { id: "token.damage", label: "keys.damage", group: "token", keys: k("X"), covers: ["hp:change", "group:hp"] },
+  { id: "token.heal", label: "keys.heal", group: "token", keys: k("C"), covers: ["hp:change", "group:hp"] },
+  { id: "token.conditions", label: "keys.conditions", group: "token", keys: k("K"), covers: ["condition:add", "condition:remove", "group:condition"] },
+  {
+    id: "token.menu",
+    label: "keys.menu",
+    group: "token",
+    keys: k("Enter"),
+    covers: ["token:pose", "hp:change", "condition:add", "condition:remove", "group:hp", "group:condition"],
+  },
   { id: "token.step", label: "keys.step", group: "token", keys: k("←", "↑", "→", "↓"), hintOnly: true },
   { id: "token.dropDirect", label: "keys.dropDirect", group: "token", keys: k("Ctrl", { text: "keys.drop" }), hintOnly: true },
   { id: "token.torch", label: "keys.torch", group: "token", keys: k("T"), covers: ["torch:set"] },
   { id: "token.height", label: "keys.height", group: "token", keys: k("PgUp", "PgDn"), hintOnly: true },
   { id: "token.facing", label: "keys.facing", group: "token", keys: k(",", "."), hintOnly: true },
-  { id: "token.hide", label: "keys.hide", group: "token", keys: k("H"), gm: true, covers: ["combatant:setHidden"] },
-  { id: "token.remove", label: "keys.remove", group: "token", keys: k("Del"), covers: ["mob:remove", "ally:remove"] },
+  { id: "token.hide", label: "keys.hide", group: "token", keys: k("H"), gm: true, covers: ["combatant:setHidden", "group:hidden"] },
+  { id: "token.remove", label: "keys.remove", group: "token", keys: k("Del"), covers: ["mob:remove", "ally:remove", "group:remove"] },
   { id: "token.sheet", label: "cmd.openSheet", group: "token" },
   { id: "token.deselect", label: "keys.deselect", group: "token", keys: k("Esc") },
 
@@ -290,6 +296,13 @@ export const COMMANDS = [
       "combatant:setHidden",
       "token:pose",
       "ally:transfer",
+      // as ações do grupo escolhido (B-86)
+      "group:hp",
+      "group:hpUndo",
+      "group:condition",
+      "group:hidden",
+      "group:move",
+      "group:remove",
     ],
   },
   { id: "panel.log", label: "dice.goToLog", words: "words.chat", group: "panels", covers: ["chat:send"] },
@@ -358,5 +371,6 @@ export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "loot:give": "Janela do baú aberto, que aparece sozinha para todos.",
   "loot:end": "Janela do baú aberto, que aparece sozinha para todos.",
   "mob:restore": "Desfazer do aviso que aparece ao remover um mob.",
+  "group:restore": "Desfazer do aviso que aparece ao remover o grupo.",
   "sheet:undo": "Desfazer do aviso que aparece ao mudar uma ficha.",
 };

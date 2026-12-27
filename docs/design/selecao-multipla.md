@@ -1,6 +1,6 @@
 # Seleção múltipla de tokens
 
-Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; em andamento, fases 1 e 2 feitas.**
+Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; em andamento, fases 1 a 3 feitas.**
 
 ## Por quê
 
@@ -36,7 +36,7 @@ O laço do jogador só pega os próprios aliados. O do mestre pega todos os toke
 - **Botão direito** em alguém do grupo abre o menu do grupo; em quem está fora, o menu daquele token, e o grupo continua.
 - **Grupo com aliado:** *Ocultar* e *Remover* ficam apagados, com o motivo; a tecla avisa e não faz nada. Nunca age só em parte do grupo.
 - **Ocultar ou revelar:** se alguém está visível, oculta todos; se todos estão ocultos, revela.
-- **Condição:** acesa quando todos têm, meio acesa quando só alguns têm. Clicar põe em quem falta, sem mexer na duração de quem já tem; com todos, tira de todos.
+- **Condição:** acesa quando todos têm, meio acesa quando só alguns têm. Clicar põe em quem falta, sem mexer na duração de quem já tem; com todos, tira de todos. As escritas à mão que alguém do grupo tem entram na grade, para sair de todos também. Uma nova com rodadas vai para todos; sem rodadas, só para quem não tem.
 - **Desfazer:** a vida, por um botão no painel, como em um só; a remoção, pelo aviso, um só para todos.
 
 ### Mover o grupo

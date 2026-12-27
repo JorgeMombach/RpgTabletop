@@ -40,6 +40,7 @@ import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
 import { HpBar } from "./HpBar";
 import { HpControl } from "./HpControl";
+import { GroupActions } from "./GroupActions";
 import { ResourceCounters, SheetTabs } from "./SheetTabs";
 import { SlotPips } from "./MagicSection";
 import { EmptyState } from "./EmptyState";
@@ -299,6 +300,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
     return (
       <Panel title={t("selected.count", { n: groupIds.length })} storageKey={t("selected.title")} anchor="selected" aside={close}>
         <GroupList state={state} ids={groupIds} />
+        <GroupActions state={state} ids={groupIds} />
       </Panel>
     );
   }

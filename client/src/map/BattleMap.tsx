@@ -79,6 +79,7 @@ import { IS_MAC, startLasso } from "./lasso";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { tourSignal } from "../tour/runTrail";
+import { GroupMenu } from "./GroupMenu";
 import { TokenMenu, type MenuFocus } from "./TokenMenu";
 import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
@@ -87,7 +88,7 @@ import { BestiaryModal } from "../components/BestiaryPanel";
 import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
 import { escapesMap, typingOrDialog } from "../components/Shortcuts";
-import { removeCombatant } from "../commands";
+import { removeCombatant, removeGroup, toggleGroupHidden } from "../commands";
 import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
 import { registerMapBridge } from "../palette/mapBridge";
 import { DarkReminder } from "./DarkReminder";
@@ -421,7 +422,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const stagePlace = views.latest();
   const stageSize = useMemo(() => ({ width: size.width + mapLeft, height: size.height }), [size.width, mapLeft, size.height]);
   // Visão atual para efeitos que não devem rodar a cada mudança dela (câmera seguindo a vez).
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus } | null>(null);
+  // `group`: aberto num token do grupo, o menu vale para todos (B-86).
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number; focus?: MenuFocus; group?: boolean } | null>(null);
   // Menu do botão direito no chão e nos objetos (B-32): o que foi achado, onde (em casas e em pixels do mapa) e a tela.
   const [mapMenu, setMapMenu] = useState<{ thing: MapThing; point: Point; world: Point; x: number; y: number } | null>(null);
   // *Pôr mob aqui*: o Bestiário aberto, com a casa onde os mobs entram.
@@ -1676,8 +1678,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   function clickToken(id: string, event: MouseEvent | TouchEvent) {
     if (useApp.getState().aiming) return toggleAimTarget(id, LIMITS.attackTargets);
     const mouse = "button" in event ? event : null;
-    // Botão do meio e Alt + clique são ping: não desfazem o grupo.
-    if (mouse && (mouse.button === 1 || mouse.altKey) && useApp.getState().groupIds.length) return;
+    // Botão do meio e Alt + clique são ping, e o direito (no Mac, também Ctrl + clique) abre o menu: não desfazem o grupo.
+    if (mouse && (mouse.button !== 0 || mouse.altKey || (IS_MAC && mouse.ctrlKey)) && useApp.getState().groupIds.length) return;
     if (mouse && groupPress(mouse)) {
       // Quem não pode entrar (o jogador num token que não é dele) não muda nem avisa nada.
       if (toggleGroup(id)) bringPanel("selected");
@@ -2496,7 +2498,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       ? { x: middle.x + radius, y: middle.y - radius }
       : { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale };
     setMapMenu(null);
-    setMenu({ id: c.id, x: rect.left + view.x + world.x * view.scale, y: rect.top + view.y + world.y * view.scale, focus });
+    const group = useApp.getState().groupIds.includes(c.id);
+    setMenu({ id: c.id, x: rect.left + view.x + world.x * view.scale, y: rect.top + view.y + world.y * view.scale, focus, group });
   }
   const openTokenMenuRef = useRef(openTokenMenu);
   openTokenMenuRef.current = openTokenMenu;
@@ -2576,6 +2579,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       if (key === TOKEN_KEYS.menu) return (done(), openMenu());
       // O resto é de quem edita o token; segurar a tecla só anda com as setas (B-82).
       if (!canEdit || (e.repeat && !key.startsWith("Arrow"))) return;
+      // Com um grupo (B-86), ocultar e remover valem para todos (dano, cura, condições e menu abrem o do grupo); tocha,
+      // altura, direção e setas continuam só no principal.
+      const grouped = useApp.getState().groupIds.length > 0;
+      if (grouped && gm && key === TOKEN_KEYS.hide) return (done(), toggleGroupHidden());
+      if (grouped && key === TOKEN_KEYS.remove) {
+        if (!e.defaultPrevented && tool === "move") (done(), void removeGroup());
+        return;
+      }
       if (key === TOKEN_KEYS.damage) return (done(), openMenu("damage"));
       if (key === TOKEN_KEYS.heal) return (done(), openMenu("heal"));
       if (key === TOKEN_KEYS.conditions) return (done(), openMenu("conditions"));
@@ -3126,9 +3137,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                   readOnly
                     ? undefined
                     : (x, y) => {
-                        select(c.id);
+                        const { groupIds } = useApp.getState();
+                        // Com um grupo, o botão direito não o desfaz: nele, o menu do grupo; fora, o do token.
+                        if (!groupIds.length) select(c.id);
                         setMapMenu(null);
-                        setMenu({ id: c.id, x, y });
+                        setMenu({ id: c.id, x, y, group: groupIds.includes(c.id) });
                       }
                 }
                 onMove={async (pos, path) => (await act("token:move", { id: c.id, pos, path })).ok}
@@ -3286,7 +3299,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {/* Onde o grupo perdeu inimigos de vista ("?" vermelho): por cima da luz do clima, legível à noite. */}
       {state.battle.fog.enabled && state.battle.fog.vision && <LastSeenOverlay marks={state.battle.fog.lastSeen} grid={grid} view={view} gm={gm} />}
 
-      {menu && (
+      {menu?.group && <GroupMenu key={`${menu.focus ?? ""}-${menu.x}`} state={state} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />}
+      {menu && !menu.group && (
         <TokenMenu key={`${menu.id}-${menu.focus ?? ""}-${menu.x}`} state={state} id={menu.id} x={menu.x} y={menu.y} focus={menu.focus} onClose={closeMenu} />
       )}
       {mapMenu && (

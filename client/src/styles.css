@@ -2844,6 +2844,36 @@ button[data-disabled] > .ability-cell {
   color: var(--mantine-color-bronze-4);
 }
 
+/* No grupo (B-86), meio acesa: só alguns têm a condição. */
+.token-menu-medal.some .disc {
+  outline: 2px dashed var(--mantine-color-bronze-4);
+  outline-offset: 0;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.6);
+}
+
+.token-menu-medal.some svg {
+  fill: var(--mantine-color-dark-1);
+}
+
+.token-menu-medal.some .disc::after {
+  content: "–";
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--mantine-color-bronze-4);
+  border-radius: 50%;
+  background: var(--mantine-color-dark-6);
+  font: 700 10px/12px sans-serif;
+  color: var(--mantine-color-bronze-4);
+  text-align: center;
+}
+
+.token-menu-medal.some .name {
+  color: var(--mantine-color-bronze-4);
+}
+
 .token-menu-medal:active .disc {
   transform: scale(0.94);
 }

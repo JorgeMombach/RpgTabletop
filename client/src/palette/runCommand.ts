@@ -1,6 +1,16 @@
 import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type JournalEntry, type WeatherId } from "@rpg/shared";
 import { act } from "../actions";
-import { confirmEndCombat, confirmRerollAll, removeCombatant, removeFallen, saveAndTell, switchScene } from "../commands";
+import {
+  confirmEndCombat,
+  confirmRerollAll,
+  currentMembers,
+  removeCombatant,
+  removeFallen,
+  removeGroup,
+  saveAndTell,
+  switchScene,
+  toggleGroupHidden,
+} from "../commands";
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
@@ -23,6 +33,7 @@ import { leaveForms } from "../useUnsaved";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { gameNames, type NameTarget } from "./gameNames";
 import { useMapBridge } from "./mapBridge";
+import { shouldHideGroup } from "../map/groupActions";
 import { pickFloor } from "../map/floor/FloorOptions";
 import { showProp } from "../map/PropPicker";
 import { pickTerrain } from "../map/terrain/TerrainOptions";
@@ -33,8 +44,10 @@ import { openTourList, trailsFor } from "../tour/runTrail";
 export interface CommandContext {
   state: ClientState;
   gm: boolean;
-  /** Combatente escolhido (no mapa ou nas listas), se houver. */
+  /** Combatente escolhido (no mapa ou nas listas), se houver; com um grupo, o principal. */
   selected: CombatantView | undefined;
+  /** O grupo escolhido (B-86); vazio com um só. */
+  group: CombatantView[];
   /** Diário que chegou para esta pessoa (o jogador só tem o liberado). */
   journal: JournalEntry[];
 }
@@ -88,14 +101,21 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   },
   "token.height": null,
   "token.facing": null,
+  // Com um grupo, os dois aparecem mesmo bloqueados: como a tecla, avisam o motivo em vez de agir só no principal.
   "token.hide": {
-    when: ({ selected }) => !!selected && selected.type !== "ally",
-    run: ({ selected }) => selected && void act("combatant:setHidden", { id: selected.id, hidden: !selected.hidden }),
-    on: ({ selected }) => !!selected?.hidden,
+    when: ({ selected, group }) => group.length > 0 || (!!selected && selected.type !== "ally"),
+    run: ({ selected, group }) => {
+      if (group.length) return toggleGroupHidden();
+      if (selected) void act("combatant:setHidden", { id: selected.id, hidden: !selected.hidden });
+    },
+    on: ({ selected, group }) => (group.length ? !shouldHideGroup(group) : !!selected?.hidden),
   },
   "token.remove": {
-    when: (ctx) => editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally"),
-    run: ({ selected }) => selected && void removeCombatant(selected),
+    when: (ctx) => ctx.group.length > 0 || (editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally")),
+    run: ({ selected, group }) => {
+      if (group.length) return void removeGroup();
+      if (selected) void removeCombatant(selected);
+    },
   },
   "token.sheet": {
     when: ({ state, selected }) => !!selected && canOpenSheet(state, selected.id),
@@ -199,7 +219,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
 export function commandContext(state: ClientState): CommandContext {
   const { selectedId, journal } = useApp.getState();
   const selected = selectedId ? allCombatants(state).find((combatant) => combatant.id === selectedId) : undefined;
-  return { state, gm: state.self.role === "gm", selected, journal };
+  return { state, gm: state.self.role === "gm", selected, group: currentMembers(), journal };
 }
 
 /**

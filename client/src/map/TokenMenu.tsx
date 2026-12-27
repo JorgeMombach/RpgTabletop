@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Kbd, NumberInput, Portal, SimpleGrid, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Button, Group, Kbd, NumberInput, Portal, SimpleGrid, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import {
   IconArrowBarToDown,
   IconArrowBigUpLine,
@@ -22,17 +22,17 @@ import {
   IconSparkles,
   IconTrash,
 } from "@tabler/icons-react";
-import { CONDITIONS, LIMITS, type ClientState, type CombatantView } from "@rpg/shared";
+import { LIMITS, type ClientState, type CombatantView } from "@rpg/shared";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { removeCombatant } from "../commands";
 import { CombatantAvatar } from "../components/CombatantAvatar";
+import { ConditionMedals, type MedalState } from "../components/ConditionMedals";
 import { HpBar } from "../components/HpBar";
-import { allCombatants, conditionLabel, conditionName, turnLocked } from "../format";
+import { allCombatants, turnLocked } from "../format";
 import { useT } from "../i18n";
 import { select } from "../store";
 import { tourSignal } from "../tour/runTrail";
-import { CONDITION_ICONS, CONDITION_OTHER } from "./gameIcons";
 
 /** Atalho que abriu o menu (L8): D = dano, C = cura (o Enter aplica esse), K = já com as condições. */
 export type MenuFocus = "damage" | "heal" | "conditions";
@@ -69,7 +69,6 @@ export function TokenMenu({
   const [sub, setSub] = useState<"conditions" | "pose" | null>(focus === "conditions" ? "conditions" : null);
   const condOpen = sub === "conditions";
   const setCondOpen = (open: boolean) => setSub(open ? "conditions" : null);
-  const [amount, setAmount] = useState<string | number>("");
   const c = allCombatants(state).find((o) => o.id === id);
 
   // Saiu do jogo (removido por alguém): o menu some.
@@ -84,13 +83,6 @@ export function TokenMenu({
   const canEdit = gm || (c.type === "ally" && c.ownerId === state.self.id);
   const moveLocked = turnLocked(state, "moveOnTurn");
   const knownHp = c.hp !== undefined && c.hpMax !== undefined;
-
-  function applyHp(sign: 1 | -1) {
-    const value = Math.abs(Math.trunc(Number(amount)));
-    if (!value || !c) return;
-    void act("hp:change", { id: c.id, delta: sign * value });
-    setAmount("");
-  }
 
   const run = (fn: () => unknown) => () => {
     fn();
@@ -126,37 +118,7 @@ export function TokenMenu({
           </div>
         </Group>
 
-        {canEdit && (
-          <Group gap={4} wrap="nowrap" className="token-menu-hp">
-            <Tooltip label={t("menu.amountTip")}>
-              <NumberInput
-                w={64}
-                min={0}
-                max={LIMITS.hpMax.max}
-                allowDecimal={false}
-                allowNegative={false}
-                hideControls
-                data-autofocus
-                autoFocus
-                placeholder={t("menu.amount")}
-                aria-label={t("hp.amountLabel")}
-                value={amount}
-                onChange={setAmount}
-                onKeyDown={(e) => {
-                  // Enter aplica o do atalho (C = cura); Shift+Enter, o outro.
-                  const heal = focus === "heal" ? !e.shiftKey : e.shiftKey;
-                  if (e.key === "Enter") applyHp(heal ? 1 : -1);
-                }}
-              />
-            </Tooltip>
-            <Button variant="light" color="red" style={{ flex: 1 }} leftSection={<IconDroplet size={14} />} onClick={() => applyHp(-1)}>
-              {t("menu.damage")}
-            </Button>
-            <Button variant="light" color="copper" style={{ flex: 1 }} leftSection={<IconHeartPlus size={14} />} onClick={() => applyHp(1)}>
-              {t("menu.heal")}
-            </Button>
-          </Group>
-        )}
+        {canEdit && <MenuHpRow focus={focus} onApply={(delta) => void act("hp:change", { id: c.id, delta })} />}
 
         {canEdit && knownHp && c.hp! <= 0 && (
           <MenuItem
@@ -254,7 +216,19 @@ export function TokenMenu({
           </>
         )}
       </div>
-      {condOpen && canEdit && <ConditionGrid c={c} menu={ref} anchor={condRef} />}
+      {condOpen && canEdit && (
+        <ConditionGrid
+          menu={ref}
+          anchor={condRef}
+          stateOf={(name) => (c.conditions.some((condition) => condition.name === name) ? "all" : "none")}
+          onToggle={(name) => {
+            const on = c.conditions.find((condition) => condition.name === name);
+            if (on) void act("condition:remove", { id: c.id, conditionId: on.id });
+            else void act("condition:add", { id: c.id, name, rounds: null });
+          }}
+          onOther={async (name, rounds) => (await act("condition:add", { id: c.id, name, rounds })).ok}
+        />
+      )}
       {sub === "pose" && canEdit && <PosePanel c={c} menu={ref} anchor={poseRef} />}
     </Portal>
   );
@@ -347,97 +321,88 @@ export function MenuItem({
   );
 }
 
+/** Vida rápida do menu (do token e do grupo): Enter aplica o do atalho (C = cura); Shift+Enter, o outro. */
+export function MenuHpRow({ focus, onApply }: { focus?: MenuFocus; onApply: (delta: number) => void }) {
+  const t = useT();
+  const [amount, setAmount] = useState<string | number>("");
+
+  function apply(sign: 1 | -1) {
+    const value = Math.abs(Math.trunc(Number(amount)));
+    if (!value) return;
+    onApply(sign * value);
+    setAmount("");
+  }
+
+  return (
+    <Group gap={4} wrap="nowrap" className="token-menu-hp">
+      <Tooltip label={t("menu.amountTip")}>
+        <NumberInput
+          w={64}
+          min={0}
+          max={LIMITS.hpMax.max}
+          allowDecimal={false}
+          allowNegative={false}
+          hideControls
+          data-autofocus
+          autoFocus
+          placeholder={t("menu.amount")}
+          aria-label={t("hp.amountLabel")}
+          value={amount}
+          onChange={setAmount}
+          onKeyDown={(event) => {
+            const heal = focus === "heal" ? !event.shiftKey : event.shiftKey;
+            if (event.key === "Enter") apply(heal ? 1 : -1);
+          }}
+        />
+      </Tooltip>
+      <Button variant="light" color="red" style={{ flex: 1 }} leftSection={<IconDroplet size={14} />} onClick={() => apply(-1)}>
+        {t("menu.damage")}
+      </Button>
+      <Button variant="light" color="copper" style={{ flex: 1 }} leftSection={<IconHeartPlus size={14} />} onClick={() => apply(1)}>
+        {t("menu.heal")}
+      </Button>
+    </Group>
+  );
+}
+
 /** Grade de condições ao lado do menu: os medalhões do token; clicar liga ou desliga. Embaixo, outra condição. */
-function ConditionGrid({
-  c,
+export function ConditionGrid({
   menu,
   anchor,
+  ...medals
 }: {
-  c: CombatantView;
   menu: React.RefObject<HTMLDivElement | null>;
   anchor: React.RefObject<HTMLButtonElement | null>;
+  others?: string[];
+  stateOf: (name: string) => MedalState;
+  onToggle: (name: string) => void;
+  onOther: (name: string, rounds: number | null) => Promise<boolean>;
 }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: -9999, top: -9999 });
-  const [name, setName] = useState("");
-  const [rounds, setRounds] = useState<string | number>("");
 
-  // Ao lado do menu, na altura do item; sem espaço à direita, abre à esquerda.
+  // Ao lado do menu, na altura do item; sem espaço à direita, abre à esquerda. O tamanho é sem a animação de abrir
+  // (offset*), e medido de novo quando a grade cresce ou encolhe com as condições escritas à mão.
+  const otherCount = medals.others?.length ?? 0;
   useLayoutEffect(() => {
-    const m = menu.current?.getBoundingClientRect();
-    const a = anchor.current?.getBoundingClientRect();
-    const el = ref.current?.getBoundingClientRect();
-    if (!m || !a || !el) return;
-    const right = m.right + 4;
+    const menuBox = menu.current?.getBoundingClientRect();
+    const anchorBox = anchor.current?.getBoundingClientRect();
+    const grid = ref.current;
+    if (!menuBox || !anchorBox || !grid) return;
+    const right = menuBox.right + 4;
     setPos({
-      left: right + el.width + EDGE > window.innerWidth ? Math.max(EDGE, m.left - el.width - 4) : right,
-      top: Math.max(EDGE, Math.min(a.top - 8, window.innerHeight - el.height - EDGE)),
+      left: right + grid.offsetWidth + EDGE > window.innerWidth ? Math.max(EDGE, menuBox.left - grid.offsetWidth - 4) : right,
+      top: Math.max(EDGE, Math.min(anchorBox.top - 8, window.innerHeight - grid.offsetHeight - EDGE)),
     });
-  }, [menu, anchor]);
-
-  function toggle(cond: string) {
-    const on = c.conditions.find((k) => k.name === cond);
-    if (on) void act("condition:remove", { id: c.id, conditionId: on.id });
-    else void act("condition:add", { id: c.id, name: cond, rounds: null });
-  }
-
-  async function addOther() {
-    if (!name.trim()) return;
-    const res = await act("condition:add", { id: c.id, name: conditionName(name), rounds: rounds === "" ? null : Number(rounds) });
-    if (res.ok) {
-      setName("");
-      setRounds("");
-    }
-  }
+  }, [menu, anchor, otherCount]);
 
   return (
     <div ref={ref} className="token-menu token-menu-conditions" style={pos} onContextMenu={(e) => e.preventDefault()}>
       <Text ff="heading" fz={11} fw={700} tt="uppercase" c="bronze.4" mb={6} style={{ letterSpacing: "0.08em" }}>
         {t("menu.conditions")}
       </Text>
-      <div className="token-menu-grid">
-        {CONDITIONS.map((cond) => {
-          const on = c.conditions.some((k) => k.name === cond);
-          const label = conditionLabel(cond);
-          return (
-            <UnstyledButton key={cond} className={`token-menu-medal${on ? " on" : ""}`} aria-pressed={on} title={label} onClick={() => toggle(cond)}>
-              <span className="disc">
-                <svg viewBox="0 0 512 512" aria-hidden>
-                  <path d={CONDITION_ICONS[cond] ?? CONDITION_OTHER} />
-                </svg>
-              </span>
-              <span className="name">{label}</span>
-            </UnstyledButton>
-          );
-        })}
-      </div>
-      <Group gap={4} wrap="nowrap" mt={8} pt={8} className="token-menu-other">
-        <TextInput
-          style={{ flex: 1 }}
-          placeholder={t("menu.otherCondition")}
-          aria-label={t("conditions.name")}
-          value={name}
-          maxLength={LIMITS.conditionName}
-          onChange={(e) => setName(e.currentTarget.value)}
-          onKeyDown={(e) => e.key === "Enter" && void addOther()}
-        />
-        <Tooltip label={t("conditions.durationTip")}>
-          <NumberInput
-            w={48}
-            min={1}
-            hideControls
-            allowDecimal={false}
-            placeholder={t("conditions.rounds")}
-            aria-label={t("conditions.duration")}
-            value={rounds}
-            onChange={setRounds}
-          />
-        </Tooltip>
-        <Button variant="default" onClick={() => void addOther()} disabled={!name.trim()}>
-          {t("menu.addCondition")}
-        </Button>
-      </Group>
+      <ConditionMedals {...medals} />
     </div>
   );
 }

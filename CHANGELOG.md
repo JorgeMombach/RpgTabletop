@@ -9,11 +9,13 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Adicionado
 
 - Escolher vários tokens, no computador e com a ferramenta *Mover*: **Ctrl + clique** (Cmd no Mac) põe ou tira do grupo e **Ctrl + arrastar** o fundo laça todos os que o retângulo encosta. O painel *Selecionado* lista quem está no grupo. O jogador só escolhe os próprios aliados.
+- Agir no grupo, pelo painel *Selecionado*, pelo botão direito em alguém do grupo ou pelas teclas (X, C, K, H, Delete, Enter e os mesmos comandos do Ctrl+K): dano e cura do mesmo valor, com *Desfazer a vida*; condições (meio acesa quando só alguns têm); ocultar e revelar; tirar do mapa; e remover, com um *Desfazer* só. Ocultar e remover são do mestre e não valem com aliado no grupo.
 - Dano em área pelo log: em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*, e *Todos os que faltam* de uma vez. A cura com vários alvos ganhou *Aplicar em todos*. A mesa decide quem passou no teste.
 
 ### Corrigido
 
 - Log: rolagem com muitos dados (8d6) não passa mais da borda do cartão na coluna estreita; os dados quebram a linha.
+- Menu do token: a grade de condições não passa mais da borda de baixo da janela.
 
 ## [2.23.0] - 2026-12-27
 
