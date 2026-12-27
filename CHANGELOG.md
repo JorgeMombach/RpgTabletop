@@ -18,6 +18,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- *Mapa do mundo* sem nenhum mapa: a janela abre pequena e sai de trás ao criar um.
+- **Esc** numa janela aberta por cima do *Mapa do mundo* fechava as duas; agora fecha só a de cima.
 - No celular, arrastar devagar um token ou o mapa abria o menu no meio do arraste.
 - Busca de ações (Ctrl+K) com duas barras de rolagem: fica só a da lista.
 - Título e botão de fechar do *Diário da campanha* encostados na borda da janela.
