@@ -99,7 +99,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o mestre escolhe todos ou alguns jogadores, e o servidor só envia a quem foi escolhido.
 - **Testes:** `server/test/handout.test.ts` (quem não foi escolhido não recebe, nem ao reconectar); em tela.
 - **Onde mexer:** `server/src/actions/handout.ts`, `client/src/components/Handout.tsx`; a escolha de jogadores do `roll:request` serve de modelo.
-- **Notas:** 2026-12-27: feito, falta o dono aprovar o visual. `handout:show` recebe `playerIds` (vazio = todos); `handoutFor` filtra o cartão no envio e na entrada, e `LogEntry.onlyFor` guarda a linha particular (`asChosen` em `view.ts` troca o modelo e tira os nomes). Continua um cartão por vez: o particular substitui o da mesa, que fecha para os outros. Não visto na tela: inglês e espanhol.
+- **Notas:** 2026-12-27: feito, visual aprovado pelo dono. `handout:show` recebe `playerIds` (vazio = todos); `handoutFor` filtra o cartão no envio e na entrada, e `LogEntry.onlyFor` guarda a linha particular (`asChosen` em `view.ts` troca o modelo e tira os nomes). Continua um cartão por vez: o particular substitui o da mesa, que fecha para os outros. Não visto na tela: inglês e espanhol.
 
 ### B-93 — Zonas com gatilho (G) · ideia (falta desenho)
 - **Por quê (brainstorm com o dono, 2026-12-27):** armadilha, emboscada e teletransporte sem o mestre ter que lembrar.
@@ -135,7 +135,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** ligado, todos veem o mesmo tempo; desligado (padrão), nada muda.
 - **Testes:** `server/test/turn.test.ts` e `table-rules.test.ts` (começo da vez, pausa, atraso); em tela.
 - **Onde mexer:** `shared/src/types.ts` (`TableRules`), `server/src/actions/turn.ts`, `client/src/components/TurnControls.tsx`, `Settings.tsx`.
-- **Notas:** 2026-12-27: feito, falta o dono aprovar o visual. `turn:seconds` guarda `turnSeconds` (vai no arquivo); `syncTurnClock` (`server/src/turnClock.ts`) acerta o relógio antes de cada envio e o client recebe `battle.turnClock` com o que falta, campo que o mapa e os painéis ignoram para não redesenhar. Tela e toque em `client/src/components/TurnClock.tsx`. Aliado sem dono não tem relógio; *Voltar turno* começa outro. Não ouvido de verdade (só conferido que o toque dispara) nem visto em inglês e espanhol.
+- **Notas:** 2026-12-27: feito, visual aprovado pelo dono. `turn:seconds` guarda `turnSeconds` (vai no arquivo); `syncTurnClock` (`server/src/turnClock.ts`) acerta o relógio antes de cada envio e o client recebe `battle.turnClock` com o que falta, campo que o mapa e os painéis ignoram para não redesenhar. Tela e toque em `client/src/components/TurnClock.tsx`. Aliado sem dono não tem relógio; *Voltar turno* começa outro. Não ouvido de verdade (só conferido que o toque dispara) nem visto em inglês e espanhol.
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
