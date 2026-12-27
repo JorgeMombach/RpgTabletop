@@ -9,6 +9,7 @@ import {
   LIMITS,
   SESSION_FILE_APP,
   SESSION_FILE_FORMAT,
+  SCENE_FILE_FORMAT,
   SHEET_FILE_FORMAT,
   characterSheet,
   templateSheet,
@@ -686,6 +687,18 @@ export function parseSession(raw: unknown): ParsedSession {
   const mobCounters = new Map<string, number>();
   for (const [tid, n] of Object.entries(counters)) mobCounters.set(tid, int(n, "numeração dos mobs", 0, 1e6));
   return { players, mobCounters, game };
+}
+
+/** Lê e valida um arquivo de cena (B-89) inteiro, com as regras das cenas do arquivo de sessão. */
+export function parseSceneFile(raw: unknown): { name: string; scene: SceneContent } {
+  const file = obj(raw, "não é um objeto JSON");
+  if (file.app !== SESSION_FILE_APP || file.kind !== "scene") fail("Este arquivo não é uma cena do Jamal's Tabletop.");
+  const format = int(file.format, "versão do formato", 1, Number.MAX_SAFE_INTEGER);
+  if (format > SCENE_FILE_FORMAT) {
+    fail("Este arquivo foi salvo por uma versão mais nova do app (formato {format}). Atualize o Jamal's Tabletop para abrir.", { format: String(format) });
+  }
+  const name = text(file.name, "cena", LIMITS.sceneName).trim() || fail("Arquivo inválido: cena sem nome.");
+  return { name, scene: sceneContent(obj(file.scene, "cena"), []) };
 }
 
 /** O mundo que os jogadores abrem: um dos do arquivo, ou nenhum. */

@@ -1,6 +1,7 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
 import type { FloorChunks, FloorPart, FloorStroke } from "./floor";
 import type { SessionMoment } from "./recap";
+import type { SceneFile } from "./sceneFile";
 import type { ReliefChunks, ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
@@ -668,6 +669,10 @@ export interface ActionPayloads {
   "world:put": { id: string } & WorldPut;
   /** Mestre: apaga um nome, lugar ou marcador. */
   "world:remove": { id: string; itemId: string };
+  /** Mestre: cópia de uma cena como preparo (B-89): criaturas novas em folha, nada dos jogadores; não troca para ela. */
+  "scene:duplicate": { id: string };
+  /** Mestre: cena nova a partir do arquivo de `scene:export` (validado inteiro antes); não troca para ela. */
+  "scene:import": { file: unknown };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -747,6 +752,8 @@ export type ClientToServerEvents = ActionEvents & {
   "session:import": (file: unknown, ack: (res: ActionResult) => void) => void;
   /** Mestre: o arquivo de `session:export` foi gravado (não cancelado); a mesa até essa alteração conta como salva. */
   "session:saved": (revision: number, ack: (res: ActionResult) => void) => void;
+  /** Mestre: uma cena em formato de arquivo (B-89), com as notas dele. */
+  "scene:export": (sceneId: string, ack: (res: { ok: true; file: SceneFile } | ActionFailure) => void) => void;
   /** Mestre: o que houve desde o último resumo da sessão (B-95), para montar o rascunho do diário. */
   "journal:recap": (ack: (res: { ok: true; moments: SessionMoment[] } | ActionFailure) => void) => void;
   /** Mestre: ver o mapa como um jogador (Passo 11); `null` volta à visão do mestre. Chega em `view:preview`. */

@@ -72,6 +72,7 @@ import type {
 } from "@rpg/shared";
 import { LOSS_OF, SCENE_LOSSES } from "../../client/src/sceneLosses";
 import { mapHandlers } from "../src/actions/map";
+import { freshScene } from "../src/actions/sceneFiles";
 import { emptyScene, storeActive } from "../src/actions/scenes";
 import { exportSession, importSession } from "../src/session-file";
 import { useServer } from "./helpers";
@@ -624,6 +625,34 @@ function fullGame(playerId: string, gmId: string): GameState {
   };
   return structuredClone(game);
 }
+
+// B-89: lista nova da cena que ficasse com os ids da original teria a mesma coisa em duas cenas.
+describe("cópia da cena", () => {
+  const idsIn = (value: unknown): string[] =>
+    value === null || typeof value !== "object"
+      ? []
+      : Object.entries(value).flatMap(([key, inner]) => (key === "id" && typeof inner === "string" ? [inner] : idsIn(inner)));
+
+  it("nenhum id da original se repete na cópia, e nada do cenário se perde", () => {
+    const { store } = ctx.server;
+    const gm = store.createPlayer("Mestre", "gm");
+    const game = fullGame(store.createPlayer("Ana", "player").id, gm.id);
+    store.game = game;
+    const original = game.scenes[1].stored;
+    assert.ok(original);
+    const before = structuredClone(original);
+    const copy = freshScene(store, original, gm.id);
+    assert.deepEqual(original, before, "a original não muda");
+    const sceneIds = new Set([...idsIn({ ...original, mobs: [], npcs: [] }), ...original.mobs.map(({ id }) => id), ...original.npcs.map(({ id }) => id)]);
+    assert.deepEqual(
+      idsIn({ ...copy, mobs: copy.mobs.map(({ id }) => ({ id })), npcs: copy.npcs.map(({ id }) => ({ id })) }).filter((id) => sceneIds.has(id)),
+      [],
+    );
+    for (const key of ["map", "weather", "terrain", "relief", "floors"] as const) assert.deepEqual(copy[key], original[key], key);
+    for (const key of ["walls", "torches", "markers", "chests", "props", "bridges", "ships", "houses", "stairs", "currents"] as const)
+      assert.equal(copy[key].length, original[key].length, key);
+  });
+});
 
 // B-84: o aviso citava 4 coisas e a ação apagava 19. Campo novo da cena sem linha no aviso quebra o typecheck (`LOSS_OF`).
 describe("aviso de Limpar campo e de apagar cena", () => {

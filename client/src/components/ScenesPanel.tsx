@@ -1,7 +1,7 @@
-import { ActionIcon, Badge, Button, Checkbox, Group, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
-import { IconCheck, IconMapPin, IconPencil, IconPlus, IconTrash, IconWand, IconX } from "@tabler/icons-react";
+import { ActionIcon, Badge, Button, Checkbox, FileButton, Group, Menu, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
+import { IconCheck, IconCopy, IconDots, IconDownload, IconFileImport, IconMapPin, IconPencil, IconPlus, IconTrash, IconWand, IconX } from "@tabler/icons-react";
 import { FRAME_SIZE_IDS, FRAME_SIZES, frameSizeIdOf, LIMITS, NEW_FRAME, type ClientState, type SceneFrame } from "@rpg/shared";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { act } from "../actions";
 import { freeName } from "../freeName";
 import { switchScene } from "../commands";
@@ -9,6 +9,7 @@ import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { FRAME_SIZE_LABEL } from "./FrameOptions";
+import { downloadScene, duplicateScene, openSceneFile } from "../sceneFiles";
 import { fitWhenOpened } from "./openCreatedScene";
 import { openSceneGen } from "./sceneGenStore";
 import { Panel } from "./Panel";
@@ -50,6 +51,7 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   const scenes = state.scenes ?? [];
   const inCombat = state.battle.combat.active;
   const [adding, setAdding] = useState(false);
+  const resetFile = useRef<() => void>(null);
   const [name, setName] = useState("");
   // direto do estado: o `memo` do painel (GmTabs) não compara o mapa
   const frame = useApp((app) => app.state?.battle.map.frame);
@@ -74,6 +76,12 @@ export function ScenesPanel({ state }: { state: ClientState }) {
       const created = useApp.getState().state?.scenes?.find((scene) => scene.id === id);
       if (open && id && (await switchScene(state, { id, name: created?.name ?? "" }))) fitWhenOpened(id);
     }
+  }
+
+  async function open(file: File | null) {
+    // Zera o campo: escolher de novo o mesmo arquivo também abre.
+    resetFile.current?.();
+    await openSceneFile(file);
   }
 
   async function remove(s: SceneRow) {
@@ -110,6 +118,15 @@ export function ScenesPanel({ state }: { state: ClientState }) {
               {t("scenes.add")}
             </Button>
           </Tooltip>
+          <FileButton resetRef={resetFile} accept="application/json,.json" onChange={(file) => void open(file)}>
+            {(props) => (
+              <Tooltip label={t("scenes.import")}>
+                <ActionIcon {...props} variant="default" aria-label={t("scenes.import")} disabled={scenes.length >= LIMITS.scenes}>
+                  <IconFileImport size={14} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </FileButton>
         </Group>
       }
     >
@@ -163,6 +180,7 @@ export function ScenesPanel({ state }: { state: ClientState }) {
             active={s.id === state.sceneId}
             inCombat={inCombat}
             mark={markOf(state.worlds, s)}
+            full={scenes.length >= LIMITS.scenes}
             onOpen={() => void switchScene(state, s)}
             onRemove={() => void remove(s)}
           />
@@ -186,11 +204,13 @@ interface SceneItemProps {
   active: boolean;
   inCombat: boolean;
   mark: ReturnType<typeof markOf>;
+  /** A sessão já tem todas as cenas que cabem. */
+  full: boolean;
   onOpen: () => void;
   onRemove: () => void;
 }
 
-function SceneItem({ s, active, inCombat, mark, onOpen, onRemove }: SceneItemProps) {
+function SceneItem({ s, active, inCombat, mark, full, onOpen, onRemove }: SceneItemProps) {
   const t = useT();
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -263,6 +283,25 @@ function SceneItem({ s, active, inCombat, mark, onOpen, onRemove }: SceneItemPro
               <IconPencil size={14} />
             </ActionIcon>
           </Tooltip>
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <Tooltip label={t("scenes.more")}>
+                <ActionIcon size="sm" aria-label={t("scenes.more")}>
+                  <IconDots size={14} />
+                </ActionIcon>
+              </Tooltip>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item leftSection={<IconCopy size={14} />} disabled={full} onClick={() => void duplicateScene(s.id)}>
+                {t("scenes.duplicate")}
+              </Menu.Item>
+              <Tooltip label={t("scenes.downloadTip")} position="bottom">
+                <Menu.Item leftSection={<IconDownload size={14} />} onClick={() => void downloadScene(s)}>
+                  {t("scenes.download")}
+                </Menu.Item>
+              </Tooltip>
+            </Menu.Dropdown>
+          </Menu>
           {!active && (
             <Tooltip label={t("scenes.remove")}>
               <ActionIcon size="sm" color="red" aria-label={t("scenes.remove")} onClick={onRemove}>

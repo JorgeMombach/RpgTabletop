@@ -18,6 +18,7 @@ import { groupHandlers } from "./groups";
 import { handoutHandlers } from "./handout";
 import { ruleHandlers } from "./rules";
 import { sceneHandlers } from "./scenes";
+import { sceneFileHandlers } from "./sceneFiles";
 import { wallHandlers } from "./walls";
 import { mapTorchHandlers } from "./mapTorches";
 import { markerHandlers } from "./markers";
@@ -53,6 +54,7 @@ export const handlers: HandlerMap = {
   ...currentHandlers,
   ...wallHandlers,
   ...sceneHandlers,
+  ...sceneFileHandlers,
   ...handoutHandlers,
   ...fogHandlers,
   ...mapTorchHandlers,

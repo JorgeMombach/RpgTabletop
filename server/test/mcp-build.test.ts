@@ -425,6 +425,8 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "scene:rename": "o nome é dado em create_scene; depois, o mestre muda",
     "scene:switch": "abrir a cena é do mestre",
     "scene:remove": "apagar cena é do mestre",
+    "scene:duplicate": "a IA copia por create_scene com copyOf, que leva só o mapa",
+    "scene:import": "abrir arquivo é do mestre",
   };
   /** Famílias de ação que constroem mapa ou cena; ação nova de uma delas tem que entrar numa das listas. */
   const MAP_FAMILIES = new Set([...USED, ...Object.keys(LEFT_OUT)].map((name) => name.split(":")[0]));

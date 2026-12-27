@@ -28,6 +28,7 @@ import { applyAction, failure } from "./actions/apply";
 import { hostInfo, isLoopback, roleOf, type RoleRules } from "./net";
 import { isTableOrigin, usesLocalAddress } from "./origin";
 import { exportSession, importSession } from "./session-file";
+import { exportScene } from "./actions/sceneFiles";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
 import { worldOf } from "./actions/world";
@@ -513,6 +514,18 @@ export function createApp(opts: AppOptions) {
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
       ack({ ok: true, moments: store.game.moments });
+    });
+
+    socket.on("scene:export", (sceneId, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      try {
+        ack({ ok: true, file: exportScene(store, player.id, sceneId) });
+      } catch (err) {
+        if (err instanceof ActionError) return ack(failure(err));
+        throw err;
+      }
     });
 
     // Loot de uma tabela para o baú que o mestre está editando (Passo 13): devolve o loot; o log muda.

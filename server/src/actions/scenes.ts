@@ -44,7 +44,7 @@ export function addScene(store: Store, name: string, stored: StoredScene): strin
   return scene.id;
 }
 
-function findScene(store: Store, id: unknown): Scene {
+export function findScene(store: Store, id: unknown): Scene {
   return store.game.scenes.find((s) => s.id === id) ?? fail("Cena não encontrada.");
 }
 

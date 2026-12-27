@@ -244,7 +244,7 @@ export const COMMANDS = [
     group: "panels",
     gm: true,
     panel: { anchor: "scenes" },
-    covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "allies:gather"],
+    covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "scene:duplicate", "scene:import", "allies:gather"],
   },
   { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map" }, covers: ["battle:setMap", "battle:grid", "map:importUvtt"] },
   { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock" }, covers: ["clock:set", "clock:advance"] },

@@ -66,14 +66,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/types.ts` (`Scene`, `StoredScene`), `server/src/sight.ts`, `view.ts`, `session-file.ts`, `client/src/map/ground/`; [design/escadas.md](design/escadas.md).
 - **Notas:** —
 
-### B-89 — Biblioteca de cenas e grupos prontos (M) · ideia (falta desenho)
+### B-89 — Biblioteca de cenas e grupos prontos (M) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** reaproveitar o preparo. Não dá para duplicar uma cena nem guardar uma só em arquivo.
 - **O que faz:** duplicar cena; salvar e abrir uma cena em arquivo; guardar conjuntos ("acampamento orc": mobs, barracas e fogueira) e pôr com um clique.
-- **Perguntas para o desenho:** o que vai no arquivo da cena (névoa explorada? mobs com a vida de agora?); onde mora o conjunto (arquivo de sessão ou arquivo próprio, ADR-04 e ADR-17); como se escolhe o que entra no conjunto (a seleção do B-86 ajuda).
+- **Decidido (dono, 2026-12-27):** mobs entram na cópia como novos (vida cheia, sem condições); os conjuntos moram na sessão, com baixar e abrir em arquivo; o conjunto não leva o chão pintado. Desenho em [design/biblioteca-de-cenas.md](design/biblioteca-de-cenas.md).
 - **Pronto quando:** uma cena preparada numa campanha abre em outra, e um conjunto salvo entra em qualquer cena.
 - **Testes:** unitário (cópia independente; arquivo inválido recusado; só o mestre); em tela.
 - **Onde mexer:** `server/src/actions/scenes.ts`, `session-file.ts`, `sheetFiles.ts` (modelo de arquivo parcial), `client/src/components/ScenesPanel.tsx`; [design/salvar-importar.md](design/salvar-importar.md).
-- **Notas:** o MCP já copia cena para a IA (ADR-29): ver se dá para usar o mesmo código.
+- **Notas:** 2026-12-27: etapa 1 feita, falta a aprovação do visual: duplicar cena, baixar e abrir em arquivo (`server/src/actions/sceneFiles.ts`, `client/src/sceneFiles.ts`, menu na linha da cena em `ScenesPanel.tsx`; testes em `server/test/scene-files.test.ts` e no `save-guard`). A cópia da IA (`copyAiScene`, ADR-29) continua à parte: leva só o mapa, por segurança. `freshMob` e `freshEffects` servem para os conjuntos. Falta: etapa 2 (conjuntos no servidor), etapa 3 (retângulo, lista e silhueta no mapa, com medição) e etapa 4 (documentação e roteiro).
 
 ### B-90 — Catálogo de magias do SRD (G) · ideia (falta desenho)
 - **Por quê (brainstorm com o dono, 2026-12-27):** hoje a magia é digitada à mão. Repete a receita do catálogo de monstros.
