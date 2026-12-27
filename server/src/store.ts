@@ -161,7 +161,24 @@ export class Store {
     setTimeout(fn, ms).unref?.();
   };
 
+  /**
+   * Telões (B-94), à parte dos jogadores: quem procura uma pessoa em `players` não os acha, e por isso nenhuma ação,
+   * lista, contagem ou arquivo de sessão os alcança. Somem ao desconectar.
+   */
+  screens = new Map<string, ServerPlayer>();
+
   constructor(readonly maxPlayers: number) {}
+
+  /** O papel é o de jogador, sem personagem: todo filtro que esconde algo dos jogadores esconde do telão. */
+  createScreen(): ServerPlayer {
+    const screen: ServerPlayer = { id: randomUUID(), name: "Telão", role: "player", token: randomUUID(), sockets: new Set() };
+    this.screens.set(screen.id, screen);
+    return screen;
+  }
+
+  findScreen(token: string): ServerPlayer | undefined {
+    for (const screen of this.screens.values()) if (screen.token === token) return screen;
+  }
 
   createPlayer(name: string, role: Role): ServerPlayer {
     const player: ServerPlayer = {

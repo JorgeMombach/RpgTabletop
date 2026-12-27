@@ -336,6 +336,7 @@ const MAP_STATE_IGNORED = [
   "scenes",
   "tables",
   "kits",
+  "screens",
   "clock",
   "sound",
   "unsaved",

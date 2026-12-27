@@ -285,6 +285,11 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "casas da pintura": ["painted cells", "casillas de la pintura"],
   "Efeito não encontrado.": ["Effect not found.", "Efecto no encontrado."],
   "Encerre o combate antes de trocar de cena.": ["End the combat before switching scenes.", "Termina el combate antes de cambiar de escena."],
+  "Todos os telões já estão abertos: feche um deles.": [
+    "All the big screens are already open: close one of them.",
+    "Todas las pantallas grandes ya están abiertas: cierra una.",
+  ],
+  "O telão só mostra a mesa.": ["The big screen only shows the table.", "La pantalla grande solo muestra la mesa."],
   "Entre na sessão primeiro.": ["Join the session first.", "Entra en la sesión primero."],
   "Escolha alguém que ainda vai agir nesta rodada.": ["Pick someone who still acts this round.", "Elige a alguien que todavía actúe en este asalto."],
   "Escolha o seu personagem como conjurador.": ["Pick your character as the caster.", "Elige a tu personaje como lanzador."],

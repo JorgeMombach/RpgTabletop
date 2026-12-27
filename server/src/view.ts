@@ -309,6 +309,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     turnSeconds: game.turnSeconds,
     // Tabelas aleatórias (Passo 13): só o mestre (o conteúdo é surpresa).
     tables: gm ? game.tables : [],
+    screens: gm ? store.screens.size : 0,
     kits: gm ? game.kits.map(kitSummary) : [],
     clock: game.clock,
     // Cenas preparadas são do mestre: os jogadores só veem a que está no mapa.
@@ -318,7 +319,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
           return { id: s.id, name: s.name, hasImage: content.map.image !== null, mobs: content.mobs.length };
         })
       : undefined,
-    worlds: worldsFor(store, gm),
+    // O telão não abre o mapa do mundo.
+    worlds: store.screens.has(player.id) ? [] : worldsFor(store, gm),
     sound: store.sound,
     pause: store.pause,
     unsaved: gm && store.revision !== store.savedRevision,

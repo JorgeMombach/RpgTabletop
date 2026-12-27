@@ -1372,6 +1372,8 @@ export interface ClientState {
   turnSeconds: number;
   /** Tabelas aleatórias (Passo 13): só o mestre recebe; jogador recebe lista vazia. */
   tables: RollTable[];
+  /** Telões abertos agora (B-94): só o mestre recebe; os outros recebem 0. */
+  screens: number;
   /** Conjuntos prontos (B-89), sem as peças: só o mestre recebe; jogador recebe lista vazia. */
   kits: KitSummary[];
   /** Hora do jogo (Passo 15): todos recebem (a luz do mapa já a mostra); o topo só exibe com `shown`. */

@@ -110,14 +110,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `server/src/actions/hazards.ts` (aviso de entrada, já conta o caminho), `view.ts`; [design/movimento-com-rastro.md](design/movimento-com-rastro.md).
 - **Notas:** —
 
-### B-94 — Modo telão (M) · ideia (falta desenho)
+### B-94 — Modo telão (M) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** mesa presencial, com o mapa numa TV.
 - **O que faz:** tela só de leitura, sem painéis, com a visão do grupo.
-- **Perguntas para o desenho:** como se entra (link próprio, como a chave de mestre?); conta no limite de jogadores?; câmera segue a vez, o mestre ou fica parada?; mostra iniciativa e dados?
+- **Decidido (dono, 2026-12-27):** a câmera anda sozinha (segue a vez em combate, enquadra o grupo fora dele, e vai aonde o mestre pingar com *Olhem aqui*); por cima do mapa, só a faixa da iniciativa e os dados; link próprio, sem chave, fora do limite de jogadores, até 2. Desenho em [design/telao.md](design/telao.md).
 - **Pronto quando:** um segundo aparelho mostra o mapa como os jogadores veem, sem poder agir.
 - **Testes:** unitário (o telão não executa ação nenhuma nem recebe dado do mestre); em tela em 1920 × 1080; desempenho.
 - **Onde mexer:** `server/src/net.ts`, `view.ts`, `client/src/viewAs.ts` (ver como jogador), `client/src/components/Shell.tsx`; [ADR-09](adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md) e [ADR-12](adr/ADR-12-chave-de-mestre-como-alternativa-ao.md).
-- **Notas:** —
+- **Notas:** 2026-12-27: etapa 1 feita, o servidor: evento `screen:join` e `store.screens`, à parte dos jogadores, para o telão ser recusado em toda ação e não virar mestre no `localhost` (testes em `server/test/screen.test.ts`). Falta: etapa 2 (tela: mapa cheio, câmera, faixa, dados, cartas e som, com fotos em 1920 × 1080), etapa 3 (*Abrir telão*, link com QR code e aviso no painel *Jogadores*, em três idiomas) e etapa 4 (medição com a mesa e o telão no mesmo notebook, documentação e roteiro).
 
 ### B-95 — Resumo da sessão no diário (M) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** o log não vai no arquivo salvo (B-54); depois da noite de jogo não sobra registro do que houve.

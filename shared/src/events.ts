@@ -70,6 +70,13 @@ export type JoinError = "invalid_name" | "room_full";
 
 export type JoinResult = { ok: true; self: PublicPlayer; sessionToken: string } | { ok: false; error: JoinError };
 
+/** Entrada do telão (B-94): `screenToken` é o da entrada de antes, para a página que caiu tomar o próprio lugar. */
+export interface ScreenJoinPayload {
+  screenToken?: string;
+}
+
+export type ScreenJoinResult = { ok: true; screenToken: string } | ActionFailure;
+
 export interface Toast {
   kind: "info" | "error";
   text: string;
@@ -750,6 +757,8 @@ export type ClientToServerEvents = ActionEvents & {
   /** Pergunta qual papel esta conexão receberia (loopback = mestre). */
   "session:probe": (payload: { gmKey?: string }, ack: (res: { role: Role }) => void) => void;
   "session:join": (payload: JoinPayload, ack: (res: JoinResult) => void) => void;
+  /** Entra como telão (B-94): só recebe o que é de todos e não faz nada. Vale também no computador do mestre. */
+  "screen:join": (payload: ScreenJoinPayload, ack: (res: ScreenJoinResult) => void) => void;
   /** Pede a imagem do mapa de novo (a do cliente ficou para trás ou não abriu): volta em `map:image`. */
   "map:imageRequest": () => void;
   /** Efêmero: repassado aos outros, não fica no estado. */
@@ -917,6 +926,8 @@ export const LIMITS = {
   sceneCreatures: 500,
   /** Conjuntos guardados na sessão (B-89) e tamanho do nome. */
   kits: 40,
+  /** Telões abertos ao mesmo tempo (B-94): não ocupam vaga de jogador. */
+  screens: 2,
   kitName: 40,
   sceneName: 40,
   /** Fases de chefe depois da primeira. */
