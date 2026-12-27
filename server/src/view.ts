@@ -24,6 +24,7 @@ import {
   type MapChest,
   type MapProp,
   type MapTorch,
+  type SceneMarker,
   type Wall,
   type WorldEntry,
   type WorldLabel,
@@ -143,6 +144,7 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
       return anyEver(pts);
     },
     torch: (t: MapTorch) => anyEver([geometry.cellAt({ x: t.col, y: t.row })]),
+    marker: (m: SceneMarker) => anyEver([geometry.cellAt({ x: m.col, y: m.row })]),
     chest: (c: MapChest) => anyEver([{ col: c.col, row: c.row }]),
     prop: (p: MapProp) => anyEver(cellsAroundPointIn({ x: p.col, y: p.row }, kind)),
     // Parede: aparece se alguma casa encostada nela (em qualquer canto do caminho) estiver revelada.
@@ -174,6 +176,12 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
       return anyEver(pts);
     },
   };
+}
+
+/** Marcador liberado, montado de novo para o jogador (campo novo não vaza): sem a nota e, com a entrada do diário fechada, sem a ligação. */
+function markerFor(store: Store, { id, col, row, icon, name, text, journalId }: SceneMarker): SceneMarker {
+  const released = store.game.journal.some((entry) => entry.id === journalId && entry.shared);
+  return { id, col, row, icon, name, text, shared: true, ...(released && { journalId }) };
 }
 
 /** Baús que cada um recebe: o jogador não recebe o invisível nem o coberto; o conteúdo, só depois da primeira abertura. */
@@ -261,6 +269,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       walls: gm ? game.battle.walls : disguiseSecretDoors(game.battle.walls).filter(sight.wall),
       // Tocha na parte coberta nem chega: nem o desenho nem a luz entregam o lugar.
       torches: gm ? game.battle.torches : game.battle.torches.filter(sight.torch),
+      // Marcador secreto ou coberto nem chega; o liberado vai sem a nota do mestre.
+      markers: gm ? game.battle.markers : game.battle.markers.filter((m) => m.shared && sight.marker(m)).map((m) => markerFor(store, m)),
       // Baú invisível ou coberto nem chega; o conteúdo só depois da primeira abertura (surpresa).
       chests,
       // Objeto do cenário coberto pela névoa nem chega.

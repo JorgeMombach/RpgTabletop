@@ -336,6 +336,7 @@ const MAP_BATTLE_KEYS = [
   "drawings",
   "walls",
   "torches",
+  "markers",
   "chests",
   "props",
   "bridges",

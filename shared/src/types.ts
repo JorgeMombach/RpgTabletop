@@ -9,6 +9,7 @@ import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
 import type { WorldEntry, WorldMap } from "./world";
+import type { SceneMarker } from "./marker";
 
 export type Role = "gm" | "player";
 
@@ -1023,6 +1024,8 @@ export interface SceneContent {
   drawings: Drawing[];
   walls: Wall[];
   torches: MapTorch[];
+  /** Marcadores do mestre (B-91, docs/design/marcadores-cena.md). */
+  markers: SceneMarker[];
   chests: MapChest[];
   props: MapProp[];
   /** Pontes (docs/design/pontes.md). */
@@ -1111,6 +1114,8 @@ export interface GameState {
     drawings: Drawing[];
     walls: Wall[];
     torches: MapTorch[];
+    /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
+    markers: SceneMarker[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */
@@ -1325,6 +1330,8 @@ export interface ClientState {
     drawings: Drawing[];
     walls: Wall[];
     torches: MapTorch[];
+    /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
+    markers: SceneMarker[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */

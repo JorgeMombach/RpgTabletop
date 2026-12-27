@@ -54,6 +54,7 @@ import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
 import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
 import type { WorldGenOptions } from "./worldGen/options";
+import type { SceneMarker } from "./marker";
 
 export interface JoinPayload {
   name: string;
@@ -548,6 +549,9 @@ export interface ActionPayloads {
   "maptorch:erase": { points: number[]; radius: number };
   /** Mestre: apaga todas as tochas da cena. */
   "maptorch:clear": Record<string, never>;
+  /** Mestre: põe um marcador na cena ou, com `id`, troca o que existe por inteiro (B-91). */
+  "marker:put": Omit<SceneMarker, "id"> & { id?: string };
+  "marker:remove": { id: string };
   /** Mestre: baú novo (nome "Baú", destrancado, visível, vazio) numa casa livre. */
   "chest:add": { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
@@ -927,6 +931,11 @@ export const LIMITS = {
   journalTitle: 80,
   journalText: 4000,
   journalNote: 2000,
+  /** Marcadores por cena (B-91) e letras do nome, do texto e da nota: vão no estado, então o texto longo fica no diário. */
+  sceneMarkers: 60,
+  markerName: 60,
+  markerText: 500,
+  markerNote: 500,
   /** Terreno pintado: pedaços de 8 × 8 casas por cena, pontos de traço por passada, raio (casas) e força do pincel. */
   terrainChunks: 400,
   terrainStrokePoints: 2000,

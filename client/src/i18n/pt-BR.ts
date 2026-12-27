@@ -922,7 +922,7 @@ export const ptBR = {
   "loss.ground": "Terreno, relevo, pisos e correntezas",
   "loss.buildings": "Paredes, portas, casas, pontes, escadas e navios",
   "loss.objects": "Objetos, tochas e baús, com o que há dentro",
-  "loss.marks": "Efeitos e desenhos",
+  "loss.marks": "Efeitos, desenhos e marcadores",
   "loss.sky": "Clima e névoa",
   "loss.positions": "Posição dos personagens no mapa",
   "loss.noUndo": "Não dá para desfazer. Para poder voltar atrás, salve a sessão antes.",

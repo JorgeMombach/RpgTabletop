@@ -38,5 +38,6 @@ export * from "./frame";
 export * from "./effectArea";
 export * from "./sceneGen";
 export * from "./world";
+export * from "./marker";
 export * from "./worldGen";
 export * from "./attackElement";

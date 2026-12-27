@@ -280,6 +280,7 @@ export const mapHandlers: HandlerMap = {
     battle.drawings = [];
     battle.walls = [];
     battle.torches = [];
+    battle.markers = [];
     battle.chests = [];
     battle.props = [];
     battle.bridges = [];

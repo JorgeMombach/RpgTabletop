@@ -29,6 +29,7 @@ export function shareEqual<T>(prev: T, next: T): T {
 const MAP_ONLY = new Set<string>([
   "walls",
   "torches",
+  "markers",
   "drawings",
   "fog",
   "sight",
@@ -42,7 +43,7 @@ const MAP_ONLY = new Set<string>([
 
 /**
  * Comparação de `React.memo` para os painéis laterais, depois de `shareEqual`: a interface só redesenha se
- * mudou um prop ou algo do estado além do que é só do mapa. Painel novo que ler `walls`, `torches`, `drawings`, `fog`,
+ * mudou um prop ou algo do estado além do que é só do mapa. Painel novo que ler `walls`, `torches`, `markers`, `drawings`, `fog`,
  * `sight`, `props`, `bridges`, `ships`, `houses`, `stairs` ou `currents` pelo `state` não pode usar esta comparação.
  */
 export function samePanelProps<P extends { state: ClientState }>(a: Readonly<P>, b: Readonly<P>): boolean {

@@ -1,6 +1,6 @@
 # Marcadores na cena (B-91)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Falta aprovar o visual na página de teste: [marcadores-cena-teste.html](marcadores-cena-teste.html) (`npm run paginas`). Nada no app ainda.
+**Situação (2026-12-27):** comportamento e visual aprovados pelo dono: desenho **B** (contorno claro, metal cinza no que só o mestre vê), atrás do token da mesma casa. Página: [marcadores-cena-teste.html](marcadores-cena-teste.html) (`npm run paginas`). Fases 1 e 2 (servidor) feitas; no app ainda não aparece nada.
 
 ## Objetivo
 
@@ -37,7 +37,16 @@ O mestre põe a anotação no lugar da coisa ("armadilha aqui", "o altar fala co
 
 - Só o ícone aparece; o nome vem ao passar o mouse ou no cartão (dono, 2026-12-27), para não disputar com os nomes dos tokens.
 - Tamanho fixo na tela, em qualquer zoom.
-- Falta decidir na página de teste: o desenho do marcador e se ele fica atrás ou na frente do token na mesma casa.
+- Desenho B da página de teste, atrás do token na mesma casa (dono, 2026-12-27).
+
+## Servidor
+
+- Tipo `SceneMarker` em `shared/src/marker.ts`; lista `markers` no conteúdo da cena (`SceneContent`), que some no *Limpar campo* e vai no arquivo. Arquivo antigo abre sem nenhum.
+- `shared` ausente quer dizer secreto: um campo esquecido esconde em vez de vazar.
+- Ações, só do mestre (`server/src/actions/markers.ts`): `marker:put` cria ou troca por inteiro (com `id`, traz de volta um apagado, para o *Desfazer*) e `marker:remove`.
+- Limites: 60 por cena; nome com 60 letras, texto e nota com 500 cada (o texto longo fica no diário).
+- Com moldura, não se põe nem se move para fora; o que já estava fora ainda se edita.
+- A IA do mestre (MCP) não lê nem muda marcadores: são anotação da mesa.
 
 ## Fases
 

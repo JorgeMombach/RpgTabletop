@@ -413,6 +413,8 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "draw:remove": "anotação do mestre",
     "draw:clear": "anotação do mestre",
     "draw:erase": "anotação do mestre",
+    "marker:put": "anotação do mestre",
+    "marker:remove": "anotação do mestre",
     "fog:set": "o que os jogadores veem é do mestre",
     "fog:paint": "o que os jogadores veem é do mestre",
     "fog:room": "o que os jogadores veem é do mestre",

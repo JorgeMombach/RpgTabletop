@@ -72,6 +72,7 @@ export function createGame(): GameState {
       drawings: [],
       walls: [],
       torches: [],
+      markers: [],
       chests: [],
       props: [],
       bridges: [],

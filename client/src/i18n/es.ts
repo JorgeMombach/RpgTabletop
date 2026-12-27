@@ -924,7 +924,7 @@ export const es: Partial<Messages> = {
   "loss.ground": "Terreno, relieve, suelos y corrientes",
   "loss.buildings": "Paredes, puertas, casas, puentes, escaleras y barcos",
   "loss.objects": "Objetos, antorchas y cofres, con su contenido",
-  "loss.marks": "Efectos y dibujos",
+  "loss.marks": "Efectos, dibujos y marcadores",
   "loss.sky": "Clima y niebla",
   "loss.positions": "Posición de los personajes en el mapa",
   "loss.noUndo": "No se puede deshacer. Para poder volver atrás, guarda la sesión antes.",

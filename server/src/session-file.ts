@@ -68,6 +68,7 @@ import { parseWorld } from "./actions/world";
 import { parseTable } from "./tables";
 import { parseClock, syncLight } from "./actions/clock";
 import { parseJournalEntry } from "./actions/journal";
+import { parseSceneMarker } from "./actions/markers";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
 import type { ServerPlayer, Store } from "./store";
@@ -658,6 +659,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
     // Arquivos de antes das tochas fixas: nenhuma.
     torches: list(b.torches ?? [], "tochas", LIMITS.mapTorches).map((t) => ({ id: requireString(obj(t, "tocha").id, "Tocha"), ...parseMapTorch(t) })),
+    // Arquivos de antes dos marcadores (2.24): nenhum.
+    markers: list(b.markers ?? [], "marcadores", LIMITS.sceneMarkers).map(parseSceneMarker),
     // Arquivos de antes dos baús (2.12): nenhum.
     chests: list(b.chests ?? [], "baús", LIMITS.chests).map(parseChest),
     // Objetos do cenário (2.13); arquivos anteriores não têm.

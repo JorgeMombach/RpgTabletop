@@ -39,6 +39,7 @@ import type {
   Ship,
   Stair,
   MapTorch,
+  SceneMarker,
   GameState,
   Resource,
   Scene,
@@ -335,6 +336,19 @@ function fullGame(playerId: string, gmId: string): GameState {
     drawings: [
       { id: "d1", kind: "arrow", points: [10, 20.5, 300, 140], color: "#c94a52", width: 4, hidden: true, authorId: playerId } satisfies Required<Drawing>,
     ],
+    markers: [
+      {
+        id: "mk1",
+        col: 5.25,
+        row: 2.5,
+        icon: "danger",
+        name: "Fosso",
+        text: "Um buraco",
+        note: "CD 13",
+        journalId: "d1",
+        shared: true,
+      } satisfies Required<SceneMarker>,
+    ],
     torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90, out: true } satisfies Required<MapTorch>],
     chests: [
       {
@@ -415,6 +429,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     drawings: [],
     walls: [{ id: "w3", from: { col: 2, row: 2 }, to: { col: 2, row: 5 } }],
     torches: [],
+    markers: [{ id: "mk2", col: 1, row: 1, icon: "star", name: "", text: "" }],
     props: [{ id: "pr2", kind: "crates", col: 1, row: 1, size: 1, rotation: 0, seed: 5, above: false, blocks: true }],
     bridges: [{ id: "br2", from: { x: 1, y: 1 }, to: { x: 1, y: 5 }, width: 1, kind: "rope" }],
     ships: [{ id: "sh2", kind: "schooner", size: "large", col: 9, row: 5.5, rotation: 0, seed: 11, rigging: true }],

@@ -91,7 +91,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o mestre põe, move, edita, libera e apaga; o jogador só recebe os liberados.
 - **Testes:** unitário (filtro do secreto em `view.ts`, névoa, arquivo de sessão); em tela.
 - **Onde mexer:** `shared/src/world.ts` (marcadores do mundo), `server/src/view.ts`, `client/src/components/WorldItemCard.tsx`, `client/src/map/`; [design/diario.md](design/diario.md).
-- **Notas:** 2026-12-27: fase 1 (página de teste, `docs/design/marcadores-cena-teste.html`) feita, falta o dono escolher o desenho do marcador (A, B ou C) e se fica atrás ou na frente do token. Depois: servidor, mapa e cartão, medição e documentação.
+- **Notas:** 2026-12-27: fases 1 (página de teste) e 2 (servidor) feitas. Dono aprovou o desenho B, atrás do token. Servidor em `shared/src/marker.ts` e `server/src/actions/markers.ts`, filtro em `markerFor` (`view.ts`), testes em `server/test/scene-markers.test.ts`. Falta a fase 3 (mapa, menu do chão, cartão, Ctrl+K e *Desfazer*, no computador e no celular; CHANGELOG, README e roteiro entram com ela, porque até lá o usuário não vê nada) e a 4 (medição com a cena cheia).
 
 ### B-92 — Mostrar só para um jogador (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** *Mostrar para a mesa* abre para todos; a carta que só um personagem leu não tem como.

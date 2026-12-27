@@ -7,7 +7,7 @@ import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 
 /** Uma linha: espaços repetidos viram um. */
-const line = (raw: unknown, max: number) =>
+export const line = (raw: unknown, max: number) =>
   typeof raw === "string"
     ? raw
         .replace(/\s+/g, " ")
@@ -15,7 +15,7 @@ const line = (raw: unknown, max: number) =>
         .slice(0, max + 1)
     : "";
 /** Texto corrido: mantém as quebras de linha (no formato \n), tira o espaço das pontas. */
-const block = (raw: unknown, max: number) =>
+export const block = (raw: unknown, max: number) =>
   typeof raw === "string"
     ? raw
         .replace(/\r\n?/g, "\n")
