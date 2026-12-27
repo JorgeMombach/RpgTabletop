@@ -109,7 +109,17 @@ export const COMMANDS = [
     keys: k("M"),
     gm: true,
     tool: "terrain",
-    covers: ["terrain:paint", "terrain:restore", "terrain:clear", "current:add", "current:remove", "current:update"],
+    covers: [
+      "terrain:paint",
+      "terrain:restore",
+      "terrain:clear",
+      "floor:paint",
+      "floor:restore",
+      "floor:clear",
+      "current:add",
+      "current:remove",
+      "current:update",
+    ],
   },
   {
     id: "tool.relief",

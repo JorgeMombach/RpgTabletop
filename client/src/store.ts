@@ -15,6 +15,7 @@ import {
   type FloorMaterial,
   type ReliefChunks,
   type TerrainChunks,
+  type StreetMaterial,
   type TerrainId,
   type JoinError,
   type MapImagePayload,
@@ -47,6 +48,12 @@ export const PING_MS = 2600;
 export type { MapTool };
 
 /** Pincel do Piso (docs/design/pisos.md): material, sentido das tábuas, modo e raio (pincel e borracha), em casas. */
+/**
+ * O que o pincel da ferramenta Terreno faz: um terreno, o calçamento de rua (que é piso por dentro), a borracha de tudo
+ * isso, a borracha só do calçamento, ou a linha de correnteza e a borracha dela.
+ */
+export type TerrainBrushKind = TerrainId | StreetMaterial | "erase" | "streetErase" | "current" | "currentErase";
+
 export interface FloorBrush {
   material: FloorMaterial;
   vertical: boolean;
@@ -195,7 +202,7 @@ export interface AppStore extends DicePrefs {
    * Ferramenta Terreno (mestre): um terreno, a borracha ou os modos da correnteza (riscar e apagar linhas); raio em
    * casas, força e `shape` (pincel livre ou retângulo de canto a canto).
    */
-  terrainBrush: { terrain: TerrainId | "erase" | "current" | "currentErase"; radius: number; strength: number; shape: "brush" | "rect" };
+  terrainBrush: { terrain: TerrainBrushKind; radius: number; strength: number; shape: "brush" | "rect" };
   /** Pincel do Relevo (docs/design/relevo.md): nível e borda, ou (modo `dunes`) só a altura das dunas, de 0 a 3. */
   reliefBrush: { level: number; soft: boolean; radius: number; mode: "level" | "dunes"; dune: number };
   floorBrush: FloorBrush;

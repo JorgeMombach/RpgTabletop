@@ -791,3 +791,4 @@ Roteiro de teste, para depois do lançamento, em [docs/testes/2.23.md](docs/test
 - **Dano ao atravessar:** em combate, passar por dentro de um efeito com dano avisa, mesmo parando do outro lado. Continua sendo só aviso (ADR-06).
 - **Contador:** quanto o token andou na vez (`walked`, em casas), por arraste ou setas, sem limite e com *Zerar*. Vai no arquivo de sessão.
 - **Setas na diagonal:** duas setas juntas, no quadrado. No hexagonal, vale a última apertada.
+- **Ruas à mão ([docs/design/pisos.md](docs/design/pisos.md)):** o calçamento (paralelepípedo e pedra redonda) fica na ferramenta *Terreno*, mas por dentro continua piso. Pintar outro terreno por cima tira as pedras. O traço dos pincéis de terreno, piso e relevo sai contínuo com o mouse rápido.

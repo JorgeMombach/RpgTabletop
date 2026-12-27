@@ -1,5 +1,6 @@
 import {
   cutUnder,
+  hasFloorPart,
   isWaterTerrain,
   paintFloor,
   sconceHasWall,
@@ -87,13 +88,28 @@ type Step =
   | { scope: "stair"; kind: "removed"; stairs: Stair[] }
   | { scope: "paint"; kind: "painted"; preset: EffectPreset; color: string; cells: number[] }
   | { scope: "paint"; kind: "erased"; groups: PaintGroup[] }
-  /** `plants`: as plantas que a água apagou nesta passada (voltam junto no Desfazer). */
-  | { scope: "terrain"; kind: "painted"; before: Record<string, TerrainChunk | null>; after: Record<string, TerrainChunk | null>; plants?: MapProp[] }
+  /** `plants`: as plantas que a água apagou nesta passada; `streets`: o calçamento que ela tirou (voltam junto no Desfazer). */
+  | {
+      scope: "terrain";
+      kind: "painted";
+      before: Record<string, TerrainChunk | null>;
+      after: Record<string, TerrainChunk | null>;
+      plants?: MapProp[];
+      streets?: FloorChange;
+    }
+  /** Calçamento posto ou tirado sem mexer no terreno. */
+  | ({ scope: "terrain"; kind: "paved" } & FloorChange)
   | { scope: "terrain"; kind: "currentAdded"; id: string }
   | { scope: "terrain"; kind: "currentChanged"; id: string; before: number[] }
   | { scope: "terrain"; kind: "currentsRemoved"; currents: WaterCurrent[] }
   | { scope: "relief"; kind: "painted"; before: Record<string, string | null>; after: Record<string, string | null> }
-  | { scope: "floor"; kind: "painted"; before: Record<string, string | null>; after: Record<string, string | null> };
+  | ({ scope: "floor"; kind: "painted" } & FloorChange);
+
+/** Pedaços de piso de antes e de depois de uma passada. */
+interface FloorChange {
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+}
 
 /** Casas tiradas de uma pintura (para pôr de volta no desfazer). */
 interface PaintGroup {
@@ -579,10 +595,24 @@ function queued<T>(work: () => Promise<T>): Promise<T> {
 }
 
 export function paintFloorStroke(stroke: FloorStroke): Promise<ActionResult> {
-  return queued(() => paintFloorNow(stroke));
+  return queued(async () => {
+    const { result, change } = await sendFloor(stroke);
+    if (change) push({ scope: "floor", kind: "painted", ...change });
+    return result;
+  });
 }
 
-async function paintFloorNow(stroke: FloorStroke): Promise<ActionResult> {
+/** Uma passada só de calçamento, pela ferramenta Terreno: o desfazer dela é o do terreno. */
+export function paintStreetStroke(stroke: FloorStroke): Promise<ActionResult> {
+  return queued(async () => {
+    const { result, change } = await sendFloor(stroke);
+    if (change) push({ scope: "terrain", kind: "paved", ...change });
+    return result;
+  });
+}
+
+/** Manda a passada de piso e devolve o que ela mudou (`null` = nada). */
+async function sendFloor(stroke: FloorStroke): Promise<{ result: ActionResult; change: FloorChange | null }> {
   const app = useApp.getState();
   const base = app.floors;
   const walls = app.state?.battle.walls ?? [];
@@ -601,16 +631,21 @@ async function paintFloorNow(stroke: FloorStroke): Promise<ActionResult> {
     if (!result.ok) break;
     for (const key of paintFloor(applied, slice, walls, sceneStyle, sceneFrame(), useApp.getState().terrain) ?? []) touched.add(key);
   }
-  if (touched.size > 0) {
-    const before: Record<string, string | null> = {};
-    const after: Record<string, string | null> = {};
-    for (const key of touched) {
-      before[key] = base[key] ?? null;
-      after[key] = applied[key] ?? null;
-    }
-    push({ scope: "floor", kind: "painted", before, after });
+  if (touched.size === 0) return { result, change: null };
+  const change: FloorChange = { before: {}, after: {} };
+  for (const key of touched) {
+    change.before[key] = base[key] ?? null;
+    change.after[key] = applied[key] ?? null;
   }
-  return result;
+  return { result, change };
+}
+
+/** Repõe os pedaços de piso que ainda estão como a passada deixou. */
+async function restoreFloors({ before, after }: FloorChange) {
+  const now = useApp.getState().floors;
+  const chunks: Record<string, string | null> = {};
+  for (const [key, left] of Object.entries(after)) if ((now[key] ?? null) === left) chunks[key] = before[key] ?? null;
+  if (Object.keys(chunks).length > 0) await act("floor:restore", { chunks });
 }
 
 // ---------- Terreno ----------
@@ -684,7 +719,15 @@ async function paintTerrainNow(stroke: TerrainStroke): Promise<ActionResult> {
       const drowned = drownedPlants(useApp.getState().state?.battle.props ?? [], base, applied);
       if (drowned.length > 0 && (await act("prop:remove", { ids: drowned.map((plant) => plant.id) })).ok) plants = structuredClone(drowned);
     }
-    push(plants.length > 0 ? { scope: "terrain", kind: "painted", before, after, plants } : { scope: "terrain", kind: "painted", before, after });
+    // O calçamento fica por cima do terreno: sem tirar as pedras, o chão novo não apareceria.
+    let streets: FloorChange | null = null;
+    if (result.ok && hasFloorPart(useApp.getState().floors, "street")) {
+      const shape = stroke.rect ? { kind: "rect" as const, ...stroke.rect } : { kind: "brush" as const, radius: stroke.radius, points: stroke.points };
+      const sent = await sendFloor({ material: "erase", vertical: false, shape, only: "street" });
+      streets = sent.change;
+      result = sent.result;
+    }
+    push({ scope: "terrain", kind: "painted", before, after, ...(plants.length > 0 && { plants }), ...(streets && { streets }) });
   }
   return result;
 }
@@ -818,10 +861,9 @@ export async function undo(scope?: UndoScope) {
       if (res.ok && res.ids?.[0]) renamed("terrain", current.id, res.ids[0]);
     }
   } else if (step.scope === "floor") {
-    const now = useApp.getState().floors;
-    const chunks: Record<string, string | null> = {};
-    for (const [key, after] of Object.entries(step.after)) if ((now[key] ?? null) === after) chunks[key] = step.before[key] ?? null;
-    if (Object.keys(chunks).length > 0) await act("floor:restore", { chunks });
+    await restoreFloors(step);
+  } else if (step.scope === "terrain" && step.kind === "paved") {
+    await restoreFloors(step);
   } else if (step.scope === "relief") {
     const now = useApp.getState().relief;
     const chunks: Record<string, string | null> = {};
@@ -832,6 +874,7 @@ export async function undo(scope?: UndoScope) {
     const chunks: Record<string, TerrainChunk | null> = {};
     for (const [key, after] of Object.entries(step.after)) if (sameChunk(now[key] ?? null, after)) chunks[key] = step.before[key] ?? null;
     if (Object.keys(chunks).length > 0) await act("terrain:restore", { chunks });
+    if (step.kind === "painted" && step.streets) await restoreFloors(step.streets);
     // as plantas que a água apagou voltam (só as que não existem mais)
     if (step.kind === "painted" && step.plants) await restoreProps(step.plants.filter((plant) => !has(battle?.props, plant.id)));
   } else if (step.scope === "paint") {

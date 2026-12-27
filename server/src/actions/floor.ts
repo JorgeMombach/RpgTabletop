@@ -1,6 +1,8 @@
 import {
   decodeLayer,
+  clearFloorPart,
   FLOOR_MATERIALS,
+  FLOOR_PARTS,
   isChunkKey,
   LIMITS,
   paintFloor,
@@ -9,6 +11,7 @@ import {
   validFloorByte,
   type FloorChunks,
   type FloorMaterial,
+  type FloorPart,
   type FloorShape,
   type FloorStroke,
 } from "@rpg/shared";
@@ -89,10 +92,14 @@ function isMaterial(raw: unknown): raw is FloorMaterial {
 
 function parseStroke(raw: unknown): FloorStroke {
   if (!isRecord(raw)) fail("Piso inválido.");
-  const { material, vertical } = raw;
+  const { material, vertical, only } = raw;
   if (material !== "erase" && !isMaterial(material)) fail("Piso inválido.");
   if (typeof vertical !== "boolean") fail("Piso inválido.");
-  return { material, vertical, shape: parseShape(raw.shape) };
+  return { material, vertical, shape: parseShape(raw.shape), ...(only !== undefined && { only: parsePart(only) }) };
+}
+
+function parsePart(raw: unknown): FloorPart {
+  return FLOOR_PARTS.find((part) => part === raw) ?? fail("Piso inválido.");
 }
 
 /** Guarda o piso novo da cena (sem campo quando vazio) depois de conferir o limite de pedaços. */
@@ -148,8 +155,13 @@ export const floorHandlers: HandlerMap = {
     );
   },
 
-  "floor:clear": (store, player) => {
+  "floor:clear": (store, player, payload) => {
     requireGm(player);
+    if (payload?.only !== undefined) {
+      const next: FloorChunks = { ...store.game.battle.floors };
+      const changed = clearFloorPart(next, parsePart(payload.only));
+      return commit(store, next, changed);
+    }
     delete store.game.battle.floors;
     markFloors(store, "all");
   },

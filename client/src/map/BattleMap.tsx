@@ -29,8 +29,10 @@ import {
   floorRoomAt,
   magnetWallEnds,
   magnetWallPoint,
+  hasFloorPart,
   paintFloor,
   type FloorChunks,
+  type FloorStroke,
   type LightPoint,
   duneDustLevel,
   lightBlockers,
@@ -71,7 +73,7 @@ import {
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
-import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool } from "../store";
+import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool, type TerrainBrushKind } from "../store";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { tourSignal } from "../tour/runTrail";
@@ -91,7 +93,8 @@ import { FixEffectModal } from "../components/FixEffectModal";
 import { LootWindow } from "../components/LootWindow";
 import { TipTitle } from "../components/TipTitle";
 import { CALIBRATE_HINT } from "../components/MapPanel";
-import { rectAllowed } from "./terrain/TerrainOptions";
+import { onlyStreet, rectAllowed, streetStrokeOf } from "./terrain/TerrainOptions";
+import { strokePointsTo } from "./brushStroke";
 import { toolCursor } from "./toolCursor";
 import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
@@ -180,6 +183,7 @@ import {
   erasePaint,
   paintCells,
   paintFloorStroke,
+  paintStreetStroke,
   paintReliefStroke,
   paintTerrainStroke,
   restyleWalls,
@@ -1105,9 +1109,20 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // inteira ao soltar. O contorno do pincel anda sob o mouse sem redesenhar o mapa (mexe direto no Konva).
   // A passada do pincel: os pontos, a cópia local pintada (prévia) e o que a passada já deixou em cada ponto (a força
   // entra uma vez por passada, como no servidor).
-  const terrainRef = useRef<{ points: number[]; local: TerrainChunks; memory: TerrainStrokeMemory } | null>(null);
+  const terrainRef = useRef<{ points: number[]; local: TerrainChunks; memory: TerrainStrokeMemory; floors: FloorChunks | null } | null>(null);
+  // `floors`: o piso, quando a passada mexe no calçamento (põe pedras, ou tira as que estão embaixo do pincel).
+  const terrainFloors = (brushTerrain: TerrainBrushKind): FloorChunks | null => {
+    const { floors } = useApp.getState();
+    return onlyStreet(brushTerrain) || hasFloorPart(floors, "street") ? { ...floors } : null;
+  };
+  /** Pinta o calçamento da passada em `floors` (muda o objeto) e mostra a prévia. */
+  function previewStreet(floors: FloorChunks, brushTerrain: TerrainBrushKind, shape: FloorStroke["shape"]) {
+    const changed = paintFloor(floors, streetStrokeOf(brushTerrain, shape), [], "stone", state.battle.map.frame, useApp.getState().terrain);
+    if (changed?.length) useApp.setState({ floorPreview: { ...floors } });
+  }
+  const clearTerrainPreview = () => useApp.setState({ terrainPreview: null, floorPreview: null });
   // Retângulo de terreno: de canto a canto, nas casas (com Shift, na meia casa); a prévia mostra o terreno pintado.
-  const [terrainRect, setTerrainRect] = useState<{ from: LightPoint; to: LightPoint; base: TerrainChunks } | null>(null);
+  const [terrainRect, setTerrainRect] = useState<{ from: LightPoint; to: LightPoint; base: TerrainChunks; floors: FloorChunks | null } | null>(null);
   function terrainRectTo(p: Point) {
     if (!terrainRect) return;
     const to = snapFloor(toCells(p), shiftHeld);
@@ -1115,6 +1130,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     setTerrainRect({ ...terrainRect, to });
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     if (brushTerrain === "current" || brushTerrain === "currentErase") return;
+    if (terrainRect.floors) {
+      useApp.setState({ floorPreview: null });
+      previewStreet({ ...terrainRect.floors }, brushTerrain, { kind: "rect", from: terrainRect.from, to });
+    }
+    if (onlyStreet(brushTerrain)) return;
     const local = { ...terrainRect.base };
     // a prévia com o mesmo recorte da moldura que o servidor usa (docs/design/moldura.md)
     paintTerrain(local, { ...brushSize, terrain: brushTerrain, points: [], rect: { from: terrainRect.from, to } }, undefined, state.battle.map.frame);
@@ -1126,11 +1146,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!rect) return;
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     // Sem área (só um clique): nada a pintar.
-    if (brushTerrain === "current" || brushTerrain === "currentErase" || rect.from.x === rect.to.x || rect.from.y === rect.to.y) return setTerrainPreview(null);
+    if (brushTerrain === "current" || brushTerrain === "currentErase" || rect.from.x === rect.to.x || rect.from.y === rect.to.y) return clearTerrainPreview();
+    const { from, to } = rect;
     strokeSent(
       "terrain",
-      paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from: rect.from, to: rect.to } }),
-      () => setTerrainPreview(null),
+      onlyStreet(brushTerrain)
+        ? paintStreetStroke(streetStrokeOf(brushTerrain, { kind: "rect", from, to }))
+        : paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from, to } }),
+      clearTerrainPreview,
       () => !!terrainRef.current,
     );
   }
@@ -1146,6 +1169,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       if (strokesOut.current[kind] === 0 && !drawing()) clear();
     });
   };
+  const terrainErasing = terrainBrush.terrain === "erase" || terrainBrush.terrain === "streetErase";
   const terrainCursor = useRef<Konva.Circle>(null);
   function terrainAt(p: Point) {
     const cursor = terrainCursor.current;
@@ -1160,14 +1184,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!draft) return;
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     if (brushTerrain === "current" || brushTerrain === "currentErase") return;
-    const brush = { ...brushSize, terrain: brushTerrain };
-    const x = (p.x - grid.offsetX) / grid.cellPx;
-    const y = (p.y - grid.offsetY) / grid.cellPx;
-    const { points } = draft;
-    // Ponto novo só depois de andar um pedaço do raio: a força da passada não depende da velocidade do mouse.
-    if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.15, brush.radius * 0.3)) return;
-    points.push(x, y);
-    paintTerrain(draft.local, { ...brush, points: [x, y] }, draft.memory, state.battle.map.frame);
+    const at = toCells(p);
+    const points = strokePointsTo(draft.points, at.x, at.y, brushSize.radius, 0.15);
+    if (points.length === 0) return;
+    draft.points.push(...points);
+    if (draft.floors) previewStreet(draft.floors, brushTerrain, { kind: "brush", radius: brushSize.radius, points });
+    if (onlyStreet(brushTerrain)) return;
+    paintTerrain(draft.local, { ...brushSize, terrain: brushTerrain, points }, draft.memory, state.battle.map.frame);
     setTerrainPreview({ ...draft.local });
   }
   function finishTerrain() {
@@ -1180,8 +1203,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     // A prévia fica até o servidor responder (o terreno novo chega antes da resposta: sem piscar).
     strokeSent(
       "terrain",
-      paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: draft.points }),
-      () => setTerrainPreview(null),
+      onlyStreet(brushTerrain)
+        ? paintStreetStroke(streetStrokeOf(brushTerrain, { kind: "brush", radius: brushSize.radius, points: draft.points }))
+        : paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: draft.points }),
+      clearTerrainPreview,
       () => !!terrainRef.current,
     );
   }
@@ -1201,12 +1226,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     const draft = reliefRef.current;
     if (!draft) return;
     const brush = useApp.getState().reliefBrush;
-    const x = (p.x - grid.offsetX) / grid.cellPx;
-    const y = (p.y - grid.offsetY) / grid.cellPx;
-    const { points } = draft;
-    if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.15, brush.radius * 0.3)) return;
-    points.push(x, y);
-    timed("reliefPreviewPaint", () => paintRelief(draft.local, reliefStrokeOf(brush, [x, y]), state.battle.map.frame));
+    const at = toCells(p);
+    const points = strokePointsTo(draft.points, at.x, at.y, brush.radius, 0.15);
+    if (points.length === 0) return;
+    draft.points.push(...points);
+    timed("reliefPreviewPaint", () => paintRelief(draft.local, reliefStrokeOf(brush, points), state.battle.map.frame));
     // o redesenho do React que isso pede vem depois (numa microtarefa): só o observador de quadros longos o vê
     timed("reliefPreviewState", () => useApp.setState({ reliefPreview: { ...draft.local } }));
   }
@@ -1409,12 +1433,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!draft) return;
     const brush = useApp.getState().floorBrush;
     const { x, y } = toCells(p);
-    const { points } = draft;
-    if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.1, brush.radius * 0.3)) return;
-    points.push(x, y);
+    const points = strokePointsTo(draft.points, x, y, brush.radius, 0.1);
+    if (points.length === 0) return;
+    draft.points.push(...points);
     paintFloor(
       draft.local,
-      floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }),
+      floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points }),
       [],
       "stone",
       state.battle.map.frame,
@@ -1883,10 +1907,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       if (mode === "current" || mode === "currentErase") return startCurrent(p, mode === "currentErase");
       if (useApp.getState().terrainBrush.shape === "rect" && rectAllowed(mode)) {
         const corner = snapFloor(toCells(p), shiftHeld);
-        setTerrainRect({ from: corner, to: corner, base: { ...useApp.getState().terrain } });
+        setTerrainRect({ from: corner, to: corner, base: { ...useApp.getState().terrain }, floors: terrainFloors(mode) });
         return;
       }
-      terrainRef.current = { points: [], local: { ...useApp.getState().terrain }, memory: new Map() };
+      terrainRef.current = { points: [], local: { ...useApp.getState().terrain }, memory: new Map(), floors: terrainFloors(mode) };
       terrainAt(p);
       return;
     }
@@ -2764,7 +2788,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                   y={grid.offsetY + Math.min(terrainRect.from.y, terrainRect.to.y) * grid.cellPx}
                   width={Math.abs(terrainRect.to.x - terrainRect.from.x) * grid.cellPx}
                   height={Math.abs(terrainRect.to.y - terrainRect.from.y) * grid.cellPx}
-                  stroke={terrainBrush.terrain === "erase" ? "#e05a5a" : "#d8b47a"}
+                  stroke={terrainErasing ? "#e05a5a" : "#d8b47a"}
                   strokeWidth={2 / view.scale}
                   dash={[6 / view.scale, 4 / view.scale]}
                 />
@@ -2773,7 +2797,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 ref={terrainCursor}
                 visible={false}
                 radius={terrainBrush.radius * grid.cellPx}
-                stroke={terrainBrush.terrain === "erase" ? "#e05a5a" : "#d8b47a"}
+                stroke={terrainErasing ? "#e05a5a" : "#d8b47a"}
                 strokeWidth={1.5 / view.scale}
                 dash={[6 / view.scale, 4 / view.scale]}
               />

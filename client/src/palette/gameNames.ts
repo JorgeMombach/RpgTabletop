@@ -1,5 +1,6 @@
 import {
-  FLOOR_MATERIALS,
+  INDOOR_MATERIALS,
+  STREET_MATERIALS,
   PROP_KINDS,
   TERRAINS,
   type ClientState,
@@ -8,6 +9,7 @@ import {
   type MapEffect,
   PROP_CATEGORY,
   type PropKind,
+  type StreetMaterial,
   type TerrainId,
 } from "@rpg/shared";
 import type { MessageKey } from "../i18n/pt-BR";
@@ -25,7 +27,7 @@ import { TERRAIN_LABEL } from "../map/terrain/terrainLabels";
 /** Para onde o resultado leva. */
 export type NameTarget =
   | { kind: "prop"; id: PropKind }
-  | { kind: "terrain"; id: TerrainId }
+  | { kind: "terrain"; id: TerrainId | StreetMaterial }
   | { kind: "floor"; id: FloorMaterial }
   | { kind: "effect"; id: string }
   | { kind: "template"; id: string }
@@ -93,7 +95,10 @@ export function gameNames(state: ClientState, journal: readonly JournalEntry[], 
   for (const id of TERRAINS) {
     names.push({ key: `terrain:${id}`, label: texts.t(TERRAIN_LABEL[id]), group: "palette.groupTerrain", target: { kind: "terrain", id } });
   }
-  for (const id of FLOOR_MATERIALS) {
+  for (const id of STREET_MATERIALS) {
+    names.push({ key: `terrain:${id}`, label: texts.t(FLOOR_LABEL[id]), group: "palette.groupTerrain", target: { kind: "terrain", id } });
+  }
+  for (const id of INDOOR_MATERIALS) {
     names.push({ key: `floor:${id}`, label: texts.t(FLOOR_LABEL[id]), group: "palette.groupFloor", target: { kind: "floor", id } });
   }
   return names;

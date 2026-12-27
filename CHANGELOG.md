@@ -15,9 +15,12 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Alterado
 
 - Em combate, arrastar um token por dentro de um efeito com dano avisa, mesmo que ele pare do outro lado.
+- *Paralelepípedo* e *Pedra redonda* saíram do *Piso* e foram para o *Terreno*, para desenhar ruas à mão com o pincel ou o retângulo, sem precisar de paredes. Têm borracha própria (*Apagar pedras*).
+- Pintar outro terreno por cima do calçamento agora tira as pedras dali. A borracha e o *Apagar tudo* do *Terreno* também tiram o calçamento; os do *Piso* mexem só no piso de dentro.
 
 ### Corrigido
 
+- Pincel de *Terreno*, *Piso* e *Relevo*: com o mouse rápido, o traço saía em manchas soltas; agora sai contínuo.
 - *Mapa do mundo* sem nenhum mapa: a janela abre pequena e sai de trás ao criar um.
 - **Esc** numa janela aberta por cima do *Mapa do mundo* fechava as duas; agora fecha só a de cima.
 - No celular, arrastar devagar um token ou o mapa abria o menu no meio do arraste.

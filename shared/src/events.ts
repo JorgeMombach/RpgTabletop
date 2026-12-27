@@ -1,5 +1,5 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
-import type { FloorChunks, FloorStroke } from "./floor";
+import type { FloorChunks, FloorPart, FloorStroke } from "./floor";
 import type { ReliefChunks, ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
@@ -572,8 +572,8 @@ export interface ActionPayloads {
   "floor:paint": FloorStroke;
   /** Mestre: repõe pedaços do piso como estavam (`null` = apagar o pedaço); usado pelo Desfazer. */
   "floor:restore": { chunks: Record<string, string | null> };
-  /** Mestre: apaga todo o piso da cena. */
-  "floor:clear": Record<string, never>;
+  /** Mestre: apaga todo o piso da cena, ou só o de dentro ou só o calçamento. */
+  "floor:clear": { only?: FloorPart };
   /** Mestre: acerta a hora do jogo (Passo 15) e se ela aparece no topo da mesa; a luz de todas as cenas segue (B-32). */
   "clock:set": { clock: GameClock };
   /** Mestre: avança a hora do jogo (descanso, viagem). */
