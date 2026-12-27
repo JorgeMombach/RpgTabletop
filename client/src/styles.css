@@ -1129,6 +1129,49 @@ abbr.abbr {
   width: 300px;
 }
 
+/*
+ * Quem entrou numa zona com gatilho (B-93): no alto, à esquerda, ao lado da barra de construção. Embaixo, os avisos
+ * rápidos cobririam os botões; à direita, abre o cartão de editar.
+ */
+.zone-alerts {
+  position: absolute;
+  top: calc(64px + var(--track-h, 0px));
+  left: 12px;
+  z-index: 7;
+  width: min(300px, calc(100% - 78px));
+  max-height: calc(100% - 76px - var(--track-h, 0px));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.battle-map:has(.build-dock) .zone-alerts {
+  left: 62px;
+}
+
+.zone-alerts.compact {
+  left: 8px;
+  width: calc(100% - 16px);
+  max-height: 60%;
+}
+
+.zone-alert {
+  flex: none;
+  border-color: #f0b84a !important;
+}
+
+.zone-alert-mark {
+  flex: none;
+  color: #f0b84a;
+}
+
+.zone-alert-note {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--mantine-color-dark-7);
+}
+
 /* Conferir um conjunto (B-89): só a lista rola; o nome e o botão de guardar ficam à vista. */
 .kit-rows {
   max-height: min(320px, 40vh);

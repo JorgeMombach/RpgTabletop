@@ -12,6 +12,7 @@ import { EmptyState } from "./EmptyState";
 import { Panel } from "./Panel";
 
 /** "gen:rain" / "file:Taverna.mp3" ↔ origem do som (valor dos seletores). */
+export const soundName = (source: SoundSource) => (source.kind === "file" ? source.name : soundLabel(source.id));
 export const soundKey = (s: SoundSource) => (s.kind === "file" ? `file:${s.name}` : `gen:${s.id}`);
 export function soundOfKey(key: string): SoundSource {
   return key.startsWith("file:") ? { kind: "file", name: key.slice(5) } : ({ kind: "gen", id: key.slice(4) } as SoundSource);
@@ -60,7 +61,7 @@ function LoopChannel({ state, channel, label }: { state: ClientState; channel: S
     if (playingKey) setChoice(playingKey);
   }, [playingKey, track?.startedAt]);
   const files = state.soundLibrary ?? [];
-  const now = track ? (track.source.kind === "file" ? track.source.name : soundLabel(track.source.id)) : null;
+  const now = track ? soundName(track.source) : null;
 
   return (
     <Stack gap={6}>
@@ -113,12 +114,13 @@ function LoopChannel({ state, channel, label }: { state: ClientState; channel: S
 }
 
 /** Toca um efeito sonoro para a mesa (painel Som e busca Ctrl+K). */
-export async function fireSfx(source: SoundSource) {
+export async function fireSfx(source: SoundSource): Promise<boolean> {
   const res = await socket
     .timeout(5000)
     .emitWithAck("sound:sfx", source)
     .catch(() => ({ ok: false as const, error: tr("common.noServer") }));
   if (!res.ok) toast({ kind: "error", text: localizeError(res) });
+  return res.ok;
 }
 
 async function upload(files: File[]) {

@@ -2,6 +2,7 @@ import { geometryOf, type GridPos, type MapConfig, type TriggerZoneView } from "
 import { useMemo } from "react";
 import { Rect, Shape } from "react-konva";
 import { useT } from "../../i18n";
+import { useApp } from "../../store";
 import { toWorld } from "../geometry";
 import { showPointer } from "../world/WorldPins";
 import { borderOf, cellsOfFlat, tagSpot } from "./zoneCells";
@@ -11,6 +12,8 @@ const INK = "#1f1b25";
 /** Violeta: não é cor de efeito, de aliado nem de régua. */
 const ARMED = "#c79bf2";
 const SPENT = "#a39cae";
+/** Alguém entrou e o cartão ainda está aberto. */
+const ALERT = "#f0b84a";
 const ERASING = "#e07a70";
 const PARCHMENT = "#f1e6d0";
 
@@ -173,20 +176,32 @@ function drawTag(pen: CanvasRenderingContext2D, label: string, width: number, x:
 export function ZonesOnMap({ zones, grid }: { zones: readonly TriggerZoneView[]; grid: MapConfig }) {
   const labelOf = useZoneLabel();
   const { pickedId, hoverId, step, draft } = useZoneTool();
+  // Do estado direto: o mapa não se redesenha quando só os cartões de quem entrou mudam.
+  const alerts = useApp((s) => s.state?.battle.zoneAlerts);
   return (
     <>
       {zones.map((zone) => {
-        const strong = zone.id === pickedId || zone.id === hoverId;
-        return <DrawnZone key={zone.id} zone={zone} grid={grid} strong={strong} label={labelOf(zone)} />;
+        const alerting = alerts?.some(({ zoneId }) => zoneId === zone.id) ?? false;
+        const strong = alerting || zone.id === pickedId || zone.id === hoverId;
+        return <DrawnZone key={zone.id} zone={zone} grid={grid} strong={strong} alerting={alerting} label={labelOf(zone)} />;
       })}
       {draft && draft.length > 0 && <ZoneArea cells={draft} grid={grid} color={step?.kind === "draw" && step.shape === "erase" ? ERASING : ARMED} strong />}
     </>
   );
 }
 
-function DrawnZone({ zone, grid, strong, label }: { zone: TriggerZoneView; grid: MapConfig; strong: boolean; label: string }) {
+function DrawnZone({ zone, grid, strong, alerting, label }: { zone: TriggerZoneView; grid: MapConfig; strong: boolean; alerting: boolean; label: string }) {
   const cells = useMemo(() => cellsOfFlat(zone.cells), [zone.cells]);
-  return <ZoneArea cells={cells} grid={grid} color={zone.spent ? SPENT : ARMED} strong={strong} tag={label} sendTo={strong ? zone.sendTo : undefined} />;
+  return (
+    <ZoneArea
+      cells={cells}
+      grid={grid}
+      color={alerting ? ALERT : zone.spent ? SPENT : ARMED}
+      strong={strong}
+      tag={label}
+      sendTo={strong ? zone.sendTo : undefined}
+    />
+  );
 }
 
 /** Onde se clica: só a etiqueta, na camada dos tokens e por baixo deles. O chão da zona continua sendo chão. */

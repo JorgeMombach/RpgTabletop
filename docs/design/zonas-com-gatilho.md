@@ -1,6 +1,6 @@
 # Zonas com gatilho (B-93)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (servidor) e 2 (mapa e editor, falta o dono aprovar o visual) feitas na branch da 2.24.
+**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (servidor), 2 (mapa e editor) e 3 (o cartão e as ações, falta o dono aprovar o visual) feitas na branch da 2.24.
 
 ## Objetivo
 
@@ -31,6 +31,8 @@ Armadilha, emboscada e teletransporte sem o mestre ter que lembrar. O mestre mar
 - Diz quem entrou, mostra a nota e os botões do que foi preparado. Fica aberto até *Dispensar*: dá para usar mais de um botão.
 - *Parar na entrada* devolve cada um à primeira casa em que tocou a zona e desconta do andado da vez os passos a mais, se ele não saiu de onde tinha chegado.
 - *Levar* põe quem entrou na casa escolhida, ou na livre mais perto.
+- *Armar de novo* também fica no cartão. O botão já usado ganha um visto e pode ser usado outra vez; entrando mais alguém, os vistos somem.
+- Aparece no alto do mapa, à esquerda, sem tirar o foco nem fechar com Esc. A zona fica dourada enquanto o cartão estiver aberto, e *Ver no mapa* leva a câmera até ela.
 - Trocar de cena, limpar o campo ou carregar um arquivo fecha os cartões.
 
 ## Segredo

@@ -1,5 +1,5 @@
 // Contas das casas de uma zona com gatilho (B-93), sem Konva nem estado: dá para testar no servidor.
-import { cellsAlong, cellsInsideFrame, geometryOf, type GridKind, type GridPos, type MapConfig } from "@rpg/shared";
+import { cellsAlong, cellsInsideFrame, geometryOf, type GridKind, type GridPos, type MapConfig, type MapPoint } from "@rpg/shared";
 
 const keyOf = ({ col, row }: GridPos) => `${col},${row}`;
 
@@ -55,6 +55,14 @@ export function borderOf(cells: readonly GridPos[], grid: GridKind | undefined):
     });
   }
   return [...sides.values()].flatMap((side) => (side ? [side] : []));
+}
+
+/** O meio da zona, em casas, para levar a câmera. */
+export function middleOf(flat: readonly number[], grid: GridKind | undefined): MapPoint {
+  const { center } = geometryOf(grid);
+  const centers = cellsOfFlat(flat).map((cell) => center(cell));
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return { col: mean(centers.map(({ x }) => x)), row: mean(centers.map(({ y }) => y)) };
 }
 
 /** Onde fica a etiqueta: o canto de cima, à esquerda, da primeira casa da linha mais alta. */

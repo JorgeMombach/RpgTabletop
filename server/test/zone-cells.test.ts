@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { borderOf, brushed, cellsBetween, cellsOfFlat, flatOfCells, framed, joined, tagSpot, without, zoneHas } from "../../client/src/map/zones/zoneCells";
+import {
+  borderOf,
+  brushed,
+  cellsBetween,
+  cellsOfFlat,
+  flatOfCells,
+  framed,
+  joined,
+  tagSpot,
+  without,
+  middleOf,
+  zoneHas,
+} from "../../client/src/map/zones/zoneCells";
 
 // Desenhar a zona com gatilho (B-93, etapa 2): as contas do retângulo, do pincel e do contorno.
 describe("casas da zona no mapa", () => {
@@ -31,6 +43,10 @@ describe("casas da zona no mapa", () => {
     assert.deepEqual(framed(cellsBetween({ col: -1, row: 0 }, { col: 1, row: 0 }), { cols: 1, rows: 1, style: "stone" }), [{ col: 0, row: 0 }]);
     assert.equal(zoneHas([4, 5, 6, 7], { col: 6, row: 7 }), true);
     assert.equal(zoneHas([4, 5, 6, 7], { col: 5, row: 6 }), false);
+  });
+
+  it("o meio da zona, para levar a câmera", () => {
+    assert.deepEqual(middleOf(flatOfCells(cellsBetween({ col: 2, row: 4 }, { col: 5, row: 4 })), undefined), { col: 4, row: 4.5 });
   });
 
   it("o contorno só tem as bordas de fora, também com buraco e no hex", () => {

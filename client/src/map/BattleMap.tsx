@@ -221,6 +221,7 @@ import { tokenCaster, tokenGroundShadow } from "./ground/shadowCasters";
 import { MapTorchLayer, placeTorch, SconcePreview, TORCH_DRAG_MIME } from "./MapTorches";
 import { ChestEditor, MapChestLayer } from "./MapChests";
 import { MarkerCard } from "./MarkerCard";
+import { ZoneAlerts } from "./zones/ZoneAlerts";
 import { ZonePanels } from "./zones/ZoneCard";
 import { ZonesOnMap, ZoneTags } from "./zones/ZonesOnMap";
 import { pickZone, pressZone, useZoneTool } from "./zones/zoneTool";
@@ -3514,6 +3515,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         </Paper>
       )}
       {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} />}
+      {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} />}
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
       {compact && !readOnly && <AimBar />}
