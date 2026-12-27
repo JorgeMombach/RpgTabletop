@@ -11,6 +11,7 @@ import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
 import type { WorldEntry, WorldMap } from "./world";
 import type { SceneMarker } from "./marker";
+import type { TriggerZone, TriggerZoneView, ZoneAlert } from "./zone";
 import type { SessionMoment } from "./recap";
 
 export type Role = "gm" | "player";
@@ -1028,6 +1029,8 @@ export interface SceneContent {
   torches: MapTorch[];
   /** Marcadores do mestre (B-91, docs/design/marcadores-cena.md). */
   markers: SceneMarker[];
+  /** Zonas com gatilho (B-93, docs/design/zonas-com-gatilho.md): só o mestre recebe. */
+  zones: TriggerZone[];
   chests: MapChest[];
   props: MapProp[];
   /** Pontes (docs/design/pontes.md). */
@@ -1118,6 +1121,8 @@ export interface GameState {
     torches: MapTorch[];
     /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
     markers: SceneMarker[];
+    /** Zonas com gatilho (B-93, docs/design/zonas-com-gatilho.md): só o mestre recebe. */
+    zones: TriggerZone[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */
@@ -1338,6 +1343,9 @@ export interface ClientState {
     torches: MapTorch[];
     /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
     markers: SceneMarker[];
+    /** Zonas com gatilho (B-93) e os cartões de quem entrou: só o mestre recebe; para os outros, sempre vazias. */
+    zones: TriggerZoneView[];
+    zoneAlerts: ZoneAlert[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */

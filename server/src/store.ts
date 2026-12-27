@@ -6,6 +6,8 @@ import {
   type GameState,
   type Handout,
   type HazardWarning,
+  type TriggerZone,
+  type ZoneAlert,
   type PublicPlayer,
   type Role,
   type SoundState,
@@ -73,6 +75,7 @@ export function createGame(): GameState {
       walls: [],
       torches: [],
       markers: [],
+      zones: [],
       chests: [],
       props: [],
       bridges: [],
@@ -106,6 +109,10 @@ export class Store {
   removedMobs = new Map<string, RemovedMob>();
   /** O que cada conjunto pôs na cena aberta (B-89), pelos ids, para o *Desfazer*. */
   kitPlacements = new Map<string, ReadonlySet<string>>();
+  /** Cartões das zonas com gatilho (B-93), da cena aberta: só do mestre, fora do arquivo de sessão. */
+  zoneAlerts: ZoneAlert[] = [];
+  /** Zonas apagadas da cena aberta, para o *Desfazer* trazer de volta com a imagem. */
+  removedZones = new Map<string, TriggerZone>();
   /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
   startedTurn: { turn: number; id: string } | null = null;
   /**

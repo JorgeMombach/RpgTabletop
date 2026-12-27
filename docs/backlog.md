@@ -101,14 +101,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `server/src/actions/handout.ts`, `client/src/components/Handout.tsx`; a escolha de jogadores do `roll:request` serve de modelo.
 - **Notas:** 2026-12-27: feito, visual aprovado pelo dono. `handout:show` recebe `playerIds` (vazio = todos); `handoutFor` filtra o cartão no envio e na entrada, e `LogEntry.onlyFor` guarda a linha particular (`asChosen` em `view.ts` troca o modelo e tira os nomes). Continua um cartão por vez: o particular substitui o da mesa, que fecha para os outros. Não visto na tela: inglês e espanhol.
 
-### B-93 — Zonas com gatilho (G) · ideia (falta desenho)
+### B-93 — Zonas com gatilho (G) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** armadilha, emboscada e teletransporte sem o mestre ter que lembrar.
 - **O que faz:** área invisível para os jogadores; quando um token entra, o mestre recebe um aviso com botão para revelar mobs, tocar som, mostrar um texto ou levar o token a outro ponto. O app avisa e o mestre dispara (ADR-06).
-- **Perguntas para o desenho:** quem dispara (só aliados?); uma vez ou sempre; o caminho conta ou só a chegada; o jogador não pode perceber pela resposta do servidor.
-- **Pronto quando:** a definir no desenho.
-- **Testes:** unitário (entrar, atravessar, repetir, nada chega ao jogador); em tela.
-- **Onde mexer:** `server/src/actions/hazards.ts` (aviso de entrada, já conta o caminho), `view.ts`; [design/movimento-com-rastro.md](design/movimento-com-rastro.md).
-- **Notas:** —
+- **Decidido (dono, 2026-12-27):** só aliados disparam; avisa uma vez, com *Armar de novo* e a opção *avisar sempre*; a mesa não pausa sozinha. Desenho em [design/zonas-com-gatilho.md](design/zonas-com-gatilho.md).
+- **Pronto quando:** o mestre desenha a zona no mapa, recebe o cartão de quem entrou e dispara cada ação, e o jogador não percebe nada.
+- **Testes:** `server/test/trigger-zones.test.ts`; em tela.
+- **Onde mexer:** `shared/src/zone.ts`, `server/src/zones.ts`, `server/src/actions/zones.ts`, `client/src/map/`.
+- **Notas (2026-12-27):** etapa 1 (servidor) feita, com testes. Faltam: 2, mapa e editor, com foto para o dono aprovar; 3, cartão e ações em três idiomas (revelar usa `group:hidden` com `hidden: false`, só com as criaturas que ainda estão na cena, e o som, `sound:sfx`); 4, medição, CHANGELOG, README e roteiro. A imagem não vai no estado: o mestre recebe `hasImage`, e o editor ainda não tem como mostrar a miniatura do que já está guardado.
 
 ### B-94 — Modo telão (M) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** mesa presencial, com o mapa numa TV.

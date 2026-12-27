@@ -39,6 +39,7 @@ import { disguiseSecretDoors } from "./secretDoors";
 import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
+import { openZoneAlerts, zoneView } from "./zones";
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
 function withoutSheet<T extends Combatant | CombatantView>({ spells: _s, resources: _r, attacks: _a, inventory: _i, coins: _c, rolls: _o, ...rest }: T) {
@@ -272,6 +273,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       torches: gm ? game.battle.torches : game.battle.torches.filter(sight.torch),
       // Marcador secreto ou coberto nem chega; o liberado vai sem a nota do mestre.
       markers: gm ? game.battle.markers : game.battle.markers.filter((m) => m.shared && sight.marker(m)).map((m) => markerFor(store, m)),
+      // Zona com gatilho (B-93) é segredo sempre: nem a zona nem o cartão de quem entrou.
+      zones: gm ? game.battle.zones.map(zoneView) : [],
+      zoneAlerts: gm ? openZoneAlerts(store) : [],
       // Baú invisível ou coberto nem chega; o conteúdo só depois da primeira abertura (surpresa).
       chests,
       // Objeto do cenário coberto pela névoa nem chega.

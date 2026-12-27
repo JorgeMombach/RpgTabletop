@@ -40,6 +40,8 @@ import type {
   Stair,
   MapTorch,
   SceneMarker,
+  TriggerZone,
+  ZoneShow,
   GameState,
   Resource,
   Scene,
@@ -358,6 +360,23 @@ function fullGame(playerId: string, gmId: string): GameState {
         shared: true,
       } satisfies Required<SceneMarker>,
     ],
+    zones: [
+      {
+        id: "zo1",
+        name: "Fosso",
+        cells: [4, 4, 5, 4],
+        note: "CD 15",
+        spent: true,
+        reveal: ["sombra"],
+        sound: { kind: "gen", id: "gong" },
+        show: {
+          title: "O chão some",
+          text: "Você cai.",
+          image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        } satisfies Required<ZoneShow>,
+        sendTo: { col: 9, row: 9 },
+      } satisfies Required<Omit<TriggerZone, "always">>,
+    ],
     torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90, out: true } satisfies Required<MapTorch>],
     chests: [
       {
@@ -439,6 +458,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     walls: [{ id: "w3", from: { col: 2, row: 2 }, to: { col: 2, row: 5 } }],
     torches: [],
     markers: [{ id: "mk2", col: 1, row: 1, icon: "star", name: "", text: "" }],
+    zones: [{ id: "zo2", name: "", cells: [1, 1], always: true, sound: { kind: "file", name: "queda.ogg" } }],
     props: [{ id: "pr2", kind: "crates", col: 1, row: 1, size: 1, rotation: 0, seed: 5, above: false, blocks: true }],
     bridges: [{ id: "br2", from: { x: 1, y: 1 }, to: { x: 1, y: 5 }, width: 1, kind: "rope" }],
     ships: [{ id: "sh2", kind: "schooner", size: "large", col: 9, row: 5.5, rotation: 0, seed: 11, rigging: true }],
@@ -665,7 +685,7 @@ describe("cópia da cena", () => {
       [],
     );
     for (const key of ["map", "weather", "terrain", "relief", "floors"] as const) assert.deepEqual(copy[key], original[key], key);
-    for (const key of ["walls", "torches", "markers", "chests", "props", "bridges", "ships", "houses", "stairs", "currents"] as const)
+    for (const key of ["walls", "torches", "markers", "zones", "chests", "props", "bridges", "ships", "houses", "stairs", "currents"] as const)
       assert.equal(copy[key].length, original[key].length, key);
   });
 });

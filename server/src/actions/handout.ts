@@ -31,6 +31,25 @@ export function handoutFor(handout: Handout | null, player: ServerPlayer): Hando
   return !playerIds || playerIds.includes(player.id) ? card : null;
 }
 
+/** Põe o cartão na tela da mesa toda, ou só dos escolhidos, e devolve o id dele. */
+export function showHandout(store: Store, { title, text, image }: Pick<Handout, "title" | "text" | "image">, chosen: ServerPlayer[] = []): string {
+  const handout: Handout = {
+    id: randomUUID(),
+    ...(title && { title }),
+    ...(text && { text }),
+    ...(image && { image }),
+    ...(chosen.length > 0 && { playerIds: chosen.map((picked) => picked.id) }),
+  };
+  store.handout = handout;
+  store.handoutVersion++;
+  // Os outros não ficam sabendo (decisão do dono).
+  if (chosen.length > 0 && title) logOnlyFor(store, chosen, "O mestre mostrou só para {who}: {title}.", "O mestre mostrou só para você: {title}.", { title });
+  else if (chosen.length > 0) logOnlyFor(store, chosen, "O mestre mostrou algo só para {who}.", "O mestre mostrou algo só para você.");
+  else if (title) logSystem(store, "O mestre mostrou: {title}.", { title });
+  else logSystem(store, "O mestre mostrou algo para a mesa.");
+  return handout.id;
+}
+
 /** Mostrar para a mesa: o mestre abre um cartão (título, texto e/ou imagem) na tela de todos ou só dos escolhidos (B-92). */
 export const handoutHandlers: HandlerMap = {
   "handout:show": (store, player, payload) => {
@@ -40,22 +59,7 @@ export const handoutHandlers: HandlerMap = {
     const text = optLine(payload?.text, LIMITS.handoutText);
     const image = payload?.image === undefined || payload.image === null ? undefined : requireImage(payload.image, "Imagem", LIMITS.mapImageChars);
     if (!title && !text && !image) fail("Escreva um texto ou escolha uma imagem para mostrar.");
-    const chosen = chosenPlayers(store, payload?.playerIds);
-    const handout: Handout = {
-      id: randomUUID(),
-      ...(title && { title }),
-      ...(text && { text }),
-      ...(image && { image }),
-      ...(chosen.length > 0 && { playerIds: chosen.map((picked) => picked.id) }),
-    };
-    store.handout = handout;
-    store.handoutVersion++;
-    // Os outros não ficam sabendo (decisão do dono).
-    if (chosen.length > 0 && title) logOnlyFor(store, chosen, "O mestre mostrou só para {who}: {title}.", "O mestre mostrou só para você: {title}.", { title });
-    else if (chosen.length > 0) logOnlyFor(store, chosen, "O mestre mostrou algo só para {who}.", "O mestre mostrou algo só para você.");
-    else if (title) logSystem(store, "O mestre mostrou: {title}.", { title });
-    else logSystem(store, "O mestre mostrou algo para a mesa.");
-    return [handout.id];
+    return [showHandout(store, { title, text, image }, chosenPlayers(store, payload?.playerIds))];
   },
 
   "handout:close": (store, player) => {

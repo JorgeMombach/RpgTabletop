@@ -58,6 +58,7 @@ import type { SceneGenOptions } from "./sceneGen/options";
 import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
 import type { WorldGenOptions } from "./worldGen/options";
 import type { SceneMarker } from "./marker";
+import type { TriggerZoneDraft } from "./zone";
 
 export interface JoinPayload {
   name: string;
@@ -562,6 +563,16 @@ export interface ActionPayloads {
   /** Mestre: põe um marcador na cena ou, com `id`, troca o que existe por inteiro (B-91). */
   "marker:put": Omit<SceneMarker, "id"> & { id?: string };
   "marker:remove": { id: string };
+  /** Mestre: cria a zona com gatilho ou, com `id`, troca a que existe por inteiro (B-93). */
+  "zone:put": TriggerZoneDraft;
+  "zone:remove": { id: string };
+  /** Mestre: arma de novo a que já avisou, ou a deixa sem avisar. */
+  "zone:arm": { id: string; armed: boolean };
+  /** Mestre, no cartão de quem entrou (`id` do aviso): mostra à mesa o texto e a imagem da zona. */
+  "zone:show": { id: string };
+  /** Mestre, no cartão: leva quem entrou à casa da zona (`target`) ou de volta à entrada (`entrance`). */
+  "zone:send": { id: string; to: "target" | "entrance" };
+  "zone:dismiss": { id: string };
   /** Mestre: baú novo (nome "Baú", destrancado, visível, vazio) numa casa livre. */
   "chest:add": { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
@@ -996,6 +1007,13 @@ export const LIMITS = {
   markerName: 60,
   markerText: 500,
   markerNote: 500,
+  /** Zonas com gatilho por cena (B-93); casas, criaturas a revelar e textos de cada uma. As imagens somam no arquivo de sessão. */
+  zones: 30,
+  zoneCells: 1500,
+  zoneReveal: 30,
+  zoneName: 60,
+  zoneNote: 500,
+  zoneImageChars: 1_000_000,
   /** Terreno pintado: pedaços de 8 × 8 casas por cena, pontos de traço por passada, raio (casas) e força do pincel. */
   terrainChunks: 400,
   terrainStrokePoints: 2000,

@@ -38,6 +38,7 @@ import { defaultWeather } from "../weather";
 import { syncLight } from "./clock";
 import { editable, requireGm } from "./combatants";
 import { moveFollowers } from "./effects";
+import { noteZoneEntries } from "../zones";
 import { warnOnEnter } from "./hazards";
 import { requireTurnFor } from "./rules";
 import { parseMapTorch } from "./mapTorches";
@@ -281,6 +282,7 @@ export const mapHandlers: HandlerMap = {
     battle.walls = [];
     battle.torches = [];
     battle.markers = [];
+    battle.zones = [];
     battle.chests = [];
     battle.props = [];
     battle.bridges = [];
@@ -312,6 +314,8 @@ export const mapHandlers: HandlerMap = {
     if (!payload?.keepTemplates) game.templates = [];
     store.removedMobs.clear();
     store.kitPlacements.clear();
+    store.zoneAlerts = [];
+    store.removedZones.clear();
     // Numeração dos mobs recomeça em "Goblin 1" na batalha nova.
     store.mobCounters.clear();
   },
@@ -385,7 +389,9 @@ export const mapHandlers: HandlerMap = {
     const from = c.pos;
     c.pos = pos;
     // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno. Com o caminho, vale também atravessar (B-85).
-    warnOnEnter(store, c, path ?? (from && pos ? [from, pos] : []));
+    const walk = path ?? (from && pos ? [from, pos] : []);
+    warnOnEnter(store, c, walk);
+    noteZoneEntries(store, [{ combatant: c, path: walk }]);
     addWalked(store, c, path ? path.length - 1 : 0);
   },
 

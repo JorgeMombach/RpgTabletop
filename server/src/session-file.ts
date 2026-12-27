@@ -76,6 +76,7 @@ import { parseTable } from "./tables";
 import { parseClock, syncLight } from "./actions/clock";
 import { parseJournalEntry } from "./actions/journal";
 import { parseSceneMarker } from "./actions/markers";
+import { parseZone } from "./actions/zones";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
 import type { ServerPlayer, Store } from "./store";
@@ -824,6 +825,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     }),
     // Arquivos de antes dos marcadores (2.24): nenhum.
     markers: list(b.markers ?? [], "marcadores", LIMITS.sceneMarkers).map(parseSceneMarker),
+    // Arquivos de antes das zonas com gatilho (2.24): nenhuma.
+    zones: list(b.zones ?? [], "zonas", LIMITS.zones).map(parseZone),
     // Correnteza da água; arquivos anteriores não têm.
     currents: list(b.currents ?? [], "correntezas", LIMITS.currents).map((c) => ({
       id: requireString(obj(c, "correnteza").id, "Correnteza"),
@@ -942,6 +945,8 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   store.mobCounters = parsed.mobCounters;
   store.removedMobs.clear();
   store.kitPlacements.clear();
+  store.zoneAlerts = [];
+  store.removedZones.clear();
   store.startedTurn = null;
   store.rewound = [];
   store.sheetUndo.clear();

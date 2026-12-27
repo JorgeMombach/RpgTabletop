@@ -23,6 +23,7 @@ import { sceneFileHandlers } from "./sceneFiles";
 import { wallHandlers } from "./walls";
 import { mapTorchHandlers } from "./mapTorches";
 import { markerHandlers } from "./markers";
+import { zoneHandlers } from "./zones";
 import { chestHandlers } from "./chests";
 import { propHandlers } from "./props";
 import { bridgeHandlers } from "./bridges";
@@ -61,6 +62,7 @@ export const handlers: HandlerMap = {
   ...fogHandlers,
   ...mapTorchHandlers,
   ...markerHandlers,
+  ...zoneHandlers,
   ...chestHandlers,
   ...propHandlers,
   ...bridgeHandlers,

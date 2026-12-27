@@ -985,7 +985,7 @@ export const en: Partial<Messages> = {
   "loss.ground": "Terrain, relief, floors and currents",
   "loss.buildings": "Walls, doors, houses, bridges, stairs and ships",
   "loss.objects": "Objects, torches and chests, with their contents",
-  "loss.marks": "Effects, drawings and markers",
+  "loss.marks": "Effects, drawings, markers and zones",
   "loss.sky": "Weather and fog",
   "loss.positions": "Characters' positions on the map",
   "loss.noUndo": "This can't be undone. To be able to go back, save the session first.",

@@ -33,6 +33,7 @@ export const LOSS_OF: Record<keyof StoredScene, (typeof SCENE_LOSSES)[number]> =
   effects: "loss.marks",
   drawings: "loss.marks",
   markers: "loss.marks",
+  zones: "loss.marks",
   weather: "loss.sky",
   fog: "loss.sky",
   allyPos: "loss.positions",

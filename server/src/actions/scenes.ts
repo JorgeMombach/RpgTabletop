@@ -60,6 +60,7 @@ export function emptyScene(store: Store): StoredScene {
     walls: [],
     torches: [],
     markers: [],
+    zones: [],
     chests: [],
     props: [],
     bridges: [],
@@ -87,6 +88,7 @@ export function storeActive(store: Store): StoredScene {
     walls,
     torches,
     markers,
+    zones,
     chests,
     props,
     bridges,
@@ -109,6 +111,7 @@ export function storeActive(store: Store): StoredScene {
     walls,
     torches,
     markers,
+    zones,
     chests,
     props,
     bridges,
@@ -213,6 +216,8 @@ export const sceneHandlers: HandlerMap = {
     // O "Desfazer" de remoção e de conjunto é da cena que saiu.
     store.removedMobs.clear();
     store.kitPlacements.clear();
+    store.zoneAlerts = [];
+    store.removedZones.clear();
     // Relógio único (B-32): a cena que abre fica com a hora do jogo.
     syncLight(store);
   },

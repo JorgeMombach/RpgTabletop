@@ -41,6 +41,7 @@ export * from "./effectArea";
 export * from "./sceneGen";
 export * from "./world";
 export * from "./marker";
+export * from "./zone";
 export * from "./naturalD20";
 export * from "./recap";
 export * from "./worldGen";

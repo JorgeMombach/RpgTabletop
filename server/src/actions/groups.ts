@@ -16,6 +16,7 @@ import { fail } from "../validate";
 import { changeHpTogether, editable, hpDeltaOf, removeManyForUndo, requireGm, restoreManyRemoved, turnHolderLast, undoHpTogether } from "./combatants";
 import { conditionNameOf, conditionRoundsOf, putCondition, removeConditions, requireConditionRoom, sameConditionName } from "./conditions";
 import { moveFollowers } from "./effects";
+import { noteZoneEntries, type ZoneWalk } from "../zones";
 import { warnOnEnter } from "./hazards";
 import { hiddenOf, requireHideable, setHidden } from "./initiative";
 import { addWalked, gridPosOf, occupantsSeenBy, requireNotPaused } from "./map";
@@ -125,9 +126,10 @@ function formationSpots(store: Store, player: ServerPlayer, members: Combatant[]
 
 /**
  * Leva cada um à casa dele, com o que o `token:move` faz: efeitos que seguem, aviso de efeito com dano e o andado.
- * `direct` (Ctrl ao soltar): como o `token:move` sem caminho, não soma nem atravessa nada.
+ * `direct` (Ctrl ao soltar): como o `token:move` sem caminho, não soma nem atravessa nada. `carried`: levados pelo
+ * cartão de uma zona (B-93), não entram em outra.
  */
-function walkGroup(store: Store, spots: Map<Combatant, GridPos>, direct: boolean) {
+export function walkGroup(store: Store, spots: Map<Combatant, GridPos>, { direct, carried: carriedByGm = false }: { direct: boolean; carried?: boolean }) {
   const { map, effects } = store.game.battle;
   const movingIds = new Set([...spots.keys()].map((member) => member.id));
   const carried = new Map(effects.flatMap((effect) => (effect.followId && movingIds.has(effect.followId) ? [[effect.id, effect.area] as const] : [])));
@@ -137,13 +139,16 @@ function walkGroup(store: Store, spots: Map<Combatant, GridPos>, direct: boolean
     moveFollowers(store, member, from, to);
     member.pos = to;
   }
+  const zoneWalks: ZoneWalk[] = [];
   for (const { member, from, to } of walks) {
     if (!from) continue;
     // Linha reta da saída até a chegada dele.
     const path = direct ? [from, to] : cellsAlong(from, to, map.grid);
     warnOnEnter(store, member, path, carried);
     addWalked(store, member, direct ? 0 : path.length - 1);
+    zoneWalks.push({ combatant: member, path });
   }
+  if (!carriedByGm) noteZoneEntries(store, zoneWalks);
 }
 
 export const groupHandlers: HandlerMap = {
@@ -158,7 +163,7 @@ export const groupHandlers: HandlerMap = {
       for (const member of members) member.pos = null;
       return;
     }
-    walkGroup(store, formationSpots(store, player, members, leader, destination), payload.direct === true);
+    walkGroup(store, formationSpots(store, player, members, leader, destination), { direct: payload.direct === true });
   },
 
   "group:hp": (store, player, payload) => {

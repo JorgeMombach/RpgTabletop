@@ -80,10 +80,9 @@ function freshEffects(store: Store, effects: MapEffect[], newIds: ReadonlyMap<st
 
 const renew = <Item extends { id: string }>(items: Item[]): Item[] => items.map((item) => ({ ...item, id: randomUUID() }));
 
-/** As peças da cena como preparo (B-89): ids novos em tudo, criaturas novas em folha e nada dos jogadores. */
-export function freshPieces(store: Store, pieces: KitPieces, gmId: string): KitPieces {
+/** As peças da cena como preparo (B-89): ids novos em tudo, criaturas novas em folha e nada dos jogadores. `newIds` recebe o id novo de cada criatura. */
+export function freshPieces(store: Store, pieces: KitPieces, gmId: string, newIds = new Map<string, string>()): KitPieces {
   const { mobs, npcs, effects, chests, walls, torches, props, bridges, ships, houses, stairs } = structuredClone(pieces);
-  const newIds = new Map<string, string>();
   const freshSide = (list: Combatant[]) =>
     list.flatMap((mob) => {
       if (mob.summonerId) return [];
@@ -110,12 +109,19 @@ export function freshPieces(store: Store, pieces: KitPieces, gmId: string): KitP
 
 /** Cópia da cena como preparo (B-89): as peças de `freshPieces`, o chão e os desenhos do mestre. Não muda `content`. */
 export function freshScene(store: Store, content: SceneContent, gmId: string): SceneContent {
-  const { drawings, fog, markers, currents, ...rest } = structuredClone(content);
+  const { drawings, fog, markers, zones, currents, ...rest } = structuredClone(content);
+  const newIds = new Map<string, string>();
+  const pieces = freshPieces(store, content, gmId, newIds);
   return {
     ...rest,
-    ...freshPieces(store, content, gmId),
+    ...pieces,
     drawings: renew(drawings.filter((drawing) => !drawing.authorId)),
     markers: renew(markers),
+    // Armadas de novo, e revelando as criaturas da cópia.
+    zones: renew(zones).map(({ spent: _spent, reveal, ...zone }) => {
+      const copies = (reveal ?? []).flatMap((creatureId) => newIds.get(creatureId) ?? []);
+      return { ...zone, ...(copies.length > 0 && { reveal: copies }) };
+    }),
     currents: renew(currents),
     fog: { ...emptyFog(), enabled: fog.enabled, vision: fog.vision, range: fog.range },
   };
