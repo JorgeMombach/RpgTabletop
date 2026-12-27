@@ -53,12 +53,12 @@ export function nearestCellOf(pos: GridPos, span: number, target: GridPos): Grid
 
 /**
  * Lugar livre mais perto de `start` para um espaço de `span` casas de lado (busca em anéis).
- * Miúdo (`shares`) cabe em qualquer casa.
+ * Miúdo (`shares`) cabe em qualquer casa. `accepts` recusa lugares por outro motivo (moldura); sem nenhum, volta `start`.
  */
-export function nearestFreeSpot(start: GridPos, occupied: GridPos[], span = 1, shares = false, maxRadius = 20): GridPos {
+export function nearestFreeSpot(start: GridPos, occupied: GridPos[], span = 1, shares = false, maxRadius = 20, accepts?: (pos: GridPos) => boolean): GridPos {
   if (shares) return start;
   const taken = new Set(occupied.map((p) => `${p.col},${p.row}`));
-  const fits = (p: GridPos) => footprint(p, span).every((c) => !taken.has(`${c.col},${c.row}`));
+  const fits = (p: GridPos) => footprint(p, span).every((c) => !taken.has(`${c.col},${c.row}`)) && (accepts?.(p) ?? true);
   for (let r = 0; r <= maxRadius; r++) {
     for (let dr = -r; dr <= r; dr++) {
       for (let dc = -r; dc <= r; dc++) {

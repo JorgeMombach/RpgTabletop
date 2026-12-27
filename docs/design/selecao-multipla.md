@@ -36,6 +36,14 @@ O grupo anda mantendo a formação. O contador soma o andado de cada um, em linh
 
 **Quem não cabe** (parede de tokens, fora da moldura) **vai para a casa livre mais perto.** O grupo sempre anda; a formação pode se desfazer num corredor. O servidor já faz isso ao reunir o grupo e ao invocar. Recusar o movimento inteiro manteria a formação, mas travaria o gesto em lugar apertado: descartado.
 
+### Detalhes do servidor (fase 1)
+
+- **Desfazer a vida** vale para o último dano ou cura em lote, não para mudanças feitas uma a uma. Se a vida de alguém mudou depois, recusa inteiro; o *Desfazer* de cada um continua valendo.
+- **Quem estava fora do mapa** entra na casa livre mais perto do destino, por último, sem somar andado nem disparar aviso.
+- **Sem lugar para alguém** (moldura cheia), o movimento inteiro é recusado, sem dizer quem ocupa.
+- **Revelar em lote** com a iniciativa rolada rola uma para cada um, como revelar um a um.
+- **Remover um invocador** leva os invocados dele, e o *Desfazer* devolve todos ao mesmo lugar da lista e da iniciativa.
+
 ### Não metas
 
 - Setas andando com o grupo; grupo salvo com nome; seleção no celular.

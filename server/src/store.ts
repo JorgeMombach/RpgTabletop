@@ -108,6 +108,8 @@ export class Store {
   rewound: { round: number; id: string; hazards?: HazardWarning[] }[] = [];
   /** A vida de cada um antes da última mudança, para o *Desfazer* (B-84): `before` volta enquanto a vida for a de `after`. */
   lastHpChange = new Map<string, { before: HpSnapshot; after: string }>();
+  /** O mesmo, do último `group:hp` de cada um (B-86): `batch` diz quem mudou junto, inclusive quem ficou igual. */
+  lastBatchHp = new Map<string, { batch: string; before: HpSnapshot; after: string }>();
   /** Último número usado por template ("Goblin 4" → 4), para não repetir nomes. */
   mobCounters = new Map<string, number>();
   /** Som da mesa (E25). Fica fora do jogo: não vai no arquivo de sessão nem some ao limpar o campo. */

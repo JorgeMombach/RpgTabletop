@@ -430,7 +430,7 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
   const TABLE_FAMILIES = new Set(
     (
       "sheets sheet template catalog mob npc summon combatant ally hp death torch aura dice roll chat pause reaction token allies init combat turn slot slots " +
-      "spell resource rest attack savedRoll item coins condition hazard player sound loot table journal clock rules handout world"
+      "spell resource rest attack savedRoll item coins condition group hazard player sound loot table journal clock rules handout world"
     ).split(" "),
   );
 

@@ -326,6 +326,23 @@ export interface ActionPayloads {
    * que atravessou e soma no andado da vez. Sem ele, o token é largado direto em `pos`: não atravessa nada nem soma.
    */
   "token:move": { id: string; pos: GridPos | null; path?: GridPos[] };
+  /**
+   * Ações em lote (B-86, docs/design/selecao-multipla.md): conferem todos os `ids` e só então aplicam (tudo ou nada).
+   * `group:move`: o líder (um dos `ids`) vai para `pos` e os outros mantêm a formação; quem não cabe vai para a casa
+   * livre mais perto. `pos: null` tira todos do mapa. Permissão, pausa e vez como em `token:move`.
+   */
+  "group:move": { leaderId: string; ids: string[]; pos: GridPos | null };
+  /** Soma o mesmo valor à vida de todos (negativo = dano), como `hp:change`. */
+  "group:hp": { ids: string[]; delta: number };
+  /** Desfaz de uma vez o último `group:hp` de todos; recusa inteiro se a vida de algum mudou depois. */
+  "group:hpUndo": { ids: string[] };
+  /** Põe ou tira a condição pelo nome, sem diferenciar maiúsculas; ao tirar, quem não tem fica como está. */
+  "group:condition": { ids: string[]; name: string; on: boolean; rounds?: number | null };
+  /** Mestre: oculta ou revela mobs e NPCs. */
+  "group:hidden": { ids: string[]; hidden: boolean };
+  /** Mestre: remove mobs e NPCs (com os invocados deles), com o mesmo *Desfazer* de `mob:remove`. */
+  "group:remove": { ids: string[] };
+  "group:restore": { ids: string[] };
   /** Zera quanto o token andou na vez (andou errado e voltou). */
   "token:resetWalk": { id: string };
   /** Altura e direção do token (Passo 10); `null` volta ao chão / tira a direção. */
@@ -946,6 +963,11 @@ export const LIMITS = {
   chatLength: 500,
   /** Entradas mantidas no log compartilhado. */
   logSize: 200,
+  /**
+   * Combatentes numa ação em lote (B-86). Folga sobre a maior cena prática (grupo com invocados mais algumas dezenas de
+   * inimigos), sem deixar um envio só fazer trabalho sem limite.
+   */
+  batchTargets: 100,
   /** Alvos de um ataque (B-30). */
   attackTargets: 8,
   /** Tamanho máximo do dataURL (caracteres). */

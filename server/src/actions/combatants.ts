@@ -181,6 +181,43 @@ function changeRemembered(store: Store, c: Combatant, change: () => void) {
   if (after !== JSON.stringify(before)) store.lastHpChange.set(c.id, { before, after });
 }
 
+/** O `group:hp` (B-86): como o `changeHp` em cada um, marcando o lote para desfazer todos de uma vez. */
+export function changeHpTogether(store: Store, targets: Combatant[], delta: number) {
+  const batch = randomUUID();
+  for (const target of targets) {
+    const before = hpSnapshot(target);
+    changeHp(store, target, delta);
+    // Guarda também quem não mudou: o desfazer do lote não pode voltar uma mudança antiga dele.
+    store.lastBatchHp.set(target.id, { batch, before, after: JSON.stringify(hpSnapshot(target)) });
+  }
+}
+
+function restoreHp(combatant: Combatant, before: HpSnapshot) {
+  for (const field of HP_FIELDS) if (before[field] === undefined) delete combatant[field as "tempHp"];
+  Object.assign(combatant, Object.fromEntries(Object.entries(before).filter(([, value]) => value !== undefined)));
+}
+
+export function undoHpTogether(store: Store, targets: Combatant[]) {
+  const batch = store.lastBatchHp.get(targets[0].id)?.batch;
+  const changes = targets.map((target) => {
+    const last = store.lastBatchHp.get(target.id) ?? fail("Não há mudança de vida para desfazer.");
+    if (last.batch !== batch || last.after !== JSON.stringify(hpSnapshot(target)))
+      fail("A vida de {name} mudou depois: não dá para desfazer o grupo.", { name: target.name });
+    return { target, before: last.before, changed: last.after !== JSON.stringify(last.before) };
+  });
+  if (!changes.some((change) => change.changed)) fail("Não há mudança de vida para desfazer.");
+  for (const { target, before, changed } of changes) {
+    store.lastBatchHp.delete(target.id);
+    if (!changed) continue;
+    restoreHp(target, before);
+    store.lastHpChange.delete(target.id);
+  }
+}
+
+export function hpDeltaOf(raw: unknown): number {
+  return requireInt(raw, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10);
+}
+
 function clampHp(c: Combatant, value: number) {
   c.hp = Math.max(0, Math.min(c.hpMax, value));
 }
@@ -338,15 +375,18 @@ export function calledIn(store: Store, c: Combatant): string {
   return owner ? `${c.name} (${owner.name})` : c.name;
 }
 
-/** Tira um mob/NPC da batalha guardando o que o "Desfazer" precisa. */
-function removeForUndo(store: Store, id: string, summonIds?: string[]) {
+/**
+ * Tira um mob/NPC da batalha guardando o que o "Desfazer" precisa. `leaving` = quem mais sai na mesma ação, depois dele:
+ * a concentração perdida não dispensa esses (sairiam sem "Desfazer").
+ */
+function removeForUndo(store: Store, id: string, summonIds?: string[], leaving?: ReadonlySet<string>) {
   const { battle } = store.game;
   const list = battle.mobs.some((m) => m.id === id) ? "mobs" : "npcs";
   const index = battle[list].findIndex((m) => m.id === id);
   if (index < 0) fail("Mob ou NPC não encontrado.");
   const [mob] = battle[list].splice(index, 1);
   // Saiu da batalha: perde a concentração (os efeitos dele não voltam com o "Desfazer").
-  endConcentration(store, id);
+  endConcentration(store, id, leaving);
   const followerIds = releaseFollowers(store, id);
   const { combat } = battle;
   const wasTurn = combat.active && combat.order[combat.turnIndex] === id;
@@ -384,6 +424,39 @@ function restoreRemoved(store: Store, id: string) {
       if (removed.turn.passed && nextId) store.startedTurn = { turn: combat.turn, id: nextId };
     } else if (combat.active && at <= combat.turnIndex && combat.order.length > 1) combat.turnIndex++;
   }
+}
+
+/** Quem está na vez por último: ao sair um lote, a vez só passa quando os outros já saíram da ordem. */
+export function turnHolderLast(store: Store, ids: string[]): string[] {
+  const { combat } = store.game.battle;
+  const current = combat.active ? combat.order[combat.turnIndex] : undefined;
+  return [...ids].sort((first, second) => Number(first === current) - Number(second === current));
+}
+
+/**
+ * O `group:remove` (B-86): os mobs e NPCs da lista e os conjurados deles. Os conjurados saem antes, como no
+ * `mob:remove`; quem está na vez sai por último, para a vez só passar a quem fica.
+ */
+export function removeManyForUndo(store: Store, ids: string[]) {
+  pruneRemoved(store);
+  const { mobs, npcs } = store.game.battle;
+  const removable = new Set([...mobs, ...npcs].map((combatant) => combatant.id));
+  if (!ids.every((id) => removable.has(id))) fail("Mob ou NPC não encontrado.");
+  const summonsBySummoner = new Map(ids.map((id) => [id, summonsOf(store, id).map((summon) => summon.id)]));
+  const leaving = new Set([...[...summonsBySummoner.values()].flat(), ...ids]);
+  for (const id of turnHolderLast(store, [...leaving])) removeForUndo(store, id, summonsBySummoner.get(id), leaving);
+}
+
+/** O `group:restore`: volta na ordem inversa da remoção, e assim cada um cai no mesmo lugar da lista e da iniciativa. */
+export function restoreManyRemoved(store: Store, ids: string[]) {
+  pruneRemoved(store);
+  const wanted = new Set(ids);
+  for (const id of ids) {
+    const removed = store.removedMobs.get(id) ?? fail("Não dá mais para desfazer essa remoção.");
+    for (const summonId of removed.summonIds ?? []) wanted.add(summonId);
+  }
+  const inRemovalOrder = [...store.removedMobs.keys()].filter((id) => wanted.has(id));
+  for (const id of inRemovalOrder.reverse()) restoreRemoved(store, id);
 }
 
 /** Aliado sai da sessão de vez (sem "Desfazer"): os conjurados dele vão junto. */
@@ -681,8 +754,7 @@ export const combatantHandlers: HandlerMap = {
 
   "hp:change": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    const delta = requireInt(payload.delta, "Valor", -LIMITS.hpMax.max * 10, LIMITS.hpMax.max * 10);
-    changeHp(store, c, delta);
+    changeHp(store, c, hpDeltaOf(payload.delta));
   },
 
   "hp:set": (store, player, payload) => {
@@ -704,8 +776,7 @@ export const combatantHandlers: HandlerMap = {
     const c = editable(store, player, payload?.id);
     const last = store.lastHpChange.get(c.id);
     if (!last || last.after !== JSON.stringify(hpSnapshot(c))) fail("Não há mudança de vida para desfazer.");
-    for (const field of HP_FIELDS) if (last.before[field] === undefined) delete c[field as "tempHp"];
-    Object.assign(c, Object.fromEntries(Object.entries(last.before).filter(([, value]) => value !== undefined)));
+    restoreHp(c, last.before);
     store.lastHpChange.delete(c.id);
   },
 

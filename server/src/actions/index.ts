@@ -14,6 +14,7 @@ import { sheetFileHandlers } from "./sheetFiles";
 import { catalogHandlers } from "./catalog";
 import { soundHandlers } from "./sound";
 import { fogHandlers } from "./fog";
+import { groupHandlers } from "./groups";
 import { handoutHandlers } from "./handout";
 import { ruleHandlers } from "./rules";
 import { sceneHandlers } from "./scenes";
@@ -44,6 +45,7 @@ export const handlers: HandlerMap = {
   ...initiativeHandlers,
   ...magicHandlers,
   ...conditionHandlers,
+  ...groupHandlers,
   ...effectHandlers,
   ...hazardHandlers,
   ...drawingHandlers,

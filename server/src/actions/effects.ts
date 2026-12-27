@@ -33,14 +33,14 @@ export function isConcentration(name: string): boolean {
 
 /**
  * Efeitos e conjurados de concentração do conjurador somem (perdeu a concentração, saiu da batalha…).
- * Conjurado de concentração (E21) sai de vez, sem "Desfazer", como os efeitos.
+ * Conjurado de concentração (E21) sai de vez, sem "Desfazer", como os efeitos; `leaving` fica para quem chamou remover.
  */
-export function endConcentration(store: Store, casterId: string) {
+export function endConcentration(store: Store, casterId: string, leaving?: ReadonlySet<string>) {
   const { game } = store;
   const { battle } = game;
   const caster = byId(store, casterId);
 
-  const summons = allCombatants(store).filter((c) => c.summonConcentration && c.summonerId === casterId);
+  const summons = allCombatants(store).filter((c) => c.summonConcentration && c.summonerId === casterId && !leaving?.has(c.id));
   for (const s of summons) dismissSummon(store, s, caster, "concentration");
 
   const ended = battle.effects.filter((e) => e.concentration && e.casterId === casterId);

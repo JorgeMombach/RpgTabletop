@@ -65,13 +65,17 @@ export function warnStartOfTurn(store: Store, c: Combatant) {
  * O token de `c` andou pelas casas de `path` (sem o caminho, só a saída e a chegada): aviso de cada efeito com dano em
  * que ele entrou, mesmo que já tenha saído (B-85). Em qualquer turno (empurrado também); andar dentro da área, ou chegar
  * de fora do mapa, não conta como entrar. O efeito que anda com ele vai junto: ninguém entra no próprio.
+ * `carried` (grupo andando junto, B-86): a área que tinham os efeitos que andaram com o grupo; neles vale onde o token
+ * estava em relação à área antiga e onde ficou em relação à nova.
  */
-export function warnOnEnter(store: Store, c: Combatant, path: GridPos[]) {
+export function warnOnEnter(store: Store, c: Combatant, path: GridPos[], carried?: ReadonlyMap<string, Area>) {
   const { battle } = store.game;
   if (!battle.combat.active || path.length < 2) return;
   for (const e of harmful(store)) {
     if (e.followId === c.id) continue;
-    const inside = path.map((pos) => combatantInEffect(e, { pos, size: c.size }, battle.map));
+    const areaBefore = carried?.get(e.id);
+    const walked = areaBefore ? [path[0], path[path.length - 1]] : path;
+    const inside = walked.map((pos, step) => combatantInEffect(areaBefore && step === 0 ? { ...e, area: areaBefore } : e, { pos, size: c.size }, battle.map));
     if (inside.some((now, step) => now && step > 0 && !inside[step - 1])) warn(store, c, e, "enter");
   }
 }

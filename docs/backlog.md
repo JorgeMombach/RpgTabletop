@@ -47,7 +47,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o mestre escolhe vários tokens no mapa e, de uma vez, move o grupo, dá dano ou cura, põe e tira condição, oculta e revela, tira do mapa e remove; o jogador faz o mesmo só com os próprios aliados.
 - **Testes:** unitário (tudo ou nada; permissão por alvo; grupo que não cabe; *Desfazer*); em tela (mestre e jogador); desempenho ao arrastar o grupo.
 - **Onde mexer:** desenho em [design/selecao-multipla.md](design/selecao-multipla.md); `client/src/store.ts`, `client/src/map/BattleMap.tsx`, `TokenMenu.tsx`, `server/src/actions/`; skills `acao-nova` e `interface`.
-- **Notas:** 2026-12-27: desenho aprovado pelo dono, em 5 fases; a fase 1 (servidor) começa depois da fase 1 do B-87, porque as duas mexem no contrato e nas traduções.
+- **Notas:** 2026-12-27: desenho aprovado pelo dono, em 5 fases. **Fase 1 (servidor) feita na branch:** ações `group:*` em `server/src/actions/groups.ts`, até 100 por lote (`LIMITS.batchTargets`), com as funções das ações de um só extraídas e reaproveitadas; testes em `batch-actions.test.ts`. Ainda não há tela. As decisões que a fase tomou estão no desenho (*Detalhes do servidor*). Não medido: lote de 100 tokens. Falta da fase 2 em diante; ao chamar cada ação no client, classificar em `client/src/palette/commandList.ts` (o teste cobra).
 
 ### B-87 — Combate em lote: dano em área pelo log (M) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** a bola de fogo em vários alvos. O *Aplicar* do dano pelo log já existe desde o B-84, mas só com o total inteiro e um clique por alvo.
