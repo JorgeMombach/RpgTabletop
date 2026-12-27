@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.24**, numa branch nova a partir da `master` depois do lançamento da 2.23.0, fechada em 2026-12-27 (itens em [historico/backlog-2.23.md](historico/backlog-2.23.md)). **Na 2.24:** as correções que saírem do teste do dono na 2.23 e na 2.22 ([testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.24**, na branch `feat/ajustes-2.24`, aberta depois da 2.23.0, fechada em 2026-12-27 (itens em [historico/backlog-2.23.md](historico/backlog-2.23.md)). **Na 2.24:** o combate em lote (B-86 e B-87) primeiro; as correções que saírem do teste do dono na 2.23 e na 2.22 ([testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -41,6 +41,101 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - Pedras de rua no *Piso*, que abre em *Cômodo* e pede parede: foram para o *Terreno*, com pincel ([design/pisos.md](design/pisos.md)).
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos:** nenhum; o dono segue testando.
+
+### B-86 — Combate em lote: seleção múltipla de tokens (M/G) · em andamento (`feat/ajustes-2.24`), desenho esperando o dono
+- **Por quê (brainstorm com o dono, 2026-12-27):** hoje só dá para selecionar um token (`selectedId`), e o mestre repete o mesmo gesto em cada goblin. O dono escolheu o combate em lote para começar a 2.24.
+- **Pronto quando:** o mestre escolhe vários tokens no mapa e, de uma vez, move o grupo, dá dano ou cura, põe e tira condição, oculta e revela, tira do mapa e remove; o jogador faz o mesmo só com os próprios aliados.
+- **Testes:** unitário (tudo ou nada; permissão por alvo; grupo que não cabe; *Desfazer*); em tela (mestre e jogador); desempenho ao arrastar o grupo.
+- **Onde mexer:** desenho em [design/selecao-multipla.md](design/selecao-multipla.md); `client/src/store.ts`, `client/src/map/BattleMap.tsx`, `TokenMenu.tsx`, `server/src/actions/`; skills `acao-nova` e `interface`.
+- **Notas:** —
+
+### B-87 — Combate em lote: dano em área pelo log (M) · em andamento (`feat/ajustes-2.24`)
+- **Por quê (brainstorm com o dono, 2026-12-27):** a bola de fogo em vários alvos. O *Aplicar* do dano pelo log já existe desde o B-84, mas só com o total inteiro e um clique por alvo.
+- **Fase 1:** em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*; e *Aplicar em todos* nos que ainda faltam. A mesa decide quem passou no teste (ADR-06). Cura continua só com o total, também com *Aplicar em todos*.
+- **Fase 2 (falta decisão do dono):** mirar uma área não gera alvos na linha do log, então não há o que aplicar; quem está dentro passaria a ser alvo. Decidir se entram todos (aliados também) e o que fazer acima do limite de 8 (`LIMITS.attackTargets`).
+- **Pronto quando:** um dano em 8 alvos se resolve sem digitar número nenhum, cada alvo recebe uma vez só e ninguém mexe em quem não pode editar.
+- **Testes:** `server/test/heal.test.ts` ou arquivo próprio (metade, nada, todos, tudo ou nada, permissão, secreta, filtro do jogador); em tela com 1 e com 8 alvos, na coluna estreita.
+- **Onde mexer:** `server/src/actions/dice.ts` (`roll:apply`), `server/src/view.ts`, `shared/src/events.ts` e `types.ts`, `client/src/components/RollLog.tsx`; [design/cura.md](design/cura.md).
+- **Notas:** —
+
+### B-88 — Andares na mesma cena (GG) · ideia (falta desenho)
+- **Por quê (brainstorm com o dono, 2026-12-27):** taverna com térreo e porão, torre, navio com convés inferior. Hoje cada andar é outra cena, e o grupo não pode se dividir; as escadas e os alçapões são só desenho. É o destaque do Foundry 14 (*Scene Levels*).
+- **Perguntas para o desenho:** o que é de cada andar (terreno, paredes, objetos, névoa, luz) e o que é da cena (iniciativa, clima, grid); o que o jogador vê do andar de baixo; como o token troca de andar (escada, menu); grupo dividido; quanto custa por quadro e no envio do estado.
+- **Pronto quando:** a definir no desenho (ADR novo).
+- **Testes:** a definir; desempenho obrigatório (skill `desempenho`) e arquivo de sessão antigo abrindo como um andar só.
+- **Onde mexer:** `shared/src/types.ts` (`Scene`, `StoredScene`), `server/src/sight.ts`, `view.ts`, `session-file.ts`, `client/src/map/ground/`; [design/escadas.md](design/escadas.md).
+- **Notas:** —
+
+### B-89 — Biblioteca de cenas e grupos prontos (M) · ideia (falta desenho)
+- **Por quê (brainstorm com o dono, 2026-12-27):** reaproveitar o preparo. Não dá para duplicar uma cena nem guardar uma só em arquivo.
+- **O que faz:** duplicar cena; salvar e abrir uma cena em arquivo; guardar conjuntos ("acampamento orc": mobs, barracas e fogueira) e pôr com um clique.
+- **Perguntas para o desenho:** o que vai no arquivo da cena (névoa explorada? mobs com a vida de agora?); onde mora o conjunto (arquivo de sessão ou arquivo próprio, ADR-04 e ADR-17); como se escolhe o que entra no conjunto (a seleção do B-86 ajuda).
+- **Pronto quando:** uma cena preparada numa campanha abre em outra, e um conjunto salvo entra em qualquer cena.
+- **Testes:** unitário (cópia independente; arquivo inválido recusado; só o mestre); em tela.
+- **Onde mexer:** `server/src/actions/scenes.ts`, `session-file.ts`, `sheetFiles.ts` (modelo de arquivo parcial), `client/src/components/ScenesPanel.tsx`; [design/salvar-importar.md](design/salvar-importar.md).
+- **Notas:** o MCP já copia cena para a IA (ADR-29): ver se dá para usar o mesmo código.
+
+### B-90 — Catálogo de magias do SRD (G) · ideia (falta desenho)
+- **Por quê (brainstorm com o dono, 2026-12-27):** hoje a magia é digitada à mão. Repete a receita do catálogo de monstros.
+- **O que faz:** busca por nome, nível, escola e classe; texto em pt-BR, en e es; *Adicionar à ficha* já com dano, efeito e concentração.
+- **Perguntas para o desenho:** onde fica (aba *Magia* da ficha?); a área da magia já abre a ferramenta *Área* no tamanho certo?; revisão das traduções por amostra, como nos monstros.
+- **Pronto quando:** o jogador acha uma magia do SRD 5.1, lê no próprio idioma e a põe na ficha sem digitar.
+- **Testes:** unitário (dados completos nos três idiomas; cópia independente; permissão); em tela no computador e no celular.
+- **Onde mexer:** `scripts/srd51/`, `server/src/catalog/`, `server/src/actions/catalog.ts`, `client/src/components/MagicSection.tsx`; [design/catalogo-srd.md](design/catalogo-srd.md).
+- **Notas:** licença CC BY 4.0, com o crédito que já está na tela *Sobre*.
+
+### B-91 — Marcadores na cena, ligados ao diário (M) · ideia (falta desenho)
+- **Por quê (brainstorm com o dono, 2026-12-27):** o mapa do mundo já tem marcadores; a cena de batalha, não. O mestre quer a anotação no lugar da coisa.
+- **O que faz:** alfinete numa casa, com título e nota, secreto por padrão ou aberto para todos, ligado a uma entrada do diário.
+- **Perguntas para o desenho:** marcador aberto debaixo da névoa aparece?; reaproveitar o cartão e os ícones do mundo?
+- **Pronto quando:** o mestre põe, move, edita, libera e apaga; o jogador só recebe os liberados.
+- **Testes:** unitário (filtro do secreto em `view.ts`, névoa, arquivo de sessão); em tela.
+- **Onde mexer:** `shared/src/world.ts` (marcadores do mundo), `server/src/view.ts`, `client/src/components/WorldItemCard.tsx`, `client/src/map/`; [design/diario.md](design/diario.md).
+- **Notas:** —
+
+### B-92 — Mostrar só para um jogador (P) · ideia (perguntas curtas)
+- **Por quê (brainstorm com o dono, 2026-12-27):** *Mostrar para a mesa* abre para todos; a carta que só um personagem leu não tem como.
+- **Pergunta:** os outros jogadores ficam sabendo que alguém recebeu algo?
+- **Pronto quando:** o mestre escolhe todos ou alguns jogadores, e o servidor só envia a quem foi escolhido.
+- **Testes:** `server/test/handout.test.ts` (quem não foi escolhido não recebe, nem ao reconectar); em tela.
+- **Onde mexer:** `server/src/actions/handout.ts`, `client/src/components/Handout.tsx`; a escolha de jogadores do `roll:request` serve de modelo.
+- **Notas:** —
+
+### B-93 — Zonas com gatilho (G) · ideia (falta desenho)
+- **Por quê (brainstorm com o dono, 2026-12-27):** armadilha, emboscada e teletransporte sem o mestre ter que lembrar.
+- **O que faz:** área invisível para os jogadores; quando um token entra, o mestre recebe um aviso com botão para revelar mobs, tocar som, mostrar um texto ou levar o token a outro ponto. O app avisa e o mestre dispara (ADR-06).
+- **Perguntas para o desenho:** quem dispara (só aliados?); uma vez ou sempre; o caminho conta ou só a chegada; o jogador não pode perceber pela resposta do servidor.
+- **Pronto quando:** a definir no desenho.
+- **Testes:** unitário (entrar, atravessar, repetir, nada chega ao jogador); em tela.
+- **Onde mexer:** `server/src/actions/hazards.ts` (aviso de entrada, já conta o caminho), `view.ts`; [design/movimento-com-rastro.md](design/movimento-com-rastro.md).
+- **Notas:** —
+
+### B-94 — Modo telão (M) · ideia (falta desenho)
+- **Por quê (brainstorm com o dono, 2026-12-27):** mesa presencial, com o mapa numa TV.
+- **O que faz:** tela só de leitura, sem painéis, com a visão do grupo.
+- **Perguntas para o desenho:** como se entra (link próprio, como a chave de mestre?); conta no limite de jogadores?; câmera segue a vez, o mestre ou fica parada?; mostra iniciativa e dados?
+- **Pronto quando:** um segundo aparelho mostra o mapa como os jogadores veem, sem poder agir.
+- **Testes:** unitário (o telão não executa ação nenhuma nem recebe dado do mestre); em tela em 1920 × 1080; desempenho.
+- **Onde mexer:** `server/src/net.ts`, `view.ts`, `client/src/viewAs.ts` (ver como jogador), `client/src/components/Shell.tsx`; [ADR-09](adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md) e [ADR-12](adr/ADR-12-chave-de-mestre-como-alternativa-ao.md).
+- **Notas:** —
+
+### B-95 — Resumo da sessão no diário (M) · ideia (falta desenho)
+- **Por quê (brainstorm com o dono, 2026-12-27):** o log não vai no arquivo salvo (B-54); depois da noite de jogo não sobra registro do que houve.
+- **O que faz:** um botão cria um rascunho no diário com combates, rodadas, quedas, críticos e loot, para o mestre editar.
+- **Perguntas para o desenho:** o que conta como momento importante; contar durante o jogo ou ler o log no fim (o log tem limite de linhas).
+- **Pronto quando:** o mestre fecha a noite com um rascunho editável, que os jogadores só veem se ele liberar.
+- **Testes:** unitário (rolagem secreta e mob oculto não entram em texto liberado sem o mestre ver); em tela.
+- **Onde mexer:** `server/src/actions/journal.ts`, `dice.ts`, `loot.ts`; [design/diario.md](design/diario.md).
+- **Notas:** —
+
+### B-96 — Tempo por turno (P) · ideia (perguntas curtas)
+- **Por quê (brainstorm com o dono, 2026-12-27):** manter o ritmo do combate.
+- **O que faz:** relógio opcional por turno, regra da mesa; ao acabar, só avisa, sem passar a vez.
+- **Perguntas:** vale para o turno do mestre?; tem som?; para com a *Pausa*?
+- **Pronto quando:** ligado, todos veem o mesmo tempo; desligado (padrão), nada muda.
+- **Testes:** `server/test/turn.test.ts` e `table-rules.test.ts` (começo da vez, pausa, atraso); em tela.
+- **Onde mexer:** `shared/src/types.ts` (`TableRules`), `server/src/actions/turn.ts`, `client/src/components/TurnControls.tsx`, `Settings.tsx`.
+- **Notas:** —
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

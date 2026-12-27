@@ -1,0 +1,77 @@
+# Seleção múltipla de tokens
+
+Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: proposta de 2026-12-27, esperando a aprovação do dono.** Nada disto está no app. O que está marcado *(proposta)* é escolha do agente, para o dono confirmar ou trocar.
+
+## Por quê
+
+O mestre conduz grupos ("os seis goblins avançam", "todos ficam caídos"), e hoje repete o gesto em cada token, porque só um pode ficar selecionado.
+
+## Como é hoje
+
+- Um token selecionado por vez (`selectedId`). A ficha, o painel *Selecionado*, o *Rolar como*, as setas e a origem da área partem dele.
+- **Shift** + arrastar é a régua, então não serve para o laço. **Ctrl** ao soltar um token pula o caminho. Arrastar o fundo move a visão.
+- Cada ação de vida, condição, ocultar e mover vale para um combatente, com a permissão conferida no servidor.
+
+## O que é
+
+- **Escolher** *(proposta)*: **Ctrl + clique** num token põe ou tira do grupo; **Ctrl + arrastar** o fundo desenha um laço retangular. No Mac, Cmd. Clique simples volta a um só; clique no fundo ou Esc solta todos. Só com a ferramenta *Mover*.
+- **O principal:** o último token clicado continua sendo o `selectedId`. Tudo o que depende de um só (ficha, *Rolar como*, área) segue igual.
+- **Ver:** todos do grupo ganham o contorno de seleção. O painel *Selecionado* troca para "6 selecionados", com a lista (clicar num nome tira do grupo) e as ações em lote.
+- **Agir:** pelo painel ou pelo botão direito em qualquer um do grupo.
+
+| Ação | Mestre | Jogador |
+|---|---|---|
+| Mover juntos (arrastar um leva todos) | todos | os próprios aliados |
+| Dano e cura do mesmo valor | todos | os próprios aliados |
+| Pôr e tirar condição | todos | os próprios aliados |
+| Ocultar e revelar | mobs e NPCs | não |
+| Tirar do mapa | todos | os próprios aliados |
+| Remover, com *Desfazer* | mobs e NPCs | não |
+
+O laço do jogador só pega os próprios aliados. O do mestre pega todos os tokens que tocar, inclusive ocultos.
+
+### Mover o grupo
+
+O grupo anda mantendo a formação. O contador soma o andado de cada um, em linha reta da saída à chegada, e o aviso de efeito com dano vale para cada um. As regras *Movimento só na sua vez* e *Pausa* continuam valendo.
+
+**Quando alguém não cabe** (parede de tokens, fora da moldura):
+
+1. **Vai para a casa livre mais perto** *(proposta)*. O grupo sempre anda; a formação pode se desfazer num corredor. O servidor já faz isso ao reunir o grupo e ao invocar.
+2. **Recusa o movimento inteiro.** Mantém a formação, mas trava o gesto em lugar apertado.
+
+### Não metas
+
+- Setas andando com o grupo; grupo salvo com nome; seleção no celular.
+- Rolar dado para o grupo. O dano em área de uma rolagem é o B-87.
+
+### Anti-metas
+
+- Um jogador descobrir um oculto pela seleção ou pela recusa do servidor.
+- Metade do grupo receber a ação e a outra metade não.
+- O arraste de um token só ficar mais pesado.
+
+## Caminhos considerados
+
+1. **Ações em lote no servidor (proposta).** Uma ação recebe a lista, confere todos e só então aplica. É a única que garante tudo ou nada e um *Desfazer* só.
+2. **O client chama a ação de hoje uma vez por token.** Quase sem servidor novo, mas pode parar no meio, e mover o grupo esbarra nele mesmo: o da frente ainda ocupa a casa do de trás.
+3. **Aceitar lista em todas as ações que existem.** Muda o contrato de muitos lugares sem ganho.
+
+## Fases
+
+1. **Servidor:** ações em lote, com permissão, tudo ou nada, colisão ignorando o próprio grupo e testes.
+2. **Escolher e ver:** Ctrl + clique, laço, contorno e painel com a lista.
+3. **Agir:** vida, condição, ocultar, tirar do mapa e remover, no painel e no menu.
+4. **Mover juntos:** arraste do grupo, contador e avisos; medição de desempenho antes e depois.
+5. **Fechamento:** atalhos (`?`), Ctrl+K, README, CHANGELOG, roteiro e fotos.
+
+## Dano em área pelo log (fase 2 do B-87)
+
+Hoje dá para mirar tokens (até 8) ou uma área do mapa. Na área, o efeito aparece, mas a linha do log fica sem alvos, então não há o que aplicar.
+
+**Proposta:** ao rolar o dano numa área, todos os tokens dentro dela viram alvos, aliados inclusive. O mestre marca *Nada* em quem não deve levar. O app não escolhe quem merece o dano, só lista quem está lá (ADR-06). Na área, o limite sobe de 8 para 30 *(proposta)*; a mira token a token continua em 8.
+
+## Decisões para o dono
+
+1. Escolher com **Ctrl + clique** e **Ctrl + arrastar**?
+2. Quem não cabe vai para a **casa livre mais perto**, ou o movimento é recusado?
+3. A área lista **todos os que estão dentro**, aliados também?
