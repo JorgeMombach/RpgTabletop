@@ -45,6 +45,14 @@ O grupo anda mantendo a formação. O contador soma o andado de cada um, em linh
 
 **Quem não cabe** (parede de tokens, fora da moldura) **vai para a casa livre mais perto.** O grupo sempre anda; a formação pode se desfazer num corredor. O servidor já faz isso ao reunir o grupo e ao invocar. Recusar o movimento inteiro manteria a formação, mas travaria o gesto em lugar apertado: descartado.
 
+**No arraste (fase 4):**
+
+- Arrastar **alguém do grupo** leva todos; arrastar **quem está fora** move só ele, e o grupo continua.
+- Durante o arraste, todos andam com a mão, com o que os segue (tocha, aura, sombra, efeito fixo). O fio e a plaquinha são só do que está na mão, em linha reta da saída até ele, que é o que o servidor soma.
+- **Ctrl ao soltar** vai direto, sem somar o andado; o aviso de efeito com dano vale só para a casa de chegada, como em um token só.
+- **Quem está fora do mapa** não entra pelo arraste do grupo.
+- **Recusado** (pausa, sem lugar, vez de outro), todos voltam para onde estavam.
+
 ### Detalhes do servidor (fase 1)
 
 - **Desfazer a vida** vale para o último dano ou cura em lote, não para mudanças feitas uma a uma. Se a vida de alguém mudou depois, recusa inteiro; o *Desfazer* de cada um continua valendo.
