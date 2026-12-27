@@ -1,6 +1,7 @@
 import { LIMITS, TURN_ACTIONS, groupName, type Combatant, type RollResult, type TurnAction } from "@rpg/shared";
 import { allCombatants, byId, currentGroup, groupAt, moveInOrder, newTurn, placeInOrder, resetCombat } from "../combat";
 import { roll } from "../dice";
+import { noteTurn } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { editable, requireGm } from "./combatants";
@@ -248,6 +249,8 @@ export const initiativeHandlers: HandlerMap = {
 
   "combat:end": (store, player) => {
     requireGm(player);
+    // Quem entrou na ordem nesta última vez também conta no resumo da sessão (B-95).
+    noteTurn(store);
     resetCombat(store);
     for (const c of allCombatants(store)) c.initiative = c.initRoll = null;
   },

@@ -92,6 +92,7 @@ export function createGame(): GameState {
     turnSeconds: 0,
     tables: [],
     journal: [],
+    moments: [],
     clock: defaultClock(),
     rules: { moveOnTurn: false, summonOnTurn: false, effectOnTurn: false, hideFoeHits: false, darkReminder: false },
   };

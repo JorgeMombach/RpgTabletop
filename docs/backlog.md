@@ -119,14 +119,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `server/src/net.ts`, `view.ts`, `client/src/viewAs.ts` (ver como jogador), `client/src/components/Shell.tsx`; [ADR-09](adr/ADR-09-identidade-sem-autenticacao-mestre-definido-por.md) e [ADR-12](adr/ADR-12-chave-de-mestre-como-alternativa-ao.md).
 - **Notas:** —
 
-### B-95 — Resumo da sessão no diário (M) · ideia (falta desenho)
+### B-95 — Resumo da sessão no diário (M) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** o log não vai no arquivo salvo (B-54); depois da noite de jogo não sobra registro do que houve.
 - **O que faz:** um botão cria um rascunho no diário com combates, rodadas, quedas, críticos e loot, para o mestre editar.
-- **Perguntas para o desenho:** o que conta como momento importante; contar durante o jogo ou ler o log no fim (o log tem limite de linhas).
+- **Decidido (dono, 2026-12-27):** anotar durante o jogo (o log só guarda 200 linhas); entram combates, quedas, derrotados, 20 e 1 naturais em ataques e testes, tesouro e descansos; os momentos vão no arquivo de sessão até virarem resumo; só botão, sem lembrete ao salvar. Desenho em [design/resumo-da-sessao.md](design/resumo-da-sessao.md).
 - **Pronto quando:** o mestre fecha a noite com um rascunho editável, que os jogadores só veem se ele liberar.
 - **Testes:** unitário (rolagem secreta e mob oculto não entram em texto liberado sem o mestre ver); em tela.
 - **Onde mexer:** `server/src/actions/journal.ts`, `dice.ts`, `loot.ts`; [design/diario.md](design/diario.md).
-- **Notas:** —
+- **Notas:** 2026-12-27: etapa 1 feita (servidor, montagem do texto nos três idiomas e arquivo). Anota em `server/src/moments.ts`; monta em `client/src/recap.ts`; testes em `server/test/session-recap.test.ts`. No app ainda não aparece nada. Falta a etapa 2: botão *Resumir a sessão* no diário, que pede `journal:recap`, abre o editor preenchido (título "Sessão N", dia do jogo) e, ao salvar, manda `recapUpTo` com o id do último momento recebido; aviso se `cut` e quando não há nada a resumir. Depois, etapa 3: CHANGELOG, README, SPEC e roteiro.
 
 ### B-96 — Tempo por turno (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** manter o ritmo do combate.

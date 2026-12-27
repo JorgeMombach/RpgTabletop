@@ -10,6 +10,7 @@ import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
 import type { WorldEntry, WorldMap } from "./world";
 import type { SceneMarker } from "./marker";
+import type { SessionMoment } from "./recap";
 
 export type Role = "gm" | "player";
 
@@ -1156,6 +1157,8 @@ export interface GameState {
   clock: GameClock;
   /** Diário da campanha (Passo 14): não vai no `state:full`, segue em evento próprio (`journal`), filtrado por jogador. */
   journal: JournalEntry[];
+  /** O que houve desde o último resumo da sessão (B-95): não vai no estado de ninguém; o mestre pede (`journal:recap`). */
+  moments: SessionMoment[];
 }
 
 /** Etiquetas das entradas do diário (Passo 14). */

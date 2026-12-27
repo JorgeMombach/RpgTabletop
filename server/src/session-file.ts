@@ -16,6 +16,7 @@ import {
   type SheetKind,
   SIZES,
   SPELL_LEVELS,
+  NATURAL_ROLLS,
   TURN_ACTIONS,
   isColor,
   type Abilities,
@@ -47,6 +48,8 @@ import {
   type TableRules,
   type RollTable,
   type JournalEntry,
+  type FightPerson,
+  type SessionMoment,
   type WorldMap,
 } from "@rpg/shared";
 import { parseDrawing } from "./actions/drawings";
@@ -497,6 +500,90 @@ function journalEntries(raw: unknown): JournalEntry[] {
   return out;
 }
 
+const MOMENT = "resumo da sessão";
+const COMBATANT_TYPES = ["ally", "mob", "npc"] as const satisfies readonly Combatant["type"][];
+
+/** Um dos valores da lista, ou recusa o arquivo. */
+function oneOf<Value>(raw: unknown, values: readonly Value[]): Value {
+  return values.find((value) => value === raw) ?? fail("Arquivo inválido: {what}.", { what: MOMENT });
+}
+
+function sessionMoments(raw: unknown): SessionMoment[] {
+  const moments = list(raw, MOMENT, LIMITS.moments).map(sessionMoment);
+  if (new Set(moments.map(({ id }) => id)).size !== moments.length) fail("Arquivo inválido: {what}.", { what: MOMENT });
+  // Só um combate pode estar em andamento.
+  if (moments.filter((moment) => moment.kind === "fight" && moment.open).length > 1) fail("Arquivo inválido: {what}.", { what: MOMENT });
+  return moments;
+}
+
+function sessionMoment(raw: unknown): SessionMoment {
+  const moment = obj(raw, MOMENT);
+  const id = requireString(moment.id, "Resumo");
+  const name = () => text(moment.name, MOMENT, LIMITS.spellName);
+  const round = (value: unknown) => int(value, MOMENT, 0, 1e6);
+  const secret = moment.secret === true && { secret: true as const };
+  const during = {
+    ...(moment.fight !== undefined && { fight: requireString(moment.fight, "Resumo") }),
+    ...(moment.round !== undefined && { round: round(moment.round) }),
+  };
+  switch (moment.kind) {
+    case "fight":
+      return {
+        kind: "fight",
+        id,
+        scene: text(moment.scene, MOMENT, LIMITS.sceneName),
+        from: round(moment.from),
+        to: round(moment.to),
+        people: list(moment.people, MOMENT, LIMITS.momentPeople).map((rawPerson): FightPerson => {
+          const person = obj(rawPerson, MOMENT);
+          return {
+            id: requireString(person.id, "Resumo"),
+            name: text(person.name, MOMENT, LIMITS.spellName),
+            type: oneOf(person.type, COMBATANT_TYPES),
+            ...(person.secret === true && { secret: true }),
+          };
+        }),
+        ...(moment.open === true && { open: true }),
+        ...(moment.continued === true && { continued: true }),
+      };
+    case "fall":
+      return {
+        kind: "fall",
+        id,
+        who: requireString(moment.who, "Resumo"),
+        name: name(),
+        type: oneOf(moment.type, COMBATANT_TYPES),
+        ...secret,
+        ...during,
+        ...(moment.up === true && { up: true }),
+        ...(moment.upRound !== undefined && { upRound: round(moment.upRound) }),
+        ...(moment.dead === true && { dead: true }),
+      };
+    case "natural":
+      return {
+        kind: "natural",
+        id,
+        name: name(),
+        value: oneOf(moment.value, [20, 1] as const),
+        roll: oneOf(moment.roll, NATURAL_ROLLS),
+        ...(moment.what !== undefined && { what: text(moment.what, MOMENT, LIMITS.spellName) }),
+        ...secret,
+        ...during,
+      };
+    case "loot":
+      return { kind: "loot", id, name: name(), what: text(moment.what, MOMENT, 500), chest: text(moment.chest, MOMENT, LIMITS.spellName) };
+    case "rest":
+      return {
+        kind: "rest",
+        id,
+        rest: oneOf(moment.rest, ["short", "long"] as const),
+        names: list(moment.names, MOMENT, 200).map((rawName) => text(rawName, MOMENT, LIMITS.spellName)),
+      };
+    default:
+      return fail("Arquivo inválido: {what}.", { what: MOMENT });
+  }
+}
+
 function combat(raw: unknown, combatantIds: Set<string>): CombatState {
   const c = obj(raw, "combate");
   const order = list(c.order, "ordem de iniciativa", 1000).map((id) => requireString(id, "Ordem"));
@@ -591,6 +678,8 @@ export function parseSession(raw: unknown): ParsedSession {
     clock: parseClock(g.clock) ?? { day: 1, minutes: active.weather.minutes, shown: false },
     // Diário da campanha (Passo 14); arquivos antigos: vazio.
     journal: journalEntries(g.journal ?? []),
+    // Resumo da sessão (B-95); arquivos de antes: nada anotado.
+    moments: sessionMoments(g.moments ?? []),
   };
 
   const counters = obj(f.mobCounters ?? {}, "numeração dos mobs");

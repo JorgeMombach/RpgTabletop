@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
 import Konva from "konva";
 import { Shape as KShape } from "react-konva";
-import type { AttackOutcome, CombatantView, LogEntry, MapConfig } from "@rpg/shared";
+import { naturalD20, type AttackOutcome, type CombatantView, type LogEntry, type MapConfig } from "@rpg/shared";
 import { clearAim } from "../aim";
-import { naturalD20 } from "../components/RollLog";
 import { useApp } from "../store";
 import {
   areaAttack,

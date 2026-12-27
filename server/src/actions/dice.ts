@@ -15,10 +15,12 @@ import {
   type RollKind,
   type RollMode,
   type RollResult,
+  naturalD20,
   type LogPart,
 } from "@rpg/shared";
 import { allCombatants, byId, currentGroup } from "../combat";
 import { roll } from "../dice";
+import { noteNatural } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireString, fillMessage, type ErrorParams } from "../validate";
 import { seenByPlayers } from "../view";
@@ -376,6 +378,13 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
     ...targets,
     targetIds,
   });
+  const natural = naturalD20(result.terms);
+  const rolled = kind === "attack" ? "attack" : kind ? undefined : death ? "death" : check || context ? "check" : undefined;
+  const who = by?.name ?? (gm ? undefined : player.name);
+  if (who && rolled && (natural === 20 || natural === 1)) {
+    const unseen = blind || (gm && payload.hidden === true) || (by && !seenByPlayers(store, by));
+    noteNatural(store, { name: who, value: natural, roll: rolled, ...(what && { what }), ...(unseen && { secret: true as const }) });
+  }
   // Só o mestre: a conta inclui quem os jogadores não veem.
   if (left > 0) logSystem(store, "{n} na área ficaram fora dos alvos (limite de {max}).", { n: left, max: LIMITS.areaTargets }, true);
   return [logId];

@@ -24,6 +24,7 @@ import {
 import { allCombatants, byId, newTurn, placeInOrder } from "../combat";
 import { endConcentration, ensureConcentration, isConcentration, releaseFollowers } from "./effects";
 import { logSystem, whoIs } from "./dice";
+import { noteDeathSaves, noteHp, noteHpUndone } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireImage, requireInt, requireName, requireString } from "../validate";
 import { seenByPlayers } from "../view";
@@ -178,6 +179,7 @@ function changeRemembered(store: Store, c: Combatant, change: () => void) {
   const before = hpSnapshot(c);
   change();
   const after = JSON.stringify(hpSnapshot(c));
+  noteHp(store, c, before.hp);
   if (after !== JSON.stringify(before)) store.lastHpChange.set(c.id, { before, after });
 }
 
@@ -192,9 +194,11 @@ export function changeHpTogether(store: Store, targets: Combatant[], delta: numb
   }
 }
 
-function restoreHp(combatant: Combatant, before: HpSnapshot) {
+function restoreHp(store: Store, combatant: Combatant, before: HpSnapshot) {
+  const undone = combatant.hp;
   for (const field of HP_FIELDS) if (before[field] === undefined) delete combatant[field as "tempHp"];
   Object.assign(combatant, Object.fromEntries(Object.entries(before).filter(([, value]) => value !== undefined)));
+  noteHpUndone(store, combatant, undone);
 }
 
 export function undoHpTogether(store: Store, targets: Combatant[]) {
@@ -209,7 +213,7 @@ export function undoHpTogether(store: Store, targets: Combatant[]) {
   for (const { target, before, changed } of changes) {
     store.lastBatchHp.delete(target.id);
     if (!changed) continue;
-    restoreHp(target, before);
+    restoreHp(store, target, before);
     store.lastHpChange.delete(target.id);
   }
 }
@@ -776,7 +780,7 @@ export const combatantHandlers: HandlerMap = {
     const c = editable(store, player, payload?.id);
     const last = store.lastHpChange.get(c.id);
     if (!last || last.after !== JSON.stringify(hpSnapshot(c))) fail("Não há mudança de vida para desfazer.");
-    restoreHp(c, last.before);
+    restoreHp(store, c, last.before);
     store.lastHpChange.delete(c.id);
   },
 
@@ -815,5 +819,6 @@ export const combatantHandlers: HandlerMap = {
     if (c.hp > 0) fail("Testes contra a morte só com 0 de vida.");
     if (successes === 0 && failures === 0) delete c.deathSaves;
     else c.deathSaves = { successes, failures };
+    noteDeathSaves(store, c);
   },
 };

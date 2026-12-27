@@ -68,6 +68,8 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Limite de {n} entradas no diário.": ["Limit of {n} journal entries.", "Límite de {n} entradas en el diario."],
   "Diário": ["Journal", "Diario"],
   "diário": ["journal", "diario"],
+  Resumo: ["Recap", "Resumen"],
+  "resumo da sessão": ["session recap", "resumen de la sesión"],
   "Agora é dia {day}, {time}.": ["It is now day {day}, {time}.", "Ahora es el día {day}, {time}."],
   "Hora do jogo inválida.": ["Invalid game time.", "Hora del juego no válida."],
   "Dia": ["Day", "Día"],

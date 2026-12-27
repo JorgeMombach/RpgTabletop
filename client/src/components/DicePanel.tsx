@@ -29,6 +29,7 @@ import {
   type CombatantView,
   type OutsideRolls,
   type RollMode,
+  naturalD20,
   type SavedAttack,
 } from "@rpg/shared";
 import { memo, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -41,7 +42,7 @@ import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
 import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
-import { LiveRollLog, naturalD20 } from "./RollLog";
+import { LiveRollLog } from "./RollLog";
 import { goToLog } from "../logSight";
 import { ChatBar } from "./ChatBar";
 import { AimButton } from "./AimButton";

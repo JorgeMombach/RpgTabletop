@@ -1,6 +1,7 @@
 // Diário da campanha (Passo 14, docs/design/diario.md): o mestre cria, edita, libera e apaga entradas.
 import { randomUUID } from "node:crypto";
 import { JOURNAL_TAGS, LIMITS, type JournalEntry, type JournalTag } from "@rpg/shared";
+import { dropMomentsUpTo } from "../moments";
 import type { Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { requireGm } from "./combatants";
@@ -74,6 +75,7 @@ export const journalHandlers: HandlerMap = {
     const entry: JournalEntry = { id: randomUUID(), ...parsed, updatedAt: 0 };
     store.game.journal.push(entry);
     touch(store, entry);
+    if (typeof payload.recapUpTo === "string") dropMomentsUpTo(store, payload.recapUpTo);
     return [entry.id];
   },
 

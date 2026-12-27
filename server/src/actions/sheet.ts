@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { COINS, LIMITS, isAttackElement, isHealingItem, type AttackElement, type Coins, type Combatant, type Recharge, type SavedAttack } from "@rpg/shared";
 import { roll } from "../dice";
+import { noteHp, noteRest } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { endConcentration, isConcentration } from "./effects";
 import { fail, requireInt, requireString } from "../validate";
@@ -86,7 +87,9 @@ function restKind(raw: unknown): "short" | "long" {
 function applyRest(store: Store, c: Combatant, kind: "short" | "long") {
   recharge(c, kind);
   if (kind === "short") return;
+  const before = c.hp;
   c.hp = c.hpMax;
+  noteHp(store, c, before);
   for (const slot of Object.values(c.spellSlots ?? {})) slot.used = 0;
   delete c.tempHp;
   delete c.deathSaves;
@@ -168,6 +171,7 @@ export const sheetHandlers: HandlerMap = {
     // No log, para a mesa ver quem descansou. De mob/NPC, só o mestre vê.
     const who = player.role === "gm" ? `${c.name} (Mestre)` : c.name === player.name ? c.name : `${c.name} (${player.name})`;
     logSystem(store, kind === "short" ? "{who} fez um descanso curto." : "{who} fez um descanso longo.", { who }, c.type !== "ally");
+    if (c.type === "ally") noteRest(store, kind, [c.name]);
   },
 
   "rest:all": (store, player, payload) => {
@@ -179,6 +183,11 @@ export const sheetHandlers: HandlerMap = {
     logSystem(store, kind === "short" ? "Mestre: descanso curto para o grupo ({names})." : "Mestre: descanso longo para o grupo ({names}).", {
       names: allies.map((a) => a.name).join(", "),
     });
+    noteRest(
+      store,
+      kind,
+      allies.filter((ally) => !ally.summonerId).map((ally) => ally.name),
+    );
   },
 
   "attack:upsert": (store, player, payload) => {

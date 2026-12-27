@@ -16,6 +16,7 @@ import {
 } from "@rpg/shared";
 import { roll } from "../dice";
 import { resolveLoot } from "../loot";
+import { noteLoot } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt, requireString } from "../validate";
 import { chestsFor } from "../view";
@@ -303,6 +304,7 @@ function give(store: Store, chest: MapChest, entry: LootEntry, c: Combatant, qty
   const what = describe(entry, entry.kind === "coins" ? 0 : got);
   takeOut(chest, entry, entry.kind === "coins" ? 0 : got);
   logSystem(store, "{who} levou {what} do {chest}.", { who: c.name, what, chest: chest.name });
+  noteLoot(store, { name: c.name, what, chest: chest.name });
 }
 
 function findEntry(store: Store, chestId: unknown, lootId: unknown): LootEntry {
@@ -347,6 +349,7 @@ function endCount(store: Store) {
       gave.push({ who: c.name, qty, ...(share.coins && { coins: share.coins }) });
       if (dice) logSystem(store, "{who} levou {what} do {chest} (d20: {dice}).", { who: c.name, what, chest: chest.name, dice });
       else logSystem(store, "{who} levou {what} do {chest}.", { who: c.name, what, chest: chest.name });
+      noteLoot(store, { name: c.name, what, chest: chest.name });
     }
     // Moedas: sai do baú se alguém recebeu (quem estava com a ficha no limite não leva; a parte dele some da disputa).
     if (entry.kind === "coins") {

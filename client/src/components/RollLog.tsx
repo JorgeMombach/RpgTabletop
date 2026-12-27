@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Box, Button, Code, Group, Loader, Paper, Stack, Text, Tooltip } from "@mantine/core";
-import type { AttackOutcome, LogEntry, RollShare, RollTerm } from "@rpg/shared";
+import { naturalD20, type AttackOutcome, type LogEntry, type RollShare, type RollTerm } from "@rpg/shared";
 import { allCombatants, rollerName } from "../format";
 import { logLabel, logText, t as tr, useLang, useT } from "../i18n";
 import { EmptyState } from "./EmptyState";
@@ -397,15 +397,6 @@ function TableBody({ e, mine }: { e: LogEntry; mine: boolean }) {
 
 /** Até quanto tempo depois da rolagem o crítico ainda brilha no log (reabrir o painel não repete). */
 const SHINE_MS = 8000;
-
-/** Valor natural do d20 que valeu, para destacar 20 e 1. */
-export function naturalD20(terms: RollTerm[]): number | null {
-  // Um d20 só que valeu: 1d20, vantagem/desvantagem ou "fica com um" (2d20kh1, Ordem Paranormal). Explodindo, não.
-  const d = terms.find((t) => t.kind === "dice" && t.faces === 20 && !t.explode && (t.keptIndex !== undefined || (t.keep ? t.keep.n === 1 : t.count === 1)));
-  if (!d || d.kind !== "dice") return null;
-  if (d.keptIndex !== undefined) return d.rolls[d.keptIndex];
-  return d.rolls.find((_, j) => !d.dropped?.includes(j)) ?? null;
-}
 
 /**
  * Etiqueta do sussurro, do ponto de vista de quem lê ("sussurro para Ana", "sussurro do mestre"…). O mestre vê

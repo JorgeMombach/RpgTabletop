@@ -1,5 +1,6 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
 import type { FloorChunks, FloorPart, FloorStroke } from "./floor";
+import type { SessionMoment } from "./recap";
 import type { ReliefChunks, ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
@@ -579,8 +580,21 @@ export interface ActionPayloads {
   "table:remove": { id: string };
   /** Mestre: rola a tabela; `public` = todos veem (a tabela lembra a escolha). */
   "table:roll": { id: string; public: boolean };
-  /** Mestre: cria (sem `id`) ou edita uma entrada do diário (Passo 14). */
-  "journal:upsert": { id?: string; title: string; tag: JournalTag; text: string; note?: string; shared?: boolean; done?: boolean; day?: number | null };
+  /**
+   * Mestre: cria (sem `id`) ou edita uma entrada do diário (Passo 14). `recapUpTo`: a entrada nova é um resumo da sessão
+   * (B-95) com os momentos até este, que saem da lista.
+   */
+  "journal:upsert": {
+    id?: string;
+    title: string;
+    tag: JournalTag;
+    text: string;
+    note?: string;
+    shared?: boolean;
+    done?: boolean;
+    day?: number | null;
+    recapUpTo?: string;
+  };
   /** Mestre: libera ou recolhe uma entrada para os jogadores. */
   "journal:share": { id: string; shared: boolean };
   "journal:remove": { id: string };
@@ -733,6 +747,8 @@ export type ClientToServerEvents = ActionEvents & {
   "session:import": (file: unknown, ack: (res: ActionResult) => void) => void;
   /** Mestre: o arquivo de `session:export` foi gravado (não cancelado); a mesa até essa alteração conta como salva. */
   "session:saved": (revision: number, ack: (res: ActionResult) => void) => void;
+  /** Mestre: o que houve desde o último resumo da sessão (B-95), para montar o rascunho do diário. */
+  "journal:recap": (ack: (res: { ok: true; moments: SessionMoment[] } | ActionFailure) => void) => void;
   /** Mestre: ver o mapa como um jogador (Passo 11); `null` volta à visão do mestre. Chega em `view:preview`. */
   "view:as": (playerId: string | null) => void;
   /** Mestre: as coleções do catálogo de monstros (Passo 12). */
@@ -931,6 +947,9 @@ export const LIMITS = {
   journalTitle: 80,
   journalText: 4000,
   journalNote: 2000,
+  /** Resumo da sessão (B-95): momentos guardados e pessoas por combate. */
+  moments: 400,
+  momentPeople: 200,
   /** Marcadores por cena (B-91) e letras do nome, do texto e da nota: vão no estado, então o texto longo fica no diário. */
   sceneMarkers: 60,
   markerName: 60,

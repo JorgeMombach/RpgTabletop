@@ -507,6 +507,14 @@ export function createApp(opts: AppOptions) {
       ack({ ok: true, details: typeof id === "string" ? catalogDetails(id) : null });
     });
 
+    // Resumo da sessão (B-95): os momentos têm o que os jogadores não viram; só o mestre recebe.
+    socket.on("journal:recap", (ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      ack({ ok: true, moments: store.game.moments });
+    });
+
     // Loot de uma tabela para o baú que o mestre está editando (Passo 13): devolve o loot; o log muda.
     socket.on("table:rollLoot", (req, ack) => {
       if (typeof ack !== "function") return;

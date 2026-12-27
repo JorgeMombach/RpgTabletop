@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { LIMITS, SPELL_LEVELS, type Combatant, type SpellLevel, type SpellSlot } from "@rpg/shared";
+import { noteHp } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { editable } from "./combatants";
@@ -42,7 +43,9 @@ export const magicHandlers: HandlerMap = {
 
   "ally:restoreAll": (store, player, payload) => {
     const c = editableAlly(store, player, payload?.id);
+    const before = c.hp;
     c.hp = c.hpMax;
+    noteHp(store, c, before);
     restoreSlots(c);
   },
 
