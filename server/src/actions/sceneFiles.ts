@@ -1,18 +1,29 @@
 import { randomUUID } from "node:crypto";
-import { APP_VERSION, emptyFog, LIMITS, SCENE_FILE_FORMAT, type Combatant, type MapEffect, type SceneContent, type SceneFile } from "@rpg/shared";
+import {
+  APP_VERSION,
+  emptyFog,
+  LIMITS,
+  SCENE_FILE_FORMAT,
+  type Combatant,
+  type KitPieces,
+  type MapEffect,
+  type SceneContent,
+  type SceneFile,
+} from "@rpg/shared";
 import { parseSceneFile } from "../session-file";
 import type { Store } from "../store";
 import { requireGm } from "./combatants";
+import { newPropId } from "./props";
 import { addScene, findScene, requireSceneRoom, storeActive } from "./scenes";
 import type { HandlerMap } from "./types";
 
 /** "Taverna" → "Taverna (2)"; "Taverna (2)" → "Taverna (3)", sempre um nome livre e dentro do limite. */
-function copyName(store: Store, name: string): string {
-  const taken = new Set(store.game.scenes.map((scene) => scene.name.toLocaleLowerCase("pt-BR")));
+export function copyName(names: string[], name: string, limit: number): string {
+  const taken = new Set(names.map((other) => other.toLocaleLowerCase("pt-BR")));
   const base = name.replace(/ \(\d+\)$/, "");
   for (let number = 2; ; number++) {
     const suffix = ` (${number})`;
-    const candidate = base.slice(0, LIMITS.sceneName - suffix.length).trimEnd() + suffix;
+    const candidate = base.slice(0, limit - suffix.length).trimEnd() + suffix;
     if (!taken.has(candidate.toLocaleLowerCase("pt-BR"))) return candidate;
   }
 }
@@ -67,11 +78,11 @@ function freshEffects(store: Store, effects: MapEffect[], newIds: ReadonlyMap<st
   });
 }
 
-/**
- * Cópia da cena como preparo (B-89): ids novos em tudo, criaturas novas em folha e nada dos jogadores. Não muda `content`.
- */
-export function freshScene(store: Store, content: SceneContent, gmId: string): SceneContent {
-  const { mobs, npcs, effects, drawings, chests, fog, ...rest } = structuredClone(content);
+const renew = <Item extends { id: string }>(items: Item[]): Item[] => items.map((item) => ({ ...item, id: randomUUID() }));
+
+/** As peças da cena como preparo (B-89): ids novos em tudo, criaturas novas em folha e nada dos jogadores. */
+export function freshPieces(store: Store, pieces: KitPieces, gmId: string): KitPieces {
+  const { mobs, npcs, effects, chests, walls, torches, props, bridges, ships, houses, stairs } = structuredClone(pieces);
   const newIds = new Map<string, string>();
   const freshSide = (list: Combatant[]) =>
     list.flatMap((mob) => {
@@ -80,27 +91,37 @@ export function freshScene(store: Store, content: SceneContent, gmId: string): S
       newIds.set(mob.id, id);
       return freshMob(store, mob, id);
     });
-  const renew = <Item extends { id: string }>(items: Item[]): Item[] => items.map((item) => ({ ...item, id: randomUUID() }));
   const [freshMobs, freshNpcs] = [freshSide(mobs), freshSide(npcs)];
   return {
-    ...rest,
     mobs: freshMobs,
     npcs: freshNpcs,
     effects: freshEffects(store, effects, newIds, gmId),
-    drawings: renew(drawings.filter((drawing) => !drawing.authorId)),
     chests: renew(chests).map(({ opened: _opened, ...chest }) => ({ ...chest, loot: renew(chest.loot) })),
-    walls: renew(rest.walls),
-    torches: renew(rest.torches),
-    markers: renew(rest.markers),
-    props: renew(rest.props),
-    bridges: renew(rest.bridges),
-    ships: renew(rest.ships),
-    houses: renew(rest.houses),
-    stairs: renew(rest.stairs),
-    currents: renew(rest.currents),
+    walls: renew(walls),
+    torches: renew(torches),
+    // Id curto, como os do `prop:add`: são centenas por cena.
+    props: props.map((prop) => ({ ...prop, id: newPropId() })),
+    bridges: renew(bridges),
+    ships: renew(ships),
+    houses: renew(houses),
+    stairs: renew(stairs),
+  };
+}
+
+/** Cópia da cena como preparo (B-89): as peças de `freshPieces`, o chão e os desenhos do mestre. Não muda `content`. */
+export function freshScene(store: Store, content: SceneContent, gmId: string): SceneContent {
+  const { drawings, fog, markers, currents, ...rest } = structuredClone(content);
+  return {
+    ...rest,
+    ...freshPieces(store, content, gmId),
+    drawings: renew(drawings.filter((drawing) => !drawing.authorId)),
+    markers: renew(markers),
+    currents: renew(currents),
     fog: { ...emptyFog(), enabled: fog.enabled, vision: fog.vision, range: fog.range },
   };
 }
+
+const sceneNames = (store: Store) => store.game.scenes.map((scene) => scene.name);
 
 /** O conteúdo de uma cena da mesa, aberta ou guardada, sem as posições do grupo. */
 function contentOf(store: Store, sceneId: unknown): { name: string; content: SceneContent } {
@@ -129,7 +150,7 @@ export const sceneFileHandlers: HandlerMap = {
     requireGm(player);
     requireSceneRoom(store);
     const { name, content } = contentOf(store, payload?.id);
-    return [addScene(store, copyName(store, name), { ...freshScene(store, content, player.id), allyPos: {} })];
+    return [addScene(store, copyName(sceneNames(store), name, LIMITS.sceneName), { ...freshScene(store, content, player.id), allyPos: {} })];
   },
 
   "scene:import": (store, player, payload) => {
@@ -140,6 +161,6 @@ export const sceneFileHandlers: HandlerMap = {
     const content = freshScene(store, scene, player.id);
     content.markers = content.markers.map(({ journalId: _journalId, ...marker }) => marker);
     const taken = store.game.scenes.some((other) => other.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"));
-    return [addScene(store, taken ? copyName(store, name) : name, { ...content, allyPos: {} })];
+    return [addScene(store, taken ? copyName(sceneNames(store), name, LIMITS.sceneName) : name, { ...content, allyPos: {} })];
   },
 };

@@ -427,6 +427,12 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "scene:remove": "apagar cena é do mestre",
     "scene:duplicate": "a IA copia por create_scene com copyOf, que leva só o mapa",
     "scene:import": "abrir arquivo é do mestre",
+    "kit:save": "a biblioteca de conjuntos é do mestre",
+    "kit:rename": "a biblioteca de conjuntos é do mestre",
+    "kit:remove": "a biblioteca de conjuntos é do mestre",
+    "kit:place": "a biblioteca de conjuntos é do mestre",
+    "kit:undo": "a biblioteca de conjuntos é do mestre",
+    "kit:import": "abrir arquivo é do mestre",
   };
   /** Famílias de ação que constroem mapa ou cena; ação nova de uma delas tem que entrar numa das listas. */
   const MAP_FAMILIES = new Set([...USED, ...Object.keys(LEFT_OUT)].map((name) => name.split(":")[0]));

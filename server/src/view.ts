@@ -33,6 +33,7 @@ import {
   type WorldPlace,
   isWorldPicture,
 } from "@rpg/shared";
+import { kitSummary } from "./actions/kits";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { disguiseSecretDoors } from "./secretDoors";
 import { currentSight } from "./sight";
@@ -308,6 +309,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     turnSeconds: game.turnSeconds,
     // Tabelas aleatórias (Passo 13): só o mestre (o conteúdo é surpresa).
     tables: gm ? game.tables : [],
+    kits: gm ? game.kits.map(kitSummary) : [],
     clock: game.clock,
     // Cenas preparadas são do mestre: os jogadores só veem a que está no mapa.
     scenes: gm

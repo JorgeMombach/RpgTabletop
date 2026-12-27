@@ -482,7 +482,7 @@ function pruneRemoved(store: Store, now = Date.now()) {
  * Maior número já usado com este nome em qualquer combatente de qualquer cena: "Zumbi 3" → 3;
  * "Zumbi" sozinho conta como 1. Sem ninguém com o nome: 0. Ignora maiúsculas.
  */
-function numberInUse(store: Store, base: string): number {
+export function numberInUse(store: Store, base: string): number {
   const { game } = store;
   const stored = game.scenes.flatMap((s) => (s.stored ? [...s.stored.mobs, ...s.stored.npcs] : []));
   const key = base.trim().toLocaleLowerCase("pt-BR");

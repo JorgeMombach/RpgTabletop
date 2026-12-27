@@ -311,6 +311,7 @@ export const mapHandlers: HandlerMap = {
     }
     if (!payload?.keepTemplates) game.templates = [];
     store.removedMobs.clear();
+    store.kitPlacements.clear();
     // Numeração dos mobs recomeça em "Goblin 1" na batalha nova.
     store.mobCounters.clear();
   },

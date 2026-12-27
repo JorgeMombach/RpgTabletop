@@ -91,6 +91,7 @@ export function createGame(): GameState {
     lootSeconds: 20,
     turnSeconds: 0,
     tables: [],
+    kits: [],
     journal: [],
     moments: [],
     clock: defaultClock(),
@@ -103,6 +104,8 @@ export class Store {
   players = new Map<string, ServerPlayer>();
   game: GameState = createGame();
   removedMobs = new Map<string, RemovedMob>();
+  /** O que cada conjunto pôs na cena aberta (B-89), pelos ids, para o *Desfazer*. */
+  kitPlacements = new Map<string, ReadonlySet<string>>();
   /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
   startedTurn: { turn: number; id: string } | null = null;
   /**

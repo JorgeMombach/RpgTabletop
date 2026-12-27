@@ -1,6 +1,6 @@
 # Biblioteca de cenas e conjuntos prontos (B-89)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapa 1 (duplicar cena e cena em arquivo) feita; faltam os conjuntos (etapas 2 e 3) e a documentação (etapa 4).
+**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (duplicar cena e cena em arquivo) e 2 (conjuntos no servidor) feitas; faltam os conjuntos no mapa (etapa 3) e a documentação (etapa 4).
 
 ## Objetivo
 
@@ -34,6 +34,10 @@ O arquivo leva as notas secretas do mestre: não é para mandar aos jogadores.
 - **Pôr:** a silhueta segue o mouse e um clique coloca; um *Desfazer* só tira tudo. Criatura em casa ocupada vai para a casa livre mais perto. Se passar de um limite da cena, nada entra.
 - **Leva:** mobs e NPCs (como na tabela acima), objetos, tochas, baús, efeitos, e parede, casa, ponte, escada ou navio que esteja inteiro no retângulo. Não leva o chão pintado: emendar terreno e relevo sobre outro chão deixa marcas, e para isso há o *Duplicar cena*.
 - **Onde moram:** na sessão, como o bestiário (nada é gravado sozinho, ADR-04), com baixar e abrir em arquivo para outra campanha.
+- **Entra tudo ou nada:** recusado com o motivo se passar de um limite, sair da moldura, cair em cima de uma parede da cena ou de outro baú, ou se o grid for de outro tipo (quadrado, hex).
+- **O que depende sai junto:** desmarcar a parede tira a arandela dela; desmarcar o mob tira o efeito que ele conjurou.
+- **Nomes:** quem já existe na cena vira o próximo número ("Goblin 1" → "Goblin 4").
+- **Desfazer** vale enquanto a cena estiver aberta e tira o que ainda estiver lá, com as invocações das criaturas do conjunto.
 - **Fora desta versão:** girar ao pôr e conjuntos prontos de fábrica.
 
 ## Servidor
@@ -41,3 +45,4 @@ O arquivo leva as notas secretas do mestre: não é para mandar aos jogadores.
 - `freshScene` (`server/src/actions/sceneFiles.ts`): a cópia limpa, usada ao duplicar, baixar e abrir.
 - Ações `scene:duplicate` e `scene:import`; evento `scene:export` (só o mestre recebe).
 - Arquivo (`shared/src/sceneFile.ts`): `{ app, kind: "scene", format: 1, appVersion, savedAt, name, scene }`. Mob cujo modelo não existe no bestiário de quem abre perde só a ligação com ele.
+- Conjuntos: regras das peças em `shared/src/sceneKit.ts` (`kitPiecesIn` diz o que entra, `kitPiecesAt` leva para outro lugar; servem também à lista e à silhueta da etapa 3), ações `kit:save`, `kit:rename`, `kit:remove`, `kit:place`, `kit:undo` e `kit:import` em `server/src/actions/kits.ts` e evento `kit:export`. O estado do mestre leva só o resumo de cada conjunto; as peças vêm pelo `kit:export`. Até 40 por sessão.

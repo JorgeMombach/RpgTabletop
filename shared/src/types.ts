@@ -1,4 +1,5 @@
 // Modelo de dados compartilhado entre servidor e cliente (ver SPEC.md §4).
+import type { KitSummary, SceneKit } from "./sceneKit";
 import type { Area } from "./events";
 import type { FogState } from "./fog";
 import type { Bridge } from "./bridge";
@@ -1153,6 +1154,8 @@ export interface GameState {
   turnSeconds: number;
   /** Tabelas aleatórias do mestre (Passo 13): da campanha, não da cena. */
   tables: RollTable[];
+  /** Conjuntos prontos do mestre (B-89): da campanha, não da cena. */
+  kits: SceneKit[];
   /** Calendário e hora do jogo (Passo 15): sempre existe e manda na luz de todas as cenas (B-32, relógio único). */
   clock: GameClock;
   /** Diário da campanha (Passo 14): não vai no `state:full`, segue em evento próprio (`journal`), filtrado por jogador. */
@@ -1369,6 +1372,8 @@ export interface ClientState {
   turnSeconds: number;
   /** Tabelas aleatórias (Passo 13): só o mestre recebe; jogador recebe lista vazia. */
   tables: RollTable[];
+  /** Conjuntos prontos (B-89), sem as peças: só o mestre recebe; jogador recebe lista vazia. */
+  kits: KitSummary[];
   /** Hora do jogo (Passo 15): todos recebem (a luz do mapa já a mostra); o topo só exibe com `shown`. */
   clock: GameClock;
   /** Som da mesa (E25): o mesmo para todos. */

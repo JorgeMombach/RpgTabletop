@@ -41,12 +41,18 @@ function targetsOf(store: Store, player: ServerPlayer, raw: unknown): Combatant[
   return idsOf(raw).map((id) => editable(store, player, id));
 }
 
+/** Quem procura lugar: `placed` tem um lugar próprio na formação; os outros escolhem depois, perto de `pos`. */
+interface SpotSeeker {
+  member: Combatant;
+  pos: GridPos;
+  placed: boolean;
+}
+
 /**
- * Onde cada um do grupo fica quando o líder vai para `destination`: primeiro quem cabe no próprio lugar da formação;
- * depois o resto (ocupado, fora da moldura ou fora do mapa) na casa livre mais perto dele. Só ocupa casa quem está
- * fora do grupo e conta para quem pediu.
+ * Um lugar para cada um, na ordem da lista: primeiro quem cabe no próprio; depois o resto (ocupado, fora da moldura ou
+ * fora do mapa) na casa livre mais perto dele. `others` são os que ocupam casa.
  */
-function formationSpots(store: Store, player: ServerPlayer, members: Combatant[], leader: Combatant, destination: GridPos): Map<Combatant, GridPos> {
+export function settleSpots(store: Store, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
   const { map } = store.game.battle;
   const geometry = geometryOf(map.grid);
   const limit = LIMITS.gridCoord;
@@ -54,12 +60,7 @@ function formationSpots(store: Store, player: ServerPlayer, members: Combatant[]
     ? { minCol: 0, maxCol: map.frame.cols - 1, minRow: 0, maxRow: map.frame.rows - 1 }
     : { minCol: -limit, maxCol: limit, minRow: -limit, maxRow: limit };
 
-  const inGroup = new Set(members.map((member) => member.id));
-  const counts = occupantsSeenBy(store, player);
-  const occupied = occupiedCells(
-    allCombatants(store).filter((other) => !inGroup.has(other.id) && counts(other)),
-    map.grid,
-  );
+  const occupied = occupiedCells(others, map.grid);
   const keyOf = (cell: GridPos) => `${cell.col},${cell.row}`;
   const taken = new Set(occupied.map(keyOf));
 
@@ -80,34 +81,46 @@ function formationSpots(store: Store, player: ServerPlayer, members: Combatant[]
       taken.add(keyOf(cell));
     }
   };
-  /** O lugar na formação; sem posição de saída (dele ou do líder), o destino. */
-  const wanted = (member: Combatant) => {
-    if (member === leader) return destination;
-    if (member.pos && leader.pos) return translatedCell(member.pos, leader.pos, destination, map.grid);
-    return geometry.centeredOn(destination, member.size);
-  };
 
-  const others = members.filter((member) => member !== leader);
-  // Quem estava fora do mapa escolhe por último, para não tomar o lugar de quem já tinha um na formação.
-  const queue = [leader, ...others.filter((member) => member.pos), ...others.filter((member) => !member.pos)];
-  const displaced = queue.filter((member) => {
-    if (member !== leader && !(member.pos && leader.pos)) return true;
-    const pos = wanted(member);
-    if (!fits(member, pos)) return true;
+  const displaced = seekers.filter(({ member, pos, placed }) => {
+    if (!placed || !fits(member, pos)) return true;
     settle(member, pos);
     return false;
   });
 
   const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-  for (const member of displaced) {
-    const target = wanted(member);
+  for (const { member, pos } of displaced) {
     // A busca é em anéis e tem raio: um destino longe da moldura começa na borda dela.
-    const start = { col: clamp(target.col, bounds.minCol, bounds.maxCol), row: clamp(target.row, bounds.minRow, bounds.maxRow) };
-    const spot = freeSpotNear(start, occupied, member.size, map.grid, undefined, (pos) => inside(member, pos));
+    const start = { col: clamp(pos.col, bounds.minCol, bounds.maxCol), row: clamp(pos.row, bounds.minRow, bounds.maxRow) };
+    const spot = freeSpotNear(start, occupied, member.size, map.grid, undefined, (candidate) => inside(member, candidate));
     if (!fits(member, spot)) fail("Não há lugar livre para o grupo.");
     settle(member, spot);
   }
   return spots;
+}
+
+/**
+ * Onde cada um do grupo fica quando o líder vai para `destination`. Só ocupa casa quem está fora do grupo e conta para
+ * quem pediu.
+ */
+function formationSpots(store: Store, player: ServerPlayer, members: Combatant[], leader: Combatant, destination: GridPos): Map<Combatant, GridPos> {
+  const { grid } = store.game.battle.map;
+  const inGroup = new Set(members.map((member) => member.id));
+  const counts = occupantsSeenBy(store, player);
+  const seekerOf = (member: Combatant): SpotSeeker => {
+    if (member === leader) return { member, pos: destination, placed: true };
+    if (member.pos && leader.pos) return { member, pos: translatedCell(member.pos, leader.pos, destination, grid), placed: true };
+    // Sem posição de saída (dele ou do líder), o destino.
+    return { member, pos: geometryOf(grid).centeredOn(destination, member.size), placed: false };
+  };
+  const others = members.filter((member) => member !== leader);
+  // Quem estava fora do mapa escolhe por último, para não tomar o lugar de quem já tinha um na formação.
+  const queue = [leader, ...others.filter((member) => member.pos), ...others.filter((member) => !member.pos)];
+  return settleSpots(
+    store,
+    allCombatants(store).filter((other) => !inGroup.has(other.id) && counts(other)),
+    queue.map(seekerOf),
+  );
 }
 
 /**

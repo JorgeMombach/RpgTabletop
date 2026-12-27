@@ -312,7 +312,7 @@ function findEntry(store: Store, chestId: unknown, lootId: unknown): LootEntry {
 }
 
 /** Baú apagado ou mudado: a disputa dele acaba sem entregar nada, e o resultado antigo sai. */
-function cancelCount(store: Store, chestId: string) {
+export function cancelCount(store: Store, chestId: string) {
   if (store.lootCount?.chestId === chestId) store.lootCount = null;
   if (store.lootResults?.chestId === chestId) store.lootResults = null;
 }

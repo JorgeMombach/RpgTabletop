@@ -210,8 +210,9 @@ export const sceneHandlers: HandlerMap = {
     markRelief(store, "all");
     markFloors(store, "all");
     for (const a of game.allies) a.pos = allyPos[a.id] ?? null;
-    // O "Desfazer" de remoção é da cena que saiu.
+    // O "Desfazer" de remoção e de conjunto é da cena que saiu.
     store.removedMobs.clear();
+    store.kitPlacements.clear();
     // Relógio único (B-32): a cena que abre fica com a hora do jogo.
     syncLight(store);
   },

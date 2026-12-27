@@ -328,7 +328,17 @@ const MAP_STATE_KEYS = [
   "pause",
   "host",
 ] as const satisfies readonly (keyof ClientState)[];
-const MAP_STATE_IGNORED = ["log", "scenes", "tables", "clock", "sound", "unsaved", "soundLibrary", "worlds"] as const satisfies readonly (keyof ClientState)[];
+const MAP_STATE_IGNORED = [
+  "log",
+  "scenes",
+  "tables",
+  "kits",
+  "clock",
+  "sound",
+  "unsaved",
+  "soundLibrary",
+  "worlds",
+] as const satisfies readonly (keyof ClientState)[];
 const MAP_BATTLE_KEYS = [
   "map",
   "mobs",

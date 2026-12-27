@@ -28,6 +28,7 @@ import { applyAction, failure } from "./actions/apply";
 import { hostInfo, isLoopback, roleOf, type RoleRules } from "./net";
 import { isTableOrigin, usesLocalAddress } from "./origin";
 import { exportSession, importSession } from "./session-file";
+import { exportKit } from "./actions/kits";
 import { exportScene } from "./actions/sceneFiles";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
@@ -522,6 +523,18 @@ export function createApp(opts: AppOptions) {
       if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
       try {
         ack({ ok: true, file: exportScene(store, player.id, sceneId) });
+      } catch (err) {
+        if (err instanceof ActionError) return ack(failure(err));
+        throw err;
+      }
+    });
+
+    socket.on("kit:export", (kitId, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      try {
+        ack({ ok: true, file: exportKit(store, kitId) });
       } catch (err) {
         if (err instanceof ActionError) return ack(failure(err));
         throw err;

@@ -2,6 +2,7 @@
 import type { FloorChunks, FloorPart, FloorStroke } from "./floor";
 import type { SessionMoment } from "./recap";
 import type { SceneFile } from "./sceneFile";
+import type { KitArea, KitFile } from "./sceneKit";
 import type { ReliefChunks, ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
@@ -673,6 +674,19 @@ export interface ActionPayloads {
   "scene:duplicate": { id: string };
   /** Mestre: cena nova a partir do arquivo de `scene:export` (validado inteiro antes); não troca para ela. */
   "scene:import": { file: unknown };
+  /**
+   * Mestre: guarda como conjunto (B-89) o que está na área, menos os ids de `without` e o que depende deles
+   * (`kitPiecesIn`). Devolve o id do conjunto.
+   */
+  "kit:save": { name: string; area: KitArea; without?: string[] };
+  "kit:rename": { id: string; name: string };
+  "kit:remove": { id: string };
+  /** Mestre: põe o conjunto na cena aberta, com a casa do meio em `at`: tudo ou nada. Devolve o id para o `kit:undo`. */
+  "kit:place": { id: string; at: GridPos };
+  /** Mestre: tira da cena o que veio nessa vez do conjunto. */
+  "kit:undo": { placementId: string };
+  /** Mestre: conjunto novo a partir do arquivo de `kit:export` (validado inteiro antes). */
+  "kit:import": { file: unknown };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -754,6 +768,8 @@ export type ClientToServerEvents = ActionEvents & {
   "session:saved": (revision: number, ack: (res: ActionResult) => void) => void;
   /** Mestre: uma cena em formato de arquivo (B-89), com as notas dele. */
   "scene:export": (sceneId: string, ack: (res: { ok: true; file: SceneFile } | ActionFailure) => void) => void;
+  /** Mestre: um conjunto em formato de arquivo (B-89): para baixar e para a silhueta ao pôr. */
+  "kit:export": (kitId: string, ack: (res: { ok: true; file: KitFile } | ActionFailure) => void) => void;
   /** Mestre: o que houve desde o último resumo da sessão (B-95), para montar o rascunho do diário. */
   "journal:recap": (ack: (res: { ok: true; moments: SessionMoment[] } | ActionFailure) => void) => void;
   /** Mestre: ver o mapa como um jogador (Passo 11); `null` volta à visão do mestre. Chega em `view:preview`. */
@@ -897,6 +913,11 @@ export const LIMITS = {
   wallEraserRadius: { min: 0.05, max: 3 },
   /** Cenas na sessão e tamanho do nome. */
   scenes: 20,
+  /** Mobs por cena (e NPCs, à parte). */
+  sceneCreatures: 500,
+  /** Conjuntos guardados na sessão (B-89) e tamanho do nome. */
+  kits: 40,
+  kitName: 40,
   sceneName: 40,
   /** Fases de chefe depois da primeira. */
   phases: 5,

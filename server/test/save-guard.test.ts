@@ -57,6 +57,8 @@ import type {
   TableLoot,
   GameClock,
   JournalEntry,
+  KitPieces,
+  SceneKit,
   FallMoment,
   FightMoment,
   FightPerson,
@@ -463,6 +465,10 @@ function fullGame(playerId: string, gmId: string): GameState {
     floors: { "-1,2": encodeLayer(new Uint8Array(1024).fill(6)) },
     allyPos: { thorin: { col: 3, row: 3 } },
   };
+  // Num conjunto, quem conjura é um mob dele: os aliados não vão.
+  const kitEffect: Required<MapEffect> = { ...effect, casterId: "lich", followId: "lich", revertTo: { ...effect.revertTo, casterId: "lich" } };
+  const { mobs, npcs, props, torches, chests, walls, houses, bridges, stairs, ships } = structuredClone(battle);
+  const kitPieces: Required<KitPieces> = { mobs, npcs, props, torches, chests, walls, houses, bridges, stairs, ships, effects: [kitEffect] };
   const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta, ai: true }];
   const game: Required<GameState> = {
     templates: [template],
@@ -550,6 +556,16 @@ function fullGame(playerId: string, gmId: string): GameState {
     sharedWorldId: "mundo-2",
     lootSeconds: 45,
     turnSeconds: 90,
+    kits: [
+      {
+        id: "kit-1",
+        name: "Acampamento",
+        grid: "hexCols",
+        anchor: { col: 4, row: 5 },
+        // as peças da cena cheia: o que faltar no arquivo aparece aqui também
+        pieces: kitPieces,
+      } satisfies Required<SceneKit>,
+    ],
     tables: [
       { id: "tab-encontro", name: "Encontro", kind: "text", rows: [{ weight: 3, text: "2d4 goblins e [Nomes]" }], public: true } satisfies Required<RollTable>,
       {

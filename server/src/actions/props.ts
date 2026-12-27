@@ -9,7 +9,7 @@ import type { HandlerMap } from "./types";
  * Id curto (8 caracteres): o estado vai inteiro a cada ação, e com centenas de objetos o UUID era quase metade do
  * peso. Até 800 por cena, repetir é desprezível.
  */
-const newId = () => randomBytes(6).toString("base64url");
+export const newPropId = () => randomBytes(6).toString("base64url");
 
 /** Ponto em casas, em centésimos (como as tochas). */
 function coord(raw: unknown): number {
@@ -47,7 +47,7 @@ export function parseProp(raw: unknown): Omit<MapProp, "id"> {
 }
 
 /** Objeto não fica em cima de parede (portas e janelas não contam): metade do pé, a partir do centro. */
-function requireOffWall(prop: Pick<MapProp, "kind" | "col" | "row" | "size">, walls: Wall[]) {
+export function requireOffWall(prop: Pick<MapProp, "kind" | "col" | "row" | "size">, walls: Wall[]) {
   if (touchesWall({ x: prop.col, y: prop.row }, propClearance(prop.kind, prop.size), walls)) fail("Aí tem uma parede.");
 }
 
@@ -59,7 +59,7 @@ export const propHandlers: HandlerMap = {
   "prop:add": (store, player, payload) => {
     requireGm(player);
     const { battle } = store.game;
-    const prop: MapProp = { id: newId(), ...parseProp(payload) };
+    const prop: MapProp = { id: newPropId(), ...parseProp(payload) };
     requirePointsInFrame(store, [{ x: prop.col, y: prop.row }]);
     requireOffWall(prop, battle.walls);
     if (battle.props.length >= LIMITS.props) fail("Limite de {n} objetos no mapa.", { n: LIMITS.props });
@@ -73,7 +73,7 @@ export const propHandlers: HandlerMap = {
     const items = payload?.items;
     if (!Array.isArray(items) || items.length === 0 || items.length > LIMITS.props) fail("Objeto inválido.");
     // Confere todos antes de pôr algum.
-    const added: MapProp[] = items.map((it) => ({ id: newId(), ...parseProp(it) }));
+    const added: MapProp[] = items.map((it) => ({ id: newPropId(), ...parseProp(it) }));
     requirePointsInFrame(
       store,
       added.map((prop) => ({ x: prop.col, y: prop.row })),

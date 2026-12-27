@@ -9,6 +9,7 @@ import {
   LIMITS,
   SESSION_FILE_APP,
   SESSION_FILE_FORMAT,
+  KIT_FILE_FORMAT,
   SCENE_FILE_FORMAT,
   SHEET_FILE_FORMAT,
   characterSheet,
@@ -34,7 +35,9 @@ import {
   type GridPos,
   type MapEffect,
   type Scene,
+  type KitPieces,
   type SceneContent,
+  type SceneKit,
   type MobTemplate,
   type OutsideRolls,
   type Role,
@@ -674,6 +677,8 @@ export function parseSession(raw: unknown): ParsedSession {
     lootSeconds: g.lootSeconds === undefined ? 20 : int(g.lootSeconds, "tempo do loot", LIMITS.lootSeconds.min, LIMITS.lootSeconds.max),
     // Arquivos anteriores às tabelas aleatórias (Passo 13): nenhuma.
     tables: rollTables(g.tables ?? []),
+    // Arquivos anteriores aos conjuntos prontos (2.24): nenhum.
+    kits: sceneKits(g.kits ?? []),
     // Hora do jogo (Passo 15). Arquivo sem ela (antigo, ou de quando era desligável): dia 1, na hora da cena ativa, sem
     // aparecer no topo. Com ela, a hora do jogo manda na luz (relógio único, B-32), mesmo que a cena guarde outra.
     clock: parseClock(g.clock) ?? { day: 1, minutes: active.weather.minutes, shown: false },
@@ -689,14 +694,48 @@ export function parseSession(raw: unknown): ParsedSession {
   return { players, mobCounters, game };
 }
 
+/** Conjuntos prontos (B-89); ids e nomes não se repetem. */
+function sceneKits(raw: unknown): SceneKit[] {
+  const kits = list(raw, "conjuntos", LIMITS.kits).map((rawKit): SceneKit => {
+    const kit = obj(rawKit, "conjunto");
+    return { id: requireString(kit.id, "Conjunto"), ...sceneKit(kit) };
+  });
+  const repeated = (values: string[]) => new Set(values).size !== values.length;
+  if (repeated(kits.map(({ id }) => id)) || repeated(kits.map(({ name }) => name.toLocaleLowerCase("pt-BR"))))
+    fail("Arquivo inválido: {what}.", { what: "conjuntos" });
+  return kits;
+}
+
+function sceneKit(kit: Obj): Omit<SceneKit, "id"> {
+  return {
+    name: text(kit.name, "conjunto", LIMITS.kitName).trim() || fail("Dê um nome ao conjunto."),
+    grid: gridKindOf(kit.grid) ?? "square",
+    anchor: pos(kit.anchor) ?? fail("Posição inválida."),
+    pieces: scenePieces(obj(kit.pieces, "conjunto"), []),
+  };
+}
+
+/** Lê e valida um arquivo de conjunto (B-89) inteiro, com as regras do arquivo de sessão. */
+export function parseKitFile(raw: unknown): Omit<SceneKit, "id"> {
+  const file = obj(raw, "não é um objeto JSON");
+  if (file.app !== SESSION_FILE_APP || file.kind !== "kit") fail("Este arquivo não é um conjunto do Jamal's Tabletop.");
+  requireKnownFormat(file, KIT_FILE_FORMAT);
+  return sceneKit(file);
+}
+
+/** Recusa o arquivo salvo por uma versão mais nova do app. */
+function requireKnownFormat(file: Obj, known: number) {
+  const format = int(file.format, "versão do formato", 1, Number.MAX_SAFE_INTEGER);
+  if (format > known) {
+    fail("Este arquivo foi salvo por uma versão mais nova do app (formato {format}). Atualize o Jamal's Tabletop para abrir.", { format: String(format) });
+  }
+}
+
 /** Lê e valida um arquivo de cena (B-89) inteiro, com as regras das cenas do arquivo de sessão. */
 export function parseSceneFile(raw: unknown): { name: string; scene: SceneContent } {
   const file = obj(raw, "não é um objeto JSON");
   if (file.app !== SESSION_FILE_APP || file.kind !== "scene") fail("Este arquivo não é uma cena do Jamal's Tabletop.");
-  const format = int(file.format, "versão do formato", 1, Number.MAX_SAFE_INTEGER);
-  if (format > SCENE_FILE_FORMAT) {
-    fail("Este arquivo foi salvo por uma versão mais nova do app (formato {format}). Atualize o Jamal's Tabletop para abrir.", { format: String(format) });
-  }
+  requireKnownFormat(file, SCENE_FILE_FORMAT);
   const name = text(file.name, "cena", LIMITS.sceneName).trim() || fail("Arquivo inválido: cena sem nome.");
   return { name, scene: sceneContent(obj(file.scene, "cena"), []) };
 }
@@ -707,11 +746,10 @@ function sharedWorld(raw: unknown, worlds: WorldMap[]): string | null {
   return worlds.find((world) => world.id === raw)?.id ?? fail("Mundo inválido.");
 }
 
-/** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
-function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
-  const m = obj(b.map, "mapa");
-  const mobs = list(b.mobs, "mobs", 500).map((c) => combatant(c, "mob"));
-  const npcs = list(b.npcs ?? [], "NPCs", 500).map((c) => combatant(c, "npc"));
+/** As peças de uma cena ou de um conjunto (B-89), validadas: criaturas, efeitos, objetos e construções. */
+function scenePieces(b: Obj, allies: Combatant[]): KitPieces {
+  const mobs = list(b.mobs, "mobs", LIMITS.sceneCreatures).map((c) => combatant(c, "mob"));
+  const npcs = list(b.npcs ?? [], "NPCs", LIMITS.sceneCreatures).map((c) => combatant(c, "npc"));
   const all = [...allies, ...mobs, ...npcs];
   const ids = new Set(all.map((c) => c.id));
   if (ids.size !== all.length) fail("Arquivo inválido: combatentes repetidos.");
@@ -721,6 +759,34 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     const by = all.find((o) => o.id === c.summonerId);
     if (!by || by.type !== c.type || by.summonerId) fail("Arquivo inválido: invocado sem invocador.");
   }
+  return {
+    mobs,
+    npcs,
+    effects: list(b.effects ?? [], "efeitos", LIMITS.effects).map((e) => effect(e, ids)),
+    // Arquivos anteriores à 2.8 não têm paredes.
+    walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
+    // Arquivos de antes das tochas fixas: nenhuma.
+    torches: list(b.torches ?? [], "tochas", LIMITS.mapTorches).map((t) => ({ id: requireString(obj(t, "tocha").id, "Tocha"), ...parseMapTorch(t) })),
+    // Arquivos de antes dos baús (2.12): nenhum.
+    chests: list(b.chests ?? [], "baús", LIMITS.chests).map(parseChest),
+    // Objetos do cenário (2.13); arquivos anteriores não têm.
+    props: list(b.props ?? [], "objetos", LIMITS.props).map((p) => ({ id: requireString(obj(p, "objeto").id, "Objeto"), ...parseProp(p) })),
+    // Pontes (docs/design/pontes.md); arquivos anteriores não têm.
+    bridges: list(b.bridges ?? [], "pontes", LIMITS.bridges).map((bridge) => ({ id: requireString(obj(bridge, "ponte").id, "Ponte"), ...parseBridge(bridge) })),
+    // Navios (docs/design/navio.md); arquivos anteriores não têm.
+    ships: list(b.ships ?? [], "navios", LIMITS.ships).map((ship) => ({ id: requireString(obj(ship, "navio").id, "Navio"), ...parseShip(ship) })),
+    houses: list(b.houses ?? [], "casas de telhado", LIMITS.houses).map((house) => ({
+      id: requireString(obj(house, "casa de telhado").id, "Casa de telhado"),
+      ...parseHouse(house),
+    })),
+    // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
+    stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
+  };
+}
+
+/** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
+function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
+  const m = obj(b.map, "mapa");
   const rotation = int(m.rotation ?? 0, "rotação do mapa", 0, 270);
   // Arquivos anteriores ao grid hex não têm (quadrado).
   const grid = m.grid !== undefined ? gridKindOf(m.grid) : undefined;
@@ -745,10 +811,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
       // Arquivos anteriores à moldura não têm (sem moldura).
       ...(m.frame !== undefined && { frame: frameOf(m.frame) }),
     },
-    mobs,
-    npcs,
-    effects: list(b.effects ?? [], "efeitos", LIMITS.effects).map((e) => effect(e, ids)),
-    // Arquivos anteriores à 2.8 não têm desenhos nem paredes.
+    ...scenePieces(b, allies),
+    // Arquivos anteriores à 2.8 não têm desenhos.
     drawings: list(b.drawings ?? [], "desenhos", LIMITS.drawings).map((d) => {
       const raw = obj(d, "desenho");
       // Seta de jogador: guarda de quem é (religado ao carregar, como os donos).
@@ -758,25 +822,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
         ...(raw.authorId !== undefined && { authorId: requireString(raw.authorId, "Desenho") }),
       };
     }),
-    walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
-    // Arquivos de antes das tochas fixas: nenhuma.
-    torches: list(b.torches ?? [], "tochas", LIMITS.mapTorches).map((t) => ({ id: requireString(obj(t, "tocha").id, "Tocha"), ...parseMapTorch(t) })),
     // Arquivos de antes dos marcadores (2.24): nenhum.
     markers: list(b.markers ?? [], "marcadores", LIMITS.sceneMarkers).map(parseSceneMarker),
-    // Arquivos de antes dos baús (2.12): nenhum.
-    chests: list(b.chests ?? [], "baús", LIMITS.chests).map(parseChest),
-    // Objetos do cenário (2.13); arquivos anteriores não têm.
-    props: list(b.props ?? [], "objetos", LIMITS.props).map((p) => ({ id: requireString(obj(p, "objeto").id, "Objeto"), ...parseProp(p) })),
-    // Pontes (docs/design/pontes.md); arquivos anteriores não têm.
-    bridges: list(b.bridges ?? [], "pontes", LIMITS.bridges).map((bridge) => ({ id: requireString(obj(bridge, "ponte").id, "Ponte"), ...parseBridge(bridge) })),
-    // Navios (docs/design/navio.md); arquivos anteriores não têm.
-    ships: list(b.ships ?? [], "navios", LIMITS.ships).map((ship) => ({ id: requireString(obj(ship, "navio").id, "Navio"), ...parseShip(ship) })),
-    houses: list(b.houses ?? [], "casas de telhado", LIMITS.houses).map((house) => ({
-      id: requireString(obj(house, "casa de telhado").id, "Casa de telhado"),
-      ...parseHouse(house),
-    })),
-    // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
-    stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
     // Correnteza da água; arquivos anteriores não têm.
     currents: list(b.currents ?? [], "correntezas", LIMITS.currents).map((c) => ({
       id: requireString(obj(c, "correnteza").id, "Correnteza"),
@@ -894,6 +941,7 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   store.lootResults = null;
   store.mobCounters = parsed.mobCounters;
   store.removedMobs.clear();
+  store.kitPlacements.clear();
   store.startedTurn = null;
   store.rewound = [];
   store.sheetUndo.clear();
