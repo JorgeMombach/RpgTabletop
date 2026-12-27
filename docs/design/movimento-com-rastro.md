@@ -1,6 +1,6 @@
 # Arraste com rastro e contador de movimento
 
-Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
+Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda; fase 2 (página de teste) espera o dono escolher a aparência.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
 
 ## Por quê
 
@@ -61,6 +61,16 @@ Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-1
 3. **Clicar no token e na casa.** Um clique errado move o token, e ainda faltaria decidir por onde ele anda.
 
 Em 2026-12-14 (B-29) o dono recusou um rastro de poeira e um contorno na casa de destino, por ruído. Este rastro tem função, mas o desenho precisa ser discreto: por isso a página de teste antes.
+
+## Página de teste
+
+[rastro-teste.html](rastro-teste.html) (`npm run paginas`), de 2026-12-26. Usa o cálculo do app (`shared/src/moveTrail.ts`); o desenho está em [rastro-desenho.ts](rastro-desenho.ts), para passar ao app. Aparências:
+
+1. **Casas:** cada casa tingida na cor do token.
+2. **Linha:** traço pelo meio das casas, com um ponto em cada uma.
+3. **Pegadas:** dois passos por casa.
+
+O trecho dentro de um efeito com dano fica **vermelho**, não da cor do efeito: verde na nuvem verde sumia. Em *Casas* e *Linha* ganha também um X, porque o token pode ser vermelho.
 
 ## Fases
 

@@ -3,11 +3,14 @@
 // e `client/public/objetos/` (detalhe dos objetos: madeira_escura_cor.jpg…);
 // os ponteiros do mapa (rect.svg…) vêm de `client/public/cursors/`.
 // e as letras do app (Alegreya Sans e Cinzel), de `node_modules/@fontsource/`.
+// `<página>.js` que não existe, mas tem um `<página>.ts` ao lado, é compilado na hora (nada é gravado).
 // Só no computador (127.0.0.1); a página nova aprovada fica em `docs/design/` junto do documento do assunto.
+import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const FOLDERS = [
@@ -44,6 +47,15 @@ async function find(name) {
   return null;
 }
 
+/** O `.ts` da página, com o que ela importa do app, num arquivo só; `null` se não há esse `.ts` em `docs/design/`. */
+async function compile(name) {
+  if (!name.endsWith(".js")) return null;
+  const source = join(FOLDERS[0], normalize(name.replace(/\.js$/, ".ts")));
+  if (!source.startsWith(FOLDERS[0]) || !existsSync(source)) return null;
+  const { outputFiles } = await build({ entryPoints: [source], bundle: true, write: false, format: "iife", target: "es2022", logLevel: "error" });
+  return outputFiles[0].contents;
+}
+
 /** A lista das páginas de teste (a raiz do servidor). */
 async function index() {
   const pages = (await readdir(FOLDERS[0])).filter((name) => name.endsWith(".html")).sort();
@@ -54,7 +66,7 @@ async function index() {
 createServer(async (request, response) => {
   const name = decodeURIComponent((request.url ?? "/").split("?")[0]).replace(/^\/+/, "");
   if (!name) return response.writeHead(200, { "Content-Type": TYPES[".html"] }).end(await index());
-  const data = await find(name);
+  const data = (await find(name)) ?? (await compile(name).catch(() => null));
   if (!data) return response.writeHead(404).end();
   response.writeHead(200, { "Content-Type": TYPES[extname(name)] ?? "application/octet-stream" }).end(data);
 }).listen(PORT, "127.0.0.1", () => console.log(`Páginas de teste: http://127.0.0.1:${PORT}/`));
