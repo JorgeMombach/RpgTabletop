@@ -6,6 +6,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Corrigido
+
+- Busca de ações (Ctrl+K) com duas barras de rolagem: fica só a da lista.
+- Título e botão de fechar do *Diário da campanha* encostados na borda da janela.
+
 ## [2.22.0] - 2026-12-26
 
 ### Adicionado
