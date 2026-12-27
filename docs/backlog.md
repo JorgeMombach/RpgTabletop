@@ -42,17 +42,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos:** nenhum; o dono segue testando.
 
-### B-86 — Combate em lote: seleção múltipla de tokens (M/G) · em andamento (`feat/ajustes-2.24`), desenho esperando o dono
+### B-86 — Combate em lote: seleção múltipla de tokens (G) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** hoje só dá para selecionar um token (`selectedId`), e o mestre repete o mesmo gesto em cada goblin. O dono escolheu o combate em lote para começar a 2.24.
 - **Pronto quando:** o mestre escolhe vários tokens no mapa e, de uma vez, move o grupo, dá dano ou cura, põe e tira condição, oculta e revela, tira do mapa e remove; o jogador faz o mesmo só com os próprios aliados.
 - **Testes:** unitário (tudo ou nada; permissão por alvo; grupo que não cabe; *Desfazer*); em tela (mestre e jogador); desempenho ao arrastar o grupo.
 - **Onde mexer:** desenho em [design/selecao-multipla.md](design/selecao-multipla.md); `client/src/store.ts`, `client/src/map/BattleMap.tsx`, `TokenMenu.tsx`, `server/src/actions/`; skills `acao-nova` e `interface`.
-- **Notas:** —
+- **Notas:** 2026-12-27: desenho aprovado pelo dono, em 5 fases; a fase 1 (servidor) começa depois da fase 1 do B-87, porque as duas mexem no contrato e nas traduções.
 
 ### B-87 — Combate em lote: dano em área pelo log (M) · em andamento (`feat/ajustes-2.24`)
 - **Por quê (brainstorm com o dono, 2026-12-27):** a bola de fogo em vários alvos. O *Aplicar* do dano pelo log já existe desde o B-84, mas só com o total inteiro e um clique por alvo.
 - **Fase 1:** em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*; e *Aplicar em todos* nos que ainda faltam. A mesa decide quem passou no teste (ADR-06). Cura continua só com o total, também com *Aplicar em todos*.
-- **Fase 2 (falta decisão do dono):** mirar uma área não gera alvos na linha do log, então não há o que aplicar; quem está dentro passaria a ser alvo. Decidir se entram todos (aliados também) e o que fazer acima do limite de 8 (`LIMITS.attackTargets`).
+- **Fase 2 (decidida em 2026-12-27):** mirar uma área não gera alvos na linha do log, então não há o que aplicar. Ao rolar o dano, todos os que estão dentro viram alvos, aliados também, até 30; a mira token a token continua em 8 (`LIMITS.attackTargets`). Desenho em [design/selecao-multipla.md](design/selecao-multipla.md).
 - **Pronto quando:** um dano em 8 alvos se resolve sem digitar número nenhum, cada alvo recebe uma vez só e ninguém mexe em quem não pode editar.
 - **Testes:** `server/test/heal.test.ts` ou arquivo próprio (metade, nada, todos, tudo ou nada, permissão, secreta, filtro do jogador); em tela com 1 e com 8 alvos, na coluna estreita.
 - **Onde mexer:** `server/src/actions/dice.ts` (`roll:apply`), `server/src/view.ts`, `shared/src/events.ts` e `types.ts`, `client/src/components/RollLog.tsx`; [design/cura.md](design/cura.md).
