@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.23.0] - 2026-12-27
+
 ### Adicionado
 
 - Arraste com rastro: ao arrastar um token, um fio de bronze mostra as casas por onde ele passou, e fica vermelho dentro de efeito com dano. Voltar por cima do rastro apaga o trecho. **Ctrl** ao soltar põe o token direto na casa, sem caminho.
@@ -817,7 +819,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...HEAD
+[2.23.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.19.0...v2.20.0

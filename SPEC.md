@@ -785,11 +785,12 @@ Itens no histórico em [docs/historico/backlog-2.22.md](docs/historico/backlog-2
 - **Celular (B-62):** fora da aba *Mapa*, o mapa não desenha; no telefone, camadas do Konva a no máximo 2 × e *Automática* com teto de 70%. Falta o dono conferir o calor no iPhone.
 - **Adiado:** menus mais simples (B-71) para a 2.23, com exemplos do dono.
 
-### 2.23.0 — Arraste com rastro e contador de movimento (branch `fix/movimento-e-layout`)
-Roteiro de teste, para depois do lançamento, em [docs/testes/2.23.md](docs/testes/2.23.md).
+### 2.23.0 — Arraste com rastro, ruas à mão e moldura no começo da cena (branch `fix/movimento-e-layout`)
+Itens no histórico em [docs/historico/backlog-2.23.md](docs/historico/backlog-2.23.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.23.md](docs/testes/2.23.md).
 - **Arraste com rastro (B-85, [docs/design/movimento-com-rastro.md](docs/design/movimento-com-rastro.md)):** o caminho é o que a mão fez, mostrado num fio de bronze; voltar por cima apaga. `token:move` leva as casas do caminho e o servidor confere que ele começa no token, termina no destino e passa só por casas vizinhas. Ctrl ao soltar põe o token direto, sem caminho.
 - **Dano ao atravessar:** em combate, passar por dentro de um efeito com dano avisa, mesmo parando do outro lado. Continua sendo só aviso (ADR-06).
 - **Contador:** quanto o token andou na vez (`walked`, em casas), por arraste ou setas, sem limite e com *Zerar*. Vai no arquivo de sessão.
 - **Setas na diagonal:** duas setas juntas, no quadrado. No hexagonal, vale a última apertada.
 - **Moldura no começo da cena ([docs/design/moldura.md](docs/design/moldura.md)):** oferecida no mapa vazio e no *+ Cena*, primeira do *Construir*, com explicação, miniaturas e tamanhos prontos. Continua opcional.
+- **Menus mais simples (B-71):** vira item contínuo, caso a caso; não fecha com uma versão.
 - **Ruas à mão ([docs/design/pisos.md](docs/design/pisos.md)):** o calçamento (paralelepípedo e pedra redonda) fica na ferramenta *Terreno*, mas por dentro continua piso. Pintar outro terreno por cima tira as pedras. O traço dos pincéis de terreno, piso e relevo sai contínuo com o mouse rápido.

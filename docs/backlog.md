@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.23**, numa branch nova a partir da `master` depois do lançamento da 2.22.0, fechada em 2026-12-26 (itens em [historico/backlog-2.22.md](historico/backlog-2.22.md)). **Na 2.23:** as correções que saírem do teste do dono na 2.22 ([testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo; a versão não espera a B-71 acabar. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.24**, numa branch nova a partir da `master` depois do lançamento da 2.23.0, fechada em 2026-12-27 (itens em [historico/backlog-2.23.md](historico/backlog-2.23.md)). **Na 2.24:** as correções que saírem do teste do dono na 2.23 e na 2.22 ([testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -36,23 +36,11 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** em tela (mestre, jogador, celular e tamanho mínimo, antes e depois); `server/test/command-palette.test.ts` se mudar comando; tutoriais (B-34) conferidos, porque apontam para botões da tela.
 - **Onde mexer:** `client/src/components/` (`GmTabs.tsx`, `gmLayout.ts`, `BuildPanel.tsx`, `SelectedPanel.tsx`, `DicePanel.tsx`, `Settings.tsx`), menus do mapa em `client/src/map/`; skill `interface`.
 - **Notas:** 2026-12-26: o dono não lembra dos casos ("são muitos fluxos, esqueci de anotar"); um amigo também achou complexo, sem dizer onde, e os tutoriais ajudaram só um pouco. Não esperar uma lista dele: levantar os casos observando alguém usar.
-- **Casos resolvidos (2.23, branch `fix/movimento-e-layout`):**
+- **Casos resolvidos na 2.23.0:**
   - *Mapa do mundo* sem mapa abria uma janela enorme e vazia: agora abre pequena.
   - Pedras de rua no *Piso*, que abre em *Cômodo* e pede parede: foram para o *Terreno*, com pincel ([design/pisos.md](design/pisos.md)).
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos:** nenhum; o dono segue testando.
-
-### B-85 — Arraste com rastro: dano ao atravessar efeito e contador de movimento (G) · feito, na branch `fix/movimento-e-layout` (sai na 2.23)
-- **Por quê (dono, 2026-12-26):** com as setas, o token que atravessa uma nuvem tóxica recebe o aviso de dano, porque cada casa é um movimento. No arraste, só contam a casa de saída e a de chegada: quem atravessa a nuvem e para do outro lado não é avisado. E as setas não andam na diagonal; só o arraste anda.
-- **Pronto quando:** em combate, o token que passa por dentro de um efeito ligado com dano recebe o aviso, por qualquer jeito de mover; dá para ver por onde ele passou; dá para andar na diagonal sem arrastar. O movimento continua livre e o dano continua sendo só um aviso (ADR-06).
-- **Testes:** unitário no servidor (atravessa e avisa; contorna e não avisa; uma vez por turno por efeito; caminho inventado pelo cliente recusado; hexagonal; criatura grande); em tela, mestre, jogador e celular; desempenho do arraste (`torchTokenDrag`).
-- **Onde mexer:** `token:move` (`server/src/actions/map.ts`), `warnOnEnter` (`server/src/actions/hazards.ts`), arraste em `client/src/map/Token.tsx`, setas em `useTokenWalk.ts` e `heldSteps.ts`.
-- **Notas:** 2026-12-26: o dono escolheu o arraste com rastro e pediu junto um contador de quanto o token andou no arraste e no turno, sem limite. Desenho aprovado em [design/movimento-com-rastro.md](design/movimento-com-rastro.md), em 4 fases.
-  - **Fase 1 feita (2026-12-26), nada na tela:** `shared/src/moveTrail.ts` (`startTrail`, `extendTrail`, `endTrail`, `isTrail`, `cellsAlong`); `path` opcional no `token:move`; `warnOnEnter` passo a passo; `walked` no combatente e a ação `token:resetWalk`. Testes: `server/test/move-trail.test.ts` e `token-walk.test.ts`. O client ainda não manda o caminho, então o jogo segue como antes.
-  - **Fase 2, página pronta (2026-12-26):** `docs/design/rastro-teste.html`, com `rastro-teste.ts` e `rastro-desenho.ts` (casas, linha ou pegadas). O dono escolheu a **linha**, mais delicada e no estilo do app; a página agora compara três acabamentos dela e a plaquinha do contador. `scripts/paginas.mjs` agora compila na hora o `.ts` de uma página que não tem o `.js`.
-  - **Fase 3 feita (2026-12-26):** acabamento *fio de bronze*. `client/src/map/trailArt.ts` (desenho), `TokenTrail.tsx` (estado, fio e plaquinha), `Token.tsx` (monta e manda o caminho; Ctrl ao soltar manda sem ele), linha *Andou no turno* com *Zerar* no `SelectedPanel.tsx`. Conferido como mestre (token normal, grande, chefe voando, miúdo, hexagonal, noite) e como jogador em tela de celular com toque simulado. Medição: [desempenho/2026-12-26-rastro.json](desempenho/2026-12-26-rastro.json), igual com e sem o rastro. Achado e corrigido junto: no toque, arrastar devagar o token ou o mapa abria o menu de segurar no meio do arraste.
-  - **Fase 4 feita (2026-12-26):** `heldSteps.ts` decide passos de uma ou duas teclas (`JOIN_MS`, 60 ms para juntar), `arrowSteps.ts` diz a casa de cada seta e `useTokenWalk.ts` manda o caminho, então as setas somam no contador. No hexagonal, vale a última seta. Ajuda de teclas nos três idiomas, ADR-06, SPEC e README. Testes: `server/test/held-steps.test.ts`.
-  - **Não testado:** o dedo num celular de verdade (está no roteiro da 2.23).
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
