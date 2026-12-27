@@ -1,6 +1,6 @@
 # Seleção múltipla de tokens
 
-Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; ainda não está no app.**
+Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; em andamento, fases 1 e 2 feitas.**
 
 ## Por quê
 
@@ -29,6 +29,15 @@ O mestre conduz grupos ("os seis goblins avançam", "todos ficam caídos"), e ho
 | Remover, com *Desfazer* | mobs e NPCs | não |
 
 O laço do jogador só pega os próprios aliados. O do mestre pega todos os tokens que tocar, inclusive ocultos.
+
+### Agir no grupo (fase 3)
+
+- **Teclas:** com um grupo, X (dano), C (cura), K (condições), H (ocultar), Delete (remover) e Enter (menu) valem para o grupo todo, e os mesmos comandos do Ctrl+K também. Tocha, altura, direção e setas continuam só no principal.
+- **Botão direito** em alguém do grupo abre o menu do grupo; em quem está fora, o menu daquele token, e o grupo continua.
+- **Grupo com aliado:** *Ocultar* e *Remover* ficam apagados, com o motivo; a tecla avisa e não faz nada. Nunca age só em parte do grupo.
+- **Ocultar ou revelar:** se alguém está visível, oculta todos; se todos estão ocultos, revela.
+- **Condição:** acesa quando todos têm, meio acesa quando só alguns têm. Clicar põe em quem falta, sem mexer na duração de quem já tem; com todos, tira de todos.
+- **Desfazer:** a vida, por um botão no painel, como em um só; a remoção, pelo aviso, um só para todos.
 
 ### Mover o grupo
 
@@ -80,3 +89,4 @@ Hoje dá para mirar tokens (até 8) ou uma área do mapa. Na área, o efeito apa
 1. Escolher com **Ctrl + clique** e **Ctrl + arrastar**.
 2. Quem não cabe vai para a **casa livre mais perto**.
 3. A área lista **todos os que estão dentro**, aliados também, com limite de 30.
+4. Com um grupo escolhido, **as teclas valem para o grupo todo**.
