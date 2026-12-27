@@ -31,6 +31,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `turnClock.ts` | Relógio da vez dos jogadores (B-96): acertado antes de cada envio do estado |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |
 | `moments.ts` | Momentos da sessão (combate, queda, 20 e 1 naturais, tesouro, descanso) para o resumo no diário (B-95, `docs/design/resumo-da-sessao.md`); o texto é montado em `client/src/recap.ts` |
+| `actions/sceneFiles.ts`, `actions/kits.ts` | Biblioteca de cenas (B-89, `docs/design/biblioteca-de-cenas.md`): a cópia limpa de uma cena (duplicar, baixar, abrir) e os conjuntos; as regras das peças estão em `shared/src/sceneKit.ts` |
 | `mcp/` | MCP para montar cenas com a IA do mestre (ADR-29, `docs/design/mcp.md`): `control.ts` (liga, desliga e troca a chave), `memory.ts` (a chave na pasta do app), `plugin.ts` (plugin do Claude Code, gravado na mesma pasta), `listener.ts` (porta local e quem entra), `preview.ts` (prévia na conversa e link), `photo.ts` (foto do mapa, pedida à página do mestre), `tools.ts` (ferramentas), `scenes.ts` (criar cena), `editTools.ts` (ferramentas que mudam a cena), `edit.ts` (levar a mudança à cena e desfazer), `shapes.ts`, `paint.ts`, `building.ts`, `pieces.ts` e `remove.ts` (formas, pintura, construções, pôr e tirar peças), `draft.ts` (ações numa cópia da cena), `guide.ts` (roteiro e catálogo), `summary.ts` e `plan.ts` (o que a IA vê) |
 | `mcpb/` | Extensão do Claude Desktop: `bridge.ts` (ponte entre ele e a porta local) e `pack.ts` (gera o `.mcpb` no build) |
 
@@ -49,6 +50,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `map/groupSelection.ts`, `map/lasso.ts` | Seleção múltipla (B-86): regras sem tela (quem entra, principal, quem o laço toca) e o gesto do laço, desenhado direto no Konva; o grupo é `groupIds` no `store.ts` |
 | `map/groupDrag.ts`, `map/tokenHandles.ts` | Arraste do grupo (B-86): quem anda junto, casas previstas e o fio em linha reta, sem tela; os companheiros são movidos direto nos nós do Konva, sem redesenhar o React por quadro (`followers` em `map/dragFollow.ts`) |
 | `map/groupActions.ts`, `map/GroupMenu.tsx`, `components/GroupActions.tsx` | Agir no grupo (B-86): regras sem tela (quem pode, ocultar ou revelar, condições), o menu do botão direito e as ações do painel; o que chama o servidor fica em `commands.ts`, para painel, menu, teclas e Ctrl+K |
+| `map/kits/`, `components/KitsPanel.tsx`, `sceneFiles.ts`, `kitFiles.ts` | Conjuntos no mapa (B-89): passos (`kitTool.ts`), lista (`KitCard.tsx`, `kitRows.ts`), silhueta (`KitOnMap.tsx`, `kitPicture.ts`), painel e arquivos |
 | `map/TokenTrail.tsx`, `map/trailArt.ts` | Rastro do arraste e plaquinha do contador (B-85); o cálculo do caminho está em `shared/src/moveTrail.ts` |
 | `map/ground/GroundLayer.tsx` | Liga o React ao renderizador: Workers, laço de animação (~30 fps), resolução dinâmica, quando redesenhar |
 | `map/ground/GroundRenderer.ts` | Renderizador WebGL2 do chão (ADR-19), num `OffscreenCanvas`: todos os passes, cada saída numa textura |

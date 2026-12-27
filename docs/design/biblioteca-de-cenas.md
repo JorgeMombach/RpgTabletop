@@ -1,6 +1,6 @@
 # Biblioteca de cenas e conjuntos prontos (B-89)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (duplicar cena e cena em arquivo), 2 (conjuntos no servidor) e 3 (conjuntos no mapa, à espera da aprovação do visual) feitas; falta a documentação (etapa 4).
+**Situação (2026-12-27):** comportamento e visual aprovados pelo dono. As quatro etapas feitas: duplicar cena e cena em arquivo; conjuntos no servidor; conjuntos no mapa; documentação.
 
 ## Objetivo
 
