@@ -971,6 +971,8 @@ export const LIMITS = {
   batchTargets: 100,
   /** Alvos de um ataque (B-30). */
   attackTargets: 8,
+  /** Alvos de um dano mirando uma área: quem está dentro entra sozinho (B-87). */
+  areaTargets: 30,
   /** Tamanho máximo do dataURL (caracteres). */
   mapImageChars: 8_000_000,
   avatarChars: 300_000,

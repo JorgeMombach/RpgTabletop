@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   ABILITIES,
   LIMITS,
+  combatantInEffect,
   groupName,
   isAttackElement,
   isAttackForm,
@@ -16,7 +17,7 @@ import {
   type RollResult,
   type LogPart,
 } from "@rpg/shared";
-import { byId, currentGroup } from "../combat";
+import { allCombatants, byId, currentGroup } from "../combat";
 import { roll } from "../dice";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireString, fillMessage, type ErrorParams } from "../validate";
@@ -216,6 +217,22 @@ function attackTargets(store: Store, payload: ActionPayloads["dice:roll"], kind:
 }
 
 /**
+ * Dano mirando uma área (B-87): a lista de alvos com todos os que estão dentro dela, aliados e escondidos também (o
+ * jogador só recebe os que vê, `view.ts`), depois dos que já estavam na mira. O app só lista quem está lá: quem não
+ * deve levar recebe *Nada* (ADR-06). `left` = quantos passaram de `LIMITS.areaTargets` e ficaram de fora.
+ */
+function withAreaTargets(store: Store, targets: Pick<LogEntry, "targetIds" | "targetEffectId">): { targetIds?: string[]; left: number } {
+  const { effects, map } = store.game.battle;
+  const aimed = targets.targetIds ?? [];
+  const area = effects.find((effect) => effect.id === targets.targetEffectId && effect.active);
+  if (!area) return { targetIds: targets.targetIds, left: 0 };
+  const inside = allCombatants(store).filter((combatant) => !aimed.includes(combatant.id) && combatantInEffect(area, combatant, map));
+  const found = [...aimed, ...inside.map((combatant) => combatant.id)];
+  const targetIds = found.slice(0, LIMITS.areaTargets);
+  return { ...(targetIds.length > 0 && { targetIds }), left: found.length - targetIds.length };
+}
+
+/**
  * Dano rolado no mesmo alvo do ataque (B-30): marca "acertou" no ataque mais recente de quem rolou, se ninguém
  * marcou ainda e se for do mesmo turno (fora de combate, também fora de combate). Só o ataque mais recente conta.
  */
@@ -253,7 +270,7 @@ const rollHandlers: HandlerMap = {
     if (share !== "full" && share !== "half" && share !== "none") fail("Escolha inteiro, metade ou nada.");
     const rawIds: unknown = payload?.targetIds;
     if (!Array.isArray(rawIds) || rawIds.length === 0) fail("Escolha pelo menos um alvo.");
-    if (rawIds.length > LIMITS.attackTargets) fail("No máximo {n} alvos.", { n: LIMITS.attackTargets });
+    if (rawIds.length > LIMITS.areaTargets) fail("No máximo {n} alvos.", { n: LIMITS.areaTargets });
     const targetIds = rawIds.map((rawId: unknown) => requireString(rawId, "Combatente"));
     if (new Set(targetIds).size !== targetIds.length) fail("Alvo repetido.");
     const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
@@ -326,21 +343,25 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   if (!gm) player.lastRollAt = now;
   // Jogador rolando às cegas (Passo 6): só o mestre vê o resultado (view.ts tira os dados de quem rolou).
   const blind = !gm && payload.secret === true;
+  // Só quem foi mirado um a um: estar na área não diz que o ataque de antes acertou.
   if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
-  return [
-    logRoll(store, player, result, {
-      hidden: gm && payload.hidden === true,
-      secret: blind || undefined,
-      ...(gm && by && payload.hidden !== true && !seenByPlayers(store, by) && { unseen: true }),
-      label,
-      as,
-      kind,
-      crit,
-      color,
-      ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }),
-      ...targets,
-    }),
-  ];
+  const { targetIds, left } = kind === "damage" ? withAreaTargets(store, targets) : { targetIds: targets.targetIds, left: 0 };
+  const logId = logRoll(store, player, result, {
+    hidden: gm && payload.hidden === true,
+    secret: blind || undefined,
+    ...(gm && by && payload.hidden !== true && !seenByPlayers(store, by) && { unseen: true }),
+    label,
+    as,
+    kind,
+    crit,
+    color,
+    ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }),
+    ...targets,
+    targetIds,
+  });
+  // Só o mestre: a conta inclui quem os jogadores não veem.
+  if (left > 0) logSystem(store, "{n} na área ficaram fora dos alvos (limite de {max}).", { n: left, max: LIMITS.areaTargets }, true);
+  return [logId];
 }
 
 const chatHandlers: HandlerMap = {

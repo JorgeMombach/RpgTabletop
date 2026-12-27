@@ -521,7 +521,7 @@ export interface LogEntry {
   table?: { id: string; name: string; die: string; value: number };
   /** Ataque ou dano com alvo (B-30): o combatente que rolou, de onde o efeito sai. */
   byId?: string;
-  /** Combatentes mirados (até `LIMITS.attackTargets`). O jogador só recebe os ids de quem ele vê (view.ts). */
+  /** Combatentes mirados (até `LIMITS.attackTargets`; no dano em área, os de dentro também, até `LIMITS.areaTargets`). O jogador só recebe os ids de quem ele vê (view.ts). */
   targetIds?: string[];
   /** Área de efeito mirada (ataque em área): o efeito sai do atacante até ela. */
   targetEffectId?: string;

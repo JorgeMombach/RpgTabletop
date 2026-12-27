@@ -308,7 +308,8 @@ export const ptBR = {
   "common.close": "Fechar",
   "aim.button": "Mirar",
   "aim.offTip": "Mirar: clique nos tokens do mapa para escolher os alvos do ataque (o efeito sai do atacante até eles).",
-  "aim.onTip": "Mirando: clique num token ou numa área do mapa para pôr ou tirar da mira. Esc ou clicar fora encerra.",
+  "aim.onTip":
+    "Mirando: clique num token ou numa área do mapa para pôr ou tirar da mira. No dano, todos os que estão na área viram alvos. Esc ou clicar fora encerra.",
   "aim.targets": "{n} alvos",
   "aim.tap": "Toque em quem você quer atacar.",
   "aim.clear": "Limpar a mira",
@@ -323,6 +324,8 @@ export const ptBR = {
   "log.half": "Metade {n}",
   "log.none": "Nada",
   "log.allLeft": "Todos os que faltam",
+  "log.moreTargets": "Mostrar mais {n}",
+  "log.fewerTargets": "Mostrar menos",
   "log.applyAll": "Aplicar em todos",
   "log.applyAllTip": "Soma {n} à vida de cada um dos {count} alvos que faltam (sem passar do máximo).",
   "log.damageAllTip": "Tira {n} da vida de cada um dos {count} alvos que faltam (a temporária primeiro).",

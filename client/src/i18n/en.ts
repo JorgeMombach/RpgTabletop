@@ -303,7 +303,8 @@ export const en: Partial<Messages> = {
   "common.close": "Close",
   "aim.button": "Aim",
   "aim.offTip": "Aim: click tokens on the map to choose the attack's targets (the effect goes from the attacker to them).",
-  "aim.onTip": "Aiming: click a token or a map area to add or remove it. Esc or clicking elsewhere stops aiming.",
+  "aim.onTip":
+    "Aiming: click a token or a map area to add or remove it. For damage, everyone inside the area becomes a target. Esc or clicking elsewhere stops aiming.",
   "aim.targets": "{n} targets",
   "aim.tap": "Tap whoever you want to attack.",
   "aim.clear": "Clear targets",
@@ -318,6 +319,8 @@ export const en: Partial<Messages> = {
   "log.half": "Half {n}",
   "log.none": "None",
   "log.allLeft": "All remaining",
+  "log.moreTargets": "Show {n} more",
+  "log.fewerTargets": "Show fewer",
   "log.applyAll": "Apply to all",
   "log.applyAllTip": "Adds {n} to the hit points of each of the {count} remaining targets (never above the maximum).",
   "log.damageAllTip": "Takes {n} from the HP of each of the {count} remaining targets (temporary first).",

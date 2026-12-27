@@ -44,6 +44,7 @@ export type ScenarioId =
   | "torchGroupDrag"
   | "tokenSlide"
   | "attacks"
+  | "areaDamage"
   | "heals"
   | "dayCycle"
   | "dayCycleWatch"
@@ -454,6 +455,43 @@ async function attacksScenario(attackerId: string, targetIds: string[]) {
 }
 
 /**
+ * Dano em área cheia (B-87): 30 mobs dentro de uma bola de fogo, três danos seguidos. Mede o impacto em todos os
+ * tokens de uma vez e a linha do log com 30 alvos, com os dados 3D desligados. Tira tudo no fim, mesmo com erro.
+ */
+async function areaDamageScenario(): Promise<ScenarioResult> {
+  const { home } = tokenCells();
+  const ids: string[] = [];
+  const { diceAnim } = useApp.getState();
+  let effectId: string | undefined;
+  useApp.setState({ diceAnim: false });
+  try {
+    for (let index = 0; index < 30; index++) {
+      const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+      const id = added.ok ? added.ids?.[0] : undefined;
+      if (!id) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+      ids.push(id);
+      const moved = await act("token:move", { id, pos: { col: home.col + (index % 6), row: home.row + Math.floor(index / 6) } });
+      if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+    }
+    const area = { kind: "sphere", origin: { col: home.col + 3, row: home.row + 2.5 }, angle: 0, feet: 20 } as const;
+    const added = await act("effect:add", { name: "Teste", preset: "fire", area, casterId: null });
+    effectId = added.ok ? added.ids?.[0] : undefined;
+    if (!effectId) throw new Error(`Pôr a área de teste: ${added.ok ? "sem id" : added.error}`);
+    await settle();
+    return await measure(async () => {
+      for (let round = 0; round < 3; round++) {
+        await act("dice:roll", { expr: "8d6", kind: "damage", targetEffectId: effectId, fx: { element: "fogo", form: "feixe" } });
+        await wait(1500);
+      }
+    }, 0);
+  } finally {
+    useApp.setState({ diceAnim });
+    if (effectId) await act("effect:remove", { id: effectId });
+    for (const id of ids) await act("mob:remove", { id });
+  }
+}
+
+/**
  * Curas (B-67): oito curas com dois alvos cada, todas de uma vez (a bola de cura e as estrelinhas), e depois as 16
  * aplicadas juntas: o brilho subindo e o "+N" nos dois tokens, o pior caso do brilho. Os alvos levam dano antes, para a
  * vida ter para onde subir.
@@ -714,6 +752,12 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       fitMap();
       await settle();
       await groupDragScenarios(wanted, scenarios);
+      await settle();
+    }
+    if (wanted("areaDamage")) {
+      fitMap();
+      await settle();
+      scenarios.areaDamage = await areaDamageScenario();
       await settle();
     }
     // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos; e as curas (B-67)

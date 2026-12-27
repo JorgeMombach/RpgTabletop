@@ -13,6 +13,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Tirar do mapa* na busca Ctrl+K, para um token ou para o grupo; a lista de atalhos (**?**) mostra como escolher vários.
 - Mover o grupo junto: arrastar alguém do grupo leva todos, mantendo a formação, com tocha, aura, sombra e efeito fixo; o fio e o contador são de quem está na mão, em linha reta, e **Ctrl** ao soltar vai direto. Quem não cabe no lugar vai para a casa livre mais perto, e arrastar um token de fora move só ele.
 - Dano em área pelo log: em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*, e *Todos os que faltam* de uma vez. A cura com vários alvos ganhou *Aplicar em todos*. A mesa decide quem passou no teste.
+- Dano mirando uma área: todos os que estão dentro dela viram alvos no log, aliados também, até 30. Acima disso, o mestre recebe um aviso de quantos ficaram de fora. A linha mostra 8 alvos e abre o resto em *Mostrar mais*.
 
 ### Corrigido
 

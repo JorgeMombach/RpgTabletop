@@ -8,6 +8,10 @@
 export const SERVER_TEXT: Record<string, [string, string]> = {
   // Ataque com alvo (B-30).
   "Alvo só em ataque, dano ou cura.": ["Targets only on attack, damage or healing rolls.", "Objetivo solo en ataque, daño o curación."],
+  "{n} na área ficaram fora dos alvos (limite de {max}).": [
+    "{n} in the area were left out of the targets (limit of {max}).",
+    "{n} en el área quedaron fuera de los objetivos (límite de {max}).",
+  ],
   "No máximo {n} alvos.": ["At most {n} targets.", "Como máximo {n} objetivos."],
   "Alvo repetido.": ["Repeated target.", "Objetivo repetido."],
   "Efeito do ataque inválido.": ["Invalid attack effect.", "Efecto de ataque no válido."],

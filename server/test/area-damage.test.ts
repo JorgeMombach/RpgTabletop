@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LIMITS, type ActionResult } from "@rpg/shared";
+import { LIMITS, type ActionResult, type Area } from "@rpg/shared";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // B-87: dano em área pelo log. Um `roll:apply` resolve vários alvos (inteiro, metade ou nada), tudo ou nada.
@@ -111,7 +111,7 @@ describe("dano em área: tudo ou nada", () => {
     await refused([first, first], /repetido/);
     await refused([first, third], /não foi alvo/);
     await refused(
-      Array.from({ length: LIMITS.attackTargets + 1 }, (_, index) => `alvo-${index}`),
+      Array.from({ length: LIMITS.areaTargets + 1 }, (_, index) => `alvo-${index}`),
       /No máximo/,
     );
     await refused([thorin, first], /Sem permissão/, ana);
@@ -168,5 +168,93 @@ describe("dano em área: o que o jogador recebe", () => {
     assert.deepEqual(entry.applied, [thorin]);
     assert.deepEqual(entry.shares, { [thorin]: "none" });
     assert.ok(!JSON.stringify(entry).includes(hidden), "o id do mob escondido não vai em lugar nenhum da linha");
+  });
+});
+
+describe("dano em área: a área mirada vira lista de alvos (B-87, fase 2)", () => {
+  const sphere = (col: number, row: number): Area => ({ kind: "sphere", origin: { col, row }, angle: 0, feet: 20 });
+  const place = async (gm: Client, id: string, col: number, row: number) => idsOf(await act(gm, "token:move", { id, pos: { col, row } }));
+
+  /** Bola de fogo em (6,6) com Thorin e os goblins 1 e 2 dentro; o goblin 3 fora da área. */
+  async function fireball() {
+    const table = await setup();
+    const { gm, thorin, goblins } = table;
+    await place(gm, thorin, 6, 6);
+    await place(gm, goblins[0], 5, 6);
+    await place(gm, goblins[1], 7, 6);
+    await place(gm, goblins[2], 15, 6);
+    const [fire] = idsOf(await act(gm, "effect:add", { name: "Bola de fogo", preset: "fire", area: sphere(6, 6), casterId: null }));
+    return { ...table, fire };
+  }
+
+  it("o dano lista todos os que estão dentro, aliados também; quem está fora ou sem token no mapa, não", async () => {
+    const { gm, thorin, goblins, fire } = await fireball();
+    await act(gm, "mob:add", { name: "Reserva", hpMax: 5, dexMod: 0 });
+    const [logId] = idsOf(await act(gm, "dice:roll", { expr: "8d6", kind: "damage", targetEffectId: fire }));
+    assert.deepEqual(new Set(entryOf(logId).targetIds), new Set([thorin, goblins[0], goblins[1]]));
+    assert.equal(entryOf(logId).targetEffectId, fire);
+    idsOf(await act(gm, "roll:apply", { logId, targetIds: entryOf(logId).targetIds!, share: "none" }));
+  });
+
+  it("ataque e cura na área continuam sem lista, e a área vazia também", async () => {
+    const { gm, goblins, fire } = await fireball();
+    for (const kind of ["attack", "heal"] as const) {
+      const [logId] = idsOf(await act(gm, "dice:roll", { expr: "1d20", kind, targetEffectId: fire }));
+      assert.equal(entryOf(logId).targetIds, undefined, kind);
+    }
+    const [far] = idsOf(await act(gm, "effect:add", { name: "Longe", preset: "fire", area: sphere(30, 30), casterId: null }));
+    const [logId] = idsOf(await act(gm, "dice:roll", { expr: "8d6", kind: "damage", targetEffectId: far }));
+    assert.equal(entryOf(logId).targetIds, undefined);
+    assert.equal(goblins.length, 3);
+  });
+
+  it("quem já estava na mira vem primeiro, sem repetir; só ele marca acertou no ataque", async () => {
+    const { gm, goblins, fire } = await fireball();
+    const [first, second, outside] = goblins;
+    const [onSecond] = idsOf(await act(gm, "dice:roll", { expr: "1d20", kind: "attack", asId: outside, targetIds: [second] }));
+    const [logId] = idsOf(await act(gm, "dice:roll", { expr: "8d6", kind: "damage", asId: outside, targetIds: [outside, first], targetEffectId: fire }));
+    const { targetIds } = entryOf(logId);
+    assert.deepEqual(targetIds?.slice(0, 2), [outside, first]);
+    assert.equal(targetIds?.length, 4);
+    assert.equal(entryOf(onSecond).outcome, undefined, "estar na área não diz que o ataque de antes acertou");
+  });
+
+  it("o jogador não recebe o mob escondido que está na área; o mestre recebe", async () => {
+    const { gm, ana, goblins, fire } = await fireball();
+    await act(gm, "combatant:setHidden", { id: goblins[1], hidden: true });
+    const arrived = stateWhere(ana, (state) => state.log.some((entry) => entry.kind === "damage"));
+    const [logId] = idsOf(await act(ana, "dice:roll", { expr: "8d6", kind: "damage", targetEffectId: fire }));
+    assert.ok(entryOf(logId).targetIds?.includes(goblins[1]));
+    const seenIds = (await arrived).log.find((entry) => entry.id === logId)?.targetIds;
+    assert.ok(seenIds?.includes(goblins[0]));
+    assert.ok(!seenIds?.includes(goblins[1]));
+  });
+
+  it("até 30 na área, resolvidos de uma vez; o que passa fica de fora e só o mestre é avisado", async () => {
+    const { gm, ana, fire } = await fireball();
+    // As 36 casas do meio da área, menos as três já ocupadas por Thorin e pelos goblins.
+    const free = Array.from({ length: 36 }, (_, index) => ({ col: 3 + (index % 6), row: 3 + Math.floor(index / 6) })).filter(
+      ({ col, row }) => row !== 6 || col < 5 || col > 7,
+    );
+    for (const { col, row } of free.slice(0, LIMITS.areaTargets)) {
+      const [mob] = idsOf(await act(gm, "mob:add", { name: "Rato", hpMax: 9, dexMod: 0 }));
+      await place(gm, mob, col, row);
+    }
+    const arrived = stateWhere(ana, (state) => state.log.some((entry) => entry.kind === "damage"));
+    const [logId] = idsOf(await act(gm, "dice:roll", { expr: "1d4", kind: "damage", targetEffectId: fire }));
+    const targetIds = entryOf(logId).targetIds!;
+    assert.equal(targetIds.length, LIMITS.areaTargets);
+    const notice = game().log.find((entry) => entry.system && /limite de 30/.test(entry.text));
+    assert.equal(notice?.textParams?.n, 3);
+    assert.equal(notice?.hidden, true);
+    assert.ok(!(await arrived).log.some((entry) => entry.id === notice?.id));
+    idsOf(await act(gm, "roll:apply", { logId, targetIds, share: "half" }));
+    assert.equal(entryOf(logId).applied?.length, LIMITS.areaTargets);
+  });
+
+  it("token a token, a mira continua em 8", async () => {
+    const { gm, fire } = await fireball();
+    const many = Array.from({ length: LIMITS.attackTargets + 1 }, (_, index) => `alvo-${index}`);
+    assert.match(errorOf(await act(gm, "dice:roll", { expr: "1d6", kind: "damage", targetIds: many, targetEffectId: fire })), /No máximo 8/);
   });
 });

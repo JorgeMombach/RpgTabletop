@@ -1,6 +1,6 @@
 # Seleção múltipla de tokens
 
-Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; as 5 fases feitas; falta a fase 2 do B-87 (no fim).**
+Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; as 5 fases feitas, e a fase 2 do B-87 (no fim) também.**
 
 ## Por quê
 
@@ -88,9 +88,11 @@ O grupo anda mantendo a formação. O contador soma o andado de cada um, em linh
 
 ## Dano em área pelo log (fase 2 do B-87)
 
-Hoje dá para mirar tokens (até 8) ou uma área do mapa. Na área, o efeito aparece, mas a linha do log fica sem alvos, então não há o que aplicar.
+Antes dava para mirar uma área, mas a linha do log ficava sem alvos, então não havia o que aplicar.
 
 **Decidido:** ao rolar o dano numa área, todos os tokens dentro dela viram alvos, aliados inclusive. O mestre marca *Nada* em quem não deve levar. O app não escolhe quem merece o dano, só lista quem está lá (ADR-06). Na área, o limite sobe de 8 para 30; a mira token a token continua em 8.
+
+**Na construção (2026-12-27):** passou de 30, os que sobram ficam de fora e só o mestre é avisado. Com mais de 8 alvos, o log mostra 8 e abre o resto num botão, e no mapa cada token só acende, sem tremer.
 
 ## Decisões do dono (2026-12-27)
 

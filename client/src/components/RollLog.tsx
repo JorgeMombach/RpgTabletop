@@ -6,10 +6,12 @@ import { EmptyState } from "./EmptyState";
 import { IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
 import { act } from "../actions";
 import { useApp } from "../store";
-import { memo } from "react";
+import { memo, useState } from "react";
 
 /** Ouro do 20 natural (L6), o mesmo do resultado no mapa. */
 export const GOLD = "#f3cf6a";
+/** Alvos à vista numa linha do log; numa área cheia (até 30), o resto abre num botão. */
+const SHOWN_TARGETS = 8;
 
 interface TurnGroup {
   key: string;
@@ -230,6 +232,7 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
  */
 function ApplyTargets({ e }: { e: LogEntry }) {
   const t = useT();
+  const [showAll, setShowAll] = useState(false);
   // Em texto (id, nome e se pode aplicar), para só renderizar de novo quando muda.
   const key = useApp((s) => {
     if (!s.state) return "";
@@ -247,8 +250,11 @@ function ApplyTargets({ e }: { e: LogEntry }) {
   const targets = key.split("\n").map((line) => {
     const [id, name, can] = line.split("\t");
     const resolved = e.applied?.includes(id) ?? false;
-    return { id, name, resolved, pending: !resolved && can === "1" };
+    return { id, name, can: can === "1", resolved, pending: !resolved && can === "1" };
   });
+  // Área cheia (B-87): os que a pessoa pode aplicar vêm primeiro, e a lista só abre inteira se ela pedir.
+  const ordered = [...targets.filter((target) => target.can), ...targets.filter((target) => !target.can)];
+  const shown = showAll ? ordered : ordered.slice(0, SHOWN_TARGETS);
   const names = targets.map((target) => target.name).join(", ");
   const several = targets.length > 1;
   const pendingIds = targets.filter((target) => target.pending).map((target) => target.id);
@@ -273,7 +279,7 @@ function ApplyTargets({ e }: { e: LogEntry }) {
   return (
     <Stack gap={4} mt={4}>
       {!several && nameList}
-      {targets.map((target) => {
+      {shown.map((target) => {
         const choices = target.pending && <ApplyButtons logId={e.id} targetIds={[target.id]} total={total} damage={damage} name={target.name} />;
         if (!several) return <Group key={target.id}>{target.resolved ? sealOf(target.id) : choices}</Group>;
         const nameLine = (
@@ -294,6 +300,11 @@ function ApplyTargets({ e }: { e: LogEntry }) {
           </Group>
         );
       })}
+      {ordered.length > SHOWN_TARGETS && (
+        <Button size="compact-xs" variant="subtle" color="gray" style={{ alignSelf: "flex-start" }} onClick={() => setShowAll(!showAll)}>
+          {showAll ? t("log.fewerTargets") : t("log.moreTargets", { n: ordered.length - SHOWN_TARGETS })}
+        </Button>
+      )}
       {pendingIds.length > 1 && (
         <Stack gap={2} mt={4}>
           {damage && (

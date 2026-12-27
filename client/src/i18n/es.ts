@@ -308,7 +308,8 @@ export const es: Partial<Messages> = {
   "common.close": "Cerrar",
   "aim.button": "Apuntar",
   "aim.offTip": "Apuntar: haz clic en los tokens del mapa para elegir los objetivos del ataque (el efecto sale del atacante hacia ellos).",
-  "aim.onTip": "Apuntando: haz clic en una ficha o en un área del mapa para ponerla o quitarla. Esc o clic fuera termina.",
+  "aim.onTip":
+    "Apuntando: haz clic en una ficha o en un área del mapa para ponerla o quitarla. En el daño, todos los que están en el área pasan a ser objetivos. Esc o clic fuera termina.",
   "aim.targets": "{n} objetivos",
   "aim.tap": "Toca a quien quieras atacar.",
   "aim.clear": "Quitar objetivos",
@@ -323,6 +324,8 @@ export const es: Partial<Messages> = {
   "log.half": "Mitad {n}",
   "log.none": "Nada",
   "log.allLeft": "Todos los que faltan",
+  "log.moreTargets": "Mostrar {n} más",
+  "log.fewerTargets": "Mostrar menos",
   "log.applyAll": "Aplicar a todos",
   "log.applyAllTip": "Suma {n} a la vida de cada uno de los {count} objetivos que faltan (sin pasar del máximo).",
   "log.damageAllTip": "Resta {n} de la vida de cada uno de los {count} objetivos que faltan (primero la temporal).",

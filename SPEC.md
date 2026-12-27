@@ -798,4 +798,4 @@ Itens no histórico em [docs/historico/backlog-2.23.md](docs/historico/backlog-2
 ### 2.24.0 — Combate em lote (branch `feat/ajustes-2.24`)
 Em andamento; fila em [docs/backlog.md](docs/backlog.md) e roteiro de teste em [docs/testes/2.24.md](docs/testes/2.24.md).
 - **Seleção múltipla (B-86, [docs/design/selecao-multipla.md](docs/design/selecao-multipla.md)):** escolher vários tokens com Ctrl e, de uma vez, mover, dar dano ou cura, pôr e tirar condição, ocultar, tirar do mapa e remover. As ações `group:*` conferem todos no servidor e só então aplicam (tudo ou nada). O jogador age só nos próprios aliados.
-- **Dano em área pelo log (B-87):** *Inteiro*, *Metade* ou *Nada* em cada alvo, ou em todos os que faltam. A mesa decide quem passou no teste (ADR-06).
+- **Dano em área pelo log (B-87):** *Inteiro*, *Metade* ou *Nada* em cada alvo, ou em todos os que faltam. O dano mirando uma área lista todos os que estão dentro, até 30 (`LIMITS.areaTargets`). A mesa decide quem passou no teste (ADR-06).
