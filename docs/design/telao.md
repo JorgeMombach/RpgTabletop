@@ -1,6 +1,6 @@
 # Modo telão (B-94)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (servidor) e 2 (tela) feitas; faltam o convite (etapa 3) e a medição com a documentação (etapa 4).
+**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (servidor), 2 (tela) e 3 (convite) feitas; falta a medição com a documentação (etapa 4).
 
 ## Objetivo
 
@@ -43,7 +43,14 @@ O mesmo que um jogador sem personagem: nada de vida de mob, mob oculto ou na né
 - **Botões** de som e tela cheia aparecem ao mexer o mouse. O aparelho não apaga a tela sozinho em `localhost` ou https; por `http://` na rede, o navegador não deixa pedir isso.
 - **Lugar tomado:** outra janela com o mesmo `screenToken` (aba duplicada) fica com o lugar, e a primeira avisa (`screen:moved`).
 
-Com a mesa e o telão no mesmo computador, o som sai dos dois: o convite (etapa 3) precisa avisar, ou já abrir o telão mudo.
+## Convite (etapa 3)
+
+- **Convidar › Mostrar numa TV ou projetor:** o botão *Abrir telão* (também na busca Ctrl+K) e o link com QR code para outro aparelho. O link usa o endereço de convite, ou o digitado quando nenhum foi detectado; nunca `localhost`.
+- **Som:** o telão aberto pelo botão começa mudo (`&som=0`), porque o som já sai da mesa no mesmo computador. Aberto pelo link, começa com som.
+- **Um por botão:** com a janela já aberta, o botão só a traz para a frente. O segundo telão entra pelo link.
+- **Celular e tablet do mestre** não têm o botão, só o link: lá a janela nova esconderia a mesa.
+- **App do mestre:** o Electron deixa abrir a janela do telão como a do log (`desktop/src/main.ts`), e ela fecha junto com a mesa.
+- **Na sessão:** uma linha *Telão* (ou *2 telões*) para o mestre, fora da contagem de jogadores.
 
 ## Riscos
 

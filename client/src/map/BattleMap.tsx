@@ -3437,7 +3437,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           <MText size="sm" c="dimmed" ta="center">
             {gm
               ? t(gridOnly || framed ? "map.emptyGrid" : "map.emptyGm")
-              : t(fieldBuilt ? (compact ? "map.readyMobile" : "map.ready") : compact ? "map.waitingMobile" : "map.waiting")}
+              : t(bigScreen ? "bigScreen.waiting" : fieldBuilt ? (compact ? "map.readyMobile" : "map.ready") : compact ? "map.waitingMobile" : "map.waiting")}
           </MText>
           {gm && !gridOnly && !framed && (
             <MGroup justify="center" mt={6} gap="xs">

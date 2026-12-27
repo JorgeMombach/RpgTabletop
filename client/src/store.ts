@@ -41,7 +41,7 @@ import {
   type MapQuality,
 } from "@rpg/shared";
 import type { MapTool } from "./map/mapTool";
-import { IS_BIG_SCREEN } from "./bigscreen/bigScreenMode";
+import { IS_BIG_SCREEN, STARTS_MUTED } from "./bigscreen/bigScreenMode";
 import { addToGroup, coherentSelection, groupEligible, NO_GROUP, removeFromSelection, toggleInGroup, type Selection } from "./map/groupSelection";
 
 /** Quanto tempo um ping fica no mapa. */
@@ -411,7 +411,7 @@ function readVolume(): { volume: number; muted: boolean } {
   }
 }
 
-export const useVolume = create<{ volume: number; muted: boolean }>(() => ({ ...readVolume(), ...(IS_BIG_SCREEN && { muted: false }) }));
+export const useVolume = create<{ volume: number; muted: boolean }>(() => ({ ...readVolume(), ...(IS_BIG_SCREEN && { muted: STARTS_MUTED }) }));
 
 export function setVolume(patch: Partial<{ volume: number; muted: boolean }>) {
   useVolume.setState(patch);

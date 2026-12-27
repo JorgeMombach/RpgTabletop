@@ -201,6 +201,7 @@ export const COMMANDS = [
     group: "general",
     covers: ["world:share", "world:style", "world:put", "world:remove", "world:rename", "world:image", "world:delete"],
   },
+  { id: "general.bigScreen", label: "bigScreen.open", words: "words.bigScreen", group: "general", gm: true },
   { id: "general.pause", label: "cmd.pause", group: "general", gm: true, covers: ["pause:set"] },
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
   { id: "general.modePrepare", label: "cmd.modePrepare", group: "general", gm: true },

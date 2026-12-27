@@ -1,8 +1,11 @@
 import { Accordion, ActionIcon, Button, Code, Collapse, CopyButton, Group, Image, Stack, Text, TextInput, Tooltip } from "@mantine/core";
-import { IconQrcode } from "@tabler/icons-react";
+import { IconDeviceTv, IconQrcode } from "@tabler/icons-react";
 import type { HostInfo } from "@rpg/shared";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { BIG_SCREEN_QUERY } from "../bigscreen/bigScreenMode";
+import { openBigScreen } from "../bigscreen/openBigScreen";
+import { CAN_POP_OUT } from "../logWindow";
 import { Panel } from "./Panel";
 import { useT } from "../i18n";
 import { tourSignal } from "../tour/runTrail";
@@ -93,9 +96,8 @@ function playerAddress(typed: string): string | null {
 }
 
 /** Nenhum endereço detectado (B-84): a pessoa digita o do computador, e sai o link de jogador para copiar. */
-function TypedAddress() {
+function TypedAddress({ typed, onChange }: { typed: string; onChange: (typed: string) => void }) {
   const t = useT();
-  const [typed, setTyped] = useState(() => localStorage.getItem(ADDRESS_KEY) ?? "");
   const address = playerAddress(typed);
   return (
     <Stack gap="xs">
@@ -106,7 +108,7 @@ function TypedAddress() {
         value={typed}
         error={typed.trim() !== "" && !address && t("invite.typeBad")}
         onChange={(event) => {
-          setTyped(event.currentTarget.value);
+          onChange(event.currentTarget.value);
           localStorage.setItem(ADDRESS_KEY, event.currentTarget.value);
         }}
       />
@@ -121,12 +123,14 @@ function TypedAddress() {
 export function InvitePanel({ host }: { host: HostInfo }) {
   const t = useT();
   // Outro dispositivo não alcança o "localhost" daqui: usa o primeiro endereço de convite.
+  const [typed, setTyped] = useState(() => localStorage.getItem(ADDRESS_KEY) ?? "");
+  const reachable = host.addresses[0]?.url ?? playerAddress(typed);
   const gmLink = `${host.addresses[0]?.url ?? location.origin}/?gm=${host.gmKey}`;
 
   return (
     <Panel title={t("invite.title")} anchor="invite">
       {host.addresses.length === 0 ? (
-        <TypedAddress />
+        <TypedAddress typed={typed} onChange={setTyped} />
       ) : (
         <Stack gap="xs">
           {host.addresses.map((a) => (
@@ -135,6 +139,31 @@ export function InvitePanel({ host }: { host: HostInfo }) {
         </Stack>
       )}
       <Accordion variant="contained" chevronPosition="left">
+        <Accordion.Item value="bigScreen">
+          <Accordion.Control icon={<IconDeviceTv size={16} />}>
+            <Text size="xs" c="dimmed">
+              {t("invite.bigScreen")}
+            </Text>
+          </Accordion.Control>
+          <Accordion.Panel>
+            <Stack gap="xs">
+              <Text size="xs" c="dimmed">
+                {t("invite.bigScreenAbout")}
+              </Text>
+              {CAN_POP_OUT && (
+                <>
+                  <Button variant="default" leftSection={<IconDeviceTv size={16} />} onClick={openBigScreen}>
+                    {t("bigScreen.open")}
+                  </Button>
+                  <Text size="xs" c="dimmed">
+                    {t("invite.bigScreenOpen")}
+                  </Text>
+                </>
+              )}
+              {reachable && <CopyRow value={`${reachable}/${BIG_SCREEN_QUERY}`} label={t("invite.bigScreenLink")} />}
+            </Stack>
+          </Accordion.Panel>
+        </Accordion.Item>
         <Accordion.Item value="gm">
           <Accordion.Control>
             <Text size="xs" c="dimmed">

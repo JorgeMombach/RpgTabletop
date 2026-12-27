@@ -103,9 +103,9 @@ function createWindow() {
   win.once("ready-to-show", () => win?.show());
 
   // Links externos (ex.: ajuda) abrem no navegador; a janela só navega dentro da mesa.
-  // Exceção: o log de rolagens em janela própria (para arrastar a outro monitor), que é a própria mesa.
+  // Exceção: o log de rolagens e o telão (B-94) em janela própria (para arrastar a outro monitor), que são a própria mesa.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isTableUrl(url) && new URL(url).searchParams.get("janela") === "log") {
+    if (isTableUrl(url) && ["log", "telao"].includes(new URL(url).searchParams.get("janela") ?? "")) {
       return {
         action: "allow",
         overrideBrowserWindowOptions: { minWidth: 280, minHeight: 240, backgroundColor: "#141218", autoHideMenuBar: true },
@@ -115,7 +115,7 @@ function createWindow() {
     return { action: "deny" };
   });
   win.webContents.on("did-create-window", (child) => {
-    // A janela do log não abre outras nem navega para fora da mesa. Dentro da mesa, sim (B-55): o Electron avisa
+    // Essa janela não abre outras nem navega para fora da mesa. Dentro da mesa, sim (B-55): o Electron avisa
     // `will-navigate` também do primeiro carregamento dela (`/?janela=log`), e barrar tudo deixava a janela vazia.
     child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     child.webContents.on("will-navigate", (event, url) => {
@@ -156,7 +156,7 @@ function createWindow() {
   });
   win.on("closed", () => {
     win = null;
-    // Fechou a mesa: a janela do log vai junto (senão o app ficaria aberto só com ela).
+    // Fechou a mesa: a janela do log e o telão vão junto (senão o app ficaria aberto só com eles).
     for (const other of BrowserWindow.getAllWindows()) other.close();
   });
 

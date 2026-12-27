@@ -103,7 +103,7 @@ const Panels = {
   JournalPanel: memo(JournalPanel),
   PlayersPanel: memo(
     PlayersPanel,
-    readsOnly((s) => [s.players, s.maxPlayers, s.self, s.host, s.allies]),
+    readsOnly((s) => [s.players, s.maxPlayers, s.self, s.host, s.allies, s.screens]),
   ),
   SessionPanel: memo(SessionPanel),
   InvitePanel: memo(InvitePanel),

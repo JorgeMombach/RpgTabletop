@@ -41,6 +41,8 @@ import { canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useA
 import { goToLog } from "../logSight";
 import { sheetForms } from "../unsavedForms";
 import { leaveForms } from "../useUnsaved";
+import { openBigScreen } from "../bigscreen/openBigScreen";
+import { CAN_POP_OUT } from "../logWindow";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { gameNames, type NameTarget } from "./gameNames";
 import { useMapBridge } from "./mapBridge";
@@ -207,6 +209,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.journal": { when: ({ gm, journal }) => gm || journal.length > 0, run: () => void openJournal() },
   "general.recap": { when: ({ journal }) => journal.length < LIMITS.journal, run: () => void openSessionRecap() },
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
+  "general.bigScreen": { when: () => CAN_POP_OUT, run: () => openBigScreen() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
   "general.save": {
     run: () => void saveAndTell(),

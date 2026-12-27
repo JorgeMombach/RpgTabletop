@@ -11,7 +11,7 @@ import { BattleMap } from "../map/BattleMap";
 import { joinBigScreen } from "../session";
 import { useApp, useVolume } from "../store";
 import { BigScreenCard } from "./BigScreenCard";
-import { useBigScreen } from "./bigScreenMode";
+import { STARTS_MUTED, useBigScreen } from "./bigScreenMode";
 
 /** Sem mexer o mouse por este tempo, o ponteiro e os botões somem. */
 const IDLE_MS = 3000;
@@ -104,6 +104,11 @@ function StartPlate({ onStart }: { onStart: () => void }) {
           <Text size="lg" ta="center" maw={440}>
             {t("bigScreen.about")}
           </Text>
+          {STARTS_MUTED && (
+            <Text c="dimmed" ta="center" maw={440}>
+              {t("bigScreen.startsMuted")}
+            </Text>
+          )}
           <Group gap="sm">
             <Button size="lg" ff="heading" onClick={onStart} autoFocus>
               {t("bigScreen.start")}
