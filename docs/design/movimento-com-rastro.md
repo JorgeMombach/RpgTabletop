@@ -1,6 +1,6 @@
 # Arraste com rastro e contador de movimento
 
-Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda; fase 2 (página de teste): o dono escolheu a linha e falta escolher o acabamento.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
+Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda; fase 2 (página de teste): o dono escolheu a linha com o acabamento *fio de bronze*; fase 3 (no app) feita. Falta a fase 4.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
 
 ## Por quê
 
@@ -52,7 +52,8 @@ Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-1
 - Sem o caminho no `token:move`, nada soma: é assim que o *largar sem caminho* funciona. Setas e arraste mandam sempre o caminho.
 - Efeito que anda com o próprio token não avisa ao mover: ninguém entra na própria aura.
 - O cálculo do rastro é código puro em `shared/`, com teste, separado do desenho.
-- O desenho do rastro é uma camada só, refeita quando muda de casa e não a cada movimento do mouse. Medir com `torchTokenDrag`.
+- O desenho fica na camada das réguas, acima da luz, para ler à noite, com um buraco na forma do token. O fio só é refeito quando muda de casa; a cada movimento, só se redesenha o pedaço até a mão e a plaquinha. Medido com `tokenDrag` e `torchTokenDrag`: igual com e sem o rastro (p95 de 17 ms no notebook).
+- Caminho acima do limite do servidor (1.000 casas) vai como *largar sem caminho*, em vez de ser recusado.
 
 ## Caminhos considerados
 
@@ -66,7 +67,7 @@ Em 2026-12-14 (B-29) o dono recusou um rastro de poeira e um contorno na casa de
 
 [rastro-teste.html](rastro-teste.html) (`npm run paginas`), de 2026-12-26. Usa o cálculo do app (`shared/src/moveTrail.ts`); o desenho está em [rastro-desenho.ts](rastro-desenho.ts), para passar ao app. Entre casas tingidas, linha e pegadas, o dono escolheu a **linha** pelo meio das casas, com o pedido de um traço mais delicado e no estilo do app ("parece desenho de Paint"). Acabamentos, com as cores do [guia visual](guia-visual.md):
 
-- **A. Fio de bronze:** filete fino com relevo e um losango por casa, como nas placas do app.
+- **A. Fio de bronze (escolhido):** filete fino com relevo e um losango por casa, como nas placas do app.
 - **B. Rota de mapa:** tracejado de pergaminho, como em mapa antigo.
 - **C. Fio de luz:** brilho fino na cor do token, mais forte perto dele.
 

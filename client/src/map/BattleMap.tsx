@@ -43,6 +43,7 @@ import {
   type TerrainStrokeMemory,
   cellsToRects,
   cellsWithCenterIn,
+  cellsAlong,
   geometryOf,
   isHex,
   LIMITS,
@@ -198,6 +199,7 @@ import { EffectShape } from "./EffectShape";
 import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./EffectTip";
 import { EffectHandle } from "./EffectHandle";
 import { Token } from "./Token";
+import { TokenTrail } from "./TokenTrail";
 import { useImage } from "./useImage";
 import { isArrowKey, useTokenWalk } from "./useTokenWalk";
 import { LastSeenOverlay } from "./LastSeen";
@@ -2301,6 +2303,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     window.clearTimeout(floorPress.current.timer);
     floorPress.current = null;
   }
+  /** Mexeu o dedo, ou pôs o segundo: não é segurar. */
+  function cancelFloorPressIfMoved(touches: TouchList) {
+    const press = floorPress.current;
+    const touch = touches[0];
+    if (press && (!touch || touches.length > 1 || Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > PRESS_SLOP)) cancelFloorPress();
+  }
 
   // Atalhos do mapa e do token selecionado (L8; lista na ajuda, `?`). As letras não valem com o foco num campo
   // de texto nem com uma janela ou o menu do token abertos. O servidor confere as permissões de novo.
@@ -2541,6 +2549,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             containerRef.current?.classList.add("grabbing");
           }}
           onDragMove={(e) => {
+            // Arrastando, o Konva não manda mais o `touchmove`: sem isto, o menu abria no meio de um arraste devagar.
+            const { touches } = e.evt as unknown as TouchEvent;
+            if (touches) cancelFloorPressIfMoved(touches);
             if (e.target !== e.target.getStage()) return;
             stageMovedRef.current(e.target.x() - mapLeft, e.target.y());
           }}
@@ -2582,9 +2593,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             };
           }}
           onTouchMove={(e) => {
-            const touch = e.evt.touches[0];
-            const press = floorPress.current;
-            if (press && (!touch || e.evt.touches.length > 1 || Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > PRESS_SLOP)) cancelFloorPress();
+            cancelFloorPressIfMoved(e.evt.touches);
           }}
           onTouchEnd={cancelFloorPress}
           onPointerMove={onMouseMove}
@@ -3026,7 +3035,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                         setMenu({ id: c.id, x, y });
                       }
                 }
-                onMove={async (pos) => (await act("token:move", { id: c.id, pos })).ok}
+                onMove={async (pos, path) => (await act("token:move", { id: c.id, pos, path })).ok}
               />
             ))}
           </Layer>
@@ -3090,6 +3099,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           </Layer>
 
           <Layer listening={false}>
+            {/* Rastro e contador do token arrastado (B-85): aqui, e não com os tokens, para ler à noite. */}
+            <TokenTrail tokens={tokens} effects={state.battle.effects} activeIds={activeIds} grid={grid} view={view} width={size.width} />
             {Object.entries(rulers).map(([pid, r]) => (
               <RulerShape key={pid} ruler={r.ruler} grid={grid} scale={view.scale} label={r.name} color="#5ba3e6" />
             ))}
@@ -3515,20 +3526,6 @@ function GridLines({ grid, view, size, onImage }: { grid: MapConfig; view: View;
   );
 }
 
-/** Hexes cruzados pela linha entre os centros (um ponto por hex de distância, com um empurrão para não cair na divisa). */
-function hexesAlong(from: GridPos, to: GridPos, grid: MapConfig): GridPos[] {
-  const geometry = geometryOf(grid.grid);
-  const steps = geometry.distance(from, to);
-  const a = geometry.center(from);
-  const b = geometry.center(to);
-  const cells: GridPos[] = [];
-  for (let step = 0; step <= steps; step++) {
-    const along = steps === 0 ? 0 : step / steps;
-    cells.push(geometry.cellAt({ x: a.x + (b.x - a.x) * along + 1e-6, y: a.y + (b.y - a.y) * along + 2e-6 }));
-  }
-  return cells;
-}
-
 function RulerShape({
   ruler,
   grid,
@@ -3556,7 +3553,7 @@ function RulerShape({
   const counted = t(hex ? "map.hexes" : "map.squares", { n: cells });
   const text = cellOnly ? (label ?? "") : `${feet} ft · ${counted}${label ? ` (${label})` : ""}`;
   // Hex: realça os hexes por onde a linha passa (no quadrado, só a casa de destino, como sempre).
-  const lit = hex && !cellOnly ? hexesAlong(ruler.from, ruler.to, grid) : [ruler.to];
+  const lit = hex && !cellOnly ? cellsAlong(ruler.from, ruler.to, grid.grid) : [ruler.to];
 
   return (
     <Group>

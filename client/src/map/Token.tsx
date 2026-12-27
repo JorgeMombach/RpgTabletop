@@ -1,8 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Konva from "konva";
 import { Circle, Group, Path, Rect, RegularPolygon, Shape as KShape, Text } from "react-konva";
-import { geometryOf, type CombatantView, type GridPos, type MapConfig, type MapEffect } from "@rpg/shared";
-import { cellAt, cellCenter, initials, sameCell, shapeOffset, toWorld } from "./geometry";
+import {
+  endTrail,
+  extendTrail,
+  geometryOf,
+  LIMITS,
+  startTrail,
+  type CombatantView,
+  type GridPos,
+  type MapConfig,
+  type MapEffect,
+  type MoveTrail,
+} from "@rpg/shared";
+import { cellAt, cellCenter, initials, sameCell, shapeOffset, tokenOffset, toCellUnits, toWorld } from "./geometry";
 import { isDown } from "../format";
 import { t } from "../i18n";
 import { toast } from "../notify";
@@ -28,6 +39,7 @@ import {
 } from "./tokenArt";
 import { useImage } from "./useImage";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
+import { endTokenTrail, useTokenTrail } from "./TokenTrail";
 import { drawFacing, drawGroundShadow, drawHeightPill, edgeAt } from "./tokenPose";
 import { registerPoseBody } from "./poseBodies";
 import { landingGroundAt } from "./landingGround";
@@ -70,8 +82,8 @@ interface Props {
   onOpen?: () => void;
   /** Menu de contexto (L8): botão direito, ou tocar e segurar no celular. Posição na tela (clientX/Y). */
   onMenu?: (x: number, y: number) => void;
-  /** Devolve false se o servidor recusou (o token volta para o lugar). */
-  onMove: (pos: GridPos) => Promise<boolean>;
+  /** `path`: as casas por onde passou; sem ele, foi largado direto. Devolve false se o servidor recusou (o token volta para o lugar). */
+  onMove: (pos: GridPos, path: GridPos[] | undefined) => Promise<boolean>;
 }
 
 /**
@@ -346,8 +358,10 @@ export function Token({
   const body = useRef<Konva.Group>(null);
   const avatar = useImage(c.avatar);
   const [hover, setHover] = useState(false);
-  const [dragFeet, setDragFeet] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
   const dragStart = useRef<GridPos | null>(null);
+  /** Casas por onde a mão levou o token neste arraste (B-85). */
+  const trail = useRef<MoveTrail | null>(null);
   const groupRef = useRef<Konva.Group>(null);
   /**
    * Pegar e largar (B-29): quanto o token está erguido (0–1), a descida ao largar, o quique depois do toque e a
@@ -392,6 +406,9 @@ export function Token({
     if (press.current) window.clearTimeout(press.current.timer);
     press.current = null;
   };
+  const cancelPressIfMoved = (touch: Touch | undefined) => {
+    if (press.current && touch && Math.hypot(touch.clientX - press.current.x, touch.clientY - press.current.y) > 8) cancelPress();
+  };
   useEffect(() => cancelPress, []);
   // Efeito de ataque (B-30): avançar, tremer e desviar mexem no corpo do token.
   useEffect(() => {
@@ -404,6 +421,7 @@ export function Token({
       poseAnim.current = null;
       // Sumiu no meio do deslize: quem o seguia não fica deslocado.
       if (pose.current.slideTime >= 0) endTokenDrag(c.id);
+      endTokenTrail(c.id);
     },
     [],
   );
@@ -525,14 +543,20 @@ export function Token({
   // (Passo 16) a forma é a da geometria e o token fica no meio dela, com `span` hexes de diâmetro.
   const geometry = geometryOf(grid.grid);
   const span = geometry.drawSpan(c.size);
-  // Miúdo fica no canto de baixo à direita da casa: dividindo a casa, não esconde quem já está nela.
-  const off = c.size === "tiny" ? { x: grid.cellPx * 0.22, y: grid.cellPx * 0.22 } : shapeOffset(c.size, grid);
+  const off = tokenOffset(c.size, grid);
   const centerOf = (p: GridPos) => {
     const b = cellCenter(p, grid);
     return { x: b.x + off.x, y: b.y + off.y };
   };
   /** `pos` do token com centro em `p` (volta do meio da forma para a casa de referência). */
   const cornerAt = (p: { x: number; y: number }) => cellAt({ x: p.x - off.x, y: p.y - off.y }, grid);
+  /** A mão levou o token até `p`: acrescenta as casas ao rastro. O rastro conta pelo meio da forma; o miúdo é desenhado fora dele. */
+  const followHand = (p: { x: number; y: number }) => {
+    if (!trail.current) return;
+    const shape = shapeOffset(c.size, grid);
+    const middle = toCellUnits({ x: p.x - off.x + shape.x, y: p.y - off.y + shape.y }, grid);
+    trail.current = extendTrail(trail.current, middle, c.size, grid.grid);
+  };
   const tokenPos = c.pos;
   const center = centerOf(tokenPos);
   // Conjurado: mesmo formato do lado de quem conjurou, um pouco menor e com selo (E21).
@@ -564,10 +588,10 @@ export function Token({
   // A placa fica logo abaixo da barra de vida (ou do token, para quem não vê a vida).
   const plateY = hasBar ? r + ring * 0.8 + barH * (boss ? 1.4 : 1) + ref * 0.07 : r + ref * 0.1;
   // Placa com o nome: só no hover, selecionado ou arrastando (tokens lado a lado não se cobrem); o chefe, sempre.
-  const focused = hover || selected || dragFeet !== null;
-  // Rótulo do hover: só o que não tem outro sinal (oculto, distância ao arrastar). As condições têm os ícones.
-  const head = [hidden ? `(${t("kind.hidden")})` : null, dragFeet !== null ? `${dragFeet} ft` : null].filter(Boolean).join(" · ");
-  const labelLines = head ? [head] : [];
+  const focused = hover || selected || dragging;
+  // Rótulo do hover: só o que não tem outro sinal (oculto). As condições têm os ícones; arrastando, o lugar é da
+  // plaquinha do contador (`TokenTrail`).
+  const label = hidden && !dragging ? `(${t("kind.hidden")})` : null;
   const labelSize = ref * 0.24;
 
   /** Área de clique: a forma do token. */
@@ -618,8 +642,15 @@ export function Token({
     }
     const from = dragStart.current;
     dragStart.current = null;
-    setDragFeet(null);
+    setDragging(false);
     const to = cornerAt(node.position());
+    followHand(node.position());
+    const walked = trail.current ? endTrail(trail.current, to, grid.grid) : [];
+    trail.current = null;
+    endTokenTrail(c.id);
+    // Ctrl ao soltar: vai direto para a casa, sem passar por nada nem somar (B-85). Caminho além do limite do servidor
+    // também vai direto, em vez de ser recusado.
+    const direct = !!(e.evt?.ctrlKey || e.evt?.metaKey) || walked.length > LIMITS.movePath;
     const snapped = centerOf(to);
     node.position(snapped);
     if (sameCell(from, to)) return endTokenDrag(c.id);
@@ -628,7 +659,7 @@ export function Token({
       const o = centerOf(from);
       useTokenDrag.setState({ id: c.id, dx: snapped.x - o.x, dy: snapped.y - o.y });
     }
-    void onMove(to).then((ok) => {
+    void onMove(to, direct ? undefined : walked).then((ok) => {
       if (!ok && from) node.position(centerOf(from));
       endTokenDrag(c.id);
     });
@@ -680,16 +711,15 @@ export function Token({
           }, 500),
         };
       }}
-      onTouchMove={(e) => {
-        const touch = e.evt.touches[0];
-        if (press.current && touch && Math.hypot(touch.clientX - press.current.x, touch.clientY - press.current.y) > 8) cancelPress();
-      }}
+      onTouchMove={(e) => cancelPressIfMoved(e.evt.touches[0])}
       onTouchEnd={cancelPress}
       onDragStart={(e) => {
-        dragStart.current = c.pos;
+        dragStart.current = tokenPos;
+        trail.current = startTrail(tokenPos, c.size, grid.grid);
         useTokenDrag.setState({ id: c.id, dx: 0, dy: 0 });
+        useTokenTrail.setState({ id: c.id, cells: trail.current.cells, direct: e.evt.ctrlKey || e.evt.metaKey });
         e.target.moveToTop();
-        setDragFeet(0);
+        setDragging(true);
         // Pegou (B-29): o token sobe e ganha a sombra embaixo. Com *Reduzir efeitos*, fica como sempre. Pegou no
         // meio de um deslize: o deslize para onde está.
         pose.current.slideTime = -1;
@@ -701,14 +731,21 @@ export function Token({
       onDragMove={(e) => {
         // Segundo dedo na tela (pinça, E23): é zoom, não arrastar o token. Volta para a casa de origem.
         const touches = (e.evt as unknown as TouchEvent).touches;
+        // Arrastando, o Konva não manda mais o `touchmove` ao token: sem isto, o menu abria no meio de um arraste devagar.
+        cancelPressIfMoved(touches?.[0]);
         if (touches && touches.length > 1 && dragStart.current) {
           e.target.position(centerOf(dragStart.current));
           e.target.stopDrag();
           return;
         }
         if (dragStart.current) {
-          setDragFeet(geometry.distance(dragStart.current, cornerAt(e.target.position())) * grid.feetPerCell);
           const p = e.target.position();
+          followHand(p);
+          // Só avisa quem desenha se mudou de casa ou de tecla.
+          const cells = trail.current?.cells ?? [];
+          const direct = e.evt.ctrlKey || e.evt.metaKey;
+          const drawn = useTokenTrail.getState();
+          if (drawn.cells !== cells || drawn.direct !== direct) useTokenTrail.setState({ cells, direct });
           const o = centerOf(dragStart.current);
           useTokenDrag.setState({ id: c.id, dx: p.x - o.x, dy: p.y - o.y });
           // Inclina de leve para o lado em que a mão vai (no máximo ~4,5°).
@@ -722,7 +759,7 @@ export function Token({
       onDragEnd={handleDragEnd}
     >
       {/* Hex (Passo 16): os hexes que a criatura grande ocupa, de leve, com o token escolhido ou sendo arrastado. */}
-      {grid.grid && grid.grid !== "square" && span > 1 && (selected || dragFeet !== null) && (
+      {grid.grid && grid.grid !== "square" && span > 1 && (selected || dragging) && (
         <KShape
           listening={false}
           fill={`${c.color}26`}
@@ -884,10 +921,10 @@ export function Token({
         <FloatNumber key={h.key} id={c.id} hit={h} kind={fxKind} boss={boss} r={r} body={body} reduce={reduceFx} />
       ))}
 
-      {(hover || selected || dragFeet !== null) && labelLines.length > 0 && (
-        <Group y={-(boss ? r * 1.3 : r) - ring * 2 - labelSize * 1.2 * labelLines.length} listening={false}>
+      {(hover || selected) && label && (
+        <Group y={-(boss ? r * 1.3 : r) - ring * 2 - labelSize * 1.2} listening={false}>
           <Text
-            text={labelLines.join("\n")}
+            text={label}
             lineHeight={1.2}
             fontSize={labelSize}
             fill="#ffffff"

@@ -6,8 +6,18 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- Arraste com rastro: ao arrastar um token, um fio de bronze mostra as casas por onde ele passou, e fica vermelho dentro de efeito com dano. Voltar por cima do rastro apaga o trecho. **Ctrl** ao soltar põe o token direto na casa, sem caminho.
+- Contador de movimento, sem limite: em cima do token, quanto andou no arraste e no turno; no painel *Selecionado*, o total do turno e o botão *Zerar*.
+
+### Alterado
+
+- Em combate, arrastar um token por dentro de um efeito com dano avisa, mesmo que ele pare do outro lado.
+
 ### Corrigido
 
+- No celular, arrastar devagar um token ou o mapa abria o menu no meio do arraste.
 - Busca de ações (Ctrl+K) com duas barras de rolagem: fica só a da lista.
 - Título e botão de fechar do *Diário da campanha* encostados na borda da janela.
 

@@ -337,6 +337,7 @@ export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:r
  */
 export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
+  "token:resetWalk": "Zerar, ao lado do que o token andou no turno, no painel Selecionado (B-85).",
   "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
   "player:remove": "Botão ao lado de quem já saiu, na lista Na sessão.",
