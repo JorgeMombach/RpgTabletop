@@ -26,16 +26,21 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.23**, numa branch nova a partir da `master` depois do lançamento da 2.22.0, fechada em 2026-12-26 (itens em [historico/backlog-2.22.md](historico/backlog-2.22.md)). **Na 2.23:** as correções que saírem do teste do dono na 2.22 ([testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e a B-71 (menus mais simples), que espera os exemplos dele. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.23**, numa branch nova a partir da `master` depois do lançamento da 2.22.0, fechada em 2026-12-26 (itens em [historico/backlog-2.22.md](historico/backlog-2.22.md)). **Na 2.23:** as correções que saírem do teste do dono na 2.22 ([testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo; a versão não espera a B-71 acabar. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
-### B-71 — Experiência de uso: menus mais simples (G) · ideia, para a 2.23 (falta desenho; espera os exemplos do dono)
+### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
 - **De onde parte:** o B-32 (2.18) já levantou os fluxos e fez os modos *Preparar* e *Jogar*, a busca Ctrl+K, as linhas limpas e o relógio único ([design/fluxos.md](design/fluxos.md)). O dono recusou a barra flutuante no clique do token e a barra de ação do personagem: não propor de novo sem motivo novo.
-- **Perguntas para o desenho:** quais menus confundem mais (o dono aponta 3 a 5 casos reais, de preferência do teste da 2.19); se o problema é de mestre, de jogador ou dos dois; o que pode ficar escondido atrás de um *Mais*.
-- **Pronto quando:** casos apontados pelo dono listados com o caminho de hoje (cliques e telas) e o proposto; protótipo aprovado em página de teste (ADR-22); no app, os mesmos casos com caminho mais curto ou mais claro.
+- **Como anda (dono, 2026-12-27):** feito aos poucos, ao longo do tempo, conforme aparece um fluxo para arrumar. Cada caso é um ajuste próprio: ver o caminho de hoje na tela, propor (o pequeno vai direto; o maior, com opções para o dono escolher), fazer e anotar na lista de *Casos*. Quem procura o próximo item da fila pula este, a não ser que haja caso aberto aqui.
+- **Pronto quando (cada caso):** caminho mais curto ou mais claro no app, com antes e depois aprovados pelo dono. O item só fecha quando ele disser.
 - **Testes:** em tela (mestre, jogador, celular e tamanho mínimo, antes e depois); `server/test/command-palette.test.ts` se mudar comando; tutoriais (B-34) conferidos, porque apontam para botões da tela.
 - **Onde mexer:** `client/src/components/` (`GmTabs.tsx`, `gmLayout.ts`, `BuildPanel.tsx`, `SelectedPanel.tsx`, `DicePanel.tsx`, `Settings.tsx`), menus do mapa em `client/src/map/`; skill `interface`.
 - **Notas:** 2026-12-26: o dono não lembra dos casos ("são muitos fluxos, esqueci de anotar"); um amigo também achou complexo, sem dizer onde, e os tutoriais ajudaram só um pouco. Não esperar uma lista dele: levantar os casos observando alguém usar.
+- **Casos resolvidos (2.23, branch `fix/movimento-e-layout`):**
+  - *Mapa do mundo* sem mapa abria uma janela enorme e vazia: agora abre pequena.
+  - Pedras de rua no *Piso*, que abre em *Cômodo* e pede parede: foram para o *Terreno*, com pincel ([design/pisos.md](design/pisos.md)).
+  - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
+- **Casos abertos:** nenhum; o dono segue testando.
 
 ### B-85 — Arraste com rastro: dano ao atravessar efeito e contador de movimento (G) · feito, na branch `fix/movimento-e-layout` (sai na 2.23)
 - **Por quê (dono, 2026-12-26):** com as setas, o token que atravessa uma nuvem tóxica recebe o aviso de dano, porque cada casa é um movimento. No arraste, só contam a casa de saída e a de chegada: quem atravessa a nuvem e para do outro lado não é avisado. E as setas não andam na diagonal; só o arraste anda.
