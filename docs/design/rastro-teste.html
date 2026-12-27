@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arraste com rastro</title>
+<style>
+  @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url("alegreya-sans-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Cinzel"; font-weight: 700; src: url("cinzel-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url("alegreya-sans-latin-500-normal.woff2") format("woff2"); }
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header, .bar { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .group b { margin-right: 4px; color: #c9a36a; }
+  button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  p { margin: 0 12px 8px; color: #a8987c; max-width: 1150px; }
+  canvas { display: block; margin: 0 12px 12px; border: 1px solid #3a3025; touch-action: none; }
+  #total { color: #fff; font-weight: 700; }
+  #message { min-height: 20px; }
+  #message.warn { color: #ffb38a; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="mode"><b>Rastro</b><button data-v="hoje">Hoje</button><button data-v="antes">Linha de antes</button><button data-v="bronze" class="on">A. Fio de bronze</button><button data-v="rota">B. Rota de mapa</button><button data-v="luz">C. Fio de luz</button></div>
+  <div class="group" id="demo"><b>Mostrar</b><button data-v="diagonal">Diagonal torta</button><button data-v="mistura">Frente, lado e diagonal</button><button data-v="atravessa">Atravessa a nuvem</button><button data-v="contorna">Contorna</button><button data-v="volta">Volta atrás</button></div>
+  <div class="group" id="token"><b>Token</b><button data-v="0" class="on">Azul</button><button data-v="1">Vermelho</button><button data-v="2">Grande</button></div>
+  <div class="group" id="ground"><b>Chão</b><button data-v="grama" class="on">Grama</button><button data-v="pedra">Pedra</button><button data-v="neve">Neve</button></div>
+  <div class="group" id="light"><b>Luz</b><button data-v="dia" class="on">Dia</button><button data-v="noite">Noite</button></div>
+  <div class="group" id="grid"><b>Grid</b><button data-v="square" class="on">Quadrado</button><button data-v="hexRows">Hexagonal</button></div>
+</header>
+<p>Arraste o token. Voltar por cima do rastro apaga o trecho. <b>Ctrl</b> segurado ao soltar põe o token direto na casa, sem caminho.</p>
+<div class="bar">
+  <div class="group"><b>Andou no turno</b><span id="total">0 ft</span><button id="zero">Zerar</button></div>
+  <span id="message"></span>
+</div>
+<canvas id="board"></canvas>
+<script src="rastro-teste.js"></script>
+</body>
+</html>

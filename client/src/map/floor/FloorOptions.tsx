@@ -1,7 +1,7 @@
 import { Box, Button, ColorSwatch, Group, SegmentedControl, SimpleGrid, Slider, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
-import { FLOOR_MATERIALS, FLOOR_ON_WATER, LIMITS, type FloorMaterial, type FloorStroke } from "@rpg/shared";
-import { memo } from "react";
+import { FLOOR_ON_WATER, hasFloorPart, INDOOR_MATERIALS, LIMITS, type FloorMaterial, type FloorStroke } from "@rpg/shared";
+import { memo, useMemo } from "react";
 import { act } from "../../actions";
 import { confirmAction } from "../../confirm";
 import { useT, type MessageKey } from "../../i18n";
@@ -30,6 +30,8 @@ export function floorStrokeOf(brush: FloorBrush, shape: FloorStroke["shape"]): F
     material: brush.mode === "erase" ? "erase" : brush.material,
     vertical: brush.vertical,
     shape,
+    // o calçamento é da ferramenta Terreno, com a borracha dela
+    ...(brush.mode === "erase" && { only: "indoor" as const }),
   };
 }
 
@@ -45,7 +47,8 @@ export function pickFloor(material: FloorMaterial) {
 export const FloorOptions = memo(function FloorOptions() {
   const t = useT();
   const brush = useApp((s) => s.floorBrush);
-  const painted = useApp((s) => Object.keys(s.floors).length > 0);
+  const floors = useApp((s) => s.floors);
+  const painted = useMemo(() => hasFloorPart(floors, "indoor"), [floors]);
   const undoCount = useMapUndo((s) => s.floor);
   const setBrush = (changes: Partial<FloorBrush>) => useApp.setState((s) => ({ floorBrush: { ...s.floorBrush, ...changes } }));
 
@@ -56,14 +59,14 @@ export const FloorOptions = memo(function FloorOptions() {
       confirmLabel: t("floor.clearConfirm"),
       danger: true,
     });
-    if (ok) void act("floor:clear", {}).then((result) => result.ok && forgetSteps("floor"));
+    if (ok) void act("floor:clear", { only: "indoor" }).then((result) => result.ok && forgetSteps("floor"));
   }
 
   const sized = brush.mode === "brush" || brush.mode === "erase";
   return (
     <Box>
       <SimpleGrid cols={3} spacing={4} role="radiogroup" aria-label={t("floor.material")}>
-        {FLOOR_MATERIALS.map((material) => {
+        {INDOOR_MATERIALS.map((material) => {
           const active = brush.material === material && brush.mode !== "erase";
           return (
             <Tooltip key={material} label={t(FLOOR_LABEL[material])}>

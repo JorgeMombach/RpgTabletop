@@ -39,6 +39,7 @@ function startTurnOf(store: Store, c: Combatant) {
     return;
   }
   delete c.turnUsed;
+  delete c.walked;
   rechargeOnTurn(store, c);
   tickCasterEffects(store, c.id);
   // Depois de contar a duração: efeito que acabou agora não avisa (B-27).

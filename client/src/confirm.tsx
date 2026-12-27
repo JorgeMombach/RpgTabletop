@@ -26,12 +26,16 @@ export function confirmAction({ title, message, confirmLabel, danger }: ConfirmO
   });
 }
 
-/**
- * Há uma pergunta aberta (confirmação, conflito de edição)? Para a janela de baixo não fechar com o Esc que é dela.
- * Continua `true` até a tecla terminar: a pergunta fecha primeiro, e a janela de baixo recebe o mesmo Esc em seguida.
- */
+/** Há uma pergunta aberta (confirmação, conflito de edição)? Para a janela de baixo não fechar com o Esc que é dela. */
 export function useQuestionOpen(): boolean {
-  const open = useModals().modals.length > 0;
+  return useOpenUntilKeyEnds(useModals().modals.length > 0);
+}
+
+/**
+ * `open` de uma janela de cima, para a de baixo. Continua `true` até a tecla terminar: a de cima fecha primeiro, e a de
+ * baixo recebe o mesmo Esc em seguida.
+ */
+export function useOpenUntilKeyEnds(open: boolean): boolean {
   const [covered, setCovered] = useState(open);
   useEffect(() => {
     if (open) {

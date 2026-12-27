@@ -84,6 +84,36 @@ export class FramePass {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  /**
+   * Amostra para o painel (como as do B-13): o canto de cima à esquerda da moldura, perto do meio da faixa, por cima do
+   * que já está no alvo. `false` enquanto o programa não está pronto.
+   */
+  drawSample(style: SceneFrame["style"], width: number, height: number): boolean {
+    const { gl } = this;
+    const program = this.programs.get("frame", () => FRAME_FRAGMENT);
+    if (!program) return false;
+    const thickness = height * 0.44;
+    const tableStyle = this.input?.tableStyle ?? "leather";
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(program.program);
+    useVertices(gl, this.triangle);
+    gl.uniform2f(uniformOf(gl, program, "uSize"), width, height);
+    // os outros lados ficam fora da faixa
+    gl.uniform4f(uniformOf(gl, program, "uRect"), width / 2 - height * 0.75, height * 0.58, width * 2, width * 2);
+    gl.uniform1f(uniformOf(gl, program, "uT"), thickness);
+    gl.uniform1i(uniformOf(gl, program, "uStyle"), STYLE_INDEX[style]);
+    gl.uniform3f(uniformOf(gl, program, "uTableMap"), 0, 0, (TILE_CELLS[tableStyle] * thickness) / FRAME_CELLS);
+    gl.uniform3f(uniformOf(gl, program, "uStage"), 0, 0, 1);
+    gl.uniform2f(uniformOf(gl, program, "uScreen"), width, height);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.tableTexture(tableStyle));
+    gl.uniform1i(uniformOf(gl, program, "uTable"), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
+    return true;
+  }
+
   /** O ladrilho da mesa (o mesmo do Konva), enviado uma vez por estilo; repete em volta. */
   private tableTexture(style: TableStyle): WebGLTexture {
     const { gl } = this;

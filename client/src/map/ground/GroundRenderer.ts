@@ -18,6 +18,7 @@ import {
   type FloorChunks,
   type Stair,
   type StairMaterial,
+  type FrameStyle,
   type StairShape,
   type FloorMaterial,
   type ReliefChunks,
@@ -118,7 +119,11 @@ void main() { outColor = texture(uImage, gl_FragCoord.xy / uRegion * uScale); }`
 
 /** O que uma amostra do painel Construir mostra (B-13). */
 export type GroundSample =
-  { kind: "terrain"; id: TerrainId } | { kind: "floor"; id: FloorMaterial } | { kind: "bridge"; id: BridgeKind } | { kind: "stair"; id: StairMaterial };
+  | { kind: "terrain"; id: TerrainId }
+  | { kind: "floor"; id: FloorMaterial }
+  | { kind: "bridge"; id: BridgeKind }
+  | { kind: "stair"; id: StairMaterial }
+  | { kind: "frame"; id: FrameStyle };
 
 /** O terreno pintado não cabe nas texturas deste aparelho: quem usa o chão volta ao desenho de antes. */
 export class TerrainTooLarge extends Error {}
@@ -1838,7 +1843,7 @@ export class GroundRenderer {
    * Amostra para o painel Construir (B-13): um pedaço do desenho de verdade (os mesmos programas do mapa), de dia, no
    * chão plano, com `cellPx` pontos por casa; guardada depois da primeira vez. Água e mar saem da aquarela da água (a
    * da passada do pincel; a água animada depende dos campos do Worker). A ponte vai sobre água funda; a escada, sobre
-   * terra. `null` enquanto as aquarelas ou algum programa não estão prontos e enquanto a placa desenha (a imagem é lida
+   * terra; a moldura mostra um canto, com grama dentro. `null` enquanto as aquarelas ou algum programa não estão prontos e enquanto a placa desenha (a imagem é lida
    * sem esperar por ela, B-23): quem pede tenta de novo.
    */
   swatch(sample: GroundSample, width: number, height: number, cellPx: number): HTMLCanvasElement | null {
@@ -1900,6 +1905,8 @@ export class GroundRenderer {
           return ground("waterDark") && this.bridges.drawSample(sample.id, view, width, height, scene, { ...flat, water: null });
         case "stair":
           return ground("dirt") && this.stairs.drawSample(sample.id, view, width, height, scene, flat);
+        case "frame":
+          return ground("grass") && this.frame.drawSample(sample.id, width, height);
       }
     };
     const pending = startImageRead(gl, width, height, () => drawPanelSample(gl, draw));

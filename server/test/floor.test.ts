@@ -4,7 +4,11 @@ import { act, join, nextState, useServer, type Client } from "./helpers";
 import {
   decodeFloorPoint,
   encodeFloorPoint,
+  clearFloorPart,
   FLOOR_MATERIALS,
+  hasFloorPart,
+  INDOOR_MATERIALS,
+  STREET_MATERIALS,
   floorAt,
   floorCarpetBoxes,
   paintFloor,
@@ -15,6 +19,7 @@ import {
   type FloorStroke,
   type Wall,
 } from "@rpg/shared";
+import { strokePointsTo } from "../../client/src/map/brushStroke";
 
 // Pisos (docs/design/pisos.md): um byte por ponto da grade fina (material e sentido), pintado por pincel, retângulo
 // ou cômodo fechado por paredes.
@@ -63,6 +68,64 @@ describe("piso: contas", () => {
     assert.equal(floorAt(chunks, 21, 16).material, null);
     paintFloor(chunks, brush("erase", 4, 4, 2), [], "stone");
     assert.equal(Object.keys(chunks).length, 0);
+  });
+
+  it("borracha de uma parte só: tira o calçamento e deixa as tábuas, e o contrário", () => {
+    const painted = (): FloorChunks => {
+      const chunks: FloorChunks = {};
+      paintFloor(chunks, brush("plank", 3, 4), [], "stone");
+      paintFloor(chunks, brush("sett", 6, 4), [], "stone");
+      paintFloor(chunks, brush("cobble", 20, 4), [], "stone");
+      return chunks;
+    };
+    const wide = { ...brush("erase", 4, 4, 6) };
+    const noStreet = painted();
+    assert.deepEqual(paintFloor(noStreet, { ...wide, only: "street" }, [], "stone"), ["0,0"]);
+    assert.equal(floorAt(noStreet, 12, 16).material, "plank");
+    assert.equal(floorAt(noStreet, 24, 16).material, null);
+    const noPlank = painted();
+    paintFloor(noPlank, { ...wide, only: "indoor" }, [], "stone");
+    assert.equal(floorAt(noPlank, 12, 16).material, null);
+    assert.equal(floorAt(noPlank, 24, 16).material, "sett");
+    // onde não há nada desta parte, nenhum pedaço muda (não vira passo do desfazer)
+    assert.deepEqual(paintFloor(noStreet, { ...wide, only: "street" }, [], "stone"), []);
+  });
+
+  it("apagar só uma parte da cena", () => {
+    const chunks: FloorChunks = {};
+    paintFloor(chunks, brush("plank", 3, 4), [], "stone");
+    paintFloor(chunks, brush("cobble", 20, 4), [], "stone");
+    const plank = chunks["0,0"];
+    assert.ok(hasFloorPart(chunks, "street"));
+    assert.deepEqual(clearFloorPart(chunks, "street"), ["2,0"]);
+    assert.deepEqual(chunks, { "0,0": plank });
+    assert.equal(hasFloorPart(chunks, "street"), false);
+    assert.ok(hasFloorPart(chunks, "indoor"));
+  });
+
+  it("cada material está numa ferramenta só: Piso ou Terreno", () => {
+    assert.deepEqual([...INDOOR_MATERIALS, ...STREET_MATERIALS].sort(), [...FLOOR_MATERIALS].sort());
+  });
+
+  it("mouse rápido: o traço do pincel não sai em manchas soltas", () => {
+    for (const radius of [0.5, 1, 3]) {
+      const points: number[] = [];
+      for (const [x, y] of [
+        [2, 4],
+        [14, 4],
+        [14, 16],
+      ])
+        points.push(...strokePointsTo(points, x, y, radius, 0.1));
+      const chunks: FloorChunks = {};
+      paintFloor(chunks, { material: "sett", vertical: false, shape: { kind: "brush", radius, points } }, [], "stone");
+      for (let at = 2; at <= 14; at += 0.25) {
+        assert.equal(floorAt(chunks, at * 4, 16).material, "sett", `raio ${radius}, x ${at}`);
+        assert.equal(floorAt(chunks, 56, (at + 2) * 4).material, "sett", `raio ${radius}, y ${at + 2}`);
+      }
+      assert.deepEqual(points.slice(-2), [14, 16], "termina onde o mouse está");
+    }
+    assert.deepEqual(strokePointsTo([2, 4], 2.1, 4, 1, 0.1), [], "parado não junta pontos");
+    assert.deepEqual(strokePointsTo([2, 4], 2.4, 4, 1, 0.1), [2.4, 4], "devagar, um ponto por vez, como antes");
   });
 
   it("retângulo inclui as bordas", () => {
@@ -255,6 +318,27 @@ describe("piso: tapetes", () => {
 });
 
 describe("piso: servidor", () => {
+  it("borracha e apagar tudo de uma parte só; parte inventada é recusada", async () => {
+    const g = await gm();
+    await act(g, "floor:clear", {});
+    await act(g, "floor:paint", brush("plank", 4, 4));
+    await act(g, "floor:paint", brush("sett", 20, 4));
+    const { floors } = battle();
+    const plank = floors?.["0,0"];
+    assert.ok(plank && floors["2,0"]);
+    for (const only of ["rua", 1, null]) {
+      const erased = await act(g, "floor:paint", { ...brush("erase", 4, 4), only: only as never });
+      assert.equal(erased.ok, false);
+      assert.equal((await act(g, "floor:clear", { only: only as never })).ok, false);
+    }
+    await act(g, "floor:paint", { ...brush("erase", 4, 4), only: "street" });
+    assert.deepEqual(battle().floors?.["0,0"], plank);
+    assert.ok((await act(g, "floor:clear", { only: "street" })).ok);
+    assert.deepEqual(battle().floors, { "0,0": plank });
+    assert.ok((await act(g, "floor:clear", { only: "indoor" })).ok);
+    assert.equal(battle().floors, undefined);
+  });
+
   it("só o mestre pinta piso; entrada quebrada é recusada inteira", async () => {
     const g = await gm();
     await act(g, "floor:clear", {});

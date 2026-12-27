@@ -58,7 +58,7 @@ function CommandPalette() {
       size={560}
       yOffset="12vh"
       padding="sm"
-      classNames={{ content: "plaque palette-modal" }}
+      classNames={{ content: "plaque" }}
       aria-label={t("palette.title")}
     >
       {open && <PaletteBody onClose={close} />}

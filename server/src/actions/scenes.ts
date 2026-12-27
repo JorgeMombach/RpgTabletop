@@ -21,6 +21,7 @@ import { fail } from "../validate";
 import { defaultWeather } from "../weather";
 import { requireGm } from "./combatants";
 import { markFloors } from "./floor";
+import { frameOf } from "./map";
 import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
@@ -106,7 +107,11 @@ export const sceneHandlers: HandlerMap = {
   "scene:add": (store, player, payload) => {
     requireGm(player);
     requireSceneRoom(store);
-    return [addScene(store, sceneName(payload?.name), emptyScene(store))];
+    const name = sceneName(payload?.name);
+    const stored = emptyScene(store);
+    if (payload.frame === null) delete stored.map.frame;
+    else if (payload.frame !== undefined) stored.map.frame = frameOf(payload.frame);
+    return [addScene(store, name, stored)];
   },
 
   "scene:generate": (store, player, payload) => {

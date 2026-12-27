@@ -1,6 +1,6 @@
-import { ActionIcon, Badge, Button, Checkbox, Group, Stack, Text, TextInput, Tooltip } from "@mantine/core";
+import { ActionIcon, Badge, Button, Checkbox, Group, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconCheck, IconMapPin, IconPencil, IconPlus, IconTrash, IconWand, IconX } from "@tabler/icons-react";
-import { LIMITS, type ClientState } from "@rpg/shared";
+import { FRAME_SIZE_IDS, FRAME_SIZES, frameSizeIdOf, LIMITS, NEW_FRAME, type ClientState, type SceneFrame } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
 import { freeName } from "../freeName";
@@ -8,10 +8,26 @@ import { switchScene } from "../commands";
 import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
 import { useApp } from "../store";
+import { FRAME_SIZE_LABEL } from "./FrameOptions";
+import { fitWhenOpened } from "./openCreatedScene";
 import { openSceneGen } from "./sceneGenStore";
 import { Panel } from "./Panel";
 import { RemoveSceneMessage } from "./SceneLosses";
 import { markOnWorld, openWorldPin } from "./worldMapStore";
+
+/** Escolhas de moldura da cena nova que não são um tamanho pronto. */
+const NO_FRAME = "none";
+const SAME_FRAME = "same";
+
+/** O que a cena nova traz escolhido: o mesmo que a atual. */
+const frameChoiceOf = (frame: SceneFrame | undefined): string => (frame ? (frameSizeIdOf(frame) ?? SAME_FRAME) : NO_FRAME);
+
+/** A moldura de uma escolha: no desenho da atual (ou de madeira); `null` = sem moldura. */
+function chosenFrame(choice: string, current: SceneFrame | undefined): SceneFrame | null {
+  if (choice === SAME_FRAME && current) return current;
+  const size = FRAME_SIZE_IDS.find((id) => id === choice);
+  return size ? { ...FRAME_SIZES[size], style: (current ?? NEW_FRAME).style } : null;
+}
 
 type SceneRow = NonNullable<ClientState["scenes"]>[number];
 
@@ -35,6 +51,9 @@ export function ScenesPanel({ state }: { state: ClientState }) {
   const inCombat = state.battle.combat.active;
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
+  // direto do estado: o `memo` do painel (GmTabs) não compara o mapa
+  const frame = useApp((app) => app.state?.battle.map.frame);
+  const [frameChoice, setFrameChoice] = useState(NO_FRAME);
   const bring = useApp((app) => app.bringParty);
 
   async function add(open: boolean) {
@@ -46,13 +65,14 @@ export function ScenesPanel({ state }: { state: ClientState }) {
           scenes.length + 1,
           (n) => t("scenes.defaultName", { n }),
         ),
+      frame: chosenFrame(frameChoice, frame),
     });
     if (res.ok) {
       setAdding(false);
       setName("");
       const id = res.ids?.[0];
       const created = useApp.getState().state?.scenes?.find((scene) => scene.id === id);
-      if (open && id) void switchScene(state, { id, name: created?.name ?? "" });
+      if (open && id && (await switchScene(state, { id, name: created?.name ?? "" }))) fitWhenOpened(id);
     }
   }
 
@@ -78,7 +98,15 @@ export function ScenesPanel({ state }: { state: ClientState }) {
             </Button>
           </Tooltip>
           <Tooltip label={t("scenes.addTip")}>
-            <Button size="compact-sm" variant="default" leftSection={<IconPlus size={14} />} onClick={() => setAdding(true)}>
+            <Button
+              size="compact-sm"
+              variant="default"
+              leftSection={<IconPlus size={14} />}
+              onClick={() => {
+                setFrameChoice(frameChoiceOf(frame));
+                setAdding(true);
+              }}
+            >
               {t("scenes.add")}
             </Button>
           </Tooltip>
@@ -86,10 +114,9 @@ export function ScenesPanel({ state }: { state: ClientState }) {
       }
     >
       {adding && (
-        <Group
+        <Stack
           component="form"
           gap="xs"
-          wrap="nowrap"
           onSubmit={(e) => {
             e.preventDefault();
             void add(false);
@@ -97,7 +124,6 @@ export function ScenesPanel({ state }: { state: ClientState }) {
         >
           <TextInput
             autoFocus
-            style={{ flex: 1 }}
             maxLength={LIMITS.sceneName}
             placeholder={t("scenes.namePlaceholder")}
             value={name}
@@ -105,15 +131,29 @@ export function ScenesPanel({ state }: { state: ClientState }) {
             onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
             aria-label={t("scenes.name")}
           />
-          <Button type="submit" variant="default">
-            {t("scenes.create")}
-          </Button>
-          <Tooltip label={inCombat ? t("scenes.inCombat") : t("scenes.createOpenTip")}>
-            <Button disabled={inCombat} onClick={() => void add(true)}>
-              {t("scenes.createOpen")}
+          <Select
+            label={t("mapPanel.frame")}
+            description={t("scenes.frameHint")}
+            allowDeselect={false}
+            value={frameChoice}
+            onChange={(choice) => setFrameChoice(choice ?? NO_FRAME)}
+            data={[
+              { value: NO_FRAME, label: t("mapPanel.frameNone") },
+              ...FRAME_SIZE_IDS.map((id) => ({ value: id, label: `${t(FRAME_SIZE_LABEL[id])} (${FRAME_SIZES[id].cols} × ${FRAME_SIZES[id].rows})` })),
+              ...(frame && !frameSizeIdOf(frame) ? [{ value: SAME_FRAME, label: t("scenes.frameSame", { cols: frame.cols, rows: frame.rows }) }] : []),
+            ]}
+          />
+          <Group gap="xs" grow>
+            <Button type="submit" variant="default">
+              {t("scenes.create")}
             </Button>
-          </Tooltip>
-        </Group>
+            <Tooltip label={inCombat ? t("scenes.inCombat") : t("scenes.createOpenTip")}>
+              <Button disabled={inCombat} onClick={() => void add(true)}>
+                {t("scenes.createOpen")}
+              </Button>
+            </Tooltip>
+          </Group>
+        </Stack>
       )}
       <Stack gap={4}>
         {scenes.map((s) => (

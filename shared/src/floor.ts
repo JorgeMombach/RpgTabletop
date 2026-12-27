@@ -35,7 +35,15 @@ export const FLOOR_ON_WATER: Record<FloorMaterial, "pier" | "quay" | null> = {
 };
 
 /** Calçamento de rua: a beira é a das pedras (cada uma entra inteira ou não entra), não uma linha reta. */
-export const STREET_MATERIALS: readonly FloorMaterial[] = ["sett", "cobble"];
+export const STREET_MATERIALS = ["sett", "cobble"] as const satisfies readonly FloorMaterial[];
+export type StreetMaterial = (typeof STREET_MATERIALS)[number];
+export const isStreetMaterial = (material: string): material is StreetMaterial => STREET_MATERIALS.some((street) => street === material);
+/** Os de dentro de casa: a ferramenta Piso. O calçamento fica na ferramenta Terreno. */
+export const INDOOR_MATERIALS: readonly FloorMaterial[] = FLOOR_MATERIALS.filter((material) => !isStreetMaterial(material));
+
+/** Parte do piso que a borracha tira: só o calçamento ou só o de dentro. */
+export const FLOOR_PARTS = ["street", "indoor"] as const;
+export type FloorPart = (typeof FLOOR_PARTS)[number];
 
 /** Pedaços com piso de uma cena, pela chave `"cx,cy"`: os 1024 bytes em base64. */
 export type FloorChunks = Record<string, string>;
@@ -59,6 +67,8 @@ export interface FloorStroke {
   material: FloorMaterial | "erase";
   vertical: boolean;
   shape: FloorShape;
+  /** Só na borracha: tira só esta parte do piso; sem ela, tira tudo. */
+  only?: FloorPart;
 }
 
 const MATERIAL_MASK = 15;
@@ -75,6 +85,31 @@ export function decodeFloorPoint(value: number): FloorPoint {
     material: index >= 0 && index < FLOOR_MATERIALS.length ? FLOOR_MATERIALS[index] : null,
     vertical: (value & VERTICAL_BIT) !== 0,
   };
+}
+
+/** O ponto tem piso desta parte? */
+function inPart(value: number, part: FloorPart): boolean {
+  const { material } = decodeFloorPoint(value);
+  return material !== null && isStreetMaterial(material) === (part === "street");
+}
+
+/** A cena tem piso desta parte? */
+export function hasFloorPart(chunks: FloorChunks, part: FloorPart): boolean {
+  return Object.values(chunks).some((text) => decodeLayer(text)?.some((value) => inPart(value, part)));
+}
+
+/** Tira de `chunks` (muda o objeto) todo o piso desta parte e devolve as chaves dos pedaços que mudaram. */
+export function clearFloorPart(chunks: FloorChunks, part: FloorPart): string[] {
+  const changed: string[] = [];
+  for (const [key, text] of Object.entries(chunks)) {
+    const bytes = decodeLayer(text);
+    if (!bytes?.some((value) => inPart(value, part))) continue;
+    const left = bytes.map((value) => (inPart(value, part) ? 0 : value));
+    if (left.some((value) => value > 0)) chunks[key] = encodeLayer(left);
+    else delete chunks[key];
+    changed.push(key);
+  }
+  return changed;
 }
 
 /** Byte válido: material da lista (0 = sem piso), o bit do sentido, e nada mais (os bits de 32, 64 e 128 são reservados). */
@@ -237,7 +272,10 @@ export function paintFloor(
           material: stroke.material,
           vertical: stroke.vertical,
         });
+  const only = stroke.material === "erase" ? stroke.only : undefined;
   const working = new Map<string, Uint8Array>();
+  /** Pedaços lidos pela borracha de uma parte só, que ainda não mudaram. */
+  const unchanged = new Map<string, Uint8Array>();
   /** Os pontos da caixa `[i0..i1] × [j0..j1]` (grade fina) cobertos pela área. */
   const paintBox = (area: (typeof areas)[number], i0: number, i1: number, j0: number, j1: number) => {
     for (let j = j0; j <= j1; j++) {
@@ -250,14 +288,23 @@ export function paintFloor(
         const cx = Math.floor(i / TERRAIN_CHUNK_SIDE);
         const cy = Math.floor(j / TERRAIN_CHUNK_SIDE);
         const key = chunkKey(cx, cy);
+        const index = (j - cy * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (i - cx * TERRAIN_CHUNK_SIDE);
         let bytes = working.get(key);
-        if (!bytes) {
+        if (only) {
+          bytes ??= unchanged.get(key) ?? (chunks[key] ? decodeLayer(chunks[key]) : null) ?? undefined;
+          if (!bytes) continue;
+          if (!inPart(bytes[index], only)) {
+            if (!working.has(key)) unchanged.set(key, bytes);
+            continue;
+          }
+          working.set(key, bytes);
+        } else if (!bytes) {
           // Apagar onde nem há piso: nada a mudar (e não cria pedaço).
           if (value === 0 && !chunks[key]) continue;
           bytes = (chunks[key] ? decodeLayer(chunks[key]) : null) ?? new Uint8Array(TERRAIN_CHUNK_SIDE * TERRAIN_CHUNK_SIDE);
           working.set(key, bytes);
         }
-        bytes[(j - cy * TERRAIN_CHUNK_SIDE) * TERRAIN_CHUNK_SIDE + (i - cx * TERRAIN_CHUNK_SIDE)] = value;
+        bytes[index] = value;
       }
     }
   };

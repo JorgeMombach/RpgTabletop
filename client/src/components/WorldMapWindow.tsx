@@ -4,7 +4,7 @@ import { IconCheck, IconPencil, IconPhoto, IconPlus, IconTrash, IconWorld, IconX
 import { isWorldPicture, LIMITS, WORLD_STYLES, type WorldEntry, type WorldGround, type WorldPicture } from "@rpg/shared";
 import { useEffect, useState } from "react";
 import { act } from "../actions";
-import { confirmAction, useQuestionOpen } from "../confirm";
+import { confirmAction, useOpenUntilKeyEnds, useQuestionOpen } from "../confirm";
 import { useT } from "../i18n";
 import { worldPictureFromFile } from "../images";
 import { usePreparedWorld } from "../map/world/worldClient";
@@ -50,12 +50,13 @@ export function WorldMapWindow({ fullScreen = false }: { fullScreen?: boolean })
   // Esc larga primeiro o que está na mão; e com outra janela por cima, fecha só ela
   const busy = useWorldMapOpen((s) => s.tool !== null || s.pickedId !== null);
   const makingScene = useSceneGenOpen((s) => s.open);
-  const makingWorld = useWorldGenOpen((s) => s.open);
+  const makingWorld = useOpenUntilKeyEnds(useWorldGenOpen((s) => s.open));
   const reading = useJournalWindow((s) => s.open);
   const confirming = useQuestionOpen();
   /** *Trocar imagem*: a nova, à espera do sim do mestre. */
   const [replacing, setReplacing] = useState<{ worldId: string; next: WorldPicture } | null>(null);
-  const covered = makingScene || makingWorld || reading || confirming || replacing !== null;
+  const dialogOver = useOpenUntilKeyEnds(makingScene || reading || replacing !== null);
+  const covered = dialogOver || makingWorld || confirming;
   const worlds = useApp((s) => s.state?.worlds ?? NO_WORLDS);
   const gm = useApp((s) => s.state?.self.role === "gm");
   useEffect(() => forgetLandsExcept(worlds), [worlds]);
@@ -65,15 +66,15 @@ export function WorldMapWindow({ fullScreen = false }: { fullScreen?: boolean })
     <>
       {gm && <WorldGenDialog />}
       <Modal
-        // Aberta, e o mestre recolheu ou apagou o mundo: fecha para o jogador.
-        opened={open && (gm || entry !== undefined)}
+        // Aberta, e o mestre recolheu ou apagou o mundo: fecha para o jogador. Sem mapa, sai de trás de *Novo mapa do mundo*.
+        opened={open && (entry !== undefined || (gm && !makingWorld))}
         onClose={closeWorldMap}
         // Gerar cena, mapa novo e o diário abrem por cima dela
         zIndex={UNDER_DIALOGS}
         closeOnEscape={!busy && !covered}
         title={t("worldMap.title")}
         fullScreen={fullScreen}
-        size="min(1500px, 94vw)"
+        size={entry ? "min(1500px, 94vw)" : "md"}
         centered
         styles={{ content: { display: "flex", flexDirection: "column" }, body: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" } }}
       >

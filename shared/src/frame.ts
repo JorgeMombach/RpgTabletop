@@ -6,6 +6,22 @@ import type { GridPos, SceneFrame } from "./types";
  * Sem moldura, tudo vale.
  */
 
+/** Tamanhos prontos da moldura, em casas. */
+export const FRAME_SIZE_IDS = ["small", "medium", "large"] as const;
+export type FrameSizeId = (typeof FRAME_SIZE_IDS)[number];
+export const FRAME_SIZES: Record<FrameSizeId, { cols: number; rows: number }> = {
+  small: { cols: 20, rows: 15 },
+  medium: { cols: 30, rows: 20 },
+  large: { cols: 50, rows: 35 },
+};
+/** A moldura de quem liga sem escolher nada. */
+export const NEW_FRAME: SceneFrame = { ...FRAME_SIZES.medium, style: "wood" };
+
+/** O tamanho pronto que a moldura tem, se for um deles. */
+export function frameSizeIdOf({ cols, rows }: { cols: number; rows: number }): FrameSizeId | undefined {
+  return FRAME_SIZE_IDS.find((id) => FRAME_SIZES[id].cols === cols && FRAME_SIZES[id].rows === rows);
+}
+
 /** O que os pincéis precisam da moldura: só o tamanho. */
 export type FrameClip = Pick<SceneFrame, "cols" | "rows">;
 

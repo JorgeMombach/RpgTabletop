@@ -14,7 +14,7 @@ export const TERRAINS = ["grass", "grassDry", "dirt", "dirtDark", "stone", "ston
 export type TerrainId = (typeof TERRAINS)[number];
 
 /** Os terrenos de água: desenhados pelo passo da água (o mar também, docs/design/mar.md). */
-export function isWaterTerrain(terrain: TerrainId | "erase" | "current" | "currentErase"): boolean {
+export function isWaterTerrain(terrain: string): boolean {
   return terrain === "water" || terrain === "waterDark" || terrain === "sea";
 }
 

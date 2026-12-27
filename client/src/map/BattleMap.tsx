@@ -29,8 +29,10 @@ import {
   floorRoomAt,
   magnetWallEnds,
   magnetWallPoint,
+  hasFloorPart,
   paintFloor,
   type FloorChunks,
+  type FloorStroke,
   type LightPoint,
   duneDustLevel,
   lightBlockers,
@@ -43,6 +45,7 @@ import {
   type TerrainStrokeMemory,
   cellsToRects,
   cellsWithCenterIn,
+  cellsAlong,
   geometryOf,
   isHex,
   LIMITS,
@@ -70,7 +73,7 @@ import {
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
-import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool } from "../store";
+import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool, type TerrainBrushKind } from "../store";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { tourSignal } from "../tour/runTrail";
@@ -79,7 +82,7 @@ import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
 import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
-import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown } from "../components/BuildPanel";
+import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
 import { escapesMap, typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant } from "../commands";
@@ -90,7 +93,8 @@ import { FixEffectModal } from "../components/FixEffectModal";
 import { LootWindow } from "../components/LootWindow";
 import { TipTitle } from "../components/TipTitle";
 import { CALIBRATE_HINT } from "../components/MapPanel";
-import { rectAllowed } from "./terrain/TerrainOptions";
+import { onlyStreet, rectAllowed, streetStrokeOf } from "./terrain/TerrainOptions";
+import { strokePointsTo } from "./brushStroke";
 import { toolCursor } from "./toolCursor";
 import { markMapBusy } from "./windStall";
 import { keyPanStep, panNeedsSync } from "./stagePan";
@@ -179,6 +183,7 @@ import {
   erasePaint,
   paintCells,
   paintFloorStroke,
+  paintStreetStroke,
   paintReliefStroke,
   paintTerrainStroke,
   restyleWalls,
@@ -198,8 +203,10 @@ import { EffectShape } from "./EffectShape";
 import { EffectTipLayer, effectContains, hideEffectTip, showEffectTip } from "./EffectTip";
 import { EffectHandle } from "./EffectHandle";
 import { Token } from "./Token";
+import { TokenTrail } from "./TokenTrail";
 import { useImage } from "./useImage";
-import { isArrowKey, useTokenWalk } from "./useTokenWalk";
+import { isArrowKey } from "./arrowSteps";
+import { useTokenWalk } from "./useTokenWalk";
 import { LastSeenOverlay } from "./LastSeen";
 import { screenLights, tokenCenter, TorchGlowLayer } from "./Torch";
 import { tokenCaster, tokenGroundShadow } from "./ground/shadowCasters";
@@ -1102,9 +1109,20 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // inteira ao soltar. O contorno do pincel anda sob o mouse sem redesenhar o mapa (mexe direto no Konva).
   // A passada do pincel: os pontos, a cópia local pintada (prévia) e o que a passada já deixou em cada ponto (a força
   // entra uma vez por passada, como no servidor).
-  const terrainRef = useRef<{ points: number[]; local: TerrainChunks; memory: TerrainStrokeMemory } | null>(null);
+  const terrainRef = useRef<{ points: number[]; local: TerrainChunks; memory: TerrainStrokeMemory; floors: FloorChunks | null } | null>(null);
+  // `floors`: o piso, quando a passada mexe no calçamento (põe pedras, ou tira as que estão embaixo do pincel).
+  const terrainFloors = (brushTerrain: TerrainBrushKind): FloorChunks | null => {
+    const { floors } = useApp.getState();
+    return onlyStreet(brushTerrain) || hasFloorPart(floors, "street") ? { ...floors } : null;
+  };
+  /** Pinta o calçamento da passada em `floors` (muda o objeto) e mostra a prévia. */
+  function previewStreet(floors: FloorChunks, brushTerrain: TerrainBrushKind, shape: FloorStroke["shape"]) {
+    const changed = paintFloor(floors, streetStrokeOf(brushTerrain, shape), [], "stone", state.battle.map.frame, useApp.getState().terrain);
+    if (changed?.length) useApp.setState({ floorPreview: { ...floors } });
+  }
+  const clearTerrainPreview = () => useApp.setState({ terrainPreview: null, floorPreview: null });
   // Retângulo de terreno: de canto a canto, nas casas (com Shift, na meia casa); a prévia mostra o terreno pintado.
-  const [terrainRect, setTerrainRect] = useState<{ from: LightPoint; to: LightPoint; base: TerrainChunks } | null>(null);
+  const [terrainRect, setTerrainRect] = useState<{ from: LightPoint; to: LightPoint; base: TerrainChunks; floors: FloorChunks | null } | null>(null);
   function terrainRectTo(p: Point) {
     if (!terrainRect) return;
     const to = snapFloor(toCells(p), shiftHeld);
@@ -1112,6 +1130,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     setTerrainRect({ ...terrainRect, to });
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     if (brushTerrain === "current" || brushTerrain === "currentErase") return;
+    if (terrainRect.floors) {
+      useApp.setState({ floorPreview: null });
+      previewStreet({ ...terrainRect.floors }, brushTerrain, { kind: "rect", from: terrainRect.from, to });
+    }
+    if (onlyStreet(brushTerrain)) return;
     const local = { ...terrainRect.base };
     // a prévia com o mesmo recorte da moldura que o servidor usa (docs/design/moldura.md)
     paintTerrain(local, { ...brushSize, terrain: brushTerrain, points: [], rect: { from: terrainRect.from, to } }, undefined, state.battle.map.frame);
@@ -1123,11 +1146,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!rect) return;
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     // Sem área (só um clique): nada a pintar.
-    if (brushTerrain === "current" || brushTerrain === "currentErase" || rect.from.x === rect.to.x || rect.from.y === rect.to.y) return setTerrainPreview(null);
+    if (brushTerrain === "current" || brushTerrain === "currentErase" || rect.from.x === rect.to.x || rect.from.y === rect.to.y) return clearTerrainPreview();
+    const { from, to } = rect;
     strokeSent(
       "terrain",
-      paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from: rect.from, to: rect.to } }),
-      () => setTerrainPreview(null),
+      onlyStreet(brushTerrain)
+        ? paintStreetStroke(streetStrokeOf(brushTerrain, { kind: "rect", from, to }))
+        : paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: [], rect: { from, to } }),
+      clearTerrainPreview,
       () => !!terrainRef.current,
     );
   }
@@ -1143,6 +1169,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       if (strokesOut.current[kind] === 0 && !drawing()) clear();
     });
   };
+  const terrainErasing = terrainBrush.terrain === "erase" || terrainBrush.terrain === "streetErase";
   const terrainCursor = useRef<Konva.Circle>(null);
   function terrainAt(p: Point) {
     const cursor = terrainCursor.current;
@@ -1157,14 +1184,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!draft) return;
     const { terrain: brushTerrain, ...brushSize } = useApp.getState().terrainBrush;
     if (brushTerrain === "current" || brushTerrain === "currentErase") return;
-    const brush = { ...brushSize, terrain: brushTerrain };
-    const x = (p.x - grid.offsetX) / grid.cellPx;
-    const y = (p.y - grid.offsetY) / grid.cellPx;
-    const { points } = draft;
-    // Ponto novo só depois de andar um pedaço do raio: a força da passada não depende da velocidade do mouse.
-    if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.15, brush.radius * 0.3)) return;
-    points.push(x, y);
-    paintTerrain(draft.local, { ...brush, points: [x, y] }, draft.memory, state.battle.map.frame);
+    const at = toCells(p);
+    const points = strokePointsTo(draft.points, at.x, at.y, brushSize.radius, 0.15);
+    if (points.length === 0) return;
+    draft.points.push(...points);
+    if (draft.floors) previewStreet(draft.floors, brushTerrain, { kind: "brush", radius: brushSize.radius, points });
+    if (onlyStreet(brushTerrain)) return;
+    paintTerrain(draft.local, { ...brushSize, terrain: brushTerrain, points }, draft.memory, state.battle.map.frame);
     setTerrainPreview({ ...draft.local });
   }
   function finishTerrain() {
@@ -1177,8 +1203,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     // A prévia fica até o servidor responder (o terreno novo chega antes da resposta: sem piscar).
     strokeSent(
       "terrain",
-      paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: draft.points }),
-      () => setTerrainPreview(null),
+      onlyStreet(brushTerrain)
+        ? paintStreetStroke(streetStrokeOf(brushTerrain, { kind: "brush", radius: brushSize.radius, points: draft.points }))
+        : paintTerrainStroke({ ...brushSize, terrain: brushTerrain, points: draft.points }),
+      clearTerrainPreview,
       () => !!terrainRef.current,
     );
   }
@@ -1198,12 +1226,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     const draft = reliefRef.current;
     if (!draft) return;
     const brush = useApp.getState().reliefBrush;
-    const x = (p.x - grid.offsetX) / grid.cellPx;
-    const y = (p.y - grid.offsetY) / grid.cellPx;
-    const { points } = draft;
-    if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.15, brush.radius * 0.3)) return;
-    points.push(x, y);
-    timed("reliefPreviewPaint", () => paintRelief(draft.local, reliefStrokeOf(brush, [x, y]), state.battle.map.frame));
+    const at = toCells(p);
+    const points = strokePointsTo(draft.points, at.x, at.y, brush.radius, 0.15);
+    if (points.length === 0) return;
+    draft.points.push(...points);
+    timed("reliefPreviewPaint", () => paintRelief(draft.local, reliefStrokeOf(brush, points), state.battle.map.frame));
     // o redesenho do React que isso pede vem depois (numa microtarefa): só o observador de quadros longos o vê
     timed("reliefPreviewState", () => useApp.setState({ reliefPreview: { ...draft.local } }));
   }
@@ -1406,12 +1433,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!draft) return;
     const brush = useApp.getState().floorBrush;
     const { x, y } = toCells(p);
-    const { points } = draft;
-    if (points.length > 0 && Math.hypot(x - points[points.length - 2], y - points[points.length - 1]) < Math.max(0.1, brush.radius * 0.3)) return;
-    points.push(x, y);
+    const points = strokePointsTo(draft.points, x, y, brush.radius, 0.1);
+    if (points.length === 0) return;
+    draft.points.push(...points);
     paintFloor(
       draft.local,
-      floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points: [x, y] }),
+      floorStrokeOf(brush, { kind: "brush", radius: brush.radius, points }),
       [],
       "stone",
       state.battle.map.frame,
@@ -1880,10 +1907,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       if (mode === "current" || mode === "currentErase") return startCurrent(p, mode === "currentErase");
       if (useApp.getState().terrainBrush.shape === "rect" && rectAllowed(mode)) {
         const corner = snapFloor(toCells(p), shiftHeld);
-        setTerrainRect({ from: corner, to: corner, base: { ...useApp.getState().terrain } });
+        setTerrainRect({ from: corner, to: corner, base: { ...useApp.getState().terrain }, floors: terrainFloors(mode) });
         return;
       }
-      terrainRef.current = { points: [], local: { ...useApp.getState().terrain }, memory: new Map() };
+      terrainRef.current = { points: [], local: { ...useApp.getState().terrain }, memory: new Map(), floors: terrainFloors(mode) };
       terrainAt(p);
       return;
     }
@@ -2271,6 +2298,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const groundBuilt = useApp((s) => Object.keys(s.terrain).length + Object.keys(s.floors).length > 0);
   const fieldBuilt = groundBuilt || state.battle.walls.length > 0 || state.battle.props.length > 0;
   const gridOnly = useSetupFlags((flags) => !!flags.gridOnly);
+  const framed = !!state.battle.map.frame;
   const moveLocked = turnLocked(state, "moveOnTurn");
   const canMove = (c: CombatantView) => gm || (c.type === "ally" && c.ownerId === state.self.id && !moveLocked);
   // Por cima de todos: o token com o mouse em cima e, abaixo dele, o selecionado. Assim o nome
@@ -2300,6 +2328,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!floorPress.current) return;
     window.clearTimeout(floorPress.current.timer);
     floorPress.current = null;
+  }
+  /** Mexeu o dedo, ou pôs o segundo: não é segurar. */
+  function cancelFloorPressIfMoved(touches: TouchList) {
+    const press = floorPress.current;
+    const touch = touches[0];
+    if (press && (!touch || touches.length > 1 || Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > PRESS_SLOP)) cancelFloorPress();
   }
 
   // Atalhos do mapa e do token selecionado (L8; lista na ajuda, `?`). As letras não valem com o foco num campo
@@ -2541,6 +2575,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             containerRef.current?.classList.add("grabbing");
           }}
           onDragMove={(e) => {
+            // Arrastando, o Konva não manda mais o `touchmove`: sem isto, o menu abria no meio de um arraste devagar.
+            const { touches } = e.evt as unknown as TouchEvent;
+            if (touches) cancelFloorPressIfMoved(touches);
             if (e.target !== e.target.getStage()) return;
             stageMovedRef.current(e.target.x() - mapLeft, e.target.y());
           }}
@@ -2582,9 +2619,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             };
           }}
           onTouchMove={(e) => {
-            const touch = e.evt.touches[0];
-            const press = floorPress.current;
-            if (press && (!touch || e.evt.touches.length > 1 || Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > PRESS_SLOP)) cancelFloorPress();
+            cancelFloorPressIfMoved(e.evt.touches);
           }}
           onTouchEnd={cancelFloorPress}
           onPointerMove={onMouseMove}
@@ -2754,7 +2789,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                   y={grid.offsetY + Math.min(terrainRect.from.y, terrainRect.to.y) * grid.cellPx}
                   width={Math.abs(terrainRect.to.x - terrainRect.from.x) * grid.cellPx}
                   height={Math.abs(terrainRect.to.y - terrainRect.from.y) * grid.cellPx}
-                  stroke={terrainBrush.terrain === "erase" ? "#e05a5a" : "#d8b47a"}
+                  stroke={terrainErasing ? "#e05a5a" : "#d8b47a"}
                   strokeWidth={2 / view.scale}
                   dash={[6 / view.scale, 4 / view.scale]}
                 />
@@ -2763,7 +2798,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 ref={terrainCursor}
                 visible={false}
                 radius={terrainBrush.radius * grid.cellPx}
-                stroke={terrainBrush.terrain === "erase" ? "#e05a5a" : "#d8b47a"}
+                stroke={terrainErasing ? "#e05a5a" : "#d8b47a"}
                 strokeWidth={1.5 / view.scale}
                 dash={[6 / view.scale, 4 / view.scale]}
               />
@@ -3026,7 +3061,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                         setMenu({ id: c.id, x, y });
                       }
                 }
-                onMove={async (pos) => (await act("token:move", { id: c.id, pos })).ok}
+                onMove={async (pos, path) => (await act("token:move", { id: c.id, pos, path })).ok}
               />
             ))}
           </Layer>
@@ -3090,6 +3125,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           </Layer>
 
           <Layer listening={false}>
+            {/* Rastro e contador do token arrastado (B-85): aqui, e não com os tokens, para ler à noite. */}
+            <TokenTrail tokens={tokens} effects={state.battle.effects} activeIds={activeIds} grid={grid} view={view} width={size.width} />
             {Object.entries(rulers).map(([pid, r]) => (
               <RulerShape key={pid} ruler={r.ruler} grid={grid} scale={view.scale} label={r.name} color="#5ba3e6" />
             ))}
@@ -3212,11 +3249,18 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         <Paper className="map-hint" px="md" py="sm" shadow="md">
           <MText size="sm" c="dimmed" ta="center">
             {gm
-              ? t(gridOnly ? "map.emptyGrid" : "map.emptyGm")
+              ? t(gridOnly || framed ? "map.emptyGrid" : "map.emptyGm")
               : t(fieldBuilt ? (compact ? "map.readyMobile" : "map.ready") : compact ? "map.waitingMobile" : "map.waiting")}
           </MText>
-          {gm && !gridOnly && (
-            <MGroup justify="center" mt={6}>
+          {gm && !gridOnly && !framed && (
+            <MGroup justify="center" mt={6} gap="xs">
+              {!compact && (
+                <Tooltip label={t("map.useFrameTip")}>
+                  <Button size="compact-sm" onClick={startWithFrame}>
+                    {t("map.useFrame")}
+                  </Button>
+                </Tooltip>
+              )}
               <Button size="compact-sm" variant="default" onClick={chooseGridOnly}>
                 {t("map.useGrid")}
               </Button>
@@ -3515,20 +3559,6 @@ function GridLines({ grid, view, size, onImage }: { grid: MapConfig; view: View;
   );
 }
 
-/** Hexes cruzados pela linha entre os centros (um ponto por hex de distância, com um empurrão para não cair na divisa). */
-function hexesAlong(from: GridPos, to: GridPos, grid: MapConfig): GridPos[] {
-  const geometry = geometryOf(grid.grid);
-  const steps = geometry.distance(from, to);
-  const a = geometry.center(from);
-  const b = geometry.center(to);
-  const cells: GridPos[] = [];
-  for (let step = 0; step <= steps; step++) {
-    const along = steps === 0 ? 0 : step / steps;
-    cells.push(geometry.cellAt({ x: a.x + (b.x - a.x) * along + 1e-6, y: a.y + (b.y - a.y) * along + 2e-6 }));
-  }
-  return cells;
-}
-
 function RulerShape({
   ruler,
   grid,
@@ -3556,7 +3586,7 @@ function RulerShape({
   const counted = t(hex ? "map.hexes" : "map.squares", { n: cells });
   const text = cellOnly ? (label ?? "") : `${feet} ft · ${counted}${label ? ` (${label})` : ""}`;
   // Hex: realça os hexes por onde a linha passa (no quadrado, só a casa de destino, como sempre).
-  const lit = hex && !cellOnly ? hexesAlong(ruler.from, ruler.to, grid) : [ruler.to];
+  const lit = hex && !cellOnly ? cellsAlong(ruler.from, ruler.to, grid.grid) : [ruler.to];
 
   return (
     <Group>

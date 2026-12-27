@@ -105,6 +105,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     auraColor: "#5ba3e6",
     deathSaves: { successes: 2, failures: 1 },
     turnUsed: ["action", "move"],
+    walked: 4,
     dexMod: 1,
     ac: 18,
     abilities: { str: 16, dex: 12, con: 14, int: 8, wis: 13, cha: 10 },

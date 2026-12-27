@@ -884,6 +884,24 @@ abbr.abbr {
   background: #55495f;
 }
 
+/* Desenhos da moldura: um canto de cada, com o nome embaixo. */
+.frame-tile {
+  padding: 4px;
+  min-width: 0;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
+
+.frame-tile:hover {
+  border-color: var(--mantine-color-bronze-8);
+}
+
+.frame-tile[aria-checked="true"] {
+  border-color: var(--mantine-color-bronze-4);
+  background: rgb(216 180 122 / 0.14);
+}
+
 /* Móveis escuros (madeira e ferro) sumiam na miniatura (B-84). */
 .build-options .prop-tile canvas,
 .prop-row canvas {
@@ -2470,9 +2488,10 @@ button[data-disabled] > .ability-cell {
 }
 
 /* ---------- Avisos (L7): placa de couro, cantoneiras, medalhão na cor do tipo e fio do tempo ---------- */
-/* As cantoneiras da placa passam 1 px da borda: sem isto, a janela ganha barra de rolagem na horizontal. */
-.mantine-Modal-content.plaque {
-  overflow-x: hidden;
+/* A cantoneira de baixo passa 1 px da borda; numa janela, que rola, esse 1 px acende as barras de rolagem. */
+.mantine-Modal-content.plaque::after {
+  bottom: 0;
+  right: 0;
 }
 
 .game-toast {
@@ -2897,11 +2916,6 @@ button[data-disabled] > .ability-cell {
 }
 
 /* ---------- Busca de ações, Ctrl+K (B-32) ---------- */
-/* A lista rola sozinha (ScrollArea); a janela não, senão os enfeites da placa acendem as barras do navegador. */
-.palette-modal {
-  overflow: visible;
-}
-
 .palette-row {
   display: block;
   width: 100%;
@@ -3332,7 +3346,9 @@ button[data-disabled] > .ability-cell {
 }
 
 /* Diário da campanha (Passo 14): janela com lista à esquerda e a entrada à direita; no celular, uma de cada vez. */
+/* A janela não tem espaçamento (a lista encosta na borda); o cabeçalho tem, igual ao da coluna da lista. */
 .journal-head {
+  --mb-padding: var(--mantine-spacing-sm);
   border-bottom: 1px solid var(--mantine-color-dark-5);
 }
 .journal-split {

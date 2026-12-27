@@ -57,6 +57,14 @@ export function shapeOffset(size: Size | undefined, g: Grid): Point {
   return { x: (shape.x - center.x) * g.cellPx, y: (shape.y - center.y) * g.cellPx };
 }
 
+/**
+ * Do centro da casa ao meio do token desenhado, em pixels: o da forma, menos o miúdo, que fica no canto de baixo à
+ * direita (dividindo a casa, não esconde quem já está nela).
+ */
+export function tokenOffset(size: Size | undefined, g: Grid): Point {
+  return size === "tiny" ? { x: g.cellPx * 0.22, y: g.cellPx * 0.22 } : shapeOffset(size, g);
+}
+
 /** Meio da forma de quem está em `pos` (onde o token é desenhado), em pixels. */
 export function shapeCenterAt(pos: GridPos, size: Size | undefined, g: Grid): Point {
   return toWorld(geometryOf(g.grid).shapeCenter(pos, size), g);

@@ -1,4 +1,15 @@
-import { BRIDGE_KINDS, FLOOR_MATERIALS, HOUSE_COVERS, HOUSE_MODELS, MAP_TORCH_STYLES, PROP_KINDS, STAIR_MATERIALS, TERRAINS, type PropKind } from "@rpg/shared";
+import {
+  BRIDGE_KINDS,
+  FLOOR_MATERIALS,
+  FRAME_STYLES,
+  HOUSE_COVERS,
+  HOUSE_MODELS,
+  MAP_TORCH_STYLES,
+  PROP_KINDS,
+  STAIR_MATERIALS,
+  TERRAINS,
+  type PropKind,
+} from "@rpg/shared";
 import { useEffect } from "react";
 import { useApp } from "../store";
 import type { GroundRenderer, GroundSample } from "./ground/GroundRenderer";
@@ -17,12 +28,13 @@ const RETRY_MS = 500;
 /** Prazo do quadro ocioso: sem nenhum (mapa animando sem folga), faz assim mesmo depois disso. */
 const IDLE_TIMEOUT_MS = 2000;
 
-/** As amostras dos painéis; o tipo de cada uma é o nome da ferramenta que a mostra. */
+/** As amostras dos painéis; o tipo de cada uma é o nome da ferramenta que a mostra (a moldura não é ferramenta). */
 const SAMPLES: readonly GroundSample[] = [
   ...TERRAINS.map((id) => ({ kind: "terrain" as const, id })),
   ...FLOOR_MATERIALS.map((id) => ({ kind: "floor" as const, id })),
   ...BRIDGE_KINDS.map((id) => ({ kind: "bridge" as const, id })),
   ...STAIR_MATERIALS.map((id) => ({ kind: "stair" as const, id })),
+  ...FRAME_STYLES.map((id) => ({ kind: "frame" as const, id })),
 ];
 /** As miniaturas da ferramenta Casa: cada formato em cada telhado. */
 const HOUSE_LOOKS: readonly HouseLook[] = HOUSE_COVERS.flatMap((cover) => HOUSE_MODELS.map((model) => ({ model, cover, seed: THUMB_SEED })));

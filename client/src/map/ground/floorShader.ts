@@ -1,4 +1,4 @@
-import { FLOOR_MATERIALS, STREET_MATERIALS, type FloorMaterial } from "@rpg/shared";
+import { FLOOR_MATERIALS, isStreetMaterial, type FloorMaterial } from "@rpg/shared";
 import { SCREEN } from "./reliefShader";
 import { NO_UNROLL } from "./glKit";
 
@@ -401,7 +401,7 @@ vec3 colorAt(vec2 q, float edge) {
 /** Programa da camada de um material. */
 export function floorFragment(material: FloorMaterial): string {
   const index = FLOOR_MATERIALS.indexOf(material) + 1;
-  if (STREET_MATERIALS.includes(material)) return `${COMMON}const int MATERIAL = ${index};\n${MATERIAL_ART[material]}${STREET_MAIN}`;
+  if (isStreetMaterial(material)) return `${COMMON}const int MATERIAL = ${index};\n${MATERIAL_ART[material]}${STREET_MAIN}`;
   return `${COMMON}${MATERIAL_ART[material]}
 const int MATERIAL = ${index};
 // ---------- píer e cais (piso sobre a água) ----------

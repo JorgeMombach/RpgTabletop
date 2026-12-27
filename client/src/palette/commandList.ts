@@ -50,6 +50,7 @@ export const COMMANDS = [
   { id: "token.conditions", label: "keys.conditions", group: "token", keys: k("K"), covers: ["condition:add", "condition:remove"] },
   { id: "token.menu", label: "keys.menu", group: "token", keys: k("Enter"), covers: ["token:pose", "hp:change", "condition:add", "condition:remove"] },
   { id: "token.step", label: "keys.step", group: "token", keys: k("←", "↑", "→", "↓"), hintOnly: true },
+  { id: "token.dropDirect", label: "keys.dropDirect", group: "token", keys: k("Ctrl", { text: "keys.drop" }), hintOnly: true },
   { id: "token.torch", label: "keys.torch", group: "token", keys: k("T"), covers: ["torch:set"] },
   { id: "token.height", label: "keys.height", group: "token", keys: k("PgUp", "PgDn"), hintOnly: true },
   { id: "token.facing", label: "keys.facing", group: "token", keys: k(",", "."), hintOnly: true },
@@ -108,7 +109,17 @@ export const COMMANDS = [
     keys: k("M"),
     gm: true,
     tool: "terrain",
-    covers: ["terrain:paint", "terrain:restore", "terrain:clear", "current:add", "current:remove", "current:update"],
+    covers: [
+      "terrain:paint",
+      "terrain:restore",
+      "terrain:clear",
+      "floor:paint",
+      "floor:restore",
+      "floor:clear",
+      "current:add",
+      "current:remove",
+      "current:update",
+    ],
   },
   {
     id: "tool.relief",
@@ -337,6 +348,7 @@ export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:r
  */
 export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
+  "token:resetWalk": "Zerar, ao lado do que o token andou no turno, no painel Selecionado (B-85).",
   "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
   "player:remove": "Botão ao lado de quem já saiu, na lista Na sessão.",

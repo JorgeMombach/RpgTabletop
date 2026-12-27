@@ -23,7 +23,9 @@ O material de cada um é o da página aprovada.
 
 ### Moldura
 
-- **Opcional, por cena.** No painel *Construir* (ladrilho *Moldura*, desde o B-26; antes ficava no painel *Mapa*), o mestre liga a moldura e define:
+- **No começo da cena** (2.23, 2026-12-27, pedido do dono: escondida no meio das peças e sem explicação, quase ninguém ligava). O mapa vazio oferece *Montar com moldura* (média, de madeira), o *+ Cena* pergunta o tamanho (`frame` em `scene:add`; `null` = sem, ausente = a da cena atual) e a *Moldura* é o primeiro ícone do *Construir*, separado das peças. Tamanhos prontos em `FRAME_SIZES`: 20 × 15, 30 × 20 e 50 × 35. Continua opcional: cena nova não nasce com moldura se a atual não tem.
+- **Não melhora o desempenho.** Medido em 2026-12-27 no notebook (cena pesada de chuva à noite e mar aberto, com e sem): ~30 fps nos dois, e a moldura ainda soma um passe. Tudo é desenhado e a mesa cobre o que fica fora. Por isso os textos não prometem isso.
+- **Opcional, por cena.** Na barra *Construir* (desde o B-26; antes ficava no painel *Mapa*), o mestre liga a moldura escolhendo o desenho e define:
   - **Largura e altura, em casas** (de 4 a 200). A área começa no canto do grid, na casa 0, 0.
   - **O desenho:** madeira entalhada, bronze dourado, ferro com rebites ou pedra.
   - Com imagem de mapa, um botão **Ajustar à imagem** faz a moldura abraçar a imagem.

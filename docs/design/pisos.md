@@ -14,6 +14,8 @@ Uma ferramenta **Piso** no painel *Construir*. O mestre escolhe o material (e o 
 
 - Seis materiais: **tábua corrida**, **tábua larga gasta**, **laje de pedra**, **ladrilho**, **mosaico** e **tapete** (com barra decorada na borda).
 - Mais dois de rua (B-68, 2026-12-23): **paralelepípedo** e **pedra redonda**. Só neles a borda não é reta: cada pedra entra inteira ou não entra, e a terra ou a grama aparece nas juntas. Sobre a água não são desenhados.
+  - **Ficam na ferramenta Terreno** (2.23, 2026-12-27, pedido do dono: no *Piso*, que abre em *Cômodo*, não dava a entender que serviam para desenhar rua à mão). Por dentro continuam piso (mesmo byte e mesmas ações), então cenas salvas, gerador e MCP não mudam. Como o piso é desenhado por cima do terreno, pintar outro terreno ali tira as pedras, no mesmo passo do *Desfazer*. `only` (`"street"` ou `"indoor"`), na borracha de `floor:paint` e em `floor:clear`, diz qual parte apagar; sem ele, apaga tudo.
+  - **O traço do pincel é ligado no client** (`client/src/map/brushStroke.ts`, usado por terreno, relevo e piso): passos de até meio raio entre um aviso do mouse e outro. Medido no pior caso (mapa 60 × 40 todo calçado, notebook): p95 de 33 ms com e sem a ligação.
 - Borda **dura e reta** (não aquarelada), lisa também na diagonal, sem escadinha.
 - Padrão **alinhado ao grid** (as tábuas e as lajes seguem as linhas das casas); tábuas na **horizontal ou na vertical**, à escolha.
 - Detalhe de produto: veio, juntas, pregos, cor variando por peça, **desgaste** onde se pisa (longe da borda) e **sujeira nos cantos** (perto da borda).

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ActionResult } from "@rpg/shared";
+import { FRAME_SIZE_IDS, FRAME_SIZES, frameSizeIdOf, LIMITS, type ActionPayloads, type ActionResult, type SceneFrame } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { act, join, stateWhere, useServer } from "./helpers";
 
@@ -53,6 +53,33 @@ describe("cenas", () => {
     assert.equal(game().battle.drawings.length, 1);
     assert.deepEqual(game().allies[0].pos, { col: 2, row: 2 }, "volta para onde estava no salão");
     assert.deepEqual(game().scenes.find((s) => s.id === cripta)?.stored?.allyPos, { [thorin]: { col: 7, row: 1 } });
+  });
+
+  it("cena nova com moldura, sem moldura ou com a da atual; moldura quebrada não cria a cena", async () => {
+    const { g } = await setup();
+    const current: SceneFrame = { cols: 40, rows: 25, style: "stone" };
+    await act(g, "battle:grid", { frame: current });
+    const frameOfNew = async (payload: ActionPayloads["scene:add"]) => {
+      const [id] = idsOf(await act(g, "scene:add", payload));
+      return game().scenes.find((scene) => scene.id === id)?.stored?.map.frame;
+    };
+    const picked: SceneFrame = { ...FRAME_SIZES.large, style: "bronze" };
+    assert.deepEqual(await frameOfNew({ name: "Com", frame: picked }), picked);
+    assert.equal(await frameOfNew({ name: "Sem", frame: null }), undefined);
+    assert.deepEqual(await frameOfNew({ name: "Igual" }), current);
+    assert.deepEqual(game().battle.map.frame, current, "a cena atual não muda");
+    const count = game().scenes.length;
+    assert.equal((await act(g, "scene:add", { name: "Quebrada", frame: { cols: 1, rows: 20, style: "wood" } })).ok, false);
+    assert.equal(game().scenes.length, count);
+  });
+
+  it("tamanhos prontos da moldura cabem no limite e são reconhecidos", () => {
+    for (const id of FRAME_SIZE_IDS) {
+      const { cols, rows } = FRAME_SIZES[id];
+      for (const cells of [cols, rows]) assert.ok(cells >= LIMITS.frameCells.min && cells <= LIMITS.frameCells.max);
+      assert.equal(frameSizeIdOf({ cols, rows }), id);
+    }
+    assert.equal(frameSizeIdOf({ cols: 31, rows: 20 }), undefined);
   });
 
   it("só o mestre mexe nas cenas; não troca em combate; não apaga a atual; jogador não recebe a lista", async () => {

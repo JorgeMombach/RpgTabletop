@@ -1,5 +1,5 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
-import type { FloorChunks, FloorStroke } from "./floor";
+import type { FloorChunks, FloorPart, FloorStroke } from "./floor";
 import type { ReliefChunks, ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
@@ -317,8 +317,13 @@ export interface ActionPayloads {
     torches?: { col: number; row: number }[];
   };
   "battle:grid": GridInput;
-  /** `pos: null` tira o token do mapa. */
-  "token:move": { id: string; pos: GridPos | null };
+  /**
+   * `pos: null` tira o token do mapa. `path` (B-85): as casas do caminho, da atual até `pos`; avisa do efeito com dano
+   * que atravessou e soma no andado da vez. Sem ele, o token é largado direto em `pos`: não atravessa nada nem soma.
+   */
+  "token:move": { id: string; pos: GridPos | null; path?: GridPos[] };
+  /** Zera quanto o token andou na vez (andou errado e voltou). */
+  "token:resetWalk": { id: string };
   /** Altura e direção do token (Passo 10); `null` volta ao chão / tira a direção. */
   "token:pose": { id: string; elevation?: number | null; facing?: number | null };
   /** Mestre: o grupo todo (personagens e conjurados) chega junto em volta desta casa (ao abrir uma cena). */
@@ -567,8 +572,8 @@ export interface ActionPayloads {
   "floor:paint": FloorStroke;
   /** Mestre: repõe pedaços do piso como estavam (`null` = apagar o pedaço); usado pelo Desfazer. */
   "floor:restore": { chunks: Record<string, string | null> };
-  /** Mestre: apaga todo o piso da cena. */
-  "floor:clear": Record<string, never>;
+  /** Mestre: apaga todo o piso da cena, ou só o de dentro ou só o calçamento. */
+  "floor:clear": { only?: FloorPart };
   /** Mestre: acerta a hora do jogo (Passo 15) e se ela aparece no topo da mesa; a luz de todas as cenas segue (B-32). */
   "clock:set": { clock: GameClock };
   /** Mestre: avança a hora do jogo (descanso, viagem). */
@@ -600,8 +605,8 @@ export interface ActionPayloads {
   "handout:show": { title?: string; text?: string; image?: string };
   /** Mestre: para de mostrar (fecha na tela de todos). */
   "handout:close": Record<string, never>;
-  /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. */
-  "scene:add": { name: string };
+  /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. `frame`: `null` = sem moldura; ausente = a da atual. */
+  "scene:add": { name: string; frame?: SceneFrame | null };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
   "scene:generate": SceneGenOptions & { name: string; /** Nasce coberta pela névoa (os jogadores não veem a planta). */ fog?: boolean };
   /** Mestre: mapa do mundo novo, gerado (docs/design/mundo.md), o mesmo da prévia. */
@@ -950,6 +955,10 @@ export const LIMITS = {
   areaFeet: { min: 5, max: 500 },
   /** Limite de coordenada de célula (evita tokens perdidos no infinito). */
   gridCoord: 10_000,
+  /** Casas de um caminho do token (B-85), contando a de saída. */
+  movePath: 1000,
+  /** Casas andadas numa vez. */
+  walked: 100_000,
   /** Moldura da cena: largura e altura em casas. */
   frameCells: { min: 4, max: 200 },
 } as const;

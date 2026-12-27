@@ -22,7 +22,7 @@ import { ALLY_COLORS, MOB_COLORS, NPC_COLORS, type ClientState, type Combatant }
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { removeCombatant } from "../commands";
-import { allCombatants, fmtMod, turnLocked } from "../format";
+import { allCombatants, currentGroup, fmtMod, turnLocked } from "../format";
 import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editMerge";
 import { useT } from "../i18n";
 import { cellAt, placeFor } from "../map/geometry";
@@ -213,6 +213,29 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
   );
 }
 
+/** Quanto andou na vez (B-85): só a soma, sem limite (ADR-06). Aparece para quem está agindo. */
+function WalkedRow({ c, feetPerCell, canEdit }: { c: Combatant; feetPerCell: number; canEdit: boolean }) {
+  const t = useT();
+  const walked = c.walked ?? 0;
+  return (
+    <Group gap="xs" wrap="nowrap" mih={26}>
+      <Text size="sm" c="dimmed">
+        {t("walk.label")}
+      </Text>
+      <Text size="sm" fw={700}>
+        {walked * feetPerCell} ft
+      </Text>
+      {canEdit && walked > 0 && (
+        <Tooltip label={t("walk.resetTip")}>
+          <Button size="compact-xs" variant="default" onClick={() => act("token:resetWalk", { id: c.id })}>
+            {t("walk.reset")}
+          </Button>
+        </Tooltip>
+      )}
+    </Group>
+  );
+}
+
 export function SelectedPanel({ state }: { state: ClientState }) {
   const selectedId = useApp((s) => s.selectedId);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -270,6 +293,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
   // No computador, quem tem a ficha completa (modal) vê aqui só o cartão de combate: o que se usa a cada rodada.
   // No celular (a ficha já é uma aba inteira) e na ficha de um colega (sem modal), tudo continua aqui.
   const sheet = !mobile && canOpenSheet(state, c.id);
+  const acting = currentGroup(state).some((one) => one.id === c.id);
   const slots = Object.values(c.spellSlots ?? {}).some((x) => x && x.max > 0);
 
   return (
@@ -309,6 +333,8 @@ export function SelectedPanel({ state }: { state: ClientState }) {
       ) : (
         <HpBlock c={c} canEdit={canEdit} />
       )}
+
+      {!quiet && acting && c.pos && <WalkedRow c={c} feetPerCell={state.battle.map.feetPerCell} canEdit={canEdit} />}
 
       {!quiet && (!sheet || !gm) && <DescriptionSection c={c} gm={gm} />}
 
