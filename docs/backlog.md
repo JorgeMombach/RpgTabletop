@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.24**, na branch `feat/ajustes-2.24`, aberta depois da 2.23.0, fechada em 2026-12-27 (itens em [historico/backlog-2.23.md](historico/backlog-2.23.md)). **Na 2.24:** o combate em lote (B-86 e B-87) primeiro; as correções que saírem do teste do dono na 2.23 e na 2.22 ([testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.24**, na branch `feat/ajustes-2.24`, aberta depois da 2.23.0, fechada em 2026-12-27 (itens em [historico/backlog-2.23.md](historico/backlog-2.23.md)). **Na 2.24:** o combate em lote (B-86 e B-87), feito; depois, a tentativa é levar todas as ideias do brainstorm (B-88 a B-96) na mesma versão, começando pelas pequenas: B-92 e B-96 (dono, 2026-12-27); as correções que saírem do teste do dono na 2.23 e na 2.22 ([testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
