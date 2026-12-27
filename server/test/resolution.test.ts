@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   autoCeiling,
+  BIG_SCREEN_STEPS,
+  bigScreenGovernor,
   stageDensity,
   MAP_QUALITIES,
   parseMapQuality,
@@ -46,6 +48,29 @@ describe("resolução dinâmica do chão", () => {
     assert.equal(governor.scale, RESOLUTION_STEPS[1]);
     now = feed(governor, now, 30_000, 33);
     assert.equal(governor.scale, RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1]);
+  });
+
+  it("telão no computador da mesa: começa no mínimo, sobe só sem engasgo e devolve o degrau que não aguentou", () => {
+    const worst = BIG_SCREEN_STEPS.length - 1;
+    const governor = bigScreenGovernor(true);
+    assert.equal(governor.step, worst);
+    let now = feed(governor, 0, 30_000, 33);
+    assert.equal(governor.step, worst, "engasgando, não sobe nem passa do mínimo");
+    now = feedUntilChange(governor, now, 16.7);
+    assert.equal(governor.step, worst - 1);
+    now = feedUntilChange(governor, now, 33);
+    assert.equal(governor.step, worst);
+    feed(governor, now, 120_000, 16.7);
+    assert.equal(governor.step, 0, "computador bom chega ao melhor");
+  });
+
+  it("telão em aparelho próprio: começa no melhor, e os quadros da água caem antes da nitidez", () => {
+    const governor = bigScreenGovernor(false);
+    assert.equal(governor.step, 0);
+    feedUntilChange(governor, 0, 33);
+    assert.equal(governor.step, 1);
+    assert.equal(BIG_SCREEN_STEPS[1].resolution, 1);
+    assert.ok(BIG_SCREEN_STEPS[1].frameMs > BIG_SCREEN_STEPS[0].frameMs);
   });
 
   it("um engasgo ou outro (menos de um quarto dos quadros) não desce", () => {

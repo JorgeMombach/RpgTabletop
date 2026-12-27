@@ -73,6 +73,11 @@ function isTableUrl(url: string): boolean {
   }
 }
 
+/** O `?janela=` de uma janela da mesa (`log`, `telao`); `null` = a principal ou outro endereço. */
+function tableWindow(url: string): string | null {
+  return isTableUrl(url) ? new URL(url).searchParams.get("janela") : null;
+}
+
 function splash(error?: string) {
   void win?.loadFile(path.join(__dirname, "splash.html"), { query: error ? { error } : {} });
 }
@@ -105,7 +110,7 @@ function createWindow() {
   // Links externos (ex.: ajuda) abrem no navegador; a janela só navega dentro da mesa.
   // Exceção: o log de rolagens e o telão (B-94) em janela própria (para arrastar a outro monitor), que são a própria mesa.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isTableUrl(url) && ["log", "telao"].includes(new URL(url).searchParams.get("janela") ?? "")) {
+    if (["log", "telao"].includes(tableWindow(url) ?? "")) {
       return {
         action: "allow",
         overrideBrowserWindowOptions: { minWidth: 280, minHeight: 240, backgroundColor: "#141218", autoHideMenuBar: true },
@@ -171,6 +176,13 @@ ipcMain.on("close-guard", () => (rendererGuardsClose = true));
 ipcMain.on("close-confirmed", () => {
   allowClose = true;
   win?.close();
+});
+ipcMain.on("focus-big-screen", () => {
+  for (const other of BrowserWindow.getAllWindows()) {
+    if (tableWindow(other.webContents.getURL()) !== "telao") continue;
+    if (other.isMinimized()) other.restore();
+    other.focus();
+  }
 });
 ipcMain.on("retry", () => void openTable());
 // Abre a pasta de sons no explorador de arquivos (criando, se ainda não existir).

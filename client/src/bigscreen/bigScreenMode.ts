@@ -6,11 +6,11 @@ import type { ActionFailure } from "@rpg/shared";
  * entra pelo `screen:join`, nunca como mestre nem como jogador, mesmo no navegador em que um deles já está na mesa.
  */
 export const BIG_SCREEN_QUERY = "?janela=telao";
-/** Depois do `BIG_SCREEN_QUERY`: começa sem som. */
-export const MUTED_QUERY = "&som=0";
+/** Depois do `BIG_SCREEN_QUERY`: aberto pela mesa, no mesmo computador (o som e a placa de vídeo já são dela). */
+export const SAME_COMPUTER_QUERY = "&junto=1";
 const params = new URLSearchParams(location.search);
 export const IS_BIG_SCREEN = params.get("janela") === "telao";
-export const STARTS_MUTED = params.get("som") === "0";
+export const ON_TABLE_COMPUTER = params.get("junto") === "1";
 
 /** Por que este telão não está mostrando a mesa: não há lugar (a recusa do servidor) ou outra janela tomou o lugar dele. */
 export type BigScreenProblem = { kind: "refused"; failure: ActionFailure } | { kind: "moved" };

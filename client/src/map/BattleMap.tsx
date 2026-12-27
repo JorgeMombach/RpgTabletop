@@ -907,7 +907,24 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     return () => cancelAnimationFrame(frame);
   }, [state.sceneId, measured, bigScreen]);
 
-  useAutoCamera({ enabled: bigScreen, state, size, image, latest: () => views.latest(), setView, fit });
+  // O deslize do telão (B-94) anda como o arraste: só o palco, com o chão na folga já desenhada. A cada quadro pelo React,
+  // o chão inteiro seria redesenhado.
+  const dropGlide = () => useGroundOutputs.setState({ panning: false });
+  function glideStep(next: View, last: boolean) {
+    const stage = stageRef.current;
+    if (last || !stage || next.scale !== viewRef.current.scale) {
+      dropGlide();
+      return setView(next);
+    }
+    useGroundOutputs.setState({ panning: true });
+    Konva.autoDrawEnabled = false;
+    stage.position({ x: next.x + mapLeft, y: next.y });
+    Konva.autoDrawEnabled = true;
+    for (const layer of stage.getLayers()) layer.drawScene();
+    views.hold(next);
+    stageMovedRef.current(next.x, next.y);
+  }
+  useAutoCamera({ enabled: bigScreen, state, size, image, latest: () => views.latest(), setView, glideStep, dropGlide, fit });
 
   // Zoom pelos botões da barra (no meio da tela): função estável, a barra fica em memo.
   const zoomCenter = useRef<(factor: number) => void>(() => undefined);

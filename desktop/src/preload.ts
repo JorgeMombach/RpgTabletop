@@ -22,4 +22,8 @@ contextBridge.exposeInMainWorld("desktop", {
   openSoundsFolder() {
     ipcRenderer.send("open-sounds-folder");
   },
+  /** Traz o telão já aberto para a frente (B-94): no Electron, o `focus()` da página não ativa a outra janela. */
+  focusBigScreen() {
+    ipcRenderer.send("focus-big-screen");
+  },
 });

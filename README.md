@@ -43,6 +43,13 @@ Recarregar a página ou cair a conexão devolve o jogador com a mesma identidade
 
 **Pelo celular ou tablet:** é só abrir o mesmo endereço. Em tela pequena (celular, tablet em pé) o jogador vê uma tela própria, com abas embaixo: **Mapa** (dois dedos para aproximar/afastar, um dedo arrasta a visão ou o seu token), **Ficha** (seu personagem: vida, condições, magias, *Colocar no mapa*: o app troca para o Mapa, você toca onde ele entra e toca de novo para confirmar; invocados com *Escolher no mapa* também), **Dados** (ataque, dano, dados livres e o log) e **Combate** (iniciativa, efeitos e quem está na sessão). Na sua vez aparece **Sua vez!** no topo e uma marca na aba Dados. Com o celular deitado, as abas vão para a lateral. No menu (☰) dá para trocar para a tela de computador (e voltar). O mestre usa sempre a tela de computador.
 
+**Numa TV ou projetor (telão):** para jogar todos na mesma sala, com o mapa numa tela grande. No painel *Convidar jogadores*, o mestre abre *Mostrar numa TV ou projetor*:
+
+- **TV ligada no computador do mestre (cabo HDMI):** *Abrir telão*, arraste a janela até a TV e clique em *Começar*, que põe em tela cheia. Começa sem som, porque ele já sai da mesa; mexa o mouse para achar o botão. No Windows, a TV precisa estar em *Estender*, não em *Duplicar* (tecla Windows + P).
+- **Outro aparelho ligado à TV:** abra nele o link, ou aponte a câmera para o QR code.
+
+O telão só mostra, e só o que os jogadores veem. A câmera anda sozinha: segue a vez em combate, enquadra o grupo fora dele e vai aonde o mestre marcar com *Olhem aqui*. Não ocupa lugar de jogador, e cabem até 2. Com ele no mesmo computador, a placa de vídeo desenha dois mapas: numa placa integrada, o telão e, se preciso, a mesa baixam a qualidade sozinhos.
+
 ## Roteiro de uma sessão
 
 1. **Jogadores** criam o próprio personagem em *Aliados* (nome, vida máx., mod. DES, cor, avatar).

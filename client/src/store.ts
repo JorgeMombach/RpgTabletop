@@ -41,7 +41,7 @@ import {
   type MapQuality,
 } from "@rpg/shared";
 import type { MapTool } from "./map/mapTool";
-import { IS_BIG_SCREEN, STARTS_MUTED } from "./bigscreen/bigScreenMode";
+import { IS_BIG_SCREEN, ON_TABLE_COMPUTER } from "./bigscreen/bigScreenMode";
 import { addToGroup, coherentSelection, groupEligible, NO_GROUP, removeFromSelection, toggleInGroup, type Selection } from "./map/groupSelection";
 
 /** Quanto tempo um ping fica no mapa. */
@@ -91,7 +91,7 @@ type DicePrefs = {
 function readPrefs(): DicePrefs {
   const prefs = readSavedPrefs();
   // No telão (B-94), os dados sempre rolam e a câmera é a dele: o que está guardado pode ser a escolha do mestre para a mesa.
-  return IS_BIG_SCREEN ? { ...prefs, diceAnim: true, followTurn: false, showFps: false } : prefs;
+  return IS_BIG_SCREEN ? { ...prefs, diceAnim: true, followTurn: false, showFps: false, mapQuality: "auto" } : prefs;
 }
 
 function readSavedPrefs(): DicePrefs {
@@ -411,7 +411,7 @@ function readVolume(): { volume: number; muted: boolean } {
   }
 }
 
-export const useVolume = create<{ volume: number; muted: boolean }>(() => ({ ...readVolume(), ...(IS_BIG_SCREEN && { muted: STARTS_MUTED }) }));
+export const useVolume = create<{ volume: number; muted: boolean }>(() => ({ ...readVolume(), ...(IS_BIG_SCREEN && { muted: ON_TABLE_COMPUTER }) }));
 
 export function setVolume(patch: Partial<{ volume: number; muted: boolean }>) {
   useVolume.setState(patch);

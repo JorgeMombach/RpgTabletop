@@ -11,6 +11,7 @@ export interface DesktopBridge {
   confirmClose(): void;
   saveSession(json: string, fileName: string): Promise<{ ok: boolean }>;
   openSoundsFolder(): void;
+  focusBigScreen(): void;
 }
 
 export const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;

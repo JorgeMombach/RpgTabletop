@@ -1,0 +1,152 @@
+{
+  "when": "2026-12-27T22:25:29.527Z",
+  "version": "2.23.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "table": {
+    "width": 1532,
+    "height": 758,
+    "dpr": 1.25
+  },
+  "screen": {
+    "width": 1522,
+    "height": 746,
+    "dpr": 1.25
+  },
+  "quality": "auto",
+  "rounds": [
+    {
+      "open": false,
+      "results": {
+        "still": {
+          "table": {
+            "frames": 167,
+            "fps": 55.6,
+            "medianMs": 16.7,
+            "p95Ms": 33.3,
+            "worstMs": 50,
+            "resolution": 0.85,
+            "groundMs": 2.4,
+            "groundPaints": 88
+          }
+        },
+        "pan": {
+          "table": {
+            "frames": 80,
+            "fps": 59.5,
+            "medianMs": 16.7,
+            "p95Ms": 16.8,
+            "worstMs": 17,
+            "resolution": 0.85,
+            "groundMs": 1.8,
+            "groundPaints": 42
+          }
+        },
+        "zoom": {
+          "table": {
+            "frames": 47,
+            "fps": 60.9,
+            "medianMs": 16.7,
+            "p95Ms": 16.8,
+            "worstMs": 16.9,
+            "resolution": 0.85,
+            "groundMs": 2.1,
+            "groundPaints": 25
+          }
+        },
+        "turns": {
+          "table": {
+            "frames": 342,
+            "fps": 59.5,
+            "medianMs": 16.7,
+            "p95Ms": 17,
+            "worstMs": 33.5,
+            "resolution": 0.85,
+            "groundMs": 2,
+            "groundPaints": 172
+          }
+        }
+      }
+    },
+    {
+      "open": true,
+      "results": {
+        "still": {
+          "table": {
+            "frames": 65,
+            "fps": 21.6,
+            "medianMs": 49.9,
+            "p95Ms": 66.7,
+            "worstMs": 66.9,
+            "resolution": 0.6,
+            "groundMs": null,
+            "groundPaints": 0
+          },
+          "screen": {
+            "fps": 21.9,
+            "medianMs": 49.9,
+            "p95Ms": 66.7,
+            "worstMs": 66.8,
+            "resolution": 1
+          }
+        },
+        "pan": {
+          "table": {
+            "frames": 28,
+            "fps": 20.7,
+            "medianMs": 50,
+            "p95Ms": 66.7,
+            "worstMs": 66.8,
+            "resolution": 0.6,
+            "groundMs": 1.5,
+            "groundPaints": 4
+          },
+          "screen": {
+            "fps": 20.5,
+            "medianMs": 50,
+            "p95Ms": 66.7,
+            "worstMs": 66.8,
+            "resolution": 1
+          }
+        },
+        "zoom": {
+          "table": {
+            "frames": 16,
+            "fps": 20.9,
+            "medianMs": 50,
+            "p95Ms": 66.7,
+            "worstMs": 66.7,
+            "resolution": 0.6,
+            "groundMs": null,
+            "groundPaints": 0
+          },
+          "screen": {
+            "fps": 21.7,
+            "medianMs": 49.9,
+            "p95Ms": 66.6,
+            "worstMs": 66.6,
+            "resolution": 1
+          }
+        },
+        "turns": {
+          "table": {
+            "frames": 57,
+            "fps": 9.9,
+            "medianMs": 100.1,
+            "p95Ms": 149.9,
+            "worstMs": 150.1,
+            "resolution": 0.6,
+            "groundMs": null,
+            "groundPaints": 0
+          },
+          "screen": {
+            "fps": 10,
+            "medianMs": 100.1,
+            "p95Ms": 150.1,
+            "worstMs": 183.2,
+            "resolution": 1
+          }
+        }
+      }
+    }
+  ]
+}

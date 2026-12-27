@@ -5,6 +5,7 @@ import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { beach } from "./beach";
 import { falls } from "./falls";
+import { bigScreen } from "./bigScreen";
 import { kits } from "./kits";
 import { markers } from "./markers";
 import { ships } from "./ships";
@@ -98,6 +99,8 @@ declare global {
       falls: typeof falls;
       markers: typeof markers;
       kits: typeof kits;
+      bigScreen: typeof bigScreen;
+      groundResolution: typeof groundResolution;
       world: typeof world;
     };
   }
@@ -119,6 +122,11 @@ export { markers };
 
 /** Silhueta de um conjunto grande no mouse (B-89). */
 export { kits };
+
+/** Mesa e telão no mesmo computador (B-94). */
+export { bigScreen };
+/** A resolução do chão nesta janela agora (a mesa lê a do telão). */
+export const groundResolution = () => useGroundOutputs.getState().resolution;
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

@@ -1,6 +1,6 @@
 # Modo telão (B-94)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (servidor), 2 (tela) e 3 (convite) feitas; falta a medição com a documentação (etapa 4).
+**Situação (2026-12-27):** comportamento aprovado pelo dono. Feito, na branch `feat/ajustes-2.24`.
 
 ## Objetivo
 
@@ -46,15 +46,32 @@ O mesmo que um jogador sem personagem: nada de vida de mob, mob oculto ou na né
 ## Convite (etapa 3)
 
 - **Convidar › Mostrar numa TV ou projetor:** o botão *Abrir telão* (também na busca Ctrl+K) e o link com QR code para outro aparelho. O link usa o endereço de convite, ou o digitado quando nenhum foi detectado; nunca `localhost`.
-- **Som:** o telão aberto pelo botão começa mudo (`&som=0`), porque o som já sai da mesa no mesmo computador. Aberto pelo link, começa com som.
-- **Um por botão:** com a janela já aberta, o botão só a traz para a frente. O segundo telão entra pelo link.
+- **Som:** o telão aberto pelo botão começa mudo (`&junto=1`: aberto pela mesa, no mesmo computador), porque o som já sai da mesa no mesmo computador. Aberto pelo link, começa com som.
+- **Um por botão:** com a janela já aberta, o botão só a traz para a frente (no app do mestre, pela ponte `focusBigScreen`: lá, o `focus()` da página não ativa outra janela). O segundo telão entra pelo link.
 - **Celular e tablet do mestre** não têm o botão, só o link: lá a janela nova esconderia a mesa.
 - **App do mestre:** o Electron deixa abrir a janela do telão como a do log (`desktop/src/main.ts`), e ela fecha junto com a mesa.
 - **Na sessão:** uma linha *Telão* (ou *2 telões*) para o mestre, fora da contagem de jogadores.
 
+## Desempenho (etapa 4)
+
+Cena pesada em combate, à noite, com dois personagens de tocha; mesa e telão no mesmo notebook (AMD integrada), janelas de 1903 × 933 pixels. Quadros por segundo da mesa:
+
+| | Sem telão | Com telão, antes | Com telão, agora |
+|---|---|---|---|
+| Parada | 59 | 22 | 43 |
+| Arrastando o mapa | 60 | 21 | 41 |
+| Zoom | 59 | 21 | 41 |
+| A vez passando | 57 | 10 | 24 |
+
+- **O problema:** o regulador de qualidade e o vigia de aparelho lento só trabalham na janela com foco. Com o telão aberto, quem perdia qualidade era a mesa (a água até parava), e ele seguia no máximo.
+- **Quem cede primeiro é o telão** (`bigScreenGovernor` em `shared/src/resolution.ts`): mede os próprios quadros sem depender do foco. No computador da mesa começa no mínimo e sobe só enquanto nada engasga; em aparelho próprio começa no melhor. Primeiro caem os quadros da água (30, 15, 10 por segundo), depois a nitidez.
+- **Deslize:** anda só o palco, como no arraste do mapa. Antes, o chão inteiro era redesenhado a cada quadro. No computador da mesa, a 30 quadros por segundo.
+- **O que resta:** a mesa fica abaixo da meta (58) nessa cena, e o pior momento é o deslize. Pôr o telão em outro processo não ajudou, nem baixá-lo inteiro para 10 quadros por segundo (a mesa seguiu em ~41): o limite é a placa com duas janelas de mapa.
+- Medições em `docs/desempenho/2026-12-27-b94-telao-antes.json` e `…-telao.json` (`rpgBench.bigScreen()`).
+
 ## Riscos
 
-- **Desempenho:** com a TV ligada no notebook, a mesma placa integrada desenha o mapa duas vezes. Se não couber, baixa a qualidade do telão, não a da tela do mestre.
+- **Desempenho:** com a TV ligada no notebook, a mesma placa integrada desenha o mapa duas vezes (ver *Desempenho*).
 - **Navegador de smart TV** pode não aguentar o mapa; o caminho garantido é o cabo HDMI.
 
 ## Fora desta versão

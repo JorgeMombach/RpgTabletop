@@ -1,9 +1,12 @@
 import type { ClientState } from "@rpg/shared";
 import { useEffect, useRef } from "react";
 import { useApp } from "../store";
+import { ON_TABLE_COMPUTER } from "./bigScreenMode";
 import { between, boxOf, focusOf, stillInView, viewOn, type CameraView } from "./camera";
 
 const GLIDE_MS = 900;
+/** No computador da mesa, o deslize anda a 30 quadros por segundo: a placa de vídeo é a mesma da tela do mestre. */
+const STEP_MS = ON_TABLE_COMPUTER ? 30 : 0;
 /** Depois do *Olhem aqui*, o tempo mínimo no ponto; passado ele, quem andar ou a próxima vez leva a câmera embora. */
 const LOOK_MS = 6000;
 
@@ -15,11 +18,15 @@ interface AutoCamera {
   image: HTMLImageElement | null;
   latest: () => CameraView;
   setView: (view: CameraView) => void;
+  /** Um passo do deslize; o último entrega a visão final. */
+  glideStep: (view: CameraView, last: boolean) => void;
+  /** Deslize largado no meio. */
+  dropGlide: () => void;
   fit: () => void;
 }
 
 /** A câmera do telão (B-94): ninguém mexe nela. Segue a vez em combate, o grupo fora dele, e vai aonde o mestre pinga. */
-export function useAutoCamera({ enabled, state, size, image, latest, setView, fit }: AutoCamera) {
+export function useAutoCamera({ enabled, state, size, image, latest, setView, glideStep, dropGlide, fit }: AutoCamera) {
   const grid = state.battle.map;
   const lookAt = useApp((s) => s.lookAt);
   const focus = enabled ? focusOf(state) : null;
@@ -34,9 +41,16 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, fi
     if (useApp.getState().reduceFx) return setView(to);
     const from = { ...latest() };
     const start = performance.now();
+    let stepped = start;
     const step = () => {
-      const time = Math.min(1, (performance.now() - start) / GLIDE_MS);
-      setView(between(from, to, time * time * (3 - 2 * time), size));
+      const now = performance.now();
+      if (now - stepped < STEP_MS) {
+        frame.current = requestAnimationFrame(step);
+        return;
+      }
+      stepped = now;
+      const time = Math.min(1, (now - start) / GLIDE_MS);
+      glideStep(between(from, to, time * time * (3 - 2 * time), size), time === 1);
       if (time < 1) frame.current = requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
@@ -50,6 +64,7 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, fi
       if (!focus) {
         // Ninguém no mapa: a cena inteira. Sem deslize, porque o tamanho dela pode ainda estar chegando.
         cancelAnimationFrame(frame.current);
+        dropGlide();
         fit();
       } else {
         const box = boxOf(focus.members, grid);
@@ -58,6 +73,7 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, fi
           const target = viewOn(box, grid.cellPx, size);
           if (newScene) {
             cancelAnimationFrame(frame.current);
+            dropGlide();
             setView(target);
           } else glide(target);
         }
