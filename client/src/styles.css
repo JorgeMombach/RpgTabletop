@@ -1081,8 +1081,9 @@ abbr.abbr {
   background: rgb(31 27 37 / 0.94) !important;
 }
 
-/* A placa deixa passar o clique para o mapa; o botão dela, não: *Cancelar* movia o grupo para trás dele (B-84). */
-.map-hint button {
+/* A placa deixa passar o clique para o mapa; os controles dela, não: *Cancelar* movia o grupo para trás dele (B-84). */
+.map-hint button,
+.map-hint .mantine-SegmentedControl-root {
   pointer-events: auto;
 }
 
@@ -1121,6 +1122,11 @@ abbr.abbr {
   width: 280px;
   max-height: calc(100% - 76px - var(--track-h, 0px));
   overflow-y: auto;
+}
+
+/* Editar uma zona com gatilho (B-93): tem mais campos que o marcador. */
+.marker-card.zone-card:not(.compact) {
+  width: 300px;
 }
 
 /* Conferir um conjunto (B-89): só a lista rola; o nome e o botão de guardar ficam à vista. */

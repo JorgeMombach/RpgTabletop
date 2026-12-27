@@ -57,6 +57,11 @@ export async function mapImageFromDataUrl(original: string): Promise<{ image: st
   const fits = img.width <= side && img.height <= side;
   if (fits && original.length <= LIMITS.mapImageChars * 0.6) return { image: original, width: img.width };
 
+  return shrunk(img, side, LIMITS.mapImageChars);
+}
+
+/** Reduz para caber no lado e no tamanho dados. */
+function shrunk(img: HTMLImageElement, side: number, maxChars: number): { image: string; width: number } {
   const scale = Math.min(1, side / Math.max(img.width, img.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(img.width * scale);
@@ -65,9 +70,20 @@ export async function mapImageFromDataUrl(original: string): Promise<{ image: st
 
   for (const quality of [0.85, 0.7, 0.55]) {
     const out = canvasToDataUrl(canvas, quality);
-    if (out.length <= LIMITS.mapImageChars) return { image: out, width: canvas.width };
+    if (out.length <= maxChars) return { image: out, width: canvas.width };
   }
   throw new Error(t("image.tooBig"));
+}
+
+/** Lado da imagem de uma zona com gatilho (px): enche a tela de um jogador, e várias cabem no arquivo de sessão. */
+const ZONE_IMAGE_SIDE = 1600;
+
+export async function zoneImageFromFile(file: File): Promise<string> {
+  assertImage(file);
+  const original = await readAsDataUrl(file);
+  const img = await loadImage(original);
+  const fits = img.width <= ZONE_IMAGE_SIDE && img.height <= ZONE_IMAGE_SIDE && original.length <= LIMITS.zoneImageChars;
+  return fits ? original : shrunk(img, ZONE_IMAGE_SIDE, LIMITS.zoneImageChars).image;
 }
 
 /** Avatar: recorte quadrado central, reduzido para 128 px. */

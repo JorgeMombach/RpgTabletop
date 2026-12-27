@@ -30,6 +30,8 @@ import {
   type MapTorchColor,
   type MapTorchStyle,
   type SceneMarker,
+  type TriggerZoneDraft,
+  type TriggerZoneView,
   type Wall,
   type WaterCurrent,
   type Bridge,
@@ -56,7 +58,22 @@ const sceneFrame = () => useApp.getState().state?.battle.map.frame;
  * não entra: a confirmação diz que não tem volta, e os passos daquela ferramenta são esquecidos.
  */
 export type UndoScope =
-  "walls" | "drawings" | "torches" | "chests" | "markers" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "house" | "stair" | "kits";
+  | "walls"
+  | "drawings"
+  | "torches"
+  | "chests"
+  | "markers"
+  | "zones"
+  | "paint"
+  | "props"
+  | "terrain"
+  | "relief"
+  | "floor"
+  | "bridge"
+  | "ship"
+  | "house"
+  | "stair"
+  | "kits";
 
 type Step =
   | { scope: "walls"; kind: "added"; id: string }
@@ -75,6 +92,9 @@ type Step =
   /** `merge`: mudanças seguidas com a mesma marca são um passo só (o que se escreve com o cartão aberto). */
   | { scope: "markers"; kind: "edited"; before: SceneMarker; merge?: string }
   | { scope: "markers"; kind: "removed"; marker: SceneMarker }
+  | { scope: "zones"; kind: "added"; id: string }
+  | { scope: "zones"; kind: "edited"; before: TriggerZoneView; merge?: string }
+  | { scope: "zones"; kind: "removed"; zone: TriggerZoneView }
   /** Conjunto posto (B-89): quem sabe o que veio nele é o servidor. */
   | { scope: "kits"; kind: "placed"; placementId: string }
   | { scope: "props"; kind: "added"; id: string }
@@ -135,6 +155,7 @@ export const useMapUndo = create<Record<UndoScope, number>>(() => ({
   torches: 0,
   chests: 0,
   markers: 0,
+  zones: 0,
   paint: 0,
   props: 0,
   terrain: 0,
@@ -154,6 +175,7 @@ function sync() {
     torches: steps.filter((s) => s.scope === "torches").length,
     chests: steps.filter((s) => s.scope === "chests").length,
     markers: steps.filter((s) => s.scope === "markers").length,
+    zones: steps.filter((s) => s.scope === "zones").length,
     paint: steps.filter((s) => s.scope === "paint").length,
     props: steps.filter((s) => s.scope === "props").length,
     terrain: steps.filter((s) => s.scope === "terrain").length,
@@ -367,25 +389,44 @@ export async function addMarker(marker: Omit<SceneMarker, "id">): Promise<Action
   return result;
 }
 
-/** O que o mestre já pediu e o estado ainda não trouxe: a mudança seguinte parte daqui, não do que está velho na tela. */
-const markersOnTheWay = new Map<string, { marker: SceneMarker; waiting: number }>();
+/**
+ * Mudanças seguidas no mesmo item. O que o mestre já pediu e o estado ainda não trouxe fica guardado: a mudança
+ * seguinte parte daí, não do que está velho na tela.
+ */
+function editsOf<Item extends { id: string }>(current: (id: string) => Item | undefined, put: (item: Item) => Promise<ActionResult>) {
+  const onTheWay = new Map<string, { item: Item; waiting: number }>();
+  /** Devolve como o item era; `null` se não existe mais ou se o servidor recusou. */
+  return async (id: string, changesOf: (before: Item) => Partial<Item>): Promise<Item | null> => {
+    const pending = onTheWay.get(id);
+    const before = pending?.item ?? current(id);
+    if (!before) return null;
+    const item = { ...before, ...changesOf(before) };
+    onTheWay.set(id, { item, waiting: (pending?.waiting ?? 0) + 1 });
+    const result = await put(item);
+    const left = onTheWay.get(id);
+    // Recusado: a próxima parte do que está no servidor.
+    if (left && left.waiting > 1 && result.ok) left.waiting--;
+    else onTheWay.delete(id);
+    return result.ok ? before : null;
+  };
+}
+
+const editMarker = editsOf<SceneMarker>(
+  (id) => useApp.getState().state?.battle.markers.find((marker) => marker.id === id),
+  (marker) => act("marker:put", marker),
+);
+
+/** O último passo é da mesma escrita no mesmo item: não vira outro. */
+const sameWriting = (scope: "markers" | "zones", id: string, merge: string | undefined) => {
+  const last = steps.at(-1);
+  return merge !== undefined && last?.scope === scope && last.kind === "edited" && last.merge === merge && last.before.id === id;
+};
 
 /** Move ou edita um marcador; desfazer volta ele como era. `false` se não existe mais ou se o servidor recusou. */
 export async function updateMarker(id: string, changes: Partial<Omit<SceneMarker, "id">>, merge?: string): Promise<boolean> {
-  const onTheWay = markersOnTheWay.get(id);
-  const before = onTheWay?.marker ?? useApp.getState().state?.battle.markers.find((marker) => marker.id === id);
+  const before = await editMarker(id, () => changes);
   if (!before) return false;
-  const marker = { ...before, ...changes };
-  markersOnTheWay.set(id, { marker, waiting: (onTheWay?.waiting ?? 0) + 1 });
-  const result = await act("marker:put", marker);
-  const left = markersOnTheWay.get(id);
-  // Recusado: a próxima parte do que está no servidor.
-  if (left && left.waiting > 1 && result.ok) left.waiting--;
-  else markersOnTheWay.delete(id);
-  if (!result.ok) return false;
-  const last = steps.at(-1);
-  const merged = merge !== undefined && last?.scope === "markers" && last.kind === "edited" && last.merge === merge && last.before.id === id;
-  if (!merged) push({ scope: "markers", kind: "edited", before, ...(merge !== undefined && { merge }) });
+  if (!sameWriting("markers", id, merge)) push({ scope: "markers", kind: "edited", before, ...(merge !== undefined && { merge }) });
   return true;
 }
 
@@ -393,6 +434,50 @@ export async function removeMarker(marker: SceneMarker): Promise<ActionResult> {
   const result = await act("marker:remove", { id: marker.id });
   if (result.ok) push({ scope: "markers", kind: "removed", marker });
   return result;
+}
+
+// ---------- Zonas com gatilho (B-93) ----------
+
+export async function addZone(zone: TriggerZoneDraft): Promise<ActionResult> {
+  const result = await act("zone:put", zone);
+  if (result.ok && result.ids?.[0]) push({ scope: "zones", kind: "added", id: result.ids[0] });
+  return result;
+}
+
+/** Sem falar da imagem, o servidor mantém a que está lá. */
+const zoneDraft = ({ spent: _spent, show, ...zone }: TriggerZoneView): TriggerZoneDraft => ({ ...zone, show: { title: show?.title, text: show?.text } });
+
+const editZone = editsOf<TriggerZoneView>(
+  (id) => useApp.getState().state?.battle.zones.find((zone) => zone.id === id),
+  (zone) => act("zone:put", zoneDraft(zone)),
+);
+
+export async function updateZone(id: string, changesOf: (before: TriggerZoneView) => Partial<TriggerZoneView>, merge?: string): Promise<boolean> {
+  const before = await editZone(id, changesOf);
+  if (!before) return false;
+  if (!sameWriting("zones", id, merge)) push({ scope: "zones", kind: "edited", before, ...(merge !== undefined && { merge }) });
+  return true;
+}
+
+export async function removeZone(zone: TriggerZoneView): Promise<ActionResult> {
+  const result = await act("zone:remove", { id: zone.id });
+  if (result.ok) push({ scope: "zones", kind: "removed", zone });
+  return result;
+}
+
+/** As imagens que este navegador mandou, para a miniatura: o estado só diz que há uma. */
+const zoneImages = new Map<string, string>();
+export const zoneImageSent = (id: string) => zoneImages.get(id);
+
+/** Põe, troca ou tira (`null`) a imagem. Fica fora do Desfazer: a anterior não está neste navegador. */
+export async function setZoneImage(id: string, image: string | null): Promise<void> {
+  const zone = useApp.getState().state?.battle.zones.find((candidate) => candidate.id === id);
+  if (!zone) return;
+  const draft = zoneDraft(zone);
+  const result = await act("zone:put", { ...draft, show: { ...draft.show, image } });
+  if (!result.ok) return;
+  if (image) zoneImages.set(id, image);
+  else zoneImages.delete(id);
 }
 
 // ---------- Baús ----------
@@ -954,6 +1039,12 @@ export async function undo(scope?: UndoScope) {
     } else if (step.kind === "edited") {
       if (has(battle?.markers, step.before.id)) await act("marker:put", step.before);
     } else await act("marker:put", step.marker);
+  } else if (step.scope === "zones") {
+    if (step.kind === "added") {
+      if (has(battle?.zones, step.id)) await act("zone:remove", { id: step.id });
+    } else if (step.kind === "edited") {
+      if (has(battle?.zones, step.before.id)) await act("zone:put", zoneDraft(step.before));
+    } else await act("zone:put", zoneDraft(step.zone));
   } else if (step.scope === "chests") {
     if (step.kind === "added") {
       if (has(battle?.chests, step.id)) await act("chest:remove", { id: step.id });

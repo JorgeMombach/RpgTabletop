@@ -50,6 +50,7 @@ import { shouldHideGroup } from "../map/groupActions";
 import { pickFloor } from "../map/floor/FloorOptions";
 import { showProp } from "../map/PropPicker";
 import { placeMarker } from "../map/SceneMarkers";
+import { drawZone } from "../map/zones/zoneTool";
 import { toCellUnits } from "../map/geometry";
 import { pickTerrain } from "../map/terrain/TerrainOptions";
 import { openSkyClock } from "../map/SkyClock";
@@ -179,6 +180,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
       void placeMarker(spot.x, spot.y);
     },
   },
+  "tool.zone": { run: () => drawZone() },
   "tool.areaTurn": null,
   "tool.quickRuler": null,
   "tool.quickPing": null,

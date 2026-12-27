@@ -1,6 +1,6 @@
 # Zonas com gatilho (B-93)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapa 1 (servidor) feita na branch da 2.24.
+**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (servidor) e 2 (mapa e editor, falta o dono aprovar o visual) feitas na branch da 2.24.
 
 ## Objetivo
 

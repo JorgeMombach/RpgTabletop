@@ -221,6 +221,9 @@ import { tokenCaster, tokenGroundShadow } from "./ground/shadowCasters";
 import { MapTorchLayer, placeTorch, SconcePreview, TORCH_DRAG_MIME } from "./MapTorches";
 import { ChestEditor, MapChestLayer } from "./MapChests";
 import { MarkerCard } from "./MarkerCard";
+import { ZonePanels } from "./zones/ZoneCard";
+import { ZonesOnMap, ZoneTags } from "./zones/ZonesOnMap";
+import { pickZone, pressZone, useZoneTool } from "./zones/zoneTool";
 import { MARKER_NODE, MarkerFaces, MarkerTip, pickMarker, SceneMarkers, TOKEN_LAYER, useMarkers } from "./SceneMarkers";
 import { PauseButton, PauseOverlay, PingOptions } from "./PauseOverlay";
 import { ViewAsBanner } from "./ViewAsBanner";
@@ -585,8 +588,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const myDrawMode: DrawMode = gm || drawMode === "erase" ? drawMode : "arrow";
   // Conjuntos (B-89): esperando o retângulo ou o clique de onde pôr, o mapa não faz mais nada com o ponteiro.
   const kitStep = useKitTool((kit) => (kit.step?.kind === "review" ? null : (kit.step?.kind ?? null)));
-  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto). */
-  const clickTaken = !!placing || kitStep !== null;
+  // Zonas com gatilho (B-93): desenhando as casas ou escolhendo para onde levar.
+  const zoneOpen = useZoneTool((zoneTool) => zoneTool.step !== null);
+  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto, uma zona sendo desenhada). */
+  const clickTaken = !!placing || kitStep !== null || zoneOpen;
   const rulerMode = !clickTaken && (tool === "ruler" || (tool === "move" && shiftHeld));
   // Próximo da fila que já chegou no estado e está fora do mapa (a resposta da ação pode vir antes do estado).
   const placingNext = placing ? placing.ids.map((id) => allCombatants(state).find((c) => c.id === id)).find((c) => c && !c.pos) : undefined;
@@ -1806,7 +1811,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   /** Clique numa parede ou porta: depende da ferramenta (abrir a porta, escolher, apagar). */
   function onWallClick(w: Wall) {
     // Laço que começou e acabou em cima dela não é clique.
-    if (lasso.current.dragged || kitStep) return;
+    if (lasso.current.dragged || kitStep || zoneOpen) return;
     // Janela: o mestre escolhe (Paredes › Janela) ou abre e fecha a persiana com um clique (Mover).
     if (w.window) {
       if (!gm) return;
@@ -1917,6 +1922,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!p) return;
     // A alça do efeito (B-60) arrasta sozinha; com Shift (prender na casa) a régua não começa junto.
     if (e.target.findAncestor(".effect-handle", true)) return;
+    if (zoneOpen && stageRef.current) {
+      // Este clique já foi usado: não abre a porta nem escolhe o token que está embaixo.
+      lasso.current.pressed = lasso.current.dragged = true;
+      return pressZone(stageRef.current, e.evt);
+    }
     if (kitStep === "area") return startMapLasso(e.evt, reviewKit);
     if (kitStep === "place") {
       const cell = cellAt(p, grid);
@@ -2486,6 +2496,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     setMenu(null);
     // com o menu aberto, o mouse não sai do marcador: a dica ficaria presa
     useMarkers.setState({ hoverId: null });
+    useZoneTool.setState({ hoverId: null });
     const marker = gm && target.name() === MARKER_NODE ? state.battle.markers.find(({ id }) => id === target.id()) : undefined;
     const thing: MapThing = marker ? { kind: "marker", marker } : pickMapThing(state.battle, point, grid.grid, gm);
     setMapMenu({ thing, point, world, x: clientX, y: clientY });
@@ -2706,7 +2717,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const mapCursor = toolCursor({
     tool,
     gm,
-    placing: !!placing || gathering || kitStep === "place",
+    placing: !!placing || gathering || kitStep === "place" || zoneOpen,
     rulerMode,
     terrainBrush,
     floorMode: floorBrush.mode,
@@ -2827,6 +2838,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
               if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
               pickMarker(null);
+              pickZone(null);
             }
           }}
           onTap={(e) => {
@@ -2836,6 +2848,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
               if (useApp.getState().aiming) aimAt(worldPointer());
               else select(null);
               pickMarker(null);
+              pickZone(null);
             }
           }}
         >
@@ -3228,6 +3241,19 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 }}
               />
             )}
+            {gm && !readOnly && !photoArea && (
+              <ZoneTags
+                zones={state.battle.zones}
+                grid={grid}
+                scale={view.scale}
+                clickable={markersClickable}
+                onPick={(zone) => {
+                  if (mapMenu || pinged.current || lasso.current.pressed) return;
+                  if (useApp.getState().aiming) aimAt(worldPointer());
+                  else pickZone(zone.id);
+                }}
+              />
+            )}
             {tokens.map((c) => (
               <Token
                 key={c.id}
@@ -3291,6 +3317,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
           {/* Efeitos de ataque (B-30): acima dos tokens e da luz (o fogo brilha à noite), abaixo das réguas e áreas. */}
           <Layer listening={false}>
+            {gm && !readOnly && !photoArea && <ZonesOnMap zones={state.battle.zones} grid={grid} />}
             {!photoArea && <MarkerFaces cellPx={grid.cellPx} scale={view.scale} />}
             <AttackFxLayer tokens={tokens} grid={grid} />
           </Layer>
@@ -3486,6 +3513,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           </MGroup>
         </Paper>
       )}
+      {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} />}
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
       {compact && !readOnly && <AimBar />}

@@ -1,10 +1,11 @@
 import { Alert, Button, CloseButton, Group, Paper, SegmentedControl, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
 import { IconLock, IconTrash } from "@tabler/icons-react";
 import { LIMITS, type SceneMarker } from "@rpg/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { act } from "../actions";
 import { PinIconGrid, ReadJournal } from "../components/PinFields";
 import { escapesMap } from "../components/Shortcuts";
+import { useTypedTexts } from "../components/useTypedTexts";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { removeMarker, updateMarker } from "./mapHistory";
@@ -61,57 +62,20 @@ export function MarkerCard({ markers, gm, compact }: { markers: readonly SceneMa
   );
 }
 
-/** Quanto esperar sem tecla antes de mandar o que foi escrito ao servidor. */
-const TYPING_PAUSE_MS = 800;
-
-type Texts = Required<Pick<SceneMarker, "name" | "text" | "note">>;
-const textsOf = ({ name, text, note = "" }: SceneMarker): Texts => ({ name, text, note });
-const FIELDS = ["name", "text", "note"] as const;
-/** O servidor apara os espaços: isso não é uma mudança, e quem escreve não perde o espaço que acabou de dar. */
-const sameText = (first: string, second: string) => first.replace(/\s+/g, " ").trim() === second.replace(/\s+/g, " ").trim();
-
 function EditFields({ marker, fresh }: { marker: SceneMarker; fresh: boolean }) {
   const t = useT();
   const nameOf = useMarkerName();
   const journal = useApp((s) => s.journal);
   // entrada apagada depois: o marcador fica, sem a ligação
   const entry = journal.find(({ id }) => id === marker.journalId);
-  const [written, setWritten] = useState(() => textsOf(marker));
-  const unsent = useRef<Partial<Texts>>({});
-  const timer = useRef(0);
+  const { written, write, send, forget } = useTypedTexts(
+    { name: marker.name, text: marker.text, note: marker.note ?? "" },
+    (changes, session) => void updateMarker(marker.id, changes, session),
+  );
   const nameInput = useRef<HTMLInputElement>(null);
-  // Tudo o que se escreve com o cartão aberto uma vez é um passo só do Desfazer.
-  const [session] = useState(() => `texts-${Date.now()}`);
-
-  const send = () => {
-    window.clearTimeout(timer.current);
-    if (Object.keys(unsent.current).length === 0) return;
-    const changes = unsent.current;
-    unsent.current = {};
-    void updateMarker(marker.id, changes, session);
-  };
-  const sendLatest = useRef(send);
-  sendLatest.current = send;
-  useEffect(() => () => sendLatest.current(), []);
   useEffect(() => {
     if (fresh) nameInput.current?.focus();
   }, [fresh]);
-  // Mudou por fora (Desfazer, outro mestre): vale o que chegou, menos no campo que ainda não foi enviado.
-  useEffect(() => {
-    const arrived = textsOf(marker);
-    setWritten((before) => {
-      const next = { ...before };
-      for (const field of FIELDS) if (unsent.current[field] === undefined && !sameText(before[field], arrived[field])) next[field] = arrived[field];
-      return next;
-    });
-  }, [marker]);
-
-  const write = (changes: Partial<Texts>) => {
-    setWritten((before) => ({ ...before, ...changes }));
-    unsent.current = { ...unsent.current, ...changes };
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => sendLatest.current(), TYPING_PAUSE_MS);
-  };
   const change = (changes: Partial<SceneMarker>) => {
     send();
     void updateMarker(marker.id, changes);
@@ -197,7 +161,7 @@ function EditFields({ marker, fresh }: { marker: SceneMarker; fresh: boolean }) 
         color="red"
         leftSection={<IconTrash size={14} />}
         onClick={() => {
-          unsent.current = {};
+          forget();
           void removeMarker(marker);
           pickMarker(null);
         }}

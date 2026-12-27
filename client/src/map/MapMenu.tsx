@@ -1,5 +1,6 @@
 import { Group, Portal, Text } from "@mantine/core";
 import {
+  IconBolt,
   IconBox,
   IconDice5,
   IconDoor,
@@ -32,6 +33,8 @@ import { PROP_LABEL } from "./props/propLabels";
 import { placeTorch } from "./MapTorches";
 import { addChest, recordTorchErase, removeChest, removeMarker, removeProps, removeWall, updateMarker, updateProp } from "./mapHistory";
 import { pickMarker, placeMarker } from "./SceneMarkers";
+import { zoneHas } from "./zones/zoneCells";
+import { drawZone, pickZone } from "./zones/zoneTool";
 import { liveMapThing, type MapThing } from "./mapPick";
 import { tourSignal } from "../tour/runTrail";
 import { MenuItem, useMenuFrame } from "./TokenMenu";
@@ -122,6 +125,16 @@ export function MapMenu({
               <MenuItem icon={<IconMapPin size={16} />} onClick={run(() => placeMarker(point.x, point.y))}>
                 {t("mapMenu.addMarker")}
               </MenuItem>
+              <MenuItem icon={<IconBolt size={16} />} onClick={run(() => drawZone())}>
+                {t("mapMenu.addZone")}
+              </MenuItem>
+              {state.battle.zones
+                .filter((zone) => zoneHas(zone.cells, thing.cell))
+                .map((zone) => (
+                  <MenuItem key={zone.id} icon={<IconPencil size={16} />} onClick={run(() => pickZone(zone.id))}>
+                    {t("mapMenu.editZone", { name: zone.name || t("zones.unnamed") })}
+                  </MenuItem>
+                ))}
             </>
           )}
         </>

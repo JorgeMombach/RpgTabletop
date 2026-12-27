@@ -160,6 +160,7 @@ export const COMMANDS = [
   // Construir não é painel (B-32): abre a barra de ferramentas na borda do mapa.
   { id: "tool.buildBar", label: "build.title", group: "tools", gm: true },
   { id: "tool.marker", label: "cmd.marker", group: "tools", gm: true, covers: ["marker:put", "marker:remove"] },
+  { id: "tool.zone", label: "cmd.zone", group: "tools", gm: true, covers: ["zone:put", "zone:remove", "zone:arm"] },
   { id: "tool.areaTurn", label: "keys.areaTurn", group: "tools", keys: k("Q", "E"), hintOnly: true },
   { id: "tool.quickRuler", label: "keys.quickRuler", group: "tools", keys: k("Shift", { text: "keys.drag" }), hintOnly: true },
   { id: "tool.quickPing", label: "keys.quickPing", group: "tools", keys: k("Alt", { text: "keys.click" }), hintOnly: true },
