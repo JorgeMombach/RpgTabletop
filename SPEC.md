@@ -794,3 +794,8 @@ Itens no histórico em [docs/historico/backlog-2.23.md](docs/historico/backlog-2
 - **Moldura no começo da cena ([docs/design/moldura.md](docs/design/moldura.md)):** oferecida no mapa vazio e no *+ Cena*, primeira do *Construir*, com explicação, miniaturas e tamanhos prontos. Continua opcional.
 - **Menus mais simples (B-71):** vira item contínuo, caso a caso; não fecha com uma versão.
 - **Ruas à mão ([docs/design/pisos.md](docs/design/pisos.md)):** o calçamento (paralelepípedo e pedra redonda) fica na ferramenta *Terreno*, mas por dentro continua piso. Pintar outro terreno por cima tira as pedras. O traço dos pincéis de terreno, piso e relevo sai contínuo com o mouse rápido.
+
+### 2.24.0 — Combate em lote (branch `feat/ajustes-2.24`)
+Em andamento; fila em [docs/backlog.md](docs/backlog.md) e roteiro de teste em [docs/testes/2.24.md](docs/testes/2.24.md).
+- **Seleção múltipla (B-86, [docs/design/selecao-multipla.md](docs/design/selecao-multipla.md)):** escolher vários tokens com Ctrl e, de uma vez, mover, dar dano ou cura, pôr e tirar condição, ocultar, tirar do mapa e remover. As ações `group:*` conferem todos no servidor e só então aplicam (tudo ou nada). O jogador age só nos próprios aliados.
+- **Dano em área pelo log (B-87):** *Inteiro*, *Metade* ou *Nada* em cada alvo, ou em todos os que faltam. A mesa decide quem passou no teste (ADR-06).

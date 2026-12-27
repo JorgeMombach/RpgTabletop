@@ -9,6 +9,7 @@ import {
   removeGroup,
   saveAndTell,
   switchScene,
+  takeGroupOffMap,
   toggleGroupHidden,
 } from "../commands";
 import { flashPanel } from "../components/Panel";
@@ -88,6 +89,8 @@ async function goToSheet(id: string, tab?: SheetTab) {
  * de `commandList.ts`: ficha sem execução não compila.
  */
 const RUNNERS: Record<CommandId, Runner | null> = {
+  "token.group": null,
+  "token.lasso": null,
   "token.damage": { when: editsSelected, run: () => map()?.openTokenMenu("damage") },
   "token.heal": { when: editsSelected, run: () => map()?.openTokenMenu("heal") },
   "token.conditions": { when: editsSelected, run: () => map()?.openTokenMenu("conditions") },
@@ -115,6 +118,13 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     run: ({ selected, group }) => {
       if (group.length) return void removeGroup();
       if (selected) void removeCombatant(selected);
+    },
+  },
+  "token.offMap": {
+    when: (ctx) => editsSelected(ctx) && (ctx.group.length > 0 || !!ctx.selected?.pos),
+    run: ({ selected, group }) => {
+      if (group.length) return takeGroupOffMap();
+      if (selected) void act("token:move", { id: selected.id, pos: null });
     },
   },
   "token.sheet": {

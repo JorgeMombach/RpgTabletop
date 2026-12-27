@@ -44,7 +44,9 @@ export type ActionName = keyof ActionPayloads;
 const k = (...parts: KeyPart[]) => parts;
 
 export const COMMANDS = [
-  // Token selecionado.
+  // Token selecionado, ou o grupo.
+  { id: "token.group", label: "keys.pickGroup", group: "token", keys: k("Ctrl", "&", { text: "keys.click" }), hintOnly: true },
+  { id: "token.lasso", label: "keys.lasso", group: "token", keys: k("Ctrl", "&", { text: "keys.drag" }), hintOnly: true },
   { id: "token.damage", label: "keys.damage", group: "token", keys: k("X"), covers: ["hp:change", "group:hp"] },
   { id: "token.heal", label: "keys.heal", group: "token", keys: k("C"), covers: ["hp:change", "group:hp"] },
   { id: "token.conditions", label: "keys.conditions", group: "token", keys: k("K"), covers: ["condition:add", "condition:remove", "group:condition"] },
@@ -62,6 +64,7 @@ export const COMMANDS = [
   { id: "token.facing", label: "keys.facing", group: "token", keys: k(",", "."), hintOnly: true },
   { id: "token.hide", label: "keys.hide", group: "token", keys: k("H"), gm: true, covers: ["combatant:setHidden", "group:hidden"] },
   { id: "token.remove", label: "keys.remove", group: "token", keys: k("Del"), covers: ["mob:remove", "ally:remove", "group:remove"] },
+  { id: "token.offMap", label: "selected.offMap", group: "token", covers: ["token:move", "group:move"] },
   { id: "token.sheet", label: "cmd.openSheet", group: "token" },
   { id: "token.deselect", label: "keys.deselect", group: "token", keys: k("Esc") },
 
@@ -360,7 +363,6 @@ export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:r
  * ou aqui; senão o teste de cobertura falha.
  */
 export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
-  "token:move": "Arrastar o token ou andar com as setas: gesto no mapa.",
   "token:resetWalk": "Zerar, ao lado do que o token andou no turno, no painel Selecionado (B-85).",
   "effect:move": "Arrastar a alça do efeito: gesto no mapa (B-60).",
   "roll:outcome": "Acertou/Errou na linha do log, da rolagem que acabou de sair.",
