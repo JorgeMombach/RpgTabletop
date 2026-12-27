@@ -56,7 +56,7 @@ const sceneFrame = () => useApp.getState().state?.battle.map.frame;
  * não entra: a confirmação diz que não tem volta, e os passos daquela ferramenta são esquecidos.
  */
 export type UndoScope =
-  "walls" | "drawings" | "torches" | "chests" | "markers" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "house" | "stair";
+  "walls" | "drawings" | "torches" | "chests" | "markers" | "paint" | "props" | "terrain" | "relief" | "floor" | "bridge" | "ship" | "house" | "stair" | "kits";
 
 type Step =
   | { scope: "walls"; kind: "added"; id: string }
@@ -75,6 +75,8 @@ type Step =
   /** `merge`: mudanças seguidas com a mesma marca são um passo só (o que se escreve com o cartão aberto). */
   | { scope: "markers"; kind: "edited"; before: SceneMarker; merge?: string }
   | { scope: "markers"; kind: "removed"; marker: SceneMarker }
+  /** Conjunto posto (B-89): quem sabe o que veio nele é o servidor. */
+  | { scope: "kits"; kind: "placed"; placementId: string }
   | { scope: "props"; kind: "added"; id: string }
   | { scope: "props"; kind: "addedMany"; ids: string[] }
   | { scope: "props"; kind: "changed"; id: string; before: Partial<MapProp> }
@@ -142,6 +144,7 @@ export const useMapUndo = create<Record<UndoScope, number>>(() => ({
   ship: 0,
   house: 0,
   stair: 0,
+  kits: 0,
 }));
 
 function sync() {
@@ -160,6 +163,7 @@ function sync() {
     ship: steps.filter((s) => s.scope === "ship").length,
     house: steps.filter((s) => s.scope === "house").length,
     stair: steps.filter((s) => s.scope === "stair").length,
+    kits: steps.filter((s) => s.scope === "kits").length,
   });
 }
 
@@ -300,6 +304,25 @@ async function restoreDrawing(d: Drawing) {
   const res = await act("draw:add", { kind: d.kind, points: d.points, color: d.color, width: d.width, ...(d.hidden && { hidden: true }) });
   const id = res.ok ? res.ids?.[0] : undefined;
   if (id) renamed("drawings", d.id, id);
+}
+
+// ---------- Conjuntos ----------
+
+/** Põe um conjunto com a casa do meio em `at`; devolve o id desta vez, para o `undoKit`. */
+export async function placeKit(id: string, at: GridPos): Promise<ActionResult> {
+  const result = await act("kit:place", { id, at });
+  if (result.ok && result.ids?.[0]) push({ scope: "kits", kind: "placed", placementId: result.ids[0] });
+  return result;
+}
+
+/** O *Desfazer* do aviso: tira esse conjunto, mesmo que outro passo tenha vindo depois; o Ctrl+Z não o repete. */
+export async function undoKit(placementId: string) {
+  const index = steps.findIndex((step) => step.scope === "kits" && step.placementId === placementId);
+  // já desfeito pelo Ctrl+Z, ou de outra cena
+  if (index < 0) return toast({ kind: "info", text: t("undo.nothing") });
+  steps.splice(index, 1);
+  sync();
+  await act("kit:undo", { placementId });
 }
 
 // ---------- Tochas ----------
@@ -923,6 +946,8 @@ export async function undo(scope?: UndoScope) {
   } else if (step.scope === "paint") {
     if (step.kind === "painted") await act("effect:paint", { erase: true, preset: step.preset, color: step.color, cells: step.cells });
     else for (const g of step.groups) await act("effect:paint", { preset: g.preset, color: g.color, cells: g.cells });
+  } else if (step.scope === "kits") {
+    await act("kit:undo", { placementId: step.placementId });
   } else if (step.scope === "markers") {
     if (step.kind === "added") {
       if (has(battle?.markers, step.id)) await act("marker:remove", { id: step.id });

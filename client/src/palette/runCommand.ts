@@ -231,6 +231,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "panel.allies": { run: ({ gm }) => goToPanel(commandById("panel.allies"), gm) },
   "panel.effects": { run: ({ gm }) => goToPanel(commandById("panel.effects"), gm) },
   "panel.scenes": { run: ({ gm }) => goToPanel(commandById("panel.scenes"), gm) },
+  "panel.kits": { run: ({ gm }) => goToPanel(commandById("panel.kits"), gm) },
   "panel.map": { run: ({ gm }) => goToPanel(commandById("panel.map"), gm) },
   "panel.clock": { run: ({ gm }) => goToPanel(commandById("panel.clock"), gm) },
   "panel.sound": { run: ({ gm }) => goToPanel(commandById("panel.sound"), gm) },

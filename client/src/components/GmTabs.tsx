@@ -13,6 +13,7 @@ import { InvitePanel } from "./InvitePanel";
 import { MapPanel } from "./MapPanel";
 import { MobsPanel, NpcsPanel } from "./MobsPanel";
 import { PlayersPanel } from "./PlayersPanel";
+import { KitsPanel } from "./KitsPanel";
 import { ScenesPanel } from "./ScenesPanel";
 import { SessionPanel } from "./SessionPanel";
 import { SoundPanel } from "./SoundPanel";
@@ -95,6 +96,7 @@ const Panels = {
     ScenesPanel,
     readsOnly((s) => [s.scenes, s.sceneId, s.allies.length, s.battle.combat.active, s.battle.combat.order.length]),
   ),
+  KitsPanel: memo(KitsPanel),
   HandoutPanel: memo(HandoutPanel),
   BestiaryPanel: memo(BestiaryPanel),
   TablesPanel: memo(TablesPanel),
@@ -181,6 +183,7 @@ export function GmTabs({ state }: { state: ClientState }) {
         <>
           <Tabs.Panel value="maps" className="gm-tabs-panel">
             <Panels.ScenesPanel state={state} />
+            <Panels.KitsPanel kits={state.kits} grid={state.battle.map.grid ?? "square"} />
             <Panels.MapPanel map={state.battle.map} />
           </Tabs.Panel>
           <Tabs.Panel value="bestiary" className="gm-tabs-panel">

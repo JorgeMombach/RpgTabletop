@@ -1,6 +1,6 @@
 # Biblioteca de cenas e conjuntos prontos (B-89)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (duplicar cena e cena em arquivo) e 2 (conjuntos no servidor) feitas; faltam os conjuntos no mapa (etapa 3) e a documentação (etapa 4).
+**Situação (2026-12-27):** comportamento aprovado pelo dono. Etapas 1 (duplicar cena e cena em arquivo), 2 (conjuntos no servidor) e 3 (conjuntos no mapa, à espera da aprovação do visual) feitas; falta a documentação (etapa 4).
 
 ## Objetivo
 
@@ -39,6 +39,17 @@ O arquivo leva as notas secretas do mestre: não é para mandar aos jogadores.
 - **Nomes:** quem já existe na cena vira o próximo número ("Goblin 1" → "Goblin 4").
 - **Desfazer** vale enquanto a cena estiver aberta e tira o que ainda estiver lá, com as invocações das criaturas do conjunto.
 - **Fora desta versão:** girar ao pôr e conjuntos prontos de fábrica.
+
+## Conjuntos na tela
+
+- **Painel *Conjuntos*** (aba *Cenas e mapa*, abaixo de *Cenas*): *Guardar*, abrir de um arquivo e, em cada linha, *Pôr* e o menu com renomear, baixar e apagar. De outro tipo de grid, o *Pôr* fica desligado e a dica diz por quê.
+- **Marcar a área:** no quadrado, o retângulo vai até a borda das casas que ele toca, para a parede da borda entrar inteira; no hex, vale como foi desenhado.
+- **Conferir:** cartão no canto do mapa. Criaturas, baús e efeitos um a um; o resto junto por tipo ("Barril × 3"). O mapa contorna o que vai. O que sai por depender de peça desmarcada fica apagado, com o motivo.
+- **Pôr:** a silhueta é uma imagem montada uma vez e só deslocada: objetos, baús, tochas e criaturas pelo desenho 2D deles; casas, navios, pontes, escadas e efeitos só no contorno. No toque, o primeiro mostra e o segundo, na mesma casa, põe.
+- **Recusado:** aparece o motivo e a silhueta continua, para tentar em outro lugar. Um conjunto por vez: posto, a silhueta some.
+- **Largar:** Esc, *Cancelar*, outra ferramenta ou outra cena. O Ctrl+Z desfaz como o botão do aviso.
+- **Desempenho (notebook, cena pesada, conjunto de 233 peças):** mouse e zoom iguais com e sem a silhueta (p95 até 16,9 ms). Montar a silhueta leva 100 ms na primeira vez e 15 ms depois; com um desenho por objeto levava quase 600 ms, por isso cada tipo tem um desenho só.
+- **Código:** `client/src/map/kits/` (`kitTool.ts` passos, `KitCard.tsx` lista, `KitOnMap.tsx` área e silhueta, `kitPicture.ts` desenho), `client/src/components/KitsPanel.tsx` e `client/src/kitFiles.ts`.
 
 ## Servidor
 

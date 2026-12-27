@@ -1022,6 +1022,12 @@ abbr.abbr {
   overflow-y: auto;
 }
 
+/* Conferir um conjunto (B-89): só a lista rola; o nome e o botão de guardar ficam à vista. */
+.kit-rows {
+  max-height: min(320px, 40vh);
+  overflow-y: auto;
+}
+
 .marker-card.compact {
   top: auto;
   right: 8px;

@@ -32,15 +32,19 @@ export async function downloadScene(scene: { id: string; name: string }) {
   else await saveJson(sheetFileName(scene.name), JSON.stringify(answer.file));
 }
 
-/** Abre o arquivo como cena nova; quem confere é o servidor. */
-export async function openSceneFile(chosen: File | null) {
-  if (!chosen) return;
-  let file: unknown;
+/** O conteúdo do arquivo escolhido; se não for JSON, avisa. */
+export async function readJsonFile(chosen: File | null): Promise<{ file: unknown } | null> {
+  if (!chosen) return null;
   try {
-    file = JSON.parse(await chosen.text());
+    return { file: JSON.parse(await chosen.text()) };
   } catch {
     toast({ kind: "error", text: t("sheetFile.notJson") });
-    return;
+    return null;
   }
-  tellNewScene(await act("scene:import", { file }));
+}
+
+/** Abre o arquivo como cena nova; quem confere é o servidor. */
+export async function openSceneFile(chosen: File | null) {
+  const read = await readJsonFile(chosen);
+  if (read) tellNewScene(await act("scene:import", { file: read.file }));
 }

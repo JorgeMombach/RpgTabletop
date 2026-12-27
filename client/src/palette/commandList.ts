@@ -246,6 +246,14 @@ export const COMMANDS = [
     panel: { anchor: "scenes" },
     covers: ["scene:add", "scene:rename", "scene:remove", "scene:switch", "scene:duplicate", "scene:import", "allies:gather"],
   },
+  {
+    id: "panel.kits",
+    label: "kits.title",
+    group: "panels",
+    gm: true,
+    panel: { anchor: "kits" },
+    covers: ["kit:save", "kit:rename", "kit:remove", "kit:place", "kit:undo", "kit:import"],
+  },
   { id: "panel.map", label: "mapPanel.title", group: "panels", gm: true, panel: { anchor: "map" }, covers: ["battle:setMap", "battle:grid", "map:importUvtt"] },
   { id: "panel.clock", label: "clock.title", group: "panels", gm: true, panel: { anchor: "clock" }, covers: ["clock:set", "clock:advance"] },
   {

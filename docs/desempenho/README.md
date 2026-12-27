@@ -42,6 +42,8 @@ Depois ela mede 8 situações:
 
 `rpgBench.markers(voltas)` (B-91, ~35 s por volta) mede a cena pesada sem e com 60 marcadores, em voltas alternadas: parada, com a vez pulsando num token perto deles, arraste do mapa, zoom e arraste de token.
 
+`rpgBench.kits(voltas)` (B-89, ~40 s com 3 voltas) mede a cena pesada com o mouse passeando e no zoom, sem e com a silhueta de um conjunto da cena inteira, e o tempo de montar a silhueta.
+
 **Medir no build:** o React de desenvolvimento exagera o custo de cada envio do estado (~150 ms no dev contra ~30 ms no build). Para o que pesa na interface, gere o build com o teste dentro e rode o servidor dele: `VITE_BENCH=1 npm run build` (no Git Bash) e `node dist/server.cjs --port 3998 --no-open`, depois abra `http://localhost:3998/?bench`. Sem o `--dev` não há a rota que conta as conexões (`connections` sai `null`): confira à mão que só essa aba está na mesa. Não publique esse build.
 
 Os números de cada cenário:

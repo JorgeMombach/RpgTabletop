@@ -1,6 +1,6 @@
 // Conjuntos prontos (B-89, docs/design/biblioteca-de-cenas.md): um pedaço de cena guardado, para pôr em outro lugar.
 import type { MapPoint } from "./events";
-import type { GridKind, GridPos, SceneContent } from "./types";
+import type { Combatant, GridKind, GridPos, SceneContent } from "./types";
 import type { LightPoint } from "./light";
 import { geometryOf, translatedCell } from "./gridGeometry";
 import { houseCorners } from "./house";
@@ -14,6 +14,10 @@ export const KIT_FILE_FORMAT = 1;
 export const KIT_PARTS = ["mobs", "npcs", "props", "torches", "chests", "effects", "walls", "houses", "bridges", "stairs", "ships"] as const;
 export type KitPart = (typeof KIT_PARTS)[number];
 export type KitPieces = Pick<SceneContent, KitPart>;
+
+/** O que a escolha lê da criatura: serve às do estado do client, que podem vir sem a vida. */
+type KitCreature = Pick<Combatant, "id" | "pos" | "size" | "summonerId">;
+type Pieces<Creature> = Omit<KitPieces, "mobs" | "npcs"> & { mobs: Creature[]; npcs: Creature[] };
 
 export interface SceneKit {
   id: string;
@@ -91,12 +95,12 @@ export const kitThingCount = (pieces: KitPieces) => KIT_PARTS.reduce((total, par
  * O que está na área e pode ser guardado, menos o que o mestre desmarcou (`without`). O que depende de outra peça sai
  * junto com ela: a arandela sem a parede, o efeito sem quem o conjurou. Invocações e efeitos de jogador nunca entram.
  */
-export function kitPiecesIn(
-  content: KitPieces,
+export function kitPiecesIn<Creature extends KitCreature>(
+  content: Pieces<Creature>,
   area: KitArea,
   grid: GridKind | undefined,
   { without, playerIds }: { without: ReadonlySet<string>; playerIds: ReadonlySet<string> },
-): KitPieces {
+): Pieces<Creature> {
   const kind = grid ?? "square";
   const geometry = geometryOf(kind);
   const [minX, maxX] = [Math.min(area.from.col, area.to.col), Math.max(area.from.col, area.to.col)];
@@ -105,7 +109,7 @@ export function kitPiecesIn(
   const inside = (points: LightPoint[]) => points.every(({ x, y }) => x >= minX - 0.01 && x <= maxX + 0.01 && y >= minY - 0.01 && y <= maxY + 0.01);
   const pick = <Piece extends { id: string }>(list: Piece[], points: (piece: Piece, grid: GridKind) => LightPoint[]) =>
     list.filter((piece) => !without.has(piece.id) && inside(points(piece, kind)));
-  const creatures = (list: KitPieces["mobs"]) =>
+  const creatures = (list: Creature[]) =>
     list.filter(({ id, pos, size, summonerId }) => pos !== null && !summonerId && !without.has(id) && inside([geometry.shapeCenter(pos, size)]));
 
   const [mobs, npcs, walls] = [creatures(content.mobs), creatures(content.npcs), pick(content.walls, POINTS.walls)];

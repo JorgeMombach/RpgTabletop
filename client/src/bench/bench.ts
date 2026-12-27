@@ -5,6 +5,7 @@ import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { beach } from "./beach";
 import { falls } from "./falls";
+import { kits } from "./kits";
 import { markers } from "./markers";
 import { ships } from "./ships";
 import { world } from "./world";
@@ -96,6 +97,7 @@ declare global {
       ships: typeof ships;
       falls: typeof falls;
       markers: typeof markers;
+      kits: typeof kits;
       world: typeof world;
     };
   }
@@ -114,6 +116,9 @@ export { falls };
 
 /** Sem e com 60 marcadores (B-91). */
 export { markers };
+
+/** Silhueta de um conjunto grande no mouse (B-89). */
+export { kits };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
