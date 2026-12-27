@@ -9,6 +9,7 @@ import {
   inRows,
   isColor,
   isRevealed,
+  isTrail,
   FRAME_STYLES,
   LIMITS,
   occupiedCells,
@@ -29,7 +30,7 @@ import {
   type Wall,
   type WallStyle,
 } from "@rpg/shared";
-import { allCombatants, resetCombat } from "../combat";
+import { allCombatants, currentGroup, resetCombat } from "../combat";
 import type { Store } from "../store";
 import { currentSight, forgetSight } from "../sight";
 import { fail, requireImage, requireInt, requireNumber } from "../validate";
@@ -57,6 +58,17 @@ function gridPosOf(raw: unknown): GridPos | null {
     col: requireInt(p.col, "Coluna", -lim, lim),
     row: requireInt(p.row, "Linha", -lim, lim),
   };
+}
+
+/** Caminho do token (B-85): da casa em que `c` está até `to`, de vizinha em vizinha. */
+function pathOf(store: Store, c: Combatant, to: GridPos | null, raw: unknown): GridPos[] {
+  if (!Array.isArray(raw) || !to || raw.length === 0 || raw.length > LIMITS.movePath) fail("Caminho inválido.");
+  const path = raw.map((cell) => gridPosOf(cell) ?? fail("Caminho inválido."));
+  const [start] = path;
+  const end = path[path.length - 1];
+  if (end.col !== to.col || end.row !== to.row || !isTrail(path, store.game.battle.map.grid)) fail("Caminho inválido.");
+  if (start.col !== c.pos?.col || start.row !== c.pos.row) fail("{name} saiu do lugar enquanto você movia. Tente de novo.", { name: c.name });
+  return path;
 }
 
 /** Rotação em passos de 90° (E17); qualquer múltiplo de 90 vira 0–270. */
@@ -330,6 +342,7 @@ export const mapHandlers: HandlerMap = {
     if (store.pause && player.role !== "gm") fail("O jogo está pausado: espere o mestre retomar.");
     requireTurnFor(store, player, "moveOnTurn", "Em combate, cada um move na sua vez.");
     const pos = gridPosOf(payload.pos);
+    const path = payload.path === undefined ? null : pathOf(store, c, pos, payload.path);
     // com a moldura ligada, o token inteiro tem que caber dentro (tirar do mapa continua valendo)
     if (pos) requireTokenInFrame(store, pos, c.size);
     // Dois corpos não ocupam o mesmo espaço; criaturas grandes ocupam várias casas e miúdas dividem a casa.
@@ -357,7 +370,16 @@ export const mapHandlers: HandlerMap = {
     moveFollowers(store, c, c.pos, pos);
     const from = c.pos;
     c.pos = pos;
-    // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno.
-    warnOnEnter(store, c, from);
+    // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno. Com o caminho, vale também atravessar (B-85).
+    warnOnEnter(store, c, path ?? (from && pos ? [from, pos] : []));
+    // Quanto andou na vez: só soma, sem limite (ADR-06). Empurrado na vez de outro não conta.
+    const steps = path ? path.length - 1 : 0;
+    if (steps > 0 && currentGroup(store).includes(c)) c.walked = Math.min(LIMITS.walked, (c.walked ?? 0) + steps);
+  },
+
+  "token:resetWalk": (store, player, payload) => {
+    const c = editable(store, player, payload?.id);
+    if (store.pause && player.role !== "gm") fail("O jogo está pausado: espere o mestre retomar.");
+    delete c.walked;
   },
 };

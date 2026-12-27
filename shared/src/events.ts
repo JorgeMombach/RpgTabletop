@@ -317,8 +317,13 @@ export interface ActionPayloads {
     torches?: { col: number; row: number }[];
   };
   "battle:grid": GridInput;
-  /** `pos: null` tira o token do mapa. */
-  "token:move": { id: string; pos: GridPos | null };
+  /**
+   * `pos: null` tira o token do mapa. `path` (B-85): as casas do caminho, da atual até `pos`; avisa do efeito com dano
+   * que atravessou e soma no andado da vez. Sem ele, o token é largado direto em `pos`: não atravessa nada nem soma.
+   */
+  "token:move": { id: string; pos: GridPos | null; path?: GridPos[] };
+  /** Zera quanto o token andou na vez (andou errado e voltou). */
+  "token:resetWalk": { id: string };
   /** Altura e direção do token (Passo 10); `null` volta ao chão / tira a direção. */
   "token:pose": { id: string; elevation?: number | null; facing?: number | null };
   /** Mestre: o grupo todo (personagens e conjurados) chega junto em volta desta casa (ao abrir uma cena). */
@@ -950,6 +955,10 @@ export const LIMITS = {
   areaFeet: { min: 5, max: 500 },
   /** Limite de coordenada de célula (evita tokens perdidos no infinito). */
   gridCoord: 10_000,
+  /** Casas de um caminho do token (B-85), contando a de saída. */
+  movePath: 1000,
+  /** Casas andadas numa vez. */
+  walked: 100_000,
   /** Moldura da cena: largura e altura em casas. */
   frameCells: { min: 4, max: 200 },
 } as const;

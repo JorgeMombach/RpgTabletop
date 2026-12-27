@@ -4,6 +4,7 @@ export * from "./events";
 export * from "./colors";
 export * from "./grid";
 export * from "./gridGeometry";
+export * from "./moveTrail";
 export * from "./terrain";
 export * from "./fog";
 export * from "./initiative";

@@ -236,6 +236,7 @@ function combatant(raw: unknown, type: Combatant["type"]): Combatant {
     if (used.some((a) => !(TURN_ACTIONS as readonly unknown[]).includes(a))) fail("Arquivo inválido: ações do turno.");
     out.turnUsed = used as TurnAction[];
   }
+  if (c.walked !== undefined) out.walked = int(c.walked, "quanto andou", 1, LIMITS.walked);
   if (c.tempHp !== undefined) out.tempHp = int(c.tempHp, "vida temporária", 1, LIMITS.hpMax.max);
   if (c.aura !== undefined) out.aura = int(c.aura, "alcance", LIMITS.aura.min, LIMITS.aura.max);
   if (c.auraColor !== undefined) out.auraColor = isColor(c.auraColor) ? c.auraColor : fail("Arquivo inválido: cor do alcance.");

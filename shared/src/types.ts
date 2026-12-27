@@ -172,6 +172,8 @@ export interface Combatant {
   tempHp?: number;
   /** Ações já gastas na vez (marcadas por quem joga); zeram no começo da vez dele. */
   turnUsed?: TurnAction[];
+  /** Casas andadas na vez (B-85): só a soma, sem limite (ADR-06). Zera no começo da vez dele. Jogadores não recebem a de mob/NPC. */
+  walked?: number;
   /** Testes contra a morte de quem está com 0 de vida (só marcação; a mesa decide). Zeram ao voltar a ter vida. */
   deathSaves?: DeathSaves;
   /** Bônus de iniciativa (d20 + este valor; desempata a ordem). Com DES preenchida, o formulário propõe o modificador dela. */

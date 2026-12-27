@@ -35,7 +35,16 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** casos apontados pelo dono listados com o caminho de hoje (cliques e telas) e o proposto; protótipo aprovado em página de teste (ADR-22); no app, os mesmos casos com caminho mais curto ou mais claro.
 - **Testes:** em tela (mestre, jogador, celular e tamanho mínimo, antes e depois); `server/test/command-palette.test.ts` se mudar comando; tutoriais (B-34) conferidos, porque apontam para botões da tela.
 - **Onde mexer:** `client/src/components/` (`GmTabs.tsx`, `gmLayout.ts`, `BuildPanel.tsx`, `SelectedPanel.tsx`, `DicePanel.tsx`, `Settings.tsx`), menus do mapa em `client/src/map/`; skill `interface`.
-- **Notas:** —
+- **Notas:** 2026-12-26: o dono não lembra dos casos ("são muitos fluxos, esqueci de anotar"); um amigo também achou complexo, sem dizer onde, e os tutoriais ajudaram só um pouco. Não esperar uma lista dele: levantar os casos observando alguém usar.
+
+### B-85 — Arraste com rastro: dano ao atravessar efeito e contador de movimento (G) · em andamento (`fix/movimento-e-layout`; fase 1 de 4 feita)
+- **Por quê (dono, 2026-12-26):** com as setas, o token que atravessa uma nuvem tóxica recebe o aviso de dano, porque cada casa é um movimento. No arraste, só contam a casa de saída e a de chegada: quem atravessa a nuvem e para do outro lado não é avisado. E as setas não andam na diagonal; só o arraste anda.
+- **Pronto quando:** em combate, o token que passa por dentro de um efeito ligado com dano recebe o aviso, por qualquer jeito de mover; dá para ver por onde ele passou; dá para andar na diagonal sem arrastar. O movimento continua livre e o dano continua sendo só um aviso (ADR-06).
+- **Testes:** unitário no servidor (atravessa e avisa; contorna e não avisa; uma vez por turno por efeito; caminho inventado pelo cliente recusado; hexagonal; criatura grande); em tela, mestre, jogador e celular; desempenho do arraste (`torchTokenDrag`).
+- **Onde mexer:** `token:move` (`server/src/actions/map.ts`), `warnOnEnter` (`server/src/actions/hazards.ts`), arraste em `client/src/map/Token.tsx`, setas em `useTokenWalk.ts` e `heldSteps.ts`.
+- **Notas:** 2026-12-26: o dono escolheu o arraste com rastro e pediu junto um contador de quanto o token andou no arraste e no turno, sem limite. Desenho aprovado em [design/movimento-com-rastro.md](design/movimento-com-rastro.md), em 4 fases.
+  - **Fase 1 feita (2026-12-26), nada na tela:** `shared/src/moveTrail.ts` (`startTrail`, `extendTrail`, `endTrail`, `isTrail`, `cellsAlong`); `path` opcional no `token:move`; `warnOnEnter` passo a passo; `walked` no combatente e a ação `token:resetWalk`. Testes: `server/test/move-trail.test.ts` e `token-walk.test.ts`. O client ainda não manda o caminho, então o jogo segue como antes.
+  - **Falta:** fase 2 (página de teste do rastro, com 2 ou 3 aparências); fase 3 (rastro, contador, *Zerar* e Ctrl no app; `hexesAlong` do `BattleMap.tsx` dá lugar ao `cellsAlong`; caminho acima de `LIMITS.movePath` é recusado pelo servidor, então o client precisa tratar; `token:resetWalk` entra em `commandList.ts`); fase 4 (setas na diagonal e mandando o caminho, textos, ADR-06, SPEC, CHANGELOG, roteiro).
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
