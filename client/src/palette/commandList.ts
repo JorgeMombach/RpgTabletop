@@ -50,6 +50,7 @@ export const COMMANDS = [
   { id: "token.conditions", label: "keys.conditions", group: "token", keys: k("K"), covers: ["condition:add", "condition:remove"] },
   { id: "token.menu", label: "keys.menu", group: "token", keys: k("Enter"), covers: ["token:pose", "hp:change", "condition:add", "condition:remove"] },
   { id: "token.step", label: "keys.step", group: "token", keys: k("←", "↑", "→", "↓"), hintOnly: true },
+  { id: "token.dropDirect", label: "keys.dropDirect", group: "token", keys: k("Ctrl", { text: "keys.drop" }), hintOnly: true },
   { id: "token.torch", label: "keys.torch", group: "token", keys: k("T"), covers: ["torch:set"] },
   { id: "token.height", label: "keys.height", group: "token", keys: k("PgUp", "PgDn"), hintOnly: true },
   { id: "token.facing", label: "keys.facing", group: "token", keys: k(",", "."), hintOnly: true },

@@ -80,6 +80,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "token.conditions": { when: editsSelected, run: () => map()?.openTokenMenu("conditions") },
   "token.menu": { when: ({ selected }) => !!selected, run: () => map()?.openTokenMenu() },
   "token.step": null,
+  "token.dropDirect": null,
   "token.torch": {
     when: editsSelected,
     run: ({ selected }) => selected && void act("torch:set", { id: selected.id, lit: !selected.torch }),

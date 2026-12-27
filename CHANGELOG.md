@@ -9,7 +9,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Adicionado
 
 - Arraste com rastro: ao arrastar um token, um fio de bronze mostra as casas por onde ele passou, e fica vermelho dentro de efeito com dano. Voltar por cima do rastro apaga o trecho. **Ctrl** ao soltar põe o token direto na casa, sem caminho.
-- Contador de movimento, sem limite: em cima do token, quanto andou no arraste e no turno; no painel *Selecionado*, o total do turno e o botão *Zerar*.
+- Contador de movimento, sem limite: em cima do token, quanto andou no arraste e no turno; no painel *Selecionado*, o total do turno e o botão *Zerar*. O que se anda com as setas também soma.
+- Duas setas juntas andam na diagonal (no grid quadrado).
 
 ### Alterado
 

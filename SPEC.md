@@ -623,7 +623,7 @@ Os itens e o detalhe de cada um estão em [docs/historico/backlog-ate-2.16.md](d
 
 ### 2.9.0 — Mesa do mestre, névoa de guerra e tradução completa (backlog E–K)
 Os itens e o detalhe de cada um estão em [docs/historico/backlog-ate-2.16.md](docs/historico/backlog-ate-2.16.md) e no CHANGELOG. Decisões que valem daqui em diante:
-- **Regras da mesa** (`game.rules`, valem para todas as cenas): opções que o mestre liga, desligadas por padrão. *Movimento só na sua vez* trava **quando** mover, nunca **quanto** (ADR-06 continua: o app não conta deslocamento). A trava é conferida no servidor; o mestre nunca é travado.
+- **Regras da mesa** (`game.rules`, valem para todas as cenas): opções que o mestre liga, desligadas por padrão. *Movimento só na sua vez* trava **quando** mover, nunca **quanto** (ADR-06 continua: desde a 2.23 o app soma e mostra quanto o token andou na vez, mas não limita). A trava é conferida no servidor; o mestre nunca é travado.
 - **Névoa de guerra** (uma por cena, `battle.fog`): casas guardadas por linha em intervalos de colunas (leve para ir em todo envio). O jogador **não recebe** mobs, NPCs, efeitos, desenhos nem paredes que estejam inteiros na parte coberta (`view.ts`, com teste); a imagem do mapa vai inteira e a névoa é desenhada por cima (limite aceito: quem abrir as ferramentas do navegador vê o desenho do mapa, nunca os inimigos).
   - **Revelado pelo mestre** (pincel, retângulo, cômodo) é visível de verdade. *Cômodo* cresce casa a casa até paredes e portas fechadas; área que não fecha é recusada.
   - **Visão dos personagens:** compartilhada pela mesa (o que um vê, todos veem); linha de visão calculada no servidor (`server/src/sight.ts`), refeita só quando aliados, tochas, paredes, portas, luz ou escala mudam. Raio pela luz do clima (dia 120 ft, entardecer 60, luar 30, noite 20; visão no escuro 60; tocha 40). O que já foi visto fica **explorado**: mapa, paredes e efeitos à mostra, escurecidos, **sem os inimigos de agora**.
@@ -784,3 +784,10 @@ Itens no histórico em [docs/historico/backlog-2.22.md](docs/historico/backlog-2
 - **Desempenho:** a sombra e a luz do token arrastado vão no desenho da animação; o mapa parado não redesenha mais por causa das amostras do *Construir*.
 - **Celular (B-62):** fora da aba *Mapa*, o mapa não desenha; no telefone, camadas do Konva a no máximo 2 × e *Automática* com teto de 70%. Falta o dono conferir o calor no iPhone.
 - **Adiado:** menus mais simples (B-71) para a 2.23, com exemplos do dono.
+
+### 2.23.0 — Arraste com rastro e contador de movimento (branch `fix/movimento-e-layout`)
+Roteiro de teste, para depois do lançamento, em [docs/testes/2.23.md](docs/testes/2.23.md).
+- **Arraste com rastro (B-85, [docs/design/movimento-com-rastro.md](docs/design/movimento-com-rastro.md)):** o caminho é o que a mão fez, mostrado num fio de bronze; voltar por cima apaga. `token:move` leva as casas do caminho e o servidor confere que ele começa no token, termina no destino e passa só por casas vizinhas. Ctrl ao soltar põe o token direto, sem caminho.
+- **Dano ao atravessar:** em combate, passar por dentro de um efeito com dano avisa, mesmo parando do outro lado. Continua sendo só aviso (ADR-06).
+- **Contador:** quanto o token andou na vez (`walked`, em casas), por arraste ou setas, sem limite e com *Zerar*. Vai no arquivo de sessão.
+- **Setas na diagonal:** duas setas juntas, no quadrado. No hexagonal, vale a última apertada.

@@ -1,6 +1,6 @@
 # Arraste com rastro e contador de movimento
 
-Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda; fase 2 (página de teste): o dono escolheu a linha com o acabamento *fio de bronze*; fase 3 (no app) feita. Falta a fase 4.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
+Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda; fase 2 (página de teste): o dono escolheu a linha com o acabamento *fio de bronze*; fase 3 (no app) e fase 4 (setas) feitas.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
 
 ## Por quê
 
@@ -41,7 +41,8 @@ Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-1
 ### As setas
 
 - Duas setas juntas andam na diagonal; uma só anda reto, como hoje. No hexagonal, continua como hoje.
-- Cada passo conta no contador do turno.
+- Cada passo conta no contador do turno. Voltar com a seta soma de novo: cada passo já é um movimento feito, diferente do arraste, que só vale ao soltar.
+- Duas teclas nunca descem no mesmo instante: o passo espera até 60 ms pela segunda (solta antes, sai na hora). Ao soltar as duas, a mesma espera evita um passo reto sobrando.
 
 ## Por dentro
 
