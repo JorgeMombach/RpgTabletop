@@ -1,6 +1,6 @@
 # Arraste com rastro e contador de movimento
 
-Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda; fase 2 (página de teste) espera o dono escolher a aparência.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
+Desenho do B-85, começado em 2026-12-26. **Status: aprovado pelo dono em 2026-12-26; fase 1 (regras) feita no mesmo dia, nada na tela ainda; fase 2 (página de teste): o dono escolheu a linha e falta escolher o acabamento.** Os detalhes marcados como *proposta* são do agente e foram aprovados junto.
 
 ## Por quê
 
@@ -64,13 +64,13 @@ Em 2026-12-14 (B-29) o dono recusou um rastro de poeira e um contorno na casa de
 
 ## Página de teste
 
-[rastro-teste.html](rastro-teste.html) (`npm run paginas`), de 2026-12-26. Usa o cálculo do app (`shared/src/moveTrail.ts`); o desenho está em [rastro-desenho.ts](rastro-desenho.ts), para passar ao app. Aparências:
+[rastro-teste.html](rastro-teste.html) (`npm run paginas`), de 2026-12-26. Usa o cálculo do app (`shared/src/moveTrail.ts`); o desenho está em [rastro-desenho.ts](rastro-desenho.ts), para passar ao app. Entre casas tingidas, linha e pegadas, o dono escolheu a **linha** pelo meio das casas, com o pedido de um traço mais delicado e no estilo do app ("parece desenho de Paint"). Acabamentos, com as cores do [guia visual](guia-visual.md):
 
-1. **Casas:** cada casa tingida na cor do token.
-2. **Linha:** traço pelo meio das casas, com um ponto em cada uma.
-3. **Pegadas:** dois passos por casa.
+- **A. Fio de bronze:** filete fino com relevo e um losango por casa, como nas placas do app.
+- **B. Rota de mapa:** tracejado de pergaminho, como em mapa antigo.
+- **C. Fio de luz:** brilho fino na cor do token, mais forte perto dele.
 
-O trecho dentro de um efeito com dano fica **vermelho**, não da cor do efeito: verde na nuvem verde sumia. Em *Casas* e *Linha* ganha também um X, porque o token pode ser vermelho.
+Em todos, o trecho dentro de um efeito com dano fica **sangue**, com um losango maior em cada casa (a forma também muda, porque o token pode ser vermelho). Não usa a cor do efeito: verde na nuvem verde sumia. O contador vira uma plaquinha de couro com aro de bronze: o caminho de agora em destaque, o total do turno menor ao lado.
 
 ## Fases
 

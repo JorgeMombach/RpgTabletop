@@ -7,6 +7,7 @@
 <style>
   @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url("alegreya-sans-latin-700-normal.woff2") format("woff2"); }
   @font-face { font-family: "Cinzel"; font-weight: 700; src: url("cinzel-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url("alegreya-sans-latin-500-normal.woff2") format("woff2"); }
   :root { color-scheme: dark; }
   body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
   header, .bar { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
@@ -23,7 +24,7 @@
 </head>
 <body>
 <header>
-  <div class="group" id="mode"><b>Rastro</b><button data-v="hoje">Hoje</button><button data-v="casas" class="on">1. Casas</button><button data-v="linha">2. Linha</button><button data-v="pegadas">3. Pegadas</button></div>
+  <div class="group" id="mode"><b>Rastro</b><button data-v="hoje">Hoje</button><button data-v="antes">Linha de antes</button><button data-v="bronze" class="on">A. Fio de bronze</button><button data-v="rota">B. Rota de mapa</button><button data-v="luz">C. Fio de luz</button></div>
   <div class="group" id="demo"><b>Mostrar</b><button data-v="diagonal">Diagonal torta</button><button data-v="mistura">Frente, lado e diagonal</button><button data-v="atravessa">Atravessa a nuvem</button><button data-v="contorna">Contorna</button><button data-v="volta">Volta atrás</button></div>
   <div class="group" id="token"><b>Token</b><button data-v="0" class="on">Azul</button><button data-v="1">Vermelho</button><button data-v="2">Grande</button></div>
   <div class="group" id="ground"><b>Chão</b><button data-v="grama" class="on">Grama</button><button data-v="pedra">Pedra</button><button data-v="neve">Neve</button></div>

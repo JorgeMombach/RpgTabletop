@@ -14,7 +14,7 @@ import {
   type MoveTrail,
   type Size,
 } from "@rpg/shared";
-import { drawTrail, type TrailStyle } from "./rastro-desenho";
+import { drawTrail, drawWalkPlate, type TrailStyle } from "./rastro-desenho";
 
 const CELL = 56;
 const COLS = 21;
@@ -44,7 +44,7 @@ const TOKENS: TokenLook[] = [
 const GROUNDS: Record<string, string> = { grama: "grass_01.webp", pedra: "stone_02.webp", neve: "" };
 type Mode = TrailStyle | "hoje";
 
-const state = { mode: "casas" as Mode, ground: "grama", light: "dia", kind: "square" as GridKind, token: 0, turnSteps: 0 };
+const state = { mode: "bronze" as Mode, ground: "grama", light: "dia", kind: "square" as GridKind, token: 0, turnSteps: 0 };
 const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
 const context = canvas.getContext("2d")!;
 const message = document.querySelector<HTMLElement>("#message")!;
@@ -63,6 +63,8 @@ let fading: { cells: GridPos[]; from: number } | null = null;
 const FADE_MS = 260;
 
 const look = () => TOKENS[state.token];
+/** Pixels de CSS por pixel do mapa. */
+const cssScale = () => scale / (window.devicePixelRatio || 1);
 const geometry = () => geometryOf(state.kind);
 const restMiddle = () => geometry().shapeCenter(cell, look().size);
 
@@ -145,9 +147,16 @@ function drawToken(at: CellPoint, lifted: boolean) {
   context.restore();
 }
 
-/** O número em cima do token, como o rótulo do app. */
-function drawLabel(at: CellPoint, label: string) {
+/** O número em cima do token: a plaquinha nova ou, em *Hoje* e *Antes*, o texto solto do app. */
+function drawLabel(at: CellPoint, steps: number) {
   const radius = (geometry().drawSpan(look().size) * CELL * 0.8) / 2;
+  if (state.mode !== "hoje" && state.mode !== "antes") {
+    const total = direct ? null : `turno ${(state.turnSteps + steps) * FEET} ft`;
+    // no celular a página encolhe o mapa: a plaquinha não encolhe junto
+    const unit = Math.max(CELL, 40 / cssScale());
+    return drawWalkPlate(context, { x: at.x * CELL, y: at.y * CELL - radius * 1.06 - 7 }, unit, direct ? "sem caminho" : `${steps * FEET} ft`, total);
+  }
+  const label = labelNow(steps);
   context.save();
   context.font = '700 17px "Alegreya Sans", sans-serif';
   context.textAlign = "center";
@@ -161,10 +170,9 @@ function drawLabel(at: CellPoint, label: string) {
   context.restore();
 }
 
-function labelNow(cells: GridPos[]): string {
+function labelNow(steps: number): string {
   if (state.mode === "hoje") return `${geometry().distance(cell, cellUnder(middle)) * FEET} ft`;
   if (direct) return "sem caminho";
-  const steps = cells.length - 1;
   return `${steps * FEET} ft · turno ${(state.turnSteps + steps) * FEET} ft`;
 }
 
@@ -183,6 +191,7 @@ function paintTrail(cells: GridPos[], alpha: number) {
     kind: state.kind,
     cellPx: CELL,
     color: look().color,
+    screenPx: 1 / cssScale(),
     harm: cells.map((position) => hazardAt(position) !== undefined),
   });
   context.setTransform(1, 0, 0, 1, 0, 0);
@@ -212,7 +221,7 @@ function draw() {
     } else fading = null;
   }
   drawToken(middle, trail !== null);
-  if (trail) drawLabel(middle, labelNow(cells));
+  if (trail) drawLabel(middle, cells.length - 1);
   total.textContent = `${state.turnSteps * FEET} ft`;
 }
 
