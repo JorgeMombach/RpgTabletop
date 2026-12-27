@@ -1442,6 +1442,8 @@ export const ptBR = {
   "loot.giveTip": "Dar esta coisa a um personagem agora (sai da disputa)",
   "loot.giveTo": "Personagem",
   "loot.giveDo": "Dar",
+  "settings.turnSeconds": "Tempo por turno",
+  "settings.turnSecondsHint": "Só nos turnos dos jogadores. Ao acabar, o relógio fica vermelho e toca um aviso; a vez não passa sozinha. 0 = sem relógio.",
   "settings.loot": "Baús",
   "settings.lootHint":
     "Ao abrir um baú, todos têm esse tempo para marcar o que querem; quem quiser o mesmo item rola d20. 0 = sem contagem, quem clicar primeiro leva.",
@@ -2483,6 +2485,9 @@ export const ptBR = {
 
   // Vez de quem está agindo
   "turn.of": "Vez de {name}: marque o que já gastou",
+  "turn.clock": "Tempo da vez: {time}",
+  "turn.clockOver": "O tempo da vez acabou",
+  "turn.clockPaused": "Relógio parado: jogo pausado",
   "turn.action": "Ação",
   "turn.bonus": "Ação bônus",
   "turn.move": "Movimento",

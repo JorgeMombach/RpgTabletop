@@ -36,6 +36,7 @@ import { toPublic, type ServerPlayer, type Store } from "./store";
 import { disguiseSecretDoors } from "./secretDoors";
 import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
+import { turnClockView } from "./turnClock";
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
 function withoutSheet<T extends Combatant | CombatantView>({ spells: _s, resources: _r, attacks: _a, inventory: _i, coins: _c, rolls: _o, ...rest }: T) {
@@ -279,6 +280,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
         store.lootCount && seesChest(store.lootCount.chestId)
           ? { chestId: store.lootCount.chestId, remainingMs: Math.max(0, store.lootCount.endsAt - Date.now()), wants: store.lootCount.wants }
           : null,
+      turnClock: turnClockView(store.turnClock),
       lootResults: store.lootResults && seesChest(store.lootResults.chestId) ? store.lootResults : null,
       weather: game.battle.weather,
       fog,
@@ -293,6 +295,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     sceneId: game.sceneId,
     rules: game.rules,
     lootSeconds: game.lootSeconds,
+    turnSeconds: game.turnSeconds,
     // Tabelas aleatórias (Passo 13): só o mestre (o conteúdo é surpresa).
     tables: gm ? game.tables : [],
     clock: game.clock,

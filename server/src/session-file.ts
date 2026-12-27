@@ -581,6 +581,7 @@ export function parseSession(raw: unknown): ParsedSession {
     // Arquivo de antes das regras da mesa: tudo desligado.
     rules: tableRules(g.rules ?? {}),
     // Arquivos anteriores aos baús: 20 segundos.
+    turnSeconds: g.turnSeconds === undefined ? 0 : int(g.turnSeconds, "tempo por turno", LIMITS.turnSeconds.min, LIMITS.turnSeconds.max),
     lootSeconds: g.lootSeconds === undefined ? 20 : int(g.lootSeconds, "tempo do loot", LIMITS.lootSeconds.min, LIMITS.lootSeconds.max),
     // Arquivos anteriores às tabelas aleatórias (Passo 13): nenhuma.
     tables: rollTables(g.tables ?? []),
@@ -784,6 +785,7 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   markFloors(store, "all");
   // Disputa de loot não vai no arquivo: o baú volta aberto, no modo Pegar.
   store.lootCount = null;
+  store.turnClock = null;
   store.lootResults = null;
   store.mobCounters = parsed.mobCounters;
   store.removedMobs.clear();

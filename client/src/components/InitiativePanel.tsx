@@ -19,6 +19,7 @@ import { openSheet, select, useApp, useInitHeld } from "../store";
 import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
+import { TurnClock } from "./TurnClock";
 import { TurnControls } from "./TurnControls";
 import { HazardWarnings } from "./HazardWarnings";
 
@@ -54,9 +55,12 @@ export function InitiativePanel({ state }: { state: ClientState }) {
       highlighted={myTurn}
       aside={
         combat.active && (
-          <Badge key={combat.round} className="round-flip" color="copper" variant="light" size="sm">
-            {t("top.round", { round: combat.round })}
-          </Badge>
+          <Group gap={6} wrap="nowrap">
+            <TurnClock />
+            <Badge key={combat.round} className="round-flip" color="copper" variant="light" size="sm">
+              {t("top.round", { round: combat.round })}
+            </Badge>
+          </Group>
         )
       }
     >

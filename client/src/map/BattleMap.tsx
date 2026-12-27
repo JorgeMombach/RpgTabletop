@@ -322,6 +322,7 @@ const MAP_STATE_KEYS = [
   "sceneId",
   "rules",
   "lootSeconds",
+  "turnSeconds",
   "pause",
   "host",
 ] as const satisfies readonly (keyof ClientState)[];
@@ -348,8 +349,8 @@ const MAP_BATTLE_KEYS = [
   "fog",
   "sight",
 ] as const satisfies readonly (keyof ClientState["battle"])[];
-/** As rolagens (pedido, reações, trava) só valem para os painéis de dados. */
-const MAP_BATTLE_IGNORED = ["rolls"] as const satisfies readonly (keyof ClientState["battle"])[];
+/** As rolagens (pedido, reações, trava) só valem para os painéis de dados; o relógio da vez assina o estado sozinho. */
+const MAP_BATTLE_IGNORED = ["rolls", "turnClock"] as const satisfies readonly (keyof ClientState["battle"])[];
 type Uncovered<T, Listed> = [Exclude<keyof T, Listed>] extends [never] ? true : Exclude<keyof T, Listed>;
 const STATE_COVERED: Uncovered<ClientState, (typeof MAP_STATE_KEYS)[number] | (typeof MAP_STATE_IGNORED)[number]> = true;
 const BATTLE_COVERED: Uncovered<ClientState["battle"], (typeof MAP_BATTLE_KEYS)[number] | (typeof MAP_BATTLE_IGNORED)[number]> = true;

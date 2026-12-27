@@ -1,5 +1,5 @@
 import { SOUND_CHANNELS, type SoundChannel, type SoundSource, type SoundState, type SoundTrack } from "@rpg/shared";
-import { AMBIENT, AMBIENT_LEVEL, SFX, SFX_LEVEL, type Voice } from "./synth";
+import { AMBIENT, AMBIENT_LEVEL, SFX, SFX_LEVEL, turnChime, type Voice } from "./synth";
 import { t } from "../i18n";
 
 /**
@@ -188,4 +188,10 @@ export async function playSfx(source: SoundSource, token: string) {
   src.buffer = buffer;
   src.connect(channels.sfx);
   src.start();
+}
+
+/** Toque do fim da vez (B-96), no volume desta pessoa e no canal de efeitos. */
+export function playTurnChime() {
+  const c = audio();
+  if (c.state === "running") turnChime(c, channels.sfx, c.currentTime + 0.02);
 }

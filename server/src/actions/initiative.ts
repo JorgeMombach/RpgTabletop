@@ -213,6 +213,12 @@ export const initiativeHandlers: HandlerMap = {
     else delete c.turnUsed;
   },
 
+  "turn:seconds": (store, player, payload) => {
+    requireGm(player);
+    const { min, max } = LIMITS.turnSeconds;
+    store.game.turnSeconds = requireInt(payload?.seconds, "Tempo por turno", min, max);
+  },
+
   "combat:prev": (store, player) => {
     // Voltar não devolve rounds de condição, e avançar de novo não desconta outra vez (`store.rewound`, B-84).
     requireGm(player);

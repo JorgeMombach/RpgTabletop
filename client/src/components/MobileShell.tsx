@@ -16,6 +16,7 @@ import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./Shell";
 import { SoundSync } from "./SoundSync";
+import { TurnClockChime } from "./TurnClock";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { SettingsButton } from "./Settings";
 import { TourButton, TourOffer } from "../tour/TourLayer";
@@ -170,6 +171,7 @@ export function MobileShell({ state }: { state: ClientState }) {
       </nav>
 
       <SoundSync sound={state.sound} />
+      <TurnClockChime />
       <AboutModal opened={about} onClose={() => setAbout(false)} />
       <SheetImportModal gm={false} />
       <HandoutModal />

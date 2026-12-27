@@ -15,6 +15,7 @@ import {
 import type { HpSnapshot } from "./actions/combatants";
 import { defaultWeather } from "./weather";
 import { defaultClock } from "./actions/clock";
+import type { TurnClock } from "./turnClock";
 
 /** Mob ou NPC removido recentemente, guardado para o "Desfazer". */
 export interface RemovedMob {
@@ -87,6 +88,7 @@ export function createGame(): GameState {
     worlds: [],
     sharedWorldId: null,
     lootSeconds: 20,
+    turnSeconds: 0,
     tables: [],
     journal: [],
     clock: defaultClock(),
@@ -145,6 +147,8 @@ export class Store {
   lootMsOverride: number | null = null;
   /** Ficha de antes de um jogador substituir a do personagem pelo arquivo (Fase 4), para o mestre desfazer. Só em memória. */
   sheetUndo = new Map<string, CharacterSheet>();
+  /** Relógio da vez (B-96). Fora do jogo: um arquivo carregado no meio do combate começa a contar de novo. */
+  turnClock: TurnClock | null = null;
   /** Jogo pausado (Passo 7). Fica fora do jogo: não vai no arquivo de sessão. */
   pause: { message: string } | null = null;
   /** Chamar depois de um tempo; o app troca por um que também manda o estado novo a todos. */

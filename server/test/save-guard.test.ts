@@ -527,6 +527,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     ],
     sharedWorldId: "mundo-2",
     lootSeconds: 45,
+    turnSeconds: 90,
     tables: [
       { id: "tab-encontro", name: "Encontro", kind: "text", rows: [{ weight: 3, text: "2d4 goblins e [Nomes]" }], public: true } satisfies Required<RollTable>,
       {

@@ -568,6 +568,8 @@ export interface ActionPayloads {
   "loot:end": Record<string, never>;
   /** Mestre: segundos para escolher o loot (0 = sem contagem). */
   "loot:seconds": { seconds: number };
+  /** Mestre: segundos de cada vez dos jogadores em combate (0 = sem relógio). */
+  "turn:seconds": { seconds: number };
   /** Mestre: cria (sem `id`) ou edita uma tabela aleatória (Passo 13). */
   "table:upsert": { id?: string; name: string; kind: "text" | "loot"; rows: TableRow[] };
   "table:remove": { id: string };
@@ -936,6 +938,7 @@ export const LIMITS = {
   clockDay: 99_999,
   clockAdvance: 43_200,
   lootSeconds: { min: 0, max: 120 },
+  turnSeconds: { min: 0, max: 600 },
   /** Retângulos por pincelada da névoa e lado máximo de cada um (casas). */
   fogRects: 500,
   fogRectSide: 400,

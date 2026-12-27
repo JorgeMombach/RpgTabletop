@@ -15,6 +15,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Dano em área pelo log: em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*, e *Todos os que faltam* de uma vez. A cura com vários alvos ganhou *Aplicar em todos*. A mesa decide quem passou no teste.
 - Dano mirando uma área: todos os que estão dentro dela viram alvos no log, aliados também, até 30. Acima disso, o mestre recebe um aviso de quantos ficaram de fora. A linha mostra 8 alvos e abre o resto em *Mostrar mais*.
 - *Mostrar para a mesa* só para alguns: em *Para quem*, o mestre escolhe os jogadores que recebem a carta ou a imagem. Os outros não ficam sabendo, nem pelo log.
+- Tempo por turno: em *Configurações*, *Mesa*, o mestre liga um relógio para a vez dos jogadores. Todos veem quanto falta; ao acabar, ele fica vermelho e toca um aviso curto para quem está na vez e para o mestre. A vez não passa sozinha, e a *Pausa* para o relógio.
 
 ### Corrigido
 

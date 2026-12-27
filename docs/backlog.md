@@ -128,14 +128,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `server/src/actions/journal.ts`, `dice.ts`, `loot.ts`; [design/diario.md](design/diario.md).
 - **Notas:** —
 
-### B-96 — Tempo por turno (P) · ideia (perguntas curtas)
+### B-96 — Tempo por turno (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** manter o ritmo do combate.
 - **O que faz:** relógio opcional por turno, regra da mesa; ao acabar, só avisa, sem passar a vez.
-- **Perguntas:** vale para o turno do mestre?; tem som?; para com a *Pausa*?
+- **Decidido (dono, 2026-12-27):** só nos turnos dos jogadores; ao acabar, cor para todos e toque curto para quem está na vez e para o mestre. Parar com a *Pausa* foi escolha da sessão, falta o dono confirmar.
 - **Pronto quando:** ligado, todos veem o mesmo tempo; desligado (padrão), nada muda.
 - **Testes:** `server/test/turn.test.ts` e `table-rules.test.ts` (começo da vez, pausa, atraso); em tela.
 - **Onde mexer:** `shared/src/types.ts` (`TableRules`), `server/src/actions/turn.ts`, `client/src/components/TurnControls.tsx`, `Settings.tsx`.
-- **Notas:** —
+- **Notas:** 2026-12-27: feito, falta o dono aprovar o visual. `turn:seconds` guarda `turnSeconds` (vai no arquivo); `syncTurnClock` (`server/src/turnClock.ts`) acerta o relógio antes de cada envio e o client recebe `battle.turnClock` com o que falta, campo que o mapa e os painéis ignoram para não redesenhar. Tela e toque em `client/src/components/TurnClock.tsx`. Aliado sem dono não tem relógio; *Voltar turno* começa outro. Não ouvido de verdade (só conferido que o toque dispara) nem visto em inglês e espanhol.
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

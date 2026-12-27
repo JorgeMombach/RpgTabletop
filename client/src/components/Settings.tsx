@@ -129,6 +129,23 @@ function TableSettings({ state }: { state: ClientState }) {
       </Text>
       <Section title={t("settings.turn")} hint={t("settings.turnHint")}>
         {TURN_RULES.map(rule)}
+        <NumberInput
+          key={state.turnSeconds}
+          label={t("settings.turnSeconds")}
+          description={t("settings.turnSecondsHint")}
+          suffix=" s"
+          min={LIMITS.turnSeconds.min}
+          max={LIMITS.turnSeconds.max}
+          step={15}
+          allowDecimal={false}
+          allowNegative={false}
+          clampBehavior="strict"
+          defaultValue={state.turnSeconds}
+          onBlur={(e) => {
+            const seconds = Number(e.currentTarget.value.replace(/\D/g, ""));
+            if (Number.isInteger(seconds) && seconds !== state.turnSeconds) void act("turn:seconds", { seconds });
+          }}
+        />
       </Section>
       <Section title={t("dice.outside")} hint={t("dice.outsideTip")}>
         <SegmentedControl

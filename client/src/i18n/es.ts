@@ -1449,6 +1449,8 @@ export const es: Partial<Messages> = {
   "loot.giveTip": "Dar esto a un personaje ahora (sale de la disputa)",
   "loot.giveTo": "Personaje",
   "loot.giveDo": "Dar",
+  "settings.turnSeconds": "Tiempo por turno",
+  "settings.turnSecondsHint": "Solo en los turnos de los jugadores. Al acabarse, el reloj se pone rojo y suena un aviso; el turno no pasa solo. 0 = sin reloj.",
   "settings.loot": "Cofres",
   "settings.lootHint":
     "Al abrir un cofre, todos tienen este tiempo para marcar lo que quieren; quien quiera lo mismo tira un d20. 0 = sin cuenta atrás, el primero que pulsa se lo lleva.",
@@ -2487,6 +2489,9 @@ export const es: Partial<Messages> = {
   "coin.cp.name": "Piezas de cobre",
 
   "turn.of": "Turno de {name}: marca lo que ya gastaste",
+  "turn.clock": "Tiempo del turno: {time}",
+  "turn.clockOver": "Se acabó el tiempo del turno",
+  "turn.clockPaused": "Reloj detenido: juego en pausa",
   "turn.action": "Acción",
   "turn.bonus": "Acción adicional",
   "turn.move": "Movimiento",

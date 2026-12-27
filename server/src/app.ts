@@ -45,6 +45,7 @@ import { journalFor, viewFor } from "./view";
 import { trackLastSeen, updateSight } from "./sight";
 import { collectHits, type HpMemory } from "./hits";
 import { createBroadcastQueue } from "./broadcastQueue";
+import { syncTurnClock } from "./turnClock";
 
 interface SocketData {
   playerId?: string;
@@ -258,6 +259,7 @@ export function createApp(opts: AppOptions) {
     // Visão dos personagens (névoa): recalcula se alguém andou ou uma porta mexeu, e guarda o explorado.
     updateSight(store);
     trackLastSeen(store);
+    syncTurnClock(store);
     // A imagem do mapa é pesada: vai à parte e só quando muda (ADR-05).
     if (store.game.battle.map.imageVersion !== sentImageVersion) {
       sentImageVersion = store.game.battle.map.imageVersion;

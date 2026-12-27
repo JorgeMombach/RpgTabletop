@@ -4,6 +4,7 @@ import { groupName, type ClientState, type CombatantView } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { CombatantAvatar } from "../components/CombatantAvatar";
 import { groupsOf } from "../components/InitiativePanel";
+import { TurnClock } from "../components/TurnClock";
 import { allCombatants, isDown } from "../format";
 import { useT } from "../i18n";
 import { select, useApp, useInitHeld } from "../store";
@@ -72,6 +73,7 @@ export function InitiativeTrack({ state, width, onFocus }: { state: ClientState;
       <span className="init-track-round">
         <small>{t("track.round")}</small>
         {combat.round}
+        <TurnClock />
       </span>
       {ring.slice(0, shown).map((b, k) => (
         <TrackBlock

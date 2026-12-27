@@ -2048,6 +2048,37 @@ button[data-disabled] > .ability-cell {
   color: var(--mantine-color-dark-2);
 }
 
+.turn-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: 6px;
+  background: #141218;
+  font-family: var(--mantine-font-family);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dark-0);
+}
+
+.turn-clock.hurry {
+  border-color: #b98a2c;
+  color: #f0c264;
+}
+
+.turn-clock.over {
+  border-color: #e2685d;
+  background: #8e2a22;
+  color: #fff;
+}
+
+.init-track-round .turn-clock {
+  margin-top: 8px;
+}
+
 .init-track-next {
   align-self: center;
   margin-left: 2px;

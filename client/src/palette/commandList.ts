@@ -184,7 +184,13 @@ export const COMMANDS = [
   { id: "general.help", label: "keys.help", group: "general", keys: k("?") },
   { id: "general.undo", label: "keys.undoWall", group: "general", keys: k("Ctrl", "&", "Z"), hintOnly: true },
   { id: "general.escape", label: "keys.escape", group: "general", keys: k("Esc"), hintOnly: true },
-  { id: "general.settings", label: "settings.title", words: "words.settings", group: "general", covers: ["rules:set", "roll:outside", "loot:seconds"] },
+  {
+    id: "general.settings",
+    label: "settings.title",
+    words: "words.settings",
+    group: "general",
+    covers: ["rules:set", "roll:outside", "loot:seconds", "turn:seconds"],
+  },
   { id: "general.connectAi", label: "ai.title", group: "general", gm: true },
   { id: "general.journal", label: "journal.title", group: "general", covers: ["journal:upsert", "journal:share", "journal:remove"] },
   {

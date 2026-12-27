@@ -984,6 +984,13 @@ export interface MapChest {
   loot: LootEntry[];
 }
 
+/** Relógio da vez (B-96, não vai no arquivo): `key` muda a cada relógio novo; `remainingMs` 0 = acabou, e a vez continua. */
+export interface TurnClockView {
+  key: string;
+  remainingMs: number;
+  paused: boolean;
+}
+
 /** Contagem da escolha do loot (não vai no arquivo): quanto falta e quem quer cada coisa (lootId → ids de jogadores). */
 export interface LootCountView {
   chestId: string;
@@ -1136,6 +1143,8 @@ export interface GameState {
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
   lootSeconds: number;
+  /** Segundos de cada vez dos jogadores em combate (B-96; 0 = sem relógio). */
+  turnSeconds: number;
   /** Tabelas aleatórias do mestre (Passo 13): da campanha, não da cena. */
   tables: RollTable[];
   /** Calendário e hora do jogo (Passo 15): sempre existe e manda na luz de todas as cenas (B-32, relógio único). */
@@ -1329,6 +1338,8 @@ export interface ClientState {
     /** Linhas de correnteza: todos recebem (a água corre na tela de cada um; a linha só aparece para o mestre). */
     currents: WaterCurrent[];
     lootCount: LootCountView | null;
+    /** Só na vez de um jogador, com o relógio ligado. */
+    turnClock: TurnClockView | null;
     lootResults: LootResults | null;
     weather: WeatherState;
     fog: FogState;
@@ -1344,6 +1355,8 @@ export interface ClientState {
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
   lootSeconds: number;
+  /** Segundos de cada vez dos jogadores em combate (B-96; 0 = sem relógio). */
+  turnSeconds: number;
   /** Tabelas aleatórias (Passo 13): só o mestre recebe; jogador recebe lista vazia. */
   tables: RollTable[];
   /** Hora do jogo (Passo 15): todos recebem (a luz do mapa já a mostra); o topo só exibe com `shown`. */

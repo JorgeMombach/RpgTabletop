@@ -1439,6 +1439,8 @@ export const en: Partial<Messages> = {
   "loot.giveTip": "Give this to a character now (leaves the contest)",
   "loot.giveTo": "Character",
   "loot.giveDo": "Give",
+  "settings.turnSeconds": "Time per turn",
+  "settings.turnSecondsHint": "Only on players' turns. When it runs out, the clock turns red and a chime plays; the turn doesn't pass by itself. 0 = no clock.",
   "settings.loot": "Chests",
   "settings.lootHint":
     "When a chest opens, everyone gets this long to mark what they want; anyone who wants the same item rolls a d20. 0 = no countdown, first click takes it.",
@@ -2472,6 +2474,9 @@ export const en: Partial<Messages> = {
   "coin.cp.name": "Copper pieces",
 
   "turn.of": "{name}'s turn: mark what you've used",
+  "turn.clock": "Turn time: {time}",
+  "turn.clockOver": "Turn time is up",
+  "turn.clockPaused": "Clock stopped: game paused",
   "turn.action": "Action",
   "turn.bonus": "Bonus action",
   "turn.move": "Movement",
