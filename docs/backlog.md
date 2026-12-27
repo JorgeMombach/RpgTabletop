@@ -56,7 +56,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** um dano em 8 alvos se resolve sem digitar número nenhum, cada alvo recebe uma vez só e ninguém mexe em quem não pode editar.
 - **Testes:** `server/test/heal.test.ts` ou arquivo próprio (metade, nada, todos, tudo ou nada, permissão, secreta, filtro do jogador); em tela com 1 e com 8 alvos, na coluna estreita.
 - **Onde mexer:** `server/src/actions/dice.ts` (`roll:apply`), `server/src/view.ts`, `shared/src/events.ts` e `types.ts`, `client/src/components/RollLog.tsx`; [design/cura.md](design/cura.md).
-- **Notas:** —
+- **Notas:** 2026-12-27: **fase 1 feita na branch**, falta o dono aprovar o visual. `roll:apply` recebe `targetIds` e `share` (`full`, `half`, `none`), confere a lista inteira antes de mexer em qualquer vida e guarda em `shares` quem não levou o inteiro (com o filtro de `applied` em `view.ts`). *Nada* não chama `changeHp`: sem teste de Concentração e sem apagar o *Desfazer*. Tela em `ApplyTargets` (`RollLog.tsx`), conferida como mestre na coluna estreita e como jogador no celular (375 px); inglês e espanhol não foram vistos na tela. Falta a fase 2.
 
 ### B-88 — Andares na mesma cena (GG) · ideia (falta desenho)
 - **Por quê (brainstorm com o dono, 2026-12-27):** taverna com térreo e porão, torre, navio com convés inferior. Hoje cada andar é outra cena, e o grupo não pode se dividir; as escadas e os alçapões são só desenho. É o destaque do Foundry 14 (*Scene Levels*).

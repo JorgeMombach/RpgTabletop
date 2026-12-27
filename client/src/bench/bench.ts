@@ -412,7 +412,8 @@ async function healsScenario(healerId: string, targetIds: string[]) {
   );
   await wait(1600);
   const logIds = rolled.flatMap((result) => (result.ok ? (result.ids ?? []) : []));
-  await Promise.all(logIds.flatMap((logId) => targetIds.map((targetId) => act("roll:apply", { logId, targetId }))));
+  // Um envio por alvo, para comparar com as medições guardadas.
+  await Promise.all(logIds.flatMap((logId) => targetIds.map((targetId) => act("roll:apply", { logId, targetIds: [targetId] }))));
   await wait(1600);
 }
 

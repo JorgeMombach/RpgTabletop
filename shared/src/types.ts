@@ -529,9 +529,14 @@ export interface LogEntry {
   fx?: AttackFx;
   /** Acertou ou errou, marcado depois (só em ataque); rolar o dano no mesmo alvo marca acertou. */
   outcome?: AttackOutcome;
-  /** Cura (B-67): os alvos que já receberam o total (`roll:apply`), cada um uma vez. Filtrado como `targetIds`. */
+  /** Cura ou dano (B-67, B-87): os alvos já resolvidos (`roll:apply`), cada um uma vez. Filtrado como `targetIds`. */
   applied?: string[];
+  /** Como foram resolvidos os alvos de `applied` que não levaram o total inteiro (B-87). Filtrado como `targetIds`. */
+  shares?: Record<string, Exclude<RollShare, "full">>;
 }
+
+/** Quanto de um dano rolado vai num alvo (B-87). A mesa escolhe: o app não sabe quem passou no teste (ADR-06). */
+export type RollShare = "full" | "half" | "none";
 
 /** Pedaço de texto do log: modelo em português e valores. */
 export interface LogPart {

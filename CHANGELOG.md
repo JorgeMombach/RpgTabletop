@@ -6,6 +6,14 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- Dano em área pelo log: em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*, e *Todos os que faltam* de uma vez. A cura com vários alvos ganhou *Aplicar em todos*. A mesa decide quem passou no teste.
+
+### Corrigido
+
+- Log: rolagem com muitos dados (8d6) não passa mais da borda do cartão na coluna estreita; os dados quebram a linha.
+
 ## [2.23.0] - 2026-12-27
 
 ### Adicionado

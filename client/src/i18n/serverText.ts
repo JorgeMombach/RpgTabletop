@@ -25,6 +25,9 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Não há mudança de vida para desfazer.": ["There is no HP change to undo.", "No hay cambio de vida que deshacer."],
   "Só dá para aplicar cura ou dano.": ["Only healing or damage can be applied.", "Solo se puede aplicar curación o daño."],
   "Rolagem secreta: só o mestre aplica.": ["Secret roll: only the GM applies it.", "Tirada secreta: solo el máster la aplica."],
+  "Escolha inteiro, metade ou nada.": ["Choose full, half or nothing.", "Elige entero, la mitad o nada."],
+  "Escolha pelo menos um alvo.": ["Choose at least one target.", "Elige al menos un objetivo."],
+  "Cura só se aplica inteira.": ["Healing is only applied in full.", "La curación solo se aplica entera."],
   "Esse combatente não foi alvo dessa rolagem.": ["That combatant was not a target of this roll.", "Ese combatiente no fue objetivo de esta tirada."],
   "{name} já recebeu essa rolagem.": ["{name} already received this roll.", "{name} ya recibió esta tirada."],
   "Esse item não cura: dê a ele um dado de cura e o efeito Cura.": [

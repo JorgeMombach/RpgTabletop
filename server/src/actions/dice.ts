@@ -244,20 +244,35 @@ const rollHandlers: HandlerMap = {
     else entry.outcome = outcome;
   },
 
-  // B-67: soma a cura rolada na vida de um alvo da linha (e tira o dano, B-84). Só quem edita o alvo (dono ou mestre), uma vez por alvo;
-  // a vida trava no máximo (`changeHp`). Rolagem secreta: só o mestre, que é quem sabe o total.
+  // B-67: soma a cura rolada na vida dos alvos da linha (e tira o dano, B-84), inteiro, metade ou nada (B-87). Só quem
+  // edita o alvo (dono ou mestre), uma vez por alvo; a vida trava no máximo (`changeHp`). Rolagem secreta: só o mestre,
+  // que é quem sabe o total. A lista é conferida inteira antes de mexer em qualquer vida.
   "roll:apply": (store, player, payload) => {
     const logId = requireString(payload?.logId, "Log");
-    const targetId = requireString(payload?.targetId, "Combatente");
+    const share = payload?.share === undefined ? "full" : payload.share;
+    if (share !== "full" && share !== "half" && share !== "none") fail("Escolha inteiro, metade ou nada.");
+    const rawIds: unknown = payload?.targetIds;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) fail("Escolha pelo menos um alvo.");
+    if (rawIds.length > LIMITS.attackTargets) fail("No máximo {n} alvos.", { n: LIMITS.attackTargets });
+    const targetIds = rawIds.map((rawId: unknown) => requireString(rawId, "Combatente"));
+    if (new Set(targetIds).size !== targetIds.length) fail("Alvo repetido.");
     const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
     if ((entry.kind !== "heal" && entry.kind !== "damage") || !entry.roll) fail("Só dá para aplicar cura ou dano.");
+    if (entry.kind === "heal" && share !== "full") fail("Cura só se aplica inteira.");
     if (entry.secret && player.role !== "gm") fail("Rolagem secreta: só o mestre aplica.");
-    if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa rolagem.");
-    if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa rolagem.", { name: byId(store, targetId)?.name ?? "?" });
-    const target = editable(store, player, targetId);
+    const targets = targetIds.map((targetId) => {
+      if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa rolagem.");
+      if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa rolagem.", { name: byId(store, targetId)?.name ?? "?" });
+      return editable(store, player, targetId);
+    });
     const total = Math.max(0, entry.roll.total);
-    changeHp(store, target, entry.kind === "damage" ? -total : total);
-    (entry.applied ??= []).push(targetId);
+    const amount = share === "none" ? 0 : share === "half" ? Math.floor(total / 2) : total;
+    for (const target of targets) {
+      // Sem nada para somar, a vida não é tocada: nem teste de Concentração, nem o que o `hp:undo` lembra.
+      if (amount > 0) changeHp(store, target, entry.kind === "damage" ? -amount : amount);
+      (entry.applied ??= []).push(target.id);
+      if (share !== "full") (entry.shares ??= {})[target.id] = share;
+    }
   },
 
   // Rolagem no servidor: um resultado único para todos (ADR-07).

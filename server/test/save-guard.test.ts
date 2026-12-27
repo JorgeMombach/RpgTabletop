@@ -295,6 +295,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     fx: { element: "fogo", form: "feixe" },
     outcome: "miss",
     applied: ["lia"],
+    shares: { lia: "half" },
   };
   // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar); cena fechada: luz de noite, mesmo com lua.
   const weather: Required<WeatherState> = {

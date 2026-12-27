@@ -21,11 +21,11 @@ describe("aplicar dano pelo log", () => {
     const { gm, goblin } = await withMob();
     await act(gm, "hp:temp", { id: goblin, value: 2 });
     const [logId] = idsOf(await act(gm, "dice:roll", { expr: "1d2+4", kind: "damage", targetIds: [goblin] }));
-    idsOf(await act(gm, "roll:apply", { logId, targetId: goblin }));
+    idsOf(await act(gm, "roll:apply", { logId, targetIds: [goblin] }));
     const total = ctx.server.store.game.log.find((entry) => entry.id === logId)!.roll!.total;
     assert.equal(mob(goblin).hp, 22 - total);
     assert.equal(mob(goblin).tempHp, undefined);
-    assert.equal((await act(gm, "roll:apply", { logId, targetId: goblin })).ok, false);
+    assert.equal((await act(gm, "roll:apply", { logId, targetIds: [goblin] })).ok, false);
   });
 
   it("jogador não aplica dano em mob", async () => {
@@ -33,7 +33,7 @@ describe("aplicar dano pelo log", () => {
     const ana = await client("10.8.0.1");
     await join(ana, "Ana");
     const [logId] = idsOf(await act(gm, "dice:roll", { expr: "1d2+4", kind: "damage", targetIds: [goblin] }));
-    assert.equal((await act(ana, "roll:apply", { logId, targetId: goblin })).ok, false);
+    assert.equal((await act(ana, "roll:apply", { logId, targetIds: [goblin] })).ok, false);
     assert.equal(mob(goblin).hp, 20);
   });
 });

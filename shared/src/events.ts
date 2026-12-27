@@ -27,6 +27,7 @@ import type {
   LightId,
   OutsideRolls,
   RollKind,
+  RollShare,
   RollMode,
   AttackElement,
   AttackFx,
@@ -292,8 +293,11 @@ export interface ActionPayloads {
   };
   /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */
   "roll:outcome": { logId: string; outcome: AttackOutcome | null };
-  /** B-67: soma o total de uma cura do log na vida de um dos alvos; só quem edita o alvo, uma vez por alvo. */
-  "roll:apply": { logId: string; targetId: string };
+  /**
+   * B-67/B-87: resolve alvos de uma cura ou dano do log: o total (`share` ausente = "full"), metade (para baixo) ou
+   * nada, este dois só em dano. Só quem edita todos os alvos, cada um uma vez; um inválido recusa a lista inteira.
+   */
+  "roll:apply": { logId: string; targetIds: string[]; share?: RollShare };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */
