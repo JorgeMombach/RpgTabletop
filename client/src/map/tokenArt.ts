@@ -704,6 +704,23 @@ export function drawSelection(ctx: CanvasRenderingContext2D, kind: FrameKind, bo
   ctx.restore();
 }
 
+/**
+ * Contorno de quem está no grupo sem ser o principal (B-86): o mesmo tracejado, mais fino e parado. O principal se
+ * distingue por correr e mostrar o nome; assim um grupo grande não anima nem desfoca um contorno por token.
+ */
+export function drawGroupRing(ctx: CanvasRenderingContext2D, kind: FrameKind, boss: boolean, R: number) {
+  const outline = tokenOutline(kind, boss, R * 1.13);
+  ctx.save();
+  ctx.strokeStyle = "rgba(0,0,0,.55)";
+  ctx.lineWidth = R * 0.085;
+  ctx.stroke(outline);
+  ctx.strokeStyle = "rgba(236,228,212,.85)";
+  ctx.lineWidth = R * 0.04;
+  ctx.setLineDash([R * 0.18, R * 0.12]);
+  ctx.stroke(outline);
+  ctx.restore();
+}
+
 // ---------- placas de nome (L3) ----------
 
 /** Estilo da placa: o metal acompanha a moldura; pet tem placa menor; chefe tem a fita de pergaminho. */

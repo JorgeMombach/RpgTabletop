@@ -7,13 +7,13 @@ import { tourSignal } from "./tour/runTrail";
 import { placeFor } from "./map/geometry";
 import { t } from "./i18n";
 import { toast } from "./notify";
-import { select, useApp } from "./store";
+import { unselect, useApp } from "./store";
 
 /** Remove um mob e oferece "Desfazer" (o servidor guarda por 60 s). */
 export async function removeMob(m: Pick<Combatant, "id" | "name">) {
   const res = await act("mob:remove", { id: m.id });
   if (!res.ok) return;
-  if (useApp.getState().selectedId === m.id) select(null);
+  unselect([m.id]);
   toast({
     kind: "info",
     text: t("mobs.removed", { name: m.name }),
@@ -41,8 +41,7 @@ export async function removeFallen() {
   const gone: string[] = [];
   for (const mob of fallen) if ((await act("mob:remove", { id: mob.id })).ok) gone.push(mob.id);
   if (gone.length === 0) return;
-  const { selectedId } = useApp.getState();
-  if (selectedId && gone.includes(selectedId)) select(null);
+  unselect(gone);
   toast({
     kind: "info",
     text: t("mobs.fallenRemoved", { n: gone.length }),
@@ -84,7 +83,7 @@ export async function removeCombatant(c: Pick<Combatant, "id" | "name" | "type">
     confirmLabel: t("selected.removeConfirm"),
     danger: true,
   });
-  if (ok) void act("ally:remove", { id: c.id }).then((r) => r.ok && select(null));
+  if (ok) void act("ally:remove", { id: c.id }).then((r) => r.ok && unselect([c.id]));
 }
 
 /** Encerra o combate depois de confirmar (painel Iniciativa e busca Ctrl+K). */

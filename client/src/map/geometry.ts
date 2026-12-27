@@ -65,6 +65,14 @@ export function tokenOffset(size: Size | undefined, g: Grid): Point {
   return size === "tiny" ? { x: g.cellPx * 0.22, y: g.cellPx * 0.22 } : shapeOffset(size, g);
 }
 
+/** Quanto da casa o token ocupa: sobra folga para a moldura, a barra de vida e os selos caberem na própria casa. */
+export const TOKEN_FILL = 0.76;
+
+/** Fração do espaço dele que o token desenha: o miúdo é bem menor (divide a casa); o conjurado, um pouco menor. */
+export function tokenFill(c: Pick<CombatantView, "size" | "summonerId">): number {
+  return c.size === "tiny" ? 0.5 : c.summonerId ? 0.62 : TOKEN_FILL;
+}
+
 /** Meio da forma de quem está em `pos` (onde o token é desenhado), em pixels. */
 export function shapeCenterAt(pos: GridPos, size: Size | undefined, g: Grid): Point {
   return toWorld(geometryOf(g.grid).shapeCenter(pos, size), g);

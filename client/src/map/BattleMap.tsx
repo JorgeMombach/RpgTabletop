@@ -73,7 +73,9 @@ import {
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
-import { AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, useApp, type MapTool, type TerrainBrushKind } from "../store";
+import { addGroup, AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, toggleGroup, useApp, type MapTool, type TerrainBrushKind } from "../store";
+import { isGroupModifier, tokensInRect } from "./groupSelection";
+import { IS_MAC, startLasso } from "./lasso";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { tourSignal } from "../tour/runTrail";
@@ -504,6 +506,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const {
     tool,
     selectedId,
+    groupIds,
     hoverId,
     rulers,
     pings,
@@ -524,6 +527,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     useShallow((s) => ({
       tool: s.tool,
       selectedId: s.selectedId,
+      groupIds: s.groupIds,
       hoverId: s.hoverId,
       rulers: s.rulers,
       pings: s.pings,
@@ -1664,8 +1668,70 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     void sendFog({ reveal: true, rects: [rectBetween(cellAt(area, grid), cellAt({ x: corner.x - 0.01, y: corner.y - 0.01 }, grid))] });
   }
 
+  // Seleção múltipla (B-86): só com a ferramenta Mover, no computador e fora da visão só de olhar.
+  const grouping = tool === "move" && !compact && !readOnly && !placing && !gathering;
+  /** Aperto com a tecla do grupo (Ctrl; Cmd no Mac), sem os outros gestos: Shift é a régua e Alt, o ping. */
+  const groupPress = (event: MouseEvent) => grouping && event.button === 0 && !event.shiftKey && !event.altKey && isGroupModifier(event, IS_MAC);
+
+  function clickToken(id: string, event: MouseEvent | TouchEvent) {
+    if (useApp.getState().aiming) return toggleAimTarget(id, LIMITS.attackTargets);
+    const mouse = "button" in event ? event : null;
+    // Botão do meio e Alt + clique são ping: não desfazem o grupo.
+    if (mouse && (mouse.button === 1 || mouse.altKey) && useApp.getState().groupIds.length) return;
+    if (mouse && groupPress(mouse)) {
+      // Quem não pode entrar (o jogador num token que não é dele) não muda nem avisa nada.
+      if (toggleGroup(id)) bringPanel("selected");
+      return;
+    }
+    select(id);
+    bringPanel("selected");
+  }
+  function openToken(id: string, event: MouseEvent) {
+    // Dois Ctrl + cliques seguidos põem e tiram do grupo, sem abrir a ficha.
+    if (!groupPress(event)) openSheet(id);
+  }
+  // Os tokens ficam em `memo`: o que eles chamam lê sempre o desenho mais novo do mapa.
+  const tokenActions = useRef({ clickToken, openToken });
+  tokenActions.current = { clickToken, openToken };
+
+  // Laço (Ctrl + arrastar o fundo): o gesto vive em `lasso.ts`; aqui, o que o palco faz enquanto isso.
+  const lassoShape = useRef<Konva.Rect>(null);
+  const lasso = useRef<{ cancel: (() => void) | null; dragged: boolean; pressed: boolean }>({ cancel: null, dragged: false, pressed: false });
+  const canPan = tool === "move" && !shiftHeld && !placing;
+  const canPanRef = useRef(canPan);
+  canPanRef.current = canPan;
+  function startMapLasso(event: PointerEvent) {
+    const stage = stageRef.current;
+    const shape = lassoShape.current;
+    if (!stage || !shape) return;
+    lasso.current.cancel?.();
+    lasso.current.pressed = true;
+    // Antes do `mousedown` do Konva: a visão não vem junto.
+    stage.draggable(false);
+    lasso.current.cancel = startLasso({
+      stage,
+      shape,
+      event,
+      onDrag: () => (lasso.current.dragged = true),
+      onSelect: (rect) => {
+        const current = useApp.getState().state;
+        if (!current) return;
+        const onMap = [...current.battle.mobs, ...current.battle.npcs, ...current.allies];
+        if (addGroup(tokensInRect(onMap, current.battle.map, rect))) bringPanel("selected");
+      },
+      onEnd: () => {
+        lasso.current.cancel = null;
+        stage.draggable(canPanRef.current);
+      },
+    });
+  }
+  // Ferramenta trocada, outra cena ou o mapa saindo: o laço pela metade é largado.
+  useEffect(() => () => lasso.current.cancel?.(), [tool, state.sceneId, compact, readOnly]);
+
   /** Clique numa parede ou porta: depende da ferramenta (abrir a porta, escolher, apagar). */
   function onWallClick(w: Wall) {
+    // Laço que começou e acabou em cima dela não é clique.
+    if (lasso.current.dragged) return;
     // Janela: o mestre escolhe (Paredes › Janela) ou abre e fecha a persiana com um clique (Mover).
     if (w.window) {
       if (!gm) return;
@@ -1766,6 +1832,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       return;
     }
     if (e.evt.button !== 0 || pinch.current) return;
+    lasso.current.pressed = false;
+    lasso.current.dragged = false;
     // Clique sem mover o mouse antes: garante que o Konva saiba onde está o ponteiro.
     stageRef.current?.setPointersPositions(e.evt);
     const p = worldPointer();
@@ -1801,6 +1869,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       setTool("move");
       return;
     }
+    // Ctrl + arrastar o fundo (B-86); no token, quem trata é o clique dele. Com a mira ligada, o fundo é dela.
+    if (e.evt.pointerType !== "touch" && groupPress(e.evt) && !useApp.getState().aiming && !e.target.findAncestor(".token", true)) return startMapLasso(e.evt);
     if (eraseMode) {
       eraserRef.current = {
         kind: tool === "walls" || tool === "torches" ? tool : "draw",
@@ -2126,6 +2196,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
   // Aliados por cima (desenhados por último).
   const tokens = [...state.battle.mobs, ...state.battle.npcs, ...state.allies].filter((c) => c.pos);
+  const grouped = new Set(groupIds);
   const tokenKey = tokenSpots(tokens);
   // Tokens que fazem sombra (docs/design/sombras.md): disco em casas, refeito só quando um token anda ou muda de tamanho.
   const tokenCasters = useMemo(
@@ -2643,6 +2714,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           onClick={(e) => {
             // O botão direito abre o menu do mapa: não tira a seleção.
             if (e.evt.button !== 0) return;
+            // O clique que fecha um laço (ou um Ctrl + clique no chão) não solta o grupo.
+            if (lasso.current.pressed) return;
             if (e.target === e.target.getStage() && tool === "move" && !placing && !pinged.current) {
               // Clique simples no chão vazio (arrastar o mapa não dispara o clique) também fecha o relógio do céu.
               closeSkyClock();
@@ -3039,6 +3112,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 c={c}
                 grid={grid}
                 selected={c.id === selectedId}
+                grouped={c.id !== selectedId && grouped.has(c.id)}
                 active={activeIds.has(c.id)}
                 plateNumber={plateNumbers.get(c.id)}
                 groundShadow={tokenGroundShadow(groundLit, lighting !== null)}
@@ -3046,12 +3120,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 hazard={hazardByToken.get(c.id)}
                 draggable={canMove(c) && tool === "move" && !shiftHeld && !placing && !(state.pause && !gm) && !readOnly}
                 blockedHint={moveLocked && c.type === "ally" && c.ownerId === state.self.id ? t("rules.moveLocked") : undefined}
-                onSelect={() => {
-                  if (useApp.getState().aiming) return toggleAimTarget(c.id, LIMITS.attackTargets);
-                  select(c.id);
-                  bringPanel("selected");
-                }}
-                onOpen={() => openSheet(c.id)}
+                onSelect={(event) => tokenActions.current.clickToken(c.id, event)}
+                onOpen={(event) => tokenActions.current.openToken(c.id, event)}
                 onMenu={
                   readOnly
                     ? undefined
@@ -3162,6 +3232,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 cellOnly={!placingFrom?.pos}
               />
             )}
+            {/* Laço (B-86): posto direto no Konva, em `lasso.ts`. */}
+            <Rect ref={lassoShape} visible={false} stroke="#d8b47a" fill="#d8b47a1f" />
             {calibRect && <Rect {...calibRect} stroke="#d8b47a" strokeWidth={2 / view.scale} dash={[8 / view.scale, 4 / view.scale]} fill="#d8b47a22" />}
           </Layer>
           {/* Ferramenta Ponte: a prévia e a escolhida com as alças, por cima de tudo (a alça recebe o aperto). */}

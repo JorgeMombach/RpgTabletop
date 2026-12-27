@@ -41,6 +41,7 @@ import {
   type MapQuality,
 } from "@rpg/shared";
 import type { MapTool } from "./map/mapTool";
+import { addToGroup, coherentSelection, groupEligible, NO_GROUP, removeFromSelection, toggleInGroup, type Selection } from "./map/groupSelection";
 
 /** Quanto tempo um ping fica no mapa. */
 export const PING_MS = 2600;
@@ -150,6 +151,11 @@ export interface AppStore extends DicePrefs {
   fogBrush: number;
   /** Combatente aberto no painel "Selecionado" (local, não sincroniza). */
   selectedId: string | null;
+  /**
+   * Seleção múltipla (B-86, local): o grupo, com `selectedId` (o principal) dentro; vazio com um só. Quem mantém os dois
+   * coerentes é o próprio store (abaixo do `create`).
+   */
+  groupIds: string[];
   /**
    * Mira do ataque (B-30), só neste navegador: os alvos escolhidos (valem para as rolagens seguintes de ataque e dano)
    * e se o próximo clique num token mira em vez de selecionar.
@@ -323,6 +329,7 @@ export const useApp = create<AppStore>(() => ({
   fogShape: "brush",
   fogBrush: 3,
   selectedId: null,
+  groupIds: NO_GROUP,
   aimIds: [],
   aimEffectId: null,
   aiming: false,
@@ -418,8 +425,46 @@ export function setDicePrefs(patch: Partial<DicePrefs>) {
   }
 }
 
+// O grupo acompanha a mesa (B-86), num lugar só: quem some do estado (removido, fora do mapa, oculto ou de outro dono)
+// sai dele; outra cena, ou o principal trocado por fora (recarregar, sair), o desfaz.
+useApp.subscribe((app, before) => {
+  if (!app.groupIds.length || (app.state === before.state && app.selectedId === before.selectedId)) return;
+  const sameScene = app.state && app.state.sceneId === (before.state ?? app.state).sceneId;
+  const current: Selection = { selectedId: app.selectedId, groupIds: app.groupIds };
+  const next = coherentSelection(current, app.state && sameScene ? groupEligible(app.state) : null);
+  if (next !== current) useApp.setState(next);
+});
+
+/** Seleciona um só (ou ninguém): desfaz o grupo. */
 export function select(id: string | null) {
-  useApp.setState({ selectedId: id });
+  useApp.setState({ selectedId: id, groupIds: NO_GROUP });
+}
+
+/** Aplica uma mudança no grupo; devolve se mudou algo. */
+function changeGroup(change: (current: Selection) => Selection): boolean {
+  const { selectedId, groupIds } = useApp.getState();
+  const current: Selection = { selectedId, groupIds };
+  const next = change(current);
+  if (next === current) return false;
+  useApp.setState(next);
+  return true;
+}
+
+/** Ctrl + clique num token: põe ou tira do grupo (quem pode entrar, `groupEligible`). */
+export function toggleGroup(id: string): boolean {
+  const { state } = useApp.getState();
+  return !!state && changeGroup((current) => toggleInGroup(current, id, groupEligible(state)));
+}
+
+/** O laço: soma ao grupo os tokens tocados. */
+export function addGroup(ids: string[]): boolean {
+  const { state } = useApp.getState();
+  return !!state && changeGroup((current) => addToGroup(current, ids, groupEligible(state)));
+}
+
+/** Tira da seleção (removidos, ou um nome clicado na lista do grupo); o resto continua. */
+export function unselect(ids: string[]) {
+  changeGroup((current) => removeFromSelection(current, ids));
 }
 
 /**
@@ -436,7 +481,7 @@ export type SheetTab = "magic" | "resources" | "attacks" | "items";
 
 export function openSheet(id: string, tab?: SheetTab) {
   const { state } = useApp.getState();
-  useApp.setState({ selectedId: id, sheetTab: tab ? { id, tab } : null, ...(state && canOpenSheet(state, id) && { sheetId: id }) });
+  useApp.setState({ selectedId: id, groupIds: NO_GROUP, sheetTab: tab ? { id, tab } : null, ...(state && canOpenSheet(state, id) && { sheetId: id }) });
 }
 
 export function setTool(tool: MapTool) {

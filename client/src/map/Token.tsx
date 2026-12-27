@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, memo } from "react";
 import Konva from "konva";
+import { shallow } from "zustand/shallow";
 import { Circle, Group, Path, Rect, RegularPolygon, Shape as KShape, Text } from "react-konva";
 import {
   endTrail,
@@ -13,9 +14,9 @@ import {
   type MapEffect,
   type MoveTrail,
 } from "@rpg/shared";
-import { cellAt, cellCenter, initials, sameCell, shapeOffset, tokenOffset, toCellUnits, toWorld } from "./geometry";
+import { cellAt, cellCenter, initials, sameCell, shapeOffset, TOKEN_FILL, tokenFill, tokenOffset, toCellUnits, toWorld } from "./geometry";
 import { isDown } from "../format";
-import { t } from "../i18n";
+import { useT } from "../i18n";
 import { toast } from "../notify";
 import { useApp } from "../store";
 import { TorchBadge } from "./Torch";
@@ -28,6 +29,7 @@ import {
   drawHpBar,
   drawNamePlate,
   drawNumberShield,
+  drawGroupRing,
   drawSelection,
   drawTurnHalo,
   drawTurnRing,
@@ -45,9 +47,6 @@ import { registerPoseBody } from "./poseBodies";
 import { landingGroundAt } from "./landingGround";
 import { BOUNCE_TIME, DROP_TIME, drawLiftShadow, easeInQuad, emitLanding, LIFT_TIME, slideAt, slideDuration, tokenScale } from "./tokenMove";
 
-/** Quanto da casa o token ocupa: sobra folga para a moldura, a barra de vida e os selos caberem na própria casa. */
-export const TOKEN_FILL = 0.76;
-
 /** Varinha do Tabler (IconWand, MIT), 24 × 24: selo de conjurado, o mesmo das listas (E21). */
 const WAND =
   "M6 21l15 -15l-3 -3l-15 15l3 3M15 6l3 3M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2";
@@ -64,6 +63,8 @@ interface Props {
   c: CombatantView;
   grid: MapConfig;
   selected: boolean;
+  /** No grupo escolhido sem ser o principal (B-86): só o contorno. */
+  grouped?: boolean;
   /** Turno atual (destacado para todos). */
   active?: boolean;
   /** Mob repetido ("Goblin 2" entre vários goblins): a placa mostra só o número. */
@@ -77,9 +78,10 @@ interface Props {
   draggable: boolean;
   /** Por que o dono não arrasta agora (fora da vez, B-84): tentar mostra isto, em vez de só mover o mapa. */
   blockedHint?: string;
-  onSelect: () => void;
+  /** Clique ou toque; o evento diz se veio com a tecla do grupo (B-86). */
+  onSelect: (event: MouseEvent | TouchEvent) => void;
   /** Duplo clique: abre a ficha completa (quem pode, decide `openSheet`). */
-  onOpen?: () => void;
+  onOpen?: (event: MouseEvent) => void;
   /** Menu de contexto (L8): botão direito, ou tocar e segurar no celular. Posição na tela (clientX/Y). */
   onMenu?: (x: number, y: number) => void;
   /** `path`: as casas por onde passou; sem ele, foi largado direto. Devolve false se o servidor recusou (o token volta para o lugar). */
@@ -337,10 +339,23 @@ function explainDrag(hint: string, startX: number, startY: number) {
   window.addEventListener("pointercancel", stop);
 }
 
-export function Token({
+/**
+ * Mesmo desenho se nada do que o token mostra mudou: escolher um grupo não redesenha os outros. As funções ficam de
+ * fora de propósito (o mapa as cria a cada redesenho): elas só podem depender do id do token e ler o resto na hora.
+ */
+function sameTokenProps(before: Props, after: Props): boolean {
+  const { onSelect: _select, onOpen: _open, onMenu: menuBefore, onMove: _move, ...drawnBefore } = before;
+  const { onSelect: _nextSelect, onOpen: _nextOpen, onMenu: menuAfter, onMove: _nextMove, ...drawnAfter } = after;
+  return !menuBefore === !menuAfter && shallow(drawnBefore, drawnAfter);
+}
+
+export const Token = memo(TokenView, sameTokenProps);
+
+function TokenView({
   c,
   grid,
   selected,
+  grouped,
   active,
   plateNumber,
   turnKey,
@@ -354,6 +369,8 @@ export function Token({
   groundShadow = true,
 }: Props) {
   const reduceFx = useApp((s) => s.reduceFx);
+  // Assinado aqui: em `memo`, o token não pode esperar o mapa para trocar de idioma.
+  const t = useT();
   const hits = useHits((s) => s.byId[c.id]);
   const body = useRef<Konva.Group>(null);
   const avatar = useImage(c.avatar);
@@ -562,7 +579,7 @@ export function Token({
   // Conjurado: mesmo formato do lado de quem conjurou, um pouco menor e com selo (E21).
   const summon = !!c.summonerId;
   // Miúdo fica bem menor (divide a casa); conjurado, um pouco menor; grandes cobrem as casas todas.
-  const size = grid.cellPx * span * (c.size === "tiny" ? 0.5 : summon ? 0.62 : TOKEN_FILL);
+  const size = grid.cellPx * span * tokenFill(c);
   /** Referência para textos e selos: não crescem com o bicho. */
   const ref = Math.min(size, grid.cellPx * TOKEN_FILL);
   const r = size / 2;
@@ -686,9 +703,9 @@ export function Token({
         const stage = e.target.getStage();
         if (stage) stage.container().style.cursor = "";
       }}
-      onClick={onSelect}
-      onTap={onSelect}
-      onDblClick={onOpen}
+      onClick={(e) => onSelect(e.evt)}
+      onTap={(e) => onSelect(e.evt)}
+      onDblClick={(e) => onOpen?.(e.evt)}
       onContextMenu={(e) => {
         e.evt.preventDefault();
         // O menu do mapa (chão, objetos) é do palco: o do token vale aqui.
@@ -759,7 +776,7 @@ export function Token({
       onDragEnd={handleDragEnd}
     >
       {/* Hex (Passo 16): os hexes que a criatura grande ocupa, de leve, com o token escolhido ou sendo arrastado. */}
-      {grid.grid && grid.grid !== "square" && span > 1 && (selected || dragging) && (
+      {grid.grid && grid.grid !== "square" && span > 1 && (selected || grouped || dragging) && (
         <KShape
           listening={false}
           fill={`${c.color}26`}
@@ -807,6 +824,7 @@ export function Token({
       </Group>
 
       {(active || selected) && <TokenFx kind={fxKind} boss={boss} r={r} active={!!active} selected={selected} over />}
+      {grouped && <KShape listening={false} sceneFunc={(kctx) => drawGroupRing(kctx._context, fxKind, boss, r)} />}
 
       {/* Dentro de efeito com dano (B-59): anel e selo; outro efeito remonta e pulsa de novo. */}
       {hazard && (
