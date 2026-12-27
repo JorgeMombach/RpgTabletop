@@ -5,6 +5,7 @@ import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { beach } from "./beach";
 import { falls } from "./falls";
+import { markers } from "./markers";
 import { ships } from "./ships";
 import { world } from "./world";
 import { glCounts, type GlCounts } from "./glCounters";
@@ -94,6 +95,7 @@ declare global {
       beach: typeof beach;
       ships: typeof ships;
       falls: typeof falls;
+      markers: typeof markers;
       world: typeof world;
     };
   }
@@ -109,6 +111,9 @@ export { ships };
 
 /** Cachoeiras (B-79). */
 export { falls };
+
+/** Sem e com 60 marcadores (B-91). */
+export { markers };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -320,7 +325,7 @@ function tokenCells(): { home: Cell; away: Cell; slides: Cell[] } {
 }
 
 /** Um mob na cena pesada, na casa de partida do arraste. Devolve o id e as casas. */
-async function placeBenchToken(): Promise<{ tokenId: string; cells: ReturnType<typeof tokenCells> }> {
+export async function placeBenchToken(): Promise<{ tokenId: string; cells: ReturnType<typeof tokenCells> }> {
   const cells = tokenCells();
   const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
   const tokenId = added.ok ? added.ids?.[0] : undefined;
@@ -363,7 +368,7 @@ async function dragToken(tokenId: string, from: { col: number; row: number }, to
 }
 
 /** Arrasta o token seis casas e volta (B-29: pegar, arrastar, largar e o pouso, duas vezes). */
-async function dragTokenThereAndBack(tokenId: string, cells: ReturnType<typeof tokenCells>) {
+export async function dragTokenThereAndBack(tokenId: string, cells: ReturnType<typeof tokenCells>) {
   await dragToken(tokenId, cells.home, cells.away);
   await dragToken(tokenId, cells.away, cells.home);
 }

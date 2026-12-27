@@ -1,6 +1,6 @@
 # Marcadores na cena (B-91)
 
-**Situação (2026-12-27):** comportamento e visual aprovados pelo dono: desenho **B** (contorno claro, metal cinza no que só o mestre vê), atrás do token da mesma casa. Página: [marcadores-cena-teste.html](marcadores-cena-teste.html) (`npm run paginas`). Fases 1 a 3 feitas; falta a medição (fase 4).
+**Situação (2026-12-27):** comportamento e visual aprovados pelo dono: desenho **B** (contorno claro, metal cinza no que só o mestre vê), atrás do token da mesma casa. Página: [marcadores-cena-teste.html](marcadores-cena-teste.html) (`npm run paginas`). Feito na branch da 2.24, com a medição.
 
 ## Objetivo
 
@@ -39,6 +39,7 @@ O mestre põe a anotação no lugar da coisa ("armadilha aqui", "o altar fala co
 - Tamanho fixo na tela, em qualquer zoom.
 - Desenho B da página de teste, atrás do token na mesma casa (dono, 2026-12-27).
 - O desenho sai acima da luz da cena, para ser legível à noite: na camada dos efeitos de ataque, com os pixels da camada dos tokens recortados (`MarkerFaces`, `client/src/map/SceneMarkers.tsx`). O clique e o arraste ficam em nós invisíveis na camada dos tokens. Nenhuma tela a mais.
+- O tamanho segue a escala do palco na hora, não a do React: no meio da rodinha só o palco muda, e o marcador crescia junto até ela parar.
 - Consequência: também fica por cima das copas e do clima.
 - A foto do mapa que a IA do mestre pede sai sem eles.
 
@@ -57,3 +58,7 @@ O mestre põe a anotação no lugar da coisa ("armadilha aqui", "o altar fala co
 2. Servidor: contrato, ações, filtro, arquivo de sessão e testes.
 3. Mapa, menu e cartão, no computador e no celular.
 4. Medição de desempenho com a cena cheia de marcadores e documentação.
+
+## Desempenho
+
+Medido em 2026-12-27 no notebook de referência, no build, a 1600 × 900: a cena pesada fica em ~60 fps, com p95 de até 16,9 ms, sem marcador e com 60, em todos os casos medidos (parada, com a vez pulsando perto deles, arraste do mapa, zoom e arraste de token). Números em [2026-12-27-b91-marcadores.json](../desempenho/2026-12-27-b91-marcadores.json). Não medido: celular e tela de 2560 × 1440.

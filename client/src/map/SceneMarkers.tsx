@@ -161,10 +161,17 @@ export function MarkerFaces({ cellPx, scale }: { cellPx: number; scale: number }
         if (!tokens) return;
         const pen = context._context as CanvasRenderingContext2D;
         const ratio = tokens.getPixelRatio();
+        // Do ponto do marcador, em pixels da tela: no meio da rodinha só o palco muda de escala, e pela dos nós (a do
+        // React, que chega quando ela para) o marcador cresceria junto com o zoom.
         const spots = nodes.map((node) => {
-          const corner = node.getAbsoluteTransform().point({ x: 0, y: 0 });
-          const zoom = node.getAbsoluteScale().x * ratio;
-          return { node, x: Math.round(corner.x * ratio), y: Math.round(corner.y * ratio), width: node.width() * zoom, height: node.height() * zoom };
+          const tip = node.getLayer()?.getAbsoluteTransform().point(node.position()) ?? { x: 0, y: 0 };
+          return {
+            node,
+            x: Math.round((tip.x - node.offsetX()) * ratio),
+            y: Math.round((tip.y - node.offsetY()) * ratio),
+            width: node.width() * ratio,
+            height: node.height() * ratio,
+          };
         });
         // Em pixels da tela, onde as duas camadas coincidem.
         pen.save();

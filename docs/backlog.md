@@ -84,14 +84,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `scripts/srd51/`, `server/src/catalog/`, `server/src/actions/catalog.ts`, `client/src/components/MagicSection.tsx`; [design/catalogo-srd.md](design/catalogo-srd.md).
 - **Notas:** licença CC BY 4.0, com o crédito que já está na tela *Sobre*.
 
-### B-91 — Marcadores na cena, ligados ao diário (M) · em andamento (`feat/ajustes-2.24`)
+### B-91 — Marcadores na cena, ligados ao diário (M) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** o mapa do mundo já tem marcadores; a cena de batalha, não. O mestre quer a anotação no lugar da coisa.
 - **O que faz:** alfinete numa casa, com título e nota, secreto por padrão ou aberto para todos, ligado a uma entrada do diário.
 - **Decidido (dono, 2026-12-27):** debaixo da névoa não aparece até o grupo descobrir o lugar; texto dos jogadores separado do que só o mestre vê; no mapa só o ícone, com o nome ao passar o mouse. Ícones do mundo reaproveitados. Desenho em [design/marcadores-cena.md](design/marcadores-cena.md).
 - **Pronto quando:** o mestre põe, move, edita, libera e apaga; o jogador só recebe os liberados.
 - **Testes:** unitário (filtro do secreto em `view.ts`, névoa, arquivo de sessão); em tela.
 - **Onde mexer:** `shared/src/world.ts` (marcadores do mundo), `server/src/view.ts`, `client/src/components/WorldItemCard.tsx`, `client/src/map/`; [design/diario.md](design/diario.md).
-- **Notas:** 2026-12-27: fases 1 (página de teste), 2 (servidor) e 3 (mapa, menu, cartão, Ctrl+K, *Desfazer*) feitas; o visual no app espera o ok do dono. Dono aprovou o desenho B, atrás do token. Servidor em `shared/src/marker.ts` e `server/src/actions/markers.ts`, filtro em `markerFor` (`view.ts`). Client em `client/src/map/SceneMarkers.tsx`, `MarkerCard.tsx` e `markerPicture.ts`; as peças comuns com o cartão do mundo foram para `client/src/components/PinFields.tsx`. Armadilha: na camada dos tokens a luz da cena apagava os marcadores à noite; por isso o desenho sai acima da luz (ver o documento). Falta a fase 4: medir com 60 marcadores, com tokens andando e com a vez pulsando perto deles.
+- **Notas:** 2026-12-27: as quatro fases feitas (página de teste; servidor; mapa, menu, cartão, Ctrl+K e *Desfazer*; medição). Dono aprovou o desenho B, atrás do token. Servidor em `shared/src/marker.ts` e `server/src/actions/markers.ts`, filtro em `markerFor` (`view.ts`). Client em `client/src/map/SceneMarkers.tsx`, `MarkerCard.tsx` e `markerPicture.ts`; as peças comuns com o cartão do mundo foram para `client/src/components/PinFields.tsx`. Armadilha: na camada dos tokens a luz da cena apagava os marcadores à noite; por isso o desenho sai acima da luz (ver o documento). Fase 4 (medição): 60 marcadores não mudam nada na cena pesada, p95 até 16,9 ms com e sem eles (`rpgBench.markers()`, `docs/desempenho/2026-12-27-b91-marcadores.json`). A medição mostrou os marcadores crescendo no meio do zoom; corrigido (o desenho usa a escala do palco, não a do React). Não medido em celular nem em tela de 2560 × 1440.
 
 ### B-92 — Mostrar só para um jogador (P) · feito, na branch `feat/ajustes-2.24`
 - **Por quê (brainstorm com o dono, 2026-12-27):** *Mostrar para a mesa* abre para todos; a carta que só um personagem leu não tem como.
