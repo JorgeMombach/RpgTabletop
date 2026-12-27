@@ -25,6 +25,8 @@ Depois ela mede 8 situações:
 | `forestWind` | 5 s parado com a floresta balançando |
 | `tokenDrag` | arrasta um token 6 casas, larga (pouso com poeira) e volta (B-29); falha se o token não chegar |
 | `torchTokenDrag` | o mesmo arraste com tocha no token: a luz anda junto |
+| `groupDrag` | o arraste do `tokenDrag` com 8 tokens escolhidos, todos juntos (B-86) |
+| `torchGroupDrag` | o mesmo, com tocha em 2 dos 8 |
 | `tokenSlide` | o token muda de casa 4 vezes sem arraste, como chega de outro jogador (deslize e pouso, B-29) |
 | `attacks` | 8 ataques com 2 alvos cada, de uma vez, e depois os 8 danos (efeitos de ataque, B-30; dados 3D desligados no cenário). O p95 é das 16 rolagens chegando, não do efeito: sem alvo dá o mesmo (2026-12-14) |
 | `dayCycle` | o dia inteiro em ~11,5 s a partir da hora da cena, como o relógio do mapa faz desde o B-38: hora local no chão (no máximo a cada 120 ms) e um envio ao servidor a cada 500 ms. Build, notebook: p95 17 ms (2026-12-15; até o B-38 era um envio a cada 120 ms, p95 67). Na página recém-aberta o primeiro nascer do sol engasga uma vez (ver `docs/pendencias.md`): compare a segunda rodada |

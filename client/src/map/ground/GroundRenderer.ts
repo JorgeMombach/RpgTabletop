@@ -551,8 +551,8 @@ export class GroundRenderer {
   }
 
   /** Arrasto do token `id` (casas): os efeitos que o acompanham andam junto. */
-  setEffectFollow(id: string | null, dx: number, dy: number) {
-    this.effects.setFollow(id, dx, dy);
+  setEffectFollow(id: string | null, dx: number, dy: number, followers: readonly string[]) {
+    this.effects.setFollow(id, dx, dy, followers);
   }
 
   /** Arrasto do efeito `id` pela alça (casas, B-60): anda junto até o servidor mandar a origem nova. */

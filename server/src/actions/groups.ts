@@ -110,8 +110,11 @@ function formationSpots(store: Store, player: ServerPlayer, members: Combatant[]
   return spots;
 }
 
-/** Leva cada um à casa dele, com o que o `token:move` faz: efeitos que seguem, aviso de efeito com dano e o andado. */
-function walkGroup(store: Store, spots: Map<Combatant, GridPos>) {
+/**
+ * Leva cada um à casa dele, com o que o `token:move` faz: efeitos que seguem, aviso de efeito com dano e o andado.
+ * `direct` (Ctrl ao soltar): como o `token:move` sem caminho, não soma nem atravessa nada.
+ */
+function walkGroup(store: Store, spots: Map<Combatant, GridPos>, direct: boolean) {
   const { map, effects } = store.game.battle;
   const movingIds = new Set([...spots.keys()].map((member) => member.id));
   const carried = new Map(effects.flatMap((effect) => (effect.followId && movingIds.has(effect.followId) ? [[effect.id, effect.area] as const] : [])));
@@ -124,9 +127,9 @@ function walkGroup(store: Store, spots: Map<Combatant, GridPos>) {
   for (const { member, from, to } of walks) {
     if (!from) continue;
     // Linha reta da saída até a chegada dele.
-    const path = cellsAlong(from, to, map.grid);
+    const path = direct ? [from, to] : cellsAlong(from, to, map.grid);
     warnOnEnter(store, member, path, carried);
-    addWalked(store, member, path.length - 1);
+    addWalked(store, member, direct ? 0 : path.length - 1);
   }
 }
 
@@ -136,12 +139,13 @@ export const groupHandlers: HandlerMap = {
     const leader = members.find((member) => member.id === payload.leaderId) ?? fail("O líder precisa estar no grupo.");
     requireNotPaused(store, player);
     requireTurnFor(store, player, "moveOnTurn", "Em combate, cada um move na sua vez.");
+    if (payload.direct !== undefined && typeof payload.direct !== "boolean") fail("Valor inválido.");
     const destination = gridPosOf(payload.pos);
     if (!destination) {
       for (const member of members) member.pos = null;
       return;
     }
-    walkGroup(store, formationSpots(store, player, members, leader, destination));
+    walkGroup(store, formationSpots(store, player, members, leader, destination), payload.direct === true);
   },
 
   "group:hp": (store, player, payload) => {

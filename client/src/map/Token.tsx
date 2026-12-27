@@ -15,7 +15,7 @@ import {
   type MoveTrail,
 } from "@rpg/shared";
 import { cellAt, cellCenter, initials, sameCell, shapeOffset, TOKEN_FILL, tokenFill, tokenOffset, toCellUnits, toWorld } from "./geometry";
-import { isDown } from "../format";
+import { allCombatants, isDown } from "../format";
 import { useT } from "../i18n";
 import { toast } from "../notify";
 import { useApp } from "../store";
@@ -29,11 +29,12 @@ import {
   drawHpBar,
   drawNamePlate,
   drawNumberShield,
-  drawGroupRing,
+  groupRingArt,
   drawSelection,
   drawTurnHalo,
   drawTurnRing,
   tokenArt,
+  type TokenArt,
   tokenOutline,
   type FrameKind,
   type HpBarState,
@@ -41,6 +42,9 @@ import {
 } from "./tokenArt";
 import { useImage } from "./useImage";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
+import { dragFollowers, formationCells, idsOnMap, NO_FOLLOWERS, straightTrail } from "./groupDrag";
+import { eachToken, registerTokenHandle, type TokenHandle } from "./tokenHandles";
+import { act } from "../actions";
 import { endTokenTrail, useTokenTrail } from "./TokenTrail";
 import { drawFacing, drawGroundShadow, drawHeightPill, edgeAt } from "./tokenPose";
 import { registerPoseBody } from "./poseBodies";
@@ -339,6 +343,17 @@ function explainDrag(hint: string, startX: number, startY: number) {
   window.addEventListener("pointercancel", stop);
 }
 
+/** Pixels de tela por unidade do mapa onde `ctx` está desenhando. */
+function screenScale(ctx: CanvasRenderingContext2D): number {
+  const transform = ctx.getTransform();
+  return Math.hypot(transform.a, transform.b);
+}
+
+/** Desenha a imagem pronta com o meio no centro do token. */
+function drawArt(ctx: CanvasRenderingContext2D, art: TokenArt) {
+  ctx.drawImage(art.canvas, -art.extent, -art.extent, art.extent * 2, art.extent * 2);
+}
+
 /**
  * Mesmo desenho se nada do que o token mostra mudou: escolher um grupo não redesenha os outros. As funções ficam de
  * fora de propósito (o mapa as cria a cada redesenho): elas só podem depender do id do token e ler o resto na hora.
@@ -379,6 +394,12 @@ function TokenView({
   const dragStart = useRef<GridPos | null>(null);
   /** Casas por onde a mão levou o token neste arraste (B-85). */
   const trail = useRef<MoveTrail | null>(null);
+  /** Arrastando um grupo (B-86): os companheiros que vão junto. */
+  const followers = useRef(NO_FOLLOWERS);
+  /** Este token vai na mão de outro (companheiro de um grupo arrastado). */
+  const held = useRef(false);
+  const handle = useRef<TokenHandle | null>(null);
+  useEffect(() => registerTokenHandle(c.id, handle), [c.id]);
   const groupRef = useRef<Konva.Group>(null);
   /**
    * Pegar e largar (B-29): quanto o token está erguido (0–1), a descida ao largar, o quique depois do toque e a
@@ -436,12 +457,45 @@ function TokenView({
     () => () => {
       poseAnim.current?.stop();
       poseAnim.current = null;
-      // Sumiu no meio do deslize: quem o seguia não fica deslocado.
-      if (pose.current.slideTime >= 0) endTokenDrag(c.id);
+      // Sumiu no meio do deslize ou do arraste: quem o seguia não fica deslocado.
+      if (pose.current.slideTime >= 0 || dragStart.current) endTokenDrag(c.id);
+      eachToken(followers.current, (companion) => companion.home());
+      followers.current = NO_FOLLOWERS;
       endTokenTrail(c.id);
     },
     [],
   );
+
+  /** Desliza de `from` até `to` (pixels do mapa), com quem o segue já na casa nova. */
+  function slide(from: { x: number; y: number }, to: { x: number; y: number }) {
+    const node = groupRef.current;
+    const cells = Math.hypot(to.x - from.x, to.y - from.y) / grid.cellPx;
+    if (!node || cells < 0.05) return;
+    Object.assign(pose.current, { slideTime: 0, slideDuration: slideDuration(cells), slideFrom: from, slideTo: to, dropTime: -1, sinceLanding: -1 });
+    node.position(from);
+    holdFollowers(from.x - to.x, from.y - to.y);
+    animatePose();
+  }
+
+  /** Pegou (B-29): o token sobe e ganha a sombra embaixo. Com *Reduzir efeitos*, fica como sempre. */
+  function raise() {
+    // Pegou no meio de um deslize: o deslize para onde está.
+    pose.current.slideTime = -1;
+    if (reduceFx) return;
+    Object.assign(pose.current, { dragging: true, dropTime: -1, lastX: groupRef.current?.x() ?? 0 });
+    animatePose();
+  }
+
+  /** Largou: o token desce na casa e, no toque, o chão reage (B-29). */
+  function lower() {
+    const state = pose.current;
+    if (!state.dragging) return;
+    state.dragging = false;
+    state.tiltTarget = 0;
+    state.dropFrom = state.lift;
+    state.dropTime = 0;
+    animatePose();
+  }
 
   /** Liga a animação de pegar/largar (se ainda não está rodando); ela se desliga sozinha quando o token assenta. */
   function animatePose() {
@@ -508,7 +562,7 @@ function TokenView({
    */
   function holdFollowers(dx: number, dy: number) {
     const following = useTokenDrag.getState().id;
-    if (following === null || following === c.id) useTokenDrag.setState({ id: c.id, dx, dy });
+    if (following === null || following === c.id) useTokenDrag.setState({ id: c.id, dx, dy, followers: NO_FOLLOWERS });
   }
 
   /** O toque no chão: poeira (ou água) conforme o chão onde o token está agora (se o servidor recusou, já voltou). */
@@ -537,23 +591,46 @@ function TokenView({
     };
   }, []);
 
-  // Chegou o estado com o token na casa nova: quem segue (efeito, aura) já está lá, sem deslocamento.
-  useLayoutEffect(() => endTokenDrag(c.id), [c.id, c.pos?.col, c.pos?.row]);
+  // Chegou o estado com o token na casa nova: quem segue (efeito, aura) já está lá, sem deslocamento. Com o grupo ainda
+  // na mão, o arraste continua.
+  useLayoutEffect(() => {
+    if (!followers.current.length) endTokenDrag(c.id);
+  }, [c.id, c.pos?.col, c.pos?.row]);
   // Casa nova que não foi largada aqui (outro jogador, setas, painel): o token desliza da casa antiga (B-29). O Konva
   // já pôs a posição nova; ela volta para onde estava e anda até lá.
   useLayoutEffect(() => {
     const from = slideFrom.current;
     slideFrom.current = null;
     const node = groupRef.current;
-    if (!from || !node || reduceFx || dragStart.current) return;
-    const to = node.position();
-    const cells = Math.hypot(to.x - from.x, to.y - from.y) / grid.cellPx;
-    if (cells < 0.05) return;
-    Object.assign(pose.current, { slideTime: 0, slideDuration: slideDuration(cells), slideFrom: from, slideTo: to, dropTime: -1, sinceLanding: -1 });
-    node.position(from);
-    holdFollowers(from.x - to.x, from.y - to.y);
-    animatePose();
+    if (!node || !c.pos || dragStart.current) return;
+    // O centro sai da casa, não do nó: o react-konva só reaplica a coordenada que mudou, e depois de um arraste de grupo
+    // o nó pode estar noutra (quem não coube na coluna ou na linha prevista).
+    const cell = cellCenter(c.pos, grid);
+    const offset = tokenOffset(c.size, grid);
+    const at = { x: cell.x + offset.x, y: cell.y + offset.y };
+    // Outra pessoa o moveu com o grupo na mão: continua com a mão, a partir da casa nova.
+    if (held.current) {
+      const { dx, dy } = useTokenDrag.getState();
+      node.position({ x: at.x + dx, y: at.y + dy });
+      return;
+    }
+    if (!from) return;
+    node.position(at);
+    if (!reduceFx) slide(from, at);
   }, [posKey]);
+  // Pausa ou vez que passa com o grupo na mão: o Konva larga sem avisar (o react-konva está trocando o `onDragEnd` nesta
+  // hora). Ninguém anda, e todos voltam para onde o estado diz.
+  useLayoutEffect(() => {
+    if (draggable || !followers.current.length) return;
+    const companions = followers.current;
+    followers.current = NO_FOLLOWERS;
+    dragStart.current = null;
+    trail.current = null;
+    setDragging(false);
+    endTokenTrail(c.id);
+    endTokenDrag(c.id);
+    eachToken([c.id, ...companions], (token) => token.home());
+  }, [draggable]);
   if (!c.pos) return null;
   const fxConditions = conditionFxOf(c.conditions.map((x) => x.name));
   // Tamanho (E26+): no quadrado `pos` é a casa de cima à esquerda e o token cobre `span` × `span` casas; no hex
@@ -646,17 +723,85 @@ function TokenView({
       <Circle radius={r + gap} {...extra} />
     );
 
+  /** Onde o estado atual põe este token (pode ter mudado no meio do arraste). */
+  const statePoint = () => {
+    const state = useApp.getState().state;
+    const pos = state && allCombatants(state).find((combatant) => combatant.id === c.id)?.pos;
+    return pos ? centerOf(pos) : null;
+  };
+  // Como o arraste do grupo (B-86) mexe neste token quando ele é companheiro (e no líder, depois de largar).
+  handle.current = {
+    pick() {
+      held.current = true;
+      groupRef.current?.moveToTop();
+      raise();
+    },
+    follow(dx, dy) {
+      groupRef.current?.position({ x: center.x + dx, y: center.y + dy });
+    },
+    drop(cell) {
+      held.current = false;
+      lower();
+      groupRef.current?.position(centerOf(cell));
+    },
+    home() {
+      held.current = false;
+      pose.current.slideTime = -1;
+      lower();
+      const at = statePoint();
+      if (at) groupRef.current?.position(at);
+      groupRef.current?.getLayer()?.batchDraw();
+    },
+    reconcile() {
+      const node = groupRef.current;
+      const at = statePoint();
+      // Já deslizando: o estado novo chegou ao desenho antes da resposta.
+      if (!node || !at || pose.current.slideTime >= 0) return;
+      if (reduceFx) node.position(at);
+      else slide(node.position(), at);
+    },
+  };
+
+  /** Largou o grupo: todos encaixam na formação e uma ação só move os que ainda estão no mapa. */
+  function dropGroup(from: GridPos, to: GridPos, companions: readonly string[], direct: boolean): boolean {
+    const state = useApp.getState().state;
+    const combatants = state ? allCombatants(state) : [];
+    const leaderPos = combatants.find((combatant) => combatant.id === c.id)?.pos;
+    const ids = idsOnMap(companions, combatants);
+    const everyone = [c.id, ...companions];
+    // O líder sumiu, ou foi largado onde estava: ninguém sai do lugar e nada é enviado.
+    if (!leaderPos || sameCell(from, to)) {
+      eachToken(everyone, (token) => token.home());
+      endTokenDrag(c.id);
+      return true;
+    }
+    // Ficou só o líder: segue o caminho de um token só.
+    if (!ids.length) return false;
+    const snapped = centerOf(to);
+    const start = centerOf(leaderPos);
+    const dx = snapped.x - start.x;
+    const dy = snapped.y - start.y;
+    const cells = formationCells(leaderPos, to, ids, combatants, grid.grid);
+    groupRef.current?.position(snapped);
+    eachToken(ids, (token, id) => {
+      const cell = cells.get(id);
+      if (cell) token.drop(cell);
+    });
+    // Quem segue fica nas casas novas até o estado chegar.
+    useTokenDrag.setState({ id: c.id, dx, dy, followers: ids });
+    void act("group:move", { leaderId: c.id, ids: [c.id, ...ids], pos: to, direct }).then((result) => {
+      endTokenDrag(c.id);
+      eachToken([c.id, ...ids], (token) => (result.ok ? token.reconcile() : token.home()));
+    });
+    return true;
+  }
+
   function handleDragEnd(e: Konva.KonvaEventObject<DragEvent>) {
     const node = e.target;
-    // Largou: o token desce na casa (encaixe abaixo, na hora) e, no toque, o chão reage (B-29).
-    const state = pose.current;
-    if (state.dragging) {
-      state.dragging = false;
-      state.tiltTarget = 0;
-      state.dropFrom = state.lift;
-      state.dropTime = 0;
-      animatePose();
-    }
+    const companions = followers.current;
+    followers.current = NO_FOLLOWERS;
+    // O encaixe é abaixo, na hora.
+    lower();
     const from = dragStart.current;
     dragStart.current = null;
     setDragging(false);
@@ -665,16 +810,18 @@ function TokenView({
     const walked = trail.current ? endTrail(trail.current, to, grid.grid) : [];
     trail.current = null;
     endTokenTrail(c.id);
+    const ctrl = !!(e.evt?.ctrlKey || e.evt?.metaKey);
+    if (companions.length && from && dropGroup(from, to, companions, ctrl)) return;
     // Ctrl ao soltar: vai direto para a casa, sem passar por nada nem somar (B-85). Caminho além do limite do servidor
     // também vai direto, em vez de ser recusado.
-    const direct = !!(e.evt?.ctrlKey || e.evt?.metaKey) || walked.length > LIMITS.movePath;
+    const direct = ctrl || walked.length > LIMITS.movePath;
     const snapped = centerOf(to);
     node.position(snapped);
     if (sameCell(from, to)) return endTokenDrag(c.id);
     // Quem segue fica na casa nova (encaixada) até o estado chegar com ele no lugar.
     if (from) {
       const o = centerOf(from);
-      useTokenDrag.setState({ id: c.id, dx: snapped.x - o.x, dy: snapped.y - o.y });
+      useTokenDrag.setState({ id: c.id, dx: snapped.x - o.x, dy: snapped.y - o.y, followers: NO_FOLLOWERS });
     }
     void onMove(to, direct ? undefined : walked).then((ok) => {
       if (!ok && from) node.position(centerOf(from));
@@ -733,17 +880,15 @@ function TokenView({
       onDragStart={(e) => {
         dragStart.current = tokenPos;
         trail.current = startTrail(tokenPos, c.size, grid.grid);
-        useTokenDrag.setState({ id: c.id, dx: 0, dy: 0 });
+        const { state, groupIds } = useApp.getState();
+        followers.current = state ? dragFollowers(c.id, groupIds, allCombatants(state)) : NO_FOLLOWERS;
+        eachToken(followers.current, (companion) => companion.pick());
+        useTokenDrag.setState({ id: c.id, dx: 0, dy: 0, followers: followers.current });
         useTokenTrail.setState({ id: c.id, cells: trail.current.cells, direct: e.evt.ctrlKey || e.evt.metaKey });
+        // Por último: quem está na mão fica por cima dos companheiros.
         e.target.moveToTop();
         setDragging(true);
-        // Pegou (B-29): o token sobe e ganha a sombra embaixo. Com *Reduzir efeitos*, fica como sempre. Pegou no
-        // meio de um deslize: o deslize para onde está.
-        pose.current.slideTime = -1;
-        if (!reduceFx) {
-          Object.assign(pose.current, { dragging: true, dropTime: -1, lastX: e.target.x() });
-          animatePose();
-        }
+        raise();
       }}
       onDragMove={(e) => {
         // Segundo dedo na tela (pinça, E23): é zoom, não arrastar o token. Volta para a casa de origem.
@@ -758,13 +903,17 @@ function TokenView({
         if (dragStart.current) {
           const p = e.target.position();
           followHand(p);
-          // Só avisa quem desenha se mudou de casa ou de tecla.
-          const cells = trail.current?.cells ?? [];
+          // Só avisa quem desenha se mudou de casa ou de tecla. Em grupo, o fio é a linha reta que o servidor soma.
           const direct = e.evt.ctrlKey || e.evt.metaKey;
           const drawn = useTokenTrail.getState();
+          const companions = followers.current;
+          const cells = companions.length ? straightTrail(drawn.cells, dragStart.current, cornerAt(p), grid.grid) : (trail.current?.cells ?? []);
           if (drawn.cells !== cells || drawn.direct !== direct) useTokenTrail.setState({ cells, direct });
           const o = centerOf(dragStart.current);
-          useTokenDrag.setState({ id: c.id, dx: p.x - o.x, dy: p.y - o.y });
+          const dx = p.x - o.x;
+          const dy = p.y - o.y;
+          if (companions.length) eachToken(companions, (companion) => companion.follow(dx, dy));
+          useTokenDrag.setState({ id: c.id, dx, dy, followers: companions });
           // Inclina de leve para o lado em que a mão vai (no máximo ~4,5°).
           const state = pose.current;
           if (state.dragging) {
@@ -812,9 +961,7 @@ function TokenView({
           sceneFunc={(kctx) => {
             // Pixels de tela por unidade do mapa (zoom do mapa × densidade da tela): a imagem sai nítida.
             const ctx = kctx._context;
-            const m = ctx.getTransform();
-            const img = tokenArt(art, Math.hypot(m.a, m.b));
-            ctx.drawImage(img.canvas, -img.extent, -img.extent, img.extent * 2, img.extent * 2);
+            drawArt(ctx, tokenArt(art, screenScale(ctx)));
           }}
           hitFunc={(kctx, shape) => {
             clip(kctx);
@@ -824,7 +971,7 @@ function TokenView({
       </Group>
 
       {(active || selected) && <TokenFx kind={fxKind} boss={boss} r={r} active={!!active} selected={selected} over />}
-      {grouped && <KShape listening={false} sceneFunc={(kctx) => drawGroupRing(kctx._context, fxKind, boss, r)} />}
+      {grouped && <KShape listening={false} sceneFunc={(kctx) => drawArt(kctx._context, groupRingArt(fxKind, boss, r, screenScale(kctx._context)))} />}
 
       {/* Dentro de efeito com dano (B-59): anel e selo; outro efeito remonta e pulsa de novo. */}
       {hazard && (

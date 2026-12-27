@@ -45,6 +45,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `map/BattleMap.tsx` | Palco Konva: visão (zoom e arraste no palco, ADR-21), ferramentas, tokens, camadas de saída do chão, sobreposições |
 | `map/heldSteps.ts`, `map/arrowSteps.ts`, `map/useTokenWalk.ts` | Andar com as setas (B-82, B-85): decide os passos (um por vez, no ritmo do deslize; duas setas juntas, na diagonal), a casa de cada seta e a ligação com o mapa |
 | `map/groupSelection.ts`, `map/lasso.ts` | Seleção múltipla (B-86): regras sem tela (quem entra, principal, quem o laço toca) e o gesto do laço, desenhado direto no Konva; o grupo é `groupIds` no `store.ts` |
+| `map/groupDrag.ts`, `map/tokenHandles.ts` | Arraste do grupo (B-86): quem anda junto, casas previstas e o fio em linha reta, sem tela; os companheiros são movidos direto nos nós do Konva, sem redesenhar o React por quadro (`followers` em `map/dragFollow.ts`) |
 | `map/groupActions.ts`, `map/GroupMenu.tsx`, `components/GroupActions.tsx` | Agir no grupo (B-86): regras sem tela (quem pode, ocultar ou revelar, condições), o menu do botão direito e as ações do painel; o que chama o servidor fica em `commands.ts`, para painel, menu, teclas e Ctrl+K |
 | `map/TokenTrail.tsx`, `map/trailArt.ts` | Rastro do arraste e plaquinha do contador (B-85); o cálculo do caminho está em `shared/src/moveTrail.ts` |
 | `map/ground/GroundLayer.tsx` | Liga o React ao renderizador: Workers, laço de animação (~30 fps), resolução dinâmica, quando redesenhar |

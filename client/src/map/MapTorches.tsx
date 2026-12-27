@@ -19,6 +19,7 @@ import { confirmAction } from "../confirm";
 import { useT, type MessageKey } from "../i18n";
 import { useApp } from "../store";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
+import { NO_FOLLOWERS } from "./groupDrag";
 import { addTorch, forgetSteps, moveTorch, undo, useMapUndo } from "./mapHistory";
 import { drawMapTorch } from "./mapTorchArt";
 import { loadIconCache, useIconCache, type IconImage } from "./iconCache";
@@ -109,7 +110,7 @@ function TorchShape({
         const stage = e.target.getStage();
         if (stage) stage.container().style.cursor = "";
       }}
-      onDragMove={(e) => useTokenDrag.setState({ id: t.id, dx: e.target.x() - at.x, dy: e.target.y() - at.y })}
+      onDragMove={(e) => useTokenDrag.setState({ id: t.id, dx: e.target.x() - at.x, dy: e.target.y() - at.y, followers: NO_FOLLOWERS })}
       onDragEnd={(e) => {
         const node = e.target;
         const col = (node.x() - grid.offsetX) / grid.cellPx;

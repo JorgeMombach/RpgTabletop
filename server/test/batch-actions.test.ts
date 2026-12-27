@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { geometryOf, LIMITS, shapesOverlap, type ActionResult, type Area, type GridKind, type Size } from "@rpg/shared";
+import { geometryOf, LIMITS, shapesOverlap, type ActionPayloads, type ActionResult, type Area, type GridKind, type Size } from "@rpg/shared";
 import { act, join, useServer, type Client } from "./helpers";
 
 /** Ações em lote (B-86, docs/design/selecao-multipla.md): conferem todos e só então aplicam. */
@@ -512,5 +512,36 @@ describe("group:move", () => {
     assert.deepEqual(posOf(wolves[1]), { col: 12, row: 3 });
     assert.equal(battle().effects.find((effect) => effect.id === aura)!.area.origin.col, 13);
     assert.deepEqual(hazards(), [find(thorin).name, find(wolves[0]).name].sort());
+  });
+
+  it("direct (Ctrl ao soltar): não soma o andado e o aviso vale só para a casa de chegada", async () => {
+    const { gm, ana, thorin, wolves, ids } = await party();
+    ok(await act(gm, "init:set", { id: thorin, value: 10 }));
+    ok(await act(gm, "combat:start", {}));
+    // Uma coluna de fogo no meio do caminho e outra onde o segundo lobo chega.
+    for (const origin of [
+      { col: 8, row: 2.5 },
+      { col: 12, row: 3.5 },
+    ])
+      ok(
+        await act(gm, "effect:add", {
+          name: "Muralha",
+          preset: "fire",
+          area: { kind: "cube", origin, angle: 0, feet: 5 },
+          damage: { dice: "1d6", type: "" },
+        }),
+      );
+    ok(await act(ana, "group:move", { leaderId: thorin, ids, pos: { col: 12, row: 2 }, direct: true }));
+    assert.deepEqual(posOf(wolves[1]), { col: 12, row: 3 });
+    assert.equal(find(thorin).walked, undefined);
+    assert.deepEqual(hazards(), [find(wolves[1]).name]);
+  });
+
+  it("direct que não é sim ou não: recusa e ninguém anda", async () => {
+    const { gm, thorin, ids } = await party();
+    const before = state();
+    const payload = { leaderId: thorin, ids, pos: { col: 5, row: 5 }, direct: "sim" };
+    errorOf(await act(gm, "group:move", payload as unknown as ActionPayloads["group:move"]));
+    assert.equal(state(), before);
   });
 });

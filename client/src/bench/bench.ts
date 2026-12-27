@@ -10,7 +10,7 @@ import { world } from "./world";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
-import { useApp } from "../store";
+import { addGroup, select, useApp } from "../store";
 import { setSkyDraft } from "../map/skyDraft";
 import { useGroundOutputs } from "../map/ground/groundOutputs";
 import { act } from "../actions";
@@ -40,6 +40,8 @@ export type ScenarioId =
   | "propGhost"
   | "tokenDrag"
   | "torchTokenDrag"
+  | "groupDrag"
+  | "torchGroupDrag"
   | "tokenSlide"
   | "attacks"
   | "heals"
@@ -365,6 +367,57 @@ async function dragTokenThereAndBack(tokenId: string, cells: ReturnType<typeof t
   await dragToken(tokenId, cells.away, cells.home);
 }
 
+/** Casas dos 8 do grupo em volta da de partida (o primeiro é o que a mão pega). */
+const BENCH_GROUP: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [-1, 0],
+  [0, -1],
+  [-1, -1],
+  [0, 1],
+  [-1, 1],
+  [0, 2],
+  [-1, 2],
+];
+
+/**
+ * Arraste do grupo (B-86): 8 mobs escolhidos, no mesmo trajeto do `tokenDrag`; depois com 2 de tocha acesa. Tira os
+ * tokens e a seleção no fim, mesmo com erro.
+ */
+async function groupDragScenarios(wanted: (id: ScenarioId) => boolean, scenarios: Partial<Record<ScenarioId, ScenarioResult>>) {
+  const cells = tokenCells();
+  const ids: string[] = [];
+  try {
+    for (const [col, row] of BENCH_GROUP) {
+      const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+      const id = added.ok ? added.ids?.[0] : undefined;
+      if (!id) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+      ids.push(id);
+      const moved = await act("token:move", { id, pos: { col: cells.home.col + col, row: cells.home.row + row } });
+      if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+    }
+    const [leaderId] = ids;
+    select(leaderId);
+    addGroup(ids);
+    await settle();
+    if (wanted("groupDrag")) {
+      scenarios.groupDrag = await measure(() => dragTokenThereAndBack(leaderId, cells), 0);
+      await settle();
+    }
+    if (wanted("torchGroupDrag")) {
+      for (const id of [leaderId, ids[ids.length - 1]]) {
+        const lit = await act("torch:set", { id, lit: true });
+        if (!lit.ok) throw new Error(`Acender a tocha do token: ${lit.error}`);
+      }
+      await settle();
+      scenarios.torchGroupDrag = await measure(() => dragTokenThereAndBack(leaderId, cells), 0);
+      await settle();
+    }
+  } finally {
+    select(null);
+    for (const id of ids) await act("mob:remove", { id });
+  }
+}
+
 /** O token muda de casa sem arraste, como chega de outro jogador: desliza e pousa (B-29). Quatro vezes. */
 async function slideToken(tokenId: string, cells: ReturnType<typeof tokenCells>) {
   for (const pos of cells.slides) {
@@ -656,6 +709,12 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       } finally {
         await act("mob:remove", { id: tokenId });
       }
+    }
+    if (wanted("groupDrag") || wanted("torchGroupDrag")) {
+      fitMap();
+      await settle();
+      await groupDragScenarios(wanted, scenarios);
+      await settle();
     }
     // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos; e as curas (B-67)
     if (wanted("attacks") || wanted("heals")) {

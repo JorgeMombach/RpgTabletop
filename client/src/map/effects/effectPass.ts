@@ -59,7 +59,7 @@ export class EffectPass {
   private readonly boxBuffer: WebGLBuffer;
   private noise: WebGLTexture | null = null;
   private entries = new Map<string, Entry>();
-  private follow: { id: string | null; x: number; y: number } = { id: null, x: 0, y: 0 };
+  private follow: { id: string | null; x: number; y: number; followers: readonly string[] } = { id: null, x: 0, y: 0, followers: [] };
   /** Efeito arrastado pela alça (B-60): o id dele e quanto andou (casas). */
   private dragged: { id: string | null; x: number; y: number } = { id: null, x: 0, y: 0 };
   private changes = 0;
@@ -121,8 +121,8 @@ export class EffectPass {
   }
 
   /** Arrasto do token `id` (casas): os efeitos que o acompanham andam junto, sem refazer a máscara. */
-  setFollow(id: string | null, dx: number, dy: number) {
-    this.follow = { id, x: dx, y: dy };
+  setFollow(id: string | null, dx: number, dy: number, followers: readonly string[]) {
+    this.follow = { id, x: dx, y: dy, followers };
     this.changes++;
   }
 
@@ -217,7 +217,9 @@ export class EffectPass {
 
   private offsetOf(entry: Entry): { x: number; y: number } {
     if (entry.effect.id === this.dragged.id) return { x: this.dragged.x, y: this.dragged.y };
-    return entry.effect.followId && entry.effect.followId === this.follow.id ? { x: this.follow.x, y: this.follow.y } : { x: 0, y: 0 };
+    const followId = entry.effect.followId;
+    const moving = !!followId && (followId === this.follow.id || this.follow.followers.includes(followId));
+    return moving ? { x: this.follow.x, y: this.follow.y } : { x: 0, y: 0 };
   }
 
   /** A máscara da forma: os triângulos numa textura da caixa com folga, com níveis menores. */

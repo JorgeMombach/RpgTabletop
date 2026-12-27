@@ -1,6 +1,6 @@
 # Seleção múltipla de tokens
 
-Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; em andamento, fases 1 a 3 feitas.**
+Desenho do B-86, para a 2.24 (branch `feat/ajustes-2.24`). **Status: aprovado pelo dono em 2026-12-27; em andamento, fases 1 a 4 feitas.**
 
 ## Por quê
 

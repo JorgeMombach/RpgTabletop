@@ -329,9 +329,10 @@ export interface ActionPayloads {
   /**
    * Ações em lote (B-86, docs/design/selecao-multipla.md): conferem todos os `ids` e só então aplicam (tudo ou nada).
    * `group:move`: o líder (um dos `ids`) vai para `pos` e os outros mantêm a formação; quem não cabe vai para a casa
-   * livre mais perto. `pos: null` tira todos do mapa. Permissão, pausa e vez como em `token:move`.
+   * livre mais perto. `pos: null` tira todos do mapa. Permissão, pausa e vez como em `token:move`. Cada um soma o
+   * andado em linha reta; com `direct` (Ctrl ao soltar), não soma, e o aviso vale só para a casa de chegada.
    */
-  "group:move": { leaderId: string; ids: string[]; pos: GridPos | null };
+  "group:move": { leaderId: string; ids: string[]; pos: GridPos | null; direct?: boolean };
   /** Soma o mesmo valor à vida de todos (negativo = dano), como `hp:change`. */
   "group:hp": { ids: string[]; delta: number };
   /** Desfaz de uma vez o último `group:hp` de todos; recusa inteiro se a vida de algum mudou depois. */

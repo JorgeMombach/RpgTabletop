@@ -118,6 +118,7 @@ import type { WeatherInput } from "./weather/weatherPass";
 import { fogLit, fogViewers, type FogRows, type FogScene } from "./ground/fogGeometry";
 import type { FogInput } from "./ground/fogPass";
 import { useTokenDrag } from "./dragFollow";
+import { NO_FOLLOWERS } from "./groupDrag";
 import { lightSources, type Dragging } from "./ground/lightSources";
 import { GM_FLOOR, litClock, sceneLightAt } from "./ground/sceneLight";
 import type { LightingInput } from "./ground/lightPass";
@@ -141,7 +142,7 @@ const PAN_MARGIN = 0.2;
 /** Afastando no gesto, a visão vai para o React a cada vez que a escala cai isso (2 passos; cabe na folga de 1,4× do chão). */
 const ZOOM_OUT_SYNC = 1.25;
 /** Nenhuma peça que dá luz sendo arrastada (o mesmo objeto sempre: não redesenha à toa). */
-const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0 };
+const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0, followers: NO_FOLLOWERS };
 import { useSmallScreen } from "../layout";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
 import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
@@ -2234,7 +2235,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     .join("|");
   // Só o arrasto de uma peça que dá luz (tocha ou token com tocha) muda a luz: arrastar outro token não redesenha o mapa.
   const lightIds = groundLit ? new Set([...state.battle.torches.map((torch) => torch.id), ...tokens.filter((c) => c.torch).map((c) => c.id)]) : null;
-  const dragging = useTokenDrag((drag) => (drag.id !== null && lightIds?.has(drag.id) ? drag : NO_DRAG));
+  const dragging = useTokenDrag((drag) =>
+    drag.id !== null && lightIds && (lightIds.has(drag.id) || drag.followers.some((id) => lightIds.has(id))) ? drag : NO_DRAG,
+  );
   const blockers = useMemo(() => lightBlockers(state.battle.walls), [state.battle.walls]);
   // casas de telhado que tapam a visão: seguram também a luz (os objetos só seguram a visão)
   const roofVolumes = useMemo(() => sightVolumes(state.battle.houses, []), [state.battle.houses]);

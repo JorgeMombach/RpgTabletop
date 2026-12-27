@@ -40,7 +40,7 @@ import { IS_PHONE } from "../../phone";
 import { recordGroundPaint } from "../frameStats";
 import { loadPropDetails } from "../props/propDetails";
 import { usePropDrag } from "../props/propDrag";
-import { useEffectDrag, useTokenDrag } from "../dragFollow";
+import { isDragged, useEffectDrag, useTokenDrag } from "../dragFollow";
 import { useSkyDraft } from "../skyDraft";
 import { useIconWarmup } from "../iconWarmup";
 import { AHEAD_DELAY_MS, GESTURE_STRIPS, PREPARE_LIMIT_MS, SETTLED_STRIPS } from "./paintStrips";
@@ -590,7 +590,7 @@ export const GroundLayer = memo(function GroundLayer({
     if (!renderer) return;
     const shifted = tokenDrag.id
       ? tokenCasters.map((caster) =>
-          caster.id === tokenDrag.id ? { ...caster, x: caster.x + tokenDrag.dx / grid.cellPx, y: caster.y + tokenDrag.dy / grid.cellPx } : caster,
+          isDragged(tokenDrag, caster.id) ? { ...caster, x: caster.x + tokenDrag.dx / grid.cellPx, y: caster.y + tokenDrag.dy / grid.cellPx } : caster,
         )
       : tokenCasters;
     renderer.setTokenCasters(shifted);
@@ -895,7 +895,7 @@ export const GroundLayer = memo(function GroundLayer({
   // Efeito que acompanha um token: anda junto no arrasto (em casas).
   useEffect(() => {
     if (!renderer) return;
-    renderer.setEffectFollow(tokenDrag.id, tokenDrag.dx / grid.cellPx, tokenDrag.dy / grid.cellPx);
+    renderer.setEffectFollow(tokenDrag.id, tokenDrag.dx / grid.cellPx, tokenDrag.dy / grid.cellPx, tokenDrag.followers);
   }, [renderer, tokenDrag, grid.cellPx]);
 
   // Efeito arrastado pela alça (B-60): o mesmo caminho, sem refazer a máscara.
