@@ -470,11 +470,23 @@ function TokenView({
   function slide(from: { x: number; y: number }, to: { x: number; y: number }) {
     const node = groupRef.current;
     const cells = Math.hypot(to.x - from.x, to.y - from.y) / grid.cellPx;
-    if (!node || cells < 0.05) return;
+    if (!node) return;
+    if (cells < 0.05) return stopSlide();
     Object.assign(pose.current, { slideTime: 0, slideDuration: slideDuration(cells), slideFrom: from, slideTo: to, dropTime: -1, sinceLanding: -1 });
     node.position(from);
     holdFollowers(from.x - to.x, from.y - to.y);
     animatePose();
+  }
+
+  /**
+   * O token já está onde tem que ficar: um deslize ainda aberto levaria para a casa por onde ele só passou. Acontece com
+   * a aba em segundo plano, onde a animação não anda: ele vai e volta antes do primeiro quadro (B-97).
+   */
+  function stopSlide() {
+    const state = pose.current;
+    if (state.slideTime < 0) return;
+    Object.assign(state, { slideTime: -1, dropFrom: state.lift, dropTime: 0 });
+    endTokenDrag(c.id);
   }
 
   /** Pegou (B-29): o token sobe e ganha a sombra embaixo. Com *Reduzir efeitos*, fica como sempre. */

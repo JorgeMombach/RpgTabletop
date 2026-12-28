@@ -376,6 +376,7 @@ export const es: Partial<Messages> = {
   "aim.targets": "{n} objetivos",
   "aim.tap": "Toca a quien quieras atacar.",
   "aim.clear": "Quitar objetivos",
+  "aim.markedArea": "Quienes están en el área marcada son objetivos del daño: {n}.",
   "log.hit": "Acertó",
   "log.miss": "Falló",
   "log.markTip": "Marcar el resultado de este ataque (el objetivo muestra el golpe). Haz clic de nuevo para desmarcar.",

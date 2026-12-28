@@ -94,6 +94,8 @@ Antes dava para mirar uma área, mas a linha do log ficava sem alvos, então nã
 
 **Na construção (2026-12-27):** passou de 30, os que sobram ficam de fora e só o mestre é avisado. Com mais de 8 alvos, o log mostra 8 e abre o resto num botão, e no mapa cada token só acende, sem tremer.
 
+**Área só marcada (2026-12-28, B-97):** o QA marcou a área, rolou o dano e não viu alvo nenhum, porque só a área fixada **e** mirada listava. O dono decidiu que a área marcada com a ferramenta *Área* também lista, sem outro passo. Vale a de quem rola, só no dano, e soma com a mira. O painel *Dados* avisa e conta só quem a pessoa vê; quem monta a lista é o servidor, que inclui os escondidos sem contar ao jogador.
+
 ## Decisões do dono (2026-12-27)
 
 1. Escolher com **Ctrl + clique** e **Ctrl + arrastar**.

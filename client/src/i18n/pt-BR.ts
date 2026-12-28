@@ -376,6 +376,7 @@ export const ptBR = {
   "aim.targets": "{n} alvos",
   "aim.tap": "Toque em quem você quer atacar.",
   "aim.clear": "Limpar a mira",
+  "aim.markedArea": "Quem está na área marcada vira alvo do dano: {n}.",
   "log.hit": "Acertou",
   "log.miss": "Errou",
   "log.markTip": "Marcar o resultado deste ataque (o alvo mostra o golpe). Clique de novo para desmarcar.",

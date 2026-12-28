@@ -45,7 +45,7 @@ import { attacksOf } from "../weapons";
 import { LiveRollLog } from "./RollLog";
 import { goToLog } from "../logSight";
 import { ChatBar } from "./ChatBar";
-import { AimButton } from "./AimButton";
+import { AimButton, MarkedAreaHint } from "./AimButton";
 import { aimFields, healAimFields } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
 
@@ -449,6 +449,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             </ActionIcon>
           </Tooltip>
         </Group>
+        <MarkedAreaHint />
         <Tooltip label={t("dice.critTip")}>
           <Checkbox
             checked={crit}

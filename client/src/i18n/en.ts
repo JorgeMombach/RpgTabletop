@@ -372,6 +372,7 @@ export const en: Partial<Messages> = {
   "aim.targets": "{n} targets",
   "aim.tap": "Tap whoever you want to attack.",
   "aim.clear": "Clear targets",
+  "aim.markedArea": "Everyone in the marked area becomes a target of the damage: {n}.",
   "log.hit": "Hit",
   "log.miss": "Miss",
   "log.markTip": "Mark this attack's result (the target shows the blow). Click again to unmark.",

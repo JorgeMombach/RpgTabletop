@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LIMITS, type ActionResult, type Area } from "@rpg/shared";
+import { LIMITS, type ActionPayloads, type ActionResult, type Area } from "@rpg/shared";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // B-87: dano em área pelo log. Um `roll:apply` resolve vários alvos (inteiro, metade ou nada), tudo ou nada.
@@ -250,6 +250,57 @@ describe("dano em área: a área mirada vira lista de alvos (B-87, fase 2)", () 
     assert.ok(!(await arrived).log.some((entry) => entry.id === notice?.id));
     idsOf(await act(gm, "roll:apply", { logId, targetIds, share: "half" }));
     assert.equal(entryOf(logId).applied?.length, LIMITS.areaTargets);
+  });
+
+  it("área só marcada, sem fixar: o dano lista quem está dentro, com o efeito saindo de quem rolou (B-97)", async () => {
+    const { gm, thorin, goblins } = await fireball();
+    const fx = { element: "fogo", form: "projetil" } as const;
+    const [logId] = idsOf(await act(gm, "dice:roll", { expr: "8d6", kind: "damage", asId: goblins[2], targetArea: sphere(6, 6), fx }));
+    const entry = entryOf(logId);
+    assert.deepEqual(new Set(entry.targetIds), new Set([thorin, goblins[0], goblins[1]]));
+    assert.equal(entry.targetEffectId, undefined);
+    assert.equal(entry.byId, goblins[2]);
+    assert.deepEqual(entry.fx, fx);
+    idsOf(await act(gm, "roll:apply", { logId, targetIds: entry.targetIds!, share: "half" }));
+  });
+
+  it("área marcada: soma com a mira e a área fixada sem repetir; vazia não lista; inválida recusa; fora do dano é ignorada", async () => {
+    const { gm, goblins, fire } = await fireball();
+    const roll = async (payload: Partial<ActionPayloads["dice:roll"]>) => {
+      const [logId] = idsOf(await act(gm, "dice:roll", { expr: "1d6", kind: "damage", ...payload }));
+      return entryOf(logId).targetIds;
+    };
+    assert.equal((await roll({ targetIds: [goblins[0]], targetEffectId: fire, targetArea: sphere(15, 6) }))?.length, 4);
+    assert.equal(await roll({ targetArea: sphere(40, 40) }), undefined);
+    assert.equal(await roll({ kind: "attack", targetArea: sphere(6, 6) }), undefined);
+    assert.equal(await roll({ kind: "heal", targetArea: sphere(6, 6) }), undefined);
+    assert.match(errorOf(await act(gm, "dice:roll", { expr: "1d6", kind: "damage", targetArea: { ...sphere(6, 6), feet: -5 } })), /Área inválida/);
+  });
+
+  it("área marcada pelo jogador: ele não recebe o mob escondido que está dentro", async () => {
+    const { gm, ana, goblins } = await fireball();
+    await act(gm, "combatant:setHidden", { id: goblins[1], hidden: true });
+    const arrived = stateWhere(ana, (state) => state.log.some((entry) => entry.kind === "damage"));
+    const [logId] = idsOf(await act(ana, "dice:roll", { expr: "8d6", kind: "damage", targetArea: sphere(6, 6) }));
+    assert.ok(entryOf(logId).targetIds?.includes(goblins[1]));
+    const seenIds = (await arrived).log.find((entry) => entry.id === logId)?.targetIds;
+    assert.ok(seenIds?.includes(goblins[0]));
+    assert.ok(!seenIds?.includes(goblins[1]));
+  });
+
+  it("área marcada só com um mob escondido: para o jogador, a linha é igual à da área vazia (B-97)", async () => {
+    const { gm, ana, thorin, goblins } = await fireball();
+    await act(gm, "combatant:setHidden", { id: goblins[2], hidden: true });
+    const fx = { element: "fogo", form: "projetil" } as const;
+    const seenLine = async (targetArea: Area) => {
+      const lines = game().log.filter((entry) => entry.kind === "damage").length;
+      const arrived = stateWhere(ana, (state) => state.log.filter((entry) => entry.kind === "damage").length > lines);
+      const [logId] = idsOf(await act(ana, "dice:roll", { expr: "1d6", kind: "damage", asId: thorin, targetArea, fx }));
+      const line = (await arrived).log.find((entry) => entry.id === logId);
+      assert.ok(line);
+      return Object.keys(line).sort();
+    };
+    assert.deepEqual(await seenLine(sphere(15, 6)), await seenLine(sphere(40, 40)));
   });
 
   it("token a token, a mira continua em 8", async () => {

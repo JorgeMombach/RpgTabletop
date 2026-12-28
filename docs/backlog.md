@@ -137,18 +137,19 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/types.ts` (`TableRules`), `server/src/actions/turn.ts`, `client/src/components/TurnControls.tsx`, `Settings.tsx`.
 - **Notas:** 2026-12-27: feito, visual aprovado pelo dono. `turn:seconds` guarda `turnSeconds` (vai no arquivo); `syncTurnClock` (`server/src/turnClock.ts`) acerta o relógio antes de cada envio e o client recebe `battle.turnClock` com o que falta, campo que o mapa e os painéis ignoram para não redesenhar. Tela e toque em `client/src/components/TurnClock.tsx`. Aliado sem dono não tem relógio; *Voltar turno* começa outro. Não ouvido de verdade (só conferido que o toque dispara) nem visto em inglês e espanhol.
 
-### B-97 — Correções do QA da 2.24 (P) · ideia (o dono decide o que entra)
+### B-97 — Correções do QA da 2.24 (P) · feito, na branch `feat/ajustes-2.24` (2026-12-28)
 - **Por quê:** o QA de 2026-12-28 jogou as novidades da 2.24 e achou 4 bugs, sem travar nem vazar segredo. Relatório: [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).
 - **Bugs:**
-  - [ ] Token no lugar errado para quem estava com a aba em segundo plano (desde a 2.18).
-  - [ ] Mirar com a ferramenta *Área* ligada leva a área até o alvo.
-  - [ ] Tempo por turno avisa que ajustou um valor que não ajustou (e os outros campos com unidade).
-  - [ ] *Encerrar o combate?* mostra efeito sem nome.
-- **Para decidir:** a área só marcada (sem fixar) também listar quem está dentro ao rolar o dano; a numeração que entrega o inimigo oculto; os outros fluxos e melhorias do relatório.
+  - [x] Token no lugar errado para quem estava com a aba em segundo plano (desde a 2.18).
+  - [x] Mirar com a ferramenta *Área* ligada leva a área até o alvo.
+  - [x] Tempo por turno avisa que ajustou um valor que não ajustou (e os outros campos com unidade).
+  - [x] *Encerrar o combate?* mostra efeito sem nome.
+- **Decidido pelo dono (2026-12-28):** a área só marcada, sem fixar, também lista quem está dentro ao rolar o dano.
+- **Para decidir:** a numeração que entrega o inimigo oculto; os outros fluxos e melhorias do relatório.
 - **Pronto quando:** os bugs escolhidos têm teste ou conferência em tela, com antes e depois.
 - **Testes:** o que der em `server/test/` (código puro do client); em tela, os passos do relatório.
 - **Onde mexer:** `client/src/map/Token.tsx` (`slide`), `client/src/map/BattleMap.tsx`, `client/src/integerFields.ts`, `client/src/commands.ts` (`stillActive`), `client/src/aim.ts`.
-- **Notas:** —
+- **Notas:** token: `stopSlide` em `Token.tsx` cancela o deslize que ficou aberto quando ele já está na casa certa (sem teste automático: vive no componente; conferido com a aba em segundo plano, 3 de 3). Mira: com *Mirar* ligado, o clique num token não chega à ferramenta *Área*; no chão, a área ainda muda de lugar. Campos: `fieldNumber` (`integerInput.ts`). Área marcada: `markedArea` no store do client e `targetArea` em `dice:roll`; o servidor lista (`withAreaTargets`). A linha leva quem rolou sempre que há área marcada, mesmo vazia: se dependesse de haver alguém dentro, entregaria ao jogador um escondido (há teste).
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

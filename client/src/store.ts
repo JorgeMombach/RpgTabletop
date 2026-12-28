@@ -171,6 +171,8 @@ export interface AppStore extends DicePrefs {
   /** Área do mapa na mira (B-30, ataque em área): o clarão cobre a forma dela. */
   aimEffectId: string | null;
   aiming: boolean;
+  /** Área que esta pessoa marcou com a ferramenta Área, ainda não fixada: o dano rolado lista quem está dentro (B-97). */
+  markedArea: Area | null;
   /** Nome usado antes de "Sair", para preencher a tela de entrada. */
   lastName: string;
   tool: MapTool;
@@ -340,6 +342,7 @@ export const useApp = create<AppStore>(() => ({
   aimIds: [],
   aimEffectId: null,
   aiming: false,
+  markedArea: null,
   lastName: "",
   tool: "move",
   calibRect: null,

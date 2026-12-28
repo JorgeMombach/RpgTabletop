@@ -479,7 +479,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   }, [view.x, view.y]);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [myRuler, setMyRuler] = useState<Ruler | null>(null);
-  const [myArea, setMyArea] = useState<Area | null>(null);
+  const myArea = useApp((s) => s.markedArea);
   const [fixing, setFixing] = useState(false);
   const calibStart = useRef<Point | null>(null);
   // Pinça com dois dedos (E23): distância e centro do último quadro, em pixels da tela.
@@ -1849,7 +1849,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!next && !prev) return;
     if (next && prev && JSON.stringify(next) === JSON.stringify(prev)) return;
     areaRef.current = next;
-    setMyArea(next);
+    useApp.setState({ markedArea: next });
     socket.emit("area:update", next);
   }
 
@@ -1861,6 +1861,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     // a peça que ia ser posta some ao trocar de ferramenta (volta ao passar o mouse de novo)
     usePlaceAim.setState({ at: null });
   }, [tool]);
+
+  // O mapa saiu da tela (saiu da mesa, trocou de layout): a área sai junto, para o dano não usar uma que não se vê.
+  useEffect(() => () => useApp.setState({ markedArea: null }), []);
 
   /** Q/E e Shift + roda (ferramenta Área): giram a prévia e a área posta, de 15 em 15°. */
   function turnArea(steps: number) {
@@ -2097,6 +2100,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       calibStart.current = p;
       useApp.setState({ calibRect: { x: p.x, y: p.y, width: 0, height: 0 } });
     } else if (tool === "area") {
+      // com a mira ligada, o clique num token só mira: a área já posta fica onde está
+      if (useApp.getState().aiming && e.target.findAncestor(".token", true)) return;
       areaDragging.current = true;
       // põe o que a prévia mostrava: do token escolhido para o mouse, ou no mouse com o ângulo do Q/E
       updateArea(aimedArea(areaKind, areaFeet, p, useAreaAim.getState().angle, aimCaster(selectedId, state), grid, e.evt.shiftKey));

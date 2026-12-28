@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { integerInput } from "../../client/src/integerInput";
+import { fieldNumber, integerInput } from "../../client/src/integerInput";
 
 /** Digita tecla por tecla ("⌫" apaga) e devolve o que o campo mostra. */
 function typed(keys: string): string {
@@ -31,5 +31,15 @@ describe("vírgula em campo de número inteiro (B-84)", () => {
   it("colar fica com a parte inteira", () => {
     assert.deepEqual(integerInput("", "insertFromPaste", "12,75"), { fraction: ",75", block: true, insert: "12" });
     assert.deepEqual(integerInput("", "insertFromPaste", "12"), { fraction: "", block: false });
+  });
+});
+
+describe("campo com unidade (B-97)", () => {
+  it("lê o número sem a unidade, para não avisar de um ajuste que não houve", () => {
+    assert.equal(fieldNumber("45 s"), 45);
+    assert.equal(fieldNumber("-10 ft"), -10);
+    assert.equal(fieldNumber("45"), 45);
+    assert.notEqual(fieldNumber("9999 s"), fieldNumber("600 s"));
+    assert.ok(Number.isNaN(fieldNumber(" s")));
   });
 });

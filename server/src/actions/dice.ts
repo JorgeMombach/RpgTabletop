@@ -8,6 +8,7 @@ import {
   isAttackForm,
   type ActionPayloads,
   type Ability,
+  type Area,
   type AttackFx,
   type Combatant,
   type LogEntry,
@@ -22,7 +23,7 @@ import { allCombatants, byId, currentGroup } from "../combat";
 import { roll } from "../dice";
 import { noteNatural } from "../moments";
 import type { ServerPlayer, Store } from "../store";
-import { fail, requireString, fillMessage, type ErrorParams } from "../validate";
+import { fail, requireString, fillMessage, validArea, type ErrorParams } from "../validate";
 import { seenByPlayers } from "../view";
 import { changeHp, editable, requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
@@ -203,12 +204,18 @@ function outOfTurn(store: Store, player: ServerPlayer, answers: boolean): LogPar
  * Alvos de um ataque ou dano (B-30), conferidos antes de rolar: combatentes da cena, sem repetir, até o limite;
  * a área precisa existir. Sem alvo, a rolagem fica como sempre (sem efeito no mapa, e o `fx` é ignorado).
  */
-function attackTargets(store: Store, payload: ActionPayloads["dice:roll"], kind: RollKind | undefined): Pick<LogEntry, "targetIds" | "targetEffectId" | "fx"> {
+function attackTargets(
+  store: Store,
+  payload: ActionPayloads["dice:roll"],
+  kind: RollKind | undefined,
+): Pick<LogEntry, "targetIds" | "targetEffectId" | "fx"> & { area?: Area } {
   const rawIds = payload?.targetIds;
   const rawEffect = payload?.targetEffectId;
   const hasIds = rawIds !== undefined && rawIds !== null && !(Array.isArray(rawIds) && rawIds.length === 0);
   const hasEffect = rawEffect !== undefined && rawEffect !== null;
-  if (!hasIds && !hasEffect) return {};
+  const rawArea = payload?.targetArea;
+  const area = kind === "damage" && rawArea !== undefined && rawArea !== null ? (validArea(rawArea) ?? fail("Área inválida.")) : undefined;
+  if (!hasIds && !hasEffect && !area) return {};
   if (!kind) fail("Alvo só em ataque, dano ou cura.");
   let targetIds: string[] | undefined;
   if (hasIds) {
@@ -232,20 +239,26 @@ function attackTargets(store: Store, payload: ActionPayloads["dice:roll"], kind:
     if (!isAttackElement(element) || !isAttackForm(form)) fail("Efeito do ataque inválido.");
     fx = { element, form };
   }
-  return { ...(targetIds && { targetIds }), ...(targetEffectId && { targetEffectId }), ...(fx && { fx }) };
+  return { ...(targetIds && { targetIds }), ...(targetEffectId && { targetEffectId }), ...(area && { area }), ...(fx && { fx }) };
 }
 
 /**
- * Dano mirando uma área (B-87): a lista de alvos com todos os que estão dentro dela, aliados e escondidos também (o
- * jogador só recebe os que vê, `view.ts`), depois dos que já estavam na mira. O app só lista quem está lá: quem não
- * deve levar recebe *Nada* (ADR-06). `left` = quantos passaram de `LIMITS.areaTargets` e ficaram de fora.
+ * Dano mirando uma área, fixada (B-87) ou só marcada (`marked`, B-97): a lista de alvos com todos os que estão dentro
+ * dela, aliados e escondidos também (o jogador só recebe os que vê, `view.ts`), depois dos que já estavam na mira. O app
+ * só lista quem está lá: quem não deve levar recebe *Nada* (ADR-06). `left` = quantos passaram de `LIMITS.areaTargets`
+ * e ficaram de fora.
  */
-function withAreaTargets(store: Store, targets: Pick<LogEntry, "targetIds" | "targetEffectId">): { targetIds?: string[]; left: number } {
+function withAreaTargets(
+  store: Store,
+  targets: Pick<LogEntry, "targetIds" | "targetEffectId">,
+  marked: Area | undefined,
+): { targetIds?: string[]; left: number } {
   const { effects, map } = store.game.battle;
   const aimed = targets.targetIds ?? [];
-  const area = effects.find((effect) => effect.id === targets.targetEffectId && effect.active);
-  if (!area) return { targetIds: targets.targetIds, left: 0 };
-  const inside = allCombatants(store).filter((combatant) => !aimed.includes(combatant.id) && combatantInEffect(area, combatant, map));
+  const fixed = effects.find((effect) => effect.id === targets.targetEffectId && effect.active);
+  const areas = [...(fixed ? [fixed] : []), ...(marked ? [{ area: marked }] : [])];
+  if (areas.length === 0) return { targetIds: targets.targetIds, left: 0 };
+  const inside = allCombatants(store).filter((combatant) => !aimed.includes(combatant.id) && areas.some((area) => combatantInEffect(area, combatant, map)));
   const found = [...aimed, ...inside.map((combatant) => combatant.id)];
   const targetIds = found.slice(0, LIMITS.areaTargets);
   return { ...(targetIds.length > 0 && { targetIds }), left: found.length - targetIds.length };
@@ -344,7 +357,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   }
   const result = roll(payload?.expr, mode);
   // Alvos (B-30): conferidos junto com a expressão, antes de mexer em qualquer coisa.
-  const targets = attackTargets(store, payload, kind);
+  const { area: markedArea, ...targets } = attackTargets(store, payload, kind);
   // Só depois de validar a expressão: rolagem inválida não gasta o pedido do mestre.
   const context = outOfTurn(store, player, !kind && payload?.death !== true);
   const kindLabel = kind === "attack" ? "Ataque" : kind === "damage" ? (crit ? "Dano (crítico)" : "Dano") : kind === "heal" ? "Cura" : undefined;
@@ -364,7 +377,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   const blind = !gm && payload.secret === true;
   // Só quem foi mirado um a um: estar na área não diz que o ataque de antes acertou.
   if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
-  const { targetIds, left } = kind === "damage" ? withAreaTargets(store, targets) : { targetIds: targets.targetIds, left: 0 };
+  const { targetIds, left } = kind === "damage" ? withAreaTargets(store, targets, markedArea) : { targetIds: targets.targetIds, left: 0 };
   const logId = logRoll(store, player, result, {
     hidden: gm && payload.hidden === true,
     secret: blind || undefined,
@@ -374,7 +387,8 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
     kind,
     crit,
     color,
-    ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }),
+    // Com área marcada, sempre: se dependesse de haver alguém dentro, a linha entregaria ao jogador um mob escondido nela.
+    ...(by && (targets.targetIds || targets.targetEffectId || markedArea) && { byId: by.id }),
     ...targets,
     targetIds,
   });

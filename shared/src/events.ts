@@ -301,6 +301,8 @@ export interface ActionPayloads {
     name?: string;
     /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque, dano ou cura. */ targetIds?: string[];
     targetEffectId?: string;
+    /** Área só marcada no mapa, sem ser um efeito fixado (B-97): no dano, quem está dentro vira alvo. Ignorada no resto. */
+    targetArea?: Area;
     fx?: AttackFx;
   };
   /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */

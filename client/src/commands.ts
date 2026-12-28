@@ -7,6 +7,7 @@ import { tourSignal } from "./tour/runTrail";
 import { placeFor } from "./map/geometry";
 import { gmActionBlock, groupConditionState, groupMembers, idsWithoutCondition, shouldHideGroup, type GroupBlock } from "./map/groupActions";
 import { t } from "./i18n";
+import { effectLabel } from "./labels";
 import { toast } from "./notify";
 import { unselect, useApp } from "./store";
 
@@ -141,7 +142,7 @@ function stillActive(state: ClientState): string[] {
   const all = allCombatants(state);
   const list = (names: string[]) => (names.length > ACTIVE_SHOWN ? `${names.slice(0, ACTIVE_SHOWN).join(", ")}…` : names.join(", "));
   const conditions = all.filter((c) => c.conditions.length > 0).map((c) => `${c.name} (${c.conditions.map(fmtCondition).join(", ")})`);
-  const effects = state.battle.effects.map((effect) => effect.name);
+  const effects = state.battle.effects.map(effectLabel);
   const summons = all.filter((c) => c.summonerId).map((c) => c.name);
   return [
     ...(conditions.length ? [t("init.endConditions", { list: list(conditions) })] : []),

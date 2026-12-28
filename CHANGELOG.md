@@ -13,7 +13,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Tirar do mapa* na busca Ctrl+K, para um token ou para o grupo; a lista de atalhos (**?**) mostra como escolher vários.
 - Mover o grupo junto: arrastar alguém do grupo leva todos, mantendo a formação, com tocha, aura, sombra e efeito fixo; o fio e o contador são de quem está na mão, em linha reta, e **Ctrl** ao soltar vai direto. Quem não cabe no lugar vai para a casa livre mais perto, e arrastar um token de fora move só ele.
 - Dano em área pelo log: em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*, e *Todos os que faltam* de uma vez. A cura com vários alvos ganhou *Aplicar em todos*. A mesa decide quem passou no teste.
-- Dano mirando uma área: todos os que estão dentro dela viram alvos no log, aliados também, até 30. Acima disso, o mestre recebe um aviso de quantos ficaram de fora. A linha mostra 8 alvos e abre o resto em *Mostrar mais*.
+- Dano mirando uma área: todos os que estão dentro dela viram alvos no log, aliados também, até 30. Acima disso, o mestre recebe um aviso de quantos ficaram de fora. A linha mostra 8 alvos e abre o resto em *Mostrar mais*. Vale também para a área só marcada com a ferramenta *Área*, sem fixar nem mirar: o painel *Dados* diz quantos estão nela.
 - *Mostrar para a mesa* só para alguns: em *Para quem*, o mestre escolhe os jogadores que recebem a carta ou a imagem. Os outros não ficam sabendo, nem pelo log.
 - Tempo por turno: em *Configurações*, *Mesa*, o mestre liga um relógio para a vez dos jogadores. Todos veem quanto falta; ao acabar, ele fica vermelho e toca um aviso curto para quem está na vez e para o mestre. A vez não passa sozinha, e a *Pausa* para o relógio.
 - Marcadores na cena: o mestre põe uma anotação no lugar da coisa (botão direito no chão, *Pôr marcador aqui*, ou Ctrl+K), com nome, ícone, texto, uma nota que só ele vê e uma entrada do diário. Nasce em *Só eu*; em *Todos*, o jogador vê o marcador quando o grupo descobre o lugar, sem a nota. Arrastar move, e o *Desfazer* vale para tudo. Até 60 por cena, guardados no arquivo de sessão.
@@ -29,6 +29,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - Log: rolagem com muitos dados (8d6) não passa mais da borda do cartão na coluna estreita; os dados quebram a linha.
 - Menu do token: a grade de condições não passa mais da borda de baixo da janela.
+- Com a aba em segundo plano, um token que ia e voltava aparecia parado na casa errada ao voltar para a mesa.
+- Mirar num token com a ferramenta *Área* ligada não leva mais a área até ele.
+- Campos com unidade (tempo por turno, tesouro, tamanhos em ft) avisavam de um ajuste que não aconteceu. Acima do máximo, o tempo por turno e o do tesouro agora vão para o limite e avisam, em vez de travar a digitação.
+- *Encerrar o combate?* lista também os efeitos sem nome próprio, pelo tipo (*Teia*, *Fogo*).
 
 ## [2.23.0] - 2026-12-27
 
