@@ -1,6 +1,6 @@
 # Catálogo de itens (B-100)
 
-**Situação (2026-12-28):** proposta, esperando o dono. Nada foi programado. Receita parecida com a do [catálogo de magias](catalogo-magias.md).
+**Situação (2026-12-28):** aprovado pelo dono. Nada foi programado; a fase 1 tem [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-1.md). Receita parecida com a do [catálogo de magias](catalogo-magias.md).
 
 ## Objetivo
 
@@ -32,7 +32,7 @@ Uma janela, *Catálogo de itens*, em tela cheia no celular: busca e filtros de u
 - **Repetir:** adicionar de novo soma na quantidade, se a cópia não foi editada. Nas magias é recusado, mas duas adagas são normais.
 - **Na ficha:** a linha mostra dano ou CA; clicar no nome abre o texto do catálogo.
 
-## Respostas propostas às perguntas do backlog
+## Decidido com o dono (2026-12-28)
 
 1. **CA:** um texto curto e editável, porque não é um número só: *14 + DES (máx. 2)*, *18*, *+2*. Como o app não soma, texto basta e serve a qualquer sistema.
 2. **Peso e preço:** campos do item, editáveis, também nos itens feitos à mão. Peso em lb nos três idiomas, como as distâncias em ft. Preço em número e moeda. Sem total de carga.
@@ -49,7 +49,7 @@ Uma janela, *Catálogo de itens*, em tela cheia no celular: busca e filtros de u
 
 - **Confere:** nos 190 itens comuns que existem nas duas fontes, dano, tipo de dano e propriedades das armas batem. As diferenças de preço e peso em flechas, virotes, estrepes e cravos são de unidade (um ou o maço).
 - **Para arrumar:** *Ácido* repetido; moedas listadas como mercadoria, que saem (a ficha tem moedas); peso do bastão zerado; o texto da arma +N diz só que o bônus depende da raridade.
-- **Falta na Open5e e existe na 5e-database:** os 7 pacotes (do explorador, do ladrão…), selas, arreios e bardas, montarias e o *Machado do Berserker*. Proposta: completar com os pacotes, selas e arreios e o machado. Montaria é criatura, e barda fica fora.
+- **Falta na Open5e e existe na 5e-database:** os 7 pacotes (do explorador, do ladrão…), selas, arreios e bardas, montarias e o *Machado do Berserker*. Entram os pacotes, as selas e arreios e o machado. Montaria é criatura, e barda fica fora.
 - **Tradução:** 27 mil caracteres dos itens comuns, quase tudo de uma linha, e 207 mil dos mágicos. As magias tinham 249 mil. Vezes dois idiomas.
 
 **No jogo:** `InventoryItem` e o loot (`LootEntry`, tipos `item` e `weapon`) ganham `source`, `ac`, `weight` e `price`, todos opcionais e guardados no arquivo de sessão. O loot ganha também o efeito do ataque, que hoje se perde do baú para a ficha. Arquivo antigo abre igual.
@@ -58,7 +58,7 @@ Uma janela, *Catálogo de itens*, em tela cheia no celular: busca e filtros de u
 
 ## Caminhos considerados
 
-- **A. Itens mágicos agrupados, com escolha da versão** (recomendado): *Língua de Fogo* aparece uma vez, e a pessoa escolhe a espada; *Arma +1, +2, +3* aparece uma vez, com arma e bônus. Lista curta. Custa montar os grupos no gerador e uma escolha a mais na janela.
+- **A. Itens mágicos agrupados, com escolha da versão** (escolhido): *Língua de Fogo* aparece uma vez, e a pessoa escolhe a espada; *Arma +1, +2, +3* aparece uma vez, com arma e bônus. Lista curta. Custa montar os grupos no gerador e uma escolha a mais na janela.
 - **B. As 499 linhas da fonte:** mais simples de programar, mas buscar *machado* traz dezenas de linhas quase iguais, e o Ctrl+K fica poluído.
 - **C. Só itens comuns agora, mágicos depois:** entrega mais cedo, mas contraria o que já foi decidido. As fases abaixo dão quase o mesmo ganho.
 
@@ -73,9 +73,3 @@ Cada uma cabe numa sessão, menos a 4, e para para o dono conferir.
 5. **Não identificado:** a marca, o filtro em `view.ts` e o *Identificar*. Testes: o jogador não recebe nome, texto, origem, dano, CA nem preço reais pelo baú, pela ficha, pelo log ou pela disputa.
 
 Até a fase 5, quem quer esconder um item mágico escreve o item à mão no baú, como hoje.
-
-## Falta o dono decidir
-
-1. As três respostas propostas acima, principalmente se o *Não identificado* entra.
-2. Caminho A, B ou C.
-3. Completar com o que falta na Open5e: pacotes, selas e arreios e o machado.
