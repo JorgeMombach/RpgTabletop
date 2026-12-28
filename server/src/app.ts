@@ -35,7 +35,7 @@ import { exportScene } from "./actions/sceneFiles";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
 import { worldOf } from "./actions/world";
-import { CATALOG, catalogDetails } from "./catalog/srd51";
+import { CATALOG, catalogDetails, catalogSpellDetails, SPELL_CATALOG } from "./catalog/srd51";
 import { Store, toPublic, type ServerPlayer } from "./store";
 import { validArea } from "./validate";
 import { ActionError, cleanName } from "./validate";
@@ -551,6 +551,19 @@ export function createApp(opts: AppOptions) {
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
       ack({ ok: true, details: typeof id === "string" ? catalogDetails(id) : null });
+    });
+
+    // Catálogo de magias (B-90): os jogadores também leem; basta estar na mesa.
+    const joined = () => !!socket.data.playerId && store.players.has(socket.data.playerId);
+    socket.on("catalog:spells", (ack) => {
+      if (typeof ack !== "function") return;
+      ack(joined() ? { ok: true, spells: SPELL_CATALOG } : { ok: false, error: "Sem permissão para essa ação." });
+    });
+
+    socket.on("catalog:spell", (id, ack) => {
+      if (typeof ack !== "function") return;
+      if (!joined()) return ack({ ok: false, error: "Sem permissão para essa ação." });
+      ack({ ok: true, details: typeof id === "string" ? catalogSpellDetails(id) : null });
     });
 
     // Resumo da sessão (B-95): os momentos têm o que os jogadores não viram; só o mestre recebe.

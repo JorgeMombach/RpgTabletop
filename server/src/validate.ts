@@ -1,4 +1,4 @@
-import { LIMITS, NAME_MAX_LENGTH, type Area, type AreaKind } from "@rpg/shared";
+import { LIMITS, NAME_MAX_LENGTH, type Area, type AreaKind, type SpellArea } from "@rpg/shared";
 
 export type ErrorParams = Record<string, string | number>;
 
@@ -71,6 +71,14 @@ export function requireString(raw: unknown, label: string): string {
 }
 
 const AREA_KINDS: AreaKind[] = ["cone", "sphere", "cylinder", "line", "cube"];
+
+/** Forma e tamanho da área de uma magia da ficha (B-90); `undefined` se não valer. */
+export function validSpellArea(raw: unknown): SpellArea | undefined {
+  const area = raw as SpellArea | null | undefined;
+  if (!area || typeof area !== "object" || !AREA_KINDS.includes(area.kind)) return undefined;
+  const { min, max } = LIMITS.areaFeet;
+  return Number.isInteger(area.feet) && area.feet >= min && area.feet <= max ? { kind: area.kind, feet: area.feet } : undefined;
+}
 
 /**
  * Área de magia vinda do cliente: só repassa se cada campo for válido (E17). A origem é livre (B-60): qualquer ponto

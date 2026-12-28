@@ -53,7 +53,7 @@ import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
-import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
+import type { CatalogCollection, CatalogDetails, CatalogLang, SpellDetails, SpellEntry } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
 import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
 import type { WorldGenOptions } from "./worldGen/options";
@@ -400,6 +400,8 @@ export interface ActionPayloads {
     damage?: string;
     element?: AttackElement | null;
   };
+  /** Copia uma magia do catálogo para a ficha (B-90). `bonus` e `damage` são os da pessoa; sem `damage`, vale o do catálogo. */
+  "spell:addFromCatalog": { id: string; entryId: string; lang: CatalogLang; bonus?: number | null; damage?: string };
   "spell:remove": { id: string; spellId: string };
   /** Recurso com usos: sem `resourceId` cria; com, edita. */
   "resource:upsert": { id: string; resourceId?: string; name: string; max: number; recharge: Recharge; rechargeOn?: number; damage?: string };
@@ -798,6 +800,10 @@ export type ClientToServerEvents = ActionEvents & {
   "catalog:list": (ack: (res: { ok: true; collections: CatalogCollection[] } | ActionFailure) => void) => void;
   /** Mestre: as habilidades de um monstro do catálogo (só quando ele abre; `null` = ainda sem texto). */
   "catalog:details": (id: string, ack: (res: { ok: true; details: CatalogDetails | null } | ActionFailure) => void) => void;
+  /** Quem está na mesa: a lista de magias do catálogo (B-90). Aberta a todos: é o SRD, sem segredo. */
+  "catalog:spells": (ack: (res: { ok: true; spells: SpellEntry[] } | ActionFailure) => void) => void;
+  /** O texto de uma magia do catálogo; `null` = não existe. */
+  "catalog:spell": (id: string, ack: (res: { ok: true; details: SpellDetails | null } | ActionFailure) => void) => void;
   /** A terra de um mundo, para a janela *Mapa do mundo*: o jogador só recebe a do mundo que o mestre mostra. */
   "world:ground": (worldId: string, ack: (res: { ok: true; ground: WorldGround | WorldPicture } | ActionFailure) => void) => void;
   /** Mestre: rola uma tabela de loot `times` vezes e recebe o loot (Passo 13), para pôr num baú que está editando. */

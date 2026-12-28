@@ -100,7 +100,18 @@ const { ctx } = useServer();
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 function fullGame(playerId: string, gmId: string): GameState {
-  const spell: Required<Spell> = { id: "s1", name: "Raio ardente", level: 2, note: "3 raios", bonus: 7, damage: "2d6", element: "fogo" };
+  const spell: Required<Spell> = {
+    id: "s1",
+    name: "Raio ardente",
+    level: 2,
+    note: "3 raios",
+    bonus: 7,
+    damage: "2d6",
+    element: "fogo",
+    source: "srd:scorching-ray",
+    concentration: true,
+    area: { kind: "line", feet: 60 },
+  };
   // Aliado não pode ser oculto (só mobs e NPCs): `hidden` é conferido no mob abaixo.
   const thorin: Required<Omit<Combatant, "hidden">> = {
     id: "thorin",

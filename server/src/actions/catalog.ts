@@ -7,7 +7,7 @@ import { combatantHandlers, requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 
 const LANGS: readonly CatalogLang[] = ["pt-BR", "en", "es"];
-const langOf = (raw: unknown): CatalogLang => (LANGS.includes(raw as CatalogLang) ? (raw as CatalogLang) : "pt-BR");
+export const langOf = (raw: unknown): CatalogLang => (LANGS.includes(raw as CatalogLang) ? (raw as CatalogLang) : "pt-BR");
 
 export const catalogHandlers: HandlerMap = {
   "catalog:add": (store, player, payload) => {

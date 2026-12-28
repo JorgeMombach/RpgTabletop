@@ -1,6 +1,6 @@
 // Modelo de dados compartilhado entre servidor e cliente (ver SPEC.md §4).
 import type { KitSummary, SceneKit } from "./sceneKit";
-import type { Area } from "./events";
+import type { Area, AreaKind } from "./events";
 import type { FogState } from "./fog";
 import type { Bridge } from "./bridge";
 import type { House } from "./house";
@@ -42,6 +42,18 @@ export interface Spell {
   damage?: string;
   /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
   element?: AttackElement;
+  /** De que magia do catálogo veio ("srd:fireball", B-90): é por ela que se abre o texto completo, que não fica na ficha. */
+  source?: string;
+  /** Pede concentração. O app só lembra; ninguém ganha a condição sozinho (ADR-06). */
+  concentration?: true;
+  /** Área que a magia cobre, para abrir a ferramenta *Área* já no tamanho. */
+  area?: SpellArea;
+}
+
+/** Forma e tamanho em pés, como em `Area`: raio, comprimento ou lado. */
+export interface SpellArea {
+  kind: AreaKind;
+  feet: number;
 }
 
 export const SPELL_LEVELS: SpellLevel[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];

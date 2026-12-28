@@ -80,7 +80,7 @@ import { parseZone } from "./actions/zones";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
 import type { ServerPlayer, Store } from "./store";
-import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea } from "./validate";
+import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea, validSpellArea } from "./validate";
 
 /** Estado atual em formato de arquivo (ADR-17). Sem tokens nem chave de mestre. */
 function withoutHazards({ hazards: _hazards, ...combat }: CombatState): CombatState {
@@ -208,6 +208,12 @@ function spell(raw: unknown): Spell {
   if (damage) out.damage = damage;
   // Efeito no mapa (B-30); arquivos antigos não têm, e valor desconhecido é ignorado.
   if (isAttackElement(s.element)) out.element = s.element;
+  // Do catálogo (B-90): origem que este app não conhece fica, e a ficha só não abre o texto.
+  const source = optText(s.source, "origem da magia", 64);
+  if (source) out.source = source;
+  if (s.concentration === true) out.concentration = true;
+  const area = validSpellArea(s.area);
+  if (area) out.area = area;
   return out;
 }
 
