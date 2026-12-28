@@ -194,6 +194,11 @@ describe("salvar e carregar sessão", () => {
     const file = await exportFile(g);
     const before = JSON.stringify(ctx.server.store.game);
 
+    // Item da ficha com peso ou preço mexido à mão (B-100).
+    const withItem = (fields: object) => ({
+      ...file,
+      game: { ...file.game, allies: [{ ...file.game.allies[0], inventory: [{ id: "i1", name: "Adaga", qty: 1, ...fields }] }] },
+    });
     const cases: [unknown, RegExp][] = [
       ["texto", /Arquivo inválido/],
       [{ ...file, app: "outro-app" }, /não é uma sessão do Jamal's Tabletop/],
@@ -203,6 +208,8 @@ describe("salvar e carregar sessão", () => {
         { ...file, game: { ...file.game, battle: { ...file.game.battle, combat: { ...file.game.battle.combat, order: ["fantasma"] } } } },
         /ordem de iniciativa/,
       ],
+      [withItem({ weight: -1 }), /Peso inválido/],
+      [withItem({ price: { amount: 1, coin: "xx" } }), /Preço inválido/],
       [{ ...file, game: { ...file.game, battle: { ...file.game.battle, map: { ...file.game.battle.map, image: "javascript:alert(1)" } } } }, /Mapa/],
     ];
     for (const [bad, message] of cases) {

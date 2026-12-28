@@ -85,7 +85,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Medição (Chrome sem placa de vídeo):** 1.021 nomes; montar a lista, 0,6 ms; cada tecla, 4 a 5 ms.
   - **Para o B-100:** pôr os itens em `catalogs.ts` e `gameNames`.
 
-### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · pronto para fazer (desenho aprovado; começar pela fase 1)
+### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · em andamento (`feat/catalogos-sistema`; fase 1, tarefa 1 de 4 feita)
 - **Por quê (dono, 2026-12-28):** já há monstros e magias de D&D prontos; falta uma lista de itens. A espada grande já vem com o dano e o tipo, e o escudo diz quanto dá de CA. É uma adição ao que a ficha já tem (itens e ataques): não muda regra nenhuma.
 - **O que faz:** um catálogo como o de magias, com busca e filtros, em pt-BR, en e es. *Adicionar à ficha* põe uma cópia no inventário; a arma já vem com o dano e o efeito, e empunhada aparece nos ataques, como hoje.
 - **Não faz (ADR-06):** não soma a CA do escudo ou da armadura, não calcula o bônus de ataque (depende dos atributos e da proficiência) nem confere força mínima. Mostra a informação, e a pessoa preenche.

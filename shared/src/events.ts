@@ -39,6 +39,7 @@ import type {
   SoundSource,
   WeatherId,
   ChestStyle,
+  ItemPrice,
   LootInput,
   WallStyle,
   PropKind,
@@ -430,6 +431,10 @@ export interface ActionPayloads {
     bonus?: number | null;
     damage?: string;
     element?: AttackElement | null;
+    /** CA, peso e preço (B-100): ausente fica como está; `null` (ou CA vazia) tira. */
+    ac?: string | null;
+    weight?: number | null;
+    price?: ItemPrice | null;
   };
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
@@ -902,6 +907,9 @@ export const LIMITS = {
   savedRolls: 30,
   items: 100,
   itemQty: 9999,
+  /** Letras da CA de um item ("14 + DES (máx. 2)") e peso de uma unidade, em lb. */
+  itemAc: 40,
+  itemWeight: 99_999,
   coins: 9_999_999,
   dexMod: { min: -10, max: 20 },
   /** Classe de armadura e valor de atributo: sem teto de regra, só um limite de sanidade. */

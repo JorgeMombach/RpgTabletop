@@ -61,15 +61,15 @@ export function itemInfoOf(raw: { ac?: unknown; weight?: unknown; price?: unknow
 
 `source` não entra no `item:upsert`: só o catálogo a põe, e editar não a tira (como nas magias).
 
-- [ ] **Passo 1: testes que falham**, em `sheet.test.ts`:
+- [x] **Passo 1: testes que falham**, em `sheet.test.ts`:
   - *"CA, peso e preço à mão"*: `item:upsert` com `ac: "14 + DES (máx. 2)"`, `weight: 0.05`, `price: { amount: 5, coin: "cp" }` guarda os três iguais.
   - *"regravar sem os campos não os apaga"*: no item acima, `item:upsert` com `itemWithQty(combatente, item, 3)` deixa `qty` 3 e os três campos intactos; com `ac: ""`, `weight: null`, `price: null`, os três somem.
   - *"valor ruim é recusado sem mudar nada"*: `weight: -1`, `weight: 100_000`, `price: { amount: 1.5, coin: "gp" }` e `price: { amount: 1, coin: "xx" }` voltam `ok: false`, e o item fica igual.
   - Em `save-guard.test.ts`, o item `i2` ganha `source: "srd:dagger"`, `ac: "+1"`, `weight: 1`, `price: { amount: 2, coin: "gp" }` (o `Required<InventoryItem>` obriga).
-- [ ] **Passo 2:** `npx tsx --test server/test/sheet.test.ts server/test/save-guard.test.ts`. Esperado: falham os testes novos.
-- [ ] **Passo 3: implementar.** `itemInfoOf`: CA por `optLine` com `LIMITS.itemAc`; peso finito de 0 a `LIMITS.itemWeight`, guardado com até 3 casas; preço inteiro de 0 a `LIMITS.coins`, moeda em `COINS`. Recusas: `"Peso inválido."` e `"Preço inválido."`, traduzidas. No `session-file.ts`, `source` como nas magias (`optText`, 64).
-- [ ] **Passo 4:** os mesmos testes passam; `server/test/server-text.test.ts` e `sheet-files.test.ts` também.
-- [ ] **Passo 5:** commit `Item da ficha guarda CA, peso, preço e origem (B-100)`.
+- [x] **Passo 2:** `npx tsx --test server/test/sheet.test.ts server/test/save-guard.test.ts`. Esperado: falham os testes novos.
+- [x] **Passo 3: implementar.** `itemInfoOf`: CA por `optLine` com `LIMITS.itemAc`; peso finito de 0 a `LIMITS.itemWeight`, guardado com até 3 casas; preço inteiro de 0 a `LIMITS.coins`, moeda em `COINS`. Recusas: `"Peso inválido."` e `"Preço inválido."`, traduzidas. No `session-file.ts`, `source` como nas magias (`optText`, 64).
+- [x] **Passo 4:** os mesmos testes passam; `server/test/server-text.test.ts` e `sheet-files.test.ts` também.
+- [x] **Passo 5:** commit `Item da ficha guarda CA, peso, preço e origem (B-100)`.
 
 ### Tarefa 2: gerador e dados
 

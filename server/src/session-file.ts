@@ -59,6 +59,7 @@ import {
 import { parseDrawing } from "./actions/drawings";
 import { parseCurrent } from "./actions/currents";
 import { effectDamage } from "./actions/effects";
+import { itemInfoOf } from "./actions/sheet";
 import { normalizeExpression } from "./dice";
 import { frameOf, gridColorOf, gridKindOf, tableStyleOf, wallStyleOf } from "./actions/map";
 import { markFloors, parseFloorChunks } from "./actions/floor";
@@ -325,7 +326,10 @@ function sheet(out: Combatant, c: Obj) {
       if (damage) out.damage = damage;
       if (isAttackElement(i.element)) out.element = i.element;
       if ((out.bonus !== undefined || out.damage) && i.wielded !== undefined && bool(i.wielded, "item")) out.wielded = true;
-      return out;
+      // Origem, CA, peso e preço (B-100); arquivos antigos não têm.
+      const source = optText(i.source, "origem do item", 64);
+      if (source) out.source = source;
+      return Object.assign(out, itemInfoOf(i));
     });
   }
   // Rolagens salvas (2.13): arquivos antigos não têm.

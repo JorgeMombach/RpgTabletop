@@ -165,12 +165,25 @@ export interface InventoryItem {
   /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
   element?: AttackElement;
   wielded?: true;
+  /** De onde veio no catálogo ("srd:longsword", B-100); editar o item não a tira. */
+  source?: string;
+  /** Classe de armadura como texto ("14 + DES (máx. 2)", "+2"): só informação, nada soma na ficha (ADR-06). */
+  ac?: string;
+  /** Peso de uma unidade, em lb (nos três idiomas, como as distâncias em ft). */
+  weight?: number;
+  /** Preço de uma unidade. */
+  price?: ItemPrice;
 }
 
 /** Moedas: platina, ouro, electro, prata e cobre (o padrão do 5e). */
 export const COINS = ["pp", "gp", "ep", "sp", "cp"] as const;
 export type Coin = (typeof COINS)[number];
 export type Coins = Partial<Record<Coin, number>>;
+
+export interface ItemPrice {
+  amount: number;
+  coin: Coin;
+}
 
 /** O que se gasta na vez (5e): ação, ação bônus, movimento e reação. Só marcação. */
 export const TURN_ACTIONS = ["action", "bonus", "move", "reaction"] as const;

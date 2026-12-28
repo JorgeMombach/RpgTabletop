@@ -8,6 +8,7 @@ import {
   type AttackElement,
   type Coins,
   type Combatant,
+  type InventoryItem,
   type Recharge,
   type SavedAttack,
 } from "@rpg/shared";
@@ -15,7 +16,7 @@ import { roll } from "../dice";
 import { noteHp, noteRest } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { endConcentration } from "./effects";
-import { fail, requireInt, requireString } from "../validate";
+import { fail, isRecord, requireInt, requireString } from "../validate";
 import { editable, requireGm } from "./combatants";
 import { logRoll, logSystem, rollDice } from "./dice";
 import type { HandlerMap } from "./types";
@@ -59,6 +60,27 @@ export function damageOf(raw: unknown): string | undefined {
   const s = optLine(raw, LIMITS.dice.exprLength);
   if (s && !/^[\d\sdD+\-%]+$/.test(s)) fail("Dados inválidos: use algo como 1d8+3.");
   return s;
+}
+
+/** CA, peso e preço de um item (B-100): só informação. Campo vazio (ausente, `null` ou texto em branco) não vem na resposta. */
+export function itemInfoOf({ ac, weight, price }: { ac?: unknown; weight?: unknown; price?: unknown }): Pick<InventoryItem, "ac" | "weight" | "price"> {
+  const acText = optLine(ac, LIMITS.itemAc);
+  return { ...(acText && { ac: acText }), ...weightOf(weight), ...priceOf(price) };
+}
+
+function weightOf(raw: unknown): Pick<InventoryItem, "weight"> {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0 || raw > LIMITS.itemWeight) fail("Peso inválido.");
+  return { weight: Math.round(raw * 1000) / 1000 };
+}
+
+function priceOf(raw: unknown): Pick<InventoryItem, "price"> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) fail("Preço inválido.");
+  const { amount } = raw;
+  const coin = COINS.find((candidate) => candidate === raw.coin);
+  if (!coin || typeof amount !== "number" || !Number.isInteger(amount) || amount < 0 || amount > LIMITS.coins) fail("Preço inválido.");
+  return { price: { amount, coin } };
 }
 
 /** Efeito do ataque no mapa (B-30): vazio = o app adivinha pelo nome. Fica fora de `attackFields` (arma do baú não tem). */
@@ -251,11 +273,21 @@ export const sheetHandlers: HandlerMap = {
     const note = optLine(payload.note, LIMITS.spellNote);
     const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Bônus de ataque", -20, 40);
     const damage = damageOf(payload.damage);
-    const fields = { name, qty, ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }), ...elementOf(payload.element) };
+    const fields = {
+      name,
+      qty,
+      ...(note && { note }),
+      ...(bonus !== undefined && { bonus }),
+      ...(damage && { damage }),
+      ...elementOf(payload.element),
+      ...itemInfoOf(payload),
+    };
     if (payload.itemId !== undefined) {
       const item = findIn(c.inventory, payload.itemId, "Item");
       const wielded = item.wielded && (bonus !== undefined || damage);
       for (const k of ["note", "bonus", "damage", "element", "wielded"] as const) delete item[k];
+      // CA, peso e preço que não vieram ficam: quem só muda a quantidade não os conhece.
+      for (const infoKey of ["ac", "weight", "price"] as const) if (payload[infoKey] !== undefined) delete item[infoKey];
       Object.assign(item, fields, wielded && { wielded: true });
       return [item.id];
     }
