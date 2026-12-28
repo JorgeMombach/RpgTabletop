@@ -51,10 +51,12 @@ describe("dados do catálogo de magias", () => {
     for (const lang of LANGS) assert.equal(new Set(SPELL_CATALOG.map((spell) => spell.name[lang])).size, 319, lang);
   });
 
-  it("toda magia tem os dados de leitura; o texto, quando há, vem inteiro nos três idiomas", () => {
+  it("toda magia tem os dados de leitura e o texto inteiro nos três idiomas", () => {
     for (const spell of SPELL_CATALOG) {
       const details = catalogSpellDetails(spell.id);
       assert.ok(details, spell.id);
+      assert.ok(details.text, spell.id);
+      assert.equal(details.components.includes("M"), !!details.material, spell.id);
       for (const part of [details.casting, details.range, details.duration, details.text, details.higher, details.material])
         if (part) for (const lang of LANGS) assert.ok(part[lang], `${spell.id} ${lang}`);
     }
@@ -71,6 +73,47 @@ describe("dados do catálogo de magias", () => {
     assert.equal(entry("srd:meteor-swarm").damage, "40d6");
     assert.equal(entry("srd:teleport").damage, undefined);
     assert.equal(entry("srd:cure-wounds").element, "cura");
+  });
+});
+
+/** Números e dados de um texto, sem o separador de milhar, para comparar os idiomas. */
+const numbersOf = (text: string) =>
+  (
+    text
+      .toLowerCase()
+      .replace(/(\d)[.,](\d{3})(?!\d)/g, "$1$2")
+      .match(/\d+(d\d+)?/g) ?? []
+  ).sort();
+const countOf = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
+
+describe("textos traduzidos das magias", () => {
+  it("têm os mesmos números, itens de lista e negritos do inglês", () => {
+    const wrong: string[] = [];
+    for (const spell of SPELL_CATALOG) {
+      const details = catalogSpellDetails(spell.id)!;
+      for (const part of [details.text, details.higher, details.material]) {
+        if (!part) continue;
+        for (const lang of ["pt-BR", "es"] as const) {
+          const same =
+            numbersOf(part[lang]).join(" ") === numbersOf(part.en).join(" ") &&
+            countOf(part[lang], /^\* /gm) === countOf(part.en, /^\* /gm) &&
+            countOf(part[lang], /\*\*/g) === countOf(part.en, /\*\*/g);
+          if (!same) wrong.push(`${spell.id} ${lang}`);
+        }
+      }
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  it("a janela sabe mostrar a formatação: sem tabela, título nem marca solta", () => {
+    for (const spell of SPELL_CATALOG) {
+      const { text } = catalogSpellDetails(spell.id)!;
+      for (const lang of LANGS) {
+        assert.doesNotMatch(text[lang], /^[|#-]/m, `${spell.id} ${lang}`);
+        for (const line of text[lang].split("\n")) assert.equal(countOf(line, /\*\*/g) % 2, 0, `${spell.id} ${lang}: ${line.slice(0, 40)}`);
+      }
+    }
+    assert.match(catalogSpellDetails("srd:teleport")!.text.en, /Very familiar:\*\* mishap 01-05/, "a tabela que a fonte perdeu");
   });
 });
 

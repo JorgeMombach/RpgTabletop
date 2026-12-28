@@ -1,6 +1,6 @@
 # Catálogo de magias (B-90)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (dados e servidor), 2 (a janela e a linha da ficha) e 3 (área e concentração, falta o dono aprovar o visual) feitas na branch da 2.24. Receita igual à do [catálogo de monstros](catalogo-srd.md).
+**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). As quatro etapas estão feitas, na branch da 2.24. Receita igual à do [catálogo de monstros](catalogo-srd.md).
 
 ## Objetivo
 
@@ -33,12 +33,13 @@ Open5e (`data/v2/wizards-of-the-coast/srd-2014/Spell.json`), SRD 5.1 em CC BY 4.
 - **Classes:** as da Open5e não servem (falta o paladino e entram magias de subclasse, em 99 das 319). Usamos as listas do SRD, em `spell-classes.mjs`. As poucas magias que o documento esquece de listar (*Raio de Fogo*, *Contramágica*…) vêm da 5e-database.
 - **Área:** a fonte só traz 51, e em algumas o número é o da luz ou o da altura. A tabela `AREAS` do gerador completa e corrige. Quadrado no chão vira cubo; muralha vira linha.
 - **Dano:** a tabela `DAMAGE` completa o que vinha pela metade (*Chuva de Meteoros*, 40d6) e tira o que é acidente, e não efeito da magia (*Teletransporte*). *Mísseis Mágicos* e *Raio Ardente* trazem o dano de um dardo ou raio.
+- **Texto em inglês:** comparado palavra por palavra com o da 5e-database. As correções ficam em `spell-source.mjs`: as tabelas perdidas do *Teletransporte* e do *Controlar o Clima*, um pedaço de *Controlar Água*, três materiais e alguns erros de digitação. Tabela vira lista, porque a janela só mostra parágrafo, lista e negrito.
 
 ## Etapas
 
-1. **Dados e servidor** (feita): 319 magias com nomes em pt-BR, en e es; 10 com o texto traduzido, para o dono revisar o tom (`scripts/srd51/spells/lote-00.mjs`).
+1. **Dados e servidor** (feita): 319 magias com nomes em pt-BR, en e es; 10 com o texto traduzido, para dar o tom (`scripts/srd51/spells/lote-00.mjs`).
 2. **Tela** (feita): a janela, com a lista de um lado e a magia do outro (no celular, uma de cada vez), e o nome da magia na ficha abrindo o texto.
-3. **Área e concentração** na linha da ficha.
-4. **Tradução do resto**, em lotes, e a documentação. A 2.24 só sai com ela pronta.
+3. **Área e concentração** (feita) na linha da ficha.
+4. **Tradução do resto** (feita): `lote-01.mjs` a `lote-08.mjs`. Um teste compara números, listas e negritos de cada texto com o inglês. Para corrigir uma tradução, mude o lote e rode o gerador.
 
 Distâncias ficam em ft nos três idiomas, como no mapa e nos monstros. A tradução é nossa, do texto do SRD; os livros oficiais não se copiam.

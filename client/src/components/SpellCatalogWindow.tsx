@@ -314,13 +314,7 @@ function SpellReader({ entry, ally, owned }: { entry: SpellEntry; ally: Combatan
               {details.save && <Fact label={t("spells.save")}>{t(`ability.${details.save}.name` as MessageKey)}</Fact>}
               <Fact label={t("spells.classes")}>{entry.classes.map((one) => t(`spells.class.${one}` as MessageKey)).join(", ")}</Fact>
             </SimpleGrid>
-            {details.text ? (
-              <Prose text={details.text[lang]} />
-            ) : (
-              <Text size="sm" c="dimmed">
-                {t("spells.textPending")}
-              </Text>
-            )}
+            <Prose text={details.text[lang]} />
             {details.higher && (
               <div>
                 <Text size="sm" fw={700} c="bronze.3">

@@ -142,8 +142,7 @@ export interface SpellDetails {
   /** Teste de resistência que ela pede. */
   save?: Ability;
   material?: Tr;
-  /** Sem ele, ainda não foi traduzida. */
-  text?: Tr;
+  text: Tr;
   /** Em círculos ou níveis superiores. */
   higher?: Tr;
 }

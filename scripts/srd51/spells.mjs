@@ -3,12 +3,13 @@
 // Uso: node scripts/srd51/spells.mjs <pasta com Spell.json>
 // Mesma fonte dos monstros (build.mjs): Open5e, SRD 5.1 sob CC BY 4.0.
 //
-// Nomes em spell-names.mjs, classes em spell-classes.mjs, textos traduzidos em spells/lote-*.mjs. Magia sem lote ainda
-// fica sem texto. Sai com erro se faltar nome, classe, vocabulário ou parte de um texto (nada vai em inglês sem querer).
+// Nomes em spell-names.mjs, classes em spell-classes.mjs, textos traduzidos em spells/lote-*.mjs, correções do inglês em
+// spell-source.mjs. Sai com erro se faltar nome, classe, vocabulário ou texto (nada vai em inglês sem querer).
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CLASS_SPELLS } from "./spell-classes.mjs";
 import { SPELL_NAMES } from "./spell-names.mjs";
+import { englishText, FIXED_SPELLS, MATERIAL_FIXES } from "./spell-source.mjs";
 
 const dir = process.argv[2];
 if (!dir) {
@@ -218,24 +219,23 @@ for (const { pk, fields } of source) {
     ...(area && { area }),
   });
 
-  const text = texts[key];
-  if (text) {
-    if (!text.text?.[1]) missing.push(`texto ${key}`);
-    if (!!fields.higher_level !== !!text.higher?.[1]) missing.push(`em círculos superiores ${key}`);
-    if (!!fields.material !== !!text.material?.[1]) missing.push(`material ${key}`);
-  }
-  const material = fields.material_specified.trim().replace(/\.$/, "");
+  const text = texts[key] ?? {};
+  if (!text.text?.[1]) missing.push(`texto ${key}`);
+  if (!!fields.higher_level !== !!text.higher?.[1]) missing.push(`em círculos superiores ${key}`);
+  if (!!fields.material !== !!text.material?.[1]) missing.push(`material ${key}`);
+  const material = (MATERIAL_FIXES[key] ?? fields.material_specified)
+    .trim()
+    .replace(/\.$/, "")
+    .replace(/(\d)gp\b/g, "$1 gp");
   details[`srd:${key}`] = {
     casting: castingOf(key, fields),
     range: rangeOf(fields.range_text, area),
     duration: durationOf(fields),
     components: [fields.verbal && "V", fields.somatic && "S", fields.material && "M"].filter(Boolean).join(", "),
     ...(fields.saving_throw_ability && { save: fields.saving_throw_ability.slice(0, 3) }),
-    ...(text && {
-      text: tr(text.text?.[0], fields.desc.trim(), text.text?.[1]),
-      ...(text.higher && { higher: tr(text.higher[0], fields.higher_level.trim(), text.higher[1]) }),
-      ...(text.material && { material: tr(text.material[0], material[0].toLowerCase() + material.slice(1), text.material[1]) }),
-    }),
+    text: tr(text.text?.[0], englishText(key, fields.desc), text.text?.[1]),
+    ...(text.higher && { higher: tr(text.higher[0], fields.higher_level.trim().replace("level of higher", "level or higher"), text.higher[1]) }),
+    ...(text.material && { material: tr(text.material[0], material[0].toLowerCase() + material.slice(1), text.material[1]) }),
   };
 }
 const known = [
@@ -243,6 +243,7 @@ const known = [
   ...Object.keys(texts),
   ...Object.keys(AREAS),
   ...Object.keys(DAMAGE),
+  ...FIXED_SPELLS,
   ...Object.values(CLASS_SPELLS).join(" ").split(" "),
 ];
 for (const key of known) if (!keys.has(key)) missing.push(`magia que a fonte não tem: ${key}`);
@@ -263,4 +264,4 @@ write(
   "srd51-spell-details.ts",
   `import type { SpellDetails } from "@rpg/shared";\n\nexport const SRD51_SPELL_DETAILS: Record<string, SpellDetails> = ${JSON.stringify(details)};\n`,
 );
-console.log(`${entries.length} magias, ${Object.values(details).filter((one) => one.text).length} com texto traduzido`);
+console.log(`${entries.length} magias`);

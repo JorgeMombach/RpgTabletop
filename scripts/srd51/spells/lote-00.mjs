@@ -14,7 +14,7 @@ export default {
   "cure-wounds": {
     text: [
       "Uma criatura que você tocar recupera pontos de vida iguais a 1d8 + o seu modificador de habilidade de conjuração. A magia não tem efeito em mortos-vivos nem em constructos.",
-      "Una criatura que toques recupera tantos puntos de golpe como 1d8 + tu modificador por aptitud mágica. El conjuro no afecta a muertos vivientes ni a autómatas.",
+      "Una criatura que toques recupera tantos puntos de golpe como 1d8 + tu modificador por aptitud mágica. El conjuro no afecta a muertos vivientes ni a constructos.",
     ],
     higher: [
       "Quando você conjura esta magia usando um espaço de 2º círculo ou superior, a cura aumenta em 1d8 para cada círculo acima do 1º.",
@@ -24,8 +24,8 @@ export default {
   bless: {
     material: ["um borrifo de água benta", "unas gotas de agua bendita"],
     text: [
-      "Você abençoa até três criaturas à sua escolha dentro do alcance. Sempre que um alvo fizer uma jogada de ataque ou um teste de resistência antes de a magia acabar, ele pode rolar 1d4 e somar o resultado à jogada ou ao teste.",
-      "Bendices hasta a tres criaturas de tu elección dentro del alcance. Cada vez que un objetivo haga una tirada de ataque o de salvación antes de que termine el conjuro, puede tirar 1d4 y sumar el resultado a esa tirada.",
+      "Você abençoa até três criaturas à sua escolha dentro do alcance. Sempre que um alvo fizer uma jogada de ataque ou um teste de resistência antes de a magia acabar, ele pode rolar um d4 e somar o resultado à jogada ou ao teste.",
+      "Bendices hasta a tres criaturas de tu elección dentro del alcance. Cada vez que un objetivo haga una tirada de ataque o de salvación antes de que termine el conjuro, puede tirar un d4 y sumar el resultado a esa tirada.",
     ],
     higher: [
       "Quando você conjura esta magia usando um espaço de 2º círculo ou superior, pode escolher uma criatura a mais para cada círculo acima do 1º.",
