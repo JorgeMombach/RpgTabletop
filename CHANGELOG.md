@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.24.0] - 2026-12-28
+
 ### Adicionado
 
 - Escolher vários tokens, no computador e com a ferramenta *Mover*: **Ctrl + clique** (Cmd no Mac) põe ou tira do grupo e **Ctrl + arrastar** o fundo laça todos os que o retângulo encosta. O painel *Selecionado* lista quem está no grupo. O jogador só escolhe os próprios aliados.
@@ -848,7 +850,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...HEAD
+[2.24.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...v2.21.0

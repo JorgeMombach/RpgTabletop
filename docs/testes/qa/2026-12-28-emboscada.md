@@ -26,6 +26,8 @@ As fotos ficam em `.dev/qa/2026-12-28-emboscada/` (fora do Git). As que começam
 - lentidão e animação, porque o painel do navegador ficou escondido;
 - a exploração livre foi curta.
 
+**Depois (2.24.0):** os 4 bugs, o fluxo 1 (dano na área só marcada) e a numeração do oculto foram resolvidos no B-97. O resto está no B-98 do [backlog](../../backlog.md).
+
 ## Bugs confirmados
 
 ### 1. Token fica desenhado no lugar errado para quem estava com a aba em segundo plano · atrapalha
