@@ -219,6 +219,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
   "general.bigScreen": { when: () => CAN_POP_OUT, run: () => openBigScreen() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
+  "general.stopShowing": { when: () => !!useApp.getState().handout, run: () => void act("handout:close", {}) },
   "general.save": {
     run: () => void saveAndTell(),
   },

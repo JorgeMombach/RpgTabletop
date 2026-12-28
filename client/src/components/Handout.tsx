@@ -1,5 +1,5 @@
 import { ActionIcon, Button, FileButton, Group, Image, Modal, MultiSelect, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
-import { IconPhoto, IconPresentation, IconX } from "@tabler/icons-react";
+import { IconPhoto, IconPresentation, IconPresentationOff, IconX } from "@tabler/icons-react";
 import { LIMITS } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
@@ -10,11 +10,16 @@ import { toast } from "../notify";
 import { dismissHandout, useApp } from "../store";
 import { Panel } from "./Panel";
 
+/** Fecha para todos, e no telão (B-98). */
+const stopShowing = () => void act("handout:close", {});
+
 /**
  * O que o mestre está mostrando para a mesa, aberto por cima da tela de cada um (inclusive do mestre).
- * Cada um fecha o seu; enquanto o mestre continuar mostrando, o botão do topo (HandoutButton) reabre.
+ * Cada um fecha o seu, e o mestre tem também o *Parar de mostrar*; enquanto o mestre continuar mostrando, o botão do topo (HandoutButton) reabre.
  */
 export function HandoutModal() {
+  const t = useT();
+  const gm = useApp((s) => s.state?.self.role === "gm");
   const handout = useApp((s) => s.handout);
   const dismissed = useApp((s) => s.handoutDismissed);
   const open = !!handout && dismissed !== handout.id;
@@ -31,6 +36,13 @@ export function HandoutModal() {
         <Stack gap="sm">
           {handout.image && <Image src={handout.image} alt={handout.title ?? ""} radius="sm" fit="contain" mah="70vh" />}
           {handout.text && <Text style={{ whiteSpace: "pre-wrap" }}>{handout.text}</Text>}
+          {gm && (
+            <Group justify="flex-end">
+              <Button variant="default" leftSection={<IconPresentationOff size={16} />} onClick={stopShowing}>
+                {t("handout.stop")}
+              </Button>
+            </Group>
+          )}
         </Stack>
       )}
     </Modal>
@@ -40,11 +52,12 @@ export function HandoutModal() {
 /** Botão do topo: reabre o que o mestre está mostrando, depois de fechado. Some quando ele para de mostrar. */
 export function HandoutButton({ compact = false }: { compact?: boolean }) {
   const t = useT();
+  const gm = useApp((s) => s.state?.self.role === "gm");
   const handout = useApp((s) => s.handout);
   const dismissed = useApp((s) => s.handoutDismissed);
   if (!handout || dismissed !== handout.id) return null;
   const reopen = () => dismissHandout(null);
-  return (
+  const reopenButton = (
     <Tooltip label={t("handout.reopenTip")}>
       {compact ? (
         <ActionIcon variant="default" size="lg" onClick={reopen} aria-label={t("handout.reopen")}>
@@ -52,10 +65,21 @@ export function HandoutButton({ compact = false }: { compact?: boolean }) {
         </ActionIcon>
       ) : (
         <Button variant="light" color="bronze" leftSection={<IconPresentation size={14} />} onClick={reopen}>
-          {t("handout.reopen")}
+          {t(gm ? "handout.showingNow" : "handout.reopen")}
         </Button>
       )}
     </Tooltip>
+  );
+  if (!gm) return reopenButton;
+  return (
+    <Group gap={4} wrap="nowrap">
+      {reopenButton}
+      <Tooltip label={t("handout.stop")}>
+        <ActionIcon variant="default" size={compact ? "lg" : undefined} onClick={stopShowing} aria-label={t("handout.stop")}>
+          <IconPresentationOff size={compact ? 18 : 14} />
+        </ActionIcon>
+      </Tooltip>
+    </Group>
   );
 }
 
@@ -113,7 +137,7 @@ export function HandoutPanel() {
           <Text size="xs" c="bronze.4" truncate title={showing.title}>
             {t("handout.showing", { title: showing.title ?? t("handout.untitled") })}
           </Text>
-          <Button size="compact-sm" variant="default" color="red" onClick={() => act("handout:close", {})} style={{ flex: "none" }}>
+          <Button size="compact-sm" variant="default" color="red" onClick={stopShowing} style={{ flex: "none" }}>
             {t("handout.stop")}
           </Button>
         </Group>

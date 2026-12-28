@@ -1129,6 +1129,18 @@ abbr.abbr {
   width: 300px;
 }
 
+/* O cartão tapava a própria zona (B-98, `cardSide.ts`): abre do outro lado. */
+.marker-card.zone-card.at-left:not(.compact) {
+  right: auto;
+  left: 12px;
+  /* no mapa estreito encosta no aviso de quem entrou, que esconderia o botão de fechar */
+  z-index: 8;
+}
+
+.battle-map:has(.build-dock) .marker-card.zone-card.at-left:not(.compact) {
+  left: 62px;
+}
+
 /*
  * Quem entrou numa zona com gatilho (B-93): no alto, à esquerda, ao lado da barra de construção. Embaixo, os avisos
  * rápidos cobririam os botões; à direita, abre o cartão de editar.
@@ -1148,6 +1160,11 @@ abbr.abbr {
 
 .battle-map:has(.build-dock) .zone-alerts {
   left: 62px;
+}
+
+.battle-map .zone-alerts.at-right:not(.compact) {
+  right: 12px;
+  left: auto;
 }
 
 .zone-alerts.compact {

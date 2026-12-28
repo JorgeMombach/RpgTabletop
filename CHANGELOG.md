@@ -27,6 +27,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Ao escrever uma magia à mão, a ficha avisa se o personagem já tem uma com esse nome.
 - A busca dos catálogos de magias e de itens começa vazia a cada vez que a janela abre; os filtros continuam.
 - *Ponto*, *local*, *nota* e *lembrete*, na busca Ctrl+K, acham *Pôr marcador na cena*.
+- **Zona com gatilho:** o aviso de quem entrou e o cartão de editar abrem do outro lado do mapa quando tapariam a própria zona, e *Ver no mapa* aparece escrito no aviso.
+- Ao montar a zona, *Todas as ocultas* e *As selecionadas* escolhem de uma vez as criaturas a revelar.
+- **Parar de mostrar** (mestre) está também na própria carta, no topo da tela e na busca Ctrl+K; fecha para todos e no telão. O × continua fechando só a sua.
 - Poção de cura num baú aparece como **Cura**, e não como *Arma*, para o mestre e para quem está escolhendo o loot.
 
 ### Corrigido

@@ -1,6 +1,6 @@
 # Sobras do QA da 2.24 (B-98)
 
-**Situação (2026-12-28):** aprovada pelo dono, com as três recomendações das *Decisões*. **Fase 1 feita**; faltam a 2, a 3 e a 4. Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
+**Situação (2026-12-28):** aprovada pelo dono, com as três recomendações das *Decisões*. **Fases 1 e 2 feitas**; faltam a 3 e a 4. Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
 
 ## Objetivo
 
@@ -30,9 +30,15 @@ Só tela, sem mudar o servidor.
 6. **Palavras da busca para o marcador:** *ponto*, *local*, *nota*, *lembrete*.
 7. **Esc com o foco num botão do painel.** O QA viu duas vezes e não conferiu. Primeiro repetir; se não acontecer, fica registrado e não se mexe.
 
-## Fase 2: a zona e a carta da mesa (P)
+## Fase 2: a zona e a carta da mesa (P) · feita
 
 Só tela.
+
+**Como ficou (2026-12-28):**
+- **O lado se escolhe quando o cartão abre** ou o mapa se enquadra, e não a cada arrasto: um cartão que troca de lugar debaixo do mouse faz clicar no botão errado (`client/src/map/zones/cardSide.ts`).
+- **Os dois cartões abertos** não se cobrem. No mapa estreito não cabem lado a lado: vale o lado em que se cobrem menos, e o de editar fica por cima, com o × à vista.
+- ***As selecionadas*** pega só quem está oculto no grupo; com um token só escolhido, também vale.
+- **No topo, o mestre lê *Mostrando*,** e não mais *Ver o que o mestre mostrou*: com o botão novo, a frase inteira não cabia em 1024 px.
 
 1. **Cartões da zona sem tapar a zona.** O aviso de quem entrou abre à esquerda e o cartão de editar, à direita. Quando a zona está embaixo do cartão, ele abre do outro lado. Se os dois lados tapam, fica onde é hoje.
 2. ***Ver no mapa* escrito** no aviso, no lugar do ícone sozinho.

@@ -204,6 +204,7 @@ export const COMMANDS = [
   },
   { id: "general.bigScreen", label: "bigScreen.open", words: "words.bigScreen", group: "general", gm: true },
   { id: "general.pause", label: "cmd.pause", group: "general", gm: true, covers: ["pause:set"] },
+  { id: "general.stopShowing", label: "cmd.stopShowing", group: "general", gm: true, covers: ["handout:close"] },
   { id: "general.save", label: "cmd.saveSession", group: "general", gm: true },
   { id: "general.modePrepare", label: "cmd.modePrepare", group: "general", gm: true },
   { id: "general.modePlay", label: "cmd.modePlay", group: "general", gm: true },
@@ -266,7 +267,7 @@ export const COMMANDS = [
     panel: { anchor: "sound" },
     covers: ["sound:play", "sound:stop", "sound:volume", "sound:refresh"],
   },
-  { id: "panel.handout", label: "handout.title", group: "panels", gm: true, panel: { anchor: "handout" }, covers: ["handout:show", "handout:close"] },
+  { id: "panel.handout", label: "handout.title", group: "panels", gm: true, panel: { anchor: "handout" }, covers: ["handout:show"] },
   {
     id: "panel.bestiary",
     label: "bestiary.title",

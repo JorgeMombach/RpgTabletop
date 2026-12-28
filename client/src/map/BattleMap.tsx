@@ -426,6 +426,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setViewState] = useState<View>(INITIAL_VIEW);
   const [mapLeft, setMapLeft] = useState(0);
+  /** Quantas vezes o mapa se enquadrou: ao abrir a cena, os cartões da zona escolhem o lado só depois disso (B-98). */
+  const [fits, setFits] = useState(0);
   // Zoom no gesto (docs/design/desempenho.md): cada passo da rodinha mexe só no palco do Konva (sem redesenhar o
   // mapa no React); a visão vai para o React quando a rodinha para. Qualquer outra mudança de visão aplica antes o
   // zoom pendente (nada pula). Toda mudança parte da visão mais nova, mesmo a que o React ainda não desenhou (B-56).
@@ -828,6 +830,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const fitFrame = grid.frame && (grid.grid ?? "square") === "square" ? grid.frame : null;
   const fit = useCallback(() => {
     if (!size.width) return;
+    setFits((count) => count + 1);
     if (photoArea) {
       const scale = size.width / (photoArea.cols * grid.cellPx);
       setView({ scale, x: -(grid.offsetX + photoArea.col * grid.cellPx) * scale, y: -(grid.offsetY + photoArea.row * grid.cellPx) * scale });
@@ -3521,8 +3524,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           </MGroup>
         </Paper>
       )}
-      {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} />}
-      {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} />}
+      {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} fits={fits} viewNow={() => views.latest()} />}
+      {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} fits={fits} viewNow={() => views.latest()} />}
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
       {compact && !readOnly && <AimBar />}
