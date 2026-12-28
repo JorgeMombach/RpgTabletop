@@ -26,7 +26,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `net.ts` | Quem é mestre (loopback ou chave, ADR-09/12) e endereços de convite |
 | `origin.ts` | De que endereço veio a página: recusa a de outro site e diz se a mesa foi aberta por `localhost` (ADR-09) |
 | `actions/groups.ts` | Ações em lote (B-86): conferem todos e só então aplicam; reaproveitam as funções das ações de um só |
-| `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`) |
+| `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`, nem o `secret` do item não identificado) |
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
 | `turnClock.ts` | Relógio da vez dos jogadores (B-96): acertado antes de cada envio do estado |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |

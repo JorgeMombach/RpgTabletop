@@ -35,7 +35,7 @@ Janela de edição do baú: nome, trancado, invisível e a lista de loot, em tr�
 | Item | nome, quantidade, nota | aba Itens |
 | Arma | nome, quantidade, bônus de ataque, dano, nota | aba Itens, como arma |
 
-Armaduras e capas são **Item**, com a nota dizendo o efeito ("CA 16"). Desde o B-100, o que vem do [catálogo de itens](catalogo-itens.md) traz a CA, o peso e o preço em campos próprios.
+Armaduras e capas são **Item**, com a nota dizendo o efeito ("CA 16"). Desde o B-100, o que vem do [catálogo de itens](catalogo-itens.md) traz a CA, o peso e o preço em campos próprios. Item ou arma marcado *Não identificado* chega ao jogador só com a aparência que o mestre escreveu; moedas não têm a marca.
 
 ### Item que vira arma (pré-requisito, útil sozinho)
 

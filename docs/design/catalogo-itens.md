@@ -1,6 +1,6 @@
 # Catálogo de itens (B-100)
 
-**Situação (2026-12-28):** aprovado pelo dono. **Fases 1 a 4 feitas** (dados e servidor, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-1.md); janela, ficha e Ctrl+K, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-2.md); baús, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-3.md); itens mágicos, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-4.md)); falta *Não identificado* (fase 5, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-5.md): servidor e telas feitos, falta o fechamento). Mudou na fase 2: o bônus e o dano sugeridos vêm da cópia que já está na ficha, há o filtro *Mercadoria*, e a poção de cura ficou para a fase 4. Na fase 3, a CA, o peso e o preço são só leitura no editor do baú, e o item entra sem bônus de ataque e com o nome no idioma do mestre. Na fase 4, os mágicos ficaram em 240 linhas, uma por título do SRD, com a versão escolhida na janela. Os dados saem de `node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json>`; nomes e textos se corrigem em `scripts/srd51/item-names.mjs` e `scripts/srd51/items/`, nunca nos arquivos gerados. Receita parecida com a do [catálogo de magias](catalogo-magias.md).
+**Situação (2026-12-28):** aprovado pelo dono. **As cinco fases feitas** (dados e servidor, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-1.md); janela, ficha e Ctrl+K, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-2.md); baús, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-3.md); itens mágicos, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-4.md); *Não identificado*, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-5.md)). Mudou na fase 2: o bônus e o dano sugeridos vêm da cópia que já está na ficha, há o filtro *Mercadoria*, e a poção de cura ficou para a fase 4. Na fase 3, a CA, o peso e o preço são só leitura no editor do baú, e o item entra sem bônus de ataque e com o nome no idioma do mestre. Na fase 4, os mágicos ficaram em 240 linhas, uma por título do SRD, com a versão escolhida na janela. Os dados saem de `node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json>`; nomes e textos se corrigem em `scripts/srd51/item-names.mjs` e `scripts/srd51/items/`, nunca nos arquivos gerados. Receita parecida com a do [catálogo de magias](catalogo-magias.md).
 
 ## Objetivo
 
@@ -72,4 +72,12 @@ Cada uma cabe numa sessão, menos a 4, e para para o dono conferir.
 4. **Itens mágicos:** grupos com versão, raridade e sintonização no texto, tradução em lotes, com o teste que compara números e listas com o inglês. Duas ou três sessões; pode ir para um modelo mais barato depois do primeiro lote aprovado.
 5. **Não identificado:** a marca, o filtro em `view.ts` e o *Identificar*. Testes: o jogador não recebe nome, texto, origem, dano, CA nem preço reais pelo baú, pela ficha, pelo log ou pela disputa.
 
-Até a fase 5, quem quer esconder um item mágico escreve o item à mão no baú: o que vem do catálogo mostra o nome verdadeiro ao jogador.
+## Como ficou o *Não identificado* (aprovado pelo dono, 2026-12-28)
+
+- **O item guarda a aparência nos campos de sempre e os dados reais em `secret`.** Quem lê o nome (log, disputa, resumo da sessão) mostra a aparência sem saber do segredo, e o servidor só tira um campo do que manda ao jogador.
+- **O jogador não é avisado de que há algo escondido.** Quem quiser avisar escreve na aparência: *Anel de prata (algo mágico)*.
+- **Arma chega sem dado, e poção de cura, sem *Usar*,** porque os números entregariam o item. O jogador pode digitar 1d8 enquanto isso.
+- **Vale para qualquer item ou arma do baú,** não só os mágicos. A marca se põe no baú; na ficha só dá para *Identificar*, sem volta.
+- **Ao identificar,** ficam a quantidade, a observação e o bônus de ataque que o jogador anotou. Só o mestre e o dono do personagem são avisados.
+- **Ficha em arquivo:** a do jogador não leva o segredo, e importá-la de volta não apaga o da mesa. A do mestre leva.
+- ***Ver como jogador* só troca o mapa:** ficha e loot abertos pelo mestre continuam mostrando o nome real.

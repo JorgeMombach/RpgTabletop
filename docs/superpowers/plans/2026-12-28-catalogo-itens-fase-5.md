@@ -155,7 +155,7 @@ export function secretOf(raw: unknown): Pick<InventoryItem, "secret">; // ausent
 - [x] Conferir em tela, no build de produção, com fotos: mestre marca e salva, reabre e salva sem mexer; jogador no celular vê e leva *Espada com runas*; mestre identifica, e a ficha do jogador troca na hora, com o aviso. *Ver como jogador*. Editor em 1024 × 640, nos três idiomas.
 - [x] Commit `Não identificado no baú, no loot e na ficha (B-100)` e **parar** para o Jorge aprovar as fotos.
 
-**Como ficou (2026-12-28), esperando o dono aprovar as fotos:**
+**Como ficou (2026-12-28), fotos aprovadas pelo dono:**
 - Conferido no build de produção: mestre em 1024 × 640 (pt, en, es) e jogadora no celular, do baú à identificação. Uma segunda jogadora, ouvindo tudo o que recebe enquanto o mestre identificava, não recebeu o nome real.
 - **Mudou ao ver na tela:** a lista de loot é baixa, e o campo *O que os jogadores veem* nascia fora da vista. Agora marcar leva o foco até ele, e salvar em branco também, com o erro em cima do campo (*Escreva o que os jogadores veem.*).
 - *Ver como jogador* só troca o mapa: ficha e loot abertos pelo mestre continuam os dele, com o nome real, como já era com o resto da ficha. O estado de `view:preview` sai sem o segredo (Tarefa 1).
@@ -166,8 +166,8 @@ export function secretOf(raw: unknown): Pick<InventoryItem, "secret">; // ausent
 **Files:**
 - Modify: `CHANGELOG.md`, `README.md`, `SPEC.md`, `docs/testes/2.25.md`, `docs/arquitetura.md`, `docs/design/catalogo-itens.md`, `docs/backlog.md`
 
-- [ ] Tirar dos documentos o aviso da fase 4 de que o jogador vê o nome verdadeiro e de que é preciso escrever o item à mão (CHANGELOG, README, SPEC, roteiro, desenho e *Notas* do B-100).
-- [ ] Escrever o que entrou, com as diferenças aprovadas acima. No `CLAUDE.md`, **propor** ao Jorge a linha do filtro por papel (segredo do item), sem mudar o arquivo.
-- [ ] Regressão: item comum do catálogo do baú à ficha, *Armas dos abatidos*, tabela de loot no baú, poção de cura identificada (*Usar*), sessões da 2.24 e da fase 4, comparação e importação de fichas.
-- [ ] Fechar: format, typecheck, suíte em partes paralelas e build.
-- [ ] Commit `Fase 5 do catálogo de itens fechada (B-100)` e parar. O B-100 fica pronto para sair na 2.25.
+- [x] Tirar dos documentos o aviso da fase 4 de que o jogador vê o nome verdadeiro e de que é preciso escrever o item à mão (CHANGELOG, README, SPEC, roteiro, desenho e *Notas* do B-100).
+- [x] Escrever o que entrou, com as diferenças aprovadas acima. No `CLAUDE.md`, **propor** ao Jorge a linha do filtro por papel (segredo do item), sem mudar o arquivo.
+- [x] Regressão: item comum do catálogo do baú à ficha, *Armas dos abatidos*, tabela de loot no baú, poção de cura identificada (*Usar*), sessões da 2.24 e da fase 4, comparação e importação de fichas.
+- [x] Fechar: format, typecheck, suíte em partes paralelas e build.
+- [x] Commit `Fase 5 do catálogo de itens fechada (B-100)` e parar. O B-100 fica pronto para sair na 2.25.
