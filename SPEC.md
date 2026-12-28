@@ -197,6 +197,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-27 — Mundo como fundo de cena, guardado em dados e com desenho próprio](docs/adr/ADR-27-mundo-como-fundo-de-cena.md) (revisto: o mundo saiu das cenas)
 - [ADR-28 — Casa de telhado como peça do mapa](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](docs/adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md)
+- [ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela](docs/adr/ADR-30-andares-dentro-da-cena.md)
 
 ---
 
