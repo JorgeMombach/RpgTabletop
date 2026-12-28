@@ -104,7 +104,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Medido:** `dist/server.cjs` cresceu 165 KB (2,7%). Uma sessão salva pelo código da 2.24 abre com itens, moedas e baús iguais.
   - **Fase 2 feita (2026-12-28), já dá para lançar:** [plano](superpowers/plans/2026-12-28-catalogo-itens-fase-2.md). Janela `ItemCatalogWindow.tsx`, com a moldura `CatalogWindow.tsx` dividida com as magias; busca e textos curtos em `itemSearch.ts` e `itemFacts.ts`; CA, peso e preço no formulário do item, nos conflitos e na comparação de fichas; itens no Ctrl+K (`palette/gameNames.ts`), onde o nome igual não passa na frente de ferramenta (`yields`: *tocha* continua levando a *Tochas*). O bônus de ataque conta como edição: a mesma arma com e sem bônus vira duas linhas, por isso a janela sugere o da cópia que já está na ficha.
   - **Armadilha:** `integerFields.ts` corta a vírgula de todo campo numérico; o que aceita fração leva `data-decimal`.
-  - **Falta:** fase 3 (*Do catálogo* ao editar o baú, sem perder campo até a ficha), fase 4 (itens mágicos, com a poção de cura e o filtro de raridade) e fase 5 (*Não identificado*). Cada uma começa por um plano.
+  - **Falta:** fase 3 (*Do catálogo* ao editar o baú, sem perder campo até a ficha; [plano](superpowers/plans/2026-12-28-catalogo-itens-fase-3.md) em 3 tarefas, esperando a aprovação do dono), fase 4 (itens mágicos, com a poção de cura e o filtro de raridade) e fase 5 (*Não identificado*). Cada uma começa por um plano.
 
 ### B-98 — Sobras do QA da 2.24 (P) · ideia (o dono decide o que entra)
 - **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).
