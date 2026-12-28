@@ -31,11 +31,14 @@ interface Searchable {
   detail?: string;
   /** Outras palavras que também acham o comando ("sussurro" no chat): valem menos que o nome. */
   words?: string;
+  /** Nem com o nome igual passa na frente do que só começa com ele: o item *Tocha* do catálogo e a ferramenta *Tochas* (B-100). */
+  yields?: boolean;
 }
 
 /** O outro nome inteiro ("fireball" para *Bola de fogo*) vale quase como o próprio. */
-function itemScore(query: string, { label, detail = "", words = "" }: Searchable, group: string): number {
-  const score = matchScore(query, label, `${detail} ${words} ${group}`);
+function itemScore(query: string, { label, detail = "", words = "", yields }: Searchable, group: string): number {
+  const nameScore = matchScore(query, label, `${detail} ${words} ${group}`);
+  const score = yields ? Math.min(nameScore, 3) : nameScore;
   return words && fold(words) === fold(query.trim()) ? Math.max(score, 3) : score;
 }
 

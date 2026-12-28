@@ -4,16 +4,17 @@ import { localizeError } from "./i18n";
 import { socket } from "./socket";
 
 /**
- * As listas dos catálogos de monstros e de magias (só nome e números). Vêm do servidor uma vez por página, quando a
+ * As listas dos catálogos de monstros, de itens e de magias (só nome e números). Vêm do servidor uma vez por página, quando a
  * janela do catálogo ou a busca Ctrl+K precisa; o texto de cada ficha vem à parte, ao abrir.
  */
 interface Catalogs {
   monsters: readonly CatalogEntry[] | null;
+  items: readonly ItemEntry[] | null;
   spells: readonly SpellEntry[] | null;
-  /** Um dos dois não chegou: a busca avisa, em vez de dizer que a coisa não existe. */
+  /** Um deles não chegou: a busca avisa, em vez de dizer que a coisa não existe. */
   failed: boolean;
 }
-export const useCatalogs = create<Catalogs>(() => ({ monsters: null, spells: null, failed: false }));
+export const useCatalogs = create<Catalogs>(() => ({ monsters: null, items: null, spells: null, failed: false }));
 
 /** Pede uma vez só; se falhar, a próxima chamada tenta de novo. */
 function once<List>(ask: () => Promise<List>, keep: (list: List) => void): () => Promise<List> {
@@ -51,14 +52,13 @@ export const loadSpells = once<SpellEntry[]>(
   (spells) => useCatalogs.setState({ spells }),
 );
 
-/** Catálogo de itens (B-100): por ora só a janela dele usa. */
 export const loadItems = once<ItemEntry[]>(
   async () => {
     const answer = await socket.timeout(10_000).emitWithAck("catalog:items");
     if (!answer.ok) throw new Error(localizeError(answer));
     return answer.items;
   },
-  () => undefined,
+  (items) => useCatalogs.setState({ items }),
 );
 
 /** O texto de cada magia ou item vem só quando se abre, uma vez por página; se falhar, a próxima abertura tenta de novo. */
@@ -92,6 +92,6 @@ export const loadItemDetails = oncePerId<ItemDetails | null>(async (id) => {
 /** Os catálogos que esta pessoa pode ver, para a busca: monstros são só do mestre. */
 export async function loadCatalogs(gm: boolean): Promise<void> {
   useCatalogs.setState({ failed: false });
-  const answers = await Promise.allSettled([loadSpells(), ...(gm ? [loadMonsters()] : [])]);
+  const answers = await Promise.allSettled([loadSpells(), loadItems(), ...(gm ? [loadMonsters()] : [])]);
   if (answers.some((answer) => answer.status === "rejected")) useCatalogs.setState({ failed: true });
 }

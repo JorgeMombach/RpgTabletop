@@ -19,7 +19,7 @@ import {
   SHARED_LISTS_NOT_IN_PALETTE,
   type PaletteOption,
 } from "../../client/src/palette/toolOptions";
-import { CATALOG, SPELL_CATALOG } from "../src/catalog/srd51";
+import { CATALOG, ITEM_CATALOG, SPELL_CATALOG } from "../src/catalog/srd51";
 import { viewFor } from "../src/view";
 import { act, join as joinTable, useServer } from "./helpers";
 
@@ -183,6 +183,7 @@ describe("busca de ações: achar as opções e os catálogos", () => {
       {
         lang,
         monsters: CATALOG.flatMap((collection) => collection.entries),
+        items: ITEM_CATALOG,
         spells: SPELL_CATALOG,
       },
     );
@@ -198,7 +199,9 @@ describe("busca de ações: achar as opções e os catálogos", () => {
     await joinTable(gm, "Mestre");
     const ana = await client("10.0.0.2");
     await joinTable(ana, "Ana");
-    assert.ok((await act(ana, "ally:create", { name: "Lia", hpMax: 10, dexMod: 0, color: "#335577" })).ok);
+    const lia = await act(ana, "ally:create", { name: "Lia", hpMax: 10, dexMod: 0, color: "#335577" });
+    assert.ok(lia.ok && lia.ids?.[0]);
+    return { ana, id: lia.ids[0] };
   }
 
   it("um exemplo de cada família aparece nos três idiomas e leva ao lugar certo", async () => {
@@ -258,6 +261,38 @@ describe("busca de ações: achar as opções e os catálogos", () => {
     assert.ok(!kinds(search("Ana", "goblin")).has("catalogMonster"));
   });
 
+  it("os itens do catálogo entram pelo nome, para o mestre e o jogador, sem tomar o lugar das ferramentas (B-100)", async () => {
+    await table();
+    const greatsword = { kind: "catalogItem", id: "srd:greatsword" };
+    for (const who of ["Mestre", "Ana"]) {
+      assert.deepEqual(search(who, "espada grande")[0]?.target, greatsword, who);
+      assert.deepEqual(search(who, "greatsword")[0]?.target, greatsword, who);
+      assert.deepEqual(search(who, "greatsword", "en")[0]?.target, greatsword, who);
+      const shield = search(who, "escudo").filter((row) => row.target?.kind === "catalogItem" || row.target?.kind === "catalogSpell");
+      assert.deepEqual(shield[0]?.target, { kind: "catalogItem", id: "srd:shield" }, who);
+    }
+    for (const query of ["tocha", "baú"]) {
+      const kinds = search("Mestre", query).map((row) => row.target?.kind);
+      assert.ok(kinds[0] === undefined || kinds[0] === "option", `${query}: ${kinds[0]}`);
+      assert.ok(kinds.includes("catalogItem"), query);
+    }
+  });
+
+  it("o item da ficha vem antes do mesmo item no catálogo (B-100)", async () => {
+    const { ana, id } = await table();
+    assert.ok((await act(ana, "item:upsert", { id, name: "Adaga", qty: 1 })).ok);
+    const kinds = search("Ana", "adaga").map((row) => row.target?.kind);
+    assert.deepEqual(kinds.slice(0, 2), ["sheet", "catalogItem"]);
+  });
+
+  it("catálogo de itens abre a janela, nos três idiomas (B-100)", async () => {
+    await table();
+    const queries = { "pt-BR": "catálogo de itens", en: "item catalog", es: "catálogo de objetos" } as const;
+    for (const lang of ["pt-BR", "en", "es"] as const)
+      for (const who of ["Mestre", "Ana"])
+        assert.deepEqual(search(who, queries[lang], lang)[0]?.target, { kind: "option", option: { kind: "itemCatalog" } }, `${lang} ${who}`);
+  });
+
   it("o jogador só acha as opções que ele usa", async () => {
     await table();
     const { store } = ctx.server;
@@ -303,6 +338,7 @@ describe("busca de ações: achar as opções e os catálogos", () => {
       {
         lang: "pt-BR",
         monsters: CATALOG.flatMap((collection) => collection.entries),
+        items: ITEM_CATALOG,
         spells: SPELL_CATALOG,
       },
     );

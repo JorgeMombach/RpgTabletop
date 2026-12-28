@@ -133,6 +133,7 @@ export type OptionTarget =
   /** Condições do combatente escolhido. */
   | { kind: "conditions" }
   | { kind: "monsterCatalog" }
+  | { kind: "itemCatalog" }
   | { kind: "spellCatalog" };
 
 export interface PaletteOption {
@@ -518,6 +519,12 @@ export const OPTION_FAMILIES: readonly OptionFamily[] = [
     pickers: ["components/BestiaryPanel.tsx:bestiary.title"],
     who: "gm",
     options: [{ id: "catalog", label: "palette.groupMonsterCatalog", target: { kind: "monsterCatalog" } }],
+  },
+  {
+    id: "item-catalog",
+    group: "palette.groupPanels",
+    pickers: [],
+    options: [{ id: "catalog", label: "items.title", target: { kind: "itemCatalog" } }],
   },
   {
     id: "spell-catalog",

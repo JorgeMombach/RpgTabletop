@@ -75,7 +75,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const journal = useApp((s) => s.journal);
   const muted = useVolume((s) => s.muted);
   const query = usePalette((palette) => palette.query);
-  const { monsters, spells, failed } = useCatalogs();
+  const { monsters, items, spells, failed } = useCatalogs();
   const gm = state?.self.role === "gm";
   useEffect(() => void loadCatalogs(gm), [gm]);
   const [active, setActive] = useState(0);
@@ -88,14 +88,14 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     return { commands: availableCommands(ctx), names: gameItems(ctx) };
     // `prefs`, `muted`, `journal` e os catálogos entram só para refazer a lista quando um deles muda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, t, prefs, muted, journal, monsters, spells]);
+  }, [state, t, prefs, muted, journal, monsters, items, spells]);
   const results = useMemo(() => {
     if (!found) return [];
     // Os nomes do jogo (combatentes, objetos, itens, sons…) só entram com algo digitado: sem isso a lista ficaria enorme.
     return query.trim() ? rankResults(query, found.commands, found.names, (item) => t(item.group)) : found.commands;
   }, [found, query, t]);
   // Só com os catálogos na lista dá para dizer que a coisa não existe.
-  const complete = !!spells && (!gm || !!monsters);
+  const complete = !!spells && !!items && (!gm || !!monsters);
   const emptyWhy = complete ? (gm ? "palette.emptyWhy" : "palette.emptyWhyPlayer") : failed ? "palette.catalogsFailed" : "palette.catalogsLoading";
 
   useEffect(() => setActive(0), [query]);

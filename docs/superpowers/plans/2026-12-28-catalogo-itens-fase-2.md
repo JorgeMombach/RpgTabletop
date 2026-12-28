@@ -145,15 +145,15 @@ export function ItemCatalogWindow(props: { fullScreen?: boolean }): JSX.Element;
 
 **Interfaces — Produces:** `NameTarget` ganha `{ kind: "catalogItem"; id: string }`; `OptionTarget`, `{ kind: "itemCatalog" }`; `NameCatalogs`, `items`.
 
-- [ ] **Testes que falham**, com os itens somados aos catálogos do teste:
+- [x] **Testes que falham**, com os itens somados aos catálogos do teste:
   - *espada grande* e *greatsword* levam a `catalogItem` `srd:greatsword`, para o mestre e para o jogador;
   - mestre: *tocha* traz primeiro um comando ou uma ferramenta, e *baú* também; o item vem depois;
   - jogador com *Adaga* na ficha: a da ficha vem antes da do catálogo;
   - *escudo*: o item *Escudo* vem antes das magias que só começam com a palavra;
   - *catálogo de itens* abre a janela.
-- [ ] Implementar: os itens entram na lista antes das magias, e o nome igual ao digitado vale 3 para eles, não 4. Assim perdem para comando ou ferramenta que começa com a mesma palavra. A ordem do que já existe não muda.
-- [ ] Sem aliado para receber, vale o aviso que as magias já dão (`palette.needAlly`).
-- [ ] Rodar os testes da busca: passam, inclusive os antigos sem edição.
-- [ ] Documentação: *Adicionado* no CHANGELOG, a aba *Itens* no README, os passos no roteiro da 2.25, arquitetura, desenho (fase 2 feita) e *Notas* do B-100.
-- [ ] Fechar: format, typecheck, suíte em partes paralelas, build, e uma volta final na tela (mestre e jogador, computador e celular). O desempenho do mapa não é medido: nada muda no desenho dele.
-- [ ] Commit `Itens do catálogo no Ctrl+K e fase 2 fechada (B-100)` e parar para o Jorge validar. **Daqui já dá para lançar.**
+- [x] Implementar: os itens entram na lista antes das magias, e o nome igual ao digitado vale 3 para eles, não 4. Assim perdem para comando ou ferramenta que começa com a mesma palavra. A ordem do que já existe não muda.
+- [x] Sem aliado para receber, vale o aviso que as magias já dão (`palette.needAlly`).
+- [x] Rodar os testes da busca: passam, inclusive os antigos sem edição.
+- [x] Documentação: *Adicionado* no CHANGELOG, a aba *Itens* no README, os passos no roteiro da 2.25, arquitetura, desenho (fase 2 feita) e *Notas* do B-100.
+- [x] Fechar: format, typecheck, suíte em partes paralelas, build, e uma volta final na tela (mestre e jogador, computador e celular). O desempenho do mapa não é medido: nada muda no desenho dele.
+- [x] Commit `Itens do catálogo no Ctrl+K e fase 2 fechada (B-100)` e parar para o Jorge validar. **Daqui já dá para lançar.**

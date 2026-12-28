@@ -2409,9 +2409,9 @@ export const es: Partial<Messages> = {
   "palette.emptyWhy":
     "La búsqueda mira las acciones, las opciones de las herramientas, los ajustes, los catálogos y lo que hay en la mesa. No existe nada con ese nombre.",
   "palette.emptyWhyPlayer": "La búsqueda mira todo lo que puedes usar. No existe nada con ese nombre para ti.",
-  "palette.catalogsLoading": "Aún cargando los catálogos de monstruos y conjuros…",
-  "palette.catalogsFailed": "Los catálogos de monstruos y conjuros no cargaron. Cierra la búsqueda y ábrela de nuevo.",
-  "palette.needAlly": "Crea antes un aliado: los conjuros del catálogo van a su ficha.",
+  "palette.catalogsLoading": "Aún cargando los catálogos…",
+  "palette.catalogsFailed": "Los catálogos no cargaron. Cierra la búsqueda y ábrela de nuevo.",
+  "palette.needAlly": "Crea antes un aliado: lo que viene del catálogo va a su ficha.",
   "palette.pickCombatant": "Elige antes un combatiente que controles.",
   "area.fixAs": "Fijar: {effect}",
   "spells.addTo": "Añadir a la ficha de {name}",

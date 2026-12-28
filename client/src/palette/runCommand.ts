@@ -27,6 +27,7 @@ import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
 import { useCatalogs } from "../catalogs";
 import { openBestiaryAt, openMonsterCatalog } from "../components/BestiaryPanel";
+import { openItemCatalog } from "../components/ItemCatalogWindow";
 import { openSpellCatalog } from "../components/SpellCatalogWindow";
 import { toast } from "../notify";
 import { showMobileTab, useMobileTab } from "../components/mobileTab";
@@ -337,12 +338,12 @@ function chooseInTool(tool: MapTool, choice: ToolChoice) {
   }));
 }
 
-/** O catálogo de magias abre para uma ficha: a do aliado escolhido ou, sem ele, a primeira que a pessoa pode mudar. */
-function openSpells(ctx: CommandContext, spellId: string | null = null) {
+/** Os catálogos de itens e de magias abrem para uma ficha: a do aliado escolhido ou, sem ele, a primeira que a pessoa pode mudar. */
+function openForSheet(ctx: CommandContext, open: (allyId: string, entryId: string | null) => void, entryId: string | null = null) {
   const { state, gm, selected } = ctx;
   const chosen = selected?.type === "ally" && editsSelected(ctx) ? selected : undefined;
   const ally = chosen ?? state.allies.find((candidate) => gm || candidate.ownerId === state.self.id);
-  if (ally) openSpellCatalog(ally.id, spellId);
+  if (ally) open(ally.id, entryId);
   else toast({ kind: "info", text: t("palette.needAlly") });
 }
 
@@ -363,8 +364,10 @@ function goToOption(target: OptionTarget, ctx: CommandContext) {
       return void toast({ kind: "info", text: t("palette.pickCombatant") });
     case "monsterCatalog":
       return openMonsterCatalog();
+    case "itemCatalog":
+      return openForSheet(ctx, openItemCatalog);
     case "spellCatalog":
-      return openSpells(ctx);
+      return openForSheet(ctx, openSpellCatalog);
   }
 }
 
@@ -397,8 +400,10 @@ function goToName(target: NameTarget, ctx: CommandContext) {
       return goToOption(target.option, ctx);
     case "catalogMonster":
       return openMonsterCatalog(target.id);
+    case "catalogItem":
+      return openForSheet(ctx, openItemCatalog, target.id);
     case "catalogSpell":
-      return openSpells(ctx, target.id);
+      return openForSheet(ctx, openSpellCatalog, target.id);
   }
 }
 
@@ -418,8 +423,8 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
       if (combatant.pos) map()?.glideTo(combatant.id);
     },
   }));
-  const { monsters, spells } = useCatalogs.getState();
-  const names = gameNames(state, ctx.journal, { t, effect: effectLabel }, { lang: useLang.getState().lang, monsters, spells });
+  const { monsters, items: catalogItems, spells } = useCatalogs.getState();
+  const names = gameNames(state, ctx.journal, { t, effect: effectLabel }, { lang: useLang.getState().lang, monsters, items: catalogItems, spells });
   for (const { target, ...name } of names) items.push({ ...name, run: () => goToName(target, ctx) });
   if (!gm) return items;
   if (!state.battle.combat.active) {

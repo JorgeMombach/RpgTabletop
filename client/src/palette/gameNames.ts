@@ -7,6 +7,7 @@ import {
   type CatalogLang,
   type ClientState,
   type FloorMaterial,
+  type ItemEntry,
   type JournalEntry,
   type MapEffect,
   PROP_CATEGORY,
@@ -24,7 +25,7 @@ import { OPTION_FAMILIES, type OptionTarget } from "./toolOptions";
 
 /**
  * Nomes do jogo que a busca Ctrl+K acha além dos comandos (B-72): objetos, terrenos e pisos do catálogo, efeitos da
- * cena, bestiário, diário, itens e magias das fichas; as opções das ferramentas e os catálogos de monstros e magias (B-101). Só dado (sem React nem DOM), testado no servidor; o que cada
+ * cena, bestiário, diário, itens e magias das fichas; as opções das ferramentas e os catálogos de monstros, itens e magias (B-101, B-100). Só dado (sem React nem DOM), testado no servidor; o que cada
  * resultado faz fica em `runCommand.ts`. Lê apenas o estado que o servidor já filtrou por papel.
  */
 
@@ -41,6 +42,7 @@ export type NameTarget =
   /** Opção de uma ferramenta, janela ou configuração. */
   | { kind: "option"; option: OptionTarget }
   | { kind: "catalogMonster"; id: string }
+  | { kind: "catalogItem"; id: string }
   | { kind: "catalogSpell"; id: string };
 
 export interface GameName {
@@ -51,6 +53,8 @@ export interface GameName {
   detail?: string;
   /** Outras palavras que também acham (não aparecem): o nome em inglês do catálogo. */
   words?: string;
+  /** Não passa na frente de ferramenta ou comando que começa com o mesmo nome (`search.ts`). */
+  yields?: boolean;
   target: NameTarget;
 }
 
@@ -64,6 +68,7 @@ export interface NameTexts {
 export interface NameCatalogs {
   lang: CatalogLang;
   monsters: readonly CatalogEntry[] | null;
+  items: readonly ItemEntry[] | null;
   spells: readonly SpellEntry[] | null;
 }
 
@@ -86,7 +91,10 @@ export function gameNames(state: ClientState, journal: readonly JournalEntry[], 
   const gm = state.self.role === "gm";
   const names = [...tableNames(state, journal, texts), ...optionNames(gm, texts)];
   if (!catalogs) return names;
-  const { lang, monsters, spells } = catalogs;
+  const { lang, monsters, items, spells } = catalogs;
+  for (const { id, name } of items ?? []) {
+    names.push({ key: `catalog-item:${id}`, label: name[lang], words: name.en, group: "items.title", yields: true, target: { kind: "catalogItem", id } });
+  }
   for (const { id, name } of spells ?? []) {
     names.push({ key: `catalog-spell:${id}`, label: name[lang], words: name.en, group: "spells.title", target: { kind: "catalogSpell", id } });
   }

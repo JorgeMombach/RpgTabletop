@@ -9,7 +9,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Adicionado
 
 - A busca **Ctrl+K** acha também as opções de dentro das ferramentas, das janelas e das configurações: *galeão* abre *Navio* já no galeão, *fogo* leva ao pincel ou à área que vira fogo, *caverna* abre *Gerar cena* nesse tipo. À direita do nome, onde a coisa mora. O que mudaria a cena de todos na hora (moldura, mesa, grid, regras) só é mostrado no lugar, sem mudar nada. O jogador só acha o que pode usar.
-- Os catálogos de monstros (mestre) e de magias entram na busca, pelo nome no seu idioma ou em inglês, e abrem já no monstro ou na magia.
+- Os catálogos de monstros (mestre), de itens e de magias entram na busca, pelo nome no seu idioma ou em inglês, e abrem já no lugar certo.
+- *Catálogo de itens*: na aba *Itens* da ficha, *Catálogo* abre 245 armas, armaduras, equipamentos, ferramentas, veículos e mercadorias do SRD 5.1 em português, inglês e espanhol, com busca e filtro por tipo. *Adicionar à ficha* leva o item com dano, CA, peso e preço; antes, dá para ajustar a quantidade, o dano e o bônus, e escolher uma ou duas mãos na arma versátil. Pôr o mesmo item de novo soma na quantidade. O nome na ficha abre o texto dele.
+- Todo item da ficha pode ter **CA**, **peso** (em lb) e **preço**, também os feitos à mão. A CA aparece na linha do item. É só informação: o app não soma nada na ficha.
 
 ### Alterado
 
