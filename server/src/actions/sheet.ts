@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
 import {
   COINS,
   LIMITS,
@@ -7,6 +6,7 @@ import {
   isConcentration,
   isHealingItem,
   itemFromEntry,
+  sameItemFields,
   type AttackElement,
   type Coins,
   type Combatant,
@@ -72,6 +72,12 @@ export function itemInfoOf({ ac, weight, price }: { ac?: unknown; weight?: unkno
   return { ...(acText && { ac: acText }), ...weightOf(weight), ...priceOf(price) };
 }
 
+/** De onde o item veio no catálogo (B-100): texto curto, como no arquivo de sessão; vazio = sem origem. */
+export function sourceOf(raw: unknown): Pick<InventoryItem, "source"> {
+  const source = optLine(raw, 64);
+  return source ? { source } : {};
+}
+
 function weightOf(raw: unknown): Pick<InventoryItem, "weight"> {
   if (raw === undefined || raw === null) return {};
   if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0 || raw > LIMITS.itemWeight) fail("Peso inválido.");
@@ -87,7 +93,7 @@ function priceOf(raw: unknown): Pick<InventoryItem, "price"> {
   return { price: { amount, coin } };
 }
 
-/** Efeito do ataque no mapa (B-30): vazio = o app adivinha pelo nome. Fica fora de `attackFields` (arma do baú não tem). */
+/** Efeito do ataque no mapa (B-30): vazio = o app adivinha pelo nome. Fica fora de `attackFields`: cada um que o aceita o pede. */
 export function elementOf(raw: unknown): { element: AttackElement } | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined;
   if (!isAttackElement(raw)) fail("Efeito do ataque inválido.");
@@ -313,7 +319,7 @@ export const sheetHandlers: HandlerMap = {
     const fields = { ...copied, ...(bonus !== undefined && { bonus }), ...(damage && { damage, ...(element && { element }) }) };
 
     const inventory = combatant.inventory ?? [];
-    const same = inventory.find(({ id: _id, qty: _qty, wielded: _wielded, ...rest }) => isDeepStrictEqual(rest, fields));
+    const same = inventory.find((item) => sameItemFields(item, fields));
     if (same) {
       if (same.qty + qty > LIMITS.itemQty) fail("Quantidade demais: o limite é {n}.", { n: LIMITS.itemQty });
       same.qty += qty;

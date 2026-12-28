@@ -85,7 +85,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Medição (Chrome sem placa de vídeo):** 1.021 nomes; montar a lista, 0,6 ms; cada tecla, 4 a 5 ms.
   - **Para o B-100:** pôr os itens em `catalogs.ts` e `gameNames`.
 
-### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · em andamento (`feat/catalogos-sistema`; fases 1 e 2 de 5 feitas)
+### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · em andamento (`feat/catalogos-sistema`; fases 1 e 2 de 5 feitas; fase 3, tarefa 1 de 3)
 - **Por quê (dono, 2026-12-28):** já há monstros e magias de D&D prontos; falta uma lista de itens. A espada grande já vem com o dano e o tipo, e o escudo diz quanto dá de CA. É uma adição ao que a ficha já tem (itens e ataques): não muda regra nenhuma.
 - **O que faz:** um catálogo como o de magias, com busca e filtros, em pt-BR, en e es. *Adicionar à ficha* põe uma cópia no inventário; a arma já vem com o dano e o efeito, e empunhada aparece nos ataques, como hoje.
 - **Não faz (ADR-06):** não soma a CA do escudo ou da armadura, não calcula o bônus de ataque (depende dos atributos e da proficiência) nem confere força mínima. Mostra a informação, e a pessoa preenche.
@@ -104,7 +104,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Medido:** `dist/server.cjs` cresceu 165 KB (2,7%). Uma sessão salva pelo código da 2.24 abre com itens, moedas e baús iguais.
   - **Fase 2 feita (2026-12-28), já dá para lançar:** [plano](superpowers/plans/2026-12-28-catalogo-itens-fase-2.md). Janela `ItemCatalogWindow.tsx`, com a moldura `CatalogWindow.tsx` dividida com as magias; busca e textos curtos em `itemSearch.ts` e `itemFacts.ts`; CA, peso e preço no formulário do item, nos conflitos e na comparação de fichas; itens no Ctrl+K (`palette/gameNames.ts`), onde o nome igual não passa na frente de ferramenta (`yields`: *tocha* continua levando a *Tochas*). O bônus de ataque conta como edição: a mesma arma com e sem bônus vira duas linhas, por isso a janela sugere o da cópia que já está na ficha.
   - **Armadilha:** `integerFields.ts` corta a vírgula de todo campo numérico; o que aceita fração leva `data-decimal`.
-  - **Falta:** fase 3 (*Do catálogo* ao editar o baú, sem perder campo até a ficha; [plano](superpowers/plans/2026-12-28-catalogo-itens-fase-3.md) em 3 tarefas, esperando a aprovação do dono), fase 4 (itens mágicos, com a poção de cura e o filtro de raridade) e fase 5 (*Não identificado*). Cada uma começa por um plano.
+  - **Falta:** fase 3 (*Do catálogo* ao editar o baú, sem perder campo até a ficha; [plano](superpowers/plans/2026-12-28-catalogo-itens-fase-3.md) aprovado, em 3 tarefas; feita a 1: o baú guarda e entrega efeito, origem, CA, peso e preço, e `sameItemFields`, em `shared/src/catalog.ts`, diz quando dois itens são o mesmo; até a 2, salvar no editor do baú ainda perde esses campos), fase 4 (itens mágicos, com a poção de cura e o filtro de raridade) e fase 5 (*Não identificado*). Cada uma começa por um plano.
 
 ### B-98 — Sobras do QA da 2.24 (P) · ideia (o dono decide o que entra)
 - **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).

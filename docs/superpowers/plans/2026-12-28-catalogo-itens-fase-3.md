@@ -28,7 +28,7 @@
 4. **Esc com o catálogo por cima do editor:** fecha só o catálogo; num baú recém-posto, fechar o editor apagaria o baú (Tarefa 3).
 5. **Baú cheio (20 coisas):** item novo é recusado com aviso; o que já está na lista ainda soma (Tarefas 2 e 3).
 
-## Muda em relação ao desenho (para o Jorge aprovar)
+## Muda em relação ao desenho (aprovado pelo Jorge em 2026-12-28)
 
 - **CA, peso e preço no editor do baú são só leitura:** uma linha embaixo dos campos (*CA +2 · 6 lb · 10 PO*). Nome, quantidade, nota, dano e bônus continuam editáveis. Mais três campos por linha encheriam a lista, que tem altura fixa; quem leva o item muda o resto na ficha.
 - **Sem bônus de ataque ao escolher no catálogo:** depende de quem vai usar. O mestre ainda pode escrevê-lo na linha da arma, como hoje.
@@ -76,17 +76,17 @@ export function sourceOf(raw: unknown): Pick<InventoryItem, "source">;
 
 `sameItemFields` trata campo ausente e `undefined` como iguais, e compara `price` por valor e moeda. A lista de campos é conferida pelo tipo: campo novo em `InventoryItem` que ninguém somou à lista não compila (a fase 5 vai criar um).
 
-- [ ] **Testes que falham:**
+- [x] **Testes que falham:**
   - `item-catalog.test.ts`, `sameItemFields`: mudar um campo por vez (nome, nota, bônus, dano, efeito, origem, CA, peso, preço) dá `false`; `{ name: "Corda", note: undefined }` e `{ name: "Corda" }` dão `true`.
   - `chests.test.ts`: `chest:update` guarda uma arma com `source`, `element`, `weight` e `price`, e um item com `source`, `ac`, `weight` e `price`. Recusa peso `-1` (*Peso inválido.*), moeda `"xx"` (*Preço inválido.*) e efeito `"gelatina"` (*Efeito do ataque inválido.*), sem mudar o baú.
   - `chests.test.ts`: o jogador recebe `loot: []` com o baú fechado, e os campos novos só depois de aberto; ida e volta pelo arquivo de sessão guarda tudo, e o baú sem os campos volta sem eles.
   - `chest-open.test.ts`: *Pegar*, *Dar para…* e a disputa entregam o item com todos os campos (`deepEqual` com o item da ficha, menos `id`). A arma do catálogo se empunha.
   - `chest-open.test.ts`: com *Escudo* CA +2 na ficha, levar *Escudo* CA +3 cria outra linha; levar outro CA +2 igual soma na primeira, também com ela empunhada (arma) ou com quantidade 0.
-- [ ] Rodar: `npx tsx --test server/test/chests.test.ts server/test/chest-open.test.ts server/test/item-catalog.test.ts`. Esperado: falham os novos, passam os antigos.
-- [ ] Implementar. `parseLoot` usa `itemInfoOf`, `sourceOf` e, na arma, `elementOf`. `deliver` monta os campos uma vez e procura com `sameItemFields`; `item:addFromCatalog` troca a comparação dela pela mesma função.
-- [ ] Rodar os três arquivos: passam, com os antigos sem edição.
-- [ ] Conferir quem copia o loot, sem mudar código: `mapHistory.ts` (*Desfazer* do baú apagado), `kits.ts`, `sceneFiles.ts` e `scenes.ts` copiam o objeto inteiro. Um teste em `kits.test.ts` guarda um baú com escudo num conjunto e confere a CA ao pôr.
-- [ ] Commit `Baú guarda e entrega CA, peso, preço e efeito (B-100)`.
+- [x] Rodar: `npx tsx --test server/test/chests.test.ts server/test/chest-open.test.ts server/test/item-catalog.test.ts`. Esperado: falham os novos, passam os antigos.
+- [x] Implementar. `parseLoot` usa `itemInfoOf`, `sourceOf` e, na arma, `elementOf`. `deliver` monta os campos uma vez e procura com `sameItemFields`; `item:addFromCatalog` troca a comparação dela pela mesma função.
+- [x] Rodar os três arquivos: passam, com os antigos sem edição.
+- [x] Conferir quem copia o loot, sem mudar código: `mapHistory.ts` (*Desfazer* do baú apagado), `kits.ts`, `sceneFiles.ts` e `scenes.ts` copiam o objeto inteiro. Um teste em `kits.test.ts` guarda um baú com escudo num conjunto e confere a CA ao pôr.
+- [x] Commit `Baú guarda e entrega CA, peso, preço e efeito (B-100)`.
 
 ### Tarefa 2: linhas do editor do baú, sem tela
 

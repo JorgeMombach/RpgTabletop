@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ITEM_KINDS, LIMITS, WEAPON_PROPERTIES, type ActionResult, type ItemDetails, type ItemEntry } from "@rpg/shared";
+import { ITEM_KINDS, LIMITS, sameItemFields, WEAPON_PROPERTIES, type ActionResult, type ItemDetails, type ItemEntry, type ItemFields } from "@rpg/shared";
 import { damageOf, itemInfoOf } from "../src/actions/sheet";
 import { catalogItem, catalogItemDetails, ITEM_CATALOG } from "../src/catalog/srd51";
 import { normalizeExpression } from "../src/dice";
@@ -126,6 +126,47 @@ describe("textos dos itens", () => {
       }
       assert.doesNotMatch(text.en, /this section|on the table|Tools table|\bDM\b/, id);
     }
+  });
+});
+
+describe("é o mesmo item?", () => {
+  const sword: ItemFields = {
+    name: "Espada Longa",
+    note: "do avô",
+    bonus: 5,
+    damage: "1d8",
+    element: "corte",
+    source: "srd:longsword",
+    ac: "+1",
+    weight: 3,
+    price: { amount: 15, coin: "gp" },
+  };
+
+  it("cada campo conta", () => {
+    assert.ok(sameItemFields(sword, structuredClone(sword)));
+    const changes: Partial<ItemFields>[] = [
+      { name: "Espada" },
+      { note: undefined },
+      { bonus: 6 },
+      { damage: "1d10" },
+      { element: "fogo" },
+      { source: undefined },
+      { ac: "+2" },
+      { weight: 4 },
+      { price: { amount: 16, coin: "gp" } },
+      { price: { amount: 15, coin: "sp" } },
+      { price: undefined },
+    ];
+    for (const change of changes) {
+      assert.equal(sameItemFields(sword, { ...sword, ...change }), false, JSON.stringify(change));
+      assert.equal(sameItemFields({ ...sword, ...change }, sword), false, JSON.stringify(change));
+    }
+  });
+
+  it("campo ausente e indefinido são iguais; id, quantidade e empunhada não contam", () => {
+    assert.ok(sameItemFields({ name: "Corda", note: undefined }, { name: "Corda" }));
+    const held = { id: "a", qty: 3, wielded: true as const, ...sword };
+    assert.ok(sameItemFields(held, sword));
   });
 });
 

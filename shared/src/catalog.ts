@@ -203,6 +203,25 @@ export interface ItemDetails {
   text?: Tr;
 }
 
+/** O que define um item: tudo, menos o id, a quantidade e se está empunhado. */
+export type ItemFields = Omit<InventoryItem, "id" | "qty" | "wielded">;
+
+/** Um por campo, e o tipo cobra todos: campo novo no item não compila sem dizer aqui como se compara. */
+const SAME_FIELD: Record<keyof ItemFields, (one: ItemFields, other: ItemFields) => boolean> = {
+  name: (one, other) => one.name === other.name,
+  note: (one, other) => one.note === other.note,
+  bonus: (one, other) => one.bonus === other.bonus,
+  damage: (one, other) => one.damage === other.damage,
+  element: (one, other) => one.element === other.element,
+  source: (one, other) => one.source === other.source,
+  ac: (one, other) => one.ac === other.ac,
+  weight: (one, other) => one.weight === other.weight,
+  price: (one, other) => one.price?.amount === other.price?.amount && one.price?.coin === other.price?.coin,
+};
+
+/** Só o que é igual em tudo se junta numa pilha (B-100): um escudo +3 não some na pilha do +2. */
+export const sameItemFields = (one: ItemFields, other: ItemFields): boolean => Object.values(SAME_FIELD).every((same) => same(one, other));
+
 /** O item do catálogo como item da ficha (sem id nem quantidade). É uma cópia: mudar a ficha não mexe no catálogo, nem o contrário. */
 export function itemFromEntry(entry: ItemEntry, lang: CatalogLang): Omit<InventoryItem, "id" | "qty"> {
   return {

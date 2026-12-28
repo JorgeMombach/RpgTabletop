@@ -765,11 +765,14 @@ export interface MapTorch {
 export const CHEST_STYLES = ["wood", "iron", "ornate"] as const;
 export type ChestStyle = (typeof CHEST_STYLES)[number];
 
+/** O que o loot leva para a ficha sem mudar: origem no catálogo, CA, peso e preço (B-100). */
+type LootInfo = Pick<InventoryItem, "source" | "ac" | "weight" | "price">;
+
 /** O que vai num baú: moedas, item (vai para a aba Itens) ou arma (item com bônus e/ou dano, que se empunha). */
 export type LootEntry =
   | { id: string; kind: "coins"; coins: Coins }
-  | { id: string; kind: "item"; name: string; qty: number; note?: string }
-  | { id: string; kind: "weapon"; name: string; qty: number; bonus?: number; damage?: string; note?: string };
+  | ({ id: string; kind: "item"; name: string; qty: number; note?: string } & LootInfo)
+  | ({ id: string; kind: "weapon"; name: string; qty: number; bonus?: number; damage?: string; element?: AttackElement; note?: string } & LootInfo);
 
 /**
  * Tabela aleatória do mestre (Passo 13, docs/design/tabelas.md). Linha de texto aceita dados ("2d4 goblins") e
