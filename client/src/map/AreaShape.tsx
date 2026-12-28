@@ -2,14 +2,7 @@ import { Circle, Group, Line, Text } from "react-konva";
 import { areaAnchor, areaPolygonCells, type Area, type AreaKind, type MapConfig } from "@rpg/shared";
 import { t, type MessageKey } from "../i18n";
 import { toCellUnits, type Point } from "./geometry";
-
-export const AREA_LABEL: Record<AreaKind, MessageKey> = {
-  cone: "area.cone",
-  sphere: "area.sphere",
-  cylinder: "area.cylinder",
-  line: "area.line",
-  cube: "area.cube",
-};
+import { AREA_LABEL } from "../optionLabels";
 
 /** O que o número em pés mede em cada forma. */
 export const AREA_MEASURE: Record<AreaKind, MessageKey> = {

@@ -64,7 +64,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
 
-### B-101 — Ctrl+K acha tudo o que existe no app (M) · pronto para fazer
+### B-101 — Ctrl+K acha tudo o que existe no app (M) · feito, na branch feat/catalogos-sistema (falta o dono aprovar na tela)
 - **Por quê (dono, 2026-12-28):** buscar *fogo* não traz a área nem o efeito de fogo, e *galeão* não acha nada. Se umas coisas aparecem e outras não, a busca não é confiável: não dá para saber se a coisa não existe ou só não foi mapeada.
 - **Causa:** a busca lista os comandos e alguns nomes (fichas, efeitos já no mapa, itens e magias das fichas, bestiário, objetos, terrenos, pisos, cenas, tabelas, sons, clima). As **opções dentro das ferramentas** ficam de fora. O teste de cobertura confere ações, painéis e ferramentas, não as opções; por isso nada avisou.
 - **O que falta (visto no código em 2026-12-28; completar no levantamento):**
@@ -78,7 +78,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** *fogo*, *galeão*, *área livre* e um exemplo de cada família acima aparecem e levam ao lugar certo, nos três idiomas; o teste de cobertura das opções existe e falha sem elas; sem resultado, a busca não deixa dúvida de que aquilo não existe.
 - **Testes:** `server/test/command-palette.test.ts` (cobertura das opções, papel do jogador, ordem com muitos resultados); em tela, mestre e jogador; conferir que digitar segue leve com os catálogos na lista.
 - **Onde mexer:** `client/src/palette/gameNames.ts`, `runCommand.ts`, `commandList.ts` e `search.ts`; as listas em `shared/src/` (`ship.ts`, `house.ts`, `bridge.ts`, `stair.ts`, `types.ts`, `sceneGen/options.ts`); [design/fluxos.md](design/fluxos.md), direção D.
-- **Notas:** objetos e terrenos já abrem a ferramenta com a opção marcada (`goToName` em `runCommand.ts`): é o modelo a repetir. Os catálogos vêm do servidor só quando abertos; decidir quando a busca os carrega. Inclui o achado do QA de *armadilha* não achar a zona com gatilho (B-98).
+- **Notas:** objetos e terrenos já abrem a ferramenta com a opção marcada (`goToName` em `runCommand.ts`): é o modelo a repetir. Inclui o achado do QA de *armadilha* não achar a zona com gatilho (B-98).
+  - **Feito (2026-12-28):** opções em `client/src/palette/toolOptions.ts` (famílias e exceções com motivo); nomes das opções em `client/src/optionLabels.ts`, só dado, usados pela tela e pela busca; catálogos em `client/src/catalogs.ts`, pedidos uma vez, quando a busca abre.
+  - **Decisões:** moldura, mesa, grid, hora e regras só levam ao lugar, porque marcar ali já muda a cena de todos. *Área livre* é o B-60: palavra que acha a ferramenta *Área*. A magia do catálogo abre para o aliado escolhido ou, sem ele, o primeiro que a pessoa controla; o botão diz o nome.
+  - **Cobertura:** `server/test/palette-options.test.ts` lê os seletores das telas e as listas de `shared/`. Não vê botões e caixas soltos fora das Configurações, nem lista desenhada à mão sem `role="radiogroup"` e sem lista em `shared/`.
+  - **Medição (Chrome sem placa de vídeo):** 1.021 nomes; montar a lista, 0,6 ms; cada tecla, 4 a 5 ms.
+  - **Para o B-100:** pôr os itens em `catalogs.ts` e `gameNames`.
 
 ### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · ideia (escolhas feitas, falta o desenho)
 - **Por quê (dono, 2026-12-28):** já há monstros e magias de D&D prontos; falta uma lista de itens. A espada grande já vem com o dano e o tipo, e o escudo diz quanto dá de CA. É uma adição ao que a ficha já tem (itens e ataques): não muda regra nenhuma.

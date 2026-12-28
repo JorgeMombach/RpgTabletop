@@ -4,7 +4,7 @@ import type Konva from "konva";
 import { memo, useEffect, useRef } from "react";
 import { Image as KImage, Layer, Transformer } from "react-konva";
 import { brushCells, LIMITS, type CombatantView, type MapConfig, type MapProp, type WeatherState } from "@rpg/shared";
-import { useT, type MessageKey } from "../i18n";
+import { useT } from "../i18n";
 import { useApp } from "../store";
 import { cellCenter } from "./geometry";
 import { removeProps, undo, updateProp, useMapUndo } from "./mapHistory";
@@ -16,6 +16,7 @@ import { GPU_PROP_KINDS } from "./props/propPass";
 import { PropPicker } from "./PropPicker";
 import { movePropDraft } from "./props/propDrag";
 import { PROP_LABEL } from "./props/propLabels";
+import { SCATTER_LABEL } from "../optionLabels";
 
 /** Centro do objeto em pixels do mapa. */
 const centerOf = (p: Pick<MapProp, "col" | "row">, g: MapConfig) => ({ x: g.offsetX + p.col * g.cellPx, y: g.offsetY + p.row * g.cellPx });
@@ -269,13 +270,6 @@ export function tokenSpots(tokens: CombatantView[]): string {
  * Opções da ferramenta Objetos (mestre): o catálogo (o próximo a pôr) e, com um objeto escolhido, variar, camada,
  * atrapalhar a visão, tamanho e apagar. Em `memo`: o mapa redesenha a cada passo do WASD.
  */
-const SET_LABEL: Record<ScatterSet, MessageKey> = {
-  forest: "props.setForest",
-  grove: "props.setGrove",
-  rocks: "props.setRocks",
-  rubble: "props.setRubble",
-  field: "props.setField",
-};
 
 export const PropOptions = memo(function PropOptions({ selected }: { selected: MapProp | null }) {
   const t = useT();
@@ -306,7 +300,7 @@ export const PropOptions = memo(function PropOptions({ selected }: { selected: M
           <Select
             size="xs"
             style={{ flex: "1 1 140px" }}
-            data={SCATTER_SETS.map((s) => ({ value: s, label: t(SET_LABEL[s]) }))}
+            data={SCATTER_SETS.map((s) => ({ value: s, label: t(SCATTER_LABEL[s]) }))}
             value={scatterSet}
             onChange={(v) => v && useApp.setState({ scatterSet: v as ScatterSet })}
             allowDeselect={false}

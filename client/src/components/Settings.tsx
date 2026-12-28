@@ -9,35 +9,23 @@ import { AiSettings } from "./AiSettings";
 import { runPerformanceTest } from "./PerformanceTest";
 import { useShallow } from "zustand/react/shallow";
 import { create } from "zustand";
+import { OUTSIDE_LABEL, QUALITY_LABEL, RULE_LABEL, type SettingsTab } from "../optionLabels";
 
 /** Segundos digitados no campo ("45 s"), até o máximo: ao sair, o campo ainda mostra o que foi digitado, sem o ajuste. */
 function secondsIn(shown: string, max: number): number {
   return Math.min(max, Number(shown.replace(/\D/g, "")));
 }
 
-/** Regras da mesa, cada uma com nome e explicação. */
-const RULE: Record<keyof TableRules, [MessageKey, MessageKey]> = {
-  moveOnTurn: ["rules.moveOnTurn", "rules.moveOnTurnHint"],
-  summonOnTurn: ["rules.summonOnTurn", "rules.summonOnTurnHint"],
-  effectOnTurn: ["rules.effectOnTurn", "rules.effectOnTurnHint"],
-  hideFoeHits: ["rules.hideFoeHits", "rules.hideFoeHitsHint"],
-  darkReminder: ["rules.darkReminder", "rules.darkReminderHint"],
-};
 const TURN_RULES: (keyof TableRules)[] = ["moveOnTurn", "summonOnTurn", "effectOnTurn"];
 const SEEN_RULES: (keyof TableRules)[] = ["hideFoeHits", "darkReminder"];
 
-const OUTSIDE: { value: OutsideRolls; label: MessageKey }[] = [
-  { value: "free", label: "dice.outsideFree" },
-  { value: "request", label: "dice.outsideRequest" },
-  { value: "locked", label: "dice.outsideLocked" },
-];
+const OUTSIDE: readonly OutsideRolls[] = ["free", "request", "locked"];
 
 /**
  * Configurações (depois da 2.11): a engrenagem no topo junta as opções que estavam espalhadas. "Mesa" (só o
  * mestre) vale para todos e vai no arquivo de sessão; "Este dispositivo" vale só para quem mexe, neste navegador.
  * Os atalhos de sempre (idioma e volume no topo, efeitos na barra do mapa, animação no log) continuam onde estão.
  */
-type SettingsTab = "table" | "device" | "ai";
 
 /** Janela de Configurações aberta, fora do componente para a busca Ctrl+K abrir (B-32). */
 export const useSettingsOpen = create<{ open: boolean; tab: SettingsTab | null }>(() => ({ open: false, tab: null }));
@@ -89,8 +77,7 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
   );
 }
 
-/** Qualidade do mapa (docs/design/desempenho.md): o nome de cada nível e a explicação do escolhido. */
-const QUALITY_LABEL: Record<MapQuality, MessageKey> = { auto: "settings.qualityAuto", sharp: "settings.qualitySharp", light: "settings.qualityLight" };
+/** A explicação da qualidade escolhida. */
 const QUALITY_HINT: Record<MapQuality, MessageKey> = {
   auto: "settings.qualityAutoHint",
   sharp: "settings.qualitySharpHint",
@@ -121,8 +108,8 @@ function TableSettings({ state }: { state: ClientState }) {
   const rule = (key: keyof TableRules) => (
     <Checkbox
       key={key}
-      label={t(RULE[key][0])}
-      description={t(RULE[key][1])}
+      label={t(RULE_LABEL[key][0])}
+      description={t(RULE_LABEL[key][1])}
       checked={state.rules[key]}
       onChange={(e) => void act("rules:set", { [key]: e.currentTarget.checked })}
     />
@@ -155,7 +142,7 @@ function TableSettings({ state }: { state: ClientState }) {
       <Section title={t("dice.outside")} hint={t("dice.outsideTip")}>
         <SegmentedControl
           fullWidth
-          data={OUTSIDE.map((o) => ({ value: o.value, label: t(o.label) }))}
+          data={OUTSIDE.map((mode) => ({ value: mode, label: t(OUTSIDE_LABEL[mode]) }))}
           value={state.battle.rolls.outside}
           onChange={(v) => void act("roll:outside", { mode: v as OutsideRolls })}
           aria-label={t("dice.outside")}

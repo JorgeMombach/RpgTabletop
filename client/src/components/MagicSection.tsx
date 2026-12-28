@@ -5,7 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { settleEdit, spellFieldsOf, type SpellFields } from "../editMerge";
 import { t as tr, useT } from "../i18n";
-import { AREA_LABEL } from "../map/AreaShape";
+import { AREA_LABEL } from "../optionLabels";
 import { aimSpellArea, concentrate, isConcentrating } from "../spellActions";
 import { useUnsaved } from "../useUnsaved";
 import { AimButton } from "./AimButton";

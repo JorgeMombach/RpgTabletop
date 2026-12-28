@@ -275,6 +275,7 @@ function TableEditor({ table, onDone }: { table: RollTable; onDone: () => void }
                   { value: "item", label: t("chests.item") },
                   { value: "weapon", label: t("chests.weapon") },
                 ]}
+                aria-label={t("tables.lootKind")}
                 value={r.loot.kind}
                 onChange={(v) => setLoot(i, { kind: v as FormLoot["kind"] })}
                 style={{ flex: 1 }}

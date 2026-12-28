@@ -5,14 +5,9 @@ import { memo } from "react";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
 import { removeShips, undo, updateShip, useMapUndo } from "../mapHistory";
-import { SHIP_MODELS, shipModelOf, type ShipModel } from "./shipLayout";
+import { SHIP_MODELS, shipModelOf } from "./shipLayout";
 import { nextShipSeed } from "./shipTool";
-
-const MODEL_LABEL = {
-  "schooner-small": "ship.schoonerSmall",
-  "schooner-large": "ship.schooner",
-  galleon: "ship.galleon",
-} as const satisfies Record<ShipModel["id"], string>;
+import { SHIP_MODEL_LABEL } from "../../optionLabels";
 
 /**
  * Opções da ferramenta Navio (mestre, docs/design/navio.md): qual navio, mastros e velas e *Variar* do próximo navio; com
@@ -47,7 +42,7 @@ export const ShipOptions = memo(function ShipOptions({ selected }: { selected: S
       <SegmentedControl
         size="xs"
         fullWidth
-        data={SHIP_MODELS.map(({ id }) => ({ value: id, label: t(MODEL_LABEL[id]) }))}
+        data={SHIP_MODELS.map(({ id }) => ({ value: id, label: t(SHIP_MODEL_LABEL[id]) }))}
         value={model.id}
         onChange={pickModel}
         aria-label={t("ship.model")}

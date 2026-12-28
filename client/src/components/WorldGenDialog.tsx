@@ -24,21 +24,10 @@ import { useApp } from "../store";
 import { closeWorldGen, pickWorldSource, rerollWorldSeed, useWorldGenOpen, type WorldSource } from "./worldGenStore";
 import { showWorldMap } from "./worldMapStore";
 import { WorldViewer } from "./WorldViewer";
+import { WORLD_CLIMATE_LABEL, WORLD_SHAPE_LABEL, WORLD_STYLE_LABEL } from "../optionLabels";
 
-const SHAPE_LABEL: Record<WorldShape, MessageKey> = {
-  continents: "worldGen.shapeContinents",
-  single: "worldGen.shapeSingle",
-  archipelago: "worldGen.shapeArchipelago",
-  inland: "worldGen.shapeInland",
-};
 const SEA_LABEL: Record<WorldAmount, MessageKey> = { low: "worldGen.littleMasc", normal: "worldGen.normal", high: "worldGen.muchMasc" };
 const MOUNTAIN_LABEL: Record<WorldAmount, MessageKey> = { low: "worldGen.fewFem", normal: "worldGen.normal", high: "worldGen.manyFem" };
-const CLIMATE_LABEL: Record<WorldClimate, MessageKey> = {
-  cold: "worldGen.climateCold",
-  temperate: "worldGen.climateTemperate",
-  hot: "worldGen.climateHot",
-};
-export const STYLE_LABEL: Record<WorldStyle, MessageKey> = { illustrated: "worldGen.styleIllustrated", parchment: "worldGen.styleParchment" };
 
 const SOURCES: readonly WorldSource[] = ["generated", "picture"];
 const SOURCE_LABEL: Record<WorldSource, MessageKey> = { generated: "worldGen.sourceGenerated", picture: "worldGen.sourcePicture" };
@@ -91,7 +80,7 @@ export function Choice<Value extends string>({
 export function WorldGenDialog() {
   const t = useT();
   const lang = useLang((s) => s.lang);
-  const { open, source, seed } = useWorldGenOpen();
+  const { open, source, seed, wanted } = useWorldGenOpen();
   const fromPicture = source === "picture";
   const worlds = useApp((s) => s.state?.worlds);
   const [shape, setShape] = useState<WorldShape>("continents");
@@ -109,6 +98,12 @@ export function WorldGenDialog() {
   const pictureWorld = usePreparedWorld(picture);
   const names: WorldGenOptions["names"] = named ? lang : "none";
 
+  useEffect(() => {
+    if (!open) return;
+    if (wanted.shape) setShape(wanted.shape);
+    if (wanted.climate) setClimate(wanted.climate);
+    if (wanted.style) setStyle(wanted.style);
+  }, [open, wanted]);
   useEffect(() => {
     if (open) setName(null);
     else {
@@ -198,7 +193,7 @@ export function WorldGenDialog() {
             <>
               <Select
                 label={t("worldGen.shape")}
-                data={WORLD_SHAPES.map((id) => ({ value: id, label: t(SHAPE_LABEL[id]) }))}
+                data={WORLD_SHAPES.map((id) => ({ value: id, label: t(WORLD_SHAPE_LABEL[id]) }))}
                 value={shape}
                 allowDeselect={false}
                 onChange={(value) => {
@@ -208,13 +203,13 @@ export function WorldGenDialog() {
               />
               <Choice label={t("worldGen.sea")} values={WORLD_AMOUNTS} text={SEA_LABEL} value={sea} onChange={setSea} />
               <Choice label={t("worldGen.mountains")} values={WORLD_AMOUNTS} text={MOUNTAIN_LABEL} value={mountains} onChange={setMountains} />
-              <Choice label={t("worldGen.climate")} values={WORLD_CLIMATES} text={CLIMATE_LABEL} value={climate} onChange={setClimate} />
+              <Choice label={t("worldGen.climate")} values={WORLD_CLIMATES} text={WORLD_CLIMATE_LABEL} value={climate} onChange={setClimate} />
             </>
           )}
           <Choice
             label={t(fromPicture ? "worldGen.styleOfNames" : "worldGen.style")}
             values={WORLD_STYLES}
-            text={STYLE_LABEL}
+            text={WORLD_STYLE_LABEL}
             value={style}
             onChange={setStyle}
           />

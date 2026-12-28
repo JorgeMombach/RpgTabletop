@@ -4,6 +4,7 @@ import { LIMITS, SPELL_CLASSES, SPELL_SCHOOLS, type Combatant, type SpellDetails
 import { memo, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
+import { loadSpells } from "../catalogs";
 import { localizeError, useLang, useT, type MessageKey } from "../i18n";
 import { toast } from "../notify";
 import { socket } from "../socket";
@@ -18,23 +19,7 @@ export const useSpellCatalog = create<{ allyId: string | null; spellId: string |
 export const openSpellCatalog = (allyId: string, spellId: string | null = null) => useSpellCatalog.setState({ allyId, spellId });
 const pick = (spellId: string | null) => useSpellCatalog.setState({ spellId });
 
-/** A lista vem do servidor uma vez por página; o texto de cada magia, só quando se abre. */
-let listCache: Promise<SpellEntry[]> | null = null;
-function loadSpells(): Promise<SpellEntry[]> {
-  listCache ??= socket
-    .timeout(10_000)
-    .emitWithAck("catalog:spells")
-    .then((res) => {
-      if (!res.ok) throw new Error(localizeError(res));
-      return res.spells;
-    })
-    .catch((err) => {
-      listCache = null;
-      throw err;
-    });
-  return listCache;
-}
-
+/** O texto de cada magia vem só quando se abre (a lista, uma vez por página: `catalogs.ts`). */
 const detailsCache = new Map<string, Promise<SpellDetails | null>>();
 function loadDetails(id: string): Promise<SpellDetails | null> {
   let loading = detailsCache.get(id);
@@ -397,7 +382,7 @@ function AddForm({ entry, ally }: { entry: SpellEntry; ally: Combatant }) {
           />
         )}
         <Button type="submit" loading={busy} style={{ flex: "1 1 auto" }}>
-          {t("spells.add")}
+          {t("spells.addTo", { name: ally.name })}
         </Button>
       </Group>
     </form>

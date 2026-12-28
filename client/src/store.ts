@@ -1,9 +1,7 @@
 import { create } from "zustand";
 import { useMemo } from "react";
-import type { DrawMode } from "./map/DrawingShape";
-import type { WallMode } from "./map/WallShape";
+import type { DrawMode, FogShape, WallMode } from "./optionLabels";
 import type { ScatterSet } from "./map/scatter";
-import type { FogShape } from "./map/Fog";
 import {
   WALL_THICKNESS,
   type Area,
@@ -208,6 +206,8 @@ export interface AppStore extends DicePrefs {
   newChestId: string | null;
   /** Baú com a janela de loot aberta nesta tela (abre sozinha quando alguém abre um baú). */
   lootChestId: string | null;
+  /** Efeito que a área vai virar ao fixar, escolhido na busca Ctrl+K (B-101); `null` = escolhe na janela. Trocar de ferramenta limpa. */
+  areaPreset: EffectPreset | null;
   /** Ferramenta Pincel (mestre): tipo e cor do efeito, apagar em vez de pintar, lado do pincel em casas. */
   paintPreset: EffectPreset;
   paintColor: string;
@@ -359,6 +359,7 @@ export const useApp = create<AppStore>(() => ({
   editingChestId: null,
   newChestId: null,
   lootChestId: null,
+  areaPreset: null,
   paintPreset: "fire",
   paintColor: "#d4a24c",
   paintErase: false,
@@ -505,6 +506,7 @@ export function setTool(tool: MapTool) {
     selectedShipId: null,
     selectedHouseId: null,
     selectedStairId: null,
+    areaPreset: null,
   });
 }
 

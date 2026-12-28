@@ -93,6 +93,7 @@ export function SummonForm({ summoner, templates, onClose }: { summoner: Combata
               </Text>
               <SegmentedControl
                 fullWidth
+                aria-label={t("summon.where")}
                 value={where}
                 onChange={(v) => setWhere(v as "near" | "pick")}
                 data={[

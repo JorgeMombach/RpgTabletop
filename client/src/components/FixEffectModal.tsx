@@ -5,6 +5,7 @@ import { act } from "../actions";
 import { allCombatants } from "../format";
 import { useT } from "../i18n";
 import { presetLabel } from "../labels";
+import { useApp } from "../store";
 import { effectPreview } from "../map/effectTextures";
 
 export const PRESETS = Object.keys(EFFECT_PRESETS) as EffectPreset[];
@@ -205,7 +206,7 @@ export function EffectFormFields({ form, suggested = [], withFollow = false }: {
 /** Fixar a área desenhada como efeito no mapa (E19). */
 export function FixEffectModal({ state, area, onClose, onFixed }: { state: ClientState; area: Area; onClose: () => void; onFixed: () => void }) {
   const t = useT();
-  const form = useEffectForm(state, "web");
+  const form = useEffectForm(state, useApp.getState().areaPreset ?? "web");
 
   async function submit(e: FormEvent) {
     e.preventDefault();

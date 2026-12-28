@@ -74,6 +74,7 @@ import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
 import { addGroup, AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, toggleGroup, useApp, type MapTool, type TerrainBrushKind } from "../store";
+import { presetLabel } from "../labels";
 import { isGroupModifier, tokensInRect, type LassoRect } from "./groupSelection";
 import { IS_MAC, startLasso } from "./lasso";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
@@ -146,7 +147,8 @@ const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0, followers: NO_FOLLOWERS };
 import { useSmallScreen } from "../layout";
 import { useAutoCamera } from "../bigscreen/useAutoCamera";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
-import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
+import { AREA_KINDS, AREA_LABEL, type DrawMode } from "../optionLabels";
+import { AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
 import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAimOrigin, useAreaAim } from "./areaAim";
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { KitCard } from "./kits/KitCard";
@@ -162,7 +164,7 @@ import { bringPanel } from "../components/Panel";
 import { chooseGridOnly, useSetupFlags } from "../components/setupFlags";
 import { AimBar } from "../components/AimButton";
 import { toggleAimEffect, toggleAimTarget } from "../aim";
-import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
+import { DrawingShape, DrawOptions, ERASER_CELLS } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
 import { WallChains } from "./WallChains";
 import { paintColorOf } from "./PaintOptions";
@@ -4056,12 +4058,10 @@ const MapToolbar = memo(function MapToolbar({
   );
 });
 
-const AREA_KINDS: AreaKind[] = ["cone", "sphere", "cylinder", "line", "cube"];
-
 /** Forma e tamanho da área (ferramenta Área). */
 function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boolean; onFix: () => void }) {
   const t = useT();
-  const { areaKind, areaFeet } = useApp(useShallow((s) => ({ areaKind: s.areaKind, areaFeet: s.areaFeet })));
+  const { areaKind, areaFeet, areaPreset } = useApp(useShallow((s) => ({ areaKind: s.areaKind, areaFeet: s.areaFeet, areaPreset: s.areaPreset })));
   const caster = useAimOrigin(areaKind);
   return (
     <Paper className="map-options" p="xs" shadow="md" radius="md">
@@ -4106,7 +4106,7 @@ function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boole
             onClick={() => !locked && onFix()}
             style={{ flex: "none" }}
           >
-            {t("area.fix")}
+            {areaPreset ? t("area.fixAs", { effect: presetLabel(areaPreset) }) : t("area.fix")}
           </Button>
         </Tooltip>
       </MGroup>

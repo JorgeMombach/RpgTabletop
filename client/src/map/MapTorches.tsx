@@ -16,7 +16,7 @@ import {
 } from "@rpg/shared";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
-import { useT, type MessageKey } from "../i18n";
+import { useT } from "../i18n";
 import { useApp } from "../store";
 import { endTokenDrag, useTokenDrag } from "./dragFollow";
 import { NO_FOLLOWERS } from "./groupDrag";
@@ -25,30 +25,10 @@ import { drawMapTorch } from "./mapTorchArt";
 import { loadIconCache, useIconCache, type IconImage } from "./iconCache";
 import { torchIconImage } from "./torchIcons";
 import { TORCH_CELLS, TORCH_RGB } from "./torchModels";
+import { TORCH_COLOR_LABEL, TORCH_LABEL } from "../optionLabels";
 
 /** Tipo do arrasto de um desenho de tocha do seletor para o mapa. */
 export const TORCH_DRAG_MIME = "application/x-map-torch";
-
-const LABEL: Record<MapTorchStyle, MessageKey> = {
-  stick: "torches.stick",
-  iron: "torches.iron",
-  brazier: "torches.brazier",
-  sconce: "torches.sconce",
-  campfire: "torches.campfire",
-  lantern: "torches.lantern",
-  candles: "torches.candles",
-  candelabra: "torches.candelabra",
-  oilLamp: "torches.oilLamp",
-  orb: "torches.orb",
-};
-
-const COLOR_LABEL: Record<MapTorchColor, MessageKey> = {
-  flame: "torches.color.flame",
-  blue: "torches.color.blue",
-  green: "torches.color.green",
-  purple: "torches.color.purple",
-  white: "torches.color.white",
-};
 
 /**
  * Põe a fonte escolhida no ponto (casas), na cor escolhida no painel. A arandela gruda na parede mais perto
@@ -295,14 +275,14 @@ export function MapTorchOptions({ count }: { count: number }) {
       <MGroup gap="xs" wrap="wrap" align="center" justify="space-between">
         <MGroup gap={4} wrap="wrap" role="radiogroup" aria-label={t("torches.pick")}>
           {MAP_TORCH_STYLES.map((style) => (
-            <Tooltip key={style} label={t(LABEL[style])}>
+            <Tooltip key={style} label={t(TORCH_LABEL[style])}>
               <ActionIcon
                 size={44}
                 variant={!erasing && torchStyle === style ? "light" : "subtle"}
                 color={!erasing && torchStyle === style ? undefined : "gray"}
                 role="radio"
                 aria-checked={!erasing && torchStyle === style}
-                aria-label={t(LABEL[style])}
+                aria-label={t(TORCH_LABEL[style])}
                 draggable
                 onDragStart={(e) => {
                   e.dataTransfer.setData(TORCH_DRAG_MIME, style);
@@ -350,7 +330,7 @@ export function MapTorchOptions({ count }: { count: number }) {
           const [red, green, blue] = TORCH_RGB[color];
           const chosen = torchColor === color;
           return (
-            <Tooltip key={color} label={t(COLOR_LABEL[color])}>
+            <Tooltip key={color} label={t(TORCH_COLOR_LABEL[color])}>
               <ActionIcon
                 size={28}
                 radius="xl"
@@ -358,7 +338,7 @@ export function MapTorchOptions({ count }: { count: number }) {
                 color={chosen ? undefined : "gray"}
                 role="radio"
                 aria-checked={chosen}
-                aria-label={t(COLOR_LABEL[color])}
+                aria-label={t(TORCH_COLOR_LABEL[color])}
                 onClick={() => useApp.setState({ torchColor: color })}
               >
                 <Box

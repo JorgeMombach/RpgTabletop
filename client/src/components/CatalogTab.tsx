@@ -5,9 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
 import { fmtMod } from "../format";
-import { localizeError, useLang, useT, type MessageKey } from "../i18n";
+import { loadMonsters } from "../catalogs";
+import { useLang, useT, type MessageKey } from "../i18n";
 import { toast } from "../notify";
-import { socket } from "../socket";
 import { setPlacing } from "../store";
 import { CatalogDetailsView } from "./CatalogDetails";
 import { CombatantAvatar } from "./CombatantAvatar";
@@ -21,28 +21,22 @@ const CR_BANDS: [string, number, number][] = [
   ["17+", 17, 99],
 ];
 
-/** A lista vem do servidor uma vez por página (só texto; carrega ao abrir a aba). */
-let cache: Promise<CatalogCollection[]> | null = null;
-function loadCatalog(): Promise<CatalogCollection[]> {
-  cache ??= socket
-    .timeout(10_000)
-    .emitWithAck("catalog:list")
-    .then((res) => {
-      if (!res.ok) throw new Error(localizeError(res));
-      return res.collections;
-    })
-    .catch((err) => {
-      cache = null;
-      throw err;
-    });
-  return cache;
-}
-
 /**
  * Aba Catálogo do Bestiário (Passo 12): monstros prontos (SRD 5.1), com busca e filtros. Adicionar copia para o
  * bestiário do mestre (editável); Pôr no mapa também cria os mobs. Já no bestiário, Pôr no mapa usa o modelo dele.
  */
-export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; onAdded?: (ids: string[]) => void }) {
+export function CatalogTab({
+  templates,
+  onAdded,
+  wantedId = null,
+  onShown,
+}: {
+  templates: MobTemplate[];
+  onAdded?: (ids: string[]) => void;
+  /** Monstro que a busca Ctrl+K pediu (B-101): a linha dele abre, sem filtro que a esconda, e `onShown` avisa. */
+  wantedId?: string | null;
+  onShown?: (id: string) => void;
+}) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const [collections, setCollections] = useState<CatalogCollection[] | null>(null);
@@ -52,8 +46,18 @@ export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; o
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
-    loadCatalog().then(setCollections, (err: Error) => toast({ kind: "error", text: err.message }));
+    loadMonsters().then(setCollections, (err: Error) => toast({ kind: "error", text: err.message }));
   }, []);
+
+  useEffect(() => {
+    if (!wantedId || !collections) return;
+    // Só avisa com a linha já desenhada: sem filtro e aberta, na passada seguinte.
+    if (open === wantedId && !search && !band && !type) return onShown?.(wantedId);
+    setSearch("");
+    setBand(null);
+    setType(null);
+    setOpen(wantedId);
+  }, [wantedId, collections, open, search, band, type, onShown]);
 
   const all = useMemo(() => (collections ?? []).flatMap((c) => c.entries), [collections]);
   const shown = useMemo(() => {
@@ -169,7 +173,7 @@ function CatalogRow({
   }
 
   return (
-    <Paper p="xs" bg="dark.7">
+    <Paper p="xs" bg="dark.7" data-row={e.id}>
       <UnstyledButton w="100%" onClick={onToggle} aria-expanded={open}>
         <Group gap="sm" wrap="nowrap">
           <CombatantAvatar c={{ name, color: CREATURE_COLOR[e.type], type: "mob" }} size={28} />

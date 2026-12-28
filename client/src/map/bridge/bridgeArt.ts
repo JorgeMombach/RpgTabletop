@@ -1,5 +1,5 @@
 import type { BridgeKind } from "@rpg/shared";
-import type { MessageKey } from "../../i18n";
+import type { MessageKey } from "../../i18n/pt-BR";
 
 /** Cor chapada de cada tipo (amostra do painel e desenho sem WebGL 2), tirada da página de teste aprovada. */
 export const BRIDGE_FLAT_COLOR: Record<BridgeKind, string> = {

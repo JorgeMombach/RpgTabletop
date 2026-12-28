@@ -6,8 +6,15 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- A busca **Ctrl+K** acha também as opções de dentro das ferramentas, das janelas e das configurações: *galeão* abre *Navio* já no galeão, *fogo* leva ao pincel ou à área que vira fogo, *caverna* abre *Gerar cena* nesse tipo. À direita do nome, onde a coisa mora. O que mudaria a cena de todos na hora (moldura, mesa, grid, regras) só é mostrado no lugar, sem mudar nada. O jogador só acha o que pode usar.
+- Os catálogos de monstros (mestre) e de magias entram na busca, pelo nome no seu idioma ou em inglês, e abrem já no monstro ou na magia.
+
 ### Alterado
 
+- Busca sem resultado diz o que foi olhado e que aquilo não existe, ou que os catálogos ainda estão carregando. O nome igual ao digitado vem primeiro, *área livre* acha a ferramenta *Área* e *armadilha* acha *Desenhar zona com gatilho*.
+- No *Catálogo de magias*, o botão diz para a ficha de quem a magia vai.
 - O *Catálogo de magias* e a aba *Catálogo* do bestiário dizem de que sistema são (compatível com 5E, SRD 5.1, de 2014) e que usar é opcional: magias e monstros de qualquer sistema podem ser criados à mão.
 
 ## [2.24.0] - 2026-12-28

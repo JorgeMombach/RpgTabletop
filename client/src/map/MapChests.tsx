@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Shape } from "react-konva";
 import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type Coin, type Combatant, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
-import { localizeError, useT, type MessageKey } from "../i18n";
+import { localizeError, useT } from "../i18n";
 import { useQuestionOpen } from "../confirm";
 import { isDown } from "../format";
 import { useApp } from "../store";
@@ -30,8 +30,7 @@ import { toast } from "../notify";
 import { drawChest, type ChestState } from "./chestArt";
 import { cellAt, cellCenter } from "./geometry";
 import { discardNewChest, moveChest, removeChest, undo, useMapUndo } from "./mapHistory";
-
-export const CHEST_LABEL: Record<ChestStyle, MessageKey> = { wood: "chests.wood", iron: "chests.iron", ornate: "chests.ornate" };
+import { CHEST_LABEL } from "../optionLabels";
 
 /** Como o baú aparece: invisível (só o mestre), aberto com ou sem loot, trancado ou fechado. */
 export function chestState(c: MapChest): ChestState {

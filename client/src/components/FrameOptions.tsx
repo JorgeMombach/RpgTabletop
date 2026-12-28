@@ -7,28 +7,16 @@ import {
   frameSizeIdOf,
   LIMITS,
   NEW_FRAME,
-  type FrameSizeId,
   type FrameStyle,
   type MapConfig,
   type SceneFrame,
 } from "@rpg/shared";
 import { act } from "../actions";
-import { useT, type MessageKey } from "../i18n";
+import { useT } from "../i18n";
 import { GroundSwatch } from "../map/GroundSwatch";
 import { useApp } from "../store";
 import { fitWhen } from "./openCreatedScene";
-
-const FRAME_LABEL: Record<FrameStyle, MessageKey> = {
-  wood: "mapPanel.frameWood",
-  bronze: "mapPanel.frameBronze",
-  iron: "mapPanel.frameIron",
-  stone: "mapPanel.frameStone",
-};
-export const FRAME_SIZE_LABEL: Record<FrameSizeId, MessageKey> = {
-  small: "mapPanel.frameSmall",
-  medium: "mapPanel.frameMedium",
-  large: "mapPanel.frameLarge",
-};
+import { FRAME_LABEL, FRAME_SIZE_LABEL } from "../optionLabels";
 
 /** Tamanho da imagem do mapa (para a moldura abraçar a imagem). */
 function imageSize(src: string): Promise<{ width: number; height: number }> {

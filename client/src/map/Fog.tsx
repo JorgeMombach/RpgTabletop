@@ -9,6 +9,7 @@ import { confirmAction } from "../confirm";
 import { playerLabel } from "../format";
 import { viewAs } from "../viewAs";
 import { useT } from "../i18n";
+import type { FogShape } from "../optionLabels";
 import { useApp } from "../store";
 import { buildMask, FOG_TILE, fogTexture, type MaskArea } from "./fogRender";
 import { useShallow } from "zustand/react/shallow";
@@ -24,7 +25,6 @@ const REACH = LIMITS.gridCoord;
 const RANGES = [30, 60, 120];
 
 /** Pincel, retângulo ou o cômodo inteiro (um clique: até as paredes e portas fechadas). */
-export type FogShape = "brush" | "rect" | "room";
 
 /** Pincelada em andamento do mestre (aparece na hora, antes de o servidor confirmar). */
 export interface FogDraft {
