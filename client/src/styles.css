@@ -3758,6 +3758,15 @@ button[data-disabled] > .ability-cell {
   text-decoration: underline dotted var(--mantine-color-dark-2);
   text-underline-offset: 3px;
 }
+/* Nome de item na ficha: do peso dos outros, e cortado quando não cabe ao lado dos botões. */
+.item-link {
+  max-width: 100%;
+  align-self: flex-start;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .spell-link:hover {
   color: var(--mantine-color-bronze-3);
 }

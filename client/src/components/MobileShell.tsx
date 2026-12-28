@@ -13,6 +13,7 @@ import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
 import { WorldMapButton, WorldMapWindow } from "./WorldMapWindow";
 import { SpellCatalogWindow } from "./SpellCatalogWindow";
+import { ItemCatalogWindow } from "./ItemCatalogWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./Shell";
@@ -179,6 +180,7 @@ export function MobileShell({ state }: { state: ClientState }) {
       <JournalWindow fullScreen />
       <WorldMapWindow fullScreen />
       <SpellCatalogWindow fullScreen />
+      <ItemCatalogWindow fullScreen />
       <PaletteShortcut />
     </div>
   );

@@ -13,6 +13,7 @@ import {
   Text,
   TextInput,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
 import { IconBackpack, IconFlask, IconHeartPlus, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
 import {
@@ -61,6 +62,7 @@ import { createUnsavedForms } from "../unsavedForms";
 import { leaveForms, UnsavedFormsContext, useUnsaved } from "../useUnsaved";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
+import { openItemCatalog } from "./ItemCatalogWindow";
 import { MagicSection } from "./MagicSection";
 
 /** Aba em que cada ficha ficou (B-84): a do guerreiro abria sempre em *Magia*. Vale até recarregar a página. */
@@ -757,9 +759,18 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
           <Stack key={i.id} gap={4}>
             <Group gap="xs" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Text size="sm" fw={600} truncate title={i.name}>
-                  {i.name}
-                </Text>
+                {i.source ? (
+                  // Do catálogo (B-100): o nome abre o texto completo.
+                  <Tooltip label={t("items.read")}>
+                    <UnstyledButton className="spell-link item-link" onClick={() => openItemCatalog(c.id, i.source)}>
+                      {i.name}
+                    </UnstyledButton>
+                  </Tooltip>
+                ) : (
+                  <Text size="sm" fw={600} truncate title={i.name}>
+                    {i.name}
+                  </Text>
+                )}
                 {(weapon || healing || i.note) && (
                   <Text size="xs" c="dimmed" truncate title={[stats, i.note].filter(Boolean).join(" · ")}>
                     {[stats, i.note].filter(Boolean).join(" · ")}
@@ -833,9 +844,14 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
       })}
       {adding && <ItemForm c={c} onDone={() => setAdding(false)} />}
       {editable && !adding && (
-        <Button variant="default" onClick={() => setAdding(true)}>
-          {t("sheet.items.add")}
-        </Button>
+        <Group gap="xs" grow>
+          <Button variant="default" onClick={() => openItemCatalog(c.id)}>
+            {t("items.open")}
+          </Button>
+          <Button variant="default" onClick={() => setAdding(true)}>
+            {t("sheet.items.add")}
+          </Button>
+        </Group>
       )}
     </Stack>
   );

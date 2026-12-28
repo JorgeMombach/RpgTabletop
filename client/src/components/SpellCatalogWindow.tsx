@@ -1,7 +1,7 @@
-import { Badge, Button, Group, Loader, Modal, NumberInput, Select, SimpleGrid, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
-import { IconChevronLeft, IconCircleCheck, IconSearch, IconSparkles } from "@tabler/icons-react";
-import { LIMITS, SPELL_CLASSES, SPELL_SCHOOLS, type Combatant, type SpellDetails, type SpellEntry } from "@rpg/shared";
-import { memo, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Badge, Button, Group, Loader, NumberInput, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
+import { IconCircleCheck, IconSearch, IconSparkles } from "@tabler/icons-react";
+import { LIMITS, SPELL_CLASSES, SPELL_SCHOOLS, type Combatant, type SpellEntry } from "@rpg/shared";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
 import { loadSpellDetails, loadSpells } from "../catalogs";
@@ -9,6 +9,7 @@ import { useLang, useT, type MessageKey } from "../i18n";
 import { toast } from "../notify";
 import { spellsByLevel, usualSpellBonus, type SpellFilter } from "../spellSearch";
 import { useApp } from "../store";
+import { CatalogRow, CatalogWindow, Fact, useCatalogDetails, useCatalogList } from "./CatalogWindow";
 import { Prose } from "./Prose";
 
 /** De quem é a ficha e que magia está aberta. Fora da ficha: o Esc daqui não pode fechar a ficha embaixo. */
@@ -28,26 +29,11 @@ export function SpellCatalogWindow({ fullScreen = false }: { fullScreen?: boolea
   const t = useT();
   const { allyId, spellId } = useSpellCatalog();
   const ally = useApp((s) => s.state?.allies.find((one) => one.id === allyId)) as Combatant | undefined;
-  const [spells, setSpells] = useState<SpellEntry[] | null>(null);
   const [filter, setFilter] = useState(NO_FILTER);
   const opened = !!ally;
   const close = () => useSpellCatalog.setState({ allyId: null, spellId: null });
+  const spells = useCatalogList(opened, loadSpells, close);
 
-  useEffect(() => {
-    if (!opened || spells) return;
-    let alive = true;
-    loadSpells().then(
-      (loaded) => alive && setSpells(loaded),
-      (err: Error) => {
-        if (!alive) return;
-        toast({ kind: "error", text: err.message });
-        close();
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [opened, spells]);
   // Saiu da mesa ou deixou de ser desta pessoa com a janela aberta: não reabre sozinha se voltar.
   useEffect(() => {
     if (allyId && !opened) close();
@@ -55,57 +41,33 @@ export function SpellCatalogWindow({ fullScreen = false }: { fullScreen?: boolea
 
   const owned = useMemo(() => new Set(ally?.spells?.map((spell) => spell.source)), [ally?.spells]);
   const entry = spells?.find((spell) => spell.id === spellId);
-  const showing = fullScreen && spellId !== null ? "entry" : "list";
 
   return (
-    <Modal
+    <CatalogWindow
       opened={opened}
       onClose={close}
-      size={900}
-      zIndex={201}
       fullScreen={fullScreen}
-      padding={0}
-      title={
-        <Group gap={8} wrap="nowrap">
-          <IconSparkles size={18} />
-          <div>
-            <Text ff="heading" fw={700} c="bronze.4" fz={18} lh={1.2}>
-              {t("spells.title")}
-            </Text>
-            {/* No cabeçalho (B-99): no celular, com a magia aberta, a lista some e isto continua à vista. */}
-            <Text ff="text" fw={700} size="xs" lh={1.3} lts={0} c="var(--mantine-color-text)">
-              {t("catalog.system")}
-            </Text>
-          </div>
-        </Group>
+      icon={<IconSparkles size={18} />}
+      title={t("spells.title")}
+      loading={!spells || !ally}
+      list={
+        <>
+          <Filters filter={filter} onChange={setFilter} />
+          {spells && <SpellList spells={spells} filter={filter} owned={owned} selectedId={spellId} />}
+        </>
       }
-      classNames={{ header: "journal-head", body: "journal-body" }}
+      reading={spellId !== null}
+      back={t("spells.back")}
+      onBack={() => pick(null)}
     >
-      {!spells || !ally ? (
-        <Loader size="sm" color="bronze" mx="auto" my="xl" display="block" />
+      {entry && ally ? (
+        <SpellReader key={entry.id} entry={entry} ally={ally} owned={owned.has(entry.id)} />
       ) : (
-        <div className={`journal-split${fullScreen ? ` single ${showing}` : ""}`}>
-          <aside className="journal-list">
-            <Filters filter={filter} onChange={setFilter} />
-            <SpellList spells={spells} filter={filter} owned={owned} selectedId={spellId} />
-          </aside>
-          <section className="journal-main">
-            {fullScreen && (
-              <Button variant="subtle" color="gray" leftSection={<IconChevronLeft size={16} />} m="xs" mb={0} onClick={() => pick(null)}>
-                {t("spells.back")}
-              </Button>
-            )}
-            {entry ? (
-              <SpellReader key={entry.id} entry={entry} ally={ally} owned={owned.has(entry.id)} />
-            ) : (
-              <Text c="dimmed" p="lg">
-                {t(spellId ? "spells.unknown" : "spells.pick")}
-              </Text>
-            )}
-          </section>
-        </div>
+        <Text c="dimmed" p="lg">
+          {t(spellId ? "spells.unknown" : "spells.pick")}
+        </Text>
       )}
-    </Modal>
+    </CatalogWindow>
   );
 }
 
@@ -182,13 +144,14 @@ function SpellList({
         <div key={group.level}>
           <div className="journal-group">{group.level === 0 ? t("magic.cantrips") : t("magic.circle", { n: group.level })}</div>
           {group.spells.map((spell) => (
-            <SpellRow
+            <CatalogRow
               key={spell.id}
               id={spell.id}
               name={spell.name[lang]}
-              school={t(`spells.school.${spell.school}` as MessageKey)}
+              side={t(`spells.school.${spell.school}` as MessageKey)}
               owned={owned.has(spell.id) ? t("spells.owned") : null}
               active={spell.id === selectedId}
+              onPick={pick}
             />
           ))}
         </div>
@@ -197,60 +160,10 @@ function SpellList({
   );
 }
 
-/** Só textos: com 319 linhas, escolher uma redesenha duas. */
-const SpellRow = memo(function SpellRow({
-  id,
-  name,
-  school,
-  owned,
-  active,
-}: {
-  id: string;
-  name: string;
-  school: string;
-  owned: string | null;
-  active: boolean;
-}) {
-  return (
-    <UnstyledButton className={`spell-row${active ? " active" : ""}`} aria-current={active || undefined} onClick={() => pick(id)}>
-      <span className="spell-row-name" title={name}>
-        {name}
-      </span>
-      {owned && <IconCircleCheck size={14} color="var(--mantine-color-copper-4)" aria-label={owned} style={{ flex: "none" }} />}
-      <span className="spell-row-school">{school}</span>
-    </UnstyledButton>
-  );
-});
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Text size="sm">
-      <Text span size="xs" c="dimmed" display="block">
-        {label}
-      </Text>
-      {children}
-    </Text>
-  );
-}
-
 function SpellReader({ entry, ally, owned }: { entry: SpellEntry; ally: Combatant; owned: boolean }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
-  const [details, setDetails] = useState<SpellDetails | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    loadSpellDetails(entry.id).then(
-      (loaded) => alive && setDetails(loaded),
-      (err: Error) => {
-        if (!alive) return;
-        setDetails(null);
-        toast({ kind: "error", text: err.message });
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [entry.id]);
+  const details = useCatalogDetails(entry.id, loadSpellDetails);
 
   return (
     <Stack gap="md" p="lg">

@@ -105,18 +105,18 @@ export const useItemCatalog: UseBoundStore<StoreApi<{ allyId: string | null; ite
 export function ItemCatalogWindow(props: { fullScreen?: boolean }): JSX.Element;
 ```
 
-- [ ] **Foto de antes** (skill `teste-visual`): catálogo de magias e aba *Itens*, no computador e em 375 px.
-- [ ] Extrair a moldura. O catálogo de magias tem que ficar igual à foto.
-- [ ] A janela de itens:
+- [x] **Foto de antes** (skill `teste-visual`): catálogo de magias e aba *Itens*, no computador e em 375 px.
+- [x] Extrair a moldura. O catálogo de magias tem que ficar igual à foto.
+- [x] A janela de itens:
   - **Filtros:** busca e *Tipo* (os 7 de `ITEM_KINDS`).
   - **Linha:** nome, selo *na ficha* com a quantidade (*×2*) e `itemStat`.
   - **Leitura:** nome; categoria (*Arma marcial*, *Armadura pesada*, *Ferramenta*…) e propriedades da arma; dano, CA, alcance, força mínima, desvantagem em Furtividade, peso e preço, só os que existem; o texto, se houver.
   - **Arma versátil:** `SegmentedControl` *Uma mão* / *Duas mãos*, que troca o dado no campo *Dano*.
   - **Adicionar:** *Quantidade* sempre (1); *Dano* só se o item tem dado; *Bônus de ataque* só em arma, com a dica *Depende do personagem: atributo e proficiência*. Se já há cópia na ficha, dano e bônus vêm dela. Depois de adicionar, o formulário continua: dá para pôr outro.
-- [ ] Na aba *Itens*: botão *Catálogo* ao lado de *+ Item*, para quem edita; o nome do item com `source` abre o texto (`spell-link`, como nas magias).
-- [ ] `SheetModal`: `catalogOpen` vale para os dois catálogos, e o Esc fecha só o de cima.
-- [ ] Conferir na tela, como mestre e como jogador pelo IP da rede: Espada Longa com duas mãos, Escudo, Adaga (sem texto), Zarabatana (sem campo de dano), Corda; Espada Grande com +5 posta duas vezes vira *×2* numa linha só; Esc com um formulário aberto na ficha; coluna na largura mínima; 375 px; inglês e espanhol.
-- [ ] **Foto de depois**, mandar ao Jorge e commit `Janela do catálogo de itens (B-100)`. **Parar para ele aprovar a tela.**
+- [x] Na aba *Itens*: botão *Catálogo* ao lado de *+ Item*, para quem edita; o nome do item com `source` abre o texto (`spell-link`, como nas magias).
+- [x] `SheetModal`: `catalogOpen` vale para os dois catálogos, e o Esc fecha só o de cima.
+- [x] Conferir na tela, como mestre e como jogador pelo IP da rede: Espada Longa com duas mãos, Escudo, Adaga (sem texto), Zarabatana (sem campo de dano), Corda; Espada Grande com +5 posta duas vezes vira *×2* numa linha só; Esc com um formulário aberto na ficha; coluna na largura mínima; 375 px; inglês e espanhol.
+- [x] **Foto de depois**, mandar ao Jorge e commit `Janela do catálogo de itens (B-100)`. **Parar para ele aprovar a tela.**
 
 ### Tarefa 3: CA, peso e preço ao editar o item
 

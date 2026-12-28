@@ -626,6 +626,8 @@ export const OPTIONS_NOT_IN_PALETTE: Record<string, string> = {
   "components/AiSettings.tsx:ai.program": "Programa a conectar, na tela que o comando *Conectar uma IA* abre.",
   "components/CatalogTab.tsx:catalog.crFilter": FILTER,
   "components/CatalogTab.tsx:catalog.typeFilter": FILTER,
+  "components/ItemCatalogWindow.tsx:items.kind": FILTER,
+  "components/ItemCatalogWindow.tsx:items.hands": FIELD,
   "components/SpellCatalogWindow.tsx:spells.class": FILTER,
   "components/SpellCatalogWindow.tsx:magic.levelLabel": FILTER,
   "components/SpellCatalogWindow.tsx:spells.school": FILTER,
