@@ -82,6 +82,17 @@ describe("busca de ações: cobertura do sistema", () => {
     assert.deepEqual(missing, [], "ação sem comando na busca: ponha em `covers` de um comando (commandList.ts) ou em NOT_IN_PALETTE");
   });
 
+  it("tudo o que o grupo escolhido faz tem um comando próprio, não só o painel (B-86)", () => {
+    const direct = new Set<string>(COMMANDS.flatMap((command) => (command.group === "token" && "covers" in command ? [...command.covers] : [])));
+    // O desfazer da vida e o da remoção ficam onde a ação acabou de acontecer: no painel e no aviso.
+    const groupActions = [...called.keys()].filter((action) => action.startsWith("group:") && action !== "group:hpUndo" && action !== "group:restore");
+    assert.ok(groupActions.length >= 5);
+    assert.deepEqual(
+      groupActions.filter((action) => !direct.has(action)),
+      [],
+    );
+  });
+
   it("exceção não sobra: nada coberto e fora ao mesmo tempo, nada que o client não chama mais", () => {
     for (const action of Object.keys(NOT_IN_PALETTE)) {
       assert.ok(!covered.has(action), `${action} tem comando e também está nas exceções`);

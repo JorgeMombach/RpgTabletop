@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Box, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconEye, IconUserMinus, IconUserPlus } from "@tabler/icons-react";
+import { IconDeviceTv, IconEye, IconUserMinus, IconUserPlus } from "@tabler/icons-react";
 import type { ClientState, PublicPlayer } from "@rpg/shared";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
@@ -96,6 +96,15 @@ export function PlayersPanel({ state }: { state: ClientState }) {
             )}
           </Group>
         ))}
+        {state.screens > 0 && (
+          <Group gap="sm" wrap="nowrap" title={t("players.screensTip")}>
+            <Box w={8} h={8} bg="copper.4" style={{ borderRadius: "50%", flex: "none" }} aria-hidden />
+            <Text size="sm" style={{ flex: 1, minWidth: 0 }}>
+              {state.screens === 1 ? t("players.screen") : t("players.screens", { n: state.screens })}
+            </Text>
+            <IconDeviceTv size={16} color="var(--mantine-color-dimmed)" style={{ flex: "none" }} />
+          </Group>
+        )}
       </Stack>
     </Panel>
   );

@@ -73,6 +73,11 @@ function isTableUrl(url: string): boolean {
   }
 }
 
+/** O `?janela=` de uma janela da mesa (`log`, `telao`); `null` = a principal ou outro endereço. */
+function tableWindow(url: string): string | null {
+  return isTableUrl(url) ? new URL(url).searchParams.get("janela") : null;
+}
+
 function splash(error?: string) {
   void win?.loadFile(path.join(__dirname, "splash.html"), { query: error ? { error } : {} });
 }
@@ -103,9 +108,9 @@ function createWindow() {
   win.once("ready-to-show", () => win?.show());
 
   // Links externos (ex.: ajuda) abrem no navegador; a janela só navega dentro da mesa.
-  // Exceção: o log de rolagens em janela própria (para arrastar a outro monitor), que é a própria mesa.
+  // Exceção: o log de rolagens e o telão (B-94) em janela própria (para arrastar a outro monitor), que são a própria mesa.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isTableUrl(url) && new URL(url).searchParams.get("janela") === "log") {
+    if (["log", "telao"].includes(tableWindow(url) ?? "")) {
       return {
         action: "allow",
         overrideBrowserWindowOptions: { minWidth: 280, minHeight: 240, backgroundColor: "#141218", autoHideMenuBar: true },
@@ -115,7 +120,7 @@ function createWindow() {
     return { action: "deny" };
   });
   win.webContents.on("did-create-window", (child) => {
-    // A janela do log não abre outras nem navega para fora da mesa. Dentro da mesa, sim (B-55): o Electron avisa
+    // Essa janela não abre outras nem navega para fora da mesa. Dentro da mesa, sim (B-55): o Electron avisa
     // `will-navigate` também do primeiro carregamento dela (`/?janela=log`), e barrar tudo deixava a janela vazia.
     child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     child.webContents.on("will-navigate", (event, url) => {
@@ -156,7 +161,7 @@ function createWindow() {
   });
   win.on("closed", () => {
     win = null;
-    // Fechou a mesa: a janela do log vai junto (senão o app ficaria aberto só com ela).
+    // Fechou a mesa: a janela do log e o telão vão junto (senão o app ficaria aberto só com eles).
     for (const other of BrowserWindow.getAllWindows()) other.close();
   });
 
@@ -171,6 +176,13 @@ ipcMain.on("close-guard", () => (rendererGuardsClose = true));
 ipcMain.on("close-confirmed", () => {
   allowClose = true;
   win?.close();
+});
+ipcMain.on("focus-big-screen", () => {
+  for (const other of BrowserWindow.getAllWindows()) {
+    if (tableWindow(other.webContents.getURL()) !== "telao") continue;
+    if (other.isMinimized()) other.restore();
+    other.focus();
+  }
 });
 ipcMain.on("retry", () => void openTable());
 // Abre a pasta de sons no explorador de arquivos (criando, se ainda não existir).

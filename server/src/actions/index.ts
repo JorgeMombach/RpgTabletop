@@ -14,11 +14,16 @@ import { sheetFileHandlers } from "./sheetFiles";
 import { catalogHandlers } from "./catalog";
 import { soundHandlers } from "./sound";
 import { fogHandlers } from "./fog";
+import { groupHandlers } from "./groups";
 import { handoutHandlers } from "./handout";
 import { ruleHandlers } from "./rules";
 import { sceneHandlers } from "./scenes";
+import { kitHandlers } from "./kits";
+import { sceneFileHandlers } from "./sceneFiles";
 import { wallHandlers } from "./walls";
 import { mapTorchHandlers } from "./mapTorches";
+import { markerHandlers } from "./markers";
+import { zoneHandlers } from "./zones";
 import { chestHandlers } from "./chests";
 import { propHandlers } from "./props";
 import { bridgeHandlers } from "./bridges";
@@ -44,15 +49,20 @@ export const handlers: HandlerMap = {
   ...initiativeHandlers,
   ...magicHandlers,
   ...conditionHandlers,
+  ...groupHandlers,
   ...effectHandlers,
   ...hazardHandlers,
   ...drawingHandlers,
   ...currentHandlers,
   ...wallHandlers,
   ...sceneHandlers,
+  ...sceneFileHandlers,
+  ...kitHandlers,
   ...handoutHandlers,
   ...fogHandlers,
   ...mapTorchHandlers,
+  ...markerHandlers,
+  ...zoneHandlers,
   ...chestHandlers,
   ...propHandlers,
   ...bridgeHandlers,

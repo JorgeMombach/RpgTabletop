@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import { integerInput, type Fraction } from "./integerInput";
+import { fieldNumber, integerInput, type Fraction } from "./integerInput";
 import { toast } from "./notify";
 
 /** Liga a regra em todos os campos numéricos da página, inclusive os que ainda vão abrir. */
@@ -40,7 +40,7 @@ export function installIntegerFields() {
       const typed = left.value;
       if (typed.trim() === "") return;
       window.setTimeout(() => {
-        if (left.isConnected && left.value !== "" && Number(left.value) !== Number(typed))
+        if (left.isConnected && left.value !== "" && fieldNumber(left.value) !== fieldNumber(typed))
           toast({ kind: "info", text: t("common.valueAdjusted", { value: left.value }) });
       });
     },

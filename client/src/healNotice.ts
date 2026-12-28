@@ -38,7 +38,7 @@ export function noticeHeal(state: ClientState, entry: LogEntry) {
             {
               kind: "info",
               text: t("heal.pending", { n: total, name: target.name }),
-              action: { label: t("log.apply", { n: total }), onward: true, run: () => void act("roll:apply", { logId: entry.id, targetId: target.id }) },
+              action: { label: t("log.apply", { n: total }), onward: true, run: () => void act("roll:apply", { logId: entry.id, targetIds: [target.id] }) },
             },
             NOTICE_MS,
           );

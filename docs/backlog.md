@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.24**, numa branch nova a partir da `master` depois do lançamento da 2.23.0, fechada em 2026-12-27 (itens em [historico/backlog-2.23.md](historico/backlog-2.23.md)). **Na 2.24:** as correções que saírem do teste do dono na 2.23 e na 2.22 ([testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.25**, depois da 2.24.0, fechada em 2026-12-28 (itens em [historico/backlog-2.24.md](historico/backlog-2.24.md)). Entram nela as correções que saírem do teste do dono na 2.24, na 2.23 e na 2.22 ([testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, os andares (B-88), já desenhados, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -41,6 +41,22 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - Pedras de rua no *Piso*, que abre em *Cômodo* e pede parede: foram para o *Terreno*, com pincel ([design/pisos.md](design/pisos.md)).
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos:** nenhum; o dono segue testando.
+
+### B-88 — Andares na mesma cena (GG) · em espera (depois da 2.24)
+- **Por quê (brainstorm com o dono, 2026-12-27):** taverna com térreo e porão, torre, navio com convés inferior. Hoje cada andar é outra cena, e o grupo não pode se dividir; as escadas e os alçapões são só desenho. É o destaque do Foundry 14 (*Scene Levels*).
+- **Decidido (dono, 2026-12-27):** o grupo pode se dividir, e cada um vê só o andar do próprio personagem; nada aparece do andar de baixo; o jogador usa sozinho as escadas que o mestre liberou. Desenho em [design/andares.md](design/andares.md), em 5 fases; estrutura no [ADR-30](adr/ADR-30-andares-dentro-da-cena.md).
+- **Pronto quando:** dois personagens lutam no porão e dois no salão, no mesmo combate, cada jogador vendo só o seu andar; o jogador desce por uma escada liberada; uma sessão antiga abre igual.
+- **Testes:** os do desenho (*Testes* e *Segredo*); em tela, mestre, jogador, celular e telão; desempenho obrigatório (skill `desempenho`).
+- **Onde mexer:** `shared/src/types.ts` (`SceneContent`, `Scene`, `StoredScene`), `server/src/view.ts`, `sight.ts`, `app.ts` (envios do chão e da imagem), `session-file.ts`, `server/src/actions/`, `client/src/map/`.
+- **Notas:** 2026-12-27: desenho e ADR escritos, sem código. O dono ainda não leu as escolhas marcadas com *(minha)* no desenho: confirmar antes da fase 1. Armadilha: no código, `floors` já é o *Piso*; o andar se chama `storey`.
+
+### B-98 — Sobras do QA da 2.24 (P) · ideia (o dono decide o que entra)
+- **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).
+- **Para decidir:** os jogadores verem o número da iniciativa dos inimigos; quais fluxos e melhorias do relatório valem a pena.
+- **Pronto quando:** cada escolhido está no app, com antes e depois.
+- **Testes:** conforme o que entrar.
+- **Onde mexer:** conforme o que entrar; iniciativa para o jogador em `server/src/view.ts` e `client/src/components/InitiativePanel.tsx`.
+- **Notas:** —
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

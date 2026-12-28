@@ -5,12 +5,16 @@ import { addCurrent, paintReliefStroke, paintTerrainStroke, undo } from "../map/
 import { buildBenchScene, removeBenchScene } from "./benchScene";
 import { beach } from "./beach";
 import { falls } from "./falls";
+import { bigScreen } from "./bigScreen";
+import { kits } from "./kits";
+import { zones } from "./zones";
+import { markers } from "./markers";
 import { ships } from "./ships";
 import { world } from "./world";
 import { glCounts, type GlCounts } from "./glCounters";
 import { dragBridge, drawStairDraft, hoverPropGhost, undoBridge, withTool } from "./draftDrag";
 import { dragBrush, withFloorBrush, withReliefBrush, withReliefTimers, withTerrainBrush, type ReliefDragDetail } from "./reliefDrag";
-import { useApp } from "../store";
+import { addGroup, select, useApp } from "../store";
 import { setSkyDraft } from "../map/skyDraft";
 import { useGroundOutputs } from "../map/ground/groundOutputs";
 import { act } from "../actions";
@@ -40,8 +44,11 @@ export type ScenarioId =
   | "propGhost"
   | "tokenDrag"
   | "torchTokenDrag"
+  | "groupDrag"
+  | "torchGroupDrag"
   | "tokenSlide"
   | "attacks"
+  | "areaDamage"
   | "heals"
   | "dayCycle"
   | "dayCycleWatch"
@@ -91,6 +98,11 @@ declare global {
       beach: typeof beach;
       ships: typeof ships;
       falls: typeof falls;
+      markers: typeof markers;
+      kits: typeof kits;
+      zones: typeof zones;
+      bigScreen: typeof bigScreen;
+      groundResolution: typeof groundResolution;
       world: typeof world;
     };
   }
@@ -106,6 +118,20 @@ export { ships };
 
 /** Cachoeiras (B-79). */
 export { falls };
+
+/** Sem e com 60 marcadores (B-91). */
+export { markers };
+
+/** Silhueta de um conjunto grande no mouse (B-89). */
+export { kits };
+
+/** Sem e com 30 zonas com gatilho (B-93). */
+export { zones };
+
+/** Mesa e telão no mesmo computador (B-94). */
+export { bigScreen };
+/** A resolução do chão nesta janela agora (a mesa lê a do telão). */
+export const groundResolution = () => useGroundOutputs.getState().resolution;
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -317,7 +343,7 @@ function tokenCells(): { home: Cell; away: Cell; slides: Cell[] } {
 }
 
 /** Um mob na cena pesada, na casa de partida do arraste. Devolve o id e as casas. */
-async function placeBenchToken(): Promise<{ tokenId: string; cells: ReturnType<typeof tokenCells> }> {
+export async function placeBenchToken(): Promise<{ tokenId: string; cells: ReturnType<typeof tokenCells> }> {
   const cells = tokenCells();
   const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
   const tokenId = added.ok ? added.ids?.[0] : undefined;
@@ -360,9 +386,60 @@ async function dragToken(tokenId: string, from: { col: number; row: number }, to
 }
 
 /** Arrasta o token seis casas e volta (B-29: pegar, arrastar, largar e o pouso, duas vezes). */
-async function dragTokenThereAndBack(tokenId: string, cells: ReturnType<typeof tokenCells>) {
+export async function dragTokenThereAndBack(tokenId: string, cells: ReturnType<typeof tokenCells>) {
   await dragToken(tokenId, cells.home, cells.away);
   await dragToken(tokenId, cells.away, cells.home);
+}
+
+/** Casas dos 8 do grupo em volta da de partida (o primeiro é o que a mão pega). */
+const BENCH_GROUP: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [-1, 0],
+  [0, -1],
+  [-1, -1],
+  [0, 1],
+  [-1, 1],
+  [0, 2],
+  [-1, 2],
+];
+
+/**
+ * Arraste do grupo (B-86): 8 mobs escolhidos, no mesmo trajeto do `tokenDrag`; depois com 2 de tocha acesa. Tira os
+ * tokens e a seleção no fim, mesmo com erro.
+ */
+async function groupDragScenarios(wanted: (id: ScenarioId) => boolean, scenarios: Partial<Record<ScenarioId, ScenarioResult>>) {
+  const cells = tokenCells();
+  const ids: string[] = [];
+  try {
+    for (const [col, row] of BENCH_GROUP) {
+      const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+      const id = added.ok ? added.ids?.[0] : undefined;
+      if (!id) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+      ids.push(id);
+      const moved = await act("token:move", { id, pos: { col: cells.home.col + col, row: cells.home.row + row } });
+      if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+    }
+    const [leaderId] = ids;
+    select(leaderId);
+    addGroup(ids);
+    await settle();
+    if (wanted("groupDrag")) {
+      scenarios.groupDrag = await measure(() => dragTokenThereAndBack(leaderId, cells), 0);
+      await settle();
+    }
+    if (wanted("torchGroupDrag")) {
+      for (const id of [leaderId, ids[ids.length - 1]]) {
+        const lit = await act("torch:set", { id, lit: true });
+        if (!lit.ok) throw new Error(`Acender a tocha do token: ${lit.error}`);
+      }
+      await settle();
+      scenarios.torchGroupDrag = await measure(() => dragTokenThereAndBack(leaderId, cells), 0);
+      await settle();
+    }
+  } finally {
+    select(null);
+    for (const id of ids) await act("mob:remove", { id });
+  }
 }
 
 /** O token muda de casa sem arraste, como chega de outro jogador: desliza e pousa (B-29). Quatro vezes. */
@@ -401,6 +478,43 @@ async function attacksScenario(attackerId: string, targetIds: string[]) {
 }
 
 /**
+ * Dano em área cheia (B-87): 30 mobs dentro de uma bola de fogo, três danos seguidos. Mede o impacto em todos os
+ * tokens de uma vez e a linha do log com 30 alvos, com os dados 3D desligados. Tira tudo no fim, mesmo com erro.
+ */
+async function areaDamageScenario(): Promise<ScenarioResult> {
+  const { home } = tokenCells();
+  const ids: string[] = [];
+  const { diceAnim } = useApp.getState();
+  let effectId: string | undefined;
+  useApp.setState({ diceAnim: false });
+  try {
+    for (let index = 0; index < 30; index++) {
+      const added = await act("mob:add", { name: "Teste", hpMax: 10, dexMod: 0 });
+      const id = added.ok ? added.ids?.[0] : undefined;
+      if (!id) throw new Error(`Pôr o token de teste: ${added.ok ? "sem id" : added.error}`);
+      ids.push(id);
+      const moved = await act("token:move", { id, pos: { col: home.col + (index % 6), row: home.row + Math.floor(index / 6) } });
+      if (!moved.ok) throw new Error(`Pôr o token de teste no mapa: ${moved.error}`);
+    }
+    const area = { kind: "sphere", origin: { col: home.col + 3, row: home.row + 2.5 }, angle: 0, feet: 20 } as const;
+    const added = await act("effect:add", { name: "Teste", preset: "fire", area, casterId: null });
+    effectId = added.ok ? added.ids?.[0] : undefined;
+    if (!effectId) throw new Error(`Pôr a área de teste: ${added.ok ? "sem id" : added.error}`);
+    await settle();
+    return await measure(async () => {
+      for (let round = 0; round < 3; round++) {
+        await act("dice:roll", { expr: "8d6", kind: "damage", targetEffectId: effectId, fx: { element: "fogo", form: "feixe" } });
+        await wait(1500);
+      }
+    }, 0);
+  } finally {
+    useApp.setState({ diceAnim });
+    if (effectId) await act("effect:remove", { id: effectId });
+    for (const id of ids) await act("mob:remove", { id });
+  }
+}
+
+/**
  * Curas (B-67): oito curas com dois alvos cada, todas de uma vez (a bola de cura e as estrelinhas), e depois as 16
  * aplicadas juntas: o brilho subindo e o "+N" nos dois tokens, o pior caso do brilho. Os alvos levam dano antes, para a
  * vida ter para onde subir.
@@ -412,7 +526,8 @@ async function healsScenario(healerId: string, targetIds: string[]) {
   );
   await wait(1600);
   const logIds = rolled.flatMap((result) => (result.ok ? (result.ids ?? []) : []));
-  await Promise.all(logIds.flatMap((logId) => targetIds.map((targetId) => act("roll:apply", { logId, targetId }))));
+  // Um envio por alvo, para comparar com as medições guardadas.
+  await Promise.all(logIds.flatMap((logId) => targetIds.map((targetId) => act("roll:apply", { logId, targetIds: [targetId] }))));
   await wait(1600);
 }
 
@@ -655,6 +770,18 @@ export async function run(only?: readonly ScenarioId[]): Promise<BenchReport> {
       } finally {
         await act("mob:remove", { id: tokenId });
       }
+    }
+    if (wanted("groupDrag") || wanted("torchGroupDrag")) {
+      fitMap();
+      await settle();
+      await groupDragScenarios(wanted, scenarios);
+      await settle();
+    }
+    if (wanted("areaDamage")) {
+      fitMap();
+      await settle();
+      scenarios.areaDamage = await areaDamageScenario();
+      await settle();
     }
     // efeitos de ataque de um token no outro (B-30): 8 ataques com 2 alvos de uma vez, depois os danos; e as curas (B-67)
     if (wanted("attacks") || wanted("heals")) {

@@ -413,6 +413,14 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "draw:remove": "anotação do mestre",
     "draw:clear": "anotação do mestre",
     "draw:erase": "anotação do mestre",
+    "marker:put": "anotação do mestre",
+    "marker:remove": "anotação do mestre",
+    "zone:put": "segredo do mestre",
+    "zone:remove": "segredo do mestre",
+    "zone:arm": "segredo do mestre",
+    "zone:show": "quem dispara é o mestre",
+    "zone:send": "quem dispara é o mestre",
+    "zone:dismiss": "quem dispara é o mestre",
     "fog:set": "o que os jogadores veem é do mestre",
     "fog:paint": "o que os jogadores veem é do mestre",
     "fog:room": "o que os jogadores veem é do mestre",
@@ -423,6 +431,14 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "scene:rename": "o nome é dado em create_scene; depois, o mestre muda",
     "scene:switch": "abrir a cena é do mestre",
     "scene:remove": "apagar cena é do mestre",
+    "scene:duplicate": "a IA copia por create_scene com copyOf, que leva só o mapa",
+    "scene:import": "abrir arquivo é do mestre",
+    "kit:save": "a biblioteca de conjuntos é do mestre",
+    "kit:rename": "a biblioteca de conjuntos é do mestre",
+    "kit:remove": "a biblioteca de conjuntos é do mestre",
+    "kit:place": "a biblioteca de conjuntos é do mestre",
+    "kit:undo": "a biblioteca de conjuntos é do mestre",
+    "kit:import": "abrir arquivo é do mestre",
   };
   /** Famílias de ação que constroem mapa ou cena; ação nova de uma delas tem que entrar numa das listas. */
   const MAP_FAMILIES = new Set([...USED, ...Object.keys(LEFT_OUT)].map((name) => name.split(":")[0]));
@@ -430,7 +446,7 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
   const TABLE_FAMILIES = new Set(
     (
       "sheets sheet template catalog mob npc summon combatant ally hp death torch aura dice roll chat pause reaction token allies init combat turn slot slots " +
-      "spell resource rest attack savedRoll item coins condition hazard player sound loot table journal clock rules handout world"
+      "spell resource rest attack savedRoll item coins condition group hazard player sound loot table journal clock rules handout world"
     ).split(" "),
   );
 

@@ -44,7 +44,7 @@ export function addScene(store: Store, name: string, stored: StoredScene): strin
   return scene.id;
 }
 
-function findScene(store: Store, id: unknown): Scene {
+export function findScene(store: Store, id: unknown): Scene {
   return store.game.scenes.find((s) => s.id === id) ?? fail("Cena não encontrada.");
 }
 
@@ -59,6 +59,8 @@ export function emptyScene(store: Store): StoredScene {
     drawings: [],
     walls: [],
     torches: [],
+    markers: [],
+    zones: [],
     chests: [],
     props: [],
     bridges: [],
@@ -77,8 +79,29 @@ export function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
-  const { map, mobs, npcs, effects, drawings, walls, torches, chests, props, bridges, ships, houses, stairs, currents, weather, fog, terrain, relief, floors } =
-    battle;
+  const {
+    map,
+    mobs,
+    npcs,
+    effects,
+    drawings,
+    walls,
+    torches,
+    markers,
+    zones,
+    chests,
+    props,
+    bridges,
+    ships,
+    houses,
+    stairs,
+    currents,
+    weather,
+    fog,
+    terrain,
+    relief,
+    floors,
+  } = battle;
   return {
     map,
     mobs,
@@ -87,6 +110,8 @@ export function storeActive(store: Store): StoredScene {
     drawings,
     walls,
     torches,
+    markers,
+    zones,
     chests,
     props,
     bridges,
@@ -188,8 +213,11 @@ export const sceneHandlers: HandlerMap = {
     markRelief(store, "all");
     markFloors(store, "all");
     for (const a of game.allies) a.pos = allyPos[a.id] ?? null;
-    // O "Desfazer" de remoção é da cena que saiu.
+    // O "Desfazer" de remoção e de conjunto é da cena que saiu.
     store.removedMobs.clear();
+    store.kitPlacements.clear();
+    store.zoneAlerts = [];
+    store.removedZones.clear();
     // Relógio único (B-32): a cena que abre fica com a hora do jogo.
     syncLight(store);
   },

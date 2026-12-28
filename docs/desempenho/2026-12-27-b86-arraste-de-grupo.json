@@ -1,0 +1,31 @@
+{
+  "when": "2026-12-27",
+  "version": "2.23.0 + B-86 fase 4",
+  "ambiente": "dev",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": { "width": 1600, "height": 900, "dpr": 1.25 },
+  "connections": 1,
+  "comparacao": "Cena pesada do teste, uma medida por rodada. O grupo tem 8 tokens (2 com tocha no torchGroupDrag). Uma rodada com 3 conexões foi descartada.",
+  "antes": {
+    "tokenDrag": { "p95Ms": [16.9, 16.9, 16.9], "worstMs": [50.1, 50, 33.4] },
+    "torchTokenDrag": { "p95Ms": [33.4, 33.4, 16.9], "worstMs": [66.5, 66.5, 50] }
+  },
+  "faseSemContornoPronto": {
+    "tokenDrag": { "p95Ms": [16.9, 16.9, 16.9], "worstMs": [49.9, 33.3, 33.3] },
+    "torchTokenDrag": { "p95Ms": [33.4, 16.9, 16.9], "worstMs": [66.6, 66.6, 66.6] },
+    "groupDrag": { "p95Ms": [16.9, 16.9, 16.8], "worstMs": [83.4, 66.7, 83.3] },
+    "torchGroupDrag": { "p95Ms": [33.3, 16.8, 16.8], "worstMs": [100.1, 100, 100] }
+  },
+  "final": {
+    "tokenDrag": { "p95Ms": [16.9, 16.9], "worstMs": [66.6, 50] },
+    "torchTokenDrag": { "p95Ms": [33.4, 33.4], "worstMs": [83.4, 83.3] },
+    "groupDrag": { "p95Ms": [16.9, 16.9], "worstMs": [83.3, 83.1] },
+    "torchGroupDrag": { "p95Ms": [33.4, 33.4], "worstMs": [66.7, 66.7] }
+  },
+  "grupoDe30": {
+    "cena": "rpgDev sombras com 30 tokens, 5 casas de ida e volta; quadros acima de 25 ms em cerca de 240",
+    "arrastandoQuemEstaFora": { "contornoRiscadoPorQuadro": [32, 32], "contornoComoImagem": [14, 13], "semGrupo": [15, 6, 10, 3] },
+    "arrastandoOGrupo": { "contornoRiscadoPorQuadro": [39, 38], "contornoComoImagem": [19, 20] },
+    "semGanho": "Não erguer os companheiros e recortar só os que o fio cruza: iguais dentro do ruído; não ficaram."
+  }
+}

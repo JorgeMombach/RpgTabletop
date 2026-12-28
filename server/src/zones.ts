@@ -1,0 +1,71 @@
+// Zonas com gatilho (B-93): perceber quem entrou. O app avisa o mestre e não faz mais nada (ADR-06).
+import { randomUUID } from "node:crypto";
+import { geometryOf, type Combatant, type GridPos, type TriggerZone, type TriggerZoneView, type ZoneAlert, type ZoneEntry } from "@rpg/shared";
+import { byId } from "./combat";
+import type { Store } from "./store";
+
+/** Um token que andou: `path` são as casas, da saída à chegada (sem caminho, só as duas). */
+export interface ZoneWalk {
+  combatant: Combatant;
+  path: GridPos[];
+}
+
+const keyOf = (col: number, row: number) => `${col},${row}`;
+
+/** Quem deste movimento entrou na zona. Já estar dentro na saída não conta; sair e voltar, sim. */
+function entriesIn(zone: TriggerZone, walks: { walk: ZoneWalk; stepsAt: Map<string, number[]> }[]): ZoneEntry[] {
+  return walks.flatMap(({ walk: { combatant, path }, stepsAt }) => {
+    const inside = new Set<number>();
+    for (let index = 0; index + 1 < zone.cells.length; index += 2)
+      for (const step of stepsAt.get(keyOf(zone.cells[index], zone.cells[index + 1])) ?? []) inside.add(step);
+    const entered = path.findIndex((_pos, step) => step > 0 && inside.has(step) && !inside.has(step - 1));
+    if (entered < 0) return [];
+    return [{ combatantId: combatant.id, entrance: path[entered], arrival: path[path.length - 1], stepsPast: path.length - 1 - entered }];
+  });
+}
+
+/** Os aliados que andaram juntos: um cartão por zona em que alguém entrou, e a zona de uma vez só fica gasta. */
+export function noteZoneEntries(store: Store, moves: ZoneWalk[]) {
+  const { battle } = store.game;
+  const armed = battle.zones.filter((zone) => !zone.spent);
+  const allies = moves.filter(({ combatant, path }) => combatant.type === "ally" && path.length > 1);
+  if (armed.length === 0 || allies.length === 0) return;
+  const geometry = geometryOf(battle.map.grid);
+  // As casas que cada um ocupou em cada passo: percorrer a zona uma vez basta, por mais longo que seja o caminho.
+  const walks = allies.map((walk) => {
+    const stepsAt = new Map<string, number[]>();
+    walk.path.forEach((pos, step) => {
+      for (const { col, row } of geometry.footprint(pos, walk.combatant.size)) {
+        const steps = stepsAt.get(keyOf(col, row));
+        if (steps) steps.push(step);
+        else stepsAt.set(keyOf(col, row), [step]);
+      }
+    });
+    return { walk, stepsAt };
+  });
+  for (const zone of armed) {
+    const entries = entriesIn(zone, walks);
+    if (entries.length === 0) continue;
+    const open = store.zoneAlerts.find((alert) => alert.zoneId === zone.id);
+    if (open) {
+      // Quem entrou de novo fica com a entrada mais nova.
+      const again = new Set(entries.map(({ combatantId }) => combatantId));
+      open.entries = [...open.entries.filter(({ combatantId }) => !again.has(combatantId)), ...entries];
+    } else store.zoneAlerts.push({ id: randomUUID(), zoneId: zone.id, entries });
+    if (!zone.always) zone.spent = true;
+  }
+}
+
+/** Os cartões abertos, sem quem já saiu da batalha. */
+export function openZoneAlerts(store: Store): ZoneAlert[] {
+  return store.zoneAlerts.flatMap((alert) => {
+    const entries = alert.entries.filter(({ combatantId }) => byId(store, combatantId));
+    return entries.length > 0 ? [{ ...alert, entries }] : [];
+  });
+}
+
+export function zoneView({ show, ...zone }: TriggerZone): TriggerZoneView {
+  if (!show) return zone;
+  const { image, ...texts } = show;
+  return { ...zone, show: { ...texts, ...(image !== undefined && { hasImage: true }) } };
+}

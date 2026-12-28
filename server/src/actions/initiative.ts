@@ -1,6 +1,8 @@
 import { LIMITS, TURN_ACTIONS, groupName, type Combatant, type RollResult, type TurnAction } from "@rpg/shared";
 import { allCombatants, byId, currentGroup, groupAt, moveInOrder, newTurn, placeInOrder, resetCombat } from "../combat";
 import { roll } from "../dice";
+import { putHiddenLast } from "../hiddenNumbers";
+import { noteTurn } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { editable, requireGm } from "./combatants";
@@ -68,6 +70,48 @@ function currentOf(store: Store, player: ServerPlayer): Combatant {
   return c;
 }
 
+export function requireHideable(combatant: Combatant) {
+  if (combatant.type === "ally") fail("Só mobs e NPCs podem ficar ocultos.");
+}
+
+export function hiddenOf(raw: unknown): boolean {
+  return typeof raw === "boolean" ? raw : fail("Valor inválido.");
+}
+
+export function setHidden(store: Store, player: ServerPlayer, combatant: Combatant, hidden: boolean) {
+  const { battle } = store.game;
+  const { combat } = battle;
+  const started = combat.active || combat.order.length > 0;
+  if (hidden) {
+    if (!combatant.hidden) {
+      combatant.hidden = true;
+      // Com a iniciativa em andamento, os jogadores já conhecem os números: ninguém muda de nome.
+      if (started) combatant.keepNumber = true;
+      else putHiddenLast(store, [combatant, ...battle.mobs, ...battle.npcs]);
+    }
+    // Some da iniciativa (e da vez, se fosse a dele) até ser revelado.
+    leaveOrder(store, combatant);
+    combatant.initiative = combatant.initRoll = null;
+    return;
+  }
+  if (!combatant.hidden) return;
+  delete combatant.hidden;
+  if (combatant.keepNumber) delete combatant.keepNumber;
+  else putHiddenLast(store, [combatant]);
+  // Revelado com a iniciativa em andamento: rola e entra na ordem (sem mudar a vez de ninguém).
+  if (started) {
+    const result = rollInitiative(combatant.dexMod);
+    applyRoll(store, combatant, result);
+    logRoll(store, player, result, {
+      label: [{ key: "Iniciativa (revelado)" }],
+      as: combatant.name,
+      hidden: true,
+      color: combatant.color,
+      subjectId: combatant.id,
+    });
+  }
+}
+
 export const initiativeHandlers: HandlerMap = {
   "init:roll": (store, player, payload) => {
     const c = onceForPlayers(player, notHidden(editable(store, player, payload?.id)));
@@ -111,24 +155,8 @@ export const initiativeHandlers: HandlerMap = {
   "combatant:setHidden": (store, player, payload) => {
     requireGm(player);
     const c = editable(store, player, payload?.id);
-    if (c.type === "ally") fail("Só mobs e NPCs podem ficar ocultos.");
-    if (typeof payload.hidden !== "boolean") fail("Valor inválido.");
-    if (payload.hidden) {
-      c.hidden = true;
-      // Some da iniciativa (e da vez, se fosse a dele) até ser revelado.
-      leaveOrder(store, c);
-      c.initiative = c.initRoll = null;
-      return;
-    }
-    if (!c.hidden) return;
-    delete c.hidden;
-    // Revelado com a iniciativa em andamento: rola e entra na ordem (sem mudar a vez de ninguém).
-    const { combat } = store.game.battle;
-    if (combat.active || combat.order.length > 0) {
-      const result = rollInitiative(c.dexMod);
-      applyRoll(store, c, result);
-      logRoll(store, player, result, { label: [{ key: "Iniciativa (revelado)" }], as: c.name, hidden: true, color: c.color, subjectId: c.id });
-    }
+    requireHideable(c);
+    setHidden(store, player, c, hiddenOf(payload.hidden));
   },
 
   "init:move": (store, player, payload) => {
@@ -196,6 +224,12 @@ export const initiativeHandlers: HandlerMap = {
     else delete c.turnUsed;
   },
 
+  "turn:seconds": (store, player, payload) => {
+    requireGm(player);
+    const { min, max } = LIMITS.turnSeconds;
+    store.game.turnSeconds = requireInt(payload?.seconds, "Tempo por turno", min, max);
+  },
+
   "combat:prev": (store, player) => {
     // Voltar não devolve rounds de condição, e avançar de novo não desconta outra vez (`store.rewound`, B-84).
     requireGm(player);
@@ -225,6 +259,8 @@ export const initiativeHandlers: HandlerMap = {
 
   "combat:end": (store, player) => {
     requireGm(player);
+    // Quem entrou na ordem nesta última vez também conta no resumo da sessão (B-95).
+    noteTurn(store);
     resetCombat(store);
     for (const c of allCombatants(store)) c.initiative = c.initRoll = null;
   },

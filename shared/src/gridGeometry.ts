@@ -250,13 +250,23 @@ export function occupiedCells(list: { pos: GridPos | null; size?: Size }[], kind
   return list.flatMap((combatant) => (combatant.pos && !sharesCell(combatant.size) ? geometry.footprint(combatant.pos, combatant.size) : []));
 }
 
-/** Lugar livre mais perto de `start` onde a forma inteira cabe (busca em anéis); miúdo cabe em qualquer casa. */
-export function freeSpotNear(start: GridPos, occupied: GridPos[], size: Size | undefined, kind: GridKind | undefined, maxRadius = 20): GridPos {
-  if (!kind || kind === "square") return nearestFreeSpot(start, occupied, sizeSpan(size), sharesCell(size), maxRadius);
+/**
+ * Lugar livre mais perto de `start` onde a forma inteira cabe (busca em anéis); miúdo cabe em qualquer casa. `accepts`
+ * recusa lugares por outro motivo (moldura); sem lugar nenhum, volta `start`.
+ */
+export function freeSpotNear(
+  start: GridPos,
+  occupied: GridPos[],
+  size: Size | undefined,
+  kind: GridKind | undefined,
+  maxRadius = 20,
+  accepts?: (pos: GridPos) => boolean,
+): GridPos {
+  if (!kind || kind === "square") return nearestFreeSpot(start, occupied, sizeSpan(size), sharesCell(size), maxRadius, accepts);
   if (sharesCell(size)) return start;
   const geometry = geometryOf(kind);
   const taken = new Set(occupied.map((cell) => `${cell.col},${cell.row}`));
-  const fits = (pos: GridPos) => geometry.footprint(pos, size).every((cell) => !taken.has(`${cell.col},${cell.row}`));
+  const fits = (pos: GridPos) => geometry.footprint(pos, size).every((cell) => !taken.has(`${cell.col},${cell.row}`)) && (accepts?.(pos) ?? true);
   // Os anéis são calculados no hex de pontas para cima; o de lado em cima troca col↔row na ida e na volta.
   const toRows = kind === "hexCols" ? swapPos : (pos: GridPos) => pos;
   const origin = toAxial(toRows(start));
@@ -267,6 +277,17 @@ export function freeSpotNear(start: GridPos, occupied: GridPos[], size: Size | u
     }
   }
   return start;
+}
+
+/**
+ * A casa que está para `to` como `pos` está para `from` (o grupo que anda em formação). No hex a conta é em coordenadas
+ * axiais: coluna e linha não se somam entre linhas deslocadas.
+ */
+export function translatedCell(pos: GridPos, from: GridPos, to: GridPos, kind: GridKind | undefined): GridPos {
+  if (!kind || kind === "square") return { col: pos.col - from.col + to.col, row: pos.row - from.row + to.row };
+  const toRows = toRowsLayout(kind);
+  const [point, start, end] = [pos, from, to].map((cell) => toAxial(toRows(cell)));
+  return toRows(toOffset({ q: point.q - start.q + end.q, r: point.r - start.r + end.r }));
 }
 
 /** As duas formas têm alguma casa em comum? */

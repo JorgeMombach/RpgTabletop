@@ -31,13 +31,14 @@ import {
   type WallStyle,
 } from "@rpg/shared";
 import { allCombatants, currentGroup, resetCombat } from "../combat";
-import type { Store } from "../store";
+import type { ServerPlayer, Store } from "../store";
 import { currentSight, forgetSight } from "../sight";
 import { fail, requireImage, requireInt, requireNumber } from "../validate";
 import { defaultWeather } from "../weather";
 import { syncLight } from "./clock";
 import { editable, requireGm } from "./combatants";
 import { moveFollowers } from "./effects";
+import { noteZoneEntries } from "../zones";
 import { warnOnEnter } from "./hazards";
 import { requireTurnFor } from "./rules";
 import { parseMapTorch } from "./mapTorches";
@@ -48,7 +49,7 @@ import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
 import { parseWall } from "./walls";
 
-function gridPosOf(raw: unknown): GridPos | null {
+export function gridPosOf(raw: unknown): GridPos | null {
   if (raw === null) return null;
   const p = raw as GridPos | undefined;
   if (typeof p !== "object" || !p) fail("Posição inválida.");
@@ -69,6 +70,32 @@ function pathOf(store: Store, c: Combatant, to: GridPos | null, raw: unknown): G
   if (end.col !== to.col || end.row !== to.row || !isTrail(path, store.game.battle.map.grid)) fail("Caminho inválido.");
   if (start.col !== c.pos?.col || start.row !== c.pos.row) fail("{name} saiu do lugar enquanto você movia. Tente de novo.", { name: c.name });
   return path;
+}
+
+/** Jogo pausado (Passo 7): os jogadores esperam; o mestre continua ajeitando a cena. */
+export function requireNotPaused(store: Store, player: ServerPlayer) {
+  if (store.pause && player.role !== "gm") fail("O jogo está pausado: espere o mestre retomar.");
+}
+
+/**
+ * Quem conta como ocupante de casa para `player`. Para o jogador, um oculto ou alguém sob a névoa não conta: a recusa
+ * (ou o desvio) entregaria que há alguém ali (E21). O mestre separa os dois quando revelar.
+ */
+export function occupantsSeenBy(store: Store, player: ServerPlayer): (other: Combatant) => boolean {
+  const { fog, map } = store.game.battle;
+  const geometry = geometryOf(map.grid);
+  const sight = currentSight(store);
+  const seen = (other: Combatant) =>
+    other.type === "ally" ||
+    !other.pos ||
+    !fog.enabled ||
+    geometry.footprint(other.pos, other.size).some((cell) => isRevealed(fog, cell.col, cell.row) || inRows(sight, cell.col, cell.row));
+  return (other) => player.role === "gm" || (!other.hidden && seen(other));
+}
+
+/** Quanto andou na vez: só soma, sem limite (ADR-06). Empurrado na vez de outro não conta. */
+export function addWalked(store: Store, combatant: Combatant, steps: number) {
+  if (steps > 0 && currentGroup(store).includes(combatant)) combatant.walked = Math.min(LIMITS.walked, (combatant.walked ?? 0) + steps);
 }
 
 /** Rotação em passos de 90° (E17); qualquer múltiplo de 90 vira 0–270. */
@@ -254,6 +281,8 @@ export const mapHandlers: HandlerMap = {
     battle.drawings = [];
     battle.walls = [];
     battle.torches = [];
+    battle.markers = [];
+    battle.zones = [];
     battle.chests = [];
     battle.props = [];
     battle.bridges = [];
@@ -284,6 +313,9 @@ export const mapHandlers: HandlerMap = {
     }
     if (!payload?.keepTemplates) game.templates = [];
     store.removedMobs.clear();
+    store.kitPlacements.clear();
+    store.zoneAlerts = [];
+    store.removedZones.clear();
     // Numeração dos mobs recomeça em "Goblin 1" na batalha nova.
     store.mobCounters.clear();
   },
@@ -324,7 +356,7 @@ export const mapHandlers: HandlerMap = {
   // Altura e direção (Passo 10): só visual, como mover (quem move o token, muda; pausado, o jogador espera).
   "token:pose": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    if (store.pause && player.role !== "gm") fail("O jogo está pausado: espere o mestre retomar.");
+    requireNotPaused(store, player);
     const elevation = payload.elevation == null ? payload.elevation : requireInt(payload.elevation, "Altura", LIMITS.elevation.min, LIMITS.elevation.max);
     const facing = payload.facing == null ? payload.facing : ((requireInt(payload.facing, "Direção", -3600, 3600) % 360) + 360) % 360;
     // Validado tudo: aplica. 0 de altura = no chão (sem campo).
@@ -338,48 +370,34 @@ export const mapHandlers: HandlerMap = {
     // Movimento livre: sem limite de deslocamento (ADR-06); só a permissão importa e, com a regra
     // da mesa ligada, a vez em combate.
     const c = editable(store, player, payload?.id);
-    // Jogo pausado (Passo 7): os jogadores esperam; o mestre continua ajeitando a cena.
-    if (store.pause && player.role !== "gm") fail("O jogo está pausado: espere o mestre retomar.");
+    requireNotPaused(store, player);
     requireTurnFor(store, player, "moveOnTurn", "Em combate, cada um move na sua vez.");
     const pos = gridPosOf(payload.pos);
     const path = payload.path === undefined ? null : pathOf(store, c, pos, payload.path);
     // com a moldura ligada, o token inteiro tem que caber dentro (tirar do mapa continua valendo)
     if (pos) requireTokenInFrame(store, pos, c.size);
     // Dois corpos não ocupam o mesmo espaço; criaturas grandes ocupam várias casas e miúdas dividem a casa.
-    // Para o jogador, um oculto não conta: a recusa entregaria que há alguém ali (E21). O mestre separa os dois quando revelar.
-    const { fog, map } = store.game.battle;
+    const { map } = store.game.battle;
     const geometry = geometryOf(map.grid);
-    const sight = currentSight(store);
-    const seen = (o: Combatant) =>
-      o.type === "ally" ||
-      !o.pos ||
-      !fog.enabled ||
-      geometry.footprint(o.pos, o.size).some((p) => isRevealed(fog, p.col, p.row) || inRows(sight, p.col, p.row));
+    const counts = occupantsSeenBy(store, player);
     const other =
       pos &&
       !sharesCell(c.size) &&
-      allCombatants(store).find(
-        (o) =>
-          o.id !== c.id &&
-          o.pos &&
-          !sharesCell(o.size) &&
-          shapesOverlap(pos, c.size, o.pos, o.size, map.grid) &&
-          (player.role === "gm" || (!o.hidden && seen(o))),
-      );
+      allCombatants(store).find((o) => o.id !== c.id && o.pos && !sharesCell(o.size) && shapesOverlap(pos, c.size, o.pos, o.size, map.grid) && counts(o));
     if (other) fail(geometry.drawSpan(c.size) > 1 ? "Não cabe aí: {name} está no caminho." : "Essa casa já está ocupada por {name}.", { name: other.name });
     moveFollowers(store, c, c.pos, pos);
     const from = c.pos;
     c.pos = pos;
     // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno. Com o caminho, vale também atravessar (B-85).
-    warnOnEnter(store, c, path ?? (from && pos ? [from, pos] : []));
-    // Quanto andou na vez: só soma, sem limite (ADR-06). Empurrado na vez de outro não conta.
-    const steps = path ? path.length - 1 : 0;
-    if (steps > 0 && currentGroup(store).includes(c)) c.walked = Math.min(LIMITS.walked, (c.walked ?? 0) + steps);
+    const walk = path ?? (from && pos ? [from, pos] : []);
+    warnOnEnter(store, c, walk);
+    noteZoneEntries(store, [{ combatant: c, path: walk }]);
+    addWalked(store, c, path ? path.length - 1 : 0);
   },
 
   "token:resetWalk": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    if (store.pause && player.role !== "gm") fail("O jogo está pausado: espere o mestre retomar.");
+    requireNotPaused(store, player);
     delete c.walked;
   },
 };

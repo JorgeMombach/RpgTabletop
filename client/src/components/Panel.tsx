@@ -5,6 +5,8 @@ import { create } from "zustand";
 
 interface PanelProps {
   title: string;
+  /** Com que nome lembrar que está recolhido, para o painel cujo título muda (padrão: o título). */
+  storageKey?: string;
   aside?: ReactNode;
   className?: string;
   /** Destaque do painel (ex.: "Sua vez!" na iniciativa). */
@@ -91,13 +93,13 @@ function flashElement(el: HTMLElement, block: ScrollLogicalPosition) {
   el.classList.add("panel-flash");
 }
 
-export function Panel({ title, aside, className, highlighted, anchor, children }: PanelProps) {
-  const [collapsed, setCollapsed] = useState(() => readCollapsed().includes(title));
+export function Panel({ title, storageKey = title, aside, className, highlighted, anchor, children }: PanelProps) {
+  const [collapsed, setCollapsed] = useState(() => readCollapsed().includes(storageKey));
 
   function setOpen(open: boolean) {
     setCollapsed(!open);
-    const others = readCollapsed().filter((t) => t !== title);
-    writeCollapsed(open ? others : [...others, title]);
+    const others = readCollapsed().filter((t) => t !== storageKey);
+    writeCollapsed(open ? others : [...others, storageKey]);
   }
   const toggle = () => setOpen(collapsed);
 

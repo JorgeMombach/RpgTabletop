@@ -13,6 +13,12 @@ export interface IntegerInput {
   insert?: string;
 }
 
+/** O número que o campo mostra, sem a unidade ("45 s", "15 ft"); vazio não é número. */
+export function fieldNumber(shown: string): number {
+  const digits = shown.replace(/[^\d-]/g, "");
+  return digits === "" ? NaN : Number(digits);
+}
+
 export function integerInput(fraction: Fraction, inputType: string, data: string | null): IntegerInput {
   if (inputType === "deleteContentBackward" && fraction) return { fraction: fraction.slice(0, -1), block: true };
   if (!data || !inputType.startsWith("insert")) return { fraction: "", block: false };

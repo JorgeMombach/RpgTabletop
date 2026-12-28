@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { LIMITS, SPELL_LEVELS, type Combatant, type SpellLevel, type SpellSlot } from "@rpg/shared";
+import { LIMITS, SPELL_LEVELS, spellFromEntry, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
+import { catalogSpell } from "../catalog/srd51";
+import { noteHp } from "../moments";
 import type { ServerPlayer, Store } from "../store";
-import { fail, requireInt } from "../validate";
+import { fail, requireInt, requireString } from "../validate";
+import { langOf } from "./catalog";
 import { editable } from "./combatants";
 import { damageOf, elementOf } from "./sheet";
 import type { HandlerMap } from "./types";
@@ -25,6 +28,10 @@ function restoreSlots(c: Combatant) {
   for (const slot of Object.values(slotsOf(c))) slot.used = 0;
 }
 
+const bonusOf = (raw: unknown) => (raw === undefined || raw === null ? undefined : requireInt(raw, "Acerto", -20, 40));
+
+const sortSpells = (spells: Spell[]) => spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, "pt-BR"));
+
 export const magicHandlers: HandlerMap = {
   "slot:set": (store, player, payload) => {
     const c = editableAlly(store, player, payload?.id);
@@ -42,7 +49,9 @@ export const magicHandlers: HandlerMap = {
 
   "ally:restoreAll": (store, player, payload) => {
     const c = editableAlly(store, player, payload?.id);
+    const before = c.hp;
     c.hp = c.hpMax;
+    noteHp(store, c, before);
     restoreSlots(c);
   },
 
@@ -56,11 +65,13 @@ export const magicHandlers: HandlerMap = {
     const name = typeof payload.name === "string" ? payload.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : "";
     if (!name) fail("Informe o nome da magia.");
     const note = typeof payload.note === "string" ? payload.note.trim().slice(0, LIMITS.spellNote) : "";
-    const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Acerto", -20, 40);
+    const bonus = bonusOf(payload.bonus);
     const damage = damageOf(payload.damage);
     const level = requireInt(payload.level, "Nível", 0, 9);
     const element = elementOf(payload.element);
-    const spell = {
+    // O que veio do catálogo (B-90) não está no formulário: continua na magia editada.
+    const { source, concentration, area } = editing >= 0 ? spells[editing] : {};
+    const spell: Spell = {
       id: editing >= 0 ? spells[editing].id : randomUUID(),
       name,
       level,
@@ -68,10 +79,30 @@ export const magicHandlers: HandlerMap = {
       ...(bonus !== undefined && { bonus }),
       ...(damage && { damage }),
       ...element,
+      ...(source && { source }),
+      ...(concentration && { concentration }),
+      ...(area && { area }),
     };
     if (editing >= 0) spells[editing] = spell;
     else spells.push(spell);
-    spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, "pt-BR"));
+    sortSpells(spells);
+    return [spell.id];
+  },
+
+  "spell:addFromCatalog": (store, player, payload) => {
+    const c = editableAlly(store, player, payload?.id);
+    const entry = catalogSpell(requireString(payload.entryId, "Magia")) ?? fail("Essa magia não está no catálogo.");
+    const spells = (c.spells ??= []);
+    const existing = spells.find((spell) => spell.source === entry.id);
+    if (existing) fail("{name} já está na ficha.", { name: existing.name });
+    if (spells.length >= LIMITS.spells) fail("Limite de {n} magias.", { n: LIMITS.spells });
+    const bonus = bonusOf(payload.bonus);
+    const { damage: usual, ...copied } = spellFromEntry(entry, langOf(payload.lang));
+    // Campo apagado na janela = sem dano; campo que não veio = o do catálogo.
+    const damage = payload.damage === undefined ? usual : damageOf(payload.damage);
+    const spell: Spell = { id: randomUUID(), ...copied, ...(bonus !== undefined && { bonus }), ...(damage && { damage }) };
+    spells.push(spell);
+    sortSpells(spells);
     return [spell.id];
   },
 

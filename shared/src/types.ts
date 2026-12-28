@@ -1,5 +1,6 @@
 // Modelo de dados compartilhado entre servidor e cliente (ver SPEC.md §4).
-import type { Area } from "./events";
+import type { KitSummary, SceneKit } from "./sceneKit";
+import type { Area, AreaKind } from "./events";
 import type { FogState } from "./fog";
 import type { Bridge } from "./bridge";
 import type { House } from "./house";
@@ -9,6 +10,9 @@ import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
 import type { WorldEntry, WorldMap } from "./world";
+import type { SceneMarker } from "./marker";
+import type { TriggerZone, TriggerZoneView, ZoneAlert } from "./zone";
+import type { SessionMoment } from "./recap";
 
 export type Role = "gm" | "player";
 
@@ -38,6 +42,18 @@ export interface Spell {
   damage?: string;
   /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
   element?: AttackElement;
+  /** De que magia do catálogo veio ("srd:fireball", B-90): é por ela que se abre o texto completo, que não fica na ficha. */
+  source?: string;
+  /** Pede concentração. O app só lembra; ninguém ganha a condição sozinho (ADR-06). */
+  concentration?: true;
+  /** Área que a magia cobre, para abrir a ferramenta *Área* já no tamanho. */
+  area?: SpellArea;
+}
+
+/** Forma e tamanho em pés, como em `Area`: raio, comprimento ou lado. */
+export interface SpellArea {
+  kind: AreaKind;
+  feet: number;
 }
 
 export const SPELL_LEVELS: SpellLevel[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -53,6 +69,12 @@ export interface Condition {
   name: string;
   /** Rounds restantes; desconta 1 no início do turno de quem tem. `null` = até alguém tirar. */
   rounds: number | null;
+}
+
+export const CONCENTRATION = "Concentração";
+
+export function isConcentration(name: string): boolean {
+  return name.toLocaleLowerCase("pt-BR") === CONCENTRATION.toLocaleLowerCase("pt-BR");
 }
 
 /** Condições do 5e mais concentração. O campo também aceita texto livre. */
@@ -225,6 +247,8 @@ export interface Combatant {
   phase?: number;
   /** Mob ou NPC oculto (furtividade, sala escura): só o mestre recebe; fora da iniciativa até ser revelado (E21). */
   hidden?: boolean;
+  /** Oculto com a iniciativa em andamento: os jogadores já conheciam o número dele, que não muda (B-97). Só em quem está oculto. */
+  keepNumber?: true;
   /** Conjurado (familiar, esqueleto…): quem conjurou. Fica do lado dele e com o mesmo controle (E21). */
   summonerId?: string;
   /** Conjurado que some quando o conjurador perde a Concentração. */
@@ -473,6 +497,11 @@ export interface LogEntry {
   hidden?: boolean;
   /** Aviso da mesa (ex.: condição que acabou), sem autor humano. */
   system?: boolean;
+  /**
+   * Aviso que só estes jogadores leem (B-92), com o próprio modelo (sem o `who`): ninguém fica sabendo quem mais
+   * recebeu. Só o mestre recebe este campo.
+   */
+  onlyFor?: { playerIds: string[]; textKey: string };
   /** Contexto da rolagem, ex.: "Iniciativa · Thorin". */
   label?: string;
   roll?: RollResult;
@@ -521,7 +550,7 @@ export interface LogEntry {
   table?: { id: string; name: string; die: string; value: number };
   /** Ataque ou dano com alvo (B-30): o combatente que rolou, de onde o efeito sai. */
   byId?: string;
-  /** Combatentes mirados (até `LIMITS.attackTargets`). O jogador só recebe os ids de quem ele vê (view.ts). */
+  /** Combatentes mirados (até `LIMITS.attackTargets`; no dano em área, os de dentro também, até `LIMITS.areaTargets`). O jogador só recebe os ids de quem ele vê (view.ts). */
   targetIds?: string[];
   /** Área de efeito mirada (ataque em área): o efeito sai do atacante até ela. */
   targetEffectId?: string;
@@ -529,9 +558,14 @@ export interface LogEntry {
   fx?: AttackFx;
   /** Acertou ou errou, marcado depois (só em ataque); rolar o dano no mesmo alvo marca acertou. */
   outcome?: AttackOutcome;
-  /** Cura (B-67): os alvos que já receberam o total (`roll:apply`), cada um uma vez. Filtrado como `targetIds`. */
+  /** Cura ou dano (B-67, B-87): os alvos já resolvidos (`roll:apply`), cada um uma vez. Filtrado como `targetIds`. */
   applied?: string[];
+  /** Como foram resolvidos os alvos de `applied` que não levaram o total inteiro (B-87). Filtrado como `targetIds`. */
+  shares?: Record<string, Exclude<RollShare, "full">>;
 }
+
+/** Quanto de um dano rolado vai num alvo (B-87). A mesa escolhe: o app não sabe quem passou no teste (ADR-06). */
+export type RollShare = "full" | "half" | "none";
 
 /** Pedaço de texto do log: modelo em português e valores. */
 export interface LogPart {
@@ -974,6 +1008,13 @@ export interface MapChest {
   loot: LootEntry[];
 }
 
+/** Relógio da vez (B-96, não vai no arquivo): `key` muda a cada relógio novo; `remainingMs` 0 = acabou, e a vez continua. */
+export interface TurnClockView {
+  key: string;
+  remainingMs: number;
+  paused: boolean;
+}
+
 /** Contagem da escolha do loot (não vai no arquivo): quanto falta e quem quer cada coisa (lootId → ids de jogadores). */
 export interface LootCountView {
   chestId: string;
@@ -1006,6 +1047,10 @@ export interface SceneContent {
   drawings: Drawing[];
   walls: Wall[];
   torches: MapTorch[];
+  /** Marcadores do mestre (B-91, docs/design/marcadores-cena.md). */
+  markers: SceneMarker[];
+  /** Zonas com gatilho (B-93, docs/design/zonas-com-gatilho.md): só o mestre recebe. */
+  zones: TriggerZone[];
   chests: MapChest[];
   props: MapProp[];
   /** Pontes (docs/design/pontes.md). */
@@ -1056,6 +1101,8 @@ export interface Handout {
   text?: string;
   /** dataURL já reduzido no cliente. */
   image?: string;
+  /** Só para estes jogadores (B-92); ausente = a mesa toda. Só o mestre recebe a lista. */
+  playerIds?: string[];
 }
 
 /**
@@ -1092,6 +1139,10 @@ export interface GameState {
     drawings: Drawing[];
     walls: Wall[];
     torches: MapTorch[];
+    /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
+    markers: SceneMarker[];
+    /** Zonas com gatilho (B-93, docs/design/zonas-com-gatilho.md): só o mestre recebe. */
+    zones: TriggerZone[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */
@@ -1124,12 +1175,18 @@ export interface GameState {
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
   lootSeconds: number;
+  /** Segundos de cada vez dos jogadores em combate (B-96; 0 = sem relógio). */
+  turnSeconds: number;
   /** Tabelas aleatórias do mestre (Passo 13): da campanha, não da cena. */
   tables: RollTable[];
+  /** Conjuntos prontos do mestre (B-89): da campanha, não da cena. */
+  kits: SceneKit[];
   /** Calendário e hora do jogo (Passo 15): sempre existe e manda na luz de todas as cenas (B-32, relógio único). */
   clock: GameClock;
   /** Diário da campanha (Passo 14): não vai no `state:full`, segue em evento próprio (`journal`), filtrado por jogador. */
   journal: JournalEntry[];
+  /** O que houve desde o último resumo da sessão (B-95): não vai no estado de ninguém; o mestre pede (`journal:recap`). */
+  moments: SessionMoment[];
 }
 
 /** Etiquetas das entradas do diário (Passo 14). */
@@ -1304,6 +1361,11 @@ export interface ClientState {
     drawings: Drawing[];
     walls: Wall[];
     torches: MapTorch[];
+    /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
+    markers: SceneMarker[];
+    /** Zonas com gatilho (B-93) e os cartões de quem entrou: só o mestre recebe; para os outros, sempre vazias. */
+    zones: TriggerZoneView[];
+    zoneAlerts: ZoneAlert[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */
@@ -1317,6 +1379,8 @@ export interface ClientState {
     /** Linhas de correnteza: todos recebem (a água corre na tela de cada um; a linha só aparece para o mestre). */
     currents: WaterCurrent[];
     lootCount: LootCountView | null;
+    /** Só na vez de um jogador, com o relógio ligado. */
+    turnClock: TurnClockView | null;
     lootResults: LootResults | null;
     weather: WeatherState;
     fog: FogState;
@@ -1332,8 +1396,14 @@ export interface ClientState {
   rules: TableRules;
   /** Segundos para escolher o loot ao abrir um baú (0 = sem contagem). */
   lootSeconds: number;
+  /** Segundos de cada vez dos jogadores em combate (B-96; 0 = sem relógio). */
+  turnSeconds: number;
   /** Tabelas aleatórias (Passo 13): só o mestre recebe; jogador recebe lista vazia. */
   tables: RollTable[];
+  /** Telões abertos agora (B-94): só o mestre recebe; os outros recebem 0. */
+  screens: number;
+  /** Conjuntos prontos (B-89), sem as peças: só o mestre recebe; jogador recebe lista vazia. */
+  kits: KitSummary[];
   /** Hora do jogo (Passo 15): todos recebem (a luz do mapa já a mostra); o topo só exibe com `shown`. */
   clock: GameClock;
   /** Som da mesa (E25): o mesmo para todos. */

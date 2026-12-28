@@ -1,15 +1,17 @@
-import { ActionIcon, Badge, Button, Code, Group, Loader, Paper, Stack, Text, Tooltip } from "@mantine/core";
-import type { AttackOutcome, LogEntry, RollTerm } from "@rpg/shared";
+import { ActionIcon, Badge, Box, Button, Code, Group, Loader, Paper, Stack, Text, Tooltip } from "@mantine/core";
+import { naturalD20, type AttackOutcome, type LogEntry, type RollShare, type RollTerm } from "@rpg/shared";
 import { allCombatants, rollerName } from "../format";
 import { logLabel, logText, t as tr, useLang, useT } from "../i18n";
 import { EmptyState } from "./EmptyState";
-import { IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartMinus, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
+import { IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
 import { act } from "../actions";
 import { useApp } from "../store";
-import { memo } from "react";
+import { memo, useState } from "react";
 
 /** Ouro do 20 natural (L6), o mesmo do resultado no mapa. */
 export const GOLD = "#f3cf6a";
+/** Alvos à vista numa linha do log; numa área cheia (até 30), o resto abre num botão. */
+const SHOWN_TARGETS = 8;
 
 interface TurnGroup {
   key: string;
@@ -222,12 +224,15 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
 }
 
 /**
- * Alvos de uma cura (B-67) ou de um dano (B-84): "→ Thorin, Lia" e um *Aplicar N* em cada alvo que quem olha pode editar (o mestre, todos;
- * o jogador, os próprios aliados). Aplicado, vira *Aplicado* para todos. A vida muda no servidor (`roll:apply`),
- * sem passar do máximo; rolagem secreta só o mestre aplica (quem rolou não sabe o total).
+ * Alvos de uma cura (B-67) ou de um dano (B-84). Quem pode editar o alvo (o mestre, todos; o jogador, os próprios
+ * aliados) resolve cada um: a cura com *Aplicar N*; o dano com inteiro, metade ou nada (B-87; a mesa decide quem passou
+ * no teste, ADR-06). Com dois ou mais faltando, a mesma escolha vai a todos numa ação só. Resolvido vira selo para
+ * todos. A vida muda no servidor (`roll:apply`), sem passar do máximo; rolagem secreta só o mestre aplica (quem rolou
+ * não sabe o total).
  */
 function ApplyTargets({ e }: { e: LogEntry }) {
   const t = useT();
+  const [showAll, setShowAll] = useState(false);
   // Em texto (id, nome e se pode aplicar), para só renderizar de novo quando muda.
   const key = useApp((s) => {
     if (!s.state) return "";
@@ -240,46 +245,118 @@ function ApplyTargets({ e }: { e: LogEntry }) {
       .map((c) => [c.id, c.name, gm || (!e.secret && c.type === "ally" && c.ownerId === self.id) ? "1" : ""].join("\t"))
       .join("\n");
   });
-  if (!key) return null;
   const total = e.roll?.total;
+  if (!key || total === undefined) return null;
   const targets = key.split("\n").map((line) => {
     const [id, name, can] = line.split("\t");
-    return { id, name, can: can === "1", applied: e.applied?.includes(id) ?? false };
+    const resolved = e.applied?.includes(id) ?? false;
+    return { id, name, can: can === "1", resolved, pending: !resolved && can === "1" };
   });
+  // Área cheia (B-87): os que a pessoa pode aplicar vêm primeiro, e a lista só abre inteira se ela pedir.
+  const ordered = [...targets.filter((target) => target.can), ...targets.filter((target) => !target.can)];
+  const shown = showAll ? ordered : ordered.slice(0, SHOWN_TARGETS);
   const names = targets.map((target) => target.name).join(", ");
   const several = targets.length > 1;
+  const pendingIds = targets.filter((target) => target.pending).map((target) => target.id);
   const damage = e.kind === "damage";
+  const actionable = targets.some((target) => target.pending || target.resolved);
+  const nameList = (
+    <Text size="xs" c="dimmed" truncate title={names}>
+      <IconCrosshair size={12} style={{ verticalAlign: "-2px" }} /> {names}
+    </Text>
+  );
+  // Sem nada a resolver nem resolvido (quem só assiste), fica a linha com os nomes.
+  if (!actionable) return <Box mt={4}>{nameList}</Box>;
+
+  const sealOf = (targetId: string) => {
+    const share = e.shares?.[targetId];
+    return (
+      <Badge size="sm" variant="light" color={share === "none" ? "gray" : "copper"} leftSection={<IconCheck size={10} />} style={{ flex: "none" }}>
+        {t(share === "half" ? "log.appliedHalf" : share === "none" ? "log.appliedNone" : "log.applied")}
+      </Badge>
+    );
+  };
   return (
     <Stack gap={4} mt={4}>
-      <Text size="xs" c="dimmed" truncate title={names}>
-        <IconCrosshair size={12} style={{ verticalAlign: "-2px" }} /> {names}
-      </Text>
-      {total !== undefined && targets.some((target) => target.can || target.applied) && (
-        <Group gap={4}>
-          {targets.map((target) =>
-            target.applied ? (
-              <Badge key={target.id} size="sm" variant="light" color="copper" leftSection={<IconCheck size={10} />}>
-                {several ? t("log.appliedTo", { name: target.name }) : t("log.applied")}
-              </Badge>
-            ) : (
-              target.can && (
-                <Tooltip key={target.id} label={t(damage ? "log.applyDamageTip" : "log.applyTip", { n: total, name: target.name })}>
-                  <Button
-                    size="compact-xs"
-                    color={damage ? "red" : "copper"}
-                    variant="light"
-                    leftSection={damage ? <IconHeartMinus size={12} /> : <IconHeartPlus size={12} />}
-                    onClick={() => void act("roll:apply", { logId: e.id, targetId: target.id })}
-                  >
-                    {several ? t("log.applyTo", { n: total, name: target.name }) : t("log.apply", { n: total })}
-                  </Button>
-                </Tooltip>
-              )
-            ),
+      {!several && nameList}
+      {shown.map((target) => {
+        const choices = target.pending && <ApplyButtons logId={e.id} targetIds={[target.id]} total={total} damage={damage} name={target.name} />;
+        if (!several) return <Group key={target.id}>{target.resolved ? sealOf(target.id) : choices}</Group>;
+        const nameLine = (
+          <Text size="xs" truncate title={target.name} style={{ flex: 1, minWidth: 0 }}>
+            {target.name}
+          </Text>
+        );
+        // No dano os três botões não cabem ao lado do nome na coluna estreita: vão na linha de baixo.
+        return damage && target.pending ? (
+          <Stack key={target.id} gap={2}>
+            {nameLine}
+            {choices}
+          </Stack>
+        ) : (
+          <Group key={target.id} gap={6} wrap="nowrap">
+            {nameLine}
+            {target.resolved ? sealOf(target.id) : choices}
+          </Group>
+        );
+      })}
+      {ordered.length > SHOWN_TARGETS && (
+        <Button size="compact-xs" variant="subtle" color="gray" style={{ alignSelf: "flex-start" }} onClick={() => setShowAll(!showAll)}>
+          {showAll ? t("log.fewerTargets") : t("log.moreTargets", { n: ordered.length - SHOWN_TARGETS })}
+        </Button>
+      )}
+      {pendingIds.length > 1 && (
+        <Stack gap={2} mt={4}>
+          {damage && (
+            <Text size="xs" fw={600} truncate>
+              {t("log.allLeft")}
+            </Text>
           )}
-        </Group>
+          <ApplyButtons logId={e.id} targetIds={pendingIds} total={total} damage={damage} />
+        </Stack>
       )}
     </Stack>
+  );
+}
+
+/**
+ * Os botões de um alvo (`name`) ou de todos os que faltam (sem `name`): cada clique é um `roll:apply` só, com a
+ * lista inteira.
+ */
+function ApplyButtons({ logId, targetIds, total, damage, name }: { logId: string; targetIds: string[]; total: number; damage: boolean; name?: string }) {
+  const t = useT();
+  const count = targetIds.length;
+  const apply = (share: RollShare) => void act("roll:apply", { logId, targetIds, share });
+  const button = (share: RollShare, label: string, tip: string) => (
+    <Tooltip label={tip}>
+      <Button
+        size="compact-xs"
+        color={share === "none" ? undefined : damage ? "red" : "copper"}
+        variant={share === "none" ? "default" : "light"}
+        leftSection={damage ? undefined : <IconHeartPlus size={12} />}
+        aria-label={`${label}: ${name ?? t("log.allLeft")}`}
+        style={{ flex: "none" }}
+        onClick={() => apply(share)}
+      >
+        {label}
+      </Button>
+    </Tooltip>
+  );
+  if (!damage) {
+    return name === undefined ? (
+      <Group>{button("full", t("log.applyAll"), t("log.applyAllTip", { n: total, count }))}</Group>
+    ) : (
+      button("full", t("log.apply", { n: total }), t("log.applyTip", { n: total, name }))
+    );
+  }
+  const half = Math.floor(total / 2);
+  const damageTip = (amount: number) => (name === undefined ? t("log.damageAllTip", { n: amount, count }) : t("log.applyDamageTip", { n: amount, name }));
+  return (
+    <Group gap={4}>
+      {button("full", t("log.full", { n: total }), damageTip(total))}
+      {button("half", t("log.half", { n: half }), damageTip(half))}
+      {button("none", t("log.none"), name === undefined ? t("log.noneAllTip", { count }) : t("log.noneTip", { name }))}
+    </Group>
   );
 }
 
@@ -320,15 +397,6 @@ function TableBody({ e, mine }: { e: LogEntry; mine: boolean }) {
 
 /** Até quanto tempo depois da rolagem o crítico ainda brilha no log (reabrir o painel não repete). */
 const SHINE_MS = 8000;
-
-/** Valor natural do d20 que valeu, para destacar 20 e 1. */
-export function naturalD20(terms: RollTerm[]): number | null {
-  // Um d20 só que valeu: 1d20, vantagem/desvantagem ou "fica com um" (2d20kh1, Ordem Paranormal). Explodindo, não.
-  const d = terms.find((t) => t.kind === "dice" && t.faces === 20 && !t.explode && (t.keptIndex !== undefined || (t.keep ? t.keep.n === 1 : t.count === 1)));
-  if (!d || d.kind !== "dice") return null;
-  if (d.keptIndex !== undefined) return d.rolls[d.keptIndex];
-  return d.rolls.find((_, j) => !d.dropped?.includes(j)) ?? null;
-}
 
 /**
  * Etiqueta do sussurro, do ponto de vista de quem lê ("sussurro para Ana", "sussurro do mestre"…). O mestre vê
@@ -378,7 +446,7 @@ function RollBody({ entry }: { entry: LogEntry }) {
         <Group gap={4}>
           {r.terms.map((t, i) =>
             t.kind === "dice" ? (
-              <Group key={i} gap={3} wrap="nowrap">
+              <Group key={i} gap={3}>
                 {t.sign < 0 && <Text size="xs">−</Text>}
                 {t.rolls.map((v, j) => {
                   const dropped = (t.keptIndex !== undefined && t.keptIndex !== j) || !!t.dropped?.includes(j);

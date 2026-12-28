@@ -664,6 +664,12 @@ export const SFX: Record<GenSfxId, (ctx: BaseAudioContext, out: AudioNode, at: n
   },
 };
 
+/** Fim do tempo da vez (B-96): duas notas curtas descendo. Fora de `SFX` porque o mestre não o escolhe na lista. */
+export function turnChime(ctx: BaseAudioContext, out: AudioNode, at: number) {
+  tone(ctx, out, at, 880, 0.3, 0.35);
+  tone(ctx, out, at + 0.18, 587, 0.3, 0.6);
+}
+
 /**
  * Nível de cada som, medido (RMS) e acertado para todos soarem parecidos: trocar de som não pede
  * mexer no volume. Os grilos, por exemplo, saem bem mais baixos que o mar sem isso.

@@ -1,4 +1,5 @@
 import { groupRange, type Combatant } from "@rpg/shared";
+import { closeFight, noteTurn } from "./moments";
 import type { Store } from "./store";
 
 export function allCombatants(store: Store): Combatant[] {
@@ -31,6 +32,7 @@ export function isPlayersTurn(store: Store, playerId: string): boolean {
 /** Para o combate e esquece pedidos e reações (o modo fora de combate continua). `turn` continua contando, para nunca repetir o número de um turno antigo. */
 export function resetCombat(store: Store) {
   const { battle } = store.game;
+  closeFight(store);
   Object.assign(battle.combat, { active: false, round: 0, turnIndex: 0, order: [] });
   delete battle.combat.delayed;
   delete battle.combat.hazards;
@@ -49,6 +51,7 @@ export function newTurn(store: Store) {
   battle.combat.turn++;
   battle.rolls.request = null;
   delete battle.combat.hazards;
+  noteTurn(store);
 }
 
 /** Ordem de iniciativa: total maior primeiro; empate → maior mod. DES (SPEC F5). */

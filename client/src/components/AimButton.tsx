@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Group, Paper, Text, Tooltip } from "@mantine/core";
 import { IconCrosshair, IconX } from "@tabler/icons-react";
-import { clearAim, toggleAiming } from "../aim";
+import { clearAim, countInMarkedArea, toggleAiming } from "../aim";
 import { allCombatants } from "../format";
 import { useT } from "../i18n";
 import { effectLabel } from "../labels";
@@ -43,6 +43,18 @@ export function AimBar() {
         )}
       </Group>
     </Paper>
+  );
+}
+
+/** Com uma área marcada no mapa, diz que o dano vai listar quem está nela (B-97). */
+export function MarkedAreaHint() {
+  const t = useT();
+  const inside = useApp((s) => countInMarkedArea(s.state, s.markedArea));
+  if (inside === null) return null;
+  return (
+    <Text size="xs" c="bronze.4">
+      {t("aim.markedArea", { n: inside })}
+    </Text>
   );
 }
 

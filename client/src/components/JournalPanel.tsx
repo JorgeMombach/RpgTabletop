@@ -1,11 +1,11 @@
-import { ActionIcon, Button, Stack, TextInput, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, TextInput, Tooltip } from "@mantine/core";
 import { IconBook, IconPlus, IconSearch } from "@tabler/icons-react";
 import { LIMITS } from "@rpg/shared";
 import { useMemo, useState } from "react";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { EmptyState } from "./EmptyState";
-import { groupEntries, JournalList, openJournal } from "./JournalWindow";
+import { groupEntries, JournalList, openJournal, openSessionRecap, RecapIcon } from "./JournalWindow";
 import { Panel } from "./Panel";
 
 /** Mestre (Passo 14): o diário em lista compacta na aba Mesa; libera pelo olho e abre a janela para escrever. */
@@ -20,11 +20,18 @@ export function JournalPanel() {
       title={t("journal.panel")}
       anchor="journal"
       aside={
-        <Tooltip label={t("journal.new")}>
-          <ActionIcon variant="default" aria-label={t("journal.new")} disabled={full} onClick={() => void openJournal("new")}>
-            <IconPlus size={16} />
-          </ActionIcon>
-        </Tooltip>
+        <Group gap={4} wrap="nowrap">
+          <Tooltip label={t("recap.button")}>
+            <ActionIcon variant="default" aria-label={t("recap.button")} disabled={full} onClick={() => void openSessionRecap()}>
+              <RecapIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={t("journal.new")}>
+            <ActionIcon variant="default" aria-label={t("journal.new")} disabled={full} onClick={() => void openJournal("new")}>
+              <IconPlus size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
       }
     >
       {journal.length === 0 ? (

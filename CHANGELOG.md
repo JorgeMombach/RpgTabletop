@@ -6,6 +6,37 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.24.0] - 2026-12-28
+
+### Adicionado
+
+- Escolher vários tokens, no computador e com a ferramenta *Mover*: **Ctrl + clique** (Cmd no Mac) põe ou tira do grupo e **Ctrl + arrastar** o fundo laça todos os que o retângulo encosta. O painel *Selecionado* lista quem está no grupo. O jogador só escolhe os próprios aliados.
+- Agir no grupo, pelo painel *Selecionado*, pelo botão direito em alguém do grupo ou pelas teclas (X, C, K, H, Delete, Enter e os mesmos comandos do Ctrl+K): dano e cura do mesmo valor, com *Desfazer a vida*; condições (meio acesa quando só alguns têm); ocultar e revelar; tirar do mapa; e remover, com um *Desfazer* só. Ocultar e remover são do mestre e não valem com aliado no grupo.
+- *Tirar do mapa* na busca Ctrl+K, para um token ou para o grupo; a lista de atalhos (**?**) mostra como escolher vários.
+- Mover o grupo junto: arrastar alguém do grupo leva todos, mantendo a formação, com tocha, aura, sombra e efeito fixo; o fio e o contador são de quem está na mão, em linha reta, e **Ctrl** ao soltar vai direto. Quem não cabe no lugar vai para a casa livre mais perto, e arrastar um token de fora move só ele.
+- Dano em área pelo log: em cada alvo do dano, *Inteiro*, *Metade* (arredonda para baixo) ou *Nada*, e *Todos os que faltam* de uma vez. A cura com vários alvos ganhou *Aplicar em todos*. A mesa decide quem passou no teste.
+- Dano mirando uma área: todos os que estão dentro dela viram alvos no log, aliados também, até 30. Acima disso, o mestre recebe um aviso de quantos ficaram de fora. A linha mostra 8 alvos e abre o resto em *Mostrar mais*. Vale também para a área só marcada com a ferramenta *Área*, sem fixar nem mirar: o painel *Dados* diz quantos estão nela.
+- *Mostrar para a mesa* só para alguns: em *Para quem*, o mestre escolhe os jogadores que recebem a carta ou a imagem. Os outros não ficam sabendo, nem pelo log.
+- Tempo por turno: em *Configurações*, *Mesa*, o mestre liga um relógio para a vez dos jogadores. Todos veem quanto falta; ao acabar, ele fica vermelho e toca um aviso curto para quem está na vez e para o mestre. A vez não passa sozinha, e a *Pausa* para o relógio.
+- Marcadores na cena: o mestre põe uma anotação no lugar da coisa (botão direito no chão, *Pôr marcador aqui*, ou Ctrl+K), com nome, ícone, texto, uma nota que só ele vê e uma entrada do diário. Nasce em *Só eu*; em *Todos*, o jogador vê o marcador quando o grupo descobre o lugar, sem a nota. Arrastar move, e o *Desfazer* vale para tudo. Até 60 por cena, guardados no arquivo de sessão.
+- *Resumir a sessão*, no diário (e no Ctrl+K): o mestre recebe uma entrada já escrita com os combates e as rodadas, quem foi derrotado, quem caiu e voltou, os 20 e 1 naturais, o tesouro e os descansos desde o último resumo. É um rascunho para editar, que os jogadores só veem se ele liberar. O que eles não viram (rolagem oculta, mob escondido, nome da cena) vai para a nota secreta. O que ainda não virou resumo fica no arquivo de sessão.
+- *Duplicar* cena e cena em arquivo, no menu (⋯) de cada cena: a cópia fica pronta para jogar de novo, com os mobs de vida cheia e sem condições, os baús fechados e a névoa sem nada descoberto. *Baixar em arquivo* leva a cena para outra campanha, onde *Abrir cena de um arquivo* a põe como cena nova, sem mexer no que está na mesa.
+- *Conjuntos*, na aba *Cenas e mapa*: arraste em volta de um acampamento, uma sala ou um grupo de mobs, desmarque o que não entra e guarde com um nome. *Pôr* mostra a silhueta no mapa, em qualquer cena com o mesmo tipo de grid, e um clique coloca tudo; *Desfazer* ou Ctrl+Z tira tudo. O chão pintado não vai. Até 40, guardados no arquivo de sessão, e cada um pode ir para outra campanha em arquivo.
+- *Telão*, para a mesa presencial: em *Convidar jogadores*, *Mostrar numa TV ou projetor*, o mestre abre uma janela para arrastar até a TV, ou passa o link com QR code a outro aparelho. Ela mostra só o que os jogadores veem: o mapa, a vez, os dados, a carta de *Mostrar para a mesa* e a *Pausa*. A câmera segue a vez em combate, enquadra o grupo fora dele e vai ao *Olhem aqui*. Ninguém joga por ela, e ela não ocupa lugar de jogador; até 2 ao mesmo tempo. No mesmo computador, começa sem som e baixa a própria qualidade antes de pesar na mesa.
+- *Zonas com gatilho*: o mestre marca no mapa uma área que só ele vê (botão direito no chão, *Zona com gatilho aqui*, ou Ctrl+K) e, quando um aliado entra ou atravessa, recebe um cartão com quem entrou, a nota dele e os botões que preparou: revelar mobs ocultos, tocar um som, mostrar texto ou imagem para a mesa, levar a outra casa ou parar na entrada. Nada acontece sozinho, e os jogadores não ficam sabendo. Avisa uma vez, até *Armar de novo*, ou sempre, se o mestre quiser. Até 30 por cena, guardadas no arquivo de sessão.
+- *Catálogo de magias*: na aba *Magia* da ficha, *Catálogo* abre as 319 magias do SRD 5.1 em português, inglês e espanhol, com busca por nome (sem acento ou pelo nome em inglês) e filtros de classe, nível e escola. *Adicionar à ficha* leva a magia com nível, dano e efeito; antes, dá para ajustar o acerto e o dano. O nome na ficha abre o texto completo.
+- Na magia que veio do catálogo, um botão abre a ferramenta *Área* já na forma e no tamanho dela, e o selo **C** põe a condição *Concentração* em quem conjura.
+
+### Corrigido
+
+- Log: rolagem com muitos dados (8d6) não passa mais da borda do cartão na coluna estreita; os dados quebram a linha.
+- Menu do token: a grade de condições não passa mais da borda de baixo da janela.
+- Com a aba em segundo plano, um token que ia e voltava aparecia parado na casa errada ao voltar para a mesa.
+- Mirar num token com a ferramenta *Área* ligada não leva mais a área até ele.
+- Campos com unidade (tempo por turno, tesouro, tamanhos em ft) avisavam de um ajuste que não aconteceu. Acima do máximo, o tempo por turno e o do tesouro agora vão para o limite e avisam, em vez de travar a digitação.
+- A numeração não entrega mais o inimigo oculto: quem está oculto fica com os últimos números (*Bandido 1* e *2* à vista, o *3* oculto). Com a iniciativa em andamento, ocultar não muda o nome de ninguém.
+- *Encerrar o combate?* lista também os efeitos sem nome próprio, pelo tipo (*Teia*, *Fogo*).
+
 ## [2.23.0] - 2026-12-27
 
 ### Adicionado
@@ -819,7 +850,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...HEAD
+[2.24.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.20.0...v2.21.0

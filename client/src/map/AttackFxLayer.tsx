@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
 import Konva from "konva";
 import { Shape as KShape } from "react-konva";
-import type { AttackOutcome, CombatantView, LogEntry, MapConfig } from "@rpg/shared";
+import { naturalD20, type AttackOutcome, type CombatantView, type LogEntry, type MapConfig } from "@rpg/shared";
 import { clearAim } from "../aim";
-import { naturalD20 } from "../components/RollLog";
 import { useApp } from "../store";
 import {
   areaAttack,
@@ -27,6 +26,13 @@ import { poseBody } from "./poseBodies";
 
 /** Diferença entre os alvos de um mesmo ataque (s): mísseis mágicos e quem ataca duas vezes saem um atrás do outro. */
 const STAGGER = 0.12;
+/** Numa área, os impactos nos tokens cabem todos neste tempo (s), com 2 ou com 30 alvos: o clarão pega todos juntos. */
+const AREA_SPREAD = 0.3;
+/** Espaço entre os impactos de quem está na área (s). */
+const areaGap = (count: number) => Math.min(STAGGER * 0.5, AREA_SPREAD / Math.max(1, count));
+/** Área com mais alvos que isto: cada token só acende. O estouro do elemento já vem do clarão da
+ * área, e 30 tokens tremendo juntos redesenhavam a camada deles a cada quadro (p95 de 17 para 33 ms).  */
+const AREA_FULL = 8;
 /** Só a mira na tela (sem efeito tocando): ela gira devagar, então ~30 quadros por segundo bastam. */
 const RETICLE_FRAME_MS = 33;
 
@@ -201,7 +207,10 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
       return true;
     }
     if (entry.kind === "damage") {
-      targets.forEach((to, index) => damage(list, { element: fx.element, from, to, crit: entry.crit === true, delay: index * STAGGER }));
+      // Área só marcada (B-97) lista até 30: o mesmo ritmo e o impacto leve da área fixada.
+      const brief = targets.length > AREA_FULL;
+      const gap = brief ? areaGap(targets.length) : STAGGER;
+      targets.forEach((to, index) => damage(list, { element: fx.element, from, to, crit: entry.crit === true, delay: index * gap, brief }));
       return targets.length > 0;
     }
     if (entry.kind === "heal") return playHeal(entry, from);
@@ -248,10 +257,10 @@ export function AttackFxLayer({ tokens, grid }: { tokens: CombatantView[]; grid:
     }
     const origin = from ?? { x: area.x, y: area.y, r: cell * 0.4 };
     const start = areaAttack(list, { element: fx.element, from: origin, area, cell });
+    const brief = targets.length > AREA_FULL;
+    const gap = areaGap(targets.length);
     if (entry.kind === "damage")
-      targets.forEach((to, index) =>
-        damage(list, { element: fx.element, from: null, to, crit: entry.crit === true, delay: start + 0.1 + index * STAGGER * 0.5 }),
-      );
+      targets.forEach((to, index) => damage(list, { element: fx.element, from: null, to, crit: entry.crit === true, delay: start + 0.1 + index * gap, brief }));
     return true;
   }
 

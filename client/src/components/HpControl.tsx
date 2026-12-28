@@ -36,6 +36,44 @@ function PhaseBars({ c }: { c: Combatant }) {
   );
 }
 
+/** Quantidade com Dano e Cura: Enter = dano, Shift+Enter = cura. De um combatente e do grupo (B-86). */
+export function HpAmountRow({
+  amount,
+  onAmount,
+  onApply,
+}: {
+  amount: string | number;
+  onAmount: (amount: string | number) => void;
+  onApply: (sign: 1 | -1) => void;
+}) {
+  const t = useT();
+  const empty = !Math.trunc(Number(amount));
+  return (
+    <Group gap="xs" wrap="nowrap">
+      <NumberInput
+        flex={1}
+        miw={56}
+        min={1}
+        allowDecimal={false}
+        allowNegative={false}
+        placeholder={t("hp.amount")}
+        value={amount}
+        onChange={onAmount}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onApply(e.shiftKey ? 1 : -1);
+        }}
+        aria-label={t("hp.amountLabel")}
+      />
+      <Button color="red" variant="light" onClick={() => onApply(-1)} disabled={empty}>
+        {t("hp.damage")}
+      </Button>
+      <Button color="copper" variant="light" onClick={() => onApply(1)} disabled={empty}>
+        {t("hp.heal")}
+      </Button>
+    </Group>
+  );
+}
+
 /**
  * Vida de um combatente: o sistema só soma/subtrai o que a pessoa informar (ADR-06).
  * Vida temporária à parte: o dano tira dela primeiro (o servidor faz a conta).
@@ -136,28 +174,7 @@ export function HpControl({ c }: { c: Combatant }) {
       <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} thick boss={c.boss} />
       {(c.phases || c.phase) && <PhaseBars c={c} />}
 
-      <Group gap="xs" wrap="nowrap">
-        <NumberInput
-          flex={1}
-          miw={56}
-          min={1}
-          allowDecimal={false}
-          allowNegative={false}
-          placeholder={t("hp.amount")}
-          value={amount}
-          onChange={setAmount}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") apply(e.shiftKey ? 1 : -1);
-          }}
-          aria-label={t("hp.amountLabel")}
-        />
-        <Button color="red" variant="light" onClick={() => apply(-1)} disabled={!value}>
-          {t("hp.damage")}
-        </Button>
-        <Button color="copper" variant="light" onClick={() => apply(1)} disabled={!value}>
-          {t("hp.heal")}
-        </Button>
-      </Group>
+      <HpAmountRow amount={amount} onAmount={setAmount} onApply={apply} />
       <Group justify="space-between" gap="xs" wrap="wrap">
         <Text size="xs" c="dimmed" className="keyboard-hint">
           {t("hp.keys")}

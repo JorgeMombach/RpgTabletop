@@ -1,6 +1,6 @@
 import { ActionIcon, Autocomplete, Badge, Button, Divider, Group, NumberInput, Stack, Text, Tooltip } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { CONDITIONS, LIMITS, type CombatantView } from "@rpg/shared";
+import { CONDITIONS, isConcentration, LIMITS, type CombatantView } from "@rpg/shared";
 import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { conditionLabel, conditionName, fmtCondition } from "../format";
@@ -57,7 +57,7 @@ export function ConditionsSection({ c, editable }: { c: CombatantView; editable:
               <Badge
                 variant="light"
                 // Concentração em bronze; as demais em verde-cobre (guia visual E20).
-                color={k.name === "Concentração" ? "bronze" : "copper"}
+                color={isConcentration(k.name) ? "bronze" : "copper"}
                 radius="xl"
                 size="md"
                 tt="none"
@@ -68,7 +68,7 @@ export function ConditionsSection({ c, editable }: { c: CombatantView; editable:
                     <ActionIcon
                       size="xs"
                       variant="transparent"
-                      color={k.name === "Concentração" ? "bronze" : "copper"}
+                      color={isConcentration(k.name) ? "bronze" : "copper"}
                       aria-label={t("conditions.removeOf", { name: conditionLabel(k.name) })}
                       onClick={() => act("condition:remove", { id: c.id, conditionId: k.id })}
                     >

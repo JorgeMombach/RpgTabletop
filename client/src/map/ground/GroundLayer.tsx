@@ -6,6 +6,9 @@ import {
   autoCeiling,
   gestureResolution,
   LIGHT_PRESETS,
+  BIG_SCREEN_STEPS,
+  bigScreenGovernor,
+  GROUND_FRAME_MS,
   qualityResolution,
   ResolutionGovernor,
   type Bridge,
@@ -29,6 +32,7 @@ import {
   type WeatherState,
   windOf,
 } from "@rpg/shared";
+import { IS_BIG_SCREEN, ON_TABLE_COMPUTER } from "../../bigscreen/bigScreenMode";
 import { useApp } from "../../store";
 import { IS_PHOTO_WINDOW } from "../../photo/photoMode";
 import { filteredWatercolor, loadTerrainImages, TERRAIN_ART } from "../terrain/terrainArt";
@@ -40,7 +44,7 @@ import { IS_PHONE } from "../../phone";
 import { recordGroundPaint } from "../frameStats";
 import { loadPropDetails } from "../props/propDetails";
 import { usePropDrag } from "../props/propDrag";
-import { useEffectDrag, useTokenDrag } from "../dragFollow";
+import { isDragged, useEffectDrag, useTokenDrag } from "../dragFollow";
 import { useSkyDraft } from "../skyDraft";
 import { useIconWarmup } from "../iconWarmup";
 import { AHEAD_DELAY_MS, GESTURE_STRIPS, PREPARE_LIMIT_MS, SETTLED_STRIPS } from "./paintStrips";
@@ -74,8 +78,8 @@ export function BandAnchor({ band }: { band: GroundBand }) {
 
 /** Pixels por casa das contas da água (distância e rio). */
 const PER_CELL = 20;
-/** Quadros da água: no máximo 30 por segundo. */
-const FRAME_MS = 33;
+/** O que o regulador decidiu: a resolução do chão; no telão, também o intervalo dos quadros da água (B-94). */
+const paceOf = (governor: ResolutionGovernor) => (IS_BIG_SCREEN ? BIG_SCREEN_STEPS[governor.step] : { resolution: governor.scale, frameMs: GROUND_FRAME_MS });
 /** Um desenho há menos que isto (ms) foi neste mesmo quadro da tela. */
 const SAME_FRAME_MS = 6;
 /**
@@ -270,7 +274,7 @@ export const GroundLayer = memo(function GroundLayer({
   useEffect(() => () => screensRef.current?.detach(), []);
   const [version, setVersion] = useState(0);
   // Peça arrastada: a sombra e a luz dela vão no próximo quadro da animação, em vez de um desenho por passo do mouse.
-  const [followDraw] = useState(() => new FollowDraw(() => setVersion((value) => value + 1), FRAME_MS));
+  const [followDraw] = useState(() => new FollowDraw(() => setVersion((value) => value + 1), GROUND_FRAME_MS));
   useEffect(() => () => followDraw.dispose(), [followDraw]);
   const animatingRef = useRef(false);
   // Sobe quando o navegador devolve o contexto WebGL perdido: o motor é refeito do zero.
@@ -590,7 +594,7 @@ export const GroundLayer = memo(function GroundLayer({
     if (!renderer) return;
     const shifted = tokenDrag.id
       ? tokenCasters.map((caster) =>
-          caster.id === tokenDrag.id ? { ...caster, x: caster.x + tokenDrag.dx / grid.cellPx, y: caster.y + tokenDrag.dy / grid.cellPx } : caster,
+          isDragged(tokenDrag, caster.id) ? { ...caster, x: caster.x + tokenDrag.dx / grid.cellPx, y: caster.y + tokenDrag.dy / grid.cellPx } : caster,
         )
       : tokenCasters;
     renderer.setTokenCasters(shifted);
@@ -670,14 +674,16 @@ export const GroundLayer = memo(function GroundLayer({
 
   // Resolução dinâmica (docs/design/desempenho.md): o regulador vive com o mapa; a fração atual fica nas saídas do chão
   // (o medidor de fps mostra).
-  const [resolutionGovernor] = useState(() => new ResolutionGovernor(autoCeiling(IS_PHONE, window.devicePixelRatio || 1)));
+  const [resolutionGovernor] = useState(() =>
+    IS_BIG_SCREEN ? bigScreenGovernor(ON_TABLE_COMPUTER) : new ResolutionGovernor(autoCeiling(IS_PHONE, window.devicePixelRatio || 1)),
+  );
   const resolution = useGroundOutputs((state) => state.resolution);
   // Qualidade do mapa (Configurações): Automática segue o regulador; Nítida e Leve fixam a resolução
   const mapQuality = useApp((state) => state.mapQuality);
   const mapQualityRef = useRef(mapQuality);
   mapQualityRef.current = mapQuality;
   useEffect(() => {
-    useGroundOutputs.setState({ resolution: qualityResolution(mapQuality, resolutionGovernor.scale) });
+    useGroundOutputs.setState({ resolution: qualityResolution(mapQuality, paceOf(resolutionGovernor).resolution) });
   }, [mapQuality, resolutionGovernor]);
   const groundView: GroundView = {
     offsetX: grid.offsetX,
@@ -895,7 +901,7 @@ export const GroundLayer = memo(function GroundLayer({
   // Efeito que acompanha um token: anda junto no arrasto (em casas).
   useEffect(() => {
     if (!renderer) return;
-    renderer.setEffectFollow(tokenDrag.id, tokenDrag.dx / grid.cellPx, tokenDrag.dy / grid.cellPx);
+    renderer.setEffectFollow(tokenDrag.id, tokenDrag.dx / grid.cellPx, tokenDrag.dy / grid.cellPx, tokenDrag.followers);
   }, [renderer, tokenDrag, grid.cellPx]);
 
   // Efeito arrastado pela alça (B-60): o mesmo caminho, sem refazer a máscara.
@@ -993,12 +999,13 @@ export const GroundLayer = memo(function GroundLayer({
         renderer.busy ||
         waterPendingRef.current ||
         document.visibilityState !== "visible" ||
-        !document.hasFocus()
+        // o telão não tem o foco: ele está na mesa, quase sempre no mesmo computador
+        !(IS_BIG_SCREEN || document.hasFocus())
       )
         governor.pause();
-      else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: governor.scale });
+      else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: paceOf(governor).resolution });
       const following = followDraw.pending;
-      if (now - lastDraw < FRAME_MS || (!animating && !following)) return;
+      if (now - lastDraw < paceOf(governor).frameMs || (!animating && !following)) return;
       lastDraw = now;
       timeRef.current = now / 1000;
       // Só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão). Os desenhos parciais

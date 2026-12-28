@@ -1,8 +1,9 @@
-import { Divider, List, Loader, Stack, Text } from "@mantine/core";
+import { Divider, Loader, Stack, Text } from "@mantine/core";
 import type { CatalogBlock, CatalogDetails } from "@rpg/shared";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useLang, useT, type MessageKey } from "../i18n";
 import { socket } from "../socket";
+import { Prose } from "./Prose";
 
 /** Texto de cada monstro, pedido uma vez por página (só quando o mestre abre). */
 const cache = new Map<string, Promise<CatalogDetails | null>>();
@@ -22,43 +23,6 @@ function loadDetails(id: string): Promise<CatalogDetails | null> {
   return p;
 }
 
-/** "**Primeiro Rugido.** texto": o que está entre ** vai em negrito. */
-function inline(text: string): ReactNode {
-  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : <Fragment key={i}>{part}</Fragment>));
-}
-
-/** Descrição com parágrafos e listas ("* 1º nível: …"), como no SRD. */
-function Desc({ text }: { text: string }) {
-  const parts = text.split("\n").filter((l) => l.trim());
-  const out: ReactNode[] = [];
-  let items: string[] = [];
-  const flush = () => {
-    if (items.length) {
-      out.push(
-        <List key={`l${out.length}`} size="xs" spacing={0} withPadding>
-          {items.map((it, i) => (
-            <List.Item key={i}>{inline(it)}</List.Item>
-          ))}
-        </List>,
-      );
-      items = [];
-    }
-  };
-  for (const line of parts) {
-    if (/^\*\s/.test(line)) items.push(line.replace(/^\*\s+/, ""));
-    else {
-      flush();
-      out.push(
-        <Text key={`p${out.length}`} size="xs">
-          {inline(line)}
-        </Text>,
-      );
-    }
-  }
-  flush();
-  return <Stack gap={2}>{out}</Stack>;
-}
-
 function Blocks({ title, blocks }: { title?: string; blocks: CatalogBlock[] }) {
   if (!blocks.length) return null;
   return (
@@ -69,7 +33,7 @@ function Blocks({ title, blocks }: { title?: string; blocks: CatalogBlock[] }) {
           <Text size="xs" fw={700} c="bronze.3">
             {b.name}.
           </Text>
-          <Desc text={b.desc} />
+          <Prose text={b.desc} size="xs" />
         </Stack>
       ))}
     </Stack>

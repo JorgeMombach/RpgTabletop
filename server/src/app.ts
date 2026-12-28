@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { join as joinPath } from "node:path";
 import { Server, type Socket } from "socket.io";
 import {
+  type Handout,
   LIMITS,
   type ActionName,
   type ActionResult,
@@ -12,6 +13,8 @@ import {
   type GridPos,
   type JoinPayload,
   type JoinResult,
+  type ScreenJoinPayload,
+  type ScreenJoinResult,
   type MapPoint,
   type Ruler,
   type FloorBroadcast,
@@ -27,10 +30,12 @@ import { applyAction, failure } from "./actions/apply";
 import { hostInfo, isLoopback, roleOf, type RoleRules } from "./net";
 import { isTableOrigin, usesLocalAddress } from "./origin";
 import { exportSession, importSession } from "./session-file";
+import { exportKit } from "./actions/kits";
+import { exportScene } from "./actions/sceneFiles";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
 import { worldOf } from "./actions/world";
-import { CATALOG, catalogDetails } from "./catalog/srd51";
+import { CATALOG, catalogDetails, catalogSpellDetails, SPELL_CATALOG } from "./catalog/srd51";
 import { Store, toPublic, type ServerPlayer } from "./store";
 import { validArea } from "./validate";
 import { ActionError, cleanName } from "./validate";
@@ -38,14 +43,18 @@ import { ActionError, cleanName } from "./validate";
 import { serveClient } from "./static";
 import { refreshLibrary, soundSource } from "./actions/sound";
 import { playerCharacter, whoIs } from "./actions/dice";
+import { handoutFor } from "./actions/handout";
 import { audioType, saveSound, soundPath } from "./sounds";
 import { journalFor, viewFor } from "./view";
 import { trackLastSeen, updateSight } from "./sight";
 import { collectHits, type HpMemory } from "./hits";
 import { createBroadcastQueue } from "./broadcastQueue";
+import { syncTurnClock } from "./turnClock";
 
 interface SocketData {
   playerId?: string;
+  /** Telão (B-94); nunca junto com `playerId`. */
+  screenId?: string;
   /** Página do mestre que sabe fotografar a cena para a IA: quando se ofereceu (vale a última). */
   photoSince?: number;
   /** Hora do último ping (limite de frequência). */
@@ -176,7 +185,7 @@ export function createApp(opts: AppOptions) {
   // Arquivos da pasta de sons (E25): só para quem está na sessão (token de quem entrou).
   app.get("/sons/:name", (req, res) => {
     const token = typeof req.query.t === "string" ? req.query.t : "";
-    if (!store.soundsDir || !store.findByToken(token)) return void res.status(403).end();
+    if (!store.soundsDir || !(store.findByToken(token) ?? store.findScreen(token))) return void res.status(403).end();
     const file = soundPath(store.soundsDir, req.params.name);
     if (!file || !store.soundLibrary?.includes(req.params.name)) return void res.status(404).end();
     res.type(audioType(file) ?? "application/octet-stream");
@@ -191,6 +200,8 @@ export function createApp(opts: AppOptions) {
   const SESSION_ROOM = "session";
   let sentImageVersion = 0;
   let sentHandoutVersion = 0;
+  /** O último cartão enviado: quem o via recebe o fechamento; quem não via não recebe nada (B-92). */
+  let sentHandout: Handout | null = null;
   let sentJournalVersion = 0;
   const hpMemory: HpMemory = new Map();
 
@@ -250,10 +261,14 @@ export function createApp(opts: AppOptions) {
     broadcastQueue.now();
   }
 
+  /** Todos os que recebem a mesa: o mestre, os jogadores e os telões. */
+  const viewers = () => [...store.players.values(), ...store.screens.values()];
+
   function sendState() {
     // Visão dos personagens (névoa): recalcula se alguém andou ou uma porta mexeu, e guarda o explorado.
     updateSight(store);
     trackLastSeen(store);
+    syncTurnClock(store);
     // A imagem do mapa é pesada: vai à parte e só quando muda (ADR-05).
     if (store.game.battle.map.imageVersion !== sentImageVersion) {
       sentImageVersion = store.game.battle.map.imageVersion;
@@ -262,7 +277,11 @@ export function createApp(opts: AppOptions) {
     // O que o mestre mostra para a mesa também vai à parte (pode ter imagem) e só quando muda.
     if (store.handoutVersion !== sentHandoutVersion) {
       sentHandoutVersion = store.handoutVersion;
-      io.to(SESSION_ROOM).emit("handout", store.handout);
+      for (const player of viewers()) {
+        const card = handoutFor(store.handout, player);
+        if (card || handoutFor(sentHandout, player)) for (const sid of player.sockets) io.to(sid).emit("handout", card);
+      }
+      sentHandout = store.handout;
     }
     // Terreno pintado: fora do estado (é pesado), só os pedaços que mudaram (ou o inteiro, ao trocar de cena).
     if (store.terrainDirty === "all" || store.terrainDirty.size > 0) {
@@ -284,7 +303,7 @@ export function createApp(opts: AppOptions) {
     // Com a regra "Esconder dano e cura dos inimigos", o jogador recebe só os dos aliados.
     const hits = collectHits(store, hpMemory);
     const hideFoes = store.game.rules.hideFoeHits;
-    for (const player of store.players.values()) {
+    for (const player of viewers()) {
       if (player.sockets.size === 0) continue;
       const view = viewFor(store, player, host);
       const foes = hideFoes && player.role !== "gm" ? [] : [...view.battle.mobs, ...view.battle.npcs];
@@ -292,7 +311,7 @@ export function createApp(opts: AppOptions) {
       const mine = hits.filter((h) => seen.has(h.id));
       for (const sid of player.sockets) {
         io.to(sid).emit("state:full", view);
-        if (journalChanged) io.to(sid).emit("journal", journalFor(store, player));
+        if (journalChanged && !store.screens.has(player.id)) io.to(sid).emit("journal", journalFor(store, player));
         if (mine.length) io.to(sid).emit("fx:hp", mine);
         if (viewAs.has(sid)) sendPreview(sid);
       }
@@ -300,11 +319,47 @@ export function createApp(opts: AppOptions) {
   }
 
   function detach(socket: AppSocket) {
-    const id = socket.data.playerId;
-    if (!id) return;
-    store.players.get(id)?.sockets.delete(socket.id);
+    const { playerId, screenId } = socket.data;
+    if (!playerId && !screenId) return;
+    if (playerId) store.players.get(playerId)?.sockets.delete(socket.id);
+    // O telão vale enquanto a página estiver aberta.
+    if (screenId && store.screens.get(screenId)?.sockets.has(socket.id)) store.screens.delete(screenId);
     socket.data.playerId = undefined;
+    socket.data.screenId = undefined;
     void socket.leave(SESSION_ROOM);
+  }
+
+  /** O que vai à parte do estado, para quem acabou de entrar. */
+  function sendTable(socket: AppSocket, viewer: ServerPlayer) {
+    void socket.join(SESSION_ROOM);
+    if (store.game.battle.map.image) socket.emit("map:image", mapImage());
+    const card = handoutFor(store.handout, viewer);
+    if (card) socket.emit("handout", card);
+    socket.emit("terrain", terrainPayload(true));
+    socket.emit("relief", reliefPayload(true));
+    socket.emit("floors", floorsPayload(true));
+  }
+
+  /** Telão (B-94): sem conferir endereço nem chave, porque recebe menos que um jogador, até no computador do mestre. */
+  function joinScreen(socket: AppSocket, payload: ScreenJoinPayload): ScreenJoinResult {
+    detach(socket);
+    // A página que voltou de uma queda toma o lugar da conexão que ficou para trás, em vez de contar duas vezes.
+    const old = typeof payload?.screenToken === "string" ? store.findScreen(payload.screenToken) : undefined;
+    if (!old && store.screens.size >= LIMITS.screens) return { ok: false, error: "Todos os telões já estão abertos: feche um deles." };
+    if (old) {
+      for (const sid of old.sockets) {
+        const left = io.sockets.sockets.get(sid);
+        if (!left) continue;
+        left.emit("screen:moved");
+        detach(left);
+      }
+      store.screens.delete(old.id);
+    }
+    const screen = store.createScreen();
+    screen.sockets.add(socket.id);
+    socket.data.screenId = screen.id;
+    sendTable(socket, screen);
+    return { ok: true, screenToken: screen.token };
   }
 
   function join(socket: AppSocket, payload: JoinPayload): JoinResult {
@@ -333,20 +388,15 @@ export function createApp(opts: AppOptions) {
     player.name = name;
     player.sockets.add(socket.id);
     socket.data.playerId = player.id;
-    void socket.join(SESSION_ROOM);
-    if (store.game.battle.map.image) socket.emit("map:image", mapImage());
-    if (store.handout) socket.emit("handout", store.handout);
+    sendTable(socket, player);
     socket.emit("journal", journalFor(store, player));
-    socket.emit("terrain", terrainPayload(true));
-    socket.emit("relief", reliefPayload(true));
-    socket.emit("floors", floorsPayload(true));
     return { ok: true, self: toPublic(player), sessionToken: player.token };
   }
 
   /** Executa uma ação de quem está na sessão; quem chama pede o envio do novo estado (junto com a rajada, B-70). */
   function runAction(socket: AppSocket, name: ActionName, payload: unknown): ActionResult {
     const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
-    if (!player) return { ok: false, error: "Entre na sessão primeiro." };
+    if (!player) return { ok: false, error: socket.data.screenId ? "O telão só mostra a mesa." : "Entre na sessão primeiro." };
     return applyAction(store, player, name, payload);
   }
 
@@ -362,9 +412,16 @@ export function createApp(opts: AppOptions) {
       if (result.ok) broadcast();
     });
 
+    socket.on("screen:join", (payload, ack) => {
+      if (typeof ack !== "function") return;
+      ack(joinScreen(socket, payload));
+      // Também recusado: a conexão pode ter deixado de ser um jogador.
+      broadcast();
+    });
+
     // Só para quem já entrou: a imagem é da sessão.
     socket.on("map:imageRequest", () => {
-      if (socket.data.playerId) socket.emit("map:image", mapImage());
+      if (socket.data.playerId || socket.data.screenId) socket.emit("map:image", mapImage());
     });
 
     for (const name of Object.keys(handlers) as ActionName[]) {
@@ -496,6 +553,51 @@ export function createApp(opts: AppOptions) {
       ack({ ok: true, details: typeof id === "string" ? catalogDetails(id) : null });
     });
 
+    // Catálogo de magias (B-90): os jogadores também leem; basta estar na mesa.
+    const joined = () => !!socket.data.playerId && store.players.has(socket.data.playerId);
+    socket.on("catalog:spells", (ack) => {
+      if (typeof ack !== "function") return;
+      ack(joined() ? { ok: true, spells: SPELL_CATALOG } : { ok: false, error: "Sem permissão para essa ação." });
+    });
+
+    socket.on("catalog:spell", (id, ack) => {
+      if (typeof ack !== "function") return;
+      if (!joined()) return ack({ ok: false, error: "Sem permissão para essa ação." });
+      ack({ ok: true, details: typeof id === "string" ? catalogSpellDetails(id) : null });
+    });
+
+    // Resumo da sessão (B-95): os momentos têm o que os jogadores não viram; só o mestre recebe.
+    socket.on("journal:recap", (ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      ack({ ok: true, moments: store.game.moments });
+    });
+
+    socket.on("scene:export", (sceneId, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      try {
+        ack({ ok: true, file: exportScene(store, player.id, sceneId) });
+      } catch (err) {
+        if (err instanceof ActionError) return ack(failure(err));
+        throw err;
+      }
+    });
+
+    socket.on("kit:export", (kitId, ack) => {
+      if (typeof ack !== "function") return;
+      const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
+      if (player?.role !== "gm") return ack({ ok: false, error: "Sem permissão para essa ação." });
+      try {
+        ack({ ok: true, file: exportKit(store, kitId) });
+      } catch (err) {
+        if (err instanceof ActionError) return ack(failure(err));
+        throw err;
+      }
+    });
+
     // Loot de uma tabela para o baú que o mestre está editando (Passo 13): devolve o loot; o log muda.
     socket.on("table:rollLoot", (req, ack) => {
       if (typeof ack !== "function") return;
@@ -572,8 +674,10 @@ export function createApp(opts: AppOptions) {
     });
 
     socket.on("session:leave", () => {
-      const playerId = socket.data.playerId;
+      const { playerId, screenId } = socket.data;
       detach(socket);
+      // O mestre vê quantos telões há.
+      if (screenId) broadcast();
       if (!playerId) return;
       io.to(SESSION_ROOM).emit("ruler", { playerId, name: "", ruler: null });
       io.to(SESSION_ROOM).emit("area", { playerId, name: "", area: null });
@@ -581,8 +685,9 @@ export function createApp(opts: AppOptions) {
     });
 
     socket.on("disconnect", () => {
-      const playerId = socket.data.playerId;
+      const { playerId, screenId } = socket.data;
       detach(socket);
+      if (screenId) broadcast();
       if (!playerId) return;
       // A mesma pessoa pode ter outra conexão (mesa e janela do log): o desenho dela só some com a última.
       if (!store.players.get(playerId)?.sockets.size) {

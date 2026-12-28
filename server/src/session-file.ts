@@ -9,6 +9,8 @@ import {
   LIMITS,
   SESSION_FILE_APP,
   SESSION_FILE_FORMAT,
+  KIT_FILE_FORMAT,
+  SCENE_FILE_FORMAT,
   SHEET_FILE_FORMAT,
   characterSheet,
   templateSheet,
@@ -16,6 +18,7 @@ import {
   type SheetKind,
   SIZES,
   SPELL_LEVELS,
+  NATURAL_ROLLS,
   TURN_ACTIONS,
   isColor,
   type Abilities,
@@ -32,7 +35,9 @@ import {
   type GridPos,
   type MapEffect,
   type Scene,
+  type KitPieces,
   type SceneContent,
+  type SceneKit,
   type MobTemplate,
   type OutsideRolls,
   type Role,
@@ -47,6 +52,8 @@ import {
   type TableRules,
   type RollTable,
   type JournalEntry,
+  type FightPerson,
+  type SessionMoment,
   type WorldMap,
 } from "@rpg/shared";
 import { parseDrawing } from "./actions/drawings";
@@ -68,10 +75,12 @@ import { parseWorld } from "./actions/world";
 import { parseTable } from "./tables";
 import { parseClock, syncLight } from "./actions/clock";
 import { parseJournalEntry } from "./actions/journal";
+import { parseSceneMarker } from "./actions/markers";
+import { parseZone } from "./actions/zones";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
 import type { ServerPlayer, Store } from "./store";
-import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea } from "./validate";
+import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea, validSpellArea } from "./validate";
 
 /** Estado atual em formato de arquivo (ADR-17). Sem tokens nem chave de mestre. */
 function withoutHazards({ hazards: _hazards, ...combat }: CombatState): CombatState {
@@ -199,6 +208,12 @@ function spell(raw: unknown): Spell {
   if (damage) out.damage = damage;
   // Efeito no mapa (B-30); arquivos antigos não têm, e valor desconhecido é ignorado.
   if (isAttackElement(s.element)) out.element = s.element;
+  // Do catálogo (B-90): origem que este app não conhece fica, e a ficha só não abre o texto.
+  const source = optText(s.source, "origem da magia", 64);
+  if (source) out.source = source;
+  if (s.concentration === true) out.concentration = true;
+  const area = validSpellArea(s.area);
+  if (area) out.area = area;
   return out;
 }
 
@@ -264,6 +279,7 @@ function combatant(raw: unknown, type: Combatant["type"]): Combatant {
   const gmNotes = optText(c.gmNotes, "notas do mestre", LIMITS.notes);
   if (gmNotes) out.gmNotes = gmNotes;
   if (c.hidden !== undefined && bool(c.hidden, "oculto") && type !== "ally") out.hidden = true;
+  if (out.hidden && c.keepNumber !== undefined && bool(c.keepNumber, "número do oculto")) out.keepNumber = true;
   if (c.summonerId !== undefined) out.summonerId = requireString(c.summonerId, "Invocador");
   if (c.summonConcentration !== undefined && bool(c.summonConcentration, "concentração do invocado")) out.summonConcentration = true;
   if (c.summonRounds !== undefined) out.summonRounds = int(c.summonRounds, "duração do invocado", LIMITS.conditionRounds.min, LIMITS.conditionRounds.max);
@@ -496,6 +512,90 @@ function journalEntries(raw: unknown): JournalEntry[] {
   return out;
 }
 
+const MOMENT = "resumo da sessão";
+const COMBATANT_TYPES = ["ally", "mob", "npc"] as const satisfies readonly Combatant["type"][];
+
+/** Um dos valores da lista, ou recusa o arquivo. */
+function oneOf<Value>(raw: unknown, values: readonly Value[]): Value {
+  return values.find((value) => value === raw) ?? fail("Arquivo inválido: {what}.", { what: MOMENT });
+}
+
+function sessionMoments(raw: unknown): SessionMoment[] {
+  const moments = list(raw, MOMENT, LIMITS.moments).map(sessionMoment);
+  if (new Set(moments.map(({ id }) => id)).size !== moments.length) fail("Arquivo inválido: {what}.", { what: MOMENT });
+  // Só um combate pode estar em andamento.
+  if (moments.filter((moment) => moment.kind === "fight" && moment.open).length > 1) fail("Arquivo inválido: {what}.", { what: MOMENT });
+  return moments;
+}
+
+function sessionMoment(raw: unknown): SessionMoment {
+  const moment = obj(raw, MOMENT);
+  const id = requireString(moment.id, "Resumo");
+  const name = () => text(moment.name, MOMENT, LIMITS.spellName);
+  const round = (value: unknown) => int(value, MOMENT, 0, 1e6);
+  const secret = moment.secret === true && { secret: true as const };
+  const during = {
+    ...(moment.fight !== undefined && { fight: requireString(moment.fight, "Resumo") }),
+    ...(moment.round !== undefined && { round: round(moment.round) }),
+  };
+  switch (moment.kind) {
+    case "fight":
+      return {
+        kind: "fight",
+        id,
+        scene: text(moment.scene, MOMENT, LIMITS.sceneName),
+        from: round(moment.from),
+        to: round(moment.to),
+        people: list(moment.people, MOMENT, LIMITS.momentPeople).map((rawPerson): FightPerson => {
+          const person = obj(rawPerson, MOMENT);
+          return {
+            id: requireString(person.id, "Resumo"),
+            name: text(person.name, MOMENT, LIMITS.spellName),
+            type: oneOf(person.type, COMBATANT_TYPES),
+            ...(person.secret === true && { secret: true }),
+          };
+        }),
+        ...(moment.open === true && { open: true }),
+        ...(moment.continued === true && { continued: true }),
+      };
+    case "fall":
+      return {
+        kind: "fall",
+        id,
+        who: requireString(moment.who, "Resumo"),
+        name: name(),
+        type: oneOf(moment.type, COMBATANT_TYPES),
+        ...secret,
+        ...during,
+        ...(moment.up === true && { up: true }),
+        ...(moment.upRound !== undefined && { upRound: round(moment.upRound) }),
+        ...(moment.dead === true && { dead: true }),
+      };
+    case "natural":
+      return {
+        kind: "natural",
+        id,
+        name: name(),
+        value: oneOf(moment.value, [20, 1] as const),
+        roll: oneOf(moment.roll, NATURAL_ROLLS),
+        ...(moment.what !== undefined && { what: text(moment.what, MOMENT, LIMITS.spellName) }),
+        ...secret,
+        ...during,
+      };
+    case "loot":
+      return { kind: "loot", id, name: name(), what: text(moment.what, MOMENT, 500), chest: text(moment.chest, MOMENT, LIMITS.spellName) };
+    case "rest":
+      return {
+        kind: "rest",
+        id,
+        rest: oneOf(moment.rest, ["short", "long"] as const),
+        names: list(moment.names, MOMENT, 200).map((rawName) => text(rawName, MOMENT, LIMITS.spellName)),
+      };
+    default:
+      return fail("Arquivo inválido: {what}.", { what: MOMENT });
+  }
+}
+
 function combat(raw: unknown, combatantIds: Set<string>): CombatState {
   const c = obj(raw, "combate");
   const order = list(c.order, "ordem de iniciativa", 1000).map((id) => requireString(id, "Ordem"));
@@ -581,14 +681,19 @@ export function parseSession(raw: unknown): ParsedSession {
     // Arquivo de antes das regras da mesa: tudo desligado.
     rules: tableRules(g.rules ?? {}),
     // Arquivos anteriores aos baús: 20 segundos.
+    turnSeconds: g.turnSeconds === undefined ? 0 : int(g.turnSeconds, "tempo por turno", LIMITS.turnSeconds.min, LIMITS.turnSeconds.max),
     lootSeconds: g.lootSeconds === undefined ? 20 : int(g.lootSeconds, "tempo do loot", LIMITS.lootSeconds.min, LIMITS.lootSeconds.max),
     // Arquivos anteriores às tabelas aleatórias (Passo 13): nenhuma.
     tables: rollTables(g.tables ?? []),
+    // Arquivos anteriores aos conjuntos prontos (2.24): nenhum.
+    kits: sceneKits(g.kits ?? []),
     // Hora do jogo (Passo 15). Arquivo sem ela (antigo, ou de quando era desligável): dia 1, na hora da cena ativa, sem
     // aparecer no topo. Com ela, a hora do jogo manda na luz (relógio único, B-32), mesmo que a cena guarde outra.
     clock: parseClock(g.clock) ?? { day: 1, minutes: active.weather.minutes, shown: false },
     // Diário da campanha (Passo 14); arquivos antigos: vazio.
     journal: journalEntries(g.journal ?? []),
+    // Resumo da sessão (B-95); arquivos de antes: nada anotado.
+    moments: sessionMoments(g.moments ?? []),
   };
 
   const counters = obj(f.mobCounters ?? {}, "numeração dos mobs");
@@ -597,17 +702,62 @@ export function parseSession(raw: unknown): ParsedSession {
   return { players, mobCounters, game };
 }
 
+/** Conjuntos prontos (B-89); ids e nomes não se repetem. */
+function sceneKits(raw: unknown): SceneKit[] {
+  const kits = list(raw, "conjuntos", LIMITS.kits).map((rawKit): SceneKit => {
+    const kit = obj(rawKit, "conjunto");
+    return { id: requireString(kit.id, "Conjunto"), ...sceneKit(kit) };
+  });
+  const repeated = (values: string[]) => new Set(values).size !== values.length;
+  if (repeated(kits.map(({ id }) => id)) || repeated(kits.map(({ name }) => name.toLocaleLowerCase("pt-BR"))))
+    fail("Arquivo inválido: {what}.", { what: "conjuntos" });
+  return kits;
+}
+
+function sceneKit(kit: Obj): Omit<SceneKit, "id"> {
+  return {
+    name: text(kit.name, "conjunto", LIMITS.kitName).trim() || fail("Dê um nome ao conjunto."),
+    grid: gridKindOf(kit.grid) ?? "square",
+    anchor: pos(kit.anchor) ?? fail("Posição inválida."),
+    pieces: scenePieces(obj(kit.pieces, "conjunto"), []),
+  };
+}
+
+/** Lê e valida um arquivo de conjunto (B-89) inteiro, com as regras do arquivo de sessão. */
+export function parseKitFile(raw: unknown): Omit<SceneKit, "id"> {
+  const file = obj(raw, "não é um objeto JSON");
+  if (file.app !== SESSION_FILE_APP || file.kind !== "kit") fail("Este arquivo não é um conjunto do Jamal's Tabletop.");
+  requireKnownFormat(file, KIT_FILE_FORMAT);
+  return sceneKit(file);
+}
+
+/** Recusa o arquivo salvo por uma versão mais nova do app. */
+function requireKnownFormat(file: Obj, known: number) {
+  const format = int(file.format, "versão do formato", 1, Number.MAX_SAFE_INTEGER);
+  if (format > known) {
+    fail("Este arquivo foi salvo por uma versão mais nova do app (formato {format}). Atualize o Jamal's Tabletop para abrir.", { format: String(format) });
+  }
+}
+
+/** Lê e valida um arquivo de cena (B-89) inteiro, com as regras das cenas do arquivo de sessão. */
+export function parseSceneFile(raw: unknown): { name: string; scene: SceneContent } {
+  const file = obj(raw, "não é um objeto JSON");
+  if (file.app !== SESSION_FILE_APP || file.kind !== "scene") fail("Este arquivo não é uma cena do Jamal's Tabletop.");
+  requireKnownFormat(file, SCENE_FILE_FORMAT);
+  const name = text(file.name, "cena", LIMITS.sceneName).trim() || fail("Arquivo inválido: cena sem nome.");
+  return { name, scene: sceneContent(obj(file.scene, "cena"), []) };
+}
+
 /** O mundo que os jogadores abrem: um dos do arquivo, ou nenhum. */
 function sharedWorld(raw: unknown, worlds: WorldMap[]): string | null {
   if (raw === null) return null;
   return worlds.find((world) => world.id === raw)?.id ?? fail("Mundo inválido.");
 }
 
-/** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
-function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
-  const m = obj(b.map, "mapa");
-  const mobs = list(b.mobs, "mobs", 500).map((c) => combatant(c, "mob"));
-  const npcs = list(b.npcs ?? [], "NPCs", 500).map((c) => combatant(c, "npc"));
+/** As peças de uma cena ou de um conjunto (B-89), validadas: criaturas, efeitos, objetos e construções. */
+function scenePieces(b: Obj, allies: Combatant[]): KitPieces {
+  const mobs = list(b.mobs, "mobs", LIMITS.sceneCreatures).map((c) => combatant(c, "mob"));
+  const npcs = list(b.npcs ?? [], "NPCs", LIMITS.sceneCreatures).map((c) => combatant(c, "npc"));
   const all = [...allies, ...mobs, ...npcs];
   const ids = new Set(all.map((c) => c.id));
   if (ids.size !== all.length) fail("Arquivo inválido: combatentes repetidos.");
@@ -617,6 +767,34 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
     const by = all.find((o) => o.id === c.summonerId);
     if (!by || by.type !== c.type || by.summonerId) fail("Arquivo inválido: invocado sem invocador.");
   }
+  return {
+    mobs,
+    npcs,
+    effects: list(b.effects ?? [], "efeitos", LIMITS.effects).map((e) => effect(e, ids)),
+    // Arquivos anteriores à 2.8 não têm paredes.
+    walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
+    // Arquivos de antes das tochas fixas: nenhuma.
+    torches: list(b.torches ?? [], "tochas", LIMITS.mapTorches).map((t) => ({ id: requireString(obj(t, "tocha").id, "Tocha"), ...parseMapTorch(t) })),
+    // Arquivos de antes dos baús (2.12): nenhum.
+    chests: list(b.chests ?? [], "baús", LIMITS.chests).map(parseChest),
+    // Objetos do cenário (2.13); arquivos anteriores não têm.
+    props: list(b.props ?? [], "objetos", LIMITS.props).map((p) => ({ id: requireString(obj(p, "objeto").id, "Objeto"), ...parseProp(p) })),
+    // Pontes (docs/design/pontes.md); arquivos anteriores não têm.
+    bridges: list(b.bridges ?? [], "pontes", LIMITS.bridges).map((bridge) => ({ id: requireString(obj(bridge, "ponte").id, "Ponte"), ...parseBridge(bridge) })),
+    // Navios (docs/design/navio.md); arquivos anteriores não têm.
+    ships: list(b.ships ?? [], "navios", LIMITS.ships).map((ship) => ({ id: requireString(obj(ship, "navio").id, "Navio"), ...parseShip(ship) })),
+    houses: list(b.houses ?? [], "casas de telhado", LIMITS.houses).map((house) => ({
+      id: requireString(obj(house, "casa de telhado").id, "Casa de telhado"),
+      ...parseHouse(house),
+    })),
+    // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
+    stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
+  };
+}
+
+/** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
+function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
+  const m = obj(b.map, "mapa");
   const rotation = int(m.rotation ?? 0, "rotação do mapa", 0, 270);
   // Arquivos anteriores ao grid hex não têm (quadrado).
   const grid = m.grid !== undefined ? gridKindOf(m.grid) : undefined;
@@ -641,10 +819,8 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
       // Arquivos anteriores à moldura não têm (sem moldura).
       ...(m.frame !== undefined && { frame: frameOf(m.frame) }),
     },
-    mobs,
-    npcs,
-    effects: list(b.effects ?? [], "efeitos", LIMITS.effects).map((e) => effect(e, ids)),
-    // Arquivos anteriores à 2.8 não têm desenhos nem paredes.
+    ...scenePieces(b, allies),
+    // Arquivos anteriores à 2.8 não têm desenhos.
     drawings: list(b.drawings ?? [], "desenhos", LIMITS.drawings).map((d) => {
       const raw = obj(d, "desenho");
       // Seta de jogador: guarda de quem é (religado ao carregar, como os donos).
@@ -654,23 +830,10 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
         ...(raw.authorId !== undefined && { authorId: requireString(raw.authorId, "Desenho") }),
       };
     }),
-    walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
-    // Arquivos de antes das tochas fixas: nenhuma.
-    torches: list(b.torches ?? [], "tochas", LIMITS.mapTorches).map((t) => ({ id: requireString(obj(t, "tocha").id, "Tocha"), ...parseMapTorch(t) })),
-    // Arquivos de antes dos baús (2.12): nenhum.
-    chests: list(b.chests ?? [], "baús", LIMITS.chests).map(parseChest),
-    // Objetos do cenário (2.13); arquivos anteriores não têm.
-    props: list(b.props ?? [], "objetos", LIMITS.props).map((p) => ({ id: requireString(obj(p, "objeto").id, "Objeto"), ...parseProp(p) })),
-    // Pontes (docs/design/pontes.md); arquivos anteriores não têm.
-    bridges: list(b.bridges ?? [], "pontes", LIMITS.bridges).map((bridge) => ({ id: requireString(obj(bridge, "ponte").id, "Ponte"), ...parseBridge(bridge) })),
-    // Navios (docs/design/navio.md); arquivos anteriores não têm.
-    ships: list(b.ships ?? [], "navios", LIMITS.ships).map((ship) => ({ id: requireString(obj(ship, "navio").id, "Navio"), ...parseShip(ship) })),
-    houses: list(b.houses ?? [], "casas de telhado", LIMITS.houses).map((house) => ({
-      id: requireString(obj(house, "casa de telhado").id, "Casa de telhado"),
-      ...parseHouse(house),
-    })),
-    // Escadas (docs/design/escadas.md); arquivos anteriores não têm.
-    stairs: list(b.stairs ?? [], "escadas", LIMITS.stairs).map((stair) => ({ id: requireString(obj(stair, "escada").id, "Escada"), ...parseStair(stair) })),
+    // Arquivos de antes dos marcadores (2.24): nenhum.
+    markers: list(b.markers ?? [], "marcadores", LIMITS.sceneMarkers).map(parseSceneMarker),
+    // Arquivos de antes das zonas com gatilho (2.24): nenhuma.
+    zones: list(b.zones ?? [], "zonas", LIMITS.zones).map(parseZone),
     // Correnteza da água; arquivos anteriores não têm.
     currents: list(b.currents ?? [], "correntezas", LIMITS.currents).map((c) => ({
       id: requireString(obj(c, "correnteza").id, "Correnteza"),
@@ -784,9 +947,13 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   markFloors(store, "all");
   // Disputa de loot não vai no arquivo: o baú volta aberto, no modo Pegar.
   store.lootCount = null;
+  store.turnClock = null;
   store.lootResults = null;
   store.mobCounters = parsed.mobCounters;
   store.removedMobs.clear();
+  store.kitPlacements.clear();
+  store.zoneAlerts = [];
+  store.removedZones.clear();
   store.startedTurn = null;
   store.rewound = [];
   store.sheetUndo.clear();

@@ -1,6 +1,27 @@
-import { GEN_SOUNDS, WEATHERS, type ClientState, type CombatantView, type GenAmbientId, type GenSfxId, type JournalEntry, type WeatherId } from "@rpg/shared";
+import {
+  GEN_SOUNDS,
+  LIMITS,
+  WEATHERS,
+  type ClientState,
+  type CombatantView,
+  type GenAmbientId,
+  type GenSfxId,
+  type JournalEntry,
+  type WeatherId,
+} from "@rpg/shared";
 import { act } from "../actions";
-import { confirmEndCombat, confirmRerollAll, removeCombatant, removeFallen, saveAndTell, switchScene } from "../commands";
+import {
+  confirmEndCombat,
+  confirmRerollAll,
+  currentMembers,
+  removeCombatant,
+  removeFallen,
+  removeGroup,
+  saveAndTell,
+  switchScene,
+  takeGroupOffMap,
+  toggleGroupHidden,
+} from "../commands";
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
@@ -9,7 +30,7 @@ import { showMobileTab, useMobileTab } from "../components/mobileTab";
 import { openSceneGen } from "../components/sceneGenStore";
 import { openWorldGen, openWorldImport } from "../components/worldGenStore";
 import { openWorldMap } from "../components/worldMapStore";
-import { openJournal } from "../components/JournalWindow";
+import { openJournal, openSessionRecap } from "../components/JournalWindow";
 import { openSettings } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
 import { allCombatants, currentGroup, isDown } from "../format";
@@ -20,11 +41,17 @@ import { canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useA
 import { goToLog } from "../logSight";
 import { sheetForms } from "../unsavedForms";
 import { leaveForms } from "../useUnsaved";
+import { openBigScreen } from "../bigscreen/openBigScreen";
+import { CAN_POP_OUT } from "../logWindow";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { gameNames, type NameTarget } from "./gameNames";
 import { useMapBridge } from "./mapBridge";
+import { shouldHideGroup } from "../map/groupActions";
 import { pickFloor } from "../map/floor/FloorOptions";
 import { showProp } from "../map/PropPicker";
+import { placeMarker } from "../map/SceneMarkers";
+import { drawZone } from "../map/zones/zoneTool";
+import { toCellUnits } from "../map/geometry";
 import { pickTerrain } from "../map/terrain/TerrainOptions";
 import { openSkyClock } from "../map/SkyClock";
 import { openTourList, trailsFor } from "../tour/runTrail";
@@ -33,8 +60,10 @@ import { openTourList, trailsFor } from "../tour/runTrail";
 export interface CommandContext {
   state: ClientState;
   gm: boolean;
-  /** Combatente escolhido (no mapa ou nas listas), se houver. */
+  /** Combatente escolhido (no mapa ou nas listas), se houver; com um grupo, o principal. */
   selected: CombatantView | undefined;
+  /** O grupo escolhido (B-86); vazio com um só. */
+  group: CombatantView[];
   /** Diário que chegou para esta pessoa (o jogador só tem o liberado). */
   journal: JournalEntry[];
 }
@@ -75,6 +104,8 @@ async function goToSheet(id: string, tab?: SheetTab) {
  * de `commandList.ts`: ficha sem execução não compila.
  */
 const RUNNERS: Record<CommandId, Runner | null> = {
+  "token.group": null,
+  "token.lasso": null,
   "token.damage": { when: editsSelected, run: () => map()?.openTokenMenu("damage") },
   "token.heal": { when: editsSelected, run: () => map()?.openTokenMenu("heal") },
   "token.conditions": { when: editsSelected, run: () => map()?.openTokenMenu("conditions") },
@@ -88,14 +119,28 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   },
   "token.height": null,
   "token.facing": null,
+  // Com um grupo, os dois aparecem mesmo bloqueados: como a tecla, avisam o motivo em vez de agir só no principal.
   "token.hide": {
-    when: ({ selected }) => !!selected && selected.type !== "ally",
-    run: ({ selected }) => selected && void act("combatant:setHidden", { id: selected.id, hidden: !selected.hidden }),
-    on: ({ selected }) => !!selected?.hidden,
+    when: ({ selected, group }) => group.length > 0 || (!!selected && selected.type !== "ally"),
+    run: ({ selected, group }) => {
+      if (group.length) return toggleGroupHidden();
+      if (selected) void act("combatant:setHidden", { id: selected.id, hidden: !selected.hidden });
+    },
+    on: ({ selected, group }) => (group.length ? !shouldHideGroup(group) : !!selected?.hidden),
   },
   "token.remove": {
-    when: (ctx) => editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally"),
-    run: ({ selected }) => selected && void removeCombatant(selected),
+    when: (ctx) => ctx.group.length > 0 || (editsSelected(ctx) && (ctx.gm || ctx.selected?.type === "ally")),
+    run: ({ selected, group }) => {
+      if (group.length) return void removeGroup();
+      if (selected) void removeCombatant(selected);
+    },
+  },
+  "token.offMap": {
+    when: (ctx) => editsSelected(ctx) && (ctx.group.length > 0 || !!ctx.selected?.pos),
+    run: ({ selected, group }) => {
+      if (group.length) return takeGroupOffMap();
+      if (selected) void act("token:move", { id: selected.id, pos: null });
+    },
   },
   "token.sheet": {
     when: ({ state, selected }) => !!selected && canOpenSheet(state, selected.id),
@@ -127,6 +172,15 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "tool.importWorld": { run: () => openWorldImport() },
   // Construir não é mais painel (B-32): é a barra na borda do mapa.
   "tool.buildBar": { run: () => openBuildDock() },
+  // No meio do que se vê: dali o mestre arrasta para o lugar.
+  "tool.marker": {
+    run: ({ state }) => {
+      setTool("move");
+      const spot = toCellUnits(useApp.getState().viewCenter, state.battle.map);
+      void placeMarker(spot.x, spot.y);
+    },
+  },
+  "tool.zone": { run: () => drawZone() },
   "tool.areaTurn": null,
   "tool.quickRuler": null,
   "tool.quickPing": null,
@@ -155,7 +209,9 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.settings": { run: () => openSettings() },
   "general.connectAi": { run: () => openSettings("ai") },
   "general.journal": { when: ({ gm, journal }) => gm || journal.length > 0, run: () => void openJournal() },
+  "general.recap": { when: ({ journal }) => journal.length < LIMITS.journal, run: () => void openSessionRecap() },
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
+  "general.bigScreen": { when: () => CAN_POP_OUT, run: () => openBigScreen() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
   "general.save": {
     run: () => void saveAndTell(),
@@ -180,6 +236,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "panel.allies": { run: ({ gm }) => goToPanel(commandById("panel.allies"), gm) },
   "panel.effects": { run: ({ gm }) => goToPanel(commandById("panel.effects"), gm) },
   "panel.scenes": { run: ({ gm }) => goToPanel(commandById("panel.scenes"), gm) },
+  "panel.kits": { run: ({ gm }) => goToPanel(commandById("panel.kits"), gm) },
   "panel.map": { run: ({ gm }) => goToPanel(commandById("panel.map"), gm) },
   "panel.clock": { run: ({ gm }) => goToPanel(commandById("panel.clock"), gm) },
   "panel.sound": { run: ({ gm }) => goToPanel(commandById("panel.sound"), gm) },
@@ -199,7 +256,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
 export function commandContext(state: ClientState): CommandContext {
   const { selectedId, journal } = useApp.getState();
   const selected = selectedId ? allCombatants(state).find((combatant) => combatant.id === selectedId) : undefined;
-  return { state, gm: state.self.role === "gm", selected, journal };
+  return { state, gm: state.self.role === "gm", selected, group: currentMembers(), journal };
 }
 
 /**

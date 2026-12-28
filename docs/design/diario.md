@@ -32,6 +32,7 @@ Continua valendo o ADR-06: o diário registra, não aplica nada no jogo (missão
 ### Mestre
 - **Painel *Diário*** na aba *Mesa*, depois de *Tabelas*: lista compacta (ícone da etiqueta, título com `Text truncate`, olho para liberar/recolher direto na lista), **+** e busca em cima. Vazio: `EmptyState` com ícone de livro.
 - **Janela do diário** (modal grande): lista à esquerda (busca e filtro por etiqueta) e a entrada aberta à direita: título, etiqueta, dia, texto, nota secreta (fundo diferente e o aviso "só você vê"), *Liberar para os jogadores*, *Concluída* (só em missão) e *Apagar* (`confirmAction`). Grava ao clicar em *Salvar* (como o baú e as tabelas).
+- **Resumir a sessão** (B-95): no painel, na janela e no Ctrl+K; abre uma entrada nova já escrita com o que houve desde o último resumo. Desenho em [resumo-da-sessao.md](resumo-da-sessao.md).
 - Abre pelo painel (clicar numa entrada ou no **+**) e pelo botão de livro no topo.
 
 ### Jogador

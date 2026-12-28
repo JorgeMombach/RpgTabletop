@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { MapChest, MapProp, MapTorch, Wall } from "@rpg/shared";
-import { pickMapThing, type PickScene } from "../../client/src/map/mapPick";
+import type { MapChest, MapProp, MapTorch, SceneMarker, Wall } from "@rpg/shared";
+import { liveMapThing, pickMapThing, type PickScene } from "../../client/src/map/mapPick";
 
 // Menu do botão direito no mapa (B-32): o que está embaixo do ponteiro, em casas, sem o Konva.
 describe("menu do mapa: o que está embaixo do ponteiro", () => {
@@ -13,7 +13,7 @@ describe("menu do mapa: o que está embaixo do ponteiro", () => {
   const torch: MapTorch = { id: "torch", col: 4.5, row: 8.5, style: "brazier" };
   const tree: MapProp = { id: "tree", kind: "tree", col: 10, row: 10, size: 2, rotation: 0, seed: 1, above: true, blocks: true };
   const barrel: MapProp = { id: "barrel", kind: "barrel", col: 10.9, row: 10, size: 1, rotation: 0, seed: 2, above: false, blocks: false };
-  const scene: PickScene = { walls: [door, pane, plainWall], chests: [chest, hiddenChest], torches: [torch], props: [tree, barrel] };
+  const scene: PickScene = { walls: [door, pane, plainWall], chests: [chest, hiddenChest], torches: [torch], props: [tree, barrel], markers: [] };
 
   it("porta e janela pela linha, com folga; parede comum não tem menu", () => {
     assert.deepEqual(pickMapThing(scene, { x: 2.5, y: 2.25 }, "square", true), { kind: "door", wall: door });
@@ -39,5 +39,12 @@ describe("menu do mapa: o que está embaixo do ponteiro", () => {
     assert.equal(pickMapThing(scene, { x: 7.5, y: 4.5 }, "square", false).kind, "floor");
     assert.equal(pickMapThing(scene, { x: 4.5, y: 8.5 }, "square", false).kind, "floor");
     assert.equal(pickMapThing(scene, { x: 10, y: 10 }, "square", false).kind, "floor");
+  });
+
+  it("marcador: o menu aberto acompanha o que mudou e fecha se ele foi apagado", () => {
+    const marker: SceneMarker = { id: "marker", col: 1, row: 1, icon: "flag", name: "", text: "" };
+    const released: SceneMarker = { ...marker, shared: true };
+    assert.deepEqual(liveMapThing({ kind: "marker", marker }, { ...scene, markers: [released] }), { kind: "marker", marker: released });
+    assert.equal(liveMapThing({ kind: "marker", marker }, scene), null);
   });
 });

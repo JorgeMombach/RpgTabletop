@@ -39,6 +39,9 @@ import type {
   Ship,
   Stair,
   MapTorch,
+  SceneMarker,
+  TriggerZone,
+  ZoneShow,
   GameState,
   Resource,
   Scene,
@@ -56,6 +59,14 @@ import type {
   TableLoot,
   GameClock,
   JournalEntry,
+  KitPieces,
+  SceneKit,
+  FallMoment,
+  FightMoment,
+  FightPerson,
+  LootMoment,
+  NaturalMoment,
+  RestMoment,
   WaterCurrent,
   WorldLabel,
   WorldMap,
@@ -65,6 +76,7 @@ import type {
 } from "@rpg/shared";
 import { LOSS_OF, SCENE_LOSSES } from "../../client/src/sceneLosses";
 import { mapHandlers } from "../src/actions/map";
+import { freshScene } from "../src/actions/sceneFiles";
 import { emptyScene, storeActive } from "../src/actions/scenes";
 import { exportSession, importSession } from "../src/session-file";
 import { useServer } from "./helpers";
@@ -88,9 +100,20 @@ const { ctx } = useServer();
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 function fullGame(playerId: string, gmId: string): GameState {
-  const spell: Required<Spell> = { id: "s1", name: "Raio ardente", level: 2, note: "3 raios", bonus: 7, damage: "2d6", element: "fogo" };
-  // Aliado não pode ser oculto (só mobs e NPCs): `hidden` é conferido no mob abaixo.
-  const thorin: Required<Omit<Combatant, "hidden">> = {
+  const spell: Required<Spell> = {
+    id: "s1",
+    name: "Raio ardente",
+    level: 2,
+    note: "3 raios",
+    bonus: 7,
+    damage: "2d6",
+    element: "fogo",
+    source: "srd:scorching-ray",
+    concentration: true,
+    area: { kind: "line", feet: 60 },
+  };
+  // Aliado não pode ser oculto (só mobs e NPCs): `hidden` e `keepNumber` são conferidos no mob abaixo.
+  const thorin: Required<Omit<Combatant, "hidden" | "keepNumber">> = {
     id: "thorin",
     name: "Thorin",
     type: "ally",
@@ -190,6 +213,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     type: "mob",
     ownerId: gmId,
     hidden: true,
+    keepNumber: true,
     summonerId: "lich",
     size: "huge",
     pos: { col: 10, row: 8 },
@@ -295,6 +319,8 @@ function fullGame(playerId: string, gmId: string): GameState {
     fx: { element: "fogo", form: "feixe" },
     outcome: "miss",
     applied: ["lia"],
+    shares: { lia: "half" },
+    onlyFor: { playerIds: [playerId], textKey: "O mestre mostrou algo só para você." },
   };
   // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar); cena fechada: luz de noite, mesmo com lua.
   const weather: Required<WeatherState> = {
@@ -332,6 +358,36 @@ function fullGame(playerId: string, gmId: string): GameState {
     effects: [effect],
     drawings: [
       { id: "d1", kind: "arrow", points: [10, 20.5, 300, 140], color: "#c94a52", width: 4, hidden: true, authorId: playerId } satisfies Required<Drawing>,
+    ],
+    markers: [
+      {
+        id: "mk1",
+        col: 5.25,
+        row: 2.5,
+        icon: "danger",
+        name: "Fosso",
+        text: "Um buraco",
+        note: "CD 13",
+        journalId: "d1",
+        shared: true,
+      } satisfies Required<SceneMarker>,
+    ],
+    zones: [
+      {
+        id: "zo1",
+        name: "Fosso",
+        cells: [4, 4, 5, 4],
+        note: "CD 15",
+        spent: true,
+        reveal: ["sombra"],
+        sound: { kind: "gen", id: "gong" },
+        show: {
+          title: "O chão some",
+          text: "Você cai.",
+          image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        } satisfies Required<ZoneShow>,
+        sendTo: { col: 9, row: 9 },
+      } satisfies Required<Omit<TriggerZone, "always">>,
     ],
     torches: [{ id: "t1", col: 4.25, row: 6.2, style: "sconce", color: "blue", facing: 90, out: true } satisfies Required<MapTorch>],
     chests: [
@@ -413,6 +469,8 @@ function fullGame(playerId: string, gmId: string): GameState {
     drawings: [],
     walls: [{ id: "w3", from: { col: 2, row: 2 }, to: { col: 2, row: 5 } }],
     torches: [],
+    markers: [{ id: "mk2", col: 1, row: 1, icon: "star", name: "", text: "" }],
+    zones: [{ id: "zo2", name: "", cells: [1, 1], always: true, sound: { kind: "file", name: "queda.ogg" } }],
     props: [{ id: "pr2", kind: "crates", col: 1, row: 1, size: 1, rotation: 0, seed: 5, above: false, blocks: true }],
     bridges: [{ id: "br2", from: { x: 1, y: 1 }, to: { x: 1, y: 5 }, width: 1, kind: "rope" }],
     ships: [{ id: "sh2", kind: "schooner", size: "large", col: 9, row: 5.5, rotation: 0, seed: 11, rigging: true }],
@@ -439,6 +497,10 @@ function fullGame(playerId: string, gmId: string): GameState {
     floors: { "-1,2": encodeLayer(new Uint8Array(1024).fill(6)) },
     allyPos: { thorin: { col: 3, row: 3 } },
   };
+  // Num conjunto, quem conjura é um mob dele: os aliados não vão.
+  const kitEffect: Required<MapEffect> = { ...effect, casterId: "lich", followId: "lich", revertTo: { ...effect.revertTo, casterId: "lich" } };
+  const { mobs, npcs, props, torches, chests, walls, houses, bridges, stairs, ships } = structuredClone(battle);
+  const kitPieces: Required<KitPieces> = { mobs, npcs, props, torches, chests, walls, houses, bridges, stairs, ships, effects: [kitEffect] };
   const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta, ai: true }];
   const game: Required<GameState> = {
     templates: [template],
@@ -525,6 +587,17 @@ function fullGame(playerId: string, gmId: string): GameState {
     ],
     sharedWorldId: "mundo-2",
     lootSeconds: 45,
+    turnSeconds: 90,
+    kits: [
+      {
+        id: "kit-1",
+        name: "Acampamento",
+        grid: "hexCols",
+        anchor: { col: 4, row: 5 },
+        // as peças da cena cheia: o que faltar no arquivo aparece aqui também
+        pieces: kitPieces,
+      } satisfies Required<SceneKit>,
+    ],
     tables: [
       { id: "tab-encontro", name: "Encontro", kind: "text", rows: [{ weight: 3, text: "2d4 goblins e [Nomes]" }], public: true } satisfies Required<RollTable>,
       {
@@ -558,10 +631,76 @@ function fullGame(playerId: string, gmId: string): GameState {
       } satisfies Required<JournalEntry>,
       { id: "dia-2", title: "Torre de Kesh", tag: "place", text: "", updatedAt: 1730000000001 },
     ],
+    moments: [
+      {
+        kind: "fight",
+        id: "m1",
+        scene: "Cripta",
+        from: 2,
+        to: 5,
+        people: [{ id: "ally", name: "Lia", type: "ally" }, { id: "mob", name: "Espião", type: "mob", secret: true } satisfies Required<FightPerson>],
+        open: true,
+        continued: true,
+      } satisfies Required<FightMoment>,
+      {
+        kind: "fall",
+        id: "m2",
+        who: "npc",
+        name: "Barão",
+        type: "npc",
+        secret: true,
+        fight: "m1",
+        round: 3,
+        up: true,
+        upRound: 4,
+        dead: true,
+      } satisfies Required<FallMoment>,
+      {
+        kind: "natural",
+        id: "m3",
+        name: "Lia",
+        value: 20,
+        roll: "attack",
+        what: "Arco",
+        secret: true,
+        fight: "m1",
+        round: 3,
+      } satisfies Required<NaturalMoment>,
+      { kind: "loot", id: "m4", name: "Lia", what: "40 po", chest: "Baú" } satisfies Required<LootMoment>,
+      { kind: "rest", id: "m5", rest: "long", names: ["Lia"] } satisfies Required<RestMoment>,
+    ],
     rules: { moveOnTurn: true, summonOnTurn: true, effectOnTurn: true, hideFoeHits: true, darkReminder: true } satisfies Required<TableRules>,
   };
   return structuredClone(game);
 }
+
+// B-89: lista nova da cena que ficasse com os ids da original teria a mesma coisa em duas cenas.
+describe("cópia da cena", () => {
+  const idsIn = (value: unknown): string[] =>
+    value === null || typeof value !== "object"
+      ? []
+      : Object.entries(value).flatMap(([key, inner]) => (key === "id" && typeof inner === "string" ? [inner] : idsIn(inner)));
+
+  it("nenhum id da original se repete na cópia, e nada do cenário se perde", () => {
+    const { store } = ctx.server;
+    const gm = store.createPlayer("Mestre", "gm");
+    const game = fullGame(store.createPlayer("Ana", "player").id, gm.id);
+    store.game = game;
+    const original = game.scenes[1].stored;
+    assert.ok(original);
+    const before = structuredClone(original);
+    const copy = freshScene(store, original, gm.id);
+    assert.deepEqual(original, before, "a original não muda");
+    const sceneIds = new Set([...idsIn({ ...original, mobs: [], npcs: [] }), ...original.mobs.map(({ id }) => id), ...original.npcs.map(({ id }) => id)]);
+    assert.deepEqual(
+      idsIn({ ...copy, mobs: copy.mobs.map(({ id }) => ({ id })), npcs: copy.npcs.map(({ id }) => ({ id })) }).filter((id) => sceneIds.has(id)),
+      [],
+    );
+    for (const key of ["map", "weather", "terrain", "relief", "floors"] as const) assert.deepEqual(copy[key], original[key], key);
+    for (const key of ["walls", "torches", "markers", "zones", "chests", "props", "bridges", "ships", "houses", "stairs", "currents"] as const)
+      assert.equal(copy[key].length, original[key].length, key);
+  });
+});
 
 // B-84: o aviso citava 4 coisas e a ação apagava 19. Campo novo da cena sem linha no aviso quebra o typecheck (`LOSS_OF`).
 describe("aviso de Limpar campo e de apagar cena", () => {

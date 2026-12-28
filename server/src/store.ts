@@ -6,6 +6,8 @@ import {
   type GameState,
   type Handout,
   type HazardWarning,
+  type TriggerZone,
+  type ZoneAlert,
   type PublicPlayer,
   type Role,
   type SoundState,
@@ -15,6 +17,7 @@ import {
 import type { HpSnapshot } from "./actions/combatants";
 import { defaultWeather } from "./weather";
 import { defaultClock } from "./actions/clock";
+import type { TurnClock } from "./turnClock";
 
 /** Mob ou NPC removido recentemente, guardado para o "Desfazer". */
 export interface RemovedMob {
@@ -71,6 +74,8 @@ export function createGame(): GameState {
       drawings: [],
       walls: [],
       torches: [],
+      markers: [],
+      zones: [],
       chests: [],
       props: [],
       bridges: [],
@@ -87,8 +92,11 @@ export function createGame(): GameState {
     worlds: [],
     sharedWorldId: null,
     lootSeconds: 20,
+    turnSeconds: 0,
     tables: [],
+    kits: [],
     journal: [],
+    moments: [],
     clock: defaultClock(),
     rules: { moveOnTurn: false, summonOnTurn: false, effectOnTurn: false, hideFoeHits: false, darkReminder: false },
   };
@@ -99,6 +107,12 @@ export class Store {
   players = new Map<string, ServerPlayer>();
   game: GameState = createGame();
   removedMobs = new Map<string, RemovedMob>();
+  /** O que cada conjunto pôs na cena aberta (B-89), pelos ids, para o *Desfazer*. */
+  kitPlacements = new Map<string, ReadonlySet<string>>();
+  /** Cartões das zonas com gatilho (B-93), da cena aberta: só do mestre, fora do arquivo de sessão. */
+  zoneAlerts: ZoneAlert[] = [];
+  /** Zonas apagadas da cena aberta, para o *Desfazer* trazer de volta com a imagem. */
+  removedZones = new Map<string, TriggerZone>();
   /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
   startedTurn: { turn: number; id: string } | null = null;
   /**
@@ -108,6 +122,8 @@ export class Store {
   rewound: { round: number; id: string; hazards?: HazardWarning[] }[] = [];
   /** A vida de cada um antes da última mudança, para o *Desfazer* (B-84): `before` volta enquanto a vida for a de `after`. */
   lastHpChange = new Map<string, { before: HpSnapshot; after: string }>();
+  /** O mesmo, do último `group:hp` de cada um (B-86): `batch` diz quem mudou junto, inclusive quem ficou igual. */
+  lastBatchHp = new Map<string, { batch: string; before: HpSnapshot; after: string }>();
   /** Último número usado por template ("Goblin 4" → 4), para não repetir nomes. */
   mobCounters = new Map<string, number>();
   /** Som da mesa (E25). Fica fora do jogo: não vai no arquivo de sessão nem some ao limpar o campo. */
@@ -143,6 +159,8 @@ export class Store {
   lootMsOverride: number | null = null;
   /** Ficha de antes de um jogador substituir a do personagem pelo arquivo (Fase 4), para o mestre desfazer. Só em memória. */
   sheetUndo = new Map<string, CharacterSheet>();
+  /** Relógio da vez (B-96). Fora do jogo: um arquivo carregado no meio do combate começa a contar de novo. */
+  turnClock: TurnClock | null = null;
   /** Jogo pausado (Passo 7). Fica fora do jogo: não vai no arquivo de sessão. */
   pause: { message: string } | null = null;
   /** Chamar depois de um tempo; o app troca por um que também manda o estado novo a todos. */
@@ -150,7 +168,24 @@ export class Store {
     setTimeout(fn, ms).unref?.();
   };
 
+  /**
+   * Telões (B-94), à parte dos jogadores: quem procura uma pessoa em `players` não os acha, e por isso nenhuma ação,
+   * lista, contagem ou arquivo de sessão os alcança. Somem ao desconectar.
+   */
+  screens = new Map<string, ServerPlayer>();
+
   constructor(readonly maxPlayers: number) {}
+
+  /** O papel é o de jogador, sem personagem: todo filtro que esconde algo dos jogadores esconde do telão. */
+  createScreen(): ServerPlayer {
+    const screen: ServerPlayer = { id: randomUUID(), name: "Telão", role: "player", token: randomUUID(), sockets: new Set() };
+    this.screens.set(screen.id, screen);
+    return screen;
+  }
+
+  findScreen(token: string): ServerPlayer | undefined {
+    for (const screen of this.screens.values()) if (screen.token === token) return screen;
+  }
 
   createPlayer(name: string, role: Role): ServerPlayer {
     const player: ServerPlayer = {

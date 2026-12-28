@@ -1,5 +1,8 @@
 // Contrato dos eventos Socket.IO (ver SPEC.md §6).
 import type { FloorChunks, FloorPart, FloorStroke } from "./floor";
+import type { SessionMoment } from "./recap";
+import type { SceneFile } from "./sceneFile";
+import type { KitArea, KitFile } from "./sceneKit";
 import type { ReliefChunks, ReliefStroke } from "./relief";
 import type { TerrainChunk, TerrainChunks, TerrainStroke } from "./terrain";
 import type {
@@ -27,6 +30,7 @@ import type {
   LightId,
   OutsideRolls,
   RollKind,
+  RollShare,
   RollMode,
   AttackElement,
   AttackFx,
@@ -49,10 +53,12 @@ import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
-import type { CatalogCollection, CatalogDetails, CatalogLang } from "./catalog";
+import type { CatalogCollection, CatalogDetails, CatalogLang, SpellDetails, SpellEntry } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
 import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
 import type { WorldGenOptions } from "./worldGen/options";
+import type { SceneMarker } from "./marker";
+import type { TriggerZoneDraft } from "./zone";
 
 export interface JoinPayload {
   name: string;
@@ -64,6 +70,13 @@ export interface JoinPayload {
 export type JoinError = "invalid_name" | "room_full";
 
 export type JoinResult = { ok: true; self: PublicPlayer; sessionToken: string } | { ok: false; error: JoinError };
+
+/** Entrada do telão (B-94): `screenToken` é o da entrada de antes, para a página que caiu tomar o próprio lugar. */
+export interface ScreenJoinPayload {
+  screenToken?: string;
+}
+
+export type ScreenJoinResult = { ok: true; screenToken: string } | ActionFailure;
 
 export interface Toast {
   kind: "info" | "error";
@@ -288,12 +301,17 @@ export interface ActionPayloads {
     name?: string;
     /** B-30: alvos (combatentes) e/ou área mirada, e como o efeito é desenhado; só em ataque, dano ou cura. */ targetIds?: string[];
     targetEffectId?: string;
+    /** Área só marcada no mapa, sem ser um efeito fixado (B-97): no dano, quem está dentro vira alvo. Ignorada no resto. */
+    targetArea?: Area;
     fx?: AttackFx;
   };
   /** B-30: acertou ou errou num ataque do log (quem rolou ou o mestre); `null` tira a marcação. */
   "roll:outcome": { logId: string; outcome: AttackOutcome | null };
-  /** B-67: soma o total de uma cura do log na vida de um dos alvos; só quem edita o alvo, uma vez por alvo. */
-  "roll:apply": { logId: string; targetId: string };
+  /**
+   * B-67/B-87: resolve alvos de uma cura ou dano do log: o total (`share` ausente = "full"), metade (para baixo) ou
+   * nada, este dois só em dano. Só quem edita todos os alvos, cada um uma vez; um inválido recusa a lista inteira.
+   */
+  "roll:apply": { logId: string; targetIds: string[]; share?: RollShare };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */
@@ -322,6 +340,24 @@ export interface ActionPayloads {
    * que atravessou e soma no andado da vez. Sem ele, o token é largado direto em `pos`: não atravessa nada nem soma.
    */
   "token:move": { id: string; pos: GridPos | null; path?: GridPos[] };
+  /**
+   * Ações em lote (B-86, docs/design/selecao-multipla.md): conferem todos os `ids` e só então aplicam (tudo ou nada).
+   * `group:move`: o líder (um dos `ids`) vai para `pos` e os outros mantêm a formação; quem não cabe vai para a casa
+   * livre mais perto. `pos: null` tira todos do mapa. Permissão, pausa e vez como em `token:move`. Cada um soma o
+   * andado em linha reta; com `direct` (Ctrl ao soltar), não soma, e o aviso vale só para a casa de chegada.
+   */
+  "group:move": { leaderId: string; ids: string[]; pos: GridPos | null; direct?: boolean };
+  /** Soma o mesmo valor à vida de todos (negativo = dano), como `hp:change`. */
+  "group:hp": { ids: string[]; delta: number };
+  /** Desfaz de uma vez o último `group:hp` de todos; recusa inteiro se a vida de algum mudou depois. */
+  "group:hpUndo": { ids: string[] };
+  /** Põe ou tira a condição pelo nome, sem diferenciar maiúsculas; ao tirar, quem não tem fica como está. */
+  "group:condition": { ids: string[]; name: string; on: boolean; rounds?: number | null };
+  /** Mestre: oculta ou revela mobs e NPCs. */
+  "group:hidden": { ids: string[]; hidden: boolean };
+  /** Mestre: remove mobs e NPCs (com os invocados deles), com o mesmo *Desfazer* de `mob:remove`. */
+  "group:remove": { ids: string[] };
+  "group:restore": { ids: string[] };
   /** Zera quanto o token andou na vez (andou errado e voltou). */
   "token:resetWalk": { id: string };
   /** Altura e direção do token (Passo 10); `null` volta ao chão / tira a direção. */
@@ -366,6 +402,8 @@ export interface ActionPayloads {
     damage?: string;
     element?: AttackElement | null;
   };
+  /** Copia uma magia do catálogo para a ficha (B-90). `bonus` e `damage` são os da pessoa; sem `damage`, vale o do catálogo. */
+  "spell:addFromCatalog": { id: string; entryId: string; lang: CatalogLang; bonus?: number | null; damage?: string };
   "spell:remove": { id: string; spellId: string };
   /** Recurso com usos: sem `resourceId` cria; com, edita. */
   "resource:upsert": { id: string; resourceId?: string; name: string; max: number; recharge: Recharge; rechargeOn?: number; damage?: string };
@@ -526,6 +564,19 @@ export interface ActionPayloads {
   "maptorch:erase": { points: number[]; radius: number };
   /** Mestre: apaga todas as tochas da cena. */
   "maptorch:clear": Record<string, never>;
+  /** Mestre: põe um marcador na cena ou, com `id`, troca o que existe por inteiro (B-91). */
+  "marker:put": Omit<SceneMarker, "id"> & { id?: string };
+  "marker:remove": { id: string };
+  /** Mestre: cria a zona com gatilho ou, com `id`, troca a que existe por inteiro (B-93). */
+  "zone:put": TriggerZoneDraft;
+  "zone:remove": { id: string };
+  /** Mestre: arma de novo a que já avisou, ou a deixa sem avisar. */
+  "zone:arm": { id: string; armed: boolean };
+  /** Mestre, no cartão de quem entrou (`id` do aviso): mostra à mesa o texto e a imagem da zona. */
+  "zone:show": { id: string };
+  /** Mestre, no cartão: leva quem entrou à casa da zona (`target`) ou de volta à entrada (`entrance`). */
+  "zone:send": { id: string; to: "target" | "entrance" };
+  "zone:dismiss": { id: string };
   /** Mestre: baú novo (nome "Baú", destrancado, visível, vazio) numa casa livre. */
   "chest:add": { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
@@ -546,13 +597,28 @@ export interface ActionPayloads {
   "loot:end": Record<string, never>;
   /** Mestre: segundos para escolher o loot (0 = sem contagem). */
   "loot:seconds": { seconds: number };
+  /** Mestre: segundos de cada vez dos jogadores em combate (0 = sem relógio). */
+  "turn:seconds": { seconds: number };
   /** Mestre: cria (sem `id`) ou edita uma tabela aleatória (Passo 13). */
   "table:upsert": { id?: string; name: string; kind: "text" | "loot"; rows: TableRow[] };
   "table:remove": { id: string };
   /** Mestre: rola a tabela; `public` = todos veem (a tabela lembra a escolha). */
   "table:roll": { id: string; public: boolean };
-  /** Mestre: cria (sem `id`) ou edita uma entrada do diário (Passo 14). */
-  "journal:upsert": { id?: string; title: string; tag: JournalTag; text: string; note?: string; shared?: boolean; done?: boolean; day?: number | null };
+  /**
+   * Mestre: cria (sem `id`) ou edita uma entrada do diário (Passo 14). `recapUpTo`: a entrada nova é um resumo da sessão
+   * (B-95) com os momentos até este, que saem da lista.
+   */
+  "journal:upsert": {
+    id?: string;
+    title: string;
+    tag: JournalTag;
+    text: string;
+    note?: string;
+    shared?: boolean;
+    done?: boolean;
+    day?: number | null;
+    recapUpTo?: string;
+  };
   /** Mestre: libera ou recolhe uma entrada para os jogadores. */
   "journal:share": { id: string; shared: boolean };
   "journal:remove": { id: string };
@@ -601,8 +667,8 @@ export interface ActionPayloads {
   "fog:reset": Record<string, never>;
   /** Mestre: liga ou desliga regras da mesa (só as que vierem). */
   "rules:set": Partial<TableRules>;
-  /** Mestre: mostra para a mesa (abre na tela de todos); substitui o que estava sendo mostrado. */
-  "handout:show": { title?: string; text?: string; image?: string };
+  /** Mestre: mostra para a mesa (abre na tela de todos); substitui o que estava sendo mostrado. `playerIds`: só para estes (B-92). */
+  "handout:show": { title?: string; text?: string; image?: string; playerIds?: string[] };
   /** Mestre: para de mostrar (fecha na tela de todos). */
   "handout:close": Record<string, never>;
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. `frame`: `null` = sem moldura; ausente = a da atual. */
@@ -626,6 +692,23 @@ export interface ActionPayloads {
   "world:put": { id: string } & WorldPut;
   /** Mestre: apaga um nome, lugar ou marcador. */
   "world:remove": { id: string; itemId: string };
+  /** Mestre: cópia de uma cena como preparo (B-89): criaturas novas em folha, nada dos jogadores; não troca para ela. */
+  "scene:duplicate": { id: string };
+  /** Mestre: cena nova a partir do arquivo de `scene:export` (validado inteiro antes); não troca para ela. */
+  "scene:import": { file: unknown };
+  /**
+   * Mestre: guarda como conjunto (B-89) o que está na área, menos os ids de `without` e o que depende deles
+   * (`kitPiecesIn`). Devolve o id do conjunto.
+   */
+  "kit:save": { name: string; area: KitArea; without?: string[] };
+  "kit:rename": { id: string; name: string };
+  "kit:remove": { id: string };
+  /** Mestre: põe o conjunto na cena aberta, com a casa do meio em `at`: tudo ou nada. Devolve o id para o `kit:undo`. */
+  "kit:place": { id: string; at: GridPos };
+  /** Mestre: tira da cena o que veio nessa vez do conjunto. */
+  "kit:undo": { placementId: string };
+  /** Mestre: conjunto novo a partir do arquivo de `kit:export` (validado inteiro antes). */
+  "kit:import": { file: unknown };
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
@@ -689,6 +772,8 @@ export type ClientToServerEvents = ActionEvents & {
   /** Pergunta qual papel esta conexão receberia (loopback = mestre). */
   "session:probe": (payload: { gmKey?: string }, ack: (res: { role: Role }) => void) => void;
   "session:join": (payload: JoinPayload, ack: (res: JoinResult) => void) => void;
+  /** Entra como telão (B-94): só recebe o que é de todos e não faz nada. Vale também no computador do mestre. */
+  "screen:join": (payload: ScreenJoinPayload, ack: (res: ScreenJoinResult) => void) => void;
   /** Pede a imagem do mapa de novo (a do cliente ficou para trás ou não abriu): volta em `map:image`. */
   "map:imageRequest": () => void;
   /** Efêmero: repassado aos outros, não fica no estado. */
@@ -705,12 +790,22 @@ export type ClientToServerEvents = ActionEvents & {
   "session:import": (file: unknown, ack: (res: ActionResult) => void) => void;
   /** Mestre: o arquivo de `session:export` foi gravado (não cancelado); a mesa até essa alteração conta como salva. */
   "session:saved": (revision: number, ack: (res: ActionResult) => void) => void;
+  /** Mestre: uma cena em formato de arquivo (B-89), com as notas dele. */
+  "scene:export": (sceneId: string, ack: (res: { ok: true; file: SceneFile } | ActionFailure) => void) => void;
+  /** Mestre: um conjunto em formato de arquivo (B-89): para baixar e para a silhueta ao pôr. */
+  "kit:export": (kitId: string, ack: (res: { ok: true; file: KitFile } | ActionFailure) => void) => void;
+  /** Mestre: o que houve desde o último resumo da sessão (B-95), para montar o rascunho do diário. */
+  "journal:recap": (ack: (res: { ok: true; moments: SessionMoment[] } | ActionFailure) => void) => void;
   /** Mestre: ver o mapa como um jogador (Passo 11); `null` volta à visão do mestre. Chega em `view:preview`. */
   "view:as": (playerId: string | null) => void;
   /** Mestre: as coleções do catálogo de monstros (Passo 12). */
   "catalog:list": (ack: (res: { ok: true; collections: CatalogCollection[] } | ActionFailure) => void) => void;
   /** Mestre: as habilidades de um monstro do catálogo (só quando ele abre; `null` = ainda sem texto). */
   "catalog:details": (id: string, ack: (res: { ok: true; details: CatalogDetails | null } | ActionFailure) => void) => void;
+  /** Quem está na mesa: a lista de magias do catálogo (B-90). Aberta a todos: é o SRD, sem segredo. */
+  "catalog:spells": (ack: (res: { ok: true; spells: SpellEntry[] } | ActionFailure) => void) => void;
+  /** O texto de uma magia do catálogo; `null` = não existe. */
+  "catalog:spell": (id: string, ack: (res: { ok: true; details: SpellDetails | null } | ActionFailure) => void) => void;
   /** A terra de um mundo, para a janela *Mapa do mundo*: o jogador só recebe a do mundo que o mestre mostra. */
   "world:ground": (worldId: string, ack: (res: { ok: true; ground: WorldGround | WorldPicture } | ActionFailure) => void) => void;
   /** Mestre: rola uma tabela de loot `times` vezes e recebe o loot (Passo 13), para pôr num baú que está editando. */
@@ -770,6 +865,8 @@ export interface ServerToClientEvents {
   /** Piso: como o relevo, por evento próprio. */
   floors: (payload: FloorBroadcast) => void;
   toast: (toast: Toast) => void;
+  /** Telão (B-94): outra janela entrou com o lugar desta, que para de receber a mesa. */
+  "screen:moved": () => void;
   /** Efeito sonoro de uma vez, para todos (E25). */
   "sound:sfx": (source: SoundSource) => void;
   /**
@@ -846,6 +943,13 @@ export const LIMITS = {
   wallEraserRadius: { min: 0.05, max: 3 },
   /** Cenas na sessão e tamanho do nome. */
   scenes: 20,
+  /** Mobs por cena (e NPCs, à parte). */
+  sceneCreatures: 500,
+  /** Conjuntos guardados na sessão (B-89) e tamanho do nome. */
+  kits: 40,
+  /** Telões abertos ao mesmo tempo (B-94): não ocupam vaga de jogador. */
+  screens: 2,
+  kitName: 40,
   sceneName: 40,
   /** Fases de chefe depois da primeira. */
   phases: 5,
@@ -903,6 +1007,21 @@ export const LIMITS = {
   journalTitle: 80,
   journalText: 4000,
   journalNote: 2000,
+  /** Resumo da sessão (B-95): momentos guardados e pessoas por combate. */
+  moments: 400,
+  momentPeople: 200,
+  /** Marcadores por cena (B-91) e letras do nome, do texto e da nota: vão no estado, então o texto longo fica no diário. */
+  sceneMarkers: 60,
+  markerName: 60,
+  markerText: 500,
+  markerNote: 500,
+  /** Zonas com gatilho por cena (B-93); casas, criaturas a revelar e textos de cada uma. As imagens somam no arquivo de sessão. */
+  zones: 30,
+  zoneCells: 1500,
+  zoneReveal: 30,
+  zoneName: 60,
+  zoneNote: 500,
+  zoneImageChars: 1_000_000,
   /** Terreno pintado: pedaços de 8 × 8 casas por cena, pontos de traço por passada, raio (casas) e força do pincel. */
   terrainChunks: 400,
   terrainStrokePoints: 2000,
@@ -914,6 +1033,7 @@ export const LIMITS = {
   clockDay: 99_999,
   clockAdvance: 43_200,
   lootSeconds: { min: 0, max: 120 },
+  turnSeconds: { min: 0, max: 600 },
   /** Retângulos por pincelada da névoa e lado máximo de cada um (casas). */
   fogRects: 500,
   fogRectSide: 400,
@@ -942,8 +1062,15 @@ export const LIMITS = {
   chatLength: 500,
   /** Entradas mantidas no log compartilhado. */
   logSize: 200,
+  /**
+   * Combatentes numa ação em lote (B-86). Folga sobre a maior cena prática (grupo com invocados mais algumas dezenas de
+   * inimigos), sem deixar um envio só fazer trabalho sem limite.
+   */
+  batchTargets: 100,
   /** Alvos de um ataque (B-30). */
   attackTargets: 8,
+  /** Alvos de um dano mirando uma área: quem está dentro entra sozinho (B-87). */
+  areaTargets: 30,
   /** Tamanho máximo do dataURL (caracteres). */
   mapImageChars: 8_000_000,
   avatarChars: 300_000,

@@ -1,4 +1,4 @@
-import { elementFor, type ActionPayloads, type AimSource, type ClientState, type CombatantView } from "@rpg/shared";
+import { combatantInEffect, elementFor, type ActionPayloads, type AimSource, type Area, type ClientState, type CombatantView } from "@rpg/shared";
 import { allCombatants } from "./format";
 import { autoForm } from "./map/attackFx";
 import { adjacent, tokenBody } from "./map/fxBody";
@@ -27,26 +27,32 @@ export function toggleAimEffect(id: string) {
   useApp.setState((s) => ({ aimEffectId: s.aimEffectId === id ? null : id }));
 }
 
+/** Quantos dos que esta pessoa vê estão na área marcada (para o painel *Dados*); `null` sem área. */
+export function countInMarkedArea(state: ClientState | null, markedArea: Area | null): number | null {
+  if (!state || !markedArea) return null;
+  return allCombatants(state).filter((combatant) => combatantInEffect({ area: markedArea }, combatant, state.battle.map)).length;
+}
+
 export function clearAim() {
   useApp.setState({ aimIds: [], aimEffectId: null, aiming: false });
 }
 
 /**
- * Alvos e efeito para mandar junto num ataque ou dano: os alvos da mira que ainda estão na mesa e a área da mira, se
- * ainda está no mapa; a forma pelo atacante (encostado no primeiro alvo: golpe ou toque). Sem alvo, nada (a rolagem
- * fica como sempre).
+ * Alvos e efeito para mandar junto num ataque ou dano: os alvos da mira que ainda estão na mesa, a área da mira, se
+ * ainda está no mapa, e a área só marcada com a ferramenta Área (o servidor só a usa no dano, B-97); a forma pelo
+ * atacante (encostado no primeiro alvo: golpe ou toque). Sem alvo, nada (a rolagem fica como sempre).
  */
 export function aimFields(
   state: ClientState,
   attacker: CombatantView | undefined,
   source: AimSource,
-): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "fx"> {
-  const { aimIds, aimEffectId } = useApp.getState();
-  if (aimIds.length === 0 && !aimEffectId) return {};
+): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "targetArea" | "fx"> {
+  const { aimIds, aimEffectId, markedArea } = useApp.getState();
+  if (aimIds.length === 0 && !aimEffectId && !markedArea) return {};
   const present = allCombatants(state);
   const targets = aimIds.map((id) => present.find((c) => c.id === id)).filter((c): c is CombatantView => c !== undefined);
   const area = aimEffectId ? state.battle.effects.find((effect) => effect.id === aimEffectId && effect.active && !effect.cells) : undefined;
-  if (targets.length === 0 && !area) return {};
+  if (targets.length === 0 && !area && !markedArea) return {};
   const element = elementFor(source);
   const grid = state.battle.map;
   const from = attacker ? tokenBody(attacker, grid) : null;
@@ -56,6 +62,7 @@ export function aimFields(
   return {
     ...(targets.length > 0 && { targetIds: targets.map((c) => c.id) }),
     ...(area && { targetEffectId: area.id }),
+    ...(markedArea && { targetArea: markedArea }),
     fx: { element, form: autoForm(element, source.spell, close) },
   };
 }
@@ -68,7 +75,7 @@ export function healAimFields(
   state: ClientState,
   healer: CombatantView,
   source: AimSource,
-): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "fx"> {
+): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "targetArea" | "fx"> {
   const aim = aimFields(state, healer, { ...source, element: "cura" });
   if (aim.targetIds?.length) return aim;
   return { ...aim, targetIds: [healer.id], fx: { element: "cura", form: "toque" } };

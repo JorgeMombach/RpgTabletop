@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Divider, Group, Menu, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Divider, Group, Menu, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import {
   IconArrowBarToDown,
   IconBook2,
@@ -27,7 +27,7 @@ import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editM
 import { useT } from "../i18n";
 import { cellAt, placeFor } from "../map/geometry";
 import { useMobileLayout } from "../layout";
-import { canOpenSheet, openSheet, select, setPlacing, useApp } from "../store";
+import { canOpenSheet, openSheet, select, setPlacing, unselect, useApp } from "../store";
 import { Abbr } from "./Abbr";
 import { AuraControl } from "./AuraControl";
 import { CombatantAvatar } from "./CombatantAvatar";
@@ -40,6 +40,7 @@ import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
 import { HpBar } from "./HpBar";
 import { HpControl } from "./HpControl";
+import { GroupActions } from "./GroupActions";
 import { ResourceCounters, SheetTabs } from "./SheetTabs";
 import { SlotPips } from "./MagicSection";
 import { EmptyState } from "./EmptyState";
@@ -236,8 +237,47 @@ function WalkedRow({ c, feetPerCell, canEdit }: { c: Combatant; feetPerCell: num
   );
 }
 
+/** Dois ou mais escolhidos (B-86): quem são; clicar num nome tira do grupo. */
+function GroupList({ state, ids }: { state: ClientState; ids: string[] }) {
+  const t = useT();
+  const byId = new Map(allCombatants(state).map((combatant) => [combatant.id, combatant]));
+  const members = ids.flatMap((id) => byId.get(id) ?? []);
+  const principalId = useApp((s) => s.selectedId);
+  return (
+    <>
+      <Text size="xs" c="dimmed">
+        {t("selected.groupHint")}
+      </Text>
+      {/* Grupo grande rola aqui dentro (um `ScrollArea` não cortava o nome comprido na coluna estreita). */}
+      <Stack gap={2} mah={320} style={{ overflowY: "auto", flexWrap: "nowrap" }}>
+        {members.map((member) => (
+          <UnstyledButton
+            key={member.id}
+            className="crow"
+            // o botão não herda a cor do texto sozinho, e não pode encolher na lista que rola
+            style={{ color: "inherit", flex: "none" }}
+            title={t("selected.ungroup", { name: member.name })}
+            aria-label={t("selected.ungroup", { name: member.name })}
+            onClick={() => unselect([member.id])}
+          >
+            <Group gap="sm" wrap="nowrap">
+              <CombatantAvatar c={member} size={28} />
+              <Text size="sm" truncate fw={member.id === principalId ? 700 : undefined} style={{ flex: 1, minWidth: 0 }}>
+                {member.name}
+              </Text>
+              {member.hidden && <IconEyeOff size={14} style={{ flex: "none" }} aria-label={t("kind.hidden")} />}
+              <IconX size={14} style={{ flex: "none" }} color="var(--mantine-color-dark-2)" aria-hidden />
+            </Group>
+          </UnstyledButton>
+        ))}
+      </Stack>
+    </>
+  );
+}
+
 export function SelectedPanel({ state }: { state: ClientState }) {
   const selectedId = useApp((s) => s.selectedId);
+  const groupIds = useApp((s) => s.groupIds);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [summoningId, setSummoningId] = useState<string | null>(null);
   const t = useT();
@@ -255,6 +295,15 @@ export function SelectedPanel({ state }: { state: ClientState }) {
       </ActionIcon>
     </Tooltip>
   );
+
+  if (groupIds.length) {
+    return (
+      <Panel title={t("selected.count", { n: groupIds.length })} storageKey={t("selected.title")} anchor="selected" aside={close}>
+        <GroupList state={state} ids={groupIds} />
+        <GroupActions state={state} ids={groupIds} />
+      </Panel>
+    );
+  }
 
   if (!c && mobView) {
     return (

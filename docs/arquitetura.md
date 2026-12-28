@@ -25,9 +25,13 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `app.ts` | Express + Socket.IO: entrada na sessão, ações, salvar/carregar, régua, ping, sons, rota de foto do dev |
 | `net.ts` | Quem é mestre (loopback ou chave, ADR-09/12) e endereços de convite |
 | `origin.ts` | De que endereço veio a página: recusa a de outro site e diz se a mesa foi aberta por `localhost` (ADR-09) |
+| `actions/groups.ts` | Ações em lote (B-86): conferem todos e só então aplicam; reaproveitam as funções das ações de um só |
 | `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`) |
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
+| `turnClock.ts` | Relógio da vez dos jogadores (B-96): acertado antes de cada envio do estado |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |
+| `moments.ts` | Momentos da sessão (combate, queda, 20 e 1 naturais, tesouro, descanso) para o resumo no diário (B-95, `docs/design/resumo-da-sessao.md`); o texto é montado em `client/src/recap.ts` |
+| `actions/sceneFiles.ts`, `actions/kits.ts` | Biblioteca de cenas (B-89, `docs/design/biblioteca-de-cenas.md`): a cópia limpa de uma cena (duplicar, baixar, abrir) e os conjuntos; as regras das peças estão em `shared/src/sceneKit.ts` |
 | `mcp/` | MCP para montar cenas com a IA do mestre (ADR-29, `docs/design/mcp.md`): `control.ts` (liga, desliga e troca a chave), `memory.ts` (a chave na pasta do app), `plugin.ts` (plugin do Claude Code, gravado na mesma pasta), `listener.ts` (porta local e quem entra), `preview.ts` (prévia na conversa e link), `photo.ts` (foto do mapa, pedida à página do mestre), `tools.ts` (ferramentas), `scenes.ts` (criar cena), `editTools.ts` (ferramentas que mudam a cena), `edit.ts` (levar a mudança à cena e desfazer), `shapes.ts`, `paint.ts`, `building.ts`, `pieces.ts` e `remove.ts` (formas, pintura, construções, pôr e tirar peças), `draft.ts` (ações numa cópia da cena), `guide.ts` (roteiro e catálogo), `summary.ts` e `plan.ts` (o que a IA vê) |
 | `mcpb/` | Extensão do Claude Desktop: `bridge.ts` (ponte entre ele e a porta local) e `pack.ts` (gera o `.mcpb` no build) |
 
@@ -43,6 +47,13 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `i18n/` | `pt-BR.ts` (fonte), `en.ts`, `es.ts`, `serverText.ts` (tradução dos textos do servidor) |
 | `map/BattleMap.tsx` | Palco Konva: visão (zoom e arraste no palco, ADR-21), ferramentas, tokens, camadas de saída do chão, sobreposições |
 | `map/heldSteps.ts`, `map/arrowSteps.ts`, `map/useTokenWalk.ts` | Andar com as setas (B-82, B-85): decide os passos (um por vez, no ritmo do deslize; duas setas juntas, na diagonal), a casa de cada seta e a ligação com o mapa |
+| `map/groupSelection.ts`, `map/lasso.ts` | Seleção múltipla (B-86): regras sem tela (quem entra, principal, quem o laço toca) e o gesto do laço, desenhado direto no Konva; o grupo é `groupIds` no `store.ts` |
+| `map/groupDrag.ts`, `map/tokenHandles.ts` | Arraste do grupo (B-86): quem anda junto, casas previstas e o fio em linha reta, sem tela; os companheiros são movidos direto nos nós do Konva, sem redesenhar o React por quadro (`followers` em `map/dragFollow.ts`) |
+| `map/groupActions.ts`, `map/GroupMenu.tsx`, `components/GroupActions.tsx` | Agir no grupo (B-86): regras sem tela (quem pode, ocultar ou revelar, condições), o menu do botão direito e as ações do painel; o que chama o servidor fica em `commands.ts`, para painel, menu, teclas e Ctrl+K |
+| `map/kits/`, `components/KitsPanel.tsx`, `sceneFiles.ts`, `kitFiles.ts` | Conjuntos no mapa (B-89): passos (`kitTool.ts`), lista (`KitCard.tsx`, `kitRows.ts`), silhueta (`KitOnMap.tsx`, `kitPicture.ts`), painel e arquivos |
+| `components/SpellCatalogWindow.tsx`, `spellSearch.ts` | Catálogo de magias (B-90, `docs/design/catalogo-magias.md`): a janela e a busca, sem tela; `spellActions.ts` abre a ferramenta Área e põe a concentração. No servidor, `catalog/srd51.ts` tem os dados e `actions/magic.ts`, a cópia para a ficha |
+| `map/zones/` | Zonas com gatilho (B-93, `docs/design/zonas-com-gatilho.md`): o modo e o gesto (`zoneTool.ts`), as contas das casas (`zoneCells.ts`), o desenho e a etiqueta (`ZonesOnMap.tsx`), o cartão de editar (`ZoneCard.tsx`) e o de quem entrou (`ZoneAlerts.tsx`). No servidor, `zones.ts` percebe a entrada e `actions/zones.ts` tem as ações |
+| `bigscreen/` | Modo telão (B-94, `docs/design/telao.md`): a tela (`BigScreen.tsx`, `BigScreenCard.tsx`), a câmera sozinha (`camera.ts`, contas; `useAutoCamera.ts`, movimento), a abertura pela mesa (`openBigScreen.ts`) e o endereço (`bigScreenMode.ts`). No servidor, `screen:join` (`app.ts`) e `store.screens` |
 | `map/TokenTrail.tsx`, `map/trailArt.ts` | Rastro do arraste e plaquinha do contador (B-85); o cálculo do caminho está em `shared/src/moveTrail.ts` |
 | `map/ground/GroundLayer.tsx` | Liga o React ao renderizador: Workers, laço de animação (~30 fps), resolução dinâmica, quando redesenhar |
 | `map/ground/GroundRenderer.ts` | Renderizador WebGL2 do chão (ADR-19), num `OffscreenCanvas`: todos os passes, cada saída numa textura |

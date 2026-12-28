@@ -10,6 +10,11 @@ import { runPerformanceTest } from "./PerformanceTest";
 import { useShallow } from "zustand/react/shallow";
 import { create } from "zustand";
 
+/** Segundos digitados no campo ("45 s"), até o máximo: ao sair, o campo ainda mostra o que foi digitado, sem o ajuste. */
+function secondsIn(shown: string, max: number): number {
+  return Math.min(max, Number(shown.replace(/\D/g, "")));
+}
+
 /** Regras da mesa, cada uma com nome e explicação. */
 const RULE: Record<keyof TableRules, [MessageKey, MessageKey]> = {
   moveOnTurn: ["rules.moveOnTurn", "rules.moveOnTurnHint"],
@@ -129,6 +134,23 @@ function TableSettings({ state }: { state: ClientState }) {
       </Text>
       <Section title={t("settings.turn")} hint={t("settings.turnHint")}>
         {TURN_RULES.map(rule)}
+        <NumberInput
+          key={state.turnSeconds}
+          label={t("settings.turnSeconds")}
+          description={t("settings.turnSecondsHint")}
+          suffix=" s"
+          min={LIMITS.turnSeconds.min}
+          max={LIMITS.turnSeconds.max}
+          step={15}
+          allowDecimal={false}
+          allowNegative={false}
+          clampBehavior="blur"
+          defaultValue={state.turnSeconds}
+          onBlur={(e) => {
+            const seconds = secondsIn(e.currentTarget.value, LIMITS.turnSeconds.max);
+            if (seconds !== state.turnSeconds) void act("turn:seconds", { seconds });
+          }}
+        />
       </Section>
       <Section title={t("dice.outside")} hint={t("dice.outsideTip")}>
         <SegmentedControl
@@ -149,11 +171,11 @@ function TableSettings({ state }: { state: ClientState }) {
           max={LIMITS.lootSeconds.max}
           allowDecimal={false}
           allowNegative={false}
-          clampBehavior="strict"
+          clampBehavior="blur"
           defaultValue={state.lootSeconds}
           onBlur={(e) => {
-            const n = Number(e.currentTarget.value.replace(/\D/g, ""));
-            if (Number.isInteger(n) && n !== state.lootSeconds) void act("loot:seconds", { seconds: n });
+            const seconds = secondsIn(e.currentTarget.value, LIMITS.lootSeconds.max);
+            if (seconds !== state.lootSeconds) void act("loot:seconds", { seconds });
           }}
         />
       </Section>

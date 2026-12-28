@@ -1,6 +1,8 @@
 import { JoinScreen } from "./components/JoinScreen";
 import { LogWindow } from "./components/LogWindow";
 import { IS_LOG_WINDOW } from "./logWindow";
+import { BigScreen } from "./bigscreen/BigScreen";
+import { IS_BIG_SCREEN } from "./bigscreen/bigScreenMode";
 import { IS_PHOTO_WINDOW } from "./photo/photoMode";
 import { PhotoWindow } from "./photo/PhotoWindow";
 import { Shell } from "./components/Shell";
@@ -18,5 +20,7 @@ export function App() {
   if (IS_PHOTO_WINDOW) return <PhotoWindow />;
   // Janela do log (outro monitor): nem tela de entrada, nem mesa; só o log.
   if (IS_LOG_WINDOW) return <LogWindow />;
+  // Telão (B-94): a mesa numa TV, só para olhar.
+  if (IS_BIG_SCREEN) return <BigScreen />;
   return state ? <Shell state={state} /> : <JoinScreen />;
 }

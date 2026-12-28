@@ -76,7 +76,7 @@ describe("aplicar a cura", () => {
   it("o dono do alvo aplica a cura de outro jogador; a vida sobe e o alvo fica marcado", async () => {
     const { ana, bia, thorin } = await setup();
     const [logId] = idsOf(await act(bia, "dice:roll", { expr: "1d2+4", kind: "heal", targetIds: [thorin] }));
-    assert.ok((await act(ana, "roll:apply", { logId, targetId: thorin })).ok);
+    assert.ok((await act(ana, "roll:apply", { logId, targetIds: [thorin] })).ok);
     assert.equal(combatant(thorin).hp, 12 + rolled(logId));
     assert.deepEqual(game().log.find((e) => e.id === logId)!.applied, [thorin]);
   });
@@ -84,26 +84,26 @@ describe("aplicar a cura", () => {
   it("não passa do máximo", async () => {
     const { ana, thorin } = await setup();
     const [logId] = idsOf(await act(ana, "dice:roll", { expr: "1d2+29", kind: "heal", targetIds: [thorin] }));
-    assert.ok((await act(ana, "roll:apply", { logId, targetId: thorin })).ok);
+    assert.ok((await act(ana, "roll:apply", { logId, targetIds: [thorin] })).ok);
     assert.equal(combatant(thorin).hp, 20);
   });
 
   it("cada alvo recebe uma vez só", async () => {
     const { ana, thorin } = await setup();
     const [logId] = idsOf(await act(ana, "dice:roll", { expr: "1d2+1", kind: "heal", targetIds: [thorin] }));
-    assert.ok((await act(ana, "roll:apply", { logId, targetId: thorin })).ok);
-    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetId: thorin })), /já recebeu/);
+    assert.ok((await act(ana, "roll:apply", { logId, targetIds: [thorin] })).ok);
+    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetIds: [thorin] })), /já recebeu/);
     assert.equal(combatant(thorin).hp, 12 + rolled(logId));
   });
 
   it("quem não edita o alvo não aplica; o mestre aplica em qualquer um", async () => {
     const { g, ana, bia, thorin, goblin } = await setup();
     const [logId] = idsOf(await act(bia, "dice:roll", { expr: "1d2+3", kind: "heal", targetIds: [thorin, goblin] }));
-    assert.match(errorOf(await act(bia, "roll:apply", { logId, targetId: thorin })), /Sem permissão/);
-    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetId: goblin })), /Sem permissão/);
+    assert.match(errorOf(await act(bia, "roll:apply", { logId, targetIds: [thorin] })), /Sem permissão/);
+    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetIds: [goblin] })), /Sem permissão/);
     assert.equal(combatant(thorin).hp, 12);
-    assert.ok((await act(g, "roll:apply", { logId, targetId: thorin })).ok);
-    assert.ok((await act(g, "roll:apply", { logId, targetId: goblin })).ok);
+    assert.ok((await act(g, "roll:apply", { logId, targetIds: [thorin] })).ok);
+    assert.ok((await act(g, "roll:apply", { logId, targetIds: [goblin] })).ok);
     assert.equal(combatant(thorin).hp, 12 + rolled(logId));
     assert.deepEqual(game().log.find((e) => e.id === logId)!.applied, [thorin, goblin]);
   });
@@ -111,18 +111,18 @@ describe("aplicar a cura", () => {
   it("recusa linha que não é cura nem dano, alvo fora da linha e rolagem que não existe", async () => {
     const { ana, thorin, lia } = await setup();
     const [attackId] = idsOf(await act(ana, "dice:roll", { expr: "1d20", kind: "attack", targetIds: [thorin] }));
-    assert.match(errorOf(await act(ana, "roll:apply", { logId: attackId, targetId: thorin })), /Só dá para aplicar cura ou dano/);
+    assert.match(errorOf(await act(ana, "roll:apply", { logId: attackId, targetIds: [thorin] })), /Só dá para aplicar cura ou dano/);
     const [healId] = idsOf(await act(ana, "dice:roll", { expr: "1d2+3", kind: "heal", targetIds: [lia] }));
-    assert.match(errorOf(await act(ana, "roll:apply", { logId: healId, targetId: thorin })), /não foi alvo/);
-    assert.match(errorOf(await act(ana, "roll:apply", { logId: "nao-existe", targetId: thorin })), /Rolagem não encontrada/);
+    assert.match(errorOf(await act(ana, "roll:apply", { logId: healId, targetIds: [thorin] })), /não foi alvo/);
+    assert.match(errorOf(await act(ana, "roll:apply", { logId: "nao-existe", targetIds: [thorin] })), /Rolagem não encontrada/);
     assert.equal(combatant(thorin).hp, 12);
   });
 
   it("rolagem secreta do jogador: só o mestre aplica (quem rolou não sabe o total)", async () => {
     const { g, ana, thorin } = await setup();
     const [logId] = idsOf(await act(ana, "dice:roll", { expr: "1d2+3", kind: "heal", secret: true, targetIds: [thorin] }));
-    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetId: thorin })), /secreta/);
-    assert.ok((await act(g, "roll:apply", { logId, targetId: thorin })).ok);
+    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetIds: [thorin] })), /secreta/);
+    assert.ok((await act(g, "roll:apply", { logId, targetIds: [thorin] })).ok);
     assert.equal(combatant(thorin).hp, 12 + rolled(logId));
   });
 });
@@ -152,8 +152,8 @@ describe("usar item de cura", () => {
     const { ana, bia, thorin, lia, potion } = await withPotion();
     const [logId] = idsOf(await act(ana, "item:use", { id: thorin, itemId: potion, targetIds: [lia] }));
     assert.deepEqual(game().log.find((e) => e.id === logId)!.targetIds, [lia]);
-    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetId: lia })), /Sem permissão/);
-    assert.ok((await act(bia, "roll:apply", { logId, targetId: lia })).ok);
+    assert.match(errorOf(await act(ana, "roll:apply", { logId, targetIds: [lia] })), /Sem permissão/);
+    assert.ok((await act(bia, "roll:apply", { logId, targetIds: [lia] })).ok);
   });
 
   it("com 0, sem cura ou de outro jogador, recusa sem rolar nem gastar", async () => {
@@ -192,9 +192,9 @@ describe("o que o jogador recebe", () => {
     const { g, ana, thorin, goblin } = await setup();
     await act(g, "combatant:setHidden", { id: goblin, hidden: true });
     const [logId] = idsOf(await act(g, "dice:roll", { expr: "1d2+3", kind: "heal", targetIds: [thorin, goblin] }));
-    await act(g, "roll:apply", { logId, targetId: goblin });
+    await act(g, "roll:apply", { logId, targetIds: [goblin] });
     const seen = stateWhere(ana, (s) => s.log.some((e) => e.id === logId && e.applied !== undefined));
-    await act(g, "roll:apply", { logId, targetId: thorin });
+    await act(g, "roll:apply", { logId, targetIds: [thorin] });
     const entry = (await seen).log.find((e) => e.id === logId)!;
     assert.deepEqual(entry.applied, [thorin]);
     assert.deepEqual(entry.targetIds, [thorin]);

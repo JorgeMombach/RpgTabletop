@@ -463,6 +463,107 @@ body {
 }
 
 /* Janela do log (outro monitor): cabeçalho fixo e o log rolando embaixo. */
+/* Telão (B-94): a mesa numa TV. O mapa não responde ao mouse; sem mexer nele, o ponteiro e os botões somem. */
+.big-screen {
+  position: fixed;
+  inset: 0;
+}
+
+.big-screen .battle-map {
+  pointer-events: none;
+}
+
+.big-screen.idle {
+  cursor: none;
+}
+
+/* Lido do outro lado da sala: a faixa e os avisos crescem. */
+.big-screen .init-track {
+  top: 16px;
+  transform: translateX(-50%) scale(1.6);
+  transform-origin: top center;
+}
+
+.big-screen .dice-overlay-result {
+  transform: translateX(-50%) scale(1.6);
+  transform-origin: bottom center;
+}
+
+.big-screen .pause-plaque {
+  transform: scale(1.8);
+}
+
+.big-screen-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 4vh 4vw;
+  background: rgb(10 8 14 / 0.62);
+}
+
+.big-screen-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+  max-width: min(100%, 1500px);
+  line-height: 1.4;
+}
+
+.big-screen-card-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2em;
+}
+
+.big-screen-card h1 {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.3em;
+  text-align: center;
+  color: var(--mantine-color-bronze-4);
+}
+
+.big-screen-card p {
+  margin: 0;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.big-screen-card img {
+  max-width: 100%;
+  max-height: 76vh;
+  object-fit: contain;
+}
+
+/* Com texto, a imagem fica ao lado dele: a TV é larga. */
+.big-screen-card img.with-text {
+  max-width: 55%;
+}
+
+.big-screen-controls {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 31;
+  transition: opacity 0.3s;
+}
+
+.big-screen.idle .big-screen-controls {
+  opacity: 0;
+}
+
+.big-screen-offline {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 31;
+}
+
 .log-window {
   height: 100dvh;
   display: flex;
@@ -980,8 +1081,9 @@ abbr.abbr {
   background: rgb(31 27 37 / 0.94) !important;
 }
 
-/* A placa deixa passar o clique para o mapa; o botão dela, não: *Cancelar* movia o grupo para trás dele (B-84). */
-.map-hint button {
+/* A placa deixa passar o clique para o mapa; os controles dela, não: *Cancelar* movia o grupo para trás dele (B-84). */
+.map-hint button,
+.map-hint .mantine-SegmentedControl-root {
   pointer-events: auto;
 }
 
@@ -993,6 +1095,96 @@ abbr.abbr {
 /* Dica do botão que acabou de ser clicado (`tipGuard.ts`): cobria o menu que ele abriu. */
 .tips-off .game-tip {
   visibility: hidden;
+}
+
+/* Marcadores na cena (B-91): o nome em cima do alfinete e o cartão no canto do mapa. */
+.marker-tip {
+  position: absolute;
+  z-index: 3;
+  translate: calc(-50% + var(--pan-x, 0px)) calc(-100% + var(--pan-y, 0px));
+  max-width: 260px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  pointer-events: none;
+}
+
+.marker-tip small {
+  display: block;
+  opacity: 0.75;
+}
+
+.marker-card {
+  position: absolute;
+  /* abaixo da barra de ferramentas e da trilha de iniciativa */
+  top: calc(64px + var(--track-h, 0px));
+  right: 12px;
+  z-index: 6;
+  width: 280px;
+  max-height: calc(100% - 76px - var(--track-h, 0px));
+  overflow-y: auto;
+}
+
+/* Editar uma zona com gatilho (B-93): tem mais campos que o marcador. */
+.marker-card.zone-card:not(.compact) {
+  width: 300px;
+}
+
+/*
+ * Quem entrou numa zona com gatilho (B-93): no alto, à esquerda, ao lado da barra de construção. Embaixo, os avisos
+ * rápidos cobririam os botões; à direita, abre o cartão de editar.
+ */
+.zone-alerts {
+  position: absolute;
+  top: calc(64px + var(--track-h, 0px));
+  left: 12px;
+  z-index: 7;
+  width: min(300px, calc(100% - 78px));
+  max-height: calc(100% - 76px - var(--track-h, 0px));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.battle-map:has(.build-dock) .zone-alerts {
+  left: 62px;
+}
+
+.zone-alerts.compact {
+  left: 8px;
+  width: calc(100% - 16px);
+  max-height: 60%;
+}
+
+.zone-alert {
+  flex: none;
+  border-color: #f0b84a !important;
+}
+
+.zone-alert-mark {
+  flex: none;
+  color: #f0b84a;
+}
+
+.zone-alert-note {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--mantine-color-dark-7);
+}
+
+/* Conferir um conjunto (B-89): só a lista rola; o nome e o botão de guardar ficam à vista. */
+.kit-rows {
+  max-height: min(320px, 40vh);
+  overflow-y: auto;
+}
+
+.marker-card.compact {
+  top: auto;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: auto;
+  max-height: 60%;
 }
 
 .map-hint.top {
@@ -2048,6 +2240,37 @@ button[data-disabled] > .ability-cell {
   color: var(--mantine-color-dark-2);
 }
 
+.turn-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: 6px;
+  background: #141218;
+  font-family: var(--mantine-font-family);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dark-0);
+}
+
+.turn-clock.hurry {
+  border-color: #b98a2c;
+  color: #f0c264;
+}
+
+.turn-clock.over {
+  border-color: #e2685d;
+  background: #8e2a22;
+  color: #fff;
+}
+
+.init-track-round .turn-clock {
+  margin-top: 8px;
+}
+
 .init-track-next {
   align-self: center;
   margin-left: 2px;
@@ -2844,6 +3067,36 @@ button[data-disabled] > .ability-cell {
   color: var(--mantine-color-bronze-4);
 }
 
+/* No grupo (B-86), meio acesa: só alguns têm a condição. */
+.token-menu-medal.some .disc {
+  outline: 2px dashed var(--mantine-color-bronze-4);
+  outline-offset: 0;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.6);
+}
+
+.token-menu-medal.some svg {
+  fill: var(--mantine-color-dark-1);
+}
+
+.token-menu-medal.some .disc::after {
+  content: "–";
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--mantine-color-bronze-4);
+  border-radius: 50%;
+  background: var(--mantine-color-dark-6);
+  font: 700 10px/12px sans-serif;
+  color: var(--mantine-color-bronze-4);
+  text-align: center;
+}
+
+.token-menu-medal.some .name {
+  color: var(--mantine-color-bronze-4);
+}
+
 .token-menu-medal:active .disc {
   transform: scale(0.94);
 }
@@ -3465,6 +3718,55 @@ button[data-disabled] > .ability-cell {
 }
 .journal-split.single .journal-row-main {
   padding: 10px 8px;
+}
+
+/* Catálogo de magias (B-90): usa as duas partes do diário, com linhas de uma altura só. */
+.spell-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+.spell-row:hover {
+  background: var(--mantine-color-dark-6);
+}
+.spell-row.active {
+  background: var(--mantine-color-dark-5);
+  color: var(--mantine-color-bronze-3);
+}
+.spell-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spell-row-school {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}
+.journal-split.single .spell-row {
+  padding: 11px 8px;
+}
+.spell-link {
+  font-size: var(--mantine-font-size-sm);
+  text-align: left;
+  text-decoration: underline dotted var(--mantine-color-dark-2);
+  text-underline-offset: 3px;
+}
+.spell-link:hover {
+  color: var(--mantine-color-bronze-3);
+}
+/* No fim da magia e sempre à vista, também num texto que rola. */
+.spell-add {
+  position: sticky;
+  bottom: 0;
+  padding-block: 8px;
+  background: var(--mantine-color-dark-6);
 }
 
 /* Amostra de material do Piso (docs/design/pisos.md): a escolhida ganha o contorno de bronze. */

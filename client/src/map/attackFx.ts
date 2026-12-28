@@ -229,6 +229,12 @@ function push(list: Particle[], particle: NewParticle) {
   list.push({ ...particle, age: 0, delay: particle.delay ?? 0 });
 }
 
+/**
+ * Sorteio de tom até `max`, em 5 degraus: cada cor tem a própria imagem guardada (`softSprite`), e um tom livre criava
+ * uma por labareda, sem nunca reaproveitar.
+ */
+const shade = (max: number) => (Math.floor(Math.random() * 5) / 4) * max;
+
 // --- Peças das partículas ---
 /** Mancha macia que cresce de `s0` a `s1`; `add`: brilha (soma luz); sem ele, cobre (fumaça, poeira). */
 function soft(list: Particle[], at: Point, color: Rgb, s0: number, s1: number, life: number, extra: Extra = {}) {
@@ -363,7 +369,7 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
       // Labaredas para todos os lados (mais para a frente do golpe), subindo enquanto somem.
       for (let i = 0; i < count(11); i++) {
         const a = i % 3 === 0 ? Math.random() * Math.PI * 2 : angle();
-        soft(list, at, mix(element.glow, element.core, Math.random() * 0.6), r * 0.4, r * (0.9 + Math.random() * 0.6) * scale, 0.55 + Math.random() * 0.3, {
+        soft(list, at, mix(element.glow, element.core, shade(0.6)), r * 0.4, r * (0.9 + Math.random() * 0.6) * scale, 0.55 + Math.random() * 0.3, {
           ...timing,
           vx: Math.cos(a) * r * 4.2 * scale,
           vy: Math.sin(a) * r * 4.2 * scale - r * 0.6,
@@ -441,7 +447,7 @@ function burst(list: Particle[], elementId: AttackElement, target: FxBody, dir: 
     case "cloud": {
       for (let i = 0; i < count(10); i++) {
         const a = Math.random() * Math.PI * 2;
-        soft(list, at, mix([74, 120, 52], element.core, Math.random() * 0.4), r * 0.4, r * (1 + Math.random() * 0.5) * scale, 1.1, {
+        soft(list, at, mix([74, 120, 52], element.core, shade(0.4)), r * 0.4, r * (1 + Math.random() * 0.5) * scale, 1.1, {
           ...timing,
           add: false,
           alpha: 0.42,
@@ -820,7 +826,7 @@ function trail(list: Particle[], particle: MissileParticle, at: Point) {
     const spot = { x: last.x + (at.x - last.x) * k + jitter(r * 0.12), y: last.y + (at.y - last.y) * k + jitter(r * 0.12) };
     switch (element.trail) {
       case "ember":
-        soft(list, spot, mix(element.glow, element.core, Math.random() * 0.5), r * 0.8, r * 0.14, 0.36, {
+        soft(list, spot, mix(element.glow, element.core, shade(0.5)), r * 0.8, r * 0.14, 0.36, {
           alpha: 0.85,
           vx: jitter(r * 0.6),
           vy: -r * 0.9,
@@ -838,7 +844,7 @@ function trail(list: Particle[], particle: MissileParticle, at: Point) {
         if (Math.random() < 0.2) drop(list, spot, Math.random() * 6.3, r * 0.8, element.core, r * 0.05, 0.45);
         break;
       case "cloud":
-        soft(list, spot, mix([74, 120, 52], element.core, Math.random() * 0.3), r * 0.3, r * 0.75, 0.6, { add: false, alpha: 0.3 });
+        soft(list, spot, mix([74, 120, 52], element.core, shade(0.3)), r * 0.3, r * 0.75, 0.6, { add: false, alpha: 0.3 });
         break;
       case "shadow":
         soft(list, spot, element.dark ?? element.glow, r * 0.5, r * 0.14, 0.45, { add: false, alpha: 0.5 });
@@ -928,15 +934,17 @@ interface DamageInput {
   to: FxBody;
   crit?: boolean;
   delay?: number;
+  /** Só o clarão no token, sem tremer nem o estouro do elemento (área cheia). */ brief?: boolean;
 }
 /** Dano rolado: o elemento estoura grande no alvo (e o alvo treme, menos na cura). */
-export function damage(list: Particle[], { element: elementId, from, to, crit = false, delay = 0 }: DamageInput) {
+export function damage(list: Particle[], { element: elementId, from, to, crit = false, delay = 0, brief = false }: DamageInput) {
   const element = ELEMENTS[elementId];
   const dir = from ? direction(from, to) : { x: 0, y: 0, length: 0 };
   if (element.impact !== "heal") {
-    pose(list, to.id, "shake", dir.x || dir.y ? dir : { x: 1, y: 0 }, to.r * (crit ? 0.22 : 0.16), 0.45, delay);
+    if (!brief) pose(list, to.id, "shake", dir.x || dir.y ? dir : { x: 1, y: 0 }, to.r * (crit ? 0.22 : 0.16), 0.45, delay);
     soft(list, to, element.physical ? [255, 120, 96] : element.glow, to.r * 0.8, to.r * 1.9, 0.3, { delay, alpha: 0.8 });
   }
+  if (brief) return;
   burst(list, elementId, to, dir, crit ? 1.7 : 1.25, delay);
   if (crit) critShine(list, to, delay + 0.04);
 }
@@ -1027,7 +1035,7 @@ function areaPiece(list: Particle[], element: ElementStyle, at: Point, cell: num
     spark(list, at, a, r * 5, [255, 236, 190], r * 0.08, 0.25, timing);
     return;
   }
-  soft(list, at, mix(element.glow, element.core, Math.random() * 0.4), r * 0.5, r * (1.3 + Math.random() * 0.5), 0.5 + Math.random() * 0.25, {
+  soft(list, at, mix(element.glow, element.core, shade(0.4)), r * 0.5, r * (1.3 + Math.random() * 0.5), 0.5 + Math.random() * 0.25, {
     ...timing,
     alpha: 0.75,
     vy: element.impact === "fire" ? -r * 1.5 : 0,

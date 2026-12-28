@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { LIMITS } from "@rpg/shared";
+import { isConcentration, LIMITS } from "@rpg/shared";
 import { currentGroup } from "../combat";
-import type { Combatant } from "@rpg/shared";
+import type { Combatant, Condition } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, requireInt, requireString } from "../validate";
 import { seenByPlayers } from "../view";
 import { calledIn, editable } from "./combatants";
 import { logSystem } from "./dice";
-import { endConcentration, isConcentration, tickCasterEffects } from "./effects";
+import { endConcentration, tickCasterEffects } from "./effects";
 import { warnStartOfTurn } from "./hazards";
 import { rechargeOnTurn } from "./sheet";
 import type { HandlerMap } from "./types";
@@ -57,34 +57,59 @@ function startTurnOf(store: Store, c: Combatant) {
   if (expired.some(isConcentration)) endConcentration(store, c.id);
 }
 
+export function conditionNameOf(raw: unknown): string {
+  const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.conditionName) : "";
+  return name || fail("Informe a condição.");
+}
+
+export function conditionRoundsOf(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return null;
+  return requireInt(raw, "Duração", LIMITS.conditionRounds.min, LIMITS.conditionRounds.max);
+}
+
+export function sameConditionName(first: string, second: string): boolean {
+  return first.toLocaleLowerCase("pt-BR") === second.toLocaleLowerCase("pt-BR");
+}
+
+/** Recusa se `combatant` não tem a condição e já está no limite. */
+export function requireConditionRoom(combatant: Combatant, name: string) {
+  const has = combatant.conditions.some((condition) => sameConditionName(condition.name, name));
+  if (!has && combatant.conditions.length >= LIMITS.conditions) fail("Limite de {n} condições por combatente.", { n: LIMITS.conditions });
+}
+
+/** Mesma condição de novo só atualiza a duração (ex.: reaplicar Atordoado). Devolve o id dela. */
+export function putCondition(combatant: Combatant, name: string, rounds: number | null): string {
+  requireConditionRoom(combatant, name);
+  const same = combatant.conditions.find((condition) => sameConditionName(condition.name, name));
+  if (same) {
+    same.rounds = rounds;
+    return same.id;
+  }
+  const condition = { id: randomUUID(), name, rounds };
+  combatant.conditions.push(condition);
+  return condition.id;
+}
+
+/** Tira as condições que passam no filtro. Perdeu a concentração: os efeitos de concentração dele somem junto (E19). */
+export function removeConditions(store: Store, combatant: Combatant, which: (condition: Condition) => boolean) {
+  const removed = combatant.conditions.filter(which);
+  if (removed.length === 0) return;
+  combatant.conditions = combatant.conditions.filter((condition) => !which(condition));
+  if (removed.some((condition) => isConcentration(condition.name))) endConcentration(store, combatant.id);
+}
+
 export const conditionHandlers: HandlerMap = {
   // Mestre em qualquer combatente; jogador só nos próprios aliados.
   "condition:add": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
-    const name = typeof payload.name === "string" ? payload.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.conditionName) : "";
-    if (!name) fail("Informe a condição.");
-    const { min, max } = LIMITS.conditionRounds;
-    const rounds = payload.rounds === undefined || payload.rounds === null ? null : requireInt(payload.rounds, "Duração", min, max);
-
-    // Mesma condição de novo só atualiza a duração (ex.: reaplicar Atordoado).
-    const same = c.conditions.find((k) => k.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"));
-    if (same) {
-      same.rounds = rounds;
-      return [same.id];
-    }
-    if (c.conditions.length >= LIMITS.conditions) fail("Limite de {n} condições por combatente.", { n: LIMITS.conditions });
-    const condition = { id: randomUUID(), name, rounds };
-    c.conditions.push(condition);
-    return [condition.id];
+    const name = conditionNameOf(payload.name);
+    return [putCondition(c, name, conditionRoundsOf(payload.rounds))];
   },
 
   "condition:remove": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
     const id = requireString(payload.conditionId, "Condição");
     if (!c.conditions.some((k) => k.id === id)) fail("Condição não encontrada.");
-    const removed = c.conditions.find((k) => k.id === id)!;
-    c.conditions = c.conditions.filter((k) => k.id !== id);
-    // Perdeu a concentração: os efeitos de concentração dele somem junto (E19).
-    if (isConcentration(removed.name)) endConcentration(store, c.id);
+    removeConditions(store, c, (condition) => condition.id === id);
   },
 };

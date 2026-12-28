@@ -1,5 +1,6 @@
 import { stopAtWall, TORCH_FEET, type CombatantView, type MapConfig, type MapTorch, type Segment, type SightVolumes } from "@rpg/shared";
 import { TORCH_CELLS, TORCH_MODELS, TORCH_RGB, torchColorIndex, torchFacing, torchOffset } from "../torchModels";
+import { isDragged } from "../dragFollow";
 import { tokenCenter } from "../Torch";
 import type { LightSource } from "./lightPass";
 import { HELD_TORCH_ABOVE, TOKEN_HEIGHT, TORCH_HEIGHT } from "./shadowCasters";
@@ -9,6 +10,8 @@ export interface Dragging {
   id: string | null;
   dx: number;
   dy: number;
+  /** Tokens que vão junto do arrastado (B-86). */
+  followers: readonly string[];
 }
 
 /**
@@ -24,7 +27,7 @@ export function lightSources(
   volumes: SightVolumes,
 ): LightSource[] {
   const reach = TORCH_FEET / grid.feetPerCell;
-  const shift = (id: string) => (dragging.id === id ? { x: dragging.dx / grid.cellPx, y: dragging.dy / grid.cellPx } : { x: 0, y: 0 });
+  const shift = (id: string) => (isDragged(dragging, id) ? { x: dragging.dx / grid.cellPx, y: dragging.dy / grid.cellPx } : { x: 0, y: 0 });
   const fixed = torches.map((torch): LightSource => {
     const offset = shift(torch.id);
     const cells = TORCH_CELLS[torch.style];

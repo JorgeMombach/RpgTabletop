@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import {
   ABILITIES,
   LIMITS,
+  combatantInEffect,
   groupName,
   isAttackElement,
   isAttackForm,
   type ActionPayloads,
   type Ability,
+  type Area,
   type AttackFx,
   type Combatant,
   type LogEntry,
@@ -14,12 +16,14 @@ import {
   type RollKind,
   type RollMode,
   type RollResult,
+  naturalD20,
   type LogPart,
 } from "@rpg/shared";
-import { byId, currentGroup } from "../combat";
+import { allCombatants, byId, currentGroup } from "../combat";
 import { roll } from "../dice";
+import { noteNatural } from "../moments";
 import type { ServerPlayer, Store } from "../store";
-import { fail, requireString, fillMessage, type ErrorParams } from "../validate";
+import { fail, requireString, fillMessage, validArea, type ErrorParams } from "../validate";
 import { seenByPlayers } from "../view";
 import { changeHp, editable, requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
@@ -121,6 +125,23 @@ export function logSystem(store: Store, template: string, params?: ErrorParams, 
 }
 
 /**
+ * Aviso particular (B-92): o mestre lê `template`, com o nome de quem recebeu em `{who}`; cada escolhido lê
+ * `templateForThem`, sem os outros nomes; o resto da mesa não recebe a linha (`view.ts`).
+ */
+export function logOnlyFor(store: Store, players: ServerPlayer[], template: string, templateForThem: string, params: ErrorParams = {}) {
+  const textParams = { ...params, who: players.map((player) => player.name).join(", ") };
+  pushLog(store, {
+    authorId: "system",
+    author: "Mesa",
+    text: fillMessage(template, textParams),
+    textKey: template,
+    textParams,
+    system: true,
+    onlyFor: { playerIds: players.map((player) => player.id), textKey: templateForThem },
+  });
+}
+
+/**
  * Personagem que o jogador está usando: o combatente dele que está na vez (pode ser um conjurado);
  * fora disso, o personagem dele. Dá o nome do log (E26), a cor dos dados (E22) e a do ping (B-61).
  */
@@ -183,12 +204,18 @@ function outOfTurn(store: Store, player: ServerPlayer, answers: boolean): LogPar
  * Alvos de um ataque ou dano (B-30), conferidos antes de rolar: combatentes da cena, sem repetir, até o limite;
  * a área precisa existir. Sem alvo, a rolagem fica como sempre (sem efeito no mapa, e o `fx` é ignorado).
  */
-function attackTargets(store: Store, payload: ActionPayloads["dice:roll"], kind: RollKind | undefined): Pick<LogEntry, "targetIds" | "targetEffectId" | "fx"> {
+function attackTargets(
+  store: Store,
+  payload: ActionPayloads["dice:roll"],
+  kind: RollKind | undefined,
+): Pick<LogEntry, "targetIds" | "targetEffectId" | "fx"> & { area?: Area } {
   const rawIds = payload?.targetIds;
   const rawEffect = payload?.targetEffectId;
   const hasIds = rawIds !== undefined && rawIds !== null && !(Array.isArray(rawIds) && rawIds.length === 0);
   const hasEffect = rawEffect !== undefined && rawEffect !== null;
-  if (!hasIds && !hasEffect) return {};
+  const rawArea = payload?.targetArea;
+  const area = kind === "damage" && rawArea !== undefined && rawArea !== null ? (validArea(rawArea) ?? fail("Área inválida.")) : undefined;
+  if (!hasIds && !hasEffect && !area) return {};
   if (!kind) fail("Alvo só em ataque, dano ou cura.");
   let targetIds: string[] | undefined;
   if (hasIds) {
@@ -212,7 +239,29 @@ function attackTargets(store: Store, payload: ActionPayloads["dice:roll"], kind:
     if (!isAttackElement(element) || !isAttackForm(form)) fail("Efeito do ataque inválido.");
     fx = { element, form };
   }
-  return { ...(targetIds && { targetIds }), ...(targetEffectId && { targetEffectId }), ...(fx && { fx }) };
+  return { ...(targetIds && { targetIds }), ...(targetEffectId && { targetEffectId }), ...(area && { area }), ...(fx && { fx }) };
+}
+
+/**
+ * Dano mirando uma área, fixada (B-87) ou só marcada (`marked`, B-97): a lista de alvos com todos os que estão dentro
+ * dela, aliados e escondidos também (o jogador só recebe os que vê, `view.ts`), depois dos que já estavam na mira. O app
+ * só lista quem está lá: quem não deve levar recebe *Nada* (ADR-06). `left` = quantos passaram de `LIMITS.areaTargets`
+ * e ficaram de fora.
+ */
+function withAreaTargets(
+  store: Store,
+  targets: Pick<LogEntry, "targetIds" | "targetEffectId">,
+  marked: Area | undefined,
+): { targetIds?: string[]; left: number } {
+  const { effects, map } = store.game.battle;
+  const aimed = targets.targetIds ?? [];
+  const fixed = effects.find((effect) => effect.id === targets.targetEffectId && effect.active);
+  const areas = [...(fixed ? [fixed] : []), ...(marked ? [{ area: marked }] : [])];
+  if (areas.length === 0) return { targetIds: targets.targetIds, left: 0 };
+  const inside = allCombatants(store).filter((combatant) => !aimed.includes(combatant.id) && areas.some((area) => combatantInEffect(area, combatant, map)));
+  const found = [...aimed, ...inside.map((combatant) => combatant.id)];
+  const targetIds = found.slice(0, LIMITS.areaTargets);
+  return { ...(targetIds.length > 0 && { targetIds }), left: found.length - targetIds.length };
 }
 
 /**
@@ -244,20 +293,35 @@ const rollHandlers: HandlerMap = {
     else entry.outcome = outcome;
   },
 
-  // B-67: soma a cura rolada na vida de um alvo da linha (e tira o dano, B-84). Só quem edita o alvo (dono ou mestre), uma vez por alvo;
-  // a vida trava no máximo (`changeHp`). Rolagem secreta: só o mestre, que é quem sabe o total.
+  // B-67: soma a cura rolada na vida dos alvos da linha (e tira o dano, B-84), inteiro, metade ou nada (B-87). Só quem
+  // edita o alvo (dono ou mestre), uma vez por alvo; a vida trava no máximo (`changeHp`). Rolagem secreta: só o mestre,
+  // que é quem sabe o total. A lista é conferida inteira antes de mexer em qualquer vida.
   "roll:apply": (store, player, payload) => {
     const logId = requireString(payload?.logId, "Log");
-    const targetId = requireString(payload?.targetId, "Combatente");
+    const share = payload?.share === undefined ? "full" : payload.share;
+    if (share !== "full" && share !== "half" && share !== "none") fail("Escolha inteiro, metade ou nada.");
+    const rawIds: unknown = payload?.targetIds;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) fail("Escolha pelo menos um alvo.");
+    if (rawIds.length > LIMITS.areaTargets) fail("No máximo {n} alvos.", { n: LIMITS.areaTargets });
+    const targetIds = rawIds.map((rawId: unknown) => requireString(rawId, "Combatente"));
+    if (new Set(targetIds).size !== targetIds.length) fail("Alvo repetido.");
     const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
     if ((entry.kind !== "heal" && entry.kind !== "damage") || !entry.roll) fail("Só dá para aplicar cura ou dano.");
+    if (entry.kind === "heal" && share !== "full") fail("Cura só se aplica inteira.");
     if (entry.secret && player.role !== "gm") fail("Rolagem secreta: só o mestre aplica.");
-    if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa rolagem.");
-    if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa rolagem.", { name: byId(store, targetId)?.name ?? "?" });
-    const target = editable(store, player, targetId);
+    const targets = targetIds.map((targetId) => {
+      if (!entry.targetIds?.includes(targetId)) fail("Esse combatente não foi alvo dessa rolagem.");
+      if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa rolagem.", { name: byId(store, targetId)?.name ?? "?" });
+      return editable(store, player, targetId);
+    });
     const total = Math.max(0, entry.roll.total);
-    changeHp(store, target, entry.kind === "damage" ? -total : total);
-    (entry.applied ??= []).push(targetId);
+    const amount = share === "none" ? 0 : share === "half" ? Math.floor(total / 2) : total;
+    for (const target of targets) {
+      // Sem nada para somar, a vida não é tocada: nem teste de Concentração, nem o que o `hp:undo` lembra.
+      if (amount > 0) changeHp(store, target, entry.kind === "damage" ? -amount : amount);
+      (entry.applied ??= []).push(target.id);
+      if (share !== "full") (entry.shares ??= {})[target.id] = share;
+    }
   },
 
   // Rolagem no servidor: um resultado único para todos (ADR-07).
@@ -293,7 +357,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   }
   const result = roll(payload?.expr, mode);
   // Alvos (B-30): conferidos junto com a expressão, antes de mexer em qualquer coisa.
-  const targets = attackTargets(store, payload, kind);
+  const { area: markedArea, ...targets } = attackTargets(store, payload, kind);
   // Só depois de validar a expressão: rolagem inválida não gasta o pedido do mestre.
   const context = outOfTurn(store, player, !kind && payload?.death !== true);
   const kindLabel = kind === "attack" ? "Ataque" : kind === "damage" ? (crit ? "Dano (crítico)" : "Dano") : kind === "heal" ? "Cura" : undefined;
@@ -311,21 +375,33 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   if (!gm) player.lastRollAt = now;
   // Jogador rolando às cegas (Passo 6): só o mestre vê o resultado (view.ts tira os dados de quem rolou).
   const blind = !gm && payload.secret === true;
+  // Só quem foi mirado um a um: estar na área não diz que o ataque de antes acertou.
   if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
-  return [
-    logRoll(store, player, result, {
-      hidden: gm && payload.hidden === true,
-      secret: blind || undefined,
-      ...(gm && by && payload.hidden !== true && !seenByPlayers(store, by) && { unseen: true }),
-      label,
-      as,
-      kind,
-      crit,
-      color,
-      ...(by && (targets.targetIds || targets.targetEffectId) && { byId: by.id }),
-      ...targets,
-    }),
-  ];
+  const { targetIds, left } = kind === "damage" ? withAreaTargets(store, targets, markedArea) : { targetIds: targets.targetIds, left: 0 };
+  const logId = logRoll(store, player, result, {
+    hidden: gm && payload.hidden === true,
+    secret: blind || undefined,
+    ...(gm && by && payload.hidden !== true && !seenByPlayers(store, by) && { unseen: true }),
+    label,
+    as,
+    kind,
+    crit,
+    color,
+    // Com área marcada, sempre: se dependesse de haver alguém dentro, a linha entregaria ao jogador um mob escondido nela.
+    ...(by && (targets.targetIds || targets.targetEffectId || markedArea) && { byId: by.id }),
+    ...targets,
+    targetIds,
+  });
+  const natural = naturalD20(result.terms);
+  const rolled = kind === "attack" ? "attack" : kind ? undefined : death ? "death" : check || context ? "check" : undefined;
+  const who = by?.name ?? (gm ? undefined : player.name);
+  if (who && rolled && (natural === 20 || natural === 1)) {
+    const unseen = blind || (gm && payload.hidden === true) || (by && !seenByPlayers(store, by));
+    noteNatural(store, { name: who, value: natural, roll: rolled, ...(what && { what }), ...(unseen && { secret: true as const }) });
+  }
+  // Só o mestre: a conta inclui quem os jogadores não veem.
+  if (left > 0) logSystem(store, "{n} na área ficaram fora dos alvos (limite de {max}).", { n: left, max: LIMITS.areaTargets }, true);
+  return [logId];
 }
 
 const chatHandlers: HandlerMap = {

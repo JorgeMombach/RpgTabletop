@@ -12,8 +12,9 @@ import { EmptyState } from "./EmptyState";
 import { Panel } from "./Panel";
 
 /** "gen:rain" / "file:Taverna.mp3" ↔ origem do som (valor dos seletores). */
-const keyOf = (s: SoundSource) => (s.kind === "file" ? `file:${s.name}` : `gen:${s.id}`);
-function sourceOf(key: string): SoundSource {
+export const soundName = (source: SoundSource) => (source.kind === "file" ? source.name : soundLabel(source.id));
+export const soundKey = (s: SoundSource) => (s.kind === "file" ? `file:${s.name}` : `gen:${s.id}`);
+export function soundOfKey(key: string): SoundSource {
   return key.startsWith("file:") ? { kind: "file", name: key.slice(5) } : ({ kind: "gen", id: key.slice(4) } as SoundSource);
 }
 
@@ -21,6 +22,12 @@ function options(gen: Record<string, string>, files: string[]) {
   const groups = [{ group: tr("sound.generated"), items: Object.keys(gen).map((id) => ({ value: `gen:${id}`, label: soundLabel(id as GenAmbientId) })) }];
   if (files.length > 0) groups.push({ group: tr("sound.yourFolder"), items: files.map((f) => ({ value: `file:${f}`, label: f })) });
   return groups;
+}
+
+/** Os efeitos sonoros para escolher; `current` entra na lista mesmo que o arquivo tenha saído da pasta. */
+export function sfxOptions(files: string[], current?: SoundSource) {
+  const missing = current?.kind === "file" && !files.includes(current.name) ? [current.name] : [];
+  return options(GEN_SOUNDS.sfx, [...missing, ...files]);
 }
 
 /** Volume de um canal para a mesa: o servidor recebe só quando solta o controle. */
@@ -47,14 +54,14 @@ function VolumeSlider({ channel, value }: { channel: SoundChannel | "sfx"; value
 function LoopChannel({ state, channel, label }: { state: ClientState; channel: SoundChannel; label: string }) {
   const t = useT();
   const track = state.sound[channel];
-  const [choice, setChoice] = useState<string | null>(track ? keyOf(track.source) : null);
+  const [choice, setChoice] = useState<string | null>(track ? soundKey(track.source) : null);
   // Começou a tocar outra coisa (pelo painel Clima, por exemplo): o seletor mostra o que está tocando.
-  const playingKey = track ? keyOf(track.source) : null;
+  const playingKey = track ? soundKey(track.source) : null;
   useEffect(() => {
     if (playingKey) setChoice(playingKey);
   }, [playingKey, track?.startedAt]);
   const files = state.soundLibrary ?? [];
-  const now = track ? (track.source.kind === "file" ? track.source.name : soundLabel(track.source.id)) : null;
+  const now = track ? soundName(track.source) : null;
 
   return (
     <Stack gap={6}>
@@ -84,7 +91,7 @@ function LoopChannel({ state, channel, label }: { state: ClientState; channel: S
             size="lg"
             disabled={!choice}
             aria-label={t("sound.playOf", { channel: label })}
-            onClick={() => choice && act("sound:play", { channel, source: sourceOf(choice) })}
+            onClick={() => choice && act("sound:play", { channel, source: soundOfKey(choice) })}
           >
             <IconPlayerPlay size={16} />
           </ActionIcon>
@@ -107,12 +114,13 @@ function LoopChannel({ state, channel, label }: { state: ClientState; channel: S
 }
 
 /** Toca um efeito sonoro para a mesa (painel Som e busca Ctrl+K). */
-export async function fireSfx(source: SoundSource) {
+export async function fireSfx(source: SoundSource): Promise<boolean> {
   const res = await socket
     .timeout(5000)
     .emitWithAck("sound:sfx", source)
     .catch(() => ({ ok: false as const, error: tr("common.noServer") }));
   if (!res.ok) toast({ kind: "error", text: localizeError(res) });
+  return res.ok;
 }
 
 async function upload(files: File[]) {

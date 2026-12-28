@@ -14,6 +14,8 @@ const UNSAVED_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
   "handout:show",
   "handout:close",
   "pause:set",
+  "zone:show",
+  "zone:dismiss",
 ]);
 
 /** Recusa para o cliente: a mensagem e, se tiver parâmetros, o modelo para ele traduzir. */

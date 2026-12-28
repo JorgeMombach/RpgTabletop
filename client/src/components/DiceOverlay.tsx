@@ -1,10 +1,10 @@
 import { Paper, Portal, Stack, Text } from "@mantine/core";
-import type { LogEntry } from "@rpg/shared";
+import { naturalD20, type LogEntry } from "@rpg/shared";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { diceBox, fitBox, notationsFor, paintBox, setDiceVolume } from "../dice3d";
 import { rollerName } from "../format";
 import { useApp, useVolume } from "../store";
-import { naturalD20, natTone } from "./RollLog";
+import { natTone } from "./RollLog";
 import { useT, logLabel } from "../i18n";
 
 /** Tempo do resultado na tela depois que os dados param. */

@@ -15,6 +15,7 @@ import { receiveJournal } from "./journal";
 import { offerJournalDraft } from "./components/JournalWindow";
 import { restoreSavedAt } from "./sessionFile";
 import { offerPhotos } from "./photo/photographer";
+import { IS_BIG_SCREEN, keepScreenToken, screenToken, useBigScreen } from "./bigscreen/bigScreenMode";
 
 const TOKEN_KEY = "rpg.sessionToken";
 const NAME_KEY = "rpg.name";
@@ -58,6 +59,7 @@ function gmKey(): string | undefined {
 
 /** Token desta pessoa na sessão: também libera os arquivos da pasta de sons (E25). */
 export function sessionToken(): string {
+  if (IS_BIG_SCREEN) return screenToken();
   return read(TOKEN_KEY) ?? "";
 }
 
@@ -99,8 +101,26 @@ export async function join(name: string) {
   }
 }
 
+/** Entra como telão (B-94). Nunca com o nome, o token ou a chave guardados: neste navegador pode estar o mestre. */
+export async function joinBigScreen() {
+  try {
+    const joined = await socket.timeout(5000).emitWithAck("screen:join", { screenToken: screenToken() || undefined });
+    if (joined.ok) keepScreenToken(joined.screenToken);
+    useBigScreen.setState({ problem: joined.ok ? null : { kind: "refused", failure: joined } });
+  } catch {
+    // Sem resposta: a conexão caiu, e a volta dela tenta de novo.
+  }
+}
+
+socket.on("screen:moved", () => useBigScreen.setState({ problem: { kind: "moved" } }));
+
 socket.on("connect", async () => {
   useApp.setState({ connected: true });
+  if (IS_BIG_SCREEN) {
+    // Quem perdeu o lugar para outra janela não o toma de volta sozinho: as duas ficariam brigando.
+    if (useBigScreen.getState().problem?.kind !== "moved") void joinBigScreen();
+    return;
+  }
   const { role } = await socket.emitWithAck("session:probe", { gmKey: gmKey() });
   useApp.setState({ probedRole: role });
 
@@ -150,8 +170,8 @@ socket.on("state:full", (incoming) => {
   const { map } = state.battle;
   if (map.hasImage && useApp.getState().mapImage.version !== map.imageVersion) askMapImage(map.imageVersion);
   // Avisos da mesa (ex.: condição que acabou) viram toast, mas só os novos: ao entrar, o log antigo não se repete.
-  // Na janela do log, não: a janela principal já avisa.
-  if (IS_LOG_WINDOW) return;
+  // Na janela do log, não: a janela principal já avisa. No telão também não: é a mesa olhando.
+  if (IS_LOG_WINDOW || IS_BIG_SCREEN) return;
   if (!previous) {
     restoreSelection(state);
     restoreSavedAt(state);
@@ -198,7 +218,7 @@ socket.on("state:full", (incoming) => {
   }
 });
 
-if (!IS_LOG_WINDOW) keepSelection();
+if (!IS_LOG_WINDOW && !IS_BIG_SCREEN) keepSelection();
 
 socket.on("toast", (t) => toast(t));
 

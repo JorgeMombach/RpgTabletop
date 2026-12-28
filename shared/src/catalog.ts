@@ -1,6 +1,6 @@
 // Catálogo de monstros (Passo 12, docs/design/catalogo-srd.md): coleções embutidas no app (a primeira é o SRD 5.1).
 // O mestre copia um monstro para o bestiário dele; o catálogo nunca muda.
-import type { Abilities, MobTemplate, Size } from "./types";
+import type { Abilities, Ability, AttackElement, MobTemplate, Size, Spell, SpellArea } from "./types";
 
 export type CatalogLang = "pt-BR" | "en" | "es";
 /** Texto nas três línguas do app. */
@@ -106,3 +106,56 @@ export interface CatalogDetailsLang {
 }
 
 export type CatalogDetails = Record<CatalogLang, CatalogDetailsLang>;
+
+export const SPELL_SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"] as const;
+export type SpellSchool = (typeof SPELL_SCHOOLS)[number];
+
+export const SPELL_CLASSES = ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"] as const;
+export type SpellClass = (typeof SPELL_CLASSES)[number];
+
+/** Magia do catálogo na lista (B-90, docs/design/catalogo-magias.md): o que serve para buscar e para copiar. */
+export interface SpellEntry {
+  /** Origem estável ("srd:fireball"): vira a `source` da magia na ficha. */
+  id: string;
+  name: Tr;
+  /** 0 = truque. */
+  level: number;
+  school: SpellSchool;
+  classes: SpellClass[];
+  concentration?: true;
+  ritual?: true;
+  /** Pede jogada de ataque com magia: a janela oferece o campo *Acerto*. */
+  attack?: true;
+  /** Dano ou cura no menor círculo. */
+  damage?: string;
+  element?: AttackElement;
+  area?: SpellArea;
+}
+
+/** O que se lê ao abrir uma magia. */
+export interface SpellDetails {
+  casting: Tr;
+  range: Tr;
+  duration: Tr;
+  /** "V, S, M". */
+  components: string;
+  /** Teste de resistência que ela pede. */
+  save?: Ability;
+  material?: Tr;
+  text: Tr;
+  /** Em círculos ou níveis superiores. */
+  higher?: Tr;
+}
+
+/** A magia do catálogo como magia da ficha (sem id). É uma cópia: mudar a ficha não mexe no catálogo, nem o contrário. */
+export function spellFromEntry(entry: SpellEntry, lang: CatalogLang): Omit<Spell, "id"> {
+  return {
+    name: entry.name[lang],
+    level: entry.level,
+    source: entry.id,
+    ...(entry.damage && { damage: entry.damage }),
+    ...(entry.element && { element: entry.element }),
+    ...(entry.concentration && { concentration: true }),
+    ...(entry.area && { area: { ...entry.area } }),
+  };
+}

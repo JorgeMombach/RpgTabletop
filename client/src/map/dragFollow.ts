@@ -1,15 +1,26 @@
 import { create } from "zustand";
+import { NO_FOLLOWERS } from "./groupDrag";
 
 /**
  * Token sendo arrastado e quanto já andou (pixels do mapa): o que segue o token (efeito fixo, aura) anda
  * junto durante o arraste, não só quando ele é solto. Store à parte para só quem segue redesenhar.
  */
-export const useTokenDrag = create<{ id: string | null; dx: number; dy: number }>(() => ({ id: null, dx: 0, dy: 0 }));
+export const useTokenDrag = create<{ id: string | null; dx: number; dy: number; followers: readonly string[] }>(() => ({
+  id: null,
+  dx: 0,
+  dy: 0,
+  followers: NO_FOLLOWERS,
+}));
+
+/** `id` é o token na mão ou um dos que vão com ele (B-86). */
+export function isDragged(drag: { id: string | null; followers: readonly string[] }, id: string): boolean {
+  return drag.id === id || (drag.followers.length > 0 && drag.followers.includes(id));
+}
 
 /** Deslocamento do arraste para quem segue `id` (zero se não for ele). */
 export function useDragOffset(id: string | undefined): { dx: number; dy: number } {
-  const dx = useTokenDrag((s) => (id && s.id === id ? s.dx : 0));
-  const dy = useTokenDrag((s) => (id && s.id === id ? s.dy : 0));
+  const dx = useTokenDrag((s) => (id && isDragged(s, id) ? s.dx : 0));
+  const dy = useTokenDrag((s) => (id && isDragged(s, id) ? s.dy : 0));
   return { dx, dy };
 }
 
@@ -28,5 +39,5 @@ export function useEffectOffset(effectId: string, followId: string | undefined):
 }
 
 export function endTokenDrag(id: string) {
-  if (useTokenDrag.getState().id === id) useTokenDrag.setState({ id: null, dx: 0, dy: 0 });
+  if (useTokenDrag.getState().id === id) useTokenDrag.setState({ id: null, dx: 0, dy: 0, followers: NO_FOLLOWERS });
 }

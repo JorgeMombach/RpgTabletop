@@ -39,6 +39,7 @@ export const PANEL_HOMES: Record<string, readonly PanelHome[]> = {
   ],
   players: [{ mode: "play", tab: "scene" }],
   scenes: [{ mode: "prepare", tab: "maps" }],
+  kits: [{ mode: "prepare", tab: "maps" }],
   map: [{ mode: "prepare", tab: "maps" }],
   bestiary: [{ mode: "prepare", tab: "bestiary" }],
   journal: [{ mode: "prepare", tab: "table" }],

@@ -1,13 +1,14 @@
 // Diário da campanha (Passo 14, docs/design/diario.md): o mestre cria, edita, libera e apaga entradas.
 import { randomUUID } from "node:crypto";
 import { JOURNAL_TAGS, LIMITS, type JournalEntry, type JournalTag } from "@rpg/shared";
+import { dropMomentsUpTo } from "../moments";
 import type { Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 
 /** Uma linha: espaços repetidos viram um. */
-const line = (raw: unknown, max: number) =>
+export const line = (raw: unknown, max: number) =>
   typeof raw === "string"
     ? raw
         .replace(/\s+/g, " ")
@@ -15,7 +16,7 @@ const line = (raw: unknown, max: number) =>
         .slice(0, max + 1)
     : "";
 /** Texto corrido: mantém as quebras de linha (no formato \n), tira o espaço das pontas. */
-const block = (raw: unknown, max: number) =>
+export const block = (raw: unknown, max: number) =>
   typeof raw === "string"
     ? raw
         .replace(/\r\n?/g, "\n")
@@ -74,6 +75,7 @@ export const journalHandlers: HandlerMap = {
     const entry: JournalEntry = { id: randomUUID(), ...parsed, updatedAt: 0 };
     store.game.journal.push(entry);
     touch(store, entry);
+    if (typeof payload.recapUpTo === "string") dropMomentsUpTo(store, payload.recapUpTo);
     return [entry.id];
   },
 

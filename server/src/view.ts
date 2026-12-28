@@ -24,6 +24,7 @@ import {
   type MapChest,
   type MapProp,
   type MapTorch,
+  type SceneMarker,
   type Wall,
   type WorldEntry,
   type WorldLabel,
@@ -32,9 +33,13 @@ import {
   type WorldPlace,
   isWorldPicture,
 } from "@rpg/shared";
+import { kitSummary } from "./actions/kits";
 import { toPublic, type ServerPlayer, type Store } from "./store";
 import { disguiseSecretDoors } from "./secretDoors";
 import { currentSight } from "./sight";
+import { fillMessage } from "./validate";
+import { turnClockView } from "./turnClock";
+import { openZoneAlerts, zoneView } from "./zones";
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
 function withoutSheet<T extends Combatant | CombatantView>({ spells: _s, resources: _r, attacks: _a, inventory: _i, coins: _c, rolls: _o, ...rest }: T) {
@@ -141,6 +146,7 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
       return anyEver(pts);
     },
     torch: (t: MapTorch) => anyEver([geometry.cellAt({ x: t.col, y: t.row })]),
+    marker: (m: SceneMarker) => anyEver([geometry.cellAt({ x: m.col, y: m.row })]),
     chest: (c: MapChest) => anyEver([{ col: c.col, row: c.row }]),
     prop: (p: MapProp) => anyEver(cellsAroundPointIn({ x: p.col, y: p.row }, kind)),
     // Parede: aparece se alguma casa encostada nela (em qualquer canto do caminho) estiver revelada.
@@ -172,6 +178,12 @@ function inSight(fog: FogState, sight: Record<string, number[]>, kind: GridKind 
       return anyEver(pts);
     },
   };
+}
+
+/** Marcador liberado, montado de novo para o jogador (campo novo não vaza): sem a nota e, com a entrada do diário fechada, sem a ligação. */
+function markerFor(store: Store, { id, col, row, icon, name, text, journalId }: SceneMarker): SceneMarker {
+  const released = store.game.journal.some((entry) => entry.id === journalId && entry.shared);
+  return { id, col, row, icon, name, text, shared: true, ...(released && { journalId }) };
 }
 
 /** Baús que cada um recebe: o jogador não recebe o invisível nem o coberto; o conteúdo, só depois da primeira abertura. */
@@ -259,6 +271,11 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       walls: gm ? game.battle.walls : disguiseSecretDoors(game.battle.walls).filter(sight.wall),
       // Tocha na parte coberta nem chega: nem o desenho nem a luz entregam o lugar.
       torches: gm ? game.battle.torches : game.battle.torches.filter(sight.torch),
+      // Marcador secreto ou coberto nem chega; o liberado vai sem a nota do mestre.
+      markers: gm ? game.battle.markers : game.battle.markers.filter((m) => m.shared && sight.marker(m)).map((m) => markerFor(store, m)),
+      // Zona com gatilho (B-93) é segredo sempre: nem a zona nem o cartão de quem entrou.
+      zones: gm ? game.battle.zones.map(zoneView) : [],
+      zoneAlerts: gm ? openZoneAlerts(store) : [],
       // Baú invisível ou coberto nem chega; o conteúdo só depois da primeira abertura (surpresa).
       chests,
       // Objeto do cenário coberto pela névoa nem chega.
@@ -278,6 +295,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
         store.lootCount && seesChest(store.lootCount.chestId)
           ? { chestId: store.lootCount.chestId, remainingMs: Math.max(0, store.lootCount.endsAt - Date.now()), wants: store.lootCount.wants }
           : null,
+      turnClock: turnClockView(store.turnClock),
       lootResults: store.lootResults && seesChest(store.lootResults.chestId) ? store.lootResults : null,
       weather: game.battle.weather,
       fog,
@@ -287,12 +305,16 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       ? game.log
       : game.log
           .filter((e) => visibleEntry(e, player.id))
+          .map(asChosen)
           .map((e) => seenTargets(withoutUnseen(seenTurn(e.secret && e.roll ? blindEntry(e) : e)), seen, seenEffects)),
     sceneId: game.sceneId,
     rules: game.rules,
     lootSeconds: game.lootSeconds,
+    turnSeconds: game.turnSeconds,
     // Tabelas aleatórias (Passo 13): só o mestre (o conteúdo é surpresa).
     tables: gm ? game.tables : [],
+    screens: gm ? store.screens.size : 0,
+    kits: gm ? game.kits.map(kitSummary) : [],
     clock: game.clock,
     // Cenas preparadas são do mestre: os jogadores só veem a que está no mapa.
     scenes: gm
@@ -301,7 +323,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
           return { id: s.id, name: s.name, hasImage: content.map.image !== null, mobs: content.mobs.length };
         })
       : undefined,
-    worlds: worldsFor(store, gm),
+    // O telão não abre o mapa do mundo.
+    worlds: store.screens.has(player.id) ? [] : worldsFor(store, gm),
     sound: store.sound,
     pause: store.pause,
     unsaved: gm && store.revision !== store.savedRevision,
@@ -333,21 +356,31 @@ function withSeenCaster<T extends EffectState>(effect: T, seen: Set<string>): T 
  * sussurro entre jogadores, e nem passa por aqui).
  */
 function visibleEntry(e: LogEntry, playerId: string): boolean {
+  if (e.onlyFor) return e.onlyFor.playerIds.includes(playerId);
   if (e.whisper) return e.authorId === playerId || e.whisper.to === playerId;
   if (e.hidden || e.secret) return e.authorId === playerId;
   return true;
 }
 
+/** Aviso particular (B-92) como o escolhido lê: o modelo dele, sem dizer quem mais recebeu. */
+function asChosen(e: LogEntry): LogEntry {
+  if (!e.onlyFor) return e;
+  const { onlyFor, textParams, ...rest } = e;
+  const { who: _who, ...ownParams } = textParams ?? {};
+  return { ...rest, textKey: onlyFor.textKey, textParams: ownParams, text: fillMessage(onlyFor.textKey, ownParams) };
+}
+
 /**
  * Ataque com alvo (B-30) para um jogador: tira o atacante, os alvos e a área que ele não recebe (névoa, mob
  * escondido). Sem nenhum dos dois lados, o efeito some junto. A linha do log em si continua. Na cura (B-67), quem já
- * recebeu (`applied`) passa pelo mesmo filtro dos alvos.
+ * recebeu (`applied` e `shares`) passa pelo mesmo filtro dos alvos.
  */
 function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): LogEntry {
   if (!e.byId && !e.targetIds && !e.targetEffectId) return e;
-  const { byId, targetIds, targetEffectId, fx, applied, ...rest } = e;
+  const { byId, targetIds, targetEffectId, fx, applied, shares, ...rest } = e;
   const keptIds = targetIds?.filter((id) => seen.has(id));
   const keptApplied = applied?.filter((id) => seen.has(id));
+  const keptShares = shares && Object.entries(shares).filter(([id]) => seen.has(id));
   const keptBy = byId && seen.has(byId) ? byId : undefined;
   const keptEffect = targetEffectId && seenEffects.has(targetEffectId) ? targetEffectId : undefined;
   const anyTarget = (keptIds?.length ?? 0) > 0 || keptEffect !== undefined;
@@ -356,6 +389,7 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
     ...(keptBy && { byId: keptBy }),
     ...(keptIds?.length && { targetIds: keptIds }),
     ...(keptApplied?.length && { applied: keptApplied }),
+    ...(keptShares?.length && { shares: Object.fromEntries(keptShares) }),
     ...(keptEffect && { targetEffectId: keptEffect }),
     ...(fx && (keptBy || anyTarget) && { fx }),
   };

@@ -30,11 +30,13 @@ import { AboutLink, AboutModal } from "./About";
 import { MobileShell } from "./MobileShell";
 import { PlayersPanel } from "./PlayersPanel";
 import { SoundSync } from "./SoundSync";
+import { TurnClockChime } from "./TurnClock";
 import { SettingsButton } from "./Settings";
 import { TourButton, TourLayer, TourOffer } from "../tour/TourLayer";
 import { JoinFightBanner } from "./JoinFightBanner";
 import { SelectedPanel } from "./SelectedPanel";
 import { SheetModal } from "./SheetModal";
+import { SpellCatalogWindow } from "./SpellCatalogWindow";
 import { clockTime } from "./ClockPanel";
 
 /** "Round 2 · vez de Thorin", visível para todos na barra do topo. */
@@ -72,8 +74,8 @@ export function TurnStatus({ state }: { state: ClientState }) {
  * Também não redesenham quando só muda o que não mostram (B-38): o log (cada chat e cada rolagem; o do painel Dados
  * assina o próprio) e, na coluna da direita e na ficha, a hora e o clima (girar o relógio, o vento).
  */
-const IGNORING_LOG = panelPropsIgnoring({ state: ["log"] });
-const IGNORING_LOG_AND_SKY = panelPropsIgnoring({ state: ["log", "clock"], battle: ["weather"] });
+const IGNORING_LOG = panelPropsIgnoring({ state: ["log"], battle: ["turnClock"] });
+const IGNORING_LOG_AND_SKY = panelPropsIgnoring({ state: ["log", "clock"], battle: ["weather", "turnClock"] });
 
 export const Memo = {
   GmTabs: memo(GmTabs, IGNORING_LOG),
@@ -97,7 +99,8 @@ function sameSettings(before: { state: ClientState; size?: "md" | "lg" }, after:
     a.self.role === b.self.role &&
     a.rules === b.rules &&
     a.battle.rolls.outside === b.battle.rolls.outside &&
-    a.lootSeconds === b.lootSeconds
+    a.lootSeconds === b.lootSeconds &&
+    a.turnSeconds === b.turnSeconds
   );
 }
 
@@ -116,6 +119,7 @@ const Chrome = {
   SettingsButton: memo(SettingsButton, sameSettings),
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
+  SpellCatalogWindow: memo(SpellCatalogWindow),
   WorldMapWindow: memo(WorldMapWindow),
   // B-70: estes também redesenhavam a cada envio sem precisar (~5–8 ms por mensagem no build, numa cena pesada).
   GmModeSwitch: memo(GmModeSwitch),
@@ -281,11 +285,13 @@ function DesktopShell({ state }: { state: ClientState }) {
       <Chrome.PaletteShortcut />
       {logDetached && <FloatingLog />}
       <SoundSync sound={state.sound} />
+      <TurnClockChime />
       <AboutModal opened={about} onClose={closeAbout} />
       <Chrome.HandoutModal />
       <Chrome.JournalWindow />
       <Chrome.WorldMapWindow />
       <Memo.SheetModal state={state} />
+      <Chrome.SpellCatalogWindow />
       <Chrome.SheetImportModal gm={gm} />
     </div>
   );

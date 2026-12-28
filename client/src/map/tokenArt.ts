@@ -607,12 +607,42 @@ const CACHE_MAX = 240;
 /** Fonte das iniciais carregada? Antes disso a imagem não é guardada (sairia com a fonte de reserva). */
 const fontReady = () => document.fonts?.check("700 16px Cinzel") ?? true;
 
+/** Degrau de resolução (2^¼) para `pxPerUnit`: o zoom contínuo não refaz a imagem a cada passo. */
+const resolutionStep = (pxPerUnit: number) => Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, pxPerUnit)) * 4) / 4);
+
+/** A imagem guardada em `key`. Mais usada por último: fica no fim (a mais antiga sai primeiro). */
+function cachedArt(key: string): TokenArt | undefined {
+  const art = cache.get(key);
+  if (art) {
+    cache.delete(key);
+    cache.set(key, art);
+  }
+  return art;
+}
+
+function keepArt(key: string, art: TokenArt) {
+  cache.set(key, art);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
+}
+
+/** Imagem vazia que cobre `extent` para cada lado, com o contexto no centro e em unidades do mapa. */
+function blankArt(extent: number, step: number): { art: TokenArt; ctx: CanvasRenderingContext2D } {
+  const side = Math.max(8, Math.min(1024, Math.ceil(extent * 2 * step)));
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = side;
+  const ctx = canvas.getContext("2d")!;
+  const k = side / (extent * 2);
+  ctx.translate(side / 2, side / 2);
+  ctx.scale(k, k);
+  return { art: { canvas, extent }, ctx };
+}
+
 /**
  * Token pronto (moldura + retrato) para desenhar com `drawImage`, na resolução de `pxPerUnit` pixels de
- * tela por unidade do mapa. A resolução anda em degraus (2^¼): zoom contínuo não refaz a imagem a cada passo.
+ * tela por unidade do mapa, em degraus.
  */
 export function tokenArt(spec: TokenArtSpec, pxPerUnit: number): TokenArt {
-  const step = Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, pxPerUnit)) * 4) / 4);
+  const step = resolutionStep(pxPerUnit);
   let avatarId = 0;
   if (spec.avatar) {
     avatarId = avatarIds.get(spec.avatar) ?? 0;
@@ -621,28 +651,12 @@ export function tokenArt(spec: TokenArtSpec, pxPerUnit: number): TokenArt {
   const key = [spec.kind, spec.boss ? 1 : 0, spec.color, avatarId, spec.initials, spec.down ? 1 : 0, spec.r.toFixed(2), step, spec.groundShadow ? 1 : 0].join(
     "|",
   );
-  const hit = cache.get(key);
-  if (hit) {
-    // Mais usado por último: fica no fim (o mais antigo sai primeiro).
-    cache.delete(key);
-    cache.set(key, hit);
-    return hit;
-  }
-  const extent = spec.r * (spec.boss ? EXTENT.boss : EXTENT.normal);
-  const side = Math.max(8, Math.min(1024, Math.ceil(extent * 2 * step)));
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = side;
-  const ctx = canvas.getContext("2d")!;
-  const k = side / (extent * 2);
-  ctx.translate(side / 2, side / 2);
-  ctx.scale(k, k);
+  const hit = cachedArt(key);
+  if (hit) return hit;
+  const { art, ctx } = blankArt(spec.r * (spec.boss ? EXTENT.boss : EXTENT.normal), step);
   if (spec.boss) drawBoss(ctx, spec.r, spec);
   else drawForged(ctx, spec.kind, spec.r, spec, spec.groundShadow);
-  const art = { canvas, extent };
-  if (fontReady() || spec.avatar) {
-    cache.set(key, art);
-    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
-  }
+  if (fontReady() || spec.avatar) keepArt(key, art);
   return art;
 }
 
@@ -702,6 +716,30 @@ export function drawSelection(ctx: CanvasRenderingContext2D, kind: FrameKind, bo
   ctx.shadowBlur = 3;
   ctx.stroke(tokenOutline(kind, boss, R * 1.13));
   ctx.restore();
+}
+
+/**
+ * Contorno de quem está no grupo sem ser o principal (B-86): o mesmo tracejado, mais fino e parado. O principal se
+ * distingue por correr e mostrar o nome. Imagem pronta, como o token: 30 tracejados riscados a cada quadro derrubavam o
+ * arraste para 30 quadros por segundo no notebook.
+ */
+export function groupRingArt(kind: FrameKind, boss: boolean, R: number, pxPerUnit: number): TokenArt {
+  const step = resolutionStep(pxPerUnit);
+  const key = ["contorno do grupo", kind, boss ? 1 : 0, R.toFixed(2), step].join("|");
+  const hit = cachedArt(key);
+  if (hit) return hit;
+  // Folga para a ponta do hexágono e a moldura do chefe.
+  const { art, ctx } = blankArt(R * 1.7, step);
+  const outline = tokenOutline(kind, boss, R * 1.13);
+  ctx.strokeStyle = "rgba(0,0,0,.55)";
+  ctx.lineWidth = R * 0.085;
+  ctx.stroke(outline);
+  ctx.strokeStyle = "rgba(236,228,212,.85)";
+  ctx.lineWidth = R * 0.04;
+  ctx.setLineDash([R * 0.18, R * 0.12]);
+  ctx.stroke(outline);
+  keepArt(key, art);
+  return art;
 }
 
 // ---------- placas de nome (L3) ----------

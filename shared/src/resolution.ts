@@ -32,9 +32,21 @@ export class ResolutionGovernor {
   private upWait = UP_WAIT_MS;
   private raisedAt: number | null = null;
 
-  /** `ceiling`: o degrau mais alto deste aparelho (`autoCeiling`); começa nele e nunca passa. */
-  constructor(private readonly ceiling = 0) {
-    this.level = ceiling;
+  /**
+   * `ceiling`: o degrau mais alto deste aparelho (`autoCeiling`); nunca passa dele. `steps`: quantos degraus há.
+   * `start`: onde começa (o mais alto, se não disser).
+   */
+  constructor(
+    private readonly ceiling = 0,
+    private readonly steps: number = RESOLUTION_STEPS.length,
+    start = ceiling,
+  ) {
+    this.level = start;
+  }
+
+  /** O degrau de agora (0 = o melhor). */
+  get step(): number {
+    return this.level;
   }
 
   /** Fração dos pixels da tela (em cada lado) com que o chão desenha agora. */
@@ -58,7 +70,7 @@ export class ResolutionGovernor {
     if (this.total < DECIDE_MS) return false;
     const missed = this.frames.filter((duration) => duration > MISSED_FRAME_MS).length / this.frames.length;
     if (missed > DOWN_SHARE) {
-      if (this.level >= RESOLUTION_STEPS.length - 1) return false;
+      if (this.level >= this.steps - 1) return false;
       // subiu há pouco e já não aguentou: a próxima subida espera mais
       if (this.raisedAt !== null && now - this.raisedAt < FAILED_UP_MS) this.upWait = Math.min(this.upWait * 2, UP_WAIT_MAX_MS);
       this.raisedAt = null;
@@ -119,4 +131,28 @@ export function qualityResolution(quality: MapQuality, dynamic: number): number 
 export function gestureResolution(quality: MapQuality, current: number): number {
   if (quality === "sharp") return current;
   return Math.min(current, RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1]);
+}
+
+/** Intervalo entre os desenhos da animação do chão (30 por segundo). */
+export const GROUND_FRAME_MS = 33;
+
+/**
+ * Degraus do chão no telão (B-94): do melhor ao mínimo. Primeiro a água e as plantas andam em menos quadros, e só depois
+ * o desenho perde pixels: de longe, numa tela que quase não se mexe, a nitidez aparece mais.
+ */
+export const BIG_SCREEN_STEPS = [
+  { resolution: 1, frameMs: GROUND_FRAME_MS },
+  { resolution: 1, frameMs: 66 },
+  { resolution: 1, frameMs: 100 },
+  { resolution: 0.85, frameMs: 100 },
+  { resolution: 0.7, frameMs: 100 },
+  { resolution: 0.6, frameMs: 100 },
+] as const;
+
+/**
+ * O regulador do telão. No computador da mesa, os dois mapas dividem a placa de vídeo, e quem cede é o telão: ele começa
+ * no mínimo e só sobe enquanto nada engasga. Em aparelho próprio, começa no melhor.
+ */
+export function bigScreenGovernor(sharesComputer: boolean): ResolutionGovernor {
+  return new ResolutionGovernor(0, BIG_SCREEN_STEPS.length, sharesComputer ? BIG_SCREEN_STEPS.length - 1 : 0);
 }

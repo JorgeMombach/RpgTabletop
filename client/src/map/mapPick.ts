@@ -1,4 +1,15 @@
-import { geometryOf, PROP_DEFAULTS, WALL_THICKNESS, type GridKind, type GridPos, type MapChest, type MapProp, type MapTorch, type Wall } from "@rpg/shared";
+import {
+  geometryOf,
+  PROP_DEFAULTS,
+  WALL_THICKNESS,
+  type GridKind,
+  type GridPos,
+  type MapChest,
+  type MapProp,
+  type MapTorch,
+  type SceneMarker,
+  type Wall,
+} from "@rpg/shared";
 
 /**
  * O que está embaixo do ponteiro no botão direito (B-32, menus do mapa). Conta pura, em casas, sem Konva: os objetos
@@ -11,6 +22,8 @@ export type MapThing =
   | { kind: "chest"; chest: MapChest }
   | { kind: "torch"; torch: MapTorch }
   | { kind: "prop"; prop: MapProp }
+  /** Tem tamanho de tela, não de casa: quem acha é o clique do Konva, não a conta daqui. */
+  | { kind: "marker"; marker: SceneMarker }
   | { kind: "floor"; cell: GridPos };
 
 export interface PickScene {
@@ -18,6 +31,7 @@ export interface PickScene {
   chests: readonly MapChest[];
   torches: readonly MapTorch[];
   props: readonly MapProp[];
+  markers: readonly SceneMarker[];
 }
 
 /** Folga em volta da porta e da janela, em casas: dá para acertar sem mirar na linha. */
@@ -92,6 +106,10 @@ export function liveMapThing(thing: MapThing, scene: PickScene): MapThing | null
     case "prop": {
       const prop = scene.props.find((candidate) => candidate.id === thing.prop.id);
       return prop ? { kind: "prop", prop } : null;
+    }
+    case "marker": {
+      const marker = scene.markers.find((candidate) => candidate.id === thing.marker.id);
+      return marker ? { kind: "marker", marker } : null;
     }
     case "floor":
       return thing;

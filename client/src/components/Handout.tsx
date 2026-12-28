@@ -1,8 +1,9 @@
-import { ActionIcon, Button, FileButton, Group, Image, Modal, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, FileButton, Group, Image, Modal, MultiSelect, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
 import { IconPhoto, IconPresentation, IconX } from "@tabler/icons-react";
 import { LIMITS } from "@rpg/shared";
 import { useState } from "react";
 import { act } from "../actions";
+import { playerLabel } from "../format";
 import { useT } from "../i18n";
 import { mapImageFromFile } from "../images";
 import { toast } from "../notify";
@@ -58,14 +59,31 @@ export function HandoutButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Painel do mestre (aba Mesa): título, texto e/ou imagem e "Mostrar para todos"; "Parar de mostrar" fecha para todos. */
+/** Painel do mestre (aba Mesa): título, texto e/ou imagem e "Mostrar para todos" (ou só para os escolhidos, B-92); "Parar de mostrar" fecha para todos. */
 export function HandoutPanel() {
   const t = useT();
   const showing = useApp((s) => s.handout);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const [who, setWho] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // Em texto (id e nome de cada jogador), para só renderizar de novo quando muda.
+  const playersKey = useApp((s) =>
+    (s.state?.players ?? [])
+      .filter((player) => player.role === "player")
+      .map((player) => `${player.id}\t${s.state ? playerLabel(s.state, player.id) : player.name}`)
+      .join("\n"),
+  );
+  const players = playersKey
+    ? playersKey.split("\n").map((line) => {
+        const [value, label] = line.split("\t");
+        return { value, label };
+      })
+    : [];
+  const nameOf = (id: string) => players.find((player) => player.value === id)?.label ?? "?";
+  // Quem saiu da mesa com o painel aberto deixa de estar escolhido.
+  const chosen = who.filter((id) => players.some((player) => player.value === id));
 
   async function pick(file: File | null) {
     if (!file) return;
@@ -78,12 +96,13 @@ export function HandoutPanel() {
 
   async function show() {
     setBusy(true);
-    const res = await act("handout:show", { title, text, ...(image && { image }) });
+    const res = await act("handout:show", { title, text, ...(image && { image }), ...(chosen.length > 0 && { playerIds: chosen }) });
     setBusy(false);
     if (res.ok) {
       setTitle("");
       setText("");
       setImage(null);
+      setWho([]);
     }
   }
 
@@ -98,6 +117,11 @@ export function HandoutPanel() {
             {t("handout.stop")}
           </Button>
         </Group>
+      )}
+      {showing?.playerIds && (
+        <Text size="xs" c="dimmed">
+          {t("handout.onlyFor", { names: showing.playerIds.map(nameOf).join(", ") })}
+        </Text>
       )}
       <TextInput
         label={t("handout.titleLabel")}
@@ -137,8 +161,18 @@ export function HandoutPanel() {
           )}
         </FileButton>
       )}
+      {players.length > 0 && (
+        <MultiSelect
+          label={t("handout.who")}
+          placeholder={chosen.length === 0 ? t("handout.everyone") : undefined}
+          data={players}
+          value={chosen}
+          onChange={setWho}
+          comboboxProps={{ withinPortal: true }}
+        />
+      )}
       <Button leftSection={<IconPresentation size={14} />} loading={busy} disabled={!title.trim() && !text.trim() && !image} onClick={() => void show()}>
-        {t("handout.show")}
+        {t(chosen.length > 0 ? "handout.showChosen" : "handout.show")}
       </Button>
     </Panel>
   );
