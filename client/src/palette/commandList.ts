@@ -310,6 +310,7 @@ export const COMMANDS = [
       "slot:set",
       "slots:restore",
       "spell:add",
+      "spell:addFromCatalog",
       "spell:remove",
       "summon:add",
       "aura:set",

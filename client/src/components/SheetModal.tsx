@@ -4,7 +4,7 @@ import { downloadCharacters, downloadMonsters } from "../sheetFiles";
 import { CatalogDetailsView } from "./CatalogDetails";
 import type { ClientState, Combatant } from "@rpg/shared";
 import { useEffect, useState } from "react";
-import { useQuestionOpen } from "../confirm";
+import { useOpenUntilKeyEnds, useQuestionOpen } from "../confirm";
 import { fmtMod } from "../format";
 import { useT } from "../i18n";
 import { canOpenSheet, useApp } from "../store";
@@ -17,6 +17,7 @@ import { DeathSaves } from "./DeathSaves";
 import { DescriptionSection } from "./DescriptionSection";
 import { EditForm, HpBlock, kindText, MoreActions } from "./SelectedPanel";
 import { SheetTabs } from "./SheetTabs";
+import { useSpellCatalog } from "./SpellCatalogWindow";
 import { StatsSection } from "./StatsSection";
 import { SummonForm } from "./SummonForm";
 
@@ -30,6 +31,7 @@ export function SheetModal({ state }: { state: ClientState }) {
   const gm = state.self.role === "gm";
   // Pergunta aberta por cima (confirmação, conflito de edição): o Esc é dela, e a ficha fica com o que foi digitado.
   const questionOpen = useQuestionOpen();
+  const catalogOpen = useOpenUntilKeyEnds(useSpellCatalog((s) => s.allyId !== null));
   // Jogador só recebe os próprios aliados completos; o mestre, todos.
   const c =
     id && canOpenSheet(state, id)
@@ -51,7 +53,7 @@ export function SheetModal({ state }: { state: ClientState }) {
     <Modal
       opened={!!c}
       onClose={() => void leave()}
-      closeOnEscape={!questionOpen}
+      closeOnEscape={!questionOpen && !catalogOpen}
       withCloseButton={false}
       size={960}
       padding={0}

@@ -12,6 +12,7 @@ import { DamageRollButton } from "./DamageRollButton";
 import { askSpellConflicts, combatantNow } from "./EditConflict";
 import { ElementSelect } from "./ElementSelect";
 import { RestButton } from "./RestButton";
+import { openSpellCatalog } from "./SpellCatalogWindow";
 import { Abbr } from "./Abbr";
 
 /** "Truque", "1º", "2º"… no idioma de quem lê. */
@@ -153,6 +154,9 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
             // Mira (B-30) quando há magia com dano para rolar: o efeito sai do conjurador até os alvos.
             <Group gap={4} wrap="nowrap">
               {spells.some((s) => s.damage) && <AimButton />}
+              <Button variant="default" onClick={() => openSpellCatalog(c.id)}>
+                {t("spells.open")}
+              </Button>
               {!adding && (
                 <Button variant="default" onClick={() => setAdding(true)}>
                   {t("magic.add")}
@@ -314,7 +318,16 @@ function SpellRow({ c, s, editable, showLevel, onEdit }: { c: Combatant; s: Spel
         </Text>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <Text size="sm">{s.name}</Text>
+        {s.source ? (
+          // Do catálogo (B-90): o nome abre o texto completo.
+          <Tooltip label={t("spells.read")}>
+            <UnstyledButton className="spell-link" onClick={() => openSpellCatalog(c.id, s.source)}>
+              {s.name}
+            </UnstyledButton>
+          </Tooltip>
+        ) : (
+          <Text size="sm">{s.name}</Text>
+        )}
         {s.note && (
           <Text size="xs" c="dimmed">
             {s.note}

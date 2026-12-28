@@ -12,6 +12,7 @@ import { DiceOverlay } from "./DiceOverlay";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
 import { WorldMapButton, WorldMapWindow } from "./WorldMapWindow";
+import { SpellCatalogWindow } from "./SpellCatalogWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./Shell";
@@ -177,6 +178,7 @@ export function MobileShell({ state }: { state: ClientState }) {
       <HandoutModal />
       <JournalWindow fullScreen />
       <WorldMapWindow fullScreen />
+      <SpellCatalogWindow fullScreen />
       <PaletteShortcut />
     </div>
   );

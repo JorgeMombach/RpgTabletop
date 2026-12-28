@@ -36,6 +36,7 @@ import { TourButton, TourLayer, TourOffer } from "../tour/TourLayer";
 import { JoinFightBanner } from "./JoinFightBanner";
 import { SelectedPanel } from "./SelectedPanel";
 import { SheetModal } from "./SheetModal";
+import { SpellCatalogWindow } from "./SpellCatalogWindow";
 import { clockTime } from "./ClockPanel";
 
 /** "Round 2 · vez de Thorin", visível para todos na barra do topo. */
@@ -118,6 +119,7 @@ const Chrome = {
   SettingsButton: memo(SettingsButton, sameSettings),
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
+  SpellCatalogWindow: memo(SpellCatalogWindow),
   WorldMapWindow: memo(WorldMapWindow),
   // B-70: estes também redesenhavam a cada envio sem precisar (~5–8 ms por mensagem no build, numa cena pesada).
   GmModeSwitch: memo(GmModeSwitch),
@@ -289,6 +291,7 @@ function DesktopShell({ state }: { state: ClientState }) {
       <Chrome.JournalWindow />
       <Chrome.WorldMapWindow />
       <Memo.SheetModal state={state} />
+      <Chrome.SpellCatalogWindow />
       <Chrome.SheetImportModal gm={gm} />
     </div>
   );

@@ -1,6 +1,6 @@
 # Catálogo de magias (B-90)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapa 1 (dados e servidor) feita na branch da 2.24. Receita igual à do [catálogo de monstros](catalogo-srd.md).
+**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (dados e servidor) e 2 (a janela e a linha da ficha, falta o dono aprovar o visual) feitas na branch da 2.24. Receita igual à do [catálogo de monstros](catalogo-srd.md).
 
 ## Objetivo
 
@@ -37,7 +37,7 @@ Open5e (`data/v2/wizards-of-the-coast/srd-2014/Spell.json`), SRD 5.1 em CC BY 4.
 ## Etapas
 
 1. **Dados e servidor** (feita): 319 magias com nomes em pt-BR, en e es; 10 com o texto traduzido, para o dono revisar o tom (`scripts/srd51/spells/lote-00.mjs`).
-2. **Tela:** a janela e a linha da ficha, com fotos do computador e do celular.
+2. **Tela** (feita): a janela, com a lista de um lado e a magia do outro (no celular, uma de cada vez), e o nome da magia na ficha abrindo o texto.
 3. **Área e concentração** na linha da ficha.
 4. **Tradução do resto**, em lotes, e a documentação. A 2.24 só sai com ela pronta.
 
