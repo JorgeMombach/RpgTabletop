@@ -15,9 +15,10 @@ const COLUMNS = 10;
 const ROWS = 6;
 
 type Moment = "still" | "turn" | "pan" | "zoom" | "tokenDrag";
-type Round = { markers: number } & Record<Moment, VariantResult>;
+type Moments = Record<Moment, VariantResult>;
+type Round = { markers: number } & Moments;
 
-async function must(action: ReturnType<typeof act>, what: string) {
+export async function must(action: ReturnType<typeof act>, what: string) {
   const answer = await action;
   if (!answer.ok) throw new Error(`${what}: ${answer.error}`);
   return answer.ids ?? [];
@@ -49,7 +50,8 @@ async function placeMarkers(): Promise<string[]> {
   return ids;
 }
 
-async function measureRound(tokenId: string, cells: Awaited<ReturnType<typeof placeBenchToken>>["cells"]): Promise<Round> {
+/** Parado, com a vez pulsando, arraste, zoom e arraste de token; também das zonas (B-93). */
+export async function measureMoments(tokenId: string, cells: Awaited<ReturnType<typeof placeBenchToken>>["cells"]): Promise<Moments> {
   const reframe = async () => {
     fitMap();
     await settle(5000);
@@ -68,7 +70,7 @@ async function measureRound(tokenId: string, cells: Awaited<ReturnType<typeof pl
   const zoom = await measureVariant(zoomScenario);
   await reframe();
   const tokenDrag = await measureVariant(() => dragTokenThereAndBack(tokenId, cells), 0);
-  return { markers: useApp.getState().state?.battle.markers.length ?? 0, still, turn, pan, zoom, tokenDrag };
+  return { still, turn, pan, zoom, tokenDrag };
 }
 
 export async function markers(repeats = 2) {
@@ -85,10 +87,14 @@ export async function markers(repeats = 2) {
     await zoomScenario();
     await dragThereAndBack();
     const rounds: Round[] = [];
+    const measure = async (tokenId: string): Promise<Round> => ({
+      markers: useApp.getState().state?.battle.markers.length ?? 0,
+      ...(await measureMoments(tokenId, placed.cells)),
+    });
     for (let repeat = 0; repeat < repeats; repeat++) {
-      rounds.push(await measureRound(tokenId, placed.cells));
+      rounds.push(await measure(tokenId));
       const ids = await placeMarkers();
-      rounds.push(await measureRound(tokenId, placed.cells));
+      rounds.push(await measure(tokenId));
       for (const id of ids) await must(act("marker:remove", { id }), "Tirar o marcador");
     }
     return {

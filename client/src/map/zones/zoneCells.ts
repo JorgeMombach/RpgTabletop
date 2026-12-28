@@ -41,6 +41,23 @@ export const zoneHas = (flat: readonly number[], { col, row }: GridPos): boolean
   return false;
 };
 
+/** As casas juntas em retângulos: no grid quadrado, bem menos o que pintar. */
+export function blocksOf(cells: readonly GridPos[]): (GridPos & { cols: number; rows: number })[] {
+  const strips: (GridPos & { cols: number; rows: number })[] = [];
+  for (const { col, row } of [...cells].sort((one, other) => one.row - other.row || one.col - other.col)) {
+    const last = strips.at(-1);
+    if (last && last.row === row && last.col + last.cols === col) last.cols++;
+    else strips.push({ col, row, cols: 1, rows: 1 });
+  }
+  const blocks: typeof strips = [];
+  for (const strip of strips) {
+    const above = blocks.find((block) => block.col === strip.col && block.cols === strip.cols && block.row + block.rows === strip.row);
+    if (above) above.rows++;
+    else blocks.push(strip);
+  }
+  return blocks;
+}
+
 /** As bordas de fora, em casas: o lado que só uma casa tem. */
 export function borderOf(cells: readonly GridPos[], grid: GridKind | undefined): [number, number, number, number][] {
   const geometry = geometryOf(grid);
@@ -63,6 +80,31 @@ export function middleOf(flat: readonly number[], grid: GridKind | undefined): M
   const centers = cellsOfFlat(flat).map((cell) => center(cell));
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
   return { col: mean(centers.map(({ x }) => x)), row: mean(centers.map(({ y }) => y)) };
+}
+
+/** Lados seguidos na mesma reta viram uma linha só. */
+export function linesOf(sides: readonly [number, number, number, number][]): [number, number, number, number][] {
+  const lines: [number, number, number, number][] = [];
+  const straight = (across: boolean) => {
+    const along = across ? 0 : 1;
+    const fixed = across ? 1 : 0;
+    const runs = sides
+      .filter((side) => side[fixed] === side[fixed + 2])
+      .map((side) => ({ at: side[fixed], from: Math.min(side[along], side[along + 2]), to: Math.max(side[along], side[along + 2]) }))
+      .sort((one, other) => one.at - other.at || one.from - other.from);
+    const joinedRuns: typeof runs = [];
+    for (const run of runs) {
+      const last = joinedRuns.at(-1);
+      if (last && last.at === run.at && last.to === run.from) last.to = run.to;
+      else joinedRuns.push({ ...run });
+    }
+    for (const { at, from, to } of joinedRuns) lines.push(across ? [from, at, to, at] : [at, from, at, to]);
+  };
+  straight(true);
+  straight(false);
+  // os lados inclinados do hexágono nunca continuam na casa ao lado
+  for (const side of sides) if (side[0] !== side[2] && side[1] !== side[3]) lines.push(side);
+  return lines;
 }
 
 /** Onde fica a etiqueta: o canto de cima, à esquerda, da primeira casa da linha mais alta. */

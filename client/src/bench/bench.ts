@@ -7,6 +7,7 @@ import { beach } from "./beach";
 import { falls } from "./falls";
 import { bigScreen } from "./bigScreen";
 import { kits } from "./kits";
+import { zones } from "./zones";
 import { markers } from "./markers";
 import { ships } from "./ships";
 import { world } from "./world";
@@ -99,6 +100,7 @@ declare global {
       falls: typeof falls;
       markers: typeof markers;
       kits: typeof kits;
+      zones: typeof zones;
       bigScreen: typeof bigScreen;
       groundResolution: typeof groundResolution;
       world: typeof world;
@@ -122,6 +124,9 @@ export { markers };
 
 /** Silhueta de um conjunto grande no mouse (B-89). */
 export { kits };
+
+/** Sem e com 30 zonas com gatilho (B-93). */
+export { zones };
 
 /** Mesa e telão no mesmo computador (B-94). */
 export { bigScreen };

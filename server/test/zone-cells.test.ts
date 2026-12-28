@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  blocksOf,
   borderOf,
   brushed,
   cellsBetween,
@@ -8,6 +9,7 @@ import {
   flatOfCells,
   framed,
   joined,
+  linesOf,
   tagSpot,
   without,
   middleOf,
@@ -43,6 +45,34 @@ describe("casas da zona no mapa", () => {
     assert.deepEqual(framed(cellsBetween({ col: -1, row: 0 }, { col: 1, row: 0 }), { cols: 1, rows: 1, style: "stone" }), [{ col: 0, row: 0 }]);
     assert.equal(zoneHas([4, 5, 6, 7], { col: 6, row: 7 }), true);
     assert.equal(zoneHas([4, 5, 6, 7], { col: 5, row: 6 }), false);
+  });
+
+  it("o contorno em linhas inteiras tem o mesmo comprimento", () => {
+    const ring = without(cellsBetween({ col: 0, row: 0 }, { col: 3, row: 3 }), [{ col: 1, row: 1 }]);
+    const lines = linesOf(borderOf(ring, undefined));
+    assert.equal(lines.length, 8, "quatro por fora e quatro no buraco");
+    assert.equal(
+      lines.reduce((sum, [fromX, fromY, toX, toY]) => sum + Math.hypot(toX - fromX, toY - fromY), 0),
+      20,
+    );
+    const hexSides = borderOf(cellsBetween({ col: 0, row: 0 }, { col: 1, row: 1 }), "hexRows");
+    assert.equal(linesOf(hexSides).length, hexSides.length);
+  });
+
+  it("os retângulos cobrem as mesmas casas, com buraco e fora de ordem", () => {
+    const cells = [
+      { col: 3, row: 1 },
+      { col: 1, row: 1 },
+      { col: 0, row: 0 },
+      { col: 2, row: 1 },
+      { col: 5, row: 1 },
+    ];
+    assert.deepEqual(blocksOf(cells), [
+      { col: 0, row: 0, cols: 1, rows: 1 },
+      { col: 1, row: 1, cols: 3, rows: 1 },
+      { col: 5, row: 1, cols: 1, rows: 1 },
+    ]);
+    assert.deepEqual(blocksOf(cellsBetween({ col: 2, row: 3 }, { col: 5, row: 9 })), [{ col: 2, row: 3, cols: 4, rows: 7 }]);
   });
 
   it("o meio da zona, para levar a câmera", () => {

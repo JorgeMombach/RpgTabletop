@@ -1,6 +1,6 @@
 # Zonas com gatilho (B-93)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (servidor), 2 (mapa e editor) e 3 (o cartão e as ações, falta o dono aprovar o visual) feitas na branch da 2.24.
+**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Feito na branch da 2.24, com a medição.
 
 ## Objetivo
 
@@ -60,3 +60,9 @@ Levar a outra cena, dano automático, zonas nos *Conjuntos* e gatilho por tempo 
 2. Mapa e editor: desenhar, editar e ver as zonas, com foto para aprovar.
 3. O cartão e as ações, em três idiomas.
 4. Medição de desempenho, documentação e roteiro de teste.
+
+## Desempenho
+
+Medido em 2026-12-27 no notebook de referência, no build, a 1600 × 900, na cena pesada, com o limite de 30 zonas cobrindo o mapa inteiro. Parada, com a vez pulsando e no arraste do mapa, fica em ~60 fps, como sem zona. **O zoom e o arraste de token custam um pouco:** no zoom, média de 58,1 fps em quatro voltas (57,7, 59,9, 59 e 55,9), contra 59,3 sem zona; no arraste de token, 58,3 (59, 59,5, 56,7 e 57,8), contra 59,1. Em cada um, duas voltas ficaram abaixo da meta de 58 fps, uma delas com p95 de 33 ms. Com 8 zonas pequenas, o zoom deu 59,1 e 57,7.
+
+Antes eram 56,6 fps em média no zoom: cada zona se desenhava sozinha e o tracejado era refeito inteiro, até fora da tela. Agora é um desenho só, linha por linha, cortado na borda da tela, com as etiquetas prontas. Números em [2026-12-27-b93-zonas.json](../desempenho/2026-12-27-b93-zonas.json). As 30 zonas somam 16 KB ao estado que o mestre recebe a cada ação. Não medido: celular, tela de 2560 × 1440 e 30 zonas do tamanho máximo (1.500 casas).
