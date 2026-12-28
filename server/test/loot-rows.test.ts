@@ -1,0 +1,137 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { LIMITS, type LootEntry, type LootInput } from "@rpg/shared";
+import { emptyRow, fromRows, lootFromEntry, mergeLoot, toRows, weaponsOf, type ItemLoot, type ItemRow, type LootRow } from "../../client/src/lootRows";
+import { parseLoot } from "../src/actions/chests";
+import { catalogItem, ITEM_CATALOG } from "../src/catalog/srd51";
+
+// Linhas do editor de baú (B-100): abrir, juntar e salvar sem perder o que veio do catálogo.
+const LANGS = ["pt-BR", "en", "es"] as const;
+const fromCatalog = (id: string, damage?: string, lang: (typeof LANGS)[number] = "pt-BR"): ItemLoot => {
+  const entry = catalogItem(id) ?? assert.fail(`sem ${id}`);
+  return lootFromEntry(entry, { lang, qty: 1, damage: damage ?? entry.damage ?? "" });
+};
+const withIds = (loot: LootInput[]): LootEntry[] => loot.map((entry, index) => ({ ...entry, id: `loot-${index}` }));
+const rowsOf = (...loot: LootInput[]): LootRow[] => toRows(withIds(loot));
+const itemRow = (row: LootRow | undefined): ItemRow => (row && row.kind !== "coins" ? row : assert.fail("não é item"));
+
+describe("linhas do editor de baú", () => {
+  it("abrir e salvar sem mexer devolve o mesmo loot", () => {
+    const loot: LootInput[] = [
+      { kind: "coins", coins: { gp: 90, sp: 5 } },
+      fromCatalog("srd:shield"),
+      { ...fromCatalog("srd:longsword"), kind: "weapon", bonus: 5, note: "do capitão" },
+      { kind: "item", name: "Corda", qty: 2 },
+      { kind: "weapon", name: "Clava", qty: 1, bonus: 0 },
+    ];
+    assert.deepEqual(fromRows(rowsOf(...loot)), loot);
+  });
+
+  it("editar nome, quantidade e nota guarda origem, CA, peso e preço", () => {
+    const [row] = rowsOf(fromCatalog("srd:shield"));
+    const [saved] = fromRows([{ ...itemRow(row), name: " Escudo do rei ", qty: "2", note: " brasão " }]);
+    assert.deepEqual(saved, { ...fromCatalog("srd:shield"), name: "Escudo do rei", qty: 2, note: "brasão" });
+  });
+
+  it("linha em branco não inventa campo", () => {
+    assert.deepEqual(fromRows([emptyRow("item"), emptyRow("weapon")]), [
+      { kind: "item", name: "", qty: 1 },
+      { kind: "weapon", name: "", qty: 1 },
+    ]);
+  });
+});
+
+describe("item do catálogo como loot", () => {
+  it("com dano é arma, com o dano escolhido; sem dano é item", () => {
+    assert.deepEqual(fromCatalog("srd:longsword", " 1d10 "), {
+      kind: "weapon",
+      name: "Espada Longa",
+      qty: 1,
+      damage: "1d10",
+      element: "corte",
+      source: "srd:longsword",
+      weight: 3,
+      price: { amount: 15, coin: "gp" },
+    });
+    assert.deepEqual(fromCatalog("srd:shield"), {
+      kind: "item",
+      name: "Escudo",
+      qty: 1,
+      source: "srd:shield",
+      ac: "+2",
+      weight: 6,
+      price: { amount: 10, coin: "gp" },
+    });
+    assert.equal(fromCatalog("srd:blowgun").kind, "item", "arma sem dano no catálogo");
+    assert.equal(fromCatalog("srd:acid-vial").kind, "weapon", "frasco que dá dano");
+    const noDamage = fromCatalog("srd:longsword", "");
+    assert.equal(noDamage.kind, "item");
+    assert.equal("element" in noDamage, false, "sem dano, sem efeito");
+  });
+
+  it("o servidor aceita os 245 itens nos três idiomas, sem cortar nada", () => {
+    assert.equal(ITEM_CATALOG.length, 245);
+    for (const { id } of ITEM_CATALOG) {
+      for (const lang of LANGS) {
+        const loot = fromCatalog(id, undefined, lang);
+        assert.deepEqual(parseLoot(loot), loot, `${id} ${lang}`);
+        assert.deepEqual(fromRows(rowsOf(loot)), [loot], `${id} ${lang}`);
+      }
+    }
+  });
+});
+
+describe("juntar loot na lista", () => {
+  it("igual em tudo soma; dano diferente ou item sem peso e preço, não", () => {
+    const sword = fromCatalog("srd:longsword");
+    const typed: LootInput = { kind: "weapon", name: "Espada Longa", qty: 1, damage: "1d8" };
+    const { rows, left } = mergeLoot(rowsOf(sword), [sword, fromCatalog("srd:longsword", "1d10"), typed, typed]);
+    assert.equal(left, 0);
+    assert.deepEqual(
+      rows.map((row) => [itemRow(row).qty, itemRow(row).damage, itemRow(row).kept.source]),
+      [
+        [2, "1d8", "srd:longsword"],
+        [1, "1d10", "srd:longsword"],
+        [2, "1d8", undefined],
+      ],
+    );
+  });
+
+  it("compara o que a pessoa digitou, sem os espaços; o bônus pode estar como texto", () => {
+    const typed: ItemRow = { ...emptyRow("weapon"), name: "Clava ", bonus: "2", damage: " 1d4", qty: "3" };
+    const { rows } = mergeLoot([typed], [{ kind: "weapon", name: "Clava", qty: 2, bonus: 2, damage: "1d4" }]);
+    assert.deepEqual([rows.length, itemRow(rows[0]).qty], [1, 5]);
+    assert.equal(typed.qty, "3", "a lista de antes não muda");
+  });
+
+  it("moedas somam numa linha só, que entra em cima", () => {
+    const { rows } = mergeLoot(rowsOf({ kind: "item", name: "Corda", qty: 1 }), [
+      { kind: "coins", coins: { gp: 5 } },
+      { kind: "coins", coins: { gp: 7, cp: 1 } },
+    ]);
+    assert.deepEqual(fromRows(rows)[0], { kind: "coins", coins: { gp: 12, cp: 1 } });
+    assert.equal(rows.length, 2);
+  });
+
+  it("lista cheia: item novo fica de fora e é contado; o repetido ainda soma, até o teto", () => {
+    const stones = Array.from({ length: LIMITS.loot - 1 }, (_, index): LootInput => ({ kind: "item", name: `Pedra ${index}`, qty: 1 }));
+    const full = rowsOf(fromCatalog("srd:shield"), ...stones);
+    const { rows, left } = mergeLoot(full, [fromCatalog("srd:longsword"), { ...fromCatalog("srd:shield"), qty: 2 }]);
+    assert.deepEqual([rows.length, left, itemRow(rows[0]).qty], [LIMITS.loot, 1, 3]);
+    const capped = mergeLoot(rows, [{ ...fromCatalog("srd:shield"), qty: LIMITS.itemQty }]);
+    assert.equal(itemRow(capped.rows[0]).qty, LIMITS.itemQty);
+  });
+});
+
+describe("armas dos abatidos", () => {
+  it("levam o efeito do ataque; só os iguais em tudo somam", () => {
+    const scimitar = { id: "a", name: "Cimitarra", bonus: 4, damage: "1d6+2", element: "corte" } as const;
+    const goblin = { attacks: [scimitar] };
+    const burning = { attacks: [{ ...scimitar, element: "fogo" as const }] };
+    const rows = weaponsOf([goblin, goblin, burning, {}]);
+    assert.deepEqual(fromRows(rows), [
+      { kind: "weapon", name: "Cimitarra", qty: 2, bonus: 4, damage: "1d6+2", element: "corte" },
+      { kind: "weapon", name: "Cimitarra", qty: 1, bonus: 4, damage: "1d6+2", element: "fogo" },
+    ]);
+  });
+});

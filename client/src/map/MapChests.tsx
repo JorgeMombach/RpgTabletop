@@ -17,10 +17,11 @@ import {
 import { IconArrowBackUp, IconDice5, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Shape } from "react-konva";
-import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type Coin, type Combatant, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
+import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
 import { localizeError, useT } from "../i18n";
 import { useQuestionOpen } from "../confirm";
+import { emptyRow, fromRows, mergeLoot, toRows, weaponsOf, type LootRow } from "../lootRows";
 import { isDown } from "../format";
 import { useApp } from "../store";
 import { chestForms } from "../unsavedForms";
@@ -175,70 +176,6 @@ export function MapChestOptions() {
   );
 }
 
-/** Loot no formulário: campos como digitados. */
-type Row =
-  | { kind: "coins"; coins: Partial<Record<Coin, string | number>> }
-  | { kind: "item" | "weapon"; name: string; qty: string | number; note: string; bonus: string | number; damage: string };
-
-const toRows = (c: MapChest): Row[] =>
-  c.loot.map((e): Row =>
-    e.kind === "coins"
-      ? { kind: "coins", coins: { ...e.coins } }
-      : {
-          kind: e.kind,
-          name: e.name,
-          qty: e.qty,
-          note: e.note ?? "",
-          bonus: e.kind === "weapon" ? (e.bonus ?? "") : "",
-          damage: e.kind === "weapon" ? (e.damage ?? "") : "",
-        },
-  );
-
-/**
- * Acrescenta o loot sorteado numa tabela (Passo 13) às linhas do formulário: moedas somam na linha de moedas,
- * item igual (nome, nota e números) soma a quantidade. Devolve as linhas e quantas coisas não couberam.
- */
-export function mergeLoot(rows: Row[], loot: LootInput[]): { rows: Row[]; left: number } {
-  const out = rows.map((r) => (r.kind === "coins" ? { ...r, coins: { ...r.coins } } : { ...r }));
-  let left = 0;
-  for (const e of loot) {
-    if (e.kind === "coins") {
-      let row = out.find((r) => r.kind === "coins");
-      if (!row) {
-        if (out.length >= LIMITS.loot) {
-          left++;
-          continue;
-        }
-        row = { kind: "coins", coins: {} };
-        out.unshift(row);
-      }
-      if (row.kind === "coins")
-        for (const [k, n] of Object.entries(e.coins) as [Coin, number][]) row.coins[k] = Math.min((Number(row.coins[k]) || 0) + n, LIMITS.coins);
-      continue;
-    }
-    const bonus = e.kind === "weapon" ? (e.bonus ?? "") : "";
-    const damage = e.kind === "weapon" ? (e.damage ?? "") : "";
-    const same = out.find(
-      (r) =>
-        r.kind === e.kind && r.name.trim() === e.name && r.note.trim() === (e.note ?? "") && String(r.bonus) === String(bonus) && r.damage.trim() === damage,
-    );
-    if (same && same.kind !== "coins") same.qty = Math.min((Number(same.qty) || 0) + e.qty, LIMITS.itemQty);
-    else if (out.length >= LIMITS.loot) left++;
-    else out.push({ kind: e.kind, name: e.name, qty: e.qty, note: e.note ?? "", bonus, damage });
-  }
-  return { rows: out, left };
-}
-
-/** O que vai para o servidor (ele valida e recusa com aviso). */
-const fromRows = (rows: Row[]): LootInput[] =>
-  rows.map((r): LootInput => {
-    if (r.kind === "coins")
-      return { kind: "coins", coins: Object.fromEntries(COINS.map((k) => [k, Number(r.coins[k]) || 0]).filter(([, n]) => (n as number) > 0)) };
-    const base = { name: r.name.trim(), qty: Number(r.qty) || 0, ...(r.note.trim() && { note: r.note.trim() }) };
-    if (r.kind === "item") return { kind: "item", ...base };
-    return { kind: "weapon", ...base, ...(r.bonus !== "" && { bonus: Number(r.bonus) }), ...(r.damage.trim() && { damage: r.damage.trim() }) };
-  });
-
 /**
  * Editor do baú (mestre): nome, desenho, trancado, invisível e o loot (moedas, itens e armas).
  * Aberto pela ferramenta Baús, ao pôr um baú novo ou clicar num que já existe.
@@ -265,25 +202,13 @@ export function ChestEditor({ chests }: { chests: MapChest[] }) {
   );
 }
 
-/** Os ataques dos abatidos como armas do baú (B-84), os iguais somados numa linha só. */
-function weaponsOf(fallen: readonly Pick<Combatant, "attacks">[]): Row[] {
-  const byKey = new Map<string, Extract<Row, { kind: "weapon" | "item" }>>();
-  for (const { name, bonus, damage } of fallen.flatMap((mob) => mob.attacks ?? [])) {
-    const key = [name, bonus, damage].join("|");
-    const same = byKey.get(key);
-    if (same) same.qty = Number(same.qty) + 1;
-    else byKey.set(key, { kind: "weapon", name, qty: 1, note: "", bonus: bonus ?? "", damage: damage ?? "" });
-  }
-  return [...byKey.values()];
-}
-
 function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolean) => void }) {
   const t = useT();
   const [name, setName] = useState(chest.name);
   const [style, setStyle] = useState<ChestStyle>(chest.style);
   const [locked, setLocked] = useState(!!chest.locked);
   const [hidden, setHidden] = useState(!!chest.hidden);
-  const [rows, setRows] = useState<Row[]>(() => toRows(chest));
+  const [rows, setRows] = useState<LootRow[]>(() => toRows(chest.loot));
   const [busy, setBusy] = useState(false);
   useUnsaved({ name, style, locked, hidden, rows });
   const list = useRef<HTMLDivElement>(null);
@@ -293,7 +218,7 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
     if (rows.length > count.current) list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
     count.current = rows.length;
   }, [rows.length]);
-  const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? ({ ...r, ...patch } as Row) : r)));
+  const set = (i: number, patch: Partial<LootRow>) => setRows((rs) => rs.map((r, j) => (j === i ? ({ ...r, ...patch } as LootRow) : r)));
   const hasCoins = rows.some((r) => r.kind === "coins");
   const mobs = useApp((s) => s.state?.battle.mobs);
   const fallenWeapons = useMemo(() => weaponsOf((mobs ?? []).filter(isDown)), [mobs]);
@@ -339,7 +264,7 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
             variant="default"
             leftSection={<IconPlus size={14} />}
             disabled={rows.length >= LIMITS.loot}
-            onClick={() => setRows((r) => [...r, { kind: "item", name: "", qty: 1, note: "", bonus: "", damage: "" }])}
+            onClick={() => setRows((r) => [...r, emptyRow("item")])}
           >
             {t("chests.addItem")}
           </Button>
@@ -348,7 +273,7 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
             variant="default"
             leftSection={<IconPlus size={14} />}
             disabled={rows.length >= LIMITS.loot}
-            onClick={() => setRows((r) => [...r, { kind: "weapon", name: "", qty: 1, note: "", bonus: "", damage: "" }])}
+            onClick={() => setRows((r) => [...r, emptyRow("weapon")])}
           >
             {t("chests.addWeapon")}
           </Button>

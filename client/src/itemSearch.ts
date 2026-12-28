@@ -20,10 +20,10 @@ export function itemsByKind(items: readonly ItemEntry[], filter: ItemFilter, lan
     .filter((group) => group.items.length > 0);
 }
 
-/** Quantos de cada item do catálogo a ficha tem, somando as linhas. */
-export function ownedQty(inventory: readonly InventoryItem[] | undefined): ReadonlyMap<string, number> {
+/** Quantos de cada item do catálogo a ficha (ou o baú) tem, somando as linhas. */
+export function ownedQty(items: readonly Pick<InventoryItem, "source" | "qty">[] | undefined): ReadonlyMap<string, number> {
   const owned = new Map<string, number>();
-  for (const { source, qty } of inventory ?? []) if (source) owned.set(source, (owned.get(source) ?? 0) + qty);
+  for (const { source, qty } of items ?? []) if (source) owned.set(source, (owned.get(source) ?? 0) + qty);
   return owned;
 }
 

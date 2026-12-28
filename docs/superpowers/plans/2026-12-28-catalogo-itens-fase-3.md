@@ -119,16 +119,16 @@ export function weaponsOf(fallen: readonly Pick<Combatant, "attacks">[]): ItemRo
 export function ownedQty(items: readonly { source?: string; qty: number }[] | undefined): ReadonlyMap<string, number>;
 ```
 
-- [ ] **Testes que falham:**
+- [x] **Testes que falham:**
   - ida e volta: `fromRows(toRows(loot))` devolve o mesmo loot, sem os ids, com moedas, escudo do catálogo, espada com efeito e item antigo sem campos novos;
   - `lootFromEntry`: `srd:longsword` com dano `1d10` vira arma com `element`, `weight`, `price` e `source`; `srd:shield` vira item com `ac: "+2"`; `srd:blowgun` vira item, sem dano; `srd:acid-vial` vira arma; dano apagado vira item, sem efeito;
   - os 245 itens, nos três idiomas, passam por `parseLoot` sem recusa;
   - `mergeLoot`: a mesma espada duas vezes soma; com 1d8 e com 1d10 ficam duas linhas; *Espada Longa* vinda de tabela não soma na do catálogo; com 20 linhas, item novo dá `left: 1` e o repetido soma;
   - `weaponsOf`: dois goblins com o mesmo ataque viram uma linha com quantidade 2 e o efeito dele; o mesmo ataque com efeitos diferentes, duas linhas.
-- [ ] Rodar `npx tsx --test server/test/loot-rows.test.ts`. Esperado: falha, porque o arquivo não existe.
-- [ ] Implementar, movendo `Row`, `toRows`, `mergeLoot`, `fromRows` e `weaponsOf` de `MapChests.tsx`.
-- [ ] Rodar: passa. Rodar também `tables.test.ts`, `chests.test.ts` e `unsaved-forms.test.ts`.
-- [ ] Commit `Linhas do editor de baú guardam os campos do catálogo (B-100)`.
+- [x] Rodar `npx tsx --test server/test/loot-rows.test.ts`. Esperado: falha, porque o arquivo não existe.
+- [x] Implementar, movendo `Row`, `toRows`, `mergeLoot`, `fromRows` e `weaponsOf` de `MapChests.tsx`.
+- [x] Rodar: passa. Rodar também `tables.test.ts`, `chests.test.ts` e `unsaved-forms.test.ts`.
+- [x] Commit `Linhas do editor de baú guardam os campos do catálogo (B-100)`.
 
 ### Tarefa 3: *Do catálogo* no editor, janela do loot e fechamento
 
