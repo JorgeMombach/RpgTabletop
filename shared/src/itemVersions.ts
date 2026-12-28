@@ -15,7 +15,7 @@ export const groupIdOf = (id: string): string => id.split("/")[0];
 
 const slugOf = (id: string): string => id.slice(id.indexOf(":") + 1);
 /** Com uma base só, não há o que escolher. */
-const basesToChoose = ({ magic }: ItemEntry): string[] => (magic?.bases && magic.bases.length > 1 ? magic.bases : []);
+export const basesToChoose = ({ magic }: ItemEntry): string[] => (magic?.bases && magic.bases.length > 1 ? magic.bases : []);
 
 /** O id que vai para a ficha: grupo, variante e base, só com o que se escolhe. */
 export function versionId(entry: ItemEntry, { variant, base }: VersionChoice): string {
@@ -48,9 +48,9 @@ const mapTr = (text: Tr, change: (text: string, lang: keyof Tr) => string): Tr =
 });
 
 /** "1d8" → "1d8+2". */
-const damagePlus = (damage: string, plus: number): string => (plus ? `${damage}+${plus}` : damage);
+const damagePlus = (damage: string, plus = 0): string => (plus ? `${damage}+${plus}` : damage);
 /** O +N entra no primeiro número: "14 + DES (máx. 2)" → "15 + DES (máx. 2)", "+2" → "+3". */
-const acPlus = (ac: Tr, plus: number): Tr => mapTr(ac, (text) => text.replace(/\d+/, (base) => String(Number(base) + plus)));
+const acPlus = (ac: Tr, plus = 0): Tr => mapTr(ac, (text) => text.replace(/\d+/, (base) => String(Number(base) + plus)));
 
 /** O item pronto para copiar: nome, dano, CA e peso da versão escolhida. Sem escolha que valha, `undefined`. */
 export function versionOf(entry: ItemEntry, choice: VersionChoice, findCommon: FindCommon): ItemEntry | undefined {
@@ -63,7 +63,7 @@ export function versionOf(entry: ItemEntry, choice: VersionChoice, findCommon: F
   const base = baseId === undefined ? undefined : findCommon(baseId);
   if (bases && !base) return undefined;
 
-  const plus = variant?.plus ?? ownPlus ?? 0;
+  const plus = variant?.plus ?? ownPlus;
   const damage = variant?.damage ?? (base?.damage && damagePlus(base.damage, plus));
   const element = entry.element ?? base?.element;
   const weight = variant?.weight ?? entry.weight ?? base?.weight;
@@ -85,7 +85,7 @@ export function versionOf(entry: ItemEntry, choice: VersionChoice, findCommon: F
     ...(price && { price }),
     ...(base?.weapon && { weapon: { ...base.weapon, ...(base.weapon.versatile && { versatile: damagePlus(base.weapon.versatile, plus) }) } }),
     ...(base?.armor && { armor: lightArmor ? { category: base.armor.category } : base.armor }),
-    magic: { ...facts, ...(rarity && { rarity }) },
+    magic: { ...facts, ...(rarity && { rarity }), ...(plus && { plus }) },
   };
 }
 

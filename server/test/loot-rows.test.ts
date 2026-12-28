@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { LIMITS, versionsOf, type LootEntry, type LootInput } from "@rpg/shared";
-import { emptyRow, fromRows, lootFromEntry, mergeLoot, toRows, weaponsOf, type ItemLoot, type ItemRow, type LootRow } from "../../client/src/lootRows";
+import {
+  emptyRow,
+  fromRows,
+  isHealingRow,
+  lootFromEntry,
+  mergeLoot,
+  toRows,
+  weaponsOf,
+  type ItemLoot,
+  type ItemRow,
+  type LootRow,
+} from "../../client/src/lootRows";
 import { parseLoot } from "../src/actions/chests";
 import { catalogItem, ITEM_CATALOG } from "../src/catalog/srd51";
 
@@ -67,6 +78,23 @@ describe("item do catálogo como loot", () => {
     const noDamage = fromCatalog("srd:longsword", "");
     assert.equal(noDamage.kind, "item");
     assert.equal("element" in noDamage, false, "sem dano, sem efeito");
+  });
+
+  it("poção de cura vai com dado, efeito, peso e origem, e é item de cura", () => {
+    const potion = fromCatalog("srd:potion-of-healing/greater");
+    assert.deepEqual(potion, {
+      kind: "weapon",
+      name: "Poção de Cura Maior",
+      qty: 1,
+      damage: "4d4+4",
+      element: "cura",
+      source: "srd:potion-of-healing/greater",
+    });
+    assert.equal(fromCatalog("srd:potion-of-healing/common").weight, 0.5);
+    const [row] = rowsOf(potion);
+    assert.equal(isHealingRow(itemRow(row)), true);
+    assert.equal(isHealingRow(itemRow(rowsOf(fromCatalog("srd:weapon-plus/2/longsword"))[0])), false);
+    assert.equal(isHealingRow(emptyRow("weapon")), false);
   });
 
   it("o servidor aceita todo item, em todas as versões, nos três idiomas, sem cortar nada", () => {

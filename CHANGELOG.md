@@ -20,6 +20,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - No *Catálogo de magias*, o botão diz para a ficha de quem a magia vai.
 - O *Catálogo de magias* e a aba *Catálogo* do bestiário dizem de que sistema são (compatível com 5E, SRD 5.1, de 2014) e que usar é opcional: magias e monstros de qualquer sistema podem ser criados à mão.
 - Um item tirado do baú só se junta ao que já está na ficha se for igual em tudo: um escudo +3 não some na pilha do +2.
+- Poção de cura num baú aparece como **Cura**, e não como *Arma*, para o mestre e para quem está escolhendo o loot.
 
 ### Corrigido
 

@@ -3,7 +3,7 @@ import { IconCircleCheck } from "@tabler/icons-react";
 import type { ItemEntry } from "@rpg/shared";
 import { useMemo, useState, type FormEvent } from "react";
 import { useLang, useT } from "../i18n";
-import { ownedQty } from "../itemSearch";
+import { ownedQty, qtyOf } from "../itemSearch";
 import { lootFromEntry, type ItemLoot, type LootRow } from "../lootRows";
 import { EntryFields, ItemCatalog } from "./ItemCatalogWindow";
 
@@ -23,10 +23,8 @@ export function ChestCatalog({
 }) {
   const t = useT();
   const [itemId, setItemId] = useState<string | null>(null);
-  const inChest = useMemo(
-    () => ownedQty(rows.flatMap((row) => (row.kind === "coins" ? [] : [{ source: row.kept.source, qty: Number(row.qty) || 0 }]))),
-    [rows],
-  );
+  const inChest = useMemo(() => rows.flatMap((row) => (row.kind === "coins" ? [] : [{ source: row.kept.source, qty: Number(row.qty) || 0 }])), [rows]);
+  const owned = useMemo(() => ownedQty(inChest), [inChest]);
   return (
     <ItemCatalog
       opened={opened}
@@ -36,9 +34,9 @@ export function ChestCatalog({
       }}
       itemId={itemId}
       onPick={setItemId}
-      owned={inChest}
+      owned={owned}
       ownedLabel={t("items.inChest")}
-      action={(entry) => <PutForm entry={entry} inChest={inChest.get(entry.id) ?? 0} onAdd={onAdd} />}
+      action={(entry) => <PutForm entry={entry} inChest={qtyOf(inChest, entry.id)} onAdd={onAdd} />}
     />
   );
 }
@@ -75,7 +73,7 @@ function PutForm({ entry, inChest, onAdd }: { entry: ItemEntry; inChest: number;
           </EntryFields>
           {entry.weapon && (
             <Text size="xs" c="dimmed">
-              {t("items.chestBonusHint")}
+              {[t("items.chestBonusHint"), entry.magic?.plus && t("items.plusHint", { n: entry.magic.plus })].filter(Boolean).join(" ")}
             </Text>
           )}
         </Stack>

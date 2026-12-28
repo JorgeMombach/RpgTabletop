@@ -20,6 +20,7 @@ import { catalogItem, catalogItemDetails, ITEM_CATALOG } from "../src/catalog/sr
 import { normalizeExpression } from "../src/dice";
 import { exportSession, importSession } from "../src/session-file";
 import { countOf, numbersOf } from "./catalogText";
+import { lootFromEntry } from "../../client/src/lootRows";
 import { act, join, useServer, type Client } from "./helpers";
 
 // Itens mágicos do SRD 5.1 (B-100, fase 4): um por título do livro, com as versões calculadas do item comum.
@@ -53,7 +54,7 @@ describe("itens mágicos do catálogo", () => {
     const sword = version("srd:weapon-plus/2/longsword");
     assert.deepEqual(sword.name, { "pt-BR": "Espada Longa +2", en: "Longsword +2", es: "Espada larga +2" });
     assert.deepEqual([sword.damage, sword.weapon?.versatile, sword.element, sword.weight, sword.price], ["1d8+2", "1d10+2", "corte", 3, undefined]);
-    assert.equal(sword.magic?.rarity, "rare");
+    assert.deepEqual([sword.magic?.rarity, sword.magic?.plus], ["rare", 2], "o +2 fica para a dica do ataque");
     for (const id of ["blowgun", "net"]) assert.equal(version(`srd:weapon-plus/1/${id}`).damage, undefined, "sem dado para rolar");
     assert.equal(group("srd:weapon-plus").magic?.bases?.length, 37);
   });
@@ -217,6 +218,23 @@ describe("item mágico na ficha", () => {
     );
     assert.equal(items()[1].bonus, undefined, "o bônus de ataque é da pessoa (ADR-06)");
     assert.ok((await act(socket, "item:wield", { id, itemId: items()[1].id, wielded: true })).ok);
+  });
+
+  it("poção de cura levada do baú cura com Usar e não se empunha", async () => {
+    const { socket, id, items } = await withAlly("Ana");
+    const gm: Client = await client();
+    await join(gm, "Mestre");
+    const made = await act(gm, "chest:add", { col: 2, row: 2, style: "wood" });
+    const chestId = (made.ok && made.ids?.[0]) || assert.fail("sem baú");
+    const loot = lootFromEntry(version("srd:potion-of-healing/greater"), { lang: "pt-BR", qty: 2, damage: "4d4+4" });
+    assert.ok((await act(gm, "chest:update", { id: chestId, name: "Baú", style: "wood", locked: false, hidden: false, loot: [loot] })).ok);
+    const lootId = ctx.server.store.game.battle.chests.find((chest) => chest.id === chestId)?.loot[0].id ?? assert.fail("sem loot");
+    assert.ok((await act(gm, "loot:give", { chestId, lootId, to: id, qty: 2 })).ok);
+    const [potion] = items();
+    assert.deepEqual([potion.name, potion.source, potion.qty, isHealingItem(potion)], ["Poção de Cura Maior", "srd:potion-of-healing/greater", 2, true]);
+    assert.match(errorOf(await act(socket, "item:wield", { id, itemId: potion.id, wielded: true })), /não se empunha/);
+    assert.ok((await act(socket, "item:use", { id, itemId: potion.id })).ok);
+    assert.equal(items()[0].qty, 1);
   });
 
   it("sem escolher a versão, ou com uma que não existe, recusa sem mexer na ficha", async () => {

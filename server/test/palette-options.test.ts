@@ -271,6 +271,25 @@ describe("busca de ações: achar as opções e os catálogos", () => {
       const shield = search(who, "escudo").filter((row) => row.target?.kind === "catalogItem" || row.target?.kind === "catalogSpell");
       assert.deepEqual(shield[0]?.target, { kind: "catalogItem", id: "srd:shield" }, who);
     }
+    for (const who of ["Mestre", "Ana"]) {
+      const magic = search(who, "lingua de fogo").filter((row) => row.target?.kind === "catalogItem");
+      assert.deepEqual(
+        magic.map((row) => row.target),
+        [{ kind: "catalogItem", id: "srd:flame-tongue" }],
+        `${who}: o item mágico entra uma vez, sem as versões`,
+      );
+      const missing = ITEM_CATALOG.filter(({ kind }) => kind === "magic").filter(
+        ({ id, name }) =>
+          ![name["pt-BR"], name.en].every((query) => search(who, query).some(({ target }) => target?.kind === "catalogItem" && target.id === id)),
+      );
+      assert.deepEqual(
+        missing.map(({ id }) => id),
+        [],
+        `${who}: todo item mágico se acha em português e em inglês`,
+      );
+      assert.deepEqual(search(who, "flame tongue")[0]?.target, { kind: "catalogItem", id: "srd:flame-tongue" }, who);
+    }
+    assert.notEqual(search("Mestre", "poço")[0]?.target?.kind, "catalogItem", "o poço do mapa antes do Poço dos Muitos Mundos");
     for (const query of ["tocha", "baú"]) {
       const kinds = search("Mestre", query).map((row) => row.target?.kind);
       assert.ok(kinds[0] === undefined || kinds[0] === "option", `${query}: ${kinds[0]}`);

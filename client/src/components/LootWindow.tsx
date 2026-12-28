@@ -1,6 +1,6 @@
 import { Badge, Button, Group, Modal, NumberInput, Popover, Progress, Select, Stack, Text, Tooltip } from "@mantine/core";
 import { IconCheck, IconCoins, IconFlask, IconGift, IconSword } from "@tabler/icons-react";
-import { COINS, LIMITS, type ClientState, type Coins, type LootEntry, type MapChest } from "@rpg/shared";
+import { COINS, isHealingItem, LIMITS, type ClientState, type Coins, type LootEntry, type MapChest } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
@@ -23,13 +23,19 @@ function describe(e: LootEntry, t: ReturnType<typeof useT>): { name: string; sub
     name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name,
     // Peso e preço ficam para a ficha: aqui, só o que pesa na escolha.
     sub:
-      [e.kind === "weapon" ? `${t("chests.weapon")}${stats ? ` · ${stats}` : ""}` : null, e.ac && `${t("form.ac")} ${e.ac}`, e.note]
+      [
+        e.kind === "weapon" ? `${t(isHealingItem(e) ? "magic.heal" : "chests.weapon")}${stats ? ` · ${stats}` : ""}` : null,
+        e.ac && `${t("form.ac")} ${e.ac}`,
+        e.note,
+      ]
         .filter(Boolean)
         .join(" · ") || t("chests.addItem"),
   };
 }
 
 const ICON = { coins: IconCoins, item: IconFlask, weapon: IconSword };
+/** Poção de cura vem com dado, como as armas, mas é frasco. */
+const iconOf = (entry: LootEntry) => ICON[entry.kind === "weapon" && isHealingItem(entry) ? "item" : entry.kind];
 
 /**
  * Janela de loot (Fase 6, docs/design/baus.md, protótipo aprovado): abre na tela de todos quando alguém abre um baú.
@@ -139,7 +145,7 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
       <Stack gap={6}>
         {chest.loot.map((e) => {
           const { name, sub } = describe(e, t);
-          const Icon = ICON[e.kind];
+          const Icon = iconOf(e);
           const who = count?.wants[e.id] ?? [];
           const mine = who.includes(state.self.id);
           return (

@@ -23,7 +23,7 @@ import { ChestCatalog } from "../components/ChestCatalog";
 import { localizeError, useLang, useT } from "../i18n";
 import { infoText } from "../itemFacts";
 import { useQuestionOpen } from "../confirm";
-import { emptyRow, fromRows, mergeLoot, toRows, weaponsOf, type LootRow } from "../lootRows";
+import { emptyRow, fromRows, isHealingRow, mergeLoot, toRows, weaponsOf, type LootRow } from "../lootRows";
 import { isDown } from "../format";
 import { useApp } from "../store";
 import { chestForms } from "../unsavedForms";
@@ -332,7 +332,7 @@ function ChestForm({
           <Paper key={i} p="xs" bg="dark.7">
             <MGroup justify="space-between" gap="xs" mb={4}>
               <Text size="xs" c="bronze.4" fw={600} tt="uppercase">
-                {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : "chests.weapon")}
+                {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : isHealingRow(r) ? "magic.heal" : "chests.weapon")}
               </Text>
               <Tooltip label={t("common.remove")}>
                 <ActionIcon size="sm" color="red" aria-label={t("common.remove")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
@@ -379,16 +379,19 @@ function ChestForm({
                 </MGroup>
                 {r.kind === "weapon" && (
                   <MGroup gap="xs" grow wrap="nowrap">
-                    <NumberInput
-                      label={t("sheet.attacks.bonus")}
-                      min={-20}
-                      max={40}
-                      allowDecimal={false}
-                      value={r.bonus}
-                      onChange={(v) => set(i, { bonus: v })}
-                    />
+                    {/* Cura não ataca; se já tinha bônus, o campo fica, para dar para tirar. */}
+                    {(!isHealingRow(r) || r.bonus !== "") && (
+                      <NumberInput
+                        label={t("sheet.attacks.bonus")}
+                        min={-20}
+                        max={40}
+                        allowDecimal={false}
+                        value={r.bonus}
+                        onChange={(v) => set(i, { bonus: v })}
+                      />
+                    )}
                     <TextInput
-                      label={t("sheet.attacks.damage")}
+                      label={t(isHealingRow(r) ? "magic.heal" : "sheet.attacks.damage")}
                       placeholder="1d8+3"
                       maxLength={LIMITS.dice.exprLength}
                       value={r.damage}

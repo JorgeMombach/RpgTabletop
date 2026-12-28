@@ -1,6 +1,7 @@
 // Linhas do editor de baú (docs/design/baus.md), sem tela nem rede: ler, juntar e gravar o loot.
 import {
   COINS,
+  isHealingItem,
   itemFromEntry,
   LIMITS,
   sameItemFields,
@@ -34,6 +35,10 @@ export type CoinsRow = { kind: "coins"; coins: Partial<Record<Coin, string | num
 export type LootRow = CoinsRow | ItemRow;
 
 export const emptyRow = (kind: "item" | "weapon"): ItemRow => ({ kind, name: "", qty: 1, note: "", bonus: "", damage: "", kept: {} });
+
+/** Poção de cura: tem dado, mas não é arma. */
+export const isHealingRow = ({ kind, name, damage, kept }: ItemRow): boolean =>
+  kind === "weapon" && isHealingItem({ name, damage: damage.trim(), element: kept.element });
 
 function itemRowOf(loot: ItemLoot): ItemRow {
   const { source, ac, weight, price } = loot;

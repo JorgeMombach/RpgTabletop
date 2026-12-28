@@ -157,19 +157,26 @@ export function ownedQty(items: readonly Pick<InventoryItem, "source" | "qty">[]
 export function rarityText(entry: ItemEntry, t: Translate): string;
 ```
 
-- [ ] **Testes que falham:**
+- [x] **Testes que falham:**
   - busca: *espada longa* devolve a comum em *Armas* e, em *Itens mágicos*, *Arma +1, +2 ou +3* e *Língua de Fogo* uma vez cada; *espada longa +2* acha *Arma +1, +2 ou +3*; *raro* no filtro devolve só mágicos, com os grupos em que alguma versão é rara;
   - `ownedQty` soma `srd:weapon-plus/1/dagger` e `srd:weapon-plus/2/dagger` em `srd:weapon-plus`; os comuns contam como hoje;
   - `rarityText` nos três idiomas, com raridade fixa e variada;
   - `lootFromEntry` com a versão *Poção de Cura Maior*: dado, efeito `cura`, peso e origem; levada do baú, `isHealingItem` é verdadeiro, *Usar* funciona e *Empunhar* recusa;
   - Ctrl+K: os 240 pelo nome do grupo e em inglês, sem as versões; *anel* não passa na frente de ferramenta.
-- [ ] Fotos de antes: lista e item aberto, no computador e em 375 px.
-- [ ] Janela: filtro *Raridade* ao lado do *Tipo* (escolher uma mostra só mágicos). Linha da lista com a raridade à direita. No item: *Anel · Raro · Exige sintonização (por um druida)*.
-- [ ] Escolha da versão acima da quantidade: +1/+2/+3 em `SegmentedControl`; base e demais variantes em `Select` com busca. Começa na primeira, ou na que está na ficha quando se chega pelo nome. Dano, CA, peso, raridade e o nome no botão acompanham.
-- [ ] Na arma com +N, a dica: *Some +2 ao bônus de ataque do personagem.* O campo de bônus continua vazio.
-- [ ] Baú: *Cura* no título da linha e na janela do loot quando `isHealingItem`, sem o campo de bônus; o rótulo *Dano* vira *Cura* também no catálogo.
-- [ ] Conferir na tela, com fotos de depois: mestre põe *Espada Longa +2* e *Poção de Cura Maior* num baú; o jogador, no celular, leva, abre o texto pelo nome (na versão certa) e usa a poção. Janela em 1024 × 640, nos três idiomas.
-- [ ] Commit `Versões e raridade no catálogo de itens (B-100)` e **parar** para o Jorge aprovar as fotos.
+- [x] Fotos de antes: lista e item aberto, no computador e em 375 px.
+- [x] Janela: filtro *Raridade* ao lado do *Tipo* (escolher uma mostra só mágicos). Linha da lista com a raridade à direita. No item: *Anel · Raro · Exige sintonização (por um druida)*.
+- [x] Escolha da versão acima da quantidade: +1/+2/+3 em `SegmentedControl`; base e demais variantes em `Select` com busca. Começa na primeira, ou na que está na ficha quando se chega pelo nome. Dano, CA, peso, raridade e o nome no botão acompanham.
+- [x] Na arma com +N, a dica: *Some +2 ao bônus de ataque do personagem.* O campo de bônus continua vazio.
+- [x] Baú: *Cura* no título da linha e na janela do loot quando `isHealingItem`, sem o campo de bônus; o rótulo *Dano* vira *Cura* também no catálogo.
+- [x] Conferir na tela, com fotos de depois: mestre põe *Espada Longa +2* e *Poção de Cura Maior* num baú; o jogador, no celular, leva, abre o texto pelo nome (na versão certa) e usa a poção. Janela em 1024 × 640, nos três idiomas.
+- [x] Commit `Versões e raridade no catálogo de itens (B-100)` e **parar** para o Jorge aprovar as fotos.
+
+**Como ficou (2026-12-28), além do plano:**
+- O item mágico abre já na versão que a busca achou (*espada longa +2* abre a *Espada Longa +2*), e não na primeira (`searchedChoice`).
+- Na lista, as versões somam na linha do item; no item aberto, *Na ficha* e *No baú* contam só a versão escolhida (`qtyOf`).
+- Escolher uma raridade solta o tipo comum, e escolher um tipo comum solta a raridade, para a lista não ficar vazia.
+- Nome comprido na lista quebra em duas linhas em vez de ser cortado (vale também para as magias).
+- No editor do baú, uma cura que já tinha bônus de ataque continua mostrando o campo, para dar para apagar.
 
 ### Tarefa 3: tradução, primeira metade
 

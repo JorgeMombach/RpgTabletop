@@ -1,13 +1,27 @@
 import { Button, Group, Loader, NumberInput, SegmentedControl, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { IconBackpack, IconCircleCheck, IconSearch } from "@tabler/icons-react";
-import { ITEM_KINDS, LIMITS, type Combatant, type InventoryItem, type ItemEntry } from "@rpg/shared";
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  basesToChoose,
+  choiceOf,
+  groupIdOf,
+  isHealingItem,
+  ITEM_KINDS,
+  LIMITS,
+  RARITIES,
+  versionOf,
+  type CatalogLang,
+  type Combatant,
+  type InventoryItem,
+  type ItemEntry,
+  type VersionChoice,
+} from "@rpg/shared";
+import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
 import { loadItemDetails, loadItems } from "../catalogs";
 import { useLang, useT } from "../i18n";
-import { itemStat, priceText, weightText } from "../itemFacts";
-import { copyOnSheet, itemsByKind, ownedQty, type ItemFilter } from "../itemSearch";
+import { damageKey, itemStat, priceText, rarityText, weightText } from "../itemFacts";
+import { copyOnSheet, itemFinder, itemsByKind, ownedQty, qtyOf, searchedChoice, type ItemFilter } from "../itemSearch";
 import { toast } from "../notify";
 import { useApp } from "../store";
 import { CatalogRow, CatalogWindow, Fact, useCatalogDetails, useCatalogList } from "./CatalogWindow";
@@ -16,11 +30,13 @@ import { Prose } from "./Prose";
 /** De quem é a ficha e que item está aberto. Fora da ficha: o Esc daqui não pode fechar a ficha embaixo. */
 export const useItemCatalog = create<{ allyId: string | null; itemId: string | null }>(() => ({ allyId: null, itemId: null }));
 
-/** Abre o catálogo para uma ficha; com `itemId`, já no item. */
+/** Abre o catálogo para uma ficha; com `itemId`, já no item (no mágico, na versão que está na ficha). */
 export const openItemCatalog = (allyId: string, itemId: string | null = null) => useItemCatalog.setState({ allyId, itemId });
 const pick = (itemId: string | null) => useItemCatalog.setState({ itemId });
 
-const NO_FILTER: ItemFilter = { query: "", kind: null };
+type FindItem = ReturnType<typeof itemFinder>;
+
+const NO_FILTER: ItemFilter = { query: "", kind: null, rarity: null };
 
 /** O catálogo aberto pela ficha: *Adicionar à ficha*. */
 export function ItemCatalogWindow({ fullScreen = false }: { fullScreen?: boolean }) {
@@ -46,7 +62,7 @@ export function ItemCatalogWindow({ fullScreen = false }: { fullScreen?: boolean
       onPick={pick}
       owned={owned}
       ownedLabel={t("spells.owned")}
-      action={(entry) => ally && <AddToSheet entry={entry} ally={ally} owned={owned.get(entry.id) ?? 0} />}
+      action={(entry) => ally && <AddToSheet entry={entry} ally={ally} />}
     />
   );
 }
@@ -74,13 +90,18 @@ export function ItemCatalog({
   /** Quantos de cada item já estão na ficha ou no baú. */
   owned: ReadonlyMap<string, number>;
   ownedLabel: string;
-  /** O que fica embaixo do texto do item. */
+  /** O que fica embaixo do texto do item; no mágico, recebe a versão escolhida. */
   action: (entry: ItemEntry) => ReactNode;
 }) {
   const t = useT();
+  const lang = useLang((s) => s.lang);
   const [filter, setFilter] = useState(NO_FILTER);
   const items = useCatalogList(opened, loadItems, onClose);
-  const entry = items?.find((item) => item.id === itemId);
+  const findItem = useMemo(() => itemFinder(items ?? []), [items]);
+  const groupId = itemId && groupIdOf(itemId);
+  const entry = groupId ? findItem(groupId) : undefined;
+  // Versão que não existe mais (arquivo de sessão de outra versão do app): melhor avisar que mostrar outra no lugar.
+  const isKnown = entry && itemId && (itemId === entry.id || choiceOf(entry, itemId));
 
   return (
     <CatalogWindow
@@ -93,17 +114,21 @@ export function ItemCatalog({
       list={
         <>
           <Filters filter={filter} onChange={setFilter} />
-          {items && <ItemList items={items} filter={filter} owned={owned} ownedLabel={ownedLabel} selectedId={itemId} onPick={onPick} />}
+          {items && <ItemList items={items} filter={filter} owned={owned} ownedLabel={ownedLabel} selectedId={groupId} onPick={onPick} />}
         </>
       }
       reading={itemId !== null}
       back={t("items.back")}
       onBack={() => onPick(null)}
     >
-      {entry ? (
-        <ItemReader key={entry.id} entry={entry}>
-          {action(entry)}
-        </ItemReader>
+      {items && isKnown ? (
+        <ItemReader
+          key={itemId}
+          group={entry}
+          opensAt={choiceOf(entry, itemId) ?? searchedChoice(items, entry, filter, lang)}
+          findItem={findItem}
+          action={action}
+        />
       ) : (
         <Text c="dimmed" p="lg">
           {t(itemId ? "items.unknown" : "items.pick")}
@@ -125,14 +150,31 @@ function Filters({ filter, onChange }: { filter: ItemFilter; onChange: (filter: 
         value={filter.query}
         onChange={(event) => onChange({ ...filter, query: event.currentTarget.value })}
       />
-      <Select
-        placeholder={t("items.anyKind")}
-        aria-label={t("items.kind")}
-        data={ITEM_KINDS.map((value) => ({ value, label: t(`items.kind.${value}`) }))}
-        value={filter.kind}
-        onChange={(value) => onChange({ ...filter, kind: ITEM_KINDS.find((one) => one === value) ?? null })}
-        clearable
-      />
+      {/* Só os mágicos têm raridade: escolher uma solta o tipo comum, e o contrário também. */}
+      <Group gap={8} grow wrap="nowrap" preventGrowOverflow={false}>
+        <Select
+          placeholder={t("items.anyKind")}
+          aria-label={t("items.kind")}
+          data={ITEM_KINDS.map((value) => ({ value, label: t(`items.kind.${value}`) }))}
+          value={filter.kind}
+          onChange={(value) => {
+            const kind = ITEM_KINDS.find((one) => one === value) ?? null;
+            onChange({ ...filter, kind, rarity: kind && kind !== "magic" ? null : filter.rarity });
+          }}
+          clearable
+        />
+        <Select
+          placeholder={t("items.anyRarity")}
+          aria-label={t("items.rarityField")}
+          data={RARITIES.map((value) => ({ value, label: t(`items.rarity.${value}`) }))}
+          value={filter.rarity}
+          onChange={(value) => {
+            const rarity = RARITIES.find((one) => one === value) ?? null;
+            onChange({ ...filter, rarity, kind: rarity && filter.kind !== "magic" ? null : filter.kind });
+          }}
+          clearable
+        />
+      </Group>
       <Text size="xs" c="dimmed">
         {t("items.optional")}
       </Text>
@@ -197,12 +239,95 @@ function useCategory({ kind, weapon, armor }: ItemEntry): string {
   return [t(weapon.martial ? "items.weapon.martial" : "items.weapon.simple"), properties.join(", ")].filter(Boolean).join(" · ");
 }
 
-function ItemReader({ entry, children }: { entry: ItemEntry; children: ReactNode }) {
+/** Bases em ordem alfabética no idioma. */
+const sortedBases = (entry: ItemEntry, findItem: FindItem, lang: CatalogLang): ItemEntry[] =>
+  basesToChoose(entry)
+    .flatMap((id) => findItem(id) ?? [])
+    .sort((one, other) => one.name[lang].localeCompare(other.name[lang], lang));
+
+/** Qual versão do item mágico: o +N em botões; arma, armadura e as demais em lista com busca. */
+function VersionPicker({
+  entry,
+  bases,
+  choice,
+  onChoice,
+}: {
+  entry: ItemEntry;
+  bases: ItemEntry[];
+  choice: VersionChoice;
+  onChoice: (choice: VersionChoice) => void;
+}) {
   const t = useT();
   const lang = useLang((s) => s.lang);
-  const details = useCatalogDetails(entry.id, loadItemDetails);
+  const { type, variants = [] } = entry.magic ?? {};
+  const isPlus = variants.every((variant) => variant.plus);
+  const baseLabel = t(type === "armor" ? "items.base.armor" : bases[0]?.weapon ? "items.base.weapon" : "items.base.ammunition");
+  if (variants.length === 0 && bases.length === 0) return null;
+  return (
+    <Group gap="xs" align="flex-end">
+      {bases.length > 0 && (
+        <Select
+          style={{ flex: "1 1 180px" }}
+          label={baseLabel}
+          data={bases.map((base) => ({ value: base.id, label: base.name[lang] }))}
+          value={choice.base ?? null}
+          onChange={(base) => base && onChoice({ ...choice, base })}
+          nothingFoundMessage={t("items.noVersion")}
+          searchable
+          allowDeselect={false}
+        />
+      )}
+      {variants.length > 0 &&
+        (isPlus ? (
+          <SegmentedControl
+            aria-label={t("items.bonusPlus")}
+            data={variants.map(({ key, plus }) => ({ value: key, label: `+${plus}` }))}
+            value={choice.variant}
+            onChange={(variant) => onChoice({ ...choice, variant })}
+          />
+        ) : (
+          <Select
+            style={{ flex: "1 1 220px" }}
+            label={t("items.version")}
+            data={variants.map(({ key, name }) => ({ value: key, label: name[lang] }))}
+            value={choice.variant ?? null}
+            onChange={(variant) => variant && onChoice({ ...choice, variant })}
+            nothingFoundMessage={t("items.noVersion")}
+            searchable
+            allowDeselect={false}
+          />
+        ))}
+    </Group>
+  );
+}
+
+function ItemReader({
+  group,
+  opensAt,
+  findItem,
+  action,
+}: {
+  group: ItemEntry;
+  /** Só vale ao abrir; o que faltar começa no primeiro da lista. */
+  opensAt: VersionChoice;
+  findItem: FindItem;
+  action: (entry: ItemEntry) => ReactNode;
+}) {
+  const t = useT();
+  const lang = useLang((s) => s.lang);
+  const bases = useMemo(() => sortedBases(group, findItem, lang), [group, findItem, lang]);
+  const [choice, setChoice] = useState<VersionChoice>({ variant: group.magic?.variants?.[0]?.key, base: bases[0]?.id, ...opensAt });
+  const details = useCatalogDetails(group.id, loadItemDetails);
+  const entry = versionOf(group, choice, findItem) ?? group;
   const category = useCategory(entry);
-  const { damage, element, ac, weapon, armor, weight, price } = entry;
+  const { damage, element, ac, weapon, armor, weight, price, magic } = entry;
+  const copied = { name: entry.name[lang], damage, element };
+  const attunedBy = details?.attunement?.[lang];
+  const magicLine = magic && [
+    t(`items.magic.${magic.type}`),
+    rarityText(entry, t),
+    magic.attunement && `${t("items.attunement")}${attunedBy ? ` (${attunedBy})` : ""}`,
+  ];
 
   return (
     <Stack gap="md" p="lg">
@@ -210,12 +335,21 @@ function ItemReader({ entry, children }: { entry: ItemEntry; children: ReactNode
         <Text ff="heading" fw={700} fz={20} c="bronze.4">
           {entry.name[lang]}
         </Text>
-        <Text size="sm" c="dimmed">
-          {category}
-        </Text>
+        {magicLine && (
+          <Text size="sm" c="dimmed">
+            {magicLine.filter(Boolean).join(" · ")}
+          </Text>
+        )}
+        {(!magic || weapon || (armor && armor.category !== "shield")) && (
+          <Text size="sm" c="dimmed">
+            {category}
+          </Text>
+        )}
       </div>
       <SimpleGrid cols={2} spacing="md" verticalSpacing="xs">
-        {damage && <Fact label={t("magic.damage")}>{[damage, element && t(`element.${element}`)].filter(Boolean).join(" · ")}</Fact>}
+        {damage && (
+          <Fact label={t(damageKey(copied))}>{[damage, element && !isHealingItem(copied) && t(`element.${element}`)].filter(Boolean).join(" · ")}</Fact>
+        )}
         {ac && <Fact label={t("items.ac")}>{ac[lang]}</Fact>}
         {weapon?.range && <Fact label={t("spells.range")}>{weapon.range.join("/")} ft</Fact>}
         {armor?.strength && (
@@ -228,13 +362,16 @@ function ItemReader({ entry, children }: { entry: ItemEntry; children: ReactNode
         {price && <Fact label={t("items.price")}>{priceText(price, lang, t)}</Fact>}
       </SimpleGrid>
       {details === undefined ? <Loader size="xs" color="bronze" /> : details?.text && <Prose text={details.text[lang]} />}
-      {children}
+      <VersionPicker entry={group} bases={bases} choice={choice} onChoice={setChoice} />
+      {/* Outra versão, outro dano sugerido: o formulário recomeça. */}
+      <Fragment key={entry.id}>{action(entry)}</Fragment>
     </Stack>
   );
 }
 
-function AddToSheet({ entry, ally, owned }: { entry: ItemEntry; ally: Combatant; owned: number }) {
+function AddToSheet({ entry, ally }: { entry: ItemEntry; ally: Combatant }) {
   const t = useT();
+  const owned = qtyOf(ally.inventory, entry.id);
   return (
     <div>
       {owned > 0 && (
@@ -265,6 +402,8 @@ export function EntryFields({
   children: ReactNode;
 }) {
   const t = useT();
+  const lang = useLang((s) => s.lang);
+  const label = damageKey({ name: entry.name[lang], damage: entry.damage, element: entry.element });
   const twoHands = entry.weapon?.versatile;
   return (
     <>
@@ -285,11 +424,11 @@ export function EntryFields({
         {entry.damage && (
           <TextInput
             w={104}
-            label={t("magic.damage")}
+            label={t(label)}
             maxLength={LIMITS.dice.exprLength}
             value={damage}
             onChange={(event) => onDamage(event.currentTarget.value)}
-            aria-label={t("magic.damageLabel")}
+            aria-label={t(label)}
           />
         )}
         {children}
@@ -349,7 +488,7 @@ function AddForm({ entry, ally, copy }: { entry: ItemEntry; ally: Combatant; cop
         </EntryFields>
         {takesBonus && (
           <Text size="xs" c="dimmed">
-            {t("items.bonusHint")}
+            {[t("items.bonusHint"), entry.weapon && entry.magic?.plus && t("items.plusHint", { n: entry.magic.plus })].filter(Boolean).join(" ")}
           </Text>
         )}
       </Stack>
