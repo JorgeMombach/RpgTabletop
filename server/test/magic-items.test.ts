@@ -16,7 +16,7 @@ import {
 } from "@rpg/shared";
 import { parseLoot } from "../src/actions/chests";
 import { damageOf, itemInfoOf } from "../src/actions/sheet";
-import { catalogItem, catalogItemDetails, ITEM_CATALOG } from "../src/catalog/srd51";
+import { catalogItem, catalogItemDetails, ITEM_CATALOG, SPELL_CATALOG } from "../src/catalog/srd51";
 import { normalizeExpression } from "../src/dice";
 import { exportSession, importSession } from "../src/session-file";
 import { countOf, numbersOf } from "./catalogText";
@@ -173,6 +173,30 @@ describe("textos dos itens mágicos", () => {
         if (!same) wrong.push(`${id} ${lang}`);
       }
     assert.deepEqual(wrong, []);
+  });
+
+  it("nome de magia é o do catálogo de magias, em cada idioma", () => {
+    // Do nome maior para o menor: "prismatic spray" antes de "spray".
+    const spells = [...SPELL_CATALOG].sort((one, other) => other.name.en.length - one.name.en.length);
+    const wrong: string[] = [];
+    let cited = 0;
+    for (const { id, text } of texts)
+      for (const { name } of spells) {
+        const spell = name.en.toLowerCase();
+        if (!new RegExp(`\\b${spell} spell\\b|\\bcast(ing)? (the )?${spell}\\b`, "i").test(text.en)) continue;
+        cited++;
+        for (const lang of ["pt-BR", "es"] as const) if (!text[lang].includes(name[lang])) wrong.push(`${id} ${lang}: ${name[lang]}`);
+      }
+    assert.ok(cited > 0);
+    assert.deepEqual(wrong, []);
+  });
+
+  it("nenhum texto manda ler outra parte do livro, nem sobra inglês ou frase quebrada", () => {
+    for (const { id, text } of texts) {
+      assert.doesNotMatch(text.en, /\bchapter\b|Monster Manual|\btables?\b|[a-z0-9]- [a-z]|[a-z0-9,]\n\n[a-z]/, id);
+      assert.doesNotMatch(text["pt-BR"], /cap[ií]tulo|(?<!\p{L})(the|with|feet|pounds|foot|metros?)(?!\p{L})/iu, id);
+      assert.doesNotMatch(text.es, /cap[ií]tulo|(?<!\p{L})(the|with|feet|pounds|foot|metros?)(?!\p{L})/iu, id);
+    }
   });
 
   it("a janela sabe mostrar a formatação: nada de tabela, itálico ou título", () => {

@@ -258,6 +258,15 @@ const TEXT_FIXES = {
   "staff-of-the-magi": [["the followingspellsfromthestaffwithoutusingany charges", "the following spells from the staff without using any charges"]],
   "figurine-of-wondrous-power": [["whenthegoatrevertstofigurineform.Inaddition,", "when the goat reverts to figurine form. In addition,"]],
   "spell-scroll": [["copied from a the copier", "copied from a spell scroll, the copier"]],
+  "bag-of-beans": [
+    ["attacks. 71–80 A fruit tree", "attacks.\n* **71–80:** A fruit tree"],
+    ["shriekers sprout\n", "shriekers sprout.\n"],
+  ],
+  "horn-of-valhalla": [
+    ["from the Valhalla", "from Valhalla"],
+    ["91–00", "91–100"],
+  ],
+  "luck-blade": [["1d4 – 1", "1d4 - 1"]],
   "bag-of-tricks": [["the table that corresponds", "the list that corresponds"]],
 };
 /** Títulos de tabela que só repetem o nome do item. */
@@ -300,6 +309,10 @@ function englishText(key, blocks, typeLine) {
     text = text.replace(wrong, right);
   }
   text = text
+    // Quebra de linha do livro que sobrou no meio da frase ("20-foot- wide", "regains 1d3¶expended").
+    .replace(/(\d|\dst|foot|single)- (?=[a-z])/g, "$1-")
+    .replace(/([a-z0-9,])\n\n(?=[a-z])/g, "$1 ")
+    .replace(/— (?=that are)/g, "—")
     .replace(/as shown in the [A-Z][A-Za-z ]+ table/g, "as shown below")
     .replace(/\(see the table(?: below)?\)/g, "(see below)")
     .replace(/shown on the table/g, "shown in the list")
