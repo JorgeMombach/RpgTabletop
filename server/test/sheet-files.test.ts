@@ -129,6 +129,20 @@ describe("fichas em arquivo", () => {
     );
   });
 
+  it("ficha com item do catálogo, baixada e conferida sem mudar nada, é a mesma (a ordem dos campos não conta)", async () => {
+    const ana = await player("Ana-ordem");
+    const [id] = idsOf(await act(ana, "ally:create", { name: "Lia", hpMax: 20, dexMod: 1 }));
+    idsOf(await act(ana, "item:addFromCatalog", { id, entryId: "srd:longsword", lang: "pt-BR", qty: 1 }));
+    const own = characterSheet(ally(id), false);
+    const same = await check(ana, file("characters", [own]));
+    assert.ok(same.ok);
+    assert.equal(same.items[0].status, "same");
+    const [sword] = own.inventory ?? [];
+    const other = await check(ana, file("characters", [{ ...own, inventory: [{ ...sword, price: { amount: 16, coin: "gp" } }] }]));
+    assert.ok(other.ok);
+    assert.equal(other.items[0].status, "differs");
+  });
+
   it("mesma ficha diferente: substituir troca só a ficha, avisa no log e o mestre desfaz", async () => {
     const g = await gm();
     const ana = await player("Ana-3");

@@ -60,7 +60,7 @@ function plan(store: Store, player: ServerPlayer, raw: unknown): Planned[] {
   if (!gm && (parsed.items as CharacterSheet[]).filter((i) => !i.summon).length > 1) fail("Você já tem um personagem: o arquivo traz mais de um.");
   let newMain = false;
   return (parsed.items as CharacterSheet[]).map((item) => {
-    // Notas do mestre só entram pelo mestre (o jogador não escreve notas, ADR das permissões).
+    // Notas do mestre e segredo de item só entram pelo mestre (o jogador não escreve notas, ADR das permissões).
     const sheet = gm ? item : characterSheet(item, false);
     const own = allies.find((a) => a.id === sheet.id && (gm || a.ownerId === player.id));
     const target = own ?? (!gm && !sheet.summon ? main : undefined);
@@ -106,15 +106,22 @@ function allyFromSheet(sheet: CharacterSheet, id: string, ownerId: string, summo
 /**
  * Troca só a ficha: o estado de batalha continua (posição, condições, iniciativa), com a vida atual e os gastos
  * limitados aos máximos novos. `keepNotes`: as notas do mestre que já estavam ficam (jogador substituindo).
+ * `keepSecrets`: o arquivo pode ser do jogador, que não leva o segredo dos itens não identificados; o da mesa continua.
  */
-function replaceSheet(store: Store, target: Combatant, sheet: CharacterSheet, keepNotes: boolean) {
-  const { spellSlots: oldSlots, resources: oldResources, gmNotes, size: oldSize } = target;
+function replaceSheet(store: Store, target: Combatant, sheet: CharacterSheet, { keepNotes, keepSecrets }: { keepNotes: boolean; keepSecrets: boolean }) {
+  const { spellSlots: oldSlots, resources: oldResources, inventory: oldInventory, gmNotes, size: oldSize } = target;
   for (const key of CHARACTER_SHEET_KEYS) delete target[key];
   const { summon: _summon, id: _id, ...rest } = structuredClone(sheet);
   Object.assign(target, rest);
   if (keepNotes) {
     if (gmNotes) target.gmNotes = gmNotes;
     else delete target.gmNotes;
+  }
+  if (keepSecrets) {
+    for (const { id, secret } of oldInventory ?? []) {
+      const item = target.inventory?.find((candidate) => candidate.id === id);
+      if (item && secret) item.secret ??= secret;
+    }
   }
   target.hp = Math.min(target.hp, target.hpMax);
   if (target.spellSlots && oldSlots) {
@@ -179,7 +186,7 @@ export const sheetFileHandlers: HandlerMap = {
           store.sheetUndo.set(target.id, characterSheet(target));
           logSystem(store, "{who} substituiu {name} pela ficha do arquivo.", { who: whoIs(store, player), name: target.name, id: target.id });
         }
-        replaceSheet(store, target, sheet, !gm);
+        replaceSheet(store, target, sheet, { keepNotes: !gm, keepSecrets: true });
         ids.push(target.id);
       }
     });
@@ -195,7 +202,7 @@ export const sheetFileHandlers: HandlerMap = {
     const id = payload?.id;
     const prev = (typeof id === "string" && store.sheetUndo.get(id)) || fail("Não há ficha anterior para voltar.");
     const ally = store.game.allies.find((a) => a.id === id) ?? fail("Personagem não encontrado.");
-    replaceSheet(store, ally, prev, false);
+    replaceSheet(store, ally, prev, { keepNotes: false, keepSecrets: false });
     store.sheetUndo.delete(ally.id);
     logSystem(store, "O mestre voltou a ficha anterior de {name}.", { name: ally.name });
     return [ally.id];

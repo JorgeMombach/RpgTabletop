@@ -91,30 +91,38 @@ export type ItemSecret = Omit<InventoryItem, "id" | "qty" | "wielded" | "secret"
 export function secretOf(raw: unknown): Pick<InventoryItem, "secret">; // ausente → {}
 ```
 
-- [ ] **Teste que falha, de ponta a ponta** (`unidentified-items.test.ts`): mestre e dois jogadores com `onAny` guardando **tudo** o que cada jogador recebe, e as respostas das ações dele. Baú com aparência *Espada com runas* e segredo com valores que não aparecem em mais lugar nenhum: nome *Lâmina Zurzal*, observação *Zurzalina*, origem `srd:weapon-plus/2/longsword`, dano `7d7+7`, CA *Zurz 19*, peso 77,7, preço 7.777. Abrir, disputar com *Quero*, levar, mudar a quantidade, empunhar com 1d8, rolar, baixar e conferir a ficha.
+- [x] **Teste que falha, de ponta a ponta** (`unidentified-items.test.ts`): mestre e dois jogadores com `onAny` guardando **tudo** o que cada jogador recebe, e as respostas das ações dele. Baú com aparência *Espada com runas* e segredo com valores que não aparecem em mais lugar nenhum: nome *Lâmina Zurzal*, observação *Zurzalina*, origem `srd:weapon-plus/2/longsword`, dano `7d7+7`, CA *Zurz 19*, peso 77,7, preço 7.777. Abrir, disputar com *Quero*, levar, mudar a quantidade, empunhar com 1d8, rolar, baixar e conferir a ficha.
   - No JSON do que os jogadores receberam não há nenhum desses valores nem a palavra `secret`.
   - O mestre recebe tudo em `chests[].loot[].secret` e em `inventory[].secret`.
   - `view:preview` do mestre: igual ao jogador.
-- [ ] **Testes que falham, por regra:**
+- [x] **Testes que falham, por regra:**
   - `chest:update` com segredo sem nome recusa com *Informe o nome do item.*; com aparência vazia também; nos dois, o baú não muda;
   - `sameItemFields`: mesma aparência com segredos diferentes, ou um com e outro sem, é `false`; segredos iguais, `true`;
   - `item:upsert` do jogador: `secret` no pedido é ignorado; o que o item já tinha continua depois de mudar nome, quantidade e observação;
   - `item:addFromCatalog` do mesmo item real não soma na linha não identificada;
   - `item:identify`: jogador recusado com a mensagem comum de só mestre; item sem segredo recusa com *Esse item já está identificado.*; id e quantidade ficam;
   - identificar junta o que o jogador escreveu: observação real e a dele separadas por ` · ` (até `LIMITS.spellNote`); o bônus dele fica se o real tem dano e não tem bônus; o resto vem do segredo; `wielded` só fica se o resultado ainda é arma;
-  - o aviso *{seen} foi identificado: {real}.* chega ao mestre e ao dono, e não ao outro jogador; personagem sem dono: só ao mestre;
+  - o aviso *Identificado: {seen} é {real}.* chega ao mestre e ao dono, e não ao outro jogador; personagem sem dono: só ao mestre;
   - ficha em arquivo, pelo jogador: baixar e conferir sem mudar nada dá `same`; mudar a vida e substituir mantém o segredo do item de mesmo id (só no primeiro, se o arquivo repetir o id); arquivo com `secret` escrito à mão entra sem ele; *Voltar ficha anterior* do mestre devolve o segredo;
   - ficha em arquivo, pelo mestre: o arquivo dele leva e traz o segredo; substituir pelo arquivo do jogador mantém o que estava na mesa;
   - arquivo de sessão, cena em arquivo e conjunto: salvar e abrir devolve o segredo igual no baú e na ficha; sessão antiga abre igual.
-- [ ] Rodar: `npx tsx --test server/test/unidentified-items.test.ts`. Esperado: falha por `secret` ausente e ação desconhecida.
-- [ ] Implementar. Pontos que os testes não decidem:
+- [x] Rodar: `npx tsx --test server/test/unidentified-items.test.ts`. Esperado: falha por `secret` ausente e ação desconhecida.
+- [x] Implementar. Pontos que os testes não decidem:
   - `view.ts`: uma função só, `withoutSecret`, usada em `allyFor` (dono) e em `chestsFor` (jogador). O item é copiado sem o campo; o estado do servidor não muda.
   - `characterSheet(c, notes)`: o segundo parâmetro passa a se chamar `gmData` e cobre as notas do mestre e os segredos.
   - `replaceSheet`: devolve o segredo por id de item nas importações, do jogador e do mestre. O *Voltar ficha anterior* usa a ficha guardada como está.
   - `SAME_FIELD` continua cobrando todo campo novo pelo tipo, também dentro do segredo.
-- [ ] Rodar os testes novos e a suíte. Esperado: tudo passa.
-- [ ] **Prova do filtro:** tirar `withoutSecret` de cada um dos dois lugares, um por vez, e ver o teste de ponta a ponta falhar. Desfazer.
-- [ ] Commit `Item não identificado no servidor (B-100)` e parar.
+- [x] Rodar os testes novos e a suíte. Esperado: tudo passa.
+- [x] **Prova do filtro:** tirar `withoutSecret` de cada um dos dois lugares, um por vez, e ver o teste de ponta a ponta falhar. Desfazer.
+- [x] Commit `Item não identificado no servidor (B-100)` e parar.
+
+**Como ficou (2026-12-28):**
+- O dono aprovou as seis diferenças em relação ao desenho.
+- `withoutSecret` em `view.ts` (ficha e baú) e `characterSheet(c, false)` são as três travas. Desligando cada uma, `unidentified-items.test.ts` acusa o vazamento.
+- No baú, o servidor só aceita nome e quantidade como aparência, mesmo que a tela mande tipo, números ou origem junto.
+- O aviso ficou *Identificado: Espada com runas é Espada Longa +2.*, sem depender do gênero do nome; o do mestre diz de quem é a ficha.
+- **Achado no caminho e corrigido:** `sameSheet` comparava o JSON na ordem dos campos, e item vindo do baú ou do catálogo tem outra ordem. A ficha recém-baixada aparecia como diferente, sem diferença nenhuma.
+- **Até a Tarefa 2:** o editor do baú ainda não conhece `secret` e o perderia ao salvar. Nenhuma tela cria um, então nada se perde hoje.
 
 ### Tarefa 2: editor do baú, loot e ficha
 

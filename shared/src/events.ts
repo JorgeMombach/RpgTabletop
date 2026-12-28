@@ -444,6 +444,8 @@ export interface ActionPayloads {
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };
+  /** Mestre: o item não identificado passa a ser o que é de verdade, para o dono também. Não tem volta. */
+  "item:identify": { id: string; itemId: string };
   /** B-67: usar item de cura (dano + efeito cura): rola a cura nos alvos (sem alvo, no dono) e tira 1 da quantidade. */
   "item:use": { id: string; itemId: string; targetIds?: string[]; fx?: AttackFx };
   /** Moedas: substitui as quantidades (vazio = 0). */

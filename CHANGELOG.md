@@ -26,6 +26,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Corrigido
 
 - *Armas dos abatidos*, no baú, leva também o efeito do ataque (fogo, corte…), que se perdia a caminho da ficha.
+- Importar uma ficha recém-baixada, sem mudar nada, não diz mais que ela é diferente da que está na mesa quando há item vindo de um baú.
 
 ## [2.24.0] - 2026-12-28
 

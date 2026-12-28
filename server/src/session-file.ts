@@ -59,7 +59,7 @@ import {
 import { parseDrawing } from "./actions/drawings";
 import { parseCurrent } from "./actions/currents";
 import { effectDamage } from "./actions/effects";
-import { itemInfoOf } from "./actions/sheet";
+import { itemInfoOf, secretOf } from "./actions/sheet";
 import { normalizeExpression } from "./dice";
 import { frameOf, gridColorOf, gridKindOf, tableStyleOf, wallStyleOf } from "./actions/map";
 import { markFloors, parseFloorChunks } from "./actions/floor";
@@ -329,7 +329,7 @@ function sheet(out: Combatant, c: Obj) {
       // Origem, CA, peso e preço (B-100); arquivos antigos não têm.
       const source = optText(i.source, "origem do item", 64);
       if (source) out.source = source;
-      return Object.assign(out, itemInfoOf(i));
+      return Object.assign(out, itemInfoOf(i), secretOf(i.secret));
     });
   }
   // Rolagens salvas (2.13): arquivos antigos não têm.

@@ -364,6 +364,13 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Informe se é para revelar ou cobrir.": ["Say whether to reveal or cover.", "Indica si hay que revelar o cubrir."],
   "Informe o nome do recurso.": ["Enter the resource's name.", "Indica el nombre del recurso."],
   "Informe o nome do ataque.": ["Enter the attack's name.", "Indica el nombre del ataque."],
+  "Item inválido.": ["Invalid item.", "Objeto no válido."],
+  "Esse item já está identificado.": ["That item is already identified.", "Ese objeto ya está identificado."],
+  "Identificado na ficha de {name}: {seen} é {real}.": [
+    "Identified on {name}'s sheet: {seen} is {real}.",
+    "Identificado en la ficha de {name}: {seen} es {real}.",
+  ],
+  "Identificado: {seen} é {real}.": ["Identified: {seen} is {real}.", "Identificado: {seen} es {real}."],
   "Informe o nome do item.": ["Enter the item's name.", "Indica el nombre del objeto."],
   "Informe um nome.": ["Enter a name.", "Indica un nombre."],
   "Isso é uma parede, não uma porta.": ["That's a wall, not a door.", "Eso es una pared, no una puerta."],

@@ -1,6 +1,6 @@
 // Catálogo de monstros (Passo 12, docs/design/catalogo-srd.md): coleções embutidas no app (a primeira é o SRD 5.1).
 // O mestre copia um monstro para o bestiário dele; o catálogo nunca muda.
-import type { Abilities, Ability, AttackElement, InventoryItem, ItemPrice, MobTemplate, Size, Spell, SpellArea } from "./types";
+import type { Abilities, Ability, AttackElement, InventoryItem, ItemPrice, ItemSecret, MobTemplate, Size, Spell, SpellArea } from "./types";
 
 export type CatalogLang = "pt-BR" | "en" | "es";
 /** Texto nas três línguas do app. */
@@ -245,7 +245,7 @@ export interface ItemDetails {
 export type ItemFields = Omit<InventoryItem, "id" | "qty" | "wielded">;
 
 /** Um por campo, e o tipo cobra todos: campo novo no item não compila sem dizer aqui como se compara. */
-const SAME_FIELD: Record<keyof ItemFields, (one: ItemFields, other: ItemFields) => boolean> = {
+const SAME_FIELD: Record<keyof ItemSecret, (one: ItemSecret, other: ItemSecret) => boolean> = {
   name: (one, other) => one.name === other.name,
   note: (one, other) => one.note === other.note,
   bonus: (one, other) => one.bonus === other.bonus,
@@ -257,8 +257,11 @@ const SAME_FIELD: Record<keyof ItemFields, (one: ItemFields, other: ItemFields) 
   price: (one, other) => one.price?.amount === other.price?.amount && one.price?.coin === other.price?.coin,
 };
 
-/** Só o que é igual em tudo se junta numa pilha (B-100): um escudo +3 não some na pilha do +2. */
-export const sameItemFields = (one: ItemFields, other: ItemFields): boolean => Object.values(SAME_FIELD).every((same) => same(one, other));
+const sameFace = (one: ItemSecret, other: ItemSecret): boolean => Object.values(SAME_FIELD).every((same) => same(one, other));
+
+/** Só o que é igual em tudo se junta numa pilha (B-100): um escudo +3 não some na pilha do +2, nem um item secreto noutro. */
+export const sameItemFields = (one: ItemFields, other: ItemFields): boolean =>
+  sameFace(one, other) && (one.secret && other.secret ? sameFace(one.secret, other.secret) : !one.secret && !other.secret);
 
 /** O item do catálogo como item da ficha (sem id nem quantidade). É uma cópia: mudar a ficha não mexe no catálogo, nem o contrário. */
 export function itemFromEntry(entry: ItemEntry, lang: CatalogLang): Omit<InventoryItem, "id" | "qty"> {

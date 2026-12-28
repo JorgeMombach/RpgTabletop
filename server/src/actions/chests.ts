@@ -24,7 +24,7 @@ import { chestsFor } from "../view";
 import { requireGm } from "./combatants";
 import { requireTokenInFrame } from "./frameRule";
 import { logSystem, whoIs } from "./dice";
-import { attackFields, elementOf, itemInfoOf, sourceOf } from "./sheet";
+import { attackFields, elementOf, itemInfoOf, secretOf, sourceOf } from "./sheet";
 import type { HandlerMap } from "./types";
 
 /** Casa do baú (inteira, uma casa só). */
@@ -40,6 +40,11 @@ function styleOf(raw: unknown): ChestStyle {
 function nameOf(raw: unknown): string {
   const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.chestName) : "";
   return name || fail("Dê um nome ao baú.");
+}
+
+function itemNameOf(raw: unknown): string {
+  const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : "";
+  return name || fail("Informe o nome do item.");
 }
 
 /** Uma entrada de loot (do mestre ou do arquivo de sessão), sem o id. Moedas, item ou arma (como um ataque). */
@@ -59,12 +64,13 @@ export function parseLoot(raw: unknown): LootInput {
   }
   if (e.kind === "item" || e.kind === "weapon") {
     const qty = requireInt(e.qty, "Quantidade", 1, LIMITS.itemQty);
+    // Não identificado (B-100): da aparência, só o nome. Tipo, números ou origem contariam o que ele é.
+    if (e.secret !== undefined && e.secret !== null) return { kind: "item", name: itemNameOf(e.name), qty, ...secretOf(e.secret) };
     const note = typeof e.note === "string" ? e.note.trim().slice(0, LIMITS.spellNote) : "";
     const common = { qty, ...(note && { note }), ...sourceOf(e.source), ...itemInfoOf(e) };
     // Arma: nome, bônus e dano validados como um ataque salvo.
     if (e.kind === "weapon") return { kind: "weapon", ...attackFields(e), ...elementOf(e.element), ...common };
-    const name = typeof e.name === "string" ? e.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : "";
-    return { kind: "item", name: name || fail("Informe o nome do item."), ...common };
+    return { kind: "item", name: itemNameOf(e.name), ...common };
   }
   fail("Tipo de loot inválido.");
 }

@@ -173,7 +173,12 @@ export interface InventoryItem {
   weight?: number;
   /** Preço de uma unidade. */
   price?: ItemPrice;
+  /** Não identificado (B-100): os outros campos são só a aparência. O jogador nunca recebe este (server/src/view.ts). */
+  secret?: ItemSecret;
 }
+
+/** O que o item é de verdade, enquanto o mestre não o identifica. */
+export type ItemSecret = Omit<InventoryItem, "id" | "qty" | "wielded" | "secret">;
 
 /** Moedas: platina, ouro, electro, prata e cobre (o padrão do 5e). */
 export const COINS = ["pp", "gp", "ep", "sp", "cp"] as const;
@@ -768,10 +773,13 @@ export type ChestStyle = (typeof CHEST_STYLES)[number];
 /** O que o loot leva para a ficha sem mudar: origem no catálogo, CA, peso e preço (B-100). */
 type LootInfo = Pick<InventoryItem, "source" | "ac" | "weight" | "price">;
 
-/** O que vai num baú: moedas, item (vai para a aba Itens) ou arma (item com bônus e/ou dano, que se empunha). */
+/**
+ * O que vai num baú: moedas, item (vai para a aba Itens) ou arma (item com bônus e/ou dano, que se empunha).
+ * O não identificado é sempre "item", só com nome e quantidade: "weapon" já diria que é uma arma.
+ */
 export type LootEntry =
   | { id: string; kind: "coins"; coins: Coins }
-  | ({ id: string; kind: "item"; name: string; qty: number; note?: string } & LootInfo)
+  | ({ id: string; kind: "item"; name: string; qty: number; note?: string; secret?: ItemSecret } & LootInfo)
   | ({ id: string; kind: "weapon"; name: string; qty: number; bonus?: number; damage?: string; element?: AttackElement; note?: string } & LootInfo);
 
 /**
