@@ -32,6 +32,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Com a aba em segundo plano, um token que ia e voltava aparecia parado na casa errada ao voltar para a mesa.
 - Mirar num token com a ferramenta *Área* ligada não leva mais a área até ele.
 - Campos com unidade (tempo por turno, tesouro, tamanhos em ft) avisavam de um ajuste que não aconteceu. Acima do máximo, o tempo por turno e o do tesouro agora vão para o limite e avisam, em vez de travar a digitação.
+- A numeração não entrega mais o inimigo oculto: quem está oculto fica com os últimos números (*Bandido 1* e *2* à vista, o *3* oculto). Com a iniciativa em andamento, ocultar não muda o nome de ninguém.
 - *Encerrar o combate?* lista também os efeitos sem nome próprio, pelo tipo (*Teia*, *Fogo*).
 
 ## [2.23.0] - 2026-12-27

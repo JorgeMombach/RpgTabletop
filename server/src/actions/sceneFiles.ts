@@ -38,6 +38,7 @@ function freshMob(store: Store, mob: Combatant, id: string): Combatant {
     ownerId: _ownerId,
     summonConcentration: _summonConcentration,
     summonRounds: _summonRounds,
+    keepNumber: _keepNumber,
     ...rest
   } = mob;
   const fresh: Combatant = { ...rest, id, conditions: [], initiative: null, initRoll: null };

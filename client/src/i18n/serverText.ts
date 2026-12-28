@@ -821,6 +821,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   névoa: ["fog", "niebla"],
   "nível da magia": ["spell level", "nivel del conjuro"],
   oculto: ["hidden", "oculto"],
+  "número do oculto": ["hidden creature number", "número del oculto"],
   "ordem de iniciativa": ["initiative order", "orden de iniciativa"],
   parede: ["wall", "pared"],
   paredes: ["walls", "paredes"],

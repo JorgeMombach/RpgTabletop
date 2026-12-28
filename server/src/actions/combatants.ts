@@ -25,6 +25,7 @@ import {
 import { allCombatants, byId, newTurn, placeInOrder } from "../combat";
 import { endConcentration, ensureConcentration, releaseFollowers } from "./effects";
 import { logSystem, whoIs } from "./dice";
+import { putHiddenLast } from "../hiddenNumbers";
 import { noteDeathSaves, noteHp, noteHpUndone } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireImage, requireInt, requireName, requireString } from "../validate";
@@ -555,7 +556,7 @@ export const combatantHandlers: HandlerMap = {
 
     // Continua do maior número em uso (o *Conjurar* também numera) e nunca volta atrás (mob removido não "libera" o número).
     let n = Math.max(store.mobCounters.get(t.id) ?? 0, numberInUse(store, t.name));
-    const ids: string[] = [];
+    const added: Combatant[] = [];
     for (let i = 0; i < qty; i++) {
       n++;
       // O número diferencia os mobs: se o nome passar do limite, encurta o nome base, nunca o número.
@@ -565,10 +566,12 @@ export const combatantHandlers: HandlerMap = {
       mob.templateId = t.id;
       if (t.avatar) mob.avatar = t.avatar;
       store.game.battle.mobs.push(mob);
-      ids.push(mob.id);
+      added.push(mob);
     }
     store.mobCounters.set(t.id, n);
-    return ids;
+    // Os que entram à vista ficam com os números antes dos ocultos (B-97).
+    putHiddenLast(store, added);
+    return added.map(({ id }) => id);
   },
 
   "mob:add": (store, player, input) => {
@@ -617,7 +620,7 @@ export const combatantHandlers: HandlerMap = {
 
     const { grid } = store.game.battle.map;
     const occupied = () => occupiedCells(allCombatants(store), grid);
-    const ids: string[] = [];
+    const summons: Combatant[] = [];
     // Vários iguais: "Esqueleto 1", "Esqueleto 2"…, continuando do maior número em uso ("Zumbi 4" se já há
     // Zumbi 1 a 3, vindos do bestiário ou de outra conjuração). Um só e sem ninguém com o nome: sem número.
     const used = numberInUse(store, base);
@@ -632,10 +635,11 @@ export const combatantHandlers: HandlerMap = {
       // Aparece do lado de quem conjurou (ou fora do mapa, para escolher onde).
       if (summoner.pos && payload.near !== false) s.pos = freeSpotNear(summoner.pos, occupied(), s.size, grid);
       list.push(s);
-      ids.push(s.id);
+      summons.push(s);
     }
+    if (summoner.type !== "ally") putHiddenLast(store, summons);
     if (payload.concentration === true) ensureConcentration(summoner);
-    return ids;
+    return summons.map(({ id }) => id);
   },
 
   "npc:add": (store, player, input) => {

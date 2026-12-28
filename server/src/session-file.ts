@@ -279,6 +279,7 @@ function combatant(raw: unknown, type: Combatant["type"]): Combatant {
   const gmNotes = optText(c.gmNotes, "notas do mestre", LIMITS.notes);
   if (gmNotes) out.gmNotes = gmNotes;
   if (c.hidden !== undefined && bool(c.hidden, "oculto") && type !== "ally") out.hidden = true;
+  if (out.hidden && c.keepNumber !== undefined && bool(c.keepNumber, "número do oculto")) out.keepNumber = true;
   if (c.summonerId !== undefined) out.summonerId = requireString(c.summonerId, "Invocador");
   if (c.summonConcentration !== undefined && bool(c.summonConcentration, "concentração do invocado")) out.summonConcentration = true;
   if (c.summonRounds !== undefined) out.summonRounds = int(c.summonRounds, "duração do invocado", LIMITS.conditionRounds.min, LIMITS.conditionRounds.max);

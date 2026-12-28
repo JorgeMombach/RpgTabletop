@@ -27,6 +27,7 @@ import { parseKitFile } from "../session-file";
 import type { Store } from "../store";
 import { fail, isRecord } from "../validate";
 import { cancelCount } from "./chests";
+import { putHiddenLast } from "../hiddenNumbers";
 import { numberInUse, removeManyForUndo, requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import { settleSpots } from "./groups";
@@ -156,6 +157,7 @@ function placeKit(store: Store, kit: SceneKit, spot: GridPos, gmId: string): str
   renumber(store, creatures);
   battle.mobs.push(...pieces.mobs);
   battle.npcs.push(...pieces.npcs);
+  putHiddenLast(store, creatures);
   battle.props.push(...pieces.props);
   battle.torches.push(...pieces.torches);
   battle.chests.push(...pieces.chests);

@@ -112,8 +112,8 @@ function fullGame(playerId: string, gmId: string): GameState {
     concentration: true,
     area: { kind: "line", feet: 60 },
   };
-  // Aliado não pode ser oculto (só mobs e NPCs): `hidden` é conferido no mob abaixo.
-  const thorin: Required<Omit<Combatant, "hidden">> = {
+  // Aliado não pode ser oculto (só mobs e NPCs): `hidden` e `keepNumber` são conferidos no mob abaixo.
+  const thorin: Required<Omit<Combatant, "hidden" | "keepNumber">> = {
     id: "thorin",
     name: "Thorin",
     type: "ally",
@@ -213,6 +213,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     type: "mob",
     ownerId: gmId,
     hidden: true,
+    keepNumber: true,
     summonerId: "lich",
     size: "huge",
     pos: { col: 10, row: 8 },

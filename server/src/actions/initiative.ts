@@ -1,6 +1,7 @@
 import { LIMITS, TURN_ACTIONS, groupName, type Combatant, type RollResult, type TurnAction } from "@rpg/shared";
 import { allCombatants, byId, currentGroup, groupAt, moveInOrder, newTurn, placeInOrder, resetCombat } from "../combat";
 import { roll } from "../dice";
+import { putHiddenLast } from "../hiddenNumbers";
 import { noteTurn } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireInt } from "../validate";
@@ -78,8 +79,16 @@ export function hiddenOf(raw: unknown): boolean {
 }
 
 export function setHidden(store: Store, player: ServerPlayer, combatant: Combatant, hidden: boolean) {
+  const { battle } = store.game;
+  const { combat } = battle;
+  const started = combat.active || combat.order.length > 0;
   if (hidden) {
-    combatant.hidden = true;
+    if (!combatant.hidden) {
+      combatant.hidden = true;
+      // Com a iniciativa em andamento, os jogadores já conhecem os números: ninguém muda de nome.
+      if (started) combatant.keepNumber = true;
+      else putHiddenLast(store, [combatant, ...battle.mobs, ...battle.npcs]);
+    }
     // Some da iniciativa (e da vez, se fosse a dele) até ser revelado.
     leaveOrder(store, combatant);
     combatant.initiative = combatant.initRoll = null;
@@ -87,9 +96,10 @@ export function setHidden(store: Store, player: ServerPlayer, combatant: Combata
   }
   if (!combatant.hidden) return;
   delete combatant.hidden;
+  if (combatant.keepNumber) delete combatant.keepNumber;
+  else putHiddenLast(store, [combatant]);
   // Revelado com a iniciativa em andamento: rola e entra na ordem (sem mudar a vez de ninguém).
-  const { combat } = store.game.battle;
-  if (combat.active || combat.order.length > 0) {
+  if (started) {
     const result = rollInitiative(combatant.dexMod);
     applyRoll(store, combatant, result);
     logRoll(store, player, result, {

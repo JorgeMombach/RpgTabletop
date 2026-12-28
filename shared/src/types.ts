@@ -247,6 +247,8 @@ export interface Combatant {
   phase?: number;
   /** Mob ou NPC oculto (furtividade, sala escura): só o mestre recebe; fora da iniciativa até ser revelado (E21). */
   hidden?: boolean;
+  /** Oculto com a iniciativa em andamento: os jogadores já conheciam o número dele, que não muda (B-97). Só em quem está oculto. */
+  keepNumber?: true;
   /** Conjurado (familiar, esqueleto…): quem conjurou. Fica do lado dele e com o mesmo controle (E21). */
   summonerId?: string;
   /** Conjurado que some quando o conjurador perde a Concentração. */
