@@ -20,6 +20,7 @@ export function DamageRollButton({
   disabled,
   element,
   spell = false,
+  labelled = false,
 }: {
   c: Combatant;
   name: string;
@@ -27,6 +28,8 @@ export function DamageRollButton({
   disabled?: boolean;
   element?: AttackElement;
   spell?: boolean;
+  /** Com o nome do que rola escrito no botão (ficha completa, B-98). */
+  labelled?: boolean;
 }) {
   const t = useT();
   const gm = useApp((s) => s.state?.self.role === "gm");
@@ -51,7 +54,7 @@ export function DamageRollButton({
         aria-label={tip}
         style={{ flex: "none" }}
       >
-        {expr}
+        {labelled ? `${t(heal ? "magic.heal" : "magic.damage")} ${expr}` : expr}
       </Button>
     </Tooltip>
   );

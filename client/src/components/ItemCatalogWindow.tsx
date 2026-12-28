@@ -24,7 +24,7 @@ import { damageKey, itemStat, priceText, rarityText, weightText } from "../itemF
 import { copyOnSheet, itemFinder, itemsByKind, ownedQty, qtyOf, searchedChoice, type ItemFilter } from "../itemSearch";
 import { toast } from "../notify";
 import { useApp } from "../store";
-import { CatalogRow, CatalogWindow, Fact, useCatalogDetails, useCatalogList } from "./CatalogWindow";
+import { CatalogRow, CatalogWindow, Fact, useCatalogDetails, useCatalogList, useFreshQuery } from "./CatalogWindow";
 import { Prose } from "./Prose";
 
 /** De quem é a ficha e que item está aberto. Fora da ficha: o Esc daqui não pode fechar a ficha embaixo. */
@@ -96,6 +96,7 @@ export function ItemCatalog({
   const t = useT();
   const lang = useLang((s) => s.lang);
   const [filter, setFilter] = useState(NO_FILTER);
+  useFreshQuery(opened, setFilter);
   const items = useCatalogList(opened, loadItems, onClose);
   const findItem = useMemo(() => itemFinder(items ?? []), [items]);
   const groupId = itemId && groupIdOf(itemId);

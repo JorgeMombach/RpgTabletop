@@ -22,10 +22,17 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - No *Catálogo de magias*, o botão diz para a ficha de quem a magia vai.
 - O *Catálogo de magias* e a aba *Catálogo* do bestiário dizem de que sistema são (compatível com 5E, SRD 5.1, de 2014) e que usar é opcional: magias e monstros de qualquer sistema podem ser criados à mão.
 - Um item tirado do baú só se junta ao que já está na ficha se for igual em tudo: um escudo +3 não some na pilha do +2.
+- Com vários tokens escolhidos, a lista do painel *Selecionado* mostra a **vida de cada um**.
+- Na ficha completa, os botões da magia dizem o que fazem: *Concentrar*, *Área*, *Acerto +7*, *Dano 8d6*. Na coluna estreita e no celular continuam os ícones.
+- Ao escrever uma magia à mão, a ficha avisa se o personagem já tem uma com esse nome.
+- A busca dos catálogos de magias e de itens começa vazia a cada vez que a janela abre; os filtros continuam.
+- *Ponto*, *local*, *nota* e *lembrete*, na busca Ctrl+K, acham *Pôr marcador na cena*.
 - Poção de cura num baú aparece como **Cura**, e não como *Arma*, para o mestre e para quem está escolhendo o loot.
 
 ### Corrigido
 
+- **Esc** não fazia nada com uma dica aberta embaixo do mouse, por exemplo logo depois de escolher uma ferramenta ou de usar um botão do painel. Agora solta a ferramenta, o grupo ou o token de primeira.
+- Títulos dos painéis não são mais cortados na coluna estreita (*Preparar a mesa*, *Efeitos no mapa*).
 - *Armas dos abatidos*, no baú, leva também o efeito do ataque (fogo, corte…), que se perdia a caminho da ficha.
 - Importar uma ficha recém-baixada, sem mudar nada, não diz mais que ela é diferente da que está na mesa quando há item vindo de um baú.
 

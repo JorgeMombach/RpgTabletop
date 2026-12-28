@@ -9,7 +9,7 @@ import { useLang, useT, type MessageKey } from "../i18n";
 import { toast } from "../notify";
 import { spellsByLevel, usualSpellBonus, type SpellFilter } from "../spellSearch";
 import { useApp } from "../store";
-import { CatalogRow, CatalogWindow, Fact, useCatalogDetails, useCatalogList } from "./CatalogWindow";
+import { CatalogRow, CatalogWindow, Fact, useCatalogDetails, useCatalogList, useFreshQuery } from "./CatalogWindow";
 import { Prose } from "./Prose";
 
 /** De quem é a ficha e que magia está aberta. Fora da ficha: o Esc daqui não pode fechar a ficha embaixo. */
@@ -31,6 +31,7 @@ export function SpellCatalogWindow({ fullScreen = false }: { fullScreen?: boolea
   const ally = useApp((s) => s.state?.allies.find((one) => one.id === allyId)) as Combatant | undefined;
   const [filter, setFilter] = useState(NO_FILTER);
   const opened = !!ally;
+  useFreshQuery(opened, setFilter);
   const close = () => useSpellCatalog.setState({ allyId: null, spellId: null });
   const spells = useCatalogList(opened, loadSpells, close);
 

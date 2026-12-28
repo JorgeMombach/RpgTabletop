@@ -1,6 +1,6 @@
 # Sobras do QA da 2.24 (B-98)
 
-**Situação (2026-12-28):** proposta, esperando o dono. Nada feito. Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
+**Situação (2026-12-28):** aprovada pelo dono, com as três recomendações das *Decisões*. **Fase 1 feita**; faltam a 2, a 3 e a 4. Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
 
 ## Objetivo
 
@@ -10,12 +10,17 @@ Tirar do caminho o que fez o agente do QA parar ou errar numa emboscada comum: a
 
 ## O que já está resolvido
 
-- **Buscar *armadilha* no Ctrl+K:** o B-101 deu essa palavra à zona com gatilho. Falta conferir na tela.
+- **Buscar *armadilha* no Ctrl+K:** o B-101 deu essa palavra à zona com gatilho. Conferido na tela: ela vem depois da *Armadilha de Caça* e da magia *Encontrar Armadilhas*, que têm a palavra no nome.
 - **Revelar os ocultos na hora do gatilho:** o aviso já revela todos os escolhidos num clique. O que ainda se faz um por um é **escolher** as criaturas ao montar a zona.
 
-## Fase 1: achar e ler (P)
+## Fase 1: achar e ler (P) · feita
 
 Só tela, sem mudar o servidor.
+
+**Como ficou (2026-12-28):**
+- **O Esc era defeito, e do app todo.** A dica aberta embaixo do mouse se fecha com o Esc e segurava a tecla, então o mapa não a recebia; valia também para as ferramentas da barra. Agora ela passa adiante (`client/src/tipGuard.ts`, `letThrough.ts`). Mudar as escutas do mapa para o `document` não basta: com o foco no botão, a dica segura antes.
+- **Na ficha completa, os botões da magia foram para baixo do nome,** porque escritos não cabem ao lado. *Concentrar*, que era só um *C*, também ganhou nome.
+- **Título comprido** (*Efectos en el mapa*) não cabe nem sozinho: quebra em duas linhas.
 
 1. **Vida no grupo selecionado.** Cada linha da lista mostra a vida (*12/20*) ao lado do nome. O jogador só agrupa os próprios aliados, então não vê vida nova.
 2. **Título cortado na coluna estreita.** O botão ao lado desce para a linha de baixo antes de o título ser cortado.

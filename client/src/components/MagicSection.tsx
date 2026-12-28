@@ -6,6 +6,7 @@ import { act } from "../actions";
 import { settleEdit, spellFieldsOf, type SpellFields } from "../editMerge";
 import { t as tr, useT } from "../i18n";
 import { AREA_LABEL } from "../optionLabels";
+import { repeatedSpell } from "../spellSearch";
 import { aimSpellArea, concentrate, isConcentrating } from "../spellActions";
 import { useUnsaved } from "../useUnsaved";
 import { AimButton } from "./AimButton";
@@ -144,7 +145,7 @@ function SpellList({ c, editable, wide }: { c: Combatant; editable: boolean; wid
     editing === s.id ? (
       <SpellForm key={s.id} c={c} spell={s} onClose={() => setEditing(null)} />
     ) : (
-      <SpellRow key={s.id} c={c} s={s} editable={editable} showLevel={showLevel} onEdit={() => setEditing(s.id)} />
+      <SpellRow key={s.id} c={c} s={s} editable={editable} showLevel={showLevel} labelled={wide} onEdit={() => setEditing(s.id)} />
     );
 
   return (
@@ -215,6 +216,7 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
   const [element, setElement] = useState<AttackElement | null>(spell?.element ?? null);
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o botão da ficha rola cura.
   const healing = elementFor({ name, element: element ?? undefined, spell: true }) === "cura";
+  const repeated = repeatedSpell(c.spells, name, spell?.id);
   // Criando, o círculo fica escolhido para a próxima magia: sozinho, não é algo a perder.
   useUnsaved({ name, level: spell && level, note, damage, bonus, element });
   // A magia de quando o formulário abriu: ao salvar, o que outra pessoa mudou desde então não volta atrás (B-84).
@@ -272,6 +274,11 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
             allowDeselect={false}
           />
         </Group>
+        {repeated && (
+          <Text size="xs" c="bronze.4" role="status">
+            {t("magic.repeated", { name: c.name, spell: repeated.name })}
+          </Text>
+        )}
         <Group gap="xs" grow wrap="nowrap" align="flex-start">
           <Tooltip label={t("magic.bonusLabel")}>
             <NumberInput label={t("magic.bonus")} placeholder="+5" allowDecimal={false} min={-20} max={40} value={bonus} onChange={setBonus} />
@@ -307,30 +314,78 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
 }
 
 /** Selo C: lembra que a magia pede concentração; clicar põe a condição. Cheio enquanto o personagem está concentrado. */
-function ConcentrationSeal({ c, spellName, disabled }: { c: Combatant; spellName: string; disabled: boolean }) {
+function ConcentrationSeal({ c, spellName, disabled, labelled }: { c: Combatant; spellName: string; disabled: boolean; labelled: boolean }) {
   const t = useT();
   const active = isConcentrating(c);
+  const common = {
+    variant: active ? "filled" : "default",
+    color: "bronze",
+    disabled,
+    "aria-label": t("spells.concentrateOn", { spell: spellName }),
+    "aria-pressed": active,
+    onClick: () => void concentrate(c, spellName),
+  };
   return (
     <Tooltip label={t(active ? "spells.alreadyConcentrating" : "spells.concentrate", { name: c.name })} multiline maw={260}>
-      <ActionIcon
-        variant={active ? "filled" : "default"}
-        color="bronze"
-        radius="xl"
-        disabled={disabled}
-        aria-label={t("spells.concentrateOn", { spell: spellName })}
-        aria-pressed={active}
-        onClick={() => void concentrate(c, spellName)}
-      >
-        <Text span size="xs" fw={700}>
-          {t("spells.seal")}
-        </Text>
-      </ActionIcon>
+      {labelled ? (
+        <Button size="compact-sm" {...common}>
+          {t("spells.concentrateShort")}
+        </Button>
+      ) : (
+        <ActionIcon radius="xl" {...common}>
+          <Text span size="xs" fw={700}>
+            {t("spells.seal")}
+          </Text>
+        </ActionIcon>
+      )}
     </Tooltip>
   );
 }
 
-function SpellRow({ c, s, editable, showLevel, onEdit }: { c: Combatant; s: Spell; editable: boolean; showLevel: boolean; onEdit: () => void }) {
+/** `labelled` (ficha completa, B-98): os botões ganham nome e descem para baixo da magia; na coluna estreita, só ícones. */
+function SpellRow({
+  c,
+  s,
+  editable,
+  showLevel,
+  labelled,
+  onEdit,
+}: {
+  c: Combatant;
+  s: Spell;
+  editable: boolean;
+  showLevel: boolean;
+  labelled: boolean;
+  onEdit: () => void;
+}) {
   const t = useT();
+  const { area } = s;
+  const aim = area && {
+    disabled: !editable,
+    "aria-label": t("spells.aimAreaOf", { name: s.name }),
+    onClick: () => void aimSpellArea(c, area),
+  };
+  const uses = (
+    <>
+      {s.concentration && <ConcentrationSeal c={c} spellName={s.name} disabled={!editable} labelled={labelled} />}
+      {area && (
+        <Tooltip label={t("spells.aimArea", { shape: t(AREA_LABEL[area.kind]), feet: area.feet })}>
+          {labelled ? (
+            <Button size="compact-sm" variant="default" leftSection={<IconSparkles size={14} />} {...aim}>
+              {t("map.area")}
+            </Button>
+          ) : (
+            <ActionIcon variant="default" {...aim}>
+              <IconSparkles size={16} />
+            </ActionIcon>
+          )}
+        </Tooltip>
+      )}
+      {s.bonus !== undefined && <AttackRollButton c={c} name={s.name} bonus={s.bonus} disabled={!editable} element={s.element} spell labelled={labelled} />}
+      {s.damage && <DamageRollButton c={c} name={s.name} expr={s.damage} disabled={!editable} element={s.element} spell labelled={labelled} />}
+    </>
+  );
+  const hasUses = s.concentration || area || s.bonus !== undefined || !!s.damage;
   return (
     <Group gap="sm" wrap="nowrap" align="flex-start">
       {showLevel && (
@@ -358,22 +413,13 @@ function SpellRow({ c, s, editable, showLevel, onEdit }: { c: Combatant; s: Spel
             {s.note}
           </Text>
         )}
+        {labelled && hasUses && (
+          <Group gap={6} mt={4}>
+            {uses}
+          </Group>
+        )}
       </div>
-      {s.concentration && <ConcentrationSeal c={c} spellName={s.name} disabled={!editable} />}
-      {s.area && (
-        <Tooltip label={t("spells.aimArea", { shape: t(AREA_LABEL[s.area.kind]), feet: s.area.feet })}>
-          <ActionIcon
-            variant="default"
-            aria-label={t("spells.aimAreaOf", { name: s.name })}
-            disabled={!editable}
-            onClick={() => s.area && void aimSpellArea(c, s.area)}
-          >
-            <IconSparkles size={16} />
-          </ActionIcon>
-        </Tooltip>
-      )}
-      {s.bonus !== undefined && <AttackRollButton c={c} name={s.name} bonus={s.bonus} disabled={!editable} element={s.element} spell />}
-      {s.damage && <DamageRollButton c={c} name={s.name} expr={s.damage} disabled={!editable} element={s.element} spell />}
+      {!labelled && uses}
       {editable && (
         <>
           <Tooltip label={t("selected.edit")}>

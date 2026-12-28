@@ -1,7 +1,7 @@
 import { Button, Group, Loader, Modal, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronLeft, IconCircleCheck } from "@tabler/icons-react";
-import { memo, useEffect, useState, type ReactNode } from "react";
-import { useT } from "../i18n";
+import { memo, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useLang, useT } from "../i18n";
 import { toast } from "../notify";
 
 /** A lista de um catálogo, pedida quando a janela abre. Sem ela não há o que mostrar: avisa e fecha. */
@@ -23,6 +23,14 @@ export function useCatalogList<Entry>(opened: boolean, load: () => Promise<Entry
     };
   }, [opened, entries]);
   return entries;
+}
+
+/** A busca começa vazia a cada abertura e no idioma novo; os outros filtros ficam (B-98). */
+export function useFreshQuery<Filter extends { query: string }>(opened: boolean, setFilter: Dispatch<SetStateAction<Filter>>) {
+  const lang = useLang((s) => s.lang);
+  useEffect(() => {
+    if (opened) setFilter((filter) => (filter.query ? { ...filter, query: "" } : filter));
+  }, [opened, lang]);
 }
 
 /** O texto de uma entrada: `undefined` = chegando; `null` = não veio. */

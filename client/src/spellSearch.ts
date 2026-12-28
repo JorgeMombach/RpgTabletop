@@ -27,5 +27,11 @@ export function spellsByLevel(spells: readonly SpellEntry[], filter: SpellFilter
     .map(([level, found]) => ({ level, spells: found.sort((one, other) => one.name[lang].localeCompare(other.name[lang], lang)) }));
 }
 
+/** A outra magia da ficha com esse nome, sem olhar acento nem maiúscula. `exceptId`: a que está em edição. */
+export function repeatedSpell(spells: readonly Spell[] | undefined, name: string, exceptId?: string): Spell | undefined {
+  const typed = fold(name.trim());
+  return typed ? spells?.find((spell) => spell.id !== exceptId && fold(spell.name.trim()) === typed) : undefined;
+}
+
 /** O acerto que a pessoa já usa nas magias dela: o app não sabe o bônus do personagem (ADR-06). */
 export const usualSpellBonus = (spells: readonly Spell[] | undefined): number | undefined => spells?.find((spell) => spell.bonus !== undefined)?.bonus;

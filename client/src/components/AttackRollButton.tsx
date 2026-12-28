@@ -19,6 +19,7 @@ export function AttackRollButton({
   disabled,
   element,
   spell = false,
+  labelled = false,
 }: {
   c: Combatant;
   name: string;
@@ -26,6 +27,8 @@ export function AttackRollButton({
   disabled?: boolean;
   element?: AttackElement;
   spell?: boolean;
+  /** Com o nome do que rola escrito no botão (ficha completa, B-98). */
+  labelled?: boolean;
 }) {
   const t = useT();
   const gm = useApp((s) => s.state?.self.role === "gm");
@@ -47,7 +50,7 @@ export function AttackRollButton({
         aria-label={`${name}: ${tip}`}
         style={{ flex: "none" }}
       >
-        {fmtMod(bonus)}
+        {labelled ? `${t("magic.bonus")} ${fmtMod(bonus)}` : fmtMod(bonus)}
       </Button>
     </Tooltip>
   );
