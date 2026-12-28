@@ -15,6 +15,7 @@ export * from "./sceneKit";
 export * from "./sheetFile";
 export * from "./uvtt";
 export * from "./catalog";
+export * from "./itemVersions";
 export * from "./wind";
 export * from "./resolution";
 export * from "./water";

@@ -12,14 +12,17 @@ const { ctx, client } = useServer();
 const LANGS = ["pt-BR", "en", "es"] as const;
 const entry = (id: string): ItemEntry => catalogItem(id) ?? assert.fail(`sem ${id}`);
 
+/** Os mágicos são conferidos em magic-items.test.ts. */
+const COMMON_ITEMS = ITEM_CATALOG.filter((item) => item.kind !== "magic");
+
 describe("dados do catálogo de itens", () => {
-  it("traz os 245 itens, com nome nos três idiomas e valores que a ficha aceita", () => {
-    assert.equal(ITEM_CATALOG.length, 245);
-    assert.equal(new Set(ITEM_CATALOG.map((item) => item.id)).size, 245);
+  it("traz os 245 itens comuns, com nome nos três idiomas e valores que a ficha aceita", () => {
+    assert.equal(COMMON_ITEMS.length, 245);
+    assert.equal(new Set(COMMON_ITEMS.map((item) => item.id)).size, 245);
     const ofKind = (kind: ItemEntry["kind"]) => ITEM_CATALOG.filter((item) => item.kind === kind).length;
     assert.equal(ofKind("weapon"), 37);
     assert.equal(ofKind("armor"), 13, "12 armaduras e o escudo");
-    for (const item of ITEM_CATALOG) {
+    for (const item of COMMON_ITEMS) {
       assert.match(item.id, /^srd:[a-z0-9-]+$/);
       assert.ok(ITEM_KINDS.includes(item.kind), item.id);
       for (const lang of LANGS) {
@@ -184,7 +187,7 @@ describe("catálogo de itens na mesa", () => {
   it("jogador lê a lista e o texto; quem não entrou, não", async () => {
     const { socket } = await withAlly("Ana");
     const list: { ok: boolean; items?: ItemEntry[] } = await socket.timeout(5000).emitWithAck("catalog:items");
-    assert.equal(list.items?.length, 245);
+    assert.equal(list.items?.length, 485, "245 comuns e 240 mágicos");
     const read: { ok: boolean; details?: ItemDetails | null } = await socket.timeout(5000).emitWithAck("catalog:item", "srd:shield");
     assert.match(read.details?.text?.es ?? "", /Clase de Armadura en 2/);
     const unknown: { ok: boolean; details?: ItemDetails | null } = await socket.timeout(5000).emitWithAck("catalog:item", "srd:nada");

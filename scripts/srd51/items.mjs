@@ -1,28 +1,36 @@
-// Gera server/src/catalog/srd51-items.ts (a lista) e srd51-item-details.ts (o texto que se lê ao abrir um item), B-100.
+// Gera, em server/src/catalog/, a lista e os textos dos itens (B-100): srd51-items.ts e srd51-item-details.ts (comuns),
+// srd51-magic-items.ts e srd51-magic-item-details.ts (mágicos).
 //
-// Uso: node scripts/srd51/items.mjs <pasta com items.json>
-// Fonte: https://api.open5e.com/v2/items/?document__key=srd-2014&limit=1000 (SRD 5.1 sob CC BY 4.0).
+// Uso: node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json> [--rascunho]
+// Fontes (SRD 5.1 sob CC BY 4.0):
+// - items.json: https://api.open5e.com/v2/items/?document__key=srd-2014&limit=1000
+// - srd-magic-items.json: "10 magic items.json" de https://github.com/BTMorton/dnd-5e-srd (pasta json)
 //
-// Nomes em item-names.mjs, correções e itens que faltam na fonte em item-source.mjs, textos traduzidos em
-// items/lote-*.mjs. Sai com erro se faltar nome, texto ou vocabulário (nada vai em inglês sem querer).
+// Comuns: nomes em item-names.mjs, correções em item-source.mjs, textos em items/lote-*.mjs. Mágicos: magic-names.mjs,
+// magic-source.mjs e items/magic-*.mjs. Sai com erro se faltar nome, texto ou vocabulário (nada vai em inglês sem
+// querer); com --rascunho, só avisa os mágicos que ainda não têm texto, e eles saem sem.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ITEM_NAMES } from "./item-names.mjs";
+import { MAGIC_NAMES } from "./magic-names.mjs";
+import { magicItems } from "./magic-source.mjs";
 import { DROPPED, englishItemText, EXTRA_ITEMS, FIXED_ITEMS, GROUP_OF, ITEM_DAMAGE, KEY_FIXES, NAME_ONLY, PRICE_FIXES, WEIGHT_FIXES } from "./item-source.mjs";
 
-const dir = process.argv[2];
+const [dir, option] = process.argv.slice(2);
+const isDraft = option === "--rascunho";
 if (!dir) {
-  console.error("Uso: node scripts/srd51/items.mjs <pasta com items.json>");
+  console.error("Uso: node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json> [--rascunho]");
   process.exit(1);
 }
 const source = JSON.parse(readFileSync(join(dir, "items.json"), "utf8")).results;
 
 const textsDir = new URL("./items/", import.meta.url);
 const texts = {};
+const magicTexts = {};
 for (const file of readdirSync(textsDir)
   .filter((name) => name.endsWith(".mjs"))
   .sort()) {
-  Object.assign(texts, (await import(new URL(file, textsDir).href)).default);
+  Object.assign(file.startsWith("magic-") ? magicTexts : texts, (await import(new URL(file, textsDir).href)).default);
 }
 
 const KINDS = {
@@ -155,6 +163,28 @@ for (const { key, sourceName, kind, copper, weight, numbers, raw } of [...fromSo
 }
 const known = [...Object.keys(ITEM_NAMES), ...Object.keys(texts).filter((key) => !key.startsWith("@")), ...FIXED_ITEMS];
 for (const key of known) if (!keys.has(key)) missing.push(`item que a fonte não tem: ${key}`);
+
+const weaponKeys = entries.filter((entry) => entry.weapon).map(({ id }) => id.replace("srd:", ""));
+const magicSource = magicItems(JSON.parse(readFileSync(join(dir, "srd-magic-items.json"), "utf8")), weaponKeys);
+const commonIds = new Set(entries.map(({ id }) => id));
+const magicEntries = [];
+const magicDetails = {};
+const withoutText = [];
+for (const { key, sourceName, text: english, attunedBy, facts } of magicSource) {
+  if (keys.has(key)) missing.push(`item repetido ${key}`);
+  for (const base of facts.magic.bases ?? []) if (!commonIds.has(base)) missing.push(`base ${base} de ${key}`);
+  const [pt, es] = need(MAGIC_NAMES[key], `nome ${key}`) ?? [];
+  magicEntries.push({ id: `srd:${key}`, name: tr(pt, sourceName, es), kind: "magic", ...facts });
+  if (/\btables?\b/.test(english)) missing.push(`texto em inglês fala de tabela: ${key}`);
+  const [textPt, textEs] = magicTexts[key] ?? [];
+  if (!textPt || !textEs) withoutText.push(key);
+  magicDetails[`srd:${key}`] = { ...(textPt && textEs && { text: tr(textPt, english, textEs) }), ...(attunedBy && { attunement: attunedBy }) };
+}
+const magicKeys = new Set(magicSource.map(({ key }) => key));
+for (const key of [...Object.keys(MAGIC_NAMES), ...Object.keys(magicTexts)]) if (!magicKeys.has(key)) missing.push(`item mágico que a fonte não tem: ${key}`);
+if (withoutText.length > 0 && isDraft) console.warn(`${withoutText.length} itens mágicos sem texto: ${withoutText.join(" ")}`);
+else missing.push(...withoutText.map((key) => `texto ${key}`));
+
 if (missing.length) {
   console.error(`Faltam:\n${[...new Set(missing)].join("\n")}`);
   process.exit(1);
@@ -172,4 +202,13 @@ write(
   "srd51-item-details.ts",
   `import type { ItemDetails } from "@rpg/shared";\n\nexport const SRD51_ITEM_DETAILS: Record<string, ItemDetails> = ${JSON.stringify(details)};\n`,
 );
+write(
+  "srd51-magic-items.ts",
+  `import type { ItemEntry } from "@rpg/shared";\n\nexport const SRD51_MAGIC_ITEMS: ItemEntry[] = ${JSON.stringify(magicEntries)};\n`,
+);
+write(
+  "srd51-magic-item-details.ts",
+  `import type { ItemDetails } from "@rpg/shared";\n\nexport const SRD51_MAGIC_ITEM_DETAILS: Record<string, ItemDetails> = ${JSON.stringify(magicDetails)};\n`,
+);
+console.log(`${magicEntries.length} itens mágicos, ${magicEntries.length - withoutText.length} com texto`);
 console.log(`${entries.length} itens, ${Object.keys(details).length} com texto`);

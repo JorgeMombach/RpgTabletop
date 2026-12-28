@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LIMITS, type LootEntry, type LootInput } from "@rpg/shared";
+import { LIMITS, versionsOf, type LootEntry, type LootInput } from "@rpg/shared";
 import { emptyRow, fromRows, lootFromEntry, mergeLoot, toRows, weaponsOf, type ItemLoot, type ItemRow, type LootRow } from "../../client/src/lootRows";
 import { parseLoot } from "../src/actions/chests";
 import { catalogItem, ITEM_CATALOG } from "../src/catalog/srd51";
@@ -69,9 +69,8 @@ describe("item do catálogo como loot", () => {
     assert.equal("element" in noDamage, false, "sem dano, sem efeito");
   });
 
-  it("o servidor aceita os 245 itens nos três idiomas, sem cortar nada", () => {
-    assert.equal(ITEM_CATALOG.length, 245);
-    for (const { id } of ITEM_CATALOG) {
+  it("o servidor aceita todo item, em todas as versões, nos três idiomas, sem cortar nada", () => {
+    for (const { id } of ITEM_CATALOG.flatMap((item) => versionsOf(item, catalogItem))) {
       for (const lang of LANGS) {
         const loot = fromCatalog(id, undefined, lang);
         assert.deepEqual(parseLoot(loot), loot, `${id} ${lang}`);

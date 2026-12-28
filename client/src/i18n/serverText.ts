@@ -114,6 +114,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Esse modelo não veio do catálogo.": ["This template didn't come from the catalog.", "Esta plantilla no vino del catálogo."],
   "Esse monstro não está no catálogo.": ["That monster isn't in the catalog.", "Ese monstruo no está en el catálogo."],
   "Monstro": ["Monster", "Monstruo"],
+  "Escolha a versão do item.": ["Choose the version of the item.", "Elige la versión del objeto."],
   "Esse item não está no catálogo.": ["That item isn't in the catalog.", "Ese objeto no está en el catálogo."],
   "Quantidade demais: o limite é {n}.": ["Too many: the limit is {n}.", "Demasiada cantidad: el límite es {n}."],
   "Peso inválido.": ["Invalid weight.", "Peso no válido."],

@@ -118,7 +118,7 @@ export function versionsOf(entry: ItemEntry, common: (id: string) => ItemEntry |
 
 **Bases, pelo SRD:** qualquer espada = grande, longa, rapieira, cimitarra e curta; que causa corte = grande, longa e cimitarra; qualquer machado = de batalha, grande e machadinha; qualquer arma = as 37; armadura média ou pesada, menos gibão de peles = 8; leve, média ou pesada = 12.
 
-- [ ] **Testes que falham**, em `magic-items.test.ts`:
+- [x] **Testes que falham**, em `magic-items.test.ts`:
   - 240 itens `magic`, ids e nomes únicos nos três idiomas também contra os 245 comuns; todo item tem raridade própria ou em todas as variantes;
   - `srd:weapon-plus/2/longsword`: *Espada Longa +2*, `1d8+2` (duas mãos `1d10+2`), corte, 3 lb, sem preço, raro; `.../1/blowgun` e `.../1/net`: sem dano;
   - `srd:armor-plus/1/half-plate`: CA *16 + DES (máx. 2)* e *16 + Dex (max 2)* em inglês; `srd:shield-plus/1`: *+3*;
@@ -128,12 +128,14 @@ export function versionsOf(entry: ItemEntry, common: (id: string) => ItemEntry |
   - `item:addFromCatalog`: põe a versão com `source` igual ao id dela; soma se repetir; *Espada Longa +1* não soma na comum; grupo sem versão recusa com *Escolha a versão do item.*; versão inexistente, com *Esse item não está no catálogo.*;
   - `catalog:item` com o id da versão devolve o texto do grupo; com versão inexistente, `null`;
   - sessão salva com um item de versão abre igual.
-- [ ] Rodar `npx tsx --test server/test/magic-items.test.ts`. Esperado: falha.
-- [ ] Implementar. O gerador lê também `magicitems.json` e confere que cada um dos 240 títulos tem linha em `magic-names.mjs`; as faltas da seção *O que a fonte tem* são corrigidas em `magic-source.mjs`. Conferir ali os números de cada `plus` com o texto em inglês ("gain a +3 bonus to attack and damage").
-- [ ] Traduzir a amostra (`magic-00.mjs`, 12 itens): *Arma +N*, *Armadura +N*, *Poção de Cura*, *Língua de Fogo*, *Vingadora Sagrada*, *Bolsa Devoradora*, *Manto Élfico*, *Anel de Proteção*, *Varinha de Bolas de Fogo*, *Pedra Ioun* (versões), *Machado do Berserker* (maldição) e *Baralho de Ilusões* (tabela). Termos iguais aos das magias.
-- [ ] Rodar o gerador com `--rascunho`: lista os 228 sem texto. Rodar os testes novos e `item-catalog.test.ts` (o total passa a 485; os 245 comuns continuam conferidos à parte).
-- [ ] Commit `Itens mágicos no catálogo: versões, nomes e amostra (B-100)`.
+- [x] Rodar `npx tsx --test server/test/magic-items.test.ts`. Esperado: falha.
+- [x] Implementar. O gerador lê também `magicitems.json` e confere que cada um dos 240 títulos tem linha em `magic-names.mjs`; as faltas da seção *O que a fonte tem* são corrigidas em `magic-source.mjs`. Conferir ali os números de cada `plus` com o texto em inglês ("gain a +3 bonus to attack and damage").
+- [x] Traduzir a amostra (`magic-00.mjs`, 12 itens): *Arma +N*, *Armadura +N*, *Poção de Cura*, *Língua de Fogo*, *Vingadora Sagrada*, *Bolsa Devoradora*, *Manto Élfico*, *Anel de Proteção*, *Varinha de Bolas de Fogo*, *Pedra Ioun* (versões), *Machado do Berserker* (maldição) e *Baralho de Ilusões* (tabela). Termos iguais aos das magias.
+- [x] Rodar o gerador com `--rascunho`: lista os 228 sem texto. Rodar os testes novos e `item-catalog.test.ts` (o total passa a 485; os 245 comuns continuam conferidos à parte).
+- [x] Commit `Itens mágicos no catálogo: versões, nomes e amostra (B-100)`.
 - [ ] **Parar:** o Jorge confere a tabela de nomes e os 12 textos antes do resto da tradução.
+
+**Como ficou (2026-12-28):** a fonte dos mágicos é a transcrição do SRD (`srd-magic-items.json`), e não a `magicitems.json` da Open5e: os textos são iguais palavra por palavra, ela já traz os 240 títulos com tipo, raridade e sintonização, e só perdeu duas tabelas e colou dois trechos (corrigidos em `magic-source.mjs`). `MagicFacts` ganhou `lightArmor` (*Armadura de Mitral*). Nível de magia é *círculo* em português e *fiend* é *corruptor*, como nas magias.
 
 ### Tarefa 2: janela, baú e busca
 

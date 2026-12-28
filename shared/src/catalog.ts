@@ -160,11 +160,45 @@ export function spellFromEntry(entry: SpellEntry, lang: CatalogLang): Omit<Spell
   };
 }
 
-export const ITEM_KINDS = ["weapon", "armor", "gear", "tool", "poison", "vehicle", "trade"] as const;
+export const ITEM_KINDS = ["weapon", "armor", "gear", "tool", "poison", "vehicle", "trade", "magic"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const WEAPON_PROPERTIES = ["ammunition", "finesse", "heavy", "light", "loading", "reach", "special", "thrown", "twoHanded", "versatile"] as const;
 export type WeaponProperty = (typeof WEAPON_PROPERTIES)[number];
+
+export const RARITIES = ["common", "uncommon", "rare", "veryRare", "legendary", "artifact"] as const;
+export type Rarity = (typeof RARITIES)[number];
+
+export const MAGIC_TYPES = ["weapon", "armor", "potion", "ring", "rod", "scroll", "staff", "wand", "wondrous"] as const;
+export type MagicType = (typeof MAGIC_TYPES)[number];
+
+/** Versão que não depende da arma ou armadura de base: "+2", "Poção de Cura Maior". */
+export interface ItemVariant {
+  key: string;
+  /** Com base, o que vem depois do nome dela ("+2"); sem base, o nome inteiro. */
+  name: Tr;
+  rarity?: Rarity;
+  plus?: 1 | 2 | 3;
+  damage?: string;
+  weight?: number;
+  price?: ItemPrice;
+}
+
+/** O que só o item mágico tem. As versões saem de `itemVersions.ts`. */
+export interface MagicFacts {
+  type: MagicType;
+  /** Ausente = depende da variante. */
+  rarity?: Rarity;
+  /** Exige sintonização: só para ler (ADR-06). */
+  attunement?: true;
+  /** Somado ao dano da arma ou à CA da armadura de base. */
+  plus?: 1 | 2 | 3;
+  /** Mitral: a armadura de base perde a força mínima e a desvantagem em Furtividade. */
+  lightArmor?: true;
+  /** Itens comuns que servem de base; um só = sem escolha. */
+  bases?: string[];
+  variants?: ItemVariant[];
+}
 
 /** Item do catálogo na lista (B-100, docs/design/catalogo-itens.md): o que serve para buscar e para copiar. */
 export interface ItemEntry {
@@ -196,11 +230,15 @@ export interface ItemEntry {
     /** Desvantagem em Furtividade: só para ler. */
     stealth?: true;
   };
+  /** Só nos mágicos (`kind: "magic"`). */
+  magic?: MagicFacts;
 }
 
 /** O que se lê ao abrir um item. Sem texto quando o SRD não diz mais que o nome (adaga, sino). */
 export interface ItemDetails {
   text?: Tr;
+  /** Quem pode se sintonizar, quando não é qualquer um: "por um paladino". */
+  attunement?: Tr;
 }
 
 /** O que define um item: tudo, menos o id, a quantidade e se está empunhado. */

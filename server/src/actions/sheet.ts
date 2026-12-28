@@ -14,7 +14,7 @@ import {
   type Recharge,
   type SavedAttack,
 } from "@rpg/shared";
-import { catalogItem } from "../catalog/srd51";
+import { catalogItem, needsVersion } from "../catalog/srd51";
 import { roll } from "../dice";
 import { noteHp, noteRest } from "../moments";
 import type { ServerPlayer, Store } from "../store";
@@ -310,7 +310,8 @@ export const sheetHandlers: HandlerMap = {
 
   "item:addFromCatalog": (store, player, payload) => {
     const combatant = editable(store, player, payload?.id);
-    const entry = catalogItem(requireString(payload.entryId, "Item")) ?? fail("Esse item não está no catálogo.");
+    const entryId = requireString(payload.entryId, "Item");
+    const entry = catalogItem(entryId) ?? fail(needsVersion(entryId) ? "Escolha a versão do item." : "Esse item não está no catálogo.");
     const qty = requireInt(payload.qty, "Quantidade", 1, LIMITS.itemQty);
     const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Bônus de ataque", -20, 40);
     const { damage: usual, element, ...copied } = itemFromEntry(entry, langOf(payload.lang));

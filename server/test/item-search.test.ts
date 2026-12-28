@@ -22,7 +22,7 @@ describe("busca no catálogo de itens", () => {
         groups.map((group) => group.kind),
         [...ITEM_KINDS],
       );
-      assert.equal(names({}, lang).length, 245);
+      assert.equal(names({}, lang).length, ITEM_CATALOG.length);
       for (const group of groups) {
         const found = group.items.map((item) => item.name[lang]);
         assert.deepEqual(found, [...found].sort(new Intl.Collator(lang).compare), `${lang} ${group.kind}`);
@@ -31,7 +31,7 @@ describe("busca no catálogo de itens", () => {
   });
 
   it("acha sem acento, sem maiúscula e pelo nome em inglês", () => {
-    assert.deepEqual(names({ query: "espada" }), ["Espada Curta", "Espada Grande", "Espada Longa"]);
+    assert.deepEqual(names({ query: "espada", kind: "weapon" }), ["Espada Curta", "Espada Grande", "Espada Longa"]);
     assert.deepEqual(names({ query: " greatsword " }), ["Espada Grande"]);
     assert.deepEqual(names({ query: "mandoble" }, "es"), ["Mandoble"]);
     assert.ok(names({ query: "acido" }).includes("Ácido (frasco)"));
@@ -97,6 +97,7 @@ describe("peso, preço e o resumo da linha", () => {
     assert.equal(stat("srd:shield"), "CA +2");
     assert.equal(stat("srd:rope-hempen-50-feet"), "1 PO");
     assert.equal(stat("srd:blowgun"), "10 PO", "sem dado para rolar");
-    for (const lang of ["pt-BR", "en", "es"] as const) for (const { id } of ITEM_CATALOG) assert.ok(stat(id, lang), `${lang} ${id}`);
+    for (const lang of ["pt-BR", "en", "es"] as const)
+      for (const { id, kind } of ITEM_CATALOG) if (kind !== "magic") assert.ok(stat(id, lang), `${lang} ${id}`);
   });
 });
