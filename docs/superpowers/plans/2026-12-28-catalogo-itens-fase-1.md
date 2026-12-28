@@ -118,17 +118,26 @@ export const catalogItemDetails: (id: string) => ItemDetails | null;
 - **Dano fora das armas:** ácido 2d6 `acido`; fogo de alquimista 1d4 `fogo`; água benta 2d6 `radiante`; armadilha de caça 1d4 `perfuracao`. Veneno fica sem dano (depende do teste de resistência; está no texto).
 - **Zarabatana e rede:** sem `damage`; o texto da zarabatana na fonte é só "A blowgun.", e ganha *1 de dano perfurante* nos três idiomas (o inglês, em `item-source.mjs`).
 
-- [ ] **Passo 1: testes que falham**, em `item-catalog.test.ts`, no modelo de `spell-catalog.test.ts`:
+- [x] **Passo 1: testes que falham**, em `item-catalog.test.ts`, no modelo de `spell-catalog.test.ts`:
   - *"traz os 245 itens"*: 245 ids únicos; 37 `weapon` e 13 `armor`; nome nos três idiomas, sem repetir em nenhum, até `LIMITS.spellName`; todo `damage` passa em `normalizeExpression`; todo `ac` cabe em `LIMITS.itemAc`; todo `weight` e `price` passam em `itemInfoOf`.
   - *"arma, armadura e escudo"*: `srd:greatsword` = `2d6`, `corte`, 6 lb, 50 `gp`, `martial`, `heavy` e `twoHanded`; `srd:longsword` com `versatile: "1d10"`; `srd:longbow` com `range: [150, 600]`; `srd:breastplate` com CA `14 + DES (máx. 2)`, 20 lb, 400 `gp`; `srd:shield` com CA `+2`, 6 lb, 10 `gp`; `srd:chain-mail` com `strength: 13` e `stealth: true`.
   - *"arruma o que a fonte erra"*: sem `srd:acid` e sem moeda; `srd:rod` com 2 lb; `srd:arrow-bow` a 5 `cp`; `srd:blowgun` e `srd:net` sem `damage`; `srd:explorers-pack` a 10 `gp`.
   - *"todo item tem texto nos três idiomas"*, com os mesmos números, listas e negritos do inglês, e sem tabela nem título (as duas conferências de `spell-catalog.test.ts`).
-- [ ] **Passo 2:** `npx tsx --test server/test/item-catalog.test.ts`. Esperado: falha, `ITEM_CATALOG` não existe.
-- [ ] **Passo 3: gerador** `node scripts/srd51/items.mjs <pasta>`, com a saída e a lista de *Faltam* de `spells.mjs`: sai com erro se faltar nome, texto ou vocabulário, e se um arquivo de tradução citar item que não existe. Conferir *fonte × SRD* nos itens que só existem na Open5e (venenos e mercadorias).
-- [ ] **Passo 4: traduções:** 245 nomes em `item-names.mjs` (`chave|pt|es`) e os textos em lotes de uns 60. Ferramentas e instrumentos repetem o mesmo texto: escrever uma vez e apontar.
-- [ ] **Passo 5:** `ITEM_KINDS` e `WEAPON_PROPERTIES` entram em `SHARED_LISTS_NOT_IN_PALETTE` com o motivo `FILTER`; sem isso, `palette-options.test.ts` falha (B-101).
-- [ ] **Passo 6:** passam `item-catalog.test.ts` e `palette-options.test.ts`. **Mostrar ao Jorge uns 20 nomes e textos** antes de seguir.
-- [ ] **Passo 7:** commit `Itens comuns do SRD nos três idiomas (B-100)`.
+- [x] **Passo 2:** `npx tsx --test server/test/item-catalog.test.ts`. Esperado: falha, `ITEM_CATALOG` não existe.
+- [x] **Passo 3: gerador** `node scripts/srd51/items.mjs <pasta>`, com a saída e a lista de *Faltam* de `spells.mjs`: sai com erro se faltar nome, texto ou vocabulário, e se um arquivo de tradução citar item que não existe. Conferir *fonte × SRD* nos itens que só existem na Open5e (venenos e mercadorias).
+- [x] **Passo 4: traduções:** 245 nomes em `item-names.mjs` (`chave|pt|es`) e os textos em lotes de uns 60. Ferramentas e instrumentos repetem o mesmo texto: escrever uma vez e apontar.
+- [x] **Passo 5:** `ITEM_KINDS` e `WEAPON_PROPERTIES` entram em `SHARED_LISTS_NOT_IN_PALETTE` com o motivo `FILTER`; sem isso, `palette-options.test.ts` falha (B-101).
+- [x] **Passo 6:** passam `item-catalog.test.ts` e `palette-options.test.ts`. **Mostrar ao Jorge uns 20 nomes e textos** antes de seguir.
+- [x] **Passo 7:** commit `Itens comuns do SRD nos três idiomas (B-100)`.
+
+**Mudou em relação ao plano (2026-12-28):**
+
+- **79 itens ficam sem texto** (`ItemDetails.text` é opcional): a fonte só repetia o nome (*A dagger.*). Todo item de armadura, ferramenta e veneno tem texto.
+- **Balas de funda entram como saco de 20** (4 cp, 1,5 lb): uma só custaria menos que 1 cp.
+- **Animais e tecidos sem peso**, porque o SRD não dá. O id `essense-of-ether` foi corrigido para `essence-of-ether`.
+- **Cajado é foco, não arma:** a fonte o liga ao bordão.
+- **Basta `items.json`:** ele já traz dano e CA de cada item. Os outros dois arquivos não são usados.
+- **Conferido com a 5e-database** em 204 itens: preço, peso, dano, CA, força mínima e furtividade batem, fora as diferenças de unidade.
 
 ### Tarefa 3: pedir e copiar para a ficha
 

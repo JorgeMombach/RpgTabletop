@@ -1,6 +1,6 @@
 // Catálogo de monstros (Passo 12, docs/design/catalogo-srd.md): coleções embutidas no app (a primeira é o SRD 5.1).
 // O mestre copia um monstro para o bestiário dele; o catálogo nunca muda.
-import type { Abilities, Ability, AttackElement, MobTemplate, Size, Spell, SpellArea } from "./types";
+import type { Abilities, Ability, AttackElement, ItemPrice, MobTemplate, Size, Spell, SpellArea } from "./types";
 
 export type CatalogLang = "pt-BR" | "en" | "es";
 /** Texto nas três línguas do app. */
@@ -158,4 +158,47 @@ export function spellFromEntry(entry: SpellEntry, lang: CatalogLang): Omit<Spell
     ...(entry.concentration && { concentration: true }),
     ...(entry.area && { area: { ...entry.area } }),
   };
+}
+
+export const ITEM_KINDS = ["weapon", "armor", "gear", "tool", "poison", "vehicle", "trade"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+export const WEAPON_PROPERTIES = ["ammunition", "finesse", "heavy", "light", "loading", "reach", "special", "thrown", "twoHanded", "versatile"] as const;
+export type WeaponProperty = (typeof WEAPON_PROPERTIES)[number];
+
+/** Item do catálogo na lista (B-100, docs/design/catalogo-itens.md): o que serve para buscar e para copiar. */
+export interface ItemEntry {
+  /** Origem estável ("srd:longsword"): vira a `source` do item na ficha. */
+  id: string;
+  name: Tr;
+  kind: ItemKind;
+  /** Só o que o app rola: a zarabatana (1 de dano, sem dado) e a rede ficam sem. */
+  damage?: string;
+  element?: AttackElement;
+  /** Classe de armadura para ler: "14 + DES (máx. 2)", "+2". */
+  ac?: Tr;
+  /** Peso de uma unidade, em lb. */
+  weight?: number;
+  price?: ItemPrice;
+  weapon?: {
+    /** Ausente = arma simples. */
+    martial?: true;
+    properties: WeaponProperty[];
+    /** Alcance normal e longo, em pés (munição e arremesso). */
+    range?: [number, number];
+    /** Dano com as duas mãos. */
+    versatile?: string;
+  };
+  armor?: {
+    category: "light" | "medium" | "heavy" | "shield";
+    /** Força mínima: só para ler (ADR-06). */
+    strength?: number;
+    /** Desvantagem em Furtividade: só para ler. */
+    stealth?: true;
+  };
+}
+
+/** O que se lê ao abrir um item. Sem texto quando o SRD não diz mais que o nome (adaga, sino). */
+export interface ItemDetails {
+  text?: Tr;
 }

@@ -17,6 +17,8 @@ client/src/components/logoPaths.ts
 scripts/srd51/texts/lote-10.mjs
 server/src/catalog/srd51-details.ts
 server/src/catalog/srd51-entries.ts
+server/src/catalog/srd51-items.ts
+server/src/catalog/srd51-item-details.ts
 server/src/catalog/srd51-spells.ts
 server/src/catalog/srd51-spell-details.ts
 
