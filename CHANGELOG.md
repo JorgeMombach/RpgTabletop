@@ -13,6 +13,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Catálogo de itens*: na aba *Itens* da ficha, *Catálogo* abre 245 armas, armaduras, equipamentos, ferramentas, veículos e mercadorias do SRD 5.1 em português, inglês e espanhol, com busca e filtro por tipo. *Adicionar à ficha* leva o item com dano, CA, peso e preço; antes, dá para ajustar a quantidade, o dano e o bônus, e escolher uma ou duas mãos na arma versátil. Pôr o mesmo item de novo soma na quantidade. O nome na ficha abre o texto dele.
 - Todo item da ficha pode ter **CA**, **peso** (em lb) e **preço**, também os feitos à mão. A CA aparece na linha do item. É só informação: o app não soma nada na ficha.
 - Itens do catálogo nos **baús**: ao editar um baú, *Do catálogo* põe armas, armaduras e equipamentos na lista sem digitar. Quem leva recebe na ficha o dano, o tipo de dano, a CA, o peso e o preço, e o nome do item abre o texto. A janela do loot mostra a CA para quem está escolhendo.
+- **Itens mágicos** no *Catálogo de itens*: os 240 do SRD 5.1, com o texto em português, inglês e espanhol, filtro por raridade e aviso de quem pode se sintonizar. O que tem versões se escolhe na hora: a arma e o bônus (*Espada Longa +2*, já com 1d8+2), a força da poção de cura, o tipo da pedra Ioun. Valem para a ficha e para os baús. O jogador vê o nome verdadeiro do item mágico no baú; para esconder, escreva o item à mão.
 
 ### Alterado
 

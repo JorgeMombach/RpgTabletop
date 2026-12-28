@@ -1,14 +1,14 @@
 // Gera, em server/src/catalog/, a lista e os textos dos itens (B-100): srd51-items.ts e srd51-item-details.ts (comuns),
 // srd51-magic-items.ts e srd51-magic-item-details.ts (mágicos).
 //
-// Uso: node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json> [--rascunho]
+// Uso: node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json>
 // Fontes (SRD 5.1 sob CC BY 4.0):
 // - items.json: https://api.open5e.com/v2/items/?document__key=srd-2014&limit=1000
 // - srd-magic-items.json: "10 magic items.json" de https://github.com/BTMorton/dnd-5e-srd (pasta json)
 //
 // Comuns: nomes em item-names.mjs, correções em item-source.mjs, textos em items/lote-*.mjs. Mágicos: magic-names.mjs,
 // magic-source.mjs e items/magic-*.mjs. Sai com erro se faltar nome, texto ou vocabulário (nada vai em inglês sem
-// querer); com --rascunho, só avisa os mágicos que ainda não têm texto, e eles saem sem.
+// querer).
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ITEM_NAMES } from "./item-names.mjs";
@@ -16,10 +16,9 @@ import { MAGIC_NAMES } from "./magic-names.mjs";
 import { magicItems } from "./magic-source.mjs";
 import { DROPPED, englishItemText, EXTRA_ITEMS, FIXED_ITEMS, GROUP_OF, ITEM_DAMAGE, KEY_FIXES, NAME_ONLY, PRICE_FIXES, WEIGHT_FIXES } from "./item-source.mjs";
 
-const [dir, option] = process.argv.slice(2);
-const isDraft = option === "--rascunho";
+const [dir] = process.argv.slice(2);
 if (!dir) {
-  console.error("Uso: node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json> [--rascunho]");
+  console.error("Uso: node scripts/srd51/items.mjs <pasta com items.json e srd-magic-items.json>");
   process.exit(1);
 }
 const source = JSON.parse(readFileSync(join(dir, "items.json"), "utf8")).results;
@@ -182,8 +181,7 @@ for (const { key, sourceName, text: english, attunedBy, facts } of magicSource) 
 }
 const magicKeys = new Set(magicSource.map(({ key }) => key));
 for (const key of [...Object.keys(MAGIC_NAMES), ...Object.keys(magicTexts)]) if (!magicKeys.has(key)) missing.push(`item mágico que a fonte não tem: ${key}`);
-if (withoutText.length > 0 && isDraft) console.warn(`${withoutText.length} itens mágicos sem texto: ${withoutText.join(" ")}`);
-else missing.push(...withoutText.map((key) => `texto ${key}`));
+missing.push(...withoutText.map((key) => `texto ${key}`));
 
 if (missing.length) {
   console.error(`Faltam:\n${[...new Set(missing)].join("\n")}`);

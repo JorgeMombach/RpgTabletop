@@ -154,20 +154,13 @@ describe("textos dos itens mágicos", () => {
     return text ? [{ id, text }] : [];
   });
 
-  it("a primeira metade está completa: de Adamantine Armor a Marvelous Pigments", () => {
-    const translated = new Set(texts.map(({ id }) => id));
-    const missing = MAGIC.filter(({ id, name }) => name.en <= "Marvelous Pigments" && !translated.has(id));
+  it("os 240 têm texto nos três idiomas", () => {
+    const translated = new Set(texts.filter(({ text }) => text["pt-BR"] && text.en && text.es).map(({ id }) => id));
+    assert.equal(MAGIC.length, 240);
     assert.deepEqual(
-      missing.map(({ id }) => id),
+      MAGIC.filter(({ id }) => !translated.has(id)).map(({ id }) => id),
       [],
     );
-  });
-
-  it("a amostra está completa", () => {
-    const sample = `weapon-plus armor-plus potion-of-healing flame-tongue holy-avenger bag-of-devouring cloak-of-elvenkind ring-of-protection
-      wand-of-fireballs ioun-stone berserker-axe deck-of-illusions`.split(/\s+/);
-    const translated = new Set(texts.map(({ id }) => id));
-    for (const key of sample) assert.ok(translated.has(`srd:${key}`), key);
   });
 
   it("têm os mesmos números, itens de lista e negritos do inglês", () => {

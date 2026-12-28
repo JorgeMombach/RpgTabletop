@@ -200,14 +200,22 @@ Pode ir para uma sessão com modelo mais barato: a amostra aprovada na Tarefa 1 
 ### Tarefa 4: tradução, segunda metade, e fechamento
 
 **Files:**
-- Create: `scripts/srd51/items/magic-04.mjs` a `magic-06.mjs`
+- Create: `scripts/srd51/items/magic-04.mjs` a `magic-07.mjs`
 - Modify: `scripts/srd51/items.mjs` (sai o `--rascunho`), `CHANGELOG.md`, `README.md`, `SPEC.md`, `docs/testes/2.25.md`, `docs/arquitetura.md`, `docs/design/catalogo-itens.md`, `docs/backlog.md`
 - Test: `server/test/magic-items.test.ts`
 
-- [ ] Traduzir o resto (de *Medallion of Thoughts* em diante), do mesmo jeito.
-- [ ] **Teste:** os 240 têm texto nos três idiomas. Tirar o `--rascunho`: o gerador volta a parar em qualquer falta.
-- [ ] Medir o tamanho de `dist/server.cjs` e da lista enviada por `catalog:items`, antes e depois, e anotar nas *Notas*. Abrir a janela e rolar a lista inteira no app de produção, sem engasgo visível.
-- [ ] Regressão: ficha e baú com itens comuns, sessão salva na 2.24 e na fase 3, Ctrl+K, comparação de fichas.
-- [ ] Documentação: CHANGELOG, README, SPEC, roteiro da 2.25, arquitetura, desenho (fase 4 feita) e *Notas* do B-100, com o aviso de que o jogador vê o nome do item mágico no baú até a fase 5.
-- [ ] Fechar: format, typecheck, suíte em partes paralelas e build.
-- [ ] Commit `Itens mágicos traduzidos e fase 4 fechada (B-100)` e parar para o Jorge validar. **Daqui já dá para lançar.**
+- [x] Traduzir o resto (de *Medallion of Thoughts* em diante), do mesmo jeito.
+- [x] **Teste:** os 240 têm texto nos três idiomas. Tirar o `--rascunho`: o gerador volta a parar em qualquer falta.
+- [x] Medir o tamanho de `dist/server.cjs` e da lista enviada por `catalog:items`, antes e depois, e anotar nas *Notas*. Abrir a janela e rolar a lista inteira no app de produção, sem engasgo visível.
+- [x] Regressão: ficha e baú com itens comuns, sessão salva na 2.24 e na fase 3, Ctrl+K, comparação de fichas.
+- [x] Documentação: CHANGELOG, README, SPEC, roteiro da 2.25, arquitetura, desenho (fase 4 feita) e *Notas* do B-100, com o aviso de que o jogador vê o nome do item mágico no baú até a fase 5.
+- [x] Fechar: format, typecheck, suíte em partes paralelas e build.
+- [x] Commit `Itens mágicos traduzidos e fase 4 fechada (B-100)` e parar para o Jorge validar. **Daqui já dá para lançar.**
+
+**Como ficou (2026-12-28):**
+- Quatro lotes, `magic-04.mjs` a `magic-07.mjs`, com 123 textos. São os 240.
+- Mais trechos da fonte em inglês corrigidos em `magic-source.mjs`: linhas coladas na *Varinha Maravilhosa* e no *Robe dos Itens Úteis*, a faixa 86–00 da *Esfera da Aniquilação* e frases com palavra faltando.
+- Prova de que o gerador para: com um texto tirado de propósito, saiu com erro e disse qual faltava.
+- No app de produção, os 485 itens foram abertos um a um em português e em espanhol: nenhum com marcação solta, idioma trocado ou texto mais largo que a janela.
+- Sessões salvas pelo código da 2.24 e pelo da fase 3 abrem com itens, moedas e baús iguais. A comparação de edições (CA, peso, preço) é coberta por `edit-merge.test.ts`.
+- Medidas de tamanho e de rolagem nas *Notas* do B-100.
