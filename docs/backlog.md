@@ -64,7 +64,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
 
-### B-101 — Ctrl+K acha tudo o que existe no app (M) · feito, na branch feat/catalogos-sistema (falta o dono aprovar na tela)
+### B-101 — Ctrl+K acha tudo o que existe no app (M) · feito, na branch feat/catalogos-sistema (aprovado pelo dono em 2026-12-28)
 - **Por quê (dono, 2026-12-28):** buscar *fogo* não traz a área nem o efeito de fogo, e *galeão* não acha nada. Se umas coisas aparecem e outras não, a busca não é confiável: não dá para saber se a coisa não existe ou só não foi mapeada.
 - **Causa:** a busca lista os comandos e alguns nomes (fichas, efeitos já no mapa, itens e magias das fichas, bestiário, objetos, terrenos, pisos, cenas, tabelas, sons, clima). As **opções dentro das ferramentas** ficam de fora. O teste de cobertura confere ações, painéis e ferramentas, não as opções; por isso nada avisou.
 - **O que falta (visto no código em 2026-12-28; completar no levantamento):**
