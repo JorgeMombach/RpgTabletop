@@ -153,6 +153,8 @@ describe("peso, preço e o resumo da linha", () => {
     assert.equal(itemLabel({ name: "Escudo", qty: 1, ac: "+2" }, t), "Escudo (CA +2)");
     assert.equal(itemLabel({ name: "Espada", qty: 2, bonus: 5, damage: "1d8+3" }, t), "Espada +5 (1d8+3) ×2");
     assert.equal(itemLabel({ name: "Corda", qty: 1 }, t), "Corda");
+    const secret = { name: "Espada Longa +2", damage: "1d8+2" };
+    assert.equal(itemLabel({ name: "Espada com runas", qty: 2, secret }, t), "Espada com runas ×2 (é: Espada Longa +2)");
   });
 
   it("a linha mostra dano e tipo, CA ou, sem os dois, o preço", () => {

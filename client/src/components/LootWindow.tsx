@@ -4,6 +4,7 @@ import { COINS, isHealingItem, LIMITS, type ClientState, type Coins, type LootEn
 import { useEffect, useRef, useState } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
+import { detailText } from "../itemFacts";
 import { ChestIcon } from "../map/MapChests";
 import { useApp } from "../store";
 
@@ -12,6 +13,12 @@ function coinsText(c: Coins, t: ReturnType<typeof useT>): string {
   return COINS.filter((k) => c[k])
     .map((k) => `${c[k]} ${t(`coin.${k}`)}`)
     .join(" · ");
+}
+
+/** Só o mestre recebe o segredo (B-100): o que o item não identificado é de verdade. */
+function realText(entry: LootEntry, t: ReturnType<typeof useT>): string {
+  if (entry.kind !== "item" || !entry.secret) return "";
+  return t("items.real", { item: [entry.secret.name, detailText(entry.secret, t)].filter(Boolean).join(" · ") });
 }
 
 /** Linha principal e detalhe de uma coisa do baú. */
@@ -145,6 +152,7 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
       <Stack gap={6}>
         {chest.loot.map((e) => {
           const { name, sub } = describe(e, t);
+          const real = realText(e, t);
           const Icon = iconOf(e);
           const who = count?.wants[e.id] ?? [];
           const mine = who.includes(state.self.id);
@@ -161,6 +169,11 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
                 <Text size="xs" c="dimmed" truncate title={sub}>
                   {sub}
                 </Text>
+                {real && (
+                  <Text size="xs" c="copper.4" truncate title={real}>
+                    {real}
+                  </Text>
+                )}
                 {who.length > 0 && (
                   <Group gap={4} mt={3}>
                     {who.map((id) => (

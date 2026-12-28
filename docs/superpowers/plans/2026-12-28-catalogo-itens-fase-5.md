@@ -143,17 +143,23 @@ export function secretOf(raw: unknown): Pick<InventoryItem, "secret">; // ausent
  Só isso aparece para eles, até você identificar na ficha.
 ```
 
-- [ ] **Testes que falham** (`loot-rows.test.ts`):
+- [x] **Testes que falham** (`loot-rows.test.ts`):
   - `fromRows` com aparência manda `{ kind: "item", name: aparência, qty, secret: {dados reais} }`; `toRows` devolve a mesma linha, com o tipo certo (arma se o segredo tem bônus ou dano);
   - ida e volta sem mexer é idêntica, para arma, item, poção de cura e item do catálogo com CA, peso e preço;
   - desmarcar volta ao loot comum, sem `secret`;
   - `mergeLoot`: *Do catálogo* não soma numa linha não identificada; duas linhas iguais em tudo, inclusive na aparência, somam;
   - `itemLabel` com segredo termina em ` (é: Espada Longa +2)`, para a comparação de fichas do mestre não mostrar duas linhas iguais como diferentes.
-- [ ] Implementar `lootRows.ts` e `itemFacts.ts`; rodar os testes. Esperado: passam.
-- [ ] **Editor do baú:** `Checkbox` *Não identificado* em item e arma; marcado, aparece *O que os jogadores veem*, obrigatório, com exemplo *Espada com runas*. A linha marcada mostra um selo no título.
-- [ ] **Janela do loot e ficha, para o mestre:** embaixo da aparência, *É: Espada Longa +2 · 1d8+2*. Na ficha, o nome real abre o texto do catálogo se tiver origem, e há o botão *Identificar*, com confirmação (`confirmAction`), porque não tem volta. A tela decide pela presença de `secret`, que o jogador nunca recebe.
-- [ ] Conferir em tela, no build de produção, com fotos: mestre marca e salva, reabre e salva sem mexer; jogador no celular vê e leva *Espada com runas*; mestre identifica, e a ficha do jogador troca na hora, com o aviso. *Ver como jogador*. Editor em 1024 × 640, nos três idiomas.
-- [ ] Commit `Não identificado no baú, no loot e na ficha (B-100)` e **parar** para o Jorge aprovar as fotos.
+- [x] Implementar `lootRows.ts` e `itemFacts.ts`; rodar os testes. Esperado: passam.
+- [x] **Editor do baú:** `Checkbox` *Não identificado* em item e arma; marcado, aparece *O que os jogadores veem*, obrigatório, com exemplo *Espada com runas*. A linha marcada mostra um selo no título.
+- [x] **Janela do loot e ficha, para o mestre:** embaixo da aparência, *É: Espada Longa +2 · 1d8+2*. Na ficha, o nome real abre o texto do catálogo se tiver origem, e há o botão *Identificar*, com confirmação (`confirmAction`), porque não tem volta. A tela decide pela presença de `secret`, que o jogador nunca recebe.
+- [x] Conferir em tela, no build de produção, com fotos: mestre marca e salva, reabre e salva sem mexer; jogador no celular vê e leva *Espada com runas*; mestre identifica, e a ficha do jogador troca na hora, com o aviso. *Ver como jogador*. Editor em 1024 × 640, nos três idiomas.
+- [x] Commit `Não identificado no baú, no loot e na ficha (B-100)` e **parar** para o Jorge aprovar as fotos.
+
+**Como ficou (2026-12-28), esperando o dono aprovar as fotos:**
+- Conferido no build de produção: mestre em 1024 × 640 (pt, en, es) e jogadora no celular, do baú à identificação. Uma segunda jogadora, ouvindo tudo o que recebe enquanto o mestre identificava, não recebeu o nome real.
+- **Mudou ao ver na tela:** a lista de loot é baixa, e o campo *O que os jogadores veem* nascia fora da vista. Agora marcar leva o foco até ele, e salvar em branco também, com o erro em cima do campo (*Escreva o que os jogadores veem.*).
+- *Ver como jogador* só troca o mapa: ficha e loot abertos pelo mestre continuam os dele, com o nome real, como já era com o resto da ficha. O estado de `view:preview` sai sem o segredo (Tarefa 1).
+- `item:identify` entrou no `covers` do comando da ficha no Ctrl+K, junto das outras ações de item.
 
 ### Tarefa 3: fechamento
 

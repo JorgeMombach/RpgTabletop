@@ -36,12 +36,24 @@ export function itemStat(entry: ItemEntry, lang: CatalogLang, t: Translate): str
 export const infoText = ({ ac, weight, price }: Pick<InventoryItem, "ac" | "weight" | "price">, lang: CatalogLang, t: Translate): string =>
   [ac && `${t("form.ac")} ${ac}`, weight !== undefined && weightText(weight, lang), price && priceText(price, lang, t)].filter(Boolean).join(" · ");
 
+const signedBonus = (bonus: number): string => (bonus >= 0 ? `+${bonus}` : String(bonus));
+
+/** Linha de detalhe do item: "+5 · 1d8+3 · CA +2 · nota". Peso e preço ficam no formulário, para a linha não encher. */
+export const detailText = ({ bonus, damage, ac, note }: Pick<InventoryItem, "bonus" | "damage" | "ac" | "note">, t: Translate): string =>
+  [bonus !== undefined && signedBonus(bonus), damage, ac && `${t("form.ac")} ${ac}`, note].filter(Boolean).join(" · ");
+
 /** Ataque na comparação de fichas: "Machado +5 (1d8+3)". */
 export function attackLabel({ name, bonus, damage }: Pick<InventoryItem, "name" | "bonus" | "damage">): string {
-  const signed = bonus === undefined ? "" : bonus >= 0 ? `+${bonus}` : String(bonus);
-  return [name, signed, damage && `(${damage})`].filter(Boolean).join(" ");
+  return [name, bonus !== undefined && signedBonus(bonus), damage && `(${damage})`].filter(Boolean).join(" ");
 }
 
-/** Item na comparação de fichas: "Escudo (CA +2)", "Poção de cura ×2". */
+/** Item na comparação de fichas: "Escudo (CA +2)", "Poção de cura ×2"; para o mestre, o não identificado diz o que é. */
 export const itemLabel = (item: Omit<InventoryItem, "id">, t: Translate): string =>
-  [attackLabel(item), item.ac && `(${t("form.ac")} ${item.ac})`, item.qty !== 1 && `×${item.qty}`].filter(Boolean).join(" ");
+  [
+    attackLabel(item),
+    item.ac && `(${t("form.ac")} ${item.ac})`,
+    item.qty !== 1 && `×${item.qty}`,
+    item.secret && `(${t("items.realShort", { item: item.secret.name })})`,
+  ]
+    .filter(Boolean)
+    .join(" ");

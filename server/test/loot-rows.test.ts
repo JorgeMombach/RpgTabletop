@@ -52,6 +52,66 @@ describe("linhas do editor de baú", () => {
   });
 });
 
+describe("linha não identificada", () => {
+  const LONGSWORD = "srd:weapon-plus/2/longsword";
+  const hidden = (loot: ItemLoot, appearance: string): LootInput => {
+    const { kind: _kind, qty, ...secret } = loot;
+    return { kind: "item", name: appearance, qty, secret };
+  };
+
+  it("a linha mostra os dados reais, e o baú guarda a aparência com o resto no segredo", () => {
+    const real = fromCatalog(LONGSWORD);
+    const row: ItemRow = { ...itemRow(rowsOf(real)[0]), appearance: " Espada com runas " };
+    assert.equal(row.name, "Espada Longa +2");
+    const saved = fromRows([row]);
+    assert.deepEqual(saved, [hidden(real, "Espada com runas")]);
+    const [{ id: _id, ...opened }] = withIds(saved);
+    assert.deepEqual(toRows([{ ...opened, id: "x" }]), [{ ...row, appearance: "Espada com runas" }], "volta como arma, com tudo");
+  });
+
+  it("abrir e salvar sem mexer devolve o mesmo, para arma, item, poção e bônus zero", () => {
+    const loot: LootInput[] = [
+      hidden({ ...fromCatalog(LONGSWORD), qty: 2, note: "do capitão" }, "Espada com runas"),
+      hidden(fromCatalog("srd:shield"), "Escudo velho"),
+      hidden({ kind: "item", name: "Anel de Proteção", qty: 1 }, "Anel de prata"),
+      hidden({ kind: "weapon", name: "Clava", qty: 1, bonus: 0 }, "Pau"),
+      hidden({ kind: "weapon", name: "Poção de cura", qty: 3, damage: "2d4+2", element: "cura" }, "Frasco vermelho"),
+    ];
+    const rows = rowsOf(...loot);
+    assert.deepEqual(
+      rows.map((row) => row.kind),
+      ["weapon", "item", "item", "weapon", "weapon"],
+    );
+    assert.ok(isHealingRow(itemRow(rows[4])));
+    assert.deepEqual(fromRows(rows), loot);
+    assert.deepEqual(
+      loot.map((entry) => parseLoot(entry)),
+      loot,
+      "o servidor guarda igual",
+    );
+  });
+
+  it("desmarcar volta ao loot comum", () => {
+    const real = fromCatalog(LONGSWORD);
+    const row = itemRow(rowsOf(hidden(real, "Espada com runas"))[0]);
+    assert.deepEqual(fromRows([{ ...row, appearance: null }]), [real]);
+  });
+
+  it("o do catálogo não some nela; só a igual em tudo, com a mesma aparência, soma", () => {
+    const real = fromCatalog(LONGSWORD);
+    const unidentified = hidden(real, "Espada com runas");
+    const rows = rowsOf(unidentified);
+    assert.equal(mergeLoot(rows, [real]).rows.length, 2);
+    assert.equal(mergeLoot(rows, [hidden(real, "Outra espada")]).rows.length, 2);
+    const { rows: summed } = mergeLoot(rows, [unidentified]);
+    assert.deepEqual(
+      summed.map((row) => itemRow(row).qty),
+      [2],
+    );
+    assert.equal(mergeLoot(rowsOf(real), [unidentified]).rows.length, 2);
+  });
+});
+
 describe("item do catálogo como loot", () => {
   it("com dano é arma, com o dano escolhido; sem dano é item", () => {
     assert.deepEqual(fromCatalog("srd:longsword", " 1d10 "), {

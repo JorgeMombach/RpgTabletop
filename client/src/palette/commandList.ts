@@ -302,6 +302,7 @@ export const COMMANDS = [
       "item:remove",
       "item:wield",
       "item:use",
+      "item:identify",
       "coins:set",
       "resource:upsert",
       "resource:remove",

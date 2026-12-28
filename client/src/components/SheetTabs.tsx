@@ -15,7 +15,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { IconBackpack, IconFlask, IconHeartPlus, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
+import { IconBackpack, IconEye, IconFlask, IconHeartPlus, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
 import {
   COINS,
   LIMITS,
@@ -26,6 +26,7 @@ import {
   type AttackElement,
   type Combatant,
   type InventoryItem,
+  type ItemSecret,
   type Recharge,
   type Resource,
   type SavedAttack,
@@ -33,7 +34,9 @@ import {
 } from "@rpg/shared";
 import { useContext, useEffect, useState, type FormEvent } from "react";
 import { act } from "../actions";
-import { allCombatants, fmtMod } from "../format";
+import { confirmAction } from "../confirm";
+import { allCombatants } from "../format";
+import { detailText } from "../itemFacts";
 import {
   attackFieldsOf,
   itemFieldsOf,
@@ -736,6 +739,40 @@ async function drinkHealingItem(c: Combatant, item: InventoryItem, t: ReturnType
   });
 }
 
+/** Item não identificado (B-100): só o mestre recebe `secret`, e só ele lê o que o item é e pode identificar. */
+function SecretLine({ c, item, secret }: { c: Combatant; item: InventoryItem; secret: ItemSecret }) {
+  const t = useT();
+  const detail = detailText(secret, t);
+
+  async function identify() {
+    const confirmed = await confirmAction({
+      title: t("items.identifyTitle", { item: item.name }),
+      message: t("items.identifyText", { item: secret.name, name: c.name }),
+      confirmLabel: t("items.identify"),
+    });
+    if (confirmed) void act("item:identify", { id: c.id, itemId: item.id });
+  }
+
+  return (
+    <Group gap="xs" wrap="nowrap">
+      <Button size="compact-xs" variant="default" leftSection={<IconEye size={12} />} onClick={() => void identify()} style={{ flex: "none" }}>
+        {t("items.identify")}
+      </Button>
+      <Text size="xs" c="copper.4" truncate title={[secret.name, detail].filter(Boolean).join(" · ")}>
+        {t("items.real", { item: secret.source ? "" : secret.name })}
+        {secret.source && (
+          <Tooltip label={t("items.read")}>
+            <UnstyledButton className="spell-link" fz="xs" onClick={() => openItemCatalog(c.id, secret.source)}>
+              {secret.name}
+            </UnstyledButton>
+          </Tooltip>
+        )}
+        {detail && ` · ${detail}`}
+      </Text>
+    </Group>
+  );
+}
+
 function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
   const t = useT();
   const lock = useRollLock();
@@ -754,8 +791,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
         if (editing === i.id) return <ItemForm key={i.id} c={c} item={i} onDone={() => setEditing(null)} />;
         const healing = isHealingItem(i);
         const weapon = !healing && (i.bonus !== undefined || !!i.damage);
-        // Peso e preço ficam no formulário, para a linha não encher.
-        const line = [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage, i.ac && `${t("form.ac")} ${i.ac}`, i.note].filter(Boolean).join(" · ");
+        const line = detailText(i, t);
         return (
           <Stack key={i.id} gap={4}>
             <Group gap="xs" wrap="nowrap">
@@ -809,6 +845,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                 </>
               )}
             </Group>
+            {i.secret && <SecretLine c={c} item={i} secret={i.secret} />}
             {healing && editable && (
               <Tooltip label={lock.reason ? t(lock.reason) : t("sheet.items.useTip", { expr: i.damage ?? "" })}>
                 <Button

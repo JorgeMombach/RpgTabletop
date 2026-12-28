@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Badge,
   Box,
   Button,
   Checkbox,
@@ -23,7 +24,7 @@ import { ChestCatalog } from "../components/ChestCatalog";
 import { localizeError, useLang, useT } from "../i18n";
 import { infoText } from "../itemFacts";
 import { useQuestionOpen } from "../confirm";
-import { emptyRow, fromRows, isHealingRow, mergeLoot, toRows, weaponsOf, type LootRow } from "../lootRows";
+import { emptyRow, fromRows, isHealingRow, lacksAppearance, mergeLoot, toRows, weaponsOf, type LootRow } from "../lootRows";
 import { isDown } from "../format";
 import { useApp } from "../store";
 import { chestForms } from "../unsavedForms";
@@ -229,6 +230,7 @@ function ChestForm({
   const [hidden, setHidden] = useState(!!chest.hidden);
   const [rows, setRows] = useState<LootRow[]>(() => toRows(chest.loot));
   const [busy, setBusy] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   useUnsaved({ name, style, locked, hidden, rows });
   const list = useRef<HTMLDivElement>(null);
   const count = useRef(rows.length);
@@ -250,6 +252,14 @@ function ChestForm({
   }
 
   async function save() {
+    // O servidor também recusa, mas com "Informe o nome", e o nome de verdade está preenchido.
+    const missing = rows.findIndex(lacksAppearance);
+    if (missing >= 0) {
+      setShowMissing(true);
+      // O foco traz o campo para a vista: a lista é baixa, e ele fica no fim do item.
+      list.current?.children[missing]?.querySelector<HTMLInputElement>("[data-appearance]")?.focus();
+      return;
+    }
     setBusy(true);
     const res = await act("chest:update", { id: chest.id, name, style, locked, hidden, loot: fromRows(rows) });
     setBusy(false);
@@ -331,9 +341,16 @@ function ChestForm({
         {rows.map((r, i) => (
           <Paper key={i} p="xs" bg="dark.7">
             <MGroup justify="space-between" gap="xs" mb={4}>
-              <Text size="xs" c="bronze.4" fw={600} tt="uppercase">
-                {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : isHealingRow(r) ? "magic.heal" : "chests.weapon")}
-              </Text>
+              <MGroup gap="xs">
+                <Text size="xs" c="bronze.4" fw={600} tt="uppercase">
+                  {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : isHealingRow(r) ? "magic.heal" : "chests.weapon")}
+                </Text>
+                {r.kind !== "coins" && r.appearance !== null && (
+                  <Badge size="xs" variant="light" color="copper">
+                    {t("chests.unidentified")}
+                  </Badge>
+                )}
+              </MGroup>
               <Tooltip label={t("common.remove")}>
                 <ActionIcon size="sm" color="red" aria-label={t("common.remove")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
                   <IconX size={14} />
@@ -410,6 +427,29 @@ function ChestForm({
                   <Text size="xs" c="dimmed">
                     {infoText(r.kept, lang, t)}
                   </Text>
+                )}
+                {/* Não identificado (B-100): os campos acima são só do mestre, e o servidor manda só a aparência aos jogadores. */}
+                <Checkbox
+                  mt={4}
+                  label={t("chests.unidentified")}
+                  checked={r.appearance !== null}
+                  onChange={(e) => set(i, { appearance: e.currentTarget.checked ? "" : null })}
+                />
+                {r.appearance !== null && (
+                  <TextInput
+                    label={t("chests.appearance")}
+                    description={t("chests.appearanceHint")}
+                    placeholder={t("chests.appearancePlaceholder")}
+                    data-appearance
+                    // Erro em cima do campo: embaixo, ficaria fora da vista, no fim da lista.
+                    inputWrapperOrder={["label", "description", "error", "input"]}
+                    autoFocus={!r.appearance}
+                    required
+                    maxLength={LIMITS.spellName}
+                    value={r.appearance}
+                    error={showMissing && lacksAppearance(r) && t("chests.appearanceMissing")}
+                    onChange={(e) => set(i, { appearance: e.currentTarget.value })}
+                  />
                 )}
               </Stack>
             )}
