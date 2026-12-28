@@ -54,7 +54,7 @@ import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
-import type { CatalogCollection, CatalogDetails, CatalogLang, SpellDetails, SpellEntry } from "./catalog";
+import type { CatalogCollection, CatalogDetails, CatalogLang, ItemDetails, ItemEntry, SpellDetails, SpellEntry } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
 import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
 import type { WorldGenOptions } from "./worldGen/options";
@@ -436,6 +436,11 @@ export interface ActionPayloads {
     weight?: number | null;
     price?: ItemPrice | null;
   };
+  /**
+   * Cópia de um item do catálogo (B-100). `damage`: ausente = o do catálogo; vazio = sem dano. Repetir soma na
+   * quantidade, se a cópia da ficha não foi editada.
+   */
+  "item:addFromCatalog": { id: string; entryId: string; lang: CatalogLang; qty: number; bonus?: number | null; damage?: string };
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };
@@ -809,6 +814,10 @@ export type ClientToServerEvents = ActionEvents & {
   "catalog:details": (id: string, ack: (res: { ok: true; details: CatalogDetails | null } | ActionFailure) => void) => void;
   /** Quem está na mesa: a lista de magias do catálogo (B-90). Aberta a todos: é o SRD, sem segredo. */
   "catalog:spells": (ack: (res: { ok: true; spells: SpellEntry[] } | ActionFailure) => void) => void;
+  /** Quem está na mesa: a lista de itens do catálogo (B-100), aberta a todos como a de magias. */
+  "catalog:items": (ack: (res: { ok: true; items: ItemEntry[] } | ActionFailure) => void) => void;
+  /** O texto de um item do catálogo (vazio = só os números); `null` = não existe. */
+  "catalog:item": (id: string, ack: (res: { ok: true; details: ItemDetails | null } | ActionFailure) => void) => void;
   /** O texto de uma magia do catálogo; `null` = não existe. */
   "catalog:spell": (id: string, ack: (res: { ok: true; details: SpellDetails | null } | ActionFailure) => void) => void;
   /** A terra de um mundo, para a janela *Mapa do mundo*: o jogador só recebe a do mundo que o mestre mostra. */

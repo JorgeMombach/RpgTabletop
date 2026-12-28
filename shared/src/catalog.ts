@@ -1,6 +1,6 @@
 // Catálogo de monstros (Passo 12, docs/design/catalogo-srd.md): coleções embutidas no app (a primeira é o SRD 5.1).
 // O mestre copia um monstro para o bestiário dele; o catálogo nunca muda.
-import type { Abilities, Ability, AttackElement, ItemPrice, MobTemplate, Size, Spell, SpellArea } from "./types";
+import type { Abilities, Ability, AttackElement, InventoryItem, ItemPrice, MobTemplate, Size, Spell, SpellArea } from "./types";
 
 export type CatalogLang = "pt-BR" | "en" | "es";
 /** Texto nas três línguas do app. */
@@ -201,4 +201,17 @@ export interface ItemEntry {
 /** O que se lê ao abrir um item. Sem texto quando o SRD não diz mais que o nome (adaga, sino). */
 export interface ItemDetails {
   text?: Tr;
+}
+
+/** O item do catálogo como item da ficha (sem id nem quantidade). É uma cópia: mudar a ficha não mexe no catálogo, nem o contrário. */
+export function itemFromEntry(entry: ItemEntry, lang: CatalogLang): Omit<InventoryItem, "id" | "qty"> {
+  return {
+    name: entry.name[lang],
+    source: entry.id,
+    ...(entry.damage && { damage: entry.damage }),
+    ...(entry.element && { element: entry.element }),
+    ...(entry.ac && { ac: entry.ac[lang] }),
+    ...(entry.weight !== undefined && { weight: entry.weight }),
+    ...(entry.price && { price: { ...entry.price } }),
+  };
 }

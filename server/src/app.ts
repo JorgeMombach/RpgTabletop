@@ -35,7 +35,7 @@ import { exportScene } from "./actions/sceneFiles";
 import { checkSheets } from "./actions/sheetFiles";
 import { rollLootFor } from "./actions/tables";
 import { worldOf } from "./actions/world";
-import { CATALOG, catalogDetails, catalogSpellDetails, SPELL_CATALOG } from "./catalog/srd51";
+import { CATALOG, catalogDetails, catalogItemDetails, catalogSpellDetails, ITEM_CATALOG, SPELL_CATALOG } from "./catalog/srd51";
 import { Store, toPublic, type ServerPlayer } from "./store";
 import { validArea } from "./validate";
 import { ActionError, cleanName } from "./validate";
@@ -564,6 +564,18 @@ export function createApp(opts: AppOptions) {
       if (typeof ack !== "function") return;
       if (!joined()) return ack({ ok: false, error: "Sem permissão para essa ação." });
       ack({ ok: true, details: typeof id === "string" ? catalogSpellDetails(id) : null });
+    });
+
+    // Catálogo de itens (B-100): o mesmo das magias.
+    socket.on("catalog:items", (ack) => {
+      if (typeof ack !== "function") return;
+      ack(joined() ? { ok: true, items: ITEM_CATALOG } : { ok: false, error: "Sem permissão para essa ação." });
+    });
+
+    socket.on("catalog:item", (id, ack) => {
+      if (typeof ack !== "function") return;
+      if (!joined()) return ack({ ok: false, error: "Sem permissão para essa ação." });
+      ack({ ok: true, details: typeof id === "string" ? catalogItemDetails(id) : null });
     });
 
     // Resumo da sessão (B-95): os momentos têm o que os jogadores não viram; só o mestre recebe.

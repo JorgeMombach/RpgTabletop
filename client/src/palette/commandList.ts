@@ -298,6 +298,7 @@ export const COMMANDS = [
       "attack:upsert",
       "attack:remove",
       "item:upsert",
+      "item:addFromCatalog",
       "item:remove",
       "item:wield",
       "item:use",

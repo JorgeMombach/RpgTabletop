@@ -156,7 +156,7 @@ export function itemFromEntry(entry: ItemEntry, lang: CatalogLang): Omit<Invento
 
 **Regras:** `damage` ausente = o do catálogo; `""` = sem dano. A quantidade vai de 1 a `LIMITS.itemQty`. Soma na linha que já existe só se tudo, fora `id`, `qty` e `wielded`, for igual à cópia que seria criada; senão, linha nova. Permissão por `editable`, como em `item:upsert`.
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - *"jogador lê a lista e o texto; quem não entrou, não"*: 245 itens; `catalog:item` de id desconhecido dá `details: null`; sem entrar, `ok: false` nos dois.
   - *"copia no idioma pedido"*: `srd:greatsword` em `es` tem nome em espanhol, `2d6`, `corte`, 6 lb, 50 `gp`, `source`, sem `bonus`; `srd:shield` tem `ac: "+2"`; depois de `item:wield`, a espada está empunhada.
   - *"bônus e dano são os da pessoa"*: `bonus: 7, damage: "2d6+4"` entram; `damage: ""` fica sem dano; `damage: "abc"` é recusado e nada entra.
@@ -164,10 +164,10 @@ export function itemFromEntry(entry: ItemEntry, lang: CatalogLang): Omit<Invento
   - *"limites"*: com 100 itens, item novo é recusado (`Limite de {n} itens.`), e somar no que já existe funciona; passar de 9999 é recusado sem mudar a quantidade.
   - *"a cópia é independente"*: mudar nome e preço na ficha guarda a `source` e não muda `catalogItem("srd:dagger")`.
   - *"só o dono e o mestre"*: outro jogador é recusado; o mestre consegue; o outro jogador não recebe o inventário no estado.
-- [ ] **Passo 2:** `npx tsx --test server/test/item-catalog.test.ts`. Esperado: falham os testes da mesa.
-- [ ] **Passo 3: implementar.** Recusas novas: `"Esse item não está no catálogo."` e `"Quantidade demais: o limite é {n}."`, traduzidas. Os pedidos seguem `catalog:spells` e `catalog:spell` em `app.ts`.
-- [ ] **Passo 4:** passam `item-catalog.test.ts`, `sheet.test.ts`, `server-text.test.ts` e `command-palette.test.ts` (ele lista as ações do jogo: `item:addFromCatalog` entra ao lado de `item:upsert` em `commandList.ts`).
-- [ ] **Passo 5:** commit `Copiar item do catálogo para a ficha (B-100)`.
+- [x] **Passo 2:** `npx tsx --test server/test/item-catalog.test.ts`. Esperado: falham os testes da mesa.
+- [x] **Passo 3: implementar.** Recusas novas: `"Esse item não está no catálogo."` e `"Quantidade demais: o limite é {n}."`, traduzidas. Os pedidos seguem `catalog:spells` e `catalog:spell` em `app.ts`.
+- [x] **Passo 4:** passam `item-catalog.test.ts`, `sheet.test.ts`, `server-text.test.ts` e `command-palette.test.ts` (ele lista as ações do jogo: `item:addFromCatalog` entra ao lado de `item:upsert` em `commandList.ts`).
+- [x] **Passo 5:** commit `Copiar item do catálogo para a ficha (B-100)`.
 
 ### Tarefa 4: fechar a fase
 

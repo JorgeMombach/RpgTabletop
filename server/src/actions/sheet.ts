@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import {
   COINS,
   LIMITS,
   isAttackElement,
   isConcentration,
   isHealingItem,
+  itemFromEntry,
   type AttackElement,
   type Coins,
   type Combatant,
@@ -12,11 +14,13 @@ import {
   type Recharge,
   type SavedAttack,
 } from "@rpg/shared";
+import { catalogItem } from "../catalog/srd51";
 import { roll } from "../dice";
 import { noteHp, noteRest } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { endConcentration } from "./effects";
 import { fail, isRecord, requireInt, requireString } from "../validate";
+import { langOf } from "./catalog";
 import { editable, requireGm } from "./combatants";
 import { logRoll, logSystem, rollDice } from "./dice";
 import type { HandlerMap } from "./types";
@@ -295,6 +299,29 @@ export const sheetHandlers: HandlerMap = {
     if (inventory.length >= LIMITS.items) fail("Limite de {n} itens.", { n: LIMITS.items });
     const item = { id: randomUUID(), ...fields };
     inventory.push(item);
+    return [item.id];
+  },
+
+  "item:addFromCatalog": (store, player, payload) => {
+    const combatant = editable(store, player, payload?.id);
+    const entry = catalogItem(requireString(payload.entryId, "Item")) ?? fail("Esse item não está no catálogo.");
+    const qty = requireInt(payload.qty, "Quantidade", 1, LIMITS.itemQty);
+    const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Bônus de ataque", -20, 40);
+    const { damage: usual, element, ...copied } = itemFromEntry(entry, langOf(payload.lang));
+    // Campo apagado na janela = sem dano (e sem o efeito dele); campo que não veio = o do catálogo.
+    const damage = payload.damage === undefined ? usual : damageOf(payload.damage);
+    const fields = { ...copied, ...(bonus !== undefined && { bonus }), ...(damage && { damage, ...(element && { element }) }) };
+
+    const inventory = combatant.inventory ?? [];
+    const same = inventory.find(({ id: _id, qty: _qty, wielded: _wielded, ...rest }) => isDeepStrictEqual(rest, fields));
+    if (same) {
+      if (same.qty + qty > LIMITS.itemQty) fail("Quantidade demais: o limite é {n}.", { n: LIMITS.itemQty });
+      same.qty += qty;
+      return [same.id];
+    }
+    if (inventory.length >= LIMITS.items) fail("Limite de {n} itens.", { n: LIMITS.items });
+    const item: InventoryItem = { id: randomUUID(), qty, ...fields };
+    combatant.inventory = [...inventory, item];
     return [item.id];
   },
 
