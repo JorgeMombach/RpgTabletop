@@ -21,7 +21,11 @@ function describe(e: LootEntry, t: ReturnType<typeof useT>): { name: string; sub
     e.kind === "weapon" ? [e.bonus !== undefined ? (e.bonus >= 0 ? `+${e.bonus}` : String(e.bonus)) : null, e.damage].filter(Boolean).join(" · ") : "";
   return {
     name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name,
-    sub: [e.kind === "weapon" ? `${t("chests.weapon")}${stats ? ` · ${stats}` : ""}` : null, e.note].filter(Boolean).join(" · ") || t("chests.addItem"),
+    // Peso e preço ficam para a ficha: aqui, só o que pesa na escolha.
+    sub:
+      [e.kind === "weapon" ? `${t("chests.weapon")}${stats ? ` · ${stats}` : ""}` : null, e.ac && `${t("form.ac")} ${e.ac}`, e.note]
+        .filter(Boolean)
+        .join(" · ") || t("chests.addItem"),
   };
 }
 

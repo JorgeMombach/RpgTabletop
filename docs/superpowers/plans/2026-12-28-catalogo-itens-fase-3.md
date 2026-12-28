@@ -158,14 +158,14 @@ export function ItemCatalog(props: {
 export function infoText(info: Pick<InventoryItem, "ac" | "weight" | "price">, lang: CatalogLang, t: Translate): string;
 ```
 
-- [ ] **Teste que falha**, em `item-search.test.ts`: `infoText` nos três idiomas (*1,5 lb* e *1.5 lb*), com um campo só e sem nenhum (texto vazio).
-- [ ] Fotos de antes: editor do baú com moedas, item e arma, e a janela do loot do jogador, no computador e em 375 px.
-- [ ] Editor: botão **Do catálogo** ao lado de *Moedas*, *Item* e *Arma*. Abre a janela por cima, com quantidade, dano (e uma ou duas mãos na versátil), o botão **Pôr no baú** e a dica *O bônus de ataque depende de quem levar.* A lista marca quantos já estão neste baú.
-- [ ] Ao pôr, a janela continua aberta e o aviso diz *{item} entrou na lista. O baú só muda quando você salvar.* Sem lugar, vale o aviso `chests.rollFull`.
-- [ ] Esc e clique fora fecham só o catálogo (`closeOnEscape` do editor desligado enquanto ele está aberto). Fechar o editor depois disso ainda pergunta se há algo não salvo.
-- [ ] Linha do baú: embaixo dos campos, `infoText`; sem CA, peso nem preço, nada aparece.
-- [ ] Janela do loot: a CA entra no detalhe do item (*CA +2 · nota*), e a arma continua com bônus e dano. Peso e preço ficam para a ficha, como na linha dela.
-- [ ] Conferir na tela, com foto de depois: pôr espada longa (duas mãos), escudo e corda; salvar, reabrir e salvar de novo; abrir o baú com dois jogadores querendo o escudo; ver na ficha de quem levou a CA, o peso, o preço e o nome que abre o texto. Nos três idiomas, com a janela em 1024 × 640 e o jogador em 375 px.
-- [ ] Documentação: *Adicionado* e *Corrigido* (armas dos abatidos) no CHANGELOG; baús no README e na SPEC; passos no roteiro da 2.25; arquitetura; `baus.md` (a CA deixou de ir só na nota); desenho (fase 3 feita) e *Notas* do B-100.
-- [ ] Fechar: format, typecheck, suíte em partes paralelas e build. O desempenho do mapa não é medido: nada muda no desenho dele.
-- [ ] Commit `Itens do catálogo nos baús (B-100)` e parar para o Jorge validar. **Daqui já dá para lançar.**
+- [x] **Teste que falha**, em `item-search.test.ts`: `infoText` nos três idiomas (*1,5 lb* e *1.5 lb*), com um campo só e sem nenhum (texto vazio).
+- [x] Fotos de antes: editor do baú com moedas, item e arma, e a janela do loot do jogador, no computador e em 375 px.
+- [x] Editor: botão **Do catálogo** ao lado de *Moedas*, *Item* e *Arma*. Abre a janela por cima, com quantidade, dano (e uma ou duas mãos na versátil), o botão **Pôr no baú** e a dica *O bônus de ataque depende de quem levar.* A lista marca quantos já estão neste baú.
+- [x] Ao pôr, a janela continua aberta e mostra *No baú: 2. Só vale quando você salvar o baú.* (era um aviso flutuante; vários seguidos cobriam os botões do editor). Sem lugar, vale o aviso `chests.rollFull`.
+- [x] Esc e clique fora fecham só o catálogo (`closeOnEscape` do editor desligado enquanto ele está aberto). Fechar o editor depois disso ainda pergunta se há algo não salvo.
+- [x] Linha do baú: embaixo dos campos, `infoText`; sem CA, peso nem preço, nada aparece.
+- [x] Janela do loot: a CA entra no detalhe do item (*CA +2 · nota*), e a arma continua com bônus e dano. Peso e preço ficam para a ficha, como na linha dela.
+- [x] Conferir na tela, com foto de depois: pôr espada longa (duas mãos), escudo e corda; salvar, reabrir e salvar de novo; abrir o baú com dois jogadores querendo o escudo; ver na ficha de quem levou a CA, o peso, o preço e o nome que abre o texto. Nos três idiomas, com a janela em 1024 × 640 e o jogador em 375 px.
+- [x] Documentação: *Adicionado* e *Corrigido* (armas dos abatidos) no CHANGELOG; baús no README e na SPEC; passos no roteiro da 2.25; arquitetura; `baus.md` (a CA deixou de ir só na nota); desenho (fase 3 feita) e *Notas* do B-100.
+- [x] Fechar: format, typecheck, suíte em partes paralelas e build. O desempenho do mapa não é medido: nada muda no desenho dele.
+- [x] Commit `Itens do catálogo nos baús (B-100)` e parar para o Jorge validar. **Daqui já dá para lançar.**

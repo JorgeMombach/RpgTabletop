@@ -12,12 +12,18 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Os catálogos de monstros (mestre), de itens e de magias entram na busca, pelo nome no seu idioma ou em inglês, e abrem já no lugar certo.
 - *Catálogo de itens*: na aba *Itens* da ficha, *Catálogo* abre 245 armas, armaduras, equipamentos, ferramentas, veículos e mercadorias do SRD 5.1 em português, inglês e espanhol, com busca e filtro por tipo. *Adicionar à ficha* leva o item com dano, CA, peso e preço; antes, dá para ajustar a quantidade, o dano e o bônus, e escolher uma ou duas mãos na arma versátil. Pôr o mesmo item de novo soma na quantidade. O nome na ficha abre o texto dele.
 - Todo item da ficha pode ter **CA**, **peso** (em lb) e **preço**, também os feitos à mão. A CA aparece na linha do item. É só informação: o app não soma nada na ficha.
+- Itens do catálogo nos **baús**: ao editar um baú, *Do catálogo* põe armas, armaduras e equipamentos na lista sem digitar. Quem leva recebe na ficha o dano, o tipo de dano, a CA, o peso e o preço, e o nome do item abre o texto. A janela do loot mostra a CA para quem está escolhendo.
 
 ### Alterado
 
 - Busca sem resultado diz o que foi olhado e que aquilo não existe, ou que os catálogos ainda estão carregando. O nome igual ao digitado vem primeiro, *área livre* acha a ferramenta *Área* e *armadilha* acha *Desenhar zona com gatilho*.
 - No *Catálogo de magias*, o botão diz para a ficha de quem a magia vai.
 - O *Catálogo de magias* e a aba *Catálogo* do bestiário dizem de que sistema são (compatível com 5E, SRD 5.1, de 2014) e que usar é opcional: magias e monstros de qualquer sistema podem ser criados à mão.
+- Um item tirado do baú só se junta ao que já está na ficha se for igual em tudo: um escudo +3 não some na pilha do +2.
+
+### Corrigido
+
+- *Armas dos abatidos*, no baú, leva também o efeito do ataque (fogo, corte…), que se perdia a caminho da ficha.
 
 ## [2.24.0] - 2026-12-28
 

@@ -1,7 +1,7 @@
 import { Button, Group, Loader, NumberInput, SegmentedControl, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { IconBackpack, IconCircleCheck, IconSearch } from "@tabler/icons-react";
 import { ITEM_KINDS, LIMITS, type Combatant, type InventoryItem, type ItemEntry } from "@rpg/shared";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
 import { loadItemDetails, loadItems } from "../catalogs";
@@ -22,18 +22,13 @@ const pick = (itemId: string | null) => useItemCatalog.setState({ itemId });
 
 const NO_FILTER: ItemFilter = { query: "", kind: null };
 
-/**
- * Catálogo de itens do SRD (B-100, docs/design/catalogo-itens.md): buscar, ler no próprio idioma e pôr na ficha.
- * Mesma moldura do catálogo de magias.
- */
+/** O catálogo aberto pela ficha: *Adicionar à ficha*. */
 export function ItemCatalogWindow({ fullScreen = false }: { fullScreen?: boolean }) {
   const t = useT();
   const { allyId, itemId } = useItemCatalog();
   const ally = useApp((s) => s.state?.allies.find((one) => one.id === allyId)) as Combatant | undefined;
-  const [filter, setFilter] = useState(NO_FILTER);
   const opened = !!ally;
   const close = () => useItemCatalog.setState({ allyId: null, itemId: null });
-  const items = useCatalogList(opened, loadItems, close);
 
   // Saiu da mesa ou deixou de ser desta pessoa com a janela aberta: não reabre sozinha se voltar.
   useEffect(() => {
@@ -41,28 +36,74 @@ export function ItemCatalogWindow({ fullScreen = false }: { fullScreen?: boolean
   }, [allyId, opened]);
 
   const owned = useMemo(() => ownedQty(ally?.inventory), [ally?.inventory]);
+
+  return (
+    <ItemCatalog
+      opened={opened}
+      onClose={close}
+      fullScreen={fullScreen}
+      itemId={itemId}
+      onPick={pick}
+      owned={owned}
+      ownedLabel={t("spells.owned")}
+      action={(entry) => ally && <AddToSheet entry={entry} ally={ally} owned={owned.get(entry.id) ?? 0} />}
+    />
+  );
+}
+
+/**
+ * Catálogo de itens do SRD (B-100, docs/design/catalogo-itens.md): buscar e ler no próprio idioma. O que fazer com o
+ * item é de quem abre: a ficha adiciona, o baú põe no loot. Mesma moldura do catálogo de magias.
+ */
+export function ItemCatalog({
+  opened,
+  onClose,
+  fullScreen = false,
+  itemId,
+  onPick,
+  owned,
+  ownedLabel,
+  action,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  fullScreen?: boolean;
+  itemId: string | null;
+  /** Função que não muda: a lista só redesenha a linha escolhida. */
+  onPick: (itemId: string | null) => void;
+  /** Quantos de cada item já estão na ficha ou no baú. */
+  owned: ReadonlyMap<string, number>;
+  ownedLabel: string;
+  /** O que fica embaixo do texto do item. */
+  action: (entry: ItemEntry) => ReactNode;
+}) {
+  const t = useT();
+  const [filter, setFilter] = useState(NO_FILTER);
+  const items = useCatalogList(opened, loadItems, onClose);
   const entry = items?.find((item) => item.id === itemId);
 
   return (
     <CatalogWindow
       opened={opened}
-      onClose={close}
+      onClose={onClose}
       fullScreen={fullScreen}
       icon={<IconBackpack size={18} />}
       title={t("items.title")}
-      loading={!items || !ally}
+      loading={!items}
       list={
         <>
           <Filters filter={filter} onChange={setFilter} />
-          {items && <ItemList items={items} filter={filter} owned={owned} selectedId={itemId} />}
+          {items && <ItemList items={items} filter={filter} owned={owned} ownedLabel={ownedLabel} selectedId={itemId} onPick={onPick} />}
         </>
       }
       reading={itemId !== null}
       back={t("items.back")}
-      onBack={() => pick(null)}
+      onBack={() => onPick(null)}
     >
-      {entry && ally ? (
-        <ItemReader key={entry.id} entry={entry} ally={ally} owned={owned.get(entry.id) ?? 0} />
+      {entry ? (
+        <ItemReader key={entry.id} entry={entry}>
+          {action(entry)}
+        </ItemReader>
       ) : (
         <Text c="dimmed" p="lg">
           {t(itemId ? "items.unknown" : "items.pick")}
@@ -103,12 +144,16 @@ function ItemList({
   items,
   filter,
   owned,
+  ownedLabel,
   selectedId,
+  onPick,
 }: {
   items: ItemEntry[];
   filter: ItemFilter;
   owned: ReadonlyMap<string, number>;
+  ownedLabel: string;
   selectedId: string | null;
+  onPick: (itemId: string | null) => void;
 }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
@@ -129,10 +174,10 @@ function ItemList({
               id={item.id}
               name={item.name[lang]}
               side={itemStat(item, lang, t)}
-              owned={owned.has(item.id) ? t("spells.owned") : null}
+              owned={owned.has(item.id) ? ownedLabel : null}
               ownedQty={owned.get(item.id)}
               active={item.id === selectedId}
-              onPick={pick}
+              onPick={onPick}
             />
           ))}
         </div>
@@ -152,7 +197,7 @@ function useCategory({ kind, weapon, armor }: ItemEntry): string {
   return [t(weapon.martial ? "items.weapon.martial" : "items.weapon.simple"), properties.join(", ")].filter(Boolean).join(" · ");
 }
 
-function ItemReader({ entry, ally, owned }: { entry: ItemEntry; ally: Combatant; owned: number }) {
+function ItemReader({ entry, children }: { entry: ItemEntry; children: ReactNode }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const details = useCatalogDetails(entry.id, loadItemDetails);
@@ -183,16 +228,73 @@ function ItemReader({ entry, ally, owned }: { entry: ItemEntry; ally: Combatant;
         {price && <Fact label={t("items.price")}>{priceText(price, lang, t)}</Fact>}
       </SimpleGrid>
       {details === undefined ? <Loader size="xs" color="bronze" /> : details?.text && <Prose text={details.text[lang]} />}
-      <div>
-        {owned > 0 && (
-          <Group gap={6} mb={4}>
-            <IconCircleCheck size={16} color="var(--mantine-color-copper-4)" />
-            <Text size="sm">{t("items.ownedBy", { name: ally.name, n: owned })}</Text>
-          </Group>
-        )}
-        <AddForm entry={entry} ally={ally} copy={copyOnSheet(ally.inventory, entry.id)} />
-      </div>
+      {children}
     </Stack>
+  );
+}
+
+function AddToSheet({ entry, ally, owned }: { entry: ItemEntry; ally: Combatant; owned: number }) {
+  const t = useT();
+  return (
+    <div>
+      {owned > 0 && (
+        <Group gap={6} mb={4}>
+          <IconCircleCheck size={16} color="var(--mantine-color-copper-4)" />
+          <Text size="sm">{t("items.ownedBy", { name: ally.name, n: owned })}</Text>
+        </Group>
+      )}
+      <AddForm entry={entry} ally={ally} copy={copyOnSheet(ally.inventory, entry.id)} />
+    </div>
+  );
+}
+
+/** Quantidade e dano de um item do catálogo, com uma ou duas mãos na arma versátil. Os outros campos e o botão vêm ao lado. */
+export function EntryFields({
+  entry,
+  qty,
+  onQty,
+  damage,
+  onDamage,
+  children,
+}: {
+  entry: ItemEntry;
+  qty: string | number;
+  onQty: (qty: string | number) => void;
+  damage: string;
+  onDamage: (damage: string) => void;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const twoHands = entry.weapon?.versatile;
+  return (
+    <>
+      {twoHands && entry.damage && (
+        <SegmentedControl
+          size="xs"
+          aria-label={t("items.hands")}
+          data={[
+            { value: entry.damage, label: `${t("items.oneHand")} · ${entry.damage}` },
+            { value: twoHands, label: `${t("items.twoHands")} · ${twoHands}` },
+          ]}
+          value={damage.trim()}
+          onChange={onDamage}
+        />
+      )}
+      <Group gap="xs" align="flex-end">
+        <NumberInput w={72} label={t("sheet.items.qty")} min={1} max={LIMITS.itemQty} allowDecimal={false} allowNegative={false} value={qty} onChange={onQty} />
+        {entry.damage && (
+          <TextInput
+            w={104}
+            label={t("magic.damage")}
+            maxLength={LIMITS.dice.exprLength}
+            value={damage}
+            onChange={(event) => onDamage(event.currentTarget.value)}
+            aria-label={t("magic.damageLabel")}
+          />
+        )}
+        {children}
+      </Group>
+    </>
   );
 }
 
@@ -208,7 +310,6 @@ function AddForm({ entry, ally, copy }: { entry: ItemEntry; ally: Combatant; cop
   const [bonus, setBonus] = useState<string | number>(copy?.bonus ?? "");
   const [busy, setBusy] = useState(false);
   const takesBonus = !!entry.weapon || copy?.bonus !== undefined;
-  const twoHands = entry.weapon?.versatile;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -228,39 +329,7 @@ function AddForm({ entry, ally, copy }: { entry: ItemEntry; ally: Combatant; cop
   return (
     <form onSubmit={submit} className="spell-add">
       <Stack gap="xs">
-        {twoHands && entry.damage && (
-          <SegmentedControl
-            size="xs"
-            aria-label={t("items.hands")}
-            data={[
-              { value: entry.damage, label: `${t("items.oneHand")} · ${entry.damage}` },
-              { value: twoHands, label: `${t("items.twoHands")} · ${twoHands}` },
-            ]}
-            value={damage.trim()}
-            onChange={setDamage}
-          />
-        )}
-        <Group gap="xs" align="flex-end">
-          <NumberInput
-            w={72}
-            label={t("sheet.items.qty")}
-            min={1}
-            max={LIMITS.itemQty}
-            allowDecimal={false}
-            allowNegative={false}
-            value={qty}
-            onChange={setQty}
-          />
-          {entry.damage && (
-            <TextInput
-              w={104}
-              label={t("magic.damage")}
-              maxLength={LIMITS.dice.exprLength}
-              value={damage}
-              onChange={(event) => setDamage(event.currentTarget.value)}
-              aria-label={t("magic.damageLabel")}
-            />
-          )}
+        <EntryFields entry={entry} qty={qty} onQty={setQty} damage={damage} onDamage={setDamage}>
           {takesBonus && (
             <NumberInput
               w={84}
@@ -277,7 +346,7 @@ function AddForm({ entry, ally, copy }: { entry: ItemEntry; ally: Combatant; cop
           <Button type="submit" loading={busy} style={{ flex: "1 1 auto" }}>
             {t("spells.addTo", { name: ally.name })}
           </Button>
-        </Group>
+        </EntryFields>
         {takesBonus && (
           <Text size="xs" c="dimmed">
             {t("items.bonusHint")}

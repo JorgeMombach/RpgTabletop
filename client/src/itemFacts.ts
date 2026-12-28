@@ -17,6 +17,10 @@ export function itemStat(entry: ItemEntry, lang: CatalogLang, t: Translate): str
   return entry.price ? priceText(entry.price, lang, t) : "";
 }
 
+/** CA, peso e preço numa linha: "CA +2 · 6 lb · 10 PO". Só o que o item tem; sem nada, vazio. */
+export const infoText = ({ ac, weight, price }: Pick<InventoryItem, "ac" | "weight" | "price">, lang: CatalogLang, t: Translate): string =>
+  [ac && `${t("form.ac")} ${ac}`, weight !== undefined && weightText(weight, lang), price && priceText(price, lang, t)].filter(Boolean).join(" · ");
+
 /** Ataque na comparação de fichas: "Machado +5 (1d8+3)". */
 export function attackLabel({ name, bonus, damage }: Pick<InventoryItem, "name" | "bonus" | "damage">): string {
   const signed = bonus === undefined ? "" : bonus >= 0 ? `+${bonus}` : String(bonus);

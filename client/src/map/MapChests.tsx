@@ -14,12 +14,14 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconArrowBackUp, IconDice5, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
+import { IconArrowBackUp, IconBackpack, IconDice5, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Shape } from "react-konva";
 import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
-import { localizeError, useT } from "../i18n";
+import { ChestCatalog } from "../components/ChestCatalog";
+import { localizeError, useLang, useT } from "../i18n";
+import { infoText } from "../itemFacts";
 import { useQuestionOpen } from "../confirm";
 import { emptyRow, fromRows, mergeLoot, toRows, weaponsOf, type LootRow } from "../lootRows";
 import { isDown } from "../format";
@@ -185,6 +187,8 @@ export function ChestEditor({ chests }: { chests: MapChest[] }) {
   const id = useApp((s) => s.editingChestId);
   const chest = chests.find((c) => c.id === id);
   const questionOpen = useQuestionOpen();
+  // Aqui e não no formulário: com o catálogo por cima, o Esc é dele.
+  const [catalogOpen, setCatalogOpen] = useState(false);
   // Fechar sem salvar um baú que acabou de ser posto (Cancelar, X, Esc) tira ele do mapa, junto com o passo do Desfazer.
   const close = (saved = false) => {
     const { newChestId } = useApp.getState();
@@ -196,14 +200,29 @@ export function ChestEditor({ chests }: { chests: MapChest[] }) {
     if (await leaveForms(chestForms)) close();
   };
   return (
-    <Modal opened={!!chest} onClose={() => void leave()} closeOnEscape={!questionOpen} title={t("chests.editTitle")} size="lg">
-      <UnsavedFormsContext.Provider value={chestForms}>{chest && <ChestForm key={chest.id} chest={chest} onDone={close} />}</UnsavedFormsContext.Provider>
+    <Modal opened={!!chest} onClose={() => void leave()} closeOnEscape={!questionOpen && !catalogOpen} title={t("chests.editTitle")} size="lg">
+      <UnsavedFormsContext.Provider value={chestForms}>
+        {chest && <ChestForm key={chest.id} chest={chest} onDone={close} catalogOpen={catalogOpen} onCatalog={setCatalogOpen} />}
+      </UnsavedFormsContext.Provider>
     </Modal>
   );
 }
 
-function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolean) => void }) {
+function ChestForm({
+  chest,
+  onDone,
+  catalogOpen,
+  onCatalog,
+}: {
+  chest: MapChest;
+  onDone: (saved?: boolean) => void;
+  catalogOpen: boolean;
+  onCatalog: (open: boolean) => void;
+}) {
   const t = useT();
+  const lang = useLang((s) => s.lang);
+  // Baú apagado ou trocado com o catálogo aberto: o próximo editor não abre com ele.
+  useEffect(() => () => onCatalog(false), [onCatalog]);
   const [name, setName] = useState(chest.name);
   const [style, setStyle] = useState<ChestStyle>(chest.style);
   const [locked, setLocked] = useState(!!chest.locked);
@@ -222,6 +241,13 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
   const hasCoins = rows.some((r) => r.kind === "coins");
   const mobs = useApp((s) => s.state?.battle.mobs);
   const fallenWeapons = useMemo(() => weaponsOf((mobs ?? []).filter(isDown)), [mobs]);
+
+  /** Tabela sorteada ou item do catálogo: entra nas linhas, e avisa se não coube tudo. */
+  function addLoot(loot: LootInput[]) {
+    const merged = mergeLoot(rows, loot);
+    setRows(merged.rows);
+    if (merged.left) toast({ kind: "info", text: t("chests.rollFull", { n: LIMITS.loot }) });
+  }
 
   async function save() {
     setBusy(true);
@@ -276,6 +302,9 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
             onClick={() => setRows((r) => [...r, emptyRow("weapon")])}
           >
             {t("chests.addWeapon")}
+          </Button>
+          <Button size="compact-sm" variant="default" leftSection={<IconBackpack size={14} />} onClick={() => onCatalog(true)}>
+            {t("chests.fromCatalog")}
           </Button>
           {fallenWeapons.length > 0 && (
             <Tooltip label={t("chests.fromFallenTip")} multiline w={260}>
@@ -373,19 +402,20 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
                   value={r.note}
                   onChange={(e) => set(i, { note: e.currentTarget.value })}
                 />
+                {/* Só leitura (B-100): vai junto para a ficha de quem levar, e lá se edita. */}
+                {infoText(r.kept, lang, t) && (
+                  <Text size="xs" c="dimmed">
+                    {infoText(r.kept, lang, t)}
+                  </Text>
+                )}
               </Stack>
             )}
           </Paper>
         ))}
       </Stack>
 
-      <RollTableBox
-        onLoot={(loot) => {
-          const merged = mergeLoot(rows, loot);
-          setRows(merged.rows);
-          if (merged.left) toast({ kind: "info", text: t("chests.rollFull", { n: LIMITS.loot }) });
-        }}
-      />
+      <RollTableBox onLoot={addLoot} />
+      <ChestCatalog opened={catalogOpen} onClose={() => onCatalog(false)} rows={rows} onAdd={(loot) => addLoot([loot])} />
 
       <MGroup justify="space-between" gap="xs" mt="xs">
         <Button variant="subtle" color="red" leftSection={<IconTrash size={14} />} onClick={() => void removeChest(chest).then((r) => r.ok && onDone(true))}>

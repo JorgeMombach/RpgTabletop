@@ -4,7 +4,7 @@ import { ITEM_KINDS, type CatalogLang, type InventoryItem } from "@rpg/shared";
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
 import { ptBR, type MessageKey } from "../../client/src/i18n/pt-BR";
-import { itemLabel, itemStat, priceText, weightText } from "../../client/src/itemFacts";
+import { infoText, itemLabel, itemStat, priceText, weightText } from "../../client/src/itemFacts";
 import { copyOnSheet, itemsByKind, ownedQty, type ItemFilter } from "../../client/src/itemSearch";
 import { catalogItem, ITEM_CATALOG } from "../src/catalog/srd51";
 
@@ -74,6 +74,15 @@ describe("peso, preço e o resumo da linha", () => {
     const price = entry("srd:keelboat").price ?? assert.fail("sem preço");
     assert.equal(priceText(price, "pt-BR", texts("pt-BR")), "3.000 PO");
     assert.equal(priceText(price, "en", texts("en")), `3,000 ${en["coin.gp"]}`);
+  });
+
+  it("CA, peso e preço numa linha, só com o que o item tem", () => {
+    const shield = { ac: "+2", weight: 1.5, price: { amount: 1000, coin: "gp" } } as const;
+    assert.equal(infoText(shield, "pt-BR", texts("pt-BR")), "CA +2 · 1,5 lb · 1.000 PO");
+    assert.equal(infoText(shield, "en", texts("en")), `${en["form.ac"]} +2 · 1.5 lb · 1,000 ${en["coin.gp"]}`);
+    assert.equal(infoText(shield, "es", texts("es")).split(" · ").length, 3);
+    assert.equal(infoText({ weight: 0 }, "pt-BR", texts("pt-BR")), "0 lb");
+    assert.equal(infoText({}, "pt-BR", texts("pt-BR")), "");
   });
 
   it("na comparação de fichas, a troca de CA aparece", () => {
