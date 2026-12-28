@@ -70,6 +70,15 @@ export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; o
 
   return (
     <Stack gap="xs">
+      {/* De que sistema é, e que usar é opcional (B-99). */}
+      <div>
+        <Text size="xs" fw={700}>
+          {t("catalog.system")}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {t("catalog.optional")}
+        </Text>
+      </div>
       <TextInput
         placeholder={t("catalog.search")}
         leftSection={<IconSearch size={14} />}
@@ -98,7 +107,7 @@ export function CatalogTab({ templates, onAdded }: { templates: MobTemplate[]; o
         />
       </Group>
       <Text size="xs" c="dimmed">
-        {t("catalog.count", { n: shown.length, total: all.length })} · {collections.map((c) => c.name).join(", ")}
+        {t("catalog.count", { n: shown.length, total: all.length })}
       </Text>
       {shown.map((e) => (
         <CatalogRow

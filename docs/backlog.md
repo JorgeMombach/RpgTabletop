@@ -50,6 +50,52 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `shared/src/types.ts` (`SceneContent`, `Scene`, `StoredScene`), `server/src/view.ts`, `sight.ts`, `app.ts` (envios do chão e da imagem), `session-file.ts`, `server/src/actions/`, `client/src/map/`.
 - **Notas:** 2026-12-27: desenho e ADR escritos, sem código. O dono ainda não leu as escolhas marcadas com *(minha)* no desenho: confirmar antes da fase 1. Armadilha: no código, `floors` já é o *Piso*; o andar se chama `storey`.
 
+### B-99 — Catálogos dizem de que sistema são (P) · parte 1 feita, na branch `feat/catalogos-sistema`; parte 2 em espera (segundo sistema)
+- **Por quê (dono, 2026-12-28):** o catálogo de magias é todo de D&D (classes, níveis, escolas), mas a tela não diz isso, nem que usar é opcional. O app não é só para D&D: um dia pode ter magias e inimigos de outros sistemas, e eles não devem ficar misturados.
+- **De qual D&D:** 5e de 2014. Os dois catálogos (monstros e magias) vêm do SRD 5.1; o 5.5e (2024) é o SRD 5.2, que o app não tem.
+- **Parte 1 (agora):**
+  - a janela *Catálogo de magias* e a aba *Catálogo* do bestiário dizem o sistema e a edição (D&D 5e, SRD 5.1), à vista e não só numa dica;
+  - um texto curto diz que é opcional: serve de atalho, e dá para escrever a própria magia ou o próprio monstro, de qualquer sistema.
+- **Parte 2 (só quando houver um segundo sistema):** cada catálogo fica separado por sistema, com escolha ou filtro; classes, níveis e escolas são do sistema escolhido, não gerais.
+- **Pronto quando (parte 1):** quem abre qualquer um dos dois catálogos sabe de que sistema e edição ele é e que não precisa usá-lo, em pt-BR, en e es, também no celular.
+- **Testes:** em tela, mestre e jogador, computador e celular (375 px), nos três idiomas, com antes e depois. A parte 2 ganha testes quando for desenhada.
+- **Onde mexer:** `client/src/components/SpellCatalogWindow.tsx` e `CatalogTab.tsx`, textos em `client/src/i18n/`; [design/catalogo-magias.md](design/catalogo-magias.md) e [design/catalogo-srd.md](design/catalogo-srd.md). Parte 2: `shared/src/catalog.ts` e `server/src/catalog/`.
+- **Notas:** os monstros já vêm em coleções com nome (`CatalogCollection`), que hoje só aparece ao lado da contagem; as magias são uma lista única (`catalog:spells`), sem coleção. O id já traz a origem (`srd:fireball`).
+  - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
+  - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
+
+### B-101 — Ctrl+K acha tudo o que existe no app (M) · pronto para fazer
+- **Por quê (dono, 2026-12-28):** buscar *fogo* não traz a área nem o efeito de fogo, e *galeão* não acha nada. Se umas coisas aparecem e outras não, a busca não é confiável: não dá para saber se a coisa não existe ou só não foi mapeada.
+- **Causa:** a busca lista os comandos e alguns nomes (fichas, efeitos já no mapa, itens e magias das fichas, bestiário, objetos, terrenos, pisos, cenas, tabelas, sons, clima). As **opções dentro das ferramentas** ficam de fora. O teste de cobertura confere ações, painéis e ferramentas, não as opções; por isso nada avisou.
+- **O que falta (visto no código em 2026-12-28; completar no levantamento):**
+  - efeitos e elementos de *Área* e de *Pintar* (fogo, gelo, graxa…), as formas de área e a área livre;
+  - navios (escuna, galeão), casas, pontes, escadas, paredes, portas e janelas, tochas, baús;
+  - tipos do gerador de cenas pelo nome (hoje só algumas palavras soltas levam à janela), grid, molduras e mesa;
+  - catálogos de monstros e de magias (hoje só o que já foi copiado para o bestiário ou para a ficha) e, quando existir, o de itens (B-100);
+  - opções das configurações.
+- **O que faz:** escolher o resultado abre a ferramenta já com aquela opção marcada (*Galeão* abre *Navio* no galeão). O resultado diz onde a coisa mora (*Fogo · Pintar efeito*), para separar nomes iguais. O jogador só acha o que ele pode usar.
+- **Regra para continuar confiável:** cada lista de opções do app entra na busca ou numa lista de exceções com o motivo, e um teste falha quando aparece uma opção nova sem isso (como já é com as ações).
+- **Pronto quando:** *fogo*, *galeão*, *área livre* e um exemplo de cada família acima aparecem e levam ao lugar certo, nos três idiomas; o teste de cobertura das opções existe e falha sem elas; sem resultado, a busca não deixa dúvida de que aquilo não existe.
+- **Testes:** `server/test/command-palette.test.ts` (cobertura das opções, papel do jogador, ordem com muitos resultados); em tela, mestre e jogador; conferir que digitar segue leve com os catálogos na lista.
+- **Onde mexer:** `client/src/palette/gameNames.ts`, `runCommand.ts`, `commandList.ts` e `search.ts`; as listas em `shared/src/` (`ship.ts`, `house.ts`, `bridge.ts`, `stair.ts`, `types.ts`, `sceneGen/options.ts`); [design/fluxos.md](design/fluxos.md), direção D.
+- **Notas:** objetos e terrenos já abrem a ferramenta com a opção marcada (`goToName` em `runCommand.ts`): é o modelo a repetir. Os catálogos vêm do servidor só quando abertos; decidir quando a busca os carrega. Inclui o achado do QA de *armadilha* não achar a zona com gatilho (B-98).
+
+### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · ideia (escolhas feitas, falta o desenho)
+- **Por quê (dono, 2026-12-28):** já há monstros e magias de D&D prontos; falta uma lista de itens. A espada grande já vem com o dano e o tipo, e o escudo diz quanto dá de CA. É uma adição ao que a ficha já tem (itens e ataques): não muda regra nenhuma.
+- **O que faz:** um catálogo como o de magias, com busca e filtros, em pt-BR, en e es. *Adicionar à ficha* põe uma cópia no inventário; a arma já vem com o dano e o efeito, e empunhada aparece nos ataques, como hoje.
+- **Não faz (ADR-06):** não soma a CA do escudo ou da armadura, não calcula o bônus de ataque (depende dos atributos e da proficiência) nem confere força mínima. Mostra a informação, e a pessoa preenche.
+- **Fonte:** SRD 5.1 (D&D 5e de 2014), de graça e com licença CC BY 4.0, a mesma origem dos monstros e das magias (Open5e). Consultado em 2026-12-28: 37 armas, 12 armaduras, 237 itens de equipamento e 499 itens mágicos. O que só existe nos livros pagos não entra.
+- **Decidido (dono, 2026-12-28):**
+  - os itens mágicos entram junto, mesmo sendo a maior parte da tradução;
+  - o mestre usa a mesma lista para montar o loot dos baús;
+  - a CA ganha um campo próprio no item (só informação, não soma na ficha);
+  - peso e preço entram.
+- **Perguntas para o desenho:** a CA da armadura não é um número só (14 + DES até 2; o escudo é +2): como mostrar e editar; peso e preço viram campos do item ou só texto do catálogo; a raridade e a sintonização do item mágico aparecem para o jogador antes de o mestre identificar?
+- **Pronto quando:** o jogador acha um item, vê dano ou CA, peso e preço no próprio idioma e o põe na ficha sem digitar; o mestre põe itens da lista num baú, e quem os leva recebe tudo (dano, CA, peso e preço); editar a cópia não muda o catálogo; a tela diz que é de D&D 5e e opcional (B-99).
+- **Testes:** unitário (dados completos nos três idiomas; cópia independente; permissão; limite de itens da ficha; do baú para a ficha sem perder campo; arquivo de sessão, inclusive antigo); em tela, mestre e jogador, computador e celular.
+- **Onde mexer:** `scripts/srd51/`, `server/src/catalog/`, `shared/src/catalog.ts`, `server/src/actions/`, `shared/src/types.ts` (`InventoryItem`), `server/src/session-file.ts`, `client/src/components/SheetTabs.tsx` (itens), `client/src/map/MapChests.tsx` e `server/src/loot.ts` (baús), `SpellCatalogWindow.tsx` como modelo; [design/catalogo-magias.md](design/catalogo-magias.md); skills `acao-nova` e `interface`.
+- **Notas:** o item da ficha já guarda dano, bônus e efeito (`InventoryItem`), mas não tem campo de CA. Na Open5e, dano e CA vêm em listas separadas do peso e do preço: é preciso juntar. As 12 armaduras parecem não incluir o escudo: achar onde ele está. Fazer depois do B-99 ou junto, para já nascer separado por sistema.
+
 ### B-98 — Sobras do QA da 2.24 (P) · ideia (o dono decide o que entra)
 - **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).
 - **Para decidir:** os jogadores verem o número da iniciativa dos inimigos; quais fluxos e melhorias do relatório valem a pena.

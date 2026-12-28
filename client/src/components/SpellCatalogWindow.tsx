@@ -105,9 +105,15 @@ export function SpellCatalogWindow({ fullScreen = false }: { fullScreen?: boolea
       title={
         <Group gap={8} wrap="nowrap">
           <IconSparkles size={18} />
-          <Text ff="heading" fw={700} c="bronze.4" fz={18}>
-            {t("spells.title")}
-          </Text>
+          <div>
+            <Text ff="heading" fw={700} c="bronze.4" fz={18} lh={1.2}>
+              {t("spells.title")}
+            </Text>
+            {/* No cabeçalho (B-99): no celular, com a magia aberta, a lista some e isto continua à vista. */}
+            <Text ff="text" fw={700} size="xs" lh={1.3} lts={0} c="var(--mantine-color-text)">
+              {t("catalog.system")}
+            </Text>
+          </div>
         </Group>
       }
       classNames={{ header: "journal-head", body: "journal-body" }}
@@ -181,6 +187,9 @@ function Filters({ filter, onChange }: { filter: SpellFilter; onChange: (filter:
           clearable
         />
       </Group>
+      <Text size="xs" c="dimmed">
+        {t("spells.optional")}
+      </Text>
     </Stack>
   );
 }

@@ -36,6 +36,8 @@ O catálogo aceita mais de uma coleção. A primeira é o SRD 5.1, embutida. Dep
 
 ## 6. Fonte dos dados (fase B)
 
+**Como citar o sistema (B-99, 2026-12-28):** o SRD 5.1 pede para não pôr outra atribuição à Wizards além da frase padrão (tela *Sobre*) e autoriza dizer "compatible with fifth edition" ou "5E compatible"; a CC BY 4.0 não licencia marcas. Por isso a tela diz *Compatível com 5E · SRD 5.1 (2014)*, e não "D&D".
+
 Open5e (`data/v2/wizards-of-the-coast/srd-2014`), que declara o SRD 5.1 sob CC BY 4.0; o código dela é MIT e não cobre o SRD. A 5e-database foi descartada (arquivada e ainda em OGL). O app gera `server/src/catalog/srd51-entries.ts` com `node scripts/srd51/build.mjs <pasta>`; as traduções ficam em `scripts/srd51/translations.mjs` (Wight = Inumano, decidido pelo Jorge). Bônus e dano saem do texto do ataque: vale o primeiro dano e os que vêm com "plus"; alternativas (duas mãos), dano de salvaguarda e efeitos ficam de fora. Ataque de dano fixo (1 de dano) ou só de efeito (teia) entra sem fórmula. Duas cópias da fonte com ND 0 ("Elf, Drow", "Gnome, Deep") ficam de fora: 323 monstros.
 
 ## 7. Regras e cuidados
