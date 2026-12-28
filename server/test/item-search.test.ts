@@ -4,7 +4,7 @@ import { ITEM_KINDS, type CatalogLang, type InventoryItem } from "@rpg/shared";
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
 import { ptBR, type MessageKey } from "../../client/src/i18n/pt-BR";
-import { itemStat, priceText, weightText } from "../../client/src/itemFacts";
+import { itemLabel, itemStat, priceText, weightText } from "../../client/src/itemFacts";
 import { copyOnSheet, itemsByKind, ownedQty, type ItemFilter } from "../../client/src/itemSearch";
 import { catalogItem, ITEM_CATALOG } from "../src/catalog/srd51";
 
@@ -74,6 +74,13 @@ describe("peso, preço e o resumo da linha", () => {
     const price = entry("srd:keelboat").price ?? assert.fail("sem preço");
     assert.equal(priceText(price, "pt-BR", texts("pt-BR")), "3.000 PO");
     assert.equal(priceText(price, "en", texts("en")), `3,000 ${en["coin.gp"]}`);
+  });
+
+  it("na comparação de fichas, a troca de CA aparece", () => {
+    const t = texts("pt-BR");
+    assert.equal(itemLabel({ name: "Escudo", qty: 1, ac: "+2" }, t), "Escudo (CA +2)");
+    assert.equal(itemLabel({ name: "Espada", qty: 2, bonus: 5, damage: "1d8+3" }, t), "Espada +5 (1d8+3) ×2");
+    assert.equal(itemLabel({ name: "Corda", qty: 1 }, t), "Corda");
   });
 
   it("a linha mostra dano e tipo, CA ou, sem os dois, o preço", () => {

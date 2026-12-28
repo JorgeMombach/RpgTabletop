@@ -46,7 +46,7 @@ import {
   type ResourceFields,
   type RollFields,
 } from "../editMerge";
-import { useT, type MessageKey } from "../i18n";
+import { useLang, useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
 import { attacksOf, itemWithQty } from "../weapons";
 import { doubleDice } from "./DicePanel";
@@ -754,7 +754,8 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
         if (editing === i.id) return <ItemForm key={i.id} c={c} item={i} onDone={() => setEditing(null)} />;
         const healing = isHealingItem(i);
         const weapon = !healing && (i.bonus !== undefined || !!i.damage);
-        const stats = [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage].filter(Boolean).join(" · ");
+        // Peso e preço ficam no formulário, para a linha não encher.
+        const line = [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage, i.ac && `${t("form.ac")} ${i.ac}`, i.note].filter(Boolean).join(" · ");
         return (
           <Stack key={i.id} gap={4}>
             <Group gap="xs" wrap="nowrap">
@@ -771,9 +772,9 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                     {i.name}
                   </Text>
                 )}
-                {(weapon || healing || i.note) && (
-                  <Text size="xs" c="dimmed" truncate title={[stats, i.note].filter(Boolean).join(" · ")}>
-                    {[stats, i.note].filter(Boolean).join(" · ")}
+                {line && (
+                  <Text size="xs" c="dimmed" truncate title={line}>
+                    {line}
                   </Text>
                 )}
               </Stack>
@@ -902,7 +903,12 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [bonus, setBonus] = useState<string | number>(item?.bonus ?? "");
   const [damage, setDamage] = useState(item?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
-  useUnsaved({ name, qty, note, bonus, damage, element });
+  const [ac, setAc] = useState(item?.ac ?? "");
+  const [weight, setWeight] = useState<string | number>(item?.weight ?? "");
+  const [price, setPrice] = useState<string | number>(item?.price?.amount ?? "");
+  const [coin, setCoin] = useState<Coin>(item?.price?.coin ?? "gp");
+  const decimal = useLang((s) => (s.lang === "en" ? "." : ","));
+  useUnsaved({ name, qty, note, bonus, damage, element, ac, weight, price, coin });
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o item ganha *Usar* em vez de *Empunhar*.
   const healing = elementFor({ name, element: element ?? undefined, spell: false }) === "cura";
   const { busy, save } = useMergedSave<InventoryItem, ItemFields>(item, {
@@ -914,7 +920,17 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const draft = { name, qty: Number(qty) || 0, note, bonus: bonus === "" ? null : Number(bonus), damage: damage.trim(), element };
+    const draft: ItemFields = {
+      name,
+      qty: Number(qty) || 0,
+      note,
+      bonus: bonus === "" ? null : Number(bonus),
+      damage: damage.trim(),
+      element,
+      ac: ac.trim(),
+      weight: weight === "" ? null : Number(weight),
+      price: price === "" ? null : { amount: Number(price), coin },
+    };
     if (await save(draft)) onDone();
   }
 
@@ -957,6 +973,53 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
         <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Text size="xs" c="dimmed">
           {t(healing ? "sheet.items.healHint" : "sheet.items.weaponHint")}
+        </Text>
+        {/* CA, peso e preço (B-100): no celular, a linha quebra em duas. */}
+        <Group gap="xs" align="flex-start">
+          <TextInput
+            style={{ flex: "2 1 130px" }}
+            label={t("form.ac")}
+            placeholder="+2"
+            maxLength={LIMITS.itemAc}
+            value={ac}
+            onChange={(e) => setAc(e.currentTarget.value)}
+          />
+          <NumberInput
+            style={{ flex: "1 1 80px" }}
+            label={t("sheet.items.weight")}
+            min={0}
+            max={LIMITS.itemWeight}
+            data-decimal
+            decimalScale={3}
+            decimalSeparator={decimal}
+            allowedDecimalSeparators={[",", "."]}
+            allowNegative={false}
+            value={weight}
+            onChange={setWeight}
+          />
+          <Group gap={4} wrap="nowrap" align="flex-end" style={{ flex: "1 1 150px" }}>
+            <NumberInput
+              style={{ flex: 1 }}
+              label={t("items.price")}
+              min={0}
+              max={LIMITS.coins}
+              allowDecimal={false}
+              allowNegative={false}
+              value={price}
+              onChange={setPrice}
+            />
+            <Select
+              w={72}
+              aria-label={t("sheet.items.coin")}
+              data={COINS.map((value) => ({ value, label: t(`coin.${value}`) }))}
+              value={coin}
+              onChange={(value) => setCoin(COINS.find((one) => one === value) ?? coin)}
+              allowDeselect={false}
+            />
+          </Group>
+        </Group>
+        <Text size="xs" c="dimmed">
+          {t("sheet.items.infoHint")}
         </Text>
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onDone}>

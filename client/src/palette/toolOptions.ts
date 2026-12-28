@@ -645,6 +645,7 @@ export const OPTIONS_NOT_IN_PALETTE: Record<string, string> = {
   "components/ElementSelect.tsx:element.field": FIELD,
   "components/MagicSection.tsx:magic.levelLabel": FIELD,
   "components/SheetTabs.tsx:sheet.resources.recharge": FIELD,
+  "components/SheetTabs.tsx:sheet.items.coin": FIELD,
   "components/SheetTabs.tsx:sheet.tabs": "Abas da ficha aberta; pelo nome, a busca acha o item e a magia dentro delas.",
   "components/EditConflict.tsx:{label}": "Aviso de duas pessoas mudando a mesma ficha, que aparece sozinho.",
   "components/SheetImportModal.tsx:sheetFile.all": "Passo da importação de fichas, com o arquivo já aberto.",

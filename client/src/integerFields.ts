@@ -2,6 +2,9 @@ import { t } from "./i18n";
 import { fieldNumber, integerInput, type Fraction } from "./integerInput";
 import { toast } from "./notify";
 
+/** Campo que aceita fração (o peso do item, B-100): `data-decimal` no `NumberInput`. */
+const isDecimal = (input: HTMLInputElement) => input.dataset.decimal !== undefined;
+
 /** Liga a regra em todos os campos numéricos da página, inclusive os que ainda vão abrir. */
 export function installIntegerFields() {
   let field: HTMLInputElement | null = null;
@@ -16,6 +19,7 @@ export function installIntegerFields() {
       if (!(target instanceof HTMLInputElement) || !target.classList.contains("mantine-NumberInput-input")) return;
       if (target !== field) forget();
       field = target;
+      if (isDecimal(target)) return;
       const result = integerInput(fraction, event.inputType, event.data ?? event.dataTransfer?.getData("text/plain") ?? null);
       if (!fraction && result.fraction) toast({ kind: "info", text: t("common.integerOnly") });
       fraction = result.fraction;
@@ -40,7 +44,7 @@ export function installIntegerFields() {
       const typed = left.value;
       if (typed.trim() === "") return;
       window.setTimeout(() => {
-        if (left.isConnected && left.value !== "" && fieldNumber(left.value) !== fieldNumber(typed))
+        if (left.isConnected && left.value !== "" && fieldNumber(left.value, isDecimal(left)) !== fieldNumber(typed, isDecimal(left)))
           toast({ kind: "info", text: t("common.valueAdjusted", { value: left.value }) });
       });
     },

@@ -126,15 +126,15 @@ export function ItemCatalogWindow(props: { fullScreen?: boolean }): JSX.Element;
 
 **Interfaces — Produces:** `ItemFields` ganha `ac: string`, `weight: number | null` e `price: ItemPrice | null`.
 
-- [ ] **Testes que falham:**
+- [x] **Testes que falham:**
   - um muda a CA e o outro o preço: ficam os dois, sem conflito;
   - os dois mudam o preço para valores diferentes: conflito em `price`, e só nele;
   - item salvo na 2.24, sem os campos: abre vazio, e salvar sem mexer não os cria;
   - comparar fichas mostra a troca de CA de um item (*Escudo (CA +2)*).
-- [ ] Implementar o formulário: *CA* (texto, até `LIMITS.itemAc`), *Peso* (lb, aceita decimal) e *Preço* (número e moeda, começando em PO), numa linha que quebra em 375 px. Campo apagado tira o valor. Embaixo: *Só informação: o app não soma nada na ficha.*
-- [ ] A linha do item mostra a CA junto do dano e da nota; peso e preço aparecem só ao editar, para a linha não encher.
-- [ ] Rodar os testes: passam. Conferir na tela, com foto de antes e depois do formulário.
-- [ ] Commit `CA, peso e preço ao editar o item (B-100)`.
+- [x] Implementar o formulário: *CA* (texto, até `LIMITS.itemAc`), *Peso* (lb, aceita decimal) e *Preço* (número e moeda, começando em PO), numa linha que quebra em 375 px. Campo apagado tira o valor. Embaixo: *Só informação: o app não soma nada na ficha.*
+- [x] A linha do item mostra a CA junto do dano e da nota; peso e preço aparecem só ao editar, para a linha não encher.
+- [x] Rodar os testes: passam. Conferir na tela, com foto de antes e depois do formulário.
+- [x] Commit `CA, peso e preço ao editar o item (B-100)`.
 
 ### Tarefa 4: Ctrl+K e fechamento
 
