@@ -1,4 +1,4 @@
-import type { CatalogCollection, CatalogEntry, SpellEntry } from "@rpg/shared";
+import type { CatalogCollection, CatalogEntry, ItemDetails, ItemEntry, SpellDetails, SpellEntry } from "@rpg/shared";
 import { create } from "zustand";
 import { localizeError } from "./i18n";
 import { socket } from "./socket";
@@ -50,6 +50,44 @@ export const loadSpells = once<SpellEntry[]>(
   },
   (spells) => useCatalogs.setState({ spells }),
 );
+
+/** Catálogo de itens (B-100): por ora só a janela dele usa. */
+export const loadItems = once<ItemEntry[]>(
+  async () => {
+    const answer = await socket.timeout(10_000).emitWithAck("catalog:items");
+    if (!answer.ok) throw new Error(localizeError(answer));
+    return answer.items;
+  },
+  () => undefined,
+);
+
+/** O texto de cada magia ou item vem só quando se abre, uma vez por página; se falhar, a próxima abertura tenta de novo. */
+function oncePerId<Details>(ask: (id: string) => Promise<Details>): (id: string) => Promise<Details> {
+  const asked = new Map<string, Promise<Details>>();
+  return (id) => {
+    let loading = asked.get(id);
+    if (!loading) {
+      loading = ask(id).catch((error: unknown) => {
+        asked.delete(id);
+        throw error;
+      });
+      asked.set(id, loading);
+    }
+    return loading;
+  };
+}
+
+export const loadSpellDetails = oncePerId<SpellDetails | null>(async (id) => {
+  const answer = await socket.timeout(10_000).emitWithAck("catalog:spell", id);
+  if (!answer.ok) throw new Error(localizeError(answer));
+  return answer.details;
+});
+
+export const loadItemDetails = oncePerId<ItemDetails | null>(async (id) => {
+  const answer = await socket.timeout(10_000).emitWithAck("catalog:item", id);
+  if (!answer.ok) throw new Error(localizeError(answer));
+  return answer.details;
+});
 
 /** Os catálogos que esta pessoa pode ver, para a busca: monstros são só do mestre. */
 export async function loadCatalogs(gm: boolean): Promise<void> {

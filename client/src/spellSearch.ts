@@ -1,5 +1,6 @@
 // Busca no catálogo de magias (B-90), sem tela nem rede.
 import type { CatalogLang, Spell, SpellClass, SpellEntry, SpellSchool } from "@rpg/shared";
+import { fold } from "./palette/search";
 
 export interface SpellFilter {
   query: string;
@@ -8,18 +9,15 @@ export interface SpellFilter {
   spellClass: SpellClass | null;
 }
 
-/** Sem acento nem maiúscula: "bencao" acha "Bênção". */
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
 /** As magias que passam no filtro, por círculo e em ordem alfabética. O nome em inglês também acha. */
 export function spellsByLevel(spells: readonly SpellEntry[], filter: SpellFilter, lang: CatalogLang): { level: number; spells: SpellEntry[] }[] {
-  const query = plain(filter.query.trim());
+  const query = fold(filter.query.trim());
   const groups = new Map<number, SpellEntry[]>();
   for (const spell of spells) {
     if (filter.level !== null && spell.level !== filter.level) continue;
     if (filter.school && spell.school !== filter.school) continue;
     if (filter.spellClass && !spell.classes.includes(filter.spellClass)) continue;
-    if (query && !plain(spell.name[lang]).includes(query) && !plain(spell.name.en).includes(query)) continue;
+    if (query && !fold(spell.name[lang]).includes(query) && !fold(spell.name.en).includes(query)) continue;
     const group = groups.get(spell.level);
     if (group) group.push(spell);
     else groups.set(spell.level, [spell]);

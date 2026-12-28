@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { ITEM_KINDS, type CatalogLang, type InventoryItem } from "@rpg/shared";
+import { en } from "../../client/src/i18n/en";
+import { es } from "../../client/src/i18n/es";
+import { ptBR, type MessageKey } from "../../client/src/i18n/pt-BR";
+import { itemStat, priceText, weightText } from "../../client/src/itemFacts";
+import { copyOnSheet, itemsByKind, ownedQty, type ItemFilter } from "../../client/src/itemSearch";
+import { catalogItem, ITEM_CATALOG } from "../src/catalog/srd51";
+
+// B-100: busca e textos curtos da janela do catálogo de itens.
+const none: ItemFilter = { query: "", kind: null };
+const names = (filter: Partial<ItemFilter>, lang: CatalogLang = "pt-BR") =>
+  itemsByKind(ITEM_CATALOG, { ...none, ...filter }, lang).flatMap((group) => group.items.map((item) => item.name[lang]));
+const entry = (id: string) => catalogItem(id) ?? assert.fail(`sem ${id}`);
+
+describe("busca no catálogo de itens", () => {
+  it("sem filtro vem tudo, por tipo e em ordem alfabética no idioma", () => {
+    for (const lang of ["pt-BR", "en", "es"] as const) {
+      const groups = itemsByKind(ITEM_CATALOG, none, lang);
+      assert.deepEqual(
+        groups.map((group) => group.kind),
+        [...ITEM_KINDS],
+      );
+      assert.equal(names({}, lang).length, 245);
+      for (const group of groups) {
+        const found = group.items.map((item) => item.name[lang]);
+        assert.deepEqual(found, [...found].sort(new Intl.Collator(lang).compare), `${lang} ${group.kind}`);
+      }
+    }
+  });
+
+  it("acha sem acento, sem maiúscula e pelo nome em inglês", () => {
+    assert.deepEqual(names({ query: "espada" }), ["Espada Curta", "Espada Grande", "Espada Longa"]);
+    assert.deepEqual(names({ query: " greatsword " }), ["Espada Grande"]);
+    assert.deepEqual(names({ query: "mandoble" }, "es"), ["Mandoble"]);
+    assert.ok(names({ query: "acido" }).includes("Ácido (frasco)"));
+    assert.deepEqual(names({ query: "xyz" }), []);
+  });
+
+  it("junta tipo e busca", () => {
+    assert.deepEqual(names({ kind: "poison", query: "verme" }), ["Veneno de Verme Púrpura"]);
+    assert.equal(names({ kind: "weapon" }).length, 37);
+  });
+});
+
+describe("o item do catálogo que já está na ficha", () => {
+  const inventory: InventoryItem[] = [
+    { id: "a", name: "Adaga", qty: 2, source: "srd:dagger" },
+    { id: "b", name: "Adaga", qty: 5 },
+    { id: "c", name: "Adaga de prata", qty: 1, source: "srd:dagger", bonus: 5, damage: "1d4+3" },
+  ];
+
+  it("soma as linhas da mesma origem e ignora o item feito à mão", () => {
+    assert.deepEqual([...ownedQty(inventory)], [["srd:dagger", 3]]);
+    assert.equal(ownedQty(undefined).size, 0);
+  });
+
+  it("a sugestão de bônus e dano vem da última cópia", () => {
+    assert.equal(copyOnSheet(inventory, "srd:dagger")?.id, "c");
+    assert.equal(copyOnSheet(inventory, "srd:shield"), undefined);
+    assert.equal(copyOnSheet(undefined, "srd:dagger"), undefined);
+  });
+});
+
+describe("peso, preço e o resumo da linha", () => {
+  const LANGS = { "pt-BR": ptBR, en, es };
+  const texts = (lang: CatalogLang) => (key: MessageKey) => LANGS[lang][key] ?? ptBR[key];
+  const stat = (id: string, lang: CatalogLang = "pt-BR") => itemStat(entry(id), lang, texts(lang));
+
+  it("o número segue o idioma; o peso é sempre em lb", () => {
+    assert.deepEqual([weightText(1.5, "pt-BR"), weightText(1.5, "en"), weightText(1.5, "es")], ["1,5 lb", "1.5 lb", "1,5 lb"]);
+    assert.equal(weightText(0.075, "pt-BR"), "0,075 lb", "o virote pesa pouco, mas não zero");
+    const price = entry("srd:keelboat").price ?? assert.fail("sem preço");
+    assert.equal(priceText(price, "pt-BR", texts("pt-BR")), "3.000 PO");
+    assert.equal(priceText(price, "en", texts("en")), `3,000 ${en["coin.gp"]}`);
+  });
+
+  it("a linha mostra dano e tipo, CA ou, sem os dois, o preço", () => {
+    assert.equal(stat("srd:greatsword"), "2d6 · Corte");
+    assert.equal(stat("srd:shield"), "CA +2");
+    assert.equal(stat("srd:rope-hempen-50-feet"), "1 PO");
+    assert.equal(stat("srd:blowgun"), "10 PO", "sem dado para rolar");
+    for (const lang of ["pt-BR", "en", "es"] as const) for (const { id } of ITEM_CATALOG) assert.ok(stat(id, lang), `${lang} ${id}`);
+  });
+});

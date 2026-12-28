@@ -4,10 +4,9 @@ import { LIMITS, SPELL_CLASSES, SPELL_SCHOOLS, type Combatant, type SpellDetails
 import { memo, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { create } from "zustand";
 import { act } from "../actions";
-import { loadSpells } from "../catalogs";
-import { localizeError, useLang, useT, type MessageKey } from "../i18n";
+import { loadSpellDetails, loadSpells } from "../catalogs";
+import { useLang, useT, type MessageKey } from "../i18n";
 import { toast } from "../notify";
-import { socket } from "../socket";
 import { spellsByLevel, usualSpellBonus, type SpellFilter } from "../spellSearch";
 import { useApp } from "../store";
 import { Prose } from "./Prose";
@@ -18,27 +17,6 @@ export const useSpellCatalog = create<{ allyId: string | null; spellId: string |
 /** Abre o catálogo para uma ficha; com `spellId`, já na magia. */
 export const openSpellCatalog = (allyId: string, spellId: string | null = null) => useSpellCatalog.setState({ allyId, spellId });
 const pick = (spellId: string | null) => useSpellCatalog.setState({ spellId });
-
-/** O texto de cada magia vem só quando se abre (a lista, uma vez por página: `catalogs.ts`). */
-const detailsCache = new Map<string, Promise<SpellDetails | null>>();
-function loadDetails(id: string): Promise<SpellDetails | null> {
-  let loading = detailsCache.get(id);
-  if (!loading) {
-    loading = socket
-      .timeout(10_000)
-      .emitWithAck("catalog:spell", id)
-      .then((res) => {
-        if (!res.ok) throw new Error(localizeError(res));
-        return res.details;
-      })
-      .catch((err) => {
-        detailsCache.delete(id);
-        throw err;
-      });
-    detailsCache.set(id, loading);
-  }
-  return loading;
-}
 
 const NO_FILTER: SpellFilter = { query: "", level: null, school: null, spellClass: null };
 
@@ -261,7 +239,7 @@ function SpellReader({ entry, ally, owned }: { entry: SpellEntry; ally: Combatan
   const [details, setDetails] = useState<SpellDetails | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    loadDetails(entry.id).then(
+    loadSpellDetails(entry.id).then(
       (loaded) => alive && setDetails(loaded),
       (err: Error) => {
         if (!alive) return;

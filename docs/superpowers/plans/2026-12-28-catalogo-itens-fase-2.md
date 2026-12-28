@@ -52,7 +52,7 @@
 
 **Files:**
 - Create: `client/src/itemSearch.ts`, `client/src/itemFacts.ts`
-- Modify: `client/src/catalogs.ts`, `client/src/spellSearch.ts` (exporta `plain`), `client/src/components/SpellCatalogWindow.tsx` (usa `loadSpellDetails`)
+- Modify: `client/src/catalogs.ts`, `client/src/spellSearch.ts` (usa o `fold` da busca Ctrl+K, que já fazia o mesmo que o `plain` dela), `client/src/components/SpellCatalogWindow.tsx` (usa `loadSpellDetails`)
 - Test: `server/test/item-search.test.ts`
 
 **Interfaces — Produces:**
@@ -78,17 +78,17 @@ export const loadItemDetails: (id: string) => Promise<ItemDetails | null>;
 export const loadSpellDetails: (id: string) => Promise<SpellDetails | null>;
 ```
 
-- [ ] **Testes que falham**, com os 245 itens de verdade:
+- [x] **Testes que falham**, com os 245 itens de verdade:
   - sem filtro vêm os 245, nos grupos na ordem de `ITEM_KINDS`, em ordem alfabética do idioma;
   - `"espada"` acha *Espada Curta*, *Espada Grande* e *Espada Longa*; `"greatsword"` acha *Espada Grande*; `"mandoble"` em es acha *Mandoble*; `"xyz"` não acha nada;
   - tipo e busca juntos: `poison` + `"verme"` acha só *Veneno de Verme Púrpura*;
   - `ownedQty` soma duas linhas da mesma origem e ignora item feito à mão; `copyOnSheet` devolve a última cópia;
   - `weightText(1.5, "pt-BR")` = `1,5 lb` e em en = `1.5 lb`; `priceText` do barco de quilha = `3.000 PO`;
   - `itemStat`: Espada Grande = `2d6 · Corte`; Escudo = `CA +2`; Corda de Cânhamo = `1 PO`.
-- [ ] Rodar `npx tsx --test server/test/item-search.test.ts`: falha por módulo que não existe.
-- [ ] Implementar. O guardado dos textos sai de `SpellCatalogWindow.tsx` para `catalogs.ts` como uma função só, usada pelos dois catálogos; se falhar, a próxima abertura tenta de novo, como hoje.
-- [ ] Rodar de novo, mais `spell-search.test.ts`: passam.
-- [ ] Commit `Busca do catálogo de itens, ainda sem janela (B-100)`.
+- [x] Rodar `npx tsx --test server/test/item-search.test.ts`: falha por módulo que não existe.
+- [x] Implementar. O guardado dos textos sai de `SpellCatalogWindow.tsx` para `catalogs.ts` como uma função só, usada pelos dois catálogos; se falhar, a próxima abertura tenta de novo, como hoje.
+- [x] Rodar de novo, mais `spell-search.test.ts`: passam.
+- [x] Commit `Busca do catálogo de itens, ainda sem janela (B-100)`.
 
 ### Tarefa 2: a janela, aberta pela ficha
 
