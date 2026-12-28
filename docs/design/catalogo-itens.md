@@ -1,6 +1,6 @@
 # Catálogo de itens (B-100)
 
-**Situação (2026-12-28):** aprovado pelo dono. Nada foi programado; a fase 1 tem [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-1.md). Receita parecida com a do [catálogo de magias](catalogo-magias.md).
+**Situação (2026-12-28):** aprovado pelo dono. **Fase 1 feita** (dados e servidor, [plano](../superpowers/plans/2026-12-28-catalogo-itens-fase-1.md)); a tela vem na fase 2. Os dados saem de `node scripts/srd51/items.mjs <pasta com o items.json da Open5e>`; nomes e textos se corrigem em `scripts/srd51/item-names.mjs` e `scripts/srd51/items/`, nunca nos arquivos gerados. Receita parecida com a do [catálogo de magias](catalogo-magias.md).
 
 ## Objetivo
 

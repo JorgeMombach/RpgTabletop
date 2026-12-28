@@ -85,7 +85,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Medição (Chrome sem placa de vídeo):** 1.021 nomes; montar a lista, 0,6 ms; cada tecla, 4 a 5 ms.
   - **Para o B-100:** pôr os itens em `catalogs.ts` e `gameNames`.
 
-### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · em andamento (`feat/catalogos-sistema`; fase 1, tarefas 1 a 3 de 4 feitas)
+### B-100 — Catálogo de itens do SRD: armas, armaduras, equipamento e itens mágicos (GG) · em andamento (`feat/catalogos-sistema`; fase 1 de 5 feita)
 - **Por quê (dono, 2026-12-28):** já há monstros e magias de D&D prontos; falta uma lista de itens. A espada grande já vem com o dano e o tipo, e o escudo diz quanto dá de CA. É uma adição ao que a ficha já tem (itens e ataques): não muda regra nenhuma.
 - **O que faz:** um catálogo como o de magias, com busca e filtros, em pt-BR, en e es. *Adicionar à ficha* põe uma cópia no inventário; a arma já vem com o dano e o efeito, e empunhada aparece nos ataques, como hoje.
 - **Não faz (ADR-06):** não soma a CA do escudo ou da armadura, não calcula o bônus de ataque (depende dos atributos e da proficiência) nem confere força mínima. Mostra a informação, e a pessoa preenche.
@@ -100,6 +100,9 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Testes:** unitário (dados completos nos três idiomas; cópia independente; permissão; limite de itens da ficha; do baú para a ficha sem perder campo; arquivo de sessão, inclusive antigo); em tela, mestre e jogador, computador e celular.
 - **Onde mexer:** `scripts/srd51/`, `server/src/catalog/`, `shared/src/catalog.ts`, `server/src/actions/`, `shared/src/types.ts` (`InventoryItem`), `server/src/session-file.ts`, `client/src/components/SheetTabs.tsx` (itens), `client/src/map/MapChests.tsx` e `server/src/loot.ts` (baús), `SpellCatalogWindow.tsx` como modelo; [design/catalogo-magias.md](design/catalogo-magias.md); skills `acao-nova` e `interface`.
 - **Notas:** o item da ficha já guarda dano, bônus e efeito (`InventoryItem`), mas não tem campo de CA. Na Open5e, dano e CA vêm em listas separadas do peso e do preço: é preciso juntar. **Desenho em [design/catalogo-itens.md](design/catalogo-itens.md) (2026-12-28), em 5 fases, aprovado pelo dono:** responde às perguntas acima (CA em texto, peso e preço em campos, *Não identificado* na fase 5, mágicos agrupados). **Plano da fase 1:** [catalogo-itens-fase-1](superpowers/plans/2026-12-28-catalogo-itens-fase-1.md). Conferido na fonte: o escudo está nos 237 itens comuns, que já trazem peso e preço das armas e armaduras; falta juntar só o dano e a CA. Fazer depois do B-99 ou junto, para já nascer separado por sistema.
+  - **Fase 1 feita (2026-12-28), sem nada na tela:** o item da ficha guarda `ac`, `weight`, `price` e `source`; 245 itens comuns nos três idiomas (gerador `scripts/srd51/items.mjs`), 79 deles sem texto porque a fonte só repetia o nome; pedidos `catalog:items` e `catalog:item`, abertos a quem está na mesa; ação `item:addFromCatalog`, que soma na quantidade quando a cópia da ficha não foi editada. Testes em `server/test/item-catalog.test.ts`.
+  - **Medido:** `dist/server.cjs` cresceu 165 KB (2,7%). Uma sessão salva pelo código da 2.24 abre com itens, moedas e baús iguais.
+  - **Falta (fase 2):** plano e janela do catálogo. O bônus de ataque conta como edição: a mesma arma com e sem bônus vira duas linhas; a janela pode sugerir o bônus da que já está na ficha.
 
 ### B-98 — Sobras do QA da 2.24 (P) · ideia (o dono decide o que entra)
 - **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).

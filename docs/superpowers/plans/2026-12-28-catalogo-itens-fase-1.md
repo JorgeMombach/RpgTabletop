@@ -171,7 +171,7 @@ export function itemFromEntry(entry: ItemEntry, lang: CatalogLang): Omit<Invento
 
 ### Tarefa 4: fechar a fase
 
-- [ ] `npm run format`, `npm run typecheck`, `npm test` em partes paralelas e `npm run build` (anotar quanto o `dist/server.cjs` cresceu).
-- [ ] Regressão: ficha com itens de um arquivo salvo na 2.24 abre igual; baú, item de cura e arma empunhada seguem como antes.
-- [ ] `docs/design/catalogo-itens.md` (fase 1 feita, com o comando do gerador), *Notas* do B-100 e `docs/arquitetura.md`. **Sem linha no CHANGELOG:** nada aparece para o usuário até a fase 2.
-- [ ] Commit `Fase 1 do catálogo de itens fechada (B-100)` e parar para o Jorge validar.
+- [x] `npm run format`, `npm run typecheck`, `npm test` em partes paralelas e `npm run build` (anotar quanto o `dist/server.cjs` cresceu).
+- [x] Regressão: ficha com itens de um arquivo salvo na 2.24 abre igual; baú, item de cura e arma empunhada seguem como antes.
+- [x] `docs/design/catalogo-itens.md` (fase 1 feita, com o comando do gerador), *Notas* do B-100 e `docs/arquitetura.md`. **Sem linha no CHANGELOG:** nada aparece para o usuário até a fase 2.
+- [x] Commit `Fase 1 do catálogo de itens fechada (B-100)` e parar para o Jorge validar.
