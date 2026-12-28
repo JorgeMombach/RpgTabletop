@@ -267,6 +267,15 @@ const TEXT_FIXES = {
     ["91–00", "91–100"],
   ],
   "luck-blade": [["1d4 – 1", "1d4 - 1"]],
+  "robe-of-useful-items": [["(24 feet long) 45–51 A riding horse", "(24 feet long)\n* **45–51:** A riding horse"]],
+  "wand-of-wonder": [
+    ["You cast slow. 06–10 You cast", "You cast slow.\n* **06–10:** You cast"],
+    ["just happened. 16–20 You cast", "just happened.\n* **16–20:** You cast"],
+  ],
+  "staff-of-the-woodlands": [["any charges. **Tree Form.**", "any charges.\n\n**Tree Form.**"]],
+  "sphere-of-annihilation": [["86–00", "86–100"]],
+  "periapt-of-health": [["are suppressed you while", "are suppressed while"]],
+  "plate-armor-of-etherealness": [["which last for", "which lasts for"]],
   "bag-of-tricks": [["the table that corresponds", "the list that corresponds"]],
 };
 /** Títulos de tabela que só repetem o nome do item. */
