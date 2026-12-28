@@ -71,6 +71,12 @@ export interface Condition {
   rounds: number | null;
 }
 
+export const CONCENTRATION = "Concentração";
+
+export function isConcentration(name: string): boolean {
+  return name.toLocaleLowerCase("pt-BR") === CONCENTRATION.toLocaleLowerCase("pt-BR");
+}
+
 /** Condições do 5e mais concentração. O campo também aceita texto livre. */
 export const CONDITIONS = [
   "Agarrado",

@@ -1,9 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { COINS, LIMITS, isAttackElement, isHealingItem, type AttackElement, type Coins, type Combatant, type Recharge, type SavedAttack } from "@rpg/shared";
+import {
+  COINS,
+  LIMITS,
+  isAttackElement,
+  isConcentration,
+  isHealingItem,
+  type AttackElement,
+  type Coins,
+  type Combatant,
+  type Recharge,
+  type SavedAttack,
+} from "@rpg/shared";
 import { roll } from "../dice";
 import { noteHp, noteRest } from "../moments";
 import type { ServerPlayer, Store } from "../store";
-import { endConcentration, isConcentration } from "./effects";
+import { endConcentration } from "./effects";
 import { fail, requireInt, requireString } from "../validate";
 import { editable, requireGm } from "./combatants";
 import { logRoll, logSystem, rollDice } from "./dice";

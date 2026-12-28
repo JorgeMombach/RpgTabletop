@@ -1,6 +1,6 @@
 # Catálogo de magias (B-90)
 
-**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (dados e servidor) e 2 (a janela e a linha da ficha, falta o dono aprovar o visual) feitas na branch da 2.24. Receita igual à do [catálogo de monstros](catalogo-srd.md).
+**Situação (2026-12-27):** comportamento aprovado pelo dono (as três recomendações). Etapas 1 (dados e servidor), 2 (a janela e a linha da ficha) e 3 (área e concentração, falta o dono aprovar o visual) feitas na branch da 2.24. Receita igual à do [catálogo de monstros](catalogo-srd.md).
 
 ## Objetivo
 
@@ -9,8 +9,8 @@ O jogador abre a aba *Magia* da ficha, procura uma magia do SRD 5.1, lê no pró
 ## Decidido
 
 1. **Onde abre:** uma janela, pelo botão *Catálogo* na aba *Magia*; em tela cheia no celular.
-2. **Área:** a magia que tem área ganha um botão na linha da ficha, que abre a ferramenta *Área* já na forma e no tamanho.
-3. **Concentração:** um selo **C** na linha; clicar nele põe a condição *Concentração* em quem conjura. Nada é marcado sozinho.
+2. **Área:** a magia que tem área ganha um botão na linha da ficha, que abre a ferramenta *Área* já na forma e no tamanho. Para o mapa ficar à vista, a ficha fecha (com algo não salvo, pergunta antes); no celular, vai para a aba *Mapa*. Cone, linha e cubo saem do token de quem conjura.
+3. **Concentração:** um selo **C** na linha; clicar nele põe a condição *Concentração* em quem conjura. Nada é marcado sozinho. Com o personagem já concentrado, os selos ficam cheios e o clique só avisa: trocar de magia é tirar a condição antes, porque isso encerra os efeitos presos a ela no mapa. O app não guarda em qual magia ele se concentra.
 
 ## Como funciona
 

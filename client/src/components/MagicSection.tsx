@@ -1,10 +1,12 @@
 import { ActionIcon, Button, Divider, Group, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconPencil, IconX } from "@tabler/icons-react";
+import { IconPencil, IconSparkles, IconX } from "@tabler/icons-react";
 import { LIMITS, SPELL_LEVELS, elementFor, type AttackElement, type Combatant, type Spell, type SpellLevel, type SpellSlot } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { settleEdit, spellFieldsOf, type SpellFields } from "../editMerge";
 import { t as tr, useT } from "../i18n";
+import { AREA_LABEL } from "../map/AreaShape";
+import { aimSpellArea, concentrate, isConcentrating } from "../spellActions";
 import { useUnsaved } from "../useUnsaved";
 import { AimButton } from "./AimButton";
 import { AttackRollButton } from "./AttackRollButton";
@@ -304,6 +306,29 @@ function SpellForm({ c, spell, onClose }: { c: Combatant; spell?: Spell; onClose
   );
 }
 
+/** Selo C: lembra que a magia pede concentração; clicar põe a condição. Cheio enquanto o personagem está concentrado. */
+function ConcentrationSeal({ c, spellName, disabled }: { c: Combatant; spellName: string; disabled: boolean }) {
+  const t = useT();
+  const active = isConcentrating(c);
+  return (
+    <Tooltip label={t(active ? "spells.alreadyConcentrating" : "spells.concentrate", { name: c.name })} multiline maw={260}>
+      <ActionIcon
+        variant={active ? "filled" : "default"}
+        color="bronze"
+        radius="xl"
+        disabled={disabled}
+        aria-label={t("spells.concentrateOn", { spell: spellName })}
+        aria-pressed={active}
+        onClick={() => void concentrate(c, spellName)}
+      >
+        <Text span size="xs" fw={700}>
+          {t("spells.seal")}
+        </Text>
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
 function SpellRow({ c, s, editable, showLevel, onEdit }: { c: Combatant; s: Spell; editable: boolean; showLevel: boolean; onEdit: () => void }) {
   const t = useT();
   return (
@@ -334,6 +359,19 @@ function SpellRow({ c, s, editable, showLevel, onEdit }: { c: Combatant; s: Spel
           </Text>
         )}
       </div>
+      {s.concentration && <ConcentrationSeal c={c} spellName={s.name} disabled={!editable} />}
+      {s.area && (
+        <Tooltip label={t("spells.aimArea", { shape: t(AREA_LABEL[s.area.kind]), feet: s.area.feet })}>
+          <ActionIcon
+            variant="default"
+            aria-label={t("spells.aimAreaOf", { name: s.name })}
+            disabled={!editable}
+            onClick={() => s.area && void aimSpellArea(c, s.area)}
+          >
+            <IconSparkles size={16} />
+          </ActionIcon>
+        </Tooltip>
+      )}
       {s.bonus !== undefined && <AttackRollButton c={c} name={s.name} bonus={s.bonus} disabled={!editable} element={s.element} spell />}
       {s.damage && <DamageRollButton c={c} name={s.name} expr={s.damage} disabled={!editable} element={s.element} spell />}
       {editable && (

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  isConcentration,
   type BossPhase,
   ABILITIES,
   ALLY_COLORS,
@@ -22,7 +23,7 @@ import {
   type Size,
 } from "@rpg/shared";
 import { allCombatants, byId, newTurn, placeInOrder } from "../combat";
-import { endConcentration, ensureConcentration, isConcentration, releaseFollowers } from "./effects";
+import { endConcentration, ensureConcentration, releaseFollowers } from "./effects";
 import { logSystem, whoIs } from "./dice";
 import { noteDeathSaves, noteHp, noteHpUndone } from "../moments";
 import type { ServerPlayer, Store } from "../store";

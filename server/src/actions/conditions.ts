@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { LIMITS } from "@rpg/shared";
+import { isConcentration, LIMITS } from "@rpg/shared";
 import { currentGroup } from "../combat";
 import type { Combatant, Condition } from "@rpg/shared";
 import type { Store } from "../store";
@@ -7,7 +7,7 @@ import { fail, requireInt, requireString } from "../validate";
 import { seenByPlayers } from "../view";
 import { calledIn, editable } from "./combatants";
 import { logSystem } from "./dice";
-import { endConcentration, isConcentration, tickCasterEffects } from "./effects";
+import { endConcentration, tickCasterEffects } from "./effects";
 import { warnStartOfTurn } from "./hazards";
 import { rechargeOnTurn } from "./sheet";
 import type { HandlerMap } from "./types";

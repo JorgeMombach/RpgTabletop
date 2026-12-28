@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
   cellsInsideFrame,
+  CONCENTRATION,
   EFFECT_PRESETS,
   effectMovable,
   geometryOf,
   LIMITS,
   isColor,
+  isConcentration,
   type Combatant,
   type EffectDamage,
   type EffectPreset,
@@ -24,12 +26,6 @@ import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame } from "./frameRule";
 import { warnOnEffectMove } from "./hazards";
-
-export const CONCENTRATION = "Concentração";
-
-export function isConcentration(name: string): boolean {
-  return name.toLocaleLowerCase("pt-BR") === CONCENTRATION.toLocaleLowerCase("pt-BR");
-}
 
 /**
  * Efeitos e conjurados de concentração do conjurador somem (perdeu a concentração, saiu da batalha…).
