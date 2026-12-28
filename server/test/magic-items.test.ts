@@ -154,6 +154,15 @@ describe("textos dos itens mágicos", () => {
     return text ? [{ id, text }] : [];
   });
 
+  it("a primeira metade está completa: de Adamantine Armor a Marvelous Pigments", () => {
+    const translated = new Set(texts.map(({ id }) => id));
+    const missing = MAGIC.filter(({ id, name }) => name.en <= "Marvelous Pigments" && !translated.has(id));
+    assert.deepEqual(
+      missing.map(({ id }) => id),
+      [],
+    );
+  });
+
   it("a amostra está completa", () => {
     const sample = `weapon-plus armor-plus potion-of-healing flame-tongue holy-avenger bag-of-devouring cloak-of-elvenkind ring-of-protection
       wand-of-fireballs ioun-stone berserker-axe deck-of-illusions`.split(/\s+/);

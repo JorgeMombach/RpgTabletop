@@ -186,9 +186,16 @@ export function rarityText(entry: ItemEntry, t: Translate): string;
 
 Pode ir para uma sessão com modelo mais barato: a amostra aprovada na Tarefa 1 dá o tom e os termos.
 
-- [ ] **Teste:** estender aos mágicos a conferência que já existe nos comuns, para todo texto presente: mesmos números e dados, mesmos itens de lista e negritos do inglês nos três idiomas; negritos fechados; nenhum `|` de tabela; nenhum "ver capítulo". Nome de magia citado é o do catálogo de magias naquele idioma.
-- [ ] Traduzir em lotes de uns 30 mil caracteres em inglês, por ordem alfabética do original, até *Marvelous Pigments* (metade do texto). Rodar o gerador com `--rascunho` e o teste a cada lote; um commit por lote (`Textos dos itens mágicos, lote N (B-100)`).
-- [ ] **Parar**, com cinco textos sorteados dos lotes para o Jorge ler.
+- [x] **Teste:** estender aos mágicos a conferência que já existe nos comuns, para todo texto presente: mesmos números e dados, mesmos itens de lista e negritos do inglês nos três idiomas; negritos fechados; nenhum `|` de tabela; nenhum "ver capítulo". Nome de magia citado é o do catálogo de magias naquele idioma.
+- [x] Traduzir em lotes de uns 30 mil caracteres em inglês, por ordem alfabética do original, até *Marvelous Pigments* (metade do texto). Rodar o gerador com `--rascunho` e o teste a cada lote; um commit por lote (`Textos dos itens mágicos, lote N (B-100)`).
+- [x] **Parar**, com cinco textos sorteados dos lotes para o Jorge ler.
+
+**Como ficou (2026-12-28):**
+- Três lotes, `magic-01.mjs` a `magic-03.mjs`, com 105 textos. Com os 12 da amostra, são 117 dos 240; faltam 123.
+- Trechos quebrados na transcrição em inglês foram corrigidos em `magic-source.mjs`: frase partida no meio (*Elmo do Teletransporte*, *Fortaleza Instantânea*), hífen solto (*20-foot- wide*) e o resultado 71–80 da *Bolsa de Feijões*, que estava colado no 61–70.
+- O teste confere também o nome das magias citadas, "capítulo", inglês que sobrou e se a primeira metade está completa. Na Tarefa 4, trocar esse último pela conferência dos 240.
+- Termos fixados: *restrained* = contido (es *apresado*), *Dash* = ação Disparada (es *acción de Correr*), *lightning* = elétrico (es *relámpago*), *thunder* = trovejante (es *trueno*), *bludgeoning* = concussão (es *contundente*), XP em espanhol = PX.
+- Os dois arquivos gerados dos mágicos entraram no `.prettierignore`, como os outros gerados.
 
 ### Tarefa 4: tradução, segunda metade, e fechamento
 
