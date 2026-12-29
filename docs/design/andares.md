@@ -125,7 +125,7 @@ As demais *(minha)* são detalhes de uso: 5 andares por cena, apagar recusado co
 
 ## Fases
 
-Cada tarefa é uma parada, com commit. O mestre só ganha botão de andar na fase 3: até lá, o que já entrou fica sem uso na tela, e uma versão pode sair no meio.
+Cada tarefa é uma parada, com commit. O mestre só ganha botão de andar na fase 3: até lá, o que já entrou fica sem uso na tela, e a 2.26 só fecha com as cinco fases prontas.
 
 ### Fase 1: base (G)
 
@@ -165,7 +165,7 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
 
 ### Versão
 
-**Recomendo não segurar a 2.26 por isto.** Os andares vão numa branch própria, a partir da 2.26, e saem na 2.27. A 2.26 fica com o que a mesa vê (B-98) e as correções do teste da 2.25.
+**Decidido pelo dono (2026-12-29):** a 2.25 sai primeiro, sem os andares, porque a mudança é arriscada. Os andares são da 2.26, junto com o que a mesa vê (B-98, fase 4) e as correções do teste da 2.25.
 
 ## Desempenho
 
