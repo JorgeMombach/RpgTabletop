@@ -45,6 +45,11 @@ export function isWatched(store: Store, storey: Storey): boolean {
   return viewers.length > 0 ? viewers.some((viewer) => storeyOf(store, viewer) === storey) : storey === entryStorey(store.game.battle);
 }
 
+/** A próxima versão da imagem do mapa: nunca a de outro andar, senão a tela não saberia que a dela é outra. */
+export function nextImageVersion(store: Store): number {
+  return Math.max(...store.game.battle.storeys.map(({ map }) => map.imageVersion)) + 1;
+}
+
 /** O andar de entrada de uma cena, aberta ou guardada: o marcado, ou o primeiro. */
 export function entryStorey(scene: Pick<SceneContent, "storeys">): Storey {
   return scene.storeys.find(({ entry }) => entry) ?? scene.storeys[0];

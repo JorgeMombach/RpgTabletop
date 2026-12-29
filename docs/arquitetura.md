@@ -12,7 +12,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | Despacho no servidor | `runAction` em `server/src/app.ts` confere quem é e chama `applyAction` (`actions/apply.ts`, o mesmo do MCP): acha o handler, roda, conta a alteração (`revision`, ADR-20); o envio do estado sai junto com a rajada (`broadcastQueue.soon`, B-70) e a resposta da ação depois dele |
 | Handler | `server/src/actions/<assunto>.ts`, registrado em `actions/index.ts`; validação em `server/src/validate.ts`; recusa com `fail()` |
 | Estado | `server/src/store.ts` (`Store`: jogo, jogadores, som, contadores) |
-| Envio filtrado por papel | `viewFor` em `server/src/view.ts` → `state:full` (ADR-05); terreno, relevo e piso vão em eventos próprios (`terrain`, `relief`, `floors`) só com os pedaços que mudaram |
+| Envio filtrado por papel | `viewFor` em `server/src/view.ts` → `state:full` (ADR-05); terreno, relevo e piso vão em eventos próprios (`terrain`, `relief`, `floors`) só com os pedaços que mudaram, para quem vê o andar (`storeyCast.ts`) |
 | Estado no client | `client/src/store.ts` (Zustand `useApp`; `shareEqual` em `shared/src/shareState.ts` mantém o que não mudou) |
 | Arquivo de sessão | `server/src/session-file.ts` (exportar/importar; guarda em `server/test/save-guard.test.ts`) |
 
@@ -29,6 +29,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`, nem o `secret` do item não identificado) |
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
 | `storey.ts`, `actions/storeys.ts` | Os andares da cena (B-88): único caminho do servidor até o mapa, as peças e a névoa. `storeyOf` dá o andar que a pessoa vê, `pieceStorey` o de uma peça, `homeOf` o de um combatente; `putAt` põe alguém numa casa. As ações montam os andares e escolhem qual ver |
+| `storeyCast.ts` | O que sai por fora do estado e é de um andar: imagem, terreno, relevo, piso, régua, área e ping. Guarda o que cada conexão tem na tela |
 | `turnClock.ts` | Relógio da vez dos jogadores (B-96): acertado antes de cada envio do estado |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |
 | `moments.ts` | Momentos da sessão (combate, queda, 20 e 1 naturais, tesouro, descanso) para o resumo no diário (B-95, `docs/design/resumo-da-sessao.md`); o texto é montado em `client/src/recap.ts` |

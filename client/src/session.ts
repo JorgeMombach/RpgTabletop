@@ -1,4 +1,4 @@
-import { shareEqual } from "@rpg/shared";
+import { shareEqual, type ClientState } from "@rpg/shared";
 import { socket } from "./socket";
 import { act } from "./actions";
 import { rollerName } from "./format";
@@ -148,6 +148,10 @@ export function askMapImage(version: number) {
   socket.emit("map:imageRequest");
 }
 
+function requireMapImage({ battle: { map } }: ClientState) {
+  if (map.hasImage && useApp.getState().mapImage.version !== map.imageVersion) askMapImage(map.imageVersion);
+}
+
 /** Aviso do log quando um jogador substitui a ficha pelo arquivo (modelo do servidor, `sheetFiles.ts`). */
 const SHEET_REPLACED = "{who} substituiu {name} pela ficha do arquivo.";
 
@@ -167,8 +171,10 @@ socket.on("state:full", (incoming) => {
   // O que não mudou continua o mesmo objeto: a interface só redesenha o que mudou de verdade.
   const state = previous ? shareEqual(previous, incoming) : incoming;
   useApp.setState({ ...heldChanges.release(useApp.getState()), state, joinError: null });
-  const { map } = state.battle;
-  if (map.hasImage && useApp.getState().mapImage.version !== map.imageVersion) askMapImage(map.imageVersion);
+  // Outro andar na tela (B-88): os pings de antes eram do que ficou para trás.
+  if (previous && previous.storeys?.seen !== state.storeys?.seen) useApp.setState({ pings: [] });
+  // Vendo como um jogador, a imagem é a do mapa dele: `view:preview` confere.
+  if (!useApp.getState().preview) requireMapImage(state);
   // Avisos da mesa (ex.: condição que acabou) viram toast, mas só os novos: ao entrar, o log antigo não se repete.
   // Na janela do log, não: a janela principal já avisa. No telão também não: é a mesa olhando.
   if (IS_LOG_WINDOW || IS_BIG_SCREEN) return;
@@ -224,10 +230,14 @@ socket.on("toast", (t) => toast(t));
 
 // Ver como jogador (Passo 11): o estado que ele recebe, mantendo os objetos que não mudaram (como o state:full).
 socket.on("view:preview", (incoming) => {
+  // O jogador pode estar em outro andar (B-88): o chão dele chega logo antes e entra junto.
   useApp.setState((s) => {
-    if (!incoming || !s.viewAsId) return { preview: null, viewAsId: null };
-    return { preview: s.preview ? shareEqual(s.preview, incoming) : incoming };
+    const ground = heldChanges.release(s);
+    if (!incoming || !s.viewAsId) return { ...ground, preview: null, viewAsId: null };
+    return { ...ground, preview: s.preview ? shareEqual(s.preview, incoming) : incoming };
   });
+  const shown = useApp.getState().preview ?? useApp.getState().state;
+  if (shown) requireMapImage(shown);
 });
 // Reconectou: o servidor esqueceu o pedido (conexão nova). Volta à visão do mestre.
 socket.on("connect", () => useApp.setState({ preview: null, viewAsId: null }));
@@ -239,7 +249,8 @@ socket.on("fx:hp", (hits) => {
 
 socket.on("map:image", (payload) => {
   // Reenvio da imagem que falta (`askMapImage`) entra na hora; a de outra cena espera o estado dela.
-  changeGround(payload.version !== useApp.getState().state?.battle.map.imageVersion, () => ({ mapImage: payload }));
+  const { preview, state } = useApp.getState();
+  changeGround(payload.version !== (preview ?? state)?.battle.map.imageVersion, () => ({ mapImage: payload }));
 });
 
 socket.on("ruler", ({ playerId, name, ruler }) => {

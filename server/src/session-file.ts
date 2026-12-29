@@ -86,7 +86,7 @@ import { parseZone } from "./actions/zones";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
 import type { ServerPlayer, Store } from "./store";
-import { entryStorey, everyStorey, sceneWeather } from "./storey";
+import { entryStorey, everyStorey, nextImageVersion, sceneWeather } from "./storey";
 import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea, validSpellArea } from "./validate";
 
 /** Estado atual em formato de arquivo (ADR-17). Sem tokens nem chave de mestre. */
@@ -995,8 +995,8 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   for (const d of storeys.flatMap(({ drawings }) => drawings)) if (d.authorId) d.authorId = owner(d.authorId);
 
   // A versão nova faz o servidor reenviar a imagem do mapa a todos.
-  const imageVersion = entryStorey(store.game.battle).map.imageVersion + 1;
-  for (const { map } of game.battle.storeys) map.imageVersion = imageVersion;
+  const imageVersion = nextImageVersion(store);
+  for (const [index, { map }] of game.battle.storeys.entries()) map.imageVersion = imageVersion + index;
   store.game = game;
   syncLight(store);
   // O diário (Passo 14) também vai à parte: a versão nova faz cada um receber o do arquivo.

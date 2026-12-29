@@ -305,6 +305,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
   const npcs = gm ? game.battle.npcs.map((c) => seenFrom(storey, c)) : foesFor(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
   const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
+  // A animação do ataque só se desenha no andar de quem ataca ou de quem leva (B-88).
+  const elsewhere = new Set(game.allies.filter((ally) => isElsewhere(storey, ally)).map((ally) => ally.id));
+  const near = new Set([...seen].filter((id) => !elsewhere.has(id)));
   // Efeito desligado fica guardado só para o mestre (E19) e para quem o criou, que pode religar. O próprio efeito chega
   // sempre, mesmo coberto, menos se anda com alguém que o jogador não vê.
   const effectShown = (e: MapEffect) => {
@@ -371,7 +374,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       : game.log
           .filter((e) => visibleEntry(e, player.id))
           .map(asChosen)
-          .map((e) => seenTargets(withoutUnseen(seenTurn(e.secret && e.roll ? blindEntry(e) : e)), seen, seenEffects)),
+          .map((e) => seenTargets(withoutUnseen(seenTurn(e.secret && e.roll ? blindEntry(e) : e)), seen, near, seenEffects)),
     sceneId: game.sceneId,
     rules: game.rules,
     lootSeconds: game.lootSeconds,
@@ -438,10 +441,10 @@ function asChosen(e: LogEntry): LogEntry {
 
 /**
  * Ataque com alvo (B-30) para um jogador: tira o atacante, os alvos e a área que ele não recebe (névoa, mob
- * escondido). Sem nenhum dos dois lados, o efeito some junto. A linha do log em si continua. Na cura (B-67), quem já
+ * escondido). Sem nenhum dos dois lados no andar da pessoa (`near`), o efeito some junto. A linha do log em si continua. Na cura (B-67), quem já
  * recebeu (`applied` e `shares`) passa pelo mesmo filtro dos alvos.
  */
-function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): LogEntry {
+function seenTargets(e: LogEntry, seen: Set<string>, near: Set<string>, seenEffects: Set<string>): LogEntry {
   if (!e.byId && !e.targetIds && !e.targetEffectId) return e;
   const { byId, targetIds, targetEffectId, fx, applied, shares, ...rest } = e;
   const keptIds = targetIds?.filter((id) => seen.has(id));
@@ -449,7 +452,7 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
   const keptShares = shares && Object.entries(shares).filter(([id]) => seen.has(id));
   const keptBy = byId && seen.has(byId) ? byId : undefined;
   const keptEffect = targetEffectId && seenEffects.has(targetEffectId) ? targetEffectId : undefined;
-  const anyTarget = (keptIds?.length ?? 0) > 0 || keptEffect !== undefined;
+  const drawn = (keptBy !== undefined && near.has(keptBy)) || (keptIds ?? []).some((id) => near.has(id)) || keptEffect !== undefined;
   return {
     ...rest,
     ...(keptBy && { byId: keptBy }),
@@ -457,7 +460,7 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
     ...(keptApplied?.length && { applied: keptApplied }),
     ...(keptShares?.length && { shares: Object.fromEntries(keptShares) }),
     ...(keptEffect && { targetEffectId: keptEffect }),
-    ...(fx && (keptBy || anyTarget) && { fx }),
+    ...(fx && drawn && { fx }),
   };
 }
 

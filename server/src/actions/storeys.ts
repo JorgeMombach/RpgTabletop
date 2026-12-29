@@ -5,11 +5,8 @@ import { entryStorey, onStorey, openStoreys, storeyById, storeyOf } from "../sto
 import { fail, requireInt } from "../validate";
 import { cancelCount } from "./chests";
 import { requireGm } from "./combatants";
-import { markFloors } from "./floor";
-import { markRelief } from "./relief";
 import { copyName, freshStorey } from "./sceneFiles";
 import { blankLike } from "./scenes";
-import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
 
 /** Andares da cena aberta (B-88, docs/design/andares.md): o mestre monta; cada pessoa vê um por vez. */
@@ -29,17 +26,9 @@ function requireRoom(store: Store, player: ServerPlayer) {
   if (store.game.battle.storeys.length >= LIMITS.storeys) fail("Limite de {n} andares por cena.", { n: LIMITS.storeys });
 }
 
-/** Passa a entrada para outro andar (só um tem a marca) e reenvia o mapa dele. */
+/** Passa a entrada para outro andar: só um tem a marca. */
 function setEntry(store: Store, target: Storey) {
-  const { storeys } = store.game.battle;
-  if (entryStorey(store.game.battle) !== target) {
-    const imageVersion = Math.max(...storeys.map(({ map }) => map.imageVersion)) + 1;
-    target.map = { ...target.map, imageVersion };
-    markTerrain(store, target, "all");
-    markRelief(store, target, "all");
-    markFloors(store, target, "all");
-  }
-  for (const storey of storeys) delete storey.entry;
+  for (const storey of store.game.battle.storeys) delete storey.entry;
   target.entry = true;
 }
 

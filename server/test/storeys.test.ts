@@ -33,7 +33,6 @@ async function refused<Name extends ActionName>(socket: Socket, name: Name, payl
 
 const seat = (name: string): ServerPlayer => [...store().players.values()].find((player) => player.name === name) ?? assert.fail(name);
 const viewOf = (name: string): ClientState => viewFor(store(), seat(name), { port: 0, addresses: [], gmKey: "" });
-const storeyNamed = (name: string) => battle().storeys.find((storey) => storey.name === name) ?? assert.fail(name);
 
 /** Mestre, Ana e Bia; térreo (entrada) e porão. Thorin, da Ana, no térreo; Lia, da Bia, no porão. */
 async function tavern() {
@@ -137,13 +136,11 @@ describe("montar os andares", () => {
     await refused(gm, "storey:remove", { id: hall }, "A cena precisa de pelo menos um andar.");
   });
 
-  it("apagar a entrada passa a entrada para outro, e o mapa dele é reenviado", async () => {
+  it("apagar a entrada passa a entrada para outro", async () => {
     const { gm, hall, thorin, cellar } = await tavern();
     await done(gm, "token:move", { id: thorin, pos: null });
-    const version = storeyNamed("Porão úmido").map.imageVersion;
     await done(gm, "storey:remove", { id: hall });
     assert.equal(entryStorey(battle()).id, cellar);
-    assert.ok(entryStorey(battle()).map.imageVersion > version);
   });
 });
 

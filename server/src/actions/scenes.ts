@@ -24,7 +24,7 @@ import { markFloors } from "./floor";
 import { frameOf } from "./map";
 import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
-import { emptyStorey, entryStorey, putBack, sceneWeather, setIndoor } from "../storey";
+import { emptyStorey, entryStorey, nextImageVersion, putBack, sceneWeather, setIndoor } from "../storey";
 import type { HandlerMap } from "./types";
 import { syncLight } from "./clock";
 
@@ -148,11 +148,11 @@ export const sceneHandlers: HandlerMap = {
 
     const { allyPos, ...content } = next;
     // Versão nova da imagem: o servidor reenvia o mapa a todos.
-    const imageVersion = entryStorey(game.battle).map.imageVersion + 1;
+    const imageVersion = nextImageVersion(store);
     // O terreno, o relevo e o piso vão com os andares: a cena que abre fica com os dela, e todos recebem o inteiro.
     Object.assign(game.battle, content);
-    for (const storey of content.storeys) {
-      storey.map = { ...storey.map, imageVersion };
+    for (const [index, storey] of content.storeys.entries()) {
+      storey.map = { ...storey.map, imageVersion: imageVersion + index };
       markTerrain(store, storey, "all");
       markRelief(store, storey, "all");
       markFloors(store, storey, "all");

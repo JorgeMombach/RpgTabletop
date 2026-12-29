@@ -49,7 +49,7 @@ import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
 import { parseWall } from "./walls";
-import { entryStorey, onStorey, putAt, requireHere, sceneWeather, storeyOf, takeOff } from "../storey";
+import { entryStorey, nextImageVersion, onStorey, putAt, requireHere, sceneWeather, storeyOf, takeOff } from "../storey";
 
 export function gridPosOf(raw: unknown): GridPos | null {
   if (raw === null) return null;
@@ -209,7 +209,7 @@ export const mapHandlers: HandlerMap = {
     // Imagem nova começa sem rotação e no tamanho original.
     Object.assign(map, { rotation: 0, imageScale: 1 });
     // A versão faz o servidor reenviar a imagem (evento `map:image`) só quando muda.
-    map.imageVersion++;
+    map.imageVersion = nextImageVersion(store);
   },
 
   // Mapa do Dungeondraft e similares (Passo 9): o cliente lê o arquivo (parseUvtt) e manda tudo de uma vez.
@@ -235,7 +235,7 @@ export const mapHandlers: HandlerMap = {
     map.image = image;
     Object.assign(map, { rotation: 0, imageScale: 1 });
     placeEveryGrid(store, { cellPx, offsetX: 0, offsetY: 0 });
-    map.imageVersion++;
+    map.imageVersion = nextImageVersion(store);
     // O formato só tem grid quadrado: a cena hex volta a ser quadrada (antes das paredes do arquivo).
     if (map.grid) changeEveryGrid(store, undefined);
     if (walls) storey.walls = walls;
@@ -287,12 +287,13 @@ export const mapHandlers: HandlerMap = {
     const { game } = store;
     const { battle } = game;
     const storey = entryStorey(battle);
+    const imageVersion = nextImageVersion(store);
     // Sobra só o andar de entrada, sem a marca: sozinho, não precisa dela.
     battle.storeys = [storey];
     delete storey.entry;
     // Grid continua: a próxima batalha costuma usar mapas na mesma escala.
     Object.assign(storey.map, { image: null, rotation: 0, imageScale: 1 });
-    storey.map.imageVersion++;
+    storey.map.imageVersion = imageVersion;
     battle.mobs = [];
     battle.npcs = [];
     storey.effects = [];

@@ -96,7 +96,9 @@ describe("arquivos da 2.25", () => {
     const { store, gm } = table();
     importSession(store, gm, sample("session"));
     store.game.battle.combat.active = false;
-    const cellar = { ...emptyStorey({ ...entryStorey(store.game.battle).map, image: null }, "Porão"), indoor: true as const };
+    const { map } = entryStorey(store.game.battle);
+    // cada andar tem a sua versão da imagem, também ao abrir o arquivo
+    const cellar = { ...emptyStorey({ ...map, image: null, imageVersion: map.imageVersion + 1 }, "Porão"), indoor: true as const };
     store.game.battle.storeys.push(cellar);
     const mob = store.game.battle.mobs.find((one) => one.pos) ?? assert.fail();
     const ally = store.game.allies.find((one) => one.pos) ?? assert.fail();
