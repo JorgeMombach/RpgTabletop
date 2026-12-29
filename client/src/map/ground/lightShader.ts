@@ -185,7 +185,10 @@ void main() {
   outColor = vec4(warm * fall * uStrength * shake * 1.6 * uWeight * 0.5 * (1.0 - heightShade()), 1.0);
 }`;
 
-/** Mapa de luz para a tela: dobra de volta e aplica o brilho mínimo (o do mestre). */
+/**
+ * Mapa de luz para a tela: dobra de volta e aplica o brilho mínimo (o do mestre). Com `uLift`, ele soma em vez de cortar:
+ * alto (construindo no escuro), o corte por canal deixava vermelha a luz das tochas.
+ */
 export const LIGHT_OUT_FRAGMENT = `#version 300 es
 precision highp float;
 ${NO_UNROLL}
@@ -193,6 +196,7 @@ out vec4 outColor;
 uniform sampler2D uLight;
 uniform vec2 uCanvas;
 uniform vec3 uFloor;
+uniform float uLift;
 uniform vec4 uMapGrid;      // offsetX, offsetY, cellPx do mapa e 0
 uniform vec3 uStage;        // x, y e escala do palco
 uniform vec2 uScreen;       // tela (px CSS)
@@ -208,7 +212,8 @@ void main() {
   }
   // Um tico de ruído some com os degraus da queda da luz (anéis) na imagem de 8 bits.
   float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-  outColor = vec4(min(max(light, uFloor), vec3(1.0)) + dither, 1.0);
+  vec3 lit = uLift > 0.5 ? light + uFloor * (1.0 - min(light, vec3(1.0))) : max(light, uFloor);
+  outColor = vec4(min(lit, vec3(1.0)) + dither, 1.0);
 }`;
 
 /**

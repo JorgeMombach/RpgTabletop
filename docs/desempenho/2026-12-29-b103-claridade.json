@@ -1,0 +1,56 @@
+{
+  "when": "2026-12-29T21:29:31.923Z",
+  "version": "2.25.0",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "connections": null,
+  "note": "rpgBench.building(2) no build, uma aba só; resumo com p95 e pior quadro",
+  "hand": [
+    {
+      "pan": {
+        "p95Ms": 16.8,
+        "worstMs": 17.1
+      },
+      "zoom": {
+        "p95Ms": 16.9,
+        "worstMs": 16.9
+      }
+    },
+    {
+      "pan": {
+        "p95Ms": 16.8,
+        "worstMs": 17.1
+      },
+      "zoom": {
+        "p95Ms": 16.8,
+        "worstMs": 17.2
+      }
+    }
+  ],
+  "walls": [
+    {
+      "p95Ms": 16.9,
+      "worstMs": 17.2
+    },
+    {
+      "p95Ms": 16.8,
+      "worstMs": 17
+    }
+  ],
+  "switches": {
+    "brighten": {
+      "arrivedMs": 45,
+      "calmMs": 49,
+      "worstMs": 49
+    },
+    "darken": {
+      "arrivedMs": 22,
+      "calmMs": 0,
+      "worstMs": 17
+    }
+  }
+}

@@ -20,7 +20,7 @@ interface Switch {
   worstMs: number;
 }
 
-async function timeSwitch(go: () => Promise<unknown>): Promise<Switch> {
+export async function timeSwitch(go: () => Promise<unknown>): Promise<Switch> {
   const started = performance.now();
   let previous = started;
   let [calmMs, worstMs] = [0, 0];
@@ -47,7 +47,7 @@ async function switchScene(id: string) {
   while (useApp.getState().state?.sceneId !== id) await wait(10);
 }
 
-async function dragAndZoom() {
+export async function dragAndZoom() {
   fitMap();
   await settle(5000);
   const pan = await measure(dragThereAndBack);

@@ -54,6 +54,7 @@ Imersão e beleza: agora que o mapa tem a placa de vídeo, a luz pode ficar no n
 
 ## Decidido
 
+- **Construindo no escuro (dono, 2026-12-29)**: com uma ferramenta do *Construir* na mão, esse mínimo sobe e soma à luz, só na tela do mestre ([andares.md](andares.md), fase 6).
 - **Mestre com brilho mínimo (decisão do dono)**: o mestre vê a mesma luz, sombras e tochas, mas nunca abaixo de uma claridade em que dá para trabalhar (um luar fraco); os jogadores veem a escuridão de verdade. Para ver exatamente como um jogador, o mestre usa o *Ver como jogador*, que já existe (com ele, sem o brilho mínimo).
 - **Onde a luz fica nas camadas do mapa**: a camada da luz (que multiplica) vai no meio do mapa, por cima do chão, efeitos, objetos, tochas, névoa, tokens e copas, e **abaixo** da interface desenhada no mapa (régua, pings, áreas de magia, "?" de visto por último, borracha, prévias das ferramentas): a interface continua legível à noite. *(Chamada minha.)*
 - **Chamas e brilho**: os das tochas fixas ficam onde o brilho delas fica hoje (`TorchGlowLayer`: abaixo da névoa e dos tokens), então a névoa esconde a tocha de uma área que não está à vista e um token em cima da tocha a cobre; a chama do selo do token é desenhada com o token (no Konva, no estilo novo da chama). *(Chamada minha.)*

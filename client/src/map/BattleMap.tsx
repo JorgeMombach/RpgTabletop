@@ -87,7 +87,7 @@ import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
 import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
-import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
+import { BuildDock, closeBuildDock, isBuildTool, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
 import { escapesMap, typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant, removeGroup, toggleGroupHidden } from "../commands";
@@ -122,7 +122,7 @@ import type { FogInput } from "./ground/fogPass";
 import { useTokenDrag } from "./dragFollow";
 import { NO_FOLLOWERS } from "./groupDrag";
 import { lightSources, type Dragging } from "./ground/lightSources";
-import { GM_FLOOR, litClock, sceneLightAt } from "./ground/sceneLight";
+import { gmFloor, litClock, sceneLightAt } from "./ground/sceneLight";
 import type { LightingInput } from "./ground/lightPass";
 import { CurrentLines } from "./water/CurrentLines";
 import { BridgeLayer } from "./bridge/BridgeLayer";
@@ -2440,6 +2440,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const lightFrame = useMemo(() => (frameCols !== undefined && frameRows !== undefined ? { cols: frameCols, rows: frameRows } : null), [frameCols, frameRows]);
   // Cena fechada (B-32): o mapa acende como noite sem lua, qualquer que seja a hora do jogo.
   const { minutes: litMinutes, moon: litMoon } = litClock(weather);
+  // Só na tela dele, e nunca na imagem exportada nem no telão.
+  const building = isBuildTool(tool) && !readOnly && !offscreen && !photoArea;
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit
@@ -2451,12 +2453,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             minutes: litMinutes,
             moon: litMoon,
             // O mestre nunca fica no breu (dá para trabalhar); quem vê como jogador (outra visão) vê o breu deles.
-            floor: gm ? GM_FLOOR : null,
+            floor: gm ? gmFloor(litMinutes, litMoon, building) : null,
             frame: lightFrame,
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
+    [groundLit, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, building, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).

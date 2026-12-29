@@ -110,7 +110,8 @@ function AddButton({ below, full }: { below: boolean; full: boolean }) {
         leftSection={below ? <IconRowInsertBottom size={14} /> : <IconRowInsertTop size={14} />}
         data-disabled={full || undefined}
         aria-disabled={full}
-        onClick={() => !full && void addStorey(below)}
+        // O segundo clique de um duplo clique em *Andares* cai aqui: não cria um andar sem querer.
+        onClick={({ detail }) => !full && detail < 2 && void addStorey(below)}
       >
         {t(below ? "storeys.addBelow" : "storeys.addAbove")}
       </Button>

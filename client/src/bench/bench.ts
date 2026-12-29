@@ -7,6 +7,7 @@ import { beach } from "./beach";
 import { falls } from "./falls";
 import { bigScreen } from "./bigScreen";
 import { kits } from "./kits";
+import { building } from "./building";
 import { storeys } from "./storeys";
 import { zones } from "./zones";
 import { markers } from "./markers";
@@ -103,6 +104,7 @@ declare global {
       kits: typeof kits;
       zones: typeof zones;
       storeys: typeof storeys;
+      building: typeof building;
       bigScreen: typeof bigScreen;
       groundResolution: typeof groundResolution;
       world: typeof world;
@@ -132,6 +134,9 @@ export { zones };
 
 /** Um andar e cinco, e a troca entre eles (B-88). */
 export { storeys };
+
+/** O mapa clareado para construir no escuro (B-103). */
+export { building };
 
 /** Mesa e telão no mesmo computador (B-94). */
 export { bigScreen };

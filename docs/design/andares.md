@@ -232,7 +232,7 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
   - *Levar o grupo para cá* continua sem puxar quem está em outro andar, mas avisa e oferece *Trazer* *(minha)*;
   - na lista do mestre, o invocado aparece no andar em que está sem quem o invocou.
 
-### Fase 6: porão sem rodeio (P) · aprovada pelo dono (2026-12-29); tarefa 1 feita
+### Fase 6: porão sem rodeio (P) · aprovada pelo dono (2026-12-29); feita
 
 **Por quê:** no QA, fazer um porão custou uns 4 cliques, sem contorno para alinhar com a casa e com o mapa quase preto. Hoje *Andar* cria sempre acima, o contorno é sempre o do andar de baixo e o mais baixo não tem nenhum.
 
@@ -253,12 +253,16 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
    - *Porão* é todo andar que nasce abaixo da entrada, também o criado com *Acima* entre dois porões *(minha)*. O número de *Andar 2*, *Andar 3*… não conta os porões *(minha)*.
    - Na entrada sem andar embaixo, o contorno é o do andar de cima.
    - O cartão do mapa vazio passou para o lado da lista, que o cobria.
-   - No porão, o contorno aparece, mas fraco: a luz do lugar fechado também o escurece. É o que a tarefa 2 resolve.
+   - No porão, o contorno aparece, mas fraco: a luz do lugar fechado também o escurece. A tarefa 2 resolve.
    - Servidor: `storey:add` ganha `below` e já marca o fechado, numa ação só. Antes de pôr alguém no começo da lista, a entrada atual recebe a marca: sem ela, a entrada é o primeiro da lista, e o porão novo viraria a entrada do grupo. O `storey:move` já faz isso.
    - Contorno: `underneath` (`view.ts`) passa a escolher o vizinho e a mandar de qual andar é; continua só para o mestre.
    - Tela: `StoreyPicker.tsx`, comando *Criar andar embaixo* no Ctrl+K, nome *Porão* (e *Porão 2*…) nos três idiomas.
    - Testes que falham antes: criar embaixo não troca a entrada nem o que o jogador vê; vizinho certo com 2, 3 e 5 andares e com a entrada no meio; o contorno não chega ao jogador nem ao telão; limite de andares.
-2. **Claridade ao construir** (escolha 4) e fechamento.
+2. **Claridade ao construir** (escolha 4) e fechamento. **Feita (2026-12-29):** `gmFloor` em `sceneLight.ts`, ligado em `BattleMap.tsx`.
+   - Só em cena escura (noite, luar, lugar fechado): de dia e ao entardecer apagaria as sombras *(minha)*. Fora da imagem exportada, do telão e do *Ver como jogador*.
+   - A claridade soma à luz em vez de cortar por baixo (`uLift` em `lightShader.ts`): o corte deixava vermelha a luz das tochas. Com a ferramenta *Tochas*, a poça de luz aparece fraca; para vê-la de verdade, volte a *Mover*.
+   - **Desempenho** ([medição](../desempenho/2026-12-29-b103-claridade.json), notebook, build): zoom com p95 de 16,9 ms com e sem ela; clarear custa um quadro de 49 ms, e voltar, nenhum.
+   - **QA:** o passo do porão, repetido pelos cliques do mestre: dois para criar, contra uns 4. O duplo clique em *Andares* não cria andar.
    - `BattleMap.tsx` e `sceneLight.ts`: um segundo brilho mínimo, só com `gm` e ferramenta do *Construir*. *Ver como jogador* continua no breu deles.
    - Foto de antes e depois para o dono aprovar a força. Desempenho: `rpgBench.storeys()` e o zoom com a ferramenta na mão.
    - Repetir o passo do porão no circuito `andares` do QA; roteiro, CHANGELOG, README.

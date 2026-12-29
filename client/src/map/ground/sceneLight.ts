@@ -79,8 +79,30 @@ export function litClock(weather: Pick<WeatherState, "minutes" | "moon" | "indoo
 /** Luz de dentro dos cômodos fechados (docs/design/paredes.md): a parte do sol que entra ("bem de leve"). */
 export const INDOOR_SUN = 0.45;
 
+/** Brilho mínimo: a cor, e se ela soma à luz (`lifts`) ou só corta por baixo. */
+export interface MinimumLight {
+  color: [number, number, number];
+  lifts: boolean;
+}
+
 /** Brilho mínimo do mestre (docs/design/luz.md): o ambiente do luar, para dar para trabalhar à noite. */
-export const GM_FLOOR: [number, number, number] = SCENE_LIGHT.moon.ambient;
+export const GM_FLOOR: MinimumLight = { color: SCENE_LIGHT.moon.ambient, lifts: false };
+
+/** Brilho mínimo do mestre com uma ferramenta do *Construir* na mão, no escuro (docs/design/andares.md, fase 6). */
+export const BUILD_FLOOR: MinimumLight = { color: [0.6, 0.6, 0.63], lifts: true };
+/** Média da luz da cena (ambiente + sol) até a qual ela é escura: noite, luar e lugar fechado; o entardecer não. */
+const DARK_SCENE = 0.5;
+
+/**
+ * O brilho mínimo na tela do mestre. Construindo (`building`) no escuro, clareia para dar para ver paredes e contorno; numa
+ * cena clara não muda nada: apagaria as sombras do entardecer.
+ */
+export function gmFloor(minutes: number, moon: boolean, building: boolean): MinimumLight {
+  if (!building) return GM_FLOOR;
+  const { ambient, sun } = sceneLightAt(minutes, moon);
+  const mean = [...ambient, ...sun].reduce((sum, value) => sum + value, 0) / 3;
+  return mean < DARK_SCENE ? BUILD_FLOOR : GM_FLOOR;
+}
 
 const mix = (from: number, to: number, k: number) => from + (to - from) * k;
 const mixTriple = (from: [number, number, number], to: [number, number, number], k: number): [number, number, number] => [

@@ -46,6 +46,8 @@ Depois ela mede 8 situações:
 
 `rpgBench.zones(voltas, poucas)` (B-93, ~45 s por volta) mede os mesmos casos dos marcadores, sem e com 30 zonas com gatilho cobrindo o mapa inteiro; com `poucas` em `true`, com 8 pequenas. O zoom sai de uns 75 quadros: compare a média de várias voltas, porque uma só engana.
 
+`rpgBench.building(voltas)` (B-103, ~1 min com 2 voltas) mede a cena pesada à noite com o mapa na mão e com a ferramenta *Paredes*, que clareia o mapa do mestre, e o tempo de clarear e voltar.
+
 `rpgBench.storeys(voltas)` (B-88, ~1 min com 2 voltas) mede arraste e zoom da cena pesada com um andar e com cinco iguais, um personagem em três deles, e o tempo de trocar de andar ao lado do de trocar de cena (`calmMs`: quando acaba o último quadro lento).
 
 `rpgBench.bigScreen(voltas)` (B-94, ~1 min por volta) mede a cena pesada em combate, sem e com o telão aberto no mesmo computador, e os quadros das duas janelas: parada, arraste, zoom e a vez passando (a câmera do telão atravessa o mapa). Libere as janelas pop-up do endereço, deixe as duas janelas à vista e o foco na mesa: com ele no telão, o regulador da mesa não trabalha.

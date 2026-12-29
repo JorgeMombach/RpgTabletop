@@ -10,6 +10,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - **Andares na mesma cena** (mestre): o botão *Andares*, no canto do mapa, cria porão, sótão e o que mais o prédio tiver. A lista mostra quem está em cada andar e, em combate, onde está a vez. Dá para renomear, duplicar, mudar a ordem, escolher por onde o grupo entra e apagar. **Shift + Page Up / Page Down** troca de andar.
 - *Acima* e *Abaixo* criam o andar em relação ao que está à vista. Abaixo da entrada do grupo ele já nasce *Porão*, marcado como *Lugar fechado*.
+- No escuro (noite, luar ou *Lugar fechado*), o mapa clareia na tela do mestre enquanto uma ferramenta do *Construir* está na mão. Os jogadores continuam no escuro.
 - As paredes do andar vizinho (no porão e no andar de cima, as do térreo) aparecem apagadas, só para o mestre, para alinhar as deste. Um botão na lista liga e desliga.
 - *Levar ao andar…* (mestre), no menu do token, no do grupo e no painel *Selecionado*: leva quem está escolhido a outro andar, na mesma casa ou na livre mais perto.
 - A escada pode levar a outro andar (mestre): no painel dela, escolha o destino e a casa de chegada, crie a escada de volta com um clique e diga se os jogadores podem usar.
