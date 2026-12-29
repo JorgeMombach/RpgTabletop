@@ -23,6 +23,9 @@ import {
   toggleGroupHidden,
 } from "../commands";
 import { flashPanel } from "../components/Panel";
+import { addStorey, stepStorey, takeToStorey, climbStair } from "../map/storeys/storeyActions";
+import { storeyBeside, storeysToGo, waysFrom } from "../map/storeys/storeyList";
+import { viewStorey } from "../map/viewStorey";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
 import { useCatalogs } from "../catalogs";
@@ -87,6 +90,7 @@ const editsSelected = ({ gm, selected, state }: CommandContext) => !!selected &&
 
 const map = () => useMapBridge.getState().bridge;
 const inCombat = ({ state }: CommandContext) => state.battle.combat.active;
+const roomForStorey = ({ state }: CommandContext) => (state.storeys?.list.length ?? 1) < LIMITS.storeys;
 
 function toggleDevicePref(pref: "diceAnim" | "reduceFx" | "followTurn" | "showFps"): Runner {
   return { run: () => setDicePrefs({ [pref]: !useApp.getState()[pref] }), on: () => useApp.getState()[pref] };
@@ -103,6 +107,12 @@ async function goToSheet(id: string, tab?: SheetTab) {
   const { sheetId } = useApp.getState();
   if (sheetId && sheetId !== id && !(await leaveForms(sheetForms))) return;
   openSheet(id, tab);
+}
+
+/** Quem está escolhido: o grupo ou o do painel Selecionado. */
+function chosenIds(selected: { id: string } | undefined, group: readonly { id: string }[]): string[] {
+  if (group.length) return group.map(({ id }) => id);
+  return selected ? [selected.id] : [];
 }
 
 /**
@@ -147,6 +157,17 @@ const RUNNERS: Record<CommandId, Runner | null> = {
       if (group.length) return takeGroupOffMap();
       if (selected) void act("token:move", { id: selected.id, pos: null });
     },
+  },
+  "token.stair": {
+    when: (ctx) => editsSelected(ctx) && ctx.group.length === 0 && !!ctx.selected && waysFrom(ctx.state, ctx.selected).length > 0,
+    run: ({ state, selected }) => {
+      const way = selected && waysFrom(state, selected)[0];
+      if (way) void climbStair(way.id, selected.id);
+    },
+  },
+  "token.storey": {
+    when: ({ state, selected, group }) => storeysToGo(state, chosenIds(selected, group)).length > 0,
+    run: () => map()?.openTokenMenu("storeys"),
   },
   "token.sheet": {
     when: ({ state, selected }) => !!selected && canOpenSheet(state, selected.id),
@@ -195,6 +216,16 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "view.zoomOut": { run: () => map()?.zoom(1 / 1.2) },
   "view.pan": null,
   "view.fit": { run: () => map()?.fit() },
+
+  "view.storeyUp": { when: ({ state }) => !!storeyBeside(state, 1), run: () => stepStorey(1) },
+  "view.storeyDown": { when: ({ state }) => !!storeyBeside(state, -1), run: () => stepStorey(-1) },
+  "view.storeyAddAbove": { when: roomForStorey, run: () => void addStorey(false) },
+  "view.storeyAddBelow": { when: roomForStorey, run: () => void addStorey(true) },
+  "view.storeyGuide": {
+    when: ({ state }) => !!state.battle.under,
+    run: () => setDicePrefs({ storeyGuide: !useApp.getState().storeyGuide }),
+    on: () => useApp.getState().storeyGuide,
+  },
 
   "combat.start": { when: ({ state }) => !state.battle.combat.active && state.battle.combat.order.length > 0, run: () => void act("combat:start", {}) },
   "combat.next": { when: inCombat, run: () => void act("combat:next", {}) },
@@ -433,6 +464,13 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
       if (scene.id === state.sceneId) continue;
       items.push({ key: `scene:${scene.id}`, label: scene.name, group: "palette.groupScenes", run: () => void switchScene(state, scene) });
     }
+  }
+  for (const { id, name } of state.storeys?.list ?? []) {
+    if (id !== state.storeys?.seen) items.push({ key: `storey:${id}`, label: name, group: "palette.groupStoreys", run: () => void viewStorey(id) });
+  }
+  const chosen = chosenIds(ctx.selected, ctx.group);
+  for (const { id, name } of storeysToGo(state, chosen)) {
+    items.push({ key: `take:${id}`, label: t("storeys.takeTo", { storey: name }), group: "keys.groupToken", run: () => void takeToStorey(chosen, id) });
   }
   for (const table of state.tables ?? []) {
     items.push({

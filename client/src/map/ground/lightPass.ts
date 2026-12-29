@@ -30,7 +30,7 @@ import {
 } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
 import type { HeightMap } from "./heightPass";
-import { blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, sceneLightAt, type SceneLight } from "./sceneLight";
+import { type MinimumLight, blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, sceneLightAt, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
 /**
@@ -70,7 +70,7 @@ export interface LightingInput {
   minutes: number;
   moon: boolean;
   /** Brilho mínimo (mestre); `null` = escuridão de verdade. */
-  floor: [number, number, number] | null;
+  floor: MinimumLight | null;
   /** Cômodos fechados (`wallRooms`): o telhado invisível (docs/design/paredes.md). */
   rooms: number[][];
   /** Janelas abertas: o sol entra por elas no cômodo. */
@@ -247,7 +247,7 @@ export class LightPass {
     // paredes ou casas novas: os leques das luzes de área são refeitos
     if (previous?.blockers !== input.blockers || previous?.volumes !== input.volumes) this.releaseAreaFans();
     const sceneChanged = previous === null || previous.minutes !== input.minutes || previous.moon !== input.moon;
-    let changed = sceneChanged || previous?.floor?.join() !== input.floor?.join();
+    let changed = sceneChanged || previous?.floor !== input.floor;
     if (sceneChanged) this.goal = sceneLightAt(input.minutes, input.moon);
     if (previous === null) {
       this.current = this.goal;
@@ -751,8 +751,9 @@ export class LightPass {
     gl.uniform3f(uniformOf(gl, this.lightOut, "uFrame"), frame?.cols ?? 0, frame?.rows ?? 0, frame ? 1 : 0);
     const open = this.current;
     gl.uniform3f(uniformOf(gl, this.lightOut, "uOpen"), open.ambient[0] + open.sun[0], open.ambient[1] + open.sun[1], open.ambient[2] + open.sun[2]);
-    const floor = input.floor ?? [0, 0, 0];
-    gl.uniform3f(uniformOf(gl, this.lightOut, "uFloor"), floor[0], floor[1], floor[2]);
+    const [red, green, blue] = input.floor?.color ?? [0, 0, 0];
+    gl.uniform3f(uniformOf(gl, this.lightOut, "uFloor"), red, green, blue);
+    gl.uniform1f(uniformOf(gl, this.lightOut, "uLift"), input.floor?.lifts ? 1 : 0);
     if (this.lightTexture) bindTextures(gl, this.lightOut, [["uLight", this.lightTexture]]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return { width: lightWidth, height: lightHeight };

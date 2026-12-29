@@ -212,11 +212,11 @@ describe("relevo: servidor", () => {
     const { socket: ana } = await player("Ana");
     assert.match(errorOf(await act(ana, "relief:paint", stroke(1))), /permissão/i);
     assert.ok((await act(g, "relief:paint", stroke(1))).ok);
-    const before = structuredClone(battle().relief);
+    const before = structuredClone(battle().storeys[0].relief);
     for (const bad of [stroke(4), stroke(-3), stroke(1.5), { ...stroke(1), soft: "sim" }, { ...stroke(1), radius: 99 }, { ...stroke(1), points: [4] }]) {
       assert.equal((await act(g, "relief:paint", bad as ReliefStroke)).ok, false, JSON.stringify(bad).slice(0, 60));
     }
-    assert.deepEqual(battle().relief, before);
+    assert.deepEqual(battle().storeys[0].relief, before);
     ana.disconnect();
   });
 
@@ -252,27 +252,30 @@ describe("relevo: servidor", () => {
     const g = await gm();
     await act(g, "relief:clear", {});
     await act(g, "relief:paint", stroke(2));
-    const saved = battle().relief?.["0,0"];
+    const saved = battle().storeys[0].relief?.["0,0"];
     assert.ok(saved);
     await act(g, "relief:paint", stroke(-1, true, [12, 4]));
     assert.ok((await act(g, "relief:restore", { chunks: { "0,0": null, "1,0": saved } })).ok);
-    assert.deepEqual(Object.keys(battle().relief ?? {}), ["1,0"]);
+    assert.deepEqual(Object.keys(battle().storeys[0].relief ?? {}), ["1,0"]);
     assert.equal((await act(g, "relief:restore", { chunks: { "0,0": "não é base64" } })).ok, false);
     // cena
     const sceneA = ctx.server.store.game.sceneId;
     assert.ok((await act(g, "scene:add", { name: "Deserto" })).ok);
     const sceneB = ctx.server.store.game.scenes.find((scene) => scene.id !== sceneA)!.id;
     assert.ok((await act(g, "scene:switch", { id: sceneB })).ok);
-    assert.equal(battle().relief, undefined);
+    assert.equal(battle().storeys[0].relief, undefined);
     assert.ok((await act(g, "scene:switch", { id: sceneA })).ok);
-    assert.deepEqual(Object.keys(battle().relief ?? {}), ["1,0"]);
+    assert.deepEqual(Object.keys(battle().storeys[0].relief ?? {}), ["1,0"]);
     // arquivo de sessão
     const exported = await g.timeout(2000).emitWithAck("session:export");
     assert.ok(exported.ok);
     await act(g, "relief:clear", {});
     assert.ok((await g.timeout(2000).emitWithAck("session:import", exported.file)).ok);
-    assert.deepEqual(Object.keys(battle().relief ?? {}), ["1,0"], "volta do arquivo");
-    const withRelief = (relief: unknown) => ({ ...exported.file, game: { ...exported.file.game, battle: { ...exported.file.game.battle, relief } } });
+    assert.deepEqual(Object.keys(battle().storeys[0].relief ?? {}), ["1,0"], "volta do arquivo");
+    const withRelief = (relief: unknown) => ({
+      ...exported.file,
+      game: { ...exported.file.game, battle: { ...exported.file.game.battle, storeys: [{ ...exported.file.game.battle.storeys[0], relief }] } },
+    });
     for (const relief of [
       { "0,0": "não é base64" },
       { "0,0": encodeLayer(new Uint8Array(1023)) },
@@ -283,7 +286,7 @@ describe("relevo: servidor", () => {
     }
     // limpar campo
     await act(g, "battle:clear", { keepTemplates: true });
-    assert.equal(battle().relief, undefined);
+    assert.equal(battle().storeys[0].relief, undefined);
   });
 });
 

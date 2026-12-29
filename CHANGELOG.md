@@ -6,6 +6,38 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.26.0] - 2026-12-29
+
+### Adicionado
+
+- **Andares na mesma cena** (mestre): o botão *Andares*, no canto do mapa, cria porão, sótão e o que mais o prédio tiver. A lista mostra quem está em cada andar e, em combate, onde está a vez. Dá para renomear, duplicar, mudar a ordem, escolher por onde o grupo entra e apagar. **Shift + Page Up / Page Down** troca de andar.
+- *Acima* e *Abaixo* criam o andar em relação ao que está à vista. Abaixo da entrada do grupo ele já nasce *Porão*, marcado como *Lugar fechado*.
+- No escuro (noite, luar ou *Lugar fechado*), o mapa clareia na tela do mestre enquanto uma ferramenta do *Construir* está na mão. Os jogadores continuam no escuro.
+- As paredes do andar vizinho (no porão e no andar de cima, as do térreo) aparecem apagadas, só para o mestre, para alinhar as deste. Um botão na lista liga e desliga.
+- *Levar ao andar…* (mestre), no menu do token, no do grupo e no painel *Selecionado*: leva quem está escolhido a outro andar, na mesma casa ou na livre mais perto.
+- A escada pode levar a outro andar (mestre): no painel dela, escolha o destino e a casa de chegada, crie a escada de volta com um clique e diga se os jogadores podem usar.
+- O jogador com o personagem numa escada liberada ganha o botão *Descer* ou *Subir*, no mapa, no menu do token e no Ctrl+K. A tela dele vai junto.
+- Jogador com o personagem num andar e o invocado em outro alterna entre os dois, no canto do mapa ou com **Shift + Page Up / Page Down**.
+- O telão diz em que andar está, quando a cena tem mais de um, e troca de andar com um corte. *Ver como jogador* diz o andar do jogador.
+- As listas de aliados, mobs e iniciativa dizem em que andar está quem não está no seu.
+- Ping com *Levar a visão de todos até o ping*, com o grupo dividido: chama só quem está naquele andar, e o mestre lê quantos jogadores não viram.
+- O tutorial *Construir o mapa* mostra onde ficam os andares.
+- *Levar o grupo para cá* com o grupo dividido diz quantos ficaram em outro andar e oferece trazê-los.
+- *Lugar fechado* num andar: fica escuro como masmorra, sem chuva nem neve, enquanto os outros seguem ao ar livre.
+- *Esconder a iniciativa dos inimigos* (mestre, *Configurações*, *Mesa*): os jogadores e o telão veem a ordem, mas não o número nem o d20 dos mobs e NPCs. Começa desligada.
+- A área aberta pelo botão da magia mostra o nome dela no mapa (*Bola de Fogo · Esfera 20 ft*), para todos. O nome da magia do mestre só ele lê.
+
+### Alterado
+
+- **Telão:** na vez de alguém, a câmera enquadra também os adversários à vista por perto e a área que está sendo marcada, até um limite. Quem está na vez não fica mais embaixo da faixa da iniciativa.
+- *Cena fechada*, no relógio do céu, agora se chama *Lugar fechado*.
+- Sessão e cena salvas nesta versão não abrem na 2.25 nem nas anteriores. As antigas abrem aqui normalmente.
+
+### Corrigido
+
+- Na vez de um inimigo que o jogador não vê (oculto ou na névoa), a trilha do mapa destacava o próximo aliado como se fosse a vez dele. Agora ninguém fica destacado.
+- Sessão com uma cena gerada de campo ou de deserto não abria de novo (*Estilo de parede inválido*), desde a 2.18. Os arquivos já salvos abrem nesta versão.
+
 ## [2.25.0] - 2026-12-29
 
 ### Adicionado
@@ -886,7 +918,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.26.0...HEAD
+[2.26.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...v2.23.0

@@ -39,20 +39,22 @@ describe("cenas", () => {
     assert.equal(game().scenes.find((s) => s.id === cripta)?.name, "Cripta");
     assert.equal(game().sceneId, salao, "criar não troca");
 
-    const imageVersion = game().battle.map.imageVersion;
+    const imageVersion = game().battle.storeys[0].map.imageVersion;
     assert.ok((await act(g, "scene:switch", { id: cripta })).ok);
     assert.equal(game().sceneId, cripta);
     assert.deepEqual(game().battle.mobs, []);
-    assert.deepEqual(game().battle.drawings, []);
+    assert.deepEqual(game().battle.storeys[0].drawings, []);
     assert.equal(game().allies[0].pos, null, "o aliado ainda não foi posto nesta cena");
-    assert.equal(game().battle.map.imageVersion, imageVersion + 1, "a imagem é reenviada");
+    assert.equal(game().battle.storeys[0].map.imageVersion, imageVersion + 1, "a imagem é reenviada");
     await act(ana, "token:move", { id: thorin, pos: { col: 7, row: 1 } });
 
     assert.ok((await act(g, "scene:switch", { id: salao })).ok);
     assert.equal(game().battle.mobs[0].id, goblin);
-    assert.equal(game().battle.drawings.length, 1);
+    assert.equal(game().battle.storeys[0].drawings.length, 1);
     assert.deepEqual(game().allies[0].pos, { col: 2, row: 2 }, "volta para onde estava no salão");
-    assert.deepEqual(game().scenes.find((s) => s.id === cripta)?.stored?.allyPos, { [thorin]: { col: 7, row: 1 } });
+    assert.deepEqual(game().scenes.find((s) => s.id === cripta)?.stored?.allyPos, {
+      [thorin]: { col: 7, row: 1, storeyId: game().scenes.find((scene) => scene.id === cripta)?.stored?.storeys[0].id },
+    });
   });
 
   it("cena nova com moldura, sem moldura ou com a da atual; moldura quebrada não cria a cena", async () => {
@@ -61,13 +63,13 @@ describe("cenas", () => {
     await act(g, "battle:grid", { frame: current });
     const frameOfNew = async (payload: ActionPayloads["scene:add"]) => {
       const [id] = idsOf(await act(g, "scene:add", payload));
-      return game().scenes.find((scene) => scene.id === id)?.stored?.map.frame;
+      return game().scenes.find((scene) => scene.id === id)?.stored?.storeys[0].map.frame;
     };
     const picked: SceneFrame = { ...FRAME_SIZES.large, style: "bronze" };
     assert.deepEqual(await frameOfNew({ name: "Com", frame: picked }), picked);
     assert.equal(await frameOfNew({ name: "Sem", frame: null }), undefined);
     assert.deepEqual(await frameOfNew({ name: "Igual" }), current);
-    assert.deepEqual(game().battle.map.frame, current, "a cena atual não muda");
+    assert.deepEqual(game().battle.storeys[0].map.frame, current, "a cena atual não muda");
     const count = game().scenes.length;
     assert.equal((await act(g, "scene:add", { name: "Quebrada", frame: { cols: 1, rows: 20, style: "wood" } })).ok, false);
     assert.equal(game().scenes.length, count);
@@ -113,12 +115,12 @@ describe("cenas", () => {
     file.format = 1;
     delete file.game.scenes;
     delete file.game.sceneId;
-    delete file.game.battle.drawings;
-    delete file.game.battle.walls;
+    delete file.game.battle.storeys[0].drawings;
+    delete file.game.battle.storeys[0].walls;
     importSession(store, gm, file);
     assert.equal(game().scenes.length, 1);
     assert.equal(game().scenes[0].id, game().sceneId);
     assert.equal(game().scenes[0].stored, undefined, "a única cena é a ativa");
-    assert.deepEqual(game().battle.walls, []);
+    assert.deepEqual(game().battle.storeys[0].walls, []);
   });
 });

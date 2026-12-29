@@ -7,6 +7,7 @@ import {
   type Combatant,
   type GridPos,
   type SoundSource,
+  type Storey,
   type TriggerZone,
   type ZoneAlert,
   type ZoneShow,
@@ -21,6 +22,7 @@ import { showHandout } from "./handout";
 import { block, line } from "./journal";
 import { gridPosOf } from "./map";
 import type { HandlerMap } from "./types";
+import { onStorey, storeyById, storeyOf, storeyWith } from "../storey";
 
 function idOf(raw: unknown): string {
   return typeof raw === "string" && raw && raw.length <= 64 ? raw : fail("Zona inválida.");
@@ -93,8 +95,11 @@ export function parseZone(raw: unknown): TriggerZone {
   };
 }
 
-function findZone(store: Store, id: unknown): TriggerZone {
-  return store.game.battle.zones.find((zone) => zone.id === id) ?? fail("Essa zona não existe mais.");
+/** A zona, em qualquer andar: o cartão de quem entrou pode ser de um que o mestre não está vendo. */
+function findZone(store: Store, id: unknown): { zone: TriggerZone; storey: Storey } {
+  const storey = storeyWith(store, "zones", id);
+  const zone = storey?.zones.find((other) => other.id === id);
+  return storey && zone ? { zone, storey } : fail("Essa zona não existe mais.");
 }
 
 function findAlert(store: Store, id: unknown): ZoneAlert {
@@ -102,8 +107,7 @@ function findAlert(store: Store, id: unknown): ZoneAlert {
 }
 
 /** Com moldura, as casas de fora saem (o retângulo pode passar da borda); a zona que já estava lá não muda sozinha. */
-function insideFrame(store: Store, cells: number[]): number[] {
-  const { frame } = store.game.battle.map;
+function insideFrame({ map: { frame } }: Storey, cells: number[]): number[] {
   if (!frame) return cells;
   const kept: number[] = [];
   for (let index = 0; index + 1 < cells.length; index += 2) {
@@ -115,11 +119,11 @@ function insideFrame(store: Store, cells: number[]): number[] {
 
 const samePlace = (one: GridPos | undefined, other: GridPos | undefined) => one?.col === other?.col && one?.row === other?.row;
 
-/** Quem entrou e ainda está no mapa. */
-function enteredOnMap(store: Store, alert: ZoneAlert) {
+/** Quem entrou e ainda está no andar da zona. */
+function enteredOnMap(store: Store, storey: Storey, alert: ZoneAlert) {
   const entered = alert.entries.flatMap((entry) => {
     const member = byId(store, entry.combatantId);
-    return member?.pos ? [{ entry, member }] : [];
+    return member?.pos && member.storeyId === storey.id ? [{ entry, member }] : [];
   });
   return entered.length > 0 ? entered : fail("Ninguém que entrou está no mapa.");
 }
@@ -136,34 +140,35 @@ export const zoneHandlers: HandlerMap = {
   // Cria ou troca por inteiro; com o `id` de uma apagada, traz de volta (o Desfazer), com a imagem e armada ou não.
   "zone:put": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
     // `spent` não vem daqui: editar o texto não arma de novo.
     const zone = parseZone(isRecord(payload) ? { ...payload, id: payload.id ?? randomUUID(), spent: undefined } : payload);
-    const current = battle.zones.find(({ id }) => id === zone.id);
-    const before = current ?? store.removedZones.get(zone.id);
-    if (JSON.stringify(before?.cells) !== JSON.stringify(zone.cells)) zone.cells = insideFrame(store, zone.cells);
-    if (zone.sendTo && !samePlace(before?.sendTo, zone.sendTo)) requireTokenInFrame(store, zone.sendTo, undefined);
-    if (!current && battle.zones.length >= LIMITS.zones) fail("Limite de {n} zonas na cena: apague alguma.", { n: LIMITS.zones });
+    const removed = store.removedZones.get(zone.id);
+    // Editar e desfazer valem no andar da zona, mesmo que o mestre já veja outro.
+    const storey = storeyWith(store, "zones", zone.id) ?? storeyById(store, removed?.storeyId) ?? storeyOf(store, player);
+    const current = storey.zones.find(({ id }) => id === zone.id);
+    const before = current ?? removed?.zone;
+    if (JSON.stringify(before?.cells) !== JSON.stringify(zone.cells)) zone.cells = insideFrame(storey, zone.cells);
+    if (zone.sendTo && !samePlace(before?.sendTo, zone.sendTo)) requireTokenInFrame(storey, zone.sendTo, undefined);
+    if (!current && storey.zones.length >= LIMITS.zones) fail("Limite de {n} zonas na cena: apague alguma.", { n: LIMITS.zones });
     const image = before?.show?.image;
     if (image && payload.show && payload.show.image === undefined) zone.show = { ...zone.show, image };
     if (before?.spent && !zone.always) zone.spent = true;
-    battle.zones = current ? battle.zones.map((other) => (other === current ? zone : other)) : [...battle.zones, zone];
+    storey.zones = current ? storey.zones.map((other) => (other === current ? zone : other)) : [...storey.zones, zone];
     store.removedZones.delete(zone.id);
     return [zone.id];
   },
 
   "zone:remove": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
-    const zone = findZone(store, payload?.id);
-    battle.zones = battle.zones.filter((other) => other !== zone);
+    const { zone, storey } = findZone(store, payload?.id);
+    storey.zones = storey.zones.filter((other) => other !== zone);
     store.zoneAlerts = store.zoneAlerts.filter((alert) => alert.zoneId !== zone.id);
-    store.removedZones.set(zone.id, zone);
+    store.removedZones.set(zone.id, { zone, storeyId: storey.id });
   },
 
   "zone:arm": (store, player, payload) => {
     requireGm(player);
-    const zone = findZone(store, payload?.id);
+    const { zone } = findZone(store, payload?.id);
     if (typeof payload.armed !== "boolean") fail("Valor inválido.");
     if (payload.armed) delete zone.spent;
     else if (zone.always) fail("Esta zona avisa sempre: desligue essa opção para desarmar.");
@@ -172,7 +177,7 @@ export const zoneHandlers: HandlerMap = {
 
   "zone:show": (store, player, payload) => {
     requireGm(player);
-    const { show } = findZone(store, findAlert(store, payload?.id).zoneId);
+    const { show } = findZone(store, findAlert(store, payload?.id).zoneId).zone;
     if (!show) fail("Esta zona não tem nada para mostrar.");
     return [showHandout(store, show)];
   },
@@ -180,20 +185,21 @@ export const zoneHandlers: HandlerMap = {
   "zone:send": (store, player, payload) => {
     requireGm(player);
     const alert = findAlert(store, payload?.id);
-    const { sendTo } = findZone(store, alert.zoneId);
+    const { zone, storey } = findZone(store, alert.zoneId);
+    const { sendTo } = zone;
     const { to } = payload;
     if (to !== "target" && to !== "entrance") fail("Valor inválido.");
     const target = to === "target" ? (sendTo ?? fail("Esta zona não leva a lugar nenhum.")) : undefined;
-    const entered = enteredOnMap(store, alert);
+    const entered = enteredOnMap(store, storey, alert);
     const going = new Set(entered.map(({ member }) => member.id));
     const spots = settleSpots(
-      store,
-      allCombatants(store).filter((other) => !going.has(other.id)),
+      storey,
+      onStorey(storey, allCombatants(store)).filter((other) => !going.has(other.id)),
       entered.map(({ entry, member }) => ({ member, pos: target ?? entry.entrance, placed: true })),
     );
     if (!target) for (const { entry, member } of entered) if (samePlace(member.pos ?? undefined, entry.arrival)) takeBackSteps(member, entry.stepsPast);
     // Levado pelo mestre: não soma no andado nem dispara outra zona.
-    walkGroup(store, spots, { direct: true, carried: true });
+    walkGroup(store, storey, spots, { direct: true, carried: true });
     return entered.map(({ member }) => member.id);
   },
 

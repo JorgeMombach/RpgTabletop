@@ -7,7 +7,7 @@ import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // Cenário, passo 2 (docs/design/cenario.md): objetos no mapa (árvore, pedregulho, barril…), só do mestre.
 const { ctx, client } = useServer();
-const props = () => ctx.server.store.game.battle.props;
+const props = () => ctx.server.store.game.battle.storeys[0].props;
 
 function idsOf(res: ActionResult): string[] {
   assert.ok(res.ok, res.ok ? "" : res.error);

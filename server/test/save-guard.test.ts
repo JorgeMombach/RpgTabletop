@@ -39,6 +39,7 @@ import type {
   House,
   Ship,
   Stair,
+  StairLink,
   MapTorch,
   SceneMarker,
   TriggerZone,
@@ -53,7 +54,8 @@ import type {
   SavedAttack,
   Spell,
   TableRules,
-  WeatherState,
+  SceneWeather,
+  Storey,
   Wall,
   WallWindow,
   RollTable,
@@ -80,6 +82,7 @@ import { mapHandlers } from "../src/actions/map";
 import { freshScene } from "../src/actions/sceneFiles";
 import { emptyScene, storeActive } from "../src/actions/scenes";
 import { exportSession, importSession } from "../src/session-file";
+import { emptyStorey } from "../src/storey";
 import { useServer } from "./helpers";
 
 /** Camadas de mundo do tamanho certo, com conteúdo qualquer: a altura tem 640 × 400 pontos; as outras, 320 × 200. */
@@ -99,6 +102,11 @@ const WORLD_LAYERS = {
 
 const { ctx } = useServer();
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+/** Os andares do exemplo: o da cena aberta e o da guardada. */
+const HALL = "andar-salao";
+const CRYPT = "andar-cripta";
+const ATTIC = "andar-sotao";
 
 function fullGame(playerId: string, gmId: string): GameState {
   const spell: Required<Spell> = {
@@ -137,6 +145,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     avatar: PNG,
     color: "#5ba3e6",
     pos: { col: 2, row: 3 },
+    storeyId: HALL,
     initiative: 18,
     initRoll: 17,
     spellSlots: {
@@ -227,6 +236,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     dexMod: 3,
     color: "#7a5ba3",
     pos: { col: 8, row: 8 },
+    storeyId: HALL,
     initiative: 20,
     initRoll: 17,
     conditions: [],
@@ -242,6 +252,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     summonerId: "lich",
     size: "huge",
     pos: { col: 10, row: 8 },
+    storeyId: HALL,
     initiative: null,
     initRoll: null,
   };
@@ -254,6 +265,7 @@ function fullGame(playerId: string, gmId: string): GameState {
     dexMod: 0,
     color: "#4fae8c",
     pos: { col: 1, row: 1 },
+    storeyId: HALL,
     initiative: 5,
     initRoll: 5,
     conditions: [],
@@ -347,18 +359,20 @@ function fullGame(playerId: string, gmId: string): GameState {
     shares: { lia: "half" },
     onlyFor: { playerIds: [playerId], textKey: "O mestre mostrou algo só para você." },
   };
-  // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar); cena fechada: luz de noite, mesmo com lua.
-  const weather: Required<WeatherState> = {
+  // Hora igual à do relógio (a cena ativa recebe a hora do jogo ao carregar).
+  const weather: Required<SceneWeather> = {
     kind: "storm",
     intensity: 0.8,
     wind: -20,
     minutes: 21 * 60 + 15,
     moon: true,
-    indoor: true,
-    light: "night",
     startedAt: 1_790_000_000_000,
   };
-  const battle: Required<GameState["battle"]> = {
+  const hall: Required<Storey> = {
+    id: HALL,
+    name: "Salão",
+    entry: true,
+    indoor: true,
     map: {
       image: PNG,
       imageVersion: 3,
@@ -375,11 +389,6 @@ function fullGame(playerId: string, gmId: string): GameState {
       grid: "hexCols",
       frame: { cols: 30, rows: 20, style: "iron" },
     },
-    mobs: [lich, sombra],
-    npcs: [guarda],
-    combat: { active: true, round: 2, turnIndex: 1, order: ["lich", "thorin", "lia"], turn: 4 },
-    // Pedido e reações valem só no turno: não vão no arquivo. O modo fora de combate vai.
-    rolls: { request: null, reactions: [], outside: "locked" },
     effects: [effect],
     drawings: [
       { id: "d1", kind: "arrow", points: [10, 20.5, 300, 140], color: "#c94a52", width: 4, hidden: true, authorId: playerId } satisfies Required<Drawing>,
@@ -467,10 +476,10 @@ function fullGame(playerId: string, gmId: string): GameState {
         width: 2,
         material: "stone",
         exit: "down",
+        link: { storeyId: ATTIC, pos: { col: 6, row: 5 }, open: true } satisfies Required<StairLink>,
       } satisfies Required<Stair>,
     ],
     currents: [{ id: "c1", points: [1, 2.5, 3.25, 4] } satisfies Required<WaterCurrent>],
-    weather,
     fog: {
       enabled: true,
       revealed: { "2": [0, 4, 6, 9], "3": [0, 4] },
@@ -484,12 +493,24 @@ function fullGame(playerId: string, gmId: string): GameState {
     relief: { "0,0": encodeLayer(new Uint8Array(1024).fill(3)) },
     floors: { "0,0": encodeLayer(new Uint8Array(1024).fill(20)) },
   };
+  const battle: Required<GameState["battle"]> = {
+    // O sótão só existe para a escada do salão ter aonde levar.
+    storeys: [hall, { ...emptyStorey({ ...hall.map, image: null, imageVersion: 2 }, "Sótão"), id: ATTIC }],
+    mobs: [lich, sombra],
+    npcs: [guarda],
+    combat: { active: true, round: 2, turnIndex: 1, order: ["lich", "thorin", "lia"], turn: 4 },
+    // Pedido e reações valem só no turno: não vão no arquivo. O modo fora de combate vai.
+    rolls: { request: null, reactions: [], outside: "locked" },
+    weather,
+  };
   // Cena guardada: tudo o que muda de um mapa para outro, mais onde os aliados estavam nela.
-  const cripta: Required<StoredScene> = {
+  const crypt: Required<Storey> = {
+    id: CRYPT,
+    name: "Cripta",
+    entry: true,
+    indoor: true,
     // A versão da imagem de uma cena guardada não importa (zera ao carregar).
-    map: { ...battle.map, image: null, imageVersion: 0 },
-    mobs: [{ ...guarda, id: "zumbi", name: "Zumbi", type: "mob", initiative: null, initRoll: null }],
-    npcs: [],
+    map: { ...battle.storeys[0].map, image: null, imageVersion: 0 },
     effects: [{ ...effect, id: "e2", casterId: "thorin" }],
     drawings: [],
     walls: [{ id: "w3", from: { col: 2, row: 2 }, to: { col: 2, row: 5 } }],
@@ -515,16 +536,25 @@ function fullGame(playerId: string, gmId: string): GameState {
     ],
     currents: [],
     chests: [],
-    weather,
     fog: { enabled: false, revealed: {}, vision: false, explored: {}, lastSeen: [], range: null, foundNpcs: [] },
     terrain: { "-1,2": { water: encodeLayer(new Uint8Array(1024).fill(90)) } },
     relief: { "-1,2": encodeLayer(new Uint8Array(1024).fill(11)) },
     floors: { "-1,2": encodeLayer(new Uint8Array(1024).fill(6)) },
-    allyPos: { thorin: { col: 3, row: 3 } },
+  };
+  const cripta: Required<StoredScene> = {
+    storeys: [crypt],
+    mobs: [{ ...guarda, id: "zumbi", name: "Zumbi", type: "mob", storeyId: CRYPT, initiative: null, initRoll: null }],
+    npcs: [],
+    weather,
+    allyPos: { thorin: { col: 3, row: 3, storeyId: CRYPT } },
   };
   // Num conjunto, quem conjura é um mob dele: os aliados não vão.
   const kitEffect: Required<MapEffect> = { ...effect, casterId: "lich", followId: "lich", revertTo: { ...effect.revertTo, casterId: "lich" } };
-  const { mobs, npcs, props, torches, chests, walls, houses, bridges, stairs, ships } = structuredClone(battle);
+  const offStorey = ({ storeyId: _storeyId, ...creature }: Combatant): Combatant => creature;
+  const [mobs, npcs] = [battle.mobs.map(offStorey), battle.npcs.map(offStorey)];
+  const { props, torches, chests, walls, houses, bridges, stairs: linkedStairs, ships } = structuredClone(hall);
+  // O conjunto não é de nenhum andar: a escada vai sem o destino.
+  const stairs = linkedStairs.map(({ link: _link, ...stair }) => stair);
   const kitPieces: Required<KitPieces> = { mobs, npcs, props, torches, chests, walls, houses, bridges, stairs, ships, effects: [kitEffect] };
   const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta, ai: true }];
   const game: Required<GameState> = {
@@ -694,7 +724,14 @@ function fullGame(playerId: string, gmId: string): GameState {
       { kind: "loot", id: "m4", name: "Lia", what: "40 po", chest: "Baú" } satisfies Required<LootMoment>,
       { kind: "rest", id: "m5", rest: "long", names: ["Lia"] } satisfies Required<RestMoment>,
     ],
-    rules: { moveOnTurn: true, summonOnTurn: true, effectOnTurn: true, hideFoeHits: true, darkReminder: true } satisfies Required<TableRules>,
+    rules: {
+      moveOnTurn: true,
+      summonOnTurn: true,
+      effectOnTurn: true,
+      hideFoeHits: true,
+      hideFoeInitiative: true,
+      darkReminder: true,
+    } satisfies Required<TableRules>,
   };
   return structuredClone(game);
 }
@@ -721,9 +758,13 @@ describe("cópia da cena", () => {
       idsIn({ ...copy, mobs: copy.mobs.map(({ id }) => ({ id })), npcs: copy.npcs.map(({ id }) => ({ id })) }).filter((id) => sceneIds.has(id)),
       [],
     );
-    for (const key of ["map", "weather", "terrain", "relief", "floors"] as const) assert.deepEqual(copy[key], original[key], key);
+    assert.deepEqual(copy.weather, original.weather);
+    assert.equal(copy.storeys.length, original.storeys.length);
+    const [storey, originalStorey] = [copy.storeys[0], original.storeys[0]];
+    assert.deepEqual(new Set(copy.mobs.map(({ storeyId }) => storeyId)), new Set([storey.id]), "a criatura vai para o andar da cópia");
+    for (const key of ["name", "indoor", "map", "terrain", "relief", "floors"] as const) assert.deepEqual(storey[key], originalStorey[key], key);
     for (const key of ["walls", "torches", "markers", "zones", "chests", "props", "bridges", "ships", "houses", "stairs", "currents"] as const)
-      assert.equal(copy[key].length, original[key].length, key);
+      assert.equal(storey[key].length, originalStorey[key].length, key);
   });
 });
 
@@ -738,19 +779,28 @@ describe("aviso de Limpar campo e de apagar cena", () => {
     mapHandlers["battle:clear"]!(store, gm, { keepTemplates: true });
     const after = storeActive(store);
     const empty = emptyScene(store);
-    const { map: mapBefore, ...contentBefore } = before;
-    const { map: mapAfter, ...contentAfter } = after;
-    const { map: _emptyMap, ...contentEmpty } = empty;
+    const { storeys: storeysBefore, ...sceneBefore } = before;
+    const { storeys: storeysAfter, ...sceneAfter } = after;
+    const { storeys: storeysEmpty, ...sceneEmpty } = empty;
+    const { map: mapBefore, id: _idBefore, name: _nameBefore, entry: _entryBefore, ...contentBefore } = storeysBefore[0];
+    const { map: mapAfter, id: _idAfter, name: _nameAfter, ...contentAfter } = storeysAfter[0];
+    const { map: _emptyMap, id: _idEmpty, name: _nameEmpty, ...contentEmpty } = storeysEmpty[0];
 
     assert.ok(mapBefore.image, "o exemplo tem imagem");
     assert.equal(mapAfter.image, null);
-    assert.deepEqual(contentAfter, { ...contentEmpty, weather: contentAfter.weather }, "o campo fica como o de uma cena vazia");
-    assert.equal(contentAfter.weather.kind, null);
+    assert.deepEqual(contentAfter, contentEmpty, "o andar fica como o de uma cena vazia");
+    assert.deepEqual(sceneAfter, { ...sceneEmpty, weather: sceneAfter.weather }, "e a cena também");
+    assert.equal(sceneAfter.weather.kind, null);
     const listed = Object.keys(LOSS_OF).sort();
-    assert.deepEqual(Object.keys({ map: mapBefore, ...contentBefore }).sort(), listed);
+    assert.deepEqual(Object.keys({ map: mapBefore, ...contentBefore, ...sceneBefore }).sort(), listed);
     assert.deepEqual(new Set(Object.values(LOSS_OF)), new Set(SCENE_LOSSES), "cada coisa tem a sua linha no aviso");
   });
 });
+
+/** Tira da comparação a versão da imagem de cada andar, que sobe ao carregar. */
+function sameImageVersions(loaded: GameState, before: GameState) {
+  for (const [index, { map }] of loaded.battle.storeys.entries()) map.imageVersion = before.battle.storeys[index].map.imageVersion;
+}
 
 describe("proteção do arquivo de sessão", () => {
   it("todos os campos do jogo voltam iguais depois de salvar e carregar", () => {
@@ -765,8 +815,8 @@ describe("proteção do arquivo de sessão", () => {
     importSession(store, gm, file);
 
     // A versão da imagem sobe de propósito (o servidor reenvia o mapa a todos).
-    assert.equal(store.game.battle.map.imageVersion, before.battle.map.imageVersion + 1);
-    store.game.battle.map.imageVersion = before.battle.map.imageVersion;
+    assert.equal(store.game.battle.storeys[0].map.imageVersion, before.battle.storeys[0].map.imageVersion + 1);
+    sameImageVersions(store.game, before);
     // O log não vai no arquivo (B-54): a mesa carregada começa sem as rolagens da sessão anterior.
     assert.deepEqual(store.game, { ...before, log: [] });
     assert.deepEqual(file.game.log, []);
@@ -784,7 +834,7 @@ describe("proteção do arquivo de sessão", () => {
     const game = fullGame(ana.id, gm.id);
     const { battle } = game;
     // como o app guarda: a chama comum sem cor, a direção só na arandela
-    battle.torches = MAP_TORCH_STYLES.flatMap((style, styleIndex) =>
+    battle.storeys[0].torches = MAP_TORCH_STYLES.flatMap((style, styleIndex) =>
       MAP_TORCH_COLORS.map((color, colorIndex) => ({
         id: `t-${style}-${color}`,
         col: styleIndex + 0.5,
@@ -794,7 +844,7 @@ describe("proteção do arquivo de sessão", () => {
         ...(style === "sconce" && { facing: 180 }),
       })),
     );
-    battle.props = PROP_KINDS.map((kind, index) => ({
+    battle.storeys[0].props = PROP_KINDS.map((kind, index) => ({
       id: `p-${kind}`,
       kind,
       col: index + 0.5,
@@ -805,9 +855,15 @@ describe("proteção do arquivo de sessão", () => {
       above: false,
       blocks: true,
     }));
-    battle.bridges = BRIDGE_KINDS.map((kind, index) => ({ id: `b-${kind}`, from: { x: 1, y: index * 3 + 1 }, to: { x: 6, y: index * 3 + 1 }, width: 2, kind }));
+    battle.storeys[0].bridges = BRIDGE_KINDS.map((kind, index) => ({
+      id: `b-${kind}`,
+      from: { x: 1, y: index * 3 + 1 },
+      to: { x: 6, y: index * 3 + 1 },
+      width: 2,
+      kind,
+    }));
     const shipLooks = SHIP_KINDS.flatMap((kind) => shipSizes(kind).map((size) => ({ kind, size })));
-    battle.ships = shipLooks.map(({ kind, size }, index) => ({
+    battle.storeys[0].ships = shipLooks.map(({ kind, size }, index) => ({
       id: `n-${kind}-${size}`,
       kind,
       size,
@@ -817,7 +873,7 @@ describe("proteção do arquivo de sessão", () => {
       seed: index,
       rigging: true,
     }));
-    battle.houses = HOUSE_MODELS.flatMap((model, modelIndex) =>
+    battle.storeys[0].houses = HOUSE_MODELS.flatMap((model, modelIndex) =>
       HOUSE_COVERS.map((cover, coverIndex) => ({
         id: `h-${model}-${cover}`,
         model,
@@ -830,7 +886,7 @@ describe("proteção do arquivo de sessão", () => {
       })),
     );
     // a escada de mão é sempre de madeira e com uma casa de largura
-    battle.stairs = STAIR_SHAPES.flatMap((shape, shapeIndex) =>
+    battle.storeys[0].stairs = STAIR_SHAPES.flatMap((shape, shapeIndex) =>
       (shape === "ladder" ? (["wood"] as const) : STAIR_MATERIALS).map((material, materialIndex) => ({
         id: `s-${shape}-${material}`,
         shape,
@@ -843,7 +899,7 @@ describe("proteção do arquivo de sessão", () => {
         exit: "up" as const,
       })),
     );
-    battle.walls = WALL_STYLES.map((style, index) => ({
+    battle.storeys[0].walls = WALL_STYLES.map((style, index) => ({
       id: `w-${style}`,
       from: { col: index, row: 20 },
       to: { col: index + 1, row: 20 },
@@ -851,8 +907,10 @@ describe("proteção do arquivo de sessão", () => {
       style,
     }));
     // todos os terrenos num pedaço (inclusive mar e neve) e todos os pisos, um em cada casa
-    battle.terrain = { "0,0": Object.fromEntries(TERRAINS.map((terrain, index) => [terrain, encodeLayer(new Uint8Array(1024).fill(index * 20 + 10))])) };
-    battle.floors = { "0,0": encodeLayer(Uint8Array.from({ length: 1024 }, (_, index) => index % (FLOOR_MATERIALS.length + 1))) };
+    battle.storeys[0].terrain = {
+      "0,0": Object.fromEntries(TERRAINS.map((terrain, index) => [terrain, encodeLayer(new Uint8Array(1024).fill(index * 20 + 10))])),
+    };
+    battle.storeys[0].floors = { "0,0": encodeLayer(Uint8Array.from({ length: 1024 }, (_, index) => index % (FLOOR_MATERIALS.length + 1))) };
     // o mundo tem teste próprio (é pesado para repetir a cada clima)
     game.worlds = [];
     game.sharedWorldId = null;
@@ -860,13 +918,13 @@ describe("proteção do arquivo de sessão", () => {
     for (const kind of Object.keys(WEATHERS) as WeatherId[]) {
       for (const [index, frameStyle] of FRAME_STYLES.entries()) {
         store.game.battle.weather = { ...store.game.battle.weather, kind };
-        const { tableStyle: _previous, ...map } = store.game.battle.map;
+        const { tableStyle: _previous, ...map } = store.game.battle.storeys[0].map;
         const tableStyle = tableStyleSaved(TABLE_STYLES[index % TABLE_STYLES.length]);
-        store.game.battle.map = { ...map, frame: { cols: 30, rows: 20, style: frameStyle }, ...(tableStyle && { tableStyle }) };
+        store.game.battle.storeys[0].map = { ...map, frame: { cols: 30, rows: 20, style: frameStyle }, ...(tableStyle && { tableStyle }) };
         const before = structuredClone(store.game);
         importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
         // a versão da imagem sobe de propósito ao carregar
-        store.game.battle.map.imageVersion = before.battle.map.imageVersion;
+        sameImageVersions(store.game, before);
         assert.deepEqual(store.game, { ...before, log: [] }, `clima ${kind}, moldura ${frameStyle}`);
       }
     }
@@ -904,7 +962,7 @@ describe("proteção do arquivo de sessão", () => {
     const gm2 = store.createPlayer("Mestre", "gm");
     const ana2 = store.createPlayer("ana", "player");
     importSession(store, gm2, file);
-    const e = store.game.battle.effects[0];
+    const e = store.game.battle.storeys[0].effects[0];
     assert.equal(e.ownerId, ana2.id);
     assert.equal(e.revertTo?.ownerId, ana2.id, "quando voltar a ser Graxa, continua da Ana");
   });

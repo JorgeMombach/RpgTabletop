@@ -49,10 +49,11 @@ describe("grid hexagonal: a cena guarda o grid", () => {
     idsOf(await act(g, "effect:add", { name: "Teia", preset: "web", area: AREA }));
     const [goblin] = idsOf(await act(g, "mob:add", { name: "Goblin", hpMax: 7, dexMod: 2 }));
     await act(g, "token:move", { id: goblin, pos: { col: 3, row: 4 } });
-    assert.ok(battle().walls.length > 0 && battle().fog.enabled, "preparação");
+    assert.ok(battle().storeys[0].walls.length > 0 && battle().storeys[0].fog.enabled, "preparação");
 
     assert.ok((await act(g, "battle:grid", { grid: "hexRows" })).ok);
-    const { map, walls, fog, effects, mobs } = battle();
+    const { mobs } = battle();
+    const { map, walls, fog, effects } = battle().storeys[0];
     assert.equal(map.grid, "hexRows");
     assert.deepEqual(walls, []);
     assert.equal(fog.enabled, false);
@@ -75,34 +76,34 @@ describe("grid hexagonal: a cena guarda o grid", () => {
     await backToSquare(g);
     await act(g, "wall:add", { from: { col: 1, row: 1 }, to: { col: 3, row: 1 } });
     assert.ok((await act(g, "battle:grid", { grid: "square", showGrid: true })).ok);
-    assert.equal(battle().walls.length, 1);
+    assert.equal(battle().storeys[0].walls.length, 1);
   });
 
   it("voltar para quadrado apaga o grid do mapa", async () => {
     const g = await gm();
     assert.ok((await act(g, "battle:grid", { grid: "hexCols" })).ok);
-    assert.equal(battle().map.grid, "hexCols");
+    assert.equal(battle().storeys[0].map.grid, "hexCols");
     await backToSquare(g);
-    assert.equal("grid" in battle().map, false);
+    assert.equal("grid" in battle().storeys[0].map, false);
   });
 
   it("grid inválido é recusado", async () => {
     const g = await gm();
-    const before = structuredClone(battle().map);
+    const before = structuredClone(battle().storeys[0].map);
     const res = await act(g, "battle:grid", { grid: "triangulo" as never, cellPx: 80 });
     assert.equal(res.ok, false);
     assert.match(res.ok ? "" : res.error, /Grid desconhecido/);
-    assert.deepEqual(battle().map, before, "nada muda");
+    assert.deepEqual(battle().storeys[0].map, before, "nada muda");
   });
 
   it("deslocamento no hex normaliza pelo período", async () => {
     const g = await gm();
     assert.ok((await act(g, "battle:grid", { grid: "hexRows", cellPx: 100, offsetX: 130, offsetY: 200 })).ok);
-    assert.equal(battle().map.offsetX, 30);
-    assert.equal(battle().map.offsetY, 26.79, "o padrão do hex de pontas para cima repete a cada √3 casas na vertical");
+    assert.equal(battle().storeys[0].map.offsetX, 30);
+    assert.equal(battle().storeys[0].map.offsetY, 26.79, "o padrão do hex de pontas para cima repete a cada √3 casas na vertical");
     assert.ok((await act(g, "battle:grid", { grid: "hexCols", offsetX: 200, offsetY: 130 })).ok);
-    assert.equal(battle().map.offsetX, 26.79);
-    assert.equal(battle().map.offsetY, 30);
+    assert.equal(battle().storeys[0].map.offsetX, 26.79);
+    assert.equal(battle().storeys[0].map.offsetY, 30);
     await backToSquare(g);
   });
 
@@ -110,7 +111,7 @@ describe("grid hexagonal: a cena guarda o grid", () => {
     const g = await gm();
     assert.ok((await act(g, "battle:grid", { grid: "hexRows" })).ok);
     assert.ok((await act(g, "map:importUvtt", { image: PNG, cellPx: 70 })).ok);
-    assert.equal("grid" in battle().map, false);
+    assert.equal("grid" in battle().storeys[0].map, false);
   });
 
   it("o grid vai e volta no arquivo de sessão; arquivo antigo abre quadrado", async () => {
@@ -119,14 +120,14 @@ describe("grid hexagonal: a cena guarda o grid", () => {
     const exported = await g.timeout(2000).emitWithAck("session:export");
     assert.ok(exported.ok, exported.ok ? "" : exported.error);
     const file = exported.file;
-    assert.equal(file.game.battle.map.grid, "hexCols");
+    assert.equal(file.game.battle.storeys[0].map.grid, "hexCols");
     await backToSquare(g);
     assert.ok((await g.timeout(2000).emitWithAck("session:import", file)).ok);
-    assert.equal(battle().map.grid, "hexCols");
-    const { grid: _removed, ...oldMap } = file.game.battle.map;
-    const oldFile = { ...file, game: { ...file.game, battle: { ...file.game.battle, map: oldMap } } };
+    assert.equal(battle().storeys[0].map.grid, "hexCols");
+    const { grid: _removed, ...oldMap } = file.game.battle.storeys[0].map;
+    const oldFile = { ...file, game: { ...file.game, battle: { ...file.game.battle, storeys: [{ ...file.game.battle.storeys[0], map: oldMap }] } } };
     assert.ok((await g.timeout(2000).emitWithAck("session:import", oldFile)).ok);
-    assert.equal("grid" in battle().map, false);
+    assert.equal("grid" in battle().storeys[0].map, false);
   });
 
   it("quem entra recebe o grid", async () => {
@@ -254,7 +255,7 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     }
     await act(g, "fog:set", { enabled: true });
     assert.ok((await act(g, "fog:room", { cell: center, reveal: true })).ok);
-    const { fog } = battle();
+    const { fog } = battle().storeys[0];
     for (const cell of room) assert.ok(isRevealed(fog, cell.col, cell.row), `revelou ${keyOf(cell)}`);
     for (const neighbor of hex.neighbors({ col: 7, row: 5 }))
       if (!inside.has(keyOf(neighbor))) assert.equal(isRevealed(fog, neighbor.col, neighbor.row), false);
@@ -308,8 +309,8 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     const host = hostInfo(0, "chave", ["http://mesa.test"]);
     const missing: string[] = [];
     for (const cell of crossed.values()) {
-      battle().fog.revealed = {};
-      paintFog(battle().fog, { col: cell.col, row: cell.row, w: 1, h: 1 }, true);
+      battle().storeys[0].fog.revealed = {};
+      paintFog(battle().storeys[0].fog, { col: cell.col, row: cell.row, w: 1, h: 1 }, true);
       if (viewFor(ctx.server.store, anaPlayer, host).battle.walls.length === 0) missing.push(keyOf(cell));
     }
     assert.deepEqual(missing, [], "a parede aparece com qualquer hex dela à vista");
@@ -330,12 +331,12 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     const [guarda] = idsOf(await act(g, "npc:add", { name: "Guarda", hpMax: 11, dexMod: 1 }));
     await act(g, "token:move", { id: guarda, pos: { col: 4, row: 2 } });
     await act(g, "token:move", { id: ogro, pos: { col: 2, row: 6 } });
-    assert.deepEqual(battle().fog.foundNpcs, [guarda], "NPC visto entra nos encontrados");
+    assert.deepEqual(battle().storeys[0].fog.foundNpcs, [guarda], "NPC visto entra nos encontrados");
     // Uma parede entre eles: o ogro some da vista e deixa a marca.
     const y = (hex.center({ col: 0, row: 4 }).y + hex.center({ col: 0, row: 5 }).y) / 2;
     await act(g, "wall:add", { from: { col: -4, row: Math.round(y * 100) / 100 }, to: { col: 10, row: Math.round(y * 100) / 100 } });
     assert.deepEqual(
-      battle().fog.lastSeen.map((mark) => mark.id),
+      battle().storeys[0].fog.lastSeen.map((mark) => mark.id),
       [ogro],
     );
     // Cobrir só o hex que completaria o 2×2 do quadrado não mexe na marca: ele não é da forma do Grande no hex.
@@ -344,13 +345,13 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
       false,
     );
     await act(g, "fog:paint", { reveal: false, rects: [{ col: 3, row: 7, w: 1, h: 1 }] });
-    assert.equal(battle().fog.lastSeen.length, 1, "a marca continua");
+    assert.equal(battle().storeys[0].fog.lastSeen.length, 1, "a marca continua");
     // Cobrir um hex da forma, sim.
     await act(g, "fog:paint", { reveal: false, rects: [{ col: 3, row: 6, w: 1, h: 1 }] });
-    assert.equal(battle().fog.lastSeen.length, 0, "a marca some");
+    assert.equal(battle().storeys[0].fog.lastSeen.length, 0, "a marca some");
     await act(g, "wall:clear", {});
     await act(g, "token:move", { id: ogro, pos: { col: 30, row: 30 } });
-    assert.equal(battle().fog.lastSeen.length, 0);
+    assert.equal(battle().storeys[0].fog.lastSeen.length, 0);
     ana.disconnect();
     await act(g, "fog:set", { enabled: false });
     await act(g, "fog:vision", { enabled: false });
@@ -364,9 +365,9 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     const [clerigo] = idsOf(await act(g, "mob:add", { name: "Clérigo", hpMax: 20, dexMod: 0 }));
     await act(g, "token:move", { id: clerigo, pos: { col: 2, row: 2 } });
     const [aura] = idsOf(await act(g, "effect:add", { name: "Espíritos", preset: "custom", area: AREA, casterId: clerigo, follow: true }));
-    assert.equal(battle().effects.find((effect) => effect.id === aura)?.followId, clerigo, "preparação");
+    assert.equal(battle().storeys[0].effects.find((effect) => effect.id === aura)?.followId, clerigo, "preparação");
     assert.ok((await act(g, "battle:grid", { grid: "hexCols" })).ok);
-    const kept = battle().effects.find((effect) => effect.id === aura);
+    const kept = battle().storeys[0].effects.find((effect) => effect.id === aura);
     assert.ok(kept, "a área fica");
     assert.equal(kept.followId, undefined, "mas não anda mais com o token");
     assert.ok((await act(g, "effect:follow", { id: aura, follow: true })).ok, "no hex, dá para prender de novo");
@@ -402,7 +403,7 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     const center = hex.center({ col: 2, row: 2 });
     const origin = { col: Math.round(center.x * 100) / 100, row: Math.round(center.y * 100) / 100 };
     const [teia] = idsOf(await act(g, "effect:add", { name: "Teia", preset: "web", area: { ...AREA, kind: "sphere", origin } }));
-    assert.deepEqual(battle().effects.find((effect) => effect.id === teia)?.area.origin, origin);
+    assert.deepEqual(battle().storeys[0].effects.find((effect) => effect.id === teia)?.area.origin, origin);
     assert.ok((await act(g, "effect:paint", { preset: "fire", cells: [1, 1, 2, 1] })).ok);
     assert.ok((await act(g, "prop:addMany", { items: [{ kind: "tree", col: 1.37, row: 2.61 }] })).ok);
     await backToSquare(g);
@@ -419,7 +420,7 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
       await act(g, "effect:add", { name: "Aura", preset: "custom", area: { ...AREA, kind: "sphere", origin }, casterId: ogro, follow: true }),
     );
     assert.ok((await act(g, "token:move", { id: ogro, pos: { col: 3, row: 5 } })).ok);
-    const moved = battle().effects.find((effect) => effect.id === aura)!.area.origin;
+    const moved = battle().storeys[0].effects.find((effect) => effect.id === aura)!.area.origin;
     const goal = middle({ col: 3, row: 5 });
     assert.ok(
       Math.abs(moved.col - goal.x) <= 0.011 && Math.abs(moved.row - goal.y) <= 0.011,
@@ -434,7 +435,7 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     const g = await hexScene();
     const [teia] = idsOf(await act(g, "effect:add", { name: "Teia", preset: "web", area: { ...AREA, kind: "sphere", origin: { col: 2.5, row: 2.31 } } }));
     await backToSquare(g);
-    assert.deepEqual(battle().effects.find((effect) => effect.id === teia)?.area.origin, { col: 2.5, row: 2.5 }, "encaixa na meia casa mais perto");
+    assert.deepEqual(battle().storeys[0].effects.find((effect) => effect.id === teia)?.area.origin, { col: 2.5, row: 2.5 }, "encaixa na meia casa mais perto");
     const exported = await g.timeout(2000).emitWithAck("session:export");
     assert.ok(exported.ok, exported.ok ? "" : exported.error);
     const imported = await g.timeout(2000).emitWithAck("session:import", exported.file);
@@ -452,7 +453,7 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     );
     // Sempre para baixo: o arredondamento a cada passo não pode se acumular.
     for (let row = 3; row <= 42; row++) assert.ok((await act(g, "token:move", { id: ogro, pos: { col: 3, row } })).ok);
-    const moved = battle().effects.find((effect) => effect.id === aura)!.area.origin;
+    const moved = battle().storeys[0].effects.find((effect) => effect.id === aura)!.area.origin;
     const goal = hex.shapeCenter({ col: 3, row: 42 }, "large");
     assert.ok(
       Math.abs(moved.col - goal.x) <= 0.011 && Math.abs(moved.row - goal.y) <= 0.011,
@@ -469,7 +470,7 @@ describe("grid hexagonal: o servidor confere a ocupação pela geometria", () =>
     assert.ok(exported.ok, exported.ok ? "" : exported.error);
     const imported = await g.timeout(2000).emitWithAck("session:import", exported.file);
     assert.ok(imported.ok, imported.ok ? "" : imported.error);
-    assert.deepEqual(battle().effects.find((effect) => effect.id === teia)?.area.origin, origin);
+    assert.deepEqual(battle().storeys[0].effects.find((effect) => effect.id === teia)?.area.origin, origin);
     await backToSquare(g);
   });
 });

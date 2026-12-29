@@ -9,6 +9,7 @@ import {
   translatedCell,
   type Combatant,
   type GridPos,
+  type Storey,
 } from "@rpg/shared";
 import { allCombatants, byId } from "../combat";
 import type { ServerPlayer, Store } from "../store";
@@ -16,12 +17,15 @@ import { fail } from "../validate";
 import { changeHpTogether, editable, hpDeltaOf, removeManyForUndo, requireGm, restoreManyRemoved, turnHolderLast, undoHpTogether } from "./combatants";
 import { conditionNameOf, conditionRoundsOf, putCondition, removeConditions, requireConditionRoom, sameConditionName } from "./conditions";
 import { moveFollowers } from "./effects";
+import { changeStorey } from "./storeyMoves";
+import { findStorey } from "./storeys";
 import { noteZoneEntries, type ZoneWalk } from "../zones";
 import { warnOnEnter } from "./hazards";
 import { hiddenOf, requireHideable, setHidden } from "./initiative";
 import { addWalked, gridPosOf, occupantsSeenBy, requireNotPaused } from "./map";
 import { requireTurnFor } from "./rules";
 import type { HandlerMap } from "./types";
+import { onStorey, putAt, requireHere, storeyOf, takeOff } from "../storey";
 
 /**
  * Ações em lote (B-86, docs/design/selecao-multipla.md): uma ação recebe a lista, confere todos e só então aplica
@@ -51,10 +55,9 @@ interface SpotSeeker {
 
 /**
  * Um lugar para cada um, na ordem da lista: primeiro quem cabe no próprio; depois o resto (ocupado, fora da moldura ou
- * fora do mapa) na casa livre mais perto dele. `others` são os que ocupam casa.
+ * fora do mapa) na casa livre mais perto dele. `others` são os que ocupam casa no andar.
  */
-export function settleSpots(store: Store, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
-  const { map } = store.game.battle;
+export function settleSpots({ map }: Storey, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
   const geometry = geometryOf(map.grid);
   const limit = LIMITS.gridCoord;
   const bounds = map.frame
@@ -104,10 +107,17 @@ export function settleSpots(store: Store, others: Combatant[], seekers: SpotSeek
  * Onde cada um do grupo fica quando o líder vai para `destination`. Só ocupa casa quem está fora do grupo e conta para
  * quem pediu.
  */
-function formationSpots(store: Store, player: ServerPlayer, members: Combatant[], leader: Combatant, destination: GridPos): Map<Combatant, GridPos> {
-  const { grid } = store.game.battle.map;
+function formationSpots(
+  store: Store,
+  player: ServerPlayer,
+  storey: Storey,
+  members: Combatant[],
+  leader: Combatant,
+  destination: GridPos,
+): Map<Combatant, GridPos> {
+  const { grid } = storey.map;
   const inGroup = new Set(members.map((member) => member.id));
-  const counts = occupantsSeenBy(store, player);
+  const counts = occupantsSeenBy(store, player, storey);
   const seekerOf = (member: Combatant): SpotSeeker => {
     if (member === leader) return { member, pos: destination, placed: true };
     if (member.pos && leader.pos) return { member, pos: translatedCell(member.pos, leader.pos, destination, grid), placed: true };
@@ -118,8 +128,8 @@ function formationSpots(store: Store, player: ServerPlayer, members: Combatant[]
   // Quem estava fora do mapa escolhe por último, para não tomar o lugar de quem já tinha um na formação.
   const queue = [leader, ...others.filter((member) => member.pos), ...others.filter((member) => !member.pos)];
   return settleSpots(
-    store,
-    allCombatants(store).filter((other) => !inGroup.has(other.id) && counts(other)),
+    storey,
+    onStorey(storey, allCombatants(store)).filter((other) => !inGroup.has(other.id) && counts(other)),
     queue.map(seekerOf),
   );
 }
@@ -129,15 +139,20 @@ function formationSpots(store: Store, player: ServerPlayer, members: Combatant[]
  * `direct` (Ctrl ao soltar): como o `token:move` sem caminho, não soma nem atravessa nada. `carried`: levados pelo
  * cartão de uma zona (B-93), não entram em outra.
  */
-export function walkGroup(store: Store, spots: Map<Combatant, GridPos>, { direct, carried: carriedByGm = false }: { direct: boolean; carried?: boolean }) {
-  const { map, effects } = store.game.battle;
+export function walkGroup(
+  store: Store,
+  storey: Storey,
+  spots: Map<Combatant, GridPos>,
+  { direct, carried: carriedByGm = false }: { direct: boolean; carried?: boolean },
+) {
+  const { map, effects } = storey;
   const movingIds = new Set([...spots.keys()].map((member) => member.id));
   const carried = new Map(effects.flatMap((effect) => (effect.followId && movingIds.has(effect.followId) ? [[effect.id, effect.area] as const] : [])));
   const walks = [...spots].map(([member, to]) => ({ member, from: member.pos, to }));
   // Todos andam antes dos avisos: a área que vai junto de um tem que estar no lugar novo para os outros.
   for (const { member, from, to } of walks) {
     moveFollowers(store, member, from, to);
-    member.pos = to;
+    putAt(storey, member, to);
   }
   const zoneWalks: ZoneWalk[] = [];
   for (const { member, from, to } of walks) {
@@ -160,10 +175,22 @@ export const groupHandlers: HandlerMap = {
     if (payload.direct !== undefined && typeof payload.direct !== "boolean") fail("Valor inválido.");
     const destination = gridPosOf(payload.pos);
     if (!destination) {
-      for (const member of members) member.pos = null;
+      for (const member of members) takeOff(member);
       return;
     }
-    walkGroup(store, formationSpots(store, player, members, leader, destination), { direct: payload.direct === true });
+    const storey = storeyOf(store, player);
+    requireHere(storey, members);
+    walkGroup(store, storey, formationSpots(store, player, storey, members, leader, destination), { direct: payload.direct === true });
+  },
+
+  "group:storey": (store, player, payload) => {
+    requireGm(player);
+    const members = targetsOf(store, player, payload?.ids);
+    const storey = findStorey(store, payload.storeyId);
+    const leaving = members.filter((member) => member.storeyId !== storey.id);
+    if (leaving.length === 0) fail("O grupo já está nesse andar.");
+    const seekers = leaving.map((member) => ({ member, pos: member.pos ?? fail("{name} está fora do mapa.", { name: member.name }), placed: true }));
+    changeStorey(store, storey, settleSpots(storey, onStorey(storey, allCombatants(store)), seekers));
   },
 
   "group:hp": (store, player, payload) => {

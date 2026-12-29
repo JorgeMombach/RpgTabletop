@@ -557,6 +557,38 @@ body {
   opacity: 0;
 }
 
+/* O andar que o telão mostra (B-88). */
+.big-screen-storey {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 26vw;
+  color: var(--mantine-color-bronze-4);
+  background: rgb(31 27 37 / 0.94) !important;
+}
+
+.big-screen-storey-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #0b0a0e;
+  pointer-events: none;
+  animation: storey-veil 900ms ease-in both;
+}
+
+@keyframes storey-veil {
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .big-screen-offline {
   position: absolute;
   left: 20px;
@@ -1087,6 +1119,27 @@ abbr.abbr {
   pointer-events: auto;
 }
 
+/* Avisos do jogador embaixo no mapa: a escada (B-88) e a escuridão empilham, uma não cobre a outra; ficam acima dos avisos do rodapé, que cobriam o botão. */
+.map-foot {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(460px, calc(100% - 32px));
+  pointer-events: none;
+}
+
+.map-foot > .map-hint {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+
 /* Lembrete de escuridão: tem botão de fechar, então recebe cliques. */
 .map-hint.dark-reminder {
   pointer-events: auto;
@@ -1120,7 +1173,7 @@ abbr.abbr {
   right: 12px;
   z-index: 6;
   width: 280px;
-  max-height: calc(100% - 76px - var(--track-h, 0px));
+  max-height: calc(100% - 76px - var(--track-h, 0px) - var(--storeys-h, 0px) - var(--storeys-lift, 0px));
   overflow-y: auto;
 }
 
@@ -1133,6 +1186,8 @@ abbr.abbr {
 .marker-card.zone-card.at-left:not(.compact) {
   right: auto;
   left: 12px;
+  /* deste lado não há seletor de andares */
+  max-height: calc(100% - 76px - var(--track-h, 0px));
   /* no mapa estreito encosta no aviso de quem entrou, que esconderia o botão de fechar */
   z-index: 8;
 }
@@ -1165,6 +1220,7 @@ abbr.abbr {
 .battle-map .zone-alerts.at-right:not(.compact) {
   right: 12px;
   left: auto;
+  max-height: calc(100% - 76px - var(--track-h, 0px) - var(--storeys-h, 0px) - var(--storeys-lift, 0px));
 }
 
 .zone-alerts.compact {
@@ -1211,6 +1267,7 @@ abbr.abbr {
 
 /* Ver como jogador (Passo 11): a faixa fica no lugar da barra, com a borda na cor dos aliados. */
 .view-as-banner {
+  width: max-content;
   border: 1px solid var(--mantine-color-player-7);
 }
 
@@ -1277,6 +1334,122 @@ abbr.abbr {
 
 .sky-clock.low .sky-dial {
   transform-origin: bottom right;
+}
+
+/* ---------- Andares (B-88): a lista do mestre no canto de baixo ---------- */
+
+.storey-picker {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  max-width: calc(100% - 24px);
+}
+
+/* O relógio que desceu fica no canto; os andares, por cima dele. */
+.battle-map:has(.sky-clock.low):has(.storey-picker) {
+  --storeys-lift: 60px;
+}
+
+.battle-map:has(.sky-clock.low) .storey-picker {
+  bottom: 72px;
+}
+
+/* Jogador com aliados em dois andares: menor, e os avisos de baixo sobem para não ficar embaixo dela. */
+.storey-switch .storeys {
+  width: 184px;
+}
+
+.storey-switch[data-compact] .storey-row {
+  height: 44px;
+}
+
+.battle-map:has(.storey-switch) .map-hint:not(.top),
+.battle-map:has(.storey-switch) .map-foot {
+  bottom: max(76px, calc(var(--storeys-h, 0px) + var(--storeys-lift, 0px) + 12px));
+}
+
+/* Lista do mestre aberta: o cartão do mapa vazio fica entre a barra do *Construir* e ela, que o cobria. */
+body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)) .map-hint:not(.top) {
+  left: max(calc(50% - 84px), min(50%, calc(100% - 470px)));
+  max-width: min(460px, calc(100% - 312px));
+}
+
+.storeys {
+  width: 224px;
+  max-width: 100%;
+  background: rgb(31 27 37 / 0.94) !important;
+  border-color: var(--mantine-color-dark-4) !important;
+}
+
+.storey-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.storey-row {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding-right: 3px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.storey-row:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.storey-row[data-seen] {
+  background: rgb(216 180 122 / 0.16);
+  box-shadow: inset 3px 0 0 var(--mantine-color-bronze-4);
+}
+
+.storey-go {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 10px;
+}
+
+.storey-mark {
+  display: flex;
+  flex: none;
+  color: var(--mantine-color-dark-2);
+}
+
+.storey-mark.acting {
+  color: var(--mantine-color-bronze-4);
+}
+
+.storey-faces {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.storey-faces > span {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--mantine-color-dark-6);
+  border-radius: 50%;
+  color: #14121a;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.storey-faces > span + span {
+  margin-left: -6px;
+}
+
+.storey-faces > .more {
+  background: var(--mantine-color-dark-4);
+  color: var(--mantine-color-dark-0);
 }
 
 .sky-medal {
@@ -2405,6 +2578,12 @@ button[data-disabled] > .ability-cell {
   line-height: 0;
 }
 
+/* Em outro andar (B-88): do lado oposto ao de quem adiou. */
+.init-chip-mark.away {
+  left: auto;
+  right: -3px;
+}
+
 .init-chip-hp {
   display: block;
   width: 80%;
@@ -3378,7 +3557,8 @@ button[data-disabled] > .ability-cell {
 
 /* Aviso da primeira vez: no canto de baixo à esquerda do mapa. */
 /* O aviso da primeira vez fica embaixo do mapa: a mensagem de como começar sobe para não ficar atrás dele (B-84). */
-.map-area:has(.tour-offer) .map-hint:not(.top) {
+.map-area:has(.tour-offer) .map-hint:not(.top),
+.map-area:has(.tour-offer) .map-foot {
   bottom: 180px;
 }
 
@@ -3820,4 +4000,20 @@ button[data-disabled] > .ability-cell {
   body:has(.mobile-shell) .mantine-Notifications-root[data-position^="bottom"] {
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
+}
+
+/* Os avisos do rodapé saem de cima da lista de andares (usePickerHeight.ts). */
+body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-center"] {
+  margin-left: calc(-1 * var(--toast-shift, 0px));
+}
+
+/* Painel da escada (B-88): para que andar ela leva, separado do desenho. */
+.stair-destination {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mantine-color-dark-4);
+}
+
+.stair-has-back svg {
+  vertical-align: -2px;
 }

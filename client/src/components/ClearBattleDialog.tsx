@@ -2,13 +2,14 @@ import { Button, Checkbox, Group, List, Modal, SimpleGrid, Stack, Text } from "@
 import { useState } from "react";
 import { act } from "../actions";
 import { toast } from "../notify";
-import { select, setTool } from "../store";
+import { select, setTool, useApp } from "../store";
 import { useT } from "../i18n";
 import { SceneLossItems } from "./SceneLosses";
 
 /** Confirmação do "Limpar campo de batalha" (SPEC F7). */
 export function ClearBattleDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
+  const otherStoreys = useApp(({ state }) => (state?.storeys?.list.length ?? 1) - 1);
   const [keepTemplates, setKeepTemplates] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -33,6 +34,7 @@ export function ClearBattleDialog({ open, onClose }: { open: boolean; onClose: (
             </Text>
             <List size="sm" spacing={2}>
               <SceneLossItems />
+              {otherStoreys > 0 && <List.Item>{otherStoreys === 1 ? t("clear.otherStorey") : t("clear.otherStoreys", { n: otherStoreys })}</List.Item>}
               <List.Item>{t("clear.summons")}</List.Item>
               <List.Item>{t("clear.initiative")}</List.Item>
             </List>

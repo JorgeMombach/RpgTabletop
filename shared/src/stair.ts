@@ -1,6 +1,8 @@
 import type { BridgeWidth } from "./bridge";
 import { LIMITS } from "./events";
+import { geometryOf } from "./gridGeometry";
 import type { LightPoint } from "./light";
+import type { GridKind, GridPos, Size } from "./types";
 
 /**
  * Escadas (docs/design/escadas.md): peças do mapa em casas, só visuais (ADR-06). Três formatos:
@@ -29,7 +31,27 @@ export interface Stair {
   width: BridgeWidth;
   material: StairMaterial;
   exit: StairExit;
+  /** Para que andar ela leva (B-88). Só o mestre recebe; sem isto, é só desenho. */
+  link?: StairLink;
 }
+
+/** O destino de uma escada: o andar e a casa de chegada. `open`: os jogadores podem usar. */
+export interface StairLink {
+  storeyId: string;
+  pos: GridPos;
+  open?: true;
+}
+
+/** O que a tela mostra no botão da escada: o nome do andar e se é subindo. */
+export interface StairWay {
+  name: string;
+  up: boolean;
+  /** Só para o mestre: já há, lá, uma escada que volta para esta. */
+  back?: true;
+}
+
+/** A escada como cada pessoa recebe: `way` só quando ela pode usar a escada. */
+export type StairView = Stair & { way?: StairWay };
 
 /** Trecho do caminho: reto ou arco (ângulo inicial e giro com sinal, em radianos); `start` = u (casas) onde começa. */
 export type StairPrim =
@@ -338,6 +360,24 @@ export function stairAt(stairs: Stair[], point: LightPoint): Stair | null {
   drawOrder.sort((first, second) => second.rank - first.rank);
   for (const { stair } of drawOrder) if (stairContains(stair, point)) return stair;
   return null;
+}
+
+/** Onde se procura a escada dentro de uma casa: o meio e os quatro lados (a de mão é estreita e pode ficar na beira). */
+const CELL_PROBES = [
+  [0, 0],
+  [-0.3, -0.3],
+  [0.3, -0.3],
+  [-0.3, 0.3],
+  [0.3, 0.3],
+] as const;
+
+/** O token está na escada: ela passa por alguma das casas dele. */
+export function isOnStair(stair: Stair, pos: GridPos, size: Size | undefined, grid: GridKind | undefined): boolean {
+  const geometry = geometryOf(grid);
+  return geometry.footprint(pos, size).some((cell) => {
+    const { x, y } = geometry.center(cell);
+    return CELL_PROBES.some(([right, down]) => stairContains(stair, { x: x + right, y: y + down }));
+  });
 }
 
 /**

@@ -1,3 +1,4 @@
+import { isPlaced } from "../combatants";
 import { Group, Portal, Text } from "@mantine/core";
 import {
   IconBolt,
@@ -28,6 +29,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { setTool, useApp } from "../store";
+import { gatherParty } from "./gatherParty";
 import { openChest } from "./MapChests";
 import { PROP_LABEL } from "./props/propLabels";
 import { placeTorch } from "./MapTorches";
@@ -101,8 +103,8 @@ export function MapMenu({
           </MenuItem>
           {gm && (
             <>
-              {state.allies.some((ally) => ally.pos) && (
-                <MenuItem icon={<IconUsersGroup size={16} />} onClick={run(() => act("allies:gather", { at: thing.cell }))}>
+              {state.allies.some(isPlaced) && (
+                <MenuItem icon={<IconUsersGroup size={16} />} onClick={run(() => gatherParty(thing.cell))}>
                   {t("mapMenu.gather")}
                 </MenuItem>
               )}

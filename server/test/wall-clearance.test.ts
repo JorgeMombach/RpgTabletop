@@ -46,7 +46,7 @@ describe("nada em cima de parede", () => {
     const [id] = idsOf(await act(gm, "maptorch:add", { col: 2, row: 1, style: "stick" }));
     refused(await act(gm, "maptorch:move", { id, col: 2, row: 0.05 }));
     assert.deepEqual(
-      game().battle.torches.map((torch) => [torch.col, torch.row]),
+      game().battle.storeys[0].torches.map((torch) => [torch.col, torch.row]),
       [[2, 1]],
       "a recusa não mexe na tocha",
     );
@@ -79,7 +79,7 @@ describe("nada em cima de parede", () => {
         ],
       }),
     );
-    assert.equal(game().battle.props.length, 1, "nada do lote recusado entrou");
+    assert.equal(game().battle.storeys[0].props.length, 1, "nada do lote recusado entrou");
   });
 
   it("objeto antigo em cima de parede pode girar sem mover", async () => {

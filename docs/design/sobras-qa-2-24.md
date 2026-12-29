@@ -1,6 +1,6 @@
 # Sobras do QA da 2.24 (B-98)
 
-**Situação (2026-12-28):** aprovada pelo dono, com as três recomendações das *Decisões*. **Fases 1 a 3 feitas**, na 2.25.0; falta a 4. Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
+**Situação (2026-12-28):** aprovada pelo dono, com as três recomendações das *Decisões*. **Fases 1 a 3 feitas**, na 2.25.0, e a **4**, na 2.26.0 (2026-12-29). Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
 
 ## Objetivo
 
@@ -67,7 +67,7 @@ Testes: metade → desfazer → inteiro dá a vida certa; o mesmo no grupo; vida
 - O que o servidor lembra não vai no arquivo de sessão, como o desfazer de hoje. Com o servidor reaberto, o selo de uma rolagem antiga recusa, menos o *Nada*.
 - O contrato do arquivo de sessão não mudou: a linha reaberta é igual à que nunca foi aplicada.
 
-## Fase 4: o que a mesa vê (M)
+## Fase 4: o que a mesa vê (M) · feita
 
 Depende das decisões 1 a 3, abaixo.
 
@@ -76,6 +76,15 @@ Depende das decisões 1 a 3, abaixo.
 3. **Número da iniciativa dos inimigos.** Conforme a decisão 1.
 
 Testes: o que cada papel recebe, procurado em tudo o que chega ao jogador e ao telão; as contas da câmera, que são puras. Em tela: mestre, jogador, celular e telão. Desempenho do telão com a área se mexendo.
+
+O que apareceu no caminho:
+
+- **O grupo de mobs se reconhecia pelo número.** Sem ele, *Goblin 1–6* viraria seis linhas. O servidor manda um sinal de quem age junto (`initHidden`), que é o id do primeiro que o jogador recebe: o de alguém na névoa entregaria que há mais gente.
+- **Atrasar a vez contava o número.** Quem espera um inimigo empatava com ele; com a opção ligada, o aliado fica com o próprio número e só muda de lugar.
+- **A ordem ainda dá uma faixa:** quem está entre um 18 e um 12 tem algo entre eles. É o preço de deixar a ordem à vista, como decidido.
+- **"Inimigos" do telão são os de quem está na vez:** na vez de um mob, entram os personagens por perto.
+- **A faixa da iniciativa cobria o alto do quadro**, às vezes com quem está na vez embaixo. O quadro agora começa abaixo dela.
+- **Desempenho:** telão a 1280 × 720, com a área se mexendo 30 vezes por segundo: 60 fps, p95 de 16,9 ms, igual a parada. A conta do quadro leva 0,17 ms com 200 mobs. Mesa leve, no computador do dono.
 
 ## Decisões do dono
 

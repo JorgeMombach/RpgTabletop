@@ -323,7 +323,7 @@ describe("piso: servidor", () => {
     await act(g, "floor:clear", {});
     await act(g, "floor:paint", brush("plank", 4, 4));
     await act(g, "floor:paint", brush("sett", 20, 4));
-    const { floors } = battle();
+    const { floors } = battle().storeys[0];
     const plank = floors?.["0,0"];
     assert.ok(plank && floors["2,0"]);
     for (const only of ["rua", 1, null]) {
@@ -332,11 +332,11 @@ describe("piso: servidor", () => {
       assert.equal((await act(g, "floor:clear", { only: only as never })).ok, false);
     }
     await act(g, "floor:paint", { ...brush("erase", 4, 4), only: "street" });
-    assert.deepEqual(battle().floors?.["0,0"], plank);
+    assert.deepEqual(battle().storeys[0].floors?.["0,0"], plank);
     assert.ok((await act(g, "floor:clear", { only: "street" })).ok);
-    assert.deepEqual(battle().floors, { "0,0": plank });
+    assert.deepEqual(battle().storeys[0].floors, { "0,0": plank });
     assert.ok((await act(g, "floor:clear", { only: "indoor" })).ok);
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
   });
 
   it("só o mestre pinta piso; entrada quebrada é recusada inteira", async () => {
@@ -349,7 +349,7 @@ describe("piso: servidor", () => {
     assert.equal(refused.ok, false);
     if (!refused.ok) assert.match(refused.error, /permissão/i);
     assert.ok((await act(g, "floor:paint", brush("plank", 4, 4))).ok);
-    const before = structuredClone(battle().floors);
+    const before = structuredClone(battle().storeys[0].floors);
     const bad: unknown[] = [
       {
         material: "lava",
@@ -381,7 +381,7 @@ describe("piso: servidor", () => {
       const res = await g.timeout(2000).emitWithAck("floor:paint", payload);
       assert.equal(res.ok, false, JSON.stringify(payload).slice(0, 60));
     }
-    assert.deepEqual(battle().floors, before);
+    assert.deepEqual(battle().storeys[0].floors, before);
     ana.disconnect();
   });
 
@@ -426,7 +426,7 @@ describe("piso: servidor", () => {
       );
     }
     assert.ok((await act(g, "floor:paint", room("tile", 2, 1.5))).ok);
-    assert.equal(floorAt(battle().floors ?? {}, 8, 6).material, "tile");
+    assert.equal(floorAt(battle().storeys[0].floors ?? {}, 8, 6).material, "tile");
   });
 
   it("sobre a água: tábuas (píer) e laje (cais) pintam; ladrilho, mosaico, tapete e calçamento pulam a água (B-25)", async () => {
@@ -443,7 +443,7 @@ describe("piso: servidor", () => {
     for (const material of ["plank", "plankWide", "flagstone", "tile", "mosaic", "carpet", "sett", "cobble"] as const) {
       await act(g, "floor:clear", {});
       assert.ok((await act(g, "floor:paint", rect(material, 6, 0, 16, 4))).ok, material);
-      const floors = battle().floors ?? {};
+      const floors = battle().storeys[0].floors ?? {};
       assert.equal(floorAt(floors, land.i, land.j).material, material, `${material} em terra`);
       const overWater = material === "plank" || material === "plankWide" || material === "flagstone";
       assert.equal(floorAt(floors, lake.i, lake.j).material, overWater ? material : null, `${material} sobre a água`);
@@ -451,12 +451,12 @@ describe("piso: servidor", () => {
     // pincelada só sobre a água, de tapete: aceita, sem mudar nada
     await act(g, "floor:clear", {});
     assert.ok((await act(g, "floor:paint", brush("carpet", 12, 2))).ok);
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
     // arquivo antigo (desfazer, sessão) com tapete sobre a água: fica como está
     const old: FloorChunks = {};
     paintFloor(old, rect("carpet", 10, 0, 14, 4), [], "stone");
     assert.ok((await act(g, "floor:restore", { chunks: old })).ok);
-    assert.equal(floorAt(battle().floors ?? {}, lake.i, lake.j).material, "carpet");
+    assert.equal(floorAt(battle().storeys[0].floors ?? {}, lake.i, lake.j).material, "carpet");
     await act(g, "terrain:clear", {});
   });
 
@@ -464,7 +464,7 @@ describe("piso: servidor", () => {
     const g = await gm();
     await act(g, "floor:clear", {});
     assert.ok((await act(g, "floor:paint", rect("flagstone", 0, 0, 20, 20))).ok);
-    const keys = Object.keys(battle().floors ?? {});
+    const keys = Object.keys(battle().storeys[0].floors ?? {});
     assert.ok(keys.length >= 9, `pedaços: ${keys.length}`);
     assert.ok(
       (
@@ -473,7 +473,7 @@ describe("piso: servidor", () => {
         })
       ).ok,
     );
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
     assert.equal((await act(g, "floor:restore", { chunks: { "0,0": "não é base64" } })).ok, false);
   });
 
@@ -502,9 +502,9 @@ describe("piso: servidor", () => {
   it("trocar o grid apaga o piso", async () => {
     const g = await gm();
     await act(g, "floor:paint", brush("plank", 4, 4));
-    assert.ok(battle().floors);
+    assert.ok(battle().storeys[0].floors);
     assert.ok((await act(g, "battle:grid", { grid: "hexRows" })).ok);
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
     assert.ok((await act(g, "battle:grid", { grid: "square" })).ok);
   });
 
@@ -517,19 +517,19 @@ describe("piso: servidor", () => {
     const sceneB = ctx.server.store.game.scenes.find((scene) => scene.id !== sceneA)?.id;
     assert.ok(sceneB);
     assert.ok((await act(g, "scene:switch", { id: sceneB })).ok);
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
     assert.ok((await act(g, "scene:switch", { id: sceneA })).ok);
-    assert.equal(floorAt(battle().floors ?? {}, 16, 16).material, "carpet");
+    assert.equal(floorAt(battle().storeys[0].floors ?? {}, 16, 16).material, "carpet");
     const exported = await g.timeout(2000).emitWithAck("session:export");
     assert.ok(exported.ok);
     await act(g, "floor:clear", {});
     assert.ok((await g.timeout(2000).emitWithAck("session:import", exported.file)).ok);
-    assert.equal(floorAt(battle().floors ?? {}, 16, 16).material, "carpet", "volta do arquivo");
+    assert.equal(floorAt(battle().storeys[0].floors ?? {}, 16, 16).material, "carpet", "volta do arquivo");
     const withFloors = (floors: unknown) => ({
       ...exported.file,
       game: {
         ...exported.file.game,
-        battle: { ...exported.file.game.battle, floors },
+        battle: { ...exported.file.game.battle, storeys: [{ ...exported.file.game.battle.storeys[0], floors }] },
       },
     });
     for (const floors of [
@@ -539,18 +539,18 @@ describe("piso: servidor", () => {
     ]) {
       assert.equal((await g.timeout(2000).emitWithAck("session:import", withFloors(floors))).ok, false, JSON.stringify(floors).slice(0, 40));
     }
-    const { floors: _dropped, ...withoutFloors } = exported.file.game.battle;
+    const { floors: _dropped, ...withoutFloors } = exported.file.game.battle.storeys[0];
     assert.ok(
       (
         await g.timeout(2000).emitWithAck("session:import", {
           ...exported.file,
-          game: { ...exported.file.game, battle: withoutFloors },
+          game: { ...exported.file.game, battle: { ...exported.file.game.battle, storeys: [withoutFloors] } },
         })
       ).ok,
     );
-    assert.equal(battle().floors, undefined, "arquivo antigo, sem piso");
+    assert.equal(battle().storeys[0].floors, undefined, "arquivo antigo, sem piso");
     await act(g, "floor:paint", brush("carpet", 4, 4));
     await act(g, "battle:clear", { keepTemplates: true });
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
   });
 });

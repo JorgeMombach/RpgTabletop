@@ -105,11 +105,11 @@ describe("mapa Universal VTT", () => {
     assert.match(errorOf(await act(ana, "map:importUvtt", payload)), /permissão/);
     const bad = await act(g, "map:importUvtt", { ...payload, walls: [...s.walls, { from: { col: 0, row: 0 }, to: { col: 0, row: 0 } }] });
     assert.match(errorOf(bad), /curta demais/);
-    assert.equal(battle().walls.length, 1, "recusado inteiro: nada muda");
+    assert.equal(battle().storeys[0].walls.length, 1, "recusado inteiro: nada muda");
 
-    const version = battle().map.imageVersion;
+    const version = battle().storeys[0].map.imageVersion;
     assert.ok((await act(g, "map:importUvtt", payload)).ok);
-    const { map, walls, torches } = battle();
+    const { map, walls, torches } = battle().storeys[0];
     assert.equal(map.image, PNG);
     assert.equal(map.imageVersion, version + 1);
     assert.deepEqual([map.cellPx, map.offsetX, map.offsetY, map.rotation, map.imageScale], [70, 0, 0, 0, 1]);
@@ -119,6 +119,6 @@ describe("mapa Universal VTT", () => {
 
     // Sem paredes no pedido: as da cena ficam.
     assert.ok((await act(g, "map:importUvtt", { image: PNG, cellPx: 50 })).ok);
-    assert.equal(battle().walls.length, s.walls.length);
+    assert.equal(battle().storeys[0].walls.length, s.walls.length);
   });
 });

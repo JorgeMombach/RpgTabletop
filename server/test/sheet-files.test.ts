@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { characterSheet, footprint, templateSheet, type ActionResult, type CharacterSheet, type MobTemplate, type SheetCheckResult } from "@rpg/shared";
+import { entryStorey, putAt } from "../src/storey";
 import { act, join, useServer, type Client } from "./helpers";
 
 // Fase 4 (docs/design/salvar-importar.md): fichas em arquivo, comparadas pelo id, sem estado de batalha.
@@ -193,8 +194,9 @@ describe("fichas em arquivo", () => {
     const [orc] = idsOf(await act(g, "mob:add", { name: "Orc-6", hpMax: 15, dexMod: 1 }));
     const t = ally(id);
     const mob = game().battle.mobs.find((m) => m.id === orc)!;
-    t.pos = { col: 40, row: 40 };
-    mob.pos = { col: 41, row: 41 };
+    const storey = entryStorey(game().battle);
+    putAt(storey, t, { col: 40, row: 40 });
+    putAt(storey, mob, { col: 41, row: 41 });
     const big = { ...characterSheet(t, false), size: "large" as const };
     idsOf(await act(ana, "sheets:import", { file: file("characters", [big]), choices: { [id]: "replace" } }));
     assert.equal(t.size, "large");
@@ -205,7 +207,7 @@ describe("fichas em arquivo", () => {
     // Com espaço livre, ninguém se mexe.
     const [id2] = idsOf(await act(g, "ally:create", { name: "Golem-6", hpMax: 30, dexMod: 0 }));
     const golem = ally(id2);
-    golem.pos = { col: 60, row: 60 };
+    putAt(storey, golem, { col: 60, row: 60 });
     idsOf(await act(g, "sheets:import", { file: file("characters", [{ ...characterSheet(golem), size: "huge" as const }]), choices: { [id2]: "replace" } }));
     assert.deepEqual(golem.pos, { col: 60, row: 60 });
   });

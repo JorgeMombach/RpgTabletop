@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Group, Paper, Select, Text, Tooltip } from "@mantine/core";
-import { IconEye, IconFocusCentered, IconX } from "@tabler/icons-react";
+import { IconEye, IconFocusCentered, IconStairs, IconX } from "@tabler/icons-react";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { viewAs } from "../viewAs";
@@ -14,6 +14,8 @@ export function ViewAsBanner({ onFit }: { onFit: () => void }) {
   const players = useApp((s) => s.state?.players);
   const allies = useApp((s) => s.state?.allies);
   const viewingId = useApp((s) => s.viewAsId);
+  // Só com mais de um andar na cena (B-88): o dele pode não ser o que o mestre via.
+  const storey = useApp(({ preview }) => preview?.storeys?.list.find(({ id }) => id === preview.storeys?.seen)?.name);
   const data = (players ?? [])
     .filter((p) => p.role === "player")
     .map((p) => {
@@ -31,6 +33,7 @@ export function ViewAsBanner({ onFit }: { onFit: () => void }) {
         <Select
           size="xs"
           w={170}
+          style={{ flex: "0 1 auto", minWidth: 0 }}
           data={data}
           value={viewingId}
           onChange={(v) => v && viewAs(v)}
@@ -38,12 +41,20 @@ export function ViewAsBanner({ onFit }: { onFit: () => void }) {
           comboboxProps={{ withinPortal: true }}
           aria-label={t("viewAs.who")}
         />
+        {storey && (
+          <Group gap={4} wrap="nowrap" c="dimmed" maw={160} title={t("row.storey", { storey })} style={{ flex: "0 0 auto" }}>
+            <IconStairs size={14} style={{ flex: "none" }} aria-hidden />
+            <Text size="sm" truncate>
+              {storey}
+            </Text>
+          </Group>
+        )}
         <Tooltip label={t("map.fit")}>
           <ActionIcon variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
             <IconFocusCentered size={16} />
           </ActionIcon>
         </Tooltip>
-        <Button size="compact-sm" variant="default" leftSection={<IconX size={12} />} onClick={() => viewAs(null)}>
+        <Button size="compact-sm" variant="default" leftSection={<IconX size={12} />} onClick={() => viewAs(null)} style={{ flex: "none" }}>
           {t("viewAs.exit")}
         </Button>
       </Group>

@@ -31,7 +31,7 @@ const around = (col: number, row: number, radius: number, turn: number) =>
   screenPointOf(col + Math.cos(turn * Math.PI * 2) * radius, row + Math.sin(turn * Math.PI * 2) * radius);
 
 /** Roda `work` com a ferramenta pedida e devolve a de antes (trocar de ferramenta fica fora da medida). */
-export async function withTool<Result>(tool: "bridge" | "stair" | "props", work: () => Promise<Result>): Promise<Result> {
+export async function withTool<Result>(tool: "bridge" | "stair" | "props" | "walls", work: () => Promise<Result>): Promise<Result> {
   const before = useApp.getState();
   const previousTool = before.tool;
   const previousStair = before.stairBrush;

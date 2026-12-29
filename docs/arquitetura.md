@@ -12,7 +12,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | Despacho no servidor | `runAction` em `server/src/app.ts` confere quem é e chama `applyAction` (`actions/apply.ts`, o mesmo do MCP): acha o handler, roda, conta a alteração (`revision`, ADR-20); o envio do estado sai junto com a rajada (`broadcastQueue.soon`, B-70) e a resposta da ação depois dele |
 | Handler | `server/src/actions/<assunto>.ts`, registrado em `actions/index.ts`; validação em `server/src/validate.ts`; recusa com `fail()` |
 | Estado | `server/src/store.ts` (`Store`: jogo, jogadores, som, contadores) |
-| Envio filtrado por papel | `viewFor` em `server/src/view.ts` → `state:full` (ADR-05); terreno, relevo e piso vão em eventos próprios (`terrain`, `relief`, `floors`) só com os pedaços que mudaram |
+| Envio filtrado por papel | `viewFor` em `server/src/view.ts` → `state:full` (ADR-05); terreno, relevo e piso vão em eventos próprios (`terrain`, `relief`, `floors`) só com os pedaços que mudaram, para quem vê o andar (`storeyCast.ts`) |
 | Estado no client | `client/src/store.ts` (Zustand `useApp`; `shareEqual` em `shared/src/shareState.ts` mantém o que não mudou) |
 | Arquivo de sessão | `server/src/session-file.ts` (exportar/importar; guarda em `server/test/save-guard.test.ts`) |
 
@@ -28,6 +28,10 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `actions/groups.ts` | Ações em lote (B-86): conferem todos e só então aplicam; reaproveitam as funções das ações de um só |
 | `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`, nem o `secret` do item não identificado) |
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
+| `storey.ts`, `actions/storeys.ts` | Os andares da cena (B-88): único caminho do servidor até o mapa, as peças e a névoa. `storeyOf` dá o andar que a pessoa vê, `pieceStorey` o de uma peça, `homeOf` o de um combatente; `putAt` põe alguém numa casa. As ações montam os andares e escolhem qual ver |
+| `actions/storeyMoves.ts` | Troca alguém de andar, com os efeitos que andam com ele: usada pelo *Levar* (`group:storey`) e pela escada (`stair:use`) |
+| `screenStorey.ts` | O andar que os telões mostram: o de quem está na vez, ou o que tem mais personagens. Roda antes de cada envio |
+| `storeyCast.ts` | O que sai por fora do estado e é de um andar: imagem, terreno, relevo, piso, régua, área e ping. Guarda o que cada conexão tem na tela |
 | `turnClock.ts` | Relógio da vez dos jogadores (B-96): acertado antes de cada envio do estado |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |
 | `moments.ts` | Momentos da sessão (combate, queda, 20 e 1 naturais, tesouro, descanso) para o resumo no diário (B-95, `docs/design/resumo-da-sessao.md`); o texto é montado em `client/src/recap.ts` |
@@ -46,6 +50,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `components/*Panel.tsx`, `Settings.tsx` | Painéis laterais (sempre `Panel`) e configurações (`DeviceSettings` = preferências do aparelho em `store.ts`) |
 | `i18n/` | `pt-BR.ts` (fonte), `en.ts`, `es.ts`, `serverText.ts` (tradução dos textos do servidor) |
 | `map/BattleMap.tsx` | Palco Konva: visão (zoom e arraste no palco, ADR-21), ferramentas, tokens, camadas de saída do chão, sobreposições |
+| `map/storeys/` | Andares na tela do mestre (B-88): `StoreyPicker.tsx` (a lista no canto), `storeyList.ts` (o que ela mostra e o clima do andar fechado, sem tela), `storeyActions.ts`, `usePickerHeight.ts` (abre espaço para a lista, também nos avisos do rodapé), `StoreySubmenu.tsx` (*Levar ao andar…*), `StoreySwitch.tsx` (a lista curta do jogador com aliados em dois andares); no telão, o nome do andar e o véu da troca são `bigscreen/ScreenStorey.tsx`; o destino da escada fica em `map/stair/` (`StairDestination.tsx`, `stairArrival.ts`), com o botão de subir e descer do jogador (`StairCard.tsx`); o andar de quem está em outro, nas listas, é `components/StoreyTag.tsx`; o contorno do andar de baixo é `StoreyGhost.tsx`, pintado aos poucos por `ghostSheets.ts` |
 | `map/heldSteps.ts`, `map/arrowSteps.ts`, `map/useTokenWalk.ts` | Andar com as setas (B-82, B-85): decide os passos (um por vez, no ritmo do deslize; duas setas juntas, na diagonal), a casa de cada seta e a ligação com o mapa |
 | `map/groupSelection.ts`, `map/lasso.ts` | Seleção múltipla (B-86): regras sem tela (quem entra, principal, quem o laço toca) e o gesto do laço, desenhado direto no Konva; o grupo é `groupIds` no `store.ts` |
 | `map/groupDrag.ts`, `map/tokenHandles.ts` | Arraste do grupo (B-86): quem anda junto, casas previstas e o fio em linha reta, sem tela; os companheiros são movidos direto nos nós do Konva, sem redesenhar o React por quadro (`followers` em `map/dragFollow.ts`) |

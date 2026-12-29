@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   emptyFog,
+  FIRST_STOREY_NAME,
   isAttackElement,
   ABILITIES,
   APP_VERSION,
@@ -37,6 +38,10 @@ import {
   type Scene,
   type KitPieces,
   type SceneContent,
+  type StairLink,
+  type Storey,
+  type StoreyContent,
+  type StoreyPos,
   type SceneKit,
   type MobTemplate,
   type OutsideRolls,
@@ -55,13 +60,14 @@ import {
   type FightPerson,
   type SessionMoment,
   type WorldMap,
+  WALL_STYLES,
 } from "@rpg/shared";
 import { parseDrawing } from "./actions/drawings";
 import { parseCurrent } from "./actions/currents";
 import { effectDamage } from "./actions/effects";
 import { itemInfoOf, secretOf } from "./actions/sheet";
 import { normalizeExpression } from "./dice";
-import { frameOf, gridColorOf, gridKindOf, tableStyleOf, wallStyleOf } from "./actions/map";
+import { frameOf, gridColorOf, gridKindOf, tableStyleOf } from "./actions/map";
 import { markFloors, parseFloorChunks } from "./actions/floor";
 import { markRelief, parseReliefChunks } from "./actions/relief";
 import { markTerrain, parseTerrainChunks } from "./actions/terrain";
@@ -81,6 +87,7 @@ import { parseZone } from "./actions/zones";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
 import type { ServerPlayer, Store } from "./store";
+import { entryStorey, everyStorey, nextImageVersion, sceneWeather } from "./storey";
 import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea, validSpellArea } from "./validate";
 
 /** Estado atual em formato de arquivo (ADR-17). Sem tokens nem chave de mestre. */
@@ -144,6 +151,7 @@ function tableRules(raw: unknown): TableRules {
     summonOnTurn: bool(r.summonOnTurn ?? false, "regra da mesa"),
     effectOnTurn: bool(r.effectOnTurn ?? false, "regra da mesa"),
     hideFoeHits: bool(r.hideFoeHits ?? false, "regra da mesa"),
+    hideFoeInitiative: bool(r.hideFoeInitiative ?? false, "regra da mesa"),
     darkReminder: bool(r.darkReminder ?? false, "regra da mesa"),
   };
 }
@@ -245,6 +253,8 @@ function combatant(raw: unknown, type: Combatant["type"]): Combatant {
     initRoll: nullableInt(c.initRoll, "dado da iniciativa", 1, 20),
     conditions: list(c.conditions ?? [], "condições", LIMITS.conditions).map(condition),
   };
+  // conferido com os andares da cena em `storeyIdFrom`
+  if (out.pos && c.storeyId !== undefined) out.storeyId = requireString(c.storeyId, "Andar");
   stats(out, c);
   sheet(out, c);
   if (c.turnUsed !== undefined) {
@@ -638,6 +648,7 @@ export function parseSession(raw: unknown): ParsedSession {
   const b = obj(g.battle, "batalha");
   const allies = list(g.allies, "aliados", 200).map((c) => combatant(c, "ally"));
   const active = sceneContent(b, allies);
+  for (const ally of allies) if (ally.pos) ally.storeyId = storeyIdFrom(ally.storeyId, active.storeys);
 
   // Cenas (2.8+). Arquivo mais antigo: uma cena só, a do mapa salvo.
   const rawScenes = g.scenes === undefined ? null : list(g.scenes, "cenas", LIMITS.scenes);
@@ -652,7 +663,8 @@ export function parseSession(raw: unknown): ParsedSession {
         const ai = sc.ai === true && { ai: true as const };
         if (id === sceneId) return { id, name, ...ai };
         const st = obj(sc.stored, "cena guardada");
-        return { id, name, ...ai, stored: { ...sceneContent(st, allies), allyPos: allyPositions(st.allyPos, allyIds) } };
+        const content = sceneContent(st, allies);
+        return { id, name, ...ai, stored: { ...content, allyPos: allyPositions(st.allyPos, allyIds, content.storeys) } };
       })
     : [{ id: sceneId, name: "Cena 1" }];
   if (new Set(scenes.map((sc) => sc.id)).size !== scenes.length) fail("Arquivo inválido: cenas repetidas.");
@@ -719,11 +731,15 @@ function sceneKits(raw: unknown): SceneKit[] {
 }
 
 function sceneKit(kit: Obj): Omit<SceneKit, "id"> {
+  const pieces = obj(kit.pieces, "conjunto");
+  const { ids, mobs, npcs } = creaturesOf(pieces, []);
+  // o conjunto não é de nenhum andar
+  for (const creature of [...mobs, ...npcs]) delete creature.storeyId;
   return {
     name: text(kit.name, "conjunto", LIMITS.kitName).trim() || fail("Dê um nome ao conjunto."),
     grid: gridKindOf(kit.grid) ?? "square",
     anchor: pos(kit.anchor) ?? fail("Posição inválida."),
-    pieces: scenePieces(obj(kit.pieces, "conjunto"), []),
+    pieces: { mobs, npcs, ...piecesOf(pieces, ids) },
   };
 }
 
@@ -758,8 +774,8 @@ function sharedWorld(raw: unknown, worlds: WorldMap[]): string | null {
   return worlds.find((world) => world.id === raw)?.id ?? fail("Mundo inválido.");
 }
 
-/** As peças de uma cena ou de um conjunto (B-89), validadas: criaturas, efeitos, objetos e construções. */
-function scenePieces(b: Obj, allies: Combatant[]): KitPieces {
+/** As criaturas de uma cena ou de um conjunto (B-89), validadas; `ids` tem também as dos aliados. */
+function creaturesOf(b: Obj, allies: Combatant[]): { mobs: Combatant[]; npcs: Combatant[]; ids: Set<string> } {
   const mobs = list(b.mobs, "mobs", LIMITS.sceneCreatures).map((c) => combatant(c, "mob"));
   const npcs = list(b.npcs ?? [], "NPCs", LIMITS.sceneCreatures).map((c) => combatant(c, "npc"));
   const all = [...allies, ...mobs, ...npcs];
@@ -771,9 +787,12 @@ function scenePieces(b: Obj, allies: Combatant[]): KitPieces {
     const by = all.find((o) => o.id === c.summonerId);
     if (!by || by.type !== c.type || by.summonerId) fail("Arquivo inválido: invocado sem invocador.");
   }
+  return { mobs, npcs, ids };
+}
+
+/** As peças de um andar ou de um conjunto (B-89), validadas: efeitos, objetos e construções. */
+function piecesOf(b: Obj, ids: Set<string>): Omit<KitPieces, "mobs" | "npcs"> {
   return {
-    mobs,
-    npcs,
     effects: list(b.effects ?? [], "efeitos", LIMITS.effects).map((e) => effect(e, ids)),
     // Arquivos anteriores à 2.8 não têm paredes.
     walls: list(b.walls ?? [], "paredes", LIMITS.walls).map((w) => ({ id: requireString(obj(w, "parede").id, "Parede"), ...parseWall(w) })),
@@ -796,8 +815,61 @@ function scenePieces(b: Obj, allies: Combatant[]): KitPieces {
   };
 }
 
-/** Conteúdo de uma cena (a ativa ou uma guardada), validado: mapa, mobs, NPCs, efeitos, desenhos, paredes e clima. */
+/** Conteúdo de uma cena (a ativa ou uma guardada), validado: os andares, as criaturas e o clima. */
 function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
+  const { mobs, npcs, ids } = creaturesOf(b, allies);
+  const weather = weatherFromFile(b.weather);
+  const storeys = storeysFromFile(b, ids, weather.indoor);
+  for (const creature of [...mobs, ...npcs]) if (creature.pos) creature.storeyId = storeyIdFrom(creature.storeyId, storeys);
+  return { storeys, mobs, npcs, weather: sceneWeather(weather) };
+}
+
+/** Os andares da cena. Arquivo de antes dos andares (até a 2.25): um só, com o mapa e as peças que estavam na cena. */
+function storeysFromFile(b: Obj, ids: Set<string>, indoor: boolean | undefined): Storey[] {
+  if (b.storeys === undefined) return [{ id: randomUUID(), name: FIRST_STOREY_NAME, ...storeyContent(b, ids), ...(indoor && { indoor: true as const }) }];
+  const storeys = list(b.storeys, "andares", LIMITS.storeys).map((raw): Storey => {
+    const storey = obj(raw, "andar");
+    return {
+      id: requireString(storey.id, "Andar"),
+      name: text(storey.name, "andar", LIMITS.storeyName).trim() || fail("Arquivo inválido: {what}.", { what: "andar" }),
+      ...storeyContent(storey, ids),
+      ...(storey.entry !== undefined && bool(storey.entry, "andar") && { entry: true as const }),
+      ...(storey.indoor !== undefined && bool(storey.indoor, "andar") && { indoor: true as const }),
+    };
+  });
+  if (storeys.length === 0 || new Set(storeys.map(({ id }) => id)).size !== storeys.length) fail("Arquivo inválido: {what}.", { what: "andares" });
+  // Só um é o de entrada: num arquivo mexido à mão com dois, vale o primeiro.
+  const entry = storeys.find((storey) => storey.entry);
+  for (const storey of storeys) if (storey !== entry) delete storey.entry;
+  // A escada diz a que andar leva: só dá para conferir com todos lidos.
+  const rawStoreys = list(b.storeys, "andares", LIMITS.storeys).map((raw) => obj(raw, "andar"));
+  for (const [index, storey] of storeys.entries()) {
+    const rawStairs = list(rawStoreys[index].stairs ?? [], "escadas", LIMITS.stairs);
+    for (const [place, stair] of storey.stairs.entries()) {
+      const link = stairLink(obj(rawStairs[place], "escada").link, storey, storeys);
+      if (link) stair.link = link;
+    }
+  }
+  return storeys;
+}
+
+/** O destino de uma escada. Andar que não está no arquivo: ela fica só como desenho, sem recusar a sessão inteira. */
+function stairLink(raw: unknown, storey: Storey, storeys: Storey[]): StairLink | undefined {
+  if (raw === undefined) return undefined;
+  const link = obj(raw, "escada");
+  const arrival = pos(link.pos) ?? fail("Arquivo inválido: {what}.", { what: "escada" });
+  const target = storeys.find(({ id }) => id === link.storeyId);
+  if (!target || target === storey) return undefined;
+  return { storeyId: target.id, pos: arrival, ...(link.open !== undefined && bool(link.open, "escada") && { open: true as const }) };
+}
+
+/** O andar em que alguém está: o do arquivo ou, sem ele (arquivo antigo), o de entrada. */
+function storeyIdFrom(raw: unknown, storeys: Storey[]): string {
+  if (raw === undefined) return entryStorey({ storeys }).id;
+  return storeys.find(({ id }) => id === raw)?.id ?? fail("Arquivo inválido: {what}.", { what: "andar" });
+}
+
+function storeyContent(b: Obj, ids: Set<string>): StoreyContent {
   const m = obj(b.map, "mapa");
   const rotation = int(m.rotation ?? 0, "rotação do mapa", 0, 270);
   // Arquivos anteriores ao grid hex não têm (quadrado).
@@ -815,7 +887,9 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
       rotation,
       imageScale: requireNumber(m.imageScale ?? 1, "Escala do mapa", LIMITS.imageScale.min, LIMITS.imageScale.max),
       // Arquivos anteriores à 2.10 não têm (pedra lavrada).
-      ...(m.wallStyle !== undefined && { wallStyle: wallStyleOf(m.wallStyle) }),
+      // A cena gerada de campo ou deserto tem cerca ou muro baixo, que não se escolhem no painel: aqui valem todos.
+      ...(m.wallStyle !== undefined &&
+        m.wallStyle !== "stone" && { wallStyle: WALL_STYLES.find((style) => style === m.wallStyle) ?? fail("Estilo de parede inválido.") }),
       ...(m.tableStyle !== undefined && { tableStyle: tableStyleOf(m.tableStyle) }),
       // Arquivos anteriores à 2.12 não têm (preto).
       ...(m.gridColor !== undefined && { gridColor: gridColorOf(m.gridColor) }),
@@ -823,7 +897,7 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
       // Arquivos anteriores à moldura não têm (sem moldura).
       ...(m.frame !== undefined && { frame: frameOf(m.frame) }),
     },
-    ...scenePieces(b, allies),
+    ...piecesOf(b, ids),
     // Arquivos anteriores à 2.8 não têm desenhos.
     drawings: list(b.drawings ?? [], "desenhos", LIMITS.drawings).map((d) => {
       const raw = obj(d, "desenho");
@@ -843,7 +917,6 @@ function sceneContent(b: Obj, allies: Combatant[]): SceneContent {
       id: requireString(obj(c, "correnteza").id, "Correnteza"),
       ...parseCurrent(c),
     })),
-    weather: weatherFromFile(b.weather),
     // Arquivos anteriores à névoa: sem névoa.
     fog: b.fog === undefined ? emptyFog() : fogFromFile(b.fog),
     // Arquivos anteriores ao terreno pintado não têm.
@@ -897,11 +970,11 @@ function fogRows(raw: unknown): Record<string, number[]> {
 }
 
 /** Onde cada aliado estava numa cena guardada (aliado que não existe mais é ignorado). */
-function allyPositions(raw: unknown, allyIds: Set<string>): Record<string, GridPos> {
-  const out: Record<string, GridPos> = {};
+function allyPositions(raw: unknown, allyIds: Set<string>, storeys: Storey[]): Record<string, StoreyPos> {
+  const out: Record<string, StoreyPos> = {};
   for (const [id, p] of Object.entries(obj(raw ?? {}, "posições dos aliados"))) {
     const at = pos(p);
-    if (allyIds.has(id) && at) out[id] = at;
+    if (allyIds.has(id) && at) out[id] = { ...at, storeyId: storeyIdFrom(obj(p, "posições dos aliados").storeyId, storeys) };
   }
   return out;
 }
@@ -933,22 +1006,26 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   const owner = (id: string) => remap.get(id) ?? id;
   const { game } = parsed;
   for (const a of game.allies) if (a.ownerId) a.ownerId = owner(a.ownerId);
-  for (const e of [...game.battle.effects, ...game.scenes.flatMap((sc) => sc.stored?.effects ?? [])]) {
+  const storeys = everyStorey(parsed);
+  for (const e of storeys.flatMap(({ effects }) => effects)) {
     e.ownerId = owner(e.ownerId);
     // O estado de antes de Transformar também tem dono: ao voltar a ele, continua com quem controlava.
     if (e.revertTo) e.revertTo.ownerId = owner(e.revertTo.ownerId);
   }
-  for (const d of [...game.battle.drawings, ...game.scenes.flatMap((sc) => sc.stored?.drawings ?? [])]) if (d.authorId) d.authorId = owner(d.authorId);
+  for (const d of storeys.flatMap(({ drawings }) => drawings)) if (d.authorId) d.authorId = owner(d.authorId);
 
   // A versão nova faz o servidor reenviar a imagem do mapa a todos.
-  game.battle.map.imageVersion = store.game.battle.map.imageVersion + 1;
+  const imageVersion = nextImageVersion(store);
+  for (const [index, { map }] of game.battle.storeys.entries()) map.imageVersion = imageVersion + index;
   store.game = game;
   syncLight(store);
   // O diário (Passo 14) também vai à parte: a versão nova faz cada um receber o do arquivo.
   store.journalVersion++;
-  markTerrain(store, "all");
-  markRelief(store, "all");
-  markFloors(store, "all");
+  for (const storey of game.battle.storeys) {
+    markTerrain(store, storey, "all");
+    markRelief(store, storey, "all");
+    markFloors(store, storey, "all");
+  }
   // Disputa de loot não vai no arquivo: o baú volta aberto, no modo Pegar.
   store.lootCount = null;
   store.turnClock = null;

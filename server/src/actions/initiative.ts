@@ -200,8 +200,10 @@ export const initiativeHandlers: HandlerMap = {
     // Muda de lugar na ordem; a vez passa para quem vinha logo depois.
     const moved = combat.order.splice(from, end - from);
     combat.order.splice(to - moved.length + 1, 0, ...moved);
-    // A iniciativa acompanha o novo lugar (empata com quem ele esperou).
-    for (const g of group) if (after?.initiative !== null && after?.initiative !== undefined) g.initiative = after.initiative;
+    // A iniciativa acompanha o novo lugar (empata com quem ele esperou). Com a dos inimigos escondida (B-98), o aliado que
+    // espera um deles fica com o próprio número: empatar contaria o do inimigo a todos.
+    const wouldTell = store.game.rules.hideFoeInitiative && c.type === "ally" && after?.type !== "ally";
+    for (const g of group) if (!wouldTell && after?.initiative !== null && after?.initiative !== undefined) g.initiative = after.initiative;
     combat.delayed = { ids: moved, round: combat.round };
     const allSeen = [...group, ...(after ? [after] : [])].every((one) => seenByPlayers(store, one));
     logSystem(

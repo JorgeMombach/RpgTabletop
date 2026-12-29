@@ -363,7 +363,7 @@ function SpellRow({
   const aim = area && {
     disabled: !editable,
     "aria-label": t("spells.aimAreaOf", { name: s.name }),
-    onClick: () => void aimSpellArea(c, area),
+    onClick: () => void aimSpellArea(c, area, s.name),
   };
   const uses = (
     <>

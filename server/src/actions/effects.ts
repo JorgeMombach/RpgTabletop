@@ -14,6 +14,7 @@ import {
   type EffectState,
   type GridPos,
   type MapEffect,
+  type Storey,
 } from "@rpg/shared";
 import { allCombatants, byId } from "../combat";
 import { normalizeExpression } from "../dice";
@@ -26,21 +27,22 @@ import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame } from "./frameRule";
 import { warnOnEffectMove } from "./hazards";
+import { everyStorey, homeOf, pieceStorey, storeyOf } from "../storey";
 
 /**
  * Efeitos e conjurados de concentração do conjurador somem (perdeu a concentração, saiu da batalha…).
  * Conjurado de concentração (E21) sai de vez, sem "Desfazer", como os efeitos; `leaving` fica para quem chamou remover.
  */
 export function endConcentration(store: Store, casterId: string, leaving?: ReadonlySet<string>) {
-  const { game } = store;
-  const { battle } = game;
   const caster = byId(store, casterId);
 
   const summons = allCombatants(store).filter((c) => c.summonConcentration && c.summonerId === casterId && !leaving?.has(c.id));
   for (const s of summons) dismissSummon(store, s, caster, "concentration");
 
-  const ended = battle.effects.filter((e) => e.concentration && e.casterId === casterId);
-  for (const e of ended) finish(store, e, caster, "concentration");
+  for (const storey of store.game.battle.storeys) {
+    const ended = storey.effects.filter((e) => e.concentration && e.casterId === casterId);
+    for (const e of ended) finish(store, storey, e, caster, "concentration");
+  }
 }
 
 /** Por que acabou: concentração perdida ou duração. */
@@ -67,13 +69,13 @@ function noticeOf(store: Store, seen: boolean, caster: Combatant | undefined): {
   return { hidden, ...(caster && (hidden || seenByPlayers(store, caster)) && { casterName: caster.name }) };
 }
 
-function finish(store: Store, e: MapEffect, conjurer: Combatant | undefined, reason: EndReason) {
+function finish(store: Store, storey: Storey, e: MapEffect, conjurer: Combatant | undefined, reason: EndReason) {
   const before = e.revertTo;
-  const { casterName: caster, hidden } = noticeOf(store, effectSeenByPlayers(store, e), conjurer);
+  const { casterName: caster, hidden } = noticeOf(store, effectSeenByPlayers(store, storey, e), conjurer);
   const base = (caster ? "{effect} de {caster} acabou" : "{effect} acabou") + (reason === "concentration" ? " (concentração perdida)" : "");
   const params = { effect: effectLabel(e), ...(caster && { caster }) };
   if (!before) {
-    store.game.battle.effects = store.game.battle.effects.filter((x) => x !== e);
+    storey.effects = storey.effects.filter((x) => x !== e);
     logSystem(store, `${base}.`, params, hidden);
     return;
   }
@@ -107,16 +109,16 @@ function dismissSummon(store: Store, s: Combatant, conjurer: Combatant | undefin
 
 /** Desconta 1 round dos efeitos que passam no filtro; os que chegam a 0 somem com aviso. */
 function tick(store: Store, which: (e: MapEffect) => boolean) {
-  const { battle } = store.game;
-  const expired: MapEffect[] = [];
-  for (const e of battle.effects) {
-    if (e.rounds === null || !which(e)) continue;
-    e.rounds--;
-    if (e.rounds <= 0) expired.push(e);
-  }
-  for (const e of expired) {
+  const expired: { storey: Storey; e: MapEffect }[] = [];
+  for (const storey of store.game.battle.storeys)
+    for (const e of storey.effects) {
+      if (e.rounds === null || !which(e)) continue;
+      e.rounds--;
+      if (e.rounds <= 0) expired.push({ storey, e });
+    }
+  for (const { storey, e } of expired) {
     const caster = e.casterId ? byId(store, e.casterId) : undefined;
-    finish(store, e, caster, "duration");
+    finish(store, storey, e, caster, "duration");
   }
 }
 
@@ -136,10 +138,11 @@ export function tickCasterEffects(store: Store, casterId: string) {
  * em relação a ele: centrada, saindo dele…). Sair do mapa ou voltar a ele não leva o efeito junto.
  */
 export function moveFollowers(store: Store, c: Combatant, from: GridPos | null, to: GridPos | null) {
-  if (!from || !to) return;
+  const storey = homeOf(store, c);
+  if (!from || !to || !storey) return;
   // O quanto o token andou, em casas, pela geometria da cena: no quadrado é a diferença de colunas e linhas; no
   // hex (Passo 16) a linha não mede uma casa e as linhas ímpares são deslocadas, então vale a distância entre centros.
-  const geometry = geometryOf(store.game.battle.map.grid);
+  const geometry = geometryOf(storey.map.grid);
   const before = geometry.center(from);
   const after = geometry.center(to);
   if (after.x === before.x && after.y === before.y) return;
@@ -147,7 +150,7 @@ export function moveFollowers(store: Store, c: Combatant, from: GridPos | null, 
   // Centésimos: no quadrado a meia casa continua exata; no hex a origem não cai na meia casa.
   const place = (n: number) => Math.round(Math.max(-lim, Math.min(lim, n)) * 100) / 100;
   const hundredth = (n: number) => Math.round(n * 100) / 100;
-  for (const e of store.game.battle.effects) {
+  for (const e of storey.effects) {
     if (e.followId !== c.id) continue;
     // Parte do centro novo, exato, com a mesma distância (em centésimos) que a área tinha do centro antigo:
     // somar o passo à origem já arredondada acumularia o erro a cada movimento.
@@ -162,8 +165,7 @@ export function moveFollowers(store: Store, c: Combatant, from: GridPos | null, 
  * uma a outra). Devolve os ids, para o "Desfazer" prender de novo.
  */
 export function releaseFollowers(store: Store, id: string): string[] {
-  const { battle, scenes } = store.game;
-  const followers = [battle, ...scenes.flatMap((scene) => scene.stored ?? [])].flatMap((place) => place.effects.filter((e) => e.followId === id));
+  const followers = everyStorey(store).flatMap((storey) => storey.effects.filter((e) => e.followId === id));
   for (const e of followers) delete e.followId;
   return followers.map((e) => e.id);
 }
@@ -239,21 +241,22 @@ function setDamage(e: MapEffect, damage: EffectDamage | undefined) {
   else delete e.damage;
 }
 
-function ownEffect(store: Store, player: ServerPlayer, rawId: unknown): MapEffect {
+function ownEffect(store: Store, player: ServerPlayer, rawId: unknown): { e: MapEffect; storey: Storey } {
   const id = requireString(rawId, "Efeito");
-  const e = store.game.battle.effects.find((x) => x.id === id) ?? fail("Efeito não encontrado.");
+  const storey = pieceStorey(store, player, "effects", id);
+  const e = storey.effects.find((x) => x.id === id) ?? fail("Efeito não encontrado.");
   if (player.role !== "gm" && e.ownerId !== player.id) fail("Só quem criou o efeito (ou o mestre) mexe nele.");
-  return e;
+  return { e, storey };
 }
 
 export const effectHandlers: HandlerMap = {
   "effect:add": (store, player, payload) => {
     requireTurnFor(store, player, "effectOnTurn", "Em combate, só dá para pôr efeitos na sua vez.");
-    const { battle } = store.game;
-    if (battle.effects.length >= LIMITS.effects) fail("Limite de {n} efeitos no mapa.", { n: LIMITS.effects });
+    const storey = storeyOf(store, player);
+    if (storey.effects.length >= LIMITS.effects) fail("Limite de {n} efeitos no mapa.", { n: LIMITS.effects });
     const fields = effectFields(store, player, payload);
     const area = validArea(payload.area) ?? fail("Área inválida.");
-    requirePointsInFrame(store, [{ x: area.origin.col, y: area.origin.row }]);
+    requirePointsInFrame(storey, [{ x: area.origin.col, y: area.origin.row }]);
     const { casterId, concentration } = fields;
     if (payload.follow === true && !casterId) fail("Para o efeito andar junto, escolha quem conjurou.");
     const damage = effectDamage(payload.damage);
@@ -267,7 +270,7 @@ export const effectHandlers: HandlerMap = {
       ...(damage && { damage }),
       ...(payload.follow === true && casterId && { followId: casterId }),
     };
-    battle.effects.push(effect);
+    storey.effects.push(effect);
 
     const caster = casterId ? byId(store, casterId) : undefined;
     if (concentration && caster) ensureConcentration(caster);
@@ -277,25 +280,25 @@ export const effectHandlers: HandlerMap = {
   "effect:paint": (store, player, payload) => {
     if (player.role !== "gm") fail("Só o mestre pinta efeitos.");
     // moldura da cena (docs/design/moldura.md): as casas de fora ficam de fora
-    const { frame } = store.game.battle.map;
+    const storey = storeyOf(store, player);
+    const { frame } = storey.map;
     const cells = paintCells(payload?.cells).filter(([col, row]) => cellsInsideFrame(frame, [{ col, row }]));
     if (cells.length === 0) return [];
-    const { battle } = store.game;
     const preset = payload.preset === undefined && payload.erase === true ? undefined : effectFields(store, player, { preset: payload.preset }).preset;
     const color = preset && (isColor(payload.color) ? payload.color : EFFECT_PRESETS[preset].color);
     const same = (e: MapEffect) => !!e.cells && e.preset === preset && e.color === color;
 
     if (payload.erase === true) {
       const out = new Set(cells.map(([c, r]) => `${c},${r}`));
-      for (const e of battle.effects) {
+      for (const e of storey.effects) {
         if (!e.cells || (preset && !same(e))) continue;
         e.cells = flat(pairs(e.cells).filter(([c, r]) => !out.has(`${c},${r}`)));
       }
-      battle.effects = battle.effects.filter((e) => !e.cells || e.cells.length > 0);
+      storey.effects = storey.effects.filter((e) => !e.cells || e.cells.length > 0);
       return [];
     }
 
-    const target = battle.effects.find((e) => same(e) && e.active);
+    const target = storey.effects.find((e) => same(e) && e.active);
     const have = new Set(target ? pairs(target.cells!).map(([c, r]) => `${c},${r}`) : []);
     const merged = target ? pairs(target.cells!) : [];
     for (const [c, r] of cells) {
@@ -309,24 +312,25 @@ export const effectHandlers: HandlerMap = {
       target.cells = flat(merged);
       return [target.id];
     }
-    if (battle.effects.length >= LIMITS.effects) fail("Limite de {n} efeitos no mapa.", { n: LIMITS.effects });
+    if (storey.effects.length >= LIMITS.effects) fail("Limite de {n} efeitos no mapa.", { n: LIMITS.effects });
     const fields = effectFields(store, player, { preset, color });
     const [c0, r0] = merged[0];
     const effect: MapEffect = {
       id: randomUUID(),
       ...fields,
-      area: { kind: "cube", origin: { col: c0 + 0.5, row: r0 + 0.5 }, angle: 0, feet: store.game.battle.map.feetPerCell },
+      area: { kind: "cube", origin: { col: c0 + 0.5, row: r0 + 0.5 }, angle: 0, feet: storey.map.feetPerCell },
       ownerId: player.id,
       active: true,
       cells: flat(merged),
     };
-    battle.effects.push(effect);
+    storey.effects.push(effect);
     return [effect.id];
   },
 
   "effect:transform": (store, player, payload) => {
+    const storey = pieceStorey(store, player, "effects", payload?.id);
     const id = requireString(payload?.id, "Efeito");
-    const e = store.game.battle.effects.find((x) => x.id === id) ?? fail("Efeito não encontrado.");
+    const e = storey.effects.find((x) => x.id === id) ?? fail("Efeito não encontrado.");
     // Jogador transforma qualquer efeito que esteja vendo (ligado): é a magia dele agindo na área.
     if (player.role !== "gm" && !e.active) fail("Efeito não encontrado.");
     requireTurnFor(store, player, "effectOnTurn", "Em combate, só dá para pôr efeitos na sua vez.");
@@ -359,30 +363,30 @@ export const effectHandlers: HandlerMap = {
   },
 
   "effect:toggle": (store, player, payload) => {
-    const e = ownEffect(store, player, payload?.id);
+    const { e } = ownEffect(store, player, payload?.id);
     if (typeof payload.active !== "boolean") fail("Informe se o efeito fica ligado.");
     e.active = payload.active;
   },
 
   "effect:damage": (store, player, payload) => {
-    const e = ownEffect(store, player, payload?.id);
+    const { e } = ownEffect(store, player, payload?.id);
     setDamage(e, effectDamage(payload.damage));
   },
 
   // B-60: arrastar o efeito pelo mapa. Mesmo dono e mesma regra da vez de pôr; o formato e o tamanho não mudam.
   "effect:move": (store, player, payload) => {
-    const e = ownEffect(store, player, payload?.id);
+    const { e, storey } = ownEffect(store, player, payload?.id);
     if (!effectMovable(e)) fail("Esse efeito não se move pelo mapa.");
     requireTurnFor(store, player, "effectOnTurn", "Em combate, só dá para mexer em efeitos na sua vez.");
     const area = validArea({ ...e.area, origin: payload.origin }) ?? fail("Área inválida.");
-    requirePointsInFrame(store, [{ x: area.origin.col, y: area.origin.row }]);
+    requirePointsInFrame(storey, [{ x: area.origin.col, y: area.origin.row }]);
     const before = e.area;
     e.area = area;
-    warnOnEffectMove(store, e, before);
+    warnOnEffectMove(store, storey, e, before);
   },
 
   "effect:follow": (store, player, payload) => {
-    const e = ownEffect(store, player, payload?.id);
+    const { e } = ownEffect(store, player, payload?.id);
     if (typeof payload.follow !== "boolean") fail("Informe se o efeito anda junto.");
     if (!payload.follow) {
       delete e.followId;
@@ -394,7 +398,7 @@ export const effectHandlers: HandlerMap = {
   },
 
   "effect:remove": (store, player, payload) => {
-    const e = ownEffect(store, player, payload?.id);
-    store.game.battle.effects = store.game.battle.effects.filter((x) => x !== e);
+    const { e, storey } = ownEffect(store, player, payload?.id);
+    storey.effects = storey.effects.filter((x) => x !== e);
   },
 };

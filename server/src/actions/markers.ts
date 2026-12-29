@@ -6,6 +6,7 @@ import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import { block, line } from "./journal";
 import type { HandlerMap } from "./types";
+import { pieceStorey } from "../storey";
 
 function idOf(raw: unknown): string {
   return typeof raw === "string" && raw && raw.length <= 64 ? raw : fail("Marcador inválido.");
@@ -43,23 +44,24 @@ export const markerHandlers: HandlerMap = {
   // Cria ou troca por inteiro; com o `id` de um apagado, traz de volta (o Desfazer).
   "marker:put": (store, player, payload) => {
     requireGm(player);
-    const { battle, journal } = store.game;
+    const { journal } = store.game;
+    const storey = pieceStorey(store, player, "markers", payload?.id);
     const marker = parseSceneMarker(isRecord(payload) ? { ...payload, id: payload.id ?? randomUUID() } : payload);
-    const current = battle.markers.find(({ id }) => id === marker.id);
+    const current = storey.markers.find(({ id }) => id === marker.id);
     // Moldura posta depois dele: editar no lugar pode, mover para fora não.
     const moved = current?.col !== marker.col || current.row !== marker.row;
-    if (moved) requirePointsInFrame(store, [{ x: marker.col, y: marker.row }]);
-    if (!current && battle.markers.length >= LIMITS.sceneMarkers) fail("Limite de {n} marcadores na cena: apague algum.", { n: LIMITS.sceneMarkers });
+    if (moved) requirePointsInFrame(storey, [{ x: marker.col, y: marker.row }]);
+    if (!current && storey.markers.length >= LIMITS.sceneMarkers) fail("Limite de {n} marcadores na cena: apague algum.", { n: LIMITS.sceneMarkers });
     // Entrada apagada nesse meio-tempo: o marcador fica sem a ligação.
     if (!journal.some(({ id }) => id === marker.journalId)) delete marker.journalId;
-    battle.markers = current ? battle.markers.map((other) => (other === current ? marker : other)) : [...battle.markers, marker];
+    storey.markers = current ? storey.markers.map((other) => (other === current ? marker : other)) : [...storey.markers, marker];
     return [marker.id];
   },
 
   "marker:remove": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
-    const marker = battle.markers.find(({ id }) => id === payload?.id) ?? fail("Esse marcador não existe mais.");
-    battle.markers = battle.markers.filter((other) => other !== marker);
+    const storey = pieceStorey(store, player, "markers", payload?.id);
+    const marker = storey.markers.find(({ id }) => id === payload?.id) ?? fail("Esse marcador não existe mais.");
+    storey.markers = storey.markers.filter((other) => other !== marker);
   },
 };

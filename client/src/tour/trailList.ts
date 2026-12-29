@@ -144,7 +144,8 @@ export const TRAILS = [
       { target: "build-props", text: "tour.m3.s3", wait: "hasProp" },
       { target: "build-torches", text: "tour.m3.s4", wait: "hasTorch" },
       { target: "map", text: "tour.m3.s5", go: "toolMove", wait: "groundMenu" },
-      { target: "build-hammer", text: "tour.m3.s6", go: "modePlay" },
+      { target: "storeys", text: "tour.m3.s6" },
+      { target: "build-hammer", text: "tour.m3.s7", go: "modePlay" },
     ],
   },
   {

@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import {
-  emptyFog,
   generateScene,
   LIMITS,
   parseSceneGenOptions,
   type Bridge,
   type House,
-  type GridPos,
   type MapProp,
   type MapTorch,
   type Scene,
   type Stair,
   type StoredScene,
+  type Storey,
+  type StoreyPos,
   type Wall,
   type WaterCurrent,
 } from "@rpg/shared";
@@ -24,6 +24,7 @@ import { markFloors } from "./floor";
 import { frameOf } from "./map";
 import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
+import { emptyStorey, entryStorey, nextImageVersion, putBack, sceneWeather, setIndoor } from "../storey";
 import type { HandlerMap } from "./types";
 import { syncLight } from "./clock";
 
@@ -48,28 +49,18 @@ export function findScene(store: Store, id: unknown): Scene {
   return store.game.scenes.find((s) => s.id === id) ?? fail("Cena não encontrada.");
 }
 
+/** Andar vazio com o grid e a moldura de outro. */
+export function blankLike({ map }: Storey, name?: string): Storey {
+  return emptyStorey({ ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 }, name);
+}
+
 /** Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). */
 export function emptyScene(store: Store): StoredScene {
-  const { map } = store.game.battle;
   return {
-    map: { ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 },
+    storeys: [blankLike(entryStorey(store.game.battle))],
     mobs: [],
     npcs: [],
-    effects: [],
-    drawings: [],
-    walls: [],
-    torches: [],
-    markers: [],
-    zones: [],
-    chests: [],
-    props: [],
-    bridges: [],
-    ships: [],
-    houses: [],
-    stairs: [],
-    currents: [],
-    weather: defaultWeather(),
-    fog: emptyFog(),
+    weather: sceneWeather(defaultWeather()),
     allyPos: {},
   };
 }
@@ -77,55 +68,10 @@ export function emptyScene(store: Store): StoredScene {
 /** Tira o conteúdo da cena ativa de `battle` (com as posições dos aliados) para guardar. */
 export function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
-  const allyPos: Record<string, GridPos> = {};
-  for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
-  const {
-    map,
-    mobs,
-    npcs,
-    effects,
-    drawings,
-    walls,
-    torches,
-    markers,
-    zones,
-    chests,
-    props,
-    bridges,
-    ships,
-    houses,
-    stairs,
-    currents,
-    weather,
-    fog,
-    terrain,
-    relief,
-    floors,
-  } = battle;
-  return {
-    map,
-    mobs,
-    npcs,
-    effects,
-    drawings,
-    walls,
-    torches,
-    markers,
-    zones,
-    chests,
-    props,
-    bridges,
-    ships,
-    houses,
-    stairs,
-    currents,
-    weather,
-    fog,
-    ...(terrain && { terrain }),
-    ...(relief && { relief }),
-    ...(floors && { floors }),
-    allyPos,
-  };
+  const { storeys, mobs, npcs, weather } = battle;
+  const allyPos: Record<string, StoreyPos> = {};
+  for (const { id, pos, storeyId } of allies) if (pos && storeyId) allyPos[id] = { ...pos, storeyId };
+  return { storeys, mobs, npcs, weather, allyPos };
 }
 
 export const sceneHandlers: HandlerMap = {
@@ -134,8 +80,9 @@ export const sceneHandlers: HandlerMap = {
     requireSceneRoom(store);
     const name = sceneName(payload?.name);
     const stored = emptyScene(store);
-    if (payload.frame === null) delete stored.map.frame;
-    else if (payload.frame !== undefined) stored.map.frame = frameOf(payload.frame);
+    const { map } = entryStorey(stored);
+    if (payload.frame === null) delete map.frame;
+    else if (payload.frame !== undefined) map.frame = frameOf(payload.frame);
     return [addScene(store, name, stored)];
   },
 
@@ -149,20 +96,21 @@ export const sceneHandlers: HandlerMap = {
     if (payload.fog !== undefined && typeof payload.fog !== "boolean") fail("Valor inválido.");
     const generated = generateScene(options);
     const stored = emptyScene(store);
-    const { grid: _grid, ...map } = stored.map;
-    stored.map = { ...map, frame: { cols: generated.cols, rows: generated.rows, style: generated.frameStyle }, wallStyle: generated.wallStyle };
-    stored.terrain = generated.terrain;
-    stored.floors = generated.floors;
-    if (Object.keys(generated.relief).length > 0) stored.relief = generated.relief;
-    stored.walls = generated.walls.map((wall): Wall => ({ ...wall, id: randomUUID() }));
-    stored.torches = generated.torches.map((torch): MapTorch => ({ ...torch, id: randomUUID() }));
-    stored.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
-    stored.stairs = generated.stairs.map((stair): Stair => ({ ...stair, id: randomUUID() }));
-    stored.bridges = generated.bridges.map((bridge): Bridge => ({ ...bridge, id: randomUUID() }));
-    stored.houses = (generated.houses ?? []).map((house): House => ({ ...house, id: randomUUID() }));
-    stored.currents = generated.currents.map((current): WaterCurrent => ({ ...current, id: randomUUID() }));
-    if (payload.fog) stored.fog = { ...stored.fog, enabled: true };
-    if (generated.indoor) stored.weather = { ...stored.weather, indoor: true };
+    const storey = entryStorey(stored);
+    const { grid: _grid, ...map } = storey.map;
+    storey.map = { ...map, frame: { cols: generated.cols, rows: generated.rows, style: generated.frameStyle }, wallStyle: generated.wallStyle };
+    storey.terrain = generated.terrain;
+    storey.floors = generated.floors;
+    if (Object.keys(generated.relief).length > 0) storey.relief = generated.relief;
+    storey.walls = generated.walls.map((wall): Wall => ({ ...wall, id: randomUUID() }));
+    storey.torches = generated.torches.map((torch): MapTorch => ({ ...torch, id: randomUUID() }));
+    storey.props = generated.props.map((prop): MapProp => ({ ...prop, id: randomUUID() }));
+    storey.stairs = generated.stairs.map((stair): Stair => ({ ...stair, id: randomUUID() }));
+    storey.bridges = generated.bridges.map((bridge): Bridge => ({ ...bridge, id: randomUUID() }));
+    storey.houses = (generated.houses ?? []).map((house): House => ({ ...house, id: randomUUID() }));
+    storey.currents = generated.currents.map((current): WaterCurrent => ({ ...current, id: randomUUID() }));
+    if (payload.fog) storey.fog = { ...storey.fog, enabled: true };
+    setIndoor(storey, generated.indoor);
     return [addScene(store, name, stored)];
   },
 
@@ -200,19 +148,16 @@ export const sceneHandlers: HandlerMap = {
 
     const { allyPos, ...content } = next;
     // Versão nova da imagem: o servidor reenvia o mapa a todos.
-    const imageVersion = game.battle.map.imageVersion + 1;
-    Object.assign(game.battle, content, { map: { ...content.map, imageVersion } });
-    // Terreno é da cena: a que abre fica com o dela (ou nenhum), e todos recebem o inteiro.
-    if (content.terrain) game.battle.terrain = content.terrain;
-    else delete game.battle.terrain;
-    if (content.relief) game.battle.relief = content.relief;
-    else delete game.battle.relief;
-    if (content.floors) game.battle.floors = content.floors;
-    else delete game.battle.floors;
-    markTerrain(store, "all");
-    markRelief(store, "all");
-    markFloors(store, "all");
-    for (const a of game.allies) a.pos = allyPos[a.id] ?? null;
+    const imageVersion = nextImageVersion(store);
+    // O terreno, o relevo e o piso vão com os andares: a cena que abre fica com os dela, e todos recebem o inteiro.
+    Object.assign(game.battle, content);
+    for (const [index, storey] of content.storeys.entries()) {
+      storey.map = { ...storey.map, imageVersion: imageVersion + index };
+      markTerrain(store, storey, "all");
+      markRelief(store, storey, "all");
+      markFloors(store, storey, "all");
+    }
+    for (const ally of game.allies) putBack(ally, allyPos[ally.id]);
     // O "Desfazer" de remoção e de conjunto é da cena que saiu.
     store.removedMobs.clear();
     store.kitPlacements.clear();

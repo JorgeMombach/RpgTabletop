@@ -365,7 +365,7 @@ export function registerEditTools(server: McpServer, store: Parameters<typeof ed
     ({ scene, weather, ...rest }) =>
       change("set_weather", scene, false, (draft) => {
         draft.act("weather:set", { ...rest, ...(weather !== undefined && { kind: weather === "none" ? null : weather }) });
-        const { kind, intensity, wind, moon, indoor } = draft.battle.weather;
+        const { kind, intensity, wind, moon, indoor } = draft.weather;
         return `Clima: ${kind ?? "nenhum"}, intensidade ${intensity}, vento ${wind}, luar ${moon ? "sim" : "não"}, lugar fechado ${indoor ? "sim" : "não"}.`;
       }),
   );

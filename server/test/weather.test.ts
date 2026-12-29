@@ -3,11 +3,12 @@ import { describe, it } from "node:test";
 import { LIGHT_PRESETS, type ActionResult, type SoundChannel } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
 import { defaultWeather } from "../src/weather";
+import { entryScene } from "../src/storey";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // E26 — clima e luz do mapa: só o mestre muda; todos veem igual.
 const { ctx, client } = useServer();
-const weather = () => ctx.server.store.game.battle.weather;
+const weather = () => entryScene(ctx.server.store.game.battle).weather;
 
 function errorOf(res: ActionResult): string {
   assert.equal(res.ok, false);
@@ -147,7 +148,7 @@ describe("clima (E26)", () => {
     await act(g, "weather:set", { indoor: false });
     importSession(ctx.server.store, ctx.server.store.findGm()!, file);
     assert.deepEqual([weather().indoor, weather().light], [true, "night"]);
-    delete file.game.battle.weather.indoor;
+    delete file.game.battle.storeys[0].indoor;
     importSession(ctx.server.store, ctx.server.store.findGm()!, file);
     assert.equal(weather().indoor, undefined);
   });

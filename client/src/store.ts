@@ -84,6 +84,9 @@ type DicePrefs = {
   pingLook: boolean;
   showFps: boolean;
   mapQuality: MapQuality;
+  /** Seletor de andares recolhido, e o contorno do andar de baixo (B-88, mestre). */
+  storeysFolded: boolean;
+  storeyGuide: boolean;
 };
 
 function readPrefs(): DicePrefs {
@@ -103,9 +106,21 @@ function readSavedPrefs(): DicePrefs {
       pingLook: p.pingLook === true,
       showFps: p.showFps === true,
       mapQuality: parseMapQuality(p.mapQuality),
+      storeysFolded: p.storeysFolded === true,
+      storeyGuide: p.storeyGuide !== false,
     };
   } catch {
-    return { diceAnim: true, logDetached: false, reduceFx: false, followTurn: false, pingLook: false, showFps: false, mapQuality: "auto" };
+    return {
+      diceAnim: true,
+      logDetached: false,
+      reduceFx: false,
+      followTurn: false,
+      pingLook: false,
+      showFps: false,
+      mapQuality: "auto",
+      storeysFolded: false,
+      storeyGuide: true,
+    };
   }
 }
 
@@ -132,10 +147,12 @@ export interface AppStore extends DicePrefs {
   /** "Olhem aqui" do mestre (Passo 7): o mapa desliza até o ponto; `seq` muda a cada pedido. */
   lookAt: { at: MapPoint; seq: number } | null;
   /** Áreas de magia que outras pessoas estão mostrando agora. */
-  areas: Record<string, { name: string; area: Area }>;
+  areas: Record<string, { name: string; area: Area; spell?: string }>;
   /** Forma e tamanho escolhidos na ferramenta de área. */
   areaKind: AreaKind;
   areaFeet: number;
+  /** Magia que abriu a ferramenta *Área* (B-98): o nome vai junto da área até trocar a forma ou a ferramenta. */
+  areaSpell: string | null;
   /** Ferramenta de desenho do mestre: formato (ou borracha), cor, espessura e "só eu vejo". */
   drawMode: DrawMode;
   drawColor: string;
@@ -324,6 +341,7 @@ export const useApp = create<AppStore>(() => ({
   areas: {},
   areaKind: "cone",
   areaFeet: AREA_DEFAULT_FEET.cone,
+  areaSpell: null,
   drawMode: "free",
   // Azul: o bronze sumia no piso de madeira (B-84).
   drawColor: "#5ba3e6",
@@ -507,6 +525,7 @@ export function setTool(tool: MapTool) {
     selectedHouseId: null,
     selectedStairId: null,
     areaPreset: null,
+    areaSpell: null,
   });
 }
 

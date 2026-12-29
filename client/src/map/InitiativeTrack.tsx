@@ -1,5 +1,5 @@
 import { Group, Popover, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconCaretRightFilled, IconHourglass } from "@tabler/icons-react";
+import { IconCaretRightFilled, IconHourglass, IconStairs } from "@tabler/icons-react";
 import { groupName, type ClientState, type CombatantView } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { CombatantAvatar } from "../components/CombatantAvatar";
@@ -8,8 +8,11 @@ import { TurnClock } from "../components/TurnClock";
 import { IS_BIG_SCREEN } from "../bigscreen/bigScreenMode";
 import { allCombatants, isDown } from "../format";
 import { useT } from "../i18n";
+import { StoreyTag } from "../components/StoreyTag";
+import { storeyAway } from "./storeys/storeyList";
 import { select, useApp, useInitHeld } from "../store";
 import { initials } from "./geometry";
+import { turnRing } from "./turnRing";
 import { tokenArt, type FrameKind } from "./tokenArt";
 import { useImage } from "./useImage";
 
@@ -48,13 +51,7 @@ export function InitiativeTrack({ state, width, onFocus }: { state: ClientState;
   // Oculto fica fora da trilha (também para o mestre): é surpresa até ser revelado.
   const order = combat.order.map((id) => byId.get(id)).filter((c): c is CombatantView => !!c && !c.hidden);
   if (order.length === 0) return null;
-  const currentId = combat.order[combat.turnIndex];
-  const blocks = groupsOf(order);
-  const at = Math.max(
-    0,
-    blocks.findIndex((b) => b.members.some((c) => c.id === currentId)),
-  );
-  const ring: Block[] = [...blocks.slice(at), ...blocks.slice(0, at)].map((b, k) => ({ members: b.members, done: k >= blocks.length - at }));
+  const { ring, current } = turnRing(groupsOf(order), combat.order, combat.turnIndex);
   const delayed = combat.delayed?.round === combat.round ? new Set(combat.delayed.ids) : new Set<string>();
 
   // Quantos cabem na largura do mapa (a vez sempre entra).
@@ -80,7 +77,7 @@ export function InitiativeTrack({ state, width, onFocus }: { state: ClientState;
         <TrackBlock
           key={b.members[0].id}
           block={b}
-          current={k === 0}
+          current={current && k === 0}
           marker={k > 0 && b.done && !ring[k - 1].done ? combat.round + 1 : null}
           delayed={b.members.some((c) => delayed.has(c.id))}
           onFocus={onFocus}
@@ -121,6 +118,9 @@ function TrackBlock({
   const down = members.every(isDown);
   // Num grupo, a câmera vai para o primeiro que está no mapa.
   const target = members.find((c) => c.pos) ?? head;
+  // Em outro andar (B-88): a dica diz qual, e a peça ganha uma marca.
+  const storey = useApp(({ state }) => (state ? storeyAway(state, target) : undefined));
+  const label = head.initHidden ? name : t("track.tip", { name, init });
 
   return (
     <>
@@ -129,7 +129,7 @@ function TrackBlock({
           <span className="init-track-next">R{marker}</span>
         </Tooltip>
       )}
-      <Tooltip label={t("track.tip", { name, init })}>
+      <Tooltip label={storey ? `${label} · ${t("row.storey", { storey })}` : label}>
         <button
           type="button"
           className={`init-chip${current ? " current" : ""}${done ? " done" : ""}${group ? " group" : ""}`}
@@ -150,6 +150,11 @@ function TrackBlock({
               </span>
             )}
           </span>
+          {storey && (
+            <span className="init-chip-mark away">
+              <IconStairs size={11} />
+            </span>
+          )}
           {ratio !== null && (
             <span className="init-chip-hp">
               <i style={{ width: `${ratio * 100}%`, background: ratio > 0.5 ? "#7fc06a" : ratio > 0.25 ? "#e0b050" : "#d0443a" }} />
@@ -274,16 +279,19 @@ function OrderList({
                       )}
                     </Text>
                     <CombatantAvatar c={head} size={20} />
-                    <Text size="sm" truncate c={own ? "bronze.4" : undefined} fw={k === 0 || own ? 600 : 400} style={{ flex: 1, minWidth: 0 }} title={name}>
-                      {name}
-                      {b.members.length > 1 && ` ×${b.members.length}`}
-                      {own && (
-                        <Text span size="xs" c="dimmed" fw={400}>
-                          {" "}
-                          {t("common.yours")}
-                        </Text>
-                      )}
-                    </Text>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Text size="sm" truncate c={own ? "bronze.4" : undefined} fw={k === 0 || own ? 600 : 400} title={name}>
+                        {name}
+                        {b.members.length > 1 && ` ×${b.members.length}`}
+                        {own && (
+                          <Text span size="xs" c="dimmed" fw={400}>
+                            {" "}
+                            {t("common.yours")}
+                          </Text>
+                        )}
+                      </Text>
+                      <StoreyTag c={target} />
+                    </div>
                     <Text size="xs" c="dimmed" style={{ flex: "none" }}>
                       {b.members.some((c) => held.has(c.id)) ? "…" : (head.initiative ?? "—")}
                     </Text>

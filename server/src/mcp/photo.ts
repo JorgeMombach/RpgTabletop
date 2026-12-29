@@ -1,5 +1,6 @@
-import { emptyFog, LIGHT_PRESETS, lightBand, type HostInfo, type PhotoRequest, type Scene, type WeatherState } from "@rpg/shared";
+import { emptyFog, LIGHT_PRESETS, lightBand, type HostInfo, type PhotoRequest, type Scene, type Storey, type WeatherState } from "@rpg/shared";
 import { Store } from "../store";
+import { sceneWeather, setIndoor } from "../storey";
 import { viewFor } from "../view";
 import { aiPlayer } from "./draft";
 import { sceneArea, type CellArea } from "./ground";
@@ -53,18 +54,19 @@ function photoArea(whole: CellArea, framed: boolean, wanted: CellArea | undefine
 /** O que a página precisa para desenhar a cena: só o mapa, sem criaturas, anotações, névoa nem o que há nos baús. */
 export function photoRequest(store: Store, scene: Scene, { area, light }: PhotoOptions = {}): PhotoRequest {
   const content = contentOf(store, scene);
-  const { allyPos: _allyPos, ...stored } = content;
   // uma mesa só com esta cena: nada da mesa de verdade (jogadores, log, mundo) entra no estado
   const alone = new Store(0);
-  Object.assign(alone.game.battle, stored, {
-    mobs: [],
-    npcs: [],
+  const { weather, ...storey } = content;
+  const seenAs = photoWeather(weather, light);
+  const drawn: Storey = {
+    ...storey,
     drawings: [],
     fog: emptyFog(),
-    weather: photoWeather(content.weather, light),
     effects: content.effects.filter((effect) => effect.cells).map((effect) => ({ ...effect, name: "" })),
     chests: content.chests.map((chest) => ({ ...chest, name: "", loot: [] })),
-  });
+  };
+  setIndoor(drawn, seenAs.indoor);
+  Object.assign(alone.game.battle, { storeys: [drawn], weather: sceneWeather(seenAs) });
   const { host: _host, ...state } = viewFor(alone, aiPlayer(), NO_HOST);
   return {
     state,

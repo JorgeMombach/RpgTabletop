@@ -4,6 +4,7 @@ import { fail } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 import { flatPoints, requirePointsInFrame } from "./frameRule";
+import { pieceStorey, storeyOf } from "../storey";
 
 /**
  * Linha de correnteza (água animada, docs/design/agua.md), do mestre ou do arquivo de sessão, sem o id: pares x, y em
@@ -26,21 +27,22 @@ export function parseCurrent(raw: unknown): Omit<WaterCurrent, "id"> {
 export const currentHandlers: HandlerMap = {
   "current:add": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store, player);
     const current: WaterCurrent = { id: randomUUID(), ...parseCurrent(payload) };
-    requirePointsInFrame(store, flatPoints(current.points));
-    if (battle.currents.length >= LIMITS.currents) fail("Limite de correntezas da cena atingido.");
-    battle.currents.push(current);
+    requirePointsInFrame(storey, flatPoints(current.points));
+    if (storey.currents.length >= LIMITS.currents) fail("Limite de correntezas da cena atingido.");
+    storey.currents.push(current);
     return [current.id];
   },
 
   "current:update": (store, player, payload) => {
     requireGm(player);
-    const current = store.game.battle.currents.find((candidate) => candidate.id === payload?.id);
+    const storey = pieceStorey(store, player, "currents", payload?.id);
+    const current = storey.currents.find((candidate) => candidate.id === payload?.id);
     if (!current) fail("Correnteza não encontrada.");
     // Valida tudo antes de trocar (a recusa não muda nada).
     const points = parseCurrent(payload).points;
-    requirePointsInFrame(store, flatPoints(points));
+    requirePointsInFrame(storey, flatPoints(points));
     current.points = points;
   },
 
@@ -49,6 +51,6 @@ export const currentHandlers: HandlerMap = {
     const ids = payload?.ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) fail("Correnteza inválida.");
     const removing = new Set<string>(ids);
-    store.game.battle.currents = store.game.battle.currents.filter((current) => !removing.has(current.id));
+    for (const storey of store.game.battle.storeys) storey.currents = storey.currents.filter((current) => !removing.has(current.id));
   },
 };

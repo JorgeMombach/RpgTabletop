@@ -4,6 +4,7 @@ import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import type { HandlerMap } from "./types";
+import { pieceStorey, storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como os objetos: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -48,17 +49,18 @@ function findHouse(houses: House[], id: unknown): House {
 export const houseHandlers: HandlerMap = {
   "house:add": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store, player);
     const house: House = { id: newId(), ...parseHouse(payload) };
-    requirePointsInFrame(store, houseCorners(house));
-    if (battle.houses.length >= LIMITS.houses) fail("Limite de {n} casas de telhado por cena.", { n: LIMITS.houses });
-    battle.houses.push(house);
+    requirePointsInFrame(storey, houseCorners(house));
+    if (storey.houses.length >= LIMITS.houses) fail("Limite de {n} casas de telhado por cena.", { n: LIMITS.houses });
+    storey.houses.push(house);
     return [house.id];
   },
 
   "house:update": (store, player, payload) => {
     requireGm(player);
-    const house = findHouse(store.game.battle.houses, payload?.id);
+    const storey = pieceStorey(store, player, "houses", payload?.id);
+    const house = findHouse(storey.houses, payload?.id);
     // Confere tudo (com o resultado inteiro) antes de mudar.
     const next = parseHouse({
       model: payload.model ?? house.model,
@@ -71,7 +73,7 @@ export const houseHandlers: HandlerMap = {
     });
     // só o que muda o lugar é conferido: a casa que a moldura nova deixou de fora ainda troca de telhado
     const moved = next.col !== house.col || next.row !== house.row || next.rotation !== house.rotation || next.model !== house.model;
-    if (moved) requirePointsInFrame(store, houseCorners(next));
+    if (moved) requirePointsInFrame(storey, houseCorners(next));
     Object.assign(house, next);
   },
 
@@ -80,6 +82,6 @@ export const houseHandlers: HandlerMap = {
     const ids = payload?.ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) fail("Casa inválida.");
     const removing = new Set<string>(ids);
-    store.game.battle.houses = store.game.battle.houses.filter((house) => !removing.has(house.id));
+    for (const storey of store.game.battle.storeys) storey.houses = storey.houses.filter((house) => !removing.has(house.id));
   },
 };

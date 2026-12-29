@@ -87,7 +87,7 @@ function paintBytes(
 }
 
 function paintTerrainShape(draft: SceneDraft, terrain: TerrainId | "erase", field: ShapeField) {
-  const { map, terrain: painted } = draft.battle;
+  const { map, terrain: painted } = draft.storey;
   const chunks = { ...painted };
   const { touch, finish } = terrainPainter(chunks, terrain, map.frame);
   eachInside(field, field.sharp ? 0 : SOFT_EDGE / 2, (i, j, signed) => {
@@ -100,7 +100,7 @@ function paintTerrainShape(draft: SceneDraft, terrain: TerrainId | "erase", fiel
 
 /** Correnteza pelo meio do caminho, no sentido em que ele foi desenhado; só os trechos dentro da moldura. */
 function addCurrents(draft: SceneDraft, line: readonly { x: number; y: number }[]): number {
-  const { frame } = draft.battle.map;
+  const { frame } = draft.storey.map;
   const runs: { x: number; y: number }[][] = [[]];
   for (const point of line) {
     if (pointInsideFrame(frame, point.x, point.y)) runs[runs.length - 1].push(point);
@@ -136,8 +136,8 @@ function requireLevel(level: number | undefined, min: number, max: number, layer
 /** Uma passada; devolve o que contar à IA. */
 function paintOne(draft: SceneDraft, stroke: PaintStroke): string {
   const { layer, material, shape } = stroke;
-  const { battle } = draft;
-  const { frame } = battle.map;
+  const { storey } = draft;
+  const { frame } = storey.map;
   const slope = layer === "relief" ? (stroke.slope ?? 0) : 0;
   const field = shapeField(shape, frame, 1 + slope * RELIEF_LEVELS.max);
   const notes: string[] = [];
@@ -155,9 +155,9 @@ function paintOne(draft: SceneDraft, stroke: PaintStroke): string {
     const floor = material === "erase" ? null : FLOOR_MATERIALS.find((id) => id === material);
     if (floor === undefined) refuse(`floor precisa de material: ${FLOOR_MATERIALS.join(", ")} ou erase.`);
     const byte = encodeFloorPoint({ material: floor, vertical: stroke.vertical ?? false });
-    const isWater = floor && !FLOOR_ON_WATER[floor] && battle.terrain ? fineWaterTest(battle.terrain) : null;
+    const isWater = floor && !FLOOR_ON_WATER[floor] && storey.terrain ? fineWaterTest(storey.terrain) : null;
     let wet = 0;
-    const { patch, painted } = paintBytes(battle.floors, field, frame, 0, (old, i, j) => {
+    const { patch, painted } = paintBytes(storey.floors, field, frame, 0, (old, i, j) => {
       if (!isWater?.(i, j)) return byte;
       wet++;
       return old;
@@ -170,7 +170,7 @@ function paintOne(draft: SceneDraft, stroke: PaintStroke): string {
   } else {
     const dunes = layer === "dunes";
     const level = dunes ? requireLevel(stroke.level, 0, RELIEF_DUNE.max, "dunes") : requireLevel(stroke.level, RELIEF_LEVELS.min, RELIEF_LEVELS.max, "relief");
-    const { patch } = paintBytes(battle.relief, field, frame, RELIEF_GROUND, (old, _i, _j, signed) => {
+    const { patch } = paintBytes(storey.relief, field, frame, RELIEF_GROUND, (old, _i, _j, signed) => {
       const point = decodeReliefPoint(old);
       if (dunes) return encodeReliefPoint({ ...point, dune: level });
       // com slope, cada degrau começa essa distância para dentro do anterior
@@ -182,7 +182,7 @@ function paintOne(draft: SceneDraft, stroke: PaintStroke): string {
   }
 
   if (stroke.clearProps) {
-    const ids = battle.props.filter((prop) => insideShape(field, prop.col, prop.row)).map((prop) => prop.id);
+    const ids = storey.props.filter((prop) => insideShape(field, prop.col, prop.row)).map((prop) => prop.id);
     if (ids.length > 0) draft.act("prop:remove", { ids });
     notes.push(`${ids.length} objeto(s) retirado(s)`);
   }

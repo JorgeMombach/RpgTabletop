@@ -5,13 +5,13 @@ import type { FogState } from "./fog";
 import type { Bridge } from "./bridge";
 import type { House } from "./house";
 import type { Ship } from "./ship";
-import type { Stair } from "./stair";
+import type { Stair, StairView } from "./stair";
 import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
 import type { WorldEntry, WorldMap } from "./world";
 import type { SceneMarker } from "./marker";
-import type { TriggerZone, TriggerZoneView, ZoneAlert } from "./zone";
+import type { TriggerZone, TriggerZoneView, ZoneAlertView } from "./zone";
 import type { SessionMoment } from "./recap";
 
 export type Role = "gm" | "player";
@@ -235,6 +235,8 @@ export interface Combatant {
   avatar?: string;
   color: string;
   pos: GridPos | null;
+  /** O andar em que está (B-88): só quem está no mapa tem. Ao client só chega o de quem está em outro andar, e sem `pos`. */
+  storeyId?: string;
   initiative: number | null;
   initRoll: number | null;
   spellSlots?: Record<SpellLevel, SpellSlot>;
@@ -281,6 +283,11 @@ export type CombatantView = Omit<Combatant, "hp" | "hpMax"> & {
   hpMax?: number;
   /** Caído (vida zerada): o que o jogador sabe de um mob ou NPC sem receber a vida. */
   down?: boolean;
+  /**
+   * Iniciativa escondida pela regra da mesa (B-98): `initiative` e `initRoll` vêm `null`. O valor só diz quem age junto
+   * (igual em todos do grupo), porque sem o número o grupo não se reconhece.
+   */
+  initHidden?: string;
 };
 
 /** Próxima fase de um chefe: começa quando a vida da fase atual zera. Nome e CA novos são opcionais. */
@@ -1062,11 +1069,9 @@ export interface WaterCurrent {
   points: number[];
 }
 
-/** O que muda de uma cena (mapa) para outra: imagem e grid, mobs, NPCs, efeitos, desenhos, paredes e clima. */
-export interface SceneContent {
+/** O que é de cada andar da cena (B-88, docs/design/andares.md): o mapa, as peças e a névoa. */
+export interface StoreyContent {
   map: MapConfig & { image: string | null; imageVersion: number };
-  mobs: Combatant[];
-  npcs: Combatant[];
   effects: MapEffect[];
   drawings: Drawing[];
   walls: Wall[];
@@ -1087,20 +1092,61 @@ export interface SceneContent {
   stairs: Stair[];
   /** Linhas de correnteza da água (água animada). */
   currents: WaterCurrent[];
-  weather: WeatherState;
-  /** Névoa de guerra da cena (G). */
+  /** Névoa de guerra do andar (G). */
   fog: FogState;
-  /** Terreno pintado da cena (criação de mapa). Ausente = sem terreno. */
+  /** Terreno pintado do andar (criação de mapa). Ausente = sem terreno. */
   terrain?: TerrainChunks;
-  /** Relevo da cena (docs/design/relevo.md). Ausente = chão plano. */
+  /** Relevo do andar (docs/design/relevo.md). Ausente = chão plano. */
   relief?: ReliefChunks;
-  /** Piso da cena (docs/design/pisos.md). Ausente = sem piso. */
+  /** Piso do andar (docs/design/pisos.md). Ausente = sem piso. */
   floors?: FloorChunks;
+  /** Lugar fechado (B-32): a hora anda, mas a luz é a da noite sem lua. Ausente = aberto. */
+  indoor?: true;
+}
+
+export interface Storey extends StoreyContent {
+  id: string;
+  name: string;
+  /** O andar de entrada: o que vê quem está sem personagem no mapa. Sem a marca em nenhum, é o primeiro. */
+  entry?: true;
+}
+
+/** Um andar na lista de quem recebe a cena. */
+export interface StoreyInfo {
+  id: string;
+  name: string;
+  /** Quantos personagens há nele, sem contar os invocados. */
+  characters: number;
+  /** Só para o mestre. */
+  entry?: true;
+  /** Lugar fechado; só para o mestre. */
+  indoor?: true;
+}
+
+/** Nome do andar com que toda cena começa. */
+export const FIRST_STOREY_NAME = "Térreo";
+
+/** O clima da cena: vale para todos os andares. O *lugar fechado* e a luz que sai dele são de cada andar. */
+export type SceneWeather = Omit<WeatherState, "indoor" | "light">;
+
+/** O que muda de uma cena para outra: os andares, as criaturas (cada uma sabe em que andar está) e o clima. */
+export interface SceneContent {
+  /** Do mais baixo ao mais alto. Sempre há pelo menos um. */
+  storeys: Storey[];
+  mobs: Combatant[];
+  /** NPCs neutros: saem ao limpar o campo, como os mobs. */
+  npcs: Combatant[];
+  weather: SceneWeather;
+}
+
+/** Uma casa e o andar dela. */
+export interface StoreyPos extends GridPos {
+  storeyId: string;
 }
 
 /** Cena guardada (não ativa): o conteúdo dela e onde cada aliado estava nela. */
 export interface StoredScene extends SceneContent {
-  allyPos: Record<string, GridPos>;
+  allyPos: Record<string, StoreyPos>;
 }
 
 /**
@@ -1142,51 +1188,27 @@ export interface TableRules {
   effectOnTurn: boolean;
   /** Os jogadores não veem os números de dano e cura que sobem dos mobs e NPCs (o mestre continua vendo). */
   hideFoeHits: boolean;
+  /** Os jogadores veem a ordem, mas não o número nem o d20 da iniciativa de mobs e NPCs (B-98). */
+  hideFoeInitiative: boolean;
   /** Com a luz em Noite ou Luar, avisa quem não tem visão no escuro. Só informa. */
   darkReminder: boolean;
 }
 
-export const RULE_KEYS = ["moveOnTurn", "summonOnTurn", "effectOnTurn", "hideFoeHits", "darkReminder"] as const satisfies readonly (keyof TableRules)[];
+export const RULE_KEYS = [
+  "moveOnTurn",
+  "summonOnTurn",
+  "effectOnTurn",
+  "hideFoeHits",
+  "hideFoeInitiative",
+  "darkReminder",
+] as const satisfies readonly (keyof TableRules)[];
 
 /** Estado do jogo mantido em memória no servidor (sem jogadores). */
 export interface GameState {
   templates: MobTemplate[];
   allies: Combatant[];
-  battle: {
-    map: MapConfig & { image: string | null; imageVersion: number };
-    mobs: Combatant[];
-    /** NPCs neutros: saem ao limpar o campo, como os mobs. */
-    npcs: Combatant[];
-    combat: CombatState;
-    rolls: RollsState;
-    effects: MapEffect[];
-    drawings: Drawing[];
-    walls: Wall[];
-    torches: MapTorch[];
-    /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
-    markers: SceneMarker[];
-    /** Zonas com gatilho (B-93, docs/design/zonas-com-gatilho.md): só o mestre recebe. */
-    zones: TriggerZone[];
-    chests: MapChest[];
-    props: MapProp[];
-    /** Pontes (docs/design/pontes.md). */
-    bridges: Bridge[];
-    /** Navios (docs/design/navio.md). */
-    ships: Ship[];
-    /** Casas só de telhado (docs/design/gerador.md). */
-    houses: House[];
-    /** Escadas (docs/design/escadas.md). */
-    stairs: Stair[];
-    currents: WaterCurrent[];
-    weather: WeatherState;
-    fog: FogState;
-    /** Terreno pintado da cena (criação de mapa). Ausente = sem terreno. Vai por evento próprio, fora do estado. */
-    terrain?: TerrainChunks;
-    /** Relevo da cena. Ausente = chão plano. Vai por evento próprio, fora do estado. */
-    relief?: ReliefChunks;
-    /** Piso da cena. Ausente = sem piso. Vai por evento próprio, fora do estado. */
-    floors?: FloorChunks;
-  };
+  /** A cena aberta. Iniciativa e rolagens são uma só para todos os andares. */
+  battle: SceneContent & { combat: CombatState; rolls: RollsState };
   log: LogEntry[];
   /** Cenas da sessão, na ordem do painel; a ativa é `sceneId` (o conteúdo dela está em `battle`). */
   scenes: Scene[];
@@ -1374,7 +1396,13 @@ export interface ClientState {
   maxPlayers: number;
   templates: MobTemplate[];
   allies: Combatant[];
+  /** Só com mais de um andar (B-88): o que a pessoa vê, e os que ela conhece. O mestre conhece todos; o jogador, os que têm aliado. */
+  storeys?: { seen: string; list: StoreyInfo[] };
   battle: {
+    /** O andar de tudo o que vem aqui (B-88). */
+    storeyId: string;
+    /** Só para o mestre: o andar vizinho, para o contorno que ajuda a alinhar as paredes. Ausente com um andar só. */
+    under?: { storeyId: string; walls: Wall[]; stairs: Stair[]; wallStyle?: WallStyle };
     /** A imagem do mapa vai num evento separado (`map:image`). */
     map: MapConfig & { imageVersion: number; hasImage: boolean };
     mobs: CombatantView[];
@@ -1389,7 +1417,7 @@ export interface ClientState {
     markers: SceneMarker[];
     /** Zonas com gatilho (B-93) e os cartões de quem entrou: só o mestre recebe; para os outros, sempre vazias. */
     zones: TriggerZoneView[];
-    zoneAlerts: ZoneAlert[];
+    zoneAlerts: ZoneAlertView[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */
@@ -1399,7 +1427,7 @@ export interface ClientState {
     /** Casas só de telhado (docs/design/gerador.md). */
     houses: House[];
     /** Escadas (docs/design/escadas.md). */
-    stairs: Stair[];
+    stairs: StairView[];
     /** Linhas de correnteza: todos recebem (a água corre na tela de cada um; a linha só aparece para o mestre). */
     currents: WaterCurrent[];
     lootCount: LootCountView | null;

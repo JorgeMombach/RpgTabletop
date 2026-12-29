@@ -1,7 +1,8 @@
+import { type StoreyScene } from "../src/storey";
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
-import { floorAt, TERRAIN_FINE, type ActionName, type Scene, type StoredScene, type Wall } from "@rpg/shared";
+import { floorAt, TERRAIN_FINE, type ActionName, type Scene, type Wall } from "@rpg/shared";
 import { applyAction } from "../src/actions/apply";
 import { handlers } from "../src/actions/index";
 import { aiPlayer } from "../src/mcp/draft";
@@ -55,7 +56,7 @@ async function meadow(ground = "grass"): Promise<Scene> {
   await ok("create_scene", { name: "Campina", blank: { cols: 40, rows: 30, ground } });
   return store.game.scenes.find((candidate) => candidate.ai) ?? assert.fail("sem cena da IA");
 }
-const content = (scene: Scene): StoredScene => contentOf(store, scene);
+const content = (scene: Scene): StoreyScene => contentOf(store, scene);
 const ends = ({ from, to }: Wall) => [from.col, from.row, to.col, to.row];
 const lengthOf = ({ from, to }: Wall) => Math.hypot(to.col - from.col, to.row - from.row);
 const total = (walls: Wall[]) => walls.reduce((sum, wall) => sum + lengthOf(wall), 0);
@@ -433,6 +434,17 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "scene:remove": "apagar cena é do mestre",
     "scene:duplicate": "a IA copia por create_scene com copyOf, que leva só o mapa",
     "scene:import": "abrir arquivo é do mestre",
+    "storey:view": "o que cada um vê é da mesa; a IA trabalha no andar de entrada",
+    "stair:link": "os andares são do mestre; a IA trabalha no de entrada",
+    "stair:linkBack": "os andares são do mestre; a IA trabalha no de entrada",
+    "stair:use": "subir e descer é de quem joga",
+    "storey:add": "os andares são do mestre; a IA trabalha no de entrada",
+    "storey:duplicate": "os andares são do mestre; a IA trabalha no de entrada",
+    "storey:rename": "os andares são do mestre; a IA trabalha no de entrada",
+    "storey:move": "os andares são do mestre; a IA trabalha no de entrada",
+    "storey:entry": "os andares são do mestre; a IA trabalha no de entrada",
+    "storey:indoor": "os andares são do mestre; a IA trabalha no de entrada",
+    "storey:remove": "os andares são do mestre; a IA trabalha no de entrada",
     "kit:save": "a biblioteca de conjuntos é do mestre",
     "kit:rename": "a biblioteca de conjuntos é do mestre",
     "kit:remove": "a biblioteca de conjuntos é do mestre",

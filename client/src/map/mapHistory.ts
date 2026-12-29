@@ -11,13 +11,13 @@ import {
   type ReliefChunks,
   type ReliefStroke,
   PROP_DEFAULTS,
-  TERRAINS,
   type TerrainChunk,
   type TerrainChunks,
   type TerrainStroke,
   LIMITS,
   type ActionResult,
   type ChestStyle,
+  type ClientState,
   type Drawing,
   type EffectPreset,
   type GridPos,
@@ -38,6 +38,7 @@ import {
   type House,
   type Ship,
   type Stair,
+  type StairView,
 } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../actions";
@@ -46,6 +47,7 @@ import { toast } from "../notify";
 import { useApp } from "../store";
 import { rememberProp } from "./props/propCatalog";
 import { drownedPlants } from "./terrain/drownedPlants";
+import { stillValid, type UndoTable } from "./undoSteps";
 
 /** A moldura da cena: a conta do Desfazer recorta como o servidor (docs/design/moldura.md). */
 const sceneFrame = () => useApp.getState().state?.battle.map.frame;
@@ -75,7 +77,7 @@ export type UndoScope =
   | "stair"
   | "kits";
 
-type Step =
+type StepBody =
   | { scope: "walls"; kind: "added"; id: string }
   | { scope: "walls"; kind: "removed"; wall: Wall; sconces: MapTorch[] }
   | { scope: "walls"; kind: "erased"; removed: Wall[]; added: string[]; sconces: MapTorch[] }
@@ -132,6 +134,9 @@ type Step =
   | { scope: "relief"; kind: "painted"; before: Record<string, string | null>; after: Record<string, string | null> }
   | ({ scope: "floor"; kind: "painted" } & FloorChange);
 
+/** Cada passo guarda o andar em que foi feito (B-88): é nele que se desfaz, mesmo com outro na tela. */
+type Step = StepBody & { storeyId: string };
+
 /** Pedaços de piso de antes e de depois de uma passada. */
 interface FloorChange {
   before: Record<string, string | null>;
@@ -147,6 +152,12 @@ interface PaintGroup {
 
 const MAX_STEPS = 80;
 const steps: Step[] = [];
+
+/** Com o que se desfaz um passo: o andar dele e o `act` que anota se alguma ação deu certo. */
+interface Undoing {
+  storeyId: string;
+  act: typeof act;
+}
 
 /** Quantos passos de cada ferramenta dá para desfazer (para os botões saberem se ficam habilitados). */
 export const useMapUndo = create<Record<UndoScope, number>>(() => ({
@@ -189,8 +200,12 @@ function sync() {
   });
 }
 
-function push(step: Step) {
-  steps.push(step);
+/** O andar à vista. */
+const seenStorey = () => useApp.getState().state?.battle.storeyId ?? "";
+
+/** `storeyId`: quem manda mais de uma ação guarda o andar do começo, porque a pessoa pode trocar no meio. */
+function push(step: StepBody, storeyId = seenStorey()) {
+  steps.push({ ...step, storeyId });
   if (steps.length > MAX_STEPS) steps.shift();
   sync();
 }
@@ -203,26 +218,21 @@ export function forgetSteps(scope: UndoScope) {
   sync();
 }
 
-// Outra cena, outros ids: o que estava na pilha não vale mais.
-let scene = useApp.getState().state?.sceneId;
-// Terreno inteiro novo (apagar tudo, Limpar campo, carregar arquivo): os passos de terreno não valem mais (senão o
-// desfazer de uma borracha que esvaziou um pedaço traria o pedaço de volta num campo limpo).
-let terrainEpoch = useApp.getState().terrainEpoch;
-useApp.subscribe((s) => {
-  const now = s.state?.sceneId;
-  if (now !== scene) {
-    scene = now;
-    steps.length = 0;
-    sync();
-  }
-  if (s.terrainEpoch !== terrainEpoch) {
-    terrainEpoch = s.terrainEpoch;
-    const kept = steps.filter((step) => step.scope !== "terrain");
-    if (kept.length !== steps.length) {
-      steps.splice(0, steps.length, ...kept);
-      sync();
-    }
-  }
+/** O que diz se os passos da pilha ainda valem. */
+function tableNow(): UndoTable {
+  const { state, terrainEpoch } = useApp.getState();
+  const storeyId = state?.battle.storeyId;
+  return { sceneId: state?.sceneId, storeyId, known: state?.storeys?.list.map(({ id }) => id) ?? (storeyId ? [storeyId] : []), terrainEpoch };
+}
+let table = tableNow();
+useApp.subscribe((app, before) => {
+  if (app.state === before.state && app.terrainEpoch === before.terrainEpoch) return;
+  const now = tableNow();
+  const kept = stillValid(steps, table, now);
+  table = now;
+  if (kept.length === steps.length) return;
+  steps.splice(0, steps.length, ...kept);
+  sync();
 });
 
 /** Algo voltou com id novo: os passos anteriores que apontavam para o antigo passam a apontar para o novo. */
@@ -296,9 +306,9 @@ export function recordWallErase(before: Wall[], after: Wall[], torchesBefore: Ma
 }
 
 /** Põe de volta uma parede apagada (com o estado da porta). */
-async function restoreWall(wall: Wall) {
+async function restoreWall(wall: Wall, { storeyId, act }: Undoing) {
   const { from, to, door, window, thickness, style } = wall;
-  const res = await act("wall:add", { from, to, door: !!door, window: !!window, thickness, ...(style && { style }) });
+  const res = await act("wall:add", { storeyId, from, to, door: !!door, window: !!window, thickness, ...(style && { style }) });
   const id = res.ok ? res.ids?.[0] : undefined;
   if (!id) return;
   renamed("walls", wall.id, id);
@@ -322,8 +332,8 @@ export function recordDrawingErase(before: Drawing[], after: Drawing[]) {
   if (removed.length > 0) push({ scope: "drawings", kind: "erased", removed: removed.map((d) => ({ ...d, points: [...d.points] })), added });
 }
 
-async function restoreDrawing(d: Drawing) {
-  const res = await act("draw:add", { kind: d.kind, points: d.points, color: d.color, width: d.width, ...(d.hidden && { hidden: true }) });
+async function restoreDrawing(d: Drawing, { storeyId, act }: Undoing) {
+  const res = await act("draw:add", { storeyId, kind: d.kind, points: d.points, color: d.color, width: d.width, ...(d.hidden && { hidden: true }) });
   const id = res.ok ? res.ids?.[0] : undefined;
   if (id) renamed("drawings", d.id, id);
 }
@@ -368,8 +378,9 @@ export function recordTorchErase(before: MapTorch[], after: MapTorch[]) {
   if (removed.length > 0) push({ scope: "torches", kind: "erased", removed: removed.map((t) => ({ ...t })) });
 }
 
-async function restoreTorch(t: MapTorch) {
+async function restoreTorch(t: MapTorch, { storeyId, act }: Undoing) {
   const res = await act("maptorch:add", {
+    storeyId,
     col: t.col,
     row: t.row,
     style: t.style,
@@ -517,8 +528,8 @@ const lootInput = (e: LootEntry): LootInput => {
   return rest as LootInput;
 };
 
-async function restoreChest(c: MapChest) {
-  const res = await act("chest:add", { col: c.col, row: c.row, style: c.style });
+async function restoreChest(c: MapChest, { storeyId, act }: Undoing) {
+  const res = await act("chest:add", { storeyId, col: c.col, row: c.row, style: c.style });
   const id = res.ok ? res.ids?.[0] : undefined;
   if (!id) return;
   renamed("chests", c.id, id);
@@ -653,6 +664,13 @@ export async function addStair(stair: Omit<Stair, "id">): Promise<ActionResult> 
   return res;
 }
 
+/** A escada de volta, no outro andar (B-88): desfazer apaga, lá. */
+export async function addStairBack({ id, link }: Pick<StairView, "id" | "link">): Promise<ActionResult> {
+  const res = await act("stair:linkBack", { id });
+  if (res.ok && res.ids?.[0] && link) push({ scope: "stair", kind: "added", id: res.ids[0] }, link.storeyId);
+  return res;
+}
+
 /** Muda uma escada (pontos, formato, material, largura, sentido): desfazer volta só o que mudou. */
 export async function updateStair(before: Stair, changes: Partial<Omit<Stair, "id">>): Promise<ActionResult> {
   const previous: Partial<Omit<Stair, "id">> = {};
@@ -680,9 +698,9 @@ export async function removeProps(list: MapProp[]): Promise<ActionResult> {
 }
 
 /** Põe de volta os apagados (num envio só), com camada e bloqueio de antes; os passos antigos passam aos ids novos. */
-async function restoreProps(list: MapProp[]) {
+async function restoreProps(list: MapProp[], { storeyId, act }: Undoing) {
   if (list.length === 0) return;
-  const res = await act("prop:addMany", { items: list.map(({ id: _, above: _a, blocks: _b, ...rest }) => rest) });
+  const res = await act("prop:addMany", { storeyId, items: list.map(({ id: _, above: _a, blocks: _b, ...rest }) => rest) });
   if (!res.ok || !res.ids) return;
   for (let i = 0; i < list.length; i++) {
     const id = res.ids[i];
@@ -747,8 +765,9 @@ function queued<T>(work: () => Promise<T>): Promise<T> {
 
 export function paintFloorStroke(stroke: FloorStroke): Promise<ActionResult> {
   return queued(async () => {
+    const storeyId = seenStorey();
     const { result, change } = await sendFloor(stroke);
-    if (change) push({ scope: "floor", kind: "painted", ...change });
+    if (change) push({ scope: "floor", kind: "painted", ...change }, storeyId);
     return result;
   });
 }
@@ -756,8 +775,9 @@ export function paintFloorStroke(stroke: FloorStroke): Promise<ActionResult> {
 /** Uma passada só de calçamento, pela ferramenta Terreno: o desfazer dela é o do terreno. */
 export function paintStreetStroke(stroke: FloorStroke): Promise<ActionResult> {
   return queued(async () => {
+    const storeyId = seenStorey();
     const { result, change } = await sendFloor(stroke);
-    if (change) push({ scope: "terrain", kind: "paved", ...change });
+    if (change) push({ scope: "terrain", kind: "paved", ...change }, storeyId);
     return result;
   });
 }
@@ -791,13 +811,8 @@ async function sendFloor(stroke: FloorStroke): Promise<{ result: ActionResult; c
   return { result, change };
 }
 
-/** Repõe os pedaços de piso que ainda estão como a passada deixou. */
-async function restoreFloors({ before, after }: FloorChange) {
-  const now = useApp.getState().floors;
-  const chunks: Record<string, string | null> = {};
-  for (const [key, left] of Object.entries(after)) if ((now[key] ?? null) === left) chunks[key] = before[key] ?? null;
-  if (Object.keys(chunks).length > 0) await act("floor:restore", { chunks });
-}
+/** Repõe os pedaços de piso que ainda estão como a passada deixou (quem confere é o servidor). */
+const restoreFloors = ({ before, after }: FloorChange, { storeyId, act }: Undoing) => act("floor:restore", { storeyId, chunks: before, after });
 
 // ---------- Terreno ----------
 
@@ -810,6 +825,7 @@ export function paintReliefStroke(stroke: ReliefStroke): Promise<ActionResult> {
 }
 
 async function paintReliefNow(stroke: ReliefStroke): Promise<ActionResult> {
+  const storeyId = seenStorey();
   const base = useApp.getState().relief;
   const applied: ReliefChunks = { ...base };
   const touched = new Set<string>();
@@ -827,7 +843,7 @@ async function paintReliefNow(stroke: ReliefStroke): Promise<ActionResult> {
       before[key] = base[key] ?? null;
       after[key] = applied[key] ?? null;
     }
-    push({ scope: "relief", kind: "painted", before, after });
+    push({ scope: "relief", kind: "painted", before, after }, storeyId);
   }
   return result;
 }
@@ -842,6 +858,7 @@ export function paintTerrainStroke(stroke: TerrainStroke): Promise<ActionResult>
 }
 
 async function paintTerrainNow(stroke: TerrainStroke): Promise<ActionResult> {
+  const storeyId = seenStorey();
   const base = useApp.getState().terrain;
   const applied: TerrainChunks = { ...base };
   const touched = new Set<string>();
@@ -878,7 +895,7 @@ async function paintTerrainNow(stroke: TerrainStroke): Promise<ActionResult> {
       streets = sent.change;
       result = sent.result;
     }
-    push({ scope: "terrain", kind: "painted", before, after, ...(plants.length > 0 && { plants }), ...(streets && { streets }) });
+    push({ scope: "terrain", kind: "painted", before, after, ...(plants.length > 0 && { plants }), ...(streets && { streets }) }, storeyId);
   }
   return result;
 }
@@ -905,8 +922,6 @@ export async function removeCurrents(currents: WaterCurrent[]): Promise<ActionRe
   return result;
 }
 
-const sameChunk = (a: TerrainChunk | null, b: TerrainChunk | null) => TERRAINS.every((terrain) => a?.[terrain] === b?.[terrain]);
-
 // ---------- Desfazer ----------
 
 /** Desfaz o último passo da ferramenta (ou o último de qualquer uma, sem `scope`). */
@@ -920,16 +935,39 @@ export async function undo(scope?: UndoScope) {
   }
   const [step] = steps.splice(i, 1);
   sync();
-  const battle = useApp.getState().state?.battle;
-  // O que já não está no mapa (apagado depois, por outra passada ou por outra pessoa) fica como está.
-  const has = (list: { id: string }[] | undefined, id: string) => !!list?.some((x) => x.id === id);
+  const { storeyId } = step;
+  const state = useApp.getState().state;
+  const battle = state?.battle;
+  const away = battle?.storeyId !== storeyId;
+  // O que já não está no mapa (apagado depois, por outra passada ou por outra pessoa) fica como está. As peças de outro
+  // andar não estão na tela: quem sabe se ainda existem é o servidor.
+  const has = (list: Pieces, id: string) => away || !!list?.some((x) => x.id === id);
+  let undone = false;
+  const undoing: Undoing = {
+    storeyId,
+    act: async (name, payload) => {
+      const result = await act(name, payload);
+      undone ||= result.ok;
+      return result;
+    },
+  };
+  await undoStep(step, undoing, battle, has);
+  const storeyName = state?.storeys?.list.find(({ id }) => id === storeyId)?.name;
+  // Longe da vista, nada na tela mostraria que voltou.
+  if (away && undone && storeyName) toast({ kind: "info", text: t("undo.elsewhere", { storey: storeyName }), mark: "undo.elsewhere" });
+}
+
+type Pieces = { id: string }[] | undefined;
+
+async function undoStep(step: Step, undoing: Undoing, battle: ClientState["battle"] | undefined, has: (list: Pieces, id: string) => boolean) {
+  const { storeyId, act } = undoing;
 
   if (step.scope === "walls") {
     if (step.kind === "added") {
       if (has(battle?.walls, step.id)) await act("wall:remove", { id: step.id });
     } else if (step.kind === "removed") {
-      await restoreWall(step.wall);
-      for (const sconce of step.sconces) await restoreTorch(sconce);
+      await restoreWall(step.wall, undoing);
+      for (const sconce of step.sconces) await restoreTorch(sconce, undoing);
     } else if (step.kind === "restyled") {
       // Agrupa por desenho de antes (um envio por desenho), só as paredes que ainda existem.
       const groups = new Map<WallStyle | null, string[]>();
@@ -937,16 +975,16 @@ export async function undo(scope?: UndoScope) {
       for (const [style, ids] of groups) await act("wall:style", { ids, style });
     } else {
       for (const id of step.added) if (has(battle?.walls, id)) await act("wall:remove", { id });
-      for (const w of step.removed) await restoreWall(w);
+      for (const w of step.removed) await restoreWall(w, undoing);
       // as arandelas depois das paredes (precisam delas)
-      for (const sconce of step.sconces) await restoreTorch(sconce);
+      for (const sconce of step.sconces) await restoreTorch(sconce, undoing);
     }
   } else if (step.scope === "drawings") {
     if (step.kind === "added") {
       if (has(battle?.drawings, step.id)) await act("draw:remove", { id: step.id });
     } else {
       for (const id of step.added) if (has(battle?.drawings, id)) await act("draw:remove", { id });
-      for (const d of step.removed) await restoreDrawing(d);
+      for (const d of step.removed) await restoreDrawing(d, undoing);
     }
   } else if (step.scope === "props") {
     if (step.kind === "added") {
@@ -956,7 +994,7 @@ export async function undo(scope?: UndoScope) {
       if (ids.length) await act("prop:remove", { ids });
     } else if (step.kind === "changed") {
       if (has(battle?.props, step.id)) await act("prop:update", { id: step.id, ...step.before });
-    } else await restoreProps(step.props);
+    } else await restoreProps(step.props, undoing);
   } else if (step.scope === "bridge") {
     if (step.kind === "added") {
       if (has(battle?.bridges, step.id)) await act("bridge:remove", { ids: [step.id] });
@@ -965,7 +1003,7 @@ export async function undo(scope?: UndoScope) {
     } else {
       // volta com id novo: os passos mais antigos que falam dela passam a usá-lo (desfazer em cadeia)
       for (const { id: oldId, ...bridge } of step.bridges) {
-        const res = await act("bridge:add", bridge);
+        const res = await act("bridge:add", { ...bridge, storeyId });
         if (res.ok && res.ids?.[0]) renamed("bridge", oldId, res.ids[0]);
       }
     }
@@ -976,7 +1014,7 @@ export async function undo(scope?: UndoScope) {
       if (has(battle?.ships, step.id)) await act("ship:update", { id: step.id, ...step.before });
     } else {
       for (const { id: oldId, ...ship } of step.ships) {
-        const result = await act("ship:add", ship);
+        const result = await act("ship:add", { ...ship, storeyId });
         if (result.ok && result.ids?.[0]) renamed("ship", oldId, result.ids[0]);
       }
     }
@@ -987,7 +1025,7 @@ export async function undo(scope?: UndoScope) {
       if (has(battle?.houses, step.id)) await act("house:update", { id: step.id, ...step.before });
     } else {
       for (const { id: oldId, ...house } of step.houses) {
-        const result = await act("house:add", house);
+        const result = await act("house:add", { ...house, storeyId });
         if (result.ok && result.ids?.[0]) renamed("house", oldId, result.ids[0]);
       }
     }
@@ -998,7 +1036,7 @@ export async function undo(scope?: UndoScope) {
       if (has(battle?.stairs, step.id)) await act("stair:update", { id: step.id, ...step.before });
     } else {
       for (const { id: oldId, ...stair } of step.stairs) {
-        const res = await act("stair:add", stair);
+        const res = await act("stair:add", { ...stair, storeyId });
         if (res.ok && res.ids?.[0]) renamed("stair", oldId, res.ids[0]);
       }
     }
@@ -1008,50 +1046,48 @@ export async function undo(scope?: UndoScope) {
     if (has(battle?.currents, step.id)) await act("current:update", { id: step.id, points: step.before });
   } else if (step.scope === "terrain" && step.kind === "currentsRemoved") {
     for (const current of step.currents) {
-      const res = await act("current:add", { points: current.points });
+      const res = await act("current:add", { storeyId, points: current.points });
       if (res.ok && res.ids?.[0]) renamed("terrain", current.id, res.ids[0]);
     }
   } else if (step.scope === "floor") {
-    await restoreFloors(step);
+    await restoreFloors(step, undoing);
   } else if (step.scope === "terrain" && step.kind === "paved") {
-    await restoreFloors(step);
+    await restoreFloors(step, undoing);
   } else if (step.scope === "relief") {
-    const now = useApp.getState().relief;
-    const chunks: Record<string, string | null> = {};
-    for (const [key, after] of Object.entries(step.after)) if ((now[key] ?? null) === after) chunks[key] = step.before[key] ?? null;
-    if (Object.keys(chunks).length > 0) await act("relief:restore", { chunks });
+    await act("relief:restore", { storeyId, chunks: step.before, after: step.after });
   } else if (step.scope === "terrain") {
-    const now = useApp.getState().terrain;
-    const chunks: Record<string, TerrainChunk | null> = {};
-    for (const [key, after] of Object.entries(step.after)) if (sameChunk(now[key] ?? null, after)) chunks[key] = step.before[key] ?? null;
-    if (Object.keys(chunks).length > 0) await act("terrain:restore", { chunks });
-    if (step.kind === "painted" && step.streets) await restoreFloors(step.streets);
+    await act("terrain:restore", { storeyId, chunks: step.before, after: step.after });
+    if (step.kind === "painted" && step.streets) await restoreFloors(step.streets, undoing);
     // as plantas que a água apagou voltam (só as que não existem mais)
-    if (step.kind === "painted" && step.plants) await restoreProps(step.plants.filter((plant) => !has(battle?.props, plant.id)));
+    if (step.kind === "painted" && step.plants)
+      await restoreProps(
+        step.plants.filter((plant) => !battle?.props.some(({ id }) => id === plant.id)),
+        undoing,
+      );
   } else if (step.scope === "paint") {
-    if (step.kind === "painted") await act("effect:paint", { erase: true, preset: step.preset, color: step.color, cells: step.cells });
-    else for (const g of step.groups) await act("effect:paint", { preset: g.preset, color: g.color, cells: g.cells });
+    if (step.kind === "painted") await act("effect:paint", { storeyId, erase: true, preset: step.preset, color: step.color, cells: step.cells });
+    else for (const g of step.groups) await act("effect:paint", { storeyId, preset: g.preset, color: g.color, cells: g.cells });
   } else if (step.scope === "kits") {
     await act("kit:undo", { placementId: step.placementId });
   } else if (step.scope === "markers") {
     if (step.kind === "added") {
       if (has(battle?.markers, step.id)) await act("marker:remove", { id: step.id });
     } else if (step.kind === "edited") {
-      if (has(battle?.markers, step.before.id)) await act("marker:put", step.before);
-    } else await act("marker:put", step.marker);
+      if (has(battle?.markers, step.before.id)) await act("marker:put", { ...step.before, storeyId });
+    } else await act("marker:put", { ...step.marker, storeyId });
   } else if (step.scope === "zones") {
     if (step.kind === "added") {
       if (has(battle?.zones, step.id)) await act("zone:remove", { id: step.id });
     } else if (step.kind === "edited") {
-      if (has(battle?.zones, step.before.id)) await act("zone:put", zoneDraft(step.before));
-    } else await act("zone:put", zoneDraft(step.zone));
+      if (has(battle?.zones, step.before.id)) await act("zone:put", { ...zoneDraft(step.before), storeyId });
+    } else await act("zone:put", { ...zoneDraft(step.zone), storeyId });
   } else if (step.scope === "chests") {
     if (step.kind === "added") {
       if (has(battle?.chests, step.id)) await act("chest:remove", { id: step.id });
     } else if (step.kind === "moved") {
       if (has(battle?.chests, step.id)) await act("chest:move", { id: step.id, col: step.col, row: step.row });
     } else {
-      await restoreChest(step.chest);
+      await restoreChest(step.chest, undoing);
     }
   } else if (step.kind === "added") {
     if (has(battle?.torches, step.id)) await act("maptorch:remove", { id: step.id });
@@ -1059,6 +1095,6 @@ export async function undo(scope?: UndoScope) {
     if (has(battle?.torches, step.id))
       await act("maptorch:move", { id: step.id, col: step.col, row: step.row, ...(step.facing !== undefined && { facing: step.facing }) });
   } else {
-    for (const t of step.removed) await restoreTorch(t);
+    for (const t of step.removed) await restoreTorch(t, undoing);
   }
 }

@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
-import { lightBand, type Scene, type StoredScene, type WeatherState } from "@rpg/shared";
+import type { Scene } from "@rpg/shared";
 import { markFloors } from "../actions/floor";
 import { markRelief } from "../actions/relief";
 import { followWeatherSound } from "../actions/sound";
 import { markTerrain } from "../actions/terrain";
 import type { Store } from "../store";
+import { entryScene, entryStorey, sceneWeather, setIndoor, type StoreyScene } from "../storey";
 import { editDraft, type SceneDraft } from "./draft";
 import { refuse } from "./refuse";
-import { contentOf, requireAiScene } from "./scenes";
+import { contentOf, requireAiScene, wholeScene } from "./scenes";
 
 /**
  * Mudar uma cena da IA (B-69), guardada ou aberta na mesa: roda no rascunho e leva de volta só as camadas do mapa que
@@ -35,7 +36,7 @@ const LAYERS = [
   "weather",
 ] as const;
 type Layer = (typeof LAYERS)[number];
-type MapLayers = Partial<Pick<StoredScene, Layer>>;
+type MapLayers = Partial<Pick<StoreyScene, Layer>>;
 
 /** Passos que dá para desfazer, por cena. */
 export const UNDO_STEPS = 20;
@@ -79,21 +80,21 @@ function changedChunks(before: Record<string, unknown> = {}, after: Record<strin
 
 /** Põe as camadas na cena; na que está aberta, marca o que mandar aos jogadores. */
 function putLayers(store: Store, scene: Scene, source: MapLayers, layers: readonly Layer[]) {
-  const target: MapLayers = scene.stored ?? store.game.battle;
+  const place = scene.stored ?? store.game.battle;
+  const target = entryStorey(place);
   const onTable = scene.stored === undefined;
   for (const layer of layers) {
-    if (layer === "weather" && source.weather && target.weather) {
+    if (layer === "weather") {
+      if (!source.weather) continue;
+      if (onTable) followWeatherSound(store, place.weather.kind, source.weather.kind);
       // a hora é do relógio da mesa: fica a que está
-      const { minutes, kind } = target.weather;
-      const { moon, indoor } = source.weather;
-      const weather: WeatherState = { ...source.weather, minutes, light: lightBand(minutes, moon, indoor) };
-      if (onTable) followWeatherSound(store, kind, weather.kind);
-      target.weather = weather;
+      place.weather = { ...sceneWeather(source.weather), minutes: place.weather.minutes };
+      setIndoor(target, source.weather.indoor);
       continue;
     }
-    if (onTable && layer === "terrain") markTerrain(store, changedChunks(target.terrain, source.terrain));
-    if (onTable && layer === "relief") markRelief(store, changedChunks(target.relief, source.relief));
-    if (onTable && layer === "floors") markFloors(store, changedChunks(target.floors, source.floors));
+    if (onTable && layer === "terrain") markTerrain(store, target, changedChunks(target.terrain, source.terrain));
+    if (onTable && layer === "relief") markRelief(store, target, changedChunks(target.relief, source.relief));
+    if (onTable && layer === "floors") markFloors(store, target, changedChunks(target.floors, source.floors));
     copyLayer(target, source, layer);
   }
   store.revision++;
@@ -112,7 +113,7 @@ function requireEditable(store: Store, sceneId: string): Scene {
 export function editScene(store: Store, sceneId: string, edit: (draft: SceneDraft) => void): { scene: Scene; changed: boolean } {
   const scene = requireEditable(store, sceneId);
   const content = contentOf(store, scene);
-  const next = editDraft(content, edit);
+  const next = entryScene(editDraft(wholeScene(store, scene), edit));
   const layers = LAYERS.filter((layer) => layerText(content, layer) !== layerText(next, layer));
   if (layers.length === 0) return { scene, changed: false };
   const before: MapLayers = {};

@@ -7,7 +7,7 @@ import { act, join, useServer, type Client } from "./helpers";
 // B-60: efeito de área em posição livre (sem prender na meia casa) e arrastado pelo mapa.
 const { ctx, client } = useServer();
 const battle = () => ctx.server.store.game.battle;
-const effectOf = (id: string) => battle().effects.find((e) => e.id === id)!;
+const effectOf = (id: string) => battle().storeys[0].effects.find((e) => e.id === id)!;
 
 function idsOf(res: ActionResult): string[] {
   assert.ok(res.ok, res.ok ? "" : res.error);
@@ -135,9 +135,9 @@ describe("efeito de área livre (B-60)", () => {
     const [livre] = idsOf(await act(g, "effect:add", { name: "", preset: "ice", area: sphere(5.37, 1.04, 10) }));
     const [meia] = idsOf(await act(g, "effect:add", { name: "", preset: "web", area: { kind: "cone", origin: { col: 2.5, row: 3 }, angle: 0.5, feet: 15 } }));
     const store = ctx.server.store;
-    const saved = battle().effects.map((effect) => ({ ...effect }));
+    const saved = battle().storeys[0].effects.map((effect) => ({ ...effect }));
     const file = JSON.parse(JSON.stringify(exportSession(store)));
-    battle().effects = [];
+    battle().storeys[0].effects = [];
     importSession(store, store.createPlayer("Mestre do arquivo", "gm"), file);
     assert.deepEqual(effectOf(livre).area, saved.find((effect) => effect.id === livre)!.area);
     assert.deepEqual(effectOf(meia).area, { kind: "cone", origin: { col: 2.5, row: 3 }, angle: 0.5, feet: 15 });

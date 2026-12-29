@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { LIGHT_PRESETS, lightBand, smallClockStep, type ActionResult } from "@rpg/shared";
 import { exportSession, importSession } from "../src/session-file";
+import { entryScene } from "../src/storey";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // Passo 15: calendário e hora do jogo. Relógio único (B-32): ela sempre existe e manda na luz de todas as cenas.
@@ -71,13 +72,13 @@ describe("hora do jogo", () => {
     const g: Client = await client();
     await join(g, "Mestre");
     assert.ok((await act(g, "clock:set", { clock: { day: 1, minutes: 12 * 60, shown: false } })).ok);
-    assert.equal(game().battle.weather.light, "day");
+    assert.equal(entryScene(game().battle).weather.light, "day");
     assert.equal(game().battle.weather.minutes, 12 * 60, "a hora exata vai para a cena (B-31)");
     assert.ok((await act(g, "clock:advance", { minutes: 6 * 60 + 30 })).ok);
-    assert.equal(game().battle.weather.light, "dusk");
+    assert.equal(entryScene(game().battle).weather.light, "dusk");
     assert.equal(game().battle.weather.minutes, 18 * 60 + 30);
     assert.ok((await act(g, "clock:advance", { minutes: 3 * 60 })).ok);
-    assert.equal(game().battle.weather.light, "night");
+    assert.equal(entryScene(game().battle).weather.light, "night");
   });
 
   it("a cena que abre fica com a hora do jogo; a lua e a cena fechada são de cada cena", async () => {
@@ -91,10 +92,10 @@ describe("hora do jogo", () => {
     await act(g, "weather:set", { indoor: true, moon: false });
     await act(g, "clock:set", { clock: { day: 2, minutes: 23 * 60, shown: false } });
     assert.ok((await act(g, "scene:switch", { id: first })).ok);
-    assert.deepEqual([game().battle.weather.minutes, game().battle.weather.light], [23 * 60, "moon"], "a hora andou fora da cena");
+    assert.deepEqual([game().battle.weather.minutes, entryScene(game().battle).weather.light], [23 * 60, "moon"], "a hora andou fora da cena");
     await act(g, "clock:set", { clock: { day: 2, minutes: 12 * 60, shown: false } });
     assert.ok((await act(g, "scene:switch", { id: cave })).ok);
-    assert.deepEqual([game().battle.weather.minutes, game().battle.weather.light], [12 * 60, "night"], "fechada fica escura ao meio-dia");
+    assert.deepEqual([game().battle.weather.minutes, entryScene(game().battle).weather.light], [12 * 60, "night"], "fechada fica escura ao meio-dia");
   });
 
   it("limpar o campo tira o clima, mas a cena continua na hora do jogo", async () => {
@@ -102,7 +103,7 @@ describe("hora do jogo", () => {
     await join(g, "Mestre");
     await act(g, "clock:set", { clock: { day: 2, minutes: 22 * 60, shown: false } });
     assert.ok((await act(g, "battle:clear", { keepTemplates: true })).ok);
-    assert.deepEqual([game().battle.weather.minutes, game().battle.weather.light], [22 * 60, "night"]);
+    assert.deepEqual([game().battle.weather.minutes, entryScene(game().battle).weather.light], [22 * 60, "night"]);
   });
 
   it("arquivo de sessão: a hora vai e volta; arquivo antigo desligado começa na hora da cena; ligado aparece no topo", async () => {
@@ -119,12 +120,12 @@ describe("hora do jogo", () => {
     file.game.battle.weather.minutes = 19 * 60;
     importSession(ctx.server.store, ctx.server.store.findGm()!, file);
     assert.deepEqual(game().clock, { day: 1, minutes: 19 * 60, shown: false });
-    assert.equal(game().battle.weather.light, "dusk");
+    assert.equal(entryScene(game().battle).weather.light, "dusk");
 
     // Hora ligada, com "a luz acompanha" desligada e outra hora na cena: a hora do jogo vence e continua no topo.
     file.game.clock = { day: 7, minutes: 8 * 60, lightFollows: false };
     importSession(ctx.server.store, ctx.server.store.findGm()!, file);
     assert.deepEqual(game().clock, { day: 7, minutes: 8 * 60, shown: true });
-    assert.deepEqual([game().battle.weather.minutes, game().battle.weather.light], [8 * 60, "day"]);
+    assert.deepEqual([game().battle.weather.minutes, entryScene(game().battle).weather.light], [8 * 60, "day"]);
   });
 });

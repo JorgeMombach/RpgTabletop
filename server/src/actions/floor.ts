@@ -14,11 +14,14 @@ import {
   type FloorPart,
   type FloorShape,
   type FloorStroke,
+  type Storey,
 } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
+import { untouched } from "./restore";
 import type { HandlerMap } from "./types";
+import { markGround, storeyOf } from "../storey";
 
 /**
  * Pisos (docs/design/pisos.md): só o mestre pinta. Tudo é validado antes de mexer; os pedaços que mudaram vão por
@@ -26,12 +29,8 @@ import type { HandlerMap } from "./types";
  */
 
 /** O que mandar aos jogadores no próximo envio: só estes pedaços, ou o piso inteiro (`"all"`). */
-export function markFloors(store: Store, keys: Iterable<string> | "all") {
-  if (keys === "all" || store.floorsDirty === "all") {
-    store.floorsDirty = "all";
-    return;
-  }
-  for (const key of keys) store.floorsDirty.add(key);
+export function markFloors(store: Store, storey: Storey, keys: Iterable<string> | "all") {
+  markGround(store.floorsDirty, storey, keys);
 }
 
 /** Um pedaço vindo de fora (ação ou arquivo): 1024 bytes em base64, cada um um piso válido. */
@@ -103,21 +102,20 @@ function parsePart(raw: unknown): FloorPart {
 }
 
 /** Guarda o piso novo da cena (sem campo quando vazio) depois de conferir o limite de pedaços. */
-function commit(store: Store, next: FloorChunks, changed: Iterable<string>) {
+function commit(store: Store, storey: Storey, next: FloorChunks, changed: Iterable<string>) {
   if (Object.keys(next).length > LIMITS.terrainChunks) fail("Limite de piso na cena: apague uma parte antes de pintar mais.");
-  const { battle } = store.game;
-  if (Object.keys(next).length > 0) battle.floors = next;
-  else delete battle.floors;
-  markFloors(store, changed);
+  if (Object.keys(next).length > 0) storey.floors = next;
+  else delete storey.floors;
+  markFloors(store, storey, changed);
 }
 
 export const floorHandlers: HandlerMap = {
   "floor:paint": (store, player, payload) => {
     requireGm(player);
     const stroke = parseStroke(payload);
-    const { battle } = store.game;
+    const storey = storeyOf(store, player);
     // Numa cópia: o piso da cena só muda se tudo der certo.
-    const next: FloorChunks = { ...battle.floors };
+    const next: FloorChunks = { ...storey.floors };
     // Retângulo pintando: cada pedaço que ele toca ganha piso. Se só isso já passa do limite, recusa antes de varrer
     // a caixa inteira (um retângulo forjado de milhares de casas travaria o servidor).
     if (stroke.shape.kind === "rect" && stroke.material !== "erase" && rectChunks(stroke.shape) > LIMITS.terrainChunks)
@@ -125,44 +123,48 @@ export const floorHandlers: HandlerMap = {
     const changed = paintFloor(
       next,
       stroke,
-      battle.walls,
-      battle.map.wallStyle ?? "stone",
-      battle.map.frame,
+      storey.walls,
+      storey.map.wallStyle ?? "stone",
+      storey.map.frame,
       // ladrilho, mosaico e tapete pulam a água (B-25)
-      battle.terrain,
+      storey.terrain,
     );
     if (!changed) fail("Clique dentro de um lugar fechado por paredes.");
-    commit(store, next, changed);
+    commit(store, storey, next, changed);
   },
 
   // Desfazer do mestre: repõe os pedaços como estavam (`null` = o pedaço não existia).
   "floor:restore": (store, player, payload) => {
     requireGm(player);
+    const storey = storeyOf(store, player);
     const raw = isRecord(payload) ? payload.chunks : undefined;
     if (!isRecord(raw)) fail("Piso inválido.");
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Piso inválido.");
-    const next: FloorChunks = { ...store.game.battle.floors };
-    for (const [key, chunk] of entries) {
-      if (!isChunkKey(key)) fail("Piso inválido.");
+    const next: FloorChunks = { ...storey.floors };
+    if (!entries.every(([key]) => isChunkKey(key))) fail("Piso inválido.");
+    const restored = untouched(entries, payload.after, storey.floors, (left, now) => left === now);
+    for (const [key, chunk] of restored) {
       if (chunk === null) delete next[key];
       else next[key] = parseFloorChunk(chunk);
     }
     commit(
       store,
+      storey,
       next,
-      entries.map(([key]) => key),
+      restored.map(([key]) => key),
     );
   },
 
   "floor:clear": (store, player, payload) => {
     requireGm(player);
+    const storey = storeyOf(store, player);
     if (payload?.only !== undefined) {
-      const next: FloorChunks = { ...store.game.battle.floors };
+      const next: FloorChunks = { ...storey.floors };
       const changed = clearFloorPart(next, parsePart(payload.only));
-      return commit(store, next, changed);
+      return commit(store, storey, next, changed);
     }
-    delete store.game.battle.floors;
-    markFloors(store, "all");
+    delete storey.floors;
+    markFloors(store, storey, "all");
   },
 };

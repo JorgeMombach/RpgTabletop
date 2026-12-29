@@ -109,7 +109,7 @@ function addWall(draft: SceneDraft, from: GridPos, to: GridPos, look: Pick<Wall,
   if (length < MIN_PIECE) refuse(`Parede curta demais em ${pointText(from)}.`);
   const missing: Interval[] = [];
   let cursor = 0;
-  for (const { low, high } of alignedIntervals(from, to, draft.battle.walls)) {
+  for (const { low, high } of alignedIntervals(from, to, draft.storey.walls)) {
     if (low - cursor >= MIN_PIECE) missing.push({ low: cursor, high: Math.min(low, length) });
     cursor = Math.max(cursor, high);
     if (cursor >= length) break;
@@ -187,7 +187,7 @@ const openingKind = (wall: Wall): OpeningKind => (wall.door ? "door" : "window")
 
 /** Abre a porta, a janela ou o vão e devolve o que contar. */
 export function addOpening(draft: SceneDraft, kind: OpeningKind, at: GridPos, width: number, state: DoorState & WindowState): string {
-  const found = openingSpot(draft.battle.walls, at, width);
+  const found = openingSpot(draft.storey.walls, at, width);
   const name = OPENING_NAME[kind];
   if ("taken" in found) {
     const { taken } = found;
@@ -202,7 +202,7 @@ export function addOpening(draft: SceneDraft, kind: OpeningKind, at: GridPos, wi
     draft.act("wall:remove", { id });
     return `vão de ${pointText(from)} a ${pointText(to)}`;
   }
-  const added = draft.battle.walls.find((wall) => wall.id === id);
+  const added = draft.storey.walls.find((wall) => wall.id === id);
   if (added) setState(draft, added, state);
   return `${name} ${id} de ${pointText(from)} a ${pointText(to)}`;
 }
@@ -235,7 +235,7 @@ export function moveOpening(draft: SceneDraft, wall: Wall, by: ShapePoint): stri
   const at = { col: (wall.from.col + wall.to.col) / 2 + by[0], row: (wall.from.row + wall.to.row) / 2 + by[1] };
   const width = cent(Math.hypot(wall.to.col - wall.from.col, wall.to.row - wall.from.row));
   // confere o lugar novo antes de fechar o antigo: quem move uma peça que não cabe não pode perder a porta
-  const closed = draft.battle.walls.map((other): Wall => (other.id === wall.id ? { id: wall.id, from: wall.from, to: wall.to, ...lookOf(wall) } : other));
+  const closed = draft.storey.walls.map((other): Wall => (other.id === wall.id ? { id: wall.id, from: wall.from, to: wall.to, ...lookOf(wall) } : other));
   const found = openingSpot(closed, at, width);
   if ("taken" in found) refuse(`em ${pointText(at)} já há uma ${OPENING_NAME[openingKind(found.taken)]}`);
   const { door, window } = wall;
@@ -277,7 +277,7 @@ function addRoom(draft: SceneDraft, room: RoomInput): string {
   ];
   const notes: string[] = [];
   if (room.clearProps) {
-    const inside = draft.battle.props.filter(({ col, row }) => col >= left && col <= right && row >= top && row <= bottom).map((prop) => prop.id);
+    const inside = draft.storey.props.filter(({ col, row }) => col >= left && col <= right && row >= top && row <= bottom).map((prop) => prop.id);
     if (inside.length > 0) draft.act("prop:remove", { ids: inside });
     notes.push(`${inside.length} objeto(s) retirado(s)`);
   }
@@ -314,7 +314,7 @@ function isSealed(room: RoomInput, walls: readonly Wall[]): boolean {
 
 function changeWalls(draft: SceneDraft, change: WallChange): string {
   const { ids, style, fill, ...state } = change;
-  const targets = ids.map((id) => draft.battle.walls.find((wall) => wall.id === id) ?? refuse(`nenhuma parede, porta ou janela tem o id ${id}.`));
+  const targets = ids.map((id) => draft.storey.walls.find((wall) => wall.id === id) ?? refuse(`nenhuma parede, porta ou janela tem o id ${id}.`));
   if (style === undefined && !fill && Object.values(state).every((value) => value === undefined))
     refuse("diga o que mudar: style, open, locked, secret, closed ou fill.");
   if (style !== undefined) draft.act("wall:style", { ids, style: style === "scene" ? null : style });
@@ -349,7 +349,7 @@ export function build(draft: SceneDraft, input: BuildInput): string {
   each("gaps", input.gaps, ({ at, width }) => addOpening(draft, "gap", toGrid(at), width ?? OPENING_WIDTH.default, {}));
   each("change", input.change, (change) => changeWalls(draft, change));
   if (done.length === 0) refuse("Informe ao menos um item em rooms, walls, doors, windows, gaps ou change.");
-  const sealed = (input.rooms ?? []).filter((room) => isSealed(room, draft.battle.walls));
+  const sealed = (input.rooms ?? []).filter((room) => isSealed(room, draft.storey.walls));
   const warnings = sealed.map((room) => `Aviso: o cômodo de ${pointText(toGrid(room.from))} a ${pointText(toGrid(room.to))} não tem porta nem vão.`);
   return [`Construído: ${done.join("; ")}.`, ...warnings].join("\n");
 }

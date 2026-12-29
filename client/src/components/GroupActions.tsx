@@ -1,5 +1,5 @@
-import { Button, Divider, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconArrowBackUp, IconArrowBarToDown, IconEye, IconEyeOff, IconTrash } from "@tabler/icons-react";
+import { Button, Divider, Group, Menu, Stack, Text, Tooltip } from "@mantine/core";
+import { IconArrowBackUp, IconArrowBarToDown, IconEye, IconEyeOff, IconStairs, IconTrash } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { useState } from "react";
 import {
@@ -15,6 +15,8 @@ import {
 import { allCombatants, turnLocked } from "../format";
 import { useT } from "../i18n";
 import { gmActionBlock, groupConditionState, groupMembers, otherConditions, shouldHideGroup } from "../map/groupActions";
+import { takeToStorey } from "../map/storeys/storeyActions";
+import { storeysToGo } from "../map/storeys/storeyList";
 import { ConditionMedals } from "./ConditionMedals";
 import { HpAmountRow } from "./HpControl";
 
@@ -28,6 +30,7 @@ export function GroupActions({ state, ids }: { state: ClientState; ids: string[]
   const moveLocked = turnLocked(state, "moveOnTurn");
   const block = gmActionBlock(state.self.role, members);
   const hide = shouldHideGroup(members);
+  const targets = gm ? storeysToGo(state, ids) : [];
 
   function apply(sign: 1 | -1) {
     const value = Math.abs(Math.trunc(Number(amount)));
@@ -86,6 +89,22 @@ export function GroupActions({ state, ids }: { state: ClientState; ids: string[]
               {hide ? t("selected.hide") : t("selected.reveal")}
             </Button>
           </Tooltip>
+        )}
+        {targets.length > 0 && (
+          <Menu position="top-start" shadow="md" withinPortal>
+            <Menu.Target>
+              <Button variant="default" leftSection={<IconStairs size={14} />}>
+                {t("storeys.take")}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {targets.map(({ id, name }) => (
+                <Menu.Item key={id} onClick={() => void takeToStorey(ids, id)}>
+                  {name}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
         )}
         <Tooltip label={t("rules.moveLocked")} disabled={!moveLocked}>
           <Button

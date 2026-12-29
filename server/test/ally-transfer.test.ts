@@ -84,7 +84,7 @@ describe("passar personagem (B-64)", () => {
 
     assert.ok((await act(g, "ally:transfer", { id: heroId, playerId: bia.id })).ok);
     assert.equal(ally(wolfId).ownerId, bia.id, "o conjurado acompanha o personagem");
-    const fx = ctx.server.store.game.battle.effects.find((e) => e.id === effectId)!;
+    const fx = ctx.server.store.game.battle.storeys[0].effects.find((e) => e.id === effectId)!;
     assert.equal(fx.ownerId, bia.id, "o efeito do personagem passa a ser do novo dono");
   });
 

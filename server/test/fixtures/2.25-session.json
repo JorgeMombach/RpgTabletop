@@ -1,0 +1,836 @@
+{
+  "app": "jamals-tabletop",
+  "format": 2,
+  "appVersion": "2.25.0",
+  "savedAt": "2026-12-29T15:04:44.382Z",
+  "players": [
+    { "id": "gm-antigo", "name": "Mestre", "role": "gm" },
+    { "id": "ana-antiga", "name": "Ana", "role": "player" }
+  ],
+  "mobCounters": { "t1": 7 },
+  "game": {
+    "templates": [
+      {
+        "id": "t1",
+        "name": "Lich",
+        "hpMax": 135,
+        "dexMod": 3,
+        "ac": 17,
+        "abilities": { "int": 20, "wis": 14 },
+        "size": "large",
+        "color": "#7a5ba3",
+        "avatar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        "description": "Mago morto-vivo de manto puído.",
+        "notes": "Filactéria escondida",
+        "animal": true,
+        "boss": true,
+        "phases": [{ "hpMax": 80, "name": "Lich desesperado", "ac": 15 }],
+        "attacks": [{ "id": "ta1", "name": "Toque gélido", "bonus": 12, "damage": "3d6", "element": "frio" }],
+        "source": "srd:lich"
+      }
+    ],
+    "allies": [
+      {
+        "id": "thorin",
+        "name": "Thorin",
+        "type": "ally",
+        "ownerId": "ana-antiga",
+        "templateId": "t1",
+        "hp": 22,
+        "hpMax": 30,
+        "tempHp": 5,
+        "aura": 10,
+        "description": "Anão de barba trançada, guardião do passo norte.",
+        "gmNotes": "Deve dinheiro à guilda.",
+        "auraColor": "#5ba3e6",
+        "deathSaves": { "successes": 2, "failures": 1 },
+        "turnUsed": ["action", "move"],
+        "walked": 4,
+        "dexMod": 1,
+        "ac": 18,
+        "abilities": { "str": 16, "dex": 12, "con": 14, "int": 8, "wis": 13, "cha": 10 },
+        "size": "small",
+        "avatar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        "color": "#5ba3e6",
+        "pos": { "col": 2, "row": 3 },
+        "initiative": 18,
+        "initRoll": 17,
+        "spellSlots": {
+          "1": { "max": 3, "used": 1 },
+          "2": { "max": 2, "used": 0 },
+          "3": { "max": 0, "used": 0 },
+          "4": { "max": 0, "used": 0 },
+          "5": { "max": 0, "used": 0 },
+          "6": { "max": 0, "used": 0 },
+          "7": { "max": 0, "used": 0 },
+          "8": { "max": 0, "used": 0 },
+          "9": { "max": 0, "used": 0 }
+        },
+        "spells": [
+          {
+            "id": "s1",
+            "name": "Raio ardente",
+            "level": 2,
+            "note": "3 raios",
+            "bonus": 7,
+            "damage": "2d6",
+            "element": "fogo",
+            "source": "srd:scorching-ray",
+            "concentration": true,
+            "area": { "kind": "line", "feet": 60 }
+          }
+        ],
+        "resources": [
+          { "id": "r1", "name": "Fúria", "max": 3, "used": 1, "recharge": "long" },
+          { "id": "r2", "name": "Sopro de fogo", "max": 1, "used": 1, "recharge": "dice", "rechargeOn": 5, "damage": "6d6" }
+        ],
+        "attacks": [{ "id": "a1", "name": "Machado grande", "bonus": 5, "damage": "1d12+3" }],
+        "inventory": [
+          { "id": "i1", "name": "Corda (15 m)", "qty": 1, "note": "de seda" },
+          {
+            "id": "i2",
+            "name": "Adaga",
+            "qty": 2,
+            "note": "de prata",
+            "bonus": 4,
+            "damage": "1d4+2",
+            "element": "perfuracao",
+            "wielded": true,
+            "source": "srd:dagger",
+            "ac": "+1",
+            "weight": 1,
+            "price": { "amount": 2, "coin": "gp" },
+            "secret": {
+              "name": "Adaga Venenosa",
+              "note": "da guilda",
+              "bonus": 1,
+              "damage": "1d4+3",
+              "element": "veneno",
+              "source": "srd:dagger-of-venom",
+              "ac": "+2",
+              "weight": 1.5,
+              "price": { "amount": 500, "coin": "gp" }
+            }
+          }
+        ],
+        "coins": { "pp": 1, "gp": 25, "ep": 0, "sp": 7, "cp": 30 },
+        "rolls": [{ "id": "r1", "name": "Furtividade", "expr": "2d20kh1+7" }],
+        "conditions": [
+          { "id": "c1", "name": "Concentração", "rounds": null },
+          { "id": "c2", "name": "Abençoado", "rounds": 3 }
+        ],
+        "animal": true,
+        "darkvision": true,
+        "torch": true,
+        "elevation": 30,
+        "facing": 45,
+        "boss": true,
+        "phases": [{ "hpMax": 40 }],
+        "phase": 2,
+        "summonerId": "lia",
+        "summonConcentration": true,
+        "summonRounds": 10
+      },
+      {
+        "id": "lia",
+        "name": "Lia",
+        "type": "ally",
+        "ownerId": "ana-antiga",
+        "hp": 15,
+        "hpMax": 15,
+        "dexMod": 3,
+        "color": "#c94a52",
+        "pos": null,
+        "initiative": 12,
+        "initRoll": 9,
+        "conditions": []
+      }
+    ],
+    "battle": {
+      "map": {
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        "imageVersion": 3,
+        "showGrid": false,
+        "cellPx": 70,
+        "offsetX": 5,
+        "offsetY": -5,
+        "feetPerCell": 5,
+        "rotation": 90,
+        "imageScale": 1.5,
+        "wallStyle": "wood",
+        "tableStyle": "slate",
+        "gridColor": "#d8b47a",
+        "grid": "hexCols",
+        "frame": { "cols": 30, "rows": 20, "style": "iron" }
+      },
+      "mobs": [
+        {
+          "id": "lich",
+          "name": "Lich",
+          "type": "mob",
+          "templateId": "t1",
+          "hp": 90,
+          "hpMax": 135,
+          "dexMod": 3,
+          "color": "#7a5ba3",
+          "pos": { "col": 8, "row": 8 },
+          "initiative": 20,
+          "initRoll": 17,
+          "conditions": []
+        },
+        {
+          "id": "sombra",
+          "name": "Sombra",
+          "type": "mob",
+          "ownerId": "gm-antigo",
+          "templateId": "t1",
+          "hp": 22,
+          "hpMax": 30,
+          "tempHp": 5,
+          "aura": 10,
+          "description": "Anão de barba trançada, guardião do passo norte.",
+          "gmNotes": "Deve dinheiro à guilda.",
+          "auraColor": "#5ba3e6",
+          "deathSaves": { "successes": 2, "failures": 1 },
+          "turnUsed": ["action", "move"],
+          "walked": 4,
+          "dexMod": 1,
+          "ac": 18,
+          "abilities": { "str": 16, "dex": 12, "con": 14, "int": 8, "wis": 13, "cha": 10 },
+          "size": "huge",
+          "avatar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+          "color": "#5ba3e6",
+          "pos": { "col": 10, "row": 8 },
+          "initiative": null,
+          "initRoll": null,
+          "spellSlots": {
+            "1": { "max": 3, "used": 1 },
+            "2": { "max": 2, "used": 0 },
+            "3": { "max": 0, "used": 0 },
+            "4": { "max": 0, "used": 0 },
+            "5": { "max": 0, "used": 0 },
+            "6": { "max": 0, "used": 0 },
+            "7": { "max": 0, "used": 0 },
+            "8": { "max": 0, "used": 0 },
+            "9": { "max": 0, "used": 0 }
+          },
+          "spells": [
+            {
+              "id": "s1",
+              "name": "Raio ardente",
+              "level": 2,
+              "note": "3 raios",
+              "bonus": 7,
+              "damage": "2d6",
+              "element": "fogo",
+              "source": "srd:scorching-ray",
+              "concentration": true,
+              "area": { "kind": "line", "feet": 60 }
+            }
+          ],
+          "resources": [
+            { "id": "r1", "name": "Fúria", "max": 3, "used": 1, "recharge": "long" },
+            { "id": "r2", "name": "Sopro de fogo", "max": 1, "used": 1, "recharge": "dice", "rechargeOn": 5, "damage": "6d6" }
+          ],
+          "attacks": [{ "id": "a1", "name": "Machado grande", "bonus": 5, "damage": "1d12+3" }],
+          "inventory": [
+            { "id": "i1", "name": "Corda (15 m)", "qty": 1, "note": "de seda" },
+            {
+              "id": "i2",
+              "name": "Adaga",
+              "qty": 2,
+              "note": "de prata",
+              "bonus": 4,
+              "damage": "1d4+2",
+              "element": "perfuracao",
+              "wielded": true,
+              "source": "srd:dagger",
+              "ac": "+1",
+              "weight": 1,
+              "price": { "amount": 2, "coin": "gp" },
+              "secret": {
+                "name": "Adaga Venenosa",
+                "note": "da guilda",
+                "bonus": 1,
+                "damage": "1d4+3",
+                "element": "veneno",
+                "source": "srd:dagger-of-venom",
+                "ac": "+2",
+                "weight": 1.5,
+                "price": { "amount": 500, "coin": "gp" }
+              }
+            }
+          ],
+          "coins": { "pp": 1, "gp": 25, "ep": 0, "sp": 7, "cp": 30 },
+          "rolls": [{ "id": "r1", "name": "Furtividade", "expr": "2d20kh1+7" }],
+          "conditions": [
+            { "id": "c1", "name": "Concentração", "rounds": null },
+            { "id": "c2", "name": "Abençoado", "rounds": 3 }
+          ],
+          "animal": true,
+          "darkvision": true,
+          "torch": true,
+          "elevation": 30,
+          "facing": 45,
+          "boss": true,
+          "phases": [{ "hpMax": 40 }],
+          "phase": 2,
+          "summonerId": "lich",
+          "summonConcentration": true,
+          "summonRounds": 10,
+          "hidden": true,
+          "keepNumber": true
+        }
+      ],
+      "npcs": [
+        {
+          "id": "guarda",
+          "name": "Guarda",
+          "type": "npc",
+          "hp": 11,
+          "hpMax": 11,
+          "dexMod": 0,
+          "color": "#4fae8c",
+          "pos": { "col": 1, "row": 1 },
+          "initiative": 5,
+          "initRoll": 5,
+          "conditions": [],
+          "hidden": true
+        }
+      ],
+      "combat": { "active": true, "round": 2, "turnIndex": 1, "order": ["lich", "thorin", "lia"], "turn": 4 },
+      "rolls": { "request": null, "reactions": [], "outside": "locked" },
+      "effects": [
+        {
+          "id": "e1",
+          "name": "Graxa em chamas",
+          "preset": "fire",
+          "color": "#ff6a1a",
+          "area": { "kind": "cube", "origin": { "col": 1, "row": 1 }, "angle": 0, "feet": 10 },
+          "ownerId": "ana-antiga",
+          "casterId": "thorin",
+          "rounds": 3,
+          "concentration": true,
+          "damage": { "dice": "2d6", "type": "fogo" },
+          "active": false,
+          "revertTo": {
+            "name": "Graxa",
+            "preset": "grease",
+            "color": "#3b3a2a",
+            "ownerId": "ana-antiga",
+            "casterId": "lia",
+            "rounds": null,
+            "concentration": false,
+            "damage": { "dice": "1d4", "type": "" }
+          },
+          "followId": "thorin",
+          "cells": [1, 1, 2, 1]
+        }
+      ],
+      "drawings": [{ "id": "d1", "kind": "arrow", "points": [10, 20.5, 300, 140], "color": "#c94a52", "width": 4, "hidden": true, "authorId": "ana-antiga" }],
+      "markers": [
+        { "id": "mk1", "col": 5.25, "row": 2.5, "icon": "danger", "name": "Fosso", "text": "Um buraco", "note": "CD 13", "journalId": "d1", "shared": true }
+      ],
+      "zones": [
+        {
+          "id": "zo1",
+          "name": "Fosso",
+          "cells": [4, 4, 5, 4],
+          "note": "CD 15",
+          "spent": true,
+          "reveal": ["sombra"],
+          "sound": { "kind": "gen", "id": "gong" },
+          "show": {
+            "title": "O chão some",
+            "text": "Você cai.",
+            "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+          },
+          "sendTo": { "col": 9, "row": 9 }
+        }
+      ],
+      "torches": [{ "id": "t1", "col": 4.25, "row": 6.2, "style": "sconce", "color": "blue", "facing": 90, "out": true }],
+      "chests": [
+        {
+          "id": "b1",
+          "col": 3,
+          "row": 7,
+          "name": "Baú do capitão",
+          "style": "ornate",
+          "locked": true,
+          "hidden": true,
+          "opened": true,
+          "loot": [
+            { "id": "l1", "kind": "coins", "coins": { "gp": 120, "sp": 30 } },
+            { "id": "l2", "kind": "item", "name": "Poção de cura", "qty": 3, "note": "2d4+2" },
+            { "id": "l3", "kind": "weapon", "name": "Machado de batalha", "qty": 1, "bonus": 5, "damage": "1d8+3", "note": "pesado" }
+          ]
+        }
+      ],
+      "walls": [
+        { "id": "w1", "from": { "col": 0, "row": 0 }, "to": { "col": 4, "row": 0 } },
+        {
+          "id": "w2",
+          "from": { "col": 4, "row": 0 },
+          "to": { "col": 4, "row": 1 },
+          "thickness": 0.6,
+          "door": { "open": true, "locked": true, "secret": true },
+          "style": "iron"
+        },
+        { "id": "w3", "from": { "col": 4, "row": 1 }, "to": { "col": 4, "row": 2 }, "thickness": 0.3, "window": { "closed": true }, "style": "brick" }
+      ],
+      "props": [{ "id": "pr1", "kind": "tree", "col": 6.25, "row": 3.5, "size": 1.4, "rotation": 30, "seed": 1234, "above": true, "blocks": false }],
+      "bridges": [{ "id": "br1", "from": { "x": 2, "y": 3.5 }, "to": { "x": 8.25, "y": 3.5 }, "width": 2, "kind": "stone" }],
+      "ships": [{ "id": "sh1", "kind": "schooner", "size": "small", "col": 8.25, "row": 4, "rotation": 90, "seed": 77, "rigging": false }],
+      "houses": [{ "id": "ho1", "model": "lshape", "cover": "slate", "col": 20.5, "row": 6, "rotation": 90, "seed": 31, "blocks": false }],
+      "stairs": [
+        {
+          "id": "st1",
+          "shape": "path",
+          "points": [
+            { "x": 2, "y": 2 },
+            { "x": 6, "y": 2 },
+            { "x": 6, "y": 5.5 }
+          ],
+          "width": 2,
+          "material": "stone",
+          "exit": "down"
+        }
+      ],
+      "currents": [{ "id": "c1", "points": [1, 2.5, 3.25, 4] }],
+      "weather": {
+        "kind": "storm",
+        "intensity": 0.8,
+        "wind": -20,
+        "minutes": 1275,
+        "moon": true,
+        "indoor": true,
+        "light": "night",
+        "startedAt": 1790000000000
+      },
+      "fog": {
+        "enabled": true,
+        "revealed": { "2": [0, 4, 6, 9], "3": [0, 4] },
+        "vision": true,
+        "explored": { "5": [1, 3] },
+        "lastSeen": [{ "id": "lich", "name": "Lich", "pos": { "col": 8, "row": 8 }, "span": 2 }],
+        "range": 60,
+        "foundNpcs": ["guarda"]
+      },
+      "terrain": {
+        "0,0": {
+          "grass": "yMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyA==",
+          "dirt": "Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nw=="
+        }
+      },
+      "relief": {
+        "0,0": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw=="
+      },
+      "floors": {
+        "0,0": "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFA=="
+      }
+    },
+    "log": [],
+    "scenes": [
+      { "id": "cena-salao", "name": "Salão" },
+      {
+        "id": "cena-cripta",
+        "name": "Cripta",
+        "stored": {
+          "map": {
+            "image": null,
+            "imageVersion": 0,
+            "showGrid": false,
+            "cellPx": 70,
+            "offsetX": 5,
+            "offsetY": -5,
+            "feetPerCell": 5,
+            "rotation": 90,
+            "imageScale": 1.5,
+            "wallStyle": "wood",
+            "tableStyle": "slate",
+            "gridColor": "#d8b47a",
+            "grid": "hexCols",
+            "frame": { "cols": 30, "rows": 20, "style": "iron" }
+          },
+          "mobs": [
+            {
+              "id": "zumbi",
+              "name": "Zumbi",
+              "type": "mob",
+              "hp": 11,
+              "hpMax": 11,
+              "dexMod": 0,
+              "color": "#4fae8c",
+              "pos": { "col": 1, "row": 1 },
+              "initiative": null,
+              "initRoll": null,
+              "conditions": [],
+              "hidden": true
+            }
+          ],
+          "npcs": [],
+          "effects": [
+            {
+              "id": "e2",
+              "name": "Graxa em chamas",
+              "preset": "fire",
+              "color": "#ff6a1a",
+              "area": { "kind": "cube", "origin": { "col": 1, "row": 1 }, "angle": 0, "feet": 10 },
+              "ownerId": "ana-antiga",
+              "casterId": "thorin",
+              "rounds": 3,
+              "concentration": true,
+              "damage": { "dice": "2d6", "type": "fogo" },
+              "active": false,
+              "revertTo": {
+                "name": "Graxa",
+                "preset": "grease",
+                "color": "#3b3a2a",
+                "ownerId": "ana-antiga",
+                "casterId": "lia",
+                "rounds": null,
+                "concentration": false,
+                "damage": { "dice": "1d4", "type": "" }
+              },
+              "followId": "thorin",
+              "cells": [1, 1, 2, 1]
+            }
+          ],
+          "drawings": [],
+          "walls": [{ "id": "w3", "from": { "col": 2, "row": 2 }, "to": { "col": 2, "row": 5 } }],
+          "torches": [],
+          "markers": [{ "id": "mk2", "col": 1, "row": 1, "icon": "star", "name": "", "text": "" }],
+          "zones": [{ "id": "zo2", "name": "", "cells": [1, 1], "always": true, "sound": { "kind": "file", "name": "queda.ogg" } }],
+          "props": [{ "id": "pr2", "kind": "crates", "col": 1, "row": 1, "size": 1, "rotation": 0, "seed": 5, "above": false, "blocks": true }],
+          "bridges": [{ "id": "br2", "from": { "x": 1, "y": 1 }, "to": { "x": 1, "y": 5 }, "width": 1, "kind": "rope" }],
+          "ships": [{ "id": "sh2", "kind": "schooner", "size": "large", "col": 9, "row": 5.5, "rotation": 0, "seed": 11, "rigging": true }],
+          "houses": [{ "id": "ho2", "model": "hut", "cover": "thatch", "col": 4, "row": 3.5, "rotation": 0, "seed": 2, "blocks": true }],
+          "stairs": [
+            {
+              "id": "st2",
+              "shape": "ladder",
+              "points": [
+                { "x": 3, "y": 3 },
+                { "x": 3, "y": 1 }
+              ],
+              "width": 1,
+              "material": "wood",
+              "exit": "up"
+            }
+          ],
+          "currents": [],
+          "chests": [],
+          "weather": {
+            "kind": "storm",
+            "intensity": 0.8,
+            "wind": -20,
+            "minutes": 1275,
+            "moon": true,
+            "indoor": true,
+            "light": "night",
+            "startedAt": 1790000000000
+          },
+          "fog": { "enabled": false, "revealed": {}, "vision": false, "explored": {}, "lastSeen": [], "range": null, "foundNpcs": [] },
+          "terrain": {
+            "-1,2": {
+              "water": "WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWg=="
+            }
+          },
+          "relief": {
+            "-1,2": "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCw=="
+          },
+          "floors": {
+            "-1,2": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=="
+          },
+          "allyPos": { "thorin": { "col": 3, "row": 3 } }
+        },
+        "ai": true
+      }
+    ],
+    "sceneId": "cena-salao",
+    "worlds": [],
+    "sharedWorldId": null,
+    "lootSeconds": 45,
+    "turnSeconds": 90,
+    "kits": [
+      {
+        "id": "kit-1",
+        "name": "Acampamento",
+        "grid": "hexCols",
+        "anchor": { "col": 4, "row": 5 },
+        "pieces": {
+          "mobs": [
+            {
+              "id": "lich",
+              "name": "Lich",
+              "type": "mob",
+              "templateId": "t1",
+              "hp": 90,
+              "hpMax": 135,
+              "dexMod": 3,
+              "color": "#7a5ba3",
+              "pos": { "col": 8, "row": 8 },
+              "initiative": 20,
+              "initRoll": 17,
+              "conditions": []
+            },
+            {
+              "id": "sombra",
+              "name": "Sombra",
+              "type": "mob",
+              "ownerId": "gm-antigo",
+              "templateId": "t1",
+              "hp": 22,
+              "hpMax": 30,
+              "tempHp": 5,
+              "aura": 10,
+              "description": "Anão de barba trançada, guardião do passo norte.",
+              "gmNotes": "Deve dinheiro à guilda.",
+              "auraColor": "#5ba3e6",
+              "deathSaves": { "successes": 2, "failures": 1 },
+              "turnUsed": ["action", "move"],
+              "walked": 4,
+              "dexMod": 1,
+              "ac": 18,
+              "abilities": { "str": 16, "dex": 12, "con": 14, "int": 8, "wis": 13, "cha": 10 },
+              "size": "huge",
+              "avatar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+              "color": "#5ba3e6",
+              "pos": { "col": 10, "row": 8 },
+              "initiative": null,
+              "initRoll": null,
+              "spellSlots": {
+                "1": { "max": 3, "used": 1 },
+                "2": { "max": 2, "used": 0 },
+                "3": { "max": 0, "used": 0 },
+                "4": { "max": 0, "used": 0 },
+                "5": { "max": 0, "used": 0 },
+                "6": { "max": 0, "used": 0 },
+                "7": { "max": 0, "used": 0 },
+                "8": { "max": 0, "used": 0 },
+                "9": { "max": 0, "used": 0 }
+              },
+              "spells": [
+                {
+                  "id": "s1",
+                  "name": "Raio ardente",
+                  "level": 2,
+                  "note": "3 raios",
+                  "bonus": 7,
+                  "damage": "2d6",
+                  "element": "fogo",
+                  "source": "srd:scorching-ray",
+                  "concentration": true,
+                  "area": { "kind": "line", "feet": 60 }
+                }
+              ],
+              "resources": [
+                { "id": "r1", "name": "Fúria", "max": 3, "used": 1, "recharge": "long" },
+                { "id": "r2", "name": "Sopro de fogo", "max": 1, "used": 1, "recharge": "dice", "rechargeOn": 5, "damage": "6d6" }
+              ],
+              "attacks": [{ "id": "a1", "name": "Machado grande", "bonus": 5, "damage": "1d12+3" }],
+              "inventory": [
+                { "id": "i1", "name": "Corda (15 m)", "qty": 1, "note": "de seda" },
+                {
+                  "id": "i2",
+                  "name": "Adaga",
+                  "qty": 2,
+                  "note": "de prata",
+                  "bonus": 4,
+                  "damage": "1d4+2",
+                  "element": "perfuracao",
+                  "wielded": true,
+                  "source": "srd:dagger",
+                  "ac": "+1",
+                  "weight": 1,
+                  "price": { "amount": 2, "coin": "gp" },
+                  "secret": {
+                    "name": "Adaga Venenosa",
+                    "note": "da guilda",
+                    "bonus": 1,
+                    "damage": "1d4+3",
+                    "element": "veneno",
+                    "source": "srd:dagger-of-venom",
+                    "ac": "+2",
+                    "weight": 1.5,
+                    "price": { "amount": 500, "coin": "gp" }
+                  }
+                }
+              ],
+              "coins": { "pp": 1, "gp": 25, "ep": 0, "sp": 7, "cp": 30 },
+              "rolls": [{ "id": "r1", "name": "Furtividade", "expr": "2d20kh1+7" }],
+              "conditions": [
+                { "id": "c1", "name": "Concentração", "rounds": null },
+                { "id": "c2", "name": "Abençoado", "rounds": 3 }
+              ],
+              "animal": true,
+              "darkvision": true,
+              "torch": true,
+              "elevation": 30,
+              "facing": 45,
+              "boss": true,
+              "phases": [{ "hpMax": 40 }],
+              "phase": 2,
+              "summonerId": "lich",
+              "summonConcentration": true,
+              "summonRounds": 10,
+              "hidden": true,
+              "keepNumber": true
+            }
+          ],
+          "npcs": [
+            {
+              "id": "guarda",
+              "name": "Guarda",
+              "type": "npc",
+              "hp": 11,
+              "hpMax": 11,
+              "dexMod": 0,
+              "color": "#4fae8c",
+              "pos": { "col": 1, "row": 1 },
+              "initiative": 5,
+              "initRoll": 5,
+              "conditions": [],
+              "hidden": true
+            }
+          ],
+          "props": [{ "id": "pr1", "kind": "tree", "col": 6.25, "row": 3.5, "size": 1.4, "rotation": 30, "seed": 1234, "above": true, "blocks": false }],
+          "torches": [{ "id": "t1", "col": 4.25, "row": 6.2, "style": "sconce", "color": "blue", "facing": 90, "out": true }],
+          "chests": [
+            {
+              "id": "b1",
+              "col": 3,
+              "row": 7,
+              "name": "Baú do capitão",
+              "style": "ornate",
+              "locked": true,
+              "hidden": true,
+              "opened": true,
+              "loot": [
+                { "id": "l1", "kind": "coins", "coins": { "gp": 120, "sp": 30 } },
+                { "id": "l2", "kind": "item", "name": "Poção de cura", "qty": 3, "note": "2d4+2" },
+                { "id": "l3", "kind": "weapon", "name": "Machado de batalha", "qty": 1, "bonus": 5, "damage": "1d8+3", "note": "pesado" }
+              ]
+            }
+          ],
+          "walls": [
+            { "id": "w1", "from": { "col": 0, "row": 0 }, "to": { "col": 4, "row": 0 } },
+            {
+              "id": "w2",
+              "from": { "col": 4, "row": 0 },
+              "to": { "col": 4, "row": 1 },
+              "thickness": 0.6,
+              "door": { "open": true, "locked": true, "secret": true },
+              "style": "iron"
+            },
+            { "id": "w3", "from": { "col": 4, "row": 1 }, "to": { "col": 4, "row": 2 }, "thickness": 0.3, "window": { "closed": true }, "style": "brick" }
+          ],
+          "houses": [{ "id": "ho1", "model": "lshape", "cover": "slate", "col": 20.5, "row": 6, "rotation": 90, "seed": 31, "blocks": false }],
+          "bridges": [{ "id": "br1", "from": { "x": 2, "y": 3.5 }, "to": { "x": 8.25, "y": 3.5 }, "width": 2, "kind": "stone" }],
+          "stairs": [
+            {
+              "id": "st1",
+              "shape": "path",
+              "points": [
+                { "x": 2, "y": 2 },
+                { "x": 6, "y": 2 },
+                { "x": 6, "y": 5.5 }
+              ],
+              "width": 2,
+              "material": "stone",
+              "exit": "down"
+            }
+          ],
+          "ships": [{ "id": "sh1", "kind": "schooner", "size": "small", "col": 8.25, "row": 4, "rotation": 90, "seed": 77, "rigging": false }],
+          "effects": [
+            {
+              "id": "e1",
+              "name": "Graxa em chamas",
+              "preset": "fire",
+              "color": "#ff6a1a",
+              "area": { "kind": "cube", "origin": { "col": 1, "row": 1 }, "angle": 0, "feet": 10 },
+              "ownerId": "ana-antiga",
+              "casterId": "lich",
+              "rounds": 3,
+              "concentration": true,
+              "damage": { "dice": "2d6", "type": "fogo" },
+              "active": false,
+              "revertTo": {
+                "name": "Graxa",
+                "preset": "grease",
+                "color": "#3b3a2a",
+                "ownerId": "ana-antiga",
+                "casterId": "lich",
+                "rounds": null,
+                "concentration": false,
+                "damage": { "dice": "1d4", "type": "" }
+              },
+              "followId": "lich",
+              "cells": [1, 1, 2, 1]
+            }
+          ]
+        }
+      }
+    ],
+    "tables": [
+      { "id": "tab-encontro", "name": "Encontro", "kind": "text", "rows": [{ "weight": 3, "text": "2d4 goblins e [Nomes]" }], "public": true },
+      {
+        "id": "tab-loot",
+        "name": "Loot",
+        "kind": "loot",
+        "rows": [
+          { "weight": 1, "loot": { "kind": "coins", "coin": "gp", "amount": "3d6" } },
+          { "weight": 2, "loot": { "kind": "item", "name": "Poção", "qty": "1d2", "note": "cura 2d4+2" } },
+          { "weight": 1, "loot": { "kind": "weapon", "name": "Machado", "qty": "1", "bonus": 5, "damage": "1d8+3", "note": "pesado" } }
+        ]
+      }
+    ],
+    "clock": { "day": 12, "minutes": 1275, "shown": true },
+    "journal": [
+      {
+        "id": "dia-1",
+        "title": "Amuleto do barão",
+        "tag": "quest",
+        "text": "O barão paga 200 po.\n\nPista: capas verdes.",
+        "note": "O cocheiro é espião.",
+        "shared": true,
+        "done": true,
+        "day": 3,
+        "updatedAt": 1730000000000
+      },
+      { "id": "dia-2", "title": "Torre de Kesh", "tag": "place", "text": "", "updatedAt": 1730000000001 }
+    ],
+    "moments": [
+      {
+        "kind": "fight",
+        "id": "m1",
+        "scene": "Cripta",
+        "from": 2,
+        "to": 5,
+        "people": [
+          { "id": "ally", "name": "Lia", "type": "ally" },
+          { "id": "mob", "name": "Espião", "type": "mob", "secret": true }
+        ],
+        "open": true,
+        "continued": true
+      },
+      {
+        "kind": "fall",
+        "id": "m2",
+        "who": "npc",
+        "name": "Barão",
+        "type": "npc",
+        "secret": true,
+        "fight": "m1",
+        "round": 3,
+        "up": true,
+        "upRound": 4,
+        "dead": true
+      },
+      { "kind": "natural", "id": "m3", "name": "Lia", "value": 20, "roll": "attack", "what": "Arco", "secret": true, "fight": "m1", "round": 3 },
+      { "kind": "loot", "id": "m4", "name": "Lia", "what": "40 po", "chest": "Baú" },
+      { "kind": "rest", "id": "m5", "rest": "long", "names": ["Lia"] }
+    ],
+    "rules": { "moveOnTurn": true, "summonOnTurn": true, "effectOnTurn": true, "hideFoeHits": true, "hideFoeInitiative": true, "darkReminder": true }
+  }
+}

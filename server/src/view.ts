@@ -3,6 +3,7 @@ import {
   cellsAroundPoint,
   cellsAroundPointIn,
   geometryOf,
+  groupRange,
   inRows,
   isRevealed,
   pointInArea,
@@ -26,6 +27,10 @@ import {
   type MapProp,
   type MapTorch,
   type SceneMarker,
+  type Storey,
+  type Stair,
+  type StairView,
+  type StoreyInfo,
   type Wall,
   type WorldEntry,
   type WorldLabel,
@@ -41,6 +46,18 @@ import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
 import { openZoneAlerts, zoneView } from "./zones";
+import { entryStorey, homeOf, isWatched, storeyById, stairBack, storeyOf, storeyToAlign, weatherAt } from "./storey";
+
+/** Está no mapa, mas em outro andar que não este (B-88). */
+const isElsewhere = (storey: Storey, { pos, storeyId }: Combatant) => pos !== null && storeyId !== storey.id;
+
+/**
+ * O combatente para quem vê este andar: quem está em outro chega sem posição, só com o andar dele, para nenhuma tela o
+ * desenhar no lugar errado. No mesmo andar (ou fora do mapa), o andar não vai.
+ */
+function seenFrom(storey: Storey, { storeyId, ...combatant }: Combatant): Combatant {
+  return isElsewhere(storey, { ...combatant, storeyId }) ? { ...combatant, pos: null, storeyId } : combatant;
+}
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
 function withoutSheet<T extends Combatant | CombatantView>({ spells: _s, resources: _r, attacks: _a, inventory: _i, coins: _c, rolls: _o, ...rest }: T) {
@@ -67,15 +84,33 @@ function hideHp({
   return view;
 }
 
+/**
+ * Regra *Esconder a iniciativa dos inimigos* (B-98): mobs e NPCs na ordem vão sem o número e sem o d20. O sinal do grupo
+ * é o id do primeiro que o jogador recebe: o de quem ele não vê entregaria que há mais alguém.
+ */
+function withoutInitiative(store: Store, foes: CombatantView[]): CombatantView[] {
+  const { allies, battle } = store.game;
+  const { order } = battle.combat;
+  const everyone = new Map([...allies, ...battle.mobs, ...battle.npcs].map((one) => [one.id, one]));
+  const received = new Set(foes.map(({ id }) => id));
+  return foes.map((foe) => {
+    if (foe.initiative === null) return foe;
+    const index = order.indexOf(foe.id);
+    const [start, end] = index < 0 ? [0, 0] : groupRange(order, index, (id) => everyone.get(id));
+    return { ...foe, initiative: null, initRoll: null, initHidden: order.slice(start, end).find((id) => received.has(id)) ?? foe.id };
+  });
+}
+
 /** Item não identificado (B-100): o jogador recebe só a aparência, sem sinal de que há algo escondido. */
 function withoutSecret<T extends { secret?: ItemSecret }>({ secret: _secret, ...seen }: T): Omit<T, "secret"> {
   return seen;
 }
 
 /** Aliado para um jogador: as notas do mestre nunca vão (nem para o dono); a ficha, só para o dono. */
-function allyFor(player: ServerPlayer, c: Combatant): Combatant {
-  if (player.role === "gm") return c;
-  const { gmNotes: _n, ...rest } = c;
+function allyFor(player: ServerPlayer, storey: Storey, c: Combatant): Combatant {
+  const sent = seenFrom(storey, c);
+  if (player.role === "gm") return sent;
+  const { gmNotes: _n, ...rest } = sent;
   if (c.ownerId !== player.id) return withoutSheet(rest);
   return rest.inventory ? { ...rest, inventory: rest.inventory.map(withoutSecret) } : rest;
 }
@@ -96,9 +131,9 @@ function combatFor(store: Store, player: ServerPlayer): CombatState {
   return visible.length > 0 ? { ...rest, hazards: visible } : rest;
 }
 
-/** Para jogadores: sem os ocultos (E21) e sem a vida. */
-function forPlayers(list: Combatant[]): CombatantView[] {
-  return list.filter((c) => !c.hidden).map(hideHp);
+/** Para jogadores: sem os ocultos (E21), os de outro andar nem a vida. */
+function forPlayers(storey: Storey, list: Combatant[]): CombatantView[] {
+  return list.filter((c) => !c.hidden && !isElsewhere(storey, c)).map((c) => hideHp(seenFrom(storey, c)));
 }
 
 /**
@@ -193,11 +228,11 @@ function markerFor(store: Store, { id, col, row, icon, name, text, journalId }: 
   return { id, col, row, icon, name, text, shared: true, ...(released && { journalId }) };
 }
 
-/** Baús que cada um recebe: o jogador não recebe o invisível nem o coberto; o conteúdo, só depois da primeira abertura. */
-export function chestsFor(store: Store, gm: boolean): MapChest[] {
-  const { chests, fog } = store.game.battle;
+/** Baús do andar que cada um recebe: o jogador não recebe o invisível nem o coberto; o conteúdo, só depois da primeira abertura. */
+export function chestsFor(store: Store, storey: Storey, gm: boolean): MapChest[] {
+  const { chests, fog, map } = storey;
   if (gm) return chests;
-  const sight = inSight(fog, currentSight(store), store.game.battle.map.grid);
+  const sight = inSight(fog, currentSight(store, storey), map.grid);
   return chests
     .filter((c) => !c.hidden && sight.chest(c))
     .map((c) => ({ ...c, loot: c.opened ? c.loot.map((entry) => (entry.kind === "item" ? withoutSecret(entry) : entry)) : [] }));
@@ -205,13 +240,20 @@ export function chestsFor(store: Store, gm: boolean): MapChest[] {
 
 /**
  * Os jogadores recebem este combatente agora? Aliado sempre; mob e NPC, só fora da névoa e sem estar oculto (NPC já
- * encontrado conta). Vale para o que diz o nome dele (log, avisos da mesa).
+ * encontrado conta) e num andar que alguém vê (B-88). Vale para o que diz o nome dele (log, avisos da mesa).
  */
 export function seenByPlayers(store: Store, c: Combatant): boolean {
   if (c.type === "ally") return true;
   if (c.hidden) return false;
-  const { fog, map } = store.game.battle;
-  return inSight(fog, currentSight(store), map.grid).combatant(c) || knownNpc(fog, c);
+  const storey = homeOf(store, c);
+  if (!storey) return true;
+  return isWatched(store, storey) && outOfFog(store, storey, c);
+}
+
+/** Fora da névoa do andar em que está, ou NPC já encontrado. */
+export function outOfFog(store: Store, storey: Storey, c: Combatant): boolean {
+  const { fog, map } = storey;
+  return inSight(fog, currentSight(store, storey), map.grid).combatant(c) || knownNpc(fog, c);
 }
 
 /** NPC já encontrado continua à vista, mesmo sem ninguém por perto. */
@@ -227,36 +269,81 @@ function followsUnseen(store: Store, e: MapEffect): boolean {
 }
 
 /** O efeito está na parte do mapa que os jogadores já viram? (Desligado é só do mestre e de quem o criou.) */
-export function effectSeenByPlayers(store: Store, e: MapEffect): boolean {
-  const { fog, map } = store.game.battle;
-  return e.active && inSight(fog, currentSight(store), map.grid).effect(e, map.feetPerCell, followsUnseen(store, e));
+export function effectSeenByPlayers(store: Store, storey: Storey, e: MapEffect): boolean {
+  const { fog, map } = storey;
+  return e.active && isWatched(store, storey) && inSight(fog, currentSight(store, storey), map.grid).effect(e, map.feetPerCell, followsUnseen(store, e));
+}
+
+/**
+ * Os andares que a pessoa conhece (B-88): o mestre, todos; o jogador, o que ele vê e os que têm algum aliado. O nome de um
+ * andar em que ninguém está entregaria que ele existe.
+ */
+function storeysFor(store: Store, player: ServerPlayer, seen: Storey): { seen: string; list: StoreyInfo[] } {
+  const { allies, battle } = store.game;
+  const gm = player.role === "gm";
+  const known = gm ? battle.storeys : battle.storeys.filter((storey) => storey === seen || allies.some(({ storeyId }) => storeyId === storey.id));
+  const list = known.map((storey) => ({
+    id: storey.id,
+    name: storey.name,
+    characters: allies.filter(({ storeyId, summonerId }) => storeyId === storey.id && !summonerId).length,
+    ...(gm && storey === entryStorey(battle) && { entry: true as const }),
+    ...(gm && storey.indoor && { indoor: true as const }),
+  }));
+  return { seen: seen.id, list };
+}
+
+/** O andar vizinho, para o contorno na tela do mestre (B-88): só o que serve para alinhar. */
+function underneath(store: Store, seen: Storey): ClientState["battle"]["under"] {
+  const neighbor = storeyToAlign(store.game.battle, seen);
+  if (!neighbor) return undefined;
+  const { wallStyle } = neighbor.map;
+  return { storeyId: neighbor.id, walls: neighbor.walls, stairs: neighbor.stairs.map(({ link: _link, ...stair }) => stair), ...(wallStyle && { wallStyle }) };
+}
+
+/**
+ * A escada que leva a outro andar (B-88): o jogador só sabe para onde, e só da que o mestre liberou. O id do andar e a casa
+ * de chegada ficam com o mestre.
+ */
+function stairFor(store: Store, storey: Storey, { link, ...stair }: Stair, gm: boolean): StairView {
+  const target = link && (gm || link.open) ? storeyById(store, link.storeyId) : undefined;
+  if (!link || !target) return stair;
+  const { storeys } = store.game.battle;
+  const back = gm && stairBack(store, storey, { ...stair, link });
+  const way = { name: target.name, up: storeys.indexOf(target) > storeys.indexOf(storey), ...(back && { back: true as const }) };
+  return { ...stair, ...(gm && { link }), way };
 }
 
 /**
  * Estado filtrado por papel (ADR-05): jogadores nunca recebem a vida de mobs e NPCs,
- * nem mobs/NPCs ocultos, nem a lista de magias de outros jogadores.
+ * nem mobs/NPCs ocultos ou de outro andar, nem a lista de magias de outros jogadores.
  */
 export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): ClientState {
   const { game } = store;
   const gm = player.role === "gm";
-  const { image, ...map } = game.battle.map;
-  const fog = game.battle.fog;
-  const visible = currentSight(store);
-  const sight = inSight(fog, visible, game.battle.map.grid);
-  const chests = chestsFor(store, gm);
+  const storey = storeyOf(store, player);
+  const { image, ...map } = storey.map;
+  const { fog } = storey;
+  const visible = currentSight(store, storey);
+  const sight = inSight(fog, visible, map.grid);
+  const chests = chestsFor(store, storey, gm);
+  const under = gm ? underneath(store, storey) : undefined;
   const seesChest = (id: string) => chests.some((c) => c.id === id);
 
-  const mobs = gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant));
-  const npcs = gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
+  const foesFor = (list: Combatant[]) => (game.rules.hideFoeInitiative ? withoutInitiative(store, forPlayers(storey, list)) : forPlayers(storey, list));
+  const mobs = gm ? game.battle.mobs.map((c) => seenFrom(storey, c)) : foesFor(game.battle.mobs.filter(sight.combatant));
+  const npcs = gm ? game.battle.npcs.map((c) => seenFrom(storey, c)) : foesFor(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
   const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
+  // A animação do ataque só se desenha no andar de quem ataca ou de quem leva (B-88).
+  const elsewhere = new Set(game.allies.filter((ally) => isElsewhere(storey, ally)).map((ally) => ally.id));
+  const near = new Set([...seen].filter((id) => !elsewhere.has(id)));
   // Efeito desligado fica guardado só para o mestre (E19) e para quem o criou, que pode religar. O próprio efeito chega
   // sempre, mesmo coberto, menos se anda com alguém que o jogador não vê.
   const effectShown = (e: MapEffect) => {
     const unseenCarrier = !!e.followId && !seen.has(e.followId);
     return (e.ownerId === player.id && !unseenCarrier) || (e.active && sight.effect(e, map.feetPerCell, unseenCarrier));
   };
-  const effects = gm ? game.battle.effects : game.battle.effects.filter(effectShown).map((e) => effectFor(e, seen));
+  const effects = gm ? storey.effects : storey.effects.filter(effectShown).map((e) => effectFor(e, seen));
   const seenEffects = new Set(effects.map((e) => e.id));
 
   const players = [...store.players.values()].map(toPublic).sort((a, b) => Number(b.role === "gm") - Number(a.role === "gm") || a.name.localeCompare(b.name));
@@ -266,8 +353,11 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     players,
     maxPlayers: store.maxPlayers,
     templates: gm ? game.templates : [],
-    allies: game.allies.map((a) => allyFor(player, a)),
+    allies: game.allies.map((a) => allyFor(player, storey, a)),
+    ...(game.battle.storeys.length > 1 && { storeys: storeysFor(store, player, storey) }),
     battle: {
+      storeyId: storey.id,
+      ...(under && { under }),
       map: { ...map, hasImage: image !== null },
       mobs,
       npcs,
@@ -275,29 +365,29 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       rolls: game.battle.rolls,
       effects,
       // Anotação só do mestre não vai para os jogadores.
-      drawings: gm ? game.battle.drawings : game.battle.drawings.filter((d) => !d.hidden && sight.drawing(d, map)),
+      drawings: gm ? storey.drawings : storey.drawings.filter((d) => !d.hidden && sight.drawing(d, map)),
       // Porta secreta: para o jogador é a parede inteira, até o mestre revelar.
-      walls: gm ? game.battle.walls : disguiseSecretDoors(game.battle.walls).filter(sight.wall),
+      walls: gm ? storey.walls : disguiseSecretDoors(storey.walls).filter(sight.wall),
       // Tocha na parte coberta nem chega: nem o desenho nem a luz entregam o lugar.
-      torches: gm ? game.battle.torches : game.battle.torches.filter(sight.torch),
+      torches: gm ? storey.torches : storey.torches.filter(sight.torch),
       // Marcador secreto ou coberto nem chega; o liberado vai sem a nota do mestre.
-      markers: gm ? game.battle.markers : game.battle.markers.filter((m) => m.shared && sight.marker(m)).map((m) => markerFor(store, m)),
+      markers: gm ? storey.markers : storey.markers.filter((m) => m.shared && sight.marker(m)).map((m) => markerFor(store, m)),
       // Zona com gatilho (B-93) é segredo sempre: nem a zona nem o cartão de quem entrou.
-      zones: gm ? game.battle.zones.map(zoneView) : [],
-      zoneAlerts: gm ? openZoneAlerts(store) : [],
+      zones: gm ? storey.zones.map(zoneView) : [],
+      zoneAlerts: gm ? openZoneAlerts(store, storey) : [],
       // Baú invisível ou coberto nem chega; o conteúdo só depois da primeira abertura (surpresa).
       chests,
       // Objeto do cenário coberto pela névoa nem chega.
-      props: gm ? game.battle.props : game.battle.props.filter(sight.prop),
+      props: gm ? storey.props : storey.props.filter(sight.prop),
       // Ponte vai para todos, como o chão (a névoa a cobre na tela do jogador).
-      bridges: game.battle.bridges,
+      bridges: storey.bridges,
       // Navio também vai para todos: o convés é chão (ADR-26).
-      ships: game.battle.ships,
-      houses: game.battle.houses,
-      // Escada também vai para todos, como as pontes.
-      stairs: game.battle.stairs,
+      ships: storey.ships,
+      houses: storey.houses,
+      // Escada também vai para todos, como as pontes; o destino, não.
+      stairs: storey.stairs.map((stair) => stairFor(store, storey, stair, gm)),
       // Correnteza vai para todos, como o terreno (que não passa pela névoa): a água corre igual em cada tela.
-      currents: game.battle.currents,
+      currents: storey.currents,
       // A disputa do loot vai para todos (o baú abre na tela de cada um).
       // ...mas só de baú que a pessoa recebe (coberto pela névoa, nem a disputa nem o resultado chegam).
       lootCount:
@@ -306,7 +396,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
           : null,
       turnClock: turnClockView(store.turnClock),
       lootResults: store.lootResults && seesChest(store.lootResults.chestId) ? store.lootResults : null,
-      weather: game.battle.weather,
+      weather: weatherAt(game.battle.weather, storey),
       fog,
       sight: visible,
     },
@@ -315,7 +405,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       : game.log
           .filter((e) => visibleEntry(e, player.id))
           .map(asChosen)
-          .map((e) => seenTargets(withoutUnseen(seenTurn(e.secret && e.roll ? blindEntry(e) : e)), seen, seenEffects)),
+          .map((e) => seenTargets(withoutUnseen(seenTurn(e.secret && e.roll ? blindEntry(e) : e)), seen, near, seenEffects)),
     sceneId: game.sceneId,
     rules: game.rules,
     lootSeconds: game.lootSeconds,
@@ -328,8 +418,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     // Cenas preparadas são do mestre: os jogadores só veem a que está no mapa.
     scenes: gm
       ? game.scenes.map((s) => {
-          const content = s.stored ?? game.battle;
-          return { id: s.id, name: s.name, hasImage: content.map.image !== null, mobs: content.mobs.length };
+          const { map } = entryStorey(s.stored ?? game.battle);
+          const { mobs } = s.stored ?? game.battle;
+          return { id: s.id, name: s.name, hasImage: map.image !== null, mobs: mobs.length };
         })
       : undefined,
     // O telão não abre o mapa do mundo.
@@ -381,10 +472,10 @@ function asChosen(e: LogEntry): LogEntry {
 
 /**
  * Ataque com alvo (B-30) para um jogador: tira o atacante, os alvos e a área que ele não recebe (névoa, mob
- * escondido). Sem nenhum dos dois lados, o efeito some junto. A linha do log em si continua. Na cura (B-67), quem já
+ * escondido). Sem nenhum dos dois lados no andar da pessoa (`near`), o efeito some junto. A linha do log em si continua. Na cura (B-67), quem já
  * recebeu (`applied` e `shares`) passa pelo mesmo filtro dos alvos.
  */
-function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): LogEntry {
+function seenTargets(e: LogEntry, seen: Set<string>, near: Set<string>, seenEffects: Set<string>): LogEntry {
   if (!e.byId && !e.targetIds && !e.targetEffectId) return e;
   const { byId, targetIds, targetEffectId, fx, applied, shares, ...rest } = e;
   const keptIds = targetIds?.filter((id) => seen.has(id));
@@ -392,7 +483,7 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
   const keptShares = shares && Object.entries(shares).filter(([id]) => seen.has(id));
   const keptBy = byId && seen.has(byId) ? byId : undefined;
   const keptEffect = targetEffectId && seenEffects.has(targetEffectId) ? targetEffectId : undefined;
-  const anyTarget = (keptIds?.length ?? 0) > 0 || keptEffect !== undefined;
+  const drawn = (keptBy !== undefined && near.has(keptBy)) || (keptIds ?? []).some((id) => near.has(id)) || keptEffect !== undefined;
   return {
     ...rest,
     ...(keptBy && { byId: keptBy }),
@@ -400,7 +491,7 @@ function seenTargets(e: LogEntry, seen: Set<string>, seenEffects: Set<string>): 
     ...(keptApplied?.length && { applied: keptApplied }),
     ...(keptShares?.length && { shares: Object.fromEntries(keptShares) }),
     ...(keptEffect && { targetEffectId: keptEffect }),
-    ...(fx && (keptBy || anyTarget) && { fx }),
+    ...(fx && drawn && { fx }),
   };
 }
 

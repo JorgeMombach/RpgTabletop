@@ -48,6 +48,7 @@ export function AreaShape({
   grid,
   scale,
   label,
+  spell,
   color,
   preview = false,
   opacity = 1,
@@ -56,6 +57,8 @@ export function AreaShape({
   grid: Grid;
   scale: number;
   label?: string;
+  /** Magia de onde a área veio (B-98). */
+  spell?: string | null;
   color: string;
   preview?: boolean;
   opacity?: number;
@@ -71,7 +74,7 @@ export function AreaShape({
     // Cilindro tracejado para diferenciar da esfera (vista de cima é o mesmo círculo); a prévia, sempre.
     dash: area.kind === "cylinder" || preview ? [10 / scale, 6 / scale] : undefined,
   };
-  const text = `${t(AREA_LABEL[area.kind])} ${area.feet} ft${label ? ` (${label})` : ""}`;
+  const text = `${spell ? `${spell} · ` : ""}${t(AREA_LABEL[area.kind])} ${area.feet} ft${label ? ` (${label})` : ""}`;
 
   return (
     <Group listening={false} opacity={opacity}>

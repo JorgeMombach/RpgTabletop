@@ -22,6 +22,7 @@ import {
 } from "@rpg/shared";
 import { parseProp } from "../src/actions/props";
 import { parseWall } from "../src/actions/walls";
+import { entryScene } from "../src/storey";
 import { act, join, useServer } from "./helpers";
 
 // Gerador de cena, deserto (B-68, docs/design/gerador.md).
@@ -304,12 +305,12 @@ describe("gerador de cena: deserto no servidor", () => {
     assert.ok(stored);
     const expected = generateScene(options);
     assert.deepEqual(
-      stored.props.map(({ id: _id, ...prop }) => prop),
+      stored.storeys[0].props.map(({ id: _id, ...prop }) => prop),
       expected.props,
     );
-    assert.deepEqual(stored.relief, expected.relief);
-    assert.deepEqual(stored.terrain, expected.terrain);
-    assert.notEqual(stored.weather.indoor, true);
+    assert.deepEqual(stored.storeys[0].relief, expected.relief);
+    assert.deepEqual(stored.storeys[0].terrain, expected.terrain);
+    assert.notEqual(entryScene(stored).weather.indoor, true);
     assert.equal("dunes" in stored, false, "a altura das dunas é só da geração");
   });
 });

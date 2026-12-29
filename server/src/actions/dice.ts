@@ -28,6 +28,7 @@ import { fail, requireString, fillMessage, validArea, type ErrorParams } from ".
 import { seenByPlayers } from "../view";
 import { applyRollHp, editable, requireGm, undoRollHp } from "./combatants";
 import type { HandlerMap } from "./types";
+import { onStorey, pieceStorey, storeyOf, storeyWith } from "../storey";
 
 /** Aviso à mesa quando o mestre muda as rolagens fora de combate, como nas outras regras. */
 const OUTSIDE_NOTICE: Record<OutsideRolls, string> = {
@@ -207,6 +208,7 @@ function outOfTurn(store: Store, player: ServerPlayer, answers: boolean): LogPar
  */
 function attackTargets(
   store: Store,
+  player: ServerPlayer,
   payload: ActionPayloads["dice:roll"],
   kind: RollKind | undefined,
 ): Pick<LogEntry, "targetIds" | "targetEffectId" | "fx"> & { area?: Area } {
@@ -230,7 +232,7 @@ function attackTargets(
   if (hasEffect) {
     targetEffectId = requireString(rawEffect, "Efeito");
     const effectId = targetEffectId;
-    if (!store.game.battle.effects.some((e) => e.id === effectId)) fail("Efeito não encontrado.");
+    if (!pieceStorey(store, player, "effects", effectId).effects.some((e) => e.id === effectId)) fail("Efeito não encontrado.");
   }
   let fx: AttackFx | undefined;
   if (payload.fx !== undefined && payload.fx !== null) {
@@ -251,15 +253,20 @@ function attackTargets(
  */
 function withAreaTargets(
   store: Store,
+  player: ServerPlayer,
   targets: Pick<LogEntry, "targetIds" | "targetEffectId">,
   marked: Area | undefined,
 ): { targetIds?: string[]; left: number } {
-  const { effects, map } = store.game.battle;
   const aimed = targets.targetIds ?? [];
-  const fixed = effects.find((effect) => effect.id === targets.targetEffectId && effect.active);
-  const areas = [...(fixed ? [fixed] : []), ...(marked ? [{ area: marked }] : [])];
+  // Cada área alcança só quem está no andar dela.
+  const home = targets.targetEffectId ? storeyWith(store, "effects", targets.targetEffectId) : undefined;
+  const fixed = home?.effects.find((effect) => effect.id === targets.targetEffectId && effect.active);
+  const areas = [...(home && fixed ? [{ storey: home, area: fixed }] : []), ...(marked ? [{ storey: storeyOf(store, player), area: { area: marked } }] : [])];
   if (areas.length === 0) return { targetIds: targets.targetIds, left: 0 };
-  const inside = allCombatants(store).filter((combatant) => !aimed.includes(combatant.id) && areas.some((area) => combatantInEffect(area, combatant, map)));
+  const reached = ({ storey, area }: (typeof areas)[number]) =>
+    onStorey(storey, allCombatants(store)).filter((combatant) => combatantInEffect(area, combatant, storey.map));
+  const reachedIds = new Set(areas.flatMap(reached).map(({ id }) => id));
+  const inside = allCombatants(store).filter(({ id }) => reachedIds.has(id) && !aimed.includes(id));
   const found = [...aimed, ...inside.map((combatant) => combatant.id)];
   const targetIds = found.slice(0, LIMITS.areaTargets);
   return { ...(targetIds.length > 0 && { targetIds }), left: found.length - targetIds.length };
@@ -374,7 +381,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   }
   const result = roll(payload?.expr, mode);
   // Alvos (B-30): conferidos junto com a expressão, antes de mexer em qualquer coisa.
-  const { area: markedArea, ...targets } = attackTargets(store, payload, kind);
+  const { area: markedArea, ...targets } = attackTargets(store, player, payload, kind);
   // Só depois de validar a expressão: rolagem inválida não gasta o pedido do mestre.
   const context = outOfTurn(store, player, !kind && payload?.death !== true);
   const kindLabel = kind === "attack" ? "Ataque" : kind === "damage" ? (crit ? "Dano (crítico)" : "Dano") : kind === "heal" ? "Cura" : undefined;
@@ -394,7 +401,7 @@ export function rollDice(store: Store, player: ServerPlayer, payload: ActionPayl
   const blind = !gm && payload.secret === true;
   // Só quem foi mirado um a um: estar na área não diz que o ataque de antes acertou.
   if (kind === "damage" && by && targets.targetIds) markHitByDamage(store, by.id, targets.targetIds);
-  const { targetIds, left } = kind === "damage" ? withAreaTargets(store, targets, markedArea) : { targetIds: targets.targetIds, left: 0 };
+  const { targetIds, left } = kind === "damage" ? withAreaTargets(store, player, targets, markedArea) : { targetIds: targets.targetIds, left: 0 };
   const logId = logRoll(store, player, result, {
     hidden: gm && payload.hidden === true,
     secret: blind || undefined,

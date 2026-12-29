@@ -65,6 +65,8 @@ export const COMMANDS = [
   { id: "token.hide", label: "keys.hide", group: "token", keys: k("H"), gm: true, covers: ["combatant:setHidden", "group:hidden"] },
   { id: "token.remove", label: "keys.remove", group: "token", keys: k("Del"), covers: ["mob:remove", "ally:remove", "group:remove"] },
   { id: "token.offMap", label: "selected.offMap", group: "token", covers: ["token:move", "group:move"] },
+  { id: "token.stair", label: "cmd.useStair", group: "token", covers: ["stair:use"] },
+  { id: "token.storey", label: "storeys.take", group: "token", gm: true, covers: ["group:storey"] },
   { id: "token.sheet", label: "cmd.openSheet", group: "token" },
   { id: "token.deselect", label: "keys.deselect", group: "token", keys: k("Esc") },
 
@@ -143,7 +145,15 @@ export const COMMANDS = [
   { id: "tool.bridge", label: "bridge.tool", group: "tools", keys: k("U"), gm: true, tool: "bridge", covers: ["bridge:add", "bridge:update", "bridge:remove"] },
   { id: "tool.ship", label: "ship.tool", group: "tools", keys: k("I"), gm: true, tool: "ship", covers: ["ship:add", "ship:update", "ship:remove"] },
   { id: "tool.house", label: "house.tool", group: "tools", keys: k("Z"), gm: true, tool: "house", covers: ["house:add", "house:update", "house:remove"] },
-  { id: "tool.stair", label: "stair.tool", group: "tools", keys: k("Y"), gm: true, tool: "stair", covers: ["stair:add", "stair:update", "stair:remove"] },
+  {
+    id: "tool.stair",
+    label: "stair.tool",
+    group: "tools",
+    keys: k("Y"),
+    gm: true,
+    tool: "stair",
+    covers: ["stair:add", "stair:update", "stair:remove", "stair:link", "stair:linkBack"],
+  },
   {
     id: "tool.fog",
     label: "fog.tool",
@@ -170,6 +180,12 @@ export const COMMANDS = [
   { id: "view.zoomOut", label: "map.zoomOut", group: "view", keys: k("−") },
   { id: "view.pan", label: "keys.pan", group: "view", keys: k("W", "A", "S", "D"), hintOnly: true },
   { id: "view.fit", label: "keys.fit", group: "view", keys: k("0") },
+
+  { id: "view.storeyUp", label: "keys.storeyUp", group: "view", keys: k("Shift", "&", "PgUp"), covers: ["storey:view"] },
+  { id: "view.storeyDown", label: "keys.storeyDown", group: "view", keys: k("Shift", "&", "PgDn"), covers: ["storey:view"] },
+  { id: "view.storeyAddAbove", label: "storeys.addAboveCommand", words: "storeys.words", group: "view", gm: true, covers: ["storey:add"] },
+  { id: "view.storeyAddBelow", label: "storeys.addBelowCommand", words: "storeys.words", group: "view", gm: true, covers: ["storey:add"] },
+  { id: "view.storeyGuide", label: "storeys.guideCommand", words: "storeys.words", group: "view", gm: true },
 
   // Combate.
   { id: "combat.start", label: "init.start", group: "combat", gm: true, covers: ["combat:start"] },
@@ -358,7 +374,7 @@ export function hotkeyOf(id: CommandId): { key: string; shift: boolean } | null 
 
 /** Como a tecla aparece na ajuda → como o navegador manda em `KeyboardEvent.key`. */
 function normalizeKey(shown: string): string {
-  const named: Record<string, string> = { Del: "Delete", Esc: "Escape", "−": "-" };
+  const named: Record<string, string> = { Del: "Delete", Esc: "Escape", "−": "-", PgUp: "PageUp", PgDn: "PageDown" };
   return named[shown] ?? (shown.length === 1 ? shown.toLowerCase() : shown);
 }
 
@@ -376,7 +392,7 @@ export function requireHotkey(id: CommandId): { key: string; shift: boolean } {
 
 /**
  * Ações que a busca alcança pelas coisas do jogo (`gameItems` em runCommand.ts), além das fichas: abrir cena, rolar
- * tabela, tocar ambiente e mudar o clima.
+ * tabela, tocar ambiente, mudar o clima.
  */
 export const GAME_ITEM_COVERS: readonly ActionName[] = ["scene:switch", "table:roll", "sound:play", "weather:set"];
 
@@ -391,6 +407,12 @@ export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "player:remove": "Botão ao lado de quem já saiu, na lista Na sessão.",
   "roll:apply": "Aplicar na linha do log, da cura ou do dano que acabou de sair (B-67).",
   "roll:reopen": "Desfazer ao lado do selo, na linha do log (B-98).",
+  "storey:duplicate": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:rename": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:move": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:entry": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:indoor": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:remove": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
   "zone:show": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",
   "zone:send": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",
   "zone:dismiss": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",

@@ -33,9 +33,13 @@ import { allCombatants, turnLocked } from "../format";
 import { useT } from "../i18n";
 import { select } from "../store";
 import { tourSignal } from "../tour/runTrail";
+import { WAY_ICON, WAY_LABEL } from "./stair/wayLabel";
+import { climbStair } from "./storeys/storeyActions";
+import { waysFrom } from "./storeys/storeyList";
+import { StoreySubmenu } from "./storeys/StoreySubmenu";
 
 /** Atalho que abriu o menu (L8): D = dano, C = cura (o Enter aplica esse), K = já com as condições. */
-export type MenuFocus = "damage" | "heal" | "conditions";
+export type MenuFocus = "damage" | "heal" | "conditions" | "storeys";
 
 /** Margem até a borda da janela ao encaixar o menu. */
 const EDGE = 8;
@@ -66,7 +70,7 @@ export function TokenMenu({
   const poseRef = useRef<HTMLButtonElement>(null);
   const { pos, attach } = useMenuFrame(ref, x, y, onClose);
   // Submenu aberto ao lado: condições ou altura e direção (Passo 10). Passar por outro item fecha.
-  const [sub, setSub] = useState<"conditions" | "pose" | null>(focus === "conditions" ? "conditions" : null);
+  const [sub, setSub] = useState<"conditions" | "pose" | "storeys" | null>(focus === "conditions" || focus === "storeys" ? focus : null);
   const condOpen = sub === "conditions";
   const setCondOpen = (open: boolean) => setSub(open ? "conditions" : null);
   const c = allCombatants(state).find((o) => o.id === id);
@@ -192,6 +196,22 @@ export function TokenMenu({
                 {c.hidden ? t("selected.reveal") : t("menu.hide")}
               </MenuItem>
             )}
+            {waysFrom(state, c).map(({ id: stairId, up, name }) => {
+              const Icon = WAY_ICON[up ? "up" : "down"];
+              return (
+                <Tooltip key={stairId} label={t("rules.moveLocked")} disabled={!moveLocked} position="right">
+                  <MenuItem
+                    icon={<Icon size={16} />}
+                    disabled={moveLocked}
+                    onClick={run(() => !moveLocked && climbStair(stairId, c.id))}
+                    onMouseEnter={() => setCondOpen(false)}
+                  >
+                    {t(WAY_LABEL[up ? "up" : "down"], { storey: name })}
+                  </MenuItem>
+                </Tooltip>
+              );
+            })}
+            {gm && <StoreySubmenu state={state} ids={[c.id]} menu={ref} open={sub === "storeys"} onOpen={() => setSub("storeys")} onClose={onClose} />}
             {c.pos && (
               <Tooltip label={t("rules.moveLocked")} disabled={!moveLocked} position="right">
                 <MenuItem
@@ -276,6 +296,26 @@ export function useMenuFrame(ref: React.RefObject<HTMLDivElement | null>, x: num
       window.removeEventListener("keydown", key);
     };
   }, [onClose]);
+  return { pos, attach };
+}
+
+/**
+ * Posição do painel que abre ao lado do menu, na altura do item; sem espaço à direita, abre à esquerda. O tamanho é sem a
+ * animação de abrir (offset*), medido quando o painel monta e quando `content` muda.
+ */
+export function useSidePanel(menu: React.RefObject<HTMLDivElement | null>, anchor: React.RefObject<HTMLButtonElement | null>, content = 0) {
+  const [panel, attach] = useState<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState({ left: -9999, top: -9999 });
+  useLayoutEffect(() => {
+    const menuBox = menu.current?.getBoundingClientRect();
+    const anchorBox = anchor.current?.getBoundingClientRect();
+    if (!menuBox || !anchorBox || !panel) return;
+    const right = menuBox.right + 4;
+    setPos({
+      left: right + panel.offsetWidth + EDGE > window.innerWidth ? Math.max(EDGE, menuBox.left - panel.offsetWidth - 4) : right,
+      top: Math.max(EDGE, Math.min(anchorBox.top - 8, window.innerHeight - panel.offsetHeight - EDGE)),
+    });
+  }, [menu, anchor, panel, content]);
   return { pos, attach };
 }
 
@@ -379,26 +419,11 @@ export function ConditionGrid({
   onOther: (name: string, rounds: number | null) => Promise<boolean>;
 }) {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: -9999, top: -9999 });
-
-  // Ao lado do menu, na altura do item; sem espaço à direita, abre à esquerda. O tamanho é sem a animação de abrir
-  // (offset*), e medido de novo quando a grade cresce ou encolhe com as condições escritas à mão.
-  const otherCount = medals.others?.length ?? 0;
-  useLayoutEffect(() => {
-    const menuBox = menu.current?.getBoundingClientRect();
-    const anchorBox = anchor.current?.getBoundingClientRect();
-    const grid = ref.current;
-    if (!menuBox || !anchorBox || !grid) return;
-    const right = menuBox.right + 4;
-    setPos({
-      left: right + grid.offsetWidth + EDGE > window.innerWidth ? Math.max(EDGE, menuBox.left - grid.offsetWidth - 4) : right,
-      top: Math.max(EDGE, Math.min(anchorBox.top - 8, window.innerHeight - grid.offsetHeight - EDGE)),
-    });
-  }, [menu, anchor, otherCount]);
+  // Medido de novo quando a grade cresce ou encolhe com as condições escritas à mão.
+  const { pos, attach } = useSidePanel(menu, anchor, medals.others?.length ?? 0);
 
   return (
-    <div ref={ref} className="token-menu token-menu-conditions" style={pos} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={attach} className="token-menu token-menu-conditions" style={pos} onContextMenu={(e) => e.preventDefault()}>
       <Text ff="heading" fz={11} fw={700} tt="uppercase" c="bronze.4" mb={6} style={{ letterSpacing: "0.08em" }}>
         {t("menu.conditions")}
       </Text>
@@ -423,30 +448,16 @@ const COMPASS = [
 /** Altura e direção ao lado do menu (Passo 10): só visual. Atalhos com o token selecionado: PgUp/PgDn e , . */
 function PosePanel({ c, menu, anchor }: { c: CombatantView; menu: React.RefObject<HTMLDivElement | null>; anchor: React.RefObject<HTMLButtonElement | null> }) {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: -9999, top: -9999 });
+  const { pos, attach } = useSidePanel(menu, anchor);
   const [height, setHeight] = useState<string | number>(c.elevation ?? 0);
   useEffect(() => setHeight(c.elevation ?? 0), [c.elevation]);
-
-  // Ao lado do menu, na altura do item (como as condições).
-  useLayoutEffect(() => {
-    const m = menu.current?.getBoundingClientRect();
-    const a = anchor.current?.getBoundingClientRect();
-    const el = ref.current?.getBoundingClientRect();
-    if (!m || !a || !el) return;
-    const right = m.right + 4;
-    setPos({
-      left: right + el.width + EDGE > window.innerWidth ? Math.max(EDGE, m.left - el.width - 4) : right,
-      top: Math.max(EDGE, Math.min(a.top - 8, window.innerHeight - el.height - EDGE)),
-    });
-  }, [menu, anchor]);
 
   const setElevation = (v: number) =>
     void act("token:pose", { id: c.id, elevation: Math.max(LIMITS.elevation.min, Math.min(LIMITS.elevation.max, Math.round(v))) });
   const label = { ff: "heading", fz: 11, fw: 700, tt: "uppercase", c: "bronze.4", style: { letterSpacing: "0.08em" } } as const;
 
   return (
-    <div ref={ref} className="token-menu token-menu-pose" style={pos} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={attach} className="token-menu token-menu-pose" style={pos} onContextMenu={(e) => e.preventDefault()}>
       <Text {...label} mb={6}>
         {t("pose.height")}
       </Text>

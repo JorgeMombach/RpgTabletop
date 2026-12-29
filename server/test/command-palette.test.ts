@@ -287,7 +287,7 @@ describe("busca de ações: nomes do jogo para cada papel", () => {
     const effect = { preset: "fire", color: "#ff6600", area, casterId: null, rounds: null, concentration: false } as const;
     assert.ok((await act(gm, "effect:add", { ...effect, name: "Fogueira grande" })).ok);
     assert.ok((await act(gm, "effect:add", { ...effect, name: "Armadilha" })).ok);
-    const trap = ctx.server.store.game.battle.effects.find((candidate) => candidate.name === "Armadilha") ?? assert.fail("sem Armadilha");
+    const trap = ctx.server.store.game.battle.storeys[0].effects.find((candidate) => candidate.name === "Armadilha") ?? assert.fail("sem Armadilha");
     assert.ok((await act(gm, "effect:toggle", { id: trap.id, active: false })).ok);
     assert.ok((await act(gm, "journal:upsert", { title: "A ponte caída", tag: "place", text: "…", shared: true })).ok);
     assert.ok((await act(gm, "journal:upsert", { title: "O traidor", tag: "npc", text: "…" })).ok);

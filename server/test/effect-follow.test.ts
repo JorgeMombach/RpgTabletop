@@ -13,7 +13,7 @@ function idsOf(res: ActionResult): string[] {
 }
 
 const sphere = (col: number, row: number): Area => ({ kind: "sphere", origin: { col, row }, angle: 0, feet: 15 });
-const effectOf = (id: string) => ctx.server.store.game.battle.effects.find((e) => e.id === id)!;
+const effectOf = (id: string) => ctx.server.store.game.battle.storeys[0].effects.find((e) => e.id === id)!;
 
 describe("efeitos que andam com o token", () => {
   it("a área anda a mesma distância que o token; soltar deixa parada; sem conjurador não anda", async () => {

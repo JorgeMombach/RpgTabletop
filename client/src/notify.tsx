@@ -9,18 +9,26 @@ export interface ToastInput {
   text: string;
   /** Botão na própria notificação: "Desfazer", com a seta de volta, ou outro passo (`onward`), sem ícone. */
   action?: { label: string; run: () => void; onward?: boolean };
+  /** O aviso novo toma o lugar do anterior com a mesma marca: o que se repete a cada tecla não empilha. */
+  mark?: string;
 }
 
 const ICON = { info: IconFeather, success: IconCheck, error: IconAlertTriangle };
 
 let seq = 0;
+const lastOf = new Map<string, string>();
 
 /**
  * Aviso rápido no rodapé (notificações do Mantine), em placa de couro com medalhão (L7): entra subindo, o erro
  * treme uma vez, e um fio embaixo mostra o tempo que falta (o Mantine pausa com o mouse em cima; o fio também).
  */
-export function toast({ kind, text, action }: ToastInput, ttlMs = 6000) {
+export function toast({ kind, text, action, mark }: ToastInput, ttlMs = 6000) {
   const id = `toast-${++seq}`;
+  if (mark) {
+    const last = lastOf.get(mark);
+    if (last) notifications.hide(last);
+    lastOf.set(mark, id);
+  }
   const Icon = ICON[kind];
   notifications.show({
     id,

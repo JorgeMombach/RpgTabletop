@@ -67,12 +67,12 @@ function assertNoOverlap() {
   const bodies = all().filter((combatant) => combatant.pos && combatant.size !== "tiny");
   for (const [index, first] of bodies.entries())
     for (const second of bodies.slice(index + 1))
-      assert.ok(!shapesOverlap(first.pos!, first.size, second.pos!, second.size, battle().map.grid), `${first.name} em cima de ${second.name}`);
+      assert.ok(!shapesOverlap(first.pos!, first.size, second.pos!, second.size, battle().storeys[0].map.grid), `${first.name} em cima de ${second.name}`);
 }
 
 /** Diferença entre os centros de cada um e o do líder: a forma do grupo, em qualquer grade. */
 function formation(leaderId: string, ids: string[]) {
-  const geometry = geometryOf(battle().map.grid);
+  const geometry = geometryOf(battle().storeys[0].map.grid);
   const leader = geometry.center(posOf(leaderId)!);
   return ids.map((id) => {
     const point = geometry.center(posOf(id)!);
@@ -510,7 +510,7 @@ describe("group:move", () => {
     );
     ok(await act(ana, "group:move", { leaderId: thorin, ids, pos: { col: 12, row: 2 } }));
     assert.deepEqual(posOf(wolves[1]), { col: 12, row: 3 });
-    assert.equal(battle().effects.find((effect) => effect.id === aura)!.area.origin.col, 13);
+    assert.equal(battle().storeys[0].effects.find((effect) => effect.id === aura)!.area.origin.col, 13);
     assert.deepEqual(hazards(), [find(thorin).name, find(wolves[0]).name].sort());
   });
 

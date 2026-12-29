@@ -96,18 +96,18 @@ describe("zonas com gatilho: entrar", () => {
     idsOf(await act(gm, "token:move", { id: orc, pos: { col: 1, row: 4 } }));
     idsOf(await walk(orc, [{ col: 1, row: 4 }, ...row(2, 6)], gm));
     assert.deepEqual(alerts(), [], "mob não dispara");
-    assert.equal(game().battle.zones[0].spent, undefined);
+    assert.equal(game().battle.storeys[0].zones[0].spent, undefined);
     idsOf(await act(gm, "token:move", { id: orc, pos: null }));
 
     idsOf(await walk(thorin, row(1, 8)));
     assert.deepEqual(whoEntered(), [[thorin]]);
-    assert.equal(game().battle.zones[0].spent, true);
+    assert.equal(game().battle.storeys[0].zones[0].spent, true);
     idsOf(await act(gm, "zone:dismiss", { id: alerts()[0].id }));
     idsOf(await walk(lia, [{ col: 1, row: 6 }, ...row(2, 6)]));
     assert.deepEqual(alerts(), [], "já avisou");
 
     idsOf(await act(gm, "zone:put", { ...PIT, id: zoneId, note: "outra nota" }));
-    assert.equal(game().battle.zones[0].spent, true, "editar não arma");
+    assert.equal(game().battle.storeys[0].zones[0].spent, true, "editar não arma");
     idsOf(await act(gm, "zone:arm", { id: zoneId, armed: true }));
     idsOf(await walk(thorin, row(8, 5)));
     assert.deepEqual(whoEntered(), [[thorin]]);
@@ -184,7 +184,7 @@ describe("zonas com gatilho: segredo", () => {
       await act(ana, "zone:remove", { id: "nada" }),
     ];
     assert.equal(new Set(refused.map(errorOf)).size, 1);
-    assert.equal(game().battle.zones.length, 1);
+    assert.equal(game().battle.storeys[0].zones.length, 1);
     assert.deepEqual(posOf(thorin), { col: 5, row: 5 });
   });
 });
@@ -244,9 +244,9 @@ describe("zonas com gatilho: o cartão", () => {
     const [other] = idsOf(await act(gm, "scene:add", { name: "Outra" }));
     idsOf(await act(gm, "scene:switch", { id: other }));
     assert.deepEqual(alerts(), []);
-    assert.deepEqual(game().battle.zones, [], "a zona é da cena dela");
+    assert.deepEqual(game().battle.storeys[0].zones, [], "a zona é da cena dela");
     idsOf(await act(gm, "scene:switch", { id: home }));
-    assert.equal(game().battle.zones.length, 1);
+    assert.equal(game().battle.storeys[0].zones.length, 1);
     assert.deepEqual(alerts(), [], "abrir a cena não dispara");
 
     idsOf(await walk(thorin, row(5, 8)));
@@ -255,7 +255,7 @@ describe("zonas com gatilho: o cartão", () => {
     idsOf(await act(gm, "ally:remove", { id: thorin }));
     assert.deepEqual((await seenBy(gm, gm)).battle.zoneAlerts, []);
     idsOf(await act(gm, "battle:clear", { keepTemplates: false }));
-    assert.deepEqual([alerts(), game().battle.zones], [[], []]);
+    assert.deepEqual([alerts(), game().battle.storeys[0].zones], [[], []]);
   });
 });
 
@@ -264,19 +264,19 @@ describe("zonas com gatilho: guardar", () => {
     const { gm, put } = await table();
     const id = await put({ ...PIT, show: { text: "a", image: IMAGE } });
     await put({ ...PIT, id, show: { text: "b" } });
-    assert.deepEqual(game().battle.zones[0].show, { text: "b", image: IMAGE });
+    assert.deepEqual(game().battle.storeys[0].zones[0].show, { text: "b", image: IMAGE });
     await put({ ...PIT, id, show: {} });
-    assert.deepEqual(game().battle.zones[0].show, { image: IMAGE }, "só a imagem também vale");
+    assert.deepEqual(game().battle.storeys[0].zones[0].show, { image: IMAGE }, "só a imagem também vale");
     idsOf(await act(gm, "zone:arm", { id, armed: false }));
-    const kept = structuredClone(game().battle.zones);
+    const kept = structuredClone(game().battle.storeys[0].zones);
     idsOf(await act(gm, "zone:remove", { id }));
-    assert.deepEqual(game().battle.zones, []);
+    assert.deepEqual(game().battle.storeys[0].zones, []);
     await put({ ...PIT, id, show: {} });
-    assert.deepEqual(game().battle.zones, kept);
+    assert.deepEqual(game().battle.storeys[0].zones, kept);
     await put({ ...PIT, id, show: { image: null } });
-    assert.equal(game().battle.zones[0].show, undefined);
+    assert.equal(game().battle.storeys[0].zones[0].show, undefined);
     await put({ ...PIT, id, always: true });
-    assert.equal(game().battle.zones[0].spent, undefined, "a que avisa sempre nunca fica gasta");
+    assert.equal(game().battle.storeys[0].zones[0].spent, undefined, "a que avisa sempre nunca fica gasta");
     assert.match(errorOf(await act(gm, "zone:arm", { id, armed: false })), /avisa sempre/);
   });
 
@@ -301,9 +301,9 @@ describe("zonas com gatilho: guardar", () => {
       { ...PIT, sendTo: null },
     ];
     for (const payload of refused) assert.equal((await act(gm, "zone:put", payload as ZoneDraft)).ok, false, JSON.stringify(payload)?.slice(0, 120));
-    assert.deepEqual(game().battle.zones, []);
+    assert.deepEqual(game().battle.storeys[0].zones, []);
     await put({ ...PIT, cells: [1, 1, 1, 1, 2, 1] });
-    assert.deepEqual(game().battle.zones[0].cells, [1, 1, 2, 1], "casa repetida conta uma vez");
+    assert.deepEqual(game().battle.storeys[0].zones[0].cells, [1, 1, 2, 1], "casa repetida conta uma vez");
     for (let count = 1; count < LIMITS.zones; count++) await put(PIT);
     assert.match(errorOf(await act(gm, "zone:put", PIT)), /30 zonas/);
   });
@@ -312,7 +312,7 @@ describe("zonas com gatilho: guardar", () => {
     const { gm, put } = await table();
     idsOf(await act(gm, "battle:grid", { frame: { cols: 40, rows: 25, style: "stone" } }));
     await put({ ...PIT, cells: [39, 2, 40, 2] });
-    assert.deepEqual(game().battle.zones[0].cells, [39, 2]);
+    assert.deepEqual(game().battle.storeys[0].zones[0].cells, [39, 2]);
     assert.match(errorOf(await act(gm, "zone:put", { ...PIT, cells: [90, 2] })), /moldura/);
     assert.match(errorOf(await act(gm, "zone:put", { ...PIT, sendTo: { col: 90, row: 2 } })), /moldura/);
   });
@@ -321,16 +321,16 @@ describe("zonas com gatilho: guardar", () => {
     const { thorin, walk, put } = await table();
     await put({ ...PIT, show: { text: "x", image: IMAGE }, sound: { kind: "gen", id: "gong" }, sendTo: { col: 2, row: 2 } });
     idsOf(await walk(thorin, row(1, 5)));
-    const zones = structuredClone(game().battle.zones);
+    const zones = structuredClone(game().battle.storeys[0].zones);
     const file = JSON.parse(JSON.stringify(exportSession(store())));
     const master = [...store().players.values()].find(({ role }) => role === "gm");
     assert.ok(master);
     importSession(store(), master, structuredClone(file));
-    assert.deepEqual(game().battle.zones, zones);
+    assert.deepEqual(game().battle.storeys[0].zones, zones);
     assert.deepEqual(alerts(), []);
-    delete file.game.battle.zones;
+    delete file.game.battle.storeys[0].zones;
     importSession(store(), master, file);
-    assert.deepEqual(game().battle.zones, []);
+    assert.deepEqual(game().battle.storeys[0].zones, []);
   });
 
   it("cena duplicada: zona armada e revelando as criaturas da cópia", async () => {
@@ -338,13 +338,13 @@ describe("zonas com gatilho: guardar", () => {
     const [orc] = idsOf(await act(gm, "mob:add", { name: "Orc", hpMax: 15, dexMod: 1 }));
     await put({ ...PIT, reveal: [orc, "ja-saiu"] });
     idsOf(await walk(thorin, row(1, 5)));
-    assert.equal(game().battle.zones[0].spent, true);
+    assert.equal(game().battle.storeys[0].zones[0].spent, true);
     const [copyId] = idsOf(await act(gm, "scene:duplicate", { id: game().sceneId }));
     const copy = game().scenes.find(({ id }) => id === copyId)?.stored;
     assert.ok(copy);
-    assert.equal(copy.zones[0].spent, undefined);
+    assert.equal(copy.storeys[0].zones[0].spent, undefined);
     assert.notEqual(copy.mobs[0].id, orc);
-    assert.deepEqual(copy.zones[0].reveal, [copy.mobs[0].id]);
-    assert.notEqual(copy.zones[0].id, game().battle.zones[0].id);
+    assert.deepEqual(copy.storeys[0].zones[0].reveal, [copy.mobs[0].id]);
+    assert.notEqual(copy.storeys[0].zones[0].id, game().battle.storeys[0].zones[0].id);
   });
 });

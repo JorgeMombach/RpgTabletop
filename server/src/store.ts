@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import {
-  emptyFog,
   LIMITS,
   type Combatant,
   type GameState,
@@ -15,9 +14,13 @@ import {
   type CharacterSheet,
 } from "@rpg/shared";
 import type { HpChange } from "./actions/combatants";
+import { emptyStorey, sceneWeather } from "./storey";
 import { defaultWeather } from "./weather";
 import { defaultClock } from "./actions/clock";
 import type { TurnClock } from "./turnClock";
+
+/** Pedaços do chão que mudaram desde o último envio, pelo id do andar. */
+export type GroundMarks = Map<string, Set<string> | "all">;
 
 /** Mob ou NPC removido recentemente, guardado para o "Desfazer". */
 export interface RemovedMob {
@@ -43,6 +46,8 @@ export interface ServerPlayer {
   sockets: Set<string>;
   /** Veio de um arquivo de sessão (E18): o primeiro jogador que entrar com este nome assume. */
   claimByName?: boolean;
+  /** O andar que escolheu ver (B-88); quem decide qual vale é `storeyOf`. Não vai no arquivo. */
+  storeyId?: string;
   /** Hora da última rolagem (antispam dos jogadores, E26). */
   lastRollAt?: number;
 }
@@ -53,38 +58,26 @@ export function createGame(): GameState {
     templates: [],
     allies: [],
     battle: {
-      map: {
-        image: null,
-        imageVersion: 0,
-        showGrid: true,
-        cellPx: 50,
-        offsetX: 0,
-        offsetY: 0,
-        feetPerCell: 5,
-        rotation: 0,
-        imageScale: 1,
-        // Jogo novo: tapete de couro, o mesmo da tela de entrada. Sem o campo (arquivos antigos) continua madeira.
-        tableStyle: "leather",
-      },
+      storeys: [
+        emptyStorey({
+          image: null,
+          imageVersion: 0,
+          showGrid: true,
+          cellPx: 50,
+          offsetX: 0,
+          offsetY: 0,
+          feetPerCell: 5,
+          rotation: 0,
+          imageScale: 1,
+          // Jogo novo: tapete de couro, o mesmo da tela de entrada. Sem o campo (arquivos antigos) continua madeira.
+          tableStyle: "leather",
+        }),
+      ],
       mobs: [],
       npcs: [],
       combat: { active: false, round: 0, turnIndex: 0, order: [], turn: 0 },
       rolls: { request: null, reactions: [], outside: "free" },
-      effects: [],
-      drawings: [],
-      walls: [],
-      torches: [],
-      markers: [],
-      zones: [],
-      chests: [],
-      props: [],
-      bridges: [],
-      ships: [],
-      houses: [],
-      stairs: [],
-      currents: [],
-      weather: defaultWeather(),
-      fog: emptyFog(),
+      weather: sceneWeather(defaultWeather()),
     },
     log: [],
     scenes: [{ id: sceneId, name: "Cena 1" }],
@@ -98,7 +91,7 @@ export function createGame(): GameState {
     journal: [],
     moments: [],
     clock: defaultClock(),
-    rules: { moveOnTurn: false, summonOnTurn: false, effectOnTurn: false, hideFoeHits: false, darkReminder: false },
+    rules: { moveOnTurn: false, summonOnTurn: false, effectOnTurn: false, hideFoeHits: false, hideFoeInitiative: false, darkReminder: false },
   };
 }
 
@@ -112,7 +105,7 @@ export class Store {
   /** Cartões das zonas com gatilho (B-93), da cena aberta: só do mestre, fora do arquivo de sessão. */
   zoneAlerts: ZoneAlert[] = [];
   /** Zonas apagadas da cena aberta, para o *Desfazer* trazer de volta com a imagem. */
-  removedZones = new Map<string, TriggerZone>();
+  removedZones = new Map<string, { zone: TriggerZone; storeyId: string }>();
   /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
   startedTurn: { turn: number; id: string } | null = null;
   /**
@@ -143,12 +136,12 @@ export class Store {
    */
   revision = 0;
   savedRevision = 0;
-  /** Terreno pintado a mandar no próximo envio: só estes pedaços, ou o inteiro (`"all"`). */
-  terrainDirty: Set<string> | "all" = new Set();
+  /** Terreno pintado a mandar no próximo envio, por andar: só estes pedaços, ou o inteiro (`"all"`). */
+  terrainDirty: GroundMarks = new Map();
   /** Relevo a mandar no próximo envio (como o terreno). */
-  reliefDirty: Set<string> | "all" = new Set();
+  reliefDirty: GroundMarks = new Map();
   /** Piso a mandar no próximo envio (como o relevo). */
-  floorsDirty: Set<string> | "all" = new Set();
+  floorsDirty: GroundMarks = new Map();
   /** Arquivos de áudio da pasta (lista lida no começo e quando o mestre atualiza). */
   soundLibrary: string[] | null = null;
   /** Antispam dos jogadores (E26); os testes zeram para rolar em sequência. */
@@ -175,6 +168,8 @@ export class Store {
    * lista, contagem ou arquivo de sessão os alcança. Somem ao desconectar.
    */
   screens = new Map<string, ServerPlayer>();
+  /** O andar que todos os telões mostram (`screenStorey.ts` escolhe); o de outra cena não vale. */
+  screenStoreyId?: string;
 
   constructor(readonly maxPlayers: number) {}
 

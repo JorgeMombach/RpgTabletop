@@ -4,6 +4,7 @@ import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import type { HandlerMap } from "./types";
+import { pieceStorey, storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como os objetos: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -49,17 +50,18 @@ function findShip(ships: Ship[], id: unknown): Ship {
 export const shipHandlers: HandlerMap = {
   "ship:add": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store, player);
     const ship: Ship = { id: newId(), ...parseShip(payload) };
-    requirePointsInFrame(store, shipEnds(ship));
-    if (battle.ships.length >= LIMITS.ships) fail("Limite de {n} navios por cena.", { n: LIMITS.ships });
-    battle.ships.push(ship);
+    requirePointsInFrame(storey, shipEnds(ship));
+    if (storey.ships.length >= LIMITS.ships) fail("Limite de {n} navios por cena.", { n: LIMITS.ships });
+    storey.ships.push(ship);
     return [ship.id];
   },
 
   "ship:update": (store, player, payload) => {
     requireGm(player);
-    const ship = findShip(store.game.battle.ships, payload?.id);
+    const storey = pieceStorey(store, player, "ships", payload?.id);
+    const ship = findShip(storey.ships, payload?.id);
     // Confere tudo (com o resultado inteiro) antes de mudar.
     const next = parseShip({
       kind: payload.kind ?? ship.kind,
@@ -72,7 +74,7 @@ export const shipHandlers: HandlerMap = {
     });
     // só o que muda o lugar é conferido: navio que a moldura nova deixou de fora ainda esconde as velas ou varia
     const placed = ["kind", "size", "col", "row", "rotation"] as const;
-    if (placed.some((field) => next[field] !== ship[field])) requirePointsInFrame(store, shipEnds(next));
+    if (placed.some((field) => next[field] !== ship[field])) requirePointsInFrame(storey, shipEnds(next));
     Object.assign(ship, next);
   },
 
@@ -81,6 +83,6 @@ export const shipHandlers: HandlerMap = {
     const ids = payload?.ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) fail("Navio inválido.");
     const removing = new Set<string>(ids);
-    store.game.battle.ships = store.game.battle.ships.filter((ship) => !removing.has(ship.id));
+    for (const storey of store.game.battle.storeys) storey.ships = storey.ships.filter((ship) => !removing.has(ship.id));
   },
 };

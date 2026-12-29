@@ -10,7 +10,7 @@ import {
   TERRAIN_CHUNK_SIDE,
   TERRAIN_FINE,
   TERRAINS,
-  type StoredScene,
+  type StoreyContent,
   type Waterfall,
 } from "@rpg/shared";
 
@@ -43,7 +43,7 @@ export interface GroundSample {
 const MAX_SIDE = 200;
 
 /** A área da cena: a moldura ou, sem ela, o retângulo do que foi pintado e posto. */
-export function sceneArea(content: StoredScene): CellArea {
+export function sceneArea(content: StoreyContent): CellArea {
   const { frame } = content.map;
   if (frame) return { col: 0, row: 0, cols: frame.cols, rows: frame.rows };
   const cols: number[] = [];
@@ -74,7 +74,7 @@ export function sceneArea(content: StoredScene): CellArea {
 }
 
 /** As cachoeiras da área (B-79): a mesma regra do mapa. */
-export function fallsIn(content: StoredScene, area: CellArea): Waterfall[] {
+export function fallsIn(content: StoreyContent, area: CellArea): Waterfall[] {
   return findWaterfalls(content.terrain ?? {}, content.relief ?? {}).filter(
     ({ col, row }) => col >= area.col && row >= area.row && col <= area.col + area.cols && row <= area.row + area.rows,
   );
@@ -92,7 +92,7 @@ function copyChunk(source: Uint8Array, target: Uint8Array, area: CellArea, width
   }
 }
 
-export function sampleGround(content: StoredScene, area: CellArea): GroundSample {
+export function sampleGround(content: StoreyContent, area: CellArea): GroundSample {
   const width = area.cols * TERRAIN_FINE;
   const height = area.rows * TERRAIN_FINE;
   const size = width * height;

@@ -53,7 +53,7 @@ describe("terreno: servidor", () => {
       const at = terrain === "snow" ? 4 : 12;
       const res = await act(gm, "terrain:paint", { terrain, radius: 1, strength: 1, points: [at, 4] });
       assert.ok(res.ok, res.ok ? "" : res.error);
-      assert.ok((terrainAt(battle().terrain ?? {}, at, 4)[terrain] ?? 0) > 200, terrain);
+      assert.ok((terrainAt(battle().storeys[0].terrain ?? {}, at, 4)[terrain] ?? 0) > 200, terrain);
     }
   });
 
@@ -63,7 +63,7 @@ describe("terreno: servidor", () => {
     const { socket: ana } = await player("Ana");
     assert.match(errorOf(await act(ana, "terrain:paint", paint)), /permissão/i);
     assert.ok((await act(g, "terrain:paint", paint)).ok);
-    assert.ok(battle().terrain?.["0,0"]?.grass);
+    assert.ok(battle().storeys[0].terrain?.["0,0"]?.grass);
     ana.disconnect();
   });
 
@@ -71,7 +71,7 @@ describe("terreno: servidor", () => {
     const g = await gm();
     await act(g, "terrain:clear", {});
     await act(g, "terrain:paint", paint);
-    const before = structuredClone(battle().terrain);
+    const before = structuredClone(battle().storeys[0].terrain);
     const bad: TerrainStroke[] = [
       { ...paint, terrain: "lava" as TerrainStroke["terrain"] },
       { ...paint, radius: 7 },
@@ -85,14 +85,14 @@ describe("terreno: servidor", () => {
       { ...paint, points: [], rect: { from: { x: 0, y: 0 } } as unknown as TerrainStroke["rect"] },
     ];
     for (const stroke of bad) assert.equal((await act(g, "terrain:paint", stroke)).ok, false, JSON.stringify(stroke).slice(0, 80));
-    assert.deepEqual(battle().terrain, before);
+    assert.deepEqual(battle().storeys[0].terrain, before);
   });
 
   it("retângulo: o mestre pinta de canto a canto, sem pontos de pincel", async () => {
     const g = await gm();
     await act(g, "terrain:clear", {});
     assert.ok((await act(g, "terrain:paint", { ...paint, terrain: "sand", points: [], rect: { from: { x: 1, y: 1 }, to: { x: 3, y: 2 } } })).ok);
-    assert.ok(battle().terrain?.["0,0"]?.sand);
+    assert.ok(battle().storeys[0].terrain?.["0,0"]?.sand);
   });
 
   it("limite de pedaços", async () => {
@@ -100,9 +100,9 @@ describe("terreno: servidor", () => {
     await act(g, "terrain:clear", {});
     const full: TerrainChunks = {};
     for (let i = 0; i < 400; i++) full[`${i % 20},${Math.floor(i / 20)}`] = { grass: layer(9) };
-    battle().terrain = full;
+    battle().storeys[0].terrain = full;
     errorOf(await act(g, "terrain:paint", { ...paint, points: [-20, -20] }));
-    assert.equal(Object.keys(battle().terrain ?? {}).length, 400);
+    assert.equal(Object.keys(battle().storeys[0].terrain ?? {}).length, 400);
     await act(g, "terrain:clear", {});
   });
 
@@ -152,18 +152,18 @@ describe("terreno: servidor", () => {
     const g = await gm();
     await act(g, "terrain:clear", {});
     await act(g, "terrain:paint", paint);
-    const saved = structuredClone(battle().terrain!["0,0"]);
+    const saved = structuredClone(battle().storeys[0].terrain!["0,0"]);
     await act(g, "terrain:paint", { ...paint, terrain: "water", points: [12, 4] });
     assert.ok((await act(g, "terrain:restore", { chunks: { "0,0": null, "1,0": saved } })).ok);
-    assert.deepEqual(Object.keys(battle().terrain ?? {}), ["1,0"]);
+    assert.deepEqual(Object.keys(battle().storeys[0].terrain ?? {}), ["1,0"]);
     const broken = { "0,0": { grass: "não é base64" }, "1,0": null };
     assert.equal((await act(g, "terrain:restore", { chunks: broken })).ok, false);
-    assert.deepEqual(Object.keys(battle().terrain ?? {}), ["1,0"], "recusado inteiro");
+    assert.deepEqual(Object.keys(battle().storeys[0].terrain ?? {}), ["1,0"], "recusado inteiro");
     assert.ok((await act(g, "terrain:clear", {})).ok);
-    assert.equal(battle().terrain, undefined);
+    assert.equal(battle().storeys[0].terrain, undefined);
     await act(g, "terrain:paint", paint);
     await act(g, "battle:clear", { keepTemplates: true });
-    assert.equal(battle().terrain, undefined, "limpar campo apaga o terreno");
+    assert.equal(battle().storeys[0].terrain, undefined, "limpar campo apaga o terreno");
   });
 
   it("trocar o grid não apaga o terreno; arquivo de sessão", async () => {
@@ -171,18 +171,23 @@ describe("terreno: servidor", () => {
     await act(g, "terrain:clear", {});
     await act(g, "terrain:paint", paint);
     await act(g, "battle:grid", { grid: "hexRows" });
-    assert.ok(battle().terrain?.["0,0"]);
+    assert.ok(battle().storeys[0].terrain?.["0,0"]);
     await act(g, "battle:grid", { grid: "square" });
     const exported = await g.timeout(2000).emitWithAck("session:export");
     assert.ok(exported.ok, exported.ok ? "" : exported.error);
     const file = exported.file;
     await act(g, "terrain:clear", {});
     assert.ok((await g.timeout(2000).emitWithAck("session:import", file)).ok);
-    assert.ok(battle().terrain?.["0,0"]?.grass, "volta do arquivo");
-    const { terrain: _removed, ...oldBattle } = file.game.battle;
-    assert.ok((await g.timeout(2000).emitWithAck("session:import", { ...file, game: { ...file.game, battle: oldBattle } })).ok);
-    assert.equal(battle().terrain, undefined, "arquivo antigo abre sem terreno");
-    const withTerrain = (terrain: unknown) => ({ ...file, game: { ...file.game, battle: { ...file.game.battle, terrain } } });
+    assert.ok(battle().storeys[0].terrain?.["0,0"]?.grass, "volta do arquivo");
+    const { terrain: _removed, ...oldStorey } = file.game.battle.storeys[0];
+    assert.ok(
+      (await g.timeout(2000).emitWithAck("session:import", { ...file, game: { ...file.game, battle: { ...file.game.battle, storeys: [oldStorey] } } })).ok,
+    );
+    assert.equal(battle().storeys[0].terrain, undefined, "arquivo antigo abre sem terreno");
+    const withTerrain = (terrain: unknown) => ({
+      ...file,
+      game: { ...file.game, battle: { ...file.game.battle, storeys: [{ ...file.game.battle.storeys[0], terrain }] } },
+    });
     const tooMany: TerrainChunks = {};
     for (let i = 0; i < 401; i++) tooMany[`${i},0`] = { grass: layer(1) };
     const broken = [

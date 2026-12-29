@@ -1,0 +1,86 @@
+import { FIRST_STOREY_NAME, type ClientState } from "@rpg/shared";
+import { create } from "zustand";
+import { act } from "../../actions";
+import { allCombatants } from "../../combatants";
+import { t } from "../../i18n";
+import { toast } from "../../notify";
+import { setDicePrefs, useApp } from "../../store";
+import { viewStorey } from "../viewStorey";
+import { bornUnderground, storeyBeside } from "./storeyList";
+
+/** O que o seletor de andares mostra agora, só nesta tela. */
+export const useStoreyPicker = create<{ open: boolean; renaming: string | null }>(() => ({ open: false, renaming: null }));
+
+/** Vai ao andar criado, já com o nome aberto para escrever. */
+async function openCreated(id: string | undefined) {
+  if (!id || !(await viewStorey(id))) return;
+  setDicePrefs({ storeysFolded: false });
+  useStoreyPicker.setState({ open: true, renaming: id });
+  await translateFirst();
+}
+
+/** O primeiro andar nasce no servidor, em português: com o app em outro idioma, ganha o nome nele quando a lista aparece. */
+async function translateFirst() {
+  const first = useApp.getState().state?.storeys?.list.find(({ name }) => name === FIRST_STOREY_NAME);
+  const name = t("storeys.first");
+  if (first && name !== FIRST_STOREY_NAME) await act("storey:rename", { id: first.id, name });
+}
+
+/** O nome com que o andar nasce, sem repetir: *Porão*, *Porão 2*… abaixo da entrada; *Andar 2*, *Andar 3*… no resto, sem contar os porões. */
+export function newStoreyName(state: ClientState, below: boolean): string {
+  const underground = bornUnderground(state, below);
+  const list = state.storeys?.list ?? [];
+  const taken = new Set(list.map(({ name }) => name));
+  const basements = Math.max(
+    0,
+    list.findIndex(({ entry }) => entry),
+  );
+  const numbered = (number: number) =>
+    underground ? (number === 1 ? t("storeys.basement") : t("storeys.basementN", { n: number })) : t("storeys.newName", { n: number });
+  let number = underground ? 1 : Math.max(2, list.length - basements + 1);
+  while (taken.has(numbered(number))) number++;
+  return numbered(number);
+}
+
+/** Andar vazio, logo acima ou logo abaixo do que está à vista. */
+export async function addStorey(below: boolean) {
+  const { state } = useApp.getState();
+  if (!state) return;
+  const result = await act("storey:add", { name: newStoreyName(state, below), below });
+  if (result.ok) await openCreated(result.ids?.[0]);
+}
+
+export async function duplicateStorey(id: string) {
+  const result = await act("storey:duplicate", { id });
+  if (result.ok) await openCreated(result.ids?.[0]);
+}
+
+/** Leva um ou vários a outro andar; a tela do mestre fica onde está, e o aviso oferece ir junto. */
+export async function takeToStorey(ids: string[], storeyId: string) {
+  if ((await act("group:storey", { ids, storeyId })).ok) announceTaken(ids, storeyId);
+}
+
+function announceTaken(ids: string[], storeyId: string) {
+  const { state } = useApp.getState();
+  const storey = state?.storeys?.list.find(({ id }) => id === storeyId)?.name;
+  const first = state && allCombatants(state).find(({ id }) => id === ids[0]);
+  if (!storey || !first) return;
+  const text = ids.length === 1 ? t("storeys.taken", { name: first.name, storey }) : t("storeys.takenMany", { n: ids.length, storey });
+  const away = useApp.getState().state?.storeys?.seen !== storeyId;
+  toast({ kind: "success", text, ...(away && { action: { label: t("storeys.goSee"), onward: true, run: () => void viewStorey(storeyId) } }) });
+}
+
+/** Sobe ou desce pela escada. A tela do jogador segue o personagem; a do mestre fica, e o aviso oferece ir junto. */
+export async function climbStair(stairId: string, combatantId: string) {
+  const { state } = useApp.getState();
+  const link = state?.battle.stairs.find(({ id }) => id === stairId)?.link;
+  const result = await act("stair:use", { id: stairId, combatantId });
+  if (result.ok && link) announceTaken([combatantId], link.storeyId);
+}
+
+/** Sobe ou desce um andar a partir do que está à vista. */
+export function stepStorey(step: 1 | -1) {
+  const { state } = useApp.getState();
+  const id = state && storeyBeside(state, step);
+  if (id) void viewStorey(id);
+}

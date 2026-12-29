@@ -1,8 +1,21 @@
-import { decodeLayer, isChunkKey, LIMITS, paintRelief, RELIEF_DUNE, RELIEF_LEVELS, validReliefByte, type ReliefChunks, type ReliefStroke } from "@rpg/shared";
+import {
+  decodeLayer,
+  isChunkKey,
+  LIMITS,
+  paintRelief,
+  RELIEF_DUNE,
+  RELIEF_LEVELS,
+  validReliefByte,
+  type ReliefChunks,
+  type ReliefStroke,
+  type Storey,
+} from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
+import { untouched } from "./restore";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
+import { markGround, storeyOf } from "../storey";
 
 /**
  * Relevo (docs/design/relevo.md): só o mestre pinta. Tudo é validado antes de mexer; os pedaços que mudaram vão por
@@ -10,12 +23,8 @@ import type { HandlerMap } from "./types";
  */
 
 /** O que mandar aos jogadores no próximo envio: só estes pedaços, ou o relevo inteiro (`"all"`). */
-export function markRelief(store: Store, keys: Iterable<string> | "all") {
-  if (keys === "all" || store.reliefDirty === "all") {
-    store.reliefDirty = "all";
-    return;
-  }
-  for (const key of keys) store.reliefDirty.add(key);
+export function markRelief(store: Store, storey: Storey, keys: Iterable<string> | "all") {
+  markGround(store.reliefDirty, storey, keys);
 }
 
 /** Um pedaço vindo de fora (ação ou arquivo): 1024 bytes em base64, cada um um nível e tipo válidos. */
@@ -59,46 +68,50 @@ function parseStroke(raw: unknown): ReliefStroke {
 }
 
 /** Guarda o relevo novo da cena (sem campo quando vazio) depois de conferir o limite de pedaços. */
-function commit(store: Store, next: ReliefChunks, changed: Iterable<string>) {
+function commit(store: Store, storey: Storey, next: ReliefChunks, changed: Iterable<string>) {
   if (Object.keys(next).length > LIMITS.terrainChunks) fail("Limite de relevo na cena: aplaine uma parte antes de pintar mais.");
-  const { battle } = store.game;
-  if (Object.keys(next).length > 0) battle.relief = next;
-  else delete battle.relief;
-  markRelief(store, changed);
+  if (Object.keys(next).length > 0) storey.relief = next;
+  else delete storey.relief;
+  markRelief(store, storey, changed);
 }
 
 export const reliefHandlers: HandlerMap = {
   "relief:paint": (store, player, payload) => {
     requireGm(player);
+    const storey = storeyOf(store, player);
     const stroke = parseStroke(payload);
     // Numa cópia: o relevo da cena só muda se tudo der certo.
-    const next: ReliefChunks = { ...store.game.battle.relief };
-    commit(store, next, paintRelief(next, stroke, store.game.battle.map.frame));
+    const next: ReliefChunks = { ...storey.relief };
+    commit(store, storey, next, paintRelief(next, stroke, storey.map.frame));
   },
 
   // Desfazer do mestre: repõe os pedaços como estavam (`null` = o pedaço não existia).
   "relief:restore": (store, player, payload) => {
     requireGm(player);
+    const storey = storeyOf(store, player);
     const raw = payload?.chunks;
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) fail("Relevo inválido.");
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Relevo inválido.");
-    const next: ReliefChunks = { ...store.game.battle.relief };
-    for (const [key, chunk] of entries) {
-      if (!isChunkKey(key)) fail("Relevo inválido.");
+    const next: ReliefChunks = { ...storey.relief };
+    if (!entries.every(([key]) => isChunkKey(key))) fail("Relevo inválido.");
+    const restored = untouched(entries, payload.after, storey.relief, (left, now) => left === now);
+    for (const [key, chunk] of restored) {
       if (chunk === null) delete next[key];
       else next[key] = parseReliefChunk(chunk);
     }
     commit(
       store,
+      storey,
       next,
-      entries.map(([key]) => key),
+      restored.map(([key]) => key),
     );
   },
 
   "relief:clear": (store, player) => {
     requireGm(player);
-    delete store.game.battle.relief;
-    markRelief(store, "all");
+    const storey = storeyOf(store, player);
+    delete storey.relief;
+    markRelief(store, storey, "all");
   },
 };

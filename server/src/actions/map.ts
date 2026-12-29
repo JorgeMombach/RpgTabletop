@@ -23,6 +23,7 @@ import {
   type FrameStyle,
   type GridKind,
   type SceneFrame,
+  type Storey,
   type GridPos,
   type MapConfig,
   type MapTorch,
@@ -48,6 +49,7 @@ import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
 import { parseWall } from "./walls";
+import { entryStorey, nextImageVersion, onStorey, putAt, requireHere, sceneWeather, storeyOf, takeOff } from "../storey";
 
 export function gridPosOf(raw: unknown): GridPos | null {
   if (raw === null) return null;
@@ -62,12 +64,12 @@ export function gridPosOf(raw: unknown): GridPos | null {
 }
 
 /** Caminho do token (B-85): da casa em que `c` está até `to`, de vizinha em vizinha. */
-function pathOf(store: Store, c: Combatant, to: GridPos | null, raw: unknown): GridPos[] {
+function pathOf({ map }: Storey, c: Combatant, to: GridPos | null, raw: unknown): GridPos[] {
   if (!Array.isArray(raw) || !to || raw.length === 0 || raw.length > LIMITS.movePath) fail("Caminho inválido.");
   const path = raw.map((cell) => gridPosOf(cell) ?? fail("Caminho inválido."));
   const [start] = path;
   const end = path[path.length - 1];
-  if (end.col !== to.col || end.row !== to.row || !isTrail(path, store.game.battle.map.grid)) fail("Caminho inválido.");
+  if (end.col !== to.col || end.row !== to.row || !isTrail(path, map.grid)) fail("Caminho inválido.");
   if (start.col !== c.pos?.col || start.row !== c.pos.row) fail("{name} saiu do lugar enquanto você movia. Tente de novo.", { name: c.name });
   return path;
 }
@@ -81,10 +83,10 @@ export function requireNotPaused(store: Store, player: ServerPlayer) {
  * Quem conta como ocupante de casa para `player`. Para o jogador, um oculto ou alguém sob a névoa não conta: a recusa
  * (ou o desvio) entregaria que há alguém ali (E21). O mestre separa os dois quando revelar.
  */
-export function occupantsSeenBy(store: Store, player: ServerPlayer): (other: Combatant) => boolean {
-  const { fog, map } = store.game.battle;
+export function occupantsSeenBy(store: Store, player: ServerPlayer, storey: Storey): (other: Combatant) => boolean {
+  const { fog, map } = storey;
   const geometry = geometryOf(map.grid);
-  const sight = currentSight(store);
+  const sight = currentSight(store, storey);
   const seen = (other: Combatant) =>
     other.type === "ally" ||
     !other.pos ||
@@ -157,43 +159,57 @@ function moveDrawings(drawings: Drawing[], before: GridPlace, now: GridPlace) {
 }
 
 /**
- * Troca a grade da cena. Tokens e baús mantêm `col`/`row` (o app não reposiciona ninguém); paredes, pinturas
+ * Troca a grade de um andar. Tokens e baús mantêm `col`/`row` (o app não reposiciona ninguém); paredes, pinturas
  * de efeito e névoa só valem na geometria em que foram feitas e saem. A névoa desliga (com a visão): o revelado
  * era da grade antiga, e ligada os jogadores ficariam sem nada à vista até o mestre revelar de novo.
  */
-function changeGrid(store: Store, grid: GridKind | undefined) {
-  const { battle } = store.game;
-  if (grid) battle.map.grid = grid;
-  else delete battle.map.grid;
-  battle.walls = [];
+function changeGrid(store: Store, storey: Storey, grid: GridKind | undefined) {
+  if (grid) storey.map.grid = grid;
+  else delete storey.map.grid;
+  storey.walls = [];
   // O piso acompanha os cômodos das paredes (docs/design/pisos.md): sai junto.
-  delete battle.floors;
-  markFloors(store, "all");
-  battle.effects = battle.effects.filter((effect) => !effect.cells);
+  delete storey.floors;
+  markFloors(store, storey, "all");
+  storey.effects = storey.effects.filter((effect) => !effect.cells);
   // Área que andava com o token fica parada: o passo de quem segue é contado em casas do quadrado (Fase 2).
-  for (const effect of battle.effects) delete effect.followId;
+  for (const effect of storey.effects) delete effect.followId;
   // Área fixada no hex tem a origem no centro ou vértice do hex (centésimos); no quadrado ela vai para a meia casa
   // mais perto, que é o que o quadrado aceita (inclusive ao carregar o arquivo de sessão).
   if (!grid) {
-    for (const effect of battle.effects) {
+    for (const effect of storey.effects) {
       const anchor = areaAnchor({ x: effect.area.origin.col, y: effect.area.origin.row }, undefined);
       effect.area = { ...effect.area, origin: { col: anchor.x, row: anchor.y } };
     }
   }
   // Alcance e NPCs encontrados não dependem da grade.
-  battle.fog = { ...emptyFog(), range: battle.fog.range, foundNpcs: battle.fog.foundNpcs };
-  forgetSight(store);
+  storey.fog = { ...emptyFog(), range: storey.fog.range, foundNpcs: storey.fog.foundNpcs };
+  forgetSight(storey);
+}
+
+/** O tamanho e a posição do grid também são da cena. Sem imagem, o desenho acompanha as casas (B-84); com imagem, segue a imagem. */
+function placeEveryGrid(store: Store, place: GridPlace) {
+  for (const { map, drawings } of store.game.battle.storeys) {
+    const before = { cellPx: map.cellPx, offsetX: map.offsetX, offsetY: map.offsetY };
+    Object.assign(map, place);
+    if (map.image === null) moveDrawings(drawings, before, map);
+  }
+}
+
+/** O tipo de grid é da cena (B-88): a casa de um andar fica em cima da mesma casa do de baixo. */
+function changeEveryGrid(store: Store, grid: GridKind | undefined) {
+  for (const storey of store.game.battle.storeys) changeGrid(store, storey, grid);
 }
 
 export const mapHandlers: HandlerMap = {
   "battle:setMap": (store, player, payload) => {
     requireGm(player);
-    const map = store.game.battle.map;
+    const storey = storeyOf(store, player);
+    const map = storey.map;
     map.image = payload?.image === null ? null : requireImage(payload?.image, "Mapa", LIMITS.mapImageChars);
     // Imagem nova começa sem rotação e no tamanho original.
     Object.assign(map, { rotation: 0, imageScale: 1 });
     // A versão faz o servidor reenviar a imagem (evento `map:image`) só quando muda.
-    map.imageVersion++;
+    map.imageVersion = nextImageVersion(store);
   },
 
   // Mapa do Dungeondraft e similares (Passo 9): o cliente lê o arquivo (parseUvtt) e manda tudo de uma vez.
@@ -202,7 +218,7 @@ export const mapHandlers: HandlerMap = {
     requireGm(player);
     const image = requireImage(payload?.image, "Mapa", LIMITS.mapImageChars);
     const cellPx = Math.round(requireNumber(payload?.cellPx, "Tamanho do quadrado", LIMITS.cellPx.min, LIMITS.cellPx.max) * 100) / 100;
-    const { battle } = store.game;
+    const storey = storeyOf(store, player);
     let walls: Wall[] | undefined;
     if (payload.walls !== undefined) {
       if (!Array.isArray(payload.walls)) fail("Paredes inválidas.");
@@ -212,22 +228,24 @@ export const mapHandlers: HandlerMap = {
     let torches: MapTorch[] = [];
     if (payload.torches !== undefined) {
       if (!Array.isArray(payload.torches)) fail("Tochas inválidas.");
-      if (battle.torches.length + payload.torches.length > LIMITS.mapTorches) fail("Limite de {n} tochas no mapa: apague algumas.", { n: LIMITS.mapTorches });
+      if (storey.torches.length + payload.torches.length > LIMITS.mapTorches) fail("Limite de {n} tochas no mapa: apague algumas.", { n: LIMITS.mapTorches });
       torches = payload.torches.map((t) => ({ id: randomUUID(), ...parseMapTorch({ ...t, style: "iron" }) }));
     }
-    const map = battle.map;
+    const map = storey.map;
     map.image = image;
-    Object.assign(map, { cellPx, offsetX: 0, offsetY: 0, rotation: 0, imageScale: 1 });
-    map.imageVersion++;
+    Object.assign(map, { rotation: 0, imageScale: 1 });
+    placeEveryGrid(store, { cellPx, offsetX: 0, offsetY: 0 });
+    map.imageVersion = nextImageVersion(store);
     // O formato só tem grid quadrado: a cena hex volta a ser quadrada (antes das paredes do arquivo).
-    if (map.grid) changeGrid(store, undefined);
-    if (walls) battle.walls = walls;
-    battle.torches.push(...torches);
+    if (map.grid) changeEveryGrid(store, undefined);
+    if (walls) storey.walls = walls;
+    storey.torches.push(...torches);
   },
 
   "battle:grid": (store, player, input) => {
     requireGm(player);
-    const map = store.game.battle.map;
+    const storey = storeyOf(store, player);
+    const map = storey.map;
     const { min, max } = LIMITS.cellPx;
     const cellPx = input?.cellPx !== undefined ? requireNumber(input.cellPx, "Tamanho do quadrado", min, max) : map.cellPx;
     const off = (raw: unknown, label: string, current: number) => (raw !== undefined ? requireNumber(raw, label, -max, max) : current);
@@ -245,18 +263,14 @@ export const mapHandlers: HandlerMap = {
     // Validado tudo: aplica. Offset normalizado para um período do desenho do grid (no quadrado, [0, cellPx);
     // no hex o padrão só se repete a cada duas linhas ou colunas): mesmo grid, números mais previsíveis.
     const { period } = geometryOf(grid);
-    const before = { cellPx: map.cellPx, offsetX: map.offsetX, offsetY: map.offsetY };
     const norm = (value: number, step: number) => Math.round((((value % step) + step) % step) * 100) / 100;
-    Object.assign(map, {
+    Object.assign(map, { rotation, imageScale: Math.round(imageScale * 1000) / 1000 });
+    placeEveryGrid(store, {
       cellPx: Math.round(cellPx * 100) / 100,
       offsetX: norm(offsetX, cellPx * period.x),
       offsetY: norm(offsetY, cellPx * period.y),
-      rotation,
-      imageScale: Math.round(imageScale * 1000) / 1000,
     });
-    // Sem imagem, o desenho acompanha as casas, como o resto da cena (B-84); com imagem, segue a imagem.
-    if (map.image === null) moveDrawings(store.game.battle.drawings, before, map);
-    if (grid !== map.grid) changeGrid(store, grid);
+    if (grid !== map.grid) changeEveryGrid(store, grid);
     if (typeof input.showGrid === "boolean") map.showGrid = input.showGrid;
     if (wallStyle) map.wallStyle = wallStyle;
     else delete map.wallStyle;
@@ -272,43 +286,49 @@ export const mapHandlers: HandlerMap = {
     requireGm(player);
     const { game } = store;
     const { battle } = game;
+    const storey = entryStorey(battle);
+    const imageVersion = nextImageVersion(store);
+    // Sobra só o andar de entrada, sem a marca: sozinho, não precisa dela.
+    battle.storeys = [storey];
+    delete storey.entry;
     // Grid continua: a próxima batalha costuma usar mapas na mesma escala.
-    Object.assign(battle.map, { image: null, rotation: 0, imageScale: 1 });
-    battle.map.imageVersion++;
+    Object.assign(storey.map, { image: null, rotation: 0, imageScale: 1 });
+    storey.map.imageVersion = imageVersion;
     battle.mobs = [];
     battle.npcs = [];
-    battle.effects = [];
-    battle.drawings = [];
-    battle.walls = [];
-    battle.torches = [];
-    battle.markers = [];
-    battle.zones = [];
-    battle.chests = [];
-    battle.props = [];
-    battle.bridges = [];
-    battle.ships = [];
-    battle.houses = [];
-    battle.stairs = [];
-    battle.currents = [];
+    storey.effects = [];
+    storey.drawings = [];
+    storey.walls = [];
+    storey.torches = [];
+    storey.markers = [];
+    storey.zones = [];
+    storey.chests = [];
+    storey.props = [];
+    storey.bridges = [];
+    storey.ships = [];
+    storey.houses = [];
+    storey.stairs = [];
+    storey.currents = [];
     // O terreno pintado também é do campo que se limpa.
-    delete battle.terrain;
-    delete battle.relief;
-    delete battle.floors;
-    markRelief(store, "all");
-    markFloors(store, "all");
-    markTerrain(store, "all");
+    delete storey.terrain;
+    delete storey.relief;
+    delete storey.floors;
+    markRelief(store, storey, "all");
+    markFloors(store, storey, "all");
+    markTerrain(store, storey, "all");
     // A disputa de loot era da batalha que acabou.
     store.lootCount = null;
     store.lootResults = null;
     // Cena nova: sem clima (E26), na hora do jogo (relógio único, B-32), e sem névoa.
-    battle.weather = defaultWeather();
+    battle.weather = sceneWeather(defaultWeather());
+    delete storey.indoor;
     syncLight(store);
-    battle.fog = emptyFog();
+    storey.fog = emptyFog();
     resetCombat(store);
     // Conjurados são da batalha: até os dos jogadores somem (E21).
     game.allies = game.allies.filter((a) => !a.summonerId);
     for (const a of game.allies) {
-      a.pos = null;
+      takeOff(a);
       a.initiative = a.initRoll = null;
     }
     if (!payload?.keepTemplates) game.templates = [];
@@ -322,22 +342,25 @@ export const mapHandlers: HandlerMap = {
 
   "allies:gather": (store, player, payload) => {
     requireGm(player);
+    const storey = storeyOf(store, player);
     const at = gridPosOf(payload?.at) ?? fail("Posição inválida.");
-    requireTokenInFrame(store, at, undefined);
+    requireTokenInFrame(storey, at, undefined);
     const { allies } = store.game;
     if (allies.length === 0) fail("Nenhum aliado na mesa.");
     // Personagens primeiro, perto do ponto; conjurados depois, por fora. Ninguém em cima de mob, NPC ou outro aliado.
-    const order = [...allies.filter((a) => !a.summonerId), ...allies.filter((a) => a.summonerId)];
-    const placed: Combatant[] = allCombatants(store).filter((c) => c.type !== "ally" && c.pos);
-    const { grid } = store.game.battle.map;
+    // Quem está em outro andar fica lá: chamar não troca ninguém de andar.
+    const near = allies.filter(({ pos, storeyId }) => !pos || storeyId === storey.id);
+    const order = [...near.filter((a) => !a.summonerId), ...near.filter((a) => a.summonerId)];
+    const placed: Combatant[] = onStorey(storey, allCombatants(store)).filter((c) => c.type !== "ally");
+    const { grid } = storey.map;
     const geometry = geometryOf(grid);
     for (const a of order) {
       const pos = freeSpotNear(geometry.centeredOn(at, a.size), occupiedCells(placed, grid), a.size, grid);
       // com moldura, quem não cabe dentro dela fica onde estava
-      const { frame } = store.game.battle.map;
+      const { frame } = storey.map;
       if (frame && !cellsInsideFrame(frame, geometry.footprint(pos, a.size))) continue;
       moveFollowers(store, a, a.pos, pos);
-      a.pos = pos;
+      putAt(storey, a, pos);
       placed.push(a);
     }
   },
@@ -367,27 +390,32 @@ export const mapHandlers: HandlerMap = {
   },
 
   "token:move": (store, player, payload) => {
+    const storey = storeyOf(store, player);
     // Movimento livre: sem limite de deslocamento (ADR-06); só a permissão importa e, com a regra
     // da mesa ligada, a vez em combate.
     const c = editable(store, player, payload?.id);
     requireNotPaused(store, player);
     requireTurnFor(store, player, "moveOnTurn", "Em combate, cada um move na sua vez.");
     const pos = gridPosOf(payload.pos);
-    const path = payload.path === undefined ? null : pathOf(store, c, pos, payload.path);
+    if (pos) requireHere(storey, [c]);
+    const path = payload.path === undefined ? null : pathOf(storey, c, pos, payload.path);
     // com a moldura ligada, o token inteiro tem que caber dentro (tirar do mapa continua valendo)
-    if (pos) requireTokenInFrame(store, pos, c.size);
+    if (pos) requireTokenInFrame(storey, pos, c.size);
     // Dois corpos não ocupam o mesmo espaço; criaturas grandes ocupam várias casas e miúdas dividem a casa.
-    const { map } = store.game.battle;
+    const { map } = storey;
     const geometry = geometryOf(map.grid);
-    const counts = occupantsSeenBy(store, player);
+    const counts = occupantsSeenBy(store, player, storey);
     const other =
       pos &&
       !sharesCell(c.size) &&
-      allCombatants(store).find((o) => o.id !== c.id && o.pos && !sharesCell(o.size) && shapesOverlap(pos, c.size, o.pos, o.size, map.grid) && counts(o));
+      onStorey(storey, allCombatants(store)).find(
+        (o) => o.id !== c.id && o.pos && !sharesCell(o.size) && shapesOverlap(pos, c.size, o.pos, o.size, map.grid) && counts(o),
+      );
     if (other) fail(geometry.drawSpan(c.size) > 1 ? "Não cabe aí: {name} está no caminho." : "Essa casa já está ocupada por {name}.", { name: other.name });
     moveFollowers(store, c, c.pos, pos);
     const from = c.pos;
-    c.pos = pos;
+    if (pos) putAt(storey, c, pos);
+    else takeOff(c);
     // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno. Com o caminho, vale também atravessar (B-85).
     const walk = path ?? (from && pos ? [from, pos] : []);
     warnOnEnter(store, c, walk);

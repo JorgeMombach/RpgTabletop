@@ -1,8 +1,9 @@
+import { type StoreyScene } from "../src/storey";
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { inflateSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
-import { floorAt, PROP_DEFAULTS, reliefAt, TERRAIN_FINE, terrainAt, type FloorChunks, type Scene, type StoredScene } from "@rpg/shared";
+import { floorAt, PROP_DEFAULTS, reliefAt, TERRAIN_FINE, terrainAt, type FloorChunks, type Scene } from "@rpg/shared";
 import { applyAction } from "../src/actions/apply";
 import { aiPlayer } from "../src/mcp/draft";
 import { UNDO_STEPS } from "../src/mcp/edit";
@@ -69,7 +70,7 @@ async function meadow(cols = 30, rows = 20): Promise<Scene> {
   broadcasts = 0;
   return scene;
 }
-const content = (scene: Scene): StoredScene => contentOf(store, scene);
+const content = (scene: Scene): StoreyScene => contentOf(store, scene);
 const terrain = (scene: Scene, x: number, y: number) => terrainAt(content(scene).terrain ?? {}, x, y);
 const relief = (scene: Scene, x: number, y: number) => reliefAt(content(scene).relief ?? {}, x * TERRAIN_FINE, y * TERRAIN_FINE);
 const floors = (scene: Scene): FloorChunks => content(scene).floors ?? {};
@@ -485,11 +486,11 @@ describe("MCP: a mesa fica protegida", () => {
     const scene = await meadow();
     gmAct("scene:switch", { id: scene.id });
     gmAct("npc:add", { name: "Guarda", hpMax: 9, ac: 10, dexMod: 1 });
-    store.terrainDirty = new Set();
+    store.terrainDirty.clear();
     const { npcs } = store.game.battle;
     const revision = store.revision;
     await ok("paint", { scene: scene.id, strokes: [{ layer: "terrain", material: "sand", shape: { rect: { from: [1, 1], to: [5, 5] } } }] });
-    assert.deepEqual(store.terrainDirty, new Set(["0,0"]), "só o pedaço que mudou");
+    assert.deepEqual([...store.terrainDirty.values()], [new Set(["0,0"])], "só o pedaço que mudou");
     assert.equal(store.game.battle.npcs, npcs, "criaturas nem são tocadas");
     assert.equal(store.revision, revision + 1);
     store.game.battle.combat.active = true;

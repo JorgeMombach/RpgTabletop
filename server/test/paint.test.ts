@@ -7,7 +7,7 @@ import { act, join, stateWhere, useServer, type Client } from "./helpers";
 // Pincel de efeitos (Fase 6): o mestre pinta casas com um efeito; o mesmo tipo vira um efeito só.
 const { ctx, client } = useServer();
 const battle = () => ctx.server.store.game.battle;
-const painted = () => battle().effects.filter((e) => e.cells);
+const painted = () => battle().storeys[0].effects.filter((e) => e.cells);
 /** Casas como "col,row", em ordem, para comparar sem depender da ordem do envio. */
 const cellsOf = (cells: number[] | undefined) => {
   const out: string[] = [];

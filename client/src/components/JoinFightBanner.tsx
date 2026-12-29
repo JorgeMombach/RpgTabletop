@@ -2,6 +2,7 @@ import { Alert, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { IconDice5, IconMapPin, IconSwords } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { act } from "../actions";
+import { isPlaced } from "../combatants";
 import { turnLocked } from "../format";
 import { useT } from "../i18n";
 import { useMobileLayout } from "../layout";
@@ -17,7 +18,7 @@ export function JoinFightBanner({ state }: { state: ClientState }) {
   const mobile = useMobileLayout(false);
   if (state.self.role === "gm" || !state.battle.combat.active) return null;
   // Invocados entram pela vez de quem invocou: só os personagens.
-  const pending = state.allies.filter((a) => a.ownerId === state.self.id && !a.summonerId && (a.initiative === null || !a.pos));
+  const pending = state.allies.filter((a) => a.ownerId === state.self.id && !a.summonerId && (a.initiative === null || !isPlaced(a)));
   if (pending.length === 0) return null;
   const moveLocked = turnLocked(state, "moveOnTurn");
 
@@ -28,7 +29,7 @@ export function JoinFightBanner({ state }: { state: ClientState }) {
         {pending.map((c) => (
           <Stack key={c.id} gap={4}>
             <Text size="xs">
-              {t(c.initiative === null && !c.pos ? "joinFight.both" : c.initiative === null ? "joinFight.init" : "joinFight.map", { name: c.name })}
+              {t(c.initiative === null && !isPlaced(c) ? "joinFight.both" : c.initiative === null ? "joinFight.init" : "joinFight.map", { name: c.name })}
             </Text>
             <Group gap="xs" wrap="wrap">
               {c.initiative === null && (
@@ -36,7 +37,7 @@ export function JoinFightBanner({ state }: { state: ClientState }) {
                   {t("joinFight.rollInit")}
                 </Button>
               )}
-              {!c.pos && (
+              {!isPlaced(c) && (
                 <Tooltip label={t("rules.moveLocked")} disabled={!moveLocked}>
                   <Button
                     size="compact-sm"

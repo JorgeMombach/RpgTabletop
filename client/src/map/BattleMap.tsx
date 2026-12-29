@@ -75,6 +75,7 @@ import { useT } from "../i18n";
 import { socket } from "../socket";
 import { addGroup, AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, toggleGroup, useApp, type MapTool, type TerrainBrushKind } from "../store";
 import { presetLabel } from "../labels";
+import { gatherParty } from "./gatherParty";
 import { isGroupModifier, tokensInRect, type LassoRect } from "./groupSelection";
 import { IS_MAC, startLasso } from "./lasso";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
@@ -86,7 +87,7 @@ import { MapMenu } from "./MapMenu";
 import { pickMapThing, type MapThing } from "./mapPick";
 import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
-import { BuildDock, closeBuildDock, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
+import { BuildDock, closeBuildDock, isBuildTool, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
 import { escapesMap, typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant, removeGroup, toggleGroupHidden } from "../commands";
@@ -121,10 +122,12 @@ import type { FogInput } from "./ground/fogPass";
 import { useTokenDrag } from "./dragFollow";
 import { NO_FOLLOWERS } from "./groupDrag";
 import { lightSources, type Dragging } from "./ground/lightSources";
-import { GM_FLOOR, litClock, sceneLightAt } from "./ground/sceneLight";
+import { gmFloor, litClock, sceneLightAt } from "./ground/sceneLight";
 import type { LightingInput } from "./ground/lightPass";
 import { CurrentLines } from "./water/CurrentLines";
 import { BridgeLayer } from "./bridge/BridgeLayer";
+import { endArrival, placeArrival, useStairArrival } from "./stair/stairArrival";
+import { StairCard } from "./stair/StairCard";
 import { StairLayer } from "./stair/StairLayer";
 import { insertStairPoint, spiralEdge, stairSizeWarning } from "./stair/stairArt";
 import { CURRENT_CONTINUE, CURRENT_ERASER, CURRENT_STEP, currentsNear, simplifyCurrent, type CurrentDraft } from "./water/currentTool";
@@ -172,6 +175,10 @@ import { MapPropLayer, propSpot, propUnderToken, tokenSpots } from "./MapProps";
 import { scatter } from "./scatter";
 import { toast } from "../notify";
 import { GmWallGuide } from "./GmWallGuide";
+import { StoreyGhost } from "./storeys/StoreyGhost";
+import { weatherInside } from "./storeys/storeyList";
+import { StoreyPicker } from "./storeys/StoreyPicker";
+import { StoreySwitch } from "./storeys/StoreySwitch";
 import { openingAt } from "./openingAt";
 import {
   addBridge,
@@ -246,6 +253,8 @@ const MAX_SCALE = 6;
 /** Tocar e segurar no chão abre o menu do mapa (como no token): quanto segurar e quanto o dedo pode escorregar. */
 const LONG_PRESS_MS = 500;
 const PRESS_SLOP = 8;
+/** Folga da borda, em pixels da tela, para um token contar como à vista. */
+const VIEW_MARGIN = 80;
 
 interface View {
   x: number;
@@ -339,6 +348,7 @@ const MAP_STATE_KEYS = [
   "turnSeconds",
   "pause",
   "host",
+  "storeys",
 ] as const satisfies readonly (keyof ClientState)[];
 const MAP_STATE_IGNORED = [
   "log",
@@ -353,6 +363,8 @@ const MAP_STATE_IGNORED = [
   "worlds",
 ] as const satisfies readonly (keyof ClientState)[];
 const MAP_BATTLE_KEYS = [
+  "storeyId",
+  "under",
   "map",
   "mobs",
   "npcs",
@@ -415,6 +427,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
   const t = useT();
+  const weather = useMemo(() => weatherInside(state), [state]);
+  const storeyGuide = useApp((app) => app.storeyGuide);
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   // Sem lista de dependências: o palco só monta quando o tamanho chega, e repetir não faz nada.
@@ -548,6 +562,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     areas,
     areaKind,
     areaFeet,
+    areaSpell,
     calibRect,
     mapImage,
     placing,
@@ -569,6 +584,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       areas: s.areas,
       areaKind: s.areaKind,
       areaFeet: s.areaFeet,
+      areaSpell: s.areaSpell,
       calibRect: s.calibRect,
       mapImage: s.mapImage,
       placing: s.placing,
@@ -595,8 +611,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const kitStep = useKitTool((kit) => (kit.step?.kind === "review" ? null : (kit.step?.kind ?? null)));
   // Zonas com gatilho (B-93): desenhando as casas ou escolhendo para onde levar.
   const zoneOpen = useZoneTool((zoneTool) => zoneTool.step !== null);
-  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto, uma zona sendo desenhada). */
-  const clickTaken = !!placing || kitStep !== null || zoneOpen;
+  // Onde a escada chega (B-88): o próximo clique, no andar de destino.
+  const arrival = useStairArrival((picking) => picking.arrival);
+  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto, uma zona sendo desenhada, a chegada de uma escada). */
+  const clickTaken = !!placing || !!arrival || kitStep !== null || zoneOpen;
   const rulerMode = !clickTaken && (tool === "ruler" || (tool === "move" && shiftHeld));
   // Próximo da fila que já chegou no estado e está fora do mapa (a resposta da ação pode vir antes do estado).
   const placingNext = placing ? placing.ids.map((id) => allCombatants(state).find((c) => c.id === id)).find((c) => c && !c.pos) : undefined;
@@ -610,6 +628,23 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [gathering]);
+
+  // Chegada da escada (B-88): Esc volta para ela sem mudar nada; ir a outro andar ou abrir uma ferramenta larga a escolha.
+  useEffect(() => {
+    if (!arrival) return;
+    const esc = (e: KeyboardEvent) => {
+      if (!escapesMap(e)) return;
+      e.stopPropagation();
+      void endArrival();
+    };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [arrival]);
+  useEffect(() => {
+    setHoverCell(null);
+    if (arrival && (tool !== "move" || placing || gathering || readOnly || state.battle.storeyId !== arrival.storeyId))
+      useStairArrival.setState({ arrival: null });
+  }, [arrival, tool, placing, gathering, readOnly, state.battle.storeyId]);
 
   // Conjunto (B-89): Esc desiste, venha de onde vier; a escolha do token fica para o Esc seguinte.
   const kitOpen = useKitTool((kit) => kit.step !== null);
@@ -864,6 +899,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!c.pos) return;
     glideToPoint(shapeCenterAt(c.pos, c.size, grid));
   }
+  /** O ponto (em pixels do mundo) aparece na tela, com folga da borda? */
+  function inView({ x, y }: Point) {
+    const { x: left, y: top, scale } = views.latest();
+    const across = left + x * scale;
+    const down = top + y * scale;
+    return across > VIEW_MARGIN && across < size.width - VIEW_MARGIN && down > VIEW_MARGIN && down < size.height - VIEW_MARGIN;
+  }
   /** Desliza a câmera até um ponto do mapa (em pixels do mundo), no zoom de agora. */
   function glideToPoint(target: Point) {
     cancelAnimationFrame(glide.current);
@@ -887,6 +929,30 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     // Só na troca de turno (e ao ligar a opção): não persegue o token enquanto ele anda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, followTurn, activeTokenId]);
+
+  // Na vez de alguém de outro andar (B-88), a tela do mestre vai até lá; o deslize acima vem quando o andar chegar. Só na
+  // troca de vez: quem voltar para o próprio andar fica nele. A dos jogadores não sai do lugar.
+  useEffect(() => {
+    if (!followTurn || state.self.role !== "gm" || !state.battle.combat.active) return;
+    const acting = currentGroup(state);
+    const away = acting.some(({ pos }) => pos) ? undefined : acting.find(({ storeyId }) => storeyId)?.storeyId;
+    if (away) void act("storey:view", { id: away });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turn, followTurn, state.battle.combat.active]);
+
+  // Trocar de andar (B-88) larga quem ficou no outro: o menu e as teclas não mexem em quem não está à vista.
+  useEffect(() => {
+    const { selectedId: chosen } = useApp.getState();
+    const left = allCombatants(state).find(({ id }) => id === chosen);
+    if (left && !left.pos && left.storeyId) select(null);
+    useApp.setState({ selectedDoorId: null });
+    // O jogador (e o mestre em *Ver como jogador*) chega aonde o personagem está, ou o invocado, se só ele está ali: com a
+    // casa fora da tela, a câmera vai até ela.
+    const here = gm || bigScreen || photoArea ? [] : state.allies.filter((ally) => ally.ownerId === state.self.id && ally.pos);
+    const own = here.find(({ summonerId }) => !summonerId) ?? here[0];
+    if (own?.pos && !inView(shapeCenterAt(own.pos, own.size, grid))) glideTo(own);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.battle.storeyId]);
 
   // "Olhem aqui" do mestre (Passo 7): o mapa desliza até o ping, no zoom de cada um.
   const lookAt = useApp((s) => s.lookAt);
@@ -1848,14 +1914,17 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
   // Área de magia: fica no mapa depois de soltar o mouse, até trocar de ferramenta ou apertar Esc.
   const areaRef = useRef<Area | null>(null);
+  const sentSpell = useRef<string | null>(null);
   const areaDragging = useRef(false);
   function updateArea(next: Area | null) {
     const prev = areaRef.current;
     if (!next && !prev) return;
-    if (next && prev && JSON.stringify(next) === JSON.stringify(prev)) return;
+    const spell = useApp.getState().areaSpell;
+    if (next && prev && spell === sentSpell.current && JSON.stringify(next) === JSON.stringify(prev)) return;
+    sentSpell.current = spell;
     areaRef.current = next;
     useApp.setState({ markedArea: next });
-    socket.emit("area:update", next);
+    socket.emit("area:update", next, spell ?? undefined);
   }
 
   useEffect(() => {
@@ -1883,7 +1952,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   useEffect(() => {
     const a = areaRef.current;
     if (a) updateArea({ ...a, kind: areaKind, feet: areaFeet });
-  }, [areaKind, areaFeet]);
+  }, [areaKind, areaFeet, areaSpell]);
 
   useEffect(() => {
     // Com uma janela ou lista aberta (*Fixar como efeito*), o Esc é dela: a área fica (B-84).
@@ -1936,6 +2005,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       lasso.current.pressed = lasso.current.dragged = true;
       return pressZone(stageRef.current, e.evt);
     }
+    if (arrival) {
+      const cell = cellAt(p, grid);
+      // Dedo: o primeiro toque mostra a casa; tocar de novo nela confirma.
+      if (e.evt.pointerType === "touch" && !sameCell(hoverCell, cell)) return setHoverCell(cell);
+      // Este clique já foi usado: não abre a porta nem escolhe o token que está embaixo.
+      lasso.current.pressed = lasso.current.dragged = true;
+      return void placeArrival(cell);
+    }
     if (kitStep === "area") return startMapLasso(e.evt, reviewKit);
     if (kitStep === "place") {
       const cell = cellAt(p, grid);
@@ -1949,7 +2026,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       return;
     }
     if (gathering) {
-      void act("allies:gather", { at: cellAt(p, grid) }).then((r) => r.ok && useApp.setState({ gathering: false }));
+      void gatherParty(cellAt(p, grid)).then((gathered) => gathered && useApp.setState({ gathering: false }));
       return;
     }
     if (placing && placingNext) {
@@ -2196,7 +2273,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       setStroke(strokeRef.current);
       return;
     }
-    if (placing) {
+    if (placing || arrival) {
       const cell = cellAt(p, grid);
       setHoverCell((h) => (sameCell(h, cell) ? h : cell));
       return;
@@ -2362,7 +2439,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const frameRows = state.battle.map.frame?.rows;
   const lightFrame = useMemo(() => (frameCols !== undefined && frameRows !== undefined ? { cols: frameCols, rows: frameRows } : null), [frameCols, frameRows]);
   // Cena fechada (B-32): o mapa acende como noite sem lua, qualquer que seja a hora do jogo.
-  const { minutes: litMinutes, moon: litMoon } = litClock(state.battle.weather);
+  const { minutes: litMinutes, moon: litMoon } = litClock(weather);
+  // Só na tela dele, e nunca na imagem exportada nem no telão.
+  const building = isBuildTool(tool) && !readOnly && !offscreen && !photoArea;
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit
@@ -2374,12 +2453,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             minutes: litMinutes,
             moon: litMoon,
             // O mestre nunca fica no breu (dá para trabalhar); quem vê como jogador (outra visão) vê o breu deles.
-            floor: gm ? GM_FLOOR : null,
+            floor: gm ? gmFloor(litMinutes, litMoon, building) : null,
             frame: lightFrame,
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, dragging, grid, lightFrame],
+    [groundLit, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, building, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
@@ -2398,7 +2477,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           // quem carrega tocha à vista e as tochas fixas: a luz além da visão
           tokens.filter((c) => c.torch && !c.hidden).map((c) => [c.pos?.col, c.pos?.row, c.size ?? ""]),
           litTorches.map((torch) => [torch.col, torch.row]),
-          state.battle.weather.light,
+          weather.light,
           state.battle.map.feetPerCell,
           gm,
         ])
@@ -2412,7 +2491,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     const scene: FogScene = {
       kind: grid.grid,
       feetPerCell: state.battle.map.feetPerCell,
-      light: state.battle.weather.light,
+      light: weather.light,
       range: fogState.range,
       vision: fogState.vision,
     };
@@ -2433,7 +2512,6 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   }, [fogKey, fogDraft, blockers, state.battle.houses, state.battle.props]);
   // Clima vivendo no mapa (docs/design/clima.md): com o chão na placa, a placa desenha o clima; os cômodos (o telhado)
   // são os mesmos da luz, das paredes que este cliente tem.
-  const weatherState = state.battle.weather;
   // Moldura da cena (docs/design/moldura.md): a placa desenha a mesa de fora e a moldura; sem a placa, o Konva.
   const sceneFrame = state.battle.map.frame;
   const sceneTable = state.battle.map.tableStyle ?? "wood";
@@ -2443,23 +2521,23 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   );
   const weatherInput = useMemo<WeatherInput | null>(
     () =>
-      groundLit && weatherState.kind
+      groundLit && weather.kind
         ? {
-            kind: weatherState.kind,
-            intensity: weatherState.intensity,
-            wind: weatherState.wind,
-            startedAt: weatherState.startedAt,
+            kind: weather.kind,
+            intensity: weather.intensity,
+            wind: weather.wind,
+            startedAt: weather.startedAt,
             reduce: reduceFx,
             rooms: roofs.rooms,
           }
         : null,
-    [groundLit, weatherState.kind, weatherState.intensity, weatherState.wind, weatherState.startedAt, reduceFx, roofs.rooms],
+    [groundLit, weather.kind, weather.intensity, weather.wind, weather.startedAt, reduceFx, roofs.rooms],
   );
   // Chuva, neve e afins escurecem com a luz da cena (sem sombra de parede); o que brilha sozinho não muda.
   const sceneLight = sceneLightAt(litMinutes, litMoon);
   // Poeira das dunas (docs/design/relevo.md, etapa 3): com clima de vento, para o lado do vento do clima.
-  const dustLevel = duneDustLevel(state.battle.weather);
-  const dustDirection: 1 | -1 = state.battle.weather.wind < 0 ? -1 : 1;
+  const dustLevel = duneDustLevel(weather);
+  const dustDirection: 1 | -1 = weather.wind < 0 ? -1 : 1;
   const dust = useMemo(() => ({ level: dustLevel, direction: dustDirection }), [dustLevel, dustDirection]);
   const weatherDim = Math.min(
     1,
@@ -2709,8 +2787,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return (done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden }));
       // Com uma ferramenta aberta, o Delete é dela (objeto, ponte, escada): o token escolhido antes fica (B-84).
       if (key === TOKEN_KEYS.remove && !e.defaultPrevented && tool === "move" && (gm || c.type === "ally")) return (done(), void removeCombatant(c));
-      // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
-      if (c.pos && (key === "PageUp" || key === "PageDown"))
+      // Altura e direção (Passo 10; com Shift, as teclas trocam de andar, StoreyPicker): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
+      if (c.pos && !e.shiftKey && (key === "PageUp" || key === "PageDown"))
         return (done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) }));
       if (c.pos && (key === "," || key === ".")) return (done(), void act("token:pose", { id: c.id, facing: (c.facing ?? 0) + (key === "." ? 45 : -45) }));
       if (isArrowKey(key) && c.pos && canMove(c)) {
@@ -2728,7 +2806,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const mapCursor = toolCursor({
     tool,
     gm,
-    placing: !!placing || gathering || kitStep === "place" || zoneOpen,
+    placing: !!placing || !!arrival || gathering || kitStep === "place" || zoneOpen,
     rulerMode,
     terrainBrush,
     floorMode: floorBrush.mode,
@@ -2904,7 +2982,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
               effects={groundLit ? state.battle.effects : null}
               weatherInput={weatherInput}
               frameInput={frameInput}
-              weather={state.battle.weather}
+              weather={weather}
             />
           )}
 
@@ -3187,14 +3265,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             selectedId={selectedPropId}
             tokens={tokens}
             tokenKey={tokenKey}
-            weather={state.battle.weather}
+            weather={weather}
             gpu={groundLit}
           />
 
           {/* Tochas: brilho quente em volta de quem tem tocha acesa. Abaixo da névoa: a luz só aparece
               onde se vê (não "vaza" pela parede para dentro de um cômodo coberto). */}
           {/* com o chão na placa, o corpo das fontes de luz e as chamas saem no bloco das estruturas */}
-          {!groundLit && <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={state.battle.weather.light} />}
+          {!groundLit && <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={weather.light} />}
           <MapTorchLayer
             torches={state.battle.torches}
             grid={grid}
@@ -3217,6 +3295,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
           {/* Alcance e aura: abaixo dos tokens. A poeira do pouso dos tokens (B-29) também. */}
           <Layer listening={false}>
+            {gm && !readOnly && storeyGuide && !photoArea && state.battle.under && (
+              <StoreyGhost under={state.battle.under} walls={state.battle.walls} stairs={state.battle.stairs} grid={grid} />
+            )}
             {gm && !readOnly && fogState.enabled && <GmWallGuide walls={state.battle.walls} grid={grid} scale={view.scale} />}
             {tokens.map((c) => (
               <AuraShape key={c.id} c={c} grid={grid} />
@@ -3311,7 +3392,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             selectedId={selectedPropId}
             tokens={tokens}
             tokenKey={tokenKey}
-            weather={state.battle.weather}
+            weather={weather}
             gpu={groundLit}
           />
 
@@ -3335,9 +3416,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
           <Layer listening={false}>
             {Object.entries(areas).map(([pid, a]) => (
-              <AreaShape key={pid} area={a.area} grid={grid} scale={view.scale} label={a.name} color="#5ba3e6" />
+              <AreaShape key={pid} area={a.area} grid={grid} scale={view.scale} label={a.name} spell={a.spell} color="#5ba3e6" />
             ))}
-            {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
+            {myArea && <AreaShape area={myArea} spell={areaSpell} grid={grid} scale={view.scale} color="#d8b47a" />}
             {/* a mira antes do clique (B-12): some quando a área é posta */}
             {tool === "area" && !myArea && !readOnly && (
               <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, state)} snap={shiftHeld} />
@@ -3395,6 +3476,16 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 cellOnly={!placingFrom?.pos}
               />
             )}
+            {arrival && (
+              <RulerShape
+                ruler={{ from: hoverCell ?? arrival.now, to: hoverCell ?? arrival.now }}
+                grid={grid}
+                scale={view.scale}
+                label={t("stair.arrival")}
+                color="#d8b47a"
+                cellOnly
+              />
+            )}
             {/* Laço (B-86): posto direto no Konva, em `lasso.ts`. */}
             <Rect ref={lassoShape} visible={false} stroke="#d8b47a" fill="#d8b47a1f" />
             {gm && !readOnly && <KitOnMap state={state} scale={view.scale} />}
@@ -3441,7 +3532,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {!reduceFx && <div className="map-vignette" />}
       {/* Clima e luz (E26): por cima do mapa e dos tokens, abaixo da barra e dos avisos. */}
       <WeatherOverlay
-        weather={state.battle.weather}
+        weather={weather}
         lights={groundLit ? [] : screenLights(tokens, state.battle.torches, grid, view)}
         film={!groundLit}
         dim={groundLit ? weatherDim : 1}
@@ -3483,6 +3574,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {!compact && !bigScreen && (
         <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
       )}
+      {gm && !readOnly && !photoArea && !bigScreen && <StoreyPicker state={state} compact={compact} />}
+      {!gm && !readOnly && !state.pause && <StoreySwitch state={state} compact={compact} />}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
       <SceneLoading />
@@ -3511,7 +3604,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           )}
         </Paper>
       )}
-      {!gm && !bigScreen && (image || tokens.length > 0) && <DarkReminder state={state} />}
+      {!gm && !bigScreen && (
+        <div className="map-foot">
+          {(image || tokens.length > 0) && <DarkReminder state={state} />}
+          {!readOnly && !state.pause && <StairCard state={state} />}
+        </div>
+      )}
       {gathering && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">
@@ -3529,6 +3627,18 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
       {compact && !readOnly && <AimBar />}
+      {arrival && (
+        <Paper className="map-hint top" px="md" py="sm" shadow="md">
+          <MText size="sm" c="bronze.4" ta="center">
+            {t(compact ? "stair.arrivalTap" : "stair.arrivalClick")}
+          </MText>
+          <MGroup justify="center" mt={6}>
+            <Button size="compact-sm" variant="default" onClick={() => void endArrival()}>
+              {t("place.cancel")}
+            </Button>
+          </MGroup>
+        </Paper>
+      )}
       {placing && placingNext && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">
@@ -4073,7 +4183,7 @@ function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boole
           size="xs"
           data={AREA_KINDS.map((k) => ({ value: k, label: t(AREA_LABEL[k]) }))}
           value={areaKind}
-          onChange={(v) => useApp.setState({ areaKind: v as AreaKind, areaFeet: AREA_DEFAULT_FEET[v as AreaKind] })}
+          onChange={(v) => useApp.setState({ areaKind: v as AreaKind, areaFeet: AREA_DEFAULT_FEET[v as AreaKind], areaSpell: null })}
           aria-label={t("area.shape")}
         />
         <Tooltip label={t("area.feetOf", { what: t(AREA_MEASURE[areaKind]) })}>

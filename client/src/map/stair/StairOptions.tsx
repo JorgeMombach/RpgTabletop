@@ -1,12 +1,23 @@
 import { Box, Button, ColorSwatch, Group, SegmentedControl, SimpleGrid, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
-import { STAIR_EXITS, STAIR_MATERIALS, STAIR_SHAPES, type BridgeWidth, type Stair, type StairExit, type StairMaterial, type StairShape } from "@rpg/shared";
+import {
+  STAIR_EXITS,
+  STAIR_MATERIALS,
+  STAIR_SHAPES,
+  type BridgeWidth,
+  type Stair,
+  type StairExit,
+  type StairMaterial,
+  type StairShape,
+  type StairView,
+} from "@rpg/shared";
 import { memo } from "react";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
 import { GroundSwatch } from "../GroundSwatch";
 import { removeStairs, undo, updateStair, useMapUndo } from "../mapHistory";
 import { STAIR_EXIT_LABEL, STAIR_MATERIAL_LABEL, STAIR_SHAPE_LABEL } from "../../optionLabels";
+import { StairDestination } from "./StairDestination";
 import { pointsForShape, spiralEdge, STAIR_FLAT_COLOR } from "./stairArt";
 
 const WIDTHS: BridgeWidth[] = [1, 2, 3];
@@ -17,7 +28,7 @@ const isShape = (value: string): value is StairShape => STAIR_SHAPES.some((shape
  * diâmetro e sentido da próxima escada; com uma escada escolhida, os mesmos controles mudam a dela, e dá para apagá-la.
  * Desfazer e a dica dos cliques.
  */
-export const StairOptions = memo(function StairOptions({ selected }: { selected: Stair | null }) {
+export const StairOptions = memo(function StairOptions({ selected }: { selected: StairView | null }) {
   const t = useT();
   const brush = useApp((s) => s.stairBrush);
   const undoCount = useMapUndo((s) => s.stair);
@@ -123,6 +134,7 @@ export const StairOptions = memo(function StairOptions({ selected }: { selected:
           />
         </Tooltip>
       </Group>
+      {selected && <StairDestination stair={selected} />}
       <Group gap="xs" wrap="wrap" align="center" mt={8}>
         <Tooltip label={t("stair.undoTip")}>
           <Button size="compact-xs" variant="default" disabled={undoCount === 0} leftSection={<IconArrowBackUp size={12} />} onClick={() => void undo("stair")}>

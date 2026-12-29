@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.26**, depois da 2.25.0, fechada em 2026-12-29 (itens em [historico/backlog-2.25.md](historico/backlog-2.25.md)). Entram nela as correções que saírem do teste do dono na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, a fase 4 do B-98, já decidida, os andares (B-88), já desenhados, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.27**, depois da 2.26.0, fechada em 2026-12-29 (itens em [historico/backlog-2.26.md](historico/backlog-2.26.md)). Entram nela as correções que saírem do teste do dono na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -42,14 +42,6 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos:** nenhum; o dono segue testando.
 
-### B-88 — Andares na mesma cena (GG) · em espera (depois da 2.24)
-- **Por quê (brainstorm com o dono, 2026-12-27):** taverna com térreo e porão, torre, navio com convés inferior. Hoje cada andar é outra cena, e o grupo não pode se dividir; as escadas e os alçapões são só desenho. É o destaque do Foundry 14 (*Scene Levels*).
-- **Decidido (dono, 2026-12-27):** o grupo pode se dividir, e cada um vê só o andar do próprio personagem; nada aparece do andar de baixo; o jogador usa sozinho as escadas que o mestre liberou. Desenho em [design/andares.md](design/andares.md), em 5 fases; estrutura no [ADR-30](adr/ADR-30-andares-dentro-da-cena.md).
-- **Pronto quando:** dois personagens lutam no porão e dois no salão, no mesmo combate, cada jogador vendo só o seu andar; o jogador desce por uma escada liberada; uma sessão antiga abre igual.
-- **Testes:** os do desenho (*Testes* e *Segredo*); em tela, mestre, jogador, celular e telão; desempenho obrigatório (skill `desempenho`).
-- **Onde mexer:** `shared/src/types.ts` (`SceneContent`, `Scene`, `StoredScene`), `server/src/view.ts`, `sight.ts`, `app.ts` (envios do chão e da imagem), `session-file.ts`, `server/src/actions/`, `client/src/map/`.
-- **Notas:** 2026-12-27: desenho e ADR escritos, sem código. O dono ainda não leu as escolhas marcadas com *(minha)* no desenho: confirmar antes da fase 1. Armadilha: no código, `floors` já é o *Piso*; o andar se chama `storey`.
-
 ### B-99 — Catálogos dizem de que sistema são (P) · parte 1 feita (v2.25.0); parte 2 em espera (segundo sistema)
 - **Por quê (dono, 2026-12-28):** o catálogo de magias é todo de D&D (classes, níveis, escolas), mas a tela não diz isso, nem que usar é opcional. O app não é só para D&D: um dia pode ter magias e inimigos de outros sistemas, e eles não devem ficar misturados.
 - **De qual D&D:** 5e de 2014. Os dois catálogos (monstros e magias) vêm do SRD 5.1; o 5.5e (2024) é o SRD 5.2, que o app não tem.
@@ -64,13 +56,27 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
 
-### B-98 — Sobras do QA da 2.24 (P) · em andamento (fases 1 a 3 de 4 feitas, v2.25.0; [desenho](design/sobras-qa-2-24.md))
-- **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).
-- **Decidido (dono, 2026-12-28):** entra tudo, em 4 fases. Iniciativa dos inimigos vira opção da mesa, começando como hoje; o nome da magia na área aparece para todos se for de jogador, e só para o mestre se for dele; o telão abre mais o quadro, com limite.
-- **Pronto quando:** cada escolhido está no app, com antes e depois.
-- **Testes:** conforme o que entrar.
-- **Onde mexer:** conforme o que entrar; iniciativa para o jogador em `server/src/view.ts` e `client/src/components/InitiativePanel.tsx`.
-- **Notas:** 2026-12-28: o dono pediu todos os pontos, em fases. Fases 1 e 2 só mexem na tela; a 3 (desfazer reabre a linha do log) e a 4 mudam o servidor. **Fases 1 a 3 feitas**, com o que apareceu no caminho no desenho. Fase 3 (2026-12-29): `lastHpChange` e `lastBatchHp` guardam o `logId`, `reopenRoll` em `server/src/actions/combatants.ts`, ação `roll:reopen`, testes em `server/test/roll-reopen.test.ts`. **Falta:** fase 4, na 2.26, em branch nova.
+### B-102 — Sobras do QA da sessão inteira (M) · ideia (o dono escolhe o que entra)
+- **Por quê:** o QA de fechamento da fase 1 dos andares achou um bug antigo e atritos de uso ([relatório](testes/qa/2026-12-29-sessao-inteira.md)). Nenhum vem dos andares.
+- **Bug:** *Pôr no mapa* do catálogo, aberto pelo *+* do painel *Mobs*, cria os mobs e não pede onde pôr. No painel *Bestiário* já funciona, desde a 2.22.
+- **Fluxos que mais atrapalharam:** no painel *Dados*, Enter rola a cura como dano; a masmorra coberta fica no breu até ligar *Visão dos personagens*; o jogador caído não é avisado do teste contra a morte; a arma do baú não aparece em *Ataques* sem *Empunhar*.
+- **Pronto quando:** os itens escolhidos resolvidos, com foto de antes e depois.
+- **Testes:** em tela, mestre e jogador; o bug, pelos dois caminhos do catálogo.
+- **Onde mexer:** `client/src/components/BestiaryPanel.tsx` (`BestiaryModal`) para o bug; os outros, conforme a escolha.
+- **Notas:** —
+
+### B-103 — Sobras do QA dos andares (M) · ideia (o dono escolhe o que entra)
+- **Por quê:** o QA com o grupo dividido ([relatório](testes/qa/2026-12-29-andares.md)) fechou sem trava nem vazamento, e os 7 bugs já foram corrigidos. Sobraram caminhos longos ou pouco claros.
+- **Para escolher:**
+  - **Fazer um porão:** *Criar embaixo* no menu do andar, contorno do andar de cima para alinhar, e o mestre enxergar melhor num *Lugar fechado* enquanto desenha. É o maior dos achados. **Feito (v2.26.0)**, fase 6 em [design/andares.md](design/andares.md).
+  - **Seguir a vez entre andares:** clicar em alguém de outro andar, na lista ou na iniciativa, leva ao andar dele; *Câmera segue a vez* diz que troca de andar.
+  - **Avisos:** o jogador saber que o mestre o levou a outro andar; o *Olhem aqui* dizer quem não viu; apagar um andar avisar das escadas que levam a ele.
+  - **Escada para quem joga:** clicar nela de longe diz que é preciso pisar.
+  - **Andares com o mesmo nome:** diferenciar em *Levar ao andar…* e no Ctrl+K.
+- **Pronto quando:** a definir com o que o dono escolher.
+- **Testes:** os da escolha; repetir o circuito `andares` do QA.
+- **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `server/src/storeyCast.ts`.
+- **Notas:** —
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

@@ -254,7 +254,7 @@ describe("item mágico na ficha", () => {
     const chestId = (made.ok && made.ids?.[0]) || assert.fail("sem baú");
     const loot = lootFromEntry(version("srd:potion-of-healing/greater"), { lang: "pt-BR", qty: 2, damage: "4d4+4" });
     assert.ok((await act(gm, "chest:update", { id: chestId, name: "Baú", style: "wood", locked: false, hidden: false, loot: [loot] })).ok);
-    const lootId = ctx.server.store.game.battle.chests.find((chest) => chest.id === chestId)?.loot[0].id ?? assert.fail("sem loot");
+    const lootId = ctx.server.store.game.battle.storeys[0].chests.find((chest) => chest.id === chestId)?.loot[0].id ?? assert.fail("sem loot");
     assert.ok((await act(gm, "loot:give", { chestId, lootId, to: id, qty: 2 })).ok);
     const [potion] = items();
     assert.deepEqual([potion.name, potion.source, potion.qty, isHealingItem(potion)], ["Poção de Cura Maior", "srd:potion-of-healing/greater", 2, true]);

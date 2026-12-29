@@ -196,6 +196,7 @@ export const RULE_LABEL: Record<keyof TableRules, [MessageKey, MessageKey]> = {
   summonOnTurn: ["rules.summonOnTurn", "rules.summonOnTurnHint"],
   effectOnTurn: ["rules.effectOnTurn", "rules.effectOnTurnHint"],
   hideFoeHits: ["rules.hideFoeHits", "rules.hideFoeHitsHint"],
+  hideFoeInitiative: ["rules.hideFoeInitiative", "rules.hideFoeInitiativeHint"],
   darkReminder: ["rules.darkReminder", "rules.darkReminderHint"],
 };
 export const OUTSIDE_LABEL: Record<OutsideRolls, MessageKey> = {

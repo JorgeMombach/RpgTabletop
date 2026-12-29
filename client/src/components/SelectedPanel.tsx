@@ -17,11 +17,13 @@ import {
   IconUserShare,
   IconWand,
   IconX,
+  IconStairs,
 } from "@tabler/icons-react";
 import { ALLY_COLORS, MOB_COLORS, NPC_COLORS, type ClientState, type Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { removeCombatant } from "../commands";
+import { isPlaced } from "../combatants";
 import { allCombatants, currentGroup, fmtMod, turnLocked } from "../format";
 import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editMerge";
 import { useT } from "../i18n";
@@ -40,6 +42,8 @@ import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
 import { HpBar } from "./HpBar";
 import { HpControl } from "./HpControl";
+import { takeToStorey } from "../map/storeys/storeyActions";
+import { storeyAway, storeysToGo } from "../map/storeys/storeyList";
 import { GroupActions } from "./GroupActions";
 import { ResourceCounters, SheetTabs } from "./SheetTabs";
 import { SlotPips } from "./MagicSection";
@@ -67,13 +71,15 @@ const PALETTE = { ally: ALLY_COLORS, mob: MOB_COLORS, npc: NPC_COLORS };
 export function kindText(state: ClientState, c: Combatant, t: ReturnType<typeof useT>): string {
   const owner = state.players.find((p) => p.id === c.ownerId);
   const summoner = c.summonerId ? allCombatants(state).find((o) => o.id === c.summonerId) : undefined;
+  const storey = storeyAway(state, c);
   return (
     (c.type === "mob" ? t("kind.mob") : c.type === "npc" ? t("kind.npc") : owner ? `${t("kind.ally")} · ${owner.name}` : t("kind.ally")) +
     (summoner ? ` · ${t("kind.summonedBy", { name: summoner.name })}` : "") +
     (c.summonRounds !== undefined ? ` · ${t("common.rounds", { n: c.summonRounds })}` : "") +
     (c.animal ? ` · ${t("kind.animal")}` : "") +
     (c.darkvision ? ` · ${t("form.darkvision").toLocaleLowerCase()}` : "") +
-    (c.hidden ? ` · ${t("kind.hidden")}` : "")
+    (c.hidden ? ` · ${t("kind.hidden")}` : "") +
+    (storey ? ` · ${t("row.storey", { storey })}` : "")
   );
 }
 
@@ -135,6 +141,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
   // (e não `disabled`) para o tooltip explicar o porquê.
   const moveLocked = turnLocked(state, "moveOnTurn");
   const summonLocked = turnLocked(state, "summonOnTurn");
+  const targets = gm ? storeysToGo(state, [c.id]) : [];
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap">
       <Group gap={0} wrap="nowrap">
@@ -147,7 +154,8 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
             </Tooltip>
           </Menu.Target>
           <Menu.Dropdown className="more-menu">
-            {c.pos ? (
+            {/* em outro andar (B-88) chega sem a posição, mas está no mapa */}
+            {isPlaced(c) ? (
               <Menu.Item
                 leftSection={<IconArrowBarToDown size={14} />}
                 disabled={moveLocked}
@@ -166,6 +174,20 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
               >
                 {t("selected.onMap")}
               </Menu.Item>
+            )}
+            {targets.length > 0 && (
+              <Menu.Sub>
+                <Menu.Sub.Target>
+                  <Menu.Sub.Item leftSection={<IconStairs size={14} />}>{t("storeys.take")}</Menu.Sub.Item>
+                </Menu.Sub.Target>
+                <Menu.Sub.Dropdown>
+                  {targets.map(({ id, name }) => (
+                    <Menu.Item key={id} onClick={() => void takeToStorey([c.id], id)}>
+                      {name}
+                    </Menu.Item>
+                  ))}
+                </Menu.Sub.Dropdown>
+              </Menu.Sub>
             )}
             {!c.summonerId && (
               <Menu.Item

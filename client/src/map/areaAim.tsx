@@ -56,13 +56,14 @@ export function aimedArea(kind: AreaKind, feet: number, at: Point, angle: number
 /** A prévia clara e tracejada seguindo o mouse (só com a ferramenta Área e nenhuma área posta). `snap`: Shift segurado. */
 export function AreaAimPreview({ grid, scale, caster, snap }: { grid: MapConfig; scale: number; caster: CombatantView | null; snap: boolean }) {
   const { at, angle } = useAreaAim(useShallow((state) => ({ at: state.at, angle: state.angle })));
-  const { areaKind, areaFeet } = useApp(useShallow((state) => ({ areaKind: state.areaKind, areaFeet: state.areaFeet })));
+  const { areaKind, areaFeet, areaSpell } = useApp(useShallow((state) => ({ areaKind: state.areaKind, areaFeet: state.areaFeet, areaSpell: state.areaSpell })));
   if (!at) return null;
   return (
     <AreaShape
       area={aimedArea(areaKind, areaFeet, at, angle, caster, grid, snap)}
       grid={grid}
       scale={scale}
+      spell={areaSpell}
       color="#d8b47a"
       preview
       opacity={PREVIEW_OPACITY}
