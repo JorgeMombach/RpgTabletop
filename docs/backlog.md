@@ -79,7 +79,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 ### B-103 — Sobras do QA dos andares (M) · ideia (o dono escolhe o que entra)
 - **Por quê:** o QA com o grupo dividido ([relatório](testes/qa/2026-12-29-andares.md)) fechou sem trava nem vazamento, e os 7 bugs já foram corrigidos. Sobraram caminhos longos ou pouco claros.
 - **Para escolher:**
-  - **Fazer um porão:** *Criar embaixo* no menu do andar, contorno do andar de cima para alinhar, e o mestre enxergar melhor num *Lugar fechado* enquanto desenha. É o maior dos achados.
+  - **Fazer um porão:** *Criar embaixo* no menu do andar, contorno do andar de cima para alinhar, e o mestre enxergar melhor num *Lugar fechado* enquanto desenha. É o maior dos achados. **Plano escrito (2026-12-29), espera o dono:** fase 6 em [design/andares.md](design/andares.md).
   - **Seguir a vez entre andares:** clicar em alguém de outro andar, na lista ou na iniciativa, leva ao andar dele; *Câmera segue a vez* diz que troca de andar.
   - **Avisos:** o jogador saber que o mestre o levou a outro andar; o *Olhem aqui* dizer quem não viu; apagar um andar avisar das escadas que levam a ele.
   - **Escada para quem joga:** clicar nela de longe diz que é preciso pisar.

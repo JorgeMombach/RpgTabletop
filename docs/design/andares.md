@@ -232,6 +232,35 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
   - *Levar o grupo para cá* continua sem puxar quem está em outro andar, mas avisa e oferece *Trazer* *(minha)*;
   - na lista do mestre, o invocado aparece no andar em que está sem quem o invocou.
 
+### Fase 6: porão sem rodeio (P) · proposta, espera o dono
+
+**Por quê:** no QA, fazer um porão custou uns 4 cliques, sem contorno para alinhar com a casa e com o mapa quase preto. Hoje *Andar* cria sempre acima, o contorno é sempre o do andar de baixo e o mais baixo não tem nenhum.
+
+**Como fica:** no térreo, *Abaixo* cria o *Porão*, já fechado, já à vista, com o nome aberto para escrever e as paredes do térreo apagadas por baixo do desenho. Um clique.
+
+**Escolhas (a primeira é a recomendada):**
+
+1. **Criar embaixo.** **A)** O botão *Andar* vira dois, *Acima* e *Abaixo*, sempre em relação ao andar à vista. B) *Andar* continua criando acima, e *Criar embaixo* entra nos três pontos.
+2. **De qual andar é o contorno.** **A)** Automático: o vizinho do lado da entrada do grupo. No porão, o térreo; no quarto de cima, o térreo; na própria entrada, o de baixo, como hoje. Sem vizinho desse lado, vale o outro. O botão continua só ligando e desligando, e a dica diz o nome do andar. B) O mestre escolhe num menu: o de baixo, o de cima ou nenhum.
+3. **Andar abaixo da entrada nasce *Lugar fechado*.** **A)** Sim, com a lua na lista mostrando; desliga nos três pontos. B) Não: o mestre marca.
+4. **Enxergar enquanto constrói.** **A)** Com uma ferramenta do *Construir* na mão, o mapa escuro clareia só na tela do mestre; ao guardar a ferramenta, volta a penumbra. Vale também para a noite e para cena fechada de um andar só. B) Fica como está (o brilho mínimo do mestre é o do luar).
+
+**Não muda:** o que o jogador e o telão recebem; duplicar continua pondo a cópia acima; o contorno continua um só por vez, para não pesar.
+
+**Tarefas:**
+
+1. **Criar e alinhar** (escolhas 1 a 3), com fotos.
+   - Servidor: `storey:add` ganha `below` e já marca o fechado, numa ação só. Antes de pôr alguém no começo da lista, a entrada atual recebe a marca: sem ela, a entrada é o primeiro da lista, e o porão novo viraria a entrada do grupo. O `storey:move` já faz isso.
+   - Contorno: `underneath` (`view.ts`) passa a escolher o vizinho e a mandar de qual andar é; continua só para o mestre.
+   - Tela: `StoreyPicker.tsx`, comando *Criar andar embaixo* no Ctrl+K, nome *Porão* (e *Porão 2*…) nos três idiomas.
+   - Testes que falham antes: criar embaixo não troca a entrada nem o que o jogador vê; vizinho certo com 2, 3 e 5 andares e com a entrada no meio; o contorno não chega ao jogador nem ao telão; limite de andares.
+2. **Claridade ao construir** (escolha 4) e fechamento.
+   - `BattleMap.tsx` e `sceneLight.ts`: um segundo brilho mínimo, só com `gm` e ferramenta do *Construir*. *Ver como jogador* continua no breu deles.
+   - Foto de antes e depois para o dono aprovar a força. Desempenho: `rpgBench.storeys()` e o zoom com a ferramenta na mão.
+   - Repetir o passo do porão no circuito `andares` do QA; roteiro, CHANGELOG, README.
+
+**Risco:** baixo na tarefa 1 (o arquivo de sessão não muda). Na 2, a claridade mexe na luz do mapa: se pesar ou não agradar, sai sozinha, sem afetar a 1.
+
 ### Versão
 
 **Decidido pelo dono (2026-12-29):** a 2.25 sai primeiro, sem os andares, porque a mudança é arriscada. Os andares são da 2.26, junto com o que a mesa vê (B-98, fase 4) e as correções do teste da 2.25.
