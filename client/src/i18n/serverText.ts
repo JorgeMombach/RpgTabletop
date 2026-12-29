@@ -41,6 +41,12 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Escolha pelo menos um alvo.": ["Choose at least one target.", "Elige al menos un objetivo."],
   "Cura só se aplica inteira.": ["Healing is only applied in full.", "La curación solo se aplica entera."],
   "Esse combatente não foi alvo dessa rolagem.": ["That combatant was not a target of this roll.", "Ese combatiente no fue objetivo de esta tirada."],
+  "Esse combatente ainda não recebeu essa rolagem.": ["That combatant has not received this roll yet.", "Ese combatiente todavía no recibió esta tirada."],
+  "Rolagem secreta: só o mestre desfaz.": ["Secret roll: only the GM can undo it.", "Tirada secreta: solo el máster la deshace."],
+  "A vida de {name} mudou depois: não dá para desfazer.": [
+    "{name}'s HP changed afterwards: it can't be undone.",
+    "La vida de {name} cambió después: no se puede deshacer.",
+  ],
   "{name} já recebeu essa rolagem.": ["{name} already received this roll.", "{name} ya recibió esta tirada."],
   "Esse item não cura: dê a ele um dado de cura e o efeito Cura.": [
     "That item does not heal: give it a healing roll and the Healing effect.",

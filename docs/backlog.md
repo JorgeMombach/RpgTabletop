@@ -111,13 +111,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - **Armadilha da fase 5:** a ficha em arquivo é o caminho mais fácil de esquecer: dizer que ela é *diferente* já entregaria o segredo, e substituir o apagaria. Campo secreto novo passa pelos três lugares acima.
   - **Regressão ao fechar (2026-12-28):** sessões da 2.24, da fase 3 e da fase 4 abrem com itens, moedas e baús iguais; em tela, *Armas dos abatidos*, tabela de loot, escudo comum, poção identificada com *Usar*, ficha baixada e importada. Falta o dono testar (roteiro da 2.25) e conferir a rolagem da lista no notebook.
 
-### B-98 — Sobras do QA da 2.24 (P) · em andamento (`feat/catalogos-sistema`; fases 1 e 2 de 4 feitas, [desenho](design/sobras-qa-2-24.md))
+### B-98 — Sobras do QA da 2.24 (P) · em andamento (`feat/catalogos-sistema`; fases 1 a 3 de 4 feitas, [desenho](design/sobras-qa-2-24.md))
 - **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).
 - **Decidido (dono, 2026-12-28):** entra tudo, em 4 fases. Iniciativa dos inimigos vira opção da mesa, começando como hoje; o nome da magia na área aparece para todos se for de jogador, e só para o mestre se for dele; o telão abre mais o quadro, com limite.
 - **Pronto quando:** cada escolhido está no app, com antes e depois.
 - **Testes:** conforme o que entrar.
 - **Onde mexer:** conforme o que entrar; iniciativa para o jogador em `server/src/view.ts` e `client/src/components/InitiativePanel.tsx`.
-- **Notas:** 2026-12-28: o dono pediu todos os pontos, em fases. Fases 1 e 2 só mexem na tela; a 3 (desfazer reabre a linha do log) e a 4 mudam o servidor. **Fases 1 e 2 feitas**, com o que apareceu no caminho no desenho. **Falta:** fases 3 e 4.
+- **Notas:** 2026-12-28: o dono pediu todos os pontos, em fases. Fases 1 e 2 só mexem na tela; a 3 (desfazer reabre a linha do log) e a 4 mudam o servidor. **Fases 1 a 3 feitas**, com o que apareceu no caminho no desenho. Fase 3 (2026-12-29): `lastHpChange` e `lastBatchHp` guardam o `logId`, `reopenRoll` em `server/src/actions/combatants.ts`, ação `roll:reopen`, testes em `server/test/roll-reopen.test.ts`. **Falta:** fase 4, depois da 2.25.
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

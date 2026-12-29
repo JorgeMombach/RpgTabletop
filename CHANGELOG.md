@@ -30,6 +30,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Zona com gatilho:** o aviso de quem entrou e o cartão de editar abrem do outro lado do mapa quando tapariam a própria zona, e *Ver no mapa* aparece escrito no aviso.
 - Ao montar a zona, *Todas as ocultas* e *As selecionadas* escolhem de uma vez as criaturas a revelar.
 - **Parar de mostrar** (mestre) está também na própria carta, no topo da tela e na busca Ctrl+K; fecha para todos e no telão. O × continua fechando só a sua.
+- **Voltar atrás no dano e na cura do log:** ao lado de *Aplicado*, *Metade* ou *Nada* há um botão de desfazer, para quem pode aplicar. Ele devolve a vida e a escolha. *Desfazer a vida*, no painel *Selecionado*, também reabre a linha do log, de um ou do grupo. Se a vida mudou depois, o app avisa e nada muda.
 - Poção de cura num baú aparece como **Cura**, e não como *Arma*, para o mestre e para quem está escolhendo o loot.
 
 ### Corrigido

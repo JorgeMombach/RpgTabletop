@@ -385,6 +385,7 @@ export const es: Partial<Messages> = {
   "log.applied": "Aplicado",
   "log.appliedHalf": "Mitad",
   "log.appliedNone": "Nada",
+  "log.reopen": "Deshacer en {name}",
   "log.full": "Entero {n}",
   "log.half": "Mitad {n}",
   "log.none": "Nada",

@@ -385,6 +385,7 @@ export const ptBR = {
   "log.applied": "Aplicado",
   "log.appliedHalf": "Metade",
   "log.appliedNone": "Nada",
+  "log.reopen": "Desfazer em {name}",
   "log.full": "Inteiro {n}",
   "log.half": "Metade {n}",
   "log.none": "Nada",

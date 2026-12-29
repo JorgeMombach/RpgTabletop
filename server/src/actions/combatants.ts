@@ -176,23 +176,67 @@ export type HpSnapshot = Pick<Combatant, (typeof HP_FIELDS)[number]>;
 const hpSnapshot = ({ hp, tempHp, hpMax, phase, phases, name, ac, deathSaves }: Combatant): HpSnapshot =>
   structuredClone({ hp, tempHp, hpMax, phase, phases, name, ac, deathSaves });
 
+/** Uma mudança de vida que dá para desfazer; `logId`: a rolagem do log que foi aplicada (B-98). */
+export interface HpChange {
+  before: HpSnapshot;
+  after: string;
+  logId?: string;
+}
+
+const rollTargetKey = (logId: string, targetId: string) => `${logId} ${targetId}`;
+
 /** Muda a vida guardando como estava, para o `hp:undo`. */
-function changeRemembered(store: Store, c: Combatant, change: () => void) {
+function changeRemembered(store: Store, c: Combatant, change: () => void, logId?: string) {
   const before = hpSnapshot(c);
   change();
   const after = JSON.stringify(hpSnapshot(c));
   noteHp(store, c, before.hp);
-  if (after !== JSON.stringify(before)) store.lastHpChange.set(c.id, { before, after });
+  const changed = after !== JSON.stringify(before);
+  if (changed) store.lastHpChange.set(c.id, { before, after, logId });
+  if (!logId) return;
+  if (changed) store.idleApplies.delete(rollTargetKey(logId, c.id));
+  else store.idleApplies.add(rollTargetKey(logId, c.id));
+}
+
+/** Soma uma rolagem do log na vida dos alvos (`roll:apply`); em vários, é um lote, que o `group:hpUndo` desfaz inteiro. */
+export function applyRollHp(store: Store, logId: string, targets: Combatant[], delta: number) {
+  if (targets.length > 1) changeHpTogether(store, targets, delta, logId);
+  else changeHp(store, targets[0], delta, logId);
+}
+
+/** A linha do log volta a esperar a escolha para este alvo (a linha pode já ter saído do log). */
+function reopenRoll(store: Store, logId: string, targetId: string) {
+  store.idleApplies.delete(rollTargetKey(logId, targetId));
+  // O lote dessa rolagem não vale mais para ele: a próxima escolha é outra.
+  if (store.lastBatchHp.get(targetId)?.logId === logId) store.lastBatchHp.delete(targetId);
+  const entry = store.game.log.find(({ id }) => id === logId);
+  if (!entry?.applied?.includes(targetId)) return;
+  entry.applied = entry.applied.filter((id) => id !== targetId);
+  if (entry.applied.length === 0) delete entry.applied;
+  delete entry.shares?.[targetId];
+  if (entry.shares && Object.keys(entry.shares).length === 0) delete entry.shares;
+}
+
+/** O `roll:reopen`: devolve a vida que a rolagem mudou neste alvo e reabre a linha. `untouched`: a escolha não mexia na vida (*Nada*). */
+export function undoRollHp(store: Store, logId: string, target: Combatant, untouched: boolean) {
+  if (!untouched && !store.idleApplies.has(rollTargetKey(logId, target.id))) {
+    const last = store.lastHpChange.get(target.id);
+    if (!last || last.logId !== logId || last.after !== JSON.stringify(hpSnapshot(target)))
+      fail("A vida de {name} mudou depois: não dá para desfazer.", { name: target.name });
+    restoreHp(store, target, last.before);
+    store.lastHpChange.delete(target.id);
+  }
+  reopenRoll(store, logId, target.id);
 }
 
 /** O `group:hp` (B-86): como o `changeHp` em cada um, marcando o lote para desfazer todos de uma vez. */
-export function changeHpTogether(store: Store, targets: Combatant[], delta: number) {
+export function changeHpTogether(store: Store, targets: Combatant[], delta: number, logId?: string) {
   const batch = randomUUID();
   for (const target of targets) {
     const before = hpSnapshot(target);
-    changeHp(store, target, delta);
+    changeHp(store, target, delta, logId);
     // Guarda também quem não mudou: o desfazer do lote não pode voltar uma mudança antiga dele.
-    store.lastBatchHp.set(target.id, { batch, before, after: JSON.stringify(hpSnapshot(target)) });
+    store.lastBatchHp.set(target.id, { batch, before, after: JSON.stringify(hpSnapshot(target)), logId });
   }
 }
 
@@ -209,11 +253,12 @@ export function undoHpTogether(store: Store, targets: Combatant[]) {
     const last = store.lastBatchHp.get(target.id) ?? fail("Não há mudança de vida para desfazer.");
     if (last.batch !== batch || last.after !== JSON.stringify(hpSnapshot(target)))
       fail("A vida de {name} mudou depois: não dá para desfazer o grupo.", { name: target.name });
-    return { target, before: last.before, changed: last.after !== JSON.stringify(last.before) };
+    return { target, logId: last.logId, before: last.before, changed: last.after !== JSON.stringify(last.before) };
   });
   if (!changes.some((change) => change.changed)) fail("Não há mudança de vida para desfazer.");
-  for (const { target, before, changed } of changes) {
+  for (const { target, logId, before, changed } of changes) {
     store.lastBatchHp.delete(target.id);
+    if (logId) reopenRoll(store, logId, target.id);
     if (!changed) continue;
     restoreHp(store, target, before);
     store.lastHpChange.delete(target.id);
@@ -252,8 +297,8 @@ export function canEdit(player: ServerPlayer, c: Combatant): boolean {
  * Soma à vida (negativo = dano), como o "-/+" da ficha: o dano tira primeiro da vida temporária, lembra o teste de
  * Concentração e passa a fase do chefe. Também usado pelo dano de efeito no chão (B-27).
  */
-export function changeHp(store: Store, c: Combatant, delta: number) {
-  changeRemembered(store, c, () => applyHpDelta(store, c, delta));
+export function changeHp(store: Store, c: Combatant, delta: number, logId?: string) {
+  changeRemembered(store, c, () => applyHpDelta(store, c, delta), logId);
 }
 
 function applyHpDelta(store: Store, c: Combatant, delta: number) {
@@ -780,13 +825,14 @@ export const combatantHandlers: HandlerMap = {
     changeRemembered(store, c, () => setHp(c, c.hpMax));
   },
 
-  // Desfaz a última mudança de vida (B-84), só se nada mexeu na vida depois dela.
+  // Desfaz a última mudança de vida (B-84), só se nada mexeu na vida depois dela; a do log reabre a linha (B-98).
   "hp:undo": (store, player, payload) => {
     const c = editable(store, player, payload?.id);
     const last = store.lastHpChange.get(c.id);
     if (!last || last.after !== JSON.stringify(hpSnapshot(c))) fail("Não há mudança de vida para desfazer.");
     restoreHp(store, c, last.before);
     store.lastHpChange.delete(c.id);
+    if (last.logId) reopenRoll(store, last.logId, c.id);
   },
 
   "hp:temp": (store, player, payload) => {

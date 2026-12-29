@@ -381,6 +381,7 @@ export const en: Partial<Messages> = {
   "log.applied": "Applied",
   "log.appliedHalf": "Half",
   "log.appliedNone": "None",
+  "log.reopen": "Undo for {name}",
   "log.full": "Full {n}",
   "log.half": "Half {n}",
   "log.none": "None",

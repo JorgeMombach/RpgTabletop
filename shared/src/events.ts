@@ -313,6 +313,8 @@ export interface ActionPayloads {
    * nada, este dois só em dano. Só quem edita todos os alvos, cada um uma vez; um inválido recusa a lista inteira.
    */
   "roll:apply": { logId: string; targetIds: string[]; share?: RollShare };
+  /** Desfaz um alvo do `roll:apply` (B-98): devolve a vida, se nada mexeu nela depois, e a escolha na linha. */
+  "roll:reopen": { logId: string; targetId: string };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */

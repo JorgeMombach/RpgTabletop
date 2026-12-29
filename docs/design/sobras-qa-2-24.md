@@ -58,6 +58,15 @@ Hoje, *Desfazer a vida* devolve os pontos, mas a linha do log continua dizendo *
 
 Testes: metade → desfazer → inteiro dá a vida certa; o mesmo no grupo; vida mexida no meio recusa e mantém o selo; *Nada* reabre; jogador não reabre alvo que não é dele; rolagem secreta, só o mestre; sessão da 2.24 abre igual.
 
+**Feita em 2026-12-29.** O que apareceu no caminho:
+
+- O selo usa uma ação nova, `roll:reopen`, um alvo por vez. A permissão é a de aplicar.
+- A recusa do selo tem texto próprio, *A vida de {nome} mudou depois: não dá para desfazer*, no modelo da do grupo. A do *Desfazer* do painel continua a de sempre.
+- Aplicar a vários de uma vez (*Todos os que faltam*) passou a contar como mudança em grupo: antes, *Desfazer a vida* do grupo recusava o que veio do log.
+- Dano em quem já estava com 0, ou cura em quem já estava cheio, não muda a vida: reabre sem devolver nada.
+- O que o servidor lembra não vai no arquivo de sessão, como o desfazer de hoje. Com o servidor reaberto, o selo de uma rolagem antiga recusa, menos o *Nada*.
+- O contrato do arquivo de sessão não mudou: a linha reaberta é igual à que nunca foi aplicada.
+
 ## Fase 4: o que a mesa vê (M)
 
 Depende das decisões 1 a 3, abaixo.

@@ -68,6 +68,7 @@ O dono perguntou: "como ficam os efeitos em uso de itens (poções, itens de cur
   - A linha do log ganha `applied?: string[]` (os alvos que já receberam a cura).
   - Ação nova `roll:apply` (`{ logId, targetId }`): só em linha de cura, só num alvo da linha, só por quem pode editar esse alvo (`canEdit`), uma vez por alvo. Soma o total da rolagem com `changeHp` (que trava no máximo, apaga os testes contra a morte e manda o `HpHit`).
   - **Vários alvos de uma vez (B-87, 2026-12-27):** o contrato passou a `roll:apply { logId, targetIds, share? }` (inteiro, metade ou nada; cura só inteira), tudo ou nada; o que não foi inteiro fica em `shares` na linha do log.
+  - **Desfazer (B-98, 2026-12-29):** `roll:reopen { logId, targetId }` devolve a vida e tira o alvo de `applied` e `shares`; `hp:undo` e `group:hpUndo` fazem o mesmo quando a última mudança veio do log.
   - Ação nova `item:use` (`{ id, itemId, targetIds? }`): quem pode editar o dono do item; o item precisa ter `damage` e elemento cura (o escolhido ou o palpite pelo nome) e quantidade maior que 0. Rola o `damage` como cura nos alvos (sem alvo: o próprio dono do item) e tira 1 da quantidade. Devolve o id da linha do log.
   - *Desfazer* do *Usar*: devolve 1 à quantidade *(chamada minha: o que é mais simples para o construtor decidir: `item:upsert` com a quantidade de volta, ou uma ação `item:qty` própria)*.
   - O palpite do elemento pelo nome precisa existir no servidor também, para `item:use` e para o tipo `heal`. Hoje ele mora no client *(chamada minha: mover a tabela de palavras para `shared/`)*.
