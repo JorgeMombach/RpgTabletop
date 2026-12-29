@@ -16,6 +16,7 @@ import {
   type RollKind,
   type RollMode,
   type RollResult,
+  type RollShare,
   naturalD20,
   type LogPart,
 } from "@rpg/shared";
@@ -25,7 +26,7 @@ import { noteNatural } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { fail, requireString, fillMessage, validArea, type ErrorParams } from "../validate";
 import { seenByPlayers } from "../view";
-import { changeHp, editable, requireGm } from "./combatants";
+import { applyRollHp, editable, requireGm, undoRollHp } from "./combatants";
 import type { HandlerMap } from "./types";
 
 /** Aviso à mesa quando o mestre muda as rolagens fora de combate, como nas outras regras. */
@@ -280,6 +281,12 @@ function markHitByDamage(store: Store, attackerId: string, targetIds: string[]) 
   }
 }
 
+/** Quanto uma parte da rolagem soma ou tira da vida. */
+function amountOf(rolled: number, share: RollShare): number {
+  const total = Math.max(0, rolled);
+  return share === "none" ? 0 : share === "half" ? Math.floor(total / 2) : total;
+}
+
 const rollHandlers: HandlerMap = {
   // B-30: acertou ou errou num ataque do log. Quem rolou ou o mestre; o app não compara com a CA (ADR-06).
   "roll:outcome": (store, player, payload) => {
@@ -314,14 +321,24 @@ const rollHandlers: HandlerMap = {
       if (entry.applied?.includes(targetId)) fail("{name} já recebeu essa rolagem.", { name: byId(store, targetId)?.name ?? "?" });
       return editable(store, player, targetId);
     });
-    const total = Math.max(0, entry.roll.total);
-    const amount = share === "none" ? 0 : share === "half" ? Math.floor(total / 2) : total;
+    const amount = amountOf(entry.roll.total, share);
+    // Sem nada para somar, a vida não é tocada: nem teste de Concentração, nem o que o `hp:undo` lembra.
+    if (amount > 0) applyRollHp(store, entry.id, targets, entry.kind === "damage" ? -amount : amount);
     for (const target of targets) {
-      // Sem nada para somar, a vida não é tocada: nem teste de Concentração, nem o que o `hp:undo` lembra.
-      if (amount > 0) changeHp(store, target, entry.kind === "damage" ? -amount : amount);
       (entry.applied ??= []).push(target.id);
       if (share !== "full") (entry.shares ??= {})[target.id] = share;
     }
+  },
+
+  // B-98: o desfazer do selo. Quem aplica é quem desfaz; é o único caminho de volta para o *Nada*, que não mexe na vida.
+  "roll:reopen": (store, player, payload) => {
+    const logId = requireString(payload?.logId, "Log");
+    const targetId = requireString(payload?.targetId, "Combatente");
+    const entry = store.game.log.find((e) => e.id === logId) ?? fail("Rolagem não encontrada.");
+    if (entry.secret && player.role !== "gm") fail("Rolagem secreta: só o mestre desfaz.");
+    if (!entry.roll || !entry.applied?.includes(targetId)) fail("Esse combatente ainda não recebeu essa rolagem.");
+    const untouched = amountOf(entry.roll.total, entry.shares?.[targetId] ?? "full") === 0;
+    undoRollHp(store, logId, editable(store, player, targetId), untouched);
   },
 
   // Rolagem no servidor: um resultado único para todos (ADR-07).

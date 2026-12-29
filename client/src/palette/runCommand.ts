@@ -25,19 +25,23 @@ import {
 import { flashPanel } from "../components/Panel";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
-import { openBestiaryAt } from "../components/BestiaryPanel";
+import { useCatalogs } from "../catalogs";
+import { openBestiaryAt, openMonsterCatalog } from "../components/BestiaryPanel";
+import { openItemCatalog } from "../components/ItemCatalogWindow";
+import { openSpellCatalog } from "../components/SpellCatalogWindow";
+import { toast } from "../notify";
 import { showMobileTab, useMobileTab } from "../components/mobileTab";
-import { openSceneGen } from "../components/sceneGenStore";
-import { openWorldGen, openWorldImport } from "../components/worldGenStore";
+import { openSceneGen, openSceneGenAt } from "../components/sceneGenStore";
+import { openWorldGen, openWorldGenAt, openWorldImport } from "../components/worldGenStore";
 import { openWorldMap } from "../components/worldMapStore";
 import { openJournal, openSessionRecap } from "../components/JournalWindow";
 import { openSettings } from "../components/Settings";
 import { useShortcutsHelp } from "../components/Shortcuts";
 import { allCombatants, currentGroup, isDown } from "../format";
-import { t, type MessageKey } from "../i18n";
+import { t, useLang, type MessageKey } from "../i18n";
 import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
-import { canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
+import { AREA_DEFAULT_FEET, canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
 import { goToLog } from "../logSight";
 import { sheetForms } from "../unsavedForms";
 import { leaveForms } from "../useUnsaved";
@@ -45,6 +49,7 @@ import { openBigScreen } from "../bigscreen/openBigScreen";
 import { CAN_POP_OUT } from "../logWindow";
 import { COMMANDS, commandById, type CommandDef, type CommandGroup, type CommandId, type KeyPart } from "./commandList";
 import { gameNames, type NameTarget } from "./gameNames";
+import type { OptionTarget, ToolChoice } from "./toolOptions";
 import { useMapBridge } from "./mapBridge";
 import { shouldHideGroup } from "../map/groupActions";
 import { pickFloor } from "../map/floor/FloorOptions";
@@ -52,6 +57,7 @@ import { showProp } from "../map/PropPicker";
 import { placeMarker } from "../map/SceneMarkers";
 import { drawZone } from "../map/zones/zoneTool";
 import { toCellUnits } from "../map/geometry";
+import type { MapTool } from "../map/mapTool";
 import { pickTerrain } from "../map/terrain/TerrainOptions";
 import { openSkyClock } from "../map/SkyClock";
 import { openTourList, trailsFor } from "../tour/runTrail";
@@ -213,6 +219,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "general.worldMap": { when: ({ gm, state }) => gm || state.worlds.length > 0, run: () => openWorldMap() },
   "general.bigScreen": { when: () => CAN_POP_OUT, run: () => openBigScreen() },
   "general.pause": { run: ({ state }) => void act("pause:set", { paused: !state.pause }), on: ({ state }) => !!state.pause },
+  "general.stopShowing": { when: () => !!useApp.getState().handout, run: () => void act("handout:close", {}) },
   "general.save": {
     run: () => void saveAndTell(),
   },
@@ -312,8 +319,61 @@ export function availableCommands(ctx: CommandContext): PaletteItem[] {
 /** No celular, a aba Mapa acabou de aparecer: espera o mapa medir a tela antes de levar a câmera. */
 const MOBILE_MAP_DELAY = 150;
 
+/** Pega a ferramenta com a opção marcada (B-101). Dos pincéis, só o campo da opção muda. */
+function chooseInTool(tool: MapTool, choice: ToolChoice) {
+  showMobileTab("map");
+  setTool(tool);
+  const { shipBrush, houseBrush, bridgeBrush, stairBrush, reliefBrush, terrainBrush, floorBrush, ...plain } = choice;
+  useApp.setState((app) => ({
+    ...plain,
+    // como no seletor da ferramenta, a forma começa no tamanho de costume dela
+    ...(plain.areaKind && { areaFeet: AREA_DEFAULT_FEET[plain.areaKind] }),
+    shipBrush: { ...app.shipBrush, ...shipBrush },
+    houseBrush: { ...app.houseBrush, ...houseBrush },
+    bridgeBrush: { ...app.bridgeBrush, ...bridgeBrush },
+    stairBrush: { ...app.stairBrush, ...stairBrush },
+    reliefBrush: { ...app.reliefBrush, ...reliefBrush },
+    // correnteza e borrachas só vão com o pincel, como em `pickTerrain`
+    terrainBrush: { ...app.terrainBrush, ...terrainBrush, ...(terrainBrush && { shape: "brush" as const }) },
+    floorBrush: { ...app.floorBrush, ...floorBrush },
+  }));
+}
+
+/** Os catálogos de itens e de magias abrem para uma ficha: a do aliado escolhido ou, sem ele, a primeira que a pessoa pode mudar. */
+function openForSheet(ctx: CommandContext, open: (allyId: string, entryId: string | null) => void, entryId: string | null = null) {
+  const { state, gm, selected } = ctx;
+  const chosen = selected?.type === "ally" && editsSelected(ctx) ? selected : undefined;
+  const ally = chosen ?? state.allies.find((candidate) => gm || candidate.ownerId === state.self.id);
+  if (ally) open(ally.id, entryId);
+  else toast({ kind: "info", text: t("palette.needAlly") });
+}
+
+function goToOption(target: OptionTarget, ctx: CommandContext) {
+  switch (target.kind) {
+    case "tool":
+      return chooseInTool(target.tool, target.choice);
+    case "command":
+      return RUNNERS[target.id]?.run(ctx);
+    case "settings":
+      return openSettings(target.tab);
+    case "sceneKind":
+      return openSceneGenAt(target.id);
+    case "world":
+      return openWorldGenAt(target.wanted);
+    case "conditions":
+      if (editsSelected(ctx)) return map()?.openTokenMenu("conditions");
+      return void toast({ kind: "info", text: t("palette.pickCombatant") });
+    case "monsterCatalog":
+      return openMonsterCatalog();
+    case "itemCatalog":
+      return openForSheet(ctx, openItemCatalog);
+    case "spellCatalog":
+      return openForSheet(ctx, openSpellCatalog);
+  }
+}
+
 /** Escolher um nome do jogo (B-72): pega a ferramenta com ele, leva a câmera ou abre onde ele está. */
-function goToName(target: NameTarget) {
+function goToName(target: NameTarget, ctx: CommandContext) {
   switch (target.kind) {
     case "prop":
       setTool("props");
@@ -337,13 +397,21 @@ function goToName(target: NameTarget) {
     case "sheet":
       showMobileTab("sheet");
       return void goToSheet(target.id, target.tab);
+    case "option":
+      return goToOption(target.option, ctx);
+    case "catalogMonster":
+      return openMonsterCatalog(target.id);
+    case "catalogItem":
+      return openForSheet(ctx, openItemCatalog, target.id);
+    case "catalogSpell":
+      return openForSheet(ctx, openSpellCatalog, target.id);
   }
 }
 
 /**
  * Coisas do jogo que a busca acha pelo nome (B-32, B-72): combatentes que a pessoa vê (escolhe e leva a câmera),
  * efeitos da cena, itens e magias das fichas que ela recebe e o diário; para o mestre, também o bestiário, objetos,
- * terrenos e pisos, cenas para abrir, tabelas para rolar, efeitos sonoros, ambientes e climas. Só aparecem com algo digitado.
+ * terrenos e pisos, as opções das ferramentas e os catálogos (B-101), cenas para abrir, tabelas para rolar, efeitos sonoros, ambientes e climas. Só aparecem com algo digitado.
  */
 export function gameItems(ctx: CommandContext): PaletteItem[] {
   const { state, gm } = ctx;
@@ -356,7 +424,9 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
       if (combatant.pos) map()?.glideTo(combatant.id);
     },
   }));
-  for (const { target, ...name } of gameNames(state, ctx.journal, { t, effect: effectLabel })) items.push({ ...name, run: () => goToName(target) });
+  const { monsters, items: catalogItems, spells } = useCatalogs.getState();
+  const names = gameNames(state, ctx.journal, { t, effect: effectLabel }, { lang: useLang.getState().lang, monsters, items: catalogItems, spells });
+  for (const { target, ...name } of names) items.push({ ...name, run: () => goToName(target, ctx) });
   if (!gm) return items;
   if (!state.battle.combat.active) {
     for (const scene of state.scenes ?? []) {

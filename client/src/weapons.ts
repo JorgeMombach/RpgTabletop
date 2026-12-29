@@ -11,7 +11,7 @@ export function attacksOf(c: Pick<Combatant, "attacks" | "inventory">): SheetAtt
   return [...(c.attacks ?? []), ...wielded];
 }
 
-/** Item regravado com outra quantidade (+ e − da ficha): reenvia todos os campos, senão a edição apaga o que faltar (o efeito, B-30). */
+/** Item regravado com outra quantidade (+ e − da ficha): reenvia todos os campos, senão a edição apaga o que faltar (o efeito, B-30). CA, peso e preço ficam sozinhos (B-100). */
 export const itemWithQty = (c: Pick<Combatant, "id">, item: InventoryItem, qty: number): ActionPayloads["item:upsert"] => ({
   id: c.id,
   itemId: item.id,

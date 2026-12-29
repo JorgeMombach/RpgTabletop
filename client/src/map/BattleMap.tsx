@@ -74,6 +74,7 @@ import { act } from "../actions";
 import { useT } from "../i18n";
 import { socket } from "../socket";
 import { addGroup, AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, toggleGroup, useApp, type MapTool, type TerrainBrushKind } from "../store";
+import { presetLabel } from "../labels";
 import { isGroupModifier, tokensInRect, type LassoRect } from "./groupSelection";
 import { IS_MAC, startLasso } from "./lasso";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
@@ -146,7 +147,8 @@ const NO_DRAG: Dragging = { id: null, dx: 0, dy: 0, followers: NO_FOLLOWERS };
 import { useSmallScreen } from "../layout";
 import { useAutoCamera } from "../bigscreen/useAutoCamera";
 import { cellAt, cellCenter, placeFor, sameCell, shapeCenterAt, toCellUnits, toWorld, type Point } from "./geometry";
-import { AREA_LABEL, AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
+import { AREA_KINDS, AREA_LABEL, type DrawMode } from "../optionLabels";
+import { AREA_MEASURE, AreaShape, areaOrigin } from "./AreaShape";
 import { AREA_TURN, aimCaster, aimedArea, AreaAimPreview, useAimOrigin, useAreaAim } from "./areaAim";
 import { nextPropSeed, usePlaceAim } from "./placeAim";
 import { KitCard } from "./kits/KitCard";
@@ -162,7 +164,7 @@ import { bringPanel } from "../components/Panel";
 import { chooseGridOnly, useSetupFlags } from "../components/setupFlags";
 import { AimBar } from "../components/AimButton";
 import { toggleAimEffect, toggleAimTarget } from "../aim";
-import { DrawingShape, DrawOptions, ERASER_CELLS, type DrawMode } from "./DrawingShape";
+import { DrawingShape, DrawOptions, ERASER_CELLS } from "./DrawingShape";
 import { wallPointAt, wallSpan, WallPreview, WallShape } from "./WallShape";
 import { WallChains } from "./WallChains";
 import { paintColorOf } from "./PaintOptions";
@@ -424,6 +426,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setViewState] = useState<View>(INITIAL_VIEW);
   const [mapLeft, setMapLeft] = useState(0);
+  /** Quantas vezes o mapa se enquadrou: ao abrir a cena, os cartões da zona escolhem o lado só depois disso (B-98). */
+  const [fits, setFits] = useState(0);
   // Zoom no gesto (docs/design/desempenho.md): cada passo da rodinha mexe só no palco do Konva (sem redesenhar o
   // mapa no React); a visão vai para o React quando a rodinha para. Qualquer outra mudança de visão aplica antes o
   // zoom pendente (nada pula). Toda mudança parte da visão mais nova, mesmo a que o React ainda não desenhou (B-56).
@@ -826,6 +830,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const fitFrame = grid.frame && (grid.grid ?? "square") === "square" ? grid.frame : null;
   const fit = useCallback(() => {
     if (!size.width) return;
+    setFits((count) => count + 1);
     if (photoArea) {
       const scale = size.width / (photoArea.cols * grid.cellPx);
       setView({ scale, x: -(grid.offsetX + photoArea.col * grid.cellPx) * scale, y: -(grid.offsetY + photoArea.row * grid.cellPx) * scale });
@@ -3519,8 +3524,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           </MGroup>
         </Paper>
       )}
-      {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} />}
-      {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} />}
+      {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} fits={fits} viewNow={() => views.latest()} />}
+      {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} fits={fits} viewNow={() => views.latest()} />}
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
       {compact && !readOnly && <AimBar />}
@@ -4056,12 +4061,10 @@ const MapToolbar = memo(function MapToolbar({
   );
 });
 
-const AREA_KINDS: AreaKind[] = ["cone", "sphere", "cylinder", "line", "cube"];
-
 /** Forma e tamanho da área (ferramenta Área). */
 function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boolean; onFix: () => void }) {
   const t = useT();
-  const { areaKind, areaFeet } = useApp(useShallow((s) => ({ areaKind: s.areaKind, areaFeet: s.areaFeet })));
+  const { areaKind, areaFeet, areaPreset } = useApp(useShallow((s) => ({ areaKind: s.areaKind, areaFeet: s.areaFeet, areaPreset: s.areaPreset })));
   const caster = useAimOrigin(areaKind);
   return (
     <Paper className="map-options" p="xs" shadow="md" radius="md">
@@ -4106,7 +4109,7 @@ function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boole
             onClick={() => !locked && onFix()}
             style={{ flex: "none" }}
           >
-            {t("area.fix")}
+            {areaPreset ? t("area.fixAs", { effect: presetLabel(areaPreset) }) : t("area.fix")}
           </Button>
         </Tooltip>
       </MGroup>

@@ -185,6 +185,36 @@ describe("ataque, item e rolagem salva editados ao mesmo tempo", () => {
     ]);
   });
 
+  it("item: um muda a CA e o outro o preço, ficam os dois; o mesmo preço para valores diferentes pergunta (B-100)", async () => {
+    const { gm, ana, id } = await tableWithThorin();
+    const [itemId] = idsOf(await act(ana, "item:addFromCatalog", { id, entryId: "srd:shield", lang: "pt-BR", qty: 1 }));
+    const shieldNow = () => itemFieldsOf(snapshot().inventory![0]);
+    const opened = shieldNow();
+    assert.deepEqual([opened.ac, opened.weight, opened.price], ["+2", 6, { amount: 10, coin: "gp" }]);
+    idsOf(await act(gm, "item:upsert", { id, itemId, ...opened, price: { amount: 25, coin: "gp" } }));
+
+    const merged = await settleEdit({ opened, draft: { ...opened, ac: "+3" }, latest: shieldNow, ask: neverAsk });
+    assert.ok(merged);
+    idsOf(await act(ana, "item:upsert", { id, itemId, ...merged }));
+    const [shield] = snapshot().inventory!;
+    assert.deepEqual([shield.ac, shield.weight, shield.price, shield.source], ["+3", 6, { amount: 25, coin: "gp" }, "srd:shield"]);
+
+    assert.deepEqual(mergeEdit(opened, { ...opened, price: { amount: 5, coin: "sp" } }, shieldNow()).conflicts, ["price"]);
+  });
+
+  it("item da 2.24, sem CA, peso nem preço: salvar sem mexer não os cria, e apagar tira (B-100)", async () => {
+    const { ana, id } = await tableWithThorin();
+    const [itemId] = idsOf(await act(ana, "item:upsert", { id, name: "Corda", qty: 1 }));
+    const opened = itemFieldsOf(snapshot().inventory![0]);
+    assert.deepEqual([opened.ac, opened.weight, opened.price], ["", null, null]);
+    idsOf(await act(ana, "item:upsert", { id, itemId, ...opened }));
+    assert.deepEqual(snapshot().inventory, [{ id: itemId, name: "Corda", qty: 1 }]);
+    idsOf(await act(ana, "item:upsert", { id, itemId, ...opened, ac: "12", weight: 1.5, price: { amount: 3, coin: "cp" } }));
+    assert.deepEqual(snapshot().inventory, [{ id: itemId, name: "Corda", qty: 1, ac: "12", weight: 1.5, price: { amount: 3, coin: "cp" } }]);
+    idsOf(await act(ana, "item:upsert", { id, itemId, ...opened }));
+    assert.deepEqual(snapshot().inventory, [{ id: itemId, name: "Corda", qty: 1 }]);
+  });
+
   it("item: os dois mudaram a quantidade, então pergunta", async () => {
     const opened = itemFieldsOf({ id: "a", name: "Flecha", qty: 20 });
     const asked: string[][] = [];

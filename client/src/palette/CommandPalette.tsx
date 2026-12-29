@@ -2,6 +2,7 @@ import { ActionIcon, Badge, Group, Modal, ScrollArea, Stack, Text, TextInput, To
 import { IconSearch } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { create } from "zustand";
+import { loadCatalogs, useCatalogs } from "../catalogs";
 import { useT } from "../i18n";
 import { useApp, useVolume } from "../store";
 import { KeyCaps } from "./KeyCaps";
@@ -74,19 +75,28 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const journal = useApp((s) => s.journal);
   const muted = useVolume((s) => s.muted);
   const query = usePalette((palette) => palette.query);
+  const { monsters, items, spells, failed } = useCatalogs();
+  const gm = state?.self.role === "gm";
+  useEffect(() => void loadCatalogs(gm), [gm]);
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const results = useMemo(() => {
-    if (!state) return [];
+  // Montar a lista (com os catálogos, mais de mil nomes) não depende do que se digita: cada tecla só procura nela.
+  const found = useMemo(() => {
+    if (!state) return null;
     const ctx = commandContext(state);
-    const commands = availableCommands(ctx);
-    if (!query.trim()) return commands;
-    // Os nomes do jogo (combatentes, objetos, itens, sons…) só entram com algo digitado: sem isso a lista ficaria enorme.
-    return rankResults(query, commands, gameItems(ctx), (item) => t(item.group));
-    // `prefs`, `muted` e `journal` entram só para refazer a lista quando um liga/desliga ou o diário muda.
+    return { commands: availableCommands(ctx), names: gameItems(ctx) };
+    // `prefs`, `muted`, `journal` e os catálogos entram só para refazer a lista quando um deles muda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, query, t, prefs, muted, journal]);
+  }, [state, t, prefs, muted, journal, monsters, items, spells]);
+  const results = useMemo(() => {
+    if (!found) return [];
+    // Os nomes do jogo (combatentes, objetos, itens, sons…) só entram com algo digitado: sem isso a lista ficaria enorme.
+    return query.trim() ? rankResults(query, found.commands, found.names, (item) => t(item.group)) : found.commands;
+  }, [found, query, t]);
+  // Só com os catálogos na lista dá para dizer que a coisa não existe.
+  const complete = !!spells && !!items && (!gm || !!monsters);
+  const emptyWhy = complete ? (gm ? "palette.emptyWhy" : "palette.emptyWhyPlayer") : failed ? "palette.catalogsFailed" : "palette.catalogsLoading";
 
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
@@ -129,9 +139,12 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       />
       <ScrollArea.Autosize mah="50vh" type="auto" scrollbars="y" viewportRef={listRef}>
         {results.length === 0 ? (
-          <Text size="sm" c="dimmed" ta="center" py="md">
-            {t("palette.empty", { query: query.trim() })}
-          </Text>
+          <Stack gap={4} py="md" ta="center">
+            <Text size="sm">{t("palette.empty", { query: query.trim() })}</Text>
+            <Text size="xs" c="dimmed">
+              {t(emptyWhy)}
+            </Text>
+          </Stack>
         ) : (
           <Stack gap={2} id="palette-list" role="listbox" aria-label={t("palette.title")}>
             {results.map((command, index) => (

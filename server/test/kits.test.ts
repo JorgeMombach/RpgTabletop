@@ -77,6 +77,16 @@ describe("guardar um conjunto", () => {
     assert.deepEqual(scene(), before);
   });
 
+  it("o baú leva o loot inteiro: CA, peso, preço e origem (B-100)", async () => {
+    const { gm, chest } = await camp();
+    const shield = { kind: "item", name: "Escudo", qty: 1, source: "srd:shield", ac: "+2", weight: 6, price: { amount: 10, coin: "gp" } } as const;
+    await ok(gm, "chest:update", { id: chest, name: "Arsenal", style: "wood", locked: false, hidden: false, loot: [shield] });
+    const id = await ok(gm, "kit:save", { name: "Com baú", area: AREA });
+    await ok(gm, "kit:place", { id, at: { col: 25, row: 15 } });
+    const [{ id: _id, ...placed }] = battle().chests[1].loot;
+    assert.deepEqual(placed, shield);
+  });
+
   it("o que foi desmarcado fica de fora, e o que depende dele também", async () => {
     const { gm, goblin, wall } = await camp();
     const kit = pieces(await ok(gm, "kit:save", { name: "Sem parede", area: AREA, without: [goblin, wall] }));

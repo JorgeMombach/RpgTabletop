@@ -39,6 +39,7 @@ import type {
   SoundSource,
   WeatherId,
   ChestStyle,
+  ItemPrice,
   LootInput,
   WallStyle,
   PropKind,
@@ -53,7 +54,7 @@ import type { Ship } from "./ship";
 import type { Stair } from "./stair";
 import type { FogRect } from "./fog";
 import type { SheetCheckItem, SheetImportChoice, SheetKind } from "./sheetFile";
-import type { CatalogCollection, CatalogDetails, CatalogLang, SpellDetails, SpellEntry } from "./catalog";
+import type { CatalogCollection, CatalogDetails, CatalogLang, ItemDetails, ItemEntry, SpellDetails, SpellEntry } from "./catalog";
 import type { SceneGenOptions } from "./sceneGen/options";
 import type { WorldGround, WorldPicture, WorldPut, WorldStyle } from "./world";
 import type { WorldGenOptions } from "./worldGen/options";
@@ -312,6 +313,8 @@ export interface ActionPayloads {
    * nada, este dois só em dano. Só quem edita todos os alvos, cada um uma vez; um inválido recusa a lista inteira.
    */
   "roll:apply": { logId: string; targetIds: string[]; share?: RollShare };
+  /** Desfaz um alvo do `roll:apply` (B-98): devolve a vida, se nada mexeu nela depois, e a escolha na linha. */
+  "roll:reopen": { logId: string; targetId: string };
   /** Mestre: pede uma rolagem fora da vez; `playerIds` vazio = todos os jogadores. */
   "roll:request": { label: string; playerIds: string[] };
   /** Mensagem no log; `to`: sussurro (jogador → "gm"; mestre → id do jogador). */
@@ -430,10 +433,21 @@ export interface ActionPayloads {
     bonus?: number | null;
     damage?: string;
     element?: AttackElement | null;
+    /** CA, peso e preço (B-100): ausente fica como está; `null` (ou CA vazia) tira. */
+    ac?: string | null;
+    weight?: number | null;
+    price?: ItemPrice | null;
   };
+  /**
+   * Cópia de um item do catálogo (B-100). `damage`: ausente = o do catálogo; vazio = sem dano. Repetir soma na
+   * quantidade, se a cópia da ficha não foi editada.
+   */
+  "item:addFromCatalog": { id: string; entryId: string; lang: CatalogLang; qty: number; bonus?: number | null; damage?: string };
   /** Empunhar ou guardar uma arma do inventário: empunhada, entra nos ataques. */
   "item:wield": { id: string; itemId: string; wielded: boolean };
   "item:remove": { id: string; itemId: string };
+  /** Mestre: o item não identificado passa a ser o que é de verdade, para o dono também. Não tem volta. */
+  "item:identify": { id: string; itemId: string };
   /** B-67: usar item de cura (dano + efeito cura): rola a cura nos alvos (sem alvo, no dono) e tira 1 da quantidade. */
   "item:use": { id: string; itemId: string; targetIds?: string[]; fx?: AttackFx };
   /** Moedas: substitui as quantidades (vazio = 0). */
@@ -804,6 +818,10 @@ export type ClientToServerEvents = ActionEvents & {
   "catalog:details": (id: string, ack: (res: { ok: true; details: CatalogDetails | null } | ActionFailure) => void) => void;
   /** Quem está na mesa: a lista de magias do catálogo (B-90). Aberta a todos: é o SRD, sem segredo. */
   "catalog:spells": (ack: (res: { ok: true; spells: SpellEntry[] } | ActionFailure) => void) => void;
+  /** Quem está na mesa: a lista de itens do catálogo (B-100), aberta a todos como a de magias. */
+  "catalog:items": (ack: (res: { ok: true; items: ItemEntry[] } | ActionFailure) => void) => void;
+  /** O texto de um item do catálogo (vazio = só os números); `null` = não existe. */
+  "catalog:item": (id: string, ack: (res: { ok: true; details: ItemDetails | null } | ActionFailure) => void) => void;
   /** O texto de uma magia do catálogo; `null` = não existe. */
   "catalog:spell": (id: string, ack: (res: { ok: true; details: SpellDetails | null } | ActionFailure) => void) => void;
   /** A terra de um mundo, para a janela *Mapa do mundo*: o jogador só recebe a do mundo que o mestre mostra. */
@@ -902,6 +920,9 @@ export const LIMITS = {
   savedRolls: 30,
   items: 100,
   itemQty: 9999,
+  /** Letras da CA de um item ("14 + DES (máx. 2)") e peso de uma unidade, em lb. */
+  itemAc: 40,
+  itemWeight: 99_999,
   coins: 9_999_999,
   dexMod: { min: -10, max: 20 },
   /** Classe de armadura e valor de atributo: sem teto de regra, só um limite de sanidade. */

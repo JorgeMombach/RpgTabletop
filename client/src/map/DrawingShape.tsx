@@ -1,13 +1,14 @@
 import { Button, Checkbox, ColorSwatch, Group, Paper, SegmentedControl, Text, Tooltip } from "@mantine/core";
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
 import { Arrow, Circle, Line } from "react-konva";
-import type { Drawing, DrawingKind } from "@rpg/shared";
+import type { Drawing } from "@rpg/shared";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
-import { useT, type MessageKey } from "../i18n";
+import { useT } from "../i18n";
 import { useApp } from "../store";
 import { forgetSteps, undo, useMapUndo } from "./mapHistory";
 import { useShallow } from "zustand/react/shallow";
+import { DRAW_MODE_LABEL, DRAW_MODES, PLAYER_DRAW_MODES, type DrawMode } from "../optionLabels";
 
 /** Cores do guia visual: bronze, sangue, azul dos aliados, cobre e pergaminho. */
 export const DRAW_COLORS = ["#d8b47a", "#c94a52", "#5ba3e6", "#4fae8c", "#f1e6d0"];
@@ -15,16 +16,6 @@ export const DRAW_COLORS = ["#d8b47a", "#c94a52", "#5ba3e6", "#4fae8c", "#f1e6d0
 const WIDTHS = { thin: 3, medium: 6, thick: 12 } as const;
 /** Com a borracha, o mesmo controle escolhe o tamanho dela: raio em casas do grid para cada espessura. */
 export const ERASER_CELLS: Record<number, number> = { 3: 0.12, 6: 0.25, 12: 0.5 };
-
-/** Ferramenta de desenho: um dos formatos ou a borracha (arrastar apaga por onde passa). */
-export type DrawMode = DrawingKind | "erase";
-
-const MODE_LABEL: Record<DrawMode, MessageKey> = {
-  free: "draw.free",
-  arrow: "draw.arrow",
-  circle: "draw.circle",
-  erase: "draw.erase",
-};
 
 /** Um desenho do mestre ou seta de jogador. Oculto (só o mestre vê): tracejado e mais apagado. */
 export function DrawingShape({ d }: { d: Pick<Drawing, "kind" | "points" | "color" | "width" | "hidden"> }) {
@@ -52,7 +43,7 @@ export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm:
   const { drawMode, drawColor, drawWidth, drawHidden } = useApp(
     useShallow((s) => ({ drawMode: s.drawMode, drawColor: s.drawColor, drawWidth: s.drawWidth, drawHidden: s.drawHidden })),
   );
-  const modes: DrawMode[] = gm ? (Object.keys(MODE_LABEL) as DrawMode[]) : ["arrow", "erase"];
+  const modes = gm ? DRAW_MODES : PLAYER_DRAW_MODES;
   const mode = modes.includes(drawMode) ? drawMode : "arrow";
   const mine = gm ? drawings : drawings.filter((d) => d.authorId === selfId);
   const erasing = mode === "erase";
@@ -69,7 +60,7 @@ export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm:
       <Group gap="xs" wrap="wrap" align="center">
         <SegmentedControl
           size="xs"
-          data={modes.map((m) => ({ value: m, label: t(MODE_LABEL[m]) }))}
+          data={modes.map((m) => ({ value: m, label: t(DRAW_MODE_LABEL[m]) }))}
           value={mode}
           onChange={(v) => useApp.setState({ drawMode: v as DrawMode })}
           aria-label={t("draw.mode")}

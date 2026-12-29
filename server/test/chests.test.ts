@@ -32,6 +32,19 @@ const LOOT: LootInput[] = [
   { kind: "weapon", name: "Machado de batalha", qty: 1, bonus: 5, damage: "1d8+3" },
 ];
 
+/** Como o editor de baú manda o que veio do catálogo (B-100). */
+const SWORD: LootInput = {
+  kind: "weapon",
+  name: "Espada Longa",
+  qty: 1,
+  damage: "1d8",
+  element: "corte",
+  source: "srd:longsword",
+  weight: 3,
+  price: { amount: 15, coin: "gp" },
+};
+const SHIELD: LootInput = { kind: "item", name: "Escudo", qty: 2, source: "srd:shield", ac: "+2", weight: 6, price: { amount: 10, coin: "gp" } };
+
 describe("baús no mapa", () => {
   it("o mestre põe, edita, move e apaga; o jogador não mexe", async () => {
     const { g, ana } = await setup();
@@ -132,6 +145,41 @@ describe("baús no mapa", () => {
     errorOf(await act(g, "chest:set", { id: bau, hidden: "não", locked: true } as never));
     assert.equal(game().battle.chests[0].locked, undefined);
     assert.equal(game().battle.chests[0].hidden, true);
+  });
+
+  it("guarda efeito, origem, CA, peso e preço; valor ruim recusa sem mudar o baú (B-100)", async () => {
+    const { g } = await setup();
+    const [bau] = idsOf(await act(g, "chest:add", { col: 0, row: 0, style: "wood" }));
+    // Entrada malformada de propósito em alguns casos, por isso `unknown`.
+    const upd = (loot: unknown) => act(g, "chest:update", { id: bau, name: "Baú", style: "wood", locked: false, hidden: false, loot: loot as LootInput[] });
+    const saved = () => game().battle.chests[0].loot.map(({ id: _id, ...entry }) => entry);
+    assert.ok((await upd([SWORD, SHIELD, LOOT[1]])).ok);
+    assert.deepEqual(saved(), [SWORD, SHIELD, LOOT[1]]);
+
+    assert.match(errorOf(await upd([{ ...SHIELD, weight: -1 }])), /Peso inválido/);
+    assert.match(errorOf(await upd([{ ...SHIELD, price: { amount: 1, coin: "xx" } }])), /Preço inválido/);
+    assert.match(errorOf(await upd([{ ...SWORD, element: "gelatina" }])), /Efeito do ataque inválido/);
+    assert.deepEqual(saved(), [SWORD, SHIELD, LOOT[1]], "nada mudou");
+  });
+
+  it("jogador só recebe os campos do catálogo com o baú aberto; o arquivo de sessão guarda tudo (B-100)", async () => {
+    const { g, ana } = await setup();
+    const [bau] = idsOf(await act(g, "chest:add", { col: 1, row: 1, style: "wood" }));
+    const closed = stateWhere(ana, (st) => st.battle.chests[0]?.name === "Arsenal");
+    await act(g, "chest:update", { id: bau, name: "Arsenal", style: "wood", locked: false, hidden: false, loot: [SWORD, SHIELD, LOOT[1]] });
+    assert.deepEqual((await closed).battle.chests[0].loot, []);
+    const opened = stateWhere(ana, (st) => st.battle.chests[0]?.opened === true);
+    assert.ok((await act(g, "chest:open", { id: bau })).ok);
+    assert.deepEqual((await opened).battle.chests[0].loot, game().battle.chests[0].loot);
+
+    const before = structuredClone(game().battle.chests);
+    assert.deepEqual(
+      before[0].loot.map(({ id: _id, ...entry }) => entry),
+      [SWORD, SHIELD, LOOT[1]],
+    );
+    const gm = [...ctx.server.store.players.values()].find((p) => p.role === "gm")!;
+    importSession(ctx.server.store, gm, JSON.parse(JSON.stringify(exportSession(ctx.server.store))));
+    assert.deepEqual(game().battle.chests, before, "o item antigo volta sem os campos novos");
   });
 
   it("vai no arquivo de sessão, fica na cena e Limpar campo apaga", async () => {

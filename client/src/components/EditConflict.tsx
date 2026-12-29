@@ -3,7 +3,8 @@ import { modals } from "@mantine/modals";
 import type { AttackElement, BossPhase, Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
 import type { AskConflicts, AttackFields, ItemFields, JournalFields, ResourceFields, RollFields, SheetFields, SpellFields } from "../editMerge";
-import { t, useT, type MessageKey } from "../i18n";
+import { t, useLang, useT, type MessageKey } from "../i18n";
+import { priceText, weightText } from "../itemFacts";
 import { useApp } from "../store";
 
 /** Um campo em conflito, já pronto para a tela. */
@@ -193,8 +194,17 @@ export const askItemConflicts = askWith<ItemFields>(
     bonus: "sheet.items.bonus",
     damage: "editConflict.itemDice",
     element: "element.field",
+    ac: "form.ac",
+    weight: "items.weight",
+    price: "items.price",
   },
-  (fields, field) => (field === "element" ? elementName(fields.element) : textOr(fields[field])),
+  (fields, field) => {
+    const { lang } = useLang.getState();
+    if (field === "element") return elementName(fields.element);
+    if (field === "price") return textOr(fields.price && priceText(fields.price, lang, t));
+    if (field === "weight") return textOr(fields.weight === null ? null : weightText(fields.weight, lang));
+    return textOr(fields[field]);
+  },
 );
 
 /** Conflitos do formulário de rolagem salva. */

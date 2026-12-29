@@ -266,6 +266,12 @@ function GroupList({ state, ids }: { state: ClientState; ids: string[] }) {
                 {member.name}
               </Text>
               {member.hidden && <IconEyeOff size={14} style={{ flex: "none" }} aria-label={t("kind.hidden")} />}
+              {/* O jogador não recebe a vida de mob nem de NPC. */}
+              {member.hp !== undefined && (
+                <Text size="xs" c={member.hp <= 0 ? "red.4" : "dimmed"} fw={600} style={{ flex: "none" }}>
+                  {member.hp}/{member.hpMax}
+                </Text>
+              )}
               <IconX size={14} style={{ flex: "none" }} color="var(--mantine-color-dark-2)" aria-hidden />
             </Group>
           </UnstyledButton>

@@ -14,7 +14,7 @@ import { Abbr } from "./Abbr";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { CombatantForm } from "./CombatantForm";
 import { EmptyState } from "./EmptyState";
-import { showPanelHome } from "./gmMode";
+import { openGmPanel, showPanelHome } from "./gmMode";
 import { flashPanel, Panel } from "./Panel";
 import { SheetFileMenu } from "./SheetFileMenu";
 import { CatalogTab } from "./CatalogTab";
@@ -22,13 +22,33 @@ import { downloadMonsters } from "../sheetFiles";
 
 type Mode = { kind: "none" } | { kind: "newTemplate" } | { kind: "newMob" } | { kind: "edit"; id: string };
 
-/** Criatura que a busca Ctrl+K pediu para mostrar (B-72). O painel atende quando a lista já está desenhada e limpa. */
-const useWantedTemplate = create<{ templateId: string | null }>(() => ({ templateId: null }));
+/** Criatura (B-72) ou catálogo (B-101) que a busca Ctrl+K pediu para mostrar. O painel atende quando a lista já está desenhada e limpa. */
+interface Wanted {
+  templateId: string | null;
+  /** Abrir na aba do catálogo; com `monsterId`, já no monstro. */
+  catalog: boolean;
+  monsterId: string | null;
+}
+const NOTHING_WANTED: Wanted = { templateId: null, catalog: false, monsterId: null };
+const useWanted = create<Wanted>(() => NOTHING_WANTED);
 
 /** Abre o bestiário na criatura: a aba dos modelos do mestre, com a linha dela à vista e piscando. */
 export function openBestiaryAt(templateId: string) {
-  useWantedTemplate.setState({ templateId });
+  useWanted.setState({ ...NOTHING_WANTED, templateId });
   showPanelHome("bestiary");
+}
+
+/** Abre o bestiário na aba do catálogo; com o id, já no monstro. */
+export function openMonsterCatalog(monsterId: string | null = null) {
+  useWanted.setState({ templateId: null, catalog: true, monsterId });
+  // Com um monstro, a rolagem até a linha dele basta: a do painel, logo depois, a levaria de volta ao topo.
+  if (monsterId) showPanelHome("bestiary");
+  else openGmPanel("bestiary");
+}
+
+function showMonster(id: string) {
+  useWanted.setState(NOTHING_WANTED);
+  flashPanel("bestiary", id);
 }
 
 /** Mestre: modelos de mob da sessão e criação de mobs na batalha. */
@@ -36,14 +56,20 @@ export function BestiaryPanel({ templates }: { templates: MobTemplate[] }) {
   const t = useT();
   const [mode, setMode] = useState<Mode>({ kind: "none" });
   const [tab, setTab] = useState<BestiaryTab>(templates.length === 0 ? "catalog" : "mine");
-  const wantedId = useWantedTemplate((s) => s.templateId);
+  const { templateId: wantedId, catalog: wantsCatalog, monsterId } = useWanted();
   useEffect(() => {
     if (!wantedId) return;
     // No catálogo, as linhas do mestre só existem depois da troca de aba: o efeito roda de novo com ela.
     if (tab !== "mine") return setTab("mine");
-    useWantedTemplate.setState({ templateId: null });
+    useWanted.setState(NOTHING_WANTED);
     flashPanel("bestiary", wantedId);
   }, [wantedId, tab]);
+  useEffect(() => {
+    if (!wantsCatalog) return;
+    setTab("catalog");
+    // Com um monstro, quem dá o pedido por atendido é a lista, quando a linha dele existe.
+    if (!monsterId) useWanted.setState(NOTHING_WANTED);
+  }, [wantsCatalog, monsterId]);
   return (
     <Panel
       title={t("bestiary.title")}
@@ -51,7 +77,11 @@ export function BestiaryPanel({ templates }: { templates: MobTemplate[] }) {
       aside={tab === "mine" && mode.kind === "none" && <BestiaryActions setMode={setMode} templates={templates} />}
     >
       <TabSwitch tab={tab} setTab={setTab} count={templates.length} />
-      {tab === "mine" ? <BestiaryBody templates={templates} mode={mode} setMode={setMode} /> : <CatalogTab templates={templates} />}
+      {tab === "mine" ? (
+        <BestiaryBody templates={templates} mode={mode} setMode={setMode} />
+      ) : (
+        <CatalogTab templates={templates} wantedId={monsterId} onShown={showMonster} />
+      )}
     </Panel>
   );
 }

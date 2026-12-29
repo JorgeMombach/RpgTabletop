@@ -6,6 +6,42 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.25.0] - 2026-12-29
+
+### Adicionado
+
+- A busca **Ctrl+K** acha também as opções de dentro das ferramentas, das janelas e das configurações: *galeão* abre *Navio* já no galeão, *fogo* leva ao pincel ou à área que vira fogo, *caverna* abre *Gerar cena* nesse tipo. À direita do nome, onde a coisa mora. O que mudaria a cena de todos na hora (moldura, mesa, grid, regras) só é mostrado no lugar, sem mudar nada. O jogador só acha o que pode usar.
+- Os catálogos de monstros (mestre), de itens e de magias entram na busca, pelo nome no seu idioma ou em inglês, e abrem já no lugar certo.
+- *Catálogo de itens*: na aba *Itens* da ficha, *Catálogo* abre 245 armas, armaduras, equipamentos, ferramentas, veículos e mercadorias do SRD 5.1 em português, inglês e espanhol, com busca e filtro por tipo. *Adicionar à ficha* leva o item com dano, CA, peso e preço; antes, dá para ajustar a quantidade, o dano e o bônus, e escolher uma ou duas mãos na arma versátil. Pôr o mesmo item de novo soma na quantidade. O nome na ficha abre o texto dele.
+- Todo item da ficha pode ter **CA**, **peso** (em lb) e **preço**, também os feitos à mão. A CA aparece na linha do item. É só informação: o app não soma nada na ficha.
+- Itens do catálogo nos **baús**: ao editar um baú, *Do catálogo* põe armas, armaduras e equipamentos na lista sem digitar. Quem leva recebe na ficha o dano, o tipo de dano, a CA, o peso e o preço, e o nome do item abre o texto. A janela do loot mostra a CA para quem está escolhendo.
+- **Itens mágicos** no *Catálogo de itens*: os 240 do SRD 5.1, com o texto em português, inglês e espanhol, filtro por raridade e aviso de quem pode se sintonizar. O que tem versões se escolhe na hora: a arma e o bônus (*Espada Longa +2*, já com 1d8+2), a força da poção de cura, o tipo da pedra Ioun. Valem para a ficha e para os baús.
+- **Item não identificado** (mestre): ao editar um baú, marque *Não identificado* num item ou numa arma e escreva o que os jogadores veem (*Espada com runas*). Eles só recebem isso, no baú e na ficha, sem aviso de que há algo escondido. Na ficha, o mestre lê o que o item é e clica em *Identificar*: ele vira o verdadeiro, com o que o jogador anotou, e só o mestre e o dono do personagem são avisados. A ficha que o jogador baixa também não conta o segredo.
+
+### Alterado
+
+- Busca sem resultado diz o que foi olhado e que aquilo não existe, ou que os catálogos ainda estão carregando. O nome igual ao digitado vem primeiro, *área livre* acha a ferramenta *Área* e *armadilha* acha *Desenhar zona com gatilho*.
+- No *Catálogo de magias*, o botão diz para a ficha de quem a magia vai.
+- O *Catálogo de magias* e a aba *Catálogo* do bestiário dizem de que sistema são (compatível com 5E, SRD 5.1, de 2014) e que usar é opcional: magias e monstros de qualquer sistema podem ser criados à mão.
+- Um item tirado do baú só se junta ao que já está na ficha se for igual em tudo: um escudo +3 não some na pilha do +2.
+- Com vários tokens escolhidos, a lista do painel *Selecionado* mostra a **vida de cada um**.
+- Na ficha completa, os botões da magia dizem o que fazem: *Concentrar*, *Área*, *Acerto +7*, *Dano 8d6*. Na coluna estreita e no celular continuam os ícones.
+- Ao escrever uma magia à mão, a ficha avisa se o personagem já tem uma com esse nome.
+- A busca dos catálogos de magias e de itens começa vazia a cada vez que a janela abre; os filtros continuam.
+- *Ponto*, *local*, *nota* e *lembrete*, na busca Ctrl+K, acham *Pôr marcador na cena*.
+- **Zona com gatilho:** o aviso de quem entrou e o cartão de editar abrem do outro lado do mapa quando tapariam a própria zona, e *Ver no mapa* aparece escrito no aviso.
+- Ao montar a zona, *Todas as ocultas* e *As selecionadas* escolhem de uma vez as criaturas a revelar.
+- **Parar de mostrar** (mestre) está também na própria carta, no topo da tela e na busca Ctrl+K; fecha para todos e no telão. O × continua fechando só a sua.
+- **Voltar atrás no dano e na cura do log:** ao lado de *Aplicado*, *Metade* ou *Nada* há um botão de desfazer, para quem pode aplicar. Ele devolve a vida e a escolha. *Desfazer a vida*, no painel *Selecionado*, também reabre a linha do log, de um ou do grupo. Se a vida mudou depois, o app avisa e nada muda.
+- Poção de cura num baú aparece como **Cura**, e não como *Arma*, para o mestre e para quem está escolhendo o loot.
+
+### Corrigido
+
+- **Esc** não fazia nada com uma dica aberta embaixo do mouse, por exemplo logo depois de escolher uma ferramenta ou de usar um botão do painel. Agora solta a ferramenta, o grupo ou o token de primeira.
+- Títulos dos painéis não são mais cortados na coluna estreita (*Preparar a mesa*, *Efeitos no mapa*).
+- *Armas dos abatidos*, no baú, leva também o efeito do ataque (fogo, corte…), que se perdia a caminho da ficha.
+- Importar uma ficha recém-baixada, sem mudar nada, não diz mais que ela é diferente da que está na mesa quando há item vindo de um baú.
+
 ## [2.24.0] - 2026-12-28
 
 ### Adicionado
@@ -850,7 +886,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...HEAD
+[2.25.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...v2.22.0

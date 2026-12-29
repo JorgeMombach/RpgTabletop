@@ -26,6 +26,19 @@ const LOOT: LootInput[] = [
   { kind: "item", name: "Capa élfica", qty: 1 },
 ];
 
+/** Como o editor de baú manda o que veio do catálogo (B-100). */
+const SWORD: LootInput = {
+  kind: "weapon",
+  name: "Espada Longa",
+  qty: 1,
+  damage: "1d8",
+  element: "corte",
+  source: "srd:longsword",
+  weight: 3,
+  price: { amount: 15, coin: "gp" },
+};
+const SHIELD: LootInput = { kind: "item", name: "Escudo", qty: 2, source: "srd:shield", ac: "+2", weight: 6, price: { amount: 10, coin: "gp" } };
+
 let ip = 1;
 async function player(name: string, character: string | null = name + "zinho"): Promise<{ s: Client; ally?: string }> {
   const s = await client(`10.74.0.${ip++}`);
@@ -34,14 +47,14 @@ async function player(name: string, character: string | null = name + "zinho"): 
   return { s, ally };
 }
 
-async function setup(ms = 150) {
+async function setup(ms = 150, inChest = LOOT) {
   const g = await client();
   await join(g, "Mestre");
   store().lootMsOverride = ms;
   const lia = await player("Lia");
   const kael = await player("Kael");
   const [bau] = idsOf(await act(g, "chest:add", { col: 2, row: 2, style: "wood" }));
-  await act(g, "chest:update", { id: bau, name: "Baú do capitão", style: "wood", locked: false, hidden: false, loot: LOOT });
+  await act(g, "chest:update", { id: bau, name: "Baú do capitão", style: "wood", locked: false, hidden: false, loot: inChest });
   const loot = (i: number) =>
     game().battle.chests[0].loot.find((e) => e.kind === LOOT[i].kind && ("name" in e ? e.name === (LOOT[i] as { name: string }).name : true));
   const ally = (id: string) => game().allies.find((a) => a.id === id)!;
@@ -121,6 +134,44 @@ describe("abrir o baú", () => {
     assert.equal(ally(lia.ally!).inventory![0].qty, 2);
     const left = loot(1)!;
     assert.equal(left.kind === "item" ? left.qty : 0, 1, "sobrou uma no baú");
+  });
+
+  it("Pegar, Dar para… e a disputa entregam o item do catálogo inteiro, e a arma se empunha (B-100)", async () => {
+    const { g, lia, kael, bau, ally } = await setup(5000, [SWORD, SHIELD]);
+    const entry = (name: string) => game().battle.chests[0].loot.find((one) => one.kind !== "coins" && one.name === name) ?? assert.fail(`sem ${name}`);
+    const bag = (id: string | undefined) => (ally(id!).inventory ?? []).map(({ id: _id, ...item }) => item);
+    const { kind: _weapon, ...sword } = SWORD;
+    const { kind: _item, ...shield } = SHIELD;
+    await act(lia.s, "chest:open", { id: bau });
+    // Disputa: só o Kael quer a espada.
+    await act(kael.s, "loot:want", { chestId: bau, lootId: entry("Espada Longa").id, want: true });
+    assert.ok((await act(g, "loot:give", { chestId: bau, lootId: entry("Escudo").id, to: kael.ally!, qty: 1 })).ok);
+    assert.ok((await act(g, "loot:end", {})).ok);
+    assert.ok((await act(lia.s, "loot:take", { chestId: bau, lootId: entry("Escudo").id })).ok);
+    assert.deepEqual(bag(kael.ally), [{ ...shield, qty: 1 }, sword]);
+    assert.deepEqual(bag(lia.ally), [{ ...shield, qty: 1 }]);
+    assert.ok((await act(kael.s, "item:wield", { id: kael.ally!, itemId: ally(kael.ally!).inventory![1].id, wielded: true })).ok);
+  });
+
+  it("só junta na ficha o que é igual em tudo; empunhada ou zerada, junta do mesmo jeito (B-100)", async () => {
+    const { lia, bau, ally } = await setup(0, [SWORD, SHIELD, { ...SHIELD, qty: 1, ac: "+3" }]);
+    const id = lia.ally!;
+    const add = (entryId: string) => act(lia.s, "item:addFromCatalog", { id, entryId, lang: "pt-BR", qty: 1 });
+    await add("srd:shield");
+    await add("srd:longsword");
+    const [shield, sword] = ally(id).inventory!;
+    assert.ok((await act(lia.s, "item:wield", { id, itemId: sword.id, wielded: true })).ok);
+    shield.qty = 0;
+    await act(lia.s, "chest:open", { id: bau });
+    for (const { id: lootId } of [...game().battle.chests[0].loot]) assert.ok((await act(lia.s, "loot:take", { chestId: bau, lootId })).ok);
+    assert.deepEqual(
+      ally(id).inventory!.map((item) => [item.name, item.qty, item.ac, item.wielded]),
+      [
+        ["Escudo", 2, "+2", undefined],
+        ["Espada Longa", 2, undefined, true],
+        ["Escudo", 1, "+3", undefined],
+      ],
+    );
   });
 
   it("Dar para… do mestre durante a contagem tira o item da disputa; Encerrar resolve na hora", async () => {

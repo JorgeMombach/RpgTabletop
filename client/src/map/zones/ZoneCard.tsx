@@ -31,11 +31,23 @@ import { toast } from "../../notify";
 import { useApp } from "../../store";
 import { useKitTool } from "../kits/kitTool";
 import { useMarkers } from "../SceneMarkers";
+import type { MapView } from "../viewTracker";
 import { removeZone, setZoneImage, updateZone, zoneImageSent } from "../mapHistory";
+import { boxOfZone } from "./cardSide";
+import { useCardSide } from "./useCardSide";
+import { revealWith } from "./zoneCells";
 import { aimZone, closeZoneStep, drawZone, escapeZone, pickZone, setZoneShape, useZoneTool, type ZoneShape } from "./zoneTool";
 
+interface ZonePanelsProps {
+  state: ClientState;
+  compact: boolean;
+  /** Muda quando o mapa se enquadra. */
+  fits: number;
+  viewNow: () => MapView;
+}
+
 /** As zonas com gatilho fora do palco (só do mestre): a placa do modo de desenhar e o cartão da escolhida. */
-export function ZonePanels({ state, compact }: { state: ClientState; compact: boolean }) {
+export function ZonePanels({ state, compact, fits, viewNow }: ZonePanelsProps) {
   const { step, pickedId, fresh } = useZoneTool();
   const placing = useApp((s) => !!s.placing || s.gathering);
   const tool = useApp((s) => s.tool);
@@ -75,7 +87,7 @@ export function ZonePanels({ state, compact }: { state: ClientState; compact: bo
   return (
     <>
       {step && <ZoneHint compact={compact} />}
-      {zone && <ZoneCard key={zone.id} state={state} zone={zone} fresh={fresh} compact={compact} />}
+      {zone && <ZoneCard key={zone.id} state={state} zone={zone} fresh={fresh} compact={compact} fits={fits} viewNow={viewNow} />}
     </>
   );
 }
@@ -113,8 +125,26 @@ function ZoneHint({ compact }: { compact: boolean }) {
   );
 }
 
-function ZoneCard({ state, zone, fresh, compact }: { state: ClientState; zone: TriggerZoneView; fresh: boolean; compact: boolean }) {
+interface ZoneCardProps {
+  state: ClientState;
+  zone: TriggerZoneView;
+  fresh: boolean;
+  compact: boolean;
+  fits: number;
+  viewNow: () => MapView;
+}
+
+function ZoneCard({ state, zone, fresh, compact, fits, viewNow }: ZoneCardProps) {
   const t = useT();
+  const card = useRef<HTMLDivElement>(null);
+  const side = useCardSide(card, "right", {
+    moment: `${zone.id} ${fits}`,
+    enabled: !compact,
+    others: ".zone-alerts",
+    zones: () => [boxOfZone(zone.cells, state.battle.map, viewNow())],
+  });
+  const groupIds = useApp((s) => s.groupIds);
+  const selectedId = useApp((s) => s.selectedId);
   const nameInput = useRef<HTMLInputElement>(null);
   const { written, write, send, forget } = useTypedTexts(
     { name: zone.name, note: zone.note ?? "", title: zone.show?.title ?? "", text: zone.show?.text ?? "" },
@@ -144,17 +174,31 @@ function ZoneCard({ state, zone, fresh, compact }: { state: ClientState; zone: T
   const creatures = [...state.battle.mobs, ...state.battle.npcs];
   const chosen = zone.reveal ?? [];
   const revealable = creatures.filter(({ id, hidden }) => hidden || chosen.includes(id));
+  const present = chosen.filter((id) => revealable.some((creature) => creature.id === id));
+  const hiddenIds = creatures.filter(({ hidden }) => hidden).map(({ id }) => id);
+  const picked = groupIds.length > 0 ? groupIds : selectedId ? [selectedId] : [];
+  const addReveal = (more: string[]) => {
+    const reveal = revealWith(present, more, LIMITS.zoneReveal);
+    change({ reveal });
+    const left = more.filter((id) => !reveal.includes(id)).length;
+    if (left > 0) toast({ kind: "info", text: t("zones.revealLimit", { n: LIMITS.zoneReveal, left }) });
+  };
+  const revealShortcuts = [
+    { label: t("zones.revealHidden"), ids: hiddenIds },
+    { label: t("zones.revealPicked"), ids: hiddenIds.filter((id) => picked.includes(id)) },
+  ];
   const files = state.soundLibrary ?? [];
 
   return (
     <Paper
+      ref={card}
       p="sm"
       shadow="lg"
       radius="md"
       withBorder
       component="section"
       aria-label={t("zones.title")}
-      className={compact ? "marker-card zone-card compact" : "marker-card zone-card"}
+      className={`marker-card zone-card ${compact ? "compact" : ""} ${side === "left" ? "at-left" : ""}`}
     >
       <Stack gap="sm">
         <Group justify="space-between" wrap="nowrap" gap="xs">
@@ -206,17 +250,28 @@ function ZoneCard({ state, zone, fresh, compact }: { state: ClientState; zone: T
         <Text size="sm" fw={600} c="bronze.4">
           {t("zones.offers")}
         </Text>
-        <MultiSelect
-          label={t("zones.reveal")}
-          placeholder={chosen.length === 0 ? t("zones.none") : undefined}
-          description={revealable.length === 0 ? t("zones.revealEmpty") : undefined}
-          disabled={revealable.length === 0}
-          data={revealable.map(({ id, name }) => ({ value: id, label: name }))}
-          value={chosen.filter((id) => revealable.some((creature) => creature.id === id))}
-          maxValues={LIMITS.zoneReveal}
-          onChange={(reveal) => change({ reveal })}
-          comboboxProps={{ withinPortal: true }}
-        />
+        <div>
+          <MultiSelect
+            label={t("zones.reveal")}
+            placeholder={chosen.length === 0 ? t("zones.none") : undefined}
+            description={revealable.length === 0 ? t("zones.revealEmpty") : undefined}
+            disabled={revealable.length === 0}
+            data={revealable.map(({ id, name }) => ({ value: id, label: name }))}
+            value={present}
+            maxValues={LIMITS.zoneReveal}
+            onChange={(reveal) => change({ reveal })}
+            comboboxProps={{ withinPortal: true }}
+          />
+          {revealable.length > 0 && (
+            <Group gap={6} mt={6}>
+              {revealShortcuts.map(({ label, ids }) => (
+                <Button key={label} variant="default" size="compact-sm" disabled={ids.every((id) => present.includes(id))} onClick={() => addReveal(ids)}>
+                  {label}
+                </Button>
+              ))}
+            </Group>
+          )}
+        </div>
         <Select
           label={t("zones.sound")}
           placeholder={t("zones.none")}

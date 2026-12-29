@@ -165,12 +165,30 @@ export interface InventoryItem {
   /** Efeito do ataque no mapa (B-30); sem ele, o app adivinha pelo nome. */
   element?: AttackElement;
   wielded?: true;
+  /** De onde veio no catálogo ("srd:longsword", B-100); editar o item não a tira. */
+  source?: string;
+  /** Classe de armadura como texto ("14 + DES (máx. 2)", "+2"): só informação, nada soma na ficha (ADR-06). */
+  ac?: string;
+  /** Peso de uma unidade, em lb (nos três idiomas, como as distâncias em ft). */
+  weight?: number;
+  /** Preço de uma unidade. */
+  price?: ItemPrice;
+  /** Não identificado (B-100): os outros campos são só a aparência. O jogador nunca recebe este (server/src/view.ts). */
+  secret?: ItemSecret;
 }
+
+/** O que o item é de verdade, enquanto o mestre não o identifica. */
+export type ItemSecret = Omit<InventoryItem, "id" | "qty" | "wielded" | "secret">;
 
 /** Moedas: platina, ouro, electro, prata e cobre (o padrão do 5e). */
 export const COINS = ["pp", "gp", "ep", "sp", "cp"] as const;
 export type Coin = (typeof COINS)[number];
 export type Coins = Partial<Record<Coin, number>>;
+
+export interface ItemPrice {
+  amount: number;
+  coin: Coin;
+}
 
 /** O que se gasta na vez (5e): ação, ação bônus, movimento e reação. Só marcação. */
 export const TURN_ACTIONS = ["action", "bonus", "move", "reaction"] as const;
@@ -752,11 +770,17 @@ export interface MapTorch {
 export const CHEST_STYLES = ["wood", "iron", "ornate"] as const;
 export type ChestStyle = (typeof CHEST_STYLES)[number];
 
-/** O que vai num baú: moedas, item (vai para a aba Itens) ou arma (item com bônus e/ou dano, que se empunha). */
+/** O que o loot leva para a ficha sem mudar: origem no catálogo, CA, peso e preço (B-100). */
+type LootInfo = Pick<InventoryItem, "source" | "ac" | "weight" | "price">;
+
+/**
+ * O que vai num baú: moedas, item (vai para a aba Itens) ou arma (item com bônus e/ou dano, que se empunha).
+ * O não identificado é sempre "item", só com nome e quantidade: "weapon" já diria que é uma arma.
+ */
 export type LootEntry =
   | { id: string; kind: "coins"; coins: Coins }
-  | { id: string; kind: "item"; name: string; qty: number; note?: string }
-  | { id: string; kind: "weapon"; name: string; qty: number; bonus?: number; damage?: string; note?: string };
+  | ({ id: string; kind: "item"; name: string; qty: number; note?: string; secret?: ItemSecret } & LootInfo)
+  | ({ id: string; kind: "weapon"; name: string; qty: number; bonus?: number; damage?: string; element?: AttackElement; note?: string } & LootInfo);
 
 /**
  * Tabela aleatória do mestre (Passo 13, docs/design/tabelas.md). Linha de texto aceita dados ("2d4 goblins") e

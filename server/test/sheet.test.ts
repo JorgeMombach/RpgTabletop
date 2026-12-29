@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ActionResult } from "@rpg/shared";
+import type { ActionPayloads, ActionResult } from "@rpg/shared";
+import { itemWithQty } from "../../client/src/weapons";
 import { act, join, stateWhere, useServer, type Client } from "./helpers";
 
 // Ficha pessoal: recursos com descanso, ataques salvos, inventário e moedas.
@@ -127,5 +128,49 @@ describe("arma no inventário", () => {
     assert.ok((await act(ana, "item:wield", { id, itemId: adaga, wielded: true })).ok);
     assert.ok((await act(ana, "item:wield", { id, itemId: adaga, wielded: false })).ok);
     assert.equal(ally().inventory!.find((i) => i.id === adaga)!.wielded, undefined);
+  });
+});
+
+describe("CA, peso e preço do item (B-100)", () => {
+  const info = { ac: "14 + DES (máx. 2)", weight: 0.05, price: { amount: 5, coin: "cp" } } as const;
+  async function withItem() {
+    const { ana, id } = await withThorin();
+    const [itemId] = idsOf(await act(ana, "item:upsert", { id, name: "Peitoral", qty: 1, ...info }));
+    return { ana, id, itemId, item: () => ally().inventory!.find((candidate) => candidate.id === itemId)! };
+  }
+
+  it("a pessoa preenche à mão, e fica como ela escreveu", async () => {
+    const { itemId, item } = await withItem();
+    assert.deepEqual(item(), { id: itemId, name: "Peitoral", qty: 1, ...info });
+  });
+
+  it("regravar sem os campos não os apaga (o + e o − da ficha); vazio tira", async () => {
+    const { ana, id, itemId, item } = await withItem();
+    item().source = "srd:breastplate";
+    assert.ok((await act(ana, "item:upsert", itemWithQty({ id }, item(), 3))).ok);
+    assert.deepEqual(item(), { id: itemId, name: "Peitoral", qty: 3, source: "srd:breastplate", ...info });
+    assert.ok((await act(ana, "item:upsert", { id, itemId, name: "Peitoral", qty: 3, ac: "", weight: null, price: null })).ok);
+    assert.deepEqual(item(), { id: itemId, name: "Peitoral", qty: 3, source: "srd:breastplate" }, "a origem fica");
+  });
+
+  it("valor ruim é recusado sem mudar nada; o cliente não escolhe a origem", async () => {
+    const { ana, id, itemId, item } = await withItem();
+    const before = structuredClone(item());
+    const bad: Partial<Record<"ac" | "weight" | "price", unknown>>[] = [
+      { weight: -1 },
+      { weight: 100_000 },
+      { weight: "5" },
+      { price: { amount: 1.5, coin: "gp" } },
+      { price: { amount: -1, coin: "gp" } },
+      { price: { amount: 1, coin: "xx" } },
+      { price: 10 },
+    ];
+    for (const fields of bad) {
+      const result = await act(ana, "item:upsert", { id, itemId, name: "Outro", qty: 9, ...fields } as ActionPayloads["item:upsert"]);
+      assert.equal(result.ok, false, JSON.stringify(fields));
+      assert.deepEqual(item(), before);
+    }
+    await act(ana, "item:upsert", { id, itemId, name: "Peitoral", qty: 1, source: "srd:shield" } as ActionPayloads["item:upsert"]);
+    assert.equal(item().source, undefined);
   });
 });

@@ -14,7 +14,8 @@ import { forgetLandsExcept, useWorldLand } from "../worldLands";
 import { EmptyState } from "./EmptyState";
 import { useJournalWindow } from "./JournalWindow";
 import { useSceneGenOpen } from "./sceneGenStore";
-import { STYLE_LABEL, WorldGenDialog } from "./WorldGenDialog";
+import { WORLD_STYLE_LABEL } from "../optionLabels";
+import { WorldGenDialog } from "./WorldGenDialog";
 import { openWorldGen, useWorldGenOpen } from "./worldGenStore";
 import { closeWorldMap, openWorldMap, pickWorldMap, useWorldMapOpen } from "./worldMapStore";
 import { WorldEditor } from "./WorldEditor";
@@ -211,7 +212,7 @@ function WorldControls({ entry, worlds, picture, onReplace }: WorldControlsProps
             const style = WORLD_STYLES.find((candidate) => candidate === value);
             if (style) void act("world:style", { id: entry.id, style });
           }}
-          data={WORLD_STYLES.map((style) => ({ value: style, label: t(STYLE_LABEL[style]) }))}
+          data={WORLD_STYLES.map((style) => ({ value: style, label: t(WORLD_STYLE_LABEL[style]) }))}
         />
         {entry.size && (
           <FileButton onChange={(file) => void pickImage(file)} accept="image/png,image/jpeg,image/webp">

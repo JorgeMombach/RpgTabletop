@@ -37,6 +37,7 @@ import { JoinFightBanner } from "./JoinFightBanner";
 import { SelectedPanel } from "./SelectedPanel";
 import { SheetModal } from "./SheetModal";
 import { SpellCatalogWindow } from "./SpellCatalogWindow";
+import { ItemCatalogWindow } from "./ItemCatalogWindow";
 import { clockTime } from "./ClockPanel";
 
 /** "Round 2 · vez de Thorin", visível para todos na barra do topo. */
@@ -120,6 +121,7 @@ const Chrome = {
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
   SpellCatalogWindow: memo(SpellCatalogWindow),
+  ItemCatalogWindow: memo(ItemCatalogWindow),
   WorldMapWindow: memo(WorldMapWindow),
   // B-70: estes também redesenhavam a cada envio sem precisar (~5–8 ms por mensagem no build, numa cena pesada).
   GmModeSwitch: memo(GmModeSwitch),
@@ -292,6 +294,7 @@ function DesktopShell({ state }: { state: ClientState }) {
       <Chrome.WorldMapWindow />
       <Memo.SheetModal state={state} />
       <Chrome.SpellCatalogWindow />
+      <Chrome.ItemCatalogWindow />
       <Chrome.SheetImportModal gm={gm} />
     </div>
   );

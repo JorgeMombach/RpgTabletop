@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Badge,
   Box,
   Button,
   Checkbox,
@@ -14,13 +15,16 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconArrowBackUp, IconDice5, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
+import { IconArrowBackUp, IconBackpack, IconDice5, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Shape } from "react-konva";
-import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type Coin, type Combatant, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
+import { CHEST_STYLES, COINS, LIMITS, type ChestStyle, type LootInput, type MapChest, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
-import { localizeError, useT, type MessageKey } from "../i18n";
+import { ChestCatalog } from "../components/ChestCatalog";
+import { localizeError, useLang, useT } from "../i18n";
+import { infoText } from "../itemFacts";
 import { useQuestionOpen } from "../confirm";
+import { emptyRow, fromRows, isHealingRow, lacksAppearance, mergeLoot, toRows, weaponsOf, type LootRow } from "../lootRows";
 import { isDown } from "../format";
 import { useApp } from "../store";
 import { chestForms } from "../unsavedForms";
@@ -30,8 +34,7 @@ import { toast } from "../notify";
 import { drawChest, type ChestState } from "./chestArt";
 import { cellAt, cellCenter } from "./geometry";
 import { discardNewChest, moveChest, removeChest, undo, useMapUndo } from "./mapHistory";
-
-export const CHEST_LABEL: Record<ChestStyle, MessageKey> = { wood: "chests.wood", iron: "chests.iron", ornate: "chests.ornate" };
+import { CHEST_LABEL } from "../optionLabels";
 
 /** Como o baú aparece: invisível (só o mestre), aberto com ou sem loot, trancado ou fechado. */
 export function chestState(c: MapChest): ChestState {
@@ -176,70 +179,6 @@ export function MapChestOptions() {
   );
 }
 
-/** Loot no formulário: campos como digitados. */
-type Row =
-  | { kind: "coins"; coins: Partial<Record<Coin, string | number>> }
-  | { kind: "item" | "weapon"; name: string; qty: string | number; note: string; bonus: string | number; damage: string };
-
-const toRows = (c: MapChest): Row[] =>
-  c.loot.map((e): Row =>
-    e.kind === "coins"
-      ? { kind: "coins", coins: { ...e.coins } }
-      : {
-          kind: e.kind,
-          name: e.name,
-          qty: e.qty,
-          note: e.note ?? "",
-          bonus: e.kind === "weapon" ? (e.bonus ?? "") : "",
-          damage: e.kind === "weapon" ? (e.damage ?? "") : "",
-        },
-  );
-
-/**
- * Acrescenta o loot sorteado numa tabela (Passo 13) às linhas do formulário: moedas somam na linha de moedas,
- * item igual (nome, nota e números) soma a quantidade. Devolve as linhas e quantas coisas não couberam.
- */
-export function mergeLoot(rows: Row[], loot: LootInput[]): { rows: Row[]; left: number } {
-  const out = rows.map((r) => (r.kind === "coins" ? { ...r, coins: { ...r.coins } } : { ...r }));
-  let left = 0;
-  for (const e of loot) {
-    if (e.kind === "coins") {
-      let row = out.find((r) => r.kind === "coins");
-      if (!row) {
-        if (out.length >= LIMITS.loot) {
-          left++;
-          continue;
-        }
-        row = { kind: "coins", coins: {} };
-        out.unshift(row);
-      }
-      if (row.kind === "coins")
-        for (const [k, n] of Object.entries(e.coins) as [Coin, number][]) row.coins[k] = Math.min((Number(row.coins[k]) || 0) + n, LIMITS.coins);
-      continue;
-    }
-    const bonus = e.kind === "weapon" ? (e.bonus ?? "") : "";
-    const damage = e.kind === "weapon" ? (e.damage ?? "") : "";
-    const same = out.find(
-      (r) =>
-        r.kind === e.kind && r.name.trim() === e.name && r.note.trim() === (e.note ?? "") && String(r.bonus) === String(bonus) && r.damage.trim() === damage,
-    );
-    if (same && same.kind !== "coins") same.qty = Math.min((Number(same.qty) || 0) + e.qty, LIMITS.itemQty);
-    else if (out.length >= LIMITS.loot) left++;
-    else out.push({ kind: e.kind, name: e.name, qty: e.qty, note: e.note ?? "", bonus, damage });
-  }
-  return { rows: out, left };
-}
-
-/** O que vai para o servidor (ele valida e recusa com aviso). */
-const fromRows = (rows: Row[]): LootInput[] =>
-  rows.map((r): LootInput => {
-    if (r.kind === "coins")
-      return { kind: "coins", coins: Object.fromEntries(COINS.map((k) => [k, Number(r.coins[k]) || 0]).filter(([, n]) => (n as number) > 0)) };
-    const base = { name: r.name.trim(), qty: Number(r.qty) || 0, ...(r.note.trim() && { note: r.note.trim() }) };
-    if (r.kind === "item") return { kind: "item", ...base };
-    return { kind: "weapon", ...base, ...(r.bonus !== "" && { bonus: Number(r.bonus) }), ...(r.damage.trim() && { damage: r.damage.trim() }) };
-  });
-
 /**
  * Editor do baú (mestre): nome, desenho, trancado, invisível e o loot (moedas, itens e armas).
  * Aberto pela ferramenta Baús, ao pôr um baú novo ou clicar num que já existe.
@@ -249,6 +188,8 @@ export function ChestEditor({ chests }: { chests: MapChest[] }) {
   const id = useApp((s) => s.editingChestId);
   const chest = chests.find((c) => c.id === id);
   const questionOpen = useQuestionOpen();
+  // Aqui e não no formulário: com o catálogo por cima, o Esc é dele.
+  const [catalogOpen, setCatalogOpen] = useState(false);
   // Fechar sem salvar um baú que acabou de ser posto (Cancelar, X, Esc) tira ele do mapa, junto com o passo do Desfazer.
   const close = (saved = false) => {
     const { newChestId } = useApp.getState();
@@ -260,32 +201,36 @@ export function ChestEditor({ chests }: { chests: MapChest[] }) {
     if (await leaveForms(chestForms)) close();
   };
   return (
-    <Modal opened={!!chest} onClose={() => void leave()} closeOnEscape={!questionOpen} title={t("chests.editTitle")} size="lg">
-      <UnsavedFormsContext.Provider value={chestForms}>{chest && <ChestForm key={chest.id} chest={chest} onDone={close} />}</UnsavedFormsContext.Provider>
+    <Modal opened={!!chest} onClose={() => void leave()} closeOnEscape={!questionOpen && !catalogOpen} title={t("chests.editTitle")} size="lg">
+      <UnsavedFormsContext.Provider value={chestForms}>
+        {chest && <ChestForm key={chest.id} chest={chest} onDone={close} catalogOpen={catalogOpen} onCatalog={setCatalogOpen} />}
+      </UnsavedFormsContext.Provider>
     </Modal>
   );
 }
 
-/** Os ataques dos abatidos como armas do baú (B-84), os iguais somados numa linha só. */
-function weaponsOf(fallen: readonly Pick<Combatant, "attacks">[]): Row[] {
-  const byKey = new Map<string, Extract<Row, { kind: "weapon" | "item" }>>();
-  for (const { name, bonus, damage } of fallen.flatMap((mob) => mob.attacks ?? [])) {
-    const key = [name, bonus, damage].join("|");
-    const same = byKey.get(key);
-    if (same) same.qty = Number(same.qty) + 1;
-    else byKey.set(key, { kind: "weapon", name, qty: 1, note: "", bonus: bonus ?? "", damage: damage ?? "" });
-  }
-  return [...byKey.values()];
-}
-
-function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolean) => void }) {
+function ChestForm({
+  chest,
+  onDone,
+  catalogOpen,
+  onCatalog,
+}: {
+  chest: MapChest;
+  onDone: (saved?: boolean) => void;
+  catalogOpen: boolean;
+  onCatalog: (open: boolean) => void;
+}) {
   const t = useT();
+  const lang = useLang((s) => s.lang);
+  // Baú apagado ou trocado com o catálogo aberto: o próximo editor não abre com ele.
+  useEffect(() => () => onCatalog(false), [onCatalog]);
   const [name, setName] = useState(chest.name);
   const [style, setStyle] = useState<ChestStyle>(chest.style);
   const [locked, setLocked] = useState(!!chest.locked);
   const [hidden, setHidden] = useState(!!chest.hidden);
-  const [rows, setRows] = useState<Row[]>(() => toRows(chest));
+  const [rows, setRows] = useState<LootRow[]>(() => toRows(chest.loot));
   const [busy, setBusy] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   useUnsaved({ name, style, locked, hidden, rows });
   const list = useRef<HTMLDivElement>(null);
   const count = useRef(rows.length);
@@ -294,12 +239,27 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
     if (rows.length > count.current) list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
     count.current = rows.length;
   }, [rows.length]);
-  const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? ({ ...r, ...patch } as Row) : r)));
+  const set = (i: number, patch: Partial<LootRow>) => setRows((rs) => rs.map((r, j) => (j === i ? ({ ...r, ...patch } as LootRow) : r)));
   const hasCoins = rows.some((r) => r.kind === "coins");
   const mobs = useApp((s) => s.state?.battle.mobs);
   const fallenWeapons = useMemo(() => weaponsOf((mobs ?? []).filter(isDown)), [mobs]);
 
+  /** Tabela sorteada ou item do catálogo: entra nas linhas, e avisa se não coube tudo. */
+  function addLoot(loot: LootInput[]) {
+    const merged = mergeLoot(rows, loot);
+    setRows(merged.rows);
+    if (merged.left) toast({ kind: "info", text: t("chests.rollFull", { n: LIMITS.loot }) });
+  }
+
   async function save() {
+    // O servidor também recusa, mas com "Informe o nome", e o nome de verdade está preenchido.
+    const missing = rows.findIndex(lacksAppearance);
+    if (missing >= 0) {
+      setShowMissing(true);
+      // O foco traz o campo para a vista: a lista é baixa, e ele fica no fim do item.
+      list.current?.children[missing]?.querySelector<HTMLInputElement>("[data-appearance]")?.focus();
+      return;
+    }
     setBusy(true);
     const res = await act("chest:update", { id: chest.id, name, style, locked, hidden, loot: fromRows(rows) });
     setBusy(false);
@@ -340,7 +300,7 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
             variant="default"
             leftSection={<IconPlus size={14} />}
             disabled={rows.length >= LIMITS.loot}
-            onClick={() => setRows((r) => [...r, { kind: "item", name: "", qty: 1, note: "", bonus: "", damage: "" }])}
+            onClick={() => setRows((r) => [...r, emptyRow("item")])}
           >
             {t("chests.addItem")}
           </Button>
@@ -349,9 +309,12 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
             variant="default"
             leftSection={<IconPlus size={14} />}
             disabled={rows.length >= LIMITS.loot}
-            onClick={() => setRows((r) => [...r, { kind: "weapon", name: "", qty: 1, note: "", bonus: "", damage: "" }])}
+            onClick={() => setRows((r) => [...r, emptyRow("weapon")])}
           >
             {t("chests.addWeapon")}
+          </Button>
+          <Button size="compact-sm" variant="default" leftSection={<IconBackpack size={14} />} onClick={() => onCatalog(true)}>
+            {t("chests.fromCatalog")}
           </Button>
           {fallenWeapons.length > 0 && (
             <Tooltip label={t("chests.fromFallenTip")} multiline w={260}>
@@ -378,9 +341,16 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
         {rows.map((r, i) => (
           <Paper key={i} p="xs" bg="dark.7">
             <MGroup justify="space-between" gap="xs" mb={4}>
-              <Text size="xs" c="bronze.4" fw={600} tt="uppercase">
-                {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : "chests.weapon")}
-              </Text>
+              <MGroup gap="xs">
+                <Text size="xs" c="bronze.4" fw={600} tt="uppercase">
+                  {t(r.kind === "coins" ? "chests.coins" : r.kind === "item" ? "chests.item" : isHealingRow(r) ? "magic.heal" : "chests.weapon")}
+                </Text>
+                {r.kind !== "coins" && r.appearance !== null && (
+                  <Badge size="xs" variant="light" color="copper">
+                    {t("chests.unidentified")}
+                  </Badge>
+                )}
+              </MGroup>
               <Tooltip label={t("common.remove")}>
                 <ActionIcon size="sm" color="red" aria-label={t("common.remove")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
                   <IconX size={14} />
@@ -426,16 +396,19 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
                 </MGroup>
                 {r.kind === "weapon" && (
                   <MGroup gap="xs" grow wrap="nowrap">
-                    <NumberInput
-                      label={t("sheet.attacks.bonus")}
-                      min={-20}
-                      max={40}
-                      allowDecimal={false}
-                      value={r.bonus}
-                      onChange={(v) => set(i, { bonus: v })}
-                    />
+                    {/* Cura não ataca; se já tinha bônus, o campo fica, para dar para tirar. */}
+                    {(!isHealingRow(r) || r.bonus !== "") && (
+                      <NumberInput
+                        label={t("sheet.attacks.bonus")}
+                        min={-20}
+                        max={40}
+                        allowDecimal={false}
+                        value={r.bonus}
+                        onChange={(v) => set(i, { bonus: v })}
+                      />
+                    )}
                     <TextInput
-                      label={t("sheet.attacks.damage")}
+                      label={t(isHealingRow(r) ? "magic.heal" : "sheet.attacks.damage")}
                       placeholder="1d8+3"
                       maxLength={LIMITS.dice.exprLength}
                       value={r.damage}
@@ -449,19 +422,43 @@ function ChestForm({ chest, onDone }: { chest: MapChest; onDone: (saved?: boolea
                   value={r.note}
                   onChange={(e) => set(i, { note: e.currentTarget.value })}
                 />
+                {/* Só leitura (B-100): vai junto para a ficha de quem levar, e lá se edita. */}
+                {infoText(r.kept, lang, t) && (
+                  <Text size="xs" c="dimmed">
+                    {infoText(r.kept, lang, t)}
+                  </Text>
+                )}
+                {/* Não identificado (B-100): os campos acima são só do mestre, e o servidor manda só a aparência aos jogadores. */}
+                <Checkbox
+                  mt={4}
+                  label={t("chests.unidentified")}
+                  checked={r.appearance !== null}
+                  onChange={(e) => set(i, { appearance: e.currentTarget.checked ? "" : null })}
+                />
+                {r.appearance !== null && (
+                  <TextInput
+                    label={t("chests.appearance")}
+                    description={t("chests.appearanceHint")}
+                    placeholder={t("chests.appearancePlaceholder")}
+                    data-appearance
+                    // Erro em cima do campo: embaixo, ficaria fora da vista, no fim da lista.
+                    inputWrapperOrder={["label", "description", "error", "input"]}
+                    autoFocus={!r.appearance}
+                    required
+                    maxLength={LIMITS.spellName}
+                    value={r.appearance}
+                    error={showMissing && lacksAppearance(r) && t("chests.appearanceMissing")}
+                    onChange={(e) => set(i, { appearance: e.currentTarget.value })}
+                  />
+                )}
               </Stack>
             )}
           </Paper>
         ))}
       </Stack>
 
-      <RollTableBox
-        onLoot={(loot) => {
-          const merged = mergeLoot(rows, loot);
-          setRows(merged.rows);
-          if (merged.left) toast({ kind: "info", text: t("chests.rollFull", { n: LIMITS.loot }) });
-        }}
-      />
+      <RollTableBox onLoot={addLoot} />
+      <ChestCatalog opened={catalogOpen} onClose={() => onCatalog(false)} rows={rows} onAdd={(loot) => addLoot([loot])} />
 
       <MGroup justify="space-between" gap="xs" mt="xs">
         <Button variant="subtle" color="red" leftSection={<IconTrash size={14} />} onClick={() => void removeChest(chest).then((r) => r.ok && onDone(true))}>

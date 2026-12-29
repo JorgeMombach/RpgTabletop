@@ -17,6 +17,7 @@ O jogador abre a aba *Magia* da ficha, procura uma magia do SRD 5.1, lê no pró
 - **Busca** por nome, com filtros de círculo, escola e classe. As que já estão na ficha aparecem com um visto; adicionar de novo é recusado (para uma segunda cópia, *Adicionar* à mão).
 - **Antes de adicionar**, a pessoa ajusta o acerto e o dano. O acerto vem com o de outra magia da ficha, porque o app não sabe o bônus do personagem. Dano apagado = sem dano.
 - **O texto não vai para a ficha:** a nota tem 200 caracteres, e só 16 magias caberiam. A ficha guarda a origem (`source: "srd:fireball"`), e clicar no nome abre o texto do catálogo.
+- **De que sistema é (B-99):** o cabeçalho da janela diz *Compatível com 5E · SRD 5.1 (2014)*, à vista também com a magia aberta no celular; embaixo dos filtros, que usar é opcional. Sem "D&D" na tela: o motivo está no [catálogo de monstros](catalogo-srd.md), parte 6.
 - **Quem vê:** todos na mesa leem o catálogo (é o SRD, sem segredo). As magias da ficha de cada um continuam só dele e do mestre.
 - **Fora (ADR-06):** gastar espaço de magia, aumentar o dano por círculo ou nível e calcular a CD. O texto explica, e a pessoa digita.
 

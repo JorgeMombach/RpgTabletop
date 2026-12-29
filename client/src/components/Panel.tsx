@@ -113,8 +113,9 @@ export function Panel({ title, storageKey = title, aside, className, highlighted
     // Placa do guia visual (E20): cantoneiras de bronze e título em Cinzel; estilos em styles.css (.plaque).
     <Paper component="section" className={`plaque ${highlighted ? "highlighted" : ""} ${className ?? ""}`} p="md" data-panel={anchor}>
       <span className="plaque-rivets" aria-hidden />
+      {/* O título ocupa o próprio tamanho: sem lugar para os dois, o botão desce e, se ainda faltar, ele quebra a linha (B-98). */}
       <Group justify="space-between" wrap="wrap" gap="xs" mb={collapsed ? 0 : "sm"}>
-        <UnstyledButton onClick={toggle} aria-expanded={!collapsed} className="panel-toggle" style={{ flex: "1 1 120px", minWidth: 0 }}>
+        <UnstyledButton onClick={toggle} aria-expanded={!collapsed} className="panel-toggle" style={{ flex: "1 1 auto", minWidth: 0 }}>
           <Group gap={8} wrap="nowrap">
             <span className="plaque-diamond" aria-hidden />
             <Text
@@ -124,7 +125,7 @@ export function Panel({ title, storageKey = title, aside, className, highlighted
               fw={700}
               tt="uppercase"
               c="bronze.4"
-              truncate
+              lineClamp={2}
               title={title}
               style={{ letterSpacing: "0.1em", minWidth: 0 }}
             >

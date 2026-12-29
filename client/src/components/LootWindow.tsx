@@ -1,9 +1,10 @@
 import { Badge, Button, Group, Modal, NumberInput, Popover, Progress, Select, Stack, Text, Tooltip } from "@mantine/core";
 import { IconCheck, IconCoins, IconFlask, IconGift, IconSword } from "@tabler/icons-react";
-import { COINS, LIMITS, type ClientState, type Coins, type LootEntry, type MapChest } from "@rpg/shared";
+import { COINS, isHealingItem, LIMITS, type ClientState, type Coins, type LootEntry, type MapChest } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
+import { detailText } from "../itemFacts";
 import { ChestIcon } from "../map/MapChests";
 import { useApp } from "../store";
 
@@ -14,6 +15,12 @@ function coinsText(c: Coins, t: ReturnType<typeof useT>): string {
     .join(" · ");
 }
 
+/** Só o mestre recebe o segredo (B-100): o que o item não identificado é de verdade. */
+function realText(entry: LootEntry, t: ReturnType<typeof useT>): string {
+  if (entry.kind !== "item" || !entry.secret) return "";
+  return t("items.real", { item: [entry.secret.name, detailText(entry.secret, t)].filter(Boolean).join(" · ") });
+}
+
 /** Linha principal e detalhe de uma coisa do baú. */
 function describe(e: LootEntry, t: ReturnType<typeof useT>): { name: string; sub: string } {
   if (e.kind === "coins") return { name: coinsText(e.coins, t), sub: t("loot.coinsSub") };
@@ -21,11 +28,21 @@ function describe(e: LootEntry, t: ReturnType<typeof useT>): { name: string; sub
     e.kind === "weapon" ? [e.bonus !== undefined ? (e.bonus >= 0 ? `+${e.bonus}` : String(e.bonus)) : null, e.damage].filter(Boolean).join(" · ") : "";
   return {
     name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name,
-    sub: [e.kind === "weapon" ? `${t("chests.weapon")}${stats ? ` · ${stats}` : ""}` : null, e.note].filter(Boolean).join(" · ") || t("chests.addItem"),
+    // Peso e preço ficam para a ficha: aqui, só o que pesa na escolha.
+    sub:
+      [
+        e.kind === "weapon" ? `${t(isHealingItem(e) ? "magic.heal" : "chests.weapon")}${stats ? ` · ${stats}` : ""}` : null,
+        e.ac && `${t("form.ac")} ${e.ac}`,
+        e.note,
+      ]
+        .filter(Boolean)
+        .join(" · ") || t("chests.addItem"),
   };
 }
 
 const ICON = { coins: IconCoins, item: IconFlask, weapon: IconSword };
+/** Poção de cura vem com dado, como as armas, mas é frasco. */
+const iconOf = (entry: LootEntry) => ICON[entry.kind === "weapon" && isHealingItem(entry) ? "item" : entry.kind];
 
 /**
  * Janela de loot (Fase 6, docs/design/baus.md, protótipo aprovado): abre na tela de todos quando alguém abre um baú.
@@ -135,7 +152,8 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
       <Stack gap={6}>
         {chest.loot.map((e) => {
           const { name, sub } = describe(e, t);
-          const Icon = ICON[e.kind];
+          const real = realText(e, t);
+          const Icon = iconOf(e);
           const who = count?.wants[e.id] ?? [];
           const mine = who.includes(state.self.id);
           return (
@@ -151,6 +169,11 @@ function LootBody({ state, chest, onClose }: { state: ClientState; chest: MapChe
                 <Text size="xs" c="dimmed" truncate title={sub}>
                   {sub}
                 </Text>
+                {real && (
+                  <Text size="xs" c="copper.4" truncate title={real}>
+                    {real}
+                  </Text>
+                )}
                 {who.length > 0 && (
                   <Group gap={4} mt={3}>
                     {who.map((id) => (

@@ -238,6 +238,7 @@ Cada direção ataca um ou mais dos nove pontos de carga (número entre parênte
 - Acha ações ("moldura", "chuva", "tocar trovão", "salvar sessão", "próximo turno"), combatentes ("Goblin 2" seleciona e leva a câmera até ele), cenas e tabelas.
 - Cada resultado mostra o atalho de teclado, quando tem. Assim a pessoa aprende o atalho usando a paleta.
 - É a direção mais barata: não muda tela nenhuma, só acrescenta um caminho.
+- **Acha tudo o que existe (B-101, 2026-12-28):** também as opções de dentro das ferramentas, janelas e configurações, e os catálogos de monstros e magias. Escolher abre a ferramenta com a opção marcada; quando marcar já mudaria a cena ou a mesa de todos (moldura, mesa, grid, hora, regras), só leva ao lugar. Toda lista de opções entra na busca (`palette/toolOptions.ts`) ou nas exceções com o motivo: `server/test/palette-options.test.ts` lê as telas e o contrato e falha quando aparece uma fora.
 
 ### E. Linhas limpas (ponto 4)
 

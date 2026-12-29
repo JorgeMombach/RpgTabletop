@@ -1,6 +1,7 @@
 // Diferenças entre a ficha da mesa e a do arquivo (janela de importar, Fase 4): só o que mudou, em texto.
 import { ABILITIES, COINS, SPELL_LEVELS, type CharacterSheet, type MobTemplate } from "@rpg/shared";
 import { t, type MessageKey } from "./i18n";
+import { attackLabel, itemLabel } from "./itemFacts";
 
 export type DiffRow = { label: string; table: string; file: string } | { label: string; added: string[]; removed: string[] };
 
@@ -21,11 +22,7 @@ function coins(s: Sheet): string {
   return parts.join(" · ") || dash;
 }
 
-/** Como cada item de lista aparece ("Poção de cura ×2", "Machado +5 (1d8+3)"): o que muda no texto conta como trocado. */
-function attackLabel(a: { name: string; bonus?: number; damage?: string }): string {
-  return [a.name, a.bonus !== undefined ? signed(a.bonus) : "", a.damage ? `(${a.damage})` : ""].filter(Boolean).join(" ");
-}
-
+/** Cada item da lista já vem como texto ("Poção de cura ×2", "Machado +5 (1d8+3)"): o que muda no texto conta como trocado. */
 function listDiff(label: string, table: string[] = [], file: string[] = []): DiffRow | null {
   const removed = table.filter((x) => !file.includes(x));
   const added = file.filter((x) => !table.includes(x));
@@ -78,8 +75,13 @@ export function sheetDiff(a: Sheet, b: Sheet): DiffRow[] {
       b.resources?.map((r) => `${r.name} ×${r.max}`),
     ),
   );
-  const item = (i: { name: string; qty: number; bonus?: number; damage?: string }) => `${attackLabel(i)}${i.qty !== 1 ? ` ×${i.qty}` : ""}`;
-  rows.push(listDiff(t("sheetFile.inventory"), a.inventory?.map(item), b.inventory?.map(item)));
+  rows.push(
+    listDiff(
+      t("sheetFile.inventory"),
+      a.inventory?.map((item) => itemLabel(item, t)),
+      b.inventory?.map((item) => itemLabel(item, t)),
+    ),
+  );
   value(t("sheetFile.coins"), coins(a), coins(b));
   rows.push(
     listDiff(

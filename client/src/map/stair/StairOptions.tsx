@@ -6,7 +6,8 @@ import { useT } from "../../i18n";
 import { useApp } from "../../store";
 import { GroundSwatch } from "../GroundSwatch";
 import { removeStairs, undo, updateStair, useMapUndo } from "../mapHistory";
-import { pointsForShape, spiralEdge, STAIR_FLAT_COLOR, STAIR_MATERIAL_LABEL, STAIR_SHAPE_LABEL } from "./stairArt";
+import { STAIR_EXIT_LABEL, STAIR_MATERIAL_LABEL, STAIR_SHAPE_LABEL } from "../../optionLabels";
+import { pointsForShape, spiralEdge, STAIR_FLAT_COLOR } from "./stairArt";
 
 const WIDTHS: BridgeWidth[] = [1, 2, 3];
 const isShape = (value: string): value is StairShape => STAIR_SHAPES.some((shape) => shape === value);
@@ -109,11 +110,10 @@ export const StairOptions = memo(function StairOptions({ selected }: { selected:
           <SegmentedControl
             size="xs"
             style={{ flex: 1 }}
-            data={[
-              { value: "up", label: t("stair.up") },
-              { value: "down", label: t("stair.down") },
-              ...(shape === "path" ? [{ value: "landing", label: t("stair.landing") }] : []),
-            ]}
+            data={STAIR_EXITS.filter((option) => shape === "path" || option !== "landing").map((option) => ({
+              value: option,
+              label: t(STAIR_EXIT_LABEL[option]),
+            }))}
             value={exit}
             onChange={(value) => {
               const next = STAIR_EXITS.find((option) => option === value);

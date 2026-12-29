@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { spellsByLevel, usualSpellBonus, type SpellFilter } from "../../client/src/spellSearch";
+import { repeatedSpell, spellsByLevel, usualSpellBonus, type SpellFilter } from "../../client/src/spellSearch";
 import { SPELL_CATALOG } from "../src/catalog/srd51";
 
 // B-90: busca da janela do catálogo de magias.
@@ -30,6 +30,18 @@ describe("busca no catálogo de magias", () => {
   it("junta círculo, escola e classe", () => {
     assert.deepEqual(names({ level: 0, school: "evocation", spellClass: "cleric" }), ["Chama Sagrada", "Luz"]);
     assert.ok(names({ spellClass: "paladin" }).includes("Destruição Marcante"));
+  });
+
+  it("magia à mão com nome que a ficha já tem é apontada, menos ela mesma (B-98)", () => {
+    const spells = [
+      { id: "a", name: "Bênção", level: 1 },
+      { id: "b", name: "Raio", level: 1 },
+    ];
+    assert.equal(repeatedSpell(spells, " bencao ")?.id, "a");
+    assert.equal(repeatedSpell(spells, "Raio", "b"), undefined);
+    assert.equal(repeatedSpell(spells, "Raio de Fogo"), undefined);
+    assert.equal(repeatedSpell(spells, "  "), undefined);
+    assert.equal(repeatedSpell(undefined, "Raio"), undefined);
   });
 
   it("o acerto sugerido é o de uma magia da ficha", () => {

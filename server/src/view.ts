@@ -17,6 +17,7 @@ import {
   type FogState,
   type GridPos,
   type HostInfo,
+  type ItemSecret,
   type JournalEntry,
   type LogEntry,
   type MapConfig,
@@ -66,11 +67,17 @@ function hideHp({
   return view;
 }
 
+/** Item não identificado (B-100): o jogador recebe só a aparência, sem sinal de que há algo escondido. */
+function withoutSecret<T extends { secret?: ItemSecret }>({ secret: _secret, ...seen }: T): Omit<T, "secret"> {
+  return seen;
+}
+
 /** Aliado para um jogador: as notas do mestre nunca vão (nem para o dono); a ficha, só para o dono. */
 function allyFor(player: ServerPlayer, c: Combatant): Combatant {
   if (player.role === "gm") return c;
   const { gmNotes: _n, ...rest } = c;
-  return c.ownerId === player.id ? rest : withoutSheet(rest);
+  if (c.ownerId !== player.id) return withoutSheet(rest);
+  return rest.inventory ? { ...rest, inventory: rest.inventory.map(withoutSecret) } : rest;
 }
 
 /**
@@ -191,7 +198,9 @@ export function chestsFor(store: Store, gm: boolean): MapChest[] {
   const { chests, fog } = store.game.battle;
   if (gm) return chests;
   const sight = inSight(fog, currentSight(store), store.game.battle.map.grid);
-  return chests.filter((c) => !c.hidden && sight.chest(c)).map((c) => (c.opened ? c : { ...c, loot: [] }));
+  return chests
+    .filter((c) => !c.hidden && sight.chest(c))
+    .map((c) => ({ ...c, loot: c.opened ? c.loot.map((entry) => (entry.kind === "item" ? withoutSecret(entry) : entry)) : [] }));
 }
 
 /**

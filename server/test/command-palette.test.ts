@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { effectCenter, INDOOR_MATERIALS, PROP_KINDS, STREET_MATERIALS, TERRAINS } from "@rpg/shared";
 import { en } from "../../client/src/i18n/en";
 import { es } from "../../client/src/i18n/es";
-import { ptBR } from "../../client/src/i18n/pt-BR";
+import { ptBR, type MessageKey } from "../../client/src/i18n/pt-BR";
 import { COMMANDS, GAME_ITEM_COVERS, NOT_IN_PALETTE, TOOL_KEYS, hotkeyOf, type CommandId } from "../../client/src/palette/commandList";
 import { gameNames, type GameName, type NameTexts } from "../../client/src/palette/gameNames";
 import { matchScore, rankResults, RESULT_LIMIT } from "../../client/src/palette/search";
@@ -159,6 +159,15 @@ describe("modos do mestre: onde mora cada painel", () => {
 });
 
 describe("busca de ações: nota do texto digitado", () => {
+  it("armadilha acha a zona, e ponto acha o marcador, nos três idiomas (B-98)", () => {
+    const found = (texts: Partial<Record<MessageKey, string>>, query: string) =>
+      COMMANDS.filter((command) => matchScore(query, texts[command.label] ?? "", ("words" in command && texts[command.words]) || "") >= 0).map(({ id }) => id);
+    for (const query of ["armadilha", "emboscada"]) assert.ok(found(ptBR, query).includes("tool.zone"), query);
+    for (const query of ["ponto", "local", "nota", "lembrete"]) assert.ok(found(ptBR, query).includes("tool.marker"), query);
+    assert.ok(found(en, "note").includes("tool.marker"));
+    assert.ok(found(es, "punto").includes("tool.marker"));
+  });
+
   it("ignora acento e maiúscula", () => {
     assert.ok(matchScore("camera", "Câmera segue a vez", "Este dispositivo") > 0);
     assert.ok(matchScore("MOLDURA", "Moldura da cena", "Ferramentas do mapa") > 0);

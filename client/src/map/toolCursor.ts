@@ -1,5 +1,5 @@
 import type { AppStore, MapTool } from "../store";
-import type { FogShape } from "./Fog";
+import type { FogShape } from "../optionLabels";
 import { rectAllowed } from "./terrain/TerrainOptions";
 
 /**

@@ -5,19 +5,25 @@ import {
   isAttackElement,
   isConcentration,
   isHealingItem,
+  itemFromEntry,
+  sameItemFields,
   type AttackElement,
   type Coins,
   type Combatant,
+  type InventoryItem,
+  type ItemSecret,
   type Recharge,
   type SavedAttack,
 } from "@rpg/shared";
+import { catalogItem, needsVersion } from "../catalog/srd51";
 import { roll } from "../dice";
 import { noteHp, noteRest } from "../moments";
 import type { ServerPlayer, Store } from "../store";
 import { endConcentration } from "./effects";
-import { fail, requireInt, requireString } from "../validate";
+import { fail, isRecord, requireInt, requireString } from "../validate";
+import { langOf } from "./catalog";
 import { editable, requireGm } from "./combatants";
-import { logRoll, logSystem, rollDice } from "./dice";
+import { logOnlyFor, logRoll, logSystem, rollDice } from "./dice";
 import type { HandlerMap } from "./types";
 import { normalizeExpression } from "../dice";
 
@@ -61,18 +67,78 @@ export function damageOf(raw: unknown): string | undefined {
   return s;
 }
 
-/** Efeito do ataque no mapa (B-30): vazio = o app adivinha pelo nome. Fica fora de `attackFields` (arma do baú não tem). */
+function bonusOf(raw: unknown): number | undefined {
+  return raw === undefined || raw === null ? undefined : requireInt(raw, "Bônus de ataque", -20, 40);
+}
+
+/** CA, peso e preço de um item (B-100): só informação. Campo vazio (ausente, `null` ou texto em branco) não vem na resposta. */
+export function itemInfoOf({ ac, weight, price }: { ac?: unknown; weight?: unknown; price?: unknown }): Pick<InventoryItem, "ac" | "weight" | "price"> {
+  const acText = optLine(ac, LIMITS.itemAc);
+  return { ...(acText && { ac: acText }), ...weightOf(weight), ...priceOf(price) };
+}
+
+/** De onde o item veio no catálogo (B-100): texto curto, como no arquivo de sessão; vazio = sem origem. */
+export function sourceOf(raw: unknown): Pick<InventoryItem, "source"> {
+  const source = optLine(raw, 64);
+  return source ? { source } : {};
+}
+
+function weightOf(raw: unknown): Pick<InventoryItem, "weight"> {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0 || raw > LIMITS.itemWeight) fail("Peso inválido.");
+  return { weight: Math.round(raw * 1000) / 1000 };
+}
+
+function priceOf(raw: unknown): Pick<InventoryItem, "price"> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) fail("Preço inválido.");
+  const { amount } = raw;
+  const coin = COINS.find((candidate) => candidate === raw.coin);
+  if (!coin || typeof amount !== "number" || !Number.isInteger(amount) || amount < 0 || amount > LIMITS.coins) fail("Preço inválido.");
+  return { price: { amount, coin } };
+}
+
+/** Efeito do ataque no mapa (B-30): vazio = o app adivinha pelo nome. Fica fora de `attackFields`: cada um que o aceita o pede. */
 export function elementOf(raw: unknown): { element: AttackElement } | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined;
   if (!isAttackElement(raw)) fail("Efeito do ataque inválido.");
   return { element: raw };
 }
 
+/** O que um item não identificado é de verdade (B-100), do editor do baú ou de um arquivo. Ausente = item comum. */
+export function secretOf(raw: unknown): Pick<InventoryItem, "secret"> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) fail("Item inválido.");
+  const note = optLine(raw.note, LIMITS.spellNote);
+  const bonus = bonusOf(raw.bonus);
+  const damage = damageOf(raw.damage);
+  return {
+    secret: {
+      name: line(raw.name, LIMITS.spellName, "Informe o nome do item."),
+      ...(note && { note }),
+      ...(bonus !== undefined && { bonus }),
+      ...(damage && { damage }),
+      ...elementOf(raw.element),
+      ...sourceOf(raw.source),
+      ...itemInfoOf(raw),
+    },
+  };
+}
+
+/** O item identificado: vale o que ele é, com a observação e o bônus de ataque que o jogador anotou no caminho. */
+function identified({ id, qty, wielded, ...seen }: InventoryItem, secret: ItemSecret): InventoryItem {
+  const note = [secret.note, seen.note].filter(Boolean).join(" · ").slice(0, LIMITS.spellNote);
+  const bonus = secret.bonus ?? (secret.damage ? seen.bonus : undefined);
+  const item: InventoryItem = { id, qty, ...secret, ...(note && { note }), ...(bonus !== undefined && { bonus }) };
+  const isWeapon = bonus !== undefined || (!!item.damage && !isHealingItem(item));
+  return { ...item, ...(wielded && isWeapon && { wielded }) };
+}
+
 /** Nome, bônus e dano de um ataque (ficha e template): precisa de um dos dois números. */
 export function attackFields(raw: unknown) {
   const a = (raw ?? {}) as Record<string, unknown>;
   const name = line(a.name, LIMITS.spellName, "Informe o nome do ataque.");
-  const bonus = a.bonus === undefined || a.bonus === null ? undefined : requireInt(a.bonus, "Bônus de ataque", -20, 40);
+  const bonus = bonusOf(a.bonus);
   const damage = damageOf(a.damage);
   if (bonus === undefined && !damage) fail("Informe o bônus de ataque, o dano ou os dois.");
   return { name, ...(bonus !== undefined && { bonus }), ...(damage && { damage }) };
@@ -249,13 +315,23 @@ export const sheetHandlers: HandlerMap = {
     const name = line(payload.name, LIMITS.spellName, "Informe o nome do item.");
     const qty = requireInt(payload.qty, "Quantidade", 0, LIMITS.itemQty);
     const note = optLine(payload.note, LIMITS.spellNote);
-    const bonus = payload.bonus === undefined || payload.bonus === null ? undefined : requireInt(payload.bonus, "Bônus de ataque", -20, 40);
+    const bonus = bonusOf(payload.bonus);
     const damage = damageOf(payload.damage);
-    const fields = { name, qty, ...(note && { note }), ...(bonus !== undefined && { bonus }), ...(damage && { damage }), ...elementOf(payload.element) };
+    const fields = {
+      name,
+      qty,
+      ...(note && { note }),
+      ...(bonus !== undefined && { bonus }),
+      ...(damage && { damage }),
+      ...elementOf(payload.element),
+      ...itemInfoOf(payload),
+    };
     if (payload.itemId !== undefined) {
       const item = findIn(c.inventory, payload.itemId, "Item");
       const wielded = item.wielded && (bonus !== undefined || damage);
       for (const k of ["note", "bonus", "damage", "element", "wielded"] as const) delete item[k];
+      // CA, peso e preço que não vieram ficam: quem só muda a quantidade não os conhece.
+      for (const infoKey of ["ac", "weight", "price"] as const) if (payload[infoKey] !== undefined) delete item[infoKey];
       Object.assign(item, fields, wielded && { wielded: true });
       return [item.id];
     }
@@ -263,6 +339,30 @@ export const sheetHandlers: HandlerMap = {
     if (inventory.length >= LIMITS.items) fail("Limite de {n} itens.", { n: LIMITS.items });
     const item = { id: randomUUID(), ...fields };
     inventory.push(item);
+    return [item.id];
+  },
+
+  "item:addFromCatalog": (store, player, payload) => {
+    const combatant = editable(store, player, payload?.id);
+    const entryId = requireString(payload.entryId, "Item");
+    const entry = catalogItem(entryId) ?? fail(needsVersion(entryId) ? "Escolha a versão do item." : "Esse item não está no catálogo.");
+    const qty = requireInt(payload.qty, "Quantidade", 1, LIMITS.itemQty);
+    const bonus = bonusOf(payload.bonus);
+    const { damage: usual, element, ...copied } = itemFromEntry(entry, langOf(payload.lang));
+    // Campo apagado na janela = sem dano (e sem o efeito dele); campo que não veio = o do catálogo.
+    const damage = payload.damage === undefined ? usual : damageOf(payload.damage);
+    const fields = { ...copied, ...(bonus !== undefined && { bonus }), ...(damage && { damage, ...(element && { element }) }) };
+
+    const inventory = combatant.inventory ?? [];
+    const same = inventory.find((item) => sameItemFields(item, fields));
+    if (same) {
+      if (same.qty + qty > LIMITS.itemQty) fail("Quantidade demais: o limite é {n}.", { n: LIMITS.itemQty });
+      same.qty += qty;
+      return [same.id];
+    }
+    if (inventory.length >= LIMITS.items) fail("Limite de {n} itens.", { n: LIMITS.items });
+    const item: InventoryItem = { id: randomUUID(), qty, ...fields };
+    combatant.inventory = [...inventory, item];
     return [item.id];
   },
 
@@ -292,6 +392,22 @@ export const sheetHandlers: HandlerMap = {
 
   "item:remove": (store, player, payload) => {
     removeFrom(editable(store, player, payload?.id), "inventory", payload.itemId, "Item");
+  },
+
+  "item:identify": (store, player, payload) => {
+    requireGm(player);
+    const combatant = editable(store, player, payload?.id);
+    const item = findIn(combatant.inventory, payload.itemId, "Item");
+    const { secret } = item;
+    if (!secret) fail("Esse item já está identificado.");
+    combatant.inventory = combatant.inventory?.map((other) => (other === item ? identified(item, secret) : other));
+    // A ficha é particular: só o mestre e o dono leem o que o item é.
+    const owner = combatant.ownerId ? store.players.get(combatant.ownerId) : undefined;
+    const template = "Identificado na ficha de {name}: {seen} é {real}.";
+    const params = { name: combatant.name, seen: item.name, real: secret.name };
+    if (owner && owner.role !== "gm") logOnlyFor(store, [owner], template, "Identificado: {seen} é {real}.", params);
+    else logSystem(store, template, params, true);
+    return [item.id];
   },
 
   "coins:set": (store, player, payload) => {

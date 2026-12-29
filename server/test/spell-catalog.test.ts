@@ -4,6 +4,7 @@ import { LIMITS, SPELL_CLASSES, SPELL_SCHOOLS, type ActionResult, type SpellDeta
 import { damageOf } from "../src/actions/sheet";
 import { catalogSpellDetails, SPELL_CATALOG } from "../src/catalog/srd51";
 import { validSpellArea } from "../src/validate";
+import { countOf, numbersOf } from "./catalogText";
 import { act, join, useServer, type Client } from "./helpers";
 
 // B-90 (docs/design/catalogo-magias.md): catálogo de magias do SRD 5.1, aberto a todos, copiado para a ficha.
@@ -75,16 +76,6 @@ describe("dados do catálogo de magias", () => {
     assert.equal(entry("srd:cure-wounds").element, "cura");
   });
 });
-
-/** Números e dados de um texto, sem o separador de milhar, para comparar os idiomas. */
-const numbersOf = (text: string) =>
-  (
-    text
-      .toLowerCase()
-      .replace(/(\d)[.,](\d{3})(?!\d)/g, "$1$2")
-      .match(/\d+(d\d+)?/g) ?? []
-  ).sort();
-const countOf = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
 
 describe("textos traduzidos das magias", () => {
   it("têm os mesmos números, itens de lista e negritos do inglês", () => {

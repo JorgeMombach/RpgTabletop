@@ -32,6 +32,10 @@ export function without(cells: readonly GridPos[], gone: readonly GridPos[]): Gr
   return cells.filter((cell) => !keys.has(keyOf(cell)));
 }
 
+/** Quem a zona revela, com mais estes, até o limite; quem já estava não sai. */
+export const revealWith = (chosen: readonly string[], more: readonly string[], limit: number): string[] =>
+  [...new Set([...chosen, ...more])].slice(0, Math.max(limit, chosen.length));
+
 /** O servidor tira as casas de fora da moldura; a prévia já mostra assim. */
 export const framed = (cells: readonly GridPos[], frame: MapConfig["frame"]): GridPos[] =>
   frame ? cells.filter((cell) => cellsInsideFrame(frame, [cell])) : [...cells];

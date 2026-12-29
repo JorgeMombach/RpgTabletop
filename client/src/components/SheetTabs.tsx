@@ -13,8 +13,9 @@ import {
   Text,
   TextInput,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
-import { IconBackpack, IconFlask, IconHeartPlus, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
+import { IconBackpack, IconEye, IconFlask, IconHeartPlus, IconMinus, IconPencil, IconPlus, IconSword, IconX } from "@tabler/icons-react";
 import {
   COINS,
   LIMITS,
@@ -25,6 +26,7 @@ import {
   type AttackElement,
   type Combatant,
   type InventoryItem,
+  type ItemSecret,
   type Recharge,
   type Resource,
   type SavedAttack,
@@ -32,7 +34,9 @@ import {
 } from "@rpg/shared";
 import { useContext, useEffect, useState, type FormEvent } from "react";
 import { act } from "../actions";
-import { allCombatants, fmtMod } from "../format";
+import { confirmAction } from "../confirm";
+import { allCombatants } from "../format";
+import { detailText } from "../itemFacts";
 import {
   attackFieldsOf,
   itemFieldsOf,
@@ -45,7 +49,7 @@ import {
   type ResourceFields,
   type RollFields,
 } from "../editMerge";
-import { useT, type MessageKey } from "../i18n";
+import { useLang, useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
 import { attacksOf, itemWithQty } from "../weapons";
 import { doubleDice } from "./DicePanel";
@@ -61,6 +65,7 @@ import { createUnsavedForms } from "../unsavedForms";
 import { leaveForms, UnsavedFormsContext, useUnsaved } from "../useUnsaved";
 import { RestButton } from "./RestButton";
 import { EmptyState } from "./EmptyState";
+import { openItemCatalog } from "./ItemCatalogWindow";
 import { MagicSection } from "./MagicSection";
 
 /** Aba em que cada ficha ficou (B-84): a do guerreiro abria sempre em *Magia*. Vale até recarregar a página. */
@@ -734,6 +739,40 @@ async function drinkHealingItem(c: Combatant, item: InventoryItem, t: ReturnType
   });
 }
 
+/** Item não identificado (B-100): só o mestre recebe `secret`, e só ele lê o que o item é e pode identificar. */
+function SecretLine({ c, item, secret }: { c: Combatant; item: InventoryItem; secret: ItemSecret }) {
+  const t = useT();
+  const detail = detailText(secret, t);
+
+  async function identify() {
+    const confirmed = await confirmAction({
+      title: t("items.identifyTitle", { item: item.name }),
+      message: t("items.identifyText", { item: secret.name, name: c.name }),
+      confirmLabel: t("items.identify"),
+    });
+    if (confirmed) void act("item:identify", { id: c.id, itemId: item.id });
+  }
+
+  return (
+    <Group gap="xs" wrap="nowrap">
+      <Button size="compact-xs" variant="default" leftSection={<IconEye size={12} />} onClick={() => void identify()} style={{ flex: "none" }}>
+        {t("items.identify")}
+      </Button>
+      <Text size="xs" c="copper.4" truncate title={[secret.name, detail].filter(Boolean).join(" · ")}>
+        {t("items.real", { item: secret.source ? "" : secret.name })}
+        {secret.source && (
+          <Tooltip label={t("items.read")}>
+            <UnstyledButton className="spell-link" fz="xs" onClick={() => openItemCatalog(c.id, secret.source)}>
+              {secret.name}
+            </UnstyledButton>
+          </Tooltip>
+        )}
+        {detail && ` · ${detail}`}
+      </Text>
+    </Group>
+  );
+}
+
 function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
   const t = useT();
   const lock = useRollLock();
@@ -752,17 +791,26 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
         if (editing === i.id) return <ItemForm key={i.id} c={c} item={i} onDone={() => setEditing(null)} />;
         const healing = isHealingItem(i);
         const weapon = !healing && (i.bonus !== undefined || !!i.damage);
-        const stats = [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage].filter(Boolean).join(" · ");
+        const line = detailText(i, t);
         return (
           <Stack key={i.id} gap={4}>
             <Group gap="xs" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Text size="sm" fw={600} truncate title={i.name}>
-                  {i.name}
-                </Text>
-                {(weapon || healing || i.note) && (
-                  <Text size="xs" c="dimmed" truncate title={[stats, i.note].filter(Boolean).join(" · ")}>
-                    {[stats, i.note].filter(Boolean).join(" · ")}
+                {i.source ? (
+                  // Do catálogo (B-100): o nome abre o texto completo.
+                  <Tooltip label={t("items.read")}>
+                    <UnstyledButton className="spell-link item-link" onClick={() => openItemCatalog(c.id, i.source)}>
+                      {i.name}
+                    </UnstyledButton>
+                  </Tooltip>
+                ) : (
+                  <Text size="sm" fw={600} truncate title={i.name}>
+                    {i.name}
+                  </Text>
+                )}
+                {line && (
+                  <Text size="xs" c="dimmed" truncate title={line}>
+                    {line}
                   </Text>
                 )}
               </Stack>
@@ -797,6 +845,7 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
                 </>
               )}
             </Group>
+            {i.secret && <SecretLine c={c} item={i} secret={i.secret} />}
             {healing && editable && (
               <Tooltip label={lock.reason ? t(lock.reason) : t("sheet.items.useTip", { expr: i.damage ?? "" })}>
                 <Button
@@ -833,9 +882,14 @@ function ItemsSection({ c, editable }: { c: Combatant; editable: boolean }) {
       })}
       {adding && <ItemForm c={c} onDone={() => setAdding(false)} />}
       {editable && !adding && (
-        <Button variant="default" onClick={() => setAdding(true)}>
-          {t("sheet.items.add")}
-        </Button>
+        <Group gap="xs" grow>
+          <Button variant="default" onClick={() => openItemCatalog(c.id)}>
+            {t("items.open")}
+          </Button>
+          <Button variant="default" onClick={() => setAdding(true)}>
+            {t("sheet.items.add")}
+          </Button>
+        </Group>
       )}
     </Stack>
   );
@@ -886,7 +940,12 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
   const [bonus, setBonus] = useState<string | number>(item?.bonus ?? "");
   const [damage, setDamage] = useState(item?.damage ?? "");
   const [element, setElement] = useState<AttackElement | null>(item?.element ?? null);
-  useUnsaved({ name, qty, note, bonus, damage, element });
+  const [ac, setAc] = useState(item?.ac ?? "");
+  const [weight, setWeight] = useState<string | number>(item?.weight ?? "");
+  const [price, setPrice] = useState<string | number>(item?.price?.amount ?? "");
+  const [coin, setCoin] = useState<Coin>(item?.price?.coin ?? "gp");
+  const decimal = useLang((s) => (s.lang === "en" ? "." : ","));
+  useUnsaved({ name, qty, note, bonus, damage, element, ac, weight, price, coin });
   // Efeito cura (escolhido ou pelo nome, B-67): o dado é a cura, e o item ganha *Usar* em vez de *Empunhar*.
   const healing = elementFor({ name, element: element ?? undefined, spell: false }) === "cura";
   const { busy, save } = useMergedSave<InventoryItem, ItemFields>(item, {
@@ -898,7 +957,17 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const draft = { name, qty: Number(qty) || 0, note, bonus: bonus === "" ? null : Number(bonus), damage: damage.trim(), element };
+    const draft: ItemFields = {
+      name,
+      qty: Number(qty) || 0,
+      note,
+      bonus: bonus === "" ? null : Number(bonus),
+      damage: damage.trim(),
+      element,
+      ac: ac.trim(),
+      weight: weight === "" ? null : Number(weight),
+      price: price === "" ? null : { amount: Number(price), coin },
+    };
     if (await save(draft)) onDone();
   }
 
@@ -941,6 +1010,53 @@ function ItemForm({ c, item, onDone }: { c: Combatant; item?: InventoryItem; onD
         <ElementSelect value={element} onChange={setElement} name={name} spell={false} />
         <Text size="xs" c="dimmed">
           {t(healing ? "sheet.items.healHint" : "sheet.items.weaponHint")}
+        </Text>
+        {/* CA, peso e preço (B-100): no celular, a linha quebra em duas. */}
+        <Group gap="xs" align="flex-start">
+          <TextInput
+            style={{ flex: "2 1 130px" }}
+            label={t("form.ac")}
+            placeholder="+2"
+            maxLength={LIMITS.itemAc}
+            value={ac}
+            onChange={(e) => setAc(e.currentTarget.value)}
+          />
+          <NumberInput
+            style={{ flex: "1 1 80px" }}
+            label={t("sheet.items.weight")}
+            min={0}
+            max={LIMITS.itemWeight}
+            data-decimal
+            decimalScale={3}
+            decimalSeparator={decimal}
+            allowedDecimalSeparators={[",", "."]}
+            allowNegative={false}
+            value={weight}
+            onChange={setWeight}
+          />
+          <Group gap={4} wrap="nowrap" align="flex-end" style={{ flex: "1 1 150px" }}>
+            <NumberInput
+              style={{ flex: 1 }}
+              label={t("items.price")}
+              min={0}
+              max={LIMITS.coins}
+              allowDecimal={false}
+              allowNegative={false}
+              value={price}
+              onChange={setPrice}
+            />
+            <Select
+              w={72}
+              aria-label={t("sheet.items.coin")}
+              data={COINS.map((value) => ({ value, label: t(`coin.${value}`) }))}
+              value={coin}
+              onChange={(value) => setCoin(COINS.find((one) => one === value) ?? coin)}
+              allowDeselect={false}
+            />
+          </Group>
+        </Group>
+        <Text size="xs" c="dimmed">
+          {t("sheet.items.infoHint")}
         </Text>
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onDone}>

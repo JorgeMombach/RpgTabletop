@@ -14,7 +14,7 @@ import {
   type LootResults,
   type CharacterSheet,
 } from "@rpg/shared";
-import type { HpSnapshot } from "./actions/combatants";
+import type { HpChange } from "./actions/combatants";
 import { defaultWeather } from "./weather";
 import { defaultClock } from "./actions/clock";
 import type { TurnClock } from "./turnClock";
@@ -120,10 +120,12 @@ export class Store {
    * `hazards`: os avisos de efeito no chão que estavam abertos nessa vez e voltam com ela.
    */
   rewound: { round: number; id: string; hazards?: HazardWarning[] }[] = [];
-  /** A vida de cada um antes da última mudança, para o *Desfazer* (B-84): `before` volta enquanto a vida for a de `after`. */
-  lastHpChange = new Map<string, { before: HpSnapshot; after: string }>();
-  /** O mesmo, do último `group:hp` de cada um (B-86): `batch` diz quem mudou junto, inclusive quem ficou igual. */
-  lastBatchHp = new Map<string, { batch: string; before: HpSnapshot; after: string }>();
+  /** A vida de cada um antes da última mudança, para o *Desfazer* (B-84): `before` volta enquanto a vida for a de `after`. `logId`: veio de uma rolagem do log, que reabre junto (B-98). */
+  lastHpChange = new Map<string, HpChange>();
+  /** O mesmo, da última mudança em lote de cada um (B-86; `group:hp` ou `roll:apply` em vários): `batch` diz quem mudou junto, inclusive quem ficou igual. */
+  lastBatchHp = new Map<string, HpChange & { batch: string }>();
+  /** Rolagens aplicadas que não mexeram na vida do alvo (já estava com 0, ou cheia), por `rollTargetKey`: reabrem sem devolver nada (B-98). */
+  idleApplies = new Set<string>();
   /** Último número usado por template ("Goblin 4" → 4), para não repetir nomes. */
   mobCounters = new Map<string, number>();
   /** Som da mesa (E25). Fica fora do jogo: não vai no arquivo de sessão nem some ao limpar o campo. */

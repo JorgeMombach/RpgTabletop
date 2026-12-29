@@ -8,7 +8,7 @@ import { switchScene } from "../commands";
 import { confirmAction } from "../confirm";
 import { useT } from "../i18n";
 import { useApp } from "../store";
-import { FRAME_SIZE_LABEL } from "./FrameOptions";
+import { FRAME_SIZE_LABEL } from "../optionLabels";
 import { downloadScene, duplicateScene, openSceneFile } from "../sceneFiles";
 import { fitWhenOpened } from "./openCreatedScene";
 import { openSceneGen } from "./sceneGenStore";

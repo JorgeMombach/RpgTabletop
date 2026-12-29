@@ -1,4 +1,4 @@
-import { ActionIcon, Avatar, Button, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
+import { Avatar, Button, Group, Paper, Stack, Text } from "@mantine/core";
 import {
   IconArrowBackUp,
   IconBolt,
@@ -11,12 +11,17 @@ import {
   IconPresentation,
 } from "@tabler/icons-react";
 import { type ActionResult, type ClientState, type TriggerZoneView, type ZoneAlert } from "@rpg/shared";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { act } from "../../actions";
 import { CombatantAvatar } from "../../components/CombatantAvatar";
 import { fireSfx, soundName } from "../../components/SoundPanel";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
+import { useKitTool } from "../kits/kitTool";
+import { useMarkers } from "../SceneMarkers";
+import type { MapView } from "../viewTracker";
+import { boxOfZone } from "./cardSide";
+import { useCardSide } from "./useCardSide";
 import { middleOf } from "./zoneCells";
 import { useZoneTool } from "./zoneTool";
 
@@ -27,12 +32,28 @@ const NAMES_ON_BUTTON = 2;
  * Os cartões de quem entrou numa zona com gatilho (B-93), só do mestre. O app avisa; cada botão é o mestre que aperta
  * (ADR-06). Lê o estado direto: o mapa não se redesenha quando só os cartões mudam.
  */
-export function ZoneAlerts({ compact }: { compact: boolean }) {
+export function ZoneAlerts({ compact, fits, viewNow }: { compact: boolean; fits: number; viewNow: () => MapView }) {
   const state = useApp((s) => s.state);
+  const stack = useRef<HTMLDivElement>(null);
+  const waiting = !!state?.battle.zoneAlerts.length;
+  // O marcador e o conjunto abrem sempre à direita; o cartão da zona é que desvia deste.
+  const cardOnRight = useMarkers((markers) => markers.pickedId !== null);
+  const kitOnRight = useKitTool((kit) => kit.step !== null);
+  const side = useCardSide(stack, "left", {
+    moment: `${state?.sceneId} ${fits} ${waiting} ${cardOnRight || kitOnRight}`,
+    enabled: waiting && !compact,
+    others: ".marker-card",
+    zones: () => {
+      const battle = useApp.getState().state?.battle;
+      if (!battle) return [];
+      const entered = new Set(battle.zoneAlerts.map(({ zoneId }) => zoneId));
+      return battle.zones.filter(({ id }) => entered.has(id)).map(({ cells }) => boxOfZone(cells, battle.map, viewNow()));
+    },
+  });
   if (!state) return null;
   const { zones, zoneAlerts } = state.battle;
   return (
-    <div className={compact ? "zone-alerts compact" : "zone-alerts"} role="status">
+    <div ref={stack} className={`zone-alerts ${compact ? "compact" : ""} ${side === "right" ? "at-right" : ""}`} role="status">
       {zoneAlerts.map((alert) => {
         const zone = zones.find(({ id }) => id === alert.zoneId);
         // Entrou mais alguém: o que já foi feito não valeu para quem chegou agora.
@@ -107,18 +128,18 @@ function AlertCard({ state, zone, alert }: { state: ClientState; zone: TriggerZo
               {zone.name || t("zones.unnamed")}
             </Text>
           </Group>
-          <Tooltip label={t("zones.alert.find")}>
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label={t("zones.alert.find")}
-              onClick={() =>
-                useApp.setState((before) => ({ lookAt: { at: middleOf(zone.cells, battle.map.grid), seq: Math.min(before.lookAt?.seq ?? 0, 0) - 1 } }))
-              }
-            >
-              <IconCurrentLocation size={18} />
-            </ActionIcon>
-          </Tooltip>
+          <Button
+            variant="subtle"
+            color="gray"
+            size="compact-sm"
+            style={{ flex: "none" }}
+            leftSection={<IconCurrentLocation size={16} />}
+            onClick={() =>
+              useApp.setState((before) => ({ lookAt: { at: middleOf(zone.cells, battle.map.grid), seq: Math.min(before.lookAt?.seq ?? 0, 0) - 1 } }))
+            }
+          >
+            {t("zones.alert.find")}
+          </Button>
         </Group>
         <Group gap="xs" wrap="nowrap" align="center">
           <Avatar.Group spacing="xs">

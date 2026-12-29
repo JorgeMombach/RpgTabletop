@@ -3,7 +3,7 @@ import { naturalD20, type AttackOutcome, type LogEntry, type RollShare, type Rol
 import { allCombatants, rollerName } from "../format";
 import { logLabel, logText, t as tr, useLang, useT } from "../i18n";
 import { EmptyState } from "./EmptyState";
-import { IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
+import { IconArrowBackUp, IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
 import { act } from "../actions";
 import { useApp } from "../store";
 import { memo, useState } from "react";
@@ -228,7 +228,7 @@ function AttackTargets({ e, mine }: { e: LogEntry; mine: boolean }) {
  * aliados) resolve cada um: a cura com *Aplicar N*; o dano com inteiro, metade ou nada (B-87; a mesa decide quem passou
  * no teste, ADR-06). Com dois ou mais faltando, a mesma escolha vai a todos numa ação só. Resolvido vira selo para
  * todos. A vida muda no servidor (`roll:apply`), sem passar do máximo; rolagem secreta só o mestre aplica (quem rolou
- * não sabe o total).
+ * não sabe o total). Quem pode aplicar também desfaz, ao lado do selo (`roll:reopen`, B-98).
  */
 function ApplyTargets({ e }: { e: LogEntry }) {
   const t = useT();
@@ -268,12 +268,29 @@ function ApplyTargets({ e }: { e: LogEntry }) {
   // Sem nada a resolver nem resolvido (quem só assiste), fica a linha com os nomes.
   if (!actionable) return <Box mt={4}>{nameList}</Box>;
 
-  const sealOf = (targetId: string) => {
-    const share = e.shares?.[targetId];
-    return (
+  const sealOf = ({ id, name, can }: (typeof targets)[number]) => {
+    const share = e.shares?.[id];
+    const seal = (
       <Badge size="sm" variant="light" color={share === "none" ? "gray" : "copper"} leftSection={<IconCheck size={10} />} style={{ flex: "none" }}>
         {t(share === "half" ? "log.appliedHalf" : share === "none" ? "log.appliedNone" : "log.applied")}
       </Badge>
+    );
+    if (!can) return seal;
+    return (
+      <Group gap={2} wrap="nowrap" style={{ flex: "none" }}>
+        {seal}
+        <Tooltip label={t("log.reopen", { name })}>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            color="gray"
+            aria-label={t("log.reopen", { name })}
+            onClick={() => void act("roll:reopen", { logId: e.id, targetId: id })}
+          >
+            <IconArrowBackUp size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
     );
   };
   return (
@@ -281,7 +298,7 @@ function ApplyTargets({ e }: { e: LogEntry }) {
       {!several && nameList}
       {shown.map((target) => {
         const choices = target.pending && <ApplyButtons logId={e.id} targetIds={[target.id]} total={total} damage={damage} name={target.name} />;
-        if (!several) return <Group key={target.id}>{target.resolved ? sealOf(target.id) : choices}</Group>;
+        if (!several) return <Group key={target.id}>{target.resolved ? sealOf(target) : choices}</Group>;
         const nameLine = (
           <Text size="xs" truncate title={target.name} style={{ flex: 1, minWidth: 0 }}>
             {target.name}
@@ -296,7 +313,7 @@ function ApplyTargets({ e }: { e: LogEntry }) {
         ) : (
           <Group key={target.id} gap={6} wrap="nowrap">
             {nameLine}
-            {target.resolved ? sealOf(target.id) : choices}
+            {target.resolved ? sealOf(target) : choices}
           </Group>
         );
       })}

@@ -26,16 +26,10 @@ import { Panel } from "./Panel";
 import { useT, type MessageKey } from "../i18n";
 import { UvttImportButton } from "./UvttImport";
 import { useShallow } from "zustand/react/shallow";
+import { GRID_LABEL, TABLE_LABEL } from "../optionLabels";
 
-/** Mesa em volta do mapa (L5), por cena. */
 /** Cores prontas do grid: preto (padrão), branco, pergaminho, bronze, sangue e azul. */
 const GRID_SWATCHES = ["#000000", "#ffffff", "#f1e6d0", "#d8b47a", "#b3261e", "#5ba3e6"];
-
-const GRID_LABEL: Record<GridKind, { label: MessageKey; title?: MessageKey }> = {
-  square: { label: "mapPanel.gridSquare" },
-  hexRows: { label: "mapPanel.gridHexRows", title: "mapPanel.gridHexRowsTitle" },
-  hexCols: { label: "mapPanel.gridHexCols", title: "mapPanel.gridHexColsTitle" },
-};
 
 /**
  * Troca o grid da cena (Passo 16). Paredes, névoa e pinturas só valem na geometria em que foram feitas: o
@@ -72,8 +66,6 @@ export const CALIBRATE_HINT: Record<GridKind, MessageKey> = {
   hexRows: "mapPanel.calibrateHintHex",
   hexCols: "mapPanel.calibrateHintHexCols",
 };
-
-const TABLE_LABEL: Record<TableStyle, MessageKey> = { wood: "mapPanel.tableWood", leather: "mapPanel.tableLeather", slate: "mapPanel.tableSlate" };
 
 /** Envia ajustes do grid no máximo a cada 100 ms enquanto o slider é arrastado. */
 function useThrottledGrid() {
@@ -218,6 +210,7 @@ export function MapPanel({ map }: { map: MapConfig & { hasImage: boolean } }) {
           mt={4}
           fullWidth
           data={TABLE_STYLES.map((v) => ({ value: v, label: t(TABLE_LABEL[v]) }))}
+          aria-label={t("mapPanel.table")}
           value={map.tableStyle ?? "wood"}
           onChange={(v) => void act("battle:grid", { tableStyle: v as TableStyle })}
         />
@@ -231,6 +224,7 @@ export function MapPanel({ map }: { map: MapConfig & { hasImage: boolean } }) {
             const { label, title } = GRID_LABEL[kind];
             return { value: kind, label: title ? <Abbr title={t(title)}>{t(label)}</Abbr> : t(label) };
           })}
+          aria-label={t("mapPanel.grid")}
           value={map.grid ?? "square"}
           onChange={(value) => void switchGrid(value as GridKind, t)}
         />

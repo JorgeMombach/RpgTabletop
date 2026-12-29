@@ -10,6 +10,7 @@ import {
   type Combatant,
   type CombatantInput,
   type InventoryItem,
+  type ItemPrice,
   type JournalEntry,
   type JournalTag,
   type SavedAttack,
@@ -186,10 +187,15 @@ export function attackFieldsOf(attack: Omit<SavedAttack, "id">): AttackFields {
 export interface ItemFields extends AttackFields {
   qty: number;
   note: string;
+  /** CA, peso e preço (B-100): só informação; vazio = sem. */
+  ac: string;
+  weight: number | null;
+  price: ItemPrice | null;
 }
 
 export function itemFieldsOf(item: InventoryItem): ItemFields {
-  return { ...attackFieldsOf(item), qty: item.qty, note: item.note ?? "" };
+  const { qty, note, ac, weight, price } = item;
+  return { ...attackFieldsOf(item), qty, note: note ?? "", ac: ac ?? "", weight: weight ?? null, price: price ?? null };
 }
 
 export type RollFields = Pick<SavedRoll, "name" | "expr">;

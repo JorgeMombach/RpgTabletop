@@ -18,41 +18,18 @@ import {
 import { useEffect, useRef } from "react";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
-import { useT, type MessageKey } from "../i18n";
+import { useT } from "../i18n";
 import { useApp } from "../store";
 import { toCellUnits, type Point } from "./geometry";
 import { drawDoor, drawOpeningSelection, drawWindow, wallArt } from "./wallArt";
 import { forgetSteps, removeWall, restyleWalls, undo, useMapUndo } from "./mapHistory";
 import { useShallow } from "zustand/react/shallow";
+import { WALL_MODE_LABEL, WALL_MODES, WALL_STYLE_LABEL, type WallMode } from "../optionLabels";
 
-/** Ferramenta Paredes: traçar parede, traçar porta (ou escolher uma para trancar/esconder), trocar o desenho ou apagar. */
-export type WallMode = "wall" | "door" | "window" | "restyle" | "erase";
-
-const MODE_LABEL: Record<WallMode, MessageKey> = {
-  wall: "walls.wall",
-  door: "walls.door",
-  window: "walls.window",
-  restyle: "walls.restyle",
-  erase: "walls.erase",
-};
 const MODE_ICON: Record<WallMode, typeof IconWall> = { wall: IconWall, door: IconDoor, window: IconWindow, restyle: IconBrush, erase: IconEraser };
 
 /** Modos que traçam (parede, porta, janela): mostram o encaixe e a espessura. */
 const tracing = (mode: WallMode) => mode === "wall" || mode === "door" || mode === "window";
-export const STYLE_LABEL: Record<WallStyle, MessageKey> = {
-  stone: "walls.styleStone",
-  rock: "walls.styleRock",
-  wood: "walls.styleWood",
-  brick: "walls.styleBrick",
-  palisade: "walls.stylePalisade",
-  rampart: "walls.styleRampart",
-  fence: "walls.styleFence",
-  iron: "walls.styleIron",
-  barbed: "walls.styleBarbed",
-  hedge: "walls.styleHedge",
-  lowstone: "walls.styleLowstone",
-  battlement: "walls.styleBattlement",
-};
 const SCENE = "__cena";
 
 /** Onde a ponta encaixa (em pixels do mapa): o canto do quadrado ou, no hex (Passo 16), o vértice ou o meio do lado. */
@@ -232,15 +209,15 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
           size="xs"
           fullWidth
           // Cinco modos não cabem por extenso na coluna estreita: ícone com dica (e o nome para leitor de tela).
-          data={(Object.keys(MODE_LABEL) as WallMode[]).map((m) => {
+          data={WALL_MODES.map((m) => {
             const Icon = MODE_ICON[m];
             return {
               value: m,
               label: (
-                <Tooltip label={t(MODE_LABEL[m])}>
+                <Tooltip label={t(WALL_MODE_LABEL[m])}>
                   <Center>
                     <Icon size={16} />
-                    <VisuallyHidden>{t(MODE_LABEL[m])}</VisuallyHidden>
+                    <VisuallyHidden>{t(WALL_MODE_LABEL[m])}</VisuallyHidden>
                   </Center>
                 </Tooltip>
               ),
@@ -319,8 +296,8 @@ export function WallOptions({ walls, style }: { walls: Wall[]; style: WallStyle 
             size="xs"
             style={{ flex: 1, minWidth: 0 }}
             data={[
-              { value: SCENE, label: t("walls.sceneStyle", { style: t(STYLE_LABEL[style]) }) },
-              ...WALL_STYLES.map((s) => ({ value: s, label: t(STYLE_LABEL[s]) })),
+              { value: SCENE, label: t("walls.sceneStyle", { style: t(WALL_STYLE_LABEL[style]) }) },
+              ...WALL_STYLES.map((s) => ({ value: s, label: t(WALL_STYLE_LABEL[s]) })),
             ]}
             value={wallDrawStyle ?? SCENE}
             onChange={(v) => v && useApp.setState({ wallDrawStyle: v === SCENE ? null : (v as WallStyle) })}

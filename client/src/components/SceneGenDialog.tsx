@@ -21,22 +21,8 @@ import { openCreatedScene, tellCreatedScene } from "./openCreatedScene";
 import { PREVIEW_WIDTH, ScenePreview } from "./ScenePreview";
 import { closeSceneGen, rerollSceneSeed, useSceneGenOpen } from "./sceneGenStore";
 import { closeWorldMap } from "./worldMapStore";
+import { SCENE_KIND_LABEL } from "../optionLabels";
 
-const KIND_LABEL: Record<SceneKind, MessageKey> = {
-  dungeon: "sceneGen.kindDungeon",
-  cave: "sceneGen.kindCave",
-  tavern: "sceneGen.kindTavern",
-  forest: "sceneGen.kindForest",
-  clearing: "sceneGen.kindClearing",
-  field: "sceneGen.kindField",
-  farm: "sceneGen.kindFarm",
-  gates: "sceneGen.kindGates",
-  river: "sceneGen.kindRiver",
-  desert: "sceneGen.kindDesert",
-  coast: "sceneGen.kindCoast",
-  sea: "sceneGen.kindSea",
-  city: "sceneGen.kindCity",
-};
 const SIZE_LABEL: Record<SceneSize, MessageKey> = {
   small: "sceneGen.sizeSmall",
   medium: "sceneGen.sizeMedium",
@@ -168,23 +154,25 @@ export function SceneGenDialog() {
   const [levels, setLevels] = useState<Level[]>(() => KIND_LEVELS.dungeon.map(() => 1));
   const seed = useSceneGenOpen((s) => s.seed);
   const from = useSceneGenOpen((s) => s.from);
+  const wanted = useSceneGenOpen((s) => s.wanted);
   const [name, setName] = useState<string | null>(null);
   // Coberta por padrão: aberta sem névoa, a planta inteira aparece para os jogadores (B-84).
   const [fog, setFog] = useState(true);
   const [busy, setBusy] = useState<"open" | "keep" | null>(null);
 
   // Cada vez que abre, o nome padrão de novo (a semente nova já chega com a abertura: `openSceneGen`).
-  // Vinda do mapa do mundo, já com o tipo que combina com o lugar.
+  // Vinda do mapa do mundo, já com o tipo que combina com o lugar; da busca Ctrl+K, com o que a pessoa procurou.
   useEffect(() => {
     if (!open) return;
     setName(null);
     setFog(true);
-    if (from) chooseKind(from.kind);
-  }, [open, from]);
+    const kindAsked = from?.kind ?? wanted;
+    if (kindAsked) chooseKind(kindAsked);
+  }, [open, from, wanted]);
 
   const scene = useMemo(() => (open ? generateScene({ kind, size, levels, seed }, "preview") : null), [open, kind, size, levels, seed]);
   const sceneNames = (scenes ?? []).map((listed) => listed.name);
-  const defaultName = freeName(sceneNames, sceneNames.length + 1, (n) => t("sceneGen.defaultName", { kind: t(KIND_LABEL[kind]), n }));
+  const defaultName = freeName(sceneNames, sceneNames.length + 1, (n) => t("sceneGen.defaultName", { kind: t(SCENE_KIND_LABEL[kind]), n }));
   const finalName = (name ?? defaultName).trim() || defaultName;
 
   function chooseKind(next: SceneKind) {
@@ -229,7 +217,7 @@ export function SceneGenDialog() {
             label={t("sceneGen.kind")}
             data={SCENE_KINDS.map((id) => ({
               value: id,
-              label: t(KIND_LABEL[id]),
+              label: t(SCENE_KIND_LABEL[id]),
             }))}
             value={kind}
             allowDeselect={false}
@@ -244,6 +232,7 @@ export function SceneGenDialog() {
             </Text>
             <SegmentedControl
               fullWidth
+              aria-label={t("sceneGen.size")}
               value={size}
               onChange={(value) => {
                 const next = SCENE_SIZE_IDS.find((id) => id === value);
@@ -262,6 +251,7 @@ export function SceneGenDialog() {
               </Text>
               <SegmentedControl
                 fullWidth
+                aria-label={t(LEVEL_TEXT[key].label)}
                 value={String(levels[index] ?? 1)}
                 onChange={(value) => {
                   const next = LEVELS.find((level) => String(level) === value);

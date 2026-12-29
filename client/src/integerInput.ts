@@ -1,6 +1,6 @@
 /**
- * Campo numérico do app (todos são de inteiros): o Mantine joga fora a vírgula e junta os dígitos ("7,5" virava 75,
- * B-84). Aqui, o que vem depois da vírgula ou do ponto é que é ignorado, como na conta de meio dano (7,5 → 7).
+ * Campo numérico do app (todos são de inteiros, menos os marcados com `data-decimal`): o Mantine joga fora a
+ * vírgula e junta os dígitos ("7,5" virava 75, B-84). Aqui, o que vem depois da vírgula ou do ponto é que é ignorado, como na conta de meio dano (7,5 → 7).
  */
 
 /** O que foi ignorado depois da vírgula, até a pessoa sair do campo, apagar ou enviar. */
@@ -13,9 +13,9 @@ export interface IntegerInput {
   insert?: string;
 }
 
-/** O número que o campo mostra, sem a unidade ("45 s", "15 ft"); vazio não é número. */
-export function fieldNumber(shown: string): number {
-  const digits = shown.replace(/[^\d-]/g, "");
+/** O número que o campo mostra, sem a unidade ("45 s", "15 ft"); vazio não é número. `decimal`: a vírgula ou o ponto separa a fração. */
+export function fieldNumber(shown: string, decimal = false): number {
+  const digits = decimal ? shown.replace(",", ".").replace(/[^\d.-]/g, "") : shown.replace(/[^\d-]/g, "");
   return digits === "" ? NaN : Number(digits);
 }
 

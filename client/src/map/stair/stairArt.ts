@@ -1,5 +1,5 @@
 import { LIMITS, stairPath, stairSizeProblem, type LightPoint, type Stair, type StairMaterial, type StairShape } from "@rpg/shared";
-import { t, type MessageKey } from "../../i18n";
+import { t } from "../../i18n";
 
 /** Cor chapada de cada material (amostra do painel e desenho sem WebGL 2), tirada da página de teste aprovada. */
 export const STAIR_FLAT_COLOR: Record<StairMaterial, string> = {
@@ -11,17 +11,6 @@ export const STAIR_FLAT_COLOR: Record<StairMaterial, string> = {
 export const STAIR_LINE_COLOR: Record<StairMaterial, string> = {
   stone: "#5f5a52",
   wood: "#4a311c",
-};
-
-export const STAIR_SHAPE_LABEL: Record<StairShape, MessageKey> = {
-  path: "stair.path",
-  spiral: "stair.spiral",
-  ladder: "stair.ladder",
-};
-
-export const STAIR_MATERIAL_LABEL: Record<StairMaterial, MessageKey> = {
-  stone: "stair.stone",
-  wood: "stair.wood",
 };
 
 const cent = (value: number) => Math.round(value * 100) / 100;

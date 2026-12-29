@@ -2,7 +2,7 @@ import { Box, Button, Checkbox, Group, SimpleGrid, Skeleton, Text, Tooltip, Unst
 import { IconArrowBackUp, IconDice5, IconRotateClockwise, IconTrash } from "@tabler/icons-react";
 import { HOUSE_COVERS, HOUSE_MODELS, refitHouse, type House, type HouseCover, type HouseModel } from "@rpg/shared";
 import { memo, useEffect, useRef, useState } from "react";
-import { useT, type MessageKey } from "../../i18n";
+import { useT } from "../../i18n";
 import { useApp } from "../../store";
 import { GroundRenderer } from "../ground/GroundRenderer";
 import { useGroundOutputs } from "../ground/groundOutputs";
@@ -12,21 +12,7 @@ import type { HouseLook } from "./houseLayout";
 import { houseThumb, THUMB_HEIGHT, THUMB_SEED } from "./houseThumb";
 import { nextHouseSeed } from "./houseTool";
 import { PICTURE_RETRY_MS } from "./useHousePicture";
-
-const MODEL_LABEL = {
-  hut: "house.hut",
-  house: "house.house",
-  narrow: "house.narrow",
-  townhouse: "house.townhouse",
-  lshape: "house.lshape",
-  inn: "house.inn",
-} as const satisfies Record<HouseModel, MessageKey>;
-const COVER_LABEL = {
-  clay: "house.clay",
-  thatch: "house.thatch",
-  slate: "house.slate",
-  shingle: "house.shingle",
-} as const satisfies Record<HouseCover, MessageKey>;
+import { HOUSE_COVER_LABEL, HOUSE_MODEL_LABEL } from "../../optionLabels";
 
 /** Espera até tentar de novo a miniatura que saiu sem as fotos dos telhados. */
 const PHOTO_RETRY_MS = 400;
@@ -148,7 +134,7 @@ export const HouseOptions = memo(function HouseOptions({ selected }: { selected:
         cols={3}
         options={HOUSE_MODELS}
         value={model}
-        nameOf={(option) => t(MODEL_LABEL[option])}
+        nameOf={(option) => t(HOUSE_MODEL_LABEL[option])}
         lookOf={(option) => ({ model: option, cover, seed: THUMB_SEED })}
         onPick={pickModel}
       />
@@ -158,7 +144,7 @@ export const HouseOptions = memo(function HouseOptions({ selected }: { selected:
           cols={4}
           options={HOUSE_COVERS}
           value={cover}
-          nameOf={(option) => t(COVER_LABEL[option])}
+          nameOf={(option) => t(HOUSE_COVER_LABEL[option])}
           lookOf={(option) => ({ model: "hut", cover: option, seed: THUMB_SEED })}
           onPick={pickCover}
         />

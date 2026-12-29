@@ -3,12 +3,16 @@ import {
   STREET_MATERIALS,
   PROP_KINDS,
   TERRAINS,
+  type CatalogEntry,
+  type CatalogLang,
   type ClientState,
   type FloorMaterial,
+  type ItemEntry,
   type JournalEntry,
   type MapEffect,
   PROP_CATEGORY,
   type PropKind,
+  type SpellEntry,
   type StreetMaterial,
   type TerrainId,
 } from "@rpg/shared";
@@ -17,10 +21,11 @@ import { FLOOR_LABEL } from "../map/floor/floorArt";
 import { PROP_CATEGORY_LABEL } from "../map/props/propCategories";
 import { PROP_LABEL } from "../map/props/propLabels";
 import { TERRAIN_LABEL } from "../map/terrain/terrainLabels";
+import { OPTION_FAMILIES, type OptionTarget } from "./toolOptions";
 
 /**
  * Nomes do jogo que a busca Ctrl+K acha além dos comandos (B-72): objetos, terrenos e pisos do catálogo, efeitos da
- * cena, bestiário, diário, itens e magias das fichas. Só dado (sem React nem DOM), testado no servidor; o que cada
+ * cena, bestiário, diário, itens e magias das fichas; as opções das ferramentas e os catálogos de monstros, itens e magias (B-101, B-100). Só dado (sem React nem DOM), testado no servidor; o que cada
  * resultado faz fica em `runCommand.ts`. Lê apenas o estado que o servidor já filtrou por papel.
  */
 
@@ -33,7 +38,12 @@ export type NameTarget =
   | { kind: "template"; id: string }
   | { kind: "journal"; id: string }
   /** Ficha de quem tem o item ou a magia, já na aba certa. */
-  | { kind: "sheet"; id: string; tab: "items" | "magic" };
+  | { kind: "sheet"; id: string; tab: "items" | "magic" }
+  /** Opção de uma ferramenta, janela ou configuração. */
+  | { kind: "option"; option: OptionTarget }
+  | { kind: "catalogMonster"; id: string }
+  | { kind: "catalogItem"; id: string }
+  | { kind: "catalogSpell"; id: string };
 
 export interface GameName {
   key: string;
@@ -41,6 +51,10 @@ export interface GameName {
   group: MessageKey;
   /** De quem é (o dono do item, quem conjurou o efeito) ou a categoria do objeto: separa nomes iguais e também entra na busca. */
   detail?: string;
+  /** Outras palavras que também acham (não aparecem): o nome em inglês do catálogo. */
+  words?: string;
+  /** Não passa na frente de ferramenta ou comando que começa com o mesmo nome (`search.ts`). */
+  yields?: boolean;
   target: NameTarget;
 }
 
@@ -50,7 +64,54 @@ export interface NameTexts {
   effect: (effect: MapEffect) => string;
 }
 
-export function gameNames(state: ClientState, journal: readonly JournalEntry[], texts: NameTexts): GameName[] {
+/** Os catálogos do servidor; `null` = ainda não chegou. */
+export interface NameCatalogs {
+  lang: CatalogLang;
+  monsters: readonly CatalogEntry[] | null;
+  items: readonly ItemEntry[] | null;
+  spells: readonly SpellEntry[] | null;
+}
+
+/** As opções que esta pessoa pode usar (`toolOptions.ts`). */
+function optionNames(gm: boolean, { t }: NameTexts): GameName[] {
+  return OPTION_FAMILIES.filter((family) => !family.who || (family.who === "gm") === gm).flatMap((family) =>
+    family.options.map((option) => ({
+      key: `option:${family.id}:${option.id}`,
+      label: t(option.label),
+      group: family.group,
+      detail: family.detail && t(family.detail),
+      words: option.words?.map(t).join(" "),
+      target: { kind: "option", option: option.target },
+    })),
+  );
+}
+
+/** Tudo o que há para achar, com os catálogos por último: na mesma nota, o que já está na mesa vem antes. */
+export function gameNames(state: ClientState, journal: readonly JournalEntry[], texts: NameTexts, catalogs?: NameCatalogs): GameName[] {
+  const gm = state.self.role === "gm";
+  const names = [...tableNames(state, journal, texts), ...optionNames(gm, texts)];
+  if (!catalogs) return names;
+  const { lang, monsters, items, spells } = catalogs;
+  for (const { id, name } of items ?? []) {
+    names.push({ key: `catalog-item:${id}`, label: name[lang], words: name.en, group: "items.title", yields: true, target: { kind: "catalogItem", id } });
+  }
+  for (const { id, name } of spells ?? []) {
+    names.push({ key: `catalog-spell:${id}`, label: name[lang], words: name.en, group: "spells.title", target: { kind: "catalogSpell", id } });
+  }
+  if (!gm) return names;
+  for (const { id, name } of monsters ?? []) {
+    names.push({
+      key: `catalog-monster:${id}`,
+      label: name[lang],
+      words: name.en,
+      group: "palette.groupMonsterCatalog",
+      target: { kind: "catalogMonster", id },
+    });
+  }
+  return names;
+}
+
+function tableNames(state: ClientState, journal: readonly JournalEntry[], texts: NameTexts): GameName[] {
   const { allies, battle } = state;
   const everyone = [...allies, ...battle.mobs, ...battle.npcs];
   const names: GameName[] = battle.effects.map((effect) => ({

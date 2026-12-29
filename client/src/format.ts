@@ -1,5 +1,6 @@
 import { groupRange, type ClientState, type CombatantView, type Condition, type LogEntry, type TableRules } from "@rpg/shared";
-import { allLabels, t, type MessageKey } from "./i18n";
+import { allLabels, t } from "./i18n";
+import { CONDITION_KEYS } from "./optionLabels";
 
 export function fmtMod(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
@@ -71,24 +72,6 @@ export function rollerName(e: LogEntry): string {
 }
 
 /** Condições da lista: o nome gravado é o em português (o servidor reconhece a Concentração por ele). */
-const CONDITION_KEYS: Record<string, MessageKey> = {
-  "Agarrado": "condition.grappled",
-  "Amedrontado": "condition.frightened",
-  "Atordoado": "condition.stunned",
-  "Caído": "condition.prone",
-  "Cego": "condition.blinded",
-  "Concentração": "condition.concentration",
-  "Contido": "condition.restrained",
-  "Enfeitiçado": "condition.charmed",
-  "Envenenado": "condition.poisoned",
-  "Exausto": "condition.exhaustion",
-  "Incapacitado": "condition.incapacitated",
-  "Inconsciente": "condition.unconscious",
-  "Invisível": "condition.invisible",
-  "Paralisado": "condition.paralyzed",
-  "Petrificado": "condition.petrified",
-  "Surdo": "condition.deafened",
-};
 
 /** Nome da condição no idioma de quem lê (texto livre fica como foi escrito). */
 export function conditionLabel(name: string): string {

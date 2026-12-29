@@ -17,6 +17,7 @@ import { DeathSaves } from "./DeathSaves";
 import { DescriptionSection } from "./DescriptionSection";
 import { EditForm, HpBlock, kindText, MoreActions } from "./SelectedPanel";
 import { SheetTabs } from "./SheetTabs";
+import { useItemCatalog } from "./ItemCatalogWindow";
 import { useSpellCatalog } from "./SpellCatalogWindow";
 import { StatsSection } from "./StatsSection";
 import { SummonForm } from "./SummonForm";
@@ -31,7 +32,9 @@ export function SheetModal({ state }: { state: ClientState }) {
   const gm = state.self.role === "gm";
   // Pergunta aberta por cima (confirmação, conflito de edição): o Esc é dela, e a ficha fica com o que foi digitado.
   const questionOpen = useQuestionOpen();
-  const catalogOpen = useOpenUntilKeyEnds(useSpellCatalog((s) => s.allyId !== null));
+  const spellsOpen = useSpellCatalog((s) => s.allyId !== null);
+  const itemsOpen = useItemCatalog((s) => s.allyId !== null);
+  const catalogOpen = useOpenUntilKeyEnds(spellsOpen || itemsOpen);
   // Jogador só recebe os próprios aliados completos; o mestre, todos.
   const c =
     id && canOpenSheet(state, id)

@@ -34,6 +34,16 @@ describe("vírgula em campo de número inteiro (B-84)", () => {
   });
 });
 
+describe("campo decimal, o peso do item (B-100)", () => {
+  it("lê a fração, para só avisar de um ajuste que houve", () => {
+    assert.equal(fieldNumber("7,5", true), 7.5);
+    assert.equal(fieldNumber("0.075", true), 0.075);
+    assert.equal(fieldNumber("1,50", true), fieldNumber("1,5", true));
+    assert.notEqual(fieldNumber("7,5", true), fieldNumber("75", true));
+    assert.ok(Number.isNaN(fieldNumber("", true)));
+  });
+});
+
 describe("campo com unidade (B-97)", () => {
   it("lê o número sem a unidade, para não avisar de um ajuste que não houve", () => {
     assert.equal(fieldNumber("45 s"), 45);

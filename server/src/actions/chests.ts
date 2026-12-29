@@ -4,6 +4,7 @@ import {
   COINS,
   geometryOf,
   LIMITS,
+  sameItemFields,
   touchesWall,
   WALL_CLEARANCE,
   type ChestStyle,
@@ -23,7 +24,7 @@ import { chestsFor } from "../view";
 import { requireGm } from "./combatants";
 import { requireTokenInFrame } from "./frameRule";
 import { logSystem, whoIs } from "./dice";
-import { attackFields } from "./sheet";
+import { attackFields, elementOf, itemInfoOf, secretOf, sourceOf } from "./sheet";
 import type { HandlerMap } from "./types";
 
 /** Casa do baú (inteira, uma casa só). */
@@ -39,6 +40,11 @@ function styleOf(raw: unknown): ChestStyle {
 function nameOf(raw: unknown): string {
   const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.chestName) : "";
   return name || fail("Dê um nome ao baú.");
+}
+
+function itemNameOf(raw: unknown): string {
+  const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : "";
+  return name || fail("Informe o nome do item.");
 }
 
 /** Uma entrada de loot (do mestre ou do arquivo de sessão), sem o id. Moedas, item ou arma (como um ataque). */
@@ -58,15 +64,13 @@ export function parseLoot(raw: unknown): LootInput {
   }
   if (e.kind === "item" || e.kind === "weapon") {
     const qty = requireInt(e.qty, "Quantidade", 1, LIMITS.itemQty);
+    // Não identificado (B-100): da aparência, só o nome. Tipo, números ou origem contariam o que ele é.
+    if (e.secret !== undefined && e.secret !== null) return { kind: "item", name: itemNameOf(e.name), qty, ...secretOf(e.secret) };
     const note = typeof e.note === "string" ? e.note.trim().slice(0, LIMITS.spellNote) : "";
+    const common = { qty, ...(note && { note }), ...sourceOf(e.source), ...itemInfoOf(e) };
     // Arma: nome, bônus e dano validados como um ataque salvo.
-    const fields =
-      e.kind === "weapon"
-        ? attackFields(e)
-        : {
-            name: typeof e.name === "string" && e.name.trim() ? e.name.replace(/\s+/g, " ").trim().slice(0, LIMITS.spellName) : fail("Informe o nome do item."),
-          };
-    return { kind: e.kind, ...fields, qty, ...(note && { note }) } as LootInput;
+    if (e.kind === "weapon") return { kind: "weapon", ...attackFields(e), ...elementOf(e.element), ...common };
+    return { kind: "item", name: itemNameOf(e.name), ...common };
   }
   fail("Tipo de loot inválido.");
 }
@@ -256,7 +260,7 @@ function describe(entry: LootEntry, qty: number, coins?: Coins): string {
 }
 
 /**
- * Põe na ficha: moedas somam; item ou arma entra na aba Itens (igual a um que já existe: soma a quantidade).
+ * Põe na ficha: moedas somam; item ou arma entra na aba Itens (igual em tudo a um que já existe: soma a quantidade).
  * Devolve quanto entrou: numa pilha perto do limite, só o que cabe (o resto fica no baú); 0 = ficha cheia.
  * Moedas: tudo ou nada (passar do limite de moedas não perde nada, só não entra).
  */
@@ -269,24 +273,17 @@ function deliver(c: Combatant, entry: LootEntry, qty: number, coins?: Coins): nu
     c.coins = now;
     return 1;
   }
-  const bonus = entry.kind === "weapon" ? entry.bonus : undefined;
-  const damage = entry.kind === "weapon" ? entry.damage : undefined;
+  const { id: _id, kind: _kind, qty: _qty, ...fields } = entry;
   const inventory = c.inventory ?? [];
-  const same = inventory.find((i) => i.name === entry.name && i.note === entry.note && i.bonus === bonus && i.damage === damage);
+  const same = inventory.find((item) => sameItemFields(item, fields));
   if (same) {
     const fit = Math.min(qty, LIMITS.itemQty - same.qty);
     same.qty += fit;
     return fit;
   }
   if (inventory.length >= LIMITS.items) return 0;
-  inventory.push({
-    id: randomUUID(),
-    name: entry.name,
-    qty,
-    ...(entry.note && { note: entry.note }),
-    ...(bonus !== undefined && { bonus }),
-    ...(damage && { damage }),
-  });
+  // Cópia: a mesma entrada pode ir para várias fichas, e o preço é um objeto.
+  inventory.push({ id: randomUUID(), qty, ...structuredClone(fields) });
   c.inventory = inventory;
   return qty;
 }

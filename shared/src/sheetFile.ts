@@ -74,10 +74,13 @@ export const CHARACTER_SHEET_KEYS = [
   "darkvision",
 ] as const satisfies readonly (keyof Combatant)[];
 
-/** A ficha de um combatente (aliado). `notes: false` tira as notas do mestre (arquivo do jogador). */
-export function characterSheet(c: Combatant | CharacterSheet, notes = true): CharacterSheet {
+/** A ficha de um combatente (aliado). `gmData: false` tira o que é só do mestre: as notas dele e o segredo dos itens (arquivo do jogador). */
+export function characterSheet(c: Combatant | CharacterSheet, gmData = true): CharacterSheet {
   const s: CharacterSheet = { id: c.id, name: c.name, hpMax: c.hpMax, dexMod: c.dexMod, color: c.color, ...pick(c as Combatant, CHARACTER_SHEET_KEYS) };
-  if (!notes) delete s.gmNotes;
+  if (!gmData) {
+    delete s.gmNotes;
+    for (const item of s.inventory ?? []) delete item.secret;
+  }
   if (s.spellSlots) for (const slot of Object.values(s.spellSlots)) slot.used = 0;
   if (s.resources) for (const r of s.resources) r.used = 0;
   if ("summonerId" in c ? !!c.summonerId : "summon" in c && c.summon) s.summon = true;
@@ -110,9 +113,17 @@ export function templateFromCombatant(c: Combatant): MobTemplate {
   return templateSheet({ ...t, ...extra, ...(c.gmNotes && { notes: c.gmNotes }) } as MobTemplate);
 }
 
+/** JSON com os campos de cada objeto em ordem alfabética: item vindo do baú ou do catálogo os traz em outra ordem que o arquivo. */
+const inOrder = (sheet: CharacterSheet | MobTemplate): string =>
+  JSON.stringify({ ...sheet, id: "" }, (_key, value: unknown) =>
+    typeof value === "object" && value !== null && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([one], [other]) => (one < other ? -1 : 1)))
+      : value,
+  );
+
 /** Mesma ficha (ignorando o id). */
 export function sameSheet(a: CharacterSheet | MobTemplate, b: CharacterSheet | MobTemplate): boolean {
-  return JSON.stringify({ ...a, id: "" }) === JSON.stringify({ ...b, id: "" });
+  return inOrder(a) === inOrder(b);
 }
 
 /** "jamals-tabletop-thorin.json" (nome do arquivo sem acento nem espaço). */
