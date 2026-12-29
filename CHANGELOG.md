@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.25.0] - 2026-12-29
+
 ### Adicionado
 
 - A busca **Ctrl+K** acha também as opções de dentro das ferramentas, das janelas e das configurações: *galeão* abre *Navio* já no galeão, *fogo* leva ao pincel ou à área que vira fogo, *caverna* abre *Gerar cena* nesse tipo. À direita do nome, onde a coisa mora. O que mudaria a cena de todos na hora (moldura, mesa, grid, regras) só é mostrado no lugar, sem mudar nada. O jogador só acha o que pode usar.
@@ -884,7 +886,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...HEAD
+[2.25.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.21.0...v2.22.0

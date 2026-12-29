@@ -812,3 +812,12 @@ Itens no histórico em [docs/historico/backlog-2.24.md](docs/historico/backlog-2
 - **Catálogo de magias (B-90;** [docs/design/catalogo-magias.md](docs/design/catalogo-magias.md)**):** as 319 magias do SRD 5.1 em três idiomas, abertas a todos na mesa. *Adicionar à ficha* põe uma cópia independente; a área e a concentração são atalhos que a pessoa clica (ADR-06).
 - **Inimigo oculto e numeração (B-97):** entre os mobs e NPCs de mesmo nome, os ocultos ficam com os últimos números, para o salto não os entregar. Com a iniciativa em andamento, ocultar não muda nome. Não cobre a névoa.
 - **Adiado:** andares na mesma cena (B-88), só com o desenho ([docs/design/andares.md](docs/design/andares.md)) e o [ADR-30](docs/adr/ADR-30-andares-dentro-da-cena.md).
+
+### 2.25.0 — Catálogo de itens, busca completa e sobras do QA (branch `feat/catalogos-sistema`)
+Itens no histórico em [docs/historico/backlog-2.25.md](docs/historico/backlog-2.25.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.25.md](docs/testes/2.25.md).
+- **Catálogo de itens (B-100;** [docs/design/catalogo-itens.md](docs/design/catalogo-itens.md)**):** 245 itens comuns e 240 mágicos do SRD 5.1 em três idiomas, abertos a todos na mesa, para a ficha e para os baús. O que se adiciona é uma cópia independente. CA, peso e preço são só informação: o app não soma nada na ficha (ADR-06).
+- **Item não identificado (B-100):** o mestre escreve o que os jogadores veem; os dados reais ficam no servidor e só ele os recebe, também na ficha em arquivo. *Identificar* é decisão do mestre.
+- **Sistema dos catálogos (B-99):** dizem que são compatíveis com 5E (SRD 5.1, de 2014) e que usar é opcional. Um segundo sistema fica para depois.
+- **Ctrl+K acha tudo (B-101;** [docs/design/fluxos.md](docs/design/fluxos.md)**):** toda lista de opções do app entra na busca ou numa lista de exceções com o motivo, e um teste cobra isso. O que mudaria a cena de todos na hora só leva ao lugar.
+- **Voltar atrás no log (B-98;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** desfazer a vida reabre a linha da rolagem que a mudou, e cada selo tem o próprio desfazer (`roll:reopen`), com a permissão de quem aplica. Se a vida mudou depois, recusa. O que dá para desfazer não vai no arquivo de sessão.
+- **Adiado:** a fase 4 do B-98 (esconder a iniciativa dos inimigos, nome da magia na área e quadro do telão), já decidida, e os andares na mesma cena (B-88).
