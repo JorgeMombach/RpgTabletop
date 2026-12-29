@@ -59,13 +59,14 @@ import {
   type FightPerson,
   type SessionMoment,
   type WorldMap,
+  WALL_STYLES,
 } from "@rpg/shared";
 import { parseDrawing } from "./actions/drawings";
 import { parseCurrent } from "./actions/currents";
 import { effectDamage } from "./actions/effects";
 import { itemInfoOf, secretOf } from "./actions/sheet";
 import { normalizeExpression } from "./dice";
-import { frameOf, gridColorOf, gridKindOf, tableStyleOf, wallStyleOf } from "./actions/map";
+import { frameOf, gridColorOf, gridKindOf, tableStyleOf } from "./actions/map";
 import { markFloors, parseFloorChunks } from "./actions/floor";
 import { markRelief, parseReliefChunks } from "./actions/relief";
 import { markTerrain, parseTerrainChunks } from "./actions/terrain";
@@ -862,7 +863,9 @@ function storeyContent(b: Obj, ids: Set<string>): StoreyContent {
       rotation,
       imageScale: requireNumber(m.imageScale ?? 1, "Escala do mapa", LIMITS.imageScale.min, LIMITS.imageScale.max),
       // Arquivos anteriores à 2.10 não têm (pedra lavrada).
-      ...(m.wallStyle !== undefined && { wallStyle: wallStyleOf(m.wallStyle) }),
+      // A cena gerada de campo ou deserto tem cerca ou muro baixo, que não se escolhem no painel: aqui valem todos.
+      ...(m.wallStyle !== undefined &&
+        m.wallStyle !== "stone" && { wallStyle: WALL_STYLES.find((style) => style === m.wallStyle) ?? fail("Estilo de parede inválido.") }),
       ...(m.tableStyle !== undefined && { tableStyle: tableStyleOf(m.tableStyle) }),
       // Arquivos anteriores à 2.12 não têm (preto).
       ...(m.gridColor !== undefined && { gridColor: gridColorOf(m.gridColor) }),

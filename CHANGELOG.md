@@ -16,6 +16,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Telão:** na vez de alguém, a câmera enquadra também os adversários à vista por perto e a área que está sendo marcada, até um limite. Quem está na vez não fica mais embaixo da faixa da iniciativa.
 - Sessão e cena salvas nesta versão não abrem na 2.25 nem nas anteriores. As antigas abrem aqui normalmente.
 
+### Corrigido
+
+- Sessão com uma cena gerada de campo ou de deserto não abria de novo (*Estilo de parede inválido*), desde a 2.18. Os arquivos já salvos abrem nesta versão.
+
 ## [2.25.0] - 2026-12-29
 
 ### Adicionado
