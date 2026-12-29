@@ -189,7 +189,11 @@ O segredo vem antes de qualquer tela.
 
 ### Fase 3: mestre (M)
 
-1. **Página de teste do seletor e do contorno** do andar de baixo, para aprovar o visual antes (ADR-22).
+1. **Página de teste do seletor e do contorno** do andar de baixo, para aprovar o visual antes (ADR-22). **Página pronta (2026-12-29), à espera da escolha do dono:** [andares-teste.html](andares-teste.html) (`npm run paginas`).
+   - Seletor: **A** prédio no canto de baixo, à direita (recomendado: tudo à vista, um clique, e a barra do mapa não cresce); **B** botão na barra do mapa (não cabe num mapa de 480 px); **C** elevador, com subir e descer.
+   - Contorno: **A** traço azul tracejado (recomendado: mostra a linha exata e não cobre o piso); **B** planta preenchida; **C** as próprias paredes, sem cor (confunde-se com as deste andar).
+   - Nos três seletores: com um andar só, um botão *Andares*; quem está em cada andar aparece pela inicial; em combate, o andar da vez tem as espadas; *Apagar* diz por que está bloqueado; andar novo já abre com o nome para escrever.
+   - *(minha)* Shift + Page Up / Page Down troca de andar. Page Up / Page Down sozinhas já mudam a altura do token selecionado.
 2. **Seletor de andares**, lugar fechado e contorno, com fotos.
 3. ***Levar ao andar…*** e painel da escada, com fotos.
 

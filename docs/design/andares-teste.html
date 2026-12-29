@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andares: seletor e contorno</title>
+<style>
+  @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url("alegreya-sans-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url("alegreya-sans-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Cinzel"; font-weight: 700; src: url("cinzel-latin-700-normal.woff2") format("woff2"); }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #16130f; color: #e8dcc4; font: 14px "Segoe UI", sans-serif; }
+  header { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .group b { margin-right: 4px; color: #c9a36a; }
+  header button { background: #2a241c; color: #e8dcc4; border: 1px solid #5a4a33; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  header button.on { background: #8a6a3a; border-color: #c9a36a; color: #fff; }
+  p.help { margin: 0 12px 8px; color: #a8987c; max-width: 1150px; }
+  [hidden] { display: none !important; }
+
+  /* Daqui para baixo, as cores e medidas do app (client/src/theme.ts e styles.css). */
+  #map { position: relative; margin: 0 12px 12px; border: 1px solid #3a3025; overflow: hidden; height: 680px; background: #17141c; font: 500 14px/1.35 "Alegreya Sans", sans-serif; color: #ece4d4; }
+  #map.narrow { width: 480px; }
+  canvas { display: block; }
+  :where(#map) button { font: inherit; color: inherit; cursor: pointer; }
+  #map button:focus-visible, #map input:focus-visible { outline: 2px solid #d8b47a; outline-offset: 1px; }
+  svg.icon { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .plate { background: rgb(31 27 37 / .94); border: 1px solid #3d3446; border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / .45); }
+  .toolbar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; white-space: nowrap; z-index: 5; }
+  .toolbar > button { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 0; border-radius: 6px; background: none; color: #b9ae9c; font-weight: 700; }
+  .toolbar > button:hover { background: #2b2433; }
+  .toolbar > button.on { background: #a9844f; color: #14121a; }
+  .toolbar > i { width: 1px; margin: 4px 2px; background: #3d3446; }
+  .narrow .toolbar > button { padding: 0 8px; }
+  .narrow .toolbar > button span { display: none; }
+  .narrow .toolbar > button.storey-button span { display: inline; max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
+
+  .storeys { position: absolute; z-index: 5; width: 216px; padding: 4px; }
+  .storeys.corner { right: 12px; bottom: 12px; }
+  .storeys.under { top: 54px; z-index: 6; }
+  .storey { position: relative; display: flex; align-items: center; gap: 6px; height: 34px; border-radius: 6px; }
+  .storey + .storey { margin-top: 2px; }
+  .storey:hover { background: #2b2433; }
+  .storey.on { background: rgb(216 180 122 / .16); box-shadow: inset 3px 0 0 #d8b47a; }
+  .storey .go { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 0 0 10px; border: 0; background: none; text-align: left; }
+  .storey .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .storey.on .name { font-weight: 700; color: #f2e6cd; }
+  .storey .mark { color: #8a8073; }
+  .storey .turn { color: #d8b47a; }
+  .storey input { flex: 1; min-width: 0; height: 28px; margin-left: 6px; padding: 0 8px; border: 1px solid #a9844f; border-radius: 6px; background: #16131b; color: inherit; font: inherit; }
+  .faces { display: flex; margin-left: auto; }
+  .faces span { width: 20px; height: 20px; margin-left: -6px; border: 2px solid #1f1b25; border-radius: 50%; font: 700 10px/16px "Alegreya Sans", sans-serif; text-align: center; color: #14121a; }
+  .faces span:first-child { margin-left: 0; }
+  .faces .more { background: #3d3446; color: #ece4d4; }
+  .square { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: #b9ae9c !important; }
+  .square:hover { background: #3d3446; }
+  .square.on { background: rgb(126 184 224 / .2); color: #a9d6f3 !important; }
+  .square:disabled { opacity: .35; cursor: default; }
+  .foot { display: flex; align-items: center; gap: 4px; margin-top: 4px; padding-top: 4px; border-top: 1px solid #3d3446; }
+  .foot .add { flex: 1; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: #b9ae9c !important; }
+  .foot .add:hover { background: #2b2433; }
+  .foot .add:disabled { opacity: .45; cursor: default; }
+
+  .lone { position: absolute; right: 12px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; font-weight: 700; color: #b9ae9c !important; }
+  .lone:hover { background: #2b2433; }
+  .lift { position: absolute; right: 12px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; align-items: stretch; width: 92px; padding: 4px; }
+  .lift .square { width: 100%; }
+  .lift .here { padding: 4px 2px; border: 0; border-radius: 6px; background: rgb(216 180 122 / .16); text-align: center; }
+  .lift .here strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f2e6cd; }
+  .lift .here small { color: #b9ae9c; }
+  .storeys.beside { right: 114px; bottom: 12px; }
+
+  .menu { position: absolute; z-index: 9; width: 212px; padding: 4px; background: #1f1b25; }
+  .menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 6px; background: none; text-align: left; }
+  .menu button:hover:not(:disabled) { background: #3d3446; }
+  .menu button:disabled { color: #8a8073; cursor: default; }
+  .menu button small { display: block; color: #8a8073; }
+  .menu button .state { margin-left: auto; color: #4fae8c; }
+  .menu .danger { color: #e58a8f; }
+  .menu hr { margin: 4px 0; border: 0; border-top: 1px solid #3d3446; }
+
+  .clock { position: absolute; top: 10px; right: 12px; width: 52px; height: 52px; border: 3px solid #8c6b3f; border-radius: 50%; background: linear-gradient(#5f93b8 55%, #3f6a45 55%); }
+  .clock.night { background: linear-gradient(#1b2542 55%, #1a2620 55%); }
+  .narrow .clock { top: auto; bottom: 12px; right: auto; left: 12px; }
+  .track { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 12px; }
+  .track b { width: 44px; height: 44px; border: 3px solid #8c6b3f; border-radius: 50%; font: 700 15px/38px "Alegreya Sans"; text-align: center; color: #14121a; }
+  .track b.on { width: 56px; height: 56px; line-height: 50px; border-color: #e8d4ab; }
+  .rail { position: absolute; top: 56px; left: 10px; display: flex; flex-direction: column; gap: 4px; padding: 4px; }
+  .rail span { width: 34px; height: 34px; border-radius: 6px; background: #2b2433; }
+  .rail span:first-child { background: #a9844f; }
+  .card { position: absolute; top: 64px; right: 12px; width: 280px; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .card strong { font-size: 16px; }
+  .card div { height: 34px; border: 1px solid #3d3446; border-radius: 6px; background: #16131b; flex: none; }
+  .card div.tall { height: 110px; }
+  #said { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 8; padding: 8px 14px; border-color: #6e5331; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="group" id="look"><b>Seletor</b><button data-v="none">Hoje (não há)</button><button data-v="stack" class="on">A. Prédio no canto</button><button data-v="bar">B. Na barra do mapa</button><button data-v="lift">C. Elevador</button></div>
+  <div class="group" id="guide"><b>Contorno do andar de baixo</b><button data-v="line" class="on">A. Traço</button><button data-v="plan">B. Planta</button><button data-v="ghost">C. Fantasma</button></div>
+  <div class="group" id="force"><b>Força</b><button data-v="0.6">Fraca</button><button data-v="1" class="on">Média</button><button data-v="1.5">Forte</button></div>
+  <div class="group" id="count"><b>Andares</b><button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="5">5</button></div>
+  <div class="group" id="around"><b>Em volta</b><button data-v="none" class="on">Nada</button><button data-v="combat">Combate</button><button data-v="build">Construir</button><button data-v="card">Cartão aberto</button></div>
+  <div class="group" id="light"><b>Luz</b><button data-v="day" class="on">Dia</button><button data-v="night">Noite</button></div>
+  <div class="group" id="size"><b>Mapa</b><button data-v="wide" class="on">Largo</button><button data-v="narrow">Estreito (480 px)</button></div>
+</header>
+<p class="help">Clique num andar para ir até ele; <b>Shift + Page Up / Page Down</b> sobe e desce. Os três pontos abrem renomear, duplicar, ordem, lugar fechado, entrada e apagar. O botão dos dois quadrados liga o contorno. Em <b>Construir</b>, arraste no mapa para traçar uma parede e ver se ela casa com a de baixo. A parede da direita do Sótão está torta de propósito.</p>
+<div id="map"><canvas id="board"></canvas><div id="ui"></div><div id="said" class="plate" role="status" hidden></div></div>
+<script src="andares-teste.js"></script>
+</body>
+</html>
