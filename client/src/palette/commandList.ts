@@ -391,6 +391,7 @@ export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "player:remove": "Botão ao lado de quem já saiu, na lista Na sessão.",
   "roll:apply": "Aplicar na linha do log, da cura ou do dano que acabou de sair (B-67).",
   "roll:reopen": "Desfazer ao lado do selo, na linha do log (B-98).",
+  "storey:view": "Vai sozinha, na vez de alguém de outro andar e no Ver no mapa do cartão da zona; o seletor de andares ganha comando (B-88, fase 3).",
   "zone:show": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",
   "zone:send": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",
   "zone:dismiss": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",

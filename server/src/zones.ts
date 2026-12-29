@@ -1,9 +1,9 @@
 // Zonas com gatilho (B-93): perceber quem entrou. O app avisa o mestre e não faz mais nada (ADR-06).
 import { randomUUID } from "node:crypto";
-import { geometryOf, type Combatant, type GridPos, type TriggerZone, type TriggerZoneView, type ZoneAlert, type ZoneEntry } from "@rpg/shared";
+import { geometryOf, type Combatant, type GridPos, type TriggerZone, type Storey, type TriggerZoneView, type ZoneAlertView, type ZoneEntry } from "@rpg/shared";
 import { byId } from "./combat";
 import type { Store } from "./store";
-import { homeOf } from "./storey";
+import { homeOf, storeyWith } from "./storey";
 
 /** Um token que andou: `path` são as casas, da saída à chegada (sem caminho, só as duas). */
 export interface ZoneWalk {
@@ -61,11 +61,15 @@ export function noteZoneEntries(store: Store, moves: ZoneWalk[]) {
   }
 }
 
-/** Os cartões abertos, sem quem já saiu da batalha. */
-export function openZoneAlerts(store: Store): ZoneAlert[] {
+/** Os cartões abertos, sem quem já saiu da batalha. O de outro andar leva a zona junto: ela não vem na lista do andar à vista. */
+export function openZoneAlerts(store: Store, seen: Storey): ZoneAlertView[] {
   return store.zoneAlerts.flatMap((alert) => {
     const entries = alert.entries.filter(({ combatantId }) => byId(store, combatantId));
-    return entries.length > 0 ? [{ ...alert, entries }] : [];
+    if (entries.length === 0) return [];
+    const storey = storeyWith(store, "zones", alert.zoneId);
+    const zone = storey?.zones.find(({ id }) => id === alert.zoneId);
+    if (!storey || !zone || storey === seen) return [{ ...alert, entries }];
+    return [{ ...alert, entries, elsewhere: { storeyId: storey.id, storeyName: storey.name, zone: zoneView(zone) } }];
   });
 }
 

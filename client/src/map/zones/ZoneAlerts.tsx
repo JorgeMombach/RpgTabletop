@@ -10,7 +10,7 @@ import {
   IconPlayerPlay,
   IconPresentation,
 } from "@tabler/icons-react";
-import { type ActionResult, type ClientState, type TriggerZoneView, type ZoneAlert } from "@rpg/shared";
+import { type ActionResult, type ClientState, type CombatantView, type TriggerZoneView, type ZoneAlertView } from "@rpg/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { act } from "../../actions";
 import { CombatantAvatar } from "../../components/CombatantAvatar";
@@ -21,6 +21,7 @@ import { useKitTool } from "../kits/kitTool";
 import { useMarkers } from "../SceneMarkers";
 import type { MapView } from "../viewTracker";
 import { boxOfZone } from "./cardSide";
+import { viewStorey } from "../viewStorey";
 import { useCardSide } from "./useCardSide";
 import { middleOf } from "./zoneCells";
 import { useZoneTool } from "./zoneTool";
@@ -55,7 +56,7 @@ export function ZoneAlerts({ compact, fits, viewNow }: { compact: boolean; fits:
   return (
     <div ref={stack} className={`zone-alerts ${compact ? "compact" : ""} ${side === "right" ? "at-right" : ""}`} role="status">
       {zoneAlerts.map((alert) => {
-        const zone = zones.find(({ id }) => id === alert.zoneId);
+        const zone = zones.find(({ id }) => id === alert.zoneId) ?? alert.elsewhere?.zone;
         // Entrou mais alguém: o que já foi feito não valeu para quem chegou agora.
         const entered = alert.entries.map(({ combatantId, entrance }) => `${combatantId}:${entrance.col},${entrance.row}`).join(" ");
         return zone && <AlertCard key={`${alert.id} ${entered}`} state={state} zone={zone} alert={alert} />;
@@ -66,7 +67,7 @@ export function ZoneAlerts({ compact, fits, viewNow }: { compact: boolean; fits:
 
 type Deed = "sound" | "show" | "target" | "entrance";
 
-function AlertCard({ state, zone, alert }: { state: ClientState; zone: TriggerZoneView; alert: ZoneAlert }) {
+function AlertCard({ state, zone, alert }: { state: ClientState; zone: TriggerZoneView; alert: ZoneAlertView }) {
   const t = useT();
   const [done, setDone] = useState<ReadonlySet<Deed>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -76,10 +77,20 @@ function AlertCard({ state, zone, alert }: { state: ClientState; zone: TriggerZo
     const member = state.allies.find(({ id }) => id === entry.combatantId);
     return member ? [{ entry, member }] : [];
   });
-  const onMap = entered.some(({ member }) => member.pos);
-  const wentPast = entered.some(({ entry, member }) => entry.stepsPast > 0 && member.pos);
+  const { elsewhere } = alert;
+  // Quem está em outro andar chega sem casa, só com o andar (B-88).
+  const stillThere = ({ pos, storeyId }: CombatantView) => (elsewhere ? storeyId === elsewhere.storeyId : !!pos);
+  const onMap = entered.some(({ member }) => stillThere(member));
+  const wentPast = entered.some(({ entry, member }) => entry.stepsPast > 0 && stillThere(member));
   const creatures = [...battle.mobs, ...battle.npcs].filter(({ id }) => zone.reveal?.includes(id));
   const hidden = creatures.filter((creature) => creature.hidden);
+
+  /** Desliza o mapa até a zona; a de outro andar, depois de ir até ele. */
+  const find = async () => {
+    if (elsewhere && !(await viewStorey(elsewhere.storeyId))) return;
+    const { grid } = useApp.getState().state?.battle.map ?? battle.map;
+    useApp.setState((before) => ({ lookAt: { at: middleOf(zone.cells, grid), seq: Math.min(before.lookAt?.seq ?? 0, 0) - 1 } }));
+  };
 
   const point = (hoverId: string | null) => useZoneTool.setState({ hoverId });
   // O cartão some debaixo do mouse sem avisar que ele saiu.
@@ -134,13 +145,16 @@ function AlertCard({ state, zone, alert }: { state: ClientState; zone: TriggerZo
             size="compact-sm"
             style={{ flex: "none" }}
             leftSection={<IconCurrentLocation size={16} />}
-            onClick={() =>
-              useApp.setState((before) => ({ lookAt: { at: middleOf(zone.cells, battle.map.grid), seq: Math.min(before.lookAt?.seq ?? 0, 0) - 1 } }))
-            }
+            onClick={() => void find()}
           >
             {t("zones.alert.find")}
           </Button>
         </Group>
+        {elsewhere && (
+          <Text size="sm" c="dimmed" truncate title={elsewhere.storeyName}>
+            {t("zones.alert.storey", { storey: elsewhere.storeyName })}
+          </Text>
+        )}
         <Group gap="xs" wrap="nowrap" align="center">
           <Avatar.Group spacing="xs">
             {entered.slice(0, 4).map(({ member }) => (

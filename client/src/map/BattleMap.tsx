@@ -354,6 +354,7 @@ const MAP_STATE_IGNORED = [
   "worlds",
 ] as const satisfies readonly (keyof ClientState)[];
 const MAP_BATTLE_KEYS = [
+  "storeyId",
   "map",
   "mobs",
   "npcs",
@@ -890,6 +891,16 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     // Só na troca de turno (e ao ligar a opção): não persegue o token enquanto ele anda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, followTurn, activeTokenId]);
+
+  // Na vez de alguém de outro andar (B-88), a tela do mestre vai até lá; o deslize acima vem quando o andar chegar. Só na
+  // troca de vez: quem voltar para o próprio andar fica nele. A dos jogadores não sai do lugar.
+  useEffect(() => {
+    if (!followTurn || state.self.role !== "gm" || !state.battle.combat.active) return;
+    const acting = currentGroup(state);
+    const away = acting.some(({ pos }) => pos) ? undefined : acting.find(({ storeyId }) => storeyId)?.storeyId;
+    if (away) void act("storey:view", { id: away });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turn, followTurn, state.battle.combat.active]);
 
   // "Olhem aqui" do mestre (Passo 7): o mapa desliza até o ping, no zoom de cada um.
   const lookAt = useApp((s) => s.lookAt);

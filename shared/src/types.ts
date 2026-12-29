@@ -11,7 +11,7 @@ import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
 import type { WorldEntry, WorldMap } from "./world";
 import type { SceneMarker } from "./marker";
-import type { TriggerZone, TriggerZoneView, ZoneAlert } from "./zone";
+import type { TriggerZone, TriggerZoneView, ZoneAlertView } from "./zone";
 import type { SessionMoment } from "./recap";
 
 export type Role = "gm" | "player";
@@ -1397,6 +1397,8 @@ export interface ClientState {
   /** Só com mais de um andar (B-88): o que a pessoa vê, e os que ela conhece. O mestre conhece todos; o jogador, os que têm aliado. */
   storeys?: { seen: string; list: StoreyInfo[] };
   battle: {
+    /** O andar de tudo o que vem aqui (B-88). */
+    storeyId: string;
     /** A imagem do mapa vai num evento separado (`map:image`). */
     map: MapConfig & { imageVersion: number; hasImage: boolean };
     mobs: CombatantView[];
@@ -1411,7 +1413,7 @@ export interface ClientState {
     markers: SceneMarker[];
     /** Zonas com gatilho (B-93) e os cartões de quem entrou: só o mestre recebe; para os outros, sempre vazias. */
     zones: TriggerZoneView[];
-    zoneAlerts: ZoneAlert[];
+    zoneAlerts: ZoneAlertView[];
     chests: MapChest[];
     props: MapProp[];
     /** Pontes (docs/design/pontes.md). */

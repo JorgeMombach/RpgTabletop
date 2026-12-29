@@ -111,13 +111,17 @@ describe("em que andar cada um está", () => {
     assert.equal(ctx.server.store.game.battle.mobs.length, 1);
   });
 
-  it("o andar não vai para a tela de ninguém: o estado tem o tamanho de antes", async () => {
+  it("com um andar só, a tela recebe o id dele e mais nada de andares", async () => {
     const gm = await client();
     await join(gm, "Mestre");
     const [goblin] = idsOf(await act(gm, "mob:add", { name: "Goblin", hpMax: 7, dexMod: 2 }));
     await act(gm, "token:move", { id: goblin, pos: { col: 3, row: 3 } });
     const player = ctx.server.store.createPlayer("Ana", "player");
-    for (const person of [ctx.server.store.findGm() ?? assert.fail(), player])
-      assert.doesNotMatch(JSON.stringify(viewFor(ctx.server.store, person, { port: 0, addresses: [], gmKey: "" })), /storey/);
+    for (const person of [ctx.server.store.findGm() ?? assert.fail(), player]) {
+      const { battle, ...table } = viewFor(ctx.server.store, person, { port: 0, addresses: [], gmKey: "" });
+      const { storeyId, ...rest } = battle;
+      assert.equal(storeyId, entryStorey(ctx.server.store.game.battle).id);
+      assert.doesNotMatch(JSON.stringify({ table, rest }), /storey/i);
+    }
   });
 });

@@ -2,6 +2,7 @@ import { decodeLayer, isChunkKey, LIMITS, paintTerrain, TERRAINS, type TerrainCh
 import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
+import { untouched } from "./restore";
 import type { HandlerMap } from "./types";
 import { markGround, storeyOf } from "../storey";
 
@@ -83,6 +84,8 @@ function commit(store: Store, storey: Storey, next: TerrainChunks, changed: Iter
   markTerrain(store, storey, changed);
 }
 
+const sameChunk = (left: unknown, now: TerrainChunk) => isRecord(left) && TERRAINS.every((terrain) => left[terrain] === now[terrain]);
+
 export const terrainHandlers: HandlerMap = {
   "terrain:paint": (store, player, payload) => {
     requireGm(player);
@@ -103,8 +106,9 @@ export const terrainHandlers: HandlerMap = {
     const next: TerrainChunks = { ...storey.terrain };
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Terreno inválido.");
-    for (const [key, chunk] of entries) {
-      if (!isChunkKey(key)) fail("Terreno inválido.");
+    if (!entries.every(([key]) => isChunkKey(key))) fail("Terreno inválido.");
+    const restored = untouched(entries, payload.after, storey.terrain, sameChunk);
+    for (const [key, chunk] of restored) {
       if (chunk === null) delete next[key];
       else next[key] = parseTerrainChunk(chunk);
     }
@@ -112,7 +116,7 @@ export const terrainHandlers: HandlerMap = {
       store,
       storey,
       next,
-      entries.map(([key]) => key),
+      restored.map(([key]) => key),
     );
   },
 

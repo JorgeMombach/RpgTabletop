@@ -12,6 +12,7 @@ import {
 } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
+import { untouched } from "./restore";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 import { markGround, storeyOf } from "../storey";
@@ -93,8 +94,9 @@ export const reliefHandlers: HandlerMap = {
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Relevo inválido.");
     const next: ReliefChunks = { ...storey.relief };
-    for (const [key, chunk] of entries) {
-      if (!isChunkKey(key)) fail("Relevo inválido.");
+    if (!entries.every(([key]) => isChunkKey(key))) fail("Relevo inválido.");
+    const restored = untouched(entries, payload.after, storey.relief, (left, now) => left === now);
+    for (const [key, chunk] of restored) {
       if (chunk === null) delete next[key];
       else next[key] = parseReliefChunk(chunk);
     }
@@ -102,7 +104,7 @@ export const reliefHandlers: HandlerMap = {
       store,
       storey,
       next,
-      entries.map(([key]) => key),
+      restored.map(([key]) => key),
     );
   },
 

@@ -47,6 +47,7 @@ import { trackLastSeen, updateSight } from "./sight";
 import { collectHits, type HpMemory } from "./hits";
 import { createBroadcastQueue } from "./broadcastQueue";
 import { syncTurnClock } from "./turnClock";
+import { settleScreens } from "./screenStorey";
 import { createStoreyCast } from "./storeyCast";
 
 interface SocketData {
@@ -250,6 +251,7 @@ export function createApp(opts: AppOptions) {
       updateSight(store, storey);
       trackLastSeen(store, storey);
     }
+    settleScreens(store);
     syncTurnClock(store);
     // O que o mestre mostra para a mesa também vai à parte (pode ter imagem) e só quando muda.
     if (store.handoutVersion !== sentHandoutVersion) {

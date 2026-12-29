@@ -168,6 +168,8 @@ export class Store {
    * lista, contagem ou arquivo de sessão os alcança. Somem ao desconectar.
    */
   screens = new Map<string, ServerPlayer>();
+  /** O andar que todos os telões mostram (`screenStorey.ts` escolhe); o de outra cena não vale. */
+  screenStoreyId?: string;
 
   constructor(readonly maxPlayers: number) {}
 

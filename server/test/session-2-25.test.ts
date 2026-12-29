@@ -28,8 +28,15 @@ function table() {
   return { store, gm: seat("gm-antigo", "Mestre", "gm"), ana: seat("ana-antiga", "Ana", "player") };
 }
 
-/** Como sai do servidor, em JSON: campo `undefined` não conta. */
-const views = ({ store, gm, ana }: ReturnType<typeof table>) => JSON.parse(JSON.stringify({ gm: viewFor(store, gm, HOST), player: viewFor(store, ana, HOST) }));
+/** Como sai do servidor, em JSON: campo `undefined` não conta. O id do andar (B-88) é novo, e a 2.25 não tinha. */
+const views = ({ store, gm, ana }: ReturnType<typeof table>) => {
+  const sent = [gm, ana].map((person) => {
+    const { battle, ...rest } = viewFor(store, person, HOST);
+    const { storeyId: _new, ...known } = battle;
+    return { ...rest, battle: known };
+  });
+  return JSON.parse(JSON.stringify({ gm: sent[0], player: sent[1] }));
+};
 
 describe("arquivos da 2.25", () => {
   it("a sessão abre igual para o mestre e para a jogadora, na cena aberta, na guardada e na volta", () => {

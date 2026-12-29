@@ -227,6 +227,17 @@ export interface TemplateInput extends CombatantInput {
   notes?: string;
 }
 
+/** O andar em que a ação cria (B-88); ausente = o que a pessoa vê. O *Desfazer* sempre manda, porque ela pode já ter trocado. */
+export interface InStorey {
+  storeyId?: string;
+}
+
+/** Pedaços do chão como estavam (`null` = não existia). Com `after`, só volta o que ainda está como a passada deixou. */
+interface Restored<Chunk> extends InStorey {
+  chunks: Record<string, Chunk | null>;
+  after?: Record<string, Chunk | null>;
+}
+
 /** Payload de cada ação que altera o estado. Toda ação responde com `ActionResult`. */
 export interface ActionPayloads {
   /** Importa um arquivo de fichas (Fase 4); `choices`: o que fazer com cada ficha diferente da mesa, pelo id do arquivo. */
@@ -517,7 +528,7 @@ export interface ActionPayloads {
    * Mestre: pincel de efeitos. Pintar junta as casas na pintura ligada do mesmo tipo (e cor), ou cria uma.
    * `erase`: tira as casas das pinturas (só das do tipo, se vier `preset`); a que ficar sem casas some. Casas achatadas: col0, row0, col1, row1…
    */
-  "effect:paint": { cells: number[]; preset?: EffectPreset; color?: string; erase?: boolean };
+  "effect:paint": InStorey & { cells: number[]; preset?: EffectPreset; color?: string; erase?: boolean };
   /** Mestre: toca em loop num canal (troca o que estava tocando). */
   "sound:play": { channel: SoundChannel; source: SoundSource };
   "sound:stop": { channel: SoundChannel };
@@ -538,7 +549,7 @@ export interface ActionPayloads {
    */
   "battle:clear": { keepTemplates: boolean };
   /** Desenho no mapa (traço, seta, círculo). Jogador: só seta, e o servidor marca de quem é (`authorId`). */
-  "draw:add": Omit<Drawing, "id" | "authorId">;
+  "draw:add": InStorey & Omit<Drawing, "id" | "authorId">;
   /** Mestre apaga qualquer desenho; jogador, só as próprias setas. */
   "draw:remove": { id: string };
   /** Mestre: apaga todos os desenhos. Jogador: apaga as próprias setas. */
@@ -549,25 +560,25 @@ export interface ActionPayloads {
    */
   "draw:erase": { points: number[]; radius: number };
   /** Mestre: linha de correnteza da água (x, y em casas, no sentido em que a água corre). */
-  "current:add": { points: number[] };
+  "current:add": InStorey & { points: number[] };
   /** Mestre: apaga linhas de correnteza. */
   "current:remove": { ids: string[] };
   /** Pontes (docs/design/pontes.md): pôr, mudar (pontas, largura ou tipo) e apagar. */
-  "bridge:add": Omit<Bridge, "id">;
+  "bridge:add": InStorey & Omit<Bridge, "id">;
   "bridge:update": { id: string } & Partial<Omit<Bridge, "id">>;
   "bridge:remove": { ids: string[] };
   /**
    * Mestre: navios (docs/design/navio.md): pôr, mudar e apagar. Sem `size`, a escuna grande; sem `rotation`, proa para a
    * direita; sem `seed`, sorteada; sem `rigging`, com mastros e velas.
    */
-  "ship:add": Pick<Ship, "kind" | "col" | "row"> & Partial<Omit<Ship, "id">>;
+  "ship:add": InStorey & Pick<Ship, "kind" | "col" | "row"> & Partial<Omit<Ship, "id">>;
   "ship:update": { id: string } & Partial<Omit<Ship, "id">>;
   "ship:remove": { ids: string[] };
   /** Mestre: casas só de telhado (docs/design/gerador.md). Sem `cover`, telha de barro; sem `rotation`, reta; sem `seed`, sorteada; sem `blocks`, tapa a visão. */
-  "house:add": Pick<House, "model" | "col" | "row"> & Partial<Omit<House, "id">>;
+  "house:add": InStorey & Pick<House, "model" | "col" | "row"> & Partial<Omit<House, "id">>;
   "house:update": { id: string } & Partial<Omit<House, "id">>;
   "house:remove": { ids: string[] };
-  "stair:add": Omit<Stair, "id">;
+  "stair:add": InStorey & Omit<Stair, "id">;
   "stair:update": { id: string } & Partial<Omit<Stair, "id">>;
   "stair:remove": { ids: string[] };
   /**
@@ -583,7 +594,7 @@ export interface ActionPayloads {
   "current:update": { id: string; points: number[] };
   /** Mestre: parede (ou porta, fechada) de um canto do grid a outro. */
   /** Mestre: tocha fixa em qualquer ponto do mapa (em casas). */
-  "maptorch:add": { col: number; row: number; style: MapTorchStyle; color?: MapTorchColor; facing?: number; out?: true };
+  "maptorch:add": InStorey & { col: number; row: number; style: MapTorchStyle; color?: MapTorchColor; facing?: number; out?: true };
   /** Mestre: arrasta a tocha. */
   "maptorch:move": { id: string; col: number; row: number; facing?: number };
   /** Mestre: tira uma tocha (desfazer a que acabou de pôr). */
@@ -595,10 +606,10 @@ export interface ActionPayloads {
   /** Mestre: apaga todas as tochas da cena. */
   "maptorch:clear": Record<string, never>;
   /** Mestre: põe um marcador na cena ou, com `id`, troca o que existe por inteiro (B-91). */
-  "marker:put": Omit<SceneMarker, "id"> & { id?: string };
+  "marker:put": InStorey & Omit<SceneMarker, "id"> & { id?: string };
   "marker:remove": { id: string };
   /** Mestre: cria a zona com gatilho ou, com `id`, troca a que existe por inteiro (B-93). */
-  "zone:put": TriggerZoneDraft;
+  "zone:put": InStorey & TriggerZoneDraft;
   "zone:remove": { id: string };
   /** Mestre: arma de novo a que já avisou, ou a deixa sem avisar. */
   "zone:arm": { id: string; armed: boolean };
@@ -608,7 +619,7 @@ export interface ActionPayloads {
   "zone:send": { id: string; to: "target" | "entrance" };
   "zone:dismiss": { id: string };
   /** Mestre: baú novo (nome "Baú", destrancado, visível, vazio) numa casa livre. */
-  "chest:add": { col: number; row: number; style: ChestStyle };
+  "chest:add": InStorey & { col: number; row: number; style: ChestStyle };
   /** Mestre: edita o baú; `loot` substitui o que tinha. */
   "chest:update": { id: string; name: string; style: ChestStyle; locked: boolean; hidden: boolean; loot: LootInput[] };
   /** Mestre (B-57): revela/esconde ou tranca/destranca o baú direto (do menu no mapa), sem mexer no resto. */
@@ -655,19 +666,19 @@ export interface ActionPayloads {
   /** Mestre: uma passada do pincel de terreno (criação de mapa). */
   "terrain:paint": TerrainStroke;
   /** Mestre: repõe pedaços do terreno como estavam (`null` = apagar o pedaço); usado pelo Desfazer. */
-  "terrain:restore": { chunks: Record<string, TerrainChunk | null> };
+  "terrain:restore": Restored<TerrainChunk>;
   /** Mestre: apaga todo o terreno da cena. */
   "terrain:clear": Record<string, never>;
   /** Mestre: uma passada do pincel de relevo (docs/design/relevo.md). */
   "relief:paint": ReliefStroke;
   /** Mestre: repõe pedaços do relevo como estavam (`null` = apagar o pedaço); usado pelo Desfazer. */
-  "relief:restore": { chunks: Record<string, string | null> };
+  "relief:restore": Restored<string>;
   /** Mestre: aplaina todo o relevo da cena. */
   "relief:clear": Record<string, never>;
   /** Mestre: uma passada de piso (docs/design/pisos.md): pincel, retângulo ou cômodo. */
   "floor:paint": FloorStroke;
   /** Mestre: repõe pedaços do piso como estavam (`null` = apagar o pedaço); usado pelo Desfazer. */
-  "floor:restore": { chunks: Record<string, string | null> };
+  "floor:restore": Restored<string>;
   /** Mestre: apaga todo o piso da cena, ou só o de dentro ou só o calçamento. */
   "floor:clear": { only?: FloorPart };
   /** Mestre: acerta a hora do jogo (Passo 15) e se ela aparece no topo da mesa; a luz de todas as cenas segue (B-32). */
@@ -675,7 +686,7 @@ export interface ActionPayloads {
   /** Mestre: avança a hora do jogo (descanso, viagem). */
   "clock:advance": { minutes: number };
   /** Mestre: traça parede, porta ou janela; porta e janela por cima de paredes alinhadas cortam essas paredes (docs/design/paredes.md). */
-  "wall:add": { from: GridPos; to: GridPos; door?: boolean; window?: boolean; thickness?: number; style?: WallStyle };
+  "wall:add": InStorey & { from: GridPos; to: GridPos; door?: boolean; window?: boolean; thickness?: number; style?: WallStyle };
   /** Mestre: fecha ou abre a persiana da janela. */
   "window:set": { id: string; closed: boolean };
   /** Mestre: troca o desenho das paredes (e portas); `null` volta ao desenho da cena. */
@@ -761,12 +772,12 @@ export interface ActionPayloads {
   /** Mestre: apaga uma cena guardada (a ativa não). */
   "scene:remove": { id: string };
   /** Mestre: objeto no mapa (cenário). Sem semente, o servidor sorteia; camada e bloqueio vêm do tipo se não vierem. */
-  "prop:add": { kind: PropKind; col: number; row: number; size?: number; rotation?: number; seed?: number; above?: boolean; blocks?: boolean };
+  "prop:add": InStorey & { kind: PropKind; col: number; row: number; size?: number; rotation?: number; seed?: number; above?: boolean; blocks?: boolean };
   /** Mestre: muda só o que vier. */
   "prop:update": { id: string; col?: number; row?: number; size?: number; rotation?: number; seed?: number; above?: boolean; blocks?: boolean };
   "prop:remove": { ids: string[] };
   /** Mestre: pincel de espalhar, a pincelada inteira num envio só (tudo ou nada). */
-  "prop:addMany": { items: { kind: PropKind; col: number; row: number; size?: number; rotation?: number; seed?: number }[] };
+  "prop:addMany": InStorey & { items: { kind: PropKind; col: number; row: number; size?: number; rotation?: number; seed?: number }[] };
   /** Mestre: apaga todas as paredes e portas. */
   "wall:clear": Record<string, never>;
   /** Abrir/fechar: qualquer um, se não estiver trancada (nem for secreta). Trancar e secreta: só o mestre. */

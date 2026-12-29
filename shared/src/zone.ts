@@ -57,3 +57,9 @@ export interface ZoneAlert {
   zoneId: string;
   entries: ZoneEntry[];
 }
+
+/** O cartão como o mestre o recebe. */
+export interface ZoneAlertView extends ZoneAlert {
+  /** A zona é de outro andar, e por isso não veio na lista do mapa (B-88). */
+  elsewhere?: { storeyId: string; storeyName: string; zone: TriggerZoneView };
+}

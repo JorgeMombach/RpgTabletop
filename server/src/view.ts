@@ -247,7 +247,11 @@ export function seenByPlayers(store: Store, c: Combatant): boolean {
   if (c.hidden) return false;
   const storey = homeOf(store, c);
   if (!storey) return true;
-  if (!isWatched(store, storey)) return false;
+  return isWatched(store, storey) && outOfFog(store, storey, c);
+}
+
+/** Fora da névoa do andar em que está, ou NPC já encontrado. */
+export function outOfFog(store: Store, storey: Storey, c: Combatant): boolean {
   const { fog, map } = storey;
   return inSight(fog, currentSight(store, storey), map.grid).combatant(c) || knownNpc(fog, c);
 }
@@ -341,6 +345,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     allies: game.allies.map((a) => allyFor(player, storey, a)),
     ...(game.battle.storeys.length > 1 && { storeys: storeysFor(store, player, storey) }),
     battle: {
+      storeyId: storey.id,
       map: { ...map, hasImage: image !== null },
       mobs,
       npcs,
@@ -357,7 +362,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       markers: gm ? storey.markers : storey.markers.filter((m) => m.shared && sight.marker(m)).map((m) => markerFor(store, m)),
       // Zona com gatilho (B-93) é segredo sempre: nem a zona nem o cartão de quem entrou.
       zones: gm ? storey.zones.map(zoneView) : [],
-      zoneAlerts: gm ? openZoneAlerts(store) : [],
+      zoneAlerts: gm ? openZoneAlerts(store, storey) : [],
       // Baú invisível ou coberto nem chega; o conteúdo só depois da primeira abertura (surpresa).
       chests,
       // Objeto do cenário coberto pela névoa nem chega.

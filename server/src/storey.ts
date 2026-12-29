@@ -30,13 +30,23 @@ export function storeyOf(store: Store, viewer: ServerPlayer): Storey {
   return open.find(({ id }) => id === character?.storeyId) ?? open[0];
 }
 
-/** Os andares que a pessoa pode ver: o mestre, todos; o jogador, os que têm personagem dele (ou o de entrada, sem nenhum). */
+/**
+ * Os andares que a pessoa pode ver: o mestre, todos; o jogador, os que têm personagem dele (ou o de entrada, sem nenhum); o
+ * telão, o que `screenStorey.ts` escolheu.
+ */
 export function openStoreys(store: Store, viewer: ServerPlayer): Storey[] {
   const { battle, allies } = store.game;
   if (viewer.role === "gm") return battle.storeys;
+  if (store.screens.has(viewer.id)) return [storeyById(store, store.screenStoreyId) ?? entryStorey(battle)];
   const homes = new Set(allies.flatMap(({ ownerId, storeyId }) => (ownerId === viewer.id && storeyId ? [storeyId] : [])));
   const own = battle.storeys.filter(({ id }) => homes.has(id));
   return own.length > 0 ? own : [entryStorey(battle)];
+}
+
+/** A mesma pessoa vendo o andar que a ação pediu, sem trocar o dela. A recusa é a mesma para o que não existe e o que ela não pode ver. */
+export function viewingFrom(store: Store, player: ServerPlayer, storeyId: string): ServerPlayer {
+  if (!openStoreys(store, player).some(({ id }) => id === storeyId)) fail("Andar não encontrado.");
+  return { ...player, storeyId };
 }
 
 /** Algum jogador ou telão vê este andar agora? Quem caiu da mesa conta: lê o log quando voltar. */

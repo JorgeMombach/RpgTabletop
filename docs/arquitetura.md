@@ -30,6 +30,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `sight.ts` | Visão dos personagens (casas vistas, explorado, visto por último) |
 | `storey.ts`, `actions/storeys.ts` | Os andares da cena (B-88): único caminho do servidor até o mapa, as peças e a névoa. `storeyOf` dá o andar que a pessoa vê, `pieceStorey` o de uma peça, `homeOf` o de um combatente; `putAt` põe alguém numa casa. As ações montam os andares e escolhem qual ver |
 | `actions/storeyMoves.ts` | Troca alguém de andar, com os efeitos que andam com ele: usada pelo *Levar* (`group:storey`) e pela escada (`stair:use`) |
+| `screenStorey.ts` | O andar que os telões mostram: o de quem está na vez, ou o que tem mais personagens. Roda antes de cada envio |
 | `storeyCast.ts` | O que sai por fora do estado e é de um andar: imagem, terreno, relevo, piso, régua, área e ping. Guarda o que cada conexão tem na tela |
 | `turnClock.ts` | Relógio da vez dos jogadores (B-96): acertado antes de cada envio do estado |
 | `dice.ts`, `combat.ts`, `loot.ts`, `tables.ts`, `weather.ts`, `hits.ts` | Regras de registro de cada assunto (rolagem no servidor, ADR-07) |

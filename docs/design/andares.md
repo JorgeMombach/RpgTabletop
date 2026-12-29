@@ -1,6 +1,6 @@
 # Andares na mesma cena (B-88)
 
-**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e as escolhas estão confirmadas. **Fase 1 feita**, em `feat/ajustes-2.26`; falta da 2 à 5. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
+**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e as escolhas estão confirmadas. **Fases 1 e 2 feitas**, em `feat/ajustes-2.26` (a 2 é o servidor: ainda não há botão); faltam a 3, a 4 e a 5. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
 
 O que está marcado com *(minha)* foi escolha de quem escreveu; ver *Escolhas confirmadas pelo dono*.
 
@@ -157,10 +157,9 @@ O segredo vem antes de qualquer tela.
    - Ações `storey:*` (`server/src/actions/storeys.ts`). O jogador só tem `storey:view`, e só para os andares com personagem dele.
    - `storeyOf(store, pessoa)` é o andar que ela vê, e é onde entra o que ela cria. Peça que já existe é achada em qualquer andar (`pieceStorey`). Ocupação de casa, alvos em área, zonas, avisos de efeito, visão e *Chamar o grupo* só contam quem está no mesmo andar.
    - **Entrada** *(minha)*: é uma marca no andar (`entry`), não o primeiro da lista. Mudar a ordem não troca a entrada; apagar o de entrada passa a marca para outro.
-   - **O que chega** *(minha)*: com um andar só, o estado é o mesmo de antes. Com mais, vem `storeys`: o andar à vista e a lista (o jogador só recebe os que têm aliado). Colega em outro andar vem sem `pos` e com `storeyId`; inimigo e NPC de outro andar não chegam ao jogador.
+   - **O que chega** *(minha)*: com um andar só, o estado é o mesmo de antes, mais o id do andar (`battle.storeyId`, desde a tarefa 4: é por ele que o *Desfazer* sabe onde cada passo foi feito). Com mais, vem `storeys`: o andar à vista e a lista (o jogador só recebe os que têm aliado). Colega em outro andar vem sem `pos` e com `storeyId`; inimigo e NPC de outro andar não chegam ao jogador.
    - Mover quem está em outro andar é recusado ("… está em outro andar"); tirar do mapa sempre pode. Trocar de andar é a tarefa 3.
    - *Limpar campo* deixa só o andar de entrada. O aviso da tela ainda não diz isso: fase 3.
-   - **Fica para a tarefa 4:** o cartão de zona só aparece com o mestre no andar dela, e o *Desfazer* de pintura vale no andar à vista.
 2. **Segredo:** imagem, chão, régua, ping, área, visão, log, alvos e animações por andar. Um jogador e um telão num andar, um segredo de cada tipo no outro, procurado em tudo o que chega a eles. **Feita (2026-12-29).**
    - O que sai por fora do estado (imagem, terreno, relevo, piso, régua, área e ping) passa por `server/src/storeyCast.ts`, que sabe que andar cada conexão tem na tela. Quem chega a um andar recebe o chão inteiro dele; quem já estava, só o que mudou.
    - Quem troca de andar deixa a régua e a área para trás: somem para os outros, e as dos outros somem para ele. O *olhem aqui* do mestre também só leva quem está no mesmo andar.
@@ -176,7 +175,15 @@ O segredo vem antes de qualquer tela.
    - **Chegada ocupada:** a casa livre mais perto. Mob oculto não desvia ninguém, para não se entregar *(minha)*: o token pode cair em cima dele.
    - O invocado nasce ao lado de quem conjurou e não troca de andar com ele.
    - Apagar um andar deixa as escadas que levavam a ele só como desenho; o conjunto guarda a escada sem destino; duplicar a cena liga às cópias.
-4. **Combate, telão e *Desfazer*:** ordem única com o grupo dividido, andar do telão, e o *Desfazer* que devolve a peça ao andar dela.
+4. **Combate, telão e *Desfazer*:** ordem única com o grupo dividido, andar do telão, e o *Desfazer* que devolve a peça ao andar dela. **Feita (2026-12-29).**
+   - **Combate:** a ordem já era uma só; de quem o jogador não vê chega só o id, como na névoa. Com *Câmera segue a vez* ligado, a tela do mestre vai até o andar de quem joga, só na troca de vez: se ele voltar, fica onde está.
+   - **Telão:** `server/src/screenStorey.ts` escolhe antes de cada envio, um andar para todos os telões. A mesa vê um aliado sempre; um inimigo, se não está oculto nem na névoa e há alguém do grupo no andar dele. Se o andar de agora tem menos gente e outros dois empatam, vai para o primeiro deles *(minha)*. Trocar a entrada não puxa mais o telão.
+   - ***Desfazer*:** cada passo guarda o andar em que foi feito, e a ação leva `storeyId`. Um lugar só resolve (`actorOf`, em `actions/apply.ts`): a ação roda como se a pessoa visse aquele andar, sem trocar o dela. Andar apagado, ou que o jogador não pode ver, é recusado.
+   - Feito longe da vista, um aviso diz em que andar foi *(minha)*. Trocar de andar não esquece nenhum passo; apagar o andar esquece os dele.
+   - No chão, quem confere se o pedaço ainda está como a passada deixou é o servidor (`after`), porque a tela só tem o chão do andar à vista.
+   - *Levar* e escada não entram no *Desfazer*, como nenhum movimento de token entra hoje.
+   - **Cartão de zona** de outro andar chega com a zona e o nome do andar; *Ver no mapa* leva o mestre até lá.
+   - **Fica para as fases 3 e 4:** trocar de andar no meio de uma pincelada longa (o resto cai no andar novo), e o telão deslizar de um andar ao outro como se fosse o mesmo mapa.
 
 **Pronto quando:** cada linha de *Segredo* e de *Testes* tem teste, e cada teste de segredo falha se o filtro sair.
 

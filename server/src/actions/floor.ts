@@ -19,6 +19,7 @@ import {
 import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
+import { untouched } from "./restore";
 import type { HandlerMap } from "./types";
 import { markGround, storeyOf } from "../storey";
 
@@ -141,8 +142,9 @@ export const floorHandlers: HandlerMap = {
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Piso inválido.");
     const next: FloorChunks = { ...storey.floors };
-    for (const [key, chunk] of entries) {
-      if (!isChunkKey(key)) fail("Piso inválido.");
+    if (!entries.every(([key]) => isChunkKey(key))) fail("Piso inválido.");
+    const restored = untouched(entries, payload.after, storey.floors, (left, now) => left === now);
+    for (const [key, chunk] of restored) {
       if (chunk === null) delete next[key];
       else next[key] = parseFloorChunk(chunk);
     }
@@ -150,7 +152,7 @@ export const floorHandlers: HandlerMap = {
       store,
       storey,
       next,
-      entries.map(([key]) => key),
+      restored.map(([key]) => key),
     );
   },
 

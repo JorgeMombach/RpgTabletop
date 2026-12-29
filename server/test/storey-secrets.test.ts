@@ -151,16 +151,20 @@ describe("segredo do outro andar", () => {
   });
 
   it("trocar a entrada leva junto quem está sem personagem no mapa, com o chão certo", async () => {
-    const { gm, bia, lia, cellar, screen, heard } = await dividedTable();
+    const { gm, bia, lia, hall, cellar, screen, heard } = await dividedTable();
     await done(gm, "battle:setMap", { image: PNG });
     await done(gm, "token:move", { id: lia, pos: null });
+    await settled(gm, bia, screen);
+    assert.equal(heard.bia.last().storeys?.seen, hall);
+    heard.bia.clear();
     await done(gm, "storey:entry", { id: cellar });
     await settled(gm, bia, screen);
     assert.deepEqual(
-      heard.screen.all<MapImagePayload>("map:image").map(({ image }) => image),
+      heard.bia.all<MapImagePayload>("map:image").map(({ image }) => image),
       [PNG],
     );
-    assert.equal(heard.screen.last().storeys?.seen, cellar);
+    assert.equal(heard.bia.last().storeys?.seen, cellar);
+    assert.equal(heard.screen.last().storeys?.seen, hall, "o telão fica com os personagens, não com a entrada");
   });
 
   it("régua, área e ping só chegam a quem vê o mesmo andar", async () => {
