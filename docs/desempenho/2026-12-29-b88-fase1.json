@@ -1,0 +1,167 @@
+{
+  "when": "2026-12-29T15:49:38.768Z",
+  "version": "2.25.0",
+  "screen": {
+    "width": 1600,
+    "height": 900,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "zoom": {
+      "frames": 81,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 33.2,
+      "heapMb": 95.7,
+      "gl": {
+        "textures": 148,
+        "buffers": 113,
+        "programs": 151,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "pan": {
+      "frames": 106,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 16.9,
+      "heapMb": 89.6,
+      "gl": {
+        "textures": 148,
+        "buffers": 102,
+        "programs": 154,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "keyPan": {
+      "frames": 91,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 17,
+      "heapMb": 111.4,
+      "gl": {
+        "textures": 148,
+        "buffers": 102,
+        "programs": 157,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "tokenDrag": {
+      "frames": 242,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 33.5,
+      "heapMb": 120.7,
+      "gl": {
+        "textures": 148,
+        "buffers": 102,
+        "programs": 158,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "torchTokenDrag": {
+      "frames": 249,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 50.1,
+      "heapMb": 104.4,
+      "gl": {
+        "textures": 148,
+        "buffers": 104,
+        "programs": 159,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "tokenSlide": {
+      "frames": 246,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 33.4,
+      "heapMb": 108.1,
+      "gl": {
+        "textures": 148,
+        "buffers": 101,
+        "programs": 159,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "groupDrag": {
+      "frames": 244,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 33.4,
+      "heapMb": 120.1,
+      "gl": {
+        "textures": 148,
+        "buffers": 101,
+        "programs": 159,
+        "framebuffers": 15
+      },
+      "resolutionMin": 1
+    },
+    "areaDamage": {
+      "frames": 272,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 33.3,
+      "heapMb": 115.3,
+      "gl": {
+        "textures": 151,
+        "buffers": 102,
+        "programs": 160,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.7
+    },
+    "attacks": {
+      "frames": 191,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 99.8,
+      "heapMb": 157.3,
+      "gl": {
+        "textures": 149,
+        "buffers": 102,
+        "programs": 160,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.6
+    },
+    "dayCycleWatch": {
+      "frames": 749,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 33.4,
+      "heapMb": 183.1,
+      "gl": {
+        "textures": 149,
+        "buffers": 102,
+        "programs": 160,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.6
+    },
+    "chat": {
+      "frames": 277,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17.1,
+      "heapMb": 174.8,
+      "gl": {
+        "textures": 149,
+        "buffers": 102,
+        "programs": 160,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.7
+    }
+  },
+  "connections": null
+}

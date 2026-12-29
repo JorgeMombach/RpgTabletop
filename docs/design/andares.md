@@ -1,6 +1,6 @@
 # Andares na mesma cena (B-88)
 
-**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e as escolhas estão confirmadas. **Fase 1 em andamento**, em `feat/ajustes-2.26`. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
+**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e as escolhas estão confirmadas. **Fase 1 feita**, em `feat/ajustes-2.26`; falta da 2 à 5. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
 
 O que está marcado com *(minha)* foi escolha de quem escreveu; ver *Escolhas confirmadas pelo dono*.
 
@@ -140,7 +140,12 @@ Mexe em quase todo o servidor, então com um andar só **nada pode mudar** para 
    - **Formatos:** sessão 3 e cena 2. A 2.26 abre os antigos; a 2.25 recusa os novos, com o aviso de versão mais nova.
    - **Grid** *(minha)*: continua dentro do mapa de cada andar. Na fase 2, mudar o grid muda o de todos os andares da cena.
    - Provas em `server/test/session-2-25.test.ts`: arquivos salvos na 2.25 (`server/test/fixtures/`) e o que mestre e jogadora recebiam com eles.
-3. **Fechar.** Tamanho do estado e desempenho iguais aos de antes, e um circuito do QA nas telas principais.
+3. **Fechar.** Tamanho do estado e desempenho iguais aos de antes, e um circuito do QA nas telas principais. **Feita (2026-12-29); fase 1 completa.**
+   - Medido contra o commit anterior aos andares (`5a640f2`), na mesma sessão, em voltas alternadas.
+   - **Envio:** mesmo conteúdo e mesmo tamanho, com e sem névoa (47 KB para o mestre, 45 KB para o jogador que vê tudo). Uma ação com 5 pessoas e 64 criaturas passou de 2,4 para 2,6 ms no servidor.
+   - **Arquivo:** 0,15% maior numa sessão de 2,5 MB (o andar de cada criatura e o nome de cada andar). Salvar e abrir levam o mesmo tempo.
+   - **Mapa** (build, notebook, 11 cenários): p95 ≤ 17 ms em todos, como antes (`docs/desempenho/2026-12-29-b88-fase1*.json`). O 33 do zoom de antes é o primeiro zoom da página; repetido seis vezes, dá 16,8 nos dois.
+   - **QA:** [uma sessão inteira](../testes/qa/2026-12-29-sessao-inteira.md), sem nenhum problema vindo dos andares.
 
 **Pronto quando:** todos os testes de hoje passam sem mudar o que conferem, e uma sessão salva na 2.25 abre idêntica.
 

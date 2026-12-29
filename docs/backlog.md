@@ -42,13 +42,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos:** nenhum; o dono segue testando.
 
-### B-88 — Andares na mesma cena (GG) · em andamento (`feat/ajustes-2.26`, fase 1)
+### B-88 — Andares na mesma cena (GG) · em andamento (`feat/ajustes-2.26`, fase 1 feita)
 - **Por quê (brainstorm com o dono, 2026-12-27):** taverna com térreo e porão, torre, navio com convés inferior. Hoje cada andar é outra cena, e o grupo não pode se dividir; as escadas e os alçapões são só desenho. É o destaque do Foundry 14 (*Scene Levels*).
 - **Decidido (dono, 2026-12-27):** o grupo pode se dividir, e cada um vê só o andar do próprio personagem; nada aparece do andar de baixo; o jogador usa sozinho as escadas que o mestre liberou. Desenho em [design/andares.md](design/andares.md), em 5 fases; estrutura no [ADR-30](adr/ADR-30-andares-dentro-da-cena.md).
 - **Pronto quando:** dois personagens lutam no porão e dois no salão, no mesmo combate, cada jogador vendo só o seu andar; o jogador desce por uma escada liberada; uma sessão antiga abre igual.
 - **Testes:** os do desenho (*Testes* e *Segredo*); em tela, mestre, jogador, celular e telão; desempenho obrigatório (skill `desempenho`).
 - **Onde mexer:** `shared/src/types.ts` (`SceneContent`, `Scene`, `StoredScene`), `server/src/view.ts`, `sight.ts`, `app.ts` (envios do chão e da imagem), `session-file.ts`, `server/src/actions/`, `client/src/map/`.
-- **Notas:** 2026-12-27: desenho e ADR escritos, sem código. O dono confirmou as escolhas em 2026-12-29. 2026-12-29: desenho conferido no código da 2.25 e fases divididas em tarefas; saem na 2.26 (dono). **Fase 1, tarefas 1 e 2 feitas:** todo acesso ao mapa passa por `storeyOf`; a cena guarda `storeys` (um andar só, por ora) e quem está no mapa tem `storeyId`. Sessão da 2.25 comparada campo a campo, igual. Falta: fase 1, tarefa 3 (tamanho do envio, desempenho e circuito do QA). Armadilha: no código, `floors` já é o *Piso*; o andar se chama `storey`.
+- **Notas:** 2026-12-27: desenho e ADR escritos, sem código. O dono confirmou as escolhas em 2026-12-29. 2026-12-29: desenho conferido no código da 2.25 e fases divididas em tarefas; saem na 2.26 (dono). **Fase 1 feita:** todo acesso ao mapa passa por `storeyOf`; a cena guarda `storeys` (um andar só, por ora) e quem está no mapa tem `storeyId`. Sessão da 2.25 comparada campo a campo, igual. Envio, desempenho e QA iguais aos de antes ([relatório](testes/qa/2026-12-29-sessao-inteira.md)). Falta: fase 2, tarefa 1 (andares e quem vê qual). Armadilha: no código, `floors` já é o *Piso*; o andar se chama `storey`.
 
 ### B-99 — Catálogos dizem de que sistema são (P) · parte 1 feita (v2.25.0); parte 2 em espera (segundo sistema)
 - **Por quê (dono, 2026-12-28):** o catálogo de magias é todo de D&D (classes, níveis, escolas), mas a tela não diz isso, nem que usar é opcional. O app não é só para D&D: um dia pode ter magias e inimigos de outros sistemas, e eles não devem ficar misturados.
@@ -63,6 +63,15 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Notas:** os monstros já vêm em coleções com nome (`CatalogCollection`), que hoje só aparece ao lado da contagem; as magias são uma lista única (`catalog:spells`), sem coleção. O id já traz a origem (`srd:fireball`).
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
+
+### B-102 — Sobras do QA da sessão inteira (M) · ideia (o dono escolhe o que entra)
+- **Por quê:** o QA de fechamento da fase 1 dos andares achou um bug antigo e atritos de uso ([relatório](testes/qa/2026-12-29-sessao-inteira.md)). Nenhum vem dos andares.
+- **Bug:** *Pôr no mapa* do catálogo, aberto pelo *+* do painel *Mobs*, cria os mobs e não pede onde pôr. No painel *Bestiário* já funciona, desde a 2.22.
+- **Fluxos que mais atrapalharam:** no painel *Dados*, Enter rola a cura como dano; a masmorra coberta fica no breu até ligar *Visão dos personagens*; o jogador caído não é avisado do teste contra a morte; a arma do baú não aparece em *Ataques* sem *Empunhar*.
+- **Pronto quando:** os itens escolhidos resolvidos, com foto de antes e depois.
+- **Testes:** em tela, mestre e jogador; o bug, pelos dois caminhos do catálogo.
+- **Onde mexer:** `client/src/components/BestiaryPanel.tsx` (`BestiaryModal`) para o bug; os outros, conforme a escolha.
+- **Notas:** —
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
