@@ -1,6 +1,6 @@
 # Andares na mesma cena (B-88)
 
-**Situação (2026-12-27):** as três decisões principais são do dono; o resto do desenho espera a leitura dele. Nenhum código. Fica para a versão seguinte à 2.24. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
+**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e espera a confirmação das *Escolhas*. Nenhum código. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
 
 O que está marcado com *(minha)* é escolha de quem escreveu, para o dono confirmar ou trocar.
 
@@ -16,7 +16,7 @@ Hoje cada andar é outra cena. Trocar de cena leva a mesa inteira, zera a inicia
 2. **Nada aparece do andar de baixo:** fora do piso, o andar de cima fica vazio.
 3. **O jogador usa a escada sozinho**, por um botão, nas escadas que o mestre liberou.
 
-O código começa depois que a 2.24 sair.
+O código começa depois que ele confirmar as *Escolhas para o dono confirmar*.
 
 ## O que é de cada um
 
@@ -84,7 +84,7 @@ Em combate, o andar de quem está na vez, se a mesa puder ver essa pessoa; se n�
 - **Nome no código:** `storey`. `floors` já é o *Piso* e `level` já é o nível de magia e do relevo.
 - **Tipos** (`shared/src/types.ts`): `SceneContent` se divide entre o conteúdo do andar e o da cena; a cena passa a ter `storeys`. O combatente ganha `storeyId` ao lado de `pos`.
 - **Quem está em que andar:** o servidor guarda o andar que cada pessoa vê, trocado por uma ação própria. Ação que cria algo vale nesse andar ou no `storeyId` que vier nela; o *Desfazer* manda sempre o `storeyId`, porque o mestre pode já ter trocado. Ação sobre algo que existe acha a peça pelo id, em qualquer andar.
-- **Alcance:** cerca de 215 usos de `battle` em `server/src`. Primeiro uma troca sem mudança de comportamento, com todos os testes de hoje passando com um andar só; depois, os andares.
+- **Alcance:** cerca de 240 acessos ao mapa da cena em `server/src`. Primeiro uma troca sem mudança de comportamento, com todos os testes de hoje passando com um andar só; depois, os andares.
 - **Envio:** cada pessoa recebe um andar, então o estado do jogador deve ter o tamanho de hoje. O mestre recebe o andar à vista e um resumo dos outros.
 - **Desenho:** um andar por vez, com o mesmo renderizador. Trocar de andar refaz o chão, como trocar de cena.
 - **Arquivo de sessão:** arquivo antigo abre com um andar só, igual ao que era. Baixar, abrir e duplicar cena levam todos os andares. O teto do arquivo continua em 50 MB.
@@ -95,15 +95,77 @@ Em combate, o andar de quem está na vez, se a mesa puder ver essa pessoa; se n�
 
 Ver o salão do alto do mezanino, ataque entre andares, zona que leva a outro andar, gerador de cena com vários andares, porão pronto para o navio.
 
+## Conferido no código (2026-12-29)
+
+O desenho é de antes da 2.25. O que a leitura do código mudou ou acrescentou:
+
+- **Tamanho:** são cerca de 240 acessos ao mapa da cena em 47 arquivos do servidor (a conta antiga falava em 215), mais uns 100 nos testes. O que é da cena (iniciativa e rolagens) é a menor parte; o grosso são peças do mapa.
+- **A tela quase não muda por baixo.** O estado que chega ao navegador já é "um mapa": continua com o mesmo formato, agora com o andar que a pessoa vê. Os cerca de 300 usos no client não precisam ser reescritos.
+- **Quem está em outro andar chega sem posição**, também para o mestre, com o nome do andar ao lado. Assim nada desenha um token no andar errado por esquecimento. *Fora do mapa* continua sendo quem não tem andar.
+- **Imagem, terreno, relevo e piso** saem à parte, um envio igual para a mesa, com a lista do que mudou zerada em seguida. Essa lista passa a ser por andar, e quem troca de andar recebe o inteiro.
+- **Régua, ping e área** saem na hora, sem passar pelo filtro de `view.ts`. São três caminhos a mais onde um andar pode vazar, e precisam de teste próprio.
+- **Lugar fechado** hoje é um campo do clima. Ele e a luz que sai dele passam para o andar; tempo, hora e lua ficam na cena.
+- **Efeito que anda com o token** não estava no desenho: quando a pessoa muda de andar, ele vai junto. O efeito fixo fica onde está.
+- **Tamanho do arquivo:** cada imagem de mapa pode ter até 8 MB, e a sessão inteira cabe em 50 MB. Cinco andares com imagem grande quase enchem isso; é o mesmo que cinco cenas hoje.
+
+## Escolhas para o dono confirmar
+
+As marcadas com *(minha)* acima, mais as novas abaixo. As que mudam a mesa:
+
+| # | Pergunta | Recomendo | Outra opção |
+|---|---|---|---|
+| 1 | O jogador sabe onde está o colega de outro andar? | Só o nome do andar | Ver também o ponto no mapa: entrega o desenho do andar |
+| 2 | Quem está sem personagem no mapa vê o quê? | O andar de entrada | Nada, até entrar |
+| 3 | *Olhem aqui* do mestre com o grupo dividido **(nova)** | Só chama quem está naquele andar, e o mestre lê quantos ficaram de fora | Chamar todos: mostra um andar em que a pessoa não esteve |
+| 4 | Efeito que anda com o token e criatura invocada **(nova)** | Seguem o personagem: o efeito muda de andar com ele, e o invocado nasce no andar de quem conjurou | Perguntar a cada vez |
+| 5 | Baú aberto **(nova)** | A janela do loot abre só para quem está no andar | Abrir para a mesa toda, como hoje |
+| 6 | O telão | Em combate, o andar de quem está na vez; fora dele, o que tem mais personagens | O mestre escolhe o andar do telão à mão |
+
+As demais *(minha)* são detalhes de uso: 5 andares por cena, apagar recusado com gente no andar, trocar de andar limpa a seleção, escada de volta oferecida, escada não soma ao andado, IA do mestre só no andar de entrada.
+
 ## Fases
 
-1. **Base:** separar andar e cena no servidor e no arquivo, sem mudar nada na tela.
-2. **Servidor:** vários andares, visão por pessoa, escada ligada, ações e testes de segredo.
-3. **Mestre:** seletor, contorno do andar de baixo, *Levar ao andar…* e painel da escada, com fotos.
-4. **Jogador:** botão da escada, etiquetas, celular e telão, com fotos.
-5. **Fechamento:** medição, três idiomas conferidos, documentação e roteiro.
+Cada tarefa é uma parada, com commit. O mestre só ganha botão de andar na fase 3: até lá, o que já entrou fica sem uso na tela, e uma versão pode sair no meio.
 
-A fase 1 vai sozinha porque mexe em quase tudo: com um andar só, nada pode mudar para quem joga.
+### Fase 1: base (G)
+
+Mexe em quase todo o servidor, então com um andar só **nada pode mudar** para quem joga.
+
+1. **Um caminho só até o mapa.** Todo acesso ao mapa da cena passa por uma função que devolve o andar, sem mover os dados ainda. Vai por grupos de arquivos, com a suíte passando em cada um.
+2. **Mover os dados.** A cena passa a guardar `storeys`, com um andar; o combatente ganha `storeyId`. Sessão, cena em arquivo, duplicar, gerador, conjuntos e IA do mestre acompanham. Arquivo antigo abre igual.
+3. **Fechar.** Tamanho do estado e desempenho iguais aos de antes, e um circuito do QA nas telas principais.
+
+**Pronto quando:** todos os testes de hoje passam sem mudar o que conferem, e uma sessão salva na 2.25 abre idêntica.
+
+### Fase 2: servidor (G)
+
+O segredo vem antes de qualquer tela.
+
+1. **Andares e quem vê qual:** criar, duplicar, renomear, reordenar e apagar; cada pessoa recebe um andar; quem está em outro chega sem posição.
+2. **Segredo:** imagem, chão, régua, ping, área, visão, log, alvos e animações por andar. Um jogador e um telão num andar, um segredo de cada tipo no outro, procurado em tudo o que chega a eles.
+3. **Trocar de andar:** *Levar ao andar…* (grupo inteiro ou ninguém), escada ligada e liberada, efeitos que andam com o token, zonas e invocados.
+4. **Combate, telão e *Desfazer*:** ordem única com o grupo dividido, andar do telão, e o *Desfazer* que devolve a peça ao andar dela.
+
+**Pronto quando:** cada linha de *Segredo* e de *Testes* tem teste, e cada teste de segredo falha se o filtro sair.
+
+### Fase 3: mestre (M)
+
+1. **Página de teste do seletor e do contorno** do andar de baixo, para aprovar o visual antes (ADR-22).
+2. **Seletor de andares**, lugar fechado e contorno, com fotos.
+3. ***Levar ao andar…*** e painel da escada, com fotos.
+
+### Fase 4: jogador (M)
+
+1. **Botão da escada** e etiqueta do andar dos colegas, no computador e no celular, com fotos.
+2. **Telão**, *Ver como jogador* e a alternância de quem tem aliados em mais de um andar, com fotos.
+
+### Fase 5: fechamento (P)
+
+Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e roteiro.
+
+### Versão
+
+**Recomendo não segurar a 2.26 por isto.** Os andares vão numa branch própria, a partir da 2.26, e saem na 2.27. A 2.26 fica com o que a mesa vê (B-98) e as correções do teste da 2.25.
 
 ## Desempenho
 
