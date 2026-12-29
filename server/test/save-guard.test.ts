@@ -694,7 +694,14 @@ function fullGame(playerId: string, gmId: string): GameState {
       { kind: "loot", id: "m4", name: "Lia", what: "40 po", chest: "Baú" } satisfies Required<LootMoment>,
       { kind: "rest", id: "m5", rest: "long", names: ["Lia"] } satisfies Required<RestMoment>,
     ],
-    rules: { moveOnTurn: true, summonOnTurn: true, effectOnTurn: true, hideFoeHits: true, darkReminder: true } satisfies Required<TableRules>,
+    rules: {
+      moveOnTurn: true,
+      summonOnTurn: true,
+      effectOnTurn: true,
+      hideFoeHits: true,
+      hideFoeInitiative: true,
+      darkReminder: true,
+    } satisfies Required<TableRules>,
   };
   return structuredClone(game);
 }

@@ -6,6 +6,15 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- *Esconder a iniciativa dos inimigos* (mestre, *Configurações*, *Mesa*): os jogadores e o telão veem a ordem, mas não o número nem o d20 dos mobs e NPCs. Começa desligada.
+- A área aberta pelo botão da magia mostra o nome dela no mapa (*Bola de Fogo · Esfera 20 ft*), para todos. O nome da magia do mestre só ele lê.
+
+### Alterado
+
+- **Telão:** na vez de alguém, a câmera enquadra também os adversários à vista por perto e a área que está sendo marcada, até um limite. Quem está na vez não fica mais embaixo da faixa da iniciativa.
+
 ## [2.25.0] - 2026-12-29
 
 ### Adicionado

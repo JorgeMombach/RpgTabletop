@@ -305,10 +305,10 @@ socket.on("ping", ({ playerId, name, at, look, color }) => {
   setTimeout(() => useApp.setState((s) => ({ pings: s.pings.filter((p) => p.id !== id) })), PING_MS);
 });
 
-socket.on("area", ({ playerId, name, area }) => {
+socket.on("area", ({ playerId, name, area, spell }) => {
   useApp.setState((s) => {
     const areas = { ...s.areas };
-    if (area) areas[playerId] = { name, area };
+    if (area) areas[playerId] = { name, area, ...(spell && { spell }) };
     else delete areas[playerId];
     return { areas };
   });

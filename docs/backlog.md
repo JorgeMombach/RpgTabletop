@@ -64,13 +64,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
 
-### B-98 — Sobras do QA da 2.24 (P) · em andamento (fases 1 a 3 de 4 feitas, v2.25.0; [desenho](design/sobras-qa-2-24.md))
+### B-98 — Sobras do QA da 2.24 (P) · feito, na branch `feat/ajustes-2.26` (fases 1 a 3 na v2.25.0; [desenho](design/sobras-qa-2-24.md))
 - **Por quê:** o QA de 2026-12-28 trouxe também fluxos confusos e melhorias, que não entraram com os bugs do B-97. Lista em [testes/qa/2026-12-28-emboscada.md](testes/qa/2026-12-28-emboscada.md).
 - **Decidido (dono, 2026-12-28):** entra tudo, em 4 fases. Iniciativa dos inimigos vira opção da mesa, começando como hoje; o nome da magia na área aparece para todos se for de jogador, e só para o mestre se for dele; o telão abre mais o quadro, com limite.
 - **Pronto quando:** cada escolhido está no app, com antes e depois.
 - **Testes:** conforme o que entrar.
 - **Onde mexer:** conforme o que entrar; iniciativa para o jogador em `server/src/view.ts` e `client/src/components/InitiativePanel.tsx`.
-- **Notas:** 2026-12-28: o dono pediu todos os pontos, em fases. Fases 1 e 2 só mexem na tela; a 3 (desfazer reabre a linha do log) e a 4 mudam o servidor. **Fases 1 a 3 feitas**, com o que apareceu no caminho no desenho. Fase 3 (2026-12-29): `lastHpChange` e `lastBatchHp` guardam o `logId`, `reopenRoll` em `server/src/actions/combatants.ts`, ação `roll:reopen`, testes em `server/test/roll-reopen.test.ts`. **Falta:** fase 4, na 2.26, em branch nova.
+- **Notas:** 2026-12-28: o dono pediu todos os pontos, em fases. Fases 1 e 2 só mexem na tela; a 3 (desfazer reabre a linha do log) e a 4 mudam o servidor. **Fases 1 a 3 feitas**, com o que apareceu no caminho no desenho. Fase 3 (2026-12-29): `lastHpChange` e `lastBatchHp` guardam o `logId`, `reopenRoll` em `server/src/actions/combatants.ts`, ação `roll:reopen`, testes em `server/test/roll-reopen.test.ts`. Fase 4 (2026-12-29): regra `hideFoeInitiative` (`withoutInitiative` em `server/src/view.ts`), nome da magia em `area:update` (`areaSpell` no store do client) e `frameOf`/`underTrack` em `client/src/bigscreen/camera.ts`; testes em `server/test/table-sees.test.ts` e `big-screen-camera.test.ts`. Falta o dono aprovar as fotos.
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

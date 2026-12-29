@@ -144,6 +144,7 @@ function tableRules(raw: unknown): TableRules {
     summonOnTurn: bool(r.summonOnTurn ?? false, "regra da mesa"),
     effectOnTurn: bool(r.effectOnTurn ?? false, "regra da mesa"),
     hideFoeHits: bool(r.hideFoeHits ?? false, "regra da mesa"),
+    hideFoeInitiative: bool(r.hideFoeInitiative ?? false, "regra da mesa"),
     darkReminder: bool(r.darkReminder ?? false, "regra da mesa"),
   };
 }

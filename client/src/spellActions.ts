@@ -13,12 +13,13 @@ import { leaveForms } from "./useUnsaved";
  * Ferramenta Área com a forma e o tamanho da magia, saindo de quem conjura. O mapa precisa ficar à vista: fecha a ficha
  * (com algo não salvo, pergunta antes) e, no celular, vai para ele.
  */
-export async function aimSpellArea(caster: Combatant, area: SpellArea) {
+export async function aimSpellArea(caster: Combatant, area: SpellArea, spellName: string) {
   if (useApp.getState().sheetId !== null && !(await leaveForms(sheetForms))) return;
   select(caster.id);
   // a mira de alvos, ligada, tomaria o clique que põe a área
   useApp.setState({ sheetId: null, aiming: false, areaKind: area.kind, areaFeet: area.feet });
   setTool("area");
+  useApp.setState({ areaSpell: spellName });
   if (isMobileLayoutNow(useApp.getState().state?.self.role === "gm")) showMobileTab("map");
 }
 

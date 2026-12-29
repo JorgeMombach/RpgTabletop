@@ -213,7 +213,7 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
         </Text>
         <Tooltip label={t("init.groupTip", { n: members.length })}>
           <Text size="sm" fw={700} miw={36} ta="center">
-            {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : head.initiative}
+            {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : head.initHidden ? "—" : head.initiative}
           </Text>
         </Tooltip>
         <Tooltip label={open ? t("init.groupClose") : t("init.groupOpen")}>
@@ -305,9 +305,15 @@ function InitRow(props: {
             />
           </form>
         ) : (
-          <Tooltip label={(c.initRoll !== null ? `d20: ${c.initRoll}` : t("init.typed")) + (editable ? ` · ${t("init.clickEdit")}` : "")}>
+          <Tooltip
+            label={
+              c.initHidden
+                ? t("init.hiddenTip")
+                : (c.initRoll !== null ? `d20: ${c.initRoll}` : t("init.typed")) + (editable ? ` · ${t("init.clickEdit")}` : "")
+            }
+          >
             <Button variant="subtle" color="gray" size="compact-sm" fw={700} miw={36} disabled={!editable} onClick={stop(() => setEditing(c.initiative ?? ""))}>
-              {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : c.initiative}
+              {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : c.initHidden ? "—" : c.initiative}
             </Button>
           </Tooltip>
         )}

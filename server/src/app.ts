@@ -37,7 +37,7 @@ import { rollLootFor } from "./actions/tables";
 import { worldOf } from "./actions/world";
 import { CATALOG, catalogDetails, catalogItemDetails, catalogSpellDetails, ITEM_CATALOG, SPELL_CATALOG } from "./catalog/srd51";
 import { Store, toPublic, type ServerPlayer } from "./store";
-import { validArea } from "./validate";
+import { areaSpellOf, validArea } from "./validate";
 import { ActionError, cleanName } from "./validate";
 
 import { serveClient } from "./static";
@@ -456,10 +456,13 @@ export function createApp(opts: AppOptions) {
       io.to(SESSION_ROOM).emit("ping", { playerId: player.id, name: whoIs(store, player), at, ...(look && { look }), ...(color && { color }) });
     });
 
-    socket.on("area:update", (area) => {
+    socket.on("area:update", (area, spell) => {
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (!player) return;
-      socket.to(SESSION_ROOM).emit("area", { playerId: player.id, name: whoIs(store, player), area: validArea(area) });
+      const valid = validArea(area);
+      // O nome da magia do mestre não sai dele: o inimigo que mira não a entrega antes da hora (B-98).
+      const spellName = valid && player.role !== "gm" ? areaSpellOf(spell) : undefined;
+      socket.to(SESSION_ROOM).emit("area", { playerId: player.id, name: whoIs(store, player), area: valid, ...(spellName && { spell: spellName }) });
     });
 
     // Salvar e carregar sessão (E18): só o mestre.

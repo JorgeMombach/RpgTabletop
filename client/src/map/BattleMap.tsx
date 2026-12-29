@@ -548,6 +548,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     areas,
     areaKind,
     areaFeet,
+    areaSpell,
     calibRect,
     mapImage,
     placing,
@@ -569,6 +570,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       areas: s.areas,
       areaKind: s.areaKind,
       areaFeet: s.areaFeet,
+      areaSpell: s.areaSpell,
       calibRect: s.calibRect,
       mapImage: s.mapImage,
       placing: s.placing,
@@ -1848,14 +1850,17 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
   // Área de magia: fica no mapa depois de soltar o mouse, até trocar de ferramenta ou apertar Esc.
   const areaRef = useRef<Area | null>(null);
+  const sentSpell = useRef<string | null>(null);
   const areaDragging = useRef(false);
   function updateArea(next: Area | null) {
     const prev = areaRef.current;
     if (!next && !prev) return;
-    if (next && prev && JSON.stringify(next) === JSON.stringify(prev)) return;
+    const spell = useApp.getState().areaSpell;
+    if (next && prev && spell === sentSpell.current && JSON.stringify(next) === JSON.stringify(prev)) return;
+    sentSpell.current = spell;
     areaRef.current = next;
     useApp.setState({ markedArea: next });
-    socket.emit("area:update", next);
+    socket.emit("area:update", next, spell ?? undefined);
   }
 
   useEffect(() => {
@@ -1883,7 +1888,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   useEffect(() => {
     const a = areaRef.current;
     if (a) updateArea({ ...a, kind: areaKind, feet: areaFeet });
-  }, [areaKind, areaFeet]);
+  }, [areaKind, areaFeet, areaSpell]);
 
   useEffect(() => {
     // Com uma janela ou lista aberta (*Fixar como efeito*), o Esc é dela: a área fica (B-84).
@@ -3335,9 +3340,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
           <Layer listening={false}>
             {Object.entries(areas).map(([pid, a]) => (
-              <AreaShape key={pid} area={a.area} grid={grid} scale={view.scale} label={a.name} color="#5ba3e6" />
+              <AreaShape key={pid} area={a.area} grid={grid} scale={view.scale} label={a.name} spell={a.spell} color="#5ba3e6" />
             ))}
-            {myArea && <AreaShape area={myArea} grid={grid} scale={view.scale} color="#d8b47a" />}
+            {myArea && <AreaShape area={myArea} spell={areaSpell} grid={grid} scale={view.scale} color="#d8b47a" />}
             {/* a mira antes do clique (B-12): some quando a área é posta */}
             {tool === "area" && !myArea && !readOnly && (
               <AreaAimPreview grid={grid} scale={view.scale} caster={aimCaster(selectedId, state)} snap={shiftHeld} />
@@ -4073,7 +4078,7 @@ function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boole
           size="xs"
           data={AREA_KINDS.map((k) => ({ value: k, label: t(AREA_LABEL[k]) }))}
           value={areaKind}
-          onChange={(v) => useApp.setState({ areaKind: v as AreaKind, areaFeet: AREA_DEFAULT_FEET[v as AreaKind] })}
+          onChange={(v) => useApp.setState({ areaKind: v as AreaKind, areaFeet: AREA_DEFAULT_FEET[v as AreaKind], areaSpell: null })}
           aria-label={t("area.shape")}
         />
         <Tooltip label={t("area.feetOf", { what: t(AREA_MEASURE[areaKind]) })}>

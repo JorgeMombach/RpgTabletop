@@ -11,6 +11,7 @@ const RULE_LABEL: Record<keyof TableRules, string> = {
   summonOnTurn: "Invocar só na sua vez",
   effectOnTurn: "Efeitos só na sua vez",
   hideFoeHits: "Esconder dano e cura dos inimigos",
+  hideFoeInitiative: "Esconder a iniciativa dos inimigos",
   darkReminder: "Lembrete de escuridão",
 };
 

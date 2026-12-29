@@ -173,6 +173,8 @@ export interface AreaBroadcast {
   playerId: string;
   name: string;
   area: Area | null;
+  /** Magia de onde a área veio (B-98). Só a do jogador: a do mestre não sai dele. */
+  spell?: string;
 }
 
 /** Terreno que chega ao cliente: `reset` = este é o terreno inteiro (troque o seu); senão, só estes pedaços (`null` = apagado). */
@@ -793,7 +795,7 @@ export type ClientToServerEvents = ActionEvents & {
   /** Efêmero: repassado aos outros, não fica no estado. */
   "ruler:update": (ruler: Ruler | null) => void;
   /** Efêmero, como a régua. */
-  "area:update": (area: Area | null) => void;
+  "area:update": (area: Area | null, spell?: string) => void;
   /** Efêmero: "olhem aqui" no mapa, para todos (inclusive quem pingou). */
   "map:ping": (at: MapPoint & { look?: boolean }) => void;
   /** Sai da sessão (fica offline). A identidade continua: voltar com o mesmo token recupera o personagem. */

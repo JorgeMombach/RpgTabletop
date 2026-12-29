@@ -85,6 +85,11 @@ export function validSpellArea(raw: unknown): SpellArea | undefined {
  * dentro do mapa, guardado em centésimos de casa. Quem prende na meia casa (quadrado) ou no centro e vértice do hex é
  * o cliente, com Shift. As áreas de antes (meia casa no quadrado, centésimos no hex) ficam iguais.
  */
+/** Nome da magia que veio com a área (B-98); sem nome que preste, `undefined`. */
+export function areaSpellOf(raw: unknown): string | undefined {
+  return typeof raw === "string" ? raw.trim().slice(0, LIMITS.spellName) || undefined : undefined;
+}
+
 export function validArea(raw: unknown): Area | null {
   const a = raw as Area | null;
   if (!a || typeof a !== "object" || !AREA_KINDS.includes(a.kind)) return null;

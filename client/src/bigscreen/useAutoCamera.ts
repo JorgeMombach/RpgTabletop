@@ -1,14 +1,28 @@
-import type { ClientState } from "@rpg/shared";
-import { useEffect, useRef } from "react";
+import type { Area, ClientState } from "@rpg/shared";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../store";
 import { ON_TABLE_COMPUTER } from "./bigScreenMode";
-import { between, boxOf, focusOf, stillInView, viewOn, type CameraView } from "./camera";
+import { between, focusOf, frameOf, stillInView, underTrack, viewOn, type CameraView } from "./camera";
 
 const GLIDE_MS = 900;
 /** No computador da mesa, o deslize anda a 30 quadros por segundo: a placa de vídeo é a mesma da tela do mestre. */
 const STEP_MS = ON_TABLE_COMPUTER ? 30 : 0;
 /** Depois do *Olhem aqui*, o tempo mínimo no ponto; passado ele, quem andar ou a próxima vez leva a câmera embora. */
 const LOOK_MS = 6000;
+/** A área marcada só puxa a câmera depois de parada este tempo: seguir o arraste balançaria a tela da mesa. */
+const AREA_REST_MS = 500;
+
+/** As áreas marcadas no mapa, quando param de mexer. */
+function useRestedAreas(enabled: boolean): Area[] {
+  const areas = useApp((s) => s.areas);
+  const [rested, setRested] = useState<Area[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    const timer = window.setTimeout(() => setRested(Object.values(areas).map(({ area }) => area)), AREA_REST_MS);
+    return () => window.clearTimeout(timer);
+  }, [enabled, areas]);
+  return rested;
+}
 
 interface AutoCamera {
   enabled: boolean;
@@ -30,7 +44,10 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, gl
   const grid = state.battle.map;
   const lookAt = useApp((s) => s.lookAt);
   const focus = enabled ? focusOf(state) : null;
-  const places = focus?.members.map(({ id, pos, size: span }) => `${id}:${pos.col},${pos.row}:${span ?? ""}`).join("|") ?? "";
+  const areas = useRestedAreas(enabled);
+  const screen = underTrack(size, state.battle.combat.active);
+  const box = focus && size.width ? frameOf(focus, state, areas, grid, screen) : null;
+  const framed = box ? `${box.x},${box.y},${box.width},${box.height}` : "";
   const shown = useRef({ scene: "", focus: "" });
   const lookUntil = useRef(0);
   const looking = useRef(false);
@@ -61,16 +78,15 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, gl
     if (!enabled || !size.width) return;
     const newScene = shown.current.scene !== state.sceneId;
     const aim = () => {
-      if (!focus) {
+      if (!focus || !box) {
         // Ninguém no mapa: a cena inteira. Sem deslize, porque o tamanho dela pode ainda estar chegando.
         cancelAnimationFrame(frame.current);
         dropGlide();
         fit();
       } else {
-        const box = boxOf(focus.members, grid);
         const changed = newScene || looking.current || shown.current.focus !== focus.key;
-        if (changed || !stillInView(box, latest(), grid.cellPx, size)) {
-          const target = viewOn(box, grid.cellPx, size);
+        if (changed || !stillInView(box, latest(), grid.cellPx, screen)) {
+          const target = viewOn(box, grid.cellPx, screen);
           if (newScene) {
             cancelAnimationFrame(frame.current);
             dropGlide();
@@ -84,9 +100,9 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, gl
     if (newScene) lookUntil.current = 0;
     const timer = window.setTimeout(aim, Math.max(0, lookUntil.current - performance.now()));
     return () => window.clearTimeout(timer);
-    // Só quando muda quem se acompanha, onde está ou a cena; o resto do estado chega a toda hora.
+    // Só quando muda quem se acompanha, o que entra no quadro ou a cena; o resto do estado chega a toda hora.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, state.sceneId, focus?.key, places, size.width, size.height, image, grid.cellPx, grid.offsetX, grid.offsetY]);
+  }, [enabled, state.sceneId, focus?.key, framed, size.width, size.height, image, grid.cellPx, grid.offsetX, grid.offsetY]);
 
   useEffect(() => {
     if (!enabled || !lookAt || !size.width) return;

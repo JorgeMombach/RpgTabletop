@@ -17,7 +17,7 @@ function secondsIn(shown: string, max: number): number {
 }
 
 const TURN_RULES: (keyof TableRules)[] = ["moveOnTurn", "summonOnTurn", "effectOnTurn"];
-const SEEN_RULES: (keyof TableRules)[] = ["hideFoeHits", "darkReminder"];
+const SEEN_RULES: (keyof TableRules)[] = ["hideFoeHits", "hideFoeInitiative", "darkReminder"];
 
 const OUTSIDE: readonly OutsideRolls[] = ["free", "request", "locked"];
 

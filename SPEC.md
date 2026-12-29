@@ -821,3 +821,7 @@ Itens no histórico em [docs/historico/backlog-2.25.md](docs/historico/backlog-2
 - **Ctrl+K acha tudo (B-101;** [docs/design/fluxos.md](docs/design/fluxos.md)**):** toda lista de opções do app entra na busca ou numa lista de exceções com o motivo, e um teste cobra isso. O que mudaria a cena de todos na hora só leva ao lugar.
 - **Voltar atrás no log (B-98;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** desfazer a vida reabre a linha da rolagem que a mudou, e cada selo tem o próprio desfazer (`roll:reopen`), com a permissão de quem aplica. Se a vida mudou depois, recusa. O que dá para desfazer não vai no arquivo de sessão.
 - **Adiado:** a fase 4 do B-98 (esconder a iniciativa dos inimigos, nome da magia na área e quadro do telão), já decidida, e os andares na mesma cena (B-88).
+
+### 2.26 — em andamento (branch `feat/ajustes-2.26`)
+Roteiro de teste em [docs/testes/2.26.md](docs/testes/2.26.md).
+- **O que a mesa vê (B-98, fase 4;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** a iniciativa de mobs e NPCs pode ser escondida por regra da mesa (`hideFoeInitiative`, começa desligada); o número não sai do servidor. O nome da magia vai com a área do jogador; o da magia do mestre o servidor corta. O telão abre o quadro para os adversários a até 12 casas e a área marcada, sem passar de 24 casas de altura.

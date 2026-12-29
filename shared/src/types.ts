@@ -281,6 +281,11 @@ export type CombatantView = Omit<Combatant, "hp" | "hpMax"> & {
   hpMax?: number;
   /** Caído (vida zerada): o que o jogador sabe de um mob ou NPC sem receber a vida. */
   down?: boolean;
+  /**
+   * Iniciativa escondida pela regra da mesa (B-98): `initiative` e `initRoll` vêm `null`. O valor só diz quem age junto
+   * (igual em todos do grupo), porque sem o número o grupo não se reconhece.
+   */
+  initHidden?: string;
 };
 
 /** Próxima fase de um chefe: começa quando a vida da fase atual zera. Nome e CA novos são opcionais. */
@@ -1142,11 +1147,20 @@ export interface TableRules {
   effectOnTurn: boolean;
   /** Os jogadores não veem os números de dano e cura que sobem dos mobs e NPCs (o mestre continua vendo). */
   hideFoeHits: boolean;
+  /** Os jogadores veem a ordem, mas não o número nem o d20 da iniciativa de mobs e NPCs (B-98). */
+  hideFoeInitiative: boolean;
   /** Com a luz em Noite ou Luar, avisa quem não tem visão no escuro. Só informa. */
   darkReminder: boolean;
 }
 
-export const RULE_KEYS = ["moveOnTurn", "summonOnTurn", "effectOnTurn", "hideFoeHits", "darkReminder"] as const satisfies readonly (keyof TableRules)[];
+export const RULE_KEYS = [
+  "moveOnTurn",
+  "summonOnTurn",
+  "effectOnTurn",
+  "hideFoeHits",
+  "hideFoeInitiative",
+  "darkReminder",
+] as const satisfies readonly (keyof TableRules)[];
 
 /** Estado do jogo mantido em memória no servidor (sem jogadores). */
 export interface GameState {

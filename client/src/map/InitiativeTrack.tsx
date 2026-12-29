@@ -129,7 +129,7 @@ function TrackBlock({
           <span className="init-track-next">R{marker}</span>
         </Tooltip>
       )}
-      <Tooltip label={t("track.tip", { name, init })}>
+      <Tooltip label={head.initHidden ? name : t("track.tip", { name, init })}>
         <button
           type="button"
           className={`init-chip${current ? " current" : ""}${done ? " done" : ""}${group ? " group" : ""}`}

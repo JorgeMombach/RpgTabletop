@@ -1,12 +1,13 @@
-import type { Combatant } from "./types";
+import type { Combatant, CombatantView } from "./types";
 
-type Groupable = Pick<Combatant, "type" | "templateId" | "initiative" | "initRoll">;
+type Groupable = Pick<Combatant, "type" | "templateId" | "initiative" | "initRoll"> & Pick<CombatantView, "initHidden">;
 
 /**
  * Mobs iguais que agem juntos: mesmo template, mesma iniciativa e mesmo d20 (a "rolagem por template"
- * dá isso a todos). Lado a lado na ordem, viram uma linha só e uma vez só ("Goblin 1–6").
+ * dá isso a todos; com a iniciativa escondida, o servidor diz quem está junto). Lado a lado na ordem, viram uma linha só e uma vez só ("Goblin 1–6").
  */
 export function sameGroup(a: Groupable, b: Groupable): boolean {
+  if (a.initHidden || b.initHidden) return a.initHidden === b.initHidden;
   return (
     a.type === "mob" &&
     b.type === "mob" &&

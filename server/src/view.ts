@@ -3,6 +3,7 @@ import {
   cellsAroundPoint,
   cellsAroundPointIn,
   geometryOf,
+  groupRange,
   inRows,
   isRevealed,
   pointInArea,
@@ -65,6 +66,23 @@ function hideHp({
   const view: CombatantView = withoutSheet(rest);
   if (hp <= 0) view.down = true;
   return view;
+}
+
+/**
+ * Regra *Esconder a iniciativa dos inimigos* (B-98): mobs e NPCs na ordem vão sem o número e sem o d20. O sinal do grupo
+ * é o id do primeiro que o jogador recebe: o de quem ele não vê entregaria que há mais alguém.
+ */
+function withoutInitiative(store: Store, foes: CombatantView[]): CombatantView[] {
+  const { allies, battle } = store.game;
+  const { order } = battle.combat;
+  const everyone = new Map([...allies, ...battle.mobs, ...battle.npcs].map((one) => [one.id, one]));
+  const received = new Set(foes.map(({ id }) => id));
+  return foes.map((foe) => {
+    if (foe.initiative === null) return foe;
+    const index = order.indexOf(foe.id);
+    const [start, end] = index < 0 ? [0, 0] : groupRange(order, index, (id) => everyone.get(id));
+    return { ...foe, initiative: null, initRoll: null, initHidden: order.slice(start, end).find((id) => received.has(id)) ?? foe.id };
+  });
 }
 
 /** Item não identificado (B-100): o jogador recebe só a aparência, sem sinal de que há algo escondido. */
@@ -246,8 +264,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
   const chests = chestsFor(store, gm);
   const seesChest = (id: string) => chests.some((c) => c.id === id);
 
-  const mobs = gm ? game.battle.mobs : forPlayers(game.battle.mobs.filter(sight.combatant));
-  const npcs = gm ? game.battle.npcs : forPlayers(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
+  const foesFor = (list: Combatant[]) => (game.rules.hideFoeInitiative ? withoutInitiative(store, forPlayers(list)) : forPlayers(list));
+  const mobs = gm ? game.battle.mobs : foesFor(game.battle.mobs.filter(sight.combatant));
+  const npcs = gm ? game.battle.npcs : foesFor(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
   const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
   // Efeito desligado fica guardado só para o mestre (E19) e para quem o criou, que pode religar. O próprio efeito chega
