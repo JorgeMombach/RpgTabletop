@@ -91,6 +91,19 @@ export function storeyAway({ storeys }: ClientState, { pos, storeyId }: Combatan
   return pos ? undefined : storeys?.list.find(({ id }) => id === storeyId)?.name;
 }
 
+/**
+ * O andar aonde o clique em alguém de outro andar leva (B-103): o mestre vai a qualquer um; o jogador, só aos que têm aliado
+ * dele, como o servidor deixa. `undefined` para quem está aqui, fora do mapa ou onde a pessoa não pode ir.
+ */
+export function storeyToVisit(state: ClientState, combatant: CombatantView): { id: string; name: string } | undefined {
+  if (combatant.pos) return undefined;
+  const target = state.storeys?.list.find(({ id }) => id === combatant.storeyId);
+  if (!target) return undefined;
+  const { id: selfId, role } = state.self;
+  const open = role === "gm" || state.allies.some(({ ownerId, storeyId }) => ownerId === selfId && storeyId === target.id);
+  return open ? { id: target.id, name: target.name } : undefined;
+}
+
 /** As escadas embaixo desta criatura que ela pode usar: o jogador só recebe destino da que o mestre liberou. */
 export function waysFrom({ battle }: ClientState, { pos, size }: CombatantView): (StairWay & { id: string })[] {
   if (!pos) return [];

@@ -217,7 +217,7 @@ function DeviceSettings({ gm, onClose }: { gm: boolean; onClose: () => void }) {
         />
         <Switch
           label={t("map.followTurn")}
-          description={t("settings.followTurnHint")}
+          description={t(gm ? "settings.followTurnGmHint" : "settings.followTurnHint")}
           checked={followTurn}
           onChange={(e) => setDicePrefs({ followTurn: e.currentTarget.checked })}
         />

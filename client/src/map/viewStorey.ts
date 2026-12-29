@@ -1,3 +1,4 @@
+import type { MapPoint } from "@rpg/shared";
 import { act } from "../actions";
 import { useApp } from "../store";
 
@@ -19,4 +20,9 @@ export async function viewStorey(id: string): Promise<boolean> {
     const stop = useApp.subscribe(() => arrived() && finish(true));
     const timer = setTimeout(() => finish(false), ARRIVAL_MS);
   });
+}
+
+/** Desliza o mapa desta tela até um ponto (em casas), como o *Olhem aqui*. O pedido daqui conta para baixo: não se confunde com o do servidor. */
+export function slideMapTo(at: MapPoint) {
+  useApp.setState((before) => ({ lookAt: { at, seq: Math.min(before.lookAt?.seq ?? 0, 0) - 1 } }));
 }

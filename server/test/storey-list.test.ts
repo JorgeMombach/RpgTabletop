@@ -11,6 +11,7 @@ import {
   storeyBeside,
   storeyRows,
   storeysToGo,
+  storeyToVisit,
   waysFrom,
   weatherInside,
 } from "../../client/src/map/storeys/storeyList";
@@ -133,6 +134,31 @@ describe("seletor de andares", () => {
     assert.deepEqual(targets(thorin, lia), [attic, hall]);
     const [outside] = await done(gm, "mob:add", { name: "Rato", hpMax: 1, dexMod: 0 });
     assert.deepEqual([targets(outside), targets(thorin, outside), targets()], [[], [], []], "fora do mapa não se leva");
+  });
+
+  it("clicar em alguém de outro andar: o mestre vai a qualquer um; o jogador, só aonde tem aliado dele", async () => {
+    const { gm, state, hall, cellar } = await tavern();
+    const ana = await client("10.88.7.2");
+    await join(ana, "Ana");
+    const { store } = ctx.server;
+    const seat = [...store.players.values()].find(({ name }) => name === "Ana") ?? assert.fail();
+    const seen = () => viewFor(store, seat, { port: 0, addresses: [], gmKey: "" });
+    const target = (view: ReturnType<typeof state>, name: string) =>
+      storeyToVisit(view, [...view.allies, ...view.battle.mobs].find((member) => member.name === name) ?? assert.fail(name));
+    const down = { id: cellar, name: "Porão" };
+    assert.deepEqual([target(state(), "Lia"), target(state(), "Esqueleto")], [down, down]);
+    assert.equal(target(state(), "Thorin"), undefined, "está no andar à vista");
+    const [mia] = await done(ana, "ally:create", { name: "Mia", hpMax: 9, dexMod: 0 });
+    assert.equal(target(state(), "Mia"), undefined, "fora do mapa");
+    await done(gm, "token:move", { id: mia, pos: { col: 6, row: 3 } });
+    assert.equal(storeyAway(seen(), seen().allies.find(({ name }) => name === "Lia") ?? assert.fail()), "Porão");
+    assert.equal(target(seen(), "Lia"), undefined, "lê onde o colega está, mas não vai até lá");
+    assert.equal((await act(ana, "storey:view", { id: cellar })).ok, false, "o servidor recusa igual");
+    const [hawk] = await done(ana, "summon:add", { summonerId: mia, name: "Falcão", hpMax: 4, dexMod: 3, qty: 1 });
+    await done(gm, "group:storey", { ids: [hawk], storeyId: cellar });
+    assert.deepEqual([target(seen(), "Falcão"), target(seen(), "Lia")], [down, down], "com um invocado lá, pode ver o andar");
+    await done(ana, "storey:view", { id: cellar });
+    assert.deepEqual([target(seen(), "Mia"), target(seen(), "Thorin")?.id], [{ id: hall, name: "Térreo" }, hall]);
   });
 
   it("o desenho da escada segue o destino", () => {

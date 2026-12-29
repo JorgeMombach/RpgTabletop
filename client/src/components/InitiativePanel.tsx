@@ -232,6 +232,8 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
           </ActionIcon>
         </Tooltip>
       </Group>
+      {/* Fechado, diz o andar de quem o clique na trilha procura; aberto, cada um diz o seu. */}
+      {!open && <StoreyTag c={members.find((member) => member.pos) ?? head} indent={26} />}
       {open && <ol className="init-list init-sub">{children}</ol>}
     </li>
   );

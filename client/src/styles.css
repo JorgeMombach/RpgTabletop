@@ -1382,6 +1382,35 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   border-color: var(--mantine-color-dark-4) !important;
 }
 
+/* A lista "+N" aberta desce até o canto dos andares: fica por cima deles. */
+.init-track:has(.init-track-more[aria-expanded="true"]) {
+  z-index: 6;
+}
+
+/* O andar de alguém da lista, onde dá para ir (B-103). */
+.storey-tag {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 0;
+  border-radius: 2px;
+  color: var(--mantine-color-bronze-4);
+}
+
+.storey-tag:hover {
+  text-decoration: underline;
+}
+
+.storey-tag:focus-visible {
+  outline: 2px solid var(--mantine-color-bronze-4);
+}
+
+@media (pointer: coarse) {
+  .storey-tag {
+    padding: 8px 8px 8px 0;
+  }
+}
+
 .storey-rows {
   display: flex;
   flex-direction: column;

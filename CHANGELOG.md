@@ -6,6 +6,19 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Ir até quem está em outro andar:** na faixa da iniciativa, no topo do mapa, clicar em alguém de outro andar leva a tela até lá. Em *Iniciativa*, *Mobs*, *NPCs* e *Aliados*, o nome do andar embaixo da pessoa faz o mesmo; o resto da linha só escolhe, como antes. O jogador só vai aos andares onde tem aliado dele.
+
+### Alterado
+
+- *Câmera segue a vez* explica ao mestre que a tela dele troca de andar junto.
+- Em *Iniciativa*, o grupo de mobs iguais fechado também mostra o andar.
+
+### Corrigido
+
+- Em tela baixa, a lista de andares cobria o fim da ordem de iniciativa aberta no "+N".
+
 ## [2.26.0] - 2026-12-29
 
 ### Adicionado

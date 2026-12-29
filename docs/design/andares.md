@@ -269,6 +269,26 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
 
 **Risco:** baixo na tarefa 1 (o arquivo de sessão não muda). Na 2, a claridade mexe na luz do mapa: se pesar ou não agradar, sai sozinha, sem afetar a 1.
 
+### Sobras do QA (B-103)
+
+Aprovado pelo dono em 2026-12-29, para a 2.27, em três fases. O arquivo de sessão não muda.
+
+**Escolhas do dono:**
+
+1. Nas listas, só o nome do andar leva até lá; a linha continua só escolhendo, para mexer na vida de alguém sem sair do andar.
+2. O aviso de que o mestre levou alguém a outro andar vai só para o dono do personagem.
+3. Apagar um andar com escadas ligadas avisa e deixa apagar.
+4. Nome repetido é recusado ao renomear. Sessão antiga com nomes iguais continua abrindo.
+
+**Fases:**
+
+1. **Seguir a vez entre andares. Feita (2026-12-29).** `storeyToVisit` (`storeyList.ts`) diz aonde a pessoa pode ir, com teste contra a recusa do servidor; `visitCombatant` (`storeyActions.ts`) escolhe, troca de andar e desliza a câmera.
+   - Vale na trilha, na lista "+N" dela e na etiqueta (`StoreyTag.tsx`). O jogador só vai aonde tem aliado dele; nos outros, a etiqueta é só texto.
+   - No celular, tocar na etiqueta abre a aba *Mapa* *(minha)*. No *Ver como jogador*, não há botão: o andar trocado seria o do mestre *(minha)*.
+   - O grupo de mobs fechado em *Iniciativa* ganhou a etiqueta *(minha)*: antes só aparecia ao abrir.
+2. **Avisos.** O jogador lê que o mestre o levou a outro andar (não ao usar a escada, trocar de cena nem reconectar); o *Olhem aqui* diz os nomes de quem não viu; apagar um andar diz quantas escadas levam a ele (contagem só para o mestre).
+3. **Escada, nomes e fechamento.** Clicar de longe numa escada liberada diz que é preciso pisar (na não liberada, nada, para não entregar que ela leva a algum lugar); recusa do nome repetido; três idiomas, roteiro e o circuito `andares` do QA de novo.
+
 ### Versão
 
 **Decidido pelo dono (2026-12-29):** a 2.25 sai primeiro, sem os andares, porque a mudança é arriscada. Os andares são da 2.26, junto com o que a mesa vê (B-98, fase 4) e as correções do teste da 2.25.

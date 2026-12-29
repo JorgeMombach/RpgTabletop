@@ -1,12 +1,14 @@
-import { FIRST_STOREY_NAME, type ClientState } from "@rpg/shared";
+import { FIRST_STOREY_NAME, geometryOf, type ClientState, type CombatantView } from "@rpg/shared";
 import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 import { act } from "../../actions";
 import { allCombatants } from "../../combatants";
 import { t } from "../../i18n";
 import { toast } from "../../notify";
-import { setDicePrefs, useApp } from "../../store";
-import { viewStorey } from "../viewStorey";
-import { bornUnderground, storeyBeside } from "./storeyList";
+import { showMobileTab } from "../../components/mobileTab";
+import { select, setDicePrefs, useApp } from "../../store";
+import { slideMapTo, viewStorey } from "../viewStorey";
+import { bornUnderground, storeyBeside, storeyToVisit } from "./storeyList";
 
 /** O que o seletor de andares mostra agora, só nesta tela. */
 export const useStoreyPicker = create<{ open: boolean; renaming: string | null }>(() => ({ open: false, renaming: null }));
@@ -76,6 +78,24 @@ export async function climbStair(stairId: string, combatantId: string) {
   const link = state?.battle.stairs.find(({ id }) => id === stairId)?.link;
   const result = await act("stair:use", { id: stairId, combatantId });
   if (result.ok && link) announceTaken([combatantId], link.storeyId);
+}
+
+/** O andar aonde clicar nesta pessoa leva. No *Ver como jogador*, nenhum: a tela é a dele, e o andar trocado seria o do mestre. */
+export function useStoreyToVisit(combatant: CombatantView) {
+  return useApp(useShallow(({ state, viewAsId }) => (state && !viewAsId ? storeyToVisit(state, combatant) : undefined)));
+}
+
+/** Escolhe alguém de outro andar, vai até lá e desliza a câmera até a pessoa (B-103). No celular, mostra o mapa. */
+export async function visitCombatant(combatantId: string, storeyId: string) {
+  select(combatantId);
+  if (!(await viewStorey(storeyId))) return;
+  showMobileTab("map");
+  const { state } = useApp.getState();
+  if (!state) return;
+  const arrived = allCombatants(state).find(({ id }) => id === combatantId);
+  if (!arrived?.pos) return;
+  const center = geometryOf(state.battle.map.grid).shapeCenter(arrived.pos, arrived.size);
+  slideMapTo({ col: center.x, row: center.y });
 }
 
 /** Sobe ou desce um andar a partir do que está à vista. */
