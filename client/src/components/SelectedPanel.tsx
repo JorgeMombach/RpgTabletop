@@ -23,6 +23,7 @@ import { ALLY_COLORS, MOB_COLORS, NPC_COLORS, type ClientState, type Combatant }
 import { useState, type ReactNode } from "react";
 import { act } from "../actions";
 import { removeCombatant } from "../commands";
+import { isPlaced } from "../combatants";
 import { allCombatants, currentGroup, fmtMod, turnLocked } from "../format";
 import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editMerge";
 import { useT } from "../i18n";
@@ -42,7 +43,7 @@ import { ConditionsSection } from "./ConditionsSection";
 import { HpBar } from "./HpBar";
 import { HpControl } from "./HpControl";
 import { takeToStorey } from "../map/storeys/storeyActions";
-import { storeysToGo } from "../map/storeys/storeyList";
+import { storeyAway, storeysToGo } from "../map/storeys/storeyList";
 import { GroupActions } from "./GroupActions";
 import { ResourceCounters, SheetTabs } from "./SheetTabs";
 import { SlotPips } from "./MagicSection";
@@ -70,13 +71,15 @@ const PALETTE = { ally: ALLY_COLORS, mob: MOB_COLORS, npc: NPC_COLORS };
 export function kindText(state: ClientState, c: Combatant, t: ReturnType<typeof useT>): string {
   const owner = state.players.find((p) => p.id === c.ownerId);
   const summoner = c.summonerId ? allCombatants(state).find((o) => o.id === c.summonerId) : undefined;
+  const storey = storeyAway(state, c);
   return (
     (c.type === "mob" ? t("kind.mob") : c.type === "npc" ? t("kind.npc") : owner ? `${t("kind.ally")} · ${owner.name}` : t("kind.ally")) +
     (summoner ? ` · ${t("kind.summonedBy", { name: summoner.name })}` : "") +
     (c.summonRounds !== undefined ? ` · ${t("common.rounds", { n: c.summonRounds })}` : "") +
     (c.animal ? ` · ${t("kind.animal")}` : "") +
     (c.darkvision ? ` · ${t("form.darkvision").toLocaleLowerCase()}` : "") +
-    (c.hidden ? ` · ${t("kind.hidden")}` : "")
+    (c.hidden ? ` · ${t("kind.hidden")}` : "") +
+    (storey ? ` · ${t("row.storey", { storey })}` : "")
   );
 }
 
@@ -152,7 +155,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
           </Menu.Target>
           <Menu.Dropdown className="more-menu">
             {/* em outro andar (B-88) chega sem a posição, mas está no mapa */}
-            {c.pos || c.storeyId ? (
+            {isPlaced(c) ? (
               <Menu.Item
                 leftSection={<IconArrowBarToDown size={14} />}
                 disabled={moveLocked}

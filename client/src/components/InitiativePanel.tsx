@@ -14,11 +14,13 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { confirmEndCombat, confirmRerollAll, removeFallen } from "../commands";
+import { isPlaced } from "../combatants";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
+import { StoreyTag } from "./StoreyTag";
 import { TurnClock } from "./TurnClock";
 import { TurnControls } from "./TurnControls";
 import { HazardWarnings } from "./HazardWarnings";
@@ -34,7 +36,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   const byId = new Map(all.map((c) => [c.id, c]));
   const order = combat.order.map((id) => byId.get(id)).filter((c): c is CombatantView => !!c);
   // Rolagem automática do mestre: só mobs no mapa e visíveis (E21). NPCs rolam um a um.
-  const inField = state.battle.mobs.filter((m) => m.pos && !m.hidden && !isDown(m)).length;
+  const inField = state.battle.mobs.filter((m) => isPlaced(m) && !m.hidden && !isDown(m)).length;
   const fallen = state.battle.mobs.filter(isDown).length;
   const currentId = combat.active ? combat.order[combat.turnIndex] : null;
   const canEdit = (c: CombatantView) => gm || (c.type === "ally" && c.ownerId === state.self.id);
@@ -349,6 +351,7 @@ function InitRow(props: {
           )}
         </span>
       </Group>
+      <StoreyTag c={c} indent={26} />
       {c.conditions.length > 0 && (
         <Text size="xs" c="bronze.4" truncate pl={26} title={c.conditions.map(fmtCondition).join(", ")}>
           {c.conditions.map(fmtCondition).join(" · ")}

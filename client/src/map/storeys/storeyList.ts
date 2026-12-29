@@ -1,4 +1,4 @@
-import type { ClientState, StairExit, CombatantView, WeatherState } from "@rpg/shared";
+import { isOnStair, type ClientState, type CombatantView, type StairExit, type StairWay, type WeatherState } from "@rpg/shared";
 import { allCombatants, currentGroup } from "../../combatants";
 
 /** Um andar na lista do mestre (B-88), com quem está nele. */
@@ -55,6 +55,23 @@ export function storeysToGo(state: ClientState, ids: readonly string[]): { id: s
   const homes = chosen.map(({ pos, storeyId }) => (pos ? storeys.seen : storeyId));
   if (homes.includes(undefined)) return [];
   return storeys.list.filter(({ id }) => homes.some((home) => home !== id)).reverse();
+}
+
+/** O nome do andar de quem está em outro que não o à vista; `undefined` para quem está aqui ou fora do mapa. */
+export function storeyAway({ storeys }: ClientState, { pos, storeyId }: CombatantView): string | undefined {
+  return pos ? undefined : storeys?.list.find(({ id }) => id === storeyId)?.name;
+}
+
+/** As escadas embaixo desta criatura que ela pode usar: o jogador só recebe destino da que o mestre liberou. */
+export function waysFrom({ battle }: ClientState, { pos, size }: CombatantView): (StairWay & { id: string })[] {
+  if (!pos) return [];
+  return battle.stairs.flatMap((stair) => (stair.way && isOnStair(stair, pos, size, battle.map.grid) ? [{ ...stair.way, id: stair.id }] : []));
+}
+
+/** De quem é o botão da escada na tela do jogador: o escolhido, se é dele; senão o personagem; senão um invocado. */
+export function onStairsNow(state: ClientState, selectedId: string | null): CombatantView | undefined {
+  const standing = state.allies.filter((ally) => ally.ownerId === state.self.id && waysFrom(state, ally).length > 0);
+  return standing.find(({ id }) => id === selectedId) ?? standing.find(({ summonerId }) => !summonerId) ?? standing[0];
 }
 
 /** O desenho da escada acompanha o destino: a que leva para baixo desce. Encostar num piso alto já é subir. */

@@ -33,6 +33,9 @@ import { allCombatants, turnLocked } from "../format";
 import { useT } from "../i18n";
 import { select } from "../store";
 import { tourSignal } from "../tour/runTrail";
+import { WAY_ICON, WAY_LABEL } from "./stair/wayLabel";
+import { climbStair } from "./storeys/storeyActions";
+import { waysFrom } from "./storeys/storeyList";
 import { StoreySubmenu } from "./storeys/StoreySubmenu";
 
 /** Atalho que abriu o menu (L8): D = dano, C = cura (o Enter aplica esse), K = já com as condições. */
@@ -193,6 +196,21 @@ export function TokenMenu({
                 {c.hidden ? t("selected.reveal") : t("menu.hide")}
               </MenuItem>
             )}
+            {waysFrom(state, c).map(({ id: stairId, up, name }) => {
+              const Icon = WAY_ICON[up ? "up" : "down"];
+              return (
+                <Tooltip key={stairId} label={t("rules.moveLocked")} disabled={!moveLocked} position="right">
+                  <MenuItem
+                    icon={<Icon size={16} />}
+                    disabled={moveLocked}
+                    onClick={run(() => !moveLocked && climbStair(stairId, c.id))}
+                    onMouseEnter={() => setCondOpen(false)}
+                  >
+                    {t(WAY_LABEL[up ? "up" : "down"], { storey: name })}
+                  </MenuItem>
+                </Tooltip>
+              );
+            })}
             {gm && <StoreySubmenu state={state} ids={[c.id]} menu={ref} open={sub === "storeys"} onOpen={() => setSub("storeys")} onClose={onClose} />}
             {c.pos && (
               <Tooltip label={t("rules.moveLocked")} disabled={!moveLocked} position="right">

@@ -34,13 +34,25 @@ export async function duplicateStorey(id: string) {
 
 /** Leva um ou vários a outro andar; a tela do mestre fica onde está, e o aviso oferece ir junto. */
 export async function takeToStorey(ids: string[], storeyId: string) {
+  if ((await act("group:storey", { ids, storeyId })).ok) announceTaken(ids, storeyId);
+}
+
+function announceTaken(ids: string[], storeyId: string) {
   const { state } = useApp.getState();
   const storey = state?.storeys?.list.find(({ id }) => id === storeyId)?.name;
   const first = state && allCombatants(state).find(({ id }) => id === ids[0]);
-  if (!storey || !first || !(await act("group:storey", { ids, storeyId })).ok) return;
+  if (!storey || !first) return;
   const text = ids.length === 1 ? t("storeys.taken", { name: first.name, storey }) : t("storeys.takenMany", { n: ids.length, storey });
   const away = useApp.getState().state?.storeys?.seen !== storeyId;
   toast({ kind: "success", text, ...(away && { action: { label: t("storeys.goSee"), onward: true, run: () => void viewStorey(storeyId) } }) });
+}
+
+/** Sobe ou desce pela escada. A tela do jogador segue o personagem; a do mestre fica, e o aviso oferece ir junto. */
+export async function climbStair(stairId: string, combatantId: string) {
+  const { state } = useApp.getState();
+  const link = state?.battle.stairs.find(({ id }) => id === stairId)?.link;
+  const result = await act("stair:use", { id: stairId, combatantId });
+  if (result.ok && link) announceTaken([combatantId], link.storeyId);
 }
 
 /** Sobe ou desce um andar a partir do que está à vista. */

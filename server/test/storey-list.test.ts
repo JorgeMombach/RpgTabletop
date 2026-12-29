@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ActionName, ActionPayloads } from "@rpg/shared";
-import { exitToward, storeyBeside, storeyRows, storeysToGo, weatherInside } from "../../client/src/map/storeys/storeyList";
+import { exitToward, onStairsNow, storeyAway, storeyBeside, storeyRows, storeysToGo, waysFrom, weatherInside } from "../../client/src/map/storeys/storeyList";
 import { viewFor } from "../src/view";
 import { act, join, useServer } from "./helpers";
 
@@ -89,6 +89,37 @@ describe("seletor de andares", () => {
       [exitToward("up", false), exitToward("down", true), exitToward("landing", true), exitToward("landing", false)],
       ["down", "up", "landing", "down"],
     );
+  });
+
+  it("o jogador lê o andar do colega e ganha o botão na escada liberada", async () => {
+    const { gm, hall, cellar, thorin } = await tavern();
+    const ana = await client("10.88.7.1");
+    await join(ana, "Ana");
+    const { store } = ctx.server;
+    const seat = [...store.players.values()].find(({ name }) => name === "Ana") ?? assert.fail();
+    const seen = () => viewFor(store, seat, { port: 0, addresses: [], gmKey: "" });
+    const who = (name: string) => seen().allies.find((ally) => ally.name === name) ?? assert.fail(name);
+    const [mia] = await done(ana, "ally:create", { name: "Mia", hpMax: 9, dexMod: 0 });
+    assert.deepEqual([storeyAway(seen(), who("Lia")), storeyAway(seen(), who("Thorin")), storeyAway(seen(), who("Mia"))], ["Porão", undefined, undefined]);
+    const points = [
+      { x: 10.5, y: 10.5 },
+      { x: 13.5, y: 10.5 },
+    ];
+    const [stairs] = await done(gm, "stair:add", { shape: "path", points, width: 1, material: "stone", exit: "down" });
+    await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 13, row: 10 } } });
+    await done(gm, "token:move", { id: mia, pos: { col: 11, row: 10 } });
+    const button = () => {
+      const standing = onStairsNow(seen(), null);
+      return standing && [standing.id, waysFrom(seen(), standing)];
+    };
+    assert.equal(button(), undefined, "não liberada");
+    await done(gm, "stair:link", { id: stairs, open: true });
+    assert.deepEqual(button(), [mia, [{ id: stairs, name: "Porão", up: false }]]);
+    await done(gm, "token:move", { id: thorin, pos: { col: 12, row: 10 } });
+    assert.deepEqual(onStairsNow(seen(), thorin)?.id, mia, "o token do colega não dá botão");
+    await done(ana, "stair:use", { id: stairs, combatantId: mia });
+    assert.deepEqual([button(), storeyAway(seen(), who("Thorin")), storeyAway(seen(), who("Lia"))], [undefined, "Térreo", undefined]);
+    assert.notEqual(seen().battle.storeyId, hall);
   });
 
   it("no andar fechado a chuva fica fora do mapa, e volta no aberto; com um andar só, nada muda", async () => {

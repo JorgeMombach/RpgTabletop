@@ -126,6 +126,7 @@ import type { LightingInput } from "./ground/lightPass";
 import { CurrentLines } from "./water/CurrentLines";
 import { BridgeLayer } from "./bridge/BridgeLayer";
 import { endArrival, placeArrival, useStairArrival } from "./stair/stairArrival";
+import { StairCard } from "./stair/StairCard";
 import { StairLayer } from "./stair/StairLayer";
 import { insertStairPoint, spiralEdge, stairSizeWarning } from "./stair/stairArt";
 import { CURRENT_CONTINUE, CURRENT_ERASER, CURRENT_STEP, currentsNear, simplifyCurrent, type CurrentDraft } from "./water/currentTool";
@@ -250,6 +251,8 @@ const MAX_SCALE = 6;
 /** Tocar e segurar no chão abre o menu do mapa (como no token): quanto segurar e quanto o dedo pode escorregar. */
 const LONG_PRESS_MS = 500;
 const PRESS_SLOP = 8;
+/** Folga da borda, em pixels da tela, para um token contar como à vista. */
+const VIEW_MARGIN = 80;
 
 interface View {
   x: number;
@@ -894,6 +897,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!c.pos) return;
     glideToPoint(shapeCenterAt(c.pos, c.size, grid));
   }
+  /** O ponto (em pixels do mundo) aparece na tela, com folga da borda? */
+  function inView({ x, y }: Point) {
+    const { x: left, y: top, scale } = views.latest();
+    const across = left + x * scale;
+    const down = top + y * scale;
+    return across > VIEW_MARGIN && across < size.width - VIEW_MARGIN && down > VIEW_MARGIN && down < size.height - VIEW_MARGIN;
+  }
   /** Desliza a câmera até um ponto do mapa (em pixels do mundo), no zoom de agora. */
   function glideToPoint(target: Point) {
     cancelAnimationFrame(glide.current);
@@ -934,6 +944,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     const left = allCombatants(state).find(({ id }) => id === chosen);
     if (left && !left.pos && left.storeyId) select(null);
     useApp.setState({ selectedDoorId: null });
+    // O jogador chega aonde o personagem está: se a casa ficou fora da tela, a câmera vai até ela.
+    const own = gm || bigScreen || readOnly ? undefined : state.allies.find((ally) => ally.ownerId === state.self.id && !ally.summonerId && ally.pos);
+    if (own?.pos && !inView(shapeCenterAt(own.pos, own.size, grid))) glideTo(own);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.battle.storeyId]);
 
@@ -3584,7 +3597,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           )}
         </Paper>
       )}
-      {!gm && !bigScreen && (image || tokens.length > 0) && <DarkReminder state={state} />}
+      {!gm && !bigScreen && (
+        <div className="map-foot">
+          {(image || tokens.length > 0) && <DarkReminder state={state} />}
+          {!readOnly && !state.pause && <StairCard state={state} />}
+        </div>
+      )}
       {gathering && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">

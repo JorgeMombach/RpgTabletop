@@ -65,6 +65,7 @@ export const COMMANDS = [
   { id: "token.hide", label: "keys.hide", group: "token", keys: k("H"), gm: true, covers: ["combatant:setHidden", "group:hidden"] },
   { id: "token.remove", label: "keys.remove", group: "token", keys: k("Del"), covers: ["mob:remove", "ally:remove", "group:remove"] },
   { id: "token.offMap", label: "selected.offMap", group: "token", covers: ["token:move", "group:move"] },
+  { id: "token.stair", label: "cmd.useStair", group: "token", covers: ["stair:use"] },
   { id: "token.storey", label: "storeys.take", group: "token", gm: true, covers: ["group:storey"] },
   { id: "token.sheet", label: "cmd.openSheet", group: "token" },
   { id: "token.deselect", label: "keys.deselect", group: "token", keys: k("Esc") },

@@ -23,8 +23,8 @@ import {
   toggleGroupHidden,
 } from "../commands";
 import { flashPanel } from "../components/Panel";
-import { addStorey, stepStorey, takeToStorey } from "../map/storeys/storeyActions";
-import { storeyBeside, storeysToGo } from "../map/storeys/storeyList";
+import { addStorey, stepStorey, takeToStorey, climbStair } from "../map/storeys/storeyActions";
+import { storeyBeside, storeysToGo, waysFrom } from "../map/storeys/storeyList";
 import { viewStorey } from "../map/viewStorey";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
@@ -155,6 +155,13 @@ const RUNNERS: Record<CommandId, Runner | null> = {
     run: ({ selected, group }) => {
       if (group.length) return takeGroupOffMap();
       if (selected) void act("token:move", { id: selected.id, pos: null });
+    },
+  },
+  "token.stair": {
+    when: (ctx) => editsSelected(ctx) && ctx.group.length === 0 && !!ctx.selected && waysFrom(ctx.state, ctx.selected).length > 0,
+    run: ({ state, selected }) => {
+      const way = selected && waysFrom(state, selected)[0];
+      if (way) void climbStair(way.id, selected.id);
     },
   },
   "token.storey": {

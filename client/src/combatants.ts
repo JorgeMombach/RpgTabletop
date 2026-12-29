@@ -5,6 +5,9 @@ export function allCombatants(state: ClientState): CombatantView[] {
   return [...state.allies, ...state.battle.mobs, ...state.battle.npcs];
 }
 
+/** Está no mapa, neste andar ou em outro (B-88)? Quem está em outro chega sem a posição, só com o andar. */
+export const isPlaced = ({ pos, storeyId }: Pick<CombatantView, "pos" | "storeyId">): boolean => pos !== null || storeyId !== undefined;
+
 /** Quem está na vez: o combatente da vez ou, num grupo de mobs iguais, todos eles (agem juntos). */
 export function currentGroup(state: ClientState): CombatantView[] {
   const { combat } = state.battle;

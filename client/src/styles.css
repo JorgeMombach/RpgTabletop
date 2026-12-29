@@ -1087,6 +1087,27 @@ abbr.abbr {
   pointer-events: auto;
 }
 
+/* Avisos do jogador embaixo no mapa: a escada (B-88) e a escuridão empilham, uma não cobre a outra; ficam acima dos avisos do rodapé, que cobriam o botão. */
+.map-foot {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(460px, calc(100% - 32px));
+  pointer-events: none;
+}
+
+.map-foot > .map-hint {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+
 /* Lembrete de escuridão: tem botão de fechar, então recebe cliques. */
 .map-hint.dark-reminder {
   pointer-events: auto;
@@ -2504,6 +2525,12 @@ button[data-disabled] > .ability-cell {
   line-height: 0;
 }
 
+/* Em outro andar (B-88): do lado oposto ao de quem adiou. */
+.init-chip-mark.away {
+  left: auto;
+  right: -3px;
+}
+
 .init-chip-hp {
   display: block;
   width: 80%;
@@ -3477,7 +3504,8 @@ button[data-disabled] > .ability-cell {
 
 /* Aviso da primeira vez: no canto de baixo à esquerda do mapa. */
 /* O aviso da primeira vez fica embaixo do mapa: a mensagem de como começar sobe para não ficar atrás dele (B-84). */
-.map-area:has(.tour-offer) .map-hint:not(.top) {
+.map-area:has(.tour-offer) .map-hint:not(.top),
+.map-area:has(.tour-offer) .map-foot {
   bottom: 180px;
 }
 

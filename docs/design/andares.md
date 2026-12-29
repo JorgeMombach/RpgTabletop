@@ -208,7 +208,12 @@ O segredo vem antes de qualquer tela.
 
 ### Fase 4: jogador (M)
 
-1. **Botão da escada** e etiqueta do andar dos colegas, no computador e no celular, com fotos.
+1. **Botão da escada** e etiqueta do andar dos colegas, no computador e no celular, com fotos. **Feita (2026-12-29).**
+   - O jogador com um personagem numa escada liberada vê um cartão embaixo no mapa: *Descer: Porão* ou *Subir: Térreo*. Com vários na escada, vale o selecionado, depois o personagem, depois o invocado *(minha)*. Fora da vez, com *Só mover na própria vez*, o botão fica apagado e diz por quê.
+   - O mesmo comando está no menu do token (também para o mestre, em qualquer escada ligada) e no Ctrl+K. A tela do mestre fica onde está, com *Ver* no aviso.
+   - Depois de usar, o botão descansa 0,8 s: a escada de volta aparece no mesmo lugar, e um toque duplo faria a pessoa voltar *(minha)*. Se a chegada ficar fora da tela, a câmera do jogador vai até ela.
+   - Quem está em outro andar tem o nome do andar em *Aliados*, *Mobs*, *Iniciativa*, no painel *Selecionado*, na lista "+N" e na dica da trilha, que ganha uma marca de escada. Antes a lista dizia "fora do mapa".
+   - O cartão e o lembrete de escuridão empilham (`.map-foot`) e ficam acima dos avisos do rodapé, que cobriam o botão.
 2. **Telão**, *Ver como jogador* e a alternância de quem tem aliados em mais de um andar, com fotos.
 
 ### Fase 5: fechamento (P)

@@ -3,12 +3,14 @@ import { IconEyeOff, IconFlame, IconPaw, IconSkull, IconWand } from "@tabler/ico
 import type { Combatant } from "@rpg/shared";
 import type { ReactNode } from "react";
 import { DRAG_MIME } from "../map/BattleMap";
+import { isPlaced } from "../combatants";
 import { allCombatants } from "../format";
 import { useT } from "../i18n";
 import { openSheet, select, useApp } from "../store";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { usePulse } from "./usePulse";
 import { HpBar } from "./HpBar";
+import { StoreyTag } from "./StoreyTag";
 
 interface Props {
   c: Combatant;
@@ -22,8 +24,10 @@ interface Props {
 }
 
 /** Linha de aliado/mob nas listas laterais: clicar seleciona, arrastar posiciona no mapa. */
-export function CombatantRow({ c, selected, suffix, draggable, trailing }: Props) {
+export function CombatantRow({ c, selected, suffix, draggable: canDrag, trailing }: Props) {
   const t = useT();
+  // De outro andar (B-88) não se arrasta para este: quem muda de andar é a escada ou o *Levar ao andar…*.
+  const draggable = canDrag && (!!c.pos || !isPlaced(c));
   const down = c.hp <= 0;
   // Vida que muda pisca na lista (L7).
   const pulse = usePulse(c.hp);
@@ -97,6 +101,7 @@ export function CombatantRow({ c, selected, suffix, draggable, trailing }: Props
               {status}
             </Text>
           </Group>
+          <StoreyTag c={c} />
           <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} boss={c.boss} />
         </Stack>
         {trailing && <div className="row-actions">{trailing}</div>}
