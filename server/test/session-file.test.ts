@@ -90,15 +90,15 @@ describe("salvar e carregar sessão", () => {
     const strip = (game: typeof before) => {
       const copy: typeof before = JSON.parse(JSON.stringify(game));
       copy.allies.forEach((a) => delete a.ownerId);
-      copy.battle.effects.forEach((e) => (e.ownerId = ""));
+      copy.battle.storeys[0].effects.forEach((e) => (e.ownerId = ""));
       copy.log = [];
-      copy.battle.map.imageVersion = 0;
+      copy.battle.storeys[0].map.imageVersion = 0;
       return copy;
     };
     assert.deepEqual(strip(after), strip(before));
     assert.ok(before.log.length > 0, "a sessão salva tinha rolagens");
     assert.deepEqual(after.log, [], "a sessão carregada começa com o log vazio");
-    assert.equal(after.battle.map.image, PNG);
+    assert.equal(after.battle.storeys[0].map.image, PNG);
     assert.equal(after.allies.find((a) => a.id === thorin)?.hp, 22);
     assert.equal(after.battle.combat.active, true);
     assert.equal(ctx.server.store.mobCounters.size, 1, "numeração dos mobs continua");
@@ -118,7 +118,7 @@ describe("salvar e carregar sessão", () => {
     const s = await seen;
     assert.equal(s.allies[0].ownerId, s.self.id, "personagem é dele");
     assert.ok((await act(ana, "hp:change", { id: thorin, delta: -1 })).ok);
-    assert.equal(ctx.server.store.game.battle.effects[0].ownerId, s.self.id, "efeito também");
+    assert.equal(ctx.server.store.game.battle.storeys[0].effects[0].ownerId, s.self.id, "efeito também");
 
     const impostora = await client("10.9.9.8");
     await join(impostora, "Ana");
@@ -199,6 +199,10 @@ describe("salvar e carregar sessão", () => {
       ...file,
       game: { ...file.game, allies: [{ ...file.game.allies[0], inventory: [{ id: "i1", name: "Adaga", qty: 1, ...fields }] }] },
     });
+    const withStorey = (fields: object) => ({
+      ...file,
+      game: { ...file.game, battle: { ...file.game.battle, storeys: [{ ...file.game.battle.storeys[0], ...fields }] } },
+    });
     const cases: [unknown, RegExp][] = [
       ["texto", /Arquivo inválido/],
       [{ ...file, app: "outro-app" }, /não é uma sessão do Jamal's Tabletop/],
@@ -210,7 +214,7 @@ describe("salvar e carregar sessão", () => {
       ],
       [withItem({ weight: -1 }), /Peso inválido/],
       [withItem({ price: { amount: 1, coin: "xx" } }), /Preço inválido/],
-      [{ ...file, game: { ...file.game, battle: { ...file.game.battle, map: { ...file.game.battle.map, image: "javascript:alert(1)" } } } }, /Mapa/],
+      [withStorey({ map: { ...file.game.battle.storeys[0].map, image: "javascript:alert(1)" } }), /Mapa/],
     ];
     for (const [bad, message] of cases) {
       const res = await importFile(g, bad);

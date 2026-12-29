@@ -56,7 +56,7 @@ async function setup(ms = 150, inChest = LOOT) {
   const [bau] = idsOf(await act(g, "chest:add", { col: 2, row: 2, style: "wood" }));
   await act(g, "chest:update", { id: bau, name: "Baú do capitão", style: "wood", locked: false, hidden: false, loot: inChest });
   const loot = (i: number) =>
-    game().battle.chests[0].loot.find((e) => e.kind === LOOT[i].kind && ("name" in e ? e.name === (LOOT[i] as { name: string }).name : true));
+    game().battle.storeys[0].chests[0].loot.find((e) => e.kind === LOOT[i].kind && ("name" in e ? e.name === (LOOT[i] as { name: string }).name : true));
   const ally = (id: string) => game().allies.find((a) => a.id === id)!;
   return { g, lia, kael, bau, loot, ally };
 }
@@ -72,7 +72,7 @@ describe("abrir o baú", () => {
     const s = await seen;
     assert.equal(s.battle.lootCount!.chestId, bau);
     assert.ok(s.battle.lootCount!.remainingMs > 0 && s.battle.lootCount!.remainingMs <= 150);
-    assert.equal(game().battle.chests[0].opened, true);
+    assert.equal(game().battle.storeys[0].chests[0].opened, true);
   });
 
   it("durante a contagem: Quero liga e desliga; Pegar recusa; o mestre não marca Quero", async () => {
@@ -110,7 +110,7 @@ describe("abrir o baú", () => {
     const axe = k.inventory!.find((i) => i.name === "Machado de batalha")!;
     assert.deepEqual([axe.qty, axe.bonus, axe.damage, axe.wielded], [1, 5, "1d8+3", undefined], "arma chega guardada");
     assert.deepEqual(
-      game().battle.chests[0].loot.map((e) => e.id),
+      game().battle.storeys[0].chests[0].loot.map((e) => e.id),
       [capa],
       "sobrou só a capa",
     );
@@ -120,7 +120,7 @@ describe("abrir o baú", () => {
     // Depois: quem clicar primeiro leva; o segundo é recusado.
     assert.ok((await act(kael.s, "loot:take", { chestId: bau, lootId: capa })).ok);
     assert.match(errorOf(await act(lia.s, "loot:take", { chestId: bau, lootId: capa })), /já foi levado/);
-    assert.equal(game().battle.chests[0].loot.length, 0);
+    assert.equal(game().battle.storeys[0].chests[0].loot.length, 0);
   });
 
   it("Pegar parcial na pilha; item igual soma quantidade", async () => {
@@ -138,7 +138,8 @@ describe("abrir o baú", () => {
 
   it("Pegar, Dar para… e a disputa entregam o item do catálogo inteiro, e a arma se empunha (B-100)", async () => {
     const { g, lia, kael, bau, ally } = await setup(5000, [SWORD, SHIELD]);
-    const entry = (name: string) => game().battle.chests[0].loot.find((one) => one.kind !== "coins" && one.name === name) ?? assert.fail(`sem ${name}`);
+    const entry = (name: string) =>
+      game().battle.storeys[0].chests[0].loot.find((one) => one.kind !== "coins" && one.name === name) ?? assert.fail(`sem ${name}`);
     const bag = (id: string | undefined) => (ally(id!).inventory ?? []).map(({ id: _id, ...item }) => item);
     const { kind: _weapon, ...sword } = SWORD;
     const { kind: _item, ...shield } = SHIELD;
@@ -163,7 +164,7 @@ describe("abrir o baú", () => {
     assert.ok((await act(lia.s, "item:wield", { id, itemId: sword.id, wielded: true })).ok);
     shield.qty = 0;
     await act(lia.s, "chest:open", { id: bau });
-    for (const { id: lootId } of [...game().battle.chests[0].loot]) assert.ok((await act(lia.s, "loot:take", { chestId: bau, lootId })).ok);
+    for (const { id: lootId } of [...game().battle.storeys[0].chests[0].loot]) assert.ok((await act(lia.s, "loot:take", { chestId: bau, lootId })).ok);
     assert.deepEqual(
       ally(id).inventory!.map((item) => [item.name, item.qty, item.ac, item.wielded]),
       [
@@ -211,7 +212,7 @@ describe("abrir o baú", () => {
     const gm = [...store().players.values()].find((p) => p.role === "gm")!;
     importSession(store(), gm, JSON.parse(JSON.stringify(exportSession(store()))));
     assert.equal(store().lootCount, null);
-    assert.equal(game().battle.chests[0].opened, true);
+    assert.equal(game().battle.storeys[0].chests[0].opened, true);
     assert.equal(game().lootSeconds, 45);
   });
 });
@@ -255,9 +256,9 @@ describe("revisão: vazamentos e limites", () => {
       loot: [{ kind: "item", name: "Flecha", qty: 20 }],
     });
     await act(lia.s, "chest:open", { id: bau });
-    assert.ok((await act(lia.s, "loot:take", { chestId: bau, lootId: game().battle.chests[0].loot[0].id })).ok);
+    assert.ok((await act(lia.s, "loot:take", { chestId: bau, lootId: game().battle.storeys[0].chests[0].loot[0].id })).ok);
     assert.equal(ally(lia.ally!).inventory![0].qty, 9999);
-    const left = loot(0) ?? game().battle.chests[0].loot[0];
+    const left = loot(0) ?? game().battle.storeys[0].chests[0].loot[0];
     assert.equal(left.kind === "item" ? left.qty : 0, 11, "o que não coube continua no baú");
     assert.match(errorOf(await act(lia.s, "loot:take", { chestId: bau, lootId: left.id })), /está cheia/);
   });

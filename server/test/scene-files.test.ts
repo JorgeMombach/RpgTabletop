@@ -97,19 +97,22 @@ describe("duplicar cena", () => {
     const area = { kind: "cube" as const, origin: { col: 2, row: 2 }, feet: 10, angle: 0 };
     const gmId = [...ctx.server.store.players.values()].find((player) => player.role === "gm")?.id ?? "";
     const anaId = [...ctx.server.store.players.values()].find((player) => player.role === "player")?.id ?? "";
-    battle.effects = [
+    battle.storeys[0].effects = [
       { ...base, id: "do-mestre", ownerId: gmId, area },
       { ...base, id: "da-ana", ownerId: anaId, area },
       { ...base, id: "aura-da-lia", ownerId: gmId, followId: lia, area },
       { ...base, id: "aura-do-mob", ownerId: gmId, followId: battle.mobs[0].id, casterId: battle.mobs[0].id, area },
     ];
-    battle.fog = { ...battle.fog, enabled: true, vision: true, revealed: { "0": [0, 4] }, explored: { "1": [0, 4] }, foundNpcs: ["x"] };
+    battle.storeys[0].fog = { ...battle.storeys[0].fog, enabled: true, vision: true, revealed: { "0": [0, 4] }, explored: { "1": [0, 4] }, foundNpcs: ["x"] };
     const id = await ok(g, "scene:duplicate", { id: game().sceneId });
     const copy = stored(id);
-    assert.equal(copy.drawings.length, 1);
-    assert.equal(copy.effects.length, 2);
-    assert.deepEqual([copy.effects[1].followId, copy.effects[1].casterId], [copy.mobs[0].id, copy.mobs[0].id]);
-    assert.deepEqual([copy.fog.enabled, copy.fog.vision, copy.fog.revealed, copy.fog.explored, copy.fog.foundNpcs], [true, true, {}, {}, []]);
+    assert.equal(copy.storeys[0].drawings.length, 1);
+    assert.equal(copy.storeys[0].effects.length, 2);
+    assert.deepEqual([copy.storeys[0].effects[1].followId, copy.storeys[0].effects[1].casterId], [copy.mobs[0].id, copy.mobs[0].id]);
+    assert.deepEqual(
+      [copy.storeys[0].fog.enabled, copy.storeys[0].fog.vision, copy.storeys[0].fog.revealed, copy.storeys[0].fog.explored, copy.storeys[0].fog.foundNpcs],
+      [true, true, {}, {}, []],
+    );
     assert.deepEqual(game().scenes.find((scene) => scene.id === id)?.stored?.allyPos, {});
   });
 
@@ -134,7 +137,7 @@ describe("cena em arquivo", () => {
     const { g } = await table();
     await ok(g, "journal:upsert", { title: "Segredo", tag: "place", text: "x" });
     const journalId = game().journal[0].id;
-    game().battle.markers = [{ id: "m", col: 1, row: 1, icon: "star", name: "Alçapão", text: "", note: "armadilha", journalId }];
+    game().battle.storeys[0].markers = [{ id: "m", col: 1, row: 1, icon: "star", name: "Alçapão", text: "", note: "armadilha", journalId }];
     const file: SceneFile = JSON.parse(JSON.stringify(await download(g)));
     assert.equal(JSON.stringify(file).includes(journalId), false);
     // Outra campanha: sem o diário nem o bestiário desta.
@@ -146,7 +149,7 @@ describe("cena em arquivo", () => {
     assert.deepEqual(game().battle, mesa, "a mesa não muda");
     assert.deepEqual([nameOf(first), nameOf(second)], ["Taverna (2)", "Taverna (3)"]);
     assert.notEqual(stored(first).mobs[0].id, stored(second).mobs[0].id);
-    assert.equal(stored(first).markers[0].note, "armadilha");
+    assert.equal(stored(first).storeys[0].markers[0].note, "armadilha");
     await ok(g, "scene:switch", { id: second });
     assert.equal(game().battle.mobs[0].name, "Goblin");
   });

@@ -48,7 +48,7 @@ import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
 import { parseWall } from "./walls";
-import { storeyOf } from "../storey";
+import { putAt, sceneWeather, storeyOf } from "../storey";
 
 export function gridPosOf(raw: unknown): GridPos | null {
   if (raw === null) return null;
@@ -303,14 +303,15 @@ export const mapHandlers: HandlerMap = {
     store.lootCount = null;
     store.lootResults = null;
     // Cena nova: sem clima (E26), na hora do jogo (relógio único, B-32), e sem névoa.
-    battle.weather = defaultWeather();
+    battle.weather = sceneWeather(defaultWeather());
+    delete storey.indoor;
     syncLight(store);
     storey.fog = emptyFog();
     resetCombat(store);
     // Conjurados são da batalha: até os dos jogadores somem (E21).
     game.allies = game.allies.filter((a) => !a.summonerId);
     for (const a of game.allies) {
-      a.pos = null;
+      putAt(store, a, null);
       a.initiative = a.initRoll = null;
     }
     if (!payload?.keepTemplates) game.templates = [];
@@ -339,7 +340,7 @@ export const mapHandlers: HandlerMap = {
       const { frame } = storeyOf(store).map;
       if (frame && !cellsInsideFrame(frame, geometry.footprint(pos, a.size))) continue;
       moveFollowers(store, a, a.pos, pos);
-      a.pos = pos;
+      putAt(store, a, pos);
       placed.push(a);
     }
   },
@@ -389,7 +390,7 @@ export const mapHandlers: HandlerMap = {
     if (other) fail(geometry.drawSpan(c.size) > 1 ? "Não cabe aí: {name} está no caminho." : "Essa casa já está ocupada por {name}.", { name: other.name });
     moveFollowers(store, c, c.pos, pos);
     const from = c.pos;
-    c.pos = pos;
+    putAt(store, c, pos);
     // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno. Com o caminho, vale também atravessar (B-85).
     const walk = path ?? (from && pos ? [from, pos] : []);
     warnOnEnter(store, c, walk);

@@ -42,7 +42,12 @@ import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
 import { openZoneAlerts, zoneView } from "./zones";
-import { storeyOf } from "./storey";
+import { entryStorey, storeyOf, weatherAt } from "./storey";
+
+/** O andar de cada um ainda não vai à tela: com um só, não diz nada (B-88). */
+function offStorey({ storeyId: _storeyId, ...combatant }: Combatant): Combatant {
+  return combatant;
+}
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
 function withoutSheet<T extends Combatant | CombatantView>({ spells: _s, resources: _r, attacks: _a, inventory: _i, coins: _c, rolls: _o, ...rest }: T) {
@@ -93,8 +98,9 @@ function withoutSecret<T extends { secret?: ItemSecret }>({ secret: _secret, ...
 
 /** Aliado para um jogador: as notas do mestre nunca vão (nem para o dono); a ficha, só para o dono. */
 function allyFor(player: ServerPlayer, c: Combatant): Combatant {
-  if (player.role === "gm") return c;
-  const { gmNotes: _n, ...rest } = c;
+  const sent = offStorey(c);
+  if (player.role === "gm") return sent;
+  const { gmNotes: _n, ...rest } = sent;
   if (c.ownerId !== player.id) return withoutSheet(rest);
   return rest.inventory ? { ...rest, inventory: rest.inventory.map(withoutSecret) } : rest;
 }
@@ -117,7 +123,7 @@ function combatFor(store: Store, player: ServerPlayer): CombatState {
 
 /** Para jogadores: sem os ocultos (E21) e sem a vida. */
 function forPlayers(list: Combatant[]): CombatantView[] {
-  return list.filter((c) => !c.hidden).map(hideHp);
+  return list.filter((c) => !c.hidden).map((c) => hideHp(offStorey(c)));
 }
 
 /**
@@ -266,8 +272,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
   const seesChest = (id: string) => chests.some((c) => c.id === id);
 
   const foesFor = (list: Combatant[]) => (game.rules.hideFoeInitiative ? withoutInitiative(store, forPlayers(list)) : forPlayers(list));
-  const mobs = gm ? game.battle.mobs : foesFor(game.battle.mobs.filter(sight.combatant));
-  const npcs = gm ? game.battle.npcs : foesFor(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
+  const mobs = gm ? game.battle.mobs.map(offStorey) : foesFor(game.battle.mobs.filter(sight.combatant));
+  const npcs = gm ? game.battle.npcs.map(offStorey) : foesFor(game.battle.npcs.filter((c) => sight.combatant(c) || knownNpc(fog, c)));
   // Ataque com alvo (B-30): o jogador só recebe os ids de quem ele recebe (aliados sempre vão).
   const seen = new Set([...game.allies.map((a) => a.id), ...mobs.map((c) => c.id), ...npcs.map((c) => c.id)]);
   // Efeito desligado fica guardado só para o mestre (E19) e para quem o criou, que pode religar. O próprio efeito chega
@@ -334,7 +340,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
           : null,
       turnClock: turnClockView(store.turnClock),
       lootResults: store.lootResults && seesChest(store.lootResults.chestId) ? store.lootResults : null,
-      weather: game.battle.weather,
+      weather: weatherAt(game.battle.weather, storeyOf(store)),
       fog,
       sight: visible,
     },
@@ -356,7 +362,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     // Cenas preparadas são do mestre: os jogadores só veem a que está no mapa.
     scenes: gm
       ? game.scenes.map((s) => {
-          const { map } = s.stored ?? storeyOf(store);
+          const { map } = s.stored ? entryStorey(s.stored) : storeyOf(store);
           const { mobs } = s.stored ?? game.battle;
           return { id: s.id, name: s.name, hasImage: map.image !== null, mobs: mobs.length };
         })

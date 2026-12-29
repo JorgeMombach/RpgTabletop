@@ -1,7 +1,8 @@
+import { type StoreyScene } from "../src/storey";
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
-import { floorAt, TERRAIN_FINE, type ActionName, type Scene, type StoredScene, type Wall } from "@rpg/shared";
+import { floorAt, TERRAIN_FINE, type ActionName, type Scene, type Wall } from "@rpg/shared";
 import { applyAction } from "../src/actions/apply";
 import { handlers } from "../src/actions/index";
 import { aiPlayer } from "../src/mcp/draft";
@@ -55,7 +56,7 @@ async function meadow(ground = "grass"): Promise<Scene> {
   await ok("create_scene", { name: "Campina", blank: { cols: 40, rows: 30, ground } });
   return store.game.scenes.find((candidate) => candidate.ai) ?? assert.fail("sem cena da IA");
 }
-const content = (scene: Scene): StoredScene => contentOf(store, scene);
+const content = (scene: Scene): StoreyScene => contentOf(store, scene);
 const ends = ({ from, to }: Wall) => [from.col, from.row, to.col, to.row];
 const lengthOf = ({ from, to }: Wall) => Math.hypot(to.col - from.col, to.row - from.row);
 const total = (walls: Wall[]) => walls.reduce((sum, wall) => sum + lengthOf(wall), 0);

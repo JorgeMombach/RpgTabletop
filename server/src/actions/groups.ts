@@ -22,7 +22,7 @@ import { hiddenOf, requireHideable, setHidden } from "./initiative";
 import { addWalked, gridPosOf, occupantsSeenBy, requireNotPaused } from "./map";
 import { requireTurnFor } from "./rules";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { putAt, storeyOf } from "../storey";
 
 /**
  * Ações em lote (B-86, docs/design/selecao-multipla.md): uma ação recebe a lista, confere todos e só então aplica
@@ -138,7 +138,7 @@ export function walkGroup(store: Store, spots: Map<Combatant, GridPos>, { direct
   // Todos andam antes dos avisos: a área que vai junto de um tem que estar no lugar novo para os outros.
   for (const { member, from, to } of walks) {
     moveFollowers(store, member, from, to);
-    member.pos = to;
+    putAt(store, member, to);
   }
   const zoneWalks: ZoneWalk[] = [];
   for (const { member, from, to } of walks) {
@@ -161,7 +161,7 @@ export const groupHandlers: HandlerMap = {
     if (payload.direct !== undefined && typeof payload.direct !== "boolean") fail("Valor inválido.");
     const destination = gridPosOf(payload.pos);
     if (!destination) {
-      for (const member of members) member.pos = null;
+      for (const member of members) putAt(store, member, null);
       return;
     }
     walkGroup(store, formationSpots(store, player, members, leader, destination), { direct: payload.direct === true });

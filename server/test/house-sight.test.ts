@@ -82,7 +82,7 @@ describe("casa de telhado tapa a visão: servidor", () => {
     assert.ok(master);
     const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
     importSession(ctx.server.store, master, file);
-    assert.equal(game().battle.houses[0]?.blocks, false);
+    assert.equal(game().battle.storeys[0].houses[0]?.blocks, false);
     const text = JSON.stringify(file);
     assert.ok(text.includes('"model":"house"'));
     const strip = (value: unknown): unknown =>
@@ -94,7 +94,7 @@ describe("casa de telhado tapa a visão: servidor", () => {
             )
           : value;
     importSession(ctx.server.store, master, strip(file));
-    assert.equal(game().battle.houses[0]?.blocks, true);
+    assert.equal(game().battle.storeys[0].houses[0]?.blocks, true);
   });
 });
 

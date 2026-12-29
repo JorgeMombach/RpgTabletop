@@ -70,6 +70,7 @@ import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
 import { parseStair } from "../src/actions/stairs";
 import { parseWall } from "../src/actions/walls";
+import { entryScene } from "../src/storey";
 import { act, join, stateWhere, useServer } from "./helpers";
 
 // Gerador de cena (B-35, docs/design/gerador.md): mesma semente, mesmo mapa; tudo alcançável; dentro dos limites.
@@ -2546,31 +2547,31 @@ describe("gerar cena (ação)", () => {
     const stored = scene?.stored;
     assert.ok(stored);
     const preview = generateScene({ kind: "dungeon", size: "medium", levels: [1, 1, 1], seed: 99 });
-    assert.deepEqual(withoutIds(stored.walls), preview.walls);
-    assert.deepEqual(withoutIds(stored.torches), preview.torches);
-    assert.deepEqual(withoutIds(stored.props), preview.props);
+    assert.deepEqual(withoutIds(stored.storeys[0].walls), preview.walls);
+    assert.deepEqual(withoutIds(stored.storeys[0].torches), preview.torches);
+    assert.deepEqual(withoutIds(stored.storeys[0].props), preview.props);
     assert.equal(preview.stairs.length, 1, "entrada por cima");
-    assert.deepEqual(withoutIds(stored.stairs), preview.stairs);
+    assert.deepEqual(withoutIds(stored.storeys[0].stairs), preview.stairs);
     assert.ok(
-      stored.stairs.every((stair) => stair.id.length > 0),
+      stored.storeys[0].stairs.every((stair) => stair.id.length > 0),
       "escada com id",
     );
-    assert.deepEqual(stored.terrain, preview.terrain);
-    assert.deepEqual(stored.floors, preview.floors);
-    assert.deepEqual(stored.map.frame, { cols: 45, rows: 30, style: "stone" });
-    assert.equal(stored.map.wallStyle, "stone");
-    assert.equal(stored.map.image, null);
-    assert.equal(stored.map.grid, undefined, "grid quadrado");
-    assert.equal(stored.weather.indoor, true);
+    assert.deepEqual(stored.storeys[0].terrain, preview.terrain);
+    assert.deepEqual(stored.storeys[0].floors, preview.floors);
+    assert.deepEqual(stored.storeys[0].map.frame, { cols: 45, rows: 30, style: "stone" });
+    assert.equal(stored.storeys[0].map.wallStyle, "stone");
+    assert.equal(stored.storeys[0].map.image, null);
+    assert.equal(stored.storeys[0].map.grid, undefined, "grid quadrado");
+    assert.equal(entryScene(stored).weather.indoor, true);
     assert.equal(
-      new Set([...stored.walls, ...stored.torches, ...stored.props].map((item) => item.id)).size,
-      stored.walls.length + stored.torches.length + stored.props.length,
+      new Set([...stored.storeys[0].walls, ...stored.storeys[0].torches, ...stored.storeys[0].props].map((item) => item.id)).size,
+      stored.storeys[0].walls.length + stored.storeys[0].torches.length + stored.storeys[0].props.length,
       "ids únicos",
     );
 
     assert.ok((await act(gm, "scene:switch", { id: sceneId })).ok);
-    assert.equal(game().battle.walls.length, preview.walls.length);
-    assert.equal(game().battle.weather.indoor, true);
+    assert.equal(game().battle.storeys[0].walls.length, preview.walls.length);
+    assert.equal(entryScene(game().battle).weather.indoor, true);
   });
 
   it("com `fog`, nasce coberta: ao abrir, o jogador não recebe paredes, objetos nem tochas (B-84)", async () => {
@@ -2580,17 +2581,17 @@ describe("gerar cena (ação)", () => {
     const covered = await act(gm, "scene:generate", { ...options, name: "Cripta", fog: true });
     assert.ok(covered.ok);
     const [sceneId] = covered.ids ?? [];
-    assert.equal(game().scenes.find((item) => item.id === sceneId)?.stored?.fog.enabled, true);
+    assert.equal(game().scenes.find((item) => item.id === sceneId)?.stored?.storeys[0].fog.enabled, true);
     const opened = stateWhere(ana, (state) => state.sceneId === sceneId);
     await act(gm, "scene:switch", { id: sceneId });
     const { battle } = await opened;
     assert.deepEqual([battle.fog.enabled, battle.walls, battle.props, battle.torches], [true, [], [], []]);
-    assert.ok(game().battle.walls.length > 0);
+    assert.ok(game().battle.storeys[0].walls.length > 0);
 
     // Sem o campo (a IA, versões anteriores), continua sem névoa; valor estranho é recusado.
     const plain = await act(gm, "scene:generate", { ...options, name: "Aberta" });
     assert.ok(plain.ok);
-    assert.equal(game().scenes.find((item) => item.id === plain.ids?.[0])?.stored?.fog.enabled, false);
+    assert.equal(game().scenes.find((item) => item.id === plain.ids?.[0])?.stored?.storeys[0].fog.enabled, false);
     assert.equal((await act(gm, "scene:generate", { ...options, name: "X", fog: "sim" } as never)).ok, false);
   });
 
@@ -2603,13 +2604,13 @@ describe("gerar cena (ação)", () => {
     assert.ok(stored);
     const preview = generateScene(riverOptions, "preview");
     assert.equal(preview.bridges.length, 1);
-    assert.deepEqual(withoutIds(stored.bridges), preview.bridges);
-    assert.deepEqual(withoutIds(stored.currents), preview.currents);
+    assert.deepEqual(withoutIds(stored.storeys[0].bridges), preview.bridges);
+    assert.deepEqual(withoutIds(stored.storeys[0].currents), preview.currents);
     assert.ok(
-      [...stored.bridges, ...stored.currents].every((item) => item.id.length > 0),
+      [...stored.storeys[0].bridges, ...stored.storeys[0].currents].every((item) => item.id.length > 0),
       "sem id",
     );
-    assert.notEqual(stored.weather.indoor, true, "ao ar livre");
+    assert.notEqual(entryScene(stored).weather.indoor, true, "ao ar livre");
   });
 
   it("jogador não gera", async () => {

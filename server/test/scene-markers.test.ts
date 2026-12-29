@@ -45,19 +45,21 @@ describe("marcadores na cena (B-91)", () => {
   it("o mestre põe, move, edita e apaga; o jogador não mexe", async () => {
     const { gm, ana } = await setup();
     const [id] = idsOf(await act(gm, "marker:put", { ...ALTAR, col: 3.456 }));
-    assert.deepEqual(game().battle.markers, [{ ...ALTAR, id, col: 3.46 }], "em centésimos de casa e só do mestre");
+    assert.deepEqual(game().battle.storeys[0].markers, [{ ...ALTAR, id, col: 3.46 }], "em centésimos de casa e só do mestre");
 
     assert.deepEqual(idsOf(await act(gm, "marker:put", { ...ALTAR, id, col: 8, name: "  Altar \n novo ", note: "", shared: true })), [id]);
-    assert.deepEqual(game().battle.markers, [{ id, col: 8, row: 3.5, icon: "temple", name: "Altar novo", text: "Runas em dracônico.", shared: true }]);
+    assert.deepEqual(game().battle.storeys[0].markers, [
+      { id, col: 8, row: 3.5, icon: "temple", name: "Altar novo", text: "Runas em dracônico.", shared: true },
+    ]);
 
-    const before = structuredClone(game().battle.markers);
+    const before = structuredClone(game().battle.storeys[0].markers);
     assert.match(errorOf(await act(ana, "marker:put", ALTAR)), /Sem permissão/);
     assert.match(errorOf(await act(ana, "marker:put", { ...ALTAR, id })), /Sem permissão/);
     assert.match(errorOf(await act(ana, "marker:remove", { id })), /Sem permissão/);
-    assert.deepEqual(game().battle.markers, before);
+    assert.deepEqual(game().battle.storeys[0].markers, before);
 
     idsOf(await act(gm, "marker:remove", { id }));
-    assert.deepEqual(game().battle.markers, []);
+    assert.deepEqual(game().battle.storeys[0].markers, []);
     assert.match(errorOf(await act(gm, "marker:remove", { id })), /não existe/);
     // Desfazer: volta com o mesmo id.
     assert.deepEqual(idsOf(await act(gm, "marker:put", { ...ALTAR, id })), [id]);
@@ -78,13 +80,13 @@ describe("marcadores na cena (B-91)", () => {
       null,
     ];
     for (const payload of refused) assert.equal((await act(gm, "marker:put", payload as MarkerDraft)).ok, false, JSON.stringify(payload));
-    assert.deepEqual(game().battle.markers, []);
+    assert.deepEqual(game().battle.storeys[0].markers, []);
 
     for (let count = 0; count < 60; count++) idsOf(await act(gm, "marker:put", ALTAR));
     assert.match(errorOf(await act(gm, "marker:put", ALTAR)), /60 marcadores/);
-    const [first] = game().battle.markers;
+    const [first] = game().battle.storeys[0].markers;
     idsOf(await act(gm, "marker:put", { ...ALTAR, id: first.id, name: "Cheio, mas editar pode" }));
-    assert.equal(game().battle.markers.length, 60);
+    assert.equal(game().battle.storeys[0].markers.length, 60);
   });
 
   it("com moldura, não entra nem vai para fora; o que já estava fora ainda se edita", async () => {
@@ -94,7 +96,7 @@ describe("marcadores na cena (B-91)", () => {
     assert.match(errorOf(await act(gm, "marker:put", { ...ALTAR, col: 90 })), /moldura/);
     assert.match(errorOf(await act(gm, "marker:put", { ...ALTAR, id, col: 95 })), /moldura/);
     idsOf(await act(gm, "marker:put", { ...ALTAR, id, col: 90, name: "Outro nome" }));
-    assert.equal(game().battle.markers[0].name, "Outro nome");
+    assert.equal(game().battle.storeys[0].markers[0].name, "Outro nome");
   });
 
   it("secreto: o jogador não recebe o marcador; liberado, recebe sem a nota do mestre", async () => {
@@ -130,7 +132,7 @@ describe("marcadores na cena (B-91)", () => {
     const removed = await after(gm, ana, act(gm, "journal:remove", { id: journalId }));
     assert.ok(!("journalId" in removed.battle.markers[0]));
     idsOf(await act(gm, "marker:put", { ...ALTAR, id, shared: true, journalId }));
-    assert.ok(!("journalId" in game().battle.markers[0]), "gravar de novo não guarda a ligação morta");
+    assert.ok(!("journalId" in game().battle.storeys[0].markers[0]), "gravar de novo não guarda a ligação morta");
   });
 
   it("debaixo da névoa não chega; descoberto o lugar, chega", async () => {
@@ -162,26 +164,26 @@ describe("marcadores na cena (B-91)", () => {
     const { gm } = await setup();
     const hall = game().sceneId;
     const [id] = idsOf(await act(gm, "marker:put", { ...ALTAR, shared: true }));
-    const saved = structuredClone(game().battle.markers);
+    const saved = structuredClone(game().battle.storeys[0].markers);
     const [crypt] = idsOf(await act(gm, "scene:add", { name: "Cripta" }));
     idsOf(await act(gm, "scene:switch", { id: crypt }));
-    assert.deepEqual(game().battle.markers, []);
+    assert.deepEqual(game().battle.storeys[0].markers, []);
     const master = [...ctx.server.store.players.values()].find((player) => player.role === "gm")!;
     const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
 
     idsOf(await act(gm, "scene:switch", { id: hall }));
-    assert.deepEqual(game().battle.markers, saved);
+    assert.deepEqual(game().battle.storeys[0].markers, saved);
     idsOf(await act(gm, "battle:clear", { keepTemplates: false }));
-    assert.deepEqual(game().battle.markers, []);
+    assert.deepEqual(game().battle.storeys[0].markers, []);
 
     importSession(ctx.server.store, master, file);
-    assert.deepEqual(game().scenes.find((scene) => scene.id === hall)?.stored?.markers, saved);
+    assert.deepEqual(game().scenes.find((scene) => scene.id === hall)?.stored?.storeys[0].markers, saved);
 
     // Arquivo de antes dos marcadores abre sem nenhum; com um marcador quebrado, é recusado.
-    delete file.game.battle.markers;
+    delete file.game.battle.storeys[0].markers;
     importSession(ctx.server.store, master, file);
-    assert.deepEqual(game().battle.markers, []);
-    file.game.battle.markers = [{ ...ALTAR, id, icon: "party" }];
+    assert.deepEqual(game().battle.storeys[0].markers, []);
+    file.game.battle.storeys[0].markers = [{ ...ALTAR, id, icon: "party" }];
     assert.throws(() => importSession(ctx.server.store, master, file));
   });
 });

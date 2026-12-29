@@ -34,23 +34,23 @@ describe("tochas fixas no mapa", () => {
     assert.equal((await act(g, "maptorch:add", { col: Infinity, row: 1, style: "stick" })).ok, false);
 
     assert.ok((await act(g, "maptorch:move", { id, col: 9.5, row: 2.25 })).ok);
-    assert.deepEqual(game().battle.torches[0], { id, col: 9.5, row: 2.25, style: "iron" });
+    assert.deepEqual(game().battle.storeys[0].torches[0], { id, col: 9.5, row: 2.25, style: "iron" });
 
     // Longe não apaga; a borracha passando por cima, sim.
     assert.ok((await act(g, "maptorch:erase", { points: [40, 40], radius: 0.5 })).ok);
-    assert.equal(game().battle.torches.length, 1);
+    assert.equal(game().battle.storeys[0].torches.length, 1);
     assert.ok((await act(g, "maptorch:erase", { points: [9, 2.25, 10, 2.25], radius: 0.25 })).ok);
-    assert.equal(game().battle.torches.length, 0);
+    assert.equal(game().battle.storeys[0].torches.length, 0);
 
     // Tirar pelo id (o Desfazer da tocha que acabou de pôr).
     const [outra] = idsOf(await act(g, "maptorch:add", { col: 5, row: 5, style: "stick" }));
     assert.ok((await act(g, "maptorch:remove", { id: outra })).ok);
-    assert.equal(game().battle.torches.length, 0);
+    assert.equal(game().battle.storeys[0].torches.length, 0);
     assert.equal((await act(g, "maptorch:remove", { id: outra })).ok, false, "já não existe");
 
     idsOf(await act(g, "maptorch:add", { col: 1, row: 1, style: "brazier" }));
     assert.ok((await act(g, "maptorch:clear", {})).ok);
-    assert.equal(game().battle.torches.length, 0);
+    assert.equal(game().battle.storeys[0].torches.length, 0);
   });
 
   it("com a visão dos personagens, a luz aparece de longe; atrás da névoa, a tocha nem chega; de dia não muda nada", async () => {
@@ -82,7 +82,7 @@ describe("tochas fixas no mapa", () => {
     await act(g, "weather:set", { light: "moon" });
     s = await stateWhere(bia, (st) => st.battle.weather.light === "moon");
     assert.equal(s.battle.torches.length, 0, "tocha coberta pela névoa não chega ao jogador");
-    assert.equal(game().battle.torches.length, 1);
+    assert.equal(game().battle.storeys[0].torches.length, 1);
   });
 
   it("é de cada cena, some ao limpar o campo e vai no arquivo de sessão", async () => {
@@ -93,13 +93,13 @@ describe("tochas fixas no mapa", () => {
     const gm = [...ctx.server.store.players.values()].find((p) => p.role === "gm")!;
     const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
     await act(g, "battle:clear", { keepTemplates: false });
-    assert.equal(game().battle.torches.length, 0);
+    assert.equal(game().battle.storeys[0].torches.length, 0);
     importSession(ctx.server.store, gm, file);
-    assert.equal(game().battle.torches[0].style, "brazier");
+    assert.equal(game().battle.storeys[0].torches[0].style, "brazier");
     // Arquivo de antes das tochas abre sem nenhuma.
-    delete file.game.battle.torches;
+    delete file.game.battle.storeys[0].torches;
     importSession(ctx.server.store, gm, file);
-    assert.deepEqual(game().battle.torches, []);
+    assert.deepEqual(game().battle.storeys[0].torches, []);
   });
 });
 
@@ -119,7 +119,7 @@ describe("fontes de luz: modelos, cor e arandela", () => {
     const far = await act(g, "maptorch:add", { col: 5, row: 8, style: "sconce", facing: 90 });
     assert.equal(far.ok ? "" : far.error, "A arandela precisa de uma parede.");
     const [id] = idsOf(await act(g, "maptorch:add", { col: 5, row: 5.2, style: "sconce", facing: 90 }));
-    assert.deepEqual(game().battle.torches[0], { id, col: 5, row: 5.2, style: "sconce", facing: 90 });
+    assert.deepEqual(game().battle.storeys[0].torches[0], { id, col: 5, row: 5.2, style: "sconce", facing: 90 });
   });
 
   it("os outros modelos continuam longe da parede", async () => {
@@ -133,7 +133,7 @@ describe("fontes de luz: modelos, cor e arandela", () => {
     const g = await gmWithWall();
     const [id] = idsOf(await act(g, "maptorch:add", { col: 3, row: 8, style: "orb", color: "blue" }));
     assert.deepEqual(
-      game().battle.torches.find((torch) => torch.id === id),
+      game().battle.storeys[0].torches.find((torch) => torch.id === id),
       { id, col: 3, row: 8, style: "orb", color: "blue" },
     );
     const pink = await act(g, "maptorch:add", { col: 3, row: 9, style: "orb", color: "pink" as "blue" });
@@ -144,14 +144,14 @@ describe("fontes de luz: modelos, cor e arandela", () => {
 
   it("arandela sem parede sai junto; borracha longe dela não", async () => {
     const g = await gmWithWall();
-    const [wallId] = game().battle.walls.map((wall) => wall.id);
+    const [wallId] = game().battle.storeys[0].walls.map((wall) => wall.id);
     idsOf(await act(g, "maptorch:add", { col: 5, row: 5.2, style: "sconce", facing: 90 }));
     // a borracha corta a parede longe da arandela: o pedaço dela fica
     assert.ok((await act(g, "wall:erase", { points: [2.5, 5], radius: 0.3 })).ok);
-    assert.equal(game().battle.torches.length, 1);
+    assert.equal(game().battle.storeys[0].torches.length, 1);
     // sem parede nenhuma perto, ela sai
-    for (const wall of [...game().battle.walls]) assert.ok((await act(g, "wall:remove", { id: wall.id })).ok);
-    assert.equal(game().battle.torches.length, 0);
+    for (const wall of [...game().battle.storeys[0].walls]) assert.ok((await act(g, "wall:remove", { id: wall.id })).ok);
+    assert.equal(game().battle.storeys[0].torches.length, 0);
     assert.ok(wallId);
   });
 
@@ -160,9 +160,9 @@ describe("fontes de luz: modelos, cor e arandela", () => {
     const [id] = idsOf(await act(g, "maptorch:add", { col: 5, row: 5.2, style: "sconce", facing: 90 }));
     const moved = await act(g, "maptorch:move", { id, col: 5, row: 9, facing: 90 });
     assert.equal(moved.ok ? "" : moved.error, "A arandela precisa de uma parede.");
-    assert.deepEqual(game().battle.torches[0], { id, col: 5, row: 5.2, style: "sconce", facing: 90 });
+    assert.deepEqual(game().battle.storeys[0].torches[0], { id, col: 5, row: 5.2, style: "sconce", facing: 90 });
     assert.ok((await act(g, "maptorch:move", { id, col: 3, row: 4.8, facing: 270 })).ok);
-    assert.deepEqual(game().battle.torches[0], { id, col: 3, row: 4.8, style: "sconce", facing: 270 });
+    assert.deepEqual(game().battle.storeys[0].torches[0], { id, col: 3, row: 4.8, style: "sconce", facing: 270 });
   });
 
   it("trocar de cena não apaga a arandela; cor e direção vão no arquivo de sessão", async () => {
@@ -172,12 +172,12 @@ describe("fontes de luz: modelos, cor e arandela", () => {
     const [other] = idsOf(await act(g, "scene:add", { name: "Outra" }));
     assert.ok((await act(g, "scene:switch", { id: other })).ok);
     assert.ok((await act(g, "scene:switch", { id: first })).ok);
-    assert.equal(game().battle.torches.length, 1);
+    assert.equal(game().battle.storeys[0].torches.length, 1);
     const gm = [...ctx.server.store.players.values()].find((p) => p.role === "gm")!;
     const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
     await act(g, "battle:clear", { keepTemplates: false });
     importSession(ctx.server.store, gm, file);
-    const torch = game().battle.torches[0];
+    const torch = game().battle.storeys[0].torches[0];
     assert.equal(torch.color, "green");
     assert.equal(torch.facing, 90);
     assert.ok((await act(g, "scene:remove", { id: other })).ok);

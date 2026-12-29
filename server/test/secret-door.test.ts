@@ -96,7 +96,7 @@ describe("porta secreta na mesa", () => {
     );
     assert.ok(!JSON.stringify(battle).includes(door));
     // O mestre continua com a porta e os dois pedaços.
-    assert.equal(game().battle.walls.length, 3);
+    assert.equal(game().battle.storeys[0].walls.length, 3);
 
     const revealed = stateWhere(ana, (state) => state.battle.walls.some((w) => w.door));
     await act(master, "door:set", { id: door, secret: false });
@@ -106,7 +106,7 @@ describe("porta secreta na mesa", () => {
   it("tentar abrir dá a mesma resposta de uma parede comum", async () => {
     const { master, ana, door } = await setup();
     await act(master, "door:set", { id: door, secret: true });
-    const plain = game().battle.walls.find((w) => !w.door)!.id;
+    const plain = game().battle.storeys[0].walls.find((w) => !w.door)!.id;
     for (const change of [{ open: true }, { locked: true }, { secret: false }])
       assert.deepEqual(await act(ana, "door:set", { id: door, ...change }), await act(ana, "door:set", { id: plain, ...change }));
   });

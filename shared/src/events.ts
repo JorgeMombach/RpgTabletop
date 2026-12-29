@@ -747,7 +747,8 @@ export interface ActionPayloads {
 export const SESSION_FILE_APP = "jamals-tabletop";
 /** Versão do formato do arquivo: sobe quando o formato muda de um jeito que versões antigas não leem. */
 // 2 (2.8): cenas guardadas. A 2.7 leria o arquivo e perderia as outras cenas sem avisar.
-export const SESSION_FILE_FORMAT = 2;
+// 3 (2.26): andares (B-88). O mapa e as peças passaram para dentro de `storeys`.
+export const SESSION_FILE_FORMAT = 3;
 
 /**
  * Sessão salva em arquivo (ADR-17, E18). Os jogadores vão só com id e nome: quem entrar com o mesmo
@@ -974,6 +975,9 @@ export const LIMITS = {
   screens: 2,
   kitName: 40,
   sceneName: 40,
+  /** Andares de uma cena (B-88) e o nome de cada um. */
+  storeys: 5,
+  storeyName: 40,
   /** Fases de chefe depois da primeira. */
   phases: 5,
   handoutTitle: 80,

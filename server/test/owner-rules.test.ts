@@ -62,13 +62,13 @@ describe("voltar o turno e avançar de novo", () => {
     const { gm, first } = await fight();
     idsOf(await act(gm, "effect:add", web({ rounds: 5 })));
     for (let turn = 0; turn < 3; turn++) await act(gm, "combat:next", {});
-    assert.equal(game().battle.effects[0].rounds, 4);
+    assert.equal(game().battle.storeys[0].effects[0].rounds, 4);
     await act(gm, "combat:prev", {});
     assert.equal(game().battle.combat.round, 1);
     await act(gm, "combat:next", {});
-    assert.deepEqual([game().battle.combat.round, game().battle.effects[0].rounds, roundsOf(first)], [2, 4, ["Cego 7"]]);
+    assert.deepEqual([game().battle.combat.round, game().battle.storeys[0].effects[0].rounds, roundsOf(first)], [2, 4, ["Cego 7"]]);
     for (let turn = 0; turn < 3; turn++) await act(gm, "combat:next", {});
-    assert.deepEqual([game().battle.effects[0].rounds, roundsOf(first)], [3, ["Cego 6"]]);
+    assert.deepEqual([game().battle.storeys[0].effects[0].rounds, roundsOf(first)], [3, ["Cego 6"]]);
   });
 
   it("combate novo começa contando do zero", async () => {
@@ -113,7 +113,7 @@ describe("tirar da lista quem já saiu", () => {
     idsOf(await act(gm, "player:remove", { id: anaId }));
     assert.ok(!store().players.has(anaId));
     assert.equal(combatant(thorin).ownerId, undefined);
-    assert.equal(game().battle.effects.find((effect) => effect.id === teia)?.ownerId, store().findGm()?.id);
+    assert.equal(game().battle.storeys[0].effects.find((effect) => effect.id === teia)?.ownerId, store().findGm()?.id);
     assert.equal(game().battle.rolls.request, null, "ninguém mais espera o pedido");
     assert.match(errorOf(await act(gm, "player:remove", { id: anaId })), /não encontrado/);
     assert.equal((await act(gm, "player:remove", { id: store().findGm()!.id })).ok, false, "o mestre não sai");
@@ -133,10 +133,10 @@ describe("descanso longo e Concentração", () => {
     idsOf(await act(ana, "effect:add", web({ casterId: thorin, concentration: true })));
     idsOf(await act(ana, "condition:add", { id: thorin, name: "Caído" }));
     idsOf(await act(ana, "rest", { id: thorin, kind: "short" }));
-    assert.equal(game().battle.effects.length, 1);
+    assert.equal(game().battle.storeys[0].effects.length, 1);
     idsOf(await act(ana, "rest", { id: thorin, kind: "long" }));
     assert.deepEqual(roundsOf(thorin), ["Caído null"], "as outras condições ficam");
-    assert.equal(game().battle.effects.length, 0);
+    assert.equal(game().battle.storeys[0].effects.length, 0);
   });
 });
 
@@ -149,7 +149,7 @@ describe("transformar o efeito do mestre", () => {
     const [lia] = idsOf(await act(bia, "ally:create", { name: "Lia", hpMax: 20, dexMod: 1 }));
     const [ofMaster] = idsOf(await act(gm, "effect:add", web()));
     idsOf(await act(ana, "effect:transform", { id: ofMaster, name: "Fogaréu", preset: "fire", casterId: thorin }));
-    assert.equal(game().battle.effects[0].name, "Fogaréu");
+    assert.equal(game().battle.storeys[0].effects[0].name, "Fogaréu");
     assert.equal((await act(ana, "effect:remove", { id: ofMaster })).ok, false);
     assert.equal((await act(ana, "effect:toggle", { id: ofMaster, active: false })).ok, false);
 

@@ -20,7 +20,7 @@ describe("O pedido da foto", () => {
     store.createPlayer("Fulana", "player");
     const scene = blankAiScene(store, "Vau", { cols: 20, rows: 12, ground: "grass" });
     assert.ok(scene.stored);
-    scene.stored.chests.push({
+    scene.stored.storeys[0].chests.push({
       id: "bau",
       col: 3,
       row: 3,
@@ -28,14 +28,14 @@ describe("O pedido da foto", () => {
       name: "Tesouro do rei",
       loot: [{ id: "espada", kind: "item", name: "Espada", qty: 1 }],
     });
-    scene.stored.fog = { ...emptyFog(), enabled: true };
+    scene.stored.storeys[0].fog = { ...emptyFog(), enabled: true };
     const request = photoRequest(store, scene);
     assert.doesNotMatch(JSON.stringify(request), /Fulana|Tesouro|Espada|gmKey/);
     assert.equal(request.state.battle.chests.length, 1, "o baú aparece, sem o conteúdo");
     assert.equal(request.state.battle.fog.enabled, false);
     assert.deepEqual(request.area, { col: -1, row: -1, cols: 22, rows: 14 }, "uma casa em volta para a moldura");
     assert.ok(Object.keys(request.terrain).length > 0);
-    assert.equal(scene.stored.chests[0].name, "Tesouro do rei", "a cena não muda");
+    assert.equal(scene.stored.storeys[0].chests[0].name, "Tesouro do rei", "a cena não muda");
     assert.deepEqual(photoRequest(store, scene, { area: { col: 2, row: 2, cols: 4, rows: 4 } }).area, { col: 2, row: 2, cols: 4, rows: 4 });
   });
 

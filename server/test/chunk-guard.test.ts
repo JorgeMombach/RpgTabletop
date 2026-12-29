@@ -38,9 +38,9 @@ describe("pedaços: chave canônica", () => {
     assert.match(errorOf(await act(g, "terrain:restore", { chunks: { "01,0": { grass } } })), /Terreno inválido/);
     assert.match(errorOf(await act(g, "relief:restore", { chunks: { "-0,0": reliefChunk } })), /Relevo inválido/);
     assert.match(errorOf(await act(g, "floor:restore", { chunks: { "0,-0": floorChunk } })), /Piso inválido/);
-    assert.equal(battle().terrain, undefined);
+    assert.equal(battle().storeys[0].terrain, undefined);
     assert.ok((await act(g, "terrain:restore", { chunks: { "0,0": { grass } } })).ok);
-    assert.deepEqual(Object.keys(battle().terrain ?? {}), ["0,0"]);
+    assert.deepEqual(Object.keys(battle().storeys[0].terrain ?? {}), ["0,0"]);
   });
 
   it("arquivo de sessão com chave não canônica é recusado", () => {
@@ -76,7 +76,7 @@ describe("piso: retângulo gigante forjado", () => {
     const res = await act(g, "floor:paint", { material: "plank", vertical: false, shape: { kind: "rect", from: { x: 0, y: 0 }, to: { x: 9000, y: 9000 } } });
     assert.match(errorOf(res), /Limite de piso/);
     assert.ok(performance.now() - started < 500, `levou ${Math.round(performance.now() - started)} ms`);
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
   });
 
   it("apagar num retângulo gigante passa só pelos pedaços com piso", async () => {
@@ -87,6 +87,6 @@ describe("piso: retângulo gigante forjado", () => {
       (await act(g, "floor:paint", { material: "erase", vertical: false, shape: { kind: "rect", from: { x: -9000, y: -9000 }, to: { x: 9000, y: 9000 } } })).ok,
     );
     assert.ok(performance.now() - started < 500, `levou ${Math.round(performance.now() - started)} ms`);
-    assert.equal(battle().floors, undefined);
+    assert.equal(battle().storeys[0].floors, undefined);
   });
 });

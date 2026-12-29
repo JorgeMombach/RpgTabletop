@@ -134,7 +134,7 @@ describe("névoa de guerra", () => {
     assert.ok((await act(g, "fog:room", { cell: { col: 21, row: 21 }, reveal: true })).ok);
     const s = await seen;
     assert.equal(s.battle.walls.length, 4);
-    assert.equal(isRevealed(ctx.server.store.game.battle.fog, 23, 21), false, "fora da sala continua coberto");
+    assert.equal(isRevealed(ctx.server.store.game.battle.storeys[0].fog, 23, 21), false, "fora da sala continua coberto");
 
     assert.equal((await act(g, "fog:room", { cell: { col: 0, row: 0 }, reveal: true })).ok, false, "área aberta");
   });
@@ -167,7 +167,7 @@ describe("névoa de guerra", () => {
     await act(g, "wall:add", { from: { col: 5, row: -20 }, to: { col: 5, row: 0 } });
     await act(g, "wall:add", { from: { col: 5, row: 1 }, to: { col: 5, row: 20 } });
     await act(g, "wall:add", { from: { col: 5, row: 0 }, to: { col: 5, row: 1 }, door: true });
-    const door = ctx.server.store.game.battle.walls.find((w) => w.door)!;
+    const door = ctx.server.store.game.battle.storeys[0].walls.find((w) => w.door)!;
     const [orc] = idsOf(await act(g, "mob:add", { name: "Orc", hpMax: 15, dexMod: 0 }));
     await act(g, "token:move", { id: orc, pos: { col: 6, row: 0 } });
     const [lia] = idsOf(await act(bia, "ally:create", { name: "Lia", hpMax: 20, dexMod: 0, ac: 14 }));
@@ -259,7 +259,7 @@ describe("névoa de guerra", () => {
     await w([6, 0], [6, 2]);
     await w([6, 3], [6, 6]);
     await w([6, 2], [6, 3], true);
-    const door = ctx.server.store.game.battle.walls.find((x) => x.door)!;
+    const door = ctx.server.store.game.battle.storeys[0].walls.find((x) => x.door)!;
     const [orc] = idsOf(await act(g, "mob:add", { name: "Orc", hpMax: 15, dexMod: 0 }));
     await act(g, "token:move", { id: orc, pos: { col: 9, row: 2 } });
     await act(g, "torch:set", { id: orc, lit: true });
@@ -289,7 +289,7 @@ describe("névoa de guerra", () => {
     // O Orc anda lá dentro, sem ninguém ver: a marca fica onde ele foi visto.
     await act(g, "token:move", { id: orc, pos: { col: 10, row: 4 } });
     assert.deepEqual(
-      ctx.server.store.game.battle.fog.lastSeen.map((m) => m.pos),
+      ctx.server.store.game.battle.storeys[0].fog.lastSeen.map((m) => m.pos),
       [{ col: 9, row: 2 }],
     );
 
@@ -301,7 +301,7 @@ describe("névoa de guerra", () => {
     // Saiu da vista e o mestre ocultou: sem marca.
     await act(duda, "door:set", { id: door.id, open: false });
     await act(g, "combatant:setHidden", { id: orc, hidden: true });
-    assert.equal(ctx.server.store.game.battle.fog.lastSeen.length, 0);
+    assert.equal(ctx.server.store.game.battle.storeys[0].fog.lastSeen.length, 0);
   });
 
   it("janela: fechar a persiana tira da vista quem estava do outro lado; abrir devolve", async () => {
@@ -318,7 +318,7 @@ describe("névoa de guerra", () => {
     await w([12, 0], [12, 6]);
     await w([6, 0], [6, 6]);
     await w([6, 2], [6, 3], true);
-    const janela = ctx.server.store.game.battle.walls.find((x) => x.window)!;
+    const janela = ctx.server.store.game.battle.storeys[0].walls.find((x) => x.window)!;
     const [orc] = idsOf(await act(g, "mob:add", { name: "Orc", hpMax: 15, dexMod: 0 }));
     await act(g, "token:move", { id: orc, pos: { col: 9, row: 2 } });
     await act(g, "torch:set", { id: orc, lit: true });
@@ -444,11 +444,11 @@ describe("névoa de guerra", () => {
 
     // Volta a ser visto e "Cobrir tudo" esquece de uma vez; removido não fica na lista.
     await act(gui, "token:move", { id: lia, pos: { col: 3, row: 2 } });
-    assert.deepEqual(ctx.server.store.game.battle.fog.foundNpcs, [npc]);
+    assert.deepEqual(ctx.server.store.game.battle.storeys[0].fog.foundNpcs, [npc]);
     await act(gui, "token:move", { id: lia, pos: { col: 40, row: 40 } });
     ready = stateWhere(gui, (st) => st.battle.npcs.length === 0);
     await act(g, "fog:reset", {});
     await ready;
-    assert.deepEqual(ctx.server.store.game.battle.fog.foundNpcs, []);
+    assert.deepEqual(ctx.server.store.game.battle.storeys[0].fog.foundNpcs, []);
   });
 });

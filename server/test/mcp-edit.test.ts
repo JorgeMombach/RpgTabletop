@@ -1,8 +1,9 @@
+import { type StoreyScene } from "../src/storey";
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { inflateSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
-import { floorAt, PROP_DEFAULTS, reliefAt, TERRAIN_FINE, terrainAt, type FloorChunks, type Scene, type StoredScene } from "@rpg/shared";
+import { floorAt, PROP_DEFAULTS, reliefAt, TERRAIN_FINE, terrainAt, type FloorChunks, type Scene } from "@rpg/shared";
 import { applyAction } from "../src/actions/apply";
 import { aiPlayer } from "../src/mcp/draft";
 import { UNDO_STEPS } from "../src/mcp/edit";
@@ -69,7 +70,7 @@ async function meadow(cols = 30, rows = 20): Promise<Scene> {
   broadcasts = 0;
   return scene;
 }
-const content = (scene: Scene): StoredScene => contentOf(store, scene);
+const content = (scene: Scene): StoreyScene => contentOf(store, scene);
 const terrain = (scene: Scene, x: number, y: number) => terrainAt(content(scene).terrain ?? {}, x, y);
 const relief = (scene: Scene, x: number, y: number) => reliefAt(content(scene).relief ?? {}, x * TERRAIN_FINE, y * TERRAIN_FINE);
 const floors = (scene: Scene): FloorChunks => content(scene).floors ?? {};

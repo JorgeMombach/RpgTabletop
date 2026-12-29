@@ -33,6 +33,7 @@ import { parseHouse } from "../src/actions/houses";
 import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
 import { parseWall } from "../src/actions/walls";
+import { entryScene } from "../src/storey";
 import { act, join, useServer } from "./helpers";
 
 // Gerador de cena, portões da cidade (B-68, docs/design/gerador.md).
@@ -467,17 +468,17 @@ describe("gerador de cena: portões da cidade no servidor", () => {
     assert.ok(stored);
     const expected = generateScene(options);
     assert.deepEqual(
-      stored.props.map(({ id: _id, ...prop }) => prop),
+      stored.storeys[0].props.map(({ id: _id, ...prop }) => prop),
       expected.props,
     );
     assert.deepEqual(
-      stored.houses.map(({ id: _id, ...house }) => house),
+      stored.storeys[0].houses.map(({ id: _id, ...house }) => house),
       expected.houses,
     );
     assert.ok((expected.houses ?? []).length >= 2);
-    assert.deepEqual([stored.walls.length, stored.stairs.length, stored.bridges.length], [expected.walls.length, 2, 1]);
-    assert.deepEqual(stored.terrain, expected.terrain);
-    assert.deepEqual(stored.floors, expected.floors);
-    assert.notEqual(stored.weather.indoor, true);
+    assert.deepEqual([stored.storeys[0].walls.length, stored.storeys[0].stairs.length, stored.storeys[0].bridges.length], [expected.walls.length, 2, 1]);
+    assert.deepEqual(stored.storeys[0].terrain, expected.terrain);
+    assert.deepEqual(stored.storeys[0].floors, expected.floors);
+    assert.notEqual(entryScene(stored).weather.indoor, true);
   });
 });

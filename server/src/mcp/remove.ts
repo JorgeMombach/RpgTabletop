@@ -1,4 +1,5 @@
-import { type PropKind, type StoredScene, type Wall } from "@rpg/shared";
+import { type PropKind, type Wall } from "@rpg/shared";
+import type { StoreyScene } from "../storey";
 import type { SceneDraft } from "./draft";
 import { refuse } from "./refuse";
 import { cellsInShape, insideShape, shapeField, type ShapeInput } from "./shapes";
@@ -28,26 +29,26 @@ const wallGroup = (wall: Wall): RemoveGroup => (wall.door ? "doors" : wall.windo
 
 export function remove(draft: SceneDraft, input: RemoveInput): string {
   const { ids, kinds, area } = input;
-  const { battle } = draft;
+  const { storey } = draft;
   if (!ids && !kinds) refuse("Diga o que tirar: ids, ou kinds (com area, só naquele pedaço).");
   // efeito que não é pintura é magia de alguém: a IA não vê nem tira
-  const painted = battle.effects.filter((effect) => effect.cells);
+  const painted = storey.effects.filter((effect) => effect.cells);
   const pieces = [
-    battle.props,
-    battle.houses,
-    battle.torches,
-    battle.currents,
-    battle.walls,
-    battle.bridges,
-    battle.stairs,
-    battle.ships,
-    battle.chests,
+    storey.props,
+    storey.houses,
+    storey.torches,
+    storey.currents,
+    storey.walls,
+    storey.bridges,
+    storey.stairs,
+    storey.ships,
+    storey.chests,
     painted,
   ];
   const known = new Set(pieces.flatMap((list) => list.map((piece) => piece.id)));
   const missing = (ids ?? []).filter((id) => !known.has(id));
   if (missing.length > 0) refuse(`Não achei: ${missing.join(", ")}. Nada foi tirado.`);
-  const field = area ? shapeField(area, battle.map.frame) : null;
+  const field = area ? shapeField(area, storey.map.frame) : null;
   const inArea = ({ col, row }: Place) => !field || insideShape(field, col, row);
   const wants = (id: string, group: PropKind | RemoveGroup, points: readonly Place[]) =>
     ids?.includes(id) || (kinds?.includes(group) && points.some((point) => inArea(point)));
@@ -59,46 +60,46 @@ export function remove(draft: SceneDraft, input: RemoveInput): string {
   };
   const idsOf = (list: readonly { id: string }[]) => list.map((piece) => piece.id);
 
-  const props = battle.props.filter((prop) => wants(prop.id, prop.kind, [prop]) || wants(prop.id, "props", [prop]));
+  const props = storey.props.filter((prop) => wants(prop.id, prop.kind, [prop]) || wants(prop.id, "props", [prop]));
   if (props.length > 0) draft.act("prop:remove", { ids: idsOf(props) });
   count("objeto(s)", props.length);
 
-  const houses = battle.houses.filter((house) => wants(house.id, "houses", [house]));
+  const houses = storey.houses.filter((house) => wants(house.id, "houses", [house]));
   if (houses.length > 0) draft.act("house:remove", { ids: idsOf(houses) });
   count("casa(s)", houses.length);
 
-  const currents = battle.currents.filter(({ id, points }) => wants(id, "currents", pairs(points)));
+  const currents = storey.currents.filter(({ id, points }) => wants(id, "currents", pairs(points)));
   if (currents.length > 0) draft.act("current:remove", { ids: idsOf(currents) });
   count("correnteza(s)", currents.length);
 
   // parede sai se está toda na área: a que só passa por ela é de outro lugar
-  const walls = battle.walls.filter(
+  const walls = storey.walls.filter(
     (wall) => ids?.includes(wall.id) || ((kinds?.includes("walls") || kinds?.includes(wallGroup(wall))) && inArea(wall.from) && inArea(wall.to)),
   );
-  if (walls.length === battle.walls.length && walls.length > 0) draft.act("wall:clear", {});
+  if (walls.length === storey.walls.length && walls.length > 0) draft.act("wall:clear", {});
   else for (const wall of walls) draft.act("wall:remove", { id: wall.id });
   count("trecho(s) de parede, porta ou janela", walls.length);
   if (walls.some((wall) => wall.door || wall.window) && walls.length < pieces[4].length) {
     notes.push("Onde havia porta ou janela ficou um vão; para fechar como parede, use build com walls.");
   }
 
-  const torches = battle.torches.filter((torch) => wants(torch.id, "lights", [torch]));
+  const torches = storey.torches.filter((torch) => wants(torch.id, "lights", [torch]));
   for (const torch of torches) draft.act("maptorch:remove", { id: torch.id });
   count("luz(es)", torches.length);
 
-  const bridges = battle.bridges.filter(({ id, from, to }) => wants(id, "bridges", [fromPlane(from), fromPlane(to)]));
+  const bridges = storey.bridges.filter(({ id, from, to }) => wants(id, "bridges", [fromPlane(from), fromPlane(to)]));
   if (bridges.length > 0) draft.act("bridge:remove", { ids: idsOf(bridges) });
   count("ponte(s)", bridges.length);
 
-  const stairs = battle.stairs.filter(({ id, points }) => wants(id, "stairs", points.map(fromPlane)));
+  const stairs = storey.stairs.filter(({ id, points }) => wants(id, "stairs", points.map(fromPlane)));
   if (stairs.length > 0) draft.act("stair:remove", { ids: idsOf(stairs) });
   count("escada(s)", stairs.length);
 
-  const ships = battle.ships.filter((ship) => wants(ship.id, "ships", [ship]));
+  const ships = storey.ships.filter((ship) => wants(ship.id, "ships", [ship]));
   if (ships.length > 0) draft.act("ship:remove", { ids: idsOf(ships) });
   count("navio(s)", ships.length);
 
-  const chests = battle.chests.filter((chest) => wants(chest.id, "chests", [{ col: chest.col + 0.5, row: chest.row + 0.5 }]));
+  const chests = storey.chests.filter((chest) => wants(chest.id, "chests", [{ col: chest.col + 0.5, row: chest.row + 0.5 }]));
   // com loot dentro (ou já aberto por alguém), o baú é do mestre
   const kept = chests.filter((chest) => chest.loot.length > 0 || chest.opened);
   if (kept.some((chest) => ids?.includes(chest.id))) refuse("Esse baú já foi preenchido ou aberto: quem tira é o mestre, no app. Nada foi tirado.");
@@ -123,7 +124,7 @@ export function remove(draft: SceneDraft, input: RemoveInput): string {
 const LISTED = 80;
 
 /** As peças de um pedaço, com o id: é por ele que a IA move, muda e tira. */
-export function listPieces(content: StoredScene, area: { col: number; row: number; cols: number; rows: number }): string {
+export function listPieces(content: StoreyScene, area: { col: number; row: number; cols: number; rows: number }): string {
   const inside = ({ col, row }: Place) => col >= area.col && row >= area.row && col <= area.col + area.cols && row <= area.row + area.rows;
   const wallMiddle = (wall: Wall): Place => ({ col: (wall.from.col + wall.to.col) / 2, row: (wall.from.row + wall.to.row) / 2 });
   const walls = content.walls.filter((wall) => [wall.from, wall.to, wallMiddle(wall)].some(inside));

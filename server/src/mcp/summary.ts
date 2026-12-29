@@ -11,9 +11,9 @@ import {
   touchesWall,
   type PropKind,
   type Scene,
-  type StoredScene,
   type Waterfall,
 } from "@rpg/shared";
+import type { StoreyScene } from "../storey";
 import { fallsIn, sampleGround, sceneArea, type CellArea, type GroundSample } from "./ground";
 import { propsUnder } from "./pieces";
 
@@ -78,7 +78,7 @@ function describeFall({ lip, width, drop, col, row }: Waterfall): string {
 }
 
 /** O que merece ser olhado: objeto dentro d'água, por exemplo. */
-function warnings(content: StoredScene, ground: GroundSample, area: CellArea): string[] {
+function warnings(content: StoreyScene, ground: GroundSample, area: CellArea): string[] {
   const found: string[] = [];
   /** O ponto da amostra nesse lugar, ou -1 fora dela. */
   const pointAt = (col: number, row: number) => {
@@ -125,7 +125,7 @@ function warnings(content: StoredScene, ground: GroundSample, area: CellArea): s
   return found;
 }
 
-export function summarize(scene: Scene, content: StoredScene, onTable: boolean): string {
+export function summarize(scene: Scene, content: StoreyScene, onTable: boolean): string {
   const area = sceneArea(content);
   const ground = sampleGround(content, area);
   const lines = [

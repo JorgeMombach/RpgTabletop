@@ -49,10 +49,10 @@ describe("baús no mapa", () => {
   it("o mestre põe, edita, move e apaga; o jogador não mexe", async () => {
     const { g, ana } = await setup();
     const [bau] = idsOf(await act(g, "chest:add", { col: 3, row: 4, style: "iron" }));
-    assert.deepEqual(game().battle.chests[0], { id: bau, col: 3, row: 4, name: "Baú", style: "iron", loot: [] });
+    assert.deepEqual(game().battle.storeys[0].chests[0], { id: bau, col: 3, row: 4, name: "Baú", style: "iron", loot: [] });
 
     assert.ok((await act(g, "chest:update", { id: bau, name: "Baú do capitão", style: "ornate", locked: true, hidden: false, loot: LOOT })).ok);
-    const c = game().battle.chests[0];
+    const c = game().battle.storeys[0].chests[0];
     assert.equal(c.name, "Baú do capitão");
     assert.equal(c.style, "ornate");
     assert.equal(c.locked, true);
@@ -63,7 +63,7 @@ describe("baús no mapa", () => {
     );
 
     assert.ok((await act(g, "chest:move", { id: bau, col: 7, row: 1 })).ok);
-    assert.deepEqual([game().battle.chests[0].col, game().battle.chests[0].row], [7, 1]);
+    assert.deepEqual([game().battle.storeys[0].chests[0].col, game().battle.storeys[0].chests[0].row], [7, 1]);
 
     for (const [name, payload] of [
       ["chest:add", { col: 1, row: 1, style: "wood" }],
@@ -74,7 +74,7 @@ describe("baús no mapa", () => {
       assert.equal((await act(ana, name, payload as never)).ok, false, name);
     }
     assert.ok((await act(g, "chest:remove", { id: bau })).ok);
-    assert.equal(game().battle.chests.length, 0);
+    assert.equal(game().battle.storeys[0].chests.length, 0);
   });
 
   it("valida o loot inteiro antes de mudar o baú", async () => {
@@ -89,7 +89,7 @@ describe("baús no mapa", () => {
     assert.match(errorOf(await upd(Array.from({ length: 21 }, () => ({ kind: "item", name: "Pedra", qty: 1 })))), /Limite de 20/);
     assert.match(errorOf(await act(g, "chest:add", { col: 0, row: 0, style: "wood" })), /Já tem um baú/);
     assert.match(errorOf(await act(g, "chest:add", { col: 1, row: 0, style: "dourado" as never })), /Desenho de baú inválido/);
-    assert.deepEqual(game().battle.chests[0].loot, [], "nada mudou");
+    assert.deepEqual(game().battle.storeys[0].chests[0].loot, [], "nada mudou");
   });
 
   it("jogador: não recebe o invisível, nem o coberto pela névoa, nem o loot antes de abrir", async () => {
@@ -119,13 +119,13 @@ describe("baús no mapa", () => {
     const { g, ana } = await setup();
     const [bau] = idsOf(await act(g, "chest:add", { col: 4, row: 4, style: "wood" }));
     await act(g, "chest:update", { id: bau, name: "Segredo", style: "wood", locked: false, hidden: true, loot: LOOT });
-    const lootIds = game().battle.chests[0].loot.map((e) => e.id);
+    const lootIds = game().battle.storeys[0].chests[0].loot.map((e) => e.id);
 
     // Revelar: o jogador passa a ver o baú; nome, desenho e loot (com os mesmos ids) ficam.
     const revealed = stateWhere(ana, (st) => st.battle.chests.some((c) => c.id === bau));
     assert.ok((await act(g, "chest:set", { id: bau, hidden: false })).ok);
     await revealed;
-    const c = game().battle.chests[0];
+    const c = game().battle.storeys[0].chests[0];
     assert.equal(c.hidden, undefined);
     assert.equal(c.name, "Segredo");
     assert.deepEqual(
@@ -134,17 +134,17 @@ describe("baús no mapa", () => {
     );
 
     assert.ok((await act(g, "chest:set", { id: bau, locked: true })).ok);
-    assert.equal(game().battle.chests[0].locked, true);
+    assert.equal(game().battle.storeys[0].chests[0].locked, true);
     assert.ok((await act(g, "chest:set", { id: bau, locked: false, hidden: true })).ok);
-    assert.equal(game().battle.chests[0].locked, undefined);
-    assert.equal(game().battle.chests[0].hidden, true);
+    assert.equal(game().battle.storeys[0].chests[0].locked, undefined);
+    assert.equal(game().battle.storeys[0].chests[0].hidden, true);
 
     // Jogador não mexe; valor que não é sim/não é recusado sem mudar nada.
     assert.equal((await act(ana, "chest:set", { id: bau, hidden: false })).ok, false);
     // Entrada malformada de propósito (como vinda de um cliente qualquer), por isso fora do tipo.
     errorOf(await act(g, "chest:set", { id: bau, hidden: "não", locked: true } as never));
-    assert.equal(game().battle.chests[0].locked, undefined);
-    assert.equal(game().battle.chests[0].hidden, true);
+    assert.equal(game().battle.storeys[0].chests[0].locked, undefined);
+    assert.equal(game().battle.storeys[0].chests[0].hidden, true);
   });
 
   it("guarda efeito, origem, CA, peso e preço; valor ruim recusa sem mudar o baú (B-100)", async () => {
@@ -152,7 +152,7 @@ describe("baús no mapa", () => {
     const [bau] = idsOf(await act(g, "chest:add", { col: 0, row: 0, style: "wood" }));
     // Entrada malformada de propósito em alguns casos, por isso `unknown`.
     const upd = (loot: unknown) => act(g, "chest:update", { id: bau, name: "Baú", style: "wood", locked: false, hidden: false, loot: loot as LootInput[] });
-    const saved = () => game().battle.chests[0].loot.map(({ id: _id, ...entry }) => entry);
+    const saved = () => game().battle.storeys[0].chests[0].loot.map(({ id: _id, ...entry }) => entry);
     assert.ok((await upd([SWORD, SHIELD, LOOT[1]])).ok);
     assert.deepEqual(saved(), [SWORD, SHIELD, LOOT[1]]);
 
@@ -170,34 +170,34 @@ describe("baús no mapa", () => {
     assert.deepEqual((await closed).battle.chests[0].loot, []);
     const opened = stateWhere(ana, (st) => st.battle.chests[0]?.opened === true);
     assert.ok((await act(g, "chest:open", { id: bau })).ok);
-    assert.deepEqual((await opened).battle.chests[0].loot, game().battle.chests[0].loot);
+    assert.deepEqual((await opened).battle.chests[0].loot, game().battle.storeys[0].chests[0].loot);
 
-    const before = structuredClone(game().battle.chests);
+    const before = structuredClone(game().battle.storeys[0].chests);
     assert.deepEqual(
       before[0].loot.map(({ id: _id, ...entry }) => entry),
       [SWORD, SHIELD, LOOT[1]],
     );
     const gm = [...ctx.server.store.players.values()].find((p) => p.role === "gm")!;
     importSession(ctx.server.store, gm, JSON.parse(JSON.stringify(exportSession(ctx.server.store))));
-    assert.deepEqual(game().battle.chests, before, "o item antigo volta sem os campos novos");
+    assert.deepEqual(game().battle.storeys[0].chests, before, "o item antigo volta sem os campos novos");
   });
 
   it("vai no arquivo de sessão, fica na cena e Limpar campo apaga", async () => {
     const { g } = await setup();
     const [bau] = idsOf(await act(g, "chest:add", { col: 5, row: 5, style: "ornate" }));
     await act(g, "chest:update", { id: bau, name: "Tesouro", style: "ornate", locked: true, hidden: true, loot: LOOT });
-    const before = structuredClone(game().battle.chests);
+    const before = structuredClone(game().battle.storeys[0].chests);
     const gm = [...ctx.server.store.players.values()].find((p) => p.role === "gm")!;
     importSession(ctx.server.store, gm, JSON.parse(JSON.stringify(exportSession(ctx.server.store))));
-    assert.deepEqual(game().battle.chests, before);
+    assert.deepEqual(game().battle.storeys[0].chests, before);
 
     const [outra] = idsOf(await act(g, "scene:add", { name: "Cripta" }));
     await act(g, "scene:switch", { id: outra });
-    assert.equal(game().battle.chests.length, 0, "cena nova sem baús");
+    assert.equal(game().battle.storeys[0].chests.length, 0, "cena nova sem baús");
     await act(g, "scene:switch", { id: game().scenes[0].id });
-    assert.deepEqual(game().battle.chests, before, "voltam com a cena");
+    assert.deepEqual(game().battle.storeys[0].chests, before, "voltam com a cena");
 
     await act(g, "battle:clear", { keepTemplates: true });
-    assert.equal(game().battle.chests.length, 0);
+    assert.equal(game().battle.storeys[0].chests.length, 0);
   });
 });

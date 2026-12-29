@@ -8,6 +8,7 @@ import {
   type KitPieces,
   type MapEffect,
   type SceneContent,
+  type Storey,
   type SceneFile,
 } from "@rpg/shared";
 import { parseSceneFile } from "../session-file";
@@ -81,20 +82,26 @@ function freshEffects(store: Store, effects: MapEffect[], newIds: ReadonlyMap<st
 
 const renew = <Item extends { id: string }>(items: Item[]): Item[] => items.map((item) => ({ ...item, id: randomUUID() }));
 
-/** As peças da cena como preparo (B-89): ids novos em tudo, criaturas novas em folha e nada dos jogadores. `newIds` recebe o id novo de cada criatura. */
-export function freshPieces(store: Store, pieces: KitPieces, gmId: string, newIds = new Map<string, string>()): KitPieces {
-  const { mobs, npcs, effects, chests, walls, torches, props, bridges, ships, houses, stairs } = structuredClone(pieces);
+/** As peças de um andar ou de um conjunto, sem as criaturas. */
+type StoreyParts = Omit<KitPieces, "mobs" | "npcs">;
+type Creatures = Pick<KitPieces, "mobs" | "npcs">;
+
+/** As criaturas como no preparo, com id novo e sem as invocações. `newIds` recebe o id novo de cada uma. */
+function freshCreatures(store: Store, creatures: Creatures, newIds: Map<string, string>): Creatures {
   const freshSide = (list: Combatant[]) =>
-    list.flatMap((mob) => {
+    structuredClone(list).flatMap((mob) => {
       if (mob.summonerId) return [];
       const id = randomUUID();
       newIds.set(mob.id, id);
       return freshMob(store, mob, id);
     });
-  const [freshMobs, freshNpcs] = [freshSide(mobs), freshSide(npcs)];
+  return { mobs: freshSide(creatures.mobs), npcs: freshSide(creatures.npcs) };
+}
+
+/** As peças como preparo: ids novos em tudo e nada dos jogadores. `newIds`: o id novo de cada criatura. */
+function freshParts(store: Store, pieces: StoreyParts, gmId: string, newIds: ReadonlyMap<string, string>): StoreyParts {
+  const { effects, chests, walls, torches, props, bridges, ships, houses, stairs } = structuredClone(pieces);
   return {
-    mobs: freshMobs,
-    npcs: freshNpcs,
     effects: freshEffects(store, effects, newIds, gmId),
     chests: renew(chests).map(({ opened: _opened, ...chest }) => ({ ...chest, loot: renew(chest.loot) })),
     walls: renew(walls),
@@ -108,14 +115,36 @@ export function freshPieces(store: Store, pieces: KitPieces, gmId: string, newId
   };
 }
 
+/** As peças de um conjunto como preparo (B-89), criaturas inclusive. O conjunto não é de nenhum andar. */
+export function freshPieces(store: Store, pieces: KitPieces, gmId: string): KitPieces {
+  const newIds = new Map<string, string>();
+  const { mobs, npcs } = freshCreatures(store, pieces, newIds);
+  const offStorey = ({ storeyId: _storeyId, ...creature }: Combatant): Combatant => creature;
+  return { mobs: mobs.map(offStorey), npcs: npcs.map(offStorey), ...freshParts(store, pieces, gmId, newIds) };
+}
+
 /** Cópia da cena como preparo (B-89): as peças de `freshPieces`, o chão e os desenhos do mestre. Não muda `content`. */
 export function freshScene(store: Store, content: SceneContent, gmId: string): SceneContent {
-  const { drawings, fog, markers, zones, currents, ...rest } = structuredClone(content);
   const newIds = new Map<string, string>();
-  const pieces = freshPieces(store, content, gmId, newIds);
+  const { mobs, npcs } = freshCreatures(store, content, newIds);
+  const storeyIds = new Map(content.storeys.map(({ id }) => [id, randomUUID() as string]));
+  const onCopy = ({ storeyId, ...creature }: Combatant): Combatant => {
+    const copyId = storeyId && storeyIds.get(storeyId);
+    return { ...creature, ...(copyId && { storeyId: copyId }) };
+  };
+  return {
+    storeys: content.storeys.map((storey) => ({ ...freshStorey(store, storey, gmId, newIds), id: storeyIds.get(storey.id) ?? randomUUID() })),
+    mobs: mobs.map(onCopy),
+    npcs: npcs.map(onCopy),
+    weather: { ...content.weather },
+  };
+}
+
+function freshStorey(store: Store, storey: Storey, gmId: string, newIds: ReadonlyMap<string, string>): Storey {
+  const { drawings, fog, markers, zones, currents, ...rest } = structuredClone(storey);
   return {
     ...rest,
-    ...pieces,
+    ...freshParts(store, storey, gmId, newIds),
     drawings: renew(drawings.filter((drawing) => !drawing.authorId)),
     markers: renew(markers),
     // Armadas de novo, e revelando as criaturas da cópia.
@@ -128,6 +157,12 @@ export function freshScene(store: Store, content: SceneContent, gmId: string): S
   };
 }
 
+/** O diário é de cada campanha: os marcadores que vão ou vêm em arquivo ficam sem a ligação com ele. */
+function withoutJournal(scene: SceneContent): SceneContent {
+  const cut = (storey: Storey): Storey => ({ ...storey, markers: storey.markers.map(({ journalId: _journalId, ...marker }) => marker) });
+  return { ...scene, storeys: scene.storeys.map(cut) };
+}
+
 const sceneNames = (store: Store) => store.game.scenes.map((scene) => scene.name);
 
 /** O conteúdo de uma cena da mesa, aberta ou guardada, sem as posições do grupo. */
@@ -137,10 +172,9 @@ function contentOf(store: Store, sceneId: unknown): { name: string; content: Sce
   return { name: scene.name, content };
 }
 
-/** A cena em formato de arquivo. O diário é de cada campanha: os marcadores vão sem a ligação com ele. */
+/** A cena em formato de arquivo. */
 export function exportScene(store: Store, gmId: string, sceneId: unknown): SceneFile {
   const { name, content } = contentOf(store, sceneId);
-  const scene = freshScene(store, content, gmId);
   return {
     app: "jamals-tabletop",
     kind: "scene",
@@ -148,7 +182,7 @@ export function exportScene(store: Store, gmId: string, sceneId: unknown): Scene
     appVersion: APP_VERSION,
     savedAt: new Date().toISOString(),
     name,
-    scene: { ...scene, markers: scene.markers.map(({ journalId: _journalId, ...marker }) => marker) },
+    scene: withoutJournal(freshScene(store, content, gmId)),
   };
 }
 
@@ -165,8 +199,7 @@ export const sceneFileHandlers: HandlerMap = {
     requireSceneRoom(store);
     const { name, scene } = parseSceneFile(payload?.file);
     // A mesma limpeza de quem baixa: um arquivo mexido à mão não traz ids repetidos nem ligação com outra campanha.
-    const content = freshScene(store, scene, player.id);
-    content.markers = content.markers.map(({ journalId: _journalId, ...marker }) => marker);
+    const content = withoutJournal(freshScene(store, scene, player.id));
     const taken = store.game.scenes.some((other) => other.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"));
     return [addScene(store, taken ? copyName(sceneNames(store), name, LIMITS.sceneName) : name, { ...content, allyPos: {} })];
   },

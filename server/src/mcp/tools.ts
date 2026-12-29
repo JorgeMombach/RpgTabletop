@@ -2,7 +2,7 @@ import { FRAME_STYLES, KIND_LEVELS, LIMITS, SCENE_KINDS, SCENE_SEED_MAX, SCENE_S
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import type { Store } from "../store";
-import { storeyOf } from "../storey";
+import { entryStorey } from "../storey";
 import { ActionError } from "../validate";
 import { sceneArea, type CellArea } from "./ground";
 import { GUIDE_TOPICS, guideText, INSTRUCTIONS } from "./guide";
@@ -108,7 +108,7 @@ export function createMcpServer(table: McpTable, version: string, { previews, pr
     () =>
       answer("list_scenes", () => {
         const lines = store.game.scenes.map((scene) => {
-          const { map } = scene.stored ?? storeyOf(store);
+          const { map } = entryStorey(scene.stored ?? store.game.battle);
           const size = map.frame ? `${map.frame.cols} × ${map.frame.rows} casas` : "sem moldura";
           const owner = scene.ai ? "sua: pode ver e mudar" : "do mestre: só copiar";
           return `- ${scene.id} "${scene.name}", ${size}, ${owner}${scene.id === store.game.sceneId ? ", ABERTA NA MESA" : ""}`;

@@ -1,7 +1,7 @@
 // Calendário e hora do jogo (Passo 15): o mestre acerta e avança ("Dia 3, 14:00"); o topo da mesa mostra se ele quiser.
 // Relógio único (B-32): esta é a hora da luz de todas as cenas; girar o relógio do céu muda esta hora (em weather.ts).
 // Só registro: nada mais muda sozinho (ADR-06).
-import { LIGHT_PRESETS, LIMITS, lightBand, type GameClock } from "@rpg/shared";
+import { LIGHT_PRESETS, LIMITS, type GameClock } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, requireInt } from "../validate";
 import { requireGm } from "./combatants";
@@ -29,11 +29,9 @@ export function parseClock(raw: unknown): GameClock | null {
   return { day, minutes, shown: shown ?? true };
 }
 
-/** Põe a hora do jogo na cena ativa (ao mudar a hora, ao abrir a cena e ao carregar o arquivo); a lua fica a da cena. */
+/** Põe a hora do jogo na cena ativa (ao mudar a hora, ao abrir a cena e ao carregar o arquivo); a lua fica a da cena, e a luz sai da hora (`weatherAt`). */
 export function syncLight(store: Store) {
-  const weather = store.game.battle.weather;
-  weather.minutes = store.game.clock.minutes;
-  weather.light = lightBand(weather.minutes, weather.moon, weather.indoor);
+  store.game.battle.weather.minutes = store.game.clock.minutes;
 }
 
 export const clockHandlers: HandlerMap = {

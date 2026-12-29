@@ -83,7 +83,7 @@ describe("guardar um conjunto", () => {
     await ok(gm, "chest:update", { id: chest, name: "Arsenal", style: "wood", locked: false, hidden: false, loot: [shield] });
     const id = await ok(gm, "kit:save", { name: "Com baú", area: AREA });
     await ok(gm, "kit:place", { id, at: { col: 25, row: 15 } });
-    const [{ id: _id, ...placed }] = battle().chests[1].loot;
+    const [{ id: _id, ...placed }] = battle().storeys[0].chests[1].loot;
     assert.deepEqual(placed, shield);
   });
 
@@ -106,7 +106,7 @@ describe("guardar um conjunto", () => {
     const area = { kind: "cube", origin: { col: 5, row: 5 }, feet: 10, angle: 0 } as const;
     await ok(ana, "effect:add", { name: "Teia", preset: "web", color: "#ffffff", area, casterId: hero, rounds: null, concentration: false });
     // sem conjurador, só o dono diz que é do jogador
-    battle().effects[1].casterId = null;
+    battle().storeys[0].effects[1].casterId = null;
     await ok(gm, "summon:add", { summonerId: goblin, name: "Lobo", hpMax: 5, dexMod: 1, qty: 1 });
     const kit = pieces(await ok(gm, "kit:save", { name: "Acampamento", area: AREA }));
     assert.deepEqual([kit.mobs.map(({ name }) => name), kit.effects.map(({ name }) => name)], [["Goblin"], ["Fogueira"]]);
@@ -137,7 +137,8 @@ describe("pôr um conjunto", () => {
     const kitBefore = structuredClone(pieces(id));
     // da casa (5, 5) para a (25, 15): 20 à direita e 10 para baixo
     await ok(gm, "kit:place", { id, at: { col: 25, row: 15 } });
-    const { mobs, walls, torches, props, chests, effects, bridges } = battle();
+    const { mobs } = battle();
+    const { walls, torches, props, chests, effects, bridges } = battle().storeys[0];
     assert.deepEqual(mobs[1].pos, { col: 23, row: 14 });
     assert.deepEqual(
       [walls[1].from, walls[1].to],
@@ -193,21 +194,21 @@ describe("pôr um conjunto", () => {
     const wall = await ok(gm, "wall:add", { from: { col: 25.5, row: 13 }, to: { col: 25.5, row: 18 } });
     await refused({ col: 25, row: 15 }, /tem uma parede/);
     await ok(gm, "wall:remove", { id: wall });
-    battle().map.frame = { cols: 30, rows: 30, style: "wood" };
+    battle().storeys[0].map.frame = { cols: 30, rows: 30, style: "wood" };
     await refused({ col: 29, row: 15 }, /Fora da moldura/);
-    delete battle().map.frame;
+    delete battle().storeys[0].map.frame;
     await refused({ col: LIMITS.gridCoord, row: 15 }, /Posição inválida/);
-    const [chest] = battle().chests;
-    battle().chests = Array.from({ length: LIMITS.chests }, (_, index) => ({ ...chest, id: `bau-${index}`, col: index, row: 60 }));
+    const [chest] = battle().storeys[0].chests;
+    battle().storeys[0].chests = Array.from({ length: LIMITS.chests }, (_, index) => ({ ...chest, id: `bau-${index}`, col: index, row: 60 }));
     await refused({ col: 25, row: 15 }, /Limite de 40 baús/);
-    battle().map.grid = "hexRows";
+    battle().storeys[0].map.grid = "hexRows";
     await refused({ col: 25, row: 15 }, /outro tipo de grid/);
   });
 
   it("no hex, as peças guardam a mesma distância entre si em linha par e ímpar", async () => {
     const gm = await client();
     await join(gm, "Mestre");
-    battle().map.grid = "hexRows";
+    battle().storeys[0].map.grid = "hexRows";
     await mobAt(gm, "A", 3, 4);
     await mobAt(gm, "B", 3, 5);
     await ok(gm, "chest:add", { col: 4, row: 4, style: "wood" });
@@ -220,7 +221,7 @@ describe("pôr um conjunto", () => {
     const step = (from: typeof a, to: typeof a) =>
       [hex.center(to).x - hex.center(from).x, hex.center(to).y - hex.center(from).y].map((value) => value.toFixed(3));
     assert.deepEqual(step(a2, b2), step(a, b));
-    assert.deepEqual(step(a2, battle().chests[1]), step(a, battle().chests[0]));
+    assert.deepEqual(step(a2, battle().storeys[0].chests[1]), step(a, battle().storeys[0].chests[0]));
   });
 });
 
@@ -234,7 +235,7 @@ describe("desfazer um conjunto", () => {
     const placementId = await ok(gm, "kit:place", { id, at: { col: 25, row: 15 } });
     await ok(gm, "init:set", { id: battle().mobs[1].id, value: 20 });
     // o mestre já apagou uma peça: o resto sai do mesmo jeito
-    await ok(gm, "prop:remove", { ids: [battle().props[1].id] });
+    await ok(gm, "prop:remove", { ids: [battle().storeys[0].props[1].id] });
     await ok(gm, "kit:undo", { placementId });
     assert.deepEqual({ ...scene(), combat: null }, { ...before, combat: null });
     assert.deepEqual(battle().combat.order, [goblin]);
@@ -267,7 +268,7 @@ describe("conjunto em arquivo e quem vê", () => {
       ["Acampamento", "Acampamento (2)"],
     );
     await ok(gm, "kit:place", { id: copy, at: { col: 25, row: 15 } });
-    assert.deepEqual([battle().mobs[1].pos, battle().walls.length, battle().torches.length], [{ col: 23, row: 14 }, 2, 2]);
+    assert.deepEqual([battle().mobs[1].pos, battle().storeys[0].walls.length, battle().storeys[0].torches.length], [{ col: 23, row: 14 }, 2, 2]);
   });
 
   it("arquivo errado, de versão nova ou mexido é recusado inteiro", async () => {

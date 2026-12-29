@@ -133,7 +133,13 @@ Mexe em quase todo o servidor, então com um andar só **nada pode mudar** para 
    - `server/test/storey-path.test.ts` recusa quem pegar mapa, peça ou névoa direto da cena.
    - Ficaram de fora, para a tarefa 2: criar a cena (`store.ts`), o arquivo de sessão e a IA do mestre, que copiam a cena inteira. O clima ainda é todo da cena: a luz e o *lugar fechado* passam ao andar na tarefa 2.
    - Na fase 2, `storeyOf` passa a pedir de qual andar se fala, e o compilador aponta cada chamada a decidir.
-2. **Mover os dados.** A cena passa a guardar `storeys`, com um andar; o combatente ganha `storeyId`. Sessão, cena em arquivo, duplicar, gerador, conjuntos e IA do mestre acompanham. Arquivo antigo abre igual.
+2. **Mover os dados.** A cena passa a guardar `storeys`, com um andar; o combatente ganha `storeyId`. Sessão, cena em arquivo, duplicar, gerador, conjuntos e IA do mestre acompanham. Arquivo antigo abre igual. **Feita (2026-12-29).**
+   - `Storey` (`shared/src/types.ts`) tem id, nome, as peças e `indoor`; a cena fica com `storeys`, criaturas e clima. A luz deixou de ser guardada: sai da hora, da lua e do *lugar fechado*.
+   - Só `putAt` e `putBack` (`server/src/storey.ts`) põem alguém numa casa. Quem está no mapa tem andar; quem está fora, não. O conjunto (B-89) não guarda andar.
+   - O navegador recebe o mesmo de antes: o `storeyId` sai em `view.ts`.
+   - **Formatos:** sessão 3 e cena 2. A 2.26 abre os antigos; a 2.25 recusa os novos, com o aviso de versão mais nova.
+   - **Grid** *(minha)*: continua dentro do mapa de cada andar. Na fase 2, mudar o grid muda o de todos os andares da cena.
+   - Provas em `server/test/session-2-25.test.ts`: arquivos salvos na 2.25 (`server/test/fixtures/`) e o que mestre e jogadora recebiam com eles.
 3. **Fechar.** Tamanho do estado e desempenho iguais aos de antes, e um circuito do QA nas telas principais.
 
 **Pronto quando:** todos os testes de hoje passam sem mudar o que conferem, e uma sessão salva na 2.25 abre idêntica.

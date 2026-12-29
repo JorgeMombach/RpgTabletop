@@ -17,7 +17,7 @@ import {
 import { allCombatants } from "./combat";
 import { disguiseSecretDoors } from "./secretDoors";
 import type { Store } from "./store";
-import { storeyOf } from "./storey";
+import { storeyOf, weatherAt } from "./storey";
 
 type Rows = Record<string, number[]>;
 
@@ -30,7 +30,7 @@ function keyOf(store: Store): string {
   const storey = storeyOf(store);
   return JSON.stringify([
     game.sceneId,
-    battle.weather.light,
+    weatherAt(battle.weather, storey).light,
     storey.fog.range,
     storey.map.feetPerCell,
     game.allies.map((a) => (a.pos ? [a.pos.col, a.pos.row, a.size ?? "", a.darkvision ? 1 : 0] : 0)),
@@ -63,6 +63,7 @@ export function updateSight(store: Store): Rows {
   const { battle, allies } = store.game;
   const storey = storeyOf(store);
   const { fog } = storey;
+  const { light } = weatherAt(battle.weather, storey);
   if (!fog.enabled || !fog.vision) {
     cache.delete(store);
     return {};
@@ -73,11 +74,11 @@ export function updateSight(store: Store): Rows {
   const hex = isHex(storey.map);
   const geometry = geometryOf(storey.map.grid);
   // Alcance da cena: o mesmo para todos, sem luz, visão no escuro nem tocha.
-  const feetOf = (a: Combatant) => fog.range ?? visionFeet(battle.weather.light, !!a.darkvision, !!a.torch);
+  const feetOf = (a: Combatant) => fog.range ?? visionFeet(light, !!a.darkvision, !!a.torch);
   const viewers = allies.flatMap((a) => (a.pos ? [{ pos: a.pos, span: sizeSpan(a.size), feet: feetOf(a), size: a.size }] : []));
   // De dia (ou com alcance da cena) a luz da tocha não muda nada.
   const lights =
-    battle.weather.light === "day" || fog.range !== null
+    light === "day" || fog.range !== null
       ? []
       : [
           ...lightsOf(store).map((c) => ({ pos: c.pos!, span: sizeSpan(c.size), feet: TORCH_FEET, size: c.size })),

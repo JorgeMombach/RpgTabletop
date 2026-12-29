@@ -68,7 +68,7 @@ describe("desenho e grid", () => {
     await act(master, "battle:grid", { cellPx: 50, offsetX: 0, offsetY: 0 });
     idsOf(await act(master, "draw:add", { kind: "arrow", points: [100, 50, 200, 150], color: "#d8b47a", width: 4 }));
     idsOf(await act(master, "battle:grid", { cellPx: 100, offsetX: 10, offsetY: 20 }));
-    assert.deepEqual(game().battle.drawings[0].points, [210, 120, 410, 320]);
+    assert.deepEqual(game().battle.storeys[0].drawings[0].points, [210, 120, 410, 320]);
   });
 });
 
@@ -91,8 +91,8 @@ describe("efeito de quem saiu da batalha", () => {
     );
     idsOf(await act(master, "combat:start", {}));
     idsOf(await act(master, "mob:remove", { id: mage }));
-    const left = game().battle.effects[0]?.rounds ?? 0;
+    const left = game().battle.storeys[0].effects[0]?.rounds ?? 0;
     for (let turn = 0; turn < left; turn++) idsOf(await act(master, "combat:next", {}));
-    assert.equal(game().battle.effects.length, 0);
+    assert.equal(game().battle.storeys[0].effects.length, 0);
   });
 });

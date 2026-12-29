@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import {
-  emptyFog,
   LIMITS,
   type Combatant,
   type GameState,
@@ -15,6 +14,7 @@ import {
   type CharacterSheet,
 } from "@rpg/shared";
 import type { HpChange } from "./actions/combatants";
+import { emptyStorey, sceneWeather } from "./storey";
 import { defaultWeather } from "./weather";
 import { defaultClock } from "./actions/clock";
 import type { TurnClock } from "./turnClock";
@@ -53,38 +53,26 @@ export function createGame(): GameState {
     templates: [],
     allies: [],
     battle: {
-      map: {
-        image: null,
-        imageVersion: 0,
-        showGrid: true,
-        cellPx: 50,
-        offsetX: 0,
-        offsetY: 0,
-        feetPerCell: 5,
-        rotation: 0,
-        imageScale: 1,
-        // Jogo novo: tapete de couro, o mesmo da tela de entrada. Sem o campo (arquivos antigos) continua madeira.
-        tableStyle: "leather",
-      },
+      storeys: [
+        emptyStorey({
+          image: null,
+          imageVersion: 0,
+          showGrid: true,
+          cellPx: 50,
+          offsetX: 0,
+          offsetY: 0,
+          feetPerCell: 5,
+          rotation: 0,
+          imageScale: 1,
+          // Jogo novo: tapete de couro, o mesmo da tela de entrada. Sem o campo (arquivos antigos) continua madeira.
+          tableStyle: "leather",
+        }),
+      ],
       mobs: [],
       npcs: [],
       combat: { active: false, round: 0, turnIndex: 0, order: [], turn: 0 },
       rolls: { request: null, reactions: [], outside: "free" },
-      effects: [],
-      drawings: [],
-      walls: [],
-      torches: [],
-      markers: [],
-      zones: [],
-      chests: [],
-      props: [],
-      bridges: [],
-      ships: [],
-      houses: [],
-      stairs: [],
-      currents: [],
-      weather: defaultWeather(),
-      fog: emptyFog(),
+      weather: sceneWeather(defaultWeather()),
     },
     log: [],
     scenes: [{ id: sceneId, name: "Cena 1" }],

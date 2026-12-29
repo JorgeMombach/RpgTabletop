@@ -31,7 +31,7 @@ function nextImage(s: Client): Promise<MapImagePayload> {
   return new Promise((resolve) => s.once("map:image", resolve));
 }
 
-const map = () => ctx.server.store.game.battle.map;
+const map = () => ctx.server.store.game.battle.storeys[0].map;
 
 describe("imagem do mapa", () => {
   it("mestre sobe o mapa e todos recebem; quem entra depois também", async () => {

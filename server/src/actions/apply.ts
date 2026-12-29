@@ -30,12 +30,12 @@ export function applyAction(store: Store, player: ServerPlayer, name: ActionName
   if (!handler) return { ok: false, error: "Ação desconhecida." };
 
   try {
-    const storey = storeyOf(store);
-    const wallsBefore = storey.walls;
+    const battleBefore = store.game.battle;
+    const wallsBefore = storeyOf(store).walls;
     const ids = handler(store, player, payload as never);
     if (!UNSAVED_ACTIONS.has(name)) store.revision++;
-    // paredes mudaram na mesma cena: a arandela que ficou solta sai (docs/design/luzes.md)
-    if (storeyOf(store) === storey && storey.walls !== wallsBefore) dropLooseSconces(storey);
+    // paredes mudaram: a arandela que ficou solta sai (docs/design/luzes.md)
+    if (store.game.battle === battleBefore && storeyOf(store).walls !== wallsBefore) dropLooseSconces(storeyOf(store));
     return ids ? { ok: true, ids } : { ok: true };
   } catch (err) {
     if (err instanceof ActionError) return failure(err);

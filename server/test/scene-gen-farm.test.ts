@@ -26,6 +26,7 @@ import {
 import { parseMapTorch } from "../src/actions/mapTorches";
 import { parseProp } from "../src/actions/props";
 import { parseWall } from "../src/actions/walls";
+import { entryScene } from "../src/storey";
 import { act, join, useServer } from "./helpers";
 
 // Gerador de cena, fazenda (B-68, docs/design/gerador.md).
@@ -366,12 +367,12 @@ describe("gerador de cena: fazenda no servidor", () => {
     assert.ok(stored);
     const expected = generateScene(options);
     assert.deepEqual(
-      stored.props.map(({ id: _id, ...prop }) => prop),
+      stored.storeys[0].props.map(({ id: _id, ...prop }) => prop),
       expected.props,
     );
-    assert.equal(stored.walls.length, expected.walls.length);
-    assert.deepEqual(stored.terrain, expected.terrain);
-    assert.deepEqual(stored.floors, expected.floors);
-    assert.notEqual(stored.weather.indoor, true);
+    assert.equal(stored.storeys[0].walls.length, expected.walls.length);
+    assert.deepEqual(stored.storeys[0].terrain, expected.terrain);
+    assert.deepEqual(stored.storeys[0].floors, expected.floors);
+    assert.notEqual(entryScene(stored).weather.indoor, true);
   });
 });

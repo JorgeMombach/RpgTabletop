@@ -25,7 +25,7 @@ async function player(name: string): Promise<Client> {
 
 const AREA: Area = { kind: "cube", origin: { col: 2, row: 2 }, angle: 0, feet: 20 };
 const battle = () => ctx.server.store.game.battle;
-const effects = () => battle().effects.map((e) => (e.rounds === null ? e.name : `${e.name} (${e.rounds})`));
+const effects = () => battle().storeys[0].effects.map((e) => (e.rounds === null ? e.name : `${e.name} (${e.rounds})`));
 const conditionsOf = (id: string) => ctx.server.store.game.allies.find((a) => a.id === id)!.conditions.map((k) => k.name);
 
 function effect(extra: Partial<ActionPayloads["effect:add"]>): ActionPayloads["effect:add"] {
@@ -139,7 +139,7 @@ describe("efeitos no mapa", () => {
 });
 
 const game = () => ctx.server.store.game;
-const fx = (id: string) => battle().effects.find((e) => e.id === id)!;
+const fx = (id: string) => battle().storeys[0].effects.find((e) => e.id === id)!;
 const find = (id: string) => [...game().allies, ...battle().mobs, ...battle().npcs].find((c) => c.id === id)!;
 function errorOf(res: ActionResult): string {
   assert.equal(res.ok, false);

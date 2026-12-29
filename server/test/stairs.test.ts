@@ -57,7 +57,7 @@ async function setup() {
   const ana: Client = await client(`10.79.0.${ipSeq++}`);
   await join(ana, "Ana");
   // Cada teste começa sem escadas.
-  game().battle.stairs = [];
+  game().battle.storeys[0].stairs = [];
   return { g, ana };
 }
 
@@ -65,7 +65,7 @@ describe("escadas: servidor", () => {
   it("o mestre põe os três formatos, muda e apaga; o jogador é recusado", async () => {
     const { g, ana } = await setup();
     const [id] = idsOf(await act(g, "stair:add", path));
-    assert.deepEqual(game().battle.stairs[0], {
+    assert.deepEqual(game().battle.storeys[0].stairs[0], {
       id,
       ...path,
       points: [
@@ -77,7 +77,7 @@ describe("escadas: servidor", () => {
     idsOf(await act(g, "stair:add", spiral));
     idsOf(await act(g, "stair:add", ladder));
     assert.deepEqual(
-      game().battle.stairs.map((stair) => stair.shape),
+      game().battle.storeys[0].stairs.map((stair) => stair.shape),
       ["path", "spiral", "ladder"],
     );
     assert.ok(
@@ -94,7 +94,7 @@ describe("escadas: servidor", () => {
         })
       ).ok,
     );
-    assert.deepEqual(game().battle.stairs[0], {
+    assert.deepEqual(game().battle.storeys[0].stairs[0], {
       id,
       shape: "path",
       points: [
@@ -110,7 +110,7 @@ describe("escadas: servidor", () => {
     assert.match(errorOf(await act(ana, "stair:remove", { ids: [id] })), /permissão/);
     await act(g, "stair:remove", { ids: [id] });
     assert.deepEqual(
-      game().battle.stairs.map((stair) => stair.shape),
+      game().battle.storeys[0].stairs.map((stair) => stair.shape),
       ["spiral", "ladder"],
     );
   });
@@ -118,21 +118,21 @@ describe("escadas: servidor", () => {
   it("aceita a escada que encosta num piso do mapa", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "stair:add", { ...path, exit: "landing" }));
-    assert.equal(game().battle.stairs.find((stair) => stair.id === id)?.exit, "landing");
+    assert.equal(game().battle.storeys[0].stairs.find((stair) => stair.id === id)?.exit, "landing");
   });
 
   it("a escada de mão é sempre de madeira e de largura 1", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "stair:add", { ...ladder, material: "stone", width: 3 }));
-    assert.deepEqual(game().battle.stairs[0], { id, ...ladder });
+    assert.deepEqual(game().battle.storeys[0].stairs[0], { id, ...ladder });
     assert.ok((await act(g, "stair:update", { id, material: "stone", width: 2 })).ok);
-    assert.deepEqual(game().battle.stairs[0], { id, ...ladder });
+    assert.deepEqual(game().battle.storeys[0].stairs[0], { id, ...ladder });
   });
 
   it("recusas não mudam nada", async () => {
     const { g } = await setup();
     const [id] = idsOf(await act(g, "stair:add", path));
-    const before = structuredClone(game().battle.stairs);
+    const before = structuredClone(game().battle.storeys[0].stairs);
     assert.match(errorOf(await act(g, "stair:add", { ...path, shape: "rampa" as Stair["shape"] })), /Escada inválida/);
     assert.match(errorOf(await act(g, "stair:add", { ...path, material: "ouro" as Stair["material"] })), /Escada inválida/);
     assert.match(errorOf(await act(g, "stair:add", { ...path, width: 4 as Stair["width"] })), /Escada inválida/);
@@ -227,7 +227,7 @@ describe("escadas: servidor", () => {
       ),
       /curta demais/,
     );
-    assert.deepEqual(game().battle.stairs, before);
+    assert.deepEqual(game().battle.storeys[0].stairs, before);
   });
 
   it("limite de escadas da cena", async () => {
@@ -243,7 +243,7 @@ describe("escadas: servidor", () => {
         }),
       );
     assert.match(errorOf(await act(g, "stair:add", path)), /Limite de escadas/);
-    assert.equal(game().battle.stairs.length, LIMITS.stairs);
+    assert.equal(game().battle.storeys[0].stairs.length, LIMITS.stairs);
   });
 
   it("são da cena: trocar de cena guarda e devolve; trocar o grid mantém; limpar o campo apaga", async () => {
@@ -252,34 +252,34 @@ describe("escadas: servidor", () => {
     const [escada] = idsOf(await act(g, "stair:add", path));
     const [porao] = idsOf(await act(g, "scene:add", { name: "Porão" }));
     await act(g, "scene:switch", { id: porao });
-    assert.deepEqual(game().battle.stairs, []);
+    assert.deepEqual(game().battle.storeys[0].stairs, []);
     await act(g, "scene:switch", { id: salao });
     assert.deepEqual(
-      game().battle.stairs.map((stair) => stair.id),
+      game().battle.storeys[0].stairs.map((stair) => stair.id),
       [escada],
     );
     assert.ok((await act(g, "battle:grid", { grid: "hexRows" })).ok);
     assert.deepEqual(
-      game().battle.stairs.map((stair) => stair.id),
+      game().battle.storeys[0].stairs.map((stair) => stair.id),
       [escada],
     );
     assert.ok((await act(g, "battle:grid", { grid: "square" })).ok);
     await act(g, "battle:clear", { keepTemplates: true });
-    assert.deepEqual(game().battle.stairs, []);
+    assert.deepEqual(game().battle.storeys[0].stairs, []);
   });
 
   it("vai e volta no arquivo de sessão; arquivo antigo, sem escadas, abre sem nenhuma", async () => {
     const { g } = await setup();
     await act(g, "stair:add", path);
     await act(g, "stair:add", ladder);
-    const saved = structuredClone(game().battle.stairs);
+    const saved = structuredClone(game().battle.storeys[0].stairs);
     const store = ctx.server.store;
     const file = JSON.parse(JSON.stringify(exportSession(store)));
-    game().battle.stairs = [];
+    game().battle.storeys[0].stairs = [];
     importSession(store, store.createPlayer("Mestre do arquivo", "gm"), file);
-    assert.deepEqual(game().battle.stairs, saved);
-    delete file.game.battle.stairs;
+    assert.deepEqual(game().battle.storeys[0].stairs, saved);
+    delete file.game.battle.storeys[0].stairs;
     importSession(store, store.createPlayer("Mestre antigo", "gm"), file);
-    assert.deepEqual(game().battle.stairs, []);
+    assert.deepEqual(game().battle.storeys[0].stairs, []);
   });
 });

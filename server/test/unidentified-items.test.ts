@@ -74,7 +74,7 @@ async function giveSecret(gm: Client, allyId: string, loot: LootInput = RUNES): 
   ctx.server.store.lootMsOverride = 0;
   const chestId = await chestWith(gm, [loot]);
   idsOf(await act(gm, "chest:open", { id: chestId }));
-  const [entry] = game().battle.chests[0].loot;
+  const [entry] = game().battle.storeys[0].chests[0].loot;
   idsOf(await act(gm, "loot:give", { chestId, lootId: entry.id, to: allyId, qty: loot.kind === "coins" ? 0 : loot.qty }));
   idsOf(await act(gm, "chest:remove", { id: chestId }));
   return allyOf(allyId).inventory?.at(-1)?.id ?? assert.fail("não entrou na ficha");
@@ -105,7 +105,7 @@ describe("item não identificado", () => {
 
     const chestId = await chestWith(gm, [RUNES]);
     idsOf(await act(ana.socket, "chest:open", { id: chestId }));
-    const [entry] = game().battle.chests[0].loot;
+    const [entry] = game().battle.storeys[0].chests[0].loot;
     for (const player of [ana, bia]) player.received.push(JSON.stringify(await act(player.socket, "loot:want", { chestId, lootId: entry.id, want: true })));
     idsOf(await act(gm, "loot:end", {}));
     const winner = allyOf(ana.id).inventory ? ana : bia;
@@ -160,12 +160,12 @@ describe("item não identificado", () => {
   it("baú: recusa aparência ou nome real vazio, sem mudar nada; da aparência só entram nome e quantidade", async () => {
     const gm = await gameMaster();
     const chestId = await chestWith(gm, [RUNES]);
-    const before = structuredClone(game().battle.chests);
+    const before = structuredClone(game().battle.storeys[0].chests);
     assert.match(errorOf(await fillChest(gm, chestId, [{ ...RUNES, name: " " }])), /Informe o nome do item/);
     assert.match(errorOf(await fillChest(gm, chestId, [{ ...RUNES, secret: { ...SECRET, name: "" } }])), /Informe o nome do item/);
     assert.match(errorOf(await fillChest(gm, chestId, [{ ...RUNES, secret: "x" }])), /Item inválido/);
     assert.match(errorOf(await fillChest(gm, chestId, [{ ...RUNES, secret: { ...SECRET, weight: -1 } }])), /Peso inválido/);
-    assert.deepEqual(game().battle.chests, before);
+    assert.deepEqual(game().battle.storeys[0].chests, before);
 
     // Mesmo que a tela mande o tipo e os números junto, eles contariam o segredo.
     idsOf(
@@ -175,7 +175,7 @@ describe("item não identificado", () => {
         [{ ...RUNES, ...SECRET, name: "Espada com runas", kind: "weapon", bonus: 2 }].map((loot) => ({ ...loot, secret: SECRET })),
       ),
     );
-    const [{ id: _id, ...entry }] = game().battle.chests[0].loot;
+    const [{ id: _id, ...entry }] = game().battle.storeys[0].chests[0].loot;
     assert.deepEqual(entry, RUNES);
   });
 
@@ -325,7 +325,7 @@ describe("item não identificado", () => {
     const ana = await playerWith("Ana", "Lia");
     await giveSecret(gm, ana.id);
     await chestWith(gm, [RUNES]);
-    const lootOf = () => game().battle.chests.map(({ loot }) => loot.map(({ id: _id, ...entry }) => entry));
+    const lootOf = () => game().battle.storeys[0].chests.map(({ loot }) => loot.map(({ id: _id, ...entry }) => entry));
 
     const [kitId] = idsOf(await act(gm, "kit:save", { name: "Arca", area: { from: { col: 0, row: 0 }, to: { col: 1, row: 1 } } }));
     idsOf(await act(gm, "kit:place", { id: kitId, at: { col: 10, row: 10 } }));

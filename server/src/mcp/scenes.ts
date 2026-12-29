@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   emptyFog,
   KIND_LEVELS,
@@ -9,12 +10,14 @@ import {
   type Scene,
   type SceneKind,
   type SceneSize,
+  type Storey,
   type StoredScene,
   type TerrainId,
 } from "@rpg/shared";
 import { applyAction } from "../actions/apply";
 import { addScene, emptyScene, requireSceneRoom, sceneName, storeActive } from "../actions/scenes";
 import type { Store } from "../store";
+import { entryScene, type StoreyScene } from "../storey";
 import { refuse } from "./refuse";
 import { aiPlayer, editDraft } from "./draft";
 
@@ -38,9 +41,14 @@ export interface BlankInput {
   frame?: FrameStyle;
 }
 
-/** O conteúdo de uma cena, esteja ela guardada ou aberta na mesa. */
-export function contentOf(store: Store, scene: Scene): StoredScene {
+/** Uma cena inteira, esteja ela guardada ou aberta na mesa. */
+export function wholeScene(store: Store, scene: Scene): StoredScene {
   return scene.stored ?? storeActive(store);
+}
+
+/** O que a IA vê e muda de uma cena: por enquanto, só o andar de entrada. */
+export function contentOf(store: Store, scene: Scene): StoreyScene {
+  return entryScene(wholeScene(store, scene));
 }
 
 export function findScene(store: Store, id: string): Scene {
@@ -104,9 +112,15 @@ export function blankAiScene(store: Store, name: string, input: BlankInput): Sce
 export function copyAiScene(store: Store, name: string, sourceId: string): Scene {
   requireSceneRoom(store);
   const source = findScene(store, sourceId);
-  const content = structuredClone(contentOf(store, source));
-  const effects = source.ai ? content.effects.filter((effect) => effect.cells) : [];
-  const chests = source.ai ? content.chests.map(({ opened: _opened, ...chest }) => ({ ...chest, loot: [] })) : [];
-  const mapOnly: StoredScene = { ...content, mobs: [], npcs: [], effects, drawings: [], chests, fog: emptyFog(), allyPos: {} };
+  const content = structuredClone(wholeScene(store, source));
+  const mapOf = (storey: Storey): Storey => ({
+    ...storey,
+    id: randomUUID(),
+    effects: source.ai ? storey.effects.filter((effect) => effect.cells) : [],
+    drawings: [],
+    chests: source.ai ? storey.chests.map(({ opened: _opened, ...chest }) => ({ ...chest, loot: [] })) : [],
+    fog: emptyFog(),
+  });
+  const mapOnly: StoredScene = { ...content, storeys: content.storeys.map(mapOf), mobs: [], npcs: [], allyPos: {} };
   return addAiScene(store, sceneName(name), mapOnly);
 }

@@ -1,0 +1,168 @@
+{
+  "app": "jamals-tabletop",
+  "kind": "scene",
+  "format": 1,
+  "appVersion": "2.25.0",
+  "savedAt": "2026-12-29T15:04:44.388Z",
+  "name": "Salão",
+  "scene": {
+    "map": {
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "imageVersion": 3,
+      "showGrid": false,
+      "cellPx": 70,
+      "offsetX": 5,
+      "offsetY": -5,
+      "feetPerCell": 5,
+      "rotation": 90,
+      "imageScale": 1.5,
+      "wallStyle": "wood",
+      "tableStyle": "slate",
+      "gridColor": "#d8b47a",
+      "grid": "hexCols",
+      "frame": { "cols": 30, "rows": 20, "style": "iron" }
+    },
+    "mobs": [
+      {
+        "id": "42636d3a-160f-4aed-bcdd-a6caf15469c0",
+        "name": "Lich",
+        "type": "mob",
+        "templateId": "t1",
+        "hp": 135,
+        "hpMax": 135,
+        "dexMod": 3,
+        "color": "#7a5ba3",
+        "pos": { "col": 8, "row": 8 },
+        "initiative": null,
+        "initRoll": null,
+        "conditions": []
+      }
+    ],
+    "npcs": [
+      {
+        "id": "ec8303f8-991e-4732-b7e2-b12d0879ffef",
+        "name": "Guarda",
+        "type": "npc",
+        "hp": 11,
+        "hpMax": 11,
+        "dexMod": 0,
+        "color": "#4fae8c",
+        "pos": { "col": 1, "row": 1 },
+        "initiative": null,
+        "initRoll": null,
+        "conditions": [],
+        "hidden": true
+      }
+    ],
+    "effects": [],
+    "walls": [
+      { "id": "fb7cedfb-9f1f-4ab1-8a5d-553f8698a1f8", "from": { "col": 0, "row": 0 }, "to": { "col": 4, "row": 0 } },
+      {
+        "id": "0ce2bed8-2ba4-4f85-821b-3075ed2ab733",
+        "from": { "col": 4, "row": 0 },
+        "to": { "col": 4, "row": 1 },
+        "thickness": 0.6,
+        "door": { "open": true, "locked": true, "secret": true },
+        "style": "iron"
+      },
+      {
+        "id": "3744be1a-ec7e-4868-b2a5-85939adc9502",
+        "from": { "col": 4, "row": 1 },
+        "to": { "col": 4, "row": 2 },
+        "thickness": 0.3,
+        "window": { "closed": true },
+        "style": "brick"
+      }
+    ],
+    "torches": [{ "id": "b55bc9ad-1b7f-4d50-8497-46d3f7050987", "col": 4.25, "row": 6.2, "style": "sconce", "color": "blue", "facing": 90, "out": true }],
+    "chests": [
+      {
+        "id": "57180771-9aae-4d0e-bd90-d579e6f44a30",
+        "col": 3,
+        "row": 7,
+        "name": "Baú do capitão",
+        "style": "ornate",
+        "locked": true,
+        "hidden": true,
+        "loot": [
+          { "id": "4036a2d7-db89-4588-818a-30a122d7549b", "kind": "coins", "coins": { "gp": 120, "sp": 30 } },
+          { "id": "26bd97d6-d594-47e1-bd8c-7a07dc099f8b", "kind": "item", "name": "Poção de cura", "qty": 3, "note": "2d4+2" },
+          {
+            "id": "2bbb3f36-1e9f-4246-b59a-0b66abcba20c",
+            "kind": "weapon",
+            "name": "Machado de batalha",
+            "qty": 1,
+            "bonus": 5,
+            "damage": "1d8+3",
+            "note": "pesado"
+          }
+        ]
+      }
+    ],
+    "props": [{ "id": "roe9hVDk", "kind": "tree", "col": 6.25, "row": 3.5, "size": 1.4, "rotation": 30, "seed": 1234, "above": true, "blocks": false }],
+    "bridges": [{ "id": "5cfbdb70-9fdd-49d6-bcc6-6296f3991433", "from": { "x": 2, "y": 3.5 }, "to": { "x": 8.25, "y": 3.5 }, "width": 2, "kind": "stone" }],
+    "ships": [
+      { "id": "a9646cf2-258d-48b6-9df1-90e8202adcec", "kind": "schooner", "size": "small", "col": 8.25, "row": 4, "rotation": 90, "seed": 77, "rigging": false }
+    ],
+    "houses": [
+      { "id": "9649c173-f1b2-4811-a3c9-e4e79e6e2120", "model": "lshape", "cover": "slate", "col": 20.5, "row": 6, "rotation": 90, "seed": 31, "blocks": false }
+    ],
+    "stairs": [
+      {
+        "id": "a53fc403-4643-4ce8-b86d-31116e93c482",
+        "shape": "path",
+        "points": [
+          { "x": 2, "y": 2 },
+          { "x": 6, "y": 2 },
+          { "x": 6, "y": 5.5 }
+        ],
+        "width": 2,
+        "material": "stone",
+        "exit": "down"
+      }
+    ],
+    "weather": { "kind": "storm", "intensity": 0.8, "wind": -20, "minutes": 1275, "moon": true, "indoor": true, "light": "night", "startedAt": 1790000000000 },
+    "terrain": {
+      "0,0": {
+        "grass": "yMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyA==",
+        "dirt": "Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nw=="
+      }
+    },
+    "relief": {
+      "0,0": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw=="
+    },
+    "floors": {
+      "0,0": "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFA=="
+    },
+    "drawings": [],
+    "markers": [
+      {
+        "id": "ebede39a-e4a5-49a4-bdfc-2dfa8e45a83e",
+        "col": 5.25,
+        "row": 2.5,
+        "icon": "danger",
+        "name": "Fosso",
+        "text": "Um buraco",
+        "note": "CD 13",
+        "shared": true
+      }
+    ],
+    "zones": [
+      {
+        "id": "c08c7af9-af76-4079-a280-5b419c3d74b7",
+        "name": "Fosso",
+        "cells": [4, 4, 5, 4],
+        "note": "CD 15",
+        "sound": { "kind": "gen", "id": "gong" },
+        "show": {
+          "title": "O chão some",
+          "text": "Você cai.",
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+        },
+        "sendTo": { "col": 9, "row": 9 }
+      }
+    ],
+    "currents": [{ "id": "b3174cd9-64fc-4ccc-b837-fb2d9fdb9c5b", "points": [1, 2.5, 3.25, 4] }],
+    "fog": { "enabled": true, "revealed": {}, "vision": true, "explored": {}, "lastSeen": [], "range": 60, "foundNpcs": [] }
+  }
+}

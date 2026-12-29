@@ -35,7 +35,7 @@ describe("moldura da cena", () => {
   it("liga, muda e desliga; tamanho e desenho conferidos", async () => {
     const gm = await freshGm();
     await withFrame(gm, 20, 12);
-    assert.deepEqual(game().battle.map.frame, { cols: 20, rows: 12, style: "bronze" });
+    assert.deepEqual(game().battle.storeys[0].map.frame, { cols: 20, rows: 12, style: "bronze" });
     assert.equal((await act(gm, "battle:grid", { frame: { cols: 3, rows: 12, style: "wood" } })).ok, false, "menor que 4");
     assert.equal((await act(gm, "battle:grid", { frame: { cols: 20, rows: 201, style: "wood" } })).ok, false, "maior que 200");
     // desenho que não existe (vindo de fora, sem tipo)
@@ -43,9 +43,9 @@ describe("moldura da cena", () => {
     assert.equal((await act(gm, "battle:grid", { frame: { cols: 20.5, rows: 12, style: "wood" } })).ok, false, "inteiro");
     // trocar o grid mantém a moldura nas mesmas casas
     ok(await act(gm, "battle:grid", { cellPx: 80 }));
-    assert.deepEqual(game().battle.map.frame, { cols: 20, rows: 12, style: "bronze" });
+    assert.deepEqual(game().battle.storeys[0].map.frame, { cols: 20, rows: 12, style: "bronze" });
     ok(await act(gm, "battle:grid", { frame: null }));
-    assert.equal(game().battle.map.frame, undefined);
+    assert.equal(game().battle.storeys[0].map.frame, undefined);
   });
 
   it("tokens: mover para fora é recusado; o token grande tem que caber inteiro; juntar o grupo fora também", async () => {
@@ -96,7 +96,7 @@ describe("moldura da cena", () => {
     );
     outside(await act(gm, "current:add", { points: [2, 2, 12, 2] }));
     outside(await act(gm, "effect:add", { name: "", preset: "fire", area: { kind: "sphere", origin: { col: 11, row: 2 }, angle: 0, feet: 10 } }));
-    const { cellPx, offsetX, offsetY } = game().battle.map;
+    const { cellPx, offsetX, offsetY } = game().battle.storeys[0].map;
     const px = (col: number) => offsetX + col * cellPx;
     const py = (row: number) => offsetY + row * cellPx;
     outside(await act(gm, "draw:add", { kind: "arrow", points: [px(2), py(2), px(12), py(2)], color: "#ffffff", width: 3 }));
@@ -132,8 +132,8 @@ describe("moldura da cena", () => {
     ok(await act(gm, "prop:add", { kind: "tree", col: 15, row: 2 }));
     ok(await act(gm, "maptorch:add", { col: 15, row: 3, style: "stick" }));
     await withFrame(gm);
-    assert.equal(game().battle.props.length, 1);
-    assert.equal(game().battle.torches.length, 1);
+    assert.equal(game().battle.storeys[0].props.length, 1);
+    assert.equal(game().battle.storeys[0].torches.length, 1);
     ok(await act(gm, "battle:grid", { frame: null }));
     ok(await act(gm, "prop:add", { kind: "tree", col: 15, row: 5 }));
   });
@@ -146,10 +146,10 @@ describe("moldura da cena", () => {
     const file = JSON.parse(JSON.stringify(exportSession(ctx.server.store)));
     await act(gm, "battle:grid", { frame: null });
     importSession(ctx.server.store, master, file);
-    assert.deepEqual(game().battle.map.frame, { cols: 30, rows: 20, style: "bronze" });
-    delete file.game.battle.map.frame;
+    assert.deepEqual(game().battle.storeys[0].map.frame, { cols: 30, rows: 20, style: "bronze" });
+    delete file.game.battle.storeys[0].map.frame;
     importSession(ctx.server.store, master, file);
-    assert.equal(game().battle.map.frame, undefined);
+    assert.equal(game().battle.storeys[0].map.frame, undefined);
   });
 
   it("pincéis param na borda: terreno, relevo, piso e efeitos pintados só dentro", async () => {
@@ -157,19 +157,19 @@ describe("moldura da cena", () => {
     await withFrame(gm);
     // traço de raio 3 com o centro na borda da direita (x = 10)
     ok(await act(gm, "terrain:paint", { terrain: "grass", radius: 3, strength: 1, points: [10, 4] }));
-    const terrain = game().battle.terrain ?? {};
+    const terrain = game().battle.storeys[0].terrain ?? {};
     assert.ok((terrainAt(terrain, 9, 4).grass ?? 0) > 0, "dentro: pintado");
     assert.equal(terrainAt(terrain, 11, 4).grass, undefined, "fora: vazio");
     ok(await act(gm, "relief:paint", { level: 2, soft: true, radius: 3, points: [10, 4] }));
-    const relief = game().battle.relief ?? {};
+    const relief = game().battle.storeys[0].relief ?? {};
     assert.equal(reliefAt(relief, 9 * TERRAIN_FINE, 4 * TERRAIN_FINE).level, 2, "relevo dentro");
     assert.equal(reliefAt(relief, 11 * TERRAIN_FINE, 4 * TERRAIN_FINE).level, 0, "relevo fora");
     ok(await act(gm, "floor:paint", { material: "plank", vertical: false, shape: { kind: "brush", radius: 3, points: [10, 4] } }));
-    const floors = game().battle.floors ?? {};
+    const floors = game().battle.storeys[0].floors ?? {};
     assert.notEqual(floorAt(floors, 9 * TERRAIN_FINE, 4 * TERRAIN_FINE).material, null, "piso dentro");
     assert.equal(floorAt(floors, 11 * TERRAIN_FINE, 4 * TERRAIN_FINE).material, null, "piso fora");
     ok(await act(gm, "effect:paint", { cells: [9, 4, 10, 4, 11, 4], preset: "fire" }));
-    const painted = game().battle.effects.find((effect) => effect.cells);
+    const painted = game().battle.storeys[0].effects.find((effect) => effect.cells);
     assert.deepEqual(painted?.cells, [9, 4], "só a casa de dentro");
     // tudo fora: nada pintado, sem erro
     ok(await act(gm, "effect:paint", { cells: [20, 20], preset: "ice" }));

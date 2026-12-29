@@ -6,6 +6,7 @@ import { confirmAction } from "../confirm";
 import { localizeError, t as tr, useLang, useT } from "../i18n";
 import { toast } from "../notify";
 import { desktop, isUnsaved, markSaved } from "../sessionFile";
+import { openSceneInfo } from "../sessionFileInfo";
 import { socket } from "../socket";
 import { useApp } from "../store";
 import { saveAndTell } from "../commands";
@@ -17,14 +18,15 @@ import { useShallow } from "zustand/react/shallow";
 function summary(f: Partial<SessionFile>): string {
   const g = f.game;
   const n = (list: unknown) => (Array.isArray(list) ? list.length : 0);
+  const openScene = openSceneInfo(g?.battle);
   const saved = f.savedAt ? new Date(f.savedAt).toLocaleString(useLang.getState().lang) : tr("session.unknownDate");
   const parts = [
     tr("session.characters", { n: n(g?.allies) }),
     tr("session.mobs", { n: n(g?.battle?.mobs) }),
     tr("session.npcs", { n: n(g?.battle?.npcs) }),
     tr("session.templates", { n: n(g?.templates) }),
-    tr("session.effects", { n: n(g?.battle?.effects) }),
-    g?.battle?.map?.image ? tr("session.withImage") : tr("session.noImage"),
+    tr("session.effects", { n: openScene.effects }),
+    openScene.hasImage ? tr("session.withImage") : tr("session.noImage"),
   ];
   return tr("session.savedAt", { when: saved, parts: parts.join(", ") });
 }

@@ -1,5 +1,5 @@
 // O que some da cena em *Limpar campo* e ao apagar uma cena (B-84): os dois avisos leem daqui.
-import type { StoredScene } from "@rpg/shared";
+import type { StoredScene, StoreyContent } from "@rpg/shared";
 
 /** As linhas do aviso, na ordem em que aparecem. */
 export const SCENE_LOSSES = [
@@ -14,7 +14,7 @@ export const SCENE_LOSSES = [
 ] as const;
 
 /** Em que linha entra cada campo da cena. Campo novo na cena sem linha aqui não compila: o aviso não fica para trás. */
-export const LOSS_OF: Record<keyof StoredScene, (typeof SCENE_LOSSES)[number]> = {
+export const LOSS_OF: Record<keyof StoreyContent | Exclude<keyof StoredScene, "storeys">, (typeof SCENE_LOSSES)[number]> = {
   map: "loss.image",
   mobs: "loss.creatures",
   npcs: "loss.creatures",
@@ -36,5 +36,6 @@ export const LOSS_OF: Record<keyof StoredScene, (typeof SCENE_LOSSES)[number]> =
   zones: "loss.marks",
   weather: "loss.sky",
   fog: "loss.sky",
+  indoor: "loss.sky",
   allyPos: "loss.positions",
 };

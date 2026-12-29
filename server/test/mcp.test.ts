@@ -159,7 +159,7 @@ describe("MCP: criar e ver cena", () => {
     assert.deepEqual(store.game.battle, table);
     const [scene] = aiScenes();
     assert.equal(scene.name, "Mata");
-    assert.ok(scene.stored && scene.stored.props.length > 0);
+    assert.ok(scene.stored && scene.stored.storeys[0].props.length > 0);
     assert.notEqual(store.game.sceneId, scene.id);
     assert.match(textOf(result), new RegExp(`semente 7[^]*${scene.id}[^]*fechada[^]*30 × 20 casas[^]*Objetos: `));
     const { width, height } = readPng(imageOf(result));
@@ -172,7 +172,7 @@ describe("MCP: criar e ver cena", () => {
     await call("create_scene", { name: "A", generator: { ...forest, levels: { trees: "low" } } });
     await call("create_scene", { name: "B", generator: { ...forest, levels: { trees: "low" } } });
     await call("create_scene", { name: "C", generator: { ...forest, levels: { trees: "high" } } });
-    const [first, second, third] = aiScenes().map((scene) => scene.stored?.props.map(({ id: _id, ...prop }) => prop) ?? []);
+    const [first, second, third] = aiScenes().map((scene) => scene.stored?.storeys[0].props.map(({ id: _id, ...prop }) => prop) ?? []);
     assert.deepEqual(first, second);
     assert.ok(third.length > first.length, "muitas árvores tem mais que poucas");
     const refused = await call("create_scene", { name: "D", generator: { ...forest, levels: { moat: "high" } } });
@@ -187,7 +187,7 @@ describe("MCP: criar e ver cena", () => {
     assert.match(textOf(result), /Terreno: sand 100% \[\(0, 0\) a \(100, 30\)\]/);
     const { width, height, pixel } = readPng(imageOf(result));
     assert.deepEqual([pixel(width - 2, 40), pixel(40, height - 2)], [pixel(100, 60), pixel(100, 60)], "a areia chega nas bordas");
-    assert.equal(store.game.battle.terrain, undefined, "a mesa não foi pintada");
+    assert.equal(store.game.battle.storeys[0].terrain, undefined, "a mesa não foi pintada");
   });
 
   it("em branco grande demais para o terreno: recusa inteira, sem cena pela metade", async () => {
@@ -200,8 +200,8 @@ describe("MCP: criar e ver cena", () => {
   it("em branco com a mesa em grid hexagonal: a cena nova é quadrada", async () => {
     gmAct("battle:grid", { grid: "hexRows" });
     await call("create_scene", { name: "Quadrada", blank: { cols: 10, rows: 10 } });
-    assert.equal(aiScenes()[0].stored?.map.grid, undefined);
-    assert.equal(store.game.battle.map.grid, "hexRows");
+    assert.equal(aiScenes()[0].stored?.storeys[0].map.grid, undefined);
+    assert.equal(store.game.battle.storeys[0].map.grid, "hexRows");
   });
 
   it("cópia leva só o mapa: nada de criatura, baú, anotação ou névoa; a original fica igual", async () => {
@@ -214,12 +214,12 @@ describe("MCP: criar e ver cena", () => {
     assert.ok(!result.isError, textOf(result));
     const copy = aiScenes()[0].stored;
     assert.ok(copy);
-    assert.deepEqual([copy.walls.length, copy.props.length], [1, 1]);
-    assert.deepEqual([copy.npcs, copy.mobs, copy.chests, copy.drawings, copy.effects], [[], [], [], [], []]);
+    assert.deepEqual([copy.storeys[0].walls.length, copy.storeys[0].props.length], [1, 1]);
+    assert.deepEqual([copy.npcs, copy.mobs, copy.storeys[0].chests, copy.storeys[0].drawings, copy.storeys[0].effects], [[], [], [], [], []]);
     assert.deepEqual(store.game.battle, table);
     assert.doesNotMatch(textOf(result), /Espião|segredo/);
-    copy.props[0].col = 9;
-    assert.equal(store.game.battle.props[0].col, 6, "a cópia não divide objetos com a original");
+    copy.storeys[0].props[0].col = 9;
+    assert.equal(store.game.battle.storeys[0].props[0].col, 6, "a cópia não divide objetos com a original");
   });
 
   it("um começo só, e cena que não existe: erro que a IA entende", async () => {

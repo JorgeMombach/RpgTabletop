@@ -34,7 +34,7 @@ import { requireTurnFor } from "./rules";
 import { attacksOf } from "./sheet";
 import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
-import { everyStorey, storeyOf } from "../storey";
+import { everyStorey, putAt, storeyOf } from "../storey";
 
 /** Janela do "Desfazer" depois de remover um mob. */
 export const UNDO_WINDOW_MS = 60_000;
@@ -91,7 +91,7 @@ export function moveOutIfGrown(store: Store, target: Combatant, oldSize: Size | 
   );
   const taken = new Set(others.map((p) => `${p.col},${p.row}`));
   const covered = geometryOf(grid).footprint(target.pos, target.size);
-  if (covered.some((cell) => taken.has(`${cell.col},${cell.row}`))) target.pos = freeSpotNear(target.pos, others, target.size, grid);
+  if (covered.some((cell) => taken.has(`${cell.col},${cell.row}`))) putAt(store, target, freeSpotNear(target.pos, others, target.size, grid));
 }
 
 function applySize(target: { size?: Size }, size: Size | undefined) {
@@ -679,7 +679,7 @@ export const combatantHandlers: HandlerMap = {
       if (payload.concentration === true) s.summonConcentration = true;
       if (rounds !== null) s.summonRounds = rounds;
       // Aparece do lado de quem conjurou (ou fora do mapa, para escolher onde).
-      if (summoner.pos && payload.near !== false) s.pos = freeSpotNear(summoner.pos, occupied(), s.size, grid);
+      if (summoner.pos && payload.near !== false) putAt(store, s, freeSpotNear(summoner.pos, occupied(), s.size, grid));
       list.push(s);
       summons.push(s);
     }

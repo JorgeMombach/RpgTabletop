@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { ActionName, ActionPayloads, GameState, StoredScene } from "@rpg/shared";
+import type { ActionName, ActionPayloads, Storey, StoredScene, WeatherState } from "@rpg/shared";
 import { applyAction } from "../actions/apply";
 import { storeActive } from "../actions/scenes";
 import { Store, type ServerPlayer } from "../store";
+import { storeyOf, weatherAt } from "../storey";
 import { refuse } from "./refuse";
 
 /**
@@ -10,8 +11,9 @@ import { refuse } from "./refuse";
  * temporária, que tem só a cópia de uma cena: a mesma validação e os mesmos limites, sem encostar na mesa.
  */
 export interface SceneDraft {
-  /** Como a cena está agora no rascunho; só para ler: quem muda é `act`. */
-  readonly battle: Readonly<GameState["battle"]>;
+  /** Como o andar de entrada e o clima estão agora no rascunho; só para ler: quem muda é `act`. */
+  readonly storey: Readonly<Storey>;
+  readonly weather: Readonly<WeatherState>;
   /** Uma ação do app. Devolve os ids do que criou; recusada, lança a mensagem do app e não muda nada. */
   act<Name extends ActionName>(name: Name, payload: ActionPayloads[Name]): string[];
 }
@@ -28,7 +30,12 @@ export function editDraft(content: StoredScene, edit: (draft: SceneDraft) => voi
   const { allyPos, ...scene } = structuredClone(content);
   Object.assign(store.game.battle, scene);
   edit({
-    battle: store.game.battle,
+    get storey() {
+      return storeyOf(store);
+    },
+    get weather() {
+      return weatherAt(store.game.battle.weather, storeyOf(store));
+    },
     act(name, payload) {
       const result = applyAction(store, player, name, payload);
       return result.ok ? (result.ids ?? []) : refuse(result.error);

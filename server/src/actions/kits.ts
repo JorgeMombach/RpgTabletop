@@ -35,7 +35,7 @@ import { gridPosOf } from "./map";
 import { requireOffWall } from "./props";
 import { copyName, freshPieces } from "./sceneFiles";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { putAt, storeyOf } from "../storey";
 
 /**
  * Conjuntos prontos (B-89, docs/design/biblioteca-de-cenas.md): um pedaço da cena guardado na sessão, para pôr em outro
@@ -162,7 +162,7 @@ function placeKit(store: Store, kit: SceneKit, spot: GridPos, gmId: string): str
   );
 
   // Conferido: daqui em diante nada recusa.
-  for (const [creature, pos] of spots) creature.pos = pos;
+  for (const [creature, pos] of spots) putAt(store, creature, pos);
   renumber(store, creatures);
   battle.mobs.push(...pieces.mobs);
   battle.npcs.push(...pieces.npcs);

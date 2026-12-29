@@ -6,7 +6,7 @@ import { act, join, useServer } from "./helpers";
 // Cenário, passo 1 (docs/design/cenario.md): cada parede com o próprio desenho; cerca, grade, arame, sebe e
 // muro baixo deixam ver.
 const { ctx, client } = useServer();
-const walls = () => ctx.server.store.game.battle.walls;
+const walls = () => ctx.server.store.game.battle.storeys[0].walls;
 
 function idsOf(res: ActionResult): string[] {
   assert.ok(res.ok, res.ok ? "" : res.error);
@@ -119,7 +119,7 @@ describe("desenho por parede", () => {
     await act(g, "fog:set", { enabled: true });
     // Sem nada que bloqueie, o "cômodo" não fecha: a área passa do limite e não revela nada.
     await act(g, "fog:room", { cell: { col: 1, row: 1 }, reveal: true });
-    assert.equal(isRevealed(ctx.server.store.game.battle.fog, 1, 1), false);
+    assert.equal(isRevealed(ctx.server.store.game.battle.storeys[0].fog, 1, 1), false);
   });
 
   it("vai no arquivo de sessão", async () => {

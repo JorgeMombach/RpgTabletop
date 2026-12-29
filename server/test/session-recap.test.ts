@@ -316,7 +316,7 @@ describe("resumo da sessão: limites e arquivo", () => {
       hidden: false,
       loot: [{ kind: "item", name: "Poção de cura", qty: 1 }],
     });
-    const lootId = ctx.server.store.game.battle.chests[0].loot[0].id;
+    const lootId = ctx.server.store.game.battle.storeys[0].chests[0].loot[0].id;
     await ok(g, "loot:give", { chestId, lootId, to: lia, qty: 1 });
     assert.match(draft().text, /^Tesouro\nLia: Poção de cura/);
   });

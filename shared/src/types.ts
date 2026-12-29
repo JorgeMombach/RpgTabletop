@@ -235,6 +235,8 @@ export interface Combatant {
   avatar?: string;
   color: string;
   pos: GridPos | null;
+  /** O andar em que está (B-88). Só quem está no mapa tem; o servidor não manda ao client. */
+  storeyId?: string;
   initiative: number | null;
   initRoll: number | null;
   spellSlots?: Record<SpellLevel, SpellSlot>;
@@ -1067,11 +1069,9 @@ export interface WaterCurrent {
   points: number[];
 }
 
-/** O que muda de uma cena (mapa) para outra: imagem e grid, mobs, NPCs, efeitos, desenhos, paredes e clima. */
-export interface SceneContent {
+/** O que é de cada andar da cena (B-88, docs/design/andares.md): o mapa, as peças e a névoa. */
+export interface StoreyContent {
   map: MapConfig & { image: string | null; imageVersion: number };
-  mobs: Combatant[];
-  npcs: Combatant[];
   effects: MapEffect[];
   drawings: Drawing[];
   walls: Wall[];
@@ -1092,26 +1092,47 @@ export interface SceneContent {
   stairs: Stair[];
   /** Linhas de correnteza da água (água animada). */
   currents: WaterCurrent[];
-  weather: WeatherState;
-  /** Névoa de guerra da cena (G). */
+  /** Névoa de guerra do andar (G). */
   fog: FogState;
-  /** Terreno pintado da cena (criação de mapa). Ausente = sem terreno. */
+  /** Terreno pintado do andar (criação de mapa). Ausente = sem terreno. */
   terrain?: TerrainChunks;
-  /** Relevo da cena (docs/design/relevo.md). Ausente = chão plano. */
+  /** Relevo do andar (docs/design/relevo.md). Ausente = chão plano. */
   relief?: ReliefChunks;
-  /** Piso da cena (docs/design/pisos.md). Ausente = sem piso. */
+  /** Piso do andar (docs/design/pisos.md). Ausente = sem piso. */
   floors?: FloorChunks;
+  /** Lugar fechado (B-32): a hora anda, mas a luz é a da noite sem lua. Ausente = aberto. */
+  indoor?: true;
 }
 
-/**
- * O que é de cada andar da cena (B-88, docs/design/andares.md): o mapa, as peças e a névoa. Criaturas, clima, iniciativa
- * e rolagens são da cena. Por enquanto toda cena tem um andar só.
- */
-export type StoreyContent = Omit<SceneContent, "mobs" | "npcs" | "weather">;
+export interface Storey extends StoreyContent {
+  id: string;
+  name: string;
+}
+
+/** Nome do andar com que toda cena começa. */
+export const FIRST_STOREY_NAME = "Térreo";
+
+/** O clima da cena: vale para todos os andares. O *lugar fechado* e a luz que sai dele são de cada andar. */
+export type SceneWeather = Omit<WeatherState, "indoor" | "light">;
+
+/** O que muda de uma cena para outra: os andares, as criaturas (cada uma sabe em que andar está) e o clima. */
+export interface SceneContent {
+  /** Sempre há pelo menos um; o primeiro é o de entrada. */
+  storeys: Storey[];
+  mobs: Combatant[];
+  /** NPCs neutros: saem ao limpar o campo, como os mobs. */
+  npcs: Combatant[];
+  weather: SceneWeather;
+}
+
+/** Uma casa e o andar dela. */
+export interface StoreyPos extends GridPos {
+  storeyId: string;
+}
 
 /** Cena guardada (não ativa): o conteúdo dela e onde cada aliado estava nela. */
 export interface StoredScene extends SceneContent {
-  allyPos: Record<string, GridPos>;
+  allyPos: Record<string, StoreyPos>;
 }
 
 /**
@@ -1172,41 +1193,8 @@ export const RULE_KEYS = [
 export interface GameState {
   templates: MobTemplate[];
   allies: Combatant[];
-  battle: {
-    map: MapConfig & { image: string | null; imageVersion: number };
-    mobs: Combatant[];
-    /** NPCs neutros: saem ao limpar o campo, como os mobs. */
-    npcs: Combatant[];
-    combat: CombatState;
-    rolls: RollsState;
-    effects: MapEffect[];
-    drawings: Drawing[];
-    walls: Wall[];
-    torches: MapTorch[];
-    /** Marcadores do mestre (B-91). O jogador só recebe os liberados e já descobertos, sem a nota. */
-    markers: SceneMarker[];
-    /** Zonas com gatilho (B-93, docs/design/zonas-com-gatilho.md): só o mestre recebe. */
-    zones: TriggerZone[];
-    chests: MapChest[];
-    props: MapProp[];
-    /** Pontes (docs/design/pontes.md). */
-    bridges: Bridge[];
-    /** Navios (docs/design/navio.md). */
-    ships: Ship[];
-    /** Casas só de telhado (docs/design/gerador.md). */
-    houses: House[];
-    /** Escadas (docs/design/escadas.md). */
-    stairs: Stair[];
-    currents: WaterCurrent[];
-    weather: WeatherState;
-    fog: FogState;
-    /** Terreno pintado da cena (criação de mapa). Ausente = sem terreno. Vai por evento próprio, fora do estado. */
-    terrain?: TerrainChunks;
-    /** Relevo da cena. Ausente = chão plano. Vai por evento próprio, fora do estado. */
-    relief?: ReliefChunks;
-    /** Piso da cena. Ausente = sem piso. Vai por evento próprio, fora do estado. */
-    floors?: FloorChunks;
-  };
+  /** A cena aberta. Iniciativa e rolagens são uma só para todos os andares. */
+  battle: SceneContent & { combat: CombatState; rolls: RollsState };
   log: LogEntry[];
   /** Cenas da sessão, na ordem do painel; a ativa é `sceneId` (o conteúdo dela está em `battle`). */
   scenes: Scene[];

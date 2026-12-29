@@ -30,7 +30,7 @@ describe("paredes e portas", () => {
     const { g, ana } = await setup();
     const [parede] = idsOf(await act(g, "wall:add", { from: { col: 0, row: 0 }, to: { col: 5, row: 0 } }));
     const [porta] = idsOf(await act(g, "wall:add", { from: { col: 5, row: 0 }, to: { col: 5, row: 1 }, door: true }));
-    assert.deepEqual(game().battle.walls.find((w) => w.id === porta)?.door, { open: false });
+    assert.deepEqual(game().battle.storeys[0].walls.find((w) => w.id === porta)?.door, { open: false });
     assert.equal((await act(ana, "wall:add", { from: { col: 0, row: 0 }, to: { col: 1, row: 0 } })).ok, false);
     assert.match(errorOf(await act(g, "wall:add", { from: { col: 2, row: 2 }, to: { col: 2, row: 2 } })), /curta demais/);
     assert.match(errorOf(await act(g, "wall:add", { from: { col: 2, row: 2 }, to: { col: 2.05, row: 2 } })), /curta demais/);
@@ -38,16 +38,16 @@ describe("paredes e portas", () => {
     assert.match(errorOf(await act(g, "wall:add", { from: { col: Number.NaN, row: 0 }, to: { col: 1, row: 3 } })), /Ponta da parede inválida/);
     assert.equal((await act(ana, "wall:remove", { id: parede })).ok, false);
     assert.ok((await act(g, "wall:remove", { id: parede })).ok);
-    assert.equal(game().battle.walls.length, 1);
+    assert.equal(game().battle.storeys[0].walls.length, 1);
     assert.ok((await act(g, "wall:clear", {})).ok);
-    assert.equal(game().battle.walls.length, 0);
+    assert.equal(game().battle.storeys[0].walls.length, 0);
   });
 
   it("traço livre: pontas fracionadas valem, em centésimos de casa, e bloqueiam a passagem e a visão", async () => {
     const { g } = await setup();
     const [livre] = idsOf(await act(g, "wall:add", { from: { col: 0.333333, row: 2.25 }, to: { col: 3.7, row: 0.1 } }));
     assert.deepEqual(
-      game().battle.walls.find((w) => w.id === livre),
+      game().battle.storeys[0].walls.find((w) => w.id === livre),
       { id: livre, from: { col: 0.33, row: 2.25 }, to: { col: 3.7, row: 0.1 } },
     );
     // Sala fechada por paredes livres, com a parede da direita no meio da casa 5 (x = 5,5): o cômodo
@@ -73,7 +73,7 @@ describe("paredes e portas", () => {
       assert.ok((await act(g, "wall:add", { from, to })).ok);
     await act(g, "fog:set", { enabled: true });
     assert.ok((await act(g, "fog:room", { cell: { col: 1, row: 11 }, reveal: true })).ok);
-    const fog = game().battle.fog;
+    const fog = game().battle.storeys[0].fog;
     assert.ok(isRevealed(fog, 4, 11) && isRevealed(fog, 0, 12));
     assert.ok(!isRevealed(fog, 5, 11), "a casa cortada pela parede fica de fora");
     // Exporta e importa: a ponta fracionada volta igual.
@@ -81,15 +81,15 @@ describe("paredes e portas", () => {
     assert.ok(exported.ok);
     await act(g, "battle:clear", { keepTemplates: true });
     assert.ok((await g.timeout(2000).emitWithAck("session:import", exported.file)).ok);
-    assert.deepEqual(game().battle.walls.find((w) => w.id === livre)?.from, { col: 0.33, row: 2.25 });
+    assert.deepEqual(game().battle.storeys[0].walls.find((w) => w.id === livre)?.from, { col: 0.33, row: 2.25 });
   });
 
   it("espessura da parede: de 0,1 a 1 casa, em centésimos; a padrão fica sem campo", async () => {
     const { g } = await setup();
     const [grossa] = idsOf(await act(g, "wall:add", { from: { col: 0, row: 0 }, to: { col: 4, row: 0 }, thickness: 0.6666 }));
-    assert.equal(game().battle.walls.find((w) => w.id === grossa)?.thickness, 0.67);
+    assert.equal(game().battle.storeys[0].walls.find((w) => w.id === grossa)?.thickness, 0.67);
     const [padrao] = idsOf(await act(g, "wall:add", { from: { col: 0, row: 1 }, to: { col: 4, row: 1 }, thickness: 0.18 }));
-    assert.equal(game().battle.walls.find((w) => w.id === padrao)?.thickness, undefined);
+    assert.equal(game().battle.storeys[0].walls.find((w) => w.id === padrao)?.thickness, undefined);
     assert.match(errorOf(await act(g, "wall:add", { from: { col: 0, row: 2 }, to: { col: 4, row: 2 }, thickness: 1.5 })), /Espessura da parede/);
     assert.match(errorOf(await act(g, "wall:add", { from: { col: 0, row: 2 }, to: { col: 4, row: 2 }, thickness: 0.05 })), /Espessura da parede/);
   });
@@ -98,34 +98,34 @@ describe("paredes e portas", () => {
     const { g, ana } = await setup();
     assert.equal((await act(ana, "battle:grid", { wallStyle: "wood" })).ok, false);
     assert.match(errorOf(await act(g, "battle:grid", { wallStyle: "lava" as never })), /Estilo de parede inválido/);
-    assert.equal(game().battle.map.tableStyle, "leather", "jogo novo começa no couro");
+    assert.equal(game().battle.storeys[0].map.tableStyle, "leather", "jogo novo começa no couro");
     assert.ok((await act(g, "battle:grid", { tableStyle: "wood" })).ok);
-    assert.equal(game().battle.map.tableStyle, undefined, "madeira fica sem campo");
+    assert.equal(game().battle.storeys[0].map.tableStyle, undefined, "madeira fica sem campo");
     assert.ok((await act(g, "battle:grid", { wallStyle: "rock", tableStyle: "leather" })).ok);
     assert.match(errorOf(await act(g, "battle:grid", { tableStyle: "marble" as never })), /Estilo de mesa inválido/);
-    assert.equal(game().battle.map.tableStyle, "leather");
-    assert.equal(game().battle.map.wallStyle, "rock");
+    assert.equal(game().battle.storeys[0].map.tableStyle, "leather");
+    assert.equal(game().battle.storeys[0].map.wallStyle, "rock");
     // Cor do grid: só #rrggbb; preto é o padrão (sem campo).
     assert.equal((await act(ana, "battle:grid", { gridColor: "#ffffff" })).ok, false);
     assert.match(errorOf(await act(g, "battle:grid", { gridColor: "branco" })), /Cor do grid inválida/);
     assert.ok((await act(g, "battle:grid", { gridColor: "#FFFFFF" })).ok);
-    assert.equal(game().battle.map.gridColor, "#ffffff");
+    assert.equal(game().battle.storeys[0].map.gridColor, "#ffffff");
     const exported = await g.timeout(2000).emitWithAck("session:export");
     assert.ok((await act(g, "battle:grid", { wallStyle: "stone" })).ok);
-    assert.equal(game().battle.map.wallStyle, undefined, "pedra lavrada é o padrão (sem campo)");
+    assert.equal(game().battle.storeys[0].map.wallStyle, undefined, "pedra lavrada é o padrão (sem campo)");
     assert.ok((await g.timeout(2000).emitWithAck("session:import", exported.file)).ok);
-    assert.equal(game().battle.map.wallStyle, "rock");
-    assert.equal(game().battle.map.tableStyle, "leather");
-    assert.equal(game().battle.map.gridColor, "#ffffff");
+    assert.equal(game().battle.storeys[0].map.wallStyle, "rock");
+    assert.equal(game().battle.storeys[0].map.tableStyle, "leather");
+    assert.equal(game().battle.storeys[0].map.gridColor, "#ffffff");
     assert.ok((await act(g, "battle:grid", { gridColor: "#000000" })).ok);
-    assert.equal(game().battle.map.gridColor, undefined, "preto é o padrão (sem campo)");
+    assert.equal(game().battle.storeys[0].map.gridColor, undefined, "preto é o padrão (sem campo)");
   });
 
   it("jogador abre e fecha a porta, menos a trancada; só o mestre tranca", async () => {
     const { g, ana } = await setup();
     const [porta] = idsOf(await act(g, "wall:add", { from: { col: 0, row: 0 }, to: { col: 1, row: 0 }, door: true }));
     const [parede] = idsOf(await act(g, "wall:add", { from: { col: 1, row: 0 }, to: { col: 3, row: 0 } }));
-    const door = () => game().battle.walls.find((w) => w.id === porta)!.door!;
+    const door = () => game().battle.storeys[0].walls.find((w) => w.id === porta)!.door!;
     assert.ok((await act(ana, "door:set", { id: porta, open: true })).ok);
     assert.equal(door().open, true);
     assert.match(errorOf(await act(ana, "door:set", { id: porta, locked: true })), /Só o mestre/);
@@ -155,7 +155,7 @@ describe("paredes e portas", () => {
     const { g } = await setup();
     await act(g, "wall:add", { from: { col: 0, row: 0 }, to: { col: 1, row: 0 } });
     await act(g, "battle:clear", { keepTemplates: true });
-    assert.equal(game().battle.walls.length, 0);
+    assert.equal(game().battle.storeys[0].walls.length, 0);
   });
 
   it("borracha nas paredes: corta por onde passa (mantém a espessura), porta tocada some inteira; só o mestre", async () => {
@@ -167,7 +167,7 @@ describe("paredes e portas", () => {
 
     // Passa no meio da parede: sobram 0–4,5 e 5,5–10.
     const ids = idsOf(await act(g, "wall:erase", { points: [5, -1, 5, 1], radius: 0.5 }));
-    const walls = game().battle.walls.filter((w) => !w.door);
+    const walls = game().battle.storeys[0].walls.filter((w) => !w.door);
     assert.equal(ids.length, 2);
     assert.equal(walls.length, 2);
     const spans = walls.map((w) => [w.from.col, w.to.col]).sort((a, b) => a[0] - b[0]);
@@ -176,24 +176,24 @@ describe("paredes e portas", () => {
     assert.ok(walls.every((w) => w.thickness === 0.5));
 
     // Longe de tudo: nada muda (nem os ids).
-    const before = game().battle.walls.map((w) => w.id);
+    const before = game().battle.storeys[0].walls.map((w) => w.id);
     idsOf(await act(g, "wall:erase", { points: [50, 50], radius: 0.5 }));
     assert.deepEqual(
-      game().battle.walls.map((w) => w.id),
+      game().battle.storeys[0].walls.map((w) => w.id),
       before,
     );
 
     // Encostou na porta: some inteira.
     idsOf(await act(g, "wall:erase", { points: [0.5, 4.2], radius: 0.3 }));
-    assert.ok(!game().battle.walls.some((w) => w.door));
+    assert.ok(!game().battle.storeys[0].walls.some((w) => w.door));
   });
 });
 
 describe("porta e janela por cima de parede (docs/design/paredes.md)", () => {
-  const at = (id: string) => game().battle.walls.find((w) => w.id === id);
+  const at = (id: string) => game().battle.storeys[0].walls.find((w) => w.id === id);
   const spans = () =>
     game()
-      .battle.walls.filter((w) => !w.door && !w.window)
+      .battle.storeys[0].walls.filter((w) => !w.door && !w.window)
       .map((w) => [w.from.col, w.to.col].sort((a, b) => a - b).join("-"))
       .sort();
 
@@ -228,7 +228,7 @@ describe("porta e janela por cima de parede (docs/design/paredes.md)", () => {
     const [, ...nada] = idsOf(await act(g, "wall:add", { from: { col: 1, row: 4 }, to: { col: 3, row: 4 }, window: true }));
     assert.equal(nada.length, 0);
     assert.ok(at(porta));
-    assert.equal(game().battle.walls.length, 2);
+    assert.equal(game().battle.storeys[0].walls.length, 2);
   });
 
   it("persiana: só o mestre abre e fecha; porta e janela juntas são recusadas", async () => {

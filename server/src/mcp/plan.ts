@@ -12,9 +12,9 @@ import {
   type FloorMaterial,
   type MapProp,
   type PropCategory,
-  type StoredScene,
   type TerrainId,
 } from "@rpg/shared";
+import type { StoreyScene } from "../storey";
 import { fallsIn, sampleGround, type CellArea, type GroundSample } from "./ground";
 import { encodePng } from "./png";
 
@@ -241,7 +241,7 @@ function groundColor(ground: GroundSample, point: number): Rgb {
 }
 
 /** Desenha a cena (ou só `area`) e devolve o PNG. */
-export function drawPlan(content: StoredScene, area: CellArea): { png: Buffer; width: number; height: number } {
+export function drawPlan(content: StoreyScene, area: CellArea): { png: Buffer; width: number; height: number } {
   // múltiplo da grade fina: cada ponto do chão vira um quadrado exato de pixels
   const wanted = Math.min(MAX_CELL_PIXELS, MAX_PIXELS / Math.max(area.cols, area.rows));
   const cell = Math.max(1, Math.floor(wanted / TERRAIN_FINE)) * TERRAIN_FINE;

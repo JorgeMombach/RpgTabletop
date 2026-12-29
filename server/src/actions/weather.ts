@@ -1,6 +1,7 @@
 import { DAY_MINUTES, LIGHT_PRESETS, LIGHTS, LIMITS, WEATHERS, lightBand, type LightId, type WeatherId, type WeatherState } from "@rpg/shared";
 import { fail, requireInt, requireNumber } from "../validate";
 import { defaultWeather } from "../weather";
+import { sceneWeather, setIndoor, storeyOf, weatherAt } from "../storey";
 import { requireGm } from "./combatants";
 import { followWeatherSound } from "./sound";
 import type { HandlerMap } from "./types";
@@ -42,8 +43,9 @@ export const weatherHandlers: HandlerMap = {
   // Clima e hora do dia do mapa (E26, B-31): só o mestre muda; todos veem igual.
   "weather:set": (store, player, payload) => {
     requireGm(player);
-    const w = store.game.battle.weather;
-    const next = { ...w };
+    const { battle } = store.game;
+    const storey = storeyOf(store);
+    const next = weatherAt(battle.weather, storey);
     if (payload?.kind !== undefined) next.kind = weatherKind(payload.kind);
     if (payload?.intensity !== undefined) {
       next.intensity = requireNumber(payload.intensity, "Intensidade", LIMITS.weatherIntensity.min, LIMITS.weatherIntensity.max);
@@ -54,16 +56,14 @@ export const weatherHandlers: HandlerMap = {
     if (payload?.moon !== undefined) next.moon = moonOf(payload.moon);
     if (payload?.indoor === true) next.indoor = true;
     else if (payload?.indoor !== undefined && !indoorOf(payload.indoor)) delete next.indoor;
-    next.light = lightBand(next.minutes, next.moon, next.indoor);
     // Clima novo: relâmpagos com semente nova (a mesma para todos); o som do clima acompanha (B-53).
-    if (next.kind !== w.kind) {
+    if (next.kind !== battle.weather.kind) {
       next.startedAt = Date.now();
-      followWeatherSound(store, w.kind, next.kind);
+      followWeatherSound(store, battle.weather.kind, next.kind);
     }
     // Relógio único (B-32): girar o relógio do céu move a hora do jogo (no mesmo dia).
     store.game.clock.minutes = next.minutes;
-    // `next` sem `indoor` (cena aberta de novo) não apagaria o de `w` no Object.assign.
-    if (!next.indoor) delete w.indoor;
-    Object.assign(w, next);
+    battle.weather = sceneWeather(next);
+    setIndoor(storey, next.indoor);
   },
 };

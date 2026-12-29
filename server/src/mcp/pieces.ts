@@ -29,7 +29,6 @@ import {
   type StairExit,
   type StairMaterial,
   type StairShape,
-  type StoredScene,
   type TerrainId,
 } from "@rpg/shared";
 import { ActionError } from "../validate";
@@ -130,7 +129,7 @@ function housesOverlap(first: House, second: House): boolean {
 
 /** A arandela gruda na parede mais perto, como no mouse; as outras ficam onde foi pedido. */
 function lightSpot(draft: SceneDraft, style: MapTorchStyle, col: number, row: number): { col: number; row: number; facing?: number } {
-  return (style === "sconce" && snapSconce({ x: col, y: row }, draft.battle.walls)) || { col, row };
+  return (style === "sconce" && snapSconce({ x: col, y: row }, draft.storey.walls)) || { col, row };
 }
 
 const BRIDGE_WIDTHS: readonly BridgeWidth[] = [1, 2, 3];
@@ -147,7 +146,7 @@ function lineShift(points: readonly { x: number; y: number }[], move: MoveInput)
 
 function movePiece(draft: SceneDraft, move: MoveInput): string {
   const { id, rotation, size } = move;
-  const { props, houses, torches, bridges, stairs, ships, chests, walls } = draft.battle;
+  const { props, houses, torches, bridges, stairs, ships, chests, walls } = draft.storey;
   /** O que não vale para esta peça é recusado, em vez de ignorado. */
   const only = (label: string, allowed: { rotation?: boolean }) => {
     if (size !== undefined) refuse(`${label} não muda de tamanho: tire e ponha outra`);
@@ -235,11 +234,11 @@ export function place(draft: SceneDraft, input: PlaceInput): string {
   for (const { model, cover, col, row, rotation = 0 } of input.houses ?? []) {
     attempt(`${model} em ${placeText(col, row)}`, () => {
       const at = snapHouse({ model, col, row, rotation }, false);
-      const others = [...draft.battle.houses];
+      const others = [...draft.storey.houses];
       const [id] = draft.act("house:add", { model, ...(cover && { cover }), ...at, rotation });
-      const house = draft.battle.houses.find((candidate) => candidate.id === id);
+      const house = draft.storey.houses.find((candidate) => candidate.id === id);
       if (house && others.some((other) => housesOverlap(house, other))) notes.push(`A casa ${id} está em cima de outra casa.`);
-      const under = house ? propsUnder(house, draft.battle.props).map((prop) => prop.id) : [];
+      const under = house ? propsUnder(house, draft.storey.props).map((prop) => prop.id) : [];
       if (input.clearProps && under.length > 0) {
         draft.act("prop:remove", { ids: under });
         notes.push(`${under.length} objeto(s) saíram de baixo da casa ${id}.`);
@@ -320,14 +319,13 @@ const roomOf = ({ kind, size }: { kind: PropKind; size: number }) => (PROP_DEFAU
 
 /** Espalha por sorteio com semente, desviando do que já está na cena. */
 export function scatter(draft: SceneDraft, input: ScatterInput): string {
-  const { battle } = draft;
+  const { storey } = draft;
   const { kinds, count, gap = 0.3, on, avoid = [], onFloor = false } = input;
   const seed = input.seed ?? Math.floor(Math.random() * SCATTER_SEEDS);
   const random = createRandom(seed);
-  const content: StoredScene = { ...battle, allyPos: {} };
-  const area = sceneArea(content);
-  const ground = sampleGround(content, area);
-  const field = input.area ? shapeField(input.area, battle.map.frame) : null;
+  const area = sceneArea(storey);
+  const ground = sampleGround(storey, area);
+  const field = input.area ? shapeField(input.area, storey.map.frame) : null;
   const box = field
     ? { left: field.left / TERRAIN_FINE, top: field.top / TERRAIN_FINE, cols: field.width / TERRAIN_FINE, rows: field.height / TERRAIN_FINE }
     : { left: area.col, top: area.row, cols: area.cols, rows: area.rows };
@@ -354,38 +352,38 @@ export function scatter(draft: SceneDraft, input: ScatterInput): string {
     return main === null || !isWaterTerrain(main);
   };
   const placed: (Pick<MapProp, "kind" | "col" | "row" | "size" | "rotation"> & { seed: number })[] = [];
-  const others: Pick<MapProp, "kind" | "col" | "row" | "size">[] = [...battle.props];
+  const others: Pick<MapProp, "kind" | "col" | "row" | "size">[] = [...storey.props];
   const fits = (candidate: Pick<MapProp, "kind" | "col" | "row" | "size">): boolean => {
     const { kind, col, row, size } = candidate;
     const foot = PROP_DEFAULTS[kind].foot * size;
     if (field && !insideShape(field, col, row)) return false;
-    if (battle.map.frame && (col < foot || row < foot || col > battle.map.frame.cols - foot || row > battle.map.frame.rows - foot)) return false;
+    if (storey.map.frame && (col < foot || row < foot || col > storey.map.frame.cols - foot || row > storey.map.frame.rows - foot)) return false;
     if (!groundFits(col, row)) return false;
     // o pé inteiro no chão certo: só o meio deixava árvore com metade dentro do rio
     if (![-foot, foot].every((offset) => groundFits(col + offset, row) && groundFits(col, row + offset))) return false;
     // portas também: nada fecha a passagem
     if (
-      battle.walls.some((wall) =>
+      storey.walls.some((wall) =>
         touchesWall({ x: col, y: row }, wall.door ? 1 : propClearance(kind, size) + 0.1, [{ id: wall.id, from: wall.from, to: wall.to }]),
       )
     )
       return false;
-    if (houseAt(battle.houses, { x: col, y: row }) || shipAt(battle.ships, { x: col, y: row })) return false;
-    if (battle.chests.some((chest) => Math.hypot(chest.col + 0.5 - col, chest.row + 0.5 - row) < 0.6 + foot)) return false;
+    if (houseAt(storey.houses, { x: col, y: row }) || shipAt(storey.ships, { x: col, y: row })) return false;
+    if (storey.chests.some((chest) => Math.hypot(chest.col + 0.5 - col, chest.row + 0.5 - row) < 0.6 + foot)) return false;
     const room = roomOf(candidate);
-    if (battle.houses.some((house) => houseCorners(house).some((corner, index, corners) => segmentDistance(col, row, corner, corners[(index + 1) % 4]) < room)))
+    if (storey.houses.some((house) => houseCorners(house).some((corner, index, corners) => segmentDistance(col, row, corner, corners[(index + 1) % 4]) < room)))
       return false;
-    if (battle.bridges.some((bridge) => segmentDistance(col, row, bridge.from, bridge.to) < bridge.width / 2 + foot)) return false;
+    if (storey.bridges.some((bridge) => segmentDistance(col, row, bridge.from, bridge.to) < bridge.width / 2 + foot)) return false;
     if (
-      battle.stairs.some((stair) =>
+      storey.stairs.some((stair) =>
         stair.points.some((point, index) => segmentDistance(col, row, point, stair.points[index + 1] ?? point) < stair.width / 2 + foot),
       )
     )
       return false;
-    if (battle.torches.some((torch) => Math.hypot(torch.col - col, torch.row - row) < 0.5 + foot)) return false;
+    if (storey.torches.some((torch) => Math.hypot(torch.col - col, torch.row - row) < 0.5 + foot)) return false;
     return others.every((other) => Math.hypot(other.col - col, other.row - row) >= room + roomOf(other) + gap);
   };
-  const wanted = Math.min(count, LIMITS.props - battle.props.length);
+  const wanted = Math.min(count, LIMITS.props - storey.props.length);
   for (let tries = 0; placed.length < wanted && tries < count * TRIES; tries++) {
     const kind = pickKind();
     const candidate = {

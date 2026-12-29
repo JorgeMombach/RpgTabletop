@@ -1,6 +1,6 @@
 // Conjuntos prontos (B-89, docs/design/biblioteca-de-cenas.md): um pedaço de cena guardado, para pôr em outro lugar.
 import type { MapPoint } from "./events";
-import type { Combatant, GridKind, GridPos, SceneContent } from "./types";
+import type { Combatant, GridKind, GridPos, SceneContent, StoreyContent } from "./types";
 import type { LightPoint } from "./light";
 import { geometryOf, translatedCell } from "./gridGeometry";
 import { houseCorners } from "./house";
@@ -13,7 +13,7 @@ export const KIT_FILE_FORMAT = 1;
 /** O que um conjunto leva. O chão pintado, os desenhos e os marcadores ficam com a cena. */
 export const KIT_PARTS = ["mobs", "npcs", "props", "torches", "chests", "effects", "walls", "houses", "bridges", "stairs", "ships"] as const;
 export type KitPart = (typeof KIT_PARTS)[number];
-export type KitPieces = Pick<SceneContent, KitPart>;
+export type KitPieces = Pick<SceneContent, "mobs" | "npcs"> & Pick<StoreyContent, Exclude<KitPart, "mobs" | "npcs">>;
 
 /** O que a escolha lê da criatura: serve às do estado do client, que podem vir sem a vida. */
 type KitCreature = Pick<Combatant, "id" | "pos" | "size" | "summonerId">;
