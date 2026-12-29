@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.26.0] - 2026-12-29
+
 ### Adicionado
 
 - **Andares na mesma cena** (mestre): o botão *Andares*, no canto do mapa, cria porão, sótão e o que mais o prédio tiver. A lista mostra quem está em cada andar e, em combate, onde está a vez. Dá para renomear, duplicar, mudar a ordem, escolher por onde o grupo entra e apagar. **Shift + Page Up / Page Down** troca de andar.
@@ -916,7 +918,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.26.0...HEAD
+[2.26.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.22.0...v2.23.0

@@ -1,6 +1,6 @@
 # Andares na mesma cena (B-88)
 
-**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e as escolhas estão confirmadas. **Fases 1 e 2 feitas**, em `feat/ajustes-2.26` (a 2 é o servidor: ainda não há botão); faltam a 3, a 4 e a 5. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
+**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e as escolhas estão confirmadas. **As seis fases saíram na 2.26.0.** Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
 
 O que está marcado com *(minha)* foi escolha de quem escreveu; ver *Escolhas confirmadas pelo dono*.
 

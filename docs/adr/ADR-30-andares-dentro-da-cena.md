@@ -1,6 +1,6 @@
 # ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela
 
-- **Status:** aceito pelo dono em 2026-12-27; ainda sem código (depois da 2.24).
+- **Status:** aceito pelo dono em 2026-12-27; feito na 2.26.0.
 - **Contexto:** o B-88 pede térreo e porão na mesma cena, com o grupo dividido ([docs/design/andares.md](../design/andares.md)). O servidor trabalha com uma cena aberta por vez, igual para a mesa toda, e trocar de cena zera a iniciativa e é recusado em combate.
 - **Decisão:**
   - **Estrutura:** a cena passa a ter andares. Cada andar tem o próprio mapa, peças e névoa; a cena guarda o que é comum (iniciativa, rolagens, hora, clima e grid). Mobs, NPCs e aliados ficam numa lista só e sabem em que andar estão.

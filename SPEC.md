@@ -822,6 +822,12 @@ Itens no histórico em [docs/historico/backlog-2.25.md](docs/historico/backlog-2
 - **Voltar atrás no log (B-98;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** desfazer a vida reabre a linha da rolagem que a mudou, e cada selo tem o próprio desfazer (`roll:reopen`), com a permissão de quem aplica. Se a vida mudou depois, recusa. O que dá para desfazer não vai no arquivo de sessão.
 - **Adiado:** a fase 4 do B-98 (esconder a iniciativa dos inimigos, nome da magia na área e quadro do telão), já decidida, e os andares na mesma cena (B-88).
 
-### 2.26 — em andamento (branch `feat/ajustes-2.26`)
-Roteiro de teste em [docs/testes/2.26.md](docs/testes/2.26.md).
+### 2.26.0 — Andares na mesma cena e o que a mesa vê (branch `feat/ajustes-2.26`)
+Itens no histórico em [docs/historico/backlog-2.26.md](docs/historico/backlog-2.26.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.26.md](docs/testes/2.26.md).
+- **Andares na mesma cena (B-88;** [docs/design/andares.md](docs/design/andares.md), [ADR-30](docs/adr/ADR-30-andares-dentro-da-cena.md)**):** até 5 por cena, todos com o mesmo grid. Cada jogador recebe só o andar do próprio personagem, e o servidor não envia nada do que há nos outros; das outras pessoas, só em que andar estão. O mestre escolhe qual vê. Iniciativa, rolagens, hora e clima continuam da cena.
+- **Trocar de andar (B-88):** o mestre leva quem quiser; o jogador usa sozinho as escadas que o mestre liberou, por um botão. Nada acontece só por pisar (ADR-06).
+- **Lugar fechado (B-88):** passou a ser de cada andar, sem luz do dia nem clima. O andar criado abaixo da entrada do grupo já nasce assim.
+- **Construir no escuro (B-103):** com uma ferramenta do *Construir* na mão, o mapa clareia só na tela do mestre. O contorno do andar vizinho também só vai a ele.
+- **Arquivos:** sessão e cena salvas na 2.26 não abrem nas versões anteriores; as antigas abrem aqui.
 - **O que a mesa vê (B-98, fase 4;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** a iniciativa de mobs e NPCs pode ser escondida por regra da mesa (`hideFoeInitiative`, começa desligada); o número não sai do servidor. O nome da magia vai com a área do jogador; o da magia do mestre o servidor corta. O telão abre o quadro para os adversários a até 12 casas e a área marcada, sem passar de 24 casas de altura.
+- **Adiado:** as outras sobras do QA dos andares (B-103), como seguir a vez entre andares, e as do QA da sessão inteira (B-102).

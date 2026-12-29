@@ -1,6 +1,6 @@
 # Sobras do QA da 2.24 (B-98)
 
-**Situação (2026-12-28):** aprovada pelo dono, com as três recomendações das *Decisões*. **Fases 1 a 3 feitas**, na 2.25.0, e a **4**, em `feat/ajustes-2.26` (2026-12-29). Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
+**Situação (2026-12-28):** aprovada pelo dono, com as três recomendações das *Decisões*. **Fases 1 a 3 feitas**, na 2.25.0, e a **4**, na 2.26.0 (2026-12-29). Os pontos vêm do [relatório do QA](../testes/qa/2026-12-28-emboscada.md); os 4 bugs e o fluxo 1 já saíram na 2.24 (B-97).
 
 ## Objetivo
 
